@@ -136,3 +136,40 @@ describe('the healthcare guard catches the client wording it enumerates', () => 
     expect(pattern?.test(phrase), phrase).toBe(false);
   });
 });
+
+describe('the client kind guard catches the wording it enumerates', () => {
+  const guard = RETIRED_CLAIMS.find((item) => item.name === 'client kind hint');
+  const pattern = guard?.pattern;
+  const en = ['client', 'kind'].join(' ');
+  const pt = ['tipo', 'cliente'].join(' ');
+  const setting = 'client site';
+  const settingPt = 'local do cliente';
+
+  it('has the claim it claims to hold', () => {
+    expect(pattern, 'the retired claims list must carry the client kind hint').toBeDefined();
+  });
+
+  it.each([
+    `a ${en} equipment company`,
+    `${en.toUpperCase()}`,
+    ['client', 'kind'].join('-'),
+    `empresa de equipamentos de ${pt}`,
+    `equipamentos de ${pt.replace('é', 'e')}`,
+    ['tipo', 'cliente'].join(' '),
+    `a ${setting} equipment maintenance platform`,
+    `${setting.toUpperCase()} equipment`,
+    `uma plataforma de manutenção de equipamentos ${settingPt}`,
+  ])('catches %s', (phrase) => {
+    expect(pattern?.test(phrase), phrase).toBe(true);
+  });
+
+  it.each([
+    'an equipment maintenance platform',
+    'uma plataforma de manutenção de equipamentos',
+    `${setting.slice(0, 7)}lity`,
+    'equipment compliance',
+    'image optimisation with next/image',
+  ])('leaves %s alone', (phrase) => {
+    expect(pattern?.test(phrase), phrase).toBe(false);
+  });
+});
