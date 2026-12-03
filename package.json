@@ -95,7 +95,7 @@
       "sharp": "^0.35.0",
       "tmp": "^0.2.6",
       "uuid": "^14.0.3",
-      "vite": "^8.3.8",
+      "vite": "^8.4.0",
       "proxy-agent": "^8.0.1"
     },
     "patchedDependencies": {
@@ -109,10 +109,10 @@
     "@modelcontextprotocol/server": "^2.4.0",
     "@next/mdx": "~16.4.6",
     "@upstash/ratelimit": "^2.2.1",
-    "@upstash/redis": "^1.41.0",
+    "@upstash/redis": "^1.41.1",
     "@vercel/analytics": "^2.0.1",
     "@vercel/otel": "^2.3.0",
-    "@vercel/speed-insights": "^2.1.0",
+    "@vercel/speed-insights": "^2.1.1",
     "ai": "^7.0.177",
     "clsx": "^2.1.1",
     "langfuse-vercel": "^3.39.2",
@@ -123,7 +123,7 @@
     "react-dom": "~19.3.1",
     "rehype-pretty-code": "~0.14.6",
     "remark-gfm": "^4.0.1",
-    "resend": "^6.39.0",
+    "resend": "^6.40.1",
     "shiki": "~4.6.0",
     "web-vitals": "^6.2.3",
     "zod": "~4.6.7"
@@ -136,9 +136,9 @@
     "not dead"
   ],
   "devDependencies": {
-    "@argos-ci/playwright": "^7.10.0",
-    "@axe-core/playwright": "^4.14.0",
-    "@biomejs/biome": "~2.6.8",
+    "@argos-ci/playwright": "^7.10.3",
+    "@axe-core/playwright": "^4.14.1",
+    "@biomejs/biome": "~2.6.9",
     "@commitlint/cli": "^21.2.4",
     "@commitlint/config-conventional": "^21.2.4",
     "@lhci/cli": "^0.16.1",
@@ -152,8 +152,8 @@
     "@testing-library/react": "^16.3.3",
     "@testing-library/user-event": "^14.6.13",
     "@types/mdx": "^2.0.14",
-    "@types/node": "^26.6.6",
-    "@types/react": "^19.3.0",
+    "@types/node": "^26.6.11",
+    "@types/react": "^19.3.3",
     "@types/react-dom": "^19.3.0",
     "@typescript/native-preview": "7.0.0-dev.20260707.2",
     "@vitest/coverage-v8": "^5.1.1",
@@ -167,7 +167,7 @@
     "tailwindcss": "^4.3.5",
     "tsx": "^4.23.15",
     "typescript": "~6.0.3",
-    "vite": "^8.3.8",
+    "vite": "^8.4.0",
     "vitest": "^5.1.1",
     "wait-on": "^9.5.1",
     "yaml": "^2.9.1"
