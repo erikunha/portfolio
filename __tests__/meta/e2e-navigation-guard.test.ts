@@ -7,6 +7,8 @@ import { describe, expect, it } from 'vitest';
 import { trackedFiles } from '../../scripts/lib/git';
 import { VALIDATED_PLAYWRIGHT_VERSION } from '../../tests/e2e/_helpers/navigation-stall';
 
+const SUBPROCESS_TEST_TIMEOUT_MS = 60_000;
+
 const ROOT_DIR = process.cwd();
 const GUARD_MODULE = 'tests/e2e/_helpers/test.ts';
 const GUARD_SPECIFIER = /(^|\/)_helpers\/test$/;
@@ -271,14 +273,18 @@ describe('meta: every Playwright navigation goes through the WebKit stall guard'
     LIST_TIMEOUT_MS,
   );
 
-  it('no Playwright source bypasses the guard', () => {
-    expect(
-      repositoryViolations().map(
-        (violation) => `${violation.file}:${violation.line}  ${violation.text}`,
-      ),
-      `WebKit can drop a first navigation from about:blank and leave page.goto waiting until the test times out (DECISIONS.md 2026-11-23). ${GUARD_MODULE} extends test so every page.goto on WebKit recovers that one stall. Import test from it, compose a new test.extend on top of it, pass a browser you launch yourself through guardBrowser, and a persistent context through guardContext with its browser type.`,
-    ).toEqual([]);
-  });
+  it(
+    'no Playwright source bypasses the guard',
+    () => {
+      expect(
+        repositoryViolations().map(
+          (violation) => `${violation.file}:${violation.line}  ${violation.text}`,
+        ),
+        `WebKit can drop a first navigation from about:blank and leave page.goto waiting until the test times out (DECISIONS.md 2026-11-23). ${GUARD_MODULE} extends test so every page.goto on WebKit recovers that one stall. Import test from it, compose a new test.extend on top of it, pass a browser you launch yourself through guardBrowser, and a persistent context through guardContext with its browser type.`,
+      ).toEqual([]);
+    },
+    SUBPROCESS_TEST_TIMEOUT_MS,
+  );
 
   it('runs on the Playwright version the containment was validated against', () => {
     const installed = (

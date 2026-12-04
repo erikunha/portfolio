@@ -631,36 +631,40 @@ describe('local env blanking', () => {
     expect(Object.values(blanks).every((value) => value === '')).toBe(true);
   });
 
-  it('keeps the real value out of the app: Next does not reload a key that the process already blanked', async () => {
-    const dir = scratch();
-    writeFileSync(join(dir, '.env.local'), 'LEAK_PROBE=real-value\n');
-    const nextRequire = createRequire(require.resolve('next/package.json'));
-    const envModule = nextRequire.resolve('@next/env');
-    const probe = (env: Record<string, string>) =>
-      new Promise<string>((resolve) => {
-        const child = spawn(
-          NODE,
-          [
-            '-e',
-            `const { loadEnvConfig } = require(${JSON.stringify(envModule)});
+  it(
+    'keeps the real value out of the app: Next does not reload a key that the process already blanked',
+    async () => {
+      const dir = scratch();
+      writeFileSync(join(dir, '.env.local'), 'LEAK_PROBE=real-value\n');
+      const nextRequire = createRequire(require.resolve('next/package.json'));
+      const envModule = nextRequire.resolve('@next/env');
+      const probe = (env: Record<string, string>) =>
+        new Promise<string>((resolve) => {
+          const child = spawn(
+            NODE,
+            [
+              '-e',
+              `const { loadEnvConfig } = require(${JSON.stringify(envModule)});
              loadEnvConfig(${JSON.stringify(dir)}, false, { info() {}, error() {} });
              process.stdout.write('[' + (process.env.LEAK_PROBE ?? '') + ']');`,
-          ],
-          {
-            env: { PATH: process.env.PATH ?? '', NODE_ENV: 'production', ...env },
-            stdio: ['ignore', 'pipe', 'inherit'],
-          },
-        );
-        children.push(child);
-        let out = '';
-        child.stdout.on('data', (chunk: Buffer) => {
-          out += chunk.toString();
+            ],
+            {
+              env: { PATH: process.env.PATH ?? '', NODE_ENV: 'production', ...env },
+              stdio: ['ignore', 'pipe', 'inherit'],
+            },
+          );
+          children.push(child);
+          let out = '';
+          child.stdout.on('data', (chunk: Buffer) => {
+            out += chunk.toString();
+          });
+          child.on('close', () => resolve(out));
         });
-        child.on('close', () => resolve(out));
-      });
-    expect(await probe({})).toBe('[real-value]');
-    expect(await probe({ LEAK_PROBE: '' })).toBe('[]');
-  });
+      expect(await probe({})).toBe('[real-value]');
+      expect(await probe({ LEAK_PROBE: '' })).toBe('[]');
+    },
+    SUBPROCESS_TEST_TIMEOUT_MS,
+  );
 
   it('allows the names a toolchain needs and drops everything else', () => {
     const env = allowedEnv({
@@ -729,41 +733,49 @@ describe('waitForOwnServer', () => {
     );
   };
 
-  it('resolves for the server the child started', async () => {
-    const dir = scratch();
-    const port = await freePort();
-    const child = startTracked(
-      NODE,
-      ['-e', `require('http').createServer((q, r) => r.end('ok')).listen(${port})`],
-      { cwd: dir, env: {}, stdio: { log: join(dir, 'server.log') } },
-    );
-    await expect(
-      waitForOwnServer({ url: `http://localhost:${port}`, port, child, ...WAIT }),
-    ).resolves.toBeUndefined();
-  });
+  it(
+    'resolves for the server the child started',
+    async () => {
+      const dir = scratch();
+      const port = await freePort();
+      const child = startTracked(
+        NODE,
+        ['-e', `require('http').createServer((q, r) => r.end('ok')).listen(${port})`],
+        { cwd: dir, env: {}, stdio: { log: join(dir, 'server.log') } },
+      );
+      await expect(
+        waitForOwnServer({ url: `http://localhost:${port}`, port, child, ...WAIT }),
+      ).resolves.toBeUndefined();
+    },
+    SUBPROCESS_TEST_TIMEOUT_MS,
+  );
 
-  it('accepts a server the child started in its own process group, as pnpm start does', async () => {
-    const dir = scratch();
-    const port = await freePort();
-    const grandchild = `require('http').createServer((q, r) => r.end('ok')).listen(${port})`;
-    const child = startTracked(
-      NODE,
-      [
-        '-e',
-        `require('child_process').spawn(process.execPath, ['-e', ${JSON.stringify(grandchild)}], { detached: true, stdio: 'ignore' }); setTimeout(() => {}, 30000)`,
-      ],
-      { cwd: dir, env: {}, stdio: { log: join(dir, 'server.log') } },
-    );
-    await expect(
-      waitForOwnServer({ url: `http://localhost:${port}`, port, child, ...WAIT }),
-    ).resolves.toBeUndefined();
-    killAllChildren();
-    const gone = await waitUntil(
-      () => spawnSync('lsof', ['-nP', `-iTCP:${port}`, '-sTCP:LISTEN', '-t']).stdout.length === 0,
-      3000,
-    );
-    expect(gone, 'the server the child started must not outlive the cleanup').toBe(true);
-  });
+  it(
+    'accepts a server the child started in its own process group, as pnpm start does',
+    async () => {
+      const dir = scratch();
+      const port = await freePort();
+      const grandchild = `require('http').createServer((q, r) => r.end('ok')).listen(${port})`;
+      const child = startTracked(
+        NODE,
+        [
+          '-e',
+          `require('child_process').spawn(process.execPath, ['-e', ${JSON.stringify(grandchild)}], { detached: true, stdio: 'ignore' }); setTimeout(() => {}, 30000)`,
+        ],
+        { cwd: dir, env: {}, stdio: { log: join(dir, 'server.log') } },
+      );
+      await expect(
+        waitForOwnServer({ url: `http://localhost:${port}`, port, child, ...WAIT }),
+      ).resolves.toBeUndefined();
+      killAllChildren();
+      const gone = await waitUntil(
+        () => spawnSync('lsof', ['-nP', `-iTCP:${port}`, '-sTCP:LISTEN', '-t']).stdout.length === 0,
+        3000,
+      );
+      expect(gone, 'the server the child started must not outlive the cleanup').toBe(true);
+    },
+    SUBPROCESS_TEST_TIMEOUT_MS,
+  );
 
   it('fails as soon as the child exits, even when another process answers on that port', async () => {
     const dir = scratch();

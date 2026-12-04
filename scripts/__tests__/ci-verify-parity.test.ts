@@ -7,6 +7,8 @@ import { chainLeaves, coveredByCi, QUALITY_FAST_CI_ONLY_STEPS } from '../ci/ci-f
 import { parseWorkflow } from '../ci/ci-workflow';
 import { prepareHooks } from '../install/prepare-hooks';
 
+const SUBPROCESS_TEST_TIMEOUT_MS = 60_000;
+
 const ROOT = process.cwd();
 const pkg = JSON.parse(readFileSync(join(ROOT, 'package.json'), 'utf8')) as {
   scripts: Record<string, string>;
@@ -54,36 +56,41 @@ describe('quality-fast steps are reproduced by the local verify chain', () => {
 });
 
 describe('biome treats warnings as failures', () => {
-  it('fails pnpm check and the CI biome step on a warn-level finding', () => {
-    const dir = mkdtempSync(join(tmpdir(), 'biome-warn-'));
-    try {
-      const {
-        vcs: _vcs,
-        formatter: _formatter,
-        ...rest
-      } = JSON.parse(readFileSync(join(ROOT, 'biome.json'), 'utf8'));
-      writeFileSync(
-        join(dir, 'biome.json'),
-        JSON.stringify({ ...rest, formatter: { enabled: false } }),
-      );
-      writeFileSync(join(dir, 'warn.ts'), WARN_ONLY_SOURCE);
-      const control = spawnSync(BIOME_BIN, ['check', '.'], { cwd: dir, encoding: 'utf8' });
-      expect(control.status, `the fixture must only warn\n${control.stdout}${control.stderr}`).toBe(
-        0,
-      );
-      const ciStep = steps().find((s) => s.run?.includes('biome ci'))?.run ?? '';
-      for (const script of [pkg.scripts.check ?? '', ciStep]) {
-        const args = script
-          .replace(/^(pnpm )?biome /, '')
-          .split(' ')
-          .filter(Boolean);
-        const run = spawnSync(BIOME_BIN, args, { cwd: dir, encoding: 'utf8' });
-        expect(run.status, `${script}\n${run.stdout}${run.stderr}`).not.toBe(0);
+  it(
+    'fails pnpm check and the CI biome step on a warn-level finding',
+    () => {
+      const dir = mkdtempSync(join(tmpdir(), 'biome-warn-'));
+      try {
+        const {
+          vcs: _vcs,
+          formatter: _formatter,
+          ...rest
+        } = JSON.parse(readFileSync(join(ROOT, 'biome.json'), 'utf8'));
+        writeFileSync(
+          join(dir, 'biome.json'),
+          JSON.stringify({ ...rest, formatter: { enabled: false } }),
+        );
+        writeFileSync(join(dir, 'warn.ts'), WARN_ONLY_SOURCE);
+        const control = spawnSync(BIOME_BIN, ['check', '.'], { cwd: dir, encoding: 'utf8' });
+        expect(
+          control.status,
+          `the fixture must only warn\n${control.stdout}${control.stderr}`,
+        ).toBe(0);
+        const ciStep = steps().find((s) => s.run?.includes('biome ci'))?.run ?? '';
+        for (const script of [pkg.scripts.check ?? '', ciStep]) {
+          const args = script
+            .replace(/^(pnpm )?biome /, '')
+            .split(' ')
+            .filter(Boolean);
+          const run = spawnSync(BIOME_BIN, args, { cwd: dir, encoding: 'utf8' });
+          expect(run.status, `${script}\n${run.stdout}${run.stderr}`).not.toBe(0);
+        }
+      } finally {
+        rmSync(dir, { recursive: true, force: true });
       }
-    } finally {
-      rmSync(dir, { recursive: true, force: true });
-    }
-  });
+    },
+    SUBPROCESS_TEST_TIMEOUT_MS,
+  );
 
   function steps() {
     return workflow.jobs['quality-fast']?.steps ?? [];

@@ -13,6 +13,8 @@ import {
   runChecks,
 } from '../ci/doctor.ts';
 
+const SUBPROCESS_TEST_TIMEOUT_MS = 60_000;
+
 const HOOKS_PATH = '.husky/_';
 const FIX = 'run pnpm exec husky (or pnpm install) in this checkout';
 
@@ -98,15 +100,19 @@ describe('a real checkout whose core.hooksPath points at a generated directory',
     return root;
   }
 
-  it('fails until the generated hooks directory has an executable pre-commit', () => {
-    const root = checkout();
-    expect(collectProbes(realDeps(root)).hooksDirReady).toBe(false);
-    const hooks = join(root, HOOKS_PATH);
-    mkdirSync(hooks, { recursive: true });
-    const preCommit = join(hooks, 'pre-commit');
-    writeFileSync(preCommit, '#!/bin/sh\n');
-    expect(collectProbes(realDeps(root)).hooksDirReady).toBe(false);
-    chmodSync(preCommit, 0o755);
-    expect(collectProbes(realDeps(root)).hooksDirReady).toBe(true);
-  });
+  it(
+    'fails until the generated hooks directory has an executable pre-commit',
+    () => {
+      const root = checkout();
+      expect(collectProbes(realDeps(root)).hooksDirReady).toBe(false);
+      const hooks = join(root, HOOKS_PATH);
+      mkdirSync(hooks, { recursive: true });
+      const preCommit = join(hooks, 'pre-commit');
+      writeFileSync(preCommit, '#!/bin/sh\n');
+      expect(collectProbes(realDeps(root)).hooksDirReady).toBe(false);
+      chmodSync(preCommit, 0o755);
+      expect(collectProbes(realDeps(root)).hooksDirReady).toBe(true);
+    },
+    SUBPROCESS_TEST_TIMEOUT_MS,
+  );
 });

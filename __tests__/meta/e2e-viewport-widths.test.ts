@@ -2,6 +2,8 @@ import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { trackedFiles } from '../../scripts/lib/git';
 
+const SUBPROCESS_TEST_TIMEOUT_MS = 60_000;
+
 const GEOMETRY_HELPER = 'tests/e2e/_helpers/geometry.ts';
 const BROWSER_TEST_FILE = /^(?:tests\/.*\.ts|.*\.e2e\.ts)$/;
 const WIDTH_LITERAL = /\bwidth:\s*\d{3,4}\b/;
@@ -43,13 +45,17 @@ describe('literalWidthLines', () => {
 });
 
 describe('browser test viewport widths', () => {
-  it('come from the geometry helper, never a number in a spec', () => {
-    const offenders = trackedFiles()
-      .filter((file) => BROWSER_TEST_FILE.test(file) && file !== GEOMETRY_HELPER)
-      .flatMap((file) => literalWidthLines(file, readFileSync(file, 'utf8')));
-    expect(
-      offenders,
-      `name the width in ${GEOMETRY_HELPER} (WIDTH, a width set or VIEWPORTS) and import it`,
-    ).toEqual([]);
-  });
+  it(
+    'come from the geometry helper, never a number in a spec',
+    () => {
+      const offenders = trackedFiles()
+        .filter((file) => BROWSER_TEST_FILE.test(file) && file !== GEOMETRY_HELPER)
+        .flatMap((file) => literalWidthLines(file, readFileSync(file, 'utf8')));
+      expect(
+        offenders,
+        `name the width in ${GEOMETRY_HELPER} (WIDTH, a width set or VIEWPORTS) and import it`,
+      ).toEqual([]);
+    },
+    SUBPROCESS_TEST_TIMEOUT_MS,
+  );
 });

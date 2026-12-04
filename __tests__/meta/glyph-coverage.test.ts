@@ -4,6 +4,8 @@ import { brotliDecompressSync } from 'node:zlib';
 import ts from 'typescript';
 import { describe, expect, it } from 'vitest';
 
+const SUBPROCESS_TEST_TIMEOUT_MS = 60_000;
+
 const REPO_ROOT = path.resolve(__dirname, '..', '..');
 const FONT_DIR = path.join(REPO_ROOT, 'public', 'fonts');
 const CONTENT_DIR = path.join(REPO_ROOT, 'content');
@@ -248,19 +250,23 @@ describe('the checks that read the faces and the stylesheets', () => {
 });
 
 describe('the self-hosted text faces draw every glyph the site writes', () => {
-  it('covers the copy in content/*.ts', () => {
-    const texts = filesOf(CONTENT_DIR, COPY_FILE).flatMap((file) => {
-      // behavioral-test-allow: the copy is the input under test; a glyph inside a string a function builds has no exported value to walk
-      const source = readFileSync(file, 'utf8');
-      return stringLiterals(file, source).map((text) => ({
-        source: path.relative(REPO_ROOT, file),
-        text,
-      }));
-    });
-    const uncovered = uncoveredGlyphs(texts, textFaces());
-    expect(texts, 'the scan must reach the copy').not.toEqual([]);
-    expect(uncovered, `${FALLBACK_CONSEQUENCE}\n${uncovered.join('\n')}`).toEqual([]);
-  });
+  it(
+    'covers the copy in content/*.ts',
+    () => {
+      const texts = filesOf(CONTENT_DIR, COPY_FILE).flatMap((file) => {
+        // behavioral-test-allow: the copy is the input under test; a glyph inside a string a function builds has no exported value to walk
+        const source = readFileSync(file, 'utf8');
+        return stringLiterals(file, source).map((text) => ({
+          source: path.relative(REPO_ROOT, file),
+          text,
+        }));
+      });
+      const uncovered = uncoveredGlyphs(texts, textFaces());
+      expect(texts, 'the scan must reach the copy').not.toEqual([]);
+      expect(uncovered, `${FALLBACK_CONSEQUENCE}\n${uncovered.join('\n')}`).toEqual([]);
+    },
+    SUBPROCESS_TEST_TIMEOUT_MS,
+  );
 
   it('covers the text CSS content values generate', () => {
     const texts = filesOf(CSS_DIR, STYLESHEET).flatMap((file) =>

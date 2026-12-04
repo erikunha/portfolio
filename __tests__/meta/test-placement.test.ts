@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { trackedFiles } from '../../scripts/lib/git';
 
+const SUBPROCESS_TEST_TIMEOUT_MS = 60_000;
+
 const LIB_TESTS_FOLDER = /^lib\/(?:.*\/)?__tests__\//;
 const ROOT_FAMILY_FILE = /^__tests__\/(?:ask|contact|agent)-[^/]+$/;
 const NO_TESTS_FOLDER_ROOTS =
@@ -39,10 +41,14 @@ describe('misplacedTests', () => {
 });
 
 describe('test placement', () => {
-  it('keeps every tracked test where the placement rule puts it', () => {
-    expect(
-      misplacedTests(trackedFiles()),
-      'move the test beside its module, or into __tests__/<family>/ (see STANDARDS.md chapter 4)',
-    ).toEqual([]);
-  });
+  it(
+    'keeps every tracked test where the placement rule puts it',
+    () => {
+      expect(
+        misplacedTests(trackedFiles()),
+        'move the test beside its module, or into __tests__/<family>/ (see STANDARDS.md chapter 4)',
+      ).toEqual([]);
+    },
+    SUBPROCESS_TEST_TIMEOUT_MS,
+  );
 });

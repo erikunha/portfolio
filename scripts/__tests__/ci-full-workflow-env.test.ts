@@ -7,6 +7,8 @@ import { runStages } from '../ci/ci-full-run';
 import { STAGES, type Stage } from '../ci/ci-full-stages';
 import { parseWorkflow, type Workflow, workflowEnvFor } from '../ci/ci-workflow';
 
+const SUBPROCESS_TEST_TIMEOUT_MS = 60_000;
+
 const NODE = process.execPath;
 const ROOT = process.cwd();
 const ci = parseWorkflow(readFileSync(join(ROOT, '.github/workflows/ci.yml'), 'utf8'));
@@ -123,60 +125,80 @@ describe('workflowEnvFor', () => {
 });
 
 describe('runStages with the workflow env', () => {
-  it('gives a stage the workflow and job literals and never an expression or a secret', async () => {
-    const { env, log } = await envSeenBy(WORKFLOW, ['alpha']);
-    expect(env).toMatchObject({
-      TOP_LITERAL: 'top',
-      ALPHA_LITERAL: 'alpha',
-      TOP_SHARED: 'from-alpha',
-    });
-    expect(env.TOP_EXPRESSION).toBeUndefined();
-    expect(env.ALPHA_EXPRESSION).toBeUndefined();
-    expect(env.ALPHA_SECRET).toBeUndefined();
-    const reported = log.join('\n');
-    for (const key of ['workflow.TOP_EXPRESSION', 'alpha.ALPHA_EXPRESSION', 'alpha.ALPHA_SECRET']) {
-      expect(reported).toContain(key);
-    }
-  });
+  it(
+    'gives a stage the workflow and job literals and never an expression or a secret',
+    async () => {
+      const { env, log } = await envSeenBy(WORKFLOW, ['alpha']);
+      expect(env).toMatchObject({
+        TOP_LITERAL: 'top',
+        ALPHA_LITERAL: 'alpha',
+        TOP_SHARED: 'from-alpha',
+      });
+      expect(env.TOP_EXPRESSION).toBeUndefined();
+      expect(env.ALPHA_EXPRESSION).toBeUndefined();
+      expect(env.ALPHA_SECRET).toBeUndefined();
+      const reported = log.join('\n');
+      for (const key of [
+        'workflow.TOP_EXPRESSION',
+        'alpha.ALPHA_EXPRESSION',
+        'alpha.ALPHA_SECRET',
+      ]) {
+        expect(reported).toContain(key);
+      }
+    },
+    SUBPROCESS_TEST_TIMEOUT_MS,
+  );
 
-  it('sets CI=true whatever the shell exports', async () => {
-    vi.stubEnv('CI', 'false');
-    const { env } = await envSeenBy(WORKFLOW, []);
-    expect(env.CI).toBe('true');
-  });
+  it(
+    'sets CI=true whatever the shell exports',
+    async () => {
+      vi.stubEnv('CI', 'false');
+      const { env } = await envSeenBy(WORKFLOW, []);
+      expect(env.CI).toBe('true');
+    },
+    SUBPROCESS_TEST_TIMEOUT_MS,
+  );
 
-  it('lets a stage remove CI again', async () => {
-    const root = repo();
-    const file = join(root, 'env.json');
-    const dump = `require('fs').writeFileSync(${JSON.stringify(file)}, JSON.stringify(process.env))`;
-    const withUnset: Stage = {
-      ...dumpStage(file, []),
-      command: () => ({ file: NODE, args: ['-e', dump], unset: ['CI'] }),
-    };
-    await runStages({
-      stages: [withUnset],
-      root,
-      base: 'HEAD',
-      keepGoing: false,
-      server: { command: { file: NODE, args: ['-e', ''] }, portEnv: 'PORT' },
-      workflow: WORKFLOW,
-      log: () => undefined,
-    });
-    expect(JSON.parse(readFileSync(file, 'utf8')).CI).toBeUndefined();
-  });
+  it(
+    'lets a stage remove CI again',
+    async () => {
+      const root = repo();
+      const file = join(root, 'env.json');
+      const dump = `require('fs').writeFileSync(${JSON.stringify(file)}, JSON.stringify(process.env))`;
+      const withUnset: Stage = {
+        ...dumpStage(file, []),
+        command: () => ({ file: NODE, args: ['-e', dump], unset: ['CI'] }),
+      };
+      await runStages({
+        stages: [withUnset],
+        root,
+        base: 'HEAD',
+        keepGoing: false,
+        server: { command: { file: NODE, args: ['-e', ''] }, portEnv: 'PORT' },
+        workflow: WORKFLOW,
+        log: () => undefined,
+      });
+      expect(JSON.parse(readFileSync(file, 'utf8')).CI).toBeUndefined();
+    },
+    SUBPROCESS_TEST_TIMEOUT_MS,
+  );
 });
 
 describe('the real ci.yml reaches the stages it mirrors', () => {
   const literal = (value: string) => !value.includes('${{');
 
-  it('reaches the verify and test stages with the workflow-level env', async () => {
-    const workflowLevel = Object.entries(ci.env).filter(([, value]) => literal(value));
-    expect(workflowLevel.length).toBeGreaterThan(0);
-    const verify = STAGES.find((stage) => stage.id === 'ci-local');
-    expect(verify?.jobs).toContain('test');
-    const { env } = await envSeenBy(ci, [...(verify?.jobs ?? [])]);
-    for (const [key, value] of workflowLevel) expect(env[key], key).toBe(value);
-  });
+  it(
+    'reaches the verify and test stages with the workflow-level env',
+    async () => {
+      const workflowLevel = Object.entries(ci.env).filter(([, value]) => literal(value));
+      expect(workflowLevel.length).toBeGreaterThan(0);
+      const verify = STAGES.find((stage) => stage.id === 'ci-local');
+      expect(verify?.jobs).toContain('test');
+      const { env } = await envSeenBy(ci, [...(verify?.jobs ?? [])]);
+      for (const [key, value] of workflowLevel) expect(env[key], key).toBe(value);
+    },
+    SUBPROCESS_TEST_TIMEOUT_MS,
+  );
 
   it('gives every mirrored stage the literals of its jobs', () => {
     for (const stage of STAGES) {

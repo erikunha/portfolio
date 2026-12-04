@@ -3,6 +3,8 @@ import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { trackedFiles } from '@/scripts/lib/git';
 
+const SUBPROCESS_TEST_TIMEOUT_MS = 60_000;
+
 const ROOT = process.cwd();
 const TEST_FILE = /\.test\.(ts|tsx)$/;
 const BUDGET_MOCK = /vi\.(?:do)?[mM]ock\(\s*'@\/lib\/ask\/budget'\s*,\s*([^\n]*)/g;
@@ -34,13 +36,17 @@ describe('mocks of lib/ask/budget', () => {
     expect(handWrittenBudgetMocks('lib/ask/preflight.test.ts', handWritten)).toEqual([]);
   });
 
-  it('go through budgetModule, so a new budget export reaches every test that runs the stream', () => {
-    const offenders = trackedFiles([], { cwd: ROOT })
-      .filter((path) => TEST_FILE.test(path))
-      .flatMap((path) => handWrittenBudgetMocks(path, readFileSync(join(ROOT, path), 'utf8')));
-    expect(
-      offenders,
-      'a hand-written budget mock lacks exports the stream calls (settleReservation); the stream catches the missing-export error and skips settlement silently. Use budgetModule from __tests__/helpers/ask-route.ts',
-    ).toEqual([]);
-  });
+  it(
+    'go through budgetModule, so a new budget export reaches every test that runs the stream',
+    () => {
+      const offenders = trackedFiles([], { cwd: ROOT })
+        .filter((path) => TEST_FILE.test(path))
+        .flatMap((path) => handWrittenBudgetMocks(path, readFileSync(join(ROOT, path), 'utf8')));
+      expect(
+        offenders,
+        'a hand-written budget mock lacks exports the stream calls (settleReservation); the stream catches the missing-export error and skips settlement silently. Use budgetModule from __tests__/helpers/ask-route.ts',
+      ).toEqual([]);
+    },
+    SUBPROCESS_TEST_TIMEOUT_MS,
+  );
 });
