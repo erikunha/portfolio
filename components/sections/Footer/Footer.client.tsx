@@ -5,6 +5,7 @@ import { MAIN_CONTENT_ID } from '@/components/PageMain';
 import type { FooterContent } from '@/content/schemas';
 import { hasModifier } from '@/lib/dom/has-modifier';
 import { isRendered } from '@/lib/dom/is-rendered';
+import { afterActivation } from '@/lib/prerender.client';
 import { useLastRef } from '@/lib/request-refs.client';
 import { pad2 } from '@/lib/time';
 import { useCommandCount, useScrollDepth, useSeenSections, useUptime } from './session-counters';
@@ -35,13 +36,17 @@ export function SessionCounters({
 
 export function HaltClock({ label }: { label: string }) {
   const clock = useRef<HTMLElement>(null);
-  useEffect(() => {
-    const now = new Date();
-    if (clock.current)
-      clock.current.textContent = [now.getHours(), now.getMinutes(), now.getSeconds()]
-        .map(pad2)
-        .join(':');
-  }, []);
+  useEffect(
+    () =>
+      afterActivation(() => {
+        const now = new Date();
+        if (clock.current)
+          clock.current.textContent = [now.getHours(), now.getMinutes(), now.getSeconds()]
+            .map(pad2)
+            .join(':');
+      }),
+    [],
+  );
   return (
     <span className="footer-halted-at">
       {label} <b ref={clock} data-sess="halt" data-volatile />
