@@ -4,6 +4,8 @@ import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { beforeAll, describe, expect, it } from 'vitest';
 
+const SUBPROCESS_TEST_TIMEOUT_MS = 60_000;
+
 const ROOT = process.cwd();
 const BIOME_BIN = join(ROOT, 'node_modules', '.bin', 'biome');
 const FIXTURES = join(ROOT, '__tests__', 'fixtures', 'layer-direction');
@@ -73,11 +75,15 @@ describe('import direction rules in biome.json', () => {
     expect(base.get(file)).toContain(RULE);
   });
 
-  it('accepts design-system importing the string-only class joiner', () => {
-    expect(lintTree(JOIN_CLASS_NAMES_ALLOWED).get('design-system/joiner.ts') ?? []).not.toContain(
-      RULE,
-    );
-  });
+  it(
+    'accepts design-system importing the string-only class joiner',
+    () => {
+      expect(lintTree(JOIN_CLASS_NAMES_ALLOWED).get('design-system/joiner.ts') ?? []).not.toContain(
+        RULE,
+      );
+    },
+    SUBPROCESS_TEST_TIMEOUT_MS,
+  );
 
   it('reports lib/rate-limit.ts importing from lib/ask', () => {
     expect(rateLimitBudget.get('lib/rate-limit.ts')).toContain(RULE);

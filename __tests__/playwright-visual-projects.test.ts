@@ -2,6 +2,8 @@ import { execFileSync } from 'node:child_process';
 import { beforeAll, describe, expect, it } from 'vitest';
 import config from '../playwright.config';
 
+const SUBPROCESS_TEST_TIMEOUT_MS = 60_000;
+
 const VISUAL_SPEC_PATH = 'visual/visual.spec.ts';
 const DESIGN_SYSTEM_COMPONENTS_SPEC_PATH = 'e2e/design-system-components.spec.ts';
 const CI_VISUAL_PROJECTS = ['chromium', 'chromium-mobile'];
@@ -146,16 +148,20 @@ describe('design-system component spec CI exclusion', () => {
     },
   );
 
-  it('no project runs the design-system component spec in CI mode', () => {
-    const runningInCi = (config.projects ?? [])
-      .map((project) => project.name)
-      .filter((name): name is string => name !== undefined)
-      .filter((name) => projectRunsSpec(name, DESIGN_SYSTEM_COMPONENTS_SPEC_PATH, true));
-    expect(
-      runningInCi,
-      'a project running tests/e2e/design-system-components.spec.ts in CI would compare a darwin-only baseline that no CI job regenerates, so every CI run would fail on a baseline no CI job can regenerate',
-    ).toEqual([]);
-  });
+  it(
+    'no project runs the design-system component spec in CI mode',
+    () => {
+      const runningInCi = (config.projects ?? [])
+        .map((project) => project.name)
+        .filter((name): name is string => name !== undefined)
+        .filter((name) => projectRunsSpec(name, DESIGN_SYSTEM_COMPONENTS_SPEC_PATH, true));
+      expect(
+        runningInCi,
+        'a project running tests/e2e/design-system-components.spec.ts in CI would compare a darwin-only baseline that no CI job regenerates, so every CI run would fail on a baseline no CI job can regenerate',
+      ).toEqual([]);
+    },
+    SUBPROCESS_TEST_TIMEOUT_MS,
+  );
 
   it.each(DESIGN_SYSTEM_COMPONENTS_PROJECTS)(
     '%s runs the design-system component spec outside CI mode, so the darwin baseline can be regenerated',
