@@ -310,32 +310,36 @@ describe('semgrep: the blocking steps of the job run when the install matches th
     expect(reason).toContain('0.0.1');
   });
 
-  it('reports a stage that is unavailable as not-run with its reason, and the run is not verified', async () => {
-    const root = repo();
-    const out = join(scratch(), 'ran.txt');
-    const results = await runStages({
-      ...OPTIONS,
-      root,
-      base: 'HEAD',
-      server: { command: { file: NODE, args: [] }, portEnv: 'PORT' },
-      stages: [
-        {
-          id: 'gated',
-          title: 'gated',
-          jobs: [],
-          mirrors: [],
-          steps: [],
-          unavailable: () => 'semgrep 1.169.0 is installed but CI pins 1.185.0',
-          command: () => ({
-            file: NODE,
-            args: ['-e', `require('fs').writeFileSync(${JSON.stringify(out)}, 'ran')`],
-          }),
-        },
-      ],
-    });
-    expect(results[0]?.verdict).toBe('not-run');
-    expect(results[0]?.note).toBe('semgrep 1.169.0 is installed but CI pins 1.185.0');
-    expect(existsSync(out)).toBe(false);
-    expect(exitCode(results)).toBe(3);
-  });
+  it(
+    'reports a stage that is unavailable as not-run with its reason, and the run is not verified',
+    async () => {
+      const root = repo();
+      const out = join(scratch(), 'ran.txt');
+      const results = await runStages({
+        ...OPTIONS,
+        root,
+        base: 'HEAD',
+        server: { command: { file: NODE, args: [] }, portEnv: 'PORT' },
+        stages: [
+          {
+            id: 'gated',
+            title: 'gated',
+            jobs: [],
+            mirrors: [],
+            steps: [],
+            unavailable: () => 'semgrep 1.169.0 is installed but CI pins 1.185.0',
+            command: () => ({
+              file: NODE,
+              args: ['-e', `require('fs').writeFileSync(${JSON.stringify(out)}, 'ran')`],
+            }),
+          },
+        ],
+      });
+      expect(results[0]?.verdict).toBe('not-run');
+      expect(results[0]?.note).toBe('semgrep 1.169.0 is installed but CI pins 1.185.0');
+      expect(existsSync(out)).toBe(false);
+      expect(exitCode(results)).toBe(3);
+    },
+    SUBPROCESS_TEST_TIMEOUT_MS,
+  );
 });

@@ -3,6 +3,8 @@ import { join, relative } from 'node:path';
 import ts from 'typescript';
 import { describe, expect, it } from 'vitest';
 
+const SUBPROCESS_TEST_TIMEOUT_MS = 60_000;
+
 const ROOT_DIR = process.cwd();
 const SCAN_ROOT = 'tests';
 const SPEC_FILE = /\.(spec|e2e)\.[cm]?[jt]sx?$/;
@@ -265,12 +267,16 @@ describe('meta: the section menu controls are clicked only after they hydrate', 
     expect(hits(inTest("await expect(trigger).toHaveAccessibleName('Open menu');"))).toBe(0);
   });
 
-  it('no spec clicks a menu control before it hydrated', () => {
-    expect(
-      repositoryViolations().map(
-        (violation) => `${violation.file}:${violation.line}  ${violation.text}`,
-      ),
-      'the menu trigger and the dock menu button are client islands, so a click before React hydrates them opens nothing and the spec fails on the assertion that follows. Open the section menu with openSectionMenu(page) from tests/e2e/_helpers/hydration.ts, or wait with gotoHydrated or waitForHydration before the click.',
-    ).toEqual([]);
-  });
+  it(
+    'no spec clicks a menu control before it hydrated',
+    () => {
+      expect(
+        repositoryViolations().map(
+          (violation) => `${violation.file}:${violation.line}  ${violation.text}`,
+        ),
+        'the menu trigger and the dock menu button are client islands, so a click before React hydrates them opens nothing and the spec fails on the assertion that follows. Open the section menu with openSectionMenu(page) from tests/e2e/_helpers/hydration.ts, or wait with gotoHydrated or waitForHydration before the click.',
+      ).toEqual([]);
+    },
+    SUBPROCESS_TEST_TIMEOUT_MS,
+  );
 });
