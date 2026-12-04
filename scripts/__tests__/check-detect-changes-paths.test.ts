@@ -9,6 +9,8 @@ import {
   unclassifiedFiles,
 } from '../gates/check-detect-changes-paths.ts';
 
+const SUBPROCESS_TEST_TIMEOUT_MS = 60_000;
+
 describe('classifyPathspec', () => {
   it('classifies literal, glob, and exclude pathspecs with the right base', () => {
     expect(classifyPathspec('lib/ask/')).toEqual({ kind: 'literal', base: 'lib/ask/' });
@@ -88,12 +90,16 @@ describe('unclassifiedFiles (fail closed for new root and scripts files)', () =>
     expect(APP_PATHS).toContain(file);
   });
 
-  it('classifies every git-tracked root and scripts file', () => {
-    const tracked = execFileSync('git', ['ls-files', '-z'], { encoding: 'utf8' })
-      .split('\0')
-      .filter(Boolean);
-    expect(unclassifiedFiles(tracked)).toEqual([]);
-  });
+  it(
+    'classifies every git-tracked root and scripts file',
+    () => {
+      const tracked = execFileSync('git', ['ls-files', '-z'], { encoding: 'utf8' })
+        .split('\0')
+        .filter(Boolean);
+      expect(unclassifiedFiles(tracked)).toEqual([]);
+    },
+    SUBPROCESS_TEST_TIMEOUT_MS,
+  );
 
   it('lists no ignore entry that also arms a filter', () => {
     const armed = [...AI_PATHS, ...APP_PATHS, ...UI_PATHS];
