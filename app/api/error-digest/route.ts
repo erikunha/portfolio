@@ -14,6 +14,7 @@ const ERR_COUNT_KEY_PREFIX = 'errn';
 const ERR_LATEST_KEY_PREFIX = 'errlast';
 const ERR_SEEN_KEY_PREFIX = 'errseen';
 const ERR_DAY_INDEX_KEY_PREFIX = 'errday';
+const ERR_CAP_KEY_PREFIX = 'errcap';
 const KEY_SEPARATOR = ':';
 const RELEASE_INDEX = 1;
 const FINGERPRINT_INDEX = 3;
@@ -89,6 +90,7 @@ interface FingerprintTotal {
   count: number;
   releases: Set<string>;
   isNew: boolean;
+  tagged: boolean;
 }
 
 function chunked<T>(items: readonly T[], size: number): T[][] {
@@ -160,6 +162,22 @@ function messageOf(record: unknown): string {
   return UNKNOWN_MESSAGE;
 }
 
+function isTagged(record: unknown): boolean {
+  if (typeof record === 'string') {
+    try {
+      return isTagged(JSON.parse(record));
+    } catch {
+      return false;
+    }
+  }
+  return (
+    typeof record === 'object' &&
+    record !== null &&
+    'origin' in record &&
+    typeof record.origin === 'string'
+  );
+}
+
 function repeatsOf(value: unknown): number {
   const repeats = Number(value);
   return Number.isFinite(repeats) && repeats > 0 ? repeats : 0;
@@ -192,6 +210,7 @@ async function totalsByFingerprint(keys: readonly string[]): Promise<Fingerprint
       count: 0,
       releases: new Set<string>(),
       isNew: false,
+      tagged: isTagged(records[index]) && isTagged(latest[index] ?? records[index]),
     };
     total.count += 1 + repeatsOf(counters[index]);
     total.releases.add(release);
@@ -208,7 +227,17 @@ async function totalsByFingerprint(keys: readonly string[]): Promise<Fingerprint
   return list;
 }
 
-function digestText(day: string, flagged: readonly FingerprintTotal[], truncated: boolean): string {
+interface DigestExtras {
+  taggedCount: number;
+  capReached: boolean;
+}
+
+function digestText(
+  day: string,
+  flagged: readonly FingerprintTotal[],
+  truncated: boolean,
+  { taggedCount, capReached }: DigestExtras,
+): string {
   const sorted = [...flagged].sort((a, b) => b.count - a.count);
   const lines = sorted.slice(0, MAX_LISTED_FINGERPRINTS).map((total) => {
     const reason = total.isNew ? 'new' : `over ${OVER_THRESHOLD_COUNT}`;
@@ -223,11 +252,22 @@ function digestText(day: string, flagged: readonly FingerprintTotal[], truncated
         `The day index read stopped after ${MAX_INDEX_PAGES} pages, so this list and its counts are partial.`,
       ]
     : [];
+  const tagged =
+    taggedCount > 0
+      ? [`${taggedCount} fingerprints from foreign stacks or crawlers were not listed.`]
+      : [];
+  const cap = capReached
+    ? [
+        `The daily report cap was reached on ${day} (UTC), so later reports that day were dropped and this list may miss real errors.`,
+      ]
+    : [];
   return [
     `Client error fingerprints for ${day} (UTC) that are new or reached ${OVER_THRESHOLD_COUNT} reports.`,
     '',
     ...lines,
     ...more,
+    ...tagged,
+    ...cap,
     ...partial,
   ].join('\n');
 }
@@ -241,10 +281,13 @@ export async function GET(req: NextRequest): Promise<Response> {
 
   let totals: FingerprintTotal[];
   let truncated: boolean;
+  let capReached: boolean;
   try {
     const indexed = await readDayIndex(day);
     truncated = indexed.truncated;
     totals = await totalsByFingerprint(indexed.keys);
+    const [capCount] = await readAll([`${ERR_CAP_KEY_PREFIX}${KEY_SEPARATOR}${day}`]);
+    capReached = capCount !== null && capCount !== undefined;
   } catch (readErr) {
     log.error('error-digest could not read the error records', { requestId, err: readErr });
     return err({
@@ -255,7 +298,10 @@ export async function GET(req: NextRequest): Promise<Response> {
     });
   }
 
-  const flagged = totals.filter((total) => total.isNew || total.count >= OVER_THRESHOLD_COUNT);
+  const taggedCount = totals.filter((total) => total.tagged).length;
+  const flagged = totals.filter(
+    (total) => !total.tagged && (total.isNew || total.count >= OVER_THRESHOLD_COUNT),
+  );
   const summary = {
     day,
     fingerprints: totals.length,
@@ -271,7 +317,7 @@ export async function GET(req: NextRequest): Promise<Response> {
     });
   }
 
-  if (flagged.length > 0) {
+  if (flagged.length > 0 || capReached) {
     if (!env.RESEND_API_KEY) {
       log.error('error-digest: RESEND_API_KEY not set, skipping the digest mail', { requestId });
       return ok({ requestId, data: summary });
@@ -280,8 +326,11 @@ export async function GET(req: NextRequest): Promise<Response> {
       const { error: sendError } = await sendMail({
         from: ERROR_DIGEST_FROM,
         to: EMAIL_ADDRESS,
-        subject: `[portfolio] ${flagged.length} client error fingerprints for ${day}`,
-        text: digestText(day, flagged, truncated),
+        subject:
+          flagged.length > 0
+            ? `[portfolio] ${flagged.length} client error fingerprints for ${day}`
+            : `[portfolio] client error report cap reached for ${day}`,
+        text: digestText(day, flagged, truncated, { taggedCount, capReached }),
         idempotencyKey: `error-digest-${day}`,
         timeoutMs: MAIL_TIMEOUT_MS,
       });
