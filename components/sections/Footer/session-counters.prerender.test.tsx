@@ -59,21 +59,35 @@ describe('uptime on a page that was prerendered', () => {
     mounted.unmount();
   });
 
-  it('shows the time since activation once a prerendered page becomes visible', () => {
+  it('writes nothing while prerendered, not even when it turns visible just before activation', () => {
     setPrerendering(true);
     setHidden(true);
     vi.spyOn(performance, 'now').mockReturnValue(PRERENDER_MS);
     const mounted = render(<Harness />);
+    expect(mounted.container.querySelector(UPTIME_SELECTOR)?.textContent).toBe('');
 
     vi.spyOn(performance, 'now').mockReturnValue(NOW_MS);
+    act(() => {
+      setHidden(false);
+      document.dispatchEvent(new Event('visibilitychange'));
+    });
+    expect(
+      mounted.container.querySelector(UPTIME_SELECTOR)?.textContent,
+      'Chrome fires visibilitychange before prerenderingchange, while activationStart is still 0',
+    ).toBe('');
+
     reportActivationAt(PRERENDER_MS);
     act(() => {
       setPrerendering(false);
-      setHidden(false);
       document.dispatchEvent(new Event(PRERENDERING_CHANGE));
-      document.dispatchEvent(new Event('visibilitychange'));
     });
     expect(mounted.container.querySelector(UPTIME_SELECTOR)?.textContent).toBe('00:00:10');
+
+    vi.spyOn(performance, 'now').mockReturnValue(NOW_MS + 2 * TICK_MS);
+    act(() => {
+      vi.advanceTimersByTime(TICK_MS);
+    });
+    expect(mounted.container.querySelector(UPTIME_SELECTOR)?.textContent).toBe('00:00:12');
     mounted.unmount();
   });
 });

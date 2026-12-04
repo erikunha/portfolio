@@ -6,7 +6,7 @@ const PRERENDERING_CHANGE = 'prerenderingchange';
 
 type PrerenderDocument = Document & { prerendering?: boolean };
 
-function isPrerendering(): boolean {
+export function isPrerendering(): boolean {
   return (document as PrerenderDocument).prerendering === true;
 }
 
