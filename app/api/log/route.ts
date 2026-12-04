@@ -16,6 +16,8 @@ const MAX_LOG_BODY_BYTES = 32_768;
 const ERR_KEY_PREFIX = 'err';
 const ERR_COUNT_KEY_PREFIX = 'errn';
 const ERR_LATEST_KEY_PREFIX = 'errlast';
+const ERR_UNTAGGED_KEY_PREFIX = 'erruntag';
+const UNTAGGED_MARKER = 1;
 const ERR_DAY_INDEX_KEY_PREFIX = 'errday';
 const ERR_CAP_KEY_PREFIX = 'errcap';
 const ERR_CAP_TTL_S = 2 * 24 * 60 * 60;
@@ -103,6 +105,7 @@ const handleLog = defineHandler({
     const key = `${ERR_KEY_PREFIX}${KEY_SEPARATOR}${keyTail}`;
     const countKey = `${ERR_COUNT_KEY_PREFIX}${KEY_SEPARATOR}${keyTail}`;
     const latestKey = `${ERR_LATEST_KEY_PREFIX}${KEY_SEPARATOR}${keyTail}`;
+    const untaggedKey = `${ERR_UNTAGGED_KEY_PREFIX}${KEY_SEPARATOR}${keyTail}`;
     const dayIndexKey = `${ERR_DAY_INDEX_KEY_PREFIX}${KEY_SEPARATOR}${today}`;
     const dayIndexMember = [release, fingerprint].join(KEY_SEPARATOR);
 
@@ -126,13 +129,14 @@ const handleLog = defineHandler({
     try {
       redis = getRedis();
       const serialized = JSON.stringify(record);
-      const [firstWrite] = await redis
+      const tx = redis
         .multi()
         .set(key, serialized, { ex: ERR_KV_TTL_S, nx: true })
         .set(latestKey, serialized, { ex: ERR_KV_TTL_S })
         .sadd(dayIndexKey, dayIndexMember)
-        .expire(dayIndexKey, ERR_KV_TTL_S)
-        .exec();
+        .expire(dayIndexKey, ERR_KV_TTL_S);
+      if (origin === undefined) tx.set(untaggedKey, UNTAGGED_MARKER, { ex: ERR_KV_TTL_S });
+      const [firstWrite] = await tx.exec();
       stored = firstWrite;
     } catch (kvErr) {
       log.error('error-log KV write failed', { requestId, errId, err: kvErr });

@@ -12,6 +12,7 @@ import { HOURS_PER_DAY, MS_PER_HOUR, utcDay } from '@/lib/time';
 const ERR_KEY_PREFIX = 'err';
 const ERR_COUNT_KEY_PREFIX = 'errn';
 const ERR_LATEST_KEY_PREFIX = 'errlast';
+const ERR_UNTAGGED_KEY_PREFIX = 'erruntag';
 const ERR_SEEN_KEY_PREFIX = 'errseen';
 const ERR_DAY_INDEX_KEY_PREFIX = 'errday';
 const ERR_CAP_KEY_PREFIX = 'errcap';
@@ -200,6 +201,12 @@ async function totalsByFingerprint(keys: readonly string[]): Promise<Fingerprint
     ),
   );
 
+  const untagged = await readAll(
+    parsed.map(({ parts }) =>
+      [ERR_UNTAGGED_KEY_PREFIX, ...parts.slice(RELEASE_INDEX)].join(KEY_SEPARATOR),
+    ),
+  );
+
   const totals = new Map<string, FingerprintTotal>();
   parsed.forEach(({ parts }, index) => {
     const fingerprint = parts[FINGERPRINT_INDEX] ?? '';
@@ -212,7 +219,10 @@ async function totalsByFingerprint(keys: readonly string[]): Promise<Fingerprint
       isNew: false,
       tagged: true,
     };
-    const recordTagged = isTagged(records[index]) && isTagged(latest[index] ?? records[index]);
+    const recordTagged =
+      isTagged(records[index]) &&
+      isTagged(latest[index] ?? records[index]) &&
+      (untagged[index] === null || untagged[index] === undefined);
     total.tagged = total.tagged && recordTagged;
     total.count += 1 + repeatsOf(counters[index]);
     total.releases.add(release);
