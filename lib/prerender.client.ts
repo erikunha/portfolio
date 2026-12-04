@@ -23,6 +23,11 @@ function subscribeActivation(notify: () => void): () => void {
   return () => document.removeEventListener(PRERENDERING_CHANGE, notify);
 }
 
+export function activationStartMs(): number {
+  const [navigation] = performance.getEntriesByType('navigation') as PerformanceNavigationTiming[];
+  return navigation?.activationStart ?? 0;
+}
+
 export function afterActivation(run: () => void): () => void {
   if (isActivated()) {
     run();

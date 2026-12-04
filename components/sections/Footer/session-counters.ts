@@ -1,5 +1,6 @@
 import { type RefObject, useEffect } from 'react';
 import { SHELL_COMMAND_EVENT } from '@/lib/events';
+import { activationStartMs } from '@/lib/prerender.client';
 import { NO_SECTION_ID, observeSections } from '@/lib/section-spy';
 import { MS_PER_SECOND, pad2, SECONDS_PER_HOUR, SECONDS_PER_MINUTE } from '@/lib/time';
 
@@ -30,7 +31,9 @@ export function useUptime(root: SessionRoot) {
     const field = root.current?.querySelector(SESSION_FIELDS.uptime);
     if (!field) return;
     const tick = () => {
-      field.textContent = formatUptime(Math.floor(performance.now() / MS_PER_SECOND));
+      field.textContent = formatUptime(
+        Math.floor((performance.now() - activationStartMs()) / MS_PER_SECOND),
+      );
     };
     let interval: ReturnType<typeof setInterval> | undefined;
     const onVisibility = () => {
