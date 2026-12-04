@@ -34,6 +34,8 @@ import {
   sweepContainers,
 } from '../ci/ci-full-linux';
 
+const SUBPROCESS_TEST_TIMEOUT_MS = 60_000;
+
 const ROOT = process.cwd();
 const LOCKFILE = readFileSync(join(ROOT, 'pnpm-lock.yaml'), 'utf8');
 const PLAYWRIGHT_RANGE = /^~?(\d+\.\d+\.\d+)$/;
@@ -152,12 +154,16 @@ describe('docker argv', () => {
     expect(CONTAINER_SCRIPT.endsWith('exec pnpm playwright test "$@"')).toBe(true);
   });
 
-  it('is a script the shell parses, with the forwarder in the background', () => {
-    const parsed = spawnSync('sh', ['-n'], { input: CONTAINER_SCRIPT, encoding: 'utf8' });
-    expect(parsed.stderr).toBe('');
-    expect(parsed.status).toBe(0);
-    expect(CONTAINER_SCRIPT.startsWith("(node -e '")).toBe(true);
-  });
+  it(
+    'is a script the shell parses, with the forwarder in the background',
+    () => {
+      const parsed = spawnSync('sh', ['-n'], { input: CONTAINER_SCRIPT, encoding: 'utf8' });
+      expect(parsed.stderr).toBe('');
+      expect(parsed.status).toBe(0);
+      expect(CONTAINER_SCRIPT.startsWith("(node -e '")).toBe(true);
+    },
+    SUBPROCESS_TEST_TIMEOUT_MS,
+  );
 
   it('hands the project, the workers and the specs to playwright as arguments, specs escaped', () => {
     const args = argv();

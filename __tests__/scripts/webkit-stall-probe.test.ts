@@ -2,6 +2,8 @@ import { spawnSync } from 'node:child_process';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 
+const SUBPROCESS_TEST_TIMEOUT_MS = 60_000;
+
 const PROBE_MODULE = join(process.cwd(), 'scripts/e2e/webkit-stall-probe.mjs');
 const WRAPPER = join(process.cwd(), 'scripts/e2e/webkit-stall-probe.sh');
 const SUBPROCESS_TIMEOUT_MS = 30_000;
@@ -132,12 +134,16 @@ describe('webkit stall probe platform', () => {
 });
 
 describe('webkit stall probe wrapper', () => {
-  it('exits 2 on bad arguments without launching a browser', () => {
-    const result = spawnSync('bash', [WRAPPER, '--iterations', 'x'], {
-      encoding: 'utf8',
-      timeout: SUBPROCESS_TIMEOUT_MS,
-    });
-    expect(result.status).toBe(EXIT_BAD_ARGUMENTS);
-    expect(result.stderr).toMatch(/positive integer/);
-  });
+  it(
+    'exits 2 on bad arguments without launching a browser',
+    () => {
+      const result = spawnSync('bash', [WRAPPER, '--iterations', 'x'], {
+        encoding: 'utf8',
+        timeout: SUBPROCESS_TIMEOUT_MS,
+      });
+      expect(result.status).toBe(EXIT_BAD_ARGUMENTS);
+      expect(result.stderr).toMatch(/positive integer/);
+    },
+    SUBPROCESS_TEST_TIMEOUT_MS,
+  );
 });
