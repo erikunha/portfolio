@@ -24,6 +24,7 @@ import { isMobileViewport, watchMobileViewport } from '@/lib/media-queries';
 import { readMotion } from '@/lib/motion';
 import { subscribeMotion } from '@/lib/motion-change';
 import { pauseWhileHidden } from '@/lib/pause-when-hidden';
+import { afterActivation } from '@/lib/prerender.client';
 import { runMobileBoot } from './mobile-boot';
 
 type Props = {
@@ -97,6 +98,7 @@ function DesktopBoot({ copy }: { copy: HeroClientContent }) {
     let beat: SysfailBeat | null = null;
     let unwatch: (() => void) | undefined;
     let started = false;
+    let activated = false;
 
     function render() {
       if (!readMotion()) {
@@ -128,12 +130,15 @@ function DesktopBoot({ copy }: { copy: HeroClientContent }) {
     }
 
     function startAnimation() {
-      if (started) return;
+      if (started || !activated) return;
       started = true;
       render();
     }
 
-    if (!isMobileViewport()) startAnimation();
+    const cancelActivation = afterActivation(() => {
+      activated = true;
+      if (!isMobileViewport()) startAnimation();
+    });
 
     const unwatchViewport = watchMobileViewport((isMobile) => {
       if (!isMobile) startAnimation();
@@ -145,6 +150,7 @@ function DesktopBoot({ copy }: { copy: HeroClientContent }) {
     });
 
     return () => {
+      cancelActivation();
       unsubscribeMotion();
       unwatchViewport();
       clear();
@@ -173,9 +179,10 @@ function MobileBoot({ copy }: { copy: HeroClientContent }) {
 
     let ctrl: BootCtrl | null = null;
     let unwatch: (() => void) | undefined;
+    let activated = false;
 
     function start() {
-      if (!cmdEl || !outEl) return;
+      if (!cmdEl || !outEl || !activated) return;
       if (!readMotion()) {
         cmdEl.textContent = copy.bootCommand;
         outEl.textContent = copy.bootStaticDialogLine;
@@ -202,7 +209,10 @@ function MobileBoot({ copy }: { copy: HeroClientContent }) {
       start();
     }
 
-    if (isMobileViewport()) start();
+    const cancelActivation = afterActivation(() => {
+      activated = true;
+      if (isMobileViewport()) start();
+    });
 
     const unwatchViewport = watchMobileViewport((isMobile) => {
       if (!isMobile) {
@@ -216,6 +226,7 @@ function MobileBoot({ copy }: { copy: HeroClientContent }) {
     });
 
     return () => {
+      cancelActivation();
       unsubscribeMotion();
       stop();
       unwatchViewport();

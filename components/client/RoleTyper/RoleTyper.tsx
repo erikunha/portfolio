@@ -4,6 +4,7 @@ import { useEffect, useRef } from 'react';
 import { cn } from '@/lib/cn';
 import { readMotion } from '@/lib/motion';
 import { subscribeMotion } from '@/lib/motion-change';
+import { afterActivation } from '@/lib/prerender.client';
 import { typeOut } from '@/lib/typewriter';
 
 const TYPE_MS = 80;
@@ -18,10 +19,12 @@ export function RoleTyper({ role, className }: { role: string; className?: strin
     const node: HTMLSpanElement = pill;
 
     let cancelled = !readMotion();
+    let activated = false;
     let stopTyping: (() => void) | undefined;
 
     function start() {
       cancelled = false;
+      if (!activated) return;
       node.textContent = '[]';
       stopTyping = typeOut(role, {
         stepMs: TYPE_MS,
@@ -34,7 +37,10 @@ export function RoleTyper({ role, className }: { role: string; className?: strin
       });
     }
 
-    if (!cancelled) start();
+    const cancelActivation = afterActivation(() => {
+      activated = true;
+      if (!cancelled) start();
+    });
 
     const unsubscribe = subscribeMotion((on) => {
       if (!on) {
@@ -48,6 +54,7 @@ export function RoleTyper({ role, className }: { role: string; className?: strin
 
     return () => {
       cancelled = true;
+      cancelActivation();
       stopTyping?.();
       unsubscribe();
     };

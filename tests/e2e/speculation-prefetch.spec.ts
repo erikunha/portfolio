@@ -3,6 +3,7 @@ import { expect, test } from './_helpers/test';
 const RULES_PATH = '/speculation-rules.json';
 const RULES_CONTENT_TYPE = 'application/speculationrules+json';
 const PREFETCH_PURPOSE = 'prefetch';
+const PRERENDER_PURPOSE = 'prefetch;prerender';
 const PREFETCH_DELIVERY = 'navigational-prefetch';
 const HOVER_SETTLE_MS = 900;
 const PREFETCH_TIMEOUT_MS = 10_000;
@@ -44,24 +45,28 @@ test.describe('speculation rules', () => {
     expect(response.status()).toBe(200);
     expect(response.headers()['content-type']).toBe(RULES_CONTENT_TYPE);
     const rules = JSON.parse(await response.text());
-    expect(Object.keys(rules)).toEqual(['prefetch']);
+    expect(Object.keys(rules)).toEqual(['prerender']);
   });
 
-  test('hovering an internal link prefetches it and the click is served from it', async ({
+  test('hovering an internal link speculates it as a prerender and the click is served from it', async ({
     page,
   }) => {
     const prefetched: string[] = [];
+    const purposes = new Set<string>();
     const cdp = await page.context().newCDPSession(page);
     await cdp.send('Network.enable');
     cdp.on('Network.requestWillBeSent', ({ request }) => {
       const purpose = request.headers['Sec-Purpose'] ?? request.headers['sec-purpose'];
-      if (purpose?.startsWith(PREFETCH_PURPOSE)) prefetched.push(new URL(request.url).pathname);
+      if (!purpose?.startsWith(PREFETCH_PURPOSE)) return;
+      prefetched.push(new URL(request.url).pathname);
+      purposes.add(purpose);
     });
 
     await page.goto('/');
     const link = page.locator('a[href="/cv"]:visible').first();
     await link.hover();
     await expect.poll(() => prefetched, { timeout: PREFETCH_TIMEOUT_MS }).toContain('/cv');
+    expect([...purposes], 'the speculation is a prerender request').toEqual([PRERENDER_PURPOSE]);
 
     await link.click();
     await page.waitForURL('**/cv');

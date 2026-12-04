@@ -1,5 +1,5 @@
 {
-  "prefetch": [
+  "prerender": [
     {
       "where": {
         "and": [

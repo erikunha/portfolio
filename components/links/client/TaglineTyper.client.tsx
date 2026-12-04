@@ -4,6 +4,7 @@ import { useEffect, useRef } from 'react';
 import { splitTail } from '@/lib/keep-tail';
 import { readMotion } from '@/lib/motion';
 import { subscribeMotion } from '@/lib/motion-change';
+import { afterActivation } from '@/lib/prerender.client';
 
 const TYPE_MS = 70;
 const HOLD_MS = 1_540;
@@ -40,6 +41,7 @@ export function TaglineTyper({ phrases }: { phrases: readonly string[] }) {
     const firstPhrase = phrases[0] ?? '';
 
     let cancelled = false;
+    let activated = false;
     let timerId: ReturnType<typeof setTimeout> | undefined;
     let phraseIdx = 0;
     let charIdx = 0;
@@ -75,13 +77,17 @@ export function TaglineTyper({ phrases }: { phrases: readonly string[] }) {
     }
 
     function start() {
+      if (!activated) return;
       charIdx = 0;
       phase = 'type';
       write(leadNode, tailNode, firstPhrase, 0);
       tick();
     }
 
-    if (readMotion()) start();
+    const cancelActivation = afterActivation(() => {
+      activated = true;
+      if (readMotion()) start();
+    });
 
     const unsubscribe = subscribeMotion((on) => {
       clearTimeout(timerId);
@@ -96,6 +102,7 @@ export function TaglineTyper({ phrases }: { phrases: readonly string[] }) {
 
     return () => {
       cancelled = true;
+      cancelActivation();
       clearTimeout(timerId);
       unsubscribe();
     };

@@ -47,7 +47,7 @@ function headersFor(rules: HeaderRule[], path: string): Map<string, string> {
   return merged;
 }
 
-function rulesFile(): { prefetch: Record<string, unknown>[] } & Record<string, unknown> {
+function rulesFile(): { prerender: Record<string, unknown>[] } & Record<string, unknown> {
   return JSON.parse(readFileSync(join(process.cwd(), 'public', RULES_PATH), 'utf8'));
 }
 
@@ -101,17 +101,17 @@ describe('speculation rules', () => {
     }
   });
 
-  it('is valid JSON that prefetches at moderate eagerness and never prerenders', () => {
+  it('is valid JSON that prerenders at moderate eagerness and never lists urls', () => {
     const parsed = rulesFile();
-    expect(Object.keys(parsed)).toEqual(['prefetch']);
-    expect(parsed.prefetch).toHaveLength(1);
-    expect(parsed.prefetch[0]).toMatchObject({ eagerness: 'moderate' });
-    expect(parsed.prefetch[0]).toHaveProperty('where');
-    expect(parsed.prefetch[0]).not.toHaveProperty('urls');
+    expect(Object.keys(parsed)).toEqual(['prerender']);
+    expect(parsed.prerender).toHaveLength(1);
+    expect(parsed.prerender[0]).toMatchObject({ eagerness: 'moderate' });
+    expect(parsed.prerender[0]).toHaveProperty('where');
+    expect(parsed.prerender[0]).not.toHaveProperty('urls');
   });
 
   it('admits page paths and refuses the API, PDFs and other files by path', () => {
-    const { where } = rulesFile().prefetch[0] as { where: Predicate };
+    const { where } = rulesFile().prerender[0] as { where: Predicate };
     for (const path of PAGE_ROUTES) expect(admits(where, path), path).toBe(true);
     for (const path of NON_PAGE_PATHS) expect(admits(where, path), path).toBe(false);
     expect(admits(where, '/api'), '/api').toBe(false);
