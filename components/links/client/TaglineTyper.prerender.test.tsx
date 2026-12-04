@@ -67,12 +67,14 @@ describe('TaglineTyper while the page is prerendered', () => {
     expect(visible?.textContent).toBe(TYPED_PREFIX);
   });
 
-  it('starts nothing when the page is torn down before activation', () => {
-    const { unmount } = render(<TaglineTyper phrases={PHRASES} />);
+  it('leaves the line alone when the page is torn down before activation', () => {
+    const { container, unmount } = render(<TaglineTyper phrases={PHRASES} />);
+    const visible = container.querySelector('[aria-hidden="true"]');
     unmount();
 
     activate();
     vi.advanceTimersByTime(FIRST_STEPS_MS);
+    expect(visible?.textContent).toBe(PHRASES[0]);
     expect(vi.getTimerCount()).toBe(0);
   });
 });
