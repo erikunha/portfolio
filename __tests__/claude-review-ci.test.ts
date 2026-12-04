@@ -12,6 +12,8 @@ import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { parse } from 'yaml';
 
+const SUBPROCESS_TEST_TIMEOUT_MS = 60_000;
+
 const root = join(__dirname, '..');
 
 function readArtifact(path: string): string {
@@ -136,31 +138,39 @@ describe('CI reviewer runs on trusted instructions and no repository skill', () 
     }
   });
 
-  it('materialises the prompt from a default-branch fetch that runs before it, unconditionally', () => {
-    const fetch = indexOfStep(/^git fetch --depth=1 origin "\$DEFAULT_BRANCH"$/);
-    const show = indexOfStep(/^git show "FETCH_HEAD:\.github\/claude-review-prompt\.md" > /);
-    expect(fetch, 'the default-branch fetch must be an active line').toBeGreaterThanOrEqual(0);
-    expect(show).toBeGreaterThanOrEqual(fetch);
-    expect(steps.slice(fetch, show + 1).some((step) => step.if !== undefined)).toBe(false);
-    expect(claudeArgs).toContain('--append-system-prompt-file /tmp/claude-review-prompt.md');
-  });
+  it(
+    'materialises the prompt from a default-branch fetch that runs before it, unconditionally',
+    () => {
+      const fetch = indexOfStep(/^git fetch --depth=1 origin "\$DEFAULT_BRANCH"$/);
+      const show = indexOfStep(/^git show "FETCH_HEAD:\.github\/claude-review-prompt\.md" > /);
+      expect(fetch, 'the default-branch fetch must be an active line').toBeGreaterThanOrEqual(0);
+      expect(show).toBeGreaterThanOrEqual(fetch);
+      expect(steps.slice(fetch, show + 1).some((step) => step.if !== undefined)).toBe(false);
+      expect(claudeArgs).toContain('--append-system-prompt-file /tmp/claude-review-prompt.md');
+    },
+    SUBPROCESS_TEST_TIMEOUT_MS,
+  );
 
-  it('extracts nothing else from the default branch and reads no repository skill directory', () => {
-    const lines = steps.flatMap((step) => activeLines(step.run));
-    expect(
-      lines.filter((line) => /\bgit (archive|checkout|restore)\b/.test(line)),
-      'only the prompt is read from the default branch, through git show',
-    ).toEqual([]);
-    expect(
-      lines.filter((line) => /(?:\.agents|\.claude)\/skills|review-skill/.test(line)),
-      'a repository skill reaches the reviewer through the base checkout, never through a workflow step',
-    ).toEqual([]);
-    expect(prompt).not.toContain('/tmp/review-skill');
-    expect(
-      claudeArgs.match(/--add-dir \S+/g),
-      'the reviewer mounts the PR copy and the evidence snapshot, nothing else',
-    ).toEqual(['--add-dir pr-head', '--add-dir /tmp/review-evidence']);
-  });
+  it(
+    'extracts nothing else from the default branch and reads no repository skill directory',
+    () => {
+      const lines = steps.flatMap((step) => activeLines(step.run));
+      expect(
+        lines.filter((line) => /\bgit (archive|checkout|restore)\b/.test(line)),
+        'only the prompt is read from the default branch, through git show',
+      ).toEqual([]);
+      expect(
+        lines.filter((line) => /(?:\.agents|\.claude)\/skills|review-skill/.test(line)),
+        'a repository skill reaches the reviewer through the base checkout, never through a workflow step',
+      ).toEqual([]);
+      expect(prompt).not.toContain('/tmp/review-skill');
+      expect(
+        claudeArgs.match(/--add-dir \S+/g),
+        'the reviewer mounts the PR copy and the evidence snapshot, nothing else',
+      ).toEqual(['--add-dir pr-head', '--add-dir /tmp/review-evidence']);
+    },
+    SUBPROCESS_TEST_TIMEOUT_MS,
+  );
 
   it('points the reviewer at REVIEW.md, which the base checkout carries', () => {
     expect(prompt).toContain('REVIEW.md');
@@ -168,14 +178,18 @@ describe('CI reviewer runs on trusted instructions and no repository skill', () 
     expect(existsSync(join(root, 'REVIEW.md'))).toBe(true);
   });
 
-  it('runs no package manager in the credentialed job', () => {
-    const offenders = steps.flatMap((step) =>
-      activeLines(step.run).filter((line) => /\b(pnpm|npm|npx|yarn|bun)\b/.test(line)),
-    );
-    expect(offenders, 'a package manager loads PR-controlled code such as .pnpmfile.cjs').toEqual(
-      [],
-    );
-  });
+  it(
+    'runs no package manager in the credentialed job',
+    () => {
+      const offenders = steps.flatMap((step) =>
+        activeLines(step.run).filter((line) => /\b(pnpm|npm|npx|yarn|bun)\b/.test(line)),
+      );
+      expect(offenders, 'a package manager loads PR-controlled code such as .pnpmfile.cjs').toEqual(
+        [],
+      );
+    },
+    SUBPROCESS_TEST_TIMEOUT_MS,
+  );
 
   it('snapshots PR metadata and gate results unconditionally before the review', () => {
     const snapshot = steps.findIndex((step) => step.name?.startsWith('Snapshot PR metadata'));
@@ -493,9 +507,13 @@ describe('instruction strip covers the personal override file', () => {
   };
 
   for (const file of ['claude-review.yml', 'claude.yml']) {
-    it(`${file} removes and verifies CLAUDE.local.md`, () => {
-      const names = stripNames(file);
-      expect(names.filter((name) => name === 'CLAUDE.local.md')).toHaveLength(2);
-    });
+    it(
+      `${file} removes and verifies CLAUDE.local.md`,
+      () => {
+        const names = stripNames(file);
+        expect(names.filter((name) => name === 'CLAUDE.local.md')).toHaveLength(2);
+      },
+      SUBPROCESS_TEST_TIMEOUT_MS,
+    );
   }
 });

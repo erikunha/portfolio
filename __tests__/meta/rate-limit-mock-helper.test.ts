@@ -3,6 +3,8 @@ import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { trackedFiles } from '@/scripts/lib/git';
 
+const SUBPROCESS_TEST_TIMEOUT_MS = 60_000;
+
 const ROOT = process.cwd();
 const TEST_FILE = /\.test\.(ts|tsx)$/;
 const RATE_LIMIT_MOCK = /vi\.mock\(\s*'@\/lib\/rate-limit'\s*,\s*([^\n]*(?:\n[^\n]*){0,2})/g;
@@ -27,13 +29,17 @@ describe('mocks of lib/rate-limit', () => {
     expect(inlineRateLimitMocks('x.test.ts', shared)).toEqual([]);
   });
 
-  it('go through rateLimitModule, so a new limiter export reaches every test once', () => {
-    const offenders = trackedFiles([], { cwd: ROOT })
-      .filter((path) => TEST_FILE.test(path))
-      .flatMap((path) => inlineRateLimitMocks(path, readFileSync(join(ROOT, path), 'utf8')));
-    expect(
-      offenders,
-      'an inline rate-limit mock drifts from the shared one. Use rateLimitModule from __tests__/helpers/ask-route.ts',
-    ).toEqual([]);
-  });
+  it(
+    'go through rateLimitModule, so a new limiter export reaches every test once',
+    () => {
+      const offenders = trackedFiles([], { cwd: ROOT })
+        .filter((path) => TEST_FILE.test(path))
+        .flatMap((path) => inlineRateLimitMocks(path, readFileSync(join(ROOT, path), 'utf8')));
+      expect(
+        offenders,
+        'an inline rate-limit mock drifts from the shared one. Use rateLimitModule from __tests__/helpers/ask-route.ts',
+      ).toEqual([]);
+    },
+    SUBPROCESS_TEST_TIMEOUT_MS,
+  );
 });
