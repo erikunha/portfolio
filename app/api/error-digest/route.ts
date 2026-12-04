@@ -210,8 +210,10 @@ async function totalsByFingerprint(keys: readonly string[]): Promise<Fingerprint
       count: 0,
       releases: new Set<string>(),
       isNew: false,
-      tagged: isTagged(records[index]) && isTagged(latest[index] ?? records[index]),
+      tagged: true,
     };
+    const recordTagged = isTagged(records[index]) && isTagged(latest[index] ?? records[index]);
+    total.tagged = total.tagged && recordTagged;
     total.count += 1 + repeatsOf(counters[index]);
     total.releases.add(release);
     totals.set(fingerprint, total);
@@ -347,10 +349,11 @@ export async function GET(req: NextRequest): Promise<Response> {
     }
   }
 
-  if (totals.length > 0 && !truncated) {
+  if (totals.some(({ tagged }) => !tagged) && !truncated) {
     try {
       const pipe = getRedis().pipeline();
-      for (const { fingerprint } of totals) {
+      for (const { fingerprint, tagged } of totals) {
+        if (tagged) continue;
         pipe.set(`${ERR_SEEN_KEY_PREFIX}${KEY_SEPARATOR}${fingerprint}`, day, { ex: SEEN_TTL_S });
       }
       await pipe.exec();

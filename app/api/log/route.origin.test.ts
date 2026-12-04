@@ -93,7 +93,7 @@ describe('/api/log report origin tag and cap marker', () => {
     expect(storedRecords()[0]).not.toHaveProperty('origin');
   });
 
-  it('records the cap once per UTC day with a one day TTL and stores nothing', async () => {
+  it('records the cap under one UTC day key with a two day TTL and stores nothing', async () => {
     dailyLimit.mockResolvedValue({ success: false });
     const res = await report('flood', OWN_STACK, PHONE_UA);
     await report('flood 2', OWN_STACK, PHONE_UA);

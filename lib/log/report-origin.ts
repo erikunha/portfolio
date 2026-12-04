@@ -16,7 +16,7 @@ const CRAWLER_USER_AGENTS = [
   'petalbot',
 ] as const;
 const OWN_STACK_SCHEMES = new Set(['http', 'https', 'blob']);
-const FRAME_PATTERN = /^\s*at\s|@/;
+const FRAME_PATTERN = /^\s*at\s|@|^\s*[a-z][a-z0-9+.-]*:\/\//i;
 const FRAME_URL_PATTERN = /([a-z][a-z0-9+.-]*):\/\/[^\s)]*/i;
 const LINE_SEPARATOR = '\n';
 
