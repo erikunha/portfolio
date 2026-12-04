@@ -103,7 +103,7 @@
     }
   },
   "dependencies": {
-    "@ai-sdk/otel": "^1.0.177",
+    "@ai-sdk/otel": "^1.0.183",
     "@mdx-js/loader": "^3.1.1",
     "@mdx-js/react": "^3.1.1",
     "@modelcontextprotocol/server": "^2.4.0",
