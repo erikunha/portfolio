@@ -1,3 +1,4 @@
+import { waitForLcpCandidate } from './_helpers/lcp';
 import { gotoSettled } from './_helpers/streamed';
 import { expect, test } from './_helpers/test';
 
@@ -34,6 +35,7 @@ test.describe('field vitals beacon', () => {
     });
 
     await gotoSettled(page, '/?utm_source=secret#frag');
+    await waitForLcpCandidate(page);
 
     await expect
       .poll(

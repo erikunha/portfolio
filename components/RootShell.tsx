@@ -14,6 +14,7 @@ import { SITE_LOCALE, SITE_OG_LOCALE, type SiteLocale } from '@/content/site-loc
 import { social } from '@/content/social';
 import { serializeJsonLd } from '@/lib/json-ld';
 import { MOTION_BOOTSTRAP_SCRIPT } from '@/lib/motion-bootstrap';
+import { AfterActivation } from '@/lib/prerender.client';
 
 const SURFACE_TOKEN = 'surface';
 const COLOR_SCHEME = 'dark';
@@ -114,10 +115,10 @@ export function RootShell({
       {children}
       <VitalsReporter />
       {process.env.VERCEL === '1' && (
-        <>
+        <AfterActivation>
           <Analytics />
           <SpeedInsights />
-        </>
+        </AfterActivation>
       )}
     </body>
   );
