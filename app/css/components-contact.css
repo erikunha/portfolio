@@ -281,6 +281,7 @@
     letter-spacing: var(--tracking-2xs);
   }
 
+  /* biome-ignore lint/style/noDescendingSpecificity: the earlier `.contact-receipt dd:has(> time)` rule sets `overflow`, `white-space`, none of which this rule sets, so the order cannot change the cascade */
   .contact-channels-body dd {
     display: flex;
     flex-wrap: wrap;
@@ -475,6 +476,7 @@
   }
 
   /* biome-ignore lint/suspicious/noDuplicateSelectors: `@variant motion-off` and `@variant motion-on` resolve to a `body` ancestor selector, so this rule has a different selector than the earlier one with the same class */
+  /* biome-ignore lint/style/noDescendingSpecificity: the earlier `.ctz-spin-frame:nth-child(1)` rule sets `opacity`, which this rule does not set, so the order cannot change the cascade */
   .ctz-spin-frame {
     @variant motion-off {
       animation: none;
@@ -977,6 +979,7 @@
     color: var(--color-text-secondary);
   }
 
+  /* biome-ignore lint/style/noDescendingSpecificity: the earlier `.contact-receipt dd:has(> time)` rule sets `overflow`, `white-space`, none of which this rule sets, so the order cannot change the cascade */
   .contact-fact dd {
     min-width: 0;
     margin: 0;

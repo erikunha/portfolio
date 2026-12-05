@@ -186,13 +186,16 @@
   }
 
   /* biome-ignore lint/suspicious/noDuplicateSelectors: `@variant motion-off` and `@variant motion-on` resolve to a `body` ancestor selector, so this rule has a different selector than the earlier one with the same class */
+  /* biome-ignore lint/style/noDescendingSpecificity: the earlier `.skip-to-content:focus, .mixer-skip-link:focus` rule sets `clip-path`, `overflow`, none of which this rule sets, so the order cannot change the cascade */
   .skip-to-content,
+  /* biome-ignore lint/style/noDescendingSpecificity: the earlier `.mixer-skip-link:focus` rule sets `clip-path`, `overflow`, none of which this rule sets, so the order cannot change the cascade */
   .mixer-skip-link {
     @variant motion-off {
       transition: none;
     }
   }
 
+  /* biome-ignore lint/style/noDescendingSpecificity: the earlier `button:focus-visible` rule sets `outline`, `outline-offset`, none of which this rule sets, so the order cannot change the cascade */
   button {
     font-family: inherit;
     color: inherit;
