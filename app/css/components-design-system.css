@@ -136,7 +136,9 @@
     border-top: var(--border-width) solid var(--color-border);
   }
 
+  /* biome-ignore lint/style/noDescendingSpecificity: the earlier `.ds-prose ul:not(nav ul)` rule excludes lists inside a nav, and `.ds-sidebar` and `.toc` are nav elements, so no list matches both */
   .ds-sidebar ul,
+  /* biome-ignore lint/style/noDescendingSpecificity: the earlier `.ds-prose ul:not(nav ul)` rule excludes lists inside a nav, and `.toc` is a nav element, so no list matches both */
   .toc ul {
     display: flex;
     flex-direction: column;

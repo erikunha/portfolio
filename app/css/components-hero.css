@@ -264,6 +264,7 @@
     grid-column: 1 / -1;
   }
 
+  /* biome-ignore lint/style/noDescendingSpecificity: the earlier `.hero-actions > a:first-child` rule sets `grid-column`, which this rule does not set, so the order cannot change the cascade */
   .hero-actions > a {
     white-space: nowrap;
   }

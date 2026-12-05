@@ -30,7 +30,9 @@
     letter-spacing: var(--tracking-md);
   }
 
+  /* biome-ignore lint/style/noDescendingSpecificity: the earlier rule styles spans in the section header h2, these selectors match spans in the preamble and the footer, so no element matches both */
   .opinions-preamble > span:first-child,
+  /* biome-ignore lint/style/noDescendingSpecificity: the earlier rule styles spans in the section header h2, this selector matches spans in the footer, so no element matches both */
   .opinions-footer > span {
     color: var(--color-accent);
     margin-right: calc(var(--spacing-1) * 1.5);
@@ -87,6 +89,7 @@
     --leading: 1.5;
   }
 
+  /* biome-ignore lint/style/noDescendingSpecificity: the earlier rule styles spans in the section header h2, this selector matches spans in a take h3, so no element matches both */
   .opinions-take h3 > span {
     display: inline-block;
     color: var(--color-text-secondary);
@@ -145,6 +148,7 @@
     color: var(--color-text);
   }
 
+  /* biome-ignore lint/style/noDescendingSpecificity: the earlier `.opinions-list > li:first-child` rule sets `border-top`, `padding-top`, none of which this rule sets, so the order cannot change the cascade */
   .opinions-unknowns li {
     padding-left: var(--spacing-opinions-list-marker);
     text-indent: calc(-1 * var(--spacing-opinions-list-marker));
@@ -172,6 +176,7 @@
     text-underline-offset: var(--spacing-1);
   }
 
+  /* biome-ignore lint/style/noDescendingSpecificity: the earlier `#sec-hottest-takes > header h2 > span:last-child` rule sets `min-width`, `overflow-wrap`, `font-size`, `color`, none of which this rule sets, so the order cannot change the cascade */
   .opinions-more > span:first-child {
     margin-right: calc(var(--spacing-1) * 1.5);
   }

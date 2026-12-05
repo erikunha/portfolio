@@ -145,6 +145,7 @@
      would take the root's ratio and the line would breathe at a different
      pace. */
   .career-commits,
+  /* biome-ignore lint/style/noDescendingSpecificity: the earlier `.career-commits > li:last-child` rule sets `padding-bottom`, which this rule does not set, so the order cannot change the cascade */
   .career-commits > li,
   .career-head,
   .career-head *,
@@ -214,6 +215,7 @@
     list-style: none;
   }
 
+  /* biome-ignore lint/style/noDescendingSpecificity: the earlier `.career-commits > li:last-child` rule sets `padding-bottom`, which this rule does not set, so the order cannot change the cascade */
   .career-tag-list li {
     display: flex;
     flex-wrap: wrap;
@@ -221,10 +223,12 @@
     padding: calc(var(--border-width) * 2) 0 calc(var(--border-width) * 2) 2ch;
   }
 
+  /* biome-ignore lint/style/noDescendingSpecificity: the earlier `.career-command span:first-child` rule styles spans in the career heading, this one a span in the community status paragraph, so no element matches both and both set the same accent color */
   .career-community-status > span {
     color: var(--color-accent);
   }
 
+  /* biome-ignore lint/style/noDescendingSpecificity: the earlier `.career-command span:first-child` rule sets `color`, which this rule does not set, so the order cannot change the cascade */
   .career-tag-list li > span {
     min-width: 0;
     white-space: nowrap;

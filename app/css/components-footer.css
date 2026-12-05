@@ -462,6 +462,7 @@
     letter-spacing: var(--footer-tracking);
   }
 
+  /* biome-ignore lint/style/noDescendingSpecificity: the earlier `.footer-reboot:hover` rule sets `text-decoration`, `text-underline-offset`, none of which this rule sets, so the order cannot change the cascade */
   .footer-reboot {
     gap: var(--spacing-2);
     color: var(--color-text-secondary);

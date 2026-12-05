@@ -63,7 +63,9 @@
     list-style: none;
   }
 
+  /* biome-ignore lint/style/noDescendingSpecificity: the earlier `.reading-view a:not(.btn):hover` rule sets `color`, which this rule does not set, so the order cannot change the cascade */
   .reading-links a,
+  /* biome-ignore lint/style/noDescendingSpecificity: the earlier `.reading-view a:not(.btn):hover` rule sets `color`, which this rule does not set, so the order cannot change the cascade */
   .reading-actions-inline a {
     display: inline-flex;
     align-items: center;
