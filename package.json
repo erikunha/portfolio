@@ -73,7 +73,7 @@
     "overrides": {
       "@lhci/cli>chrome-launcher": "^1.2.2",
       "@puppeteer/browsers": "^3.2.6",
-      "@stryker-mutator/core>minimatch": "^11.0.3",
+      "@stryker-mutator/core>minimatch": "^11.0.8",
       "axios": "^1.18.0",
       "basic-ftp": "^6.2.4",
       "body-parser@1": "^1.20.9",
@@ -81,9 +81,12 @@
       "browserslist": "^4.29.4",
       "chromium-bidi>zod": "^4.6.7",
       "compression": "^1.8.2",
+      "cross-spawn": "^7.1.2",
       "esbuild": "^0.28.2",
       "fast-uri@3": "^3.1.9",
       "follow-redirects": "^1.16.2",
+      "glob": "^14.0.6",
+      "glob>minimatch": "^11.0.8",
       "ip-address": "^10.7.4",
       "joi": "^18.3.1",
       "js-yaml": "^4.3.1",
@@ -96,6 +99,7 @@
       "tmp": "^0.2.6",
       "uuid": "^14.0.3",
       "vite": "^8.3.8",
+      "ws": "^8.23.0",
       "proxy-agent": "^8.0.1"
     },
     "patchedDependencies": {
