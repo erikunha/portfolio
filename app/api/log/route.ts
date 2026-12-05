@@ -4,6 +4,7 @@ import { localeOfPath, SITE_HTML_LANG } from '@/content/site-locale';
 import { errorFingerprint } from '@/lib/error-fingerprint';
 import { HTTP_STATUS } from '@/lib/http-status';
 import { log } from '@/lib/log';
+import { reportOrigin } from '@/lib/log/report-origin';
 import { getErrorLogDailyLimit, getErrorLogIpDailyLimit, getErrorLogLimit } from '@/lib/rate-limit';
 import { getRedis } from '@/lib/redis';
 import { defineHandler, err, ok } from '@/lib/server/route';
@@ -15,7 +16,11 @@ const MAX_LOG_BODY_BYTES = 32_768;
 const ERR_KEY_PREFIX = 'err';
 const ERR_COUNT_KEY_PREFIX = 'errn';
 const ERR_LATEST_KEY_PREFIX = 'errlast';
+const ERR_UNTAGGED_KEY_PREFIX = 'erruntag';
+const UNTAGGED_MARKER = 1;
 const ERR_DAY_INDEX_KEY_PREFIX = 'errday';
+const ERR_CAP_KEY_PREFIX = 'errcap';
+const ERR_CAP_TTL_S = 2 * 24 * 60 * 60;
 const KEY_SEPARATOR = ':';
 const ERR_KV_TTL_S = 7 * 24 * 60 * 60;
 const MAX_STORED_STACK_CHARS = 4096;
@@ -49,6 +54,15 @@ function languageOfUrl(url: string | undefined): string | undefined {
   }
 }
 
+async function markCapReached(day: string, requestId: string): Promise<void> {
+  const capKey = `${ERR_CAP_KEY_PREFIX}${KEY_SEPARATOR}${day}`;
+  try {
+    await getRedis().multi().incr(capKey).expire(capKey, ERR_CAP_TTL_S).exec();
+  } catch (markErr) {
+    log.warn('error-log cap marker failed', { requestId, err: markErr });
+  }
+}
+
 const handleLog = defineHandler({
   schema: ErrorPayload,
   maxBodyBytes: MAX_LOG_BODY_BYTES,
@@ -76,6 +90,7 @@ const handleLog = defineHandler({
       const { success: underDailyCap } = await getErrorLogDailyLimit().limit();
       if (!underDailyCap) {
         log.warn('error-log daily cap reached, dropping record', { requestId });
+        await markCapReached(utcDay(new Date()), requestId);
         return ok({ requestId });
       }
     } catch (capErr) {
@@ -90,14 +105,18 @@ const handleLog = defineHandler({
     const key = `${ERR_KEY_PREFIX}${KEY_SEPARATOR}${keyTail}`;
     const countKey = `${ERR_COUNT_KEY_PREFIX}${KEY_SEPARATOR}${keyTail}`;
     const latestKey = `${ERR_LATEST_KEY_PREFIX}${KEY_SEPARATOR}${keyTail}`;
+    const untaggedKey = `${ERR_UNTAGGED_KEY_PREFIX}${KEY_SEPARATOR}${keyTail}`;
     const dayIndexKey = `${ERR_DAY_INDEX_KEY_PREFIX}${KEY_SEPARATOR}${today}`;
     const dayIndexMember = [release, fingerprint].join(KEY_SEPARATOR);
 
     const lang = languageOfUrl(body.url);
     const userAgent = req.headers.get('user-agent')?.slice(0, MAX_USER_AGENT_CHARS);
 
+    const origin = reportOrigin({ stack: body.stack, userAgent });
+
     const record = {
       ...body,
+      ...(origin === undefined ? {} : { origin }),
       ...(lang === undefined ? {} : { lang }),
       ...(userAgent ? { userAgent } : {}),
       ...(body.stack === undefined ? {} : { stack: body.stack.slice(0, MAX_STORED_STACK_CHARS) }),
@@ -110,13 +129,14 @@ const handleLog = defineHandler({
     try {
       redis = getRedis();
       const serialized = JSON.stringify(record);
-      const [firstWrite] = await redis
+      const tx = redis
         .multi()
         .set(key, serialized, { ex: ERR_KV_TTL_S, nx: true })
         .set(latestKey, serialized, { ex: ERR_KV_TTL_S })
         .sadd(dayIndexKey, dayIndexMember)
-        .expire(dayIndexKey, ERR_KV_TTL_S)
-        .exec();
+        .expire(dayIndexKey, ERR_KV_TTL_S);
+      if (origin === undefined) tx.set(untaggedKey, UNTAGGED_MARKER, { ex: ERR_KV_TTL_S });
+      const [firstWrite] = await tx.exec();
       stored = firstWrite;
     } catch (kvErr) {
       log.error('error-log KV write failed', { requestId, errId, err: kvErr });
