@@ -6,7 +6,8 @@ import { redactPii } from '@/lib/ask/redact-pii';
 import type { AskInteractionStatus, PostHocVerdict } from '@/lib/ask/types';
 import { log } from '@/lib/log';
 import { describeError } from '@/lib/log-error';
-import { getRedis } from '@/lib/redis';
+import { getRedis, isRedisNotConfigured } from '@/lib/redis';
+import { noteRedisSkipped } from '@/lib/redis-skip-notice';
 import { utcDay } from '@/lib/time';
 
 const SECONDS_PER_DAY = 24 * 60 * 60;
@@ -125,6 +126,7 @@ export async function persistAskInteraction(interaction: AskInteraction): Promis
       if (conversationId !== undefined) await redis.srem(askConversationKey(conversationId), key);
     }
   } catch (err) {
+    if (isRedisNotConfigured(err)) return noteRedisSkipped();
     log.error('ask-log KV write failed', {
       requestId: interaction.requestId,
       error: describeError(err),

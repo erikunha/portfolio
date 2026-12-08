@@ -9,7 +9,10 @@ const env = vi.hoisted(() => ({ ASK_ENABLED: undefined as string | undefined }))
 const readBoundedBody = vi.hoisted(() => vi.fn());
 
 vi.mock('@/lib/env', () => ({ env }));
-vi.mock('@/lib/redis', () => ({ hasRedisCredentials: vi.fn(() => true) }));
+vi.mock('@/lib/redis', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@/lib/redis')>()),
+  hasRedisCredentials: vi.fn(() => true),
+}));
 vi.mock('@/lib/server/client-ip', () => ({ getClientIp: vi.fn(() => '127.0.0.1') }));
 vi.mock('@/lib/rate-limit', async () =>
   (await import('@/__tests__/helpers/ask-route')).rateLimitModule({
@@ -103,6 +106,30 @@ describe('lib/ask/preflight', () => {
     ).not.toHaveBeenCalled();
     expect(checkIdenticalQuestion).not.toHaveBeenCalled();
     expect(reserveBudget).not.toHaveBeenCalled();
+  });
+
+  it('allows the request without an error log when the limiter has no Redis configured', async () => {
+    const { RedisNotConfiguredError } = await import('@/lib/redis');
+    const { log } = await import('@/lib/log');
+    vi.mocked(log.error).mockClear();
+    limit.mockRejectedValue(new RedisNotConfiguredError());
+    const { preflightAsk } = await import('@/lib/ask/preflight');
+    const result = await preflightAsk(request({ question: 'What does Erik build?' }));
+    expect(result.ok).toBe(true);
+    expect(log.error).not.toHaveBeenCalled();
+  });
+
+  it('logs an error and allows the request when the limiter fails for another reason', async () => {
+    const { log } = await import('@/lib/log');
+    vi.mocked(log.error).mockClear();
+    limit.mockRejectedValue(new Error('redis down'));
+    const { preflightAsk } = await import('@/lib/ask/preflight');
+    const result = await preflightAsk(request({ question: 'What does Erik build?' }));
+    expect(result.ok).toBe(true);
+    expect(log.error).toHaveBeenCalledWith(
+      'ask rate-limit check failed, allowing through',
+      expect.any(Object),
+    );
   });
 
   it.each([

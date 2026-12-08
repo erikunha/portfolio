@@ -28,6 +28,9 @@ const error = (text: string): ReportLine => ({ stream: 'error', text });
 export const formatFilteredNotice = (idCount: number): string =>
   `FILTERED RUN (${idCount} ids): gates not evaluated`;
 
+export const formatRedisSkippedNotice = (): string =>
+  'ask-eval: Redis is not configured by design: rate limit, dedup, interaction log and counters are skipped, and the budget runs in memory';
+
 export const formatArgumentError = (thrown: unknown): string =>
   `ask-eval: ${thrown instanceof Error ? thrown.message : String(thrown)}`;
 

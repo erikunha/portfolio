@@ -288,7 +288,7 @@ const profileFixture = {
   country: 'Brazil',
   city: 'Paulínia',
   timezone: 'UTC-3',
-  availability: 'available now',
+  availability: 'open to relocation · any timezone overlap',
   currentEmployer: {
     name: 'Raylu',
     url: 'https://raylu.ai',
@@ -385,7 +385,7 @@ describe('canonical profile and education', () => {
     const { credentials } = await import('./credentials');
     expect(credentials).toEqual([
       { label: 'ANGULAR_DEVELOPER', badge: 'CERTIFIED', evidence: 'certificates.dev · 2024' },
-      { label: 'ENGLISH', badge: 'IELTS_GENERAL_TRAINING', evidence: 'C1 · 2023' },
+      { label: 'ENGLISH', badge: 'IELTS_GENERAL_TRAINING', evidence: 'level C1' },
       { label: 'INTL_DEGREE', badge: 'WES_VERIFIED', evidence: 'World Education Services · 2022' },
     ]);
     const { communityEvent } = await import('./community');

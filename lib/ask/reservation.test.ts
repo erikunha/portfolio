@@ -9,7 +9,10 @@ const logError = vi.hoisted(() => vi.fn());
 const logWarn = vi.hoisted(() => vi.fn());
 const events = vi.hoisted((): string[] => []);
 
-vi.mock('@/lib/redis', () => ({ getRedis: () => ({ del }) }));
+vi.mock('@/lib/redis', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@/lib/redis')>()),
+  getRedis: () => ({ del }),
+}));
 vi.mock('@/lib/log', async () =>
   (await import('@/__tests__/helpers/modules')).logModule({ warn: logWarn, error: logError }),
 );
