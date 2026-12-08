@@ -5,11 +5,14 @@ const expire = vi.hoisted(() => vi.fn());
 const exec = vi.hoisted(() => vi.fn(async () => [1, 1]));
 const logError = vi.hoisted(() => vi.fn());
 
-vi.mock('@/lib/redis', () => ({
+const logWarn = vi.hoisted(() => vi.fn());
+
+vi.mock('@/lib/redis', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@/lib/redis')>()),
   getRedis: () => ({ pipeline: () => ({ incr, expire, exec }) }),
 }));
 vi.mock('@/lib/log', async () =>
-  (await import('@/__tests__/helpers/modules')).logModule({ error: logError }),
+  (await import('@/__tests__/helpers/modules')).logModule({ error: logError, warn: logWarn }),
 );
 
 describe('countAskGuardFinding', () => {
@@ -19,6 +22,7 @@ describe('countAskGuardFinding', () => {
     exec.mockReset();
     exec.mockResolvedValue([1, 1]);
     logError.mockClear();
+    logWarn.mockClear();
   });
 
   it('adds to one counter per day and finding kind, with a TTL set once', async () => {
@@ -27,6 +31,15 @@ describe('countAskGuardFinding', () => {
 
     expect(incr).toHaveBeenCalledWith('ask:guard:2026-11-07:leak');
     expect(expire).toHaveBeenCalledWith('ask:guard:2026-11-07:leak', 2_764_800, 'NX');
+  });
+
+  it('warns instead of logging an error when Redis is not configured', async () => {
+    const { RedisNotConfiguredError } = await import('@/lib/redis');
+    exec.mockRejectedValue(new RedisNotConfiguredError());
+    const { countAskGuardFinding } = await import('./guard-count');
+    await expect(countAskGuardFinding('leak')).resolves.toBeUndefined();
+    expect(logError).not.toHaveBeenCalled();
+    expect(logWarn).toHaveBeenCalledTimes(1);
   });
 
   it('logs and carries on when Redis is down', async () => {

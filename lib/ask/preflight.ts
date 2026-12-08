@@ -12,7 +12,8 @@ import { HTTP_STATUS } from '@/lib/http-status';
 import { log } from '@/lib/log';
 import { describeError } from '@/lib/log-error';
 import { getAskLimit } from '@/lib/rate-limit';
-import { hasRedisCredentials } from '@/lib/redis';
+import { isRedisNotConfigured } from '@/lib/redis';
+import { noteRedisSkipped } from '@/lib/redis-skip-notice';
 import { afterResponse } from '@/lib/server/after-response';
 import { isCrossSiteRequest } from '@/lib/server/fetch-metadata';
 import { clientRateLimitKey, type RateLimitIdentifier } from '@/lib/server/rate-limit-key';
@@ -82,7 +83,8 @@ async function checkRateLimit(
     if (success) return NOT_LIMITED;
     return { limited: true, retryAfter: retryAfterSeconds(reset, Date.now()) };
   } catch (limitErr) {
-    if (hasRedisCredentials()) {
+    if (isRedisNotConfigured(limitErr)) noteRedisSkipped();
+    else {
       log.error('ask rate-limit check failed, allowing through', {
         error: describeError(limitErr),
       });

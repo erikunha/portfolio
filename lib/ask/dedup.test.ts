@@ -7,9 +7,14 @@ const set = vi.hoisted(() => vi.fn());
 const del = vi.hoisted(() => vi.fn());
 const logError = vi.hoisted(() => vi.fn());
 
-vi.mock('@/lib/redis', () => ({ getRedis: () => ({ set, del }) }));
+const logWarn = vi.hoisted(() => vi.fn());
+
+vi.mock('@/lib/redis', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@/lib/redis')>()),
+  getRedis: () => ({ set, del }),
+}));
 vi.mock('@/lib/log', async () =>
-  (await import('@/__tests__/helpers/modules')).logModule({ error: logError }),
+  (await import('@/__tests__/helpers/modules')).logModule({ error: logError, warn: logWarn }),
 );
 
 const IP_HASH = 'hashed-ip';
@@ -24,6 +29,7 @@ describe('checkIdenticalQuestion', () => {
     set.mockReset();
     del.mockReset();
     logError.mockClear();
+    logWarn.mockClear();
   });
 
   it('takes a 60 second lock keyed by the IP hash and a digest of the question', async () => {
@@ -68,12 +74,40 @@ describe('checkIdenticalQuestion', () => {
   });
 });
 
+describe('checkIdenticalQuestion without Redis configured', () => {
+  beforeEach(() => {
+    vi.resetModules();
+    set.mockReset();
+    logError.mockClear();
+    logWarn.mockClear();
+  });
+
+  it('allows the question and logs a warn, never an error', async () => {
+    const { RedisNotConfiguredError } = await import('@/lib/redis');
+    set.mockRejectedValue(new RedisNotConfiguredError());
+    const { checkIdenticalQuestion } = await import('@/lib/ask/dedup');
+    expect(await checkIdenticalQuestion(IP_HASH, QUESTION)).toEqual({ allowed: true });
+    expect(logError).not.toHaveBeenCalled();
+    expect(logWarn).toHaveBeenCalledTimes(1);
+  });
+});
+
 describe('releaseIdenticalQuestion', () => {
   beforeEach(() => {
     vi.resetModules();
     set.mockReset();
     del.mockReset();
     logError.mockClear();
+    logWarn.mockClear();
+  });
+
+  it('logs a warn, never an error, when Redis is not configured', async () => {
+    const { RedisNotConfiguredError } = await import('@/lib/redis');
+    del.mockRejectedValue(new RedisNotConfiguredError());
+    const { releaseIdenticalQuestion } = await import('@/lib/ask/dedup');
+    await releaseIdenticalQuestion(IP_HASH, QUESTION);
+    expect(logError).not.toHaveBeenCalled();
+    expect(logWarn).toHaveBeenCalledTimes(1);
   });
 
   it('deletes the same key the check took', async () => {

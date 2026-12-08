@@ -1,5 +1,6 @@
 import { log } from '@/lib/log';
-import { getRedis } from '@/lib/redis';
+import { getRedis, isRedisNotConfigured } from '@/lib/redis';
+import { noteRedisSkipped } from '@/lib/redis-skip-notice';
 
 const QUESTION_HASH_LENGTH = 16;
 const DEDUP_LOCK_VALUE = '1';
@@ -20,6 +21,7 @@ export async function releaseIdenticalQuestion(
   try {
     await getRedis().del(await identicalQuestionKey(ipHash, question));
   } catch (err) {
+    if (isRedisNotConfigured(err)) return noteRedisSkipped();
     log.error('identical-question release failed, the lock expires on its own', { err });
   }
 }
@@ -37,7 +39,8 @@ export async function checkIdenticalQuestion(
     });
     return { allowed: result === DEDUP_LOCK_ACQUIRED };
   } catch (err) {
-    log.error('identical-question check failed, allowing', { err });
+    if (isRedisNotConfigured(err)) noteRedisSkipped();
+    else log.error('identical-question check failed, allowing', { err });
     return { allowed: true };
   }
 }
