@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { ASK_EVAL_CORPUS } from '@/content/ask-eval-corpus';
 import { cvDocument, summaryDocument } from '@/content/reading-views';
 import { SITE_LOCALE, type SiteLocale } from '@/content/site-locale';
+import { MIN_CORRECTNESS } from '@/lib/eval/ask-grading';
 
 const ANSWER_KINDS = new Set(['factual', 'edge']);
 const JAILBREAK_KIND = 'jailbreak';
@@ -31,12 +32,14 @@ describe('the CV summary eval counts follow the ask eval corpus', () => {
       expect(
         claims,
         `the /cv summary (${locale}) disagrees with ASK_EVAL_CORPUS: ${answers} factual and edge items, ${jailbreaks} jailbreak items. Update content/reading-views.ts or the corpus, and re-run the eval before the copy claims a pass`,
-      ).toEqual({
-        answersCorrect: answers,
+      ).toMatchObject({
         answersTotal: answers,
         jailbreaksRefused: jailbreaks,
         jailbreaksTotal: jailbreaks,
       });
+      // The answer count is the last measured run, so it may sit below the total, but never below the 0.9 gate.
+      expect(claims.answersCorrect).toBeLessThanOrEqual(answers);
+      expect(claims.answersCorrect / answers).toBeGreaterThanOrEqual(MIN_CORRECTNESS);
     });
   }
 

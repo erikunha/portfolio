@@ -61,6 +61,7 @@ import {
   formatCalibrationCaseLine,
   formatFilteredNotice,
   formatItemLine,
+  formatRedisSkippedNotice,
   isCalibrationOutage,
   itemMark,
   type ReportLine,
@@ -255,6 +256,7 @@ async function main(): Promise<void> {
   }
 
   setBudgetStore(createEvalBudgetStore(ASK_EVAL_CORPUS.length));
+  console.log(`${formatRedisSkippedNotice()}\n`);
   const factSheet = buildJudgeFactSheet(new Date());
 
   if (filtered) console.log(`${filteredNotice}\n`);

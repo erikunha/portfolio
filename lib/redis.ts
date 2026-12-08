@@ -17,6 +17,10 @@ export class RedisNotConfiguredError extends Error {
   }
 }
 
+export function isRedisNotConfigured(err: unknown): boolean {
+  return err instanceof RedisNotConfiguredError;
+}
+
 const notConfiguredRequester: Requester = {
   request: () => Promise.reject(new RedisNotConfiguredError()),
 };

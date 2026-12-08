@@ -2,8 +2,9 @@ import { describe, expect, it } from 'vitest';
 import { aboutContent } from './about';
 import { dawMixerCopy } from './daw-mixer';
 import { gitLog } from './git-log';
+import { heroContent } from './hero';
 import { perfReceipts } from './perf-receipts';
-import { profilePresentation } from './profile';
+import { PROFILE_FACT, profile, profilePresentation, YEARS_OF_EXPERIENCE } from './profile';
 import { projects } from './projects';
 import { cvDocument, summaryDocument } from './reading-views';
 import { SITE_LOCALE } from './site-locale';
@@ -18,7 +19,7 @@ describe('pt copy states the same facts in Portuguese', () => {
   it('shows the pt summary header with the pt location line, not the en one', () => {
     expect(
       summaryDocument[PT].context,
-      'the /pt/summary meta line must use the pt location (Brasil, disponível agora), not the English one',
+      'the /pt/summary meta line must use the pt location (Brasil, aberto a relocação, qualquer sobreposição de fuso), not the English one',
     ).toContain(profilePresentation[PT].location);
   });
 
@@ -67,6 +68,75 @@ describe('pt copy states the same facts in Portuguese', () => {
     expect(sentence, 'the role word is an adjective; pt needs a noun before it').toContain(
       `nível ${role}`,
     );
+  });
+});
+
+describe('the About panel answers the recruiter screen in both languages', () => {
+  const EN = SITE_LOCALE.en;
+  const FIRST_DETAIL = 0;
+
+  it.each(Object.values(SITE_LOCALE))(
+    'opens the %s intro with the years, the current scale and the earlier employers',
+    (locale) => {
+      const { intro } = aboutContent[locale].whoami;
+      for (const fact of [
+        String(YEARS_OF_EXPERIENCE),
+        'Raylu',
+        'Betsson',
+        'Centauro',
+        PROFILE_FACT.txPerYear,
+        PROFILE_FACT.peakMau,
+        '500B+',
+      ]) {
+        expect(intro, `the ${locale} About intro drops "${fact}"`).toContain(fact);
+      }
+    },
+  );
+
+  it('writes the pt intro dollar amount as US$ and keeps it in Portuguese', () => {
+    const { intro } = aboutContent[PT].whoami;
+    expect(intro).toContain('US$ 500B+');
+    expect(intro).not.toBe(aboutContent[EN].whoami.intro);
+  });
+
+  it.each(Object.values(SITE_LOCALE))(
+    'lists the %s location, timezone and availability',
+    (locale) => {
+      const location = `${profile.city}, ${profilePresentation[locale].location}`;
+      expect(
+        aboutContent[locale].whoami.details.some((line) => line.includes(location)),
+        `${locale} About details lose the location line`,
+      ).toBe(true);
+    },
+  );
+
+  it('keeps the same number of principles and details in both locales', () => {
+    expect(aboutContent[PT].whoami.principles).toHaveLength(
+      aboutContent[EN].whoami.principles.length,
+    );
+    expect(aboutContent[PT].whoami.details).toHaveLength(aboutContent[EN].whoami.details.length);
+    expect(aboutContent[PT].whoami.details[FIRST_DETAIL]).not.toBe(
+      aboutContent[EN].whoami.details[FIRST_DETAIL],
+    );
+  });
+
+  it('states each principle in Portuguese on /pt', () => {
+    aboutContent[PT].whoami.principles.forEach((line, index) => {
+      expect(line, `pt principle ${index} is the en text`).not.toBe(
+        aboutContent[EN].whoami.principles[index],
+      );
+    });
+  });
+
+  it('names the performance receipt with the figures of its own locale', () => {
+    const principles = aboutContent[PT].whoami.principles.join(' ');
+    expect(principles).toContain('0,166 → 0');
+    expect(principles).toContain('2.544 → 1.308ms');
+    expect(aboutContent[EN].whoami.principles.join(' ')).toContain('2,544 → 1,308ms');
+  });
+
+  it('translates the hero stats group label for assistive technology', () => {
+    expect(heroContent[PT].statsLabel).not.toBe(heroContent[EN].statsLabel);
   });
 });
 

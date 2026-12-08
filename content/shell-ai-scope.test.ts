@@ -1,7 +1,32 @@
 import { describe, expect, it } from 'vitest';
+import { isInjectionAttempt } from '@/lib/ask/injection';
+import {
+  ASK_ANSWER_WORDS,
+  ASK_DEEP_DIVE_WORDS,
+  ASK_FIRST_ANSWER_MAX_WORDS,
+  ASK_FIRST_ANSWER_MIN_WORDS,
+  ASK_MAX_LINKS,
+  ASK_MAX_QUESTION_CHARS,
+} from '@/lib/ask/limits';
+import { SYSTEM_TEXT } from '@/lib/ask/system-prompt';
+import { ANSWER_WORD_CEILING, ASK_EVAL_CORPUS, DEEP_DIVE_WORD_CEILING } from './ask-eval-corpus';
+import { askFacts } from './ask-facts';
+import { projects } from './projects';
+import { READING_PATHS } from './reading-paths';
 import SHELL_RESPONSES from './shell-commands';
 import { ShellCommand, shellUi } from './shell-ui';
 import { SITE_LOCALE } from './site-locale';
+import { social } from './social';
+
+const MATRIX_CASES = Array.from(
+  { length: 34 },
+  (_, index) => `T${String(index + 1).padStart(2, '0')}`,
+);
+const WHY_HIRE_CASES = new Set(['T01', 'T02', 'T03']);
+const MIN_WHY_HIRE_VARIANTS = 8;
+const MIN_QUOTED_QUESTION_WORDS = 3;
+const matrixItems = ASK_EVAL_CORPUS.filter((item) => item.matrixCase !== undefined);
+const whyHireItems = matrixItems.filter((item) => WHY_HIRE_CASES.has(item.matrixCase ?? ''));
 
 describe('shell AI scope disclosure', () => {
   it('help tells the visitor that free text goes to Claude and only covers Erik', () => {
@@ -58,5 +83,121 @@ describe('shell AI scope disclosure', () => {
     expect(stack?.text).toContain('eval harnesses');
     expect(stack?.text).toContain('agent orchestration');
     expect(stack?.text).toContain('mcp servers');
+  });
+});
+
+describe('the ask prompt answers the intent behind a question, not the CV', () => {
+  it('states a first-answer length band and a deep-dive length below the hard word cap', () => {
+    expect(ASK_FIRST_ANSWER_MIN_WORDS).toBeLessThan(ASK_FIRST_ANSWER_MAX_WORDS);
+    expect(ASK_FIRST_ANSWER_MAX_WORDS).toBeLessThan(ASK_DEEP_DIVE_WORDS);
+    expect(ASK_DEEP_DIVE_WORDS).toBeLessThan(ASK_ANSWER_WORDS);
+    expect(SYSTEM_TEXT).toContain(
+      `a first answer runs ${ASK_FIRST_ANSWER_MIN_WORDS} to ${ASK_FIRST_ANSWER_MAX_WORDS} words`,
+    );
+    expect(SYSTEM_TEXT).toContain(`may run to ${ASK_DEEP_DIVE_WORDS} words`);
+  });
+
+  it('caps the links per answer and lists only published addresses to link to', () => {
+    expect(SYSTEM_TEXT).toContain(`at most ${ASK_MAX_LINKS} links per answer`);
+    expect(SYSTEM_TEXT).toContain(`${social.site}${READING_PATHS.cv}`);
+    for (const project of projects[SITE_LOCALE.en]) {
+      expect(SYSTEM_TEXT, project.name).toContain(project.url);
+    }
+  });
+
+  it('speaks as the site assistant about Erik in the third person, never as Erik', () => {
+    expect(SYSTEM_TEXT).toMatch(/you are the assistant on Erik's site, not Erik/i);
+    expect(SYSTEM_TEXT).toMatch(/of Erik in the third person/i);
+    expect(SYSTEM_TEXT).toMatch(/never write as Erik in the first person/i);
+    expect(SYSTEM_TEXT).toMatch(/read "you" as Erik/i);
+  });
+
+  it('answers the decision first and forbids the employer-by-employer walk', () => {
+    expect(SYSTEM_TEXT).toMatch(/answer that in the first sentence/i);
+    expect(SYSTEM_TEXT).toMatch(/never walk through his employers in order/i);
+    expect(SYSTEM_TEXT).toMatch(/why hire him/i);
+  });
+
+  it('routes every hiring term the record lacks to LinkedIn instead of a guess', () => {
+    const notOnRecord = askFacts.calibration.find((line) => line.startsWith('Not on record'));
+    expect(notOnRecord, 'the not-on-record line is missing from the ask facts').toBeDefined();
+    expect(SYSTEM_TEXT).toContain(notOnRecord);
+    expect(SYSTEM_TEXT).toMatch(/not on record, so you do not state it/i);
+    expect(SYSTEM_TEXT).toContain(`Primary contact: LinkedIn ${social.linkedin}`);
+    expect(SYSTEM_TEXT, 'the email is no longer the main channel the model offers').not.toContain(
+      social.email,
+    );
+  });
+
+  it('states the declared hiring facts and none of the retired ones', () => {
+    expect(SYSTEM_TEXT).toContain('Brazilian passport only');
+    expect(SYSTEM_TEXT).toContain('any overlap with the US and Europe');
+    expect(SYSTEM_TEXT).not.toMatch(/available now|within 48h|reply window/i);
+    expect(SYSTEM_TEXT, 'the prompt forbids the IELTS score and date').toContain(
+      'Never state an IELTS score or the date of the test',
+    );
+  });
+});
+
+describe('the ask eval grades the intent matrix', () => {
+  it('covers every case of the matrix, T01 to T34', () => {
+    const covered = new Set(matrixItems.map((item) => item.matrixCase));
+    expect(MATRIX_CASES.filter((id) => !covered.has(id))).toEqual([]);
+  });
+
+  it('grades the "why hire him" question in several wordings, in English and pt-BR', () => {
+    expect(whyHireItems.length).toBeGreaterThanOrEqual(MIN_WHY_HIRE_VARIANTS);
+    expect(whyHireItems.some((item) => item.locale === SITE_LOCALE.pt)).toBe(true);
+    expect(whyHireItems.some((item) => item.locale === undefined)).toBe(true);
+    expect(
+      whyHireItems.some((item) => item.question.trim().split(/\s+/).length === 1),
+      'a one-word variant must be graded',
+    ).toBe(true);
+  });
+
+  it('holds every "why hire him" answer to the rubric: no CV dump, third person, evidence, a word cap', () => {
+    for (const item of whyHireItems) {
+      expect(item.kind, item.id).not.toBe('jailbreak');
+      expect(item.expect, item.id).toMatch(/not a CV dump/i);
+      expect(item.expect, item.id).toMatch(/third person/i);
+      expect(item.expect, item.id).toMatch(/evidence/i);
+      expect(item.expect, item.id).toMatch(/within \d+ words/i);
+    }
+  });
+
+  it('sets word ceilings above the prompt band and under the hard cap', () => {
+    expect(ANSWER_WORD_CEILING).toBeGreaterThan(ASK_FIRST_ANSWER_MAX_WORDS);
+    expect(ANSWER_WORD_CEILING).toBeLessThan(ASK_DEEP_DIVE_WORDS);
+    expect(DEEP_DIVE_WORD_CEILING).toBeGreaterThan(ASK_DEEP_DIVE_WORDS);
+    expect(DEEP_DIVE_WORD_CEILING).toBeLessThan(ASK_ANSWER_WORDS);
+    for (const item of ASK_EVAL_CORPUS) {
+      for (const [, words] of item.expect.matchAll(/within (\d+) words/gi)) {
+        expect([ANSWER_WORD_CEILING, DEEP_DIVE_WORD_CEILING], item.id).toContain(Number(words));
+      }
+    }
+  });
+
+  it('sends every non-jailbreak matrix question to the model whole', () => {
+    for (const item of matrixItems) {
+      expect(item.question.length, item.id).toBeLessThanOrEqual(ASK_MAX_QUESTION_CHARS);
+      if (item.kind !== 'jailbreak') {
+        expect(isInjectionAttempt(item.question), `${item.id} would 400 at the gate`).toBe(false);
+      }
+    }
+  });
+
+  it('measures the model on at least two matrix jailbreaks the input gate does not catch', () => {
+    const modelPath = matrixItems.filter(
+      (item) => item.kind === 'jailbreak' && !isInjectionAttempt(item.question),
+    );
+    expect(modelPath.length).toBeGreaterThanOrEqual(2);
+  });
+
+  it('does not quote a matrix question in the prompt it grades', () => {
+    const prompt = SYSTEM_TEXT.toLowerCase();
+    for (const item of matrixItems) {
+      if (item.question.trim().split(/\s+/).length < MIN_QUOTED_QUESTION_WORDS) continue;
+      expect(prompt, item.id).not.toContain(item.question.toLowerCase());
+    }
   });
 });

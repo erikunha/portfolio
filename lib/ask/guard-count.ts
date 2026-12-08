@@ -4,6 +4,8 @@ import { dailyCounterKey, incrementDailyCounter } from '@/lib/ask/daily-counter'
 import type { GuardFinding } from '@/lib/ask/output-guard';
 import { log } from '@/lib/log';
 import { describeError } from '@/lib/log-error';
+import { isRedisNotConfigured } from '@/lib/redis';
+import { noteRedisSkipped } from '@/lib/redis-skip-notice';
 
 const GUARD_COUNTER_PREFIX = 'ask:guard';
 
@@ -18,6 +20,7 @@ export async function countAskGuardFinding(
   try {
     await incrementDailyCounter(GUARD_COUNTER_PREFIX, kind, now);
   } catch (err) {
+    if (isRedisNotConfigured(err)) return noteRedisSkipped();
     log.error('ask guard counter write failed', { kind, error: describeError(err) });
   }
 }

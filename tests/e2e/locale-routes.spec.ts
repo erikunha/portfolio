@@ -107,7 +107,7 @@ test('/pt hero renders Portuguese copy', async ({ page }) => {
   );
   const context = page.locator('[data-testid="hero-desktop"] .hero-context');
   await expect(context).toContainText('LOCAL:');
-  await expect(context).toContainText('disponível agora');
+  await expect(context).toContainText('aberto a relocação');
   await expect(context).toContainText('originação de negócios com IA');
 });
 

@@ -2,13 +2,13 @@
 
 > Senior Software Engineer, AI Engineer. 8+ years of production software across AI-native SaaS,
 > fintech and e-commerce. Builds LLM systems and the evaluation that decides
-> whether they are safe to ship. Brazil · UTC-3 · available now. Currently at Raylu: AI deal
-> origination · private markets. TypeScript, Python, React, Next.js, Angular, Node.js, AWS · LLM Systems, Evals, Agents, MCP, Guardrails.
+> whether they are safe to ship. Brazil · UTC-3 · open to relocation · any timezone overlap.
+> Currently at Raylu: AI deal origination · private markets. TypeScript, Python, React, Next.js, Angular, Node.js, AWS · LLM Systems, Evals, Agents, MCP, Guardrails.
 > Investor workflow screens for 50+ funds holding $500B+ in assets.
 
 ## Availability
 
-- Status: available now
+- Status: open to relocation · any timezone overlap
 - Location: Paulínia, Brazil (UTC-3)
 - Current role: working remotely for Raylu (New York, US)
 - Work scope: open to any arrangement: remote worldwide, hybrid or on-site
@@ -147,7 +147,7 @@ Performance & A11y: Core Web Vitals · WCAG 2.2 AA · ARIA · Lighthouse CI
 ## Certifications
 
 - Angular Developer Certification, certificates.dev (2024)
-- English: IELTS General Training, C1 (2023)
+- English: IELTS General Training, level C1
 - International degree: WES verified, World Education Services (2022)
 
 ## Languages

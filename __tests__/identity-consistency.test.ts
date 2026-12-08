@@ -122,9 +122,13 @@ describe('identity is consistent across every gated surface', () => {
   });
 
   it('hands the ask prompt and the hiring profile the canonical contact links', () => {
-    for (const link of [social.github, social.linkedin, social.email, social.site]) {
+    for (const link of [social.github, social.linkedin, social.site]) {
       expect(SYSTEM_TEXT).toContain(link);
     }
+    expect(
+      SYSTEM_TEXT,
+      'LinkedIn is the primary channel, so the prompt offers no email',
+    ).not.toContain(social.email);
     expect(HIRING_PROFILE).toMatchObject({
       url: social.site,
       email: social.email,
@@ -359,7 +363,7 @@ describe('terminal redesign canonical facts', () => {
     }
   });
 
-  it('publishes the resume location and immediate availability consistently', () => {
+  it('publishes the resume location and the open logistics consistently', () => {
     for (const text of [
       JSON.stringify(HIRING_PROFILE),
       SYSTEM_TEXT,
@@ -370,7 +374,8 @@ describe('terminal redesign canonical facts', () => {
     ]) {
       expect(text).toContain('Brazil');
       expect(text).toContain('UTC-3');
-      expect(text).toContain('available now');
+      expect(text).toContain('open to relocation');
+      expect(text).toContain('any timezone overlap');
       expect(text).not.toContain('Campinas, São Paulo, Brazil');
     }
     expect(personSchema.address.addressLocality).toBe('Paulínia');

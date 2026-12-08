@@ -15,7 +15,10 @@ describe('lib/ask-log: persistAskInteraction', () => {
     vi.resetModules();
     redisSetMock.mockReset();
     logErrorMock.mockReset();
-    vi.doMock('@/lib/redis', () => ({ getRedis: vi.fn(() => ({ set: redisSetMock })) }));
+    vi.doMock('@/lib/redis', async () => ({
+      ...(await vi.importActual<typeof import('@/lib/redis')>('@/lib/redis')),
+      getRedis: vi.fn(() => ({ set: redisSetMock })),
+    }));
     vi.doMock('@/lib/log', () => ({
       log: { info: vi.fn(), error: logErrorMock, warn: vi.fn(), debug: vi.fn() },
     }));
@@ -73,6 +76,14 @@ describe('lib/ask-log: persistAskInteraction', () => {
       expect.any(String),
       expect.objectContaining({ requestId: 'req-abc-123' }),
     );
+  });
+
+  it('logs no error when Redis is not configured', async () => {
+    const { RedisNotConfiguredError } = await import('@/lib/redis');
+    redisSetMock.mockRejectedValueOnce(new RedisNotConfiguredError());
+    const { persistAskInteraction } = await import('@/lib/ask/interaction-log');
+    await expect(persistAskInteraction(interaction)).resolves.toBeUndefined();
+    expect(logErrorMock).not.toHaveBeenCalled();
   });
 
   it('logs a KV failure as name and message only, never the raw error object', async () => {
@@ -223,7 +234,10 @@ describe('lib/ask-log: persistAskInteraction minimization', () => {
   beforeEach(() => {
     vi.resetModules();
     redisSetMock.mockReset();
-    vi.doMock('@/lib/redis', () => ({ getRedis: vi.fn(() => ({ set: redisSetMock })) }));
+    vi.doMock('@/lib/redis', async () => ({
+      ...(await vi.importActual<typeof import('@/lib/redis')>('@/lib/redis')),
+      getRedis: vi.fn(() => ({ set: redisSetMock })),
+    }));
     vi.doMock('@/lib/log', () => ({
       log: { info: vi.fn(), error: vi.fn(), warn: vi.fn(), debug: vi.fn() },
     }));
