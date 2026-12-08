@@ -296,6 +296,10 @@
     .hero-context-fact {
       flex-wrap: wrap;
     }
+
+    .hero-context-item {
+      white-space: normal;
+    }
   }
 
   @media (min-width: theme(--viewport-md)) {
