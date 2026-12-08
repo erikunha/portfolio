@@ -64,15 +64,14 @@ describe('derived strings render exactly what they rendered before', () => {
   it('keeps the hiring profile years, stack and receipts', () => {
     expect(HIRING_PROFILE.yoe).toBe(8);
     expect(HIRING_PROFILE.stack_primary).toEqual([
-      'Vercel AI SDK',
-      'Anthropic API',
-      'LangChain',
       'TypeScript',
-      'Python',
+      'Node.js',
+      'Fastify',
+      'PostgreSQL',
       'React',
       'Next.js',
-      'Angular',
-      'Node.js',
+      'Vercel AI SDK',
+      'Anthropic API',
     ]);
     expect(HIRING_PROFILE.receipts).toEqual({
       tx_volume_per_year: '40M+',
@@ -93,15 +92,13 @@ describe('derived strings render exactly what they rendered before', () => {
 
   it('keeps the ask prompt identity, funds and education lines', () => {
     expect(SYSTEM_TEXT).toContain('- 8+ years in production systems');
-    expect(SYSTEM_TEXT.split(FUNDS_PHRASE)).toHaveLength(4);
-    expect(SYSTEM_TEXT).toContain(
-      'MBA in AI Engineering in progress (Instituto Infnet, expected Dec 2027)',
-    );
+    expect(SYSTEM_TEXT.split(FUNDS_PHRASE)).toHaveLength(3);
+    expect(SYSTEM_TEXT).toContain('Instituto Infnet, Brazil (online), in progress');
   });
 
   it('keeps the Person JSON-LD description, experience, email and phone', () => {
     expect(personSchema.description).toBe(
-      'Senior Software Engineer, AI Engineer. Brazil · UTC-3 · open to relocation · any timezone overlap. Raylu: AI deal origination · private markets. 8+ years across regulated industries. Track record: -97.5% API latency, -98% CSS bundle, -52% TTI.',
+      'Senior Full-Stack Engineer, AI Engineer. Brazil · UTC-3 · open to relocation · any timezone overlap. Raylu: AI deal origination · private markets. 8+ years across regulated industries. Track record: -97.5% API latency, -98% CSS bundle, -52% TTI.',
     );
     expect(personSchema.hasOccupation.experienceRequirements).toBe('8+ years');
     expect(personSchema.email).toBe('erikhenriquealvescunha@gmail.com');
@@ -111,12 +108,12 @@ describe('derived strings render exactly what they rendered before', () => {
 
   it('keeps the English profile exports', () => {
     expect(profileSummary).toBe(
-      'Senior Software Engineer, AI Engineer. Brazil · UTC-3 · open to relocation · any timezone overlap. Raylu: AI deal origination · private markets.',
+      'Senior Full-Stack Engineer, AI Engineer. Brazil · UTC-3 · open to relocation · any timezone overlap. Raylu: AI deal origination · private markets.',
     );
     expect(profileLocation).toBe('Brazil · UTC-3 · open to relocation · any timezone overlap');
-    expect(profilePageTitle).toBe('Erik Cunha · Senior Software Engineer, AI Engineer');
+    expect(profilePageTitle).toBe('Erik Cunha · Senior Full-Stack Engineer, AI Engineer');
     expect(profileMetaDescription).toBe(
-      'Senior Software Engineer, AI Engineer. LLM Systems, Evals, Agents, MCP, Guardrails. Brazil · UTC-3 · open to relocation · any timezone overlap. TypeScript.',
+      'Senior Full-Stack Engineer, AI Engineer. LLM systems and evals, Node.js and PostgreSQL backends, React and Next.js. Brazil · UTC-3 · open to relocation.',
     );
     expect(profileLanguageLine).toBe('PT-BR native · EN C1 · ES B1 · FR A2');
     expect(profileWorkingLanguageLine).toBe('PT-BR native · EN C1');
@@ -296,7 +293,7 @@ describe('one source per fact', () => {
       expect(OPENS_IN_NEW_TAB[locale]).toBe(phrase);
       const external = heroContent[locale].actions.find((action) => action.external);
       expect(external?.accessibleLabel).toBe(`${external?.label}, ${phrase}`);
-      expect(heroContent[locale].stats[1]?.value).toBe(PROFILE_FACT.peakMau);
+      expect(heroContent[locale].stats[1]?.value).toBe(PROFILE_FACT.txPerYear);
       expect(communityEvent[locale].newTabLabel).toBe(`(${phrase})`);
       expect(contactCopy[locale].channels.linkedinNewTabNote).toBe(`(${phrase})`);
       expect(contactCopy[locale].channels.githubAccessibleLabel).toBe(

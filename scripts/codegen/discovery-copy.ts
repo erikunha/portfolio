@@ -14,9 +14,7 @@ export const AI_ENGINEERING_LINES: readonly string[] = [
   '  passed, with cost per answer down from about $0.003 to about $0.0004',
   '- Daily work in Claude Code and Codex, authoring the skills, guard policies and lifecycle hooks',
   '  they run under',
-  '- Multi-agent orchestration: 12-agent AI-assisted engineering system on GitHub Copilot, adopted',
-  '  across the team at Betsson Group: generation, review, debugging, testing and architecture',
-  '  validation, with every automated action reviewable, on a PCI-DSS payment platform',
+  '- MCP server on this site exposing get_profile and ask_erik',
   '- VisionLens (open source, MIT): TypeScript CLI classifying images across seven LLM vision',
   '  providers, built as a study in making a probabilistic pipeline auditable, escalating from a',
   '  local model to cloud below a 0.70 confidence threshold or on an unknown label, with',
@@ -35,8 +33,8 @@ export const AI_ENGINEERING_LINES: readonly string[] = [
   '  0.80 target (a miss). Thirty cases show a trend, not significance',
   '  (github.com/erikunha/ledgerlens)',
   '- vault-of-loci (open source, MIT): Obsidian vault template where AI agents tutor instead of',
-  '  answering. One AGENTS.md drives five agent tools (Claude Code, Codex, Gemini CLI, Copilot',
-  '  and Cursor); the attempt comes before the hint, hints arrive one step at a time, the reveal',
+  '  answering. One AGENTS.md drives seven agent tools (Claude Code, Codex, Antigravity CLI,',
+  '  Gemini CLI, Copilot, Cursor and OpenCode); the attempt comes before the hint, hints arrive one step at a time, the reveal',
   "  waits for a confidence rating, and the agent never writes the learner's notes. A 17-scenario",
   '  test graded by a model of another family (a same-family judge is refused in code) holds the',
   '  tutor rules at a 28/34 pass bar, and a ledger reports what was retained after 7, 30 and 90',
@@ -59,7 +57,7 @@ export const IMPACT_LINES: readonly string[] = [
   '- €1.197B group revenue cashier platform (Betsson Group, 31.1M customers, 40M+ transactions/yr)',
   '- 8M+ monthly active users (Nike Brazil + Centauro)',
   '- 24.2M digital clients, 1.2M businesses (Itaú Unibanco business insurance)',
-  '- 12-agent AI system deployed to production engineering team',
+  '- 14 → 75 matches for one owner after an EXISTS-subquery fix (Raylu, PostgreSQL)',
 ];
 
 export const SKILLS_LINES: readonly string[] = [
@@ -71,15 +69,14 @@ export const SKILLS_LINES: readonly string[] = [
   '',
   'Agents & guardrails: Agent and sub-agent orchestration · Tool-surface design ·',
   'Model Context Protocol (MCP) servers · Prompt-injection defense at the request boundary ·',
-  'Streaming leak detection · Kill switches · Content-hashed prompt versioning ·',
-  'Model-drift detection · Policy guards that fail closed',
+  'Streaming leak detection · Kill switches · Policy guards that fail closed',
   '',
-  'Frontend: TypeScript (strict) · JavaScript (ES6+) · React 19 · React Server Components ·',
-  'Next.js 16 (App Router) · TanStack · Tailwind CSS · Angular · RxJS · NgRx · StencilJS ·',
+  'Frontend: TypeScript (strict) · JavaScript (ES6+) · React · React Server Components ·',
+  'Next.js (App Router) · TanStack · Tailwind CSS · Angular · RxJS · NgRx · StencilJS ·',
   'Web Components · Vue.js · React Native · design systems · SSR/SSG · Micro-Frontend Architecture',
   '',
-  'Backend & APIs: Node.js · Express.js · Fastify · REST APIs · WebSocket (STOMP/SockJS) ·',
-  'Python · ETL pipelines · Backend for Frontend (BFF)',
+  'Backend & APIs: Node.js · Express.js · Fastify · TypeORM · REST APIs · WebSocket (STOMP/SockJS) ·',
+  'ETL pipelines · Backend for Frontend (BFF) · Python (personal projects)',
   '',
   'Architecture: Nx Monorepo ·',
   'Component-Driven Architecture · Reactive Architecture',
@@ -96,19 +93,18 @@ export const SKILLS_LINES: readonly string[] = [
 ];
 
 export const INDUSTRIES_LINES: readonly string[] = [
-  '- iGaming / Regulated Markets: PCI-DSS, 15+ jurisdictions, €1.197B group revenue',
+  '- Payments / Regulated Markets: PCI-DSS, 15+ jurisdictions, €1.197B group revenue',
   '- E-commerce: 8M+ MAU, multi-brand, LATAM',
   '- Banking / Fintech: 24.2M digital clients, business insurance',
   '- Private markets: AI deal origination for funds holding $500B+ in assets',
   '- Equipment maintenance: equipment maintenance platform, specialist scheduling, field visits',
   '- EdTech: 5-OS offline-first educational platform',
   '- HR-tech / Corporate Training: enterprise chatbot (Cia Hering, 800+ stores)',
-  '- Infrastructure / Logistics: highway ops dashboards, real-time telemetry',
 ];
 
 export const CERTIFICATIONS_LINES: readonly string[] = [
   '- Angular Developer Certification, certificates.dev (2024)',
-  '- English: IELTS General Training, level C1',
+  '- English: IELTS General Training',
   '- International degree: WES verified, World Education Services (2022)',
 ];
 
@@ -116,7 +112,7 @@ export const PROJECT_CONTEXT_LINES: readonly string[] = [
   '- ERIKUNHA.DEV, personal project: production Anthropic endpoint on Haiku 5.5 and the Vercel AI SDK; CI gates correctness at 0.9 and jailbreak resistance at 1.0 with an LLM judge calibrated on human labels (0.85 agreement floor); guardrails: prompt-injection gate, streaming leak detector, fail-closed spend budget and kill switch.',
   '- VISIONLENS, personal project (open source, MIT): TypeScript CLI classifying images across seven LLM vision providers (github.com/erikunha/VisionLens).',
   '- LEDGERLENS, personal project (open source, MIT): Python agent that investigates payment complaints and verifies every claim in its answer against the evidence it cited (github.com/erikunha/ledgerlens).',
-  '- VAULT_OF_LOCI, personal project (open source, MIT): Obsidian vault template where AI agents quiz instead of answering, driven by one AGENTS.md across five agent tools, with a 17-scenario tutor test graded by a model of another family (github.com/erikunha/vault-of-loci).',
+  '- VAULT_OF_LOCI, personal project (open source, MIT): Obsidian vault template where AI agents quiz instead of answering, driven by one AGENTS.md across seven agent tools, with a 17-scenario tutor test graded by a model of another family (github.com/erikunha/vault-of-loci).',
   '- REACT_GOOGLE_MAPS_API, open-source contribution (PR #3266): diagnosed and fixed an infinite re-render loop in the Directions API example of a library with about 1.8M weekly npm downloads; reviewed and merged by the maintainer.',
 ];
 
@@ -177,8 +173,8 @@ export const LINK_PATH = {
 
 export const SUMMARY_LEAD_LINES: readonly string[] = [
   'of production software across AI-native SaaS,',
-  'fintech and e-commerce. Builds LLM systems and the evaluation that decides',
-  'whether they are safe to ship.',
+  'fintech and e-commerce, from Node.js and PostgreSQL backends to React, Next.js and Angular',
+  'frontends. Builds LLM systems and the evaluation that decides whether they are safe to ship.',
 ];
 
 export const AVAILABILITY_FOCUS =
@@ -195,7 +191,7 @@ export const MANIFEST_DESCRIPTION_TAIL =
 export const MANIFEST_ASK = {
   name: 'ask',
   description:
-    "Ask a question about Erik's experience, stack, or availability. Answered by Claude Haiku 5.5 grounded only in the site's CV context.",
+    "Ask a question about Erik's experience, stack or projects, or how to contact him. Answered by Claude Haiku 5.5 grounded only in the site's CV context.",
   method: 'POST',
   inputContentType: 'application/json',
   questionDescription: 'A natural-language question about Erik.',

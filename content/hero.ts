@@ -47,10 +47,10 @@ const heroContentFor = (locale: SiteLocale): HeroContent => {
         label: pt ? 'ativos de fundos, Raylu' : 'fund assets, Raylu',
       },
       {
-        value: PROFILE_FACT.peakMau,
+        value: PROFILE_FACT.txPerYear,
         label: pt
-          ? 'MAU e-commerce, Nike Brasil e Centauro'
-          : 'e-com MAU, Nike Brazil and Centauro',
+          ? 'transações/ano, cashier de pagamentos, Betsson'
+          : 'tx/yr, payments cashier, Betsson',
       },
       { value: '40s → <1s', label: pt ? 'API de relatórios, Venturus' : 'reporting API, Venturus' },
       {

@@ -1,1 +1,1 @@
-export const PROFILE_TITLE = 'Senior Software Engineer, AI Engineer';
+export const PROFILE_TITLE = 'Senior Full-Stack Engineer, AI Engineer';

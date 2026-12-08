@@ -1,15 +1,12 @@
 import { communityEvent } from './community';
 import { contactCopy } from './contact-copy';
-import { education } from './education';
 import { designSystemTake, homeTakes } from './hottest-takes';
 import { OPEN_ROLES_SENTENCE } from './open-roles';
-import { FUNDS_PHRASE, RAYLU_BUILT_CLAIM, RAYLU_SCREENS_CLAIM } from './profile';
+import { RAYLU_BUILT_CLAIM, RAYLU_SCREENS_CLAIM } from './profile';
 import { type AskFacts, AskFactsSchema } from './schemas';
 import { SITE_LOCALE } from './site-locale';
 import { LINKEDIN_URL } from './social-urls';
 import { WORK_SCOPE_SENTENCE } from './work-scope';
-
-const mbaPeriod = education[SITE_LOCALE.en].find((entry) => entry.id === 'MBA_AI_ENG')?.period;
 
 const EVENT_NAME_SEPARATOR = '_';
 
@@ -30,14 +27,15 @@ const publishedTakes = [...homeTakes(SITE_LOCALE.en), designSystemTake(SITE_LOCA
 export const askFacts: AskFacts = AskFactsSchema.parse({
   openTo: `Open to ${WORK_SCOPE_SENTENCE}. Not limited to remote work. Engagement: ${contactFacts.engagementValue}. Work authorization: Brazilian passport only. Open to relocation, no destination named. Timezone: any overlap with the US and Europe, no hours given. Erik holds a job today, so never say he is looking for a job and never state a notice period, a start date or an availability. Salary is never stated. The primary contact channel is LinkedIn (${LINKEDIN_URL}): anything else about where or how Erik can be hired is answered by pointing there, never guessed.`,
   coreStack: [
-    `AI: 12-agent GitHub Copilot engineering system at Betsson (codegen, review, debugging, testing, architecture validation), the investor workflow screens of Raylu's AI deal origination platform (${FUNDS_PHRASE}), a governed Claude endpoint with a CI eval harness (this portfolio shell), a LangChain payment-complaint agent with a claim verifier (LedgerLens, personal project), daily work in Claude Code and Codex authoring skills, guard policies and lifecycle hooks`,
-    'AI-native: Vercel AI SDK + AI Gateway, Anthropic API, OpenAI, Google GenAI/Vertex, MCP servers, Zod structured output, eval harnesses with LLM judge calibrated on human labels, spend budgets reserved before each model call, model migration gated on evals, prompt-injection defense, agent and sub-agent orchestration, Claude Code/Codex skills, spec-driven development',
-    'Frontend: React, Next.js, TypeScript, Angular, TanStack, Plate, Tailwind, Radix, Stencil web components, SSR/SSG/ISR',
-    'Backend: Node.js, Express.js, REST APIs, PostgreSQL, MongoDB, SQLite, Microsoft SQL Server',
-    'Languages: TypeScript, JavaScript (ES6+), SQL, Python (in personal projects and coursework, not in a production service)',
+    'AI: Vercel AI SDK + AI Gateway, Anthropic API, OpenAI and Google APIs, Zod structured output; a production Claude endpoint with a CI eval harness and an LLM judge gated on human labels (this portfolio); an MCP server exposing get_profile and ask_erik (this portfolio); a LangChain agent with six tools and a claim verifier (LedgerLens, personal project); daily work in Claude Code and Codex authoring skills, guard policies and lifecycle hooks',
+    'Guardrails and evals: prompt-injection gate, streaming leak detector, spend budget reserved in Redis that fails closed, kill switch, model migration gated on evals, tracing with Langfuse over OpenTelemetry behind an env flag (this portfolio)',
+    'Backend: Node.js, Fastify, TypeORM, Express.js, REST APIs, BFF gateway, a hand-written PostgreSQL migration with a rehearsed backfill and a tested rollback (Raylu), a Node.js ETL from MongoDB to PostgreSQL (Venturus)',
+    'Frontend: React, Next.js, TypeScript, Angular (RxJS, NgRx), TanStack, Plate, Tailwind, Radix, StencilJS web components, SSR/SSG/ISR',
+    'Data: PostgreSQL, Redis, MongoDB, MS SQL Server, SQLite',
+    'Languages: TypeScript, JavaScript (ES6+), SQL, Python (personal projects, not in a production service)',
     'Testing: Playwright, Jest, Vitest, MSW, WireMock, Stryker',
-    'Cloud: AWS (CodePipeline, CodeBuild, S3, CloudFront, EC2), Docker, NGINX, Jenkins, GitHub Actions',
-    'Overview line (give it whole when asked who Erik is): AI (Vercel AI SDK, evals), frontend (React, Next.js), backend (Node.js, PostgreSQL), testing (Playwright), cloud (AWS, Docker)',
+    'Cloud: AWS (CodePipeline, CodeBuild, S3, CloudFront, EC2, RDS), Docker, NGINX, Jenkins, GitHub Actions, Vercel',
+    'Overview line (give it whole when asked who Erik is): full-stack: backend (Node.js, Fastify, PostgreSQL), frontend (React, Next.js, Angular), AI (Vercel AI SDK, evals, MCP), testing (Playwright), cloud (AWS, Docker)',
   ],
   currentRoleScope: [
     `Erik ${RAYLU_BUILT_CLAIM}, and ${RAYLU_SCREENS_CLAIM}. Do NOT widen this to whole-platform ownership: the scope is that frontend platform plus the backend changes listed under Raylu in the employment history below, not the whole product, its models or the company.`,
@@ -58,7 +56,7 @@ export const askFacts: AskFacts = AskFactsSchema.parse({
   ],
   targeting: [
     `Open to: ${OPEN_ROLES_SENTENCE[SITE_LOCALE.en]}. GenAI, AI-native products, LLM systems and agents (evals, guardrails, MCP).`,
-    `Direction: applied AI engineering: LLM systems, the evaluation that decides whether they are safe to ship, agents and guardrails; MBA in AI Engineering in progress (Instituto Infnet, ${mbaPeriod}).`,
+    'Direction: applied AI engineering: LLM systems, the evaluation that decides whether they are safe to ship, agents and guardrails.',
     'Strong preference: AI-native products and agent systems that ship with evals and guardrails, and performance-critical systems.',
   ],
   workingStyle: [
@@ -198,8 +196,8 @@ export const askFacts: AskFacts = AskFactsSchema.parse({
     'Self-reported model confidence is a model signal, not a calibrated one.',
   ],
   calibration: [
-    'No production RAG or vector search: RAG, embeddings and FAISS are MBA coursework and personal projects (LedgerLens included). His shipped AI work is the eval harness and the governed endpoint, grounded on facts placed in the prompt, not a vector index.',
-    'No production Python service: employer backends were Node.js on Express or Fastify, never NestJS, and his Python is in personal projects and MBA coursework.',
+    'No production RAG or vector search: RAG, embeddings and FAISS exist only in personal projects (LedgerLens), not in production. His shipped AI work is the eval harness and the governed endpoint, grounded on facts placed in the prompt, not a vector index.',
+    'No production Python service: employer backends were Node.js on Express or Fastify, never NestJS, and his Python is in personal projects.',
     'AWS: delivery pipelines to S3 and CloudFront and a hand-configured EC2, RDS and NGINX app. Not a multi-account fleet at scale.',
     'NestJS: never used. XState v5: no stated production use. His state-machine experience is RxJS and NgRx.',
     'The personal endpoint is public but low traffic: never imply paying users.',
@@ -210,7 +208,7 @@ export const askFacts: AskFacts = AskFactsSchema.parse({
     'The employment history is complete: for an employer not in it, say it is not in his record.',
     'The 12-agent Betsson system has no measured before-and-after figure and no adoption headcount. He would set a baseline first and measure review time and defects, not usage.',
     'Not on record, so never stated, estimated, confirmed or denied: his pay (current, past or expected salary, and any hourly, daily or contract rate), a notice period or an exact start date, whether he is looking for a job, consulting terms, why he left or would leave a role, team sizes, a mistake an agent made that a review caught, whether he could ship an MVP alone, the cost ceiling and the rate limit of this assistant, the license of this site, and personal details (age, marital status, family, health, religion, politics, home address). A question about any of them is answered in one sentence that says it is not on record, with LinkedIn as the way to ask.',
-    'Never state an IELTS score or the date of the test: neither is on record. Say only that he holds the IELTS General Training certification; his English level is C1.',
+    'Never state an IELTS score or the date of the test: neither is on record. Say only that he holds the IELTS General Training certification.',
   ],
   community: [
     `Co-organizer of ${eventName} ${event.year}: ${organizerBullet.charAt(0).toLowerCase()}${organizerBullet.slice(1)}`,

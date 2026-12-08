@@ -8,6 +8,7 @@ import {
   PROFILE_FACT,
   profile,
   profilePresentation,
+  RAYLU_SCREENS_CLAIM,
 } from './profile';
 import { CV_LINK_LABEL, READING_PATHS } from './reading-paths';
 import { CareerCopySchema, type GitCommit, GitCommitSchema } from './schemas';
@@ -32,8 +33,8 @@ const gitLogFor = (locale: SiteLocale): GitCommit[] => {
       domain: profilePresentation[locale].employerContext,
       body: [
         pt
-          ? `buscava escala de produto AI-native; reconstruiu as telas de fluxo de trabalho do investidor de uma plataforma de mercados privados para mais de ${FUNDS_SERVED} fundos com US$ ${ASSETS_UNDER_MANAGEMENT_BILLIONS}B+ em ativos.`
-          : `wanted AI-native product scale; rebuilt the investor workflow screens of a private-markets platform for ${FUNDS_PHRASE}.`,
+          ? `buscava escala de produto AI-native; reconstruiu as quatro principais telas de listagem em que os investidores trabalham, com as mudanças em Fastify, TypeORM e PostgreSQL por trás delas, para mais de ${FUNDS_SERVED} fundos com US$ ${ASSETS_UNDER_MANAGEMENT_BILLIONS}B+ em ativos; uma correção de filtro levou as correspondências de um proprietário de 14 para os 75 corretos.`
+          : `wanted AI-native product scale; ${RAYLU_SCREENS_CLAIM}, for ${FUNDS_PHRASE}; one filter fix took an owner's matches from 14 to the correct 75.`,
       ],
     },
     {
