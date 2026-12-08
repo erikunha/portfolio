@@ -39,7 +39,7 @@ const profileFields = ProfileSchema.parse({
   fullName: 'Erik Henrique Alves Cunha',
   displayName: 'Erik Cunha',
   title: PROFILE_TITLE,
-  stackLine: 'TypeScript, Python, React, Next.js, Angular, Node.js, AWS',
+  stackLine: 'TypeScript, Node.js, PostgreSQL, React, Next.js, Angular, AWS',
   aiLine: 'LLM Systems, Evals, Agents, MCP, Guardrails',
   country: 'Brazil',
   city: 'Paulínia',
@@ -100,7 +100,11 @@ export const profile: Profile = {
 };
 
 export const META_DESCRIPTION_MAX_LENGTH = 160;
-const META_STACK_ITEMS_MAX = 4;
+
+const META_FOCUS: Record<SiteLocale, string> = {
+  [SITE_LOCALE.en]: 'LLM systems and evals, Node.js and PostgreSQL backends, React and Next.js',
+  [SITE_LOCALE.pt]: 'Sistemas com LLM, avaliações, Node.js e PostgreSQL, React e Next.js',
+};
 
 const LOGISTICS_PT = `aberto a relocação${FACT_SEPARATOR}qualquer sobreposição de fuso`;
 
@@ -124,7 +128,7 @@ export type ProfilePresentation = {
 
 const presentation = (locale: SiteLocale): ProfilePresentation => {
   const pt = locale === SITE_LOCALE.pt;
-  const title = pt ? 'Engenheiro de Software Sênior, Engenheiro de IA' : profile.title;
+  const title = pt ? 'Engenheiro Full-Stack Sênior, Engenheiro de IA' : profile.title;
   const country = pt ? 'Brasil' : profile.country;
   const availability = pt ? LOGISTICS_PT : profile.availability;
   const employerContextFacts = pt
@@ -146,15 +150,7 @@ const presentation = (locale: SiteLocale): ProfilePresentation => {
   const location = `${country} · ${profile.timezone} · ${availability}`;
   const tagline = `${title} · ${profile.technologyLine}`;
   const summary = `${title}. ${location}. ${profile.currentEmployer.name}: ${employerContext}.`;
-  const metaDescriptionFor = (stackCount: number): string =>
-    `${title}. ${profile.aiLine}. ${location}. ${stackItems.slice(0, stackCount).join(STACK_ITEM_SEPARATOR)}.`;
-  let metaStackCount = META_STACK_ITEMS_MAX;
-  while (
-    metaStackCount > 1 &&
-    metaDescriptionFor(metaStackCount).length > META_DESCRIPTION_MAX_LENGTH
-  ) {
-    metaStackCount -= 1;
-  }
+  const metaDescription = `${title}. ${META_FOCUS[locale]}. ${country}${FACT_SEPARATOR}${profile.timezone}${FACT_SEPARATOR}${availability.split(FACT_SEPARATOR)[0]}.`;
   return {
     title,
     country,
@@ -168,7 +164,7 @@ const presentation = (locale: SiteLocale): ProfilePresentation => {
     tagline,
     summary,
     pageTitle: `${profile.displayName} · ${title}`,
-    metaDescription: metaDescriptionFor(metaStackCount),
+    metaDescription,
   };
 };
 

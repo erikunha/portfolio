@@ -47,10 +47,9 @@ const retiredMobileClaimSurfaces = (): Array<[string, string]> => [
   ['the ask system prompt', SYSTEM_TEXT],
 ];
 
-const CANONICAL_TITLE = 'Senior Software Engineer, AI Engineer';
-const CANONICAL_TITLE_PT = 'Engenheiro de Software Sênior, Engenheiro de IA';
+const CANONICAL_TITLE = 'Senior Full-Stack Engineer, AI Engineer';
+const CANONICAL_TITLE_PT = 'Engenheiro Full-Stack Sênior, Engenheiro de IA';
 const RETIRED_TITLES = [
-  'Senior Full-Stack Engineer',
   'Senior Software Engineer · Full Stack',
   'Engenheiro de Software Sênior · Full Stack',
   'Senior AI Engineer',
@@ -139,8 +138,8 @@ describe('identity is consistent across every gated surface', () => {
 
   it('feeds every project company and expected completion to a consumer', () => {
     for (const project of projects[SITE_LOCALE.en]) expect(SYSTEM_TEXT).toContain(project.company);
-    expect(HIRING_PROFILE.education.map((entry) => entry.expected_completion)).toEqual(
-      education[SITE_LOCALE.en].map((entry) => entry.expectedCompletion),
+    expect(HIRING_PROFILE.education.map((entry) => entry.in_progress)).toEqual(
+      education[SITE_LOCALE.en].map((entry) => entry.expectedCompletion !== null),
     );
   });
 
@@ -221,7 +220,9 @@ describe('identity is consistent across every gated surface', () => {
   it('keeps the zod-free shell copy equal to the canonical profile', async () => {
     const { NOW_CURRENTLY, WHOIS_TITLE } = await import('@/content/now-currently');
     const { profileSummary } = await import('@/content/profile');
-    expect(NOW_CURRENTLY).toBe(profileSummary);
+    expect(NOW_CURRENTLY).toBe(
+      profileSummary.replace('Raylu: ', 'Raylu: Fastify and PostgreSQL to Next.js, '),
+    );
     expect(WHOIS_TITLE).toBe(profile.title);
   });
 
@@ -370,13 +371,17 @@ describe('terminal redesign canonical facts', () => {
       llmsTxt,
       read('public/.well-known/agent.json'),
       JSON.stringify(personSchema),
-      layoutMetadataText,
     ]) {
       expect(text).toContain('Brazil');
       expect(text).toContain('UTC-3');
       expect(text).toContain('open to relocation');
       expect(text).toContain('any timezone overlap');
       expect(text).not.toContain('Campinas, São Paulo, Brazil');
+    }
+    for (const fact of ['Brazil', 'UTC-3', 'open to relocation']) {
+      expect(layoutMetadataText, `the 160-character meta description keeps "${fact}"`).toContain(
+        fact,
+      );
     }
     expect(personSchema.address.addressLocality).toBe('Paulínia');
   });

@@ -24,11 +24,11 @@ describe('Hero identity and static actions', () => {
       expect(name?.getAttribute('role') ?? 'heading').toBe('heading');
       const title = hero.querySelector('.hero-stack');
       expect(title?.textContent).toBe(
-        'Senior Software Engineer, AI Engineer · 8+ years · TypeScript, Python, React, Next.js, Angular, Node.js, AWS · LLM Systems, Evals, Agents, MCP, Guardrails',
+        'Senior Full-Stack Engineer, AI Engineer · 8+ years · TypeScript, Node.js, PostgreSQL, React, Next.js, Angular, AWS · LLM Systems, Evals, Agents, MCP, Guardrails',
       );
       expect(title?.closest('[aria-hidden="true"], [aria-live], [role="status"]')).toBeNull();
       expect(hero.textContent).toContain(
-        'TypeScript, Python, React, Next.js, Angular, Node.js, AWS · LLM Systems, Evals, Agents, MCP, Guardrails',
+        'TypeScript, Node.js, PostgreSQL, React, Next.js, Angular, AWS · LLM Systems, Evals, Agents, MCP, Guardrails',
       );
       expect(hero.textContent).toContain('Brazil');
       expect(hero.textContent).toContain('UTC-3 · open to relocation · any timezone overlap');
@@ -89,13 +89,13 @@ describe('Hero identity and static actions', () => {
     for (const group of stats) {
       expect([...group.querySelectorAll('dd')].map((value) => value.textContent)).toEqual([
         '$500B+',
-        '8M+',
+        '40M+',
         '40s → <1s',
         '0.85',
       ]);
       expect([...group.querySelectorAll('dt')].map((label) => label.textContent)).toEqual([
         'fund assets, Raylu',
-        'e-com MAU, Nike Brazil and Centauro',
+        'tx/yr, payments cashier, Betsson',
         'reporting API, Venturus',
         'LLM-judge agreement floor, this site',
       ]);

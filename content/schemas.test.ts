@@ -282,8 +282,8 @@ describe('DawMixerSchema', () => {
 const profileFixture = {
   fullName: 'Erik Henrique Alves Cunha',
   displayName: 'Erik Cunha',
-  title: 'Senior Software Engineer, AI Engineer',
-  stackLine: 'TypeScript, Python, React, Next.js, Angular, Node.js, AWS',
+  title: 'Senior Full-Stack Engineer, AI Engineer',
+  stackLine: 'TypeScript, Node.js, PostgreSQL, React, Next.js, Angular, AWS',
   aiLine: 'LLM Systems, Evals, Agents, MCP, Guardrails',
   country: 'Brazil',
   city: 'Paulínia',
@@ -313,8 +313,8 @@ const educationFixtures = [
     startYear: null,
     endYear: 2027,
     expectedCompletion: '2027-12',
-    period: 'expected Dec 2027',
-    focus: 'Coursework: LangChain agents (completed), LangGraph (in progress), RAG, PyTorch',
+    period: 'in progress',
+    focus: 'Coursework: LangChain agents, LangGraph, RAG, PyTorch',
   },
   {
     id: 'CO_OP_DIPLOMA',
@@ -385,7 +385,7 @@ describe('canonical profile and education', () => {
     const { credentials } = await import('./credentials');
     expect(credentials).toEqual([
       { label: 'ANGULAR_DEVELOPER', badge: 'CERTIFIED', evidence: 'certificates.dev · 2024' },
-      { label: 'ENGLISH', badge: 'IELTS_GENERAL_TRAINING', evidence: 'level C1' },
+      { label: 'ENGLISH', badge: 'IELTS_GENERAL_TRAINING', evidence: 'English proficiency' },
       { label: 'INTL_DEGREE', badge: 'WES_VERIFIED', evidence: 'World Education Services · 2022' },
     ]);
     const { communityEvent } = await import('./community');

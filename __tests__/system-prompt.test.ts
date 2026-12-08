@@ -129,18 +129,23 @@ describe('lib/ask/system-prompt', () => {
     const narrative = SYSTEM_TEXT.slice(0, SYSTEM_TEXT.indexOf('## Performance receipts'));
     const CURRENT_ROLE_WINDOW = /## Current role[\s\S]{0,600}/;
 
-    it('names the GitHub Copilot engineering system at Betsson in the AI stack line', () => {
-      expect(narrative).toContain('GitHub Copilot engineering system at Betsson');
+    it('leads the AI stack line with the eval-gated endpoint and keeps the Betsson system in the employment history only', () => {
+      expect(narrative).toContain('a production Claude endpoint with a CI eval harness');
+      expect(narrative).toContain('12-agent AI-assisted engineering system on GitHub Copilot');
+      expect(narrative).not.toContain('12-agent GitHub Copilot engineering system at Betsson');
       expect(narrative).not.toContain('12-subagent');
     });
 
     it('carries the resume skills lines in the Core stack section', () => {
       expect(narrative).toContain(
-        'Frontend: React, Next.js, TypeScript, Angular, TanStack, Plate, Tailwind, Radix, Stencil web components, SSR/SSG/ISR',
+        'Frontend: React, Next.js, TypeScript, Angular (RxJS, NgRx), TanStack, Plate, Tailwind, Radix, StencilJS web components, SSR/SSG/ISR',
       );
       expect(narrative).toContain('Testing: Playwright, Jest, Vitest, MSW, WireMock, Stryker');
       expect(narrative).toContain(
-        'AI-native: Vercel AI SDK + AI Gateway, Anthropic API, OpenAI, Google GenAI/Vertex, MCP servers, Zod structured output, eval harnesses with LLM judge calibrated on human labels, spend budgets reserved before each model call, model migration gated on evals, prompt-injection defense, agent and sub-agent orchestration, Claude Code/Codex skills, spec-driven development',
+        'AI: Vercel AI SDK + AI Gateway, Anthropic API, OpenAI and Google APIs, Zod structured output; a production Claude endpoint with a CI eval harness and an LLM judge gated on human labels (this portfolio); an MCP server exposing get_profile and ask_erik (this portfolio)',
+      );
+      expect(narrative).toContain(
+        'Backend: Node.js, Fastify, TypeORM, Express.js, REST APIs, BFF gateway',
       );
       expect(narrative).toContain('Karma and Jasmine');
     });

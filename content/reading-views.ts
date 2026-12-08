@@ -138,8 +138,8 @@ const badgeOf = (locale: SiteLocale, key: string): string => {
 };
 
 const RESUME_SUMMARY: Record<SiteLocale, string> = {
-  [SITE_LOCALE.en]: `Senior software engineer with ${YEARS_OF_EXPERIENCE_LABEL} of production software in payments, retail and banking, now building LLM systems and the evals that decide whether they ship. At Raylu, an AI deal origination platform used by ${FUNDS_PHRASE}, I ${RAYLU_SCREENS_CLAIM}; one filter fix took an owner's matches from 14 to the correct 75. At Betsson I built the cashier platform behind ${PROFILE_FACT.txPerYear} transactions a year across 15+ regulated jurisdictions, with recovery paths for failed steps. On my own site, a live LLM endpoint moved to a newer model only after its CI eval passed, which cut the cost per answer from about $0.003 to about $0.0004; the latest run (2026-12-08) scored 94 of 99 answers correct and 16 of 16 jailbreaks refused.`,
-  [SITE_LOCALE.pt]: `Engenheiro de software sênior com mais de ${YEARS_OF_EXPERIENCE} anos de software em produção em pagamentos, varejo e bancos, hoje construindo sistemas com LLMs e as avaliações que decidem se eles vão para produção. Na Raylu, plataforma de originação de negócios com IA usada por mais de ${FUNDS_SERVED} fundos com US$ ${ASSETS_UNDER_MANAGEMENT_BILLIONS}B+ em ativos, ${RAYLU_SCREENS_CLAIM_PT}; uma correção de filtro levou as correspondências de um proprietário de 14 para os 75 corretos. Na Betsson, construí a plataforma de cashier por onde passam ${PROFILE_FACT.txPerYear} transações por ano em mais de 15 jurisdições reguladas, com caminhos de recuperação para etapas que falham. No meu próprio site, um endpoint de LLM no ar só migrou para um modelo mais novo depois que a avaliação no CI passou, o que levou o custo por resposta de cerca de US$ 0,003 para cerca de US$ 0,0004; a rodada mais recente (2026-12-08) teve 94 de 99 respostas corretas e 16 de 16 jailbreaks recusados.`,
+  [SITE_LOCALE.en]: `Senior full-stack engineer with ${YEARS_OF_EXPERIENCE_LABEL} of production software in payments, retail and banking, from Node.js and PostgreSQL backends to Next.js and Angular frontends, now building LLM systems and the evals that decide whether they ship. At Raylu, an AI deal origination platform used by ${FUNDS_PHRASE}, I ${RAYLU_SCREENS_CLAIM}; one filter fix took an owner's matches from 14 to the correct 75. At Betsson I built the cashier platform behind ${PROFILE_FACT.txPerYear} transactions a year across 15+ regulated jurisdictions, with recovery paths for failed steps. On my own site, a live LLM endpoint moved to a newer model only after its CI eval passed, which cut the cost per answer from about $0.003 to about $0.0004; the latest run (2026-12-08) scored 94 of 99 answers correct and 16 of 16 jailbreaks refused.`,
+  [SITE_LOCALE.pt]: `Engenheiro full-stack sênior com mais de ${YEARS_OF_EXPERIENCE} anos de software em produção em pagamentos, varejo e bancos, de backends em Node.js e PostgreSQL a frontends em Next.js e Angular, hoje construindo sistemas com LLMs e as avaliações que decidem se eles vão para produção. Na Raylu, plataforma de originação de negócios com IA usada por mais de ${FUNDS_SERVED} fundos com US$ ${ASSETS_UNDER_MANAGEMENT_BILLIONS}B+ em ativos, ${RAYLU_SCREENS_CLAIM_PT}; uma correção de filtro levou as correspondências de um proprietário de 14 para os 75 corretos. Na Betsson, construí a plataforma de cashier por onde passam ${PROFILE_FACT.txPerYear} transações por ano em mais de 15 jurisdições reguladas, com caminhos de recuperação para etapas que falham. No meu próprio site, um endpoint de LLM no ar só migrou para um modelo mais novo depois que a avaliação no CI passou, o que levou o custo por resposta de cerca de US$ 0,003 para cerca de US$ 0,0004; a rodada mais recente (2026-12-08) teve 94 de 99 respostas corretas e 16 de 16 jailbreaks recusados.`,
 };
 
 type CvSkillGroup = { label: string; items: string[] };
@@ -170,15 +170,13 @@ const CV_SKILLS: Record<SiteLocale, CvSkillGroup[]> = {
         'prompt-injection defense at the request boundary',
         'streaming leak detection',
         'kill switches',
-        'content-hashed prompt versioning',
-        'model-drift detection',
         'policy guards that fail closed',
       ],
     },
     {
       label: 'Backend & Data',
       items: [
-        'Python',
+        'Python (personal projects)',
         'Node.js',
         'Express',
         'Fastify',
@@ -256,15 +254,13 @@ const CV_SKILLS: Record<SiteLocale, CvSkillGroup[]> = {
         'defesa contra prompt injection na borda da requisição',
         'detecção de vazamento em streaming',
         'kill switches',
-        'versionamento de prompts por hash de conteúdo',
-        'detecção de deriva de modelo',
         'políticas de guarda que falham fechadas',
       ],
     },
     {
       label: 'Backend e Dados',
       items: [
-        'Python',
+        'Python (projetos pessoais)',
         'Node.js',
         'Express',
         'Fastify',
