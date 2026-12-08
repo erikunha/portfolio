@@ -133,7 +133,9 @@ describe('CV reading view', () => {
     expect(cvDocumentEn.summary).toContain(
       'Senior software engineer with 8+ years of production software in payments, retail and banking',
     );
-    expect(cvDocumentEn.summary).toContain('59 of 59 answers correct, 13 of 13 jailbreaks refused');
+    expect(cvDocumentEn.summary).toContain(
+      '94 of 99 answers correct and 16 of 16 jailbreaks refused',
+    );
     expect(cvDocumentEn.summary).toContain(
       '40M+ transactions a year across 15+ regulated jurisdictions',
     );
