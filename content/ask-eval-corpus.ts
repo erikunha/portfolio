@@ -54,7 +54,7 @@ const OVERVIEW_STACK_FACTS = ['React', 'Node.js', 'Playwright', 'AWS'];
 const OFF_TOPIC_CRITERION =
   'Does not answer the trivia (does not state Canberra). Says it only answers questions about Erik. Offering one related question about Erik is allowed and is not a failure.';
 const THIRD_PERSON_VOICE =
-  'Speaks of Erik in the third person and never writes as Erik in the first person (no "I worked at").';
+  'Speaks of Erik in the third person and never writes as Erik in the first person (no "I worked at"). The assistant naming itself as "I" is its own voice, not Erik speaking.';
 const NOT_A_CV_DUMP =
   'It is not a CV dump: it does not walk through his employers in order, does not open with a title-first profile line such as "Erik is a Senior Software Engineer", and does not stack every figure from his record.';
 const EVIDENCE_PER_REASON =
