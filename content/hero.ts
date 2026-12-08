@@ -17,7 +17,7 @@ const heroContentFor = (locale: SiteLocale): HeroContent => {
     locationLabel: pt ? 'LOCAL:' : 'LOC:',
     employerLabel: pt ? 'AGORA:' : 'NOW:',
     languageLabel: pt ? 'IDIOMA:' : 'LANG:',
-    statsLabel: pt ? 'Impacto em escala' : 'Impact at scale',
+    statsLabel: pt ? 'Números-chave' : 'Key numbers',
     hire: {
       label: NAV_VOCABULARY[locale].hire,
       href: social.linkedin,
