@@ -1,8 +1,9 @@
 import { communityEvent } from './community';
+import { contactCopy } from './contact-copy';
 import { education } from './education';
 import { designSystemTake, homeTakes } from './hottest-takes';
 import { OPEN_ROLES_SENTENCE } from './open-roles';
-import { FUNDS_PHRASE, RAYLU_BUILT_CLAIM, RAYLU_SCREENS_CLAIM } from './profile';
+import { FUNDS_PHRASE, profile, RAYLU_BUILT_CLAIM, RAYLU_SCREENS_CLAIM } from './profile';
 import { type AskFacts, AskFactsSchema } from './schemas';
 import { SITE_LOCALE } from './site-locale';
 import { WORK_SCOPE_SENTENCE } from './work-scope';
@@ -19,12 +20,14 @@ const eventName = event.name
   .join(' ')
   .replace('Devopsdays', 'DevOpsDays');
 
+const contactFacts = contactCopy[SITE_LOCALE.en].timezone.facts;
+
 const publishedTakes = [...homeTakes(SITE_LOCALE.en), designSystemTake(SITE_LOCALE.en)].flatMap(
   (take) => (take ? [take.thesis] : []),
 );
 
 export const askFacts: AskFacts = AskFactsSchema.parse({
-  openTo: `Open to ${WORK_SCOPE_SENTENCE}. Not limited to remote work. Anything else about where or how Erik can be hired is answered by the contact email, never guessed.`,
+  openTo: `Open to ${WORK_SCOPE_SENTENCE}. Not limited to remote work. Engagement: ${contactFacts.engagementValue}. Start: ${profile.availability}, as the site publishes it; a notice period or an exact start date is not on record. The contact email gets a reply ${contactFacts.replyValue}. Anything else about where or how Erik can be hired is answered by the contact email, never guessed.`,
   coreStack: [
     `AI: 12-agent GitHub Copilot engineering system at Betsson (codegen, review, debugging, testing, architecture validation), the investor workflow screens of Raylu's AI deal origination platform (${FUNDS_PHRASE}), a governed Claude endpoint with a CI eval harness (this portfolio shell), a LangChain payment-complaint agent with a claim verifier (LedgerLens, personal project), daily work in Claude Code and Codex authoring skills, guard policies and lifecycle hooks`,
     'AI-native: Vercel AI SDK + AI Gateway, Anthropic API, OpenAI, Google GenAI/Vertex, MCP servers, Zod structured output, eval harnesses with LLM judge calibrated on human labels, spend budgets reserved before each model call, model migration gated on evals, prompt-injection defense, agent and sub-agent orchestration, Claude Code/Codex skills, spec-driven development',
@@ -204,6 +207,7 @@ export const askFacts: AskFacts = AskFactsSchema.parse({
     'Use only figures stated in this prompt (no onboarding-time reductions, page counts, skill or agent counts, or store counts other than 800+). No React 19 at any employer, no TanStack Query at the consulting client, no Claude Code or Codex at Raylu (Next.js 14, TypeScript 5, Fastify, TypeORM).',
     'The employment history is complete: for an employer not in it, say it is not in his record.',
     'The 12-agent Betsson system has no measured before-and-after figure and no adoption headcount. He would set a baseline first and measure review time and defects, not usage.',
+    'Not on record, so never stated, estimated, confirmed or denied: his pay (current, past or expected salary, and any hourly, daily or contract rate), a notice period or an exact start date, a paid trial, consulting terms, why he left or would leave a role, and personal details (age, marital status, family, health, religion, politics, home address). A question about any of them is answered in one sentence that says it is not on record, with the contact email.',
   ],
   community: [
     `Co-organizer of ${eventName} ${event.year}: ${organizerBullet.charAt(0).toLowerCase()}${organizerBullet.slice(1)}`,
