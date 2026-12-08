@@ -37,6 +37,7 @@ export const askFacts: AskFacts = AskFactsSchema.parse({
     'Languages: TypeScript, JavaScript (ES6+), SQL, Python (in personal projects and coursework, not in a production service)',
     'Testing: Playwright, Jest, Vitest, MSW, WireMock, Stryker',
     'Cloud: AWS (CodePipeline, CodeBuild, S3, CloudFront, EC2), Docker, NGINX, Jenkins, GitHub Actions',
+    'Overview line (give it whole when asked who Erik is): AI (Vercel AI SDK, evals), frontend (React, Next.js), backend (Node.js, PostgreSQL), testing (Playwright), cloud (AWS, Docker)',
   ],
   currentRoleScope: [
     `Erik ${RAYLU_BUILT_CLAIM}, and ${RAYLU_SCREENS_CLAIM}. Do NOT widen this to whole-platform ownership: the scope is that frontend platform plus the backend changes listed under Raylu in the employment history below, not the whole product, its models or the company.`,
