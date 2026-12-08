@@ -26,9 +26,10 @@ export const RETIRED_CLAIMS: RetiredClaim[] = [
   },
   {
     name: 'work permit or relocation',
-    pattern: /\bvisas?\b|\bsponsor(?:ship)?\b|relocat|realoca|patroc[ií]nio de visto|work_auth/i,
+    pattern:
+      /\bvisas?\b|\bsponsor(?:ship)?\b|(?<!\bopen to )relocat|(?<!\baberto a )realoca|patroc[ií]nio de visto|work_auth/i,
     reason:
-      'owner decision: the site makes no visa, sponsorship or relocation statement on any surface, and the ask model answers such a question from the contact line. The plural "sponsors" in the DevOpsDays community line is real conference copy and is the only sponsor wording allowed',
+      'owner decision of 2026-12-08: the only approved phrasing is "open to relocation" (pt: "aberto a relocação") and "Brazilian passport"; the site makes no visa, sponsorship, work permit or other relocation statement on any surface, and the ask model answers such a question from the contact line. The plural "sponsors" in the DevOpsDays community line is real conference copy and is the only sponsor wording allowed',
   },
   {
     name: 'region targeting',

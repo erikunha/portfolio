@@ -12,7 +12,7 @@ export const credentials: Credential[] = z.array(CredentialSchema).parse([
   {
     label: 'ENGLISH',
     badge: 'IELTS_GENERAL_TRAINING',
-    evidence: 'C1 · 2023',
+    evidence: 'level C1',
   },
   {
     label: 'INTL_DEGREE',
