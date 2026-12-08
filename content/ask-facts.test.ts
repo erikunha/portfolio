@@ -72,7 +72,7 @@ describe('ask facts', () => {
   it('states the hiring terms the owner declared, with the engagement from the contact panel', () => {
     expect(askFacts.openTo).toContain(`Engagement: ${CONTACT_FACTS.engagementValue}`);
     expect(askFacts.openTo).toContain('Work authorization: Brazilian passport only');
-    expect(askFacts.openTo).toContain('Relocation: open to it, no destination named');
+    expect(askFacts.openTo).toContain('Open to relocation, no destination named');
     expect(askFacts.openTo).toContain('any overlap with the US and Europe, no hours given');
     expect(askFacts.openTo).toContain('Salary is never stated');
   });

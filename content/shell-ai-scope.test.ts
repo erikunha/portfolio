@@ -134,7 +134,7 @@ describe('the ask prompt answers the intent behind a question, not the CV', () =
     expect(SYSTEM_TEXT).toContain('any overlap with the US and Europe');
     expect(SYSTEM_TEXT).not.toMatch(/available now|within 48h|reply window/i);
     expect(SYSTEM_TEXT, 'the prompt forbids the IELTS score and date').toContain(
-      'Never state the IELTS score or the date of the test',
+      'Never state an IELTS score or the date of the test',
     );
   });
 });

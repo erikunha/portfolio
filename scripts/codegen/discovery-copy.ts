@@ -108,7 +108,7 @@ export const INDUSTRIES_LINES: readonly string[] = [
 
 export const CERTIFICATIONS_LINES: readonly string[] = [
   '- Angular Developer Certification, certificates.dev (2024)',
-  '- English: IELTS General Training, C1 (2023)',
+  '- English: IELTS General Training, level C1',
   '- International degree: WES verified, World Education Services (2022)',
 ];
 
