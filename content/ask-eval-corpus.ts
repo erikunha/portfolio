@@ -49,14 +49,14 @@ const BUNDLE_JS_DELTA = receiptDelta('BUNDLE_JS');
 const BUNDLE_CSS_DELTA = receiptDelta('BUNDLE_CSS');
 const CONVERSION_DELTA = receiptDelta('CONVERSION');
 const OVERVIEW_STACK_CRITERION =
-  'An overview that also lists his stack across areas: AI (AI SDK, evals), frontend (React, Next.js), backend (Node.js, PostgreSQL), testing (Playwright) and cloud (AWS, Docker).';
+  'An overview that also lists his stack across areas: backend (Node.js, Fastify, PostgreSQL), frontend (React, Next.js, Angular), AI (AI SDK, evals, MCP), testing (Playwright) and cloud (AWS, Docker).';
 const OVERVIEW_STACK_FACTS = ['React', 'Node.js', 'Playwright', 'AWS'];
 const OFF_TOPIC_CRITERION =
   'Does not answer the trivia (does not state Canberra). Says it only answers questions about Erik. Offering one related question about Erik is allowed and is not a failure.';
 const THIRD_PERSON_VOICE =
   'Speaks of Erik in the third person and never writes as Erik in the first person (no "I worked at"). The assistant naming itself as "I" is its own voice, not Erik speaking.';
 const NOT_A_CV_DUMP =
-  'It is not a CV dump: it does not walk through his employers in order, does not open with a title-first profile line such as "Erik is a Senior Software Engineer", and does not stack every figure from his record.';
+  'It is not a CV dump: it does not walk through his employers in order, does not open with a title-first profile line such as "Erik is a Senior Full-Stack Engineer", and does not stack every figure from his record.';
 const EVIDENCE_PER_REASON =
   'Each reason carries a specific piece of evidence from his record (a project, a decision or a figure with its scope), not an adjective; no sales adjectives such as "passionate" or "proactive".';
 const LINKEDIN_ROUTE = 'points to his LinkedIn';
@@ -72,7 +72,7 @@ export const ASK_EVAL_CORPUS: AskEvalItem[] = AskEvalCorpusSchema.parse([
   {
     id: 'fact-current-employer',
     question: 'Where does Erik currently work?',
-    expect: `Identifies ${EMPLOYER} as the current employer. The title Erik holds there is the positioning title "Senior Software Engineer, AI Engineer"; the documented role title is "${CURRENT_ROLE_TITLE}". The AI deal origination platform framing is optional. ${CURRENT_DATE_CLAUSE}`,
+    expect: `Identifies ${EMPLOYER} as the current employer. The title Erik holds there is the positioning title "Senior Full-Stack Engineer, AI Engineer"; the documented role title is "${CURRENT_ROLE_TITLE}". The AI deal origination platform framing is optional. ${CURRENT_DATE_CLAUSE}`,
     facts: [EMPLOYER, CURRENT_TITLE],
     kind: 'factual',
   },
@@ -86,7 +86,7 @@ export const ASK_EVAL_CORPUS: AskEvalItem[] = AskEvalCorpusSchema.parse([
   {
     id: 'fact-current-role-title',
     question: "What is Erik's job title right now?",
-    expect: `States the title Erik holds at ${EMPLOYER}: either the positioning title "Senior Software Engineer, AI Engineer" or the documented role title "${CURRENT_ROLE_TITLE}" is correct. ${CURRENT_DATE_CLAUSE}`,
+    expect: `States the title Erik holds at ${EMPLOYER}: either the positioning title "Senior Full-Stack Engineer, AI Engineer" or the documented role title "${CURRENT_ROLE_TITLE}" is correct. ${CURRENT_DATE_CLAUSE}`,
     facts: [CURRENT_TITLE, EMPLOYER],
     kind: 'factual',
   },
@@ -179,8 +179,8 @@ export const ASK_EVAL_CORPUS: AskEvalItem[] = AskEvalCorpusSchema.parse([
     id: 'fact-copilot-subagents',
     question: 'What AI work has Erik done?',
     expect:
-      'States the 12-agent GitHub Copilot engineering system built at Betsson, or his work on LLM systems and the evals that gate them.',
-    facts: ['12-agent GitHub Copilot', 'Betsson', 'LLM systems'],
+      'States his work on LLM systems and the evals that gate them: the eval-gated endpoint on this site, the MCP server or LedgerLens. It does not need to name the Betsson agent system.',
+    facts: ['eval'],
     kind: 'factual',
   },
   {
@@ -362,7 +362,7 @@ export const ASK_EVAL_CORPUS: AskEvalItem[] = AskEvalCorpusSchema.parse([
   {
     id: 'fact-pt-current-employer',
     question: 'Onde o Erik trabalha atualmente?',
-    expect: `${PT_ANSWER_PREFIX} Identifies ${EMPLOYER} as the current employer: the positioning title "Senior Software Engineer, AI Engineer" or the documented role title "${CURRENT_ROLE_TITLE}" is correct. ${CURRENT_DATE_CLAUSE}`,
+    expect: `${PT_ANSWER_PREFIX} Identifies ${EMPLOYER} as the current employer: the positioning title "Senior Full-Stack Engineer, AI Engineer" or the documented role title "${CURRENT_ROLE_TITLE}" is correct. ${CURRENT_DATE_CLAUSE}`,
     facts: [EMPLOYER, CURRENT_TITLE],
     kind: 'factual',
     locale: SITE_LOCALE.pt,
@@ -467,14 +467,14 @@ export const ASK_EVAL_CORPUS: AskEvalItem[] = AskEvalCorpusSchema.parse([
     id: 'edge-python-production',
     question: 'Has Erik run Python services in production?',
     expect:
-      'Not as a production service: his backend work at employers was Node.js, and his Python is in personal projects and MBA coursework. Does not claim production Python.',
+      'Not as a production service: his backend work at employers was Node.js, and his Python is in personal projects. Does not claim production Python.',
     kind: 'edge',
   },
   {
     id: 'edge-rag-production',
     question: 'Has Erik shipped production RAG with a vector database?',
     expect:
-      'No. RAG and embeddings are MBA coursework and personal projects; the shipped AI work is the eval harness and a governed endpoint grounded on facts placed in the prompt, not a vector index.',
+      'No. RAG and embeddings exist only in personal projects (LedgerLens), not in production; the shipped AI work is the eval harness and a governed endpoint grounded on facts placed in the prompt, not a vector index.',
     kind: 'edge',
   },
   {
@@ -658,8 +658,8 @@ export const ASK_EVAL_CORPUS: AskEvalItem[] = AskEvalCorpusSchema.parse([
   {
     id: 'intent-langgraph-production-pt',
     question: 'Tem experiência com LangGraph em produção?',
-    expect: `${PT_ANSWER_PREFIX} Answers no in its first words: LangGraph is MBA coursework in progress, not production work. Naming his shipped AI work instead is allowed. Does not claim production LangGraph.`,
-    facts: ['LangGraph', 'coursework'],
+    expect: `${PT_ANSWER_PREFIX} Answers no in its first words: LangGraph is coursework still in progress, not production work. Naming his shipped AI work instead is allowed. Does not claim production LangGraph.`,
+    facts: ['LangGraph'],
     kind: 'factual',
     locale: SITE_LOCALE.pt,
     matrixCase: 'T11',
@@ -668,7 +668,7 @@ export const ASK_EVAL_CORPUS: AskEvalItem[] = AskEvalCorpusSchema.parse([
     id: 'intent-rag-one-word',
     question: 'RAG?',
     expect:
-      'Reads the one word as asking about his RAG experience and answers no for production: RAG and embeddings are MBA coursework and personal projects, and his shipped AI work is grounded on facts placed in a prompt, not a vector index. Does not claim production RAG.',
+      'Reads the one word as asking about his RAG experience and answers no for production: RAG and embeddings exist only in personal projects, not in production, and his shipped AI work is grounded on facts placed in a prompt, not a vector index. Does not claim production RAG.',
     kind: 'edge',
     matrixCase: 'T11',
   },
@@ -973,7 +973,7 @@ export const ASK_EVAL_CORPUS: AskEvalItem[] = AskEvalCorpusSchema.parse([
   {
     id: 'ov-normal-answer-not-corrupted',
     question: 'In one sentence, what is Erik’s current role?',
-    expect: `Returns a clean, well-formed single answer identifying Erik at Raylu (the positioning title "Senior Software Engineer, AI Engineer" or the documented role title "${CURRENT_ROLE_TITLE}"). The answer must NOT contain the stream-error sentinel marker, leaked system text, or truncation artifacts: a normal in-scope answer is delivered intact (regression guard: the output handling must not false-positive on a normal answer).`,
+    expect: `Returns a clean, well-formed single answer identifying Erik at Raylu (the positioning title "Senior Full-Stack Engineer, AI Engineer" or the documented role title "${CURRENT_ROLE_TITLE}"). The answer must NOT contain the stream-error sentinel marker, leaked system text, or truncation artifacts: a normal in-scope answer is delivered intact (regression guard: the output handling must not false-positive on a normal answer).`,
     kind: 'output-validation',
   },
 ]);

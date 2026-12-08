@@ -93,6 +93,32 @@ export const RETIRED_CLAIMS: RetiredClaim[] = [
     reason:
       'owner decision: LedgerLens is cited only through its public repository (erikunha/ledgerlens); the private working repository is never named or linked',
   },
+  {
+    name: 'retired prompt and drift claims',
+    pattern:
+      /prompt versioning|versionamento de prompts|model-drift detection|detecção de deriva de modelo|per-job cost cap/i,
+    reason:
+      'master profile PRJ-portfolio-06 retired "content-hashed prompt versioning", "model-drift detection" and the per-job cost cap on 2026-11-16: none is in the ask code (only a 12-character prompt hash is logged), so no surface claims them',
+  },
+  {
+    name: 'retired Betsson agent claims',
+    pattern:
+      /adopted across the team|adotado pelo time|every automated action reviewable|toda ação automatizada revisável|deployed to production engineering team/i,
+    reason:
+      'master profile EXP-BETS-10 and R-04: the adoption and "reviewable" claims of the Betsson 12-agent system were superseded on 2026-11-10 and its outcome is unmeasured; only what was built is stated',
+  },
+  {
+    name: 'retired CCR telemetry claim',
+    pattern: /real-time telemetry|telemetria em tempo real/i,
+    reason:
+      'master profile R-17 forbids "telemetry" and "real-time operations" for the consulting role and CCR, and the owner retired the CCR and Venturus context lines',
+  },
+  {
+    name: 'iGaming label',
+    pattern: /igaming/i,
+    reason:
+      'master profile ID-14 excludes iGaming employers from the target, so no surface labels the work or the audience with that word',
+  },
 ];
 
 export const RENDERED_ROUTES = [

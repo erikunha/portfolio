@@ -58,7 +58,8 @@ describe('menu trigger stylesheet', () => {
     expect(rulesWithResolvedSelector(root, '.menu-trigger:hover')).toEqual([]);
     expect(rulesWithResolvedSelector(root, '.menu-motion').length).toBeGreaterThan(0);
     expect(rulesWithResolvedSelector(root, '.menu-close').length).toBeGreaterThan(0);
-  });
+    // The first call compiles the whole site stylesheet; under coverage that exceeds the 5s default.
+  }, 30_000);
 
   it('keeps the square box, the zero padding and no base-owned property', async () => {
     const root = await compiledSiteStylesheet();

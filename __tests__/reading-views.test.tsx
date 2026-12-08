@@ -131,7 +131,7 @@ describe('CV reading view', () => {
 
   it('states the resume SUMMARY as the CV summary', () => {
     expect(cvDocumentEn.summary).toContain(
-      'Senior software engineer with 8+ years of production software in payments, retail and banking',
+      'Senior full-stack engineer with 8+ years of production software in payments, retail and banking',
     );
     expect(cvDocumentEn.summary).toContain(
       '94 of 99 answers correct and 16 of 16 jailbreaks refused',

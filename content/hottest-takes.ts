@@ -62,8 +62,20 @@ const hottestTakesFor = (locale: SiteLocale): HottestTake[] => {
         ? 'Spec-first é a única forma disciplinada de entregar com LLMs e agentes.'
         : 'Spec-first is the only disciplined way to ship with LLMs and agents.',
       body: pt
-        ? 'Vibe-coding gera output que ninguém consegue revisar. Spec-driven development inverte isso: escreva o contrato, o comportamento esperado e os modos de falha primeiro, e o agente implementa contra um alvo legível. A spec é o artefato de revisão, não o código gerado. Foi assim que dirigi um sistema de engenharia assistido por IA na Betsson: toda ação automatizada revisável. Sem a spec, você tem uma caixa-preta que não dá para auditar, não dá para reverter e não dá para passar adiante.'
-        : 'Vibe-coding generates output nobody can review. Spec-driven development inverts it: write the contract, expected behavior, and failure modes first, then the agent implements against a legible target. The spec is the review artifact, not the generated code. That is how I ran an AI-assisted engineering system at Betsson: every automated action reviewable. Without the spec, you have a black box you cannot audit, cannot roll back, and cannot hand off.',
+        ? 'Vibe-coding gera output que ninguém consegue revisar. Spec-driven development inverte isso: escreva o contrato, o comportamento esperado e os modos de falha primeiro, e o agente implementa contra um alvo legível. A spec é o artefato de revisão, não o código gerado. É assim que o assistente deste site vai ao ar: um corpus avaliado no CI contra o modelo vivo decide se uma troca de modelo entra em produção. Sem a spec, você tem uma caixa-preta que não dá para auditar, não dá para reverter e não dá para passar adiante.'
+        : 'Vibe-coding generates output nobody can review. Spec-driven development inverts it: write the contract, expected behavior, and failure modes first, then the agent implements against a legible target. The spec is the review artifact, not the generated code. That is how the assistant on this site ships: a corpus graded in CI against the live model decides whether a model change goes live. Without the spec, you have a black box you cannot audit, cannot roll back, and cannot hand off.',
+    },
+    {
+      num: '10.',
+      placement: TAKE_PLACEMENT.home,
+      order: 5,
+      category: 'DATA',
+      thesis: pt
+        ? 'Antes de pôr um cache, descubra por que a query é lenta.'
+        : 'Before you add a cache, find out why the query is slow.',
+      body: pt
+        ? 'Uma API de relatórios de conformidade aduaneira levava cerca de 40 segundos. A causa era como o ORM montava as queries. Queries reescritas e índices no PostgreSQL levaram a menos de 1 segundo, sem cache na frente.'
+        : 'A customs-compliance reporting API took about 40 seconds. The cause was how the ORM built its queries. Rewritten queries and PostgreSQL indexes took it under 1 second, with no cache in front of it.',
     },
   ]);
 };

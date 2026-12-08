@@ -227,10 +227,10 @@ describe('HottestTakesSection', () => {
     expect(list).not.toBeNull();
   });
 
-  it('renders four home take items', async () => {
+  it('renders five home take items', async () => {
     const container = await render();
     const { homeTakes } = await import('@/content/hottest-takes');
-    expect(container.querySelectorAll('[data-testid="hottest-takes-list"] > li')).toHaveLength(4);
+    expect(container.querySelectorAll('[data-testid="hottest-takes-list"] > li')).toHaveLength(5);
     expect(container.textContent).toContain(firstOf(homeTakes(SITE_LOCALE.en)).thesis);
   });
 

@@ -8,6 +8,7 @@ import {
   PROFILE_FACT,
   profile,
   profilePresentation,
+  RAYLU_SCREENS_CLAIM,
   YEARS_OF_EXPERIENCE,
 } from './profile';
 import { type AboutContent, AboutContentSchema } from './schemas';
@@ -135,8 +136,8 @@ const aboutFor = (locale: SiteLocale): AboutContent => {
     whoami: {
       title: '# Whoami',
       intro: pt
-        ? `Engenheiro de Software Sênior com mais de ${YEARS_OF_EXPERIENCE} anos de software em produção. Na Raylu, reconstruiu as telas de fluxo de trabalho do investidor de uma plataforma de mercados privados usada por mais de ${FUNDS_SERVED} fundos com US$ ${ASSETS_UNDER_MANAGEMENT_BILLIONS}B+ em ativos. Antes, uma plataforma de pagamentos com ${PROFILE_FACT.txPerYear} transações/ano na Betsson e storefronts com ${PROFILE_FACT.peakMau} MAU na Nike Brasil e na Centauro. Foco em sistemas com LLMs e nas avaliações que decidem se eles vão para produção.`
-        : `Senior Software Engineer with ${YEARS_OF_EXPERIENCE}+ years of production software. At Raylu, rebuilt the investor workflow screens of a private-markets platform used by ${FUNDS_PHRASE}. Before that, a payment platform handling ${PROFILE_FACT.txPerYear} tx/yr at Betsson and storefronts with ${PROFILE_FACT.peakMau} MAU at Nike Brazil and Centauro. Focused on LLM systems and the evals that decide whether they ship.`,
+        ? `Engenheiro full-stack sênior com mais de ${YEARS_OF_EXPERIENCE} anos de software em produção, hoje construindo sistemas com LLM e as avaliações que decidem se eles vão para produção. Na Raylu, reconstruiu as quatro principais telas de listagem em que os investidores trabalham, com as mudanças em Fastify, TypeORM e PostgreSQL por trás delas, para mais de ${FUNDS_SERVED} fundos com US$ ${ASSETS_UNDER_MANAGEMENT_BILLIONS}B+ em ativos. Antes, a plataforma de cashier por onde passam ${PROFILE_FACT.txPerYear} transações por ano na Betsson e storefronts para ${PROFILE_FACT.peakMau} de usuários mensais na Nike Brasil e na Centauro.`
+        : `Senior full-stack engineer with ${YEARS_OF_EXPERIENCE}+ years of production software, now building LLM systems and the evals that decide whether they ship. At Raylu, ${RAYLU_SCREENS_CLAIM}, for ${FUNDS_PHRASE}. Before that, the cashier platform behind ${PROFILE_FACT.txPerYear} transactions a year at Betsson and storefronts for ${PROFILE_FACT.peakMau} monthly users at Nike Brazil and Centauro.`,
       principlesTitle: pt ? '## Princípios de operação' : '## Operating Principles',
       principles: [
         pt
@@ -148,13 +149,16 @@ const aboutFor = (locale: SiteLocale): AboutContent => {
         pt
           ? '- IA no trabalho: o agente rascunha; testes, tipos, lint e build conferem primeiro, depois um revisor que não escreveu a mudança.'
           : '- AI at work: the agent drafts; tests, types, lint and build check it first, then a reviewer who did not write the change.',
+        pt
+          ? '- Caminho de erro primeiro: cada desenho nomeia a falha que o sistema impede, como idempotência por id de mensagem, rollback testado, detector de vazamento em janela deslizante.'
+          : '- Error path first: each design names the failure the system prevents, such as idempotency on a message id, a tested rollback, a leak detector over a sliding window.',
       ],
       statusTitle: pt ? '## Status atual' : '## Current Status',
-      statusPrefix: pt ? 'Aberto a vagas de nível ' : 'Open to ',
+      statusPrefix: pt ? 'Atuando em nível ' : 'Working as a ',
       role: pt ? 'Sênior' : 'Senior',
       statusSuffix: pt
-        ? ` ou contratos · ${WORK_SCOPE[locale]} · Inglês C1.`
-        : ` roles or contract work · ${WORK_SCOPE[locale]} · English C1.`,
+        ? ` na ${profile.currentEmployer.name} · ${WORK_SCOPE[locale]} · Inglês C1.`
+        : ` engineer at ${profile.currentEmployer.name} · ${WORK_SCOPE[locale]} · English C1.`,
       details: [
         pt
           ? `- Vagas: ${OPEN_ROLES_SENTENCE[SITE_LOCALE.pt]}`
@@ -163,8 +167,8 @@ const aboutFor = (locale: SiteLocale): AboutContent => {
           ? `- Local: ${profile.city}, ${presentation.location}`
           : `- Where: ${profile.city}, ${presentation.location}`,
         pt
-          ? '- Domínios: produtos AI-native, agentes e avaliação de LLMs'
-          : '- Domains: AI-native products, agents and LLM evaluation',
+          ? '- Domínios: produtos AI-native, agentes e avaliação de LLMs, pagamentos, mercados privados e plataformas de e-commerce'
+          : '- Domains: AI-native products, agents and LLM evaluation, payments, private markets and e-commerce platforms',
       ],
       gutterLines: 64,
     },
@@ -174,8 +178,8 @@ const aboutFor = (locale: SiteLocale): AboutContent => {
         {
           k: pt ? 'Atualmente' : 'Currently',
           v: pt
-            ? 'construindo o frontend do fluxo de trabalho do investidor na Raylu · originação de negócios com IA'
-            : 'building the investor workflow frontend at Raylu · AI deal origination',
+            ? 'construindo o fluxo de trabalho do investidor na Raylu, de Fastify e PostgreSQL até Next.js · originação de negócios com IA'
+            : 'building the investor workflow at Raylu, from Fastify and PostgreSQL to Next.js · AI deal origination',
           company: { name: 'Raylu', url: 'https://raylu.ai' },
         },
         {
@@ -202,11 +206,15 @@ const aboutFor = (locale: SiteLocale): AboutContent => {
       groups: [
         {
           label: pt ? 'IA/LLM' : 'AI/LLM',
-          items: ['LLM SYSTEMS', 'EVALS', 'AGENTS', 'GUARDRAILS', 'MCP', 'PROMPT ENGINEERING'],
+          items: ['LLM SYSTEMS', 'EVALS', 'AGENTS', 'GUARDRAILS', 'MCP', 'AI SDK', 'ZOD'],
+        },
+        {
+          label: 'BACKEND',
+          items: ['NODE', 'FASTIFY', 'EXPRESS', 'TYPEORM', 'REST', 'BFF'],
         },
         {
           label: pt ? 'NÚCLEO' : 'CORE',
-          items: ['REACT', 'NEXT.JS', 'NODE', 'PYTHON', 'EXPRESS', 'AWS', 'DOCKER'],
+          items: ['REACT', 'NEXT.JS', 'TANSTACK', 'AWS', 'DOCKER'],
         },
         {
           label: 'ANGULAR',
@@ -214,12 +222,19 @@ const aboutFor = (locale: SiteLocale): AboutContent => {
         },
         {
           label: pt ? 'LING_DADOS' : 'LANG_DATA',
-          items: ['TS', 'CSS', 'POSTGRES', 'MONGO', 'REDIS'],
+          items: [
+            'TS',
+            'CSS',
+            'POSTGRES',
+            'MONGO',
+            'REDIS',
+            pt ? 'PYTHON (PESSOAL)' : 'PYTHON (PERSONAL)',
+          ],
         },
         { label: pt ? 'QUALIDADE' : 'QUALITY', items: ['JEST', 'VITEST', 'PLAYWRIGHT', 'A11Y'] },
         {
           label: pt ? 'FERRAMENTAS' : 'TOOLING',
-          items: ['COPILOT', 'CLAUDE', 'CODEX', 'STORYBOOK', 'VERCEL', 'TANSTACK'],
+          items: ['COPILOT', 'CLAUDE', 'CODEX', 'STORYBOOK', 'VERCEL'],
         },
       ],
     },

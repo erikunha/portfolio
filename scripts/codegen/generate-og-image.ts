@@ -101,7 +101,7 @@ function buildHtml(): string {
     margin-top: 4px;
   }
   .title {
-    font-size: 44px;
+    font-size: 40px;
     font-weight: 700;
     color: #E6FFE6;
     letter-spacing: 0.04em;
@@ -140,7 +140,7 @@ function buildHtml(): string {
   <div class="top">
     <div class="domain">erikunha.dev</div>
     <div class="name">ERIK CUNHA</div>
-    <div class="title">Senior Software Engineer, AI Engineer</div>
+    <div class="title">Senior Full-Stack Engineer, AI Engineer</div>
     <div class="subtitle">Agents &bull; MCP &bull; LLM-as-Judge &bull; Evals &bull; Guardrails</div>
     <div class="subtitle" style="margin-top:4px;">Production LLM Systems &bull; Evals in CI &bull; AI-native Products</div>
   </div>
@@ -148,7 +148,7 @@ function buildHtml(): string {
     <span class="tag">React</span>
     <span class="tag">Next.js</span>
     <span class="tag">TypeScript</span>
-    <span class="tag">Python</span>
+    <span class="tag">PostgreSQL</span>
     <span class="tag">Node.js</span>
     <span class="tag">AWS</span>
   </div>

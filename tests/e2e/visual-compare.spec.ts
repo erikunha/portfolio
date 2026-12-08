@@ -42,7 +42,7 @@ async function render(page: Page, options: RenderOptions): Promise<Buffer> {
     context.font = 'bold 28px monospace';
     const headline = opts.changed
       ? 'Erik Cunha is a Senior AI Engineer, Applied Intelligence'
-      : 'Erik Cunha is a Senior Software Engineer, AI Engineer';
+      : 'Erik Cunha is a Senior Full-Stack Engineer, AI Engineer';
     context.fillText(headline, 16, 34 + opts.offsetY + opts.shiftY);
     context.fillText(
       'TypeScript, Python, React, Next.js, AWS, LLM Systems',

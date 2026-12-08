@@ -6,7 +6,7 @@ import {
 } from './profile';
 import { SITE_LOCALE, type SiteLocale } from './site-locale';
 
-export type ExperienceDetail = { context: string; highlights: string[] };
+export type ExperienceDetail = { context?: string; highlights: string[] };
 
 const FUNDS_ASSETS = `$${ASSETS_UNDER_MANAGEMENT_BILLIONS}B+`;
 
@@ -14,8 +14,8 @@ const experienceDetailEn: Record<string, ExperienceDetail> = {
   'career/raylu': {
     context: `AI deal origination platform for private markets, used by ${FUNDS_SERVED}+ venture, growth and private equity funds holding ${FUNDS_ASSETS} in assets to go from an investment thesis to booked founder meetings, scanning 300,000+ sources. $8M Series A, security-audited (SOC 2 Type I and II).`,
     highlights: [
-      `Rebuild the investor workflow screens of a private-markets platform (company, pipeline, comparison, outreach) on the Next.js App Router and React over a shared server-side data grid and URL-encoded view state, giving funds holding ${FUNDS_ASSETS} in assets one surface to shortlist, compare and contact founders, in Next.js 14 with TypeScript 5, TanStack, Plate, Tailwind CSS 4, Radix, Nx and Storybook, with Jest, React Testing Library, Playwright and Chromatic on Node.js 24`,
       "Deliver Fastify and TypeORM changes on PostgreSQL: a hand-written migration with a rehearsed backfill and tested rollback, and a team filter rewritten as an EXISTS subquery that raised one owner's matches from 14 to the correct 75",
+      `Rebuild the investor workflow screens of a private-markets platform (company, pipeline, comparison, outreach) on the Next.js App Router and React over a shared server-side data grid and URL-encoded view state, giving funds holding ${FUNDS_ASSETS} in assets one surface to shortlist, compare and contact founders, in Next.js 14 with TypeScript 5, TanStack, Plate, Tailwind CSS 4, Radix, Nx and Storybook, with Jest, React Testing Library, Playwright and Chromatic on Node.js 24`,
       'Design the versioned view-state contract the data-grid pages share (sort, typed filters, search, column order and size, grouping, pagination), serialized into URL query params by namespaced TypeScript codecs so several tables coexist on one page, with a backward-compatible migration chain that falls back to a working default instead of throwing on a stale or malformed link',
       'Measure the data-platform migration on eight production builds run locally, four Next.js routes against their parent commits on one shared backend: button-name accessibility violations down to 1 on every route, from 55 on the worst, and on the pipelines route Cumulative Layout Shift (CLS) from 0.166 to zero, Largest Contentful Paint (LCP) from 2,544 to 1,308 ms and Lighthouse performance from 79 to 96, with performance flat on the other routes',
       'Engineer the table engine from zero, with one other engineer co-developing it from the second month: client mode on a TanStack Table core with no react-dom or JSX imports, and server mode on React Query with cancellable requests, deterministic caching, faceted filter counts and shape validation at the seam, held to 94.7% line and 85.4% branch coverage against library baselines of 85.4% and 65.8%',
@@ -31,7 +31,7 @@ const experienceDetailEn: Record<string, ExperienceDetail> = {
       'Designed the multi-step deposit and withdrawal flows as async state machines in RxJS and NgRx, with recovery paths for failed steps, across 15+ regulated jurisdictions',
       'Integrated Trustly open-banking deposits for the Nordic markets as a StencilJS component configured per country and brand, and Yape payments for Peru, where Yape reaches about 16M monthly users (phone number plus app approval code, status polling, and handling for timed-out and declined payments), with WireMock and Playwright mocks of both providers',
       'Covered KYC and payment flows with Jest, Playwright and WireMock against mocked providers so provider outages and API changes never broke the suite, and enforced path-scoped standards with Husky Git hooks and secret scanning',
-      'Built a 12-agent AI-assisted engineering system on GitHub Copilot spanning generation, review, debugging, testing and architecture validation, adopted across the team with every automated action reviewable',
+      'Built a 12-agent AI-assisted engineering system on GitHub Copilot for code generation, review, debugging, testing and architectural validation',
     ],
   },
   'career/forward-deployed-engineer': {
@@ -78,11 +78,8 @@ const experienceDetailEn: Record<string, ExperienceDetail> = {
     ],
   },
   'career/venturus': {
-    context:
-      "Built through a non-profit Brazilian R&D institute born inside Ericsson in 1995, one of the country's largest private research and innovation centres, with Motorola and Sony among its clients. Transportation infrastructure: a toll-road concession with a 319.8 km corridor carrying 850,000 vehicles a day (2019). Agribusiness foreign trade: a B2B customs-documentation consultancy active since 1989.",
     highlights: [
-      'Developed the Angular and NgRx traffic-monitoring dashboards for CCR AutoBAn (now Motiva), whose 24/7 control centre watches 106 cameras and 36 traffic sensors along a 319.8 km corridor carrying 850,000 vehicles a day, in Angular 8 with TypeScript and RxJS',
-      "Replaced the concession's spreadsheet billing with an Angular workflow: CSV import and export in TypeScript, row-by-row validation before saving, and a monthly close that locked edits and totalled gross revenue, equivalent vehicles and average tariff",
+      "Replaced a toll-road concession's spreadsheet billing with an Angular workflow: CSV import and export in TypeScript, row-by-row validation before saving, and a monthly close that locked edits and totalled gross revenue, equivalent vehicles and average tariff",
       "Built CGO Assessoria's customs-compliance platform end to end, an Angular frontend over an Express REST API on PostgreSQL, cutting its reporting API from about 40s to under 1s and other endpoints from 2s to 200ms, in Angular 8 with TypeScript, RxJS, Node.js, Express, PostgreSQL, MongoDB, Pug, Docker Compose and JWT",
       'Built the API layer with input validation, central error middleware and paginated listings, with multi-step writes in database transactions and API integration tests',
       'Traced the slow Node.js reporting endpoint to how the ORM built its queries and fixed it by rewriting the queries and adding PostgreSQL indexes, instead of caching a slow read',
@@ -92,8 +89,6 @@ const experienceDetailEn: Record<string, ExperienceDetail> = {
     ],
   },
   'career/mb-labs': {
-    context:
-      "Custom builds by a Campinas software house, founded 2013, for fintech, retail and education clients. Education publishing: Edições SM, the Brazilian arm of Grupo SM, the Spanish educational publisher operating across Spain and nine Latin American markets. Retail workforce training: a B2B chat platform used across Cia Hering's 800+ stores.",
     highlights: [
       "Delivered SM Aprendizagem, Edições SM's offline-first textbook app for Android, iOS, Windows, macOS and Linux, as React Native and Electron shells over one TypeScript core in a Yarn Workspaces and Lerna monorepo, whose domain rules stayed free of React, Redux and platform APIs behind ports and ran under plain Node tests",
       'Built the offline book installer in native iOS and Android modules and the desktop main process, keeping ZIPs off the JavaScript bridge: resumable HTTP Range downloads, SHA-256 checks, extraction that blocks ../ paths and symlinks (Zip Slip), and versioned install folders with a journal reconciled at start-up, so the app never froze and never opened a half-installed book',
@@ -109,8 +104,8 @@ const experienceDetailPt: Record<string, ExperienceDetail> = {
   'career/raylu': {
     context: `Plataforma de originação de negócios com IA para mercados privados, usada por mais de ${FUNDS_SERVED} fundos de venture, growth e private equity com US$ ${ASSETS_UNDER_MANAGEMENT_BILLIONS}B+ em ativos para ir de uma tese de investimento a reuniões marcadas com fundadores, varrendo mais de 300.000 fontes. Série A de US$ 8M, auditada em segurança (SOC 2 Tipo I e II).`,
     highlights: [
-      `Reconstruo as telas de fluxo de trabalho do investidor de uma plataforma de mercados privados (empresa, pipeline, comparação, prospecção) no App Router do Next.js e em React, sobre um data grid compartilhado no servidor e estado de visualização codificado na URL, dando a fundos com US$ ${ASSETS_UNDER_MANAGEMENT_BILLIONS}B+ em ativos uma única superfície para selecionar, comparar e contatar fundadores, em Next.js 14 com TypeScript 5, TanStack, Plate, Tailwind CSS 4, Radix, Nx e Storybook, com Jest, React Testing Library, Playwright e Chromatic em Node.js 24`,
       'Entrego mudanças em Fastify e TypeORM sobre PostgreSQL: uma migration escrita à mão com backfill ensaiado e rollback testado, e um filtro de time reescrito como subquery EXISTS que elevou de 14 para os 75 corretos as correspondências de um proprietário',
+      `Reconstruo as telas de fluxo de trabalho do investidor de uma plataforma de mercados privados (empresa, pipeline, comparação, prospecção) no App Router do Next.js e em React, sobre um data grid compartilhado no servidor e estado de visualização codificado na URL, dando a fundos com US$ ${ASSETS_UNDER_MANAGEMENT_BILLIONS}B+ em ativos uma única superfície para selecionar, comparar e contatar fundadores, em Next.js 14 com TypeScript 5, TanStack, Plate, Tailwind CSS 4, Radix, Nx e Storybook, com Jest, React Testing Library, Playwright e Chromatic em Node.js 24`,
       'Projeto o contrato de estado de visualização versionado que as páginas de data grid compartilham (ordenação, filtros tipados, busca, ordem e tamanho de colunas, agrupamento, paginação), serializado em query params da URL por codecs TypeScript com namespace, para que várias tabelas convivam na mesma página, com uma cadeia de migração retrocompatível que recorre a um padrão funcional em vez de lançar erro diante de um link antigo ou malformado',
       'Meço a migração da plataforma de dados em oito builds de produção rodados localmente, quatro rotas Next.js contra os commits pai em um mesmo backend compartilhado: violações de acessibilidade de nome de botão reduzidas a 1 em todas as rotas, de 55 na pior, e, na rota de pipelines, o Cumulative Layout Shift (CLS) de 0,166 para zero, o Largest Contentful Paint (LCP) de 2.544 para 1.308 ms e a performance do Lighthouse de 79 para 96, com performance estável nas demais rotas',
       'Construo o motor de tabelas do zero, com outro engenheiro co-desenvolvendo a partir do segundo mês: modo cliente sobre um núcleo TanStack Table sem imports de react-dom ou JSX, e modo servidor em React Query com requisições canceláveis, cache determinístico, contagens de filtros facetados e validação de shape na fronteira, mantido em 94,7% de cobertura de linhas e 85,4% de ramos, contra bases de comparação de bibliotecas de 85,4% e 65,8%',
@@ -127,7 +122,7 @@ const experienceDetailPt: Record<string, ExperienceDetail> = {
       'Desenhei os fluxos de depósito e saque em várias etapas como máquinas de estado assíncronas em RxJS e NgRx, com caminhos de recuperação para etapas que falham, em mais de 15 jurisdições reguladas',
       'Integrei depósitos open banking da Trustly para os mercados nórdicos como um componente StencilJS configurado por país e marca, e pagamentos Yape para o Peru, onde o Yape alcança cerca de 16M de usuários mensais (número de telefone mais código de aprovação no app, polling de status e tratamento de pagamentos expirados e recusados), com mocks de WireMock e Playwright dos dois provedores',
       'Cobri os fluxos de KYC e pagamento com Jest, Playwright e WireMock contra provedores simulados, para que quedas de provedor e mudanças de API nunca quebrassem a suíte, e impus padrões por caminho com hooks Git do Husky e varredura de segredos',
-      'Construí um sistema de engenharia assistido por IA com 12 agentes no GitHub Copilot, cobrindo geração, revisão, depuração, testes e validação de arquitetura, adotado pelo time com toda ação automatizada revisável',
+      'Construí um sistema de engenharia assistido por IA com 12 agentes no GitHub Copilot, para geração de código, revisão, depuração, testes e validação de arquitetura',
     ],
   },
   'career/forward-deployed-engineer': {
@@ -174,11 +169,8 @@ const experienceDetailPt: Record<string, ExperienceDetail> = {
     ],
   },
   'career/venturus': {
-    context:
-      'Construído por um instituto brasileiro de P&D sem fins lucrativos nascido dentro da Ericsson em 1995, um dos maiores centros privados de pesquisa e inovação do país, com Motorola e Sony entre seus clientes. Infraestrutura de transporte: uma concessão de rodovia com corredor de 319,8 km e 850.000 veículos por dia (2019). Comércio exterior do agronegócio: uma consultoria B2B de documentação aduaneira, ativa desde 1989.',
     highlights: [
-      'Desenvolvi os dashboards de monitoramento de tráfego em Angular e NgRx da CCR AutoBAn (hoje Motiva), cujo centro de controle 24/7 acompanha 106 câmeras e 36 sensores de tráfego ao longo de um corredor de 319,8 km com 850.000 veículos por dia, em Angular 8 com TypeScript e RxJS',
-      'Substituí o faturamento em planilhas da concessão por um fluxo em Angular: importação e exportação de CSV em TypeScript, validação linha a linha antes de salvar e um fechamento mensal que travava edições e totalizava receita bruta, veículos equivalentes e tarifa média',
+      'Substituí o faturamento em planilhas de uma concessão de rodovia por um fluxo em Angular: importação e exportação de CSV em TypeScript, validação linha a linha antes de salvar e um fechamento mensal que travava edições e totalizava receita bruta, veículos equivalentes e tarifa média',
       'Construí de ponta a ponta a plataforma de conformidade aduaneira da CGO Assessoria, um frontend Angular sobre uma API REST em Express com PostgreSQL, reduzindo a API de relatórios de cerca de 40s para menos de 1s e outros endpoints de 2s para 200ms, em Angular 8 com TypeScript, RxJS, Node.js, Express, PostgreSQL, MongoDB, Pug, Docker Compose e JWT',
       'Construí a camada de API com validação de entrada, middleware central de erros e listagens paginadas, com escritas em várias etapas dentro de transações de banco e testes de integração da API',
       'Rastreei o endpoint lento de relatórios em Node.js até a forma como o ORM montava as queries e o corrigi reescrevendo as queries e criando índices no PostgreSQL, em vez de colocar em cache uma leitura lenta',
@@ -188,8 +180,6 @@ const experienceDetailPt: Record<string, ExperienceDetail> = {
     ],
   },
   'career/mb-labs': {
-    context:
-      'Software house de Campinas, fundada em 2013, construindo produtos sob medida para clientes de fintech, varejo e educação. Entregue para as Edições SM, o braço brasileiro do Grupo SM, a editora educacional espanhola que atua na Espanha e em nove mercados latino-americanos. Treinamento de equipes de varejo: uma plataforma B2B de chat usada nas mais de 800 lojas da Cia Hering.',
     highlights: [
       'Entreguei o SM Aprendizagem, app de livros didáticos offline-first das Edições SM para Android, iOS, Windows, macOS e Linux, como shells React Native e Electron sobre um único núcleo TypeScript em um monorepo Yarn Workspaces e Lerna, cujas regras de domínio ficavam livres de React, Redux e APIs de plataforma atrás de portas e rodavam em testes Node puros',
       'Construí o instalador de livros offline em módulos nativos de iOS e Android e no processo principal do desktop, mantendo os ZIPs fora da ponte JavaScript: downloads retomáveis com HTTP Range, verificação SHA-256, extração que bloqueia caminhos ../ e symlinks (Zip Slip) e pastas de instalação versionadas com um journal reconciliado na inicialização, para que o app nunca travasse nem abrisse um livro instalado pela metade',
