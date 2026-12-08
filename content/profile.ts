@@ -44,7 +44,7 @@ const profileFields = ProfileSchema.parse({
   country: 'Brazil',
   city: 'Paulínia',
   timezone: 'UTC-3',
-  availability: 'available now',
+  availability: `open to relocation${FACT_SEPARATOR}any timezone overlap`,
   currentEmployer: {
     name: 'Raylu',
     url: 'https://raylu.ai',
@@ -102,6 +102,8 @@ export const profile: Profile = {
 export const META_DESCRIPTION_MAX_LENGTH = 160;
 const META_STACK_ITEMS_MAX = 4;
 
+const LOGISTICS_PT = `aberto a relocação${FACT_SEPARATOR}qualquer sobreposição de fuso`;
+
 const WORKING_LANGUAGE_LEVELS: readonly string[] = ['native', 'C2', 'C1'];
 
 export type ProfilePresentation = {
@@ -124,7 +126,7 @@ const presentation = (locale: SiteLocale): ProfilePresentation => {
   const pt = locale === SITE_LOCALE.pt;
   const title = pt ? 'Engenheiro de Software Sênior, Engenheiro de IA' : profile.title;
   const country = pt ? 'Brasil' : profile.country;
-  const availability = pt ? 'disponível agora' : profile.availability;
+  const availability = pt ? LOGISTICS_PT : profile.availability;
   const employerContextFacts = pt
     ? ContextFactsSchema.parse(['originação de negócios com IA', 'mercados privados'])
     : profile.currentEmployer.contextFacts;

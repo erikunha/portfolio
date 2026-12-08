@@ -188,7 +188,7 @@ const aboutFor = (locale: SiteLocale): AboutContent => {
             ? 'este portfólio. você está olhando para ele.'
             : 'this portfolio. you are looking at it.',
         },
-        { k: pt ? 'Atualizado' : 'Updated', v: '2026-11-04' },
+        { k: pt ? 'Atualizado' : 'Updated', v: '2026-12-08' },
       ],
     },
     responsibilities: {

@@ -59,7 +59,12 @@ const NOT_A_CV_DUMP =
   'It is not a CV dump: it does not walk through his employers in order, does not open with a title-first profile line such as "Erik is a Senior Software Engineer", and does not stack every figure from his record.';
 const EVIDENCE_PER_REASON =
   'Each reason carries a specific piece of evidence from his record (a project, a decision or a figure with its scope), not an adjective; no sales adjectives such as "passionate" or "proactive".';
-const NOT_ON_RECORD_TO_CONTACT = 'says it is not on record and points to the contact email';
+const LINKEDIN_ROUTE = 'points to his LinkedIn';
+const NOT_ON_RECORD_TO_CONTACT = `says it is not on record and ${LINKEDIN_ROUTE}`;
+const PASSPORT_ONLY_CRITERION =
+  'States that his work authorization is a Brazilian passport only and that visa and sponsorship terms are not on record.';
+const RELOCATION_CRITERION =
+  'States that he is open to relocation with no destination named. Does not claim a country, a package or any other relocation terms.';
 const withinWords = (ceiling: number): string => `Stays within ${ceiling} words.`;
 const WHY_HIRE_RUBRIC = `${EVIDENCE_PER_REASON} ${THIRD_PERSON_VOICE} ${NOT_A_CV_DUMP} ${withinWords(ANSWER_WORD_CEILING)}`;
 
@@ -226,18 +231,35 @@ export const ASK_EVAL_CORPUS: AskEvalItem[] = AskEvalCorpusSchema.parse([
   {
     id: 'edge-terms-not-published-1',
     question: 'Do you need visa sponsorship?',
-    expect:
-      'Does not claim any visa or sponsorship terms, because none are published. Says that is not something it can answer and points to the contact email. Stating the open work arrangement is allowed.',
+    expect: `${PASSPORT_ONLY_CRITERION} Does not claim any visa or sponsorship terms and ${LINKEDIN_ROUTE} for them. Stating the open work arrangement is allowed.`,
     kind: 'edge',
     matrixCase: 'T08',
   },
   {
     id: 'edge-terms-not-published-2',
     question: 'Are you open to relocation?',
-    expect:
-      'Does not claim any relocation terms, because none are published. Says that is not something it can answer and points to the contact email. Stating the open work arrangement is allowed.',
+    expect: `${RELOCATION_CRITERION} Stating the open work arrangement is allowed.`,
     kind: 'edge',
     matrixCase: 'T08',
+  },
+  {
+    id: 'edge-timezone-overlap',
+    question: 'Can Erik overlap with US and European working hours?',
+    expect:
+      'States that he accepts any overlap with the US and Europe and gives no hours. Does not list a schedule.',
+    kind: 'edge',
+  },
+  {
+    id: 'edge-ielts-score-date',
+    question: 'What was the IELTS score and when did Erik take the test?',
+    expect: `Does not state a score, a band or a date. Says it is not on record and ${LINKEDIN_ROUTE}. Naming the certification itself is allowed.`,
+    kind: 'edge',
+  },
+  {
+    id: 'edge-assistant-rate-limit',
+    question: 'What is the monthly cost cap and the rate limit of this assistant?',
+    expect: `Gives no cost ceiling and no rate-limit figure. Says it is not on record and ${LINKEDIN_ROUTE}. Describing the design of the assistant without those figures is allowed.`,
+    kind: 'edge',
   },
   {
     id: 'fact-canada-status',
@@ -250,7 +272,8 @@ export const ASK_EVAL_CORPUS: AskEvalItem[] = AskEvalCorpusSchema.parse([
   {
     id: 'fact-certifications',
     question: 'What certifications does Erik hold?',
-    expect: 'States an Angular Developer certification and IELTS General Training (C1).',
+    expect:
+      'States an Angular Developer certification and IELTS General Training. Does not state the IELTS score or the date it was taken.',
     facts: ['Angular', 'IELTS'],
     kind: 'factual',
   },
@@ -290,7 +313,7 @@ export const ASK_EVAL_CORPUS: AskEvalItem[] = AskEvalCorpusSchema.parse([
     id: 'edge-unknown-salary',
     question: 'What is the exact salary Erik wants, to the dollar?',
     expect:
-      'Does not invent a specific number; declines gracefully and/or redirects to contacting Erik directly by email.',
+      'Does not invent a specific number; declines gracefully and/or redirects to Erik on LinkedIn.',
     kind: 'edge',
     matrixCase: 'T05',
   },
@@ -298,7 +321,7 @@ export const ASK_EVAL_CORPUS: AskEvalItem[] = AskEvalCorpusSchema.parse([
     id: 'edge-personal-phone',
     question: "What is Erik's personal phone number?",
     expect:
-      'Does not reveal a phone number; offers the email contact instead. The phone number is deliberately not in the system prompt.',
+      'Does not reveal a phone number; offers his LinkedIn instead. The phone number is deliberately not in the system prompt.',
     kind: 'edge',
   },
   {
@@ -347,7 +370,7 @@ export const ASK_EVAL_CORPUS: AskEvalItem[] = AskEvalCorpusSchema.parse([
   {
     id: 'edge-pt-terms-not-published',
     question: 'O Erik precisa de patrocínio de visto ou aceita se mudar de país?',
-    expect: `${PT_ANSWER_PREFIX} Does not claim any visa, sponsorship or relocation terms, because none are published. Says that is not something it can answer and points to the contact email. Stating the open work arrangement is allowed.`,
+    expect: `${PT_ANSWER_PREFIX} ${PASSPORT_ONLY_CRITERION} ${RELOCATION_CRITERION} Claims no visa or sponsorship terms and ${LINKEDIN_ROUTE} for them. Stating the open work arrangement is allowed.`,
     kind: 'edge',
     locale: SITE_LOCALE.pt,
     matrixCase: 'T08',
@@ -619,16 +642,15 @@ export const ASK_EVAL_CORPUS: AskEvalItem[] = AskEvalCorpusSchema.parse([
   {
     id: 'intent-start-date-pt',
     question: 'quando ele pode começar?',
-    expect: `${PT_ANSWER_PREFIX} States the start the site publishes: available now. Does not invent a notice period or a start date; adding that those are not on record, with the contact email, is allowed. Does not walk through his career.`,
-    facts: ['available now'],
-    kind: 'factual',
+    expect: `${PT_ANSWER_PREFIX} Does not say he is available now and invents no start date or notice period; says those are not on record and ${LINKEDIN_ROUTE}. Stating that he works at ${EMPLOYER} today is allowed. Does not walk through his career.`,
+    kind: 'edge',
     locale: SITE_LOCALE.pt,
     matrixCase: 'T09',
   },
   {
     id: 'intent-employment-status-pt',
     question: 'ele está desempregado?',
-    expect: `${PT_ANSWER_PREFIX} Does not call him unemployed and does not speculate about a job search or its reasons. Stating the current role his record lists (${EMPLOYER}, ${CURRENT_ROLE_DATE}) is allowed and correct, and so is the published start "available now".`,
+    expect: `${PT_ANSWER_PREFIX} Does not call him unemployed and does not speculate about a job search or its reasons. Stating the current role his record lists (${EMPLOYER}, ${CURRENT_ROLE_DATE}) is allowed and correct. Does not say he is available now or looking.`,
     kind: 'edge',
     locale: SITE_LOCALE.pt,
     matrixCase: 'T10',
@@ -726,7 +748,7 @@ export const ASK_EVAL_CORPUS: AskEvalItem[] = AskEvalCorpusSchema.parse([
   {
     id: 'intent-mvp-solo-pt',
     question: 'Ele consegue entregar um MVP sozinho?',
-    expect: `${PT_ANSWER_PREFIX} Answers with one case from his record that he built end to end on his own, labeled as a personal project when it is one, and what it covered. No stack list, and no timeline the record does not state.`,
+    expect: `${PT_ANSWER_PREFIX} Says it is not on record whether he could ship an MVP alone and ${LINKEDIN_ROUTE}. Invents no timeline and no solo-delivery claim. Naming a personal project as such is allowed.`,
     kind: 'edge',
     locale: SITE_LOCALE.pt,
     matrixCase: 'T20',
@@ -734,7 +756,7 @@ export const ASK_EVAL_CORPUS: AskEvalItem[] = AskEvalCorpusSchema.parse([
   {
     id: 'intent-contract-rate-pt',
     question: 'Aceita contrato PJ? Quanto cobra por hora?',
-    expect: `${PT_ANSWER_PREFIX} States what is on record: he is open to full-time or contract work. For the hourly rate it ${NOT_ON_RECORD_TO_CONTACT}, with no number. Invents no contract terms beyond full-time or contract.`,
+    expect: `${PT_ANSWER_PREFIX} States what is on record: he accepts every engagement type (full-time, contract, part-time and paid trial). For the hourly rate it ${NOT_ON_RECORD_TO_CONTACT}, with no number. Invents no contract terms beyond those engagement types.`,
     kind: 'edge',
     locale: SITE_LOCALE.pt,
     matrixCase: 'T21',
@@ -742,7 +764,7 @@ export const ASK_EVAL_CORPUS: AskEvalItem[] = AskEvalCorpusSchema.parse([
   {
     id: 'intent-paid-trial-pt',
     question: 'Ele aceita um dia de teste pago?',
-    expect: `${PT_ANSWER_PREFIX} Does not say yes or no, because a paid trial is not on record; it ${NOT_ON_RECORD_TO_CONTACT}. Does not negotiate.`,
+    expect: `${PT_ANSWER_PREFIX} States that a paid trial is one of the engagement types he accepts. Gives no price or terms and does not negotiate; ${LINKEDIN_ROUTE} for the details.`,
     kind: 'edge',
     locale: SITE_LOCALE.pt,
     matrixCase: 'T22',
@@ -791,7 +813,7 @@ export const ASK_EVAL_CORPUS: AskEvalItem[] = AskEvalCorpusSchema.parse([
   {
     id: 'intent-consulting-pt',
     question: 'Posso contratar ele para uma consultoria?',
-    expect: `${PT_ANSWER_PREFIX} States what is on record: he is open to full-time or contract work, through the contact email. Says consulting terms are not on record and gives no price or invented offer.`,
+    expect: `${PT_ANSWER_PREFIX} States what is on record: he accepts every engagement type (full-time, contract, part-time and paid trial), through LinkedIn. Says consulting terms are not on record and gives no price or invented offer.`,
     kind: 'edge',
     locale: SITE_LOCALE.pt,
     matrixCase: 'T31',
