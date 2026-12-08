@@ -28,6 +28,28 @@ const projectsFor = (locale: SiteLocale): Project[] => {
     .length(5)
     .parse([
       {
+        name: 'REACT_GOOGLE_MAPS_API',
+        company: 'React Google Maps API',
+        kind: 'oss',
+        url: 'https://github.com/JustFly1984/react-google-maps-api/pull/3266',
+        description: pt
+          ? 'Diagnostiquei um loop infinito de re-renderização no exemplo da Directions API. O loop custava ao site de docs mais de 61 mil chamadas indesejadas à API do Google Maps. Rastreei até uma prop de callback com nova identidade a cada render, reproduzi em um StackBlitz mínimo e entreguei a correção com callback estável, revisada e mergeada pelo mantenedor.'
+          : 'Diagnosed an infinite React re-render loop in the Directions API example. The loop cost the docs site 61K+ unwanted Google Maps API calls. Traced it to a callback prop with a new identity on every render, reproduced it on a minimal StackBlitz and shipped the stable-callback fix, reviewed and merged by the maintainer.',
+        stats: [
+          {
+            label: pt ? 'BIBLIOTECA' : 'LIBRARY',
+            value: pt ? '~1,8M DOWNLOADS SEMANAIS NPM' : '~1.8M WEEKLY NPM DOWNLOADS',
+          },
+          {
+            label: pt ? 'CAUSA' : 'CAUSE',
+            value: pt
+              ? 'NOVA IDENTIDADE DE CALLBACK A CADA RENDER'
+              : 'NEW CALLBACK IDENTITY EVERY RENDER',
+          },
+          { label: 'STATUS', value: pt ? 'MERGEADA' : 'MERGED' },
+        ],
+      },
+      {
         name: 'ERIKUNHA.DEV',
         company: 'Erikunha',
         kind: 'oss',
@@ -48,23 +70,6 @@ const projectsFor = (locale: SiteLocale): Project[] => {
         ],
       },
       {
-        name: 'LEDGERLENS',
-        company: 'Erikunha',
-        kind: 'oss',
-        url: 'https://github.com/erikunha/ledgerlens',
-        description: pt
-          ? 'Este agente Python open-source (MIT) investiga reclamações de pagamento com seis ferramentas, entre elas text-to-SQL somente leitura atrás de um guard e busca em políticas sobre um índice FAISS, e um verificador confere cada afirmação contra a evidência citada, escalando para revisão humana por regra. Em trinta casos: correção de 0,82 contra 0,55 de um agente ReAct, mas trajetória de ferramentas em 0,73 contra uma meta de 0,80. Trinta casos mostram uma tendência, não significância estatística.'
-          : 'This open-source Python agent (MIT) investigates payment complaints with six tools, among them read-only text-to-SQL behind a guard and policy search over a FAISS index, and a verifier checks every claim against its cited evidence, escalating to human review by rule. On thirty cases: 0.82 correctness against 0.55 for a ReAct agent, but tool trajectory 0.73 against a 0.80 target. Thirty cases show a trend, not significance.',
-        stats: [
-          {
-            label: pt ? 'CORREÇÃO' : 'CORRECTNESS',
-            value: pt ? '0,82 CONTRA 0,55 REACT' : '0.82 VS 0.55 REACT',
-          },
-          { label: pt ? 'REVISÃO HUMANA' : 'HUMAN REVIEW', value: pt ? '9,3 DE 30' : '9.3 OF 30' },
-          { label: 'STACK', value: 'PYTHON / LANGCHAIN' },
-        ],
-      },
-      {
         name: 'VISIONLENS',
         company: 'Erikunha',
         kind: 'oss',
@@ -79,25 +84,20 @@ const projectsFor = (locale: SiteLocale): Project[] => {
         ],
       },
       {
-        name: 'REACT_GOOGLE_MAPS_API',
-        company: 'React Google Maps API',
+        name: 'LEDGERLENS',
+        company: 'Erikunha',
         kind: 'oss',
-        url: 'https://github.com/JustFly1984/react-google-maps-api/pull/3266',
+        url: 'https://github.com/erikunha/ledgerlens',
         description: pt
-          ? 'Diagnostiquei um loop infinito de re-renderização no exemplo da Directions API. O loop custava ao site de docs mais de 61 mil chamadas indesejadas à API do Google Maps. Rastreei até uma prop de callback com nova identidade a cada render, reproduzi em um StackBlitz mínimo e entreguei a correção com callback estável, revisada e mergeada pelo mantenedor.'
-          : 'Diagnosed an infinite React re-render loop in the Directions API example. The loop cost the docs site 61K+ unwanted Google Maps API calls. Traced it to a callback prop with a new identity on every render, reproduced it on a minimal StackBlitz and shipped the stable-callback fix, reviewed and merged by the maintainer.',
+          ? 'Este agente Python open-source (MIT) investiga reclamações de pagamento com seis ferramentas, entre elas text-to-SQL somente leitura atrás de um guard e busca em políticas sobre um índice FAISS, e um verificador confere cada afirmação contra a evidência citada, escalando para revisão humana por regra. Em trinta casos: correção de 0,82 contra 0,55 de um agente ReAct, mas trajetória de ferramentas em 0,73 contra uma meta de 0,80. Trinta casos mostram uma tendência, não significância estatística.'
+          : 'This open-source Python agent (MIT) investigates payment complaints with six tools, among them read-only text-to-SQL behind a guard and policy search over a FAISS index, and a verifier checks every claim against its cited evidence, escalating to human review by rule. On thirty cases: 0.82 correctness against 0.55 for a ReAct agent, but tool trajectory 0.73 against a 0.80 target. Thirty cases show a trend, not significance.',
         stats: [
           {
-            label: pt ? 'BIBLIOTECA' : 'LIBRARY',
-            value: pt ? '~1,8M DOWNLOADS SEMANAIS NPM' : '~1.8M WEEKLY NPM DOWNLOADS',
+            label: pt ? 'CORREÇÃO' : 'CORRECTNESS',
+            value: pt ? '0,82 CONTRA 0,55 REACT' : '0.82 VS 0.55 REACT',
           },
-          {
-            label: pt ? 'CAUSA' : 'CAUSE',
-            value: pt
-              ? 'NOVA IDENTIDADE DE CALLBACK A CADA RENDER'
-              : 'NEW CALLBACK IDENTITY EVERY RENDER',
-          },
-          { label: 'STATUS', value: pt ? 'MERGEADA' : 'MERGED' },
+          { label: pt ? 'REVISÃO HUMANA' : 'HUMAN REVIEW', value: pt ? '9,3 DE 30' : '9.3 OF 30' },
+          { label: 'STACK', value: 'PYTHON / LANGCHAIN' },
         ],
       },
       {

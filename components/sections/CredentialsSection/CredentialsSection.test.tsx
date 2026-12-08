@@ -19,7 +19,7 @@ describe('career tag groups', () => {
     expect(educationGroup.getAllByRole('listitem')).toHaveLength(3);
     expect(educationGroup.getByText('edu/MBA_AI_ENG')).toBeTruthy();
     expect(educationGroup.getByText('Instituto Infnet (online)')).toBeTruthy();
-    expect(educationGroup.getByText('expected Dec 2027')).toBeTruthy();
+    expect(educationGroup.getByText('in progress')).toBeTruthy();
     expect(educationGroup.getByText('CICCC, Vancouver')).toBeTruthy();
     expect(educationGroup.getByText('2023-2024')).toBeTruthy();
     expect(educationGroup.getByText('UNISAL, Campinas')).toBeTruthy();

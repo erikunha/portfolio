@@ -20,9 +20,6 @@ const RESUME_NUMBERS = {
     'about 25%',
     '1,994',
     '4+ partner insurers',
-    '106 cameras and 36 traffic sensors',
-    '319.8 km',
-    '850,000 vehicles',
     'about 40s to under 1s',
     '2s to 200ms',
     'eight production builds',
@@ -54,9 +51,6 @@ const RESUME_NUMBERS = {
     'cerca de 25%',
     '1.994',
     'mais de 4 seguradoras',
-    '106 câmeras e 36 sensores',
-    '319,8 km',
-    '850.000 veículos',
     'cerca de 40s para menos de 1s',
     'de 2s para 200ms',
     'oito builds de produção',
@@ -76,7 +70,7 @@ const RESUME_NUMBERS = {
 
 describe.each(Object.values(SITE_LOCALE))('resume experience detail (%s)', (locale) => {
   const text = Object.values(experienceDetail[locale])
-    .flatMap((detail) => [detail.context, ...detail.highlights])
+    .flatMap((detail) => [...(detail.context ? [detail.context] : []), ...detail.highlights])
     .join(' ');
 
   it('keeps every resume number exactly as the resume states it', () => {

@@ -37,21 +37,23 @@ describe('home opinions', () => {
     });
   });
 
-  it('shows exactly four ordered takes with readable headings and sequential numbers', () => {
+  it('shows exactly five ordered takes with readable headings and sequential numbers', () => {
     const container = renderOpinions();
     const items = container.querySelectorAll('[data-testid="hottest-takes-list"] > li');
-    expect(items).toHaveLength(4);
+    expect(items).toHaveLength(5);
     expect(Array.from(items, (item) => item.querySelector('h3 span')?.textContent)).toEqual([
       'ARCH',
       'MFE',
       'TEST',
       'AI',
+      'DATA',
     ]);
     expect(Array.from(items, (item) => item.firstElementChild?.textContent)).toEqual([
       '01.',
       '02.',
       '03.',
       '04.',
+      '05.',
     ]);
     expect(container.querySelector('h2')?.textContent).toContain('Opinions');
     expect(container.textContent).toContain(
@@ -60,7 +62,12 @@ describe('home opinions', () => {
     expect(items[3]?.textContent).toContain(
       'Spec-first is the only disciplined way to ship with LLMs and agents.',
     );
-    expect(items[3]?.textContent).toContain('every automated action reviewable.');
+    expect(items[3]?.textContent).toContain(
+      'a corpus graded in CI against the live model decides whether a model change goes live.',
+    );
+    expect(items[4]?.textContent).toContain(
+      'Before you add a cache, find out why the query is slow.',
+    );
   });
 
   it('nests both unknowns groups inside the same deferred section', () => {
@@ -92,7 +99,7 @@ describe('home opinions', () => {
     expect(opinion?.body).toContain('Stencil at Betsson worked because Angular, React, and Ember');
     const container = renderOpinions();
     expect(container.textContent).not.toContain(opinion?.thesis);
-    expect(hottestTakes[SITE_LOCALE.en]).toHaveLength(5);
+    expect(hottestTakes[SITE_LOCALE.en]).toHaveLength(6);
     const link = container.querySelector('a.opinions-more');
     expect(link?.getAttribute('href')).toBe('/design-system#opinion-07');
     expect(link?.textContent).toContain(
