@@ -24,14 +24,14 @@ describe('Hero identity and static actions', () => {
       expect(name?.getAttribute('role') ?? 'heading').toBe('heading');
       const title = hero.querySelector('.hero-stack');
       expect(title?.textContent).toBe(
-        'Senior Software Engineer, AI Engineer · TypeScript, Python, React, Next.js, Angular, Node.js, AWS · LLM Systems, Evals, Agents, MCP, Guardrails',
+        'Senior Software Engineer, AI Engineer · 8+ years · TypeScript, Python, React, Next.js, Angular, Node.js, AWS · LLM Systems, Evals, Agents, MCP, Guardrails',
       );
       expect(title?.closest('[aria-hidden="true"], [aria-live], [role="status"]')).toBeNull();
       expect(hero.textContent).toContain(
         'TypeScript, Python, React, Next.js, Angular, Node.js, AWS · LLM Systems, Evals, Agents, MCP, Guardrails',
       );
       expect(hero.textContent).toContain('Brazil');
-      expect(hero.textContent).toContain('UTC-3 · available now');
+      expect(hero.textContent).toContain('UTC-3 · open to relocation · any timezone overlap');
       expect(hero.textContent).toContain('Raylu');
       expect(hero.textContent).toContain('AI deal origination');
       expect(hero.textContent).toContain('private markets');
@@ -94,10 +94,10 @@ describe('Hero identity and static actions', () => {
         '0.85',
       ]);
       expect([...group.querySelectorAll('dt')].map((label) => label.textContent)).toEqual([
-        'fund assets',
-        'e-com MAU',
-        'reporting API',
-        'LLM-judge agreement floor',
+        'fund assets, Raylu',
+        'e-com MAU, Nike Brazil and Centauro',
+        'reporting API, Venturus',
+        'LLM-judge agreement floor, this site',
       ]);
     }
   });
@@ -189,7 +189,7 @@ describe('Hero copy discipline', () => {
         [...(location?.querySelectorAll('.hero-context-item') ?? [])].map((item) =>
           item.textContent?.trim(),
         ),
-      ).toEqual(['LOC: Brazil', 'UTC-3 · available now']);
+      ).toEqual(['LOC: Brazil', 'UTC-3 · open to relocation · any timezone overlap']);
       expect(
         [...(domain?.querySelectorAll('.hero-context-item') ?? [])].map((item) =>
           item.textContent?.trim(),
@@ -198,7 +198,7 @@ describe('Hero copy discipline', () => {
       expect(
         context.textContent,
         'copy and assistive technology still read a space between items',
-      ).toContain('LOC: Brazil UTC-3 · available now');
+      ).toContain('LOC: Brazil UTC-3 · open to relocation · any timezone overlap');
     }
   });
 

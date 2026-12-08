@@ -131,11 +131,13 @@ const contactCopyFor = (locale: SiteLocale): ContactContent => {
         other: pt ? '{count} horas' : '{count} hours',
       },
       facts: {
-        availabilityLabel: pt ? 'início' : 'start',
+        availabilityLabel: pt ? 'logística' : 'logistics',
         modeLabel: pt ? 'modo' : 'mode',
         modeValue: WORK_SCOPE[locale],
         engagementLabel: pt ? 'tipo' : 'type',
-        engagementValue: pt ? 'tempo integral ou contrato' : 'full-time or contract',
+        engagementValue: pt
+          ? 'tempo integral, contrato, tempo parcial ou teste pago'
+          : 'full-time, contract, part-time or paid trial',
         replyLabel: pt ? 'resposta' : 'reply',
         replyValue: REPLY_WINDOW[locale],
       },

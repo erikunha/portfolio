@@ -288,7 +288,7 @@ const profileFixture = {
   country: 'Brazil',
   city: 'Paulínia',
   timezone: 'UTC-3',
-  availability: 'available now',
+  availability: 'open to relocation · any timezone overlap',
   currentEmployer: {
     name: 'Raylu',
     url: 'https://raylu.ai',

@@ -118,12 +118,24 @@ describe('the ask prompt answers the intent behind a question, not the CV', () =
     expect(SYSTEM_TEXT).toMatch(/why hire him/i);
   });
 
-  it('routes every hiring term the record lacks to the contact email instead of a guess', () => {
+  it('routes every hiring term the record lacks to LinkedIn instead of a guess', () => {
     const notOnRecord = askFacts.calibration.find((line) => line.startsWith('Not on record'));
     expect(notOnRecord, 'the not-on-record line is missing from the ask facts').toBeDefined();
     expect(SYSTEM_TEXT).toContain(notOnRecord);
     expect(SYSTEM_TEXT).toMatch(/not on record, so you do not state it/i);
-    expect(SYSTEM_TEXT).toContain(social.email);
+    expect(SYSTEM_TEXT).toContain(`Primary contact: LinkedIn ${social.linkedin}`);
+    expect(SYSTEM_TEXT, 'the email is no longer the main channel the model offers').not.toContain(
+      social.email,
+    );
+  });
+
+  it('states the declared hiring facts and none of the retired ones', () => {
+    expect(SYSTEM_TEXT).toContain('Brazilian passport only');
+    expect(SYSTEM_TEXT).toContain('any overlap with the US and Europe');
+    expect(SYSTEM_TEXT).not.toMatch(/available now|within 48h|reply window/i);
+    expect(SYSTEM_TEXT, 'the prompt forbids the IELTS score and date').toContain(
+      'Never state the IELTS score or the date of the test',
+    );
   });
 });
 

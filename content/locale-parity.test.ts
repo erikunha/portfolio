@@ -19,7 +19,7 @@ describe('pt copy states the same facts in Portuguese', () => {
   it('shows the pt summary header with the pt location line, not the en one', () => {
     expect(
       summaryDocument[PT].context,
-      'the /pt/summary meta line must use the pt location (Brasil, disponível agora), not the English one',
+      'the /pt/summary meta line must use the pt location (Brasil, aberto a relocação, qualquer sobreposição de fuso), not the English one',
     ).toContain(profilePresentation[PT].location);
   });
 

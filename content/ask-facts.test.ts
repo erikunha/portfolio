@@ -3,9 +3,10 @@ import { askFacts } from './ask-facts';
 import { communityEvent } from './community';
 import { contactCopy } from './contact-copy';
 import { designSystemTake, homeTakes } from './hottest-takes';
-import { profile, RAYLU_BUILT_CLAIM } from './profile';
+import { RAYLU_BUILT_CLAIM } from './profile';
 import { projects } from './projects';
 import { SITE_LOCALE } from './site-locale';
+import { LINKEDIN_URL } from './social-urls';
 
 const LEDGERLENS = projects[SITE_LOCALE.en].find((project) => project.name === 'LEDGERLENS');
 const ESTIMATE_STORY = askFacts.stories.find((story) => story.title.startsWith('Re-anchoring'));
@@ -68,18 +69,32 @@ describe('ask facts', () => {
     expect(askFacts.calibration.join(' ')).toContain('The employment history is complete');
   });
 
-  it('states the hiring terms the contact panel and the profile publish, from those modules', () => {
-    expect(askFacts.openTo).toContain(`Start: ${profile.availability}`);
+  it('states the hiring terms the owner declared, with the engagement from the contact panel', () => {
     expect(askFacts.openTo).toContain(`Engagement: ${CONTACT_FACTS.engagementValue}`);
-    expect(askFacts.openTo).toContain(CONTACT_FACTS.replyValue);
+    expect(askFacts.openTo).toContain('Work authorization: Brazilian passport only');
+    expect(askFacts.openTo).toContain('Relocation: open to it, no destination named');
+    expect(askFacts.openTo).toContain('any overlap with the US and Europe, no hours given');
+    expect(askFacts.openTo).toContain('Salary is never stated');
   });
 
-  it('names the hiring terms that are not on record and routes them to the contact email', () => {
+  it('names LinkedIn as the primary channel and makes no email reply promise or job-search claim', () => {
+    expect(askFacts.openTo).toContain(`The primary contact channel is LinkedIn (${LINKEDIN_URL})`);
+    expect(askFacts.openTo).not.toContain(CONTACT_FACTS.replyValue);
+    expect(askFacts.openTo).not.toMatch(/available now|within 48h|contact email/i);
+    expect(askFacts.openTo).toContain('holds a job today');
+    expect(askFacts.openTo).toContain('never say he is looking for a job');
+  });
+
+  it('names the hiring terms that are not on record and routes them to LinkedIn', () => {
     expect(NOT_ON_RECORD, 'the not-on-record line is missing').toBeDefined();
-    for (const term of ['salary', 'rate', 'notice period', 'paid trial', 'consulting', 'age']) {
+    for (const term of ['salary', 'rate', 'notice period', 'consulting', 'age', 'team sizes']) {
       expect(NOT_ON_RECORD, term).toContain(term);
     }
-    expect(NOT_ON_RECORD).toContain('contact email');
+    expect(NOT_ON_RECORD).toContain('LinkedIn');
+    expect(
+      NOT_ON_RECORD,
+      'a paid trial is accepted, so it is not a term that is missing',
+    ).not.toContain('paid trial');
     expect(NOT_ON_RECORD, 'a term that is not on record carries no figure').not.toMatch(/\d/);
   });
 });
