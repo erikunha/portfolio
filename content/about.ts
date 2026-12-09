@@ -206,7 +206,18 @@ const aboutFor = (locale: SiteLocale): AboutContent => {
       groups: [
         {
           label: pt ? 'IA/LLM' : 'AI/LLM',
-          items: ['LLM SYSTEMS', 'EVALS', 'AGENTS', 'GUARDRAILS', 'MCP', 'AI SDK', 'ZOD'],
+          items: [
+            'LLM SYSTEMS',
+            'EVALS',
+            'AGENTS',
+            'LANGCHAIN',
+            'LANGGRAPH',
+            'LANGSMITH',
+            'GUARDRAILS',
+            'MCP',
+            'AI SDK',
+            'ZOD',
+          ],
         },
         {
           label: 'BACKEND',
@@ -222,14 +233,7 @@ const aboutFor = (locale: SiteLocale): AboutContent => {
         },
         {
           label: pt ? 'LING_DADOS' : 'LANG_DATA',
-          items: [
-            'TS',
-            'CSS',
-            'POSTGRES',
-            'MONGO',
-            'REDIS',
-            pt ? 'PYTHON (PESSOAL)' : 'PYTHON (PERSONAL)',
-          ],
+          items: ['TS', 'PYTHON', 'CSS', 'POSTGRES', 'MONGO', 'REDIS'],
         },
         { label: pt ? 'QUALIDADE' : 'QUALITY', items: ['JEST', 'VITEST', 'PLAYWRIGHT', 'A11Y'] },
         {
