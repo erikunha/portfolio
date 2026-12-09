@@ -39,6 +39,12 @@ describe('reportOrigin', () => {
     expect(reportOrigin({ userAgent: 'GOOGLEBOT/2.1' })).toBe('crawler');
   });
 
+  it('tags headless Chrome automation as a crawler', () => {
+    const headless =
+      'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/159.0.8154.6 Safari/537.36';
+    expect(reportOrigin({ stack: OWN_STACK, userAgent: headless })).toBe('crawler');
+  });
+
   it('does not tag a phone user agent or a missing one', () => {
     expect(reportOrigin({ stack: OWN_STACK, userAgent: PHONE_UA })).toBeUndefined();
     expect(reportOrigin({ stack: OWN_STACK })).toBeUndefined();

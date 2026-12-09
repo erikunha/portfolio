@@ -14,6 +14,7 @@ const CRAWLER_USER_AGENTS = [
   'duckduckbot',
   'applebot',
   'petalbot',
+  'headlesschrome',
 ] as const;
 const OWN_STACK_SCHEMES = new Set(['http', 'https', 'blob']);
 const FRAME_PATTERN = /^\s*at\s|@|^\s*[a-z][a-z0-9+.-]*:\/\//i;
