@@ -1,10 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { askFacts } from './ask-facts';
 
-describe('the production Python limit in content/ask-facts', () => {
-  const limit = askFacts.calibration.find((line) =>
-    line.startsWith('No production Python service'),
-  );
+describe('the Python scope line in content/ask-facts', () => {
+  const limit = askFacts.calibration.find((line) => line.startsWith('Python is used for'));
 
   it('names the backend frameworks he did ship, so an answer about Python does not invent one', () => {
     expect(limit, 'the Python limit is missing from the calibration facts').toBeDefined();
