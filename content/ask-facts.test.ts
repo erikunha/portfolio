@@ -3,7 +3,7 @@ import { askFacts } from './ask-facts';
 import { communityEvent } from './community';
 import { contactCopy } from './contact-copy';
 import { designSystemTake, homeTakes } from './hottest-takes';
-import { RAYLU_BUILT_CLAIM } from './profile';
+import { profile, RAYLU_BUILT_CLAIM } from './profile';
 import { projects } from './projects';
 import { SITE_LOCALE } from './site-locale';
 import { LINKEDIN_URL } from './social-urls';
@@ -83,6 +83,16 @@ describe('ask facts', () => {
     expect(askFacts.openTo).not.toMatch(/available now|within 48h|contact email/i);
     expect(askFacts.openTo).toContain('holds a job today');
     expect(askFacts.openTo).toContain('never say he is looking for a job');
+  });
+
+  it('answers a current-work question with the current role, not "not on record"', () => {
+    expect(askFacts.openTo).toContain(
+      `A question about his current work is answered with his current role at ${profile.currentEmployer.name} from the employment history`,
+    );
+    expect(NOT_ON_RECORD, 'the not-on-record line is missing').toBeDefined();
+    expect(NOT_ON_RECORD).toContain(
+      'whether he is looking for a job (his current role is on record)',
+    );
   });
 
   it('names the hiring terms that are not on record and routes them to LinkedIn', () => {
