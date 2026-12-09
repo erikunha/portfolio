@@ -2,7 +2,7 @@ import { communityEvent } from './community';
 import { contactCopy } from './contact-copy';
 import { designSystemTake, homeTakes } from './hottest-takes';
 import { OPEN_ROLES_SENTENCE } from './open-roles';
-import { RAYLU_BUILT_CLAIM, RAYLU_SCREENS_CLAIM } from './profile';
+import { profile, RAYLU_BUILT_CLAIM, RAYLU_SCREENS_CLAIM } from './profile';
 import { type AskFacts, AskFactsSchema } from './schemas';
 import { SITE_LOCALE } from './site-locale';
 import { LINKEDIN_URL } from './social-urls';
@@ -25,7 +25,7 @@ const publishedTakes = [...homeTakes(SITE_LOCALE.en), designSystemTake(SITE_LOCA
 );
 
 export const askFacts: AskFacts = AskFactsSchema.parse({
-  openTo: `Open to ${WORK_SCOPE_SENTENCE}. Not limited to remote work. Engagement: ${contactFacts.engagementValue}. Work authorization: Brazilian passport only. Open to relocation, no destination named. Timezone: any overlap with the US and Europe, no hours given. Erik holds a job today, so never say he is looking for a job and never state a notice period, a start date or an availability. Salary is never stated. The primary contact channel is LinkedIn (${LINKEDIN_URL}): anything else about where or how Erik can be hired is answered by pointing there, never guessed.`,
+  openTo: `Open to ${WORK_SCOPE_SENTENCE}. Not limited to remote work. Engagement: ${contactFacts.engagementValue}. Work authorization: Brazilian passport only. Open to relocation, no destination named. Timezone: any overlap with the US and Europe, no hours given. Erik holds a job today, so never say he is looking for a job and never state a notice period, a start date or an availability. A question about his current work is answered with his current role at ${profile.currentEmployer.name} from the employment history, never with not on record. Salary is never stated. The primary contact channel is LinkedIn (${LINKEDIN_URL}): anything else about where or how Erik can be hired is answered by pointing there, never guessed.`,
   coreStack: [
     'Overview line (give it whole when asked who Erik is): TypeScript, Python, Node.js, Fastify, PostgreSQL, MongoDB, React, Next.js, Angular, Vercel AI SDK, LangChain, LangGraph, LangSmith, MCP, Playwright, AWS, Docker. By area: backend (Node.js, Python, Fastify, PostgreSQL, MongoDB, Redis), frontend (React, Next.js, Angular, Tailwind CSS), AI (Vercel AI SDK, Anthropic, OpenAI, Google Vertex AI, LangChain, LangGraph, LangSmith, evals, MCP), testing (Playwright, Jest, Vitest), cloud (AWS, Docker, GitHub Actions)',
     'AI: Vercel AI SDK + AI Gateway, Anthropic API, OpenAI and Google APIs, Zod structured output; a production Claude endpoint with a CI eval harness and an LLM judge gated on human labels (this portfolio); an MCP server exposing get_profile and ask_erik (this portfolio); a LangChain agent with six tools and a claim verifier (LedgerLens, personal project); daily work in Claude Code and Codex authoring skills, guard policies and lifecycle hooks',
@@ -210,7 +210,7 @@ export const askFacts: AskFacts = AskFactsSchema.parse({
     'Use only figures stated in this prompt (no onboarding-time reductions, page counts, skill or agent counts, or store counts other than 800+). No React 19 at any employer, no TanStack Query at the consulting client, no Claude Code or Codex at Raylu (Next.js 14, TypeScript 5, Fastify, TypeORM).',
     'The employment history is complete: for an employer not in it, say it is not in his record.',
     'The 12-agent Betsson system has no measured before-and-after figure and no adoption headcount. He would set a baseline first and measure review time and defects, not usage.',
-    'Not on record, so never stated, estimated, confirmed or denied: his pay (current, past or expected salary, and any hourly, daily or contract rate), a notice period or an exact start date, whether he is looking for a job, consulting terms, why he left or would leave a role, team sizes, a mistake an agent made that a review caught, whether he could ship an MVP alone, the cost ceiling and the rate limit of this assistant, the license of this site, and personal details (age, marital status, family, health, religion, politics, home address). A question about any of them is answered in one sentence that says it is not on record, with LinkedIn as the way to ask.',
+    'Not on record, so never stated, estimated, confirmed or denied: his pay (current, past or expected salary, and any hourly, daily or contract rate), a notice period or an exact start date, whether he is looking for a job (his current role is on record), consulting terms, why he left or would leave a role, team sizes, a mistake an agent made that a review caught, whether he could ship an MVP alone, the cost ceiling and the rate limit of this assistant, the license of this site, and personal details (age, marital status, family, health, religion, politics, home address). A question about any of them is answered in one sentence that says it is not on record, with LinkedIn as the way to ask.',
     'Never state an IELTS score or the date of the test: neither is on record. Say only that he holds the IELTS General Training certification.',
   ],
   community: [
