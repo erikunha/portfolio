@@ -15,7 +15,7 @@ const SHELL_RESPONSES: ShellResponse[] = [
   {
     commands: [ShellCommand.WhoIs, ShellCommand.WhoAmI],
     kind: ShellLineKind.Output,
-    text: `erik · ${WHOIS_TITLE} · Node.js, PostgreSQL, React, Next.js, Angular · LLM systems and evals`,
+    text: `erik · ${WHOIS_TITLE} · TypeScript, Python, Node.js, PostgreSQL, MongoDB, React, Next.js, Angular · LangChain, LangGraph, LangSmith, LLM systems and evals`,
   },
   {
     commands: [ShellCommand.WhoIsRecursive, ShellCommand.WhoAmIRecursive],
@@ -28,7 +28,7 @@ const SHELL_RESPONSES: ShellResponse[] = [
     text: [
       'llm systems: vercel ai sdk + anthropic haiku 5.5 on a live endpoint, model swaps gated by a CI eval (erikunha.dev)',
       'eval harnesses: corpus graded against the live model; llm judge gated on 30 human-labelled cases at 0.85 agreement (erikunha.dev)',
-      'agent orchestration: langchain agent, six tools, claim verifier (ledgerlens, personal); claude code and codex skills, hooks and guard policies (daily)',
+      'agent orchestration: langchain, langgraph, langsmith (tools); langchain agent, six tools, claim verifier (ledgerlens, personal); claude code and codex skills, hooks and guard policies (daily)',
       'mcp servers: get_profile and ask_erik on erikunha.dev',
       'guardrails: injection gate, streaming leak detector, redis spend budget that fails closed, kill switch (erikunha.dev)',
       'rag: faiss policy search with query rewriting (ledgerlens, personal project, not production)',
@@ -38,7 +38,7 @@ const SHELL_RESPONSES: ShellResponse[] = [
       'data: postgresql, redis, mongodb → postgresql etl (venturus), ms sql server (mb labs)',
       'cloud: aws s3 + cloudfront + codepipeline (zup, encora), ec2 + nginx (mb labs), docker compose, github actions, vercel',
       'testing: playwright, vitest, jest, wiremock, msw (betsson, sbf, raylu), stryker mutation (erikunha.dev)',
-      'python: personal projects only (ledgerlens, vault-of-loci), no production service',
+      'python: langchain agents, faiss rag, evals (ledgerlens, vault-of-loci)',
     ].join('\n'),
   },
   {

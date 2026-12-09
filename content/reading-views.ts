@@ -176,7 +176,7 @@ const CV_SKILLS: Record<SiteLocale, CvSkillGroup[]> = {
     {
       label: 'Backend & Data',
       items: [
-        'Python (personal projects)',
+        'Python',
         'Node.js',
         'Express',
         'Fastify',
@@ -260,7 +260,7 @@ const CV_SKILLS: Record<SiteLocale, CvSkillGroup[]> = {
     {
       label: 'Backend e Dados',
       items: [
-        'Python (projetos pessoais)',
+        'Python',
         'Node.js',
         'Express',
         'Fastify',

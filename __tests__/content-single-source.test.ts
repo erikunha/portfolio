@@ -65,9 +65,11 @@ describe('derived strings render exactly what they rendered before', () => {
     expect(HIRING_PROFILE.yoe).toBe(8);
     expect(HIRING_PROFILE.stack_primary).toEqual([
       'TypeScript',
+      'Python',
       'Node.js',
       'Fastify',
       'PostgreSQL',
+      'MongoDB',
       'React',
       'Next.js',
       'Vercel AI SDK',

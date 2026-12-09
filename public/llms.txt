@@ -4,7 +4,7 @@
 > fintech and e-commerce, from Node.js and PostgreSQL backends to React, Next.js and Angular
 > frontends. Builds LLM systems and the evaluation that decides whether they are safe to ship.
 > Brazil · UTC-3 · open to relocation · any timezone overlap. Currently at Raylu: AI deal
-> origination · private markets. TypeScript, Node.js, PostgreSQL, React, Next.js, Angular, AWS · LLM Systems, Evals, Agents, MCP, Guardrails.
+> origination · private markets. TypeScript, Python, Node.js, PostgreSQL, MongoDB, React, Next.js, Angular, AWS · LLM Systems, Evals, Agents, LangChain, LangGraph, LangSmith, MCP, Guardrails.
 > Investor workflow screens for 50+ funds holding $500B+ in assets.
 
 ## Availability
@@ -103,7 +103,7 @@ LLM systems & evaluation: Eval harness design · Corpora graded on end state ·
 LLM-as-judge calibrated against human labels with an agreement floor · Failure taxonomies ·
 Spend budgets reserved before each model call · Model migration gated on evals ·
 Tracing (Langfuse, OpenTelemetry) ·
-Anthropic, OpenAI and Google APIs · Vercel AI SDK · LangChain · FAISS · Structured output validation with Zod
+Anthropic, OpenAI and Google APIs · Vercel AI SDK · LangChain · LangGraph · LangSmith · FAISS · Structured output validation with Zod
 
 Agents & guardrails: Agent and sub-agent orchestration · Tool-surface design ·
 Model Context Protocol (MCP) servers · Prompt-injection defense at the request boundary ·
@@ -114,7 +114,7 @@ Next.js (App Router) · TanStack · Tailwind CSS · Angular · RxJS · NgRx · S
 Web Components · Vue.js · React Native · design systems · SSR/SSG · Micro-Frontend Architecture
 
 Backend & APIs: Node.js · Express.js · Fastify · TypeORM · REST APIs · WebSocket (STOMP/SockJS) ·
-ETL pipelines · Backend for Frontend (BFF) · Python (personal projects)
+ETL pipelines · Backend for Frontend (BFF) · Python (LangChain agents, FAISS RAG, evals in LedgerLens and vault-of-loci)
 
 Architecture: Nx Monorepo ·
 Component-Driven Architecture · Reactive Architecture

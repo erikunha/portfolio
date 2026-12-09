@@ -32,10 +32,10 @@ export const askFacts: AskFacts = AskFactsSchema.parse({
     'Backend: Node.js, Fastify, TypeORM, Express.js, REST APIs, BFF gateway, a hand-written PostgreSQL migration with a rehearsed backfill and a tested rollback (Raylu), a Node.js ETL from MongoDB to PostgreSQL (Venturus)',
     'Frontend: React, Next.js, TypeScript, Angular (RxJS, NgRx), TanStack, Plate, Tailwind, Radix, StencilJS web components, SSR/SSG/ISR',
     'Data: PostgreSQL, Redis, MongoDB, MS SQL Server, SQLite',
-    'Languages: TypeScript, JavaScript (ES6+), SQL, Python (personal projects, not in a production service)',
+    'Languages: TypeScript, JavaScript (ES6+), SQL, Python (LangChain agents, FAISS RAG and evals in LedgerLens and vault-of-loci)',
     'Testing: Playwright, Jest, Vitest, MSW, WireMock, Stryker',
     'Cloud: AWS (CodePipeline, CodeBuild, S3, CloudFront, EC2, RDS), Docker, NGINX, Jenkins, GitHub Actions, Vercel',
-    'Overview line (give it whole when asked who Erik is): full-stack: backend (Node.js, Fastify, PostgreSQL), frontend (React, Next.js, Angular), AI (Vercel AI SDK, evals, MCP), testing (Playwright), cloud (AWS, Docker)',
+    'Overview line (give it whole when asked who Erik is): full-stack: backend (Node.js, Python, Fastify, PostgreSQL, MongoDB), frontend (React, Next.js, Angular), AI (Vercel AI SDK, LangChain, LangGraph, LangSmith, evals, MCP), testing (Playwright), cloud (AWS, Docker)',
   ],
   currentRoleScope: [
     `Erik ${RAYLU_BUILT_CLAIM}, and ${RAYLU_SCREENS_CLAIM}. Do NOT widen this to whole-platform ownership: the scope is that frontend platform plus the backend changes listed under Raylu in the employment history below, not the whole product, its models or the company.`,
@@ -197,7 +197,7 @@ export const askFacts: AskFacts = AskFactsSchema.parse({
   ],
   calibration: [
     'No production RAG or vector search: RAG, embeddings and FAISS exist only in personal projects (LedgerLens), not in production. His shipped AI work is the eval harness and the governed endpoint, grounded on facts placed in the prompt, not a vector index.',
-    'No production Python service: employer backends were Node.js on Express or Fastify, never NestJS, and his Python is in personal projects.',
+    'Python is used for LangChain agents, FAISS RAG and evals in LedgerLens and vault-of-loci; employer backends were Node.js on Express or Fastify, never NestJS.',
     'AWS: delivery pipelines to S3 and CloudFront and a hand-configured EC2, RDS and NGINX app. Not a multi-account fleet at scale.',
     'NestJS: never used. XState v5: no stated production use. His state-machine experience is RxJS and NgRx.',
     'The personal endpoint is public but low traffic: never imply paying users.',
