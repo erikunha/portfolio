@@ -3,7 +3,7 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { CRT_BASE_TICK_MS } from '@/lib/crt-effect-stepper';
 import { SYSFAIL_END, SYSFAIL_START } from '@/lib/events';
-import { getFrameGovernorTickMultiplier } from '@/lib/frame-governor';
+import { getFrameGovernorTickMultiplier } from '@/lib/frame-governor-rate';
 import { readMotion } from '@/lib/motion';
 import { subscribeMotion } from '@/lib/motion-change';
 import { createRunGates } from '@/lib/run-gates';
