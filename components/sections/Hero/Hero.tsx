@@ -3,7 +3,7 @@ import { CompanyLink } from '@/components/CompanyLink';
 import { EXTERNAL_LINK_PROPS, externalLinkProps } from '@/components/ExternalLink';
 import { HeroStats } from '@/components/HeroStats';
 import { FACT_SEPARATOR } from '@/content/fact-separator';
-import { heroContent, heroTagline } from '@/content/hero';
+import { heroAvailability, heroContent, heroTagline } from '@/content/hero';
 import { heroClientContent } from '@/content/hero-client';
 import { profile, profilePresentation } from '@/content/profile';
 import type { SiteLocale } from '@/content/site-locale';
@@ -42,7 +42,7 @@ function HeroIdentity({ locale, primary }: { locale: SiteLocale; primary: boolea
           <span className="hero-context-item">
             {profile.timezone}
             {FACT_SEPARATOR}
-            {p.availability}
+            {heroAvailability(locale)}
           </span>
         </span>{' '}
         <span className="hero-context-fact hero-context-fact--employer">

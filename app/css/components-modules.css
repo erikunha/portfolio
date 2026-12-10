@@ -13,11 +13,11 @@
     }
 
     @media (min-width: 21.875rem) {
-      --module-estimate: 181.875rem;
+      --module-estimate: 186.25rem;
     }
 
     @media (min-width: theme(--viewport-narrow)) {
-      --module-estimate: 175rem;
+      --module-estimate: 178.75rem;
     }
 
     @media (min-width: 23.75rem) {
@@ -29,11 +29,11 @@
     }
 
     @media (min-width: 30.625rem) {
-      --module-estimate: 131.875rem;
+      --module-estimate: 133.125rem;
     }
 
     @media (min-width: theme(--viewport-links-qr)) {
-      --module-estimate: 121.25rem;
+      --module-estimate: 123.125rem;
     }
 
     @media (min-width: 45.625rem) {
@@ -42,62 +42,54 @@
   }
 
   #sec-hottest-takes {
-    --module-estimate: 215rem;
-
-    @media (min-width: 20.625rem) {
-      --module-estimate: 210rem;
-    }
+    --module-estimate: 238.75rem;
 
     @media (min-width: 21.25rem) {
-      --module-estimate: 202.5rem;
+      --module-estimate: 226.25rem;
     }
 
-    @media (min-width: theme(--viewport-narrow)) {
-      --module-estimate: 183.125rem;
+    @media (min-width: 23.125rem) {
+      --module-estimate: 196.875rem;
     }
 
-    @media (min-width: theme(--viewport-hero-compact)) {
-      --module-estimate: 166.875rem;
-    }
-
-    @media (min-width: 26.875rem) {
-      --module-estimate: 157.5rem;
+    @media (min-width: 25.625rem) {
+      --module-estimate: 175rem;
     }
 
     @media (min-width: 28.75rem) {
-      --module-estimate: 146.25rem;
+      --module-estimate: 162.5rem;
     }
 
     @media (min-width: 32.5rem) {
-      --module-estimate: 129.375rem;
+      --module-estimate: 143.75rem;
     }
 
-    @media (min-width: 38.125rem) {
-      --module-estimate: 119.375rem;
+    @media (min-width: 36.25rem) {
+      --module-estimate: 132.5rem;
     }
 
-    @media (min-width: 41.25rem) {
-      --module-estimate: 108.75rem;
+    @media (min-width: 40.625rem) {
+      --module-estimate: 121.25rem;
     }
 
-    @media (min-width: 46.25rem) {
-      --module-estimate: 97.5rem;
+    @media (min-width: 45.625rem) {
+      --module-estimate: 106.25rem;
     }
 
     @media (min-width: theme(--viewport-md)) {
-      --module-estimate: 111.25rem;
+      --module-estimate: 127.5rem;
     }
 
-    @media (min-width: 51.25rem) {
-      --module-estimate: 101.875rem;
+    @media (min-width: 50.625rem) {
+      --module-estimate: 116.25rem;
     }
 
-    @media (min-width: 53.75rem) {
-      --module-estimate: 98.75rem;
+    @media (min-width: 56.875rem) {
+      --module-estimate: 106.25rem;
     }
 
-    @media (min-width: 62.5rem) {
-      --module-estimate: 85.625rem;
+    @media (min-width: 65.625rem) {
+      --module-estimate: 92.5rem;
     }
   }
 
@@ -121,11 +113,11 @@
     --module-estimate: 170.625rem;
 
     @media (min-width: theme(--viewport-narrow)) {
-      --module-estimate: 161.25rem;
+      --module-estimate: 164.375rem;
     }
 
     @media (min-width: theme(--viewport-phone)) {
-      --module-estimate: 151.25rem;
+      --module-estimate: 153.125rem;
     }
 
     @media (min-width: theme(--viewport-md)) {
