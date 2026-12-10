@@ -1,10 +1,11 @@
-// @vitest-environment jsdom
 import { act, createElement } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { clearRainTheme, declareRainTheme } from '@/__tests__/helpers/rain-theme';
 import { type MountedClient, mountClient } from '@/__tests__/helpers/render';
+import { CRT_BASE_TICK_MS } from '@/lib/crt-effect-stepper';
 import { MOTION_CHANGE_EVENT } from '@/lib/motion-change';
 import type { RainWorkerMessage } from './rain-draw';
+import { rainFont } from './rain-tokens';
 
 const CANVAS_RECT = {
   width: 400,
@@ -151,6 +152,40 @@ function enableWorkerSupport(offscreen: object) {
   return transfer;
 }
 
+const TUNABLES = {
+  fontSize: FONT_SIZE,
+  speed: SPEED,
+  headColor: undefined,
+  bodyColor: undefined,
+  tailFade: undefined,
+};
+
+function initMessage(canvas: object): RainWorkerMessage {
+  return {
+    type: 'init',
+    canvas: canvas as OffscreenCanvas,
+    dpr: 1,
+    rate: 1,
+    baseTickMs: CRT_BASE_TICK_MS,
+    font: rainFont(FONT_SIZE),
+    tunables: TUNABLES,
+  };
+}
+
+async function startWorkerEntry() {
+  let listener: ((event: MessageEvent<RainWorkerMessage>) => void) | undefined;
+  vi.stubGlobal('self', {
+    requestAnimationFrame: (cb: FrameRequestCallback) => requestAnimationFrame(cb),
+    cancelAnimationFrame: (handle: number) => cancelAnimationFrame(handle),
+    postMessage: (message: unknown) => replies.push(message),
+    addEventListener: (_type: string, next: typeof listener) => {
+      listener = next;
+    },
+  });
+  await import('./rain.worker');
+  return (message: RainWorkerMessage) => listener?.(new MessageEvent('message', { data: message }));
+}
+
 async function mountRain() {
   const { MatrixRain } = await import('./MatrixRain.client');
   mounted = await mountClient(createElement(MatrixRain, { fontSize: FONT_SIZE, speed: SPEED }));
@@ -168,29 +203,17 @@ describe('rain worker host', () => {
     mounted = undefined;
 
     rafCallbacks = [];
-    const { createRainWorkerHost } = await import('./rain-draw');
+    const handle = await startWorkerEntry();
     const workerRecorder = makeRecordingCtx();
     const offscreen = makeOffscreen(workerRecorder);
     const { readRainPalette } = await import('./rain-tokens');
-    const handle = createRainWorkerHost(globalThis, replies.push.bind(replies));
-    handle({
-      type: 'init',
-      canvas: offscreen as unknown as OffscreenCanvas,
-      dpr: 1,
-      rate: 1,
-      tunables: {
-        fontSize: FONT_SIZE,
-        speed: SPEED,
-        headColor: undefined,
-        bodyColor: undefined,
-        tailFade: undefined,
-      },
-    });
+    handle(initMessage(offscreen));
     const initCalls = workerRecorder.calls.length;
     handle({
       type: 'resize',
       width: CANVAS_RECT.width,
       height: CANVAS_RECT.height,
+      font: rainFont(FONT_SIZE),
       palette: readRainPalette(getComputedStyle(document.documentElement)),
     });
     handle({ type: 'run', open: true });
@@ -218,29 +241,16 @@ describe('rain worker host', () => {
   });
 
   it('stops drawing when the run gate closes and repaints black on clear', async () => {
-    const { createRainWorkerHost } = await import('./rain-draw');
+    const handle = await startWorkerEntry();
     const recorder = makeRecordingCtx();
-    const handle = createRainWorkerHost(globalThis, replies.push.bind(replies));
-    handle({
-      type: 'init',
-      canvas: makeOffscreen(recorder) as unknown as OffscreenCanvas,
-      dpr: 1,
-      rate: 1,
-      tunables: {
-        fontSize: FONT_SIZE,
-        speed: SPEED,
-        headColor: undefined,
-        bodyColor: undefined,
-        tailFade: undefined,
-      },
-    });
+    handle(initMessage(makeOffscreen(recorder)));
     const palette = {
       head: '#0f0',
       body: '#080',
       canvasBlack: '#000',
       tailFade: 'rgba(0,0,0,0.1)',
     };
-    handle({ type: 'resize', width: 400, height: 300, palette });
+    handle({ type: 'resize', width: 400, height: 300, font: rainFont(FONT_SIZE), palette });
     handle({ type: 'run', open: true });
     pump(2);
     handle({ type: 'run', open: false });
@@ -254,29 +264,16 @@ describe('rain worker host', () => {
   });
 
   it('follows a forwarded governor rate', async () => {
-    const { createRainWorkerHost } = await import('./rain-draw');
+    const handle = await startWorkerEntry();
     const recorder = makeRecordingCtx();
-    const handle = createRainWorkerHost(globalThis, replies.push.bind(replies));
-    handle({
-      type: 'init',
-      canvas: makeOffscreen(recorder) as unknown as OffscreenCanvas,
-      dpr: 1,
-      rate: 1,
-      tunables: {
-        fontSize: FONT_SIZE,
-        speed: SPEED,
-        headColor: undefined,
-        bodyColor: undefined,
-        tailFade: undefined,
-      },
-    });
+    handle(initMessage(makeOffscreen(recorder)));
     const palette = {
       head: '#0f0',
       body: '#080',
       canvasBlack: '#000',
       tailFade: 'rgba(0,0,0,0.1)',
     };
-    handle({ type: 'resize', width: 400, height: 300, palette });
+    handle({ type: 'resize', width: 400, height: 300, font: rainFont(FONT_SIZE), palette });
     handle({ type: 'rate', rate: 4 });
     handle({ type: 'run', open: true });
     pump(16);
@@ -333,7 +330,7 @@ describe('MatrixRain on the worker path', () => {
     const rates = worker?.messages.filter((m) => m.type === 'rate') ?? [];
     expect(rates.length, 'a governor level change reaches the worker').toBeGreaterThan(0);
     expect(rates.at(-1)).not.toEqual({ type: 'rate', rate: 1 });
-    release();
+    await act(async () => release());
     expect(worker?.messages.at(-1), 'a released governor returns the worker to full rate').toEqual({
       type: 'rate',
       rate: 1,

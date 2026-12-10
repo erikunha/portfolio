@@ -1,5 +1,4 @@
-import { CRT_BASE_TICK_MS } from '@/lib/crt-effect-stepper';
-import { type RainPalette, rainFont } from './rain-tokens';
+import type { RainPalette } from './rain-tokens';
 import { scaleTailFade } from './tail-fade';
 
 export type RainTunables = {
@@ -11,8 +10,16 @@ export type RainTunables = {
 };
 
 export type RainWorkerMessage =
-  | { type: 'init'; canvas: OffscreenCanvas; dpr: number; rate: number; tunables: RainTunables }
-  | { type: 'resize'; width: number; height: number; palette: RainPalette }
+  | {
+      type: 'init';
+      canvas: OffscreenCanvas;
+      dpr: number;
+      rate: number;
+      baseTickMs: number;
+      font: string;
+      tunables: RainTunables;
+    }
+  | { type: 'resize'; width: number; height: number; font: string; palette: RainPalette }
   | { type: 'tunables'; tunables: RainTunables }
   | { type: 'rate'; rate: number }
   | { type: 'run'; open: boolean }
@@ -21,7 +28,8 @@ export type RainWorkerMessage =
 export type RainWorkerReply = { type: 'glyphWidth'; width: number };
 
 export const RAIN_CONTEXT_OPTIONS: CanvasRenderingContext2DSettings = { willReadFrequently: true };
-const WORKER_TEXT_RENDERING: CanvasTextRendering = 'geometricPrecision';
+
+export type RainDrawOptions = { baseTickMs: number; textRendering?: CanvasTextRendering };
 
 export const RAIN_GLYPHS = '0123456789';
 const DIGITS = RAIN_GLYPHS.split('');
@@ -34,7 +42,7 @@ type RainContext = CanvasRenderingContext2D | OffscreenCanvasRenderingContext2D;
 export function createRainDraw(
   surface: RainSurface,
   ctx: RainContext,
-  textRendering?: CanvasTextRendering,
+  { baseTickMs, textRendering }: RainDrawOptions,
 ) {
   let columns = 0;
   let drops: number[] = [];
@@ -52,13 +60,20 @@ export function createRainDraw(
     restart() {
       last = 0;
     },
-    resize(width: number, height: number, dpr: number, fontSize: number, canvasBlack: string) {
+    resize(
+      width: number,
+      height: number,
+      dpr: number,
+      fontSize: number,
+      font: string,
+      canvasBlack: string,
+    ) {
       w = width;
       h = height;
       surface.width = Math.max(1, Math.floor(w * dpr));
       surface.height = Math.max(1, Math.floor(h * dpr));
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-      ctx.font = rainFont(fontSize);
+      ctx.font = font;
       if (textRendering) ctx.textRendering = textRendering;
       const newCols = Math.ceil(w / fontSize);
       const old = drops;
@@ -71,7 +86,7 @@ export function createRainDraw(
       clear(canvasBlack);
     },
     tick(ts: number, rate: number, tunables: RainTunables, palette: () => RainPalette) {
-      if (ts - last < CRT_BASE_TICK_MS * rate) return;
+      if (ts - last < baseTickMs * rate) return;
       last = ts;
       const { fontSize: fs, speed: spd } = tunables;
       const colors = palette();
@@ -91,79 +106,5 @@ export function createRainDraw(
         drops[i] = (drops[i] ?? 0) + spd * rate;
       }
     },
-  };
-}
-
-type FrameScope = {
-  requestAnimationFrame(callback: FrameRequestCallback): number;
-  cancelAnimationFrame(handle: number): void;
-};
-
-type WorkerState = {
-  draw: ReturnType<typeof createRainDraw>;
-  dpr: number;
-  rate: number;
-  tunables: RainTunables;
-  palette: RainPalette | undefined;
-};
-
-export function createRainWorkerHost(scope: FrameScope, reply: (message: RainWorkerReply) => void) {
-  let state: WorkerState | undefined;
-  let running = false;
-  let raf = 0;
-
-  function frame(ts: number) {
-    if (!running || !state?.palette) return;
-    const { palette } = state;
-    state.draw.tick(ts, state.rate, state.tunables, () => palette);
-    raf = scope.requestAnimationFrame(frame);
-  }
-
-  return function handle(message: RainWorkerMessage) {
-    if (message.type === 'init') {
-      const ctx = message.canvas.getContext('2d', RAIN_CONTEXT_OPTIONS);
-      if (!ctx) return;
-      state = {
-        draw: createRainDraw(message.canvas, ctx, WORKER_TEXT_RENDERING),
-        dpr: message.dpr,
-        rate: message.rate,
-        tunables: message.tunables,
-        palette: undefined,
-      };
-      ctx.font = rainFont(message.tunables.fontSize);
-      ctx.textRendering = WORKER_TEXT_RENDERING;
-      reply({ type: 'glyphWidth', width: ctx.measureText(RAIN_GLYPHS).width });
-      return;
-    }
-    if (!state) return;
-    switch (message.type) {
-      case 'resize':
-        state.palette = message.palette;
-        state.draw.resize(
-          message.width,
-          message.height,
-          state.dpr,
-          state.tunables.fontSize,
-          message.palette.canvasBlack,
-        );
-        return;
-      case 'tunables':
-        state.tunables = message.tunables;
-        return;
-      case 'rate':
-        state.rate = message.rate;
-        return;
-      case 'clear':
-        if (state.palette) state.draw.clear(state.palette.canvasBlack);
-        return;
-      case 'run':
-        running = message.open;
-        scope.cancelAnimationFrame(raf);
-        if (running) {
-          state.draw.restart();
-          raf = scope.requestAnimationFrame(frame);
-        }
-        return;
-    }
   };
 }

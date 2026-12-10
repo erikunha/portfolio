@@ -153,29 +153,12 @@ let currentLevel = NO_LEVEL;
 let raf = 0;
 let sampling = false;
 let detach: (() => void) | undefined;
-const multiplierListeners = new Set<(multiplier: number) => void>();
 export function getFrameGovernorTickMultiplier(): number {
   return FRAME_GOVERNOR_RATE_DIVISORS[currentLevel] ?? 1;
 }
 
-export function subscribeFrameGovernorTickMultiplier(
-  listener: (multiplier: number) => void,
-): () => void {
-  multiplierListeners.add(listener);
-  return () => {
-    multiplierListeners.delete(listener);
-  };
-}
-
-function setLevel(level: number) {
-  if (level === currentLevel) return;
-  currentLevel = level;
-  const multiplier = getFrameGovernorTickMultiplier();
-  for (const listener of multiplierListeners) listener(multiplier);
-}
-
 function publish(level: number) {
-  setLevel(level);
+  currentLevel = level;
   document.documentElement.dataset[LEVEL_DATASET_KEY] = String(level);
 }
 
@@ -234,7 +217,7 @@ function start() {
 function stop() {
   detach?.();
   detach = undefined;
-  setLevel(NO_LEVEL);
+  currentLevel = NO_LEVEL;
   delete document.documentElement.dataset[LEVEL_DATASET_KEY];
 }
 

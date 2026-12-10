@@ -1,11 +1,9 @@
 'use client';
 
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { CRT_BASE_TICK_MS } from '@/lib/crt-effect-stepper';
 import { SYSFAIL_END, SYSFAIL_START } from '@/lib/events';
-import {
-  getFrameGovernorTickMultiplier,
-  subscribeFrameGovernorTickMultiplier,
-} from '@/lib/frame-governor';
+import { getFrameGovernorTickMultiplier } from '@/lib/frame-governor';
 import { readMotion } from '@/lib/motion';
 import { subscribeMotion } from '@/lib/motion-change';
 import { createRunGates } from '@/lib/run-gates';
@@ -74,8 +72,7 @@ function workerRenderer(
   } catch {
     return undefined;
   }
-  const post = (message: RainWorkerMessage, transfer: Transferable[] = []) =>
-    worker.postMessage(message, transfer);
+  const post = (message: RainWorkerMessage) => worker.postMessage(message);
   const offscreen = canvas.transferControlToOffscreen();
   transferredCanvases.add(canvas);
   worker.addEventListener('error', onFail);
@@ -83,26 +80,38 @@ function workerRenderer(
     if (event.data.width !== mainThreadGlyphWidth(tunables.current.fontSize)) onFail();
   };
   worker.addEventListener('message', onReply);
-  post(
-    {
-      type: 'init',
-      canvas: offscreen,
-      dpr,
-      rate: getFrameGovernorTickMultiplier(),
-      tunables: tunables.current,
-    },
-    [offscreen],
-  );
-  const unsubscribeRate = subscribeFrameGovernorTickMultiplier((rate) =>
-    post({ type: 'rate', rate }),
-  );
+  let rate = getFrameGovernorTickMultiplier();
+  const rateObserver = new MutationObserver(() => {
+    const next = getFrameGovernorTickMultiplier();
+    if (next === rate) return;
+    rate = next;
+    post({ type: 'rate', rate });
+  });
+  rateObserver.observe(document.documentElement, { attributes: true });
+  const init: RainWorkerMessage = {
+    type: 'init',
+    canvas: offscreen,
+    dpr,
+    rate,
+    baseTickMs: CRT_BASE_TICK_MS,
+    font: rainFont(tunables.current.fontSize),
+    tunables: tunables.current,
+  };
+  worker.postMessage(init, [offscreen]);
   return {
-    resize: (width, height) => post({ type: 'resize', width, height, palette: palette() }),
+    resize: (width, height) =>
+      post({
+        type: 'resize',
+        width,
+        height,
+        font: rainFont(tunables.current.fontSize),
+        palette: palette(),
+      }),
     run: (open) => post({ type: 'run', open }),
     clear: () => post({ type: 'clear' }),
     tunables: (next) => post({ type: 'tunables', tunables: next }),
     dispose() {
-      unsubscribeRate();
+      rateObserver.disconnect();
       worker.removeEventListener('error', onFail);
       worker.removeEventListener('message', onReply);
       worker.terminate();
@@ -118,7 +127,7 @@ function mainThreadRenderer({
 }: RendererSetup): RainRenderer | undefined {
   const ctx = canvas.getContext('2d', RAIN_CONTEXT_OPTIONS);
   if (!ctx) return undefined;
-  const draw = createRainDraw(canvas, ctx);
+  const draw = createRainDraw(canvas, ctx, { baseTickMs: CRT_BASE_TICK_MS });
   let running = false;
   let raf = 0;
 
@@ -130,7 +139,14 @@ function mainThreadRenderer({
 
   return {
     resize: (width, height) =>
-      draw.resize(width, height, dpr, tunables.current.fontSize, palette().canvasBlack),
+      draw.resize(
+        width,
+        height,
+        dpr,
+        tunables.current.fontSize,
+        rainFont(tunables.current.fontSize),
+        palette().canvasBlack,
+      ),
     run(open) {
       running = open;
       if (open) {
