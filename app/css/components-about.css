@@ -134,7 +134,7 @@
     padding: var(--spacing-1) var(--spacing-2);
     font-size: var(--text-xs);
     letter-spacing: var(--tracking-md);
-    overflow-wrap: anywhere;
+    overflow-wrap: break-word;
   }
 
   .ab-cmd {
@@ -302,6 +302,10 @@
 
     .ab-code pre {
       padding-inline: var(--spacing-2);
+    }
+
+    .ab-stack dl {
+      grid-template-columns: minmax(0, 1fr);
     }
   }
 }
