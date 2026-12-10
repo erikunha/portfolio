@@ -1,4 +1,5 @@
 import { OPENS_IN_NEW_TAB } from './company-link';
+import { FACT_SEPARATOR } from './fact-separator';
 import { HIRE_ACCESSIBLE_NAME, NAV_VOCABULARY } from './nav';
 import {
   localizeDecimals,
@@ -44,18 +45,16 @@ const heroContentFor = (locale: SiteLocale): HeroContent => {
     stats: [
       {
         value: pt ? 'US$ 500B+' : '$500B+',
-        label: pt ? 'ativos de fundos, Raylu' : 'fund assets, Raylu',
+        label: pt ? 'Raylu, ativos de fundos' : 'Raylu fund assets',
       },
       {
         value: PROFILE_FACT.txPerYear,
-        label: pt ? 'tx/ano, cashier de pagamentos, Betsson' : 'tx/yr, payments cashier, Betsson',
+        label: pt ? 'tx/ano, Betsson' : 'tx/yr, Betsson',
       },
       { value: '40s → <1s', label: pt ? 'API de relatórios, Venturus' : 'reporting API, Venturus' },
       {
         value: localizeDecimals(LLM_JUDGE_AGREEMENT_FLOOR, locale),
-        label: pt
-          ? 'piso de concordância do juiz LLM, este site'
-          : 'LLM-judge agreement floor, this site',
+        label: pt ? 'juiz LLM, piso de concordância' : 'LLM-judge minimum agreement',
       },
     ],
   });
@@ -65,6 +64,9 @@ export const heroContent: Record<SiteLocale, HeroContent> = {
   [SITE_LOCALE.en]: heroContentFor(SITE_LOCALE.en),
   [SITE_LOCALE.pt]: heroContentFor(SITE_LOCALE.pt),
 };
+
+export const heroAvailability = (locale: SiteLocale): string =>
+  profilePresentation[locale].availability.split(FACT_SEPARATOR)[0] ?? '';
 
 export const heroTagline = (locale: SiteLocale): string => {
   const years =
