@@ -12,16 +12,17 @@ import { createRunGates } from '@/lib/run-gates';
 import {
   createRainDraw,
   RAIN_CONTEXT_OPTIONS,
+  RAIN_GLYPHS,
   type RainTunables,
   type RainWorkerMessage,
+  type RainWorkerReply,
 } from './rain-draw';
-import { RAIN_DESKTOP_PROFILE, type RainPalette, readRainPalette } from './rain-tokens';
+import { RAIN_DESKTOP_PROFILE, type RainPalette, rainFont, readRainPalette } from './rain-tokens';
 
 const RESIZE_DEBOUNCE_MS = 100;
 const IDLE_TIMEOUT_MS = 2000;
 const IDLE_FALLBACK_MS = 1000;
 const VIEW_THRESHOLD = 0.05;
-const TEXT_RENDERING_PROPERTY = 'textRendering';
 const TUNABLE_KEYS = ['fontSize', 'speed', 'headColor', 'bodyColor', 'tailFade'] as const;
 
 type RunGate = 'ready' | 'motion' | 'visible' | 'calm' | 'inView';
@@ -46,13 +47,19 @@ type RendererSetup = {
   palette: () => RainPalette;
 };
 
+function mainThreadGlyphWidth(fontSize: number): number | undefined {
+  const ctx = document.createElement('canvas').getContext('2d');
+  if (!ctx) return undefined;
+  ctx.font = rainFont(fontSize);
+  return ctx.measureText(RAIN_GLYPHS).width;
+}
+
 const transferredCanvases = new WeakSet<HTMLCanvasElement>();
 
 function supportsRainWorker(canvas: HTMLCanvasElement): boolean {
   return (
     typeof canvas.transferControlToOffscreen === 'function' &&
     typeof OffscreenCanvasRenderingContext2D === 'function' &&
-    TEXT_RENDERING_PROPERTY in OffscreenCanvasRenderingContext2D.prototype &&
     typeof Worker === 'function'
   );
 }
@@ -72,6 +79,10 @@ function workerRenderer(
   const offscreen = canvas.transferControlToOffscreen();
   transferredCanvases.add(canvas);
   worker.addEventListener('error', onFail);
+  const onReply = (event: MessageEvent<RainWorkerReply>) => {
+    if (event.data.width !== mainThreadGlyphWidth(tunables.current.fontSize)) onFail();
+  };
+  worker.addEventListener('message', onReply);
   post(
     {
       type: 'init',
@@ -93,6 +104,7 @@ function workerRenderer(
     dispose() {
       unsubscribeRate();
       worker.removeEventListener('error', onFail);
+      worker.removeEventListener('message', onReply);
       worker.terminate();
     },
   };

@@ -18,10 +18,13 @@ export type RainWorkerMessage =
   | { type: 'run'; open: boolean }
   | { type: 'clear' };
 
+export type RainWorkerReply = { type: 'glyphWidth'; width: number };
+
 export const RAIN_CONTEXT_OPTIONS: CanvasRenderingContext2DSettings = { willReadFrequently: true };
 const WORKER_TEXT_RENDERING: CanvasTextRendering = 'geometricPrecision';
 
-const DIGITS = '0123456789'.split('');
+export const RAIN_GLYPHS = '0123456789';
+const DIGITS = RAIN_GLYPHS.split('');
 const RESPAWN_THRESHOLD = 0.975;
 const RESPAWN_RANGE = 6;
 
@@ -104,7 +107,7 @@ type WorkerState = {
   palette: RainPalette | undefined;
 };
 
-export function createRainWorkerHost(scope: FrameScope) {
+export function createRainWorkerHost(scope: FrameScope, reply: (message: RainWorkerReply) => void) {
   let state: WorkerState | undefined;
   let running = false;
   let raf = 0;
@@ -127,6 +130,9 @@ export function createRainWorkerHost(scope: FrameScope) {
         tunables: message.tunables,
         palette: undefined,
       };
+      ctx.font = rainFont(message.tunables.fontSize);
+      ctx.textRendering = WORKER_TEXT_RENDERING;
+      reply({ type: 'glyphWidth', width: ctx.measureText(RAIN_GLYPHS).width });
       return;
     }
     if (!state) return;

@@ -19,6 +19,7 @@ const CANVAS_RECT = {
 } as DOMRect;
 
 const FONT_SIZE = 16;
+const GLYPH_ADVANCE = 9.6;
 const SPEED = 0.7;
 const FRAME_SPACING_MS = 50;
 const FRAMES = 12;
@@ -49,6 +50,7 @@ function makeRecordingCtx() {
     setTransform: (...args: unknown[]) => calls.push(['setTransform', ...args]),
     fillRect: (...args: unknown[]) => calls.push(['fillRect', ...args]),
     fillText: (...args: unknown[]) => calls.push(['fillText', ...args]),
+    measureText: (text: string) => ({ width: text.length * GLYPH_ADVANCE }),
   };
   return { ctx, calls };
 }
@@ -91,6 +93,7 @@ class FakeWorker {
 }
 
 let rafCallbacks: FrameRequestCallback[];
+let replies: unknown[];
 let mounted: MountedClient | undefined;
 
 function pump(frames: number, start = 0) {
@@ -102,6 +105,7 @@ beforeEach(() => {
   declareRainTheme();
   vi.resetModules();
   rafCallbacks = [];
+  replies = [];
   FakeWorker.instances = [];
   FakeWorker.failOnConstruct = false;
   vi.stubGlobal('requestAnimationFrame', (cb: FrameRequestCallback) => {
@@ -168,7 +172,7 @@ describe('rain worker host', () => {
     const workerRecorder = makeRecordingCtx();
     const offscreen = makeOffscreen(workerRecorder);
     const { readRainPalette } = await import('./rain-tokens');
-    const handle = createRainWorkerHost(globalThis);
+    const handle = createRainWorkerHost(globalThis, replies.push.bind(replies));
     handle({
       type: 'init',
       canvas: offscreen as unknown as OffscreenCanvas,
@@ -182,6 +186,7 @@ describe('rain worker host', () => {
         tailFade: undefined,
       },
     });
+    const initCalls = workerRecorder.calls.length;
     handle({
       type: 'resize',
       width: CANVAS_RECT.width,
@@ -197,7 +202,7 @@ describe('rain worker host', () => {
     );
     expect(workerRecorder.calls.length).toBeGreaterThan(0);
     expect(
-      workerRecorder.calls,
+      workerRecorder.calls.slice(initCalls),
       'the worker must issue the same canvas calls as the main-thread rain',
     ).toEqual(mainRecorder.calls);
     expect(
@@ -205,6 +210,9 @@ describe('rain worker host', () => {
       'a worker context rasterizes auto text differently from the main thread; geometricPrecision matches it',
     ).toBe('geometricPrecision');
     expect(Reflect.get(mainRecorder.ctx, 'textRendering')).toBeUndefined();
+    expect(replies, 'the worker reports its glyph width for the font identity check').toEqual([
+      { type: 'glyphWidth', width: 10 * GLYPH_ADVANCE },
+    ]);
     expect(offscreen.width).toBe(CANVAS_RECT.width);
     expect(offscreen.height).toBe(CANVAS_RECT.height);
   });
@@ -212,7 +220,7 @@ describe('rain worker host', () => {
   it('stops drawing when the run gate closes and repaints black on clear', async () => {
     const { createRainWorkerHost } = await import('./rain-draw');
     const recorder = makeRecordingCtx();
-    const handle = createRainWorkerHost(globalThis);
+    const handle = createRainWorkerHost(globalThis, replies.push.bind(replies));
     handle({
       type: 'init',
       canvas: makeOffscreen(recorder) as unknown as OffscreenCanvas,
@@ -248,7 +256,7 @@ describe('rain worker host', () => {
   it('follows a forwarded governor rate', async () => {
     const { createRainWorkerHost } = await import('./rain-draw');
     const recorder = makeRecordingCtx();
-    const handle = createRainWorkerHost(globalThis);
+    const handle = createRainWorkerHost(globalThis, replies.push.bind(replies));
     handle({
       type: 'init',
       canvas: makeOffscreen(recorder) as unknown as OffscreenCanvas,
@@ -384,15 +392,22 @@ describe('MatrixRain on the worker path', () => {
     expect(getContext).toHaveBeenCalledWith('2d', { willReadFrequently: true });
   });
 
-  it('keeps the main-thread path where a worker context cannot match the main-thread text raster', async () => {
-    const transfer = enableWorkerSupport(makeOffscreen(makeRecordingCtx()));
-    vi.stubGlobal('OffscreenCanvasRenderingContext2D', vi.fn());
+  it('remounts on the main thread when the worker resolves a different rain font', async () => {
+    enableWorkerSupport(makeOffscreen(makeRecordingCtx()));
+    const recorder = makeRecordingCtx();
     const getContext = vi
       .spyOn(HTMLCanvasElement.prototype, 'getContext')
-      .mockReturnValue(makeRecordingCtx().ctx as unknown as CanvasRenderingContext2D);
+      .mockReturnValue(recorder.ctx as unknown as CanvasRenderingContext2D);
     await mountRain();
-    expect(transfer).not.toHaveBeenCalled();
-    expect(FakeWorker.instances).toHaveLength(0);
+    const worker = FakeWorker.instances[0];
+    const reply = (width: number) =>
+      worker?.listeners.get('message')?.(
+        new MessageEvent('message', { data: { type: 'glyphWidth', width } }),
+      );
+    await act(async () => reply(10 * GLYPH_ADVANCE));
+    expect(worker?.terminated, 'a matching width keeps the worker').toBe(false);
+    await act(async () => reply(10 * GLYPH_ADVANCE + 1));
+    expect(worker?.terminated).toBe(true);
     expect(getContext).toHaveBeenCalledWith('2d', { willReadFrequently: true });
   });
 });
