@@ -116,6 +116,7 @@ export const DOM_TS_TESTS = [
   'components/client/InteractiveShell/receipt-view.test.ts',
   'components/client/InteractiveShell/reveal-shell.test.ts',
   'components/responsive/MatrixRain/rain-palette.test.ts',
+  'components/responsive/MatrixRain/rain-worker.test.ts',
   'components/responsive/SectionNavigation/sectionScroll.test.ts',
   'content/section-registry.test.ts',
   'lib/ask/conversation.test.ts',
