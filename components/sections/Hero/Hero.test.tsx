@@ -31,7 +31,8 @@ describe('Hero identity and static actions', () => {
         'TypeScript, Python, Node.js, PostgreSQL, MongoDB, React, Next.js, Angular, AWS · LLM Systems, Evals, Agents, LangChain, LangGraph, LangSmith, MCP, Guardrails',
       );
       expect(hero.textContent).toContain('Brazil');
-      expect(hero.textContent).toContain('UTC-3 · open to relocation · any timezone overlap');
+      expect(hero.textContent).toContain('UTC-3 · open to relocation');
+      expect(hero.textContent).not.toContain('any timezone overlap');
       expect(hero.textContent).toContain('Raylu');
       expect(hero.textContent).toContain('AI deal origination');
       expect(hero.textContent).toContain('private markets');
@@ -94,10 +95,10 @@ describe('Hero identity and static actions', () => {
         '0.85',
       ]);
       expect([...group.querySelectorAll('dt')].map((label) => label.textContent)).toEqual([
-        'fund assets, Raylu',
-        'tx/yr, payments cashier, Betsson',
+        'Raylu fund assets',
+        'tx/yr, Betsson',
         'reporting API, Venturus',
-        'LLM-judge agreement floor, this site',
+        'LLM-judge minimum agreement',
       ]);
     }
   });
@@ -142,6 +143,17 @@ describe('Hero on the Portuguese page', () => {
       expect(link.textContent).toContain('(abre em uma nova guia)');
       expect(link.textContent).not.toContain('opens in a new tab');
     }
+  });
+
+  it('shortens the hero availability to the relocation fact and keeps the full line elsewhere', async () => {
+    const { heroAvailability } = await import('@/content/hero');
+    const { profilePresentation } = await import('@/content/profile');
+    const item = ptDoc().querySelectorAll('.hero-context-fact--location > .hero-context-item')[1];
+    expect(item?.textContent?.trim()).toBe('UTC-3 · aberto a relocação');
+    expect(heroAvailability(SITE_LOCALE.pt)).toBe('aberto a relocação');
+    expect(profilePresentation[SITE_LOCALE.pt].availability).toBe(
+      'aberto a relocação · qualquer sobreposição de fuso',
+    );
   });
 
   it('labels the employer AGORA:', async () => {
@@ -189,7 +201,7 @@ describe('Hero copy discipline', () => {
         [...(location?.querySelectorAll('.hero-context-item') ?? [])].map((item) =>
           item.textContent?.trim(),
         ),
-      ).toEqual(['LOC: Brazil', 'UTC-3 · open to relocation · any timezone overlap']);
+      ).toEqual(['LOC: Brazil', 'UTC-3 · open to relocation']);
       expect(
         [...(domain?.querySelectorAll('.hero-context-item') ?? [])].map((item) =>
           item.textContent?.trim(),
@@ -198,7 +210,7 @@ describe('Hero copy discipline', () => {
       expect(
         context.textContent,
         'copy and assistive technology still read a space between items',
-      ).toContain('LOC: Brazil UTC-3 · open to relocation · any timezone overlap');
+      ).toContain('LOC: Brazil UTC-3 · open to relocation');
     }
   });
 
