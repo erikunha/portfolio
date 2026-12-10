@@ -13,16 +13,24 @@ async function snapshot(page: Page): Promise<string> {
   return page.locator(RAIN_CANVAS).evaluate((canvas) => (canvas as HTMLCanvasElement).toDataURL());
 }
 
-async function waitForRainSized(page: Page): Promise<void> {
+async function waitForRainPainted(page: Page): Promise<void> {
   await expect
     .poll(
-      () => page.locator(RAIN_CANVAS).evaluate((canvas) => (canvas as HTMLCanvasElement).width),
+      () =>
+        page.locator(RAIN_CANVAS).evaluate((element, defaultWidth) => {
+          const canvas = element as HTMLCanvasElement;
+          if (canvas.width === defaultWidth) return false;
+          const blank = document.createElement('canvas');
+          blank.width = canvas.width;
+          blank.height = canvas.height;
+          return canvas.toDataURL() !== blank.toDataURL();
+        }, CANVAS_DEFAULT_WIDTH),
       {
         timeout: RAIN_START_TIMEOUT_MS,
-        message: 'the rain sizes and paints its canvas in the first idle window',
+        message: 'the rain sizes its canvas and the first frame reaches the visible canvas',
       },
     )
-    .not.toBe(CANVAS_DEFAULT_WIDTH);
+    .toBe(true);
 }
 
 test.describe('Matrix rain follows the MOTION control', () => {
@@ -33,7 +41,7 @@ test.describe('Matrix rain follows the MOTION control', () => {
     await page.goto('/');
     await waitForHydration(page, TOGGLE);
     await expect(page.locator(RAIN_CANVAS)).toBeAttached();
-    await waitForRainSized(page);
+    await waitForRainPainted(page);
     await expect(page.locator(TOGGLE)).toHaveAttribute('aria-pressed', 'false');
 
     const still = await snapshot(page);
@@ -55,7 +63,7 @@ test.describe('Matrix rain follows the MOTION control', () => {
     await page.goto('/');
     await waitForHydration(page, TOGGLE);
     await expect(page.locator(RAIN_CANVAS)).toBeAttached();
-    await waitForRainSized(page);
+    await waitForRainPainted(page);
 
     const still = await snapshot(page);
     await page.evaluate(() => {

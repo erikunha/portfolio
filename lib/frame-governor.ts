@@ -1,8 +1,15 @@
 import { CRT_BASE_TICK_MS, createEffectStepper } from '@/lib/crt-effect-stepper';
 import { SYSFAIL_END, SYSFAIL_START } from '@/lib/events';
+import {
+  FRAME_GOVERNOR_RATE_DIVISORS,
+  getFrameGovernorTickMultiplier,
+  setFrameGovernorLevel,
+} from '@/lib/frame-governor-rate';
 import { readMotion } from '@/lib/motion';
 import { subscribeMotion } from '@/lib/motion-change';
 import { createRunGates } from '@/lib/run-gates';
+
+export { FRAME_GOVERNOR_RATE_DIVISORS, getFrameGovernorTickMultiplier };
 
 export type FrameGovernorConfig = {
   maxLevel: number;
@@ -36,7 +43,9 @@ export const FRAME_GOVERNOR_CONFIG: FrameGovernorConfig = {
   stallResetMs: 30_000,
 };
 
-export const FRAME_GOVERNOR_RATE_DIVISORS: readonly number[] = [1, 2, 4, 8, 16, 32];
+type SysfailEvents = { start: string; end: string };
+
+const DEFAULT_SYSFAIL_EVENTS: SysfailEvents = { start: SYSFAIL_START, end: SYSFAIL_END };
 const NO_LEVEL = 0;
 const HOLD_GROWTH = 2;
 const LEVEL_DATASET_KEY = 'crtLevel';
@@ -153,16 +162,14 @@ let currentLevel = NO_LEVEL;
 let raf = 0;
 let sampling = false;
 let detach: (() => void) | undefined;
-export function getFrameGovernorTickMultiplier(): number {
-  return FRAME_GOVERNOR_RATE_DIVISORS[currentLevel] ?? 1;
-}
 
 function publish(level: number) {
   currentLevel = level;
+  setFrameGovernorLevel(level);
   document.documentElement.dataset[LEVEL_DATASET_KEY] = String(level);
 }
 
-function start() {
+function start(sysfail: SysfailEvents) {
   const stepper = createEffectStepper();
   let lastStepTs = Number.NEGATIVE_INFINITY;
   const machine = createFrameGovernor(FRAME_GOVERNOR_CONFIG, (level) => {
@@ -200,8 +207,8 @@ function start() {
   const onSysfailStart = () => gates.set('calm', false);
   const onSysfailEnd = () => gates.set('calm', true);
   document.addEventListener('visibilitychange', onVisibility);
-  window.addEventListener(SYSFAIL_START, onSysfailStart);
-  window.addEventListener(SYSFAIL_END, onSysfailEnd);
+  window.addEventListener(sysfail.start, onSysfailStart);
+  window.addEventListener(sysfail.end, onSysfailEnd);
   gates.sync();
 
   detach = () => {
@@ -209,8 +216,8 @@ function start() {
     cancelAnimationFrame(raf);
     unsubscribeMotion();
     document.removeEventListener('visibilitychange', onVisibility);
-    window.removeEventListener(SYSFAIL_START, onSysfailStart);
-    window.removeEventListener(SYSFAIL_END, onSysfailEnd);
+    window.removeEventListener(sysfail.start, onSysfailStart);
+    window.removeEventListener(sysfail.end, onSysfailEnd);
   };
 }
 
@@ -218,13 +225,14 @@ function stop() {
   detach?.();
   detach = undefined;
   currentLevel = NO_LEVEL;
+  setFrameGovernorLevel(NO_LEVEL);
   delete document.documentElement.dataset[LEVEL_DATASET_KEY];
 }
 
-export function acquireFrameGovernor(): () => void {
+export function acquireFrameGovernor(sysfail: SysfailEvents = DEFAULT_SYSFAIL_EVENTS): () => void {
   if (typeof window === 'undefined') return () => undefined;
   holders++;
-  if (holders === 1) start();
+  if (holders === 1) start(sysfail);
   let released = false;
   return () => {
     if (released) return;
