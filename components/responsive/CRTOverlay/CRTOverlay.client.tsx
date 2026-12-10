@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect } from 'react';
+import { SYSFAIL_END, SYSFAIL_START } from '@/lib/events';
 import { reportClientError } from '@/lib/report-client-error.client';
 
 const GOVERNOR_LOAD_ERROR_PREFIX = '[CRTOverlay] frame governor failed to load:';
@@ -11,7 +12,7 @@ export function CRTOverlay() {
     let unmounted = false;
     import('@/lib/frame-governor')
       .then(({ acquireFrameGovernor }) => {
-        if (!unmounted) release = acquireFrameGovernor();
+        if (!unmounted) release = acquireFrameGovernor({ start: SYSFAIL_START, end: SYSFAIL_END });
       })
       .catch((error: unknown) => {
         reportClientError(

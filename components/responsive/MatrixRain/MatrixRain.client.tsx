@@ -1,30 +1,27 @@
 'use client';
 
-import { useEffect, useLayoutEffect, useRef } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { CRT_BASE_TICK_MS } from '@/lib/crt-effect-stepper';
 import { SYSFAIL_END, SYSFAIL_START } from '@/lib/events';
-import { getFrameGovernorTickMultiplier } from '@/lib/frame-governor';
+import { getFrameGovernorTickMultiplier } from '@/lib/frame-governor-rate';
 import { readMotion } from '@/lib/motion';
 import { subscribeMotion } from '@/lib/motion-change';
 import { createRunGates } from '@/lib/run-gates';
+import {
+  createRainDraw,
+  RAIN_CONTEXT_OPTIONS,
+  RAIN_GLYPHS,
+  type RainTunables,
+  type RainWorkerMessage,
+  type RainWorkerReply,
+} from './rain-draw';
 import { RAIN_DESKTOP_PROFILE, type RainPalette, rainFont, readRainPalette } from './rain-tokens';
-import { scaleTailFade } from './tail-fade';
 
-type RainTunables = {
-  fontSize: number;
-  speed: number;
-  headColor: string | undefined;
-  bodyColor: string | undefined;
-  tailFade: string | undefined;
-};
-
-const DIGITS = '0123456789'.split('');
 const RESIZE_DEBOUNCE_MS = 100;
 const IDLE_TIMEOUT_MS = 2000;
 const IDLE_FALLBACK_MS = 1000;
 const VIEW_THRESHOLD = 0.05;
-const RESPAWN_THRESHOLD = 0.975;
-const RESPAWN_RANGE = 6;
+const TUNABLE_KEYS = ['fontSize', 'speed', 'headColor', 'bodyColor', 'tailFade'] as const;
 
 type RunGate = 'ready' | 'motion' | 'visible' | 'calm' | 'inView';
 type IdleWindow = Window & {
@@ -32,7 +29,141 @@ type IdleWindow = Window & {
   cancelIdleCallback?: (handle: number) => void;
 };
 const MAX_BACKING_DPR = 1;
-const RAIN_CONTEXT_OPTIONS: CanvasRenderingContext2DSettings = { willReadFrequently: true };
+
+type RainRenderer = {
+  resize: (width: number, height: number) => void;
+  run: (open: boolean) => void;
+  clear: () => void;
+  tunables: (next: RainTunables) => void;
+  dispose: () => void;
+};
+
+type RendererSetup = {
+  canvas: HTMLCanvasElement;
+  dpr: number;
+  tunables: { current: RainTunables };
+  palette: () => RainPalette;
+};
+
+function mainThreadGlyphWidth(fontSize: number): number | undefined {
+  const ctx = document.createElement('canvas').getContext('2d');
+  if (!ctx) return undefined;
+  ctx.font = rainFont(fontSize);
+  return ctx.measureText(RAIN_GLYPHS).width;
+}
+
+const transferredCanvases = new WeakSet<HTMLCanvasElement>();
+
+function supportsRainWorker(canvas: HTMLCanvasElement): boolean {
+  return (
+    typeof canvas.transferControlToOffscreen === 'function' &&
+    typeof OffscreenCanvasRenderingContext2D === 'function' &&
+    typeof Worker === 'function'
+  );
+}
+
+function workerRenderer(
+  { canvas, dpr, tunables, palette }: RendererSetup,
+  onFail: () => void,
+): RainRenderer | undefined {
+  let worker: Worker;
+  try {
+    worker = new Worker(new URL('./rain.worker.ts', import.meta.url), { type: 'module' });
+  } catch {
+    return undefined;
+  }
+  const post = (message: RainWorkerMessage) => worker.postMessage(message);
+  const offscreen = canvas.transferControlToOffscreen();
+  transferredCanvases.add(canvas);
+  worker.addEventListener('error', onFail);
+  const onReply = (event: MessageEvent<RainWorkerReply>) => {
+    if (event.data.width !== mainThreadGlyphWidth(tunables.current.fontSize)) onFail();
+  };
+  worker.addEventListener('message', onReply);
+  let rate = getFrameGovernorTickMultiplier();
+  const rateObserver = new MutationObserver(() => {
+    const next = getFrameGovernorTickMultiplier();
+    if (next === rate) return;
+    rate = next;
+    post({ type: 'rate', rate });
+  });
+  rateObserver.observe(document.documentElement, { attributes: true });
+  const init: RainWorkerMessage = {
+    type: 'init',
+    canvas: offscreen,
+    dpr,
+    rate,
+    baseTickMs: CRT_BASE_TICK_MS,
+    font: rainFont(tunables.current.fontSize),
+    tunables: tunables.current,
+  };
+  worker.postMessage(init, [offscreen]);
+  return {
+    resize: (width, height) =>
+      post({
+        type: 'resize',
+        width,
+        height,
+        font: rainFont(tunables.current.fontSize),
+        palette: palette(),
+      }),
+    run: (open) => post({ type: 'run', open }),
+    clear: () => post({ type: 'clear' }),
+    tunables: (next) => post({ type: 'tunables', tunables: next }),
+    dispose() {
+      rateObserver.disconnect();
+      worker.removeEventListener('error', onFail);
+      worker.removeEventListener('message', onReply);
+      worker.terminate();
+    },
+  };
+}
+
+function mainThreadRenderer({
+  canvas,
+  dpr,
+  tunables,
+  palette,
+}: RendererSetup): RainRenderer | undefined {
+  const ctx = canvas.getContext('2d', RAIN_CONTEXT_OPTIONS);
+  if (!ctx) return undefined;
+  const draw = createRainDraw(canvas, ctx, { baseTickMs: CRT_BASE_TICK_MS });
+  let running = false;
+  let raf = 0;
+
+  function frame(ts: number) {
+    if (!running) return;
+    draw.tick(ts, getFrameGovernorTickMultiplier(), tunables.current, palette);
+    raf = requestAnimationFrame(frame);
+  }
+
+  return {
+    resize: (width, height) =>
+      draw.resize(
+        width,
+        height,
+        dpr,
+        tunables.current.fontSize,
+        rainFont(tunables.current.fontSize),
+        palette().canvasBlack,
+      ),
+    run(open) {
+      running = open;
+      if (open) {
+        draw.restart();
+        raf = requestAnimationFrame(frame);
+      } else {
+        cancelAnimationFrame(raf);
+      }
+    },
+    clear: () => draw.clear(palette().canvasBlack),
+    tunables: () => undefined,
+    dispose() {
+      running = false;
+      cancelAnimationFrame(raf);
+    },
+  };
+}
 
 type RainCfg = {
   fontSize?: number;
@@ -56,6 +187,9 @@ export function MatrixRain({
   watchRef,
 }: RainCfg) {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
+  const rendererRef = useRef<RainRenderer | undefined>(undefined);
+  const [canvasGeneration, setCanvasGeneration] = useState(0);
+  const [mainThreadOnly, setMainThreadOnly] = useState(false);
 
   const tunablesRef = useRef<RainTunables>({
     fontSize,
@@ -65,52 +199,45 @@ export function MatrixRain({
     tailFade,
   });
   useLayoutEffect(() => {
-    tunablesRef.current = { fontSize, speed, headColor, bodyColor, tailFade };
+    const next = { fontSize, speed, headColor, bodyColor, tailFade };
+    const changed = TUNABLE_KEYS.some((key) => next[key] !== tunablesRef.current[key]);
+    tunablesRef.current = next;
+    if (changed) rendererRef.current?.tunables(next);
   });
 
+  // biome-ignore lint/correctness/useExhaustiveDependencies: a new canvasGeneration is a new canvas element, and only a rerun of this effect starts the rain on it
   useEffect(() => {
     if (typeof window === 'undefined') return;
 
     const canvas = canvasRef.current;
     if (!canvas) return;
-    const ctx = canvas.getContext('2d', RAIN_CONTEXT_OPTIONS);
-    if (!ctx) return;
+    if (transferredCanvases.has(canvas)) {
+      setCanvasGeneration((generation) => generation + 1);
+      return;
+    }
 
-    const canvasEl = canvas;
-    const ctxEl = ctx;
     let cachedPalette: RainPalette | undefined;
     const palette = (): RainPalette => {
       cachedPalette ??= readRainPalette(getComputedStyle(document.documentElement));
       return cachedPalette;
     };
-
-    const dpr = Math.min(window.devicePixelRatio || 1, MAX_BACKING_DPR);
-    let columns = 0;
-    let drops: number[] = [];
-    let running = false;
-    let raf = 0;
-    let last = 0;
-    let w = 0;
-    let h = 0;
+    const setup: RendererSetup = {
+      canvas,
+      dpr: Math.min(window.devicePixelRatio || 1, MAX_BACKING_DPR),
+      tunables: tunablesRef,
+      palette,
+    };
+    const renderer =
+      (!mainThreadOnly && supportsRainWorker(canvas)
+        ? workerRenderer(setup, () => setMainThreadOnly(true))
+        : undefined) ?? mainThreadRenderer(setup);
+    if (!renderer) return;
+    rendererRef.current = renderer;
+    const canvasEl = canvas;
 
     function resize() {
-      const { fontSize: fs } = tunablesRef.current;
       const r = canvasEl.getBoundingClientRect();
-      w = r.width;
-      h = r.height;
-      canvasEl.width = Math.max(1, Math.floor(w * dpr));
-      canvasEl.height = Math.max(1, Math.floor(h * dpr));
-      ctxEl.setTransform(dpr, 0, 0, dpr, 0, 0);
-      ctxEl.font = rainFont(fs);
-      const newCols = Math.ceil(w / fs);
-      const old = drops;
-      drops = new Array(newCols);
-      for (let i = 0; i < newCols; i++) {
-        drops[i] = typeof old[i] === 'number' ? (old[i] as number) : -Math.random() * (h / fs);
-      }
-      columns = newCols;
-      ctxEl.fillStyle = palette().canvasBlack;
-      ctxEl.fillRect(0, 0, w, h);
+      renderer?.resize(r.width, r.height);
     }
 
     let sized = false;
@@ -128,32 +255,6 @@ export function MatrixRain({
     }
     window.addEventListener('resize', debouncedResize, { passive: true });
 
-    function frame(ts: number) {
-      if (!running) return;
-      const rate = getFrameGovernorTickMultiplier();
-      if (ts - last >= CRT_BASE_TICK_MS * rate) {
-        last = ts;
-        const { fontSize: fs, speed: spd } = tunablesRef.current;
-        const colors = palette();
-        const head = tunablesRef.current.headColor ?? colors.head;
-        const body = tunablesRef.current.bodyColor ?? colors.body;
-        const tail = tunablesRef.current.tailFade ?? colors.tailFade;
-        ctxEl.fillStyle = scaleTailFade(tail, rate);
-        ctxEl.fillRect(0, 0, w, h);
-        for (let i = 0; i < columns; i++) {
-          const y = (drops[i] ?? 0) * fs;
-          const ch = DIGITS[(Math.random() * DIGITS.length) | 0] ?? '0';
-          ctxEl.fillStyle = head;
-          ctxEl.fillText(ch, i * fs, y);
-          ctxEl.fillStyle = body;
-          ctxEl.fillText(ch, i * fs, y - fs);
-          if (y > h && Math.random() > RESPAWN_THRESHOLD) drops[i] = -Math.random() * RESPAWN_RANGE;
-          drops[i] = (drops[i] ?? 0) + spd * rate;
-        }
-      }
-      raf = requestAnimationFrame(frame);
-    }
-
     const gates = createRunGates<RunGate>(
       {
         ready: false,
@@ -162,15 +263,7 @@ export function MatrixRain({
         calm: true,
         inView: true,
       },
-      (open) => {
-        running = open;
-        if (open) {
-          last = 0;
-          raf = requestAnimationFrame(frame);
-        } else {
-          cancelAnimationFrame(raf);
-        }
-      },
+      (open) => renderer.run(open),
     );
     function setGate(gate: RunGate, open: boolean) {
       if (gate === 'ready' && open) size();
@@ -179,10 +272,7 @@ export function MatrixRain({
 
     const unsubscribeMotion = subscribeMotion((on) => {
       setGate('motion', on);
-      if (!on && sized) {
-        ctxEl.fillStyle = palette().canvasBlack;
-        ctxEl.fillRect(0, 0, w, h);
-      }
+      if (!on && sized) renderer.clear();
     });
     const onVisibility = () => setGate('visible', !document.hidden);
     const onSysfailStart = () => setGate('calm', false);
@@ -218,8 +308,8 @@ export function MatrixRain({
     }
 
     return () => {
-      running = false;
-      cancelAnimationFrame(raf);
+      renderer.dispose();
+      rendererRef.current = undefined;
       observer?.disconnect();
       if (idleHandle !== undefined) (window as IdleWindow).cancelIdleCallback?.(idleHandle);
       clearTimeout(idleTimer);
@@ -230,10 +320,11 @@ export function MatrixRain({
       window.removeEventListener(SYSFAIL_START, onSysfailStart);
       window.removeEventListener(SYSFAIL_END, onSysfailEnd);
     };
-  }, [watchRef]);
+  }, [watchRef, mainThreadOnly, canvasGeneration]);
 
   return (
     <canvas
+      key={`${canvasGeneration}-${mainThreadOnly}`}
       ref={canvasRef}
       aria-hidden
       className={className}

@@ -1,6 +1,7 @@
 import { createElement } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { type MountedClient, mountClient } from '@/__tests__/helpers/render';
+import { SYSFAIL_END, SYSFAIL_START } from '@/lib/events';
 
 describe('CRTOverlay owns the frame governor', () => {
   let mounted: MountedClient | undefined;
@@ -98,5 +99,15 @@ describe('CRTOverlay owns the frame governor', () => {
     );
     vi.doUnmock('@/lib/frame-governor');
     vi.doUnmock('@/lib/report-client-error.client');
+  });
+
+  it('hands the governor the system-failure event names it listens for', async () => {
+    const acquire = vi.fn(() => () => undefined);
+    vi.doMock('@/lib/frame-governor', () => ({ acquireFrameGovernor: acquire }));
+    const { CRTOverlay } = await import('./CRTOverlay.client');
+    mounted = await mountClient(createElement(CRTOverlay));
+    await vi.waitFor(() => expect(acquire).toHaveBeenCalledTimes(1));
+    expect(acquire).toHaveBeenCalledWith({ start: SYSFAIL_START, end: SYSFAIL_END });
+    vi.doUnmock('@/lib/frame-governor');
   });
 });

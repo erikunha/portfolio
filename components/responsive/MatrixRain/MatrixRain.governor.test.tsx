@@ -71,7 +71,7 @@ describe('MatrixRain follows the frame governor', () => {
       return 1;
     });
     vi.stubGlobal('cancelIdleCallback', vi.fn());
-    vi.doMock('@/lib/frame-governor', () => ({
+    vi.doMock('@/lib/frame-governor-rate', () => ({
       getFrameGovernorTickMultiplier: () => multiplier,
     }));
     vi.spyOn(HTMLCanvasElement.prototype, 'getBoundingClientRect').mockReturnValue(CANVAS_RECT);
@@ -81,7 +81,7 @@ describe('MatrixRain follows the frame governor', () => {
   afterEach(() => {
     clearRainTheme();
     mounted?.unmount();
-    vi.doUnmock('@/lib/frame-governor');
+    vi.doUnmock('@/lib/frame-governor-rate');
     vi.restoreAllMocks();
     vi.unstubAllGlobals();
   });

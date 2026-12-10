@@ -76,7 +76,7 @@ flowchart LR
 - `SectionNavigation` owns the menu trigger, the drawer focus trap and focus return; its header holds the title and the close control.
 - `PositionMeter` is a decorative scroll progress line (`aria-hidden`), at the top from 1024px and on the left edge below. It writes `--posf` to every `data-position-target`, the Dock included.
 - The chrome is `CRTOverlay` (6 layers), `DesktopTopbar`, `StatusBar`, `MobileTitleBar`, `Dock` and `ToTopButton`.
-- `GlobalMotion` is mounted by `RootShell` in both root layouts and runs `MatrixRainLazy` (client only) and `TypeReveal`. On `/links` and `/links/en`, `TaglineTyper` cycles the localized tagline.
+- `GlobalMotion` is mounted by `RootShell` in both root layouts and runs `MatrixRainLazy` (client only) and `TypeReveal`. `MatrixRain` transfers its canvas to `rain.worker.ts` where `OffscreenCanvas` 2D and module workers exist and draws on the main thread otherwise; `rain-draw.ts` holds the draw both paths share. On `/links` and `/links/en`, `TaglineTyper` cycles the localized tagline.
 
 The sections inside the error boundary:
 
