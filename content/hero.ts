@@ -48,9 +48,7 @@ const heroContentFor = (locale: SiteLocale): HeroContent => {
       },
       {
         value: PROFILE_FACT.txPerYear,
-        label: pt
-          ? 'transações/ano, cashier de pagamentos, Betsson'
-          : 'tx/yr, payments cashier, Betsson',
+        label: pt ? 'tx/ano, cashier de pagamentos, Betsson' : 'tx/yr, payments cashier, Betsson',
       },
       { value: '40s → <1s', label: pt ? 'API de relatórios, Venturus' : 'reporting API, Venturus' },
       {
