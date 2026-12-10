@@ -388,8 +388,8 @@
     }
 
     .reading-section {
-      margin-top: 14pt;
-      padding-top: 8pt;
+      margin-top: 10pt;
+      padding-top: 6pt;
       border-top-color: var(--color-print-ink);
     }
 
@@ -417,8 +417,8 @@
 
     .reading-split {
       grid-template-columns: var(--phi-pair-columns);
-      gap: 14pt;
-      margin-top: 14pt;
+      gap: 12pt;
+      margin-top: 10pt;
     }
 
     .reading-split--flow {
@@ -427,7 +427,7 @@
 
     .reading-main,
     .reading-side {
-      gap: 14pt;
+      gap: 10pt;
     }
 
     .reading-split--flow > .reading-side {
@@ -440,6 +440,10 @@
 
     .reading-project {
       break-inside: avoid;
+    }
+
+    .reading-projects {
+      gap: 8pt;
     }
   }
 }
