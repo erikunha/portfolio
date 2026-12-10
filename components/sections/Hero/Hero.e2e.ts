@@ -1,4 +1,4 @@
-import { heroContent } from '@/content/hero';
+import { heroAvailability, heroContent } from '@/content/hero';
 import { profile } from '@/content/profile';
 import { SITE_LOCALE } from '@/content/site-locale';
 import {
@@ -225,7 +225,7 @@ test.describe('Hero metadata facts', () => {
       await page.setViewportSize({ width, height: METADATA_VIEWPORT_HEIGHT });
       await page.goto('/');
 
-      const availabilityTop = await topOf(metadataItem(page, profile.availability));
+      const availabilityTop = await topOf(metadataItem(page, heroAvailability(SITE_LOCALE.en)));
       const employerTop = await topOf(
         metadataFact(page, heroContent[SITE_LOCALE.en].employerLabel),
       );
@@ -260,7 +260,7 @@ test.describe('Hero metadata facts', () => {
       const rows = new Map<number, string[]>();
       const facts: [string, Locator][] = [
         ['location', metadataFact(page, heroContent[SITE_LOCALE.en].locationLabel)],
-        ['availability', metadataItem(page, profile.availability)],
+        ['availability', metadataItem(page, heroAvailability(SITE_LOCALE.en))],
         ['employer', metadataFact(page, heroContent[SITE_LOCALE.en].employerLabel)],
         ['domain', metadataFact(page, profile.currentEmployer.contextFacts[0] ?? '')],
         ['language', metadataFact(page, heroContent[SITE_LOCALE.en].languageLabel)],
