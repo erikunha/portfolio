@@ -15,11 +15,19 @@ import {
   type RainWorkerMessage,
   type RainWorkerReply,
 } from './rain-draw';
-import { RAIN_DESKTOP_PROFILE, type RainPalette, rainFont, readRainPalette } from './rain-tokens';
+import {
+  RAIN_DESKTOP_PROFILE,
+  type RainPalette,
+  rainFont,
+  rainTokensResolved,
+  readRainPalette,
+} from './rain-tokens';
 
 const RESIZE_DEBOUNCE_MS = 100;
 const IDLE_TIMEOUT_MS = 2000;
 const IDLE_FALLBACK_MS = 1000;
+const TOKEN_RETRY_MS = 500;
+const TOKEN_RETRY_LIMIT = 20;
 const VIEW_THRESHOLD = 0.05;
 const TUNABLE_KEYS = ['fontSize', 'speed', 'headColor', 'bodyColor', 'tailFade'] as const;
 
@@ -265,6 +273,15 @@ export function MatrixRain({
       },
       (open) => renderer.run(open),
     );
+    let tokenTimer: ReturnType<typeof setTimeout> | undefined;
+    function openWhenTokensResolve(attempt = 0) {
+      if (rainTokensResolved(getComputedStyle(document.documentElement))) {
+        setGate('ready', true);
+        return;
+      }
+      if (attempt >= TOKEN_RETRY_LIMIT) return;
+      tokenTimer = setTimeout(() => openWhenTokensResolve(attempt + 1), TOKEN_RETRY_MS);
+    }
     function setGate(gate: RunGate, open: boolean) {
       if (gate === 'ready' && open) size();
       gates.set(gate, open);
@@ -296,10 +313,10 @@ export function MatrixRain({
         );
         observer.observe(target);
       }
-      setGate('ready', true);
+      openWhenTokensResolve();
     } else {
       const idleWindow = window as IdleWindow;
-      const open = () => setGate('ready', true);
+      const open = () => openWhenTokensResolve();
       if (typeof idleWindow.requestIdleCallback === 'function') {
         idleHandle = idleWindow.requestIdleCallback(open, { timeout: IDLE_TIMEOUT_MS });
       } else {
@@ -313,6 +330,7 @@ export function MatrixRain({
       observer?.disconnect();
       if (idleHandle !== undefined) (window as IdleWindow).cancelIdleCallback?.(idleHandle);
       clearTimeout(idleTimer);
+      clearTimeout(tokenTimer);
       clearTimeout(resizeTimer);
       unsubscribeMotion();
       window.removeEventListener('resize', debouncedResize);

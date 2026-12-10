@@ -37,6 +37,19 @@ function tailFadeFrom(canvasBlack: string, alpha: string): string {
   return `rgba(${red},${green},${blue},${alpha})`;
 }
 
+const RAIN_REQUIRED_PROPERTIES = [
+  RAIN_CANVAS_PROPERTY,
+  RAIN_HEAD_PROPERTY,
+  RAIN_BODY_PROPERTY,
+  RAIN_TAIL_ALPHA_PROPERTY,
+] as const;
+
+export function rainTokensResolved(style: CSSStyleDeclaration): boolean {
+  return RAIN_REQUIRED_PROPERTIES.every(
+    (property) => style.getPropertyValue(property).trim() !== '',
+  );
+}
+
 export function readRainPalette(style: CSSStyleDeclaration): RainPalette {
   const canvasBlack = readToken(style, RAIN_CANVAS_PROPERTY);
   return {
