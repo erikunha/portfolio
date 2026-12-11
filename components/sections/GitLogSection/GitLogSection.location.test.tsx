@@ -60,7 +60,10 @@ describe('career location and work mode', () => {
         const label = WORK_MODE_LABELS[locale][entry?.workMode ?? 'remote'];
         const unit = row.querySelector('.career-location') as Element;
         expect(spoken(unit)).toBe(`${entry?.displayPlace}, ${label}`);
-        expect(unit.querySelector('.sr-only')?.textContent).toBe(', ');
+        expect(unit.querySelector('.sr-only')?.textContent).toBe(
+          `${entry?.displayPlace}, ${label}`,
+        );
+        expect(unit.querySelectorAll('.sr-only')).toHaveLength(1);
       });
     });
 

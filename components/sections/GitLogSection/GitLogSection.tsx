@@ -55,21 +55,26 @@ export function GitLogContent({ locale }: { locale: SiteLocale }) {
                 {entry.displayDetail}
               </strong>{' '}
               <strong className="career-role">{entry.displayRole}</strong>{' '}
-              <span className="career-location">
-                <span className="career-place">
-                  <IconMapPin />
-                  {entry.displayPlace}
+              <span className="career-meta">
+                <span className="career-location">
+                  <span className="sr-only">{`${entry.displayPlace}, ${entry.displayMode}`}</span>
+                  <span className="career-place" aria-hidden="true">
+                    <IconMapPin />
+                    {entry.displayPlace}
+                  </span>
+                  <span className="career-separator" aria-hidden="true">
+                    {FACT_SEPARATOR}
+                  </span>
+                  <span className="career-mode" aria-hidden="true">
+                    <ModeIcon mode={entry.workMode} />
+                    {entry.displayMode}
+                  </span>
                 </span>
-                <span className="sr-only">, </span>
-                <span className="career-separator" aria-hidden="true">
-                  {FACT_SEPARATOR}
+                <span className="career-meta-separator" aria-hidden="true">
+                  {FACT_SEPARATOR.trim()}
                 </span>
-                <span className="career-mode">
-                  <ModeIcon mode={entry.workMode} />
-                  {entry.displayMode}
-                </span>
-              </span>{' '}
-              <span className="career-period">{entry.date}</span>
+                <span className="career-period">{entry.date}</span>
+              </span>
             </p>
             <p className="career-body">{entry.body.join(' ')}</p>
             <span className="career-graph-gap" aria-hidden="true">

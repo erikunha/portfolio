@@ -5,9 +5,30 @@ import { expect, type Page, test } from './_helpers/test';
 const ROUTES = ['/', '/pt'];
 const VIEWPORT_HEIGHT = 900;
 const LOCATION_SELECTOR = '.career-location';
-const UNIT_SELECTORS = ['.career-location', '.career-place', '.career-mode', '.career-period'];
+const UNIT_SELECTORS = ['.career-place', '.career-mode', '.career-period'];
 
 const OVERFLOW_TOLERANCE_PX = 1;
+const LINE_TOLERANCE_PX = 1;
+const FIRST_ROW_ARIA_TEXT = {
+  '/': 'New York, US, remote',
+  '/pt': 'Nova York, EUA, remoto',
+};
+
+function metaLines(page: Page): Promise<{ ownLine: boolean[]; sizes: string[][] }> {
+  return page.locator('.career-head').evaluateAll((heads, tolerance) => {
+    const ownLine = heads.map((head) => {
+      const title = head.querySelector('.career-role')?.getBoundingClientRect();
+      const meta = head.querySelector('.career-meta')?.getBoundingClientRect();
+      return Boolean(title && meta && meta.top >= title.bottom - tolerance);
+    });
+    const sizes = heads.map((head) =>
+      Array.from(head.querySelectorAll('.career-place, .career-mode, .career-period')).map(
+        (unit) => getComputedStyle(unit).fontSize,
+      ),
+    );
+    return { ownLine, sizes };
+  }, LINE_TOLERANCE_PX);
+}
 
 function overflowing(page: Page): Promise<string[]> {
   return page.locator('.career-head').evaluateAll(
@@ -70,12 +91,25 @@ for (const path of ROUTES) {
       await expect(page.locator(LOCATION_SELECTOR).first()).toBeVisible();
       expect(
         await splitUnits(page),
-        'a place, a work mode or a date range stays on one line; lines break between units',
+        'a place, a work mode or a date range stays on one line; lines break between units, and the place may wrap away from its mode at the narrowest width',
       ).toEqual([]);
       expect(
         await overflowing(page),
         'the place and the mode unit fits inside the line box and never spills past it',
       ).toEqual([]);
+      const lines = await metaLines(page);
+      expect(
+        lines.ownLine.every(Boolean),
+        'the place, mode and dates sit on a line below the title',
+      ).toBe(true);
+      expect(
+        lines.sizes.every((row) => new Set(row).size === 1),
+        'place, mode and dates share one font size',
+      ).toBe(true);
+      expect(
+        await page.locator('.career-head').first().ariaSnapshot(),
+        'the accessibility tree reads the place, a comma and the mode with no stray space',
+      ).toContain(FIRST_ROW_ARIA_TEXT[path as keyof typeof FIRST_ROW_ARIA_TEXT]);
       expect(
         await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth),
         'the page never scrolls sideways',
