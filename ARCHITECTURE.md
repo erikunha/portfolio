@@ -87,6 +87,7 @@ What we build is small, opinionated, Vercel-deployed, and budget-enforced.
 │       ├── /api/ask        (Fluid Compute, streaming)        │
 │       ├── /api/contact    (route handler, Node)             │
 │       ├── /api/contact-retry (cron, twice a day, Node)      │
+│       ├── /api/measured-revalidate (POST, cron bearer)      │
 │       ├── /api/error-digest (cron, daily, Node)             │
 │       ├── /api/lighthouse (Node, reads KV)                  │
 │       ├── /api/erik.json  (profile, cached)                 │
@@ -117,6 +118,9 @@ What we build is small, opinionated, Vercel-deployed, and budget-enforced.
 │   Error digest: /api/error-digest 05:00 UTC mails new or    │
 │   noisy client error fingerprints via Resend.               │
 │   Lazy-fill on 25h-stale read (lib/lighthouse-scores).      │
+│   On demand: measured-refresh.yml (gh workflow run) calls   │
+│   /api/psi-refresh and /api/measured-revalidate with the    │
+│   CRON_SECRET bearer; ask-eval.yml calls the second.        │
 │                                                             │
 └─────────────────────────────────────────────────────────────┘
 ```
@@ -257,6 +261,7 @@ app/api/status/route.ts              # freshness: PSI age and SHA
 app/api/csp-report/route.ts          # CSP violation sink
 app/api/log/route.ts                 # client error-bridge sink
 app/api/psi-refresh/route.ts         # cron: refresh PSI cache
+app/api/measured-revalidate/route.ts # POST, cron bearer: expire the Measured cache tags (ask, psi, all); no Redis
 app/api/mcp/route.ts                 # MCP Streamable HTTP; POST bounded to 4096 bytes by lib/server/body-limit.ts
 
 components/sections/                  # RSC sections, one directory each

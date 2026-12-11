@@ -37,6 +37,30 @@ jobs:
           AI_GATEWAY_API_KEY: ${{ secrets.AI_GATEWAY_API_KEY_BUILD }}
           UPSTASH_REDIS_REST_URL: ${{ env.EVAL_PUBLISH == '1' && secrets.EVAL_PUBLISH_REDIS_REST_URL || '' }}
           UPSTASH_REDIS_REST_TOKEN: ${{ env.EVAL_PUBLISH == '1' && secrets.EVAL_PUBLISH_REDIS_REST_TOKEN || '' }}
+      - name: Show the new ask metrics on the live home (skipped without CRON_SECRET)
+        if: env.EVAL_PUBLISH == '1'
+        env:
+          CRON_SECRET: ${{ secrets.CRON_SECRET }}
+        run: |
+          if [ -z "$CRON_SECRET" ]; then
+            echo "::notice::CRON_SECRET is not set as a repository secret, so the live home shows the new ask metrics at its next daily revalidation. Add it (same value as Vercel) to show them right away."
+            exit 0
+          fi
+          headers="$RUNNER_TEMP/auth-header"
+          body="$RUNNER_TEMP/response-body"
+          (umask 077; printf 'Authorization: Bearer %s\n' "$CRON_SECRET" > "$headers")
+          status=$(curl --silent --show-error --max-time 30 \
+            --request POST --header "@$headers" \
+            --output "$body" --write-out '%{http_code}' \
+            "https://www.erikunha.dev/api/measured-revalidate?target=ask") || status="000"
+          echo "measured-revalidate (ask): HTTP $status"
+          head -c 2000 "$body" 2>/dev/null || true
+          echo
+          rm -f "$headers" "$body"
+          case "$status" in
+            2??) ;;
+            *) echo "::warning::measured-revalidate answered HTTP $status; the published eval stands and the home shows it at its next daily revalidation";;
+          esac
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: always()
         with:
