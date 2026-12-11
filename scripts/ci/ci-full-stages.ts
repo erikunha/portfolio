@@ -465,8 +465,8 @@ export const NOT_RUN: readonly Exclusion[] = [
   },
   {
     id: 'ai-eval',
-    job: 'ai-eval',
-    reason: 'spends model gateway credits and runs only for a PR labelled ai-eval',
+    reason:
+      'ai-eval.yml spends model gateway credits for an open PR labelled ai-eval, once per LLM content',
   },
   {
     id: 'ask:eval',
