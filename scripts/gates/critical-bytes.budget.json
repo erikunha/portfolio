@@ -1,0 +1,114 @@
+{
+  "/": {
+    "documentRounds": 1,
+    "cssRounds": 0
+  },
+  "/cv": {
+    "documentRounds": 1,
+    "cssRounds": 0
+  },
+  "/design-system": {
+    "documentRounds": 1,
+    "cssRounds": 0
+  },
+  "/design-system/changelog": {
+    "documentRounds": 1,
+    "cssRounds": 0
+  },
+  "/design-system/components": {
+    "documentRounds": 1,
+    "cssRounds": 0
+  },
+  "/design-system/enforcement": {
+    "documentRounds": 1,
+    "cssRounds": 0
+  },
+  "/design-system/foundations/colors": {
+    "documentRounds": 1,
+    "cssRounds": 0
+  },
+  "/design-system/foundations/spacing-borders": {
+    "documentRounds": 1,
+    "cssRounds": 0
+  },
+  "/design-system/foundations/typography": {
+    "documentRounds": 1,
+    "cssRounds": 0
+  },
+  "/design-system/primitives/badge": {
+    "documentRounds": 1,
+    "cssRounds": 0
+  },
+  "/design-system/primitives/brand-icon": {
+    "documentRounds": 1,
+    "cssRounds": 0
+  },
+  "/design-system/primitives/button": {
+    "documentRounds": 1,
+    "cssRounds": 0
+  },
+  "/design-system/primitives/cmd-line": {
+    "documentRounds": 1,
+    "cssRounds": 0
+  },
+  "/design-system/primitives/copybutton": {
+    "documentRounds": 1,
+    "cssRounds": 0
+  },
+  "/design-system/primitives/field": {
+    "documentRounds": 1,
+    "cssRounds": 0
+  },
+  "/design-system/primitives/kbd-key": {
+    "documentRounds": 1,
+    "cssRounds": 0
+  },
+  "/design-system/primitives/nav-item": {
+    "documentRounds": 1,
+    "cssRounds": 0
+  },
+  "/design-system/primitives/panel": {
+    "documentRounds": 1,
+    "cssRounds": 0
+  },
+  "/design-system/primitives/stat-tile": {
+    "documentRounds": 1,
+    "cssRounds": 0
+  },
+  "/design-system/primitives/terminal-panel": {
+    "documentRounds": 1,
+    "cssRounds": 0
+  },
+  "/design-system/primitives/window-chrome": {
+    "documentRounds": 1,
+    "cssRounds": 0
+  },
+  "/design-system/tokens": {
+    "documentRounds": 1,
+    "cssRounds": 0
+  },
+  "/links": {
+    "documentRounds": 1,
+    "cssRounds": 0
+  },
+  "/links/en": {
+    "documentRounds": 1,
+    "cssRounds": 0
+  },
+  "/pt": {
+    "documentRounds": 1,
+    "cssRounds": 0
+  },
+  "/pt/cv": {
+    "documentRounds": 1,
+    "cssRounds": 0
+  },
+  "/pt/summary": {
+    "documentRounds": 1,
+    "cssRounds": 0
+  },
+  "/summary": {
+    "documentRounds": 1,
+    "cssRounds": 0
+  }
+}
