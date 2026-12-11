@@ -327,6 +327,11 @@ export const STAGES: readonly Stage[] = [
     'tsx',
     'scripts/gates/check-route-js.ts',
   ]),
+  plain('critical-bytes', 'Critical-path bytes gate', ['build'], 'pnpm', [
+    'exec',
+    'tsx',
+    'scripts/gates/critical-bytes.ts',
+  ]),
   playwright(
     'a11y',
     'Accessibility scan (tests/a11y)',
