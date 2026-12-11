@@ -62,8 +62,8 @@ describe('detect-changes manifest', () => {
     expect(UI_PATHS).toContain(path);
   });
 
-  it('arms ai for the workflow that defines the ai-eval job', () => {
-    expect(AI_PATHS).toContain('.github/workflows/ci.yml');
+  it('arms ai for the workflow that runs the eval', () => {
+    expect(AI_PATHS).toContain('.github/workflows/ai-eval.yml');
   });
 
   it('arms the ui gates for a Playwright e2e spec through its own entry', () => {
