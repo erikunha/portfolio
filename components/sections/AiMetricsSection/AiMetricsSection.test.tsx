@@ -314,11 +314,9 @@ describe('AiMetricsSection: error box', () => {
     return new DOMParser().parseFromString(await renderData(locale), 'text/html');
   };
 
-  it('offers RETRY as a plain link that reloads the section, with no script or button', async () => {
+  it('offers no retry control, since a reload serves the same cached page', async () => {
     const doc = await failed();
-    const retry = doc.querySelector('.measured-error a.measured-retry');
-    expect(retry?.textContent).toBe('[ RETRY ]');
-    expect(retry?.getAttribute('href')).toMatch(/^\?.+#sec-live-metrics$/);
+    expect(doc.querySelector('.measured-error a')).toBeNull();
     expect(doc.querySelector('.measured-error button')).toBeNull();
     expect(doc.querySelector('script')).toBeNull();
   });
@@ -328,8 +326,7 @@ describe('AiMetricsSection: error box', () => {
     const box = doc.querySelector('.measured-error');
     expect(box?.getAttribute('role')).toBe('alert');
     expect(box?.querySelector('strong')?.textContent).toBe('! eval results unavailable');
-    expect(box?.querySelector('.measured-retry')).not.toBeNull();
-    expect(Array.from(box?.children ?? [], (child) => child.tagName)).toEqual(['STRONG', 'P', 'A']);
+    expect(Array.from(box?.children ?? [], (child) => child.tagName)).toEqual(['STRONG', 'P']);
   });
 
   it('speaks Portuguese on the pt site', async () => {
@@ -337,17 +334,14 @@ describe('AiMetricsSection: error box', () => {
     expect(doc.querySelector('.measured-error strong')?.textContent).toBe(
       '! resultados do eval indisponíveis',
     );
-    expect(doc.querySelector('.measured-retry')?.textContent).toBe('[ TENTAR ]');
   });
 
-  it('draws the box in full lime and keeps the retry target at least 44px tall', () => {
-    // behavioral-test-allow: border color and target size live in the shipped stylesheet; jsdom has no layout engine
+  it('draws the box in full lime', () => {
+    // behavioral-test-allow: border color lives in the shipped stylesheet; jsdom has no layout engine
     const stylesheet = parse(readComponentsCss());
     const box = rulesWithSelector(stylesheet, '.measured-error');
     expect(box.map((rule) => declValue(rule, 'border'))).toContain(
       'var(--border-width) solid var(--color-accent)',
     );
-    const retry = rulesWithSelector(stylesheet, '.measured-retry');
-    expect(retry.map((rule) => declValue(rule, 'min-height'))).toContain('var(--spacing-target)');
   });
 });

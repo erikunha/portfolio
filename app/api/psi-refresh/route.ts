@@ -15,7 +15,7 @@ const PSI_CONSEC_TTL_S = 604_800;
 const PSI_ALERT_THRESHOLD = 3;
 const RESEND_ALERT_TIMEOUT_MS = 5_000;
 const PSI_ALERT_FROM = 'alerts@erikunha.dev';
-const EXPIRE_NOW = { expire: 0 } as const;
+const REVALIDATE_PROFILE = 'max';
 
 export const maxDuration = 60;
 
@@ -109,7 +109,7 @@ export async function GET(req: NextRequest): Promise<Response> {
   }
 
   if (anySucceeded) {
-    revalidateTag(PSI_SCORES_CACHE_TAG, EXPIRE_NOW);
+    revalidateTag(PSI_SCORES_CACHE_TAG, REVALIDATE_PROFILE);
     try {
       await getRedis().set('meta:psi-last-run', new Date().toISOString());
     } catch (redisErr) {

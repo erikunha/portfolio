@@ -28,11 +28,11 @@ A fresh health response describes the refresh timestamp. It does not prove both 
 
 ## The mixer ships both variants to every visitor
 
-The home is static, so the mixer cannot be picked per request: both variants are in the HTML and CSS shows the phone mix under `(pointer: coarse)` below 48rem. The hidden variant still costs HTML bytes, and the desktop islands hydrate on a phone that never shows them. A touch tablet at 768px or wider gets the desktop table. `tests/e2e/mixer-mobile.spec.ts` holds the selection per viewport and `tests/e2e/module-estimate-drift.spec.ts` holds the `#sec-guitar` estimate for both pointers at every width.
+The home is static, so the mixer cannot be picked per request: both variants are in the HTML and CSS shows the phone mix under `(pointer: coarse)` below 48rem. The hidden variant still costs HTML bytes, and the desktop islands hydrate on a phone that never shows them. A touch tablet or a phone in landscape at 768px or wider gets the desktop table. `tests/e2e/mixer-mobile.spec.ts` holds the selection per viewport and `tests/e2e/module-estimate-drift.spec.ts` holds the `#sec-guitar` estimate for both pointers at every width.
 
 ## The Measured blocks can be a day old
 
-`AiMetricsData` and `PerfData` are read while the page renders and kept for a day after a good read. A new ask eval (`scripts/eval/ask-eval.ts` writes Redis with no revalidation call) appears at the next daily revalidation; the PSI cron expires its tag at once. The ask stale label and the Lighthouse stale age are computed when the page renders, so they can lag by up to a day. The RETRY link on the ask error box reloads the cached page; a failed read is retried by the minutes cache life, not by the link.
+`AiMetricsData` and `PerfData` are read while the page renders and kept for a day after a good read. A new ask eval (`scripts/eval/ask-eval.ts` writes Redis with no revalidation call) appears at the next daily revalidation; the PSI cron marks its tag stale, served at once while it refreshes. The ask stale label and the Lighthouse stale age are computed when the page renders, so they can lag by up to a day. The ask error box has no retry link; a failed read is retried by the minutes cache life.
 
 ## Review and quality checks differ in how they run
 

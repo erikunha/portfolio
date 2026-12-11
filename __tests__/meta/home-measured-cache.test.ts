@@ -156,7 +156,7 @@ describe('the PSI cron expires the cached Lighthouse block only after it stored 
   it.each([
     ['both strategies refreshed', [FRESH_SCORES, FRESH_SCORES]],
     ['one strategy refreshed', [FRESH_SCORES, new Error('mobile PSI failed')]],
-  ] as const)('expires the Lighthouse tag at once when %s', async (_name, outcomes) => {
+  ] as const)('marks the Lighthouse tag stale when %s', async (_name, outcomes) => {
     for (const outcome of outcomes) {
       if (outcome instanceof Error) mocks.refreshScores.mockRejectedValueOnce(outcome);
       else mocks.refreshScores.mockResolvedValueOnce(outcome);
@@ -165,7 +165,7 @@ describe('the PSI cron expires the cached Lighthouse block only after it stored 
     await readPerf();
     const [perfTag] = tags();
     await runCron();
-    expect(mocks.revalidateTag.mock.calls).toEqual([[perfTag, { expire: 0 }]]);
+    expect(mocks.revalidateTag.mock.calls).toEqual([[perfTag, 'max']]);
   });
 
   it('leaves the cached Lighthouse block alone when no strategy stored scores', async () => {

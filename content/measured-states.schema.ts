@@ -11,7 +11,6 @@ export const MeasuredStatesSchema = z.object({
     heading: text,
     timeoutBody: text.refine((value) => value.includes(ERROR_SECONDS_TOKEN)),
     unreadableBody: text,
-    retry: text,
   }),
   perfStale: z.object({
     note: text.refine(

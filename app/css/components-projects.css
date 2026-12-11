@@ -357,16 +357,6 @@
     font-weight: 700;
   }
 
-  .measured-retry {
-    display: inline-flex;
-    align-items: center;
-    min-height: var(--spacing-target);
-    color: var(--color-accent);
-    font-weight: 700;
-    text-decoration: underline;
-    text-underline-offset: var(--spacing-1);
-  }
-
   .measured-tile[data-placeholder] {
     border-style: dashed;
   }

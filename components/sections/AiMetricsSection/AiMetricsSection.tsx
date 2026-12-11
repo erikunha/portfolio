@@ -41,8 +41,6 @@ const formatMetricFor = (content: Measured) => ({
   costPerAnswer: cost(content),
 });
 
-const RETRY_HREF = '?retry=1#sec-live-metrics';
-
 const ASK_FAILURE = { timeout: 'timeout', unreadable: 'unreadable' } as const;
 type AskFailure = (typeof ASK_FAILURE)[keyof typeof ASK_FAILURE];
 
@@ -62,9 +60,6 @@ function AskError({ locale, failure }: { locale: SiteLocale; failure: AskFailure
             )
           : askError.unreadableBody}
       </p>
-      <a className="measured-retry" href={RETRY_HREF}>
-        {askError.retry}
-      </a>
     </div>
   );
 }
