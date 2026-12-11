@@ -119,7 +119,7 @@ describe('every ci.yml job is run or declared not-run', () => {
       expect(declared.get(id)?.reason.length ?? 0, id).toBeGreaterThan(10);
     }
     expect(declared.get('ci-gate')?.job).toBe('ci-gate');
-    expect(declared.get('ai-eval')?.job).toBe('ai-eval');
+    expect(declared.get('ai-eval')?.job).toBeUndefined();
   });
 
   it('never gives a paid eval a stage', () => {

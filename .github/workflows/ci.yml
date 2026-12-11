@@ -512,37 +512,6 @@ jobs:
           EVENT_NAME: ${{ github.event_name }}
         run: node scripts/ci/detect-changes.ts
 
-  ai-eval:
-    runs-on: ubuntu-24.04
-    timeout-minutes: 15
-    # Opt-in: the run spends Gateway credits, so it fires only for a PR that
-    # carries the ai-eval label. The label is on the pull_request event payload,
-    # so no extra permission is needed to read it. The standing coverage is the
-    # weekly ask-eval workflow on main (ask-eval.yml); a PR that wants the gate
-    # before merge gets it by labelling the PR, and a skipped job does not fail
-    # the ci-gate.
-    if: |
-      always()
-      && (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository)
-      && github.actor != 'dependabot[bot]'
-      && needs.detect-changes.outputs.ai == 'true'
-      && contains(github.event.pull_request.labels.*.name, 'ai-eval')
-      && !contains(needs.*.result, 'failure')
-      && !contains(needs.*.result, 'cancelled')
-    needs: [detect-changes, quality-fast, typecheck, test]
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - uses: ./.github/actions/setup
-      - name: AI eval suite
-        run: pnpm ask:eval
-        env:
-          AI_GATEWAY_API_KEY: ${{ secrets.AI_GATEWAY_API_KEY_BUILD }}
-      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        if: always()
-        with:
-          name: ask-eval-result
-          path: ask-eval-result.json
-
   e2e-visual-chromium:
     runs-on: ubuntu-24.04
     container:
@@ -630,7 +599,6 @@ jobs:
         performance,
         e2e-functional,
         e2e-visual-chromium,
-        ai-eval,
         semgrep,
         gitleaks,
       ]

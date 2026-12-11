@@ -7,7 +7,12 @@ const SOURCE_FILE = /\.tsx?$/;
 const TEST_FILE = /\.(?:test|spec)\.tsx?$/;
 const TEST_DIRECTORIES: ReadonlySet<string> = new Set(['__tests__']);
 
-const AI_ENTRY_POINTS: readonly string[] = ['app/api/ask/route.ts', 'scripts/eval/ask-eval.ts'];
+const AI_ENTRY_POINTS: readonly string[] = [
+  'app/api/ask/route.ts',
+  'scripts/eval/ask-eval.ts',
+  'components/client/InteractiveShell/ask-request.ts',
+  'components/client/InteractiveShell/useAskStream.ts',
+];
 
 const AI_OWNED_DIRECTORIES: readonly string[] = [
   'app/api/ask/',
@@ -19,8 +24,9 @@ const AI_OWNED_DIRECTORIES: readonly string[] = [
 
 export const AI_MANUAL_PATHS: readonly string[] = [
   ...AI_OWNED_DIRECTORIES,
+  'components/client/InteractiveShell/',
   '__tests__/ask/',
-  '.github/workflows/ci.yml',
+  '.github/workflows/ai-eval.yml',
 ];
 
 function sourceFilesUnder(directory: string): string[] {
@@ -124,6 +130,7 @@ export const IGNORED_PATHS: readonly string[] = [
   'vitest.config.ts',
   'scripts/__tests__/',
   'scripts/lib/',
+  'scripts/ci/ai-eval-hash.ts',
   'scripts/ci/ci-full-linux.ts',
   'scripts/ci/ci-full-run.ts',
   'scripts/ci/ci-full-stages.ts',

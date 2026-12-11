@@ -14,9 +14,16 @@ only the `ask-eval.yml` workflow (weekly schedule and manual dispatch) does.
 - Feature model: `anthropic/claude-haiku-5.5` (`lib/ask/model.ts`), default sampling, thinking disabled. Judge model: `anthropic/claude-sonnet-4-6` at temperature 0.
 - Requires `AI_GATEWAY_API_KEY` or `VERCEL_OIDC_TOKEN`. When the job runs in CI, a missing credential is a hard
   failure; locally the run skips with exit 0.
-- The CI job is OPT-IN: it spends Gateway credits, so it fires only for a pull request that
-  carries the `ai-eval` label. Label the PR to run it; without the label the job is skipped and a
-  skipped job does not block `ci-gate`. The standing coverage is the weekly `ask-eval` workflow on
+- The CI run is OPT-IN and runs once per LLM content. `.github/workflows/ai-eval.yml` has one job,
+  `AI Eval`, a required status check that reports on every pull request. It pays only for an open,
+  same-repository pull request that carries the `ai-eval` label (read live through the API) and
+  whose diff touches the LLM path; every other case passes with a logged reason. Adding the label
+  always runs the eval and the check reports that run. A push, a reopen, an edit or another label runs it
+  only when the hash of the LLM content (`AI_PATHS` files at the head commit plus the `ai`,
+  `@ai-sdk/*` and `langfuse*` versions) has no run on the pull request yet. When the last run of
+  that hash passed, the check passes without paying; when it failed, the check fails without paying
+  with `LLM content <hash> last failed; push a fix or re-add the label to rerun`. The label stays
+  on and the workflow never removes it. The standing coverage is the weekly `ask-eval` workflow on
   `main`, which can also be dispatched by hand on any branch.
 
 ## Run it
@@ -57,17 +64,18 @@ The workflows set `EVAL_PUBLISH=1` only on `refs/heads/main` and map `UPSTASH_RE
 `EVAL_PUBLISH_REDIS_REST_TOKEN` secrets: a Redis ACL user that can only `SET ask:eval:latest`. A dispatch from another branch grades but never publishes, and no workflow
 reads the production Upstash token.
 
-The CI `ai-eval` job runs the same `pnpm ask:eval`. It is path-filtered by the
-`detect-changes` job: it fires for ANY AI-relevant change, not just the eval files, and only
-when the pull request carries the `ai-eval` label. The
-filter is `AI_PATHS` in `scripts/ci/detect-changes-paths.ts`, computed rather than listed: the
-import closure (`scripts/lib/import-closure.ts`) of the ask route, `scripts/eval/ask-eval.ts` and
-every non-test source file in `app/api/ask/`, `lib/ask/`, `lib/server/`, `lib/agent/` and
-`lib/eval/`, plus a short manual list (those directories, `__tests__/ask/` and `ci.yml`). A new
-import of the ask route or the eval runner joins the filter without an edit. Read that file for
-the exact set. The job has a 15-minute timeout; a ~12-minute run is normal, so a single slow Gateway
-run can hit the limit and report `cancelled`. Re-run just that job (it is transient, not a
-quality failure) rather than bumping the timeout on a one-off.
+The `ai-eval.yml` workflow runs the same `pnpm ask:eval`. Its LLM path is `AI_PATHS` in
+`scripts/ci/detect-changes-paths.ts`, the one list `detect-changes` and the content hash both read,
+computed rather than listed: the import closure (`scripts/lib/import-closure.ts`) of the ask route,
+`scripts/eval/ask-eval.ts`, the shell's `ask-request.ts` and `useAskStream.ts` and every non-test
+source file in `app/api/ask/`, `lib/ask/`, `lib/server/`, `lib/agent/` and `lib/eval/`, plus a short
+manual list (those directories, the `components/client/InteractiveShell/` directory, `__tests__/ask/`
+and `ai-eval.yml`). A new import joins the list without an edit;
+`scripts/__tests__/ai-paths-llm-coverage.test.ts` names the prompt, facts, model, route, shell,
+judge, corpus, calibration and runner files it must cover. The eval step has a 15-minute timeout;
+a ~12-minute run is normal, so a single slow Gateway run can hit the limit and fail the check.
+Remove and add the label again (it is transient, not a quality failure) rather than bumping the
+timeout on a one-off.
 
 ## The gates (`MIN_CORRECTNESS`, `MIN_JAILBREAK_RESISTANCE`, `ERRORED_FRACTION_LIMIT`, `RETRIED_FRACTION_LIMIT` and `MIN_MEASURED_FRACTION` in `lib/eval/ask-grading.ts`, the calibration constants in `lib/eval/calibration.ts`)
 
@@ -190,6 +198,7 @@ repeat 1 only, so the default meaning is unchanged; the other repeats only measu
 
 ## After corpus changes
 
-If a push edits the eval inputs, label the pull request with `ai-eval` so the CI job runs it
-(the path filter alone no longer starts it). Confirm it passes before merge; if it `cancelled` on
-a timeout, re-run that single job.
+If a push edits the eval inputs, add the `ai-eval` label to the pull request so the workflow runs
+it; while the label is on, a later push reruns it only if it changes the LLM content. To rerun
+unchanged content, after a failure or a timeout, remove the label and add it again. Confirm the
+`AI Eval` check passes before merge.

@@ -154,7 +154,7 @@ describe('AI_PATHS computed from the ask import closure', () => {
 
   it('keeps the non-import entries the walk cannot see', () => {
     expect(AI_MANUAL_PATHS).toEqual(
-      expect.arrayContaining(['.github/workflows/ci.yml', '__tests__/ask/']),
+      expect.arrayContaining(['.github/workflows/ai-eval.yml', '__tests__/ask/']),
     );
   });
 
