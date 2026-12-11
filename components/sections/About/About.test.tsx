@@ -6,6 +6,8 @@ import { profile } from '@/content/profile';
 import { SITE_LOCALE } from '@/content/site-locale';
 import { About } from './About';
 
+const INDENT_UNIT = 2;
+
 afterEach(() => {
   vi.unstubAllGlobals();
 });
@@ -154,7 +156,7 @@ describe('About r106 composition', () => {
     const { container } = render(<About locale={SITE_LOCALE.en} />);
     const lines = [...container.querySelectorAll('.ab-code .ab-line')].map((line) => ({
       text: line.textContent,
-      level: Number(line.getAttribute('data-level') ?? 0),
+      level: Number((line as HTMLElement).style.getPropertyValue('--ab-indent') || 0) / INDENT_UNIT,
     }));
     const levelOf = (text: string) => lines.find((line) => line.text?.trim() === text)?.level;
     expect(levelOf('const backoff = base * 2 ** attempt;')).toBe(3);

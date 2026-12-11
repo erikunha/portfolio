@@ -13,9 +13,11 @@ import {
 import { SITE_LOCALE } from '@/content/site-locale';
 import {
   formatDecision,
+  formatLinks,
   formatProjects,
   formatStory,
   formatUnknowns,
+  formatWebsite,
 } from '@/lib/ask/ask-fact-format';
 import { formatCredentialLine, formatEducationLine } from '@/lib/ask/education-format';
 import { formatEmploymentContext, formatEmploymentHighlights } from '@/lib/ask/employment-format';
@@ -76,5 +78,8 @@ export function buildJudgeFactSheet(today: Date): string {
     'Education:',
     ...schooling,
     `Languages: ${profileLanguageLine}`,
+    formatWebsite(),
+    'Links (public pages and code):',
+    formatLinks(),
   ].join('\n');
 }

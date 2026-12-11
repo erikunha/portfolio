@@ -1,6 +1,6 @@
 import { FACT_SEPARATOR } from './fact-separator';
 import { perfReceipts } from './perf-receipts';
-import { PROFILE_TITLE } from './profile-title';
+import { PROFILE_TITLE, PROFILE_TITLE_PT } from './profile-title';
 import { ContextFactsSchema, type Profile, ProfileSchema } from './schemas';
 import { SITE_LOCALE, type SiteLocale } from './site-locale';
 import { social } from './social';
@@ -128,7 +128,7 @@ export type ProfilePresentation = {
 
 const presentation = (locale: SiteLocale): ProfilePresentation => {
   const pt = locale === SITE_LOCALE.pt;
-  const title = pt ? 'Engenheiro de Software Sênior' : profile.title;
+  const title = pt ? PROFILE_TITLE_PT : profile.title;
   const country = pt ? 'Brasil' : profile.country;
   const availability = pt ? LOGISTICS_PT : profile.availability;
   const employerContextFacts = pt
