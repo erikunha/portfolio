@@ -34,9 +34,9 @@ const experienceDetailEn: Record<string, ExperienceDetail> = {
       'Built a 12-agent AI-assisted engineering system on GitHub Copilot for code generation, review, debugging, testing and architectural validation',
     ],
   },
-  'career/forward-deployed-engineer': {
+  'career/confidential': {
     context:
-      'Forward-deployed engineering on an equipment maintenance platform: service orders and field service, with specialist scheduling, field visits and parts collection.',
+      'Built an equipment maintenance platform: service orders and field service, with specialist scheduling, field visits and parts collection.',
     highlights: [
       'Rebuilt an equipment maintenance platform as an Angular progressive web app in an Nx monorepo, replacing a legacy tool with layered domain, data, infrastructure and presentation code, so the rules for service orders, specialist schedules and field visits stayed free of framework code, on Angular 17 to 19 with TypeScript 5, RxJS, PrimeNG, Chart.js and WebSocket (STOMP/SockJS)',
       'Built specialist visit scheduling on Bryntum Scheduler, FullCalendar and the Google Maps API with travel-time checks, plus a 29-permission role-based access control (RBAC) model and an HTTP interceptor that retries with backoff and de-duplicates in-flight requests',
@@ -80,7 +80,7 @@ const experienceDetailEn: Record<string, ExperienceDetail> = {
   'career/venturus': {
     highlights: [
       "Replaced a toll-road concession's spreadsheet billing with an Angular workflow: CSV import and export in TypeScript, row-by-row validation before saving, and a monthly close that locked edits and totalled gross revenue, equivalent vehicles and average tariff",
-      "Built CGO Assessoria's customs-compliance platform end to end, an Angular frontend over an Express REST API on PostgreSQL, cutting its reporting API from about 40s to under 1s and other endpoints from 2s to 200ms, in Angular 8 with TypeScript, RxJS, Node.js, Express, PostgreSQL, MongoDB, Pug, Docker Compose and JWT",
+      "Built CGO Assessoria's customs-compliance platform end to end, an Angular frontend over an Express REST API on PostgreSQL, cutting its reporting API from about 40s to under 2s and other endpoints from 2s to 200ms, in Angular 8 with TypeScript, RxJS, Node.js, Express, PostgreSQL, MongoDB, Pug, Docker Compose and JWT",
       'Built the API layer with input validation, central error middleware and paginated listings, with multi-step writes in database transactions and API integration tests',
       'Traced the slow Node.js reporting endpoint to how the ORM built its queries and fixed it by rewriting the queries and adding PostgreSQL indexes, instead of caching a slow read',
       'Migrated document-heavy workloads from MongoDB to relational PostgreSQL tables through a Node.js ETL pipeline that transformed and validated each record, validating the cutover by matching row counts and reports, with MongoDB read-only as the rollback path',
@@ -125,9 +125,9 @@ const experienceDetailPt: Record<string, ExperienceDetail> = {
       'Construí um sistema de engenharia assistido por IA com 12 agentes no GitHub Copilot, para geração de código, revisão, depuração, testes e validação de arquitetura',
     ],
   },
-  'career/forward-deployed-engineer': {
+  'career/confidential': {
     context:
-      'Engenharia implantada em uma plataforma de manutenção de equipamentos: ordens de serviço e serviço em campo, com agendamento de especialistas, visitas de campo e coleta de peças.',
+      'Construí uma plataforma de manutenção de equipamentos: ordens de serviço e serviço em campo, com agendamento de especialistas, visitas de campo e coleta de peças.',
     highlights: [
       'Reconstruí uma plataforma de manutenção de equipamentos como um progressive web app Angular em um monorepo Nx, substituindo uma ferramenta legada por código em camadas de domínio, dados, infraestrutura e apresentação, para que as regras de ordens de serviço, agendas de especialistas e visitas de campo ficassem livres de código de framework, em Angular 17 a 19 com TypeScript 5, RxJS, PrimeNG, Chart.js e WebSocket (STOMP/SockJS)',
       'Construí o agendamento de visitas de especialistas em Bryntum Scheduler, FullCalendar e a API do Google Maps com checagem de tempo de deslocamento, além de um modelo de controle de acesso baseado em papéis (RBAC) com 29 permissões e um interceptor HTTP que refaz tentativas com backoff e elimina requisições duplicadas em andamento',
@@ -171,7 +171,7 @@ const experienceDetailPt: Record<string, ExperienceDetail> = {
   'career/venturus': {
     highlights: [
       'Substituí o faturamento em planilhas de uma concessão de rodovia por um fluxo em Angular: importação e exportação de CSV em TypeScript, validação linha a linha antes de salvar e um fechamento mensal que travava edições e totalizava receita bruta, veículos equivalentes e tarifa média',
-      'Construí de ponta a ponta a plataforma de conformidade aduaneira da CGO Assessoria, um frontend Angular sobre uma API REST em Express com PostgreSQL, reduzindo a API de relatórios de cerca de 40s para menos de 1s e outros endpoints de 2s para 200ms, em Angular 8 com TypeScript, RxJS, Node.js, Express, PostgreSQL, MongoDB, Pug, Docker Compose e JWT',
+      'Construí de ponta a ponta a plataforma de conformidade aduaneira da CGO Assessoria, um frontend Angular sobre uma API REST em Express com PostgreSQL, reduzindo a API de relatórios de cerca de 40s para menos de 2s e outros endpoints de 2s para 200ms, em Angular 8 com TypeScript, RxJS, Node.js, Express, PostgreSQL, MongoDB, Pug, Docker Compose e JWT',
       'Construí a camada de API com validação de entrada, middleware central de erros e listagens paginadas, com escritas em várias etapas dentro de transações de banco e testes de integração da API',
       'Rastreei o endpoint lento de relatórios em Node.js até a forma como o ORM montava as queries e o corrigi reescrevendo as queries e criando índices no PostgreSQL, em vez de colocar em cache uma leitura lenta',
       'Migrei cargas com muitos documentos do MongoDB para tabelas relacionais no PostgreSQL com um pipeline ETL em Node.js que transformava e validava cada registro, conferindo a virada por contagens de linhas e relatórios, com o MongoDB em somente leitura como caminho de rollback',

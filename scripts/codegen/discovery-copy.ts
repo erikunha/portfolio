@@ -44,7 +44,7 @@ export const AI_ENGINEERING_LINES: readonly string[] = [
   '  (github.com/erikunha/vault-of-loci)',
   '',
   'Keywords: LLM Systems · LLM Evaluation · LLM-as-Judge · Agents · Multi-Agent Orchestration ·',
-  'Model Context Protocol (MCP) · Guardrails · Prompt-Injection Defense · Anthropic Claude ·',
+  'Model Context Protocol (MCP) · RAG · Prompt-Injection Defense · Anthropic Claude ·',
   'Structured Output · Prompt Caching · Streaming LLM · LLM Cost Optimization',
 ];
 
@@ -54,7 +54,7 @@ export const FULL_STACK_LINES: readonly string[] = [
   '- Raylu: Fastify and TypeORM changes on PostgreSQL, a hand-written migration with a rehearsed',
   "  backfill and tested rollback, and an EXISTS-subquery team filter that took one owner's",
   '  matches from 14 to the correct 75',
-  '- Venturus: reporting API on Express and PostgreSQL cut from about 40s to under 1s by',
+  '- Venturus: reporting API on Express and PostgreSQL cut from about 40s to under 2s by',
   '  rewriting the ORM queries and adding indexes, plus a MongoDB to PostgreSQL migration through',
   '  a Node.js ETL pipeline',
   '- MB Labs: Node.js and Express API on MS SQL Server, idempotent webhook ingestion on the',
@@ -65,7 +65,7 @@ export const FULL_STACK_LINES: readonly string[] = [
 ];
 
 export const IMPACT_LINES: readonly string[] = [
-  '- -97.5% API latency: reporting endpoints from ~40s → <1s (query + indexing)',
+  '- -95% API latency: reporting endpoints from ~40s → <2s (query + indexing)',
   '- -98% CSS bundle reduction (Confidential)',
   '- -52% Time to Interactive improvement (Confidential)',
   '- -33% JavaScript bundle reduction (Confidential)',
@@ -98,7 +98,7 @@ export const SKILLS_LINES: readonly string[] = [
   'Architecture: Nx Monorepo ·',
   'Component-Driven Architecture · Reactive Architecture',
   '',
-  'Cloud & DevOps: AWS (S3 · CloudFront · EC2 · RDS · CodePipeline · CodeBuild) ·',
+  'Cloud & DevOps: AWS (S3 · CloudFront · EC2 · RDS) ·',
   'Docker · NGINX · Vercel · Sentry · GitHub Actions · Jenkins · CI/CD',
   '',
   'Data: PostgreSQL · MongoDB · Redis · MS SQL Server',
@@ -195,7 +195,7 @@ export const SUMMARY_LEAD_LINES: readonly string[] = [
 ];
 
 export const AVAILABILITY_FOCUS =
-  'GenAI, AI-native products, LLM systems and agents (evals, guardrails, MCP)';
+  'GenAI, AI-native products, LLM systems and agents (evals, RAG, MCP)';
 
 export const MANIFEST_COMMENT =
   'Bespoke manifest. The shape of this file (schemaVersion, endpoints, profiles, mcp) is custom to erikunha.dev. There is no published .well-known/agent.json standard it conforms to, so `schemaVersion` is a self-versioning date, not a reference to an external schema. Same posture as the custom `@type: HiringProfile` contract in lib/hiring-profile.ts.';

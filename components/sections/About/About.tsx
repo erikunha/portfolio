@@ -1,6 +1,7 @@
 import { ExternalLink } from '@/components/ExternalLink';
 import { aboutContent } from '@/content/about';
 import { responsibilities } from '@/content/responsibilities';
+import type { AboutContent } from '@/content/schemas';
 import { SCROLL_REGION_LABELS } from '@/content/section-labels';
 import { SITE_LOCALE, type SiteLocale } from '@/content/site-locale';
 import { Panel } from '@/design-system';
@@ -11,6 +12,46 @@ import { KeepTail } from '../../KeepTail';
 
 const FIRST_LINE_NUMBER = 1;
 const CODE_SAMPLE_LOCALE = SITE_LOCALE.en;
+const LINE_BREAK = '\n';
+const INDENT_UNIT = 2;
+
+type CodeToken = AboutContent['code']['tokens'][number];
+
+interface CodeSegment {
+  key: string;
+  text: string;
+  className: string;
+}
+
+interface CodeLine {
+  key: number;
+  level: number;
+  segments: CodeSegment[];
+}
+
+function toCodeLines(tokens: readonly CodeToken[]): CodeLine[] {
+  const lines: CodeSegment[][] = [[]];
+  for (const token of tokens) {
+    token.text.split(LINE_BREAK).forEach((piece, index) => {
+      if (index > 0) lines.push([]);
+      if (piece) {
+        lines[lines.length - 1]?.push({
+          key: `${token.id}-${index}`,
+          text: piece,
+          className: token.className,
+        });
+      }
+    });
+  }
+  return lines.map((segments, key) => {
+    const text = segments.map((segment) => segment.text).join('');
+    return {
+      key,
+      level: Math.floor((text.length - text.trimStart().length) / INDENT_UNIT),
+      segments,
+    };
+  });
+}
 
 export function About({ locale }: { locale: SiteLocale }) {
   const c = aboutContent[locale];
@@ -148,9 +189,17 @@ export function About({ locale }: { locale: SiteLocale }) {
                   className="ab-body"
                   lang={locale === CODE_SAMPLE_LOCALE ? undefined : CODE_SAMPLE_LOCALE}
                 >
-                  {c.code.tokens.map((token) => (
-                    <span key={token.id} className={token.className}>
-                      {token.text}
+                  {toCodeLines(c.code.tokens).map((line) => (
+                    <span
+                      key={line.key}
+                      className="ab-line"
+                      data-level={line.level > 0 ? line.level : undefined}
+                    >
+                      {line.segments.map((segment) => (
+                        <span key={segment.key} className={segment.className}>
+                          {segment.text}
+                        </span>
+                      ))}
                     </span>
                   ))}
                 </pre>

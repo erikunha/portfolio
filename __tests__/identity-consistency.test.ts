@@ -47,8 +47,8 @@ const retiredMobileClaimSurfaces = (): Array<[string, string]> => [
   ['the ask system prompt', SYSTEM_TEXT],
 ];
 
-const CANONICAL_TITLE = 'Senior Full-Stack Engineer, AI Engineer';
-const CANONICAL_TITLE_PT = 'Engenheiro Full-Stack Sênior, Engenheiro de IA';
+const CANONICAL_TITLE = 'Senior Software Engineer';
+const CANONICAL_TITLE_PT = 'Engenheiro de Software Sênior';
 const RETIRED_TITLES = [
   'Senior Software Engineer · Full Stack',
   'Engenheiro de Software Sênior · Full Stack',
@@ -289,7 +289,7 @@ describe('identity is consistent across every gated surface', () => {
     const stale = surfaces.filter(([, text]) => /\bTorc\b/.test(text)).map(([s]) => s);
     expect(
       stale,
-      'the resume lists Raylu as an AI Product Engineer role with no contract intermediary',
+      'the resume lists Raylu as a Senior Software Engineer role with no contract intermediary',
     ).toEqual([]);
   });
 
@@ -412,7 +412,7 @@ describe('terminal redesign canonical facts', () => {
         entry.workMode,
       ]),
     ).toEqual([
-      ['Raylu', 'AI Product Engineer', '2026-06', null, 'New York, US', 'remote'],
+      ['Raylu', 'Senior Software Engineer', '2026-06', null, 'New York, US', 'remote'],
       ['Betsson Group', 'Senior Software Engineer', '2025-03', '2026-05', 'Malta', 'hybrid'],
       ['Confidential', 'Senior Software Engineer', '2023-03', '2025-03', 'Canada (Remote)', null],
       [

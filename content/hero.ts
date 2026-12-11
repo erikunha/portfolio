@@ -1,9 +1,9 @@
 import { OPENS_IN_NEW_TAB } from './company-link';
 import { FACT_SEPARATOR } from './fact-separator';
 import { HIRE_ACCESSIBLE_NAME, NAV_VOCABULARY } from './nav';
+import { perfReceipts } from './perf-receipts';
 import {
   localizeDecimals,
-  PROFILE_FACT,
   profile,
   profilePresentation,
   YEARS_OF_EXPERIENCE,
@@ -18,6 +18,12 @@ const EXTERNAL_PROTOCOL = 'https://';
 // The LLM judge of this site's CI eval harness, calibrated against human labels.
 // Published as the CI agreement floor in public/llms.txt and content/projects.ts.
 const LLM_JUDGE_AGREEMENT_FLOOR = '0.85';
+
+const receiptDelta = (locale: SiteLocale, metric: string): string => {
+  const delta = perfReceipts[locale].find((receipt) => receipt.metric === metric)?.delta;
+  if (!delta) throw new Error(`hero: perf receipt "${metric}" has no delta`);
+  return delta;
+};
 
 const heroContentFor = (locale: SiteLocale): HeroContent => {
   const pt = locale === SITE_LOCALE.pt;
@@ -44,14 +50,17 @@ const heroContentFor = (locale: SiteLocale): HeroContent => {
     })),
     stats: [
       {
-        value: pt ? 'US$ 500B+' : '$500B+',
-        label: pt ? 'Raylu, ativos de fundos' : 'Raylu fund assets',
+        value: '−49%',
+        label: 'LCP',
       },
       {
-        value: PROFILE_FACT.txPerYear,
-        label: pt ? 'tx/ano, Betsson' : 'tx/yr, Betsson',
+        value: receiptDelta(locale, 'CONVERSION'),
+        label: pt ? 'conversão do e-commerce' : 'e-commerce conversion',
       },
-      { value: '40s → <1s', label: pt ? 'API de relatórios, Venturus' : 'reporting API, Venturus' },
+      {
+        value: '40s → <2s',
+        label: pt ? 'tempo de consulta ao banco, −95%' : 'database query time, −95%',
+      },
       {
         value: localizeDecimals(LLM_JUDGE_AGREEMENT_FLOOR, locale),
         label: pt ? 'juiz LLM, piso de concordância' : 'LLM-judge minimum agreement',

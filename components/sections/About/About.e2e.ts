@@ -56,4 +56,25 @@ test.describe('About', () => {
     await expect(link).toHaveAttribute('target', '_blank');
     await expect(link).toHaveAttribute('rel', /noopener/);
   });
+
+  for (const width of [320, 375, 768, WIDTH.DESKTOP]) {
+    test(`the retry code wraps inside its panel at ${width}px without a sideways scroll`, async ({
+      page,
+    }) => {
+      await page.setViewportSize({ width, height: 900 });
+      await page.goto('/');
+      const region = page.locator('.ab-code-scroll');
+      await region.scrollIntoViewIfNeeded();
+      const fit = await region.evaluate((element) => ({
+        region: element.scrollWidth - element.clientWidth,
+        page: document.documentElement.scrollWidth - document.documentElement.clientWidth,
+      }));
+      expect(fit.region, 'the code region scrolls sideways').toBeLessThanOrEqual(0);
+      expect(fit.page, 'the page scrolls sideways').toBeLessThanOrEqual(0);
+      await expect(region, 'the labelled region stays a keyboard tab stop').toHaveAttribute(
+        'tabindex',
+        '0',
+      );
+    });
+  }
 });

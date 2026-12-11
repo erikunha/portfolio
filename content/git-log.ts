@@ -25,7 +25,7 @@ const gitLogFor = (locale: SiteLocale): GitCommit[] => {
       type: 'career',
       company: profile.currentEmployer.name,
       companyUrl: profile.currentEmployer.url,
-      role: pt ? 'Engenheiro de Produto de IA' : 'AI Product Engineer',
+      role: pt ? 'Engenheiro de Software Sênior' : 'Senior Software Engineer',
       startMonth: '2026-06',
       endMonth: null,
       location: pt ? 'Nova York, EUA' : 'New York, US',
@@ -61,7 +61,7 @@ const gitLogFor = (locale: SiteLocale): GitCommit[] => {
       hash: '4a9e1d886b3f2c7e0a8d5b9c1e6f4a2b3d7e8c01',
       deco: '(tag: v6.0)',
       date: pt ? 'mar/2023 - mar/2025' : 'Mar 2023 - Mar 2025',
-      branch: 'career/forward-deployed-engineer',
+      branch: 'career/confidential',
       type: 'career',
       company: 'Confidential',
       role: pt ? 'Engenheiro de Software Sênior' : 'Senior Software Engineer',
@@ -152,8 +152,8 @@ const gitLogFor = (locale: SiteLocale): GitCommit[] => {
       domain: pt ? 'P&D aplicado' : 'applied R&D',
       body: [
         pt
-          ? 'começou no backend; API de relatórios de 40s para <1s; migração MongoDB para PostgreSQL com pipeline ETL em Node.js.'
-          : 'cut teeth on backend; reporting API 40s → <1s; MongoDB → PostgreSQL migration with a Node.js ETL pipeline.',
+          ? 'começou no backend; API de relatórios de 40s para <2s; migração MongoDB para PostgreSQL com pipeline ETL em Node.js.'
+          : 'cut teeth on backend; reporting API 40s → <2s; MongoDB → PostgreSQL migration with a Node.js ETL pipeline.',
       ],
     },
     {

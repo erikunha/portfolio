@@ -40,7 +40,7 @@ const profileFields = ProfileSchema.parse({
   displayName: 'Erik Cunha',
   title: PROFILE_TITLE,
   stackLine: 'TypeScript, Python, Node.js, PostgreSQL, MongoDB, React, Next.js, Angular, AWS',
-  aiLine: 'LLM Systems, Evals, Agents, LangChain, LangGraph, LangSmith, MCP, Guardrails',
+  aiLine: 'LLM Systems, Evals, Agents, RAG, LangChain, LangGraph, LangSmith, Langfuse, MCP',
   country: 'Brazil',
   city: 'Paulínia',
   timezone: 'UTC-3',
@@ -128,7 +128,7 @@ export type ProfilePresentation = {
 
 const presentation = (locale: SiteLocale): ProfilePresentation => {
   const pt = locale === SITE_LOCALE.pt;
-  const title = pt ? 'Engenheiro Full-Stack Sênior, Engenheiro de IA' : profile.title;
+  const title = pt ? 'Engenheiro de Software Sênior' : profile.title;
   const country = pt ? 'Brasil' : profile.country;
   const availability = pt ? LOGISTICS_PT : profile.availability;
   const employerContextFacts = pt
