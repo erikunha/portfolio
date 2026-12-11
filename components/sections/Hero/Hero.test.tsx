@@ -89,14 +89,14 @@ describe('Hero identity and static actions', () => {
     expect(stats).toHaveLength(2);
     for (const group of stats) {
       expect([...group.querySelectorAll('dd')].map((value) => value.textContent)).toEqual([
-        '2.5s →\u00a01.3s',
+        '−49%',
         '+10%',
         '40s → <2s',
         '0.85',
       ]);
       expect([...group.querySelectorAll('dt')].map((label) => label.textContent)).toEqual([
-        'LCP, −49%,\u00a0Raylu',
-        'conversion, Grupo SBF',
+        'LCP',
+        'e-commerce conversion',
         'database query time, −95%',
         'LLM-judge minimum agreement',
       ]);
