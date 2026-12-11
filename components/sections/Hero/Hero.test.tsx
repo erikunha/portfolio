@@ -89,15 +89,15 @@ describe('Hero identity and static actions', () => {
     expect(stats).toHaveLength(2);
     for (const group of stats) {
       expect([...group.querySelectorAll('dd')].map((value) => value.textContent)).toEqual([
-        '$500B+',
-        '40M+',
+        '2,544 → 1,308 ms',
+        '+10%',
         '40s → <2s',
         '0.85',
       ]);
       expect([...group.querySelectorAll('dt')].map((label) => label.textContent)).toEqual([
-        'Raylu fund assets',
-        'tx/yr, Betsson',
-        'reporting API, Venturus',
+        'LCP, -49%, Raylu',
+        'conversion, Grupo SBF',
+        'database query time, -95%',
         'LLM-judge minimum agreement',
       ]);
     }

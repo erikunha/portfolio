@@ -16,8 +16,8 @@ import { measured } from '@/content/measured';
 import { HIRE_ACCESSIBLE_NAME, TOPBAR_NAV } from '@/content/nav';
 import { NAVIGATION } from '@/content/navigation';
 import { OPEN_ROLE_TOKENS, OPEN_ROLES_SENTENCE } from '@/content/open-roles';
+import { perfReceipts } from '@/content/perf-receipts';
 import {
-  PROFILE_FACT,
   profile,
   profileLanguageLine,
   profileLocation,
@@ -294,7 +294,9 @@ describe('one source per fact', () => {
       expect(OPENS_IN_NEW_TAB[locale]).toBe(phrase);
       const external = heroContent[locale].actions.find((action) => action.external);
       expect(external?.accessibleLabel).toBe(`${external?.label}, ${phrase}`);
-      expect(heroContent[locale].stats[1]?.value).toBe(PROFILE_FACT.txPerYear);
+      expect(heroContent[locale].stats[1]?.value).toBe(
+        perfReceipts[locale].find((receipt) => receipt.metric === 'CONVERSION')?.delta,
+      );
       expect(communityEvent[locale].newTabLabel).toBe(`(${phrase})`);
       expect(contactCopy[locale].channels.linkedinNewTabNote).toBe(`(${phrase})`);
       expect(contactCopy[locale].channels.githubAccessibleLabel).toBe(
