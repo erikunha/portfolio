@@ -103,7 +103,7 @@ LLM systems & evaluation: Eval harness design · Corpora graded on end state ·
 LLM-as-judge calibrated against human labels with an agreement floor · Failure taxonomies ·
 Spend budgets reserved before each model call · Model migration gated on evals ·
 Tracing (Langfuse, OpenTelemetry) ·
-Anthropic, OpenAI and Google APIs · Vercel AI SDK · LangChain · LangGraph · LangSmith · FAISS · Structured output validation with Zod
+Vercel AI SDK · LangChain · LangGraph · LangSmith · FAISS · Structured output validation with Zod
 
 Agents & guardrails: Agent and sub-agent orchestration · Tool-surface design ·
 Model Context Protocol (MCP) servers · Prompt-injection defense at the request boundary ·
@@ -122,7 +122,7 @@ Component-Driven Architecture · Reactive Architecture
 Cloud & DevOps: AWS (S3 · CloudFront · EC2 · RDS · CodePipeline · CodeBuild) ·
 Docker · NGINX · Vercel · Sentry · GitHub Actions · Jenkins · CI/CD
 
-Data: PostgreSQL · MongoDB · Redis · MS SQL Server · SQLite
+Data: PostgreSQL · MongoDB · Redis · MS SQL Server
 
 Testing: Playwright · Vitest · Jest · React Testing Library · Storybook · MSW · WireMock ·
 mutation testing

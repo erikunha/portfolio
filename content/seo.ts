@@ -122,12 +122,8 @@ export const personSchema = {
     'TypeORM',
     'Drizzle ORM',
     'MS SQL Server',
-    'SQLite',
     'Vercel AI SDK',
     'Vercel AI Gateway',
-    'Anthropic API',
-    'OpenAI API',
-    'Google Vertex AI',
     'Zod',
     'Langfuse',
     'OpenTelemetry',
@@ -164,7 +160,7 @@ export const personSchema = {
     name: profile.title,
     occupationLocation: { '@type': 'Country', name: profile.country },
     skills:
-      'TypeScript, JavaScript, Python, React, Next.js, Angular, Node.js, Fastify, PostgreSQL, MongoDB, Redis, LLM Systems and Evaluation, Agents and Guardrails, LangChain, LangGraph, LangSmith, Vercel AI SDK, Anthropic, OpenAI, Google Vertex AI, Tailwind CSS, Playwright, PCI-DSS, AWS, Docker, GitHub Actions, Performance Engineering',
+      'TypeScript, JavaScript, Python, React, Next.js, Angular, Node.js, Fastify, PostgreSQL, MongoDB, Redis, LLM Systems and Evaluation, Agents and Guardrails, LangChain, LangGraph, LangSmith, Vercel AI SDK, Tailwind CSS, Playwright, PCI-DSS, AWS, Docker, GitHub Actions, Performance Engineering',
     experienceRequirements: YEARS_OF_EXPERIENCE_LABEL,
   },
   alumniOf: education[SITE_LOCALE.en].filter(isCompletedEducation).map((entry) => ({

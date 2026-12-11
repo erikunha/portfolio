@@ -142,6 +142,31 @@ test.describe('ContactSection', () => {
     await expect(panel.locator('.contact-fact')).toHaveCount(0);
   });
 
+  test('the form card border is the timezone panel border at 1280', async ({ page }) => {
+    await page.setViewportSize(DESKTOP);
+    await page.goto('/');
+    const panel = page.locator('.contact-timezone');
+    const shell = page.locator('.contact-shell').first();
+    await expect(panel).toBeVisible();
+    await expect(shell).toBeVisible();
+    const borderOf = (locator: typeof panel) =>
+      locator.evaluate((element) => getComputedStyle(element).borderTopColor);
+    const panelBorder = await borderOf(panel);
+    expect(panelBorder).not.toBe('rgba(0, 0, 0, 0)');
+    expect(await borderOf(shell)).toBe(panelBorder);
+    await expect(page.locator('.contact-chrome').first()).toBeVisible({
+      timeout: ISLAND_LOAD_TIMEOUT_MS,
+    });
+    const dividerOf = (selector: string) =>
+      page
+        .locator(selector)
+        .first()
+        .evaluate((element) => getComputedStyle(element).borderBottomColor);
+    expect(await dividerOf('.contact-chrome')).toBe(
+      await dividerOf('.contact-timezone .panel-head'),
+    );
+  });
+
   test('the blocks stack form, channels, facts, panel at 390', async ({ page }) => {
     await page.setViewportSize(PHONE);
     await page.goto('/');

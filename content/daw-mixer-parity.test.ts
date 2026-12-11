@@ -27,10 +27,10 @@ describe('DAW mixer channel terminal lines', () => {
 });
 
 describe('pt stack group labels', () => {
-  it('names the language and data group like its en label, not just data', () => {
+  it('names the data group like its en label, not just the en word', () => {
     const enGroup = aboutContent[EN].stack.groups.find((group) => group.items.includes('POSTGRES'));
     const ptGroup = aboutContent[PT].stack.groups.find((group) => group.items.includes('POSTGRES'));
-    expect(enGroup?.label).toBe('LANG_DATA');
-    expect(ptGroup?.label, 'the pt label must cover the TS and CSS chips too').toBe('LING_DADOS');
+    expect(enGroup?.label).toBe('DATA');
+    expect(ptGroup?.label, 'the pt label must be the Portuguese word for data').toBe('DADOS');
   });
 });
