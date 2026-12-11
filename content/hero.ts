@@ -50,7 +50,7 @@ const heroContentFor = (locale: SiteLocale): HeroContent => {
     })),
     stats: [
       {
-        value: pt ? '2.544 → 1.308 ms' : '2,544 → 1,308 ms',
+        value: pt ? '2,5s → 1,3s' : '2.5s → 1.3s',
         label: 'LCP, -49%, Raylu',
       },
       {

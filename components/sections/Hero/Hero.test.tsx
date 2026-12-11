@@ -89,7 +89,7 @@ describe('Hero identity and static actions', () => {
     expect(stats).toHaveLength(2);
     for (const group of stats) {
       expect([...group.querySelectorAll('dd')].map((value) => value.textContent)).toEqual([
-        '2,544 → 1,308 ms',
+        '2.5s → 1.3s',
         '+10%',
         '40s → <2s',
         '0.85',
