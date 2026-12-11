@@ -27,12 +27,12 @@ const publishedTakes = [...homeTakes(SITE_LOCALE.en), designSystemTake(SITE_LOCA
 export const askFacts: AskFacts = AskFactsSchema.parse({
   openTo: `Open to ${WORK_SCOPE_SENTENCE}. Not limited to remote work. Engagement: ${contactFacts.engagementValue}. Work authorization: Brazilian passport only. Open to relocation, no destination named. Timezone: any overlap with the US and Europe, no hours given. Erik holds a job today, so never say he is looking for a job and never state a notice period, a start date or an availability. A question about his current work is answered with his current role at ${profile.currentEmployer.name} from the employment history, never with not on record. Salary is never stated. The primary contact channel is LinkedIn (${LINKEDIN_URL}): anything else about where or how Erik can be hired is answered by pointing there, never guessed.`,
   coreStack: [
-    'Overview line (give it whole when asked who Erik is): TypeScript, Python, Node.js, Fastify, PostgreSQL, MongoDB, React, Next.js, Angular, Vercel AI SDK, LangChain, LangGraph, LangSmith, MCP, Playwright, AWS, Docker. By area: backend (Node.js, Python, Fastify, PostgreSQL, MongoDB, Redis), frontend (React, Next.js, Angular, Tailwind CSS), AI (Vercel AI SDK, LangChain, LangGraph, LangSmith, evals, MCP), testing (Playwright, Jest, Vitest), cloud (AWS, Docker, GitHub Actions)',
+    'Overview line (give it whole when asked who Erik is): TypeScript, Python, Node.js, Fastify, PostgreSQL, MongoDB, React, Next.js, Angular, Vercel AI SDK, LangChain, LangGraph, LangSmith, evals, MCP, Playwright, AWS, Docker. By area: backend (Node.js, Python, Fastify, PostgreSQL, MongoDB, Redis), frontend (React, Next.js, Angular, Tailwind CSS), AI (Vercel AI SDK, LangChain, LangGraph, LangSmith, evals, MCP), testing (Playwright, Jest, Vitest), cloud (AWS, Docker, GitHub Actions)',
     'AI: Vercel AI SDK + AI Gateway, Zod structured output; a production Claude endpoint with a CI eval harness and an LLM judge gated on human labels (this portfolio); an MCP server exposing get_profile and ask_erik (this portfolio); a LangChain agent with six tools and a claim verifier (LedgerLens, personal project); daily work in Claude Code and Codex authoring skills, guard policies and lifecycle hooks',
     'AI frameworks and tracing: Vercel AI Gateway, LangChain, LangGraph, LangSmith, Langfuse, OpenTelemetry',
     'Guardrails and evals: prompt-injection gate, streaming leak detector, spend budget reserved in Redis that fails closed, kill switch, model migration gated on evals, tracing with Langfuse over OpenTelemetry behind an env flag (this portfolio)',
     'Backend: Node.js, Fastify, TypeORM, Express.js, REST APIs, BFF gateway, a hand-written PostgreSQL migration with a rehearsed backfill and a tested rollback (Raylu), a Node.js ETL from MongoDB to PostgreSQL (Venturus)',
-    'Backend extras: Python, Drizzle ORM, Sequelize (MB Labs), JSON:API, webhooks, JWT and Pug (Venturus), WebSocket streaming with STOMP/SockJS (Confidential engagement), Firebase Cloud Messaging (MB Labs), ETL pipelines',
+    'Backend extras: Python, Sequelize (MB Labs), JSON:API, webhooks, JWT and Pug (Venturus), WebSocket streaming with STOMP/SockJS (Confidential engagement), Firebase Cloud Messaging (MB Labs), ETL pipelines',
     'Frontend: React, Next.js, TypeScript, Angular (RxJS, NgRx), TanStack, Plate, Tailwind, Radix, StencilJS web components, SSR/SSG/ISR, JavaScript (ES6+), HTML, CSS, SCSS, Webpack, styled-components, Redux Toolkit, TanStack Query, NextAuth, micro-frontends, Angular Elements, PrimeNG, PWA, Core Web Vitals, WCAG 2.2 AA, WAI-ARIA, i18n, technical SEO',
     'Earlier platforms: React Native and Electron with Redux (MB Labs), Vue.js',
     'Data: PostgreSQL, MongoDB, Redis, MS SQL Server, ETL pipelines, query optimization',
@@ -52,13 +52,13 @@ export const askFacts: AskFacts = AskFactsSchema.parse({
     'Method of the production comparison: each of four routes was built twice, at the migration commit and at its direct parent, both served against one shared backend and measured with Lighthouse and a Playwright harness (medians of three runs, 4x CPU throttle). It is a build-versus-build comparison, not a live traffic split.',
     'Results, with the half that did not improve: accessibility improved on all four routes (unnamed controls fell to 1 per route, from 55 on the worst route, and the select-name failure was eliminated everywhere). One failing Core Web Vital was fixed on the pipelines route only. On the pipelines route: Cumulative Layout Shift 0.166 to 0, Lighthouse performance 79 to 96 and Largest Contentful Paint (LCP) 2,544 to 1,308 ms. When asked which route the layout shift fix landed on, name the pipelines route and give all three results with it. All three figures belong to the pipelines route only. Performance was flat on the other routes.',
     'Measurement rules he now follows: production builds, not dev servers (an earlier dev-server round claimed wins and regressions that production builds overturned, and he recorded the retractions in writing). Lighthouse performance and accessibility run separately. Identical scores on routes with different content mean the audit hit the wrong page. A timing taken in a hidden browser tab is an artifact. He reads the denominator and the error count before the headline.',
-    'Repository figures for the table subsystem, internal and to be quoted with their caveats: Erik created 189 of its 262 files and holds 53.2% of the surviving lines, while the other engineer holds 44.2%. git blame credits surviving lines, so a later refactor moves credit even when the design is unchanged: file creation is the better evidence of who designed it, line share of who maintains it. About half of his added lines are tests or stories, its core has 118 files with zero imports from the UI layer, duplication is 3.17%, 92% of commits follow Conventional Commits, and there are 26 refactor commits to 7 fix commits.',
+    'Repository figures for the table subsystem, internal and to be quoted with their caveats, so a line share is never given without the git blame caveat in the same answer: Erik created 189 of its 262 files and holds 53.2% of the surviving lines, while the other engineer holds 44.2%. git blame credits surviving lines, so a later refactor moves credit even when the design is unchanged: file creation is the better evidence of who designed it, line share of who maintains it. About half of his added lines are tests or stories, its core has 118 files with zero imports from the UI layer, duplication is 3.17%, 92% of commits follow Conventional Commits, and there are 26 refactor commits to 7 fix commits.',
     'Accessibility figures for the same subsystem, with their caveat: in Storybook, 97.2% of its stories pass an automated axe check against 63.6% for a different, older component set, and Lighthouse accessibility scored 98 against 95 on those stories. These compare two different component sets in a dev build, not the same UI rebuilt, and automated checks catch only a minority of real barriers.',
     'Outreach editor: he chose Plate after comparing Plate, Lexical, TipTap and ProseMirror against an evidence log, and holds personalization as document structure so the author sees before sending which details resolve for each recipient and which fall back.',
     'Design documents come before code: decision records, an evidence log citing code by path and line against the main branch, acceptance criteria in EARS format, a WCAG criterion-by-criterion table and a rollback plan keyed to a named signal rather than a date.',
   ],
   targeting: [
-    `Open to: ${OPEN_ROLES_SENTENCE[SITE_LOCALE.en]}. GenAI, AI-native products, LLM systems and agents (evals, guardrails, MCP).`,
+    `Open to: ${OPEN_ROLES_SENTENCE[SITE_LOCALE.en]}. GenAI, AI-native products, LLM systems and agents (evals, RAG, MCP).`,
     'Direction: applied AI engineering: LLM systems, the evaluation that decides whether they are safe to ship, agents and guardrails.',
     'Strong preference: AI-native products and agent systems that ship with evals and guardrails, and performance-critical systems.',
   ],
@@ -97,7 +97,7 @@ export const askFacts: AskFacts = AskFactsSchema.parse({
     },
     {
       decision:
-        'Replace waterfalled requests with concurrent loading and tune change detection (Confidential, as a forward deployed engineer)',
+        'Replace waterfalled requests with concurrent loading and tune change detection (Confidential, as a Senior Software Engineer)',
       rejected: 'adding a cache layer',
       because: 'the slowness was request sequencing, and a cache would have hidden the symptom',
     },
@@ -142,11 +142,11 @@ export const askFacts: AskFacts = AskFactsSchema.parse({
       text: 'Deposits and withdrawals were multi-step and audited across 15+ jurisdictions, so Erik modeled them as async state machines in RxJS and NgRx with recovery states for every failed step from the first design. For Trustly and Yape, a timed-out payment has an unknown outcome, so the flow polls provider status instead of retrying blindly or reporting success.',
     },
     {
-      title: 'Diagnose before adding a cache (Confidential, as a forward deployed engineer)',
+      title: 'Diagnose before adding a cache (Confidential, as a Senior Software Engineer)',
       text: 'The service platform was slow to become interactive. Erik traced it to waterfalled request chains, a sequencing problem and not a data-freshness problem, replaced them with concurrent loading and tuned change detection, and did not add a cache layer that would have hidden the symptom. Time to interactive fell about 52%, the JS bundle about 33%, layout-shell CSS about 98% and initial load about 25% through lazy loading and a utility-class refactor.',
     },
     {
-      title: 'From 40 seconds to under 1 (Venturus)',
+      title: 'From 40 seconds to under 2 (Venturus)',
       text: 'A customs-compliance reporting API took about 40 seconds. Erik traced it to how the ORM queried the data, rewrote the queries and added PostgreSQL indexes instead of caching a slow read, and other endpoints went from 2 seconds to 200 ms. He also migrated document-heavy data from MongoDB to PostgreSQL with a Node.js ETL, validated by matching row counts and running the main reports on both databases, with MongoDB kept read-only as the rollback path.',
     },
     {

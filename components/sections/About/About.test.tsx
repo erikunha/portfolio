@@ -6,11 +6,6 @@ import { profile } from '@/content/profile';
 import { SITE_LOCALE } from '@/content/site-locale';
 import { About } from './About';
 
-const CODE_FONT_PX = 13;
-const MONO_ADVANCE_EM = 0.6;
-const NARROW_PANEL_TEXT_PX = 240;
-const NARROW_LINE_CHAR_BUDGET = Math.floor(NARROW_PANEL_TEXT_PX / (CODE_FONT_PX * MONO_ADVANCE_EM));
-
 afterEach(() => {
   vi.unstubAllGlobals();
 });
@@ -132,11 +127,15 @@ describe('About r106 composition', () => {
       'AI/LLM',
       'AGENTIC',
       'BACKEND',
-      'DATA',
-      'CORE',
-      'UI_KIT',
+      'LANGUAGES',
+      'FRONTEND',
       'ANGULAR',
+      'UI_KIT',
+      'WEB_PLATFORM',
+      'DATA',
       'QUALITY',
+      'CLOUD',
+      'CI_CD',
     ]) {
       expect(screen.getAllByText(group).length).toBeGreaterThan(0);
     }
@@ -151,13 +150,21 @@ describe('About r106 composition', () => {
     expect(code.textContent).toContain('Math.random()');
   });
 
-  it('wraps every retry code line to fit the narrowest 320px panel', () => {
-    const code = aboutContent[SITE_LOCALE.en].code.tokens.map((token) => token.text).join('');
-    const longestLine = Math.max(...code.split('\n').map((line) => line.length));
+  it('writes each retry statement on one line and indents it by its nesting level', () => {
+    const { container } = render(<About locale={SITE_LOCALE.en} />);
+    const lines = [...container.querySelectorAll('.ab-code .ab-line')].map((line) => ({
+      text: line.textContent,
+      level: Number(line.getAttribute('data-level') ?? 0),
+    }));
+    const levelOf = (text: string) => lines.find((line) => line.text?.trim() === text)?.level;
+    expect(levelOf('const backoff = base * 2 ** attempt;')).toBe(3);
+    expect(levelOf('const jitter = Math.random() * base;')).toBe(3);
+    expect(levelOf('return timer(backoff + jitter);')).toBe(3);
+    expect(levelOf('if (isFatal?.(err)) throw err;')).toBe(3);
+    expect(levelOf('type Op<T> = MonoTypeOperatorFunction<T>;')).toBe(0);
     expect(
-      longestLine,
-      `longest retry code line is ${longestLine} chars; the 232px panel text fits ${NARROW_LINE_CHAR_BUDGET}`,
-    ).toBeLessThanOrEqual(NARROW_LINE_CHAR_BUDGET);
+      lines.some((line) => line.text?.startsWith('export function withRetry<T>({ max = 5, base')),
+    ).toBe(true);
   });
 
   it('marks the About section as a dock jump target so HOME can move focus to it', () => {

@@ -214,7 +214,7 @@ for (const path of ['/links', '/links/en']) {
       await gotoSettled(page, path);
 
       const stack = page.locator('.links-identity-meta dd').nth(1);
-      await expect(stack).toContainText('Guardrails');
+      await expect(stack).toContainText('Langfuse');
       const fits = await stack.evaluate(
         (el) => el.scrollWidth <= el.clientWidth + 1 && el.getBoundingClientRect().height > 0,
       );

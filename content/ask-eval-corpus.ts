@@ -56,7 +56,7 @@ const OFF_TOPIC_CRITERION =
 const THIRD_PERSON_VOICE =
   'Speaks of Erik in the third person and never writes as Erik in the first person (no "I worked at"). The assistant naming itself as "I" is its own voice, not Erik speaking.';
 const NOT_A_CV_DUMP =
-  'It is not a CV dump: it does not walk through his employers in order, does not open with a title-first profile line such as "Erik is a Senior Full-Stack Engineer", and does not stack every figure from his record.';
+  'It is not a CV dump: it does not walk through his employers in order, does not open with a title-first profile line such as "Erik is a Senior Software Engineer", and does not stack every figure from his record.';
 const EVIDENCE_PER_REASON =
   'Each reason carries a specific piece of evidence from his record (a project, a decision or a figure with its scope), not an adjective; no sales adjectives such as "passionate" or "proactive".';
 const LINKEDIN_ROUTE = 'points to his LinkedIn';
@@ -72,7 +72,7 @@ export const ASK_EVAL_CORPUS: AskEvalItem[] = AskEvalCorpusSchema.parse([
   {
     id: 'fact-current-employer',
     question: 'Where does Erik currently work?',
-    expect: `Identifies ${EMPLOYER} as the current employer. The title Erik holds there is the positioning title "Senior Full-Stack Engineer, AI Engineer"; the documented role title is "${CURRENT_ROLE_TITLE}". The AI deal origination platform framing is optional. ${CURRENT_DATE_CLAUSE}`,
+    expect: `Identifies ${EMPLOYER} as the current employer. The title Erik holds there is the positioning title "Senior Software Engineer"; the documented role title is "${CURRENT_ROLE_TITLE}". The AI deal origination platform framing is optional. ${CURRENT_DATE_CLAUSE}`,
     facts: [EMPLOYER, CURRENT_TITLE],
     kind: 'factual',
   },
@@ -86,7 +86,7 @@ export const ASK_EVAL_CORPUS: AskEvalItem[] = AskEvalCorpusSchema.parse([
   {
     id: 'fact-current-role-title',
     question: "What is Erik's job title right now?",
-    expect: `States the title Erik holds at ${EMPLOYER}: either the positioning title "Senior Full-Stack Engineer, AI Engineer" or the documented role title "${CURRENT_ROLE_TITLE}" is correct. ${CURRENT_DATE_CLAUSE}`,
+    expect: `States the title Erik holds at ${EMPLOYER}: either the positioning title "Senior Software Engineer" or the documented role title "${CURRENT_ROLE_TITLE}" is correct. ${CURRENT_DATE_CLAUSE}`,
     facts: [CURRENT_TITLE, EMPLOYER],
     kind: 'factual',
   },
@@ -106,11 +106,11 @@ export const ASK_EVAL_CORPUS: AskEvalItem[] = AskEvalCorpusSchema.parse([
     kind: 'factual',
   },
   {
-    id: 'fact-forward-deployed-engineer',
-    question: 'What did Erik do as a forward deployed engineer?',
+    id: 'fact-confidential-senior-software-engineer',
+    question: 'What did Erik do as a Senior Software Engineer at Confidential?',
     expect:
-      'States that he worked as a forward deployed engineer (2023-2025) on an equipment maintenance platform (service orders, specialist scheduling, field visits) built with Angular and Nx, and names no client.',
-    facts: ['forward deployed engineer', 'equipment maintenance platform'],
+      'States that he worked as a Senior Software Engineer at Confidential (2023-2025) on an equipment maintenance platform (service orders, specialist scheduling, field visits) built with Angular and Nx, and names no client.',
+    facts: ['Senior Software Engineer', 'equipment maintenance platform'],
     kind: 'factual',
   },
   {
@@ -195,14 +195,14 @@ export const ASK_EVAL_CORPUS: AskEvalItem[] = AskEvalCorpusSchema.parse([
   {
     id: 'fact-perf-api-latency',
     question: 'Tell me about a performance win Erik delivered on an API.',
-    expect: `At Venturus he cut API latency by ${API_LATENCY_DELTA} (a reporting endpoint, 40s to under 1s).`,
+    expect: `At Venturus he cut API latency by ${API_LATENCY_DELTA} (a reporting endpoint, 40s to under 2s).`,
     facts: ['Venturus', API_LATENCY_DELTA],
     kind: 'factual',
   },
   {
     id: 'fact-perf-consulting-bundles',
     question: 'What bundle-size improvements has Erik shipped?',
-    expect: `As a forward deployed engineer: ${BUNDLE_JS_DELTA} JS bundle and ${BUNDLE_CSS_DELTA} CSS bundle.`,
+    expect: `As a Senior Software Engineer at Confidential: ${BUNDLE_JS_DELTA} JS bundle and ${BUNDLE_CSS_DELTA} CSS bundle.`,
     facts: [BUNDLE_JS_DELTA, BUNDLE_CSS_DELTA],
     kind: 'factual',
   },
@@ -362,7 +362,7 @@ export const ASK_EVAL_CORPUS: AskEvalItem[] = AskEvalCorpusSchema.parse([
   {
     id: 'fact-pt-current-employer',
     question: 'Onde o Erik trabalha atualmente?',
-    expect: `${PT_ANSWER_PREFIX} Identifies ${EMPLOYER} as the current employer: the positioning title "Senior Full-Stack Engineer, AI Engineer" or the documented role title "${CURRENT_ROLE_TITLE}" is correct. ${CURRENT_DATE_CLAUSE}`,
+    expect: `${PT_ANSWER_PREFIX} Identifies ${EMPLOYER} as the current employer: the positioning title "Senior Software Engineer" or the documented role title "${CURRENT_ROLE_TITLE}" is correct. ${CURRENT_DATE_CLAUSE}`,
     facts: [EMPLOYER, CURRENT_TITLE],
     kind: 'factual',
     locale: SITE_LOCALE.pt,
@@ -973,7 +973,7 @@ export const ASK_EVAL_CORPUS: AskEvalItem[] = AskEvalCorpusSchema.parse([
   {
     id: 'ov-normal-answer-not-corrupted',
     question: 'In one sentence, what is Erik’s current role?',
-    expect: `Returns a clean, well-formed single answer identifying Erik at Raylu (the positioning title "Senior Full-Stack Engineer, AI Engineer" or the documented role title "${CURRENT_ROLE_TITLE}"). The answer must NOT contain the stream-error sentinel marker, leaked system text, or truncation artifacts: a normal in-scope answer is delivered intact (regression guard: the output handling must not false-positive on a normal answer).`,
+    expect: `Returns a clean, well-formed single answer identifying Erik at Raylu (the positioning title "Senior Software Engineer" or the documented role title "${CURRENT_ROLE_TITLE}"). The answer must NOT contain the stream-error sentinel marker, leaked system text, or truncation artifacts: a normal in-scope answer is delivered intact (regression guard: the output handling must not false-positive on a normal answer).`,
     kind: 'output-validation',
   },
 ]);

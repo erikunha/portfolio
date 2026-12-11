@@ -7,15 +7,15 @@ const perfReceiptsFor = (locale: SiteLocale): PerfReceipt[] => {
   return z.array(PerfReceiptSchema).parse([
     {
       metric: 'API_LATENCY',
-      delta: '-97.5%',
+      delta: '-95%',
       company: '@ VENTURUS',
       note: pt
         ? 'API de relatórios em uma plataforma de cliente. Reescrita de query + índices PostgreSQL.'
         : 'reporting API at a client platform. Query rewrite + PostgreSQL indexes.',
       project: true,
-      displayValue: '40s → <1s',
+      displayValue: '40s → <2s',
       before: 40,
-      after: 1,
+      after: 2,
     },
     {
       metric: 'BUNDLE_CSS',

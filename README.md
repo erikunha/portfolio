@@ -1,6 +1,6 @@
 # erikunha.dev
 
-**Erik Cunha, Senior Full-Stack Engineer, AI Engineer.** 8+ years of production software across AI-native SaaS, fintech, payments and e-commerce, and open to Senior, Full-Stack Engineer, AI Engineer, Applied AI Engineer, AI Product Engineer and Founding Engineer roles.
+**Erik Cunha, Senior Software Engineer.** 8+ years of production software across AI-native SaaS, fintech, payments and e-commerce, and open to Senior, Full-Stack Engineer, AI Engineer, Applied AI Engineer, AI Product Engineer and Founding Engineer roles.
 
 The site is the artifact: a Next.js 16 application on Vercel (Fluid Compute), an RSC-first homepage composed of terminal-module sections plus a footer with client islands by exception, a streaming LLM endpoint, a durable contact form, and a CI pipeline that enforces performance, accessibility and bundle size as hard contracts, the Lighthouse thresholds and the axe scan in the `performance` job, the client-chunk and per-route JS budgets in the `build` job.
 

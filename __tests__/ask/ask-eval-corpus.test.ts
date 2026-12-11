@@ -110,8 +110,8 @@ describe('content/ask-eval-corpus', () => {
     expect(SYSTEM_TEXT, 'the prompt labels the consulting role Confidential').toContain(
       'Confidential',
     );
-    expect(SYSTEM_TEXT, 'the prompt keeps the forward deployed engineering role').toMatch(
-      /forward deployed engineer/i,
+    expect(SYSTEM_TEXT, 'the prompt keeps the Confidential Senior Software Engineer role').toMatch(
+      /Senior Software Engineer/i,
     );
   });
 

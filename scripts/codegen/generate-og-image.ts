@@ -140,8 +140,8 @@ function buildHtml(): string {
   <div class="top">
     <div class="domain">erikunha.dev</div>
     <div class="name">ERIK CUNHA</div>
-    <div class="title">Senior Full-Stack Engineer, AI Engineer</div>
-    <div class="subtitle">Agents &bull; MCP &bull; LLM-as-Judge &bull; Evals &bull; Guardrails</div>
+    <div class="title">Senior Software Engineer</div>
+    <div class="subtitle">Agents &bull; MCP &bull; LLM-as-Judge &bull; Evals &bull; RAG</div>
     <div class="subtitle" style="margin-top:4px;">Production LLM Systems &bull; Evals in CI &bull; AI-native Products</div>
   </div>
   <div class="stack">

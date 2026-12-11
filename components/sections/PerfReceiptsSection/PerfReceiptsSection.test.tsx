@@ -25,7 +25,7 @@ describe('PerfReceiptsSection hero data-featured variant', () => {
       'RELEASE_TIME',
       'LCP',
     ]);
-    expect(doc.body.textContent).toContain('40s → <1s');
+    expect(doc.body.textContent).toContain('40s → <2s');
     expect(doc.body.textContent).toContain('2,544 → 1,308ms');
     for (const row of rows) {
       expect(row.querySelector('.receipt-company')?.textContent).toMatch(/@\s*\S/);

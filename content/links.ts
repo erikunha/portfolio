@@ -148,7 +148,7 @@ export const linksContent: LinksContent = LinksContentSchema.parse({
       en: 'Erik Cunha · AI engineering and going global as a dev',
     },
     description: {
-      pt: 'Engenheiro Full-Stack Sênior, Engenheiro de IA, no Brasil e remoto. Um vídeo novo toda semana no canal Erik na Gringa.',
+      pt: 'Engenheiro de Software Sênior, no Brasil e remoto. Um vídeo novo toda semana no canal Erik na Gringa.',
       en: `${profile.title}, Brazil-based and remote. A new video every week on the Erik na Gringa channel.`,
     },
   },

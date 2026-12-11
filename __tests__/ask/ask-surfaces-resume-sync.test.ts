@@ -115,7 +115,9 @@ describe('the ask eval corpus grades only what the prompt can answer', () => {
   it('describes the consulting work, Nike and the Canadian diploma as content/ does', () => {
     const expectOf = (id: string) => ASK_EVAL_CORPUS.find((item) => item.id === id)?.expect ?? '';
     const coOp = education[SITE_LOCALE.en].find((entry) => entry.id === 'CO_OP_DIPLOMA');
-    expect(expectOf('fact-forward-deployed-engineer')).toContain('equipment maintenance platform');
+    expect(expectOf('fact-confidential-senior-software-engineer')).toContain(
+      'equipment maintenance platform',
+    );
     expect(SYSTEM_TEXT).toContain('equipment maintenance platform');
     expect(expectOf('fact-nike-centauro')).toContain('backend-for-frontend');
     expect(SYSTEM_TEXT).toContain('backend-for-frontend');
