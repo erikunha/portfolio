@@ -41,7 +41,7 @@
     "check:component-docs": "tsx scripts/gates/check-component-docs-coverage.ts",
     "check:harness-size": "tsx scripts/gates/check-harness-size.ts",
     "check:section-order": "tsx scripts/gates/check-section-order.ts",
-    "check:doc-drift": "tsx scripts/gates/check-doc-drift.ts",
+    "check:doc-drift": "tsx scripts/gates/check-doc-drift.ts && tsx scripts/gates/check-doc-scripts.ts",
     "check:no-dashes": "tsx scripts/gates/check-no-dashes.ts",
     "check:detect-changes-paths": "tsx scripts/gates/check-detect-changes-paths.ts",
     "check:test-integrity": "tsx scripts/gates/check-test-integrity.ts",
