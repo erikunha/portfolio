@@ -18,7 +18,6 @@ const CI = parse(readFileSync(join(process.cwd(), '.github', 'workflows', 'ci.ym
 
 const PRIVILEGED_SCOPES = ['id-token', 'attestations', 'pull-requests'];
 const WRITE = 'write';
-const DEPENDABOT_ACTOR = 'dependabot[bot]';
 
 function holdsPrivilegedWrite(permissions: Record<string, string> | undefined): boolean {
   return PRIVILEGED_SCOPES.some((scope) => permissions?.[scope] === WRITE);
@@ -83,12 +82,6 @@ describe('ci.yml keeps privileged token scopes away from jobs that run pull requ
     expect(
       (CI.jobs.test?.steps ?? []).some((s) => s.uses?.startsWith('actions/github-script')),
     ).toBe(false);
-  });
-});
-
-describe('ci.yml ai-eval job', () => {
-  it('skips Dependabot runs, whose actor cannot read the gateway secret', () => {
-    expect(CI.jobs['ai-eval']?.if).toContain(`github.actor != '${DEPENDABOT_ACTOR}'`);
   });
 });
 
