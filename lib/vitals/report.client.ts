@@ -1,5 +1,7 @@
 'use client';
 
+import { isAutomatedBrowser } from '@/lib/vitals/automation';
+
 const IDLE_TIMEOUT_MS = 4000;
 const IDLE_FALLBACK_MS = 2000;
 
@@ -22,6 +24,7 @@ function afterLoad(task: () => void): void {
 
 export function startVitalsReporting(): void {
   if (started || typeof window === 'undefined') return;
+  if (isAutomatedBrowser(navigator)) return;
   if (typeof navigator.sendBeacon !== 'function' || !('PerformanceObserver' in window)) return;
   started = true;
   afterLoad(() =>

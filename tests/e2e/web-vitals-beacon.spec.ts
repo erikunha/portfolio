@@ -1,10 +1,19 @@
 import { waitForLcpCandidate } from './_helpers/lcp';
 import { gotoSettled } from './_helpers/streamed';
-import { expect, test } from './_helpers/test';
+import { expect, type Page, test } from './_helpers/test';
 
 const VITALS_ROUTE = '**/api/vitals';
 const POLL_TIMEOUT_MS = 20_000;
 const CHUNK_MARKER = 'interactionId';
+
+async function presentAsPerson(page: Page): Promise<void> {
+  await page.addInitScript(() => {
+    Object.defineProperty(Navigator.prototype, 'webdriver', {
+      configurable: true,
+      get: () => false,
+    });
+  });
+}
 
 interface VitalsPost {
   resourceType: string;
@@ -26,6 +35,7 @@ test.describe('field vitals beacon', () => {
       });
       await route.fulfill({ status: 200, json: { ok: true, requestId: 'e2e' } });
     });
+    await presentAsPerson(page);
     await page.addInitScript(() => {
       const win = window as unknown as { __lcp: { startTime: number }[] };
       win.__lcp = [];
@@ -97,6 +107,7 @@ test.describe('field vitals beacon', () => {
   });
 
   test('sends nothing while the page stays visible', async ({ page }) => {
+    await presentAsPerson(page);
     const posts: string[] = [];
     await page.route(VITALS_ROUTE, (route) => {
       posts.push(route.request().url());
@@ -108,6 +119,29 @@ test.describe('field vitals beacon', () => {
     await page.evaluate(
       () => new Promise<void>((resolve) => requestIdleCallback(() => resolve(), { timeout: 5000 })),
     );
+
+    expect(posts).toHaveLength(0);
+  });
+
+  test('sends nothing when the browser is automated, even after a hide', async ({ page }) => {
+    const posts: string[] = [];
+    await page.route(VITALS_ROUTE, (route) => {
+      posts.push(route.request().url());
+      return route.fulfill({ status: 200, json: { ok: true } });
+    });
+
+    await gotoSettled(page, '/');
+    expect(await page.evaluate(() => navigator.webdriver)).toBe(true);
+    await waitForLcpCandidate(page);
+    await page.mouse.click(5, 5);
+    await page.evaluate(
+      () => new Promise<void>((resolve) => requestIdleCallback(() => resolve(), { timeout: 5000 })),
+    );
+    await page.evaluate(() => {
+      document.dispatchEvent(new Event('visibilitychange'));
+      window.dispatchEvent(new Event('pagehide'));
+    });
+    await page.evaluate(() => new Promise<void>((resolve) => setTimeout(resolve, 500)));
 
     expect(posts).toHaveLength(0);
   });
