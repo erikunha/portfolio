@@ -11,6 +11,7 @@ import {
   RAYLU_SCREENS_CLAIM,
   YEARS_OF_EXPERIENCE,
 } from './profile';
+import { PROFILE_TITLE, PROFILE_TITLE_PT } from './profile-title';
 import { type AboutContent, AboutContentSchema } from './schemas';
 import { SITE_LOCALE, type SiteLocale } from './site-locale';
 import { social } from './social';
@@ -129,8 +130,8 @@ const aboutFor = (locale: SiteLocale): AboutContent => {
     whoami: {
       title: '# Whoami',
       intro: pt
-        ? `Engenheiro full-stack sênior com mais de ${YEARS_OF_EXPERIENCE} anos de software em produção, hoje construindo sistemas com LLM e as avaliações que decidem se eles vão para produção. Na Raylu, reconstruiu as quatro principais telas de listagem em que os investidores trabalham, com as mudanças em Fastify, TypeORM e PostgreSQL por trás delas, para mais de ${FUNDS_SERVED} fundos com US$ ${ASSETS_UNDER_MANAGEMENT_BILLIONS}B+ em ativos. Antes, a plataforma de cashier por onde passam ${PROFILE_FACT.txPerYear} transações por ano na Betsson e storefronts para ${PROFILE_FACT.peakMau} de usuários mensais na Nike Brasil e na Centauro.`
-        : `Senior full-stack engineer with ${YEARS_OF_EXPERIENCE}+ years of production software, now building LLM systems and the evals that decide whether they ship. At Raylu, ${RAYLU_SCREENS_CLAIM}, for ${FUNDS_PHRASE}. Before that, the cashier platform behind ${PROFILE_FACT.txPerYear} transactions a year at Betsson and storefronts for ${PROFILE_FACT.peakMau} monthly users at Nike Brazil and Centauro.`,
+        ? `${PROFILE_TITLE_PT} com mais de ${YEARS_OF_EXPERIENCE} anos de software em produção, hoje construindo sistemas com LLM e as avaliações que decidem se eles vão para produção. Na Raylu, reconstruiu as quatro principais telas de listagem em que os investidores trabalham, com as mudanças em Fastify, TypeORM e PostgreSQL por trás delas, para mais de ${FUNDS_SERVED} fundos com US$ ${ASSETS_UNDER_MANAGEMENT_BILLIONS}B+ em ativos. Antes, a plataforma de cashier por onde passam ${PROFILE_FACT.txPerYear} transações por ano na Betsson e storefronts para ${PROFILE_FACT.peakMau} de usuários mensais na Nike Brasil e na Centauro.`
+        : `${PROFILE_TITLE} with ${YEARS_OF_EXPERIENCE}+ years of production software, now building LLM systems and the evals that decide whether they ship. At Raylu, ${RAYLU_SCREENS_CLAIM}, for ${FUNDS_PHRASE}. Before that, the cashier platform behind ${PROFILE_FACT.txPerYear} transactions a year at Betsson and storefronts for ${PROFILE_FACT.peakMau} monthly users at Nike Brazil and Centauro.`,
       principlesTitle: pt ? '## Princípios de operação' : '## Operating Principles',
       principles: [
         pt

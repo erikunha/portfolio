@@ -52,6 +52,8 @@ const CANONICAL_TITLE_PT = 'Engenheiro de Software Sênior';
 const RETIRED_TITLES = [
   'Senior Software Engineer · Full Stack',
   'Engenheiro de Software Sênior · Full Stack',
+  'Senior Full-Stack Engineer, AI Engineer',
+  'Engenheiro Full-Stack Sênior, Engenheiro de IA',
   'Senior AI Engineer',
   'Engenheiro de IA Sênior',
 ];

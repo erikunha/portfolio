@@ -111,7 +111,7 @@ describe('content/ask-eval-corpus', () => {
       'Confidential',
     );
     expect(SYSTEM_TEXT, 'the prompt keeps the Confidential Senior Software Engineer role').toMatch(
-      /Senior Software Engineer/i,
+      /Confidential: Senior Software Engineer/,
     );
   });
 

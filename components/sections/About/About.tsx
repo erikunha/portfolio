@@ -1,3 +1,4 @@
+import type { CSSProperties } from 'react';
 import { ExternalLink } from '@/components/ExternalLink';
 import { aboutContent } from '@/content/about';
 import { responsibilities } from '@/content/responsibilities';
@@ -5,6 +6,7 @@ import type { AboutContent } from '@/content/schemas';
 import { SCROLL_REGION_LABELS } from '@/content/section-labels';
 import { SITE_LOCALE, type SiteLocale } from '@/content/site-locale';
 import { Panel } from '@/design-system';
+import { codeTailStart } from '@/lib/keep-tail';
 import { CompanyMention } from '../../CompanyLink';
 import { RoleTyper } from '../../client/RoleTyper';
 import { IconReadme } from '../../Icons';
@@ -13,7 +15,7 @@ import { KeepTail } from '../../KeepTail';
 const FIRST_LINE_NUMBER = 1;
 const CODE_SAMPLE_LOCALE = SITE_LOCALE.en;
 const LINE_BREAK = '\n';
-const INDENT_UNIT = 2;
+const INDENT_PROPERTY = '--ab-indent';
 
 type CodeToken = AboutContent['code']['tokens'][number];
 
@@ -25,8 +27,33 @@ interface CodeSegment {
 
 interface CodeLine {
   key: number;
-  level: number;
-  segments: CodeSegment[];
+  indent: number;
+  head: CodeSegment[];
+  tail: CodeSegment[];
+  ends: boolean;
+}
+
+function splitSegments(
+  segments: readonly CodeSegment[],
+  offset: number,
+): [CodeSegment[], CodeSegment[]] {
+  const head: CodeSegment[] = [];
+  const tail: CodeSegment[] = [];
+  let position = 0;
+  for (const segment of segments) {
+    const end = position + segment.text.length;
+    if (end <= offset) {
+      head.push(segment);
+    } else if (position >= offset) {
+      tail.push(segment);
+    } else {
+      const cut = offset - position;
+      head.push({ ...segment, key: `${segment.key}-head`, text: segment.text.slice(0, cut) });
+      tail.push({ ...segment, key: `${segment.key}-tail`, text: segment.text.slice(cut) });
+    }
+    position = end;
+  }
+  return [head, tail];
 }
 
 function toCodeLines(tokens: readonly CodeToken[]): CodeLine[] {
@@ -45,12 +72,23 @@ function toCodeLines(tokens: readonly CodeToken[]): CodeLine[] {
   }
   return lines.map((segments, key) => {
     const text = segments.map((segment) => segment.text).join('');
+    const [head, tail] = splitSegments(segments, codeTailStart(text));
     return {
       key,
-      level: Math.floor((text.length - text.trimStart().length) / INDENT_UNIT),
-      segments,
+      indent: text.length - text.trimStart().length,
+      head,
+      tail,
+      ends: key < lines.length - 1,
     };
   });
+}
+
+function CodeSegments({ segments }: { segments: readonly CodeSegment[] }) {
+  return segments.map((segment) => (
+    <span key={segment.key} className={segment.className}>
+      {segment.text}
+    </span>
+  ));
 }
 
 export function About({ locale }: { locale: SiteLocale }) {
@@ -193,13 +231,15 @@ export function About({ locale }: { locale: SiteLocale }) {
                     <span
                       key={line.key}
                       className="ab-line"
-                      data-level={line.level > 0 ? line.level : undefined}
+                      style={{ [INDENT_PROPERTY]: line.indent } as CSSProperties}
                     >
-                      {line.segments.map((segment) => (
-                        <span key={segment.key} className={segment.className}>
-                          {segment.text}
+                      <CodeSegments segments={line.head} />
+                      {line.tail.length > 0 ? (
+                        <span className="ab-tail">
+                          <CodeSegments segments={line.tail} />
                         </span>
-                      ))}
+                      ) : null}
+                      {line.ends ? LINE_BREAK : null}
                     </span>
                   ))}
                 </pre>

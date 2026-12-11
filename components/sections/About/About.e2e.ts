@@ -1,9 +1,12 @@
 import { aboutContent } from '@/content/about';
 import { SITE_LOCALE } from '@/content/site-locale';
 import { WIDTH } from '../../../tests/e2e/_helpers/geometry';
+import { lastLineOrphansIn } from '../../../tests/e2e/_helpers/line-words';
 import { expect, test } from '../../../tests/e2e/_helpers/test';
 
 const DESKTOP = { width: WIDTH.DESKTOP, height: 900 };
+const SHORT_TAIL_MAX_CHARS = 8;
+const CODE_WIDTHS = [WIDTH.PHONE_NARROW, WIDTH.PHONE, WIDTH.TABLET, WIDTH.DESKTOP];
 
 test.describe('About', () => {
   test('the code panel header carries the repo link on one row and no copy control', async ({
@@ -77,4 +80,27 @@ test.describe('About', () => {
       );
     });
   }
+  for (const width of CODE_WIDTHS) {
+    test(`no line of the retry code ends on a lone short token at ${width}px`, async ({ page }) => {
+      await page.setViewportSize({ width, height: 900 });
+      await page.goto('/');
+      await page.locator('.ab-code-scroll').scrollIntoViewIfNeeded();
+      expect(
+        await lastLineOrphansIn(page, '.ab-code .ab-line', SHORT_TAIL_MAX_CHARS),
+        'a wrapped line keeps its last short token with the word before it',
+      ).toEqual([]);
+    });
+  }
+
+  test('a selection of the retry code copies its newlines and its blank line', async ({ page }) => {
+    await page.setViewportSize(DESKTOP);
+    await page.goto('/');
+    const source = aboutContent[SITE_LOCALE.en].code.tokens.map((token) => token.text).join('');
+    const selected = await page.locator('.ab-code pre').evaluate((element) => {
+      const selection = window.getSelection();
+      selection?.selectAllChildren(element);
+      return selection?.toString() ?? '';
+    });
+    expect(selected).toBe(source);
+  });
 });
