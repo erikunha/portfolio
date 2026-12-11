@@ -1,8 +1,16 @@
-import { spawnSync } from 'node:child_process';
-import { chmodSync, existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { spawn } from 'node:child_process';
+import {
+  chmodSync,
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  rmSync,
+  writeFileSync,
+} from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { describe, expect, it } from 'vitest';
+import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { parse } from 'yaml';
 
 // behavioral-test-allow: the artifact under test IS the workflow file; the trigger, the step wiring and the token scope of the job are properties of its YAML. The step scripts themselves run below under bash against a fake gh.
@@ -118,38 +126,66 @@ interface Result {
   calls: string[];
 }
 
-function runStep(id: string, env: Record<string, string>, fixture: Fixture = {}): Result {
+// The fake binaries are the same for every case, so they are written once per file.
+let sharedDir = '';
+let sharedBin = '';
+beforeAll(() => {
+  sharedDir = mkdtempSync(join(tmpdir(), 'ai-eval-bin-'));
+  sharedBin = join(sharedDir, 'bin');
+  mkdirSync(sharedBin);
+  writeFileSync(join(sharedBin, 'gh'), FAKE_GH);
+  writeFileSync(join(sharedBin, 'sleep'), `#!/bin/sh\necho "sleep $*" >> "$STUB_CALLS"\n`);
+  chmodSync(join(sharedBin, 'gh'), 0o755);
+  chmodSync(join(sharedBin, 'sleep'), 0o755);
+});
+afterAll(() => {
+  rmSync(sharedDir, { recursive: true, force: true });
+});
+
+interface Spawned {
+  status: number | null;
+  output: string;
+}
+
+function runBash(script: string, cwd: string, env: NodeJS.ProcessEnv): Promise<Spawned> {
+  return new Promise((resolve) => {
+    const child = spawn('bash', ['-e', '-c', script], { cwd, env });
+    child.stdin.end();
+    let output = '';
+    child.stdout.setEncoding('utf8').on('data', (chunk: string) => (output += chunk));
+    child.stderr.setEncoding('utf8').on('data', (chunk: string) => (output += chunk));
+    child.on('error', () => resolve({ status: -1, output }));
+    child.on('close', (status) => resolve({ status, output }));
+  });
+}
+
+async function runStep(
+  id: string,
+  env: Record<string, string>,
+  fixture: Fixture = {},
+): Promise<Result> {
+  // Every case gets its own temp dir for its output, call log and fixture, so cases can run concurrently.
   const dir = mkdtempSync(join(tmpdir(), 'ai-eval-step-'));
-  const bin = join(dir, 'bin');
   const output = join(dir, 'gh_output');
   const calls = join(dir, 'calls');
   const fixtureFile = join(dir, 'fixture.json');
   try {
-    spawnSync('mkdir', [bin]);
-    writeFileSync(join(bin, 'gh'), FAKE_GH);
-    writeFileSync(join(bin, 'sleep'), `#!/bin/sh\necho "sleep $*" >> "$STUB_CALLS"\n`);
-    chmodSync(join(bin, 'gh'), 0o755);
-    chmodSync(join(bin, 'sleep'), 0o755);
     writeFileSync(fixtureFile, JSON.stringify(fixture));
     writeFileSync(calls, '');
     // Functions win over PATH, so a gh or sleep earlier on a developer PATH cannot shadow the fakes.
-    const fakes = `gh() { "${bin}/gh" "$@"; }\nsleep() { "${bin}/sleep" "$@"; }\n`;
-    const result = spawnSync('bash', ['-e', '-c', `${fakes}${scriptOf(id)}`], {
-      cwd: dir,
-      encoding: 'utf8',
-      env: {
-        NODE_ENV: 'test',
-        PATH: `${bin}:${process.env.PATH ?? ''}`,
-        GITHUB_OUTPUT: output,
-        STUB_CALLS: calls,
-        STUB_FIXTURE: fixtureFile,
-        ...env,
-      },
+    const fakes = `gh() { "${sharedBin}/gh" "$@"; }\nsleep() { "${sharedBin}/sleep" "$@"; }\n`;
+    const result = await runBash(`${fakes}${scriptOf(id)}`, dir, {
+      NODE_ENV: 'test',
+      PATH: `${sharedBin}:${process.env.PATH ?? ''}`,
+      GITHUB_OUTPUT: output,
+      STUB_CALLS: calls,
+      STUB_FIXTURE: fixtureFile,
+      ...env,
     });
     const written = existsSync(output) ? readFileSync(output, 'utf8') : '';
     return {
       status: result.status ?? -1,
-      log: result.stdout + result.stderr,
+      log: result.output,
       outputs: Object.fromEntries(
         written
           .split('\n')
@@ -328,17 +364,17 @@ describe('ai-eval.yml step wiring', () => {
   });
 });
 
-describe('ai-eval.yml skip paths', { timeout: SUBPROCESS_TEST_TIMEOUT_MS }, () => {
+describe.concurrent('ai-eval.yml skip paths', { timeout: SUBPROCESS_TEST_TIMEOUT_MS }, () => {
   const same = { HEAD_REPO: 'o/r', BASE_REPO: 'o/r', ACTOR: 'owner' };
 
-  it('continues for a same-repository pull request a person opened', () => {
-    const result = runStep('source', same);
+  it('continues for a same-repository pull request a person opened', async () => {
+    const result = await runStep('source', same);
     expect(result.status).toBe(0);
     expect(result.outputs.continue).toBe('true');
   });
 
-  it('continues for a Dependabot pull request when a person triggered the event, whose run can read the secret', () => {
-    const result = runStep('source', same);
+  it('continues for a Dependabot pull request when a person triggered the event, whose run can read the secret', async () => {
+    const result = await runStep('source', same);
     expect(byId('source')?.env).toEqual({
       HEAD_REPO: expression('github.event.pull_request.head.repo.full_name'),
       BASE_REPO: expression('github.repository'),
@@ -347,26 +383,29 @@ describe('ai-eval.yml skip paths', { timeout: SUBPROCESS_TEST_TIMEOUT_MS }, () =
     expect(result.outputs).toEqual({ continue: 'true', dependabot: 'false' });
   });
 
-  it('goes on to the marker decision, marked, when Dependabot triggered the event', () => {
-    const result = runStep('source', { ...same, ACTOR: 'dependabot[bot]' });
+  it('goes on to the marker decision, marked, when Dependabot triggered the event', async () => {
+    const result = await runStep('source', { ...same, ACTOR: 'dependabot[bot]' });
     expect(result.status).toBe(0);
     expect(result.outputs).toEqual({ continue: 'true', dependabot: 'true' });
     expect(result.log).toMatch(/never pay/);
   });
 
-  it('detects Dependabot by the actor only, never by the pull request author or a look-alike', () => {
+  it('detects Dependabot by the actor only, never by the pull request author or a look-alike', async () => {
     expect(text).not.toMatch(/pull_request\.user|github\.event\.sender|github\.triggering_actor/);
-    for (const actor of ['dependabot', 'dependabot[bot]x', 'Dependabot[bot]', 'owner']) {
-      const result = runStep('source', { ...same, ACTOR: actor });
-      expect(result.outputs.dependabot, actor).toBe('false');
+    const actors = ['dependabot', 'dependabot[bot]x', 'Dependabot[bot]', 'owner'];
+    const results = await Promise.all(
+      actors.map((actor) => runStep('source', { ...same, ACTOR: actor })),
+    );
+    for (const [index, result] of results.entries()) {
+      expect(result.outputs.dependabot, actors[index]).toBe('false');
     }
   });
 
   it.each([
     ['a fork', { HEAD_REPO: 'fork/r' }, /fork \(fork\/r\)/],
     ['a deleted fork', { HEAD_REPO: '' }, /fork \(deleted\)/],
-  ])('skips %s with success and a logged reason', (_name, change, reason) => {
-    const result = runStep('source', { ...same, ...change });
+  ])('skips %s with success and a logged reason', async (_name, change, reason) => {
+    const result = await runStep('source', { ...same, ...change });
     expect(result.status).toBe(0);
     expect(result.outputs.continue).toBe('false');
     expect(result.log).toMatch(/AI Eval skipped/);
@@ -378,8 +417,8 @@ describe('ai-eval.yml skip paths', { timeout: SUBPROCESS_TEST_TIMEOUT_MS }, () =
     pull: { state, merged, labels: labels.map((name) => ({ name })) },
   });
 
-  it('reads the pull request live and continues when it is open and labelled', () => {
-    const result = runStep('pr', prEnv, pull('open', false, ['bug', LABEL]));
+  it('reads the pull request live and continues when it is open and labelled', async () => {
+    const result = await runStep('pr', prEnv, pull('open', false, ['bug', LABEL]));
     expect(result.status).toBe(0);
     expect(result.outputs.continue).toBe('true');
     expect(result.calls).toEqual([expect.stringMatching(/^api repos\/o\/r\/pulls\/7 --jq /)]);
@@ -393,24 +432,26 @@ describe('ai-eval.yml skip paths', { timeout: SUBPROCESS_TEST_TIMEOUT_MS }, () =
     ['open', false, ['ai-eval-extra', 'not-ai-eval'], /does not carry the ai-eval label/],
   ])(
     'skips a %s pull request (merged %s, labels %j) with success',
-    (state, merged, labels, reason) => {
-      const result = runStep('pr', prEnv, pull(state, merged, labels));
+    async (state, merged, labels, reason) => {
+      const result = await runStep('pr', prEnv, pull(state, merged, labels));
       expect(result.status).toBe(0);
       expect(result.outputs.continue).toBe('false');
       expect(result.log).toMatch(reason);
     },
   );
 
-  it('continues when the diff touches the LLM path and skips with a reason when it does not', () => {
-    expect(runStep('llm', { AI_CHANGED: 'true' }).outputs.continue).toBe('true');
-    const skipped = runStep('llm', { AI_CHANGED: 'false' });
+  it('continues when the diff touches the LLM path and skips with a reason when it does not', async () => {
+    expect((await runStep('llm', { AI_CHANGED: 'true' })).outputs.continue).toBe('true');
+    const skipped = await runStep('llm', { AI_CHANGED: 'false' });
     expect(skipped.status).toBe(0);
     expect(skipped.outputs.continue).toBe('false');
     expect(skipped.log).toContain('does not touch the LLM path');
   });
 });
 
-describe('ai-eval.yml fails closed on every read', { timeout: SUBPROCESS_TEST_TIMEOUT_MS }, () => {
+describe.concurrent('ai-eval.yml fails closed on every read', {
+  timeout: SUBPROCESS_TEST_TIMEOUT_MS,
+}, () => {
   const prEnv = { GH_TOKEN: 't', REPO: 'o/r', PR_NUMBER: '7' };
 
   it.each([
@@ -428,21 +469,23 @@ describe('ai-eval.yml fails closed on every read', { timeout: SUBPROCESS_TEST_TI
     ['the label answer is unknown', { answer: 'open false maybe\n' }],
     ['the answer has an extra field', { answer: 'open false true extra\n' }],
     ['the answer is empty', { answer: '' }],
-  ])('fails the pull request read when %s', (_name, fixture) => {
-    const result = runStep('pr', prEnv, fixture as Fixture);
+  ])('fails the pull request read when %s', async (_name, fixture) => {
+    const result = await runStep('pr', prEnv, fixture as Fixture);
     expect(result.status).not.toBe(0);
     expect(result.outputs.continue).toBeUndefined();
     expect(result.log).toContain('AI Eval fails closed');
   });
 
-  it.each(['', 'maybe'])('fails when detect-changes gave no ai answer (%j)', (answer) => {
-    const result = runStep('llm', { AI_CHANGED: answer });
+  it.each(['', 'maybe'])('fails when detect-changes gave no ai answer (%j)', async (answer) => {
+    const result = await runStep('llm', { AI_CHANGED: answer });
     expect(result.status).toBe(1);
     expect(result.outputs.continue).toBeUndefined();
   });
 });
 
-describe('ai-eval.yml decision on the markers', { timeout: SUBPROCESS_TEST_TIMEOUT_MS }, () => {
+describe.concurrent('ai-eval.yml decision on the markers', {
+  timeout: SUBPROCESS_TEST_TIMEOUT_MS,
+}, () => {
   const env = (action: string, label = '') => ({
     GH_TOKEN: 't',
     REPO: 'o/r',
@@ -472,8 +515,8 @@ describe('ai-eval.yml decision on the markers', { timeout: SUBPROCESS_TEST_TIMEO
     ['labeled', 'bug'],
   ];
 
-  it('runs when the ai-eval label is added, without reading a marker, even after a pass', () => {
-    const result = runStep('decide', env('labeled', LABEL), {
+  it('runs when the ai-eval label is added, without reading a marker, even after a pass', async () => {
+    const result = await runStep('decide', env('labeled', LABEL), {
       caches: [ran('100', T1), pass('100', T2)],
     });
     expect(result.status).toBe(0);
@@ -482,15 +525,15 @@ describe('ai-eval.yml decision on the markers', { timeout: SUBPROCESS_TEST_TIMEO
     expect(result.log).toContain('label was added');
   });
 
-  it('runs when the ai-eval label is added after a failure, so a re-label reruns', () => {
-    const result = runStep('decide', env('labeled', LABEL), { caches: [ran('100', T1)] });
+  it('runs when the ai-eval label is added after a failure, so a re-label reruns', async () => {
+    const result = await runStep('decide', env('labeled', LABEL), { caches: [ran('100', T1)] });
     expect(result.outputs.run).toBe('true');
   });
 
   it.each(NON_LABEL_EVENTS)(
     'runs on %s (label %j) when the hash has no run yet',
-    (action, label) => {
-      const result = runStep('decide', env(action, label), {
+    async (action, label) => {
+      const result = await runStep('decide', env(action, label), {
         caches: [
           ran('90', T1, OTHER_HASH),
           pass('90', T1, OTHER_HASH),
@@ -505,8 +548,8 @@ describe('ai-eval.yml decision on the markers', { timeout: SUBPROCESS_TEST_TIMEO
 
   it.each(NON_LABEL_EVENTS)(
     'skips %s (label %j) with success when the last run passed',
-    (action, label) => {
-      const result = runStep('decide', env(action, label), {
+    async (action, label) => {
+      const result = await runStep('decide', env(action, label), {
         caches: [ran('100', T1), pass('100', T2)],
       });
       expect(result.status).toBe(0);
@@ -519,31 +562,31 @@ describe('ai-eval.yml decision on the markers', { timeout: SUBPROCESS_TEST_TIMEO
 
   it.each(NON_LABEL_EVENTS)(
     'fails %s (label %j) without paying when the last run failed',
-    (action, label) => {
-      const result = runStep('decide', env(action, label), { caches: [ran('100', T1)] });
+    async (action, label) => {
+      const result = await runStep('decide', env(action, label), { caches: [ran('100', T1)] });
       expect(result.status).toBe(1);
       expect(result.outputs.run).toBeUndefined();
       expect(result.log).toContain(`::error::${FAILED_MESSAGE}`);
     },
   );
 
-  it('keeps the check red when a re-label run failed after an earlier pass of the same hash', () => {
-    const result = runStep('decide', env('synchronize'), {
+  it('keeps the check red when a re-label run failed after an earlier pass of the same hash', async () => {
+    const result = await runStep('decide', env('synchronize'), {
       caches: [ran('100', T1), pass('100', T1), ran('200', T3)],
     });
     expect(result.status).toBe(1);
     expect(result.log).toContain(FAILED_MESSAGE);
   });
 
-  it('passes when the newest run of the hash passed after an earlier failure', () => {
-    const result = runStep('decide', env('synchronize'), {
+  it('passes when the newest run of the hash passed after an earlier failure', async () => {
+    const result = await runStep('decide', env('synchronize'), {
       caches: [ran('300', T3), ran('100', T1), pass('300', T3)],
     });
     expect(result.outputs.run).toBe('false');
   });
 
-  it('picks the last run by creation time, so a re-run attempt of an older run counts as the newest', () => {
-    const result = runStep('decide', env('synchronize'), {
+  it('picks the last run by creation time, so a re-run attempt of an older run counts as the newest', async () => {
+    const result = await runStep('decide', env('synchronize'), {
       caches: [
         ran('200', T2),
         pass('200', T2),
@@ -554,8 +597,8 @@ describe('ai-eval.yml decision on the markers', { timeout: SUBPROCESS_TEST_TIMEO
     expect(result.log).toContain(FAILED_MESSAGE);
   });
 
-  it('does not take a pass of another run of the same hash as the pass of the last run', () => {
-    const result = runStep('decide', env('synchronize'), {
+  it('does not take a pass of another run of the same hash as the pass of the last run', async () => {
+    const result = await runStep('decide', env('synchronize'), {
       caches: [ran('200', T2), pass('100', T1)],
     });
     expect(result.status).toBe(1);
@@ -574,8 +617,8 @@ describe('ai-eval.yml decision on the markers', { timeout: SUBPROCESS_TEST_TIMEO
       'a marker key has an unexpected shape',
       { caches: [{ key: `ai-eval-ran-${HASH}-x`, ref: REF, created_at: T1 }] },
     ],
-  ])('fails closed when %s', (_name, fixture) => {
-    const result = runStep('decide', env('synchronize'), fixture as Fixture);
+  ])('fails closed when %s', async (_name, fixture) => {
+    const result = await runStep('decide', env('synchronize'), fixture as Fixture);
     expect(result.status).toBe(1);
     expect(result.outputs.run).toBeUndefined();
     expect(result.log).toContain('AI Eval fails closed');
@@ -585,15 +628,15 @@ describe('ai-eval.yml decision on the markers', { timeout: SUBPROCESS_TEST_TIMEO
     ['an empty hash', { CONTENT_HASH: '' }],
     ['a short hash', { CONTENT_HASH: 'abc' }],
     ['a non-pull-request ref', { REF: 'refs/heads/main' }],
-  ])('fails closed on %s, before any read or a forced run', (_name, change) => {
-    const result = runStep('decide', { ...env('labeled', LABEL), ...change });
+  ])('fails closed on %s, before any read or a forced run', async (_name, change) => {
+    const result = await runStep('decide', { ...env('labeled', LABEL), ...change });
     expect(result.status).toBe(1);
     expect(result.outputs.run).toBeUndefined();
     expect(result.calls).toEqual([]);
   });
 
-  it('lists only this pull request ref, by the ran prefix of this hash, on one full page', () => {
-    const result = runStep('decide', env('synchronize'), { caches: [] });
+  it('lists only this pull request ref, by the ran prefix of this hash, on one full page', async () => {
+    const result = await runStep('decide', env('synchronize'), { caches: [] });
     expect(result.calls).toEqual([
       expect.stringContaining(
         `api -X GET repos/o/r/actions/caches -f key=ai-eval-ran-${HASH}- -f ref=${REF} -F per_page=100 --jq`,
@@ -602,7 +645,7 @@ describe('ai-eval.yml decision on the markers', { timeout: SUBPROCESS_TEST_TIMEO
   });
 });
 
-describe('ai-eval.yml decision on a Dependabot-triggered event', {
+describe.concurrent('ai-eval.yml decision on a Dependabot-triggered event', {
   timeout: SUBPROCESS_TEST_TIMEOUT_MS,
 }, () => {
   const env = (action: string, label = '') => ({
@@ -637,45 +680,48 @@ describe('ai-eval.yml decision on a Dependabot-triggered event', {
 
   it.each(EVENTS)(
     'fails %s (label %j) when the last eval of the hash failed, so a rebase cannot turn it green',
-    (action, label) => {
-      const result = runStep('decide', env(action, label), { caches: [ran('100', T1)] });
+    async (action, label) => {
+      const result = await runStep('decide', env(action, label), { caches: [ran('100', T1)] });
       expect(result.status).toBe(1);
       expect(result.outputs.run).toBeUndefined();
       expect(result.log).toContain(`::error::${FAILED_MESSAGE}`);
     },
   );
 
-  it('fails when the newest run of the hash failed after an older pass', () => {
-    const result = runStep('decide', env('synchronize'), {
+  it('fails when the newest run of the hash failed after an older pass', async () => {
+    const result = await runStep('decide', env('synchronize'), {
       caches: [ran('100', T1), pass('100', T1), ran('200', T2)],
     });
     expect(result.status).toBe(1);
     expect(result.log).toContain(FAILED_MESSAGE);
   });
 
-  it.each(EVENTS)('skips %s (label %j) with success when the last eval passed', (action, label) => {
-    const result = runStep('decide', env(action, label), {
-      caches: [ran('100', T1), pass('100', T2)],
-    });
-    expect(result.status).toBe(0);
-    expect(result.outputs.run).toBe('false');
-    expect(result.log).toMatch(
-      /AI Eval skipped: the last eval of LLM content a+ \(run 100-1\) passed/,
-    );
-  });
+  it.each(EVENTS)(
+    'skips %s (label %j) with success when the last eval passed',
+    async (action, label) => {
+      const result = await runStep('decide', env(action, label), {
+        caches: [ran('100', T1), pass('100', T2)],
+      });
+      expect(result.status).toBe(0);
+      expect(result.outputs.run).toBe('false');
+      expect(result.log).toMatch(
+        /AI Eval skipped: the last eval of LLM content a+ \(run 100-1\) passed/,
+      );
+    },
+  );
 
   it.each(EVENTS)(
     'skips %s (label %j) with success and never pays when the hash has no run',
-    (action, label) => {
-      const result = runStep('decide', env(action, label), { caches: [] });
+    async (action, label) => {
+      const result = await runStep('decide', env(action, label), { caches: [] });
       expect(result.status).toBe(0);
       expect(result.outputs.run).toBe('false');
       expect(result.log).toMatch(/has no eval run, and a Dependabot-triggered run never pays/);
     },
   );
 
-  it('reads the markers even for the ai-eval label, and never forces a run', () => {
-    const result = runStep('decide', env('labeled', LABEL), {
+  it('reads the markers even for the ai-eval label, and never forces a run', async () => {
+    const result = await runStep('decide', env('labeled', LABEL), {
       caches: [ran('100', T1), pass('100', T2)],
     });
     expect(result.outputs.run).toBe('false');
@@ -691,56 +737,66 @@ describe('ai-eval.yml decision on a Dependabot-triggered event', {
       'the listing is longer than one page',
       { cachesBody: { total_count: 101, actions_caches: [ran('1', T1)] } },
     ],
-  ])('fails closed when %s', (_name, fixture) => {
-    const result = runStep('decide', env('synchronize'), fixture as Fixture);
+  ])('fails closed when %s', async (_name, fixture) => {
+    const result = await runStep('decide', env('synchronize'), fixture as Fixture);
     expect(result.status).toBe(1);
     expect(result.outputs.run).toBeUndefined();
     expect(result.log).toContain('AI Eval fails closed');
   });
 
-  it.each(['', 'maybe', 'True'])('fails closed on an unknown Dependabot answer (%j)', (answer) => {
-    const result = runStep('decide', { ...env('synchronize'), DEPENDABOT: answer }, { caches: [] });
-    expect(result.status).toBe(1);
-    expect(result.outputs.run).toBeUndefined();
-  });
+  it.each(['', 'maybe', 'True'])(
+    'fails closed on an unknown Dependabot answer (%j)',
+    async (answer) => {
+      const result = await runStep(
+        'decide',
+        { ...env('synchronize'), DEPENDABOT: answer },
+        { caches: [] },
+      );
+      expect(result.status).toBe(1);
+      expect(result.outputs.run).toBeUndefined();
+    },
+  );
 
-  it('never answers run=true, whatever the markers say', () => {
-    for (const caches of [[], [ran('1', T1)], [ran('1', T1), pass('1', T2)]]) {
-      for (const [action, label] of EVENTS) {
-        const result = runStep('decide', env(action, label), { caches });
-        expect(result.outputs.run, `${action} ${label}`).not.toBe('true');
-      }
+  it('never answers run=true, whatever the markers say', async () => {
+    const cases = [[], [ran('1', T1)], [ran('1', T1), pass('1', T2)]].flatMap((caches) =>
+      EVENTS.map(([action, label]) => ({ caches, action, label })),
+    );
+    const results = await Promise.all(
+      cases.map(({ caches, action, label }) => runStep('decide', env(action, label), { caches })),
+    );
+    for (const [index, result] of results.entries()) {
+      expect(result.outputs.run, `${cases[index]?.action} ${cases[index]?.label}`).not.toBe('true');
     }
   });
 });
 
-describe('ai-eval.yml confirms the started marker before paying', {
+describe.concurrent('ai-eval.yml confirms the started marker before paying', {
   timeout: SUBPROCESS_TEST_TIMEOUT_MS,
 }, () => {
   const KEY = `ai-eval-ran-${HASH}-500-1`;
   const env = { GH_TOKEN: 't', REPO: 'o/r', REF, STARTED_KEY: KEY };
 
-  it('goes on when the marker is visible', () => {
-    const result = runStep('started', env, { caches: [{ key: KEY, ref: REF }] });
+  it('goes on when the marker is visible', async () => {
+    const result = await runStep('started', env, { caches: [{ key: KEY, ref: REF }] });
     expect(result.status).toBe(0);
     expect(result.calls.filter((call) => call.startsWith('sleep'))).toEqual([]);
   });
 
-  it('fails before the eval when the marker never shows up, after retrying', () => {
-    const result = runStep('started', env, { caches: [{ key: `${KEY}0`, ref: REF }] });
+  it('fails before the eval when the marker never shows up, after retrying', async () => {
+    const result = await runStep('started', env, { caches: [{ key: `${KEY}0`, ref: REF }] });
     expect(result.status).toBe(1);
     expect(result.log).toContain('fails closed before paying');
     expect(result.calls.filter((call) => call.startsWith('api'))).toHaveLength(5);
   });
 
-  it('fails when the marker read fails', () => {
-    const result = runStep('started', env, { failKeys: ['ai-eval-ran-'] });
+  it('fails when the marker read fails', async () => {
+    const result = await runStep('started', env, { failKeys: ['ai-eval-ran-'] });
     expect(result.status).toBe(1);
     expect(result.log).toContain('AI Eval fails closed');
   });
 });
 
-describe('ai-eval.yml verdict', { timeout: SUBPROCESS_TEST_TIMEOUT_MS }, () => {
+describe.concurrent('ai-eval.yml verdict', { timeout: SUBPROCESS_TEST_TIMEOUT_MS }, () => {
   const all = { SOURCE: 'true', LIVE: 'true', LLM: 'true', RUN: 'true', EVAL: 'success' };
 
   it.each([
@@ -749,8 +805,8 @@ describe('ai-eval.yml verdict', { timeout: SUBPROCESS_TEST_TIMEOUT_MS }, () => {
     ['a diff off the LLM path', { LLM: 'false', RUN: '', EVAL: '' }],
     ['a last run that passed', { RUN: 'false', EVAL: 'skipped' }],
     ['an eval that passed', {}],
-  ])('reports success for %s', (_name, change) => {
-    expect(runStep('verdict', { ...all, ...change }).status).toBe(0);
+  ])('reports success for %s', async (_name, change) => {
+    expect((await runStep('verdict', { ...all, ...change })).status).toBe(0);
   });
 
   it.each([
@@ -762,8 +818,8 @@ describe('ai-eval.yml verdict', { timeout: SUBPROCESS_TEST_TIMEOUT_MS }, () => {
     ['a pull request read that failed', { LIVE: '' }],
     ['a change detection that failed', { LLM: '' }],
     ['a guard with an unknown answer', { LIVE: 'yes' }],
-  ])('reports failure for %s', (_name, change) => {
-    const result = runStep('verdict', { ...all, ...change });
+  ])('reports failure for %s', async (_name, change) => {
+    const result = await runStep('verdict', { ...all, ...change });
     expect(result.status).toBe(1);
     expect(result.log).toContain('AI Eval fails closed');
   });
