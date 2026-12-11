@@ -142,7 +142,7 @@ describe('lib/ask/system-prompt', () => {
       );
       expect(narrative).toContain('Testing: Playwright, Jest, Vitest, MSW, WireMock, Stryker');
       expect(narrative).toContain(
-        'AI: Vercel AI SDK + AI Gateway, Anthropic API, OpenAI and Google APIs, Zod structured output; a production Claude endpoint with a CI eval harness and an LLM judge gated on human labels (this portfolio); an MCP server exposing get_profile and ask_erik (this portfolio)',
+        'AI: Vercel AI SDK + AI Gateway, Zod structured output; a production Claude endpoint with a CI eval harness and an LLM judge gated on human labels (this portfolio); an MCP server exposing get_profile and ask_erik (this portfolio)',
       );
       expect(narrative).toContain(
         'Backend: Node.js, Fastify, TypeORM, Express.js, REST APIs, BFF gateway',

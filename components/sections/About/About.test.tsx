@@ -130,12 +130,13 @@ describe('About r106 composition', () => {
     render(<About locale={SITE_LOCALE.en} />);
     for (const group of [
       'AI/LLM',
+      'AGENTIC',
       'BACKEND',
+      'DATA',
       'CORE',
+      'UI_KIT',
       'ANGULAR',
-      'LANG_DATA',
       'QUALITY',
-      'TOOLING',
     ]) {
       expect(screen.getAllByText(group).length).toBeGreaterThan(0);
     }
