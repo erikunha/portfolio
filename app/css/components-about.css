@@ -202,7 +202,10 @@
     --ab-indent: 0;
     --ab-hang: 2ch;
     --ab-start: calc(var(--ab-indent) * 1ch + var(--ab-hang));
-    display: block;
+    display: inline-block;
+    box-sizing: border-box;
+    width: 100%;
+    vertical-align: top;
     padding-inline-start: var(--ab-start);
     text-indent: calc(-1 * var(--ab-start));
   }
