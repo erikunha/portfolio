@@ -139,6 +139,7 @@ export const IGNORED_PATHS: readonly string[] = [
   'scripts/gates/check-dependency-vetting.ts',
   'scripts/gates/check-detect-changes-paths.ts',
   'scripts/gates/check-doc-drift.ts',
+  'scripts/gates/check-doc-scripts.ts',
   'scripts/gates/check-gitleaks-fixture.ts',
   'scripts/gates/check-harness-size.ts',
   'scripts/gates/check-mutation-kills.ts',
