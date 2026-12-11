@@ -5,55 +5,44 @@ import { expect, type Page, test } from './_helpers/test';
 const ROUTES = ['/', '/pt'];
 const VIEWPORT_HEIGHT = 900;
 const LOCATION_SELECTOR = '.career-location';
-const PERIOD_SELECTOR = '.career-period';
-const MODE_START = ' (';
+const UNIT_SELECTORS = ['.career-place', '.career-mode', '.career-period'];
 
 function splitUnits(page: Page): Promise<string[]> {
-  return page.locator('.career-head').evaluateAll(
-    (heads, selectors) => {
-      const split: string[] = [];
-      const range = document.createRange();
-      const unitSplits = (root: Element, from: number, to: number): boolean => {
-        const nodes: Text[] = [];
-        const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
-        for (let n = walker.nextNode(); n; n = walker.nextNode()) nodes.push(n as Text);
-        const locate = (offset: number) => {
-          let rest = offset;
-          for (const node of nodes) {
-            if (rest < node.data.length) return { node, rest };
-            rest -= node.data.length;
-          }
-          const last = nodes[nodes.length - 1] as Text;
-          return { node: last, rest: last.data.length - 1 };
-        };
-        const top = (offset: number) => {
-          const { node, rest } = locate(offset);
-          range.setStart(node, rest);
-          range.setEnd(node, rest + 1);
-          return Math.round(range.getBoundingClientRect().top);
-        };
-        return top(from) !== top(to);
-      };
-      for (const head of heads) {
-        const location = head.querySelector(selectors.location);
-        const period = head.querySelector(selectors.period);
-        if (location?.textContent) {
-          const text = location.textContent;
-          const modeAt = text.indexOf(selectors.modeStart);
-          const placeEnd = modeAt === -1 ? text.length : modeAt;
-          if (unitSplits(location, 0, placeEnd - 1)) split.push(text.slice(0, placeEnd));
-          if (modeAt !== -1 && unitSplits(location, modeAt + 1, text.length - 1)) {
-            split.push(text.slice(modeAt + 1));
-          }
-        }
-        if (period?.textContent && unitSplits(period, 0, period.textContent.length - 1)) {
-          split.push(period.textContent);
+  return page.locator('.career-head').evaluateAll((heads, unitSelectors) => {
+    const split: string[] = [];
+    const range = document.createRange();
+    const unitSplits = (root: Element): boolean => {
+      const nodes: Text[] = [];
+      const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
+      for (let n = walker.nextNode(); n; n = walker.nextNode()) {
+        if ((n as Text).data.trim().length > 0) nodes.push(n as Text);
+      }
+      const rects: DOMRect[] = [];
+      for (const node of nodes) {
+        for (let at = 0; at < node.data.length; at += 1) {
+          if (node.data[at]?.trim() === '') continue;
+          range.setStart(node, at);
+          range.setEnd(node, at + 1);
+          rects.push(range.getBoundingClientRect());
         }
       }
-      return split;
-    },
-    { location: LOCATION_SELECTOR, period: PERIOD_SELECTOR, modeStart: MODE_START },
-  );
+      const first = rects[0];
+      if (!first) return false;
+      const sameLine = (rect: DOMRect) => rect.top < first.bottom && rect.bottom > first.top;
+      const textWraps = rects.some((rect) => !sameLine(rect));
+      const iconWraps = Array.from(root.querySelectorAll('svg')).some(
+        (icon) => icon.getBoundingClientRect().top >= first.bottom,
+      );
+      return textWraps || iconWraps;
+    };
+    for (const head of heads) {
+      for (const selector of unitSelectors) {
+        const unit = head.querySelector(selector);
+        if (unit?.textContent && unitSplits(unit)) split.push(unit.textContent);
+      }
+    }
+    return split;
+  }, UNIT_SELECTORS);
 }
 
 for (const path of ROUTES) {

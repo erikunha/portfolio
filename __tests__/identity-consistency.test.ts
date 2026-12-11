@@ -414,7 +414,7 @@ describe('terminal redesign canonical facts', () => {
     ).toEqual([
       ['Raylu', 'Senior Software Engineer', '2026-06', null, 'New York, US', 'remote'],
       ['Betsson Group', 'Senior Software Engineer', '2025-03', '2026-05', 'Malta', 'hybrid'],
-      ['Confidential', 'Senior Software Engineer', '2023-03', '2025-03', 'Canada (Remote)', null],
+      ['Confidential', 'Senior Software Engineer', '2023-03', '2025-03', 'Canada', 'remote'],
       [
         'Grupo SBF (Nike / Centauro)',
         'Software Engineer',
@@ -429,7 +429,7 @@ describe('terminal redesign canonical facts', () => {
         '2021-01',
         '2021-12',
         'Campinas, Brazil',
-        null,
+        'remote',
       ],
       [
         'Zup Innovation (Itaú Unibanco)',
@@ -437,10 +437,10 @@ describe('terminal redesign canonical facts', () => {
         '2020-04',
         '2021-01',
         'Campinas, Brazil',
-        null,
+        'remote',
       ],
-      ['Venturus', 'Full-Stack Engineer', '2019-02', '2020-04', 'Campinas, Brazil', null],
-      ['MB Labs', 'Full-Stack Engineer', '2018-07', '2019-02', 'Campinas, Brazil', null],
+      ['Venturus', 'Full-Stack Engineer', '2019-02', '2020-04', 'Campinas, Brazil', 'on-site'],
+      ['MB Labs', 'Full-Stack Engineer', '2018-07', '2019-02', 'Campinas, Brazil', 'on-site'],
     ]);
     expect(gitLog[SITE_LOCALE.en].every((entry) => entry.type === 'career')).toBe(true);
     expect(

@@ -26,7 +26,7 @@ const CURRENT_ROLE_MARKER = 'current role';
 export function buildJudgeFactSheet(today: Date): string {
   const employment = gitLog[SITE_LOCALE.en].map((entry) => {
     const current = entry.endMonth === null ? ` (${CURRENT_ROLE_MARKER})` : '';
-    return `- ${entry.company}: ${entry.role}, ${entry.date}, employer location ${entry.location}${entry.workMode ? `, ${entry.workMode}` : ''}${current}. ${entry.body.join(' ')}${formatEmploymentContext(entry)}${formatEmploymentHighlights(entry)}`;
+    return `- ${entry.company}: ${entry.role}, ${entry.date}, employer location ${entry.location}, ${entry.workMode}${current}. ${entry.body.join(' ')}${formatEmploymentContext(entry)}${formatEmploymentHighlights(entry)}`;
   });
   const schooling = education[SITE_LOCALE.en].map(formatEducationLine);
   const certifications = credentials.map(formatCredentialLine);

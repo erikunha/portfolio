@@ -198,6 +198,16 @@
     white-space: nowrap;
   }
 
+  .career-place svg,
+  .career-mode svg {
+    display: inline-block;
+    width: 1em;
+    height: 1em;
+    margin-inline-end: var(--spacing-1);
+    vertical-align: middle;
+    flex-shrink: 0;
+  }
+
   .career-tags {
     display: grid;
     grid-template-columns: minmax(0, 1fr);
