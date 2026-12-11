@@ -132,11 +132,15 @@ describe('About r106 composition', () => {
       'AI/LLM',
       'AGENTIC',
       'BACKEND',
-      'DATA',
-      'CORE',
-      'UI_KIT',
+      'LANGUAGES',
+      'FRONTEND',
       'ANGULAR',
+      'UI_KIT',
+      'WEB_PLATFORM',
+      'DATA',
       'QUALITY',
+      'CLOUD',
+      'CI_CD',
     ]) {
       expect(screen.getAllByText(group).length).toBeGreaterThan(0);
     }

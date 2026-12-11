@@ -32,7 +32,7 @@ export const askFacts: AskFacts = AskFactsSchema.parse({
     'AI frameworks and tracing: Vercel AI Gateway, LangChain, LangGraph, LangSmith, Langfuse, OpenTelemetry',
     'Guardrails and evals: prompt-injection gate, streaming leak detector, spend budget reserved in Redis that fails closed, kill switch, model migration gated on evals, tracing with Langfuse over OpenTelemetry behind an env flag (this portfolio)',
     'Backend: Node.js, Fastify, TypeORM, Express.js, REST APIs, BFF gateway, a hand-written PostgreSQL migration with a rehearsed backfill and a tested rollback (Raylu), a Node.js ETL from MongoDB to PostgreSQL (Venturus)',
-    'Backend extras: Python, Drizzle ORM, Sequelize (MB Labs), JSON:API, webhooks, JWT and Pug (Venturus), WebSocket streaming with STOMP/SockJS (Confidential engagement), Firebase Cloud Messaging (MB Labs), ETL pipelines',
+    'Backend extras: Python, Sequelize (MB Labs), JSON:API, webhooks, JWT and Pug (Venturus), WebSocket streaming with STOMP/SockJS (Confidential engagement), Firebase Cloud Messaging (MB Labs), ETL pipelines',
     'Frontend: React, Next.js, TypeScript, Angular (RxJS, NgRx), TanStack, Plate, Tailwind, Radix, StencilJS web components, SSR/SSG/ISR, JavaScript (ES6+), HTML, CSS, SCSS, Webpack, styled-components, Redux Toolkit, TanStack Query, NextAuth, micro-frontends, Angular Elements, PrimeNG, PWA, Core Web Vitals, WCAG 2.2 AA, WAI-ARIA, i18n, technical SEO',
     'Earlier platforms: React Native and Electron with Redux (MB Labs), Vue.js',
     'Data: PostgreSQL, MongoDB, Redis, MS SQL Server, ETL pipelines, query optimization',
@@ -58,7 +58,7 @@ export const askFacts: AskFacts = AskFactsSchema.parse({
     'Design documents come before code: decision records, an evidence log citing code by path and line against the main branch, acceptance criteria in EARS format, a WCAG criterion-by-criterion table and a rollback plan keyed to a named signal rather than a date.',
   ],
   targeting: [
-    `Open to: ${OPEN_ROLES_SENTENCE[SITE_LOCALE.en]}. GenAI, AI-native products, LLM systems and agents (evals, guardrails, MCP).`,
+    `Open to: ${OPEN_ROLES_SENTENCE[SITE_LOCALE.en]}. GenAI, AI-native products, LLM systems and agents (evals, RAG, MCP).`,
     'Direction: applied AI engineering: LLM systems, the evaluation that decides whether they are safe to ship, agents and guardrails.',
     'Strong preference: AI-native products and agent systems that ship with evals and guardrails, and performance-critical systems.',
   ],

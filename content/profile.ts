@@ -40,7 +40,7 @@ const profileFields = ProfileSchema.parse({
   displayName: 'Erik Cunha',
   title: PROFILE_TITLE,
   stackLine: 'TypeScript, Python, Node.js, PostgreSQL, MongoDB, React, Next.js, Angular, AWS',
-  aiLine: 'LLM Systems, Evals, Agents, LangChain, LangGraph, LangSmith, MCP, Guardrails',
+  aiLine: 'LLM Systems, Evals, Agents, RAG, LangChain, LangGraph, LangSmith, Langfuse, MCP',
   country: 'Brazil',
   city: 'Paulínia',
   timezone: 'UTC-3',

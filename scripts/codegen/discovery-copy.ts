@@ -44,7 +44,7 @@ export const AI_ENGINEERING_LINES: readonly string[] = [
   '  (github.com/erikunha/vault-of-loci)',
   '',
   'Keywords: LLM Systems · LLM Evaluation · LLM-as-Judge · Agents · Multi-Agent Orchestration ·',
-  'Model Context Protocol (MCP) · Guardrails · Prompt-Injection Defense · Anthropic Claude ·',
+  'Model Context Protocol (MCP) · RAG · Prompt-Injection Defense · Anthropic Claude ·',
   'Structured Output · Prompt Caching · Streaming LLM · LLM Cost Optimization',
 ];
 
@@ -98,7 +98,7 @@ export const SKILLS_LINES: readonly string[] = [
   'Architecture: Nx Monorepo ·',
   'Component-Driven Architecture · Reactive Architecture',
   '',
-  'Cloud & DevOps: AWS (S3 · CloudFront · EC2 · RDS · CodePipeline · CodeBuild) ·',
+  'Cloud & DevOps: AWS (S3 · CloudFront · EC2 · RDS) ·',
   'Docker · NGINX · Vercel · Sentry · GitHub Actions · Jenkins · CI/CD',
   '',
   'Data: PostgreSQL · MongoDB · Redis · MS SQL Server',
@@ -195,7 +195,7 @@ export const SUMMARY_LEAD_LINES: readonly string[] = [
 ];
 
 export const AVAILABILITY_FOCUS =
-  'GenAI, AI-native products, LLM systems and agents (evals, guardrails, MCP)';
+  'GenAI, AI-native products, LLM systems and agents (evals, RAG, MCP)';
 
 export const MANIFEST_COMMENT =
   'Bespoke manifest. The shape of this file (schemaVersion, endpoints, profiles, mcp) is custom to erikunha.dev. There is no published .well-known/agent.json standard it conforms to, so `schemaVersion` is a self-versioning date, not a reference to an external schema. Same posture as the custom `@type: HiringProfile` contract in lib/hiring-profile.ts.';

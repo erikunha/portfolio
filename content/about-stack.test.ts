@@ -23,13 +23,58 @@ const REMOVED_ITEMS = [
   'OPENAI',
   'GOOGLE AI',
   'VERTEX AI',
+  'DRIZZLE',
+  'CODEPIPELINE',
+  'CODEBUILD',
+  'GUARDRAILS',
 ];
 
-const REMOVED_GROUPS = ['INTEGRATIONS', 'INTEGRAÇÕES', 'LANG_DATA', 'LING_DADOS', 'TOOLING'];
+const REMOVED_GROUPS = [
+  'INTEGRATIONS',
+  'INTEGRAÇÕES',
+  'LANG_DATA',
+  'LING_DADOS',
+  'TOOLING',
+  'EARLIER',
+  'ANTES',
+  'CORE',
+  'NÚCLEO',
+];
+
+const GROUP_ORDER: Record<(typeof LOCALES)[number], string[]> = {
+  en: [
+    'AI/LLM',
+    'AGENTIC',
+    'LANGUAGES',
+    'FRONTEND',
+    'ANGULAR',
+    'UI_KIT',
+    'WEB_PLATFORM',
+    'BACKEND',
+    'DATA',
+    'QUALITY',
+    'CLOUD',
+    'CI_CD',
+  ],
+  pt: [
+    'IA/LLM',
+    'AGÊNTICO',
+    'LINGUAGENS',
+    'FRONTEND',
+    'ANGULAR',
+    'KIT_UI',
+    'PLATAFORMA_WEB',
+    'BACKEND',
+    'DADOS',
+    'QUALIDADE',
+    'NUVEM',
+    'CI_CD',
+  ],
+};
 
 const AGENTIC_ITEMS = ['TEMPORAL', 'LANGCHAIN', 'LANGGRAPH', 'LANGSMITH', 'LANGFUSE'];
 
-const SAME_IN_BOTH_LANGUAGES = new Set(['BACKEND', 'ANGULAR', 'CI_CD']);
+const SAME_IN_BOTH_LANGUAGES = new Set(['FRONTEND', 'BACKEND', 'ANGULAR', 'CI_CD']);
 
 describe.each(LOCALES)('about stack groups (%s)', (locale) => {
   const { groups } = aboutContent[locale].stack;
@@ -52,6 +97,51 @@ describe.each(LOCALES)('about stack groups (%s)', (locale) => {
     expect(allItems.filter((item, index) => allItems.indexOf(item) !== index)).toEqual([]);
   });
 
+  it('lists the groups in the owner order', () => {
+    expect(groups.map((group) => group.label)).toEqual(GROUP_ORDER[locale]);
+  });
+
+  it('keeps Stencil and micro-frontends out of ANGULAR', () => {
+    const angular = groups.find((group) => group.items.includes('NGRX'));
+    expect(angular?.items).toEqual([
+      'ANGULAR',
+      'NGRX',
+      'RXJS',
+      'NX',
+      'ANGULAR ELEMENTS',
+      'PRIMENG',
+    ]);
+    const platform = groups.find((group) => group.items.includes('SSR'));
+    expect(platform?.items).toEqual(expect.arrayContaining(['STENCIL', 'MICRO-FRONTENDS']));
+  });
+
+  it('lists the languages, the frameworks that once sat in EARLIER and the AI/LLM chips', () => {
+    const byItem = (item: string) => groups.find((group) => group.items.includes(item));
+    expect(byItem('TYPESCRIPT')?.items).toEqual([
+      'TYPESCRIPT',
+      'JAVASCRIPT',
+      'PYTHON',
+      'NODE.JS',
+      'HTML',
+      'CSS',
+      'SCSS',
+      'BASH',
+    ]);
+    expect(byItem('REACT NATIVE')?.items).toContain('REACT');
+    expect(byItem('KARMA')?.items).toContain('PLAYWRIGHT');
+    expect(byItem('ZOD')?.items).toContain('FASTIFY');
+    expect(byItem('LLM SYSTEMS')?.items).toEqual([
+      'LLM SYSTEMS',
+      'EVALS',
+      'AGENTS',
+      'RAG',
+      'MCP',
+      'AI SDK',
+      'AI GATEWAY',
+      'OPENTELEMETRY',
+    ]);
+  });
+
   it('lists the agent tooling in one group, in order', () => {
     const agentic = groups.find((group) => group.items.includes('TEMPORAL'));
     expect(agentic?.items).toEqual(AGENTIC_ITEMS);
@@ -64,8 +154,8 @@ describe.each(LOCALES)('about stack groups (%s)', (locale) => {
 
   it('re-homes the languages that lived in the removed language and data group', () => {
     for (const item of [
-      'TS',
-      'JS',
+      'TYPESCRIPT',
+      'JAVASCRIPT',
       'PYTHON',
       'HTML',
       'CSS',
