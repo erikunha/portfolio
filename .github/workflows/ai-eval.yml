@@ -1,0 +1,282 @@
+name: AI Eval
+
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, labeled, edited]
+
+# One run per pull request at a time, so a run reads the markers the run
+# before it saved, and a running paid eval is never cancelled. GitHub keeps
+# one pending run per group: a newer event cancels a pending one, so a
+# re-label still waiting behind a running eval is dropped when a push or an
+# edit follows it, and the newer run decides from the markers. Re-add the
+# label once the queue is clear to force the run.
+concurrency:
+  group: ai-eval-${{ github.event.pull_request.number }}
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  # A required status check. The job has no job-level if, so it reports on
+  # every pull request event; a run that has nothing to evaluate finishes with
+  # success and logs why. The paid eval runs only for an open, same-repository
+  # pull request that carries the ai-eval label and whose diff touches the LLM
+  # path. Adding the label always runs it. Any other event runs it only when
+  # the LLM content hash has no run yet, passes when the last run of the hash
+  # passed, and fails without paying when the last run failed. A Dependabot
+  # triggered event reads the same markers but never pays: it fails when the
+  # last run of the hash failed and passes otherwise. Every API read fails
+  # closed: an error or an unknown answer fails the job. The label is never
+  # removed.
+  ai-eval:
+    name: AI Eval
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    permissions:
+      contents: read
+      actions: read
+      pull-requests: read
+    steps:
+      # Dependabot is told apart by the actor of the event, never by the pull
+      # request author. A Dependabot-triggered run cannot read the gateway
+      # secret, so it goes on to read the markers and never pays.
+      - name: Skip a fork and mark a Dependabot-triggered run
+        id: source
+        env:
+          HEAD_REPO: ${{ github.event.pull_request.head.repo.full_name }}
+          BASE_REPO: ${{ github.repository }}
+          ACTOR: ${{ github.actor }}
+        run: |
+          if [ "$HEAD_REPO" != "$BASE_REPO" ]; then
+            echo "AI Eval skipped: the pull request comes from a fork (${HEAD_REPO:-deleted}), which cannot read the gateway secret"
+            echo "continue=false" >> "$GITHUB_OUTPUT"
+          elif [ "$ACTOR" = "dependabot[bot]" ]; then
+            echo "Dependabot triggered this event: it cannot read the gateway secret, so AI Eval will read the markers and never pay"
+            echo "continue=true" >> "$GITHUB_OUTPUT"
+            echo "dependabot=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "continue=true" >> "$GITHUB_OUTPUT"
+            echo "dependabot=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Read the pull request state and labels live
+        id: pr
+        if: steps.source.outputs.continue == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+        run: |
+          fail() { echo "::error::$1; AI Eval fails closed"; exit 1; }
+          if ! live=$(gh api "repos/$REPO/pulls/$PR_NUMBER" --jq '[(.state | tostring), (.merged | tostring), (any(.labels[]; .name == "ai-eval") | tostring)] | join(" ")'); then
+            fail "could not read the state and labels of pull request #$PR_NUMBER"
+          fi
+          read -r state merged labelled extra <<< "$live"
+          [ -z "$extra" ] || fail "unexpected answer '$live' for pull request #$PR_NUMBER"
+          case "$labelled" in true | false) ;; *) fail "unknown label answer '$labelled' for pull request #$PR_NUMBER" ;; esac
+          case "$state $merged" in
+            "closed true" | "closed false")
+              echo "AI Eval skipped: pull request #$PR_NUMBER is closed"
+              echo "continue=false" >> "$GITHUB_OUTPUT" ;;
+            "open false")
+              if [ "$labelled" = "true" ]; then
+                echo "continue=true" >> "$GITHUB_OUTPUT"
+              else
+                echo "AI Eval skipped: pull request #$PR_NUMBER does not carry the ai-eval label"
+                echo "continue=false" >> "$GITHUB_OUTPUT"
+              fi ;;
+            *) fail "unknown state '$state' merged '$merged' for pull request #$PR_NUMBER" ;;
+          esac
+
+      # The head commit, not the merge commit: the hash and the eval cover the
+      # pull request's own tree, so a move of the base branch changes neither.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        if: steps.pr.outputs.continue == 'true'
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        if: steps.pr.outputs.continue == 'true'
+        with:
+          node-version-file: ".nvmrc"
+      - name: Detect whether the diff touches the LLM path
+        id: changes
+        if: steps.pr.outputs.continue == 'true'
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: node scripts/ci/detect-changes.ts
+      - name: Skip a diff that does not touch the LLM path
+        id: llm
+        if: steps.pr.outputs.continue == 'true'
+        env:
+          AI_CHANGED: ${{ steps.changes.outputs.ai }}
+        run: |
+          case "$AI_CHANGED" in
+            true) echo "continue=true" >> "$GITHUB_OUTPUT" ;;
+            false)
+              echo "AI Eval skipped: the pull request diff against its base does not touch the LLM path"
+              echo "continue=false" >> "$GITHUB_OUTPUT" ;;
+            *) echo "::error::detect-changes gave no ai answer ('$AI_CHANGED'); AI Eval fails closed"; exit 1 ;;
+          esac
+      - name: Hash the LLM content
+        id: hash
+        if: steps.llm.outputs.continue == 'true'
+        run: node scripts/ci/ai-eval-hash.ts
+
+      # Markers are cache entries of this pull request's ref, one pair per run:
+      # ai-eval-ran-<hash>-<run>-<attempt> is saved before the eval is paid for,
+      # ai-eval-pass-<hash>-<run>-<attempt> only after it passed. The last run
+      # of a hash is its newest ran marker.
+      - name: Decide from the markers of this content
+        id: decide
+        if: steps.llm.outputs.continue == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          REF: ${{ github.ref }}
+          ACTION: ${{ github.event.action }}
+          ADDED_LABEL: ${{ github.event.label.name }}
+          DEPENDABOT: ${{ steps.source.outputs.dependabot }}
+          CONTENT_HASH: ${{ steps.hash.outputs.hash }}
+        run: |
+          fail() { echo "::error::$1; AI Eval fails closed"; exit 1; }
+          [[ "$CONTENT_HASH" =~ ^[0-9a-f]{64}$ ]] || fail "the LLM content hash '$CONTENT_HASH' is malformed"
+          [[ "$REF" =~ ^refs/pull/[0-9]+/merge$ ]] || fail "the ref '$REF' is not a pull request merge ref"
+          case "$DEPENDABOT" in true | false) ;; *) fail "the Dependabot answer '$DEPENDABOT' is unknown" ;; esac
+          if [ "$DEPENDABOT" = "false" ] && [ "$ACTION" = "labeled" ] && [ "$ADDED_LABEL" = "ai-eval" ]; then
+            echo "AI Eval runs: the ai-eval label was added, so LLM content $CONTENT_HASH is evaluated whatever earlier runs found"
+            echo "run=true" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          ran_prefix="ai-eval-ran-$CONTENT_HASH-"
+          if ! listing=$(gh api -X GET "repos/$REPO/actions/caches" -f key="$ran_prefix" -f ref="$REF" -F per_page=100 --jq '"\(.total_count) \(.actions_caches | length)", (.actions_caches | sort_by(.created_at) | reverse | .[].key)'); then
+            fail "could not list the eval markers of LLM content $CONTENT_HASH"
+          fi
+          read -r total listed <<< "$(head -n 1 <<< "$listing")"
+          [[ "$total" =~ ^[0-9]+$ && "$listed" =~ ^[0-9]+$ ]] || fail "unexpected marker listing for LLM content $CONTENT_HASH"
+          [ "$total" -eq "$listed" ] || fail "LLM content $CONTENT_HASH has $total markers, more than one page"
+          latest=""
+          while IFS= read -r key; do
+            [[ "$key" =~ ^ai-eval-ran-$CONTENT_HASH-[0-9]+-[0-9]+$ ]] || fail "unexpected marker key '$key'"
+            [ -n "$latest" ] || latest="$key"
+          done < <(tail -n +2 <<< "$listing")
+          if [ -z "$latest" ] && [ "$DEPENDABOT" = "true" ]; then
+            echo "AI Eval skipped: LLM content $CONTENT_HASH has no eval run, and a Dependabot-triggered run never pays; a push or the label from a person evaluates it"
+            echo "run=false" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          if [ -z "$latest" ]; then
+            echo "AI Eval runs: LLM content $CONTENT_HASH has no eval run on this pull request"
+            echo "run=true" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          run_token="${latest#"$ran_prefix"}"
+          pass_key="ai-eval-pass-$CONTENT_HASH-$run_token"
+          if ! hits=$(gh api -X GET "repos/$REPO/actions/caches" -f key="$pass_key" -f ref="$REF" --jq "[.actions_caches[] | select(.key == \"$pass_key\")] | length"); then
+            fail "could not read the pass marker of LLM content $CONTENT_HASH"
+          fi
+          [[ "$hits" =~ ^[0-9]+$ ]] || fail "unexpected pass marker answer '$hits' for LLM content $CONTENT_HASH"
+          if [ "$hits" -eq 0 ]; then
+            echo "::error::LLM content $CONTENT_HASH last failed; push a fix or re-add the label to rerun"
+            exit 1
+          fi
+          echo "AI Eval skipped: the last eval of LLM content $CONTENT_HASH (run $run_token) passed"
+          echo "run=false" >> "$GITHUB_OUTPUT"
+
+      - name: Write the started marker
+        if: steps.decide.outputs.run == 'true'
+        env:
+          CONTENT_HASH: ${{ steps.hash.outputs.hash }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: echo "$CONTENT_HASH $HEAD_SHA" > .ai-eval-ran
+      - name: Save the started marker
+        if: steps.decide.outputs.run == 'true'
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: .ai-eval-ran
+          key: ai-eval-ran-${{ steps.hash.outputs.hash }}-${{ github.run_id }}-${{ github.run_attempt }}
+      # A cache save that fails only warns. Without the started marker a failed
+      # run would leave an older pass as the last run, so the eval is not paid
+      # for until the marker is visible.
+      - name: Confirm the started marker before paying
+        id: started
+        if: steps.decide.outputs.run == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          REF: ${{ github.ref }}
+          STARTED_KEY: ai-eval-ran-${{ steps.hash.outputs.hash }}-${{ github.run_id }}-${{ github.run_attempt }}
+        run: |
+          for _ in 1 2 3 4 5; do
+            if ! hits=$(gh api -X GET "repos/$REPO/actions/caches" -f key="$STARTED_KEY" -f ref="$REF" --jq "[.actions_caches[] | select(.key == \"$STARTED_KEY\")] | length"); then
+              echo "::error::could not read the started marker $STARTED_KEY; AI Eval fails closed"
+              exit 1
+            fi
+            if [ "$hits" = "1" ]; then
+              echo "started marker $STARTED_KEY is saved"
+              exit 0
+            fi
+            sleep 3
+          done
+          echo "::error::the started marker $STARTED_KEY is not visible, so a failure of this run could not be remembered; AI Eval fails closed before paying"
+          exit 1
+
+      - uses: ./.github/actions/setup
+        if: steps.decide.outputs.run == 'true'
+      - name: AI eval suite
+        id: eval
+        if: steps.decide.outputs.run == 'true'
+        timeout-minutes: 15
+        run: pnpm ask:eval
+        env:
+          AI_GATEWAY_API_KEY: ${{ secrets.AI_GATEWAY_API_KEY_BUILD }}
+      - name: Write the pass marker
+        if: steps.eval.outcome == 'success'
+        env:
+          CONTENT_HASH: ${{ steps.hash.outputs.hash }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: echo "$CONTENT_HASH $HEAD_SHA" > .ai-eval-pass
+      - name: Save the pass marker
+        if: steps.eval.outcome == 'success'
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: .ai-eval-pass
+          key: ai-eval-pass-${{ steps.hash.outputs.hash }}-${{ github.run_id }}-${{ github.run_attempt }}
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always() && (steps.eval.outcome == 'success' || steps.eval.outcome == 'failure')
+        with:
+          name: ask-eval-result
+          path: ask-eval-result.json
+
+      # The check reports success only through a logged skip or a passing eval.
+      # A guard that did not answer, a wiring slip that skipped every step, or
+      # an eval that did not pass fails it.
+      - name: Report the verdict
+        id: verdict
+        if: always()
+        env:
+          SOURCE: ${{ steps.source.outputs.continue }}
+          LIVE: ${{ steps.pr.outputs.continue }}
+          LLM: ${{ steps.llm.outputs.continue }}
+          RUN: ${{ steps.decide.outputs.run }}
+          EVAL: ${{ steps.eval.outcome }}
+        run: |
+          fail() { echo "::error::$1; AI Eval fails closed"; exit 1; }
+          for guard in "source=$SOURCE" "pull request=$LIVE" "LLM path=$LLM"; do
+            case "${guard#*=}" in
+              true) ;;
+              false) echo "AI Eval passed without an eval: see the ${guard%%=*} step"; exit 0 ;;
+              *) fail "the ${guard%%=*} check gave no answer" ;;
+            esac
+          done
+          case "$RUN" in
+            false) echo "AI Eval passed without paying: see the marker decision step" ;;
+            true)
+              [ "$EVAL" = "success" ] || fail "the eval did not pass (outcome '$EVAL')"
+              echo "AI Eval passed: the eval of this LLM content passed" ;;
+            *) fail "the marker decision gave no answer" ;;
+          esac
