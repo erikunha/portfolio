@@ -93,7 +93,7 @@ Every stage that serves the build starts a fresh `pnpm start` on a free port, wa
 
 Exit codes: 0 every stage passed; 1 a stage failed; 2 bad arguments or an unknown base; 3 nothing failed but a stage did not run (a missing `gitleaks` or `semgrep` binary, a Semgrep install whose version differs from the `ci.yml` pin, or the stages before `--from`).
 
-The stage list is the exported `STAGES` in `scripts/ci/ci-full-stages.ts`. Checks that spend model credits (`ask:eval`, the `ai-eval` job) and jobs that need GitHub (`ci-gate`, `dependency-review`, `coverage-comment`, `attest-build`) are listed in `NOT_RUN` with a reason and appear in the table as not-run, never as passed. So is the Semgrep scan itself, which is report-only in CI; `pnpm lint:semgrep` runs it on request. The Semgrep self-test and false-positive baseline block `ci-gate`, so they run as stages, but only when the installed `semgrep` is the version `ci.yml` pins: otherwise each is reported not-run with the installed and the pinned version.
+The stage list is the exported `STAGES` in `scripts/ci/ci-full-stages.ts`. Checks that spend model credits (`ask:eval`, the `ai-eval.yml` workflow) and jobs that need GitHub (`ci-gate`, `dependency-review`, `coverage-comment`, `attest-build`) are listed in `NOT_RUN` with a reason and appear in the table as not-run, never as passed. So is the Semgrep scan itself, which is report-only in CI; `pnpm lint:semgrep` runs it on request. The Semgrep self-test and false-positive baseline block `ci-gate`, so they run as stages, but only when the installed `semgrep` is the version `ci.yml` pins: otherwise each is reported not-run with the installed and the pinned version.
 
 Playwright stages run with `CI=true` (retries, `failOnFlakyTests` and `forbidOnly` as in CI) and `--workers=2`, against `E2E_BASE_URL` set to the served port, with the webkit projects as one run each instead of two shards. The design-system components spec, which CI ignores because it has macOS baselines only, runs in its own stage without `CI`, even when the shell exports it. Lighthouse runs from a copy of `lighthouserc.json` and `lighthouserc.mobile.json` whose urls point at the served port and whose upload target is the work directory, so nothing goes to public storage; the files in the repository are unchanged.
 
@@ -136,7 +136,7 @@ flowchart LR
   `tests/e2e/aria-structure.spec.ts` (chromium only) holds the page outline: `toMatchAriaSnapshot` against `tests/e2e/aria-structure.spec.ts-snapshots/*.aria.yml` for `/`, `/cv`, `/links` and `/design-system`. Each template lists landmarks and heading levels with `children: contain` and regex names, so copy and growing lists do not break it; a missing, extra-level or reordered landmark or section heading does. Aria snapshot paths carry no platform or project suffix, so macOS and Linux share one file, and a second test asserts exactly one `h1` per page because `contain` cannot see an extra heading.
   Reading views, error states, no-JavaScript recovery and mobile reflow run in all four page-browser projects.
 - **Visual regression:** `tests/visual/visual.spec.ts` captures the hero above the fold (desktop only), the contact section, the shell idle and mid-stream, the hottest-takes section and the footer, on `chromium` and `chromium-mobile`. Baselines live in `tests/visual/visual.spec.ts-snapshots/` with a `darwin` and a `linux` file per capture, and `argosScreenshot` sends each capture to Argos through the `captureForArgos` helper, which applies the baseline's volatile mask, CSS pixel scale and decorative-canvas stylesheet, so the cloud image and the repository image show the same page. On a pull request the job first waits, up to 20 minutes, for the visual jobs of the `main` run at the merge base to finish (`scripts/ci/wait-argos-reference.ts`): Argos compares a build against the build of the merge base, and a build uploaded before that one exists is compared against an older `main` build instead. `tests/e2e/design-system-components.spec.ts` keeps its own darwin-only baselines, and CI ignores it. A color, layout or typography change requires regenerated baselines (see the `visual-baseline-regen` skill); the `update_visual_baselines` input of the manual `ci.yml` run regenerates the Linux ones as an artifact.
-- **AI eval (`pnpm ask:eval`):** calibration → corpus → gate for `/api/ask` (doc 02). Opt-in in CI: the `ai-eval` job runs only when a pull request carries the `ai-eval` label and touches `ai` paths; the weekly `ask-eval.yml` workflow runs it on `main`.
+- **AI eval (`pnpm ask:eval`):** calibration → corpus → gate for `/api/ask` (doc 02). On request in CI, once per LLM content: the `AI Eval` check in `ai-eval.yml` runs it for an open pull request that carries the `ai-eval` label and whose diff touches the LLM path; the weekly `ask-eval.yml` workflow runs it on `main`.
 
 ## CI/CD
 
@@ -179,10 +179,9 @@ Path-gated jobs:
 | `performance` | `build`, `detect-changes` | `app` is true on a pull request |
 | `e2e-functional` | `build`, `detect-changes` | `app` is true on a pull request |
 | `e2e-visual-chromium` | `build`, `detect-changes` | `ui` is true |
-| `ai-eval` | `detect-changes`, `quality-fast`, `typecheck`, `test` | `ai` is true and the PR carries the `ai-eval` label |
-
 
 - `build` also runs the global bundle and route-JS gates.
+- `detect-changes` still emits `ai`; since the paid eval moved to `ai-eval.yml`, that workflow runs the script itself and no `ci.yml` job reads the output.
 
 The fan-in: every job above, plus the always-on `gitleaks` and `semgrep`, reports into `ci-gate`.
 
@@ -195,7 +194,7 @@ flowchart LR
 | Group | Jobs |
 | --- | --- |
 | Always-run | `detect-changes`, `quality-fast`, `typecheck`, `test`, `build`, `semgrep`, `gitleaks` |
-| Conditional | `dependency-review`, `coverage-comment`, `attest-build`, `performance`, `e2e-functional`, `e2e-visual-chromium`, `ai-eval` |
+| Conditional | `dependency-review`, `coverage-comment`, `attest-build`, `performance`, `e2e-functional`, `e2e-visual-chromium` |
 
 The table below carries the full description of each job.
 
@@ -211,7 +210,6 @@ The table below carries the full description of each job.
 | `performance` | push, or PR with `app` | preview server, `pnpm lhci`, `pnpm lhci:mobile`, then the axe scan |
 | `e2e-functional` | push, or PR with `app` | the eight-project matrix, WebKit in two shards, described under Testing |
 | `e2e-visual-chromium` | push, or PR with `ui` | `tests/visual/visual.spec.ts` on `chromium` and `chromium-mobile`; the manual run with `update_visual_baselines` regenerates and uploads baselines instead |
-| `ai-eval` | `ai` and the pull request carries the `ai-eval` label, same-repository PR, not Dependabot, and no failed upstream job | `pnpm ask:eval` against the live gateway; it never publishes to Redis, and it spends Gateway credits, so it is opt-in. The weekly `ask-eval` workflow covers `main`, and the same workflow can be dispatched by hand on any branch |
 | `semgrep` | always | fixture self-test and the false-positive baseline block; the findings scan is report-only and uploads SARIF |
 | `gitleaks` | always | checksum-verified pinned binary, fixture self-test, history scan |
 | `ci-gate` | always | fan-in over every job above |
@@ -224,6 +222,7 @@ Other workflows (none is in `ci-gate`):
 | --- | --- | --- |
 | `codeql.yml` | push and PR to `main`, Mondays 03:00 UTC, manual | CodeQL analysis of JavaScript and TypeScript with `.github/codeql/codeql-config.yml` |
 | `mutation.yml` | Sundays 04:00 UTC, manual | Stryker mutation run; fails when the runner produced no report, cannot kill a mutant or scores under the `thresholds.break` floor in `stryker.config.mjs`, judged by `scripts/gates/check-mutation-kills.ts`; the score goes to the job summary |
+| `ai-eval.yml` | pull request opened, synchronize, reopened, labeled, edited | One job, `AI Eval`, with no job-level `if`; the owner makes it a required status check, because GitHub reports a job skipped by its `if` as a success. It passes with a logged reason for a fork, a pull request that is not open or lacks the `ai-eval` label (both read live through the API, `pull-requests: read`), and a diff that does not touch the LLM path (`detect-changes`). Otherwise it hashes the head commit's LLM content (`scripts/ci/ai-eval-hash.ts`) and reads the markers of the pull request ref through the cache API (`actions: read`). Adding the label always runs `pnpm ask:eval` and reports that run. Any other event runs it when the hash has no run, passes without paying when the last run of the hash passed, and fails without paying with `LLM content <hash> last failed; push a fix or re-add the label to rerun` when it failed. Each run saves `ai-eval-ran-<hash>-<run>-<attempt>` and confirms it before paying, and `ai-eval-pass-<hash>-<run>-<attempt>` after a pass. An event Dependabot triggered (`github.actor`, never the pull request author; its run cannot read the secret, and a person's push or label on a Dependabot pull request is evaluated) reads the same markers and never pays: it fails when the last run of the hash failed and passes otherwise. Every API read fails closed, a Dependabot token that cannot list the caches included. It never publishes to Redis and never removes the label |
 | `ask-eval.yml` | Mondays 05:00 UTC, manual | `pnpm ask:eval`, so `ask:eval:latest` stays fresh for the Measured section. On `main` only, it sets `EVAL_PUBLISH=1` and maps the `EVAL_PUBLISH_REDIS_REST_URL` and `EVAL_PUBLISH_REDIS_REST_TOKEN` secrets (a Redis ACL user that can only `SET` `ask:eval:latest`) onto `UPSTASH_REDIS_REST_URL` and `UPSTASH_REDIS_REST_TOKEN`. A first step fails the run when either is empty, and the script exits 1 when the credentials are missing, the URL is not an http(s) address or the Redis write fails. A dispatch from another branch grades without publishing |
 | `tool-pins.yml` | Mondays 05:00 UTC, manual | `scripts/gates/check-tool-pins.ts` fails when the pinned gitleaks or semgrep version is behind upstream; a nudge, not a merge stop |
 | `rollback-rehearsal.yml` | Mondays 06:00 UTC, manual | weekly rollback rehearsal, below |
