@@ -327,6 +327,11 @@ export const STAGES: readonly Stage[] = [
     'tsx',
     'scripts/gates/check-route-js.ts',
   ]),
+  plain('critical-bytes', 'Critical-path bytes gate', ['build'], 'pnpm', [
+    'exec',
+    'tsx',
+    'scripts/gates/critical-bytes.ts',
+  ]),
   playwright(
     'a11y',
     'Accessibility scan (tests/a11y)',
@@ -460,8 +465,8 @@ export const NOT_RUN: readonly Exclusion[] = [
   },
   {
     id: 'ai-eval',
-    job: 'ai-eval',
-    reason: 'spends model gateway credits and runs only for a PR labelled ai-eval',
+    reason:
+      'ai-eval.yml spends model gateway credits for an open PR labelled ai-eval, once per LLM content',
   },
   {
     id: 'ask:eval',

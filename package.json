@@ -33,6 +33,7 @@
     "vitals:report": "tsx --env-file-if-exists=.env.local scripts/vitals-report.ts",
     "bundle-check": "tsx scripts/gates/check-bundle-size.ts",
     "route-js-check": "tsx scripts/gates/check-route-js.ts",
+    "gates:critical-bytes": "tsx scripts/gates/critical-bytes.ts",
     "check:client-naming": "tsx scripts/gates/check-client-naming.ts",
     "check:shell-dom-writes": "tsx scripts/gates/check-shell-dom-writes.ts",
     "check:css-ownership": "tsx scripts/gates/check-css-ownership.ts",
