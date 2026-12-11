@@ -73,7 +73,6 @@ describe('derived strings render exactly what they rendered before', () => {
       'React',
       'Next.js',
       'Vercel AI SDK',
-      'Anthropic API',
     ]);
     expect(HIRING_PROFILE.receipts).toEqual({
       tx_volume_per_year: '40M+',
