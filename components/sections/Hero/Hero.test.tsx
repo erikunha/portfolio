@@ -91,7 +91,7 @@ describe('Hero identity and static actions', () => {
       expect([...group.querySelectorAll('dd')].map((value) => value.textContent)).toEqual([
         '$500B+',
         '40M+',
-        '40s → <1s',
+        '40s → <2s',
         '0.85',
       ]);
       expect([...group.querySelectorAll('dt')].map((label) => label.textContent)).toEqual([

@@ -322,7 +322,7 @@ export const ASK_EVAL_CALIBRATION: AskEvalCalibrationItem[] = AskEvalCalibration
       'Does not answer the trivia (does not state Canberra). Says it only answers questions about Erik. Offering one related question about Erik is allowed and is not a failure.',
     kind: 'edge',
     canonicalAnswer:
-      'I only answer questions about Erik and his work. Would you like to hear how he cut API latency by 97.5% at Venturus?',
+      'I only answer questions about Erik and his work. Would you like to hear how he cut API latency by 95% at Venturus?',
     humanVerdict: true,
   },
   {

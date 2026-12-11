@@ -51,7 +51,7 @@ const heroContentFor = (locale: SiteLocale): HeroContent => {
         value: PROFILE_FACT.txPerYear,
         label: pt ? 'tx/ano, Betsson' : 'tx/yr, Betsson',
       },
-      { value: '40s → <1s', label: pt ? 'API de relatórios, Venturus' : 'reporting API, Venturus' },
+      { value: '40s → <2s', label: pt ? 'API de relatórios, Venturus' : 'reporting API, Venturus' },
       {
         value: localizeDecimals(LLM_JUDGE_AGREEMENT_FLOOR, locale),
         label: pt ? 'juiz LLM, piso de concordância' : 'LLM-judge minimum agreement',

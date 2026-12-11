@@ -84,7 +84,7 @@ describe('derived strings render exactly what they rendered before', () => {
       tti_improvement: '-52%',
       page_load_reduction: '-32%',
       conversion_uplift: '+10% (20+ A/B experiments)',
-      api_latency_reduction: '-97.5% (40s → <1s, Venturus)',
+      api_latency_reduction: '-95% (40s → <2s, Venturus)',
       labs_delivered: '2.1M+ cumulative (VMware Pathfinder)',
       banking_customers: '24.2M digital clients (Itaú via Zup)',
       copilot_subagents: '12-agent system (Betsson)',
@@ -99,7 +99,7 @@ describe('derived strings render exactly what they rendered before', () => {
 
   it('keeps the Person JSON-LD description, experience, email and phone', () => {
     expect(personSchema.description).toBe(
-      'Senior Full-Stack Engineer, AI Engineer. Brazil · UTC-3 · open to relocation · any timezone overlap. Raylu: AI deal origination · private markets. 8+ years across regulated industries. Track record: -97.5% API latency, -98% CSS bundle, -52% TTI.',
+      'Senior Full-Stack Engineer, AI Engineer. Brazil · UTC-3 · open to relocation · any timezone overlap. Raylu: AI deal origination · private markets. 8+ years across regulated industries. Track record: -95% API latency, -98% CSS bundle, -52% TTI.',
     );
     expect(personSchema.hasOccupation.experienceRequirements).toBe('8+ years');
     expect(personSchema.email).toBe('erikhenriquealvescunha@gmail.com');

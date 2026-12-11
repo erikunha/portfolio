@@ -74,8 +74,8 @@ const hottestTakesFor = (locale: SiteLocale): HottestTake[] => {
         ? 'Antes de pôr um cache, descubra por que a query é lenta.'
         : 'Before you add a cache, find out why the query is slow.',
       body: pt
-        ? 'Uma API de relatórios de conformidade aduaneira levava cerca de 40 segundos. A causa era como o ORM montava as queries. Queries reescritas e índices no PostgreSQL levaram a menos de 1 segundo, sem cache na frente.'
-        : 'A customs-compliance reporting API took about 40 seconds. The cause was how the ORM built its queries. Rewritten queries and PostgreSQL indexes took it under 1 second, with no cache in front of it.',
+        ? 'Uma API de relatórios de conformidade aduaneira levava cerca de 40 segundos. A causa era como o ORM montava as queries. Queries reescritas e índices no PostgreSQL levaram a menos de 2 segundos, sem cache na frente.'
+        : 'A customs-compliance reporting API took about 40 seconds. The cause was how the ORM built its queries. Rewritten queries and PostgreSQL indexes took it under 2 seconds, with no cache in front of it.',
     },
   ]);
 };

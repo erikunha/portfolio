@@ -152,8 +152,8 @@ const gitLogFor = (locale: SiteLocale): GitCommit[] => {
       domain: pt ? 'P&D aplicado' : 'applied R&D',
       body: [
         pt
-          ? 'começou no backend; API de relatórios de 40s para <1s; migração MongoDB para PostgreSQL com pipeline ETL em Node.js.'
-          : 'cut teeth on backend; reporting API 40s → <1s; MongoDB → PostgreSQL migration with a Node.js ETL pipeline.',
+          ? 'começou no backend; API de relatórios de 40s para <2s; migração MongoDB para PostgreSQL com pipeline ETL em Node.js.'
+          : 'cut teeth on backend; reporting API 40s → <2s; MongoDB → PostgreSQL migration with a Node.js ETL pipeline.',
       ],
     },
     {

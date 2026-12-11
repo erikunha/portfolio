@@ -80,7 +80,7 @@ const experienceDetailEn: Record<string, ExperienceDetail> = {
   'career/venturus': {
     highlights: [
       "Replaced a toll-road concession's spreadsheet billing with an Angular workflow: CSV import and export in TypeScript, row-by-row validation before saving, and a monthly close that locked edits and totalled gross revenue, equivalent vehicles and average tariff",
-      "Built CGO Assessoria's customs-compliance platform end to end, an Angular frontend over an Express REST API on PostgreSQL, cutting its reporting API from about 40s to under 1s and other endpoints from 2s to 200ms, in Angular 8 with TypeScript, RxJS, Node.js, Express, PostgreSQL, MongoDB, Pug, Docker Compose and JWT",
+      "Built CGO Assessoria's customs-compliance platform end to end, an Angular frontend over an Express REST API on PostgreSQL, cutting its reporting API from about 40s to under 2s and other endpoints from 2s to 200ms, in Angular 8 with TypeScript, RxJS, Node.js, Express, PostgreSQL, MongoDB, Pug, Docker Compose and JWT",
       'Built the API layer with input validation, central error middleware and paginated listings, with multi-step writes in database transactions and API integration tests',
       'Traced the slow Node.js reporting endpoint to how the ORM built its queries and fixed it by rewriting the queries and adding PostgreSQL indexes, instead of caching a slow read',
       'Migrated document-heavy workloads from MongoDB to relational PostgreSQL tables through a Node.js ETL pipeline that transformed and validated each record, validating the cutover by matching row counts and reports, with MongoDB read-only as the rollback path',
@@ -171,7 +171,7 @@ const experienceDetailPt: Record<string, ExperienceDetail> = {
   'career/venturus': {
     highlights: [
       'Substituí o faturamento em planilhas de uma concessão de rodovia por um fluxo em Angular: importação e exportação de CSV em TypeScript, validação linha a linha antes de salvar e um fechamento mensal que travava edições e totalizava receita bruta, veículos equivalentes e tarifa média',
-      'Construí de ponta a ponta a plataforma de conformidade aduaneira da CGO Assessoria, um frontend Angular sobre uma API REST em Express com PostgreSQL, reduzindo a API de relatórios de cerca de 40s para menos de 1s e outros endpoints de 2s para 200ms, em Angular 8 com TypeScript, RxJS, Node.js, Express, PostgreSQL, MongoDB, Pug, Docker Compose e JWT',
+      'Construí de ponta a ponta a plataforma de conformidade aduaneira da CGO Assessoria, um frontend Angular sobre uma API REST em Express com PostgreSQL, reduzindo a API de relatórios de cerca de 40s para menos de 2s e outros endpoints de 2s para 200ms, em Angular 8 com TypeScript, RxJS, Node.js, Express, PostgreSQL, MongoDB, Pug, Docker Compose e JWT',
       'Construí a camada de API com validação de entrada, middleware central de erros e listagens paginadas, com escritas em várias etapas dentro de transações de banco e testes de integração da API',
       'Rastreei o endpoint lento de relatórios em Node.js até a forma como o ORM montava as queries e o corrigi reescrevendo as queries e criando índices no PostgreSQL, em vez de colocar em cache uma leitura lenta',
       'Migrei cargas com muitos documentos do MongoDB para tabelas relacionais no PostgreSQL com um pipeline ETL em Node.js que transformava e validava cada registro, conferindo a virada por contagens de linhas e relatórios, com o MongoDB em somente leitura como caminho de rollback',

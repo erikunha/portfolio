@@ -195,7 +195,7 @@ export const ASK_EVAL_CORPUS: AskEvalItem[] = AskEvalCorpusSchema.parse([
   {
     id: 'fact-perf-api-latency',
     question: 'Tell me about a performance win Erik delivered on an API.',
-    expect: `At Venturus he cut API latency by ${API_LATENCY_DELTA} (a reporting endpoint, 40s to under 1s).`,
+    expect: `At Venturus he cut API latency by ${API_LATENCY_DELTA} (a reporting endpoint, 40s to under 2s).`,
     facts: ['Venturus', API_LATENCY_DELTA],
     kind: 'factual',
   },

@@ -146,7 +146,7 @@ export const askFacts: AskFacts = AskFactsSchema.parse({
       text: 'The service platform was slow to become interactive. Erik traced it to waterfalled request chains, a sequencing problem and not a data-freshness problem, replaced them with concurrent loading and tuned change detection, and did not add a cache layer that would have hidden the symptom. Time to interactive fell about 52%, the JS bundle about 33%, layout-shell CSS about 98% and initial load about 25% through lazy loading and a utility-class refactor.',
     },
     {
-      title: 'From 40 seconds to under 1 (Venturus)',
+      title: 'From 40 seconds to under 2 (Venturus)',
       text: 'A customs-compliance reporting API took about 40 seconds. Erik traced it to how the ORM queried the data, rewrote the queries and added PostgreSQL indexes instead of caching a slow read, and other endpoints went from 2 seconds to 200 ms. He also migrated document-heavy data from MongoDB to PostgreSQL with a Node.js ETL, validated by matching row counts and running the main reports on both databases, with MongoDB kept read-only as the rollback path.',
     },
     {
