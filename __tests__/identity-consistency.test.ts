@@ -47,8 +47,8 @@ const retiredMobileClaimSurfaces = (): Array<[string, string]> => [
   ['the ask system prompt', SYSTEM_TEXT],
 ];
 
-const CANONICAL_TITLE = 'Senior Full-Stack Engineer, AI Engineer';
-const CANONICAL_TITLE_PT = 'Engenheiro Full-Stack Sênior, Engenheiro de IA';
+const CANONICAL_TITLE = 'Senior Software Engineer';
+const CANONICAL_TITLE_PT = 'Engenheiro de Software Sênior';
 const RETIRED_TITLES = [
   'Senior Software Engineer · Full Stack',
   'Engenheiro de Software Sênior · Full Stack',

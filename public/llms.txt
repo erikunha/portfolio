@@ -1,6 +1,6 @@
-# Erik Cunha · Senior Full-Stack Engineer, AI Engineer
+# Erik Cunha · Senior Software Engineer
 
-> Senior Full-Stack Engineer, AI Engineer. 8+ years of production software across AI-native SaaS,
+> Senior Software Engineer. 8+ years of production software across AI-native SaaS,
 > fintech and e-commerce, from Node.js and PostgreSQL backends to React, Next.js and Angular
 > frontends. Builds LLM systems and the evaluation that decides whether they are safe to ship.
 > Brazil · UTC-3 · open to relocation · any timezone overlap. Currently at Raylu: AI deal
@@ -13,7 +13,7 @@
 - Location: Paulínia, Brazil (UTC-3)
 - Current role: working remotely for Raylu (New York, US)
 - Work scope: open to any arrangement: remote worldwide, hybrid or on-site
-- Target role: Senior Full-Stack Engineer, AI Engineer
+- Target role: Senior Software Engineer
 - Open to roles: Senior, Full-Stack Engineer, AI Engineer, Applied AI Engineer, AI Product Engineer and Founding Engineer
 - Focus: GenAI, AI-native products, LLM systems and agents (evals, RAG, MCP)
 - Contact: erikhenriquealvescunha@gmail.com | +5519997049125

@@ -99,7 +99,7 @@ describe('derived strings render exactly what they rendered before', () => {
 
   it('keeps the Person JSON-LD description, experience, email and phone', () => {
     expect(personSchema.description).toBe(
-      'Senior Full-Stack Engineer, AI Engineer. Brazil · UTC-3 · open to relocation · any timezone overlap. Raylu: AI deal origination · private markets. 8+ years across regulated industries. Track record: -95% API latency, -98% CSS bundle, -52% TTI.',
+      'Senior Software Engineer. Brazil · UTC-3 · open to relocation · any timezone overlap. Raylu: AI deal origination · private markets. 8+ years across regulated industries. Track record: -95% API latency, -98% CSS bundle, -52% TTI.',
     );
     expect(personSchema.hasOccupation.experienceRequirements).toBe('8+ years');
     expect(personSchema.email).toBe('erikhenriquealvescunha@gmail.com');
@@ -109,12 +109,12 @@ describe('derived strings render exactly what they rendered before', () => {
 
   it('keeps the English profile exports', () => {
     expect(profileSummary).toBe(
-      'Senior Full-Stack Engineer, AI Engineer. Brazil · UTC-3 · open to relocation · any timezone overlap. Raylu: AI deal origination · private markets.',
+      'Senior Software Engineer. Brazil · UTC-3 · open to relocation · any timezone overlap. Raylu: AI deal origination · private markets.',
     );
     expect(profileLocation).toBe('Brazil · UTC-3 · open to relocation · any timezone overlap');
-    expect(profilePageTitle).toBe('Erik Cunha · Senior Full-Stack Engineer, AI Engineer');
+    expect(profilePageTitle).toBe('Erik Cunha · Senior Software Engineer');
     expect(profileMetaDescription).toBe(
-      'Senior Full-Stack Engineer, AI Engineer. LLM systems and evals, Node.js and PostgreSQL backends, React and Next.js. Brazil · UTC-3 · open to relocation.',
+      'Senior Software Engineer. LLM systems and evals, Node.js and PostgreSQL backends, React and Next.js. Brazil · UTC-3 · open to relocation.',
     );
     expect(profileLanguageLine).toBe('PT-BR native · EN C1 · ES B1 · FR A2');
     expect(profileWorkingLanguageLine).toBe('PT-BR native · EN C1');

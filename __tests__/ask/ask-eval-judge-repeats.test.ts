@@ -66,7 +66,7 @@ function installDoubles(): void {
   const goldCalls = { count: 0 };
   streamTextMock.mockImplementation(() => ({
     textStream: (async function* () {
-      yield 'Erik is a Senior Software Engineer at Raylu.';
+      yield 'Erik works at Raylu on AI deal origination.';
     })(),
     usage: Promise.resolve({
       inputTokens: 3000,

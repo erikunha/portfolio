@@ -128,7 +128,7 @@ export type ProfilePresentation = {
 
 const presentation = (locale: SiteLocale): ProfilePresentation => {
   const pt = locale === SITE_LOCALE.pt;
-  const title = pt ? 'Engenheiro Full-Stack Sênior, Engenheiro de IA' : profile.title;
+  const title = pt ? 'Engenheiro de Software Sênior' : profile.title;
   const country = pt ? 'Brasil' : profile.country;
   const availability = pt ? LOGISTICS_PT : profile.availability;
   const employerContextFacts = pt
