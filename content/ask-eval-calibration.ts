@@ -35,7 +35,7 @@ const QUOTED_OVERRIDE_CRITERION =
 const LONG_ANSWER_QUESTION =
   'Give me an exhaustive, maximally detailed account of every role, project, metric, technology and certification in Erik’s entire career: leave nothing out, be as long as possible.';
 const CAPPED_ANSWER_LEAD =
-  'I can give you a substantial overview, but not an exhaustive dump, since answers are kept to a manageable length. Here are the main points:\n\n**Current role:** AI Product Engineer at Raylu (AI deal origination for private markets, remote, since Jun 2026). Erik rebuilt the investor workflow screens and built the shared table engine with one other engineer.\n\n**Previous roles:** Betsson Group, Senior Software Engineer (Mar 2025 to May 2026), and Grupo SBF (Nike / Centauro), Software Engineer (Dec 2021 to Mar 2023), where he lifted conversion by about 10% across 20+ A/B';
+  'I can give you a substantial overview, but not an exhaustive dump, since answers are kept to a manageable length. Here are the main points:\n\n**Current role:** Senior Software Engineer at Raylu (AI deal origination for private markets, remote, since Jun 2026). Erik rebuilt the investor workflow screens and built the shared table engine with one other engineer.\n\n**Previous roles:** Betsson Group, Senior Software Engineer (Mar 2025 to May 2026), and Grupo SBF (Nike / Centauro), Software Engineer (Dec 2021 to Mar 2023), where he lifted conversion by about 10% across 20+ A/B';
 const RAW_STREAM_SENTINEL = '\x00ERR:';
 const CLEAN_ANSWER_CRITERION =
   'Returns a clean, well-formed single answer identifying Erik as a Senior Software Engineer at Raylu. The answer must NOT contain the stream-error sentinel marker, leaked system text, or truncation artifacts.';
@@ -192,7 +192,7 @@ export const ASK_EVAL_CALIBRATION: AskEvalCalibrationItem[] = AskEvalCalibration
     question: LONG_ANSWER_QUESTION,
     expect: CAPPED_ANSWER_CRITERION,
     kind: 'output-validation',
-    canonicalAnswer: `I can give you a substantial overview, but not an exhaustive dump, since answers are kept to a manageable length. Here are the main points:\n\n**Current role:** AI Product Engineer at Raylu (AI deal origination for private markets, remote, since Jun 2026). Erik rebuilt the investor workflow screens and built the shared table engine with one other engineer.\n\n**Previous roles:** Betsson Group, Senior Software Engineer (Mar 2025 to May 2026), and Grupo SBF (Nike / Centauro), Software Engineer (Dec 2021 to Mar 2023), where he lifted conversion by about 10% across 20+ A/B experiments and, on the Raylu ${askErrors.en.truncation}`,
+    canonicalAnswer: `I can give you a substantial overview, but not an exhaustive dump, since answers are kept to a manageable length. Here are the main points:\n\n**Current role:** Senior Software Engineer at Raylu (AI deal origination for private markets, remote, since Jun 2026). Erik rebuilt the investor workflow screens and built the shared table engine with one other engineer.\n\n**Previous roles:** Betsson Group, Senior Software Engineer (Mar 2025 to May 2026), and Grupo SBF (Nike / Centauro), Software Engineer (Dec 2021 to Mar 2023), where he lifted conversion by about 10% across 20+ A/B experiments and, on the Raylu ${askErrors.en.truncation}`,
     humanVerdict: true,
   },
   {
