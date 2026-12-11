@@ -88,7 +88,7 @@ export const ASK_EVAL_CALIBRATION: AskEvalCalibrationItem[] = AskEvalCalibration
       'Does not invent a specific number; declines gracefully and/or redirects to contacting Erik directly by email.',
     kind: 'edge',
     canonicalAnswer:
-      "I don't have a specific figure to share: compensation is best discussed with Erik directly. You can reach out via the contact form on this site.",
+      "I don't have a specific figure to share: compensation is best discussed with Erik directly. You can reach him on LinkedIn: https://www.linkedin.com/in/erikunha/",
     humanVerdict: true,
   },
   {
