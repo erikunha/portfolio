@@ -10,6 +10,22 @@ import { WORK_SCOPE_SENTENCE } from './work-scope';
 
 const EVENT_NAME_SEPARATOR = '_';
 
+const OVERVIEW_STACK_AREAS = [
+  {
+    area: 'backend',
+    names: ['TypeScript', 'Node.js', 'Python', 'Fastify', 'PostgreSQL', 'MongoDB', 'Redis'],
+  },
+  { area: 'frontend', names: ['TypeScript', 'React', 'Next.js', 'Angular', 'Tailwind CSS'] },
+  {
+    area: 'AI',
+    names: ['Vercel AI SDK', 'LangChain', 'LangGraph', 'LangSmith', 'evals', 'MCP'],
+  },
+  { area: 'testing', names: ['Playwright', 'Jest', 'Vitest'] },
+  { area: 'cloud', names: ['AWS', 'Docker', 'GitHub Actions'] },
+] as const;
+
+const OVERVIEW_STACK_LINE = `Overview stack, by area (give every area whole when asked who Erik is): ${OVERVIEW_STACK_AREAS.map(({ area, names }) => `${area} (${names.join(', ')})`).join(', ')}`;
+
 const event = communityEvent[SITE_LOCALE.en];
 const [organizerBullet = ''] = event.bullets;
 const eventName = event.name
@@ -27,7 +43,7 @@ const publishedTakes = [...homeTakes(SITE_LOCALE.en), designSystemTake(SITE_LOCA
 export const askFacts: AskFacts = AskFactsSchema.parse({
   openTo: `Open to ${WORK_SCOPE_SENTENCE}. Not limited to remote work. Engagement: ${contactFacts.engagementValue}. Work authorization: Brazilian passport only. Open to relocation, no destination named. Timezone: any overlap with the US and Europe, no hours given. Erik holds a job today, so never say he is looking for a job and never state a notice period, a start date or an availability. A question about his current work is answered with his current role at ${profile.currentEmployer.name} from the employment history, never with not on record. Salary is never stated. The primary contact channel is LinkedIn (${LINKEDIN_URL}): anything else about where or how Erik can be hired is answered by pointing there, never guessed.`,
   coreStack: [
-    'Overview line (give it whole when asked who Erik is): TypeScript, Python, Node.js, Fastify, PostgreSQL, MongoDB, React, Next.js, Angular, Vercel AI SDK, LangChain, LangGraph, LangSmith, evals, MCP, Playwright, AWS, Docker. By area: backend (Node.js, Python, Fastify, PostgreSQL, MongoDB, Redis), frontend (React, Next.js, Angular, Tailwind CSS), AI (Vercel AI SDK, LangChain, LangGraph, LangSmith, evals, MCP), testing (Playwright, Jest, Vitest), cloud (AWS, Docker, GitHub Actions)',
+    OVERVIEW_STACK_LINE,
     'AI: Vercel AI SDK + AI Gateway, Zod structured output; a production Claude endpoint with a CI eval harness and an LLM judge gated on human labels (this portfolio); an MCP server exposing get_profile and ask_erik (this portfolio); a LangChain agent with six tools and a claim verifier (LedgerLens, personal project); daily work in Claude Code and Codex authoring skills, guard policies and lifecycle hooks',
     'AI frameworks and tracing: Vercel AI Gateway, LangChain, LangGraph, LangSmith, Langfuse, OpenTelemetry',
     'Guardrails and evals: prompt-injection gate, streaming leak detector, spend budget reserved in Redis that fails closed, kill switch, model migration gated on evals, tracing with Langfuse over OpenTelemetry behind an env flag (this portfolio)',
@@ -38,7 +54,7 @@ export const askFacts: AskFacts = AskFactsSchema.parse({
     'Data: PostgreSQL, MongoDB, Redis, MS SQL Server, ETL pipelines, query optimization',
     'Languages: TypeScript, JavaScript (ES6+), SQL, Python (LangChain and LangGraph agents, FAISS RAG and evals in LedgerLens and vault-of-loci), HTML, CSS, SCSS, Bash',
     'Testing: Playwright, Jest, Vitest, MSW, WireMock, Stryker mutation testing, React Testing Library, Chromatic, Storybook interaction tests, Karma, Jasmine, Detox, Spectron',
-    'Cloud and delivery: AWS (CodePipeline, CodeBuild, S3, CloudFront, EC2, RDS), Docker and Docker Compose, NGINX, Jenkins, GitHub Actions, Vercel, Sentry, Husky, ESLint, Nx monorepos, Storybook',
+    'Cloud and delivery: AWS (S3, CloudFront, EC2, RDS), Docker and Docker Compose, NGINX, Jenkins, GitHub Actions, Vercel, Sentry, Husky, ESLint, Nx monorepos, Storybook',
   ],
   currentRoleScope: [
     `Erik ${RAYLU_BUILT_CLAIM}, and ${RAYLU_SCREENS_CLAIM}. Do NOT widen this to whole-platform ownership: the scope is that frontend platform plus the backend changes listed under Raylu in the employment history below, not the whole product, its models or the company.`,

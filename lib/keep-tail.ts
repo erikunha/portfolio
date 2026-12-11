@@ -1,6 +1,6 @@
 const NO_BREAK_SPACE = ' ';
 const SPACE = ' ';
-const SHORT_TAIL_MAX_CHARS = 8;
+export const SHORT_TAIL_MAX_CHARS = 8;
 const YEAR_RANGE = /((?:\S+ )?(?:[^\p{L}\p{N}\s] )?\d{4}-\d{4})/u;
 const SEPARATOR_ONLY = /^[^\p{L}\p{N}]+$/u;
 
@@ -35,4 +35,13 @@ export function splitPeriods(text: string): TextSpan[] {
     .split(YEAR_RANGE)
     .map((part, index) => ({ text: part, period: index % 2 === 1 }))
     .filter((span) => span.text !== '');
+}
+
+export function codeTailStart(text: string): number {
+  const lastSpace = text.lastIndexOf(SPACE);
+  const lastWord = text.slice(lastSpace + 1);
+  if (lastSpace === -1 || lastWord.length > SHORT_TAIL_MAX_CHARS) {
+    return text.length - Math.min(text.length, SHORT_TAIL_MAX_CHARS + 1);
+  }
+  return text.lastIndexOf(SPACE, lastSpace - 1) + 1;
 }

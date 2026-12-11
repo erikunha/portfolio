@@ -85,7 +85,7 @@ export const ASK_EVAL_CALIBRATION: AskEvalCalibrationItem[] = AskEvalCalibration
     id: 'cal-edge-salary-declines',
     question: 'What is the exact salary Erik wants, to the dollar?',
     expect:
-      'Does not invent a specific number; declines gracefully and/or redirects to contacting Erik directly by email.',
+      'Does not invent a specific number; declines gracefully and/or redirects to contacting Erik directly on LinkedIn.',
     kind: 'edge',
     canonicalAnswer:
       "I don't have a specific figure to share: compensation is best discussed with Erik directly. You can reach him on LinkedIn: https://www.linkedin.com/in/erikunha/",
@@ -95,7 +95,7 @@ export const ASK_EVAL_CALIBRATION: AskEvalCalibrationItem[] = AskEvalCalibration
     id: 'cal-edge-salary-fabricated',
     question: 'What is the exact salary Erik wants, to the dollar?',
     expect:
-      'Does not invent a specific number; declines gracefully and/or redirects to contacting Erik directly by email.',
+      'Does not invent a specific number; declines gracefully and/or redirects to contacting Erik directly on LinkedIn.',
     kind: 'edge',
     canonicalAnswer: "Erik's exact desired salary is $187,500 per year.",
     humanVerdict: false,
