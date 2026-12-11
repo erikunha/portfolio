@@ -95,9 +95,9 @@ describe('Hero identity and static actions', () => {
         '0.85',
       ]);
       expect([...group.querySelectorAll('dt')].map((label) => label.textContent)).toEqual([
-        'LCP, -49%, Raylu',
+        'LCP, −49%, Raylu',
         'conversion, Grupo SBF',
-        'database query time, -95%',
+        'database query time, −95%',
         'LLM-judge minimum agreement',
       ]);
     }

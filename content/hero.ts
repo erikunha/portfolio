@@ -51,7 +51,7 @@ const heroContentFor = (locale: SiteLocale): HeroContent => {
     stats: [
       {
         value: pt ? '2,5s → 1,3s' : '2.5s → 1.3s',
-        label: 'LCP, -49%, Raylu',
+        label: 'LCP, −49%, Raylu',
       },
       {
         value: receiptDelta(locale, 'CONVERSION'),
@@ -59,7 +59,7 @@ const heroContentFor = (locale: SiteLocale): HeroContent => {
       },
       {
         value: '40s → <2s',
-        label: pt ? 'tempo de consulta ao banco, -95%' : 'database query time, -95%',
+        label: pt ? 'tempo de consulta ao banco, −95%' : 'database query time, −95%',
       },
       {
         value: localizeDecimals(LLM_JUDGE_AGREEMENT_FLOOR, locale),
