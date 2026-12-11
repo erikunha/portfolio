@@ -5,7 +5,22 @@ import { expect, type Page, test } from './_helpers/test';
 const ROUTES = ['/', '/pt'];
 const VIEWPORT_HEIGHT = 900;
 const LOCATION_SELECTOR = '.career-location';
-const UNIT_SELECTORS = ['.career-place', '.career-mode', '.career-period'];
+const UNIT_SELECTORS = ['.career-location', '.career-place', '.career-mode', '.career-period'];
+
+const OVERFLOW_TOLERANCE_PX = 1;
+
+function overflowing(page: Page): Promise<string[]> {
+  return page.locator('.career-head').evaluateAll(
+    (heads, tolerance) =>
+      heads.flatMap((head) => {
+        const edge = head.getBoundingClientRect().right + tolerance;
+        const location = head.querySelector('.career-location');
+        const spills = location && location.getBoundingClientRect().right > edge;
+        return spills ? [location.textContent ?? ''] : [];
+      }),
+    OVERFLOW_TOLERANCE_PX,
+  );
+}
 
 function splitUnits(page: Page): Promise<string[]> {
   return page.locator('.career-head').evaluateAll((heads, unitSelectors) => {
@@ -57,6 +72,14 @@ for (const path of ROUTES) {
         await splitUnits(page),
         'a place, a work mode or a date range stays on one line; lines break between units',
       ).toEqual([]);
+      expect(
+        await overflowing(page),
+        'the place and the mode unit fits inside the line box and never spills past it',
+      ).toEqual([]);
+      expect(
+        await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth),
+        'the page never scrolls sideways',
+      ).toBe(true);
     });
   }
 }

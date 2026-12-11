@@ -103,9 +103,10 @@ export function IconMapPin() {
 export function IconWorkRemote() {
   return (
     <svg {...baseProps}>
-      <path d="M3 11l9-8 9 8" />
-      <path d="M5 10v11h14V10" />
-      <path d="M10 21v-6h4v6" />
+      <path d="M2 9a15 15 0 0 1 20 0" />
+      <path d="M5.5 12.5a10 10 0 0 1 13 0" />
+      <path d="M9 16a5 5 0 0 1 6 0" />
+      <circle cx="12" cy="19.5" r="1" />
     </svg>
   );
 }
@@ -113,9 +114,10 @@ export function IconWorkRemote() {
 export function IconWorkHybrid() {
   return (
     <svg {...baseProps}>
-      <path d="M2 13l4.5-4 4.5 4v8H2z" />
+      <path d="M1.5 12L6 7.5l4.5 4.5V21h-9z" />
       <path d="M13 21V4h9v17" />
-      <path d="M16 8h3M16 12h3M16 16h3" />
+      <path d="M16 7v2M19 7v2M16 12v2M19 12v2" />
+      <path d="M1 21h22" />
     </svg>
   );
 }
@@ -123,9 +125,10 @@ export function IconWorkHybrid() {
 export function IconWorkOnSite() {
   return (
     <svg {...baseProps}>
-      <path d="M5 21V3h14v18" />
-      <path d="M3 21h18" />
-      <path d="M9 7h2M13 7h2M9 11h2M13 11h2M9 15h2M13 15h2" />
+      <path d="M4 21V10h6V3h10v18" />
+      <path d="M2 21h20" />
+      <path d="M13.5 6v2M16.5 6v2M13.5 11v2M16.5 11v2" />
+      <path d="M7 14v2M13 21v-3h2v3" />
     </svg>
   );
 }

@@ -1,4 +1,5 @@
 import { type JSX, useId } from 'react';
+import { FACT_SEPARATOR } from '@/content/fact-separator';
 import { careerCopy, careerEntries } from '@/content/git-log';
 import type { WorkMode } from '@/content/schemas';
 import type { SiteLocale } from '@/content/site-locale';
@@ -57,8 +58,12 @@ export function GitLogContent({ locale }: { locale: SiteLocale }) {
               <span className="career-location">
                 <span className="career-place">
                   <IconMapPin />
-                  {entry.displayPlace},
-                </span>{' '}
+                  {entry.displayPlace}
+                </span>
+                <span className="sr-only">, </span>
+                <span className="career-separator" aria-hidden="true">
+                  {FACT_SEPARATOR}
+                </span>
                 <span className="career-mode">
                   <ModeIcon mode={entry.workMode} />
                   {entry.displayMode}

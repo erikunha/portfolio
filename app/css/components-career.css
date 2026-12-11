@@ -192,6 +192,7 @@
     white-space: pre;
   }
 
+  .career-location,
   .career-place,
   .career-mode,
   .career-period {
@@ -201,11 +202,21 @@
   .career-place svg,
   .career-mode svg {
     display: inline-block;
-    width: 1em;
-    height: 1em;
+    width: 1.125em;
+    height: 1.125em;
     margin-inline-end: var(--spacing-1);
     vertical-align: middle;
     flex-shrink: 0;
+  }
+
+  @media (width < theme(--viewport-narrow)) {
+    .career-location {
+      font-size: var(--text-min);
+    }
+
+    .career-separator {
+      word-spacing: -0.5ch;
+    }
   }
 
   .career-tags {
