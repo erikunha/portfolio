@@ -14,6 +14,7 @@ import { localizedPath, SITE_LOCALE, type SiteLocale } from './site-locale';
 import { social } from './social';
 
 const EXTERNAL_PROTOCOL = 'https://';
+const NO_BREAK_SPACE = '\u00a0';
 
 // The LLM judge of this site's CI eval harness, calibrated against human labels.
 // Published as the CI agreement floor in public/llms.txt and content/projects.ts.
@@ -50,7 +51,7 @@ const heroContentFor = (locale: SiteLocale): HeroContent => {
     })),
     stats: [
       {
-        value: pt ? '2,5s → 1,3s' : '2.5s → 1.3s',
+        value: pt ? `2,5s →${NO_BREAK_SPACE}1,3s` : `2.5s →${NO_BREAK_SPACE}1.3s`,
         label: 'LCP, −49%, Raylu',
       },
       {
