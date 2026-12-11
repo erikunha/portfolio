@@ -319,6 +319,9 @@ jobs:
       - name: Per-route JS budget gate
         run: pnpm exec tsx scripts/gates/check-route-js.ts
 
+      - name: Critical-path bytes gate
+        run: pnpm exec tsx scripts/gates/critical-bytes.ts
+
       - name: Write the build provenance manifest
         run: |
           set -euo pipefail
