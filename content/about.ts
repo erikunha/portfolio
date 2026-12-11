@@ -234,7 +234,7 @@ const aboutFor = (locale: SiteLocale): AboutContent => {
         },
         {
           label: 'ANGULAR',
-          items: ['ANGULAR', 'NGRX', 'RXJS', 'NX', 'ANGULAR ELEMENTS', 'PRIMENG'],
+          items: ['NGRX', 'RXJS', 'NX', 'ANGULAR ELEMENTS', 'PRIMENG'],
         },
         {
           label: pt ? 'KIT_UI' : 'UI_KIT',

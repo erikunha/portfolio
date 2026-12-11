@@ -140,12 +140,9 @@ describe('the About panel answers the recruiter screen in both languages', () =>
   });
 });
 
-const FRAMEWORK_NAMED_LIKE_ITS_GROUP = 'ANGULAR';
-
 describe.each(Object.values(SITE_LOCALE))('stack groups (%s)', (locale) => {
   it('never repeats a group label as one of its own chips', () => {
     for (const group of aboutContent[locale].stack.groups) {
-      if (group.label === FRAMEWORK_NAMED_LIKE_ITS_GROUP) continue;
       expect(group.items, `group ${group.label} lists itself as a chip`).not.toContain(group.label);
     }
   });

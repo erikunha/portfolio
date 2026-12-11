@@ -103,14 +103,7 @@ describe.each(LOCALES)('about stack groups (%s)', (locale) => {
 
   it('keeps Stencil and micro-frontends out of ANGULAR', () => {
     const angular = groups.find((group) => group.items.includes('NGRX'));
-    expect(angular?.items).toEqual([
-      'ANGULAR',
-      'NGRX',
-      'RXJS',
-      'NX',
-      'ANGULAR ELEMENTS',
-      'PRIMENG',
-    ]);
+    expect(angular?.items).toEqual(['NGRX', 'RXJS', 'NX', 'ANGULAR ELEMENTS', 'PRIMENG']);
     const platform = groups.find((group) => group.items.includes('SSR'));
     expect(platform?.items).toEqual(expect.arrayContaining(['STENCIL', 'MICRO-FRONTENDS']));
   });
