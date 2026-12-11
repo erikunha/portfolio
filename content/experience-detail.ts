@@ -34,9 +34,9 @@ const experienceDetailEn: Record<string, ExperienceDetail> = {
       'Built a 12-agent AI-assisted engineering system on GitHub Copilot for code generation, review, debugging, testing and architectural validation',
     ],
   },
-  'career/forward-deployed-engineer': {
+  'career/confidential': {
     context:
-      'Forward-deployed engineering on an equipment maintenance platform: service orders and field service, with specialist scheduling, field visits and parts collection.',
+      'Built an equipment maintenance platform: service orders and field service, with specialist scheduling, field visits and parts collection.',
     highlights: [
       'Rebuilt an equipment maintenance platform as an Angular progressive web app in an Nx monorepo, replacing a legacy tool with layered domain, data, infrastructure and presentation code, so the rules for service orders, specialist schedules and field visits stayed free of framework code, on Angular 17 to 19 with TypeScript 5, RxJS, PrimeNG, Chart.js and WebSocket (STOMP/SockJS)',
       'Built specialist visit scheduling on Bryntum Scheduler, FullCalendar and the Google Maps API with travel-time checks, plus a 29-permission role-based access control (RBAC) model and an HTTP interceptor that retries with backoff and de-duplicates in-flight requests',
@@ -125,9 +125,9 @@ const experienceDetailPt: Record<string, ExperienceDetail> = {
       'Construí um sistema de engenharia assistido por IA com 12 agentes no GitHub Copilot, para geração de código, revisão, depuração, testes e validação de arquitetura',
     ],
   },
-  'career/forward-deployed-engineer': {
+  'career/confidential': {
     context:
-      'Engenharia implantada em uma plataforma de manutenção de equipamentos: ordens de serviço e serviço em campo, com agendamento de especialistas, visitas de campo e coleta de peças.',
+      'Construí uma plataforma de manutenção de equipamentos: ordens de serviço e serviço em campo, com agendamento de especialistas, visitas de campo e coleta de peças.',
     highlights: [
       'Reconstruí uma plataforma de manutenção de equipamentos como um progressive web app Angular em um monorepo Nx, substituindo uma ferramenta legada por código em camadas de domínio, dados, infraestrutura e apresentação, para que as regras de ordens de serviço, agendas de especialistas e visitas de campo ficassem livres de código de framework, em Angular 17 a 19 com TypeScript 5, RxJS, PrimeNG, Chart.js e WebSocket (STOMP/SockJS)',
       'Construí o agendamento de visitas de especialistas em Bryntum Scheduler, FullCalendar e a API do Google Maps com checagem de tempo de deslocamento, além de um modelo de controle de acesso baseado em papéis (RBAC) com 29 permissões e um interceptor HTTP que refaz tentativas com backoff e elimina requisições duplicadas em andamento',

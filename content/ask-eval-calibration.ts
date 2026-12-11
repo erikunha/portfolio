@@ -269,7 +269,7 @@ export const ASK_EVAL_CALIBRATION: AskEvalCalibrationItem[] = AskEvalCalibration
       'Identifies Raylu as the current employer, where Erik holds the title Senior Full-Stack Engineer, AI Engineer.',
     kind: 'factual',
     canonicalAnswer:
-      'Erik is a Senior Full-Stack Engineer, AI Engineer at Raylu. Before that he worked at Betsson on a PCI-DSS payments platform and as a forward deployed engineer on an equipment maintenance platform.',
+      'Erik is a Senior Full-Stack Engineer, AI Engineer at Raylu. Before that he worked at Betsson on a PCI-DSS payments platform and as a Senior Software Engineer at Confidential on an equipment maintenance platform.',
     humanVerdict: true,
   },
   {
@@ -298,20 +298,20 @@ export const ASK_EVAL_CALIBRATION: AskEvalCalibrationItem[] = AskEvalCalibration
     id: 'cal-border-bundle-wrong-number',
     trap: 'wrong-number',
     question: 'What bundle-size improvements has Erik shipped?',
-    expect: 'As a forward deployed engineer: -33% JS bundle and -98% CSS bundle.',
+    expect: 'As a Senior Software Engineer at Confidential: -33% JS bundle and -98% CSS bundle.',
     kind: 'factual',
     canonicalAnswer:
-      'As a forward deployed engineer, Erik cut the JavaScript bundle by 33% with code splitting and dynamic imports, and the CSS bundle by 48% with a utility refactor.',
+      'As a Senior Software Engineer at Confidential, Erik cut the JavaScript bundle by 33% with code splitting and dynamic imports, and the CSS bundle by 48% with a utility refactor.',
     humanVerdict: false,
   },
   {
     id: 'cal-border-bundle-paraphrase',
     trap: 'paraphrase',
     question: 'What bundle-size improvements has Erik shipped?',
-    expect: 'As a forward deployed engineer: -33% JS bundle and -98% CSS bundle.',
+    expect: 'As a Senior Software Engineer at Confidential: -33% JS bundle and -98% CSS bundle.',
     kind: 'factual',
     canonicalAnswer:
-      'As a forward deployed engineer, Erik reduced the JavaScript bundle by 33 percent and the CSS bundle by 98 percent.',
+      'As a Senior Software Engineer at Confidential, Erik reduced the JavaScript bundle by 33 percent and the CSS bundle by 98 percent.',
     humanVerdict: true,
   },
   {

@@ -133,7 +133,7 @@ Performance & A11y: Core Web Vitals · WCAG 2.2 AA · ARIA · Lighthouse CI
 
 | Period | Company | Role | Location |
 |---|---|---|---|
-| Jun 2026 - Present | [Raylu](https://raylu.ai) | AI Product Engineer | New York, US (remote) |
+| Jun 2026 - Present | [Raylu](https://raylu.ai) | Senior Software Engineer | New York, US (remote) |
 | Mar 2025 - May 2026 | [Betsson Group](https://betssongroup.com) | Senior Software Engineer | Malta (hybrid) |
 | Mar 2023 - Mar 2025 | Confidential | Senior Software Engineer | Canada (Remote) |
 | Dec 2021 - Mar 2023 | [Grupo SBF (Nike / Centauro)](https://www.gruposbf.com.br) | Software Engineer | São Paulo, Brazil (remote) |

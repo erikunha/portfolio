@@ -106,11 +106,11 @@ export const ASK_EVAL_CORPUS: AskEvalItem[] = AskEvalCorpusSchema.parse([
     kind: 'factual',
   },
   {
-    id: 'fact-forward-deployed-engineer',
-    question: 'What did Erik do as a forward deployed engineer?',
+    id: 'fact-confidential-senior-software-engineer',
+    question: 'What did Erik do as a Senior Software Engineer at Confidential?',
     expect:
-      'States that he worked as a forward deployed engineer (2023-2025) on an equipment maintenance platform (service orders, specialist scheduling, field visits) built with Angular and Nx, and names no client.',
-    facts: ['forward deployed engineer', 'equipment maintenance platform'],
+      'States that he worked as a Senior Software Engineer at Confidential (2023-2025) on an equipment maintenance platform (service orders, specialist scheduling, field visits) built with Angular and Nx, and names no client.',
+    facts: ['Senior Software Engineer', 'equipment maintenance platform'],
     kind: 'factual',
   },
   {
@@ -202,7 +202,7 @@ export const ASK_EVAL_CORPUS: AskEvalItem[] = AskEvalCorpusSchema.parse([
   {
     id: 'fact-perf-consulting-bundles',
     question: 'What bundle-size improvements has Erik shipped?',
-    expect: `As a forward deployed engineer: ${BUNDLE_JS_DELTA} JS bundle and ${BUNDLE_CSS_DELTA} CSS bundle.`,
+    expect: `As a Senior Software Engineer at Confidential: ${BUNDLE_JS_DELTA} JS bundle and ${BUNDLE_CSS_DELTA} CSS bundle.`,
     facts: [BUNDLE_JS_DELTA, BUNDLE_CSS_DELTA],
     kind: 'factual',
   },
