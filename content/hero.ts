@@ -15,14 +15,29 @@ import { social } from './social';
 
 const EXTERNAL_PROTOCOL = 'https://';
 
-// The LLM judge of this site's CI eval harness, calibrated against human labels.
-// Published as the CI agreement floor in public/llms.txt and content/projects.ts.
 const LLM_JUDGE_AGREEMENT_FLOOR = '0.85';
 
-const receiptDelta = (locale: SiteLocale, metric: string): string => {
-  const delta = perfReceipts[locale].find((receipt) => receipt.metric === metric)?.delta;
-  if (!delta) throw new Error(`hero: perf receipt "${metric}" has no delta`);
-  return delta;
+const UNICODE_MINUS = '−';
+const PLUS_SIGN = '+';
+
+const heroReceipt = (locale: SiteLocale, metric: string) => {
+  const receipt = perfReceipts[locale].find((candidate) => candidate.metric === metric);
+  if (!receipt) throw new Error(`hero: no perf receipt "${metric}"`);
+  return receipt;
+};
+
+const receiptDelta = (locale: SiteLocale, metric: string): string =>
+  heroReceipt(locale, metric).delta;
+
+const receiptDisplayValue = (locale: SiteLocale, metric: string): string => {
+  const { displayValue } = heroReceipt(locale, metric);
+  if (!displayValue) throw new Error(`hero: perf receipt "${metric}" has no display value`);
+  return displayValue;
+};
+
+const wholePercentDelta = (locale: SiteLocale, metric: string): string => {
+  const rounded = Math.round(Number.parseFloat(receiptDelta(locale, metric)));
+  return `${rounded < 0 ? UNICODE_MINUS : PLUS_SIGN}${Math.abs(rounded)}%`;
 };
 
 const heroContentFor = (locale: SiteLocale): HeroContent => {
@@ -50,7 +65,7 @@ const heroContentFor = (locale: SiteLocale): HeroContent => {
     })),
     stats: [
       {
-        value: '−49%',
+        value: wholePercentDelta(locale, 'LCP'),
         label: 'LCP',
       },
       {
@@ -58,8 +73,10 @@ const heroContentFor = (locale: SiteLocale): HeroContent => {
         label: pt ? 'conversão do e-commerce' : 'e-commerce conversion',
       },
       {
-        value: '40s → <2s',
-        label: pt ? 'tempo de consulta ao banco, −95%' : 'database query time, −95%',
+        value: receiptDisplayValue(locale, 'API_LATENCY'),
+        label: pt
+          ? `tempo de consulta ao banco, ${wholePercentDelta(locale, 'API_LATENCY')}`
+          : `database query time, ${wholePercentDelta(locale, 'API_LATENCY')}`,
       },
       {
         value: localizeDecimals(LLM_JUDGE_AGREEMENT_FLOOR, locale),

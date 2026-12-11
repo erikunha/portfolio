@@ -11,10 +11,12 @@ import {
   YEARS_OF_EXPERIENCE_LABEL,
 } from '@/content/profile';
 import { projects } from '@/content/projects';
+import { READING_PATHS } from '@/content/reading-paths';
 import { SITE_LOCALE } from '@/content/site-locale';
+import { social } from '@/content/social';
 import { unknowns } from '@/content/unknowns';
 import { WORK_SCOPE_SENTENCE } from '@/content/work-scope';
-import { formatDecision, formatStory } from '@/lib/ask/ask-fact-format';
+import { formatDecision, formatLinks, formatStory } from '@/lib/ask/ask-fact-format';
 import { buildJudgeFactSheet } from '@/lib/eval/fact-sheet';
 
 const TODAY = new Date('2026-11-07T12:00:00Z');
@@ -143,6 +145,15 @@ describe('lib/eval/fact-sheet', () => {
     for (const entry of education[SITE_LOCALE.en]) {
       expect(sheet, entry.id).toContain(entry.degree);
     }
+  });
+
+  it('lists every public address the prompt lists, so a real link is never judged fabricated', () => {
+    const sheet = buildJudgeFactSheet(TODAY);
+    const entries = formatLinks().split('\n');
+    expect(entries.length).toBeGreaterThan(projects[SITE_LOCALE.en].length);
+    for (const entry of entries) expect(sheet, entry).toContain(entry);
+    expect(sheet).toContain(`${social.site}${READING_PATHS.cv}`);
+    expect(sheet).toContain(social.github);
   });
 
   it('is compact enough to ride along on every judge call', () => {
