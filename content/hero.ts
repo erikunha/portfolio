@@ -52,7 +52,7 @@ const heroContentFor = (locale: SiteLocale): HeroContent => {
     stats: [
       {
         value: pt ? `2,5s →${NO_BREAK_SPACE}1,3s` : `2.5s →${NO_BREAK_SPACE}1.3s`,
-        label: 'LCP, −49%, Raylu',
+        label: `LCP, −49%,${NO_BREAK_SPACE}Raylu`,
       },
       {
         value: receiptDelta(locale, 'CONVERSION'),
