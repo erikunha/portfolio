@@ -9,12 +9,7 @@ import { SITE_LOCALE } from '@/content/site-locale';
 
 const getAskMetricsMock = vi.fn();
 const getScoresMock = vi.fn();
-const headersMock = vi.fn();
-vi.mock('next/server', async (importOriginal) => ({
-  ...(await importOriginal<typeof import('next/server')>()),
-  connection: vi.fn(async () => undefined),
-}));
-vi.mock('next/headers', () => ({ headers: headersMock }));
+vi.mock('next/cache', () => ({ cacheLife: vi.fn(), cacheTag: vi.fn() }));
 vi.mock('@/lib/lighthouse-scores', () => ({
   getScores: getScoresMock,
   LIGHTHOUSE_TTL_S: 90_000,
@@ -40,7 +35,6 @@ afterEach(() => {
   vi.resetModules();
   getAskMetricsMock.mockReset();
   getScoresMock.mockReset();
-  headersMock.mockReset();
   vi.useRealTimers();
 });
 
@@ -329,22 +323,13 @@ describe('AiMetricsSection: error box', () => {
     expect(doc.querySelector('script')).toBeNull();
   });
 
-  it('shows the request id ellipsized, with the full id in the title', async () => {
-    headersMock.mockResolvedValue(new Headers({ 'x-vercel-id': 'gru1::iad1::abcde-1730000-xyz' }));
+  it('states the failure with no request id, since the prerendered page answers no request', async () => {
     const doc = await failed();
-    const ref = doc.querySelector('.measured-error-ref');
-    expect(ref?.textContent).toBe('ref gru1::iad1::abcde-1730000-xyz');
-    expect(ref?.getAttribute('title')).toBe('gru1::iad1::abcde-1730000-xyz');
-  });
-
-  it.each([
-    ['the request carries no id', () => headersMock.mockResolvedValue(new Headers())],
-    ['there is no request scope', () => headersMock.mockRejectedValue(new Error('outside scope'))],
-  ])('omits the ref line when %s', async (_name, arrange) => {
-    arrange();
-    const doc = await failed();
-    expect(doc.querySelector('.measured-error-ref')).toBeNull();
-    expect(doc.querySelector('.measured-retry')).not.toBeNull();
+    const box = doc.querySelector('.measured-error');
+    expect(box?.getAttribute('role')).toBe('alert');
+    expect(box?.querySelector('strong')?.textContent).toBe('! eval results unavailable');
+    expect(box?.querySelector('.measured-retry')).not.toBeNull();
+    expect(Array.from(box?.children ?? [], (child) => child.tagName)).toEqual(['STRONG', 'P', 'A']);
   });
 
   it('speaks Portuguese on the pt site', async () => {

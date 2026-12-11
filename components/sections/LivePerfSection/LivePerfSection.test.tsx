@@ -13,10 +13,7 @@ import { SITE_LOCALE } from '@/content/site-locale';
 import vercelConfig from '@/vercel.json';
 
 const getScoresMock = vi.fn();
-vi.mock('next/server', async (importOriginal) => ({
-  ...(await importOriginal<typeof import('next/server')>()),
-  connection: vi.fn(async () => undefined),
-}));
+vi.mock('next/cache', () => ({ cacheLife: vi.fn(), cacheTag: vi.fn() }));
 vi.mock('@/lib/lighthouse-scores', () => ({
   getScores: getScoresMock,
   LIGHTHOUSE_TTL_S: 90_000,

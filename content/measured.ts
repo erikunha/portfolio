@@ -107,7 +107,6 @@ const measuredStatesFor = (locale: SiteLocale): MeasuredStates => {
         ? 'Os resultados do eval não estão disponíveis agora. O restante do site funciona. Tente de novo.'
         : 'Eval results are not available right now. The rest of the site works. Try again.',
       retry: pt ? '[ TENTAR ]' : '[ RETRY ]',
-      refLabel: 'ref',
     },
     perfStale: {
       note: pt

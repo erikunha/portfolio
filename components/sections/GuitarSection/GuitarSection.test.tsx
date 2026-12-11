@@ -1,14 +1,12 @@
 import { createElement, isValidElement, type ReactNode } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
-import { describe, expect, it, vi } from 'vitest';
+import { describe, expect, it } from 'vitest';
 import { dawMixer } from '@/content/daw-mixer';
 import { GUITAR_MODULE_HEADER, guitarPresentation, guitarRig } from '@/content/guitar-rig';
 import { SECTION_LABELS } from '@/content/section-labels';
 import { SITE_LOCALE } from '@/content/site-locale';
 import { DawMixerContent } from '../DawMixerSection';
 import { GuitarContent, GuitarSection } from './GuitarSection';
-
-vi.mock('@/lib/ua', () => ({ getIsMobile: async () => false }));
 
 const EN = SITE_LOCALE.en;
 const PT = SITE_LOCALE.pt;
@@ -239,7 +237,7 @@ describe('GuitarSection module', () => {
     expect(GUITAR_MODULE_HEADER).toContain('./MIX --LIVE');
   });
 
-  it('places the mixer below the photo pair and hands it the mixer for the active locale', async () => {
+  it('places the mixer below the photo pair and hands it the mixer for the active locale', () => {
     for (const locale of [EN, PT]) {
       const tree = GuitarContent({ locale });
       const mixers = findElements(tree, DawMixerContent) as {
@@ -247,79 +245,13 @@ describe('GuitarSection module', () => {
       }[];
       expect(mixers).toHaveLength(1);
       expect(mixers[0]?.props.locale).toBe(locale);
-      const resolved = await DawMixerContent({ locale });
-      expect((resolved.props as { mixer: unknown }).mixer).toBe(dawMixer[locale]);
+      const session = parse(
+        renderToStaticMarkup(createElement(DawMixerContent, { locale })),
+      ).querySelector('[data-testid="session-header"]')?.textContent;
+      expect(session).toContain(dawMixer[locale].sessionName);
     }
     const doc = renderContent();
     const pair = doc.querySelector('.guitar-pair');
     expect(pair?.nextElementSibling?.className).toBe('guitar-mixer');
-  });
-});
-
-describe('mixer loading state', () => {
-  it.each(Object.values(SITE_LOCALE))(
-    'announces the mixer while it streams in (%s)',
-    async (locale) => {
-      const { MixerLoading } = await import('./GuitarSection');
-      const html = renderToStaticMarkup(createElement(MixerLoading, { locale }));
-      expect(html).toContain('role="status"');
-      expect(html).toContain(dawMixer[locale].loadingLabel);
-    },
-  );
-});
-
-describe('mixer loading state: boot log', () => {
-  const renderLoading = async (locale: typeof EN | typeof PT = EN) => {
-    const { MixerLoading } = await import('./GuitarSection');
-    return parse(renderToStaticMarkup(createElement(MixerLoading, { locale })));
-  };
-  const linesOf = (doc: Document) =>
-    Array.from(doc.querySelectorAll('.daw-mixer-loading > *'), (line) => line.textContent);
-
-  it('logs the real session, tempo and channels around the line being loaded', async () => {
-    const { bpm, timeSignature, sessionName, channels } = dawMixer[EN];
-    const doc = await renderLoading();
-    expect(linesOf(doc)).toEqual([
-      `[ ok ] session ${sessionName}`,
-      `[ ok ] ${bpm} bpm · ${timeSignature}`,
-      '[ .. ] loading the mixer channels_',
-      `[    ] ${channels.map((channel) => channel.name).join(' · ')}`,
-    ]);
-  });
-
-  it('writes the log in Portuguese on the pt site', async () => {
-    const lines = linesOf(await renderLoading(PT));
-    expect(lines[0]).toBe(`[ ok ] sessão ${dawMixer[PT].sessionName}`);
-    expect(lines[2]).toBe('[ .. ] carregando os canais do mixer_');
-  });
-
-  it('reuses the hero boot line styles for the finished lines', async () => {
-    const doc = await renderLoading();
-    const lines = Array.from(doc.querySelectorAll('.daw-mixer-loading > *'));
-    expect(lines).toHaveLength(4);
-    for (const line of lines) expect(line.classList.contains('hero-boot-line')).toBe(true);
-    for (const line of lines.slice(0, 2)) {
-      expect(line.querySelector('.hero-boot-ok')?.textContent).toBe('[ ok ]');
-    }
-  });
-
-  it('announces only the line being loaded', async () => {
-    const doc = await renderLoading();
-    const announced = doc.querySelectorAll('[role="status"], [aria-live]');
-    expect(announced).toHaveLength(1);
-    expect(announced[0]?.getAttribute('aria-live')).toBe('polite');
-    expect(announced[0]?.textContent).toContain(dawMixer[EN].loadingLabel);
-    const silent = Array.from(doc.querySelectorAll('.daw-mixer-loading > *')).filter(
-      (line) => line !== announced[0],
-    );
-    expect(silent).toHaveLength(3);
-    for (const line of silent) expect(line.getAttribute('aria-hidden')).toBe('true');
-  });
-
-  it('hides the blinking cursor from assistive technology', async () => {
-    const doc = await renderLoading();
-    const cursor = doc.querySelector('.mixer-boot-cursor');
-    expect(cursor?.textContent).toBe('_');
-    expect(cursor?.getAttribute('aria-hidden')).toBe('true');
   });
 });

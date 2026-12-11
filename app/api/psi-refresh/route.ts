@@ -1,3 +1,4 @@
+import { revalidateTag } from 'next/cache';
 import type { NextRequest } from 'next/server';
 import { EMAIL_ADDRESS } from '@/content/social-urls';
 import { env } from '@/lib/env';
@@ -5,6 +6,7 @@ import { HTTP_STATUS } from '@/lib/http-status';
 import { refreshScores, type Strategy } from '@/lib/lighthouse-scores';
 import { log } from '@/lib/log';
 import { sendMail } from '@/lib/mail';
+import { PSI_SCORES_CACHE_TAG } from '@/lib/measured-cache-tags';
 import { getRedis } from '@/lib/redis';
 import { requireCron } from '@/lib/server/cron-auth';
 
@@ -13,6 +15,7 @@ const PSI_CONSEC_TTL_S = 604_800;
 const PSI_ALERT_THRESHOLD = 3;
 const RESEND_ALERT_TIMEOUT_MS = 5_000;
 const PSI_ALERT_FROM = 'alerts@erikunha.dev';
+const EXPIRE_NOW = { expire: 0 } as const;
 
 export const maxDuration = 60;
 
@@ -106,6 +109,7 @@ export async function GET(req: NextRequest): Promise<Response> {
   }
 
   if (anySucceeded) {
+    revalidateTag(PSI_SCORES_CACHE_TAG, EXPIRE_NOW);
     try {
       await getRedis().set('meta:psi-last-run', new Date().toISOString());
     } catch (redisErr) {

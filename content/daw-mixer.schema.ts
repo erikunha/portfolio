@@ -31,7 +31,6 @@ const DawMixerChannelSchema = z.object({
 
 export const DawMixerSchema = z.object({
   sessionName: z.string().min(1),
-  loadingLabel: z.string().min(1),
   bpm: z.number().int(),
   timeSignature: z.string().min(1),
   status: z.string().min(1),

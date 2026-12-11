@@ -166,13 +166,15 @@ for (const viewport of [PHONE, JUST_BELOW_DESKTOP]) {
 for (const width of [WIDTH.TABLET_PRO, WIDTH.LAPTOP, WIDTH.DESKTOP]) {
   test(`every mixer plugin name is readable in full at ${width}px`, {
     tag: '@cross-browser',
-  }, async ({ page, isMobile }) => {
-    test.skip(isMobile, 'a phone user agent renders the mobile mixer instead');
+  }, async ({ page }) => {
     await page.setViewportSize({ width, height: 900 });
     await page.goto('/');
     const mixer = page.locator('[data-testid="daw-mixer-desktop"]');
-    await expect(mixer, 'a desktop user agent always gets the desktop mixer').toHaveCount(1);
     await mixer.scrollIntoViewIfNeeded();
+    await expect(
+      mixer,
+      'from the md breakpoint every pointer gets the desktop mixer',
+    ).toBeVisible();
     const clipped = await mixer
       .locator('[data-testid^="plugin-"] > span:first-child')
       .evaluateAll((labels) =>
@@ -192,12 +194,12 @@ for (const width of [WIDTH.PHONE_NARROW, WIDTH.PHONE_COMPACT, WIDTH.TABLET_SMALL
   test(`the desktop mixer stacks its channels without a sideways scroll at ${width}px`, {
     tag: '@cross-browser',
   }, async ({ page, isMobile }) => {
-    test.skip(isMobile, 'a phone user agent renders the mobile mixer instead');
+    test.skip(isMobile, 'a coarse pointer below the md breakpoint shows the phone mixer instead');
     await page.setViewportSize({ width, height: 900 });
     await page.goto('/');
     const mixer = page.locator('[data-testid="daw-mixer-desktop"]');
-    await expect(mixer, 'a desktop user agent always gets the desktop mixer').toHaveCount(1);
     await mixer.scrollIntoViewIfNeeded();
+    await expect(mixer, 'a fine pointer gets the desktop mixer at every width').toBeVisible();
     const fit = await mixer.evaluate((element) => ({
       scroll: element.scrollWidth,
       client: element.clientWidth,

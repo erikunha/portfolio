@@ -69,10 +69,9 @@ under `components/client/InteractiveShell/` that calls `document.createElement`,
 `insertAdjacentHTML`, or assigns `textContent` or `innerHTML`; its one allowlisted path is
 `AnimatedPlaceholder.client.tsx`, the placeholder typewriter that writes through a ref and never
 renders the answer. `InteractiveShell.stream-once.test.tsx` asserts each streamed frame appears
-exactly once while the stream grows and after it settles. The root route's rendering mode is held by the build output itself: it
-reports `/` as Partial Prerender, and a section that started reading request
-data at the top level rather than inside a streaming boundary would move the
-whole route to on-demand rendering there.
+exactly once while the stream grows and after it settles. The root route's rendering mode is held by `ensureStatic = 'navigation'` on
+`/` and `/pt`: a section that starts reading request data, or a cache life
+too short to prerender, fails the build.
 
 **Import direction.** `lib` imports neither `app` nor `components`;
 `lib/rate-limit.ts` also imports nothing from `lib/ask` or `lib/eval`; `content`

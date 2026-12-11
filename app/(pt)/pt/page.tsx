@@ -4,6 +4,8 @@ import { SiteHome } from '@/components/SiteHome';
 import { profilePresentation } from '@/content/profile';
 import { SITE_LOCALE } from '@/content/site-locale';
 
+export const ensureStatic = 'navigation';
+
 const locale = SITE_LOCALE.pt;
 
 export const metadata: Metadata = localizedPageMetadata({

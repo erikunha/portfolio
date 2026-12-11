@@ -1,4 +1,4 @@
-import { connection } from 'next/server';
+import { cacheLife, cacheTag } from 'next/cache';
 import { type ReactNode, Suspense } from 'react';
 import { ExternalLink } from '@/components/ExternalLink';
 import { measured as measuredContent, measuredStates, metricTimestamp } from '@/content/measured';
@@ -12,6 +12,7 @@ import {
   type LighthouseScores,
   type Strategy,
 } from '@/lib/lighthouse-scores';
+import { PSI_SCORES_CACHE_TAG } from '@/lib/measured-cache-tags';
 import { HOURS_PER_DAY, MS_PER_HOUR, pad2 } from '@/lib/time';
 import vercelConfig from '@/vercel.json';
 import { MeasuredStatus } from '../MeasuredStatus';
@@ -110,8 +111,12 @@ const oldestFetchedAt = (available: LighthouseScores[]) =>
     .map((scores) => scores.fetchedAt)
     .reduce((a, b) => (Date.parse(b) < Date.parse(a) ? b : a));
 
+const isFresh = (scores: LighthouseScores | null | undefined) =>
+  isAvailable(scores) && !scores.stale;
+
 export async function PerfData({ locale }: { locale: SiteLocale }) {
-  await connection();
+  'use cache';
+  cacheTag(PSI_SCORES_CACHE_TAG);
   const strategies = measuredContent[locale].psi.strategies;
   const results = await Promise.all(
     strategies.map((strategy) => getScores(strategy.key).catch(() => null)),
@@ -120,6 +125,7 @@ export async function PerfData({ locale }: { locale: SiteLocale }) {
   strategies.forEach((strategy, index) => {
     scores[strategy.key] = results[index] ?? null;
   });
+  cacheLife(results.every(isFresh) ? 'days' : 'minutes');
   return <PerfBody locale={locale} scores={scores} />;
 }
 

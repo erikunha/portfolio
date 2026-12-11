@@ -14,7 +14,6 @@ const COMPOSITOR_PROPERTIES = new Set([
 const MAIN_THREAD_KEYFRAMES: Record<string, readonly string[]> = {
   'badge-pulse': ['box-shadow'],
   'ctz-march': ['stroke-dashoffset'],
-  'mixer-boot-blink': ['visibility'],
   'measured-load-fill': ['width'],
 };
 
