@@ -47,7 +47,6 @@ const GROUP_ORDER: Record<(typeof LOCALES)[number], string[]> = {
     'AGENTIC',
     'LANGUAGES',
     'FRONTEND',
-    'ANGULAR',
     'UI_KIT',
     'WEB_PLATFORM',
     'BACKEND',
@@ -61,7 +60,6 @@ const GROUP_ORDER: Record<(typeof LOCALES)[number], string[]> = {
     'AGÊNTICO',
     'LINGUAGENS',
     'FRONTEND',
-    'ANGULAR',
     'KIT_UI',
     'PLATAFORMA_WEB',
     'BACKEND',
@@ -74,7 +72,7 @@ const GROUP_ORDER: Record<(typeof LOCALES)[number], string[]> = {
 
 const AGENTIC_ITEMS = ['TEMPORAL', 'LANGCHAIN', 'LANGGRAPH', 'LANGSMITH', 'LANGFUSE'];
 
-const SAME_IN_BOTH_LANGUAGES = new Set(['FRONTEND', 'BACKEND', 'ANGULAR', 'CI_CD']);
+const SAME_IN_BOTH_LANGUAGES = new Set(['FRONTEND', 'BACKEND', 'CI_CD']);
 
 describe.each(LOCALES)('about stack groups (%s)', (locale) => {
   const { groups } = aboutContent[locale].stack;
@@ -101,11 +99,17 @@ describe.each(LOCALES)('about stack groups (%s)', (locale) => {
     expect(groups.map((group) => group.label)).toEqual(GROUP_ORDER[locale]);
   });
 
-  it('keeps Stencil and micro-frontends out of ANGULAR', () => {
-    const angular = groups.find((group) => group.items.includes('NGRX'));
-    expect(angular?.items).toEqual(['NGRX', 'RXJS', 'NX', 'ANGULAR ELEMENTS', 'PRIMENG']);
+  it('holds the Angular stack in FRONTEND and Stencil with the web platform', () => {
+    const frontend = groups.find((group) => group.items.includes('REACT'));
+    expect(frontend?.items).toEqual(
+      expect.arrayContaining(['ANGULAR', 'NGRX', 'RXJS', 'NX', 'ANGULAR ELEMENTS', 'PRIMENG']),
+    );
     const platform = groups.find((group) => group.items.includes('SSR'));
     expect(platform?.items).toEqual(expect.arrayContaining(['STENCIL', 'MICRO-FRONTENDS']));
+  });
+
+  it('lists WEBSOCKET with the backend', () => {
+    expect(groups.find((group) => group.items.includes('FASTIFY'))?.items).toContain('WEBSOCKET');
   });
 
   it('lists the languages, the frameworks that once sat in EARLIER and the AI/LLM chips', () => {

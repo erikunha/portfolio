@@ -43,9 +43,9 @@ describe('About', () => {
       [...container.querySelectorAll('.panel > header h3')].map((title) => title.textContent),
     ).toEqual([
       aboutContent[SITE_LOCALE.en].whoami.title,
+      aboutContent[SITE_LOCALE.en].stack.title,
       aboutContent[SITE_LOCALE.en].now.title,
       aboutContent[SITE_LOCALE.en].responsibilities.title,
-      aboutContent[SITE_LOCALE.en].stack.title,
       aboutContent[SITE_LOCALE.en].code.title,
     ]);
     expect(container.querySelector('#sec-now, #sec-npm-stack, #sec-responsibilities')).toBeNull();

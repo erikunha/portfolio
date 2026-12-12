@@ -30,10 +30,11 @@
     font-size: var(--text-xs);
   }
 
-  .about-grid {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr);
+  .about-stack {
+    display: flex;
+    flex-direction: column;
     gap: var(--spacing-8);
+    min-width: 0;
   }
 
   .ab-body {
@@ -67,12 +68,12 @@
     padding-left: var(--spacing-4);
   }
 
-  .ab-prose p {
+  .ab-prose > :is(p, h4) {
+    max-width: var(--measure-read);
     margin: 0;
   }
 
   .ab-prose h4 {
-    margin: 0;
     color: var(--color-accent);
     font-weight: 700;
   }
@@ -110,6 +111,10 @@
     min-width: 0;
     margin: 0;
     overflow-wrap: anywhere;
+  }
+
+  .ab-now dd {
+    max-width: var(--measure-read);
   }
 
   .ab-stack dl {
@@ -228,15 +233,17 @@
     white-space: nowrap;
   }
 
-  @media (min-width: theme(--viewport-lg)) {
-    .about-grid {
-      grid-template-columns: var(--phi-pair-columns);
+  @media (width >= theme(--viewport-md)) {
+    .ab-stack dl {
+      --ab-stack-group-min: 30rem;
+      --ab-stack-label: 8rem;
+      grid-template-columns: repeat(auto-fit, minmax(min(100%, var(--ab-stack-group-min)), 1fr));
+      gap: var(--spacing-4) var(--spacing-6);
     }
-  }
-
-  @media (min-width: theme(--viewport-xl)) {
-    .about-grid {
-      grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    .ab-stack dl > div {
+      display: grid;
+      grid-template-columns: var(--ab-stack-label) minmax(0, 1fr);
+      gap: var(--spacing-3);
     }
   }
 
@@ -251,10 +258,7 @@
       background: var(--color-signal-glow-04);
       border-bottom: var(--border-width) solid var(--color-signal-quiet);
     }
-    .about-grid {
-      gap: var(--spacing-4);
-    }
-    .about-col {
+    .about-stack {
       gap: calc(var(--spacing-4) + var(--spacing-1));
     }
     .ab-resp .panel-title {
