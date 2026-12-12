@@ -18,6 +18,8 @@ jobs:
     timeout-minutes: 15
     env:
       EVAL_PUBLISH: ${{ github.ref == 'refs/heads/main' && '1' || '' }}
+    outputs:
+      publish_attempted: ${{ steps.publish.outputs.attempted }}
     steps:
       - name: Require the restricted publish credentials
         if: env.EVAL_PUBLISH == '1'
@@ -32,13 +34,41 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: ./.github/actions/setup
       - name: Ask eval suite (republishes ask:eval:latest so AI_METRICS cannot go stale)
+        id: eval
         run: pnpm ask:eval
         env:
           AI_GATEWAY_API_KEY: ${{ secrets.AI_GATEWAY_API_KEY_BUILD }}
           UPSTASH_REDIS_REST_URL: ${{ env.EVAL_PUBLISH == '1' && secrets.EVAL_PUBLISH_REDIS_REST_URL || '' }}
           UPSTASH_REDIS_REST_TOKEN: ${{ env.EVAL_PUBLISH == '1' && secrets.EVAL_PUBLISH_REDIS_REST_TOKEN || '' }}
+      - name: Record that a publishing eval ran (the script publishes before it grades the gate)
+        id: publish
+        if: ${{ !cancelled() && steps.eval.outcome != 'skipped' }}
+        run: |
+          attempted=false
+          if [ "$EVAL_PUBLISH" = "1" ]; then
+            attempted=true
+          fi
+          echo "attempted=$attempted" >> "$GITHUB_OUTPUT"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: ask-eval-result-scheduled
+          path: ask-eval-result.json
+
+  revalidate-home:
+    # A separate job so it runs when the eval gate fails after the result was published: the
+    # script publishes first and exits 1 on a gate failure, which would skip a later step.
+    # It runs whenever the eval step ran with publishing on, also after a failure: expiring the
+    # tag only makes the home re-read Redis, so a run that did not publish costs one re-read.
+    # It needs no checkout, no install and no third-party action: one curl with the bearer.
+    needs: ask-eval
+    if: ${{ !cancelled() && needs.ask-eval.result != 'skipped' && needs.ask-eval.outputs.publish_attempted == 'true' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: read
+    steps:
       - name: Show the new ask metrics on the live home (skipped without CRON_SECRET)
-        if: env.EVAL_PUBLISH == '1'
         env:
           CRON_SECRET: ${{ secrets.CRON_SECRET }}
         run: |
@@ -61,8 +91,3 @@ jobs:
             2??) ;;
             *) echo "::warning::measured-revalidate answered HTTP $status; the published eval stands and the home shows it at its next daily revalidation";;
           esac
-      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        if: always()
-        with:
-          name: ask-eval-result-scheduled
-          path: ask-eval-result.json

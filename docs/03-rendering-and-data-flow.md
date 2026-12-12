@@ -69,6 +69,7 @@ flowchart TD
     api9["GET · POST /api/mcp (stateless handler; POST body limit 4096 bytes)"]
     api10["GET /api/contact-retry (cron, twice a day)"]
     api11["GET /api/error-digest (cron, daily)"]
+    api12["POST /api/measured-revalidate (CRON_SECRET bearer, on demand)"]
     end
 ```
 
@@ -149,10 +150,11 @@ build time:  content/*.ts imported -> Zod parse (gate) -> typed data baked into 
 eval run:    scripts/eval/ask-eval.ts -> Redis ask:eval:latest
 build:       AiMetricsData / PerfData read Redis inside use cache -> page revalidates on the shortest cacheLife
 psi cron:    /api/psi-refresh stores scores -> revalidateTag(measured:psi-scores, 'max')
+on demand:   POST /api/measured-revalidate?target=ask|psi|all -> revalidateTag per tag, no Redis (ask-eval.yml, measured-refresh.yml)
 request:     static headers -> cached static document -> client hydrates islands
 ```
 
-The content layer is build-time: static copy is already in the prerendered output. Measured reads live data through `lib/ask/metrics.ts` and `lib/lighthouse-scores.ts`. PSI uses its Redis cache and may fetch PageSpeed Insights when the cache is missing. Those reads run while the page renders, at build and at each revalidation, never per view. Projects does not read the user agent or wait on live data.
+The content layer is build-time: static copy is already in the prerendered output. Measured reads live data through `lib/ask/metrics.ts` and `lib/lighthouse-scores.ts`. PSI uses its Redis cache and may fetch PageSpeed Insights when the cache is missing. Those reads run while the page renders, at build and at each revalidation, never per view. `POST /api/measured-revalidate` (the `CRON_SECRET` bearer) expires the `measured:ask-eval` or `measured:psi-scores` tag on demand, so a finished eval shows without waiting for the daily revalidation; it reads and writes no Redis. Projects does not read the user agent or wait on live data.
 
 ## End-to-end data flow #2 - `/api/ask` (the streaming AI feature)
 

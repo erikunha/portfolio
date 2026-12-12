@@ -9,11 +9,21 @@ import { parse } from 'yaml';
 // token scope and the step wiring are properties of their YAML. The step scripts run below under
 // bash against a fake curl.
 interface Step {
+  id?: string;
   name?: string;
   if?: string;
   uses?: string;
   run?: string;
   env?: Record<string, string>;
+}
+
+interface Job {
+  needs?: string;
+  if?: string;
+  outputs?: Record<string, string>;
+  permissions?: Record<string, string>;
+  'timeout-minutes'?: number;
+  steps?: Step[];
 }
 
 interface Workflow {
@@ -23,7 +33,7 @@ interface Workflow {
     };
   };
   permissions?: Record<string, string>;
-  jobs: Record<string, { 'timeout-minutes'?: number; steps?: Step[]; permissions?: unknown }>;
+  jobs: Record<string, Job>;
 }
 
 const SUBPROCESS_TEST_TIMEOUT_MS = 60_000;
@@ -42,8 +52,13 @@ const load = (file: string): { text: string; workflow: Workflow } => {
 const refresh = load('measured-refresh.yml');
 const refreshStep = refresh.workflow.jobs.refresh?.steps?.[0];
 const askEval = load('ask-eval.yml');
-const askSteps = askEval.workflow.jobs['ask-eval']?.steps ?? [];
-const askRevalidateStep = askSteps.find((step) => step.name?.includes('live home'));
+const askJob = askEval.workflow.jobs['ask-eval'];
+const askSteps = askJob?.steps ?? [];
+const revalidateJob = askEval.workflow.jobs['revalidate-home'];
+const revalidateSteps = revalidateJob?.steps ?? [];
+const askRevalidateStep = revalidateSteps.find((step) => step.name?.includes('live home'));
+const askEvalStep = askSteps.find((step) => step.id === 'eval');
+const askPublishStep = askSteps.find((step) => step.id === 'publish');
 
 // A fake curl that models only the flags the steps use: --request, --header @file, --output,
 // --write-out '%{http_code}' and the URL. It records one JSON line per call.
@@ -80,6 +95,7 @@ interface Result {
   status: number;
   log: string;
   calls: Call[];
+  outputs: string;
 }
 
 let sharedDir = '';
@@ -97,12 +113,19 @@ interface Run {
   step: Step | undefined;
   env: Record<string, string>;
   statuses?: Record<string, number | string> | undefined;
+  // Files to place in RUNNER_TEMP before the step runs.
+  files?: Record<string, string>;
+  extraEnv?: Record<string, string>;
 }
 
-function runStep({ step, env: stepEnv, statuses }: Run): Promise<Result> {
+function runStep({ step, env: stepEnv, statuses, files, extraEnv }: Run): Promise<Result> {
   const dir = mkdtempSync(join(sharedDir, 'case-'));
   const calls = join(dir, 'calls.log');
   writeFileSync(calls, '');
+  const githubOutput = join(dir, 'github-output');
+  writeFileSync(githubOutput, '');
+  for (const [name, content] of Object.entries(files ?? {}))
+    writeFileSync(join(dir, name), content);
   const env: NodeJS.ProcessEnv = {
     NODE_ENV: 'test',
     PATH: `${sharedBin}:${process.env.PATH ?? ''}`,
@@ -110,6 +133,8 @@ function runStep({ step, env: stepEnv, statuses }: Run): Promise<Result> {
     STUB_CALLS: calls,
     STUB_STATUSES: JSON.stringify(statuses ?? {}),
     CANONICAL_HOST: HOST,
+    GITHUB_OUTPUT: githubOutput,
+    ...extraEnv,
     ...stepEnv,
   };
   return new Promise((resolve) => {
@@ -118,13 +143,14 @@ function runStep({ step, env: stepEnv, statuses }: Run): Promise<Result> {
     let log = '';
     child.stdout.setEncoding('utf8').on('data', (chunk: string) => (log += chunk));
     child.stderr.setEncoding('utf8').on('data', (chunk: string) => (log += chunk));
-    child.on('error', () => resolve({ status: -1, log, calls: [] }));
+    child.on('error', () => resolve({ status: -1, log, calls: [], outputs: '' }));
     child.on('close', (code) => {
       const lines = readFileSync(calls, 'utf8').split('\n').filter(Boolean);
       resolve({
         status: code ?? -1,
         log,
         calls: lines.map((line) => JSON.parse(line) as Call),
+        outputs: readFileSync(githubOutput, 'utf8'),
       });
     });
   });
@@ -240,6 +266,22 @@ describe('measured-refresh.yml: the step script', () => {
   );
 
   it(
+    'target=all prints no body for a second call that gets no response, not the first call body',
+    async () => {
+      const result = await dispatch('all', { [REVALIDATE_URL]: 'refused' });
+      expect(result.status).toBe(1);
+      expect(result.calls).toHaveLength(2);
+      expect(result.log).toContain('psi-refresh: HTTP 200');
+      expect(result.log).toContain('measured-revalidate (all): HTTP 000');
+      // The stub body appears once, under the first call only.
+      expect(result.log.match(/"stub":true/g)).toHaveLength(1);
+      const afterSecond = result.log.slice(result.log.indexOf('measured-revalidate (all)'));
+      expect(afterSecond).not.toContain('"stub":true');
+    },
+    SUBPROCESS_TEST_TIMEOUT_MS,
+  );
+
+  it(
     'fails the job when the host is unreachable',
     async () => {
       const result = await dispatch('psi', { [PSI_URL]: 'refused' });
@@ -250,17 +292,144 @@ describe('measured-refresh.yml: the step script', () => {
   );
 });
 
-describe('ask-eval.yml: expire the ask metrics after publishing', () => {
-  const evalIndex = askSteps.findIndex((step) => step.run === 'pnpm ask:eval');
-  const revalidateIndex = askSteps.findIndex((step) => step === askRevalidateStep);
+// Evaluates an `if` the way Actions does for the status functions and the needs and steps
+// contexts the ask-eval workflow uses. It models only: cancelled(), success(), always(),
+// failure(), needs.<job>.result, needs.<job>.outputs.<name>, steps.<id>.outcome, !, && and
+// ==/!= against a string literal.
+interface Context {
+  evalJob: 'success' | 'failure' | 'cancelled' | 'skipped';
+  publishAttempted: string;
+  evalStep?: 'success' | 'failure' | 'skipped';
+  cancelled?: boolean;
+}
 
-  it('runs after the eval, only when it published, and before the artifact upload', () => {
-    expect(evalIndex).toBeGreaterThan(-1);
-    expect(revalidateIndex).toBe(evalIndex + 1);
-    expect(askRevalidateStep?.if).toBe("env.EVAL_PUBLISH == '1'");
-    expect(askSteps[revalidateIndex + 1]?.uses).toContain('actions/upload-artifact@');
+function conditionHolds(condition: string | undefined, state: Context): boolean {
+  const source = (condition ?? '').replace(/^\$\{\{\s*|\s*\}\}$/g, '');
+  const js = source
+    .replace(/needs\.([\w-]+)\./g, "needs['$1'].")
+    .replace(/steps\.([\w-]+)\./g, "steps['$1'].");
+  const needs = {
+    'ask-eval': { result: state.evalJob, outputs: { publish_attempted: state.publishAttempted } },
+  };
+  const steps = { eval: { outcome: state.evalStep ?? 'success' } };
+  const cancelled = (): boolean => state.cancelled === true;
+  const success = (): boolean => !cancelled() && state.evalJob === 'success';
+  const failure = (): boolean => !cancelled() && state.evalJob === 'failure';
+  const always = (): boolean => true;
+  const run = new Function(
+    'needs',
+    'steps',
+    'cancelled',
+    'success',
+    'failure',
+    'always',
+    `return (${js});`,
+  );
+  return Boolean(run(needs, steps, cancelled, success, failure, always));
+}
+
+const GATE_FAILED_AFTER_PUBLISH: Context = { evalJob: 'failure', publishAttempted: 'true' };
+
+describe('ask-eval.yml: the eval job', () => {
+  it('holds the publish credentials but never CRON_SECRET', () => {
+    const serialized = JSON.stringify(askJob);
+    expect(serialized).not.toContain('CRON_SECRET');
+    expect(serialized).toContain('EVAL_PUBLISH_REDIS_REST_TOKEN');
+  });
+
+  it('exposes a job output taken from a step that follows the eval step', () => {
+    expect(askJob?.outputs?.publish_attempted).toBe(expression('steps.publish.outputs.attempted'));
+    expect(askSteps.indexOf(askPublishStep as Step)).toBe(
+      askSteps.indexOf(askEvalStep as Step) + 1,
+    );
+  });
+
+  it.each<[string, Context, boolean]>([
+    [
+      'the eval step passed',
+      { evalJob: 'success', publishAttempted: '', evalStep: 'success' },
+      true,
+    ],
+    [
+      'the eval step failed on the gate after publishing',
+      { ...GATE_FAILED_AFTER_PUBLISH, evalStep: 'failure' },
+      true,
+    ],
+    [
+      'an earlier step failed and the eval step was skipped',
+      { evalJob: 'failure', publishAttempted: '', evalStep: 'skipped' },
+      false,
+    ],
+    [
+      'the run was cancelled',
+      { evalJob: 'cancelled', publishAttempted: '', cancelled: true },
+      false,
+    ],
+  ])('the record step, when %s, runs: %s', (_name, state, expected) => {
+    expect(conditionHolds(askPublishStep?.if, state)).toBe(expected);
+  });
+
+  it.each([
+    ['on main', '1', 'attempted=true'],
+    ['off main (a dispatch from another branch)', '', 'attempted=false'],
+  ])(
+    'records %s as %s',
+    async (_name, publish, expected) => {
+      const record = await runStep({ step: askPublishStep, env: { EVAL_PUBLISH: publish } });
+      expect(record.status).toBe(0);
+      expect(record.outputs.trim()).toBe(expected);
+    },
+    SUBPROCESS_TEST_TIMEOUT_MS,
+  );
+});
+
+describe('ask-eval.yml: expire the ask metrics after publishing', () => {
+  it('is its own job after the eval, with no checkout, install or third-party action', () => {
+    expect(revalidateJob?.needs).toBe('ask-eval');
+    expect(revalidateSteps).toHaveLength(1);
+    expect(revalidateSteps.filter((step) => step.uses)).toEqual([]);
+    const text = JSON.stringify(revalidateJob);
+    expect(text).not.toContain('checkout');
+    expect(text).not.toContain('pnpm');
+    expect(text).not.toContain('./.github/actions/setup');
+  });
+
+  it('holds a read-only token and a timeout, and is the only job with CRON_SECRET', () => {
+    expect(revalidateJob?.permissions).toEqual({ contents: 'read' });
+    expect(revalidateJob?.['timeout-minutes']).toBeGreaterThan(0);
     expect(askRevalidateStep?.env?.CRON_SECRET).toBe(expression('secrets.CRON_SECRET'));
     expect(askRevalidateStep?.run).not.toContain('${{');
+    expect(askEval.text.match(/CRON_SECRET: /g)).toHaveLength(1);
+  });
+
+  it('runs when the eval gate fails after it published', () => {
+    expect(conditionHolds(revalidateJob?.if, GATE_FAILED_AFTER_PUBLISH)).toBe(true);
+  });
+
+  it.each<[string, Context, boolean]>([
+    ['the eval passed on main', { evalJob: 'success', publishAttempted: 'true' }, true],
+    ['the eval passed off main', { evalJob: 'success', publishAttempted: 'false' }, false],
+    [
+      'the eval failed before its step ran',
+      { evalJob: 'failure', publishAttempted: 'false' },
+      false,
+    ],
+    ['the eval job was skipped', { evalJob: 'skipped', publishAttempted: 'true' }, false],
+    [
+      'the run was cancelled after a publish',
+      { evalJob: 'cancelled', publishAttempted: 'true', cancelled: true },
+      false,
+    ],
+  ])('when %s, the revalidate job runs: %s', (_name, state, expected) => {
+    expect(conditionHolds(revalidateJob?.if, state)).toBe(expected);
+  });
+
+  it('is caught when the condition is a plain success() (mutation)', () => {
+    const mutated = (revalidateJob?.if ?? '').replace('!cancelled()', 'success()');
+    expect(mutated).not.toBe(revalidateJob?.if);
+    expect(conditionHolds(mutated, GATE_FAILED_AFTER_PUBLISH)).toBe(false);
+    const plain = expression("success() && needs.ask-eval.outputs.publish_attempted == 'true'");
+    expect(conditionHolds(plain, GATE_FAILED_AFTER_PUBLISH)).toBe(false);
   });
 
   it(

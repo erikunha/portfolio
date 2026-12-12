@@ -48,18 +48,23 @@ jobs:
           esac
 
           headers="$RUNNER_TEMP/auth-header"
-          body="$RUNNER_TEMP/response-body"
           (umask 077; printf 'Authorization: Bearer %s\n' "$CRON_SECRET" > "$headers")
 
           failed=0
+          calls=0
           call() {
             label="$1"; method="$2"; url="$3"
+            # A fresh body file per call: a call that gets no response leaves no file, so it
+            # never prints the body of the call before it.
+            calls=$((calls + 1))
+            body="$RUNNER_TEMP/response-body-$calls"
             status=$(curl --silent --show-error --max-time 90 \
               --request "$method" --header "@$headers" \
               --output "$body" --write-out '%{http_code}' "$url") || status="000"
             echo "$label: HTTP $status"
             head -c 2000 "$body" 2>/dev/null || true
             echo
+            rm -f "$body"
             case "$status" in
               2??) ;;
               *) echo "::error::$label failed with HTTP $status"; failed=1;;
@@ -76,5 +81,5 @@ jobs:
             call "measured-revalidate (all)" POST "$CANONICAL_HOST/api/measured-revalidate?target=all"
           fi
 
-          rm -f "$headers" "$body"
+          rm -f "$headers"
           exit "$failed"
