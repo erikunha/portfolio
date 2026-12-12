@@ -3,7 +3,7 @@ import type { NextRequest } from 'next/server';
 import { EMAIL_ADDRESS } from '@/content/social-urls';
 import { env } from '@/lib/env';
 import { HTTP_STATUS } from '@/lib/http-status';
-import { refreshScores, type Strategy } from '@/lib/lighthouse-scores';
+import { type RefreshedScores, refreshScores, type Strategy } from '@/lib/lighthouse-scores';
 import { log } from '@/lib/log';
 import { sendMail } from '@/lib/mail';
 import { PSI_SCORES_CACHE_TAG } from '@/lib/measured-cache-tags';
@@ -29,9 +29,17 @@ export async function GET(req: NextRequest): Promise<Response> {
     refreshScores('mobile'),
   ]);
 
+  const split = (r: PromiseSettledResult<RefreshedScores>) => {
+    if (r.status !== 'fulfilled') return { scores: null, metrics: null };
+    const { metrics, ...scores } = r.value;
+    return { scores, metrics: metrics ?? null };
+  };
+  const desktop = split(desktopResult);
+  const mobile = split(mobileResult);
   const result = {
-    desktop: desktopResult.status === 'fulfilled' ? desktopResult.value : null,
-    mobile: mobileResult.status === 'fulfilled' ? mobileResult.value : null,
+    desktop: desktop.scores,
+    mobile: mobile.scores,
+    metrics: { desktop: desktop.metrics, mobile: mobile.metrics },
     durationMs: Date.now() - t0,
   };
 
