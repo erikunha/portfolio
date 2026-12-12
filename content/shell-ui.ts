@@ -75,7 +75,7 @@ export const shellStates: Record<SiteLocale, ShellStates> = {
     slowDown: '! slow down: {left} until the next question',
     minutesUnit: 'min',
     secondsUnit: 's',
-    localCommands: 'Local commands keep working meanwhile: help, cat stack.md, whoami.',
+    localCommands: 'help, cat stack.md and whoami still work.',
     rateLimitReady: '> ready: you can ask again',
   },
   [SITE_LOCALE.pt]: {
@@ -91,8 +91,7 @@ export const shellStates: Record<SiteLocale, ShellStates> = {
     slowDown: '! vá com calma: {left} até a próxima pergunta',
     minutesUnit: 'min',
     secondsUnit: 's',
-    localCommands:
-      'Os comandos locais continuam funcionando enquanto isso: help, cat stack.md, whoami.',
+    localCommands: 'help, cat stack.md e whoami continuam funcionando.',
     rateLimitReady: '> pronto: você já pode perguntar de novo',
   },
 };
@@ -104,7 +103,7 @@ export const shellLoadingLabel: Record<SiteLocale, string> = {
 
 export const shellUi: Record<SiteLocale, ShellUi> = {
   [SITE_LOCALE.en]: {
-    welcome: 'Connected. Type help to list commands, or ask me anything about Erik.',
+    welcome: 'Type help, or ask anything about Erik.',
     mobileWelcome: 'welcome. type help, or fill the prompt from a chip.',
     inputLabel: 'shell command',
     outputLabel: 'shell output',
@@ -149,7 +148,7 @@ export const shellUi: Record<SiteLocale, ShellUi> = {
     complete: 'answer complete',
     commandComplete: 'Command complete',
     cleared: 'log cleared',
-    busy: 'An answer is in progress. Stop it before submitting another command. Your draft is kept.',
+    busy: 'Answer in progress. Stop it to send another. Your draft is kept.',
     empty: '(empty response)',
     errorPrefix: 'error:',
     serverError: 'The server could not answer. Try again in a minute.',
@@ -218,8 +217,7 @@ export const shellUi: Record<SiteLocale, ShellUi> = {
     noscript: 'The interactive shell needs JavaScript. Email me at',
   },
   [SITE_LOCALE.pt]: {
-    welcome:
-      'Conectado. Digite help para listar os comandos, ou pergunte qualquer coisa sobre o Erik.',
+    welcome: 'Digite help ou pergunte qualquer coisa sobre o Erik.',
     mobileWelcome: 'bem-vindo. digite help ou preencha o prompt a partir de um chip.',
     inputLabel: 'comando do shell',
     outputLabel: 'saída do shell',
@@ -264,7 +262,7 @@ export const shellUi: Record<SiteLocale, ShellUi> = {
     complete: 'resposta completa',
     commandComplete: 'Comando completo',
     cleared: 'log limpo',
-    busy: 'Uma resposta está em andamento. Pare-a antes de enviar outro comando. Seu rascunho fica guardado.',
+    busy: 'Resposta em andamento. Pare-a para enviar outra. Seu rascunho fica guardado.',
     empty: '(resposta vazia)',
     errorPrefix: 'erro:',
     serverError: 'O servidor não conseguiu responder. Tente de novo em um minuto.',
