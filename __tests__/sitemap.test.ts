@@ -39,12 +39,41 @@ describe('sitemap()', () => {
     expect(urls).toContain(`${social.site}/summary`);
   });
 
-  it('claims no lastModified date that nothing measures', async () => {
+  it('dates every URL from the ledger of the files that render it', async () => {
     const { default: sitemap } = await import('@/app/sitemap');
-    const dated = sitemap().filter((entry) => entry.lastModified !== undefined);
-    expect(
-      dated.map((entry) => entry.url),
-      'hand-written lastmod dates go stale, and search engines ignore lastmod that is not accurate',
-    ).toEqual([]);
+    const { default: ledger } = await import('@/app/_lib/sitemap-lastmod.json');
+    const dates = Object.fromEntries(
+      Object.entries(ledger).map(([route, entry]) => [
+        route === '/' ? social.site : `${social.site}${route}`,
+        entry.lastModified,
+      ]),
+    );
+    const entries = sitemap();
+    expect(entries.map((entry) => [entry.url, entry.lastModified])).toEqual(
+      entries.map((entry) => [entry.url, dates[entry.url]]),
+    );
+    expect(entries.filter((entry) => entry.lastModified === undefined)).toEqual([]);
+  });
+
+  it('states the same dates whatever the clock says, so a request or a build is no signal', async () => {
+    const { default: sitemap } = await import('@/app/sitemap');
+    vi.useFakeTimers();
+    try {
+      vi.setSystemTime(new Date('2030-01-01T00:00:00Z'));
+      const early = sitemap().map((entry) => entry.lastModified);
+      vi.setSystemTime(new Date('2031-06-06T00:00:00Z'));
+      const late = sitemap().map((entry) => entry.lastModified);
+      expect(late).toEqual(early);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it('writes each date as a calendar day crawlers parse as W3C datetime', async () => {
+    const { default: sitemap } = await import('@/app/sitemap');
+    const bad = sitemap().filter(
+      (entry) => !/^\d{4}-\d{2}-\d{2}$/.test(String(entry.lastModified)),
+    );
+    expect(bad.map((entry) => entry.url)).toEqual([]);
   });
 });
