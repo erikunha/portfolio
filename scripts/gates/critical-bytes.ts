@@ -18,9 +18,11 @@ const DOCUMENT_CLIFFS_KB: readonly number[] = [14.6, 43.8, 74.4];
 const STYLESHEET_ROUND_KB = 30.6;
 const DOCUMENT_CLIFFS_BYTES = DOCUMENT_CLIFFS_KB.map((kb) => kb * BYTES_PER_KB);
 const STYLESHEET_ROUND_BYTES = STYLESHEET_ROUND_KB * BYTES_PER_KB;
-// Quality 2 reproduces the production edge sizes (global sheet 26.2 KB, home sheet 17.7 KB) to
-// within 3%; quality 11 would read 20 to 30% small and hand out headroom the edge does not have.
-const BROTLI_QUALITY = 2;
+// Quality 3 reproduces the production edge sizes: `/` 63,236 B served against 63,233 B here, `/pt`
+// 64,837 against 64,833, sheets 16,796 and 25,890 B against the same. Quality 2 reads about 3% high
+// and quality 4 about 6% low; quality 11 would read 20 to 30% small and hand out headroom the edge
+// does not have.
+const SERVED_BROTLI_QUALITY = 3;
 
 const KB_DECIMALS = 1;
 const ROUTE_COLUMN_WIDTH = 42;
@@ -127,8 +129,9 @@ export function compareToBudget(
   return { failures, slack };
 }
 
-export const brotliBytes = (body: Buffer): number =>
-  brotliCompressSync(body, { params: { [constants.BROTLI_PARAM_QUALITY]: BROTLI_QUALITY } }).length;
+export const servedBrotliBytes = (body: Buffer): number =>
+  brotliCompressSync(body, { params: { [constants.BROTLI_PARAM_QUALITY]: SERVED_BROTLI_QUALITY } })
+    .length;
 
 const fail = (message: string, code = MISSING_INPUT_EXIT_CODE): never => {
   console.error(message);
@@ -184,12 +187,12 @@ function measure(nextDir: string): RouteReading[] {
       }
       const file = join(nextDir, href.slice(NEXT_URL_PREFIX.length).split('?')[0] ?? '');
       try {
-        return brotliBytes(readFileSync(file));
+        return servedBrotliBytes(readFileSync(file));
       } catch {
         return fail(`${routeOf(rel)} names a stylesheet that is not on disk: ${href}. Rebuild.`);
       }
     });
-    const bytes = brotliBytes(document);
+    const bytes = servedBrotliBytes(document);
     return {
       route: routeOf(rel),
       documentBytes: bytes,

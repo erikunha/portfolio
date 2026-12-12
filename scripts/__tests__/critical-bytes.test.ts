@@ -5,13 +5,13 @@ import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import {
-  brotliBytes,
   compareToBudget,
   cssHeadroomBytes,
   cssRounds,
   documentHeadroomBytes,
   documentRounds,
   renderBlockingStylesheets,
+  servedBrotliBytes,
 } from '../gates/critical-bytes';
 
 const SUBPROCESS_TEST_TIMEOUT_MS = 60_000;
@@ -24,10 +24,10 @@ const DOC_CLIFF_2 = 43_800;
 const DOC_CLIFF_3 = 74_400;
 const CSS_CLIFF = 30_600;
 
-// Deterministic stylesheet-like text. Quality 2 compresses it to 14,851 B; qualities 1, 3, 4, 5 and
-// 11 give 16,288, 15,258, 15,526, 14,229 and 11,098 B. The production edge sizes this gate was
-// calibrated against (26.2 and 17.7 KB) only come out at quality 2, so a retuned level must fail here.
-describe('brotliBytes', () => {
+// Deterministic stylesheet-like text. Quality 3, the level production serves, compresses it to
+// 15,258 B; qualities 1, 2, 4, 5 and 11 give 16,288, 14,851, 15,526, 14,229 and 11,098 B, so a
+// retuned level must fail here.
+describe('servedBrotliBytes', () => {
   it('compresses a known stylesheet at the calibrated level', () => {
     let seed = 12_345;
     const next = () => {
@@ -39,9 +39,11 @@ describe('brotliBytes', () => {
       const colour = (next() % 0xffffff).toString(16).padStart(6, '0');
       css += `.c${i}{margin:${next() % 64}px ${next() % 64}px;padding:${next() % 32}px;color:#${colour};transition:opacity ${next() % 900}ms ease}\n`;
     }
-    const expected = 14_851;
+    const expected = 15_258;
     const tolerance = 0.015;
-    expect(Math.abs(brotliBytes(Buffer.from(css)) - expected) / expected).toBeLessThan(tolerance);
+    expect(Math.abs(servedBrotliBytes(Buffer.from(css)) - expected) / expected).toBeLessThan(
+      tolerance,
+    );
   });
 });
 
