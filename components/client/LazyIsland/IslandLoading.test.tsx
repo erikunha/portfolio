@@ -80,21 +80,6 @@ describe('island loading placeholders', () => {
     },
   );
 
-  it('gives the mixer boot box back its reserved height and hides its running line without scripting', () => {
-    // behavioral-test-allow: the no-script rule lives in the shipped stylesheet; jsdom has no scripting media feature
-    const stylesheet = parse(readComponentsCss());
-    expect(
-      rulesInMedia(stylesheet, NO_SCRIPT, '.daw-mixer-loading').map((rule) =>
-        declValue(rule, 'min-height'),
-      ),
-    ).toContain('0');
-    expect(
-      rulesInMedia(stylesheet, NO_SCRIPT, '.mixer-boot-current').map((rule) =>
-        declValue(rule, 'visibility'),
-      ),
-    ).toContain('hidden');
-  });
-
   it('hides a measured block status that says it is fetching when scripting is off', () => {
     // behavioral-test-allow: the no-script rule lives in the shipped stylesheet; jsdom has no scripting media feature
     const rules = rulesInMedia(

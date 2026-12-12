@@ -16,7 +16,6 @@ import { SECTION_LABELS } from './section-labels';
 import { SECTION_REGISTRY } from './section-registry';
 import { SITE_LOCALE } from './site-locale';
 
-vi.mock('@/lib/ua', () => ({ getIsMobile: async () => false }));
 vi.mock('@/lib/lighthouse-scores', () => {
   const scores = {
     performance: 0,

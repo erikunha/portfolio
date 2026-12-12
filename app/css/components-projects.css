@@ -253,6 +253,20 @@
     --leading: 1.6;
   }
 
+  .measured-heading[data-reserve] {
+    display: grid;
+  }
+
+  .measured-heading[data-reserve] > span,
+  .measured-heading[data-reserve]::after {
+    grid-area: 1 / 1;
+  }
+
+  .measured-heading[data-reserve]::after {
+    content: attr(data-reserve);
+    visibility: hidden;
+  }
+
   .measured-heading time {
     color: var(--color-text-secondary);
     font-weight: 400;
@@ -355,25 +369,6 @@
   .measured-error strong {
     color: var(--color-accent);
     font-weight: 700;
-  }
-
-  .measured-retry {
-    display: inline-flex;
-    align-items: center;
-    min-height: var(--spacing-target);
-    color: var(--color-accent);
-    font-weight: 700;
-    text-decoration: underline;
-    text-underline-offset: var(--spacing-1);
-  }
-
-  .measured-error-ref {
-    max-width: 100%;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-    color: var(--color-text-secondary);
-    font-size: var(--text-xs);
   }
 
   .measured-tile[data-placeholder] {

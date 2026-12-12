@@ -1,13 +1,10 @@
 import { renderToStaticMarkup } from 'react-dom/server';
-import { describe, expect, it, vi } from 'vitest';
+import { describe, expect, it } from 'vitest';
 import { gitLog } from '@/content/git-log';
 import { projects } from '@/content/projects';
 import { ProjectSchema } from '@/content/schemas';
 import { SITE_LOCALE } from '@/content/site-locale';
 import { ProjectsContent, ProjectsSection } from './ProjectsSection';
-
-const { getIsMobile } = vi.hoisted(() => ({ getIsMobile: vi.fn() }));
-vi.mock('@/lib/ua', () => ({ getIsMobile }));
 
 describe('Projects', () => {
   it('rejects missing companies and OSS entries without valid links', () => {
@@ -16,12 +13,6 @@ describe('Projects', () => {
     expect(ProjectSchema.safeParse({ ...oss, company: '' }).success).toBe(false);
     expect(ProjectSchema.safeParse({ ...oss, url: undefined }).success).toBe(false);
     expect(ProjectSchema.safeParse({ ...oss, url: 'not-a-url' }).success).toBe(false);
-  });
-
-  it('renders without a per-request user-agent read', async () => {
-    getIsMobile.mockClear();
-    await ProjectsContent({ locale: SITE_LOCALE.en });
-    expect(getIsMobile).not.toHaveBeenCalled();
   });
 
   it('renders every card with a company and the accessible OSS links', async () => {

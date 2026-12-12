@@ -15,7 +15,7 @@ import { HottestTakesSection } from '@/components/sections/HottestTakesSection';
 import { ProjectsSection } from '@/components/sections/ProjectsSection';
 import { SITE_LOCALE } from '@/content/site-locale';
 
-vi.mock('@/lib/ua', () => ({ getIsMobile: async () => false }));
+vi.mock('next/cache', () => ({ cacheLife: vi.fn(), cacheTag: vi.fn() }));
 vi.mock('@/components/client/ContactForm', () => ({ ContactFormLazy: () => null }));
 vi.mock('@/components/client/InteractiveShell', () => ({ InteractiveShellLazy: () => null }));
 
@@ -25,7 +25,7 @@ const SIGNAL_TOKENS: ReadonlySet<string> = new Set([
 ]);
 const SENTENCE_WORDS = 4;
 const WORD = /[A-Za-z]{2,}/;
-const TERMINAL_STATUS_LINES: ReadonlySet<string> = new Set(['ctz-loading', 'mixer-boot-current']);
+const TERMINAL_STATUS_LINES: ReadonlySet<string> = new Set(['ctz-loading']);
 
 function directText(element: Element): string {
   return Array.from(element.childNodes)
