@@ -428,9 +428,7 @@ describe('InteractiveShell r106 controls', () => {
       buttonWithText(container, 'whois').click();
     });
     expect(fetchMock).toHaveBeenCalledOnce();
-    expect(container.querySelector('[role="status"]')?.textContent).toContain(
-      'An answer is in progress',
-    );
+    expect(container.querySelector('[role="status"]')?.textContent).toContain('Answer in progress');
     expect(shellInput(container).value).toBe('draft follow-up');
     await act(async () => {
       stopButton(container).click();
@@ -1191,9 +1189,7 @@ describe('InteractiveShell stream states', () => {
       const headline = visible(container).querySelector('strong');
       expect(headline?.textContent).toBe('! slow down: 38 min until the next question');
       expect(bar(container)).toBe('.'.repeat(20));
-      expect(visible(container).textContent).toContain(
-        'Local commands keep working meanwhile: help, cat stack.md, whoami.',
-      );
+      expect(visible(container).textContent).toContain('help, cat stack.md and whoami still work.');
       expect(container.querySelector('[data-kind="error"]')).toBeNull();
       expect(container.querySelector('[data-testid="shell-receipt"]')).toBeNull();
       expect((container.querySelector('input[name="command"]') as HTMLInputElement).value).toBe(
