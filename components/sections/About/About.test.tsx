@@ -21,9 +21,9 @@ describe('About r106 composition', () => {
       [...panels].map((panel) => panel.querySelector(':scope > header h3')?.textContent),
     ).toEqual([
       '# Whoami',
+      'NPM LIST --GLOBAL',
       'CAT ~/.NOW',
       'LS -LA ~/RESPONSIBILITIES',
-      'NPM LIST --GLOBAL',
       '$ cat src/lib/with-retry.ts',
     ]);
     expect(screen.getByRole('heading', { level: 2, name: /About/ })).toBeTruthy();
