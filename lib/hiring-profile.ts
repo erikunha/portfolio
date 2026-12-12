@@ -31,8 +31,13 @@ const LanguageSchema = z.object({
   level: z.string(),
 });
 
+const JSON_LD_CONTEXT = 'https://schema.org';
+const HIRING_PROFILE_TYPE = 'HiringProfile';
+const BUILD_DATE_TIME_ZONE = 'UTC';
+
 export const HiringProfileSchema = z.object({
-  '@type': z.literal('HiringProfile'),
+  '@context': z.tuple([z.literal(JSON_LD_CONTEXT), z.record(z.string(), z.url())]),
+  '@type': z.literal(HIRING_PROFILE_TYPE),
   name: z.string(),
   alias: z.string(),
   title: z.string(),
@@ -63,6 +68,7 @@ export const HiringProfileSchema = z.object({
   location: z.string(),
   languages: z.array(LanguageSchema),
   last_updated: z.string(),
+  last_updated_timezone: z.literal(BUILD_DATE_TIME_ZONE),
 });
 
 export type HiringProfile = z.infer<typeof HiringProfileSchema>;
@@ -72,7 +78,11 @@ const BUILD_DATE_MESSAGE = 'BUILD_DATE must be a YYYY-MM-DD date baked in by nex
 const BUILD_DATE = z.iso.date(BUILD_DATE_MESSAGE).parse(process.env.BUILD_DATE);
 
 export const HIRING_PROFILE: HiringProfile = HiringProfileSchema.parse({
-  '@type': 'HiringProfile',
+  '@context': [
+    JSON_LD_CONTEXT,
+    { [HIRING_PROFILE_TYPE]: `${social.site}/api/erik.json#${HIRING_PROFILE_TYPE}` },
+  ],
+  '@type': HIRING_PROFILE_TYPE,
   name: profile.fullName,
   alias: profile.displayName,
   title: profile.title,
@@ -199,4 +209,5 @@ export const HIRING_PROFILE: HiringProfile = HiringProfileSchema.parse({
 
   languages: profile.languages,
   last_updated: BUILD_DATE,
+  last_updated_timezone: BUILD_DATE_TIME_ZONE,
 });

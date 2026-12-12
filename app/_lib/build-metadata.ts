@@ -1,6 +1,6 @@
 import type { Metadata } from 'next';
 import { ogImage, SITE_NAME } from '@/content/seo';
-import { localeAlternates, type SiteLocale } from '@/content/site-locale';
+import { localeAlternates, SITE_OG_LOCALE, type SiteLocale } from '@/content/site-locale';
 import { social } from '@/content/social';
 
 export type HreflangInput = {
@@ -33,6 +33,9 @@ export function absoluteLanguages(
   );
 }
 
+const alternateOgLocales = (ogLocale: string): string[] =>
+  Object.values(SITE_OG_LOCALE).filter((locale) => locale !== ogLocale);
+
 export function buildPageMetadata({
   title,
   description,
@@ -48,6 +51,7 @@ export function buildPageMetadata({
     openGraph: {
       type: ogType,
       locale: ogLocale,
+      ...(hreflang ? { alternateLocale: alternateOgLocales(ogLocale) } : {}),
       url: canonical,
       title,
       description,

@@ -1,3 +1,4 @@
+import { z } from 'zod';
 import { communityEvent } from './community';
 import { credentials } from './credentials';
 import { education } from './education';
@@ -27,7 +28,8 @@ import {
   ReadingViewsSchema,
   SummaryDocumentSchema,
 } from './schemas';
-import { localizedPath, SITE_LOCALE, type SiteLocale } from './site-locale';
+import { OG_IMAGE_PATH, PERSON_ID, PERSON_SAME_AS } from './seo';
+import { localizedPath, SITE_HTML_LANG, SITE_LOCALE, type SiteLocale } from './site-locale';
 import { social } from './social';
 
 export { READING_PATHS };
@@ -122,8 +124,7 @@ export const toSentence = (fragment: string): string => {
 
 const spaced = (label: string) => label.replaceAll(WORD_SEPARATOR, ' ');
 
-const siteHref = social.site.replace(SITE_ORIGIN_PATTERN, '$1');
-const siteLabel = siteHref.replace(PROTOCOL_PATTERN, '');
+const siteLabel = social.site.replace(SITE_ORIGIN_PATTERN, '$1').replace(PROTOCOL_PATTERN, '');
 
 const labelOf = (locale: SiteLocale, key: string): string => {
   const label = readingViews[locale].cv.credentialLabels[key];
@@ -375,7 +376,7 @@ const cvDocumentFor = (locale: SiteLocale) => {
     location: `${profile.city}, ${profilePresentation[locale].country}`,
     links: [
       { label: social.email, href: `mailto:${social.email}`, external: false },
-      { label: siteLabel, href: siteHref, external: true },
+      { label: siteLabel, href: social.site, external: true },
       { label: 'LinkedIn', href: social.linkedin, external: true },
       { label: 'GitHub', href: social.github, external: true },
     ],
@@ -466,21 +467,37 @@ export const summaryDocument: Record<SiteLocale, ReturnType<typeof summaryDocume
 
 const PROFILE_PAGE_TYPE = 'ProfilePage';
 
-export const cvJsonLd = CvJsonLdSchema.parse({
-  '@context': 'https://schema.org',
-  '@type': PROFILE_PAGE_TYPE,
-  url: `${social.site}${READING_PATHS.cv}`,
-  name: readingViews[SITE_LOCALE.en].cv.title,
-  mainEntity: {
-    '@type': 'Person',
-    name: profile.fullName,
-    jobTitle: profile.title,
-    url: social.site,
-    sameAs: [social.linkedin, social.github],
-    worksFor: {
-      '@type': 'Organization',
-      name: profile.currentEmployer.name,
-      url: profile.currentEmployer.url,
-    },
-  },
+const ProfilePageJsonLdSchema = CvJsonLdSchema.extend({
+  inLanguage: z.string().min(1),
+  mainEntity: CvJsonLdSchema.shape.mainEntity.extend({ '@id': z.url(), image: z.url() }),
 });
+
+const cvJsonLdFor = (locale: SiteLocale) =>
+  ProfilePageJsonLdSchema.parse({
+    '@context': 'https://schema.org',
+    '@type': PROFILE_PAGE_TYPE,
+    url: `${social.site}${readingViews[locale].cv.path}`,
+    name: readingViews[locale].cv.title,
+    inLanguage: SITE_HTML_LANG[locale],
+    mainEntity: {
+      '@type': 'Person',
+      '@id': PERSON_ID,
+      name: profile.fullName,
+      jobTitle: profilePresentation[locale].title,
+      url: social.site,
+      image: `${social.site}${OG_IMAGE_PATH}`,
+      sameAs: PERSON_SAME_AS,
+      worksFor: {
+        '@type': 'Organization',
+        name: profile.currentEmployer.name,
+        url: profile.currentEmployer.url,
+      },
+    },
+  });
+
+export const cvJsonLdByLocale: Record<SiteLocale, ReturnType<typeof cvJsonLdFor>> = {
+  [SITE_LOCALE.en]: cvJsonLdFor(SITE_LOCALE.en),
+  [SITE_LOCALE.pt]: cvJsonLdFor(SITE_LOCALE.pt),
+};
+
+export const cvJsonLd = cvJsonLdByLocale[SITE_LOCALE.en];

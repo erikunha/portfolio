@@ -6,6 +6,9 @@ import { social } from './social';
 
 const LINKS_STACK_SEPARATOR = ' · ';
 
+export const YOUTUBE_CHANNEL_URL = 'https://www.youtube.com/@eriknagringa';
+export const TIKTOK_URL = 'https://www.tiktok.com/@eriknagringaa';
+
 export const linksContent: LinksContent = LinksContentSchema.parse({
   shellTitle: 'erik@gringa · bash',
   siteUrl: social.site,
@@ -83,7 +86,7 @@ export const linksContent: LinksContent = LinksContentSchema.parse({
       id: 'tiktok',
       icon: 'tiktok',
       label: { pt: 'TikTok', en: 'TikTok' },
-      href: 'https://www.tiktok.com/@eriknagringaa',
+      href: TIKTOK_URL,
     },
     {
       id: 'email',
@@ -144,7 +147,7 @@ export const linksContent: LinksContent = LinksContentSchema.parse({
   },
   meta: {
     title: {
-      pt: 'Erik Cunha · AI Engineering e carreira internacional para devs',
+      pt: 'Erik Cunha · AI Engineering e carreira internacional',
       en: 'Erik Cunha · AI engineering and going global as a dev',
     },
     description: {

@@ -72,3 +72,9 @@ describe('derived schema.org education and credentials', () => {
     expect(isSchemaCredential({ label: 'ENGLISH', badge: 'x', evidence: 'x' })).toBe(false);
   });
 });
+
+describe('Person node identity', () => {
+  it('has no seeks offer', () => {
+    expect(personSchema).not.toHaveProperty('seeks');
+  });
+});
