@@ -1,13 +1,32 @@
-import { useId } from 'react';
+import { type JSX, useId } from 'react';
+import { FACT_SEPARATOR } from '@/content/fact-separator';
 import { careerCopy, careerEntries } from '@/content/git-log';
+import type { WorkMode } from '@/content/schemas';
 import type { SiteLocale } from '@/content/site-locale';
 import { deferProps } from '@/lib/defer-props';
 import { CommandText } from '../../CommandText';
 import { CompanyLink } from '../../CompanyLink';
-import { IconGitLog } from '../../Icons';
+import {
+  IconGitLog,
+  IconMapPin,
+  IconWorkHybrid,
+  IconWorkOnSite,
+  IconWorkRemote,
+} from '../../Icons';
 import { CredentialsSection } from '../CredentialsSection';
 
 const CAREER_LOG_TEST_ID = 'career-log';
+
+const WORK_MODE_ICONS: Record<WorkMode, () => JSX.Element> = {
+  remote: IconWorkRemote,
+  hybrid: IconWorkHybrid,
+  'on-site': IconWorkOnSite,
+};
+
+function ModeIcon({ mode }: { mode: WorkMode }) {
+  const Icon = WORK_MODE_ICONS[mode];
+  return <Icon />;
+}
 
 export function GitLogContent({ locale }: { locale: SiteLocale }) {
   const copy = careerCopy[locale];
@@ -36,16 +55,26 @@ export function GitLogContent({ locale }: { locale: SiteLocale }) {
                 {entry.displayDetail}
               </strong>{' '}
               <strong className="career-role">{entry.displayRole}</strong>{' '}
-              <span className="career-location">
-                <span className="career-place">{entry.displayPlace}</span>
-                {entry.displayMode !== null && (
-                  <>
-                    {' '}
-                    <span className="career-mode">{entry.displayMode}</span>
-                  </>
-                )}
-              </span>{' '}
-              <span className="career-period">{entry.date}</span>
+              <span className="career-meta">
+                <span className="career-location">
+                  <span className="sr-only">{`${entry.displayPlace}, ${entry.displayMode}`}</span>
+                  <span className="career-place" aria-hidden="true">
+                    <IconMapPin />
+                    {entry.displayPlace}
+                  </span>
+                  <span className="career-separator" aria-hidden="true">
+                    {FACT_SEPARATOR}
+                  </span>
+                  <span className="career-mode" aria-hidden="true">
+                    <ModeIcon mode={entry.workMode} />
+                    {entry.displayMode}
+                  </span>
+                </span>
+                <span className="career-meta-separator" aria-hidden="true">
+                  {FACT_SEPARATOR.trim()}
+                </span>
+                <span className="career-period">{entry.date}</span>
+              </span>
             </p>
             <p className="career-body">{entry.body.join(' ')}</p>
             <span className="career-graph-gap" aria-hidden="true">
