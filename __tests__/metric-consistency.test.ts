@@ -84,6 +84,7 @@ const HIRING_PROFILE_RECEIPT_FIELDS: Array<[string, string]> = [
   ['page_load_reduction', 'PAGE_LOAD'],
   ['conversion_uplift', 'CONVERSION'],
   ['api_latency_reduction', 'API_LATENCY'],
+  ['lcp_improvement', 'LCP'],
   ['perf_delta_js', 'BUNDLE_JS'],
   ['perf_delta_css', 'BUNDLE_CSS'],
 ];

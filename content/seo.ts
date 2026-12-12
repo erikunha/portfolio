@@ -7,6 +7,7 @@ import {
   SCHEMA_CREDENTIAL_CATEGORY,
 } from './credentials';
 import { education } from './education';
+import { TIKTOK_URL, YOUTUBE_CHANNEL_URL } from './links';
 import { profile, profileSummary, receiptDelta, YEARS_OF_EXPERIENCE_LABEL } from './profile';
 import type { Credential, Education } from './schemas';
 import { SITE_HTML_LANG, SITE_LOCALE } from './site-locale';
@@ -28,7 +29,12 @@ export function ogImage(alt: string) {
 export const PERSON_ID = `${social.site}/#person`;
 export const WEBSITE_ID = `${social.site}/#website`;
 
-export const PERSON_SAME_AS: readonly string[] = [social.linkedin, social.github];
+export const PERSON_SAME_AS: readonly string[] = [
+  social.linkedin,
+  social.github,
+  YOUTUBE_CHANNEL_URL,
+  TIKTOK_URL,
+];
 
 export const personSchema = {
   '@context': 'https://schema.org',

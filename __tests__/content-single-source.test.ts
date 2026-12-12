@@ -84,6 +84,7 @@ describe('derived strings render exactly what they rendered before', () => {
       tti_improvement: '-52%',
       page_load_reduction: '-32%',
       conversion_uplift: '+10% (20+ A/B experiments)',
+      lcp_improvement: '-48.6% (2,544 → 1,308ms, pipelines route, Raylu)',
       api_latency_reduction: '-95% (40s → <2s, Venturus)',
       labs_delivered: '2.1M+ cumulative (VMware Pathfinder)',
       banking_customers: '24.2M digital clients (Itaú via Zup)',

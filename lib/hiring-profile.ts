@@ -189,6 +189,7 @@ export const HIRING_PROFILE: HiringProfile = HiringProfileSchema.parse({
     tti_improvement: receiptDelta('TTI'),
     page_load_reduction: receiptDelta('PAGE_LOAD'),
     conversion_uplift: `${receiptDelta('CONVERSION')} (20+ A/B experiments)`,
+    lcp_improvement: `${receiptDelta('LCP')} (2,544 → 1,308ms, pipelines route, Raylu)`,
     api_latency_reduction: `${receiptDelta('API_LATENCY')} (${receiptDisplayValue('API_LATENCY')}, Venturus)`,
     labs_delivered: `${PROFILE_FACT.labsDelivered} cumulative (VMware Pathfinder)`,
     banking_customers: `${PROFILE_FACT.bankingClients} digital clients (Itaú via Zup)`,
