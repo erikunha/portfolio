@@ -16,6 +16,9 @@ import { social } from './social';
 const EXTERNAL_PROTOCOL = 'https://';
 
 const LLM_JUDGE_AGREEMENT_FLOOR = '0.85';
+const LLM_JUDGE_LABELLED_CASES = 39;
+const MS_PER_SECOND = 1000;
+const SECONDS_FRACTION_DIGITS = 1;
 
 const UNICODE_MINUS = '−';
 const PLUS_SIGN = '+';
@@ -40,8 +43,16 @@ const wholePercentDelta = (locale: SiteLocale, metric: string): string => {
   return `${rounded < 0 ? UNICODE_MINUS : PLUS_SIGN}${Math.abs(rounded)}%`;
 };
 
+const receiptSeconds = (locale: SiteLocale, metric: string, edge: 'before' | 'after'): string => {
+  const milliseconds = heroReceipt(locale, metric)[edge];
+  if (milliseconds === undefined) throw new Error(`hero: perf receipt "${metric}" has no ${edge}`);
+  return localizeDecimals((milliseconds / MS_PER_SECOND).toFixed(SECONDS_FRACTION_DIGITS), locale);
+};
+
 const heroContentFor = (locale: SiteLocale): HeroContent => {
   const pt = locale === SITE_LOCALE.pt;
+  const lcpBefore = receiptSeconds(locale, 'LCP', 'before');
+  const lcpAfter = receiptSeconds(locale, 'LCP', 'after');
   return HeroContentSchema.parse({
     locationLabel: pt ? 'LOCAL:' : 'LOC:',
     employerLabel: pt ? 'AGORA:' : 'NOW:',
@@ -66,21 +77,27 @@ const heroContentFor = (locale: SiteLocale): HeroContent => {
     stats: [
       {
         value: wholePercentDelta(locale, 'LCP'),
-        label: 'LCP',
+        label: pt
+          ? `carregamento da página (LCP) numa migração de plataforma de dados, de ${lcpBefore} s para ${lcpAfter} s`
+          : `page load (LCP) on a data-platform migration, ${lcpBefore} s to ${lcpAfter} s`,
       },
       {
         value: receiptDelta(locale, 'CONVERSION'),
-        label: pt ? 'conversão do e-commerce' : 'e-commerce conversion',
+        label: pt
+          ? 'conversão do e-commerce, 20+ testes A/B'
+          : 'e-commerce conversion, 20+ A/B tests',
       },
       {
         value: receiptDisplayValue(locale, 'API_LATENCY'),
         label: pt
-          ? `tempo de consulta ao banco, ${wholePercentDelta(locale, 'API_LATENCY')}`
-          : `database query time, ${wholePercentDelta(locale, 'API_LATENCY')}`,
+          ? `API de relatórios, ${wholePercentDelta(locale, 'API_LATENCY')} com ajuste PostgreSQL`
+          : `reporting API, PostgreSQL tuning, ${wholePercentDelta(locale, 'API_LATENCY')}`,
       },
       {
         value: localizeDecimals(LLM_JUDGE_AGREEMENT_FLOOR, locale),
-        label: pt ? 'juiz LLM, piso de concordância' : 'LLM-judge minimum agreement',
+        label: pt
+          ? `concordância do juiz LLM com humanos, ${LLM_JUDGE_LABELLED_CASES} casos`
+          : `LLM judge agreement with humans, ${LLM_JUDGE_LABELLED_CASES} cases`,
       },
     ],
   });

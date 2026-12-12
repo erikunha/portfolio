@@ -38,7 +38,12 @@ export function SummaryPage({ locale }: { locale: SiteLocale }) {
 
       <section className="reading-stats mt-6" aria-label={summary.statsLabel}>
         {doc.stats.map((stat) => (
-          <StatTile key={stat.label} value={stat.value} label={stat.label} variant="display" />
+          <StatTile
+            key={stat.label}
+            value={stat.value}
+            label={keepTail(stat.label)}
+            variant="display"
+          />
         ))}
       </section>
 

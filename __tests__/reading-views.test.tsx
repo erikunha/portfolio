@@ -256,7 +256,7 @@ describe('summary reading view', () => {
     expect(tiles).toHaveLength(heroContentEn.stats.length);
     heroContentEn.stats.forEach((stat, index) => {
       expect(tiles[index]?.textContent).toContain(stat.value);
-      expect(tiles[index]?.textContent).toContain(stat.label);
+      expect(tiles[index]?.textContent?.replaceAll('\u00a0', ' ')).toContain(stat.label);
     });
     expect(host.textContent).not.toContain('€1B+ ARR');
   });
