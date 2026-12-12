@@ -28,7 +28,7 @@ describe('career git log', () => {
       expect(row?.textContent).toContain(job.date);
       expect(row?.textContent).toContain(job.body.join(' '));
       expect(row?.textContent).toContain(job.hash.slice(0, 7));
-      if (job.workMode) expect(row?.textContent).toContain(`(${job.workMode})`);
+      expect(row?.textContent).toContain(` · ${job.workMode}`);
       expect(row?.querySelector('[aria-hidden="true"]')?.textContent).toMatch(/^\*\n\|/);
       expect(row?.querySelector('.career-hash')?.getAttribute('aria-hidden')).toBe('true');
       expect(row?.querySelector('.career-decoration')?.getAttribute('aria-hidden')).toBe('true');
