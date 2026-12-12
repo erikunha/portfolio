@@ -11,6 +11,7 @@ import { experienceDetail } from '@/content/experience-detail';
 import { footerContent } from '@/content/footer';
 import { gitLog } from '@/content/git-log';
 import { heroTagline } from '@/content/hero';
+import { TIKTOK_URL, YOUTUBE_CHANNEL_URL } from '@/content/links';
 import { perfReceipts } from '@/content/perf-receipts';
 import {
   profile,
@@ -90,7 +91,12 @@ describe('identity is consistent across every gated surface', () => {
   });
 
   it('derives JSON-LD sameAs, llms.txt links and profile actions from social', () => {
-    expect(personSchema.sameAs).toEqual([social.linkedin, social.github]);
+    expect(personSchema.sameAs).toEqual([
+      social.linkedin,
+      social.github,
+      YOUTUBE_CHANNEL_URL,
+      TIKTOK_URL,
+    ]);
     expect(llmsTxt).toContain(`(${social.linkedin})`);
     expect(llmsTxt).toContain(`(${social.github})`);
     expect(profile.actions[0]?.href).toBe(social.github);

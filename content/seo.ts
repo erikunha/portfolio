@@ -7,9 +7,10 @@ import {
   SCHEMA_CREDENTIAL_CATEGORY,
 } from './credentials';
 import { education } from './education';
+import { TIKTOK_URL, YOUTUBE_CHANNEL_URL } from './links';
 import { profile, profileSummary, receiptDelta, YEARS_OF_EXPERIENCE_LABEL } from './profile';
 import type { Credential, Education } from './schemas';
-import { SITE_LOCALE } from './site-locale';
+import { SITE_HTML_LANG, SITE_LOCALE } from './site-locale';
 import { social } from './social';
 import { PHONE_NUMBER } from './social-urls';
 
@@ -17,13 +18,33 @@ export const isCompletedEducation = (entry: Education) => entry.expectedCompleti
 
 export const isSchemaCredential = (entry: Credential) => entry.label in credentialSchemaOrg;
 
+export const OG_IMAGE_PATH = '/og.png';
+const OG_IMAGE_WIDTH = 1200;
+const OG_IMAGE_HEIGHT = 630;
+
+export function ogImage(alt: string) {
+  return { url: OG_IMAGE_PATH, width: OG_IMAGE_WIDTH, height: OG_IMAGE_HEIGHT, alt };
+}
+
+export const PERSON_ID = `${social.site}/#person`;
+export const WEBSITE_ID = `${social.site}/#website`;
+
+export const PERSON_SAME_AS: readonly string[] = [
+  social.linkedin,
+  social.github,
+  YOUTUBE_CHANNEL_URL,
+  TIKTOK_URL,
+];
+
 export const personSchema = {
   '@context': 'https://schema.org',
   '@type': 'Person',
+  '@id': PERSON_ID,
   name: profile.fullName,
   alternateName: profile.displayName,
   jobTitle: profile.title,
   url: social.site,
+  image: `${social.site}${OG_IMAGE_PATH}`,
   email: social.email,
   telephone: PHONE_NUMBER,
   knowsLanguage: profile.languages.map((language) => ({
@@ -38,7 +59,7 @@ export const personSchema = {
     addressRegion: 'São Paulo',
     addressCountry: 'BR',
   },
-  sameAs: [social.linkedin, social.github],
+  sameAs: PERSON_SAME_AS,
   worksFor: {
     '@type': 'Organization',
     name: profile.currentEmployer.name,
@@ -180,16 +201,6 @@ export const personSchema = {
     url: communityEvent[SITE_LOCALE.en].link.href,
     description: `Conference co-organizer, ${communityEvent[SITE_LOCALE.en].year}. ${communityRoleSentence}`,
   },
-  seeks: {
-    '@type': 'Demand',
-    itemOffered: {
-      '@type': 'JobPosting',
-      title: profile.title,
-      employmentType: 'FULL_TIME',
-      jobLocationType: 'TELECOMMUTE',
-      description: `${profileSummary} WES-verified credentials, English C1.`,
-    },
-  },
 } as const;
 
 z.object({
@@ -202,6 +213,15 @@ z.object({
 }).parse(personSchema);
 
 export const SITE_NAME = social.siteLabel;
+
+export const websiteNode = {
+  '@type': 'WebSite',
+  '@id': WEBSITE_ID,
+  url: social.site,
+  name: SITE_NAME,
+  inLanguage: [SITE_HTML_LANG[SITE_LOCALE.en], SITE_HTML_LANG[SITE_LOCALE.pt]],
+  publisher: { '@id': PERSON_ID },
+} as const;
 
 export const SITE_KEYWORDS: string[] = [
   profile.title,
@@ -234,10 +254,3 @@ export const SITE_KEYWORDS: string[] = [
   'E-commerce',
   'AI-native SaaS',
 ];
-export const OG_IMAGE_PATH = '/og.png';
-const OG_IMAGE_WIDTH = 1200;
-const OG_IMAGE_HEIGHT = 630;
-
-export function ogImage(alt: string) {
-  return { url: OG_IMAGE_PATH, width: OG_IMAGE_WIDTH, height: OG_IMAGE_HEIGHT, alt };
-}
