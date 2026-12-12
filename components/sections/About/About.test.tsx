@@ -131,7 +131,6 @@ describe('About r106 composition', () => {
       'BACKEND',
       'LANGUAGES',
       'FRONTEND',
-      'ANGULAR',
       'UI_KIT',
       'WEB_PLATFORM',
       'DATA',
