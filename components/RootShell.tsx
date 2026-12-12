@@ -81,11 +81,6 @@ export const rootMetadata: Metadata = {
     description: profileMetaDescription,
     images: ['/og.png'],
   },
-  robots: {
-    index: true,
-    follow: true,
-    googleBot: { index: true, follow: true, 'max-image-preview': 'large' },
-  },
   alternates: {
     canonical: social.site,
   },

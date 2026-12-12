@@ -33,6 +33,14 @@ export function absoluteLanguages(
   );
 }
 
+// Lives here, not in the root layout: root metadata also reaches not-found
+// pages, where Next adds noindex and a second index tag would contradict it.
+export const INDEXABLE_ROBOTS: NonNullable<Metadata['robots']> = {
+  index: true,
+  follow: true,
+  googleBot: { index: true, follow: true, 'max-image-preview': 'large' },
+};
+
 const alternateOgLocales = (ogLocale: string): string[] =>
   Object.values(SITE_OG_LOCALE).filter((locale) => locale !== ogLocale);
 
@@ -47,6 +55,7 @@ export function buildPageMetadata({
   return {
     title,
     description,
+    robots: INDEXABLE_ROBOTS,
     alternates: hreflang ? { canonical, languages: absoluteLanguages(hreflang) } : { canonical },
     openGraph: {
       type: ogType,
