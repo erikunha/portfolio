@@ -36,6 +36,7 @@ export interface WirePayload {
   path: string;
   vw: number;
   release?: string;
+  firstOfView?: true;
   metrics: WireMetric[];
 }
 

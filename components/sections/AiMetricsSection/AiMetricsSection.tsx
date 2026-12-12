@@ -160,7 +160,7 @@ export async function AiMetricsData({ locale }: { locale: SiteLocale }) {
   cacheTag(ASK_METRICS_CACHE_TAG);
   try {
     const metrics = await getAskMetrics();
-    cacheLife('days');
+    cacheLife(metrics === null ? 'minutes' : 'days');
     return <AiMetricsBody locale={locale} metrics={metrics} />;
   } catch (error) {
     cacheLife('minutes');

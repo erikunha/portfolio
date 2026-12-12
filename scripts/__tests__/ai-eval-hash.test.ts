@@ -10,6 +10,7 @@ import { trackedFiles } from '../lib/git.ts';
 
 const SUBPROCESS_TEST_TIMEOUT_MS = 60_000;
 const SHA256_HEX = /^[0-9a-f]{64}$/;
+const TEST_FILE = /(?:^|\/)__tests__\/|\.(?:test|spec|e2e)\.tsx?$/;
 
 function lock(entries: Record<string, string>): string {
   const packages = Object.entries(entries)
@@ -23,9 +24,11 @@ describe('the eval hash inputs on the real repository', () => {
     expect(AI_EVAL_HASH_PATHSPECS).toEqual(AI_PATHS);
   });
 
-  it('are exactly the tracked files those pathspecs select', () => {
+  it('are exactly the tracked non-test files those pathspecs select, since a test file cannot change model output', () => {
     const files = aiEvalInputFiles({ root: process.cwd() });
-    expect(files).toEqual([...trackedFiles([...AI_PATHS])].sort());
+    expect(files).toEqual(
+      [...trackedFiles([...AI_PATHS])].filter((file) => !TEST_FILE.test(file)).sort(),
+    );
     expect(files).toEqual(
       expect.arrayContaining([
         'scripts/eval/ask-eval.ts',

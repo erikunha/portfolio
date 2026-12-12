@@ -46,6 +46,59 @@ async function hydrateEveryBoundary(page: Page, route: string): Promise<void> {
   );
 }
 
+interface VisitorProfile {
+  name: string;
+  options: {
+    userAgent?: string;
+    viewport?: { width: number; height: number };
+    timezoneId?: string;
+    locale?: string;
+  };
+  staleClock: boolean;
+}
+
+const farViewport = (width: number) => ({ width, height: REPORTED_VIEWPORT.height });
+
+const FAR_VISITOR_OPTIONS = {
+  userAgent: REPORTED_USER_AGENT,
+  viewport: REPORTED_VIEWPORT,
+  timezoneId: FAR_FROM_SERVER_TIME_ZONE,
+  locale: NON_LATIN_DIGIT_LOCALE,
+};
+
+const VISITOR_PROFILES: readonly VisitorProfile[] = [
+  {
+    name: 'a visitor far from the render in time, zone, locale and device',
+    options: FAR_VISITOR_OPTIONS,
+    staleClock: true,
+  },
+  ...[WIDTH.PHONE_ANDROID_LARGE, WIDTH.PHONE_MAX].map((width) => ({
+    name: `the same far visitor at ${width}px`,
+    options: { ...FAR_VISITOR_OPTIONS, viewport: farViewport(width) },
+    staleClock: true,
+  })),
+  {
+    name: 'a visitor whose only difference is the time zone',
+    options: { timezoneId: FAR_FROM_SERVER_TIME_ZONE },
+    staleClock: false,
+  },
+  {
+    name: 'a visitor whose only difference is the locale',
+    options: { locale: NON_LATIN_DIGIT_LOCALE },
+    staleClock: false,
+  },
+  {
+    name: 'a visitor whose only difference is a days-old render',
+    options: {},
+    staleClock: true,
+  },
+  {
+    name: 'a visitor whose only difference is the reported user agent and width',
+    options: { userAgent: REPORTED_USER_AGENT, viewport: REPORTED_VIEWPORT },
+    staleClock: false,
+  },
+];
+
 test.describe('home hydration matches the server render @cross-browser', () => {
   for (const route of HOME_ROUTES) {
     test(`${route} hydrates with no mismatch on the project profile`, async ({ page }) => {
@@ -55,21 +108,20 @@ test.describe('home hydration matches the server render @cross-browser', () => {
     });
   }
 
-  test.describe('a visitor far from the render in time, zone, locale and device', () => {
-    test.use({
-      userAgent: REPORTED_USER_AGENT,
-      viewport: REPORTED_VIEWPORT,
-      timezoneId: FAR_FROM_SERVER_TIME_ZONE,
-      locale: NON_LATIN_DIGIT_LOCALE,
-    });
+  for (const profile of VISITOR_PROFILES) {
+    test.describe(profile.name, () => {
+      test.use(profile.options);
 
-    for (const route of HOME_ROUTES) {
-      test(`${route} hydrates a days-old render with no mismatch`, async ({ page }) => {
-        const mismatches = collectHydrationMismatches(page);
-        await page.clock.install({ time: new Date(Date.now() + STALE_RENDER_AGE_MS) });
-        await hydrateEveryBoundary(page, route);
-        expect(mismatches, 'React reported a hydration mismatch').toEqual([]);
-      });
-    }
-  });
+      for (const route of HOME_ROUTES) {
+        test(`${route} hydrates with no mismatch`, async ({ page }) => {
+          const mismatches = collectHydrationMismatches(page);
+          if (profile.staleClock) {
+            await page.clock.install({ time: new Date(Date.now() + STALE_RENDER_AGE_MS) });
+          }
+          await hydrateEveryBoundary(page, route);
+          expect(mismatches, 'React reported a hydration mismatch').toEqual([]);
+        });
+      }
+    });
+  }
 });

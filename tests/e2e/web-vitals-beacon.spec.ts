@@ -1,3 +1,4 @@
+import { AUTOMATED_LOAD_BODY } from '../../lib/vitals/metrics';
 import { waitForLcpCandidate } from './_helpers/lcp';
 import { gotoSettled } from './_helpers/streamed';
 import { expect, type Page, test } from './_helpers/test';
@@ -123,10 +124,12 @@ test.describe('field vitals beacon', () => {
     expect(posts).toHaveLength(0);
   });
 
-  test('sends nothing when the browser is automated, even after a hide', async ({ page }) => {
-    const posts: string[] = [];
+  test('sends only one count-only beacon when the browser is automated, even after a hide', async ({
+    page,
+  }) => {
+    const bodies: string[] = [];
     await page.route(VITALS_ROUTE, (route) => {
-      posts.push(route.request().url());
+      bodies.push(route.request().postData() ?? '');
       return route.fulfill({ status: 200, json: { ok: true } });
     });
 
@@ -134,15 +137,13 @@ test.describe('field vitals beacon', () => {
     expect(await page.evaluate(() => navigator.webdriver)).toBe(true);
     await waitForLcpCandidate(page);
     await page.mouse.click(5, 5);
-    await page.evaluate(
-      () => new Promise<void>((resolve) => requestIdleCallback(() => resolve(), { timeout: 5000 })),
-    );
+    await expect.poll(() => bodies.length, { timeout: POLL_TIMEOUT_MS }).toBe(1);
     await page.evaluate(() => {
       document.dispatchEvent(new Event('visibilitychange'));
       window.dispatchEvent(new Event('pagehide'));
     });
     await page.evaluate(() => new Promise<void>((resolve) => setTimeout(resolve, 500)));
 
-    expect(posts).toHaveLength(0);
+    expect(bodies).toEqual([JSON.stringify(AUTOMATED_LOAD_BODY)]);
   });
 });

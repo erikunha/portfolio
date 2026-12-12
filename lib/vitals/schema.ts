@@ -2,7 +2,13 @@ import { z } from 'zod';
 
 import { MAIN_CONTENT_ID } from '@/content/landmarks';
 import { SECTION_REGISTRY } from '@/content/section-registry';
-import { INTERACTION_TYPES, LOAD_STATES, NAVIGATION_TYPES, VITAL_NAME } from '@/lib/vitals/metrics';
+import {
+  AUTOMATED_LOAD_BODY,
+  INTERACTION_TYPES,
+  LOAD_STATES,
+  NAVIGATION_TYPES,
+  VITAL_NAME,
+} from '@/lib/vitals/metrics';
 
 export const OTHER = 'other';
 export const VITALS_MAX_BODY_BYTES = 2048;
@@ -117,6 +123,7 @@ export const VitalsPayload = z.object({
   path: z.string().min(1).max(MAX_PATH_CHARS),
   vw: z.number().int().min(0).max(MAX_VIEWPORT_WIDTH),
   release: z.string().max(MAX_RELEASE_CHARS).regex(RELEASE_PATTERN).optional().catch(undefined),
+  firstOfView: z.literal(true).optional(),
   metrics: z
     .array(VitalMetric)
     .min(1)
@@ -125,3 +132,7 @@ export const VitalsPayload = z.object({
 });
 
 export type VitalsPayloadBody = z.infer<typeof VitalsPayload>;
+
+const AutomatedLoad = z.object({ automated: z.literal(AUTOMATED_LOAD_BODY.automated) }).strict();
+
+export const VitalsBeacon = z.union([AutomatedLoad, VitalsPayload]);

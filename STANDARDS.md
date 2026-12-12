@@ -233,7 +233,7 @@ real module's shape is one change to its mock. A browser test sets its viewport 
 `tests/e2e/_helpers/geometry.ts` (`WIDTH`, the named width sets, `VIEWPORTS`), never from a number;
 `__tests__/meta/e2e-viewport-widths.test.ts` fails on a numeric viewport width in a spec. A browser
 test takes `test` from `tests/e2e/_helpers/test.ts`, whose `page.goto` contains the
-WebKit navigation stall (`DECISIONS.md` 2026-11-23), and hands a browser it launches itself to
+WebKit navigation stall (`DECISIONS.md` 2026-11-23) and whose browser context answers `**/api/vitals` with 204 (`tests/e2e/_helpers/vitals-stub.ts`; a spec that asserts the real beacon routes it on the page, which wins), and hands a browser it launches itself to
 `guardBrowser` (it patches `newContext` and `newPage` on every browser; only WebKit pages get the wrapped `goto`); `__tests__/meta/e2e-navigation-guard.test.ts` fails a spec that does not. A CSS or
 layout property jsdom cannot compute (an animation, a min-height) is asserted in a `*.e2e.ts`
 file on the computed style, and a rule about which stylesheet owns a selector is a gate

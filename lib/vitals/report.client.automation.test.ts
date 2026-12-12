@@ -33,13 +33,17 @@ describe('startVitalsReporting in an automated browser', () => {
     setNavigator('webdriver', false);
   });
 
-  it('schedules nothing and sends nothing when navigator.webdriver is true', async () => {
+  it('collects no metric when navigator.webdriver is true: the one idle task only counts the load', async () => {
     setNavigator('webdriver', true);
     await start();
 
-    expect(idleTasks).toHaveLength(0);
+    expect(idleTasks).toHaveLength(1);
     window.dispatchEvent(new Event('pagehide'));
     expect(beacon).not.toHaveBeenCalled();
+    for (const task of idleTasks.splice(0)) task();
+    window.dispatchEvent(new Event('pagehide'));
+    expect(beacon).toHaveBeenCalledTimes(1);
+    expect(idleTasks).toHaveLength(0);
   });
 
   it('still starts for a browser that is not automated', async () => {

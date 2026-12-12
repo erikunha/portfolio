@@ -1,5 +1,7 @@
 export const VITALS_ENDPOINT = '/api/vitals';
 
+export const AUTOMATED_LOAD_BODY = { automated: true } as const;
+
 export const VITAL_NAME = { lcp: 'LCP', inp: 'INP', cls: 'CLS' } as const;
 
 export type VitalName = (typeof VITAL_NAME)[keyof typeof VITAL_NAME];

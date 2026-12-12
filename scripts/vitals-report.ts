@@ -2,6 +2,7 @@
 
 import { getRedis, hasRedisCredentials } from '@/lib/redis';
 import { formatVitals, summarizeVitals } from '@/lib/vitals/aggregate';
+import { formatDayCounts, readDayCounts } from '@/lib/vitals/day-counts';
 import { parseReportArgs } from '@/lib/vitals/report-args';
 import { vitalsKey, weekCapWarning } from '@/lib/vitals/store';
 
@@ -25,7 +26,9 @@ async function main(): Promise<void> {
     return;
   }
   const { week, release, route, json } = parsed.args;
-  const raw = await getRedis().lrange(vitalsKey(week), 0, -1);
+  const redis = getRedis();
+  const raw = await redis.lrange(vitalsKey(week), 0, -1);
+  const days = await readDayCounts(redis, week);
   const capWarning = weekCapWarning(raw.length);
   if (capWarning !== undefined) console.error(capWarning);
   const groups = summarizeVitals(raw).filter(
@@ -35,8 +38,8 @@ async function main(): Promise<void> {
   );
   console.log(
     json
-      ? JSON.stringify(groups, null, 2)
-      : `${week}, ${raw.length} records\n${formatVitals(groups)}`,
+      ? JSON.stringify({ days, groups }, null, 2)
+      : `${week}, ${raw.length} records\n${formatDayCounts(days)}\n${formatVitals(groups)}`,
   );
 }
 

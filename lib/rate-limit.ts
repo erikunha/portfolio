@@ -26,6 +26,8 @@ const ERROR_LOG_GLOBAL_KEY = 'global';
 const VITALS_DAILY_CAP = 20_000;
 const VITALS_IP_DAILY_CAP = 40;
 const VITALS_GLOBAL_KEY = 'global';
+const VITALS_AUTOMATED_DAILY_CAP = 5_000;
+const VITALS_AUTOMATED_IP_DAILY_CAP = 40;
 
 const LIMITERS = {
   vitals: { algorithm: 'slidingWindow', limit: 30, window: '1 m', prefix: 'rl:vitals' },
@@ -40,6 +42,18 @@ const LIMITERS = {
     limit: VITALS_IP_DAILY_CAP,
     window: '1 d',
     prefix: 'rl:vitals:ipday',
+  },
+  vitalsAutomatedDaily: {
+    algorithm: 'fixedWindow',
+    limit: VITALS_AUTOMATED_DAILY_CAP,
+    window: '1 d',
+    prefix: 'rl:vitals:auto:day',
+  },
+  vitalsAutomatedIpDaily: {
+    algorithm: 'fixedWindow',
+    limit: VITALS_AUTOMATED_IP_DAILY_CAP,
+    window: '1 d',
+    prefix: 'rl:vitals:auto:ipday',
   },
   ask: { algorithm: 'slidingWindow', limit: 8, window: '1 h', prefix: 'rl:ask' },
   contact: { algorithm: 'slidingWindow', limit: 3, window: '10 m', prefix: 'rl:contact' },
@@ -143,6 +157,20 @@ export function getVitalsDailyLimit(): GlobalRateLimiter {
 
 export function getVitalsIpDailyLimit(): ClientRateLimiter {
   return limiterFor('vitalsIpDaily');
+}
+
+let _vitalsAutomatedDailyLimit: GlobalRateLimiter | undefined;
+
+export function getVitalsAutomatedDailyLimit(): GlobalRateLimiter {
+  if (!_vitalsAutomatedDailyLimit) {
+    const shared = limiterFor('vitalsAutomatedDaily');
+    _vitalsAutomatedDailyLimit = { limit: () => shared.limit(VITALS_GLOBAL_KEY) };
+  }
+  return _vitalsAutomatedDailyLimit;
+}
+
+export function getVitalsAutomatedIpDailyLimit(): ClientRateLimiter {
+  return limiterFor('vitalsAutomatedIpDaily');
 }
 
 export function getForgetLimit(): ClientRateLimiter {

@@ -435,12 +435,13 @@ const LAST_GOOD_DESKTOP = {
 
 const NEVER_SETTLES = new Promise<never>(() => undefined);
 const LAST_GOOD_KEY_DESKTOP = 'lh:scores:last-good:desktop';
+const LAST_GOOD_MAX_AGE_S = 7 * 24 * 3600;
 
 const redisByKey = (values: Record<string, unknown>) => (key: string) =>
   key in values ? Promise.resolve(values[key]) : Promise.resolve(null);
 
 describe('last-good copy: written on every successful fetch', () => {
-  it('keeps a copy with no expiry beside the cached scores when a request fills the cache', async () => {
+  it('keeps a copy with a seven day expiry beside the cached scores when a request fills the cache, so week-old scores are never shown as stale', async () => {
     mockGet.mockResolvedValue(null);
     mockSet.mockResolvedValue('OK');
     process.env.PSI_API_KEY = 'test-key';
@@ -451,11 +452,12 @@ describe('last-good copy: written on every successful fetch', () => {
       expect(mockSet).toHaveBeenCalledWith(
         LAST_GOOD_KEY_DESKTOP,
         expect.objectContaining({ performance: 96, fetchedAt: expect.any(String) }),
+        { ex: LAST_GOOD_MAX_AGE_S },
       ),
     );
   });
 
-  it('keeps a copy with no expiry when the cron refreshes, awaited before it returns', async () => {
+  it('keeps a copy with a seven day expiry when the cron refreshes, awaited before it returns', async () => {
     process.env.PSI_API_KEY = 'test-key';
     mockFetch.mockResolvedValue(makePsiResponse(0.94));
     let lastGoodWritten = false;
@@ -469,6 +471,7 @@ describe('last-good copy: written on every successful fetch', () => {
     expect(mockSet).toHaveBeenCalledWith(
       'lh:scores:last-good:mobile',
       expect.objectContaining({ performance: 94 }),
+      { ex: LAST_GOOD_MAX_AGE_S },
     );
   });
 

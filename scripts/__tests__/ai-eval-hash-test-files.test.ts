@@ -1,0 +1,77 @@
+import { execFileSync } from 'node:child_process';
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { dirname, join } from 'node:path';
+import { describe, expect, it } from 'vitest';
+import { inheritedEnvWithIsolatedGit } from '../../__tests__/helpers/hermetic-git';
+import { aiEvalHash, aiEvalInputFiles } from '../ci/ai-eval-hash.ts';
+
+const SUBPROCESS_TEST_TIMEOUT_MS = 60_000;
+const PATHSPECS = ['lib/ask/', 'components/client/InteractiveShell/', '__tests__/ask/'];
+const TEST_FILE = /(?:^|\/)__tests__\/|\.(?:test|spec|e2e)\.tsx?$/;
+
+const BASE = {
+  'lib/ask/model.ts': 'export const MODEL = "a";\n',
+  'lib/ask/model.test.ts': 'test("a", () => {});\n',
+  'lib/ask/__tests__/fixture.ts': 'export const FIXTURE = 1;\n',
+  'components/client/InteractiveShell/useAskStream.ts': 'export {};\n',
+  'components/client/InteractiveShell/Shell.test.tsx': 'test("a", () => {});\n',
+  'components/client/InteractiveShell/Shell.e2e.ts': 'test("a", () => {});\n',
+  '__tests__/ask/ask-route.test.ts': 'test("a", () => {});\n',
+};
+
+function inRepository(
+  body: (change: (path: string, text: string) => void, hash: () => string) => void,
+) {
+  const dir = mkdtempSync(join(tmpdir(), 'ai-eval-hash-tests-'));
+  const git = (...args: string[]) =>
+    execFileSync('git', args, { cwd: dir, env: inheritedEnvWithIsolatedGit() });
+  const change = (path: string, text: string) => {
+    mkdirSync(dirname(join(dir, path)), { recursive: true });
+    writeFileSync(join(dir, path), text);
+    git('add', path);
+  };
+  try {
+    git('init', '-b', 'main');
+    for (const [path, text] of Object.entries(BASE)) change(path, text);
+    body(change, () => aiEvalHash({ root: dir, pathspecs: PATHSPECS }).hash);
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+}
+
+describe('the eval hash ignores test files, which cannot change model output', {
+  timeout: SUBPROCESS_TEST_TIMEOUT_MS,
+}, () => {
+  it.each([
+    'lib/ask/model.test.ts',
+    'lib/ask/__tests__/fixture.ts',
+    'components/client/InteractiveShell/Shell.test.tsx',
+    'components/client/InteractiveShell/Shell.e2e.ts',
+    '__tests__/ask/ask-route.test.ts',
+    'lib/ask/new-case.test.ts',
+  ])('keeps the hash when only %s changes', (path) => {
+    inRepository((change, hash) => {
+      const before = hash();
+      change(path, 'test("b", () => { expect(1).toBe(1); });\n');
+      expect(hash()).toBe(before);
+    });
+  });
+
+  it.each(['lib/ask/model.ts', 'components/client/InteractiveShell/useAskStream.ts'])(
+    'still changes the hash when the source %s changes',
+    (path) => {
+      inRepository((change, hash) => {
+        const before = hash();
+        change(path, 'export const CHANGED = true;\n');
+        expect(hash()).not.toBe(before);
+      });
+    },
+  );
+
+  it('lists no test file among the inputs of the real repository', () => {
+    const files = aiEvalInputFiles({ root: process.cwd() });
+    expect(files.filter((file) => TEST_FILE.test(file))).toEqual([]);
+    expect(files).toEqual(expect.arrayContaining(['lib/ask/model.ts']));
+  });
+});
