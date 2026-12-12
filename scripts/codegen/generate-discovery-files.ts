@@ -105,7 +105,7 @@ const english = SITE_LOCALE.en;
 
 const experienceRow = (entry: (typeof gitLog)[typeof english][number]): ExperienceRow => {
   const company = entry.companyUrl ? `[${entry.company}](${entry.companyUrl})` : entry.company;
-  const location = entry.workMode ? `${entry.location} (${entry.workMode})` : entry.location;
+  const location = `${entry.location} (${entry.workMode})`;
   return { period: entry.date, company, role: entry.role, location };
 };
 

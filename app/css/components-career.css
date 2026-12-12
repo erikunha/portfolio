@@ -1,5 +1,7 @@
 @theme {
   --stroke-width-icon: 1.4;
+  --icon-inline: 1.125em;
+  --separator-tighten: -0.5ch;
 }
 
 @layer components {
@@ -182,20 +184,56 @@
     color: var(--color-signal-600);
   }
 
+  .career-meta {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    column-gap: var(--spacing-2);
+  }
+
   .career-location {
-    margin-right: var(--spacing-3);
     color: var(--color-sage-300);
   }
 
-  .career-location::before {
-    content: "\A";
-    white-space: pre;
+  .career-meta-separator {
+    color: var(--color-text-muted);
   }
 
+  .career-location,
   .career-place,
   .career-mode,
   .career-period {
     white-space: nowrap;
+  }
+
+  .career-place svg,
+  .career-mode svg {
+    display: inline-block;
+    width: var(--icon-inline);
+    height: var(--icon-inline);
+    margin-inline-end: var(--spacing-1);
+    vertical-align: middle;
+    flex-shrink: 0;
+  }
+
+  @media (width < theme(--viewport-narrow)) {
+    .career-location {
+      white-space: normal;
+    }
+
+    .career-separator {
+      word-spacing: var(--separator-tighten);
+    }
+  }
+
+  @media (width < theme(--viewport-phone)) {
+    .career-meta {
+      flex-direction: column;
+    }
+
+    .career-meta-separator {
+      display: none;
+    }
   }
 
   .career-tags {
@@ -313,14 +351,6 @@
     .career-community ul,
     .career-community-status {
       font-size: var(--text-sm);
-    }
-
-    .career-location {
-      margin-right: 0;
-    }
-
-    .career-location::before {
-      content: none;
     }
 
     .career-tags {

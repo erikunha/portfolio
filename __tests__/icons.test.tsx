@@ -26,6 +26,10 @@ describe('Icons: SVG smoke renders', () => {
     'IconHottestTakes',
     'IconAiMetrics',
     'IconContact',
+    'IconMapPin',
+    'IconWorkRemote',
+    'IconWorkHybrid',
+    'IconWorkOnSite',
   ] as const;
 
   it('exports only icons that have a smoke render', async () => {

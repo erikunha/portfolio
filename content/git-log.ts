@@ -11,7 +11,7 @@ import {
   RAYLU_SCREENS_CLAIM,
 } from './profile';
 import { CV_LINK_LABEL, READING_PATHS } from './reading-paths';
-import { CareerCopySchema, type GitCommit, GitCommitSchema } from './schemas';
+import { CareerCopySchema, type GitCommit, GitCommitSchema, type WorkMode } from './schemas';
 import { localizedPath, SITE_LOCALE, type SiteLocale } from './site-locale';
 
 const gitLogFor = (locale: SiteLocale): GitCommit[] => {
@@ -67,8 +67,8 @@ const gitLogFor = (locale: SiteLocale): GitCommit[] => {
       role: pt ? 'Engenheiro de Software Sênior' : 'Senior Software Engineer',
       startMonth: '2023-03',
       endMonth: '2025-03',
-      location: pt ? 'Canadá (Remoto)' : 'Canada (Remote)',
-      workMode: null,
+      location: pt ? 'Canadá' : 'Canada',
+      workMode: 'remote',
       domain: pt ? 'manutenção de equipamentos' : 'equipment maintenance',
       body: [
         pt
@@ -108,7 +108,7 @@ const gitLogFor = (locale: SiteLocale): GitCommit[] => {
       startMonth: '2021-01',
       endMonth: '2021-12',
       location: pt ? 'Campinas, Brasil' : 'Campinas, Brazil',
-      workMode: null,
+      workMode: 'remote',
       domain: pt ? 'software enterprise em nuvem' : 'enterprise cloud software',
       body: [
         pt
@@ -128,7 +128,7 @@ const gitLogFor = (locale: SiteLocale): GitCommit[] => {
       startMonth: '2020-04',
       endMonth: '2021-01',
       location: pt ? 'Campinas, Brasil' : 'Campinas, Brazil',
-      workMode: null,
+      workMode: 'remote',
       domain: pt ? 'seguros empresariais' : 'business insurance',
       body: [
         pt
@@ -148,7 +148,7 @@ const gitLogFor = (locale: SiteLocale): GitCommit[] => {
       startMonth: '2019-02',
       endMonth: '2020-04',
       location: pt ? 'Campinas, Brasil' : 'Campinas, Brazil',
-      workMode: null,
+      workMode: 'on-site',
       domain: pt ? 'P&D aplicado' : 'applied R&D',
       body: [
         pt
@@ -168,7 +168,7 @@ const gitLogFor = (locale: SiteLocale): GitCommit[] => {
       startMonth: '2018-07',
       endMonth: '2019-02',
       location: pt ? 'Campinas, Brasil' : 'Campinas, Brazil',
-      workMode: null,
+      workMode: 'on-site',
       domain: pt ? 'educação e treinamento de varejo' : 'education and retail training',
       body: [
         pt
@@ -229,13 +229,13 @@ const COUNTRY_LABELS: Record<SiteLocale, { full: string; short: string }> = {
   [SITE_LOCALE.pt]: { full: ', Brasil', short: ', BR' },
 };
 
-export const WORK_MODE_LABELS: Record<SiteLocale, Record<string, string>> = {
+export const WORK_MODE_LABELS: Record<SiteLocale, Record<WorkMode, string>> = {
   [SITE_LOCALE.en]: { remote: 'remote', hybrid: 'hybrid', 'on-site': 'on-site' },
   [SITE_LOCALE.pt]: { remote: 'remoto', hybrid: 'híbrido', 'on-site': 'presencial' },
 };
 
-export const workModeLabel = (locale: SiteLocale, mode: string): string =>
-  WORK_MODE_LABELS[locale][mode] ?? mode;
+export const workModeLabel = (locale: SiteLocale, mode: WorkMode): string =>
+  WORK_MODE_LABELS[locale][mode];
 
 export const careerEntries = (locale: SiteLocale) => {
   const countryLabels = COUNTRY_LABELS[locale];
@@ -250,7 +250,7 @@ export const careerEntries = (locale: SiteLocale) => {
       displayDetail: detail.toUpperCase(),
       displayRole: entry.role.toUpperCase(),
       displayPlace: entry.location.replace(countryLabels.full, countryLabels.short),
-      displayMode: entry.workMode ? `(${workModeLabels[entry.workMode] ?? entry.workMode})` : null,
+      displayMode: workModeLabels[entry.workMode],
     };
   });
 };
