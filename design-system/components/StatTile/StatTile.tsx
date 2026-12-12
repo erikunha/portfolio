@@ -22,7 +22,7 @@ export function StatTile({ value, label, variant = 'default', className, ...rest
         className,
       )}
     >
-      <dt className="stat-tile-label text-text-secondary text-xs tracking-[var(--stat-tile-tracking,0.08em)] font-mono leading-ratio-1-3">
+      <dt className="stat-tile-label text-text-secondary text-[length:var(--stat-tile-label-size,var(--text-xs))] tracking-[var(--stat-tile-tracking,0.08em)] font-mono leading-ratio-1-3">
         {label}
       </dt>
       <dd

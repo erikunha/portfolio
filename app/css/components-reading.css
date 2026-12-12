@@ -436,6 +436,7 @@
 
     .reading-stats {
       grid-template-columns: repeat(4, minmax(0, 1fr));
+      --stat-tile-label-size: 8pt;
     }
 
     .reading-project {

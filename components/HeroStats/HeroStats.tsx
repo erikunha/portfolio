@@ -1,4 +1,5 @@
 import { StatTile, type StatTileProps } from '@/design-system';
+import { keepTail } from '@/lib/keep-tail';
 
 type HeroStatsProps = {
   stats: readonly Pick<StatTileProps, 'value' | 'label'>[];
@@ -10,7 +11,7 @@ export function HeroStats({ stats, label }: HeroStatsProps) {
     <section className="hero-stats" aria-label={label} data-testid="hero-stats">
       {stats.map((stat) => (
         <div key={stat.label} data-testid="hero-stats-item">
-          <StatTile value={stat.value} label={stat.label} />
+          <StatTile value={stat.value} label={keepTail(stat.label)} />
         </div>
       ))}
     </section>

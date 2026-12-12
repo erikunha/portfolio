@@ -90,7 +90,7 @@ const heroContentFor = (locale: SiteLocale): HeroContent => {
       {
         value: receiptDisplayValue(locale, 'API_LATENCY'),
         label: pt
-          ? `API de relatórios, ajuste PostgreSQL, ${wholePercentDelta(locale, 'API_LATENCY')}`
+          ? `API de relatórios, ${wholePercentDelta(locale, 'API_LATENCY')} com ajuste PostgreSQL`
           : `reporting API, PostgreSQL tuning, ${wholePercentDelta(locale, 'API_LATENCY')}`,
       },
       {
