@@ -3,7 +3,7 @@ import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { parseArgs } from 'node:util';
 import { isMain } from '../lib/is-main';
-import { brotliBytes } from './critical-bytes';
+import { servedBrotliBytes } from './critical-bytes';
 
 const BYTES_PER_KB = 1000;
 const KB_DECIMALS = 1;
@@ -124,7 +124,7 @@ function measure(nextDir: string, routes: readonly string[]): RouteReading[] {
         chunks,
         inlineBytes,
         decodedBytes: Buffer.byteLength(decoded),
-        brotliBytes: brotliBytes(Buffer.from(inlineFlight(html))),
+        brotliBytes: servedBrotliBytes(Buffer.from(inlineFlight(html))),
       },
     ];
   });
