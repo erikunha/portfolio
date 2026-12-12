@@ -122,21 +122,24 @@ test.describe('layout tokens', () => {
     });
   }
 
-  test('exactly 768 gets one rule set: desktop hero, one-column About until 1024', async ({
+  test('exactly 768 gets one rule set: desktop hero, one-column About at every width', async ({
     page,
   }) => {
     await page.setViewportSize(VIEWPORTS.TABLET);
     await page.goto('/');
     await expect(page.locator('.hero-desktop').first()).toBeVisible();
     await expect(page.locator('.hero-mobile').first()).toBeHidden();
-    const columns = () =>
+    const direction = () =>
       page
-        .locator('.about-grid')
+        .locator('.about-stack')
         .first()
-        .evaluate((el) => getComputedStyle(el).gridTemplateColumns.split(' ').length);
-    expect(await columns()).toBe(1);
+        .evaluate((el) => {
+          const style = getComputedStyle(el);
+          return `${style.display} ${style.flexDirection}`;
+        });
+    expect(await direction()).toBe('flex column');
     await page.setViewportSize({ width: WIDTH.LAPTOP, height: 800 });
-    expect(await columns()).toBe(2);
+    expect(await direction()).toBe('flex column');
   });
 
   test('module margin steps from 32px below 768 to 48px from 768', async ({ page }) => {

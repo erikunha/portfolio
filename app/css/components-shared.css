@@ -82,7 +82,7 @@
     padding-inline: var(--spacing-3);
   }
 
-  :is(.about-col, .reading-main, .reading-side, .links-stack, .contact-main) {
+  :is(.reading-main, .reading-side, .links-stack, .contact-main) {
     display: flex;
     flex-direction: column;
     gap: var(--spacing-8);
