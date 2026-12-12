@@ -2,6 +2,8 @@ import { describe, expect, it } from 'vitest';
 import { productionSources } from '../helpers/production-sources';
 
 const GUARDED_ROUTE_FILES = [
+  'app/(en)/page.tsx',
+  'app/(pt)/pt/page.tsx',
   'app/(en)/cv/page.tsx',
   'app/(pt)/pt/cv/page.tsx',
   'app/(en)/summary/page.tsx',

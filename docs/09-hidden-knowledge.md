@@ -30,7 +30,7 @@
 - **The MCP `ask_erik` tool limits and de-duplicates per caller.** It re-invokes `/api/ask` in-process via a synthetic `Request` and copies `x-forwarded-for` and `x-real-ip` from the MCP request (`ctx.http.req`), so `getClientIp` (`lib/server/client-ip.ts`) sees the caller. A request the transport delivers without those headers (an in-memory transport) falls back to `'unknown'` and shares one bucket. Failures set `isError`; the result carries the request id in `_meta.requestId` and in a second text block, for `/api/log/forget`.
 - **There is no root `app/layout.tsx`.** The site has two root layouts, `app/(en)/layout.tsx` and `app/(pt)/layout.tsx`, each setting `<html lang>` and rendering `RootShell`. Routes under `(pt)` are `/pt/**` and `/links`; routes under `(en)` are `/`, `/cv`, `/summary`, `/links/en` and `/design-system/**`. So `/links` is the Portuguese page and `/links/en` the English one.
 - **Static routes declare `ensureStatic = 'navigation'`.** The export makes Next fail the build if the route reads `connection()`, `cookies()`, `headers()` or uncached data. `__tests__/meta/ensure-static-routes.test.ts` holds the list of routes.
-- **Only the DAW mixer reads the user agent.** `lib/ua.ts` `getIsMobile()` picks the mixer variant inside the guitar module, behind a `Suspense` fallback (`MixerLoading`). No other section branches on the device; layout differences are CSS.
+- **No section reads the user agent.** The DAW mixer ships both variants and `app/css/components-mixer.css` shows the phone mix under a coarse pointer below 48rem; every other layout difference is CSS too. The home's Measured reads are `use cache` components, so a new ask eval shows up at the next daily revalidation, not on the next view.
 - **Motion starts on.** A first visit has `body[data-motion="full"]` even when the operating system asks for reduced motion; only a stored `erik.motion = off` starts it off. `pnpm install` also empties Next's legacy polyfill bundles in `node_modules` (`patches/next@16.4.6.patch`).
 - **The ask log stores redacted text.** `lib/ask/interaction-log.ts` runs `redactPii` (emails and phone numbers) over the question and answer, cuts them to 500 and 1000 characters, and keeps the row 90 days; `/api/log/forget` deletes it, and every row of its conversation, by any one request id.
 - **`/api/log/forget` never returns a deleted count** and answers a known and an unknown id with the same body, and `/api/log` stores no IP. Both are anti-oracle / minimization choices, not omissions.
@@ -42,7 +42,7 @@
 | `Foo/Foo.tsx` + `Foo/index.ts` | one component per folder, barrel-exported                            |
 | `*.client.tsx`                 | client island/chrome (ships JS)                                      |
 | `*Lazy.{tsx,client.tsx}`       | inspect the module: Contact/Shell use dynamic imports                |
-| `*Desktop.tsx` / `*Mobile.tsx` | dual-variant inner RSC selected by `getIsMobile()`                   |
+| `*Desktop.tsx` / `*Mobile.tsx` | dual-variant inner RSC, both rendered and one shown by CSS           |
 | `_components/` `_lib/`         | route-private (underscore = not public API)                          |
 | `sec-*` (id)                   | section or nested anchor; nested anchors may be exempt from ordering |
 | `*.e2e.ts` / `*.test.tsx`      | Playwright / Vitest, co-located                                      |

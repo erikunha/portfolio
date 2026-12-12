@@ -109,13 +109,14 @@ flowchart LR
     delivery --> mail["lib/mail sendMail"] --> resend["Resend"]
 ```
 
-Cron: every scheduled route passes one auth check; the PageSpeed alert and the error digest use the same mail sender.
+Cron: every scheduled route, and the on-demand `measured-revalidate`, passes one auth check; the PageSpeed alert and the error digest use the same mail sender.
 
 ```mermaid
 flowchart LR
     cronretry["app/api/contact-retry"] --> auth["lib/server/cron-auth requireCron"]
     psi["app/api/psi-refresh"] --> auth
     digest["app/api/error-digest"] --> auth
+    measured["app/api/measured-revalidate"] --> auth
     psi --> mail["lib/mail sendMail"] --> resend["Resend"]
     digest --> mail
 ```

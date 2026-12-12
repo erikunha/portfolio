@@ -1,6 +1,4 @@
-import { headers } from 'next/headers';
-import { unstable_rethrow } from 'next/navigation';
-import { connection } from 'next/server';
+import { cacheLife, cacheTag } from 'next/cache';
 import { Suspense } from 'react';
 import {
   type Measured,
@@ -14,6 +12,7 @@ import type { SiteLocale } from '@/content/site-locale';
 import type { AskMetrics } from '@/lib/ask/metrics';
 import { getAskMetrics } from '@/lib/ask/metrics';
 import { ASK_MODEL } from '@/lib/ask/model';
+import { ASK_METRICS_CACHE_TAG } from '@/lib/measured-cache-tags';
 import { MS_PER_SECOND } from '@/lib/time';
 import { ReadTimeoutError, SSR_REDIS_TIMEOUT_MS } from '@/lib/with-timeout';
 import { IconAiMetrics } from '../../Icons';
@@ -42,33 +41,13 @@ const formatMetricFor = (content: Measured) => ({
   costPerAnswer: cost(content),
 });
 
-const REQUEST_REF_HEADER = 'x-vercel-id';
-const RETRY_HREF = '?retry=1#sec-live-metrics';
-
 const ASK_FAILURE = { timeout: 'timeout', unreadable: 'unreadable' } as const;
 type AskFailure = (typeof ASK_FAILURE)[keyof typeof ASK_FAILURE];
 
 const askFailureOf = (error: unknown): AskFailure =>
   error instanceof ReadTimeoutError ? ASK_FAILURE.timeout : ASK_FAILURE.unreadable;
 
-async function readRequestRef(): Promise<string | undefined> {
-  try {
-    return (await headers()).get(REQUEST_REF_HEADER) ?? undefined;
-  } catch (error) {
-    unstable_rethrow(error);
-    return undefined;
-  }
-}
-
-function AskError({
-  locale,
-  failure,
-  requestRef,
-}: {
-  locale: SiteLocale;
-  failure: AskFailure;
-  requestRef?: string | undefined;
-}) {
+function AskError({ locale, failure }: { locale: SiteLocale; failure: AskFailure }) {
   const { askError } = measuredStates[locale];
   return (
     <div className="measured-error" role="alert">
@@ -81,14 +60,6 @@ function AskError({
             )
           : askError.unreadableBody}
       </p>
-      <a className="measured-retry" href={RETRY_HREF}>
-        {askError.retry}
-      </a>
-      {requestRef ? (
-        <span className="measured-error-ref" title={requestRef}>
-          {askError.refLabel} {requestRef}
-        </span>
-      ) : null}
     </div>
   );
 }
@@ -113,13 +84,11 @@ function AiMetricsBody({
   metrics,
   loading = false,
   failure,
-  requestRef,
 }: {
   locale: SiteLocale;
   metrics: AskMetrics | null;
   loading?: boolean;
   failure?: AskFailure | undefined;
-  requestRef?: string | undefined;
 }) {
   const content = measuredContent[locale];
   const format = content.format;
@@ -180,27 +149,22 @@ function AiMetricsBody({
             ]}
           />
         </div>
-        {failure ? <AskError locale={locale} failure={failure} requestRef={requestRef} /> : null}
+        {failure ? <AskError locale={locale} failure={failure} /> : null}
       </div>
     </div>
   );
 }
 
 export async function AiMetricsData({ locale }: { locale: SiteLocale }) {
-  await connection();
+  'use cache';
+  cacheTag(ASK_METRICS_CACHE_TAG);
   try {
     const metrics = await getAskMetrics();
+    cacheLife('days');
     return <AiMetricsBody locale={locale} metrics={metrics} />;
   } catch (error) {
-    const requestRef = await readRequestRef();
-    return (
-      <AiMetricsBody
-        locale={locale}
-        metrics={null}
-        failure={askFailureOf(error)}
-        requestRef={requestRef}
-      />
-    );
+    cacheLife('minutes');
+    return <AiMetricsBody locale={locale} metrics={null} failure={askFailureOf(error)} />;
   }
 }
 

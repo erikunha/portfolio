@@ -34,12 +34,6 @@ const HOME_PAIRS: Pair[] = [
     tolerance: 0,
   },
   {
-    name: 'mixer boot log',
-    fallback: ['.daw-mixer-loading'],
-    resolved: ['.guitar-mixer'],
-    tolerance: 0.08,
-  },
-  {
     name: 'shell',
     fallback: ['.shell-loading'],
     resolved: ['.interactive-shell'],
@@ -152,7 +146,7 @@ test.describe('a loading fallback reserves the height of what replaces it', () =
 
   for (const path of HOME_PATHS) {
     for (const width of WIDTHS) {
-      test(`${path} at ${width}px: Lighthouse block, mixer, shell and contact form hold their final room`, async ({
+      test(`${path} at ${width}px: Lighthouse block, shell and contact form hold their final room`, async ({
         browser,
         baseURL,
       }) => {
@@ -200,14 +194,5 @@ test.describe('without JavaScript a loading state is not left running', () => {
     await page.goto('/');
     await expect(page.getByRole('status', { name: 'Loading interactive shell' })).toHaveCount(0);
     await expect(page.getByRole('status', { name: 'Loading contact form' })).toHaveCount(0);
-  });
-
-  test('the mixer boot box gives its reserved height back', async ({ page }) => {
-    await page.setViewportSize({ width: WIDTH.PHONE, height: VIEWPORT_HEIGHT });
-    await page.goto('/');
-    const box = await heightOf(page, '.daw-mixer-loading');
-    expect(box, 'nothing replaces the box, so it takes only its own lines').toBeLessThan(
-      VIEWPORT_HEIGHT / 2,
-    );
   });
 });

@@ -19,6 +19,7 @@ const sendMock = vi.fn(
   }),
 );
 
+vi.mock('next/cache', () => ({ revalidateTag: vi.fn() }));
 vi.mock('@/lib/lighthouse-scores', () => ({
   refreshScores: vi.fn(),
 }));

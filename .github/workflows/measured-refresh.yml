@@ -1,0 +1,85 @@
+name: Measured Refresh
+
+# Refresh the Measured data of the static home on demand, besides the daily Vercel cron.
+#   psi: GET /api/psi-refresh runs Lighthouse/PSI, writes Upstash Redis and expires the psi tag.
+#   ask: POST /api/measured-revalidate?target=ask expires the ask-eval tag after an eval published.
+#   all: both.
+# Both routes authorise with the same CRON_SECRET bearer the Vercel cron sends. Add it as a
+# repository secret with the value Vercel holds, or this workflow fails closed.
+on:
+  workflow_dispatch:
+    inputs:
+      target:
+        description: "What to refresh: psi (Lighthouse/PSI), ask (ask-eval metrics) or all"
+        type: choice
+        options:
+          - psi
+          - ask
+          - all
+        default: psi
+
+concurrency:
+  group: measured-refresh
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+env:
+  CANONICAL_HOST: https://www.erikunha.dev
+
+jobs:
+  refresh:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - name: Refresh the Measured data on the live site
+        env:
+          CRON_SECRET: ${{ secrets.CRON_SECRET }}
+          TARGET: ${{ inputs.target }}
+        run: |
+          if [ -z "$CRON_SECRET" ]; then
+            echo "::error::CRON_SECRET is not set. Add it as a repository secret (Settings > Secrets and variables > Actions) with the same value as the Vercel CRON_SECRET, or the live site rejects the call with 401."
+            exit 1
+          fi
+          case "$TARGET" in
+            psi|ask|all) ;;
+            *) echo "::error::target must be psi, ask or all, got: $TARGET"; exit 1;;
+          esac
+
+          headers="$RUNNER_TEMP/auth-header"
+          (umask 077; printf 'Authorization: Bearer %s\n' "$CRON_SECRET" > "$headers")
+
+          failed=0
+          calls=0
+          call() {
+            label="$1"; method="$2"; url="$3"
+            # A fresh body file per call: a call that gets no response leaves no file, so it
+            # never prints the body of the call before it.
+            calls=$((calls + 1))
+            body="$RUNNER_TEMP/response-body-$calls"
+            status=$(curl --silent --show-error --max-time 90 \
+              --request "$method" --header "@$headers" \
+              --output "$body" --write-out '%{http_code}' "$url") || status="000"
+            echo "$label: HTTP $status"
+            head -c 2000 "$body" 2>/dev/null || true
+            echo
+            rm -f "$body"
+            case "$status" in
+              2??) ;;
+              *) echo "::error::$label failed with HTTP $status"; failed=1;;
+            esac
+          }
+
+          if [ "$TARGET" = "psi" ] || [ "$TARGET" = "all" ]; then
+            call "psi-refresh" GET "$CANONICAL_HOST/api/psi-refresh"
+          fi
+          if [ "$TARGET" = "ask" ]; then
+            call "measured-revalidate (ask)" POST "$CANONICAL_HOST/api/measured-revalidate?target=ask"
+          fi
+          if [ "$TARGET" = "all" ]; then
+            call "measured-revalidate (all)" POST "$CANONICAL_HOST/api/measured-revalidate?target=all"
+          fi
+
+          rm -f "$headers"
+          exit "$failed"

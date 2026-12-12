@@ -11,7 +11,6 @@ import type { DawMixer, DawMixerChannel } from '@/content/schemas';
 import type { SiteLocale } from '@/content/site-locale';
 import { cn } from '@/lib/cn';
 import { MeterSegment, meterSegmentState } from '@/lib/meter';
-import { getIsMobile } from '@/lib/ua';
 import { DawMixerDesktop } from './DawMixerDesktop';
 import { FaderBar, ParsedText, SessionSummary, StrengthDots } from './DawMixerShared';
 
@@ -272,13 +271,19 @@ export function DawMixerMobile({ mixer, copy }: { mixer: DawMixer; copy: DawMixe
   );
 }
 
-export async function DawMixerContent({ locale }: { locale: SiteLocale }) {
-  const isMobile = await getIsMobile();
+const MIXER_VARIANT = { touch: 'touch', pointer: 'pointer' } as const;
+
+export function DawMixerContent({ locale }: { locale: SiteLocale }) {
   const mixer = dawMixer[locale];
   const copy = dawMixerCopy[locale];
-  return isMobile ? (
-    <DawMixerMobile mixer={mixer} copy={copy} />
-  ) : (
-    <DawMixerDesktop mixer={mixer} copy={copy} />
+  return (
+    <>
+      <div data-mixer-variant={MIXER_VARIANT.touch}>
+        <DawMixerMobile mixer={mixer} copy={copy} />
+      </div>
+      <div data-mixer-variant={MIXER_VARIANT.pointer}>
+        <DawMixerDesktop mixer={mixer} copy={copy} />
+      </div>
+    </>
   );
 }

@@ -84,6 +84,10 @@ Static content renders without environment variables. Without service credential
 
 ---
 
+## Refresh the Measured data now
+
+The home is static and the Measured data is cached, so a refresh needs a call. Besides the daily cron, run `gh workflow run measured-refresh.yml -f target=all` (`psi`, `ask` or `all`). It needs the `CRON_SECRET` repository secret, equal to Vercel's. Details: [`docs/07-workflows.md`](./docs/07-workflows.md#refresh-the-measured-data-now).
+
 ## Testing the links feed
 
 For deterministic `/links` feed data, set

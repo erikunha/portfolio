@@ -4,11 +4,7 @@ import { SITE_LOCALE } from '@/content/site-locale';
 import { ASK_MODEL } from '@/lib/ask/model';
 
 const getAskMetricsMock = vi.fn();
-vi.mock('next/server', async (importOriginal) => ({
-  ...(await importOriginal<typeof import('next/server')>()),
-  connection: vi.fn(async () => undefined),
-}));
-vi.mock('next/headers', () => ({ headers: vi.fn() }));
+vi.mock('next/cache', () => ({ cacheLife: vi.fn(), cacheTag: vi.fn() }));
 vi.mock('@/lib/ask/metrics', () => ({ getAskMetrics: getAskMetricsMock }));
 
 const NOW = new Date('2026-11-16T12:00:00Z');
