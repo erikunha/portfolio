@@ -1,0 +1,16 @@
+{
+  "entries": [
+    {
+      "identifier": "urn:air:erikunha.dev:hiring-profile",
+      "displayName": "Erik Cunha hiring profile",
+      "type": "application/json",
+      "url": "https://www.erikunha.dev/api/erik.json",
+      "description": "Structured hiring profile of Erik Cunha, Senior Software Engineer: employers, stack, receipts and availability.",
+      "representativeQueries": [
+        "Who is Erik Cunha and what is his engineering background?",
+        "What is Erik Cunha's technology stack and work history?",
+        "Is Erik Cunha available for a senior software engineer role?"
+      ]
+    }
+  ]
+}
