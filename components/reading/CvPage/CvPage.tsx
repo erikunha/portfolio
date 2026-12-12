@@ -2,7 +2,7 @@ import { BREAK_AFTER, BreakAfter } from '@/components/BreakAfter';
 import { CompanyLink } from '@/components/CompanyLink';
 import { ExternalLink, externalLinkProps } from '@/components/ExternalLink';
 import { KeepTail } from '@/components/KeepTail';
-import { cvDocument, cvJsonLd, readingViews } from '@/content/reading-views';
+import { cvDocument, cvJsonLdByLocale, readingViews } from '@/content/reading-views';
 import type { SiteLocale } from '@/content/site-locale';
 import { serializeJsonLd } from '@/lib/json-ld';
 import { ReadingActions } from '../ReadingActions';
@@ -37,7 +37,7 @@ export function CvPage({ locale }: { locale: SiteLocale }) {
   const summaryPath = readingViews[locale].summary.path;
   return (
     <ReadingShell locale={locale} route={readingViews[locale].cv.path}>
-      <script type={JSON_LD_TYPE}>{serializeJsonLd(cvJsonLd)}</script>
+      <script type={JSON_LD_TYPE}>{serializeJsonLd(cvJsonLdByLocale[locale])}</script>
       <header>
         <h1 className="reading-name">{document_.name}</h1>
         <p className="reading-role">

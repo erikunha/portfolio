@@ -9,7 +9,7 @@ import { GlobalMotion } from '@/components/client/GlobalMotion';
 import { VitalsReporter } from '@/components/client/VitalsReporter';
 import { NoscriptBar } from '@/components/NoscriptBar';
 import { profile, profileMetaDescription, profilePageTitle } from '@/content/profile';
-import { personSchema, SITE_KEYWORDS, SITE_NAME } from '@/content/seo';
+import { personSchema, SITE_KEYWORDS, SITE_NAME, websiteNode } from '@/content/seo';
 import { SITE_LOCALE, SITE_OG_LOCALE, type SiteLocale } from '@/content/site-locale';
 import { social } from '@/content/social';
 import { serializeJsonLd } from '@/lib/json-ld';
@@ -61,6 +61,7 @@ export const rootMetadata: Metadata = {
   openGraph: {
     type: 'website',
     locale: SITE_OG_LOCALE[SITE_LOCALE.en],
+    alternateLocale: [SITE_OG_LOCALE[SITE_LOCALE.pt]],
     url: social.site,
     title: profilePageTitle,
     description: profileMetaDescription,
@@ -80,11 +81,6 @@ export const rootMetadata: Metadata = {
     description: profileMetaDescription,
     images: ['/og.png'],
   },
-  robots: {
-    index: true,
-    follow: true,
-    googleBot: { index: true, follow: true, 'max-image-preview': 'large' },
-  },
   alternates: {
     canonical: social.site,
   },
@@ -95,7 +91,11 @@ export const rootViewport: Viewport = {
   colorScheme: COLOR_SCHEME,
 };
 
-const personJsonLd = serializeJsonLd(personSchema);
+const { '@context': jsonLdContext, ...personNode } = personSchema;
+
+export const rootJsonLd = { '@context': jsonLdContext, '@graph': [personNode, websiteNode] };
+
+const rootJsonLdText = serializeJsonLd(rootJsonLd);
 
 const initScript = `history.scrollRestoration="manual";window.scrollTo(0,0);${MOTION_BOOTSTRAP_SCRIPT}`;
 
@@ -107,7 +107,7 @@ export function RootShell({
 }: Readonly<{ locale: SiteLocale; children: React.ReactNode }>) {
   return (
     <body suppressHydrationWarning>
-      <script type="application/ld+json">{personJsonLd}</script>
+      <script type="application/ld+json">{rootJsonLdText}</script>
       <NoscriptBar locale={locale} />
       {/* biome-ignore lint/security/noDangerouslySetInnerHtml: initScript is a hardcoded build-time constant, no user input */}
       <script dangerouslySetInnerHTML={{ __html: initScript }} />

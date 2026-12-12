@@ -455,7 +455,9 @@ describe('canonical profile and education', () => {
     const schemas = await import('./schemas');
     const { profile } = await import('./profile');
     const { aboutContent } = await import('./about');
-    const { cvDocument, summaryDocument, cvJsonLd } = await import('./reading-views');
+    const { cvDocument, summaryDocument, cvJsonLd, cvJsonLdByLocale } = await import(
+      './reading-views'
+    );
     type Check = { safeParse: (value: unknown) => { success: boolean } };
     const unsafe = ['javascript:alert(1)', 'http://raylu.ai', 'raylu.ai', ''];
     const cases: [string, Check, unknown, (url: string) => unknown][] = [
@@ -491,6 +493,18 @@ describe('canonical profile and education', () => {
             rows: aboutContent[EN].now.rows.map((row) =>
               row.company ? { ...row, company: { ...row.company, url } } : row,
             ),
+          },
+        }),
+      ],
+      [
+        'CvJsonLdSchema.mainEntity.worksFor.url (pt)',
+        schemas.CvJsonLdSchema,
+        cvJsonLdByLocale.pt,
+        (url) => ({
+          ...cvJsonLdByLocale.pt,
+          mainEntity: {
+            ...cvJsonLdByLocale.pt.mainEntity,
+            worksFor: { ...cvJsonLdByLocale.pt.mainEntity.worksFor, url },
           },
         }),
       ],

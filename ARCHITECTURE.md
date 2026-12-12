@@ -833,7 +833,7 @@ Observability spans real-user telemetry, structured logs and client error captur
 ### Answer Engine Optimization (the new layer)
 
 - `/llms.txt` manifest: emerging standard for AI-readable site maps
-- `/api/erik.json`: machine-readable profile (HiringProfile custom type, no schema.org @context: `Engineer` is not a valid schema.org type). Cached 24h at edge. Returns a structured hiring profile document; `last_updated` is the build date baked in by `next.config.ts`.
+- `/api/erik.json`: machine-readable profile (custom `HiringProfile` type mapped through an `@context` array of `https://schema.org` plus a term for `HiringProfile`; `last_updated` is a UTC date, labelled by `last_updated_timezone`). Cached 24h at edge. Returns a structured hiring profile document; `last_updated` is the build date baked in by `next.config.ts`.
 - This is the 2026 move for a Senior hire: build for human readers AND for AI agents doing first-pass recruiter triage. Yes, AI agents are already doing this. Yes, most portfolios aren't ready.
 
 ---

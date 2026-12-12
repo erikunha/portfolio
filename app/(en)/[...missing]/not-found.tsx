@@ -7,7 +7,6 @@ const locale = SITE_LOCALE.en;
 
 export const metadata: Metadata = {
   title: errorsContent[locale].notFound.metaTitle,
-  robots: { index: false },
   alternates: { canonical: null },
 };
 

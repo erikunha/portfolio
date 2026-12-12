@@ -90,6 +90,7 @@ Backend and data work behind the frontends:
 - -98% CSS bundle reduction (Confidential)
 - -52% Time to Interactive improvement (Confidential)
 - -33% JavaScript bundle reduction (Confidential)
+- -49% LCP on the pipelines route (2,544 → 1,308ms, Raylu)
 - -32% page load reduction (Nike Brazil / Centauro)
 - +10% conversion rate via 20+ A/B experiments (Nike Brazil)
 - €1.197B group revenue cashier platform (Betsson Group, 31.1M customers, 40M+ transactions/yr)
