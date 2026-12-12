@@ -63,7 +63,8 @@ const AUDIT_LCP = 'largest-contentful-paint';
 const AUDIT_TBT = 'total-blocking-time';
 const AUDIT_CLS = 'cumulative-layout-shift';
 const AUDIT_SPEED_INDEX = 'speed-index';
-const AUDIT_LCP_ELEMENT = 'largest-contentful-paint-element';
+const AUDIT_LCP_BREAKDOWN = 'lcp-breakdown-insight';
+const DETAILS_NODE_TYPE = 'node';
 export const LIGHTHOUSE_TTL_S = 90_000;
 
 export const PSI_REFRESH_TIMEOUT_MS = 45_000;
@@ -116,13 +117,14 @@ function auditNumber(audits: unknown, id: string): number | null {
 
 function lcpSelector(audits: unknown): string | null {
   if (!isRecord(audits)) return null;
-  const audit = audits[AUDIT_LCP_ELEMENT];
-  if (!isRecord(audit) || !isRecord(audit.details)) return null;
-  const outer = Array.isArray(audit.details.items) ? audit.details.items[0] : null;
-  if (!isRecord(outer) || !Array.isArray(outer.items)) return null;
-  const inner = outer.items[0];
-  if (!isRecord(inner) || !isRecord(inner.node)) return null;
-  const selector = inner.node.selector;
+  const audit = audits[AUDIT_LCP_BREAKDOWN];
+  if (!isRecord(audit) || !isRecord(audit.details) || !Array.isArray(audit.details.items)) {
+    return null;
+  }
+  const node = audit.details.items.find(
+    (item): item is Record<string, unknown> => isRecord(item) && item.type === DETAILS_NODE_TYPE,
+  );
+  const selector = node?.selector;
   return typeof selector === 'string' && selector.length > 0 ? selector : null;
 }
 

@@ -322,6 +322,9 @@ jobs:
       - name: Critical-path bytes gate
         run: pnpm exec tsx scripts/gates/critical-bytes.ts
 
+      - name: Flight payload gate
+        run: pnpm exec tsx scripts/gates/flight-payload.ts
+
       - name: Write the build provenance manifest
         run: |
           set -euo pipefail
