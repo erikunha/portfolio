@@ -319,6 +319,45 @@ describe('LivePerfSection: lighthouse loading state', () => {
     },
   );
 
+  it.each([SITE_LOCALE.en, SITE_LOCALE.pt])(
+    'holds the room of the longest heading in the fallback and in every resolved state, so a narrow screen wraps them alike (%s)',
+    async (locale) => {
+      const { PerfData } = await import('./LivePerfSection');
+      const loading = await renderLoading(locale);
+      const resolve = async (scores: unknown) => {
+        getScoresMock.mockReset();
+        if (scores instanceof Error) getScoresMock.mockRejectedValue(scores);
+        else getScoresMock.mockResolvedValue(scores);
+        return new DOMParser().parseFromString(
+          renderToStaticMarkup(await PerfData({ locale })),
+          'text/html',
+        );
+      };
+      const unavailable = await resolve(new Error('PSI API unavailable'));
+      const read = await resolve(strategyScores({ fetchedAt: new Date().toISOString() }));
+      const reserveOf = (doc: Document) =>
+        doc.querySelector('.measured-heading')?.getAttribute('data-reserve');
+
+      const { psi, stale } = measured[locale];
+      expect(reserveOf(loading)).toBe(`${psi.title} · ${psi.timestampLabel} 0000000000 · ${stale}`);
+      expect(reserveOf(unavailable)).toBe(reserveOf(loading));
+      expect(reserveOf(read)).toBe(reserveOf(loading));
+      for (const doc of [loading, unavailable, read]) {
+        const heading = doc.querySelector('.measured-heading');
+        expect(Array.from(heading?.childNodes ?? [], (node) => node.nodeName)).toEqual(['SPAN']);
+      }
+    },
+  );
+
+  it('puts the heading and its reserve in one grid cell, so the heading is as tall as the longest state', () => {
+    const stylesheet = parse(readComponentsCss());
+    const spanRule = rulesWithSelector(stylesheet, '.measured-heading[data-reserve] > span');
+    const reserveRule = rulesWithSelector(stylesheet, '.measured-heading[data-reserve]::after');
+    expect(spanRule.map((rule) => declValue(rule, 'grid-area'))).toContain('1 / 1');
+    expect(reserveRule.map((rule) => declValue(rule, 'grid-area'))).toContain('1 / 1');
+    expect(reserveRule.map((rule) => declValue(rule, 'visibility'))).toContain('hidden');
+  });
+
   it('speaks Portuguese on the pt site', async () => {
     const doc = await renderLoading(SITE_LOCALE.pt);
     expect(doc.querySelector('.measured-heading')?.textContent).toBe('MEDIDO · LIGHTHOUSE');

@@ -12,6 +12,7 @@ import {
   type LighthouseScores,
   type Strategy,
 } from '@/lib/lighthouse-scores';
+import { longestCopy } from '@/lib/longest-copy';
 import { PSI_SCORES_CACHE_TAG } from '@/lib/measured-cache-tags';
 import { HOURS_PER_DAY, MS_PER_HOUR, pad2 } from '@/lib/time';
 import vercelConfig from '@/vercel.json';
@@ -164,6 +165,23 @@ const perfStatusReserve = (locale: SiteLocale, measured: Measured) => [
   staleReserve(locale),
 ];
 
+const HEADING_DATE_DIGIT = '0';
+
+/**
+ * The longest heading either state can show: the title, the stamp and the
+ * stale marker. Both the fallback and the resolved heading hold this room, so
+ * a narrow screen wraps them alike whether the scores were read or not.
+ */
+const perfHeadingReserve = (locale: SiteLocale, measured: Measured) => {
+  const { psi } = measured;
+  const date = HEADING_DATE_DIGIT.repeat(measured.format.dateLength);
+  return longestCopy([
+    measuredStates[locale].perfLoading.label,
+    psi.title,
+    [psi.title, `${psi.timestampLabel} ${date}`, measured.stale].join(MEASURED_FIELD_SEPARATOR),
+  ]);
+};
+
 function PerfLoading({ locale }: { locale: SiteLocale }) {
   const measured = measuredContent[locale];
   const { perfLoading } = measuredStates[locale];
@@ -171,7 +189,9 @@ function PerfLoading({ locale }: { locale: SiteLocale }) {
   const placeholderPair = psi.strategies.map(() => perfLoading.placeholder).join(psi.pairSeparator);
   return (
     <div className="measured-perf" aria-busy="true">
-      <h3 className="measured-heading">{perfLoading.label}</h3>
+      <h3 className="measured-heading" data-reserve={perfHeadingReserve(locale, measured)}>
+        <span>{perfLoading.label}</span>
+      </h3>
       <div className="measured-tiles">
         {psi.metrics.map((metric) => (
           <MeasuredTile
@@ -223,25 +243,27 @@ function PerfBody({ locale, scores }: { locale: SiteLocale; scores: ScoresByStra
   const staleSince = lastGood.length > 0 ? oldestFetchedAt(lastGood) : null;
   return (
     <div className="measured-perf">
-      <h3 className="measured-heading">
-        <MeasuredLink href={psi.url} disclosure={measured.externalDisclosure}>
-          <span data-type-reveal suppressHydrationWarning>
-            {psi.title}
-          </span>
-        </MeasuredLink>
-        {showTimestamp && timestamp.valid ? (
-          <>
-            {MEASURED_FIELD_SEPARATOR}
-            {psi.timestampLabel}{' '}
-            <time dateTime={oldestFetchedAt(datedSource)}>{timestamp.label}</time>
-          </>
-        ) : null}
-        {showTimestamp && timestamp.stale && !staleSince ? (
-          <span className="measured-status">
-            {MEASURED_FIELD_SEPARATOR}
-            {measured.stale}
-          </span>
-        ) : null}
+      <h3 className="measured-heading" data-reserve={perfHeadingReserve(locale, measured)}>
+        <span>
+          <MeasuredLink href={psi.url} disclosure={measured.externalDisclosure}>
+            <span data-type-reveal suppressHydrationWarning>
+              {psi.title}
+            </span>
+          </MeasuredLink>
+          {showTimestamp && timestamp.valid ? (
+            <>
+              {MEASURED_FIELD_SEPARATOR}
+              {psi.timestampLabel}{' '}
+              <time dateTime={oldestFetchedAt(datedSource)}>{timestamp.label}</time>
+            </>
+          ) : null}
+          {showTimestamp && timestamp.stale && !staleSince ? (
+            <span className="measured-status">
+              {MEASURED_FIELD_SEPARATOR}
+              {measured.stale}
+            </span>
+          ) : null}
+        </span>
       </h3>
       <div className="measured-tiles">
         {psi.metrics.map((metric) => (

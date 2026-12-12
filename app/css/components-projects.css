@@ -253,6 +253,20 @@
     --leading: 1.6;
   }
 
+  .measured-heading[data-reserve] {
+    display: grid;
+  }
+
+  .measured-heading[data-reserve] > span,
+  .measured-heading[data-reserve]::after {
+    grid-area: 1 / 1;
+  }
+
+  .measured-heading[data-reserve]::after {
+    content: attr(data-reserve);
+    visibility: hidden;
+  }
+
   .measured-heading time {
     color: var(--color-text-secondary);
     font-weight: 400;
