@@ -181,15 +181,15 @@ describe('robots.txt', () => {
 describe('llms.txt impact lines', () => {
   it('carries the hero LCP receipt', async () => {
     const { heroContent } = await import('@/content/hero');
-    const stat = heroContent[SITE_LOCALE.en].stats.find((entry) => entry.label === 'LCP');
+    const stat = heroContent[SITE_LOCALE.en].stats.find((entry) => entry.label.includes('(LCP)'));
     expect(stat?.value).toBe('−49%');
     expect(read('public/llms.txt')).toContain('- -49% LCP');
   });
 
   it('carries the hero conversion receipt', async () => {
     const { heroContent } = await import('@/content/hero');
-    const stat = heroContent[SITE_LOCALE.en].stats.find(
-      (entry) => entry.label === 'e-commerce conversion',
+    const stat = heroContent[SITE_LOCALE.en].stats.find((entry) =>
+      entry.label.startsWith('e-commerce conversion'),
     );
     expect(read('public/llms.txt')).toContain(`${stat?.value} conversion`);
   });

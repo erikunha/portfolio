@@ -95,10 +95,10 @@ describe('Hero identity and static actions', () => {
         '0.85',
       ]);
       expect([...group.querySelectorAll('dt')].map((label) => label.textContent)).toEqual([
-        'LCP',
-        'e-commerce conversion',
-        'database query time, −95%',
-        'LLM-judge minimum agreement',
+        'page load (LCP) on a data-platform migration, 2.5 s to 1.3 s',
+        'e-commerce conversion, 20+ A/B tests',
+        'reporting API, PostgreSQL tuning, −95%',
+        'LLM judge agreement with humans, 39 cases',
       ]);
     }
   });
