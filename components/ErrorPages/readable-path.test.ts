@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { readablePath } from './ErrorPages.client';
+import { readablePath } from './RequestedPathCmdLine.client';
 
 const FALLBACK = '/route';
 const LONE_SURROGATE = /[\uD800-\uDBFF](?![\uDC00-\uDFFF])|(?<![\uD800-\uDBFF])[\uDC00-\uDFFF]/;
