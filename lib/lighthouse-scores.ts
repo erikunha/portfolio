@@ -31,6 +31,20 @@ export type LighthouseScores = {
   stale?: boolean;
 };
 
+export type PsiMetricBreakdown = {
+  fcp: number | null;
+  lcp: number | null;
+  tbt: number | null;
+  cls: number | null;
+  speedIndex: number | null;
+  lcpElement: string | null;
+  fetchedAt: string;
+};
+
+export type RefreshedScores = LighthouseScores & { metrics?: PsiMetricBreakdown };
+
+type FetchedScores = { scores: LighthouseScores; metrics: PsiMetricBreakdown };
+
 const SCORES_UNAVAILABLE = '-';
 
 export const LIGHTHOUSE_FALLBACK: LighthouseScores = {
@@ -43,6 +57,13 @@ export const LIGHTHOUSE_FALLBACK: LighthouseScores = {
 
 const CACHE_KEY = (strategy: Strategy) => `lh:scores:${strategy}`;
 const LAST_GOOD_KEY = (strategy: Strategy) => `lh:scores:last-good:${strategy}`;
+const METRICS_KEY = (strategy: Strategy) => `lh:metrics:${strategy}`;
+const AUDIT_FCP = 'first-contentful-paint';
+const AUDIT_LCP = 'largest-contentful-paint';
+const AUDIT_TBT = 'total-blocking-time';
+const AUDIT_CLS = 'cumulative-layout-shift';
+const AUDIT_SPEED_INDEX = 'speed-index';
+const AUDIT_LCP_ELEMENT = 'largest-contentful-paint-element';
 export const LIGHTHOUSE_TTL_S = 90_000;
 
 export const PSI_REFRESH_TIMEOUT_MS = 45_000;
@@ -81,11 +102,55 @@ async function writeLastGood(strategy: Strategy, scores: LighthouseScores): Prom
   }
 }
 
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null;
+}
+
+function auditNumber(audits: unknown, id: string): number | null {
+  if (!isRecord(audits)) return null;
+  const audit = audits[id];
+  if (!isRecord(audit)) return null;
+  const value = audit.numericValue;
+  return typeof value === 'number' && Number.isFinite(value) ? value : null;
+}
+
+function lcpSelector(audits: unknown): string | null {
+  if (!isRecord(audits)) return null;
+  const audit = audits[AUDIT_LCP_ELEMENT];
+  if (!isRecord(audit) || !isRecord(audit.details)) return null;
+  const outer = Array.isArray(audit.details.items) ? audit.details.items[0] : null;
+  if (!isRecord(outer) || !Array.isArray(outer.items)) return null;
+  const inner = outer.items[0];
+  if (!isRecord(inner) || !isRecord(inner.node)) return null;
+  const selector = inner.node.selector;
+  return typeof selector === 'string' && selector.length > 0 ? selector : null;
+}
+
+function parseMetrics(audits: unknown, fetchedAt: string): PsiMetricBreakdown {
+  return {
+    fcp: auditNumber(audits, AUDIT_FCP),
+    lcp: auditNumber(audits, AUDIT_LCP),
+    tbt: auditNumber(audits, AUDIT_TBT),
+    cls: auditNumber(audits, AUDIT_CLS),
+    speedIndex: auditNumber(audits, AUDIT_SPEED_INDEX),
+    lcpElement: lcpSelector(audits),
+    fetchedAt,
+  };
+}
+
+async function writeMetrics(strategy: Strategy, metrics: PsiMetricBreakdown): Promise<void> {
+  try {
+    await getRedis().set(METRICS_KEY(strategy), metrics, { ex: LIGHTHOUSE_TTL_S });
+  } catch (err) {
+    log.error('Redis metrics set failed', { err, strategy });
+  }
+}
+
 async function fetchScoresOnce(
   strategy: Strategy,
   timeoutMs: number,
   forceRefresh: boolean,
-): Promise<LighthouseScores> {
+): Promise<FetchedScores> {
   const apiKey = env.PSI_API_KEY;
   if (!apiKey) throw new Error('PSI_API_KEY is not set');
 
@@ -122,15 +187,18 @@ async function fetchScoresOnce(
         'best-practices'?: { score?: number };
         seo?: { score?: number };
       };
+      audits?: unknown;
     };
   };
   const cats = data.lighthouseResult?.categories ?? {};
+  const fetchedAt = new Date().toISOString();
+  const metrics = parseMetrics(data.lighthouseResult?.audits, fetchedAt);
   const scores: LighthouseScores = {
     performance: Math.round((cats.performance?.score ?? 1) * 100),
     accessibility: Math.round((cats.accessibility?.score ?? 1) * 100),
     bestPractices: Math.round((cats['best-practices']?.score ?? 0.98) * 100),
     seo: Math.round((cats.seo?.score ?? 1) * 100),
-    fetchedAt: new Date().toISOString(),
+    fetchedAt,
   };
 
   if (forceRefresh) {
@@ -141,6 +209,7 @@ async function fetchScoresOnce(
         throw err;
       });
     await writeLastGood(strategy, scores);
+    await writeMetrics(strategy, metrics);
   } else {
     afterResponse(async () => {
       await Promise.all([
@@ -148,14 +217,15 @@ async function fetchScoresOnce(
           .set(CACHE_KEY(strategy), scores, { ex: LIGHTHOUSE_TTL_S })
           .catch((err) => log.error('Redis cache set failed', { err })),
         writeLastGood(strategy, scores),
+        writeMetrics(strategy, metrics),
       ]);
     });
   }
 
-  return scores;
+  return { scores, metrics };
 }
 
-async function fetchAndCache(strategy: Strategy, forceRefresh = false): Promise<LighthouseScores> {
+async function fetchAndCache(strategy: Strategy, forceRefresh = false): Promise<FetchedScores> {
   if (!forceRefresh) {
     return fetchScoresOnce(strategy, PSI_REQUEST_TIMEOUT_MS, false);
   }
@@ -216,7 +286,7 @@ export async function getScores(strategy: Strategy = 'desktop'): Promise<Lightho
   if (cached) return cached;
 
   try {
-    return await fetchAndCache(strategy);
+    return (await fetchAndCache(strategy)).scores;
   } catch (err) {
     log.error('PSI fetch failed', { err, strategy });
     const scores = (await loadLastGood()) ?? LIGHTHOUSE_FALLBACK;
@@ -225,8 +295,8 @@ export async function getScores(strategy: Strategy = 'desktop'): Promise<Lightho
   }
 }
 
-export async function refreshScores(strategy: Strategy): Promise<LighthouseScores> {
-  const scores = await fetchAndCache(strategy, true);
+export async function refreshScores(strategy: Strategy): Promise<RefreshedScores> {
+  const { scores, metrics } = await fetchAndCache(strategy, true);
   negativeCache.delete(strategy);
-  return scores;
+  return { ...scores, metrics };
 }
