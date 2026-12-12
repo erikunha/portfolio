@@ -1,6 +1,7 @@
 const NO_BREAK_SPACE = ' ';
 const SPACE = ' ';
 export const SHORT_TAIL_MAX_CHARS = 8;
+export const LONE_LINE_MAX_CHARS = 5;
 const YEAR_RANGE = /((?:\S+ )?(?:[^\p{L}\p{N}\s] )?\d{4}-\d{4})/u;
 const SEPARATOR_ONLY = /^[^\p{L}\p{N}]+$/u;
 
@@ -16,7 +17,13 @@ export function splitTail(text: string): TextTail {
   const previous = words.at(-2);
   const joinsSeparator =
     previous !== undefined && SEPARATOR_ONLY.test(previous) && words.length > 2;
-  const glued = joinsSeparator ? 2 : 1;
+  let glued = joinsSeparator ? 2 : 1;
+  while (
+    glued + 1 < words.length &&
+    words.slice(-(glued + 1)).join(SPACE).length <= LONE_LINE_MAX_CHARS
+  ) {
+    glued += 1;
+  }
   return {
     head: words.slice(0, -(glued + 1)).join(SPACE),
     tail: words.slice(-(glued + 1)).join(SPACE),
