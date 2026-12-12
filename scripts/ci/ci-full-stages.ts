@@ -332,6 +332,11 @@ export const STAGES: readonly Stage[] = [
     'tsx',
     'scripts/gates/critical-bytes.ts',
   ]),
+  plain('flight-payload', 'Flight payload gate', ['build'], 'pnpm', [
+    'exec',
+    'tsx',
+    'scripts/gates/flight-payload.ts',
+  ]),
   playwright(
     'a11y',
     'Accessibility scan (tests/a11y)',

@@ -58,6 +58,8 @@ Two `quality-fast` steps stay CI-only: the branch-name lint (the pre-push hook e
 | `check:component-docs` | each DS component has a primitive page with a props table and an index link                     |
 | `bundle-check`         | exact gzip bytes of all client chunks ≤ 220KB (duplicates count, empty build fails)              |
 | `route-js-check`       | every manifest route ≤ 164.2KB total first-load JS; app-owned split reported                     |
+| `gates:critical-bytes` | each prerendered document and render-blocking stylesheet stays inside its committed network rounds |
+| `gates:flight-payload` | the flight payload inlined in `/` and `/pt` stays under its brotli budget (44 and 45.7 KB)       |
 
 `check:dependency-vetting` reads the installed `package.json` of each direct dependency (`dependencies`, `devDependencies`, `optionalDependencies`). It fails on a dependency with no entry, an entry for a package that left `package.json`, an entry with no purpose, an installed license that differs from the recorded one, and a `preinstall`, `install` or `postinstall` script on a package outside `pnpm.onlyBuiltDependencies`. A license change on upgrade therefore needs the recorded license updated, which is the re-vetting step. Vulnerabilities and GPL/AGPL licenses are not checked there: the `dependency-review` job already blocks high-severity advisories and `GPL-3.0`, `AGPL-3.0` and `GPL-2.0` on pull requests.
 
@@ -72,7 +74,7 @@ Stages, in order:
 1. `ci:local`: the verify steps (Biome, types, content, gates, unit tests with coverage).
 2. commitlint over `base..HEAD`, the gitleaks fixture self-test, gitleaks over the full history.
 3. Audit, tool pins, the mutation canary, and the Semgrep self-test and false-positive baseline when the install matches the pin.
-4. Build, `bundle-check`, `route-js-check`.
+4. Build, `bundle-check`, `route-js-check`, `gates:critical-bytes`, `gates:flight-payload`.
 5. a11y.
 6. Functional e2e, one project at a time, two workers.
 7. Visual on chromium, then chromium-mobile, with no Argos upload.

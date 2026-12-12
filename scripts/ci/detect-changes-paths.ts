@@ -64,6 +64,8 @@ export const APP_PATHS: readonly string[] = [
   'scripts/gates/check-route-js.ts',
   'scripts/gates/critical-bytes.ts',
   'scripts/gates/critical-bytes.budget.json',
+  'scripts/gates/flight-payload.ts',
+  'scripts/gates/flight-payload.budget.json',
   'scripts/ci/gates-runtime.ts',
   'scripts/ci/install-playwright-browsers.ts',
   'scripts/ci/wait-argos-reference.ts',

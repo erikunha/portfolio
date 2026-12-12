@@ -49,8 +49,14 @@ const FULL_AUDITS: AuditMap = {
   'total-blocking-time': { numericValue: 120 },
   'cumulative-layout-shift': { numericValue: 0.02 },
   'speed-index': { numericValue: 1500 },
-  'largest-contentful-paint-element': {
-    details: { items: [{ items: [{ node: { selector: LCP_SELECTOR } }] }] },
+  'lcp-breakdown-insight': {
+    details: {
+      type: 'list',
+      items: [
+        { type: 'table', items: [] },
+        { type: 'node', selector: LCP_SELECTOR },
+      ],
+    },
   },
 };
 
@@ -95,7 +101,7 @@ describe('PSI metric breakdown: storage', () => {
       'first-contentful-paint': { numericValue: 'fast' },
       'largest-contentful-paint': {},
       'cumulative-layout-shift': { numericValue: 0.1 },
-      'largest-contentful-paint-element': { details: { items: [] } },
+      'lcp-breakdown-insight': { details: { type: 'list', items: [] } },
     });
     const { refreshScores } = await import('@/lib/lighthouse-scores');
     const result = await refreshScores('desktop');

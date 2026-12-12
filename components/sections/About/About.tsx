@@ -125,8 +125,9 @@ export function About({ locale }: { locale: SiteLocale }) {
                     <KeepTail>{c.whoami.intro}</KeepTail>
                   </p>
                   <h4>{c.whoami.principlesTitle}</h4>
-                  {c.whoami.principles.map((line) => (
-                    <p key={line}>
+                  {c.whoami.principles.map((line, index) => (
+                    // biome-ignore lint/suspicious/noArrayIndexKey: a fixed list that never reorders; a text key would repeat the sentence in the flight payload
+                    <p key={index}>
                       <KeepTail>{line}</KeepTail>
                     </p>
                   ))}
@@ -136,8 +137,9 @@ export function About({ locale }: { locale: SiteLocale }) {
                     <RoleTyper role={c.whoami.role} className="ab-role font-bold" />
                     <KeepTail>{c.whoami.statusSuffix}</KeepTail>
                   </p>
-                  {c.whoami.details.map((line) => (
-                    <p key={line}>
+                  {c.whoami.details.map((line, index) => (
+                    // biome-ignore lint/suspicious/noArrayIndexKey: a fixed list that never reorders; a text key would repeat the sentence in the flight payload
+                    <p key={index}>
                       <KeepTail>{line}</KeepTail>
                     </p>
                   ))}
@@ -196,8 +198,9 @@ export function About({ locale }: { locale: SiteLocale }) {
                     <dt>{group.label}</dt>
                     <dd>
                       <ul>
-                        {group.items.map((item) => (
-                          <li key={item}>{item}</li>
+                        {group.items.map((item, index) => (
+                          // biome-ignore lint/suspicious/noArrayIndexKey: a fixed list that never reorders; a text key would repeat the sentence in the flight payload
+                          <li key={index}>{item}</li>
                         ))}
                       </ul>
                     </dd>

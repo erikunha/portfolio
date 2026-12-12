@@ -63,8 +63,9 @@ export function CredentialsSection({
             </ExternalLink>
           </p>
           <ul>
-            {community.bullets.map((bullet) => (
-              <li key={bullet}>{bullet}</li>
+            {community.bullets.map((bullet, index) => (
+              // biome-ignore lint/suspicious/noArrayIndexKey: a fixed list that never reorders; a text key would repeat the sentence in the flight payload
+              <li key={index}>{bullet}</li>
             ))}
           </ul>
           <p className="career-community-status">
