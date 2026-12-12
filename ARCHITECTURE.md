@@ -171,6 +171,8 @@ The section menu is a modal drawer at every width, opened by the menu icon trigg
 
 `pnpm route-js-check` fails a route above **164.2 KB gzipped total first-load JS**. It reports app-owned JS by subtracting the configured **131.4 KB** framework floor, leaving **32.8 KB** of headroom. App-owned JS has no separate assertion. The floor check fails when the lightest route is more than 2 KB below that baseline. `pnpm bundle-check` independently gates the global client-chunk sum at **220 KB**: it adds the unrounded gzip bytes of every chunk (a module that two chunks both carry counts twice, because a route change re-downloads it) and fails on an empty chunk directory.
 
+`pnpm gates:flight-payload` reads the prerendered `/` and `/pt` documents, takes the inline flight chunks (`self.__next_f.push`) and fails when their brotli size passes the budget in `scripts/gates/flight-payload.budget.json` (**44 KB** and **45.7 KB**, measured 43.0 and 44.7), or when a budgeted document holds no chunk it can read. The flight payload is the server component tree and every prop handed to a client island, written into the document beside the markup, so a content object passed to an island or a sentence used as a React key is paid on every visit.
+
 Client boundaries use `.client.ts`/`.client.tsx`, a `/client/` directory, or Next's `error.tsx` and `global-error.tsx` conventions. `scripts/gates/check-client-naming.ts` checks these exceptions.
 
 ### One shell on every page

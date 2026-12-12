@@ -37,7 +37,7 @@ export function GitLogContent({ locale }: { locale: SiteLocale }) {
       </p>
       <ol className="career-commits">
         {careerEntries(locale).map((entry) => (
-          <li key={entry.hash}>
+          <li key={entry.shortHash}>
             <span className="career-graph" aria-hidden="true">
               {copy.graph}
             </span>

@@ -1,3 +1,4 @@
+import type { ReactElement } from 'react';
 import { type DawMixerCopy, PLUGIN_STRENGTH_STEPS } from '@/content/daw-mixer';
 import type { DawMixer } from '@/content/schemas';
 import { cn } from '@/lib/cn';
@@ -14,13 +15,9 @@ export function ParsedText({ text }: { text: string }) {
   );
 }
 
-export function StrengthDots({
-  strength,
-  dotClassName,
-}: {
-  strength: number;
-  dotClassName: string;
-}) {
+const strengthDots = new Map<string, ReactElement[]>();
+
+function buildStrengthDots(strength: number, dotClassName: string): ReactElement[] {
   return Array.from({ length: PLUGIN_STRENGTH_STEPS }, (_, i) => {
     const cls = cn(
       'block bg-(color:--color-accent)',
@@ -32,6 +29,19 @@ export function StrengthDots({
       <span key={i} className={cls} />
     );
   });
+}
+
+export function StrengthDots({
+  strength,
+  dotClassName,
+}: {
+  strength: number;
+  dotClassName: string;
+}) {
+  const shape = `${strength} ${dotClassName}`;
+  const shared = strengthDots.get(shape) ?? buildStrengthDots(strength, dotClassName);
+  strengthDots.set(shape, shared);
+  return shared;
 }
 
 export function FaderBar({ pct, bright = false }: { pct: number; bright?: boolean }) {
