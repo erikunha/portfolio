@@ -132,7 +132,9 @@ export const DOM_TS_TESTS = [
   'lib/report-client-error.digest.test.ts',
   'lib/request-refs.test.ts',
   'lib/section-spy.test.ts',
+  'lib/vitals/collect.client.first-of-view.test.ts',
   'lib/vitals/report.client.automation.test.ts',
+  'lib/vitals/report.client.excluded-count.test.ts',
   'lib/vitals/report.client.test.ts',
 ] as const;
 
