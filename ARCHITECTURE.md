@@ -260,7 +260,7 @@ app/api/healthz/route.ts             # liveness: function up, Redis reachable
 app/api/status/route.ts              # freshness: PSI age and SHA
 app/api/csp-report/route.ts          # CSP violation sink
 app/api/log/route.ts                 # client error-bridge sink
-app/api/psi-refresh/route.ts         # cron: refresh PSI cache
+app/api/psi-refresh/route.ts         # cron: refresh PSI cache; response adds the lab metric breakdown (lh:metrics:<strategy>)
 app/api/measured-revalidate/route.ts # POST, cron bearer: expire the Measured cache tags (ask, psi, all); no Redis
 app/api/mcp/route.ts                 # MCP Streamable HTTP; POST bounded to 4096 bytes by lib/server/body-limit.ts
 
