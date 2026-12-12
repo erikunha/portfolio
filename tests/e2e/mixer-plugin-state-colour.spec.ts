@@ -59,8 +59,6 @@ async function openMixer(page: Page, width: number, ready: string) {
 }
 
 test.describe('desktop mixer at 1280px', () => {
-  test.skip(({ isMobile }) => isMobile, 'the desktop table only ships to desktop user agents');
-
   test('an active plugin chip keeps the signal text colour and an accent border', {
     tag: '@cross-browser',
   }, async ({ page }) => {
@@ -103,7 +101,10 @@ test.describe('desktop mixer at 1280px', () => {
 });
 
 test.describe('mobile mixer at 390px', () => {
-  test.skip(({ isMobile }) => !isMobile, 'the mobile variant only ships to mobile user agents');
+  test.skip(
+    ({ isMobile }) => !isMobile,
+    'the phone mixer shows only under a coarse pointer below the md breakpoint',
+  );
 
   test('an active plugin row keeps the signal text colour with accent border and dot', {
     tag: '@cross-browser',

@@ -189,17 +189,33 @@ describe('DawMixerContent: XSS safety (behavioral)', () => {
   });
 });
 
-vi.mock('@/lib/ua', () => ({ getIsMobile: async () => true }));
-
 describe('DawMixerContent variant selection', () => {
-  it('serves the mobile mixer to mobile user agents, in the requested locale', async () => {
+  it('ships the phone and the desktop mixer in one static document, in the requested locale', async () => {
     const { DawMixerContent } = await import('./DawMixerContent');
     for (const locale of [SITE_LOCALE.en, SITE_LOCALE.pt]) {
-      const html = renderToStaticMarkup(await DawMixerContent({ locale }));
+      const html = renderToStaticMarkup(createElement(DawMixerContent, { locale }));
       const doc = new DOMParser().parseFromString(html, 'text/html');
-      expect(doc.querySelector('[data-testid="daw-mixer-mobile"]')).not.toBeNull();
+      const phone = doc.querySelectorAll('[data-testid="daw-mixer-mobile"]');
+      const desktop = doc.querySelectorAll('[data-testid="daw-mixer-desktop"]');
+      expect(phone).toHaveLength(1);
+      expect(desktop).toHaveLength(1);
+      expect(phone[0]?.closest('[data-mixer-variant]')?.getAttribute('data-mixer-variant')).toBe(
+        'touch',
+      );
+      expect(desktop[0]?.closest('[data-mixer-variant]')?.getAttribute('data-mixer-variant')).toBe(
+        'pointer',
+      );
       expect(doc.querySelectorAll('[data-testid^="channel-mobile-"]')).toHaveLength(3);
       expect(doc.body.textContent).toContain(dawMixer[locale].channels[0]?.desc.split(' · ')[0]);
     }
+  });
+
+  it('gives no id to two elements, so both variants can share one page', async () => {
+    const { DawMixerContent } = await import('./DawMixerContent');
+    const html = renderToStaticMarkup(createElement(DawMixerContent, { locale: SITE_LOCALE.en }));
+    const doc = new DOMParser().parseFromString(html, 'text/html');
+    const ids = Array.from(doc.querySelectorAll('[id]'), (element) => element.id);
+    expect(ids.length).toBeGreaterThan(0);
+    expect(new Set(ids).size).toBe(ids.length);
   });
 });

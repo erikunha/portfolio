@@ -51,12 +51,12 @@ for (const width of CORE_WIDTHS) {
 }
 
 test(
-  'mobile UAs render the three-card mobile mixer with its own session header',
+  'a touch phone shows the three-card mobile mixer with its own session header and hides the table',
   { tag: '@cross-browser' },
   async ({ page }, testInfo) => {
     test.skip(
       !MOBILE_PROJECTS.includes(testInfo.project.name),
-      'the mobile variant only ships to mobile user agents',
+      'the phone mixer shows only under a coarse pointer below the md breakpoint',
     );
     await installMockBackend(page, { log: 'accept', forget: 'happy' });
     await page.setViewportSize({ width: WIDTH.PHONE, height: VIEWPORT_HEIGHT });
@@ -73,6 +73,7 @@ test(
     const cards = mixer.locator('[data-testid^="channel-mobile-"]');
     await expect(cards).toHaveCount(CHANNEL_IDS.length);
     await expect(mixer.locator('[data-testid="channel-mobile-MASTER"]')).toBeVisible();
+    await expect(page.locator(DESKTOP_SELECTOR)).toBeHidden();
   },
 );
 
@@ -82,7 +83,7 @@ test(
   async ({ page }, testInfo) => {
     test.skip(
       !MOBILE_PROJECTS.includes(testInfo.project.name),
-      'the mobile variant only ships to mobile user agents',
+      'the phone mixer shows only under a coarse pointer below the md breakpoint',
     );
     await installMockBackend(page, { log: 'accept', forget: 'happy' });
     await page.setViewportSize({ width: WIDTH.PHONE, height: VIEWPORT_HEIGHT });
@@ -100,12 +101,12 @@ test(
 );
 
 test(
-  'desktop UAs render the three-channel table with session and column headers',
+  'a fine pointer shows the three-channel table with session and column headers and hides the cards',
   { tag: '@cross-browser' },
   async ({ page }, testInfo) => {
     test.skip(
       MOBILE_PROJECTS.includes(testInfo.project.name),
-      'the desktop table only ships to desktop user agents',
+      'a coarse pointer below the md breakpoint shows the phone mixer instead',
     );
     await installMockBackend(page, { log: 'accept', forget: 'happy' });
     await page.setViewportSize({ width: WIDTH.DESKTOP, height: VIEWPORT_HEIGHT });
@@ -123,8 +124,26 @@ test(
     for (const column of ['ID', 'TRACK', 'I/O', 'R/M/S', 'PLUGIN CHAIN', 'METER', 'FADER', 'dB']) {
       expect(headerText).toContain(column);
     }
+    await expect(page.locator(MOBILE_SELECTOR)).toBeHidden();
   },
 );
+
+for (const width of [WIDTH.PHONE, WIDTH.BELOW_TABLET, WIDTH.TABLET, WIDTH.DESKTOP]) {
+  test(`the pointer and the width pick exactly one mixer at ${width}px`, {
+    tag: '@cross-browser',
+  }, async ({ page }) => {
+    await installMockBackend(page, { log: 'accept', forget: 'happy' });
+    await page.setViewportSize({ width, height: VIEWPORT_HEIGHT });
+    await page.goto('/');
+    await page.locator(SECTION_SELECTOR).scrollIntoViewIfNeeded();
+    const coarse = await page.evaluate(() => matchMedia('(pointer: coarse)').matches);
+    const phoneMixer = coarse && width < WIDTH.TABLET;
+    await expect(page.locator(MOBILE_SELECTOR)).toHaveCount(1);
+    await expect(page.locator(DESKTOP_SELECTOR)).toHaveCount(1);
+    await expect(page.locator(phoneMixer ? MOBILE_SELECTOR : DESKTOP_SELECTOR)).toBeVisible();
+    await expect(page.locator(phoneMixer ? DESKTOP_SELECTOR : MOBILE_SELECTOR)).toBeHidden();
+  });
+}
 
 for (const width of [WIDTH.DESKTOP, WIDTH.PHONE_NARROW]) {
   test(
@@ -133,7 +152,7 @@ for (const width of [WIDTH.DESKTOP, WIDTH.PHONE_NARROW]) {
     async ({ page }, testInfo) => {
       test.skip(
         MOBILE_PROJECTS.includes(testInfo.project.name),
-        'the desktop table only ships to desktop user agents',
+        'a coarse pointer below the md breakpoint shows the phone mixer instead',
       );
       await installMockBackend(page, { log: 'accept', forget: 'happy' });
       await page.setViewportSize({ width, height: VIEWPORT_HEIGHT });
@@ -252,7 +271,7 @@ test(
   async ({ page }, testInfo) => {
     test.skip(
       MOBILE_PROJECTS.includes(testInfo.project.name),
-      'the desktop table only ships to desktop user agents',
+      'a coarse pointer below the md breakpoint shows the phone mixer instead',
     );
     await installMockBackend(page, { log: 'accept', forget: 'happy' });
     await page.setViewportSize({ width: WIDTH.PHONE_COMPACT, height: VIEWPORT_HEIGHT });
@@ -289,7 +308,7 @@ test(
   async ({ page }, testInfo) => {
     test.skip(
       !MOBILE_PROJECTS.includes(testInfo.project.name),
-      'the mobile variant only ships to mobile user agents',
+      'the phone mixer shows only under a coarse pointer below the md breakpoint',
     );
     await installMockBackend(page, { log: 'accept', forget: 'happy' });
     await page.setViewportSize({ width: WIDTH.PHONE, height: VIEWPORT_HEIGHT });
@@ -333,7 +352,7 @@ for (const width of NARROW_PHONE_WIDTHS) {
     async ({ page }, testInfo) => {
       test.skip(
         MOBILE_PROJECTS.includes(testInfo.project.name),
-        'the desktop table only ships to desktop user agents',
+        'a coarse pointer below the md breakpoint shows the phone mixer instead',
       );
       await installMockBackend(page, { log: 'accept', forget: 'happy' });
       await page.setViewportSize({ width, height: VIEWPORT_HEIGHT });
@@ -351,14 +370,10 @@ for (const width of NARROW_PHONE_WIDTHS) {
 test.describe('touch screens', { tag: '@cross-browser' }, () => {
   test.use({ hasTouch: true, isMobile: true });
 
-  for (const width of NARROW_PHONE_WIDTHS) {
+  for (const width of [WIDTH.TABLET, WIDTH.TABLET_PRO]) {
     test(`record, mute and solo reach 44px and the console stays inside ${width}px`, async ({
       page,
-    }, testInfo) => {
-      test.skip(
-        MOBILE_PROJECTS.includes(testInfo.project.name),
-        'the desktop table only ships to desktop user agents',
-      );
+    }) => {
       await installMockBackend(page, { log: 'accept', forget: 'happy' });
       await page.setViewportSize({ width, height: VIEWPORT_HEIGHT });
       await page.goto('/');
@@ -379,7 +394,7 @@ test(
   async ({ page }, testInfo) => {
     test.skip(
       MOBILE_PROJECTS.includes(testInfo.project.name),
-      'the desktop table only ships to desktop user agents',
+      'a coarse pointer below the md breakpoint shows the phone mixer instead',
     );
     await installMockBackend(page, { log: 'accept', forget: 'happy' });
     await page.setViewportSize({ width: WIDTH.PHONE_COMPACT, height: VIEWPORT_HEIGHT });

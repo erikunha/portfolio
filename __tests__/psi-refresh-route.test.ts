@@ -3,6 +3,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 const TEST_CRON_SECRET = 'x'.repeat(24);
 
 const mockRefreshScores = vi.fn();
+vi.mock('next/cache', () => ({ revalidateTag: vi.fn() }));
 vi.mock('@/lib/lighthouse-scores', () => ({
   refreshScores: mockRefreshScores,
 }));

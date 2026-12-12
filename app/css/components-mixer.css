@@ -10,13 +10,37 @@
 }
 
 @layer components {
+  [data-mixer-variant="touch"] {
+    display: none;
+  }
+
+  @media (pointer: coarse) {
+    [data-mixer-variant="touch"] {
+      display: block;
+    }
+
+    [data-mixer-variant="pointer"] {
+      display: none;
+    }
+  }
+
+  @media (min-width: theme(--viewport-md)) {
+    [data-mixer-variant="touch"] {
+      display: none;
+    }
+
+    [data-mixer-variant="pointer"] {
+      display: block;
+    }
+  }
+
   .mixer-skip-link {
     display: inline-flex;
     align-items: center;
     min-height: var(--spacing-target);
     border: var(--border-width) solid var(--color-accent);
     background: var(--color-surface);
-    color: var(--color-accent);
+    color: var(--color-text);
   }
 
   .mixer-skip-link:focus-visible {

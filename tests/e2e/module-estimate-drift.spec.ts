@@ -69,13 +69,6 @@ const OVERSHOOT_LIMIT = {
   'sec-contact': 0.12,
 } as const;
 
-/**
- * The server picks the phone mixer from the user agent, so above this width a
- * touch device is either a tablet with the desktop mixer or one with the phone
- * mixer, and CSS cannot tell which. Touch contexts are swept below it only.
- */
-const TOUCH_SWEEP_BELOW_PX = WIDTH.TABLET;
-
 type Reading = { id: string; placeholder: number; content: number };
 
 async function readModules(page: Page): Promise<Reading[]> {
@@ -96,19 +89,12 @@ test.describe('deferred module estimates', () => {
       test(`${locale.name}: each placeholder stays within its limit of the content it stands for from ${slice[0]}px to ${slice.at(-1)}px`, {
         tag: '@cross-browser',
       }, async ({ page }) => {
-        const touch = await page.evaluate(() => matchMedia('(pointer: coarse)').matches);
-        const widths = touch ? slice.filter((w) => w < TOUCH_SWEEP_BELOW_PX) : slice;
-        test.skip(
-          widths.length === 0,
-          `a touch context is swept below ${TOUCH_SWEEP_BELOW_PX}px only, and this slice starts above it`,
-        );
-
         await page.setViewportSize({ width: WIDTH.DESKTOP, height: VIEWPORT_HEIGHT });
         await gotoSettled(page, locale.path);
 
         const drift: string[] = [];
         let readings = 0;
-        for (const width of widths) {
+        for (const width of slice) {
           await page.setViewportSize({ width, height: VIEWPORT_HEIGHT });
           for (const { id, placeholder, content } of await readModules(page)) {
             const limit = OVERSHOOT_LIMIT[id as keyof typeof OVERSHOOT_LIMIT];
@@ -127,7 +113,7 @@ test.describe('deferred module estimates', () => {
           }
         }
 
-        expect(readings).toBe(widths.length * Object.keys(OVERSHOOT_LIMIT).length);
+        expect(readings).toBe(slice.length * Object.keys(OVERSHOOT_LIMIT).length);
         expect(drift, `${drift.length} readings out of bounds`).toEqual([]);
       });
     }

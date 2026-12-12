@@ -387,7 +387,7 @@ const cvDocumentFor = (locale: SiteLocale) => {
       companyUrl: entry.companyUrl,
       meta: [
         entry.role,
-        `${entry.location}${entry.workMode ? ` (${workModeLabel(locale, entry.workMode)})` : ''}`,
+        `${entry.location} (${workModeLabel(locale, entry.workMode)})`,
         entry.date,
       ].join(STACK_SEPARATOR),
       context: entry.context,

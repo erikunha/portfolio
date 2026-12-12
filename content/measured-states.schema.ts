@@ -11,8 +11,6 @@ export const MeasuredStatesSchema = z.object({
     heading: text,
     timeoutBody: text.refine((value) => value.includes(ERROR_SECONDS_TOKEN)),
     unreadableBody: text,
-    retry: text,
-    refLabel: text,
   }),
   perfStale: z.object({
     note: text.refine(
@@ -38,15 +36,3 @@ export const MeasuredStatesSchema = z.object({
 });
 
 export type MeasuredStates = z.infer<typeof MeasuredStatesSchema>;
-
-export const MixerBootSchema = z.object({
-  doneTag: text,
-  loadingTag: text,
-  queuedTag: text,
-  sessionLabel: text,
-  tempoUnit: text,
-  separator: text,
-  cursor: text,
-});
-
-export type MixerBoot = z.infer<typeof MixerBootSchema>;

@@ -1,6 +1,6 @@
 {
   "/": {
-    "documentRounds": 1,
+    "documentRounds": 2,
     "cssRounds": 0
   },
   "/cv": {
@@ -96,7 +96,7 @@
     "cssRounds": 0
   },
   "/pt": {
-    "documentRounds": 1,
+    "documentRounds": 2,
     "cssRounds": 0
   },
   "/pt/cv": {

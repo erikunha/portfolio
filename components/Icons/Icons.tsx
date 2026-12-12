@@ -90,3 +90,45 @@ export function IconContact() {
     </svg>
   );
 }
+
+export function IconMapPin() {
+  return (
+    <svg {...baseProps}>
+      <path d="M12 21s-6-5.6-6-10a6 6 0 1 1 12 0c0 4.4-6 10-6 10z" />
+      <circle cx="12" cy="11" r="2" />
+    </svg>
+  );
+}
+
+export function IconWorkRemote() {
+  return (
+    <svg {...baseProps}>
+      <path d="M2 9a15 15 0 0 1 20 0" />
+      <path d="M5.5 12.5a10 10 0 0 1 13 0" />
+      <path d="M9 16a5 5 0 0 1 6 0" />
+      <circle cx="12" cy="19.5" r="1" />
+    </svg>
+  );
+}
+
+export function IconWorkHybrid() {
+  return (
+    <svg {...baseProps}>
+      <path d="M1.5 12L6 7.5l4.5 4.5V21h-9z" />
+      <path d="M13 21V4h9v17" />
+      <path d="M16 7v2M19 7v2M16 12v2M19 12v2" />
+      <path d="M1 21h22" />
+    </svg>
+  );
+}
+
+export function IconWorkOnSite() {
+  return (
+    <svg {...baseProps}>
+      <path d="M4 21V10h6V3h10v18" />
+      <path d="M2 21h20" />
+      <path d="M13.5 6v2M16.5 6v2M13.5 11v2M16.5 11v2" />
+      <path d="M7 14v2M13 21v-3h2v3" />
+    </svg>
+  );
+}

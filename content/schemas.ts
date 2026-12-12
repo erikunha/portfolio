@@ -487,12 +487,16 @@ export const EducationSchema = z
 
 export const CompanyLinkCopySchema = z.object({ disclosure: z.string().min(1) });
 
+export const WORK_MODES = ['remote', 'hybrid', 'on-site'] as const;
+export const WorkModeSchema = z.enum(WORK_MODES);
+export type WorkMode = z.infer<typeof WorkModeSchema>;
+
 export const GitCommitSchema = z
   .object({
     startMonth: MonthSchema,
     endMonth: MonthSchema.nullable(),
     location: z.string().min(1),
-    workMode: z.enum(['remote', 'hybrid', 'on-site']).nullable(),
+    workMode: WorkModeSchema,
     domain: z.string().min(1),
     hash: z.string().min(1),
     deco: z.string().min(1),
