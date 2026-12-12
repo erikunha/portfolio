@@ -30,7 +30,7 @@ test.describe('shell failure and wait states', () => {
     await ask(page, 'one question too many');
     const notice = page.locator('[data-kind="ratelimit"]');
     await expect(notice).toContainText('! slow down: 38 min until the next question');
-    await expect(notice).toContainText('Local commands keep working meanwhile');
+    await expect(notice).toContainText('help, cat stack.md and whoami still work.');
     await expect(page.locator('[data-kind="error"]')).toHaveCount(0);
   });
 

@@ -33,12 +33,12 @@ const projectsFor = (locale: SiteLocale): Project[] => {
         kind: 'oss',
         url: 'https://github.com/JustFly1984/react-google-maps-api/pull/3266',
         description: pt
-          ? 'Diagnostiquei um loop infinito de re-renderização no exemplo da Directions API. O loop custava ao site de docs mais de 61 mil chamadas indesejadas à API do Google Maps. Rastreei até uma prop de callback com nova identidade a cada render, reproduzi em um StackBlitz mínimo e entreguei a correção com callback estável, revisada e mergeada pelo mantenedor.'
-          : 'Diagnosed an infinite React re-render loop in the Directions API example. The loop cost the docs site 61K+ unwanted Google Maps API calls. Traced it to a callback prop with a new identity on every render, reproduced it on a minimal StackBlitz and shipped the stable-callback fix, reviewed and merged by the maintainer.',
+          ? 'Corrigi um loop infinito de re-renderização no exemplo da Directions API, que custava ao site de docs mais de 61 mil chamadas indesejadas à API do Google Maps. Reproduzi em um StackBlitz mínimo e entreguei uma correção com callback estável, revisada pelo mantenedor.'
+          : 'Fixed an infinite re-render loop in the Directions API example, which cost the docs site 61K+ unwanted Google Maps API calls. Reproduced it on a minimal StackBlitz and shipped a stable-callback fix the maintainer reviewed.',
         stats: [
           {
             label: pt ? 'BIBLIOTECA' : 'LIBRARY',
-            value: pt ? '~1,8M DOWNLOADS SEMANAIS NPM' : '~1.8M WEEKLY NPM DOWNLOADS',
+            value: pt ? '~2,3M DOWNLOADS SEMANAIS NPM' : '~2.3M WEEKLY NPM DOWNLOADS',
           },
           {
             label: pt ? 'CAUSA' : 'CAUSE',
@@ -55,8 +55,8 @@ const projectsFor = (locale: SiteLocale): Project[] => {
         kind: 'oss',
         url: 'https://github.com/erikunha/portfolio',
         description: pt
-          ? 'Este portfólio roda um endpoint Anthropic em produção sobre o Haiku 5.5 e o Vercel AI SDK, e o CI decide se uma troca de modelo vai ao ar: avalia o endpoint contra o modelo vivo, com correção travada em 0,9, jailbreak em 1,0 e um juiz LLM travado em 39 casos rotulados por humano. O endpoint migrou para o Haiku 5.5 só depois que esse eval passou, e o custo por resposta caiu de cerca de US$ 0,003 para cerca de US$ 0,0004. Guardrails: gate de prompt injection, detector de vazamento em streaming, orçamento de gasto reservado no Redis que falha fechado e kill switch. Um servidor MCP expõe o endpoint como ferramenta.'
-          : 'This portfolio runs a production Anthropic endpoint on Haiku 5.5 and the Vercel AI SDK, and CI decides whether a model change ships: it grades the endpoint against the live model, gating correctness at 0.9 and jailbreak resistance at 1.0, with an LLM judge gated on 39 human-labelled cases. The endpoint moved to Haiku 5.5 only after that eval passed, cutting cost per answer from about $0.003 to about $0.0004. Guardrails: a prompt-injection gate, a streaming leak detector, a spend budget reserved in Redis that fails closed, and a kill switch. An MCP server exposes it as a tool.',
+          ? 'Uma troca de modelo só vai ao ar se o CI passar um eval contra o modelo vivo, com correção travada em 0,9 e o juiz LLM checado em 39 casos rotulados por humano. O endpoint Anthropic em produção deste portfólio (Haiku 5.5, Vercel AI SDK) migrou depois de passar, com gate de prompt injection, detector de vazamento em streaming, orçamento de gasto no Redis que falha fechado e kill switch; um servidor MCP expõe o endpoint.'
+          : 'A model change ships only if CI passes an eval against the live model, with correctness gated at 0.9 and the LLM judge checked on 39 human-labelled cases. The production Anthropic endpoint of this portfolio (Haiku 5.5, Vercel AI SDK) moved over after it passed, with a prompt-injection gate, a streaming leak detector, a Redis spend budget that fails closed and a kill switch; an MCP server exposes it.',
         stats: [
           {
             label: pt ? 'JUIZ LLM' : 'LLM JUDGE',
@@ -75,12 +75,12 @@ const projectsFor = (locale: SiteLocale): Project[] => {
         kind: 'oss',
         url: 'https://github.com/erikunha/VisionLens',
         description: pt
-          ? 'Um pipeline probabilístico de visão é difícil de auditar. Este CLI open-source em TypeScript (MIT) classifica imagens entre sete provedores LLM, cada resposta com confiança auto-obtida. Escala de local para nuvem abaixo de 0,70 ou com rótulo desconhecido, resolve o consenso de dois provedores pela confiança e alimenta uma fila de aprendizado ativo.'
-          : 'A probabilistic vision pipeline is hard to audit. This open-source TypeScript CLI (MIT) classifies images across seven LLM providers, each answer with a self-elicited confidence. It escalates from local to cloud below 0.70 or on an unknown label, resolves two-provider consensus by confidence and feeds an active-learning queue.',
+          ? 'Saída probabilística de visão é difícil de auditar, então este CLI open-source em TypeScript (MIT) classifica imagens com uma confiança auto-obtida em cada resposta. Escala de local para nuvem abaixo de 0,70 ou com rótulo desconhecido, resolve o consenso de dois provedores pela confiança e alimenta uma fila de aprendizado ativo.'
+          : 'Probabilistic vision output is hard to audit, so this open-source TypeScript CLI (MIT) classifies images with a self-elicited confidence on every answer. It escalates from local to cloud below 0.70 or on an unknown label, resolves two-provider consensus by confidence and feeds an active-learning queue.',
         stats: [
           { label: pt ? 'PROVEDORES' : 'PROVIDERS', value: '7' },
-          { label: 'CI', value: '8 WORKFLOWS' },
-          { label: 'GATE', value: pt ? 'REGRESSÃO DE 5%' : '5% REGRESSION' },
+          { label: 'CI', value: pt ? '8 WORKFLOWS DE CI' : '8 CI WORKFLOWS' },
+          { label: 'GATE', value: pt ? '2 PTS DE MACRO F1' : '2-PT MACRO-F1' },
         ],
       },
       {
@@ -89,8 +89,8 @@ const projectsFor = (locale: SiteLocale): Project[] => {
         kind: 'oss',
         url: 'https://github.com/erikunha/ledgerlens',
         description: pt
-          ? 'Este agente Python open-source (MIT) investiga reclamações de pagamento com seis ferramentas, entre elas text-to-SQL somente leitura atrás de um guard e busca em políticas sobre um índice FAISS, e um verificador confere cada afirmação contra a evidência citada, escalando para revisão humana por regra. Em trinta casos: correção de 0,82 contra 0,55 de um agente ReAct, mas trajetória de ferramentas em 0,73 contra uma meta de 0,80. Trinta casos mostram uma tendência, não significância estatística.'
-          : 'This open-source Python agent (MIT) investigates payment complaints with six tools, among them read-only text-to-SQL behind a guard and policy search over a FAISS index, and a verifier checks every claim against its cited evidence, escalating to human review by rule. On thirty cases: 0.82 correctness against 0.55 for a ReAct agent, but tool trajectory 0.73 against a 0.80 target. Thirty cases show a trend, not significance.',
+          ? 'Um agente open-source (MIT) que investiga reclamações de pagamento com seis ferramentas, incluindo text-to-SQL somente leitura atrás de um guard e busca em políticas via FAISS; um verificador confere cada afirmação contra a evidência citada e escala para revisão humana por regra. A trajetória de ferramentas ficou abaixo da meta: 0,73 contra 0,80, e trinta casos mostram uma tendência, não significância.'
+          : 'An open-source agent (MIT) that investigates payment complaints with six tools, including read-only text-to-SQL behind a guard and FAISS policy search; a verifier checks every claim against its cited evidence and escalates to human review by rule. Tool trajectory missed: 0.73 against a 0.80 target, and thirty cases show a trend, not significance.',
         stats: [
           {
             label: pt ? 'CORREÇÃO' : 'CORRECTNESS',
@@ -106,8 +106,8 @@ const projectsFor = (locale: SiteLocale): Project[] => {
         kind: 'oss',
         url: 'https://github.com/erikunha/vault-of-loci',
         description: pt
-          ? 'Agentes de IA costumam responder, não ensinar. Neste template de vault do Obsidian open-source (MIT, Python), um AGENTS.md conduz sete ferramentas de agente: a tentativa vem antes da dica e a revelação espera a nota de confiança. Um teste de 17 cenários, avaliado por um modelo de outra família, segura as regras de tutor, e um ledger mede retenção em 7, 30 e 90 dias.'
-          : 'AI agents tend to answer instead of teach. In this open-source Obsidian vault template (MIT, Python), one AGENTS.md drives seven agent tools: the attempt comes before the hint and the reveal waits for a confidence rating. A 17-scenario test graded by a model of another family holds the tutor rules, and a ledger measures retention at 7, 30 and 90 days.',
+          ? 'Agentes de IA costumam responder, não ensinar. Este template de vault do Obsidian open-source (MIT, Python) inverte isso: a tentativa vem antes da dica e a revelação espera a nota de confiança. Um teste avaliado por um modelo de outra família segura as regras de tutor, e um ledger mede retenção em 7, 30 e 90 dias.'
+          : 'AI agents tend to answer instead of teach. This open-source Obsidian vault template (MIT, Python) reverses that: the attempt comes before the hint and the reveal waits for a confidence rating. A test graded by a model of another family holds the tutor rules, and a ledger measures retention at 7, 30 and 90 days.',
         stats: [
           { label: pt ? 'CENÁRIOS' : 'SCENARIOS', value: '17' },
           { label: pt ? 'BARRA' : 'PASS BAR', value: '28/34' },
