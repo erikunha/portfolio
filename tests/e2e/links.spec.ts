@@ -314,7 +314,10 @@ test('shows no next-video teaser or launch status once the channel has a latest 
   await expect(page.locator('main')).not.toContainText(/first videos|\bsoon\b/);
 });
 
-const FONT_REQUEST = /\/_next\/static\/media\/([a-z_]+?)_?(\d+)?-s\./;
+// next/font names a file `<family>_<weight>[-s][.p].<hash>.woff2`: `-s` marks a
+// size-adjusted fallback and `.p` a preload. Both are build options, not the
+// face, so neither may decide whether a download is recognised.
+const FONT_REQUEST = /\/_next\/static\/media\/([a-z_]+?)_?(\d+)?(?:-s)?(?:\.p)?\.[^/]+\.woff2/;
 const DISPLAY_FACE = 'inter';
 const MONO_FACE = 'jetbrains_mono';
 const MONO_WEIGHTS = ['400', '700'];
@@ -324,7 +327,7 @@ async function fontFacesRequested(page: Page, path: string): Promise<string[]> {
   page.on('request', (request) => {
     if (request.resourceType() !== 'font') return;
     const match = FONT_REQUEST.exec(request.url());
-    if (match) faces.push(`${match[1]}:${match[2] ?? ''}`);
+    faces.push(match ? `${match[1]}:${match[2] ?? ''}` : `unrecognised:${request.url()}`);
   });
   await page.goto(path, { waitUntil: 'networkidle' });
   return faces;

@@ -27,6 +27,8 @@ const mono = localFont({
   variable: '--font-mono-src',
   display: 'swap',
   preload: true,
+  adjustFontFallback: false,
+  fallback: ['Courier New'],
 });
 
 const display = localFont({
