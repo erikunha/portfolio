@@ -20,7 +20,7 @@ The design system at `/design-system` documents theme tokens, reusable component
 
 <div className="ds-stat-row">
   <StatTile value="11" label="COMPONENTS" variant="display" />
-  <StatTile value="10" label="RSC" variant="display" />
+  <StatTile value="11" label="RSC" variant="display" />
   <StatTile value="100" label="A11Y" variant="display" />
   <StatTile value="AA" label="WCAG_2.2" variant="display" />
 </div>
@@ -34,7 +34,7 @@ The design system at `/design-system` documents theme tokens, reusable component
 - [Enforcement](/design-system/enforcement) · Lint rules, CI gates, contributing guide
 - [Changelog](/design-system/changelog) · Token and component change log
 - Foundations · [Colors](/design-system/foundations/colors), [Typography](/design-system/foundations/typography), [Spacing and borders](/design-system/foundations/spacing-borders)
-- Primitives · one page per component where a dedicated page exists (props, variants, accessibility), listed in the page menu; `NavItem` and `Panel` are documented in the [Components](/design-system/components) gallery only
+- Primitives · one page per component (props, variants, accessibility), listed in the page menu, plus a page for the docs `CopyButton` helper
 
 <h2 id="principles">Principles</h2>
 
@@ -42,6 +42,6 @@ The design system at `/design-system` documents theme tokens, reusable component
 
 **Server components by default.** No design-system component has a client directive. `Field` generates ids with `useId`, which works on the server, and is imported from `@/design-system/components/Field`; it is not exported by the main barrel, and neither is `BrandIcon`, which `BrandLink` imports by path. The docs add a client `CopyButton` helper for clipboard access. Server-compatible components can still enter a client bundle when imported across a client boundary.
 
-**Measured in CI.** Contrast, token-boundary and component-heading checks run in `quality-fast`. The path-filtered `performance` job runs axe-core and Lighthouse on every page in the menu with an accessibility target of 100. The target is a configured assertion, not a live score on this page. The [Enforcement](/design-system/enforcement) page lists every gate.
+**Measured in CI.** Contrast, token-boundary and component docs checks run in `quality-fast`. The path-filtered `performance` job runs axe-core and Lighthouse on every page in the menu with an accessibility target of 100. The target is a configured assertion, not a live score on this page. The [Enforcement](/design-system/enforcement) page lists every gate.
 
 <DesignSystemOpinion />

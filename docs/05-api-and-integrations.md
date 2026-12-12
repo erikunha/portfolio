@@ -49,7 +49,7 @@ Contact delivery also uses `202 { ok: false, requestId, error: { code: 'queued',
 
 Routes answer with the codes in `HTTP_STATUS` (`lib/http-status.ts`) and read the page language from the `x-site-locale` header (`SITE_LOCALE_HEADER` in `lib/stream-protocol.ts`) through `localeFromRequest` (`lib/server/request-locale.ts`), which falls back to English for an unknown value.
 
-Every body-reading POST route reads its body only after the cross-site check and the rate limiter admit the request, through `readBoundedBody` (`lib/server/read-body.ts`), and answers `413 payload_too_large` past its cap. `defineHandler` takes the cap as `maxBodyBytes`, `/api/ask` reads inside its handler, and `/api/mcp` wraps `withBodyLimit` inside `withRateLimit`. The caps: 8192 bytes for `/api/ask`, 16384 for `/api/contact`, 32768 for `/api/log`, 1024 for `/api/log/forget`, 4096 for `/api/mcp` and 4096 for `/api/csp-report`, which reads through `readBoundedBody` inside `withRateLimit`. Both cron routes check the `CRON_SECRET` bearer through `isCronAuthorized` (`lib/server/cron-auth.ts`), a constant-time digest comparison. The links feed sends the YouTube key in the `x-goog-api-key` header, never in the URL.
+Every body-reading POST route reads its body only after the cross-site check and the rate limiter admit the request, through `readBoundedBody` (`lib/server/read-body.ts`), and answers `413 payload_too_large` past its cap. `defineHandler` takes the cap as `maxBodyBytes`, `/api/ask` reads inside its handler, and `/api/mcp` wraps `withBodyLimit` inside `withRateLimit`. The caps: 8192 bytes for `/api/ask`, 16384 for `/api/contact`, 32768 for `/api/log`, 1024 for `/api/log/forget`, 2048 for `/api/vitals`, 4096 for `/api/mcp` and 4096 for `/api/csp-report`, which reads through `readBoundedBody` inside `withRateLimit`. Every cron route and `/api/measured-revalidate` check the `CRON_SECRET` bearer through `requireCron`, which calls `isCronAuthorized` (`lib/server/cron-auth.ts`), a constant-time digest comparison. The links feed sends the YouTube key in the `x-goog-api-key` header, never in the URL.
 
 `/api/mcp` delegates GET and POST to `createMcpHandler`. POST has a 4096-byte body limit, and `maxSubscriptions: 0` configures stateless operation. Every request passes a per-IP limit (`getMcpLimit`, 60 a minute, fail-open) before the body is read, so `get_profile` is limited too. `ask_erik` additionally shares the ask limits and spend budget. Both tools declare `annotations` (`get_profile` is read-only, idempotent and closed-world, so clients can skip confirmation; `ask_erik` writes an ask-log row and calls a model). `get_profile` also declares an `outputSchema` (`HiringProfileSchema`) and returns `structuredContent` next to the JSON text block for older clients. Every MCP request logs one `api request` line from `withRateLimit`, 429s included.
 
@@ -65,7 +65,7 @@ before it is fully read returns `invalid_body`, HTTP 400.
 
 ## Rate limits & spend budget (`lib/rate-limit.ts`, `lib/ask/budget.ts`)
 
-`lib/rate-limit.ts` holds the limiter types and one table of limiters (limit, window and prefix per name), read through nine named getters. Each limiter is a lazy singleton over `getRedis()` from `lib/redis.ts` (`Redis.fromEnv()`); the module imports nothing from `lib/ask`.
+`lib/rate-limit.ts` holds the limiter types and one table of limiters (limit, window and prefix per name), read through fifteen named getters. Each limiter is a lazy singleton over `getRedis()` from `lib/redis.ts` (`Redis.fromEnv()`); the module imports nothing from `lib/ask`.
 
 The limiters:
 
@@ -96,17 +96,20 @@ The limiters:
 ```mermaid
 flowchart LR
     routes["app/api/** handlers"] --> defh["defineHandler / lib"]
-    defh --> redis[("Upstash Redis<br/>rl:* · ask:spend:* · ask:log:* · err:* · errlast:* · erruntag:* · errday:* · errn:* · errseen:* · contact:msg:* · contact:outbox* · meta:* · lh:scores:* · lh:metrics:*")]
+    defh --> redis[("Upstash Redis<br/>rl:* · ask:spend:* · ask:log:* · err:* · errlast:* · erruntag:* · errday:* · errn:* · errseen:* · contact:msg:* · contact:outbox* · vitals:* · meta:* · lh:scores:* · lh:metrics:* · ask:eval:latest")]
     ask["/api/ask"] --> gw["Vercel AI Gateway<br/>anthropic/claude-haiku-5.5<br/>ephemeral prompt cache"]
+    ask --> redis
     mcp["/api/mcp (mcp-handler)"] -->|ask_erik: in-process call| ask
     linkpages["/links · /links/en"] --> links["lib/links/feed.ts: cached feed"]
     links --> youtube["YouTube uploads playlist paging via Data API; RSS fallback"]
     contact["/api/contact"] --> resend["Resend (contact + cron alerts)"]
+    contact --> redis
     retry["/api/contact-retry"] --> redis
     retry --> resend
     digest["/api/error-digest"] --> redis
     digest --> resend
     psicron["/api/psi-refresh"] --> psi["Google PageSpeed Insights"]
+    psicron --> redis
     instr["instrumentation.ts"] -.flag-gated.-> lf["Langfuse (OTel)"]
     layout["components/RootShell.tsx"] -.VERCEL=1.-> rum["Vercel Analytics + Speed Insights"]
 ```

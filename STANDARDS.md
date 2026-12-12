@@ -22,13 +22,13 @@ genuinely needs the client. Client islands exist by exception only: the app
 shell and its navigation chrome, the hero boot and system-failure animations,
 the interactive shell, the contact form and timezone panel, the DAW mixer
 controls, the role and tagline typewriters, the scroll type reveal, the Matrix
-rain and CRT overlay, the footer counters, the error boundaries and the
-to-top button. Every file under `app/`, `components/` and `lib/`
+rain and CRT overlay, the footer counters, the error boundaries, the
+to-top button and the render-nothing vitals reporter. Every file under `app/`, `components/` and `lib/`
 that carries `'use client'` is named `*.client.ts(x)` (or lives under a
 `client/` directory), except Next's own `error.tsx` route files and the root
-`app/global-error.tsx`, whose names the framework fixes. The root route's static shell
-is prerendered; the sections that read request headers are request-time holes
-inside it, and each one is a deliberate choice recorded in `DECISIONS.md`. The
+`app/global-error.tsx`, whose names the framework fixes. The home is prerendered whole:
+no section reads the request, and the ask and PageSpeed reads are `use cache`
+components filled while the page renders. The
 interactive shell's streaming answer renders _through_ React: no out-of-tree
 DOM nodes, no `document.createElement` + `appendChild` into a React-owned feed,
 no per-chunk `textContent` mutation inside an `aria-live` region React controls.
@@ -89,7 +89,7 @@ routes and components on purpose.
 `{ ok: true, requestId, data? }` on success, or
 `{ ok: false, requestId, error: { code, message, issues? } }` on failure, with
 an `X-Request-Id` header on every response. The processing order is fixed:
-`rate-limit → bounded read → parse → validate → handle`. This is centralized in
+`cross-site check → rate-limit → bounded read → parse → validate → handle`. This is centralized in
 `lib/server/route.ts` (`defineHandler`); routes own only their side effects and
 business logic. `defineHandler` and `withRateLimit` log one `api request` event per
 request (route, status, duration, outcome, request id, whether rate limited), with
@@ -175,8 +175,11 @@ byte sum of every chunk, duplicates included, framework-inclusive, not an
 app-only figure. `scripts/gates/check-route-js.ts` (`pnpm route-js-check`)
 gates ONE per-route budget in CI: total first-load JS < 164.2 KB. It reports the
 app-owned split (total minus the measured 131.4 KB framework floor, so 32.8 KB
-of headroom) on every run without asserting it. The
-`force-dynamic` ADR rule is held by PR review against this chapter.
+of headroom) on every run without asserting it.
+`pnpm gates:critical-bytes` holds each prerendered document and its render-blocking
+stylesheets inside their committed network rounds, and `pnpm gates:flight-payload`
+holds the RSC payload inlined in `/` and `/pt` under its committed brotli budget; both
+run in the `build` job. The `force-dynamic` ADR rule is held by PR review against this chapter.
 
 A performance change follows published Core Web Vitals guidance and web performance literature,
 is measured before and after against the field metrics (LCP, INP, CLS) first, and may change the
@@ -437,10 +440,12 @@ matching the apex → www redirect).
 reviewer checks that doc claims still match code and that any new ADR carries its
 date and reversibility note. Mechanical checks cover part of it:
 `pnpm check:doc-drift` (the directory tree marked in `ARCHITECTURE.md` exists on
-disk), `pnpm check:component-docs` (every design-system component has a heading),
+disk, and every `pnpm` script a doc names is in `package.json`), `pnpm check:component-docs` (every design-system component has a page under `primitives/` with a props table and a link from the components index),
 `__tests__/meta/docs-name-real-tokens.test.ts` (the design tokens a doc names
 are declared in the stylesheets), `__tests__/meta/docs-numbers.test.ts` (the README's
-years, E2E project count, page count, coverage floor and Lighthouse thresholds),
+years, E2E project count, page count, coverage floor, Lighthouse thresholds and route count, and the
+project card count in `ARCHITECTURE.md` and `docs/02-domain.md`), `__tests__/meta/docs-model-id.test.ts` (the
+ask model every doc names),
 `__tests__/docs-section-counts.test.ts` (the section and deferred-module counts in
 `docs/README.md` and `ARCHITECTURE.md`), `__tests__/design-system-doc-counts.test.ts`
 (the design-system component counts) and `__tests__/scroll-regions.test.tsx` (the scroll
@@ -489,7 +494,7 @@ merge, with every matching skill applied and every blocking finding answered.
 
 ## 12. Design System
 
-**Rule.** Brand design tokens (colors, signal glow stops, font families) are authored in `app/css/theme.css` under `@theme {}`, the single source of truth consumed by Tailwind's utility-class generator at build time. Tokens one component owns sit in that component's `components-*.css` partial. Standard Tailwind scale handles spacing (`p-4`, `gap-5`), typography (`text-sm`, `text-base`), duration (`duration-200`). Z-index values, keyboard focus rings, letter spacing and the viewport widths of media queries are named tokens in `theme.css` (`--z-*`, `--focus-ring`, `--tracking-*`, `--viewport-*`); `pnpm lint:css-tokens` rejects a literal z-index and a hand-written focus ring. The token reference page is `app/(en)/design-system/tokens/page.mdx`; its tables, and the ones on `foundations/spacing-borders`, render from `theme.css` through `TokenTable`, so a page never copies a value. Every primitive component lives under `design-system/components/<Name>/` with `.tsx`, `.test.tsx`, `index.ts`, and a `## <Name>` section in `app/(en)/design-system/components/page.mdx`; most also have their own page under `app/(en)/design-system/primitives/`. Components use Tailwind utilities directly; no `.module.css` files exist. Complex per-component visual patterns that cannot be expressed as utilities (pseudo-elements, `@keyframes`, complex box-shadow stacks) are added to `app/css/components-*.css` under `@layer components` as named classes and referenced by plain className strings. The text/surface pairs listed in `scripts/gates/contrast-check.ts` are audited for WCAG AA contrast in CI.
+**Rule.** Brand design tokens (colors, signal glow stops, font families) are authored in `app/css/theme.css` under `@theme {}`, the single source of truth consumed by Tailwind's utility-class generator at build time. Tokens one component owns sit in that component's `components-*.css` partial. Standard Tailwind scale handles spacing (`p-4`, `gap-5`), typography (`text-sm`, `text-base`), duration (`duration-200`). Z-index values, keyboard focus rings, letter spacing and the viewport widths of media queries are named tokens in `theme.css` (`--z-*`, `--focus-ring`, `--tracking-*`, `--viewport-*`); `pnpm lint:css-tokens` rejects a literal z-index and a hand-written focus ring. The token reference page is `app/(en)/design-system/tokens/page.mdx`; its tables, and the ones on `foundations/spacing-borders`, render from `theme.css` through `TokenTable`, so a page never copies a value. Every primitive component lives under `design-system/components/<Name>/` with `.tsx`, `.test.tsx`, `index.ts`, a section in `app/(en)/design-system/components/page.mdx` and its own page under `app/(en)/design-system/primitives/` with a props table (`pnpm check:component-docs` fails on a component without one). Components use Tailwind utilities directly; no `.module.css` files exist. Complex per-component visual patterns that cannot be expressed as utilities (pseudo-elements, `@keyframes`, complex box-shadow stacks) are added to `app/css/components-*.css` under `@layer components` as named classes and referenced by plain className strings. The text/surface pairs listed in `scripts/gates/contrast-check.ts` are audited for WCAG AA contrast in CI.
 
 **Rationale.** Tailwind `@theme` is the design token source with zero build pipeline overhead: one source of truth, immediately recognisable to any senior reviewer, and live-verified by TypeScript autocomplete on every utility class.
 

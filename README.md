@@ -72,12 +72,14 @@ pnpm ci:local                 # the verify chain CI runs first
 | Command                                                      | Purpose                                                                                   |
 | ------------------------------------------------------------ | ----------------------------------------------------------------------------------------- |
 | `pnpm validate-content`                                      | Zod validation of every `content/*.ts` module                                             |
+| `pnpm ci:full`                                               | Every check CI runs, one stage at a time (`--linux` adds the Linux e2e stages in Docker)  |
 | `pnpm bundle-check` / `pnpm route-js-check`                  | Global client-chunk sum / per-route first-load JS gate (both need a build)                |
 | `pnpm lhci` / `pnpm lhci:mobile`                             | Lighthouse CI against a running production server (desktop / mobile)                      |
 | `pnpm gates:runtime [--skip-build]`                          | Build, start a server, advisory Lighthouse, blocking axe and Chromium e2e                 |
 | `pnpm ask:eval`                                              | `/api/ask` correctness, jailbreak and cost eval; writes `ask-eval-result.json`            |
 | `pnpm test:mutation`                                         | Stryker mutation run (weekly in CI)                                                       |
 | `pnpm generate:og` / `pnpm generate:icons`                   | Regenerate `public/og.png` / the favicon and app icons                                    |
+| `pnpm generate:lastmod`                                      | Move the sitemap `lastmod` of each route whose page or `content/` files changed (`--check` fails on a stale ledger) |
 | `pnpm changelog:sync`                                        | Regenerate the design-system changelog page from `(design-system)`-scoped commits         |
 
 Static content renders without environment variables. Without service credentials, `/api/ask` rejects budget reservation, `/api/contact` cannot save messages, and `/api/lighthouse` returns unavailable scores with `no-store`. See `.env.example` for the full variable list.
