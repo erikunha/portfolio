@@ -5,7 +5,7 @@ import { HTTP_STATUS } from '@/lib/http-status';
 import { log } from '@/lib/log';
 import { getRedis } from '@/lib/redis';
 import { afterResponse } from '@/lib/server/after-response';
-import { MS_PER_MINUTE } from '@/lib/time';
+import { HOURS_PER_DAY, MS_PER_MINUTE, SECONDS_PER_HOUR } from '@/lib/time';
 import { ReadTimeoutError, SSR_REDIS_TIMEOUT_MS, withTimeout } from '@/lib/with-timeout';
 
 const SERVER_ERROR_STATUS_CEILING = 599;
@@ -66,6 +66,8 @@ const AUDIT_SPEED_INDEX = 'speed-index';
 const AUDIT_LCP_BREAKDOWN = 'lcp-breakdown-insight';
 const DETAILS_NODE_TYPE = 'node';
 export const LIGHTHOUSE_TTL_S = 90_000;
+const LAST_GOOD_MAX_AGE_DAYS = 7;
+const LAST_GOOD_MAX_AGE_S = LAST_GOOD_MAX_AGE_DAYS * HOURS_PER_DAY * SECONDS_PER_HOUR;
 
 export const PSI_REFRESH_TIMEOUT_MS = 45_000;
 export const PSI_REQUEST_TIMEOUT_MS = 8_000;
@@ -97,7 +99,7 @@ const sleep = (ms: number) => new Promise<void>((r) => setTimeout(r, ms));
 
 async function writeLastGood(strategy: Strategy, scores: LighthouseScores): Promise<void> {
   try {
-    await getRedis().set(LAST_GOOD_KEY(strategy), scores);
+    await getRedis().set(LAST_GOOD_KEY(strategy), scores, { ex: LAST_GOOD_MAX_AGE_S });
   } catch (err) {
     log.error('Redis last-good set failed', { err, strategy });
   }

@@ -1,11 +1,13 @@
 import type { Redis } from '@upstash/redis';
 
-import { HOURS_PER_DAY, isoWeek, SECONDS_PER_HOUR } from '@/lib/time';
+import { HOURS_PER_DAY, isoWeek, SECONDS_PER_HOUR, utcDay } from '@/lib/time';
+import { dayCountKey, LOAD_COUNT_FIELD } from '@/lib/vitals/day-counts';
 import type { VitalRecord } from '@/lib/vitals/records';
 
 const VITALS_KEY_PREFIX = 'vitals';
 const KEY_SEPARATOR = ':';
 const TTL_DAYS = 21;
+const COUNT_STEP = 1;
 
 export const VITALS_TTL_S = TTL_DAYS * HOURS_PER_DAY * SECONDS_PER_HOUR;
 export const VITALS_WEEK_MAX_RECORDS = 6000;
@@ -24,13 +26,27 @@ export async function storeVitals(
   redis: Pick<Redis, 'multi'>,
   records: readonly VitalRecord[],
   now: Date,
+  firstOfView: boolean,
 ): Promise<void> {
   if (records.length === 0) return;
   const key = vitalsKey(isoWeek(now));
-  await redis
+  const tx = redis
     .multi()
     .lpush(key, ...records.map((record) => JSON.stringify(record)))
     .ltrim(key, 0, VITALS_WEEK_MAX_RECORDS - 1)
-    .expire(key, VITALS_TTL_S)
+    .expire(key, VITALS_TTL_S);
+  if (firstOfView) {
+    const dayKey = dayCountKey(utcDay(now));
+    tx.hincrby(dayKey, LOAD_COUNT_FIELD.kept, COUNT_STEP).expire(dayKey, VITALS_TTL_S);
+  }
+  await tx.exec();
+}
+
+export async function countExcludedLoad(redis: Pick<Redis, 'multi'>, now: Date): Promise<void> {
+  const dayKey = dayCountKey(utcDay(now));
+  await redis
+    .multi()
+    .hincrby(dayKey, LOAD_COUNT_FIELD.excluded, COUNT_STEP)
+    .expire(dayKey, VITALS_TTL_S)
     .exec();
 }

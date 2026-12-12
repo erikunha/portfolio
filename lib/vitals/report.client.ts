@@ -1,9 +1,11 @@
 'use client';
 
 import { isAutomatedBrowser } from '@/lib/vitals/automation';
+import { AUTOMATED_LOAD_BODY, VITALS_ENDPOINT } from '@/lib/vitals/metrics';
 
 const IDLE_TIMEOUT_MS = 4000;
 const IDLE_FALLBACK_MS = 2000;
+const PAYLOAD_TYPE = 'application/json';
 
 type IdleWindow = Window & {
   requestIdleCallback?: (cb: () => void, opts?: { timeout: number }) => number;
@@ -22,10 +24,22 @@ function afterLoad(task: () => void): void {
   else window.addEventListener('load', task, { once: true });
 }
 
+function sendAutomatedLoadCount(): void {
+  navigator.sendBeacon(
+    VITALS_ENDPOINT,
+    new Blob([JSON.stringify(AUTOMATED_LOAD_BODY)], { type: PAYLOAD_TYPE }),
+  );
+}
+
 export function startVitalsReporting(): void {
   if (started || typeof window === 'undefined') return;
-  if (isAutomatedBrowser(navigator)) return;
-  if (typeof navigator.sendBeacon !== 'function' || !('PerformanceObserver' in window)) return;
+  if (typeof navigator.sendBeacon !== 'function') return;
+  if (isAutomatedBrowser(navigator)) {
+    started = true;
+    afterLoad(() => whenIdle(sendAutomatedLoadCount));
+    return;
+  }
+  if (!('PerformanceObserver' in window)) return;
   started = true;
   afterLoad(() =>
     whenIdle(() => {

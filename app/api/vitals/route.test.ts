@@ -24,6 +24,7 @@ function chain() {
       expire(...args);
       return tx;
     },
+    hincrby: () => tx,
     exec: () => exec(),
   };
   return tx;

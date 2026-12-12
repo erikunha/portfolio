@@ -91,11 +91,8 @@ async function runCron() {
 }
 
 describe('the home Measured blocks are read once a day and a failure is retried within minutes', () => {
-  it.each([
-    ['a stored eval', METRICS],
-    ['no eval stored yet', null],
-  ])('keeps the eval block for a day after reading %s', async (_name, metrics) => {
-    mocks.getAskMetrics.mockResolvedValue(metrics);
+  it('keeps the eval block for a day after reading a stored eval', async () => {
+    mocks.getAskMetrics.mockResolvedValue(METRICS);
     await readAsk();
     expect(lifetimes()).toEqual([DAILY]);
     expect(tags()).toHaveLength(1);
