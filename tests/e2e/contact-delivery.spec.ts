@@ -7,7 +7,14 @@ import {
   trackContactPosts,
 } from './_helpers/contact-journey';
 import { installMockBackend, UUID_V4 } from './_helpers/mock-backend';
+import { freezeMotion } from './_helpers/motion';
 import { expect, test } from './_helpers/test';
+
+// The journeys test the delivery outcome, not paint cost: one device pixel per CSS pixel and frozen
+// motion keep software-rendered WebKit inside the test timeout.
+test.use({ deviceScaleFactor: 1 });
+
+test.beforeEach(({ page }) => freezeMotion(page));
 
 for (const state of ['queued', 'happy'] as const) {
   test(`contact delivery: ${state}`, { tag: '@cross-browser' }, async ({ page }) => {

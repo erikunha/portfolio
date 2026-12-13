@@ -18,6 +18,10 @@ const VISITOR = {
   message: 'A message long enough to be accepted by the form.',
 } as const;
 
+// These journeys test the form's error and retry states, not paint cost: one device pixel per CSS
+// pixel keeps software-rendered WebKit inside the test timeout (motion is frozen in openForm).
+test.use({ deviceScaleFactor: 1 });
+
 async function openForm(page: Page, locale: SiteLocale) {
   await page.setViewportSize(VIEWPORTS.PHONE);
   await freezeMotion(page);
