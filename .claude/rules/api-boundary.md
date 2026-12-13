@@ -14,10 +14,7 @@ paths:
 
 # API & server boundary rules
 
-Path-scoped: loads only when working on API/server files. Full rationale in
-`STANDARDS.md` Ch.2 (API & Server Boundary) and Ch.9 (Security & Privacy). The
-merge-blocking check on this surface is the behavioral test suite (the required
-`test` job); this file is the implementation guidance, not the enforcement.
+Path-scoped: loads only when working on API/server files. `STANDARDS.md` Ch.2 (API and server boundary) and Ch.9 (Security and privacy) hold the rules. The merge-blocking check on this surface is the behavioral test suite (the required `test` job). This file is guidance, not enforcement.
 
 ## Handler contract
 
