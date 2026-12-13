@@ -44,7 +44,8 @@ const MIRRORED_JOBS = [
   'typecheck',
   'test',
   'build',
-  'performance',
+  'performance-desktop',
+  'performance-mobile',
   'e2e-functional',
   'e2e-visual-chromium',
   'gitleaks',
@@ -219,9 +220,9 @@ describe('every ci.yml run step has a counterpart', () => {
       ['build', 'Per-route JS budget gate'],
       ['test', 'Dependency vulnerability audit'],
       ['test', 'Mutation runner canary (Stryker must kill mutants in a known file)'],
-      ['performance', 'Lighthouse CI (desktop)'],
-      ['performance', 'Lighthouse CI (mobile)'],
-      ['performance', 'axe-core a11y scan'],
+      ['performance-desktop', 'Lighthouse CI (desktop)'],
+      ['performance-mobile', 'Lighthouse CI (mobile)'],
+      ['performance-mobile', 'axe-core a11y scan'],
     ] as const) {
       const run = ciRuns(job).find((step) => step.name === name)?.run;
       expect(run, `${job}/${name}`).toBeDefined();
@@ -265,11 +266,17 @@ describe('stage commands', () => {
   });
 
   it('serves the build with the env CI gives the preview server, on the port it was given', () => {
-    const startStep = (ci.jobs.performance?.steps ?? []).find(
-      (step) => step.name === 'Start preview server',
-    );
-    expect(startStep?.run).toBe('pnpm start > /tmp/server-perf.log 2>&1 &');
-    expect(SERVER.command).toEqual({ file: 'pnpm', args: ['start'], env: startStep?.env });
+    const legs: [string, string][] = [
+      ['performance-desktop', '/tmp/server-perf-desktop.log'],
+      ['performance-mobile', '/tmp/server-perf-mobile.log'],
+    ];
+    for (const [job, log] of legs) {
+      const startStep = (ci.jobs[job]?.steps ?? []).find(
+        (step) => step.name === 'Start preview server',
+      );
+      expect(startStep?.run).toBe(`pnpm start > ${log} 2>&1 &`);
+      expect(SERVER.command).toEqual({ file: 'pnpm', args: ['start'], env: startStep?.env });
+    }
     expect(SERVER.portEnv).toBe('PORT');
   });
 

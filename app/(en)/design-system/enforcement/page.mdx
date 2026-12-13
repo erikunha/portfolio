@@ -76,6 +76,6 @@ directories have no CSS Modules.
 5. Add the page to `DS_NAV_GROUPS` in `_components/ds-nav.ts` and to both Lighthouse configs; `__tests__/design-system-route-coverage.test.ts` fails when a page is missing from the menu, the sitemap or either config.
 6. Add a local Darwin visual baseline in `tests/e2e/design-system-components.spec.ts`. CI ignores this spec; page-section snapshots and co-located component behavior tests have separate coverage.
 
-`quality-fast` runs the contrast and component docs checks. The `performance` job runs
-Lighthouse and axe; PRs enter it when the app change filter matches. `app/` and
+`quality-fast` runs the contrast and component docs checks. The `performance-desktop` job runs
+desktop Lighthouse and `performance-mobile` runs mobile Lighthouse and axe; PRs enter them when the app change filter matches. `app/` and
 `design-system/` changes match that filter. See `scripts/ci/detect-changes-paths.ts`.

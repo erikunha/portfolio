@@ -1,5 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
+import { NOT_RUN, serviceDriftProblems } from '../ci/ci-full-stages';
 import { parseWorkflow } from '../ci/ci-workflow';
 
 const ci = parseWorkflow(readFileSync(`${process.cwd()}/.github/workflows/ci.yml`, 'utf8'));
@@ -204,5 +205,49 @@ describe('parseWorkflow local composite actions', () => {
       'jobs:\n  a:\n    steps:\n      - uses: ./.github/actions/setup\n        if: always()\n';
     expect(() => parseWorkflow(withIf, loadAction)).toThrow(/"if"/);
     expect(() => parseWorkflow(caller(), () => 'runs:\n  using: node24\n')).toThrow(/composite/);
+  });
+});
+
+describe('the ci:full drift guard reads the services of a job', () => {
+  const contactRedis = (image: string, port: string) =>
+    parseWorkflow(
+      `jobs:\n  contact-redis:\n    services:\n      redis:\n        image: ${image}\n        ports:\n          - ${port}\n    steps: []\n`,
+    );
+
+  it('finds no drift between the real ci.yml services and what ci:full tells the user to start', () => {
+    expect(Object.values(ci.jobs).some((job) => Object.keys(job.services).length > 0)).toBe(true);
+    expect(serviceDriftProblems(ci, NOT_RUN)).toEqual([]);
+  });
+
+  it('names the image and the port the contact-redis job starts', () => {
+    const service = ci.jobs['contact-redis']?.services.redis;
+    const declared = NOT_RUN.find((entry) => entry.job === 'contact-redis');
+    expect(declared?.reason).toContain(service?.image);
+    for (const port of service?.ports ?? []) expect(declared?.reason).toContain(port);
+  });
+
+  it('reports a service image that moved to another tag', () => {
+    expect(serviceDriftProblems(contactRedis('redis:8-alpine', '6379:6379'), NOT_RUN)).toEqual([
+      expect.stringContaining('redis:8-alpine'),
+    ]);
+  });
+
+  it('reports a service port that moved', () => {
+    expect(serviceDriftProblems(contactRedis('redis:7-alpine', '6380:6379'), NOT_RUN)).toEqual([
+      expect.stringContaining('6380:6379'),
+    ]);
+  });
+
+  it('reports a job with services that ci:full neither runs nor declares not-run', () => {
+    expect(serviceDriftProblems(contactRedis('redis:7-alpine', '6379:6379'), [])).toEqual([
+      expect.stringContaining('contact-redis'),
+    ]);
+  });
+
+  it('accepts a job whose declared reason names every service image and port', () => {
+    const declared = [
+      { id: 'contact-redis', job: 'contact-redis', reason: 'start redis:8-alpine on 6380:6379' },
+    ];
+    expect(serviceDriftProblems(contactRedis('redis:8-alpine', '6380:6379'), declared)).toEqual([]);
   });
 });

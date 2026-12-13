@@ -63,7 +63,8 @@ const ALWAYS = [
   'semgrep',
   'gitleaks',
 ];
-const EXPENSIVE = ['performance', 'e2e-functional', 'e2e-visual-chromium'];
+const PERFORMANCE = ['performance', 'performance-desktop', 'performance-mobile'];
+const EXPENSIVE = [...PERFORMANCE, 'e2e-functional', 'e2e-visual-chromium'];
 const CONTACT_REDIS = 'contact-redis';
 
 const SCENARIOS: Record<string, { scenario: Scenario; runs: string[] }> = {
@@ -85,7 +86,7 @@ const SCENARIOS: Record<string, { scenario: Scenario; runs: string[] }> = {
       ui: 'false',
       contact: 'false',
     },
-    runs: [...ALWAYS, 'dependency-review', 'coverage-comment', 'performance', 'e2e-functional'],
+    runs: [...ALWAYS, 'dependency-review', 'coverage-comment', ...PERFORMANCE, 'e2e-functional'],
   },
   'pull request with ui only': {
     scenario: {
@@ -450,7 +451,7 @@ describe.concurrent('ci-gate verdict', { timeout: SUBPROCESS_TEST_TIMEOUT_MS }, 
     );
   });
 
-  it('blocks a pull request with app and ui true that skipped all three expensive jobs, naming each', async () => {
+  it('blocks a pull request with app and ui true that skipped every expensive job, naming each', async () => {
     let needs = realisticNeeds(SAME_REPO_APP_UI);
     for (const job of EXPENSIVE) needs = withResult(needs, job, 'skipped');
     const run = await runGate(SAME_REPO_APP_UI, needs);
