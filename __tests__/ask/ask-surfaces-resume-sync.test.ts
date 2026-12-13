@@ -64,6 +64,12 @@ const publishedTextSurfaces = (): Array<[string, string]> => {
 };
 
 describe('the ask prompt states the Raylu scope the CV states', () => {
+  it('names the Raylu list screens stack', () => {
+    expect(RAYLU_SCREENS_CLAIM).toBe(
+      'rebuilt the four main list screens investors work in, in Next.js, React and TypeScript on TanStack Table and Query, over Fastify, TypeORM and PostgreSQL',
+    );
+  });
+
   it('claims the Raylu work the CV summary claims, and nothing wider', () => {
     expect(
       cvDocument[SITE_LOCALE.en].summary,
