@@ -1,3 +1,6 @@
+import { askCostRange } from '../../content/ask-eval-runs';
+import { SITE_LOCALE } from '../../content/site-locale';
+
 export const AI_ENGINEERING_LINES: readonly string[] = [
   'Builds LLM systems and the evaluation that decides whether they are safe to ship:',
   '',
@@ -11,7 +14,7 @@ export const AI_ENGINEERING_LINES: readonly string[] = [
   '  around traps, each answer fenced per call so it cannot instruct its grader, correctness gated',
   '  at 0.9 and jailbreak resistance gated at 1.0',
   '- Model migration gated on evals: the endpoint moved to a newer model only after its CI eval',
-  '  passed, with cost per answer down from about $0.003 to about $0.0004',
+  `  passed, with cost per answer down from ${askCostRange(SITE_LOCALE.en)}`,
   '- Daily work in Claude Code and Codex, authoring the skills, guard policies and lifecycle hooks',
   '  they run under',
   '- MCP server on this site exposing get_profile and ask_erik',

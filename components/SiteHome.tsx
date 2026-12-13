@@ -1,6 +1,7 @@
 import '@/app/css/home.css';
 import { ErrorBoundary } from '@/components/ErrorBoundary';
 import { PageMain } from '@/components/PageMain';
+import { ProfilePageJsonLd } from '@/components/ProfilePageJsonLd';
 import { SiteShell } from '@/components/SiteShell';
 import { About } from '@/components/sections/About';
 import { AiMetricsSection } from '@/components/sections/AiMetricsSection';
@@ -12,13 +13,16 @@ import { Hero } from '@/components/sections/Hero';
 import { HottestTakesSection } from '@/components/sections/HottestTakesSection';
 import { ProjectsSection } from '@/components/sections/ProjectsSection';
 import { ShellSection } from '@/components/sections/ShellSection';
+import { homeJsonLdByLocale } from '@/content/reading-views';
 import { localizedPath, type SiteLocale } from '@/content/site-locale';
 
 const HOME_PATH = '/';
 
 export function SiteHome({ locale }: { locale: SiteLocale }) {
+  const route = localizedPath(locale, HOME_PATH);
   return (
-    <SiteShell locale={locale} route={localizedPath(locale, HOME_PATH)}>
+    <SiteShell locale={locale} route={route}>
+      <ProfilePageJsonLd node={homeJsonLdByLocale[locale]} route={route} />
       <PageMain>
         <ErrorBoundary locale={locale}>
           <Hero locale={locale} />

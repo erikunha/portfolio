@@ -1,4 +1,11 @@
 import { z } from 'zod';
+import {
+  askCostRange,
+  askEvalFigures,
+  askEvalScored,
+  LATEST_CI_EVAL_RUN,
+  MIGRATION_CI_EVAL_RUN,
+} from './ask-eval-runs';
 import { communityEvent } from './community';
 import { credentials } from './credentials';
 import { education } from './education';
@@ -39,8 +46,13 @@ const PROTOCOL_PATTERN = /^https?:\/\//;
 const TERMINAL_PUNCTUATION_PATTERN = /[.!?]$/;
 const FRAGMENT_SEPARATOR_PATTERN = /;\s+/;
 const STACK_SEPARATOR = ' · ';
+const TITLE_SEPARATOR = ' · ';
+const HOME_PATH = '/';
 const SUMMARY_PROJECT_COUNT = 3;
 const WORD_SEPARATOR = '_';
+
+const pageTitleWith = (presentation: { title: string }, page: string) =>
+  [profile.displayName, page, presentation.title].join(TITLE_SEPARATOR);
 
 const readingViewsFor = (locale: SiteLocale): ReadingViews => {
   const pt = locale === SITE_LOCALE.pt;
@@ -57,7 +69,7 @@ const readingViewsFor = (locale: SiteLocale): ReadingViews => {
     },
     cv: {
       path: localizedPath(locale, READING_PATHS.cv),
-      title: pt ? `Currículo · ${profile.displayName}` : `CV · ${profile.displayName}`,
+      title: pageTitleWith(presentation, pt ? 'Currículo' : 'CV'),
       description: pt
         ? `${profile.displayName}, ${presentation.title}. Currículo legível e imprimível.`
         : `${profile.displayName}, ${profile.title}. Readable, printable CV.`,
@@ -88,7 +100,7 @@ const readingViewsFor = (locale: SiteLocale): ReadingViews => {
     },
     summary: {
       path: localizedPath(locale, READING_PATHS.summary),
-      title: pt ? `Resumo de 30s · ${profile.displayName}` : `30s summary · ${profile.displayName}`,
+      title: pageTitleWith(presentation, pt ? 'Resumo de 30s' : '30s summary'),
       description: pt
         ? `${profile.displayName}, ${presentation.title}. Números, projetos, stack e contato em uma tela.`
         : `${profile.displayName}, ${profile.title}. Stats, projects, stack and contact on one screen.`,
@@ -139,8 +151,8 @@ const badgeOf = (locale: SiteLocale, key: string): string => {
 };
 
 const RESUME_SUMMARY: Record<SiteLocale, string> = {
-  [SITE_LOCALE.en]: `Software engineer with ${YEARS_OF_EXPERIENCE_LABEL} of production software in payments, retail and banking, from Node.js, Python, PostgreSQL and MongoDB backends to Next.js and Angular frontends, now building LLM systems and the evals that decide whether they ship. At Raylu, an AI deal origination platform used by ${FUNDS_PHRASE}, I ${RAYLU_SCREENS_CLAIM}; one filter fix took an owner's matches from 14 to the correct 75. At Betsson I built the cashier platform behind ${PROFILE_FACT.txPerYear} transactions a year across 15+ regulated jurisdictions, with recovery paths for failed steps. On my own site, a live LLM endpoint moved to a newer model only after its CI eval passed, which cut the cost per answer from about $0.003 to about $0.0004; the latest run (2026-12-08) scored 94 of 99 answers correct and 16 of 16 jailbreaks refused.`,
-  [SITE_LOCALE.pt]: `Engenheiro de software com mais de ${YEARS_OF_EXPERIENCE} anos de software em produção em pagamentos, varejo e bancos, de backends em Node.js, Python, PostgreSQL e MongoDB a frontends em Next.js e Angular, hoje construindo sistemas com LLMs e as avaliações que decidem se eles vão para produção. Na Raylu, plataforma de originação de negócios com IA usada por mais de ${FUNDS_SERVED} fundos com US$ ${ASSETS_UNDER_MANAGEMENT_BILLIONS}B+ em ativos, ${RAYLU_SCREENS_CLAIM_PT}; uma correção de filtro levou as correspondências de um proprietário de 14 para os 75 corretos. Na Betsson, construí a plataforma de cashier por onde passam ${PROFILE_FACT.txPerYear} transações por ano em mais de 15 jurisdições reguladas, com caminhos de recuperação para etapas que falham. No meu próprio site, um endpoint de LLM no ar só migrou para um modelo mais novo depois que a avaliação no CI passou, o que levou o custo por resposta de cerca de US$ 0,003 para cerca de US$ 0,0004; a rodada mais recente (2026-12-08) teve 94 de 99 respostas corretas e 16 de 16 jailbreaks recusados.`,
+  [SITE_LOCALE.en]: `Software engineer with ${YEARS_OF_EXPERIENCE_LABEL} of production software in payments, retail and banking, from Node.js, Python, PostgreSQL and MongoDB backends to Next.js and Angular frontends, now building LLM systems and the evals that decide whether they ship. At Raylu, an AI deal origination platform used by ${FUNDS_PHRASE}, I ${RAYLU_SCREENS_CLAIM}; one filter fix took an owner's matches from 14 to the correct 75. At Betsson I built the cashier platform behind ${PROFILE_FACT.txPerYear} transactions a year across 15+ regulated jurisdictions, with recovery paths for failed steps. On my own site, a live LLM endpoint moved to a newer model only after its CI eval passed (${askEvalFigures(SITE_LOCALE.en, MIGRATION_CI_EVAL_RUN)}), which cut the cost per answer from ${askCostRange(SITE_LOCALE.en)}; the latest CI run (${LATEST_CI_EVAL_RUN.date}) ${askEvalScored(SITE_LOCALE.en, LATEST_CI_EVAL_RUN)}.`,
+  [SITE_LOCALE.pt]: `Engenheiro de software com mais de ${YEARS_OF_EXPERIENCE} anos de software em produção em pagamentos, varejo e bancos, de backends em Node.js, Python, PostgreSQL e MongoDB a frontends em Next.js e Angular, hoje construindo sistemas com LLMs e as avaliações que decidem se eles vão para produção. Na Raylu, plataforma de originação de negócios com IA usada por mais de ${FUNDS_SERVED} fundos com US$ ${ASSETS_UNDER_MANAGEMENT_BILLIONS}B+ em ativos, ${RAYLU_SCREENS_CLAIM_PT}; uma correção de filtro levou as correspondências de um proprietário de 14 para os 75 corretos. Na Betsson, construí a plataforma de cashier por onde passam ${PROFILE_FACT.txPerYear} transações por ano em mais de 15 jurisdições reguladas, com caminhos de recuperação para etapas que falham. No meu próprio site, um endpoint de LLM no ar só migrou para um modelo mais novo depois que a avaliação no CI passou (${askEvalFigures(SITE_LOCALE.pt, MIGRATION_CI_EVAL_RUN)}), o que levou o custo por resposta de ${askCostRange(SITE_LOCALE.pt)}; a rodada de CI mais recente (${LATEST_CI_EVAL_RUN.date}) ${askEvalScored(SITE_LOCALE.pt, LATEST_CI_EVAL_RUN)}.`,
 };
 
 type CvSkillGroup = { label: string; items: string[] };
@@ -472,12 +484,16 @@ const ProfilePageJsonLdSchema = CvJsonLdSchema.extend({
   mainEntity: CvJsonLdSchema.shape.mainEntity.extend({ '@id': z.url(), image: z.url() }),
 });
 
-const cvJsonLdFor = (locale: SiteLocale) =>
+export type ProfilePageJsonLdNode = z.infer<typeof ProfilePageJsonLdSchema>;
+
+const pageUrl = (path: string) => (path === HOME_PATH ? social.site : `${social.site}${path}`);
+
+const profilePageJsonLdFor = (locale: SiteLocale, path: string, name: string) =>
   ProfilePageJsonLdSchema.parse({
     '@context': 'https://schema.org',
     '@type': PROFILE_PAGE_TYPE,
-    url: `${social.site}${readingViews[locale].cv.path}`,
-    name: readingViews[locale].cv.title,
+    url: pageUrl(path),
+    name,
     inLanguage: SITE_HTML_LANG[locale],
     mainEntity: {
       '@type': 'Person',
@@ -495,9 +511,24 @@ const cvJsonLdFor = (locale: SiteLocale) =>
     },
   });
 
+const cvJsonLdFor = (locale: SiteLocale) =>
+  profilePageJsonLdFor(locale, readingViews[locale].cv.path, readingViews[locale].cv.title);
+
+const homeJsonLdFor = (locale: SiteLocale) =>
+  profilePageJsonLdFor(
+    locale,
+    localizedPath(locale, HOME_PATH),
+    profilePresentation[locale].pageTitle,
+  );
+
 export const cvJsonLdByLocale: Record<SiteLocale, ReturnType<typeof cvJsonLdFor>> = {
   [SITE_LOCALE.en]: cvJsonLdFor(SITE_LOCALE.en),
   [SITE_LOCALE.pt]: cvJsonLdFor(SITE_LOCALE.pt),
 };
 
 export const cvJsonLd = cvJsonLdByLocale[SITE_LOCALE.en];
+
+export const homeJsonLdByLocale: Record<SiteLocale, ProfilePageJsonLdNode> = {
+  [SITE_LOCALE.en]: homeJsonLdFor(SITE_LOCALE.en),
+  [SITE_LOCALE.pt]: homeJsonLdFor(SITE_LOCALE.pt),
+};

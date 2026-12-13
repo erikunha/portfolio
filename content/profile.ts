@@ -31,9 +31,9 @@ export const RAYLU_FRONTEND_SCOPE =
   "the frontend platform behind a private-markets product's data-dense pages";
 export const RAYLU_BUILT_CLAIM = `built, with one other engineer, ${RAYLU_FRONTEND_SCOPE}`;
 export const RAYLU_SCREENS_CLAIM =
-  'rebuilt the four main list screens investors work in, with the Fastify, TypeORM and PostgreSQL changes behind them';
+  'rebuilt the four main list screens investors work in, in Next.js, React and TypeScript on TanStack Table and Query, over Fastify, TypeORM and PostgreSQL';
 export const RAYLU_SCREENS_CLAIM_PT =
-  'reconstruí as quatro principais telas de listagem em que os investidores trabalham, com as mudanças em Fastify, TypeORM e PostgreSQL por trás delas';
+  'reconstruí as quatro principais telas de listagem em que os investidores trabalham, em Next.js, React e TypeScript com TanStack Table e Query, sobre Fastify, TypeORM e PostgreSQL';
 
 const profileFields = ProfileSchema.parse({
   fullName: 'Erik Henrique Alves Cunha',
