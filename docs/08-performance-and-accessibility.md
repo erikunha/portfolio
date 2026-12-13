@@ -10,14 +10,14 @@
 | INP target (not asserted by LHCI)                        | < 200ms   | < 200ms   |
 | CLS                                                      | < 0.05    | < 0.05    |
 | TBT                                                      | < 200ms   | < 400ms   |
-| JS gzipped / route, first-load total                     | ≤ 164.2KB | ≤ 164.2KB |
+| JS gzipped / route, first-load total                     | ≤ 165.4KB | ≤ 165.4KB |
 | JS gzipped, app-owned allowance (reported, not asserted) | ≤ 32.8KB  | ≤ 32.8KB  |
 | Lighthouse Perf                                          | ≥ 95      | ≥ 90      |
 | Lighthouse A11y                                          | = 100     | = 100     |
 | Lighthouse Best Practices                                | ≥ 95      | ≥ 95      |
 | Lighthouse SEO                                           | = 100     | = 100     |
 
-See `lighthouserc.json` + `.mobile.json`, `scripts/gates/check-route-js.ts`, and `scripts/gates/check-bundle-size.ts` for enforcement. The app-owned row reports total JS minus the measured 131.4KB framework floor. The script stores that floor as a constant and rejects a lightest route more than 2KB below it. Re-measure the baseline when framework changes make it stale. The 164.2KB total preserves 32.8KB of app-owned allowance. `bundle-check` adds the exact gzip bytes of every client chunk (copies count, no per-chunk rounding) and cannot detect per-route regressions.
+See `lighthouserc.json` + `.mobile.json`, `scripts/gates/check-route-js.ts`, and `scripts/gates/check-bundle-size.ts` for enforcement. The app-owned row reports total JS minus the measured 132.6KB framework floor. The script stores that floor as a constant and rejects a lightest route more than 2KB below it. Re-measure the baseline when framework changes make it stale. The 165.4KB total preserves 32.8KB of app-owned allowance. `bundle-check` adds the exact gzip bytes of every client chunk (copies count, no per-chunk rounding) and cannot detect per-route regressions.
 
 ## Rendering techniques that support LCP
 
