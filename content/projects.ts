@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { askCostStat } from './ask-eval-runs';
 import { companyLinkCopy } from './company-link';
 import { type Project, ProjectSchema } from './schemas';
 import { SITE_LOCALE, type SiteLocale } from './site-locale';
@@ -65,7 +66,7 @@ const projectsFor = (locale: SiteLocale): Project[] => {
           { label: pt ? 'GATE JAILBREAK' : 'JAILBREAK GATE', value: pt ? '1,0' : '1.0' },
           {
             label: pt ? 'CUSTO / RESPOSTA' : 'COST / ANSWER',
-            value: pt ? '~US$ 0,003 → ~US$ 0,0004' : '~$0.003 → ~$0.0004',
+            value: askCostStat(locale),
           },
         ],
       },

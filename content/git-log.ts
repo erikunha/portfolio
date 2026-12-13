@@ -33,7 +33,7 @@ const gitLogFor = (locale: SiteLocale): GitCommit[] => {
       domain: profilePresentation[locale].employerContext,
       body: [
         pt
-          ? `buscava escala de produto AI-native; reconstruiu as quatro principais telas de listagem em que os investidores trabalham, com as mudanças em Fastify, TypeORM e PostgreSQL por trás delas, para mais de ${FUNDS_SERVED} fundos com US$ ${ASSETS_UNDER_MANAGEMENT_BILLIONS}B+ em ativos; uma correção de filtro levou as correspondências de um proprietário de 14 para os 75 corretos.`
+          ? `buscava escala de produto AI-native; reconstruiu as quatro principais telas de listagem em que os investidores trabalham, em Next.js, React e TypeScript com TanStack Table e Query, sobre Fastify, TypeORM e PostgreSQL, para mais de ${FUNDS_SERVED} fundos com US$ ${ASSETS_UNDER_MANAGEMENT_BILLIONS}B+ em ativos; uma correção de filtro levou as correspondências de um proprietário de 14 para os 75 corretos.`
           : `wanted AI-native product scale; ${RAYLU_SCREENS_CLAIM}, for ${FUNDS_PHRASE}; one filter fix took an owner's matches from 14 to the correct 75.`,
       ],
     },

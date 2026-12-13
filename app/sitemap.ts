@@ -1,18 +1,12 @@
 import type { MetadataRoute } from 'next';
 import { absoluteLanguages, absoluteUrl, type HreflangInput } from '@/app/_lib/build-metadata';
 import { LINKS_HREFLANG } from '@/app/_lib/links-metadata';
-import lastModifiedLedger from '@/app/_lib/sitemap-lastmod.json';
+import { lastModifiedOf } from '@/app/_lib/route-last-modified';
 import { DS_ROUTES } from '@/app/(en)/design-system/_components/ds-nav';
 import { social } from '@/content/social';
 
 function sitemapUrl(path: string): string {
   return path === '/' ? social.site : absoluteUrl(path);
-}
-
-const lastModifiedByRoute: Readonly<Record<string, { lastModified: string }>> = lastModifiedLedger;
-
-function lastModifiedOf(route: string): string | undefined {
-  return lastModifiedByRoute[route]?.lastModified;
 }
 
 function languageLinks(input: HreflangInput): Record<string, string> {

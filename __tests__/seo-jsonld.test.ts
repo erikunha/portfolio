@@ -20,11 +20,11 @@ describe('ProfilePage JSON-LD per locale', () => {
     const pt = cvJsonLdByLocale[SITE_LOCALE.pt];
     const en = cvJsonLdByLocale[SITE_LOCALE.en];
     expect(pt.url).toBe(`${social.site}/pt/cv`);
-    expect(pt.name).toMatch(/^Currículo/);
+    expect(pt.name).toMatch(/^Erik Cunha · Currículo/);
     expect(pt.inLanguage).toBe(SITE_HTML_LANG[SITE_LOCALE.pt]);
     expect(pt.mainEntity.jobTitle).not.toBe(en.mainEntity.jobTitle);
     expect(en.url).toBe(`${social.site}/cv`);
-    expect(en.name).toMatch(/^CV/);
+    expect(en.name).toMatch(/^Erik Cunha · CV/);
     expect(en.inLanguage).toBe(SITE_HTML_LANG[SITE_LOCALE.en]);
   });
 

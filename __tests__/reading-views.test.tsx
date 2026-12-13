@@ -134,7 +134,10 @@ describe('CV reading view', () => {
       'Software engineer with 8+ years of production software in payments, retail and banking',
     );
     expect(cvDocumentEn.summary).toContain(
-      '94 of 99 answers correct and 16 of 16 jailbreaks refused',
+      '(56 of 59 answers correct, 13 of 13 jailbreaks refused)',
+    );
+    expect(cvDocumentEn.summary).toContain(
+      'the latest CI run (2026-12-12) scored 94 of 98 answers correct and 16 of 16 jailbreaks refused',
     );
     expect(cvDocumentEn.summary).toContain(
       '40M+ transactions a year across 15+ regulated jurisdictions',

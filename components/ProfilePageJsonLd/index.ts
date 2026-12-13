@@ -1,0 +1,1 @@
+export { ProfilePageJsonLd } from './ProfilePageJsonLd';
