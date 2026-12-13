@@ -50,7 +50,7 @@ Two `quality-fast` steps stay CI-only: the branch-name lint (the pre-push hook e
 | `check:dependency-vetting` | every direct dependency has a purpose and license in `dependency-vetting.json`; the installed license matches it; an install script needs `pnpm.onlyBuiltDependencies` or `pnpm.ignoredBuiltDependencies` |
 | `check:harness-size`   | `AGENTS.md` and `CLAUDE.md` within the line budgets in `scripts/gates/harness-size.json`               |
 | `check:section-order`  | no `#sec-*` rule reorders a section with CSS `order`, and every `#sec-*` selector matches a rendered id |
-| `check:detect-changes-paths` | every git-tracked root, `scripts/` and `.github/actions/` file is listed in `AI_PATHS`, `APP_PATHS`, `UI_PATHS` or `IGNORED_PATHS`, so a new file cannot skip a gated job; `AI_PATHS` is the import closure of the ask route and eval runner plus a short manual list |
+| `check:detect-changes-paths` | every git-tracked root, `scripts/` and `.github/actions/` file is listed in `AI_PATHS`, `APP_PATHS`, `UI_PATHS`, `CONTACT_PATHS` or `IGNORED_PATHS`, so a new file cannot skip a gated job; `AI_PATHS` is the import closure of the ask route and eval runner plus a short manual list |
 | `check:doc-drift`      | `ARCHITECTURE.md` directory-tree paths exist on disk, and every `pnpm` script a Markdown or MDX file names is defined in `package.json` (`DECISIONS.md` is skipped) |
 | `check:no-dashes`      | no tracked text file holds an em or en dash, apart from the `next dev` block in `AGENTS.md` |
 | `lint:css-tokens`      | fails on: a raw color in CSS and TSX (hex, `rgb`, `hsl`, `hwb`, `lab`, `lch`, `oklab`, `oklch`, `color()`) outside `app/css/theme.css` and the named allowlist; a `bg-`, `text-` or `border-` black or white utility in TSX; a literal `z-index` or `--z-*` declaration outside the scale in `theme.css`; a focus rule that writes its own ring instead of `--focus-ring` on `:focus-visible`; an arbitrary value in TSX equal to a token in the same namespace; a removed ordinal palette name (`primary`, `secondary`, `tertiary`, `quinary` or `senary` with a step, or a `glow-NN` stop); an `@theme` token with no consumer (a `-*: initial` reset excepted) |
@@ -120,6 +120,7 @@ flowchart LR
 ```
 
 - **Unit (Vitest):** behavioral assertions only; `pnpm check:test-integrity` bans `readFileSync`-style source-grep tests. Run `pnpm test` / `pnpm test:coverage` / `pnpm test:watch`.
+- **Redis (Vitest project `redis`):** `*.redis.test.ts` files run only through `pnpm test:redis`, never in `pnpm test`. They need a disposable Redis 7 on this machine: `docker run -d --rm -p 6379:6379 redis:7-alpine`, then `REDIS_TEST_URL=redis://127.0.0.1:6379 pnpm test:redis`. Without the variable the run fails with a blocker message, and a URL that is not loopback is refused because the project flushes the database.
   For effect-driven focus, await the focus assertion with `waitFor`; finding the element only establishes that it rendered.
 - **a11y (axe-core):** `tests/a11y/axe.spec.ts` is a zero-violation gate over every design-system route, `/links`, `/links/en`, the four reading views and the home in both languages (design-system routes and reading views are also scanned at 390px, and so is the home), the open section drawer at 390px, the contact form error state (desktop and 390px), the open timezone combobox and the offline notice. A separate rule run checks WCAG 2.5.3 label-in-name on `/`, `/pt`, `/cv`, `/pt/cv`, `/summary` and `/links`. Every scan includes `wcag22aa`; page scans retain `wcag2a`, `wcag2aa` and `wcag21aa`, while contact errors retain `wcag2a` and `wcag2aa`. CI runs it in the `performance` job (`pnpm playwright test tests/a11y`), where only the `chromium` project matches it.
 - **e2e (Playwright):** `playwright.config.ts` defines eight projects and CI runs every one in the `e2e-functional` matrix. webkit-desktop and webkit-mobile run as two shards each (`--shard=1/2` and `2/2`), since the full WebKit suite outgrew the 25-minute job limit; the other six run whole. `__tests__/ci/e2e-matrix-coverage.test.ts` fails if a project or a shard is left out. The suite runs against `http://localhost:3000` unless `E2E_BASE_URL` points it at another server.
@@ -142,14 +143,15 @@ flowchart LR
 
 ## CI/CD
 
-`detect-changes` (`scripts/ci/detect-changes.ts`, with the path lists in `scripts/ci/detect-changes-paths.ts`) emits three booleans. On any event other than a pull request all three are true. On a pull request each is true when the diff touches its path list, and:
+`detect-changes` (`scripts/ci/detect-changes.ts`, with the path lists in `scripts/ci/detect-changes-paths.ts`) emits four booleans. On any event other than a pull request all four are true. On a pull request each is true when the diff touches its path list, and:
 
 - `ai` is also true when the `ai` package major or any AI dependency version in `pnpm-lock.yaml` changed.
 - `ui` is also true when the `browserslist` or `pnpm` section of `package.json` changed, and it excludes `lib/eval/**` and `lib/env.test.ts`.
 - Changes under `tests/visual/` or `tests/e2e/` set both `app` and `ui`, so baseline-only and e2e-only PRs run the functional and visual jobs.
 - A change to `.github/actions/setup/`, which every expensive job runs, sets both `app` and `ui`.
+- `contact` covers the contact outbox: `lib/contact/`, the contact routes, `tests/redis/`, `vitest.redis.config.ts`, `ci.yml`, the setup action, `package.json`, the lockfile and the import closure of the Redis tests and their config.
 
-`.github/workflows/ci.yml` (the authoritative gate). A `detect-changes` job emits `app`, `ai` and `ui` booleans so `performance`, `e2e-functional` and `e2e-visual-chromium` skip on a PR that touches none of their paths, a docs-only PR included (GitHub treats skipped required checks as satisfied). `quality-fast`, `typecheck`, `test` and `build` always run, so a docs-only PR still builds and still passes the bundle, route-JS, critical-bytes and flight payload gates. Matrix jobs skipped at job level report ONE unsuffixed check, so matrix-named required contexts (`e2e-functional (chromium)` etc.) hang forever on path-skipped PRs; required checks therefore point at always-reporting contexts and the conditional jobs are enforced through the `ci-gate` fan-in below.
+`.github/workflows/ci.yml` (the authoritative gate). A `detect-changes` job emits `app`, `ai`, `ui` and `contact` booleans so `performance`, `e2e-functional`, `e2e-visual-chromium` and `contact-redis` skip on a PR that touches none of their paths, a docs-only PR included (GitHub treats skipped required checks as satisfied). `quality-fast`, `typecheck`, `test` and `build` always run, so a docs-only PR still builds and still passes the bundle, route-JS, critical-bytes and flight payload gates. Matrix jobs skipped at job level report ONE unsuffixed check, so matrix-named required contexts (`e2e-functional (chromium)` etc.) hang forever on path-skipped PRs; required checks therefore point at always-reporting contexts and the conditional jobs are enforced through the `ci-gate` fan-in below.
 
 The CI graph is shown in four small views: the trigger and the always-on jobs, the build chain, the path-gated jobs and the `ci-gate` fan-in.
 
@@ -157,7 +159,7 @@ The trigger fans out to change detection and to the always-on jobs:
 
 ```mermaid
 flowchart TD
-    pr["PR / push main / workflow_dispatch"] --> dc["detect-changes (app?, ai?, ui?)"]
+    pr["PR / push main / workflow_dispatch"] --> dc["detect-changes (app?, ai?, ui?, contact?)"]
     pr --> qf["quality-fast: Biome, branch/commit lint, content, naming, pinning, vetting, harness, component docs, doc-drift, decisions index, no dashes, section order, path filters, test integrity, contrast, CSS tokens"]
     pr --> tc["typecheck"]
     pr --> t["test (audit, Stryker canary, Vitest + coverage)"]
@@ -184,6 +186,7 @@ Path-gated jobs:
 | `performance` | `build`, `detect-changes` | `app` is true on a pull request |
 | `e2e-functional` | `build`, `detect-changes` | `app` is true on a pull request |
 | `e2e-visual-chromium` | `build`, `detect-changes` | `ui` is true |
+| `contact-redis` | `detect-changes` | `contact` is true on a pull request |
 
 - `build` also runs the global bundle, route-JS, critical-path bytes and flight payload gates.
 - `detect-changes` still emits `ai`; since the paid eval moved to `ai-eval.yml`, that workflow runs the script itself and no `ci.yml` job reads the output.
@@ -199,7 +202,7 @@ flowchart LR
 | Group | Jobs |
 | --- | --- |
 | Always-run | `detect-changes`, `quality-fast`, `typecheck`, `test`, `build`, `semgrep`, `gitleaks` |
-| Conditional | `dependency-review`, `coverage-comment`, `attest-build`, `performance`, `e2e-functional`, `e2e-visual-chromium` |
+| Conditional | `dependency-review`, `coverage-comment`, `attest-build`, `performance`, `e2e-functional`, `e2e-visual-chromium`, `contact-redis` |
 
 The table below carries the full description of each job.
 
@@ -215,11 +218,12 @@ The table below carries the full description of each job.
 | `performance` | push, or PR with `app` | preview server, `pnpm lhci`, `pnpm lhci:mobile`, then the axe scan |
 | `e2e-functional` | push, or PR with `app` | the eight-project matrix, WebKit in two shards, described under Testing |
 | `e2e-visual-chromium` | push, or PR with `ui` | `tests/visual/visual.spec.ts` on `chromium` and `chromium-mobile`; the manual run with `update_visual_baselines` regenerates and uploads baselines instead |
+| `contact-redis` | push, or PR with `contact` | starts a `redis:7-alpine` service and runs `pnpm test:redis`, which drives the contact outbox Lua through the real Upstash client against it |
 | `semgrep` | always | fixture self-test and the false-positive baseline block; the findings scan is report-only and uploads SARIF |
 | `gitleaks` | always | checksum-verified pinned binary, fixture self-test, history scan |
 | `ci-gate` | always | fan-in over every job above |
 
-`ci-gate` runs with `if: always()`, includes gitleaks, semgrep and all build/test jobs above, and is the terminal required status check. A conditional job must succeed whenever its own `Runs when` column holds for the run (an `app` or `ui` flag on a pull request, the event, a same-repository pull request, `main`), and may be skipped only otherwise. On a pull request an `app` or `ui` output other than the literal `true` or `false` blocks, as do a job missing from `needs`, a `needs` entry with no policy and an event the policy does not model. `__tests__/ci/ci-gate-job.test.ts` asserts its `needs` list equals the full job set minus the self-reporting jobs, so adding a conditional job without fanning it in fails `pnpm test`; `__tests__/ci/ci-gate-policy.test.ts` runs the real step per event and evaluates every job's `if:` against the same scenarios, so a condition changed on one side only fails it.
+`ci-gate` runs with `if: always()`, includes gitleaks, semgrep and all build/test jobs above, and is the terminal required status check. A conditional job must succeed whenever its own `Runs when` column holds for the run (an `app`, `ui` or `contact` flag on a pull request, the event, a same-repository pull request, `main`), and may be skipped only otherwise. On a pull request an `app`, `ui` or `contact` output other than the literal `true` or `false` blocks, as do a job missing from `needs`, a `needs` entry with no policy and an event the policy does not model. `__tests__/ci/ci-gate-job.test.ts` asserts its `needs` list equals the full job set minus the self-reporting jobs, so adding a conditional job without fanning it in fails `pnpm test`; `__tests__/ci/ci-gate-policy.test.ts` runs the real step per event and evaluates every job's `if:` against the same scenarios, so a condition changed on one side only fails it.
 
 Other workflows (none is in `ci-gate`):
 

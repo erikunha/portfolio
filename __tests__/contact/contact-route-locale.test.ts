@@ -139,8 +139,9 @@ describe('contact API delivery failure', () => {
     vi.doMock('@/lib/contact/delivery', () => ({ sendContactMessage: async () => false }));
     vi.doMock('@/lib/contact/outbox', () => ({
       saveContactMessage: async () => undefined,
-      deleteContactMessage: async () => undefined,
+      discardContactMessageUnlessPending: async () => 'discarded',
       enqueueContact: async () => false,
+      isContactPending: async () => false,
     }));
     const { POST } = await import('@/app/api/contact/route');
     const res = await POST(request(SITE_LOCALE.pt));

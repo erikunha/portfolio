@@ -187,6 +187,36 @@ jobs:
           path: coverage/
           retention-days: 7
 
+  contact-redis:
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+    timeout-minutes: 8
+    concurrency:
+      group: contact-redis-${{ github.ref }}
+      cancel-in-progress: true
+    if: github.event_name != 'pull_request' || needs.detect-changes.outputs.contact == 'true'
+    needs: [detect-changes]
+    services:
+      redis:
+        image: redis:7-alpine
+        ports:
+          - 6379:6379
+        options: >-
+          --health-cmd "redis-cli ping"
+          --health-interval 2s
+          --health-timeout 2s
+          --health-retries 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - uses: ./.github/actions/setup
+
+      - name: Contact outbox scripts against Redis 7
+        env:
+          REDIS_TEST_URL: redis://127.0.0.1:6379
+        run: pnpm test:redis
+
   coverage-comment:
     runs-on: ubuntu-24.04
     if: github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository
@@ -503,6 +533,7 @@ jobs:
       ai: ${{ steps.check.outputs.ai }}
       app: ${{ steps.check.outputs.app }}
       ui: ${{ steps.check.outputs.ui }}
+      contact: ${{ steps.check.outputs.contact }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -598,6 +629,7 @@ jobs:
         quality-fast,
         typecheck,
         test,
+        contact-redis,
         dependency-review,
         coverage-comment,
         build,
@@ -635,6 +667,7 @@ jobs:
             };
             const app = !pullRequest || flag("app");
             const ui = !pullRequest || flag("ui");
+            const contact = !pullRequest || flag("contact");
             const repository = process.env.REPOSITORY ?? "";
             const sameRepository = pullRequest && repository !== "" && process.env.HEAD_REPOSITORY === repository;
             const required = {
@@ -651,6 +684,7 @@ jobs:
               performance: app,
               "e2e-functional": app,
               "e2e-visual-chromium": ui,
+              "contact-redis": contact,
             };
             for (const [job, mustSucceed] of Object.entries(required)) {
               const result = Object.hasOwn(needs, job) ? (needs[job]?.result ?? "missing") : "missing";

@@ -483,6 +483,12 @@ export const NOT_RUN: readonly Exclusion[] = [
     reason: 'decides which jobs a PR runs; ci:full runs every stage whatever changed',
   },
   {
+    id: 'contact-redis',
+    job: 'contact-redis',
+    reason:
+      'needs a disposable Redis 7; start redis:7-alpine and run pnpm test:redis with REDIS_TEST_URL pointing at it',
+  },
+  {
     id: 'dependency-review',
     job: 'dependency-review',
     reason: 'reads the GitHub dependency graph of a pull request',

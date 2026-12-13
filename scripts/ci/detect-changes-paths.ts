@@ -49,6 +49,40 @@ export const AI_PATHS: readonly string[] = [
   ...importClosure(AI_ROOTS, REPOSITORY_ROOT).filter((file) => !coveredByManualPath(file)),
 ];
 
+const CONTACT_REDIS_CONFIG = 'vitest.redis.config.ts';
+const CONTACT_REDIS_TEST_DIRECTORY = 'lib/';
+const CONTACT_REDIS_TEST = /\.redis\.test\.ts$/;
+
+export const CONTACT_MANUAL_PATHS: readonly string[] = [
+  'lib/contact/',
+  'app/api/contact/',
+  'app/api/contact-retry/',
+  'tests/redis/',
+  'tests/mocks/server-only.ts',
+  CONTACT_REDIS_CONFIG,
+  '.github/workflows/ci.yml',
+  '.github/actions/setup/',
+  'package.json',
+  'pnpm-lock.yaml',
+];
+
+export const CONTACT_ROOTS: readonly string[] = [
+  CONTACT_REDIS_CONFIG,
+  ...listFiles(join(REPOSITORY_ROOT, CONTACT_REDIS_TEST_DIRECTORY), {
+    include: CONTACT_REDIS_TEST,
+  }).map((file) => `${CONTACT_REDIS_TEST_DIRECTORY}${file}`),
+];
+
+const coveredByContactManualPath = (file: string): boolean =>
+  CONTACT_MANUAL_PATHS.some((path) => (path.endsWith('/') ? file.startsWith(path) : file === path));
+
+export const CONTACT_PATHS: readonly string[] = [
+  ...CONTACT_MANUAL_PATHS,
+  ...importClosure(CONTACT_ROOTS, REPOSITORY_ROOT).filter(
+    (file) => !coveredByContactManualPath(file),
+  ),
+];
+
 export const APP_PATHS: readonly string[] = [
   'app/',
   'components/',

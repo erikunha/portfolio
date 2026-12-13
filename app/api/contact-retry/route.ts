@@ -5,6 +5,7 @@ import {
   getContactMessage,
   getPendingContactIds,
   incrementContactAttempts,
+  releaseContactAttempt,
   removePendingContact,
 } from '@/lib/contact/outbox';
 import { retryPendingContacts } from '@/lib/contact/retry';
@@ -25,6 +26,7 @@ export async function GET(req: NextRequest): Promise<Response> {
     getMessage: getContactMessage,
     getAttempts: getContactAttempts,
     incrementAttempts: incrementContactAttempts,
+    releaseAttempt: releaseContactAttempt,
     removePending: removePendingContact,
     deliver: sendContactMessage,
     log,

@@ -60,17 +60,18 @@ describe('ci.yml ci-gate fan-in invariants', { timeout: SUBPROCESS_TEST_TIMEOUT_
     REPOSITORY: 'o/r',
     HEAD_REPOSITORY: 'o/r',
   };
-  const NO_APP_OR_UI = { ai: 'false', app: 'false', ui: 'false' };
+  const NO_APP_OR_UI = { ai: 'false', app: 'false', ui: 'false', contact: 'false' };
 
   function runGate(
     results: Record<string, string>,
     event: Record<string, string> = PUSH_TO_MAIN,
+    flags: Record<string, string> = NO_APP_OR_UI,
   ): number {
     const needsJson = JSON.stringify(
       Object.fromEntries(
         Object.entries(results).map(([k, result]) => [
           k,
-          { result, outputs: k === 'detect-changes' ? NO_APP_OR_UI : {} },
+          { result, outputs: k === 'detect-changes' ? flags : {} },
         ]),
       ),
     );
@@ -87,11 +88,21 @@ describe('ci.yml ci-gate fan-in invariants', { timeout: SUBPROCESS_TEST_TIMEOUT_
     expect(runGate(ALL_GREEN)).toBe(0);
   });
 
-  it('passes the jobs a pull request with app and ui false skips by their own condition', () => {
+  it('blocks a pull request with contact true that skipped contact-redis', () => {
+    expect(
+      runGate({ ...ALL_GREEN, 'contact-redis': 'skipped' }, PULL_REQUEST_WITHOUT_APP_OR_UI, {
+        ...NO_APP_OR_UI,
+        contact: 'true',
+      }),
+    ).toBe(1);
+  });
+
+  it('passes the jobs a pull request with app, ui and contact false skips by their own condition', () => {
     expect(
       runGate(
         {
           ...ALL_GREEN,
+          'contact-redis': 'skipped',
           performance: 'skipped',
           'e2e-functional': 'skipped',
           'e2e-visual-chromium': 'skipped',

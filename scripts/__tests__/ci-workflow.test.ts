@@ -64,9 +64,38 @@ describe('parseWorkflow keys', () => {
   });
 
   it('refuses a job key it does not execute, so a new construct fails the drift guard', () => {
-    expect(() => parseWorkflow(job('    services:\n      db: {}\n    steps: []\n'))).toThrow(
-      /services/,
+    expect(() => parseWorkflow(job('    environment: production\n    steps: []\n'))).toThrow(
+      /environment/,
     );
+  });
+
+  it('reads a job service as the image, ports and options it starts', () => {
+    const parsed = parseWorkflow(
+      job(
+        '    services:\n      cache:\n        image: redis:7-alpine\n        ports:\n          - 6379:6379\n        options: --health-cmd ping\n    steps: []\n',
+      ),
+    );
+    expect(parsed.jobs.a?.services).toEqual({
+      cache: { image: 'redis:7-alpine', ports: ['6379:6379'], options: '--health-cmd ping' },
+    });
+    expect(parseWorkflow(job('    steps: []\n')).jobs.a?.services).toEqual({});
+  });
+
+  it('refuses a service key it does not execute and a service with no image', () => {
+    expect(() =>
+      parseWorkflow(
+        job(
+          '    services:\n      cache:\n        image: redis:7-alpine\n        credentials: {}\n    steps: []\n',
+        ),
+      ),
+    ).toThrow(/credentials/);
+    expect(() =>
+      parseWorkflow(job('    services:\n      cache:\n        ports: [6379]\n    steps: []\n')),
+    ).toThrow(/image/);
+  });
+
+  it('reads the Redis 7 service the contact outbox job starts in the real ci.yml', () => {
+    expect(ci.jobs['contact-redis']?.services.redis?.image).toBe('redis:7-alpine');
   });
 
   it('reads a job container as the image and options it runs in, from either form', () => {

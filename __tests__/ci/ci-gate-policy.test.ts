@@ -39,6 +39,7 @@ interface Scenario {
   headRepository?: string;
   app?: string;
   ui?: string;
+  contact?: string;
 }
 
 interface Context {
@@ -63,22 +64,57 @@ const ALWAYS = [
   'gitleaks',
 ];
 const EXPENSIVE = ['performance', 'e2e-functional', 'e2e-visual-chromium'];
+const CONTACT_REDIS = 'contact-redis';
 
 const SCENARIOS: Record<string, { scenario: Scenario; runs: string[] }> = {
   'same-repository pull request with app and ui': {
-    scenario: { event: 'pull_request', ref: PULL_REQUEST_REF, app: 'true', ui: 'true' },
-    runs: [...ALWAYS, 'dependency-review', 'coverage-comment', ...EXPENSIVE],
+    scenario: {
+      event: 'pull_request',
+      ref: PULL_REQUEST_REF,
+      app: 'true',
+      ui: 'true',
+      contact: 'true',
+    },
+    runs: [...ALWAYS, 'dependency-review', 'coverage-comment', ...EXPENSIVE, CONTACT_REDIS],
   },
   'pull request with app only': {
-    scenario: { event: 'pull_request', ref: PULL_REQUEST_REF, app: 'true', ui: 'false' },
+    scenario: {
+      event: 'pull_request',
+      ref: PULL_REQUEST_REF,
+      app: 'true',
+      ui: 'false',
+      contact: 'false',
+    },
     runs: [...ALWAYS, 'dependency-review', 'coverage-comment', 'performance', 'e2e-functional'],
   },
   'pull request with ui only': {
-    scenario: { event: 'pull_request', ref: PULL_REQUEST_REF, app: 'false', ui: 'true' },
+    scenario: {
+      event: 'pull_request',
+      ref: PULL_REQUEST_REF,
+      app: 'false',
+      ui: 'true',
+      contact: 'false',
+    },
     runs: [...ALWAYS, 'dependency-review', 'coverage-comment', 'e2e-visual-chromium'],
   },
+  'pull request with contact only': {
+    scenario: {
+      event: 'pull_request',
+      ref: PULL_REQUEST_REF,
+      app: 'false',
+      ui: 'false',
+      contact: 'true',
+    },
+    runs: [...ALWAYS, 'dependency-review', 'coverage-comment', CONTACT_REDIS],
+  },
   'pull request with neither app nor ui': {
-    scenario: { event: 'pull_request', ref: PULL_REQUEST_REF, app: 'false', ui: 'false' },
+    scenario: {
+      event: 'pull_request',
+      ref: PULL_REQUEST_REF,
+      app: 'false',
+      ui: 'false',
+      contact: 'false',
+    },
     runs: [...ALWAYS, 'dependency-review', 'coverage-comment'],
   },
   'fork pull request with app and ui': {
@@ -88,20 +124,33 @@ const SCENARIOS: Record<string, { scenario: Scenario; runs: string[] }> = {
       headRepository: FORK_REPOSITORY,
       app: 'true',
       ui: 'true',
+      contact: 'true',
     },
-    runs: [...ALWAYS, 'dependency-review', ...EXPENSIVE],
+    runs: [...ALWAYS, 'dependency-review', ...EXPENSIVE, CONTACT_REDIS],
   },
   'push to main': {
-    scenario: { event: 'push', ref: MAIN_REF, app: 'true', ui: 'true' },
-    runs: [...ALWAYS, 'attest-build', ...EXPENSIVE],
+    scenario: { event: 'push', ref: MAIN_REF, app: 'true', ui: 'true', contact: 'true' },
+    runs: [...ALWAYS, 'attest-build', ...EXPENSIVE, CONTACT_REDIS],
   },
   'workflow_dispatch on main': {
-    scenario: { event: 'workflow_dispatch', ref: MAIN_REF, app: 'true', ui: 'true' },
-    runs: [...ALWAYS, 'attest-build', ...EXPENSIVE],
+    scenario: {
+      event: 'workflow_dispatch',
+      ref: MAIN_REF,
+      app: 'true',
+      ui: 'true',
+      contact: 'true',
+    },
+    runs: [...ALWAYS, 'attest-build', ...EXPENSIVE, CONTACT_REDIS],
   },
   'workflow_dispatch on a branch': {
-    scenario: { event: 'workflow_dispatch', ref: 'refs/heads/ci/branch', app: 'true', ui: 'true' },
-    runs: [...ALWAYS, ...EXPENSIVE],
+    scenario: {
+      event: 'workflow_dispatch',
+      ref: 'refs/heads/ci/branch',
+      app: 'true',
+      ui: 'true',
+      contact: 'true',
+    },
+    runs: [...ALWAYS, ...EXPENSIVE, CONTACT_REDIS],
   },
 };
 
@@ -245,6 +294,7 @@ function detectChangesOutputs(scenario: Scenario): Record<string, string> {
   const outputs: Record<string, string> = { ai: 'false' };
   if (scenario.app !== undefined) outputs.app = scenario.app;
   if (scenario.ui !== undefined) outputs.ui = scenario.ui;
+  if (scenario.contact !== undefined) outputs.contact = scenario.contact;
   return outputs;
 }
 
@@ -385,6 +435,21 @@ describe.concurrent('ci-gate verdict', { timeout: SUBPROCESS_TEST_TIMEOUT_MS }, 
     },
   );
 
+  it('passes a pull request with contact false that skipped contact-redis and blocks the same skip once contact is true', async () => {
+    const quiet = await runGate(NEITHER, realisticNeeds(NEITHER));
+    expect(realisticNeeds(NEITHER)[CONTACT_REDIS]?.result).toBe('skipped');
+    expect(quiet.status).toBe(0);
+    const contactScenario: Scenario = { ...NEITHER, contact: 'true' };
+    const run = await runGate(
+      contactScenario,
+      withResult(realisticNeeds(contactScenario), CONTACT_REDIS, 'skipped'),
+    );
+    expect(run.status).toBe(1);
+    expect(run.stderr).toContain(
+      `${CONTACT_REDIS} is skipped, and this run requires it to succeed`,
+    );
+  });
+
   it('blocks a pull request with app and ui true that skipped all three expensive jobs, naming each', async () => {
     let needs = realisticNeeds(SAME_REPO_APP_UI);
     for (const job of EXPENSIVE) needs = withResult(needs, job, 'skipped');
@@ -453,9 +518,13 @@ describe.concurrent('ci-gate verdict', { timeout: SUBPROCESS_TEST_TIMEOUT_MS }, 
     ['ui', 'yes'],
     ['ui', 'TRUE'],
     ['ui', undefined],
+    ['contact', ''],
+    ['contact', 'yes'],
+    ['contact', 'TRUE'],
+    ['contact', undefined],
   ])('blocks a pull request whose detect-changes output %s is %j', async (flag, value) => {
     const scenario: Scenario = { ...NEITHER, [flag]: value };
-    if (value === undefined) delete scenario[flag as 'app' | 'ui'];
+    if (value === undefined) delete scenario[flag as 'app' | 'ui' | 'contact'];
     const run = await runGate(scenario, realisticNeeds(scenario));
     expect(run.status).toBe(1);
     expect(run.stderr).toContain(`detect-changes output ${flag}`);

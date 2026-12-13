@@ -14,6 +14,19 @@ const SUBPROCESS_TEST_TIMEOUT_MS = 60_000;
 const ROOT = process.cwd();
 const DETECT_CHANGES = resolve(ROOT, 'scripts/ci/detect-changes.ts');
 const SETUP_ACTION = '.github/actions/setup/action.yml';
+const REDIS_PROJECT_CONFIG = 'vitest.redis.config.ts';
+const CONTACT_SURFACE = [
+  'lib/contact/outbox.ts',
+  'lib/contact/outbox.redis.test.ts',
+  'lib/redis.ts',
+  'tests/redis/redis-bridge.ts',
+  REDIS_PROJECT_CONFIG,
+  'vitest.config.ts',
+  'package.json',
+  'pnpm-lock.yaml',
+  '.github/workflows/ci.yml',
+  SETUP_ACTION,
+];
 const CANARY_STEP_ID = 'mutation-surface-diff';
 const UNREADABLE_SHA = '0123456789abcdef0123456789abcdef01234567';
 const expression = (inner: string): string => `\${{ ${inner} }}`;
@@ -56,6 +69,7 @@ function pullRequestTouching(file: string): { base: string; head: string } {
     canaryFile,
     canaryTest,
     ...globalSetup,
+    file,
   ]) {
     write(seed, `${seed} at the fork point\n`);
   }
@@ -146,6 +160,20 @@ describe('pull request selectors over a synthetic merge base', {
     expect(run.outputs).toMatchObject({ app: 'true', ui: 'true' });
   });
 
+  it.each(CONTACT_SURFACE)('arms the contact Redis job for a diff that touches only %s', (file) => {
+    const { base, head } = pullRequestTouching(file);
+    const run = detectChanges(base, head);
+    expect(run.status).toBe(0);
+    expect(run.outputs.contact).toBe('true');
+  });
+
+  it('keeps the contact Redis job off for an app change outside the contact surface', () => {
+    const { base, head } = pullRequestTouching('components/Hero/Hero.tsx');
+    const run = detectChanges(base, head);
+    expect(run.status).toBe(0);
+    expect(run.outputs).toMatchObject({ app: 'true', contact: 'false' });
+  });
+
   it.each<[string, string]>([
     ['the canary target', canaryFile],
     ['the canary target test', canaryTest],
@@ -159,7 +187,7 @@ describe('pull request selectors over a synthetic merge base', {
     const { base, head } = pullRequestTouching('README.md');
     const run = detectChanges(base, head);
     expect(run.status).toBe(0);
-    expect(run.outputs).toEqual({ ai: 'false', app: 'false', ui: 'false' });
+    expect(run.outputs).toEqual({ ai: 'false', app: 'false', ui: 'false', contact: 'false' });
     expect(canarySelected(base, head)).toBe('false');
   });
 
@@ -179,6 +207,10 @@ describe('pull request selectors over a synthetic merge base', {
 describe('change-filter gate scope', () => {
   it('classifies the setup action the expensive jobs use', () => {
     expect(unclassifiedFiles([SETUP_ACTION])).toEqual([]);
+  });
+
+  it('classifies the Redis project config through the contact filter', () => {
+    expect(unclassifiedFiles([REDIS_PROJECT_CONFIG])).toEqual([]);
   });
 
   it('fails closed on a new composite action no filter or ignore entry covers', () => {
