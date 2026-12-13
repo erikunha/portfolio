@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { askRequest } from './helpers/ask-route';
 
 const TARGET = '11111111-2222-4333-8444-555555555555';
@@ -100,6 +100,10 @@ describe('forget then persist for the same request', () => {
     vi.doMock('@/lib/log', () => ({
       log: { info: vi.fn(), error: vi.fn(), warn: vi.fn(), debug: vi.fn() },
     }));
+  });
+
+  afterEach(() => {
+    vi.useRealTimers();
   });
 
   it('leaves no row and no index member when the forget lands before the write', async () => {

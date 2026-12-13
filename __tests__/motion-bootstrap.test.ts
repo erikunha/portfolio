@@ -12,10 +12,11 @@ describe('body motion bootstrap', () => {
     localStorage.clear();
     delete document.body.dataset.motion;
     matchMedia = vi.fn().mockReturnValue({ matches: true });
-    Object.defineProperty(window, 'matchMedia', { writable: true, value: matchMedia });
+    vi.stubGlobal('matchMedia', matchMedia);
   });
 
   afterEach(() => {
+    vi.unstubAllGlobals();
     localStorage.clear();
     delete document.body.dataset.motion;
   });
