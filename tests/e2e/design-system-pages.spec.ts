@@ -1,63 +1,51 @@
 import { DS_NAV_GROUPS, DS_NAV_ID } from '@/app/(en)/design-system/_components/ds-nav';
 import { PREVIEW_SOURCE_ARIA_LABEL_FALLBACK } from '@/app/(en)/design-system/_components/preview.constants';
+import {
+  ALL_ROUTES,
+  PILOT_PATHS,
+  readCurrentAndToc,
+  readHeadingAndTree,
+  readTocTargets,
+  readUniqueIds,
+} from './_helpers/design-system-reads';
 import { VIEWPORTS, WIDTH } from './_helpers/geometry';
+import { expectHydratesCleanly } from './_helpers/hydration-health';
 import { expect, test } from './_helpers/test';
 
-const SIDEBAR_MIN_WIDTH = WIDTH.LAPTOP;
 const OVERVIEW_PATH = '/design-system';
-const OVERVIEW_HEADING = 'DESIGN SYSTEM';
 const STACKED_TOC_MAX_WIDTH = WIDTH.BELOW_TABLET;
 const RAIL_TOC_MIN_WIDTH = WIDTH.DESKTOP;
 const SWATCH_LIST_GAP_MIN = 8;
+const HYDRATED_CONTROLS = ['header button', `#${DS_NAV_ID}`] as const;
 
-const toRoute = (link: { href: string; label: string }) => ({
-  path: link.href,
-  heading: link.href === OVERVIEW_PATH ? OVERVIEW_HEADING : link.label,
-});
+const SEPARATE_ROUTES = ALL_ROUTES.filter(({ path }) => !PILOT_PATHS.includes(path));
 
-const ALL_ROUTES = DS_NAV_GROUPS.flatMap((group) => group.links.map(toRoute));
-
-for (const { path, heading } of ALL_ROUTES) {
-  test(`${path}: renders heading and the page tree`, { tag: '@cross-browser' }, async ({
+for (const route of SEPARATE_ROUTES) {
+  test(`${route.path}: renders heading and the page tree`, { tag: '@cross-browser' }, async ({
     page,
   }) => {
-    await page.goto(path);
-    await expect(page.getByRole('heading', { name: heading, exact: true, level: 1 })).toBeVisible();
-    const sidebar = page.locator(`#${DS_NAV_ID}`);
-    await expect(sidebar).toBeAttached();
-    const wide = (page.viewportSize()?.width ?? 0) >= SIDEBAR_MIN_WIDTH;
-    if (wide) await expect(sidebar).toBeVisible();
-    else await expect(sidebar).toBeHidden();
+    await page.goto(route.path);
+    expect(await readHeadingAndTree(page, route)).toEqual([]);
+  });
+}
+
+for (const route of SEPARATE_ROUTES) {
+  test(`${route.path}: marks itself current and offers on-this-page links`, {
+    tag: '@cross-browser',
+  }, async ({ page }) => {
+    await page.goto(route.path);
+    expect(await readCurrentAndToc(page, route)).toEqual([]);
+  });
+
+  test(`${route.path}: every on-this-page link points at a heading on the page`, {
+    tag: '@cross-browser',
+  }, async ({ page }) => {
+    await page.goto(route.path);
+    expect(await readTocTargets(page, route)).toEqual([]);
   });
 }
 
 for (const { path } of ALL_ROUTES) {
-  test(`${path}: marks itself current and offers on-this-page links`, {
-    tag: '@cross-browser',
-  }, async ({ page }) => {
-    await page.goto(path);
-    const sidebar = page.locator(`#${DS_NAV_ID}`);
-    await expect(sidebar.locator('a[aria-current="page"]')).toHaveAttribute('href', path);
-    const toc = page.getByRole('navigation', { name: 'On this page' });
-    await expect(toc).toBeVisible();
-    expect(await toc.getByRole('link').count()).toBeGreaterThan(0);
-  });
-
-  test(`${path}: every on-this-page link points at a heading on the page`, {
-    tag: '@cross-browser',
-  }, async ({ page }) => {
-    await page.goto(path);
-    const toc = page.getByRole('navigation', { name: 'On this page' });
-    const hrefs = await toc
-      .getByRole('link')
-      .evaluateAll((nodes) => nodes.map((node) => node.getAttribute('href') ?? ''));
-    expect(hrefs.length).toBeGreaterThan(0);
-    for (const href of hrefs) {
-      const target = page.locator(`[id="${href.slice(1)}"]`);
-      await expect(target, `${path} has no element for ${href}`).toHaveCount(1);
-    }
-  });
-
   test(`${path}: on-this-page sits after the intro on a phone and beside it on a wide screen`, {
     tag: '@cross-browser',
   }, async ({ page }) => {
@@ -349,29 +337,18 @@ test('the design system paints the matrix rain behind its content', {
   expect(probe?.tag).not.toBe('CANVAS');
 });
 
-for (const { path } of ALL_ROUTES) {
-  test(`${path}: every id is unique, so each in-page jump link has one target`, {
+for (const route of SEPARATE_ROUTES) {
+  test(`${route.path}: every id is unique, so each in-page jump link has one target`, {
     tag: '@cross-browser',
   }, async ({ page }) => {
-    await page.goto(path);
-    const duplicates = await page.evaluate(() => {
-      const seen = new Map<string, number>();
-      for (const node of document.querySelectorAll('[id]')) {
-        seen.set(node.id, (seen.get(node.id) ?? 0) + 1);
-      }
-      return [...seen].filter(([, count]) => count > 1).map(([id]) => id);
-    });
-    expect(duplicates).toEqual([]);
+    await page.goto(route.path);
+    expect(await readUniqueIds(page, route)).toEqual([]);
   });
 }
 
 for (const { path } of ALL_ROUTES) {
   test(`${path}: hydrates without a React error`, { tag: '@cross-browser' }, async ({ page }) => {
-    const errors: string[] = [];
-    page.on('pageerror', (error) => errors.push(error.message));
-    await page.goto(path);
-    await page.waitForLoadState('networkidle');
-    expect(errors, 'a server and client HTML mismatch makes React re-render the page').toEqual([]);
+    await expectHydratesCleanly(page, path, HYDRATED_CONTROLS);
   });
 }
 

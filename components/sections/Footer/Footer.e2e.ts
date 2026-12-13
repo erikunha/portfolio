@@ -1,6 +1,7 @@
 import { footerSectionIds } from '@/content/footer';
 import { VIEWPORTS, WIDTH } from '../../../tests/e2e/_helpers/geometry';
 import { waitForHydration } from '../../../tests/e2e/_helpers/hydration';
+import { withContext } from '../../../tests/e2e/_helpers/manual-context';
 import { freezeMotion } from '../../../tests/e2e/_helpers/motion';
 import { expect, test } from '../../../tests/e2e/_helpers/test';
 
@@ -27,39 +28,43 @@ test.describe('Footer', () => {
     baseURL,
   }) => {
     if (!baseURL) throw new Error('Footer e2e requires the configured baseURL.');
-    const context = await browser.newContext({
-      javaScriptEnabled: false,
-      baseURL,
-      viewport: VIEWPORTS.DESKTOP,
-      isMobile: false,
-      hasTouch: false,
-    });
-    const page = await context.newPage();
-    await page.goto('/');
-    const tree = page.getByRole('navigation', { name: 'Site map' });
-    await expect(tree.locator('.sm-groups > li')).toHaveCount(6);
-    await tree.getByRole('link', { name: 'Projects', exact: true }).click();
-    await expect(page).toHaveURL(/#sec-projects$/);
-    await expect(page.locator('#sec-projects')).toBeInViewport();
-    await expect(tree.getByRole('link', { name: '30S_SUMMARY', exact: true })).toHaveAttribute(
-      'href',
-      '/summary',
+    await withContext(
+      browser,
+      {
+        javaScriptEnabled: false,
+        baseURL,
+        viewport: VIEWPORTS.DESKTOP,
+        isMobile: false,
+        hasTouch: false,
+      },
+      async (context) => {
+        const page = await context.newPage();
+        await page.goto('/');
+        const tree = page.getByRole('navigation', { name: 'Site map' });
+        await expect(tree.locator('.sm-groups > li')).toHaveCount(6);
+        await tree.getByRole('link', { name: 'Projects', exact: true }).click();
+        await expect(page).toHaveURL(/#sec-projects$/);
+        await expect(page.locator('#sec-projects')).toBeInViewport();
+        await expect(tree.getByRole('link', { name: '30S_SUMMARY', exact: true })).toHaveAttribute(
+          'href',
+          '/summary',
+        );
+        await expect(tree.getByRole('link', { name: 'VIEW_CV', exact: true })).toHaveAttribute(
+          'href',
+          '/cv',
+        );
+        await expect(tree.getByRole('link', { name: 'Contact', exact: true })).toHaveAttribute(
+          'href',
+          '#sec-contact',
+        );
+        await page.setViewportSize({ width: WIDTH.PHONE, height: 812 });
+        await expect(tree.getByRole('link', { name: 'Home', exact: true })).toBeHidden();
+        await tree.locator('summary', { hasText: './whoami/' }).click();
+        await tree.getByRole('link', { name: 'Home', exact: true }).click();
+        await expect(page).toHaveURL(/#main-content$/);
+        await expect(page.getByTestId('hero-mobile')).toBeInViewport();
+      },
     );
-    await expect(tree.getByRole('link', { name: 'VIEW_CV', exact: true })).toHaveAttribute(
-      'href',
-      '/cv',
-    );
-    await expect(tree.getByRole('link', { name: 'Contact', exact: true })).toHaveAttribute(
-      'href',
-      '#sec-contact',
-    );
-    await page.setViewportSize({ width: WIDTH.PHONE, height: 812 });
-    await expect(tree.getByRole('link', { name: 'Home', exact: true })).toBeHidden();
-    await tree.locator('summary', { hasText: './whoami/' }).click();
-    await tree.getByRole('link', { name: 'Home', exact: true }).click();
-    await expect(page).toHaveURL(/#main-content$/);
-    await expect(page.getByTestId('hero-mobile')).toBeInViewport();
-    await context.close();
   });
 
   test('reboots in place, focuses the top heading and preserves command totals', async ({
@@ -150,53 +155,57 @@ test.describe('Footer', () => {
   }) => {
     for (const width of [WIDTH.PHONE, WIDTH.DESKTOP]) {
       const isPhone = width === WIDTH.PHONE;
-      const context = await browser.newContext({
-        viewport: { width, height: isPhone ? 844 : 720 },
-        hasTouch: isPhone,
-        isMobile: isPhone,
-      });
-      const page = await context.newPage();
-      await loadFooter(page);
-      await page.evaluate(() => document.fonts.ready);
-      if (width === WIDTH.PHONE) {
-        const footer = await page.locator('footer').boundingBox();
-        expect(footer?.height).toBeGreaterThanOrEqual(1680);
-        expect(footer?.height).toBeLessThanOrEqual(1770);
-      }
-      const cells = page.locator('.footer-netstat :is(th, td)');
-      for (const cell of await cells.all()) {
-        const metrics = await cell.evaluate((element) => {
-          const range = document.createRange();
-          let lines = 0;
-          let labelTop = 0;
-          const walk = (node: Node) => {
-            for (const child of node.childNodes) {
-              if (child.nodeType === Node.ELEMENT_NODE) {
-                if ((child as Element).getAttribute('aria-hidden') === 'true') continue;
-                walk(child);
-              } else if (child.nodeType === Node.TEXT_NODE && child.textContent?.trim()) {
-                range.selectNodeContents(child);
-                const rects = [...range.getClientRects()].filter((rect) => rect.width > 0);
-                lines += rects.length;
-                if (lines === 1) labelTop = rects[0]?.top ?? 0;
-              }
-            }
-          };
-          walk(element);
-          const glyph = element.querySelector('.footer-link-glyph');
-          const glyphTop = glyph ? glyph.getBoundingClientRect().top : labelTop;
-          return {
-            lines,
-            width: element.clientWidth,
-            contentWidth: element.scrollWidth,
-            glyphOffset: Math.abs(glyphTop - labelTop),
-          };
-        });
-        expect(metrics.lines).toBe(1);
-        expect(metrics.contentWidth).toBeLessThanOrEqual(metrics.width);
-        expect(metrics.glyphOffset).toBeLessThan(2);
-      }
-      await context.close();
+      await withContext(
+        browser,
+        {
+          viewport: { width, height: isPhone ? 844 : 720 },
+          hasTouch: isPhone,
+          isMobile: isPhone,
+        },
+        async (context) => {
+          const page = await context.newPage();
+          await loadFooter(page);
+          await page.evaluate(() => document.fonts.ready);
+          if (width === WIDTH.PHONE) {
+            const footer = await page.locator('footer').boundingBox();
+            expect(footer?.height).toBeGreaterThanOrEqual(1680);
+            expect(footer?.height).toBeLessThanOrEqual(1770);
+          }
+          const cells = page.locator('.footer-netstat :is(th, td)');
+          for (const cell of await cells.all()) {
+            const metrics = await cell.evaluate((element) => {
+              const range = document.createRange();
+              let lines = 0;
+              let labelTop = 0;
+              const walk = (node: Node) => {
+                for (const child of node.childNodes) {
+                  if (child.nodeType === Node.ELEMENT_NODE) {
+                    if ((child as Element).getAttribute('aria-hidden') === 'true') continue;
+                    walk(child);
+                  } else if (child.nodeType === Node.TEXT_NODE && child.textContent?.trim()) {
+                    range.selectNodeContents(child);
+                    const rects = [...range.getClientRects()].filter((rect) => rect.width > 0);
+                    lines += rects.length;
+                    if (lines === 1) labelTop = rects[0]?.top ?? 0;
+                  }
+                }
+              };
+              walk(element);
+              const glyph = element.querySelector('.footer-link-glyph');
+              const glyphTop = glyph ? glyph.getBoundingClientRect().top : labelTop;
+              return {
+                lines,
+                width: element.clientWidth,
+                contentWidth: element.scrollWidth,
+                glyphOffset: Math.abs(glyphTop - labelTop),
+              };
+            });
+            expect(metrics.lines).toBe(1);
+            expect(metrics.contentWidth).toBeLessThanOrEqual(metrics.width);
+            expect(metrics.glyphOffset).toBeLessThan(2);
+          }
+        },
+      );
     }
   });
 
@@ -337,88 +346,97 @@ test.describe('Footer', () => {
       [WIDTH.PHONE, 844, true],
       [WIDTH.DESKTOP, 800, false],
     ] as const) {
-      const context = await browser.newContext({
-        viewport: { width, height },
-        isMobile,
-        hasTouch: isMobile,
-      });
-      const page = await context.newPage();
-      await page.goto('/');
-      await expect(
-        page.locator('[data-sess="seen"]'),
-        'the counter observes the hero before the first scroll, so it must be live',
-      ).not.toHaveText('0');
-      const unreached = await page.evaluate(
-        async ({ ids, mobileHero, band, frames, attempts }) => {
-          const nextFrame = () =>
-            new Promise<void>((resolve) => requestAnimationFrame(() => resolve()));
-          const targets = [
-            ...ids.map((id) => document.getElementById(id)),
-            document.querySelector(mobileHero),
-          ]
-            .filter((element): element is Element => element !== null)
-            .filter((element) => element.getBoundingClientRect().height > 0);
-          const misses: string[] = [];
-          for (const target of targets) {
-            let reached = false;
-            for (let attempt = 0; attempt < attempts && !reached; attempt++) {
-              const top = target.getBoundingClientRect().top + window.scrollY;
-              window.scrollTo({ top: top - window.innerHeight / 2, behavior: 'instant' });
-              for (let frame = 0; frame < frames; frame++) await nextFrame();
-              const box = target.getBoundingClientRect();
-              reached =
-                box.height > 0 &&
-                box.top < window.innerHeight * (1 - band) &&
-                box.bottom > window.innerHeight * band;
-            }
-            if (!reached) misses.push(target.id || mobileHero);
-          }
-          return misses;
-        },
+      await withContext(
+        browser,
         {
-          ids: footerSectionIds,
-          mobileHero: MOBILE_HERO_SELECTOR,
-          band: READING_BAND_MARGIN,
-          frames: OBSERVER_DELIVERY_FRAMES,
-          attempts: SCROLL_ATTEMPTS,
+          viewport: { width, height },
+          isMobile,
+          hasTouch: isMobile,
+        },
+        async (context) => {
+          const page = await context.newPage();
+          await page.goto('/');
+          await expect(
+            page.locator('[data-sess="seen"]'),
+            'the counter observes the hero before the first scroll, so it must be live',
+          ).not.toHaveText('0');
+          const unreached = await page.evaluate(
+            async ({ ids, mobileHero, band, frames, attempts }) => {
+              const nextFrame = () =>
+                new Promise<void>((resolve) => requestAnimationFrame(() => resolve()));
+              const targets = [
+                ...ids.map((id) => document.getElementById(id)),
+                document.querySelector(mobileHero),
+              ]
+                .filter((element): element is Element => element !== null)
+                .filter((element) => element.getBoundingClientRect().height > 0);
+              const misses: string[] = [];
+              for (const target of targets) {
+                let reached = false;
+                for (let attempt = 0; attempt < attempts && !reached; attempt++) {
+                  const top = target.getBoundingClientRect().top + window.scrollY;
+                  window.scrollTo({ top: top - window.innerHeight / 2, behavior: 'instant' });
+                  for (let frame = 0; frame < frames; frame++) await nextFrame();
+                  const box = target.getBoundingClientRect();
+                  reached =
+                    box.height > 0 &&
+                    box.top < window.innerHeight * (1 - band) &&
+                    box.bottom > window.innerHeight * band;
+                }
+                if (!reached) misses.push(target.id || mobileHero);
+              }
+              return misses;
+            },
+            {
+              ids: footerSectionIds,
+              mobileHero: MOBILE_HERO_SELECTOR,
+              band: READING_BAND_MARGIN,
+              frames: OBSERVER_DELIVERY_FRAMES,
+              attempts: SCROLL_ATTEMPTS,
+            },
+          );
+          expect(
+            unreached,
+            `${width}px: every observed section scrolls into the reading band`,
+          ).toEqual([]);
+          await expect(
+            page.locator('[data-sess="seen"]'),
+            `${width}px: each section was brought to the middle of the viewport and the page waited for the observer to deliver, so a section missing here is a counter bug and not a scroll that outran the observer`,
+          ).toHaveText(String(footerSectionIds.length));
         },
       );
-      expect(unreached, `${width}px: every observed section scrolls into the reading band`).toEqual(
-        [],
-      );
-      await expect(
-        page.locator('[data-sess="seen"]'),
-        `${width}px: each section was brought to the middle of the viewport and the page waited for the observer to deliver, so a section missing here is a counter bug and not a scroll that outran the observer`,
-      ).toHaveText(String(footerSectionIds.length));
-      await context.close();
     }
   });
 
   test('tree links keep 44px touch targets under a coarse pointer', async ({ browser }) => {
-    const context = await browser.newContext({
-      viewport: VIEWPORTS.PHONE,
-      hasTouch: true,
-      isMobile: true,
-    });
-    const page = await context.newPage();
-    await loadFooter(page);
-    expect(await page.evaluate(() => matchMedia('(pointer: coarse)').matches)).toBe(true);
-    const tree = page.getByRole('navigation', { name: 'Site map' });
-    let checked = 0;
-    for (const head of await tree.locator('.sm-fold-head').all()) {
-      const headBox = await head.boundingBox();
-      expect(headBox?.height).toBeGreaterThanOrEqual(44);
-      const open = await head.evaluate(
-        (element) => element.parentElement?.hasAttribute('open') ?? false,
-      );
-      if (!open) await head.tap();
-      for (const link of await tree.getByRole('link').all()) {
-        const box = await link.boundingBox();
-        expect(box?.height).toBeGreaterThanOrEqual(44);
-        checked += 1;
-      }
-    }
-    expect(checked).toBe(13);
-    await context.close();
+    await withContext(
+      browser,
+      {
+        viewport: VIEWPORTS.PHONE,
+        hasTouch: true,
+        isMobile: true,
+      },
+      async (context) => {
+        const page = await context.newPage();
+        await loadFooter(page);
+        expect(await page.evaluate(() => matchMedia('(pointer: coarse)').matches)).toBe(true);
+        const tree = page.getByRole('navigation', { name: 'Site map' });
+        let checked = 0;
+        for (const head of await tree.locator('.sm-fold-head').all()) {
+          const headBox = await head.boundingBox();
+          expect(headBox?.height).toBeGreaterThanOrEqual(44);
+          const open = await head.evaluate(
+            (element) => element.parentElement?.hasAttribute('open') ?? false,
+          );
+          if (!open) await head.tap();
+          for (const link of await tree.getByRole('link').all()) {
+            const box = await link.boundingBox();
+            expect(box?.height).toBeGreaterThanOrEqual(44);
+            checked += 1;
+          }
+        }
+        expect(checked).toBe(13);
+      },
+    );
   });
 });

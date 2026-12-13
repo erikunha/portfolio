@@ -1,10 +1,10 @@
 import type { Page } from '@playwright/test';
 import { WIDTH } from './_helpers/geometry';
 import { waitForHydration } from './_helpers/hydration';
+import { collectHydrationMismatches } from './_helpers/hydration-health';
 import { expect, test } from './_helpers/test';
 
 const HOME_ROUTES = ['/', '/pt'] as const;
-const HYDRATION_MISMATCH = /Minified React error #(?:418|423|425)\b|hydrat/i;
 const LAST_SERVER_RENDERED_LANDMARK = 'footer';
 const SCROLL_STEP_SETTLE_MS = 120;
 const STALE_RENDER_AGE_MS = 3 * 24 * 60 * 60 * 1000;
@@ -13,18 +13,6 @@ const REPORTED_USER_AGENT =
 const REPORTED_VIEWPORT = { width: WIDTH.PHONE_FIELD_REPORT, height: 900 };
 const FAR_FROM_SERVER_TIME_ZONE = 'Pacific/Kiritimati';
 const NON_LATIN_DIGIT_LOCALE = 'ar-EG';
-
-function collectHydrationMismatches(page: Page): string[] {
-  const mismatches: string[] = [];
-  const record = (source: string, text: string) => {
-    if (HYDRATION_MISMATCH.test(text)) mismatches.push(`${source}: ${text}`);
-  };
-  page.on('pageerror', (error) => record('pageerror', error.message));
-  page.on('console', (message) => {
-    if (message.type() === 'error') record('console', message.text());
-  });
-  return mismatches;
-}
 
 async function hydrateEveryBoundary(page: Page, route: string): Promise<void> {
   await page.goto(route);
