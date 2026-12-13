@@ -4,7 +4,17 @@
 
 ## Request model
 
-A request hits Vercel's edge, receives the static security headers from `next.config.ts` (CSP and reporting included), and is served by Next.js, which renders React Server Components (RSC, components that run only on the server). The page `/` is **partially prerendered** (PPR): a static shell (the chrome + the Hero) is prerendered, and the ASK and PSI reads are `use cache` components, each in its own `<Suspense>` boundary, filled while the page prerenders, so the CDN serves one finished document. Client islands hydrate for chrome, animation and interaction. Section content comes from **typed, build-validated `content/*.ts` modules**. A few `/api/*` handlers form a thin **BFF** (backend for frontend: one server layer that shapes calls to outside services for this site) over Upstash Redis, Resend, the Vercel AI Gateway, and Google PageSpeed Insights (PSI). Rate limiting and dedup fail open; the `/api/ask` budget reservation fails closed with 503; contact storage fails closed. Stored messages remain queued when delivery fails.
+A request hits Vercel's edge, receives the static security headers from `next.config.ts` (CSP and reporting included), and is served by Next.js, which renders React Server Components (RSC, components that run only on the server).
+The page `/` is partially prerendered (PPR).
+A static shell (the chrome and the Hero) is prerendered, and the ASK and PSI reads are `use cache` components, each in its own `<Suspense>` boundary, filled while the page prerenders.
+The CDN serves one finished document.
+Client islands hydrate for chrome, animation and interaction.
+
+Section content comes from typed, build-validated `content/*.ts` modules.
+A few `/api/*` handlers form a thin BFF (backend for frontend: one server layer that shapes calls to outside services for this site) over Upstash Redis, Resend, the Vercel AI Gateway and Google PageSpeed Insights (PSI).
+Rate limiting and dedup fail open.
+The `/api/ask` budget reservation and contact storage fail closed.
+Stored messages stay queued when delivery fails.
 
 ## Architectural layers
 
@@ -101,7 +111,10 @@ The contact flow, its retry and its failure modes are in `ARCHITECTURE.md` secti
 
 - **Bundler:** Turbopack (Next 16). MDX compiled via `@next/mdx`, with local remark wrapper paths and the `rehype-pretty-code` package configured as string-tuples.
 - **Type check:** `pnpm typecheck` runs `tsgo` (the native TypeScript compiler preview); `typescript` itself stays on 6.x for the mutation runner.
-- **Install-time patch:** `patches/next@<version>.patch` (registered in `package.json` `pnpm.patchedDependencies`) replaces Next's two legacy polyfill bundles with a one-line comment on every install, because the `browserslist` floor (Chrome 93, Safari 15.4) never needs them. `scripts/__tests__/next-polyfill-patch.test.ts` fails when the patch no longer matches the installed Next. `prepare` installs the Husky hooks and skips CI and Vercel.
+- **Install-time patch:** `patches/next@<version>.patch` (registered in `package.json` `pnpm.patchedDependencies`) replaces Next's two legacy polyfill bundles with a one-line comment on every install.
+  The `browserslist` floor (Chrome 93, Safari 15.4) never needs them.
+  `scripts/__tests__/next-polyfill-patch.test.ts` fails when the patch no longer matches the installed Next.
+  `prepare` installs the Husky hooks and skips CI and Vercel.
 - **Rendering:** `cacheComponents: true` enables PPR / dynamicIO. `trailingSlash: false` is explicit.
 - **Scripts (`tsx`-run):** content validation, static gates, PR checks, the AI eval harness, and the design-system changelog generator. See doc 07.
 - **CSS:** Tailwind v4 via the single `@tailwindcss/postcss` plugin; no Style Dictionary, no CSS modules. Tokens are `@theme` custom properties (doc 04).

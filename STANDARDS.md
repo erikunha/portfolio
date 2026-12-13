@@ -1,12 +1,17 @@
 # Engineering Standards: erikunha.dev
 
-> The engineering bar for this repository. Each chapter states a **rule** and **how it is held**: a CI gate, a review checklist item, or culture. A rule held by culture says so.
+> The engineering rules for this repository. Each chapter states a rule and how it is held: a CI gate, a review checklist item or culture. A rule held by culture says so.
 
 ---
 
 ## 1. Rendering and architecture
 
-**Rule.** React Server Components are the default. Every section renders on the server, statically generated at build time, and ships zero JavaScript unless it needs the client. Client islands are the exception (the list is in `ARCHITECTURE.md` section 3). Every `'use client'` file under `app/`, `components/` and `lib/` is named `*.client.ts(x)` or lives under a `client/` directory, except Next's `error.tsx` route files and `app/global-error.tsx`. The home is prerendered whole: no section reads the request, and the ask and PageSpeed reads are `use cache` components. The interactive shell's streaming answer renders through React: no out-of-tree DOM nodes, no `document.createElement` plus `appendChild` into a React-owned feed, no per-chunk `textContent` mutation inside an `aria-live` region React controls.
+**Rule.** React Server Components are the default.
+Every section renders on the server, statically generated at build time, and ships zero JavaScript unless it needs the client.
+Client islands are the exception (the list is in `ARCHITECTURE.md` section 3).
+Every `'use client'` file under `app/`, `components/` and `lib/` is named `*.client.ts(x)` or lives under a `client/` directory, except Next's `error.tsx` route files and `app/global-error.tsx`.
+The home is prerendered whole: no section reads the request, and the ask and PageSpeed reads are `use cache` components.
+The interactive shell's streaming answer renders through React: no out-of-tree DOM nodes, no `document.createElement` plus `appendChild` into a React-owned feed, no per-chunk `textContent` mutation inside an `aria-live` region React controls.
 
 **Import direction.** `lib` imports neither `app` nor `components`. `lib/rate-limit.ts` imports nothing from `lib/ask` or `lib/eval`. `content` imports only `content` and `zod`. `design-system` imports only `@/lib/cn`, `@/lib/join-class-names` and itself. Test files are excluded.
 
@@ -14,7 +19,8 @@
 
 - `pnpm check:client-naming` (`scripts/gates/check-client-naming.ts`) fails a misnamed `'use client'` file in `app`, `components` and `lib`. It runs in `quality-fast` and `pre-push`.
 - The hero boot loop mutates `textContent` through refs, never per-keystroke state (`components/client/HeroBootAnimation/HeroBootAnimation.test.tsx`).
-- `pnpm check:shell-dom-writes` fails a non-test file under `components/client/InteractiveShell/` that creates, appends or inserts DOM, or assigns `textContent` or `innerHTML`. `InteractiveShell.stream-once.test.tsx` asserts each streamed frame appears exactly once, and `InteractiveShell.render-count.test.tsx` holds one render per keystroke.
+- `pnpm check:shell-dom-writes` fails a non-test file under `components/client/InteractiveShell/` that creates, appends or inserts DOM, or assigns `textContent` or `innerHTML`.
+  `InteractiveShell.stream-once.test.tsx` asserts each streamed frame appears exactly once, and `InteractiveShell.render-count.test.tsx` holds one render per keystroke.
 - `ensureStatic = 'navigation'` on the static routes fails the build when a section reads request data or sets a cache life too short to prerender.
 - Import direction is Biome `noRestrictedImports` overrides in `biome.json` (`pnpm check`); `__tests__/meta/layer-direction.test.ts` fails when an override stops firing.
 
@@ -22,17 +28,30 @@
 
 ## 2. API and server boundary
 
-**Rule.** Every JSON `/api/*` route returns one envelope: `{ ok: true, requestId, data? }` on success, `{ ok: false, requestId, error: { code, message, issues? } }` on failure, with an `X-Request-Id` header on every response. The processing order is fixed: cross-site check, rate limit, bounded read, parse, validate, handle (`defineHandler` in `lib/server/route.ts`). Routes own only their side effects and business logic. Every outbound external call (model, Resend, Redis) has an explicit timeout, including a mid-stream watchdog on `/api/ask`. Fail-open versus fail-closed is a choice per control: rate limiting and identical-question dedup fail open; budget reservation fails closed (a Redis error returns HTTP 503 and starts no model call).
+**Rule.** Every JSON `/api/*` route returns one envelope: `{ ok: true, requestId, data? }` on success, `{ ok: false, requestId, error: { code, message, issues? } }` on failure, with an `X-Request-Id` header on every response.
+The processing order is fixed: cross-site check, rate limit, bounded read, parse, validate, handle (`defineHandler` in `lib/server/route.ts`).
+Routes own only their side effects and business logic.
+Every outbound external call (model, Resend, Redis) has an explicit timeout, including a mid-stream watchdog on `/api/ask`.
+Fail-open versus fail-closed is a choice per control: rate limiting and identical-question dedup fail open; budget reservation fails closed (a Redis error returns HTTP 503 and starts no model call).
 
-**Exemptions.** `/api/erik.json` is a machine-readable document, not an operation, so it stays bare JSON and emits no `X-Request-Id` (a static route can only mint a build-time constant). `/api/ask` streams tokens and is not wrapped in the envelope, but it mints and exposes a request id. `/api/mcp` delegates JSON-RPC parsing to `mcp-handler`; `withBodyLimit` behind `withRateLimit` rejects bodies over 4096 bytes with 413 before parsing.
+**Exemptions.** `/api/erik.json` is a machine-readable document, not an operation, so it stays bare JSON and emits no `X-Request-Id` (a static route can only mint a build-time constant).
+`/api/ask` streams tokens and is not wrapped in the envelope, but it mints and exposes a request id.
+`/api/mcp` delegates JSON-RPC parsing to `mcp-handler`; `withBodyLimit` behind `withRateLimit` rejects bodies over 4096 bytes with 413 before parsing.
 
-**How it is held.** `__tests__/route-handler.test.ts` asserts the envelope, the `X-Request-Id` header and the ordering by observable behavior. `__tests__/api-log-shape.test.ts`, the `/api/ask` suite and `components/client/ContactForm/ContactForm.test.tsx` assert envelope and error paths per route. `__tests__/erik-json.test.ts` holds the exemption. The required `e2e-functional` job covers the full surface.
+**How it is held.** `__tests__/route-handler.test.ts` asserts the envelope, the `X-Request-Id` header and the ordering by observable behavior.
+`__tests__/api-log-shape.test.ts`, the `/api/ask` suite and `components/client/ContactForm/ContactForm.test.tsx` assert envelope and error paths per route.
+`__tests__/erik-json.test.ts` holds the exemption.
+The required `e2e-functional` job covers the full surface.
 
 ---
 
 ## 3. Performance
 
-**Rule.** LCP ≤ 1.8s desktop and ≤ 3.5s mobile, INP < 200ms, CLS < 0.05. Lighthouse Performance ≥ 95 desktop and ≥ 90 mobile, Accessibility = 100, Best Practices ≥ 95, SEO = 100. Per-route first-load JS is gated at 165.4KB total. The app-owned part (total minus the 132.6 KB framework floor, 32.8 KB) is reported on every run and never asserted, because it is the total minus a constant. A route that calls `headers()`, `cookies()` or `force-dynamic` and so leaves static generation needs a `DECISIONS.md` entry. Same-origin page links prerender through the `Speculation-Rules` header, and every load-time effect starts on activation through `lib/prerender.client.ts`.
+**Rule.** LCP ≤ 1.8s desktop and ≤ 3.5s mobile, INP < 200ms, CLS < 0.05.
+Lighthouse Performance ≥ 95 desktop and ≥ 90 mobile, Accessibility = 100, Best Practices ≥ 95, SEO = 100. Per-route first-load JS is gated at 165.4KB total.
+The app-owned part (total minus the 132.6 KB framework floor, 32.8 KB) is reported on every run and never asserted, because it is the total minus a constant.
+A route that calls `headers()`, `cookies()` or `force-dynamic` and so leaves static generation needs a `DECISIONS.md` entry.
+Same-origin page links prerender through the `Speculation-Rules` header, and every load-time effect starts on activation through `lib/prerender.client.ts`.
 
 A performance change follows published Core Web Vitals guidance, is measured before and after against the field metrics first, and may change the design. Motion, WCAG 2.2 AA, the budgets and every variant still bind.
 
@@ -47,13 +66,23 @@ A performance change follows published Core Web Vitals guidance, is measured bef
 
 ## 4. Testing
 
-**Rule.** Tests assert behavior, not source. Render the component and inspect the DOM, call the handler and inspect the response, trigger the side effect and assert it happened. Reading application source with `readFileSync` to make a structural assertion is banned, except with a `// behavioral-test-allow: <reason>` tag where the file itself is the artifact under test (a config or manifest read, a built CSS asset whose effect jsdom cannot evaluate). Every API route, kill switch and interactive client component has a behavioral test. No test is deleted without a behavioral replacement.
+**Rule.** Tests assert behavior, not source.
+Render the component and inspect the DOM, call the handler and inspect the response, trigger the side effect and assert it happened.
+Reading application source with `readFileSync` to make a structural assertion is banned, except with a `// behavioral-test-allow: <reason>` tag where the file itself is the artifact under test (a config or manifest read, a built CSS asset whose effect jsdom cannot evaluate).
+Every API route, kill switch and interactive client component has a behavioral test.
+No test is deleted without a behavioral replacement.
 
-**Queries and input.** Find elements by role, label or text first; use a class or data selector only for a property no accessible query exposes. Type with `user-event`, except IME composition (`fireEvent`). Assert with the `jest-dom` matchers, registered by `tests/mocks/rtl-setup.ts` for the `dom` project (jsdom: every `*.test.tsx` and the `.ts` files in `DOM_TS_TESTS`); every other test runs in the `node` project. Tests that read the file system are triaged in [docs/handbook/static-test-triage.md](docs/handbook/static-test-triage.md).
+**Queries and input.** Find elements by role, label or text first; use a class or data selector only for a property no accessible query exposes.
+Type with `user-event`, except IME composition (`fireEvent`).
+Assert with the `jest-dom` matchers, registered by `tests/mocks/rtl-setup.ts` for the `dom` project (jsdom: every `*.test.tsx` and the `.ts` files in `DOM_TS_TESTS`); every other test runs in the `node` project.
+Tests that read the file system are triaged in [docs/handbook/static-test-triage.md](docs/handbook/static-test-triage.md).
 
-**Mocks and browsers.** A module mocked in more than one test file is mocked through a factory in `__tests__/helpers/`. A browser test sets its viewport from `tests/e2e/_helpers/geometry.ts`, never from a number, and takes `test` from `tests/e2e/_helpers/test.ts` (it contains the WebKit navigation stall and stubs `**/api/vitals`). A browser test that launches its own browser hands it to `guardBrowser`. A CSS or layout property jsdom cannot compute is asserted in a `*.e2e.ts` file on the computed style.
+**Mocks and browsers.** A module mocked in more than one test file is mocked through a factory in `__tests__/helpers/`.
+A browser test sets its viewport from `tests/e2e/_helpers/geometry.ts`, never from a number, and takes `test` from `tests/e2e/_helpers/test.ts` (it contains the WebKit navigation stall and stubs `**/api/vitals`). A browser test that launches its own browser hands it to `guardBrowser`. A CSS or layout property jsdom cannot compute is asserted in a `*.e2e.ts` file on the computed style.
 
-**Placement.** A unit test sits beside its module as `<module>.test.ts`. A test that crosses modules or exercises a route goes in `__tests__/`, a family in `__tests__/<family>/` (`ask`, `contact`, `agent`), a repo invariant in `__tests__/meta/`, a workflow test in `__tests__/ci/`, a script test in `scripts/__tests__/`, a browser test in `tests/` or a `*.e2e.ts` beside the component. No `__tests__` folder lives under `lib/`, `components/`, `content/`, `evals/`, `design-system/` or `app/`.
+**Placement.** A unit test sits beside its module as `<module>.test.ts`.
+A test that crosses modules or exercises a route goes in `__tests__/`, a family in `__tests__/<family>/` (`ask`, `contact`, `agent`), a repo invariant in `__tests__/meta/`, a workflow test in `__tests__/ci/`, a script test in `scripts/__tests__/`, a browser test in `tests/` or a `*.e2e.ts` beside the component.
+No `__tests__` folder lives under `lib/`, `components/`, `content/`, `evals/`, `design-system/` or `app/`.
 
 **How it is held.**
 
@@ -67,7 +96,12 @@ A performance change follows published Core Web Vitals guidance, is measured bef
 
 ## 5. Reproducibility and dependencies
 
-**Rule.** Every dependency in `package.json` is pinned to a major-locked range (`^x.y.z`, or `~x.y.z` where a minor bump would break a build-time invariant). Never `latest`, `*` or a bare dist-tag. `next` takes a tilde range because `patches/next@<version>.patch` is keyed to one Next version. `zod` is `~`-pinned (patch updates only: its minor bumps break type inference). `typescript` stays on 6.x because Stryker needs the TypeScript JS API that TS7 removed. The lockfile is the source of truth; CI installs with `--frozen-lockfile`.
+**Rule.** Every dependency in `package.json` is pinned to a major-locked range (`^x.y.z`, or `~x.y.z` where a minor bump would break a build-time invariant).
+Never `latest`, `*` or a bare dist-tag.
+`next` takes a tilde range because `patches/next@<version>.patch` is keyed to one Next version.
+`zod` is `~`-pinned (patch updates only: its minor bumps break type inference).
+`typescript` stays on 6.x because Stryker needs the TypeScript JS API that TS7 removed.
+The lockfile is the source of truth; CI installs with `--frozen-lockfile`.
 
 **How it is held.**
 
@@ -81,21 +115,40 @@ A performance change follows published Core Web Vitals guidance, is measured bef
 
 ## 6. Content and type safety
 
-**Rule.** All user-facing content lives in `content/*.ts` as typed modules, validated by Zod schemas (`content/schemas.ts`) at build time. Schemas are tight: every label, heading and text field is `.min(1)`, closed sets use enums, URL and email fields use `.url()` and `.email()`. No user-facing copy is inlined in `.tsx`.
+**Rule.** All user-facing content lives in `content/*.ts` as typed modules, validated by Zod schemas (`content/schemas.ts`) at build time.
+Schemas are tight: every label, heading and text field is `.min(1)`, closed sets use enums, URL and email fields use `.url()` and `.email()`.
+No user-facing copy is inlined in `.tsx`.
 
-**How it is held.** `pnpm validate-content` (`scripts/gates/validate-content.ts`) runs every content module through its schema. A module a client component imports stays Zod-free and is parsed in `content/_validate-client-content.ts`. It runs in `pnpm verify`, `pre-push` and `quality-fast`. The no-copy-in-JSX rule is held by PR review.
+**How it is held.** `pnpm validate-content` (`scripts/gates/validate-content.ts`) runs every content module through its schema.
+A module a client component imports stays Zod-free and is parsed in `content/_validate-client-content.ts`.
+It runs in `pnpm verify`, `pre-push` and `quality-fast`.
+The no-copy-in-JSX rule is held by PR review.
 
 ---
 
 ## 7. CSS and visual system
 
-**Rule.** Brand colors and fonts live in `app/css/theme.css` under one `@theme {}` block, in five ramps (`signal`, `carbon`, `sage`, `gold`, `coral`). A token only one component reads sits in that component's partial. Twelve role tokens (`--color-surface`, `--color-accent`, `--color-border` and the rest) alias the ramp steps, and a site names the role it plays: `var(--color-accent)` in a stylesheet, `text-(color:--color-accent)` in a class string. A translucent wash of a role is `color-mix(in srgb, var(--color-<role>) N%, transparent)` held in a named custom property; a tint two sites read is a role tint in `theme.css`. No Tailwind `/NN` alpha utility and no `color-mix` in a class string. Tailwind utilities handle spacing, typography, layout and breakpoints. No CSS modules.
+**Rule.** Brand colors and fonts live in `app/css/theme.css` under one `@theme {}` block, in five ramps (`signal`, `carbon`, `sage`, `gold`, `coral`).
+A token only one component reads sits in that component's partial.
+Twelve role tokens (`--color-surface`, `--color-accent`, `--color-border` and the rest) alias the ramp steps, and a site names the role it plays: `var(--color-accent)` in a stylesheet, `text-(color:--color-accent)` in a class string.
+A translucent wash of a role is `color-mix(in srgb, var(--color-<role>) N%, transparent)` held in a named custom property; a tint two sites read is a role tint in `theme.css`.
+No Tailwind `/NN` alpha utility and no `color-mix` in a class string.
+Tailwind utilities handle spacing, typography, layout and breakpoints.
+No CSS modules.
 
 The palette has two semantic roles. `accent` (`--color-signal-500`, #00FF41) colors headings, accents and large text only. `text` (`--color-sage-50`, #E6FFE6) colors body text. The signal never colors paragraph text. Borders are 1px, corners sharp (no radius above 2px).
 
-**Where new CSS goes.** Utilities in JSX `className` handle spacing, color, layout, typography and breakpoints. A named class in `@layer components` is required when a pattern needs `@keyframes` or `animation:`, a pseudo-element overlay, `mix-blend-mode`, five or more coordinated declarations on one element, or a local custom property. If it fits in one to four utilities, it stays in JSX. Files: `base.css` (element defaults), `crt.css`, `animations.css`, `print.css`, `forced-colors.css`, and one `components-*.css` partial per surface, imported from `app/globals.css` (the `@import` order is the cascade order within a layer). A family of controls shares one base class and reads variants from `data-*` attributes (`.btn` in `design-system/components/Button/Button.css`). A primitive's own rules sit in `design-system/components/<Name>/<Name>.css`, pulled in by `@import` from the partial that owns the surface.
+**Where new CSS goes.** Utilities in JSX `className` handle spacing, color, layout, typography and breakpoints.
+A named class in `@layer components` is required when a pattern needs `@keyframes` or `animation:`, a pseudo-element overlay, `mix-blend-mode`, five or more coordinated declarations on one element, or a local custom property.
+If it fits in one to four utilities, it stays in JSX.
+Files: `base.css` (element defaults), `crt.css`, `animations.css`, `print.css`, `forced-colors.css`, and one `components-*.css` partial per surface, imported from `app/globals.css` (the `@import` order is the cascade order within a layer).
+A family of controls shares one base class and reads variants from `data-*` attributes (`.btn` in `design-system/components/Button/Button.css`).
+A primitive's own rules sit in `design-system/components/<Name>/<Name>.css`, pulled in by `@import` from the partial that owns the surface.
 
-**Breakpoints and sizes.** Viewport tokens (`--viewport-*`) are in rem; a stylesheet writes `theme(--viewport-md)` in a media query. Queries are mobile-first: a layout query closes below a step with a range, `(width < theme(--viewport-md))`. A size is a micro-scale step (`--spacing-hair` to `--spacing-node`) or rem. A class string carries no arbitrary `[Npx]`, and a stylesheet keeps px only for `0px` and a 1px hairline.
+**Breakpoints and sizes.** Viewport tokens (`--viewport-*`) are in rem; a stylesheet writes `theme(--viewport-md)` in a media query.
+Queries are mobile-first: a layout query closes below a step with a range, `(width < theme(--viewport-md))`.
+A size is a micro-scale step (`--spacing-hair` to `--spacing-node`) or rem.
+A class string carries no arbitrary `[Npx]`, and a stylesheet keeps px only for `0px` and a 1px hairline.
 
 **Writing new CSS.**
 
@@ -116,19 +169,31 @@ The palette has two semantic roles. `accent` (`--color-signal-500`, #00FF41) col
 
 ## 8. Accessibility
 
-**Rule.** WCAG 2.2 AA across the whole site. Lighthouse Accessibility scores exactly 100. Every interactive client component has a behavioral accessibility test for tab order, focus visibility, keyboard activation and screen-reader announcement. Streaming UI emits discrete React-owned DOM nodes per chunk, never a `textContent` mutation on a shared node inside an `aria-live` region. All CRT motion effects are off while the MOTION switch is off (`body[data-motion="reduce"]`).
+**Rule.** WCAG 2.2 AA across the whole site.
+Lighthouse Accessibility scores exactly 100. Every interactive client component has a behavioral accessibility test for tab order, focus visibility, keyboard activation and screen-reader announcement.
+Streaming UI emits discrete React-owned DOM nodes per chunk, never a `textContent` mutation on a shared node inside an `aria-live` region.
+All CRT motion effects are off while the MOTION switch is off (`body[data-motion="reduce"]`).
 
-**How it is held.** The axe-core scan (`tests/a11y/axe.spec.ts`, in `performance-mobile`) fails the build on any violation. Lighthouse CI gates Accessibility at 100. Per-component tests run inside `pnpm test`: `ContactForm.test.tsx`, `ContactTimezone.test.tsx` and `InteractiveShell.test.tsx`. The MOTION switch is covered by `motion-switch.spec.ts`, `cross-cutting.spec.ts` and `__tests__/motion-single-switch.test.ts`.
+**How it is held.** The axe-core scan (`tests/a11y/axe.spec.ts`, in `performance-mobile`) fails the build on any violation.
+Lighthouse CI gates Accessibility at 100. Per-component tests run inside `pnpm test`: `ContactForm.test.tsx`, `ContactTimezone.test.tsx` and `InteractiveShell.test.tsx`.
+The MOTION switch is covered by `motion-switch.spec.ts`, `cross-cutting.spec.ts` and `__tests__/motion-single-switch.test.ts`.
 
 ---
 
 ## 9. Security and privacy
 
-**Rule.** Every CSP directive has a real consumer or is deleted. Every cache directive verifiably activates. Every kill switch has a behavioral test. No personal phone number or private contact channel appears on a machine-fetchable surface: the `/api/ask` system prompt and `erik.json` carry email only. Prompt-injection defense is layered: a per-request 128-bit sentinel wrapper is the primary guard, `isInjectionAttempt` (`INJECTION_RE`) is defense in depth, and the `<q SENTINEL>` wrapping tells the model the input is data. The model budget cap fails closed.
+**Rule.** Every CSP directive has a real consumer or is deleted.
+Every cache directive verifiably activates.
+Every kill switch has a behavioral test.
+No personal phone number or private contact channel appears on a machine-fetchable surface: the `/api/ask` system prompt and `erik.json` carry email only.
+Prompt-injection defense is layered: a per-request 128-bit sentinel wrapper is the primary guard, `isInjectionAttempt` (`INJECTION_RE`) is defense in depth, and the `<q SENTINEL>` wrapping tells the model the input is data.
+The model budget cap fails closed.
 
 **How it is held.**
 
-- `__tests__/proxy-csp.test.ts` asserts the static `headers()` in `next.config.ts` carry the policy. `tests/e2e/csp-report-delivery.spec.ts` proves a forced violation reaches `/api/csp-report`. `__tests__/csp-report-only.test.ts` and `tests/e2e/csp-report-only-delivery.spec.ts` hold the report-only probe.
+- `__tests__/proxy-csp.test.ts` asserts the static `headers()` in `next.config.ts` carry the policy.
+  `tests/e2e/csp-report-delivery.spec.ts` proves a forced violation reaches `/api/csp-report`.
+  `__tests__/csp-report-only.test.ts` and `tests/e2e/csp-report-only-delivery.spec.ts` hold the report-only probe.
 - `__tests__/ask/ask-killswitch-behavioral.test.ts` calls the route with each off-keyword and asserts the dependencies that should not run were not called.
 - `__tests__/system-prompt.test.ts` asserts no phone-number pattern and that the prompt clears the 512-token cache minimum.
 - "No dead CSP directive" and "PII minimization" are held by PR review of any `app/api/` change. A PR touching `scripts/ci/high-risk-paths.ts` files is labelled `high-risk` by `high-risk-label.yml`.
@@ -137,9 +202,15 @@ The palette has two semantic roles. `accent` (`--color-signal-500`, #00FF41) col
 
 ## 10. Documentation and decisions
 
-**Rule.** Every file, function and numeric budget named in `ARCHITECTURE.md` is verifiable against the live code; a claim that no longer matches is a defect. A doc states what the system does now, never when or in which change it arrived. Each decision in `DECISIONS.md` is one bullet that starts with its date and carries a one-line reversibility note. An entry that cites a PR cites its number, because the repo squash-merges and SHAs do not survive. Historical dated entries keep their wording. A state that never reached `main` (a feature added and dropped on the same branch) is deleted from the docs and the log before merge, not superseded.
+**Rule.** Every file, function and numeric budget named in `ARCHITECTURE.md` is verifiable against the live code; a claim that no longer matches is a defect.
+A doc states what the system does now, never when or in which change it arrived.
+Each decision in `DECISIONS.md` is one bullet that starts with its date and carries a one-line reversibility note.
+An entry that cites a PR cites its number, because the repo squash-merges and SHAs do not survive.
+Historical dated entries keep their wording.
+A state that never reached `main` (a feature added and dropped on the same branch) is deleted from the docs and the log before merge, not superseded.
 
-There is one canonical production host, `www.erikunha.dev`, for every scheme-prefixed self-referential URL (`metadataBase`, `robots.txt` `Sitemap`, `sitemap.ts` `base`, `og:url`, canonical, JSON-LD), because the apex 308-redirects to it. The bare string `erikunha.dev` stays the brand label (OG `siteName`, page-title suffix, MCP server `name`, `@erikunha.dev` emails).
+There is one canonical production host, `www.erikunha.dev`, for every scheme-prefixed self-referential URL (`metadataBase`, `robots.txt` `Sitemap`, `sitemap.ts` `base`, `og:url`, canonical, JSON-LD), because the apex 308-redirects to it.
+The bare string `erikunha.dev` stays the brand label (OG `siteName`, page-title suffix, MCP server `name`, `@erikunha.dev` emails).
 
 A sentence that restates a gate (compiler, type, test, lint rule, CI check) is deleted: it is a second copy that drifts.
 
@@ -160,14 +231,33 @@ No script verifies the other files, functions and numbers that prose describes. 
 
 ## 11. Developer experience
 
-**Rule.** The pre-commit hook is sub-second: `pnpm check:staged` (Biome on the staged files only) and a staged `gitleaks` scan. The `commit-msg` hook runs commitlint. The heavier gate runs in `pre-push`: the branch-name check, a refusal to push the `main` ref, and `pnpm verify`. `pnpm verify` (alias `pnpm ci:local`) is the single pre-PR command for the full local gate. `pnpm ci:full` runs every check CI runs, one stage at a time; `--linux` adds the Linux WebKit and Chromium e2e stages in the CI Playwright image. Biome also enforces `noImportCycles`, `noNestedTernary` (tests exempt) and `noLeakedRender`, plus the rules in `__tests__/ci/biome-rules.test.ts`. A gate is never disabled to merge: a failing gate means the underlying issue is fixed. `pnpm` is the only package manager.
+**Rule.** The pre-commit hook is sub-second: `pnpm check:staged` (Biome on the staged files only) and a staged `gitleaks` scan.
+The `commit-msg` hook runs commitlint.
+The heavier gate runs in `pre-push`: the branch-name check, a refusal to push the `main` ref, and `pnpm verify`.
+`pnpm verify` (alias `pnpm ci:local`) is the single pre-PR command for the full local gate.
+`pnpm ci:full` runs every check CI runs, one stage at a time; `--linux` adds the Linux WebKit and Chromium e2e stages in the CI Playwright image.
+Biome also enforces `noImportCycles`, `noNestedTernary` (tests exempt) and `noLeakedRender`, plus the rules in `__tests__/ci/biome-rules.test.ts`.
+A gate is never disabled to merge: a failing gate means the underlying issue is fixed.
+`pnpm` is the only package manager.
 
-**How it is held.** `.husky/pre-commit` runs `pnpm check:staged` and `pnpm gitleaks:staged` (`scripts/__tests__/check-staged.test.ts`), `.husky/commit-msg` runs commitlint (scope required), `.husky/pre-push` runs the guards and `pnpm verify`. `pnpm verify` is the `quality-fast` gate chain then `test:coverage` (`docs/07-workflows.md`); a test fails when a `quality-fast` CI step is in neither the chain nor the named CI-only list. "Never disable a gate" is held by culture and PR review: no meta-gate prevents a gate from being deleted. A review runs against the pull request before the merge, with every blocking finding answered.
+**How it is held.** `.husky/pre-commit` runs `pnpm check:staged` and `pnpm gitleaks:staged` (`scripts/__tests__/check-staged.test.ts`), `.husky/commit-msg` runs commitlint (scope required), `.husky/pre-push` runs the guards and `pnpm verify`.
+`pnpm verify` is the `quality-fast` gate chain then `test:coverage` (`docs/07-workflows.md`); a test fails when a `quality-fast` CI step is in neither the chain nor the named CI-only list.
+"Never disable a gate" is held by culture and PR review: no meta-gate prevents a gate from being deleted.
+A review runs against the pull request before the merge, with every blocking finding answered.
 
 ---
 
 ## 12. Design system
 
-**Rule.** Brand tokens are authored in `app/css/theme.css` under `@theme {}`; a token one component owns sits in that component's `components-*.css` partial. Tailwind's scale handles spacing, typography and duration. Z-index, focus rings, letter spacing and media-query widths are named tokens in `theme.css` (`--z-*`, `--focus-ring`, `--tracking-*`, `--viewport-*`). The token reference page is `app/(en)/design-system/tokens/page.mdx`; its tables render from `theme.css` through `TokenTable`, so a page never copies a value. Every primitive lives under `design-system/components/<Name>/` with `.tsx`, `.test.tsx` and `index.ts`, a section in `app/(en)/design-system/components/page.mdx` and its own page under `app/(en)/design-system/primitives/` with a props table. Components use Tailwind utilities directly; patterns utilities cannot express become named classes in `app/css/components-*.css`.
+**Rule.** Brand tokens are authored in `app/css/theme.css` under `@theme {}`; a token one component owns sits in that component's `components-*.css` partial.
+Tailwind's scale handles spacing, typography and duration.
+Z-index, focus rings, letter spacing and media-query widths are named tokens in `theme.css` (`--z-*`, `--focus-ring`, `--tracking-*`, `--viewport-*`).
+The token reference page is `app/(en)/design-system/tokens/page.mdx`; its tables render from `theme.css` through `TokenTable`, so a page never copies a value.
+Every primitive lives under `design-system/components/<Name>/` with `.tsx`, `.test.tsx` and `index.ts`, a section in `app/(en)/design-system/components/page.mdx` and its own page under `app/(en)/design-system/primitives/` with a props table.
+Components use Tailwind utilities directly; patterns utilities cannot express become named classes in `app/css/components-*.css`.
 
-**How it is held.** `scripts/gates/contrast-check.ts` audits semantic pairs against WCAG AA. `pnpm lint:css-tokens` rejects raw color functions, literal z-index and hand-written focus rings outside `theme.css`. `pnpm check:component-docs` fails when a primitive lacks a `## ComponentName` heading in the components page or a primitives page. Primitive visual baselines live in `tests/e2e/design-system-components.spec.ts`; CI ignores that spec on Ubuntu, so those baselines are darwin-only. An architecture review of a spec touching the design system runs before the plan is written (convention; no gate).
+**How it is held.** `scripts/gates/contrast-check.ts` audits semantic pairs against WCAG AA.
+`pnpm lint:css-tokens` rejects raw color functions, literal z-index and hand-written focus rings outside `theme.css`.
+`pnpm check:component-docs` fails when a primitive lacks a `## ComponentName` heading in the components page or a primitives page.
+Primitive visual baselines live in `tests/e2e/design-system-components.spec.ts`; CI ignores that spec on Ubuntu, so those baselines are darwin-only.
+An architecture review of a spec touching the design system runs before the plan is written (convention; no gate).

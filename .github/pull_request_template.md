@@ -13,12 +13,11 @@
 - [ ] `refactor`: no behaviour change
 - [ ] `perf`: performance improvement
 - [ ] `chore` / `ci` / `docs`: non-functional
-- [ ] **breaking change**: describe the impact, migration, and rollback in Summary
+- [ ] breaking change: describe the impact, migration and rollback in Summary
 
 ## Test plan
 
-<!-- Show the work. Paste the command output, link the CI run / Vercel preview, attach
-     screenshots. Assertions without evidence will be questioned. -->
+<!-- Paste the command output, link the CI run or Vercel preview, attach screenshots. -->
 
 - [ ] `pnpm ci:local` passes
 - [ ] `pnpm bundle-check`, `pnpm route-js-check` and `pnpm gates:runtime` pass (skip for docs-only changes)

@@ -23,11 +23,14 @@ A Next.js 16 application on Vercel (Fluid Compute): an RSC-first homepage of ter
 
 ---
 
-Lighthouse CI gates the category scores and the timings on the 26 routes the Lighthouse config lists, the axe scan fails CI, and the client-chunk and per-route first-load JS budgets are gates in the `build` job. `ARCHITECTURE.md` describes the system; `DECISIONS.md` records decisions and reversibility notes.
+Lighthouse CI gates the category scores and the timings on the 26 routes the Lighthouse config lists, the axe scan fails CI, and the client-chunk and per-route first-load JS budgets are gates in the `build` job.
+`ARCHITECTURE.md` describes the system; `DECISIONS.md` records decisions and reversibility notes.
 
-The AI centerpiece is a streaming `ask` endpoint (Vercel AI Gateway + Anthropic Haiku 5.5, prompt-cached, rate-limited, budget-capped) with a correctness eval suite and a visible metrics panel. Agent-readiness surfaces include `/.well-known/agent.json` and a minimal MCP server.
+The AI feature is a streaming `ask` endpoint (Vercel AI Gateway + Anthropic Haiku 5.5, prompt-cached, rate-limited, budget-capped) with a correctness eval suite and a visible metrics panel. Agent-readiness surfaces include `/.well-known/agent.json` and a minimal MCP server.
 
-The terminal homepage is complemented by `/summary`, `/cv`, `/links` (pt-BR), `/links/en`, the pt-BR twins `/pt`, `/pt/cv` and `/pt/summary`, and 20 `/design-system` documentation pages (overview, tokens, components, enforcement, changelog, three foundations and twelve primitives). Every page, the 404 pages and the route error pages included, renders through one shell: the same topbar, site menu, dock and position line. The English and pt-BR routes live in two route groups, each with its own root layout and `<html lang>`.
+The terminal homepage is complemented by `/summary`, `/cv`, `/links` (pt-BR), `/links/en`, the pt-BR twins `/pt`, `/pt/cv` and `/pt/summary`, and 20 `/design-system` documentation pages (overview, tokens, components, enforcement, changelog, three foundations and twelve primitives).
+Every page, the 404 pages and the route error pages included, renders through one shell: the same topbar, site menu, dock and position line.
+The English and pt-BR routes live in two route groups, each with its own root layout and `<html lang>`.
 
 ---
 
@@ -88,24 +91,23 @@ Static content renders without environment variables. Without service credential
 
 ## Refresh the Measured data now
 
-The home is static and the Measured data is cached, so a refresh needs a call. Besides the daily cron, run `gh workflow run measured-refresh.yml -f target=all` (`psi`, `ask` or `all`). It needs the `CRON_SECRET` repository secret, equal to Vercel's. Details: [`docs/07-workflows.md`](./docs/07-workflows.md#refresh-the-measured-data-now).
+The home is static and the Measured data is cached, so a refresh needs a call.
+Besides the daily cron, you can run `gh workflow run measured-refresh.yml -f target=all` (`psi`, `ask` or `all`).
+It needs the `CRON_SECRET` repository secret, equal to Vercel's.
+Details: [`docs/07-workflows.md`](./docs/07-workflows.md#refresh-the-measured-data-now).
 
 ## Testing the links feed
 
-For deterministic `/links` feed data, set
-`E2E_LINKS_FEED_FIXTURE=tests/e2e/fixtures/links-feed.json` during both
-`pnpm build` and `pnpm start`. CI uses this fixture for the latest video and
-five history rows, including cache revalidation. A local run of `tests/visual/visual.spec.ts` or of the feed
-skeleton checks in `loading-states.spec.ts` needs it too: a live feed changes the height of
-the history column. The fixture includes shard-host
-thumbnails for the latest video and history. The loader applies the same URL
-normalizer as the live RSS parser before returning the fixture. Thumbnails still
-pass through the real Next.js image optimizer and require access to `i.ytimg.com`.
-The fixture is returned as written, without the Shorts filter. The fixture flag is ignored on Vercel deployments. Without it, the server loads
-the live YouTube feed.
+For deterministic `/links` feed data, set `E2E_LINKS_FEED_FIXTURE=tests/e2e/fixtures/links-feed.json` during both `pnpm build` and `pnpm start`.
+CI uses the fixture for the latest video and five history rows, including cache revalidation.
+A local run of `tests/visual/visual.spec.ts`, or of the feed skeleton checks in `loading-states.spec.ts`, needs it too, because a live feed changes the height of the history column.
 
-The `links-en` test in `tests/visual/visual.spec.ts` fails with "the build did not use
-E2E_LINKS_FEED_FIXTURE=tests/e2e/fixtures/links-feed.json ... rebuild with it set" when the build on disk lacks the flag.
+The loader applies the same URL normalizer as the live RSS parser to the fixture and returns it without the Shorts filter.
+Thumbnails still pass through the real Next.js image optimizer and need access to `i.ytimg.com`.
+Vercel deployments ignore the flag.
+Without it, the server loads the live YouTube feed.
+
+The `links-en` test in `tests/visual/visual.spec.ts` fails with "the build did not use E2E_LINKS_FEED_FIXTURE=tests/e2e/fixtures/links-feed.json ... rebuild with it set" when the build on disk lacks the flag.
 `pnpm gates:runtime` sets it for its build and server, so that route needs no manual export.
 
 ## Reference docs
@@ -113,8 +115,8 @@ E2E_LINKS_FEED_FIXTURE=tests/e2e/fixtures/links-feed.json ... rebuild with it se
 | Doc                                    | What it covers                                                          |
 | -------------------------------------- | ----------------------------------------------------------------------- |
 | [`ARCHITECTURE.md`](./ARCHITECTURE.md) | System design: rendering model, ask and contact flows, observability, security, CI |
-| [`STANDARDS.md`](./STANDARDS.md)       | Engineering bar, 12 domain chapters, each with an enforcement mechanism |
-| [`DECISIONS.md`](./DECISIONS.md)       | Running ADR log of decisions and how to reverse them        |
+| [`STANDARDS.md`](./STANDARDS.md)       | Engineering rules, 12 chapters, each with an enforcement mechanism |
+| [`DECISIONS.md`](./DECISIONS.md)       | Decision log with reversal notes                            |
 | [`AGENTS.md`](./AGENTS.md)             | Instructions for coding agents working in this repository (`CLAUDE.md` imports it) |
 | [`REVIEW.md`](./REVIEW.md)             | What a review reports and what it skips                                 |
 | [`CONTRIBUTING.md`](./CONTRIBUTING.md) | Branch names, commit format and the pull request flow                   |

@@ -17,30 +17,50 @@
 | Lighthouse Best Practices                                | ≥ 95      | ≥ 95      |
 | Lighthouse SEO                                           | = 100     | = 100     |
 
-See `lighthouserc.json` + `.mobile.json`, `scripts/gates/check-route-js.ts`, and `scripts/gates/check-bundle-size.ts` for enforcement. The app-owned row reports total JS minus the measured 132.6KB framework floor. The script stores that floor as a constant and rejects a lightest route more than 2KB below it. Re-measure the baseline when framework changes make it stale. The 165.4KB total preserves 32.8KB of app-owned allowance. `bundle-check` adds the exact gzip bytes of every client chunk (copies count, no per-chunk rounding) and cannot detect per-route regressions.
+See `lighthouserc.json` + `.mobile.json`, `scripts/gates/check-route-js.ts`, and `scripts/gates/check-bundle-size.ts` for enforcement.
+The app-owned row reports total JS minus the measured 132.6KB framework floor.
+The script stores that floor as a constant and rejects a lightest route more than 2KB below it.
+Re-measure the baseline when framework changes make it stale.
+The 165.4KB total preserves 32.8KB of app-owned allowance.
+`bundle-check` adds the exact gzip bytes of every client chunk (copies count, no per-chunk rounding) and cannot detect per-route regressions.
 
 ## Rendering techniques that support LCP
 
 
 Levers:
-- **Static-first.** `components/SiteHome.tsx` composes RSC sections for `app/(en)/page.tsx` and `app/(pt)/pt/page.tsx`; their code/data never ship. Only `AppShell` chrome + named islands hydrate. `next.config.ts` turns on `cacheComponents`, and the routes that must stay fully static (`/`, `/pt`, `/cv`, `/summary`, `/links`, `/links/en`, `/pt/cv`, `/pt/summary` and the design-system layout) export `ensureStatic = 'navigation'`, so a read of `connection()`, `cookies()`, `headers()` or uncached data fails the build; `__tests__/meta/ensure-static-routes.test.ts` holds the list.
-- **Page links prerender on hover.** A `Speculation-Rules` header from `next.config.ts` points at `public/speculation-rules.json`: `prerender` at `moderate` eagerness for same-origin page links, never `/api/*`, files, query links, `nofollow`, `_blank` or `download`. Measured with prefetch, on a local build with Slow 4G and 4x CPU the home to `/cv` navigation TTFB fell from 156 ms to 2 ms and LCP from 976 ms to 828 ms (median of 3, `DECISIONS.md` 2026-11-24). Prerender replaced prefetch on 2026-12-04; analytics, the hero boot, the typers and the footer clocks wait for `prerenderingchange` (`DECISIONS.md` 2026-12-04).
+- **Static-first.** `components/SiteHome.tsx` composes RSC sections for `app/(en)/page.tsx` and `app/(pt)/pt/page.tsx`; their code/data never ship.
+  Only `AppShell` chrome + named islands hydrate.
+  `next.config.ts` turns on `cacheComponents`, and the routes that must stay fully static (`/`, `/pt`, `/cv`, `/summary`, `/links`, `/links/en`, `/pt/cv`, `/pt/summary` and the design-system layout) export `ensureStatic = 'navigation'`, so a read of `connection()`, `cookies()`, `headers()` or uncached data fails the build; `__tests__/meta/ensure-static-routes.test.ts` holds the list.
+- **Page links prerender on hover.** A `Speculation-Rules` header from `next.config.ts` points at `public/speculation-rules.json`: `prerender` at `moderate` eagerness for same-origin page links, never `/api/*`, files, query links, `nofollow`, `_blank` or `download`.
+  Measured with prefetch, on a local build with Slow 4G and 4x CPU the home to `/cv` navigation TTFB fell from 156 ms to 2 ms and LCP from 976 ms to 828 ms (median of 3, `DECISIONS.md` 2026-11-24).
+  Prerender replaced prefetch on 2026-12-04; analytics, the hero boot, the typers and the footer clocks wait for `prerenderingchange` (`DECISIONS.md` 2026-12-04).
 - **Hero outside Suspense.** The LCP element is in the prerendered shell, never gated on a dynamic boundary.
 - **Motion state before paint.** An inline script rendered by `RootShell` (`lib/motion-bootstrap.ts`) sets `body[data-motion]` from `localStorage['erik.motion']`; the operating system preference is not read.
 - **Deferred modules.** The below-the-fold sections counted by `DEFERRED_SECTION_COUNT` use `content-visibility` through `Module`, with a reserved estimated height.
 - **Lazy islands.** The shell and contact form are `React.lazy` islands rendered on the server, so the chunk only hydrates markup already in the HTML. `pnpm gates:flight-payload` caps the props they carry.
-- **MatrixRain** caps at 22fps, starts on idle and draws in a worker through `OffscreenCanvas` where the browser supports it. The frame governor (`lib/frame-governor.ts`) lowers the CRT effects on a device that cannot draw them (`html[data-crt-level]`). Typing loops pause while the tab or hero is hidden.
+- **MatrixRain** caps at 22fps, starts on idle and draws in a worker through `OffscreenCanvas` where the browser supports it.
+  The frame governor (`lib/frame-governor.ts`) lowers the CRT effects on a device that cannot draw them (`html[data-crt-level]`).
+  Typing loops pause while the tab or hero is hidden.
 
 ## Layout techniques that support CLS
 
 No section reads the request, so the CLS risk is a placeholder that is taller or shorter than what replaces it: the Suspense fallbacks of the Measured blocks, the lazy islands and the deferred modules. Mitigations:
 - **Per-section fallback choice.** The DAW mixer renders both variants with no fallback and CSS shows one; Measured retains its metric loading placeholders, which the prerender swaps inside the same document.
-- **Section order** is the DOM order at every width: no CSS `order` reorders a section, because keyboard and screen reader order follow the DOM (WCAG 2.4.3). `check:section-order` fails on any `order` declaration in a `#sec-*` rule, and `tests/e2e/section-visual-order.spec.ts` compares the rendered top-to-bottom order with the DOM order at 320, 390, 768 and 1280px. The same script also fails when a `#sec-*` selector in `app/css` matches an id no source renders, so a deleted section cannot leave dead rules behind.
+- **Section order** is the DOM order at every width: no CSS `order` reorders a section, because keyboard and screen reader order follow the DOM (WCAG 2.4.3).
+  `check:section-order` fails on any `order` declaration in a `#sec-*` rule, and `tests/e2e/section-visual-order.spec.ts` compares the rendered top-to-bottom order with the DOM order at 320, 390, 768 and 1280px.
+  The same script also fails when a `#sec-*` selector in `app/css` matches an id no source renders, so a deleted section cannot leave dead rules behind.
 
 ## Live performance, self-reported
 
 
-`lib/lighthouse-scores.ts` fetches Google PageSpeed Insights for the live URL and caches scores for 25 hours in Redis. A hit costs one Redis command per strategy; the last-good copy (kept 7 days, then the unavailable state shows) is read only when the fetch fails or the cache read is slow, writes run after the response, and a PSI failure is remembered in memory for a minute. The daily `/api/psi-refresh` cron refreshes them; `/api/status` reports stale PSI data (`stale` true when `meta:psi-last-run` is older than 25 hours). `lib/ask/metrics.ts` reads `ask:eval:latest`. ASK data is marked stale after seven days (`WEEK_MS` in `content/measured.ts`), and PSI uses its cache TTL. Missing data displays loading, pending or unavailable states rather than zero scores. Valid timestamps use semantic `time` elements. An unparseable ASK timestamp remains visible as raw text with a timestamp-unavailable label.
+`lib/lighthouse-scores.ts` fetches Google PageSpeed Insights for the live URL and caches scores for 25 hours in Redis.
+A hit costs one Redis command per strategy; the last-good copy (kept 7 days, then the unavailable state shows) is read only when the fetch fails or the cache read is slow, writes run after the response, and a PSI failure is remembered in memory for a minute.
+The daily `/api/psi-refresh` cron refreshes them; `/api/status` reports stale PSI data (`stale` true when `meta:psi-last-run` is older than 25 hours).
+`lib/ask/metrics.ts` reads `ask:eval:latest`.
+ASK data is marked stale after seven days (`WEEK_MS` in `content/measured.ts`), and PSI uses its cache TTL.
+Missing data displays loading, pending or unavailable states rather than zero scores.
+Valid timestamps use semantic `time` elements.
+An unparseable ASK timestamp remains visible as raw text with a timestamp-unavailable label.
 
 ## Accessibility architecture
 
@@ -57,16 +77,32 @@ Target: WCAG 2.2 AA. Lighthouse accessibility and axe checks enforce their confi
 | Live regions        | Hero identity is static; About `RoleTyper` hides animated text and announces completed roles through a polite live region; the shell log is `role="log"` with a separate polite status line for announcements; its privacy receipt sets `aria-live="off"` so state changes are not read twice, uses `role="status"` for the pending line and `role="alert"` only for a forget that failed; `ContactForm` errors use `role="alert"` and its status line (waiting, sending, marked fields, failed send) is the one polite `role="status"` region of the form; `ContactTimezone` keeps its region empty until the visitor picks a zone, then announces the place and both local times once (minutes only), and the zone search announces its match count through an always-rendered status region; every copy button announces through a status region outside the button |
 | Forms               | `Field` synthesizes `aria-describedby` for errors; contact opens with a visible "All fields are required" line (WCAG 3.3.2), uses custom client validation with a focused alert summary linking to invalid fields, plus server re-validation; the timezone search has a visible label that stays while the visitor types, and its placeholder is only an example                                                                                                                                                                                                                                                                                                                                                                                                                             |
 
-Per-component behavioral a11y tests live alongside components. The axe gate covers the home in both languages, the four reading views at desktop and 390px, contact errors, design-system routes and both links locales. Every scan includes `wcag22aa`; page scans also retain `wcag2a`, `wcag2aa` and `wcag21aa`, while contact errors retain `wcag2a` and `wcag2aa`. The CRT effects are all `aria-hidden` + `pointer-events:none`, so the decorative layer is invisible to assistive tech.
+Per-component behavioral a11y tests live alongside components.
+The axe gate covers the home in both languages, the four reading views at desktop and 390px, contact errors, design-system routes and both links locales.
+Every scan includes `wcag22aa`; page scans also retain `wcag2a`, `wcag2aa` and `wcag21aa`, while contact errors retain `wcag2a` and `wcag2aa`.
+The CRT effects are all `aria-hidden` + `pointer-events:none`, so the decorative layer is invisible to assistive tech.
 
-The section scroll containers listed below use `tabIndex={0}` and expose the `region` role (About uses named semantic `<section>` elements). Each has its own accessible name from the `SCROLL_REGION_LABELS` map in `content/section-labels.ts`, kept distinct from the parent section's name so no two landmarks share a name. Keyboard users can tab into these containers and scroll with arrow keys. `base.css` applies a `:focus-visible` outline using `--color-signal-500` to elements with `tabindex="0"`. The live scroll regions, with the accessible name each one exposes:
+The section scroll containers listed below use `tabIndex={0}` and expose the `region` role (About uses named semantic `<section>` elements).
+Each has its own accessible name from the `SCROLL_REGION_LABELS` map in `content/section-labels.ts`, kept distinct from the parent section's name so no two landmarks share a name.
+Keyboard users can tab into these containers and scroll with arrow keys.
+`base.css` applies a `:focus-visible` outline using `--color-signal-500` to elements with `tabindex="0"`.
+The live scroll regions, with the accessible name each one exposes:
 - `sec-responsibilities`: Responsibilities (scrollable)
 - `sec-readme`: README code
 
-Responsibilities and retry code belong to the About section; the label validation maps both regions to that parent. Responsibilities keeps its wrapping rows and allows horizontal scrolling if content still overflows. The interactive shell's scrollable log already has its own tab stop and accessible name. The footer's scrollable connection table contains keyboard-focusable links. The list above is checked against `SCROLL_REGION_LABELS` by `__tests__/scroll-regions.test.tsx`, so a region the code drops cannot stay in this doc and a new one cannot go undocumented.
+Responsibilities and retry code belong to the About section; the label validation maps both regions to that parent.
+Responsibilities keeps its wrapping rows and allows horizontal scrolling if content still overflows.
+The interactive shell's scrollable log already has its own tab stop and accessible name.
+The footer's scrollable connection table contains keyboard-focusable links.
+The list above is checked against `SCROLL_REGION_LABELS` by `__tests__/scroll-regions.test.tsx`, so a region the code drops cannot stay in this doc and a new one cannot go undocumented.
 
 ## Verification scope
 
-Both Lighthouse configs collect `/`, `/pt`, `/cv`, `/summary`, `/links`, `/links/en` and every listed design-system route. Every URL uses its config's shared assertions, which also include time to interactive (2500ms desktop, 4500ms mobile). The INP assertion is disabled in both configs, and `__tests__/lighthouse-budgets.test.ts` fails when an assertion is lowered, warned or turned off. The only INP guard is the shell input keystroke check in `tests/e2e/cross-cutting.spec.ts` (Chromium). These automated checks do not establish complete WCAG conformance or real-user INP. The route-JS checker separately evaluates every route emitted in the build manifest.
+Both Lighthouse configs collect `/`, `/pt`, `/cv`, `/summary`, `/links`, `/links/en` and every listed design-system route.
+Every URL uses its config's shared assertions, which also include time to interactive (2500ms desktop, 4500ms mobile).
+The INP assertion is disabled in both configs, and `__tests__/lighthouse-budgets.test.ts` fails when an assertion is lowered, warned or turned off.
+The only INP guard is the shell input keystroke check in `tests/e2e/cross-cutting.spec.ts` (Chromium).
+These automated checks do not establish complete WCAG conformance or real-user INP.
+The route-JS checker separately evaluates every route emitted in the build manifest.
 
 Mobile reflow, reading views, error states and no-JavaScript recovery run in desktop and mobile Chromium and WebKit.

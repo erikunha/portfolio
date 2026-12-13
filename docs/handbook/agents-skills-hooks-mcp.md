@@ -1,6 +1,6 @@
 # Agent Files, Git Hooks and Review Reference
 
-This reference describes the tracked agent files and the CI review that reads them. The skills, rules and review worker exist for the CI review job. Each developer's own tools, skills and settings decide how they work locally, and the repository holds no editor, MCP or Codex configuration. User-level tools and hooks require separate inspection.
+The tracked agent files and the CI review that reads them. The skills, rules and review worker exist for the CI review job. The repository holds no editor, MCP or Codex configuration. Each developer's own tools and settings decide how they work locally.
 
 ## Layout
 
@@ -15,9 +15,7 @@ This reference describes the tracked agent files and the CI review that reads th
 | `.claude/settings.json`   | Team permissions (deny rules); no hooks                                                                | CI review, Claude Code |
 | `.github/CODEOWNERS`      | Code owner for every path above, plus `.github/`, `.husky/`, `scripts/`, the manifests, lockfile and workspace settings, `biome.json`, `vercel.json` and `next.config.ts` | GitHub              |
 
-Personal configuration stays out of the repository: `CLAUDE.local.md`, `.claude/settings.local.json`
-and the user-level homes of each tool. Workflow hooks, review habits, merge habits, model choices,
-local skill links and MCP connections belong there too; the tracked files describe the repository only.
+Personal configuration stays out of the repository: `CLAUDE.local.md`, `.claude/settings.local.json` and the user-level homes of each tool. That includes workflow hooks, review and merge habits, model choices, local skill links and MCP connections.
 
 ## Project skills
 
@@ -30,35 +28,27 @@ local skill links and MCP connections belong there too; the tracked files descri
 | `seo-discovery`          | Keep sitemap, robots, llms.txt, the JSON profile and metadata consistent                     | model or user     |
 | `semgrep`                | Run the pinned static-analysis wrapper when explicitly requested                             | user only         |
 
-Each skill is self-contained: it names no other skill, agent or command, and no config path. Frontmatter
-uses the Agent Skills keys (`name`, `description`, `license`, `compatibility`, `metadata`,
-`allowed-tools`). The user-only skill (`semgrep`) adds `disable-model-invocation: true`, a Claude Code key
-that other consumers of the standard, such as claude.ai uploads, may reject; the Codex equivalent
-is `agents/openai.yaml` with `policy.allow_implicit_invocation: false`. A guard test keeps the two in step.
+Each skill is self-contained: it names no other skill, agent, command or config path.
+Frontmatter uses the Agent Skills keys (`name`, `description`, `license`, `compatibility`, `metadata`, `allowed-tools`).
+The user-only skill (`semgrep`) adds `disable-model-invocation: true`, a Claude Code key that other consumers, such as claude.ai uploads, may reject.
+The Codex equivalent is `agents/openai.yaml` with `policy.allow_implicit_invocation: false`.
+A guard test keeps the two in step.
 
 ## Skill dispatch
 
-A skill is a method: it holds the checks, the traps and the order for one surface. A review reads
-`REVIEW.md` and `AGENTS.md` and runs every repository skill whose trigger matches the diff: the
-trigger table in `AGENTS.md` (Skill dispatch) maps a surface to a skill.
+A skill holds the checks and their order for one surface. A review reads `REVIEW.md` and `AGENTS.md` and runs every repository skill whose trigger matches the diff. The trigger table in `AGENTS.md` (Skill dispatch) maps a surface to a skill.
 
-A developer may use their own skills when they fit the same surface. Their absence costs
-nothing, so the procedure runs unchanged on a machine that has none. A skill that was never looked
-at does not belong in the record; a skill that was looked at and stayed out says why.
+A developer may use their own skills for the same surface. The procedure runs unchanged on a machine that has none.
 
 ## Agent and hooks
 
-`.claude/agents/review-worker.md` is the only project agent. It has `Read`, `Grep` and `Glob` only, and
-the CI review job dispatches it for bounded investigations. A test pins its tool list.
+`.claude/agents/review-worker.md` is the only project agent. It has `Read`, `Grep` and `Glob` only. The CI review job dispatches it for bounded investigations, and a test pins its tool list.
 
-`.claude/settings.json` registers no hooks. A hook in a tracked settings file runs on every contributor's
-machine, so workflow hooks stay in each engineer's own settings.
+`.claude/settings.json` registers no hooks, because a hook in a tracked settings file runs on every contributor's machine.
 
-The permission deny rules turn the rules with no exceptions into enforcement for Claude Code:
-broad `git add`, npm and yarn installs, and reads of local env files. The same rules are written
-in `AGENTS.md` for every other tool.
+The permission deny rules enforce the rules with no exceptions for Claude Code: broad `git add`, npm and yarn installs, and reads of local env files. `AGENTS.md` states the same rules for every other tool.
 
-No project hook proves that a pre-PR review or an API review took place; those are conventions.
+No project hook proves that a pre-PR review or an API review took place. Those are conventions.
 
 ## Git hooks
 
@@ -68,7 +58,7 @@ No project hook proves that a pre-PR review or an API review took place; those a
 | `commit-msg` | commitlint, including mandatory scope                                                                |
 | `pre-push`   | Rejects remote `refs/heads/main`; checks branch names and runs `pnpm verify` for non-deletion pushes |
 
-A deletion-only push skips branch-name and verify checks after the main-ref guard. Runtime gates remain a manual pre-PR step.
+A deletion-only push skips the branch-name and verify checks after the main-ref guard. Runtime gates are a manual pre-PR step.
 
 ## Rules and permissions
 
@@ -84,8 +74,15 @@ Path-scoped rules in `.claude/rules/` load when a matching file is read:
 
 ## Product MCP endpoint
 
-The product endpoint `app/api/mcp/route.ts` is a read-only hiring-profile and question interface for external MCP clients. The repository declares no development MCP connections.
+`app/api/mcp/route.ts` is a read-only hiring-profile and question interface for external MCP clients (see [05](../05-api-and-integrations.md)). The repository declares no development MCP connections.
 
 ## Review
 
-`.github/workflows/claude-review.yml` runs a review only when an OWNER, MEMBER or COLLABORATOR comments `/claude-review` on a PR; no open or push starts it, and the review is never a merge requirement. `.github/workflows/claude.yml` handles human `@claude` mentions. The review job reads `.github/claude-review-prompt.md` from the default branch and `REVIEW.md`, `AGENTS.md` and `.claude/rules` from the base checkout, and hands bounded questions to the `review-worker` agent. The prompt carries the evidence files it reads from `/tmp/review-evidence`, the `UNAVAILABLE` and pending-check limits, the fan-out budget and the challenger rule for every CRITICAL; `__tests__/claude-review-ci.test.ts` fails when the snapshot step writes an evidence file the prompt does not name. It extracts no skill; a repository skill reaches it only as a file in the base checkout. How an engineer reviews before opening a PR is their own choice, independent of both workflows.
+`.github/workflows/claude-review.yml` runs a review only when an OWNER, MEMBER or COLLABORATOR comments `/claude-review` on a PR. No open or push starts it, and it is never a merge requirement. `.github/workflows/claude.yml` handles human `@claude` mentions.
+
+The review job reads `.github/claude-review-prompt.md` from the default branch. It reads `REVIEW.md`, `AGENTS.md` and `.claude/rules` from the base checkout and hands bounded questions to the `review-worker` agent.
+
+The prompt carries the evidence files it reads from `/tmp/review-evidence`, the `UNAVAILABLE` and pending-check limits, the fan-out budget and the challenger rule for every CRITICAL.
+`__tests__/claude-review-ci.test.ts` fails when the snapshot step writes an evidence file the prompt does not name.
+The job extracts no skill.
+A repository skill reaches it only as a file in the base checkout.

@@ -4,18 +4,19 @@
 
 ## What this is
 
-A personal portfolio and reference web system.
+A personal portfolio.
+
 - **Stack:** Next.js 16 (App Router, `cacheComponents`/PPR) · React 19 · TypeScript strict · Tailwind v4 (`@theme`) · pnpm · Vercel (Fluid Compute).
 - **Shape:** a homepage (`/`) composed of 9 terminal-themed section components plus a footer, reading views (`/summary`, `/cv`) with pt-BR twins (`/pt`, `/pt/cv`, `/pt/summary`), localized links (`/links`, `/links/en`), design-system MDX pages and `/api/*` handlers (including an AI "ask Erik" endpoint and a read-only MCP server).
 - **Languages:** English at the bare address, pt-BR under `/pt` (`/links` is the pt-BR links page, `/links/en` the English one). The address alone picks the language.
 
 ## How to use these docs
 
-Read in order for onboarding; jump by topic once productive.
+Read in order to onboard. Jump by topic after that.
 
 | #   | Doc                                                                       | Covers                                                                                                            |
 | --- | ------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------- |
-| -   | [README.md](./README.md) (this file)                                      | Index, executive summary, repo map                                                                                |
+| -   | [README.md](./README.md) (this file)                                      | Index, summary, repo map                                                                                |
 | 01  | [architecture.md](./01-architecture.md)                                   | High-level architecture, repo structure, layers, dependency graph                                                 |
 | 02  | [domain.md](./02-domain.md)                                               | What the product is, users, the content-as-domain model, entities                                                 |
 | 03  | [rendering-and-data-flow.md](./03-rendering-and-data-flow.md)             | Routing tree, RSC/PPR rendering pipeline, end-to-end data flows + sequence diagrams                               |
@@ -25,26 +26,29 @@ Read in order for onboarding; jump by topic once productive.
 | 07  | [workflows.md](./07-workflows.md)                                         | Local dev, build, testing, CI/CD, releases, debugging                                                             |
 | 08  | [performance-and-accessibility.md](./08-performance-and-accessibility.md) | Perf budgets + techniques, a11y architecture                                                                      |
 | 09  | [hidden-knowledge.md](./09-hidden-knowledge.md)                           | Tribal knowledge, surprising behaviors, conventions                                                               |
-| 10  | [findings-and-debt.md](./10-findings-and-debt.md)                         | Constraints and known limits of the implementation                                                                       |
+| 10  | [findings-and-debt.md](./10-findings-and-debt.md)                         | Constraints and known limits of the implementation                                                                |
 | 11  | [onboarding.md](./11-onboarding.md)                                       | Onboarding path for new contributors                                                                              |
 
-### Canonical docs that already exist (not duplicated here)
+### Canonical docs at the repo root
 
-These live at the repo root and remain authoritative. This knowledge base **routes to them**, it does not copy them:
-- **`ARCHITECTURE.md`** - the system design: requirements, rendering model, the ask and contact flows, observability, security and CI.
-- **`STANDARDS.md`** - the engineering bar: 12 domain chapters, each naming its enforcement mechanism.
-- **`DECISIONS.md`** - the running ADR log (append-only decisions with reversibility notes).
-- **`AGENTS.md`** (imported by `CLAUDE.md`) + **`.claude/rules/*.md`** + **`.agents/skills/`** - the AI-agent instruction surface (see doc 06).
-- **`REVIEW.md`** - what a review reports and what it skips. **`CONTRIBUTING.md`** - branch, commit and pull request flow.
-- **`docs/handbook/`** - lessons, review and release flow, and the engineering standards narrative (see [handbook/README.md](./handbook/README.md)).
+- `ARCHITECTURE.md`: the system design (requirements, rendering model, the ask and contact flows, observability, security and CI).
+- `STANDARDS.md`: 12 chapters of engineering rules, each naming its enforcement mechanism.
+- `DECISIONS.md`: the ADR log, with reversibility notes.
+- `AGENTS.md` (imported by `CLAUDE.md`), `.claude/rules/*.md` and `.agents/skills/`: the AI-agent instructions (see doc 06).
+- `REVIEW.md`: what a review reports and what it skips.
+- `CONTRIBUTING.md`: branch, commit and pull request flow.
+- `docs/handbook/`: lessons, review and release flow, and the engineering standards ([handbook/README.md](./handbook/README.md)).
 
-## Executive summary
+## Summary
 
-- **Default-RSC, static-first.** `components/SiteHome.tsx` composes 9 section components and a footer. Client islands are the exception (`ARCHITECTURE.md` section 3).
-- **Content is typed data, validated at build.** `content/*.ts` modules supply section data; Zod schemas parse them and `pnpm validate-content` checks the set.
-- **The API layer is a BFF.** A `defineHandler` envelope enforces a fixed `cross-site check → rate-limit → bounded read → parse → validate → handle` order; `/api/ask` is a bespoke streaming handler. State lives in Upstash Redis. Rate limiting and dedup fail open; the `/api/ask` budget reservation fails closed with 503.
-- **State is minimal.** One React context (section navigation), no state-management library, no URL state. External stores (`useSyncExternalStore` over `createListeners` in `lib/listeners.ts`) hold the rest. Motion preference lives in the DOM (`body[data-motion]`, persisted under the `erik.motion` localStorage key), and islands coordinate through window `CustomEvent`s.
-- **Mechanical gates enforce the standards:** git hooks at commit and push time, and a CI chain covering lint, types, content schemas, bundle size, performance, accessibility and security. Doc 06 separates configured agent tooling, documented workflow and enforced checks.
+- Pages are server components and static by default. `components/SiteHome.tsx` composes 9 section components and a footer. Client islands are the exception (`ARCHITECTURE.md` section 3).
+- `content/*.ts` modules supply section data. Zod schemas parse them, and `pnpm validate-content` checks the set.
+- The API layer is a BFF. A `defineHandler` envelope runs the stages in a fixed order: cross-site check, rate limit, bounded read, parse, validate, handle. `/api/ask` is a bespoke streaming handler. State lives in Upstash Redis.
+- State is minimal: one React context for section navigation, no state-management library and no URL state.
+  External stores (`useSyncExternalStore` over `createListeners` in `lib/listeners.ts`) hold the rest.
+  Motion preference lives in `body[data-motion]` and persists under the `erik.motion` localStorage key.
+  Islands coordinate through window `CustomEvent`s.
+- Git hooks and a CI chain enforce the standards: lint, types, content schemas, bundle size, performance, accessibility and security.
 
 ## Repository map (top level)
 

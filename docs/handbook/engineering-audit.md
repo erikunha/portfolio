@@ -1,8 +1,8 @@
 # Enforcement Boundaries
 
-This page separates repository checks from workflow conventions. See [engineering-standards](./engineering-standards.md) for the check map.
+Repository checks versus workflow conventions. [engineering-standards](./engineering-standards.md) maps the checks.
 
-## Enforcement boundaries
+## What enforces what
 
 | Area              | Current mechanism                                                                                        | Limit                                                                   |
 | ----------------- | -------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------- |
@@ -10,18 +10,18 @@ This page separates repository checks from workflow conventions. See [engineerin
 | Push safety       | `.husky/pre-push` checks the remote main ref, branch name and `pnpm verify`                              | Runtime browser gates are a manual pre-PR step                          |
 | Documentation     | `check:doc-drift` checks the `ARCHITECTURE.md` tree and the `pnpm` scripts docs name; component-docs checks pages                        | Neither validates every prose claim                                     |
 | Review            | `REVIEW.md` defines what a review reports; `claude-review` applies it on request                      | Nothing forces the review to run; the merge decision stays with the owner |
-| Product AI        | `ask:eval` runs calibration and corpus checks                                                            | the `AI Eval` check in `ai-eval.yml` runs it on an open pull request that carries the `ai-eval` label, once per LLM content hash, with credentials |
+| Product AI        | `ask:eval` runs calibration and corpus checks                                                            | `ai-eval.yml` runs it only on an open pull request with the `ai-eval` label, once per LLM content hash, with credentials |
 | Security analysis | gitleaks blocks on secrets; Semgrep uploads findings                                                     | The Semgrep scan is report-only; its report and fixture checks can fail |
 
-## Gaps to consider
+## Known limits
 
-### A1: Documentation checks cover structure, not meaning
+### A1: Documentation checks cover structure
 
 A tree or heading can be correct while a described component, route or gate is wrong. Compare factual claims with source during review.
 
 ### A2: Pre-PR checks are procedural
 
-There is no project hook requiring a plan-review PASS or a completed local review. `AGENTS.md` asks for the plan check; how an engineer reviews locally is their own choice. Git hooks and CI do not prove that either happened.
+No project hook requires a plan-review PASS or a completed local review. `AGENTS.md` asks for the plan check, and how an engineer reviews locally is their own choice. Git hooks and CI do not show that either happened.
 
 ### A3: Client naming has explicit exceptions
 
@@ -29,6 +29,6 @@ There is no project hook requiring a plan-review PASS or a completed local revie
 
 ### A4: Browser checks depend on path classification
 
-CI uses `scripts/ci/detect-changes.ts` to decide whether app, UI and AI jobs run. New source locations must be included in the appropriate filters. `check:detect-changes-paths` checks filter paths, but cannot infer every semantic dependency.
+CI uses `scripts/ci/detect-changes.ts` to decide whether app, UI and AI jobs run. A new source location must be added to the filters. `check:detect-changes-paths` checks filter paths and cannot infer every semantic dependency.
 
-These are source-level findings. They do not establish current GitHub protection settings or deployed service health.
+These limits come from the source. They say nothing about current GitHub protection settings or deployed service health.

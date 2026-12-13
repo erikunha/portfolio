@@ -16,15 +16,23 @@ Seven directories, seven roles. The directory tells you the layer:
 | `components/reading/**`       | The `/cv` and `/summary` reading views, one folder per component | No                                | `ReadingShell`, `CvPage`, `SummaryPage`, `ReadingSection`          |
 | `components/ErrorPages/**`    | Route error, global error and not-found pages | Mixed (`*.client.tsx` for error boundaries) | `NotFoundPage`, `MissingRoute`, `RouteErrorPage`, `GlobalErrorPage` |
 
-Loose components in `components/` serve more than one layer: `RootShell` (the shared body of both root layouts), `SiteShell`, `SiteHome`, `AppShell`, `PageMain`, `ErrorBoundary`, `NoscriptBar`, `LocaleSwitch`, `BrandLink`, `BreakAfter`, `CommandText`, `KeepTail`, `HeroStats`, `StatusDot`, `Icons`, `OptimizedImage`, `CompanyLink` and `ExternalLink`.
+Loose components in `components/` serve more than one layer:
 
-`scripts/gates/check-client-naming.ts` accepts `*.client.tsx`/`*.client.ts`, files inside a `/client/` directory, and App Router error convention files. Inspect the client directive and imports when tracing a boundary. Components commonly use a `Foo/` directory and `index.ts` barrel. Vitest tests use `*.test.tsx`; component Playwright specs use `*.e2e.ts`. `*Lazy` files are code-split wrappers: `ContactFormLazy`, `InteractiveShellLazy` and `ContactTimezoneLazy` use `React.lazy` through `LazyIsland`, and `MatrixRainLazy` in `responsive/MatrixRain/` uses `next/dynamic` with `ssr: false` (consumed by `GlobalMotion` from the root layout).
+- `RootShell` (the shared body of both root layouts), `SiteShell`, `SiteHome`, `AppShell`, `PageMain` and `ErrorBoundary`.
+- `NoscriptBar`, `LocaleSwitch`, `BrandLink`, `BreakAfter`, `CommandText`, `KeepTail`, `HeroStats`, `StatusDot`, `Icons`, `OptimizedImage`, `CompanyLink` and `ExternalLink`.
+
+`scripts/gates/check-client-naming.ts` accepts `*.client.tsx`/`*.client.ts`, files inside a `/client/` directory, and App Router error convention files.
+Inspect the client directive and imports when tracing a boundary.
+Components commonly use a `Foo/` directory and `index.ts` barrel.
+Vitest tests use `*.test.tsx`; component Playwright specs use `*.e2e.ts`.
+`*Lazy` files are code-split wrappers: `ContactFormLazy`, `InteractiveShellLazy` and `ContactTimezoneLazy` use `React.lazy` through `LazyIsland`, and `MatrixRainLazy` in `responsive/MatrixRain/` uses `next/dynamic` with `ssr: false` (consumed by `GlobalMotion` from the root layout).
 
 The naming gate scans `app`, `components` and `lib`; `/client/` is an explicit directory-based exception.
 
 ### Page frames
 
-Two root layouts exist and neither shares a parent: `app/(en)/layout.tsx` and `app/(pt)/layout.tsx` both render `RootShell` for their locale and set `<html lang>` (`en-US` or `pt-BR`). Every page frame except the global error page wraps its content in `SiteShell`, which supplies `AppShell` (the chrome) for that locale and route; the design-system layout also passes its section list to the drawer through `drawerExtra`.
+Two root layouts exist and neither shares a parent: `app/(en)/layout.tsx` and `app/(pt)/layout.tsx` both render `RootShell` for their locale and set `<html lang>` (`en-US` or `pt-BR`).
+Every page frame except the global error page wraps its content in `SiteShell`, which supplies `AppShell` (the chrome) for that locale and route; the design-system layout also passes its section list to the drawer through `drawerExtra`.
 
 | Route group | Routes | Frame |
 | --- | --- | --- |
@@ -83,17 +91,34 @@ flowchart LR
 
 ### The section drawer
 
-The section menu is a modal drawer at every width. It opens from the icon-only menu trigger (`Open menu`) or the dock `MENU` control, keeps Tab inside the panel, and closes on Escape, the close control or the scrim. Closing it returns focus to the control that opened it. A viewport change can stop that control from being rendered (the dock is `display: none` from 1024px), and focusing an element in a `display: none` subtree is a no-op. In that case the drawer falls back to the first rendered menu trigger. Focus always lands on a control the visitor can see.
+The section menu is a modal drawer at every width.
+It opens from the icon-only menu trigger (`Open menu`) or the dock `MENU` control, keeps Tab inside the panel, and closes on Escape, the close control or the scrim.
+Closing it returns focus to the control that opened it.
+A viewport change can stop that control from being rendered (the dock is `display: none` from 1024px), and focusing an element in a `display: none` subtree is a no-op.
+In that case the drawer falls back to the first rendered menu trigger.
+Focus always lands on a control the visitor can see.
 
 ### The `Module` wrapper
 
-`components/responsive/Module/Module.tsx` (RSC) wraps terminal modules. Hero, About, Career and Footer render separately. It renders a `<section id tabIndex={-1} aria-labelledby>` containing a non-interactive `<header>` with an `<h2>`; there is no collapse affordance on any viewport. The `<h2>` reads the section name, the icon and the typed command; every module passes `name`. Props: `id`, `header`, `mobileHeader?`, `srLabel?`, `name?`, `icon?`, `defer?`, `variant?: 'green'`. The `defer` prop still drives `content-visibility` deferral via `data-cv-defer`/`module-deferred`. `content/section-labels.ts` supplies readable labels. It derives the registry labels and adds the scroll region labels.
+`components/responsive/Module/Module.tsx` (RSC) wraps terminal modules.
+Hero, About, Career and Footer render separately.
+It renders a `<section id tabIndex={-1} aria-labelledby>` containing a non-interactive `<header>` with an `<h2>`; there is no collapse affordance on any viewport.
+The `<h2>` reads the section name, the icon and the typed command; every module passes `name`.
+Props: `id`, `header`, `mobileHeader?`, `srLabel?`, `name?`, `icon?`, `defer?`, `variant?: 'green'`.
+The `defer` prop still drives `content-visibility` deferral via `data-cv-defer`/`module-deferred`.
+`content/section-labels.ts` supplies readable labels.
+It derives the registry labels and adds the scroll region labels.
 
-Module headers use CSS scroll-driven typing with a stepped text reveal and caret. The caret blinks four times, then stays solid. Unsupported browsers and the MOTION switch off show static text. The text remains in the DOM and accessibility tree; no client JavaScript is added. `html` and `body` use `overflow-x: clip` so the view timeline follows page scrolling.
+Module headers use CSS scroll-driven typing with a stepped text reveal and caret.
+The caret blinks four times, then stays solid.
+Unsupported browsers and the MOTION switch off show static text.
+The text remains in the DOM and accessibility tree; no client JavaScript is added.
+`html` and `body` use `overflow-x: clip` so the view timeline follows page scrolling.
 
 ## The design system
 
-Eleven primitives in `design-system/components/` (all server components); **nine exported** from `design-system/index.ts` (`Field` and `BrandIcon` are imported by path, not through the barrel, to keep their code out of client chunks). The docs also provide the client `CopyButton` under `app/(en)/design-system/_components/`.
+Eleven primitives in `design-system/components/` (all server components); **nine exported** from `design-system/index.ts` (`Field` and `BrandIcon` are imported by path, not through the barrel, to keep their code out of client chunks).
+The docs also provide the client `CopyButton` under `app/(en)/design-system/_components/`.
 
 | Primitive       | Type       | Variant surface                                                                |
 | --------------- | ---------- | ------------------------------------------------------------------------------ |
@@ -111,7 +136,15 @@ Eleven primitives in `design-system/components/` (all server components); **nine
 
 ## CSS / token architecture
 
-Import order (`app/globals.css`, every route): `tailwindcss` → `theme.css` → `base.css` → `crt.css` → `animations.css` → `components-*.css` (flat partials, imported in the cascade order) → `print.css` → `forced-colors.css`, with the layer order `theme, base, components, utilities, overrides` declared on the first line. The home route (`/`, `/pt`) also loads `app/css/home.css`, imported by `SiteHome`, after it: the home section partials (hottest takes, projects, career, mixer, contact, shell, mixer controls, guitar, footer, hero, about) in their cascade order. Every other route ships without those partials. The few rules a home partial held that also style other routes stay global, at the position the partial had: `components-to-top.css` (the to-top button on every route), `components-eq.css` (the EQ strip the design-system demos render) and `design-system/components/Panel/Panel.css` (the panel frame and its narrow header, imported by `globals.css`). Those `@import` lines are the cascade order, and they are the only place it is recorded: the stylesheet-reading test helper (`__tests__/helpers/components-css.ts`) derives the partial order from them (`app/globals.css`, then `app/css/home.css`) rather than sorting filenames, so a stylesheet assertion sees the cascade the browser resolves on the home route, and `__tests__/home-css-entry.test.ts` holds that no partial ships from both entries; `__tests__/css-layer-order.test.ts` holds the layer order. Tailwind v4 via the single `@tailwindcss/postcss` plugin. No CSS modules, no Style Dictionary.
+Import order in `app/globals.css`, on every route: `tailwindcss`, `theme.css`, `base.css`, `crt.css`, `animations.css`, the `components-*.css` partials (flat, imported in cascade order), `print.css` and `forced-colors.css`. The first line declares the layer order `theme, base, components, utilities, overrides`.
+The home route (`/`, `/pt`) also loads `app/css/home.css`, imported by `SiteHome`, after it: the home section partials (hottest takes, projects, career, mixer, contact, shell, mixer controls, guitar, footer, hero, about) in their cascade order.
+Every other route ships without those partials.
+Three stylesheets also style other routes, so they stay global: `components-to-top.css` (the to-top button on every route), `components-eq.css` (the EQ strip the design-system demos render) and `design-system/components/Panel/Panel.css` (the panel frame and its narrow header, imported by `globals.css`).
+Those `@import` lines are the only record of the cascade order.
+`__tests__/helpers/components-css.ts` derives the partial order from them, and `__tests__/home-css-entry.test.ts` holds that no partial ships from both entries.
+`__tests__/css-layer-order.test.ts` holds the layer order.
+Tailwind v4 via the single `@tailwindcss/postcss` plugin.
+No CSS modules, no Style Dictionary.
 
 | File               | `@layer`     | Holds                                                                                                                              |
 | ------------------ | ------------ | ---------------------------------------------------------------------------------------------------------------------------------- |
@@ -141,13 +174,29 @@ flowchart LR
 3. **Window CustomEvent bus** (`lib/events.ts`): `motionchange`, `shell-cmd-run`, `hero:sysfail:show|hide`, `sysfail:start|end`.
 4. **Per-island local state.** Each island owns its `useState` and `useRef`. One exception: the `ContactForm` and the `ContactTimezone` slot of one contact section share a `messageStore` instance that `ContactIslandProvider` creates per mount.
 
-**There is no state-management library and no URL/`searchParams` state.** Three islands use `useReducer` for state that several handlers change: `InteractiveShell` (the transcript, through `transcriptReducer` in `components/client/InteractiveShell/transcript.ts`) and `ConversationReceipt` (`receiptViewReducer` in `receipt-view.ts`) and `ContactForm` (`contactSubmitReducer` in `contact-submit-state.ts`). The router reads in the app are all `usePathname()`: the design-system `Sidebar.client.tsx`, `DesktopTopbar` (which marks the current page in the site navigation), `LanguageSwitch` (the twin route of each language), the global `TypeReveal` (mounted on every route by `GlobalMotion`), and the error pages, `LazyIsland` and `useContactSubmit`, which read the page locale from the path. Section navigation shares state through `SectionNavigationProvider`: its context value (actions, copy, chrome, locale and the store) never changes after the first render, and the current section, the drawer and the motion state live in a small external store that `useCurrentSection`, `useDrawerOpen` and `useMotionOn` read with `useSyncExternalStore`, whose server snapshot is the initial state. The viewport is read with `useBreakpoint`, a `useSyncExternalStore` hook over `matchMedia` whose server snapshot is desktop; it has no provider, because a context value that changes after hydration forces every dehydrated Suspense boundary below it, the lazy shell and the contact form included, to discard their server DOM and client-render. The same rule is why the navigation provider keeps scroll, drawer and motion state out of its context value; text typed into the server-rendered fields before an island hydrates stays in the kept DOM, and the island adopts it into its state on mount. Other cross-island coordination uses window `CustomEvent`s. For example, `InteractiveShell` dispatches `shell-cmd-run` and the `Footer.client` session counter listens to increment a counter, with no shared parent state.
+There is no state-management library and no URL or `searchParams` state.
+Three islands use `useReducer` for state that several handlers change:
+
+- `InteractiveShell`: the transcript, through `transcriptReducer` in `components/client/InteractiveShell/transcript.ts`.
+- `ConversationReceipt`: `receiptViewReducer` in `receipt-view.ts`.
+- `ContactForm`: `contactSubmitReducer` in `contact-submit-state.ts`.
+Every router read is `usePathname()`. Readers: the design-system `Sidebar.client.tsx`, `DesktopTopbar` (marks the current page), `LanguageSwitch` (the twin route of each language) and the global `TypeReveal` (mounted on every route by `GlobalMotion`). The error pages, `LazyIsland` and `useContactSubmit` read the page locale from the path.
+Section navigation shares state through `SectionNavigationProvider`. Its context value (actions, copy, chrome, locale and the store) never changes after the first render. The current section, the drawer and the motion state live in a small external store that `useCurrentSection`, `useDrawerOpen` and `useMotionOn` read with `useSyncExternalStore`. The server snapshot is the initial state.
+The viewport is read with `useBreakpoint`, a `useSyncExternalStore` hook over `matchMedia` whose server snapshot is desktop. It has no provider. A context value that changes after hydration forces every dehydrated Suspense boundary below it, the lazy shell and the contact form included, to discard their server DOM and client-render.
+The same rule is why the navigation provider keeps scroll, drawer and motion state out of its context value; text typed into the server-rendered fields before an island hydrates stays in the kept DOM, and the island adopts it into its state on mount.
+Other cross-island coordination uses window `CustomEvent`s.
+For example, `InteractiveShell` dispatches `shell-cmd-run` and the `Footer.client` session counter listens to increment a counter, with no shared parent state.
 
 ### Per-island state, and the two rendering disciplines
 
 Islands use one of two rendering rules, to protect INP:
-- **Render _through_ React (rAF-coalesced state):** `InteractiveShell` - the streamed `/api/ask` answer lands in an isolated `streamingText` state flushed once per `requestAnimationFrame`. This is the one place per-token updates go through React, and coalescing limits component state updates to animation frames. A dedicated span displays the text, but the state belongs to `InteractiveShell`.
-- **Mutate the DOM directly (no per-frame React state):** the Hero boot loop (`HeroBootAnimation` → `lib/boot-animation.ts`, with the command-then-dialog timing shared by desktop and mobile in `lib/boot-timing.ts`) and `RoleTyper` use `node.textContent =` typewriter mutation with `setTimeout`, **never** per-character `useState`. The DAW faders/knobs/VU meters update `style`/`setAttribute`/`className` directly on drag. `FaderDbIsland` and `VuMeter` hold no React state at all.
+- **Render through React (rAF-coalesced state):** `InteractiveShell`.
+  The streamed `/api/ask` answer lands in an isolated `streamingText` state flushed once per `requestAnimationFrame`.
+  This is the one place per-token updates go through React, and coalescing limits component state updates to animation frames.
+  A dedicated span displays the text, but the state belongs to `InteractiveShell`.
+- **Mutate the DOM directly (no per-frame React state):** the Hero boot loop (`HeroBootAnimation` → `lib/boot-animation.ts`, timing in `lib/boot-timing.ts`) and `RoleTyper` use `node.textContent =` typewriter mutation with `setTimeout`, never per-character `useState`.
+  The DAW faders/knobs/VU meters update `style`/`setAttribute`/`className` directly on drag.
+  `FaderDbIsland` and `VuMeter` hold no React state at all.
 
 Keep animation and drag updates off per-character React state. Streaming text is the exception: `InteractiveShell` coalesces React state updates with requestAnimationFrame. See its behavioral tests and doc 09.
 

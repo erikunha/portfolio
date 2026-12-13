@@ -1,19 +1,19 @@
 # Review Standard
 
-Apply the rule before you write the code, run the check before you push. An agent or person reviewing a diff by hand uses this file as the prompt (the claude-review bot, when requested, runs `.github/claude-review-prompt.md` instead): read the diff, check it against every rule whose file type it touches and against `docs/handbook/lessons.md`, and report each finding with file, line, rule number, severity (CRITICAL, IMPORTANT, MINOR, as `REVIEW.md` defines them) and the fix.
+Apply the rule before you write the code, run the check before you push.
+An agent or person reviewing a diff by hand uses this file as the prompt (the claude-review bot, when requested, runs `.github/claude-review-prompt.md` instead): read the diff, check it against every rule whose file type it touches and against `docs/handbook/lessons.md`, and report each finding with file, line, rule number, severity (CRITICAL, IMPORTANT, MINOR, as `REVIEW.md` defines them) and the fix.
 
 ## Markdown doc and DECISIONS
 
-Docs drift because the code moved and the doc did not.
-
 **Rule 1. Never write an exact count, an exact list, or a literal transcription into a doc unless a test holds it.**
-Counts age on every PR. A number nobody recomputes is a lie by next month.
-Before writing: if the sentence contains a number that a machine could check, write an approximation or point at the source of truth. A test already holds some counts (`__tests__/docs-section-counts.test.ts`, `__tests__/design-system-doc-counts.test.ts`, `__tests__/meta/docs-numbers.test.ts`); those may stay exact.
+Counts age on every PR.
+Before writing: if the sentence contains a number that a machine could check, write an approximation or point at the source of truth.
+A test already holds some counts (`__tests__/docs-section-counts.test.ts`, `__tests__/design-system-doc-counts.test.ts`, `__tests__/meta/docs-numbers.test.ts`); those may stay exact.
 Check: `pnpm check:doc-drift` (drifts the ARCHITECTURE tree), then grep the doc for numbers and confirm each one against the code.
 
 **Rule 2. A doc that describes code must be updated in the same PR that changes the code.**
 Before writing: list every doc, ADR, diagram and skill file that mentions the symbol you are changing, and treat each one as part of the diff.
-Check: after the diff, grep the repo for the old symbol name and the old path and fix every hit. A renamed path left in one doc fails the review every time.
+Check: after the diff, grep the repo for the old symbol name and the old path and fix every hit. A renamed path left in one doc fails the review.
 
 **Rule 3. A diagram, mermaid graph and prose list inside the same doc must agree.**
 Before writing: after editing a node, read the prose sentence that summarises that graph.
@@ -31,7 +31,7 @@ Check: `pnpm check` (Biome) plus a read of your own diff for comment blocks long
 
 ## Workflow or script
 
-The largest single cluster of security findings. Scripts and CI are where a small mistake becomes an invisible hole.
+The largest cluster of past security findings.
 
 **Rule 6. A guard that cannot prove the thing it guards must fail closed.**
 Never let a missing input, a null value, an unreadable file or a parse error turn into a skip. Fail the check instead.
@@ -67,7 +67,7 @@ Check: for each blocked command, write down the three spellings and confirm all 
 Almost all findings here are tests that pass for the wrong reason.
 
 **Rule 12. A test must fail when the behaviour it claims to cover is broken.**
-Before writing: state the sentence the test proves. Then break the code and confirm the test fails. If it still passes, the test is worthless.
+Before writing: state the sentence the test proves. Then break the code and confirm the test fails. A test that still passes proves nothing.
 Check: mutate the value under test and watch the test fail before you watch it pass.
 
 **Rule 13. A loop that filters items must assert that the filter produced something.**

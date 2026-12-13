@@ -5,8 +5,11 @@
 ## Prerequisites
 
 - Use `.nvmrc` for the local Node version. `package.json` accepts `^22.22.2 || ^24.15.0 || >=26.0.0`, requires pnpm 10+, and pins the package manager to `pnpm@10.34.9`.
-- Install: `pnpm install` (CI uses `--frozen-lockfile`). One lifecycle script runs with it: `prepare` installs the Husky hooks through `scripts/install/prepare-hooks.ts` (skipped when `CI`, `VERCEL` or `NODE_ENV=production` is set). pnpm also applies `patches/next@16.5.0.patch`, which empties Next's two legacy polyfill bundles (the site targets modern browsers; left in place they push `bundle-check` past its cap and trip the Lighthouse Performance legacy JavaScript insight). A Next bump needs the patch regenerated with `pnpm patch next@<version>` and `pnpm patch-commit`; `scripts/__tests__/next-polyfill-patch.test.ts` fails until it is.
-- For full local runs you'll want the env vars in `.env.example` (Upstash, AI Gateway, Resend, PSI). The public pages have fallbacks for missing services. API behavior differs: ask budget reservation requires Redis and fails closed; contact storage also fails closed. See doc 05 for individual failure modes.
+- Install: `pnpm install` (CI uses `--frozen-lockfile`).
+  One lifecycle script runs with it: `prepare` installs the Husky hooks through `scripts/install/prepare-hooks.ts`, skipped when `CI`, `VERCEL` or `NODE_ENV=production` is set. pnpm also applies `patches/next@16.5.0.patch`, which empties Next's two legacy polyfill bundles.
+  Left in place they push `bundle-check` past its cap and trip the Lighthouse legacy JavaScript insight.
+  A Next bump needs the patch regenerated with `pnpm patch next@<version>` and `pnpm patch-commit`, and `scripts/__tests__/next-polyfill-patch.test.ts` fails until it is.
+- A full local run needs the env vars in `.env.example` (Upstash, AI Gateway, Resend, PSI). The public pages have fallbacks for missing services. Ask budget reservation and contact storage need Redis and fail closed without it. See doc 05 for each failure mode.
 
 ## Local development
 
@@ -22,7 +25,10 @@
 
 ## The verify chain (the local CI mirror)
 
-`pnpm verify` runs the full static gate set (also the heart of pre-push). `scripts/ci/verify.ts` runs the steps in parallel (cap 4, `--concurrency <n>`); `test:coverage` waits for `typecheck`, and every other step is independent. One table prints, a failed step shows its output, and any failure exits 1:
+`pnpm verify` runs the full static gate set and is the core of pre-push.
+`scripts/ci/verify.ts` runs the steps in parallel (cap 4, `--concurrency <n>`).
+`test:coverage` waits for `typecheck` and every other step is independent.
+One table prints, a failed step shows its output, and any failure exits 1:
 
 ```
 typecheck, then test:coverage (Vitest with the coverage thresholds)
@@ -41,7 +47,11 @@ The steps above are the `quality-fast` gates; each prints its own failure messag
 
 ## Running CI locally before a push
 
-`pnpm ci:full` (`scripts/ci/ci-full.ts`) runs the checks CI runs, on this machine, one stage at a time. Nothing runs in parallel and, by default, no container is involved: it uses the host's Node, browsers and fonts. `--linux` adds the Linux e2e stages, which run in Docker (below). Each stage's output streams to the terminal, the run stops at the first failed stage, and a table of passed, failed and not-run stages with their durations ends the run.
+`pnpm ci:full` (`scripts/ci/ci-full.ts`) runs the checks CI runs, on this machine, one stage at a time.
+Nothing runs in parallel.
+By default no container is involved, and it uses the host's Node, browsers and fonts.
+`--linux` adds the Linux e2e stages, which run in Docker.
+Each stage's output streams to the terminal, the run stops at the first failed stage, and a table of passed, failed and not-run stages with their durations ends the run.
 
 Stages, in order:
 
@@ -54,9 +64,13 @@ Stages, in order:
 7. Visual on chromium, then chromium-mobile, with no Argos upload.
 8. design-system-components on chromium.
 9. Lighthouse desktop, then mobile, with the report written to disk.
-10. With `--linux` only: the Linux e2e stages `linux-e2e-webkit-desktop`, `linux-e2e-webkit-mobile`, `linux-e2e-webkit-desktop-components`, `linux-e2e-webkit-mobile-components` and `linux-e2e-chromium`. With `--linux=all` also `linux-e2e-chromium-mobile`, `linux-e2e-chromium-components` and `linux-e2e-chromium-mobile-components`, so the stages are the eight projects of the `e2e-functional` matrix (`LINUX_PROJECTS` and `LINUX_ALL_ONLY_PROJECTS`).
+10. With `--linux` only: the Linux e2e stages for webkit-desktop, webkit-mobile, their two `-components` projects and chromium.
+    `--linux=all` adds chromium-mobile and its two `-components` projects, so the stages cover the eight projects of the `e2e-functional` matrix (`LINUX_PROJECTS` and `LINUX_ALL_ONLY_PROJECTS`).
 
-Every stage that serves the build starts a fresh `pnpm start` on a free port, waits until the process it started answers, runs, and stops it and every process left in its group, escalating to `SIGKILL` for one that ignores `SIGTERM`, also when the stage fails and on `SIGINT`, `SIGTERM` or `SIGHUP`. Each CI job has a fresh server too, so in-memory state never carries from one stage to the next. A stage that serves refuses a `.next` that was not built from the current tree: the build stage writes a stamp after the build that records the commit, the tracked edits and a hash of every untracked file, so editing a file after the build, or resuming with `--from` on an older build, fails the stage instead of verifying old code.
+Every stage that serves the build starts a fresh `pnpm start` on a free port, waits until the process answers, runs, and then stops it and every process in its group.
+That also happens when the stage fails or the run is interrupted.
+A serving stage refuses a `.next` that was not built from the current tree.
+The build stage writes a stamp that records the commit, the tracked edits and a hash of every untracked file, so editing a file after the build, or resuming with `--from` on an older build, fails the stage instead of verifying old code.
 
 | Flag | Effect |
 | --- | --- |
@@ -69,25 +83,56 @@ Every stage that serves the build starts a fresh `pnpm start` on a free port, wa
 
 Exit codes: 0 every stage passed; 1 a stage failed; 2 bad arguments or an unknown base; 3 nothing failed but a stage did not run (a missing `gitleaks` or `semgrep` binary, a Semgrep install whose version differs from the `ci.yml` pin, or the stages before `--from`).
 
-The stage list is the exported `STAGES` in `scripts/ci/ci-full-stages.ts`. Checks that spend model credits (`ask:eval`, the `ai-eval.yml` workflow) and jobs that need GitHub (`ci-gate`, `dependency-review`, `coverage-comment`, `attest-build`) are listed in `NOT_RUN` with a reason and appear in the table as not-run, never as passed. So is the Semgrep scan itself, which is report-only in CI; `pnpm lint:semgrep` runs it on request. The Semgrep self-test and false-positive baseline block `ci-gate`, so they run as stages, but only when the installed `semgrep` is the version `ci.yml` pins: otherwise each is reported not-run with the installed and the pinned version.
+The stage list is the exported `STAGES` in `scripts/ci/ci-full-stages.ts`.
+Checks that spend model credits (`ask:eval`, `ai-eval.yml`) and jobs that need GitHub (`ci-gate`, `dependency-review`, `coverage-comment`, `attest-build`) are listed in `NOT_RUN` with a reason and appear as not-run, never as passed.
+So is the Semgrep scan, which is report-only in CI and runs on request through `pnpm lint:semgrep`.
+The Semgrep self-test and false-positive baseline block `ci-gate`, so they run as stages, but only when the installed `semgrep` is the version `ci.yml` pins.
+Otherwise each is reported not-run with the installed and the pinned version.
 
-Playwright stages run with `CI=true` (retries, `failOnFlakyTests` and `forbidOnly` as in CI) and `--workers=2`, against `E2E_BASE_URL` set to the served port, with the webkit projects as one run each instead of two shards. The design-system components spec, which CI ignores because it has macOS baselines only, runs in its own stage without `CI`, even when the shell exports it. Lighthouse runs from a copy of `lighthouserc.json` and `lighthouserc.mobile.json` whose urls point at the served port and whose upload target is the work directory, so nothing goes to public storage; the files in the repository are unchanged.
+Playwright stages run with `CI=true` (retries, `failOnFlakyTests` and `forbidOnly` as in CI) and `--workers=2`, against `E2E_BASE_URL` set to the served port.
+Each webkit project runs once instead of as two shards.
+The design-system components spec, which CI ignores because it has macOS baselines only, runs in its own stage without `CI`.
+Lighthouse runs from a copy of the two `lighthouserc` files whose urls point at the served port and whose upload target is the work directory, so nothing goes to public storage.
 
-A Linux stage (`--linux`) is one `docker run` of `mcr.microsoft.com/playwright:v<version>-noble`, the version read from the `@playwright/test` entry of `pnpm-lock.yaml`, with no `--platform`: an arm64 host runs the arm64 image natively, and an amd64 image under emulation is not used. The container gets `--rm --init --ipc=host --cpus=2`, the repository mounted read-only at `/work`, a `node_modules` volume keyed by the lockfile hash (older ones are pruned), a `ci-full-pnpm-store` volume for the pnpm store and the pinned pnpm, an anonymous volume over `.next`, and `<work-dir>/linux-results/<stage>` as the Playwright output directory. Its environment is explicit: `CI=true`, the workflow `env:` and `E2E_BASE_URL=http://localhost:<port>`. A small node forwarder in the container relays `localhost:<port>` to `host.docker.internal:<port>`, because `http://localhost` is a secure context and the host alias is not. The container installs with `pnpm install --frozen-lockfile --ignore-scripts` and runs `pnpm playwright test --project=<project> --workers=2 <specs>` against the host's production server. A missing Docker binary, a stopped daemon, a failed image pull or a pull that outlives `DOCKER_PULL_TIMEOUT_MS` (20 minutes; its progress streams to stderr) reports the stage not-run (exit 3), the last with a message saying the pull timed out; a red spec fails the stage (exit 1). The runner removes the container when the stage ends, times out or the run is interrupted, and sweeps containers by the `ci-full.run` label at exit. The visual specs never run in the container: their baselines are macOS and Argos.
+A Linux stage is one `docker run` of `mcr.microsoft.com/playwright:v<version>-noble`, with the version read from the `@playwright/test` entry of `pnpm-lock.yaml` and no `--platform`, so an arm64 host runs the arm64 image natively.
+The repository is mounted read-only at `/work`, with volumes for `node_modules` (keyed by the lockfile hash) and the pnpm store.
+A small forwarder in the container relays `localhost:<port>` to `host.docker.internal:<port>`, because `http://localhost` is a secure context and the host alias is not.
+The container installs with `pnpm install --frozen-lockfile --ignore-scripts` and runs `pnpm playwright test --project=<project> --workers=2 <specs>` against the host's production server.
 
-Each stage also runs with the workflow-level `env:` of `ci.yml` merged with the `env:` of the jobs the stage mirrors (the job wins), and with `CI=true`, so behaviour that reads a workflow variable (`APT_CACHE_DIR`, `GITLEAKS_VERSION`) behaves as in CI. A value that contains a `${{ ... }}` expression, every `secrets.` reference included, cannot be reproduced and is not passed; the run logs it as not-reproduced for the stage and `--list` prints it. `scripts/__tests__/ci-full-workflow-env.test.ts` holds this.
+A missing Docker binary, a stopped daemon, a failed image pull or a pull past `DOCKER_PULL_TIMEOUT_MS` (20 minutes) reports the stage not-run (exit 3).
+A red spec fails the stage (exit 1).
+The runner removes the container when the stage ends or the run is interrupted.
+The visual specs never run in the container, because their baselines are macOS and Argos.
 
-The stages and their children get the environment allowlist `ALLOWED_ENV_NAMES` and `ALLOWED_ENV_PREFIXES` in `scripts/ci/ci-full-run.ts` (read it there; it includes `CI`) plus the stage's own env, so a secret exported in the shell cannot reach them. The docker command alone also gets `DOCKER_HOST`, `DOCKER_CONTEXT` and `DOCKER_CONFIG`, so the client reaches its daemon; a build or test command gets no `DOCKER_` variable, and no command gets a registry password. A stage can also name variables to remove from the inherited set: the design-system stage removes `CI` whatever the shell exports. Every key named in a `.env*.local` file (names only, never values) is blanked for them, so the app cannot reach real Redis or Resend.
+Each stage runs with the workflow-level `env:` of `ci.yml` merged with the `env:` of the jobs it mirrors (the job wins), and with `CI=true`.
+A value that contains a `${{ ... }}` expression, every `secrets.` reference included, cannot be reproduced.
+The run logs it as not-reproduced for the stage, and `--list` prints it.
+`scripts/__tests__/ci-full-workflow-env.test.ts` holds this.
 
-`scripts/__tests__/ci-full-stages.test.ts` fails when `ci.yml` gains a job that has neither a stage nor a `NOT_RUN` entry, when a `run` step of a mirrored job has no stage, no place in the `ci:local` chain and no named exception, when a Playwright project of the matrix is not run, and when a build or server env differs from the workflow's. `scripts/__tests__/ci-verify-parity.test.ts` fails when a `quality-fast` step is neither in the chain nor in the named CI-only list.
+Stages get only the environment allowlist in `scripts/ci/ci-full-run.ts` (`ALLOWED_ENV_NAMES` and `ALLOWED_ENV_PREFIXES`) plus the stage's own env, so a secret exported in the shell cannot reach them.
+Every key named in a `.env*.local` file (names only) is blanked, so the app cannot reach real Redis or Resend.
+
+`scripts/__tests__/ci-full-stages.test.ts` fails when `ci.yml` gains a job with neither a stage nor a `NOT_RUN` entry, when a `run` step of a mirrored job has no stage, no place in the `ci:local` chain and no named exception, when a Playwright project of the matrix is not run, and when a build or server env differs from the workflow's.
+`scripts/__tests__/ci-verify-parity.test.ts` fails when a `quality-fast` step is in neither the chain nor the named CI-only list.
 
 ## Testing
 
 - **Unit (Vitest):** behavioral assertions only; `pnpm check:test-integrity` bans `readFileSync`-style source-grep tests. Run `pnpm test` / `pnpm test:coverage` / `pnpm test:watch`.
-- **Redis (Vitest project `redis`):** `*.redis.test.ts` files run only through `pnpm test:redis`, never in `pnpm test`. They need a disposable Redis 7 on this machine: `docker run -d --rm -p 6379:6379 redis:7-alpine`, then `REDIS_TEST_URL=redis://127.0.0.1:6379 pnpm test:redis`. Without the variable the run fails with a blocker message, and a URL that is not loopback is refused because the project flushes the database.
+- **Redis (Vitest project `redis`):** `*.redis.test.ts` files run only through `pnpm test:redis`, never in `pnpm test`.
+  They need a disposable Redis 7: `docker run -d --rm -p 6379:6379 redis:7-alpine`, then `REDIS_TEST_URL=redis://127.0.0.1:6379 pnpm test:redis`.
+  Without the variable the run fails with a blocker message.
+  A URL that is not loopback is refused, because the project flushes the database.
   For effect-driven focus, await the focus assertion with `waitFor`; finding the element only establishes that it rendered.
-- **a11y (axe-core):** `tests/a11y/axe.spec.ts` is a zero-violation gate over every design-system route, `/links`, `/links/en`, the four reading views and the home in both languages (design-system routes and reading views are also scanned at 390px, and so is the home), the open section drawer at 390px, the contact form error state (desktop and 390px), the open timezone combobox and the offline notice. A separate rule run checks WCAG 2.5.3 label-in-name on `/`, `/pt`, `/cv`, `/pt/cv`, `/summary` and `/links`. Every scan includes `wcag22aa`; page scans retain `wcag2a`, `wcag2aa` and `wcag21aa`, while contact errors retain `wcag2a` and `wcag2aa`. CI runs it in the `performance-mobile` job (`pnpm playwright test tests/a11y`), where only the `chromium` project matches it.
-- **e2e (Playwright):** `playwright.config.ts` defines eight projects and CI runs every one in the `e2e-functional` matrix. webkit-desktop and webkit-mobile run as two shards each (`--shard=1/2` and `2/2`), since the full WebKit suite outgrew the 25-minute job limit; the other six run whole. `__tests__/ci/e2e-matrix-coverage.test.ts` fails if a project or a shard is left out. The suite runs against `http://localhost:3000` unless `E2E_BASE_URL` points it at another server.
+- **a11y (axe-core):** `tests/a11y/axe.spec.ts` is a zero-violation gate over every design-system route, `/links`, `/links/en`, the four reading views and the home in both languages.
+  Design-system routes, reading views and the home are also scanned at 390px.
+  It also scans the open section drawer at 390px, the contact form error state (desktop and 390px), the open timezone combobox and the offline notice.
+  A separate run checks WCAG 2.5.3 label-in-name on `/`, `/pt`, `/cv`, `/pt/cv`, `/summary` and `/links`.
+  Every scan includes `wcag22aa`.
+  CI runs it in the `performance-mobile` job (`pnpm playwright test tests/a11y`), where only the `chromium` project matches it.
+- **e2e (Playwright):** `playwright.config.ts` defines eight projects, and CI runs every one in the `e2e-functional` matrix. webkit-desktop and webkit-mobile run as two shards each (`--shard=1/2` and `2/2`), since the full WebKit suite outgrew the 25-minute job limit.
+  The other six run whole.
+  `__tests__/ci/e2e-matrix-coverage.test.ts` fails if a project or a shard is left out.
+  The suite runs against `http://localhost:3000` unless `E2E_BASE_URL` points it at another server.
 
   | Project | Device | Specs it runs |
   | --- | --- | --- |
@@ -97,13 +142,58 @@ The stages and their children get the environment allowlist `ALLOWED_ENV_NAMES` 
   | `webkit-mobile` | iPhone 14 | tests tagged `@cross-browser` |
   | `chromium-components`, `chromium-mobile-components`, `webkit-desktop-components`, `webkit-mobile-components` | the same four devices | co-located `*.e2e.ts` specs under `components/`, `design-system/components/` and `app/` (these projects set `testDir: '.'`) |
 
-  The `e2e-functional` job runs `tests/e2e/` for the four page projects and the whole project for the four `-components` projects. The three non-desktop-Chromium page projects select tests with a Playwright `grep` on the tag, never by spec file name. A spec that needs a second browser engine or a phone viewport tags its top-level `test` and `test.describe` calls with `{ tag: '@cross-browser' }`; every other spec under `tests/e2e/` runs on `chromium` alone. `__tests__/ci/e2e-matrix-coverage.test.ts` lists the tests per project and fails on a name-based selector or on a spec that carries the tag on only some of its tests. The config sets `fullyParallel: false`, `forbidOnly` in CI, two workers in CI and one locally, `maxDiffPixelRatio: 0.01` for screenshot comparisons, and adds the Argos reporter when `ARGOS_TOKEN` is set.
-  **Browser install.** `e2e-functional` and `e2e-visual-chromium` run in the Playwright image (`container:` in `ci.yml`, `mcr.microsoft.com/playwright:v<Playwright version>-noble`, options `--ipc=host --init`). The image ships Chromium, WebKit, Firefox and every system package they need, so these two jobs run no `apt-get`, no browser install and no browser or apt cache, and a slow Ubuntu mirror cannot stall them (run 44723101461 timed out in a cold WebKit apt download at about 70 kB/s). The tag is the `@playwright/test` version the lockfile resolves, the same image `pnpm ci:full --linux` runs; `__tests__/meta/ci-browser-install.test.ts` fails when the tag and the lockfile disagree, so a Playwright bump moves both in one change. `scripts/ci/ci-workflow.ts` reads the `container` key (image and options) so `pnpm ci:full` still parses the workflow; its native stages run on the host and ignore it. The performance legs stay on the runner: Lighthouse launches the system Google Chrome the hosted image carries, the image holds only Playwright's own Chromium, and the 0.95 score and 1800 ms LCP thresholds were set against the runner's Chrome, so moving them would change what the gate measures. `performance-mobile`, the leg that runs the axe scan, installs Chromium for it with `node scripts/ci/install-playwright-browsers.ts chromium` (three attempts, apt retries and a dpkg lock wait). Two caches sit before it: browser binaries (`~/.cache/ms-playwright`, key `playwright-<os>-<Playwright version>-chromium`, no restore key) and the apt state (`APT_CACHE_DIR`, `/var/cache/ci-apt`). The apt key is `apt-<os>-chromium-<Playwright version>-<ImageVersion>`, with the image last, and its two restore keys cut it before the image, so a new runner image starts from the previous image's `.deb` files; apt checks each file against fresh lists, so a stale one is downloaded again. The Chromium package set is about 32 MB, so a cold start is short; the install step's `timeout-minutes: 12` keeps a stalled download from using the rest of the job budget. The script writes `Dir::Cache::Archives` and `Dir::State::Lists` into `/etc/apt/apt.conf.d/99ci-mirror-resilience`, runs `apt-get autoclean` as root after a green install and then hands the directory back to the runner user so the cache action can save it. The cache saves only after a green job. `__tests__/ci/ci-playwright-apt-cache.test.ts`, `__tests__/ci/ci-playwright-apt-restore.test.ts`, `scripts/__tests__/install-playwright-browsers-apt-cache.test.ts` and `scripts/__tests__/install-playwright-browsers-apt-prune.test.ts` hold this.
-  CI retries a failing test twice so a failure leaves a trace, and `failOnFlakyTests` fails the run when a test passed only on a retry, so a flake is fixed rather than hidden. Every spec takes `test` from `tests/e2e/_helpers/test.ts`, whose `page.goto` recovers the one WebKit navigation stall Playwright cannot see. That stall is a first navigation from `about:blank` that WebKit cancels in the process swap `Cross-Origin-Opener-Policy` causes. On WebKit, a goto still on `about:blank` 5 seconds in, with its document request started and unanswered, navigates once more and records a `webkit-coop-navigation-stall` annotation, once per test. The second attempt extends an explicit goto timeout by the window, and a second first byte slower than the window fails the test. Pages of other browsers keep the original `goto`. `tests/e2e/_helpers/stall-recovery-reporter.ts` prints every recovery and fails the run when 2 or more tests needed a recovery (`DECISIONS.md` 2026-11-23; `__tests__/meta/e2e-navigation-guard.test.ts` fails a spec that bypasses it; `scripts/e2e/webkit-stall-probe.sh` is the probe that detects the upstream fix). A spec that reads streamed content navigates with `gotoSettled` (`tests/e2e/_helpers/streamed.ts`), which returns at `domcontentloaded`, waits until no Suspense boundary is pending and until every self-hosted font face has loaded (next/font's `local()` fallback faces are not waited on), so a subresource that never answers cannot hold it. Its `page.goto` has a 12 second timeout of its own, and a timeout fails with the paths and resource types of the requests started and not finished, the Playwright timeout as the cause (`tests/e2e/goto-settled-stall.spec.ts`), so a stall names what it waited on instead of ending as a 30 second test timeout. Hydration is not implied at `domcontentloaded`, so a spec that interacts with a client island navigates with `gotoHydrated` (`tests/e2e/_helpers/hydration.ts`), which adds a wait on that control's hydration (`tests/e2e/streamed-settle.spec.ts`). Playwright records a trace on the first retry (`on-first-retry`), uploaded from `test-results/` with the failed job, beside the preview server log of that job; `__tests__/ci/playwright-flaky-policy.test.ts` holds the policy.
-  `tests/e2e/aria-structure.spec.ts` (chromium only) holds the page outline: `toMatchAriaSnapshot` against `tests/e2e/aria-structure.spec.ts-snapshots/*.aria.yml` for `/`, `/cv`, `/links` and `/design-system`. Each template lists landmarks and heading levels with `children: contain` and regex names, so copy and growing lists do not break it; a missing, extra-level or reordered landmark or section heading does. Aria snapshot paths carry no platform or project suffix, so macOS and Linux share one file, and a second test asserts exactly one `h1` per page because `contain` cannot see an extra heading.
+  The `e2e-functional` job runs `tests/e2e/` for the four page projects and the whole project for the four `-components` projects.
+  The three page projects other than desktop Chromium select tests with a Playwright `grep` on the tag, never by spec file name.
+  A spec that needs a second browser engine or a phone viewport tags its top-level `test` and `test.describe` calls with `{ tag: '@cross-browser' }`.
+  Every other spec under `tests/e2e/` runs on `chromium` alone.
+  `__tests__/ci/e2e-matrix-coverage.test.ts` fails on a name-based selector or on a spec that carries the tag on only some of its tests.
+  The config sets `fullyParallel: false`, `forbidOnly` in CI, two workers in CI and one locally, and `maxDiffPixelRatio: 0.01` for screenshots.
+  It adds the Argos reporter when `ARGOS_TOKEN` is set.
+  **Browser install.** `e2e-functional` and `e2e-visual-chromium` run in the Playwright image (`container:` in `ci.yml`, `mcr.microsoft.com/playwright:v<Playwright version>-noble`, options `--ipc=host --init`).
+  The image ships Chromium, WebKit, Firefox and their system packages, so these two jobs run no `apt-get` and no browser install.
+  The tag is the `@playwright/test` version the lockfile resolves, the same image `pnpm ci:full --linux` runs.
+  `__tests__/meta/ci-browser-install.test.ts` fails when the tag and the lockfile disagree.
+  `scripts/ci/ci-workflow.ts` reads the `container` key so `pnpm ci:full` still parses the workflow, and its native stages run on the host and ignore it.
+
+  The performance legs stay on the runner.
+  Lighthouse launches the system Google Chrome that the hosted image carries, and the 0.95 score and 1800 ms LCP thresholds were set against it.
+  `performance-mobile`, the leg that runs the axe scan, installs Chromium with `node scripts/ci/install-playwright-browsers.ts chromium` (three attempts, apt retries and a dpkg lock wait).
+  Two caches sit before it: browser binaries (`~/.cache/ms-playwright`, key `playwright-<os>-<Playwright version>-chromium`) and the apt state (`APT_CACHE_DIR`, `/var/cache/ci-apt`, key `apt-<os>-chromium-<Playwright version>-<ImageVersion>`).
+  The apt restore keys drop the image version, so a new runner image starts from the previous image's `.deb` files.
+  The install step's `timeout-minutes: 12` keeps a stalled download from using the rest of the job budget.
+  The cache saves only after a green job.
+  `__tests__/ci/ci-playwright-apt-cache.test.ts`, `__tests__/ci/ci-playwright-apt-restore.test.ts` and the two `install-playwright-browsers-apt-*` tests under `scripts/__tests__/` hold this.
+  CI retries a failing test twice so a failure leaves a trace.
+  `failOnFlakyTests` fails the run when a test passed only on a retry.
+  Playwright records a trace on the first retry (`on-first-retry`), uploaded from `test-results/` with the failed job beside the preview server log.
+  `__tests__/ci/playwright-flaky-policy.test.ts` holds the policy.
+
+  Every spec takes `test` from `tests/e2e/_helpers/test.ts`, whose `page.goto` recovers one WebKit navigation stall that Playwright cannot see.
+  A first navigation from `about:blank` can be cancelled in the process swap that `Cross-Origin-Opener-Policy` causes.
+  On WebKit, a goto still on `about:blank` 5 seconds in, with its document request started and unanswered, navigates once more and records a `webkit-coop-navigation-stall` annotation, once per test.
+  `tests/e2e/_helpers/stall-recovery-reporter.ts` prints every recovery and fails the run when 2 or more tests needed one.
+  `__tests__/meta/e2e-navigation-guard.test.ts` fails a spec that bypasses the helper, and `scripts/e2e/webkit-stall-probe.sh` detects the upstream fix.
+
+  A spec that reads streamed content navigates with `gotoSettled` (`tests/e2e/_helpers/streamed.ts`).
+  It returns at `domcontentloaded` and waits until no Suspense boundary is pending and every self-hosted font face has loaded.
+  Its `page.goto` has a 12 second timeout, and a timeout fails with the paths and resource types of the requests started and not finished (`tests/e2e/goto-settled-stall.spec.ts`).
+  A spec that interacts with a client island navigates with `gotoHydrated` (`tests/e2e/_helpers/hydration.ts`), which also waits for that control's hydration (`tests/e2e/streamed-settle.spec.ts`).
+  `tests/e2e/aria-structure.spec.ts` (chromium only) holds the page outline: `toMatchAriaSnapshot` against `tests/e2e/aria-structure.spec.ts-snapshots/*.aria.yml` for `/`, `/cv`, `/links` and `/design-system`.
+  Each template lists landmarks and heading levels with `children: contain` and regex names, so copy changes and growing lists do not break it, while a missing, extra-level or reordered landmark or section heading does.
+  Aria snapshot paths carry no platform or project suffix, so macOS and Linux share one file.
+  A second test asserts exactly one `h1` per page, because `contain` cannot see an extra heading.
   Reading views, error states, no-JavaScript recovery and mobile reflow run in all four page-browser projects.
-- **Visual regression:** `tests/visual/visual.spec.ts` captures the hero above the fold (desktop only), the contact section, the shell idle and mid-stream, the hottest-takes section and the footer, plus the route pages `/cv`, `/summary`, `/links/en` and the `/pt` hero, on `chromium` and `chromium-mobile`. Baselines live in `tests/visual/visual.spec.ts-snapshots/` with a `darwin` and a `linux` file per capture, and `argosScreenshot` sends each section capture (not the four route pages) to Argos through the `captureForArgos` helper, which applies the baseline's volatile mask, CSS pixel scale and decorative-canvas stylesheet, so the cloud image and the repository image show the same page. On a pull request the job first waits, up to 20 minutes, for the visual jobs of the `main` run at the merge base to finish (`scripts/ci/wait-argos-reference.ts`): Argos compares a build against the build of the merge base, and a build uploaded before that one exists is compared against an older `main` build instead. `tests/e2e/design-system-components.spec.ts` keeps its own darwin-only baselines, and CI ignores it. A color, layout or typography change requires regenerated baselines (see the `visual-baseline-regen` skill); the `update_visual_baselines` input of the manual `ci.yml` run regenerates the Linux ones as an artifact.
-- **AI eval (`pnpm ask:eval`):** calibration → corpus → gate for `/api/ask` (doc 02). On request in CI, once per LLM content: the `AI Eval` check in `ai-eval.yml` runs it for an open pull request that carries the `ai-eval` label and whose diff touches the LLM path; the weekly `ask-eval.yml` workflow runs it on `main`.
+- **Visual regression:** `tests/visual/visual.spec.ts` captures the hero above the fold (desktop only), the contact section, the shell idle and mid-stream, the hottest-takes section and the footer, plus the route pages `/cv`, `/summary`, `/links/en` and the `/pt` hero, on `chromium` and `chromium-mobile`.
+  Baselines live in `tests/visual/visual.spec.ts-snapshots/`, one `darwin` and one `linux` file per capture.
+  `argosScreenshot` sends each section capture (not the four route pages) to Argos through `captureForArgos`, which applies the baseline's volatile mask, CSS pixel scale and decorative-canvas stylesheet.
+  On a pull request the job first waits, up to 20 minutes, for the visual jobs of the `main` run at the merge base (`scripts/ci/wait-argos-reference.ts`), because Argos compares a build against the build of the merge base.
+  `tests/e2e/design-system-components.spec.ts` keeps its own darwin-only baselines, and CI ignores it.
+  A color, layout or typography change requires regenerated baselines (see the `visual-baseline-regen` skill).
+  The `update_visual_baselines` input of the manual `ci.yml` run regenerates the Linux ones as an artifact.
+- **AI eval (`pnpm ask:eval`):** calibration, corpus, then gate, for `/api/ask` ([06](./06-ai-development.md#evaluation-tools)).
+  In CI it runs on request, once per LLM content.
+  The `AI Eval` check in `ai-eval.yml` runs it for an open pull request that carries the `ai-eval` label and whose diff touches the LLM path.
+  The weekly `ask-eval.yml` workflow runs it on `main`.
 
 ## CI/CD
 
@@ -115,7 +205,12 @@ The stages and their children get the environment allowlist `ALLOWED_ENV_NAMES` 
 - A change to `.github/actions/setup/`, which every expensive job runs, sets both `app` and `ui`.
 - `contact` covers the contact outbox: `lib/contact/`, the contact routes, `tests/redis/`, `vitest.redis.config.ts`, `ci.yml`, the setup action, `package.json`, the lockfile and the import closure of the Redis tests and their config.
 
-`.github/workflows/ci.yml` (the authoritative gate). A `detect-changes` job emits `app`, `ai`, `ui` and `contact` booleans so `performance` (with its two legs), `e2e-functional`, `e2e-visual-chromium` and `contact-redis` skip on a PR that touches none of their paths, a docs-only PR included (GitHub treats skipped required checks as satisfied). `quality-fast`, `typecheck`, `test` and `build` always run, so a docs-only PR still builds and still passes the bundle, route-JS, critical-bytes and flight payload gates. Matrix jobs skipped at job level report ONE unsuffixed check, so matrix-named required contexts (`e2e-functional (chromium)` etc.) hang forever on path-skipped PRs; required checks therefore point at always-reporting contexts and the conditional jobs are enforced through the `ci-gate` fan-in below.
+`.github/workflows/ci.yml` is the authoritative gate.
+A `detect-changes` job emits `app`, `ai`, `ui` and `contact` booleans, so `performance` (with its two legs), `e2e-functional`, `e2e-visual-chromium` and `contact-redis` skip on a PR that touches none of their paths, a docs-only PR included.
+GitHub treats a skipped required check as satisfied.
+`quality-fast`, `typecheck`, `test` and `build` always run, so a docs-only PR still builds and passes the bundle, route-JS, critical-bytes and flight payload gates.
+A matrix job skipped at job level reports one unsuffixed check, so matrix-named required contexts (`e2e-functional (chromium)`) would hang on path-skipped PRs.
+Required checks therefore point at always-reporting contexts, and the `ci-gate` fan-in below enforces the conditional jobs.
 
 Each job is described below. Every always-run job and every job the run requires must succeed for `ci-gate`; any other job may succeed or skip.
 
@@ -140,7 +235,12 @@ Each job is described below. Every always-run job and every job the run requires
 | `gitleaks` | always | checksum-verified pinned binary, fixture self-test, history scan |
 | `ci-gate` | always | fan-in over every job above |
 
-`ci-gate` runs with `if: always()`, includes gitleaks, semgrep and all build/test jobs above, and is the terminal required status check. A conditional job must succeed whenever its own `Runs when` column holds for the run (an `app`, `ui` or `contact` flag on a pull request, the event, a same-repository pull request, `main`), and may be skipped only otherwise. On a pull request an `app`, `ui` or `contact` output other than the literal `true` or `false` blocks, as do a job missing from `needs`, a `needs` entry with no policy and an event the policy does not model. `__tests__/ci/ci-gate-job.test.ts` asserts its `needs` list equals the full job set minus the self-reporting jobs, so adding a conditional job without fanning it in fails `pnpm test`; `__tests__/ci/ci-gate-policy.test.ts` runs the real step per event and evaluates every job's `if:` against the same scenarios, so a condition changed on one side only fails it.
+`ci-gate` runs with `if: always()`, includes gitleaks, semgrep and all build and test jobs above, and is the terminal required status check.
+A conditional job must succeed whenever its own `Runs when` column holds for the run, and may be skipped only otherwise.
+On a pull request, an `app`, `ui` or `contact` output other than the literal `true` or `false` blocks.
+So do a job missing from `needs`, a `needs` entry with no policy and an event the policy does not model.
+`__tests__/ci/ci-gate-job.test.ts` asserts that its `needs` list equals the full job set minus the self-reporting jobs.
+`__tests__/ci/ci-gate-policy.test.ts` runs the real step per event and evaluates every job's `if:` against the same scenarios.
 
 Other workflows (none is in `ci-gate`):
 
@@ -159,25 +259,58 @@ Other workflows (none is in `ci-gate`):
 | `claude-review.yml` | a `/claude-review` PR comment from an owner, member or collaborator | pull-request review, never a merge requirement |
 | `claude.yml` | an `@claude` comment from an owner, member or collaborator | read-only assistant |
 
-**Dependabot:** `.github/dependabot.yml` waits 7 days (`cooldown.default-days`, the same window as `minimumReleaseAge` in `pnpm-workspace.yaml`) before opening a version update and splits npm and Actions updates into three groups: `security` (security updates), `majors` and `rest` (minor and patch). The npm ecosystem also has two peer-locked groups listed first, `ai-sdk` (`ai` and `@ai-sdk/*`) and `vitest` (`vitest` and `@vitest/*`), so each family moves in one PR. npm updates ignore `zod` major and minor bumps and `typescript` major bumps, the two holds in `AGENTS.md`. `__tests__/ci/dependabot-config.test.ts` fails a cooldown shorter than the pnpm window. Both ecosystems set `open-pull-requests-limit: 0`, so Dependabot opens no version update pull requests and no bot authors a commit on `main`; the owner bumps with `pnpm up --latest`.
+**Dependabot:** `.github/dependabot.yml` waits 7 days (`cooldown.default-days`, the same window as `minimumReleaseAge` in `pnpm-workspace.yaml`) before opening a version update.
+It splits npm and Actions updates into three groups: `security`, `majors` and `rest` (minor and patch).
+The npm ecosystem also has two peer-locked groups listed first, `ai-sdk` (`ai` and `@ai-sdk/*`) and `vitest` (`vitest` and `@vitest/*`). npm updates ignore `zod` major and minor bumps and `typescript` major bumps, the two holds in `AGENTS.md`.
+`__tests__/ci/dependabot-config.test.ts` fails a cooldown shorter than the pnpm window.
+Both ecosystems set `open-pull-requests-limit: 0`, so Dependabot opens no version update pull requests.
+The owner bumps with `pnpm up --latest`.
 
-**Token permissions:** every workflow sets a top-level `permissions` block of `contents: read` (`{}` for `smoke.yml`), and each job lists only the extra scopes it uses. `attest-build` takes `id-token: write` + `attestations: write` for provenance, and `coverage-comment` takes `pull-requests: write`. Both run in jobs that only download an artifact and run no repository command (`__tests__/ci/ci-privilege-split.test.ts` fails a job that holds one of those scopes and runs a command). `semgrep` takes `security-events: write` to upload SARIF. `claude-review` takes `pull-requests: write` + `issues: read` + `checks: read` + `statuses: read` + `id-token: write` + `actions: read`. `__tests__/ci/workflow-permissions.test.ts` fails a workflow with no top-level block or a broader one (OpenSSF Scorecard Token-Permissions).
+**Token permissions:** every workflow sets a top-level `permissions` block of `contents: read` (`{}` for `smoke.yml`), and each job lists only the extra scopes it uses.
+`attest-build` takes `id-token: write` and `attestations: write`, and `coverage-comment` takes `pull-requests: write`.
+Both run in jobs that only download an artifact and run no repository command (`__tests__/ci/ci-privilege-split.test.ts`).
+`semgrep` takes `security-events: write` to upload SARIF.
+`claude-review` takes `pull-requests: write`, `issues: read`, `checks: read`, `statuses: read`, `id-token: write` and `actions: read`.
+`__tests__/ci/workflow-permissions.test.ts` fails a workflow with no top-level block or a broader one.
 
-**Lighthouse budgets (LHCI, hard gates in the `performance-desktop` and `performance-mobile` jobs):** desktop perf ≥95 / a11y =100 / BP ≥95 / SEO =100, LCP ≤1800ms, CLS ≤0.05, TBT ≤200ms, interactive ≤2500ms; mobile perf ≥90, LCP ≤3500ms, TBT ≤400ms, interactive ≤4500ms. `__tests__/lighthouse-budgets.test.ts` fails when an assertion is lowered, warned or turned off. `pnpm gates:runtime` (`scripts/ci/gates-runtime.ts`) is the local subset: it builds (or reuses `.next/` with `--skip-build`), starts a server on `PORT` or a free port, runs LHCI on the home URL only and treats it as advisory, then runs `tests/a11y` and the `cross-cutting` and `observability-smoke` specs on `chromium` as blocking gates, all within a 300 second limit. Never disable a gate to merge - fix the property (doc 08).
+**Lighthouse budgets (LHCI, hard gates in the `performance-desktop` and `performance-mobile` jobs).** Desktop: perf ≥95, a11y =100, best practices ≥95, SEO =100, LCP ≤1800ms, CLS ≤0.05, TBT ≤200ms, interactive ≤2500ms.
+Mobile: perf ≥90, LCP ≤3500ms, TBT ≤400ms, interactive ≤4500ms.
+`__tests__/lighthouse-budgets.test.ts` fails when an assertion is lowered, warned or turned off.
+
+`pnpm gates:runtime` (`scripts/ci/gates-runtime.ts`) is the local subset.
+It builds (or reuses `.next/` with `--skip-build`) and starts a server on `PORT` or a free port.
+It runs LHCI on the home URL only, as advisory, then runs `tests/a11y` and the `cross-cutting` and `observability-smoke` specs on `chromium` as blocking gates, all within 300 seconds.
+Do not disable a gate to merge.
+Fix the property (doc 08).
 
 Both desktop and mobile collect `/`, `/pt`, `/cv`, `/summary`, `/links`, `/links/en` and every design-system route listed in their configs. Run `pnpm lhci` and `pnpm lhci:mobile` against a production server.
 
 ### High-risk label
 
-`high-risk-label.yml` runs on `pull_request` (opened, synchronize, reopened). It lists the PR's changed files through the API, passes them to `scripts/ci/high-risk-paths.ts`, and adds the `high-risk` label when any file is on the list, or removes it once none is. A renamed file counts under both its old and new name. The label sends review attention to the surfaces with the widest blast radius: `app/api/`, `lib/server/`, `lib/rate-limit.ts`, `lib/redis.ts`, `lib/env.ts` and the other secret and env handling, `.github/workflows/`, `next.config.ts` and `vercel.json` (security headers), the dependency manifests (`package.json`, `pnpm-lock.yaml`), and the ask prompt and its guards (`lib/ask/`). The full list is `HIGH_RISK_PREFIXES` and `HIGH_RISK_FILES` in `scripts/ci/high-risk-paths.ts`. It limits no PR size and blocks no merge, and it is not in `ci-gate`.
+`high-risk-label.yml` runs on `pull_request` (opened, synchronize, reopened).
+It lists the PR's changed files through the API, passes them to `scripts/ci/high-risk-paths.ts`, and adds the `high-risk` label when any file is on the list or removes it once none is.
+A renamed file counts under both names.
+The label sends review attention to the surfaces with the widest blast radius: `app/api/`, `lib/server/`, `lib/rate-limit.ts`, `lib/redis.ts`, `lib/env.ts` and the other secret and env handling, `.github/workflows/`, `next.config.ts` and `vercel.json`, the dependency manifests, and the ask prompt and its guards (`lib/ask/`).
+The full list is `HIGH_RISK_PREFIXES` and `HIGH_RISK_FILES` in `scripts/ci/high-risk-paths.ts`.
+The label limits no PR size and blocks no merge, and it is not in `ci-gate`.
 
-The job holds `pull-requests: write` and nothing else beyond `contents: read`; it runs no install, push or deploy, and every value it reads from the event goes through `env`. A fork PR and a Dependabot run get a read-only token, so the job skips them with a notice instead of failing. The label is created on first use when the token allows it; if it does not, the owner creates it once with `gh label create high-risk --color B60205`. `scripts/__tests__/high-risk-paths.test.ts` holds the list (every entry must exist on disk, so a rename cannot drop a surface silently) and `__tests__/ci/high-risk-label-workflow.test.ts` holds the trigger, the token scope and the pinned actions.
+The job holds `pull-requests: write` and nothing beyond `contents: read`.
+It runs no install, push or deploy, and every value it reads from the event goes through `env`.
+A fork PR and a Dependabot run get a read-only token, so the job skips them with a notice.
+The label is created on first use when the token allows it.
+Otherwise the owner creates it once with `gh label create high-risk --color B60205`.
+`scripts/__tests__/high-risk-paths.test.ts` holds the list (every entry must exist on disk) and `__tests__/ci/high-risk-label-workflow.test.ts` holds the trigger, the token scope and the pinned actions.
 
 ### Weekly rollback rehearsal
 
-`rollback-rehearsal.yml` runs Mondays 06:00 UTC and on manual dispatch. It proves the slow rollback path (`git revert HEAD`) still produces a tree that installs, typechecks, passes its tests and builds. It is read-only toward production: it never pushes, never calls Vercel and holds no Vercel token. The fast path (`vercel promote`) is a platform action and is not rehearsed here.
+`rollback-rehearsal.yml` runs Mondays 06:00 UTC and on manual dispatch.
+It checks that the slow rollback path (`git revert HEAD`) still produces a tree that installs, typechecks, passes its tests and builds.
+It is read-only toward production: it never pushes, never calls Vercel and holds no Vercel token.
+The fast path (`vercel promote`) is a platform action and is not rehearsed.
 
-A revert conflict or any failed step fails the `rehearse` job. The `report` job then opens one issue titled "Rollback rehearsal failed", or comments on the open one. Only that job holds `issues: write`. `__tests__/rollback-rehearsal-workflow.test.ts` fails if the triggers widen, the top-level token exceeds `contents: read`, a step pushes or touches Vercel, an action is not pinned to a SHA, or the revert, install, typecheck, test and build steps leave that order.
+A revert conflict or any failed step fails the `rehearse` job.
+The `report` job then opens one issue titled "Rollback rehearsal failed", or comments on the open one, and only that job holds `issues: write`.
+`__tests__/rollback-rehearsal-workflow.test.ts` fails if the triggers widen, the top-level token exceeds `contents: read`, a step pushes or touches Vercel, an action is not pinned to a SHA, or the revert, install, typecheck, test and build steps leave that order.
 
 ## The PR lifecycle
 
@@ -210,7 +343,9 @@ gh run watch                                         # follow the run
 ```
 
 - `psi` runs `GET /api/psi-refresh`, which fetches both strategies, writes Upstash Redis and expires the `measured:psi-scores` tag with the `max` profile (stale-while-revalidate, so no visit waits).
-- `ask` runs `POST /api/measured-revalidate?target=ask`, which only expires the `measured:ask-eval` tag. It reads and writes no Redis: the eval already wrote `ask:eval:latest`. `ask-eval.yml` makes this call itself, from its `revalidate-home` job, after it publishes on `main`, so run `ask` by hand only for an eval published some other way.
+- `ask` runs `POST /api/measured-revalidate?target=ask`, which only expires the `measured:ask-eval` tag.
+  It reads and writes no Redis, because the eval already wrote `ask:eval:latest`.
+  `ask-eval.yml` makes this call itself from its `revalidate-home` job after it publishes on `main`, so run `ask` by hand only for an eval published some other way.
 - `all` runs `psi-refresh`, then `POST /api/measured-revalidate?target=all`, and fails the job when either call fails.
 - One owner step: add a repository secret `CRON_SECRET` equal to the value Vercel holds (`gh secret set CRON_SECRET`, then paste the value). Without it `measured-refresh.yml` fails closed and `ask-eval.yml` skips the call with a notice.
 - Alternative with no GitHub secret: in the Vercel dashboard, open the project, Settings, Cron Jobs, and use Run on `/api/psi-refresh`. Vercel sends the `CRON_SECRET` bearer itself. That route covers `psi` only; the `ask` tag has no cron path, so use the workflow for it.
@@ -231,4 +366,6 @@ gh run watch                                         # follow the run
 | A gated job skipped on a PR | `detect-changes` found no path in its list; read `scripts/ci/detect-changes-paths.ts` |
 | `ask:eval` red in CI       | the gate failure code printed by the run (`lib/eval/ask-grading.ts`); the artifact `ask-eval-result` holds every graded item |
 
-See `UI_PATHS`/`APP_PATHS` in `scripts/ci/detect-changes-paths.ts` for the current CI path filters. Every git-tracked root, `scripts/` and `.github/actions/` file must be in `AI_PATHS`, `APP_PATHS`, `UI_PATHS` or `IGNORED_PATHS`; `AI_PATHS` is computed from the import closure of the ask route and the eval runner, so an imported module cannot be missed; `check:detect-changes-paths` fails otherwise, so a new file cannot skip the gated jobs.
+`UI_PATHS` and `APP_PATHS` in `scripts/ci/detect-changes-paths.ts` hold the current CI path filters.
+Every git-tracked root, `scripts/` and `.github/actions/` file must be in `AI_PATHS`, `APP_PATHS`, `UI_PATHS` or `IGNORED_PATHS`, or `check:detect-changes-paths` fails.
+`AI_PATHS` is computed from the import closure of the ask route and the eval runner, so an imported module cannot be missed.
