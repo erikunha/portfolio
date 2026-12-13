@@ -48,7 +48,28 @@ const DECLARATION_MODIFIERS = new Set([
 ]);
 const FOCUS_MODIFIER = 'only';
 const SKIP_MODIFIERS = new Set(['skip', 'fixme']);
-const ASSERTION_ROOTS = new Set(['expect', 'assert', 'expectTypeOf', 'assertType']);
+const CALL_ASSERTION_ROOTS = new Set(['assert', 'assertType']);
+const MATCHER_ROOTS = new Set(['expect', 'expectTypeOf']);
+const NON_MATCHER_MEMBERS = new Set([
+  'not',
+  'resolves',
+  'rejects',
+  'poll',
+  'soft',
+  'element',
+  'any',
+  'anything',
+  'objectContaining',
+  'arrayContaining',
+  'stringContaining',
+  'stringMatching',
+  'closeTo',
+  'extend',
+  'addEqualityTesters',
+  'addSnapshotSerializer',
+  'getState',
+  'setState',
+]);
 const SNAPSHOT_MATCHERS = new Set([
   'toMatchSnapshot',
   'toMatchInlineSnapshot',
@@ -141,9 +162,14 @@ function memberChain(expression: ts.Expression): string[] {
 function isAssertionCall(chain: string[]): boolean {
   const [root] = chain;
   const last = chain[chain.length - 1];
+  if (last !== undefined && SNAPSHOT_MATCHERS.has(last)) return true;
+  if (root === undefined) return false;
+  if (CALL_ASSERTION_ROOTS.has(root)) return true;
   return (
-    (root !== undefined && ASSERTION_ROOTS.has(root)) ||
-    (last !== undefined && SNAPSHOT_MATCHERS.has(last))
+    MATCHER_ROOTS.has(root) &&
+    chain.length > 1 &&
+    last !== undefined &&
+    !NON_MATCHER_MEMBERS.has(last)
   );
 }
 
@@ -175,6 +201,49 @@ function collectCalls(node: ts.Node): ts.CallExpression[] {
     ts.forEachChild(child, visit);
   };
   visit(node);
+  return calls;
+}
+
+function boundFunctionName(node: ts.Node): string | undefined {
+  if (ts.isFunctionDeclaration(node)) return node.name?.text;
+  if (
+    ts.isVariableDeclaration(node) &&
+    ts.isIdentifier(node.name) &&
+    node.initializer !== undefined &&
+    isFunctionLike(node.initializer)
+  ) {
+    return node.name.text;
+  }
+  return undefined;
+}
+
+function isBoundFunctionName(identifier: ts.Identifier): boolean {
+  const { parent } = identifier;
+  return (
+    (ts.isFunctionDeclaration(parent) && parent.name === identifier) ||
+    (ts.isVariableDeclaration(parent) &&
+      parent.name === identifier &&
+      parent.initializer !== undefined &&
+      isFunctionLike(parent.initializer))
+  );
+}
+
+function collectLiveCalls(root: ts.Node): ts.CallExpression[] {
+  const referenced = new Set<string>();
+  const markReferences = (node: ts.Node) => {
+    if (ts.isIdentifier(node) && !isBoundFunctionName(node)) referenced.add(node.text);
+    ts.forEachChild(node, markReferences);
+  };
+  markReferences(root);
+  const calls: ts.CallExpression[] = [];
+  const visit = (node: ts.Node) => {
+    const bound = boundFunctionName(node);
+    if (bound !== undefined && !referenced.has(bound)) return;
+    if (ts.isCallExpression(node)) calls.push(node);
+    ts.forEachChild(node, visit);
+  };
+  if (ts.isCallExpression(root)) calls.push(root);
+  ts.forEachChild(root, visit);
   return calls;
 }
 
@@ -217,7 +286,7 @@ function findAssertingHelpers(
 }
 
 function containsAssertion(node: ts.Node, assertingHelpers: Set<string>): boolean {
-  return collectCalls(node).some((call) => {
+  return collectLiveCalls(node).some((call) => {
     const chain = memberChain(call.expression);
     if (isAssertionCall(chain)) return true;
     const [callee] = chain;
@@ -550,7 +619,7 @@ function createImportedHelperResolver(root: string) {
     if (cached !== undefined) return cached;
     const deps = new Map<string, HelperRef>();
     let direct = false;
-    for (const call of collectCalls(ref.fn)) {
+    for (const call of collectLiveCalls(ref.fn)) {
       const chain = memberChain(call.expression);
       if (isAssertionCall(chain)) direct = true;
       const [callee] = chain;

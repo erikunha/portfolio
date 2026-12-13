@@ -21,6 +21,8 @@
     "typecheck": "tsgo --noEmit",
     "test": "vitest run",
     "test:coverage": "vitest run --coverage",
+    "test:dom": "vitest run --project dom",
+    "test:node": "vitest run --project node",
     "test:watch": "vitest",
     "test:redis": "vitest run --config vitest.redis.config.ts",
     "test:e2e": "playwright test",

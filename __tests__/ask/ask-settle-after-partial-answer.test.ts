@@ -75,7 +75,7 @@ async function settleRequest(): Promise<void> {
 
 describe('/api/ask settlement when the upstream fails and usage is lost', () => {
   beforeEach(() => {
-    process.env.ASK_ENABLED = 'true';
+    vi.stubEnv('ASK_ENABLED', 'true');
     vi.spyOn(console, 'error').mockImplementation(() => undefined);
     vi.resetModules();
     afterMock.mockReset();

@@ -90,7 +90,7 @@ function contactRequest(): NextRequest {
 
 describe('persisted records hold no IP hash', () => {
   beforeEach(() => {
-    process.env.ASK_ENABLED = 'true';
+    vi.stubEnv('ASK_ENABLED', 'true');
     vi.resetModules();
     vi.clearAllMocks();
     vi.stubEnv('RESEND_API_KEY', 'test-key');

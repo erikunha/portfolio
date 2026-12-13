@@ -140,6 +140,8 @@ export const DOM_TS_TESTS = [
 
 export const REDIS_TESTS = '**/*.redis.test.ts';
 
+export const EXPECT_OPTIONS = { requireAssertions: true } as const;
+
 export const TEST_RESOLVE = {
   alias: {
     '@': path.resolve(import.meta.dirname, '.'),
@@ -171,6 +173,8 @@ export default defineConfig({
       }),
     ],
     globals: false,
+    expect: EXPECT_OPTIONS,
+    unstubEnvs: true,
     globalSetup: ['./tests/global-tmpdir.ts'],
     projects: [
       {

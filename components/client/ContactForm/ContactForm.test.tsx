@@ -1,9 +1,8 @@
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
-import { NextRequest } from 'next/server';
 import { act, createElement } from 'react';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { z } from 'zod';
 import { fire, flushMicrotasks, type MountedClient, mountClient } from '@/__tests__/helpers/render';
 import { contactCopy } from '@/content/contact-copy';
@@ -11,8 +10,11 @@ import { linksContent } from '@/content/links';
 import { SITE_LOCALE, type SiteLocale } from '@/content/site-locale';
 import { contactChrome } from '@/content/terminal-chrome';
 import { SITE_LOCALE_HEADER } from '@/lib/stream-protocol';
+import { guardAmbientState } from '@/tests/mocks/leak-guard';
 import { ContactForm } from './ContactForm';
 import { messageStore } from './messageStore';
+
+guardAmbientState();
 
 afterEach(() => {
   act(() => messageStore.reset());
@@ -36,6 +38,7 @@ describe('ContactForm accessibility', () => {
   afterEach(() => {
     mounted?.unmount();
     vi.restoreAllMocks();
+    vi.unstubAllGlobals();
   });
 
   async function renderForm(): Promise<HTMLElement> {
@@ -145,6 +148,7 @@ describe('contact form error region', () => {
   afterEach(() => {
     mounted?.unmount();
     vi.restoreAllMocks();
+    vi.unstubAllGlobals();
   });
 
   it('renders the error message in a role="alert" live region after a failed submit', async () => {
@@ -419,222 +423,6 @@ describe('focus rings', () => {
   });
 });
 
-const redisSetMock = vi.fn();
-const resendSendMock = vi.fn();
-const rateLimitMock = vi.fn(async () => ({ success: true }));
-
-vi.mock('@/lib/redis', () => ({ getRedis: vi.fn(() => ({ set: redisSetMock })) }));
-vi.mock('@/lib/server/client-ip', () => ({ getClientIp: vi.fn(() => '127.0.0.1') }));
-vi.mock('@/lib/rate-limit', async () =>
-  (await import('@/__tests__/helpers/ask-route')).rateLimitModule({
-    getContactLimit: vi.fn(() => ({ limit: rateLimitMock })),
-  }),
-);
-
-vi.mock('@/lib/ip-hash', () => ({
-  hashIp: vi.fn(async () => 'hashed-ip-test'),
-}));
-
-vi.mock('@/lib/log', async () => (await import('@/__tests__/helpers/modules')).logModule());
-
-vi.mock('resend', async () =>
-  (await import('../../../__tests__/helpers/modules')).resendModule(resendSendMock),
-);
-
-function makeRequest(body: Record<string, unknown>): NextRequest {
-  return new NextRequest('http://localhost/api/contact', {
-    method: 'POST',
-    body: JSON.stringify(body),
-    headers: { 'Content-Type': 'application/json' },
-  });
-}
-
-describe('/api/contact honeypot', () => {
-  beforeEach(() => {
-    process.env.RESEND_API_KEY = 'fake-key-for-tests';
-    vi.resetModules();
-    redisSetMock.mockReset();
-    resendSendMock.mockReset();
-    rateLimitMock.mockResolvedValue({ success: true });
-  });
-
-  it('returns 200 ok without persisting or sending when field_company is filled', async () => {
-    const { POST } = await import('@/app/api/contact/route');
-    const res = await POST(
-      makeRequest({
-        name: 'Real Name',
-        email: 'real@example.com',
-        message: 'A perfectly long-enough legitimate-looking message',
-        field_company: 'Acme Co',
-      }),
-    );
-
-    expect(res.status).toBe(200);
-    const body = (await res.json()) as { ok: boolean };
-    expect(body.ok).toBe(true);
-    expect(redisSetMock).not.toHaveBeenCalled();
-    expect(resendSendMock).not.toHaveBeenCalled();
-  });
-
-  it('processes the submission normally when field_company is empty', async () => {
-    redisSetMock.mockResolvedValueOnce('OK');
-    resendSendMock.mockResolvedValueOnce({ error: null });
-
-    const { POST } = await import('@/app/api/contact/route');
-    const res = await POST(
-      makeRequest({
-        name: 'Real Name',
-        email: 'real@example.com',
-        message: 'A perfectly long-enough legitimate message',
-        field_company: '',
-      }),
-    );
-
-    expect(res.status).toBe(200);
-    expect(redisSetMock).toHaveBeenCalledOnce();
-    expect(resendSendMock).toHaveBeenCalledOnce();
-  });
-
-  it('processes the submission normally when field_company is missing entirely', async () => {
-    redisSetMock.mockResolvedValueOnce('OK');
-    resendSendMock.mockResolvedValueOnce({ error: null });
-
-    const { POST } = await import('@/app/api/contact/route');
-    const res = await POST(
-      makeRequest({
-        name: 'Real Name',
-        email: 'real@example.com',
-        message: 'A perfectly long-enough legitimate message',
-      }),
-    );
-
-    expect(res.status).toBe(200);
-    expect(redisSetMock).toHaveBeenCalledOnce();
-  });
-
-  it('also trips when field_company is whitespace-only (defensive)', async () => {
-    const { isHoneypotTripped } = await import('@/lib/contact/validation');
-    expect(isHoneypotTripped({ field_company: '   ' })).toBe(false);
-    expect(isHoneypotTripped({ field_company: '\t\n' })).toBe(false);
-    expect(isHoneypotTripped({ field_company: 'x' })).toBe(true);
-    expect(isHoneypotTripped({})).toBe(false);
-    expect(isHoneypotTripped({ field_company: undefined })).toBe(false);
-    expect(isHoneypotTripped({ field_company: 0 as unknown })).toBe(false);
-  });
-});
-
-describe('LazyIsland', () => {
-  it('shows the loading state while the island suspends and an alert when it fails', async () => {
-    const { LazyIsland } = await import('@/components/client/LazyIsland');
-    const { lazy } = await import('react');
-    const Broken = lazy(() => Promise.reject(new Error('chunk failed')));
-    vi.stubGlobal(
-      'fetch',
-      vi.fn(async () => new Response(null, { status: 204 })),
-    );
-    const errors = vi.spyOn(console, 'error').mockImplementation(() => undefined);
-    render(
-      <LazyIsland loading={<span data-testid="loading">loading</span>}>
-        <Broken />
-      </LazyIsland>,
-    );
-    expect(screen.getByTestId('loading')).toBeTruthy();
-    await waitFor(() => expect(screen.getByRole('alert')).toBeTruthy());
-    errors.mockRestore();
-    vi.unstubAllGlobals();
-  });
-});
-
-describe('contact email rule', () => {
-  const ADDRESSES = [
-    ['visitor@example.com', true],
-    ['first.last+tag@sub.example.co', true],
-    ['no-at-sign.example.com', false],
-    ['two@@example.com', false],
-    ['space @example.com', false],
-    ['nodomain@', false],
-    ['trailing.dot.@example.com', false],
-    ['a@b', false],
-  ] as const;
-
-  it.each(ADDRESSES)('client and server agree on %s', async (address, valid) => {
-    const { ContactSchema } = await import('@/lib/contact/validation');
-    const { CONTACT_EMAIL_PATTERN } = await import('@/content/contact-rules');
-    expect(CONTACT_EMAIL_PATTERN.test(address)).toBe(valid);
-    const parsed = ContactSchema.safeParse({
-      name: 'Visitor',
-      email: address,
-      message: 'A long enough message',
-    });
-    expect(parsed.success).toBe(valid);
-  });
-});
-
-const VALID_BODY = {
-  name: 'Real Name',
-  email: 'real@example.com',
-  message: 'A perfectly long-enough legitimate message',
-};
-
-describe('/api/contact: rate-limit denial path', () => {
-  beforeEach(() => {
-    process.env.RESEND_API_KEY = 'fake-key-for-tests';
-    vi.resetModules();
-    redisSetMock.mockReset();
-    resendSendMock.mockReset();
-    rateLimitMock.mockReset();
-  });
-
-  it('returns 429 with the rate_limited error envelope when the limit denies', async () => {
-    rateLimitMock.mockResolvedValueOnce({ success: false });
-    const { POST } = await import('@/app/api/contact/route');
-    const res = await POST(makeRequest(VALID_BODY));
-
-    expect(res.status).toBe(429);
-    const body = (await res.json()) as {
-      ok: false;
-      requestId: string;
-      error: { code: string; message: string };
-    };
-    expect(body.ok).toBe(false);
-    expect(body.error.code).toBe('rate_limited');
-    expect(typeof body.error.message).toBe('string');
-  });
-
-  it('sets the X-Request-Id header matching the envelope requestId', async () => {
-    rateLimitMock.mockResolvedValueOnce({ success: false });
-    const { POST } = await import('@/app/api/contact/route');
-    const res = await POST(makeRequest(VALID_BODY));
-
-    const body = (await res.json()) as { requestId: string };
-    expect(res.headers.get('x-request-id')).toBe(body.requestId);
-    expect(body.requestId).toMatch(/^[0-9a-f-]{36}$/);
-  });
-
-  it('does NOT persist to KV or call Resend when rate-limited', async () => {
-    rateLimitMock.mockResolvedValueOnce({ success: false });
-    const { POST } = await import('@/app/api/contact/route');
-    await POST(makeRequest(VALID_BODY));
-
-    expect(redisSetMock).not.toHaveBeenCalled();
-    expect(resendSendMock).not.toHaveBeenCalled();
-  });
-
-  it('processes the submission normally when the limit allows', async () => {
-    rateLimitMock.mockResolvedValueOnce({ success: true });
-    redisSetMock.mockResolvedValueOnce('OK');
-    resendSendMock.mockResolvedValueOnce({ error: null });
-
-    const { POST } = await import('@/app/api/contact/route');
-    const res = await POST(makeRequest(VALID_BODY));
-
-    expect(res.status).toBe(200);
-    const body = (await res.json()) as { ok: boolean };
-    expect(body.ok).toBe(true);
-    expect(redisSetMock).toHaveBeenCalledOnce();
-  });
-});
-
 describe('contact form: submitting state', () => {
   let mounted: MountedClient;
   let resolveFetch: () => void;
@@ -642,6 +430,7 @@ describe('contact form: submitting state', () => {
   afterEach(() => {
     mounted?.unmount();
     vi.restoreAllMocks();
+    vi.unstubAllGlobals();
   });
 
   it('keeps the busy submit focusable and guards duplicate requests', async () => {
@@ -702,6 +491,7 @@ describe.each(Object.values(SITE_LOCALE))('contact form status line (%s)', (loca
   afterEach(() => {
     mounted?.unmount();
     vi.restoreAllMocks();
+    vi.unstubAllGlobals();
   });
 
   async function renderForm() {

@@ -63,7 +63,7 @@ function makeGatedResult() {
 
 describe('/api/ask client disconnect', () => {
   beforeEach(() => {
-    process.env.ASK_ENABLED = 'true';
+    vi.stubEnv('ASK_ENABLED', 'true');
     vi.resetModules();
     mockStreamText.mockReset();
     settleBudgetMock.mockClear();
@@ -140,12 +140,13 @@ describe('/api/ask client disconnect', () => {
 
     const callArgs = mockStreamText.mock.calls[0]?.[0] as { abortSignal: AbortSignal };
     await vi.waitFor(() => expect(callArgs.abortSignal.aborted).toBe(true));
+    await vi.waitFor(() => expect(persistMock).toHaveBeenCalledTimes(1));
   });
 });
 
 describe('/api/ask pseudonymisation outage', () => {
   beforeEach(() => {
-    process.env.ASK_ENABLED = 'true';
+    vi.stubEnv('ASK_ENABLED', 'true');
     vi.resetModules();
     mockStreamText.mockReset();
   });
@@ -160,5 +161,6 @@ describe('/api/ask pseudonymisation outage', () => {
 
     expect(res.status).toBe(200);
     await res.body?.cancel();
+    await vi.waitFor(() => expect(persistMock).toHaveBeenCalledTimes(1));
   });
 });

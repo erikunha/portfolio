@@ -62,7 +62,7 @@ function makeRequest(url: string, body: unknown): NextRequest {
 
 describe('/api/ask: AI Gateway stream-initiation timeout', () => {
   beforeEach(() => {
-    process.env.ASK_ENABLED = 'true';
+    vi.stubEnv('ASK_ENABLED', 'true');
     vi.resetModules();
     mockStreamText.mockReset();
   });

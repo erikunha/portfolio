@@ -53,7 +53,7 @@ function post(body: string): NextRequest {
 
 describe('/api/ask requests rejected before the model', () => {
   beforeEach(() => {
-    process.env.ASK_ENABLED = 'true';
+    vi.stubEnv('ASK_ENABLED', 'true');
     persistMock.mockClear();
     countRefusalMock.mockClear();
     dedupMock.mockResolvedValue({ allowed: true });

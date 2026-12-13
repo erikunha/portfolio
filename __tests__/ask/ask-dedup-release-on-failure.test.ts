@@ -73,7 +73,7 @@ vi.mock('@/lib/log', async () => (await import('../helpers/ask-route')).logModul
 
 describe('/api/ask identical-question lock when the answer never starts', () => {
   beforeEach(() => {
-    process.env.ASK_ENABLED = 'true';
+    vi.stubEnv('ASK_ENABLED', 'true');
     vi.spyOn(console, 'error').mockImplementation(() => undefined);
     releaseMock.mockClear();
     settleMock.mockClear();

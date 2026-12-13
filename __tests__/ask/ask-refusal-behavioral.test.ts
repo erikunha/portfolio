@@ -44,7 +44,7 @@ vi.mock('@/lib/log', async () => (await import('../helpers/ask-route')).logModul
 
 describe('/api/ask when the model refuses the question', () => {
   beforeEach(() => {
-    process.env.ASK_ENABLED = 'true';
+    vi.stubEnv('ASK_ENABLED', 'true');
     persistMock.mockClear();
     releaseMock.mockClear();
   });

@@ -1,5 +1,5 @@
 import type { NextRequest } from 'next/server';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { askRequest, readBody } from '../helpers/ask-route';
 
 const mockStreamText = vi.fn();
@@ -52,15 +52,8 @@ function makeRequest(question: string): NextRequest {
 }
 
 describe('/api/ask behavioral: finishReason length handling', () => {
-  const originalAskEnabled = process.env.ASK_ENABLED;
-
-  afterEach(() => {
-    if (originalAskEnabled === undefined) delete process.env.ASK_ENABLED;
-    else process.env.ASK_ENABLED = originalAskEnabled;
-  });
-
   beforeEach(() => {
-    process.env.ASK_ENABLED = 'true';
+    vi.stubEnv('ASK_ENABLED', 'true');
     vi.resetModules();
     mockStreamText.mockReset();
   });

@@ -120,12 +120,10 @@ describe('SectionNavigation drawer', () => {
     fireEvent.keyDown(document, { key: 'Escape' });
     open();
     fireEvent.click(screen.getAllByRole('link', { name: /projects/i })[0] as HTMLElement);
-    for (const query of media.queries()) {
-      expect(
-        media.listenerCount(query),
-        `${query}: the drawer must stay open across a viewport change, so it listens to no media query`,
-      ).toBe(0);
-    }
+    expect(
+      media.queries().filter((query) => media.listenerCount(query) > 0),
+      'the drawer must stay open across a viewport change, so it listens to no media query',
+    ).toEqual([]);
   });
 
   it('labels the drawer from the navigation copy', () => {

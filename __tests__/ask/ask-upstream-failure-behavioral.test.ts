@@ -45,7 +45,7 @@ vi.mock('@/lib/log', async () => (await import('../helpers/ask-route')).logModul
 
 describe('/api/ask when the model provider fails', () => {
   beforeEach(() => {
-    process.env.ASK_ENABLED = 'true';
+    vi.stubEnv('ASK_ENABLED', 'true');
     vi.spyOn(console, 'error').mockImplementation(() => undefined);
     persistMock.mockClear();
     settleMock.mockClear();
