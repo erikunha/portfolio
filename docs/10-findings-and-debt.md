@@ -21,14 +21,21 @@ Any other value (`yes`, `1`, `on`, `enabled`, a misspelling) also logs one `ask 
 A deployment that sets `ASK_ENABLED=yes` is therefore off until the value is changed to `true`.
 `lib/ask/preflight.test.ts` and `__tests__/ask/ask-killswitch-behavioral.test.ts` hold the on value, the unset case and the unknown values.
 
-## Clients without an address share one rate-limit bucket
+## Clients without an address share one rate-limit bucket on purpose
 
 `getClientIp` (`lib/server/client-ip.ts`) reads `x-vercel-forwarded-for`, then `x-real-ip`, then the first `x-forwarded-for` entry.
 It skips a value that is not an IP address and falls back to `unknown`.
-Every request with no valid header shares that one bucket.
-On Vercel the platform headers are always set.
-The fallback is reached in local development and by an MCP request delivered over an in-memory transport.
+`clientRateLimitKey` hashes it like any address, so every request with no valid header shares one salted identifier and one allowance per limiter.
+On Vercel the platform headers are always set, so production clients never reach the fallback.
+The cases that do are local development and an MCP request delivered over an in-memory transport.
 There `ask_erik` shares the `rl:ask` allowance of eight requests per hour and the same spend budget.
+
+The sharing is kept because nothing tells such clients apart.
+A bucket per request would let a caller who leaves out or garbles the headers skip every limiter, with only the spend budget left as a bound.
+A bucket derived from another header (the user agent, say) is as easy to rotate.
+The shared bucket fails closed.
+The cost is that one noisy caller in those contexts throttles the others.
+`__tests__/client-ip-bucket.test.ts` holds that missing, garbled and literal `unknown` values give one hashed identifier, apart from every real client.
 
 ## The Content Security Policy allows inline scripts and styles
 
