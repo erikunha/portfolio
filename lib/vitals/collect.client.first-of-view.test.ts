@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 type Report = (metric: unknown) => void;
 const handlers: Record<string, Report> = {};
@@ -46,6 +46,10 @@ describe('collectVitals marks only the first beacon of a page view', () => {
     for (const key of Object.keys(handlers)) delete handlers[key];
     Object.defineProperty(navigator, 'sendBeacon', { configurable: true, value: beacon });
     vi.stubGlobal('Blob', RecordingBlob);
+  });
+
+  afterEach(() => {
+    vi.unstubAllGlobals();
   });
 
   it('sends firstOfView true on the first flush and leaves it out of every later one', async () => {
