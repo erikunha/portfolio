@@ -134,7 +134,7 @@ The prompt for a manual or agent review that applies these rules to a diff is `d
     count: wait on the state the assertion reads (`expect.poll`, `toPass`, `gotoSettled`), not on a
     timeout. The trace stays `on-first-retry`: `retain-on-failure` snapshots the DOM at every action
     of every attempt, which tripled the run time of action-heavy specs past the 30s test timeout.
-    Check: `__tests__/scripts/playwright-flaky-policy.test.ts`.
+    Check: `__tests__/ci/playwright-flaky-policy.test.ts`.
 37. `html { scroll-padding-top }` reserves the room the phone's sticky bars occupy, so a scroll into
     view (keyboard focus, `scrollIntoView`, Playwright's `locator.click()`) treats a control inside a
     stuck bar as hidden and centres it, moving the page 379px at 390px wide. Controls in a stuck
