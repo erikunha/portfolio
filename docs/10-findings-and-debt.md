@@ -48,11 +48,17 @@ The policy still blocks framing, plugins, foreign form targets and any script, f
 ## PSI health depends on a daily refresh
 
 `vercel.json` schedules `/api/psi-refresh` once daily.
-`/api/status` uses the `meta:psi-last-run` timestamp and reports `stale: true` when it is absent or older than 25 hours.
-The refresh handler writes that timestamp when at least one strategy succeeds.
-A partial score failure still returns 500; failure of both strategies leaves the timestamp unchanged.
+`/api/status` reports `stale: true` when the `meta:psi-last-run` timestamp is absent or older than 25 hours.
+It also reports `stale: true` when either `lh:scores:desktop` or `lh:scores:mobile` is missing, malformed or fetched more than 25 hours ago.
+The response carries `psiScores` with one boolean per strategy.
+The refresh handler writes the timestamp when at least one strategy succeeds.
+A partial score failure still returns 500 and leaves the timestamp fresh.
+The response turns stale once the failed strategy's record expires, 25 hours after its last good fetch.
+Failure of both strategies leaves the timestamp unchanged.
 
-A fresh health response describes the refresh timestamp only. It does not show that both PSI strategies returned usable scores. Inspect the cached score records when a metric is missing.
+The route reads the score keys by their literal names, `lh:scores:<strategy>`, because `lib/lighthouse-scores.ts` does not export them.
+`__tests__/status-route.test.ts` runs the real writer against the route so a renamed key fails there.
+The last-good copies (`lh:scores:last-good:<strategy>`) are not counted, because they outlive the window by design.
 
 ## The mixer ships both variants to every visitor
 
