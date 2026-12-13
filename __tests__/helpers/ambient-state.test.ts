@@ -79,4 +79,13 @@ describe('ambient state diff', () => {
     expect(diffAmbientState(before)).toEqual([]);
     Reflect.deleteProperty(globalThis, '__zod_probe');
   });
+
+  it('leaves the next/image import marker out of the report but still reports an unrelated global', () => {
+    const before = captureAmbientState();
+    Reflect.set(globalThis, '__NEXT_IMAGE_IMPORTED', true);
+    Reflect.set(globalThis, '__NEXT_IMAGE_IMPORTED_UNRELATED', true);
+    expect(diffAmbientState(before)).toEqual(['globalThis.__NEXT_IMAGE_IMPORTED_UNRELATED']);
+    Reflect.deleteProperty(globalThis, '__NEXT_IMAGE_IMPORTED');
+    Reflect.deleteProperty(globalThis, '__NEXT_IMAGE_IMPORTED_UNRELATED');
+  });
 });

@@ -6,7 +6,9 @@ export interface AmbientState {
   fakeTimers: boolean;
 }
 
-const LIBRARY_OWNED_GLOBAL = /^__zod_/;
+// Flags a library sets once when its module loads (zod registries, next/image's
+// import marker). A test cannot unset them: the module cache keeps the module.
+const LIBRARY_OWNED_GLOBAL = /^(__zod_|__NEXT_IMAGE_IMPORTED$)/;
 
 function dataProperties(target: object): Map<string, unknown> {
   const properties = new Map<string, unknown>();

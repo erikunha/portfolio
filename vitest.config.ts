@@ -148,6 +148,10 @@ export const SHARD_RUN = SHARD !== undefined;
 // the command line only, so the option goes in through a spread.
 const SHARD_OPTION = SHARD === undefined ? {} : { shard: SHARD };
 
+// Every unit test file runs under the ambient state guard: it fails the test that
+// leaves process.env, a global or the fake timer flag changed.
+export const LEAK_GUARD_SETUP = './tests/mocks/leak-guard-setup.ts';
+
 export const REDIS_TESTS = '**/*.redis.test.ts';
 
 export const EXPECT_OPTIONS = { requireAssertions: true } as const;
@@ -194,7 +198,7 @@ export default defineConfig({
         test: {
           name: 'dom',
           environment: 'jsdom',
-          setupFiles: ['./tests/mocks/rtl-setup.ts'],
+          setupFiles: ['./tests/mocks/rtl-setup.ts', LEAK_GUARD_SETUP],
           include: ['**/*.test.tsx', ...DOM_TS_TESTS],
           exclude: EXCLUDED,
         },
@@ -204,6 +208,7 @@ export default defineConfig({
         test: {
           name: 'node',
           environment: 'node',
+          setupFiles: [LEAK_GUARD_SETUP],
           include: ['**/*.test.{ts,mjs}'],
           exclude: [...EXCLUDED, ...DOM_TS_TESTS],
         },
