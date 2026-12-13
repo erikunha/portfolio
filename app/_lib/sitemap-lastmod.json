@@ -1,0 +1,114 @@
+{
+  "/cv": {
+    "hash": "b24527fbd2b59082",
+    "lastModified": "2026-12-13"
+  },
+  "/design-system/changelog": {
+    "hash": "bb8c0f3e025ea17d",
+    "lastModified": "2026-12-12"
+  },
+  "/design-system/components": {
+    "hash": "9f40449cfac88136",
+    "lastModified": "2026-12-12"
+  },
+  "/design-system/enforcement": {
+    "hash": "66d462e85e99c210",
+    "lastModified": "2026-12-12"
+  },
+  "/design-system/foundations/colors": {
+    "hash": "56ed75b9d96b72e4",
+    "lastModified": "2026-12-12"
+  },
+  "/design-system/foundations/spacing-borders": {
+    "hash": "da1933e54cfd5b17",
+    "lastModified": "2026-12-12"
+  },
+  "/design-system/foundations/typography": {
+    "hash": "18e3dc658dbe288d",
+    "lastModified": "2026-12-12"
+  },
+  "/design-system": {
+    "hash": "d31a45b3ec9facb9",
+    "lastModified": "2026-12-12"
+  },
+  "/design-system/primitives/badge": {
+    "hash": "985d58c4bc7be26e",
+    "lastModified": "2026-12-12"
+  },
+  "/design-system/primitives/brand-icon": {
+    "hash": "30af7c37273c875d",
+    "lastModified": "2026-12-12"
+  },
+  "/design-system/primitives/button": {
+    "hash": "763180ebb932132f",
+    "lastModified": "2026-12-12"
+  },
+  "/design-system/primitives/cmd-line": {
+    "hash": "7c7069b3fc3ee253",
+    "lastModified": "2026-12-12"
+  },
+  "/design-system/primitives/copybutton": {
+    "hash": "4ae2e2ecb09f698f",
+    "lastModified": "2026-12-12"
+  },
+  "/design-system/primitives/field": {
+    "hash": "5696401b91e51865",
+    "lastModified": "2026-12-12"
+  },
+  "/design-system/primitives/kbd-key": {
+    "hash": "8e2ab6fd94c83d3b",
+    "lastModified": "2026-12-12"
+  },
+  "/design-system/primitives/nav-item": {
+    "hash": "1ab0f4bbbc726259",
+    "lastModified": "2026-12-12"
+  },
+  "/design-system/primitives/panel": {
+    "hash": "b390a732a4600048",
+    "lastModified": "2026-12-12"
+  },
+  "/design-system/primitives/stat-tile": {
+    "hash": "4fe2ad4008b7e42c",
+    "lastModified": "2026-12-12"
+  },
+  "/design-system/primitives/terminal-panel": {
+    "hash": "175ef0f1b4b71903",
+    "lastModified": "2026-12-12"
+  },
+  "/design-system/primitives/window-chrome": {
+    "hash": "d2076732bf4c3dc8",
+    "lastModified": "2026-12-12"
+  },
+  "/design-system/tokens": {
+    "hash": "c9fdc101ab2d9b2f",
+    "lastModified": "2026-12-12"
+  },
+  "/links/en": {
+    "hash": "61e6240127b30d65",
+    "lastModified": "2026-12-12"
+  },
+  "/": {
+    "hash": "55001c6ab440eaf0",
+    "lastModified": "2026-12-13"
+  },
+  "/summary": {
+    "hash": "dc7e0a66f77ba265",
+    "lastModified": "2026-12-13"
+  },
+  "/links": {
+    "hash": "c588ce3d05e22bc4",
+    "lastModified": "2026-12-12"
+  },
+  "/pt/cv": {
+    "hash": "5f7b72770eacdf49",
+    "lastModified": "2026-12-13"
+  },
+  "/pt": {
+    "hash": "101c9028d3a4c22c",
+    "lastModified": "2026-12-13"
+  },
+  "/pt/summary": {
+    "hash": "51c486e4a0f1ea43",
+    "lastModified": "2026-12-13"
+  }
+}

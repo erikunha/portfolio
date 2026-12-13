@@ -275,3 +275,27 @@ jobs:
             echo "**Host:** ${CANONICAL_HOST}"
             echo "**Triggered by:** deployment_status event"
           } >> "$GITHUB_STEP_SUMMARY"
+
+  indexnow:
+    name: IndexNow ping (never fails the run)
+    needs: smoke
+    if: >
+      github.event.deployment_status.state == 'success' &&
+      github.event.deployment.environment == 'Production'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    continue-on-error: true
+    permissions:
+      contents: read
+
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: ".nvmrc"
+
+      - name: Tell IndexNow which production URLs changed (logs and continues on any failure)
+        run: node scripts/ci/indexnow-ping.ts
