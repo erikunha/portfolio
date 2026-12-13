@@ -7,7 +7,8 @@ import {
 import { askRequest } from '../helpers/ask-route';
 
 const mockStreamText = vi.fn();
-const outboxExecMock = vi.fn(async () => [1, 1]);
+const OUTBOX_ADMITTED = 1;
+const outboxAdmitMock = vi.fn(async () => OUTBOX_ADMITTED);
 
 vi.mock('ai', () => ({
   streamText: mockStreamText,
@@ -27,8 +28,7 @@ function makeOkResult(text = 'ok') {
 vi.mock('@/lib/redis', () => ({
   getRedis: vi.fn(() => ({
     set: vi.fn(async () => 'OK'),
-    zcard: vi.fn(async () => 0),
-    multi: () => ({ hset: vi.fn(), zadd: vi.fn(), exec: outboxExecMock }),
+    eval: outboxAdmitMock,
   })),
 }));
 vi.mock('@/lib/server/client-ip', async () =>
@@ -62,7 +62,7 @@ function makeRequest(url: string, body: unknown): NextRequest {
 
 describe('/api/ask: AI Gateway stream-initiation timeout', () => {
   beforeEach(() => {
-    process.env.ASK_ENABLED = 'true';
+    vi.stubEnv('ASK_ENABLED', 'true');
     vi.resetModules();
     mockStreamText.mockReset();
   });
@@ -115,7 +115,7 @@ describe('/api/contact: Resend send 10s timeout', () => {
     process.env.RESEND_API_KEY = 'fake-key-for-tests';
     resendSendMock.mockReset();
     logErrorMock.mockReset();
-    outboxExecMock.mockClear();
+    outboxAdmitMock.mockClear();
     vi.resetModules();
   });
 
@@ -142,7 +142,7 @@ describe('/api/contact: Resend send 10s timeout', () => {
 
     expect(res.status).toBe(202);
     expect(await res.json()).toMatchObject({ ok: false, error: { code: 'queued' } });
-    expect(outboxExecMock).toHaveBeenCalledOnce();
+    expect(outboxAdmitMock).toHaveBeenCalledOnce();
 
     expect(logErrorMock).toHaveBeenCalledWith(
       'contact delivery unavailable',

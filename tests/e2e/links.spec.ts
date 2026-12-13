@@ -209,6 +209,7 @@ test.describe('/links link-in-bio', { tag: '@cross-browser' }, () => {
       }
     });
     page.on('pageerror', (err) => consoleErrors.push(String(err)));
+    await freezeMotion(page);
 
     const thumbnails = () =>
       page.locator('ol img').evaluateAll((images) => ({

@@ -12,9 +12,11 @@ vi.mock('node:fs/promises', { spy: true });
 const FIXTURE = join(process.cwd(), 'tests/e2e/fixtures/links-feed.json');
 
 describe('ChannelFeed type', () => {
-  it('is the inferred type of the schema that parses the fixture, so a new field cannot drift', () => {
+  it('is the inferred type of the schema that parses the fixture, so a new field cannot drift', async () => {
+    const { ChannelFeedSchema: schema } = await import('@/lib/links/feed');
     expectTypeOf<ChannelFeed>().toEqualTypeOf<z.infer<typeof ChannelFeedSchema>>();
     expectTypeOf<NonNullable<ChannelFeed['latest']>>().toEqualTypeOf<EnrichedVideo>();
+    expect(schema.safeParse(JSON.parse(await fs.readFile(FIXTURE, 'utf8'))).success).toBe(true);
   });
 });
 

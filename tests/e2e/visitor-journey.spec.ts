@@ -66,6 +66,10 @@ async function openDrawer(page: Page): Promise<void> {
 test('one visitor session: drawer, shell, contact, language switch, CV and links', {
   tag: '@cross-browser',
 }, async ({ page }) => {
+  // One session is dozens of actions across several page loads. Every action waits for frames and
+  // each load paints slowly for its first seconds on software-rendered WebKit in the Linux CI image,
+  // so the session needs the tripled timeout the journey is long enough to deserve.
+  test.slow();
   const state = watch(page);
   await installMockBackend(page, { contact: 'happy', log: 'accept', forget: 'happy' });
   let answering = false;

@@ -77,7 +77,7 @@ function makeRequest(question: string): NextRequest {
 
 describe('/api/ask behavioral: stream-initiation failure handling', () => {
   beforeEach(() => {
-    process.env.ASK_ENABLED = 'true';
+    vi.stubEnv('ASK_ENABLED', 'true');
     vi.resetModules();
     mockStreamText.mockReset();
   });
@@ -131,7 +131,7 @@ describe('/api/ask behavioral: stream-initiation failure handling', () => {
 
 describe('/api/ask behavioral: mid-stream timeout watchdog', () => {
   beforeEach(() => {
-    process.env.ASK_ENABLED = 'true';
+    vi.stubEnv('ASK_ENABLED', 'true');
     vi.resetModules();
     mockStreamText.mockReset();
   });
@@ -179,7 +179,7 @@ describe('/api/ask behavioral: X-Request-Id response header', () => {
   const UUID_V4 = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 
   beforeEach(() => {
-    process.env.ASK_ENABLED = 'true';
+    vi.stubEnv('ASK_ENABLED', 'true');
     vi.resetModules();
     mockStreamText.mockReset();
   });

@@ -3,16 +3,21 @@ import { describe, expect, it } from 'vitest';
 
 const ci = readFileSync(`${process.cwd()}/.github/workflows/ci.yml`, 'utf8');
 
-const heading = '\n  performance:';
-const start = ci.indexOf(heading);
-const rest = ci.slice(start + heading.length);
-const nextJobRel = rest.search(/\n {2}\S/);
-const job =
-  nextJobRel === -1 ? ci.slice(start) : ci.slice(start, start + heading.length + nextJobRel);
+const LEGS = ['performance-desktop', 'performance-mobile'];
 
-describe('ci.yml performance job: LHCI GitHub status', () => {
-  it('defines a performance job', () => {
-    expect(ci).toMatch(/^\s{2}performance:/m);
+function jobText(id: string): string {
+  const heading = `\n  ${id}:`;
+  const start = ci.indexOf(heading);
+  const rest = ci.slice(start + heading.length);
+  const nextJobRel = rest.search(/\n {2}\S/);
+  return nextJobRel === -1 ? ci.slice(start) : ci.slice(start, start + heading.length + nextJobRel);
+}
+
+describe.each(LEGS)('ci.yml %s job: LHCI GitHub status', (leg) => {
+  const job = jobText(leg);
+
+  it('defines the job', () => {
+    expect(ci).toMatch(new RegExp(`^\\s{2}${leg}:`, 'm'));
     expect(job).not.toBe('');
   });
 

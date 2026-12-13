@@ -24,6 +24,7 @@ const UNREACHABLE_WARN_MS = 3600 * SECOND_MS;
 const FAKE_BUDGET_MS = 1000;
 const FAKE_POLL_MS = 100;
 const FAKE_ADVANCE_MS = 1500;
+const FAKE_WALL_MS = 3000;
 
 const repoRoot = process.cwd();
 const vitestBin = join(repoRoot, 'node_modules/vitest/vitest.mjs');
@@ -209,51 +210,6 @@ describe('the unit suite stays inside its CI budget', {
     expect(output.text()).toMatch(/hung-import\.fixture\.test\.ts still running after \d+ms/);
   });
 
-  it('prints the suite wall time when the run ends', async () => {
-    const { dir, config } = writeFixture({ 'quick.fixture.test.ts': PASSING_TEST }, BUDGET_MS);
-    const child = startVitest(dir, config);
-    const output = collect(child);
-
-    const code = await exitCodeOf(child);
-
-    expect(output.text()).toMatch(WALL_TIME_LINE);
-    expect(code).toBe(0);
-  });
-
-  it('annotates a slow suite in CI without failing the run', async () => {
-    const { dir, config } = writeFixture(
-      { 'quick.fixture.test.ts': PASSING_TEST },
-      { budgetMs: BUDGET_MS, suiteWarnMs: ANY_WARN_MS, annotate: true },
-    );
-    const child = startVitest(dir, config);
-    const output = collect(child);
-
-    const code = await exitCodeOf(child);
-
-    expect(output.text()).toContain('::warning::');
-    expect(code).toBe(0);
-  });
-
-  it('stays silent about wall time outside CI and under the threshold', async () => {
-    const outsideCi = writeFixture(
-      { 'quick.fixture.test.ts': PASSING_TEST },
-      { budgetMs: BUDGET_MS, suiteWarnMs: ANY_WARN_MS, annotate: false },
-    );
-    const underThreshold = writeFixture(
-      { 'quick.fixture.test.ts': PASSING_TEST },
-      { budgetMs: BUDGET_MS, suiteWarnMs: UNREACHABLE_WARN_MS, annotate: true },
-    );
-    const first = startVitest(outsideCi.dir, outsideCi.config);
-    const firstOutput = collect(first);
-    const second = startVitest(underThreshold.dir, underThreshold.config);
-    const secondOutput = collect(second);
-
-    await Promise.all([exitCodeOf(first), exitCodeOf(second)]);
-
-    expect(firstOutput.text()).not.toContain('::warning::');
-    expect(secondOutput.text()).not.toContain('::warning::');
-  });
-
   it('sets the warning threshold at the unit step limit divided by the slowest runner ratio seen', () => {
     const step = workflow.jobs.test?.steps.find((candidate) => candidate.name === 'Unit tests');
     const limitMs = (step?.['timeout-minutes'] ?? 0) * MINUTE_MS;
@@ -295,14 +251,53 @@ describe('a reporter that sees a second run in one process', () => {
     } as unknown as TestModule;
   }
 
-  function newReporter(): FileBudgetReporter {
+  function newReporter(
+    overrides: { suiteWarnMs?: number; annotate?: boolean } = {},
+  ): FileBudgetReporter {
     return new FileBudgetReporter({
       budgetMs: FAKE_BUDGET_MS,
       pollMs: FAKE_POLL_MS,
-      suiteWarnMs: UNREACHABLE_WARN_MS,
-      annotate: false,
+      suiteWarnMs: overrides.suiteWarnMs ?? UNREACHABLE_WARN_MS,
+      annotate: overrides.annotate ?? false,
     });
   }
+
+  function endRunAfter(reporter: FileBudgetReporter, wallMs: number): string[] {
+    vi.useFakeTimers();
+    const written = vi.spyOn(process.stdout, 'write').mockImplementation(() => true);
+    reporter.onTestRunStart();
+    vi.advanceTimersByTime(wallMs);
+    reporter.onTestRunEnd();
+    return written.mock.calls.map(([chunk]) => String(chunk));
+  }
+
+  it('prints the suite wall time when the run ends and leaves the exit code alone', () => {
+    const lines = endRunAfter(newReporter(), FAKE_WALL_MS);
+
+    expect(lines.join('')).toMatch(WALL_TIME_LINE);
+    expect(lines.join('')).toContain(`unit suite wall time ${FAKE_WALL_MS / SECOND_MS}.0s`);
+    expect(process.exitCode).toBeUndefined();
+  });
+
+  it('annotates a slow suite in CI without failing the run', () => {
+    const lines = endRunAfter(
+      newReporter({ suiteWarnMs: ANY_WARN_MS, annotate: true }),
+      FAKE_WALL_MS,
+    );
+
+    expect(lines.join('')).toContain('::warning::');
+    expect(process.exitCode).toBeUndefined();
+  });
+
+  it.each([
+    ['outside CI', { suiteWarnMs: ANY_WARN_MS, annotate: false }],
+    ['under the threshold', { suiteWarnMs: UNREACHABLE_WARN_MS, annotate: true }],
+  ])('stays silent about wall time %s', (_name, options) => {
+    const lines = endRunAfter(newReporter(options), FAKE_WALL_MS);
+
+    expect(lines.join('')).toMatch(WALL_TIME_LINE);
+    expect(lines.join('')).not.toContain('::warning::');
+  });
 
   it('forgets the files a previous run found over budget, so the second run does not fail', () => {
     const written = vi.spyOn(process.stderr, 'write').mockImplementation(() => true);

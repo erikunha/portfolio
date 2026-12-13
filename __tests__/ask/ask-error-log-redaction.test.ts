@@ -52,7 +52,7 @@ function ask(): NextRequest {
 
 describe('/api/ask error logging', () => {
   beforeEach(() => {
-    process.env.ASK_ENABLED = 'true';
+    vi.stubEnv('ASK_ENABLED', 'true');
     logError.mockClear();
   });
 

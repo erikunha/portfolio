@@ -167,8 +167,8 @@ printed number is not the ceiling that binds. The gate asserts one quantity it
 can measure truthfully (per-route first-load total) and reports the app-owned
 split beside it without dressing the report up as a gate.
 
-**How it is held.** Mechanical gates: Lighthouse CI runs in `performance`
-for both desktop (`pnpm lhci`) and mobile (`pnpm lhci:mobile`) and fails the
+**How it is held.** Mechanical gates: Lighthouse CI runs in `performance-desktop`
+(`pnpm lhci`) and `performance-mobile` (`pnpm lhci:mobile`) and fails the
 build on any category dropping below threshold. `scripts/gates/check-bundle-size.ts`
 (`pnpm bundle-check`) gates the gzipped client-chunk total in CI: the exact
 byte sum of every chunk, duplicates included, framework-inclusive, not an
@@ -361,7 +361,7 @@ constraint: a shared mutated node makes the `aria-live` region announce
 unpredictably; discrete React-owned nodes announce cleanly.
 
 **How it is held.** Mechanical gates: the axe-core scan (`tests/a11y/axe.spec.ts`,
-the `axe-core a11y scan` step in `performance`) fails the build on any axe
+the `axe-core a11y scan` step in `performance-mobile`) fails the build on any axe
 violation; Lighthouse CI gates the Accessibility category at 100 (Chapter 3).
 Per-component behavioral a11y tests, for example
 `components/client/ContactForm/ContactForm.test.tsx` (tab order, `role`/`aria-live` error

@@ -38,7 +38,7 @@ const OUTPUT_TOKENS = 80;
 
 describe('/api/ask settles the budget with the cache split of the metered usage', () => {
   beforeEach(() => {
-    process.env.ASK_ENABLED = 'true';
+    vi.stubEnv('ASK_ENABLED', 'true');
     vi.resetModules();
     mockStreamText.mockReset();
     settleBudgetMock.mockClear();

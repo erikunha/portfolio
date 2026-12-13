@@ -58,7 +58,7 @@ function userContentOf(callArg: unknown): string {
 
 describe('/api/ask prompt-injection sanitization', () => {
   beforeEach(() => {
-    process.env.ASK_ENABLED = 'true';
+    vi.stubEnv('ASK_ENABLED', 'true');
     vi.resetModules();
     mockStreamText.mockReset();
   });

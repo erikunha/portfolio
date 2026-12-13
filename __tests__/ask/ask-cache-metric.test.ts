@@ -76,7 +76,7 @@ function armUpstream(opts: {
 
 describe('/api/ask: cache-hit accounting (STANDARDS.md Ch.7)', () => {
   beforeEach(() => {
-    process.env.ASK_ENABLED = 'true';
+    vi.stubEnv('ASK_ENABLED', 'true');
     vi.resetModules();
     mockStreamText.mockReset();
     settleBudgetMock.mockClear();

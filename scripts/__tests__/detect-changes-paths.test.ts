@@ -96,7 +96,7 @@ describe('test-only diffs', { timeout: SUBPROCESS_TEST_TIMEOUT_MS }, () => {
             uiChanged: changed(UI_PATHS),
             pkgRenderChanged: false,
           }),
-        ).toEqual({ ai: false, app: true, ui: true });
+        ).toEqual({ ai: false, app: true, ui: true, contact: false });
       } finally {
         rmSync(dir, { recursive: true, force: true });
       }
@@ -126,7 +126,7 @@ describe('test-only diffs', { timeout: SUBPROCESS_TEST_TIMEOUT_MS }, () => {
           uiChanged: changed(UI_PATHS),
           pkgRenderChanged: false,
         }),
-      ).toEqual({ ai: false, app: true, ui: false });
+      ).toEqual({ ai: false, app: true, ui: false, contact: false });
     } finally {
       rmSync(dir, { recursive: true, force: true });
     }

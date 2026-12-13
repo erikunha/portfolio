@@ -1,4 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
+import { CONTACT_DISCARD } from './outbox';
 import { type SubmitDeps, type SubmitInput, submitContact } from './submit';
 
 const NOW_MS = Date.parse('2026-10-24T02:00:00.000Z');
@@ -22,8 +23,9 @@ const savedPayload = {
 function makeDeps(overrides: Partial<SubmitDeps> = {}): SubmitDeps {
   return {
     saveMessage: vi.fn().mockResolvedValue(undefined),
-    deleteMessage: vi.fn().mockResolvedValue(undefined),
+    discardUnlessPending: vi.fn().mockResolvedValue(CONTACT_DISCARD.discarded),
     enqueue: vi.fn().mockResolvedValue(true),
+    isQueued: vi.fn().mockResolvedValue(false),
     deliver: vi.fn().mockResolvedValue(true),
     now: () => NOW_MS,
     log: { warn: vi.fn(), error: vi.fn() },
@@ -38,7 +40,7 @@ describe('submitContact', () => {
     expect(deps.saveMessage).toHaveBeenCalledWith('req-1', savedPayload);
     expect(deps.deliver).toHaveBeenCalledWith('req-1', savedPayload, 'req-1');
     expect(deps.enqueue).not.toHaveBeenCalled();
-    expect(deps.deleteMessage).not.toHaveBeenCalled();
+    expect(deps.discardUnlessPending).not.toHaveBeenCalled();
   });
 
   it('reports storage_failed and delivers nothing when the write throws', async () => {
@@ -56,7 +58,7 @@ describe('submitContact', () => {
     const deps = makeDeps({ deliver: vi.fn().mockResolvedValue(false) });
     expect(await submitContact(input, deps)).toBe('queued');
     expect(deps.enqueue).toHaveBeenCalledWith('req-1', RECEIVED_AT);
-    expect(deps.deleteMessage).not.toHaveBeenCalled();
+    expect(deps.discardUnlessPending).not.toHaveBeenCalled();
   });
 
   it('removes the stored message and logs when the outbox is full', async () => {
@@ -69,7 +71,7 @@ describe('submitContact', () => {
       requestId: 'req-1',
       msgId: 'req-1',
     });
-    expect(deps.deleteMessage).toHaveBeenCalledWith('req-1');
+    expect(deps.discardUnlessPending).toHaveBeenCalledWith('req-1');
   });
 
   it('removes the stored message and logs when the outbox write throws', async () => {
@@ -82,14 +84,14 @@ describe('submitContact', () => {
       requestId: 'req-1',
       msgId: 'req-1',
     });
-    expect(deps.deleteMessage).toHaveBeenCalledWith('req-1');
+    expect(deps.discardUnlessPending).toHaveBeenCalledWith('req-1');
   });
 
   it('still reports outbox_failed when the cleanup delete throws', async () => {
     const deps = makeDeps({
       deliver: vi.fn().mockResolvedValue(false),
       enqueue: vi.fn().mockResolvedValue(false),
-      deleteMessage: vi.fn().mockRejectedValue(new Error('del failed')),
+      discardUnlessPending: vi.fn().mockRejectedValue(new Error('del failed')),
     });
     expect(await submitContact(input, deps)).toBe('outbox_failed');
     expect(deps.log.error).toHaveBeenCalledWith('contact message cleanup failed', {

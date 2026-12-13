@@ -47,7 +47,7 @@ vi.mock('@/lib/log', async () => (await import('../helpers/ask-route')).logModul
 
 describe('a stalled upstream with the real AI SDK', () => {
   beforeEach(() => {
-    process.env.ASK_ENABLED = 'true';
+    vi.stubEnv('ASK_ENABLED', 'true');
     persistMock.mockClear();
   });
 

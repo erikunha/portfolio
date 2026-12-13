@@ -1,7 +1,8 @@
 import { expectStableFor, heightOf, settleFrames, WIDTH } from './_helpers/geometry';
+import { holdBoundaries } from './_helpers/held-boundaries';
+import { withContext } from './_helpers/manual-context';
 import { freezeMotion } from './_helpers/motion';
-import { drainRoutes } from './_helpers/routes';
-import { type Browser, type BrowserContext, expect, type Page, test } from './_helpers/test';
+import { type Browser, expect, type Page, test } from './_helpers/test';
 
 const WIDTHS = [
   WIDTH.PHONE_NARROW,
@@ -20,9 +21,6 @@ const PENDING_FEED = '[data-col="channel-loading"]';
 const LOADING_COPY = /fetch|loading|load|buscando|carregando/i;
 const HOME_PATHS = ['/', '/pt'] as const;
 const LINKS_PATHS = ['/links', '/links/en'] as const;
-const BOUNDARY_SWAP = /\$RC\("B:/g;
-const BOUNDARY_HELD = 'void("B:';
-const APP_SCRIPT = /\/_next\/static\/.*\.js/;
 
 type Pair = { name: string; fallback: string[]; resolved: string[]; tolerance: number };
 
@@ -55,23 +53,6 @@ const FEED_PAIRS: Pair[] = [
   },
 ];
 
-async function holdBoundaries(context: BrowserContext) {
-  await context.route('**/*', async (route) => {
-    const request = route.request();
-    if (request.resourceType() === 'script' && APP_SCRIPT.test(request.url())) {
-      await route.abort();
-      return;
-    }
-    if (request.resourceType() !== 'document') {
-      await route.continue();
-      return;
-    }
-    const response = await route.fetch();
-    const body = (await response.text()).replace(BOUNDARY_SWAP, BOUNDARY_HELD);
-    await route.fulfill({ response, body });
-  });
-}
-
 async function heights(page: Page, groups: string[][]) {
   return Promise.all(
     groups.map(async (selectors) => {
@@ -93,36 +74,35 @@ async function measure(
     ...(baseURL ? { baseURL } : {}),
   };
 
-  const held = await browser.newContext(options);
-  await freezeMotion(held);
-  await holdBoundaries(held);
-  const heldPage = await held.newPage();
-  await heldPage.goto(path);
-  const fallback = await heights(
-    heldPage,
-    pairs.map((pair) => pair.fallback),
-  );
-  await drainRoutes(held);
-  await held.close();
+  const fallback = await withContext(browser, options, async (held) => {
+    await freezeMotion(held);
+    await holdBoundaries(held);
+    const heldPage = await held.newPage();
+    await heldPage.goto(path);
+    return heights(
+      heldPage,
+      pairs.map((pair) => pair.fallback),
+    );
+  });
 
-  const live = await browser.newContext(options);
-  await freezeMotion(live);
-  const livePage = await live.newPage();
-  await livePage.goto(path);
-  await expect(livePage.locator(PENDING_DATA)).toHaveCount(0);
-  await expect(livePage.locator(PENDING_FEED)).toHaveCount(0);
-  await expectStableFor(() =>
-    heights(
+  const resolved = await withContext(browser, options, async (live) => {
+    await freezeMotion(live);
+    const livePage = await live.newPage();
+    await livePage.goto(path);
+    await expect(livePage.locator(PENDING_DATA)).toHaveCount(0);
+    await expect(livePage.locator(PENDING_FEED)).toHaveCount(0);
+    await expectStableFor(() =>
+      heights(
+        livePage,
+        pairs.map((pair) => pair.resolved),
+      ),
+    );
+    await settleFrames(livePage);
+    return heights(
       livePage,
       pairs.map((pair) => pair.resolved),
-    ),
-  );
-  await settleFrames(livePage);
-  const resolved = await heights(
-    livePage,
-    pairs.map((pair) => pair.resolved),
-  );
-  await live.close();
+    );
+  });
 
   return pairs.map((pair, index) => ({
     pair,

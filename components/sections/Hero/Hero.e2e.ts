@@ -17,6 +17,7 @@ const viewports = [
 ];
 
 const WIDE_BREAKPOINT = WIDTH.LAPTOP;
+const HERO_ONE_SCREEN_MIN_WIDTH = WIDTH.DESKTOP;
 
 for (const viewport of viewports) {
   test.describe(`r106 Hero and About at ${viewport.width}x${viewport.height}`, () => {
@@ -32,13 +33,28 @@ for (const viewport of viewports) {
       const hire = hero.getByRole('link', {
         name: heroContent[SITE_LOCALE.en].hire.accessibleLabel,
       });
-      await expect(hire).toBeVisible();
+      await expect(hire).toBeInViewport({ ratio: 1 });
       await expect(hire).toHaveAttribute('href', heroContent[SITE_LOCALE.en].hire.href);
+      const dock = page.locator('.dock');
+      if (await dock.isVisible()) {
+        const hireBox = await hire.boundingBox();
+        const dockBox = await dock.boundingBox();
+        expect(hireBox, 'the hire CTA has a box').not.toBeNull();
+        expect(dockBox, 'the dock has a box').not.toBeNull();
+        expect(
+          (hireBox?.y ?? 0) + (hireBox?.height ?? 0),
+          'the hire CTA ends above the dock that covers the bottom of the first screen',
+        ).toBeLessThanOrEqual(dockBox?.y ?? 0);
+      }
       for (const action of heroContent[SITE_LOCALE.en].actions) {
         if (action.hiddenOnWide && viewport.width >= WIDE_BREAKPOINT) continue;
         const link = hero.getByRole('link', { name: action.accessibleLabel, exact: true });
         await expect(link).toHaveAttribute('href', action.href);
-        await expect(link).toBeInViewport();
+        if (viewport.width >= HERO_ONE_SCREEN_MIN_WIDTH) {
+          await expect(link).toBeInViewport();
+        } else {
+          await expect(link, 'the stacked phone hero runs past one screen').toBeVisible();
+        }
       }
       if (viewport.width < WIDTH.PHONE) {
         await expect(hero.locator('.hero-boot-mobile')).toBeHidden();

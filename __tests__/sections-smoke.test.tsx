@@ -17,6 +17,11 @@ vi.mock('@/components/client/ContactForm', () => ({
   ContactFormLazy: () => null,
 }));
 
+vi.mock('@/components/client/ContactTimezone', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@/components/client/ContactTimezone')>()),
+  ContactTimezoneLazy: () => null,
+}));
+
 vi.mock('@/components/client/InteractiveShell', () => ({
   InteractiveShellLazy: () => null,
 }));

@@ -1,3 +1,4 @@
+import { contactCopy } from '../../content/contact-copy';
 import { linksContent } from '../../content/links';
 import {
   expectOneContactPost,
@@ -5,12 +6,19 @@ import {
   sendVisitorMessage,
   trackContactPosts,
 } from './_helpers/contact-journey';
-import { installMockBackend } from './_helpers/mock-backend';
+import { installMockBackend, UUID_V4 } from './_helpers/mock-backend';
+import { freezeMotion } from './_helpers/motion';
 import { expect, test } from './_helpers/test';
+
+// The journeys test the delivery outcome, not paint cost: one device pixel per CSS pixel and frozen
+// motion keep software-rendered WebKit inside the test timeout.
+test.use({ deviceScaleFactor: 1 });
+
+test.beforeEach(({ page }) => freezeMotion(page));
 
 for (const state of ['queued', 'happy'] as const) {
   test(`contact delivery: ${state}`, { tag: '@cross-browser' }, async ({ page }) => {
-    await installMockBackend(page, { contact: state, log: 'accept' });
+    const { contact } = await installMockBackend(page, { contact: state, log: 'accept' });
     const posts = trackContactPosts(page);
     await page.goto('/');
     const form = await openContactFromMenu(page);
@@ -22,8 +30,12 @@ for (const state of ['queued', 'happy'] as const) {
       await expect(queued).toBeVisible();
       await expect(queued).toHaveAttribute('role', 'status');
       await expect(queued).toContainText('~ saved, delivery pending');
-      await expect(queued).toContainText('retried once a day, up to 3 times');
-      await expect(queued).not.toContainText('contact-test-request-id');
+      await expect(queued).toContainText(contactCopy.en.queued.message);
+      const [attemptId] = contact.requestIds();
+      expect(attemptId, 'the mock answered the one attempt with its own request id').toMatch(
+        UUID_V4,
+      );
+      await expect(queued).not.toContainText(attemptId ?? '');
       const linkedIn = queued.getByRole('link', { name: /message on LinkedIn/ });
       await expect(linkedIn).toHaveAttribute(
         'href',

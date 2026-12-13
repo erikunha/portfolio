@@ -9,7 +9,7 @@ const FIXTURE_ENV = 'E2E_LINKS_FEED_FIXTURE';
 const FIXTURE_PATH = 'tests/e2e/fixtures/links-feed.json';
 const BUILD_STEP = /^pnpm build\b/;
 const START_STEP = /^pnpm start\b/;
-const SERVER_START_STEPS = 3;
+const SERVER_START_STEPS = 4;
 const read = (path: string) => readFileSync(join(ROOT, path), 'utf8');
 const VISUAL_SPEC = read('tests/visual/visual.spec.ts');
 const HELPER = read('tests/e2e/_helpers/links-feed-fixture.ts');

@@ -1,5 +1,6 @@
 import { DEFERRED_SECTION_COUNT } from '../../components/responsive/Module/module.constants';
 import { waitForHydration } from './_helpers/hydration';
+import { withContext } from './_helpers/manual-context';
 import { installMockBackend } from './_helpers/mock-backend';
 import { freezeMotion } from './_helpers/motion';
 import { gotoSettled } from './_helpers/streamed';
@@ -235,10 +236,9 @@ test.describe('cross-cutting', { tag: '@cross-browser' }, () => {
   });
 
   test('3: the MOTION switch off disables decorative animations', async ({ browser }) => {
-    const context = await browser.newContext();
-    await freezeMotion(context);
-    const page = await context.newPage();
-    try {
+    await withContext(browser, {}, async (context) => {
+      await freezeMotion(context);
+      const page = await context.newPage();
       await installMockBackend(page, { log: 'accept', forget: 'happy' });
       await page.goto('/');
       await page.waitForSelector('[data-testid="hero-name"]', { state: 'attached' });
@@ -274,9 +274,7 @@ test.describe('cross-cutting', { tag: '@cross-browser' }, () => {
         asserted++;
       }
       expect(asserted, 'expected to find at least one decorative CRT element').toBeGreaterThan(0);
-    } finally {
-      await context.close();
-    }
+    });
   });
 
   test('4: shell input INP guard: keystroke commits <50ms with no long task >100ms', async ({
@@ -387,14 +385,14 @@ test.describe('cross-cutting', { tag: '@cross-browser' }, () => {
 test('footer is server-rendered and boot output is decorative under reduced motion', {
   tag: '@cross-browser',
 }, async ({ page, browser }) => {
-  const noScript = await browser.newContext({ javaScriptEnabled: false });
-  const staticPage = await noScript.newPage();
-  await staticPage.goto('/');
-  await expect(
-    staticPage.locator('footer').getByRole('navigation', { name: 'Site map' }),
-    'the footer site map is in the server HTML, before any script runs',
-  ).toHaveCount(1);
-  await noScript.close();
+  await withContext(browser, { javaScriptEnabled: false }, async (noScript) => {
+    const staticPage = await noScript.newPage();
+    await staticPage.goto('/');
+    await expect(
+      staticPage.locator('footer').getByRole('navigation', { name: 'Site map' }),
+      'the footer site map is in the server HTML, before any script runs',
+    ).toHaveCount(1);
+  });
 
   await installMockBackend(page, { log: 'accept', forget: 'happy' });
   await freezeMotion(page);
