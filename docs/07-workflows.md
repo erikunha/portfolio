@@ -5,7 +5,7 @@
 ## Prerequisites
 
 - Use `.nvmrc` for the local Node version. `package.json` accepts `^22.22.2 || ^24.15.0 || >=26.0.0`, requires pnpm 10+, and pins the package manager to `pnpm@10.34.9`.
-- Install: `pnpm install` (CI uses `--frozen-lockfile`). One lifecycle script runs with it: `prepare` installs the Husky hooks through `scripts/install/prepare-hooks.ts` (skipped when `CI`, `VERCEL` or `NODE_ENV=production` is set). pnpm also applies `patches/next@16.4.6.patch`, which empties Next's two legacy polyfill bundles (the site targets modern browsers; left in place they push `bundle-check` past its cap and trip the Lighthouse Performance legacy JavaScript insight). A Next bump needs the patch regenerated with `pnpm patch next@<version>` and `pnpm patch-commit`; `scripts/__tests__/next-polyfill-patch.test.ts` fails until it is.
+- Install: `pnpm install` (CI uses `--frozen-lockfile`). One lifecycle script runs with it: `prepare` installs the Husky hooks through `scripts/install/prepare-hooks.ts` (skipped when `CI`, `VERCEL` or `NODE_ENV=production` is set). pnpm also applies `patches/next@16.5.0.patch`, which empties Next's two legacy polyfill bundles (the site targets modern browsers; left in place they push `bundle-check` past its cap and trip the Lighthouse Performance legacy JavaScript insight). A Next bump needs the patch regenerated with `pnpm patch next@<version>` and `pnpm patch-commit`; `scripts/__tests__/next-polyfill-patch.test.ts` fails until it is.
 - For full local runs you'll want the env vars in `.env.example` (Upstash, AI Gateway, Resend, PSI). The public pages have fallbacks for missing services. API behavior differs: ask budget reservation requires Redis and fails closed; contact storage also fails closed. See doc 05 for individual failure modes.
 
 ## Local development
@@ -57,7 +57,7 @@ Two `quality-fast` steps stay CI-only: the branch-name lint (the pre-push hook e
 | `lint:contrast`        | documented text/surface pairs meet WCAG AA                                                       |
 | `check:component-docs` | each DS component has a primitive page with a props table and an index link                     |
 | `bundle-check`         | exact gzip bytes of all client chunks ≤ 220KB (duplicates count, empty build fails)              |
-| `route-js-check`       | every manifest route ≤ 164.2KB total first-load JS; app-owned split reported                     |
+| `route-js-check`       | every manifest route ≤ 165.4KB total first-load JS; app-owned split reported                     |
 | `gates:critical-bytes` | each prerendered document and render-blocking stylesheet stays inside its committed network rounds |
 | `gates:flight-payload` | the flight payload inlined in `/` and `/pt` stays under its brotli budget (44 and 45.7 KB)       |
 

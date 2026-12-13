@@ -1,9 +1,9 @@
 import { existsSync, readFileSync } from 'node:fs';
 import { gzipBytes } from '../lib/gzip-size';
 
-const MAX_ROUTE_TOTAL_KB = 164.2;
+const MAX_ROUTE_TOTAL_KB = 165.4;
 
-const FRAMEWORK_FLOOR_KB = 131.4;
+const FRAMEWORK_FLOOR_KB = 132.6;
 const FRAMEWORK_FLOOR_TOLERANCE_KB = 2;
 
 const MANIFEST = '.next/diagnostics/route-bundle-stats.json';

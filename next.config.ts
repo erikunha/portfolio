@@ -65,7 +65,7 @@ const nextConfig: NextConfig = {
   pageExtensions: ['ts', 'tsx', 'mdx'],
   cacheComponents: true,
   partialPrefetching: false,
-  experimental: { agentFeedback: false },
+  experimental: { agentFeedback: false, turbopackMinifyBeforeChunking: false },
   trailingSlash: false,
   images: {
     formats: ['image/avif', 'image/webp'],
