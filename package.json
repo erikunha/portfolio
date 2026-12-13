@@ -21,6 +21,7 @@
     "typecheck": "tsgo --noEmit",
     "test": "vitest run",
     "test:coverage": "vitest run --coverage",
+    "test:merge": "vitest --merge-reports --coverage --reporter=default",
     "test:dom": "vitest run --project dom",
     "test:node": "vitest run --project node",
     "test:watch": "vitest",

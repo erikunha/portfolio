@@ -27,6 +27,20 @@ describe('parseWorkflow on the real ci.yml', () => {
     const text = 'jobs:\n  a:\n    strategy:\n      matrix:\n        os: [x]\n    steps: []\n';
     expect(() => parseWorkflow(text)).toThrow(/matrix/i);
   });
+
+  it('reads a shard list as one command split across runners, not as Playwright projects', () => {
+    const text =
+      'jobs:\n  a:\n    strategy:\n      matrix:\n        shard: [1, 2]\n    steps: []\n';
+    const job = parseWorkflow(text).jobs.a;
+    expect(job?.matrixProjects).toEqual([]);
+    expect(job?.matrixShards).toEqual({});
+  });
+
+  it('refuses a shard list that carries include entries, which only a project list takes', () => {
+    const text =
+      'jobs:\n  a:\n    strategy:\n      matrix:\n        shard: [1]\n        include:\n          - project: p\n            shard: 1/2\n    steps: []\n';
+    expect(() => parseWorkflow(text)).toThrow(/matrix/i);
+  });
 });
 
 describe('parseWorkflow keys', () => {

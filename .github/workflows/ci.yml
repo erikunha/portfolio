@@ -131,8 +131,12 @@ jobs:
     permissions:
       contents: read
     timeout-minutes: 8
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3]
     concurrency:
-      group: test-${{ github.ref }}
+      group: test-${{ github.ref }}-${{ matrix.shard }}
       cancel-in-progress: true
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -143,7 +147,7 @@ jobs:
 
       - name: Check if pnpm-lock.yaml changed
         id: lockfile-diff
-        if: github.event_name == 'pull_request'
+        if: github.event_name == 'pull_request' && matrix.shard == 1
         env:
           BASE: ${{ github.event.pull_request.base.sha }}
           HEAD: ${{ github.event.pull_request.head.sha }}
@@ -155,12 +159,12 @@ jobs:
           echo "changed=${changed}" >> "$GITHUB_OUTPUT"
 
       - name: Dependency vulnerability audit
-        if: github.event_name != 'pull_request' || steps.lockfile-diff.outputs.changed == 'true'
+        if: matrix.shard == 1 && (github.event_name != 'pull_request' || steps.lockfile-diff.outputs.changed == 'true')
         run: pnpm audit --audit-level=moderate
 
       - name: Check if the mutation runner surface changed
         id: mutation-surface-diff
-        if: github.event_name == 'pull_request'
+        if: github.event_name == 'pull_request' && matrix.shard == 1
         env:
           BASE: ${{ github.event.pull_request.base.sha }}
           HEAD: ${{ github.event.pull_request.head.sha }}
@@ -172,12 +176,46 @@ jobs:
           echo "changed=${changed}" >> "$GITHUB_OUTPUT"
 
       - name: Mutation runner canary (Stryker must kill mutants in a known file)
-        if: github.event_name != 'pull_request' || steps.mutation-surface-diff.outputs.changed == 'true'
+        if: matrix.shard == 1 && (github.event_name != 'pull_request' || steps.mutation-surface-diff.outputs.changed == 'true')
         run: pnpm exec tsx scripts/gates/check-mutation-kills.ts --canary
 
       - name: Unit tests
         timeout-minutes: 6
+        env:
+          UNIT_SHARD: ${{ matrix.shard }}/${{ strategy.job-total }}
         run: pnpm test:coverage
+
+      - name: Upload unit test results
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: unit-blob-${{ matrix.shard }}
+          path: .vitest/blob/
+          include-hidden-files: true
+          if-no-files-found: error
+          retention-days: 1
+
+  unit-coverage:
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+    timeout-minutes: 5
+    needs: [test]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - uses: ./.github/actions/setup
+
+      - name: Download unit test results
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: unit-blob-*
+          merge-multiple: true
+          path: .vitest/blob/
+
+      - name: Merge the shards and check coverage thresholds
+        timeout-minutes: 3
+        run: pnpm test:merge
 
       - name: Upload coverage reports
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
@@ -224,7 +262,7 @@ jobs:
       contents: read
       pull-requests: write
     timeout-minutes: 5
-    needs: [test]
+    needs: [unit-coverage]
     steps:
       - name: Download coverage report
         continue-on-error: true
@@ -697,6 +735,7 @@ jobs:
         quality-fast,
         typecheck,
         test,
+        unit-coverage,
         contact-redis,
         dependency-review,
         coverage-comment,
@@ -745,6 +784,7 @@ jobs:
               "quality-fast": true,
               typecheck: true,
               test: true,
+              "unit-coverage": true,
               build: true,
               semgrep: true,
               gitleaks: true,

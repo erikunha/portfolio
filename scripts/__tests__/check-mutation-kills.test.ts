@@ -202,7 +202,7 @@ describe('mutation workflow wiring', () => {
     const stepStart = ci.lastIndexOf('      - name:', step);
     const stepText = ci.slice(stepStart, step);
     expect(stepText).toContain(
-      "if: github.event_name != 'pull_request' || steps.mutation-surface-diff.outputs.changed == 'true'",
+      "if: matrix.shard == 1 && (github.event_name != 'pull_request' || steps.mutation-surface-diff.outputs.changed == 'true')",
     );
     expect(ci.lastIndexOf('\n  test:', step)).toBeGreaterThan(
       ci.lastIndexOf('\n  typecheck:', step),

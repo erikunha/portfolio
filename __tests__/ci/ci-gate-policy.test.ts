@@ -59,6 +59,7 @@ const ALWAYS = [
   'quality-fast',
   'typecheck',
   'test',
+  'unit-coverage',
   'build',
   'semgrep',
   'gitleaks',

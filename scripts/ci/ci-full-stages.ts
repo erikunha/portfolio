@@ -521,6 +521,12 @@ export const NOT_RUN: readonly Exclusion[] = [
     reason: 'reads the GitHub dependency graph of a pull request',
   },
   {
+    id: 'unit-coverage',
+    job: 'unit-coverage',
+    reason:
+      'merges the blobs the CI test shards recorded; ci:local runs the whole suite in one piece with the same coverage thresholds',
+  },
+  {
     id: 'coverage-comment',
     job: 'coverage-comment',
     reason: 'posts a comment on a GitHub pull request',
