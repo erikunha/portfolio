@@ -162,7 +162,7 @@ flowchart TD
     pr["PR / push main / workflow_dispatch"] --> dc["detect-changes (app?, ai?, ui?, contact?)"]
     pr --> qf["quality-fast: Biome, branch/commit lint, content, naming, pinning, vetting, harness, component docs, doc-drift, decisions index, no dashes, section order, path filters, test integrity, contrast, CSS tokens"]
     pr --> tc["typecheck"]
-    pr --> t["test x3 shards (audit and Stryker canary on shard 1, Vitest)"]
+    pr --> t["unit x3 shards (audit and Stryker canary on shard 1, Vitest)"]
     pr --> dr["dependency-review (PR)"]
     pr --> sg["semgrep: fixture self-test, false-positive baseline, report-only scan"]
     pr --> gl["gitleaks: fixture self-test, history scan"]
@@ -174,10 +174,12 @@ Build chain: three always-on jobs feed the build, which feeds the attestation. T
 flowchart LR
     qf["quality-fast"] --> b["build"]
     tc["typecheck"] --> b
-    t["test (3 shards)"] --> b
+    t["unit (3 shards)"] --> b
     b --> at["attest-build"]
     t --> uc["unit-coverage"]
     uc --> cc["coverage-comment"]
+    uc --> tg["test (required check)"]
+    t --> tg
 ```
 
 Path-gated jobs:
@@ -204,7 +206,7 @@ flowchart LR
 
 | Group | Jobs |
 | --- | --- |
-| Always-run | `detect-changes`, `quality-fast`, `typecheck`, `test`, `unit-coverage`, `build`, `semgrep`, `gitleaks` |
+| Always-run | `detect-changes`, `quality-fast`, `typecheck`, `unit`, `test`, `unit-coverage`, `build`, `semgrep`, `gitleaks` |
 | Conditional | `dependency-review`, `coverage-comment`, `attest-build`, `performance`, `performance-desktop`, `performance-mobile`, `e2e-functional`, `e2e-visual-chromium`, `contact-redis` |
 
 The table below carries the full description of each job.
@@ -213,11 +215,12 @@ The table below carries the full description of each job.
 | --- | --- | --- |
 | `quality-fast` | always | branch-name lint, commit-message lint (PR), `biome ci --error-on-warnings`, `validate-content`, client-naming, shell-dom-writes, css-ownership, dependency-pinning, dependency-vetting, harness-size, component-docs, doc-drift, decisions-index, no-dashes, section-order, detect-changes-paths, test-integrity, contrast, CSS-token gates |
 | `typecheck` | always | `pnpm typecheck` with a cached `tsconfig.tsbuildinfo` |
-| `test` | always | `pnpm audit --audit-level=moderate` (always on a push, only when `pnpm-lock.yaml` changed on a PR), the Stryker kill canary (always on a push; on a PR only when the mutation runner files, the canary target `lib/links/relative-time.ts`, its test or the Vitest global setup changed; it passes only when an assertion Killed a mutant of the target, so a Timeout or a kill in another file fails it, and a missing or corrupted report is an infra failure), then `pnpm test:coverage` for one third of the test files (`UNIT_SHARD` is `<matrix shard>/<job total>`; the audit and the canary run on shard 1 only) and a blob artifact of that third |
-| `unit-coverage` | after `test` | downloads the three blobs and runs `pnpm test:merge`, which replays every test result and applies the 80/70/80/80 coverage thresholds to the merged coverage, then uploads the coverage artifact |
+| `unit` | always, three shards named `unit (1)` to `unit (3)` | `pnpm audit --audit-level=moderate` (always on a push, only when `pnpm-lock.yaml` changed on a PR), the Stryker kill canary (always on a push; on a PR only when the mutation runner files, the canary target `lib/links/relative-time.ts`, its test or the Vitest global setup changed; it passes only when an assertion Killed a mutant of the target, so a Timeout or a kill in another file fails it, and a missing or corrupted report is an infra failure), then `pnpm test:coverage` for one third of the test files (`UNIT_SHARD` is `<matrix shard>/<job total>`; the audit and the canary run on shard 1 only) and a blob artifact of that third |
+| `test` | always | the required status check name: succeeds only when every `unit` shard and `unit-coverage` succeeded; runs no repository code |
+| `unit-coverage` | after `unit` | downloads the three blobs and runs `pnpm test:merge`, which replays every test result and applies the 80/70/80/80 coverage thresholds to the merged coverage, then uploads the coverage artifact |
 | `dependency-review` | PR | blocks high-severity advisories and `GPL-3.0`, `AGPL-3.0` and `GPL-2.0` licenses |
 | `coverage-comment` | same-repository PR, after `unit-coverage` | posts the coverage report from the artifact; runs no repository code |
-| `build` | after `quality-fast`, `typecheck` and `test` | `pnpm build` with the build-only secrets, a fixed deploy salt and the links feed fixture, the global bundle gate (`--max-client-kb=220`), the per-route JS gate, the critical-path bytes gate, the flight payload gate, then uploads `.next/` |
+| `build` | after `quality-fast`, `typecheck` and `unit` | `pnpm build` with the build-only secrets, a fixed deploy salt and the links feed fixture, the global bundle gate (`--max-client-kb=220`), the per-route JS gate, the critical-path bytes gate, the flight payload gate, then uploads `.next/` |
 | `attest-build` | `main` | build provenance attestation for the uploaded `.next/`; runs no repository code |
 | `performance-desktop` | push, or PR with `app` | preview server, then `pnpm lhci`; its LHCI statuses carry the `lhci-desktop` context |
 | `performance-mobile` | push, or PR with `app` | Chromium install, preview server, `pnpm lhci:mobile` (`lhci-mobile` context), then the axe scan |

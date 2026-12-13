@@ -58,6 +58,7 @@ const ALWAYS = [
   'detect-changes',
   'quality-fast',
   'typecheck',
+  'unit',
   'test',
   'unit-coverage',
   'build',

@@ -29,7 +29,8 @@ const workflow = parse(readFileSync(`${ROOT}/.github/workflows/ci.yml`, 'utf8'))
 const packageScripts = (
   JSON.parse(readFileSync(`${ROOT}/package.json`, 'utf8')) as { scripts: Record<string, string> }
 ).scripts;
-const test = workflow.jobs.test as Job;
+const test = workflow.jobs.unit as Job;
+const aggregator = workflow.jobs.test as Job;
 const merge = workflow.jobs['unit-coverage'] as Job;
 const stepsOf = (job: Job): Step[] => job.steps ?? [];
 
@@ -63,7 +64,7 @@ describe('the unit suite runs as shards that a merge job joins', () => {
   });
 
   it('joins the legs in a job that runs the merge script and publishes the coverage report', () => {
-    expect([merge.needs].flat()).toEqual(['test']);
+    expect([merge.needs].flat()).toEqual(['unit']);
     expect(packageScripts[MERGE_SCRIPT]).toContain('--merge-reports');
     expect(packageScripts[MERGE_SCRIPT]).toContain('--coverage');
     const commands = stepsOf(merge).map((step) => step.run);
@@ -78,6 +79,27 @@ describe('the unit suite runs as shards that a merge job joins', () => {
       const step = stepsOf(test).find((candidate) => candidate.name?.startsWith(prefix));
       expect((step as { if?: string }).if).toContain('matrix.shard == 1');
     }
+  });
+});
+
+describe('the required test check', () => {
+  it('is a job with the id and name test that needs every unit shard and the coverage merge', () => {
+    expect(aggregator).toBeDefined();
+    expect(Reflect.get(aggregator, 'name')).toBeUndefined();
+    expect([aggregator.needs].flat().sort()).toEqual(['unit', 'unit-coverage']);
+    expect(Reflect.get(aggregator, 'permissions')).toEqual({});
+    expect(Reflect.get(aggregator, 'if')).toBe('always()');
+  });
+
+  it('checks the result of each needed job, so a skipped or failed shard blocks it', () => {
+    const run = stepsOf(aggregator)[0]?.run ?? '';
+    expect(run).toContain('needs[job]?.result');
+    expect(run).toContain('"unit", "unit-coverage"');
+    expect(run).toContain('process.exit(1)');
+  });
+
+  it('keeps the shard display name as an index, apart from the required test name', () => {
+    expect(Reflect.get(test, 'name')).toBe(`unit (${expression('matrix.shard')})`);
   });
 });
 

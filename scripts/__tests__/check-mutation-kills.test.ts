@@ -204,7 +204,7 @@ describe('mutation workflow wiring', () => {
     expect(stepText).toContain(
       "if: matrix.shard == 1 && (github.event_name != 'pull_request' || steps.mutation-surface-diff.outputs.changed == 'true')",
     );
-    expect(ci.lastIndexOf('\n  test:', step)).toBeGreaterThan(
+    expect(ci.lastIndexOf('\n  unit:', step)).toBeGreaterThan(
       ci.lastIndexOf('\n  typecheck:', step),
     );
   });

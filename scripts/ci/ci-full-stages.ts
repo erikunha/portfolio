@@ -251,7 +251,7 @@ export function lighthouseConfig<T extends LighthouseConfig>(
 }
 
 export const STAGES: readonly Stage[] = [
-  plain('ci-local', 'Verify chain (pnpm ci:local)', ['quality-fast', 'typecheck', 'test'], 'pnpm', [
+  plain('ci-local', 'Verify chain (pnpm ci:local)', ['quality-fast', 'typecheck', 'unit'], 'pnpm', [
     'ci:local',
   ]),
   {
@@ -293,12 +293,12 @@ export const STAGES: readonly Stage[] = [
       ],
     }),
   },
-  plain('audit', 'Dependency vulnerability audit', ['test'], 'pnpm', [
+  plain('audit', 'Dependency vulnerability audit', ['unit'], 'pnpm', [
     'audit',
     '--audit-level=moderate',
   ]),
   plain('tool-pins', 'Scanner pins are current', [], 'pnpm', ['check:tool-pins']),
-  plain('mutation-canary', 'Mutation runner canary', ['test'], 'pnpm', [
+  plain('mutation-canary', 'Mutation runner canary', ['unit'], 'pnpm', [
     'exec',
     'tsx',
     'scripts/gates/check-mutation-kills.ts',
@@ -494,6 +494,12 @@ export const NOT_RUN: readonly Exclusion[] = [
     job: 'performance',
     reason:
       'aggregates the two performance legs; ci:full runs each leg as its own stage, so the verdict comes from the stage table',
+  },
+  {
+    id: 'test',
+    job: 'test',
+    reason:
+      'aggregates the unit shards and unit-coverage under the check name the ruleset requires; ci:full runs the unit suite as the ci-local stage',
   },
   {
     id: 'ai-eval',

@@ -126,7 +126,8 @@ jobs:
       - name: Type check
         run: pnpm typecheck
 
-  test:
+  unit:
+    name: unit (${{ matrix.shard }})
     runs-on: ubuntu-24.04
     permissions:
       contents: read
@@ -136,7 +137,7 @@ jobs:
       matrix:
         shard: [1, 2, 3]
     concurrency:
-      group: test-${{ github.ref }}-${{ matrix.shard }}
+      group: unit-${{ github.ref }}-${{ matrix.shard }}
       cancel-in-progress: true
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -200,7 +201,7 @@ jobs:
     permissions:
       contents: read
     timeout-minutes: 5
-    needs: [test]
+    needs: [unit]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
@@ -224,6 +225,34 @@ jobs:
           name: coverage-report
           path: coverage/
           retention-days: 7
+
+  # The ruleset requires a status check named `test`. The matrix legs report as `unit (N)`,
+  # so this job keeps the required name and succeeds only when every shard and the merge did.
+  test:
+    runs-on: ubuntu-24.04
+    permissions: {}
+    timeout-minutes: 5
+    if: always()
+    needs: [unit, unit-coverage]
+    steps:
+      - name: Require every unit shard and the coverage merge to succeed
+        env:
+          NEEDS_JSON: ${{ toJSON(needs) }}
+        run: |
+          node -e '
+            const REQUIRED = ["unit", "unit-coverage"];
+            const needs = JSON.parse(process.env.NEEDS_JSON);
+            const problems = REQUIRED.flatMap((job) => {
+              const result = Object.hasOwn(needs, job) ? (needs[job]?.result ?? "missing") : "missing";
+              console.log(job + ": " + result);
+              return result === "success" ? [] : [job + " is " + result + ", and every unit shard and the coverage merge must succeed"];
+            });
+            if (problems.length > 0) {
+              for (const problem of problems) console.error("test: blocking: " + problem);
+              process.exit(1);
+            }
+            console.log("test: every unit shard and the coverage merge succeeded");
+          '
 
   contact-redis:
     runs-on: ubuntu-24.04
@@ -353,7 +382,7 @@ jobs:
     permissions:
       contents: read
     timeout-minutes: 12
-    needs: [quality-fast, typecheck, test]
+    needs: [quality-fast, typecheck, unit]
     concurrency:
       group: build-${{ github.ref }}
       cancel-in-progress: true
@@ -734,6 +763,7 @@ jobs:
         detect-changes,
         quality-fast,
         typecheck,
+        unit,
         test,
         unit-coverage,
         contact-redis,
@@ -783,6 +813,7 @@ jobs:
               "detect-changes": true,
               "quality-fast": true,
               typecheck: true,
+              unit: true,
               test: true,
               "unit-coverage": true,
               build: true,
