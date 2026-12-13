@@ -146,8 +146,8 @@ envelope and error paths per route. The `erik.json` exemption is held by
 **Rule.** The non-negotiable budgets: LCP ≤ 1.8s on desktop and ≤ 3.5s on mobile, INP < 200ms, CLS < 0.05.
 Lighthouse must score Performance ≥ 95 on desktop and ≥ 90 on mobile, Accessibility = 100,
 Best Practices ≥ 95, SEO = 100. Budgets are measured in the smallest _honest_ unit. Per-route first-load
-JS is gated at 164.2 KB total; one gate, one quantity. App-owned JS (164.2 − the
-measured 131.4 KB framework floor = **32.8 KB**) is _reported_ on every run but
+JS is gated at 165.4 KB total; one gate, one quantity. App-owned JS (165.4 − the
+measured 132.6 KB framework floor = **32.8 KB**) is _reported_ on every run but
 never asserted: it is the total minus a constant, so gating it too would be a
 second threshold on the same axis that could never fire on its own.
 Any route that calls `headers()` / `cookies()` / `force-dynamic` and thereby
@@ -173,8 +173,8 @@ build on any category dropping below threshold. `scripts/gates/check-bundle-size
 (`pnpm bundle-check`) gates the gzipped client-chunk total in CI: the exact
 byte sum of every chunk, duplicates included, framework-inclusive, not an
 app-only figure. `scripts/gates/check-route-js.ts` (`pnpm route-js-check`)
-gates ONE per-route budget in CI: total first-load JS < 164.2 KB. It reports the
-app-owned split (total minus the measured 131.4 KB framework floor, so 32.8 KB
+gates ONE per-route budget in CI: total first-load JS < 165.4 KB. It reports the
+app-owned split (total minus the measured 132.6 KB framework floor, so 32.8 KB
 of headroom) on every run without asserting it.
 `pnpm gates:critical-bytes` holds each prerendered document and its render-blocking
 stylesheets inside their committed network rounds, and `pnpm gates:flight-payload`
@@ -272,7 +272,7 @@ a major version and silently change behavior; `--frozen-lockfile` only masks the
 drift until the lockfile is regenerated. Major-locking every dependency makes
 the build reproducible across machines and across time, a property a Staff-bar
 artifact must demonstrate, not merely claim. The tilde on `next` exists because
-`patches/next@16.4.6.patch` is keyed to one exact Next version and rewrites two
+`patches/next@16.5.0.patch` is keyed to one exact Next version and rewrites two
 Next-internal files (`scripts/__tests__/next-polyfill-patch.test.ts` fails when the key no longer matches the installed version), and a caret range could float `next` onto a new minor
 whose polyfill layout the patch was never checked against.
 

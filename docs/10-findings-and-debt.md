@@ -65,7 +65,7 @@ flowchart TD
     subgraph coverage["Verification scope"]
         review["Review: opt-in comment, not a merge gate"]
         perf["Lighthouse: home, reading and links routes, all DS pages; INP assertion off"]
-        js["Route JS: every manifest route, 164.2KB total"]
+        js["Route JS: every manifest route, 165.4KB total"]
         visual["Screenshots: home sections and four route pages; DS components darwin-only"]
         docs["Docs: few gated claims"]
     end
