@@ -12,11 +12,14 @@ Several other routes also use bespoke handlers, including cron, health, profile 
 
 Changes to request validation or rate-limit behavior need comparison across the applicable handlers. A change to `defineHandler` does not reach the ask route.
 
-## The kill switch is an off-list
+## The kill switch accepts one on value
 
-`/api/ask` answers 503 only when `ASK_ENABLED`, trimmed and lower-cased, is `false`, `0`, `off`, `no` or `disabled`.
-Unset or any other value leaves the route on, so a misspelled value does not stop spending.
-`__tests__/ask/ask-killswitch-behavioral.test.ts` holds the accepted keywords and that an unset value leaves the route on; nothing in the code or the tests rejects or warns on an unknown value.
+`/api/ask` serves requests only when `ASK_ENABLED`, trimmed and lower-cased, is `true`, or when it is unset or blank.
+Every other value answers 503 before any limiter runs.
+`false`, `0`, `off`, `no` and `disabled` do so silently.
+Any other value (`yes`, `1`, `on`, `enabled`, a misspelling) also logs one `ask kill switch value not recognized, refusing` warning per refused request.
+A deployment that sets `ASK_ENABLED=yes` is therefore off until the value is changed to `true`.
+`lib/ask/preflight.test.ts` and `__tests__/ask/ask-killswitch-behavioral.test.ts` hold the on value, the unset case and the unknown values.
 
 ## Clients without an address share one rate-limit bucket
 
