@@ -18,6 +18,7 @@ const IDS = [
   '8a2d4c6e-1f3b-4a5c-9d7e-0b1c2d3e4f5a',
   '5c2e1d0f-3b4a-4c5d-8e6f-7a8b9c0d1e2f',
 ];
+const UUID_V4 = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/;
 const TARGET_PX = 44;
 const SUBPIXEL_PX = 1;
 const SECONDS_PER_MINUTE = 60;
@@ -101,6 +102,7 @@ for (const { width, height, locale, motionOff } of CASES) {
       );
       await expect(receipt(page)).toContainText(ui.receiptRetention);
       await expect(page.locator(SHELL_SELECTOR.feed)).not.toContainText(IDS[0] ?? '');
+      expect(askBodies[0]?.conversationId).toMatch(UUID_V4);
       expect(askBodies[1]?.conversationId).toBe(askBodies[0]?.conversationId);
 
       const fit = await fits(page);
@@ -154,6 +156,8 @@ for (const { width, height, locale, motionOff } of CASES) {
 
       await askShell(page, 'and now?');
       await expect(receipt(page)).toContainText(ui.receiptQuestionsOne);
+      expect(askBodies[0]?.conversationId).toMatch(UUID_V4);
+      expect(askBodies[2]?.conversationId).toMatch(UUID_V4);
       expect(askBodies[2]?.conversationId).not.toBe(askBodies[0]?.conversationId);
     });
 
