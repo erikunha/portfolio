@@ -224,13 +224,17 @@ interface MatrixShape {
 function matrixShape(id: string, matrix: Record<string, unknown> | undefined): MatrixShape {
   if (matrix === undefined) return { projects: [], shards: {} };
   const axes = Object.keys(matrix).filter((axis) => axis !== MATRIX_INCLUDE);
-  const listed = matrix[MATRIX_AXIS];
+  const axis = axes[0] ?? MATRIX_AXIS;
+  const listed = matrix[axis];
   const include = matrix[MATRIX_INCLUDE] ?? [];
-  if (axes.length !== 1 || axes[0] !== MATRIX_AXIS || !Array.isArray(listed)) {
+  const shardsOnly = axis === MATRIX_SHARD && !(MATRIX_INCLUDE in matrix);
+  if (axes.length !== 1 || (axis !== MATRIX_AXIS && !shardsOnly) || !Array.isArray(listed)) {
     throw new UnsupportedWorkflowError(
-      `job ${id}: only a matrix with a single "${MATRIX_AXIS}" list and optional "${MATRIX_INCLUDE}" entries is supported (found ${Object.keys(matrix).join(', ')})`,
+      `job ${id}: only a matrix with a single "${MATRIX_AXIS}" list and optional "${MATRIX_INCLUDE}" entries, or a single "${MATRIX_SHARD}" list alone, is supported (found ${Object.keys(matrix).join(', ')})`,
     );
   }
+  // A shard list splits one command across runners; it names no Playwright project.
+  if (shardsOnly) return { projects: [], shards: {} };
   if (!Array.isArray(include)) {
     throw new UnsupportedWorkflowError(`job ${id}: matrix "${MATRIX_INCLUDE}" must be a list`);
   }

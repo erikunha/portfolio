@@ -211,14 +211,14 @@ describe('the unit suite stays inside its CI budget', {
   });
 
   it('sets the warning threshold at the unit step limit divided by the slowest runner ratio seen', () => {
-    const step = workflow.jobs.test?.steps.find((candidate) => candidate.name === 'Unit tests');
+    const step = workflow.jobs.unit?.steps.find((candidate) => candidate.name === 'Unit tests');
     const limitMs = (step?.['timeout-minutes'] ?? 0) * MINUTE_MS;
 
     expect(Math.abs(SUITE_WARN_MS - limitMs / SLOWEST_RUNNER_RATIO)).toBeLessThan(SECOND_MS);
   });
 
   it('gives the unit test step its own timeout, below the job, so a stall fails the step and the coverage upload still runs', () => {
-    const job = workflow.jobs.test;
+    const job = workflow.jobs.unit;
     const step = job?.steps.find((candidate) => candidate.name === 'Unit tests');
 
     expect(step?.['timeout-minutes']).toBeTypeOf('number');

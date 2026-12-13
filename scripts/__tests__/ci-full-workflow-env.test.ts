@@ -193,7 +193,7 @@ describe('the real ci.yml reaches the stages it mirrors', () => {
       const workflowLevel = Object.entries(ci.env).filter(([, value]) => literal(value));
       expect(workflowLevel.length).toBeGreaterThan(0);
       const verify = STAGES.find((stage) => stage.id === 'ci-local');
-      expect(verify?.jobs).toContain('test');
+      expect(verify?.jobs).toContain('unit');
       const { env } = await envSeenBy(ci, [...(verify?.jobs ?? [])]);
       for (const [key, value] of workflowLevel) expect(env[key], key).toBe(value);
     },

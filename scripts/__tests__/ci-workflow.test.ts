@@ -11,7 +11,7 @@ describe('parseWorkflow on the real ci.yml', () => {
     expect(ci.jobs['e2e-functional']?.needs).toEqual(['build', 'detect-changes']);
     expect(ci.jobs['e2e-functional']?.matrixProjects).toContain('webkit-mobile-components');
     expect(ci.jobs['detect-changes']?.outputs.app).toContain('steps.check.outputs.app');
-    expect(ci.jobs.test?.steps.some((s) => s.id === 'lockfile-diff')).toBe(true);
+    expect(ci.jobs.unit?.steps.some((s) => s.id === 'lockfile-diff')).toBe(true);
   });
 
   it('orders jobs so every job follows the jobs it needs', () => {
@@ -25,6 +25,20 @@ describe('parseWorkflow on the real ci.yml', () => {
 
   it('refuses a matrix axis it does not understand', () => {
     const text = 'jobs:\n  a:\n    strategy:\n      matrix:\n        os: [x]\n    steps: []\n';
+    expect(() => parseWorkflow(text)).toThrow(/matrix/i);
+  });
+
+  it('reads a shard list as one command split across runners, not as Playwright projects', () => {
+    const text =
+      'jobs:\n  a:\n    strategy:\n      matrix:\n        shard: [1, 2]\n    steps: []\n';
+    const job = parseWorkflow(text).jobs.a;
+    expect(job?.matrixProjects).toEqual([]);
+    expect(job?.matrixShards).toEqual({});
+  });
+
+  it('refuses a shard list that carries include entries, which only a project list takes', () => {
+    const text =
+      'jobs:\n  a:\n    strategy:\n      matrix:\n        shard: [1]\n        include:\n          - project: p\n            shard: 1/2\n    steps: []\n';
     expect(() => parseWorkflow(text)).toThrow(/matrix/i);
   });
 });
@@ -171,7 +185,7 @@ describe('parseWorkflow local composite actions', () => {
     steps.map((step) => step.uses ?? step.run);
 
   it('reads the real ci.yml install as the steps of the shared setup action', () => {
-    const steps = ci.jobs.test?.steps ?? [];
+    const steps = ci.jobs.unit?.steps ?? [];
     const install = steps.filter((step) => step.run === 'pnpm install --frozen-lockfile');
     expect(install).toHaveLength(1);
     expect(install[0]?.name).toBe('Install');

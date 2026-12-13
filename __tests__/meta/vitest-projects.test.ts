@@ -27,7 +27,7 @@ function listCollected(): Map<string, string[]> {
     cwd: ROOT,
     encoding: 'utf8',
     maxBuffer: 64 * 1024 * 1024,
-    env: { ...process.env, GITHUB_ACTIONS: '' },
+    env: { ...process.env, GITHUB_ACTIONS: '', UNIT_SHARD: '' },
   });
   if (run.status !== 0) throw new Error(`vitest list failed with ${run.status}: ${run.stderr}`);
   return parseVitestListing(run.stdout);
