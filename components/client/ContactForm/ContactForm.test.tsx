@@ -310,17 +310,17 @@ describe('contact form delivery states', () => {
     [
       SITE_LOCALE.en,
       '~ saved, delivery pending',
-      'Your message is stored. Email delivery failed and is retried once a day, up to 3 times.',
+      'Message saved. Delivery is pending. Automatic retries are limited to the first 24 hours.',
       'Faster: message on LinkedIn ↗',
     ],
     [
       SITE_LOCALE.pt,
       '~ salvo, entrega pendente',
-      'Sua mensagem foi salva. A entrega por email falhou e é tentada de novo uma vez por dia, até 3 vezes.',
+      'Mensagem salva. Entrega pendente. As tentativas automáticas têm uma janela de 24 horas.',
       'Mais rápido: mensagem no LinkedIn ↗',
     ],
   ])(
-    'announces queued without success, with the real retry schedule and LinkedIn (%s)',
+    'announces queued without success, with the retry window and LinkedIn (%s)',
     async (locale, title, message, faster) => {
       const ref = '7f3a9c2e-41b0-4d8e-9a77-3c51d0b2e8aa';
       const container = await submitResponse(

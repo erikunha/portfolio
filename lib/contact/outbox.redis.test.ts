@@ -20,6 +20,7 @@ const INITIAL_ATTEMPTS = '0';
 const SEEDED_ATTEMPTS = '1';
 const RESERVED_ATTEMPTS = 2;
 const PARALLEL_WRITERS = 20;
+const SLOTS_LEFT = 2;
 const EVAL_FIXED_ARGS = 3;
 const SCORE_ARG = 1;
 const CAP_ARG = 2;
@@ -111,6 +112,25 @@ describe('contact outbox scripts on a real Redis 7', () => {
       const [winner = ''] = admitted;
       expect(await scoreOf(winner)).toBe(RECEIVED_AT_SCORE);
       expect(await attemptsOf(winner)).toBe(INITIAL_ATTEMPTS);
+    });
+
+    it('admits both of two parallel new ids when two slots are left, leaving 200 pending with one counter each', async () => {
+      await seedPending(OUTBOX_CAP - SLOTS_LEFT);
+      const writers = Array.from({ length: SLOTS_LEFT }, (_, index) => `writer-${index}`);
+      for (const msgId of writers) await storeMessage(msgId);
+      const { enqueueContact } = await outbox();
+
+      const accepted = await Promise.all(
+        writers.map((msgId) => enqueueContact(msgId, RECEIVED_AT)),
+      );
+
+      expect(accepted).toEqual([true, true]);
+      expect(await pendingCount()).toBe(OUTBOX_CAP);
+      expect(await counterCount()).toBe(OUTBOX_CAP);
+      for (const msgId of writers) {
+        expect(await scoreOf(msgId)).toBe(RECEIVED_AT_SCORE);
+        expect(await attemptsOf(msgId)).toBe(INITIAL_ATTEMPTS);
+      }
     });
 
     it.each([

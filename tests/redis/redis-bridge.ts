@@ -44,6 +44,11 @@ export function parseRedisTestUrl(raw: string): RedisTarget {
   };
 }
 
+function describeTarget(target: RedisTarget): string {
+  const host = target.host.includes(':') ? `[${target.host}]` : target.host;
+  return `${REDIS_PROTOCOL}//${host}:${target.port}`;
+}
+
 function encode(command: readonly string[]): string {
   return `*${command.length}${CRLF}${command
     .map((arg) => `$${Buffer.byteLength(arg)}${CRLF}${arg}${CRLF}`)
@@ -102,6 +107,7 @@ function setupCommands(target: RedisTarget): string[][] {
 export function redisCommands(url: string, commands: readonly string[][]): Promise<RespReply[]> {
   const target = parseRedisTestUrl(url);
   const setup = setupCommands(target);
+  const where = describeTarget(target);
   const expected = setup.length + commands.length;
   return new Promise((resolve, reject) => {
     const socket = connect({ host: target.host, port: target.port });
@@ -109,14 +115,14 @@ export function redisCommands(url: string, commands: readonly string[][]): Promi
     const replies: RespReply[] = [];
     socket.on('error', (error) =>
       reject(
-        new Error(`cannot reach the Redis at ${url}: ${error.message}`, {
+        new Error(`cannot reach the Redis at ${where}: ${error.message}`, {
           cause: error,
         }),
       ),
     );
     socket.on('close', () => {
       if (replies.length < expected) {
-        reject(new Error(`the Redis at ${url} closed the connection before it answered`));
+        reject(new Error(`the Redis at ${where} closed the connection before it answered`));
       }
     });
     socket.on('connect', () => socket.write([...setup, ...commands].map(encode).join('')));
@@ -135,7 +141,7 @@ export function redisCommands(url: string, commands: readonly string[][]): Promi
         .find((reply) => reply instanceof RespError);
       if (failedSetup instanceof RespError) {
         reject(
-          new Error(`the Redis at ${url} refused the connection setup: ${failedSetup.message}`),
+          new Error(`the Redis at ${where} refused the connection setup: ${failedSetup.message}`),
         );
         return;
       }

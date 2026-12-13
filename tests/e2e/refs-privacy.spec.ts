@@ -3,13 +3,12 @@ import { shellStates, shellUi } from '@/content/shell-ui';
 import { SITE_LOCALE } from '@/content/site-locale';
 import { WIDTH } from './_helpers/geometry';
 import { waitForHydration } from './_helpers/hydration';
-import { installMockBackend } from './_helpers/mock-backend';
+import { installMockBackend, UUID_V4 } from './_helpers/mock-backend';
 import { waitForConfirmArmed } from './_helpers/shell';
 import { expect, type Page, test } from './_helpers/test';
 
 const REF_A = '7f3a9c2e-41b0-4d8e-9a77-3c51d0b2e8aa';
 const REF_B = '0b9d11e4-7c2a-4f6e-8e0d-2a6b9f3c1d55';
-const CONTACT_REF = 'contact-test-request-id';
 const MAILTO_SHORT_REF_LENGTH = 8;
 const SHELL_INPUT = '[aria-label="shell command"]';
 const SHELL_FORM = '[data-testid="shell-form"]';
@@ -136,7 +135,7 @@ test.describe('request refs and privacy', { tag: '@cross-browser' }, () => {
   test('a failed contact send shows no ref to the visitor but keeps it in the mailto', async ({
     page,
   }) => {
-    await installMockBackend(page, { contact: 'server-error', log: 'accept' });
+    const { contact } = await installMockBackend(page, { contact: 'server-error', log: 'accept' });
     await page.setViewportSize(NARROW);
     await page.goto('/');
     const form = page.getByTestId('contact-form');
@@ -150,12 +149,16 @@ test.describe('request refs and privacy', { tag: '@cross-browser' }, () => {
       .click();
     const alert = form.getByRole('alert');
     await expect(alert).toBeVisible();
-    await expect(alert).not.toContainText(CONTACT_REF);
+    const [contactRef = ''] = contact.requestIds();
+    expect(contactRef, 'the mock answered the one attempt with its own request id').toMatch(
+      UUID_V4,
+    );
+    await expect(alert).not.toContainText(contactRef);
     await expect(alert.locator('.ref-chip')).toHaveCount(0);
     const href = (await alert.locator('a[href^="mailto:"]').getAttribute('href')) ?? '';
     const subject = new URL(href).searchParams.get('subject');
-    expect(subject).toBe(`[ref ${CONTACT_REF.slice(0, MAILTO_SHORT_REF_LENGTH)}] contact`);
-    expect(new URL(href).searchParams.get('body')).toContain(CONTACT_REF);
+    expect(subject).toBe(`[ref ${contactRef.slice(0, MAILTO_SHORT_REF_LENGTH)}] contact`);
+    expect(new URL(href).searchParams.get('body')).toContain(contactRef);
     expect(await noHorizontalOverflow(page)).toBe(true);
   });
 });
