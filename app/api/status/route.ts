@@ -25,11 +25,18 @@ let _psiCache: (PsiRead & { cachedAt: number }) | null = null;
 
 async function readPsi(now: number): Promise<PsiRead> {
   if (_psiCache && now - _psiCache.cachedAt < PSI_CACHE_TTL_MS) return _psiCache;
-  const [psiLastRun, desktop, mobile] = await Promise.all([
+  const [psiLastRun, entries] = await Promise.all([
     getRedis().get<string>(PSI_LAST_RUN_KEY),
-    ...PSI_STRATEGIES.map((strategy) => getRedis().get<unknown>(PSI_SCORE_KEY(strategy))),
+    Promise.all(
+      PSI_STRATEGIES.map(
+        async (strategy) =>
+          [strategy, await getRedis().get<unknown>(PSI_SCORE_KEY(strategy))] as const,
+      ),
+    ),
   ]);
-  _psiCache = { psiLastRun, scores: { desktop, mobile }, cachedAt: now };
+  const scores = { ...NO_SCORES };
+  for (const [strategy, value] of entries) scores[strategy] = value;
+  _psiCache = { psiLastRun, scores, cachedAt: now };
   return _psiCache;
 }
 

@@ -233,6 +233,27 @@ describe('GET /api/status strategy scores', () => {
     expect(body.psiScores).toEqual({ desktop: true, mobile: false });
   });
 
+  it('attributes an expired desktop score to desktop, not to mobile', async () => {
+    storeInRedis({ ...FRESH_STORE, desktop: scoreRecord(STALE_TIMESTAMP) });
+    const { body } = await readStatus();
+
+    expect(body.stale).toBe(true);
+    expect(body.psiScores).toEqual({ desktop: false, mobile: true });
+  });
+
+  it('reads each score record under the key of its own strategy', async () => {
+    storeInRedis({
+      lastRun: FRESH_TIMESTAMP,
+      desktop: scoreRecord(FRESH_TIMESTAMP),
+      mobile: scoreRecord(STALE_TIMESTAMP),
+    });
+    const { body } = await readStatus();
+
+    expect(redisMockGet).toHaveBeenCalledWith(DESKTOP_KEY);
+    expect(redisMockGet).toHaveBeenCalledWith(MOBILE_KEY);
+    expect(body.psiScores).toEqual({ desktop: true, mobile: false });
+  });
+
   it.each([
     [
       'a performance score that is not a number',
