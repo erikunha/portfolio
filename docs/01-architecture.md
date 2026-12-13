@@ -4,7 +4,7 @@
 
 ## Request model
 
-A request hits Vercel's edge, receives the static security headers from `next.config.ts` (CSP and reporting included), and is served by Next.js, which renders React Server Components (RSC, components that run only on the server). The page `/` is **partially prerendered** (PPR): a static shell (the chrome + above-the-fold Hero) is prerendered, while independent ASK and PSI data reads stream behind `<Suspense>`. Client islands hydrate for chrome, animation and interaction. Section content comes from **typed, build-validated `content/*.ts` modules**. A few `/api/*` handlers form a thin **BFF** (backend for frontend: one server layer that shapes calls to outside services for this site) over Upstash Redis, Resend, the Vercel AI Gateway, and Google PageSpeed Insights (PSI). Rate limiting and dedup fail open; the `/api/ask` budget reservation fails closed with 503; contact storage fails closed. Stored messages remain queued when delivery fails.
+A request hits Vercel's edge, receives the static security headers from `next.config.ts` (CSP and reporting included), and is served by Next.js, which renders React Server Components (RSC, components that run only on the server). The page `/` is **partially prerendered** (PPR): a static shell (the chrome + the Hero) is prerendered, and the ASK and PSI reads are `use cache` components, each in its own `<Suspense>` boundary, filled while the page prerenders, so the CDN serves one finished document. Client islands hydrate for chrome, animation and interaction. Section content comes from **typed, build-validated `content/*.ts` modules**. A few `/api/*` handlers form a thin **BFF** (backend for frontend: one server layer that shapes calls to outside services for this site) over Upstash Redis, Resend, the Vercel AI Gateway, and Google PageSpeed Insights (PSI). Rate limiting and dedup fail open; the `/api/ask` budget reservation fails closed with 503; contact storage fails closed. Stored messages remain queued when delivery fails.
 
 ## System purpose
 
@@ -40,7 +40,9 @@ flowchart LR
 ```text
 portfolio/
 ├── app/
-│   ├── (en)/ and (pt)/      route groups, each with its root layout, sitemap.ts, global-error.tsx, _lib/
+│   ├── (en)/ and (pt)/      route groups, each with its root layout and error.tsx
+│   ├── _lib/                page metadata builders
+│   ├── sitemap.ts, global-error.tsx
 │   ├── (en)/design-system/  MDX docs
 │   ├── api/                 route handlers
 │   └── css/                 theme, base, crt, animations, print, forced-colors, components-*
@@ -57,7 +59,7 @@ portfolio/
 ├── tests/                   e2e, a11y, visual
 ├── .agents/, .claude/            skills, rules and the review worker the CI review reads
 ├── .github/workflows/
-├── docs/, evals/, metrics/  knowledge base, eval data, metrics
+├── docs/                    knowledge base and handbook
 └── ARCHITECTURE, STANDARDS, DECISIONS, AGENTS, REVIEW
 ```
 
@@ -76,7 +78,7 @@ flowchart LR
 ```
 
 - Most sections render inside the `responsive/Module` RSC wrapper.
-- The client islands are `InteractiveShell`, `ContactForm` and the `DawMixer*` controls.
+- The main client islands are `InteractiveShell`, `ContactForm`, `ContactTimezone` and the `DawMixer*` controls, beside the shell chrome, the hero animations, `GlobalMotion` and the footer counters (the full list is in `ARCHITECTURE.md` section 3).
 - Motion state lives on the DOM; the animated islands read it through `lib/motion.ts`.
 - `InteractiveShell` and `GlobalMotion` read the breakpoint through `useBreakpoint`, a `matchMedia` subscription with no context.
 - `content/_validate-client-content.ts` imports and parses every content module against the Zod schemas re-exported by `content/schemas.ts` and `contact.ts` at build time.
@@ -142,7 +144,7 @@ Contact submission persists a 90-day KV audit record before calling the shared d
 | `components/RootShell.tsx`                | Fonts, JSON-LD, the pre-paint motion bootstrap, Vercel RUM gating, shared by `app/(en)/layout.tsx` and `app/(pt)/layout.tsx` |
 | `next.config.ts`                          | The static security headers (CSP and reporting included), PPR, MDX                                                           |
 | `lib/server/route.ts`                     | The `defineHandler` envelope - the API contract                                                                              |
-| `lib/rate-limit.ts`                       | The table of limiters (limit, window, prefix per name) and nine named getters; imports nothing from `lib/ask`                |
+| `lib/rate-limit.ts`                       | The table of limiters (limit, window, prefix per name) and fifteen named getters; imports nothing from `lib/ask`                |
 | `lib/redis.ts`                            | `getRedis`, `hasRedisCredentials`, the credential name pairs and `RedisNotConfiguredError`                                   |
 | `lib/ask/budget.ts`                       | The monthly and daily spend budget and the reservation record that settle or abandon it                                      |
 | `lib/ask/dedup.ts`                        | The identical-question lock: `checkIdenticalQuestion`, `releaseIdenticalQuestion`                                            |

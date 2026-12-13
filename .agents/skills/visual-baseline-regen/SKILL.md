@@ -1,13 +1,14 @@
 ---
 name: visual-baseline-regen
-description: Use when a push or PR may touch a Playwright screenshot baseline, any CSS, layout, typography, spacing, or rendering change. Page sections (hero above the fold, contact, shell idle and mid-stream, hottest takes, footer) are captured in `tests/visual/visual.spec.ts`, which runs on the `chromium` and `chromium-mobile` projects and is CI-gated per-platform (darwin + linux). Design-system component baselines live in `tests/e2e/design-system-components.spec.ts`, which runs on the `chromium` project only and is darwin-only (no CI job runs it). Covers assessing baseline impact before a push, the darwin regen path (`--update-snapshots` against a prod server), the linux regen path for `visual.spec.ts` baselines only (the `update_visual_baselines` CI dispatch + artifact download + per-project PNG copy), committing both platforms in one commit, the batch-to-one-push cost rule, and the inspect-before-commit rule.
+description: Use when a push or PR may touch a Playwright screenshot baseline, any CSS, layout, typography, spacing, or rendering change. Page sections (hero above the fold, contact, shell idle and mid-stream, hottest takes, footer) and the route pages `/cv`, `/summary`, `/links/en` and the `/pt` hero are captured in `tests/visual/visual.spec.ts`, which runs on the `chromium` and `chromium-mobile` projects and is CI-gated per-platform (darwin + linux). Design-system component baselines live in `tests/e2e/design-system-components.spec.ts`, which runs on the `chromium` project only and is darwin-only (no CI job runs it). Covers assessing baseline impact before a push, the darwin regen path (`--update-snapshots` against a prod server), the linux regen path for `visual.spec.ts` baselines only (the `update_visual_baselines` CI dispatch + artifact download + per-project PNG copy), committing both platforms in one commit, the batch-to-one-push cost rule, and the inspect-before-commit rule.
 ---
 
 # Visual baseline regeneration
 
 Two specs capture screenshot baselines with different CI treatment:
 - **`tests/visual/visual.spec.ts`** (page sections: hero above the fold, contact, shell idle
-  and mid-stream, hottest takes, footer): CI-gated, per-platform (darwin + linux). A stale
+  and mid-stream, hottest takes, footer; route pages: `/cv`, `/summary`, `/links/en`, the
+  `/pt` hero): CI-gated, per-platform (darwin + linux). A stale
   baseline fails the `e2e-visual-chromium` job in CI. Requires full darwin + linux regen
   (Steps 1-3 below).
 - **`tests/e2e/design-system-components.spec.ts`** (DS component baselines): darwin-only.
@@ -104,7 +105,8 @@ run is green. Do not push the code first and let CI fail.
 ## Related
 
 - `tests/visual/visual.spec.ts`: CI-gated page sections (hero above the fold, contact,
-  shell idle and mid-stream, hottest takes, footer); requires darwin + linux regen when
+  shell idle and mid-stream, hottest takes, footer) and route pages (`/cv`, `/summary`,
+  `/links/en`, the `/pt` hero); requires darwin + linux regen when
   changed.
 - `tests/e2e/design-system-components.spec.ts`: design-system component baselines;
   darwin-only (no CI job runs the spec); requires only darwin regen when changed.

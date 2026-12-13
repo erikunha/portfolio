@@ -54,7 +54,7 @@ Every section of the page is driven by a typed module in `content/`, and those t
 | `./mix --live`                 | Hobby (DAW mixer, interactive, inside the guitar module) | `daw-mixer.ts`        | `DawMixer`                             |
 | `cat ~/.unknowns`              | Learning and specialization lists inside Opinions        | `unknowns.ts`         | `Unknowns`                             |
 
-Opinions renders four ordered home takes and both Unknowns lists in one deferred module.
+Opinions renders five ordered home takes and both Unknowns lists in one deferred module.
 The design-system take renders at `/design-system#opinion-07`; `placement` selects its surface.
 
 Career (`sec-git-log`) contains the `cert/*`, `edu/*`, and `community/*` tag groups.
@@ -74,7 +74,7 @@ Measured groups ASK and PSI presentation metadata without storing live values. T
 
 `public/llms.txt` and `public/.well-known/agent.json` are generated from the content modules this section describes. `pnpm generate:discovery` writes them from `content/*` and `scripts/codegen/discovery-copy.ts`, which holds the long editorial blocks. `--check` fails on a stale file, and a test compares the committed files to the generator output. Edit the content or the copy file, never the generated files. The schema.org `alumniOf` and `hasCredential` in `content/seo.ts` derive from `education` and `credentials` the same way: `isCompletedEducation` leaves out the education still in progress and `isSchemaCredential` leaves out credentials without schema.org data.
 
-ContactForm and its field checks (`contact-form-checks.ts`) import the Zod-free helpers and limits in `content/contact-rules.ts`; the two-locale copy table in `content/contact-copy.ts` is read only on the server, so no client chunk carries it, and `content/contact.ts` validates that copy with Zod for server consumers. Both share the LinkedIn URL from `content/social-urls.ts`. The timezone panel receives its copy as props and reads its land grid, Erik's pin and curated zone coordinates from the Zod-free `content/world-map.ts`; `content/_validate-client-content.ts` parses both at build time.
+ContactForm and its field checks (`components/client/ContactForm/contact-form-checks.ts`) import the Zod-free helpers and limits in `content/contact-rules.ts`; the two-locale copy table in `content/contact-copy.ts` is read only on the server, so no client chunk carries it, and `content/contact.ts` validates that copy with Zod for server consumers. Both share the LinkedIn URL from `content/social-urls.ts`. The timezone panel receives its copy as props and reads its land grid, Erik's pin and curated zone coordinates from the Zod-free `content/world-map.ts`; `content/_validate-client-content.ts` parses both at build time.
 
 ## Contact delivery
 

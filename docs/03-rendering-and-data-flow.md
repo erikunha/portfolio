@@ -36,7 +36,7 @@ The design-system layout hangs off the English group. Its routes:
 ├── enforcement
 ├── changelog                           git-generated
 ├── foundations/{colors,typography,spacing-borders}
-└── primitives/*                        ten component pages
+└── primitives/*                        twelve component pages
 ```
 
 `_components/ds-nav.ts` holds the page tree, the pager and the sitemap entries. The index page composes two parts:
@@ -47,7 +47,7 @@ flowchart LR
     page --> opinion["DesignSystemOpinion"] --> takes["content/hottest-takes.ts"]
 ```
 
-The pt-BR group mirrors the English one, and the shell serves the API cluster:
+The pt-BR group mirrors the English one, and the API cluster in `app/api/**` sits outside both route groups:
 
 ```mermaid
 flowchart TD
@@ -56,11 +56,11 @@ flowchart TD
     layoutPt --> linksPt["/links -> localized RSC + cached YouTube feed"]
     layoutPt --> errorsPt["error.tsx -> route error recovery"]
     layoutPt --> nfPt["unmatched /pt address (404) -> app/(pt)/pt/[...missing]/not-found.tsx"]
-    shell["components/RootShell.tsx (RSC)"] -.serves.-> api
-    subgraph api["API cluster (app/api/**)"]
+    subgraph api["API cluster (app/api/**, outside both route groups)"]
     api1["POST /api/ask (streaming)"]
     api2["POST /api/contact (defineHandler)"]
     api3["GET /api/healthz"]
+    api13["GET /api/status (PSI freshness)"]
     api4["GET /api/psi-refresh (cron)"]
     api5["POST /api/csp-report"]
     api6["GET /api/erik.json"]
@@ -90,11 +90,13 @@ The document shell, with the body-level islands and scripts:
 ```mermaid
 flowchart TD
     html["html (mono+display font vars)"] --> body["body (suppressHydrationWarning)"]
+    body --> ld["Person JSON-LD script"]
     body --> noscript["NoscriptBar: no-JS notice with the contact link"]
-    body --> boot["inline script: set body[data-motion] BEFORE paint"]
-    body --> children["{route children}"]
-    body --> rum["Analytics + SpeedInsights (only when VERCEL=1)"]
+    body --> boot["inline script: manual scroll restoration + set body[data-motion] BEFORE paint"]
     body --> gm["GlobalMotion (client) -> MatrixRainLazy (client-only, ssr:false) + TypeReveal"]
+    body --> children["{route children}"]
+    body --> vitals["VitalsReporter (client, renders nothing, loads after idle)"]
+    body --> rum["AfterActivation -> Analytics + SpeedInsights (only when VERCEL=1)"]
 ```
 
 Inside the route children, the page frame wraps the chrome, the main content and the footer:
@@ -138,7 +140,7 @@ flowchart LR
 - **Static (prerendered):** `AppShell` chrome except the client-only MatrixRain canvas, `Hero` (outside Suspense so LCP never waits), `About`, `Shell`, the responsive `Guitar` presentation (EQ strip, signal chain and photo), Projects with its attached receipts, Contact, and section fallbacks. Projects uses one RSC tree with CSS controlling the responsive grid. The mixer ships both variants and CSS shows one: a coarse pointer below 48rem gets the three-card static mix, every other context (including a phone in landscape at 48rem or wider) the three-channel table, whose islands hydrate in both cases. Contact renders on the server as two columns: the channels block (the email, a `[COPY EMAIL]` control, the LinkedIn call to action and GitHub) and five facts under the form, and the timezone panel's static first paint (dim land map and Erik's pin, no clock) beside it.
 - **CSS-selected variants:** only the DAW mixer on `/`. `DawMixerContent` renders the phone mix in `[data-mixer-variant="touch"]` and the desktop table in `[data-mixer-variant="pointer"]`; `app/css/components-mixer.css` shows the first under `(pointer: coarse)` below the md breakpoint, the band the `#sec-guitar` touch estimate uses. Nothing on the home reads the request.
 - **Measured data:** `AiMetricsSection` renders the `sec-live-metrics` module. It composes `AiMetricsData` and `LivePerfSection`, two `use cache` components inside their own Suspense boundaries, one for ASK and one for PSI, which resolves desktop and mobile together. A good read sets `cacheLife('days')`; a failed read, an ASK read that finds no eval stored yet, or a Lighthouse strategy showing its stale last-good copy, sets `cacheLife('minutes')`, so the page revalidates within minutes and a failure is never kept for a day. `/api/psi-refresh` marks the `measured:psi-scores` tag stale (`'max'`, stale-while-revalidate) once new scores are stored, so no view waits. The prerender still emits each fallback and swaps it inside the same document. Receipts remain inside Projects rather than a separate module.
-- **`defer` prop:** the below-the-fold sections (`DEFERRED_SECTION_COUNT` in `components/responsive/Module/module.constants.ts`, held by `__tests__/content-visibility.test.ts`) pass `defer` to `Module`, which applies CSS `content-visibility` (defers render cost, not JS). Most use `Module`; Career applies the same attributes in its own wrapper. A deferred module reserves an estimated placeholder height while its content is laid out at full height: 520px is only the default; each deferred section sets its own per-breakpoint ladder in `app/css/components-modules.css`, held by `__tests__/module-estimates.test.ts` and `contain-intrinsic-size: auto var(--module-estimate)` remembering the rendered height, so the axe gate reveals the deferred modules before the scan: the audit then sees the painted page, the state the visual baselines capture.
+- **`defer` prop:** the below-the-fold sections (`DEFERRED_SECTION_COUNT` in `components/responsive/Module/module.constants.ts`, held by `__tests__/content-visibility.test.ts`) pass `defer` to `Module`, which applies CSS `content-visibility` (defers render cost, not JS). Most use `Module`; Career applies the same attributes in its own wrapper. A deferred module reserves an estimated placeholder height while its content is laid out at full height: the default is `32.5rem` (520px at the root font size), and each deferred section (`#sec-git-log`, `#sec-hottest-takes`, `#sec-guitar`, `#sec-contact`) sets its own per-breakpoint ladder in `app/css/components-modules.css`, held by `__tests__/module-estimates.test.ts` and `contain-intrinsic-size: auto var(--module-estimate)` remembering the rendered height, so the axe gate reveals the deferred modules before the scan: the audit then sees the painted page, the state the visual baselines capture.
 - **Lazy boundaries:** `ContactFormLazy` and `InteractiveShellLazy` are `React.lazy` islands inside `LazyIsland`, rendered on the server, with accessible loading placeholders (`.shell-loading`, `.contact-loading`, each holding a per-breakpoint `min-height` and hidden when scripting is off) as the Suspense and error fallback. The props these wrappers receive (`shellUi[locale]`, `contactContent[locale]`) are serialized into the flight payload inlined in the document, which `pnpm gates:flight-payload` caps for `/` and `/pt`. With scripting off, `InteractiveShellLazy` renders a `<noscript>` note (`.shell-nojs`) naming the email address in the placeholder's place. `ContactTimezoneLazy` is a `React.lazy` island instead: an `IntersectionObserver` with a 400px margin mounts it, the static panel (a dim map under a one-line `loading local time…` label, hidden when scripting is off or the chunk failed) stays as the Suspense and error fallback, the host holds a per-locale minimum height so the swap moves nothing, and its chunk stays out of first load. Its clocks tick only while the panel is on screen and the tab is visible. `MatrixRainLazy` loads from `GlobalMotion` (mounted in the root layout) with `ssr: false` as a decorative fixed overlay behind `main`; late hydration cannot shift layout. `Footer` is an RSC: content, cards, sitemap and shutdown log render on the server. It renders session counters and halt/reboot controls from `Footer.client` directly, without a dynamic import; the netstat card links each endpoint to its destination. The site map switches layout on its own width with container queries. Every folder is a full-width row (`./work/` and its file count) over its links, which hang off a vertical rule, with a faint divider between folders. Below 38rem the rows are native `<details name="footer-sitemap">` summaries with a `+`/`-` sign, one folder open at a time and `./work/` open on load. From 38rem all folders show in three columns, and from 68rem in six. Rows use `--text-body`, counts `--text-xs`, and links keep 44px targets. It needs no JavaScript and prints as the three-column grid. Counters start at mount to include commands before the footer is reached. The halt clock is empty on the server and reads the visitor’s clock after mount.
 
 The terminal home is fully prerendered. Separately, `lib/links/feed.ts` uses `use cache` and `cacheLife` for the YouTube feed: stale after 900 seconds, revalidate after 3,600 seconds, expire after 86,400 seconds. Without `YOUTUBE_API_KEY` the loader reads the RSS feed's newest 15 uploads and drops Shorts by their `/shorts/` URL. With the key it pages the channel uploads playlist (up to four pages of 50) until six regular videos are collected (the featured video and the five history rows), dropping Shorts by URL and by a duration of 180 seconds or less, and keeps the first six regular videos; when the API cannot be read the loader falls back to the RSS feed, where the key still applies the duration filter. `LinksPage` awaits that feed and falls back to `EMPTY_FEED` on failure. An empty result shortens its own cache life (stale 30 seconds, revalidate 60 seconds, expire 300 seconds), so a transient upstream outage is retried within a minute and does not stay for an hour; the page then says the list did not load, not that the channel has no videos.

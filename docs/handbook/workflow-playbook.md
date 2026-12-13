@@ -98,7 +98,7 @@ Every runbook lists: **entry point** (what starts it), **steps**, **AI participa
 - **Steps:**
   1. Reverse-engineer from code; do not duplicate existing canonical docs - route to them.
   2. Keep `AGENTS.md` under its line budget; new procedures go to a skill or a path-scoped rule, not into `AGENTS.md`.
-  3. Docs-only changes run `pnpm ci:local`; the project workflow skips bundle, route-JS and runtime gates. MDX in `app/` still belongs to the CI app filter.
+  3. Docs-only changes run `pnpm ci:local`; CI still builds and runs the bundle and route-JS gates, and skips only the `performance`, `e2e-functional` and `e2e-visual-chromium` jobs when no path they watch changed. MDX in `app/` still belongs to the CI app filter.
 - **Output:** docs under `/docs`, with claims checked against current source.
 
 ## Writing an ADR

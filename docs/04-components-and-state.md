@@ -70,13 +70,14 @@ flowchart LR
     nav --> meter["PositionMeter"]
     nav --> chrome["chrome"]
     root["RootShell (RSC)"] --> gm["GlobalMotion"]
+    root --> vitals["VitalsReporter"]
 ```
 
 - `SectionNavigationProvider` holds stable actions and copy, plus a store for the current section, drawer and motion.
 - `SectionNavigation` owns the menu trigger, the drawer focus trap and focus return; its header holds the title and the close control.
 - `PositionMeter` is a decorative scroll progress line (`aria-hidden`), at the top from 1024px and on the left edge below. It writes `--posf` to every `data-position-target`, the Dock included.
 - The chrome is `CRTOverlay` (6 layers), `DesktopTopbar`, `StatusBar`, `MobileTitleBar`, `Dock` and `ToTopButton`.
-- `GlobalMotion` is mounted by `RootShell` in both root layouts and runs `MatrixRainLazy` (client only) and `TypeReveal`. `MatrixRain` transfers its canvas to `rain.worker.ts` where `OffscreenCanvas` 2D and module workers exist and draws on the main thread otherwise; `rain-draw.ts` holds the draw both paths share. On `/links` and `/links/en`, `TaglineTyper` cycles the localized tagline.
+- `GlobalMotion` is mounted by `RootShell` in both root layouts and runs `MatrixRainLazy` (client only) and `TypeReveal`. `VitalsReporter` is mounted beside it, renders nothing and starts the field vitals reporting after load and an idle callback (`lib/vitals/report.client.ts`). `MatrixRain` transfers its canvas to `rain.worker.ts` where `OffscreenCanvas` 2D and module workers exist and draws on the main thread otherwise; `rain-draw.ts` holds the draw both paths share. On `/links` and `/links/en`, `TaglineTyper` cycles the localized tagline.
 
 The sections inside the error boundary:
 
@@ -90,7 +91,7 @@ flowchart LR
 ```
 
 - `Module` wraps a section with its CSS typing header.
-- Primitives: `Badge`, `Button`, `CmdLine`, `Panel`, `StatTile`, `TerminalPanel`, `WindowChrome`, `KbdKey`, `BrandIcon`, `Field`.
+- Primitives: `Badge`, `Button`, `CmdLine`, `NavItem`, `Panel`, `StatTile`, `TerminalPanel`, `WindowChrome`, `KbdKey`, `BrandIcon`, `Field`.
 - Islands: `InteractiveShell`, `ContactForm`, `ContactTimezone`, the `DawMixer` controls (`Fader`, `Knob`, `Vu`, `Rms`), `HeroBoot`, `RoleTyper`.
 - Career owns its section and header. About owns its section and hosts the `RoleTyper` island; its responsibilities and retry code are named keyboard scroll regions.
 
