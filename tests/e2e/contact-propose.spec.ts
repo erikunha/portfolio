@@ -11,6 +11,7 @@ import {
 import { WIDTH } from './_helpers/geometry';
 import { waitForHydration } from './_helpers/hydration';
 import { installMockBackend, type MockState } from './_helpers/mock-backend';
+import { freezeMotion } from './_helpers/motion';
 import { installCommitOracle, isNodeCommitted } from './_helpers/react-commit-oracle';
 import { drainRoutes } from './_helpers/routes';
 import { revealDeferredContent } from './_helpers/snapshot';
@@ -84,9 +85,12 @@ function occurrences(text: string): number {
 test.describe('a time proposed from the timezone panel reaches the contact message', {
   tag: '@cross-browser',
 }, () => {
-  test.use({ timezoneId: BERLIN, locale: EN_US });
+  // The journeys test the form and the panel, not paint cost: one device pixel per CSS pixel and
+  // frozen motion keep software-rendered WebKit inside the test timeout.
+  test.use({ timezoneId: BERLIN, locale: EN_US, deviceScaleFactor: 1 });
 
   test.beforeEach(async ({ page }) => {
+    await freezeMotion(page);
     await page.clock.setFixedTime(FIXED_NOW);
   });
 
