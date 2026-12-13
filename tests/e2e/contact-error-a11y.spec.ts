@@ -4,6 +4,7 @@ import { CONTACT_FORM_SELECTOR, VISITOR } from './_helpers/contact-journey';
 import { VIEWPORTS } from './_helpers/geometry';
 import { waitForHydration } from './_helpers/hydration';
 import { installMockBackend } from './_helpers/mock-backend';
+import { freezeMotion } from './_helpers/motion';
 import { expect, type Page, test } from './_helpers/test';
 
 const { DESKTOP, PHONE } = VIEWPORTS;
@@ -27,6 +28,12 @@ const STATES = [
   { name: 'desktop', size: DESKTOP },
   { name: '390', size: PHONE },
 ] as const;
+
+// These checks audit the form and its focus order, not paint cost: one device pixel per CSS pixel
+// and frozen motion keep software-rendered WebKit inside the test timeout.
+test.use({ deviceScaleFactor: 1 });
+
+test.beforeEach(({ page }) => freezeMotion(page));
 
 async function openForm(page: Page, size: { width: number; height: number }) {
   await page.setViewportSize(size);
