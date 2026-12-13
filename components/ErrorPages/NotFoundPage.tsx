@@ -3,8 +3,9 @@ import { SiteShell } from '@/components/SiteShell';
 import { errorsContent } from '@/content/errors';
 import type { SiteLocale } from '@/content/site-locale';
 import { Button, TerminalPanel } from '@/design-system';
-import { ErrorHeading, RequestedPathCmdLine } from './ErrorPages.client';
+import { ErrorHeading } from './ErrorHeading.client';
 import { ERROR_MAIN_CLASS } from './error-main';
+import { RequestedPathCmdLine } from './RequestedPathCmdLine.client';
 
 export function NotFoundPage({ locale }: { locale: SiteLocale }) {
   const { notFound } = errorsContent[locale];

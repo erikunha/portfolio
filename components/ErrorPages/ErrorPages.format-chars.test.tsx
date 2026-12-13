@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { readablePath } from './ErrorPages.client';
+import { readablePath } from './RequestedPathCmdLine.client';
 
 const FALLBACK = '/route';
 const ZERO_WIDTH_SPACE = 0x200b;

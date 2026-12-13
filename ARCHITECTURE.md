@@ -330,7 +330,8 @@ components/ErrorBoundary/              # client error boundary
 components/ErrorPages/                 # 404/500 bodies inside SiteShell, focused heading, error reference
 components/ErrorPages/GlobalErrorPage.client.tsx  # global-error shell: locale, static 500 message, lazy body
 components/ErrorPages/GlobalErrorBody.client.tsx  # lazy global-error body: boot lines, reference block
-components/ErrorPages/ErrorHeading.client.tsx  # heading that takes focus on mount, used by the global-error shell
+components/ErrorPages/ErrorHeading.client.tsx  # heading that takes focus on mount, used by every error page
+components/ErrorPages/RequestedPathCmdLine.client.tsx  # 404 command line that echoes the requested path; the 404 imports no server-error code
 components/ErrorPages/MissingRoute.tsx  # catch-all body: notFound() inside Suspense, fallback is the 404 page
 components/HeroStats/                  # hero stat tiles
 components/Icons/                      # inline SVG icon set

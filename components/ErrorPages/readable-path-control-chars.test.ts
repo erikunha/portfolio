@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { readablePath } from './ErrorPages.client';
+import { readablePath } from './RequestedPathCmdLine.client';
 
 const FALLBACK = '/route';
 const RIGHT_TO_LEFT_OVERRIDE = '%E2%80%AE';
