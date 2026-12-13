@@ -72,7 +72,7 @@ describe('ci.yml keeps privileged token scopes away from jobs that run pull requ
 
   it('posts the coverage comment from a job that runs no repository code', () => {
     const comment = CI.jobs['coverage-comment'];
-    expect(comment?.needs).toContain('test');
+    expect(comment?.needs).toContain('unit-coverage');
     expect(comment?.permissions).toMatchObject({ 'pull-requests': WRITE });
     expect(comment?.if).toContain('pull_request');
     const uses = (comment?.steps ?? []).map((s) => s.uses ?? '');

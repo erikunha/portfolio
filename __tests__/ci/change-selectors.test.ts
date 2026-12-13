@@ -40,7 +40,7 @@ interface Step {
 const workflow = parse(readFileSync(`${ROOT}/.github/workflows/ci.yml`, 'utf8')) as {
   jobs: Record<string, { steps?: Step[] }>;
 };
-const canaryStep = (workflow.jobs.test?.steps ?? []).find(
+const canaryStep = (workflow.jobs.unit?.steps ?? []).find(
   (step) => step.id === CANARY_STEP_ID,
 ) as Step;
 

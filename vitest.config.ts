@@ -138,6 +138,16 @@ export const DOM_TS_TESTS = [
   'lib/vitals/report.client.test.ts',
 ] as const;
 
+// One leg of a sharded CI run, named "<index>/<count>". The leg records its results
+// as a blob for the merge job and leaves the coverage thresholds to it, because a
+// leg sees only its share of the files and would fail a threshold the whole suite
+// meets.
+const SHARD = process.env.UNIT_SHARD || undefined;
+export const SHARD_RUN = SHARD !== undefined;
+// Vitest resolves `shard` from the config as it does from --shard, but types it for
+// the command line only, so the option goes in through a spread.
+const SHARD_OPTION = SHARD === undefined ? {} : { shard: SHARD };
+
 export const REDIS_TESTS = '**/*.redis.test.ts';
 
 export const EXPECT_OPTIONS = { requireAssertions: true } as const;
@@ -171,8 +181,10 @@ export default defineConfig({
         suiteWarnMs: SUITE_WARN_MS,
         annotate: Boolean(process.env.GITHUB_ACTIONS),
       }),
+      ...(SHARD_RUN ? ['blob' as const] : []),
     ],
     globals: false,
+    ...SHARD_OPTION,
     expect: EXPECT_OPTIONS,
     unstubEnvs: true,
     globalSetup: ['./tests/global-tmpdir.ts'],
@@ -200,9 +212,7 @@ export default defineConfig({
     coverage: {
       provider: 'v8',
       reporter: ['text', 'json-summary', 'html'],
-      thresholds: {
-        ...COVERAGE_THRESHOLDS,
-      },
+      thresholds: SHARD_RUN ? {} : { ...COVERAGE_THRESHOLDS },
       include: ['lib/**', 'components/**', 'app/**', 'design-system/components/**'],
       exclude: [
         '**/node_modules/**',
