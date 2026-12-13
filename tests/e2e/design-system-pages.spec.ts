@@ -280,11 +280,14 @@ for (const path of WIDE_TABLE_ROUTES) {
   });
 }
 
-test('every labelled table region is keyboard focusable and uniquely named per page', {
-  tag: '@cross-browser',
-}, async ({ page }) => {
-  let pagesWithTables = 0;
-  for (const { path } of ALL_ROUTES) {
+const TABLE_REFERENCE_PATH = '/design-system/tokens';
+
+// One test per page: a single test that walked every page spent one 30 s budget on N full page
+// loads, which software-rendered WebKit in the Linux CI image overran with the page count.
+for (const { path } of ALL_ROUTES) {
+  test(`${path}: every labelled table region is keyboard focusable and uniquely named`, {
+    tag: '@cross-browser',
+  }, async ({ page }) => {
     await page.goto(path);
     const tables = page.locator('table[data-labelled-table]');
     const tableCount = await tables.count();
@@ -292,8 +295,7 @@ test('every labelled table region is keyboard focusable and uniquely named per p
       page.locator('table'),
       `${path}: every table must be a labelled table`,
     ).toHaveCount(tableCount);
-    if (tableCount === 0) continue;
-    pagesWithTables += 1;
+    if (tableCount === 0) return;
     const regions = page.locator('section:has(table[data-labelled-table])');
     const count = await regions.count();
     await expect(regions, `${path}: every table must have its own section`).toHaveCount(tableCount);
@@ -311,8 +313,14 @@ test('every labelled table region is keyboard focusable and uniquely named per p
       new Set(described.map((region) => region.label)).size,
       `${path}: table regions must have unique aria-labels`,
     ).toBe(count);
-  }
-  expect(pagesWithTables, 'the reference pages carry labelled tables').toBeGreaterThan(0);
+  });
+}
+
+test('the token reference page carries labelled tables, so the per page table checks are not vacuous', {
+  tag: '@cross-browser',
+}, async ({ page }) => {
+  await page.goto(TABLE_REFERENCE_PATH);
+  expect(await page.locator('table[data-labelled-table]').count()).toBeGreaterThan(0);
 });
 
 test('the design system paints the matrix rain behind its content', {
