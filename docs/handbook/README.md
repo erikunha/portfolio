@@ -25,11 +25,10 @@ The handbook routes to the other two rather than duplicating them.
 | [review-standard.md](./review-standard.md)                 | The manual or agent review prompt (the bot uses `.github/claude-review-prompt.md`): rules by file type, extracted from past findings, and the pre-push list |
 | [knowledge-architecture.md](./knowledge-architecture.md)   | How engineering knowledge is organized (specs, plans, ADRs, memory) and the documentation standards                                                         |
 | [engineering-standards.md](./engineering-standards.md)     | The explicit standards index and the gate that enforces each                                                                                                |
-| [engineering-audit.md](./engineering-audit.md)             | An evaluation of the platform's maturity, with a technical-debt register                                                                                    |
+| [engineering-audit.md](./engineering-audit.md) | Which checks are enforced by hooks and CI and which are workflow conventions |
 | [onboarding.md](./onboarding.md)                           | Process onboarding: how to do the work, not just read the code                                                                                              |
 | [static-test-triage.md](./static-test-triage.md)           | Every test that reads the file system, sorted by what it checks and where the check belongs long term                                                     |
 | [dependency-hygiene.md](./dependency-hygiene.md)           | The eight dependency surfaces (lockfile, release age, pinning, vetting, audit, review, Dependabot, tool pins) and the question each answers                 |
-| [roadmap.md](./roadmap.md)                                 | Future-state engineering platform, ranked by ROI                                                                                                            |
 
 ## The platform in one picture
 

@@ -2,7 +2,7 @@
 
 **Erik Cunha, Senior Software Engineer.** 8+ years of production software across AI-native SaaS, fintech, payments and e-commerce, and open to Senior, Full-Stack Engineer, AI Engineer, Applied AI Engineer, AI Product Engineer and Founding Engineer roles.
 
-The site is the artifact: a Next.js 16 application on Vercel (Fluid Compute), an RSC-first homepage composed of terminal-module sections plus a footer with client islands by exception, a streaming LLM endpoint, a durable contact form, and a CI pipeline that enforces performance, accessibility and bundle size as hard contracts, the Lighthouse thresholds and the axe scan in the `performance-desktop` and `performance-mobile` jobs (the `performance` job aggregates both), the client-chunk and per-route JS budgets in the `build` job.
+A Next.js 16 application on Vercel (Fluid Compute): an RSC-first homepage of terminal-module sections plus a footer, with client islands by exception, a streaming LLM endpoint, a durable contact form, and CI gates for performance, accessibility and bundle size.
 
 **Live:** [erikunha.dev](https://www.erikunha.dev)
 
@@ -23,9 +23,9 @@ The site is the artifact: a Next.js 16 application on Vercel (Fluid Compute), an
 
 ---
 
-The codebase demonstrates the engineering it claims: "performance-first" is a budget and not an adjective, Lighthouse CI gates the category scores and the timings on the 26 routes the Lighthouse config lists, the axe scan fails CI, and the client-chunk and per-route first-load JS budgets are gates in the `build` job (`check-bundle-size.ts` and `check-route-js.ts`). `ARCHITECTURE.md` describes the system; `DECISIONS.md` records decisions and reversibility notes.
+Lighthouse CI gates the category scores and the timings on the 26 routes the Lighthouse config lists, the axe scan fails CI, and the client-chunk and per-route first-load JS budgets are gates in the `build` job. `ARCHITECTURE.md` describes the system; `DECISIONS.md` records decisions and reversibility notes.
 
-The AI centerpiece is a streaming `ask` endpoint (Vercel AI Gateway + Anthropic Haiku 5.5, prompt-cached, rate-limited, budget-capped) with a correctness eval suite and a visible metrics panel, making AI quality observable to hiring reviewers. Agent-readiness surfaces include `/.well-known/agent.json` and a minimal MCP server.
+The AI centerpiece is a streaming `ask` endpoint (Vercel AI Gateway + Anthropic Haiku 5.5, prompt-cached, rate-limited, budget-capped) with a correctness eval suite and a visible metrics panel. Agent-readiness surfaces include `/.well-known/agent.json` and a minimal MCP server.
 
 The terminal homepage is complemented by `/summary`, `/cv`, `/links` (pt-BR), `/links/en`, the pt-BR twins `/pt`, `/pt/cv` and `/pt/summary`, and 20 `/design-system` documentation pages (overview, tokens, components, enforcement, changelog, three foundations and twelve primitives). Every page, the 404 pages and the route error pages included, renders through one shell: the same topbar, site menu, dock and position line. The English and pt-BR routes live in two route groups, each with its own root layout and `<html lang>`.
 
@@ -112,9 +112,9 @@ E2E_LINKS_FEED_FIXTURE=tests/e2e/fixtures/links-feed.json ... rebuild with it se
 
 | Doc                                    | What it covers                                                          |
 | -------------------------------------- | ----------------------------------------------------------------------- |
-| [`ARCHITECTURE.md`](./ARCHITECTURE.md) | System design, component deep-dives, trade-offs, what to revisit        |
+| [`ARCHITECTURE.md`](./ARCHITECTURE.md) | System design: rendering model, ask and contact flows, observability, security, CI |
 | [`STANDARDS.md`](./STANDARDS.md)       | Engineering bar, 12 domain chapters, each with an enforcement mechanism |
-| [`DECISIONS.md`](./DECISIONS.md)       | Running ADR log, why decisions were made and how to reverse them        |
+| [`DECISIONS.md`](./DECISIONS.md)       | Running ADR log of decisions and how to reverse them        |
 | [`AGENTS.md`](./AGENTS.md)             | Instructions for coding agents working in this repository (`CLAUDE.md` imports it) |
 | [`REVIEW.md`](./REVIEW.md)             | What a review reports and what it skips                                 |
 | [`CONTRIBUTING.md`](./CONTRIBUTING.md) | Branch names, commit format and the pull request flow                   |

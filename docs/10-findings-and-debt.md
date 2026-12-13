@@ -1,4 +1,4 @@
-# Architecture Findings & Technical Debt
+# Constraints and Known Limits
 
 > Constraints and maintenance risks visible in the implementation.
 
@@ -45,32 +45,5 @@ Two quality signals run outside the merge path. Stryker mutation testing runs we
 The per-route JS checker evaluates every route in the build's route manifest. Both Lighthouse configurations collect the home page, `/pt`, `/cv`, `/summary`, `/links`, `/links/en` and every design-system page. Both disable the INP assertion; the only INP guard is the shell keystroke check in `tests/e2e/cross-cutting.spec.ts`.
 
 The home and design-system performance gates therefore do not establish latency or visual performance on every route. Use the relevant functional tests and route-specific measurements before making those claims. Screenshot baselines exist for the home sections and for `/cv`, `/summary`, `/links/en` and the `/pt` hero in `tests/visual/visual.spec.ts` (darwin and linux). The design-system component screenshots in `tests/e2e/design-system-components.spec.ts` are darwin-only and CI ignores them, so no CI job compares them.
-
-## Reference docs have few gates
-
-`check:doc-drift` checks the marked directory tree in `ARCHITECTURE.md` and that every `pnpm` script a doc names exists. Six checks compare claims in these documents with the code: the component counts in `04-components-and-state.md` (`__tests__/design-system-doc-counts.test.ts`), the scroll-region list in `08-performance-and-accessibility.md` (`__tests__/scroll-regions.test.tsx`), the section and deferred-module counts in `docs/README.md` and `ARCHITECTURE.md` (`__tests__/docs-section-counts.test.ts`), the design tokens the docs name (`__tests__/meta/docs-name-real-tokens.test.ts`), the numbers the README states and the project card counts (`__tests__/meta/docs-numbers.test.ts`) and the ask model id every doc names (`__tests__/meta/docs-model-id.test.ts`). Every other claim in these documents is checked by review.
-
-## Maintenance map
-
-```mermaid
-flowchart TD
-    subgraph shared["Shared service constraints"]
-        ask["Ask route: separate gate sequence, off-list kill switch"]
-        bucket["Unknown-address clients share one limiter bucket"]
-        csp["CSP: inline scripts and styles allowed"]
-        psi["PSI health: refresh timestamp, not per-strategy success"]
-        mixer["Mixer: both variants in the HTML, CSS shows one"]
-        measured["Measured blocks: cached up to a day"]
-    end
-    subgraph coverage["Verification scope"]
-        review["Review: opt-in comment, not a merge gate"]
-        perf["Lighthouse: home, reading and links routes, all DS pages; INP assertion off"]
-        js["Route JS: every manifest route, 165.4KB total"]
-        visual["Screenshots: home sections and four route pages; DS components darwin-only"]
-        docs["Docs: few gated claims"]
-    end
-    ask --> bucket
-    psi --> measured
-```
 
 For component boundaries, read [04-components-and-state.md](./04-components-and-state.md). For active checks and commands, read [07-workflows.md](./07-workflows.md).

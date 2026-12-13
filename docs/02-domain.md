@@ -4,7 +4,7 @@
 
 ## What problem does this solve?
 
-It is a **hiring and reference artifact** for one user (Erik Cunha, a software engineer). Two jobs-to-be-done:
+A personal portfolio for one author (Erik Cunha). It serves two audiences:
 1. **For human visitors (recruiters, hiring managers, engineers):** present credentials, projects, and opinions in a terminal interface, with automated performance and accessibility checks.
 2. **For AI agents (and curious engineers):** answer questions about Erik via `/api/ask` (an LLM grounded in the site's own content) and expose a machine-readable hiring profile via `/api/erik.json` and a read-only MCP server (`/api/mcp`).
 
@@ -78,7 +78,7 @@ ContactForm and its field checks (`components/client/ContactForm/contact-form-ch
 
 ## Contact delivery
 
-A `ContactMessage` contains `name`, `email`, `message` and `receivedAt`. A message stored before 2026-11-16 may also hold an `ipHash`; nothing reads it, and it expires with its TTL. It is stored at `contact:msg:{msgId}` for 90 days before delivery is attempted. The delivered email is a second copy that lives in the owner's mailbox and in Resend's logs, outside that TTL; the form's privacy line states both. A KV write failure returns `502 storage_unavailable` and requires resubmission.
+A `ContactMessage` contains `name`, `email`, `message` and `receivedAt`. It is stored at `contact:msg:{msgId}` for 90 days before delivery is attempted. The delivered email is a second copy that lives in the owner's mailbox and in Resend's logs, outside that TTL; the form's privacy line states both. A KV write failure returns `502 storage_unavailable` and requires resubmission.
 
 Resend acceptance returns 200. A provider error, timeout or missing key adds the id to `contact:outbox`, ordered by `receivedAt`, with a retry counter in `contact:outbox:attempts`. Only an outbox entry that was written, or confirmed by id after a write error, returns `202 queued`; the admission checks the 200 cap and writes in one Lua script. The visitor sees that the message is saved but undelivered, with a LinkedIn alternative. Every other failure shows copy from the page's locale, chosen by the response's `error.code`.
 

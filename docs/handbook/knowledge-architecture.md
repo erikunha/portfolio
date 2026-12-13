@@ -9,7 +9,7 @@ flowchart TD
     subgraph intent["Intent / why"]
         adr["DECISIONS.md (decisions and reversibility)"]
         std["STANDARDS.md (12 chapters, each names its enforcement)"]
-        arch["ARCHITECTURE.md (the design narrative)"]
+        arch["ARCHITECTURE.md (the system design)"]
     end
     subgraph plan["Planning / what & how"]
         specs["specs/NNN-feature/ (local-only, gitignored)"]
@@ -37,7 +37,7 @@ flowchart TD
 | ---------------------------- | --------------------------------------------------------------------------------- | --------------------------------------------- |
 | Why a decision was made      | `DECISIONS.md`                                                                    | dated ADR bullet + reversibility note         |
 | The engineering bar          | `STANDARDS.md`                                                                    | 12 chapters, each naming its enforcement gate |
-| The system's design          | `ARCHITECTURE.md`                                                                 | narrative + trade-offs                        |
+| The system's design          | `ARCHITECTURE.md`                                                                 | system design                        |
 | What to build (approved)     | `specs/NNN-feature/` (local-only, gitignored)                                     | Context / Gaps / Changes / Status             |
 | How to build it (decomposed) | `specs/NNN-feature/` (local-only, gitignored)                                     | step-by-step tasks, sharded for sub-PRs       |
 | The codebase map             | `/docs/01-11`                                                                     | reverse-engineered, diagram-first             |
@@ -45,7 +45,7 @@ flowchart TD
 | Agent behavior               | `AGENTS.md`, `.claude/rules/*`, `.agents/skills/*`                                | instructions + path-scoped rules + skills     |
 | Session continuity           | no project-established handoff location (user-global memory is runtime-dependent) | runtime-specific notes                        |
 
-## The ADR convention (load-bearing)
+## The ADR convention
 
 Every decision is recorded in `DECISIONS.md` as:
 
@@ -95,6 +95,4 @@ The documentation workflow uses these checks and conventions:
 5. **Design-system changelog is generated**, not hand-written (`pnpm changelog:sync` from git history).
 6. **ADRs are mandatory for architectural change** (the PR template asks the author to confirm it; this is not an automated ADR check).
 
-## Undocumented tribal knowledge (now documented)
-
-The biggest implicit-knowledge items are captured in [`/docs/09-hidden-knowledge`](../09-hidden-knowledge.md): the nonce-less CSP rationale, the fail-open-everywhere-except-the-budget posture, the content-grounded AI persona, the Zod-tuple invariants, the `next-env.d.ts` build-flip, and the convention map. The remaining gaps (a per-section feature guide, an ADR-to-code cross-link index) are tracked in [roadmap](./roadmap.md).
+Implicit conventions and surprising behaviors are in [`/docs/09-hidden-knowledge`](../09-hidden-knowledge.md).

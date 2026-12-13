@@ -1,6 +1,6 @@
-# Engineering Audit
+# Enforcement Boundaries
 
-This audit separates repository checks from workflow conventions. See [engineering-standards](./engineering-standards.md) for the check map.
+This page separates repository checks from workflow conventions. See [engineering-standards](./engineering-standards.md) for the check map.
 
 ## Enforcement boundaries
 
@@ -30,23 +30,5 @@ There is no project hook requiring a plan-review PASS or a completed local revie
 ### A4: Browser checks depend on path classification
 
 CI uses `scripts/ci/detect-changes.ts` to decide whether app, UI and AI jobs run. New source locations must be included in the appropriate filters. `check:detect-changes-paths` checks filter paths, but cannot infer every semantic dependency.
-
-## Improvement map
-
-```mermaid
-flowchart TD
-    subgraph source["Source and configuration"]
-        a1["A1 prose claims need source comparison"]
-        a3["A3 naming exceptions need explicit scope"]
-    end
-    subgraph workflow["Workflow boundaries"]
-        a2["A2 local review and dispatch are conventions"]
-        a4["A4 runtime jobs depend on path filters"]
-    end
-    a1 --> review["Review current source"]
-    a3 --> review
-    a2 --> checklist["Follow the pre-PR checklist"]
-    a4 --> filters["Verify change classification"]
-```
 
 These are source-level findings. They do not establish current GitHub protection settings or deployed service health.

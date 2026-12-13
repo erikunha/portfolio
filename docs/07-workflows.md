@@ -37,33 +37,7 @@ Two `quality-fast` steps stay CI-only: the branch-name lint (the pre-push hook e
 
 `pnpm ci:local` == `pnpm verify`. `pnpm ci` == `verify + build + bundle-check + route-js-check`. Before opening a PR, also run `pnpm bundle-check`, `pnpm route-js-check`, and `pnpm gates:runtime`.
 
-### The gate scripts (what each protects)
-
-| Script                 | Enforces                                                                                         |
-| ---------------------- | ------------------------------------------------------------------------------------------------ |
-| `validate-content`     | every `content/*.ts` Zod schema parses (build gate)                                              |
-| `check:client-naming`  | client directive files use `*.client.*`, a `/client/` directory, or an App Router error filename |
-| `check:shell-dom-writes` | no `createElement`, `appendChild`, `insertAdjacentHTML`, `textContent` or `innerHTML` write in `components/client/InteractiveShell/` outside the placeholder typewriter |
-| `check:css-ownership`  | every `.hero-*` selector rule lives in `app/css/components-hero.css`; hero `@keyframes` may stay in other partials |
-| `check:test-integrity` | no focused test, no test without an assertion, no skip without a reason                          |
-| `check:dep-pinning`    | no `latest`/`*`/tag deps or open overrides                                                                       |
-| `check:dependency-vetting` | every direct dependency has a purpose and license in `dependency-vetting.json`; the installed license matches it; an install script needs `pnpm.onlyBuiltDependencies` or `pnpm.ignoredBuiltDependencies` |
-| `check:harness-size`   | `AGENTS.md` and `CLAUDE.md` within the line budgets in `scripts/gates/harness-size.json`               |
-| `check:section-order`  | no `#sec-*` rule reorders a section with CSS `order`, and every `#sec-*` selector matches a rendered id |
-| `check:detect-changes-paths` | every git-tracked root, `scripts/` and `.github/actions/` file is listed in `AI_PATHS`, `APP_PATHS`, `UI_PATHS`, `CONTACT_PATHS` or `IGNORED_PATHS`, so a new file cannot skip a gated job; `AI_PATHS` is the import closure of the ask route and eval runner plus a short manual list |
-| `check:doc-drift`      | `ARCHITECTURE.md` directory-tree paths exist on disk, and every `pnpm` script a Markdown or MDX file names is defined in `package.json` (`DECISIONS.md` is skipped) |
-| `check:no-dashes`      | no tracked text file holds an em or en dash, apart from the `next dev` block in `AGENTS.md` |
-| `lint:css-tokens`      | fails on: a raw color in CSS and TSX (hex, `rgb`, `hsl`, `hwb`, `lab`, `lch`, `oklab`, `oklch`, `color()`) outside `app/css/theme.css` and the named allowlist; a `bg-`, `text-` or `border-` black or white utility in TSX; a literal `z-index` or `--z-*` declaration outside the scale in `theme.css`; a focus rule that writes its own ring instead of `--focus-ring` on `:focus-visible`; an arbitrary value in TSX equal to a token in the same namespace; a removed ordinal palette name (`primary`, `secondary`, `tertiary`, `quinary` or `senary` with a step, or a `glow-NN` stop); an `@theme` token with no consumer (a `-*: initial` reset excepted) |
-| `lint:contrast`        | documented text/surface pairs meet WCAG AA                                                       |
-| `check:component-docs` | each DS component has a primitive page with a props table and an index link                     |
-| `bundle-check`         | exact gzip bytes of all client chunks ≤ 220KB (duplicates count, empty build fails)              |
-| `route-js-check`       | every manifest route ≤ 165.4KB total first-load JS; app-owned split reported                     |
-| `gates:critical-bytes` | each prerendered document and render-blocking stylesheet stays inside its committed network rounds |
-| `gates:flight-payload` | the flight payload inlined in `/` and `/pt` stays under its brotli budget (44 and 45.7 KB)       |
-
-`check:dependency-vetting` reads the installed `package.json` of each direct dependency (`dependencies`, `devDependencies`, `optionalDependencies`). It fails on a dependency with no entry, an entry for a package that left `package.json`, an entry with no purpose, an installed license that differs from the recorded one, and a `preinstall`, `install` or `postinstall` script on a package outside `pnpm.onlyBuiltDependencies`. A license change on upgrade therefore needs the recorded license updated, which is the re-vetting step. Vulnerabilities and GPL/AGPL licenses are not checked there: the `dependency-review` job already blocks high-severity advisories and `GPL-3.0`, `AGPL-3.0` and `GPL-2.0` on pull requests.
-
-`check:section-order` runs both directions: no rule in `app/css` may reorder a section with the CSS `order` property, so the visual order always equals the DOM order, and every `#sec-*` selector in `app/css` must match an id some source renders, so a deleted section cannot leave dead rules behind.
+The steps above are the `quality-fast` gates; each prints its own failure message. The budget gates (`bundle-check`, `route-js-check`, `gates:critical-bytes`, `gates:flight-payload`) need a build.
 
 ## Running CI locally before a push
 
@@ -109,16 +83,6 @@ The stages and their children get the environment allowlist `ALLOWED_ENV_NAMES` 
 
 ## Testing
 
-```mermaid
-flowchart LR
-    unit["Vitest (dom project on jsdom, node project for the rest)<br/>the unit test directory + co-located *.test.tsx<br/>behavioral, 80/70/80/80 coverage floor"] --> ci
-    a11y["axe-core<br/>tests/a11y/axe.spec.ts (WCAG 2.2 AA tags)"] --> ci
-    e2e["Playwright e2e<br/>tests/e2e/** (CI: 8 projects, 10 jobs)"] --> ci
-    visual["Visual regression<br/>tests/visual/visual.spec.ts via Argos"] --> ci
-    mut["Stryker mutation (weekly, outside the merge path, red below the break floor; kill canary in CI)"] -. trend .-> ci
-    ci["CI gates"]
-```
-
 - **Unit (Vitest):** behavioral assertions only; `pnpm check:test-integrity` bans `readFileSync`-style source-grep tests. Run `pnpm test` / `pnpm test:coverage` / `pnpm test:watch`.
 - **Redis (Vitest project `redis`):** `*.redis.test.ts` files run only through `pnpm test:redis`, never in `pnpm test`. They need a disposable Redis 7 on this machine: `docker run -d --rm -p 6379:6379 redis:7-alpine`, then `REDIS_TEST_URL=redis://127.0.0.1:6379 pnpm test:redis`. Without the variable the run fails with a blocker message, and a URL that is not loopback is refused because the project flushes the database.
   For effect-driven focus, await the focus assertion with `waitFor`; finding the element only establishes that it rendered.
@@ -153,63 +117,7 @@ flowchart LR
 
 `.github/workflows/ci.yml` (the authoritative gate). A `detect-changes` job emits `app`, `ai`, `ui` and `contact` booleans so `performance` (with its two legs), `e2e-functional`, `e2e-visual-chromium` and `contact-redis` skip on a PR that touches none of their paths, a docs-only PR included (GitHub treats skipped required checks as satisfied). `quality-fast`, `typecheck`, `test` and `build` always run, so a docs-only PR still builds and still passes the bundle, route-JS, critical-bytes and flight payload gates. Matrix jobs skipped at job level report ONE unsuffixed check, so matrix-named required contexts (`e2e-functional (chromium)` etc.) hang forever on path-skipped PRs; required checks therefore point at always-reporting contexts and the conditional jobs are enforced through the `ci-gate` fan-in below.
 
-The CI graph is shown in four small views: the trigger and the always-on jobs, the build chain, the path-gated jobs and the `ci-gate` fan-in.
-
-The trigger fans out to change detection and to the always-on jobs:
-
-```mermaid
-flowchart TD
-    pr["PR / push main / workflow_dispatch"] --> dc["detect-changes (app?, ai?, ui?, contact?)"]
-    pr --> qf["quality-fast: Biome, branch/commit lint, content, naming, pinning, vetting, harness, component docs, doc-drift, decisions index, no dashes, section order, path filters, test integrity, contrast, CSS tokens"]
-    pr --> tc["typecheck"]
-    pr --> t["unit x3 shards (audit and Stryker canary on shard 1, Vitest)"]
-    pr --> dr["dependency-review (PR)"]
-    pr --> sg["semgrep: fixture self-test, false-positive baseline, report-only scan"]
-    pr --> gl["gitleaks: fixture self-test, history scan"]
-```
-
-Build chain: three always-on jobs feed the build, which feeds the attestation. The unit suite runs as three shards, `unit-coverage` merges them and checks the coverage thresholds, and the coverage comment reads `unit-coverage`.
-
-```mermaid
-flowchart LR
-    qf["quality-fast"] --> b["build"]
-    tc["typecheck"] --> b
-    t["unit (3 shards)"] --> b
-    b --> at["attest-build"]
-    t --> uc["unit-coverage"]
-    uc --> cc["coverage-comment"]
-    uc --> tg["test (required check)"]
-    t --> tg
-```
-
-Path-gated jobs:
-
-| Job | Waits on | Runs when |
-| --- | --- | --- |
-| `performance-desktop` | `build`, `detect-changes` | `app` is true on a pull request |
-| `performance-mobile` | `build`, `detect-changes` | `app` is true on a pull request |
-| `performance` | `detect-changes`, `performance-desktop`, `performance-mobile` | `app` is true on a pull request, and every time its legs ran |
-| `e2e-functional` | `build`, `detect-changes` | `app` is true on a pull request |
-| `e2e-visual-chromium` | `build`, `detect-changes` | `ui` is true |
-| `contact-redis` | `detect-changes` | `contact` is true on a pull request |
-
-- `build` also runs the global bundle, route-JS, critical-path bytes and flight payload gates.
-- `detect-changes` still emits `ai`; since the paid eval moved to `ai-eval.yml`, that workflow runs the script itself and no `ci.yml` job reads the output.
-
-The fan-in: every job above, plus the always-on `gitleaks` and `semgrep`, reports into `ci-gate`.
-
-```mermaid
-flowchart LR
-    always["Always-run jobs"] -->|must succeed| gate["ci-gate"]
-    cond["Conditional jobs"] -->|succeed when the run requires them, else succeed or skip| gate
-```
-
-| Group | Jobs |
-| --- | --- |
-| Always-run | `detect-changes`, `quality-fast`, `typecheck`, `unit`, `test`, `unit-coverage`, `build`, `semgrep`, `gitleaks` |
-| Conditional | `dependency-review`, `coverage-comment`, `attest-build`, `performance`, `performance-desktop`, `performance-mobile`, `e2e-functional`, `e2e-visual-chromium`, `contact-redis` |
-
-The table below carries the full description of each job.
+Each job is described below. Every always-run job and every job the run requires must succeed for `ci-gate`; any other job may succeed or skip.
 
 | Job | Runs when | What it does |
 | --- | --- | --- |
@@ -269,21 +177,6 @@ The job holds `pull-requests: write` and nothing else beyond `contents: read`; i
 
 `rollback-rehearsal.yml` runs Mondays 06:00 UTC and on manual dispatch. It proves the slow rollback path (`git revert HEAD`) still produces a tree that installs, typechecks, passes its tests and builds. It is read-only toward production: it never pushes, never calls Vercel and holds no Vercel token. The fast path (`vercel promote`) is a platform action and is not rehearsed here.
 
-```mermaid
-flowchart LR
-    main["checkout main<br/>full history"] --> rev["git revert the latest commit<br/>local only, never pushed<br/>-m 1 when it is a merge"]
-    rev --> inst["pnpm install --frozen-lockfile"]
-    inst --> tc["pnpm typecheck"]
-    tc --> tst["pnpm test"]
-    tst --> bld["pnpm build<br/>same fixed env as ci.yml"]
-    rev -. conflict .-> fail
-    inst -. failure .-> fail
-    tc -. failure .-> fail
-    tst -. failure .-> fail
-    bld -. failure .-> fail
-    fail["report job<br/>open or comment on the issue<br/>Rollback rehearsal failed"]
-```
-
 A revert conflict or any failed step fails the `rehearse` job. The `report` job then opens one issue titled "Rollback rehearsal failed", or comments on the open one. Only that job holds `issues: write`. `__tests__/rollback-rehearsal-workflow.test.ts` fails if the triggers widen, the top-level token exceeds `contents: read`, a step pushes or touches Vercel, an action is not pinned to a SHA, or the revert, install, typecheck, test and build steps leave that order.
 
 ## The PR lifecycle
@@ -300,14 +193,14 @@ Large features use an **integration branch + sub-PRs** (`feat/<feature>` ← `fe
 ## Releases & deployment
 
 - **Platform:** Vercel (Fluid Compute, Node runtime) end-to-end. Push to `main` (via PR) deploys.
-- **Cron:** `vercel.json` runs `/api/psi-refresh` at `0 3 * * *`, `/api/contact-retry` at `0 4 * * *` and `0 16 * * *`, and `/api/error-digest` at `0 5 * * *`.
+- **Cron:** schedules are in `vercel.json`.
 - **Post-deploy:** `smoke.yml` verifies the production deployment (healthz, status freshness, headers, liveness) and emails on a healthz 503 or a stale status; its `indexnow` job then tells IndexNow which sitemap URLs changed (never fails the run).
 - **Emergency rollback:** fast = `vercel promote <previous-url>` (30s, no code); slow = `git revert HEAD && git push --no-verify` (the `--no-verify` is the documented escape hatch for the main-push guard). Verify with `curl -sL https://www.erikunha.dev/api/healthz | jq .sha`.
 - **Rollback rehearsal:** `rollback-rehearsal.yml` proves the slow path still works. See "Weekly rollback rehearsal" under CI/CD.
 
 ## Refresh the Measured data now
 
-The home is static and serves the Measured data from cache (`DECISIONS.md` 2026-12-11), so a Redis write alone does not change the page. The daily cron (`/api/psi-refresh` at 03:00 UTC) refreshes Lighthouse/PSI. To refresh at any moment:
+The home is static and serves the Measured data from cache, so a Redis write alone does not change the page. The daily cron (`/api/psi-refresh` at 03:00 UTC) refreshes Lighthouse/PSI. To refresh at any moment:
 
 ```bash
 gh workflow run measured-refresh.yml -f target=all   # psi + ask metrics

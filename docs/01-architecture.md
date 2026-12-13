@@ -6,10 +6,6 @@
 
 A request hits Vercel's edge, receives the static security headers from `next.config.ts` (CSP and reporting included), and is served by Next.js, which renders React Server Components (RSC, components that run only on the server). The page `/` is **partially prerendered** (PPR): a static shell (the chrome + the Hero) is prerendered, and the ASK and PSI reads are `use cache` components, each in its own `<Suspense>` boundary, filled while the page prerenders, so the CDN serves one finished document. Client islands hydrate for chrome, animation and interaction. Section content comes from **typed, build-validated `content/*.ts` modules**. A few `/api/*` handlers form a thin **BFF** (backend for frontend: one server layer that shapes calls to outside services for this site) over Upstash Redis, Resend, the Vercel AI Gateway, and Google PageSpeed Insights (PSI). Rate limiting and dedup fail open; the `/api/ask` budget reservation fails closed with 503; contact storage fails closed. Stored messages remain queued when delivery fails.
 
-## System purpose
-
-The site presents a professional profile through the terminal home page, printable `/summary` and `/cv` views, and Portuguese and English link pages. The whole site is bilingual pt-BR/EN: the bare address serves English and `/pt` serves pt-BR, the address alone determines the language (no framework, negotiation or middleware), and each language names itself canonical with `alternates.languages` plus `x-default`. `/links` is the exception: it is the pt-BR page and `/links/en` the English one. The API supplies contact delivery, grounded answers, machine-readable hiring data and operational probes.
-
 ## Architectural layers
 
 ```mermaid
@@ -35,33 +31,7 @@ flowchart LR
 - `app/api/*` handlers depend on `lib`. The MCP adapter in `lib/agent/mcp-tools.ts` imports only `lib`: `ask_erik` calls `askOnce` (`lib/ask/ask-once.ts`), which drives the shared `startAsk` (`lib/ask/stream.ts`) in process.
 - Biome `noRestrictedImports` overrides enforce the direction: `lib` imports neither `app` nor `components`, `content` imports only `content` and `zod`, `design-system` imports only `@/lib/cn`, `@/lib/join-class-names` and itself. Test files are excluded.
 
-## Repository structure (annotated)
-
-```text
-portfolio/
-├── app/
-│   ├── (en)/ and (pt)/      route groups, each with its root layout and error.tsx
-│   ├── _lib/                page metadata builders
-│   ├── sitemap.ts, global-error.tsx
-│   ├── (en)/design-system/  MDX docs
-│   ├── api/                 route handlers
-│   └── css/                 theme, base, crt, animations, print, forced-colors, components-*
-├── components/
-│   ├── sections/            RSC sections
-│   ├── client/              client islands
-│   ├── responsive/          navigation chrome
-│   ├── links/, reading/, ErrorPages/
-│   └── SiteShell, AppShell, ErrorBoundary, RootShell
-├── design-system/           reusable primitives
-├── content/                 typed copy and Zod schemas
-├── lib/                     server and BFF core
-├── scripts/                 gates and tools
-├── tests/                   e2e, a11y, visual
-├── .agents/, .claude/            skills, rules and the review worker the CI review reads
-├── .github/workflows/
-├── docs/                    knowledge base and handbook
-└── ARCHITECTURE, STANDARDS, DECISIONS, AGENTS, REVIEW
-```
+The repository map is in [README.md](./README.md) and the verified directory tree in `ARCHITECTURE.md` section 4.
 
 ## Dependency graph (module-level)
 
@@ -125,18 +95,18 @@ flowchart LR
 
 The main dependency direction is `app → components → {content, design-system}` and `app/api → lib`.
 
-Contact submission persists a 90-day KV audit record before calling the shared delivery function. Only Resend acceptance returns 200. Provider failure or timeout returns `202 queued` after adding the id and retry counter to Redis. `ContactForm` distinguishes queued from delivered and reads structured error messages. A `CRON_SECRET` bearer protects the retry, which runs at 04:00 and 16:00 UTC while a message is under 24 hours old (the provider idempotency window), at most 3 times. Removing an outbox entry leaves the audit record intact; a delivery failure that cannot be queued (full or failing outbox) deletes the record, since nothing will retry it; contact logs contain only request and message ids.
+The contact flow, its retry and its failure modes are in `ARCHITECTURE.md` section 7.
 
 ## Build system
 
 - **Bundler:** Turbopack (Next 16). MDX compiled via `@next/mdx`, with local remark wrapper paths and the `rehype-pretty-code` package configured as string-tuples.
 - **Type check:** `pnpm typecheck` runs `tsgo` (the native TypeScript compiler preview); `typescript` itself stays on 6.x for the mutation runner.
-- **Install-time patch and scripts:** `patches/next@16.5.0.patch` (registered in `package.json` `pnpm.patchedDependencies`, pinned by a hash in the lockfile) replaces Next's two legacy polyfill bundles with a one-line comment on every install. The `browserslist` floor (Chrome 93, Safari 15.4) never needs them. Left in place, the nomodule bundle alone adds 39.6KB gzip to `bundle-check` and pushes it past 220KB, and the inlined module polyfills trip the Lighthouse Performance legacy JavaScript insight; Best Practices scores 1.00 either way. `scripts/__tests__/next-polyfill-patch.test.ts` fails when the patch does not match the installed Next version or Next stops loading those files. `prepare` installs the Husky hooks and skips CI and Vercel.
+- **Install-time patch:** `patches/next@<version>.patch` (registered in `package.json` `pnpm.patchedDependencies`) replaces Next's two legacy polyfill bundles with a one-line comment on every install, because the `browserslist` floor (Chrome 93, Safari 15.4) never needs them. `scripts/__tests__/next-polyfill-patch.test.ts` fails when the patch no longer matches the installed Next. `prepare` installs the Husky hooks and skips CI and Vercel.
 - **Rendering:** `cacheComponents: true` enables PPR / dynamicIO. `trailingSlash: false` is explicit.
 - **Scripts (`tsx`-run):** content validation, static gates, PR checks, the AI eval harness, and the design-system changelog generator. See doc 07.
 - **CSS:** Tailwind v4 via the single `@tailwindcss/postcss` plugin; no Style Dictionary, no CSS modules. Tokens are `@theme` custom properties (doc 04).
 
-## Key load-bearing files (read these first)
+## Key files
 
 | File                                      | Why it matters                                                                                                               |
 | ----------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------- |

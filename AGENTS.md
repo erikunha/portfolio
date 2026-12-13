@@ -15,7 +15,7 @@ The homepage composes terminal-module sections plus a footer. `/summary`, `/cv`,
 It is a reference system: every architectural decision, budget, a11y guarantee, token, CI gate and
 lint rule must hold up as something another team could adopt verbatim. Cross-cutting concerns beat
 local optimization. Performance, WCAG 2.2 AA and security apply to every change, not as later phases.
-"It is only one consumer" is not a YAGNI argument here. Read `ARCHITECTURE.md` section 16 before
+"It is only one consumer" is not a YAGNI argument here. Read `ARCHITECTURE.md` before
 proposing infrastructure changes, and if a request conflicts with a budget or gate, say so before complying.
 
 ## Commands
@@ -70,12 +70,12 @@ proposing infrastructure changes, and if a request conflicts with a budget or ga
 
 Lighthouse (`lighthouserc.json`, `lighthouserc.mobile.json`), `pnpm route-js-check` and axe enforce the budgets. `__tests__/lighthouse-budgets.test.ts` fails when a Lighthouse assertion is lowered, warned or turned off. The Lighthouse INP audit is off; the only INP guard is the shell input keystroke check in `tests/e2e/cross-cutting.spec.ts` (Chromium). Never disable a gate to merge.
 
-`route-js-check` caps first-load JS per route at 165.4KB gzipped and reports the app-owned part (total minus the measured 132.6KB framework floor, so 32.8KB of headroom). `bundle-check` sums the exact gzip bytes of every client chunk (copies included, no per-chunk rounding) against 220KB, exits 2 on an empty chunk directory, and cannot see a per-route regression. A framework bump moves the floor: re-measure it and change floor and total together (`DECISIONS.md` 2026-11-08).
+The per-route and global JS numbers and the framework floor are in `ARCHITECTURE.md` section 3. `bundle-check` cannot see a per-route regression, and a framework bump moves the floor: re-measure it and change floor and total together (`DECISIONS.md` 2026-11-08).
 
 ## Rendering model
 
 - Default is React Server Components with static generation; static sections ship zero JS.
-- Client islands by exception: the app shell and its navigation chrome (topbar, status bar, mobile title bar, dock, section drawer, position meter), the hero boot and system-failure animations, the interactive shell, the contact form and timezone panel, the DAW mixer controls, the role and tagline typewriters, scroll type reveal and Matrix Rain with the CRT overlay (`GlobalMotion`), the footer counters, error boundaries, the to-top button, the render-nothing vitals reporter (`VitalsReporter`, loads after idle), and the design-system sidebar. A `'use client'` file is named `*.client.ts(x)` or lives under a `client/` directory; Next's `error.tsx` and `global-error.tsx` are the exceptions (`pnpm check:client-naming`).
+- Client islands by exception (the list is in `ARCHITECTURE.md` section 3). A `'use client'` file is named `*.client.ts(x)` or lives under a `client/` directory; Next's `error.tsx` and `global-error.tsx` are the exceptions (`pnpm check:client-naming`).
 - Hero identity is static server-rendered text; only the About role word animates.
 - The hero boot loop mutates `textContent` through refs, never per-keystroke `useState`: per-state re-renders tank INP (`components/client/HeroBootAnimation/HeroBootAnimation.test.tsx`). The shell's streaming answer renders through React with rAF-coalesced state (`STANDARDS.md` chapter 1).
 
