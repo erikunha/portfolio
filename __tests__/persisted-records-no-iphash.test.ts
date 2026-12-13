@@ -12,7 +12,8 @@ const streamTextMock = vi.hoisted(() => vi.fn());
 const redisSet = vi.hoisted(() => vi.fn(async (..._args: unknown[]) => 'OK'));
 const redisGet = vi.hoisted(() => vi.fn());
 const redisDel = vi.hoisted(() => vi.fn(async () => 1));
-const zcard = vi.hoisted(() => vi.fn(async () => 0));
+const OUTBOX_ADMITTED = 1;
+const admit = vi.hoisted(() => vi.fn(async () => 1));
 const tx = vi.hoisted(() => ({
   set: vi.fn(),
   sadd: vi.fn(),
@@ -34,7 +35,7 @@ vi.mock('@/lib/redis', () => ({
     set: redisSet,
     get: redisGet,
     del: redisDel,
-    zcard,
+    eval: admit,
     multi: () => tx,
   })),
 }));
@@ -89,13 +90,13 @@ function contactRequest(): NextRequest {
 
 describe('persisted records hold no IP hash', () => {
   beforeEach(() => {
-    process.env.ASK_ENABLED = 'true';
+    vi.stubEnv('ASK_ENABLED', 'true');
     vi.resetModules();
     vi.clearAllMocks();
     vi.stubEnv('RESEND_API_KEY', 'test-key');
     redisSet.mockResolvedValue('OK');
     redisDel.mockResolvedValue(1);
-    zcard.mockResolvedValue(0);
+    admit.mockResolvedValue(OUTBOX_ADMITTED);
     tx.exec.mockResolvedValue(['OK', 1, 1]);
     send.mockResolvedValue({ data: { id: 'accepted' }, error: null });
     streamTextMock.mockReturnValue({

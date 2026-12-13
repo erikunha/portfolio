@@ -18,6 +18,7 @@ import {
   readLockfile,
   readPnpmVersion,
 } from './ci-full-linux';
+import type { Workflow } from './ci-workflow';
 import { verifyLeaves } from './verify';
 
 export interface StageContext {
@@ -81,6 +82,8 @@ const COMPONENTS_SUFFIX = '-components';
 const PAGE_SPECS = 'tests/e2e/';
 const VISUAL_SPEC = 'tests/visual/visual.spec.ts';
 const A11Y_SPECS = 'tests/a11y';
+const PERFORMANCE_DESKTOP_JOB = 'performance-desktop';
+const PERFORMANCE_MOBILE_JOB = 'performance-mobile';
 const DESIGN_SYSTEM_SPEC = 'tests/e2e/design-system-components.spec.ts';
 const GITLEAKS_FIXTURE_SCRIPT = 'scripts/gates/check-gitleaks-fixture.ts';
 const GITLEAKS_HISTORY = '--full-history HEAD';
@@ -203,10 +206,16 @@ const e2eMirror = (project: string): string =>
     ? `pnpm playwright test --project=${project}`
     : `pnpm playwright test --project=${project} ${PAGE_SPECS}`;
 
-const lighthouse = (id: string, title: string, configFile: string, mirror: string): Stage => ({
+const lighthouse = (
+  id: string,
+  title: string,
+  job: string,
+  configFile: string,
+  mirror: string,
+): Stage => ({
   id,
   title,
-  jobs: ['performance'],
+  jobs: [job],
   mirrors: [mirror],
   steps: [],
   server: true,
@@ -340,7 +349,7 @@ export const STAGES: readonly Stage[] = [
   playwright(
     'a11y',
     'Accessibility scan (tests/a11y)',
-    ['performance'],
+    [PERFORMANCE_MOBILE_JOB],
     `pnpm playwright test ${A11Y_SPECS}`,
   ),
   ...E2E_PROJECTS.map((project) =>
@@ -369,8 +378,20 @@ export const STAGES: readonly Stage[] = [
     ),
     mirrors: [],
   }),
-  lighthouse('lhci-desktop', 'Lighthouse desktop', 'lighthouserc.json', 'pnpm lhci'),
-  lighthouse('lhci-mobile', 'Lighthouse mobile', 'lighthouserc.mobile.json', 'pnpm lhci:mobile'),
+  lighthouse(
+    'lhci-desktop',
+    'Lighthouse desktop',
+    PERFORMANCE_DESKTOP_JOB,
+    'lighthouserc.json',
+    'pnpm lhci',
+  ),
+  lighthouse(
+    'lhci-mobile',
+    'Lighthouse mobile',
+    PERFORMANCE_MOBILE_JOB,
+    'lighthouserc.mobile.json',
+    'pnpm lhci:mobile',
+  ),
 ];
 
 export const LINUX_GATE_SPECS: readonly string[] = [
@@ -469,6 +490,12 @@ export const NOT_RUN: readonly Exclusion[] = [
     reason: 'aggregates the results of the other jobs; ci:full reports them itself',
   },
   {
+    id: 'performance',
+    job: 'performance',
+    reason:
+      'aggregates the two performance legs; ci:full runs each leg as its own stage, so the verdict comes from the stage table',
+  },
+  {
     id: 'ai-eval',
     reason:
       'ai-eval.yml spends model gateway credits for an open PR labelled ai-eval, once per LLM content',
@@ -481,6 +508,12 @@ export const NOT_RUN: readonly Exclusion[] = [
     id: 'detect-changes',
     job: 'detect-changes',
     reason: 'decides which jobs a PR runs; ci:full runs every stage whatever changed',
+  },
+  {
+    id: 'contact-redis',
+    job: 'contact-redis',
+    reason:
+      'needs a disposable Redis 7; start redis:7-alpine on 6379:6379 and run pnpm test:redis with REDIS_TEST_URL pointing at it',
   },
   {
     id: 'dependency-review',
@@ -504,6 +537,30 @@ export const NOT_RUN: readonly Exclusion[] = [
       'the scan is report-only in CI; pnpm lint:semgrep runs it on request. The blocking self-test and false-positive baseline have their own stages',
   },
 ];
+
+export function serviceDriftProblems(
+  workflow: Workflow,
+  notRun: readonly Exclusion[] = NOT_RUN,
+): string[] {
+  return Object.values(workflow.jobs).flatMap((job) => {
+    const services = Object.entries(job.services);
+    if (services.length === 0) return [];
+    const declared = notRun.find((entry) => entry.job === job.id);
+    if (declared === undefined) {
+      return [
+        `${job.id} starts services (${services.map(([name]) => name).join(', ')}) that ci:full neither runs nor declares not-run`,
+      ];
+    }
+    return services.flatMap(([name, service]) =>
+      [service.image, ...service.ports]
+        .filter((value) => !declared.reason.includes(value))
+        .map(
+          (value) =>
+            `${job.id} service ${name} uses ${value} but the not-run reason of ${declared.id} does not name it`,
+        ),
+    );
+  });
+}
 
 export const UNMIRRORED_CI_STEPS: ReadonlyMap<string, string> = new Map([
   ['Install', 'the local checkout already has its dependencies installed'],

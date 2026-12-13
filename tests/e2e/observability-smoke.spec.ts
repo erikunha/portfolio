@@ -1,6 +1,13 @@
 import { type APIResponse, expect, test } from './_helpers/test';
 
 const SYNTHETIC_REQUEST_ID = '00000000-0000-4000-8000-000000000000';
+const STATUS_OK = 200;
+const STATUS_TOO_MANY = 429;
+const STATUS_UNAVAILABLE = 503;
+const HEALTH_BY_STATUS: Record<number, string> = {
+  [STATUS_OK]: 'ok',
+  [STATUS_UNAVAILABLE]: 'degraded',
+};
 
 async function readMcpMessage(res: APIResponse): Promise<Record<string, unknown>> {
   const contentType = res.headers()['content-type'] ?? '';
@@ -12,6 +19,16 @@ async function readMcpMessage(res: APIResponse): Promise<Record<string, unknown>
     .find((line) => line.startsWith('data:') && line.slice('data:'.length).trim());
   if (!dataLine) throw new Error(`no SSE data: line in /api/mcp response: ${JSON.stringify(body)}`);
   return JSON.parse(dataLine.slice('data:'.length).trim());
+}
+
+async function skipWhenRateLimited(res: APIResponse): Promise<void> {
+  if (res.status() !== STATUS_TOO_MANY) return;
+  expect(await res.json()).toMatchObject({ ok: false, error: { code: 'rate_limited' } });
+  if (process.env.CI) throw new Error('Rate-limit hit in CI, check window configuration');
+  test.skip(
+    true,
+    'the forget limiter is engaged on this server; rerun after its window. The 429 contract is asserted in __tests__/forget-contract.test.ts',
+  );
 }
 
 test.describe('observability smoke', { tag: '@cross-browser' }, () => {
@@ -51,12 +68,8 @@ test.describe('observability smoke', { tag: '@cross-browser' }, () => {
     const res = await request.post('/api/log/forget', {
       data: { requestId: SYNTHETIC_REQUEST_ID },
     });
-    const status = res.status();
-    if (status === 429) {
-      if (process.env.CI) throw new Error('Rate-limit hit in CI, check window configuration');
-      return;
-    }
-    expect(status).toBe(200);
+    await skipWhenRateLimited(res);
+    expect(res.status()).toBe(STATUS_OK);
     const body = await res.json();
     expect(body).toMatchObject({ ok: true });
     expect(typeof body.requestId).toBe('string');
@@ -69,21 +82,21 @@ test.describe('observability smoke', { tag: '@cross-browser' }, () => {
     const res = await request.post('/api/log/forget', {
       data: { requestId: 'not-a-uuid' },
     });
-    const status = res.status();
-    if (status === 429) {
-      if (process.env.CI) throw new Error('Rate-limit hit in CI, check window configuration');
-      return;
-    }
-    expect(status).toBe(400);
+    await skipWhenRateLimited(res);
+    expect(res.status()).toBe(400);
     const body = await res.json();
     expect(body).toMatchObject({ ok: false, error: { code: 'validation_failed' } });
   });
 
-  test('GET /api/healthz is reachable and returns valid JSON shape', async ({ request }) => {
+  test('GET /api/healthz answers 200 with ok or 503 with degraded, never a mixed pair, and is not cached', async ({
+    request,
+  }) => {
     const res = await request.get('/api/healthz');
-    expect([200, 503]).toContain(res.status());
     const body = (await res.json()) as { status: string; sha: string };
-    expect(['ok', 'degraded']).toContain(body.status);
+    expect(body.status, `healthz answered ${res.status()} with status ${body.status}`).toBe(
+      HEALTH_BY_STATUS[res.status()],
+    );
+    expect(res.headers()['cache-control']).toBe('no-store');
     expect(typeof body.sha).toBe('string');
     expect(body.sha.length).toBeGreaterThan(0);
     expect(body).not.toHaveProperty('psiLastRun');

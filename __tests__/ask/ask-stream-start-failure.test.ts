@@ -45,7 +45,7 @@ function request(): NextRequest {
 
 describe('/api/ask when the model call cannot start', () => {
   beforeEach(() => {
-    process.env.ASK_ENABLED = 'true';
+    vi.stubEnv('ASK_ENABLED', 'true');
     vi.resetModules();
     afterMock.mockReset();
     settleBudgetMock.mockClear();

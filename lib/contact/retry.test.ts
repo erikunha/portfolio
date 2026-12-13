@@ -22,6 +22,7 @@ function makeDeps(overrides: Partial<RetryDeps> = {}): RetryDeps {
     getMessage: vi.fn().mockResolvedValue(stored(FRESH_RECEIVED_AT)),
     getAttempts: vi.fn().mockResolvedValue(0),
     incrementAttempts: vi.fn().mockResolvedValue(1),
+    releaseAttempt: vi.fn().mockResolvedValue(true),
     removePending: vi.fn().mockResolvedValue(undefined),
     deliver: vi.fn().mockResolvedValue(true),
     log: { warn: vi.fn(), error: vi.fn() },

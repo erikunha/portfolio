@@ -8,7 +8,7 @@ const REPLY_WINDOW: Record<SiteLocale, string> = {
   [SITE_LOCALE.en]: 'within 48h',
   [SITE_LOCALE.pt]: 'em até 48h',
 };
-const RETRY_ATTEMPTS = 3;
+const RETRY_WINDOW_HOURS = 24;
 const ERIK_PLACE = 'São Paulo';
 
 const contactCopyFor = (locale: SiteLocale): ContactContent => {
@@ -25,8 +25,8 @@ const contactCopyFor = (locale: SiteLocale): ContactContent => {
     queued: {
       title: pt ? '~ salvo, entrega pendente' : '~ saved, delivery pending',
       message: pt
-        ? `Sua mensagem foi salva. A entrega por email falhou e é tentada de novo uma vez por dia, até ${RETRY_ATTEMPTS} vezes.`
-        : `Your message is stored. Email delivery failed and is retried once a day, up to ${RETRY_ATTEMPTS} times.`,
+        ? `Mensagem salva. Entrega pendente. As tentativas automáticas têm uma janela de ${RETRY_WINDOW_HOURS} horas.`
+        : `Message saved. Delivery is pending. Automatic retries are limited to the first ${RETRY_WINDOW_HOURS} hours.`,
       fasterLabel: pt ? 'Mais rápido:' : 'Faster:',
       linkLabel: pt ? 'mensagem no LinkedIn' : 'message on LinkedIn',
       linkGlyph: '↗',

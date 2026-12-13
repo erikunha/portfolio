@@ -1,4 +1,4 @@
-import { test as base } from '@playwright/test';
+import { type Browser, test as base } from '@playwright/test';
 import { createStallGuard } from './navigation-stall';
 import { stubVitalsBeacon } from './vitals-stub';
 
@@ -10,11 +10,29 @@ const guard = createStallGuard({
   now: () => Date.now(),
 });
 
-export const { guardBrowser, guardContext, guardNavigation } = guard;
+export const { guardContext, guardNavigation } = guard;
 
-export const test = base.extend(guard.fixtures).extend({
-  context: async ({ context }, use) => {
+const isolatedBrowsers = new WeakSet<Browser>();
+
+export function guardBrowser(browser: Browser): Browser {
+  guard.guardBrowser(browser);
+  if (isolatedBrowsers.has(browser)) return browser;
+  isolatedBrowsers.add(browser);
+  const newContext = browser.newContext.bind(browser);
+  browser.newContext = async (options) => {
+    const context = await newContext(options);
     await stubVitalsBeacon(context);
-    await use(context);
-  },
+    return context;
+  };
+  return browser;
+}
+
+type Use<T> = (value: T) => Promise<void>;
+const isolateWorkerBrowser = async ({ browser }: { browser: Browser }, use: Use<Browser>) =>
+  use(guardBrowser(browser));
+const workerScope: { scope: 'worker' } = { scope: 'worker' };
+
+export const test = base.extend({
+  ...guard.fixtures,
+  browser: [isolateWorkerBrowser, workerScope] as [typeof isolateWorkerBrowser, typeof workerScope],
 });

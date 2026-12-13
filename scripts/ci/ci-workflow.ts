@@ -24,9 +24,14 @@ export interface JobContainer {
   options?: string;
 }
 
+export interface JobService extends JobContainer {
+  ports: string[];
+}
+
 export interface WorkflowJob {
   id: string;
   container?: JobContainer;
+  services: Record<string, JobService>;
   needs: string[];
   if?: string;
   matrixProjects: string[];
@@ -103,6 +108,7 @@ interface RawDefaults {
 
 interface RawJob {
   container?: string | { image?: unknown; options?: unknown };
+  services?: Record<string, { image?: unknown; options?: unknown; ports?: unknown }>;
   needs?: string | string[];
   if?: string | boolean;
   strategy?: { matrix?: Record<string, unknown> };
@@ -127,8 +133,10 @@ const JOB_KEYS = [
   'outputs',
   'defaults',
   'container',
+  'services',
 ];
 const CONTAINER_KEYS = ['image', 'options'];
+const SERVICE_KEYS = ['image', 'options', 'ports'];
 const STRATEGY_KEYS = ['matrix', 'fail-fast'];
 const STEP_KEYS = [
   'id',
@@ -180,6 +188,26 @@ function jobContainer(id: string, raw: RawJob['container']): JobContainer | unde
     image: raw.image,
     ...(raw.options === undefined ? {} : { options: String(raw.options) }),
   };
+}
+
+function jobServices(id: string, raw: RawJob['services']): Record<string, JobService> {
+  const services: Record<string, JobService> = {};
+  for (const [name, service] of Object.entries(raw ?? {})) {
+    const scope = `job ${id} service ${name}`;
+    allowKeys(scope, service, SERVICE_KEYS);
+    if (typeof service?.image !== 'string' || service.image.length === 0) {
+      throw new UnsupportedWorkflowError(`${scope}: "image" must be a string`);
+    }
+    if (service.ports !== undefined && !Array.isArray(service.ports)) {
+      throw new UnsupportedWorkflowError(`${scope}: "ports" must be a list`);
+    }
+    services[name] = {
+      image: service.image,
+      ports: (service.ports ?? []).map(String),
+      ...(service.options === undefined ? {} : { options: String(service.options) }),
+    };
+  }
+  return services;
 }
 
 function continueOnError(scope: string, value: unknown): boolean {
@@ -314,6 +342,7 @@ export function parseWorkflow(text: string, loadAction: ActionLoader = readLocal
     jobs[id] = {
       id,
       ...(container === undefined ? {} : { container }),
+      services: jobServices(id, raw.services),
       needs: raw.needs === undefined ? [] : [raw.needs].flat(),
       ...(raw.if === undefined ? {} : { if: String(raw.if) }),
       matrixProjects: matrix.projects,

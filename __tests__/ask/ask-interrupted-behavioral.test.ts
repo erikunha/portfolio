@@ -48,7 +48,7 @@ vi.mock('@/lib/log', async () => (await import('../helpers/ask-route')).logModul
 
 describe('/api/ask when the provider reports the stream as interrupted', () => {
   beforeEach(() => {
-    process.env.ASK_ENABLED = 'true';
+    vi.stubEnv('ASK_ENABLED', 'true');
     persistMock.mockClear();
   });
 

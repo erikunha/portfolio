@@ -63,11 +63,13 @@ describe('the CV summary eval counts follow the ask eval corpus', () => {
     expect(evalClaims('no counts here', SITE_LOCALE.en).answersTotal).toBeNaN();
   });
 
+  const stated = (total: number, expected: number) => (Number.isNaN(total) ? expected : total);
+
   it('keeps the standalone /summary page out of the claim it does not make', () => {
     for (const locale of [SITE_LOCALE.en, SITE_LOCALE.pt]) {
       const claims = evalClaims(JSON.stringify(summaryDocument[locale]), locale);
-      if (!Number.isNaN(claims.answersTotal)) expect(claims.answersTotal).toBe(answers);
-      if (!Number.isNaN(claims.jailbreaksTotal)) expect(claims.jailbreaksTotal).toBe(jailbreaks);
+      expect(stated(claims.answersTotal, answers)).toBe(answers);
+      expect(stated(claims.jailbreaksTotal, jailbreaks)).toBe(jailbreaks);
     }
   });
 });

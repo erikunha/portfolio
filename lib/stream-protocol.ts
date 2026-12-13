@@ -14,10 +14,19 @@ export type ParsedStreamChunk =
   | { ok: true; displayText: string }
   | { ok: false; displayText: string; errorMessage: string };
 
+function pendingMarkerLength(accumulated: string): number {
+  const longest = Math.min(accumulated.length, STREAM_ERR_SENTINEL.length - 1);
+  for (let length = longest; length > 0; length -= 1) {
+    if (accumulated.endsWith(STREAM_ERR_SENTINEL.slice(0, length))) return length;
+  }
+  return 0;
+}
+
 export function parseStreamChunk(accumulated: string): ParsedStreamChunk {
   const sentinelIdx = accumulated.indexOf(STREAM_ERR_SENTINEL);
   if (sentinelIdx === -1) {
-    return { ok: true, displayText: accumulated.trim() };
+    const settledLength = accumulated.length - pendingMarkerLength(accumulated);
+    return { ok: true, displayText: accumulated.slice(0, settledLength).trim() };
   }
   const displayText = accumulated.slice(0, sentinelIdx).trim();
   const rawError = accumulated.slice(sentinelIdx + STREAM_ERR_SENTINEL.length).trim();

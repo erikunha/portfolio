@@ -166,7 +166,7 @@ jobs:
           HEAD: ${{ github.event.pull_request.head.sha }}
         run: |
           changed=true
-          if git diff --quiet "$BASE...$HEAD" -- pnpm-lock.yaml stryker.config.mjs vitest.config.ts tests/mocks scripts/gates/check-mutation-kills.ts scripts/gates/stryker-canary.config.mjs 2>/dev/null; then
+          if git diff --quiet "$BASE...$HEAD" -- pnpm-lock.yaml stryker.config.mjs vitest.config.ts tests/mocks tests/global-tmpdir.ts lib/links/relative-time.ts lib/links/relative-time.test.ts scripts/gates/check-mutation-kills.ts scripts/gates/stryker-canary.config.mjs 2>/dev/null; then
             changed=false
           fi
           echo "changed=${changed}" >> "$GITHUB_OUTPUT"
@@ -186,6 +186,36 @@ jobs:
           name: coverage-report
           path: coverage/
           retention-days: 7
+
+  contact-redis:
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+    timeout-minutes: 8
+    concurrency:
+      group: contact-redis-${{ github.ref }}
+      cancel-in-progress: true
+    if: github.event_name != 'pull_request' || needs.detect-changes.outputs.contact == 'true'
+    needs: [detect-changes]
+    services:
+      redis:
+        image: redis:7-alpine
+        ports:
+          - 6379:6379
+        options: >-
+          --health-cmd "redis-cli ping"
+          --health-interval 2s
+          --health-timeout 2s
+          --health-retries 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - uses: ./.github/actions/setup
+
+      - name: Contact outbox scripts against Redis 7
+        env:
+          REDIS_TEST_URL: redis://127.0.0.1:6379
+        run: pnpm test:redis
 
   coverage-comment:
     runs-on: ubuntu-24.04
@@ -362,14 +392,14 @@ jobs:
         with:
           subject-path: .next/build-subjects.sha256
 
-  performance:
+  performance-desktop:
     runs-on: ubuntu-24.04
     permissions:
       contents: read
       statuses: write
     timeout-minutes: 35
     concurrency:
-      group: perf-${{ github.ref }}
+      group: perf-desktop-${{ github.ref }}
       cancel-in-progress: true
     if: github.event_name != 'pull_request' || needs.detect-changes.outputs.app == 'true'
     needs: [build, detect-changes]
@@ -377,6 +407,51 @@ jobs:
       LHCI_BUILD_CONTEXT__EXTERNAL_BUILD_URL: ${{ github.event.pull_request.html_url || github.event.head_commit.url }}
       LHCI_GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
       LHCI_BUILD_CONTEXT__CURRENT_HASH: ${{ github.event.pull_request.head.sha || github.sha }}
+      LHCI_GITHUB_STATUS_CONTEXT_SUFFIX: -desktop
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - uses: ./.github/actions/setup
+
+      - name: Download build artifact
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: next-build
+          path: .next/
+
+      - name: Start preview server
+        run: pnpm start > /tmp/server-perf-desktop.log 2>&1 &
+        env:
+          DEPLOY_SALT: ci-build-salt
+          E2E_LINKS_FEED_FIXTURE: tests/e2e/fixtures/links-feed.json
+
+      - name: Wait for server
+        run: |
+          pnpm exec wait-on http://localhost:3000 --timeout 30000 || {
+            echo "Server failed to start. Log output:"
+            cat /tmp/server-perf-desktop.log
+            exit 1
+          }
+
+      - name: Lighthouse CI (desktop)
+        run: pnpm lhci
+
+  performance-mobile:
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+      statuses: write
+    timeout-minutes: 35
+    concurrency:
+      group: perf-mobile-${{ github.ref }}
+      cancel-in-progress: true
+    if: github.event_name != 'pull_request' || needs.detect-changes.outputs.app == 'true'
+    needs: [build, detect-changes]
+    env:
+      LHCI_BUILD_CONTEXT__EXTERNAL_BUILD_URL: ${{ github.event.pull_request.html_url || github.event.head_commit.url }}
+      LHCI_GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      LHCI_BUILD_CONTEXT__CURRENT_HASH: ${{ github.event.pull_request.head.sha || github.sha }}
+      LHCI_GITHUB_STATUS_CONTEXT_SUFFIX: -mobile
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
@@ -415,7 +490,7 @@ jobs:
         run: node scripts/ci/install-playwright-browsers.ts chromium
 
       - name: Start preview server
-        run: pnpm start > /tmp/server-perf.log 2>&1 &
+        run: pnpm start > /tmp/server-perf-mobile.log 2>&1 &
         env:
           DEPLOY_SALT: ci-build-salt
           E2E_LINKS_FEED_FIXTURE: tests/e2e/fixtures/links-feed.json
@@ -424,18 +499,41 @@ jobs:
         run: |
           pnpm exec wait-on http://localhost:3000 --timeout 30000 || {
             echo "Server failed to start. Log output:"
-            cat /tmp/server-perf.log
+            cat /tmp/server-perf-mobile.log
             exit 1
           }
-
-      - name: Lighthouse CI (desktop)
-        run: pnpm lhci
 
       - name: Lighthouse CI (mobile)
         run: pnpm lhci:mobile
 
       - name: axe-core a11y scan
         run: pnpm playwright test tests/a11y
+
+  performance:
+    runs-on: ubuntu-24.04
+    permissions: {}
+    timeout-minutes: 5
+    if: always() && (github.event_name != 'pull_request' || needs.detect-changes.outputs.app == 'true')
+    needs: [detect-changes, performance-desktop, performance-mobile]
+    steps:
+      - name: Require both performance legs to succeed
+        env:
+          NEEDS_JSON: ${{ toJSON(needs) }}
+        run: |
+          node -e '
+            const LEGS = ["performance-desktop", "performance-mobile"];
+            const needs = JSON.parse(process.env.NEEDS_JSON);
+            const problems = LEGS.flatMap((leg) => {
+              const result = Object.hasOwn(needs, leg) ? (needs[leg]?.result ?? "missing") : "missing";
+              console.log(leg + ": " + result);
+              return result === "success" ? [] : [leg + " is " + result + ", and both performance legs must succeed"];
+            });
+            if (problems.length > 0) {
+              for (const problem of problems) console.error("performance: blocking: " + problem);
+              process.exit(1);
+            }
+            console.log("performance: both legs succeeded");
+          '
 
   e2e-functional:
     runs-on: ubuntu-24.04
@@ -503,6 +601,7 @@ jobs:
       ai: ${{ steps.check.outputs.ai }}
       app: ${{ steps.check.outputs.app }}
       ui: ${{ steps.check.outputs.ui }}
+      contact: ${{ steps.check.outputs.contact }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -598,11 +697,14 @@ jobs:
         quality-fast,
         typecheck,
         test,
+        contact-redis,
         dependency-review,
         coverage-comment,
         build,
         attest-build,
         performance,
+        performance-desktop,
+        performance-mobile,
         e2e-functional,
         e2e-visual-chromium,
         semgrep,
@@ -612,22 +714,64 @@ jobs:
       - name: Gate on upstream job results
         env:
           NEEDS_JSON: ${{ toJSON(needs) }}
+          EVENT_NAME: ${{ github.event_name }}
+          GIT_REF: ${{ github.ref }}
+          HEAD_REPOSITORY: ${{ github.event.pull_request.head.repo.full_name }}
+          REPOSITORY: ${{ github.repository }}
         run: |
           node -e '
-            const PASSING_RESULTS = new Set(["success", "skipped"]);
-            const ALWAYS_RUN = new Set(["detect-changes", "quality-fast", "typecheck", "test", "build", "semgrep", "gitleaks"]);
+            const PULL_REQUEST = "pull_request";
+            const EVENTS = new Set([PULL_REQUEST, "push", "workflow_dispatch"]);
+            const FLAGS = new Set(["true", "false"]);
+            const MAIN_REF = "refs/heads/main";
             const needs = JSON.parse(process.env.NEEDS_JSON);
-            const bad = Object.entries(needs).filter(([job, n]) =>
-              ALWAYS_RUN.has(job) ? n.result !== "success" : !PASSING_RESULTS.has(n.result),
-            );
-            for (const [job, n] of Object.entries(needs)) {
-              console.log(job + ": " + n.result);
+            const event = process.env.EVENT_NAME;
+            const problems = [];
+            if (!EVENTS.has(event)) problems.push("event " + JSON.stringify(event ?? "") + " has no policy");
+            const pullRequest = event === PULL_REQUEST;
+            const flag = (name) => {
+              const value = needs["detect-changes"]?.outputs?.[name];
+              if (FLAGS.has(value)) return value === "true";
+              problems.push("detect-changes output " + name + " is " + JSON.stringify(value ?? null) + ", expected true or false");
+              return true;
+            };
+            const app = !pullRequest || flag("app");
+            const ui = !pullRequest || flag("ui");
+            const contact = !pullRequest || flag("contact");
+            const repository = process.env.REPOSITORY ?? "";
+            const sameRepository = pullRequest && repository !== "" && process.env.HEAD_REPOSITORY === repository;
+            const required = {
+              "detect-changes": true,
+              "quality-fast": true,
+              typecheck: true,
+              test: true,
+              build: true,
+              semgrep: true,
+              gitleaks: true,
+              "dependency-review": pullRequest,
+              "coverage-comment": sameRepository,
+              "attest-build": process.env.GIT_REF === MAIN_REF,
+              performance: app,
+              "performance-desktop": app,
+              "performance-mobile": app,
+              "e2e-functional": app,
+              "e2e-visual-chromium": ui,
+              "contact-redis": contact,
+            };
+            for (const [job, mustSucceed] of Object.entries(required)) {
+              const result = Object.hasOwn(needs, job) ? (needs[job]?.result ?? "missing") : "missing";
+              console.log(job + ": " + result + (mustSucceed ? " (required)" : " (success or skipped)"));
+              if (result === "success" || (result === "skipped" && !mustSucceed)) continue;
+              problems.push(job + " is " + result + (mustSucceed ? ", and this run requires it to succeed" : ", and only success or skipped is accepted"));
             }
-            if (bad.length > 0) {
-              console.error("ci-gate: blocking on " + bad.map(([job]) => job).join(", "));
+            for (const job of Object.keys(needs)) {
+              if (!Object.hasOwn(required, job)) problems.push(job + " is in needs but has no policy");
+            }
+            if (problems.length > 0) {
+              for (const problem of problems) console.error("ci-gate: blocking: " + problem);
               process.exit(1);
             }
-            console.log("ci-gate: every always-run job succeeded and the rest succeeded or were path-skipped");
+            console.log("ci-gate: every job this " + event + " run requires succeeded, and every other job succeeded or was skipped by its condition");
           '
 
   semgrep:

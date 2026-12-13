@@ -948,6 +948,15 @@
     letter-spacing: normal;
   }
 
+  .ctz-propose[aria-disabled="true"] {
+    opacity: 1;
+    cursor: wait;
+  }
+
+  .ctz-propose[aria-disabled="true"]:hover {
+    box-shadow: none;
+  }
+
   .ctz-overlap {
     padding-top: var(--spacing-3);
     border-top: var(--border-width) dashed var(--color-border-strong);

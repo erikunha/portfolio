@@ -13,6 +13,12 @@ export function lastLineOrphansIn(
       const found: LineWordFinding[] = [];
       const range = document.createRange();
       const elements = [...document.querySelectorAll(String(target))];
+      if (elements.length === 0) {
+        throw new Error(
+          `${String(target)} matched no element: the orphan check has nothing to read`,
+        );
+      }
+      let measured = 0;
       for (const element of elements) {
         const pieces: Piece[] = [];
         const walker = document.createTreeWalker(element, NodeFilter.SHOW_TEXT);
@@ -29,6 +35,7 @@ export function lastLineOrphansIn(
             if (tops.length > 0) pieces.push({ token: match[0], tops });
           }
         }
+        measured += pieces.length;
         if (pieces.length < 2) continue;
         const lines = new Set(pieces.flatMap((piece) => piece.tops));
         if (lines.size < 2) continue;
@@ -45,6 +52,9 @@ export function lastLineOrphansIn(
               .slice(0, 80),
           });
         }
+      }
+      if (measured === 0) {
+        throw new Error(`${String(target)} holds no word to measure`);
       }
       return found;
     },

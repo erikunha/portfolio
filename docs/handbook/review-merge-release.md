@@ -125,4 +125,4 @@ None of these gates a PR (`ci-gate` waits only on the jobs in `ci.yml`). Job-lev
 
 ## Docs-only changes
 
-Run `pnpm ci:local`. CI still builds and still runs the bundle, route-JS, critical-bytes and flight payload gates, because `build` always runs. Only `performance`, `e2e-functional` and `e2e-visual-chromium` skip, and the paid eval is a separate workflow; they use `scripts/ci/detect-changes.ts` and `scripts/ci/detect-changes-paths.ts` for classification. MDX under `app/` is part of that app surface.
+Run `pnpm ci:local`. CI still builds and still runs the bundle, route-JS, critical-bytes and flight payload gates, because `build` always runs. Only `performance` (with its two legs), `e2e-functional` and `e2e-visual-chromium` skip, and the paid eval is a separate workflow; they use `scripts/ci/detect-changes.ts` and `scripts/ci/detect-changes-paths.ts` for classification. MDX under `app/` is part of that app surface.

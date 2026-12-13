@@ -81,13 +81,13 @@ const installingJobs = Object.entries(workflow.jobs).filter(([, job]) =>
 );
 
 const clone = (job: Job): Job => structuredClone(job);
-const e2e = workflow.jobs.performance as Job;
+const e2e = workflow.jobs['performance-mobile'] as Job;
 const cacheOf = (job: Job): Step => (job.steps ?? []).find(isBrowserCache) as Step;
 const installOf = (job: Job): Step => (job.steps ?? []).find(isInstall) as Step;
 
 describe('ci.yml keeps the browser cache small and per browser', () => {
   it('finds every job that installs browsers', () => {
-    expect(installingJobs.map(([id]) => id).sort()).toEqual(['performance']);
+    expect(installingJobs.map(([id]) => id).sort()).toEqual(['performance-mobile']);
   });
 
   it.each(installingJobs)(

@@ -50,7 +50,7 @@ describe('/api/ask system prompt cache marker', () => {
   const gatewayBodies: { prompt: WireMessage[] }[] = [];
 
   beforeEach(() => {
-    process.env.ASK_ENABLED = 'true';
+    vi.stubEnv('ASK_ENABLED', 'true');
     process.env.AI_GATEWAY_API_KEY = 'test-gateway-key';
     streamTextCalls.length = 0;
     gatewayBodies.length = 0;

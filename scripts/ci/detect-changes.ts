@@ -1,7 +1,7 @@
 import { appendFileSync } from 'node:fs';
 import { gitText, showAtRef } from '../lib/git.ts';
 import { isMain } from '../lib/is-main.ts';
-import { AI_PATHS, APP_PATHS, UI_PATHS } from './detect-changes-paths.ts';
+import { AI_PATHS, APP_PATHS, CONTACT_PATHS, UI_PATHS } from './detect-changes-paths.ts';
 
 const PULL_REQUEST_EVENT = 'pull_request';
 const AI_DEPENDENCY_NAME = /^(ai|@ai-sdk\/.+|langfuse.*|@langfuse\/.+)$/;
@@ -22,12 +22,14 @@ export interface ChangeSignals {
   pkgRenderChanged: boolean;
   aiMajorChanged?: boolean;
   aiLockChanged?: boolean;
+  contactChanged?: boolean;
 }
 
 export interface Categories {
   ai: boolean;
   app: boolean;
   ui: boolean;
+  contact: boolean;
 }
 
 export function canonicalJSON(value: unknown): string {
@@ -61,11 +63,13 @@ export function computeCategories({
   pkgRenderChanged,
   aiMajorChanged,
   aiLockChanged,
+  contactChanged,
 }: ChangeSignals): Categories {
   return {
     ai: aiChanged || Boolean(aiMajorChanged) || Boolean(aiLockChanged),
     app: appChanged,
     ui: uiChanged || pkgRenderChanged,
+    contact: Boolean(contactChanged),
   };
 }
 
@@ -113,15 +117,15 @@ function aiLockAtRef(ref: string): string {
   return text === null ? ABSENT_SLICE : aiDependencyVersions(text).join(LINE_BREAK);
 }
 
-function writeOutputs({ ai, app, ui }: Categories): void {
+function writeOutputs({ ai, app, ui, contact }: Categories): void {
   const file = process.env.GITHUB_OUTPUT;
   if (!file) throw new Error('GITHUB_OUTPUT is not set');
-  appendFileSync(file, `ai=${ai}\napp=${app}\nui=${ui}\n`);
+  appendFileSync(file, `ai=${ai}\napp=${app}\nui=${ui}\ncontact=${contact}\n`);
 }
 
 function main(): void {
   if (process.env.EVENT_NAME !== PULL_REQUEST_EVENT) {
-    writeOutputs({ ai: true, app: true, ui: true });
+    writeOutputs({ ai: true, app: true, ui: true, contact: true });
     return;
   }
   const base = process.env.BASE_SHA;
@@ -130,6 +134,7 @@ function main(): void {
   const aiChanged = diffNonEmpty(base, head, AI_PATHS);
   const appChanged = diffNonEmpty(base, head, APP_PATHS);
   const uiChanged = diffNonEmpty(base, head, UI_PATHS);
+  const contactChanged = diffNonEmpty(base, head, CONTACT_PATHS);
   const pkgRenderChanged = renderSlice(base) !== renderSlice(head);
   const aiMajorChanged = aiMajorAtRef(base) !== aiMajorAtRef(head);
   const aiLockChanged = aiLockAtRef(base) !== aiLockAtRef(head);
@@ -141,6 +146,7 @@ function main(): void {
       pkgRenderChanged,
       aiMajorChanged,
       aiLockChanged,
+      contactChanged,
     }),
   );
 }

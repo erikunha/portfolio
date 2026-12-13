@@ -55,7 +55,7 @@ async function waitForAfterRegistration(): Promise<void> {
 
 describe('/api/ask budget settlement and log write', () => {
   beforeEach(() => {
-    process.env.ASK_ENABLED = 'true';
+    vi.stubEnv('ASK_ENABLED', 'true');
     vi.resetModules();
     afterMock.mockReset();
     streamTextMock.mockReset();

@@ -1,5 +1,6 @@
 import { SITE_LOCALE, type SiteLocale } from '../../content/site-locale';
 import { CORE_WIDTHS, horizontalOverflow, VIEWPORTS, WIDTH } from './_helpers/geometry';
+import { headerControls, headerReferenceProblems } from './_helpers/header-reference';
 import { gotoHydrated } from './_helpers/hydration';
 import { gotoSettled } from './_helpers/streamed';
 import { expect, type Page, test } from './_helpers/test';
@@ -28,29 +29,38 @@ const CONTENT_ROUTES = [
 ];
 const NOT_FOUND_ROUTES = ['/this-route-does-not-exist', '/pt/rota-que-nao-existe'];
 
-type RouteSpec = { path: string; status?: number };
+type LanguageHrefs = Partial<Record<SiteLocale, string>>;
+type RouteSpec = { path: string; languageHrefs: LanguageHrefs; status?: number };
+
+const HOME_LANGUAGE_HREFS: LanguageHrefs = {
+  [SITE_LOCALE.en]: '/',
+  [SITE_LOCALE.pt]: '/pt',
+};
 
 const GROUPS: ReadonlyArray<{ locale: SiteLocale; home: string; routes: RouteSpec[] }> = [
   {
     locale: SITE_LOCALE.en,
     home: '/',
     routes: [
-      { path: '/cv' },
-      { path: '/summary' },
-      { path: '/links/en' },
-      { path: '/design-system' },
-      { path: '/design-system/tokens' },
-      { path: '/this-route-does-not-exist', status: NOT_FOUND_STATUS },
+      { path: '/cv', languageHrefs: { en: '/cv', pt: '/pt/cv' } },
+      { path: '/summary', languageHrefs: { en: '/summary', pt: '/pt/summary' } },
+      { path: '/links/en', languageHrefs: { en: '/links/en', pt: '/links' } },
+      { path: '/design-system', languageHrefs: { en: '/design-system', pt: '/pt' } },
+      {
+        path: '/design-system/tokens',
+        languageHrefs: { en: '/design-system/tokens', pt: '/pt' },
+      },
+      { path: '/this-route-does-not-exist', languageHrefs: {}, status: NOT_FOUND_STATUS },
     ],
   },
   {
     locale: SITE_LOCALE.pt,
     home: '/pt',
     routes: [
-      { path: '/pt/cv' },
-      { path: '/pt/summary' },
-      { path: '/links' },
-      { path: '/pt/rota-que-nao-existe', status: NOT_FOUND_STATUS },
+      { path: '/pt/cv', languageHrefs: { en: '/cv', pt: '/pt/cv' } },
+      { path: '/pt/summary', languageHrefs: { en: '/summary', pt: '/pt/summary' } },
+      { path: '/links', languageHrefs: { en: '/links/en', pt: '/links' } },
+      { path: '/pt/rota-que-nao-existe', languageHrefs: {}, status: NOT_FOUND_STATUS },
     ],
   },
 ];
@@ -59,21 +69,6 @@ const VIEWPORT_CASES = [
   { name: 'desktop', size: DESKTOP },
   { name: 'phone', size: PHONE },
 ] as const;
-
-type Control = { tag: string; name: string; href: string | null };
-
-async function headerControls(page: Page): Promise<Control[]> {
-  return page
-    .getByRole('banner')
-    .locator('a, button')
-    .evaluateAll((nodes) =>
-      nodes.map((node) => ({
-        tag: node.tagName,
-        name: (node.getAttribute('aria-label') ?? node.textContent ?? '').trim(),
-        href: node.closest('[data-lang-switch]') ? null : node.getAttribute('href'),
-      })),
-    );
-}
 
 async function headerBox(page: Page) {
   const box = await page.getByRole('banner').boundingBox();
@@ -102,12 +97,20 @@ for (const { locale, home, routes } of GROUPS) {
     test.describe(`${locale} header at ${viewportName}`, { tag: '@cross-browser' }, () => {
       test.use({ viewport: size });
 
-      for (const { path, status } of routes) {
+      for (const { path, status, languageHrefs } of routes) {
         test(`${path} renders the same header as ${home}`, async ({ page }) => {
           await gotoHydrated(page, home, `${BANNER} button`);
           const expectedControls = await headerControls(page);
           const expectedBox = await headerBox(page);
           expect(expectedControls.length, 'the home header lists its controls').toBeGreaterThan(2);
+          expect(
+            await headerReferenceProblems(page, {
+              locale,
+              languageHrefs: HOME_LANGUAGE_HREFS,
+              wide: viewportName === 'desktop',
+            }),
+            `${home} header against the controls the content declares`,
+          ).toEqual([]);
 
           const response = await gotoHydrated(page, path, `${BANNER} button`);
           if (status) expect(response?.status()).toBe(status);
@@ -127,6 +130,14 @@ for (const { locale, home, routes } of GROUPS) {
           expect(await headerBox(page), 'the bar sits where the home bar sits').toEqual(
             expectedBox,
           );
+          expect(
+            await headerReferenceProblems(page, {
+              locale,
+              languageHrefs,
+              wide: viewportName === 'desktop',
+            }),
+            `${path} header against the controls the content declares`,
+          ).toEqual([]);
         });
 
         test(`${path} opens the same drawer as ${home}, linking the home sections`, async ({

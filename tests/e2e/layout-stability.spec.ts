@@ -1,7 +1,15 @@
 import { heightOf, settleFrames, VIEWPORTS, WIDTH } from './_helpers/geometry';
 import { waitForHydration } from './_helpers/hydration';
+import { withContext } from './_helpers/manual-context';
 import { freezeMotion } from './_helpers/motion';
-import { type Browser, type BrowserContextOptions, expect, type Page, test } from './_helpers/test';
+import {
+  type Browser,
+  type BrowserContext,
+  type BrowserContextOptions,
+  expect,
+  type Page,
+  test,
+} from './_helpers/test';
 
 const { PHONE, TABLET, DESKTOP } = VIEWPORTS;
 const SUBPIXEL_PX = 1;
@@ -23,8 +31,13 @@ const TIMEZONE_PANEL_VIEWPORTS = [
   DESKTOP,
 ] as const;
 
-function contextFor(browser: Browser, baseURL: string | undefined, options: BrowserContextOptions) {
-  return browser.newContext({ ...options, ...(baseURL ? { baseURL } : {}) });
+function inContext<T>(
+  browser: Browser,
+  baseURL: string | undefined,
+  options: BrowserContextOptions,
+  use: (context: BrowserContext) => Promise<T>,
+): Promise<T> {
+  return withContext(browser, { ...options, ...(baseURL ? { baseURL } : {}) }, use);
 }
 
 async function scrollToPanel(page: Page): Promise<void> {
@@ -92,20 +105,25 @@ test.describe('the measured section keeps its height when its data resolves', ()
       browser,
       baseURL,
     }) => {
-      const fallback = await contextFor(browser, baseURL, { viewport, javaScriptEnabled: false });
-      const fallbackPage = await fallback.newPage();
-      await fallbackPage.goto('/');
-      const loading = await heightOf(fallbackPage, '#sec-live-metrics');
-      await fallback.close();
+      const loading = await inContext(
+        browser,
+        baseURL,
+        { viewport, javaScriptEnabled: false },
+        async (fallback) => {
+          const fallbackPage = await fallback.newPage();
+          await fallbackPage.goto('/');
+          return heightOf(fallbackPage, '#sec-live-metrics');
+        },
+      );
 
-      const live = await contextFor(browser, baseURL, { viewport });
-      await freezeMotion(live);
-      const livePage = await live.newPage();
-      await livePage.goto('/');
-      await expect(livePage.locator(PENDING_DATA)).toHaveCount(0);
-      await settleFrames(livePage);
-      const resolved = await heightOf(livePage, '#sec-live-metrics');
-      await live.close();
+      const resolved = await inContext(browser, baseURL, { viewport }, async (live) => {
+        await freezeMotion(live);
+        const livePage = await live.newPage();
+        await livePage.goto('/');
+        await expect(livePage.locator(PENDING_DATA)).toHaveCount(0);
+        await settleFrames(livePage);
+        return heightOf(livePage, '#sec-live-metrics');
+      });
 
       expect(Math.abs(resolved - loading), `loading ${loading}, resolved ${resolved}`).toBeLessThan(
         SUBPIXEL_PX,
@@ -121,31 +139,32 @@ test.describe('the timezone panel keeps its height when the live panel mounts', 
         browser,
         baseURL,
       }) => {
-        const fallback = await contextFor(browser, baseURL, {
-          viewport,
-          locale,
-          timezoneId,
-          javaScriptEnabled: false,
-        });
-        const fallbackPage = await fallback.newPage();
-        await fallbackPage.goto(path);
-        const before = await heightOf(fallbackPage, '.ctz-host');
-        await fallback.close();
+        const before = await inContext(
+          browser,
+          baseURL,
+          { viewport, locale, timezoneId, javaScriptEnabled: false },
+          async (fallback) => {
+            const fallbackPage = await fallback.newPage();
+            await fallbackPage.goto(path);
+            return heightOf(fallbackPage, '.ctz-host');
+          },
+        );
 
-        const live = await contextFor(browser, baseURL, {
-          viewport,
-          locale,
-          timezoneId,
-        });
-        await freezeMotion(live);
-        const livePage = await live.newPage();
-        await livePage.clock.setFixedTime(FIXED_NOW);
-        await livePage.goto(path);
-        await scrollToPanel(livePage);
-        await expect(livePage.getByTestId('contact-timezone')).toBeVisible();
-        await settleFrames(livePage);
-        const after = await heightOf(livePage, '.ctz-host');
-        await live.close();
+        const after = await inContext(
+          browser,
+          baseURL,
+          { viewport, locale, timezoneId },
+          async (live) => {
+            await freezeMotion(live);
+            const livePage = await live.newPage();
+            await livePage.clock.setFixedTime(FIXED_NOW);
+            await livePage.goto(path);
+            await scrollToPanel(livePage);
+            await expect(livePage.getByTestId('contact-timezone')).toBeVisible();
+            await settleFrames(livePage);
+            return heightOf(livePage, '.ctz-host');
+          },
+        );
 
         expect(Math.abs(after - before), `static ${before}, live ${after}`).toBeLessThan(
           SUBPIXEL_PX,

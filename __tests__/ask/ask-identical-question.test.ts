@@ -38,7 +38,7 @@ function makeRequest(question: string): NextRequest {
 
 describe('/api/ask identical-question gate', () => {
   beforeEach(() => {
-    process.env.ASK_ENABLED = 'true';
+    vi.stubEnv('ASK_ENABLED', 'true');
     vi.resetModules();
     mockStreamText.mockReset();
     checkIdenticalQuestionMock.mockReset();

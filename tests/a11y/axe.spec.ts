@@ -1,13 +1,13 @@
 import AxeBuilder from '@axe-core/playwright';
 import { DS_ROUTES } from '@/app/(en)/design-system/_components/ds-nav';
 import { SITE_HTML_LANG, SITE_LOCALE } from '@/content/site-locale';
+import { AXE_PROFILE_TAGS } from '../e2e/_helpers/axe-profile';
 import { VIEWPORTS } from '../e2e/_helpers/geometry';
 import { openSectionMenu, waitForHydration } from '../e2e/_helpers/hydration';
 import { revealDeferredContent } from '../e2e/_helpers/snapshot';
 import { expect, test } from '../e2e/_helpers/test';
 
 const NARROW_VIEWPORT = VIEWPORTS.PHONE;
-const AXE_TAGS = ['wcag2a', 'wcag2aa', 'wcag21aa', 'wcag22aa'];
 const CRT_OVERLAYS =
   '[data-testid="crt-vignette"], [data-testid="crt-overlay"], [data-testid="crt-mask"], [data-testid="crt-noise"], [data-testid="crt-flicker"], [data-testid="crt-scan-beam"]';
 const COMBOBOX = '[data-testid="contact-timezone"] [role="combobox"]';
@@ -27,9 +27,7 @@ test.describe('axe-core a11y scan', () => {
   for (const route of SCANNED_ROUTES) {
     test(`${route} has no automatically detectable accessibility violations`, async ({ page }) => {
       await page.goto(route);
-      const results = await new AxeBuilder({ page })
-        .withTags(['wcag2a', 'wcag2aa', 'wcag21aa', 'wcag22aa'])
-        .analyze();
+      const results = await new AxeBuilder({ page }).withTags(AXE_PROFILE_TAGS).analyze();
       expect(results.violations).toEqual([]);
     });
   }
@@ -38,9 +36,7 @@ test.describe('axe-core a11y scan', () => {
     test(`${route} has no violations at 390`, async ({ page }) => {
       await page.setViewportSize(NARROW_VIEWPORT);
       await page.goto(route);
-      const results = await new AxeBuilder({ page })
-        .withTags(['wcag2a', 'wcag2aa', 'wcag21aa', 'wcag22aa'])
-        .analyze();
+      const results = await new AxeBuilder({ page }).withTags(AXE_PROFILE_TAGS).analyze();
       expect(results.violations).toEqual([]);
     });
   }
@@ -61,7 +57,7 @@ test.describe('axe-core a11y scan', () => {
     ).toEqual([]);
 
     const results = await new AxeBuilder({ page })
-      .withTags(['wcag2a', 'wcag2aa', 'wcag21aa', 'wcag22aa'])
+      .withTags(AXE_PROFILE_TAGS)
       .exclude(
         '[data-testid="crt-vignette"], [data-testid="crt-overlay"], [data-testid="crt-mask"], [data-testid="crt-noise"], [data-testid="crt-flicker"], [data-testid="crt-scan-beam"]',
       )
@@ -79,7 +75,7 @@ test.describe('axe-core a11y scan', () => {
     expect(lang).toBe(SITE_HTML_LANG[SITE_LOCALE.pt]);
 
     const results = await new AxeBuilder({ page })
-      .withTags(['wcag2a', 'wcag2aa', 'wcag21aa', 'wcag22aa'])
+      .withTags(AXE_PROFILE_TAGS)
       .exclude(
         '[data-testid="crt-vignette"], [data-testid="crt-overlay"], [data-testid="crt-mask"], [data-testid="crt-noise"], [data-testid="crt-flicker"], [data-testid="crt-scan-beam"]',
       )
@@ -93,9 +89,7 @@ test.describe('axe-core a11y scan', () => {
   }) => {
     for (const route of ['/pt/cv', '/pt/summary']) {
       await page.goto(route);
-      const results = await new AxeBuilder({ page })
-        .withTags(['wcag2a', 'wcag2aa', 'wcag21aa', 'wcag22aa'])
-        .analyze();
+      const results = await new AxeBuilder({ page }).withTags(AXE_PROFILE_TAGS).analyze();
       expect(results.violations, route).toEqual([]);
     }
   });
@@ -111,7 +105,7 @@ test.describe('axe-core a11y scan', () => {
 
     const results = await new AxeBuilder({ page })
       .include('[data-testid="contact-form"]')
-      .withTags(['wcag2a', 'wcag2aa', 'wcag22aa'])
+      .withTags(AXE_PROFILE_TAGS)
       .analyze();
 
     expect(results.violations).toEqual([]);
@@ -123,7 +117,7 @@ test.describe('axe-core a11y scan', () => {
     await page.waitForSelector('[role="log"]');
     await revealDeferredContent(page);
     const results = await new AxeBuilder({ page })
-      .withTags(AXE_TAGS)
+      .withTags(AXE_PROFILE_TAGS)
       .exclude(CRT_OVERLAYS)
       .analyze();
     expect(results.violations).toEqual([]);
@@ -135,7 +129,7 @@ test.describe('axe-core a11y scan', () => {
     await openSectionMenu(page);
     await expect(page.locator('.section-menu')).toHaveClass(/is-open/);
     const results = await new AxeBuilder({ page })
-      .withTags(AXE_TAGS)
+      .withTags(AXE_PROFILE_TAGS)
       .exclude(CRT_OVERLAYS)
       .analyze();
     expect(results.violations).toEqual([]);
@@ -151,7 +145,7 @@ test.describe('axe-core a11y scan', () => {
     await expect(page.locator('.contact-alert')).toBeVisible();
     const results = await new AxeBuilder({ page })
       .include(CONTACT_FORM)
-      .withTags(AXE_TAGS)
+      .withTags(AXE_PROFILE_TAGS)
       .analyze();
     expect(results.violations).toEqual([]);
   });
@@ -166,7 +160,7 @@ test.describe('axe-core a11y scan', () => {
     await expect(combobox).toHaveAttribute('aria-expanded', 'true');
     const results = await new AxeBuilder({ page })
       .include(TIMEZONE_PANEL)
-      .withTags(AXE_TAGS)
+      .withTags(AXE_PROFILE_TAGS)
       .analyze();
     expect(results.violations).toEqual([]);
   });
@@ -177,7 +171,7 @@ test.describe('axe-core a11y scan', () => {
     await expect(page.locator(OFFLINE_NOTICE)).toContainText('NO SIGNAL');
     const results = await new AxeBuilder({ page })
       .include(OFFLINE_NOTICE)
-      .withTags(AXE_TAGS)
+      .withTags(AXE_PROFILE_TAGS)
       .analyze();
     expect(results.violations).toEqual([]);
     await context.setOffline(false);

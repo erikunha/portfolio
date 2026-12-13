@@ -1,4 +1,3 @@
-import { readFileSync } from 'node:fs';
 import { NextRequest } from 'next/server';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { contactContent } from '@/content/contact';
@@ -8,15 +7,16 @@ import {
 } from '../../tests/mocks/stalled-resend-send';
 
 const redisSet = vi.fn();
-const redisDel = vi.fn();
-const zcard = vi.fn();
-const transaction = { hset: vi.fn(), zadd: vi.fn(), exec: vi.fn() };
+const OUTBOX_ADMITTED = 1;
+const OUTBOX_FULL = 0;
+const admit = vi.fn();
+const zscore = vi.fn();
 const send = vi.fn();
 const limit = vi.fn();
 const logger = { info: vi.fn(), error: vi.fn(), warn: vi.fn() };
 
 vi.mock('@/lib/redis', () => ({
-  getRedis: () => ({ set: redisSet, del: redisDel, zcard, multi: () => transaction }),
+  getRedis: () => ({ set: redisSet, eval: admit, zscore }),
 }));
 vi.mock('@/lib/server/client-ip', () => ({ getClientIp: () => '127.0.0.1' }));
 vi.mock('@/lib/rate-limit', async () =>
@@ -52,9 +52,8 @@ describe('contact delivery outcome', () => {
     vi.clearAllMocks();
     vi.stubEnv('RESEND_API_KEY', 'test-key');
     redisSet.mockResolvedValue('OK');
-    redisDel.mockResolvedValue(1);
-    zcard.mockResolvedValue(0);
-    transaction.exec.mockResolvedValue([1, 1]);
+    admit.mockResolvedValue(OUTBOX_ADMITTED);
+    zscore.mockResolvedValue(null);
     send.mockResolvedValue({ data: { id: 'accepted' }, error: null });
     limit.mockResolvedValue({ success: true });
   });
@@ -79,7 +78,7 @@ describe('contact delivery outcome', () => {
     expect(await res.json()).toMatchObject({ ok: true, requestId: expect.any(String) });
     expect(redisSet).not.toHaveBeenCalled();
     expect(send).not.toHaveBeenCalled();
-    expect(transaction.exec).not.toHaveBeenCalled();
+    expect(admit).not.toHaveBeenCalled();
   });
 
   it('returns storage_unavailable without sending or queuing when KV fails', async () => {
@@ -92,7 +91,7 @@ describe('contact delivery outcome', () => {
       error: { code: 'storage_unavailable', message: contactContent.en.errors.storageUnavailable },
     });
     expect(send).not.toHaveBeenCalled();
-    expect(transaction.exec).not.toHaveBeenCalled();
+    expect(admit).not.toHaveBeenCalled();
     expect(JSON.stringify(logger.error.mock.calls)).not.toContain(validBody.email);
   });
 
@@ -112,7 +111,7 @@ describe('contact delivery outcome', () => {
     });
     expect(options).toEqual({ ex: 7_776_000 });
     expect(send).toHaveBeenCalledOnce();
-    expect(transaction.exec).not.toHaveBeenCalled();
+    expect(admit).not.toHaveBeenCalled();
   });
 
   it.each(['returned error', 'rejected request', 'missing configuration'])(
@@ -137,12 +136,13 @@ describe('contact delivery outcome', () => {
       const msgId = key.replace('contact:msg:', '');
       expect(msgId).toBe(body.requestId);
       const stored = JSON.parse(value);
-      expect(transaction.hset).toHaveBeenCalledWith('contact:outbox:attempts', { [msgId]: 0 });
-      expect(transaction.zadd).toHaveBeenCalledWith('contact:outbox', {
-        member: msgId,
-        score: Date.parse(stored.receivedAt),
-      });
-      expect(transaction.exec).toHaveBeenCalledOnce();
+      const { CONTACT_OUTBOX_MAX } = await import('@/lib/contact/outbox');
+      expect(admit).toHaveBeenCalledWith(
+        expect.any(String),
+        ['contact:outbox', 'contact:outbox:attempts', `contact:msg:${msgId}`],
+        [msgId, String(Date.parse(stored.receivedAt)), String(CONTACT_OUTBOX_MAX), '0'],
+      );
+      expect(admit).toHaveBeenCalledOnce();
       const logs = JSON.stringify(logger.error.mock.calls);
       expect(logs).not.toContain(validBody.email);
       expect(logs).not.toContain(validBody.message);
@@ -166,19 +166,17 @@ describe('contact delivery outcome', () => {
     expect(res.status).toBe(202);
     expect(await res.json()).toMatchObject({ error: { code: 'queued' } });
     expect(redisSet).toHaveBeenCalledOnce();
-    expect(transaction.exec).toHaveBeenCalledOnce();
+    expect(admit).toHaveBeenCalledOnce();
     expect(vi.getTimerCount()).toBe(0);
   });
 
   it('refuses to queue past the outbox cap instead of growing it without bound', async () => {
-    const { CONTACT_OUTBOX_MAX } = await import('@/lib/contact/outbox');
     send.mockResolvedValueOnce({ error: { message: 'unavailable' } });
-    zcard.mockResolvedValueOnce(CONTACT_OUTBOX_MAX);
+    admit.mockResolvedValueOnce(OUTBOX_FULL);
     const { POST } = await import('@/app/api/contact/route');
     const res = await POST(request());
     expect(res.status).toBe(502);
     expect(await res.json()).toMatchObject({ error: { code: 'delivery_unavailable' } });
-    expect(transaction.zadd).not.toHaveBeenCalled();
     expect(logger.warn).toHaveBeenCalledWith(
       'contact outbox full',
       expect.objectContaining({ msgId: expect.any(String) }),
@@ -186,27 +184,34 @@ describe('contact delivery outcome', () => {
   });
 
   it('deletes the stored message when delivery failed and the outbox is full', async () => {
-    const { CONTACT_OUTBOX_MAX } = await import('@/lib/contact/outbox');
     send.mockResolvedValueOnce({ error: { message: 'unavailable' } });
-    zcard.mockResolvedValueOnce(CONTACT_OUTBOX_MAX);
+    admit.mockResolvedValueOnce(OUTBOX_FULL);
     const { POST } = await import('@/app/api/contact/route');
     const res = await POST(request());
     const { requestId } = (await res.json()) as { requestId: string };
 
     expect(
-      redisDel,
+      admit,
       'the visitor was told delivery failed and nothing will retry, so the name, email and message must not stay in Redis for 90 days',
-    ).toHaveBeenCalledWith(`contact:msg:${requestId}`);
+    ).toHaveBeenLastCalledWith(
+      expect.any(String),
+      ['contact:outbox', `contact:msg:${requestId}`],
+      [requestId],
+    );
   });
 
   it('deletes the stored message when delivery failed and the outbox write throws', async () => {
     send.mockResolvedValueOnce({ error: { message: 'unavailable' } });
-    transaction.exec.mockRejectedValueOnce(new Error('redis down'));
+    admit.mockRejectedValueOnce(new Error('redis down'));
     const { POST } = await import('@/app/api/contact/route');
     const res = await POST(request());
     const { requestId } = (await res.json()) as { requestId: string };
 
-    expect(redisDel).toHaveBeenCalledWith(`contact:msg:${requestId}`);
+    expect(admit).toHaveBeenLastCalledWith(
+      expect.any(String),
+      ['contact:outbox', `contact:msg:${requestId}`],
+      [requestId],
+    );
   });
 
   it('keeps the stored message when the delivery failure was queued for retry', async () => {
@@ -215,14 +220,12 @@ describe('contact delivery outcome', () => {
     const res = await POST(request());
 
     expect(res.status).toBe(202);
-    expect(redisDel).not.toHaveBeenCalled();
+    expect(admit).toHaveBeenCalledOnce();
   });
 
   it('still answers 502 when deleting the stored message fails', async () => {
-    const { CONTACT_OUTBOX_MAX } = await import('@/lib/contact/outbox');
     send.mockResolvedValueOnce({ error: { message: 'unavailable' } });
-    zcard.mockResolvedValueOnce(CONTACT_OUTBOX_MAX);
-    redisDel.mockRejectedValueOnce(new Error('redis down'));
+    admit.mockResolvedValueOnce(OUTBOX_FULL).mockRejectedValueOnce(new Error('redis down'));
     const { POST } = await import('@/app/api/contact/route');
     const res = await POST(request());
 
@@ -235,7 +238,7 @@ describe('contact delivery outcome', () => {
 
   it('does not promise automatic retry when adding to the outbox fails', async () => {
     send.mockResolvedValueOnce({ error: { message: 'unavailable' } });
-    transaction.exec.mockRejectedValueOnce(new Error('redis down'));
+    admit.mockRejectedValueOnce(new Error('redis down'));
     const { POST } = await import('@/app/api/contact/route');
     const res = await POST(request());
     expect(res.status).toBe(502);
@@ -359,22 +362,4 @@ describe('/api/log/forget for a contact message', () => {
     expect(res.status).toBe(503);
     expect(multiTx.exec).not.toHaveBeenCalled();
   });
-});
-
-describe('queued copy states the real retry schedule', () => {
-  it.each(['en', 'pt'] as const)(
-    'names the daily cron and the attempt cap (%s)',
-    async (locale) => {
-      const { CONTACT_MAX_RETRY_ATTEMPTS } = await import('@/lib/contact/outbox');
-      const { contactContent } = await import('@/content/contact');
-      // behavioral-test-allow: configuration-invariant, the copy must match the cron in vercel.json
-      const { crons } = JSON.parse(readFileSync('vercel.json', 'utf8')) as {
-        crons: Array<{ path: string; schedule: string }>;
-      };
-      const retry = crons.find((cron) => cron.path === '/api/contact-retry');
-
-      expect(retry?.schedule).toMatch(/^\d+ \d+ \* \* \*$/);
-      expect(contactContent[locale].queued.message).toContain(String(CONTACT_MAX_RETRY_ATTEMPTS));
-    },
-  );
 });

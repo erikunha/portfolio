@@ -34,9 +34,16 @@ export interface MainOptions {
 
 export interface AssessOptions {
   breakThreshold?: number | null;
+  requireKillIn?: string | null;
 }
 
-const KILLED = new Set(['Killed', 'Timeout']);
+export interface RunnerOutcome {
+  status: number | null;
+  output: string;
+}
+
+const KILLED = 'Killed';
+const DETECTED = new Set([KILLED, 'Timeout']);
 const SCOREABLE = new Set(['Killed', 'Timeout', 'Survived', 'NoCoverage']);
 const PERCENT = 100;
 const SCORE_DIGITS = 1;
@@ -51,7 +58,7 @@ const ARGV_OFFSET = 2;
 
 export function assessReport(
   report: MutationReport | undefined,
-  { breakThreshold = null }: AssessOptions = {},
+  { breakThreshold = null, requireKillIn = null }: AssessOptions = {},
 ): Assessment {
   const mutants = Object.values(report?.files ?? {}).flatMap((file) => file.mutants ?? []);
   const scoreable = mutants.filter((m) => SCOREABLE.has(m.status));
@@ -70,11 +77,25 @@ export function assessReport(
       reason: `${blind.length} covered mutant(s) survived without a single test running: the runner filtered every test out, so survival proves nothing`,
     };
   }
-  const killed = scoreable.filter((m) => KILLED.has(m.status)).length;
+  const killed = scoreable.filter((m) => DETECTED.has(m.status)).length;
   if (killed === 0) {
     return {
       ok: false,
       reason: `Stryker killed none of ${scoreable.length} scoreable mutants: the suite is not observing the mutation`,
+    };
+  }
+  if (requireKillIn !== null) {
+    const target = report?.files?.[requireKillIn]?.mutants ?? [];
+    const killedInTarget = target.filter((m) => m.status === KILLED).length;
+    if (killedInTarget === 0) {
+      return {
+        ok: false,
+        reason: `no mutant of ${requireKillIn} was Killed by a failing assertion (${target.length} mutants there, ${killed} of ${scoreable.length} detected across the report): a Timeout or a kill in another file does not prove the runner observes the target`,
+      };
+    }
+    return {
+      ok: true,
+      reason: `${killedInTarget} of ${target.length} mutants of ${requireKillIn} Killed`,
     };
   }
   const summary = `${killed} of ${scoreable.length} scoreable mutants killed`;
@@ -90,6 +111,34 @@ export function assessReport(
   return { ok: true, reason: summary };
 }
 
+export function canaryVerdict(
+  reportText: string | null,
+  runner: RunnerOutcome,
+  target: string,
+): CanaryResult {
+  if (reportText === null) {
+    return {
+      code: EXIT_INFRA,
+      message: `Stryker wrote no report (exit ${runner.status}): ${runner.output.slice(-OUTPUT_TAIL_CHARS)}`,
+    };
+  }
+  let parsed: unknown;
+  try {
+    parsed = JSON.parse(reportText);
+  } catch (error) {
+    return {
+      code: EXIT_INFRA,
+      message: `${target}: the report is corrupted: ${(error as Error).message}`,
+    };
+  }
+  const files = (parsed as MutationReport | null)?.files;
+  if (files === null || typeof files !== 'object' || Array.isArray(files)) {
+    return { code: EXIT_INFRA, message: `${target}: the report has no files object` };
+  }
+  const verdict = assessReport(parsed as MutationReport, { requireKillIn: target });
+  return { code: verdict.ok ? EXIT_OK : EXIT_BLIND, message: `${target}: ${verdict.reason}` };
+}
+
 export function runCanary(): CanaryResult {
   const dir = mkdtempSync(join(tmpdir(), 'stryker-canary-'));
   const reportPath = join(dir, 'report.json');
@@ -99,17 +148,11 @@ export function runCanary(): CanaryResult {
       env: { ...process.env, [CANARY_REPORT_ENV]: reportPath },
       maxBuffer: STRYKER_MAX_BUFFER_BYTES,
     });
-    if (!existsSync(reportPath)) {
-      return {
-        code: EXIT_INFRA,
-        message: `Stryker wrote no report (exit ${res.status}): ${(res.stderr || res.stdout || '').slice(-OUTPUT_TAIL_CHARS)}`,
-      };
-    }
-    const verdict = assessReport(JSON.parse(readFileSync(reportPath, 'utf8')) as MutationReport);
-    return {
-      code: verdict.ok ? EXIT_OK : EXIT_BLIND,
-      message: `${CANARY_FILE}: ${verdict.reason}`,
-    };
+    return canaryVerdict(
+      existsSync(reportPath) ? readFileSync(reportPath, 'utf8') : null,
+      { status: res.status, output: res.stderr || res.stdout || '' },
+      CANARY_FILE,
+    );
   } finally {
     rmSync(dir, { recursive: true, force: true });
   }

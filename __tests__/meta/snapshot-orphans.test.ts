@@ -1,31 +1,21 @@
-import { spawnSync } from 'node:child_process';
-import { join, resolve } from 'node:path';
+import { resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { trackedFiles } from '../../scripts/lib/git';
+import {
+  type ListedSuite,
+  type Listing,
+  listPlaywright,
+  spawnListing,
+} from '../helpers/playwright-listing';
 
 const ROOT = process.cwd();
-const PLAYWRIGHT_BIN = join(ROOT, 'node_modules', '.bin', 'playwright');
 const SUBPROCESS_TEST_TIMEOUT_MS = 60_000;
-const LIST_MAX_BUFFER_BYTES = 64 * 1024 * 1024;
 const SNAPSHOT_PNG = /^(.+)-snapshots\/(.+)-([a-z]+)\.png$/;
 const SNAPSHOT_DIRECTORY = '-snapshots/';
 const RUNNER_ENV_BY_PLATFORM: Record<string, Record<string, string | undefined>> = {
   darwin: { CI: undefined },
   linux: { CI: '1' },
 };
-
-interface ListedTest {
-  projectName: string;
-}
-interface ListedSuite {
-  file: string;
-  specs?: Array<{ tests: ListedTest[] }>;
-  suites?: ListedSuite[];
-}
-interface ListedMatrix {
-  config: { rootDir: string };
-  suites: ListedSuite[];
-}
 
 type Matrix = Map<string, Set<string>>;
 
@@ -39,7 +29,7 @@ function collect(suite: ListedSuite, rootDir: string, into: Matrix): void {
   for (const child of suite.suites ?? []) collect(child, rootDir, into);
 }
 
-function readMatrix(listing: ListedMatrix): { matrix: Matrix; projects: string[] } {
+function readMatrix(listing: Listing): { matrix: Matrix; projects: string[] } {
   const matrix: Matrix = new Map();
   const rootDir = listing.config.rootDir;
   for (const suite of listing.suites) collect(suite, rootDir, matrix);
@@ -47,16 +37,8 @@ function readMatrix(listing: ListedMatrix): { matrix: Matrix; projects: string[]
   return { matrix, projects };
 }
 
-function listMatrix(platform: string): ListedMatrix {
-  const run = spawnSync(PLAYWRIGHT_BIN, ['test', '--list', '--reporter=json'], {
-    cwd: ROOT,
-    encoding: 'utf8',
-    maxBuffer: LIST_MAX_BUFFER_BYTES,
-    env: { ...process.env, ...RUNNER_ENV_BY_PLATFORM[platform] },
-  });
-  if (run.status !== 0) throw new Error(`playwright --list failed: ${run.stderr}`);
-  return JSON.parse(run.stdout) as ListedMatrix;
-}
+const listMatrix = (platform: string): Listing =>
+  listPlaywright(RUNNER_ENV_BY_PLATFORM[platform] ?? {}, spawnListing(ROOT));
 
 function orphanBaselines(
   files: string[],

@@ -1,4 +1,3 @@
-import { execFileSync } from 'node:child_process';
 import { existsSync, readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { join, normalize } from 'node:path';
@@ -6,6 +5,7 @@ import ts from 'typescript';
 import { describe, expect, it } from 'vitest';
 import { trackedFiles } from '../../scripts/lib/git';
 import { VALIDATED_PLAYWRIGHT_VERSION } from '../../tests/e2e/_helpers/navigation-stall';
+import { type ListedSuite, listPlaywright, spawnListing } from '../helpers/playwright-listing';
 
 const SUBPROCESS_TEST_TIMEOUT_MS = 60_000;
 
@@ -25,7 +25,6 @@ const REQUIRE_CALL = 'require';
 const PLAYWRIGHT_SOURCE = /^tests\/.*\.ts$|\.e2e\.ts$/;
 const CONFIG_TEST_DIR = 'tests';
 const LIST_TIMEOUT_MS = 120_000;
-const LIST_BUFFER_BYTES = 256 * 1024 * 1024;
 
 interface Violation {
   file: string;
@@ -179,25 +178,13 @@ function repositoryViolations(): Violation[] {
   );
 }
 
-interface ListedSuite {
-  file?: string;
-  suites?: ListedSuite[];
-}
-
 function listedSpecFiles(): Set<string> {
-  const output = execFileSync('pnpm', ['exec', 'playwright', 'test', '--list', '--reporter=json'], {
-    cwd: ROOT_DIR,
-    encoding: 'utf8',
-    maxBuffer: LIST_BUFFER_BYTES,
-    stdio: ['ignore', 'pipe', 'ignore'],
-    timeout: LIST_TIMEOUT_MS,
-  });
   const files = new Set<string>();
   const walk = (suite: ListedSuite) => {
     if (suite.file) files.add(normalize(join(CONFIG_TEST_DIR, suite.file)));
     for (const child of suite.suites ?? []) walk(child);
   };
-  for (const suite of (JSON.parse(output) as { suites: ListedSuite[] }).suites) walk(suite);
+  for (const suite of listPlaywright({}, spawnListing(ROOT_DIR)).suites) walk(suite);
   return files;
 }
 

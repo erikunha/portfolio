@@ -23,7 +23,7 @@ proposing infrastructure changes, and if a request conflicts with a budget or ga
 | Command                                  | Purpose                                                                                       |
 | ---------------------------------------- | --------------------------------------------------------------------------------------------- |
 | `pnpm dev` / `pnpm build`                | Development server / production build                                                         |
-| `pnpm test`                              | Vitest unit tests                                                                             |
+| `pnpm test`                              | Vitest unit tests; `pnpm test:dom` and `pnpm test:node` run one project                       |
 | `pnpm test:e2e`                          | Playwright: observability smoke, a11y scan, contact and ask journeys, visual regression       |
 | `pnpm check` / `pnpm check:fix`          | Biome lint and format check / auto-fix                                                        |
 | `pnpm typecheck`                         | TypeScript strict check                                                                       |

@@ -1,5 +1,5 @@
 import { usePathname } from 'next/navigation';
-import { type FormEvent, useReducer, useRef } from 'react';
+import { type FormEvent, useEffect, useReducer, useRef } from 'react';
 import type { ContactContent } from '@/content/contact';
 import {
   CONTACT_DELIVERY_CODE,
@@ -67,6 +67,7 @@ export function useContactSubmit({
   const [state, dispatch] = useReducer(contactSubmitReducer, INITIAL_CONTACT_SUBMIT_STATE);
   const messageStore = useMessageStore();
   const pendingRef = useRef(false);
+  useEffect(() => () => messageStore.setSending(false), [messageStore]);
   const errors = visibleContactErrors(state.errors, FIELD_CHECKS.message(values.message));
 
   function noteEdit(field: ContactField, value: string) {
@@ -102,6 +103,7 @@ export function useContactSubmit({
     dispatch({ type: 'validated', errors: fieldErrors });
     if (Object.keys(fieldErrors).length) return;
     pendingRef.current = true;
+    messageStore.setSending(true);
     let failureRef = '';
     try {
       const { response: res, data } = await postJson<ContactResponse>(
@@ -133,6 +135,7 @@ export function useContactSubmit({
       dispatch({ type: 'rejected', message: contactErrorMessage(copy, code), ref: failureRef });
     } finally {
       pendingRef.current = false;
+      messageStore.setSending(false);
     }
   }
 

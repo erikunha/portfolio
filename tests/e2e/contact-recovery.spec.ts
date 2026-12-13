@@ -18,6 +18,10 @@ const VISITOR = {
   message: 'A message long enough to be accepted by the form.',
 } as const;
 
+// These journeys test the form's error and retry states, not paint cost: one device pixel per CSS
+// pixel keeps software-rendered WebKit inside the test timeout (motion is frozen in openForm).
+test.use({ deviceScaleFactor: 1 });
+
 async function openForm(page: Page, locale: SiteLocale) {
   await page.setViewportSize(VIEWPORTS.PHONE);
   await freezeMotion(page);
@@ -85,22 +89,52 @@ for (const locale of Object.values(SITE_LOCALE)) {
       expect(posts.count(), 'one failed send and one delivered resend').toBe(2);
     });
 
+    test('a 502 delivery_unavailable says the message could not be delivered yet, keeps the text and leaves submit usable', async ({
+      page,
+    }) => {
+      const state: MockState = { contact: 'delivery-unavailable', log: 'accept' };
+      const { contact } = await installMockBackend(page, state);
+      const posts = countPosts(page);
+      const form = await openForm(page, locale);
+      await fillVisitor(page);
+      const submit = form.getByRole('button', { name: copy.submit, exact: true });
+
+      await submit.click();
+
+      const alert = form.getByRole('alert');
+      await expect(alert).toContainText(errors.retryUnavailable);
+      await expect(alert).not.toContainText(errors.requestFailed);
+      await expect(alert).not.toContainText(errors.storageUnavailable);
+      await expectFieldsKept(page);
+      await expect(page.getByTestId('contact-success')).toHaveCount(0);
+      await expect(page.getByTestId('contact-queued')).toHaveCount(0);
+      await expect(submit).toHaveAttribute('aria-disabled', 'false');
+      expect(contact.requestIds(), 'the mock answered the one attempt').toHaveLength(1);
+
+      state.contact = 'happy';
+      await submit.click();
+
+      await expect(page.getByTestId('contact-success')).toBeVisible();
+      expect(posts.count(), 'one refused send and one delivered resend').toBe(2);
+    });
+
     test('a 429 with Retry-After says to wait, keeps the text and leaves submit usable', async ({
       page,
     }) => {
       await installMockBackend(page, { contact: 'happy', log: 'accept' });
-      await page.route(CONTACT_ENDPOINT, (route) =>
-        route.fulfill({
+      await page.route(CONTACT_ENDPOINT, (route) => {
+        const requestId = crypto.randomUUID();
+        return route.fulfill({
           status: RATE_LIMITED_STATUS,
           contentType: 'application/json',
-          headers: { 'Retry-After': RETRY_AFTER_SECONDS },
+          headers: { 'Retry-After': RETRY_AFTER_SECONDS, 'X-Request-Id': requestId },
           body: JSON.stringify({
             ok: false,
-            requestId: 'contact-test-request-id',
+            requestId,
             error: { code: 'rate_limited', message: 'too many requests' },
           }),
-        }),
-      );
+        });
+      });
       const posts = countPosts(page);
       const form = await openForm(page, locale);
       await fillVisitor(page);

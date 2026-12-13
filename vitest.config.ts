@@ -138,6 +138,17 @@ export const DOM_TS_TESTS = [
   'lib/vitals/report.client.test.ts',
 ] as const;
 
+export const REDIS_TESTS = '**/*.redis.test.ts';
+
+export const EXPECT_OPTIONS = { requireAssertions: true } as const;
+
+export const TEST_RESOLVE = {
+  alias: {
+    '@': path.resolve(import.meta.dirname, '.'),
+    'server-only': path.resolve(import.meta.dirname, 'tests/mocks/server-only.ts'),
+  },
+};
+
 const EXCLUDED = [
   '**/node_modules/**',
   '**/tests/a11y/**',
@@ -145,6 +156,7 @@ const EXCLUDED = [
   '**/tests/visual/**',
   '**/.claude/**',
   '**/.worktrees/**',
+  REDIS_TESTS,
 ];
 
 export default defineConfig({
@@ -161,6 +173,8 @@ export default defineConfig({
       }),
     ],
     globals: false,
+    expect: EXPECT_OPTIONS,
+    unstubEnvs: true,
     globalSetup: ['./tests/global-tmpdir.ts'],
     projects: [
       {
@@ -207,10 +221,5 @@ export default defineConfig({
       reportsDirectory: 'coverage',
     },
   },
-  resolve: {
-    alias: {
-      '@': path.resolve(import.meta.dirname, '.'),
-      'server-only': path.resolve(import.meta.dirname, 'tests/mocks/server-only.ts'),
-    },
-  },
+  resolve: TEST_RESOLVE,
 });

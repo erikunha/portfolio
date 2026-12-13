@@ -32,8 +32,10 @@ export function ProposeSlot({
     () => null,
   );
 
+  const sending = useSyncExternalStore(messageStore.subscribe, messageStore.isSending, () => false);
+
   function propose() {
-    if (!slotLine) return;
+    if (!slotLine || sending) return;
     messageStore.append(slotLine);
     setProposedLine(slotLine);
   }
@@ -74,7 +76,13 @@ export function ProposeSlot({
         </div>
       </div>
       {slotLine ? (
-        <button type="button" className="btn ctz-propose" data-variant="primary" onClick={propose}>
+        <button
+          type="button"
+          className="btn ctz-propose"
+          data-variant="primary"
+          aria-disabled={sending}
+          onClick={propose}
+        >
           {copy.propose.label}
         </button>
       ) : null}

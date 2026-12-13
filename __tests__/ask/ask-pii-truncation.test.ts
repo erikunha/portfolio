@@ -68,7 +68,7 @@ async function storedRecord(question: string): Promise<{ question: string; answe
 
 describe('/api/ask log redaction at the truncation boundary', () => {
   beforeEach(() => {
-    process.env.ASK_ENABLED = 'true';
+    vi.stubEnv('ASK_ENABLED', 'true');
     vi.resetModules();
     afterMock.mockReset();
     redisSet.mockClear();

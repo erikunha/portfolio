@@ -9,6 +9,7 @@ import { errorsContent } from '@/content/errors';
 import { ErrorsContentSchema } from '@/content/schemas';
 import { SITE_LOCALE } from '@/content/site-locale';
 
+const ERROR_BRIDGE_STATE_KEY = Symbol.for('erikunha.dev/error-bridge');
 const SECRET_STACK = 'at secretInternalFrame (/srv/app/internal.ts:1:1)';
 
 function makeError(digest?: string): Error & { digest?: string } {
@@ -75,6 +76,7 @@ describe('NotFound', () => {
 
 describe('RouteErrorPage', () => {
   beforeEach(() => {
+    Reflect.deleteProperty(window, ERROR_BRIDGE_STATE_KEY);
     vi.stubGlobal('fetch', vi.fn().mockResolvedValue(new Response(null, { status: 204 })));
   });
   afterEach(() => {

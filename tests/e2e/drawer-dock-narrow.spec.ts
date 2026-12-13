@@ -25,6 +25,17 @@ async function openAt320(page: Page, locale: SiteLocale): Promise<void> {
   await waitForHydration(page, DOCK_MENU);
 }
 
+async function openDrawerOnScrolledPage(page: Page, locale: SiteLocale): Promise<number> {
+  await openAt320(page, locale);
+  await page.evaluate((top) => window.scrollTo(0, top), SCROLLED_PX);
+  await page.waitForTimeout(SETTLE_MS);
+  const before = await page.evaluate(() => window.scrollY);
+  expect(before, 'the page was scrolled before the drawer opened').toBeGreaterThan(0);
+  await page.locator(DOCK_MENU).click();
+  await expect(page.locator(DRAWER)).toHaveClass(/is-open/);
+  return before;
+}
+
 for (const locale of Object.values(SITE_LOCALE)) {
   test.describe(`dock and drawer at ${SMALL_PHONE.width}x${SMALL_PHONE.height}, ${locale}`, {
     tag: '@cross-browser',
@@ -93,21 +104,27 @@ for (const locale of Object.values(SITE_LOCALE)) {
       expect(await horizontalOverflow(page)).toBeLessThanOrEqual(0);
     });
 
-    test('the open drawer locks the page scroll', async ({ page, browserName, isMobile }) => {
-      await openAt320(page, locale);
-      await page.evaluate((top) => window.scrollTo(0, top), SCROLLED_PX);
-      await page.waitForTimeout(SETTLE_MS);
-      const before = await page.evaluate(() => window.scrollY);
-      expect(before, 'the page was scrolled before the drawer opened').toBeGreaterThan(0);
-      await page.locator(DOCK_MENU).click();
-      await expect(page.locator(DRAWER)).toHaveClass(/is-open/);
-      await expect(page.locator(SCROLL_LOCK)).toHaveCount(1);
+    test('the open drawer locks the page scroll', async ({ page }) => {
+      await openDrawerOnScrolledPage(page, locale);
 
+      await expect(page.locator(SCROLL_LOCK)).toHaveCount(1);
       expect(
         await page.evaluate(() => getComputedStyle(document.documentElement).overflowY),
         'the lock must hide the page scrollbar track',
       ).toBe('hidden');
-      if (browserName === WEBKIT && isMobile) return;
+    });
+
+    test('a wheel turn over the open drawer leaves the page behind it where it was', async ({
+      page,
+      browserName,
+      isMobile,
+    }) => {
+      test.skip(
+        browserName === WEBKIT && isMobile,
+        'Playwright does not support mouse.wheel in mobile WebKit, so the scroll lock cannot be measured by wheel there',
+      );
+      const before = await openDrawerOnScrolledPage(page, locale);
+
       await page.mouse.move(SMALL_PHONE.width / 2, SMALL_PHONE.height / 2);
       await page.mouse.wheel(0, WHEEL_PX);
       await page.waitForTimeout(SETTLE_MS);

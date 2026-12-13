@@ -35,7 +35,12 @@ describe('computeCategories', () => {
   const signals = (
     o: Partial<
       Record<
-        'aiChanged' | 'appChanged' | 'uiChanged' | 'pkgRenderChanged' | 'aiMajorChanged',
+        | 'aiChanged'
+        | 'appChanged'
+        | 'uiChanged'
+        | 'pkgRenderChanged'
+        | 'aiMajorChanged'
+        | 'contactChanged',
         boolean
       >
     >,
@@ -53,16 +58,19 @@ describe('computeCategories', () => {
       ai: true,
       app: false,
       ui: false,
+      contact: false,
     });
     expect(computeCategories(signals({ appChanged: true }))).toEqual({
       ai: false,
       app: true,
       ui: false,
+      contact: false,
     });
     expect(computeCategories(signals({ uiChanged: true }))).toEqual({
       ai: false,
       app: false,
       ui: true,
+      contact: false,
     });
   });
 
@@ -71,6 +79,7 @@ describe('computeCategories', () => {
       ai: false,
       app: true,
       ui: true,
+      contact: false,
     });
   });
 
@@ -79,6 +88,7 @@ describe('computeCategories', () => {
       ai: true,
       app: true,
       ui: false,
+      contact: false,
     });
   });
 
@@ -87,11 +97,26 @@ describe('computeCategories', () => {
       ai: false,
       app: true,
       ui: false,
+      contact: false,
     });
   });
 
   it('all-false yields all-false (docs-only PR)', () => {
-    expect(computeCategories(signals({}))).toEqual({ ai: false, app: false, ui: false });
+    expect(computeCategories(signals({}))).toEqual({
+      ai: false,
+      app: false,
+      ui: false,
+      contact: false,
+    });
+  });
+
+  it('maps contactChanged straight to contact and leaves the other categories alone', () => {
+    expect(computeCategories(signals({ contactChanged: true }))).toEqual({
+      ai: false,
+      app: false,
+      ui: false,
+      contact: true,
+    });
   });
 });
 
@@ -146,14 +171,14 @@ const SUBPROCESS_TEST_TIMEOUT_MS = 60_000;
 describe('runner main() via subprocess', { timeout: SUBPROCESS_TEST_TIMEOUT_MS }, () => {
   const runner = resolve(process.cwd(), 'scripts/ci/detect-changes.ts');
 
-  it('non-PR event writes ai=true app=true ui=true and exits 0', () => {
+  it('non-PR event writes ai=true app=true ui=true contact=true and exits 0', () => {
     const dir = mkdtempSync(join(tmpdir(), 'dc-nonpr-'));
     try {
       const out = join(dir, 'gh_output');
       execFileSync('node', [runner], {
         env: inheritedEnvWithIsolatedGit({ EVENT_NAME: 'push', GITHUB_OUTPUT: out }),
       });
-      expect(readFileSync(out, 'utf8')).toBe('ai=true\napp=true\nui=true\n');
+      expect(readFileSync(out, 'utf8')).toBe('ai=true\napp=true\nui=true\ncontact=true\n');
     } finally {
       rmSync(dir, { recursive: true, force: true });
     }
@@ -219,7 +244,7 @@ describe('runner main() via subprocess', { timeout: SUBPROCESS_TEST_TIMEOUT_MS }
           GITHUB_OUTPUT: out,
         }),
       });
-      expect(readFileSync(out, 'utf8')).toBe('ai=true\napp=true\nui=false\n');
+      expect(readFileSync(out, 'utf8')).toBe('ai=true\napp=true\nui=false\ncontact=true\n');
     } finally {
       rmSync(dir, { recursive: true, force: true });
     }

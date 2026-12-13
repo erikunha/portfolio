@@ -66,7 +66,7 @@ async function ask(body: Record<string, unknown>): Promise<Response> {
 
 describe('/api/ask stores each answer under its conversation', () => {
   beforeEach(() => {
-    process.env.ASK_ENABLED = 'true';
+    vi.stubEnv('ASK_ENABLED', 'true');
     vi.resetModules();
     afterMock.mockReset();
     redisSet.mockClear();

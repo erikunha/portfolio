@@ -1,8 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 const set = vi.fn();
-const del = vi.fn();
-vi.mock('@/lib/redis', () => ({ getRedis: () => ({ set, del }) }));
+vi.mock('@/lib/redis', () => ({ getRedis: () => ({ set }) }));
 
 const payload = {
   name: 'Ada',
@@ -16,7 +15,6 @@ describe('contact message persistence', () => {
   beforeEach(() => {
     vi.clearAllMocks();
     set.mockResolvedValue('OK');
-    del.mockResolvedValue(1);
   });
 
   it('stores the serialized payload under the message key with the retention TTL', async () => {
@@ -27,17 +25,9 @@ describe('contact message persistence', () => {
     });
   });
 
-  it('deletes the message key', async () => {
-    const { deleteContactMessage } = await import('./outbox');
-    await deleteContactMessage('msg-1');
-    expect(del).toHaveBeenCalledWith('contact:msg:msg-1');
-  });
-
-  it('propagates storage errors from save and delete', async () => {
-    const { saveContactMessage, deleteContactMessage } = await import('./outbox');
+  it('propagates storage errors from save', async () => {
+    const { saveContactMessage } = await import('./outbox');
     set.mockRejectedValueOnce(new Error('kv down'));
-    del.mockRejectedValueOnce(new Error('kv down'));
     await expect(saveContactMessage('msg-1', payload)).rejects.toThrow('kv down');
-    await expect(deleteContactMessage('msg-1')).rejects.toThrow('kv down');
   });
 });

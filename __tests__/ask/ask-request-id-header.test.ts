@@ -56,7 +56,7 @@ const QUESTION = JSON.stringify({ question: 'Who is Erik?' });
 describe('/api/ask early exits carry X-Request-Id', () => {
   beforeEach(() => {
     vi.resetModules();
-    process.env.ASK_ENABLED = 'true';
+    vi.stubEnv('ASK_ENABLED', 'true');
     persistMock.mockClear();
     countRefusalMock.mockClear();
     limitMock.mockResolvedValue({ success: true, reset: Date.now() + 1000 });
@@ -79,7 +79,7 @@ describe('/api/ask early exits carry X-Request-Id', () => {
     ['the kill switch (503)', 503],
     ['a cross-site request (403)', 403],
   ] as const)('answers %s with an id', async (label, status) => {
-    if (status === 503) process.env.ASK_ENABLED = 'false';
+    if (status === 503) vi.stubEnv('ASK_ENABLED', 'false');
     const res = await respond(
       post(QUESTION, status === 403 ? { 'Sec-Fetch-Site': 'cross-site' } : {}),
     );

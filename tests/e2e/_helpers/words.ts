@@ -8,34 +8,51 @@ export const WORD_VIEWPORTS = [
 ] as const;
 
 export const ORPHAN_MAX_CHARS = 5;
-const SCROLL_STEP_PX = 600;
+const MAX_SCROLL_STEPS = 400;
+const UNPAINT_RULE = '*, *::before, *::after { visibility: hidden !important; }';
 const FRAME_WAIT_MS = 100;
 const ALLOWED_BREAK_AFTER = '_/.@';
+const REQUIRED_REGIONS = 1;
 
 export type WordFinding = { word: string; host: string; breaks: string };
 
 const CODE_SAMPLES = 'pre';
 const SKIPPED_TAGS = `script, style, noscript, canvas, svg, .sr-only, ${CODE_SAMPLES}`;
 
-export async function renderEverything(page: Page): Promise<void> {
+export async function renderEverything(page: Page, maxSteps = MAX_SCROLL_STEPS): Promise<void> {
   await page.addStyleTag({ content: '* { content-visibility: visible !important; }' });
   await page.evaluate(
-    async ([step, frameWaitMs]) => {
+    async ([frameWaitMs, stepLimit, unpaintRule]) => {
       const nextFrame = () =>
         new Promise<void>((resolve) => {
           requestAnimationFrame(() => resolve());
           setTimeout(resolve, Number(frameWaitMs));
         });
-      const last = document.documentElement.scrollHeight;
-      for (let y = 0; y <= last; y += Number(step)) {
-        window.scrollTo(0, y);
+      const unpaint = document.createElement('style');
+      unpaint.textContent = String(unpaintRule);
+      document.head.append(unpaint);
+      try {
+        const step = Math.max(1, window.innerHeight);
+        let steps = 0;
+        for (let y = 0; y <= document.documentElement.scrollHeight; y += step) {
+          if (steps >= Number(stepLimit)) {
+            throw new Error(
+              `the page is still growing after ${steps} scroll steps of ${step}px: the walk would never reach its end`,
+            );
+          }
+          window.scrollTo(0, y);
+          steps += 1;
+          await nextFrame();
+        }
+        window.scrollTo(0, 0);
         await nextFrame();
+      } finally {
+        unpaint.remove();
       }
-      window.scrollTo(0, 0);
       await nextFrame();
       await nextFrame();
     },
-    [SCROLL_STEP_PX, FRAME_WAIT_MS] as const,
+    [FRAME_WAIT_MS, maxSteps, UNPAINT_RULE] as const,
   );
 }
 
@@ -45,10 +62,16 @@ export function splitWords(
   allowedBreakAfter = ALLOWED_BREAK_AFTER,
 ): Promise<WordFinding[]> {
   return page.evaluate(
-    ([root, skipped, allowedAfter]) => {
+    ([root, skipped, allowedAfter, regions]) => {
       const found: WordFinding[] = [];
-      const scopeNode = document.querySelector(String(root));
-      if (!scopeNode) return found;
+      const matches = document.querySelectorAll(String(root));
+      const [scopeNode] = matches;
+      if (matches.length !== Number(regions) || !scopeNode) {
+        throw new Error(
+          `${String(root)} matched ${matches.length} elements: the word check reads exactly ${Number(regions)} region`,
+        );
+      }
+      let measured = 0;
       const labelOf = (node: Element) =>
         `${node.tagName.toLowerCase()}${node.className && typeof node.className === 'string' ? `.${node.className.trim().split(/\s+/).join('.')}` : ''}`;
       const walker = document.createTreeWalker(scopeNode, NodeFilter.SHOW_TEXT);
@@ -72,6 +95,7 @@ export function splitWords(
           const lines = new Set(
             [...range.getClientRects()].filter((r) => r.width > 0).map((r) => Math.round(r.top)),
           );
+          if (lines.size > 0) measured += 1;
           if (lines.size < 2) continue;
           const breaks: string[] = [];
           for (let i = 1; i < word.length; i += 1) {
@@ -85,19 +109,27 @@ export function splitWords(
           }
         }
       }
+      if (measured === 0) {
+        throw new Error(`${String(root)} holds no visible word to measure`);
+      }
       return found;
     },
-    [scope, SKIPPED_TAGS, allowedBreakAfter] as const,
+    [scope, SKIPPED_TAGS, allowedBreakAfter, REQUIRED_REGIONS] as const,
   );
 }
 
 export function lastLineOrphans(page: Page, scope: string): Promise<WordFinding[]> {
   return page.evaluate(
-    ([root, skipped, maxChars]) => {
+    ([root, skipped, maxChars, regions]) => {
       type Piece = { token: string; tops: number[] };
       const found: WordFinding[] = [];
-      const scopeNode = document.querySelector(String(root));
-      if (!scopeNode) return found;
+      const matches = document.querySelectorAll(String(root));
+      const [scopeNode] = matches;
+      if (matches.length !== Number(regions) || !scopeNode) {
+        throw new Error(
+          `${String(root)} matched ${matches.length} elements: the orphan check reads exactly ${Number(regions)} region`,
+        );
+      }
       const labelOf = (node: Element) =>
         `${node.tagName.toLowerCase()}${node.className && typeof node.className === 'string' ? `.${node.className.trim().split(/\s+/).join('.')}` : ''}`;
       const blockOf = (node: Element): Element => {
@@ -131,6 +163,9 @@ export function lastLineOrphans(page: Page, scope: string): Promise<WordFinding[
           blocks.set(block, pieces);
         }
       }
+      if (blocks.size === 0) {
+        throw new Error(`${String(root)} holds no visible word to measure`);
+      }
       for (const [block, pieces] of blocks) {
         if (pieces.length < 2) continue;
         const lines = new Set(pieces.flatMap((piece) => piece.tops));
@@ -144,6 +179,6 @@ export function lastLineOrphans(page: Page, scope: string): Promise<WordFinding[
       }
       return found;
     },
-    [scope, SKIPPED_TAGS, ORPHAN_MAX_CHARS] as const,
+    [scope, SKIPPED_TAGS, ORPHAN_MAX_CHARS, REQUIRED_REGIONS] as const,
   );
 }

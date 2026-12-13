@@ -133,13 +133,13 @@ describe('scripts/lib has no orphan module', () => {
   it('declares a test-support module only while a test imports it and no script does', () => {
     const files = SEARCH_ROOTS.flatMap((root) => collect(root, []));
     const corpus = new Map(files.map((file) => [file, readFileSync(file, 'utf8')]));
-    for (const lib of TEST_SUPPORT_LIBS.keys()) {
-      expect(existsSync(lib), `${lib} is declared test support but does not exist`).toBe(true);
-      const nonTest = new Map([...corpus].filter(([path]) => !isTestFile(path)));
-      expect(
-        findOrphans([lib], nonTest),
-        `${lib} has a non-test importer now: drop it from TEST_SUPPORT_LIBS`,
-      ).toEqual([lib]);
-    }
+    const nonTest = new Map([...corpus].filter(([path]) => !isTestFile(path)));
+    const problems = [...TEST_SUPPORT_LIBS.keys()].flatMap((lib) => [
+      ...(existsSync(lib) ? [] : [`${lib} is declared test support but does not exist`]),
+      ...(findOrphans([lib], nonTest).length === 1
+        ? []
+        : [`${lib} has a non-test importer now: drop it from TEST_SUPPORT_LIBS`]),
+    ]);
+    expect(problems).toEqual([]);
   });
 });

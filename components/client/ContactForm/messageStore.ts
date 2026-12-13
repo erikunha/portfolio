@@ -5,6 +5,7 @@ const LINE_BREAK = '\n';
 export function createMessageStore() {
   let message = '';
   let fieldId: string | null = null;
+  let sending = false;
   const listeners = createListeners();
 
   function notify(): void {
@@ -22,6 +23,12 @@ export function createMessageStore() {
     getSnapshot: (): string => message,
     getServerSnapshot: (): string => '',
     getFieldId: (): string | null => fieldId,
+    isSending: (): boolean => sending,
+    setSending(next: boolean): void {
+      if (next === sending) return;
+      sending = next;
+      notify();
+    },
     bindField(id: string): () => void {
       fieldId = id;
       notify();
@@ -37,7 +44,7 @@ export function createMessageStore() {
       write(message === '' ? typed : `${typed}${LINE_BREAK}${message}`);
     },
     append(line: string): boolean {
-      if (message.includes(line)) return false;
+      if (sending || message.includes(line)) return false;
       if (message.trim() === '') write(line);
       else write(`${message}${message.endsWith(LINE_BREAK) ? '' : LINE_BREAK}${line}`);
       return true;

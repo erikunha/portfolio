@@ -2,7 +2,7 @@ import { spawnSync } from 'node:child_process';
 import { existsSync, mkdtempSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { basename, dirname, join, sep } from 'node:path';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import setupRunTmpdir, { RUN_TMPDIR_PREFIX } from '../../tests/global-tmpdir';
 
 const SUBPROCESS_TEST_TIMEOUT_MS = 60_000;
@@ -24,9 +24,8 @@ describe('every test run writes its temp files under one run-owned directory', {
   });
 
   it('removes the run directory and everything a test left in it at teardown', () => {
-    const outer = process.env.TMPDIR;
     const parent = mkdtempSync(join(tmpdir(), 'outer-'));
-    process.env.TMPDIR = parent;
+    vi.stubEnv('TMPDIR', parent);
     let runDir = '';
     try {
       const teardown = setupRunTmpdir();
@@ -38,7 +37,7 @@ describe('every test run writes its temp files under one run-owned directory', {
       expect(existsSync(runDir)).toBe(false);
       expect(process.env.TMPDIR).toBe(parent);
     } finally {
-      process.env.TMPDIR = outer;
+      vi.unstubAllEnvs();
     }
   });
 
