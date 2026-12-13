@@ -62,7 +62,7 @@ commit and a statement of what breaks, and when, is dropped.
   `app/(en)/design-system/changelog/page.mdx` (written by `pnpm changelog:sync`), `public/` images
   and fonts.
 - Issues the diff does not touch. Mention one only when the diff makes it newly reachable.
-- Style preferences, naming taste and acronym capitalization.
+- Acronym capitalization.
 
 ## Review domains
 
@@ -78,9 +78,9 @@ posting a finding that came from a worker.
 | RSC and client boundary | Does a server-only module, a secret or a heavy dependency reach a `*.client.tsx` graph? Are props serializable?                                  |
 | Client state            | For each affected fact: owner, writers, readers, derived copies (state, refs, `localStorage`, URL hash, window events). Is a persisted value validated on read? |
 | Rendering and caching   | Is the route static, PPR or dynamic, and which cache owns it (Full Route, Data, Router, CDN, Redis)?                                              |
-| Content and schema      | Is the copy in `content/*.ts`, validated, in both locales? Do identity and metric claims agree across home, CV, `llms.txt`, `agent.json` and the ask prompt? Does client-reachable content stay zod-free (the `content/_validate-client-content.ts` pattern)? |
+| Content and schema      | Is the copy in `content/*.ts`, validated, in both locales? Do identity and metric claims agree across home, CV, `llms.txt`, `agent.json` and the ask prompt? Does client-reachable content stay zod-free? |
 | Design and responsive   | Does the render match the approved design at 390 and 1280? Overflow, clipping or unreachable controls at 320, 390, 768, 1024 and 1280?            |
-| Design-system pages     | Do `/design-system/**` pages and component docs still describe the component? Did a design-system baseline (darwin only) move? An isolated doc proves nothing about the integrated page. |
+| Design-system pages     | Do `/design-system/**` pages and component docs still describe the component? Did a design-system baseline (darwin only) move? |
 | Tokens and CSS          | Raw hex, a token class that does not exist (Tailwind v4 fails silently), `outline: none` on `:focus`, radius above 2px, text under 13px from 768px up. |
 | Motion                  | Is every animation off under `body[data-motion="reduce"]`, with no rule reading the operating system preference? Are CRT effects decorative only? |
 | Accessibility           | Names, roles, focus order, 44px targets, live regions, dialog trap and focus return, single-key shortcuts scoped to focus (WCAG 2.1.4).           |
@@ -89,7 +89,7 @@ posting a finding that came from a worker.
 | Security                | Actor, entry, trust boundary, control, consequence. Secrets or PII in logs, cron bearer, MCP limiter, CSP, injection into the ask prompt.          |
 | Async and stores        | Who retries, who deduplicates; idempotency window against retry window; cron overlap; `maxDuration`; Redis keys, TTLs and orphaned members.       |
 | AI and eval             | Model string, prompt cache, spend budget, tool authorization on MCP, untrusted model output, `pnpm ask:eval` impact.                              |
-| Dependencies            | Each major's breaking changes this repository hits; overrides outside a dependent's declared range as the lockfile records it, unless shown unreachable and recorded in `DECISIONS.md`; engines. `zod`, `typescript` and the Node version move only with their own `DECISIONS.md` entry. |
+| Dependencies            | Breaking changes of each major this repository hits. Overrides outside a dependent's declared range, unless shown unreachable and recorded in `DECISIONS.md`. Engines. `zod`, `typescript` and the Node version move only with their own `DECISIONS.md` entry. |
 | Observability           | When an operational question exists: can the owner learn that something failed (a log line, an alert email) rather than only the user seeing it?   |
 | CI and docs             | Do `detect-changes` filters still see moved files? Does a new spec run in the right Playwright projects? Do docs state current behavior?         |
 
@@ -98,10 +98,14 @@ posting a finding that came from a worker.
 - A finding needs one anchor: a count ("1 of 12 comparable handlers skips the limiter"), a sibling at
   `path:line`, a run, or an exact repository rule (a WCAG criterion, an `AGENTS.md` gate). Generic
   best practice is not an anchor.
-- Reproduce a regression on the head and on the base before calling it one. A review without a shell reads both copies instead.
+- Reproduce a regression on the head and on the base before calling it one. A review without a shell reads both copies.
 - Accept a finding only when its premise is true, the scenario is reachable, the version is the lockfile's, the consequence is material and this diff caused it. Uncertainty never raises severity.
 - Mark what you read as read and what you infer as inferred. Name the layer (cache, boundary, version) a claim is about.
-- A finding about appearance comes from an opened image: a measurement (a box size, a pixel diff) supports it and never replaces it. Review domains that owe a look are design, design-system pages, responsive, motion, accessibility of a rendered surface and baselines. With no driver, a fresh capture is impossible and stated as a limit; a committed baseline is still opened and described.
+- A finding about appearance comes from an opened image.
+  A measurement (a box size, a pixel diff) supports it and never replaces it.
+  The domains that owe a look are design, design-system pages, responsive, motion, accessibility of a rendered surface and baselines.
+  With no driver, a fresh capture is impossible and stated as a limit.
+  A committed baseline is still opened and described.
 - For data the change displays, a failed fetch, an empty result and a stale cached value must render
   differently. A fallback that shows `0` or an empty list on failure is a finding.
 - A tool-less review states its limits: nothing was built or run, dependency source was not

@@ -5,8 +5,7 @@ description: Keep the discovery surfaces of this site consistent when metadata, 
 
 # Discovery surfaces
 
-This site is a hiring artifact. Recruiters, search engines and AI agents find it through a fixed set
-of surfaces. A change to identity, routes or metrics must leave all of them consistent.
+Recruiters, search engines and AI agents find this site through a fixed set of surfaces. A change to identity, routes or metrics must leave all of them consistent.
 
 ## Surfaces
 

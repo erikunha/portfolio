@@ -34,8 +34,8 @@ If Semgrep is not installed, the wrapper exits 2 with an install hint; defer to 
 - **Registry-latest packs** (`p/typescript`, `p/react`, `p/nextjs`, `p/github-actions`):
   framework and workflow lint, lower stakes. The Semgrep CLI has no pack version-pinning syntax, so these
   fetch the latest registry rules (mutable); findings may drift between runs. Drift
-  is accepted for the framework packs (recorded in `DECISIONS.md`), which is why the
-  security-load-bearing rules are instead vendored + content-pinned in `.semgrep/`.
+  is accepted for the framework packs (recorded in `DECISIONS.md`). The
+  security-load-bearing rules are vendored and content-pinned in `.semgrep/` for that reason.
 
 ## Interpreting SARIF
 
@@ -51,11 +51,10 @@ If Semgrep is not installed, the wrapper exits 2 with an install hint; defer to 
 - Never disable a rule globally to clear a finding. Fix the code or justify per-line.
 - Never edit fixtures under `tests/fixtures/semgrep/` to dodge a finding. They are
   the wrapper's test ground truth, run by `pnpm lint:semgrep:selftest`.
-- The CI job is **report-only** (`continue-on-error: true`), and the decision of
-  2026-11-11 says why: the scan reports no findings on this codebase, so the
-  false-positive rate has an empty denominator, and the vendored taint rule's one
-  measured false positive (a constant `exec` command, which its source pattern
-  cannot tell apart from an interpolated one) is a third of what it produces.
+- The CI job is report-only (`continue-on-error: true`; `DECISIONS.md` records why). The scan
+  reports no findings on this codebase, so the false-positive rate has an empty denominator.
+  The vendored taint rule's one measured false positive (a constant `exec` command, which its
+  source pattern cannot tell apart from an interpolated one) is a third of what it produces.
   `pnpm lint:semgrep:fp-baseline` measures that over the probe set and fails when
   the rules move away from the recorded behaviour. Promoting the scan to blocking
   needs the taint source narrowed so a literal is not a source, and then a window

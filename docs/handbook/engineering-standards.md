@@ -1,41 +1,26 @@
 # Engineering Standards
 
-> The explicit standards index, and the gate that enforces each. The canonical source is root `STANDARDS.md` (12 chapters, each naming its enforcement). This doc routes to it and surfaces the standards that are otherwise implicit. The principle: a standard with no enforcement is marked as such; most have a mechanical gate.
+> Standards that live outside a single `STANDARDS.md` chapter. Root `STANDARDS.md` holds the standards and the gate behind each.
 
-## The standards-to-gate map
+## Conventions
 
-| Domain                        | Standard (summary)                                                                                                                                                                                        | Enforced by                                                                                                                              |
-| ----------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------- |
-| 1. Rendering & Architecture   | RSC/SSG default; client code uses `*.client.tsx`/`*.client.ts` or a `client` directory, with Next error-boundary exceptions; the hero boot loop mutates `textContent` through refs, the shell streams through React | `check:client-naming`; behavioral tests                                                                                                  |
-| 2. API & Server Boundary      | `defineHandler` envelope; fixed `rate-limit -> parse -> validate -> handle` order                                                                                                                         | `defineHandler` + behavioral tests + e2e                                                                                                 |
-| 3. Performance                | LHCI budgets (perf >=95, LCP <1.8s, CLS <0.05, ...); per-route first-load <=165.4KB (32.8KB reported app-owned headroom) + gzipped chunks <=220KB                                                         | Lighthouse CI (desktop perf >=95; mobile >=90; `lighthouse-budgets.test.ts` pins the thresholds); `route-js-check` (total asserted, app-owned reported); `bundle-check` (global chunk sum) |
-| 4. Testing                    | behavioral assertions; source reads require an explicit allow tag                                                                                                                                         | `check-test-integrity.ts`                                                                                                                 |
-| 5. Dependencies               | no `latest`/`*`/tags; frozen lockfile in CI                                                                                                                                                               | `check:dep-pinning`; `check:dependency-vetting`; `--frozen-lockfile`                                                                                                 |
-| 6. Content & Type Safety      | typed content validated by Zod; no copy in JSX is a project convention                                                                                                                                    | `validate-content`                                                                                                                       |
-| 7. CSS & Visual System        | `@theme` tokens only; no raw hex or color function, literal z-index or hand-written focus ring in the `app/css` stylesheets or any `*-tokens.ts` outside `theme.css`, except the entries of `scripts/gates/lint-css-tokens.allowlist.json` (the gate scans only those files; a stale entry fails); complex patterns as named classes (convention, no gate)                                          | `lint:css-tokens`; `lint:contrast`                                                                                                       |
-| 8. Accessibility              | WCAG 2.2 AA; Lighthouse a11y = 100; zero axe violations                                                                                                                                                   | axe-core gate; Lighthouse; per-component a11y tests                                                                                      |
-| 9. Security & Privacy         | CSP + kill switches; API behavioural tests                                                                                                                                                             | behavioral tests (blocking); Semgrep and CodeQL findings block nothing; Semgrep's fixture self-test and false-positive baseline do block |
-| 10. Documentation & Decisions | doc claims match live code; ADRs include evidence and reversibility                                                                                                                                       | PR review; `check:doc-drift`                                                                                                             |
-| 11. Developer Experience      | pre-commit Biome + staged gitleaks; pre-push verify; branch-name + scope enforced; never disable a gate to merge                                                                                          | husky + commitlint                                                                                                                       |
-| 12. Design System             | token boundary + component-docs gates                                                                                                                                                                     | `lint:contrast`; `check:component-docs` (page, props table, index link)                                                                        |
-
-Read the full rationale in `STANDARDS.md`; load a chapter when it is directly relevant.
-
-## Implicit standards made explicit
-
-These are not in a single chapter but are consistently enforced by practice and gates:
-- **Naming.** `Foo/Foo.tsx` + `Foo/index.ts` per component; `*.client.tsx`/`*.client.ts` or a `client` directory for client code; `*Lazy` for dynamic-import wrappers; `*Desktop/*Mobile` for dual-variant RSC; `_components`/`_lib` for route-private; `sec-*` ids for sections. (See [`/docs/09`](../09-hidden-knowledge.md) for the full map.)
+- **Naming.** `Foo/Foo.tsx` plus `Foo/index.ts` per component; `*.client.tsx`/`*.client.ts` or a `client` directory for client code; `*Lazy` for dynamic-import wrappers; `*Desktop/*Mobile` for dual-variant RSC; `_components`/`_lib` for route-private; `sec-*` ids for sections.
+  See [`/docs/09`](../09-hidden-knowledge.md) for the full map.
 - **Commit hygiene.** Conventional Commits with a mandatory feature-area scope; commit in scope blocks (one logical unit per commit); `(design-system)` commits regenerate the changelog.
-- **The four-conditions rule for any fix.** Root cause stated, pattern scan complete, no deferred debt, measured property verified (cite before/after).
-- **Smallest reasonable change.** Never rewrite a working implementation without explicit permission; never change unrelated code in the same commit.
+- **The four-conditions rule for any fix.** State the root cause, scan for the pattern, defer no debt and verify the measured property with a before and after.
+- **Smallest reasonable change.** Do not rewrite a working implementation without explicit permission. Do not change unrelated code in the same commit.
 - **Reversibility.** Every architectural decision gets an ADR with a "how to undo" note.
 - **AI usage.** Follow `AGENTS.md`, implement new behavior test-first and verify before claiming completion. Pre-PR review is a convention; claude-review reviews a PR only when requested with a `/claude-review` comment.
-- **The gate is the spec.** A red gate is fixed by reducing the measured property, never by disabling the gate or lowering a threshold. Acceptable gate-config changes are limited to correcting a genuinely-miswritten assertion.
+- **The gate is the spec.** Fix a red gate by reducing the measured property. Do not disable the gate or lower a threshold. The only acceptable gate-config change corrects a miswritten assertion.
 
-## Performance and accessibility as standing constraints
+## Performance and accessibility
 
-Performance, accessibility, and security are explicitly "implicit on every change, not separate phases" (`AGENTS.md`). In practice: a visual change regenerates baselines before a PR; a new interactive element passes the axe-core gate (`tests/a11y/axe.spec.ts`); a change that trips a Core Web Vital gate gets a performance review before the PR. The budgets are in [`/docs/08`](../08-performance-and-accessibility.md).
+Performance, accessibility and security apply to every change (`AGENTS.md`).
+A visual change regenerates baselines before a PR.
+A new interactive element passes the axe-core gate (`tests/a11y/axe.spec.ts`).
+A change that trips a Core Web Vital gate gets a performance review before the PR.
+The budgets are in [`/docs/08`](../08-performance-and-accessibility.md).
 
-## What "no enforcement" looks like
+## Unenforced standards
 
-A few standards are honor-system by acknowledgment, and they are labeled as such rather than pretended to be enforced. The clearest example is reading your own diff before opening the PR: no check reads the diff, and nothing checks that a review ran. Naming these boundaries explicitly is itself a standard.
+Some standards rest on the author. Reading your own diff before opening the PR is one: no check reads the diff or shows that a review ran.

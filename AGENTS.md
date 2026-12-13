@@ -1,22 +1,19 @@
 # AGENTS.md
 
-Instructions for any coding agent working in this repository. Read it first. `STANDARDS.md`
-holds the engineering bar by chapter, `ARCHITECTURE.md` the system design, `DECISIONS.md` the
-decision log (check it before proposing anything it may have rejected), `REVIEW.md` what a review
-reports and skips, and `docs/handbook/lessons.md` numbered rules from past review findings and CI
-reds. Follow all of them.
+Instructions for any coding agent working in this repository.
+Read it first.
+`STANDARDS.md` holds the engineering rules by chapter, `ARCHITECTURE.md` the system design, `DECISIONS.md` the decision log (check it before proposing anything it may have rejected), `REVIEW.md` what a review reports and skips, and `docs/handbook/lessons.md` numbered rules from past review findings and CI reds.
+Follow all of them.
 
 ## Project
 
-**erikunha.dev**: personal portfolio and reference web system, Matrix/brutalist terminal aesthetic.
-The homepage composes terminal-module sections plus a footer. `/summary`, `/cv`, `/links`,
-`/links/en`, the `/pt` twins and `/design-system/*` are separate routes.
+**erikunha.dev**: personal portfolio with a Matrix/brutalist terminal aesthetic. The homepage composes terminal-module sections plus a footer. `/summary`, `/cv`, `/links`, `/links/en`, the `/pt` twins and `/design-system/*` are separate routes.
 
-It is a reference system: every architectural decision, budget, a11y guarantee, token, CI gate and
-lint rule must hold up as something another team could adopt verbatim. Cross-cutting concerns beat
-local optimization. Performance, WCAG 2.2 AA and security apply to every change, not as later phases.
-"It is only one consumer" is not a YAGNI argument here. Read `ARCHITECTURE.md` section 16 before
-proposing infrastructure changes, and if a request conflicts with a budget or gate, say so before complying.
+Cross-cutting concerns beat local optimization.
+Performance, WCAG 2.2 AA and security apply to every change, not as later phases.
+"It is only one consumer" is not a YAGNI argument here.
+Read `ARCHITECTURE.md` before proposing infrastructure changes.
+If a request conflicts with a budget or gate, say so before complying.
 
 ## Commands
 
@@ -28,8 +25,8 @@ proposing infrastructure changes, and if a request conflicts with a budget or ga
 | `pnpm check` / `pnpm check:fix`          | Biome lint and format check / auto-fix                                                        |
 | `pnpm typecheck`                         | TypeScript strict check                                                                       |
 | `pnpm validate-content`                  | Zod schema validation of `content/*.ts`                                                       |
-| `pnpm ci:local` (alias of `pnpm verify`) | The steps CI's `quality-fast` job runs, in parallel with one table (`--concurrency <n>`, `--verbose`): Biome, types, content, client naming, shell DOM writes, CSS ownership, dependency pinning and vetting, harness size, component docs, section order, doc drift, decisions index, no dashes, change-filter paths, test integrity, contrast, CSS tokens, then tests with coverage thresholds |
-| `pnpm ci:full [--base <ref>] [--from <stage>] [--only <stages>] [--keep-going] [--list] [--linux[=gate\|changed\|all]]` | Runs every check CI runs, natively and one stage at a time, before the push: `ci:local`, commitlint over base..HEAD, the gitleaks fixture self-test and a gitleaks scan of the full history, audit, tool pins, mutation canary, the Semgrep self-test and false-positive baseline (only when the installed Semgrep is the pinned version), build, bundle, route-JS, critical-bytes and flight-payload gates, a11y, every Playwright project one at a time, the visual specs on chromium, Lighthouse desktop and mobile with no upload. Each stage runs with the workflow `env:` of `ci.yml` and of the jobs it mirrors (expressions and secrets are skipped and listed as not-reproduced). Stops at the first failure and ends with a table of passed, failed and not-run (the paid evals and the GitHub-only jobs are listed not-run with their reason). `--linux` adds Linux e2e stages after Lighthouse, each a `docker run` of the `mcr.microsoft.com/playwright` image the lockfile pins, native on the host architecture: `gate` runs the specs that failed on Linux before, `changed` (a bare `--linux`) adds the specs changed since the merge base (both on five projects: WebKit desktop and mobile, their component projects, chromium; a changed-spec listing that fails fails the stage), `all` runs all eight projects of the CI e2e matrix in full, adding `chromium-mobile`, `chromium-components` and `chromium-mobile-components`; it skips the visual specs, whose baselines are macOS and Argos. Without the flag a `linux e2e` entry is listed not-run. Exit 0 every stage passed; 1 a stage failed; 2 bad arguments; 3 a stage did not run (a missing binary, a Semgrep version other than the pin, no Docker for `--linux`) |
+| `pnpm ci:local` (alias of `pnpm verify`) | The steps CI's `quality-fast` job runs, in parallel with one table (`--concurrency <n>`, `--verbose`), then tests with coverage thresholds (`scripts/ci/verify.ts` lists the steps) |
+| `pnpm ci:full [--base <ref>] [--from <stage>] [--only <stages>] [--keep-going] [--list] [--linux[=gate\|changed\|all]]` | Runs every check CI runs, one stage at a time, before the push. It starts with `ci:local`, then runs commitlint over base..HEAD, the gitleaks self-test and history scan, audit, tool pins, the mutation canary, the Semgrep self-test (only when the installed Semgrep is the pinned version), build, the bundle, route-JS, critical-bytes and flight-payload gates, a11y, every Playwright project, the visual specs on chromium and Lighthouse desktop and mobile with no upload. Each stage runs with the workflow `env:` of the CI jobs it mirrors. It stops at the first failure and ends with a table of passed, failed and not-run (the paid evals and the GitHub-only jobs are listed not-run with their reason). `--linux` adds Linux e2e stages, each a `docker run` of the `mcr.microsoft.com/playwright` image the lockfile pins: `gate` runs the specs that failed on Linux before, `changed` (a bare `--linux`) adds the specs changed since the merge base, `all` runs the full matrix. Exit 0 every stage passed; 1 a stage failed; 2 bad arguments; 3 a stage did not run (a missing binary, a Semgrep version other than the pin, no Docker for `--linux`) |
 | `pnpm bundle-check`                      | Exact gzip byte sum of every client chunk against the 220KB cap (duplicates count)            |
 | `pnpm route-js-check`                    | Per-route first-load JS gate (needs a build)                                                  |
 | `pnpm gates:critical-bytes`              | Per-route document and render-blocking CSS brotli bytes against the round-trip cliffs (needs a build) |
@@ -49,12 +46,22 @@ proposing infrastructure changes, and if a request conflicts with a budget or ga
 ## Done means verified
 
 - Before claiming done, fixed or passing, run `pnpm typecheck && pnpm test --run && pnpm build`, read the output and cite it. "Should pass" is not evidence.
-- Before opening a PR run `pnpm ci:full`. It runs every check CI runs, in sequence, and its table says which it did not run. Never run its stages in parallel. For a docs-only change `pnpm ci:local` is enough. A change to an e2e spec or to what a WebKit spec exercises (layout, focus, motion, a drawer or dialog) also needs `pnpm ci:full --linux`: macOS WebKit passes specs that Linux WebKit fails. CI stays the authoritative gate.
+- Before opening a PR run `pnpm ci:full`.
+  It runs every check CI runs, in sequence, and its table says which it did not run.
+  Never run its stages in parallel.
+  For a docs-only change `pnpm ci:local` is enough.
+  A change to an e2e spec or to what a WebKit spec exercises (layout, focus, motion, a drawer or dialog) also needs `pnpm ci:full --linux`: macOS WebKit passes specs that Linux WebKit fails.
+  CI stays the authoritative gate.
 - After fixing a finding, re-run the checks that cover the affected files.
-- A gate measures a real property. Fix the property, never the gate: no audit set to `"off"`, lowered threshold, ignore-list entry, or code wrapped to hide it from the checker. The one acceptable gate edit corrects an assertion that fires on the ideal state. A gate you cannot fix in scope gets escalated with root cause, options and the minimum change, not merged suppressed.
+- A gate measures a real property.
+  Fix the property, never the gate: no audit set to `"off"`, lowered threshold, ignore-list entry, or code wrapped to hide it from the checker.
+  The one acceptable gate edit corrects an assertion that fires on the ideal state.
+  A gate you cannot fix in scope gets escalated with root cause, options and the minimum change, not merged suppressed.
 - A fix needs: the root cause in one sentence before code; the same pattern searched across the codebase; no deferred debt (inherent limits go in `DECISIONS.md`); the measured property re-checked, with the before and after in the commit body.
 - Tests come first for new files, functions and scripts: write the failing test, watch it fail, make it pass. Assertions observe behavior, never source text. A claim of the form "held by X" is honest only after you break the property and watch X fail.
-- A test for a change asserts the new state: what is there now (the new item, value, layout or behaviour). It never asserts that the previous state is gone. Absence is asserted only when absence is itself the required behaviour (no secret in a response, no JobPosting in the JSON-LD, a gate refusing bad input).
+- A test for a change asserts the new state: what is there now (the new item, value, layout or behaviour).
+  It never asserts that the previous state is gone.
+  Absence is asserted only when absence is itself the required behaviour (no secret in a response, no JobPosting in the JSON-LD, a gate refusing bad input).
 - While fixing a defect, never edit an existing test to make it pass: add a new test file for the regression and change the source. If an existing test is wrong, say why in the change that edits it.
 
 ## Stack (locked)
@@ -62,44 +69,54 @@ proposing infrastructure changes, and if a request conflicts with a budget or ga
 - Next.js 16 App Router, React 19, TypeScript strict, Biome, pnpm. Node `^22.22.2 || ^24.15.0 || >=26.0.0` (`.nvmrc` pins the version to develop on), pnpm 10 or newer.
 - CSS: Tailwind v4 with tokens as custom properties in `app/css/theme.css`. No Style Dictionary, CSS modules, CSS-in-JS, or PostCSS plugin besides `@tailwindcss/postcss`.
 - Vercel (Fluid Compute, Node runtime), Upstash Redis (rate limit, KV log), Resend (contact mail).
-- `/api/ask`: AI SDK v7 (`streamText`) through the Vercel AI Gateway, model `anthropic/claude-haiku-5.5` from `lib/ask/model.ts` with thinking disabled and no sampling parameters, ephemeral prompt cache via `providerOptions.anthropic.cacheControl` on the system `instructions`. Needs `AI_GATEWAY_API_KEY` (OIDC on Vercel).
+- `/api/ask`: AI SDK v7 (`streamText`) through the Vercel AI Gateway, model `anthropic/claude-haiku-5.5` from `lib/ask/model.ts` with thinking disabled and no sampling parameters, ephemeral prompt cache via `providerOptions.anthropic.cacheControl` on the system `instructions`.
+  Needs `AI_GATEWAY_API_KEY` (OIDC on Vercel).
 - Tests: Vitest (a `dom` project on jsdom for `*.test.tsx` and the `.ts` files in `DOM_TS_TESTS`, a `node` project for the rest), Playwright (chromium, chromium-mobile, webkit-desktop, webkit-mobile, and their four `-components` projects, all gated in CI; the visual spec runs on chromium and chromium-mobile and also uploads to Argos), axe-core, Lighthouse CI, Stryker (weekly).
-- Packages: pnpm only, never npm or yarn. The lockfile is the source of truth; CI installs with `--frozen-lockfile`. Bump with `pnpm up --latest`, except `zod` (`~`-pinned, patch-only: its minor bumps break inference; `check-dep-pinning` rejects exact pins for stable versions) and `typescript` (held at 6.x because Stryker needs the TS JS API that TS7 removed; `--latest` rewrites a pin too; held by `__tests__/stryker-typescript-api.test.ts`). A new direct dependency also needs a purpose and license entry in `dependency-vetting.json`, or `check:dependency-vetting` fails.
+- Packages: pnpm only, never npm or yarn.
+  The lockfile is the source of truth; CI installs with `--frozen-lockfile`.
+  Bump with `pnpm up --latest`, except `zod` (`~`-pinned, patch-only: its minor bumps break inference; `check-dep-pinning` rejects exact pins for stable versions) and `typescript` (held at 6.x because Stryker needs the TS JS API that TS7 removed; `--latest` rewrites a pin too; held by `__tests__/stryker-typescript-api.test.ts`).
+  A new direct dependency also needs a purpose and license entry in `dependency-vetting.json`, or `check:dependency-vetting` fails.
 
 ## Budgets
 
-Lighthouse (`lighthouserc.json`, `lighthouserc.mobile.json`), `pnpm route-js-check` and axe enforce the budgets. `__tests__/lighthouse-budgets.test.ts` fails when a Lighthouse assertion is lowered, warned or turned off. The Lighthouse INP audit is off; the only INP guard is the shell input keystroke check in `tests/e2e/cross-cutting.spec.ts` (Chromium). Never disable a gate to merge.
+Lighthouse (`lighthouserc.json`, `lighthouserc.mobile.json`), `pnpm route-js-check` and axe enforce the budgets.
+`__tests__/lighthouse-budgets.test.ts` fails when a Lighthouse assertion is lowered, warned or turned off.
+The Lighthouse INP audit is off; the only INP guard is the shell input keystroke check in `tests/e2e/cross-cutting.spec.ts` (Chromium).
+Never disable a gate to merge.
 
-`route-js-check` caps first-load JS per route at 165.4KB gzipped and reports the app-owned part (total minus the measured 132.6KB framework floor, so 32.8KB of headroom). `bundle-check` sums the exact gzip bytes of every client chunk (copies included, no per-chunk rounding) against 220KB, exits 2 on an empty chunk directory, and cannot see a per-route regression. A framework bump moves the floor: re-measure it and change floor and total together (`DECISIONS.md` 2026-11-08).
+`ARCHITECTURE.md` section 3 holds the per-route and global JS numbers and the framework floor. `bundle-check` cannot see a per-route regression. A framework bump moves the floor: re-measure it and change floor and total together.
 
 ## Rendering model
 
 - Default is React Server Components with static generation; static sections ship zero JS.
-- Client islands by exception: the app shell and its navigation chrome (topbar, status bar, mobile title bar, dock, section drawer, position meter), the hero boot and system-failure animations, the interactive shell, the contact form and timezone panel, the DAW mixer controls, the role and tagline typewriters, scroll type reveal and Matrix Rain with the CRT overlay (`GlobalMotion`), the footer counters, error boundaries, the to-top button, the render-nothing vitals reporter (`VitalsReporter`, loads after idle), and the design-system sidebar. A `'use client'` file is named `*.client.ts(x)` or lives under a `client/` directory; Next's `error.tsx` and `global-error.tsx` are the exceptions (`pnpm check:client-naming`).
+- Client islands by exception (the list is in `ARCHITECTURE.md` section 3). A `'use client'` file is named `*.client.ts(x)` or lives under a `client/` directory; Next's `error.tsx` and `global-error.tsx` are the exceptions (`pnpm check:client-naming`).
 - Hero identity is static server-rendered text; only the About role word animates.
 - The hero boot loop mutates `textContent` through refs, never per-keystroke `useState`: per-state re-renders tank INP (`components/client/HeroBootAnimation/HeroBootAnimation.test.tsx`). The shell's streaming answer renders through React with rAF-coalesced state (`STANDARDS.md` chapter 1).
 
 ## Look and content
 
-- Pure black background (`#000000`), signal green (`#00FF41`, the `accent` role, `text-(color:--color-accent)`) for headings, accents and large text. Body text is the `text` role (`#E6FFE6`, `text-(color:--color-text)`); the signal never colors paragraph text: the design rule reserves it for headings, accents and large text (it measures 15.38:1 on black, so contrast is not the reason).
+- Pure black background (`#000000`), signal green (`#00FF41`, the `accent` role, `text-(color:--color-accent)`) for headings, accents and large text.
+  Body text is the `text` role (`#E6FFE6`, `text-(color:--color-text)`); the signal never colors paragraph text, because the design rule reserves it for headings, accents and large text.
 - JetBrains Mono everywhere (self-hosted through `next/font/local`); `h1` alone is Inter 900 via `--font-display`. 1px borders, no radius above 2px.
-- CRT effects (scanlines, mask, grain, beam, flicker, phosphor shadow) stay at dialed-back opacity and are all off while the MOTION switch is off (`body[data-motion="reduce"]`); the operating system preference is not read (the one exception is the no-script block in `animations.css`, where no switch can load), and a first visit starts with motion on. Do not remove existing motion (typing, Matrix Rain, boot, CRT, blink).
+- CRT effects (scanlines, mask, grain, beam, flicker, phosphor shadow) stay at dialed-back opacity and are all off while the MOTION switch is off (`body[data-motion="reduce"]`); the operating system preference is not read (the one exception is the no-script block in `animations.css`, where no switch can load), and a first visit starts with motion on.
+  Do not remove existing motion (typing, Matrix Rain, boot, CRT, blink).
 - Copy lives in `content/*.ts` (typed, Zod-validated at build, English and pt-BR). Never inline user-facing copy in JSX. A change to a section lands in every variant of it (mobile, tablet, placeholder, noscript, MOTION off, print, design-system demos, tests): grep the old copy.
-- Out of scope unless asked: locales beyond pt-BR and EN, light theme, blog or MDX engine, analytics beyond Vercel Web Analytics, Speed Insights and the first-party field vitals at `/api/vitals` (`DECISIONS.md` 2026-11-24), auth, accounts, comments, a CMS. Rejected earlier (see `DECISIONS.md`): GraphQL, Cloudflare Workers, multi-region deploy, Sentry by default, CAPTCHA on the contact form, per-section routes, a state management library.
+- Out of scope unless asked: locales beyond pt-BR and EN, light theme, blog or MDX engine, analytics beyond Vercel Web Analytics, Speed Insights and the first-party field vitals at `/api/vitals` (`DECISIONS.md` 2026-11-24), auth, accounts, comments, a CMS.
+  Rejected earlier (see `DECISIONS.md`): GraphQL, Cloudflare Workers, multi-region deploy, Sentry by default, CAPTCHA on the contact form, per-section routes, a state management library.
 
 ## Code and docs style
 
 - No magic values: name every unexplained literal as a `const`, enum, union or interface. Tests are exempt.
 - Source is bare. The only comments are machine directives (`biome-ignore`, `behavioral-test-allow`, `@ts-*`, shebangs, triple-slash). A `biome-ignore` reason says why the rule is wrong here.
-- One discriminator for every word you write (comments, docs, ADR bullets, PR bodies): does a gate already state this (compiler, type, test, lint rule, CI check)? If yes, delete it; prose that restates a gate is a second copy that drifts. If no, it is a decision: record it once in the cheapest durable place (a `biome-ignore` reason, `DECISIONS.md`, the commit body, a test's failure message).
+- One discriminator for every word you write (comments, docs, ADR bullets, PR bodies): does a gate already state this (compiler, type, test, lint rule, CI check)?
+  If yes, delete it; prose that restates a gate is a second copy that drifts.
+  If no, it is a decision: record it once in the cheapest durable place (a `biome-ignore` reason, `DECISIONS.md`, the commit body, a test's failure message).
 - `DECISIONS.md` takes one bullet per decision: date and reversibility note. Docs, diagrams and screenshots that describe a change are updated in the same commit.
 - No em or en dashes anywhere.
 
 ## Skill dispatch
 
-Repository skills live in the canonical skills directory, one directory each with a `SKILL.md`.
-A skill supplies the method for one surface; read its trigger before running it, and a skill
-that does not apply is not run.
+Repository skills live in the canonical skills directory, one directory each with a `SKILL.md`. A skill supplies the method for one surface. Read its trigger before running it, and skip a skill that does not apply.
 
 | Trigger | Skill |
 | ------- | ----- |
@@ -110,25 +127,35 @@ that does not apply is not run.
 | The ask eval corpus, calibration, runner or system prompt changes | `ai-eval-update` |
 | The owner asks for static analysis of the diff | `semgrep` |
 
-A review of a diff follows `REVIEW.md` and runs every matching repository skill. A skill is a
-method: it never decides the verdict on its own.
+A review of a diff follows `REVIEW.md` and runs every matching repository skill. A skill never decides the verdict on its own.
 
 ## Git and pull requests
 
 - Commits are `type(scope): subject`; scope (feature area such as hero, shell, contact, ci) is required and commitlint enforces it. One logical unit per commit. No `Co-Authored-By` or attribution lines.
 - Stage with `git add <file>` or `git add -u`, never `git add .`, `-A` or `--all`.
-- `.env.example` is the only environment file the repository tracks. Every other env shape (`.env`, `.env.production`, `production.env`) and every credential file (`*.pem`, `*.key`, `*.p12`, `*.pfx`, `*credentials*.json`) is ignored, and `__tests__/meta/gitignore-env-files.test.ts` measures that rule: it asserts no such path is tracked and that none was ever committed on any branch. A new `.env.<name>` or `<name>.env` is ignored the moment someone types it, so nothing has to be added for it by hand.
-- Hooks: pre-commit runs Biome on the staged files and `gitleaks git --staged` (fails closed without the binary; `brew install gitleaks`), commit-msg runs commitlint, pre-push runs the full verify and requires a `<type>/<description>` branch name. Never push to `main` directly (pre-push blocks the ref); land through a PR. Only an emergency revert uses `--no-verify`.
+- `.env.example` is the only environment file the repository tracks.
+  Every other env shape (`.env`, `.env.production`, `production.env`) and every credential file (`*.pem`, `*.key`, `*.p12`, `*.pfx`, `*credentials*.json`) is ignored.
+  `__tests__/meta/gitignore-env-files.test.ts` asserts that no such path is tracked and that none was ever committed on any branch.
+- Hooks: pre-commit runs Biome on the staged files and `gitleaks git --staged` (fails closed without the binary; `brew install gitleaks`), commit-msg runs commitlint, pre-push runs the full verify and requires a `<type>/<description>` branch name.
+  Never push to `main` directly (pre-push blocks the ref); land through a PR.
+  Only an emergency revert uses `--no-verify`.
 - A feature too big for one PR gets an integration branch `feat/<feature>` and sub-PRs from `feat/<feature>-<part>` into it; the final PR to `main` notes it was reviewed incrementally.
 - No PR until tests, perf gates and baselines have run on a locked design. Fill every section of `.github/pull_request_template.md`; never write a body from scratch.
-- A change that moves a screenshot baseline regenerates it in the same PR: `tests/visual/visual.spec.ts` baselines on darwin and linux, `tests/e2e/design-system-components.spec.ts` baselines on darwin only. The `visual-baseline-regen` skill holds the procedure. Any color, layout, typography or spacing change counts.
-- The visual comparison lines the render up with the baseline band by band before it counts pixels, because two runners can still differ by a pixel of section height. The gate allows two pixels of size, fails above 2% of the pixels (identical content lands at 0.23% to 0.89%, a real layout change at 19%) and fails above 4.5% of the ink of one strip (identical content lands at 2.68% at worst, a wording that changed at 8.07%). The ink signal is what catches a title that changed without moving the layout. A section that moves is a baseline to regenerate, not a tolerance to widen.
-- Before implementing a plan that adds a client island or dependency, or touches the API surface, check it with the `plan-review` skill. When a performance gate fails or a client change may cost JS, use `perf-budget`; when routes, identity copy or metadata change, use `seo-discovery`.
+- A change that moves a screenshot baseline regenerates it in the same PR: `tests/visual/visual.spec.ts` baselines on darwin and linux, `tests/e2e/design-system-components.spec.ts` baselines on darwin only.
+  The `visual-baseline-regen` skill holds the procedure.
+  Any color, layout, typography or spacing change counts.
+- The visual comparison aligns the render with the baseline band by band before it counts pixels. A section that moves is a baseline to regenerate, not a tolerance to widen.
 - After implementing a section or component, look at `pnpm dev` at 1280x720 and 375x812 in a real browser before writing or changing tests. Fix what looks wrong first.
-- `claude-review` runs in CI only when an owner, member or collaborator comments `/claude-review`, and it is never a merge gate or an approver. `REVIEW.md` defines what blocks (correctness, security, accessibility, performance budget, test validity, spec or plan compliance) and what never does (style, naming).
+- `claude-review` runs in CI only when an owner, member or collaborator comments `/claude-review`, and it is never a merge gate or an approver.
+  `REVIEW.md` defines what blocks (correctness, security, accessibility, performance budget, test validity, spec or plan compliance) and what never does (style, naming).
 - Every PR comment is a review thread on a file and line, never a timeline comment. Reply in the existing thread or create one with `commit_id`, `path` and `line`.
-- Merge readiness: CI green, the Argos visual check approved, base contained, and a review has run against the pull request with every blocking finding answered. A pull request into `main` is reviewed, its Argos check approved and squash-merged by a human (the owner) in the browser; an agent prepares it (CI green, branch up to date with `main`) and never merges it. An agent may merge into a non-`main` integration branch once these hold.
-- Emergency rollback: `vercel ls`, then `vercel promote <url>` (30s, no code change); or `git revert HEAD && git push --no-verify`. Verify with `curl -sL https://www.erikunha.dev/api/healthz | jq .sha`. `rollback-rehearsal.yml` rehearses the slow path weekly: it reverts the latest commit on `main` locally and runs typecheck, tests and build on the result. It never pushes, promotes or deploys.
+- Merge readiness: CI green, the Argos visual check approved, base contained, and a review has run against the pull request with every blocking finding answered.
+  A pull request into `main` is reviewed, its Argos check approved and squash-merged by a human (the owner) in the browser; an agent prepares it (CI green, branch up to date with `main`) and never merges it.
+  An agent may merge into a non-`main` integration branch once these hold.
+- Emergency rollback: `vercel ls`, then `vercel promote <url>` (30s, no code change); or `git revert HEAD && git push --no-verify`.
+  Verify with `curl -sL https://www.erikunha.dev/api/healthz | jq .sha`.
+  `rollback-rehearsal.yml` rehearses the slow path weekly: it reverts the latest commit on `main` locally and runs typecheck, tests and build on the result.
+  It never pushes, promotes or deploys.
 
 <!-- BEGIN:nextjs-agent-rules -->
 

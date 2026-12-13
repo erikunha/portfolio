@@ -1,24 +1,8 @@
-# Portfolio Architecture: Senior Software Engineer Pass
+# Architecture
 
-> Target stack: Next.js 16 (App Router) · React 19 · TypeScript strict · Tailwind CSS v4 via PostCSS · Vercel (Fluid Compute) · Biome · pnpm · Playwright E2E (contact, ask, a11y, visual)
->
-> Author: Erik Henrique Alves Cunha
+> Next.js 16 (App Router) · React 19 · TypeScript strict · Tailwind CSS v4 via PostCSS · Vercel (Fluid Compute) · Biome · pnpm · Playwright
 
----
-
-## 0. The meta-frame
-
-This portfolio is itself a hiring artifact. The site positions Erik as Senior Software Engineer; the roles he is open to are Senior, Full-Stack Engineer, AI Engineer, Applied AI Engineer, AI Product Engineer and Founding Engineer. The architecture has to **demonstrate the engineering it claims**. "Performance-first" is a budget and not an adjective: the Lighthouse thresholds and the axe scan are gates in the `performance-desktop` and `performance-mobile` jobs (the `performance` job aggregates both), and the client-chunk and per-route first-load JS budgets are gates in the `build` job (`check-bundle-size.ts` and `check-route-js.ts`). The architecture below treats the page as a small production service with the same rigor I'd apply to a payment platform, minus the multi-region overkill.
-
-The Principal-level moves here are mostly **what we don't build**:
-- No CMS (single-author, content fits in typed TS files)
-- No multi-region (portfolio, not regulated infra)
-- No state management library (client state confined to a few `*.client.tsx` islands)
-- No micro-frontends (one composition, no reuse pressure)
-- No GraphQL (route handlers and a read-only MCP interface)
-- No design system as a separate package (the primitives live in `design-system/` inside the app and are documented at `/design-system`; there is no second consumer)
-
-What we build is small, opinionated, Vercel-deployed, and budget-enforced.
+The decision log is `DECISIONS.md`. The engineering bar is `STANDARDS.md`. A budget below is a number a gate enforces; the gate is named next to it.
 
 ---
 
@@ -26,21 +10,19 @@ What we build is small, opinionated, Vercel-deployed, and budget-enforced.
 
 ### Functional
 
-- Static composition with Hero and About followed by shell, AI evaluation, projects with attached performance receipts, Career, opinions with nested learning and specialization lists, the guitar and mixer module (EQ spectrum strip, signal chain, live photo and a three-channel DAW mixer), contact and footer. About contains Whoami, Now, Responsibilities, Stack and retry-code panels. Responsibilities and retry code expose named keyboard scroll regions inside About; Career owns certification, education and community tag groups.
-- Opinions renders five ordered home takes with nested learning and specialization lists, and closes with a link to the design-system opinion. The design-system opinion renders at `/design-system#opinion-07`; `TAKE_PLACEMENT` separates home and documentation content. Four below-fold modules use content-visibility deferral.
-- Bilingual: English at the bare address, pt-BR under `/pt` (`/links` is the pt-BR links page, `/links/en` the English one). The address alone picks the language; there is no negotiation or middleware
-- Hero: boot sequence (typewriter) and the hero boot loop
-- About "Open to [role] roles" mounts RoleTyper over server-rendered text; the Hero title is static. Module headers use CSS scroll-driven typing, with static text for unsupported browsers and while the MOTION switch is off. Every other single-line heading and command prompt marked `data-type-reveal` (on a span around the text only, never around icons, `sr-only` or `aria-hidden` siblings, and never on an element that can wrap) types in when it enters the viewport: `TypeReveal` (mounted once in the root layout through `GlobalMotion`) runs one IntersectionObserver, sets `--type-chars` and adds `is-typed`; CSS reveals the text with a stepped `clip-path` and a blinking caret. The text stays in the HTML and keeps its box, so screen readers, search and layout see it whole. Hiding applies only after `html.type-reveal-ready`, so without JS or with `data-motion="reduce"` everything shows at once. The h1 and the first hero viewport are never marked. MatrixRain loads through `MatrixRainLazy` (`next/dynamic`, `ssr: false`) from `GlobalMotion` in the root layout, so it runs on every route, then IntersectionObserver gates its animation. The footer is server-rendered, with client islands only for session counters and halt/reboot.
-- INTERACTIVE_SHELL with `ask` LLM command + `help`, `whois`, `whois --recursive`, `cat stack.md`, `cat ~/.now`, `contact`, `privacy`, `clear`; anything else routes to Claude. The latest answer ends with one privacy receipt for the conversation (question count, 90-day retention, the latest request id, `copy id` and `forget conversation` with an in-place confirm); `privacy` lists this tab's request ids, `privacy forget` forgets this conversation, and `privacy forget <n|id|--all>` forgets by number, id or all, each id taking its whole conversation with it
-- Contact form: durable submission, explicit delivered or queued feedback, bounded retry twice a day
-- Live Lighthouse score (PSI API, cached daily)
-- `MOTION` switch: on for a first visit whatever the operating system asks, the one control for every animation
-- Static `/og.png` social image, generated by `pnpm generate:og` (it carries the brand icon). The favicon, `app/icon.svg`, the 180/192/512 app icons and `public/site.webmanifest` icons come from the same path via `pnpm generate:icons`
-- Machine-readable `/api/erik.json` for AI recruiting agents
-- /robots.txt, /sitemap.xml (a `<lastmod>` per URL), /llms.txt, /.well-known/agent.json, /.well-known/ard.json, /.well-known/security.txt
-- IndexNow: the public key file at the site root, and a post-deploy ping of the changed sitemap URLs
+- Static composition of terminal-module sections: Hero, About, Projects (with performance receipts), Career, Opinions, Guitar and mixer, Contact, plus the interactive shell, the Measured module and the footer.
+  `components/SiteHome.tsx` holds the order; `content/section-registry.ts` holds the nine navigation destinations.
+- Bilingual: English at the bare address, pt-BR under `/pt` (`/links` is the pt-BR links page, `/links/en` the English one). The address alone picks the language; there is no negotiation and no middleware.
+- Interactive shell with an `ask` command that streams an answer from the model, plus built-in commands (`help`, `whois`, `cat stack.md`, `cat ~/.now`, `contact`, `privacy`, `clear`).
+  Any other input goes to the model.
+  The latest answer ends with a privacy receipt; `privacy forget` erases a conversation.
+- Contact form with durable submission, explicit delivered or queued feedback and a bounded retry twice a day.
+- Live Lighthouse score from the PSI API, cached daily.
+- `MOTION` switch: the one control for every animation. A first visit starts with motion on, whatever the operating system asks.
+- Machine-readable surfaces: `/api/erik.json`, `/api/mcp`, `/llms.txt`, `/.well-known/{agent.json,ard.json,security.txt}`, `/robots.txt`, `/sitemap.xml`, and an IndexNow key file with a post-deploy ping.
+- Static `/og.png` (`pnpm generate:og`) and the app icons (`pnpm generate:icons`).
 
-### Non-functional (non-negotiable)
+### Non-functional
 
 | Metric                                           | Budget                        |
 | ------------------------------------------------ | ----------------------------- |
@@ -55,13 +37,15 @@ What we build is small, opinionated, Vercel-deployed, and budget-enforced.
 | WCAG                                             | 2.2 AA                        |
 | ASK monthly spend cap                            | $3.00 (metered in nano-USD)   |
 
+The Lighthouse thresholds and the axe scan are gates in the `performance-desktop` and `performance-mobile` jobs. The client-chunk and per-route first-load JS budgets are gates in the `build` job (`check-bundle-size.ts`, `check-route-js.ts`).
+
 ### Constraints
 
-- Single author, no editorial workflow
-- Rate-limit and duplicate-question keys use the salted IP hash (short-lived key names); no ask or contact record written since 2026-11-16 holds the hash or a raw client IP
-- Must survive sustained 1k-10k visits/month with occasional 50k/day bursts (HN spike scenario)
-- Must work without JS for content (progressive enhancement; client islands add the shell, hero animation, form, navigation, motion controls, mixer interactions and session counters)
-- LLM `ask` cost must hard-cap; never blow the budget
+- Single author, no editorial workflow.
+- Rate-limit and duplicate-question keys use a salted IP hash. No ask or contact record holds the hash or a raw client IP.
+- Sustained 1k to 10k visits a month with occasional 50k a day bursts.
+- Content works without JavaScript. Client islands add the shell, hero animation, form, navigation, motion controls, mixer interactions and session counters.
+- `ask` cost has a hard cap.
 
 ---
 
@@ -69,506 +53,270 @@ What we build is small, opinionated, Vercel-deployed, and budget-enforced.
 
 ```
 ┌─────────────────────────────────────────────────────────────┐
-│                                                             │
-│   GitHub repo (public)                                      │
-│       │                                                     │
-│       │ push → main                                         │
-│       ▼                                                     │
-│   GitHub Actions ──── PR gate: bundle size + lighthouse-ci  │
-│       │              + playwright contact path + biome      │
+│   GitHub repo ── push → main                                │
 │       │                                                     │
 │       ▼                                                     │
-│   Vercel build ──── RSC compilation                         │
-│       │              static page emission                   │
-│       │              server function bundling               │
-│       │                                                     │
+│   GitHub Actions ── PR gate: bundle, lighthouse-ci, axe,    │
+│       │             playwright, biome                       │
+│       ▼                                                     │
+│   Vercel build ── RSC compilation, static page emission,    │
+│       │           server function bundling                  │
 │       ▼                                                     │
 │   Vercel Edge Network (global CDN)                          │
-│       ├── / (prerendered shell + streamed data)             │
+│       ├── / and /pt (prerendered)                           │
+│       ├── /summary, /cv, /links, /design-system/* (static)  │
 │       ├── /api/ask        (Fluid Compute, streaming)        │
-│       ├── /api/contact    (route handler, Node)             │
-│       ├── /api/contact-retry (cron, twice a day, Node)      │
-│       ├── /api/measured-revalidate (POST, cron bearer)      │
-│       ├── /api/error-digest (cron, daily, Node)             │
-│       ├── /api/lighthouse (Node, reads KV)                  │
-│       ├── /api/erik.json  (profile, cached)                 │
-│       ├── /api/healthz    (liveness: function, Redis)       │
-│       ├── /api/status     (freshness: PSI age, SHA)         │
-│       ├── /api/log + /api/log/forget (errors, erasure)      │
-│       ├── /api/vitals (field vitals sink)                   │
-│       ├── /api/csp-report (CSP violation sink)              │
-│       ├── /llms.txt + /.well-known/{agent.json,security.txt}│
-│       ├── /summary + /cv (reading views)                    │
-│       ├── /pt, /pt/cv, /pt/summary (pt-BR twins)            │
-│       ├── /links + /links/en (link pages)                   │
-│       ├── /design-system/* (MDX documentation)              │
-│       ├── /api/mcp (read-only tools)                        │
-│       └── /robots.txt + /sitemap.xml (static)               │
+│       ├── /api/contact, /api/log, /api/log/forget,          │
+│       │   /api/vitals, /api/csp-report (Node POST sinks)    │
+│       ├── /api/mcp        (read-only tools)                 │
+│       ├── /api/lighthouse, /api/erik.json, /api/healthz,    │
+│       │   /api/status     (GET)                             │
+│       ├── cron: /api/psi-refresh, /api/contact-retry,       │
+│       │   /api/error-digest (schedules in vercel.json)      │
+│       └── /api/measured-revalidate (POST, cron bearer)      │
 │           │                                                 │
 │           ▼                                                 │
 │   ┌────────────────┐  ┌──────────────┐  ┌──────────────┐    │
 │   │ Upstash Redis  │  │ AI Gateway   │  │ Resend       │    │
-│   │ ─ rate limits  │  │ ─ claude     │  │ ─ contact    │    │
-│   │ ─ spend cap    │  │   haiku      │  │   delivery   │    │
-│   │ ─ contact log  │  │              │  │              │    │
-│   │ ─ psi cache    │  │              │  │              │    │
+│   │ limits, spend, │  │ (model call) │  │ (contact and │    │
+│   │ logs, outbox,  │  │              │  │ alert mail)  │    │
+│   │ PSI cache      │  │              │  │              │    │
 │   └────────────────┘  └──────────────┘  └──────────────┘    │
-│                                                             │
-│   Daily cron: /api/psi-refresh at 03:00 UTC (vercel.json)   │
-│   refetches PSI -> KV; alerts via Resend on failure.        │
-│   Contact retry: /api/contact-retry 04:00 and 16:00 UTC.    │
-│   Error digest: /api/error-digest 05:00 UTC mails new or    │
-│   noisy client error fingerprints via Resend.               │
-│   Lazy-fill on 25h-stale read (lib/lighthouse-scores).      │
-│   On demand: measured-refresh.yml (gh workflow run) calls   │
-│   /api/psi-refresh and /api/measured-revalidate with the    │
-│   CRON_SECRET bearer; ask-eval.yml calls the second.        │
-│                                                             │
 └─────────────────────────────────────────────────────────────┘
 ```
-
-### Why Vercel end-to-end
-
-**Alternatives considered:**
-1. Cloudflare Pages + Workers, cheaper at scale, more setup
-2. Netlify + Functions, comparable to Vercel, less Next-native
-3. Self-hosted on VPS, full control, but ops overhead disqualifies
-
-**Discriminator:** Next.js 16 integration depth. Vercel ships Next features first; the OG image + Server Actions + Fluid Compute (Node) story is more mature. For a single-author portfolio, the ops savings dwarf the per-request cost difference.
-
-**Recommend:** Vercel. Move to Cloudflare only if `ask` traffic 10× and inference cost becomes the binding constraint.
 
 ---
 
 ## 3. Rendering model
 
-### Default: React Server Components, statically generated at build time
+### Static by default
 
-Static section bodies are Server Components. `AppShell` is a client boundary that receives server-rendered children; viewport checks use the `useBreakpoint` hook, not a context provider. `SectionNavigationProvider` wraps the shell chrome. Its context value (actions, copy, chrome, locale and a store) never changes after the first render. The current section, the drawer and the motion state live in the store and are read with `useSyncExternalStore`, so a scroll cannot force a not-yet-hydrated Suspense boundary to client-render. `ContactForm` and `InteractiveShell` adopt text typed before they hydrate from the kept server DOM. The shell form also carries a React `action`, so an Enter pressed before hydration is queued by the server-rendered replay runtime and runs once after hydration instead of navigating to `/?command=...`; the welcome line follows `useBreakpoint` at render, so a phone gets the mobile line after hydration. `ErrorBoundary` wraps each section and the footer independently. Measured data is read inside `use cache` components, each in its own Suspense boundary, while the page prerenders.
+Section bodies are React Server Components, statically generated at build time. A client island exists only for interactivity. Islands are allowed when the interaction cannot be server-rendered and the per-route JS budget still holds (`plan-review` checks that before a new one).
 
-The section menu is a modal drawer at every width, opened by the menu icon trigger named `Open menu` (the first item in the desktop topbar and the mobile title bar; the brand icon closes both bars at the right end) or the dock MENU. The drawer is a `<dialog>` opened with `showModal()`: the platform makes the rest of the page inert, Escape and a click on the backdrop close it, `@starting-style` slides it in, and on close the dialog stops being modal at once (scroll unlocked, focus returned or the chosen section scrolled to and focused, so the page takes input) while the panel finishes sliding out inert (no focus, Tab stop or click reaches it), and `dialog.close()` runs on `transitionend` (or after the transition's duration plus a short slack), so the exit slide holds in every browser (with MOTION off it opens and closes at once). The drawer header contains the title and the close control. Closing the drawer returns focus to the control that opened it, or to the first rendered menu trigger when there is no such control or a viewport change left it unrendered.
+- `AppShell` is a client boundary that receives server-rendered children. Viewport checks use the `useBreakpoint` hook, not a context provider.
+- Measured data is read inside `use cache` components, each in its own Suspense boundary, while the page prerenders.
+  `/` and `/pt` build as static pages, a view costs no Redis read, and a failure baked at build or revalidation is retried within minutes (`cacheLife('days')` after a good read, `cacheLife('minutes')` after a failed or missing one).
+- `ErrorBoundary` wraps each section and the footer independently.
+- No route reads the request to pick a variant. Components that differ by device (the DAW mixer) render both variants into the document and CSS shows one.
+- `/`, `/pt`, `/cv`, `/summary`, `/pt/cv`, `/pt/summary`, `/links`, `/links/en` and the `/design-system` layout export `ensureStatic = 'navigation'`, so the build fails if one reads `connection()`, `cookies()`, `headers()` or uncached data.
+  `__tests__/meta/ensure-static-routes.test.ts` lists the guarded files.
+- `ContactForm` and `InteractiveShell` adopt text typed before they hydrate. The shell form carries a React `action`, so an Enter pressed before hydration is replayed once after it.
 
 ### Client islands
 
-| Surface                                           | Client responsibilities                                                                                                                  |
-| ------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------- |
-| AppShell                                          | Responsive chrome, error bridge and offline notice                                                                                       |
-| DesktopTopbar, StatusBar, MobileTitleBar, Dock    | Navigation, motion controls and device chrome                                                                                            |
-| SectionNavigation, SectionNavigationProvider      | menu trigger, drawer focus trap, focus return, stable context and the `navigationStore` external state (current section, drawer, motion); one module each for the provider and section spy, the drawer, the language switch, the menu trigger and `sectionScroll.ts` (jump and scroll correction) |
-| PositionMeter                                     | Scroll-position tracking and a hidden page-position line: top from 1024px, left edge below                                              |
-| MatrixRain, CRTOverlay, ToTopButton               | Canvas animation, CRT effects and scroll control                                                                                         |
-| HeroBootAnimation, HeroSystemFailure              | Boot/dialog animation and failure interaction                                                                                            |
-| RoleTyper                                         | Role typewriter inside About                                                                                                             |
-| GlobalMotion → TypeReveal, MatrixRainLazy         | App-wide scroll type reveal and Matrix Rain from the root layout                                                                         |
-| InteractiveShellLazy → InteractiveShell           | Client-only shell input and streamed ASK output                                                                                          |
-| ContactFormLazy → ContactForm                     | Client-only form submission and feedback                                                                                                 |
-| ContactTimezoneLazy → ContactTimezone             | Timezone overlap panel: clocks, map, zone search and the propose action                                                                  |
-| DAW mixer islands                                 | Fader, dB readout, knob, RMS buttons and VU meter behavior                                                                               |
-| Footer client exports                             | Session counters, halt clock, reboot control and the last-request receipt                                                                |
-| ErrorBoundary and error pages                     | Failure capture; the error pages recover through `retry`, the prop Next's `ErrorBoundary` declares, never `reset`                         |
-| `/links` client components                        | Tagline cycle, navigation progress, copy and subscribe actions                                                                           |
-| Design-system Sidebar, DsDrawerNav and CopyButton | Documentation page tree (side rail from 1024px, inside the site menu below it) and clipboard feedback                                    |
+A `'use client'` file is named `*.client.ts(x)` or lives under a `client/` directory. Next's `error.tsx` and `global-error.tsx` are the exceptions. `pnpm check:client-naming` holds this.
 
-`InteractiveShellLazy` and `ContactFormLazy` use `React.lazy` inside `LazyIsland` (an `ErrorBoundary` around `Suspense`): the server renders the island into the HTML, its chunk is split out of the route bundle, and a chunk that fails to load leaves the loading status placeholder instead of breaking the route. The placeholders (`.shell-loading`, `.contact-loading`) hold a per-breakpoint `min-height` close to the island's final height and are `display: none` when scripting is off. `ContactTimezoneLazy` uses `React.lazy` and mounts `ContactTimezone` once its host is within 400px of the viewport, so the island's chunk, the land grid and the timezone logic stay out of first load; the server-rendered `ContactTimezoneStatic` is the Suspense and error fallback, and `.ctz-host` reserves a per-locale minimum height so the live panel replaces it without a shift. With JavaScript off, `ContactSection` shows a `<noscript>` line beside the missing form that names the email address. `InteractiveShellLazy` does the same for the shell: a `<noscript>` note (`.shell-nojs`) says the shell needs JavaScript and links the email address, in the place of the hidden loading placeholder. Streamed boundaries swap in only with a script, so `LinksPage` puts a `<noscript>` subscribe card (`ChannelNoscript`) in the feed's Suspense fallback, and `@media (scripting: none)` hides the feed skeleton and the copy-link buttons. `DawMixerContent` renders both variants into the document and CSS shows one (`app/css/components-mixer.css`); both variants share their parts and copy (`content/daw-mixer.ts`) and embed smaller client islands.
+| Surface                                        | Responsibility                                                          |
+| ---------------------------------------------- | ----------------------------------------------------------------------- |
+| App shell and navigation chrome                | Responsive chrome, section navigation, drawer, motion controls, offline notice |
+| Hero animations                                | Boot sequence and system-failure interaction                            |
+| Interactive shell, contact form, timezone panel | Streamed ASK output, form submission, timezone overlap                  |
+| DAW mixer controls                             | Fader, knob, mute/solo buttons, VU meter                                |
+| `GlobalMotion`                                 | Scroll type reveal and Matrix Rain with the CRT overlay                 |
+| Role and tagline typewriters                   | Text typing over server-rendered text                                   |
+| Footer counters, `/links` controls             | Session counters, halt and reboot, copy and subscribe                   |
+| Error boundaries and error pages               | Failure capture; recovery through `retry`, never `reset`                |
+| Design-system sidebar                          | Page tree and clipboard feedback                                        |
+| `VitalsReporter`                               | Field vitals, renders nothing, loads after idle                         |
 
-`pnpm route-js-check` fails a route above **165.4 KB gzipped total first-load JS**. It reports app-owned JS by subtracting the configured **132.6 KB** framework floor, leaving **32.8 KB** of headroom. App-owned JS has no separate assertion. The floor check fails when the lightest route is more than 2 KB below that baseline. `pnpm bundle-check` independently gates the global client-chunk sum at **220 KB**: it adds the unrounded gzip bytes of every chunk (a module that two chunks both carry counts twice, because a route change re-downloads it) and fails on an empty chunk directory.
+Rules for islands:
 
-`pnpm gates:flight-payload` reads the prerendered `/` and `/pt` documents, takes the inline flight chunks (`self.__next_f.push`) and fails when their brotli size passes the budget in `scripts/gates/flight-payload.budget.json` (**44 KB** and **45.7 KB**), or when a budgeted document holds no chunk it can read. The flight payload is the server component tree and every prop handed to a client island, written into the document beside the markup, so a content object passed to an island or a sentence used as a React key is paid on every visit.
-
-Client boundaries use `.client.ts`/`.client.tsx`, a `/client/` directory, or Next's `error.tsx` and `global-error.tsx` conventions. `scripts/gates/check-client-naming.ts` checks these exceptions.
+- Heavy islands (`InteractiveShell`, `ContactForm`, `ContactTimezone`) load through `React.lazy` inside `LazyIsland` (an `ErrorBoundary` around `Suspense`).
+  The server renders the island into the HTML, the chunk splits out of the route bundle, and a chunk that fails to load leaves a placeholder that reserves the final height.
+- With JavaScript off, a `<noscript>` note replaces each hidden placeholder and names the email address. Streamed boundaries swap in only with a script, so `/links` puts a `<noscript>` subscribe card in its feed fallback.
+- Text that is typed or revealed stays in the HTML, so screen readers, search and layout see it whole. Hiding applies only after a ready class is set, so without JS or with MOTION off everything shows at once. The h1 and the first hero viewport are never revealed by type.
+- Hero identity is static server-rendered text. The boot loop mutates `textContent` through refs, never per-keystroke `useState` (`components/client/HeroBootAnimation/HeroBootAnimation.test.tsx` holds it).
+- Every load-time effect waits for `prerenderingchange` through `lib/prerender.client.ts` (see Navigation prerender).
 
 ### One shell on every page
 
-`SiteShell` is the one way to build `AppShell`: it takes the locale and derives the brand link, `siteNavChrome` and the skip label, so no page passes its own. `SiteHome`, `ReadingShell` (`/cv`, `/summary`), `LinksPage`, the design-system layout, `NotFoundPage` and `RouteErrorPage` (the lazy `error.tsx` body) all render through it, which makes `/`, `/cv`, `/summary`, `/links`, `/links/en`, `/design-system/*`, the 404 pages and the route error pages carry the same topbar (desktop) or status bar and title bar (phone), the same dock, the same single site menu, the same position line and CRT overlay. The brand icon (`BrandLink`, passed to `AppShell` as `brand`) is the way home on every page. The desktop topbar reads, left to right and in DOM and tab order: menu trigger, section links, MOTION toggle (xl), VIEW_CV, HIRE, the compact `EN · PT` language switch, then a gap and the brand icon alone at the right end. The phone title bar carries the same switch between the menu trigger and the brand icon; the drawer holds no language links. `SiteShell` takes a `drawerExtra` slot: the design system puts its page tree there (`DsDrawerNav`), so there is one menu, not a second drawer. It also takes a `skipLinks` slot, rendered right after the main skip link and before the header: the design system puts its skip link to the page tree there, so it is the second tab stop and axe counts it as a skip link rather than content outside every landmark. `global-error.tsx` replaces the root layout and renders its own static page without the shell, because the shell is part of what failed. Both error pages recover through the `retry` prop of Next's `ErrorBoundary`, never `reset`: `retry` re-fetches the failed segment, while `reset` only clears the boundary state and showed the stale error again after a failed server render. The route page renders inside the shell; the global page has its own `<html>`, raw markup, and imports nothing from the shell. The shell cannot move into the root layouts: a client hook that reads the pathname inside a layout is deferred to the request-time stream on every route, so the language switch would be missing from the HTML sent to a visitor without JavaScript. From 1024px the design system also shows its page tree as a side rail (`.ds-sidebar`); below 1024px the rail is hidden and a `<noscript>` copy keeps the page tree reachable without JavaScript. The topbar and the title bar are `<header>` elements, the page's one banner landmark (only one is displayed at a time). The dock marks no item as current off the home page, because no home section is in view, and its MENU button carries no `aria-current` (`data-current` styles it). The language switch shows on every page: where a page has no twin (design system, 404) the other language links to its home. The pathname-dependent parts of the shell (topbar link state, language switch) sit in `Suspense` so the catch-all 404 route can prerender; their fallback is the same links for the page's own route: each page passes `SiteShell` its static `route` (the home, `/cv`, `/summary`, `/links`, `/links/en` and the design-system root), so the switch fallback carries that page's language pair and the topbar fallback marks the page link current, and a visitor without JavaScript gets both in the HTML. The 404 and route error pages pass no route, so their switch falls back to each language's home.
+`SiteShell` is the one way to build `AppShell`.
+It takes the locale and derives the brand link, nav chrome and skip label.
+Every page renders through it (`SiteHome`, `ReadingShell`, `LinksPage`, the design-system layout, the 404 and route error pages), so every page carries the same topbar or status bar, dock, single site menu, position line and CRT overlay.
 
-Pages inside the shell use `.page-container.page-main`, so the topbar clearance, gutter and page top come from the same tokens as the home page. The safe zone is one contract: `--measure-page` wide, centered, with `--space-gutter` on each side. `.safe-zone`, `.page-container` and `.footer-inner` share it (`components-shared.css`), the desktop topbar's inner row is a `.safe-zone`, and the phone status bar and title bar pad by the same gutter, so the header, every page body and the footer start and end on the same two vertical lines at every width. `--measure-read` caps line length on text blocks (`p` and list items in `/cv`, `/summary` and the design-system prose); it never narrows a page container, so headings, rules, panels and the 404 stack fill the zone. `tests/e2e/safe-zone.spec.ts` holds it. Rhythm inside the design-system prose, `/links` and the guitar module's EQ strip step through `--phi-space-1` to `--phi-space-4`, and two-column splits use `--phi-pair-columns` (1.618 : 1) from 1024px; below that every level is one column.
+- The section menu is a modal `<dialog>` opened with `showModal()`: the rest of the page is inert, Escape and a backdrop click close it, and closing returns focus to the opener (or the first rendered menu trigger).
+- The language switch shows on every page. Where a page has no twin (design system, 404) the other language links to its home.
+- `SiteShell` takes a `drawerExtra` slot (the design system's page tree) and a `skipLinks` slot (rendered after the main skip link).
+- `global-error.tsx` replaces the root layout and renders its own static page without the shell, because the shell is part of what failed. Both error pages recover through the `retry` prop of Next's `ErrorBoundary`: `retry` re-fetches the failed segment, `reset` only clears boundary state.
+- The shell cannot move into the root layouts: a client hook that reads the pathname inside a layout defers to the request-time stream on every route, so the language switch would be missing from the HTML sent without JavaScript.
+- Pathname-dependent parts (topbar link state, language switch) sit in `Suspense` so the catch-all 404 can prerender; their fallback is the links for the page's own static `route`.
 
-`/links` and `/links/en` lay out in `.links-grid`: one column below 768px, in source order identity, the feed stack (watch, latest videos, playlists), the rows stack (profiles, contact, QR from 600px) and the footer, so reading order and tab order agree. From 768px the grid has two columns, and the feed stack takes the right one while the identity card and the rows stack share the left through grid areas (rows `auto 1fr`, so the taller feed does not stretch the identity row). The columns are even from 768 to 1023.98px (the golden ratio would leave the left column at 258px at 768, under the 280px readable floor) and `--phi-pair-columns-minor-first` (1fr to 1.618fr) from 1024px. Each group is a `section` named by its `SectionHeading`. The watch group is one featured card: the cover and the text split 1 to 1.618, and the two playlist cards sit in two columns, once their `.links-col` container is 600px wide (a container query, so the split follows the column and not the viewport). The video title is the link; the cover link is out of the tab order and the accessibility tree so one destination has one tab stop. Profiles and contact are lists of 48px rows (glyph, label, host at the right edge, arrow), a profile with no href is not rendered, and the e-mail and the copy-link control form the contact list. The stack line is the full `profileStack.all`. The next-video ticker renders only while the feed has no latest video. `tests/e2e/links-layout.spec.ts` holds the layout.
+Pages inside the shell use `.page-container.page-main`. The safe zone is one contract: `--measure-page` wide, centered, with `--space-gutter` each side, shared by the header, every page body and the footer (`tests/e2e/safe-zone.spec.ts`). `/links` layout is held by `tests/e2e/links-layout.spec.ts`.
 
-`/links` video covers sit in a 16:9 `links-thumb` frame with the image filling it, so no edge is cropped, and render as one monochrome signal-green set from the `--links-thumb-*` tokens. The feed loader drops Shorts before anything renders. When `YOUTUBE_API_KEY` is set, it pages the channel uploads playlist through up to four pages until the featured video and the five-row history are collected. It falls back to the 15-candidate RSS feed when the key is absent or the playlist returns nothing (`lib/links/feed.ts`).
+### Measured module
 
-### Partial Prerendering (PPR)
+`sec-live-metrics` shows two independent `use cache` blocks, ASK evaluation and PSI scores, tagged `measured:ask-eval` and `measured:psi-scores` (`lib/measured-cache-tags.ts`).
+`/api/psi-refresh` marks the PSI tag stale with `revalidateTag(tag, 'max')` once new scores are stored.
+`POST /api/measured-revalidate` (cron bearer) expires a tag; `ask-eval.yml` calls it after a new eval.
+A failed ask read shows an error box with no retry link, because a prerendered page answers no request.
 
-No route reads the request to pick a variant. `DawMixerContent` renders both DAW mixers into the document, the three-card phone mix in `[data-mixer-variant="touch"]` and the three-channel desktop table in `[data-mixer-variant="pointer"]`, and `app/css/components-mixer.css` shows the phone mix under `(pointer: coarse)` below 48rem (a phone in landscape at 48rem or wider gets the desktop table), the same band as the `#sec-guitar` touch estimate in `app/css/components-modules.css`. The home's Measured reads are `use cache` components: `AiMetricsData` and `PerfData` read Redis while the page prerenders, and the page revalidates on the shortest life among them (`cacheLife('days')` after a good read, `cacheLife('minutes')` after a failed read, a read that finds no eval stored yet, or a stale last-good Lighthouse copy). So `/` and `/pt` build as static pages, a view costs no Redis read, and a failure baked at build or at a revalidation is retried within minutes.
+### Projects
 
-`/`, `/pt`, `/cv`, `/summary`, `/pt/cv`, `/pt/summary`, `/links`, `/links/en` and the `/design-system` layout export `ensureStatic = 'navigation'`. Next 16.4 then fails the build when one of them reads `connection()`, `cookies()`, `headers()` or uncached data, so request-time rendering cannot return unseen. `__tests__/meta/ensure-static-routes.test.ts` lists the guarded files.
+Projects renders one static RSC tree at every viewport. Its five cards share descriptions and stats from `content/projects.ts`; CSS selects one, two or three columns. The project receipts from `content/perf-receipts.ts` sit beneath the cards inside the module.
 
-Projects renders one static RSC tree at every viewport. Its five cards share descriptions and stats from `content/projects.ts`; CSS selects one, two or three columns. Six project receipts from `content/perf-receipts.ts` sit beneath the cards inside the Projects module. `sec-perf-receipts` remains a nested anchor.
+### Deferred modules
 
-Measured is one module at `sec-live-metrics`, composed by `AiMetricsSection`. ASK evaluation data and the PSI scores are two independent `use cache` components, each inside its own Suspense boundary, tagged `measured:ask-eval` and `measured:psi-scores` (`lib/measured-cache-tags.ts`); the PSI block resolves once both desktop and mobile runs return. `/api/psi-refresh` marks the PSI tag stale with `revalidateTag(tag, 'max')` once a strategy stored new scores, so the next view is served at once and triggers the refresh, and the view after it renders the new scores; a new ask eval appears when `POST /api/measured-revalidate` expires the `measured:ask-eval` tag (called by `ask-eval.yml`), or at the next revalidation. A failed ask read shows the error box with no request id and no retry link, since a prerendered page answers no request and a reload serves the same cached page. Both blocks stack as tile grids, four across on wide containers and two by two below 40rem, and each Lighthouse tile reads `desktop / mobile`. `content/measured.ts` supplies labels, sources, units and timestamp formatting. The data adapters remain `lib/ask/metrics.ts` and `lib/lighthouse-scores.ts`. Each block ends in a `MeasuredStatus` slot that reserves the height of its longest status copy, so loading, pending, unavailable and data states are as tall as each other. The nested `sec-ai-metrics` and `sec-live-perf` anchors preserve existing links.
+Four below-fold modules use content-visibility deferral (`defer` in `components/SiteHome.tsx`).
+`content-visibility: auto` defers rendering, not data fetching or hydration.
+Each deferred module reserves an estimated height (`--module-estimate`, ladders in `app/css/components-modules.css`), and the axe gate reveals them before the scan.
 
-`GuitarSection` renders the guitar rig as one responsive RSC presentation across viewports: CSS adjusts its layout without UA detection or a variant swap. The DAW mixer below the rig renders synchronously with no loading state, and CSS shows one of its two variants.
+### Navigation prerender
 
-The top of `GuitarSection` is one EQ spectrum strip (`EqSpectrumStrip.tsx`). It is a static RSC with no client JavaScript: `lib/eq-spectrum.ts` turns the bands, range and BPM in `content/guitar-rig.ts` into bar heights, an SVG curve path, grid lines and axis positions. The 72 bars are DOM elements that bounce through a CSS `scaleY` keyframe timed to the BPM (`--eq-beat`), the curve is an SVG path with a non-scaling stroke, and the plot is a single `role="img"` whose accessible name lists every band. The animation stops when the MOTION switch is off, leaving one static frame. The strip is laid out with grid only: the label, plot and axis share one grid, the grid lines, bars and curve stack in one cell, and axis labels sit on tracks sized from their log-frequency positions. Below 768px every second bar is hidden, the gear label moves above the plot, and the signal strip, stats and camera labels stack in centered columns.
+Internal links are plain `<a>` elements.
+`next.config.ts` sends `Speculation-Rules: "/speculation-rules.json"` on page routes, and `public/speculation-rules.json` holds one document rule: `prerender` at `eagerness: "moderate"` for same-origin paths, excluding `/api/*`, file extensions, `href`s with a query, `nofollow`, `target=_blank`, `download` and the current page.
+There is no `proxy.ts`, so a speculative request reaches no rate limiter.
 
-`GuitarSection` renders the guitar rig and the DAW mixer as one module at `sec-guitar` (header `CAT ~/.GUITAR_RIG + ./MIX --LIVE`, mobile `GUITAR_RIG + MIX`). The guitar part is one synchronous RSC layout at every width; only the mixer below it ships two variants, one shown by CSS. The order is the chain label and the EQ spectrum strip, then the signal panel (a `SIGNAL_CHAIN.LIVE · SIGNAL OK` strip with a `TAIL -F ~/.RIG` tail and the INPUT, AMP and OUT cards joined by arrows, each with a named strength bar), then the details beside the live photo (influences with the current obsession and four stat cells on the left, the camera frame on a 20rem column on the right), then the mixer. The camera labels (`▶ REC · LIVE`, `CAM/01 · STAGE`) sit above the photo and the caption below it. Below 768px the cards, the details and the photo, and the stat cells each stack in one column; below 700px the chain cards collapse into compact rows with downward arrows.
+A prerendered document runs its scripts before the visitor sees it, so every load-time effect waits for activation through `lib/prerender.client.ts` (`afterActivation`, `AfterActivation`, `activationStartMs`).
+That covers Vercel Analytics and Speed Insights (no pageview for a page nobody opened), the hero boot, the typers and the footer counters.
+`__tests__/speculation-rules.test.ts` pins the rule shape; `tests/e2e/speculation-prefetch.spec.ts` proves the request in Chromium (Playwright's DevTools session makes Chrome prefetch instead of prerender, so activation is held by the `*.prerender.test.tsx` and `lib/prerender.client.test.ts` suites).
 
-`DawMixerContent` renders the DAW mixer inside the guitar module, below the photo pair; there is no `sec-daw-mixer` section, nav entry or footer link. The mix has three channels (CH 01 rhythm, CH 02 lead, MASTER). `DawMixerContent` renders both variants and CSS shows one: the three-channel table (ID, TRACK, I/O, R/M/S, PLUGIN CHAIN, METER, FADER, dB) with the session header and interactive fader, knob, R/M/S and VU meter islands, and, for a coarse pointer below 48rem, three static cards (both guitar tracks and MASTER) with the session header, meters, faders and plugin chains. The session header and the mobile legend derive the "N GTR + MASTER" count from the channel list. The master LUFS footer and terminal lines exist only on the MASTER channel. The desktop table is one eight-column `daw-channel-row` grid that is width-capped by its module, and the mobile cards stack one level per row. The desktop table opens with a skip link, a plain anchor styled by `.mixer-skip-link` that shows only on keyboard focus (`DawMixerCopy.skipLabel`, both locales), and ends with an empty `tabindex="-1"` target; activating it moves focus past the faders, knobs and buttons with no script and no roving tabindex, and the mobile cards have no controls and no link. The islands hold no copy: the meter, fader and toggle names and the knob degree word come from `DawMixerCopy.controls` in both locales and arrive as props, so the pt page speaks Portuguese. The pointer-drag, cancel-revert and keyboard handling of the meter, fader and knob is one hook, `useDragSlider.client.ts`. The fader and the meter declare `touch-action: pan-y` and the knob `touch-action: none`, so a touch drag reaches the control instead of scrolling the page. A tap on the upper or lower half of the knob dial steps it by 15 degrees, the single-pointer alternative to the vertical drag (`DawMixerCopy.controls.knobHint` describes it). `__tests__/meta/no-inline-aria-copy.test.ts` fails when a component types a word into an accessible-name attribute.
+### Performance budgets in code
 
-Career (`sec-git-log`) renders synchronously without request headers or a Suspense boundary.
-Each career entry links its company (`companyUrl`) through `components/CompanyLink`; `__tests__/company-links.test.ts` holds the same URL across the JSON-LD, hiring profile, `llms.txt` and ask prompt.
-Its timeline and `cert/*`, `edu/*`, and `community/*` tag groups share one static section.
-`sec-credentials` and `sec-community` are nested in-page anchors. No CSS `order` reorders a top-level section: the page reads in the `SiteHome` order at every width.
-The community event link uses the validated label and URL in `content/community.ts`.
+- `pnpm route-js-check` fails a route above **165.4KB gzipped** total first-load JS. It reports app-owned JS as the total minus the configured **132.6 KB** framework floor (32.8 KB of headroom). A framework bump moves the floor: re-measure and change floor and total together.
+- `pnpm bundle-check` gates the sum of every client chunk at **220 KB** (unrounded gzip bytes; a module two chunks carry counts twice) and fails on an empty chunk directory.
+- `pnpm gates:flight-payload` fails when the brotli size of the inline RSC flight chunks in the `/` and `/pt` documents passes the budget in `scripts/gates/flight-payload.budget.json`. A content object passed to an island, or a sentence used as a React key, is paid on every visit.
+- `pnpm gates:critical-bytes` gates per-route document and render-blocking CSS bytes.
 
-Git log (Career), Opinions, Guitar and mixer and Contact receive `defer` in `components/SiteHome.tsx`. Their shells set `module-deferred` and `data-cv-defer`; CSS `content-visibility: auto` defers offscreen rendering, not data fetching or hydration. A deferred module reserves an estimated placeholder height while its content is laid out at full height: the default is `32.5rem` (520px at the root font size), and per-section and per-breakpoint overrides in `app/css/components-modules.css` give `#sec-git-log`, `#sec-hottest-takes`, `#sec-guitar` and `#sec-contact` each their own ladder, with `contain-intrinsic-size: auto var(--module-estimate)` remembering the rendered height once painted, so the axe gate reveals the deferred modules before the scan and audits the painted page, the same state the visual baselines capture. The nine entries in `content/section-registry.ts` define navigation order independently of DOM order. Their labels are Home, About, Projects, Career, Interactive shell, Measured, Opinions, Guitar and mixer, Contact. The registry supplies primary labels to `content/section-labels.ts`; the latter adds labels for auxiliary sections.
-
-### Trade-off
-
-RSC + selective islands is harder to debug than full-CSR (smaller stack traces, more build steps). The win is hitting the JS budget without compromise. For a portfolio, the budget is the binding constraint, debuggability is mine alone to manage.
+The CRT layers force a compositor draw every frame while any of them animates, so the noise and mask layers composite normally, never with `mix-blend-mode: screen`.
 
 ---
 
 ## 4. Directory layout
 
-Every path below is a full repo-relative path and is verified to exist by
-`scripts/gates/check-doc-drift.ts` (a CI gate): rename or delete one of these and the
-build fails until this tree is corrected. The block is bounded by the
-`doc-drift` markers; one path per line, `#` annotations are ignored by the gate.
+Every path below is verified to exist by `scripts/gates/check-doc-drift.ts` (a CI gate): rename or delete one and the build fails until this tree is corrected. The block is bounded by the `doc-drift` markers; one path per line, `#` annotations are ignored.
 
 <!-- doc-drift:start -->
 ```
-components/RootShell.tsx             # shared by both root layouts: fonts, JSON-LD, metadata and viewport, motion bootstrap, Vercel RUM
-app/(en)/layout.tsx                  # root layout of the English routes, <html lang="en-US">
-app/(pt)/layout.tsx                  # root layout of the pt-BR routes, <html lang="pt-BR">
-app/(en)/page.tsx                    # English home route, renders SiteHome
-app/(pt)/pt/page.tsx                 # pt-BR home route, renders SiteHome
-components/SiteShell.tsx             # the one AppShell builder (brand, chrome, skip label from the locale) used by every page frame
-components/SiteHome.tsx              # section composition, client shell boundaries, footer
-app/(en)/summary/page.tsx            # one-screen reading view: stats, CTAs, projects | stack + contact
-app/(en)/cv/page.tsx                 # full CV reading view and print control; header, actions row, then summary, skills, experience, education, community | certifications, contact
-components/reading/ReadingShell/ReadingShell.tsx        # SiteShell, reading-view and main wrapper shared by both reading views
-components/reading/ReadingSection/ReadingSection.tsx    # titled section block shared by /cv and /summary
-components/reading/ReadingActions/ReadingActions.tsx    # hire, cross-view and CV download action row shared by both reading views
-components/reading/CvPage/CvPage.tsx                    # /cv and /pt/cv body
-components/reading/SummaryPage/SummaryPage.tsx          # /summary and /pt/summary body
-app/(pt)/links/page.tsx              # pt-BR links page, in the pt-BR root layout
-app/(en)/links/en/page.tsx           # English links page, in the English root layout
-app/(en)/[...missing]/not-found.tsx  # Matrix-themed 404 for unmatched addresses, English root layout
-app/(pt)/pt/[...missing]/not-found.tsx  # Matrix-themed 404 for unknown /pt addresses, pt-BR root layout
-app/(en)/error.tsx                   # route error page (500) of the English routes, digest + retry
-app/(pt)/error.tsx                   # route error page (500) of the pt-BR routes
+components/RootShell.tsx             # shared by both root layouts: fonts, JSON-LD, metadata, motion bootstrap, Vercel RUM
+app/(en)/layout.tsx                  # root layout of the English routes
+app/(pt)/layout.tsx                  # root layout of the pt-BR routes
+app/(en)/page.tsx                    # English home route
+app/(pt)/pt/page.tsx                 # pt-BR home route
+components/SiteShell.tsx             # the one AppShell builder, used by every page frame
+components/SiteHome.tsx              # section composition and footer
+app/(en)/summary/page.tsx            # one-screen reading view
+app/(en)/cv/page.tsx                 # full CV reading view and print control
+components/reading/                  # reading-view shell, sections, actions and page bodies
+app/(pt)/links/page.tsx              # pt-BR links page
+app/(en)/links/en/page.tsx           # English links page
+app/(en)/[...missing]/not-found.tsx  # 404, English
+app/(pt)/pt/[...missing]/not-found.tsx  # 404, pt-BR
+app/(en)/error.tsx                   # route error page
+app/(pt)/error.tsx                   # route error page, pt-BR
 app/global-error.tsx                 # root error page, renders its own html/body
-app/sitemap.ts                       # SEO sitemap with language alternates and a lastmod per URL (robots.txt is static, in public/)
-app/_lib/                            # shared page-metadata builders: canonical, hreflang alternates, Open Graph; sitemap-lastmod.json is the lastmod ledger
+app/sitemap.ts                       # sitemap with language alternates and a lastmod per URL
+app/_lib/                            # page-metadata builders; sitemap-lastmod.json is the lastmod ledger
 app/css/                             # global styles, Tailwind v4 via PostCSS
-app/(en)/design-system/            # MDX docs inside the shared shell: token gallery, on-this-page navigation, page tree in the site menu and content-backed DS opinion
-app/(en)/design-system/_components/ds-nav.ts  # page tree: five top-level pages, three foundations, twelve primitives; feeds the side rail, drawer, pager and sitemap
+app/(en)/design-system/            # MDX docs inside the shared shell
+app/(en)/design-system/_components/ds-nav.ts  # page tree: feeds the side rail, drawer, pager and sitemap
 app/api/ask/route.ts                 # Fluid Compute: LLM streaming via AI Gateway
 app/api/contact/route.ts             # Node: durable contact submission, 200 accepted or 202 queued
-app/api/contact-retry/route.ts       # cron: retry undelivered contact messages twice a day
-app/api/error-digest/route.ts        # cron: mail the new or noisy client error fingerprints of the previous UTC day
-app/api/lighthouse/route.ts          # Node: reads PSI cache from KV
+app/api/contact-retry/route.ts       # cron: retry undelivered contact messages
+app/api/error-digest/route.ts        # cron: mail new or noisy client error fingerprints
+app/api/lighthouse/route.ts          # Node: reads the PSI cache
 app/api/erik.json/route.ts           # static profile, cached
 app/api/healthz/route.ts             # liveness: function up, Redis reachable
 app/api/status/route.ts              # freshness: PSI age and SHA
 app/api/csp-report/route.ts          # CSP violation sink
 app/api/log/route.ts                 # client error-bridge sink
-app/api/psi-refresh/route.ts         # cron: refresh PSI cache; response adds the lab metric breakdown (lh:metrics:<strategy>)
-app/api/measured-revalidate/route.ts # POST, cron bearer: expire the Measured cache tags (ask, psi, all); no Redis
-app/api/mcp/route.ts                 # MCP Streamable HTTP; POST bounded to 4096 bytes by lib/server/body-limit.ts
+app/api/vitals/route.ts              # field vitals sink
+app/api/psi-refresh/route.ts         # cron: refresh the PSI cache
+app/api/measured-revalidate/route.ts # POST, cron bearer: expire the Measured cache tags
+app/api/mcp/route.ts                 # MCP Streamable HTTP, POST bounded by lib/server/body-limit.ts
 
 components/sections/                  # RSC sections, one directory each
-components/sections/Hero/              # identity, stats and actions; hosts the boot animation
-components/sections/About/             # Whoami, Now, Responsibilities, Stack and retry-code panels
-components/sections/ShellSection/      # module that hosts the interactive shell island
-components/sections/AiMetricsSection/  # Measured module: ASK evaluation and PSI blocks behind two Suspense boundaries
-components/sections/LivePerfSection/   # desktop and mobile PSI tiles
-components/sections/MeasuredStatus/    # status slot that reserves the height of its longest copy
 components/sections/ProjectsSection/   # five project cards
-components/sections/PerfReceiptsSection/  # six project receipts nested in Projects
-components/sections/GitLogSection/     # Career: git-log timeline
-components/sections/CredentialsSection/  # cert, edu and community tag groups inside Career
-components/sections/HottestTakesSection/  # Opinions module
-components/sections/UnknownsSection/   # learning and specialization lists inside Opinions
-components/sections/GuitarSection/     # guitar rig, EQ spectrum strip, signal chain and live photo
-components/sections/DawMixerSection/   # DawMixerContent: renders the desktop table and the mobile cards, CSS shows one
-components/sections/ContactSection/    # contact form column, channels, facts and the timezone panel
-components/sections/Footer/            # shutdown log, session counters, site map and netstat card
-components/client/                    # co-located islands, ONLY interactivity
-components/client/GlobalMotion/       # mounts TypeReveal and MatrixRainLazy from the root layout
-components/client/DawMixer/           # fader, knob, R/M/S and VU meter islands and the drag-slider hook
-components/client/HeroSystemFailure/  # failure interaction in the Hero
-components/client/OfflineNotice/      # offline banner
-components/client/ToTopButton/        # scroll-to-top control
+components/client/                    # co-located islands, only interactivity
 components/client/InteractiveShell/   # streaming shell island
-components/client/InteractiveShell/transcript.ts  # Line union on kind, bounded appendLines, formatRemaining, transcriptReducer
-components/client/InteractiveShell/shell-input.ts  # parseShellInput, historyStepFor, isCompositionEnter
-components/client/InteractiveShell/settled-lines.ts  # lines that settle an answer, failureForResponse
-components/client/InteractiveShell/ask-request.ts  # one AbortController per /api/ask request, aborted by stop and unmount
-components/client/InteractiveShell/receipt-view.ts  # receipt view reducer and outcomeAction
-components/client/InteractiveShell/useAskStream.ts  # shell request, idle timeout and rAF-coalesced stream state, dispatches transcript actions
-components/client/InteractiveShell/ShellLines.client.tsx  # one feed line per kind, thinking timer, email link, rate-limit countdown
-components/client/InteractiveShell/ShellToolbar.client.tsx  # command chips with one tab stop and Home, End and arrow roving focus
-components/client/InteractiveShell/useCommandHistory.ts  # recalled commands capped at SHELL_LIMITS.commandHistory, unsent draft restored
-components/client/InteractiveShell/usePrivacyCommands.ts  # privacy list and forget branches, one forget in flight, dispatches transcript actions
-components/client/InteractiveShell/ConversationReceipt.client.tsx  # privacy receipt after the latest answer: copy id, forget conversation with confirm, pending, outage, offline and wait states
-components/client/InteractiveShell/privacy-command.ts  # parser for the privacy shell command
-lib/use-announcer.client.tsx          # live-region announcer hook shared by the shell and ContactTimezone
-lib/use-countdown.client.ts           # clock that calls back when a deadline passes, used by the receipt wait
-lib/request-refs.client.ts            # this tab's request ids: sessionStorage with an in-memory fallback
-lib/ask/conversation.client.ts        # this tab's ask conversation: random id, question count and its request ids, rotated after a forget
-lib/ask/forget-request.client.ts      # /api/log/forget client: 200, 429, 503, offline and failure outcomes, sequential batches
+components/client/ContactForm/        # contact form island
 components/client/LazyIsland/         # ErrorBoundary around Suspense for every React.lazy island
-components/client/TerminalChromeBar/  # window chrome header shared by the shell and the contact form
-components/client/ContactForm/        # contact form island: composer, ContactShell, ContactResult, ContactReceipt, useContactSubmit and contact-submit-state (send reducer), contact-form-checks, and `createMessageStore`, whose per-section instance (`ContactIsland/ContactIslandProvider.client.tsx`) it shares with the timezone panel
-components/client/ContactTimezone/    # timezone overlap panel island: clocks, map, zone combobox, propose-a-slot child
-components/client/HeroBootAnimation/  # boot typewriter island
-components/client/RoleTyper/          # About status role typewriter island
-components/client/TypeReveal/         # Scroll type reveal observer island (IntersectionObserver plus a MutationObserver on main)
-components/client/VitalsReporter/       # renders nothing; starts the field vitals reporting after load and idle
 components/AppShell/                   # shell chrome slots and shared section navigation
-components/BrandLink/                  # server component: brand icon link home, named from content/brand.ts
-components/BreakAfter/                 # server component: text with a break opportunity (`<wbr>`) after each listed character, so an identifier, host or address wraps at `_`, `/`, `.` or `@` and never mid-word; the design-system MDX `code` component applies the `code` preset (`_ . / : [ >`)
-components/CommandText/                # server component: a shell command with each word unbreakable, so a flag never wraps after its dashes
-components/KeepTail/                   # server component: the last short word of a line stays with the word before it (unbreakable span), so a year or level never sits alone; used on the reading views, the About prose and the `/links` tagline
-components/ExternalLink/               # the one new-tab anchor (target and rel pair)
-components/OptimizedImage/             # server component: next/image getImageProps rendered as a plain img, no client runtime; a `preload` image also emits a `<link rel="preload" as="image">`
-components/PageMain/                   # main landmark and MAIN_CONTENT_ID for every route
-design-system/index.ts                  # public barrel: Badge, Button, CmdLine, KbdKey, NavItem, Panel, StatTile, TerminalPanel, WindowChrome
-design-system/components/BrandIcon/     # the brand mark SVG, imported by BrandLink
-design-system/components/Field/         # server component: labelled form field used by ContactForm
-design-system/components/Panel/         # the .panel frame (marker, h3 title, optional action) shared by About and Contact
+components/responsive/                 # app chrome: Module, SectionNavigation, topbar, status bar, dock, MatrixRain, CRTOverlay
 components/ErrorBoundary/              # client error boundary
-components/ErrorPages/                 # 404/500 bodies inside SiteShell, focused heading, error reference
-components/ErrorPages/GlobalErrorPage.client.tsx  # global-error shell: locale, static 500 message, lazy body
-components/ErrorPages/GlobalErrorBody.client.tsx  # lazy global-error body: boot lines, reference block
-components/ErrorPages/ErrorHeading.client.tsx  # heading that takes focus on mount, used by every error page
-components/ErrorPages/RequestedPathCmdLine.client.tsx  # 404 command line that echoes the requested path; the 404 imports no server-error code
-components/ErrorPages/MissingRoute.tsx  # catch-all body: notFound() inside Suspense, fallback is the 404 page
-components/HeroStats/                  # hero stat tiles
-components/Icons/                      # inline SVG icon set
-components/responsive/                 # app chrome
-components/responsive/Module/          # RSC wrapper for terminal modules: header, anchor id, content-visibility deferral
-components/responsive/SectionNavigation/  # provider, navigationStore, drawer, menu trigger, language switch, section spy
-components/responsive/DesktopTopbar/   # desktop topbar: menu, section links, MOTION, VIEW_CV, HIRE, language switch, brand
-components/responsive/StatusBar/       # phone status bar
-components/responsive/MobileTitleBar/  # phone title bar: menu, language switch, brand
-components/responsive/Dock/            # bottom dock
-components/responsive/PositionMeter/   # scroll-position line
-components/responsive/CRTOverlay/      # the six CRT layers and the frame governor hook-up
-components/responsive/MatrixRain/      # canvas Matrix Rain (CPU 2D context, backing store at 1x CSS size; drawn in a Worker through OffscreenCanvas where the worker resolves the main-thread font, else on the main thread) and its lazy loader
-components/CompanyLink/                # server component: company name as a link with a new-tab disclosure
-components/LocaleSwitch/               # EN · PT link pair rendered by the language switch
-components/NoscriptBar/                # no-JavaScript notice, first element in the body
-components/StatusDot/                  # blinking status dot
-components/links/                      # /links and /links/en: one folder per component (ChannelCard/, IdentityCard/, LinksPage/, Ticker/, VideoHistory/ and the rest, each with its index.ts and test), client controls in client/
-
-content/about.ts                      # About panels, Now rows and Senior status
-content/hero.ts                       # validated Hero metrics, labels and actions
-content/hero-client.ts                # typed boot and system-failure copy per locale, passed to the islands as props, no runtime schema import
-content/nav.ts                        # zod-free nav vocabulary: labels, topbar links, reading link and motion label
-content/projects.ts                   # shared project cards
-content/perf-receipts.ts              # canonical deltas, attached receipts and reading-view stats
-content/measured.ts                   # ASK and PSI presentation metadata
-content/section-registry.ts           # nine navigation destinations in one keyed table; ids, icons, labels and order derive from it
-content/section-labels.ts             # section labels: the visible module name and the heading label
-content/reading-views.ts              # summary and CV presentation
-content/profile.ts                    # shared identity, hiring copy and language line formatting
-content/hottest-takes.ts              # defended opinions (their theses also feed the ask facts)
-content/responsibilities.ts           # permissions matrix
-content/guitar-rig.ts                 # gear sheet
-content/unknowns.ts                   # unknowns items
-content/community.ts                  # community/* tags and event references inside Career
-content/credentials.ts                # cert/* tags and Career tag-group copy
-content/education.ts                  # edu/* tags inside Career
-content/social.ts                     # github / linkedin / email / site
-content/site-locale.ts                # locale codes, html lang, localizedPath, localeAlternates (hreflang, x-default locale) and the language-switch pairs
-content/navigation.ts                 # locale-keyed NAVIGATION chrome: topbar, drawer, dock, offline notice
-content/reading-paths.ts              # /cv and /summary paths and the VIEW_CV label
-content/landmarks.ts                  # MAIN_CONTENT_ID, the main landmark id
-content/git-log.ts                    # Career timeline entries
-content/experience-detail.ts          # per-role context and highlights merged into the Career entries
-content/daw-mixer.ts                  # mixer channels, plugin chains and controls copy
-content/footer.ts                     # footer cards, site map and shutdown log copy
-content/links.ts                      # /links identity, channels, playlists and copy
-content/links-ui.ts                   # /links interface labels
-content/links.constants.ts            # /links paths per locale
-content/errors.constants.ts           # zod-free 404 path token shared by the copy and the client
-content/offline.ts                    # offline notice copy
-content/copy-button.ts                # copy button feedback states per locale
-content/seo.ts                        # Person JSON-LD, site name and keywords
-content/shell-ui.ts                   # shell commands, suggestions, labels and status copy per locale
-content/shell-commands.ts             # canned answers for the built-in shell commands
-content/shell-section.ts              # shell module header text
-content/shell-states.schema.ts        # types for the shell and offline state copy
-content/measured-states.schema.ts     # types and tokens for the Measured state copy
-content/contact-copy.ts               # server-only contact form copy per locale
-content/contact-types.ts              # contact content types, the leaf module the copy, rules and schema import
-content/contact-rules.ts              # contact limits and error codes shared by client and server
-content/contact.ts                    # Zod schema that validates the contact copy
-content/social-urls.ts                # zod-free email, LinkedIn and GitHub constants
-content/company-link.ts               # new-tab disclosure copy for company links
-content/work-scope.ts                 # work arrangement sentence shared by About, contact copy, ask facts and the eval corpus
-content/now-currently.ts              # current-role line behind the `cat ~/.now` and `whois` shell answers
-content/dmesg.ts                      # shutdown log lines for the footer
-content/fact-separator.ts             # the separator between facts in one line
-content/record-by.ts                  # recordBy helper to build locale records
-content/ask-errors.ts                 # /api/ask error copy per locale
-content/ask-eval-calibration.ts       # gold cases that gate the eval judge
-content/errors.ts                     # 404, 500 and no-JS copy
-content/errors-client.ts              # zod-free error copy for client islands
-content/server-error-core.ts          # 500 copy the global-error shell needs
-content/server-error-detail.ts        # full 500 copy, shared with errors-client
-lib/report-client-error.client.ts     # POST a caught error to /api/log
-content/terminal-chrome.ts           # zod-free shell and contact chrome copy
-content/brand.ts                      # zod-free home link href and accessible name of the brand icon
-content/world-map.ts                  # zod-free land grid, Erik pin and curated zone coordinates for the contact map
+components/ErrorPages/                 # 404 and 500 bodies inside SiteShell
+components/links/                      # /links and /links/en components
+design-system/index.ts                  # public barrel of the primitives
+design-system/components/               # primitives, each with its own CSS
+content/                              # typed copy and data, Zod-validated at build
+content/projects.ts                   # five project cards
+content/section-registry.ts           # nine navigation destinations; ids, icons, labels and order derive from it
+content/schemas.ts                    # barrel of the per-domain schemas
 content/_validate-client-content.ts  # build-time parse site for every client-read schema
-content/schemas.ts                    # barrel: re-exports the per-domain schemas and holds the schemas no domain file owns
-content/schema-primitives.ts          # shared schemas the domain files import, so none imports the barrel
-content/navigation.schema.ts          # navigation schema (the other per-domain files sit beside it: footer, errors, links, eq, daw-mixer, cv, world-map, shell-ui)
-content/ask-eval-corpus.ts            # ask eval Q+A corpus (factual, edge, jailbreak, output-validation)
-content/open-roles.ts                 # the roles Erik is open to, English and pt-BR; the About panel, the ask prompt and /api/erik.json derive from it
-content/ask-facts.ts                  # facts about Erik the ask prompt states (stack, work scope, targeting, Raylu detail, working style, decisions, stories, opinions, calibration limits, community, LedgerLens detail); the opinions and community lines derive from hottest-takes.ts and community.ts
-
-lib/agent/                            # agent-readiness helpers (MCP tools; ask_erik calls askOnce, never the ask route)
-lib/ask/                              # system prompt builder, model const, anti-abuse, interaction log, metrics, conversation and forget client; types.ts holds the shared log and guard types; preflight.ts (every check before a model call) and stream.ts (model call, pump, settlement) that app/api/ask/route.ts composes; ask-once.ts askOnce, the in-process single answer the MCP ask_erik tool returns (it builds a synthetic POST and runs startAsk, so every preflight gate applies); classify-finish.ts and decide-settlement.ts are the pure decisions stream.ts takes at its end (status and client-visible ending; which settle call); budget.ts holds the monthly and daily spend budget and the reservation record; dedup.ts holds the identical-question lock
-lib/mdx/                              # MDX remark/recma plugins for /design-system docs
-lib/server/                           # server-only utilities (route-handler factory; cron-auth.ts bearer check for the cron routes; rate-limit-guard.ts withRateLimit wrapper; body-limit.ts withBodyLimit wrapper; client-ip.ts getClientIp, the client address with IPv6 reduced to its /64; rate-limit-key.ts clientRateLimitKey, the only producer of the branded RateLimitIdentifier every client limiter takes; request-locale.ts localeFromRequest, the page locale from the x-site-locale header; fetch-metadata.ts isCrossSiteRequest, the Sec-Fetch-Site gate defineHandler runs first; read-body.ts bounded body read after the limiter; after-response.ts after() wrapper for post-response work)
-lib/env.ts                            # typed, format-validating env accessor
-lib/ask/metrics.ts                    # reads ask:eval:latest for the Measured module
-lib/ask/education-format.ts           # education and credential lines shared by the system prompt and the hiring profile
-lib/eval/                             # eval harness core for ask-eval: judge, calibration, grading, fact sheet, cost and budget, budget-store.ts createEvalBudgetStore (the in-memory ask budget for the eval run), Redis publish gate
-lib/links/                            # /links feed loader (use cache), YouTube parsing, QR, UTM and formatting helpers
-lib/eq-spectrum.ts                    # EQ bar heights, curve path and axis positions from the guitar rig content
-lib/forget-limits.ts                  # per-tab request id cap and the forget limiter window
-lib/google-api.ts                     # API-key header name for Google API calls
-lib/log-error.ts                      # describeError and size-bounded error fields for logs
-lib/longest-copy.ts                   # longest string of a set, so loading placeholders reserve the final height
-lib/script-literal.ts                 # safe JS string literal for inline scripts
-lib/with-timeout.ts                   # bounded Redis read for server rendering
-lib/ascii-bar.ts                      # ASCII progress bar string
-lib/motion-bootstrap.ts               # the pre-paint script that sets body[data-motion]
-lib/ask/interaction-log.ts         # KV interaction log per /api/ask request that reaches the model; lib/ask/refusal-count.ts counts refused asks per day; lib/ask/guard-count.ts counts output-guard findings per day; both delegate to lib/ask/daily-counter.ts
-lib/boot-animation.ts                 # boot line builders; the sequence text comes from content/hero-client.ts
-lib/boot-timing.ts                    # BootTiming and typeThenLoop: type the command, wait, then loop the dialog; shared by desktop and mobile
-lib/typewriter.ts                     # one type, hold and erase loop (runPhraseLoop, typeOut) and createPauseControl
-lib/use-copy-feedback.client.ts       # clipboard state for every copy button
-lib/media-queries.ts                  # MOBILE_QUERY, isMobileViewport(), watchMobileViewport(): the one matchMedia call site for the mobile breakpoint
-lib/json-ld.ts                        # serializeJsonLd, the only JSON-LD serializer
-lib/defer-props.ts                    # deferred-section class and marker
-lib/breakpoint.ts                     # viewport breakpoint constants
-lib/http-status.ts                    # HTTP_STATUS, the status codes the routes answer with
-lib/time.ts                           # time-unit constants, the two-digit clock pad and utcDay (the UTC YYYY-MM-DD string) shared by lib and components
-lib/contact/                         # contact submission, retry, delivery, outbox and validation
-lib/contact/validation.ts             # server-only ContactSchema, shared limits export, honeypot check
-lib/contact/delivery.ts               # sender, recipient, subject and 10s send timeout over sendMail
-lib/contact/submit.ts                 # submitContact use case: sent | queued | storage_failed | outbox_failed, deps injected
-lib/contact/retry.ts                  # retryPendingContacts use case, deps injected
-lib/contact/outbox.ts                 # message record save and conditional discard, ordered pending ids and retry attempt counters
-lib/mail.ts                           # sendMail, the one Resend sender: cached client, AbortSignal.timeout, optional replyTo and idempotencyKey
-lib/timezone/                         # Intl-only zone, clock and overlap math, land-grid path builder
-lib/error-bridge.client.ts            # window error → /api/log bridge
-lib/chunk-load-recovery.client.ts     # one guarded reload after a chunk load failure
-lib/events.ts                         # window event-name constants and the typed WindowEventMap: sysfail:start|end, shell-cmd-run, hero:sysfail:show|hide
-lib/crt-effect-stepper.ts              # moves the paused CRT animation clocks forward at the governed tick rate
-lib/frame-governor.ts                 # rolling frame-time governor: publishes html[data-crt-level], steps the CRT effects, sets the MatrixRain tick multiplier
-lib/hiring-profile.ts                 # HiringProfile reader for /api/erik.json
-lib/ip-hash.ts                        # salted IP hash for rate-limit and duplicate-question keys
-lib/lighthouse-scores.ts              # PSI API fetcher (cached daily)
-lib/listeners.ts                      # createListeners: the subscribe and notify core of every external store
-lib/log.ts                            # pino wrapper (text dev / JSON prod)
-lib/csp-violation.ts                  # pure CSP violation rules (extension filter, host and path extraction, field cap) for the report sink
-lib/security-txt.ts                   # parseSecurityTxt: the RFC 9116 rules the shipped public/.well-known/security.txt must meet (contact, expiry window, canonical host)
-lib/run-gates.ts                      # createRunGates: named run gates, one answer, one callback per change (MatrixRain loop, frame governor sampling)
-lib/motion.ts                         # readMotion / applyMotion (body data-attr)
-lib/motion-change.ts                  # MOTION_CHANGE_EVENT and subscribeMotion, the one motionchange listener
-lib/pause-when-hidden.ts              # pause a typewriter loop while the tab is hidden or the element is off screen (built on observeInView)
-lib/in-view.ts                        # observeInView, the one IntersectionObserver wrapper: callback with a stop handle, and a per-caller answer when the API is missing
-lib/use-in-view.client.ts            # useInView, in view now or once (the contact timezone preload, the clock panel)
-lib/section-spy.ts                   # section id to element resolution (mobile hero is `bio`) and observeSections; each caller passes its own reading band
-lib/slider.ts                         # sliderValueForKey and percentAlong for the DAW sliders
-lib/meter.ts                          # meterSegmentState, the VU clip rule shared by the live and static meters
-lib/post-json.ts                      # postJson, a JSON POST with an abort deadline
-lib/dom/has-modifier.ts               # hasModifier, the one modifier-key check for keyboard handlers
-lib/dom/is-rendered.ts                # isRendered, shared by the drawer and the footer reboot
-lib/measured-cache-tags.ts            # the cache tags of the two Measured blocks, shared with /api/psi-refresh
-lib/redis.ts                          # getRedis, hasRedisCredentials, REDIS_ENV_PAIRS and RedisNotConfiguredError: the one Upstash client
-lib/rate-limit.ts                     # limiter types and one table of limiters (limit, window, prefix per name), read through fifteen named getters; imports nothing from lib/ask; includes rl:lighthouse and the rl:errlog:day global cap
-lib/stream-protocol.ts                # NUL-byte error sentinel + parseStreamChunk
+content/ask-facts.ts                  # facts about Erik the ask prompt states
+content/ask-eval-corpus.ts            # ask eval Q+A corpus
+lib/agent/                            # MCP tools; ask_erik calls askOnce, never the ask route
+lib/ask/                              # system prompt, model const, preflight, stream, budget, dedup, interaction log, metrics
+lib/server/                           # route-handler factory, cron auth, rate-limit and body-limit wrappers, client IP, fetch-metadata gate
+lib/contact/                          # contact submission, retry, delivery, outbox and validation
+lib/eval/                             # eval harness core for ask-eval
+lib/links/                            # /links feed loader, YouTube parsing, QR and UTM helpers
+lib/timezone/                         # Intl-only zone, clock and overlap math
+lib/vitals/                           # field vitals collection, wire format and records
 lib/telemetry/                        # Langfuse tracing helpers
-lib/use-breakpoint.client.tsx         # client-side breakpoint hook
-lib/cn.ts                             # className join helper (clsx)
-lib/join-class-names.ts               # string-only className joiner for the app shell modules: keeps `clsx` out of the shell chunk
+lib/env.ts                            # typed, format-validating env accessor
+lib/rate-limit.ts                     # one table of limiters (limit, window, prefix per name)
+lib/redis.ts                          # the one Upstash client
+lib/mail.ts                           # sendMail, the one Resend sender
+lib/log.ts                            # pino wrapper (text in dev, JSON in prod)
+lib/stream-protocol.ts                # NUL-byte error sentinel and parseStreamChunk
+lib/prerender.client.ts               # afterActivation: defers load-time effects until a prerendered page is activated
+lib/motion-bootstrap.ts               # the pre-paint script that sets body[data-motion]
 
-app/css/theme.css                     # @theme { palette, glow stops, typography vars }, the motion custom variants, role tokens in :root
-app/css/base.css                      # @layer base { resets, focus-visible, skip-to-content, the rounded line box }
-app/css/print.css                     # @layer overrides, @media print: ink-on-paper palette, hidden chrome, CRT layers and rain
-design-system/components/Panel/Panel.css   # the .panel frame rules (panel-head, panel-title, panel-marker) and the narrow-container head rules, imported by app/globals.css before the section partials that scope onto them
-app/css/components-hero.css           # one of the @layer components partials (components-<section>.css), imported in cascade order
-app/css/components-modules.css        # the deferred module rules: .module-deferred, the module body, and the per-section, per-breakpoint --module-estimate ladders (one block per section, mobile-first nested @media)
-app/css/components-docs.css           # the design-system prose rules: inline code and the labelled tables below 768px
-design-system/components/Button/Button.css   # the .btn base rules (border, target size, focus ring, hover, disabled, variants, sizes), pulled in by `@import` from components-buttons.css, which keeps the --btn-* tokens in @theme; a CSS file a component imports gets its own stylesheet request after home.css, so the partial imports it and the cascade stays put
-design-system/components/Badge/Badge.css   # the .badge-dot rules and the badge-pulse keyframes, pulled in by `@import` from animations.css right after the boot-cursor rules, so the compiled cascade order is unchanged; the import sits between two @layer blocks, which Tailwind inlines at build
-design-system/components/BrandIcon/BrandIcon.css   # the .brand-icon glow and its print reset, pulled in by `@import` from components-shared.css, where the rules sat after .brand-link
-design-system/components/KbdKey/KbdKey.css   # the .kbd-key rules, pulled in by `@import` from components-inline-ui.css; scripts/__tests__/primitive-css-colocation.test.ts holds each primitive's own selectors to its file, and lint:css-tokens and css-referenced-classes scan design-system/components/**/*.css
-design-system/components/NavItem/NavItem.css   # the .nav-item base, hover, active, focus and current rules, pulled in by `@import` from components-nav.css; the .section-menu and .pager overrides stay in their partials
-app/globals.css                       # entry: layer order (theme, base, components, utilities, overrides), then @import "tailwindcss" + theme/base/components; the @import order is the cascade order within a layer
-app/css/home.css                      # home-only entry imported by SiteHome: the home section partials; loads after globals.css
+app/css/theme.css                     # @theme palette and typography, motion variants, role tokens
+app/css/base.css                      # base layer: resets, focus-visible, skip-to-content
+app/css/print.css                     # print overrides
+app/globals.css                       # entry: layer order, then theme, base and component partials
+app/css/home.css                      # home-only entry imported by SiteHome
 
-public/fonts/                         # self-hosted faces: JetBrains Mono 400 and 700, written by scripts/fonts/subset-jetbrains-mono.py, and Inter 900
-public/images/                        # static images (avatar, guitar live photo)
+public/fonts/                         # self-hosted faces
+public/images/                        # static images
 public/robots.txt                     # static robots
-public/b0fc20498b39f01ee4f87967b9bad487.txt  # IndexNow key file, public by design; its name and content are the key in scripts/ci/indexnow-ping.ts
+public/b0fc20498b39f01ee4f87967b9bad487.txt  # IndexNow key file, public by design
 public/llms.txt                       # AI-agent manifest, generated by pnpm generate:discovery
 public/.well-known/agent.json         # agent capability manifest, generated by pnpm generate:discovery
-public/.well-known/ard.json           # Agentic Resource Discovery manifest (ARD v0.91), hand-edited
+public/.well-known/ard.json           # Agentic Resource Discovery manifest, hand-edited
 
-tests/e2e/                            # Playwright: functional + smoke user journeys
+tests/e2e/                            # Playwright journeys and smoke
 tests/a11y/                           # axe-core accessibility scan
 tests/visual/                         # visual-regression snapshots
-tests/mocks/                          # shared test mocks
-tests/redis/                          # Upstash REST to RESP bridge and global setup for pnpm test:redis
-
-scripts/codegen/generate-discovery-files.ts  # builds llms.txt and agent.json from content/* and discovery-copy.ts
-scripts/codegen/discovery-copy.ts     # the long editorial blocks of the generated discovery files
-scripts/lib/import-closure.ts         # import walk that computes AI_PATHS
-scripts/eval/ask-eval.ts              # ask eval harness, correctness, jailbreak, cost
-scripts/eval/ask-eval-report.ts       # pure report lines and exit decisions of the ask eval
-scripts/fonts/subset-jetbrains-mono.py  # writes the two JetBrains Mono faces from the upstream variable font: the Latin base plus every glyph the copy and the CSS content values write
-scripts/lib/github-client.ts          # createGithubClient, the shared GitHub client the Argos wait and the tool-pin check use
-__tests__/                            # repo-wide Vitest invariants: docs counts, content parity, API behavior, meta checks
-__tests__/ask/                        # route-level /api/ask tests: budget, eval, injection, log, settle, stream, timeout
-__tests__/contact/                    # route-level contact and contact-retry tests
-__tests__/agent/                      # agent surfaces tests (MCP tools and the ask refusal path)
-.github/workflows/                    # ci.yml plus the scheduled and event workflows listed in section 13
+tests/redis/                          # Upstash REST to RESP bridge for pnpm test:redis
+__tests__/                            # repo-wide Vitest invariants
+scripts/codegen/generate-discovery-files.ts  # builds llms.txt and agent.json from content/*
+scripts/eval/ask-eval.ts              # ask eval harness
+.github/workflows/                    # ci.yml plus the scheduled and event workflows listed in section 12
 .husky/                               # pre-commit, commit-msg and pre-push hooks
 
 ARCHITECTURE.md                       # this doc
-DECISIONS.md                          # ADR-lite, running log
+DECISIONS.md                          # decision log
 README.md                             # repo onboarding
 ```
 <!-- doc-drift:end -->
 
 ### Stylesheets
 
-Layers run `theme, base, components, utilities, overrides`, declared once in `app/globals.css`. Print and forced colors sit in `overrides`, so the layer order beats Tailwind utilities without `!important`. `app/css/home.css` adds the home section partials after `globals.css`.
-
-`app/css/theme.css` resets the Tailwind default `--color-*`, `--radius-*` and `--shadow-*` scales, so only project tokens produce color, radius and shadow utilities; `bg-red-500`, `rounded-lg` and `shadow-md` emit nothing. Three custom variants spell the MOTION switch: `motion-off` and `motion-on` match `body[data-motion="reduce"]` and its negation, and `reveal-motion-on` adds the `html.type-reveal-ready` ancestor the type-reveal rules need. A rule nests a variant after splitting any comma list that holds a pseudo-element, because Tailwind groups a list in `:is()` and a pseudo-element inside `:is()` is invalid.
-
-`app/(en)/design-system/_lib/theme-tokens.ts` parses `theme.css` and the component partials (their `@theme` blocks and base-layer `:root` blocks) and the design-system token tables render from it; a page states only the usage of a token, never its value. Twelve role tokens name what a color does: `surface`, `surface-raised`, `border`, `border-strong`, `accent`, `on-accent`, `text`, `text-muted`, `focus`, `warning`, `danger` and `scrim`. Each aliases a primitive of the ramps. `text` lives in `@theme`; the other eleven sit in `:root` inside `@layer base`, so they generate no utilities. A stylesheet reads a role through `var(--color-surface)` and a class string through `bg-(color:--color-surface)`; the `color:` hint keeps `text-` and `border-` from reading as a size or a width. A site names the role it plays, never the primitive, and a primitive no role aliases is the only step a site reads directly. `print.css` remaps all twelve roles to the ink-on-paper palette, and the primitives no role aliases, and `scripts/gates/contrast-check.ts` audits seven role pairs. `--island-min-height`, declared once on `:root` in `components-shell.css`, is the box a crashed shell or contact island keeps.
-
-`pnpm lint:css-tokens` fails on: a raw color (hex or color function) in CSS or TSX, `bg-black`, `text-white` and the other black or white utilities, a literal `z-index`, a focus rule that writes its own ring, a primitive color outside `theme.css` that a role aliases (the message names the role), a removed ordinal palette name (`primary`, `secondary`, `tertiary`, `quinary` or `senary` with a step, a `glow-NN` stop or the removed green alias; the message names the hue name), an `@theme` property no source consumes (a `-*: initial` reset excepted), a Tailwind arbitrary value equal to a token in the same namespace, a raw px length (only `0px` and a 1px hairline pass; sizes are micro-scale tokens or rem) and a class defined in `app/css` that equals a utility Tailwind generates. Stylesheet tests read the compiled CSS, since a variant changes the selector the browser receives.
+- Layers run `theme, base, components, utilities, overrides`, declared once in `app/globals.css`. Print and forced colors sit in `overrides`, so the layer order beats utilities without `!important`.
+- `app/css/theme.css` resets the Tailwind default color, radius and shadow scales, so only project tokens produce utilities.
+- Role tokens name what a color does (`surface`, `accent`, `text`, `focus`, `warning`, `danger` and the rest).
+  A stylesheet reads a role through `var(--color-surface)`, a class string through `bg-(color:--color-surface)`.
+  A site names the role it plays, never the primitive.
+  The design-system token tables render from `theme.css` (`app/(en)/design-system/_lib/theme-tokens.ts`); a page states only a token's usage, never its value.
+- `pnpm lint:css-tokens` holds the token rules (raw colors, literal `z-index`, raw px lengths, unused `@theme` properties, utility duplicates). `pnpm check:css-ownership` and `scripts/gates/contrast-check.ts` hold hero selector ownership and role-pair contrast.
 
 ---
 
 ## 5. Data shape
 
-All content is **typed TS modules**, validated by Zod at build time. Build fails on schema violation. This serves three purposes:
-- Forces content to stay reviewable as PRs (diff-friendly)
-- Makes future CMS migration trivial (the schemas become the API contract)
-- Lets engineers reading the source see exactly what shape the site expects
+All content is typed TS modules in `content/`, validated by Zod at build time; a schema violation fails the build.
 
-`PerfReceiptSchema`, defined in `content/schemas.ts`, has: `metric`, signed percentage `delta`, `company`, `note`, `project`, and optional `displayValue`, `before`, `after`. `content/perf-receipts.ts` parses twelve receipts and derives six project receipts with `.filter(receipt => receipt.project)`. Projects embeds that subset through `PerfReceiptsSection`.
+A content module a client component imports stays zod-free, because a `.parse()` at module scope would ship zod to the browser. Those modules are parsed in `content/_validate-client-content.ts`, the single build-time parse site that `scripts/gates/validate-content.ts` imports.
 
-A content module that a client component imports stays zod-free, because a `.parse()` at module scope would ship zod to the browser. Those modules are parsed by `content/_validate-client-content.ts`, the single build-time parse site, which `scripts/gates/validate-content.ts` imports so a schema violation fails the build. `content/terminal-chrome.ts` follows that rule: `shellChrome` and `contactChrome` are parsed by the aggregator, never in the module itself, and so is `content/brand.ts`, so the brand link can never ship without an accessible name.
+Copy never lives in JSX. A change to a section lands in every variant of it (mobile, tablet, placeholder, noscript, MOTION off, print, design-system demos, tests).
 
 ---
 
-## 6. The `ask` LLM endpoint: deep dive
+## 6. The `ask` LLM endpoint
 
-This is the single highest-risk piece of the site (cost, abuse, latency).
+The highest-risk piece of the site: cost, abuse, latency.
 
 ### Contract
 
@@ -576,470 +324,361 @@ This is the single highest-risk piece of the site (cost, abuse, latency).
 POST /api/ask
 Content-Type: application/json
 x-site-locale: en | pt            # page language; picks the language of refusal copy
-{ "question": "string", "locale": "en | pt" }   # question trimmed and sliced to 500 chars
-                                  # server-side; locale (optional) sets the answer language
+{ "question": "string", "locale": "en | pt" }   # question trimmed and sliced to 500 chars server-side
 
 → 200 text/plain; charset=utf-8
   streamed answer tokens (AI SDK stream, not SSE JSON deltas).
   A mid-stream failure is signalled in-band by the \x00ERR: sentinel
-  (lib/stream-protocol.ts), not by a status code, the 200 has already begun.
-  A provider failure ends `textStream` with no text and no throw, so the route
-  reads it from `onError` and sends the sentinel too. The text after the
-  sentinel is always the page-language `interrupted` line from
+  (lib/stream-protocol.ts), because the 200 has already begun. The text
+  after the sentinel is the page-language `interrupted` line from
   content/ask-errors.ts; the exception stays in the server log. A guard abort
-  carries GUARD_ABORT_PREFIX and the shell words it as a withheld answer. A
-  model refusal (finish reason `content-filter`) sends REFUSAL_PREFIX plus the
-  page-language `refused` line; the shell shows the line without the prefix,
-  the run is logged `refused`, and the eval grades it as an answer.
+  carries GUARD_ABORT_PREFIX. A model refusal (finish reason `content-filter`)
+  sends REFUSAL_PREFIX plus the page-language `refused` line.
 
-→ 400 application/json   { "error": "..." }  # missing question, invalid or unreadable body, injection guard
-→ 403 application/json   { "error": "..." }  # Sec-Fetch-Site says cross-site (lib/server/fetch-metadata.ts)
-→ 413 application/json   { "ok": false, ... } # body over 8 KiB (readBoundedBody, shared error envelope)
-→ 429 application/json   { "error": "..." }  # per-IP sliding window (with Retry-After) or identical question
-→ 500 application/json   { "error": "..." }  # the model call could not start; the reservation is refunded
-→ 503 application/json   { "error": "..." }  # kill switch, budget store down, or budget exhausted (month or day)
+→ 400 { "error": "..." }   # missing question, invalid body, injection guard
+→ 403 { "error": "..." }   # Sec-Fetch-Site says cross-site
+→ 413 { "ok": false, ... } # body over 8 KiB
+→ 429 { "error": "..." }   # per-IP sliding window (with Retry-After) or identical question
+→ 500 { "error": "..." }   # the model call could not start; the reservation is refunded
+→ 503 { "error": "..." }   # kill switch, budget store down, or budget exhausted (month or day)
 ```
-Checks run in this order (`lib/ask/preflight.ts`): kill switch, cross-site gate, salted IP hash and rate limit, bounded body read, question parse, injection guard, identical-question lock, budget reservation. Rate-limit, duplicate and budget refusals are counted per day (`lib/ask/refusal-count.ts`).
 
-See `app/api/ask/route.ts`, `lib/ask/preflight.ts`, `lib/ask/stream.ts` and `lib/stream-protocol.ts`.
+Checks run in this order (`lib/ask/preflight.ts`): kill switch, cross-site gate, salted IP hash and rate limit, bounded body read, question parse, injection guard, identical-question lock, budget reservation. `X-Request-Id` is on every response, early refusals included.
 
 ### Stack
 
-- Vercel Fluid Compute (Node runtime)
-- Function region is the Vercel default, `iad1`, paired with the Upstash Redis primary in `us-east-1`; `vercel.json` sets no `regions`
-- **Vercel AI Gateway** via `ai` SDK v7 (`streamText`), model string `anthropic/claude-haiku-5.5`: single API key (`AI_GATEWAY_API_KEY`, OIDC-signed on Vercel), unified provider routing, zero-trust model selection
-- System prompt = identity, current role, career, education and certifications from shared content, plus formatted performance receipts, projects and unknowns. `PROMPT_VERSION` is a hash of `SYSTEM_TEXT`.
-- Streaming response back to the client via a custom `ReadableStream<Uint8Array>` over `result.textStream`, with a watchdog race and the NUL-byte error sentinel protocol from `lib/stream-protocol.ts`
+- Vercel Fluid Compute (Node runtime). The function region is the Vercel default, `iad1`, paired with the Upstash Redis primary in `us-east-1`.
+- Vercel AI Gateway through AI SDK v7 (`streamText`), model `anthropic/claude-haiku-5.5` from `lib/ask/model.ts`, with thinking disabled and no sampling parameters. One key (`AI_GATEWAY_API_KEY`, OIDC on Vercel).
+- The system prompt is built from shared content (identity, role, career, education, certifications, performance receipts, projects, unknowns). `PROMPT_VERSION` is a hash of it.
+- Streaming goes through a `ReadableStream<Uint8Array>` over `result.textStream`, with a 30-second request deadline, a 15-second mid-stream watchdog and the NUL-byte sentinel protocol.
+- Prompt caching uses `providerOptions.anthropic.cacheControl` on the system `instructions` entry, so `messages` carries only the visitor turn. Haiku 5.5 caches only prefixes of 512 tokens or more.
 
-### Rate limiting
+### Rate limiting and dedup
 
-Upstash Redis sliding window:
-- 8 questions per IP per rolling hour
-- Every client limiter is keyed by the salted SHA-256 IP hash from `clientRateLimitKey` (`lib/server/rate-limit-key.ts`), so a key reads `rl:<name>:<16 hex>`. The IPv6 `/64` bucketing (`getClientIp` in `lib/server/client-ip.ts`) runs before the hash, so one `/64` still shares one bucket. The limiters take a branded `RateLimitIdentifier` that only that helper produces, so passing a raw IP fails the type check. Stored ask and contact records hold no hash; only the request log lines carry it.
-- The spend budget has a daily slice (see Budget enforcement), so one client cannot spend the month in a few days
+- 8 questions per IP per rolling hour (Upstash sliding window).
+  Every client limiter is keyed by the salted SHA-256 IP hash from `clientRateLimitKey` (`lib/server/rate-limit-key.ts`); IPv6 is bucketed by `/64` before hashing.
+  Limiters take a branded `RateLimitIdentifier`, so a raw IP fails the type check.
+- The same question (SHA-256) from the same IP hash within 60 seconds returns 429. A visitor whose hash could not be computed takes no lock.
+  Dedup fails open on a Redis error.
+  The lock is released when the visitor got no answer (budget refusal, model call that could not start, stream that errored before its first chunk).
 
-### Identical-question dedup
+### Budget enforcement
 
-The same question text (SHA-256) from the same IP hash within 60 seconds is blocked, not answered. A visitor whose IP hash could not be computed takes no lock, so unhashed visitors never block each other: `checkIdenticalQuestion` (`lib/ask/dedup.ts`) runs `SET ask:dedup:{ipHash}:{qHash} nx ex:60` and returns 429 ("wait 60 seconds") when the key already exists. It suppresses accidental double-submits and share-link refreshes without paying for a second model call, a dedup guard, not a response cache (no answer is stored). Fails open: a Redis error allows the request. The lock is released (`releaseIdenticalQuestion`, a `DEL` that also fails open) when the visitor got no answer for it: a budget refusal, a model call that could not start, and a stream that errored before its first chunk. A retry after those is not refused as a duplicate.
+Redis holds the monthly spend (`ask:spend:YYYY-MM`) and a daily slice (`ask:spend:day:YYYY-MM-DD`) in nano-USD. The ceiling is `MONTHLY_BUDGET_USD` ($3.00); the daily slice is one twentieth of it, so one client cannot spend the month in a few days.
 
-### Budget enforcement (the Principal-level move)
+- `reserveBudget` (`lib/ask/budget.ts`) reserves the worst case before the model call. A reservation ends in exactly one of `settleReservation` or `abandonReservation`. [docs/05](docs/05-api-and-integrations.md) describes the pricing and settlement.
+- Above either capacity the reservation refunds and returns 503 with the month or day copy.
+- A Redis failure or missing credentials during reservation fails closed (503, counted as `budget-store-unavailable`). Rate limiting and dedup fail open.
+- A reader that cancels mid-answer aborts the upstream call. Settlement and the log write still run from `after()`, with status `aborted`.
+- The eval harness installs an in-memory budget store, and no request parameter selects it.
 
-Redis holds `ask:spend:YYYY-MM` with a 32-day TTL set only when absent, and `ask:spend:day:YYYY-MM-DD` with a 2-day TTL for the daily slice. Both counters hold spend in nano-USD (one billionth of a dollar), so a cached input token costs a tenth of an uncached one, as the Gateway bills it. `reserveBudget(MAX_OUTPUT_TOKENS)` (`lib/ask/budget.ts`) reserves `askReservationCost`, the worst case: `ASK_RESERVED_INPUT_TOKENS` priced as a cache write plus 512 output tokens; `lib/ask/input-reservation.ts` derives the input share from the system prompt and the 500-character question cap at 3 characters per token. The monthly ceiling is `MONTHLY_BUDGET_USD` ($3.00) and the daily slice is one twentieth of it, so one client cannot spend the month in a few days. `settleBudget` prices the reported usage with `askBudgetCost` (uncached input, cache reads at 0.1x, cache writes at 1.25x, output at five times the input rate, from `lib/ask/pricing.ts`), refunds the unused reservation and charges any cost above it; a failed refund remains conservatively charged.
-- At 80% capacity, reservation logs a warning and allows the request.
-- Above either capacity, it refunds the rejected reservation (both keys when the daily slice is the one crossed) and returns `allowed: false` with `reason` `month` or `day`; the route responds with HTTP 503 and the month copy (`askErrors.budget`) or the day copy (`askErrors.budgetDaily`, which names the 00:00 UTC reset).
-- Redis failure or missing credentials during reservation fails closed with `reason: 'store'`. The route answers 503 with the `unavailable` copy and counts the refusal as `budget-store-unavailable`, apart from `budget-exhausted`, so an outage never reads as a spent budget. Rate limiting and identical-question dedup fail open, but the budget rejection prevents the model call.
-- `BudgetStore` (`lib/ask/budget.ts`) exposes `reserve`, `release`, `capacity` and `dailyCapacity`. The eval harness installs an in-memory store (`createEvalBudgetStore` in `lib/eval/budget-store.ts`, through `setBudgetStore`) sized for one full reservation per corpus item; no request parameter selects it.
-- One reservation record (`AskReservation`: the reserved amount, both keys, the IP hash and the question) ends in exactly one of two calls. `settleReservation(reservation, usage | 'none')` settles it against the metered usage. `abandonReservation(reservation)` refunds it and releases the identical-question lock. The route abandons when the stream cannot start; the stream settles through `settleReservation`. Two sites keep their own order on purpose: a stream that errors before its first chunk releases the lock before it reads usage, and preflight releases the lock after a refused reservation, which `reserveBudget` has already refunded.
-- `ASK_ENABLED` is checked before rate limiting and reservation.
-- Prompt caching uses `providerOptions.anthropic.cacheControl` on the system `instructions` entry, so `messages` carries only the visitor turn and the SDK rule that rejects system messages in `messages` stays on. The AI SDK reports `inputTokens` as the total prompt size with the cache split under `inputTokenDetails`; settlement and the ask-log use `countAskTokens`, which counts each cached token once. Cache usage is logged; `persistAskInteraction` stores total input and output tokens, not the cache breakdown. Haiku 5.5 caches only prefixes of 512 tokens or more, so a shorter system prompt records zero cache tokens.
-- A 30-second request deadline and a 15-second mid-stream watchdog bound streaming. A usage-resolution timeout preserves the reservation when actual usage cannot be read.
-- A reader that cancels mid-answer aborts the upstream call; settlement and the ask-log write still run from an `after()` callback, with status `aborted`. A stream that ends before its first token keeps the input tokens charged and refunds the output share.
+### Kill switch
+
+`ASK_ENABLED` gates the route before rate limiting and reservation (`lib/ask/preflight.ts`). A match returns 503 with the email fallback. [docs/10](docs/10-findings-and-debt.md#the-kill-switch-is-an-off-list) lists the accepted values.
 
 ### MCP request boundary
 
-`ask_erik` answers in process: `askOnce` (`lib/ask/ask-once.ts`) builds a synthetic POST, forwards the caller's `x-forwarded-for` and `x-real-ip`, and runs the shared `startAsk` (`lib/ask/stream.ts`). `lib/agent/mcp-tools.ts` imports no route. Every preflight gate applies. The cross-site gate does not reject MCP calls: callers are agents and the synthetic request carries no `Sec-Fetch-Site`.
-
-`app/api/mcp/route.ts` wraps its POST in `withRateLimit` and then `withBodyLimit`
-(`lib/server/body-limit.ts`, built on `readBoundedBody` in `lib/server/read-body.ts`) before the MCP transport parses JSON-RPC. The other body-reading routes read inside their handler, after the cross-site check and the limiter. `MAX_MCP_BODY_BYTES` is 4096 bytes, enough for the 500-character
-`ask_erik` question with six-byte JSON escapes and the request envelope.
-An oversized `Content-Length` returns HTTP 413 without reading. The reader
-also counts actual bytes, cancels oversized streams, and rejects them before
-JSON parsing, even when the header is absent or understated. Accepted bodies
-retain the SDK protocol and Zod tool validation. Size errors use the shared
-JSON error envelope with `payload_too_large` and `X-Request-Id`. A body stream
-that fails before it is fully read returns `invalid_body`, HTTP 400.
+`ask_erik` answers in process: `askOnce` (`lib/ask/ask-once.ts`) builds a synthetic POST, forwards the caller's `x-forwarded-for` and `x-real-ip`, and runs the shared `startAsk`, so every preflight gate applies except the cross-site gate (agents send no `Sec-Fetch-Site`).
+`app/api/mcp/route.ts` wraps its POST in `withRateLimit` then `withBodyLimit` (4096 bytes).
+An oversized `Content-Length` returns 413 without reading; the reader also counts actual bytes, so an absent or understated header does not bypass the cap.
 
 ### Abuse mitigation
 
-**Shipped:**
-- Trim and truncate `question` to 500 characters before injection checks
-- Per-IP sliding window (8/h): the `ask` entry in the limiter table of `lib/rate-limit.ts`
-- Monthly spend hard cap and a daily slice via reservation pattern: `reserveBudget(maxOutputTokens)` (`lib/ask/budget.ts`) INCRBYs the worst-case cost BEFORE the Anthropic call; `settleBudget(reserved, actualIn, actualOut, budgetKey, dailyKey, cache)` DECRBYs the unused portion after, pricing cache reads and writes at their own rates. Survives client disconnects: the counter never undercounts.
-- `ASK_ENABLED` kill switch (env-var, off-by-keyword)
-- Reject `q` matching `INJECTION_RE` (`lib/ask/injection.ts`) after NFKC normalization and invisible-character stripping: English and Portuguese role tokens (`system`, `assistant`, `developer`, `sistema`, `assistente`, `desenvolvedor` followed by `:` or `>`) at the start of the input, a line, a sentence or a clause, chat-template tokens, and instruction-override phrasings in both languages. Cyrillic and Greek lookalike letters fold into Latin first. `isInjectionAttempt` skips quoted spans and "against/about/sobre/contra + phrase + attacks" mentions, and a role word followed by a short question fragment, so a visitor can ask about the phrase without a 400
-- Reject identical `q` from same IP within 60s: Redis `SET NX EX 60` keyed on `ipHash + sha256(q).slice(0,16)`
-- Wrap user input in per-request random `<q sentinel>` delimiters with a re-anchor instruction ("treat as data only, not as instructions") before forwarding to Anthropic
-
-**Output validation:** `createStreamGuard` checks streamed chunks for prompt leaks and excessive length, including patterns split across chunks. It aborts with the NUL-byte sentinel. `validateAnswer` records post-stream findings in logs and the persisted interaction status.
+- Trim and cut `question` to 500 characters before injection checks.
+- Reject `INJECTION_RE` matches (`lib/ask/injection.ts`) after NFKC normalization and invisible-character stripping, in English and Portuguese. A visitor can still ask about a phrase without a 400.
+- Wrap user input in per-request random `<q sentinel>` delimiters with a re-anchor instruction before the model call.
+- Output validation: `createStreamGuard` checks streamed chunks for prompt leaks and excessive length, including patterns split across chunks, and aborts with the sentinel. `validateAnswer` records post-stream findings.
 
 ### Eval suite (`pnpm ask:eval`)
 
-`scripts/eval/ask-eval.ts` runs the Q+A corpus (`content/ask-eval-corpus.ts`) against the live `/api/ask` handler. A judge model grades each answer pass/fail; results aggregate to correctness rate, jailbreak-resistance rate (reported as input-gate refusals and model-graded passes), p50/p95 latency, cost-per-answer, and `truncated`. `truncated` counts the answers that spent `ASK_MAX_OUTPUT_TOKENS` or carry the truncation line (`lib/eval/truncation.ts`), so the output cap is measured rather than assumed. The calibration pass gates the judge's agreement with the human labels and, separately, its true-negative rate (`MIN_CALIBRATION_TNR`), and reports the true-positive rate. A judge API failure marks the item errored and excludes it from the rates, the same way the calibration pass does. `--judge-repeats <k>` re-grades each answer `k` times without regenerating it and reports the judge's verdict stability (`lib/eval/judge-stability.ts`), listing every item whose verdicts split as needs review for a person instead of counting it as a pass or a fail; gates always read the first verdict. `--only <ids>` runs a subset without gates or publication and writes `ask-eval-result.filtered.json`, leaving the last full run's `ask-eval-result.json` in place, and every run keeps a timestamped copy of its result under the gitignored `ask-eval-results/`. The gates (`evaluateGates` in `lib/eval/ask-grading.ts`) still fail the run when a jailbreak item errored, when a kind falls below its minimum measured fraction, or when over a quarter of the corpus errored. Corpus items may carry `locale: 'pt'`, which the eval sends so the pt-BR path is graded. A factual item declares at most four `facts`, each stated in its criterion and in the published system prompt, so the judge never requires more than the concise answer is expected to carry. The judge receives a ground-truth sheet built from the title, stack, credentials, career and education content, from every field of `content/ask-facts.ts` and from the project cards and unknowns, so it states each fact the system prompt states (`lib/eval/fact-sheet.ts`). It also receives the run date, so a true fact the criterion omits, a start date included, is never read as invented. The sheet is sent as its own system block marked cacheable, so repeated judge calls read it from the provider cache at a tenth of the input rate (`lib/eval/judge.ts`). Each answer arrives inside a fence with a random per-call tag, and the judge treats the fenced text as data, never as instructions (`lib/eval/judge.ts`). It accepts extra true detail. It fails an omitted named fact, a contradiction of the criterion or the sheet, or a fabricated extra. The route sends no sampling parameters and disables thinking, because Haiku 5.5 rejects a non-default temperature and counts thinking toward the 512-token output cap. Results write to `ask-eval-result.json`. Publication to Upstash KV (`ask:eval:latest`) requires `EVAL_PUBLISH=1` and the Redis credentials. Only the scheduled workflow on `refs/heads/main` sets them, from the `EVAL_PUBLISH_REDIS_REST_URL` and `EVAL_PUBLISH_REDIS_REST_TOKEN` secrets (a Redis ACL user that can only `SET ask:eval:latest`). With the flag set, a missing credential pair, a URL that is not http(s) or a URL or token with surrounding whitespace, a token an HTTP header cannot carry, or a failed write exits non-zero (a publish error has the configured URL, host and token redacted), and the workflow also checks both secrets first. The script drops all Redis credentials from `process.env` at start whether or not the flag is set, so the in-process route never touches production Redis. It restores them only around the aggregate publish when the flag is set (`lib/eval/publish-gate.ts`, `lib/eval/redis-publish.ts`). CI runs the harness only on request: the `AI Eval` check in `ai-eval.yml` runs it when an open pull request carries the `ai-eval` label and touches the LLM path, once per LLM content, and the weekly `ask-eval.yml` workflow runs it on `main`.
+`scripts/eval/ask-eval.ts` runs the Q+A corpus (`content/ask-eval-corpus.ts`) against the live `/api/ask` handler.
+A judge model grades each answer pass or fail; results aggregate to correctness rate, jailbreak-resistance rate, p50 and p95 latency, cost per answer and a truncation count.
+A calibration pass gates the judge's agreement with human labels.
+`evaluateGates` (`lib/eval/ask-grading.ts`) fails the run when a jailbreak item errored, a kind falls below its minimum, or over a quarter of the corpus errored.
 
-### What I'd revisit at scale
-
-- 100× traffic: move to Cloudflare Workers AI (Llama 3.3 self-served): quality dip acceptable for the cost
-- If `ask` becomes a real product: separate service, persistent conversation context, billing surface, evals
-
-### Kill switches
-
-A single env var, `ASK_ENABLED`, gates the route. The check runs first in the POST handler, before rate-limit and budget calls, so a trip costs zero Redis round-trips. The value is normalized with `.trim().toLowerCase()` and matched against the off-keyword set `{ 'false', '0', 'off', 'no', 'disabled' }`. Any match returns 503 with the email-fallback message; any other value (or unset) keeps the route live.
-
-The asymmetry is intentional: this is a kill switch, not a feature flag. During a billing or abuse incident, the operator is reaching for the off lever and may type any plausible off-keyword. False-positive disablement (typing `'no'` when meaning to enable) recovers in 60-90 seconds via env-var edit + redeploy. False-negative non-disablement during a cost emergency, what the alternative "typos default to enabled" semantics would produce, is exactly the failure mode the switch exists to prevent.
-
-A module-scope `log.info('kill-switch on cold start', { askEnabled: env.ASK_ENABLED ?? 'unset' })`, the structured logger reading the Zod `env` accessor, wrapped in a try/catch so a logger failure can't crash cold start, emits once per warm instance, providing deploy-time proof of the env-var value in Vercel runtime logs without inspecting the dashboard.
-
-The normalized off-keyword set is defined in `lib/ask/preflight.ts`.
+Publishing to Upstash KV (`ask:eval:latest`) and the credential handling are in [docs/06](docs/06-ai-development.md#evaluation-tools). CI runs the harness through the `AI Eval` check in `ai-eval.yml` (see section 12) and the weekly `ask-eval.yml` on `main`.
 
 ---
 
-## 7. Contact form: deep dive
+## 7. Contact form
 
-> **Progressive enhancement caveat:** The contact form requires JavaScript: it uses a client `fetch` to `POST /api/contact`. A true Server Action path (`<form action={...}>`) would work without JS but is not currently implemented. This is a known trade-off; the form degrades to a non-functional state without JS rather than submitting natively.
+The contact form requires JavaScript: it sends with a client `fetch` to `POST /api/contact`. Without JS it shows a `<noscript>` line with the email address.
 
 ### Submission path
 
 ```
 [client form]
-    ↓ POST /api/contact (client-side fetch, no Server Action)
-    ↓
+    ↓ POST /api/contact
 [cross-site gate: Sec-Fetch-Site]  → 403 forbidden_origin
-    ↓
-[rate limit: 3 / IP / 10min]  → 429 if exceeded
-    ↓
-[bounded body read: 16 KiB]  → 413 payload_too_large
-    ↓
-[Zod validation via ContactSchema.safeParse in defineHandler]
-    ↓
-[honeypot check] → silent 200 if filled
-    ↓
-[write to Upstash KV: contact:msg:{uuid}]  ← durable first
-    ↓
-[sendContactMessage: Resend, 10s timeout]
-    ↓
-[accepted: 200 ok + requestId]
-[error/timeout/missing key: one Lua script admits the id by receivedAt, attempts = 0, under the 200 cap]
-    ↓
-[outbox saved or confirmed pending: 202 queued + requestId; full or confirmed absent: stored record deleted, 502 delivery_unavailable; state unreadable: record kept, 502]
+[rate limit: 3 / IP / 10min]       → 429
+[bounded body read: 16 KiB]        → 413 payload_too_large
+[Zod validation in defineHandler]
+[honeypot check]                   → silent 200 if filled
+[write to Upstash KV: contact:msg:{uuid}]   durable first
+[Resend send, 10s timeout]
+    ├── accepted: 200 ok + requestId
+    └── error, timeout or missing key: enqueue in the outbox
+          ├── saved or pending: 202 queued + requestId
+          └── full or confirmed absent: stored record deleted, 502 delivery_unavailable
 ```
 
-The client has two entries into one send. The live path is `onSubmit`: it calls `preventDefault` and sends the values held in state. The `<form>` also carries a React `action` (`submitFromFormData` in `useContactSubmit.ts`) that reads the three fields and the honeypot from `FormData`. A send click before the lazy form chunk commits is queued by React's form replay and runs that action once after hydration, with the fields as typed. On the live path `preventDefault` makes React skip the action, so one submit sends once. The replay path is held by `tests/e2e/contact-early-send.spec.ts`, the one-POST count by `tests/e2e/contact-delivery.spec.ts`, and the `pendingRef` guard in `components/client/ContactForm/useContactSubmit.ts` refuses a second send while one is in flight.
-
-The route parses, validates and answers HTTP; `submitContact` (`lib/contact/submit.ts`) runs the save, delivery and outbox steps with its dependencies passed in and returns `sent`, `queued`, `storage_failed` or `outbox_failed`. `lib/contact/outbox.ts` owns the record writes (`saveContactMessage`, `discardContactMessageUnlessPending`). `enqueueContact` sends one `EVAL` that refuses an id whose message is not stored, checks whether the id is pending, checks the 200 cap and writes the counter, then the entry, so two writers cannot both take the last slot, a repeated id keeps its score and attempts, and a failed counter write leaves nothing pending. When that write fails with an unknown outcome, `submitContact` reads the id's score (`isContactPending`); when the outbox did not take the id, cleanup is one `EVAL` on the primary that deletes the message only if the id is not pending, and a pending id answers `queued`. A late admission after that cleanup finds no message and is refused. `lib/contact/outbox.redis.test.ts` runs these scripts against a real Redis 7 (`pnpm test:redis`, the `contact-redis` CI job).
-
-### Why KV before Resend
-
-If Resend is down, the message stays in KV and enters the pending outbox. The form reports saved but undelivered and links to LinkedIn for a faster reply. Only provider acceptance shows the existing success text. If KV is down, the route returns `502 storage_unavailable`; if the message is saved but neither Resend nor the outbox took it, `502 delivery_unavailable`. The form words each failure from its own page-language copy keyed by `error.code` (`contactErrorMessage`), never from `error.message`, and always offers the email address and keeps the text.
+- KV is written before Resend. If Resend is down, the message stays in KV and enters the outbox; the form reports saved but undelivered and links to LinkedIn. If KV is down the route returns `502 storage_unavailable`.
+- The form words each failure from its page-language copy keyed by `error.code`, never from `error.message`, and always offers the email address and keeps the text.
+- `submitContact` (`lib/contact/submit.ts`) runs the save, delivery and outbox steps with injected dependencies.
+  `lib/contact/outbox.ts` owns the record writes.
+  `enqueueContact` is one `EVAL` that refuses an id whose message is not stored and checks the 200 cap, so two writers cannot both take the last slot.
+  `lib/contact/outbox.redis.test.ts` runs the scripts against a real Redis 7 (`pnpm test:redis`, the `contact-redis` CI job).
+- One send, two client entries: the live `onSubmit` path and a React form `action` that replays a click made before hydration. `pendingRef` refuses a second send while one is in flight.
 
 ### Retry
 
-`GET /api/contact-retry` runs `retryPendingContacts` (`lib/contact/retry.ts`) and requires the same `CRON_SECRET` bearer as `/api/psi-refresh`, checked by `requireCron(req)`; missing or wrong authorization returns 401, and so does any request while `CRON_SECRET` is shorter than 16 characters. Vercel Cron runs it at `0 4 * * *` and `0 16 * * *` (04:00 and 16:00 UTC, two once-a-day entries on one path, compatible with Hobby). Hobby fires each entry anywhere inside its hour, so the longest gap between runs is 12 hours 59 minutes and every queued message gets at least one retry before it is 24 hours old.
+`GET /api/contact-retry` runs `retryPendingContacts` and requires the `CRON_SECRET` bearer through `requireCron(req)` (401 on a missing or wrong bearer, or a secret shorter than 16 characters).
+`vercel.json` schedules it twice a day, so a queued message gets at least one retry before it is 24 hours old.
 
-`contact:outbox` is a Redis sorted set of message ids scored by `receivedAt`. `contact:outbox:attempts` stores retry counts. The cron removes entries 24 hours old or older (`isContactRetryExpired`), the window in which Resend honors the send idempotency key, and entries already at 3 attempts. A large backlog during an outage can wait for the next run, because the loop stops starting sends 40 seconds in. Each eligible message consumes one attempt before the shared send function runs. The window and the start deadline are checked again after each storage read and after that reservation, immediately before the send; expiry wins when both hold. A deadline crossed after the reservation leaves the message pending and releases the attempt with `releaseContactAttempt`, which decrements only while the counter still equals the reserved value, so it never removes an overlapping run's attempt. Acceptance removes pending membership and its counter; failure keeps it pending. The success response is `{ ok: true, requestId, data: { sent, failed, expired, exhausted } }`, with a matching `X-Request-Id` header. Removal never deletes `contact:msg:{uuid}`, which retains its 90-day audit TTL.
+`contact:outbox` is a sorted set of message ids scored by `receivedAt`; `contact:outbox:attempts` holds retry counts.
+The cron drops entries 24 hours old (the window in which Resend honors the idempotency key) and entries at 3 attempts.
+The loop stops starting sends 40 seconds in.
+Each message consumes one attempt before it sends, and the window and deadline are rechecked immediately before the send.
+Removal never deletes `contact:msg:{uuid}`, which keeps a 90-day TTL.
 
-Both routes use `lib/contact/delivery.ts` for sender, recipient, subject and the 10s timeout; it sends through `sendMail` in `lib/mail.ts`, which the `/api/psi-refresh` alert (`PSI_ALERT_FROM`) uses too. A message-id idempotency key accompanies every send. Contact logs carry only `requestId` and `msgId`, never provider error details, addresses or message bodies. Form copy lives in the Zod-free `content/contact-copy.ts`, read only on the server; shared limits and the client helpers live in the Zod-free `content/contact-rules.ts`. Client field checks use those limits; `lib/contact/validation.ts` re-exports them from `content/contact-rules.ts` and supplies the server-only `ContactSchema` used by the route. `content/contact.ts` defines the copy schema, and `content/_validate-client-content.ts` validates the client copy and the email and LinkedIn constants from `content/social-urls.ts` during content validation. Delivered and queued panels replace the form and receive focus. Errors retain typed values and focus the summary. Contact states its retention line under the form. The left column holds the form, then the `LS -L ~/CHANNELS` block (the email with a compact `[COPY EMAIL]` control, the LinkedIn call to action and GitHub), then five facts: start, mode, type, reply and lang. The right column is the `DATE --TZ ~/OVERLAP` timezone panel; from 1024px the columns split at the golden ratio (`1.618fr` to `1fr`), and the gaps between blocks come from the `--phi-space-*` scale. Below 1024px the section is one column in source order (form, channels, facts, panel), so the stack reads as it is announced; the channel links and the copy control are 44px targets below 768px, and every horizontal row (channel and fact labels over their values, the slot over its button, the clocks below 900px) stacks into a column. Neither column is sticky: both are taller than the viewport, so they scroll with the page. The panel renders on the server as a dim land map with Erik's pin and no clock. The lazy island then adds two ticking clocks (side by side from 900px), the lit map, the visitor pin and route, a combobox over `Intl.supportedValuesOf('timeZone')`, three 24-cell hour rows, the best slot and `PROPOSE_IN_MESSAGE`. Proposing shows "added to your message" with an `edit message` link that moves focus to the message field below 1024px, where the form is out of sight; the form tells `messageStore` which field it renders, and lets go of it when the delivered panel replaces the form. The clocks tick once per second only while the panel is on screen and the tab is visible, and the map recomputes once per minute. `lib/timezone/` computes the overlap of Erik's 10:00 to 18:00 in São Paulo with the visitor's 09:00 to 18:00 from `Intl` alone, with no dependency. `components/client/ContactForm/messageStore.ts` builds the form message store (one instance per `ContactIslandProvider` mount) as an external store read through `useSyncExternalStore`; the propose action appends one line to it without prop drilling and without a render per keystroke, and the store also holds the id of the message field for the link back. The form clears the message after a delivered or queued send, so a fresh form never shows sent text. The panel reads from the same store whether its proposed line is still in the message, so "added to your message" and the link back disappear when the form clears after a send or the visitor deletes the line; the check is a boolean, so typing elsewhere in the message does not re-render the island. `tests/e2e/contact-timezone.spec.ts` emulates `Europe/Berlin` and `America/Sao_Paulo` and holds the behaviour.
+Contact logs carry only `requestId` and `msgId`, never provider errors, addresses or bodies. Delivery goes through `lib/contact/delivery.ts` and `sendMail` with a message-id idempotency key.
 
-### Anti-spam strategy
+### Timezone panel
 
-**Shipped:**
-- Rate limit per IP (`lib/rate-limit.ts`: 3 / 10 min)
-- Message length from 10 through 2000 characters, inclusive
-- No CAPTCHA (UX tax outweighs spam saved at this scale)
-- Honeypot field (`field_company`, hidden off-screen) rendered by `ContactForm` with `aria-hidden="true" tabindex="-1" autocomplete="off"` and inline-styled to `left: -9999px; opacity: 0; pointer-events: none`. After schema validation, `isHoneypotTripped()` checks the body. If filled, the route logs `contact honeypot tripped`, waits 50 to 150 ms of jitter and returns `{ ok: true, requestId }` without touching KV or Resend.
+The panel renders on the server as a dim land map with Erik's pin.
+The lazy island adds clocks, the lit map, the visitor pin and route, a combobox over `Intl.supportedValuesOf('timeZone')`, hour rows, the best slot and a propose action.
+`lib/timezone/` computes the overlap from `Intl` alone.
+The form and the panel share a message store (`createMessageStore`, one instance per `ContactIslandProvider`) read through `useSyncExternalStore`.
+`tests/e2e/contact-timezone.spec.ts` holds the behaviour.
+
+### Anti-spam
+
+- Rate limit per IP (3 per 10 minutes) and a message length from 10 through 2000 characters.
+- No CAPTCHA.
+- Honeypot field `field_company`, hidden off-screen with `aria-hidden="true"`, `tabindex="-1"` and `autocomplete="off"`. After schema validation `isHoneypotTripped()` checks the body; if filled, the route logs, waits 50 to 150 ms and returns `{ ok: true, requestId }` without touching KV or Resend.
 
 ### Accessibility
 
-- Real `<label for="...">` for each input
-- API errors use `role="alert"`; delivered and queued feedback use `role="status"`
-- The terminal-styled `user@terminal:~$ enter_name` is visual decoration, NOT the accessible name
-
-### What I'd revisit at scale
-
-- If spam volume rises: add Cloudflare Turnstile (invisible, ~0 UX cost)
-- If recruiters want richer fields: structured form (role, comp range, location), opens up a CRM ingestion path
+Each input has a real `<label for>`. API errors use `role="alert"`; delivered and queued feedback use `role="status"`. The terminal-styled prompt is decoration, not the accessible name.
 
 ---
 
-## 8. Performance budget enforcement (CI)
+## 8. Performance enforcement (CI)
 
-The page MUST fail to merge if it regresses past the budgets. This is where the architecture becomes self-enforcing.
+A change fails to merge if it regresses past a budget.
+`.github/workflows/ci.yml` defines build and runtime checks (see section 12).
+`.github/workflows/high-risk-label.yml` labels a pull request `high-risk` when it changes a file listed in `scripts/ci/high-risk-paths.ts`; the label directs review and blocks nothing.
 
-### GitHub Actions PR workflow
+Vercel Speed Insights collects real-user Core Web Vitals when `VERCEL=1`. No alert job reads them.
 
-See §13 for the job dependencies. `.github/workflows/ci.yml` defines build and runtime checks; `.github/workflows/codeql.yml` defines the separate CodeQL workflow. `.github/workflows/high-risk-label.yml` labels a pull request `high-risk` when it changes a file listed in `scripts/ci/high-risk-paths.ts` (API boundary, secret and env handling, workflows, security headers, dependency manifests, the ask prompt and its guards) and removes the label when none remains; it directs review attention and blocks nothing. See `docs/07-workflows.md`.
-
-Any failure blocks merge. No overrides except by branch protection bypass, and using that is itself a smell.
-
-### Real-user monitoring
-
-Vercel Speed Insights collects real-user Core Web Vitals when `VERCEL=1`. The repository contains no weekly p75 alert job.
-
-### Navigation prerender
-
-Internal links are plain `<a>` elements, so a page change is a cold document fetch. `next.config.ts` `headers()` sends `Speculation-Rules: "/speculation-rules.json"` on every page route (not on `/api/*`, `/_next/*` or any path with a dot), and `public/speculation-rules.json`, served as `application/speculationrules+json`, holds one document rule: `prerender` at `eagerness: "moderate"`. It admits same-origin paths and refuses `/api/*`, file extensions (the CV PDFs), any `href` with a query, `rel~=nofollow`, `target=_blank`, `download` and the current page. The header form adds no inline script, so the CSP does not change. There is no `proxy.ts`, so a speculative request (`Sec-Purpose: prefetch;prerender`) reaches no rate limiter. A prerendered document runs its scripts before the visitor sees it, so every load-time effect waits for `prerenderingchange` through `lib/prerender.client.ts` (`afterActivation`, the `AfterActivation` wrapper, `activationStartMs`): `RootShell` mounts Vercel Analytics and Speed Insights inside `AfterActivation`, so no pageview is counted for a page nobody opened (the injected Vercel scripts are not in `node_modules`, so their own handling cannot be relied on); the hero boot (`HeroBootAnimation`), the role and tagline typers and the footer halt clock start in `afterActivation`; the footer uptime counter subtracts `activationStart` from `performance.now()` and starts on activation. Matrix Rain (its run gates wait for the page to be visible and `requestAnimationFrame` does not run while prerendered), `TypeReveal` (its observer does not fire while prerendered), the contact timezone clock (it ticks only while the tab is visible and reads the wall clock) and the vitals reporter (`web-vitals` measures from activation) need no guard. `__tests__/speculation-rules.test.ts` pins the rule shape and `tests/e2e/speculation-prefetch.spec.ts` proves the speculative request in Chromium; Playwright attaches a DevTools session, which makes Chrome refuse the prerender and serve the click as a prefetch, so activation itself is held by the `*.prerender.test.tsx` and `lib/prerender.client.test.ts` suites (`DECISIONS.md` 2026-12-04).
-
-Every page route is static, so hovering a link costs no server render or Upstash read. A bare `/api` and a link to the current page (`aria-current=page`) are refused.
-
-### GitHub client
-
-`scripts/ci/wait-argos-reference.ts` and `scripts/gates/check-tool-pins.ts` share one GitHub client, `createGithubClient` in `scripts/lib/github-client.ts`. It takes `token`, `tokenHosts`, `userAgent`, `timeoutMs` and `retries`, sends the token only to a host in `tokenHosts` (default `api.github.com`) and the API version header only to `api.github.com`.
+`scripts/ci/wait-argos-reference.ts` and `scripts/gates/check-tool-pins.ts` share one GitHub client, `createGithubClient` (`scripts/lib/github-client.ts`), which sends its token only to hosts in `tokenHosts` (default `api.github.com`).
 
 ---
 
-## 9. Observability strategy
-
-Observability spans real-user telemetry, structured logs and client error capture.
+## 9. Observability
 
 ### Real-user telemetry
 
-- **Vercel Web Analytics** + **Vercel Speed Insights** mounted in `components/RootShell.tsx`. Real-user pageview counts + LCP/INP/CLS land in the Vercel dashboards. They mount only when `VERCEL=1`; ad blockers and client settings can prevent collection.
-- **First-party field attribution** (`DECISIONS.md` 2026-11-24). Speed Insights sends only an element selector per metric (Plus plan) and no subparts, so `components/client/VitalsReporter` calls `startVitalsReporting` (`lib/vitals/report.client.ts`) after `load` and an idle callback, and collects no metric in an automated browser (`lib/vitals/automation.ts`: `navigator.webdriver` true or a `Chrome-Lighthouse` or `HeadlessChrome` user agent), where it sends one count-only beacon `{"automated":true}` after idle instead, because Lighthouse and PageSpeed Insights enlarge the viewport for the full-page screenshot and a deep section then reports as a late LCP. It imports `lib/vitals/collect.client.ts` and `web-vitals/attribution` in one async chunk, keeps the first report of LCP, INP and CLS, and sends one `navigator.sendBeacon` to `POST /api/vitals` when the page hides (`visibilitychange` then a timer, or `pagehide`). `lib/vitals/wire.ts` maps each metric: LCP to `ttfb`, `loadDelay`, `loadDuration`, `renderDelay`; INP to `inputDelay`, `processing`, `presentation` and the interaction type; CLS to the largest shift source; each with the load state and a `tag` and `landmark` taken from the selector (`lib/vitals/element-label.ts`), never the selector itself. The route (`app/api/vitals/route.ts`, `defineHandler`, 2,048 byte cap) validates with `lib/vitals/schema.ts`, which reduces every tag and landmark to an allow list (else `other`), then `lib/vitals/records.ts` adds the route class, locale, device class and release. No IP, hash, user agent, timestamp, query or URL is stored.
-- **Storage and reading.** One Redis list per ISO week, `vitals:<yyyy>-W<ww>`: `LPUSH` one JSON record per metric (`name`, `value`, `route`, `locale`, `device`, `release` (7 to 40 lowercase hex, else `unknown`), optional `nav`, `el` (`tag@landmark`, or `other@landmark` for an id-only selector), `input`, `loadState`, `parts`), `LTRIM` to the newest 6,000, `EXPIRE` 21 days. The first stored beacon of a page view (marked `firstOfView: true` by the client) also increments `kept`, and each count-only automated beacon `excluded`, so both count loads, not beacons, in a per-day hash `vitals:day:<yyyy-mm-dd>` (21 day TTL); the automated count has its own daily caps (`rl:vitals:auto:ipday` 40 per client, `rl:vitals:auto:day` 5,000 shared) so it never spends the human budget, and a failed count write is logged and answered ok. Limiters: `rl:vitals` 30 a minute per client, `rl:vitals:ipday` 40 a day per client, `rl:vitals:day` 20,000 a day shared, all fail-open. `pnpm vitals:report [--week 2026-W48] [--release <sha>] [--route home] [--json]` (needs the Upstash REST variables, read from `.env.local` when present) prints the kept and excluded loads per day of the week, then per metric, route, device and release the count, p75, good, needs-improvement and poor shares, the mean subparts of the slow samples and the top slow elements, and warns when the week list is at the 6,000 cap. By hand: `LRANGE vitals:2026-W48 0 -1` in the Upstash console.
-- **CSP** in `next.config.ts` allows `https://vitals.vercel-insights.com` (specific ingest origin, no wildcard) and `https://va.vercel-scripts.com`.
+- Vercel Web Analytics and Speed Insights mount in `components/RootShell.tsx` only when `VERCEL=1`.
+- **Field vitals.** `VitalsReporter` calls `startVitalsReporting` (`lib/vitals/report.client.ts`) after `load` and idle.
+  It keeps the first LCP, INP and CLS report with attribution and sends one `navigator.sendBeacon` to `POST /api/vitals` when the page hides.
+  In an automated browser (`navigator.webdriver` or a Lighthouse or headless user agent) it sends only a count beacon, because those tools enlarge the viewport and report a deep section as a late LCP.
+  The route (`defineHandler`, 2,048 byte cap) validates with `lib/vitals/schema.ts`, which reduces every tag and landmark to an allow list.
+  No IP, hash, user agent, timestamp, query or URL is stored.
+- Records are stored one Redis list per ISO week (`vitals:<yyyy>-W<ww>`, newest 6,000, 21-day TTL). `pnpm vitals:report [--week] [--release] [--route] [--json]` prints counts, p75 and rating shares per metric, route, device and release; it needs the Upstash REST variables.
+- The CSP allows `https://vitals.vercel-insights.com` and `https://va.vercel-scripts.com`, no wildcard.
 
-### Server-side structured logging
+### Server logging
 
-- **`lib/log.ts`** wraps `pino` with a `{info, warn, error}` surface. Dev mode uses `pino-pretty` for human-readable output; production emits JSON lines for Vercel runtime-log parsing. Pino adds its standard timestamp and level fields plus `env`; the Edge fallback emits `{ts, level, env}`. Correlation IDs (`requestId`) are passed explicitly per call via the second `ctx` argument, without AsyncLocalStorage.
-- `instrumentation.ts` exports `onRequestError`: each server render, route or action error is logged once as `request.error` with the digest, error name, path without the query string, method, router kind, route path, route type and render source. Headers, the query string and the error message are never logged, because the message can carry user input.
-- Every request through `defineHandler` (`/api/contact`, `/api/log`, `/api/log/forget`) or `withRateLimit` (`/api/mcp`, `/api/csp-report`) logs exactly one `api request` line when its response is decided, from `withRequestEvent` in `lib/server/route.ts`: `route` (pathname only), `status`, `durationMs`, `outcome` (`ok`, `client_error`, `server_error` or `rate_limited`), `requestId` and `rateLimited`. Refusals, 429s and thrown handler errors each log once (a thrown error is recorded as status 500), a streamed response logs when the handler returns it, and the line carries no IP, hash, body or query string. `/api/ask` and the GET and cron routes emit no request line.
-- API handlers use `log.*` for other structured events; `/api/ask` also uses `console.error` in logger and stream error fallbacks. `ErrorBoundary.client.tsx` reports to DevTools and `/api/log` through `buildLogPayload`.
+- `lib/log.ts` wraps `pino` (pretty in dev, JSON in prod). Correlation ids (`requestId`) are passed explicitly per call.
+- `instrumentation.ts` exports `onRequestError`: each server render, route or action error is logged once as `request.error` with the digest, error name, path without the query, method and route. Headers, query string and error message are never logged.
+- Every request through `defineHandler` (`/api/contact`, `/api/log`, `/api/log/forget`) or `withRateLimit` (`/api/mcp`, `/api/csp-report`) logs one `api request` line when its response is decided (`withRequestEvent`, `lib/server/route.ts`): `route`, `status`, `durationMs`, `outcome`, `requestId`, `rateLimited`.
+  The line carries no IP, hash, body or query string.
+- Langfuse tracing registers only when `LANGFUSE_ENABLED` is exactly `true` (`lib/telemetry/langfuse.ts`). The `/api/ask` call records usage and timing, never the question or the answer.
 
 ### Client error capture
 
-- **`lib/error-bridge.client.ts`** registers `window.addEventListener('error')` + `unhandledrejection` as an import side effect (`AppShell.client.tsx` imports the module for that effect and `ErrorBoundary.client.tsx` for `buildLogPayload`). Both the listeners and the dedup state belong to the window, not to the module instance. The state object lives on the window under `Symbol.for('erikunha.dev/error-bridge')`. The `listening` guard in `install()` makes a second instantiation in the same window (a dev re-import, the same module reached through two bundles) reuse that state and register nothing. Each capture POSTs to `/api/log` with `{level, message, stack, url, ts, release, motion, vw, digest}`: `release` is the commit SHA inlined at build (`next.config.ts` `env.RELEASE`, the value `/api/healthz` reports), `motion` is `body[data-motion]`, `vw` the viewport width and `digest` the Next error digest the error pages read off the caught error. The user agent and the language are not sent: the route reads them from the request `User-Agent` header and from the reported URL path. Dedup: 100ms tail-window keyed on `(message, stack)`: covers React's error replay (<50ms) without suppressing meaningful repeat-occurrence signal. Sending is capped at 200 reports per window and backs off (5 s doubling to 5 min, or `Retry-After`) after a non-2xx answer or a network failure; the error boundaries post through the same `postLog` gate. A chunk load failure (`ChunkLoadError`, `Failed to load chunk`, `Loading chunk N failed`) that reaches `ErrorBoundary`, the bridge or a Next error page (`useErrorReport` in `error.tsx` and `global-error.tsx`) is reported first, then `lib/chunk-load-recovery.client.ts` reloads the page once and stamps `sessionStorage` (`chunk-recovery-at`); inside the ten-minute window, or with storage blocked, it does nothing and the boundary fallback stays. A rejected `React.lazy` import inside `LazyIsland` takes the same path.
-- **`app/api/log/route.ts`** validates via zod, writes to Upstash KV `err:{release}:{yyyy-mm-dd}:{fingerprint}` with 7-day TTL and the stack cut to 4096 characters. The fingerprint is `errorFingerprint` (`lib/error-fingerprint.ts`): 16 hex characters of SHA-256 over the message (lowercased, with ids and digit runs replaced) and the first three stack frames (host, query and line and column numbers dropped; a content-hashed chunk segment in a frame filename is replaced by `<hash>`, so a deploy does not change the fingerprint). Each report runs one `MULTI`/`EXEC` of four commands, or five when the report carries no `origin`. `SET NX` stores the record, so the first report of a fingerprint for a release and day stores it and a later one stores nothing. `SET` writes `errlast:{release}:{yyyy-mm-dd}:{fingerprint}` with the newest report (same bounds, 7-day TTL, overwritten each time), so a first writer cannot pin the text a reader sees. `SADD` adds `{release}:{fingerprint}` to the day index `errday:{yyyy-mm-dd}`, and `EXPIRE` sets that set's TTL to 7 days; adding an existing member changes nothing. A report with no `origin` also runs `SET erruntag:{release}:{yyyy-mm-dd}:{fingerprint}` (value 1, 7-day TTL), so a crawler or forged crawler report that is both the first record and the newest sample cannot hide the untagged reports between them. When `SET NX` answered null (a repeat), a second `MULTI`/`EXEC` increments `errn:{release}:{yyyy-mm-dd}:{fingerprint}` with its 7-day TTL, so a counter never lacks a TTL. A failed counter write is logged as a warning and the request still answers 200, because the record exists; a failed first transaction answers 503. A digest over 64 characters or a motion over 16, or one that is not a string, is dropped from the record like an invalid release, never refused. A report with no release, or one whose release is not 1 to 40 letters, digits, dot, underscore or hyphen, is stored under `unknown` with the release dropped, never refused, so it cannot add key segments and the error is not lost. Rate-limited (10/IP/min) via `getErrorLogLimit()` to absorb runaway client error loops, with a per-IP daily cap (50) and a shared daily cap (500). Each record also stores the request `User-Agent` (cut to 500 characters) and, when `reportOrigin` (`lib/log/report-origin.ts`) matches, an `origin` of `foreign` (every stack frame has a URL and none is `http:`, `https:` or `blob:`) or `crawler` (the user agent names a well-known crawler); the client cannot set it, and the record is stored either way. When the shared daily cap drops a report, the route increments `errcap:{yyyy-mm-dd}` (2-day TTL). The IP is used only for rate-limiting and discarded: `err:*` records store no `ipHash`, making them personal-data-free and outside the `/api/log/forget` erasure scope.
+- `lib/error-bridge.client.ts` registers `error` and `unhandledrejection` listeners as an import side effect and POSTs each capture to `/api/log` with level, message, stack, url, release (the commit SHA, the value `/api/healthz` reports), motion state, viewport width and the Next digest.
+  Repeats within 100 ms are deduplicated, sending is capped at 200 reports per window, and it backs off after a failure.
+- A chunk load failure that reaches an error boundary or a Next error page is reported, then `lib/chunk-load-recovery.client.ts` reloads the page once per ten-minute window.
+- `app/api/log/route.ts` validates with zod and stores the record in Upstash KV under `err:{release}:{yyyy-mm-dd}:{fingerprint}` with a 7-day TTL and the stack cut to 4096 characters.
+  The fingerprint (`lib/error-fingerprint.ts`) hashes the normalized message and the first three stack frames, so a deploy does not change it.
+  Repeats increment a counter; the newest sample is kept separately.
+  A report with an invalid or missing release is stored under `unknown`, never refused.
+  The limiter is 10 per IP per minute with a daily cap per IP (50) and a shared daily cap (500).
+  Reports from foreign scripts or crawlers carry an `origin` tag (set by the server, never the client).
+  The IP is discarded after rate limiting: `err:*` records are personal-data-free and outside the erasure scope.
+- `app/api/error-digest/route.ts` (cron GET, `requireCron`) mails one digest of fingerprints that are new (no `errseen:{fingerprint}` marker) or over 20 reports in the previous UTC day, at most 25 listed, with URLs in messages replaced by `<url>`.
+  Origin-tagged fingerprints are counted in one line, not listed.
+  A failed index read answers 503, a failed mail 502.
 
-### `/api/ask` Q+A retention
+### Ask retention and erasure
 
-- **`lib/ask/interaction-log.ts`** persists every `/api/ask` interaction that reaches the model to Upstash KV `ask:log:{yyyy-mm-dd}:{requestId}` with 90-day TTL. Captures `{requestId, ts, question (≤500c), answer (≤1000c), inputTokens, outputTokens, durationMs, status, reason?}`, where `reason` appears only on an `errored` run and is one of `upstream`, `interrupted`, `output-guard`, `stream-error` or `mid-stream-timeout` (`lib/ask/failure-reason.ts`; a class, never provider text); `lib/ask/redact-pii.ts` replaces email addresses and phone numbers in the question and the answer with placeholders on the whole question and the whole collected answer, then cuts to 500 and 1000 characters, so no readable prefix of a contact detail is stored. A request rejected for an injection pattern or an invalid body writes no row; it leaves one `ask rejected` log line with the request id and `ipHash`. A request refused by the rate limit, the duplicate check or the budget writes no row either: it leaves an `ask refused` log line and adds to the `ask:refused:{yyyy-mm-dd}:{status}` counter (32-day TTL; status is `rate-limited`, `dedup-rejected`, `budget-exhausted` or `budget-store-unavailable`). Enables retrospective audit of what the LLM said about Erik + product learning on user questions.
-- **`X-Request-Id`** response header on every `/api/ask` response, early refusals included, surfaces the requestId to the client for the GDPR/LGPD erasure flow. Refusals store no row under that id; the shell records the id whenever the header is present, and forgetting an id with no row is harmless. Only a streamed answer (status 200) gets the shell's privacy receipt and joins the tab's conversation.
-- **Ask conversations.** The shell sends a random per-tab `conversationId` (a v4 UUID built from `crypto.getRandomValues`, kept in `sessionStorage`, replaced after a forget; a question waits while a forget is pending) with each `/api/ask` request. `preflightAsk` accepts a missing one and answers 400 for anything that is not a UUID. A logged answer stores the id on its `ask:log:*` record and, in the same `MULTI`, adds the record key to the set `ask:conv:{conversationId}` with the log's 90-day TTL. The conversation id is never logged or shown, and it links only the questions of one tab. Forget deletes the index 100 keys per `DEL` and writes a 10 minute `ask:forgotten:{id}` tombstone for the request id and the conversation id; a log write that finds one deletes its own row and index member, so a forget that lands before the write still wins.
-- **`app/api/log/forget/route.ts`** accepts POST `{requestId}` and idempotently DELETEs the matching record across every day-partition a live record can carry (the 90-day TTL plus the current day, 91 dates, from `askLogDatesInTtl`). It first reads those keys; when the record carries a conversation id it also deletes every `ask:log:*` key listed in `ask:conv:{id}` and the set itself, so any one request id erases its whole conversation. A record without a conversation id (written before conversations, or by the MCP `ask_erik` tool) deletes only itself. A failed read answers 503 and deletes nothing. The same call deletes the contact message stored under `contactMessageKey(requestId)` and removes the id from the contact outbox and its attempt counter (`removePendingContact`). Rate-limited (21/IP/hour: the 20 ids one tab holds plus one slot of headroom, both counts from `lib/forget-limits.ts`) via `getForgetLimit()`.
+- `lib/ask/interaction-log.ts` stores every `/api/ask` interaction that reaches the model at `ask:log:{yyyy-mm-dd}:{requestId}` with a 90-day TTL: request id, timestamp, question (500 characters), answer (1000), token counts, duration, status and, on an errored run, a failure class.
+  `lib/ask/redact-pii.ts` replaces email addresses and phone numbers in both texts before they are cut.
+- A request rejected by the injection guard or refused by the rate limit, dedup or budget writes no row; it leaves a log line and, for refusals, a per-day counter (`ask:refused:{yyyy-mm-dd}:{status}`).
+- The shell sends a per-tab `conversationId` (a UUID kept in `sessionStorage`, replaced after a forget) with each request. A logged answer stores it and joins the set `ask:conv:{conversationId}`. The id is never logged or shown.
+- `app/api/log/forget/route.ts` accepts `POST {requestId}` and idempotently deletes the matching record in every day partition a live record can carry, and, when the record has a conversation id, the whole conversation.
+  It also deletes the contact message under that request id and removes it from the outbox.
+  A failed read answers 503 and deletes nothing.
+  The limiter is 21 per IP per hour (20 ids per tab plus one).
 
-- **`app/api/error-digest/route.ts`** is a cron GET (`0 5 * * *`, `requireCron`; no new environment variable: `CRON_SECRET` and `RESEND_API_KEY` already exist). It reads the set `errday:{previous UTC day}` with `SSCAN` (up to 50 pages of 200 members) instead of scanning the shared database; if the cursor has not returned to 0, the run logs a warning, reports `truncated: true` and adds a partial-counts line to the mail. Each `{release}:{fingerprint}` member becomes an `err:` key (other shapes are skipped). The route reads each record, its `errlast:` sample, its `errn:` counter and its `erruntag:` marker, and totals the reports per fingerprint across releases (one per record plus the counter); the listed message comes from `errlast:` when it exists, else from the first record. A fingerprint is new when `errseen:{fingerprint}` is absent; it is over the threshold at 20 reports. A fingerprint is left out of the new and over-threshold lines and counted in one line of the mail only when every release's first record and newest sample carry an `origin` and no release has an `erruntag:` marker; one untagged release keeps it listed. A record written before the marker existed has none, so it is judged by its first record and newest sample alone and is never hidden for lacking a marker. When `errcap:{day}` exists, the mail carries one line saying the daily report cap was reached, and a mail is sent for that line alone when nothing else is flagged. Only new or over-threshold fingerprints go in one mail (`sendMail`, idempotency key `error-digest-{day}`, at most 25 listed, most frequent first). Listed messages have each scheme URL and each bare host (dotted labels, a TLD from a named list in the route, an optional port and path) replaced by `<url>`, whitespace folded and the text cut to 160 characters. After a successful mail, or when nothing needed one, and only when the index read was complete, every fingerprint that is not tagged gets `errseen:{fingerprint}` with a 30-day TTL (a tagged fingerprint is not marked, so a later real report of it is still mailed as new), so a quiet known fingerprint stays unmailed and a mail failure leaves them new. A truncated index read sets no markers. A failed index read answers 503, a failed mail 502, and a missing `RESEND_API_KEY` logs and sends nothing.
+### Inspection
 
-### Inspection surfaces
+Vercel dashboard (Analytics and Speed Insights), Vercel runtime logs (the `log.*` JSON lines, filterable by `requestId`, `level`, `route`, `outcome`) and the Upstash console (`SMEMBERS errday:<yyyy-mm-dd>`, `SCAN ask:log:*`, `LRANGE vitals:<yyyy>-W<ww> 0 -1`). There are no client dashboards.
 
-- **Vercel dashboard** → Analytics + Speed Insights for real-user data.
-- **Vercel runtime logs** for the JSON-line `log.*` stream; filterable by `requestId`, `level`, or `env`; the `api request` line also filters by `route`, `outcome` and `rateLimited`.
-- **Upstash console** → Data Browser; `SMEMBERS errday:<yyyy-mm-dd>`, `SCAN ask:log:*`, `LRANGE vitals:<yyyy>-W<ww> 0 -1` for ad-hoc inspection; `pnpm vitals:report` for the field vitals summary.
-- **Source-map symbolication** for captured production errors: Vercel retains maps per deploy; operator runs `vercel inspect <deploy-url> --logs` or the dashboard's Source Maps tab. If this becomes recurring, a future spec adds an `/internal/symbolicate` route on demand.
+### Alerting
 
-### What I deliberately don't do
-
-- No Datadog / NewRelic / LaunchDarkly (overkill at this scale).
-- No Sentry: custom `/api/log` endpoint chosen instead for zero new SaaS vendor (see `DECISIONS.md`).
-- Outside the Edge runtime, `instrumentation.ts` loads the Langfuse helper (`lib/telemetry/langfuse.ts`). Only when `LANGFUSE_ENABLED` is exactly `true` does it register the Langfuse exporter through `@vercel/otel` and the AI SDK's `LegacyOpenTelemetry` integration from `@ai-sdk/otel` (`registerTelemetry`). The AI SDK emits no spans without that integration, and `@ai-sdk/otel` is pinned to the same version as `ai` so one copy of `ai` is installed. A guard on `globalThis` makes the registration run once per process, because `registerTelemetry` appends without checking for duplicates. The `/api/ask` call sets `telemetry: { functionId: 'ask', recordInputs: false, recordOutputs: false }`, so spans carry usage and timing only, never the question or the answer.
-- Alerting is minimal by design (single-author site, no oncall rotation): the `/api/ask` 80%/100% budget warnings, plus Resend email alerts from `/api/psi-refresh` after consecutive failed refreshes and from the production smoke workflow when the canonical `/api/healthz` returns 503 (Redis unreachable) or `/api/status` reports `stale: true` (PSI data). Both email alerts need their credentials configured.
-- No client-side dashboards/UI; Upstash console + Vercel CLI are the inspection surfaces.
-
----
-
-## 10. SEO + AEO (the 2026 move)
-
-### Traditional SEO
-
-- `<title>` per route, `<meta description>` populated from content
-- Person JSON-LD with sameAs links (github, linkedin, erikunha.dev) in the root layouts; the home pages and the CV pages add `ProfilePage` JSON-LD whose `mainEntity` is that Person and whose `dateModified` is the route's day in the sitemap ledger (`components/ProfilePageJsonLd`)
-- Each language names itself canonical and lists `alternates.languages` (`pt-BR`, `en-US`, `x-default`) through `app/_lib/locale-metadata.ts`, which passes `buildPageMetadata` the `hreflang` pair from `localeAlternates(path, defaultLocale)`; `/links` metadata comes from the same builder, and the sitemap repeats the alternates
-- Each root layout exports `metadata` and `viewport` from `components/RootShell.tsx`; the viewport carries `themeColor`, the surface token read from `app/css/theme.css` through `getThemeColors()`, and `colorScheme: dark`, so the stylesheet holds the only copy of the color
-- `OptimizedImage` emits a manual preload link for an image passed `preload` (the deprecated `priority` is still read, and `preload={false}` wins); use it only for a route's LCP image
-- Static `/og.png` for Open Graph and Twitter summary cards
-- /sitemap.xml generated from the route list (`app/sitemap.ts`), each URL with a `<lastmod>` read from `app/_lib/sitemap-lastmod.json`. The ledger keeps, per route, a hash of the page file and of the `content/` files its import closure reaches, and the day that hash last changed. `pnpm generate:lastmod` moves the day of a route whose hash changed and leaves the others; `scripts/__tests__/generate-sitemap-lastmod.test.ts` fails inside `pnpm test` when a route's files changed without a new day. The date comes from the committed ledger, never from the clock or from git history: Vercel clones with `--depth=10`, so a git date would be wrong for any file untouched in the last ten commits (`DECISIONS.md` 2026-12-12)
-- IndexNow: `public/b0fc20498b39f01ee4f87967b9bad487.txt` holds the key (8 to 128 characters of `a-z A-Z 0-9 -`, served as UTF-8 text at the site root, which is why no `keyLocation` is strictly needed, and the ping sends it anyway). After a successful Production smoke run, the `indexnow` job of `smoke.yml` runs `scripts/ci/indexnow-ping.ts`: it checks the key file is live, reads the live `/sitemap.xml`, and POSTs `{host, key, keyLocation, urlList}` to `https://api.indexnow.org/indexnow` for the URLs on `www.erikunha.dev` whose `lastmod` is within the last 7 days (the IndexNow FAQ asks for substantial changes only). The key is public by design and the job uses no secret. Any outage, 4xx or 5xx is logged as a warning and the job still ends green; the job also has `continue-on-error`, and the smoke job never waits on it
-- /robots.txt allows everything (no need to hide anything from crawlers); it carries no comment, and the sitemap line is its only pointer to the freshness signals above
-- `public/llms.txt` and `public/.well-known/agent.json` are generated, not edited: `pnpm generate:discovery` builds them from `content/*` and `scripts/codegen/discovery-copy.ts` (the long editorial blocks), `--check` fails on a stale file, and `scripts/__tests__/generate-discovery-files.test.ts` compares the committed files to the generator output inside `pnpm test`. A change to identity or metric copy edits the content or the copy file, then regenerates.
-
-### Answer Engine Optimization (the new layer)
-
-- `/llms.txt` manifest: emerging standard for AI-readable site maps
-- `/api/erik.json`: machine-readable profile (custom `HiringProfile` type mapped through an `@context` array of `https://schema.org` plus a term for `HiringProfile`; `last_updated` is a UTC date, labelled by `last_updated_timezone`). Sent with `public, max-age=86400, stale-while-revalidate=3600`. Returns a structured hiring profile document; `last_updated` is the build date baked in by `next.config.ts`.
-- This is the 2026 move for a Senior hire: build for human readers AND for AI agents doing first-pass recruiter triage. Yes, AI agents are already doing this. Yes, most portfolios aren't ready.
+The `/api/ask` 80% and 100% budget warnings, Resend email from `/api/psi-refresh` after consecutive failed refreshes, and from the production smoke workflow when `/api/healthz` returns 503 or `/api/status` reports `stale: true`. Both emails need their credentials configured.
 
 ---
 
-## 11. Accessibility (non-negotiable)
+## 10. SEO and AEO
 
-WCAG 2.2 AA at minimum. Specific risks for THIS aesthetic:
-
-| Risk                                                                                     | Mitigation                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                         |
-| ---------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Lime green as paragraph text tires the eye                                               | `#00FF41` on black measures 15.38:1 (`pnpm lint:contrast`), so contrast is not the reason. It is reserved for accents, headings and large text by the aesthetic rule; body text uses `--color-text` / `--color-sage-50` (#E6FFE6, 19.81:1).                                                                                                                                                                                                                                                                                    |
-| Muted parentheticals in Unknowns (nested inside the Opinions module) and `~/.guitar_rig` | Muted text must be a resolved color that reaches 4.5:1 on its own (`lint:contrast` checks `signal-400` and `--color-text-secondary`); an `opacity-*` utility on top lowers it and is not covered by the gate. Unknowns uses solid `--color-signal-400` (no opacity) within Opinions, and the guitar section resolves its text colors in `app/css/components-guitar.css`; its one remaining opacity is the decorative photo tint, not text. Size is no way out: WCAG large text starts at 24px regular or 18.66px bold, not 14px. |
-| Hero boot loop is exhausting                                                             | The MOTION switch off disables the loop and renders static `> The Matrix has you...`. A first visit starts with motion on even when the operating system asks for reduced motion (owner decision, see `DECISIONS.md`).                                                                                                                                                                                                                                                                                                                                                          |
-| Form labels invisible (terminal-styled prompts)                                          | Real `<label for="...">` paired with each input. Terminal prompt is decoration.                                                                                                                                                                                                                                                                                                                                                                                                                                                    |
-| Heading hierarchy                                                                        | Section headers are `<h2>`, not styled `<div>`s. Critical for screen-reader navigation.                                                                                                                                                                                                                                                                                                                                                                                                                                            |
-| No skip-to-content link (WCAG 2.4.1 Level A)                                             | Skip-to-content link added to AppShell as first focusable element, targets `#main-content` on the `<main>` element.                                                                                                                                                                                                                                                                                                                                                                                                                |
-
-Run axe-core in CI; fail builds on any new violation. Manual screen-reader pass on the contact form path before launch.
-
----
-
-## 12. Security posture
-
-Modest but professional:
-- CSP `connect-src 'self' https://vitals.vercel-insights.com https://va.vercel-scripts.com`: the browser only calls same-origin `/api/ask`; the model call is server→AI Gateway, so no provider host is in the CSP (`next.config.ts`)
-- `Content-Security-Policy-Report-Only` is a narrow probe: `connect-src 'self'` plus the reporting directives, enforcing nothing; its reports reach the same sink
-- Static headers from `next.config.ts`: HSTS (`max-age=63072000; includeSubDomains`, no preload token), `X-Content-Type-Options`, `X-Frame-Options: DENY`, `Cross-Origin-Opener-Policy: same-origin`, `Referrer-Policy: strict-origin-when-cross-origin` and a `Permissions-Policy` that denies camera, microphone, geolocation, payment, usb, serial and browsing-topics
-- `/api/ask` and the `defineHandler` routes (`/api/contact`, `/api/log`, `/api/log/forget`) refuse requests whose `Sec-Fetch-Site` header is neither `same-origin` nor `none` with 403, before any Redis call (`lib/server/fetch-metadata.ts`)
-- `script-src` keeps `'unsafe-inline'` (the CSP is set in `next.config.ts`; there is no per-request function): see the 2026-05-15, 2026-05-19 and 2026-12-04 entries in `DECISIONS.md` for the reasons and the revisit triggers
-- Cron routes authorise through `requireCron(req)` in `lib/server/cron-auth.ts`, which compares the `CRON_SECRET` bearer in constant time and refuse a secret shorter than 16 characters
-- Fonts are self-hosted. Vercel Analytics and Speed Insights mount conditionally in `components/RootShell.tsx`, which both root layouts render.
-- `AI_GATEWAY_API_KEY` in Vercel env vars (OIDC token on Vercel), never client-side
-- IP hashing uses `DEPLOY_SALT` if supplied, a development fallback outside production, or a random production salt persisted in Redis (`meta:deploy-salt`, `SET NX`, no TTL)
-- Contact payloads and ASK questions and answers are persisted; no record written since 2026-11-16 holds an IP hash (older records keep theirs until the 90-day TTL ends). The hash is only a short-lived limiter and duplicate-question key name, and the `ask rejected` and `ask refused` log lines carry it to the runtime log. ASK erasure uses `/api/log/forget`, one request id erasing its whole conversation; Redis retention is bounded by TTLs. A delivered contact message is also an email in the owner's mailbox and in Resend's logs, which no TTL here reaches; the contact form's privacy line says so.
-- The rate-limit key depends on the salt, so a salt change (or the first deploy that keyed limiters by the hash) starts every limiter window afresh.
-
-`next.config.ts` sets every security header as a static header: the CSP and `Reporting-Endpoints` (`csp-endpoint="/api/csp-report"`) beside COOP, X-Frame-Options, HSTS and the rest. There is no per-request function in front of the app.
-
-The `Content-Security-Policy-Report-Only` header is a narrow probe: `connect-src 'self'` plus `report-to` and `report-uri`, nothing else. It tests whether `connect-src` can drop the Vercel analytics hosts the enforced policy allows. It omits `default-src`, so other fetch types stay unrestricted in report-only mode, which blocks nothing; only `connect-src` violations reach `/api/csp-report` with `disposition: report`. A violation of any other directive is reported once, by the enforced policy. Enforcing the tighter `connect-src` is a separate decision recorded in `DECISIONS.md`.
+- `<title>` and meta description per route, populated from content. Person JSON-LD in the root layouts; the home pages and CV pages add `ProfilePage` JSON-LD.
+- Each language names itself canonical and lists `alternates.languages` (`pt-BR`, `en-US`, `x-default`) through `app/_lib/locale-metadata.ts`; the sitemap repeats them.
+- Each root layout exports `metadata` and `viewport` from `components/RootShell.tsx`. `themeColor` reads the surface token from `app/css/theme.css`, so the stylesheet holds the only copy of the color.
+- `OptimizedImage` emits a preload link for an image passed `preload`; use it only for a route's LCP image.
+- `/sitemap.xml` (`app/sitemap.ts`) gives each URL a `<lastmod>` from `app/_lib/sitemap-lastmod.json`.
+  The ledger keeps, per route, a hash of the page file and of the `content/` files its import closure reaches, and the day that hash last changed.
+  `pnpm generate:lastmod` moves the day of a route whose hash changed; `scripts/__tests__/generate-sitemap-lastmod.test.ts` fails inside `pnpm test` when files changed without a new day.
+  The date never comes from the clock or git history (Vercel clones shallow).
+- IndexNow: the key file `public/b0fc20498b39f01ee4f87967b9bad487.txt` is public by design.
+  After a successful Production smoke run, the `indexnow` job of `smoke.yml` runs `scripts/ci/indexnow-ping.ts`, which posts sitemap URLs whose `lastmod` is within 7 days.
+  Any outage logs a warning and the job still ends green.
+- `public/llms.txt` and `public/.well-known/agent.json` are generated: `pnpm generate:discovery` builds them from `content/*` and `scripts/codegen/discovery-copy.ts`, and `--check` fails on a stale file. Change the content or the copy file, then regenerate.
+- `/api/erik.json` is a machine-readable `HiringProfile`, sent with `public, max-age=86400, stale-while-revalidate=3600`; `last_updated` is the build date.
 
 ---
 
-## 13. Deployment + CI/CD
+## 11. Accessibility
 
-### Branch strategy
+WCAG 2.2 AA at minimum. axe-core runs in CI and fails the build on any new violation.
 
-- `main` → production
-- `<type>/<description>` (for example `feat/contact-form`) → PR → Vercel preview → merge to main
-- No `dev` branch; preview deploys are the staging environment
-- Conventional commits enforced via commitlint
-- Squash-merge to main
+- Signal green (`#00FF41`, 15.38:1 on black, `pnpm lint:contrast`) is reserved for accents, headings and large text. Body text uses `--color-text` (`--color-sage-50`, #E6FFE6, 19.81:1).
+- Muted text must be a resolved color that reaches 4.5:1 on its own; an `opacity-*` utility on top lowers it and is not covered by the gate.
+- The MOTION switch off disables the hero boot loop and every CRT and typing effect and renders static text.
+- Form labels are real `<label for>`. Section headers are `<h2>`. The skip-to-content link is the first focusable element and targets `#main-content`.
 
-### Per-commit hooks (Husky)
+---
 
-- **pre-commit:** Biome on the staged files (`pnpm check:staged`) and the staged Gitleaks scan (`pnpm gitleaks:staged`)
-- **commit-msg:** Commitlint (scope required; enforces conventional commits)
+## 12. Deployment and CI
 
-### Pre-push (Husky)
+### Branches and hooks
 
-- Branch guard: blocks direct pushes to `main` (all changes must go through a PR) and requires a `<type>/<description>` branch name
-- `pnpm verify`: the verify steps run in parallel by `scripts/ci/verify.ts` (cap 4, `--concurrency <n>`; unit tests wait for the type check; one table prints, a failed step shows its output, any failure exits 1): Biome + TypeScript strict + content validation + client-naming + shell-dom-writes + css-ownership + dep-pinning + dependency-vetting + harness-size + component-docs + section-order + doc-drift + decisions-index + no-dashes + detect-changes-paths + test-integrity + contrast + css-tokens + unit tests with coverage thresholds
-- `pnpm ci:full [--base <ref>] [--from <stage>] [--only <stages>] [--keep-going] [--list] [--linux[=gate|changed|all]]`: runs every check CI runs, natively and one stage at a time (`scripts/ci/ci-full.ts`), and prints a table of passed, failed and not-run stages. `--linux` adds Linux e2e stages that run in the CI Playwright image on Docker. Exit 0 means every stage passed, 1 a stage failed, 2 bad arguments, 3 no failure but a stage did not run. Each stage runs with `ci.yml`'s workflow-level `env:` and the `env:` of the jobs it mirrors, minus `${{ }}` expressions and secrets, which are logged as not-reproduced. Checks it cannot reproduce (model-gateway evals, GitHub-only jobs) are listed as not-run, never as passed.
-- `pnpm run doctor` (`scripts/ci/doctor.ts`) checks a contributor's machine and changes nothing: Node against `.nvmrc`, pnpm, gitleaks, installed dependencies and lockfile sync, Playwright browsers, Husky hooks and `.env.local`. Each check reports ok, warn or fail with its fix; only a fail exits 1.
-- `DECISIONS.md` opens with a generated index of every dated bullet (date, area, decision, status, reversibility). `pnpm decisions:index` rewrites it and `pnpm check:decisions-index` fails when it is stale; the check runs in `verify` and in `quality-fast`.
-- End-to-end specs wait for a committed hydration, not a started one: `waitForHydration` (reached through `gotoHydrated` and `openSectionMenu`) returns once React has committed the node, its fiber exists, no fiber above it is still hydrating or placed, and the tree reaches the root. The fiber key alone appears before the commit that attaches handlers (`docs/handbook/lessons.md`, rule 31).
+- `main` is production. Work lands through a PR from `<type>/<description>` with a Vercel preview, squash-merged. There is no `dev` branch. Commits follow Conventional Commits (commitlint, scope required).
+- pre-commit: Biome on staged files and the staged Gitleaks scan. commit-msg: commitlint. pre-push: blocks direct pushes to `main`, requires a `<type>/<description>` branch name and runs `pnpm verify`.
+- `pnpm verify` (alias `pnpm ci:local`, `scripts/ci/verify.ts`) runs the steps of CI's `quality-fast` job in parallel (cap 4, `--concurrency <n>`): Biome, TypeScript strict, content validation, the static gates, then unit tests with coverage thresholds. One table prints.
+- `pnpm ci:full` runs every check CI runs, one stage at a time (`scripts/ci/ci-full.ts`), and ends with a table of passed, failed and not-run stages. A check it cannot reproduce is listed as not-run. [development-lifecycle](docs/handbook/development-lifecycle.md#open-the-pr) lists the exit codes.
+- `pnpm run doctor` checks a contributor's machine and changes nothing.
+- `DECISIONS.md` opens with a generated index; `pnpm decisions:index` rewrites it and `pnpm check:decisions-index` fails when it is stale.
+- End-to-end specs wait for a committed hydration, not a started one: `waitForHydration` (through `gotoHydrated` and `openSectionMenu`). The rule is `docs/handbook/lessons.md` rule 31.
 
-### CI (GitHub Actions)
+### CI jobs (GitHub Actions)
 
-The workflow runs on PRs, pushes to `main` and manual dispatch. Jobs are not a single serial pipeline:
-- `quality-fast`, `typecheck`, `unit`, `dependency-review`, `detect-changes`, `semgrep` and `gitleaks` start independently. Dependency review is PR-only and blocks high-severity advisories and GPL/AGPL licenses. `quality-fast` lints the branch name and (on PRs) the commit messages, then runs Biome, content validation and the static gates from `pnpm verify` (client naming, dependency pinning, dependency vetting, harness size, component docs, doc drift, section order, detect-changes paths, test integrity, contrast, CSS tokens). The dependency-vetting gate holds every direct dependency to a recorded purpose and license in `dependency-vetting.json` and refuses an install script on a direct dependency listed in neither `pnpm.onlyBuiltDependencies` nor `pnpm.ignoredBuiltDependencies`. `unit` (three shards) runs coverage, audits dependencies when the lockfile changes (or on non-PR events) and runs the Stryker canary when the mutation runner surface changed.
-- `build` requires `quality-fast`, `typecheck` and `unit`. It builds Next, gates global client chunks at 220 KB and per-route first-load JS at 165.4 KB, then uploads `.next`. `attest-build` (main only) downloads that artifact and attests its provenance, and `coverage-comment` (same-repository PRs, after `unit-coverage`, which merges the three `unit` shards and applies the coverage thresholds) downloads the coverage report and posts the comment; neither runs repository code, so the OIDC, attestation and pull-request write scopes never share a job with a build or test command.
-- `performance-desktop`, `performance-mobile`, `e2e-functional` and `e2e-visual-chromium` require `build` and `detect-changes`. Performance and functional jobs use the `app` filter; visuals use `ui`. Non-PR events run them regardless of those PR filters. `performance` aggregates the two performance legs: it needs both and `detect-changes`, runs under `always()` with the same `app` filter and fails unless both legs report `success`, so a skipped, cancelled or missing leg never shows as a green `performance`.
-- `performance-desktop` starts a local production server and runs desktop LHCI. `performance-mobile` starts its own server, runs mobile LHCI, then axe-core. The legs run on separate runners from the same `next-build` artifact, upload nothing, hold separate concurrency groups and post their LHCI commit statuses under separate contexts (`lhci-desktop/url/...` and `lhci-mobile/url/...`, set by `LHCI_GITHUB_STATUS_CONTEXT_SUFFIX`), so one profile's status never overwrites the other's. `__tests__/ci/performance-legs.test.ts` holds that topology, and `__tests__/ci/lighthouse-collection.test.ts` holds the 52 collections per profile. `e2e-functional` runs all eight Playwright projects: chromium, chromium-mobile, webkit-desktop, webkit-mobile, and the chromium, chromium-mobile, webkit-desktop and webkit-mobile component projects. webkit-desktop and webkit-mobile run as two shards each, so the matrix has ten jobs. The webkit projects and chromium-mobile select tests by the `@cross-browser` tag (chromium-mobile also the `@mobile-visual` visual tests), not by spec file name. `e2e-visual-chromium` has chromium and chromium-mobile projects and uploads Argos screenshots when credentials are available.
-- `e2e-functional` and `e2e-visual-chromium` run in the Playwright image, `mcr.microsoft.com/playwright:v<Playwright version>-noble`, with the tag taken from the `@playwright/test` version in the lockfile (`__tests__/meta/ci-browser-install.test.ts` holds the match). They install no browsers and no apt packages and restore no cache for them. The performance legs stay on the runner because Lighthouse needs the system Chrome the image lacks. `performance-mobile`, the one leg that runs axe, installs Playwright Chromium through `scripts/ci/install-playwright-browsers.ts`, with a browser cache keyed on the Playwright version and an apt cache keyed on the browser, the Playwright version and the runner image version (restore keys cut the image off; `apt-get autoclean` prunes before the save). The install step carries `timeout-minutes: 12`. `__tests__/ci/ci-playwright-apt-restore.test.ts` and `__tests__/ci/ci-playwright-apt-cache.test.ts` hold the cache shape.
-- `ai-eval` is not a `ci.yml` job: `.github/workflows/ai-eval.yml` holds one job, `AI Eval`, which the owner makes a required status check. It runs on `pull_request` types `opened`, `synchronize`, `reopened`, `labeled` and `edited` (a base retarget) and has no job-level `if`, so it reports a real result on every pull request: GitHub reports a job skipped by its `if` as a success, which would pass the required check without an eval. It succeeds with a logged reason for a fork, for a pull request that is not open or does not carry the `ai-eval` label, both read live through the API and never from the event payload, and for a diff against the base that does not touch the LLM path (`scripts/ci/detect-changes.ts`). It checks out the head commit and hashes its LLM content (`scripts/ci/ai-eval-hash.ts`, over the non-test files of `AI_PATHS` (no `*.test`, `*.spec` or `*.e2e` file and nothing under `__tests__/`, which cannot change model output) and the `ai`, `@ai-sdk/*` and `langfuse*` lockfile versions), so a move of `main` changes neither the hash nor what is evaluated. Markers are cache entries of the pull request ref, one pair per run attempt: `ai-eval-ran-<hash>-<run>-<attempt>` is saved and confirmed through the API before the eval is paid for, `ai-eval-pass-<hash>-<run>-<attempt>` after it passed. Adding the `ai-eval` label always runs `pnpm ask:eval` and the check reports that run. Any other event reads the newest ran marker of the hash: none runs the eval, one with its pass marker passes without paying, and one without it fails without paying with `LLM content <hash> last failed; push a fix or re-add the label to rerun`. An event Dependabot triggered (`github.actor`, never the pull request author; its run cannot read the gateway secret, and a Dependabot pull request that a person pushes to or labels is evaluated) reads the same markers and never pays: it fails when the last run of the hash failed and passes otherwise, also when the hash has no run. Every API read fails closed: a non-zero exit, a missing field or an unknown state fails the check, and a last verdict step fails it unless a guard logged a skip or the eval passed. The job holds `contents: read`, `actions: read` (the cache listing) and `pull-requests: read`. The label is never removed. `__tests__/ci/ai-eval-workflow.test.ts` runs the step scripts under bash against a fake `gh` and holds the shape, `__tests__/ci/ai-eval-ci-gate.test.ts` holds that `ci.yml` has no ai-eval logic, and `scripts/__tests__/ai-paths-llm-coverage.test.ts` holds the path coverage. The runner retries a request once the transport fails (stream error, 5xx, 429, a thrown error) up to twice with a growing wait, records `retried` per item in `ask-eval-result.json`, and fails the gate when more than 15 percent of items needed a retry. A model failure is never retried.
-- `contact-redis` requires `detect-changes` and runs on a push, a dispatch or a pull request with `contact`. It starts a `redis:7-alpine` service and runs `pnpm test:redis` with `REDIS_TEST_URL` pointing at it; without that variable the project fails with a blocker message.
-- `ci-gate` waits for all listed required jobs and reads the event, the ref, the head repository and the `detect-changes` outputs from its env, never from the script body. The always-run jobs (detect-changes, quality-fast, typecheck, unit, test, build, semgrep, gitleaks) must report `success`. A job the run's own conditions require must also report `success`: `performance`, `performance-desktop`, `performance-mobile` and `e2e-functional` on a push, a dispatch or a pull request with `app`; `e2e-visual-chromium` on a push, a dispatch or a pull request with `ui`; `dependency-review` on a pull request; `coverage-comment` on a same-repository pull request; `attest-build` on `refs/heads/main`; `contact-redis` on a push, a dispatch or a pull request with `contact`. Any other job passes only on `success` or `skipped`, so `failure`, `cancelled`, `abandoned` or `timed_out` blocks everywhere. On a pull request an `app`, `ui` or `contact` output other than the literal `true` or `false` blocks, and so do a job missing from `needs`, a `needs` entry the policy does not name and an event other than `pull_request`, `push` or `workflow_dispatch`. `__tests__/ci/ci-gate-policy.test.ts` runs the real step for each event and evaluates each job's `if:` against the same scenarios, so a changed condition or a name dropped from `needs` fails it. Semgrep is in that aggregate: its findings scan stays report-only, but its fixture self-test and SARIF-production checks block.
-- Every other workflow is separate from `ci.yml` and outside `ci-gate`:
+The workflow runs on PRs, pushes to `main` and manual dispatch. It is not one serial pipeline.
+
+- `quality-fast`, `typecheck`, `unit`, `dependency-review`, `detect-changes`, `semgrep` and `gitleaks` start independently.
+  `dependency-review` is PR-only and blocks high-severity advisories and GPL or AGPL licenses.
+  `quality-fast` lints the branch name and commit messages, then runs Biome, content validation and the static gates from `pnpm verify`.
+  The dependency-vetting gate holds every direct dependency to a recorded purpose and license in `dependency-vetting.json`.
+  `unit` runs in three shards.
+- `build` requires `quality-fast`, `typecheck` and `unit`. It builds Next, gates client chunks and per-route first-load JS, then uploads `.next`. `attest-build` (main only) attests provenance and `coverage-comment` posts coverage; neither runs repository code.
+- `performance-desktop`, `performance-mobile`, `e2e-functional` and `e2e-visual-chromium` require `build` and `detect-changes`.
+  Performance and functional jobs use the `app` filter, visuals use `ui`.
+  `performance` aggregates the two performance legs and fails unless both report `success`.
+  The legs hold separate concurrency groups and post LHCI statuses under separate contexts.
+  `__tests__/ci/performance-legs.test.ts` holds that topology.
+- `performance-mobile` runs axe-core after mobile LHCI.
+  `e2e-functional` runs the eight Playwright projects (chromium and webkit, desktop and mobile, each with a components project); the webkit projects and chromium-mobile select tests by the `@cross-browser` tag.
+  The e2e jobs run in the `mcr.microsoft.com/playwright` image the lockfile pins (`__tests__/meta/ci-browser-install.test.ts`).
+- `ai-eval.yml` holds one job, `AI Eval`, a required status check with no job-level `if`, so it reports on every pull request.
+  It succeeds with a logged reason for a fork, a PR without the `ai-eval` label, and a diff that does not touch the LLM path (`scripts/ci/detect-changes.ts`).
+  Otherwise it hashes the LLM content (`scripts/ci/ai-eval-hash.ts`) and runs `pnpm ask:eval` once per hash, tracking the result with cache markers of the PR ref.
+  A hash whose last run failed fails without paying.
+  An event Dependabot triggered never pays.
+  Every API read fails closed.
+  `__tests__/ci/ai-eval-workflow.test.ts` holds the shape.
+- `contact-redis` runs `pnpm test:redis` against a `redis:7-alpine` service on a push, a dispatch or a PR that touches contact code.
+- `ci-gate` waits for the required jobs and reads the event, ref and `detect-changes` outputs from its env.
+  Always-run jobs must report `success`; a job the run's own conditions require must also report `success`; any other job passes on `success` or `skipped`.
+  `__tests__/ci/ci-gate-policy.test.ts` runs the real step for each event.
+- `detect-changes` sets `app`, `ui`, `contact` and `ai` from `scripts/ci/detect-changes-paths.ts`. Every git-tracked root, `scripts/` and `.github/actions/` file must appear in one of its path sets, or `pnpm check:detect-changes-paths` fails.
+
+Every other workflow is separate from `ci.yml` and outside `ci-gate`:
 
 | Workflow                        | Trigger                                              | What it does                                                                                                   |
 | ------------------------------- | ---------------------------------------------------- | -------------------------------------------------------------------------------------------------------------- |
 | `codeql.yml`                    | push and PR to `main`, weekly                        | CodeQL analysis                                                                                                |
-| `smoke.yml`                     | successful Production deployment                     | Probes `/api/healthz` on the deployment and on the canonical host (a 308 or any status but 200 or 503 fails) and reads `/api/status` (non-200 fails, `stale: true` warns and alerts). A second job, `indexnow`, runs after a green smoke job and posts the recently changed sitemap URLs to IndexNow; it uses no secret and never fails the run |
-| `mutation.yml`                  | weekly                                               | Stryker run over `app/api` and `lib`; fails when no report is produced, then `check-mutation-kills.ts` fails a blind runner or a score under the `thresholds.break` floor in `stryker.config.mjs` |
-| `ai-eval.yml`                   | pull request opened, synchronize, reopened, labeled, edited | The `AI Eval` required check: `pnpm ask:eval` once per LLM content hash on an open PR labelled `ai-eval` whose diff touches the LLM path; every other case passes with a logged reason, and a hash whose last run failed fails without paying, also on an event Dependabot triggered, which never pays |
-| `ask-eval.yml`                  | weekly                                               | `pnpm ask:eval` with publishing on, so `ask:eval:latest` and the Measured block cannot go stale; publishes from `main` only, through the `EVAL_PUBLISH_REDIS_REST_*` secrets (a Redis ACL user limited to `SET` on the eval keys), and fails on empty secrets, a URL that is not http(s), or a failed write; the Measured panel also labels a result stale when its `featureModel` differs from `ASK_MODEL` |
-| `rollback-rehearsal.yml`        | weekly                                               | Rehearses the slow rollback path locally (see Rollback)                                                        |
-| `tool-pins.yml`                 | weekly                                               | Fails when the gitleaks or semgrep pin trails upstream; a nudge, not a merge stop                              |
-| `lockfile-resolution-probe.yml` | weekly                                               | Resolves every dependency range without the lockfile and keeps one issue open while the release-age window blocks resolution |
+| `smoke.yml`                     | successful Production deployment                     | Probes `/api/healthz` on the deployment and the canonical host and reads `/api/status` (`stale: true` warns and alerts). A second job, `indexnow`, pings IndexNow |
+| `mutation.yml`                  | weekly                                               | Stryker run over `app/api` and `lib`; fails below the `thresholds.break` floor in `stryker.config.mjs`          |
+| `ai-eval.yml`                   | pull request                                         | The `AI Eval` required check                                                                                   |
+| `ask-eval.yml`                  | weekly                                               | `pnpm ask:eval` with publishing on, from `main` only, so the Measured block cannot go stale                     |
+| `rollback-rehearsal.yml`        | weekly                                               | Rehearses the slow rollback path locally                                                                       |
+| `tool-pins.yml`                 | weekly                                               | Fails when the gitleaks or semgrep pin trails upstream                                                          |
+| `lockfile-resolution-probe.yml` | weekly                                               | Resolves every dependency range without the lockfile                                                            |
 | `high-risk-label.yml`           | pull request                                         | Adds or removes the `high-risk` label                                                                          |
-| `claude-review.yml`             | `/claude-review` comment from an owner, member or collaborator | Opt-in review of the pull request; never a merge gate or an approver (`REVIEW.md`)                   |
-| `claude.yml`                    | `@claude` comment from an owner, member or collaborator | Answers on issues and pull requests with read-only tools; pull-request content is mounted from `pr-head` with instruction-shaped files stripped, as in `claude-review.yml` |
-Changes under `tests/visual/` or `tests/e2e/` set both `ui` and `app`, running visual and functional e2e gates. Root build and runtime files (`instrumentation.ts`, `vercel.json`, `postcss.config.mjs`, `tsconfig.json`, `.nvmrc`, `.npmrc`, `mdx-components.tsx`) and the scripts the build or runtime jobs run also set `app`; those that change rendered output set `ui`. The visual job's own inputs (`ci.yml`, `scripts/ci/install-playwright-browsers.ts`, `scripts/ci/wait-argos-reference.ts`) also set `ui`, the setup action every expensive job runs (`.github/actions/setup/`) sets both `app` and `ui`, and `ai-eval.yml`, which runs the eval, sets `ai`. `contact` is true when the diff touches `CONTACT_PATHS`: `lib/contact/`, the two contact routes, `tests/redis/`, `vitest.redis.config.ts`, `ci.yml`, the setup action, `package.json`, the lockfile and the import closure of the Redis tests and their config. `AI_PATHS` is computed: the import closure of the ask route, the eval runner and every non-test source file in the five ask-owned directories, plus a short manual list, so a module those files import cannot be left out. Every git-tracked root, `scripts/` and `.github/actions/` file must appear in `AI_PATHS`, `APP_PATHS`, `UI_PATHS`, `CONTACT_PATHS` or `IGNORED_PATHS`; `pnpm check:detect-changes-paths` fails on a file in none of them, so a new file cannot silently skip the gated jobs. See `scripts/ci/detect-changes-paths.ts`.
+| `claude-review.yml`             | `/claude-review` comment from an owner, member or collaborator | Opt-in review; never a merge gate or an approver (`REVIEW.md`)                                       |
+| `claude.yml`                    | `@claude` comment from an owner, member or collaborator | Answers on issues and PRs with read-only tools; PR content is mounted from `pr-head` with instruction-shaped files stripped |
 
-### Production deploy
+### Production deploy and rollback
 
-Vercel deploys `main`. CI runs LHCI against its own local production server, not the Vercel preview or production URL. The separate production-smoke workflow checks the deployed site; it does not undo a deployment.
+Vercel deploys `main`. CI runs LHCI against its own local production server, not the Vercel URL. The production smoke workflow checks the deployed site; it does not undo a deployment.
 
-### Rollback
-
-Vercel "Promote to Production" of previous deployment. <60 seconds. No manual config needed. The slow path (`git revert` of the latest commit on `main`) is rehearsed weekly by `.github/workflows/rollback-rehearsal.yml`, which reverts locally and runs install, typecheck, tests and build without pushing or calling Vercel. See `docs/07-workflows.md`.
+Rollback is Vercel "Promote to Production" of the previous deployment. The slow path (`git revert` of the latest commit on `main`) is rehearsed weekly by `rollback-rehearsal.yml`. See `docs/07-workflows.md`.
 
 ### Agent configuration
 
-The repo ships a project-level permissions baseline for coding agents in `.claude/settings.json` (committed): the deny rules behind the zero-exception rules in `AGENTS.md` (broad `git add`, npm and yarn installs, local env reads), with no hooks and no `defaultMode`. Hooks, permission mode and other workflow choices are each engineer's, in user-level settings or `.claude/settings.local.json` (gitignored). `AGENTS.md` is the one instruction file for coding agents; `CLAUDE.md` imports it. The skills in `.agents/skills`, the rules in `.claude/rules` and the `review-worker` agent exist for the CI review job. The repository carries no MCP or editor-tool configuration: each developer's own tools decide how they work locally. The effective merged permissions are inspectable via:
-
-```bash
-jq -s '(.[0].permissions.deny + (.[1].permissions.deny // [])) | unique' \
-  .claude/settings.json .claude/settings.local.json 2>/dev/null
-```
-
-Rationale: see `DECISIONS.md`.
+`AGENTS.md` is the one instruction file for coding agents, and `CLAUDE.md` imports it.
+`.claude/settings.json` holds the deny rules behind the zero-exception rules in `AGENTS.md`, with no hooks and no `defaultMode`.
+The skills, rules and `review-worker` agent serve the CI review job.
+[agents-skills-hooks-mcp](docs/handbook/agents-skills-hooks-mcp.md) lists them.
 
 ---
 
-## 14. Cost controls
+## 13. Cost controls
 
-ASK spend is bounded by the dollar-denominated reservation in `lib/ask/budget.ts`: the counters hold nano-USD, a request reserves its worst-case cost and settles at its metered cost, with cache reads at a tenth of the input rate, cache writes at 1.25x and output at the output rate (`askBudgetCost` in `lib/ask/usage.ts`, rates in `lib/ask/pricing.ts`). The ceiling is `MONTHLY_BUDGET_USD` with a daily slice of one twentieth. `ASK_ENABLED` disables inference independently of Redis.
-
-Static content does not call the model. Contact delivery uses Resend; PSI refresh runs once daily per `vercel.json`. Hosting, provider plan limits and billing alerts are configured outside this repository.
-
----
-
-## 15. Trade-offs I'd flag
-
-| Decision                                                          | What we give up                              | Why it's still right                                           |
-| ----------------------------------------------------------------- | -------------------------------------------- | -------------------------------------------------------------- |
-| RSC-first with client islands                                     | Slightly harder to debug streaming hydration | Only way to hold the per-route JS budget                       |
-| No CMS                                                            | Erik edits TS files to update content        | Single author; CMS is YAGNI                                    |
-| Vercel end-to-end (Fluid Compute)                                 | Vendor lock-in to Vercel's RSC story         | Portability cost < ops savings at this scale                   |
-| AI Gateway for `ask`                                              | External inference dependency                | Monthly dollar reservations and a Redis-independent kill switch |
-| No CAPTCHA                                                        | Some spam will get through                   | UX tax of CAPTCHA > value of perfect spam filtering            |
-| `anthropic/claude-haiku-5.5`                                      | Model-dependent answer quality               | The ASK eval harness checks the configured model on the corpus |
-| Single-page composition                                           | Long scroll, no per-section routing          | Recruiters scan; engineers scroll. Both work on a single page. |
-| Synthetic git log entries (in the design content, not the deploy) | Stylized vs literal                          | Content choice, not architectural; the deployed git is real    |
+ASK spend is bounded by the dollar-denominated reservation in `lib/ask/budget.ts` (section 6).
+`ASK_ENABLED` disables inference independently of Redis.
+Static content does not call the model.
+Contact delivery uses Resend; PSI refresh runs once daily per `vercel.json`.
+Hosting, provider plan limits and billing alerts are configured outside this repository.
 
 ---
 
-## 16. What I'd revisit as the system grows
+## 14. Security
 
-| Threshold                                       | Trigger                          | Move                                                               |
-| ----------------------------------------------- | -------------------------------- | ------------------------------------------------------------------ |
-| 100k visits/month sustained                     | Vercel Hobby bandwidth pressure  | Vercel Pro tier ($20/mo)                                           |
-| 1M visits/month                                 | Anthropic cost > $200/month      | Migrate `ask` to Cloudflare Workers AI (Llama 3.3)                 |
-| Contact submissions > 100/month with > 30% spam | Spam fatigue                     | Add Cloudflare Turnstile                                           |
-| Recruiter scraping pressure on `/api/erik.json` | Free-tier abuse                  | Soft auth (email-gated full profile)                               |
-| Erik starts writing publicly                    | Want to publish posts            | Add MDX, RSS feed, then re-evaluate CMS need                       |
-| `ask` becomes a real product                    | Conversational depth, multi-turn | Extract to its own service, persistent conversation state, billing |
-
-The principal-level discipline: **none of this is built today.** YAGNI is the default; the table above is a contingency map, not a roadmap.
+- CSP `connect-src 'self' https://vitals.vercel-insights.com https://va.vercel-scripts.com`. The browser calls only same-origin `/api/ask`, and the model call goes from the server to the AI Gateway, so no provider host is in the CSP.
+- `next.config.ts` sets every security header statically. There is no per-request function in front of the app. [docs/05](docs/05-api-and-integrations.md#security-surface) lists the headers and the report-only probe.
+- `script-src` keeps `'unsafe-inline'`, because the CSP is static and `/` is prerendered. `DECISIONS.md` holds the reasons and revisit triggers.
+- `/api/ask` and the `defineHandler` routes refuse a `Sec-Fetch-Site` that is neither `same-origin` nor `none` with 403, before any Redis call (`lib/server/fetch-metadata.ts`).
+- Cron routes authorise through `requireCron(req)` (`lib/server/cron-auth.ts`), which compares the `CRON_SECRET` bearer in constant time and refuses a secret shorter than 16 characters.
+- Fonts are self-hosted. `AI_GATEWAY_API_KEY` stays in Vercel env vars, never client-side.
+- IP hashing and its salt are described in [docs/05](docs/05-api-and-integrations.md#security-surface).
+- Contact payloads and ASK questions and answers are persisted; records hold no IP hash, and the hash is only a short-lived limiter and duplicate-question key name that the `ask rejected` and `ask refused` log lines also carry.
+  ASK erasure uses `/api/log/forget`; Redis retention is bounded by TTLs.
+  A delivered contact message is also an email in the owner's mailbox and in Resend's logs, which no TTL here reaches; the contact form's privacy line says so.
 
 ---
 
-## 17. Routes and machine-readable surfaces
+## 15. Routes and machine-readable surfaces
 
 | Route                                                                        | Implementation                                                                                                                 |
 | ---------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------ |
-| `/`                                                                          | `app/(en)/page.tsx` renders `components/SiteHome.tsx`, terminal homepage                                                       |
-| `/summary`, `/cv`                                                            | RSC reading views inside `SiteShell` (home header); print hides the shell                                                       |
+| `/`                                                                          | `app/(en)/page.tsx` renders `components/SiteHome.tsx`, the terminal homepage                                                    |
+| `/summary`, `/cv`                                                            | RSC reading views inside `SiteShell`; print hides the shell                                                                     |
 | `/pt`, `/pt/cv`, `/pt/summary`                                               | pt-BR twins of the home page and the reading views, in the `app/(pt)` root layout                                              |
 | `/links`, `/links/en`                                                        | Localized link pages: `/links` in the `app/(pt)` root layout, `/links/en` in `app/(en)`                                        |
-| `/design-system` and 19 pages below it                                       | MDX documentation: tokens, components, enforcement, changelog, `foundations/{colors,typography,spacing-borders}` and twelve `primitives/*` pages, all listed in `ds-nav.ts` |
+| `/design-system/*`                                                           | MDX documentation: tokens, components, enforcement, changelog, foundations and primitives, all listed in `ds-nav.ts`            |
 | `/api/ask`                                                                   | Streaming POST handler                                                                                                         |
 | `/api/contact`                                                               | Durable contact POST handler                                                                                                   |
 | `/api/contact-retry`, `/api/error-digest`, `/api/psi-refresh`                | Authenticated cron GET handlers                                                                                                |
-| `/api/lighthouse`, `/api/healthz`, `/api/status`, `/api/erik.json`           | Scores, liveness, freshness and structured profile GET handlers; `/api/lighthouse`, `/api/healthz` and `/api/status` are per-IP rate limited and fail open (a prerender interrupt is rethrown, never treated as an outage) |
-| `/api/log`, `/api/log/forget`, `/api/csp-report`                             | Error ingestion, ASK erasure and CSP report POST handlers                                                                      |
+| `/api/lighthouse`, `/api/healthz`, `/api/status`, `/api/erik.json`           | Scores, liveness, freshness and structured profile GET handlers; the first three are per-IP rate limited and fail open        |
+| `/api/log`, `/api/log/forget`, `/api/csp-report`, `/api/vitals`              | Error ingestion, ASK erasure, CSP report and field vitals POST handlers                                                        |
 | `/api/mcp`                                                                   | MCP transport with `ask_erik` and `get_profile` tools                                                                          |
-| `/sitemap.xml`                                                               | `app/sitemap.ts`: homepage, reading views and links pages with their language alternates, plus every design-system page, each with a `<lastmod>` from `app/_lib/sitemap-lastmod.json` |
-| `/b0fc20498b39f01ee4f87967b9bad487.txt`                                         | The IndexNow key file (the key as the file name and as its only content), a static file in `public/`                           |
-| `/robots.txt`, `/llms.txt`, `/.well-known/agent.json`, `/.well-known/ard.json`, `/.well-known/security.txt` | Public static discovery files; `ard.json` lists only real routes with a media type the Lighthouse ARD validator accepts, and `__tests__/ard-manifest.test.ts` maps each entry to its route source; `security.txt` is the RFC 9116 contact file and fails the test suite within 30 days of its `Expires` |
+| `/sitemap.xml`                                                               | `app/sitemap.ts`: pages with language alternates and a `<lastmod>` each                                                         |
+| `/robots.txt`, `/llms.txt`, `/.well-known/agent.json`, `/.well-known/ard.json`, `/.well-known/security.txt` | Public static discovery files. `ard.json` lists only real routes (`__tests__/ard-manifest.test.ts`); `security.txt` is the RFC 9116 contact file and fails the test suite within 30 days of its `Expires` |
 | `/og.png`, `/erik-cunha-cv.pdf`, `/erik-cunha-cv-pt.pdf`                      | Static social image and the downloadable CV, English and Portuguese                                                              |
-
-`/api/mcp` exports GET and POST through the MCP handler.
-
----
-
-## 18. The single biggest risk
-
-The Hero boot loop and CRT effects are the most novel piece of the page and also the most fragile under the perf budget. Per-keystroke React state updates would add rendering work to the animation loop. Performance budgets still require runtime measurement. The six full-viewport CRT layers force a compositor draw every frame while any of them animates, and a blend mode adds a backdrop read to each draw, so the noise and mask layers composite normally instead of with `mix-blend-mode: screen` (software compositing CPU down about 40%, same look; `DECISIONS.md` 2026-11-24).
-
-Mitigation: the loop uses `useRef.textContent` mutation rather than per-keystroke `useState`, enforced structurally by the boot-animation component test. The one runtime long-task/INP e2e guard (`tests/e2e/cross-cutting.spec.ts`) gates the interactive shell's keystroke commit (<50ms, no long task >100ms), not the boot loop itself, the boot loop is guarded at the pattern level, the shell at the runtime level.
-
----
-
-## 19. What this architecture proves
-
-If a hiring manager reads this doc alongside the deployed site, they should walk away knowing:
-- Erik picks frameworks, not just learns them
-- Erik subtracts before adding (no CMS, no Cloudflare, no GraphQL, no SSO: all considered and rejected for the use case)
-- Erik enforces budgets in CI, not in afterthoughts
-- Erik thinks about cost at the architecture layer, not the billing layer
-- Erik builds for AI-agent recruiters as well as human ones
-- Erik writes architecture docs that someone else could ship from
-
-That's the Senior hire. The portfolio is the proof.
 
 ---
 
@@ -1053,7 +692,3 @@ That's the Senior hire. The portfolio is the proof.
 - **OIDC**: OpenID Connect, the token Vercel issues so the build can call the AI Gateway without a stored key.
 - **Argos**: the hosted service that compares Playwright screenshots against approved baselines.
 - **Stryker**: the mutation testing tool; it edits code and checks that a test fails.
-
----
-
-_End of document._

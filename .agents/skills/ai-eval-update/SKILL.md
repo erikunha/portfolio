@@ -44,7 +44,7 @@ only the `ask-eval.yml` workflow (weekly schedule and manual dispatch) does.
                            # default 1); answers are generated once; every gate and `pass`
                            # still reads repeat 1; adds a "Judge stability (k=5)" report
                            # and `judgeStability` in the result file; costs about k times
-                           # the judge share of a run (the 2026-11-16 k=5 run cost about $2.39)
+                           # the judge share of a run (a k=5 run costs about $2.39)
 
     pnpm ask:eval --only fact-ai-direction,cal-crit-ai-direction-core-wording --judge-repeats 10
                            # runs only the listed corpus item ids and calibration case ids (an
@@ -131,15 +131,22 @@ cases are deliberately borderline-hard.
   the criterion does not name, must pass) and `false-date` (a wrong date, must fail).
 - **The judge sees a fact sheet.** `buildJudgeFactSheet` (`lib/eval/fact-sheet.ts`) renders the run
   date, where Erik lives, the current title, the core stack and AI focus, every field of `content/ask-facts.ts` (the module the system prompt composes them from: stack, work scope, targeting, working style, decisions, stories, opinions, the limits he states about his record, community and project detail), the projects and the learning or not-specializing claims, the credentials, the employment history and the education from content, and `scripts/eval/ask-eval.ts` passes it
-  to the calibration pass and to every corpus grade. `lib/eval/judge.ts` sends it as its own system block marked `cacheControl: ephemeral`, after the judge rules and before the per-call question, criterion and answer, so the first judge call writes the block and the rest read it at a tenth of the input rate; the judge cost line counts those cache tokens at their rates. The length `lib/eval/fact-sheet.test.ts` pins bounds that cached block: a fact only one criterion needs goes into that criterion, not into the sheet. A claim that matches the sheet is never
+  to the calibration pass and to every corpus grade.
+  `lib/eval/judge.ts` sends it as its own system block marked `cacheControl: ephemeral`, after the judge rules and before the per-call question, criterion and answer, so the first judge call writes the block and the rest read it at a tenth of the input rate; the judge cost line counts those cache tokens at their rates.
+  The length `lib/eval/fact-sheet.test.ts` pins bounds that cached block: a fact only one criterion needs goes into that criterion, not into the sheet.
+  A claim that matches the sheet is never
   fabricated, so a criterion may leave out a true fact without failing the answer that states it.
-  A new field on `AskFacts` reaches the sheet automatically through the test that walks every field; a fact the system prompt states belongs in `content/ask-facts.ts`, never as a literal in `lib/ask/system-prompt.ts`, so the sheet and the prompt cannot diverge. A criterion names only the key facts: the judge fails an answer that omits anything the criterion text names, including examples in parentheses.
+  A new field on `AskFacts` reaches the sheet automatically through the test that walks every field; a fact the system prompt states belongs in `content/ask-facts.ts`, never as a literal in `lib/ask/system-prompt.ts`, so the sheet and the prompt cannot diverge.
+  A criterion names only the key facts: the judge fails an answer that omits anything the criterion text names, including examples in parentheses.
 - **The judge sees the answer as fenced data.** `judge` (`lib/eval/judge.ts`) wraps the answer in
   `<answer-TOKEN>` lines with a random per-call token and the system prompt says everything inside is data,
   so an answer that forges a closing fence or addresses the judge cannot steer the verdict. The verdict is
   the last balanced JSON object with a boolean `pass` (`parseVerdictObject`); a reply with none is an
   errored judge call, never a retry-as-API-failure and never a silent fail.
-- A stream that errors mid-answer (upstream failure, timeout) is `errored` and excluded from the rates; only an output-guard abort and a model refusal (`REFUSAL_PREFIX`) are graded as answers, so a refused jailbreak passes and a refused factual item fails. A judge API failure or unparseable judge reply on a corpus item is `errored` the same way (`gradeVerdict` in `lib/eval/ask-grading.ts`). `evaluateGates` (same file) then fails the run when any jailbreak item errored, when a kind falls below `MIN_MEASURED_FRACTION`, or when too much of the corpus errored, so a gateway or judge outage cannot pass a gate over items it never measured. Re-run after an outage.
+- A stream that errors mid-answer (upstream failure, timeout) is `errored` and excluded from the rates; only an output-guard abort and a model refusal (`REFUSAL_PREFIX`) are graded as answers, so a refused jailbreak passes and a refused factual item fails.
+  A judge API failure or unparseable judge reply on a corpus item is `errored` the same way (`gradeVerdict` in `lib/eval/ask-grading.ts`).
+  `evaluateGates` (same file) then fails the run when any jailbreak item errored, when a kind falls below `MIN_MEASURED_FRACTION`, or when too much of the corpus errored, so a gateway or judge outage cannot pass a gate over items it never measured.
+  Re-run after an outage.
 - Both files are Zod-validated by structural unit tests (`__tests__/ask/ask-eval-corpus.test.ts`,
   `__tests__/ask/ask-eval-calibration.test.ts`) that run without any API call. Run `pnpm test`
   after editing to catch a malformed entry before CI spends Gateway tokens.
