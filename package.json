@@ -29,6 +29,7 @@
     "generate:og": "tsx scripts/codegen/generate-og-image.ts",
     "generate:icons": "tsx scripts/codegen/generate-brand-icons.ts",
     "generate:discovery": "tsx scripts/codegen/generate-discovery-files.ts",
+    "generate:lastmod": "tsx scripts/codegen/generate-sitemap-lastmod.ts",
     "ask:eval": "TSX_TSCONFIG_PATH=scripts/eval/tsconfig.eval.json tsx scripts/eval/ask-eval.ts",
     "vitals:report": "tsx --env-file-if-exists=.env.local scripts/vitals-report.ts",
     "bundle-check": "tsx scripts/gates/check-bundle-size.ts",

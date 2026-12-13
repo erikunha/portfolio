@@ -1,11 +1,18 @@
 import type { MetadataRoute } from 'next';
 import { absoluteLanguages, absoluteUrl, type HreflangInput } from '@/app/_lib/build-metadata';
 import { LINKS_HREFLANG } from '@/app/_lib/links-metadata';
+import lastModifiedLedger from '@/app/_lib/sitemap-lastmod.json';
 import { DS_ROUTES } from '@/app/(en)/design-system/_components/ds-nav';
 import { social } from '@/content/social';
 
 function sitemapUrl(path: string): string {
   return path === '/' ? social.site : absoluteUrl(path);
+}
+
+const lastModifiedByRoute: Readonly<Record<string, { lastModified: string }>> = lastModifiedLedger;
+
+function lastModifiedOf(route: string): string | undefined {
+  return lastModifiedByRoute[route]?.lastModified;
 }
 
 function languageLinks(input: HreflangInput): Record<string, string> {
@@ -18,54 +25,63 @@ export default function sitemap(): MetadataRoute.Sitemap {
   return [
     {
       url: base,
+      lastModified: lastModifiedOf('/'),
       changeFrequency: 'monthly',
       priority: 1,
       alternates: { languages: languageLinks({ path: '/' }) },
     },
     {
       url: `${base}/pt`,
+      lastModified: lastModifiedOf('/pt'),
       changeFrequency: 'monthly',
       priority: 1,
       alternates: { languages: languageLinks({ path: '/' }) },
     },
     {
       url: `${base}/cv`,
+      lastModified: lastModifiedOf('/cv'),
       changeFrequency: 'monthly',
       priority: 0.9,
       alternates: { languages: languageLinks({ path: '/cv' }) },
     },
     {
       url: `${base}/pt/cv`,
+      lastModified: lastModifiedOf('/pt/cv'),
       changeFrequency: 'monthly',
       priority: 0.9,
       alternates: { languages: languageLinks({ path: '/cv' }) },
     },
     {
       url: `${base}/summary`,
+      lastModified: lastModifiedOf('/summary'),
       changeFrequency: 'monthly',
       priority: 0.8,
       alternates: { languages: languageLinks({ path: '/summary' }) },
     },
     {
       url: `${base}/pt/summary`,
+      lastModified: lastModifiedOf('/pt/summary'),
       changeFrequency: 'monthly',
       priority: 0.8,
       alternates: { languages: languageLinks({ path: '/summary' }) },
     },
     {
       url: `${base}/links`,
+      lastModified: lastModifiedOf('/links'),
       changeFrequency: 'weekly',
       priority: 0.8,
       alternates: { languages: linksLanguages },
     },
     {
       url: `${base}/links/en`,
+      lastModified: lastModifiedOf('/links/en'),
       changeFrequency: 'weekly',
       priority: 0.7,
       alternates: { languages: linksLanguages },
     },
     ...DS_ROUTES.map((route) => ({
       url: `${base}${route}`,
+      lastModified: lastModifiedOf(route),
       changeFrequency: 'monthly' as const,
       priority: 0.5,
     })),

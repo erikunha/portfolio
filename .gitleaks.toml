@@ -50,3 +50,7 @@ regexes = ['''^test-cron-secret-0123456789$''']
 [[allowlists]]
 description = "HISTORY ONLY. This fake Stripe-shaped query token (app/api/error-digest/route.urls.test.ts) is no longer in the tree. It stays in local unpushed commits, which are not rewritten without the owner, and the secret scan reads every commit (stripe-access-token false positive)."
 regexes = ['''^sk_live_9f8e7d6c5b4a$''']
+
+[[allowlists]]
+description = "The IndexNow key (scripts/ci/indexnow-ping.ts, public/<key>.txt): public by design, the protocol requires it served at the site root (generic-api-key false positive)"
+regexes = ['''^b0fc20498b39f01ee4f87967b9bad487$''']
