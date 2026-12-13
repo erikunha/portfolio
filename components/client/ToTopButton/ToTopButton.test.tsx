@@ -1,5 +1,5 @@
 import { act, fireEvent, render, screen } from '@testing-library/react';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { siteNavChrome } from '@/content/navigation';
 import { SITE_LOCALE, type SiteLocale } from '@/content/site-locale';
 import { SectionNavigationProvider } from '../../responsive/SectionNavigation';
@@ -14,7 +14,7 @@ function renderButton(locale: SiteLocale) {
 }
 
 function scrollTo(y: number) {
-  Object.defineProperty(window, 'scrollY', { value: y, writable: true, configurable: true });
+  vi.stubGlobal('scrollY', y);
   act(() => {
     window.dispatchEvent(new Event('scroll'));
   });
@@ -22,9 +22,13 @@ function scrollTo(y: number) {
 
 describe('ToTopButton', () => {
   beforeEach(() => {
-    Object.defineProperty(window, 'scrollY', { value: 0, writable: true, configurable: true });
+    vi.stubGlobal('scrollY', 0);
     localStorage.clear();
     vi.spyOn(window, 'scrollTo').mockImplementation(() => undefined);
+  });
+
+  afterEach(() => {
+    vi.unstubAllGlobals();
   });
 
   it('names the button with the locale copy', () => {
