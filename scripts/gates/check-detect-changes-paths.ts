@@ -10,7 +10,7 @@ const TRAILING_SLASH = /\/$/;
 const GLOB_TAIL = /\*.*$/;
 const GLOB_CHARACTER = '*';
 const PATH_SEPARATOR = '/';
-const SCRIPTS_PREFIX = 'scripts/';
+const GATE_SCOPED_DIRECTORIES: readonly string[] = ['scripts/', '.github/actions/'];
 const GATE_ERROR_EXIT = 2;
 const NUL = '\0';
 const LOG_PREFIX = '[detect-changes-paths]';
@@ -64,7 +64,10 @@ function coversFile(spec: string, file: string): boolean {
 }
 
 export function isGateScoped(file: string): boolean {
-  return !file.includes(PATH_SEPARATOR) || file.startsWith(SCRIPTS_PREFIX);
+  return (
+    !file.includes(PATH_SEPARATOR) ||
+    GATE_SCOPED_DIRECTORIES.some((directory) => file.startsWith(directory))
+  );
 }
 
 export function unclassifiedFiles(files: readonly string[]): string[] {
@@ -99,7 +102,7 @@ function main(): void {
   const unclassified = unclassifiedFiles(trackedFilesNulSeparated());
   if (unclassified.length > 0) {
     console.error(
-      `${LOG_PREFIX} UNCLASSIFIED file(s): a tracked root or scripts file is in no filter and no ignore list, so a PR touching only it skips every gated job. Add it to APP_PATHS/UI_PATHS/AI_PATHS or IGNORED_PATHS:`,
+      `${LOG_PREFIX} UNCLASSIFIED file(s): a tracked root, scripts or .github/actions file is in no filter and no ignore list, so a PR touching only it skips every gated job. Add it to APP_PATHS/UI_PATHS/AI_PATHS or IGNORED_PATHS:`,
     );
     for (const f of unclassified) console.error(`  x ${f}`);
     process.exit(GATE_ERROR_EXIT);

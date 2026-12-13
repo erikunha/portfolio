@@ -50,7 +50,7 @@ Two `quality-fast` steps stay CI-only: the branch-name lint (the pre-push hook e
 | `check:dependency-vetting` | every direct dependency has a purpose and license in `dependency-vetting.json`; the installed license matches it; an install script needs `pnpm.onlyBuiltDependencies` or `pnpm.ignoredBuiltDependencies` |
 | `check:harness-size`   | `AGENTS.md` and `CLAUDE.md` within the line budgets in `scripts/gates/harness-size.json`               |
 | `check:section-order`  | no `#sec-*` rule reorders a section with CSS `order`, and every `#sec-*` selector matches a rendered id |
-| `check:detect-changes-paths` | every git-tracked root file and `scripts/` file is listed in `AI_PATHS`, `APP_PATHS`, `UI_PATHS` or `IGNORED_PATHS`, so a new file cannot skip a gated job; `AI_PATHS` is the import closure of the ask route and eval runner plus a short manual list |
+| `check:detect-changes-paths` | every git-tracked root, `scripts/` and `.github/actions/` file is listed in `AI_PATHS`, `APP_PATHS`, `UI_PATHS` or `IGNORED_PATHS`, so a new file cannot skip a gated job; `AI_PATHS` is the import closure of the ask route and eval runner plus a short manual list |
 | `check:doc-drift`      | `ARCHITECTURE.md` directory-tree paths exist on disk, and every `pnpm` script a Markdown or MDX file names is defined in `package.json` (`DECISIONS.md` is skipped) |
 | `check:no-dashes`      | no tracked text file holds an em or en dash, apart from the `next dev` block in `AGENTS.md` |
 | `lint:css-tokens`      | fails on: a raw color in CSS and TSX (hex, `rgb`, `hsl`, `hwb`, `lab`, `lch`, `oklab`, `oklch`, `color()`) outside `app/css/theme.css` and the named allowlist; a `bg-`, `text-` or `border-` black or white utility in TSX; a literal `z-index` or `--z-*` declaration outside the scale in `theme.css`; a focus rule that writes its own ring instead of `--focus-ring` on `:focus-visible`; an arbitrary value in TSX equal to a token in the same namespace; a removed ordinal palette name (`primary`, `secondary`, `tertiary`, `quinary` or `senary` with a step, or a `glow-NN` stop); an `@theme` token with no consumer (a `-*: initial` reset excepted) |
@@ -147,6 +147,7 @@ flowchart LR
 - `ai` is also true when the `ai` package major or any AI dependency version in `pnpm-lock.yaml` changed.
 - `ui` is also true when the `browserslist` or `pnpm` section of `package.json` changed, and it excludes `lib/eval/**` and `lib/env.test.ts`.
 - Changes under `tests/visual/` or `tests/e2e/` set both `app` and `ui`, so baseline-only and e2e-only PRs run the functional and visual jobs.
+- A change to `.github/actions/setup/`, which every expensive job runs, sets both `app` and `ui`.
 
 `.github/workflows/ci.yml` (the authoritative gate). A `detect-changes` job emits `app`, `ai` and `ui` booleans so `performance`, `e2e-functional` and `e2e-visual-chromium` skip on a PR that touches none of their paths, a docs-only PR included (GitHub treats skipped required checks as satisfied). `quality-fast`, `typecheck`, `test` and `build` always run, so a docs-only PR still builds and still passes the bundle, route-JS, critical-bytes and flight payload gates. Matrix jobs skipped at job level report ONE unsuffixed check, so matrix-named required contexts (`e2e-functional (chromium)` etc.) hang forever on path-skipped PRs; required checks therefore point at always-reporting contexts and the conditional jobs are enforced through the `ci-gate` fan-in below.
 
@@ -192,7 +193,7 @@ The fan-in: every job above, plus the always-on `gitleaks` and `semgrep`, report
 ```mermaid
 flowchart LR
     always["Always-run jobs"] -->|must succeed| gate["ci-gate"]
-    cond["Conditional jobs"] -->|succeed or path-skip| gate
+    cond["Conditional jobs"] -->|succeed when the run requires them, else succeed or skip| gate
 ```
 
 | Group | Jobs |
@@ -206,7 +207,7 @@ The table below carries the full description of each job.
 | --- | --- | --- |
 | `quality-fast` | always | branch-name lint, commit-message lint (PR), `biome ci --error-on-warnings`, `validate-content`, client-naming, shell-dom-writes, css-ownership, dependency-pinning, dependency-vetting, harness-size, component-docs, doc-drift, decisions-index, no-dashes, section-order, detect-changes-paths, test-integrity, contrast, CSS-token gates |
 | `typecheck` | always | `pnpm typecheck` with a cached `tsconfig.tsbuildinfo` |
-| `test` | always | `pnpm audit --audit-level=moderate` (always on a push, only when `pnpm-lock.yaml` changed on a PR), the Stryker kill canary (always on a push, only when the mutation runner files changed on a PR), then `pnpm test:coverage` and the coverage artifact |
+| `test` | always | `pnpm audit --audit-level=moderate` (always on a push, only when `pnpm-lock.yaml` changed on a PR), the Stryker kill canary (always on a push; on a PR only when the mutation runner files, the canary target `lib/links/relative-time.ts`, its test or the Vitest global setup changed; it passes only when an assertion Killed a mutant of the target, so a Timeout or a kill in another file fails it, and a missing or corrupted report is an infra failure), then `pnpm test:coverage` and the coverage artifact |
 | `dependency-review` | PR | blocks high-severity advisories and `GPL-3.0`, `AGPL-3.0` and `GPL-2.0` licenses |
 | `coverage-comment` | same-repository PR | posts the coverage report from the artifact; runs no repository code |
 | `build` | after `quality-fast`, `typecheck` and `test` | `pnpm build` with the build-only secrets, a fixed deploy salt and the links feed fixture, the global bundle gate (`--max-client-kb=220`), the per-route JS gate, the critical-path bytes gate, the flight payload gate, then uploads `.next/` |
@@ -218,7 +219,7 @@ The table below carries the full description of each job.
 | `gitleaks` | always | checksum-verified pinned binary, fixture self-test, history scan |
 | `ci-gate` | always | fan-in over every job above |
 
-`ci-gate` runs with `if: always()`, includes gitleaks, semgrep and all build/test jobs above, and is the terminal required status check. `__tests__/ci/ci-gate-job.test.ts` asserts its `needs` list equals the full job set minus the self-reporting jobs, so adding a conditional job without fanning it in fails `pnpm test`.
+`ci-gate` runs with `if: always()`, includes gitleaks, semgrep and all build/test jobs above, and is the terminal required status check. A conditional job must succeed whenever its own `Runs when` column holds for the run (an `app` or `ui` flag on a pull request, the event, a same-repository pull request, `main`), and may be skipped only otherwise. On a pull request an `app` or `ui` output other than the literal `true` or `false` blocks, as do a job missing from `needs`, a `needs` entry with no policy and an event the policy does not model. `__tests__/ci/ci-gate-job.test.ts` asserts its `needs` list equals the full job set minus the self-reporting jobs, so adding a conditional job without fanning it in fails `pnpm test`; `__tests__/ci/ci-gate-policy.test.ts` runs the real step per event and evaluates every job's `if:` against the same scenarios, so a condition changed on one side only fails it.
 
 Other workflows (none is in `ci-gate`):
 
@@ -324,4 +325,4 @@ gh run watch                                         # follow the run
 | A gated job skipped on a PR | `detect-changes` found no path in its list; read `scripts/ci/detect-changes-paths.ts` |
 | `ask:eval` red in CI       | the gate failure code printed by the run (`lib/eval/ask-grading.ts`); the artifact `ask-eval-result` holds every graded item |
 
-See `UI_PATHS`/`APP_PATHS` in `scripts/ci/detect-changes-paths.ts` for the current CI path filters. Every git-tracked root file and `scripts/` file must be in `AI_PATHS`, `APP_PATHS`, `UI_PATHS` or `IGNORED_PATHS`; `AI_PATHS` is computed from the import closure of the ask route and the eval runner, so an imported module cannot be missed; `check:detect-changes-paths` fails otherwise, so a new file cannot skip the gated jobs.
+See `UI_PATHS`/`APP_PATHS` in `scripts/ci/detect-changes-paths.ts` for the current CI path filters. Every git-tracked root, `scripts/` and `.github/actions/` file must be in `AI_PATHS`, `APP_PATHS`, `UI_PATHS` or `IGNORED_PATHS`; `AI_PATHS` is computed from the import closure of the ask route and the eval runner, so an imported module cannot be missed; `check:detect-changes-paths` fails otherwise, so a new file cannot skip the gated jobs.

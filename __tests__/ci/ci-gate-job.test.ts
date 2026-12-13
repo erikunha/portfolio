@@ -53,12 +53,29 @@ describe('ci.yml ci-gate fan-in invariants', { timeout: SUBPROCESS_TEST_TIMEOUT_
     return body.slice(0, body.lastIndexOf("'"));
   })();
 
-  function runGate(results: Record<string, string>): number {
+  const PUSH_TO_MAIN = { EVENT_NAME: 'push', GIT_REF: 'refs/heads/main', REPOSITORY: 'o/r' };
+  const PULL_REQUEST_WITHOUT_APP_OR_UI = {
+    EVENT_NAME: 'pull_request',
+    GIT_REF: 'refs/pull/1/merge',
+    REPOSITORY: 'o/r',
+    HEAD_REPOSITORY: 'o/r',
+  };
+  const NO_APP_OR_UI = { ai: 'false', app: 'false', ui: 'false' };
+
+  function runGate(
+    results: Record<string, string>,
+    event: Record<string, string> = PUSH_TO_MAIN,
+  ): number {
     const needsJson = JSON.stringify(
-      Object.fromEntries(Object.entries(results).map(([k, result]) => [k, { result }])),
+      Object.fromEntries(
+        Object.entries(results).map(([k, result]) => [
+          k,
+          { result, outputs: k === 'detect-changes' ? NO_APP_OR_UI : {} },
+        ]),
+      ),
     );
     const out = spawnSync(process.execPath, ['-e', gateScript], {
-      env: { PATH: process.env.PATH ?? '', NODE_ENV: 'test', NEEDS_JSON: needsJson },
+      env: { PATH: process.env.PATH ?? '', NODE_ENV: 'test', NEEDS_JSON: needsJson, ...event },
       encoding: 'utf8',
     });
     return out.status ?? -1;
@@ -70,8 +87,19 @@ describe('ci.yml ci-gate fan-in invariants', { timeout: SUBPROCESS_TEST_TIMEOUT_
     expect(runGate(ALL_GREEN)).toBe(0);
   });
 
-  it('passes a path-skipped optional job', () => {
-    expect(runGate({ ...ALL_GREEN, performance: 'skipped', 'attest-build': 'skipped' })).toBe(0);
+  it('passes the jobs a pull request with app and ui false skips by their own condition', () => {
+    expect(
+      runGate(
+        {
+          ...ALL_GREEN,
+          performance: 'skipped',
+          'e2e-functional': 'skipped',
+          'e2e-visual-chromium': 'skipped',
+          'attest-build': 'skipped',
+        },
+        PULL_REQUEST_WITHOUT_APP_OR_UI,
+      ),
+    ).toBe(0);
   });
 
   it.each(['failure', 'cancelled', 'abandoned', 'timed_out', 'neutral'])(
