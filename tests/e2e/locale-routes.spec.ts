@@ -8,8 +8,12 @@ import { expect, test } from './_helpers/test';
 // carrying aria-current, never a toggle.
 const PAIRS = [
   { en: '/', pt: '/pt', enTitle: /Erik Cunha/ },
-  { en: '/cv', pt: '/pt/cv', enTitle: /CV · Erik Cunha/ },
-  { en: '/summary', pt: '/pt/summary', enTitle: /30s summary · Erik Cunha/ },
+  { en: '/cv', pt: '/pt/cv', enTitle: /Erik Cunha · CV · Senior Software Engineer/ },
+  {
+    en: '/summary',
+    pt: '/pt/summary',
+    enTitle: /Erik Cunha · 30s summary · Senior Software Engineer/,
+  },
 ];
 
 const WIDTHS = [

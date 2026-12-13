@@ -830,7 +830,7 @@ Observability spans real-user telemetry, structured logs and client error captur
 ### Traditional SEO
 
 - `<title>` per route, `<meta description>` populated from content
-- Person JSON-LD with sameAs links (github, linkedin, erikunha.dev) in the root layouts; the CV pages add `ProfilePage` JSON-LD
+- Person JSON-LD with sameAs links (github, linkedin, erikunha.dev) in the root layouts; the home pages and the CV pages add `ProfilePage` JSON-LD whose `mainEntity` is that Person and whose `dateModified` is the route's day in the sitemap ledger (`components/ProfilePageJsonLd`)
 - Each language names itself canonical and lists `alternates.languages` (`pt-BR`, `en-US`, `x-default`) through `app/_lib/locale-metadata.ts`, which passes `buildPageMetadata` the `hreflang` pair from `localeAlternates(path, defaultLocale)`; `/links` metadata comes from the same builder, and the sitemap repeats the alternates
 - Each root layout exports `metadata` and `viewport` from `components/RootShell.tsx`; the viewport carries `themeColor`, the surface token read from `app/css/theme.css` through `getThemeColors()`, and `colorScheme: dark`, so the stylesheet holds the only copy of the color
 - `OptimizedImage` emits a manual preload link for an image passed `preload` (the deprecated `priority` is still read, and `preload={false}` wins); use it only for a route's LCP image
