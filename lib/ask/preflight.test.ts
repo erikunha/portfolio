@@ -90,6 +90,70 @@ describe('lib/ask/preflight', () => {
     },
   );
 
+  it.each(['true', ' TRUE ', 'True'])(
+    'serves the request when the kill switch is the explicit on value %j',
+    async (flag) => {
+      env.ASK_ENABLED = flag;
+      const { preflightAsk } = await import('@/lib/ask/preflight');
+      const result = await preflightAsk(request({ question: 'hi' }));
+
+      expect(result.ok).toBe(true);
+      expect(limit).toHaveBeenCalledOnce();
+    },
+  );
+
+  it.each([undefined, '', '   '])(
+    'serves the request when the kill switch is unset as %j',
+    async (flag) => {
+      env.ASK_ENABLED = flag;
+      const { log } = await import('@/lib/log');
+      vi.mocked(log.warn).mockClear();
+      const { preflightAsk } = await import('@/lib/ask/preflight');
+      const result = await preflightAsk(request({ question: 'hi' }));
+
+      expect(result.ok).toBe(true);
+      expect(limit).toHaveBeenCalledOnce();
+      expect(log.warn).not.toHaveBeenCalled();
+    },
+  );
+
+  it.each(['maybe', 'flase', 'ture', 'yes', 'enabled', 'on', '1', 'null'])(
+    'answers 503 before any limiter and logs one structured warning for the unknown value %j',
+    async (flag) => {
+      env.ASK_ENABLED = flag;
+      const { log } = await import('@/lib/log');
+      vi.mocked(log.warn).mockClear();
+      const { preflightAsk } = await import('@/lib/ask/preflight');
+      const result = await preflightAsk(request({ question: 'hi' }));
+
+      expect(result.ok).toBe(false);
+      if (result.ok) return;
+      expect(result.response.status).toBe(503);
+      expect(limit).not.toHaveBeenCalled();
+      expect(reserveBudget).not.toHaveBeenCalled();
+      expect(log.warn).toHaveBeenCalledTimes(1);
+      expect(log.warn).toHaveBeenCalledWith('ask kill switch value not recognized, refusing', {
+        requestId: expect.stringMatching(/^[0-9a-f-]{36}$/),
+        askEnabled: flag,
+        accepted: 'true',
+      });
+    },
+  );
+
+  it.each(['false', 'off'])(
+    'does not log the unknown-value warning for the off value %s',
+    async (flag) => {
+      env.ASK_ENABLED = flag;
+      const { log } = await import('@/lib/log');
+      vi.mocked(log.warn).mockClear();
+      const { preflightAsk } = await import('@/lib/ask/preflight');
+      const result = await preflightAsk(request({ question: 'hi' }));
+
+      expect(result.ok).toBe(false);
+      expect(log.warn).not.toHaveBeenCalled();
+    },
+  );
+
   it('answers 429 with Retry-After when the caller is rate limited, and counts the refusal', async () => {
     limit.mockResolvedValue({ success: false, reset: Date.now() + 30_000 });
     const { preflightAsk } = await import('@/lib/ask/preflight');

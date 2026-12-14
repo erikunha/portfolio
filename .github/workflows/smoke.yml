@@ -135,7 +135,7 @@ jobs:
                 --arg host "$CANONICAL_HOST" \
                 --arg subject "[erikunha.dev] PSI data stale post-deploy" \
                 --arg text "Post-deploy smoke found stale PSI data at" \
-                --arg detail "The meta:psi-last-run key is missing, unreadable or older than 25 hours: the PageSpeed refresh cron may be failing. Check /api/psi-refresh and the Vercel cron logs. This is not a deploy failure - the site is serving. It is a monitoring degradation." \
+                --arg detail "The meta:psi-last-run key is missing, unreadable or older than 25 hours, or the lh:scores:desktop or lh:scores:mobile record is missing, malformed or older than 25 hours: the PageSpeed refresh cron may be failing, or one strategy may be failing alone. Check /api/psi-refresh and the Vercel cron logs. This is not a deploy failure - the site is serving. It is a monitoring degradation." \
                 '{from:"monitor@erikunha.dev", to:[$to], subject:$subject, text: ($text + " " + $host + "/api/status. " + $detail)}') || payload=""
               if [ -z "$payload" ]; then
                 echo "WARNING: could not build the alert email payload (jq failed), no alert sent."
