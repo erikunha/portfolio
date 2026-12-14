@@ -7,6 +7,8 @@ import { afterEach, describe, expect, it } from 'vitest';
 import { parse } from 'yaml';
 
 // behavioral-test-allow: the step's shell script lives in smoke.yml and is executed below against a local server
+const SUBPROCESS_TEST_TIMEOUT_MS = 30_000;
+
 const WORKFLOW = readFileSync(join(process.cwd(), '.github', 'workflows', 'smoke.yml'), 'utf8');
 const STEP_NAME = 'Unknown paths answer a 404 with the 404 title, one noindex tag and no canonical';
 
@@ -49,7 +51,7 @@ async function runAgainst(status: number, body: string) {
   });
 }
 
-describe('smoke.yml not-found step', () => {
+describe('smoke.yml not-found step', { timeout: SUBPROCESS_TEST_TIMEOUT_MS }, () => {
   it('finds the step', () => {
     expect(script).not.toBe('');
   });
