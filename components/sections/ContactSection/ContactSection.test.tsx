@@ -36,12 +36,14 @@ describe('ContactSection', () => {
     expect(cta?.getAttribute('rel')).toContain('noopener');
   });
 
-  it('keeps a copy control next to the address', () => {
+  it('keeps a copy control next to the address', async () => {
     render(<ContactSection locale={SITE_LOCALE.en} />);
     const copy = screen.getByRole('button', {
       name: contactCopy[SITE_LOCALE.en].section.copyEmail,
     });
     expect(copy).toBeTruthy();
+    await screen.findByTestId('contact-form');
+    await screen.findByTestId('contact-timezone');
   });
 });
 

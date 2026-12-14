@@ -13,10 +13,14 @@ export function createWordHold(): WordHold {
   let held = '';
   return {
     push(chunk) {
-      const text = held + chunk;
-      const cut = trailingWordStart(text);
-      held = text.slice(cut);
-      return text.slice(0, cut);
+      const cut = trailingWordStart(chunk);
+      if (cut === 0) {
+        held += chunk;
+        return '';
+      }
+      const released = held + chunk.slice(0, cut);
+      held = chunk.slice(cut);
+      return released;
     },
     flush() {
       const out = held;
