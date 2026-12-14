@@ -308,6 +308,10 @@ test.describe('cross-cutting', { tag: '@cross-browser' }, () => {
       testInfo.project.name.includes('mobile'),
       'the motion toggle button is display:none on mobile projects, so there is no control to click',
     );
+    test.skip(
+      testInfo.project.name.startsWith('webkit-'),
+      'the toggle repaints every CRT layer, and Linux WebKit paints in software, so the frame measures the effects; chromium holds the commit bound',
+    );
 
     await installMockBackend(page, { log: 'accept', forget: 'happy' });
     await page.goto('/');
