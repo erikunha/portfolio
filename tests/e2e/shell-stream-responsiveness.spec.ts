@@ -1,5 +1,6 @@
 import { settleFrames } from './_helpers/geometry';
 import { installMockBackend } from './_helpers/mock-backend';
+import { freezeMotion } from './_helpers/motion';
 import { askShell, openShell, SHELL_SELECTOR, shellCopy, stopButton } from './_helpers/shell';
 import { expect, type Page, test } from './_helpers/test';
 
@@ -16,7 +17,8 @@ const INP_GOOD_MS = 200;
 const LONG_TASK_FAIL_MS = 100;
 const EVENT_TIMING_THRESHOLD_MS = 16;
 
-const CPU_RATES = [1, 4] as const;
+const UNTHROTTLED = 1;
+const CPU_RATES = [UNTHROTTLED, 4] as const;
 const CHUNK_INTERVAL_MS = 25;
 const CHUNK_COUNT = 300;
 const TYPE_AFTER_CHUNKS = 150;
@@ -32,6 +34,8 @@ type Probe = {
   longTasks: number[];
   keys: KeyRecord[];
   events: EventRecord[];
+  observesLongTasks: boolean;
+  observesEvents: boolean;
 };
 type ProbeWindow = Window & { __probe: Probe; __stream: { sent: number; closed: boolean } };
 
@@ -109,21 +113,32 @@ async function waitForStreamedChunks(page: Page, target: number): Promise<void> 
 
 async function startProbe(page: Page): Promise<void> {
   await page.evaluate((threshold) => {
-    const probe: Probe = { longTasks: [], keys: [], events: [] };
+    const supported = PerformanceObserver.supportedEntryTypes;
+    const probe: Probe = {
+      longTasks: [],
+      keys: [],
+      events: [],
+      observesLongTasks: supported.includes('longtask'),
+      observesEvents: supported.includes('event'),
+    };
     (window as unknown as ProbeWindow).__probe = probe;
-    new PerformanceObserver((list) => {
-      for (const entry of list.getEntries()) probe.longTasks.push(entry.duration);
-    }).observe({ type: 'longtask' });
-    new PerformanceObserver((list) => {
-      for (const entry of list.getEntries()) {
-        if ((entry as PerformanceEventTiming).interactionId) {
-          probe.events.push({ name: entry.name, durationMs: entry.duration });
+    if (probe.observesLongTasks) {
+      new PerformanceObserver((list) => {
+        for (const entry of list.getEntries()) probe.longTasks.push(entry.duration);
+      }).observe({ type: 'longtask' });
+    }
+    if (probe.observesEvents) {
+      new PerformanceObserver((list) => {
+        for (const entry of list.getEntries()) {
+          if ((entry as PerformanceEventTiming).interactionId) {
+            probe.events.push({ name: entry.name, durationMs: entry.duration });
+          }
         }
-      }
-    }).observe({
-      type: 'event',
-      durationThreshold: threshold,
-    } as PerformanceObserverInit & { durationThreshold: number });
+      }).observe({
+        type: 'event',
+        durationThreshold: threshold,
+      } as PerformanceObserverInit & { durationThreshold: number });
+    }
     // From the OS-stamped keydown to the first task after the next render: the
     // wait includes any time the main thread spent busy before the handler ran.
     document.addEventListener(
@@ -148,86 +163,100 @@ async function readProbe(page: Page): Promise<Probe> {
   return page.evaluate(() => (window as unknown as ProbeWindow).__probe);
 }
 
+test.use({ deviceScaleFactor: 1 });
+
+// The unthrottled run is the one every engine can take: the key-to-frame reading needs no
+// observer, and the long task and event timing readings join it where the engine has them.
 for (const rate of CPU_RATES) {
-  test(`typing and Escape stay responsive while an answer streams (CPU ${rate}x)`, async ({
-    page,
-    browserName,
-  }, testInfo) => {
-    test.skip(
-      browserName !== 'chromium',
-      'the long task and event timing observers and the CPU throttle are Chromium-only; the spec carries no cross-browser tag, so only the chromium project runs it',
-    );
-    const copy = shellCopy();
-    await installMockBackend(page, { log: 'accept', forget: 'happy' });
-    await installPacedAsk(page);
-    await openShell(page);
+  test(
+    `typing and Escape stay responsive while an answer streams (CPU ${rate}x)`,
+    {
+      tag: '@cross-browser',
+    },
+    async ({ page, browserName }, testInfo) => {
+      test.skip(
+        rate !== UNTHROTTLED && browserName !== 'chromium',
+        'the CPU throttle is the CDP call Emulation.setCPUThrottlingRate, which WebKit has no equivalent of; the 1x run holds the bound on WebKit',
+      );
+      if (browserName === 'webkit') await freezeMotion(page);
+      const copy = shellCopy();
+      await installMockBackend(page, { log: 'accept', forget: 'happy' });
+      await installPacedAsk(page);
+      await openShell(page);
 
-    const cdp = await page.context().newCDPSession(page);
-    await cdp.send('Emulation.setCPUThrottlingRate', { rate });
+      const cdp = rate === UNTHROTTLED ? undefined : await page.context().newCDPSession(page);
+      await cdp?.send('Emulation.setCPUThrottlingRate', { rate });
 
-    await askShell(page, QUESTION);
-    await expect(page.locator(SHELL_SELECTOR.caret)).toBeVisible();
-    // Typing starts once half the answer is on screen: the render cost grows
-    // with the text, so the late keys are the ones that can miss the bound.
-    await waitForStreamedChunks(page, TYPE_AFTER_CHUNKS);
-    await startProbe(page);
+      await askShell(page, QUESTION);
+      await expect(page.locator(SHELL_SELECTOR.caret)).toBeVisible();
+      // Typing starts once half the answer is on screen: the render cost grows
+      // with the text, so the late keys are the ones that can miss the bound.
+      await waitForStreamedChunks(page, TYPE_AFTER_CHUNKS);
+      await startProbe(page);
 
-    await page.keyboard.type(TYPED, { delay: KEY_DELAY_MS });
-    await expect(page.locator(SHELL_SELECTOR.input)).toHaveValue(TYPED);
-    const streamedBeforeEscape = await page.evaluate(
-      () => (window as unknown as ProbeWindow).__stream,
-    );
-    expect(
-      streamedBeforeEscape.closed,
-      'the answer must still be streaming when Escape is pressed, or the spec measures an idle page',
-    ).toBe(false);
-    await expect(stopButton(page)).toBeVisible();
+      await page.keyboard.type(TYPED, { delay: KEY_DELAY_MS });
+      await expect(page.locator(SHELL_SELECTOR.input)).toHaveValue(TYPED);
+      const streamedBeforeEscape = await page.evaluate(
+        () => (window as unknown as ProbeWindow).__stream,
+      );
+      expect(
+        streamedBeforeEscape.closed,
+        'the answer must still be streaming when Escape is pressed, or the spec measures an idle page',
+      ).toBe(false);
+      await expect(stopButton(page)).toBeVisible();
 
-    await page.keyboard.press('Escape');
-    await expect(stopButton(page)).toBeHidden();
-    await expect(page.locator(SHELL_SELECTOR.info).getByText(copy.ui.stoppedPartial)).toBeVisible();
-    await settleFrames(page);
-    await cdp.send('Emulation.setCPUThrottlingRate', { rate: 1 });
+      await page.keyboard.press('Escape');
+      await expect(stopButton(page)).toBeHidden();
+      await expect(
+        page.locator(SHELL_SELECTOR.info).getByText(copy.ui.stoppedPartial),
+      ).toBeVisible();
+      await settleFrames(page);
+      await cdp?.send('Emulation.setCPUThrottlingRate', { rate: UNTHROTTLED });
 
-    const probe = await readProbe(page);
-    const typedKeys = TYPED.length + 1;
-    const keyMs = probe.keys.map((key) => key.toFrameMs);
-    const maxKeyToFrame = Math.max(...keyMs);
-    const maxEvent = Math.max(0, ...probe.events.map((event) => event.durationMs));
-    const maxLongTask = Math.max(0, ...probe.longTasks);
-    const summary = {
-      cpuRate: rate,
-      chunksBeforeEscape: streamedBeforeEscape.sent,
-      keys: probe.keys.length,
-      longTasks: probe.longTasks.length,
-      maxLongTaskMs: Math.round(maxLongTask),
-      maxKeyToFrameMs: Math.round(maxKeyToFrame),
-      maxEventDurationMs: Math.round(maxEvent),
-    };
-    await testInfo.attach('stream-responsiveness', {
-      body: JSON.stringify({ ...summary, keyToFrameMs: keyMs.map(Math.round) }),
-      contentType: 'application/json',
-    });
-    console.log(`S14.8 ${JSON.stringify(summary)}`);
+      const probe = await readProbe(page);
+      const typedKeys = TYPED.length + 1;
+      const keyMs = probe.keys.map((key) => key.toFrameMs);
+      const maxKeyToFrame = Math.max(...keyMs);
+      const maxEvent = Math.max(0, ...probe.events.map((event) => event.durationMs));
+      const maxLongTask = Math.max(0, ...probe.longTasks);
+      const summary = {
+        cpuRate: rate,
+        chunksBeforeEscape: streamedBeforeEscape.sent,
+        keys: probe.keys.length,
+        longTasks: probe.longTasks.length,
+        maxLongTaskMs: Math.round(maxLongTask),
+        maxKeyToFrameMs: Math.round(maxKeyToFrame),
+        maxEventDurationMs: Math.round(maxEvent),
+      };
+      await testInfo.attach('stream-responsiveness', {
+        body: JSON.stringify({ ...summary, keyToFrameMs: keyMs.map(Math.round) }),
+        contentType: 'application/json',
+      });
+      console.log(`S14.8 ${JSON.stringify(summary)}`);
 
-    expect(probe.keys, 'every typed key and the Escape press reach the probe').toHaveLength(
-      typedKeys,
-    );
-    expect(
-      keyMs.every(Number.isFinite),
-      `a key never reached a frame: ${JSON.stringify(probe.keys)}`,
-    ).toBe(true);
-    expect(
-      maxKeyToFrame,
-      `key press to next frame under ${INP_GOOD_MS}ms while streaming: ${JSON.stringify(summary)}`,
-    ).toBeLessThan(INP_GOOD_MS);
-    expect(
-      maxEvent,
-      `event timing duration under ${INP_GOOD_MS}ms while streaming: ${JSON.stringify(summary)}`,
-    ).toBeLessThan(INP_GOOD_MS);
-    expect(
-      maxLongTask,
-      `no task of ${LONG_TASK_FAIL_MS}ms or more while streaming: ${JSON.stringify(summary)}`,
-    ).toBeLessThan(LONG_TASK_FAIL_MS);
-  });
+      expect(probe.keys, 'every typed key and the Escape press reach the probe').toHaveLength(
+        typedKeys,
+      );
+      expect(
+        keyMs.every(Number.isFinite),
+        `a key never reached a frame: ${JSON.stringify(probe.keys)}`,
+      ).toBe(true);
+      expect(
+        maxKeyToFrame,
+        `key press to next frame under ${INP_GOOD_MS}ms while streaming: ${JSON.stringify(summary)}`,
+      ).toBeLessThan(INP_GOOD_MS);
+      if (probe.observesEvents) {
+        expect(
+          maxEvent,
+          `event timing duration under ${INP_GOOD_MS}ms while streaming: ${JSON.stringify(summary)}`,
+        ).toBeLessThan(INP_GOOD_MS);
+      }
+      if (probe.observesLongTasks) {
+        expect(
+          maxLongTask,
+          `no task of ${LONG_TASK_FAIL_MS}ms or more while streaming: ${JSON.stringify(summary)}`,
+        ).toBeLessThan(LONG_TASK_FAIL_MS);
+      }
+    },
+  );
 }

@@ -10,6 +10,7 @@ import { type Browser, chromium, expect, guardBrowser, test } from './_helpers/t
 
 const SINK_PATH = '/api/csp-report';
 const REPORTING_API_CONTENT_TYPE = 'application/reports+json';
+const LEGACY_REPORT_CONTENT_TYPE = 'application/csp-report';
 const BLOCKED_IMAGE = 'https://csp-probe.invalid/probe.png';
 const BACKGROUND_SYNC_PERMISSION = 'background-sync';
 const DELIVERED_STATUS = 'Success';
@@ -58,8 +59,11 @@ function selfSignedCertificate(directory: string): { key: Buffer; cert: Buffer; 
   };
 }
 
-test.describe('csp violation reports', () => {
-  test.skip(({ browserName }) => browserName !== 'chromium', 'Reporting API is Chromium only');
+test.describe('csp violation reports', { tag: '@cross-browser' }, () => {
+  test.skip(
+    ({ browserName }) => browserName !== 'chromium',
+    'the probe drives its own Chromium through the CDP call Network.enableReportingApi, which WebKit has no equivalent of; the report-uri test below holds delivery on WebKit',
+  );
 
   test('a forced violation is delivered to the report endpoint the headers name', async ({
     baseURL,
@@ -147,5 +151,28 @@ test.describe('csp violation reports', () => {
       }
       if (directory) rmSync(directory, { recursive: true, force: true });
     }
+  });
+});
+
+test.describe('csp violation reports through report-uri', { tag: '@cross-browser' }, () => {
+  test.skip(
+    ({ browserName }) => browserName === 'chromium',
+    'Chromium sends the group named by report-to and ignores report-uri when both are set, so the Reporting API test above holds delivery there',
+  );
+
+  test('a forced violation is posted to the report-uri endpoint and accepted', async ({ page }) => {
+    await page.goto('/');
+    const delivered = page.waitForResponse(
+      (response) => response.request().method() === 'POST' && response.url().endsWith(SINK_PATH),
+    );
+    await page.evaluate((source) => {
+      const image = document.createElement('img');
+      image.src = source;
+      document.body.append(image);
+    }, BLOCKED_IMAGE);
+
+    const response = await delivered;
+    expect(response.request().headers()['content-type']).toContain(LEGACY_REPORT_CONTENT_TYPE);
+    expect(response.status()).toBeLessThan(HTTP_REDIRECT_FLOOR);
   });
 });

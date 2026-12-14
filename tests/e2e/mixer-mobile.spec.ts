@@ -100,33 +100,25 @@ test(
   },
 );
 
-test(
-  'a fine pointer shows the three-channel table with session and column headers and hides the cards',
-  { tag: '@cross-browser' },
-  async ({ page }, testInfo) => {
-    test.skip(
-      MOBILE_PROJECTS.includes(testInfo.project.name),
-      'a coarse pointer below the md breakpoint shows the phone mixer instead',
-    );
-    await installMockBackend(page, { log: 'accept', forget: 'happy' });
-    await page.setViewportSize({ width: WIDTH.DESKTOP, height: VIEWPORT_HEIGHT });
-    await page.goto('/');
-    const mixer = page.locator(DESKTOP_SELECTOR);
-    await mixer.scrollIntoViewIfNeeded();
-    await expect(mixer).toBeVisible();
-    await expect(mixer.locator('[data-testid="session-header"]')).toContainText(
-      'YELLOW_TAKE_03.ALS',
-    );
-    for (const id of CHANNEL_IDS) {
-      await expect(mixer.locator(`[data-testid="channel-${id}"]`)).toBeVisible();
-    }
-    const headerText = await mixer.locator('.daw-channel-row').first().textContent();
-    for (const column of ['ID', 'TRACK', 'I/O', 'R/M/S', 'PLUGIN CHAIN', 'METER', 'FADER', 'dB']) {
-      expect(headerText).toContain(column);
-    }
-    await expect(page.locator(MOBILE_SELECTOR)).toBeHidden();
-  },
-);
+test('the desktop width shows the three-channel table with session and column headers and hides the cards', {
+  tag: '@cross-browser',
+}, async ({ page }) => {
+  await installMockBackend(page, { log: 'accept', forget: 'happy' });
+  await page.setViewportSize({ width: WIDTH.DESKTOP, height: VIEWPORT_HEIGHT });
+  await page.goto('/');
+  const mixer = page.locator(DESKTOP_SELECTOR);
+  await mixer.scrollIntoViewIfNeeded();
+  await expect(mixer).toBeVisible();
+  await expect(mixer.locator('[data-testid="session-header"]')).toContainText('YELLOW_TAKE_03.ALS');
+  for (const id of CHANNEL_IDS) {
+    await expect(mixer.locator(`[data-testid="channel-${id}"]`)).toBeVisible();
+  }
+  const headerText = await mixer.locator('.daw-channel-row').first().textContent();
+  for (const column of ['ID', 'TRACK', 'I/O', 'R/M/S', 'PLUGIN CHAIN', 'METER', 'FADER', 'dB']) {
+    expect(headerText).toContain(column);
+  }
+  await expect(page.locator(MOBILE_SELECTOR)).toBeHidden();
+});
 
 for (const width of [WIDTH.PHONE, WIDTH.BELOW_TABLET, WIDTH.TABLET, WIDTH.DESKTOP]) {
   test(`the pointer and the width pick exactly one mixer at ${width}px`, {
@@ -151,7 +143,7 @@ for (const width of [WIDTH.DESKTOP, WIDTH.PHONE_NARROW]) {
     { tag: '@cross-browser' },
     async ({ page }, testInfo) => {
       test.skip(
-        MOBILE_PROJECTS.includes(testInfo.project.name),
+        MOBILE_PROJECTS.includes(testInfo.project.name) && width < WIDTH.TABLET,
         'a coarse pointer below the md breakpoint shows the phone mixer instead',
       );
       await installMockBackend(page, { log: 'accept', forget: 'happy' });
@@ -352,7 +344,7 @@ for (const width of NARROW_PHONE_WIDTHS) {
     async ({ page }, testInfo) => {
       test.skip(
         MOBILE_PROJECTS.includes(testInfo.project.name),
-        'a coarse pointer below the md breakpoint shows the phone mixer instead',
+        'a coarse pointer below the md breakpoint shows the phone mixer, which is static and renders no record, mute or solo button',
       );
       await installMockBackend(page, { log: 'accept', forget: 'happy' });
       await page.setViewportSize({ width, height: VIEWPORT_HEIGHT });
@@ -387,6 +379,32 @@ test.describe('touch screens', { tag: '@cross-browser' }, () => {
     });
   }
 });
+
+test(
+  'the phone mixer shows every channel name and figure whole instead of truncating',
+  { tag: '@cross-browser' },
+  async ({ page }, testInfo) => {
+    test.skip(
+      !MOBILE_PROJECTS.includes(testInfo.project.name),
+      'the phone mixer shows only under a coarse pointer below the md breakpoint; the subtitle test below holds the desktop mixer',
+    );
+    await installMockBackend(page, { log: 'accept', forget: 'happy' });
+    await page.setViewportSize({ width: WIDTH.PHONE_COMPACT, height: VIEWPORT_HEIGHT });
+    await page.goto('/');
+    const mixer = page.locator(MOBILE_SELECTOR);
+    await mixer.scrollIntoViewIfNeeded();
+    await expect(mixer).toBeVisible();
+    const clipped = await mixer.evaluate((root) =>
+      Array.from(root.querySelectorAll<HTMLElement>('*'))
+        .filter((node) => node.scrollWidth > node.clientWidth + 1)
+        .map((node) => node.textContent?.trim() ?? ''),
+    );
+    expect(
+      clipped,
+      'a channel name clipped by an ellipsis hides its words from touch users',
+    ).toEqual([]);
+  },
+);
 
 test(
   'channel subtitles wrap below the md breakpoint instead of truncating',

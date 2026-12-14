@@ -54,8 +54,10 @@ test.describe('scroll typing', () => {
     await page.goto('/');
     await page.waitForSelector('[data-testid="hero-name"]', { state: 'attached' });
 
-    const supported = await page.evaluate(() => CSS.supports('animation-timeline: view()'));
-    test.skip(!supported, 'engine lacks animation-timeline: view()');
+    expect(
+      await page.evaluate(() => CSS.supports('animation-timeline: view()')),
+      'the engine drives the typing from a view() timeline, so without it the header never types',
+    ).toBe(true);
 
     const header = page.locator(BELOW_FOLD_HEADER);
     await header.waitFor({ state: 'attached' });
@@ -78,8 +80,10 @@ test.describe('scroll typing', () => {
     await page.goto('/');
     await page.waitForSelector('[data-testid="hero-name"]', { state: 'attached' });
 
-    const supported = await page.evaluate(() => CSS.supports('animation-timeline: view()'));
-    test.skip(!supported, 'engine lacks animation-timeline: view()');
+    expect(
+      await page.evaluate(() => CSS.supports('animation-timeline: view()')),
+      'the engine drives the typing from a view() timeline, so without it the header never types',
+    ).toBe(true);
 
     const header = page.locator(BELOW_FOLD_HEADER);
     await placeJustBelowFold(header);
