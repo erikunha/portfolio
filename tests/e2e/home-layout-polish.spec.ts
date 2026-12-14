@@ -135,7 +135,10 @@ test.describe('the eval error box fills the block it stands in', () => {
       await page.setViewportSize({ width, height: VIEWPORT_HEIGHT });
       await gotoSettled(page, '/');
       const box = page.locator('.measured-error');
-      test.skip((await box.count()) === 0, 'the eval store answered, so there is no error box');
+      test.skip(
+        (await box.count()) === 0,
+        'the server read of the eval store answered, so it renders no AskError box; the outcome is the same on every project and AiMetricsSection.test.tsx holds the error markup',
+      );
       await box.scrollIntoViewIfNeeded();
       const geometry = await box.evaluate((node) => {
         const block = node.parentElement?.getBoundingClientRect();

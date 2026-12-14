@@ -77,8 +77,42 @@ function selfSignedCertificate(directory: string): { key: Buffer; cert: Buffer; 
   };
 }
 
-test.describe('csp report-only probe', () => {
-  test.skip(({ browserName }) => browserName !== 'chromium', 'Reporting API is Chromium only');
+test.describe('csp report-only policy', { tag: '@cross-browser' }, () => {
+  test('a probe violation is raised with disposition report on every engine', async ({ page }) => {
+    await page.route(ENFORCED_ONLY_HOST_URL + ROUTE_ALL_PATTERN, (route) => route.abort());
+    const response = await page.goto('/');
+    const headers = response?.headers() ?? {};
+    expect(headers['content-security-policy-report-only']).toContain(CONNECT_SRC_DIRECTIVE);
+    expect(headers['content-security-policy-report-only']).not.toContain(TRUSTED_TYPES_DIRECTIVE);
+
+    const violation = await page.evaluate(
+      (target) =>
+        new Promise<{ disposition: string; effectiveDirective: string }>((resolve) => {
+          document.addEventListener(
+            'securitypolicyviolation',
+            (event) =>
+              resolve({
+                disposition: event.disposition,
+                effectiveDirective: event.effectiveDirective,
+              }),
+            { once: true },
+          );
+          fetch(target, { mode: 'no-cors' }).catch(() => undefined);
+        }),
+      ENFORCED_ONLY_HOST_URL,
+    );
+    expect(violation).toEqual({
+      disposition: REPORT_ONLY_DISPOSITION,
+      effectiveDirective: CONNECT_SRC_DIRECTIVE,
+    });
+  });
+});
+
+test.describe('csp report-only probe', { tag: '@cross-browser' }, () => {
+  test.skip(
+    ({ browserName }) => browserName !== 'chromium',
+    'the probe drives its own Chromium through the CDP call Network.enableReportingApi, which WebKit has no equivalent of; the report-only policy test above holds the violation on WebKit',
+  );
 
   test('a probe violation reaches the sink with disposition report', async ({ baseURL }) => {
     const upstream = new URL(baseURL ?? '');

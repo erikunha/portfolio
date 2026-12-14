@@ -2,6 +2,7 @@ import { WIDTH } from './_helpers/geometry';
 import { waitForHydration } from './_helpers/hydration';
 import { installMockBackend } from './_helpers/mock-backend';
 import { freezeMotion } from './_helpers/motion';
+import { tabKey } from './_helpers/tab-key';
 import { expect, type Page, test } from './_helpers/test';
 
 const MIXER = '#sec-guitar .guitar-mixer';
@@ -10,16 +11,6 @@ const FIRST_CONTROL = `${MIXER} [role="slider"]:visible`;
 const MIN_RING_PX = 2;
 const REVEALED_CLIP = 'inset(0px)';
 const VIEWPORT = { width: WIDTH.DESKTOP, height: 900 } as const;
-
-test.skip(
-  ({ isMobile }) => isMobile,
-  'a mobile user agent gets the static three-card mixer, which has no controls',
-);
-
-test.skip(
-  ({ browserName }) => browserName === 'webkit' && process.platform === 'darwin',
-  'WebKit on macOS leaves links out of the Tab order unless full keyboard access is on',
-);
 
 async function openMixer(page: Page): Promise<void> {
   await installMockBackend(page, { log: 'accept', forget: 'happy' });
@@ -32,11 +23,11 @@ async function openMixer(page: Page): Promise<void> {
 
 test('the skip link shows a focus ring and moves focus past every mixer control', {
   tag: '@cross-browser',
-}, async ({ page }) => {
+}, async ({ page, browserName }) => {
   await openMixer(page);
   await page.locator(FIRST_CONTROL).first().focus();
 
-  await page.keyboard.press('Shift+Tab');
+  await page.keyboard.press(tabKey(browserName, 'backward'));
 
   const link = page.locator(SKIP_LINK);
   await expect(link).toBeFocused();
@@ -71,7 +62,7 @@ test('the skip link shows a focus ring and moves focus past every mixer control'
   expect(landed.id).toBe(landed.hash);
   expect(landed.afterEveryControl, 'focus landed after the last control').toBe(true);
 
-  await page.keyboard.press('Tab');
+  await page.keyboard.press(tabKey(browserName));
   const inMixer = await page.evaluate(
     (mixerSelector) => document.querySelector(mixerSelector)?.contains(document.activeElement),
     MIXER,

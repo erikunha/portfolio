@@ -2,11 +2,10 @@ import { WIDTH } from './_helpers/geometry';
 import { waitForHydration } from './_helpers/hydration';
 import { installMockBackend } from './_helpers/mock-backend';
 import { freezeMotion } from './_helpers/motion';
+import { tabKey } from './_helpers/tab-key';
 import { expect, type Page, test } from './_helpers/test';
 
 const MIXER = '#sec-guitar .guitar-mixer';
-// WebKit on macOS leaves buttons out of the Tab order unless full keyboard access is on, so
-// there the walk covers the sliders, which carry tabindex. WebKit on Linux tabs to buttons.
 const CONTROLS = `${MIXER} [role="slider"]:visible, ${MIXER} button:visible`;
 const SLIDERS = `${MIXER} [role="slider"]:visible`;
 const SKIP_LINK = `${MIXER} a.mixer-skip-link`;
@@ -14,13 +13,6 @@ const MIN_RING_PX = 2;
 const NO_OUTLINE = 'none';
 const VIEWPORT = { width: WIDTH.DESKTOP, height: 900 } as const;
 const ARROW_STEPS = 3;
-const WEBKIT = 'webkit';
-const MACOS = 'darwin';
-
-test.skip(
-  ({ isMobile }) => isMobile,
-  'a mobile user agent gets the static three-card mixer, which has no controls',
-);
 
 async function openMixer(page: Page): Promise<void> {
   await installMockBackend(page, { log: 'accept', forget: 'happy' });
@@ -49,8 +41,7 @@ test('Tab walks every mixer control in order, each shows a focus ring, and focus
   tag: '@cross-browser',
 }, async ({ page, browserName }) => {
   await openMixer(page);
-  const buttonsSkipTab = browserName === WEBKIT && process.platform === MACOS;
-  const controls = page.locator(buttonsSkipTab ? SLIDERS : CONTROLS);
+  const controls = page.locator(CONTROLS);
   const count = await controls.count();
   expect(count, 'the mixer exposes faders, knobs and buttons').toBeGreaterThan(3);
   const expected = await controls.evaluateAll((nodes) =>
@@ -71,7 +62,7 @@ test('Tab walks every mixer control in order, each shows a focus ring, and focus
       `${active?.label} ring is thinner than ${MIN_RING_PX}px`,
     ).toBeGreaterThanOrEqual(MIN_RING_PX);
     visited.push(active?.label ?? '');
-    await page.keyboard.press('Tab');
+    await page.keyboard.press(tabKey(browserName));
   }
 
   expect(visited).toEqual(expected);
@@ -87,15 +78,11 @@ test('Shift+Tab from the first control leaves the mixer backwards', {
   await openMixer(page);
   await page.locator(CONTROLS).first().focus();
 
-  const linksSkipTab = browserName === WEBKIT && process.platform === MACOS;
-  await page.keyboard.press('Shift+Tab');
-  if (!linksSkipTab) {
-    expect(
-      (await activeControl(page))?.label,
-      'the skip link is the stop before the controls',
-    ).toBe((await page.locator(SKIP_LINK).textContent())?.trim());
-    await page.keyboard.press('Shift+Tab');
-  }
+  await page.keyboard.press(tabKey(browserName, 'backward'));
+  expect((await activeControl(page))?.label, 'the skip link is the stop before the controls').toBe(
+    (await page.locator(SKIP_LINK).textContent())?.trim(),
+  );
+  await page.keyboard.press(tabKey(browserName, 'backward'));
 
   expect((await activeControl(page))?.inMixer).not.toBe(true);
 });

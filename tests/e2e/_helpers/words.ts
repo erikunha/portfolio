@@ -44,7 +44,16 @@ export async function renderEverything(page: Page, maxSteps = MAX_SCROLL_STEPS):
           steps += 1;
           await nextFrame();
         }
+        const backAtTop = new Promise<void>((resolve) => {
+          if (window.scrollY === 0) {
+            resolve();
+            return;
+          }
+          window.addEventListener('scroll', () => resolve(), { once: true });
+          setTimeout(resolve, Number(frameWaitMs));
+        });
         window.scrollTo(0, 0);
+        await backAtTop;
         await nextFrame();
       },
       [FRAME_WAIT_MS, maxSteps] as const,

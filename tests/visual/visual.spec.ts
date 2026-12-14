@@ -35,12 +35,7 @@ const PAGE_BASELINES = [
 ] as const;
 
 test.describe('visual regression', { tag: '@mobile-visual' }, () => {
-  test('1: hero above-the-fold matches baseline', async ({ mockedPage }, testInfo) => {
-    test.skip(
-      testInfo.project.name === 'chromium-mobile',
-      'chromium-mobile post-hydration reflow blocks stable hero snapshot.',
-    );
-
+  test('1: hero above-the-fold matches baseline', async ({ mockedPage }) => {
     const heroSection = mockedPage
       .locator('[data-testid="hero-desktop"], [data-testid="hero-mobile"]')
       .filter({ visible: true })

@@ -5,6 +5,7 @@ import { VIEWPORTS } from './_helpers/geometry';
 import { waitForHydration } from './_helpers/hydration';
 import { installMockBackend } from './_helpers/mock-backend';
 import { freezeMotion } from './_helpers/motion';
+import { tabKey } from './_helpers/tab-key';
 import { expect, type Page, test } from './_helpers/test';
 
 const { DESKTOP, PHONE } = VIEWPORTS;
@@ -22,8 +23,6 @@ const AUDITED_BY_THE_FULL_PROFILE = [
   'target-size',
 ];
 const TABS_TO_DISMISS_AT_MOST = 3;
-const WEBKIT_SKIPS_LINKS_IN_TAB_ORDER =
-  'WebKit on macOS leaves links and buttons out of the Tab order unless the system asks for it';
 const STATES = [
   { name: 'desktop', size: DESKTOP },
   { name: '390', size: PHONE },
@@ -95,12 +94,11 @@ for (const { name, size } of STATES) {
       page,
       browserName,
     }) => {
-      test.skip(browserName === 'webkit', WEBKIT_SKIPS_LINKS_IN_TAB_ORDER);
       const form = await openForm(page, size);
       await submitWithTheKeyboard(page);
       await expect(form.getByRole('alert')).toBeFocused();
 
-      await page.keyboard.press('Tab');
+      await page.keyboard.press(tabKey(browserName));
       await expect(form.getByRole('alert').getByRole('link').first()).toBeFocused();
     });
   });
@@ -126,7 +124,6 @@ test.describe('the queued notice', { tag: '@cross-browser' }, () => {
   });
 
   test('puts the dismiss button within reach of Tab', async ({ page, browserName }) => {
-    test.skip(browserName === 'webkit', WEBKIT_SKIPS_LINKS_IN_TAB_ORDER);
     await installMockBackend(page, { contact: 'queued', log: 'accept' });
     const form = await openForm(page, DESKTOP);
     await form.getByLabel('$ name:').fill(VISITOR.name);
@@ -139,7 +136,7 @@ test.describe('the queued notice', { tag: '@cross-browser' }, () => {
     const dismiss = queued.getByRole('button', { name: COPY.dismiss.aria });
     for (let presses = 0; presses < TABS_TO_DISMISS_AT_MOST; presses++) {
       if (await dismiss.evaluate((node) => node === document.activeElement)) break;
-      await page.keyboard.press('Tab');
+      await page.keyboard.press(tabKey(browserName));
     }
     await expect(dismiss).toBeFocused();
   });
