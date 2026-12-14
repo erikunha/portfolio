@@ -17,13 +17,15 @@ const METRICS = {
   lastRun: FRESH_RUN,
 };
 
-async function render(
+async function renderStaleIndicator(
   metrics: object,
   locale: (typeof SITE_LOCALE)[keyof typeof SITE_LOCALE] = SITE_LOCALE.en,
-): Promise<string> {
+) {
   getAskMetricsMock.mockResolvedValue(metrics);
   const { AiMetricsData } = await import('./AiMetricsSection');
-  return renderToStaticMarkup(await AiMetricsData({ locale }));
+  const html = renderToStaticMarkup(await AiMetricsData({ locale }));
+  const doc = new DOMParser().parseFromString(html, 'text/html');
+  return doc.querySelector('.measured-heading .measured-status')?.textContent?.trim() ?? null;
 }
 
 afterEach(() => {
@@ -36,28 +38,31 @@ describe('ASK_EVAL panel: an eval of another model is labeled stale however rece
   it('shows no stale label for a fresh eval of the shipped model', async () => {
     vi.useFakeTimers();
     vi.setSystemTime(NOW);
-    expect(await render({ ...METRICS, featureModel: ASK_MODEL })).not.toContain('stale');
+    expect(await renderStaleIndicator({ ...METRICS, featureModel: ASK_MODEL })).toBeNull();
   });
 
   it('labels a fresh eval of an older model stale', async () => {
     vi.useFakeTimers();
     vi.setSystemTime(NOW);
-    expect(await render({ ...METRICS, featureModel: 'anthropic/claude-haiku-4-5' })).toContain(
-      'stale',
-    );
+    expect(
+      await renderStaleIndicator({ ...METRICS, featureModel: 'anthropic/claude-haiku-4-5' }),
+    ).toBe('· stale');
   });
 
   it('labels a fresh eval that records no model stale', async () => {
     vi.useFakeTimers();
     vi.setSystemTime(NOW);
-    expect(await render(METRICS)).toContain('stale');
+    expect(await renderStaleIndicator(METRICS)).toBe('· stale');
   });
 
   it('labels a fresh eval of an older model stale in pt-BR', async () => {
     vi.useFakeTimers();
     vi.setSystemTime(NOW);
     expect(
-      await render({ ...METRICS, featureModel: 'anthropic/claude-haiku-4-5' }, SITE_LOCALE.pt),
-    ).toContain('desatualizado');
+      await renderStaleIndicator(
+        { ...METRICS, featureModel: 'anthropic/claude-haiku-4-5' },
+        SITE_LOCALE.pt,
+      ),
+    ).toBe('· desatualizado');
   });
 });

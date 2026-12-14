@@ -6,6 +6,7 @@ import { readComponentsCss } from '@/__tests__/helpers/components-css';
 import { declValue, rulesWithSelector } from '@/__tests__/helpers/css-rules';
 import { measured } from '@/content/measured';
 import { SITE_LOCALE } from '@/content/site-locale';
+import { ASK_MODEL } from '@/lib/ask/model';
 
 const getAskMetricsMock = vi.fn();
 const getScoresMock = vi.fn();
@@ -91,9 +92,13 @@ describe('AiMetricsSection: on-page AI eval/cost metrics (RSC)', () => {
       p95LatencyMs: 2840,
       costPerAnswer: 0.0021,
       lastRun: '2026-10-01T12:00:00Z',
+      featureModel: ASK_MODEL,
     });
     const html = await renderData();
-    expect(html).toContain('stale');
+    const doc = new DOMParser().parseFromString(html, 'text/html');
+    expect(doc.querySelector('.measured-heading .measured-status')?.textContent?.trim()).toBe(
+      '· stale',
+    );
     expect(html).toContain('95%');
     expect(html).toContain('2026-10-01T12:00:00Z');
   });
