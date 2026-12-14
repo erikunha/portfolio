@@ -67,8 +67,10 @@ for (const route of ROUTES) {
         page,
       }) => {
         await gotoSettled(page, route);
-        const dockDisplayed = await page.locator('.dock').first().isVisible();
-        test.skip(!dockDisplayed, `the dock is not displayed at ${width}px`);
+        await expect(
+          page.locator('.dock').first(),
+          `a touch screen shows the dock at ${width}px`,
+        ).toBeVisible();
         await injectCss(page, TEXT_SPACING_STYLE);
         const items = await readDock(page);
         expect(items.length, 'the dock lists its five controls').toBe(5);

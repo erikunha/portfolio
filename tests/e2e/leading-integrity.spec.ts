@@ -13,8 +13,9 @@ import { expect, test } from './_helpers/test';
 // the tree the way a unitless `line-height` inherits today (a child at a
 // different font-size still scales by the same ratio), and the base layer
 // turns it into `round(nearest, 1em * var(--leading), 1px)`. A browser
-// without `round()` keeps the ratio, which is what it does today, so the gate
-// skips there instead of pretending the box is whole.
+// without `round()` keeps the ratio, which is what it does today. Every
+// engine in the matrix ships `round()`, so each route first asserts that and
+// then holds the box to whole pixels, with no engine let off.
 
 const ROUTES = ['/', '/cv', '/links', '/design-system/tokens', '/nao-existe-404'];
 
@@ -103,12 +104,11 @@ const inheritedLeading = (page: import('@playwright/test').Page) =>
 test.describe('line boxes are whole pixels', { tag: '@cross-browser' }, () => {
   for (const route of ROUTES) {
     test(`${route} renders every line box on a whole pixel`, async ({ page }) => {
-      test.skip(
-        !(await supportsRounding(page)),
-        'this browser has no CSS round(); the line box stays fractional there by design',
-      );
-
       await gotoSettled(page, route);
+      expect(
+        await supportsRounding(page),
+        'every engine in the matrix ships CSS round(), so a fractional line box is a defect here',
+      ).toBe(true);
 
       const offenders = await fractionalLineBoxes(page);
 
@@ -123,12 +123,11 @@ test.describe('line boxes are whole pixels', { tag: '@cross-browser' }, () => {
     });
 
     test(`${route} inherits the leading its parent declares`, async ({ page }) => {
-      test.skip(
-        !(await supportsRounding(page)),
-        'this browser has no CSS round(); the line box stays fractional there by design',
-      );
-
       await gotoSettled(page, route);
+      expect(
+        await supportsRounding(page),
+        'every engine in the matrix ships CSS round(), so a fractional line box is a defect here',
+      ).toBe(true);
 
       const offenders = await inheritedLeading(page);
 

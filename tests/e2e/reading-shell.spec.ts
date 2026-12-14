@@ -152,10 +152,8 @@ test.describe('reading views share the home header', () => {
 });
 
 test.describe('print hides the shell', () => {
-  test.skip(({ browserName }) => browserName !== 'chromium', 'page.pdf is Chromium only');
-
   for (const { path } of PAIRS) {
-    test(`${path} prints without the shell chrome`, async ({ page }) => {
+    test(`${path} prints without the shell chrome`, { tag: '@cross-browser' }, async ({ page }) => {
       await page.setViewportSize(DESKTOP);
       await gotoSettled(page, path);
       await expect(page.locator('body > canvas')).toHaveCount(1);
@@ -193,7 +191,12 @@ test.describe('print hides the shell', () => {
     for (const [prefix, expected] of Object.entries(byPrefix)) {
       test(`${prefix}/${name} prints on at most ${expected} A4 page${expected === 1 ? '' : 's'}`, async ({
         page,
+        browserName,
       }) => {
+        test.skip(
+          browserName !== 'chromium',
+          'page.pdf is implemented for Chromium only in Playwright; the shell-hidden check above runs on every project',
+        );
         await page.setViewportSize(DESKTOP);
         await gotoSettled(page, `${prefix}/${name}`);
         await page.emulateMedia({ media: 'print' });
