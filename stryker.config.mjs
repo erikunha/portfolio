@@ -4,6 +4,8 @@ export default {
   testRunner: 'vitest',
   plugins: ['@stryker-mutator/vitest-runner'],
   coverageAnalysis: 'perTest',
+  vitest: { pool: 'forks' },
+  dryRunTimeoutMinutes: 30,
   ignorePatterns: ['.claude/skills'],
   incremental: true,
   incrementalFile: '.stryker-incremental.json',

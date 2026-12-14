@@ -1,3 +1,6 @@
+import { mkdtempSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import path from 'node:path';
 import tailwindcss from '@tailwindcss/postcss';
 import { render, screen } from '@testing-library/react';
 import postcss from 'postcss';
@@ -68,7 +71,8 @@ describe('the shell and contact islands reserve one shared height', () => {
 
   it('compiles the shared property to five touch targets of 2.75rem', async () => {
     // behavioral-test-allow: the property lives in the shipped stylesheet; jsdom does not compute CSS
-    const { css } = await postcss([tailwindcss()]).process(ENTRY_CSS, {
+    const emptyBase = mkdtempSync(path.join(tmpdir(), 'island-min-height-'));
+    const { css } = await postcss([tailwindcss({ base: emptyBase })]).process(ENTRY_CSS, {
       from: `${process.cwd()}/entry.css`,
     });
     expect(declarationValue(css, ISLAND_MIN_HEIGHT_PROPERTY)).toBe(RESOLVED_ISLAND_MIN_HEIGHT);

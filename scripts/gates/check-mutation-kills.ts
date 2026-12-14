@@ -47,6 +47,21 @@ const SCOREABLE = new Set(['Killed', 'Timeout', 'Survived', 'NoCoverage']);
 const PERCENT = 100;
 const SCORE_DIGITS = 1;
 const CANARY_CONFIG = 'scripts/gates/stryker-canary.config.mjs';
+const STRYKER_TEMP_DIR = '.stryker-tmp';
+const DRY_RUN_ARGS = [
+  'exec',
+  'stryker',
+  'run',
+  '--dryRunOnly',
+  '--disableBail',
+  '--reporters',
+  'clear-text',
+];
+const DRY_RUN_FAILURE_MARKER = 'One or more tests failed in the initial test run:';
+const DRY_RUN_SUCCESS_MARKER = 'Initial test run succeeded.';
+const ANSI_ESCAPE = new RegExp(`${String.fromCharCode(27)}\\[[0-9;]*m`, 'g');
+const DRY_RUN_FAILURE_LINES = 40;
+const STRYKER_LOG_LINE = /^\d{2}:\d{2}:\d{2} \(\d+\) /;
 const EXIT_OK = 0;
 const EXIT_BLIND = 1;
 const EXIT_INFRA = 2;
@@ -138,6 +153,45 @@ export function canaryVerdict(
   return { code: verdict.ok ? EXIT_OK : EXIT_BLIND, message: `${target}: ${verdict.reason}` };
 }
 
+export function dryRunVerdict(runner: RunnerOutcome): CanaryResult {
+  const lines = runner.output.replace(ANSI_ESCAPE, '').split('\n');
+  const start = lines.findIndex((line) => line.includes(DRY_RUN_FAILURE_MARKER));
+  if (start !== -1) {
+    const rest = lines.slice(start + 1);
+    const end = rest.findIndex((line) => STRYKER_LOG_LINE.test(line));
+    const failed = (end === -1 ? rest : rest.slice(0, end))
+      .filter((line) => line.trim() !== '')
+      .slice(0, DRY_RUN_FAILURE_LINES);
+    return {
+      code: EXIT_BLIND,
+      message: `Stryker's initial test run fails, so the weekly mutation run would stop before it mutates anything:\n${failed.join('\n')}`,
+    };
+  }
+  const success = lines.find((line) => line.includes(DRY_RUN_SUCCESS_MARKER));
+  if (runner.status === 0 && success !== undefined) {
+    return { code: EXIT_OK, message: success.slice(success.indexOf(DRY_RUN_SUCCESS_MARKER)) };
+  }
+  return {
+    code: EXIT_INFRA,
+    message: `Stryker's dry run did not finish (exit ${runner.status}): ${runner.output.slice(-OUTPUT_TAIL_CHARS)}`,
+  };
+}
+
+export function runDryRun(): CanaryResult {
+  try {
+    const res = spawnSync('pnpm', DRY_RUN_ARGS, {
+      encoding: 'utf8',
+      maxBuffer: STRYKER_MAX_BUFFER_BYTES,
+    });
+    return dryRunVerdict({
+      status: res.status,
+      output: `${res.stdout ?? ''}\n${res.stderr ?? ''}`,
+    });
+  } finally {
+    rmSync(STRYKER_TEMP_DIR, { recursive: true, force: true });
+  }
+}
+
 export function runCanary(): CanaryResult {
   const dir = mkdtempSync(join(tmpdir(), 'stryker-canary-'));
   const reportPath = join(dir, 'report.json');
@@ -165,6 +219,8 @@ export function main(
   let result: CanaryResult;
   if (arg === '--canary') {
     result = runCanary();
+  } else if (arg === '--dry-run') {
+    result = runDryRun();
   } else if (arg) {
     try {
       const verdict = assessReport(JSON.parse(readFileSync(arg, 'utf8')) as MutationReport, {
@@ -180,7 +236,7 @@ export function main(
   } else {
     result = {
       code: EXIT_INFRA,
-      message: 'usage: check-mutation-kills.ts --canary | <report.json>',
+      message: 'usage: check-mutation-kills.ts --canary | --dry-run | <report.json>',
     };
   }
   if (result.code === EXIT_OK) log(`[check-mutation-kills] OK: ${result.message}`);
