@@ -1,5 +1,6 @@
 import { settleFrames } from './_helpers/geometry';
 import { installMockBackend } from './_helpers/mock-backend';
+import { freezeMotion } from './_helpers/motion';
 import { askShell, openShell, SHELL_SELECTOR, shellCopy, stopButton } from './_helpers/shell';
 import { expect, type Page, test } from './_helpers/test';
 
@@ -162,6 +163,8 @@ async function readProbe(page: Page): Promise<Probe> {
   return page.evaluate(() => (window as unknown as ProbeWindow).__probe);
 }
 
+test.use({ deviceScaleFactor: 1 });
+
 // The unthrottled run is the one every engine can take: the key-to-frame reading needs no
 // observer, and the long task and event timing readings join it where the engine has them.
 for (const rate of CPU_RATES) {
@@ -175,6 +178,7 @@ for (const rate of CPU_RATES) {
         rate !== UNTHROTTLED && browserName !== 'chromium',
         'the CPU throttle is the CDP call Emulation.setCPUThrottlingRate, which WebKit has no equivalent of; the 1x run holds the bound on WebKit',
       );
+      if (browserName === 'webkit') await freezeMotion(page);
       const copy = shellCopy();
       await installMockBackend(page, { log: 'accept', forget: 'happy' });
       await installPacedAsk(page);
