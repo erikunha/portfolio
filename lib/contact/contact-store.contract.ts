@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { MS_PER_MINUTE, MS_PER_SECOND } from '../time';
 import {
   CONTACT_MAX_RETRY_AGE_MS,
   CONTACT_MAX_RETRY_ATTEMPTS,
@@ -34,8 +35,6 @@ type OpenHarness = () => Promise<ContactStorageHarness>;
 const T0 = Date.parse('2026-10-24T02:00:00.000Z');
 const RECEIVED_AT = new Date(T0).toISOString();
 const START_DEADLINE_MS = 40_000;
-const ONE_MINUTE_MS = 60_000;
-const SECOND_MS = 1_000;
 const MSG_ID = 'message-id';
 const OTHER_ID = 'other-id';
 const REQUEST_ID = 'contract-run';
@@ -133,7 +132,7 @@ export function describeContactStorageContract(label: string, open: OpenHarness)
         await queue(MSG_ID);
         await store.incrementAttempts(MSG_ID);
 
-        expect(await store.enqueue(MSG_ID, new Date(T0 + ONE_MINUTE_MS).toISOString())).toBe(true);
+        expect(await store.enqueue(MSG_ID, new Date(T0 + MS_PER_MINUTE).toISOString())).toBe(true);
         expect(await store.getPendingIds()).toEqual([MSG_ID]);
         expect(await store.getAttempts(MSG_ID)).toBe(1);
       });
@@ -163,9 +162,9 @@ export function describeContactStorageContract(label: string, open: OpenHarness)
       });
 
       it('lists pending ids oldest receivedAt first', async () => {
-        await queue('newest', new Date(T0 + 2 * ONE_MINUTE_MS).toISOString());
+        await queue('newest', new Date(T0 + 2 * MS_PER_MINUTE).toISOString());
         await queue('oldest', new Date(T0).toISOString());
-        await queue('middle', new Date(T0 + ONE_MINUTE_MS).toISOString());
+        await queue('middle', new Date(T0 + MS_PER_MINUTE).toISOString());
 
         expect(await store.getPendingIds()).toEqual(['oldest', 'middle', 'newest']);
       });
@@ -290,7 +289,7 @@ export function describeContactStorageContract(label: string, open: OpenHarness)
       it('delivers on a later run after an earlier run failed', async () => {
         await submit(MSG_ID, false);
         await retry(delivering(false));
-        clock += ONE_MINUTE_MS;
+        clock += MS_PER_MINUTE;
 
         expect(await retry(delivering(true))).toEqual({
           sent: 1,
@@ -338,7 +337,7 @@ export function describeContactStorageContract(label: string, open: OpenHarness)
       });
 
       it('delivers pending messages oldest first', async () => {
-        await submit(OTHER_ID, false, T0 + SECOND_MS);
+        await submit(OTHER_ID, false, T0 + MS_PER_SECOND);
         await submit(MSG_ID, false, T0);
         const order: string[] = [];
 
