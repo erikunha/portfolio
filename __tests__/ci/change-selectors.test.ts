@@ -5,7 +5,6 @@ import { dirname, join, resolve } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { parse } from 'yaml';
 import { unclassifiedFiles } from '@/scripts/gates/check-detect-changes-paths.ts';
-// @ts-expect-error Stryker loads this .mjs config directly, so it ships no declaration file
 import { CANARY_FILE } from '@/scripts/gates/stryker-canary.config.mjs';
 import vitestConfig from '@/vitest.config.ts';
 import { inheritedEnvWithIsolatedGit } from '../helpers/hermetic-git';

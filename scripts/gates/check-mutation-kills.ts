@@ -4,7 +4,6 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import strykerConfig from '../../stryker.config.mjs';
 import { isMain } from '../lib/is-main.ts';
-// @ts-expect-error Stryker loads this .mjs config directly, so it ships no declaration file
 import { CANARY_FILE, CANARY_REPORT_ENV } from './stryker-canary.config.mjs';
 
 export interface MutationReportMutant {
