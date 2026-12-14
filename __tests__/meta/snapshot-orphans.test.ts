@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { trackedFiles } from '../../scripts/lib/git';
@@ -97,9 +98,11 @@ describe('tracked screenshot baselines', { timeout: SUBPROCESS_TEST_TIMEOUT_MS }
   });
 });
 
+const COMPONENTS_SPEC = 'tests/e2e/design-system-components.spec.ts';
 const COMPONENTS_PROJECT = 'chromium';
 const COMPONENTS_PLATFORMS = ['darwin', 'linux'];
 const CAPTURE_LITERAL = /'([a-z0-9-]+)\.png'/g;
+const TEST_DECLARATION = /^\s*test\('/gm;
 
 function capturedStems(source: string): string[] {
   return [...source.matchAll(CAPTURE_LITERAL)].map((match) => match[1] ?? '');
@@ -158,5 +161,23 @@ describe('capturedStems', () => {
   it('reads the screenshot name of every capture call', () => {
     const source = "await snapshotLocator(page, page.locator('#a'), 'a-variants.png');";
     expect(capturedStems(source)).toEqual(['a-variants']);
+  });
+});
+
+describe('design-system component baselines', () => {
+  const source = readFileSync(resolve(ROOT, COMPONENTS_SPEC), 'utf8');
+  const stems = capturedStems(source);
+
+  it('reads one capture per test of the spec', () => {
+    expect(stems.length).toBeGreaterThan(0);
+    expect(stems).toHaveLength([...source.matchAll(TEST_DECLARATION)].length);
+  });
+
+  it('each capture has a darwin and a linux baseline, so CI compares what a Mac compares', () => {
+    const snapshots = trackedFiles().filter((file) => file.includes(SNAPSHOT_DIRECTORY));
+    expect(
+      componentBaselineGaps(COMPONENTS_SPEC, stems, snapshots),
+      'a baseline is missing or has no capture: regenerate darwin with --update-snapshots and linux with the update_visual_baselines dispatch (artifact ds-components-baselines-chromium)',
+    ).toEqual({ missing: [], stray: [] });
   });
 });
