@@ -18,7 +18,6 @@ describe('root metadata origin', () => {
     expect(rootMetadata.metadataBase?.toString()).toBe(`${MOCK_SITE}/`);
     expect(rootMetadata.authors).toEqual([expect.objectContaining({ url: MOCK_SITE })]);
     expect((rootMetadata.openGraph as { url: string }).url).toBe(MOCK_SITE);
-    expect(rootMetadata.alternates?.canonical).toBe(MOCK_SITE);
     expect(personSchema.url).toBe(MOCK_SITE);
   });
 

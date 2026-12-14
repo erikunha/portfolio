@@ -1,4 +1,5 @@
 import type { Page } from 'playwright/test';
+import { waitForHydration } from './_helpers/hydration';
 import { expect, test } from './_helpers/test';
 
 /**
@@ -7,11 +8,16 @@ import { expect, test } from './_helpers/test';
  * is a contradiction, and Googlebot obeys its own tag over the generic one.
  */
 
+const NOT_FOUND_STATUS = 404;
 const NOT_FOUND_PATHS = ['/nope', '/pt/nope'];
+const NOT_FOUND_HYDRATION_CONTROL = '.err-actions a';
 const REAL_PATHS = ['/', '/pt', '/cv', '/pt/cv', '/summary', '/links', '/design-system'];
 
 async function readRobotsHead(page: Page, path: string) {
   const response = await page.goto(path);
+  if (response?.status() === NOT_FOUND_STATUS) {
+    await waitForHydration(page, NOT_FOUND_HYDRATION_CONTROL);
+  }
   const head = await page.evaluate(() => ({
     robots: [...document.querySelectorAll('meta[name="robots"]')].map((m) =>
       m.getAttribute('content'),
@@ -26,14 +32,24 @@ async function readRobotsHead(page: Page, path: string) {
 
 test.describe('robots directives in the built head', () => {
   for (const path of NOT_FOUND_PATHS) {
-    test(`${path} emits one noindex robots tag, no index directive and no canonical`, async ({
+    test(`${path} serves one noindex tag and no canonical`, async ({ request }) => {
+      const response = await request.get(path);
+      const html = await response.text();
+      expect(response.status()).toBe(NOT_FOUND_STATUS);
+      expect(html.match(/<meta name="robots"[^>]*>/g)).toEqual([
+        '<meta name="robots" content="noindex"/>',
+      ]);
+      expect(html).not.toContain('<meta name="googlebot"');
+      expect(html).not.toContain('rel="canonical"');
+    });
+
+    test(`${path} stays noindex after hydration, with no tag that allows indexing`, async ({
       page,
     }) => {
       const head = await readRobotsHead(page, path);
-      expect(head.status).toBe(404);
-      expect(head.robots).toHaveLength(1);
-      expect(head.robots[0]).toContain('noindex');
-      expect(head.googlebot.join(' ')).not.toMatch(/(^|[\s,])index/);
+      expect(head.status).toBe(NOT_FOUND_STATUS);
+      expect(new Set(head.robots)).toEqual(new Set(['noindex']));
+      expect(head.googlebot).toEqual([]);
       expect(head.canonical).toBe(0);
     });
   }
