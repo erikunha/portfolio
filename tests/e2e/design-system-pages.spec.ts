@@ -1,13 +1,6 @@
 import { DS_NAV_GROUPS, DS_NAV_ID } from '@/app/(en)/design-system/_components/ds-nav';
 import { PREVIEW_SOURCE_ARIA_LABEL_FALLBACK } from '@/app/(en)/design-system/_components/preview.constants';
-import {
-  ALL_ROUTES,
-  PILOT_PATHS,
-  readCurrentAndToc,
-  readHeadingAndTree,
-  readTocTargets,
-  readUniqueIds,
-} from './_helpers/design-system-reads';
+import { ALL_ROUTES } from './_helpers/design-system-reads';
 import { VIEWPORTS, WIDTH } from './_helpers/geometry';
 import { expectHydratesCleanly } from './_helpers/hydration-health';
 import { expect, test } from './_helpers/test';
@@ -17,33 +10,6 @@ const STACKED_TOC_MAX_WIDTH = WIDTH.BELOW_TABLET;
 const RAIL_TOC_MIN_WIDTH = WIDTH.DESKTOP;
 const SWATCH_LIST_GAP_MIN = 8;
 const HYDRATED_CONTROLS = ['header button', `#${DS_NAV_ID}`] as const;
-
-const SEPARATE_ROUTES = ALL_ROUTES.filter(({ path }) => !PILOT_PATHS.includes(path));
-
-for (const route of SEPARATE_ROUTES) {
-  test(`${route.path}: renders heading and the page tree`, { tag: '@cross-browser' }, async ({
-    page,
-  }) => {
-    await page.goto(route.path);
-    expect(await readHeadingAndTree(page, route)).toEqual([]);
-  });
-}
-
-for (const route of SEPARATE_ROUTES) {
-  test(`${route.path}: marks itself current and offers on-this-page links`, {
-    tag: '@cross-browser',
-  }, async ({ page }) => {
-    await page.goto(route.path);
-    expect(await readCurrentAndToc(page, route)).toEqual([]);
-  });
-
-  test(`${route.path}: every on-this-page link points at a heading on the page`, {
-    tag: '@cross-browser',
-  }, async ({ page }) => {
-    await page.goto(route.path);
-    expect(await readTocTargets(page, route)).toEqual([]);
-  });
-}
 
 for (const { path } of ALL_ROUTES) {
   test(`${path}: on-this-page sits after the intro on a phone and beside it on a wide screen`, {
@@ -344,15 +310,6 @@ test('the design system paints the matrix rain behind its content', {
   ).toBe(true);
   expect(probe?.tag).not.toBe('CANVAS');
 });
-
-for (const route of SEPARATE_ROUTES) {
-  test(`${route.path}: every id is unique, so each in-page jump link has one target`, {
-    tag: '@cross-browser',
-  }, async ({ page }) => {
-    await page.goto(route.path);
-    expect(await readUniqueIds(page, route)).toEqual([]);
-  });
-}
 
 for (const { path } of ALL_ROUTES) {
   test(`${path}: hydrates without a React error`, { tag: '@cross-browser' }, async ({ page }) => {

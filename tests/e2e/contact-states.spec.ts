@@ -51,13 +51,17 @@ async function fillValid(page: Page) {
   await page.locator(FIELD_SELECTORS.message).fill('A message long enough to be accepted.');
 }
 
+test.use({ deviceScaleFactor: 1 });
+
+test.beforeEach(({ page }) => freezeMotion(page));
+
 const heightOf = (page: Page, selector: string) =>
   page
     .locator(selector)
     .first()
     .evaluate((node) => node.getBoundingClientRect().height);
 
-test.describe('contact form with JavaScript off', () => {
+test.describe('contact form with JavaScript off', { tag: '@cross-browser' }, () => {
   test.use({ javaScriptEnabled: false });
 
   for (const locale of Object.values(SITE_LOCALE)) {
@@ -87,7 +91,7 @@ test.describe('contact form with JavaScript off', () => {
   });
 });
 
-test.describe('contact section with JavaScript on', () => {
+test.describe('contact section with JavaScript on', { tag: '@cross-browser' }, () => {
   test('shows no JavaScript hint', async ({ page }) => {
     await page.goto('/');
 
@@ -139,7 +143,7 @@ function trackSentBody(page: Page): () => Record<string, string> | null {
   return () => sent;
 }
 
-test.describe('contact form before it hydrates', () => {
+test.describe('contact form before it hydrates', { tag: '@cross-browser' }, () => {
   test.afterEach(({ page }) => drainRoutes(page));
 
   test('a submit before the form commits neither navigates nor puts the message in the URL, and sends one valid POST after the scripts load', async ({
@@ -237,7 +241,7 @@ test.describe('contact form before it hydrates', () => {
   });
 });
 
-test.describe('contact submit status line', () => {
+test.describe('contact submit status line', { tag: '@cross-browser' }, () => {
   for (const locale of Object.values(SITE_LOCALE)) {
     for (const viewport of [NARROW, PHONE]) {
       test(`${locale} at ${viewport.width}px: announces sending, then the error, without moving the row`, async ({
@@ -245,7 +249,6 @@ test.describe('contact submit status line', () => {
       }) => {
         const { form: copy } = contactCopy[locale];
         await page.setViewportSize(viewport);
-        await freezeMotion(page);
         const reply = Promise.withResolvers<void>();
         await installMockBackend(
           page,
@@ -286,12 +289,11 @@ test.describe('contact submit status line', () => {
   }
 });
 
-test.describe('contact form error growth', () => {
+test.describe('contact form error growth', { tag: '@cross-browser' }, () => {
   test('a failed send grows the section by the alert alone and puts the alert in view', async ({
     page,
   }) => {
     await page.setViewportSize(PHONE);
-    await freezeMotion(page);
     await installMockBackend(page, { contact: 'server-error', log: 'accept' });
     const form = await openForm(page, SITE_LOCALE.en);
     await fillValid(page);
@@ -328,7 +330,7 @@ async function shot(name: string, locator: ReturnType<Page['locator']>) {
   if (SHOT_DIR) await locator.screenshot({ path: `${SHOT_DIR}/${name}.png` });
 }
 
-test.describe('contact state boards', () => {
+test.describe('contact state boards', { tag: '@cross-browser' }, () => {
   for (const locale of Object.values(SITE_LOCALE)) {
     for (const viewport of SHOT_VIEWPORTS) {
       const tag = `${locale}-${viewport.name}`;
