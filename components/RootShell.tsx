@@ -81,9 +81,6 @@ export const rootMetadata: Metadata = {
     description: profileMetaDescription,
     images: ['/og.png'],
   },
-  alternates: {
-    canonical: social.site,
-  },
 };
 
 export const rootViewport: Viewport = {

@@ -538,6 +538,7 @@ The `/api/ask` 80% and 100% budget warnings, Resend email from `/api/psi-refresh
 
 - `<title>` and meta description per route, populated from content. Person JSON-LD in the root layouts; the home pages and CV pages add `ProfilePage` JSON-LD.
 - Each language names itself canonical and lists `alternates.languages` (`pt-BR`, `en-US`, `x-default`) through `app/_lib/locale-metadata.ts`; the sitemap repeats them.
+- The root metadata names no canonical, so a route without its own `alternates.canonical` has none and cannot claim the home page. `tests/e2e/indexability-contract.spec.ts` holds it on a build: every sitemap URL is a 200, indexable page whose canonical is its own sitemap string, with reciprocal hreflang, and every app route is either self-canonical or noindex.
 - Each root layout exports `metadata` and `viewport` from `components/RootShell.tsx`. `themeColor` reads the surface token from `app/css/theme.css`, so the stylesheet holds the only copy of the color.
 - `OptimizedImage` emits a preload link for an image passed `preload`; use it only for a route's LCP image.
 - `/sitemap.xml` (`app/sitemap.ts`) gives each URL a `<lastmod>` from `app/_lib/sitemap-lastmod.json`.
