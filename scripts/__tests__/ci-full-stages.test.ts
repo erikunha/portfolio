@@ -313,7 +313,7 @@ describe('stage commands', () => {
     for (const project of ['chromium', 'chromium-mobile']) {
       const visual = stage(`visual-${project}`);
       expect(commandText(visual.command(CTX))).toBe(
-        `pnpm playwright test --project=${project} tests/visual/visual.spec.ts --workers=${WORKERS}`,
+        `pnpm playwright test --project=${project} tests/visual/visual.spec.ts tests/e2e/design-system-components.spec.ts --workers=${WORKERS}`,
       );
       expect(visual.command(CTX).env?.ARGOS_TOKEN).toBeUndefined();
       expect(visual.server).toBe(true);

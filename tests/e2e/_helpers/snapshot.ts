@@ -67,7 +67,18 @@ async function compare(
   const actual = await capture();
   const update = test.info().config.updateSnapshots;
 
-  if (update === 'all' || update === 'changed' || !existsSync(path)) {
+  if (update === 'all' || update === 'changed') {
+    mkdirSync(dirname(path), { recursive: true });
+    writeFileSync(path, actual);
+    return;
+  }
+
+  if (!existsSync(path)) {
+    if (process.env.CI) {
+      throw new Error(
+        `no baseline at ${path}: CI compares against a committed baseline and never writes one, so regenerate it with the update_visual_baselines dispatch`,
+      );
+    }
     mkdirSync(dirname(path), { recursive: true });
     writeFileSync(path, actual);
     return;
