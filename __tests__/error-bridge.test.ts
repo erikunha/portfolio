@@ -129,20 +129,17 @@ describe('dedup: FIFO eviction at MAX_DEDUP_SIZE', () => {
 
     const prefix = 'fifo-evict-';
 
-    let firstError: Error | null = null;
+    const evictedMsg = `${prefix}0`;
+    const firstError = new Error(evictedMsg);
 
     for (let i = 0; i < MAX_DEDUP_SIZE; i++) {
       const msg = `${prefix}${i}`;
-      const err = new Error(msg);
-      if (i === 0) firstError = err;
-      fireErrorWithInstance(msg, err);
+      fireErrorWithInstance(msg, i === 0 ? firstError : new Error(msg));
     }
 
     fireErrorWithInstance(`${prefix}trigger`, new Error(`${prefix}trigger`));
 
-    const evictedMsg = `${prefix}0`;
-    // biome-ignore lint/style/noNonNullAssertion: assigned unconditionally in the loop above
-    fireErrorWithInstance(evictedMsg, firstError!);
+    fireErrorWithInstance(evictedMsg, firstError);
 
     await vi.runAllTimersAsync();
 

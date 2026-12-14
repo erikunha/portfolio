@@ -1,4 +1,4 @@
-import { createElement } from 'react';
+import { type ComponentProps, createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { MEASURED_FORMAT, measured } from '@/content/measured';
@@ -191,8 +191,11 @@ describe('ErrorBoundary: custom fallback prop branch', () => {
 
     const customFallback = createElement('div', { 'data-testid': 'custom-fallback' }, 'custom');
     const { container, unmount } = await mountClient(
-      // biome-ignore lint/suspicious/noExplicitAny: children:ReactNode required by prop type, test-only
-      createElement(ErroredBoundary, { fallback: customFallback } as any, createElement('span')),
+      createElement(
+        ErroredBoundary,
+        { fallback: customFallback } as ComponentProps<typeof ErroredBoundary>,
+        createElement('span'),
+      ),
     );
 
     expect(container.querySelector('[data-testid="custom-fallback"]')).not.toBeNull();
