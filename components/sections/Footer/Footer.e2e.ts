@@ -8,6 +8,7 @@ import { expect, test } from '../../../tests/e2e/_helpers/test';
 const ONE_COMMAND = '1';
 const DOCUMENT_SENTINEL = '__footerRebootSentinel';
 const SECTIONS_SEEN_TIMEOUT_MS = 90_000;
+const ACTIVE_UPTIME = /^(?!00:00:00$)\d{2,}:\d{2}:\d{2}$/;
 const READING_BAND_MARGIN = 0.4;
 const OBSERVER_DELIVERY_FRAMES = 2;
 const SCROLL_ATTEMPTS = 5;
@@ -344,14 +345,14 @@ test.describe('Footer', () => {
     }
   });
 
-  test('sections seen reaches every section after scrolling the page, even sections taller than the screen', async ({
-    browser,
-  }) => {
-    test.setTimeout(SECTIONS_SEEN_TIMEOUT_MS);
-    for (const [width, height, isMobile] of [
-      [WIDTH.PHONE, 844, true],
-      [WIDTH.DESKTOP, 800, false],
-    ] as const) {
+  for (const [width, height, isMobile] of [
+    [WIDTH.PHONE, 844, true],
+    [WIDTH.DESKTOP, 800, false],
+  ] as const) {
+    test(`sections seen reaches every section after scrolling, even sections taller than the screen, at ${width}px`, async ({
+      browser,
+    }) => {
+      test.setTimeout(SECTIONS_SEEN_TIMEOUT_MS);
       await withContext(
         browser,
         {
@@ -362,6 +363,10 @@ test.describe('Footer', () => {
         async (context) => {
           const page = await context.newPage();
           await page.goto('/');
+          await expect(
+            page.locator('[data-sess="uptime"]'),
+            'the footer session uptime advances after its client effect starts',
+          ).toHaveText(ACTIVE_UPTIME, { timeout: SECTIONS_SEEN_TIMEOUT_MS });
           await expect(
             page.locator('[data-sess="seen"]'),
             'the counter observes the hero before the first scroll, so it must be live',
@@ -411,8 +416,8 @@ test.describe('Footer', () => {
           ).toHaveText(String(footerSectionIds.length));
         },
       );
-    }
-  });
+    });
+  }
 
   test('tree links keep 44px touch targets under a coarse pointer', async ({ browser }) => {
     await withContext(

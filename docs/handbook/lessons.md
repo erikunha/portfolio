@@ -91,6 +91,8 @@ The prompt for a manual or agent review that applies these rules to a diff is `d
     nothing asserts on is not taken.
 33. A scroll loop paced by `waitForTimeout` outruns an IntersectionObserver, which delivers once per
     frame. Bring each target into the observer's band, wait for frames, and check the band geometrically.
+    Give each footer counter viewport its own test and deadline. Before checking the initial section
+    count, wait for the same client component to advance the footer uptime.
 34. `page.goto` resolves at `load`, before React swaps a streamed Suspense boundary in. A spec that
     measures or counts anything under `#sec-live-metrics`, `#sec-live-perf`, the `/links` feed or the
     topbar locale switch navigates with `gotoSettled` (`tests/e2e/_helpers/streamed.ts`). Read a box
