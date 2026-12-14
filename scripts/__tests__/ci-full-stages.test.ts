@@ -500,3 +500,32 @@ describe('linux stages', () => {
     expect(component.trimEnd().endsWith('--output=/results')).toBe(true);
   });
 });
+
+describe('the contact-redis stage', () => {
+  const redis = stage('contact-redis');
+  const command = redis.command(CTX);
+
+  it('mirrors the contact-redis job and needs Docker', () => {
+    expect(redis.jobs).toEqual(['contact-redis']);
+    expect(redis.mirrors).toEqual(['pnpm test:redis']);
+    expect(redis.requires).toBe('docker');
+  });
+
+  it('is no longer declared not-run', () => {
+    expect(NOT_RUN.map((entry) => entry.id)).not.toContain('contact-redis');
+  });
+
+  it('starts a disposable redis:7-alpine bound to loopback only and tracks the container', () => {
+    expect(command.file).toBe('sh');
+    expect(command.args).toContain('redis:7-alpine');
+    expect(command.args).toContain('127.0.0.1');
+    expect(command.container?.name).toBe(command.args[3]);
+    expect(command.container?.label).toBe(command.args[4]);
+  });
+
+  it('points REDIS_TEST_URL at the mapped loopback port and runs pnpm test:redis', () => {
+    const script = command.args[1] ?? '';
+    expect(script).toContain('--publish "$host::$port"');
+    expect(script).toContain('REDIS_TEST_URL="redis://$host:$mapped" pnpm test:redis');
+  });
+});
