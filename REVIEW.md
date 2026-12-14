@@ -80,7 +80,7 @@ posting a finding that came from a worker.
 | Rendering and caching   | Is the route static, PPR or dynamic, and which cache owns it (Full Route, Data, Router, CDN, Redis)?                                              |
 | Content and schema      | Is the copy in `content/*.ts`, validated, in both locales? Do identity and metric claims agree across home, CV, `llms.txt`, `agent.json` and the ask prompt? Does client-reachable content stay zod-free? |
 | Design and responsive   | Does the render match the approved design at 390 and 1280? Overflow, clipping or unreachable controls at 320, 390, 768, 1024 and 1280?            |
-| Design-system pages     | Do `/design-system/**` pages and component docs still describe the component? Did a design-system baseline (darwin only) move? |
+| Design-system pages     | Do `/design-system/**` pages and component docs still describe the component? Did a design-system baseline (darwin and linux) move? |
 | Tokens and CSS          | Raw hex, a token class that does not exist (Tailwind v4 fails silently), `outline: none` on `:focus`, radius above 2px, text under 13px from 768px up. |
 | Motion                  | Is every animation off under `body[data-motion="reduce"]`, with no rule reading the operating system preference? Are CRT effects decorative only? |
 | Accessibility           | Names, roles, focus order, 44px targets, live regions, dialog trap and focus return, single-key shortcuts scoped to focus (WCAG 2.1.4).           |

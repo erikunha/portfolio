@@ -62,7 +62,7 @@ Stages, in order:
 5. a11y.
 6. Functional e2e, one project at a time, two workers.
 7. Visual on chromium, then chromium-mobile, with no Argos upload.
-8. design-system-components on chromium.
+8. local-components-spec on chromium, with this machine's baselines and no CI switch.
 9. Lighthouse desktop, then mobile, with the report written to disk.
 10. With `--linux` only: the Linux e2e stages for webkit-desktop, webkit-mobile, their two `-components` projects and chromium.
     `--linux=all` adds chromium-mobile and its two `-components` projects, so the stages cover the eight projects of the `e2e-functional` matrix (`LINUX_PROJECTS` and `LINUX_ALL_ONLY_PROJECTS`).
@@ -92,7 +92,7 @@ With neither runner, each is reported not-run with the installed version, the pi
 
 Playwright stages run with `CI=true` (retries, `failOnFlakyTests` and `forbidOnly` as in CI) and `--workers=2`, against `E2E_BASE_URL` set to the served port.
 Each webkit project runs once instead of as two shards.
-The design-system components spec, which CI ignores because it has macOS baselines only, runs in its own stage without `CI`.
+The design-system components spec runs inside both visual stages with the job's `E2E_DS_COMPONENTS_VISUAL`, and once more in its own stage without `CI`, which compares this machine's baselines.
 Lighthouse runs from a copy of the two `lighthouserc` files whose urls point at the served port and whose upload target is the work directory, so nothing goes to public storage.
 
 A Linux stage is one `docker run` of `mcr.microsoft.com/playwright:v<version>-noble`, with the version read from the `@playwright/test` entry of `pnpm-lock.yaml` and no `--platform`, so an arm64 host runs the arm64 image natively.
@@ -137,7 +137,7 @@ Every key named in a `.env*.local` file (names only) is blanked, so the app cann
 
   | Project | Device | Specs it runs |
   | --- | --- | --- |
-  | `chromium` | Desktop Chrome, 1280x720 | every spec under `tests/` (a11y, e2e, visual); CI ignores `design-system-components.spec.ts` |
+  | `chromium` | Desktop Chrome, 1280x720 | every spec under `tests/` (a11y, e2e, visual); in CI `e2e-functional` ignores `design-system-components.spec.ts` and `e2e-visual-chromium` runs it (`E2E_DS_COMPONENTS_VISUAL`) |
   | `chromium-mobile` | iPhone SE profile on Chromium | tests tagged `@cross-browser`, plus the `@mobile-visual` tests of `tests/visual/visual.spec.ts` |
   | `webkit-desktop` | Desktop Safari, 1280x720 | tests tagged `@cross-browser` |
   | `webkit-mobile` | iPhone 14 | tests tagged `@cross-browser` |
@@ -188,9 +188,10 @@ Every key named in a `.env*.local` file (names only) is blanked, so the app cann
   Baselines live in `tests/visual/visual.spec.ts-snapshots/`, one `darwin` and one `linux` file per capture.
   `argosScreenshot` sends each section capture (not the four route pages) to Argos through `captureForArgos`, which applies the baseline's volatile mask, CSS pixel scale and decorative-canvas stylesheet.
   On a pull request the job first waits, up to 20 minutes, for the visual jobs of the `main` run at the merge base (`scripts/ci/wait-argos-reference.ts`), because Argos compares a build against the build of the merge base.
-  `tests/e2e/design-system-components.spec.ts` keeps its own darwin-only baselines, and CI ignores it.
+  `tests/e2e/design-system-components.spec.ts` runs in the same job on `chromium` with `E2E_DS_COMPONENTS_VISUAL` set (`playwright.config.ts` ignores it in CI otherwise, so `e2e-functional` does not compare pixels), and keeps one `darwin` and one `linux` baseline per component in `tests/e2e/design-system-components.spec.ts-snapshots/`.
+  In CI a missing baseline fails the test instead of being written.
   A color, layout or typography change requires regenerated baselines (see the `visual-baseline-regen` skill).
-  The `update_visual_baselines` input of the manual `ci.yml` run regenerates the Linux ones as an artifact.
+  The `update_visual_baselines` input of the manual `ci.yml` run regenerates the Linux ones of both specs as artifacts (`visual-baselines-<project>` and `ds-components-baselines-chromium`).
 - **AI eval (`pnpm ask:eval`):** calibration, corpus, then gate, for `/api/ask` ([06](./06-ai-development.md#evaluation-tools)).
   In CI it runs on request, once per LLM content.
   The `AI Eval` check in `ai-eval.yml` runs it for an open pull request that carries the `ai-eval` label and whose diff touches the LLM path.
@@ -230,7 +231,7 @@ Each job is described below. Every always-run job and every job the run requires
 | `performance-mobile` | push, or PR with `app` | Chromium install, preview server, `pnpm lhci:mobile` (`lhci-mobile` context), then the axe scan |
 | `performance` | push, or PR with `app` | aggregator: fails unless both legs succeeded, and runs no repository code. It keeps the `performance` identifier, so a status or doc that names it still resolves |
 | `e2e-functional` | push, or PR with `app` | the eight-project matrix, WebKit in two shards, described under Testing |
-| `e2e-visual-chromium` | push, or PR with `ui` | `tests/visual/visual.spec.ts` on `chromium` and `chromium-mobile`; the manual run with `update_visual_baselines` regenerates and uploads baselines instead |
+| `e2e-visual-chromium` | push, or PR with `ui` | `tests/visual/visual.spec.ts` and `tests/e2e/design-system-components.spec.ts` on `chromium` and `chromium-mobile` (the second spec runs on `chromium` only); the manual run with `update_visual_baselines` regenerates and uploads baselines instead |
 | `contact-redis` | push, or PR with `contact` | starts a `redis:7-alpine` service and runs `pnpm test:redis`, which drives the contact outbox Lua through the real Upstash client against it |
 | `semgrep` | always | fixture self-test, the false-positive baseline and the findings baseline block; the scan uploads SARIF whether or not it blocks |
 | `gitleaks` | always | checksum-verified pinned binary, fixture self-test, history scan |

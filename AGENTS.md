@@ -144,7 +144,7 @@ A review of a diff follows `REVIEW.md` and runs every matching repository skill.
   Only an emergency revert uses `--no-verify`.
 - A feature too big for one PR gets an integration branch `feat/<feature>` and sub-PRs from `feat/<feature>-<part>` into it; the final PR to `main` notes it was reviewed incrementally.
 - No PR until tests, perf gates and baselines have run on a locked design. Fill every section of `.github/pull_request_template.md`; never write a body from scratch.
-- A change that moves a screenshot baseline regenerates it in the same PR: `tests/visual/visual.spec.ts` baselines on darwin and linux, `tests/e2e/design-system-components.spec.ts` baselines on darwin only.
+- A change that moves a screenshot baseline regenerates it in the same PR: `tests/visual/visual.spec.ts` and `tests/e2e/design-system-components.spec.ts` baselines on darwin and linux. The `e2e-visual-chromium` job compares both on Linux, and `__tests__/meta/snapshot-orphans.test.ts` fails when a components capture lacks either file.
   The `visual-baseline-regen` skill holds the procedure.
   Any color, layout, typography or spacing change counts.
 - The visual comparison aligns the render with the baseline band by band before it counts pixels. A section that moves is a baseline to regenerate, not a tolerance to widen.
