@@ -1,9 +1,22 @@
 import { type ComponentType, createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import Home from '@/app/(en)/page';
+import { DesktopTopbar } from '@/components/responsive/DesktopTopbar/DesktopTopbar.client';
 import { SectionNavigationProvider } from '@/components/responsive/SectionNavigation';
+import { About } from '@/components/sections/About';
+import { ContactSection } from '@/components/sections/ContactSection/ContactSection';
+import { CredentialsSection } from '@/components/sections/CredentialsSection/CredentialsSection';
+import { GitLogSection } from '@/components/sections/GitLogSection';
+import { HottestTakesSection } from '@/components/sections/HottestTakesSection/HottestTakesSection';
+import { ShellSection } from '@/components/sections/ShellSection/ShellSection';
+import { UnknownsSection } from '@/components/sections/UnknownsSection';
+import { aboutContent } from '@/content/about';
+import { careerCredentials, credentials } from '@/content/credentials';
+import { homeTakes } from '@/content/hottest-takes';
 import { siteNavChrome } from '@/content/navigation';
 import { SITE_LOCALE, type SiteLocale } from '@/content/site-locale';
+import { unknowns } from '@/content/unknowns';
 import { installMatchMedia } from './helpers/match-media';
 import { type MountedClient, mountClient } from './helpers/render';
 
@@ -22,13 +35,14 @@ vi.mock('@/components/client/ContactTimezone', async (importOriginal) => ({
   ContactTimezoneLazy: () => null,
 }));
 
-vi.mock('@/components/client/InteractiveShell', () => ({
-  InteractiveShellLazy: () => null,
-}));
+const { SHELL_ISLAND_STUB_ID } = vi.hoisted(() => ({ SHELL_ISLAND_STUB_ID: 'shell-island-stub' }));
 
-// The first test to import `@/app/(en)/page` pays the whole home-page module
-// transform; the default 5s budget loses the race on a loaded machine.
-const HOME_PAGE_IMPORT_TIMEOUT_MS = 20_000;
+vi.mock('@/components/client/InteractiveShell/InteractiveShellLazy', async () => {
+  const { createElement: element } = await import('react');
+  return {
+    InteractiveShellLazy: () => element('div', { 'data-testid': SHELL_ISLAND_STUB_ID }),
+  };
+});
 
 describe('About', () => {
   let mounted: MountedClient;
@@ -38,8 +52,6 @@ describe('About', () => {
   });
 
   it('renders the merged panels without standalone section wrappers', async () => {
-    const { About } = await import('@/components/sections/About');
-    const { aboutContent } = await import('@/content/about');
     mounted = await mountClient(createElement(About, { locale: SITE_LOCALE.en }));
     const container = mounted.container;
 
@@ -67,26 +79,17 @@ describe('Home page', () => {
     vi.unstubAllGlobals();
   });
 
-  it(
-    'renders exactly one h1 element',
-    async () => {
-      installMatchMedia(false);
-      const { default: Home } = await import('@/app/(en)/page');
-      const doc = new DOMParser().parseFromString(
-        renderToStaticMarkup(createElement(Home)),
-        'text/html',
-      );
-      expect(doc.querySelectorAll('h1')).toHaveLength(1);
-    },
-    HOME_PAGE_IMPORT_TIMEOUT_MS,
-  );
+  it('renders exactly one h1 element', async () => {
+    installMatchMedia(false);
+    const doc = new DOMParser().parseFromString(
+      renderToStaticMarkup(createElement(Home)),
+      'text/html',
+    );
+    expect(doc.querySelectorAll('h1')).toHaveLength(1);
+  });
 
   it('resolves every in-page topbar link to a rendered section id', async () => {
     installMatchMedia(false);
-    const { default: Home } = await import('@/app/(en)/page');
-    const { DesktopTopbar } = await import(
-      '@/components/responsive/DesktopTopbar/DesktopTopbar.client'
-    );
     const page = new DOMParser().parseFromString(
       renderToStaticMarkup(createElement(Home)),
       'text/html',
@@ -121,7 +124,6 @@ describe('ContactSection', () => {
   });
 
   async function render(props: { defer?: boolean } = {}) {
-    const { ContactSection } = await import('@/components/sections/ContactSection/ContactSection');
     mounted = await mountClient(
       createElement(ContactSection as ComponentType<{ locale: SiteLocale; defer?: boolean }>, {
         locale: SITE_LOCALE.en,
@@ -151,16 +153,12 @@ describe('CredentialsSection', () => {
   });
 
   async function render() {
-    const { CredentialsSection } = await import(
-      '@/components/sections/CredentialsSection/CredentialsSection'
-    );
     mounted = await mountClient(createElement(CredentialsSection, { locale: SITE_LOCALE.en }));
     return mounted.container;
   }
 
   it('renders named certification, education and community groups under Career', async () => {
     const container = await render();
-    const { careerCredentials } = await import('@/content/credentials');
     const groups = [...container.querySelectorAll('[role="group"]')];
     const headings = [...container.querySelectorAll('h3')];
     const expectedGroups = [
@@ -180,12 +178,10 @@ describe('CredentialsSection', () => {
 
   it('renders at least one credential row', async () => {
     const container = await render();
-    const { credentials } = await import('@/content/credentials');
     expect(container.textContent).toContain(firstOf(credentials).label);
   });
 
   it('inherits deferral from Career while retaining credential and community anchors', async () => {
-    const { GitLogSection } = await import('@/components/sections/GitLogSection');
     const container = document.createElement('div');
     container.innerHTML = renderToStaticMarkup(<GitLogSection locale={SITE_LOCALE.en} defer />);
     const career = container.querySelector('#sec-git-log');
@@ -208,9 +204,6 @@ describe('HottestTakesSection', () => {
   });
 
   async function render(props: { defer?: boolean } = {}) {
-    const { HottestTakesSection } = await import(
-      '@/components/sections/HottestTakesSection/HottestTakesSection'
-    );
     mounted = await mountClient(
       createElement(HottestTakesSection as ComponentType<{ locale: SiteLocale; defer?: boolean }>, {
         locale: SITE_LOCALE.en,
@@ -234,7 +227,6 @@ describe('HottestTakesSection', () => {
 
   it('renders five home take items', async () => {
     const container = await render();
-    const { homeTakes } = await import('@/content/hottest-takes');
     expect(container.querySelectorAll('[data-testid="hottest-takes-list"] > li')).toHaveLength(5);
     expect(container.textContent).toContain(firstOf(homeTakes(SITE_LOCALE.en)).thesis);
   });
@@ -253,7 +245,6 @@ describe('ShellSection', () => {
   });
 
   async function render() {
-    const { ShellSection } = await import('@/components/sections/ShellSection/ShellSection');
     mounted = await mountClient(createElement(ShellSection, { locale: SITE_LOCALE.en }));
     return mounted.container;
   }
@@ -264,9 +255,10 @@ describe('ShellSection', () => {
     expect(heading?.textContent).toContain('./EXEC INTERACTIVE_SHELL');
   });
 
-  it('renders without throwing', async () => {
+  it('mounts the stubbed shell island, so no lazy import is left pending', async () => {
     const container = await render();
-    expect(container).not.toBeNull();
+    expect(container.querySelector(`[data-testid="${SHELL_ISLAND_STUB_ID}"]`)).not.toBeNull();
+    expect(container.querySelector('[data-testid="shell-loading"]')).toBeNull();
   });
 });
 
@@ -278,8 +270,6 @@ describe('UnknownsSection', () => {
   });
 
   it('renders learning items under nested headings without a separate module', async () => {
-    const { UnknownsSection } = await import('@/components/sections/UnknownsSection');
-    const { unknowns } = await import('@/content/unknowns');
     mounted = await mountClient(createElement(UnknownsSection, { locale: SITE_LOCALE.en }));
     const { container } = mounted;
     expect(container.querySelector('h3')?.textContent).toContain(

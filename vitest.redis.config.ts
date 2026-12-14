@@ -15,5 +15,6 @@ export default defineConfig({
     globalSetup: ['./tests/redis/global-setup.ts'],
     fileParallelism: false,
     testTimeout: REDIS_TEST_TIMEOUT_MS,
+    hookTimeout: REDIS_TEST_TIMEOUT_MS,
   },
 });
