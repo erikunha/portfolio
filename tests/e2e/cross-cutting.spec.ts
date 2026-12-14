@@ -4,7 +4,7 @@ import { withContext } from './_helpers/manual-context';
 import { installMockBackend } from './_helpers/mock-backend';
 import { freezeMotion } from './_helpers/motion';
 import { gotoSettled } from './_helpers/streamed';
-import { expect, type Page, type TestInfo, test } from './_helpers/test';
+import { expect, type Page, test } from './_helpers/test';
 
 const SHELL_INPUT = '[aria-label="shell command"]';
 const KEYSTROKE_COMMIT_BUDGET_MS = 50;
@@ -18,13 +18,6 @@ type LongTaskWindow = Window & {
   __longTaskObserver: PerformanceObserver;
 };
 
-function skipInpOnWebkit(testInfo: TestInfo) {
-  test.skip(
-    testInfo.project.name.startsWith('webkit-'),
-    'INP is Chrome-only; webkit input-event dispatch is too slow under emulation to assert <50ms',
-  );
-}
-
 async function openHydratedShell(page: Page) {
   await installMockBackend(page, { log: 'accept', forget: 'happy' });
   await gotoSettled(page, '/');
@@ -36,18 +29,30 @@ async function expectKeystrokeStaysResponsive(page: Page) {
   const input = page.locator(SHELL_INPUT);
   await input.focus();
   await expect(input).toHaveValue('');
+  // requestIdleCallback is missing from WebKit, which settles on two frames instead.
   await page.evaluate(
-    (timeout) => new Promise<void>((resolve) => requestIdleCallback(() => resolve(), { timeout })),
+    (timeout) =>
+      new Promise<void>((resolve) => {
+        if ('requestIdleCallback' in window) {
+          requestIdleCallback(() => resolve(), { timeout });
+          return;
+        }
+        requestAnimationFrame(() => requestAnimationFrame(() => resolve()));
+      }),
     IDLE_TIMEOUT_MS,
   );
 
-  await page.evaluate(() => {
+  // The Long Tasks API is Chromium only. Elsewhere the dispatch budget below is the whole guard:
+  // it reads the same main-thread cost from the synchronous commit, with no observer.
+  const observesLongTasks = await page.evaluate(() => {
+    if (!PerformanceObserver.supportedEntryTypes.includes('longtask')) return false;
     const scoped = window as unknown as LongTaskWindow;
     scoped.__longTasks = [];
     scoped.__longTaskObserver = new PerformanceObserver((list) => {
       scoped.__longTasks.push(...list.getEntries());
     });
     scoped.__longTaskObserver.observe({ type: 'longtask' });
+    return true;
   });
 
   const samples = await page.evaluate(
@@ -82,6 +87,7 @@ async function expectKeystrokeStaysResponsive(page: Page) {
 
   await expect(input).toHaveValue('e');
 
+  if (!observesLongTasks) return;
   const longTasks = await page.evaluate(() => {
     const scoped = window as unknown as LongTaskWindow;
     return [...scoped.__longTasks, ...scoped.__longTaskObserver.takeRecords()].map((task) =>
@@ -279,16 +285,12 @@ test.describe('cross-cutting', { tag: '@cross-browser' }, () => {
 
   test('4: shell input INP guard: keystroke commits <50ms with no long task >100ms', async ({
     page,
-  }, testInfo) => {
-    skipInpOnWebkit(testInfo);
+  }) => {
     await openHydratedShell(page);
     await expectKeystrokeStaysResponsive(page);
   });
 
-  test('4b: a long task that ended before the keystroke is not charged to it', async ({
-    page,
-  }, testInfo) => {
-    skipInpOnWebkit(testInfo);
+  test('4b: a long task that ended before the keystroke is not charged to it', async ({ page }) => {
     await openHydratedShell(page);
     await page.evaluate((blockMs) => {
       const end = performance.now() + blockMs;
@@ -303,8 +305,8 @@ test.describe('cross-cutting', { tag: '@cross-browser' }, () => {
     page,
   }, testInfo) => {
     test.skip(
-      testInfo.project.name.startsWith('webkit-') || testInfo.project.name.includes('mobile'),
-      'INP is Chrome-only; motion toggle button is desktop-only (display:none on mobile)',
+      testInfo.project.name.includes('mobile'),
+      'the motion toggle button is display:none on mobile projects, so there is no control to click',
     );
 
     await installMockBackend(page, { log: 'accept', forget: 'happy' });
