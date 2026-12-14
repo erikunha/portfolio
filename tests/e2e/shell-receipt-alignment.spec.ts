@@ -19,13 +19,18 @@ async function answerOnce(page: Page): Promise<void> {
   );
 }
 
-async function centerOf(page: Page, selector: string): Promise<number> {
+async function firstLineCenterOf(page: Page, selector: string): Promise<number> {
   return page
     .locator(selector)
     .first()
     .evaluate((element) => {
-      const box = element.getBoundingClientRect();
-      return box.top + box.height / 2;
+      const walker = document.createTreeWalker(element, NodeFilter.SHOW_TEXT);
+      let text = walker.nextNode();
+      while (text && text.textContent?.trim() === '') text = walker.nextNode();
+      const range = document.createRange();
+      range.selectNodeContents(text ?? element);
+      const firstLine = range.getClientRects()[0] ?? element.getBoundingClientRect();
+      return firstLine.top + firstLine.height / 2;
     });
 }
 
@@ -42,14 +47,14 @@ for (const width of WIDE_WIDTHS) {
     await expect(receipt).toBeVisible();
 
     const label = `${SHELL_SELECTOR.receipt} [data-testid="shell-receipt-primary"] .shell-label-stack > span[data-current]`;
-    const labelCenter = await centerOf(page, label);
+    const labelCenter = await firstLineCenterOf(page, label);
     for (const part of [
       '.shell-receipt-title',
       '.shell-receipt-id',
       '.shell-receipt-count',
       '.shell-receipt-retention',
     ]) {
-      const partCenter = await centerOf(page, `${SHELL_SELECTOR.receipt} ${part}`);
+      const partCenter = await firstLineCenterOf(page, `${SHELL_SELECTOR.receipt} ${part}`);
       expect(
         Math.abs(partCenter - labelCenter),
         `${part} sits on the same line as the copy id label`,
