@@ -428,6 +428,7 @@ The contact form requires JavaScript: it sends with a client `fetch` to `POST /a
   `lib/contact/outbox.ts` owns the record writes.
   `enqueueContact` is one `EVAL` that refuses an id whose message is not stored and checks the 200 cap, so two writers cannot both take the last slot.
   `lib/contact/outbox.redis.test.ts` runs the scripts against a real Redis 7 (`pnpm test:redis`, the `contact-redis` CI job).
+  `lib/contact/contact-store.contract.ts` is one storage contract that runs against the in-memory store (`contact-store.fake.test.ts`) and a real Redis 7 (`contact-store.redis.test.ts`).
 - One send, two client entries: the live `onSubmit` path and a React form `action` that replays a click made before hydration. `pendingRef` refuses a second send while one is in flight.
 
 ### Retry
