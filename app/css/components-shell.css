@@ -621,9 +621,10 @@
       grid-template-columns: auto auto minmax(0, 1fr) auto auto;
       grid-template-areas:
         "title id count retention actions"
-        "message message message message actions"
-        "hint hint hint hint actions"
-        "progress progress progress progress actions";
+        "message message message message message"
+        "hint hint hint hint hint"
+        "progress progress progress progress progress";
+      align-items: baseline;
     }
 
     .shell-receipt:not([data-state="confirm"]) .shell-receipt-head {
