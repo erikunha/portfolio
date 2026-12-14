@@ -172,11 +172,10 @@ async function fetchScoresOnce(
     headers: { Referer: `${social.site}/`, [GOOGLE_API_KEY_HEADER]: apiKey },
   });
   if (!res.ok) {
-    let body = '(unreadable)';
-    try {
-      body = (await res.text()).slice(0, 500);
-      // biome-ignore lint/suspicious/noEmptyBlockStatements: intentional no-op
-    } catch {}
+    const body = await res
+      .text()
+      .then((text) => text.slice(0, 500))
+      .catch(() => '(unreadable)');
     throw new PsiHttpError(
       res.status,
       `PSI API returned ${res.status} for strategy=${strategy}: ${body}`,
