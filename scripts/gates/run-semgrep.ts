@@ -1,17 +1,7 @@
 import { spawnSync } from 'node:child_process';
 import { isMain } from '../lib/is-main.ts';
-import { semgrepBin, VENDORED_CONFIG } from '../lib/semgrep.ts';
+import { configArgs, SCAN_PATHS, semgrepBin } from '../lib/semgrep.ts';
 
-const DEFAULT_PATHS = [
-  'app',
-  'lib',
-  'components',
-  'scripts',
-  'instrumentation.ts',
-  'next.config.ts',
-  '.github/workflows',
-];
-const REGISTRY_CONFIGS = ['p/typescript', 'p/react', 'p/nextjs', 'p/github-actions'];
 const SEMGREP_INSTALL_HINT = 'pip install semgrep==1.189.0';
 const TAG = '[run-semgrep]';
 const EXIT_INFRA = 2;
@@ -36,7 +26,7 @@ function parseArgs(argv: string[]): Args {
     } else if (arg === '--error') args.error = true;
     else args.paths.push(arg);
   }
-  if (args.paths.length === 0) args.paths = DEFAULT_PATHS;
+  if (args.paths.length === 0) args.paths = [...SCAN_PATHS];
   return args;
 }
 
@@ -55,9 +45,7 @@ function main(): void {
 
   const cliArgs = [
     'scan',
-    '--config',
-    VENDORED_CONFIG,
-    ...REGISTRY_CONFIGS.flatMap((config) => ['--config', config]),
+    ...configArgs(),
     ...(args.error ? ['--error'] : []),
     ...(args.sarif ? ['--sarif', '--output', args.sarif] : []),
     '--metrics',
