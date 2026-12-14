@@ -73,7 +73,7 @@ export function VuMeter({
         const setRef = (el: HTMLSpanElement | null) => {
           segmentRefs.current[i] = el;
         };
-        // biome-ignore lint/suspicious/noArrayIndexKey: positional segments, no stable id exists
+        // biome-ignore lint/suspicious/noArrayIndexKey: a fixed-length row of identical spans that never reorders, so the index is their only identity
         return <span key={i} ref={setRef} className={cls} />;
       })}
     </div>

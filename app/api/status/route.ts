@@ -1,7 +1,7 @@
 import { connection, type NextRequest } from 'next/server';
 import { commitSha } from '@/lib/env-build';
 import { HTTP_STATUS } from '@/lib/http-status';
-import type { Strategy } from '@/lib/lighthouse-scores';
+import { lighthouseScoresKey, type Strategy } from '@/lib/lighthouse-scores';
 import { log } from '@/lib/log';
 import { getHealthzLimit } from '@/lib/rate-limit';
 import { getRedis } from '@/lib/redis';
@@ -13,7 +13,6 @@ const PSI_LAST_RUN_KEY = 'meta:psi-last-run';
 const PSI_STALE_MS = 25 * 60 * 60 * 1000;
 const PSI_CACHE_TTL_MS = 5_000;
 const PSI_STRATEGIES: readonly Strategy[] = ['desktop', 'mobile'];
-const PSI_SCORE_KEY = (strategy: Strategy) => `lh:scores:${strategy}`;
 const PSI_SCORE_FIELDS = ['performance', 'accessibility', 'bestPractices', 'seo'] as const;
 
 type StoredScores = Record<Strategy, unknown>;
@@ -30,7 +29,7 @@ async function readPsi(now: number): Promise<PsiRead> {
     Promise.all(
       PSI_STRATEGIES.map(
         async (strategy) =>
-          [strategy, await getRedis().get<unknown>(PSI_SCORE_KEY(strategy))] as const,
+          [strategy, await getRedis().get<unknown>(lighthouseScoresKey(strategy))] as const,
       ),
     ),
   ]);

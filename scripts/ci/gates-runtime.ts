@@ -30,29 +30,27 @@ const gateChildren: ChildProcess[] = [];
 let exitCode = 0;
 let advisoryFailed = false;
 
+function terminate(child: ChildProcess): void {
+  try {
+    child.kill('SIGTERM');
+    // biome-ignore lint/suspicious/noEmptyBlockStatements: a child that already exited makes kill throw, and cleanup has nothing left to stop
+  } catch {}
+}
+
 function cleanup() {
   for (const child of gateChildren.splice(0)) {
     if (child.pid != null) {
       try {
         process.kill(-child.pid, 'SIGTERM');
       } catch {
-        try {
-          child.kill('SIGTERM');
-          // biome-ignore lint/suspicious/noEmptyBlockStatements: intentional no-op
-        } catch {}
+        terminate(child);
       }
     } else {
-      try {
-        child.kill('SIGTERM');
-        // biome-ignore lint/suspicious/noEmptyBlockStatements: intentional no-op
-      } catch {}
+      terminate(child);
     }
   }
   if (server) {
-    try {
-      server.kill('SIGTERM');
-      // biome-ignore lint/suspicious/noEmptyBlockStatements: intentional no-op
-    } catch {}
+    terminate(server);
     server = null;
   }
 }
