@@ -100,6 +100,6 @@ Both disable the INP assertion; the only INP guard is the shell keystroke check 
 The home and design-system performance gates therefore do not establish latency or visual performance on every route.
 Use the functional tests and route-specific measurements for those claims.
 Screenshot baselines exist for the home sections and for `/cv`, `/summary`, `/links/en` and the `/pt` hero in `tests/visual/visual.spec.ts` (darwin and linux).
-The design-system component screenshots in `tests/e2e/design-system-components.spec.ts` are darwin-only and CI ignores them, so no CI job compares them.
+The design-system component screenshots in `tests/e2e/design-system-components.spec.ts` have darwin and linux baselines, and the `e2e-visual-chromium` job compares the linux ones.
 
 For component boundaries, read [04-components-and-state.md](./04-components-and-state.md). For active checks and commands, read [07-workflows.md](./07-workflows.md).

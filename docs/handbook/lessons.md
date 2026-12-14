@@ -19,7 +19,7 @@ The prompt for a manual or agent review that applies these rules to a diff is `d
    (`locator('canvas')`, counts over `document`) to the element they guard. Check: the specs pass on the production build.
 4. A layout, spacing, type or color change regenerates the darwin baselines of
    `tests/visual/visual.spec.ts` and `tests/e2e/design-system-components.spec.ts` in the same
-   change, and every regenerated PNG is read before it is committed. Linux baselines come from the
+   change, and every regenerated PNG is read before it is committed. Linux baselines of both specs come from the
    CI dispatch (`update_visual_baselines`). Check: `git status tests/visual` lists the PNGs.
 5. `--update-snapshots` keeps a baseline whose diff is under `maxDiffPixelRatio`, so a small fix can
    survive the regen unchanged. Force it only for the subject you changed:
