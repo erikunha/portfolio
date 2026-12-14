@@ -211,13 +211,13 @@ function ChannelMobile({ ch, copy }: { ch: DawMixerChannel; copy: DawMixerCopy }
       </div>
       <PluginChainMobile plugins={ch.plugins} channelId={ch.id} copy={copy} />
       <div className="flex flex-col gap-panel pt-panel border-t border-dashed border-[var(--color-signal-quiet)]">
-        <div className="flex items-center justify-between gap-3">
+        <div className="flex items-center justify-center gap-3">
           <div className="flex gap-panel-wide">
             <StaticKnob angleDeg={ch.knob1.angleDeg} label={ch.knob1.label} />
             <StaticKnob angleDeg={ch.knob2.angleDeg} label={ch.knob2.label} />
           </div>
         </div>
-        <div className="flex items-center justify-between gap-3">
+        <div className="flex items-center justify-center gap-3">
           <div className="flex gap-pip">
             {ch.buttons.map((btn) => (
               <div

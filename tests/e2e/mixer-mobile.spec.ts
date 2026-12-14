@@ -100,6 +100,63 @@ test(
   },
 );
 
+const CENTERED_PHONE_WIDTHS = [WIDTH.PHONE_NARROW, WIDTH.PHONE_COMPACT, WIDTH.PHONE] as const;
+const CENTERING_TOLERANCE_PX = 1;
+
+for (const width of CENTERED_PHONE_WIDTHS) {
+  test(
+    `the knob row and the button row of every phone channel card are centered at ${width}px`,
+    { tag: '@cross-browser' },
+    async ({ page }, testInfo) => {
+      test.skip(
+        !MOBILE_PROJECTS.includes(testInfo.project.name),
+        'the phone mixer shows only under a coarse pointer below the md breakpoint',
+      );
+      await installMockBackend(page, { log: 'accept', forget: 'happy' });
+      await page.setViewportSize({ width, height: VIEWPORT_HEIGHT });
+      await page.goto('/');
+      await page.locator(MOBILE_SELECTOR).scrollIntoViewIfNeeded();
+      const rows = await page.evaluate((mobileSelector) => {
+        const found: { card: string; kind: string; left: number; right: number }[] = [];
+        for (const card of document.querySelectorAll(
+          `${mobileSelector} [data-testid^="channel-mobile-"]`,
+        )) {
+          const probes = [
+            { kind: 'knobs', group: card.querySelector('.mx-dial')?.parentElement?.parentElement },
+            {
+              kind: 'buttons',
+              group: card.querySelector('.mx-toggle-on, .mx-toggle-off')?.parentElement,
+            },
+          ];
+          for (const { kind, group } of probes) {
+            const zone = group?.parentElement?.parentElement;
+            if (!group || !zone) continue;
+            const groupBox = group.getBoundingClientRect();
+            const zoneBox = zone.getBoundingClientRect();
+            found.push({
+              card: card.getAttribute('data-testid') ?? '',
+              kind,
+              left: groupBox.left - zoneBox.left,
+              right: zoneBox.right - groupBox.right,
+            });
+          }
+        }
+        return found;
+      }, MOBILE_SELECTOR);
+      expect(rows.length, 'a knob row and a button row for each of the three cards').toBe(
+        CHANNEL_IDS.length * 2,
+      );
+      for (const row of rows) {
+        expect(
+          Math.abs(row.left - row.right),
+          `${row.card} ${row.kind} row sits at ${row.left}px from the left and ${row.right}px from the right`,
+        ).toBeLessThanOrEqual(CENTERING_TOLERANCE_PX);
+        expect(row.left, `${row.card} ${row.kind} left gap`).toBeGreaterThan(0);
+      }
+    },
+  );
+}
+
 test('the desktop width shows the three-channel table with session and column headers and hides the cards', {
   tag: '@cross-browser',
 }, async ({ page }) => {
