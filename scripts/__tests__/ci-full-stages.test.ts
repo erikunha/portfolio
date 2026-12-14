@@ -1,6 +1,17 @@
-import { existsSync, readFileSync } from 'node:fs';
+import { spawnSync } from 'node:child_process';
+import {
+  accessSync,
+  constants,
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  rmSync,
+  writeFileSync,
+} from 'node:fs';
+import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it } from 'vitest';
 import config from '../../playwright.config';
 import {
   chainLeaves,
@@ -17,9 +28,13 @@ import {
   NOT_RUN,
   QUALITY_FAST_CI_ONLY_STEPS,
   SERVER,
+  type SemgrepProbe,
   STAGES,
   type Stage,
   type StageContext,
+  semgrepPlan,
+  semgrepStage,
+  semgrepWrapperScript,
   UNMIRRORED_CI_STEPS,
   WORKERS,
 } from '../ci/ci-full-stages';
@@ -527,5 +542,167 @@ describe('the contact-redis stage', () => {
     const script = command.args[1] ?? '';
     expect(script).toContain('--publish "$host::$port"');
     expect(script).toContain('REDIS_TEST_URL="redis://$host:$mapped" pnpm test:redis');
+  });
+});
+
+const SEMGREP_PIN_IN_CI = /semgrep==(\d+\.\d+\.\d+)/.exec(
+  readFileSync(join(ROOT, '.github/workflows/ci.yml'), 'utf8'),
+)?.[1] as string;
+const OLD_SEMGREP = '1.169.0';
+const SEMGREP_FIXTURE = 'scripts/gates/check-semgrep-fixture.ts';
+const SEMGREP_BASELINE = 'scripts/gates/measure-semgrep-fp.ts';
+const SUBPROCESS_TIMEOUT_MS = 30_000;
+
+const semgrepWorkDirs: string[] = [];
+
+afterEach(() => {
+  for (const dir of semgrepWorkDirs.splice(0)) rmSync(dir, { recursive: true, force: true });
+});
+
+const semgrepScratch = (): string => {
+  const dir = mkdtempSync(join(tmpdir(), 'ci-full-semgrep-'));
+  semgrepWorkDirs.push(dir);
+  return dir;
+};
+
+const probeWith = (installed: string | undefined, binaries: string[]): SemgrepProbe => ({
+  installed: () => installed,
+  pinned: () => SEMGREP_PIN_IN_CI,
+  has: (binary) => binaries.includes(binary),
+});
+
+describe('semgrepPlan: ci:full runs the pinned semgrep without depending on the global install', () => {
+  const has =
+    (...binaries: string[]) =>
+    (binary: string) =>
+      binaries.includes(binary);
+
+  it('uses the installed semgrep when it is the pinned version, with no runner needed', () => {
+    expect(semgrepPlan(SEMGREP_PIN_IN_CI, SEMGREP_PIN_IN_CI, has())).toEqual({
+      runner: 'installed',
+      pinned: SEMGREP_PIN_IN_CI,
+    });
+  });
+
+  it('runs the pin through uvx when the installed version differs', () => {
+    expect(semgrepPlan(OLD_SEMGREP, SEMGREP_PIN_IN_CI, has('uvx', 'pipx'))).toEqual({
+      runner: 'uvx',
+      pinned: SEMGREP_PIN_IN_CI,
+    });
+  });
+
+  it('runs the pin through uvx when semgrep is not installed at all', () => {
+    expect(semgrepPlan(undefined, SEMGREP_PIN_IN_CI, has('uvx'))).toEqual({
+      runner: 'uvx',
+      pinned: SEMGREP_PIN_IN_CI,
+    });
+  });
+
+  it('falls back to pipx when uvx is missing', () => {
+    expect(semgrepPlan(OLD_SEMGREP, SEMGREP_PIN_IN_CI, has('pipx'))).toEqual({
+      runner: 'pipx',
+      pinned: SEMGREP_PIN_IN_CI,
+    });
+  });
+
+  it('is not run, naming the installed version, the pin and both runners, when none exists', () => {
+    const { runner, problem } = semgrepPlan(OLD_SEMGREP, SEMGREP_PIN_IN_CI, has());
+    expect(runner).toBeUndefined();
+    expect(problem).toBe(
+      `semgrep ${OLD_SEMGREP} is installed but CI pins ${SEMGREP_PIN_IN_CI}; the blocking steps run only on the pinned version; neither uvx nor pipx is installed to run semgrep==${SEMGREP_PIN_IN_CI}`,
+    );
+  });
+
+  it('is not run when the pin cannot be read, whatever runner exists', () => {
+    expect(semgrepPlan(OLD_SEMGREP, undefined, has('uvx')).problem).toContain('pin');
+  });
+});
+
+describe('semgrepWrapperScript: the pinned version CI installs is the one the wrapper requests', () => {
+  it('asks uvx for the exact pin, ignoring the machine release cutoff, and forwards its arguments', () => {
+    const script = semgrepWrapperScript('uvx', SEMGREP_PIN_IN_CI);
+    expect(script).toContain(`--from semgrep==${SEMGREP_PIN_IN_CI} semgrep "$@"`);
+    expect(script).toContain('--exclude-newer');
+  });
+
+  it('asks pipx for the exact pin and forwards its arguments', () => {
+    expect(semgrepWrapperScript('pipx', SEMGREP_PIN_IN_CI)).toContain(
+      `pipx run --spec semgrep==${SEMGREP_PIN_IN_CI} semgrep "$@"`,
+    );
+  });
+});
+
+describe('the semgrep stages hand the runner to the gate scripts', () => {
+  const stages = (probe: SemgrepProbe): Stage[] => [
+    semgrepStage('semgrep-selftest', 'self-test', SEMGREP_FIXTURE, probe),
+    semgrepStage('semgrep-fp-baseline', 'baseline', SEMGREP_BASELINE, probe),
+  ];
+  const context = (workDir: string): StageContext => ({ ...CTX, workDir });
+
+  it('points SEMGREP_BIN at a wrapper in the work directory when a runner is needed', () => {
+    for (const candidate of stages(probeWith(OLD_SEMGREP, ['uvx']))) {
+      const workDir = semgrepScratch();
+      const ctx = context(workDir);
+      expect(candidate.unavailable?.(ctx)).toBeUndefined();
+      candidate.prepare?.(ctx);
+      const command = candidate.command(ctx);
+      expect(command.env).toEqual({ SEMGREP_BIN: join(workDir, 'semgrep-pinned') });
+      expect(() => accessSync(join(workDir, 'semgrep-pinned'), constants.X_OK)).not.toThrow();
+    }
+  });
+
+  it('leaves SEMGREP_BIN alone and writes no wrapper when the installed version is the pin', () => {
+    for (const candidate of stages(probeWith(SEMGREP_PIN_IN_CI, ['uvx']))) {
+      const workDir = semgrepScratch();
+      const ctx = context(workDir);
+      expect(candidate.unavailable?.(ctx)).toBeUndefined();
+      candidate.prepare?.(ctx);
+      expect(candidate.command(ctx).env).toBeUndefined();
+      expect(existsSync(join(workDir, 'semgrep-pinned'))).toBe(false);
+    }
+  });
+
+  it('is not run with the exact reason when neither runner exists', () => {
+    for (const candidate of stages(probeWith(OLD_SEMGREP, []))) {
+      expect(candidate.unavailable?.(context(semgrepScratch()))).toBe(
+        `semgrep ${OLD_SEMGREP} is installed but CI pins ${SEMGREP_PIN_IN_CI}; the blocking steps run only on the pinned version; neither uvx nor pipx is installed to run semgrep==${SEMGREP_PIN_IN_CI}`,
+      );
+    }
+  });
+
+  it(
+    'runs the wrapper through the runner with the pinned spec and the arguments the gate passes',
+    () => {
+      const workDir = semgrepScratch();
+      const bin = join(semgrepScratch(), 'bin');
+      mkdirSync(bin);
+      const log = join(workDir, 'runner-args.txt');
+      writeFileSync(join(bin, 'uvx'), `#!/bin/sh\nprintf '%s\\n' "$@" > '${log}'\n`, {
+        mode: 0o755,
+      });
+      const ctx = context(workDir);
+      const [selftest] = stages(probeWith(OLD_SEMGREP, ['uvx']));
+      selftest?.prepare?.(ctx);
+      const run = spawnSync(
+        join(workDir, 'semgrep-pinned'),
+        ['scan', '--config', '.semgrep', 'some/dir'],
+        { env: { NODE_ENV: 'test', PATH: `${bin}:/usr/bin:/bin` }, encoding: 'utf8' },
+      );
+      expect(run.status).toBe(0);
+      const args = readFileSync(log, 'utf8').trim().split('\n');
+      expect(args).toContain(`semgrep==${SEMGREP_PIN_IN_CI}`);
+      expect(args.slice(-4)).toEqual(['scan', '--config', '.semgrep', 'some/dir']);
+    },
+    SUBPROCESS_TIMEOUT_MS,
+  );
+});
+
+describe('the registered semgrep stages', () => {
+  it('no longer require a global semgrep binary, so the pinned runner can supply it', () => {
+    for (const id of ['semgrep-selftest', 'semgrep-fp-baseline']) {
+      const found = STAGES.find((candidate) => candidate.id === id);
+      expect(found?.requires).toBeUndefined();
+      expect(typeof found?.unavailable).toBe('function');
+    }
   });
 });

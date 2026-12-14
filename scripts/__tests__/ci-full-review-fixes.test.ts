@@ -285,15 +285,15 @@ describe('semgrep: the blocking steps of the job run when the install matches th
     expect(semgrepVersionProblem('1.185.0', undefined)).toContain('pin');
   });
 
-  it('runs the self-test and the false-positive baseline, each needing semgrep', () => {
+  it('runs the self-test and the false-positive baseline on the pinned semgrep', () => {
     expect(commandText(stage('semgrep-selftest').command(CTX))).toBe(
       'node scripts/gates/check-semgrep-fixture.ts',
     );
     expect(commandText(stage('semgrep-fp-baseline').command(CTX))).toBe(
       'node scripts/gates/measure-semgrep-fp.ts',
     );
-    expect(stage('semgrep-selftest').requires).toBe('semgrep');
-    expect(stage('semgrep-fp-baseline').requires).toBe('semgrep');
+    expect(stage('semgrep-selftest').requires).toBeUndefined();
+    expect(stage('semgrep-fp-baseline').requires).toBeUndefined();
   });
 
   it('reads the pin from ci.yml and reports a mismatch as the reason the stage is unavailable', {
@@ -302,7 +302,9 @@ describe('semgrep: the blocking steps of the job run when the install matches th
     const root = scratch();
     mkdirSync(join(root, '.github/workflows'), { recursive: true });
     writeFileSync(join(root, '.github/workflows/ci.yml'), 'run: pip install semgrep==0.0.1\n');
+    vi.stubEnv('PATH', scratch());
     const reason = stage('semgrep-selftest').unavailable?.({ ...CTX, root });
+    vi.unstubAllEnvs();
     expect(reason).toContain('0.0.1');
   });
 

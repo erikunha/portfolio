@@ -1,9 +1,7 @@
 import { type ChildProcess, spawn, spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import {
-  accessSync,
   closeSync,
-  constants,
   existsSync,
   lstatSync,
   mkdtempSync,
@@ -15,7 +13,7 @@ import {
   writeFileSync,
 } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { delimiter, join } from 'node:path';
+import { join } from 'node:path';
 import { gitText } from '../lib/git';
 import {
   DEFAULT_LINUX_SCOPE,
@@ -29,6 +27,7 @@ import {
   type ContainerSpec,
   DEFAULT_BASE,
   type Exclusion,
+  hasBinary,
   type ServerSpec,
   type Stage,
   type StageCommand,
@@ -500,17 +499,6 @@ function verifyBuild(root: string): void {
     buildId,
   });
   if (!check.valid) throw new Error(check.reason);
-}
-
-function hasBinary(name: string): boolean {
-  return (process.env.PATH ?? '').split(delimiter).some((dir) => {
-    try {
-      accessSync(join(dir, name), constants.X_OK);
-      return true;
-    } catch {
-      return false;
-    }
-  });
 }
 
 const sleep = (ms: number) => new Promise((resolveWait) => setTimeout(resolveWait, ms));

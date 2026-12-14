@@ -19,11 +19,6 @@ export const ALL_ROUTES: readonly DesignSystemRoute[] = DS_NAV_GROUPS.flatMap((g
   })),
 );
 
-export const PILOT_PATHS: readonly string[] = [
-  '/design-system/primitives/button',
-  '/design-system/foundations/colors',
-];
-
 export type PassiveRead = (page: Page, route: DesignSystemRoute) => Promise<string[]>;
 
 export const readHeadingAndTree: PassiveRead = async (page, { path, heading }) => {
