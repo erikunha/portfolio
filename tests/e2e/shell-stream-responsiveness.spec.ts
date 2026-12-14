@@ -168,7 +168,7 @@ for (const rate of CPU_RATES) {
   test(
     `typing and Escape stay responsive while an answer streams (CPU ${rate}x)`,
     {
-      tag: rate === UNTHROTTLED ? '@cross-browser' : [],
+      tag: '@cross-browser',
     },
     async ({ page, browserName }, testInfo) => {
       test.skip(

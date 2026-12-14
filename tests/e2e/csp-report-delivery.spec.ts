@@ -59,7 +59,7 @@ function selfSignedCertificate(directory: string): { key: Buffer; cert: Buffer; 
   };
 }
 
-test.describe('csp violation reports', () => {
+test.describe('csp violation reports', { tag: '@cross-browser' }, () => {
   test.skip(
     ({ browserName }) => browserName !== 'chromium',
     'the probe drives its own Chromium through the CDP call Network.enableReportingApi, which WebKit has no equivalent of; the report-uri test below holds delivery on WebKit',

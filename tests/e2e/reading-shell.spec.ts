@@ -2,6 +2,7 @@ import { READING_PATHS, readingViews } from '../../content/reading-views';
 import { SITE_LOCALE } from '../../content/site-locale';
 import { VIEWPORTS, WIDTH } from './_helpers/geometry';
 import { gotoSettled } from './_helpers/streamed';
+import { tabKey } from './_helpers/tab-key';
 import { expect, type Page, test } from './_helpers/test';
 
 const DESKTOP = { width: WIDTH.DESKTOP, height: 800 };
@@ -55,7 +56,7 @@ async function headerFingerprint(page: Page, selector: string) {
   });
 }
 
-test.describe('reading views share the home header', () => {
+test.describe('reading views share the home header', { tag: '@cross-browser' }, () => {
   for (const { path, home } of PAIRS) {
     test(`${path} renders the home topbar at 1280`, async ({ page }) => {
       await page.setViewportSize(DESKTOP);
@@ -116,9 +117,10 @@ test.describe('reading views share the home header', () => {
 
   test('the skip link is the first tab stop and moves focus to the main landmark', async ({
     page,
+    browserName,
   }) => {
     await gotoSettled(page, READING_PATHS.summary);
-    await page.keyboard.press('Tab');
+    await page.keyboard.press(tabKey(browserName));
     const skip = page.locator('a.skip-to-content');
     await expect(skip).toBeFocused();
     await page.keyboard.press('Enter');
@@ -151,9 +153,9 @@ test.describe('reading views share the home header', () => {
   }
 });
 
-test.describe('print hides the shell', () => {
+test.describe('print hides the shell', { tag: '@cross-browser' }, () => {
   for (const { path } of PAIRS) {
-    test(`${path} prints without the shell chrome`, { tag: '@cross-browser' }, async ({ page }) => {
+    test(`${path} prints without the shell chrome`, async ({ page }) => {
       await page.setViewportSize(DESKTOP);
       await gotoSettled(page, path);
       await expect(page.locator('body > canvas')).toHaveCount(1);

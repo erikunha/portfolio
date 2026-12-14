@@ -108,7 +108,7 @@ test.describe('csp report-only policy', { tag: '@cross-browser' }, () => {
   });
 });
 
-test.describe('csp report-only probe', () => {
+test.describe('csp report-only probe', { tag: '@cross-browser' }, () => {
   test.skip(
     ({ browserName }) => browserName !== 'chromium',
     'the probe drives its own Chromium through the CDP call Network.enableReportingApi, which WebKit has no equivalent of; the report-only policy test above holds the violation on WebKit',
