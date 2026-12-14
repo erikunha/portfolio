@@ -4,6 +4,7 @@ import { horizontalOverflow, WIDTH } from './_helpers/geometry';
 import { DOCK_MENU, waitForHydration } from './_helpers/hydration';
 import { freezeMotion } from './_helpers/motion';
 import { gotoSettled } from './_helpers/streamed';
+import { tabKey } from './_helpers/tab-key';
 import { expect, type Page, test } from './_helpers/test';
 
 const SMALL_PHONE = { width: WIDTH.PHONE_NARROW, height: 568 } as const;
@@ -17,6 +18,7 @@ const SCROLLED_PX = 400;
 const WHEEL_PX = 600;
 const SETTLE_MS = 150;
 const WEBKIT = 'webkit';
+const SCROLL_KEY = 'PageDown';
 
 async function openAt320(page: Page, locale: SiteLocale): Promise<void> {
   await page.setViewportSize(SMALL_PHONE);
@@ -121,7 +123,7 @@ for (const locale of Object.values(SITE_LOCALE)) {
     }) => {
       test.skip(
         browserName === WEBKIT && isMobile,
-        'Playwright does not support mouse.wheel in mobile WebKit, so the scroll lock cannot be measured by wheel there',
+        'Playwright does not implement mouse.wheel in mobile WebKit; the next test holds the same lock there with the keyboard',
       );
       const before = await openDrawerOnScrolledPage(page, locale);
 
@@ -133,21 +135,40 @@ for (const locale of Object.values(SITE_LOCALE)) {
       );
     });
 
+    test('a scroll key over the open drawer leaves the page behind it where it was', async ({
+      page,
+    }) => {
+      await openAt320(page, locale);
+      await page.evaluate(() => window.scrollTo(0, 0));
+      await page.keyboard.press(SCROLL_KEY);
+      await expect
+        .poll(() => page.evaluate(() => window.scrollY), {
+          message: 'the scroll key moves the page while the drawer is shut',
+        })
+        .toBeGreaterThan(0);
+
+      const before = await openDrawerOnScrolledPage(page, locale);
+      // A scroll key from a link inside the fixed drawer never reaches the page, lock or no
+      // lock, so focus goes back to the body: only the lock then stands between key and page.
+      await page.evaluate(() => (document.activeElement as HTMLElement | null)?.blur());
+      await page.keyboard.press(SCROLL_KEY);
+      await page.waitForTimeout(SETTLE_MS);
+      expect(await page.evaluate(() => window.scrollY), 'the page behind the drawer moved').toBe(
+        before,
+      );
+    });
+
     test('Tab cycles inside the open drawer and never reaches the page behind', async ({
       page,
       browserName,
     }) => {
-      test.skip(
-        browserName === WEBKIT,
-        'WebKit on macOS leaves links and buttons out of the Tab order, so the trap has nothing to cycle',
-      );
       await openAt320(page, locale);
       await page.locator(DOCK_MENU).click();
       await expect(page.locator(DRAWER)).toHaveClass(/is-open/);
 
       const controls = await page.locator(DRAWER_ROWS).count();
       for (let step = 0; step < controls + 2; step++) {
-        await page.keyboard.press('Tab');
+        await page.keyboard.press(tabKey(browserName));
         const inside = await page.evaluate(
           (selector) => document.querySelector(selector)?.contains(document.activeElement),
           DRAWER,
