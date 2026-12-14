@@ -21,9 +21,9 @@
 ## Surprising behaviors
 
 - **Every security header is static.** The CSP and `Reporting-Endpoints` come from `headers()` in `next.config.ts`, beside COOP, HSTS and the rest. There is no `proxy.ts`, so no per-request function sits in front of every route.
-- **A report-only CSP probes one tightening.** `Content-Security-Policy-Report-Only` is `connect-src 'self'` plus the reporting directives, so it tests whether the two Vercel hosts can leave `connect-src`.
+- **A report-only CSP probes the next tightenings.** `Content-Security-Policy-Report-Only` is `connect-src 'self'`, `script-src-attr 'none'`, `style-src-elem 'self'` and `style-src-attr 'unsafe-inline'` plus the reporting directives, so it tests whether the two Vercel hosts can leave `connect-src` and whether inline event handlers and injected `<style>` elements can be refused.
   It carries no `require-trusted-types-for`: the framework's chunk loader assigns a string to `script.src`, which logs a console error in WebKit and an inspector issue in Chromium.
-  Reading the sink: `disposition: report` is always a `connect-src` violation of the probe; `disposition: enforce` covers every directive of the enforced policy; a script, style or image violation never appears twice.
+  Reading the sink: `disposition: report` is a violation of one of the probe directives; `disposition: enforce` covers every directive of the enforced policy; a script, style or image violation never appears twice.
 - **`font-src` carries the `data:` scheme, and only `font-src`.** The platform inlines a font as a data: URI when it cannot load it from its own CDN, and a refused data: font costs Best Practices points.
   A font cannot execute script, so the relaxation stops at fonts: `script-src` still refuses a data: script, and `tests/e2e/csp.spec.ts` holds both halves of that at once.
 - **`/api/ask` streaming is plain `text/plain` over a raw `ReadableStream`** - not SSE, and the AI SDK is server-side only.

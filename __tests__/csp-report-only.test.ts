@@ -7,6 +7,12 @@ const EVERY_PATH_SOURCE = '/(.*)';
 const CONNECT_SRC = 'connect-src';
 const VERCEL_HOSTS = ['vitals.vercel-insights.com', 'va.vercel-scripts.com'];
 const REPORT_DIRECTIVES = ['report-to csp-endpoint', 'report-uri /api/csp-report'];
+const INLINE_PROBE_DIRECTIVES = [
+  "script-src-attr 'none'",
+  "style-src-elem 'self'",
+  "style-src-attr 'unsafe-inline'",
+];
+const ENFORCED_ABSENT_NAMES = ['script-src-attr', 'style-src-elem', 'style-src-attr'];
 
 interface HeaderRule {
   source: string;
@@ -80,16 +86,42 @@ describe('Content-Security-Policy-Report-Only probe', () => {
   });
 
   it.each(['production', 'development'])(
-    'restates no enforced directive besides the reporting pair (%s)',
+    'restates no enforced directive besides the inline probes and the reporting pair (%s)',
     async (environment) => {
       vi.stubEnv('NODE_ENV', environment);
       const { enforced, probe } = await loadPair();
       expect(probe).not.toBe('');
       const restated = directives(probe).filter(
-        (part) => !part.startsWith(CONNECT_SRC) && !REPORT_DIRECTIVES.includes(part),
+        (part) =>
+          !part.startsWith(CONNECT_SRC) &&
+          !INLINE_PROBE_DIRECTIVES.includes(part) &&
+          !REPORT_DIRECTIVES.includes(part),
       );
       expect(restated).toEqual([]);
       expect(directives(enforced).length).toBeGreaterThan(directives(probe).length);
+    },
+  );
+
+  it.each(['production', 'development'])(
+    'probes inline handlers, style elements and style attributes (%s)',
+    async (environment) => {
+      vi.stubEnv('NODE_ENV', environment);
+      const { probe } = await loadPair();
+      for (const directive of INLINE_PROBE_DIRECTIVES) {
+        expect(directives(probe)).toContain(directive);
+      }
+    },
+  );
+
+  it.each(['production', 'development'])(
+    'does not enforce the inline probes: script-src and style-src keep unsafe-inline (%s)',
+    async (environment) => {
+      vi.stubEnv('NODE_ENV', environment);
+      const { enforced } = await loadPair();
+      const names = directives(enforced).map((part) => part.split(' ')[0]);
+      for (const name of ENFORCED_ABSENT_NAMES) expect(names).not.toContain(name);
+      expect(directives(enforced)).toContain("style-src 'self' 'unsafe-inline'");
+      expect(enforced).toMatch(/script-src [^;]*'unsafe-inline'/);
     },
   );
 
