@@ -22,7 +22,8 @@ import { localeFromRequest } from '@/lib/server/request-locale';
 import { err } from '@/lib/server/route';
 import { REQUEST_ID_HEADER, RETRY_AFTER_HEADER, retryAfterSeconds } from '@/lib/stream-protocol';
 
-const OFF_KEYWORDS = new Set(['false', '0', 'off', 'no', 'disabled']);
+const ON_KEYWORD = 'true';
+const OFF_KEYWORDS: ReadonlySet<string> = new Set(['false', '0', 'off', 'no', 'disabled']);
 
 const MAX_ASK_BODY_BYTES = 8_192;
 
@@ -137,7 +138,14 @@ export async function preflightAsk(req: Request): Promise<PreflightResult> {
   const pageLocale = localeFromRequest(req);
   const requestId = crypto.randomUUID();
   const askFlag = (env.ASK_ENABLED ?? '').trim().toLowerCase();
-  if (OFF_KEYWORDS.has(askFlag)) {
+  if (askFlag !== '' && askFlag !== ON_KEYWORD) {
+    if (!OFF_KEYWORDS.has(askFlag)) {
+      log.warn('ask kill switch value not recognized, refusing', {
+        requestId,
+        askEnabled: askFlag,
+        accepted: ON_KEYWORD,
+      });
+    }
     return reject(
       askError(requestId, askErrors[pageLocale].unavailable, HTTP_STATUS.serviceUnavailable),
     );

@@ -1,6 +1,7 @@
 import { connection, type NextRequest } from 'next/server';
 import { commitSha } from '@/lib/env-build';
 import { HTTP_STATUS } from '@/lib/http-status';
+import type { Strategy } from '@/lib/lighthouse-scores';
 import { log } from '@/lib/log';
 import { getHealthzLimit } from '@/lib/rate-limit';
 import { getRedis } from '@/lib/redis';
@@ -11,14 +12,41 @@ const RETRY_AFTER_SECONDS = '60';
 const PSI_LAST_RUN_KEY = 'meta:psi-last-run';
 const PSI_STALE_MS = 25 * 60 * 60 * 1000;
 const PSI_CACHE_TTL_MS = 5_000;
+const PSI_STRATEGIES: readonly Strategy[] = ['desktop', 'mobile'];
+const PSI_SCORE_KEY = (strategy: Strategy) => `lh:scores:${strategy}`;
+const PSI_SCORE_FIELDS = ['performance', 'accessibility', 'bestPractices', 'seo'] as const;
 
-let _psiCache: { psiLastRun: string | null; cachedAt: number } | null = null;
+type StoredScores = Record<Strategy, unknown>;
+type PsiRead = { psiLastRun: string | null; scores: StoredScores };
 
-async function readPsiLastRun(now: number): Promise<string | null> {
-  if (_psiCache && now - _psiCache.cachedAt < PSI_CACHE_TTL_MS) return _psiCache.psiLastRun;
-  const psiLastRun = await getRedis().get<string>(PSI_LAST_RUN_KEY);
-  _psiCache = { psiLastRun, cachedAt: now };
-  return psiLastRun;
+const NO_SCORES: StoredScores = { desktop: null, mobile: null };
+
+let _psiCache: (PsiRead & { cachedAt: number }) | null = null;
+
+async function readPsi(now: number): Promise<PsiRead> {
+  if (_psiCache && now - _psiCache.cachedAt < PSI_CACHE_TTL_MS) return _psiCache;
+  const [psiLastRun, entries] = await Promise.all([
+    getRedis().get<string>(PSI_LAST_RUN_KEY),
+    Promise.all(
+      PSI_STRATEGIES.map(
+        async (strategy) =>
+          [strategy, await getRedis().get<unknown>(PSI_SCORE_KEY(strategy))] as const,
+      ),
+    ),
+  ]);
+  const scores = { ...NO_SCORES };
+  for (const [strategy, value] of entries) scores[strategy] = value;
+  _psiCache = { psiLastRun, scores, cachedAt: now };
+  return _psiCache;
+}
+
+function isUsableScore(value: unknown, now: number): boolean {
+  if (typeof value !== 'object' || value === null) return false;
+  const record = value as Record<string, unknown>;
+  if (!PSI_SCORE_FIELDS.every((field) => Number.isFinite(record[field]))) return false;
+  const fetchedAtMs =
+    typeof record.fetchedAt === 'string' ? new Date(record.fetchedAt).getTime() : Number.NaN;
+  return !Number.isNaN(fetchedAtMs) && now - fetchedAtMs <= PSI_STALE_MS;
 }
 
 export async function GET(req: NextRequest): Promise<Response> {
@@ -41,18 +69,26 @@ export async function GET(req: NextRequest): Promise<Response> {
   }
 
   let psiLastRun: string | null = null;
+  let scores = NO_SCORES;
   try {
-    psiLastRun = await readPsiLastRun(Date.now());
+    ({ psiLastRun, scores } = await readPsi(Date.now()));
   } catch {
     psiLastRun = null;
+    scores = NO_SCORES;
   }
 
+  const now = Date.now();
   const lastRunMs = psiLastRun ? new Date(psiLastRun).getTime() : Number.NaN;
-  const psiAgeMs = Number.isNaN(lastRunMs) ? null : Math.max(0, Date.now() - lastRunMs);
-  const stale = psiAgeMs === null || psiAgeMs > PSI_STALE_MS;
+  const psiAgeMs = Number.isNaN(lastRunMs) ? null : Math.max(0, now - lastRunMs);
+  const psiScores = {
+    desktop: isUsableScore(scores.desktop, now),
+    mobile: isUsableScore(scores.mobile, now),
+  };
+  const stale =
+    psiAgeMs === null || psiAgeMs > PSI_STALE_MS || !psiScores.desktop || !psiScores.mobile;
 
   return Response.json(
-    { sha, stale, psiLastRun, psiAgeMs },
+    { sha, stale, psiLastRun, psiAgeMs, psiScores },
     { status: HTTP_STATUS.ok, headers: { 'Cache-Control': 'no-store' } },
   );
 }

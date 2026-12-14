@@ -37,10 +37,10 @@
   A fail-open Redis path logs at error only when Redis is configured: "not configured" (`isRedisNotConfigured`) is one warn per process, and a real Redis error stays at error level.
   Ask budget reservation (monthly and daily) fails closed with 503. Contact audit and outbox persistence fail closed with 502.
 - **The spend budget fails closed.** A Redis error during reservation rejects the request. If `/api/ask` cannot resolve token usage, it keeps the reservation.
-- **`ASK_ENABLED` is an off-list; `LANGFUSE_ENABLED` is an on-list.** [10](./10-findings-and-debt.md#the-kill-switch-is-an-off-list) lists the accepted `ASK_ENABLED` values. Telemetry stays inert unless `LANGFUSE_ENABLED` is exactly `'true'`.
+- **`ASK_ENABLED` and `LANGFUSE_ENABLED` both turn on only for `true`.** `/api/ask` serves for `true` (trimmed, any case) or an unset value and answers 503 for every other value, with one warning for an unknown one; [10](./10-findings-and-debt.md#the-kill-switch-accepts-one-on-value) lists the values. Telemetry stays inert unless `LANGFUSE_ENABLED` is exactly `'true'`.
 - **`next-env.d.ts` flips on a local prod build** (dev path ↔ prod path). Inspect that diff before deciding whether it belongs in the change.
 - **The MCP `ask_erik` tool limits and de-duplicates per caller.** It runs the `/api/ask` pipeline in-process (`askOnce` in `lib/ask/ask-once.ts`) with a synthetic `Request` and copies `x-forwarded-for` and `x-real-ip` from the MCP request (`ctx.http.req`), so `getClientIp` (`lib/server/client-ip.ts`) sees the caller.
-  A request the transport delivers without those headers (an in-memory transport) falls back to `'unknown'` and shares one bucket.
+  A request the transport delivers without those headers (an in-memory transport) falls back to `'unknown'` and shares one hashed rate-limit bucket by design.
   Failures set `isError`; the result carries the request id in `_meta.requestId` and in a second text block, for `/api/log/forget`.
 - **There is no root `app/layout.tsx`.** The site has two root layouts, `app/(en)/layout.tsx` and `app/(pt)/layout.tsx`, each setting `<html lang>` and rendering `RootShell`.
   Routes under `(pt)` are `/pt/**` and `/links`; routes under `(en)` are `/`, `/cv`, `/summary`, `/links/en` and `/design-system/**`.
