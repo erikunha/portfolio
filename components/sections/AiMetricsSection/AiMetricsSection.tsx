@@ -22,6 +22,7 @@ import {
   MEASURED_FIELD_SEPARATOR,
   MeasuredLink,
   MeasuredTile,
+  measuredHeadingReserve,
 } from '../LivePerfSection';
 import { MeasuredStatus } from '../MeasuredStatus';
 
@@ -97,29 +98,31 @@ function AiMetricsBody({
   const stale = timestamp.stale || (metrics !== null && metrics.featureModel !== ASK_MODEL);
   return (
     <div className="measured-ask" aria-busy={loading || undefined}>
-      <h3 className="measured-heading">
-        <MeasuredLink href={content.ask.url} disclosure={content.externalDisclosure}>
-          <span data-type-reveal suppressHydrationWarning>
-            {content.ask.title}
-          </span>
-        </MeasuredLink>
-        {metrics ? (
-          <>
-            {MEASURED_FIELD_SEPARATOR}
-            {content.ask.timestampLabel}{' '}
-            {timestamp.valid ? (
-              <time dateTime={metrics.lastRun}>{timestamp.label}</time>
-            ) : (
-              metrics.lastRun
-            )}
-          </>
-        ) : null}
-        {stale ? (
-          <span className="measured-status">
-            {MEASURED_FIELD_SEPARATOR}
-            {content.stale}
-          </span>
-        ) : null}
+      <h3 className="measured-heading" data-reserve={measuredHeadingReserve(content.ask, content)}>
+        <span>
+          <MeasuredLink href={content.ask.url} disclosure={content.externalDisclosure}>
+            <span data-type-reveal suppressHydrationWarning>
+              {content.ask.title}
+            </span>
+          </MeasuredLink>
+          {metrics ? (
+            <>
+              {MEASURED_FIELD_SEPARATOR}
+              {content.ask.timestampLabel}{' '}
+              {timestamp.valid ? (
+                <time dateTime={metrics.lastRun}>{timestamp.label}</time>
+              ) : (
+                metrics.lastRun
+              )}
+            </>
+          ) : null}
+          {stale ? (
+            <span className="measured-status">
+              {MEASURED_FIELD_SEPARATOR}
+              {content.stale}
+            </span>
+          ) : null}
+        </span>
       </h3>
       <div className="measured-ask-body">
         <div className="measured-ask-reserve" aria-hidden={failure ? true : undefined}>

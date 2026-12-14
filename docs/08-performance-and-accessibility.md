@@ -60,6 +60,7 @@ The daily `/api/psi-refresh` cron refreshes them; `/api/status` reports stale PS
 ASK data is marked stale after seven days (`WEEK_MS` in `content/measured.ts`), and PSI uses its cache TTL.
 Missing data displays loading, pending or unavailable states rather than zero scores.
 Valid timestamps use semantic `time` elements.
+The ASK and PSI headings reserve room for the date and the localized stale indicator while their data loads.
 An unparseable ASK timestamp remains visible as raw text with a timestamp-unavailable label.
 
 ## Accessibility architecture
