@@ -167,6 +167,7 @@ const EXCLUDED = [
   '**/node_modules/**',
   '**/tests/a11y/**',
   '**/tests/e2e/**',
+  '**/tests/inp/**',
   '**/tests/visual/**',
   '**/.claude/**',
   '**/.worktrees/**',

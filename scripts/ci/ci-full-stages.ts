@@ -93,6 +93,7 @@ const COMPONENTS_SUFFIX = '-components';
 const PAGE_SPECS = 'tests/e2e/';
 const VISUAL_SPEC = 'tests/visual/visual.spec.ts';
 const A11Y_SPECS = 'tests/a11y';
+const INP_SPECS = 'tests/inp';
 const PERFORMANCE_DESKTOP_JOB = 'performance-desktop';
 const PERFORMANCE_MOBILE_JOB = 'performance-mobile';
 const DESIGN_SYSTEM_SPEC = 'tests/e2e/design-system-components.spec.ts';
@@ -488,6 +489,12 @@ export const STAGES: readonly Stage[] = [
     'Accessibility scan (tests/a11y)',
     [PERFORMANCE_MOBILE_JOB],
     `pnpm playwright test ${A11Y_SPECS}`,
+  ),
+  playwright(
+    'inp',
+    'Lab INP guard (tests/inp)',
+    [PERFORMANCE_MOBILE_JOB],
+    `pnpm playwright test ${INP_SPECS}`,
   ),
   ...E2E_PROJECTS.map((project) =>
     playwright(

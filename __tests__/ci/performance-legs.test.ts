@@ -17,7 +17,8 @@ const GATE = 'ci-gate';
 const LIGHTHOUSE_DESKTOP = 'pnpm lhci';
 const LIGHTHOUSE_MOBILE = 'pnpm lhci:mobile';
 const AXE = 'pnpm playwright test tests/a11y';
-const PROFILE_COMMANDS = [LIGHTHOUSE_DESKTOP, LIGHTHOUSE_MOBILE, AXE];
+const LAB_INP = 'pnpm playwright test tests/inp';
+const PROFILE_COMMANDS = [LIGHTHOUSE_DESKTOP, LIGHTHOUSE_MOBILE, AXE, LAB_INP];
 const STATUS_SUFFIX_VARIABLE = 'LHCI_GITHUB_STATUS_CONTEXT_SUFFIX';
 const UPLOAD_ACTION = 'actions/upload-artifact@';
 const DOWNLOAD_ACTION = 'actions/download-artifact@';
@@ -76,6 +77,7 @@ function topologyViolations(wf: Workflow): string[] {
     [LIGHTHOUSE_DESKTOP, [DESKTOP_LEG]],
     [LIGHTHOUSE_MOBILE, [MOBILE_LEG]],
     [AXE, [MOBILE_LEG]],
+    [LAB_INP, [MOBILE_LEG]],
   ];
   for (const [command, jobs] of expected) {
     const have = owners(wf, command);
@@ -86,6 +88,9 @@ function topologyViolations(wf: Workflow): string[] {
   const mobileRuns = runsOf(mobile);
   if (mobileRuns.indexOf(LIGHTHOUSE_MOBILE) > mobileRuns.indexOf(AXE)) {
     violations.push('the mobile leg runs axe before Lighthouse mobile');
+  }
+  if (mobileRuns.indexOf(LAB_INP) < mobileRuns.indexOf(LIGHTHOUSE_MOBILE)) {
+    violations.push('the mobile leg runs the lab INP guard before Lighthouse mobile');
   }
   for (const id of LEGS) {
     const job = wf.jobs[id] as Job;
@@ -204,16 +209,18 @@ describe('the performance job is two legs and an aggregator', () => {
     expect(needsOf(workflow.jobs[AGGREGATOR])).toEqual(expect.arrayContaining(LEGS));
   });
 
-  it('runs each profile command in exactly one leg, mobile Lighthouse before axe', () => {
-    expect(PROFILE_COMMANDS.length).toBe(3);
+  it('runs each profile command in exactly one leg, mobile Lighthouse before axe and the lab INP guard', () => {
+    expect(PROFILE_COMMANDS.length).toBe(4);
     for (const command of PROFILE_COMMANDS)
       expect(owners(workflow, command), command).toHaveLength(1);
     expect(owners(workflow, LIGHTHOUSE_DESKTOP)).toEqual([DESKTOP_LEG]);
     expect(owners(workflow, LIGHTHOUSE_MOBILE)).toEqual([MOBILE_LEG]);
     expect(owners(workflow, AXE)).toEqual([MOBILE_LEG]);
+    expect(owners(workflow, LAB_INP)).toEqual([MOBILE_LEG]);
     const mobileRuns = runsOf(workflow.jobs[MOBILE_LEG]);
     expect(mobileRuns.indexOf(LIGHTHOUSE_MOBILE)).toBeGreaterThan(-1);
     expect(mobileRuns.indexOf(AXE)).toBeGreaterThan(mobileRuns.indexOf(LIGHTHOUSE_MOBILE));
+    expect(mobileRuns.indexOf(LAB_INP)).toBeGreaterThan(mobileRuns.indexOf(LIGHTHOUSE_MOBILE));
   });
 
   it('gives the legs the same revision, runner, build artifact, setup and server environment', () => {
@@ -271,6 +278,21 @@ describe('the performance job is two legs and an aggregator', () => {
       const mobile = wf.jobs[MOBILE_LEG] as Job;
       mobile.steps = [...stepsOf(mobile)].reverse();
       expect(topologyViolations(wf).join('\n')).toContain('axe before');
+    });
+
+    it('flags the lab INP guard when no leg runs it', () => {
+      const wf = clone();
+      const mobile = wf.jobs[MOBILE_LEG] as Job;
+      mobile.steps = stepsOf(mobile).filter((step) => step.run?.trim() !== LAB_INP);
+      expect(topologyViolations(wf).join('\n')).toContain(LAB_INP);
+    });
+
+    it('flags the lab INP guard when it cannot fail its leg', () => {
+      const wf = clone();
+      const mobile = wf.jobs[MOBILE_LEG] as Job;
+      for (const step of stepsOf(mobile))
+        if (step.run?.trim() === LAB_INP) step['continue-on-error'] = true;
+      expect(topologyViolations(wf).join('\n')).toContain('cannot fail');
     });
 
     it('flags a step that cannot fail its leg', () => {
@@ -383,6 +405,7 @@ describe.concurrent('a profile that fails reaches the ci-gate verdict', {
     ['desktop Lighthouse', LIGHTHOUSE_DESKTOP, DESKTOP_LEG],
     ['mobile Lighthouse', LIGHTHOUSE_MOBILE, MOBILE_LEG],
     ['axe', AXE, MOBILE_LEG],
+    ['the lab INP guard', LAB_INP, MOBILE_LEG],
   ])('blocks the push when %s fails, naming the leg that runs it', (_name, command, leg) => {
     const results = resultsWhenFailing(workflow, command);
     expect(results[leg]).toBe('failure');
