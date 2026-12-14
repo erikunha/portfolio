@@ -573,6 +573,9 @@ jobs:
       - name: Lighthouse CI (mobile)
         run: pnpm lhci:mobile
 
+      - name: Lab INP guard (interactions on the production build, mobile CPU profile)
+        run: pnpm playwright test tests/inp
+
       - name: axe-core a11y scan
         run: pnpm playwright test tests/a11y
 

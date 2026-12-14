@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import desktop from '../lighthouserc.json';
 import mobile from '../lighthouserc.mobile.json';
+import { INP_GOOD_MS, INP_PERCENTILE } from '../tests/inp/interaction-timing';
 
 type Options = { minScore?: number; maxNumericValue?: number };
 type Assertion = string | [string, Options?];
@@ -130,5 +131,38 @@ describe.each(budgets)('$name Lighthouse assertion ids', ({ config }) => {
     expect(Array.isArray(entry) ? (entry[1] as { maxLength?: number })?.maxLength : undefined).toBe(
       3,
     );
+  });
+});
+
+// Navigation-mode Lighthouse loads a page and never touches it, so it has no interaction to time
+// and INP cannot be measured by it. The audit stays off in both configs, and the lab guard in
+// tests/inp/inp.spec.ts (Playwright Event Timing on the production build, run in the
+// performance-mobile job) is what holds INP. These tests pin that guard to the budget.
+describe.each(budgets)('$name Lighthouse INP handling', ({ config }) => {
+  const assertions = config.ci.assert.assertions;
+
+  it('keeps the navigation-mode INP audits off: they have no interaction to measure', () => {
+    for (const audit of ['interaction-to-next-paint', 'inp-breakdown-insight']) {
+      expect(assertions[audit], `${audit} measures nothing without an interaction`).toBe('off');
+    }
+  });
+});
+
+describe('the lab INP guard that stands in for the off Lighthouse audit', () => {
+  it('holds the web-vitals good threshold at the 98th percentile, the budget STANDARDS.md states', () => {
+    expect(INP_GOOD_MS).toBeLessThanOrEqual(200);
+    expect(INP_PERCENTILE).toBeGreaterThanOrEqual(0.98);
+  });
+
+  it('slows the CPU by the multiplier the mobile profile uses, which cannot fall below 4x', () => {
+    const throttling = (
+      mobile as unknown as {
+        ci: { collect: { settings: { throttling: { cpuSlowdownMultiplier: number } } } };
+      }
+    ).ci.collect.settings.throttling;
+    expect(
+      throttling.cpuSlowdownMultiplier,
+      'the lab INP guard reads this multiplier: lowering it would weaken the INP guard as well',
+    ).toBeGreaterThanOrEqual(4);
   });
 });
