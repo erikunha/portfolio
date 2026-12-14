@@ -356,8 +356,8 @@ gh run watch                                         # follow the run
 | Symptom                    | Where to look                                                                            |
 | -------------------------- | ---------------------------------------------------------------------------------------- |
 | `/api/healthz` 503         | Redis did not answer the ping; check the Upstash dashboard |
-| `/api/status` `stale: true` | `meta:psi-last-run` missing or older than 25h, so the PSI cron failed; check `/api/psi-refresh` |
-| `/api/ask` returns 503     | `ASK_ENABLED` off, a spent month or day spend budget, or Redis down                      |
+| `/api/status` `stale: true` | `meta:psi-last-run` missing or older than 25h, or a desktop or mobile score record missing, malformed or older than 25h; check `/api/psi-refresh` and the per-strategy `psiScores` |
+| `/api/ask` returns 503     | `ASK_ENABLED` set to anything but `true` or unset, a spent month or day spend budget, or Redis down                      |
 | `/api/ask` stream cuts off | 15s watchdog, Layer-1 egress guard or provider failure (`STREAM_ERR_SENTINEL`)           |
 | Push blocked               | inspect the main-target guard, branch name or `pnpm verify` failure in `.husky/pre-push` |
 | CLS / visual regression    | regenerate Argos baselines via the `visual-baseline-regen` skill                         |

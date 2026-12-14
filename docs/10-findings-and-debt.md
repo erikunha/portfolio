@@ -12,20 +12,30 @@ Several other routes also use bespoke handlers, including cron, health, profile 
 
 Changes to request validation or rate-limit behavior need comparison across the applicable handlers. A change to `defineHandler` does not reach the ask route.
 
-## The kill switch is an off-list
+## The kill switch accepts one on value
 
-`/api/ask` answers 503 only when `ASK_ENABLED`, trimmed and lower-cased, is `false`, `0`, `off`, `no` or `disabled`.
-Unset or any other value leaves the route on, so a misspelled value does not stop spending.
-`__tests__/ask/ask-killswitch-behavioral.test.ts` holds the accepted keywords and that an unset value leaves the route on; nothing in the code or the tests rejects or warns on an unknown value.
+`/api/ask` serves requests only when `ASK_ENABLED`, trimmed and lower-cased, is `true`, or when it is unset or blank.
+Every other value answers 503 before any limiter runs.
+`false`, `0`, `off`, `no` and `disabled` do so silently.
+Any other value (`yes`, `1`, `on`, `enabled`, a misspelling) also logs one `ask kill switch value not recognized, refusing` warning per refused request.
+A deployment that sets `ASK_ENABLED=yes` is therefore off until the value is changed to `true`.
+`lib/ask/preflight.test.ts` and `__tests__/ask/ask-killswitch-behavioral.test.ts` hold the on value, the unset case and the unknown values.
 
-## Clients without an address share one rate-limit bucket
+## Clients without an address share one rate-limit bucket on purpose
 
 `getClientIp` (`lib/server/client-ip.ts`) reads `x-vercel-forwarded-for`, then `x-real-ip`, then the first `x-forwarded-for` entry.
 It skips a value that is not an IP address and falls back to `unknown`.
-Every request with no valid header shares that one bucket.
-On Vercel the platform headers are always set.
-The fallback is reached in local development and by an MCP request delivered over an in-memory transport.
+`clientRateLimitKey` hashes it like any address, so every request with no valid header shares one salted identifier and one allowance per limiter.
+On Vercel the platform headers are always set, so production clients never reach the fallback.
+The cases that do are local development and an MCP request delivered over an in-memory transport.
 There `ask_erik` shares the `rl:ask` allowance of eight requests per hour and the same spend budget.
+
+The sharing is kept because nothing tells such clients apart.
+A bucket per request would let a caller who leaves out or garbles the headers skip every limiter, with only the spend budget left as a bound.
+A bucket derived from another header (the user agent, say) is as easy to rotate.
+The shared bucket fails closed.
+The cost is that one noisy caller in those contexts throttles the others.
+`__tests__/client-ip-bucket.test.ts` holds that missing, garbled and literal `unknown` values give one hashed identifier, apart from every real client.
 
 ## The Content Security Policy allows inline scripts and styles
 
@@ -38,11 +48,17 @@ The policy still blocks framing, plugins, foreign form targets and any script, f
 ## PSI health depends on a daily refresh
 
 `vercel.json` schedules `/api/psi-refresh` once daily.
-`/api/status` uses the `meta:psi-last-run` timestamp and reports `stale: true` when it is absent or older than 25 hours.
-The refresh handler writes that timestamp when at least one strategy succeeds.
-A partial score failure still returns 500; failure of both strategies leaves the timestamp unchanged.
+`/api/status` reports `stale: true` when the `meta:psi-last-run` timestamp is absent or older than 25 hours.
+It also reports `stale: true` when either `lh:scores:desktop` or `lh:scores:mobile` is missing, malformed or fetched more than 25 hours ago.
+The response carries `psiScores` with one boolean per strategy.
+The refresh handler writes the timestamp when at least one strategy succeeds.
+A partial score failure still returns 500 and leaves the timestamp fresh.
+The response turns stale once the failed strategy's record expires, 25 hours after its last good fetch.
+Failure of both strategies leaves the timestamp unchanged.
 
-A fresh health response describes the refresh timestamp only. It does not show that both PSI strategies returned usable scores. Inspect the cached score records when a metric is missing.
+The route reads the score keys by their literal names, `lh:scores:<strategy>`, because `lib/lighthouse-scores.ts` does not export them.
+`__tests__/status-route.test.ts` runs the real writer against the route so a renamed key fails there.
+The last-good copies (`lh:scores:last-good:<strategy>`) are not counted, because they outlive the window by design.
 
 ## The mixer ships both variants to every visitor
 

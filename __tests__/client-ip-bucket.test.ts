@@ -45,4 +45,42 @@ describe('getClientIp rate-limit bucket', () => {
     expect(getClientIp(forwarded('not-an-ip'))).toBe('unknown');
     expect(getClientIp(forwarded('1.2.3.4.5'))).toBe('unknown');
   });
+
+  describe('the bucket of a client with no valid address', () => {
+    const HASHED_IDENTIFIER = /^[0-9a-f]{16}$/;
+    const NO_ADDRESS_REQUESTS: Record<string, Record<string, string>> = {
+      'no address header': {},
+      'a text value': { 'x-forwarded-for': 'not-an-ip' },
+      'five octets': { 'x-real-ip': '1.2.3.4.5' },
+      'an empty value': { 'x-forwarded-for': '' },
+      'the literal unknown': { 'x-forwarded-for': 'unknown' },
+      'invalid values in every header': {
+        'x-vercel-forwarded-for': 'x',
+        'x-real-ip': 'y',
+        'x-forwarded-for': 'z',
+      },
+    };
+
+    async function keyOf(headers: Record<string, string>): Promise<string> {
+      const { clientRateLimitKey } = await import('@/lib/server/rate-limit-key');
+      return clientRateLimitKey(new NextRequest('http://localhost/api/ask', { headers }));
+    }
+
+    it('is one shared hashed identifier, so leaving out or garbling the address headers never buys a fresh bucket', async () => {
+      const keys = await Promise.all(Object.values(NO_ADDRESS_REQUESTS).map(keyOf));
+      const repeated = await keyOf({});
+      expect(new Set([...keys, repeated]).size).toBe(1);
+      expect(repeated).toMatch(HASHED_IDENTIFIER);
+    });
+
+    it('is not the bucket of any real client', async () => {
+      const shared = await keyOf({});
+      const realClients = await Promise.all([
+        keyOf({ 'x-forwarded-for': '203.0.113.7' }),
+        keyOf({ 'x-forwarded-for': '2001:db8:aaaa:bbbb::1' }),
+        keyOf({ 'x-forwarded-for': '::ffff:198.51.100.1' }),
+      ]);
+      for (const key of realClients) expect(key).not.toBe(shared);
+    });
+  });
 });

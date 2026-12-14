@@ -30,7 +30,7 @@ Does the plan touch `app/api/**`, `lib/rate-limit.ts` (the limiters), `lib/redis
 - the handler order `defineHandler` enforces (rate limit before parse, validate, handle), with env read only through `lib/env.ts`;
 - the `/api/ask` spend budget failing closed while the rate limits fail open;
 - the ephemeral prompt cache (`providerOptions.anthropic.cacheControl`) on the system `instructions` and the single model constant in `lib/ask/model.ts`;
-- the `ASK_ENABLED` kill switch checked first in `lib/ask/preflight.ts`, before rate limiting and token reservation, answering 503 for its off keywords;
+- the `ASK_ENABLED` kill switch checked first in `lib/ask/preflight.ts`, before rate limiting and token reservation, serving only for `true` or an unset value and answering 503 for any other value;
 - the CSP, `Reporting-Endpoints` and the other static security headers, which all come from `headers()` in `next.config.ts`.
 
 Grep each named symbol and compare with the plan. BLOCK on any constraint the plan does not clearly

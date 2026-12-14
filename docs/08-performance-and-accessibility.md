@@ -55,7 +55,7 @@ No section reads the request, so the CLS risk is a placeholder that is taller or
 
 `lib/lighthouse-scores.ts` fetches Google PageSpeed Insights for the live URL and caches scores for 25 hours in Redis.
 A hit costs one Redis command per strategy; the last-good copy (kept 7 days, then the unavailable state shows) is read only when the fetch fails or the cache read is slow, writes run after the response, and a PSI failure is remembered in memory for a minute.
-The daily `/api/psi-refresh` cron refreshes them; `/api/status` reports stale PSI data (`stale` true when `meta:psi-last-run` is older than 25 hours).
+The daily `/api/psi-refresh` cron refreshes them; `/api/status` reports stale PSI data (`stale` true when `meta:psi-last-run` or either strategy score record is missing or older than 25 hours).
 `lib/ask/metrics.ts` reads `ask:eval:latest`.
 ASK data is marked stale after seven days (`WEEK_MS` in `content/measured.ts`), and PSI uses its cache TTL.
 Missing data displays loading, pending or unavailable states rather than zero scores.

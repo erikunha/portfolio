@@ -129,21 +129,18 @@ describe('/api/ask kill switch: behavioral (PR 7, replaces source-grep)', () => 
     }
   });
 
-  it('does NOT reject on arbitrary non-off keywords (`maybe`, `yes`, `enabled`)', async () => {
-    for (const value of ['maybe', 'yes', 'enabled']) {
+  it('rejects with 503 and one warning on a value that is neither on nor off', async () => {
+    const { log } = await import('@/lib/log');
+    for (const value of ['maybe', 'flase', 'yes', 'enabled']) {
       vi.stubEnv('ASK_ENABLED', value);
-      mockStreamText.mockReturnValueOnce(streamTextResult());
+      vi.mocked(log.warn).mockClear();
       const { POST } = await import('@/app/api/ask/route');
       const res = await POST(makeRequest());
-      expect(res.status).toBe(200);
-
-      const reader = res.body?.getReader();
-      if (reader) {
-        while (true) {
-          const { done } = await reader.read();
-          if (done) break;
-        }
-      }
+      expect(res.status).toBe(503);
+      expect(log.warn).toHaveBeenCalledTimes(1);
+      expect(rateLimitMock).not.toHaveBeenCalled();
+      expect(reserveBudgetMock).not.toHaveBeenCalled();
+      expect(mockStreamText).not.toHaveBeenCalled();
     }
   });
 });

@@ -374,7 +374,7 @@ Redis holds the monthly spend (`ask:spend:YYYY-MM`) and a daily slice (`ask:spen
 
 ### Kill switch
 
-`ASK_ENABLED` gates the route before rate limiting and reservation (`lib/ask/preflight.ts`). A match returns 503 with the email fallback. [docs/10](docs/10-findings-and-debt.md#the-kill-switch-is-an-off-list) lists the accepted values.
+`ASK_ENABLED` gates the route before rate limiting and reservation (`lib/ask/preflight.ts`). The route serves only when the value, trimmed and in any case, is `true`, or when it is unset or blank. Any other value returns 503 with the email fallback, and an unknown value also logs one warning. [docs/10](docs/10-findings-and-debt.md#the-kill-switch-accepts-one-on-value) lists the values.
 
 ### MCP request boundary
 
@@ -529,7 +529,7 @@ Vercel dashboard (Analytics and Speed Insights), Vercel runtime logs (the `log.*
 
 ### Alerting
 
-The `/api/ask` 80% and 100% budget warnings, Resend email from `/api/psi-refresh` after consecutive failed refreshes, and from the production smoke workflow when `/api/healthz` returns 503 or `/api/status` reports `stale: true`. Both emails need their credentials configured.
+The `/api/ask` 80% and 100% budget warnings, Resend email from `/api/psi-refresh` after consecutive failed refreshes, and from the production smoke workflow when `/api/healthz` returns 503 or `/api/status` reports `stale: true` (the refresh timestamp, or either strategy score record, is missing or older than 25 hours). Both emails need their credentials configured.
 
 ---
 
@@ -639,7 +639,7 @@ The skills, rules and `review-worker` agent serve the CI review job.
 ## 13. Cost controls
 
 ASK spend is bounded by the dollar-denominated reservation in `lib/ask/budget.ts` (section 6).
-`ASK_ENABLED` disables inference independently of Redis.
+`ASK_ENABLED` disables inference independently of Redis; only `true` or an unset value leaves it on.
 Static content does not call the model.
 Contact delivery uses Resend; PSI refresh runs once daily per `vercel.json`.
 Hosting, provider plan limits and billing alerts are configured outside this repository.

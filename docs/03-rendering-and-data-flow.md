@@ -162,7 +162,7 @@ sequenceDiagram
     participant RL as lib/rate-limit
 
     U->>R: POST /api/ask { question }
-    R->>R: ASK_ENABLED kill-switch (503 if off)
+    R->>R: ASK_ENABLED kill-switch (503 unless true or unset)
     R->>R: isCrossSiteRequest: Sec-Fetch-Site not same-origin or none (403)
     R->>R: clientRateLimitKey(req)  (salted hash of the IP bucket)
     R->>RL: getAskLimit().limit(ipHash)  (8/h, fail-open, 429 + Retry-After)
