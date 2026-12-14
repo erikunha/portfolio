@@ -158,7 +158,7 @@ None of these gates a PR (`ci-gate` waits only on the jobs in `ci.yml`). Job-lev
 | -------------------------------- | ----------------------------------------------- | -------------------------------------------------------------------------------------------------- |
 | `ask-eval.yml`                   | Monday 05:00 UTC, manual                        | Runs `pnpm ask:eval`. On `main` it republishes the stored result that the site's AI metrics read |
 | `codeql.yml`                     | Push and PR to `main`, Monday 03:00 UTC, manual | CodeQL analysis of the JavaScript and TypeScript sources, reported to code scanning                 |
-| `mutation.yml`                   | Sunday 04:00 UTC, manual                        | Stryker mutation run; fails on no report, a blind runner, or a score under the `thresholds.break` floor |
+| `mutation.yml`                   | Sunday 04:00 UTC, manual, pull requests with changes outside Markdown and `docs/` | Pull requests run Stryker's initial test suite and score changed files against the PR base. A manual `changed` run scores against `origin/main`. Scheduled and manual `full` runs check the full score against `thresholds.break`. |
 | `tool-pins.yml`                  | Monday 05:00 UTC, manual                        | `pnpm check:tool-pins`: fails when the pinned gitleaks or Semgrep version is behind the latest     |
 | `lockfile-resolution-probe.yml`  | Monday 08:00 UTC, manual                        | Resolves every range without a lockfile and keeps one issue open while the release-age window blocks it |
 | `rollback-rehearsal.yml`         | Monday 06:00 UTC, manual                        | Rehearses the slow rollback described above                                                         |

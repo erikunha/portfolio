@@ -86,9 +86,9 @@ The minutes cache life retries a failed read.
 
 Git hooks and CI run deterministic checks on every change. `claude-review.yml` runs only on a `/claude-review` comment from an owner, member or collaborator, and it is never a merge requirement. Nothing in CI reads the review threads. Plan review and API review are conventions in `AGENTS.md`.
 
-Two quality signals run outside the merge path:
+The mutation and AI evaluation workflows run on different schedules.
 
-- Stryker mutation testing runs weekly in `mutation.yml` and goes red below the `thresholds.break` floor. Per pull request, a dry run of Stryker's initial test run (`pnpm check:mutation-dry-run`) proves the suite passes under Stryker, and a canary checks that an assertion still kills a mutant of its target file. A Timeout does not count there, while the weekly score counts Killed and Timeout.
+- Pull requests that change files outside Markdown and `docs/` run Stryker's initial test suite and score the selected changed sources. A manual `changed` run uses `origin/main` as its base. Weekly and manual `full` runs score the configured sources. A score below `thresholds.break` fails the run. The separate CI canary requires a test assertion to kill a mutant in its target file. The Stryker score counts both kills and timeouts.
 - The paid eval lives in `ai-eval.yml`, not `ci.yml`. See [06](./06-ai-development.md#evaluation-tools). The weekly `ask-eval.yml` workflow runs the eval on `main`.
 
 ## Performance and visual coverage differs by surface

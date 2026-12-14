@@ -4,6 +4,14 @@ on:
   schedule:
     - cron: "0 4 * * 0" # Weekly Sunday 04:00 UTC
   workflow_dispatch:
+    inputs:
+      scope:
+        description: "full: the whole Stryker run. changed: only the files this branch changed against origin/main"
+        type: choice
+        options:
+          - full
+          - changed
+        default: full
   pull_request:
     paths-ignore:
       - "docs/**"
@@ -19,6 +27,7 @@ permissions:
 jobs:
   dry-run:
     name: Stryker dry run
+    if: inputs.scope != 'changed'
     runs-on: ubuntu-24.04
     timeout-minutes: 45
 
@@ -32,7 +41,7 @@ jobs:
 
   mutation:
     name: Stryker mutation score
-    if: github.event_name != 'pull_request'
+    if: github.event_name != 'pull_request' && inputs.scope != 'changed'
     runs-on: ubuntu-24.04
     timeout-minutes: 120
 
@@ -109,3 +118,33 @@ jobs:
           else
             echo "## Stryker Mutation Score: report not generated" >> "$GITHUB_STEP_SUMMARY"
           fi
+
+  changed-files:
+    name: Stryker mutation score of the changed files
+    if: github.event_name == 'pull_request' || inputs.scope == 'changed'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+
+      - uses: ./.github/actions/setup
+
+      - name: Mutate the changed source files
+        id: mutation
+        env:
+          BASE: ${{ github.event.pull_request.base.sha || 'origin/main' }}
+        run: pnpm check:mutation-changed --base "$BASE"
+
+      - name: Upload mutation report
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always() && steps.mutation.outputs.report-directory != ''
+        with:
+          name: mutation-report-changed-files
+          path: |
+            ${{ steps.mutation.outputs.report-directory }}/mutation-report.html
+            ${{ steps.mutation.outputs.report-directory }}/mutation-report.json
+          retention-days: 14
+          if-no-files-found: ignore

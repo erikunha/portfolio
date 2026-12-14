@@ -1,11 +1,11 @@
 import { readFileSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
 import { describe, expect, it, vi } from 'vitest';
 import {
   assessChanged,
   type ChangedMutant,
   type ChangedReport,
   formatSurvivors,
-  globToRegExp,
   inMutateSet,
   main,
   parseNumstat,
@@ -29,15 +29,15 @@ const present = new Set([
 const exists = (path: string) => present.has(path);
 const change = (path: string, lines = 1) => ({ path, lines });
 
-describe('globToRegExp', () => {
+describe('inMutateSet glob matching', () => {
   it('lets ** cross directories and * stay inside one', () => {
-    expect(globToRegExp('lib/**/*.ts').test('lib/a.ts')).toBe(true);
-    expect(globToRegExp('lib/**/*.ts').test('lib/deep/er/a.ts')).toBe(true);
-    expect(globToRegExp('lib/*.ts').test('lib/deep/a.ts')).toBe(false);
+    expect(inMutateSet('lib/a.ts', ['lib/**/*.ts'])).toBe(true);
+    expect(inMutateSet('lib/deep/er/a.ts', ['lib/**/*.ts'])).toBe(true);
+    expect(inMutateSet('lib/deep/a.ts', ['lib/*.ts'])).toBe(false);
   });
 
   it('escapes the dot so .ts does not match xts', () => {
-    expect(globToRegExp('lib/*.ts').test('lib/a.xts')).toBe(false);
+    expect(inMutateSet('lib/a.xts', ['lib/*.ts'])).toBe(false);
   });
 });
 
@@ -278,17 +278,19 @@ describe('formatSurvivors', () => {
 });
 
 describe('main', () => {
-  it('passes and mutates nothing when the diff is empty', () => {
+  it('passes and mutates nothing when the diff is empty', async () => {
     const log = vi.fn();
     const err = vi.fn();
-    expect(main(['--base', 'HEAD'], { log, err, summaryPath: undefined })).toBe(0);
+    expect(await main(['--base', 'HEAD'], { log, err, summaryPath: undefined })).toBe(0);
     expect(log).toHaveBeenCalledWith(expect.stringContaining('nothing to mutate'));
     expect(err).not.toHaveBeenCalled();
   });
 
-  it('exits 2 as an infrastructure failure when the base cannot be diffed', () => {
+  it('exits 2 as an infrastructure failure when the base cannot be diffed', async () => {
     const err = vi.fn();
-    expect(main(['--base', 'no-such-ref-for-mutation'], { err, summaryPath: undefined })).toBe(2);
+    expect(
+      await main(['--base', 'no-such-ref-for-mutation'], { err, summaryPath: undefined }),
+    ).toBe(2);
     expect(err).toHaveBeenCalledWith(expect.stringContaining('INFRA'));
   });
 });
@@ -298,6 +300,19 @@ describe('wiring', () => {
   const read = (path: string) => readFileSync(`${root}/${path}`, 'utf8');
   const workflow = read('.github/workflows/mutation.yml');
   const job = workflow.slice(workflow.indexOf('\n  changed-files:'));
+
+  it('leaves the repository policy tests out of the sandbox, which has no git history to read', async () => {
+    vi.stubEnv('STRYKER_CHANGED_RUN_DIR', '/reports');
+    vi.stubEnv('STRYKER_CHANGED_FILES', '["lib/a.ts"]');
+    vi.stubEnv('STRYKER_CHANGED_SANDBOX', '/sandbox');
+    const configPath = fileURLToPath(
+      new URL('../gates/stryker-changed.config.mjs', import.meta.url),
+    );
+    const changed = (await import(configPath)) as { default: { ignorePatterns: string[] } };
+    expect(changed.default.ignorePatterns).toEqual(
+      expect.arrayContaining(['/__tests__/meta', '/__tests__/ci', '/scripts/__tests__']),
+    );
+  });
 
   it('exposes the script as pnpm check:mutation-changed', () => {
     const pkg = JSON.parse(read('package.json')) as { scripts: Record<string, string> };

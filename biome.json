@@ -349,7 +349,11 @@
       }
     },
     {
-      "includes": ["scripts/gates/contrast-check.ts", "scripts/gates/stryker-canary.config.mjs"],
+      "includes": [
+        "scripts/gates/contrast-check.ts",
+        "scripts/gates/stryker-canary.config.mjs",
+        "scripts/gates/stryker-changed.config.mjs"
+      ],
       "linter": {
         "rules": {
           "style": {
