@@ -57,7 +57,7 @@ Stages, in order:
 
 1. `ci:local`: the verify steps (Biome, types, content, gates, unit tests with coverage).
 2. commitlint over `base..HEAD`, the gitleaks fixture self-test, gitleaks over the full history.
-3. Audit, tool pins, the mutation canary, and the Semgrep self-test and false-positive baseline when the install matches the pin.
+3. Audit, tool pins, the mutation canary, and the Semgrep self-test and false-positive baseline on the pinned version.
 4. Build, `bundle-check`, `route-js-check`, `gates:critical-bytes`, `gates:flight-payload`.
 5. a11y.
 6. Functional e2e, one project at a time, two workers.
@@ -86,8 +86,9 @@ Exit codes: 0 every stage passed; 1 a stage failed; 2 bad arguments or an unknow
 The stage list is the exported `STAGES` in `scripts/ci/ci-full-stages.ts`.
 Checks that spend model credits (`ask:eval`, `ai-eval.yml`) and jobs that need GitHub (`ci-gate`, `dependency-review`, `coverage-comment`, `attest-build`) are listed in `NOT_RUN` with a reason and appear as not-run, never as passed.
 So is the Semgrep scan, which is report-only in CI and runs on request through `pnpm lint:semgrep`.
-The Semgrep self-test and false-positive baseline block `ci-gate`, so they run as stages, but only when the installed `semgrep` is the version `ci.yml` pins.
-Otherwise each is reported not-run with the installed and the pinned version.
+The Semgrep self-test and false-positive baseline block `ci-gate`, so they run as stages on the version `ci.yml` pins.
+When the installed `semgrep` differs, `uvx` (else `pipx`) runs the pinned version through a wrapper in the work directory.
+With neither runner, each is reported not-run with the installed version, the pinned version and the missing runners.
 
 Playwright stages run with `CI=true` (retries, `failOnFlakyTests` and `forbidOnly` as in CI) and `--workers=2`, against `E2E_BASE_URL` set to the served port.
 Each webkit project runs once instead of as two shards.

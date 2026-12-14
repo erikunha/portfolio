@@ -1,6 +1,14 @@
 import { spawnSync } from 'node:child_process';
-import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
-import { join } from 'node:path';
+import {
+  accessSync,
+  chmodSync,
+  constants,
+  existsSync,
+  mkdirSync,
+  readFileSync,
+  writeFileSync,
+} from 'node:fs';
+import { delimiter, join } from 'node:path';
 import {
   changedSpecs,
   containerEnv,
@@ -96,6 +104,12 @@ const CI_WORKFLOW_FILE = '.github/workflows/ci.yml';
 const SEMGREP_PIN = /semgrep==(\d+\.\d+\.\d+)/;
 const SEMGREP_VERSION_LINE = /^(\d+\.\d+\.\d+)\s*$/m;
 const SEMGREP_PROBE_TIMEOUT_MS = 30_000;
+const SEMGREP_WRAPPER = 'semgrep-pinned';
+const SEMGREP_WRAPPER_MODE = 0o755;
+const SEMGREP_BIN_VARIABLE = 'SEMGREP_BIN';
+const SEMGREP_PACKAGE = 'semgrep';
+const UVX = 'uvx';
+const PIPX = 'pipx';
 const COMPOUND = '&&';
 const PNPM_PREFIX = 'pnpm ';
 const VERIFY_RUNNER = 'tsx scripts/ci/verify.ts';
@@ -141,8 +155,93 @@ function pinnedSemgrepVersion(root: string): string | undefined {
   }
 }
 
-const semgrepUnavailable = (ctx: StageContext): string | undefined =>
-  semgrepVersionProblem(installedSemgrepVersion(), pinnedSemgrepVersion(ctx.root));
+export function hasBinary(name: string): boolean {
+  return (process.env.PATH ?? '').split(delimiter).some((dir) => {
+    try {
+      accessSync(join(dir, name), constants.X_OK);
+      return true;
+    } catch {
+      return false;
+    }
+  });
+}
+
+export type SemgrepRunner = 'installed' | typeof UVX | typeof PIPX;
+
+export interface SemgrepPlan {
+  runner?: SemgrepRunner;
+  pinned?: string;
+  problem?: string;
+}
+
+export interface SemgrepProbe {
+  installed: () => string | undefined;
+  pinned: (root: string) => string | undefined;
+  has: (binary: string) => boolean;
+}
+
+const defaultSemgrepProbe: SemgrepProbe = {
+  installed: installedSemgrepVersion,
+  pinned: pinnedSemgrepVersion,
+  has: hasBinary,
+};
+
+export function semgrepPlan(
+  installed: string | undefined,
+  pinned: string | undefined,
+  has: (binary: string) => boolean,
+): SemgrepPlan {
+  const mismatch = semgrepVersionProblem(installed, pinned);
+  if (mismatch === undefined) return { runner: 'installed', ...(pinned ? { pinned } : {}) };
+  if (pinned === undefined) return { problem: mismatch };
+  if (has(UVX)) return { runner: UVX, pinned };
+  if (has(PIPX)) return { runner: PIPX, pinned };
+  return {
+    problem: `${mismatch}; neither ${UVX} nor ${PIPX} is installed to run ${SEMGREP_PACKAGE}==${pinned}`,
+  };
+}
+
+export function semgrepWrapperScript(runner: typeof UVX | typeof PIPX, pinned: string): string {
+  const spec = `${SEMGREP_PACKAGE}==${pinned}`;
+  const launch =
+    runner === UVX
+      ? `${UVX} --exclude-newer "$(date -u +%Y-%m-%dT%H:%M:%SZ)" --from ${spec} ${SEMGREP_PACKAGE}`
+      : `${PIPX} run --spec ${spec} ${SEMGREP_PACKAGE}`;
+  return `#!/bin/sh\nexec ${launch} "$@"\n`;
+}
+
+export const semgrepStage = (
+  id: string,
+  title: string,
+  script: string,
+  probe: SemgrepProbe = defaultSemgrepProbe,
+): Stage => {
+  const planFor = (ctx: StageContext): SemgrepPlan =>
+    semgrepPlan(probe.installed(), probe.pinned(ctx.root), probe.has);
+  const wrapperPath = (ctx: StageContext): string => join(ctx.workDir, SEMGREP_WRAPPER);
+  return {
+    id,
+    title,
+    jobs: ['semgrep'],
+    mirrors: [commandText({ file: 'node', args: [script] })],
+    steps: [],
+    unavailable: (ctx) => planFor(ctx).problem,
+    prepare: (ctx) => {
+      const { runner, pinned } = planFor(ctx);
+      if ((runner !== UVX && runner !== PIPX) || pinned === undefined) return;
+      mkdirSync(ctx.workDir, { recursive: true });
+      writeFileSync(wrapperPath(ctx), semgrepWrapperScript(runner, pinned));
+      chmodSync(wrapperPath(ctx), SEMGREP_WRAPPER_MODE);
+    },
+    command: (ctx) => ({
+      file: 'node',
+      args: [script],
+      ...(existsSync(wrapperPath(ctx))
+        ? { env: { [SEMGREP_BIN_VARIABLE]: wrapperPath(ctx) } }
+        : {}),
+    }),
+  };
+};
 
 export const commandText = (command: StageCommand): string =>
   [command.file, ...command.args].join(' ');
@@ -351,22 +450,12 @@ export const STAGES: readonly Stage[] = [
     'scripts/gates/check-mutation-kills.ts',
     '--canary',
   ]),
-  plain(
+  semgrepStage(
     'semgrep-selftest',
     'Semgrep vendored rules fire on the fixture',
-    ['semgrep'],
-    'node',
-    [SEMGREP_FIXTURE_SCRIPT],
-    { requires: 'semgrep', unavailable: semgrepUnavailable },
+    SEMGREP_FIXTURE_SCRIPT,
   ),
-  plain(
-    'semgrep-fp-baseline',
-    'Semgrep false-positive baseline',
-    ['semgrep'],
-    'node',
-    [SEMGREP_FP_SCRIPT],
-    { requires: 'semgrep', unavailable: semgrepUnavailable },
-  ),
+  semgrepStage('semgrep-fp-baseline', 'Semgrep false-positive baseline', SEMGREP_FP_SCRIPT),
   {
     ...plain('build', 'Production build', ['build'], 'pnpm', ['build']),
     produces: 'build',
