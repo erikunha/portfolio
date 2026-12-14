@@ -187,7 +187,7 @@ export function About({ locale }: { locale: SiteLocale }) {
             <section
               className="ab-body overflow-x-auto"
               aria-label={SCROLL_REGION_LABELS[locale]['sec-responsibilities']}
-              // biome-ignore lint/a11y/noNoninteractiveTabindex: allow keyboard scrolling of responsibilities
+              // biome-ignore lint/a11y/noNoninteractiveTabindex: axe scrollable-region-focusable (WCAG 2.1.1) requires the overflow-x-auto region to be keyboard-focusable
               tabIndex={0}
             >
               <p className="ab-cmd">{c.responsibilities.command}</p>
@@ -220,7 +220,7 @@ export function About({ locale }: { locale: SiteLocale }) {
             <section
               className="ab-code-scroll"
               aria-label={SCROLL_REGION_LABELS[locale]['sec-readme']}
-              // biome-ignore lint/a11y/noNoninteractiveTabindex: the labelled code region is a deliberate tab stop so keyboard users can focus and select the sample
+              // biome-ignore lint/a11y/noNoninteractiveTabindex: axe scrollable-region-focusable (WCAG 2.1.1) requires the labelled, horizontally scrolling code region to be keyboard-focusable
               tabIndex={0}
             >
               <pre

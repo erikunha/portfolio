@@ -9,7 +9,7 @@ vi.mock('@upstash/redis', () => ({
 }));
 
 vi.mock('@upstash/ratelimit', () => {
-  // biome-ignore lint/suspicious/noEmptyBlockStatements: intentional stub constructor
+  // biome-ignore lint/suspicious/noEmptyBlockStatements: `new Ratelimit()` needs a constructor, and the stub is never read, so an empty body is the whole stub
   function Ratelimit() {}
   Ratelimit.slidingWindow = () => ({});
   return { Ratelimit };

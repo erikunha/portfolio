@@ -37,7 +37,7 @@ function StaticMeter({
           STATIC_SEGMENT_CLASS[meterSegmentState(i, pct, segments, clipping)],
         );
         return (
-          // biome-ignore lint/suspicious/noArrayIndexKey: positional segments, no stable id exists
+          // biome-ignore lint/suspicious/noArrayIndexKey: a fixed-length row of identical spans that never reorders, so the index is their only identity
           <span key={i} className={cls} />
         );
       })}
@@ -245,7 +245,7 @@ function ChannelMobile({ ch, copy }: { ch: DawMixerChannel; copy: DawMixerCopy }
       {ch.terminalLines ? (
         <div className="border border-[var(--color-signal-quiet)] px-inset py-2 mt-1">
           {ch.terminalLines.map((line, i) => (
-            // biome-ignore lint/suspicious/noArrayIndexKey: positional terminal lines
+            // biome-ignore lint/suspicious/noArrayIndexKey: a fixed list that never reorders; a text key would repeat each line in the flight payload
             <div key={i} className="text-xs text-signal-400 leading-ratio-1-8">
               <ParsedText text={line} />
             </div>

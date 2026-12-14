@@ -55,7 +55,7 @@ export const LIGHTHOUSE_FALLBACK: LighthouseScores = {
   fetchedAt: SCORES_UNAVAILABLE,
 };
 
-const CACHE_KEY = (strategy: Strategy) => `lh:scores:${strategy}`;
+export const lighthouseScoresKey = (strategy: Strategy): string => `lh:scores:${strategy}`;
 const LAST_GOOD_KEY = (strategy: Strategy) => `lh:scores:last-good:${strategy}`;
 const METRICS_KEY = (strategy: Strategy) => `lh:metrics:${strategy}`;
 const AUDIT_FCP = 'first-contentful-paint';
@@ -172,11 +172,10 @@ async function fetchScoresOnce(
     headers: { Referer: `${social.site}/`, [GOOGLE_API_KEY_HEADER]: apiKey },
   });
   if (!res.ok) {
-    let body = '(unreadable)';
-    try {
-      body = (await res.text()).slice(0, 500);
-      // biome-ignore lint/suspicious/noEmptyBlockStatements: intentional no-op
-    } catch {}
+    const body = await res
+      .text()
+      .then((text) => text.slice(0, 500))
+      .catch(() => '(unreadable)');
     throw new PsiHttpError(
       res.status,
       `PSI API returned ${res.status} for strategy=${strategy}: ${body}`,
@@ -207,7 +206,7 @@ async function fetchScoresOnce(
 
   if (forceRefresh) {
     await getRedis()
-      .set(CACHE_KEY(strategy), scores, { ex: LIGHTHOUSE_TTL_S })
+      .set(lighthouseScoresKey(strategy), scores, { ex: LIGHTHOUSE_TTL_S })
       .catch((err) => {
         log.error('Redis cache set failed during refresh', { err, strategy });
         throw err;
@@ -218,7 +217,7 @@ async function fetchScoresOnce(
     afterResponse(async () => {
       await Promise.all([
         getRedis()
-          .set(CACHE_KEY(strategy), scores, { ex: LIGHTHOUSE_TTL_S })
+          .set(lighthouseScoresKey(strategy), scores, { ex: LIGHTHOUSE_TTL_S })
           .catch((err) => log.error('Redis cache set failed', { err })),
         writeLastGood(strategy, scores),
         writeMetrics(strategy, metrics),
@@ -280,7 +279,9 @@ export async function getScores(strategy: Strategy = 'desktop'): Promise<Lightho
     () => void loadLastGood(SSR_REDIS_TIMEOUT_MS - LAST_GOOD_HEDGE_MS),
     LAST_GOOD_HEDGE_MS,
   );
-  const cached = await withTimeout(() => getRedis().get<LighthouseScores>(CACHE_KEY(strategy)))
+  const cached = await withTimeout(() =>
+    getRedis().get<LighthouseScores>(lighthouseScoresKey(strategy)),
+  )
     .catch((err) => {
       log.error('Redis cache GET failed', { err, strategy });
       return err instanceof ReadTimeoutError ? LIGHTHOUSE_FALLBACK : null;

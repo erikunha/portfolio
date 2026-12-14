@@ -21,9 +21,9 @@ import { installMatchMedia } from './helpers/match-media';
 import { type MountedClient, mountClient } from './helpers/render';
 
 function firstOf<T>(arr: readonly T[]): T {
-  expect(arr.length).toBeGreaterThan(0);
-  // biome-ignore lint/style/noNonNullAssertion: length asserted by expect above
-  return arr[0]!;
+  const [first] = arr;
+  if (first === undefined) throw new Error('firstOf needs a non-empty list');
+  return first;
 }
 
 vi.mock('@/components/client/ContactForm', () => ({

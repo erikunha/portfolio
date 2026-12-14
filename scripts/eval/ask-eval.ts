@@ -161,11 +161,8 @@ async function askFeature(
 
   if (!res.ok) {
     let detail = `HTTP ${res.status}`;
-    try {
-      const body = (await res.json()) as { error?: string };
-      if (body.error) detail = `HTTP ${res.status}: ${body.error}`;
-      // biome-ignore lint/suspicious/noEmptyBlockStatements: intentional no-op
-    } catch {}
+    const body = (await res.json().catch(() => null)) as { error?: string } | null;
+    if (body?.error) detail = `HTTP ${res.status}: ${body.error}`;
     return { kind: 'rejected', status: res.status, detail };
   }
 

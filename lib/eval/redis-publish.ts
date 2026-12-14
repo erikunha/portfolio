@@ -11,6 +11,9 @@ import { REDIS_ENV_PAIRS } from '@/lib/redis-env';
 const REDACTED = '[redacted]';
 const MIN_REDACTED_LENGTH = 8;
 
+// biome-ignore lint/style/noProcessEnv: the live process env is the subject here: this module restores and drops Redis credentials on it by design, and the validated env module is a snapshot taken at import
+const liveEnv = (): NodeJS.ProcessEnv => process.env;
+
 function hostsOf(value: string): string[] {
   try {
     const parsed = new URL(value);
@@ -38,8 +41,7 @@ function credentialValues(env: NodeJS.ProcessEnv): string[] {
 
 function redactSecrets(message: string): string {
   let redacted = message;
-  // biome-ignore lint/style/noProcessEnv: the live process env is the subject here: this module restores and drops Redis credentials on it by design, and the validated env module is a snapshot taken at import
-  for (const value of credentialValues(process.env)) {
+  for (const value of credentialValues(liveEnv())) {
     redacted = redacted.split(value).join(REDACTED);
   }
   return redacted;
@@ -48,8 +50,7 @@ function redactSecrets(message: string): string {
 export type PublishResult = { published: boolean; skipped?: string; error?: string };
 
 export async function publishAggregate(key: string, aggregate: unknown): Promise<PublishResult> {
-  // biome-ignore lint/style/noProcessEnv: the live process env is the subject here: this module restores and drops Redis credentials on it by design, and the validated env module is a snapshot taken at import
-  if (!isPublishEnabled(process.env)) {
+  if (!isPublishEnabled(liveEnv())) {
     return { published: false, skipped: `${EVAL_PUBLISH_ENV} is not set` };
   }
   if (!hasRedisCredentials()) {
@@ -71,12 +72,10 @@ export async function publishWithCredentials(
   aggregate: unknown,
   credentials: RedisCredentials,
 ): Promise<PublishResult> {
-  // biome-ignore lint/style/noProcessEnv: the live process env is the subject here: this module restores and drops Redis credentials on it by design, and the validated env module is a snapshot taken at import
-  restoreRedisCredentials(process.env, credentials);
+  restoreRedisCredentials(liveEnv(), credentials);
   try {
     return await publishAggregate(key, aggregate);
   } finally {
-    // biome-ignore lint/style/noProcessEnv: the live process env is the subject here: this module restores and drops Redis credentials on it by design, and the validated env module is a snapshot taken at import
-    dropRedisCredentials(process.env, credentials);
+    dropRedisCredentials(liveEnv(), credentials);
   }
 }
