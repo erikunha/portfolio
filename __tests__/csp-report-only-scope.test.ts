@@ -3,6 +3,9 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 const PROBE_HEADER = 'Content-Security-Policy-Report-Only';
 const EXPECTED_DIRECTIVES = [
   "connect-src 'self'",
+  "script-src-attr 'none'",
+  "style-src-elem 'self'",
+  "style-src-attr 'unsafe-inline'",
   'report-to csp-endpoint',
   'report-uri /api/csp-report',
 ];
@@ -40,7 +43,7 @@ beforeEach(() => {
 });
 
 describe('Content-Security-Policy-Report-Only probe carries only what it tests', () => {
-  it('lists exactly connect-src and the reporting directives', async () => {
+  it('lists exactly connect-src, the three inline directives and the reporting directives', async () => {
     const policies = await probePolicies();
     expect(policies.length).toBeGreaterThan(0);
     for (const policy of policies) {

@@ -55,8 +55,16 @@ function contentSecurityPolicy(options: { connectSources: readonly string[] }): 
   return directives.join('; ');
 }
 
-function connectSourceProbePolicy(): string {
-  return ["connect-src 'self'", ...REPORTING_DIRECTIVES].join('; ');
+const INLINE_SURFACE_PROBE_DIRECTIVES: readonly string[] = [
+  "script-src-attr 'none'",
+  "style-src-elem 'self'",
+  "style-src-attr 'unsafe-inline'",
+];
+
+function reportOnlyProbePolicy(): string {
+  return ["connect-src 'self'", ...INLINE_SURFACE_PROBE_DIRECTIVES, ...REPORTING_DIRECTIVES].join(
+    '; ',
+  );
 }
 
 const nextConfig: NextConfig = {
@@ -93,7 +101,7 @@ const nextConfig: NextConfig = {
         },
         {
           key: 'Content-Security-Policy-Report-Only',
-          value: connectSourceProbePolicy(),
+          value: reportOnlyProbePolicy(),
         },
         { key: 'Reporting-Endpoints', value: `${CSP_REPORT_GROUP}="${CSP_REPORT_PATH}"` },
         { key: 'Cross-Origin-Opener-Policy', value: 'same-origin' },

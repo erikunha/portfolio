@@ -2,6 +2,7 @@ import { SITE_HTML_LANG, SITE_LOCALE } from '@/content/site-locale';
 import { isExpectedConsoleError } from './_helpers/console-errors';
 import { VIEWPORTS, WIDTH } from './_helpers/geometry';
 import { gotoHydrated } from './_helpers/hydration';
+import { injectCss } from './_helpers/inject-css';
 import { freezeMotion, MOTION_CHOICE, MOTION_STORAGE_KEY } from './_helpers/motion';
 import { gotoSettled } from './_helpers/streamed';
 import { expect, type Page, test } from './_helpers/test';
@@ -99,9 +100,7 @@ test.describe('/links link-in-bio', { tag: '@cross-browser' }, () => {
     // nothing disputes. Diffing the rendered pixels against the same frame with the hatch
     // suppressed is what proves it actually paints in this state.
     const painted = await frame.screenshot();
-    await page.addStyleTag({
-      content: '.links-avatar { background-image: none !important; }',
-    });
+    await injectCss(page, '.links-avatar { background-image: none !important; }');
     const suppressed = await frame.screenshot();
 
     expect(

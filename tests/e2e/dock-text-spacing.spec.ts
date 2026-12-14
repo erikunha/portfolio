@@ -1,4 +1,5 @@
 import { PHONE_TO_TABLET_WIDTHS } from './_helpers/geometry';
+import { injectCss } from './_helpers/inject-css';
 import { gotoSettled } from './_helpers/streamed';
 import { expect, type Page, test } from './_helpers/test';
 
@@ -68,7 +69,7 @@ for (const route of ROUTES) {
         await gotoSettled(page, route);
         const dockDisplayed = await page.locator('.dock').first().isVisible();
         test.skip(!dockDisplayed, `the dock is not displayed at ${width}px`);
-        await page.addStyleTag({ content: TEXT_SPACING_STYLE });
+        await injectCss(page, TEXT_SPACING_STYLE);
         const items = await readDock(page);
         expect(items.length, 'the dock lists its five controls').toBe(5);
 

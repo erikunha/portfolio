@@ -1,5 +1,6 @@
 import { NARROW_PHONE_WIDTHS, WIDTH } from './_helpers/geometry';
 import { gotoHydrated, MOTION_TOPBAR_TOGGLE } from './_helpers/hydration';
+import { injectCss } from './_helpers/inject-css';
 import { freezeMotion } from './_helpers/motion';
 import { gotoSettled } from './_helpers/streamed';
 import { expect, test } from './_helpers/test';
@@ -115,9 +116,7 @@ test.describe('type reveal', () => {
         document.documentElement.classList.contains('type-reveal-ready'),
       );
 
-      await page.addStyleTag({
-        content: '.module-deferred { content-visibility: visible !important; }',
-      });
+      await injectCss(page, '.module-deferred { content-visibility: visible !important; }');
       const marked = page.locator('[data-type-reveal]');
       await expect(marked).not.toHaveCount(0);
       const offenders = await marked.evaluateAll((els) =>

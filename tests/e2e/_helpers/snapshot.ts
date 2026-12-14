@@ -1,6 +1,7 @@
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
-import { CAPTURE_SCALE, HIDE_DECORATIVE_CANVAS_PATH } from './capture-options';
+import { CAPTURE_SCALE, hideDecorativeCanvasCss } from './capture-options';
+import { injectCss } from './inject-css';
 import { volatileMasks } from './mask-volatile';
 import { expect, type Locator, type Page, test } from './test';
 import {
@@ -34,7 +35,7 @@ function baselinePath(name: string): string {
 }
 
 async function captureOptions(page: Page) {
-  await page.addStyleTag({ path: HIDE_DECORATIVE_CANVAS_PATH });
+  await injectCss(page, hideDecorativeCanvasCss());
   return {
     mask: volatileMasks(page),
     animations: 'disabled' as const,

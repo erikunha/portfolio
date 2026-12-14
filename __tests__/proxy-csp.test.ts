@@ -93,6 +93,14 @@ describe('static CSP header: nonce-less posture', () => {
     expect(scriptSrc).toContain('https://va.vercel-scripts.com');
   });
 
+  it('enforces no inline-surface directive, which the report-only probe holds back', async () => {
+    const csp = await loadCsp();
+    for (const name of ['script-src-attr', 'style-src-elem', 'style-src-attr']) {
+      expect(directive(csp, name)).toBe('');
+    }
+    expect(csp).not.toMatch(/'sha(256|384|512)-/);
+  });
+
   it('sets no nonce header (no consumer)', async () => {
     const headers = await loadHeaders();
     expect(headers.has('x-nonce')).toBe(false);
