@@ -164,7 +164,7 @@ describe('capturedStems', () => {
   });
 });
 
-describe('design-system component baselines', () => {
+describe('design-system component baselines', { timeout: SUBPROCESS_TEST_TIMEOUT_MS }, () => {
   const source = readFileSync(resolve(ROOT, COMPONENTS_SPEC), 'utf8');
   const stems = capturedStems(source);
 
