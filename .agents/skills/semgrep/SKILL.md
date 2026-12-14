@@ -18,6 +18,7 @@ Semgrep is pinned to `1.189.0`. Run through the repo wrapper, never a bare globa
     pnpm lint:semgrep                       # scan the default targets, write semgrep.sarif
     pnpm exec tsx scripts/gates/run-semgrep.ts <paths>    # scan specific paths
     pnpm exec tsx scripts/gates/run-semgrep.ts --error --sarif out.sarif <paths>
+    pnpm lint:semgrep:baseline              # the CI gate: new findings fail, fixed ones are listed
     pnpm lint:semgrep:fp-baseline           # measure the vendored rules' precision over the probe set
 
 The default targets are `app/`, `lib/`, `components/`, `scripts/`, the root runtime files
@@ -50,12 +51,17 @@ If Semgrep is not installed, the wrapper exits 2 with an install hint; defer to 
 
 - Never disable a rule globally to clear a finding. Fix the code or justify per-line.
 - Never edit fixtures under `tests/fixtures/semgrep/` to dodge a finding. They are
-  the wrapper's test ground truth, run by `pnpm lint:semgrep:selftest`.
-- The CI job is report-only (`continue-on-error: true`; `DECISIONS.md` records why). The scan
-  reports no findings on this codebase, so the false-positive rate has an empty denominator.
-  The vendored taint rule's one measured false positive (a constant `exec` command, which its
-  source pattern cannot tell apart from an interpolated one) is a third of what it produces.
-  `pnpm lint:semgrep:fp-baseline` measures that over the probe set and fails when
-  the rules move away from the recorded behaviour. Promoting the scan to blocking
-  needs the taint source narrowed so a literal is not a source, and then a window
-  of three pull requests that produce findings, measured for false positives.
+  the wrapper's test ground truth, run by `pnpm lint:semgrep:selftest`. `baseline.json` is the
+  exception, and only through `--update --why`.
+- The CI job blocks on a finding that `tests/fixtures/semgrep/baseline.json` does not hold
+  (`pnpm lint:semgrep:baseline`; `DECISIONS.md` records why). A finding matches the baseline by
+  rule, path and normalized matched code, never by line. A baseline entry the scan no longer
+  reports is listed as fixed and does not fail. Fix the code first. To accept a finding, run
+  `pnpm lint:semgrep:baseline -- --update --why "<reason>"` and commit the file; that is the
+  owner's call, so ask. Do not run it only to clear red. The registry packs are mutable, so a pack
+  update can raise a finding on old code and read as new.
+- The scan reports no findings on this codebase, so the baseline is empty and the false-positive
+  rate has an empty denominator. The vendored taint rule's one measured false positive (a constant
+  `exec` command, which its source pattern cannot tell apart from an interpolated one) is a third of
+  what it produces. `pnpm lint:semgrep:fp-baseline` measures that over the probe set and fails when
+  the rules move away from the recorded behaviour.

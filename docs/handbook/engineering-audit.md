@@ -11,7 +11,7 @@ Repository checks versus workflow conventions. [engineering-standards](./enginee
 | Documentation     | `check:doc-drift` checks the `ARCHITECTURE.md` tree and the `pnpm` scripts docs name; component-docs checks pages                        | Neither validates every prose claim                                     |
 | Review            | `REVIEW.md` defines what a review reports; `claude-review` applies it on request                      | Nothing forces the review to run; the merge decision stays with the owner |
 | Product AI        | `ask:eval` runs calibration and corpus checks                                                            | `ai-eval.yml` runs it only on an open pull request with the `ai-eval` label, once per LLM content hash, with credentials |
-| Security analysis | gitleaks blocks on secrets; Semgrep uploads findings                                                     | The Semgrep scan is report-only; its report and fixture checks can fail |
+| Security analysis | gitleaks blocks on secrets; Semgrep blocks on findings the baseline does not hold and uploads them | The registry packs are mutable, so a pack update can raise a finding on old code |
 
 ## Known limits
 
