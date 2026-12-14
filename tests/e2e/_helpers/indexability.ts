@@ -6,6 +6,7 @@ export type SitemapEntry = { loc: string; alternates: Record<string, string> };
 
 export type Head = {
   status: number;
+  title: string;
   redirected: boolean;
   xRobotsTag: string;
   robots: string[];
@@ -62,6 +63,7 @@ export function blocksIndexing(directives: string[], xRobotsTag: string): boolea
 export async function readHead(page: Page, path: string): Promise<Head> {
   const response = await page.goto(path, { waitUntil: 'load' });
   const dom = await page.evaluate(() => ({
+    title: document.title,
     robots: [...document.querySelectorAll('meta[name="robots"], meta[name="googlebot"]')].map(
       (meta) => meta.getAttribute('content') ?? '',
     ),

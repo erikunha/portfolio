@@ -1,4 +1,6 @@
 import type { APIRequestContext } from 'playwright/test';
+import { errorsContent } from '@/content/errors';
+import { SITE_LOCALE } from '@/content/site-locale';
 import { social } from '@/content/social';
 import {
   appPageRoutes,
@@ -28,7 +30,7 @@ function expectedPath(loc: string): string {
   return loc === social.site ? '/' : pathOf(loc);
 }
 
-test.describe('indexability contract over the sitemap', () => {
+test.describe('indexability contract over the sitemap', { tag: '@cross-browser' }, () => {
   test('every sitemap URL is served by an app route', async ({ request }) => {
     const entries = await loadSitemap(request);
     expect(entries.length).toBeGreaterThan(0);
@@ -112,7 +114,7 @@ test.describe('indexability contract over the sitemap', () => {
   });
 });
 
-test.describe('indexability contract over every app route', () => {
+test.describe('indexability contract over every app route', { tag: '@cross-browser' }, () => {
   const routes = appPageRoutes('app');
 
   test('the route table is not empty', () => {
@@ -127,6 +129,10 @@ test.describe('indexability contract over every app route', () => {
         expect(head.status, `${route} is an unknown address`).toBe(404);
         expect(blocked, `${route} is noindex`).toBe(true);
         expect(head.canonicals, `${route} names no canonical`).toEqual([]);
+        expect(head.title, `${route} carries the 404 title`).toBe(
+          errorsContent[route.startsWith('/pt') ? SITE_LOCALE.pt : SITE_LOCALE.en].notFound
+            .metaTitle,
+        );
         return;
       }
       expect(head.status, `${route} status`).toBe(200);

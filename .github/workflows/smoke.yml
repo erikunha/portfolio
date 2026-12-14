@@ -237,6 +237,33 @@ jobs:
           fi
           echo "OK: /api/contact responded with $http_code (route alive, validation or rate-limit active)"
 
+      - name: Unknown paths answer a 404 with the 404 title, one noindex tag and no canonical
+        run: |
+          failed=0
+          for prefix in "" "/pt"; do
+            url="${CANONICAL_HOST}${prefix}/smoke-not-found-${GITHUB_RUN_ID}"
+            body=$(mktemp)
+            http_code=$(curl --max-time 30 --retry 2 --retry-connrefused --silent --show-error \
+              --output "$body" \
+              --write-out "%{http_code}" \
+              "$url")
+            robots_tags=$(grep -o '<meta name="robots"[^>]*>' "$body" | wc -l | tr -d ' ' || true)
+            echo "Not-found smoke $url: status $http_code, robots tags $robots_tags"
+            if [ "$http_code" != "404" ]; then
+              echo "ERROR: $url returned $http_code (expected 404)"; failed=1
+            fi
+            if ! grep -qF '<title>404 · erikunha.dev</title>' "$body"; then
+              echo "ERROR: $url does not carry the 404 title"; failed=1
+            fi
+            if grep -q 'rel="canonical"' "$body"; then
+              echo "ERROR: $url carries a canonical link"; failed=1
+            fi
+            if [ "$robots_tags" != "1" ] || ! grep -q '<meta name="robots" content="noindex"' "$body"; then
+              echo "ERROR: $url must carry exactly one noindex robots tag"; failed=1
+            fi
+          done
+          exit "$failed"
+
       - name: Record deployed SHA in job summary
         if: always()
         env:
