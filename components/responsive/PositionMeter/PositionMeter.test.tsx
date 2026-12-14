@@ -30,7 +30,7 @@ const PAGE_HEIGHT = 5000;
 const VIEWPORT_HEIGHT = 1000;
 
 function scrollTo(y: number) {
-  Object.defineProperty(window, 'scrollY', { value: y, configurable: true });
+  vi.stubGlobal('scrollY', y);
   window.dispatchEvent(new Event('scroll'));
 }
 
@@ -83,8 +83,8 @@ describe('PositionMeter', () => {
       value: PAGE_HEIGHT,
       configurable: true,
     });
-    Object.defineProperty(window, 'innerHeight', { value: VIEWPORT_HEIGHT, configurable: true });
-    Object.defineProperty(window, 'scrollY', { value: 0, configurable: true });
+    vi.stubGlobal('innerHeight', VIEWPORT_HEIGHT);
+    vi.stubGlobal('scrollY', 0);
   });
 
   afterEach(() => {

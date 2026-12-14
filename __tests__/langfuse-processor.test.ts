@@ -36,6 +36,7 @@ describe('registerLangfuseProcessor - flag OFF', () => {
   });
   afterEach(() => {
     vi.unstubAllEnvs();
+    resetTelemetryRegistration();
   });
 
   it('is inert when LANGFUSE_ENABLED is unset', async () => {
@@ -70,6 +71,7 @@ describe('registerLangfuseProcessor - flag ON', () => {
   });
   afterEach(() => {
     vi.unstubAllEnvs();
+    resetTelemetryRegistration();
   });
 
   it('constructs LangfuseExporter once with operator credentials and wires it into registerOTel', async () => {

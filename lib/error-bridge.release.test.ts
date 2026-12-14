@@ -6,7 +6,7 @@ const VIEWPORT_WIDTH = 390;
 const DIGEST = '2918476530';
 
 function setViewportWidth(width: number): void {
-  Object.defineProperty(window, 'innerWidth', { configurable: true, value: width });
+  vi.stubGlobal('innerWidth', width);
 }
 
 describe('client error context', () => {
@@ -18,6 +18,7 @@ describe('client error context', () => {
 
   afterEach(() => {
     vi.unstubAllEnvs();
+    vi.unstubAllGlobals();
     delete document.body.dataset.motion;
   });
 
