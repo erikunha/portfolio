@@ -38,7 +38,8 @@ If a request conflicts with a budget or gate, say so before complying.
 | `pnpm check:css-ownership`               | Every `.hero-*` selector rule lives in `app/css/components-hero.css`; hero `@keyframes` may stay elsewhere |
 | `pnpm check:no-dashes`                   | No em or en dash in any tracked text file; the `next dev` block of this file is the one exception |
 | `pnpm lint:semgrep`                      | Pinned Semgrep scan; report-only in CI, run it only when asked (the `semgrep` skill)          |
-| `pnpm test:mutation`                     | Stryker mutation run; weekly in CI (a PR runs only `check:mutation-canary`, and only when the runner surface changed)                                   |
+| `pnpm test:mutation`                     | Stryker mutation run; weekly in CI (a PR runs `check:mutation-dry-run`, and `check:mutation-canary` only when the runner surface changed)                                   |
+| `pnpm check:mutation-dry-run`            | Stryker's initial test run over the whole suite in its own sandbox and worker pool; names each test that fails there before the weekly run (about 5 minutes) |
 | `pnpm check:test-integrity`              | Fails a focused test (`.only`), a test body with no assertion, and a skip with no reason string |
 | `pnpm changelog:sync`                    | Regenerates the design-system changelog page from `(design-system)`-scoped commits             |
 | `pnpm ask:eval`                          | `/api/ask` product eval; run after editing its corpus, calibration, runner, system prompt or the facts (`content/ask-facts.ts`) the prompt renders (see the `ai-eval-update` skill) |
