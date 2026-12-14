@@ -112,7 +112,7 @@ describe('/api/ask: AI Gateway stream-initiation timeout', () => {
 
 describe('/api/contact: Resend send 10s timeout', () => {
   beforeEach(() => {
-    process.env.RESEND_API_KEY = 'fake-key-for-tests';
+    vi.stubEnv('RESEND_API_KEY', 'fake-key-for-tests');
     resendSendMock.mockReset();
     logErrorMock.mockReset();
     outboxAdmitMock.mockClear();

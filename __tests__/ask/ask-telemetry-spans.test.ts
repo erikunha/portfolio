@@ -1,7 +1,7 @@
 import { createRequire } from 'node:module';
 import { fileURLToPath } from 'node:url';
 import { MockLanguageModelV4 } from 'ai/test';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { AskContext } from '@/lib/ask/preflight';
 import { readBody } from '../helpers/ask-route';
 import { resetTelemetryRegistration } from '../helpers/telemetry-registration';
@@ -127,6 +127,10 @@ describe('/api/ask spans through the registered OpenTelemetry integration', () =
     vi.stubEnv('LANGFUSE_ENABLED', 'true');
     resetTelemetryRegistration();
     spans.length = 0;
+  });
+
+  afterEach(() => {
+    resetTelemetryRegistration();
   });
 
   it('emits spans carrying the legacy attributes the Langfuse exporter reads', async () => {

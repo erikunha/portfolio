@@ -1,4 +1,4 @@
-import { afterEach, beforeEach } from 'vitest';
+import { afterEach, beforeEach, vi } from 'vitest';
 import {
   type AmbientState,
   captureAmbientState,
@@ -6,7 +6,14 @@ import {
   restoreAmbientState,
 } from './ambient-state';
 
-export function guardAmbientState(): void {
+export interface GuardOptions {
+  // Vitest undoes vi.stubEnv itself after the afterEach hooks when the config sets
+  // unstubEnvs. Set this to mirror that config so a stub is not reported as a
+  // leak a moment before vitest removes it. Direct process.env writes stay flagged.
+  unstubEnvs?: boolean;
+}
+
+export function guardAmbientState({ unstubEnvs = false }: GuardOptions = {}): void {
   let before: AmbientState | undefined;
 
   beforeEach(() => {
@@ -17,6 +24,7 @@ export function guardAmbientState(): void {
     const start = before;
     before = undefined;
     if (start === undefined) return;
+    if (unstubEnvs) vi.unstubAllEnvs();
     const leaks = diffAmbientState(start);
     if (leaks.length === 0) return;
     restoreAmbientState(start);

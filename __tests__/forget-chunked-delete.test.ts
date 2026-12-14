@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { askRequest } from './helpers/ask-route';
 
 const TARGET = '11111111-2222-4333-8444-555555555555';
@@ -52,6 +52,10 @@ describe('/api/log/forget on a large conversation', () => {
     vi.doMock('@/lib/log', () => ({
       log: { info: vi.fn(), error: vi.fn(), warn: vi.fn(), debug: vi.fn() },
     }));
+  });
+
+  afterEach(() => {
+    vi.useRealTimers();
   });
 
   it('splits the delete into several calls and still deletes every key', async () => {

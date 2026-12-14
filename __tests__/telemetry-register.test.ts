@@ -44,6 +44,7 @@ describe('AI SDK telemetry registration', () => {
 
   afterEach(() => {
     vi.unstubAllEnvs();
+    resetTelemetryRegistration();
   });
 
   it('registers no integration and no tracer provider when LANGFUSE_ENABLED is off', async () => {

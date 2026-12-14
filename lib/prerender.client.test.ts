@@ -39,7 +39,7 @@ function activate() {
 }
 
 beforeEach(() => {
-  Reflect.set(globalThis, 'IS_REACT_ACT_ENVIRONMENT', true);
+  vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true);
   analyticsMounts.mockClear();
   speedInsightsMounts.mockClear();
 });
@@ -48,6 +48,7 @@ afterEach(() => {
   cleanup();
   Reflect.deleteProperty(document, 'prerendering');
   vi.unstubAllEnvs();
+  vi.unstubAllGlobals();
 });
 
 describe('afterActivation', () => {

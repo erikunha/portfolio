@@ -86,7 +86,7 @@ describe('route integration: structured logging through the facade', () => {
     logErrorMock.mockReset();
     redisSetMock.mockReset();
     resendSendMock.mockReset();
-    process.env.RESEND_API_KEY = 'fake-key-for-tests';
+    vi.stubEnv('RESEND_API_KEY', 'fake-key-for-tests');
 
     vi.doMock('@/lib/log', () => ({
       log: { info: logInfoMock, warn: vi.fn(), error: logErrorMock, debug: vi.fn() },

@@ -12,8 +12,8 @@ describe('StatusBar: visibilitychange handler', () => {
 
   afterEach(() => {
     mounted?.unmount();
-    vi.useRealTimers();
     vi.restoreAllMocks();
+    vi.useRealTimers();
     Object.defineProperty(document, 'hidden', { value: false, configurable: true });
   });
 

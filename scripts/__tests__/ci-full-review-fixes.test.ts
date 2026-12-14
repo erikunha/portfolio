@@ -3,7 +3,7 @@ import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { parse as parseToml } from 'smol-toml';
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { exitCode, runStages, type StageResult } from '../ci/ci-full-run';
 import {
   commandText,
@@ -252,18 +252,14 @@ describe('the design-system stage runs without CI even when the shell exports it
         args: ['-e', `require('fs').writeFileSync(${JSON.stringify(out)}, String(process.env.CI))`],
       }),
     };
-    process.env.CI = 'true';
-    try {
-      await runStages({
-        ...OPTIONS,
-        root,
-        base: 'HEAD',
-        server: { command: { file: NODE, args: [] }, portEnv: 'PORT' },
-        stages: [probe],
-      });
-    } finally {
-      delete process.env.CI;
-    }
+    vi.stubEnv('CI', 'true');
+    await runStages({
+      ...OPTIONS,
+      root,
+      base: 'HEAD',
+      server: { command: { file: NODE, args: [] }, portEnv: 'PORT' },
+      stages: [probe],
+    });
     expect(readFileSync(out, 'utf8')).toBe('undefined');
   });
 });

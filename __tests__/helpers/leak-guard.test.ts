@@ -37,6 +37,29 @@ describe('fixture', () => {
 });
 `;
 
+const STUB_FIXTURE = `import { describe, expect, it, vi } from 'vitest';
+import { guardAmbientState } from ${JSON.stringify(guardModule)};
+
+guardAmbientState({ unstubEnvs: true });
+
+describe('stub fixture', () => {
+  it('stubs a variable and leaves the undoing to the unstubEnvs config', () => {
+    vi.stubEnv('${LEAKED_VARIABLE}_STUBBED', 'set');
+    expect(process.env.${LEAKED_VARIABLE}_STUBBED).toBe('set');
+  });
+
+  it('writes the environment directly and is still reported', () => {
+    process.env.${LEAKED_VARIABLE}_DIRECT = 'leaked';
+    expect(process.env.${LEAKED_VARIABLE}_DIRECT).toBe('leaked');
+  });
+
+  it('sees neither variable afterwards', () => {
+    expect(process.env.${LEAKED_VARIABLE}_STUBBED).toBeUndefined();
+    expect(process.env.${LEAKED_VARIABLE}_DIRECT).toBeUndefined();
+  });
+});
+`;
+
 interface Outcome {
   status: string;
   message: string;
@@ -46,10 +69,11 @@ function runFixture(seed: number): Promise<Map<string, Outcome>> {
   const dir = mkdtempSync(join(tmpdir(), 'leak-guard-'));
   symlinkSync(join(repoRoot, 'node_modules'), join(dir, 'node_modules'));
   writeFileSync(join(dir, 'leak.fixture.test.ts'), FIXTURE);
+  writeFileSync(join(dir, 'stub.fixture.test.ts'), STUB_FIXTURE);
   writeFileSync(
     join(dir, 'vitest.fixture.config.ts'),
     `import { defineConfig } from 'vitest/config';
-export default defineConfig({ test: { include: ['*.fixture.test.ts'], environment: 'node' } });
+export default defineConfig({ test: { include: ['*.fixture.test.ts'], environment: 'node', unstubEnvs: true } });
 `,
   );
   const reportFile = join(dir, 'report.json');
@@ -118,6 +142,21 @@ describe('guardAmbientState in a real run', { timeout: SUBPROCESS_TEST_TIMEOUT_M
       expect(outcomes.get('starts from a clean environment and the real fetch')?.status).toBe(
         'passed',
       );
+    },
+  );
+
+  it.each(SEEDS)(
+    'leaves a vi.stubEnv to the unstubEnvs config and still fails a direct write with shuffle seed %i',
+    async (seed) => {
+      const outcomes = await runFixture(seed);
+
+      expect(
+        outcomes.get('stubs a variable and leaves the undoing to the unstubEnvs config')?.status,
+      ).toBe('passed');
+      const direct = outcomes.get('writes the environment directly and is still reported');
+      expect(direct?.status).toBe('failed');
+      expect(direct?.message).toContain(`process.env.${LEAKED_VARIABLE}_DIRECT`);
+      expect(outcomes.get('sees neither variable afterwards')?.status).toBe('passed');
     },
   );
 });

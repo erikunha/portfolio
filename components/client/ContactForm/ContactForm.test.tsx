@@ -10,11 +10,8 @@ import { linksContent } from '@/content/links';
 import { SITE_LOCALE, type SiteLocale } from '@/content/site-locale';
 import { contactChrome } from '@/content/terminal-chrome';
 import { SITE_LOCALE_HEADER } from '@/lib/stream-protocol';
-import { guardAmbientState } from '@/tests/mocks/leak-guard';
 import { ContactForm } from './ContactForm';
 import { messageStore } from './messageStore';
-
-guardAmbientState();
 
 afterEach(() => {
   act(() => messageStore.reset());

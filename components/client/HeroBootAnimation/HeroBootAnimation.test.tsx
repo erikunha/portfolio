@@ -55,6 +55,7 @@ describe('boot-animation: textContent-mutation invariant', () => {
 
   afterEach(() => {
     vi.useRealTimers();
+    vi.unstubAllGlobals();
     vi.restoreAllMocks();
   });
 

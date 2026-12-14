@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { applyMotion, readMotion } from '@/lib/motion';
 
@@ -8,7 +8,11 @@ describe('readMotion', () => {
   beforeEach(() => {
     localStorage.clear();
     matchMedia = vi.fn().mockReturnValue({ matches: true });
-    Object.defineProperty(window, 'matchMedia', { writable: true, value: matchMedia });
+    vi.stubGlobal('matchMedia', matchMedia);
+  });
+
+  afterEach(() => {
+    vi.unstubAllGlobals();
   });
 
   it('returns true when localStorage is "on"', () => {
