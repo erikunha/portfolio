@@ -1,9 +1,8 @@
-import { ALL_ROUTES, PASSIVE_READS, PILOT_PATHS } from './_helpers/design-system-reads';
+import { ALL_ROUTES, PASSIVE_READS } from './_helpers/design-system-reads';
 import { rewriteDocuments } from './_helpers/document-rewrite';
 import { expect, type Page, test } from './_helpers/test';
 
-const TABLE_ROUTE = PILOT_PATHS[0] as string;
-const PILOT_ROUTES = ALL_ROUTES.filter(({ path }) => PILOT_PATHS.includes(path));
+const TABLE_ROUTE = '/design-system/primitives/button';
 const BREAKS = {
   'heading and page tree': (html: string) => html.replace('<h1>BUTTON</h1>', '<h1>BTN</h1>'),
   'current page and on-this-page list': (html: string) =>
@@ -26,10 +25,10 @@ const failing = (found: Record<string, string[]>) =>
     .filter(([, problems]) => problems.length > 0)
     .map(([name]) => name);
 
-test.describe('two pilot routes read every passive property on one navigation', {
+test.describe('every design-system route reads every passive property on one navigation', {
   tag: '@cross-browser',
 }, () => {
-  for (const route of PILOT_ROUTES) {
+  for (const route of ALL_ROUTES) {
     test(`${route.path}: heading, current page, on-this-page targets and ids`, async ({ page }) => {
       await page.goto(route.path);
       for (const [name, read] of PASSIVE_READS) {
