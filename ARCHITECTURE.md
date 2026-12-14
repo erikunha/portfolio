@@ -278,6 +278,7 @@ public/.well-known/ard.json           # Agentic Resource Discovery manifest, han
 
 tests/e2e/                            # Playwright journeys and smoke
 tests/a11y/                           # axe-core accessibility scan
+tests/inp/                            # lab INP guard: Event Timing p98 per control at the mobile CPU slowdown
 tests/visual/                         # visual-regression snapshots
 tests/redis/                          # Upstash REST to RESP bridge for pnpm test:redis
 __tests__/                            # repo-wide Vitest invariants

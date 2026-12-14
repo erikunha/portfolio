@@ -84,7 +84,9 @@ If a request conflicts with a budget or gate, say so before complying.
 
 Lighthouse (`lighthouserc.json`, `lighthouserc.mobile.json`), `pnpm route-js-check` and axe enforce the budgets.
 `__tests__/lighthouse-budgets.test.ts` fails when a Lighthouse assertion is lowered, warned or turned off.
-The Lighthouse INP audit is off; the only INP guard is the shell input keystroke check in `tests/e2e/cross-cutting.spec.ts` (Chromium).
+The Lighthouse INP audit is off, because navigation-mode Lighthouse has no interaction to time.
+INP is held by the lab guard `tests/inp/inp.spec.ts` (the `performance-mobile` job, Chromium): it drives the shell input, the MOTION toggle (top bar and drawer), the section menu, the contact fields and the mixer knob with real input events on the production build at the mobile Lighthouse CPU slowdown (4x), reads Event Timing, and fails when the 98th percentile interaction of any control is 200ms or more.
+The shell input keystroke check in `tests/e2e/cross-cutting.spec.ts` and the streaming-answer check in `tests/e2e/shell-stream-responsiveness.spec.ts` stay as finer guards.
 Never disable a gate to merge.
 
 `ARCHITECTURE.md` section 3 holds the per-route and global JS numbers and the framework floor. `bundle-check` cannot see a per-route regression. A framework bump moves the floor: re-measure it and change floor and total together.
