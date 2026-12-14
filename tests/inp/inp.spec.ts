@@ -2,6 +2,7 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import type { CDPSession, Locator, Page } from '@playwright/test';
 import { openContactFromMenu } from '../e2e/_helpers/contact-journey';
+import { VIEWPORTS, WIDTH } from '../e2e/_helpers/geometry';
 import {
   COMMITTED_CONSTANTS,
   isCommittedToReact,
@@ -33,9 +34,9 @@ const MOBILE_LIGHTHOUSE = JSON.parse(
 ) as { ci: { collect: { settings: { throttling: { cpuSlowdownMultiplier: number } } } } };
 const CPU_RATE = MOBILE_LIGHTHOUSE.ci.collect.settings.throttling.cpuSlowdownMultiplier;
 // The mobile Lighthouse form factor (Moto G Power): 412 by 823 CSS px at 1.75 device pixels.
-const PHONE = { width: 412, height: 823 } as const;
+const PHONE = { width: WIDTH.PHONE_ANDROID_LARGE, height: 823 } as const;
 const PHONE_SCALE = 1.75;
-const DESKTOP = { width: 1280, height: 720 } as const;
+const DESKTOP = VIEWPORTS.DESKTOP;
 const BUSY_HANDLER_MS = 300;
 // Fifty paced interactions at a person's cadence on a throttled CPU take most of a minute.
 const SCENARIO_TIMEOUT_MS = 180_000;
