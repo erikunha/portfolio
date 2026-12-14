@@ -194,6 +194,7 @@ export const IGNORED_PATHS: readonly string[] = [
   'scripts/gates/check-section-order.ts',
   'scripts/gates/check-shell-dom-writes.ts',
   'scripts/gates/check-tool-pins.ts',
+  'scripts/gates/check-semgrep-baseline.ts',
   'scripts/gates/check-semgrep-fixture.ts',
   'scripts/gates/check-test-integrity.ts',
   'scripts/ci/ci-full.ts',
