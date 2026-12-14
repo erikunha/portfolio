@@ -8,7 +8,7 @@ export function ParsedText({ text }: { text: string }) {
   return (
     <>
       {parts.map((part, i) =>
-        // biome-ignore lint/suspicious/noArrayIndexKey: split parts have no stable id
+        // biome-ignore lint/suspicious/noArrayIndexKey: the parts alternate plain and bold in one fixed string that never reorders, and an empty or repeated part makes its text a poor key
         i % 2 === 1 ? <strong key={i}>{part}</strong> : part,
       )}
     </>
@@ -25,7 +25,7 @@ function buildStrengthDots(strength: number, dotClassName: string): ReactElement
       dotClassName,
     );
     return (
-      // biome-ignore lint/suspicious/noArrayIndexKey: positional strength dots
+      // biome-ignore lint/suspicious/noArrayIndexKey: a fixed-length row of identical spans that never reorders, so the index is their only identity
       <span key={i} className={cls} />
     );
   });

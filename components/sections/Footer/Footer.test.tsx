@@ -252,7 +252,7 @@ describe('Footer reboot controls', () => {
           <div contentEditable suppressContentEditableWarning>
             <span>editor</span>
           </div>
-          {/* biome-ignore lint/a11y/useSemanticElements: exercise shortcut guards for custom editors. */}
+          {/* biome-ignore lint/a11y/useSemanticElements: the test needs a custom role=textbox editor that is not a native input, to prove the shortcut guard also skips editors the browser does not know as form controls */}
           <div role="textbox" tabIndex={0}>
             custom editor
           </div>

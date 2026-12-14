@@ -135,7 +135,7 @@ export function InteractiveShell({
     if (typed) setInput(typed);
   }, []);
 
-  // biome-ignore lint/correctness/useExhaustiveDependencies: history and streamingText trigger scroll on the stable feed ref
+  // biome-ignore lint/correctness/useExhaustiveDependencies: the effect reads only the stable feed ref, and a change in history or streamingText is the signal to scroll it to the end
   useEffect(() => {
     if (feedRef.current && followOutputRef.current) {
       feedRef.current.scrollTop = feedRef.current.scrollHeight;
