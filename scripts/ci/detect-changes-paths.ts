@@ -219,6 +219,7 @@ export const IGNORED_PATHS: readonly string[] = [
   'scripts/gates/lint-css-tokens.ts',
   'scripts/gates/measure-semgrep-fp.ts',
   'scripts/gates/run-semgrep.ts',
+  'scripts/gates/stryker-canary.config.d.mts',
   'scripts/gates/stryker-canary.config.mjs',
   'scripts/codegen/sync-changelog.ts',
   'scripts/eval/empty-module.ts',

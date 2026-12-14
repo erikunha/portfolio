@@ -4,6 +4,8 @@ import { join } from 'node:path';
 import {
   changedSpecs,
   containerEnv,
+  containerLabel,
+  containerName,
   dockerProblem,
   dockerStageCommand,
   isComponentProject,
@@ -53,6 +55,7 @@ export interface Stage {
   server?: boolean;
   requires?: string;
   unavailable?: (ctx: StageContext) => string | undefined;
+  services?: readonly string[];
   produces?: 'build';
   prepare?: (ctx: StageContext) => void;
   command: (ctx: StageContext) => StageCommand;
@@ -250,6 +253,50 @@ export function lighthouseConfig<T extends LighthouseConfig>(
   return copy;
 }
 
+export const REDIS_IMAGE = 'redis:7-alpine';
+export const REDIS_PORT = '6379';
+const REDIS_READY_TRIES = 15;
+const REDIS_LOOPBACK = '127.0.0.1';
+const CONTACT_REDIS_ID = 'contact-redis';
+
+export const REDIS_STAGE_SCRIPT = [
+  'name="$1"; label="$2"; image="$3"; port="$4"; tries="$5"; host="$6"',
+  'docker run --detach --name "$name" --label "$label" --publish "$host::$port" "$image" >/dev/null',
+  'n=0',
+  'until docker exec "$name" redis-cli ping >/dev/null 2>&1; do n=$((n+1)); [ "$n" -lt "$tries" ] || { echo "redis did not become ready" >&2; exit 1; }; sleep 1; done',
+  'mapped="$(docker port "$name" "$port/tcp" | head -n 1 | sed "s/.*://")"',
+  'REDIS_TEST_URL="redis://$host:$mapped" pnpm test:redis',
+].join('\n');
+
+const contactRedis = (runId: number = process.pid): Stage => ({
+  id: CONTACT_REDIS_ID,
+  title: 'Contact outbox scripts against Redis 7 (Docker)',
+  jobs: [CONTACT_REDIS_ID],
+  mirrors: ['pnpm test:redis'],
+  steps: [],
+  requires: 'docker',
+  services: [REDIS_IMAGE, REDIS_PORT],
+  unavailable: () => dockerProblem(REDIS_IMAGE),
+  command: () => ({
+    file: 'sh',
+    args: [
+      '-c',
+      REDIS_STAGE_SCRIPT,
+      'sh',
+      containerName(runId, CONTACT_REDIS_ID),
+      containerLabel(runId),
+      REDIS_IMAGE,
+      REDIS_PORT,
+      String(REDIS_READY_TRIES),
+      REDIS_LOOPBACK,
+    ],
+    container: {
+      name: containerName(runId, CONTACT_REDIS_ID),
+      label: containerLabel(runId),
+    },
+  }),
+});
+
 export const STAGES: readonly Stage[] = [
   plain('ci-local', 'Verify chain (pnpm ci:local)', ['quality-fast', 'typecheck', 'unit'], 'pnpm', [
     'ci:local',
@@ -346,6 +393,7 @@ export const STAGES: readonly Stage[] = [
     'tsx',
     'scripts/gates/flight-payload.ts',
   ]),
+  contactRedis(),
   playwright(
     'a11y',
     'Accessibility scan (tests/a11y)',
@@ -516,12 +564,6 @@ export const NOT_RUN: readonly Exclusion[] = [
     reason: 'decides which jobs a PR runs; ci:full runs every stage whatever changed',
   },
   {
-    id: 'contact-redis',
-    job: 'contact-redis',
-    reason:
-      'needs a disposable Redis 7; start redis:7-alpine on 6379:6379 and run pnpm test:redis with REDIS_TEST_URL pointing at it',
-  },
-  {
     id: 'dependency-review',
     job: 'dependency-review',
     reason: 'reads the GitHub dependency graph of a pull request',
@@ -550,13 +592,30 @@ export const NOT_RUN: readonly Exclusion[] = [
   },
 ];
 
+const containerPort = (port: string): string => port.split(':').at(-1) ?? port;
+
 export function serviceDriftProblems(
   workflow: Workflow,
   notRun: readonly Exclusion[] = NOT_RUN,
+  stages: readonly Stage[] = STAGES,
 ): string[] {
   return Object.values(workflow.jobs).flatMap((job) => {
     const services = Object.entries(job.services);
     if (services.length === 0) return [];
+    const started = stages.find(
+      (candidate) => candidate.services !== undefined && candidate.jobs.includes(job.id),
+    );
+    if (started?.services !== undefined) {
+      const known = started.services;
+      return services.flatMap(([name, service]) =>
+        [service.image, ...service.ports.map(containerPort)]
+          .filter((value) => !known.includes(value))
+          .map(
+            (value) =>
+              `${job.id} service ${name} uses ${value} but the stage ${started.id} does not start it`,
+          ),
+      );
+    }
     const declared = notRun.find((entry) => entry.job === job.id);
     if (declared === undefined) {
       return [
