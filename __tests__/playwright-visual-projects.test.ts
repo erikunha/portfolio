@@ -2,6 +2,8 @@ import { execFileSync } from 'node:child_process';
 import { beforeAll, describe, expect, it } from 'vitest';
 import config from '../playwright.config';
 
+const SUBPROCESS_TEST_TIMEOUT_MS = 60_000;
+
 const VISUAL_SPEC_PATH = 'visual/visual.spec.ts';
 const DESIGN_SYSTEM_COMPONENTS_SPEC_PATH = 'e2e/design-system-components.spec.ts';
 const CI_VISUAL_PROJECTS = ['chromium', 'chromium-mobile'];
@@ -153,16 +155,20 @@ describe('design-system component baseline project set', () => {
 });
 
 describe('design-system component spec in CI', () => {
-  it('no project runs the spec in a CI job that does not compare pixels', () => {
-    const runningInCi = (config.projects ?? [])
-      .map((project) => project.name)
-      .filter((name): name is string => name !== undefined)
-      .filter((name) => projectRunsSpec(name, DESIGN_SYSTEM_COMPONENTS_SPEC_PATH, IN_CI));
-    expect(
-      runningInCi,
-      'the functional e2e job would compare linux pixels outside the visual job that regenerates them',
-    ).toEqual([]);
-  });
+  it(
+    'no project runs the spec in a CI job that does not compare pixels',
+    () => {
+      const runningInCi = (config.projects ?? [])
+        .map((project) => project.name)
+        .filter((name): name is string => name !== undefined)
+        .filter((name) => projectRunsSpec(name, DESIGN_SYSTEM_COMPONENTS_SPEC_PATH, IN_CI));
+      expect(
+        runningInCi,
+        'the functional e2e job would compare linux pixels outside the visual job that regenerates them',
+      ).toEqual([]);
+    },
+    SUBPROCESS_TEST_TIMEOUT_MS,
+  );
 
   it.each(DESIGN_SYSTEM_COMPONENTS_PROJECTS)(
     '%s runs the spec in the visual job, so CI compares its linux baselines',
@@ -174,15 +180,19 @@ describe('design-system component spec in CI', () => {
     },
   );
 
-  it('only the projects that own a baseline run the spec in the visual job', () => {
-    const running = (config.projects ?? [])
-      .map((project) => project.name)
-      .filter((name): name is string => name !== undefined)
-      .filter((name) =>
-        projectRunsSpec(name, DESIGN_SYSTEM_COMPONENTS_SPEC_PATH, IN_THE_VISUAL_JOB),
-      );
-    expect(running).toEqual(DESIGN_SYSTEM_COMPONENTS_PROJECTS);
-  });
+  it(
+    'only the projects that own a baseline run the spec in the visual job',
+    () => {
+      const running = (config.projects ?? [])
+        .map((project) => project.name)
+        .filter((name): name is string => name !== undefined)
+        .filter((name) =>
+          projectRunsSpec(name, DESIGN_SYSTEM_COMPONENTS_SPEC_PATH, IN_THE_VISUAL_JOB),
+        );
+      expect(running).toEqual(DESIGN_SYSTEM_COMPONENTS_PROJECTS);
+    },
+    SUBPROCESS_TEST_TIMEOUT_MS,
+  );
 
   it.each(DESIGN_SYSTEM_COMPONENTS_PROJECTS)(
     '%s runs the spec outside CI, so the darwin baseline can be regenerated',

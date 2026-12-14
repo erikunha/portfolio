@@ -321,7 +321,7 @@ describe('stage commands', () => {
   });
 
   it('runs the design-system components spec on chromium without the CI switch that ignores it', () => {
-    const spec = stage('design-system-components');
+    const spec = stage('local-components-spec');
     const command = spec.command(CTX);
     expect(commandText(command)).toContain('tests/e2e/design-system-components.spec.ts');
     expect(commandText(command)).toContain('--project=chromium');

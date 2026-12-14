@@ -507,7 +507,7 @@ export const STAGES: readonly Stage[] = [
   ),
   withoutCi({
     ...playwright(
-      'design-system-components',
+      'local-components-spec',
       'Design-system components spec on chromium (local baselines, no CI switch)',
       [],
       `pnpm playwright test --project=chromium ${DESIGN_SYSTEM_SPEC}`,
