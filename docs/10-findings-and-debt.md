@@ -88,7 +88,7 @@ Git hooks and CI run deterministic checks on every change. `claude-review.yml` r
 
 Two quality signals run outside the merge path:
 
-- Stryker mutation testing runs weekly in `mutation.yml` and goes red below the `thresholds.break` floor. Per pull request, only a canary checks that an assertion still kills a mutant of its target file. A Timeout does not count there, while the weekly score counts Killed and Timeout.
+- Stryker mutation testing runs weekly in `mutation.yml` and goes red below the `thresholds.break` floor. Per pull request, a dry run of Stryker's initial test run (`pnpm check:mutation-dry-run`) proves the suite passes under Stryker, and a canary checks that an assertion still kills a mutant of its target file. A Timeout does not count there, while the weekly score counts Killed and Timeout.
 - The paid eval lives in `ai-eval.yml`, not `ci.yml`. See [06](./06-ai-development.md#evaluation-tools). The weekly `ask-eval.yml` workflow runs the eval on `main`.
 
 ## Performance and visual coverage differs by surface
