@@ -175,7 +175,9 @@ describe('the performance legs map to the commands and suffixes this test drives
   });
 });
 
-describe('lhci upload posts the commit status of each performance leg', () => {
+describe('lhci upload posts the commit status of each performance leg', {
+  timeout: SUBPROCESS_TEST_TIMEOUT_MS,
+}, () => {
   it.each(LEGS)(
     '$id posts every URL under lhci$suffix/url with the token and the commit',
     async (leg) => {
@@ -192,35 +194,26 @@ describe('lhci upload posts the commit status of each performance leg', () => {
         `lhci${leg.suffix}/url${FAILING_PATH}`,
       ]);
     },
-    SUBPROCESS_TEST_TIMEOUT_MS,
   );
 
-  it(
-    'gives the two legs no context in common',
-    async () => {
-      const [desktop, mobile] = await Promise.all(
-        LEGS.map((leg) => postedBy(leg, suffixEnvOf(leg.id))),
-      );
-      const desktopContexts = new Set(desktop?.posted.map((status) => status.body.context));
-      const mobileContexts = (mobile?.posted ?? []).map((status) => status.body.context);
-      expect(desktopContexts.size).toBeGreaterThan(0);
-      expect(mobileContexts.length).toBe(desktopContexts.size);
-      expect(mobileContexts.filter((context) => desktopContexts.has(context))).toEqual([]);
-    },
-    SUBPROCESS_TEST_TIMEOUT_MS,
-  );
+  it('gives the two legs no context in common', async () => {
+    const [desktop, mobile] = await Promise.all(
+      LEGS.map((leg) => postedBy(leg, suffixEnvOf(leg.id))),
+    );
+    const desktopContexts = new Set(desktop?.posted.map((status) => status.body.context));
+    const mobileContexts = (mobile?.posted ?? []).map((status) => status.body.context);
+    expect(desktopContexts.size).toBeGreaterThan(0);
+    expect(mobileContexts.length).toBe(desktopContexts.size);
+    expect(mobileContexts.filter((context) => desktopContexts.has(context))).toEqual([]);
+  });
 
-  it(
-    'collides on every context when a leg loses its suffix, so the check can tell',
-    async () => {
-      const [desktop, mobile] = await Promise.all(LEGS.map((leg) => postedBy(leg, {})));
-      const desktopContexts = new Set(desktop?.posted.map((status) => status.body.context));
-      const shared = (mobile?.posted ?? []).filter((status) =>
-        desktopContexts.has(status.body.context),
-      );
-      expect(desktopContexts.size).toBeGreaterThan(0);
-      expect(shared.length).toBe(desktopContexts.size);
-    },
-    SUBPROCESS_TEST_TIMEOUT_MS,
-  );
+  it('collides on every context when a leg loses its suffix, so the check can tell', async () => {
+    const [desktop, mobile] = await Promise.all(LEGS.map((leg) => postedBy(leg, {})));
+    const desktopContexts = new Set(desktop?.posted.map((status) => status.body.context));
+    const shared = (mobile?.posted ?? []).filter((status) =>
+      desktopContexts.has(status.body.context),
+    );
+    expect(desktopContexts.size).toBeGreaterThan(0);
+    expect(shared.length).toBe(desktopContexts.size);
+  });
 });
