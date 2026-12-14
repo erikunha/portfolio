@@ -1,5 +1,6 @@
 import type { Page } from '@playwright/test';
 import { WIDTH } from './geometry';
+import { injectCss } from './inject-css';
 
 export const WORD_VIEWPORTS = [
   { width: WIDTH.PHONE_NARROW, height: 800 },
@@ -11,6 +12,7 @@ export const ORPHAN_MAX_CHARS = 5;
 const MAX_SCROLL_STEPS = 400;
 const UNPAINT_RULE = '*, *::before, *::after { visibility: hidden !important; }';
 const FRAME_WAIT_MS = 100;
+const SETTLE_FRAMES = 2;
 const ALLOWED_BREAK_AFTER = '_/.@';
 const REQUIRED_REGIONS = 1;
 
@@ -20,18 +22,16 @@ const CODE_SAMPLES = 'pre';
 const SKIPPED_TAGS = `script, style, noscript, canvas, svg, .sr-only, ${CODE_SAMPLES}`;
 
 export async function renderEverything(page: Page, maxSteps = MAX_SCROLL_STEPS): Promise<void> {
-  await page.addStyleTag({ content: '* { content-visibility: visible !important; }' });
-  await page.evaluate(
-    async ([frameWaitMs, stepLimit, unpaintRule]) => {
-      const nextFrame = () =>
-        new Promise<void>((resolve) => {
-          requestAnimationFrame(() => resolve());
-          setTimeout(resolve, Number(frameWaitMs));
-        });
-      const unpaint = document.createElement('style');
-      unpaint.textContent = String(unpaintRule);
-      document.head.append(unpaint);
-      try {
+  await injectCss(page, '* { content-visibility: visible !important; }');
+  const removeUnpaint = await injectCss(page, UNPAINT_RULE);
+  try {
+    await page.evaluate(
+      async ([frameWaitMs, stepLimit]) => {
+        const nextFrame = () =>
+          new Promise<void>((resolve) => {
+            requestAnimationFrame(() => resolve());
+            setTimeout(resolve, Number(frameWaitMs));
+          });
         const step = Math.max(1, window.innerHeight);
         let steps = 0;
         for (let y = 0; y <= document.documentElement.scrollHeight; y += step) {
@@ -46,13 +46,22 @@ export async function renderEverything(page: Page, maxSteps = MAX_SCROLL_STEPS):
         }
         window.scrollTo(0, 0);
         await nextFrame();
-      } finally {
-        unpaint.remove();
+      },
+      [FRAME_WAIT_MS, maxSteps] as const,
+    );
+  } finally {
+    await removeUnpaint();
+  }
+  await page.evaluate(
+    async ([frameWaitMs, frames]) => {
+      for (let frame = 0; frame < Number(frames); frame += 1) {
+        await new Promise<void>((resolve) => {
+          requestAnimationFrame(() => resolve());
+          setTimeout(resolve, Number(frameWaitMs));
+        });
       }
-      await nextFrame();
-      await nextFrame();
     },
-    [FRAME_WAIT_MS, maxSteps, UNPAINT_RULE] as const,
+    [FRAME_WAIT_MS, SETTLE_FRAMES] as const,
   );
 }
 

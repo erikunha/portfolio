@@ -651,6 +651,7 @@ Hosting, provider plan limits and billing alerts are configured outside this rep
 - CSP `connect-src 'self' https://vitals.vercel-insights.com https://va.vercel-scripts.com`. The browser calls only same-origin `/api/ask`, and the model call goes from the server to the AI Gateway, so no provider host is in the CSP.
 - `next.config.ts` sets every security header statically. There is no per-request function in front of the app. [docs/05](docs/05-api-and-integrations.md#security-surface) lists the headers and the report-only probe.
 - `script-src` keeps `'unsafe-inline'`, because the CSP is static and `/` is prerendered. `DECISIONS.md` holds the reasons and revisit triggers.
+  Inline script elements and style attributes stay allowed. The report-only probe tests `script-src-attr 'none'` and `style-src-elem 'self'` for a later phase.
 - `/api/ask` and the `defineHandler` routes refuse a `Sec-Fetch-Site` that is neither `same-origin` nor `none` with 403, before any Redis call (`lib/server/fetch-metadata.ts`).
 - Cron routes authorise through `requireCron(req)` (`lib/server/cron-auth.ts`), which compares the `CRON_SECRET` bearer in constant time and refuses a secret shorter than 16 characters.
 - Fonts are self-hosted. `AI_GATEWAY_API_KEY` stays in Vercel env vars, never client-side.

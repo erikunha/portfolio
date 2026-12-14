@@ -109,7 +109,7 @@ flowchart LR
     build["Build or revalidation:<br/>prerender the shell and run the use cache reads"] --> cdn["CDN serves one finished HTML document"] --> hydrate["Browser hydrates the chrome and the islands"]
 ```
 
-1. `next.config.ts` `headers()` puts the CSP, the `connect-src` report-only probe and `Reporting-Endpoints` on every response as static headers.
+1. `next.config.ts` `headers()` puts the CSP, the report-only probe and `Reporting-Endpoints` on every response as static headers.
 2. The prerendered shell holds the `AppShell` chrome, the Hero (outside Suspense) and the above-the-fold sections.
 3. The rest of the home is prerendered too: the ask and PageSpeed reads are `use cache` components filled while the page renders, so the CDN serves one finished document and no part of it waits on a request-time read.
 4. The browser hydrates the chrome and the client islands:
