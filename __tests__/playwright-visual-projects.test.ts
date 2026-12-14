@@ -2,8 +2,6 @@ import { execFileSync } from 'node:child_process';
 import { beforeAll, describe, expect, it } from 'vitest';
 import config from '../playwright.config';
 
-const SUBPROCESS_TEST_TIMEOUT_MS = 60_000;
-
 const VISUAL_SPEC_PATH = 'visual/visual.spec.ts';
 const DESIGN_SYSTEM_COMPONENTS_SPEC_PATH = 'e2e/design-system-components.spec.ts';
 const CI_VISUAL_PROJECTS = ['chromium', 'chromium-mobile'];
@@ -45,15 +43,31 @@ function collectSpecs(suite: ListedSuite, into: ListedSpec[]): ListedSpec[] {
   return into;
 }
 
-const selectionByMode = new Map<boolean, Map<string, Set<string>>>();
+const DS_COMPONENTS_VISUAL_VALUE = '1';
 
-function selectedSpecsPerProject(ciMode: boolean): Map<string, Set<string>> {
-  const cached = selectionByMode.get(ciMode);
+interface Mode {
+  ci: boolean;
+  dsComponentsVisual: boolean;
+}
+
+const OUTSIDE_CI: Mode = { ci: false, dsComponentsVisual: false };
+const IN_CI: Mode = { ci: true, dsComponentsVisual: false };
+const IN_THE_VISUAL_JOB: Mode = { ci: true, dsComponentsVisual: true };
+
+const selectionByMode = new Map<string, Map<string, Set<string>>>();
+
+function selectedSpecsPerProject(mode: Mode): Map<string, Set<string>> {
+  const key = `${mode.ci}:${mode.dsComponentsVisual}`;
+  const cached = selectionByMode.get(key);
   if (cached) return cached;
   const output = execFileSync('pnpm', ['exec', 'playwright', 'test', '--list', '--reporter=json'], {
     cwd: process.cwd(),
     encoding: 'utf8',
-    env: { ...process.env, CI: ciMode ? CI_ENV_VALUE : '' },
+    env: {
+      ...process.env,
+      CI: mode.ci ? CI_ENV_VALUE : '',
+      E2E_DS_COMPONENTS_VISUAL: mode.dsComponentsVisual ? DS_COMPONENTS_VISUAL_VALUE : '',
+    },
     maxBuffer: LIST_BUFFER_BYTES,
     stdio: ['ignore', 'pipe', 'ignore'],
     timeout: LIST_TIMEOUT_MS,
@@ -69,24 +83,25 @@ function selectedSpecsPerProject(ciMode: boolean): Map<string, Set<string>> {
       }
     }
   }
-  selectionByMode.set(ciMode, perProject);
+  selectionByMode.set(key, perProject);
   return perProject;
 }
 
-function projectRunsSpec(name: string, specFile: string, ciMode: boolean): boolean {
+function projectRunsSpec(name: string, specFile: string, mode: Mode): boolean {
   if (!config.projects?.some((candidate) => candidate.name === name)) {
     throw new Error(`project ${name} missing from playwright.config.ts`);
   }
-  return selectedSpecsPerProject(ciMode).get(name)?.has(specFile) ?? false;
+  return selectedSpecsPerProject(mode).get(name)?.has(specFile) ?? false;
 }
 
 beforeAll(() => {
-  selectedSpecsPerProject(false);
-  selectedSpecsPerProject(true);
-}, LIST_TIMEOUT_MS * 2);
+  selectedSpecsPerProject(OUTSIDE_CI);
+  selectedSpecsPerProject(IN_CI);
+  selectedSpecsPerProject(IN_THE_VISUAL_JOB);
+}, LIST_TIMEOUT_MS * 3);
 
 function runsSpec(name: string, specFile: string): boolean {
-  return projectRunsSpec(name, specFile, false);
+  return projectRunsSpec(name, specFile, OUTSIDE_CI);
 }
 
 describe('visual regression project set', () => {
@@ -119,11 +134,11 @@ describe('design-system component baseline project set', () => {
   );
 
   it.each(PROJECTS_WITHOUT_DESIGN_SYSTEM_COMPONENTS)(
-    '%s does not run the design-system component spec, because no CI job compares its pixels',
+    '%s does not run the design-system component spec, because it owns no baseline of it',
     (name) => {
       expect(
         runsSpec(name, DESIGN_SYSTEM_COMPONENTS_SPEC_PATH),
-        `${name} would need a darwin-only baseline that no CI job regenerates or compares, so it drifts silently and misleads the next reader`,
+        `${name} would need a baseline that no job regenerates or compares, so it drifts silently and misleads the next reader`,
       ).toBe(false);
     },
   );
@@ -137,38 +152,44 @@ describe('design-system component baseline project set', () => {
   });
 });
 
-describe('design-system component spec CI exclusion', () => {
+describe('design-system component spec in CI', () => {
+  it('no project runs the spec in a CI job that does not compare pixels', () => {
+    const runningInCi = (config.projects ?? [])
+      .map((project) => project.name)
+      .filter((name): name is string => name !== undefined)
+      .filter((name) => projectRunsSpec(name, DESIGN_SYSTEM_COMPONENTS_SPEC_PATH, IN_CI));
+    expect(
+      runningInCi,
+      'the functional e2e job would compare linux pixels outside the visual job that regenerates them',
+    ).toEqual([]);
+  });
+
   it.each(DESIGN_SYSTEM_COMPONENTS_PROJECTS)(
-    '%s ignores the design-system component spec in CI mode, because its baseline is darwin-only',
+    '%s runs the spec in the visual job, so CI compares its linux baselines',
     (name) => {
       expect(
-        projectRunsSpec(name, DESIGN_SYSTEM_COMPONENTS_SPEC_PATH, true),
-        `${name} would run tests/e2e/design-system-components.spec.ts in CI, whose baseline exists only on darwin, so every CI run would fail on a baseline no CI job can regenerate`,
-      ).toBe(false);
+        projectRunsSpec(name, DESIGN_SYSTEM_COMPONENTS_SPEC_PATH, IN_THE_VISUAL_JOB),
+        `${name} must run tests/e2e/design-system-components.spec.ts with E2E_DS_COMPONENTS_VISUAL set, or a components regression merges unseen`,
+      ).toBe(true);
     },
   );
 
-  it(
-    'no project runs the design-system component spec in CI mode',
-    () => {
-      const runningInCi = (config.projects ?? [])
-        .map((project) => project.name)
-        .filter((name): name is string => name !== undefined)
-        .filter((name) => projectRunsSpec(name, DESIGN_SYSTEM_COMPONENTS_SPEC_PATH, true));
-      expect(
-        runningInCi,
-        'a project running tests/e2e/design-system-components.spec.ts in CI would compare a darwin-only baseline that no CI job regenerates, so every CI run would fail on a baseline no CI job can regenerate',
-      ).toEqual([]);
-    },
-    SUBPROCESS_TEST_TIMEOUT_MS,
-  );
+  it('only the projects that own a baseline run the spec in the visual job', () => {
+    const running = (config.projects ?? [])
+      .map((project) => project.name)
+      .filter((name): name is string => name !== undefined)
+      .filter((name) =>
+        projectRunsSpec(name, DESIGN_SYSTEM_COMPONENTS_SPEC_PATH, IN_THE_VISUAL_JOB),
+      );
+    expect(running).toEqual(DESIGN_SYSTEM_COMPONENTS_PROJECTS);
+  });
 
   it.each(DESIGN_SYSTEM_COMPONENTS_PROJECTS)(
-    '%s runs the design-system component spec outside CI mode, so the darwin baseline can be regenerated',
+    '%s runs the spec outside CI, so the darwin baseline can be regenerated',
     (name) => {
       expect(
-        projectRunsSpec(name, DESIGN_SYSTEM_COMPONENTS_SPEC_PATH, false),
-        `${name} must run tests/e2e/design-system-components.spec.ts on darwin, otherwise the darwin-only baseline could never be regenerated and would rot against the component it covers`,
+        projectRunsSpec(name, DESIGN_SYSTEM_COMPONENTS_SPEC_PATH, OUTSIDE_CI),
+        `${name} must run tests/e2e/design-system-components.spec.ts on darwin, otherwise its baseline could never be regenerated`,
       ).toBe(true);
     },
   );

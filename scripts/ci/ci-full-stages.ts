@@ -512,13 +512,13 @@ export const STAGES: readonly Stage[] = [
       `visual-${project}`,
       `Visual regression on ${project}`,
       ['e2e-visual-chromium'],
-      `pnpm playwright test --project=${project} ${VISUAL_SPEC}`,
+      `pnpm playwright test --project=${project} ${VISUAL_SPEC} ${DESIGN_SYSTEM_SPEC}`,
     ),
   ),
   withoutCi({
     ...playwright(
       'design-system-components',
-      'Design-system components spec on chromium (macOS baselines)',
+      'Design-system components spec on chromium (local baselines, no CI switch)',
       [],
       `pnpm playwright test --project=chromium ${DESIGN_SYSTEM_SPEC}`,
       (ctx) => ({ E2E_BASE_URL: ctx.origin ?? '' }),

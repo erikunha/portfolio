@@ -14,7 +14,7 @@ const SNAPSHOT_PNG = /^(.+)-snapshots\/(.+)-([a-z]+)\.png$/;
 const SNAPSHOT_DIRECTORY = '-snapshots/';
 const RUNNER_ENV_BY_PLATFORM: Record<string, Record<string, string | undefined>> = {
   darwin: { CI: undefined },
-  linux: { CI: '1' },
+  linux: { CI: '1', E2E_DS_COMPONENTS_VISUAL: '1' },
 };
 
 type Matrix = Map<string, Set<string>>;
@@ -94,5 +94,69 @@ describe('tracked screenshot baselines', { timeout: SUBPROCESS_TEST_TIMEOUT_MS }
       orphanBaselines(snapshots, matrixByPlatform, ROOT),
       'no Playwright project runs these baselines, so no gate reads them; git rm them or fix the project grep',
     ).toEqual([]);
+  });
+});
+
+const COMPONENTS_PROJECT = 'chromium';
+const COMPONENTS_PLATFORMS = ['darwin', 'linux'];
+const CAPTURE_LITERAL = /'([a-z0-9-]+)\.png'/g;
+
+function capturedStems(source: string): string[] {
+  return [...source.matchAll(CAPTURE_LITERAL)].map((match) => match[1] ?? '');
+}
+
+function expectedBaselines(spec: string, stems: string[]): string[] {
+  return stems.flatMap((stem) =>
+    COMPONENTS_PLATFORMS.map(
+      (platform) => `${spec}${SNAPSHOT_DIRECTORY}${stem}-${COMPONENTS_PROJECT}-${platform}.png`,
+    ),
+  );
+}
+
+function componentBaselineGaps(
+  spec: string,
+  stems: string[],
+  files: string[],
+): { missing: string[]; stray: string[] } {
+  const expected = expectedBaselines(spec, stems);
+  const present = files.filter((file) => file.startsWith(`${spec}${SNAPSHOT_DIRECTORY}`));
+  return {
+    missing: expected.filter((file) => !present.includes(file)),
+    stray: present.filter((file) => !expected.includes(file)),
+  };
+}
+
+describe('componentBaselineGaps', () => {
+  const spec = 'tests/a.spec.ts';
+  const dir = `${spec}${SNAPSHOT_DIRECTORY}`;
+  const both = [`${dir}button-chromium-darwin.png`, `${dir}button-chromium-linux.png`];
+
+  it('accepts a capture that has its darwin and linux baselines', () => {
+    expect(componentBaselineGaps(spec, ['button'], both)).toEqual({ missing: [], stray: [] });
+  });
+
+  it('names the linux twin a capture lacks', () => {
+    expect(componentBaselineGaps(spec, ['button'], [both[0] ?? ''])).toEqual({
+      missing: [`${dir}button-chromium-linux.png`],
+      stray: [],
+    });
+  });
+
+  it('names the darwin twin a capture lacks', () => {
+    expect(componentBaselineGaps(spec, ['button'], [both[1] ?? ''])).toEqual({
+      missing: [`${dir}button-chromium-darwin.png`],
+      stray: [],
+    });
+  });
+
+  it('names a baseline whose capture left the spec', () => {
+    expect(componentBaselineGaps(spec, [], both)).toEqual({ missing: [], stray: both });
+  });
+});
+
+describe('capturedStems', () => {
+  it('reads the screenshot name of every capture call', () => {
+    const source = "await snapshotLocator(page, page.locator('#a'), 'a-variants.png');";
+    expect(capturedStems(source)).toEqual(['a-variants']);
   });
 });
