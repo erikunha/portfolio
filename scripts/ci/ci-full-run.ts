@@ -199,7 +199,7 @@ export const groupAlive = (child: ChildProcess | null): boolean =>
 function signal(pid: number, signalName: NodeJS.Signals): void {
   try {
     process.kill(pid, signalName);
-    // biome-ignore lint/suspicious/noEmptyBlockStatements: the process may already be gone
+    // biome-ignore lint/suspicious/noEmptyBlockStatements: kill throws for a process that already exited, and a signal sent to a gone process has nothing left to do
   } catch {}
 }
 
@@ -222,7 +222,7 @@ export function killGroup(
     if (leaderRunning) {
       try {
         child.kill(signalName);
-        // biome-ignore lint/suspicious/noEmptyBlockStatements: the child may already be gone
+        // biome-ignore lint/suspicious/noEmptyBlockStatements: kill throws for a child that already exited, and the group kill above already failed, so there is nothing left to stop
       } catch {}
     }
   }

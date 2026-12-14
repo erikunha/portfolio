@@ -100,7 +100,7 @@ afterEach(() => {
   for (const pid of spawned.splice(0)) {
     try {
       process.kill(pid, 'SIGKILL');
-      // biome-ignore lint/suspicious/noEmptyBlockStatements: the process is already gone
+      // biome-ignore lint/suspicious/noEmptyBlockStatements: kill throws for a process that already exited, and the cleanup only needs it gone
     } catch {}
   }
   for (const dir of dirs.splice(0)) rmSync(dir, { recursive: true, force: true });
