@@ -98,7 +98,23 @@
   }
 
   .contact-body {
+    --contact-end-inset: calc(
+      var(--space-gutter) +
+      var(--spacing-panel) +
+      var(--spacing-4) +
+      var(--border-width) *
+      2
+    );
     padding: var(--spacing-4);
+  }
+
+  @media (width < theme(--viewport-md)) {
+    .contact-body {
+      padding-inline-end: calc(
+        var(--spacing-4) +
+        max(0px, var(--to-top-inset) + var(--to-top-size) - var(--contact-end-inset))
+      );
+    }
   }
 
   .contact-form {
