@@ -83,7 +83,11 @@ function workerRenderer(
   const post = (message: RainWorkerMessage) => worker.postMessage(message);
   const offscreen = canvas.transferControlToOffscreen();
   transferredCanvases.add(canvas);
-  worker.addEventListener('error', onFail);
+  const onError = (event: Event) => {
+    event.preventDefault();
+    onFail();
+  };
+  worker.addEventListener('error', onError);
   const onReply = (event: MessageEvent<RainWorkerReply>) => {
     if (event.data.width !== mainThreadGlyphWidth(tunables.current.fontSize)) onFail();
   };
@@ -120,7 +124,7 @@ function workerRenderer(
     tunables: (next) => post({ type: 'tunables', tunables: next }),
     dispose() {
       rateObserver.disconnect();
-      worker.removeEventListener('error', onFail);
+      worker.removeEventListener('error', onError);
       worker.removeEventListener('message', onReply);
       worker.terminate();
     },
