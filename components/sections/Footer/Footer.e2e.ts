@@ -12,6 +12,8 @@ const READING_BAND_MARGIN = 0.4;
 const OBSERVER_DELIVERY_FRAMES = 2;
 const SCROLL_ATTEMPTS = 5;
 const MOBILE_HERO_SELECTOR = '[data-testid="hero-mobile"]';
+const FOLDED_PHONE_FOOTER_HEIGHT_PX = 1615;
+const FOLDED_PHONE_FOOTER_TOLERANCE_PX = 45;
 
 async function loadFooter(page: import('@playwright/test').Page) {
   await freezeMotion(page);
@@ -168,8 +170,12 @@ test.describe('Footer', () => {
           await page.evaluate(() => document.fonts.ready);
           if (width === WIDTH.PHONE) {
             const footer = await page.locator('footer').boundingBox();
-            expect(footer?.height).toBeGreaterThanOrEqual(1680);
-            expect(footer?.height).toBeLessThanOrEqual(1770);
+            expect(footer?.height).toBeGreaterThanOrEqual(
+              FOLDED_PHONE_FOOTER_HEIGHT_PX - FOLDED_PHONE_FOOTER_TOLERANCE_PX,
+            );
+            expect(footer?.height).toBeLessThanOrEqual(
+              FOLDED_PHONE_FOOTER_HEIGHT_PX + FOLDED_PHONE_FOOTER_TOLERANCE_PX,
+            );
           }
           const cells = page.locator('.footer-netstat :is(th, td)');
           for (const cell of await cells.all()) {

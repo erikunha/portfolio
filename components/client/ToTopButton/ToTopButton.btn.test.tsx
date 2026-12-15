@@ -16,6 +16,8 @@ const VARIANT_FAMILY = `${FAMILY}[data-variant="secondary"]`;
 const OWNED_BY_BASE_AND_VARIANT = [
   'align-items',
   'border',
+  'border-bottom',
+  'border-inline-end',
   'border-style',
   'border-width',
   'color',
@@ -77,12 +79,10 @@ describe('to-top button stylesheet', () => {
     for (const property of OWNED_BY_BASE_AND_VARIANT) expect(declared).not.toContain(property);
   });
 
-  it('keeps the surface fill, the open bottom and end edges and no hover glow or tint', async () => {
+  it('keeps the surface fill and no hover glow or tint', async () => {
     const root = await compiledSiteStylesheet();
     const [rest] = rulesWithResolvedSelector(root, VARIANT_FAMILY);
     expect(declValue(rest, 'background')).toBe('var(--color-surface)');
-    expect(declValue(rest, 'border-bottom')).toBe('0');
-    expect(declValue(rest, 'border-inline-end')).toBe('0');
     const [hover] = rulesWithResolvedSelector(root, `${VARIANT_FAMILY}:hover`);
     expect(declValue(hover, 'background')).toBe('var(--color-surface)');
     expect(declValue(hover, 'box-shadow')).toBe('none');

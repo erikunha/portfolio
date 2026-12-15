@@ -52,6 +52,7 @@
 
   :root:has(.err-main) {
     --dock-chrome: var(--dock-clearance);
+    --page-bottom-chrome: calc(var(--dock-room) + var(--spacing-2));
   }
 
   .err-main {

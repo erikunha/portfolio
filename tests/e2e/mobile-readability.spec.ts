@@ -56,9 +56,9 @@ test.describe(`mobile type floor at ${PHONE.width}px`, () => {
   });
 });
 
-test.describe('the back-to-top button sits on the dock', () => {
+test.describe('the back-to-top button floats above the dock', () => {
   for (const viewport of PHONES) {
-    test(`at ${viewport.width}px its bottom edge meets the dock's top edge and nothing shows through`, async ({
+    test(`at ${viewport.width}px its bottom edge sits one inset above the dock and nothing shows through`, async ({
       page,
     }) => {
       await page.setViewportSize(viewport);
@@ -74,14 +74,20 @@ test.describe('the back-to-top button sits on the dock', () => {
         const slashed = /\/\s*([\d.]+)\s*\)$/.exec(background);
         const written = legacy?.[1] ?? slashed?.[1];
         const alpha = written === undefined ? 1 : Number.parseFloat(written);
+        const probe = document.createElement('div');
+        probe.style.cssText = 'position:absolute;visibility:hidden;height:var(--to-top-inset)';
+        document.body.append(probe);
+        const inset = probe.getBoundingClientRect().height;
+        probe.remove();
         return {
           gap: dock.getBoundingClientRect().top - btn.getBoundingClientRect().bottom,
+          inset,
           alpha,
         };
       });
       expect(
-        Math.abs(seat.gap),
-        'a button floating above the dock covers the content between them',
+        Math.abs(seat.gap - seat.inset),
+        'the button floats one inset above the dock, not seated on it',
       ).toBeLessThanOrEqual(EDGE_TOLERANCE_PX);
       expect(seat.alpha, 'the button is chrome: content must not show through it').toBe(OPAQUE);
     });
