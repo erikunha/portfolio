@@ -242,7 +242,7 @@ A gate is never disabled to merge: a failing gate means the underlying issue is 
 
 **How it is held.** `.husky/pre-commit` runs `pnpm check:staged` and `pnpm gitleaks:staged` (`scripts/__tests__/check-staged.test.ts`), `.husky/commit-msg` runs commitlint (scope required), `.husky/pre-push` runs the guards and `pnpm verify`.
 `pnpm verify` is the `quality-fast` gate chain then `test:coverage` (`docs/07-workflows.md`); a test fails when a `quality-fast` CI step is in neither the chain nor the named CI-only list.
-"Never disable a gate" is held by culture and PR review: no meta-gate prevents a gate from being deleted.
+Every gate is a row of `scripts/gates/manifest.ts`, which the verify chain and `pnpm ci:full` read; the lock list in `scripts/gates/ratchet.json` fails `scripts/__tests__/gate-manifest.test.ts` when a gate leaves the manifest without a retired entry that names a decision record.
 A review runs against the pull request before the merge, with every blocking finding answered.
 
 ---

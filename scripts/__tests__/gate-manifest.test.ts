@@ -1,0 +1,141 @@
+import { existsSync } from 'node:fs';
+import { join } from 'node:path';
+import { describe, expect, it } from 'vitest';
+import { inManifestOrder, STAGES, type Stage } from '../ci/ci-full-stages';
+import { VERIFY_STEPS } from '../ci/verify';
+import { fixtureGaps, GATES, type Gate, gateCommand, gatesFor } from '../gates/manifest';
+import { countProblems, lockProblems, type RatchetFile, readRatchet } from '../gates/ratchet';
+
+const ROOT = process.cwd();
+const ADR_DIR = 'docs/adr/';
+const CI_LOCAL = 'ci-local';
+const ratchet = readRatchet(ROOT);
+const ids = GATES.map((entry) => entry.id);
+
+const PRIOR_VERIFY_ORDER = [
+  'pnpm typecheck',
+  'pnpm test:coverage',
+  'pnpm check',
+  'pnpm validate-content',
+  'pnpm check:client-naming',
+  'pnpm check:shell-dom-writes',
+  'pnpm check:css-ownership',
+  'pnpm check:dep-pinning',
+  'pnpm check:dependency-vetting',
+  'pnpm check:harness-size',
+  'pnpm check:component-docs',
+  'pnpm check:section-order',
+  'pnpm check:doc-drift',
+  'pnpm check:decisions-index',
+  'pnpm check:no-dashes',
+  'pnpm check:detect-changes-paths',
+  'pnpm check:test-integrity',
+  'pnpm lint:contrast',
+  'pnpm lint:css-tokens',
+];
+
+const stage = (id: string): Stage => ({
+  id,
+  title: id,
+  jobs: [],
+  mirrors: [],
+  steps: [],
+  command: () => ({ file: 'true', args: [] }),
+});
+
+describe('the gate manifest', () => {
+  it('names every gate once', () => {
+    expect(new Set(ids).size).toBe(ids.length);
+  });
+
+  it('gives every gate a decision record, a remediation line and a seeded violation or a reason', () => {
+    const broken = GATES.filter(
+      (entry: Gate) =>
+        !entry.adr.startsWith(ADR_DIR) ||
+        !existsSync(join(ROOT, entry.adr)) ||
+        entry.remediation.trim() === '' ||
+        ('fixture' in entry ? !existsSync(join(ROOT, entry.fixture)) : entry.fixtureGap === ''),
+    );
+    expect(broken.map((entry) => entry.id)).toEqual([]);
+  });
+
+  it('is the verify step list, in the order and with the waits it had before', () => {
+    expect(VERIFY_STEPS.map((step) => step.command)).toEqual(PRIOR_VERIFY_ORDER);
+    expect(VERIFY_STEPS.find((step) => step.id === 'test:coverage')?.needs).toEqual(['typecheck']);
+  });
+
+  it('is the ci:full stage list after the verify chain, in manifest order', () => {
+    expect(STAGES.map((entry) => entry.id)).toEqual([
+      CI_LOCAL,
+      ...gatesFor('ci-full').map((entry) => entry.id),
+    ]);
+  });
+
+  it('gives each mirrored stage the manifest command as its mirror', () => {
+    const drift = STAGES.filter(
+      (entry) => entry.id !== CI_LOCAL && entry.mirrors.length > 0,
+    ).filter((entry) => entry.mirrors[0] !== gateCommand(entry.id));
+    expect(drift.map((entry) => entry.id)).toEqual([]);
+  });
+
+  it('refuses a stage the manifest does not list and a gate with no stage', () => {
+    expect(() => inManifestOrder([stage('a'), stage('b')], [{ id: 'a' }])).toThrow(/b/);
+    expect(() => inManifestOrder([stage('a')], [{ id: 'a' }, { id: 'c' }])).toThrow(/c/);
+  });
+
+  it('refuses a command lookup for an id it does not list', () => {
+    expect(() => gateCommand('no-such-gate')).toThrow(/no-such-gate/);
+  });
+});
+
+describe('the removal lock', () => {
+  const lock = (gates: string[], retired: RatchetFile['retired'] = []): RatchetFile => ({
+    counts: {},
+    gates,
+    retired,
+  });
+
+  it('holds every manifest gate', () => {
+    expect(lockProblems(ids, ratchet, ROOT)).toEqual([]);
+  });
+
+  it('fails when a gate leaves the manifest without a decision record', () => {
+    expect(lockProblems(['a'], lock(['a', 'b']), ROOT)).toEqual([
+      'b left the manifest without a retired entry and a decision record',
+    ]);
+  });
+
+  it('accepts a removed gate retired by a record that exists', () => {
+    const adr = 'docs/adr/0005-gate-manifest.md';
+    expect(lockProblems(['a'], lock(['a'], [{ id: 'b', adr }]), ROOT)).toEqual([]);
+  });
+
+  it('fails a retirement whose record does not exist, and a gate missing from the lock', () => {
+    expect(
+      lockProblems(['a', 'c'], lock(['a'], [{ id: 'b', adr: 'docs/adr/none.md' }]), ROOT),
+    ).toEqual([
+      'c is in the manifest but not in the lock list of scripts/gates/ratchet.json',
+      'b is retired by docs/adr/none.md, which does not exist',
+    ]);
+  });
+});
+
+describe('the ratchet', () => {
+  it('holds the committed count of gates without a seeded violation', () => {
+    expect(countProblems(ratchet.counts, { 'gate-fixture-gaps': fixtureGaps() })).toEqual([]);
+  });
+
+  it('fails a count that rose, asks to lower a count that fell, and passes one that held', () => {
+    expect(countProblems({ a: 3, b: 3, c: 3 }, { a: 4, b: 2, c: 3 })).toEqual([
+      'a: 4 is above the committed 3; a count may only fall',
+      'b: 2 is below the committed 3; lower it to 2',
+    ]);
+  });
+
+  it('fails a measured count with no committed start and a committed count with no measurement', () => {
+    expect(countProblems({ gone: 1 }, { fresh: 2 })).toEqual([
+      'fresh: commit its starting count 2 in scripts/gates/ratchet.json',
+      'gone: the committed count has no measurement',
+    ]);
+  });
+});
