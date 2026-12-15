@@ -47,7 +47,7 @@ flowchart TD
     end
     subgraph runtime["Discovered at runtime"]
         mem["User-global memory (runtime-dependent)"]
-        history["DECISIONS.md (why a thing is the way it is)"]
+        history["DECISIONS.md index, docs/decisions, docs/adr (why a thing is the way it is)"]
     end
     always --> agent["Claude Code"]
     ondemand --> agent
@@ -71,7 +71,7 @@ The project instructions define this loop. The table separates conventions from 
 | Self-verify        | project verification rule                                    | convention + `pnpm verify`                                                                   |
 | Review             | claude-review only on request                                | `REVIEW.md` (every matching skill applied)                                                 |
 | Resolve            | answer every blocking finding, then resolve the thread        | the review's own finding list                                                               |
-| Record             | DECISIONS.md ADR                                             | PR template checklist (author confirmation)                                                  |
+| Record             | decision log entry or ADR                                    | PR template checklist (author confirmation)                                                  |
 
 ## 3. Review
 

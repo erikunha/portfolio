@@ -2,7 +2,7 @@
 
 Instructions for any coding agent working in this repository.
 Read it first.
-`STANDARDS.md` holds the engineering rules by chapter, `ARCHITECTURE.md` the system design, `DECISIONS.md` the decision log (check it before proposing anything it may have rejected), `REVIEW.md` what a review reports and skips, and `docs/handbook/lessons.md` numbered rules from past review findings and CI reds.
+`STANDARDS.md` holds the engineering rules by chapter, `ARCHITECTURE.md` the system design, `DECISIONS.md` the generated index of the decision log (check its locked and rejected list before proposing anything it may have rejected; the entries live in `docs/decisions/`, the standing decisions in `docs/adr/`), `REVIEW.md` what a review reports and skips, and `docs/handbook/lessons.md` numbered rules from past review findings and CI reds.
 Follow all of them.
 
 ## Project
@@ -34,6 +34,7 @@ If a request conflicts with a budget or gate, say so before complying.
 | `pnpm gates:runtime [--skip-build]`      | Build, server on `PORT` or a free port, advisory Lighthouse, blocking axe and Chromium e2e    |
 | `pnpm lhci` / `pnpm lhci:mobile`         | Lighthouse CI locally, desktop / mobile                                                       |
 | `pnpm check:doc-drift`                   | Marked `ARCHITECTURE.md` paths exist, and every `pnpm` script a doc names is in `package.json` |
+| `pnpm decisions:index` / `pnpm check:decisions-index` | Regenerates `DECISIONS.md` (at most 60 KB) from `docs/decisions/YYYY-MM.md` and `docs/adr/`; the check fails on a missing entry, a stale anchor, an ADR link to no entry or a stale index |
 | `pnpm check:shell-dom-writes`            | No imperative DOM write in `components/client/InteractiveShell/` outside the placeholder typewriter |
 | `pnpm check:css-ownership`               | Every `.hero-*` selector rule lives in `app/css/components-hero.css`; hero `@keyframes` may stay elsewhere |
 | `pnpm check:no-dashes`                   | No em or en dash in any tracked text file; the `next dev` block of this file is the one exception |
@@ -59,7 +60,7 @@ If a request conflicts with a budget or gate, say so before complying.
   Fix the property, never the gate: no audit set to `"off"`, lowered threshold, ignore-list entry, or code wrapped to hide it from the checker.
   The one acceptable gate edit corrects an assertion that fires on the ideal state.
   A gate you cannot fix in scope gets escalated with root cause, options and the minimum change, not merged suppressed.
-- A fix needs: the root cause in one sentence before code; the same pattern searched across the codebase; no deferred debt (inherent limits go in `DECISIONS.md`); the measured property re-checked, with the before and after in the commit body.
+- A fix needs: the root cause in one sentence before code; the same pattern searched across the codebase; no deferred debt (inherent limits go in the decision log, `docs/decisions/`); the measured property re-checked, with the before and after in the commit body.
 - Tests come first for new files, functions and scripts: write the failing test, watch it fail, make it pass. Assertions observe behavior, never source text. A claim of the form "held by X" is honest only after you break the property and watch X fail.
 - A test for a change asserts the new state: what is there now (the new item, value, layout or behaviour).
   It never asserts that the previous state is gone.
@@ -103,8 +104,8 @@ Never disable a gate to merge.
 - CRT effects (scanlines, mask, grain, beam, flicker, phosphor shadow) stay at dialed-back opacity and are all off while the MOTION switch is off (`body[data-motion="reduce"]`); the operating system preference is not read (the one exception is the no-script block in `animations.css`, where no switch can load), and a first visit starts with motion on.
   Do not remove existing motion (typing, Matrix Rain, boot, CRT, blink).
 - Copy lives in `content/*.ts` (typed, Zod-validated at build, English and pt-BR). Never inline user-facing copy in JSX. A change to a section lands in every variant of it (mobile, tablet, placeholder, noscript, MOTION off, print, design-system demos, tests): grep the old copy.
-- Out of scope unless asked: locales beyond pt-BR and EN, light theme, blog or MDX engine, analytics beyond Vercel Web Analytics, Speed Insights and the first-party field vitals at `/api/vitals` (`DECISIONS.md` 2026-11-24), auth, accounts, comments, a CMS.
-  Rejected earlier (see `DECISIONS.md`): GraphQL, Cloudflare Workers, multi-region deploy, Sentry by default, CAPTCHA on the contact form, per-section routes, a state management library.
+- Out of scope unless asked: locales beyond pt-BR and EN, light theme, blog or MDX engine, analytics beyond Vercel Web Analytics, Speed Insights and the first-party field vitals at `/api/vitals` (`docs/decisions/2026-11.md`, 2026-11-24), auth, accounts, comments, a CMS.
+  Rejected earlier (`DECISIONS.md` lists them, and `docs/adr/0018-scope-and-rejected-technologies.md` holds the record): GraphQL, Cloudflare Workers, multi-region deploy, Sentry by default, CAPTCHA on the contact form, per-section routes, a state management library.
 
 ## Code and docs style
 
@@ -112,8 +113,8 @@ Never disable a gate to merge.
 - Source is bare. The only comments are machine directives (`biome-ignore`, `behavioral-test-allow`, `@ts-*`, shebangs, triple-slash). A `biome-ignore` reason says why the rule is wrong here.
 - One discriminator for every word you write (comments, docs, ADR bullets, PR bodies): does a gate already state this (compiler, type, test, lint rule, CI check)?
   If yes, delete it; prose that restates a gate is a second copy that drifts.
-  If no, it is a decision: record it once in the cheapest durable place (a `biome-ignore` reason, `DECISIONS.md`, the commit body, a test's failure message).
-- `DECISIONS.md` takes one bullet per decision: date and reversibility note. Docs, diagrams and screenshots that describe a change are updated in the same commit.
+  If no, it is a decision: record it once in the cheapest durable place (a `biome-ignore` reason, the decision log, the commit body, a test's failure message).
+- A decision is one dated bullet with a reversibility note, at the top of its month file in `docs/decisions/`; then `pnpm decisions:index` regenerates `DECISIONS.md`. A decision that a gate, a stack lock or a rejection depends on is an ADR in `docs/adr/`. Docs, diagrams and screenshots that describe a change are updated in the same commit.
 - No em or en dashes anywhere.
 
 ## Skill dispatch

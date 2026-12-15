@@ -50,7 +50,7 @@ The required `e2e-functional` job covers the full surface.
 **Rule.** LCP ≤ 1.8s desktop and ≤ 3.5s mobile, INP < 200ms, CLS < 0.05.
 Lighthouse Performance ≥ 95 desktop and ≥ 90 mobile, Accessibility = 100, Best Practices ≥ 95, SEO = 100. Per-route first-load JS is gated at 165.4KB total.
 The app-owned part (total minus the 132.6 KB framework floor, 32.8 KB) is reported on every run and never asserted, because it is the total minus a constant.
-A route that calls `headers()`, `cookies()` or `force-dynamic` and so leaves static generation needs a `DECISIONS.md` entry.
+A route that calls `headers()`, `cookies()` or `force-dynamic` and so leaves static generation needs a decision log entry.
 Same-origin page links prerender through the `Speculation-Rules` header, and every load-time effect starts on activation through `lib/prerender.client.ts`.
 
 A performance change follows published Core Web Vitals guidance, is measured before and after against the field metrics first, and may change the design. Motion, WCAG 2.2 AA, the budgets and every variant still bind.
@@ -204,7 +204,7 @@ The model budget cap fails closed.
 
 **Rule.** Every file, function and numeric budget named in `ARCHITECTURE.md` is verifiable against the live code; a claim that no longer matches is a defect.
 A doc states what the system does now, never when or in which change it arrived.
-Each decision in `DECISIONS.md` is one bullet that starts with its date and carries a one-line reversibility note.
+Each decision is one bullet in the month file of its date under `docs/decisions/`; it starts with its date and carries a one-line reversibility note. `DECISIONS.md` is generated from those files and `docs/adr/` by `pnpm decisions:index`, and `pnpm check:decisions-index` fails on a missing entry. A decision that a gate, a stack lock or a rejection depends on is an ADR in `docs/adr/`.
 An entry that cites a PR cites its number, because the repo squash-merges and SHAs do not survive.
 Historical dated entries keep their wording.
 A state that never reached `main` (a feature added and dropped on the same branch) is deleted from the docs and the log before merge, not superseded.

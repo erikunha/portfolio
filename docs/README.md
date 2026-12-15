@@ -33,7 +33,7 @@ Read in order to onboard. Jump by topic after that.
 
 - `ARCHITECTURE.md`: the system design (requirements, rendering model, the ask and contact flows, observability, security and CI).
 - `STANDARDS.md`: 12 chapters of engineering rules, each naming its enforcement mechanism.
-- `DECISIONS.md`: the ADR log, with reversibility notes.
+- `DECISIONS.md`: the generated index of the decision log (`docs/decisions/`, with reversibility notes) and of the numbered records in `docs/adr/`.
 - `AGENTS.md` (imported by `CLAUDE.md`), `.claude/rules/*.md` and `.agents/skills/`: the AI-agent instructions (see doc 06).
 - `REVIEW.md`: what a review reports and what it skips.
 - `CONTRIBUTING.md`: branch, commit and pull request flow.

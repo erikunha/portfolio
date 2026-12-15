@@ -91,5 +91,5 @@
 | design tokens              | `app/css/theme.css` (`@theme`)                            |
 | motion state               | `lib/motion.ts` + `body[data-motion]` (not React)         |
 | cross-island events        | `lib/events.ts` (window CustomEvents)                     |
-| why a decision was made    | `DECISIONS.md` (search by date/topic)                     |
+| why a decision was made    | `DECISIONS.md` index, then `docs/decisions/` or `docs/adr/` |
 | an enforcement rule        | `STANDARDS.md` (chapter) + `.husky/*` + `scripts/gates/check-*` |

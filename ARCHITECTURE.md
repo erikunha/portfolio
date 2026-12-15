@@ -2,7 +2,7 @@
 
 > Next.js 16 (App Router) · React 19 · TypeScript strict · Tailwind CSS v4 via PostCSS · Vercel (Fluid Compute) · Biome · pnpm · Playwright
 
-The decision log is `DECISIONS.md`. The engineering bar is `STANDARDS.md`. A budget below is a number a gate enforces; the gate is named next to it.
+The decision log is the monthly archive in `docs/decisions/`, the standing decisions are numbered records in `docs/adr/`, and `DECISIONS.md` is the generated index of both. The engineering bar is `STANDARDS.md`. A budget below is a number a gate enforces; the gate is named next to it.
 
 ---
 
@@ -287,7 +287,9 @@ scripts/eval/ask-eval.ts              # ask eval harness
 .husky/                               # pre-commit, commit-msg and pre-push hooks
 
 ARCHITECTURE.md                       # this doc
-DECISIONS.md                          # decision log
+DECISIONS.md                          # generated index of the decision log
+docs/decisions/                       # monthly archives of the decision log
+docs/adr/                             # numbered architecture decision records
 README.md                             # repo onboarding
 ```
 <!-- doc-drift:end -->
@@ -573,7 +575,7 @@ WCAG 2.2 AA at minimum. axe-core runs in CI and fails the build on any new viola
 - `pnpm verify` (alias `pnpm ci:local`, `scripts/ci/verify.ts`) runs the steps of CI's `quality-fast` job in parallel (cap 4, `--concurrency <n>`): Biome, TypeScript strict, content validation, the static gates, then unit tests with coverage thresholds. One table prints.
 - `pnpm ci:full` runs every check CI runs, one stage at a time (`scripts/ci/ci-full.ts`), and ends with a table of passed, failed and not-run stages. A check it cannot reproduce is listed as not-run. [development-lifecycle](docs/handbook/development-lifecycle.md#open-the-pr) lists the exit codes.
 - `pnpm run doctor` checks a contributor's machine and changes nothing.
-- `DECISIONS.md` opens with a generated index; `pnpm decisions:index` rewrites it and `pnpm check:decisions-index` fails when it is stale.
+- `DECISIONS.md` is generated from `docs/decisions/YYYY-MM.md` and `docs/adr/`; `pnpm decisions:index` rewrites it and `pnpm check:decisions-index` fails on a missing entry, a stale anchor, an ADR link to no entry or a stale index.
 - End-to-end specs wait for a committed hydration, not a started one: `waitForHydration` (through `gotoHydrated` and `openSectionMenu`). The rule is `docs/handbook/lessons.md` rule 31.
 
 ### CI jobs (GitHub Actions)
@@ -652,7 +654,7 @@ Hosting, provider plan limits and billing alerts are configured outside this rep
 
 - CSP `connect-src 'self' https://vitals.vercel-insights.com https://va.vercel-scripts.com`. The browser calls only same-origin `/api/ask`, and the model call goes from the server to the AI Gateway, so no provider host is in the CSP.
 - `next.config.ts` sets every security header statically. There is no per-request function in front of the app. [docs/05](docs/05-api-and-integrations.md#security-surface) lists the headers and the report-only probe.
-- `script-src` keeps `'unsafe-inline'`, because the CSP is static and `/` is prerendered. `DECISIONS.md` holds the reasons and revisit triggers.
+- `script-src` keeps `'unsafe-inline'`, because the CSP is static and `/` is prerendered. `docs/adr/0016-content-security-policy.md` holds the reasons and revisit triggers.
   Inline script elements and style attributes stay allowed. The report-only probe tests `script-src-attr 'none'` and `style-src-elem 'self'` for a later phase.
 - `/api/ask` and the `defineHandler` routes refuse a `Sec-Fetch-Site` that is neither `same-origin` nor `none` with 403, before any Redis call (`lib/server/fetch-metadata.ts`).
 - Cron routes authorise through `requireCron(req)` (`lib/server/cron-auth.ts`), which compares the `CRON_SECRET` bearer in constant time and refuses a secret shorter than 16 characters.
