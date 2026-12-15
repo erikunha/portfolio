@@ -9,6 +9,11 @@
   },
   "packageManager": "pnpm@10.34.9",
   "scripts": {
+    "baseline:capture": "tsx scripts/baseline/capture.ts",
+    "baseline:compare": "tsx scripts/baseline/compare.ts",
+    "baseline:docs": "tsx scripts/baseline/docs.ts",
+    "check:baseline-docs": "tsx scripts/baseline/docs.ts --check",
+    "baseline:classify": "tsx scripts/baseline/classify-range.ts",
     "dev": "next dev --turbopack",
     "build": "next build",
     "start": "next start",
