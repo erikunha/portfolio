@@ -880,11 +880,12 @@ jobs:
       - name: FP baseline - the vendored rules' precision is what the decision recorded
         run: node scripts/gates/measure-semgrep-fp.ts
 
-      - name: Run Semgrep (SARIF, report-only)
-        continue-on-error: true
-        run: node scripts/gates/run-semgrep.ts --sarif semgrep.sarif
+      - name: Semgrep baseline - fail on a finding the baseline does not hold
+        id: semgrep-baseline
+        run: node scripts/gates/check-semgrep-baseline.ts --sarif semgrep.sarif
 
       - name: Assert Semgrep produced a report
+        if: always() && steps.semgrep-baseline.conclusion != 'skipped'
         run: |
           if [ ! -s semgrep.sarif ]; then
             echo '::error::Semgrep produced no SARIF (semgrep.sarif missing or empty); the real-tree scan did not run. This is an infra failure, not a findings result.'

@@ -90,11 +90,14 @@ describe('ci.yml semgrep job', () => {
     expect(CI.jobs['ci-gate']?.needs).toContain('semgrep');
   });
 
-  it('blocks on the fixture self-test and keeps only the findings scan report-only', () => {
+  it('blocks on the fixture self-test and on the findings baseline, and no step is report-only', () => {
     const steps = CI.jobs.semgrep?.steps ?? [];
     const selfTest = steps.find((s) => s.run?.includes('check-semgrep-fixture'));
-    const scan = steps.find((s) => s.run?.includes('run-semgrep'));
+    const baseline = steps.find((s) => s.run?.includes('check-semgrep-baseline'));
+    expect(selfTest).toBeDefined();
+    expect(baseline).toBeDefined();
     expect(selfTest?.['continue-on-error']).toBeUndefined();
-    expect(scan?.['continue-on-error']).toBe(true);
+    expect(baseline?.['continue-on-error']).toBeUndefined();
+    expect(steps.some((s) => s.run?.includes('run-semgrep'))).toBe(false);
   });
 });

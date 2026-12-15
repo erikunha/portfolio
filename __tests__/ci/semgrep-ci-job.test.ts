@@ -17,8 +17,25 @@ describe('ci.yml semgrep job invariants', () => {
     expect(ci).toMatch(/^\s{2}semgrep:/m);
   });
 
-  it('keeps the scan report-only (the 2026-11-11 decision measured an empty denominator)', () => {
-    expect(job).toMatch(/continue-on-error:\s*true/);
+  it('blocks on a finding the baseline does not hold (the scan step has no continue-on-error)', () => {
+    expect(job).toMatch(/node scripts\/gates\/check-semgrep-baseline\.ts --sarif semgrep\.sarif/);
+    const start = job.indexOf('- name: Semgrep baseline');
+    expect(start).toBeGreaterThan(-1);
+    const next = job.indexOf('- name:', start + 1);
+    const step = job.slice(start, next === -1 ? job.length : next);
+    expect(step).not.toMatch(/continue-on-error/);
+    expect(job).not.toMatch(/report-only/);
+    expect(job).not.toContain('node scripts/gates/run-semgrep.ts');
+  });
+
+  it('still asserts the report and uploads it when the baseline step failed', () => {
+    const start = job.indexOf('- name: Assert Semgrep produced a report');
+    const next = job.indexOf('- name:', start + 1);
+    const step = job.slice(start, next === -1 ? job.length : next);
+    expect(step).toMatch(
+      /if:\s*always\(\)\s*&&\s*steps\.semgrep-baseline\.conclusion\s*!=\s*'skipped'/,
+    );
+    expect(job).toMatch(/id:\s*semgrep-baseline/);
   });
 
   it('runs the false-positive baseline as a blocking step', () => {

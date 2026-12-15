@@ -85,7 +85,7 @@ The review before the merge is described in [review-merge-release](./review-merg
 
 ## 4. Enforcement and CI workflows
 
-Git hooks and permission deny rules are listed in [agents-skills-hooks-mcp](./agents-skills-hooks-mcp.md). [docs/06](../06-ai-development.md) covers the CI jobs. Semgrep findings are report-only. The fixture and report-existence checks can still fail.
+Git hooks and permission deny rules are listed in [agents-skills-hooks-mcp](./agents-skills-hooks-mcp.md). [docs/06](../06-ai-development.md) covers the CI jobs. A Semgrep finding that the baseline does not hold fails the `semgrep` job; the fixture and report-existence checks can fail it too.
 
 `.github/workflows/claude-review.yml` handles PR review requested by a `/claude-review` comment. `.github/workflows/claude.yml` handles human `@claude` mentions with read-only tools and no `contents: write`. The two have different triggers and permissions.
 

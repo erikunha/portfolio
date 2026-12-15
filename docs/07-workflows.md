@@ -57,7 +57,7 @@ Stages, in order:
 
 1. `ci:local`: the verify steps (Biome, types, content, gates, unit tests with coverage).
 2. commitlint over `base..HEAD`, the gitleaks fixture self-test, gitleaks over the full history.
-3. Audit, tool pins, the mutation canary, and the Semgrep self-test and false-positive baseline on the pinned version.
+3. Audit, tool pins, the mutation canary, and the Semgrep self-test, false-positive baseline and findings baseline on the pinned version.
 4. Build, `bundle-check`, `route-js-check`, `gates:critical-bytes`, `gates:flight-payload`.
 5. a11y.
 6. Functional e2e, one project at a time, two workers.
@@ -85,8 +85,8 @@ Exit codes: 0 every stage passed; 1 a stage failed; 2 bad arguments or an unknow
 
 The stage list is the exported `STAGES` in `scripts/ci/ci-full-stages.ts`.
 Checks that spend model credits (`ask:eval`, `ai-eval.yml`) and jobs that need GitHub (`ci-gate`, `dependency-review`, `coverage-comment`, `attest-build`) are listed in `NOT_RUN` with a reason and appear as not-run, never as passed.
-So is the Semgrep scan, which is report-only in CI and runs on request through `pnpm lint:semgrep`.
-The Semgrep self-test and false-positive baseline block `ci-gate`, so they run as stages on the version `ci.yml` pins.
+The Semgrep scan is a stage too: `semgrep-baseline` runs `scripts/gates/check-semgrep-baseline.ts`, which fails on a finding that `tests/fixtures/semgrep/baseline.json` does not hold.
+The Semgrep self-test, false-positive baseline and findings baseline block `ci-gate`, so they run as stages on the version `ci.yml` pins.
 When the installed `semgrep` differs, `uvx` (else `pipx`) runs the pinned version through a wrapper in the work directory.
 With neither runner, each is reported not-run with the installed version, the pinned version and the missing runners.
 
@@ -232,7 +232,7 @@ Each job is described below. Every always-run job and every job the run requires
 | `e2e-functional` | push, or PR with `app` | the eight-project matrix, WebKit in two shards, described under Testing |
 | `e2e-visual-chromium` | push, or PR with `ui` | `tests/visual/visual.spec.ts` on `chromium` and `chromium-mobile`; the manual run with `update_visual_baselines` regenerates and uploads baselines instead |
 | `contact-redis` | push, or PR with `contact` | starts a `redis:7-alpine` service and runs `pnpm test:redis`, which drives the contact outbox Lua through the real Upstash client against it |
-| `semgrep` | always | fixture self-test and the false-positive baseline block; the findings scan is report-only and uploads SARIF |
+| `semgrep` | always | fixture self-test, the false-positive baseline and the findings baseline block; the scan uploads SARIF whether or not it blocks |
 | `gitleaks` | always | checksum-verified pinned binary, fixture self-test, history scan |
 | `ci-gate` | always | fan-in over every job above |
 

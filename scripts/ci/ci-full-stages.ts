@@ -100,6 +100,8 @@ const GITLEAKS_FIXTURE_SCRIPT = 'scripts/gates/check-gitleaks-fixture.ts';
 const GITLEAKS_HISTORY = '--full-history HEAD';
 const SEMGREP_FIXTURE_SCRIPT = 'scripts/gates/check-semgrep-fixture.ts';
 const SEMGREP_FP_SCRIPT = 'scripts/gates/measure-semgrep-fp.ts';
+const SEMGREP_BASELINE_SCRIPT = 'scripts/gates/check-semgrep-baseline.ts';
+const SEMGREP_BASELINE_ARGS = ['--sarif', 'semgrep.sarif'];
 const CI_WORKFLOW_FILE = '.github/workflows/ci.yml';
 const SEMGREP_PIN = /semgrep==(\d+\.\d+\.\d+)/;
 const SEMGREP_VERSION_LINE = /^(\d+\.\d+\.\d+)\s*$/m;
@@ -215,6 +217,7 @@ export const semgrepStage = (
   title: string,
   script: string,
   probe: SemgrepProbe = defaultSemgrepProbe,
+  scriptArgs: readonly string[] = [],
 ): Stage => {
   const planFor = (ctx: StageContext): SemgrepPlan =>
     semgrepPlan(probe.installed(), probe.pinned(ctx.root), probe.has);
@@ -223,7 +226,7 @@ export const semgrepStage = (
     id,
     title,
     jobs: ['semgrep'],
-    mirrors: [commandText({ file: 'node', args: [script] })],
+    mirrors: [commandText({ file: 'node', args: [script, ...scriptArgs] })],
     steps: [],
     unavailable: (ctx) => planFor(ctx).problem,
     prepare: (ctx) => {
@@ -235,7 +238,7 @@ export const semgrepStage = (
     },
     command: (ctx) => ({
       file: 'node',
-      args: [script],
+      args: [script, ...scriptArgs],
       ...(existsSync(wrapperPath(ctx))
         ? { env: { [SEMGREP_BIN_VARIABLE]: wrapperPath(ctx) } }
         : {}),
@@ -456,6 +459,13 @@ export const STAGES: readonly Stage[] = [
     SEMGREP_FIXTURE_SCRIPT,
   ),
   semgrepStage('semgrep-fp-baseline', 'Semgrep false-positive baseline', SEMGREP_FP_SCRIPT),
+  semgrepStage(
+    'semgrep-baseline',
+    'Semgrep findings match the baseline',
+    SEMGREP_BASELINE_SCRIPT,
+    defaultSemgrepProbe,
+    SEMGREP_BASELINE_ARGS,
+  ),
   {
     ...plain('build', 'Production build', ['build'], 'pnpm', ['build']),
     produces: 'build',
@@ -673,12 +683,6 @@ export const NOT_RUN: readonly Exclusion[] = [
     job: 'attest-build',
     reason: 'signs the build with GitHub OIDC on main only',
   },
-  {
-    id: 'semgrep',
-    job: 'semgrep',
-    reason:
-      'the scan is report-only in CI; pnpm lint:semgrep runs it on request. The blocking self-test and false-positive baseline have their own stages',
-  },
 ];
 
 const containerPort = (port: string): string => port.split(':').at(-1) ?? port;
@@ -736,8 +740,10 @@ export const UNMIRRORED_CI_STEPS: ReadonlyMap<string, string> = new Map([
     'Install Semgrep (exact-pinned) and resolve its path',
     'the semgrep stages compare the installed version with the pin and report a difference as not-run',
   ],
-  ['Run Semgrep (SARIF, report-only)', 'report-only in CI; pnpm lint:semgrep runs it on request'],
-  ['Assert Semgrep produced a report', 'the scan that writes the report is not run'],
+  [
+    'Assert Semgrep produced a report',
+    'the semgrep-baseline stage fails when the scan did not run',
+  ],
   ['Write the build provenance manifest', 'only the attestation on main reads it'],
   ['Runner image version', 'names the GitHub runner image for the browser cache key'],
   ['Playwright version', 'names the Playwright release for the apt cache key'],
