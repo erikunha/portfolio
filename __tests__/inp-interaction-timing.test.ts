@@ -15,11 +15,15 @@ const event = (interactionId: number, name: string, duration: number) => ({
   startTime: 0,
 });
 
-// The rule web-vitals applies: sort the interaction durations from slowest to fastest and drop
-// one interaction for every 50 the page made.
+const INTERACTIONS_PER_DROP = 50;
+
 function webVitalsInp(durations: readonly number[]): number {
   const slowestFirst = [...durations].sort((a, b) => b - a);
-  return slowestFirst[Math.min(slowestFirst.length - 1, Math.floor(slowestFirst.length / 50))] ?? 0;
+  return (
+    slowestFirst[
+      Math.min(slowestFirst.length - 1, Math.floor(slowestFirst.length / INTERACTIONS_PER_DROP))
+    ] ?? 0
+  );
 }
 
 describe('groupInteractions', () => {

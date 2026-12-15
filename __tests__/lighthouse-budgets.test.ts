@@ -134,10 +134,6 @@ describe.each(budgets)('$name Lighthouse assertion ids', ({ config }) => {
   });
 });
 
-// Navigation-mode Lighthouse loads a page and never touches it, so it has no interaction to time
-// and INP cannot be measured by it. The audit stays off in both configs, and the lab guard in
-// tests/inp/inp.spec.ts (Playwright Event Timing on the production build, run in the
-// performance-mobile job) is what holds INP. These tests pin that guard to the budget.
 describe.each(budgets)('$name Lighthouse INP handling', ({ config }) => {
   const assertions = config.ci.assert.assertions;
 

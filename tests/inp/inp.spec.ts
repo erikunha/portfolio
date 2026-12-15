@@ -21,34 +21,32 @@ import {
   inp,
 } from './interaction-timing';
 
-// A lab INP guard. Lighthouse in navigation mode loads the page and never touches it, so its INP
-// audit has nothing to measure and is off in both configs. This spec drives the controls a
-// visitor uses with real input events (CDP touch, key and mouse input, the same path a device
-// takes) on the production build, observes Event Timing the way the web-vitals library does,
-// groups the events into interactions and holds the 98th percentile of each control under the
-// web-vitals "good" threshold. The CPU is slowed by the multiplier the mobile Lighthouse profile
-// uses, read from the config so the two cannot drift apart.
-
 const MOBILE_LIGHTHOUSE = JSON.parse(
   readFileSync(join(import.meta.dirname, '..', '..', 'lighthouserc.mobile.json'), 'utf8'),
 ) as { ci: { collect: { settings: { throttling: { cpuSlowdownMultiplier: number } } } } };
 const CPU_RATE = MOBILE_LIGHTHOUSE.ci.collect.settings.throttling.cpuSlowdownMultiplier;
-// The mobile Lighthouse form factor (Moto G Power): 412 by 823 CSS px at 1.75 device pixels.
-const PHONE = { width: WIDTH.PHONE_ANDROID_LARGE, height: 823 } as const;
+const PHONE_HEIGHT = 823;
+const PHONE = { width: WIDTH.PHONE_ANDROID_LARGE, height: PHONE_HEIGHT } as const;
 const PHONE_SCALE = 1.75;
+const DESKTOP_SCALE = 1;
 const DESKTOP = VIEWPORTS.DESKTOP;
 const BUSY_HANDLER_MS = 300;
-// Fifty paced interactions at a person's cadence on a throttled CPU take most of a minute.
 const SCENARIO_TIMEOUT_MS = 180_000;
 
-// web-vitals reports the 98th percentile once a page has 50 interactions. Each scenario makes at
-// least that many, so the gate judges a real percentile and one stray frame cannot fail it alone.
 const INTERACTIONS = 50;
-// A person types about one key every 120ms and taps about every 250ms. Faster would queue
-// events behind each other and measure the harness, not the control.
 const KEY_DELAY_MS = 120;
 const TAP_GAP_MS = 250;
 const IDLE_TIMEOUT_MS = 3_000;
+const PRESENT_SETTLE_MS = 200;
+const MIN_INTERACTIONS = 10;
+const TYPED_REPEATS = 2;
+const DRAG_COUNT = 10;
+const DRAG_DISTANCE_PX = 40;
+const DRAG_STEPS = 8;
+const PERCENT = 100;
+const SLOWEST_SHOWN = 5;
+const HALF = 2;
+const ALTERNATE = 2;
 const TYPED = 'a measured line of typing for the field. ';
 
 const SHELL_INPUT = SHELL_SELECTOR.input;
@@ -115,14 +113,15 @@ async function startMeasuring(page: Page): Promise<void> {
   });
 }
 
-// Event Timing entries arrive after the frame that follows the event is presented, so the read
-// waits two frames and one task before it empties the observer's queue.
 async function stopMeasuring(page: Page): Promise<Measurement> {
   await page.evaluate(
-    () =>
+    (delay) =>
       new Promise<void>((resolve) =>
-        requestAnimationFrame(() => requestAnimationFrame(() => setTimeout(() => resolve(), 200))),
+        requestAnimationFrame(() =>
+          requestAnimationFrame(() => setTimeout(() => resolve(), delay)),
+        ),
       ),
+    PRESENT_SETTLE_MS,
   );
   const records = await page.evaluate(() => {
     const scoped = window as unknown as InpWindow;
@@ -172,11 +171,11 @@ function expectUnderBudget(scenario: string, measured: Measurement, minimum: num
   ).toBeGreaterThanOrEqual(minimum);
   expect(
     measured.inp,
-    `${scenario}: the ${INP_PERCENTILE * 100}th percentile interaction took ${measured.inp}ms at ${CPU_RATE}x CPU, over the ${INP_GOOD_MS}ms web-vitals good threshold. Slowest interactions: ${[
+    `${scenario}: the ${INP_PERCENTILE * PERCENT}th percentile interaction took ${measured.inp}ms at ${CPU_RATE}x CPU, over the ${INP_GOOD_MS}ms web-vitals good threshold. Slowest interactions: ${[
       ...durations,
     ]
       .sort((a, b) => b - a)
-      .slice(0, 5)
+      .slice(0, SLOWEST_SHOWN)
       .join(', ')}ms.`,
   ).toBeLessThan(INP_GOOD_MS);
 }
@@ -198,7 +197,6 @@ async function visibleMenuTrigger(page: Page): Promise<Locator> {
   return trigger;
 }
 
-// waitForHydration takes a selector string, and a visible-only match needs a locator.
 async function waitForCommitted(page: Page, target: Locator): Promise<void> {
   const node = await target.elementHandle();
   await page.waitForFunction(isCommittedToReact as (args: unknown) => boolean, [
@@ -231,13 +229,13 @@ test.describe('lab INP on the phone profile', () => {
 
     const input = page.locator(SHELL_INPUT);
     await typeInto(page, input, INTERACTIONS);
-    await expect(input).toHaveValue(TYPED.repeat(2).slice(0, INTERACTIONS));
+    await expect(input).toHaveValue(TYPED.repeat(TYPED_REPEATS).slice(0, INTERACTIONS));
     await page.keyboard.press('Enter');
     await expect(page.locator(SHELL_SELECTOR.output).first()).toBeVisible();
 
     const measured = await stopMeasuring(page);
     await report('shell input', 'phone', measured, testInfo);
-    expectUnderBudget('shell input', measured, 10);
+    expectUnderBudget('shell input', measured, MIN_INTERACTIONS);
   });
 
   test('section menu: opening and closing the drawer', async ({ page }, testInfo) => {
@@ -245,7 +243,7 @@ test.describe('lab INP on the phone profile', () => {
     const trigger = await visibleMenuTrigger(page);
     await startMeasuring(page);
 
-    const cycles = INTERACTIONS / 2;
+    const cycles = INTERACTIONS / HALF;
     for (let cycle = 0; cycle < cycles; cycle += 1) {
       await trigger.tap();
       await expect(page.locator(DRAWER)).toBeVisible();
@@ -257,7 +255,7 @@ test.describe('lab INP on the phone profile', () => {
 
     const measured = await stopMeasuring(page);
     await report('section menu', 'phone', measured, testInfo);
-    expectUnderBudget('section menu', measured, 10);
+    expectUnderBudget('section menu', measured, MIN_INTERACTIONS);
   });
 
   test('MOTION toggle in the drawer', async ({ page }, testInfo) => {
@@ -278,7 +276,7 @@ test.describe('lab INP on the phone profile', () => {
 
     const measured = await stopMeasuring(page);
     await report('motion toggle (drawer)', 'phone', measured, testInfo);
-    expectUnderBudget('motion toggle (drawer)', measured, 10);
+    expectUnderBudget('motion toggle (drawer)', measured, MIN_INTERACTIONS);
   });
 
   test('contact form: typing into the fields', async ({ page }, testInfo) => {
@@ -291,16 +289,13 @@ test.describe('lab INP on the phone profile', () => {
     const fields = [form.getByLabel('$ name:'), form.getByLabel('$ email:'), message];
     const perField = Math.ceil(INTERACTIONS / fields.length);
     for (const field of fields) await typeInto(page, field, perField);
-    await expect(message).toHaveValue(TYPED.repeat(2).slice(0, perField));
+    await expect(message).toHaveValue(TYPED.repeat(TYPED_REPEATS).slice(0, perField));
 
     const measured = await stopMeasuring(page);
     await report('contact form', 'phone', measured, testInfo);
-    expectUnderBudget('contact form', measured, 10);
+    expectUnderBudget('contact form', measured, MIN_INTERACTIONS);
   });
 
-  // The negative control that lives in the suite: the meter has to be able to fail. A handler
-  // that holds the main thread for 300ms must read as over the threshold, or the guard would pass
-  // on an observer that sees nothing.
   test('a 300ms busy handler on a real control reads over the threshold', async ({
     page,
   }, testInfo) => {
@@ -330,7 +325,7 @@ test.describe('lab INP on the phone profile', () => {
 
 test.describe('lab INP on the desktop profile', () => {
   test.describe.configure({ timeout: SCENARIO_TIMEOUT_MS });
-  test.use({ viewport: DESKTOP, deviceScaleFactor: 1 });
+  test.use({ viewport: DESKTOP, deviceScaleFactor: DESKTOP_SCALE });
 
   test('MOTION toggle in the top bar', async ({ page }, testInfo) => {
     await openPage(page);
@@ -348,7 +343,7 @@ test.describe('lab INP on the desktop profile', () => {
 
     const measured = await stopMeasuring(page);
     await report('motion toggle (top bar)', 'desktop', measured, testInfo);
-    expectUnderBudget('motion toggle (top bar)', measured, 10);
+    expectUnderBudget('motion toggle (top bar)', measured, MIN_INTERACTIONS);
   });
 
   test('mixer knob: dragging and stepping with the keyboard', async ({ page }, testInfo) => {
@@ -360,19 +355,22 @@ test.describe('lab INP on the desktop profile', () => {
 
     const box = await knob.boundingBox();
     if (box === null) throw new Error('the mixer knob has no box');
-    const centre = { x: box.x + box.width / 2, y: box.y + box.height / 2 };
+    const centre = { x: box.x + box.width / HALF, y: box.y + box.height / HALF };
     const before = await knob.getAttribute('aria-valuenow');
-    const drags = 10;
-    for (let drag = 0; drag < drags; drag += 1) {
+    for (let drag = 0; drag < DRAG_COUNT; drag += 1) {
       await page.mouse.move(centre.x, centre.y);
       await page.mouse.down();
-      await page.mouse.move(centre.x, centre.y + (drag % 2 === 0 ? -40 : 40), { steps: 8 });
+      await page.mouse.move(
+        centre.x,
+        centre.y + (drag % ALTERNATE === 0 ? -DRAG_DISTANCE_PX : DRAG_DISTANCE_PX),
+        { steps: DRAG_STEPS },
+      );
       await page.mouse.up();
       await page.waitForTimeout(TAP_GAP_MS);
     }
     await knob.focus();
-    for (let step = 0; step < INTERACTIONS - drags; step += 1) {
-      await page.keyboard.press(step % 2 === 0 ? 'ArrowUp' : 'ArrowDown');
+    for (let step = 0; step < INTERACTIONS - DRAG_COUNT; step += 1) {
+      await page.keyboard.press(step % ALTERNATE === 0 ? 'ArrowUp' : 'ArrowDown');
       await page.waitForTimeout(KEY_DELAY_MS);
     }
     await page.keyboard.press('ArrowUp');
@@ -380,7 +378,7 @@ test.describe('lab INP on the desktop profile', () => {
 
     const measured = await stopMeasuring(page);
     await report('mixer knob', 'desktop', measured, testInfo);
-    expectUnderBudget('mixer knob', measured, 10);
+    expectUnderBudget('mixer knob', measured, MIN_INTERACTIONS);
   });
 
   test('shell input: typing and submitting a line', async ({ page }, testInfo) => {
@@ -397,6 +395,6 @@ test.describe('lab INP on the desktop profile', () => {
 
     const measured = await stopMeasuring(page);
     await report('shell input', 'desktop', measured, testInfo);
-    expectUnderBudget('shell input', measured, 10);
+    expectUnderBudget('shell input', measured, MIN_INTERACTIONS);
   });
 });
