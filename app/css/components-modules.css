@@ -13,7 +13,7 @@
     }
 
     @media (min-width: 21.875rem) {
-      --module-estimate: 186.25rem;
+      --module-estimate: 187.5rem;
     }
 
     @media (min-width: theme(--viewport-narrow)) {

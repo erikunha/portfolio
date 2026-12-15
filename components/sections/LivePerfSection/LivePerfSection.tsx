@@ -167,6 +167,14 @@ const perfStatusReserve = (locale: SiteLocale, measured: Measured) => [
 
 const HEADING_DATE_DIGIT = '0';
 
+export function measuredHeadingReserve(
+  { title, timestampLabel }: Pick<Measured['ask'], 'title' | 'timestampLabel'>,
+  { format, stale }: Measured,
+) {
+  const date = HEADING_DATE_DIGIT.repeat(format.dateLength);
+  return [title, `${timestampLabel} ${date}`, stale].join(MEASURED_FIELD_SEPARATOR);
+}
+
 /**
  * The longest heading either state can show: the title, the stamp and the
  * stale marker. Both the fallback and the resolved heading hold this room, so
@@ -174,11 +182,10 @@ const HEADING_DATE_DIGIT = '0';
  */
 const perfHeadingReserve = (locale: SiteLocale, measured: Measured) => {
   const { psi } = measured;
-  const date = HEADING_DATE_DIGIT.repeat(measured.format.dateLength);
   return longestCopy([
     measuredStates[locale].perfLoading.label,
     psi.title,
-    [psi.title, `${psi.timestampLabel} ${date}`, measured.stale].join(MEASURED_FIELD_SEPARATOR),
+    measuredHeadingReserve(psi, measured),
   ]);
 };
 
