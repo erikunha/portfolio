@@ -93,6 +93,7 @@ const COMPONENTS_SUFFIX = '-components';
 const PAGE_SPECS = 'tests/e2e/';
 const VISUAL_SPEC = 'tests/visual/visual.spec.ts';
 const A11Y_SPECS = 'tests/a11y';
+const INP_SPECS = 'tests/inp';
 const PERFORMANCE_DESKTOP_JOB = 'performance-desktop';
 const PERFORMANCE_MOBILE_JOB = 'performance-mobile';
 const DESIGN_SYSTEM_SPEC = 'tests/e2e/design-system-components.spec.ts';
@@ -499,6 +500,12 @@ export const STAGES: readonly Stage[] = [
     [PERFORMANCE_MOBILE_JOB],
     `pnpm playwright test ${A11Y_SPECS}`,
   ),
+  playwright(
+    'inp',
+    'Lab INP guard (tests/inp)',
+    [PERFORMANCE_MOBILE_JOB],
+    `pnpm playwright test ${INP_SPECS}`,
+  ),
   ...E2E_PROJECTS.map((project) =>
     playwright(
       `e2e-${project}`,
@@ -512,13 +519,13 @@ export const STAGES: readonly Stage[] = [
       `visual-${project}`,
       `Visual regression on ${project}`,
       ['e2e-visual-chromium'],
-      `pnpm playwright test --project=${project} ${VISUAL_SPEC}`,
+      `pnpm playwright test --project=${project} ${VISUAL_SPEC} ${DESIGN_SYSTEM_SPEC}`,
     ),
   ),
   withoutCi({
     ...playwright(
-      'design-system-components',
-      'Design-system components spec on chromium (macOS baselines)',
+      'local-components-spec',
+      'Design-system components spec on chromium (local baselines, no CI switch)',
       [],
       `pnpm playwright test --project=chromium ${DESIGN_SYSTEM_SPEC}`,
       (ctx) => ({ E2E_BASE_URL: ctx.origin ?? '' }),

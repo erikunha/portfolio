@@ -95,11 +95,11 @@ Two quality signals run outside the merge path:
 
 The per-route JS checker evaluates every route in the build's route manifest.
 Both Lighthouse configurations collect the home page, `/pt`, `/cv`, `/summary`, `/links`, `/links/en` and every design-system page.
-Both disable the INP assertion; the only INP guard is the shell keystroke check in `tests/e2e/cross-cutting.spec.ts`.
+Both disable the INP assertion, because navigation-mode Lighthouse cannot interact; INP is held by the lab guard `tests/inp/inp.spec.ts` (doc 08), which covers the shell input, MOTION toggle, section menu, contact fields and mixer knob on the home page only.
 
 The home and design-system performance gates therefore do not establish latency or visual performance on every route.
 Use the functional tests and route-specific measurements for those claims.
 Screenshot baselines exist for the home sections and for `/cv`, `/summary`, `/links/en` and the `/pt` hero in `tests/visual/visual.spec.ts` (darwin and linux).
-The design-system component screenshots in `tests/e2e/design-system-components.spec.ts` are darwin-only and CI ignores them, so no CI job compares them.
+The design-system component screenshots in `tests/e2e/design-system-components.spec.ts` have darwin and linux baselines, and the `e2e-visual-chromium` job compares the linux ones.
 
 For component boundaries, read [04-components-and-state.md](./04-components-and-state.md). For active checks and commands, read [07-workflows.md](./07-workflows.md).

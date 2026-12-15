@@ -573,6 +573,9 @@ jobs:
       - name: Lighthouse CI (mobile)
         run: pnpm lhci:mobile
 
+      - name: Lab INP guard (interactions on the production build, mobile CPU profile)
+        run: pnpm playwright test tests/inp
+
       - name: axe-core a11y scan
         run: pnpm playwright test tests/a11y
 
@@ -695,6 +698,8 @@ jobs:
       actions: read
     if: github.event_name != 'pull_request' || needs.detect-changes.outputs.ui == 'true'
     needs: [build, detect-changes]
+    env:
+      E2E_DS_COMPONENTS_VISUAL: "1"
     strategy:
       fail-fast: false
       matrix:
@@ -728,7 +733,7 @@ jobs:
           ARGOS_HEAD_SHA: ${{ github.event.pull_request.head.sha }}
       - if: inputs.update_visual_baselines != 'true'
         name: Run visual regression
-        run: pnpm playwright test --project=${{ matrix.project }} tests/visual/visual.spec.ts
+        run: pnpm playwright test --project=${{ matrix.project }} tests/visual/visual.spec.ts tests/e2e/design-system-components.spec.ts
         env:
           ARGOS_TOKEN: ${{ secrets.ARGOS_TOKEN }}
           ARGOS_PARALLEL: true
@@ -736,7 +741,7 @@ jobs:
           ARGOS_PARALLEL_TOTAL: ${{ strategy.job-total }}
       - if: inputs.update_visual_baselines == 'true'
         name: Regenerate visual baselines (workflow_dispatch only)
-        run: pnpm playwright test --project=${{ matrix.project }} tests/visual/visual.spec.ts --update-snapshots=all
+        run: pnpm playwright test --project=${{ matrix.project }} tests/visual/visual.spec.ts tests/e2e/design-system-components.spec.ts --update-snapshots=all
         env:
           ARGOS_TOKEN: ${{ secrets.ARGOS_TOKEN }}
           ARGOS_PARALLEL: true
@@ -748,6 +753,12 @@ jobs:
         with:
           name: visual-baselines-${{ matrix.project }}
           path: tests/visual/visual.spec.ts-snapshots/*-${{ matrix.project }}-linux.png
+      - if: inputs.update_visual_baselines == 'true' && matrix.project == 'chromium'
+        name: Upload regenerated design-system component baselines
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: ds-components-baselines-chromium
+          path: tests/e2e/design-system-components.spec.ts-snapshots/*-chromium-linux.png
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: failure()
         with:

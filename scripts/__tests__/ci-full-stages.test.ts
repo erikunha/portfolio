@@ -313,7 +313,7 @@ describe('stage commands', () => {
     for (const project of ['chromium', 'chromium-mobile']) {
       const visual = stage(`visual-${project}`);
       expect(commandText(visual.command(CTX))).toBe(
-        `pnpm playwright test --project=${project} tests/visual/visual.spec.ts --workers=${WORKERS}`,
+        `pnpm playwright test --project=${project} tests/visual/visual.spec.ts tests/e2e/design-system-components.spec.ts --workers=${WORKERS}`,
       );
       expect(visual.command(CTX).env?.ARGOS_TOKEN).toBeUndefined();
       expect(visual.server).toBe(true);
@@ -321,7 +321,7 @@ describe('stage commands', () => {
   });
 
   it('runs the design-system components spec on chromium without the CI switch that ignores it', () => {
-    const spec = stage('design-system-components');
+    const spec = stage('local-components-spec');
     const command = spec.command(CTX);
     expect(commandText(command)).toContain('tests/e2e/design-system-components.spec.ts');
     expect(commandText(command)).toContain('--project=chromium');

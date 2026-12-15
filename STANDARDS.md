@@ -259,5 +259,5 @@ Components use Tailwind utilities directly; patterns utilities cannot express be
 **How it is held.** `scripts/gates/contrast-check.ts` audits semantic pairs against WCAG AA.
 `pnpm lint:css-tokens` rejects raw color functions, literal z-index and hand-written focus rings outside `theme.css`.
 `pnpm check:component-docs` fails when a primitive lacks a `## ComponentName` heading in the components page or a primitives page.
-Primitive visual baselines live in `tests/e2e/design-system-components.spec.ts`; CI ignores that spec on Ubuntu, so those baselines are darwin-only.
+Primitive visual baselines live in `tests/e2e/design-system-components.spec.ts`; the `e2e-visual-chromium` job compares them on Ubuntu against `linux` baselines that the `update_visual_baselines` dispatch regenerates, and `__tests__/meta/snapshot-orphans.test.ts` fails when a capture lacks its `darwin` or `linux` file.
 An architecture review of a spec touching the design system runs before the plan is written (convention; no gate).

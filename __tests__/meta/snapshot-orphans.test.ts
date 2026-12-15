@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { trackedFiles } from '../../scripts/lib/git';
@@ -14,7 +15,7 @@ const SNAPSHOT_PNG = /^(.+)-snapshots\/(.+)-([a-z]+)\.png$/;
 const SNAPSHOT_DIRECTORY = '-snapshots/';
 const RUNNER_ENV_BY_PLATFORM: Record<string, Record<string, string | undefined>> = {
   darwin: { CI: undefined },
-  linux: { CI: '1' },
+  linux: { CI: '1', E2E_DS_COMPONENTS_VISUAL: '1' },
 };
 
 type Matrix = Map<string, Set<string>>;
@@ -94,5 +95,89 @@ describe('tracked screenshot baselines', { timeout: SUBPROCESS_TEST_TIMEOUT_MS }
       orphanBaselines(snapshots, matrixByPlatform, ROOT),
       'no Playwright project runs these baselines, so no gate reads them; git rm them or fix the project grep',
     ).toEqual([]);
+  });
+});
+
+const COMPONENTS_SPEC = 'tests/e2e/design-system-components.spec.ts';
+const COMPONENTS_PROJECT = 'chromium';
+const COMPONENTS_PLATFORMS = ['darwin', 'linux'];
+const CAPTURE_LITERAL = /'([a-z0-9-]+)\.png'/g;
+const TEST_DECLARATION = /^\s*test\('/gm;
+
+function capturedStems(source: string): string[] {
+  return [...source.matchAll(CAPTURE_LITERAL)].map((match) => match[1] ?? '');
+}
+
+function expectedBaselines(spec: string, stems: string[]): string[] {
+  return stems.flatMap((stem) =>
+    COMPONENTS_PLATFORMS.map(
+      (platform) => `${spec}${SNAPSHOT_DIRECTORY}${stem}-${COMPONENTS_PROJECT}-${platform}.png`,
+    ),
+  );
+}
+
+function componentBaselineGaps(
+  spec: string,
+  stems: string[],
+  files: string[],
+): { missing: string[]; stray: string[] } {
+  const expected = expectedBaselines(spec, stems);
+  const present = files.filter((file) => file.startsWith(`${spec}${SNAPSHOT_DIRECTORY}`));
+  return {
+    missing: expected.filter((file) => !present.includes(file)),
+    stray: present.filter((file) => !expected.includes(file)),
+  };
+}
+
+describe('componentBaselineGaps', () => {
+  const spec = 'tests/a.spec.ts';
+  const dir = `${spec}${SNAPSHOT_DIRECTORY}`;
+  const both = [`${dir}button-chromium-darwin.png`, `${dir}button-chromium-linux.png`];
+
+  it('accepts a capture that has its darwin and linux baselines', () => {
+    expect(componentBaselineGaps(spec, ['button'], both)).toEqual({ missing: [], stray: [] });
+  });
+
+  it('names the linux twin a capture lacks', () => {
+    expect(componentBaselineGaps(spec, ['button'], [both[0] ?? ''])).toEqual({
+      missing: [`${dir}button-chromium-linux.png`],
+      stray: [],
+    });
+  });
+
+  it('names the darwin twin a capture lacks', () => {
+    expect(componentBaselineGaps(spec, ['button'], [both[1] ?? ''])).toEqual({
+      missing: [`${dir}button-chromium-darwin.png`],
+      stray: [],
+    });
+  });
+
+  it('names a baseline whose capture left the spec', () => {
+    expect(componentBaselineGaps(spec, [], both)).toEqual({ missing: [], stray: both });
+  });
+});
+
+describe('capturedStems', () => {
+  it('reads the screenshot name of every capture call', () => {
+    const source = "await snapshotLocator(page, page.locator('#a'), 'a-variants.png');";
+    expect(capturedStems(source)).toEqual(['a-variants']);
+  });
+});
+
+describe('design-system component baselines', { timeout: SUBPROCESS_TEST_TIMEOUT_MS }, () => {
+  const source = readFileSync(resolve(ROOT, COMPONENTS_SPEC), 'utf8');
+  const stems = capturedStems(source);
+
+  it('reads one capture per test of the spec', () => {
+    expect(stems.length).toBeGreaterThan(0);
+    expect(stems).toHaveLength([...source.matchAll(TEST_DECLARATION)].length);
+  });
+
+  it('each capture has a darwin and a linux baseline, so CI compares what a Mac compares', () => {
+    const snapshots = trackedFiles().filter((file) => file.includes(SNAPSHOT_DIRECTORY));
+    expect(
+      componentBaselineGaps(COMPONENTS_SPEC, stems, snapshots),
+      'a baseline is missing or has no capture: regenerate darwin with --update-snapshots and linux with the update_visual_baselines dispatch (artifact ds-components-baselines-chromium)',
+    ).toEqual({ missing: [], stray: [] });
   });
 });
