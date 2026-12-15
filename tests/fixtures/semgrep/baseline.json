@@ -1,0 +1,4 @@
+{
+  "note": "Accepted Semgrep findings on the scanned tree (see scripts/gates/check-semgrep-baseline.ts). A finding matches by rule, path and normalized matched code, never by line number. CI fails on a finding that is not listed here. Each entry needs a why. The tree had zero findings when this gate was introduced, so the list starts empty. Regenerate with pnpm lint:semgrep:baseline --update --why <reason>.",
+  "findings": []
+}

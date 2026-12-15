@@ -4,6 +4,21 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
 export const VENDORED_CONFIG = '.semgrep';
+export const SCAN_PATHS: readonly string[] = [
+  'app',
+  'lib',
+  'components',
+  'scripts',
+  'instrumentation.ts',
+  'next.config.ts',
+  '.github/workflows',
+];
+export const REGISTRY_CONFIGS: readonly string[] = [
+  'p/typescript',
+  'p/react',
+  'p/nextjs',
+  'p/github-actions',
+];
 
 const DEFAULT_SEMGREP_BIN = 'semgrep';
 const BYTES_PER_MIB = 1024 * 1024;
@@ -40,6 +55,14 @@ export type Scan = { ok: true; json: SemgrepJson } | { ok: false; reason: string
 export interface ScratchSource {
   from: string;
   to: string;
+}
+
+export function configArgs(): string[] {
+  return [
+    '--config',
+    VENDORED_CONFIG,
+    ...REGISTRY_CONFIGS.flatMap((config) => ['--config', config]),
+  ];
 }
 
 export function semgrepBin(): string {

@@ -296,6 +296,14 @@ describe('semgrep: the blocking steps of the job run when the install matches th
     expect(stage('semgrep-fp-baseline').requires).toBeUndefined();
   });
 
+  it('runs the findings-against-baseline gate on the pinned semgrep, with the SARIF CI uploads', () => {
+    expect(commandText(stage('semgrep-baseline').command(CTX))).toBe(
+      'node scripts/gates/check-semgrep-baseline.ts --sarif semgrep.sarif',
+    );
+    expect(stage('semgrep-baseline').jobs).toEqual(['semgrep']);
+    expect(stage('semgrep-baseline').requires).toBeUndefined();
+  });
+
   it('reads the pin from ci.yml and reports a mismatch as the reason the stage is unavailable', {
     timeout: SUBPROCESS_TEST_TIMEOUT_MS,
   }, () => {
