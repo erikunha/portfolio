@@ -317,7 +317,7 @@ describe('CI reviewer prompt carries its evidence, gate, budget and challenge ru
     }
     expect(reviewMd).toMatch(/opened image/);
     expect(reviewMd).toMatch(/Uncertainty never raises severity/);
-    expect(reviewMd).toMatch(/recorded in `DECISIONS\.md`/);
+    expect(reviewMd).toMatch(/recorded in the decision log/);
   });
 });
 

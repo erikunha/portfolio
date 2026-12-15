@@ -8,7 +8,7 @@
 | --------------------------- | -------------------------------------------------------------- | --------------------------------------------------------------------------------------- |
 | Architecture (the code)     | [`/docs/01`-`/docs/11`](../README.md)                          | What the system is, how it renders, how the API works                                   |
 | Handbook (the process)      | this folder, `/docs/handbook/*`                                | How work flows from idea to production, how AI participates, how changes are reviewed, tested and released |
-| Canonical intent (root)     | `ARCHITECTURE.md`, `STANDARDS.md`, `DECISIONS.md`, `AGENTS.md` | The system design, the engineering bar, the ADR log, the agent instructions             |
+| Canonical intent (root)     | `ARCHITECTURE.md`, `STANDARDS.md`, `DECISIONS.md`, `AGENTS.md` | The system design, the engineering bar, the decision log index, the agent instructions             |
 
 The handbook links to the other two.
 

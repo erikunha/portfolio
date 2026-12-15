@@ -88,7 +88,7 @@ Vercel deploys on merge to `main`. `attest-build` in `ci.yml` attests the build 
 
 The `smoke.yml` workflow verifies the production deployment. [review-merge-release](./review-merge-release.md#release) lists its checks.
 
-Record an architectural decision as an ADR in `DECISIONS.md`, with a reversibility note, in the commit that makes it.
+Record a decision as a bullet with a reversibility note in the `docs/decisions/` month file of its date, and a standing one as an ADR in `docs/adr/`, in the commit that makes it. Run `pnpm decisions:index` in the same commit.
 
 ## The responsive critique pass
 
@@ -108,7 +108,7 @@ A UI change is read at every width before its PR opens. Each section gets a crit
 
 **Captures.** A section capture hides the fixed chrome. `stripVolatileChrome` in `tests/e2e/_helpers/mask-volatile.ts` is the list of chrome hidden before a capture; add any new fixed or sticky bar to it.
 
-A finding that changes behavior is a decision and lands in `DECISIONS.md`. A finding that touches a CI-gated baseline follows the `visual-baseline-regen` skill.
+A finding that changes behavior is a decision and lands in the decision log (`docs/decisions/`). A finding that touches a CI-gated baseline follows the `visual-baseline-regen` skill.
 
 ## The gate chain between "written" and "merged"
 

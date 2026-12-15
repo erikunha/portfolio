@@ -106,7 +106,7 @@ In order: `ci:local`, then the review with every blocking finding answered.
 The base branch must be contained, CI green and the Argos visual check approved.
 The `e2e-visual-chromium` job uploads the screenshots and the owner approves them.
 GitHub branch-protection settings are not in the repository.
-`DECISIONS.md` lists the controls that stand in for a second reviewer.
+The [2026-11-07 decision log entry](../decisions/2026-11.md#2026-11-07-608f) lists the controls that stand in for a second reviewer.
 
 The pre-push hook rejects a remote `main` target. Live GitHub protection and bypass permissions are not in the repository.
 

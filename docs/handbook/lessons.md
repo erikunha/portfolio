@@ -24,7 +24,7 @@ The prompt for a manual or agent review that applies these rules to a diff is `d
 5. `--update-snapshots` keeps a baseline whose diff is under `maxDiffPixelRatio`, so a small fix can
    survive the regen unchanged. Force it only for the subject you changed:
    `--update-snapshots=all -g <subject>`. Check: open the regenerated PNG and confirm the fix is in it.
-6. `DECISIONS.md`: every entry is one bullet that starts with its date, goes at the top and names how to undo it.
+6. The decision log (`docs/decisions/YYYY-MM.md`): every entry is one bullet that starts with its date, goes at the top of its month file and names how to undo it.
    An entry that cites its landing PR cites the PR number. Check: read the entry as a stranger who must revert it.
 7. Format before finishing: `pnpm check:fix`, then `pnpm check` reports no errors. Never call a
    lint error pre-existing without showing it on the base branch.
@@ -63,8 +63,9 @@ The prompt for a manual or agent review that applies these rules to a diff is `d
 23. After a squash merge of a sub-PR that a later branch was based on, sync that branch in two
     merges: first the sub-PR's final head SHA, then the base. Add/add conflicts where the base file
     equals that head resolve to ours.
-24. `DECISIONS.md` is append-only for a change: add new bullets, never reflow, rewrap or reformat
-    existing lines. Check: `git diff --stat DECISIONS.md` shows only insertions.
+24. The decision log is append-only for a change: add new bullets, never reflow, rewrap or reformat
+    existing lines. Check: `git diff --stat docs/decisions` shows only insertions, and
+    `scripts/__tests__/decisions-archive.test.ts` holds the migrated entries byte for byte.
 25. A doc that says a tool or bot uses a file names the file that wires it in, and a doc that
     forbids exact counts holds none itself. Check: grep the named consumer (for the review bot,
     `.github/claude-review-prompt.md`) for the path, and grep the doc for literal tallies.

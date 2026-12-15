@@ -29,7 +29,7 @@ Without service credentials `/api/ask` rejects budget reservation, `/api/contact
 - Content lives in `content/*.ts` as typed modules that Zod validates at build time, in English and pt-BR (the `/pt` routes). Put user-facing copy there, never inline in `.tsx`.
 - Design tokens are CSS custom properties in `app/css/theme.css`. No raw hex outside that file.
 
-See `ARCHITECTURE.md` for the system design, `STANDARDS.md` for the engineering rules and their gates, and `DECISIONS.md` for the decision log.
+See `ARCHITECTURE.md` for the system design, `STANDARDS.md` for the engineering rules and their gates, and `DECISIONS.md` for the index of the decision log (check its locked and rejected list before proposing).
 
 ## Branch and commit conventions
 

@@ -49,7 +49,7 @@ commit and a statement of what breaks, and when, is dropped.
   section (mobile, tablet, noscript, MOTION off, print, design-system demos) moved with it.
 - Motion stays off while the MOTION switch is off (`body[data-motion="reduce"]`). No rule keys off the operating system preference.
 - A change to the ask system prompt, its facts (`content/ask-facts.ts`) or the eval corpus without a passing `pnpm ask:eval`.
-- A decision with no `DECISIONS.md` bullet, or a change whose docs and diagrams were not updated.
+- A decision with no bullet in the `docs/decisions/` month file, or a change whose docs and diagrams were not updated.
 - A changed screenshot baseline under `tests/**-snapshots/` that shows clipped, overlapping or
   cut-off content, text drawn through a control, or a word split mid-word. Open each new PNG beside
   the one it replaces.
@@ -74,7 +74,7 @@ posting a finding that came from a worker.
 | ----------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------ |
 | Target and base         | Is the range right (a sub-PR's base is an integration branch, not `main`)? Does the diff carry unrelated work?                                    |
 | Reachability            | Which changed symbols run in production, on which routes? Is the code dead or test-only?                                                         |
-| Precedent               | How many comparable sites do the same thing? Why does an odd guard exist (`git log -S`, `DECISIONS.md`)?                                         |
+| Precedent               | How many comparable sites do the same thing? Why does an odd guard exist (`git log -S`, the `DECISIONS.md` index)?                                         |
 | RSC and client boundary | Does a server-only module, a secret or a heavy dependency reach a `*.client.tsx` graph? Are props serializable?                                  |
 | Client state            | For each affected fact: owner, writers, readers, derived copies (state, refs, `localStorage`, URL hash, window events). Is a persisted value validated on read? |
 | Rendering and caching   | Is the route static, PPR or dynamic, and which cache owns it (Full Route, Data, Router, CDN, Redis)?                                              |
@@ -89,7 +89,7 @@ posting a finding that came from a worker.
 | Security                | Actor, entry, trust boundary, control, consequence. Secrets or PII in logs, cron bearer, MCP limiter, CSP, injection into the ask prompt.          |
 | Async and stores        | Who retries, who deduplicates; idempotency window against retry window; cron overlap; `maxDuration`; Redis keys, TTLs and orphaned members.       |
 | AI and eval             | Model string, prompt cache, spend budget, tool authorization on MCP, untrusted model output, `pnpm ask:eval` impact.                              |
-| Dependencies            | Breaking changes of each major this repository hits. Overrides outside a dependent's declared range, unless shown unreachable and recorded in `DECISIONS.md`. Engines. `zod`, `typescript` and the Node version move only with their own `DECISIONS.md` entry. |
+| Dependencies            | Breaking changes of each major this repository hits. Overrides outside a dependent's declared range, unless shown unreachable and recorded in the decision log. Engines. `zod`, `typescript` and the Node version move only with their own decision log entry. |
 | Observability           | When an operational question exists: can the owner learn that something failed (a log line, an alert email) rather than only the user seeing it?   |
 | CI and docs             | Do `detect-changes` filters still see moved files? Does a new spec run in the right Playwright projects? Do docs state current behavior?         |
 

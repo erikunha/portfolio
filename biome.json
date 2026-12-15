@@ -28,7 +28,7 @@
       "!.claude/skills/speckit-*",
       "!pnpm-lock.yaml",
       "!CLAUDE.md",
-      "!DECISIONS.md"
+      "!docs/decisions"
     ]
   },
   "formatter": {

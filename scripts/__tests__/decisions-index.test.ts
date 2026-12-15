@@ -1,40 +1,77 @@
-import { readFileSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
+import { ARCHIVE_FILE, withAnchors } from '../codegen/decisions-archive';
 import {
-  applyIndex,
-  INDEX_END,
-  INDEX_START,
+  type AdrRecord,
+  type ArchiveFile,
+  findProblems,
+  parseAdr,
   parseDecisions,
   renderIndex,
+  titleOf,
 } from '../codegen/decisions-index';
 
 const ROOT = join(import.meta.dirname, '../..');
-const DECISIONS_PATH = join(ROOT, 'DECISIONS.md');
+const MAX_INDEX_BYTES = 60_000;
 
-const FIXTURE = [
-  '# DECISIONS',
+const NOVEMBER = [
+  '# Decisions 2026-11',
   '',
-  'Intro paragraph.',
-  '',
-  '- **2026-11-18** · **The bridge reports nothing.** Body one. _Reversible: documentation only; restore it._',
+  '- **2026-11-18** · **The bridge reports nothing.** Body one. _Reversible: documentation only._',
   '- **2026-11-17** · **Pipes | in a title.** Body two with `a | b`.',
   '  Continuation line. _Reversible: delete the file._',
   '',
   '## 2026-11-09: the hero h1 sits at 36px',
   '',
-  '- **2026-11-09** · **Stop control moves.** Body three. **Superseded (2026-11-13):** moved again. _Reversible: revert the commit._',
+  '- **2026-11-09** · **Stop control moves.** Body three. **Superseded (2026-11-13):** moved again.',
   '- **2026-11-08** · A plain first sentence with no bold title. More text.',
   '- **Follow-up, not done here:** an undated bullet.',
   '',
-  '## 2026-05-31, Tailwind v4 migration: LHCI failures',
+].join('\n');
+
+const MAY = [
+  '# Decisions 2026-05',
   '',
   '- **2026-05-31**: **Colon separator.** Body. **Superseded in part by the 2026-06-01 entry.**',
   '',
 ].join('\n');
 
+const ADR = [
+  '# 0010. The stack is locked',
+  '',
+  'Date: 2026-12-15',
+  'Status: Accepted',
+  'Locks: Next.js 16; pnpm only',
+  'Rejects: GraphQL; Cloudflare Workers',
+  'Log: [2026-11-18 the bridge](../decisions/2026-11.md#ANCHOR)',
+  '',
+  '## Context',
+  '## Decision',
+  '## Consequences',
+  '## Revisit triggers',
+  '## Enforced by',
+  '',
+].join('\n');
+
+function archives(): ArchiveFile[] {
+  return [
+    { month: '2026-05', markdown: withAnchors(MAY) },
+    { month: '2026-11', markdown: withAnchors(NOVEMBER) },
+  ];
+}
+
+function adrFor(markdown: string): AdrRecord {
+  return parseAdr('0010-stack-lock.md', markdown);
+}
+
+function validAdr(): AdrRecord {
+  const [first] = parseDecisions(archives()[1]?.markdown ?? '');
+  return adrFor(ADR.replace('ANCHOR', first?.anchor ?? ''));
+}
+
 describe('parseDecisions', () => {
-  const entries = parseDecisions(FIXTURE);
+  const entries = parseDecisions(NOVEMBER);
 
   it('reads one entry per dated bullet and skips undated bullets', () => {
     expect(entries.map((entry) => entry.date)).toEqual([
@@ -42,19 +79,12 @@ describe('parseDecisions', () => {
       '2026-11-17',
       '2026-11-09',
       '2026-11-08',
-      '2026-05-31',
     ]);
   });
 
   it('takes the bold lead as the title and the first sentence when there is none', () => {
-    expect(entries[0]?.title).toBe('The bridge reports nothing');
-    expect(entries[3]?.title).toBe('A plain first sentence with no bold title');
-  });
-
-  it('takes the area from the enclosing heading with its date stripped', () => {
-    expect(entries[0]?.area).toBe('general');
-    expect(entries[2]?.area).toBe('the hero h1 sits at 36px');
-    expect(entries[4]?.area).toBe('Tailwind v4 migration: LHCI failures');
+    expect(entries[0]?.title).toBe('Bridge reports nothing');
+    expect(entries[3]?.title).toBe('Plain first sentence with n...');
   });
 
   it('classifies status from the Superseded marker', () => {
@@ -63,67 +93,162 @@ describe('parseDecisions', () => {
       'active',
       'superseded',
       'active',
-      'partly superseded',
     ]);
+    expect(parseDecisions(MAY)[0]?.status).toBe('partly superseded');
   });
 
-  it('reads the first clause of the reversibility note, across continuation lines', () => {
-    expect(entries.map((entry) => entry.reversibility)).toEqual([
-      'documentation only',
-      'delete the file',
-      'revert the commit',
-      'unstated',
-      'unstated',
-    ]);
+  it('reads a bullet whose date carries a note inside the bold lead', () => {
+    const [entry] = parseDecisions(
+      '- **2026-06-19 (review convergence, #143)**: **CI resolves Semgrep.** Body.\n',
+    );
+    expect(entry?.title).toBe('CI resolves Semgrep');
+  });
+});
+
+describe('titleOf', () => {
+  it('drops markup and cuts a long title with an ellipsis', () => {
+    expect(titleOf('**`pnpm` runs a very long decision title that never ends.** Body.')).toBe(
+      'Pnpm runs a very long decis...',
+    );
+  });
+});
+
+describe('parseAdr', () => {
+  it('reads the number, status, locks, rejections, log links and sections', () => {
+    const adr = validAdr();
+    expect(adr).toMatchObject({
+      number: '0010',
+      title: 'The stack is locked',
+      status: 'Accepted',
+      locks: ['Next.js 16', 'pnpm only'],
+      rejects: ['GraphQL', 'Cloudflare Workers'],
+    });
+    expect(adr.log[0]).toMatchObject({ month: '2026-11' });
+    expect(adr.sections).toContain('Enforced by');
   });
 });
 
 describe('renderIndex', () => {
-  it('renders one table row per entry and escapes pipes', () => {
-    const block = renderIndex(parseDecisions(FIXTURE));
-    expect(block.startsWith(INDEX_START)).toBe(true);
-    expect(block.trimEnd().endsWith(INDEX_END)).toBe(true);
-    expect(block).toContain(
-      '| 2026-11-18 | general | The bridge reports nothing | active | documentation only |',
-    );
-    expect(block).toContain('Pipes \\| in a title');
-    expect(block.split('\n').filter((line) => /^\| \d{4}-/.test(line))).toHaveLength(5);
+  const index = renderIndex(archives(), [validAdr()]);
+
+  it('lists every entry under its month, newest month first', () => {
+    expect(index.indexOf('### 2026-11')).toBeLessThan(index.indexOf('### 2026-05'));
+    expect(index.match(/^- \d{2}-\d{2} [0-9a-f]{4} /gm)).toHaveLength(5);
+  });
+
+  it('marks a superseded entry in its row', () => {
+    expect(index).toMatch(/^- 11-09 [0-9a-f]{4} \(superseded\) Stop control moves$/m);
+  });
+
+  it('lists what an accepted ADR locks and rejects, with a link to it', () => {
+    expect(index).toContain('- [0010](docs/adr/0010-stack-lock.md): Next.js 16; pnpm only');
+    expect(index).toContain('- [0010](docs/adr/0010-stack-lock.md): GraphQL; Cloudflare Workers');
+  });
+
+  it('leaves a superseded ADR out of the locked and rejected lists', () => {
+    const superseded = { ...validAdr(), status: 'Superseded by 0012' };
+    expect(renderIndex(archives(), [superseded])).not.toContain('GraphQL');
+  });
+
+  it('is deterministic', () => {
+    expect(renderIndex(archives(), [validAdr()])).toBe(index);
   });
 });
 
-describe('applyIndex', () => {
-  it('inserts the block after the intro and leaves every other byte alone', () => {
-    const applied = applyIndex(FIXTURE);
-    const start = applied.indexOf(INDEX_START);
-    const end = applied.indexOf(INDEX_END) + INDEX_END.length + 2;
-    expect(applied.slice(0, start) + applied.slice(end)).toBe(FIXTURE);
+describe('findProblems', () => {
+  const adrs = [validAdr()];
+  const current = renderIndex(archives(), adrs);
+
+  it('finds nothing in a consistent tree', () => {
+    expect(findProblems(archives(), adrs, current)).toEqual([]);
   });
 
-  it('is idempotent', () => {
-    const once = applyIndex(FIXTURE);
-    expect(applyIndex(once)).toBe(once);
+  it('names an entry that the index lacks', () => {
+    const seeded = current
+      .split('\n')
+      .filter((line) => !line.startsWith('- 11-17 '))
+      .join('\n');
+    expect(findProblems(archives(), adrs, seeded)).toEqual([
+      expect.stringMatching(
+        /DECISIONS\.md: entry 2026-11-17-[0-9a-f]{4} \(Pipes \| in a title\) is missing/,
+      ),
+    ]);
   });
 
-  it('replaces a stale block and never parses its own rows as entries', () => {
-    const stale = applyIndex(FIXTURE.replace('Body one.', 'Changed body.')).replace(
-      'The bridge reports nothing',
-      'Stale title',
-    );
-    expect(applyIndex(stale)).toBe(applyIndex(FIXTURE.replace('Body one.', 'Changed body.')));
+  it('flags a stale index that lists every entry', () => {
+    expect(findProblems(archives(), adrs, `${current}extra\n`)).toEqual([
+      'DECISIONS.md: index is stale',
+    ]);
+  });
+
+  it('flags an archive bullet that has no anchor', () => {
+    const bare = [{ month: '2026-05', markdown: MAY }, archives()[1] as ArchiveFile];
+    expect(findProblems(bare, adrs, undefined)).toEqual([
+      expect.stringMatching(/2026-05\.md:\d+: no anchor for 2026-05-31/),
+    ]);
+  });
+
+  it('flags a bullet filed under the wrong month', () => {
+    const misfiled = [{ month: '2026-05', markdown: withAnchors(NOVEMBER) }];
+    expect(findProblems(misfiled, [], undefined).join('\n')).toMatch(/belongs in its own month/);
+  });
+
+  it('flags an ADR link that names no entry', () => {
+    const broken = adrFor(ADR.replace('ANCHOR', '2026-11-18-0000'));
+    expect(findProblems(archives(), [broken], undefined)).toEqual([
+      'docs/adr/0010-stack-lock.md: log link 2026-11.md#2026-11-18-0000 names no archive entry',
+    ]);
+  });
+
+  it('flags an ADR without a required section', () => {
+    const missing = adrFor(validAdrText().replace('## Enforced by\n', ''));
+    expect(findProblems(archives(), [missing], undefined)).toEqual([
+      'docs/adr/0010-stack-lock.md: no "## Enforced by" section',
+    ]);
   });
 });
 
-describe('DECISIONS.md', () => {
-  it('holds the committed index the generator produces', () => {
-    const committed = readFileSync(DECISIONS_PATH, 'utf8');
-    expect(committed, 'run `pnpm decisions:index` and commit DECISIONS.md').toBe(
-      applyIndex(committed),
-    );
+function validAdrText(): string {
+  const [first] = parseDecisions(archives()[1]?.markdown ?? '');
+  return ADR.replace('ANCHOR', first?.anchor ?? '');
+}
+
+describe('the committed decision log', () => {
+  const dir = join(ROOT, 'docs/decisions');
+  const archivesOnDisk = readdirSync(dir)
+    .filter((name) => ARCHIVE_FILE.test(name))
+    .map((name) => ({
+      month: ARCHIVE_FILE.exec(name)?.[1] ?? '',
+      markdown: readFileSync(join(dir, name), 'utf8'),
+    }));
+  const adrDir = join(ROOT, 'docs/adr');
+  const adrsOnDisk = readdirSync(adrDir)
+    .filter((name) => /^\d{4}-.+\.md$/.test(name))
+    .sort()
+    .map((name) => parseAdr(name, readFileSync(join(adrDir, name), 'utf8')));
+  const committed = readFileSync(join(ROOT, 'DECISIONS.md'), 'utf8');
+
+  it('has an archive for every month the entries are dated in', () => {
+    expect(existsSync(dir)).toBe(true);
+    expect(archivesOnDisk.length).toBeGreaterThan(0);
   });
 
-  it('indexes every dated bullet', () => {
-    const committed = readFileSync(DECISIONS_PATH, 'utf8');
-    const dated = committed.split('\n').filter((line) => /^- \*\*\d{4}-\d{2}-\d{2}\*\*/.test(line));
-    expect(parseDecisions(committed)).toHaveLength(dated.length);
+  it('has no problem, and DECISIONS.md is the index the generator produces', () => {
+    expect(
+      findProblems(archivesOnDisk, adrsOnDisk, committed),
+      'run `pnpm decisions:index`',
+    ).toEqual([]);
+    expect(committed).toBe(renderIndex(archivesOnDisk, adrsOnDisk));
+  });
+
+  it('keeps the index within its size limit', () => {
+    expect(Buffer.byteLength(committed)).toBeLessThanOrEqual(MAX_INDEX_BYTES);
+  });
+
+  it('lists every dated bullet of every archive', () => {
+    const dated = archivesOnDisk.flatMap((archive) =>
+      archive.markdown.split('\n').filter((line) => /^- \*\*\d{4}-\d{2}-\d{2}/.test(line)),
+    );
+    expect(committed.match(/^- \d{2}-\d{2} [0-9a-f]{4} /gm)).toHaveLength(dated.length);
   });
 });
