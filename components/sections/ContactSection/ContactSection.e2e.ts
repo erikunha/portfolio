@@ -146,7 +146,10 @@ test.describe('ContactSection', () => {
     await page.setViewportSize(DESKTOP);
     await page.goto('/');
     const panel = page.locator('.contact-timezone');
-    const shell = page.locator('.contact-shell').first();
+    await expect(page.locator('.contact-chrome').first()).toBeVisible({
+      timeout: ISLAND_LOAD_TIMEOUT_MS,
+    });
+    const shell = page.locator('.contact-shell:not(.contact-loading)').first();
     await expect(panel).toBeVisible();
     await expect(shell).toBeVisible();
     const borderOf = (locator: typeof panel) =>
@@ -154,9 +157,6 @@ test.describe('ContactSection', () => {
     const panelBorder = await borderOf(panel);
     expect(panelBorder).not.toBe('rgba(0, 0, 0, 0)');
     expect(await borderOf(shell)).toBe(panelBorder);
-    await expect(page.locator('.contact-chrome').first()).toBeVisible({
-      timeout: ISLAND_LOAD_TIMEOUT_MS,
-    });
     const dividerOf = (selector: string) =>
       page
         .locator(selector)
