@@ -3,12 +3,14 @@ import { join, resolve } from 'node:path';
 
 // Docs name `pnpm <script>` commands. A command that package.json does not define is a stale
 // instruction (the removed `pnpm ci:predict` stayed in the docs for weeks). DECISIONS.md is an
-// append-only history that records removed commands on purpose, so it is skipped.
+// append-only history that records removed commands on purpose, so it and the monthly archives
+// under docs/decisions are skipped.
 
 const ROOT_ARG_INDEX = 2;
 const FAILURE_EXIT_CODE = 1;
 const SKIPPED_FILES = new Set(['DECISIONS.md']);
 const SKIPPED_DIRS = new Set(['node_modules', '.git', '.next', 'coverage']);
+const SKIPPED_PATHS = new Set(['docs/decisions']);
 // Binaries of devDependencies, which `pnpm <bin>` runs without a script entry.
 const PNPM_BUILTINS = new Set([
   'add',
@@ -46,6 +48,7 @@ function markdownFiles(dir: string, depth: number): string[] {
   for (const name of readdirSync(dir)) {
     const path = join(dir, name);
     if (statSync(path).isDirectory()) {
+      if (SKIPPED_PATHS.has(path.slice(root.length + 1))) continue;
       if (depth === 0 && (name === 'docs' || name === 'app')) found.push(...markdownFiles(path, 1));
       else if (depth > 0 && !SKIPPED_DIRS.has(name)) found.push(...markdownFiles(path, depth + 1));
     } else if (/\.mdx?$/.test(name) && !SKIPPED_FILES.has(name)) {

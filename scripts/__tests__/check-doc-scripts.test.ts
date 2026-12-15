@@ -55,6 +55,11 @@ describe('check-doc-scripts', { timeout: SUBPROCESS_TEST_TIMEOUT_MS }, () => {
     expect(r.code).toBe(0);
   });
 
+  it('ignores the monthly decision archives, which record removed commands as history', () => {
+    const r = runOn({ 'docs/decisions/2026-11.md': '`pnpm ci:predict` was replaced.\n' });
+    expect(r.code).toBe(0);
+  });
+
   it('ignores prose that is not a command', () => {
     const r = runOn({ 'README.md': 'We use pnpm only for installs and pnpm also works.\n' });
     expect(r.code).toBe(0);

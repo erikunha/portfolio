@@ -7,6 +7,7 @@ import { listFiles } from '@/scripts/lib/walk';
 const REPO_ROOT = path.resolve(__dirname, '..', '..');
 const ROOT_DOCS = ['AGENTS.md', 'README.md', 'ARCHITECTURE.md', 'STANDARDS.md', 'REVIEW.md'];
 const DOCS_DIR = 'docs';
+const HISTORY_DIR = 'docs/decisions/';
 const MODEL_ID_PATTERN = /anthropic\/claude-(?:haiku|sonnet|opus)-\d+(?:[.-]\d+)*/g;
 const MODEL_NAME_PATTERN = /\b(?:Haiku|Sonnet|Opus) \d+(?:\.\d+)?\b/g;
 const FAMILY_AND_VERSION = /^anthropic\/claude-(haiku|sonnet|opus)-(\d+(?:[.-]\d+)*)$/;
@@ -27,9 +28,9 @@ function staleMentions(text: string, askModel: string): string[] {
 }
 
 function docPaths(): string[] {
-  const nested = listFiles(path.join(REPO_ROOT, DOCS_DIR), { include: /\.md$/ }).map((rel) =>
-    path.join(DOCS_DIR, rel),
-  );
+  const nested = listFiles(path.join(REPO_ROOT, DOCS_DIR), { include: /\.md$/ })
+    .map((rel) => path.join(DOCS_DIR, rel))
+    .filter((rel) => !rel.startsWith(HISTORY_DIR));
   return [...ROOT_DOCS, ...nested];
 }
 
