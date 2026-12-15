@@ -1,7 +1,7 @@
 # 0004. One decision, one immutable record, superseded by link
 
 Date: 2026-12-15
-Status: Accepted
+Status: Superseded in part by 0009 (the log and index paths)
 
 ## Context
 
