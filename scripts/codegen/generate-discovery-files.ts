@@ -1,21 +1,21 @@
 #!/usr/bin/env tsx
 import { readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { communityEvent } from '../../content/community';
-import { education } from '../../content/education';
-import { gitLog } from '../../content/git-log';
-import { OPEN_ROLES_SENTENCE } from '../../content/open-roles';
+import { communityEvent } from '@/content/community';
+import { education } from '@/content/education';
+import { gitLog } from '@/content/git-log';
+import { OPEN_ROLES_SENTENCE } from '@/content/open-roles';
 import {
   FUNDS_PHRASE,
   profile,
   profilePresentation,
   YEARS_OF_EXPERIENCE_LABEL,
-} from '../../content/profile';
-import { SITE_LOCALE } from '../../content/site-locale';
-import { social } from '../../content/social';
-import { PHONE_NUMBER } from '../../content/social-urls';
-import { WORK_SCOPE } from '../../content/work-scope';
-import { ASK_MAX_QUESTION_CHARS } from '../../lib/ask/limits';
+} from '@/content/profile';
+import { SITE_LOCALE } from '@/content/site-locale';
+import { social } from '@/content/social';
+import { PHONE_NUMBER } from '@/content/social-urls';
+import { WORK_SCOPE } from '@/content/work-scope';
+import { ASK_MAX_QUESTION_CHARS } from '@/lib/ask/limits';
 import { isMain } from '../lib/is-main';
 import {
   AI_ENGINEERING_LINES,

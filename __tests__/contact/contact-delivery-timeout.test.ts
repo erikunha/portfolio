@@ -1,7 +1,7 @@
 // @vitest-environment node
 
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { stalledUntilAborted } from '../../tests/mocks/stalled-resend-send';
+import { stalledUntilAborted } from '@/tests/mocks/stalled-resend-send';
 
 const sendMock = vi.fn();
 

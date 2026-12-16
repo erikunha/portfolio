@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { trackedFiles } from '../../scripts/lib/git';
+import { trackedFiles } from '@/scripts/lib/git';
 import {
   type ListedSuite,
   type Listing,

@@ -3,8 +3,8 @@ import { createRequire } from 'node:module';
 import { join, normalize } from 'node:path';
 import ts from 'typescript';
 import { describe, expect, it } from 'vitest';
-import { trackedFiles } from '../../scripts/lib/git';
-import { VALIDATED_PLAYWRIGHT_VERSION } from '../../tests/e2e/_helpers/navigation-stall';
+import { trackedFiles } from '@/scripts/lib/git';
+import { VALIDATED_PLAYWRIGHT_VERSION } from '@/tests/e2e/_helpers/navigation-stall';
 import { type ListedSuite, listPlaywright, spawnListing } from '../helpers/playwright-listing';
 
 const SUBPROCESS_TEST_TIMEOUT_MS = 60_000;

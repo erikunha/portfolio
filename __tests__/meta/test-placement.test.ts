@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { trackedFiles } from '../../scripts/lib/git';
+import { trackedFiles } from '@/scripts/lib/git';
 
 const SUBPROCESS_TEST_TIMEOUT_MS = 60_000;
 

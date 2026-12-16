@@ -1,4 +1,4 @@
-import { SITE_LOCALE, type SiteLocale } from '../../content/site-locale';
+import { SITE_LOCALE, type SiteLocale } from '@/content/site-locale';
 import { CORE_COMPACT_WIDTHS, WIDTH } from './_helpers/geometry';
 import { freezeMotion } from './_helpers/motion';
 import { openShell } from './_helpers/shell';

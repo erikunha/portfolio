@@ -1,5 +1,5 @@
-import { contactCopy } from '../../content/contact-copy';
-import { linksContent } from '../../content/links';
+import { contactCopy } from '@/content/contact-copy';
+import { linksContent } from '@/content/links';
 import {
   expectOneContactPost,
   openContactFromMenu,

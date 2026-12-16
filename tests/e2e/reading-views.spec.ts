@@ -1,8 +1,8 @@
-import { careerCopy } from '../../content/git-log';
-import { heroContent } from '../../content/hero';
-import { profile } from '../../content/profile';
-import { READING_PATHS, readingViews } from '../../content/reading-views';
-import { SITE_LOCALE } from '../../content/site-locale';
+import { careerCopy } from '@/content/git-log';
+import { heroContent } from '@/content/hero';
+import { profile } from '@/content/profile';
+import { READING_PATHS, readingViews } from '@/content/reading-views';
+import { SITE_LOCALE } from '@/content/site-locale';
 import { installMockBackend } from './_helpers/mock-backend';
 import { expect, test } from './_helpers/test';
 

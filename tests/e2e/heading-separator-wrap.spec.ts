@@ -1,4 +1,4 @@
-import { SITE_LOCALE, type SiteLocale } from '../../content/site-locale';
+import { SITE_LOCALE, type SiteLocale } from '@/content/site-locale';
 import { WIDTH } from './_helpers/geometry';
 import { gotoSettled } from './_helpers/streamed';
 import { expect, type Page, test } from './_helpers/test';

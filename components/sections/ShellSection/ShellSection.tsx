@@ -1,12 +1,12 @@
+import { InteractiveShellLazy } from '@/components/client/InteractiveShell/InteractiveShellLazy';
+import { ErrorBoundary } from '@/components/ErrorBoundary';
+import { IconShell } from '@/components/Icons';
+import { Module } from '@/components/responsive/Module';
 import { SECTION_LABELS } from '@/content/section-labels';
 import { SHELL_MODULE_HEADER, SHELL_MODULE_MOBILE_HEADER } from '@/content/shell-section';
 import { shellLoadingLabel, shellUi } from '@/content/shell-ui';
 import type { SiteLocale } from '@/content/site-locale';
 import { shellChrome } from '@/content/terminal-chrome';
-import { InteractiveShellLazy } from '../../client/InteractiveShell/InteractiveShellLazy';
-import { ErrorBoundary } from '../../ErrorBoundary';
-import { IconShell } from '../../Icons';
-import { Module } from '../../responsive/Module';
 
 export function ShellSection({ locale }: { locale: SiteLocale }) {
   return (

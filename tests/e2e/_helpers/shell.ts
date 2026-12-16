@@ -1,6 +1,6 @@
 import type { Locator, Page } from '@playwright/test';
-import { SHELL_LIMITS, shellStates, shellUi } from '../../../content/shell-ui';
-import { SITE_LOCALE, type SiteLocale } from '../../../content/site-locale';
+import { SHELL_LIMITS, shellStates, shellUi } from '@/content/shell-ui';
+import { SITE_LOCALE, type SiteLocale } from '@/content/site-locale';
 import { waitForHydration } from './hydration';
 
 export const SHELL_SELECTOR = {

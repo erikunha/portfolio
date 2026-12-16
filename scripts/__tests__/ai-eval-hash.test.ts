@@ -3,7 +3,7 @@ import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'nod
 import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { inheritedEnvWithIsolatedGit } from '../../__tests__/helpers/hermetic-git';
+import { inheritedEnvWithIsolatedGit } from '@/__tests__/helpers/hermetic-git';
 import { AI_EVAL_HASH_PATHSPECS, aiEvalHash, aiEvalInputFiles } from '../ci/ai-eval-hash.ts';
 import { AI_PATHS } from '../ci/detect-changes-paths.ts';
 import { trackedFiles } from '../lib/git.ts';

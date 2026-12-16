@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { render, screen, within } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
-import { getThemeTokens } from '../../_lib/theme-tokens';
+import { getThemeTokens } from '@/app/(en)/design-system/_lib/theme-tokens';
 import { ResponsiveTokenTable, RoleTable, TokenTable, ViewportTable } from './TokenTable';
 
 const cellsOf = (row: HTMLElement) =>

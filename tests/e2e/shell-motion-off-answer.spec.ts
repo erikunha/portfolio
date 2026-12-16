@@ -1,4 +1,4 @@
-import { MOBILE_BREAKPOINT_PX } from '../../lib/breakpoint';
+import { MOBILE_BREAKPOINT_PX } from '@/lib/breakpoint';
 import { settleFrames } from './_helpers/geometry';
 import { installChunkedAsk } from './_helpers/mock-backend';
 import { freezeMotion } from './_helpers/motion';

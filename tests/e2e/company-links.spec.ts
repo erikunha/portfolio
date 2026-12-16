@@ -1,7 +1,7 @@
-import { gitLog } from '../../content/git-log';
-import { profile } from '../../content/profile';
-import { READING_PATHS } from '../../content/reading-views';
-import { SITE_LOCALE } from '../../content/site-locale';
+import { gitLog } from '@/content/git-log';
+import { profile } from '@/content/profile';
+import { READING_PATHS } from '@/content/reading-views';
+import { SITE_LOCALE } from '@/content/site-locale';
 import { VIEWPORTS } from './_helpers/geometry';
 import { freezeMotion } from './_helpers/motion';
 import { expect, type Page, test } from './_helpers/test';

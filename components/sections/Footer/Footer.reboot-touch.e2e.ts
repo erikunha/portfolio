@@ -1,10 +1,10 @@
 import { footerContent } from '@/content/footer';
 import { SITE_LOCALE } from '@/content/site-locale';
-import { VIEWPORTS } from '../../../tests/e2e/_helpers/geometry';
-import { withContext } from '../../../tests/e2e/_helpers/manual-context';
-import { freezeMotion } from '../../../tests/e2e/_helpers/motion';
-import { gotoSettled } from '../../../tests/e2e/_helpers/streamed';
-import { expect, test } from '../../../tests/e2e/_helpers/test';
+import { VIEWPORTS } from '@/tests/e2e/_helpers/geometry';
+import { withContext } from '@/tests/e2e/_helpers/manual-context';
+import { freezeMotion } from '@/tests/e2e/_helpers/motion';
+import { gotoSettled } from '@/tests/e2e/_helpers/streamed';
+import { expect, test } from '@/tests/e2e/_helpers/test';
 
 const TOUCH_CONTEXT = { viewport: VIEWPORTS.PHONE, hasTouch: true, isMobile: true };
 const KEYBOARD_CONTEXT = {

@@ -1,5 +1,5 @@
-import { NAVIGATION } from '../../content/navigation';
-import { SITE_LOCALE } from '../../content/site-locale';
+import { NAVIGATION } from '@/content/navigation';
+import { SITE_LOCALE } from '@/content/site-locale';
 import { openSectionMenu } from './_helpers/hydration';
 import { MOTION_CHOICE, MOTION_STORAGE_KEY } from './_helpers/motion';
 import { expect, type Page, test } from './_helpers/test';

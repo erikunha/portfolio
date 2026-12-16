@@ -1,5 +1,5 @@
-import { shellUi } from '../../content/shell-ui';
-import { SITE_LOCALE, type SiteLocale } from '../../content/site-locale';
+import { shellUi } from '@/content/shell-ui';
+import { SITE_LOCALE, type SiteLocale } from '@/content/site-locale';
 import { settleFrames, WIDTH } from './_helpers/geometry';
 import { installChunkedAsk } from './_helpers/mock-backend';
 import { freezeMotion } from './_helpers/motion';

@@ -1,8 +1,8 @@
 import { HIRE_ACCESSIBLE_NAME, HIRE_SHORT_LABEL } from '@/content/nav';
 import { SITE_LOCALE } from '@/content/site-locale';
-import { boxOf, VIEWPORTS } from '../../../tests/e2e/_helpers/geometry';
-import { gotoSettled } from '../../../tests/e2e/_helpers/streamed';
-import { expect, test } from '../../../tests/e2e/_helpers/test';
+import { boxOf, VIEWPORTS } from '@/tests/e2e/_helpers/geometry';
+import { gotoSettled } from '@/tests/e2e/_helpers/streamed';
+import { expect, test } from '@/tests/e2e/_helpers/test';
 
 test.use({ viewport: VIEWPORTS.DESKTOP });
 

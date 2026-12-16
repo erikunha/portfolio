@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import postcss from 'postcss';
 import { afterEach, describe, expect, it } from 'vitest';
-import { getThemeColors } from '../../../app/(en)/design-system/_lib/theme-tokens';
+import { getThemeColors } from '@/app/(en)/design-system/_lib/theme-tokens';
 import { RAIN_TAIL_ALPHA_PROPERTY, readRainPalette } from './rain-tokens';
 
 const HEAD_PROPERTY = '--color-rain-head';

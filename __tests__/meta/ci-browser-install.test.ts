@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { parse } from 'yaml';
-import { linuxImage, playwrightVersion } from '../../scripts/ci/ci-full-linux.ts';
+import { linuxImage, playwrightVersion } from '@/scripts/ci/ci-full-linux.ts';
 
 interface Step {
   id?: string;

@@ -4,7 +4,7 @@ import { contactContent } from '@/content/contact';
 import {
   driveAbortTimeoutWithFakeTimers,
   stalledUntilAborted,
-} from '../../tests/mocks/stalled-resend-send';
+} from '@/tests/mocks/stalled-resend-send';
 
 const redisSet = vi.fn();
 const OUTBOX_ADMITTED = 1;

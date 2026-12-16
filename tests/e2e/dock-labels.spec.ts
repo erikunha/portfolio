@@ -1,5 +1,5 @@
-import { NAVIGATION } from '../../content/navigation';
-import { SITE_LOCALE } from '../../content/site-locale';
+import { NAVIGATION } from '@/content/navigation';
+import { SITE_LOCALE } from '@/content/site-locale';
 import { PHONE_PAIR_WIDTHS, WIDTH } from './_helpers/geometry';
 import { gotoSettled } from './_helpers/streamed';
 import { expect, test } from './_helpers/test';

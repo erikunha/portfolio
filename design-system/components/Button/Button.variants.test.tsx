@@ -6,7 +6,7 @@ import {
   declValue,
   rulesInMedia,
   rulesWithResolvedSelector,
-} from '../../../__tests__/helpers/css-rules';
+} from '@/__tests__/helpers/css-rules';
 import { Button, type ButtonSize, type ButtonVariant } from './Button';
 
 const VARIANTS: ButtonVariant[] = ['primary', 'secondary'];

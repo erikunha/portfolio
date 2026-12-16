@@ -1,7 +1,7 @@
 import { globSync } from 'node:fs';
 import { matchesGlob } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import config from '../../vitest.config';
+import config from '@/vitest.config';
 
 const COMPILED_DOCUMENTS = /\.mdx?$/;
 

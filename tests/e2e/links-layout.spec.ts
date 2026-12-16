@@ -1,5 +1,5 @@
-import { linksContent } from '../../content/links';
-import { SITE_LOCALE, type SiteLocale } from '../../content/site-locale';
+import { linksContent } from '@/content/links';
+import { SITE_LOCALE, type SiteLocale } from '@/content/site-locale';
 import { boxOf, horizontalOverflow, VIEWPORTS, WIDTH } from './_helpers/geometry';
 import { gotoSettled } from './_helpers/streamed';
 import { expect, type Page, test } from './_helpers/test';

@@ -1,13 +1,13 @@
-import { askErrors } from '../../../content/ask-errors';
-import { shellUi } from '../../../content/shell-ui';
-import { SITE_LOCALE } from '../../../content/site-locale';
-import { waitForHydration } from '../../../tests/e2e/_helpers/hydration';
+import { askErrors } from '@/content/ask-errors';
+import { shellUi } from '@/content/shell-ui';
+import { SITE_LOCALE } from '@/content/site-locale';
+import { waitForHydration } from '@/tests/e2e/_helpers/hydration';
 import {
   installMockBackend,
   MOCK_ASK_ANSWER,
   type MockState,
-} from '../../../tests/e2e/_helpers/mock-backend';
-import { expect, type Locator, type Page, test } from '../../../tests/e2e/_helpers/test';
+} from '@/tests/e2e/_helpers/mock-backend';
+import { expect, type Locator, type Page, test } from '@/tests/e2e/_helpers/test';
 
 const SHELL_FORM = '[data-testid="shell-form"]';
 

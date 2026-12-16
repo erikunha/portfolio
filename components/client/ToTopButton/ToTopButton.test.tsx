@@ -1,8 +1,8 @@
 import { act, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { SectionNavigationProvider } from '@/components/responsive/SectionNavigation';
 import { siteNavChrome } from '@/content/navigation';
 import { SITE_LOCALE, type SiteLocale } from '@/content/site-locale';
-import { SectionNavigationProvider } from '../../responsive/SectionNavigation';
 import { ToTopButton } from './ToTopButton';
 
 function renderButton(locale: SiteLocale) {

@@ -1,6 +1,6 @@
 import { brandByLocale } from '@/content/brand';
 import { HIRE_ACCESSIBLE_NAME } from '@/content/nav';
-import { SITE_LOCALE } from '../../content/site-locale';
+import { SITE_LOCALE } from '@/content/site-locale';
 import { WIDTH } from './_helpers/geometry';
 import { DOCK_MENU, gotoHydrated, MENU_TRIGGER, openSectionMenu } from './_helpers/hydration';
 import { gotoSettled } from './_helpers/streamed';
