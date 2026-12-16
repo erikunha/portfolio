@@ -1,6 +1,6 @@
 #!/usr/bin/env tsx
 import { parseArgs } from 'node:util';
-import { gitText } from '../lib/git';
+import { gitText, showAtRef } from '../lib/git';
 import { isMain } from '../lib/is-main';
 import {
   type ChangedFile,
@@ -8,6 +8,7 @@ import {
   type CommitKind,
   classifyCommit,
   DEFAULT_MIN_SIMILARITY,
+  type FileContent,
   parseNameStatus,
 } from './classify';
 
@@ -33,7 +34,11 @@ const USAGE_EXIT = 2;
 
 function withPatches(root: string, sha: string, files: ChangedFile[]): ChangedFile[] {
   return files.map((file) => {
-    if (file.status !== 'M') return file;
+    const content = (): FileContent => ({
+      ...optionalText('before', showAtRef(`${sha}^`, file.oldPath ?? file.path, { cwd: root })),
+      ...optionalText('after', showAtRef(sha, file.path, { cwd: root })),
+    });
+    if (file.status !== 'M') return { ...file, content };
     const patch = gitText(
       [...QUOTE_PATH_OFF, 'show', '--format=', ZERO_CONTEXT, sha, '--', file.path],
       {
@@ -41,8 +46,12 @@ function withPatches(root: string, sha: string, files: ChangedFile[]): ChangedFi
         trim: false,
       },
     );
-    return { ...file, patch };
+    return { ...file, patch, content };
   });
+}
+
+function optionalText(key: keyof FileContent, text: string | null): FileContent {
+  return text === null ? {} : { [key]: text };
 }
 
 export function classifyRange(root: string, range: string, minSimilarity?: number): CommitEntry[] {
