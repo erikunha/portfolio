@@ -14,13 +14,16 @@ import { fileURLToPath } from 'node:url';
 import { minimatch } from 'minimatch';
 import { z } from 'zod';
 import strykerConfig from '@/stryker.config.mjs';
-import { gitText } from '../lib/git.ts';
+import { gitText, showAtRef } from '../lib/git.ts';
+import { isCodePath, isImportOnlyChange, type PathMove } from '../lib/import-normalize.ts';
 import { isMain } from '../lib/is-main.ts';
 import { testExecutionFailure } from './check-mutation-kills.ts';
 
 export interface ChangedFile {
   path: string;
   lines: number;
+  oldPath?: string;
+  importOnly?: boolean;
 }
 
 export interface Selection {
@@ -109,6 +112,11 @@ const MIN_SCORE = 0;
 const REPORT_UTF8 = new TextDecoder('utf-8', { fatal: true, ignoreBOM: true });
 const SANDBOX_PREFIX = '.stryker-changed-';
 const RECORD_SEPARATOR = '\0';
+const FIELD_SEPARATOR = '\t';
+const RENAME_EXTRA_RECORDS = 2;
+const RENAME_DETECTION_FLOOR = '50%';
+const HEAD_REF = 'HEAD';
+const SOURCE_OF_TEST = '$1';
 const DEFAULT_BASE = 'origin/main';
 const BACKSLASH = '\\';
 const NATIVE_PATH_SEPARATOR = '/';
@@ -174,9 +182,9 @@ export function selectChangedSources(
   { mutate, exists, maxFiles }: SelectOptions,
 ): Selection {
   const weight = new Map<string, number>();
-  for (const { path, lines } of changes) {
+  for (const { path, lines, importOnly } of changes) {
     const source = sourceFor(path, exists);
-    if (source === null || !exists(source) || !inMutateSet(source, mutate)) continue;
+    if (importOnly || source === null || !exists(source) || !inMutateSet(source, mutate)) continue;
     weight.set(source, (weight.get(source) ?? 0) + lines);
   }
   const ranked = [...weight.entries()].sort(([a, x], [b, y]) => y - x || a.localeCompare(b));
@@ -184,17 +192,28 @@ export function selectChangedSources(
   return { files: ordered.slice(0, maxFiles).sort(), skipped: ordered.slice(maxFiles).sort() };
 }
 
+function countLines(added: string, removed: string): number {
+  return (Number.parseInt(added, 10) || 0) + (Number.parseInt(removed, 10) || 0);
+}
+
 export function parseNumstat(text: string): ChangedFile[] {
-  return text
-    .split(text.includes(RECORD_SEPARATOR) ? RECORD_SEPARATOR : '\n')
-    .filter(Boolean)
-    .map((line) => {
-      const [added = '0', removed = '0', ...name] = line.split('\t');
-      return {
-        path: name.join('\t'),
-        lines: (Number.parseInt(added, 10) || 0) + (Number.parseInt(removed, 10) || 0),
-      };
-    });
+  const nulSeparated = text.includes(RECORD_SEPARATOR);
+  const records = text.split(nulSeparated ? RECORD_SEPARATOR : '\n');
+  const files: ChangedFile[] = [];
+  for (let index = 0; index < records.length; index += 1) {
+    const record = records[index] as string;
+    if (record === '') continue;
+    const [added = '0', removed = '0', ...name] = record.split(FIELD_SEPARATOR);
+    const lines = countLines(added, removed);
+    const path = name.join(FIELD_SEPARATOR);
+    if (path !== '' || !nulSeparated) {
+      files.push({ path, lines });
+      continue;
+    }
+    files.push({ path: records[index + 2] ?? '', oldPath: records[index + 1] ?? '', lines });
+    index += RENAME_EXTRA_RECORDS;
+  }
+  return files;
 }
 
 function formatFileScore({ file, score, detected, scoreable }: FileScore): string {
@@ -509,14 +528,41 @@ async function runStryker(files: string[], directory: string): Promise<ChangedAs
   return verdict;
 }
 
-function selectFromDiff(base: string): Selection {
+function isRelevant(path: string, mutate: readonly string[]): boolean {
+  return isCodePath(path) && inMutateSet(path.replace(TEST_SUFFIX, SOURCE_OF_TEST), mutate);
+}
+
+export function listChangedFiles(
+  base: string,
+  cwd?: string,
+  mutate: readonly string[] = strykerConfig.mutate,
+): ChangedFile[] {
+  const where = cwd === undefined ? {} : { cwd };
+  const git = { ...where, trim: false, strictUtf8: true };
   const changes = parseNumstat(
-    gitText(['diff', '--numstat', '-z', '--no-renames', `${base}...HEAD`, '--'], {
-      trim: false,
-      strictUtf8: true,
-    }),
+    gitText(
+      ['diff', '--numstat', '-z', `-M${RENAME_DETECTION_FLOOR}`, `${base}...${HEAD_REF}`, '--'],
+      git,
+    ),
   );
-  return selectChangedSources(changes, {
+  const moves: PathMove[] = changes.flatMap(({ path, oldPath }) =>
+    oldPath === undefined ? [] : [[oldPath, path] as const],
+  );
+  const mergeBase = gitText(['merge-base', base, HEAD_REF], where);
+  return changes.map((change) => {
+    if (!isRelevant(change.path, mutate)) return change;
+    const before = showAtRef(mergeBase, change.oldPath ?? change.path, where);
+    const after = showAtRef(HEAD_REF, change.path, where);
+    const importOnly =
+      before !== null &&
+      after !== null &&
+      isImportOnlyChange(before, after, { fileName: change.path, moves });
+    return { ...change, importOnly };
+  });
+}
+
+function selectFromDiff(base: string): Selection {
+  return selectChangedSources(listChangedFiles(base), {
     mutate: strykerConfig.mutate,
     exists: existsSync,
     maxFiles: MAX_FILES,

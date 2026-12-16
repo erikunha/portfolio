@@ -1,4 +1,7 @@
-import { readFileSync } from 'node:fs';
+import { execFileSync } from 'node:child_process';
+import { mkdirSync, mkdtempSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it, vi } from 'vitest';
 import {
@@ -7,6 +10,7 @@ import {
   type ChangedReport,
   formatSurvivors,
   inMutateSet,
+  listChangedFiles,
   main,
   parseNumstat,
   SURVIVOR_LIST_LIMIT,
@@ -146,6 +150,114 @@ describe('parseNumstat', () => {
 
   it('counts a binary file as zero lines', () => {
     expect(parseNumstat('-\t-\tlib/img.ts')).toEqual([{ path: 'lib/img.ts', lines: 0 }]);
+  });
+});
+
+describe('parseNumstat with rename detection', () => {
+  it('reads a renamed file as its new path with the old path and the changed lines', () => {
+    const text = '3\t1\t\0lib/a.ts\0lib/server/a.ts\0'.concat('2\t0\tlib/b.ts\0');
+    expect(parseNumstat(text)).toEqual([
+      { path: 'lib/server/a.ts', oldPath: 'lib/a.ts', lines: 4 },
+      { path: 'lib/b.ts', lines: 2 },
+    ]);
+  });
+});
+
+describe('selectChangedSources with import-only diffs', () => {
+  const options = { mutate, exists, maxFiles: 6 };
+
+  it('skips a source whose diff only changes imports and keeps one with a real change', () => {
+    const picked = selectChangedSources(
+      [
+        { path: 'lib/a.ts', lines: 40, importOnly: true },
+        { path: 'lib/b.ts', lines: 1 },
+      ],
+      options,
+    );
+    expect(picked.files).toEqual(['lib/b.ts']);
+  });
+
+  it('skips the source of a test whose diff only changes imports', () => {
+    const picked = selectChangedSources(
+      [{ path: 'lib/a.test.ts', lines: 6, importOnly: true }],
+      options,
+    );
+    expect(picked.files).toEqual([]);
+  });
+
+  it('still selects a source when its test changed for real and its own diff is import-only', () => {
+    const picked = selectChangedSources(
+      [
+        { path: 'lib/a.ts', lines: 6, importOnly: true },
+        { path: 'lib/a.test.ts', lines: 3 },
+      ],
+      options,
+    );
+    expect(picked.files).toEqual(['lib/a.ts']);
+  });
+});
+
+describe('listChangedFiles against a real move', { timeout: 60_000 }, () => {
+  const git = (cwd: string, ...args: string[]): string =>
+    execFileSync(
+      'git',
+      [
+        '-c',
+        'user.name=t',
+        '-c',
+        'user.email=t@example.com',
+        '-c',
+        'commit.gpgsign=false',
+        ...args,
+      ],
+      { cwd, encoding: 'utf8' },
+    ).trim();
+  const write = (root: string, path: string, text: string): void => {
+    mkdirSync(dirname(join(root, path)), { recursive: true });
+    writeFileSync(join(root, path), text);
+  };
+  const names = ['alpha', 'beta', 'gamma', 'delta'];
+  const body = Array.from(
+    { length: 12 },
+    (_, i) => `export const total${i} = ${names.join(' + ')} + ${i};`,
+  );
+  const flat = `${[...names]
+    .reverse()
+    .map((n) => `import { ${n} } from './${n}';`)
+    .join('\n')}\n${body.join('\n')}\n`;
+  const wrapped = (rows: string[]): string =>
+    `${names.map((n) => `import {\n  ${n},\n} from '../../shared/kernel/deeper/${n}';`).join('\n')}\n${rows.join('\n')}\n`;
+
+  it('marks a moved file with re-wrapped imports and an edited file apart', () => {
+    const root = mkdtempSync(join(tmpdir(), 'mutation-changed-'));
+    git(root, 'init', '-q', '-b', 'main');
+    write(root, 'lib/spectrum.ts', flat);
+    write(root, 'lib/edited.ts', flat);
+    write(root, 'lib/repointed.ts', "import { a } from './a';\nexport const x = a;\n");
+    write(root, 'lib/changed.ts', "import { a } from './a';\nexport const x = a;\n");
+    git(root, 'add', '-A');
+    git(root, 'commit', '-q', '-m', 'chore: seed');
+    git(root, 'checkout', '-q', '-b', 'move');
+    mkdirSync(join(root, 'lib/format'), { recursive: true });
+    renameSync(join(root, 'lib/spectrum.ts'), join(root, 'lib/format/spectrum.ts'));
+    write(root, 'lib/format/spectrum.ts', wrapped(body));
+    renameSync(join(root, 'lib/edited.ts'), join(root, 'lib/format/edited.ts'));
+    write(root, 'lib/format/edited.ts', wrapped(body.map((row) => row.replace('+ 3;', '+ 4;'))));
+    write(root, 'lib/repointed.ts', "import { a } from '../kernel/a';\nexport const x = a;\n");
+    write(root, 'lib/changed.ts', "import { a } from './a';\nexport const x = a + 1;\n");
+    write(root, 'lib/added.ts', 'export const added = 1;\n');
+    git(root, 'add', '-A');
+    git(root, 'commit', '-q', '-m', 'refactor(lib): move');
+    const byPath = Object.fromEntries(
+      listChangedFiles('main', root).map((file) => [file.path, file.importOnly === true]),
+    );
+    expect(byPath).toEqual({
+      'lib/format/spectrum.ts': true,
+      'lib/format/edited.ts': false,
+      'lib/repointed.ts': true,
+      'lib/changed.ts': false,
+      'lib/added.ts': false,
+    });
   });
 });
 
