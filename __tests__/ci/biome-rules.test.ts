@@ -118,6 +118,16 @@ const FIXTURES: Fixture[] = [
     source: 'export const mode = process.env.NODE_ENV;\n',
   },
   {
+    rule: 'style/noRestrictedImports',
+    file: 'components/deep/nested/deep-import.ts',
+    source: "import { x } from '../../x';\nexport const y = x;\n",
+  },
+  {
+    rule: 'style/noRestrictedImports',
+    file: 'lib/deep/nested/deep-import.ts',
+    source: "import { x } from '../../x';\nexport const y = x;\n",
+  },
+  {
     rule: 'nursery/noTailwindRawColors',
     file: 'raw-color.tsx',
     source: 'export const C = () => <div className="text-red-500" />;\n',

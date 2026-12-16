@@ -2,8 +2,8 @@
 
 import { usePathname } from 'next/navigation';
 import { type ReactNode, Suspense } from 'react';
+import { ErrorBoundary } from '@/components/ErrorBoundary';
 import { localeOfPath, type SiteLocale } from '@/content/site-locale';
-import { ErrorBoundary } from '../../ErrorBoundary';
 
 export function LazyIsland({
   loading,

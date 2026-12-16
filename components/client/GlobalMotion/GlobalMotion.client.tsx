@@ -1,9 +1,12 @@
 'use client';
 
+import { ErrorBoundary } from '@/components/ErrorBoundary';
+import { MatrixRainLazy } from '@/components/responsive/MatrixRain';
+import {
+  RAIN_DESKTOP_PROFILE,
+  RAIN_MOBILE_PROFILE,
+} from '@/components/responsive/MatrixRain/rain-tokens';
 import { useBreakpoint } from '@/lib/use-breakpoint.client';
-import { ErrorBoundary } from '../../ErrorBoundary';
-import { MatrixRainLazy } from '../../responsive/MatrixRain';
-import { RAIN_DESKTOP_PROFILE, RAIN_MOBILE_PROFILE } from '../../responsive/MatrixRain/rain-tokens';
 import { TypeReveal } from '../TypeReveal';
 
 export function GlobalMotion() {

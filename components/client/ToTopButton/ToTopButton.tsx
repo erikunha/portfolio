@@ -1,8 +1,8 @@
 'use client';
 
 import { useEffect, useState } from 'react';
+import { useSectionNavigation } from '@/components/responsive/SectionNavigation';
 import { motionInEffect } from '@/lib/motion';
-import { useSectionNavigation } from '../../responsive/SectionNavigation';
 import { nextToTopState, type ToTopState } from './scroll-direction';
 
 export function ToTopButton() {

@@ -81,7 +81,13 @@
                 "importNames": ["default"],
                 "message": "The default next/image export is a client component that ships its runtime to every route that renders it. Use components/OptimizedImage (getImageProps on the server)."
               }
-            }
+            },
+            "patterns": [
+              {
+                "group": ["../../**"],
+                "message": "Use the @/ alias for an import that climbs two or more levels: a moved file then keeps its importers."
+              }
+            ]
           }
         }
       },
@@ -204,6 +210,10 @@
                   {
                     "group": ["@/app/**", "@/components/**"],
                     "message": "lib imports neither app nor components: the dependency points from the UI to lib."
+                  },
+                  {
+                    "group": ["../../**"],
+                    "message": "Use the @/ alias for an import that climbs two or more levels: a moved file then keeps its importers."
                   }
                 ]
               }
@@ -234,6 +244,10 @@
                   {
                     "group": ["@/lib/ask", "@/lib/ask/**", "@/lib/eval", "@/lib/eval/**"],
                     "message": "lib/rate-limit.ts stays independent of the ask and eval modules that depend on it."
+                  },
+                  {
+                    "group": ["../../**"],
+                    "message": "Use the @/ alias for an import that climbs two or more levels: a moved file then keeps its importers."
                   }
                 ]
               }
@@ -260,6 +274,10 @@
                   {
                     "group": ["@/**", "!@/content/**"],
                     "message": "content imports only content and zod."
+                  },
+                  {
+                    "group": ["../../**"],
+                    "message": "Use the @/ alias for an import that climbs two or more levels: a moved file then keeps its importers."
                   }
                 ]
               }
@@ -298,6 +316,10 @@
                       "!@/design-system/**"
                     ],
                     "message": "design-system imports only @/lib/cn and @/lib/join-class-names besides its own folder."
+                  },
+                  {
+                    "group": ["../../**"],
+                    "message": "Use the @/ alias for an import that climbs two or more levels: a moved file then keeps its importers."
                   }
                 ]
               }
@@ -315,6 +337,26 @@
           },
           "style": {
             "noNestedTernary": "off"
+          }
+        }
+      }
+    },
+    {
+      "includes": ["scripts/gates/contrast-check.ts", "scripts/gates/stryker-canary.config.mjs"],
+      "linter": {
+        "rules": {
+          "style": {
+            "noRestrictedImports": {
+              "level": "error",
+              "options": {
+                "paths": {
+                  "next/image": {
+                    "importNames": ["default"],
+                    "message": "The default next/image export is a client component that ships its runtime to every route that renders it. Use components/OptimizedImage (getImageProps on the server)."
+                  }
+                }
+              }
+            }
           }
         }
       }
