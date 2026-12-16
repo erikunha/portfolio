@@ -2,6 +2,7 @@ import { act, createElement } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { clearRainTheme, declareRainTheme, RAIN_TEST_HEAD } from '@/__tests__/helpers/rain-theme';
 import { type MountedClient, mountClient } from '@/__tests__/helpers/render';
+import { fakeWorkerClass } from '@/tests/support/worker';
 import type { RainWorkerMessage } from './rain-draw';
 
 const CANVAS_RECT = {
@@ -18,19 +19,7 @@ const CANVAS_RECT = {
 const LATE_STYLESHEET_MS = 3000;
 const NEVER_LOADS_MS = 600000;
 
-class FakeWorker {
-  static instances: FakeWorker[] = [];
-  messages: RainWorkerMessage[] = [];
-  postMessage(message: RainWorkerMessage) {
-    this.messages.push(message);
-  }
-  addEventListener = vi.fn();
-  removeEventListener = vi.fn();
-  terminate = vi.fn();
-  constructor() {
-    FakeWorker.instances.push(this);
-  }
-}
+const FakeWorker = fakeWorkerClass<RainWorkerMessage>();
 
 class TextRendering2D {}
 

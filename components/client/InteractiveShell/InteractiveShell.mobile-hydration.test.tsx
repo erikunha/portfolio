@@ -1,10 +1,10 @@
 import { createElement } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { installMatchMedia } from '@/__tests__/helpers/match-media';
 import { flushMicrotasks, hydrateClient, type MountedClient } from '@/__tests__/helpers/render';
 import { shellUi } from '@/content/shell-ui';
 import { SITE_LOCALE } from '@/content/site-locale';
 import { shellChrome } from '@/content/terminal-chrome';
+import { installMatchMedia } from '@/tests/support/match-media';
 import { InteractiveShell } from './InteractiveShell';
 
 vi.mock('@/lib/motion', () => ({ readMotion: () => false }));

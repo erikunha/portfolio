@@ -96,9 +96,9 @@ Branch `refactor/whole-codebase-guardrails`.
 
 Outcome: every gate is registered with a seeded violation, tests run in three tiers, and the counts that later milestones bring to zero are committed.
 
-- [ ] The gate manifest exists with the same steps, order and exit codes as before, and removing a row fails the lock.
+- [x] The gate manifest exists with the same steps, order and exit codes as before, and removing a row fails the lock.
 - [ ] The three Vitest projects exist, the `.dom.test.ts` renames are done, and the Vitest test count is equal.
-- [ ] Shared fakes, the fake Redis with its contract test, and the ask test builders exist in `tests/support`.
+- [x] Shared fakes, the fake Redis with its contract test, and the ask test builders exist in `tests/support`.
 - [ ] The boundary report and its committed count exist.
 - [ ] Deep relative imports use the alias, and per-route JS is identical.
 - [ ] Prose comments are removed and the comment gate is on, red on a seeded comment.

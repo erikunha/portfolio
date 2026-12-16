@@ -1,8 +1,8 @@
 import { render } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { installMatchMedia } from '@/__tests__/helpers/match-media';
 import { siteNavChrome } from '@/content/navigation';
 import { SITE_LOCALE } from '@/content/site-locale';
+import { installMatchMedia } from '@/tests/support/match-media';
 import { SectionNavigationProvider } from '../SectionNavigation';
 import { Dock } from './Dock.client';
 

@@ -1,10 +1,10 @@
 import { act } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { installMatchMedia } from '@/__tests__/helpers/match-media';
 import { mountClient } from '@/__tests__/helpers/render';
 import { heroClientContent } from '@/content/hero-client';
 import { SITE_LOCALE } from '@/content/site-locale';
 import { MOBILE_QUERY } from '@/lib/media-queries';
+import { installMatchMedia } from '@/tests/support/match-media';
 
 vi.mock('@/lib/motion', () => ({
   readMotion: vi.fn(() => true),

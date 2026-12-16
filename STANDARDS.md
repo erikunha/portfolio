@@ -78,6 +78,8 @@ Assert with the `jest-dom` matchers, registered by `tests/mocks/rtl-setup.ts` fo
 Tests that read the file system are triaged in [docs/handbook/static-test-triage.md](docs/handbook/static-test-triage.md).
 
 **Mocks and browsers.** A module mocked in more than one test file is mocked through a factory in `__tests__/helpers/`.
+A browser API that jsdom lacks (`IntersectionObserver`, `matchMedia`, `Worker`), `fetch` and Redis each have one shared fake in `tests/support/`, and ask tests build their mock model with `tests/support/ask-model.ts`.
+The fake Redis passes the cases of `tests/support/redis-contract.ts`, which also run against the real Upstash client on Redis 7 in `pnpm test:redis`.
 A browser test sets its viewport from `tests/e2e/_helpers/geometry.ts`, never from a number, and takes `test` from `tests/e2e/_helpers/test.ts` (it contains the WebKit navigation stall and stubs `**/api/vitals`). A browser test that launches its own browser hands it to `guardBrowser`. A CSS or layout property jsdom cannot compute is asserted in a `*.e2e.ts` file on the computed style.
 
 **Placement.** A unit test sits beside its module as `<module>.test.ts`.

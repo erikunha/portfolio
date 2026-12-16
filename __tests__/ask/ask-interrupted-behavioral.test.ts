@@ -10,27 +10,15 @@ const upstream = vi.hoisted(() => ({
 }));
 
 vi.mock('@/lib/ask/model', async () => {
-  const { MockLanguageModelV4, simulateReadableStream } = await import('ai/test');
+  const { finishWith, streamingModel, textChunks } = await import('@/tests/support/ask-model');
   return {
-    ASK_MODEL: new MockLanguageModelV4({
-      doStream: async () => ({
-        stream: simulateReadableStream({
-          chunks: [
-            { type: 'text-start', id: 't' },
-            { type: 'text-delta', id: 't', delta: upstream.partialAnswer },
-            { type: 'text-end', id: 't' },
-            {
-              type: 'finish' as const,
-              finishReason: { unified: upstream.finishReason, raw: upstream.finishReason },
-              usage: {
-                inputTokens: { total: 10, noCache: 10, cacheRead: 0, cacheWrite: 0 },
-                outputTokens: { total: 8, text: 8, reasoning: 0 },
-              },
-            },
-          ],
-        }),
+    ASK_MODEL: streamingModel(() => [
+      ...textChunks(upstream.partialAnswer),
+      finishWith(upstream.finishReason, upstream.finishReason, {
+        inputTokens: 10,
+        outputTokens: 8,
       }),
-    }),
+    ]),
   };
 });
 

@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { installMatchMedia } from '@/__tests__/helpers/match-media';
+import { installMatchMedia } from '@/tests/support/match-media';
 
 installMatchMedia(false);
 

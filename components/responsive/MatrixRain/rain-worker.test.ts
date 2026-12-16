@@ -4,6 +4,7 @@ import { clearRainTheme, declareRainTheme } from '@/__tests__/helpers/rain-theme
 import { type MountedClient, mountClient } from '@/__tests__/helpers/render';
 import { CRT_BASE_TICK_MS } from '@/lib/crt-effect-stepper';
 import { MOTION_CHANGE_EVENT } from '@/lib/motion-change';
+import { fakeWorkerClass } from '@/tests/support/worker';
 import type { RainWorkerMessage } from './rain-draw';
 import { rainFont } from './rain-tokens';
 
@@ -61,37 +62,7 @@ function makeOffscreen(recorder: ReturnType<typeof makeRecordingCtx>) {
   return { width: 300, height: 150, getContext };
 }
 
-class FakeWorker {
-  static instances: FakeWorker[] = [];
-  static failOnConstruct = false;
-  messages: RainWorkerMessage[] = [];
-  transfers: unknown[][] = [];
-  listeners = new Map<string, (event: Event) => void>();
-  terminated = false;
-  constructor(
-    public url: URL | string,
-    public options?: WorkerOptions,
-  ) {
-    if (FakeWorker.failOnConstruct) throw new TypeError('module workers unsupported');
-    FakeWorker.instances.push(this);
-  }
-  postMessage(message: RainWorkerMessage, transfer: unknown[] = []) {
-    this.messages.push(message);
-    this.transfers.push(transfer);
-  }
-  addEventListener(type: string, listener: (event: Event) => void) {
-    this.listeners.set(type, listener);
-  }
-  removeEventListener(type: string) {
-    this.listeners.delete(type);
-  }
-  terminate() {
-    this.terminated = true;
-  }
-  types() {
-    return this.messages.map((m) => m.type);
-  }
-}
+const FakeWorker = fakeWorkerClass<RainWorkerMessage>();
 
 let rafCallbacks: FrameRequestCallback[];
 let replies: unknown[];

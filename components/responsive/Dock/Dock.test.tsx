@@ -1,9 +1,9 @@
 import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { installMatchMedia } from '@/__tests__/helpers/match-media';
 import { NAVIGATION, siteNavChrome } from '@/content/navigation';
 import { SITE_LOCALE } from '@/content/site-locale';
 import { LINKEDIN_URL } from '@/content/social-urls';
+import { installMatchMedia } from '@/tests/support/match-media';
 import { DRAWER_ID, SectionNavigation, SectionNavigationProvider } from '../SectionNavigation';
 import { Dock } from './Dock.client';
 

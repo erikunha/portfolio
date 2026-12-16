@@ -1,6 +1,10 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { SECTION_ID } from '@/content/section-registry';
 import {
+  type FakeIntersectionObserver,
+  installIntersectionObserver,
+} from '@/tests/support/intersection-observer';
+import {
   HOME_SECTION_ID,
   MOBILE_HERO_SELECTOR,
   NO_SECTION_ID,
@@ -8,27 +12,7 @@ import {
   resolveSections,
 } from './section-spy';
 
-type Callback = (entries: Array<{ target: Element; isIntersecting: boolean }>) => void;
-
 let observers: FakeIntersectionObserver[] = [];
-
-class FakeIntersectionObserver {
-  disconnected = false;
-  observed: Element[] = [];
-
-  constructor(
-    readonly callback: Callback,
-    readonly options?: IntersectionObserverInit,
-  ) {
-    observers.push(this);
-  }
-  observe(target: Element) {
-    this.observed.push(target);
-  }
-  disconnect() {
-    this.disconnected = true;
-  }
-}
 
 const observer = () => observers[0] as FakeIntersectionObserver;
 
@@ -51,8 +35,7 @@ function mountPage(ids: string[], withHero = false) {
 }
 
 beforeEach(() => {
-  observers = [];
-  vi.stubGlobal('IntersectionObserver', FakeIntersectionObserver);
+  observers = installIntersectionObserver().instances;
 });
 
 afterEach(() => {

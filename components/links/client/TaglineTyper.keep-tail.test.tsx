@@ -1,6 +1,6 @@
 import { act, render } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { installMatchMedia } from '@/__tests__/helpers/match-media';
+import { installMatchMedia } from '@/tests/support/match-media';
 import { TaglineTyper } from './TaglineTyper.client';
 
 const PHRASE = 'Senior Software Engineer, AI Engineer';
