@@ -5,12 +5,12 @@ import tailwindcss from '@tailwindcss/postcss';
 import { render, screen } from '@testing-library/react';
 import postcss from 'postcss';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { ContactFormLazy } from '@/components/client/ContactForm/ContactFormLazy';
 import { InteractiveShellLazy } from '@/components/client/InteractiveShell/InteractiveShellLazy';
 import { SITE_LOCALE } from '@/content/site-locale';
+import { ContactFormLazy } from '@/features/contact/ui/ContactForm/ContactFormLazy.client';
 
 vi.mock('next/navigation', () => ({ usePathname: () => '/' }));
-vi.mock('@/components/client/ContactForm/ContactForm', () => {
+vi.mock('@/features/contact/ui/ContactForm/ContactForm.client', () => {
   throw new Error('chunk failed to load');
 });
 vi.mock('@/components/client/InteractiveShell/InteractiveShell', () => {

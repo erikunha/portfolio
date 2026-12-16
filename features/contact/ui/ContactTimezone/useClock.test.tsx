@@ -1,7 +1,7 @@
 import { act, render, renderHook } from '@testing-library/react';
 import { type RefObject, useRef } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { useNow, usePanelActive } from './useClock';
+import { useNow, usePanelActive } from './useClock.client';
 
 const SECOND = 1000;
 const MINUTE = 60_000;

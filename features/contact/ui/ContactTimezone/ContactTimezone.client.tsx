@@ -18,7 +18,7 @@ import {
 } from '@/lib/timezone/zones';
 import { ContactTimezoneMap } from './ContactTimezoneMap';
 import { ProposeSlot } from './ProposeSlot.client';
-import { useNow, usePanelActive } from './useClock';
+import { useNow, usePanelActive } from './useClock.client';
 import { ZoneCombobox } from './ZoneCombobox';
 
 type TimezoneCopy = ContactContent['timezone'];

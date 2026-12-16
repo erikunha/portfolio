@@ -5,7 +5,7 @@ import { type MountedClient, mountClient } from '@/__tests__/helpers/render';
 import { contactCopy } from '@/content/contact-copy';
 import { SITE_LOCALE } from '@/content/site-locale';
 import { contactChrome } from '@/content/terminal-chrome';
-import { ContactForm } from './ContactForm';
+import { ContactForm } from './ContactForm.client';
 import { messageStore } from './messageStore';
 
 const LOCALE = SITE_LOCALE.en;

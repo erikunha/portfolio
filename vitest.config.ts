@@ -182,7 +182,7 @@ export default defineConfig({
       provider: 'v8',
       reporter: ['text', 'json-summary', 'html'],
       thresholds: SHARD_RUN ? {} : { ...COVERAGE_THRESHOLDS },
-      include: ['lib/**', 'components/**', 'app/**', 'design-system/components/**'],
+      include: ['lib/**', 'components/**', 'features/**', 'app/**', 'design-system/components/**'],
       exclude: [
         '**/node_modules/**',
         '**/__tests__/**',

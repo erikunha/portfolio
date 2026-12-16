@@ -5,7 +5,6 @@ import Home from '@/app/(en)/page';
 import { DesktopTopbar } from '@/components/responsive/DesktopTopbar/DesktopTopbar.client';
 import { SectionNavigationProvider } from '@/components/responsive/SectionNavigation';
 import { About } from '@/components/sections/About';
-import { ContactSection } from '@/components/sections/ContactSection/ContactSection';
 import { CredentialsSection } from '@/components/sections/CredentialsSection/CredentialsSection';
 import { GitLogSection } from '@/components/sections/GitLogSection';
 import { HottestTakesSection } from '@/components/sections/HottestTakesSection/HottestTakesSection';
@@ -17,6 +16,7 @@ import { homeTakes } from '@/content/hottest-takes';
 import { siteNavChrome } from '@/content/navigation';
 import { SITE_LOCALE, type SiteLocale } from '@/content/site-locale';
 import { unknowns } from '@/content/unknowns';
+import { ContactSection } from '@/features/contact/ui/ContactSection/ContactSection';
 import { installMatchMedia } from '@/tests/support/match-media';
 import { type MountedClient, mountClient } from './helpers/render';
 
@@ -26,12 +26,12 @@ function firstOf<T>(arr: readonly T[]): T {
   return first;
 }
 
-vi.mock('@/components/client/ContactForm', () => ({
+vi.mock('@/features/contact/ui/ContactForm', () => ({
   ContactFormLazy: () => null,
 }));
 
-vi.mock('@/components/client/ContactTimezone', async (importOriginal) => ({
-  ...(await importOriginal<typeof import('@/components/client/ContactTimezone')>()),
+vi.mock('@/features/contact/ui/ContactTimezone', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@/features/contact/ui/ContactTimezone')>()),
   ContactTimezoneLazy: () => null,
 }));
 

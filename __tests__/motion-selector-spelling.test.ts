@@ -4,7 +4,7 @@ import path from 'node:path';
 import { describe, expect, it } from 'vitest';
 
 const ROOT = path.resolve(__dirname, '..');
-const SCANNED_DIRS = ['app', 'components', 'design-system'];
+const SCANNED_DIRS = ['app', 'components', 'features', 'design-system'];
 const SCANNED_EXTENSIONS = new Set(['.css', '.tsx', '.ts']);
 const TEST_FILE = /\.test\.[cm]?[jt]sx?$/;
 const RAW_MOTION_SELECTOR = /data-motion=["']?reduce/;

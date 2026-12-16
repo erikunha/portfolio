@@ -177,13 +177,16 @@
         "lib/**/*.mjs",
         "lib/**/*.mts",
         "lib/**/*.cts",
+        "features/*/server/**/*.ts",
+        "features/*/model/**/*.ts",
         "!lib/env.ts",
         "!lib/env-build.ts",
         "!lib/**/*.test.ts",
         "!lib/**/*.test.tsx",
         "!lib/**/*.test.mjs",
         "!lib/**/*.test.mts",
-        "!lib/**/*.test.cts"
+        "!lib/**/*.test.cts",
+        "!features/**/*.test.ts"
       ],
       "linter": {
         "rules": {
@@ -197,9 +200,12 @@
       "includes": [
         "lib/**/*.ts",
         "lib/**/*.tsx",
+        "features/*/server/**/*.ts",
+        "features/*/model/**/*.ts",
         "!lib/rate-limit/rate-limit.ts",
         "!lib/**/*.test.ts",
-        "!lib/**/*.test.tsx"
+        "!lib/**/*.test.tsx",
+        "!features/**/*.test.ts"
       ],
       "linter": {
         "rules": {

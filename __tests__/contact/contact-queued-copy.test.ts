@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { contactContent } from '@/content/contact';
 import { SITE_LOCALE } from '@/content/site-locale';
-import { CONTACT_MAX_RETRY_AGE_MS } from '@/lib/contact/outbox';
+import { CONTACT_MAX_RETRY_AGE_MS } from '@/features/contact/server/outbox';
 
 const MS_PER_HOUR = 3_600_000;
 const WINDOW_HOURS = CONTACT_MAX_RETRY_AGE_MS / MS_PER_HOUR;

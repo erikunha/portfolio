@@ -9,7 +9,7 @@ A personal portfolio for one author (Erik Cunha) with two audiences:
 1. Human visitors read credentials, projects and opinions in a terminal interface.
 2. AI agents and engineers can ask questions about Erik through `/api/ask`, an LLM grounded in the site's own content. They can also read a machine-readable hiring profile at `/api/erik.json` and through a read-only MCP server (`/api/mcp`).
 
-The terminal page has nine navigation entries in one keyed table, `SECTIONS` in `content/section-registry.ts`. The ids, icons, navigation and order derive from it. The DAW mixer lives inside the guitar entry. `components/SiteHome.tsx` also renders the footer, which sits outside the registry.
+The terminal page has nine navigation entries in one keyed table, `SECTIONS` in `content/section-registry.ts`. The ids, icons, navigation and order derive from it. The DAW mixer lives inside the guitar entry. `app/_composition/SiteHome.tsx` also renders the footer, which sits outside the registry.
 
 `/summary` and `/cv` reuse professional content through `content/reading-views.ts`. The summary stack rows come from `profileStack.core` and `profileStack.ai`. The CV skills are `{ label, items }` groups, one `dl` row per category. `/links` and `/links/en` share localized link content.
 
@@ -129,7 +129,7 @@ Edit the content or the copy file, never the generated files.
 
 The schema.org `alumniOf` and `hasCredential` in `content/seo.ts` derive from `education` and `credentials`. `isCompletedEducation` leaves out education still in progress, and `isSchemaCredential` leaves out credentials without schema.org data.
 
-ContactForm and its field checks (`components/client/ContactForm/contact-form-checks.ts`) import the Zod-free helpers and limits in `content/contact-rules.ts`.
+ContactForm and its field checks (`features/contact/ui/ContactForm/contact-form-checks.ts`) import the Zod-free helpers and limits in `content/contact-rules.ts`.
 The two-locale copy table in `content/contact-copy.ts` is read only on the server, so no client chunk carries it, and `content/contact.ts` validates that copy with Zod for server consumers.
 Both share the LinkedIn URL from `content/social-urls.ts`.
 

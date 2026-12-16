@@ -41,7 +41,7 @@ Read in order to onboard. Jump by topic after that.
 
 ## Summary
 
-- Pages are server components and static by default. `components/SiteHome.tsx` composes 9 section components and a footer. Client islands are the exception (`ARCHITECTURE.md` section 3).
+- Pages are server components and static by default. `app/_composition/SiteHome.tsx` composes 9 section components and a footer. Client islands are the exception (`ARCHITECTURE.md` section 3).
 - `content/*.ts` modules supply section data. Zod schemas parse them, and `pnpm validate-content` checks the set.
 - The API layer is a BFF. A `defineHandler` envelope runs the stages in a fixed order: cross-site check, rate limit, bounded read, parse, validate, handle. `/api/ask` is a bespoke streaming handler. State lives in Upstash Redis.
 - State is minimal: one React context for section navigation, no state-management library and no URL state.

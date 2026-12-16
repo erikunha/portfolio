@@ -1,5 +1,5 @@
 import type { NextRequest } from 'next/server';
-import { sendContactMessage } from '@/lib/contact/delivery';
+import { sendContactMessage } from '@/features/contact/server/delivery';
 import {
   getContactAttempts,
   getContactMessage,
@@ -7,8 +7,8 @@ import {
   incrementContactAttempts,
   releaseContactAttempt,
   removePendingContact,
-} from '@/lib/contact/outbox';
-import { retryPendingContacts } from '@/lib/contact/retry';
+} from '@/features/contact/server/outbox';
+import { retryPendingContacts } from '@/features/contact/server/retry';
 import { log } from '@/lib/log/log';
 import { requireCron } from '@/lib/server/cron-auth';
 import { ok } from '@/lib/server/route';

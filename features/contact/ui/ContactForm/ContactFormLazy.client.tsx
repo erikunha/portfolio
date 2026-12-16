@@ -1,9 +1,9 @@
 'use client';
 
 import { lazy } from 'react';
+import { LazyIsland } from '@/components/client/LazyIsland';
 import type { ContactContent } from '@/content/contact';
 import type { TerminalChrome } from '@/content/schemas';
-import { LazyIsland } from '../LazyIsland';
 
 export type ContactFormProps = {
   copy: ContactContent;
@@ -13,7 +13,9 @@ export type ContactFormProps = {
 
 export const CONTACT_FORM_MIN_HEIGHT = 'var(--island-min-height)';
 
-const FormComponent = lazy(() => import('./ContactForm').then((m) => ({ default: m.ContactForm })));
+const FormComponent = lazy(() =>
+  import('./ContactForm.client').then((m) => ({ default: m.ContactForm })),
+);
 
 export function ContactFormLazy({ loadingLabel, ...props }: ContactFormProps) {
   return (

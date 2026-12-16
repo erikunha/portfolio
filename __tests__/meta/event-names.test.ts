@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import * as events from '@/lib/dom/events';
 import { productionSources } from '../helpers/production-sources';
 
-const PRODUCTION_ROOTS = ['app', 'components', 'lib'];
+const PRODUCTION_ROOTS = ['app', 'components', 'features', 'lib'];
 const REGISTRY_FILE = 'lib/dom/events.ts';
 const UNMIGRATED_CONSUMERS: readonly string[] = [];
 

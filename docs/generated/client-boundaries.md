@@ -7,7 +7,8 @@ Client files: 76
 | Top-level directory | Files |
 | --- | --- |
 | `app` | 5 |
-| `components` | 58 |
+| `components` | 50 |
+| `features` | 8 |
 | `lib` | 13 |
 
 ## Files
@@ -26,14 +27,6 @@ Client files: 76
 - `components/ErrorPages/RequestedPathCmdLine.client.tsx`
 - `components/ErrorPages/RouteError.client.tsx`
 - `components/ErrorPages/RouteErrorPage.client.tsx`
-- `components/client/ContactForm/ContactCopyButton.client.tsx`
-- `components/client/ContactForm/ContactForm.tsx`
-- `components/client/ContactForm/ContactFormLazy.tsx`
-- `components/client/ContactIsland/ContactIslandProvider.client.tsx`
-- `components/client/ContactTimezone/ContactTimezone.client.tsx`
-- `components/client/ContactTimezone/ContactTimezoneLazy.tsx`
-- `components/client/ContactTimezone/ProposeSlot.client.tsx`
-- `components/client/ContactTimezone/useClock.ts`
 - `components/client/DawMixer/FaderIsland/FaderDbIsland.client.tsx`
 - `components/client/DawMixer/FaderIsland/FaderIsland.client.tsx`
 - `components/client/DawMixer/KnobIsland/KnobIsland.client.tsx`
@@ -75,6 +68,14 @@ Client files: 76
 - `components/responsive/SectionNavigation/SectionNavigationProvider.client.tsx`
 - `components/responsive/StatusBar/StatusBar.client.tsx`
 - `components/sections/Footer/Footer.client.tsx`
+- `features/contact/ui/ContactForm/ContactCopyButton.client.tsx`
+- `features/contact/ui/ContactForm/ContactForm.client.tsx`
+- `features/contact/ui/ContactForm/ContactFormLazy.client.tsx`
+- `features/contact/ui/ContactIsland/ContactIslandProvider.client.tsx`
+- `features/contact/ui/ContactTimezone/ContactTimezone.client.tsx`
+- `features/contact/ui/ContactTimezone/ContactTimezoneLazy.client.tsx`
+- `features/contact/ui/ContactTimezone/ProposeSlot.client.tsx`
+- `features/contact/ui/ContactTimezone/useClock.client.ts`
 - `lib/ask/conversation.client.ts`
 - `lib/ask/forget-request.client.ts`
 - `lib/dom/prerender.client.ts`

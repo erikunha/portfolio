@@ -4,7 +4,7 @@ import { hydrateClient, type MountedClient } from '@/__tests__/helpers/render';
 import { contactCopy } from '@/content/contact-copy';
 import { SITE_LOCALE } from '@/content/site-locale';
 import { contactChrome } from '@/content/terminal-chrome';
-import { ContactForm } from './ContactForm';
+import { ContactForm } from './ContactForm.client';
 import { messageStore } from './messageStore';
 
 vi.mock('next/navigation', () => ({ usePathname: () => '/' }));

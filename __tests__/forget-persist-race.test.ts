@@ -92,7 +92,7 @@ describe('forget then persist for the same request', () => {
     vi.doMock('@/lib/rate-limit/rate-limit', () => ({
       getForgetLimit: vi.fn(() => ({ limit: vi.fn(async () => ({ success: true })) })),
     }));
-    vi.doMock('@/lib/contact/outbox', () => ({
+    vi.doMock('@/features/contact/server/outbox', () => ({
       contactMessageKey: (id: string) => `contact:msg:${id}`,
       removePendingContact: vi.fn(async () => undefined),
     }));

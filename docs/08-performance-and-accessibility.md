@@ -28,7 +28,7 @@ The 165.4KB total preserves 32.8KB of app-owned allowance.
 
 
 Levers:
-- **Static-first.** `components/SiteHome.tsx` composes RSC sections for `app/(en)/page.tsx` and `app/(pt)/pt/page.tsx`; their code/data never ship.
+- **Static-first.** `app/_composition/SiteHome.tsx` composes RSC sections for `app/(en)/page.tsx` and `app/(pt)/pt/page.tsx`; their code/data never ship.
   Only `AppShell` chrome + named islands hydrate.
   `next.config.ts` turns on `cacheComponents`, and the routes that must stay fully static (`/`, `/pt`, `/cv`, `/summary`, `/links`, `/links/en`, `/pt/cv`, `/pt/summary` and the design-system layout) export `ensureStatic = 'navigation'`, so a read of `connection()`, `cookies()`, `headers()` or uncached data fails the build; `__tests__/meta/ensure-static-routes.test.ts` holds the list.
 - **Page links prerender on hover.** A `Speculation-Rules` header from `next.config.ts` points at `public/speculation-rules.json`: `prerender` at `moderate` eagerness for same-origin page links, never `/api/*`, files, query links, `nofollow`, `_blank` or `download`.

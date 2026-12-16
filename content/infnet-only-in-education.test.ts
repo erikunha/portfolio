@@ -3,7 +3,7 @@ import { join, relative } from 'node:path';
 import { describe, expect, it } from 'vitest';
 
 const ROOT = join(import.meta.dirname, '..');
-const SOURCE_DIRECTORIES = ['content', 'lib'];
+const SOURCE_DIRECTORIES = ['content', 'features', 'lib'];
 const DOCS_DIRECTORY = 'docs';
 const HISTORY_DIRECTORY = 'docs/decisions/';
 const ALLOWED_SOURCE = 'content/education.ts';

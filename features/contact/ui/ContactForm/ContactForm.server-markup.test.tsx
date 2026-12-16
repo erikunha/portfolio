@@ -4,7 +4,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { contactCopy } from '@/content/contact-copy';
 import { SITE_LOCALE } from '@/content/site-locale';
 import { contactChrome } from '@/content/terminal-chrome';
-import { ContactForm } from './ContactForm';
+import { ContactForm } from './ContactForm.client';
 
 vi.mock('next/navigation', () => ({ usePathname: () => '/' }));
 

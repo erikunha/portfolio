@@ -4,11 +4,11 @@ import { describe, expect, it, vi } from 'vitest';
 
 vi.mock('next/navigation', () => ({ usePathname: () => '/' }));
 
+import { SiteHome } from '@/app/_composition/SiteHome';
 import ledger from '@/app/_lib/sitemap-lastmod.json';
 import CvPage from '@/app/(en)/cv/page';
 import PtCvPage from '@/app/(pt)/pt/cv/page';
 import { ProfilePageJsonLd } from '@/components/ProfilePageJsonLd';
-import { SiteHome } from '@/components/SiteHome';
 import { PROFILE_TITLE, PROFILE_TITLE_PT } from '@/content/profile-title';
 import { readingViews } from '@/content/reading-views';
 import { PERSON_ID } from '@/content/seo';

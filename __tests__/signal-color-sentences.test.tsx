@@ -7,16 +7,16 @@ import { declValue } from '@/__tests__/helpers/css-rules';
 import { CvPage } from '@/components/reading/CvPage';
 import { SummaryPage } from '@/components/reading/SummaryPage';
 import { About } from '@/components/sections/About';
-import { ContactSection } from '@/components/sections/ContactSection';
 import { GitLogSection } from '@/components/sections/GitLogSection';
 import { GuitarSection } from '@/components/sections/GuitarSection';
 import { Hero } from '@/components/sections/Hero';
 import { HottestTakesSection } from '@/components/sections/HottestTakesSection';
 import { ProjectsSection } from '@/components/sections/ProjectsSection';
 import { SITE_LOCALE } from '@/content/site-locale';
+import { ContactSection } from '@/features/contact/ui/ContactSection';
 
 vi.mock('next/cache', () => ({ cacheLife: vi.fn(), cacheTag: vi.fn() }));
-vi.mock('@/components/client/ContactForm', () => ({ ContactFormLazy: () => null }));
+vi.mock('@/features/contact/ui/ContactForm', () => ({ ContactFormLazy: () => null }));
 vi.mock('@/components/client/InteractiveShell', () => ({ InteractiveShellLazy: () => null }));
 
 const SIGNAL_TOKENS: ReadonlySet<string> = new Set([

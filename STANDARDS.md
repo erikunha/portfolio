@@ -39,7 +39,7 @@ Fail-open versus fail-closed is a choice per control: rate limiting and identica
 `/api/mcp` delegates JSON-RPC parsing to `mcp-handler`; `withBodyLimit` behind `withRateLimit` rejects bodies over 4096 bytes with 413 before parsing.
 
 **How it is held.** `__tests__/route-handler.test.ts` asserts the envelope, the `X-Request-Id` header and the ordering by observable behavior.
-`__tests__/api-log-shape.dom.test.ts`, the `/api/ask` suite and `components/client/ContactForm/ContactForm.test.tsx` assert envelope and error paths per route.
+`__tests__/api-log-shape.dom.test.ts`, the `/api/ask` suite and `features/contact/ui/ContactForm/ContactForm.test.tsx` assert envelope and error paths per route.
 `__tests__/erik-json.test.ts` holds the exemption.
 The required `e2e-functional` job covers the full surface.
 

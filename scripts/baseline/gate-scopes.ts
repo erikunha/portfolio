@@ -13,7 +13,10 @@ const TOOLING_DIRECTORY = /(?:^|\/)(?:node_modules|\.next|coverage|dist|\.claude
 const COUNT_ROW = /^\| `([^`]+)` \| (\d+) \|$/;
 
 export const GATE_SCOPES: readonly GateScope[] = [
-  { gate: 'check-client-naming', include: /^(?:app|components|lib|design-system)\/.*\.tsx?$/ },
+  {
+    gate: 'check-client-naming',
+    include: /^(?:app|components|features|lib|design-system)\/.*\.tsx?$/,
+  },
   { gate: 'check-no-dashes', include: /./ },
   {
     gate: 'check-css-ownership',
@@ -27,7 +30,7 @@ export const GATE_SCOPES: readonly GateScope[] = [
   },
   {
     gate: 'check-section-order',
-    include: /^components\/sections\/.*\.tsx$/,
+    include: /^(?:components\/sections|features)\/.*\.tsx$/,
     exclude: /\.test\./,
   },
   {
@@ -37,7 +40,7 @@ export const GATE_SCOPES: readonly GateScope[] = [
   },
   {
     gate: 'lint-css-tokens',
-    include: /^(?:app|components|content|design-system|lib)\/.*\.(?:css|tsx?|mdx)$/,
+    include: /^(?:app|components|content|design-system|features|lib)\/.*\.(?:css|tsx?|mdx)$/,
     exclude: TEST_TS,
   },
   { gate: 'validate-content', include: /^content\/.*\.ts$/, exclude: TEST_TS },

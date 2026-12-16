@@ -6,7 +6,7 @@ const POINTER_CAPTURE_CALL = /\.setPointerCapture\(/;
 
 describe('pointer-drag slider state machine', () => {
   it('lives only in useDragSlider, not copied into each island', () => {
-    const copies = [...productionSources(['components'])]
+    const copies = [...productionSources(['components', 'features'])]
       .filter(([file, text]) => file !== HOOK_FILE && POINTER_CAPTURE_CALL.test(text))
       .map(([file]) => file);
     expect(

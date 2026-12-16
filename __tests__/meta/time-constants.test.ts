@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { productionSources } from '../helpers/production-sources';
 
-const PRODUCTION_ROOTS = ['app', 'components', 'lib'];
+const PRODUCTION_ROOTS = ['app', 'components', 'features', 'lib'];
 const TIME_MODULE = 'lib/time/time.ts';
 const UNMIGRATED_CONSUMERS: readonly string[] = ['components/ErrorPages/ErrorPages.client.tsx'];
 const TIME_CONSTANT_DEFINITION =

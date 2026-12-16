@@ -5,7 +5,7 @@ import { listFiles } from '../lib/walk.ts';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
 
-const SCAN_DIRS = ['app', 'components', 'lib', 'design-system'];
+const SCAN_DIRS = ['app', 'components', 'features', 'lib', 'design-system'];
 const NEXT_CLIENT_CONVENTION_FILES = /^app\/((.+\/)?error|global-error)\.tsx$/;
 const SKIP_NAMES: ReadonlySet<string> = new Set([
   'node_modules',

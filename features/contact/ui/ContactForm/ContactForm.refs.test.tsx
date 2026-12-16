@@ -6,7 +6,7 @@ import { contactCopy } from '@/content/contact-copy';
 import { SITE_LOCALE, type SiteLocale } from '@/content/site-locale';
 import { contactChrome } from '@/content/terminal-chrome';
 import { clearRefs, listRefs } from '@/lib/state/request-refs.client';
-import { ContactForm } from './ContactForm';
+import { ContactForm } from './ContactForm.client';
 import { messageStore } from './messageStore';
 
 const REF = '7f3a9c2e-41b0-4d8e-9a77-3c51d0b2e8aa';

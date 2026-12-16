@@ -136,7 +136,7 @@ describe('contact delivery outcome', () => {
       const msgId = key.replace('contact:msg:', '');
       expect(msgId).toBe(body.requestId);
       const stored = JSON.parse(value);
-      const { CONTACT_OUTBOX_MAX } = await import('@/lib/contact/outbox');
+      const { CONTACT_OUTBOX_MAX } = await import('@/features/contact/server/outbox');
       expect(admit).toHaveBeenCalledWith(
         expect.any(String),
         ['contact:outbox', 'contact:outbox:attempts', `contact:msg:${msgId}`],

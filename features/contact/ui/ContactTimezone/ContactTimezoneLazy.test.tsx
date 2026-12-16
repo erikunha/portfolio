@@ -2,7 +2,7 @@ import { act, render, screen } from '@testing-library/react';
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { contactCopy } from '@/content/contact-copy';
 import { SITE_LOCALE } from '@/content/site-locale';
-import { ContactTimezoneLazy } from './ContactTimezoneLazy';
+import { ContactTimezoneLazy } from './ContactTimezoneLazy.client';
 
 const copy = contactCopy[SITE_LOCALE.en].timezone;
 

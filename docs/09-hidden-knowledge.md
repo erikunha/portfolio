@@ -74,7 +74,7 @@
 
 | Looking for...             | It's in...                                                |
 | -------------------------- | --------------------------------------------------------- |
-| the page composition       | `components/SiteHome.tsx`                                 |
+| the page composition       | `app/_composition/SiteHome.tsx`                                 |
 | a section's copy           | `content/<section>.ts`                                    |
 | the API contract           | `lib/server/route.ts` (`defineHandler`)                   |
 | rate limits                | `lib/rate-limit/rate-limit.ts` (the Redis client is `lib/redis/redis.ts`)  |

@@ -2,7 +2,7 @@
   "counts": {
     "gate-fixture-gaps": 21,
     "boundaries/kernel-up": 0,
-    "boundaries/components-up": 4,
+    "boundaries/components-up": 3,
     "boundaries/cross-feature": 0,
     "boundaries/server-react": 0,
     "boundaries/ai-seam": 4,

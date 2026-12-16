@@ -8,11 +8,11 @@ import {
   rulesWithResolvedSelector,
 } from '@/__tests__/helpers/css-rules';
 import { mountClient } from '@/__tests__/helpers/render';
-import { ContactForm } from '@/components/client/ContactForm/ContactForm';
-import { ProposeSlot } from '@/components/client/ContactTimezone/ProposeSlot.client';
 import { contactCopy } from '@/content/contact-copy';
 import { SITE_LOCALE } from '@/content/site-locale';
 import { contactChrome } from '@/content/terminal-chrome';
+import { ContactForm } from '@/features/contact/ui/ContactForm/ContactForm.client';
+import { ProposeSlot } from '@/features/contact/ui/ContactTimezone/ProposeSlot.client';
 import { ContactSection } from './ContactSection';
 
 const copy = contactCopy[SITE_LOCALE.en];

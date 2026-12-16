@@ -4,7 +4,7 @@ import { flushMicrotasks } from '@/__tests__/helpers/render';
 import { contactCopy } from '@/content/contact-copy';
 import { SITE_LOCALE } from '@/content/site-locale';
 import { contactChrome } from '@/content/terminal-chrome';
-import { ContactForm } from '../ContactForm/ContactForm';
+import { ContactForm } from '../ContactForm/ContactForm.client';
 import { messageStore } from '../ContactForm/messageStore';
 import { ProposeSlot } from '../ContactTimezone/ProposeSlot.client';
 import { ContactIslandProvider } from './ContactIslandProvider.client';

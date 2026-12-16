@@ -161,7 +161,7 @@ The prompt for a manual or agent review that applies these rules to a diff is `d
     fix the rule suggests and watch the test that guards the behaviour: a red test proves the
     pattern is deliberate, and no test means the pattern is unguarded and gets one. Check: dropping
     `failureCount` from the `focusSummary` dependencies fails
-    `components/client/ContactForm/ContactForm.refocus.test.tsx`.
+    `features/contact/ui/ContactForm/ContactForm.refocus.test.tsx`.
 53. A change to a path that only runs on the Linux CI runner is proven in the runner's image
     before the push (`docker run ubuntu:24.04` for apt behaviour). Check:
     `scripts/__tests__/install-playwright-browsers-apt-partial.test.ts` and

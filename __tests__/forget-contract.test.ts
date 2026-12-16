@@ -49,7 +49,7 @@ describe('/api/log/forget contract against a fake repository', () => {
     }));
     vi.doMock('@/lib/server/client-ip', () => ({ getClientIp: vi.fn(() => '127.0.0.1') }));
     vi.doMock('@/lib/rate-limit/rate-limit', () => ({ getForgetLimit: vi.fn(() => ({ limit })) }));
-    vi.doMock('@/lib/contact/outbox', () => ({
+    vi.doMock('@/features/contact/server/outbox', () => ({
       contactMessageKey: (id: string) => `contact:msg:${id}`,
       removePendingContact,
     }));

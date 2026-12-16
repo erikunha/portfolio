@@ -40,12 +40,12 @@ describe('content-visibility deferral', () => {
   it(
     'the home tree defers exactly the below-fold section set',
     async () => {
-      const { SiteHome } = await import('@/components/SiteHome');
+      const { SiteHome } = await import('@/app/_composition/SiteHome');
       const tree = SiteHome({ locale: SITE_LOCALE.en });
       const deferredCount = countDeferredSections(tree);
       expect(
         deferredCount,
-        `components/SiteHome.tsx must pass \`defer\` to exactly ${DEFERRED_SECTION_COUNT} sections. Credentials and community share Career's deferred section. Update DEFERRED_SECTION_COUNT only when the deferred section set intentionally changes.`,
+        `app/_composition/SiteHome.tsx must pass \`defer\` to exactly ${DEFERRED_SECTION_COUNT} sections. Credentials and community share Career's deferred section. Update DEFERRED_SECTION_COUNT only when the deferred section set intentionally changes.`,
       ).toBe(DEFERRED_SECTION_COUNT);
     },
     PAGE_GRAPH_IMPORT_TIMEOUT_MS,

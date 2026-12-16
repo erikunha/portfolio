@@ -42,7 +42,7 @@ Path-scoped: loads only when working on API/server files. `STANDARDS.md` Ch.2 (A
 - Mail goes through `sendMail` in `lib/mail/mail.ts` (cached Resend client, timeout,
   optional `replyTo` and `idempotencyKey`); a route never builds a Resend client.
 - A route keeps only HTTP concerns. Contact persistence and flow live in
-  `lib/contact/` (`submitContact`, `retryPendingContacts`) with injected deps.
+  `features/contact/` (`submitContact`, `retryPendingContacts`) with injected deps.
 - The MCP `ask_erik` tool answers in process through `askOnce`
   (`lib/ask/ask-once.ts`) on `startAsk` (`lib/ask/stream.ts`); it never imports
   `app/api/ask/route`. Every preflight gate applies to it.

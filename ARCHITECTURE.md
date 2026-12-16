@@ -11,7 +11,7 @@ The decision log is the monthly archive in `docs/decisions/`, the standing decis
 ### Functional
 
 - Static composition of terminal-module sections: Hero, About, Projects (with performance receipts), Career, Opinions, Guitar and mixer, Contact, plus the interactive shell, the Measured module and the footer.
-  `components/SiteHome.tsx` holds the order; `content/section-registry.ts` holds the nine navigation destinations.
+  `app/_composition/SiteHome.tsx` holds the order; `content/section-registry.ts` holds the nine navigation destinations.
 - Bilingual: English at the bare address, pt-BR under `/pt` (`/links` is the pt-BR links page, `/links/en` the English one). The address alone picks the language; there is no negotiation and no middleware.
 - Interactive shell with an `ask` command that streams an answer from the model, plus built-in commands (`help`, `whois`, `cat stack.md`, `cat ~/.now`, `contact`, `privacy`, `clear`).
   Any other input goes to the model.
@@ -156,7 +156,7 @@ Projects renders one static RSC tree at every viewport. Its five cards share des
 
 ### Deferred modules
 
-Four below-fold modules use content-visibility deferral (`defer` in `components/SiteHome.tsx`).
+Four below-fold modules use content-visibility deferral (`defer` in `app/_composition/SiteHome.tsx`).
 `content-visibility: auto` defers rendering, not data fetching or hydration.
 Each deferred module reserves an estimated height (`--module-estimate`, ladders in `app/css/components-modules.css`), and the axe gate reveals them before the scan.
 
@@ -193,7 +193,7 @@ app/(pt)/layout.tsx                  # root layout of the pt-BR routes
 app/(en)/page.tsx                    # English home route
 app/(pt)/pt/page.tsx                 # pt-BR home route
 components/SiteShell.tsx             # the one AppShell builder, used by every page frame
-components/SiteHome.tsx              # section composition and footer
+app/_composition/SiteHome.tsx        # section composition and footer
 app/(en)/summary/page.tsx            # one-screen reading view
 app/(en)/cv/page.tsx                 # full CV reading view and print control
 components/reading/                  # reading-view shell, sections, actions and page bodies
@@ -228,7 +228,7 @@ components/sections/                  # RSC sections, one directory each
 components/sections/ProjectsSection/   # five project cards
 components/client/                    # co-located islands, only interactivity
 components/client/InteractiveShell/   # streaming shell island
-components/client/ContactForm/        # contact form island
+features/contact/ui/ContactForm/     # contact form island
 components/client/LazyIsland/         # ErrorBoundary around Suspense for every React.lazy island
 components/AppShell/                   # shell chrome slots and shared section navigation
 components/responsive/                 # app chrome: Module, SectionNavigation, topbar, status bar, dock, MatrixRain, CRTOverlay
@@ -247,7 +247,7 @@ content/ask-eval-corpus.ts            # ask eval Q+A corpus
 lib/agent/                            # MCP tools; ask_erik calls askOnce, never the ask route
 lib/ask/                              # system prompt, model const, preflight, stream, budget, dedup, interaction log, metrics
 lib/server/                           # route-handler factory, cron auth, rate-limit and body-limit wrappers, client IP, fetch-metadata gate
-lib/contact/                          # contact submission, retry, delivery, outbox and validation
+features/contact/                    # the contact feature: ui/ (form, timezone, section), server/ (submission, retry, delivery, outbox), model/ (validation)
 lib/eval/                             # eval harness core for ask-eval
 lib/links/                            # /links feed loader, YouTube parsing, QR and UTM helpers
 lib/timezone/                         # Intl-only zone, clock and overlap math
@@ -427,11 +427,11 @@ The contact form requires JavaScript: it sends with a client `fetch` to `POST /a
 
 - KV is written before Resend. If Resend is down, the message stays in KV and enters the outbox; the form reports saved but undelivered and links to LinkedIn. If KV is down the route returns `502 storage_unavailable`.
 - The form words each failure from its page-language copy keyed by `error.code`, never from `error.message`, and always offers the email address and keeps the text.
-- `submitContact` (`lib/contact/submit.ts`) runs the save, delivery and outbox steps with injected dependencies.
-  `lib/contact/outbox.ts` owns the record writes.
+- `submitContact` (`features/contact/server/submit.ts`) runs the save, delivery and outbox steps with injected dependencies.
+  `features/contact/server/outbox.ts` owns the record writes.
   `enqueueContact` is one `EVAL` that refuses an id whose message is not stored and checks the 200 cap, so two writers cannot both take the last slot.
-  `lib/contact/outbox.redis.test.ts` runs the scripts against a real Redis 7 (`pnpm test:redis`, the `contact-redis` CI job).
-  `lib/contact/contact-store.contract.ts` is one storage contract that runs against the in-memory store (`contact-store.fake.test.ts`) and a real Redis 7 (`contact-store.redis.test.ts`).
+  `features/contact/server/outbox.redis.test.ts` runs the scripts against a real Redis 7 (`pnpm test:redis`, the `contact-redis` CI job).
+  `features/contact/server/contact-store.contract.ts` is one storage contract that runs against the in-memory store (`contact-store.fake.test.ts`) and a real Redis 7 (`contact-store.redis.test.ts`).
 - One send, two client entries: the live `onSubmit` path and a React form `action` that replays a click made before hydration. `pendingRef` refuses a second send while one is in flight.
 
 ### Retry
@@ -445,7 +445,7 @@ The loop stops starting sends 40 seconds in.
 Each message consumes one attempt before it sends, and the window and deadline are rechecked immediately before the send.
 Removal never deletes `contact:msg:{uuid}`, which keeps a 90-day TTL.
 
-Contact logs carry only `requestId` and `msgId`, never provider errors, addresses or bodies. Delivery goes through `lib/contact/delivery.ts` and `sendMail` with a message-id idempotency key.
+Contact logs carry only `requestId` and `msgId`, never provider errors, addresses or bodies. Delivery goes through `features/contact/server/delivery.ts` and `sendMail` with a message-id idempotency key.
 
 ### Timezone panel
 
@@ -671,7 +671,7 @@ Hosting, provider plan limits and billing alerts are configured outside this rep
 
 | Route                                                                        | Implementation                                                                                                                 |
 | ---------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------ |
-| `/`                                                                          | `app/(en)/page.tsx` renders `components/SiteHome.tsx`, the terminal homepage                                                    |
+| `/`                                                                          | `app/(en)/page.tsx` renders `app/_composition/SiteHome.tsx`, the terminal homepage                                                    |
 | `/summary`, `/cv`                                                            | RSC reading views inside `SiteShell`; print hides the shell                                                                     |
 | `/pt`, `/pt/cv`, `/pt/summary`                                               | pt-BR twins of the home page and the reading views, in the `app/(pt)` root layout                                              |
 | `/links`, `/links/en`                                                        | Localized link pages: `/links` in the `app/(pt)` root layout, `/links/en` in `app/(en)`                                        |

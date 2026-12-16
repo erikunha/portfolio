@@ -70,7 +70,7 @@ describe('module-body-content: section-body collapse trap (details -> section re
   });
 });
 
-const DISCLOSURE_SCAN_ROOT_DIRS = ['components', 'app', 'lib', 'design-system'];
+const DISCLOSURE_SCAN_ROOT_DIRS = ['components', 'features', 'app', 'lib', 'design-system'];
 const DISCLOSURE_SCAN_EXTENSIONS = new Set(['.ts', '.tsx', '.css', '.mdx']);
 const DISCLOSURE_SCAN_SKIP_DIRS = new Set(['node_modules', '.next', '__tests__']);
 const TEST_FILE = /\.test\.[cm]?[jt]sx?$/;

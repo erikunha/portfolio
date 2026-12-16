@@ -1,8 +1,4 @@
 import { BREAK_AFTER, BreakAfter } from '@/components/BreakAfter';
-import { ContactFormLazy } from '@/components/client/ContactForm';
-import { ContactCopyButton } from '@/components/client/ContactForm/ContactCopyButton.client';
-import { ContactIslandProvider } from '@/components/client/ContactIsland/ContactIslandProvider.client';
-import { ContactTimezoneLazy, ContactTimezoneStatic } from '@/components/client/ContactTimezone';
 import { ErrorBoundary } from '@/components/ErrorBoundary';
 import { ExternalLink } from '@/components/ExternalLink';
 import { IconContact } from '@/components/Icons';
@@ -17,6 +13,10 @@ import { social } from '@/content/social';
 import { contactChrome, EXTERNAL_LINK_GLYPH } from '@/content/terminal-chrome';
 import { ERIK_PIN } from '@/content/world-map';
 import { Panel } from '@/design-system';
+import { ContactFormLazy } from '@/features/contact/ui/ContactForm';
+import { ContactCopyButton } from '@/features/contact/ui/ContactForm/ContactCopyButton.client';
+import { ContactIslandProvider } from '@/features/contact/ui/ContactIsland/ContactIslandProvider.client';
+import { ContactTimezoneLazy, ContactTimezoneStatic } from '@/features/contact/ui/ContactTimezone';
 
 export function ContactSection({ locale, defer }: { locale: SiteLocale; defer?: boolean }) {
   const { section, channels, timezone } = contactContent[locale];

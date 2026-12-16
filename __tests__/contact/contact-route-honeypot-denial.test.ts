@@ -59,7 +59,7 @@ describe('/api/contact honeypot', () => {
   });
 
   it('also trips when field_company is whitespace-only (defensive)', async () => {
-    const { isHoneypotTripped } = await import('@/lib/contact/validation');
+    const { isHoneypotTripped } = await import('@/features/contact/model/validation');
     expect(isHoneypotTripped({ field_company: '   ' })).toBe(false);
     expect(isHoneypotTripped({ field_company: '\t\n' })).toBe(false);
     expect(isHoneypotTripped({ field_company: 'x' })).toBe(true);

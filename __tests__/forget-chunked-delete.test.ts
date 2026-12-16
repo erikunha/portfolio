@@ -44,7 +44,7 @@ describe('/api/log/forget on a large conversation', () => {
     vi.doMock('@/lib/rate-limit/rate-limit', () => ({
       getForgetLimit: vi.fn(() => ({ limit: vi.fn(async () => ({ success: true })) })),
     }));
-    vi.doMock('@/lib/contact/outbox', () => ({
+    vi.doMock('@/features/contact/server/outbox', () => ({
       contactMessageKey: (id: string) => `contact:msg:${id}`,
       removePendingContact,
     }));

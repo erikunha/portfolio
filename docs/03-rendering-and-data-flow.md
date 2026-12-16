@@ -15,8 +15,8 @@ flowchart TD
     layoutPt["app/(pt)/layout.tsx · html lang pt-BR"]
     shell --> layout
     shell --> layoutPt
-    layout --> home["/ -> components/SiteHome.tsx (RSC, SSG+PPR)"]
-    layoutPt --> homePt["/pt -> components/SiteHome.tsx (RSC, SSG+PPR)"]
+    layout --> home["/ -> app/_composition/SiteHome.tsx (RSC, SSG+PPR)"]
+    layoutPt --> homePt["/pt -> app/_composition/SiteHome.tsx (RSC, SSG+PPR)"]
     layout --> cv["/cv -> app/(en)/cv/page.tsx"]
     layout --> summary["/summary -> app/(en)/summary/page.tsx"]
     layout --> linksEn["/links/en -> localized RSC + cached YouTube feed"]
@@ -87,7 +87,7 @@ Each group's `[...missing]/page.tsx` renders `components/ErrorPages/MissingRoute
 It holds the nine in one keyed table and derives the ids, icons, screen reader labels and navigation order from it; a section's order is its position in the table.
 `content/section-labels.ts` exposes those labels and adds the scroll region labels; each module header shows its section label as a visible name beside the icon.
 
-The JSX order in `components/SiteHome.tsx` is Hero, About, Shell, Measured, Projects, GitLog, HottestTakes (with Unknowns nested inside), Guitar (the guitar rig with the DAW mixer below it) and Contact.
+The JSX order in `app/_composition/SiteHome.tsx` is Hero, About, Shell, Measured, Projects, GitLog, HottestTakes (with Unknowns nested inside), Guitar (the guitar rig with the DAW mixer below it) and Contact.
 Footer follows `PageMain` as its sibling.
 No CSS `order` reorders a top-level section, so the page reads in this order at every width; the navigation order in the registry is independent of it.
 

@@ -165,8 +165,8 @@ describe('persisted records hold no IP hash', () => {
       ipHash: 'legacy-hash',
     };
     redisGet.mockResolvedValue(legacy);
-    const { getContactMessage } = await import('@/lib/contact/outbox');
-    const { sendContactMessage } = await import('@/lib/contact/delivery');
+    const { getContactMessage } = await import('@/features/contact/server/outbox');
+    const { sendContactMessage } = await import('@/features/contact/server/delivery');
 
     const stored = await getContactMessage('legacy-1');
     expect(stored).not.toBeNull();

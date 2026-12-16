@@ -1,5 +1,5 @@
 import { z } from 'zod';
-
+import { contactMessageKey, removePendingContact } from '@/features/contact/server/outbox';
 import {
   askConversationKey,
   askLogDatesInTtl,
@@ -8,7 +8,6 @@ import {
   markForgotten,
   storedConversationId,
 } from '@/lib/ask/interaction-log';
-import { contactMessageKey, removePendingContact } from '@/lib/contact/outbox';
 import { HTTP_STATUS } from '@/lib/http/http-status';
 import { log } from '@/lib/log/log';
 import { getForgetLimit } from '@/lib/rate-limit/rate-limit';

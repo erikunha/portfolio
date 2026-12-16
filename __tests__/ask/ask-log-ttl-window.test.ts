@@ -50,7 +50,7 @@ describe('/api/log/forget reaches a key in its final day before expiry', () => {
     vi.doMock('@/lib/rate-limit/rate-limit', () => ({
       getForgetLimit: vi.fn(() => ({ limit: vi.fn(async () => ({ success: true })) })),
     }));
-    vi.doMock('@/lib/contact/outbox', () => ({
+    vi.doMock('@/features/contact/server/outbox', () => ({
       contactMessageKey: (id: string) => `contact:msg:${id}`,
       removePendingContact: vi.fn(async () => undefined),
     }));
@@ -65,7 +65,7 @@ describe('/api/log/forget reaches a key in its final day before expiry', () => {
     vi.doUnmock('@/lib/rate-limit/rate-limit');
     vi.doUnmock('@/lib/server/client-ip');
     vi.doUnmock('@/lib/redis/redis');
-    vi.doUnmock('@/lib/contact/outbox');
+    vi.doUnmock('@/features/contact/server/outbox');
     vi.doUnmock('@/lib/server/ip-hash');
     vi.doUnmock('@/lib/log/log');
   });

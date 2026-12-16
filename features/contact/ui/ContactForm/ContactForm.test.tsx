@@ -10,7 +10,7 @@ import { linksContent } from '@/content/links';
 import { SITE_LOCALE, type SiteLocale } from '@/content/site-locale';
 import { contactChrome } from '@/content/terminal-chrome';
 import { SITE_LOCALE_HEADER } from '@/lib/http/stream-protocol';
-import { ContactForm } from './ContactForm';
+import { ContactForm } from './ContactForm.client';
 import { messageStore } from './messageStore';
 
 afterEach(() => {
@@ -415,7 +415,7 @@ describe('contact form delivery states', () => {
 describe('focus rings', () => {
   it('base.css ships a button:focus-visible rule', () => {
     // behavioral-test-allow: reads the shipped stylesheet build asset; jsdom cannot evaluate :focus-visible
-    const base = readFileSync(path.resolve(__dirname, '../../../app/css/base.css'), 'utf-8');
+    const base = readFileSync(path.resolve(__dirname, '../../../../app/css/base.css'), 'utf-8');
     expect(base).toMatch(/button:focus-visible/);
   });
 });
@@ -754,7 +754,7 @@ describe('contact client dependency boundary', () => {
       throw new Error('ContactForm must load without Zod in its runtime dependencies');
     });
     try {
-      const client = await import('./ContactForm');
+      const client = await import('./ContactForm.client');
       expect(typeof client.ContactForm).toBe('function');
     } finally {
       vi.doUnmock('zod');
@@ -1026,7 +1026,7 @@ describe('contact form locale header and server message', () => {
     vi.doMock('next/navigation', () => ({ usePathname: () => pathname }));
     const fetchMock = vi.fn(async () => response);
     vi.stubGlobal('fetch', fetchMock);
-    const { ContactForm: Form } = await import('./ContactForm');
+    const { ContactForm: Form } = await import('./ContactForm.client');
     mounted = await mountClient(
       createElement(Form, {
         copy: contactCopy[SITE_LOCALE.pt],

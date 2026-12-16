@@ -19,7 +19,7 @@
    Public pages render without service keys.
    The ask, contact and cron routes need the keys listed in [05](./05-api-and-integrations.md).
 2. Read these five files in order:
-   - `components/SiteHome.tsx`: the terminal home composition (rendered by `app/(en)/page.tsx` and `app/(pt)/pt/page.tsx`); then inspect `/summary`, `/cv` (each with a `/pt` twin), `/links` (Portuguese) and `/links/en`.
+   - `app/_composition/SiteHome.tsx`: the terminal home composition (rendered by `app/(en)/page.tsx` and `app/(pt)/pt/page.tsx`); then inspect `/summary`, `/cv` (each with a `/pt` twin), `/links` (Portuguese) and `/links/en`.
    - `components/responsive/Module/Module.tsx`: the section wrapper.
    - `content/schemas.ts` and one content module such as `content/projects.ts`: how data is typed and validated.
    - `lib/server/route.ts`: the `defineHandler` API contract.
@@ -57,7 +57,7 @@ For `app/api/**`, `lib/rate-limit/rate-limit.ts`, `lib/redis/redis.ts`, `lib/ask
 | --------------------- | ------------------------------------------------------------------------------------ | ----------------------------------------------------------- |
 | Sections / UI         | [04-components-and-state.md](./04-components-and-state.md)                           | `components/sections/**`, `design-system/**`                |
 | The AI feature        | [05-api-and-integrations.md](./05-api-and-integrations.md) §AI subsystem, [06-ai-development.md](./06-ai-development.md) §Evaluation tools | `app/api/ask/route.ts`, `lib/ask/**`, `lib/eval/**`, `scripts/eval/ask-eval.ts` |
-| Performance           | [08-performance-and-accessibility.md](./08-performance-and-accessibility.md)         | `components/SiteHome.tsx` (PPR), `Module.tsx`, the islands  |
+| Performance           | [08-performance-and-accessibility.md](./08-performance-and-accessibility.md)         | `app/_composition/SiteHome.tsx` (PPR), `Module.tsx`, the islands  |
 | Reading views and links | [04-components-and-state.md](./04-components-and-state.md) §Page frames             | `components/reading/**`, `components/links/**`, `lib/links/feed.ts` |
 | The dev platform / CI | [06-ai-development.md](./06-ai-development.md), [07-workflows.md](./07-workflows.md) | `.claude/**`, `.agents/**`, `scripts/gates/check-*`, `.github/workflows/ci.yml`, `playwright.config.ts` |
 | Anything risky        | [10-findings-and-debt.md](./10-findings-and-debt.md)                                 | the relevant `DECISIONS.md` entry                           |
@@ -68,7 +68,7 @@ One author owns the repository, so ownership here means subsystem boundary:
 
 | Subsystem        | Boundary                                             | Entry point                        |
 | ---------------- | ---------------------------------------------------- | ---------------------------------- |
-| Page composition | `components/SiteHome.tsx` + `components/sections/**` | the section list in `SiteHome.tsx` |
+| Page composition | `app/_composition/SiteHome.tsx` + `components/sections/**` | the section list in `SiteHome.tsx` |
 | Content/domain   | `content/**`                                         | `content/schemas.ts`               |
 | Design system    | `design-system/**`                                   | `design-system/index.ts`           |
 | BFF / API        | `app/api/**` + `lib/**`                              | `lib/server/route.ts`              |

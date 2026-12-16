@@ -196,7 +196,7 @@ describe('one source per fact', () => {
   });
 
   it('retypes the contact email in no module but content/social-urls.ts', () => {
-    const roots = ['content', 'lib', 'app/api'];
+    const roots = ['content', 'features', 'lib', 'app/api'];
     const offenders: string[] = [];
     for (const root of roots) {
       const dir = path.join(REPO_ROOT, root);

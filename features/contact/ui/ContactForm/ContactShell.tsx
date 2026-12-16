@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
+import { TerminalChromeBar } from '@/components/client/TerminalChromeBar';
 import type { TerminalChrome } from '@/content/schemas';
-import { TerminalChromeBar } from '../TerminalChromeBar';
 
 export function ContactShell({
   chrome,

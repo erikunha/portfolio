@@ -5,7 +5,7 @@ import { listFiles } from '@/scripts/lib/walk';
 
 // behavioral-test-allow: the property under test is that no shipped stylesheet or source reads the operating system preference; jsdom cannot cascade CSS
 const ROOT = path.resolve(__dirname, '..');
-const SOURCE_DIRS = ['app', 'components', 'design-system', 'lib'];
+const SOURCE_DIRS = ['app', 'components', 'features', 'design-system', 'lib'];
 const NO_SCRIPT_REDUCE_MEDIA = '@media (scripting: none) and (prefers-reduced-motion: reduce)';
 const NO_SCRIPT_STYLESHEET = 'animations.css';
 const SOURCE_FILE = /\.(css|ts|tsx|mdx)$/;

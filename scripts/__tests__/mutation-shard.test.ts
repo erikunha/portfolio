@@ -70,7 +70,7 @@ describe('the shards of the real mutate set', () => {
     const covered = Array.from({ length: COUNT }, (_, index) =>
       shardOf(candidates, index, COUNT),
     ).flat();
-    const expected = trackedFiles(['app/api', 'lib'])
+    const expected = trackedFiles(['app/api', 'features', 'lib'])
       .filter((path) => inMutateSet(path, strykerConfig.mutate))
       .sort();
     expect(covered.sort()).toEqual(expected);

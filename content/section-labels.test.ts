@@ -55,10 +55,13 @@ describe('SECTION_LABELS', () => {
   });
 
   it('labels cover exactly the Module and native section IDs (fail-closed)', () => {
-    const dir = join(process.cwd(), 'components/sections');
+    const dirs = ['components/sections', 'features/contact/ui'].map((root) =>
+      join(process.cwd(), root),
+    );
     const ids = new Set<string>();
-    for (const entry of readdirSync(dir)) {
-      const sectionDir = join(dir, entry);
+    for (const sectionDir of dirs.flatMap((dir) =>
+      readdirSync(dir).map((entry) => join(dir, entry)),
+    )) {
       let files: string[] = [];
       try {
         files = readdirSync(sectionDir).filter(

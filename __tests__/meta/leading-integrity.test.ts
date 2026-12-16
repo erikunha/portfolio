@@ -27,7 +27,7 @@ const REPO_ROOT = path.resolve(__dirname, '..', '..');
 const read = (relativePath: string): string =>
   readFileSync(path.join(REPO_ROOT, relativePath), 'utf-8');
 
-const SOURCE_ROOTS = ['components', 'design-system', 'app', 'lib', 'content'];
+const SOURCE_ROOTS = ['components', 'features', 'design-system', 'app', 'lib', 'content'];
 
 const cssFiles = (): string[] => {
   const dir = path.join(REPO_ROOT, 'app', 'css');

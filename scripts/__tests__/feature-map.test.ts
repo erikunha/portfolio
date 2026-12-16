@@ -20,7 +20,7 @@ describe('renderFeatureMap', () => {
   it('lists each feature with its path prefixes and no file counts, so adding a file needs no regeneration', () => {
     const doc = renderFeatureMap();
     expect(doc).toContain('| `lib/ask/` |');
-    expect(doc).toContain('| `lib/contact/` |');
+    expect(doc).toContain('| `features/contact/` |');
     expect(doc).not.toMatch(/\| \d+ \|/);
   });
 
@@ -33,7 +33,7 @@ describe('renderFeatureMap', () => {
 
 describe('emptyPrefixes', () => {
   it('reports a declared prefix that no tracked file sits under', () => {
-    expect(emptyPrefixes(FIXTURE_FILES)).toContain('lib/contact/');
+    expect(emptyPrefixes(FIXTURE_FILES)).toContain('features/contact/');
     expect(emptyPrefixes(FIXTURE_FILES)).not.toContain('lib/ask/');
   });
 });
