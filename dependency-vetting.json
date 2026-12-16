@@ -51,6 +51,10 @@
     "purpose": "end-to-end and visual test runner",
     "license": "Apache-2.0"
   },
+  "@stryker-mutator/api": {
+    "purpose": "connects the changed-file mutation reporter to Stryker's file inputs and test plan",
+    "license": "Apache-2.0"
+  },
   "@stryker-mutator/core": {
     "purpose": "mutation testing engine behind pnpm test:mutation",
     "license": "Apache-2.0"
@@ -154,6 +158,10 @@
   "mcp-handler": {
     "purpose": "serves the MCP endpoint at app/api/mcp/route.ts",
     "license": "Apache-2.0"
+  },
+  "minimatch": {
+    "purpose": "matches changed source paths against the Stryker mutation globs",
+    "license": "BlueOak-1.0.0"
   },
   "next": {
     "purpose": "application framework (App Router)",
