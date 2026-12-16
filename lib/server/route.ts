@@ -4,14 +4,18 @@ import type { NextRequest } from 'next/server';
 import type { ZodTypeAny, z } from 'zod';
 
 import type { SiteLocale } from '@/content/site-locale';
-import { HTTP_STATUS } from '@/lib/http-status';
-import { log } from '@/lib/log';
-import type { ClientRateLimiter } from '@/lib/rate-limit';
+import { HTTP_STATUS } from '@/lib/http/http-status';
+import {
+  REQUEST_ID_HEADER,
+  RETRY_AFTER_HEADER,
+  retryAfterSeconds,
+} from '@/lib/http/stream-protocol';
+import { log } from '@/lib/log/log';
+import type { ClientRateLimiter } from '@/lib/rate-limit/rate-limit';
 import { isCrossSiteRequest } from '@/lib/server/fetch-metadata';
 import { clientRateLimitKey, type RateLimitIdentifier } from '@/lib/server/rate-limit-key';
 import { readBoundedBody } from '@/lib/server/read-body';
 import { localeFromRequest } from '@/lib/server/request-locale';
-import { REQUEST_ID_HEADER, RETRY_AFTER_HEADER, retryAfterSeconds } from '@/lib/stream-protocol';
 
 type RateLimitFactory = () => ClientRateLimiter;
 

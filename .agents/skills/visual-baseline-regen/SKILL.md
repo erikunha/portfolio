@@ -52,7 +52,7 @@ Regenerate against a production server locally, then update snapshots:
 `E2E_LINKS_FEED_FIXTURE` makes `/links/en` render the fixture feed instead of live YouTube
 data, as CI does; without it the links baselines fail with the fixture message.
 `DEPLOY_SALT=test` prevents prod-mode salt resolution from hitting Upstash Redis
-(see `lib/ip-hash.ts`). Use `pnpm start`, not `pnpm dev`: baselines must match
+(see `lib/server/ip-hash.ts`). Use `pnpm start`, not `pnpm dev`: baselines must match
 the production build. Scope the command to the specific spec to avoid regenerating
 unrelated baselines.
 

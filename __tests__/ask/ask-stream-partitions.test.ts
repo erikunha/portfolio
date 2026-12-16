@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { parseStreamChunk, STREAM_ERR_SENTINEL } from '@/lib/stream-protocol';
+import { parseStreamChunk, STREAM_ERR_SENTINEL } from '@/lib/http/stream-protocol';
 
 const ANSWER = 'ação 🎸';
 const ERROR_MESSAGE = 'erro';

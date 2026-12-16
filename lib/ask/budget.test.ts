@@ -11,15 +11,15 @@ const pipelineExec = vi.hoisted(() => vi.fn(async () => [7, 1]));
 const logError = vi.hoisted(() => vi.fn());
 const logWarn = vi.hoisted(() => vi.fn());
 
-vi.mock('@/lib/redis', async (importOriginal) => ({
-  ...(await importOriginal<typeof import('@/lib/redis')>()),
+vi.mock('@/lib/redis/redis', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@/lib/redis/redis')>()),
   getRedis: () => ({
     incrby,
     decrby,
     pipeline: () => ({ incrby: pipelineIncrby, expire, exec: pipelineExec }),
   }),
 }));
-vi.mock('@/lib/log', async () =>
+vi.mock('@/lib/log/log', async () =>
   (await import('@/__tests__/helpers/modules')).logModule({ warn: logWarn, error: logError }),
 );
 
@@ -196,7 +196,7 @@ describe('lib/ask/budget', () => {
     });
 
     it('stays loud when Redis is not configured, because the budget fails closed', async () => {
-      const { RedisNotConfiguredError } = await import('@/lib/redis');
+      const { RedisNotConfiguredError } = await import('@/lib/redis/redis');
       pipelineExec.mockRejectedValueOnce(new RedisNotConfiguredError());
       const { reserveBudget } = await import('@/lib/ask/budget');
       expect(await reserveBudget(512)).toMatchObject({ allowed: false, reason: 'store' });

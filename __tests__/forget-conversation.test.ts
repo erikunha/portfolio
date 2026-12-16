@@ -47,29 +47,29 @@ describe('/api/log/forget deletes the whole conversation of the id it is given',
     del.mockResolvedValue(3);
     mget.mockResolvedValue([]);
     smembers.mockResolvedValue([]);
-    vi.doMock('@/lib/redis', () => ({ getRedis: vi.fn(() => ({ del, mget, smembers })) }));
+    vi.doMock('@/lib/redis/redis', () => ({ getRedis: vi.fn(() => ({ del, mget, smembers })) }));
     vi.doMock('@/lib/server/client-ip', () => ({ getClientIp: vi.fn(() => '127.0.0.1') }));
-    vi.doMock('@/lib/rate-limit', () => ({
+    vi.doMock('@/lib/rate-limit/rate-limit', () => ({
       getForgetLimit: vi.fn(() => ({ limit: vi.fn(async () => ({ success: true })) })),
     }));
-    vi.doMock('@/lib/contact/outbox', () => ({
+    vi.doMock('@/features/contact/server/outbox', () => ({
       contactMessageKey: (id: string) => `contact:msg:${id}`,
       removePendingContact,
     }));
-    vi.doMock('@/lib/ip-hash', () => ({ hashIp: vi.fn(async () => 'hashed-ip-test') }));
-    vi.doMock('@/lib/log', () => ({
+    vi.doMock('@/lib/server/ip-hash', () => ({ hashIp: vi.fn(async () => 'hashed-ip-test') }));
+    vi.doMock('@/lib/log/log', () => ({
       log: { info: logInfo, error: vi.fn(), warn: vi.fn(), debug: vi.fn() },
     }));
   });
 
   afterEach(() => {
     vi.useRealTimers();
-    vi.doUnmock('@/lib/rate-limit');
+    vi.doUnmock('@/lib/rate-limit/rate-limit');
     vi.doUnmock('@/lib/server/client-ip');
-    vi.doUnmock('@/lib/redis');
-    vi.doUnmock('@/lib/contact/outbox');
-    vi.doUnmock('@/lib/ip-hash');
-    vi.doUnmock('@/lib/log');
+    vi.doUnmock('@/lib/redis/redis');
+    vi.doUnmock('@/features/contact/server/outbox');
+    vi.doUnmock('@/lib/server/ip-hash');
+    vi.doUnmock('@/lib/log/log');
   });
 
   it('given any one request id, deletes every log key of its conversation and the index', async () => {

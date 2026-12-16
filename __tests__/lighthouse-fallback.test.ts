@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { LIGHTHOUSE_FALLBACK } from '@/lib/lighthouse-scores';
+import { LIGHTHOUSE_FALLBACK } from '@/lib/measured/lighthouse-scores';
 
 describe('LIGHTHOUSE_FALLBACK', () => {
   it('does not present a perfect performance score as a fallback', () => {

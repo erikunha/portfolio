@@ -20,11 +20,13 @@ vi.mock('next/server', async (importOriginal) => ({
   after: afterMock,
 }));
 vi.mock('ai', () => ({ streamText: streamTextMock }));
-vi.mock('@/lib/redis', () => ({ hasRedisCredentials: vi.fn(() => true) }));
+vi.mock('@/lib/redis/redis', () => ({ hasRedisCredentials: vi.fn(() => true) }));
 vi.mock('@/lib/server/client-ip', async () =>
   (await import('../helpers/ask-route')).clientIpModule(),
 );
-vi.mock('@/lib/rate-limit', async () => (await import('../helpers/ask-route')).rateLimitModule());
+vi.mock('@/lib/rate-limit/rate-limit', async () =>
+  (await import('../helpers/ask-route')).rateLimitModule(),
+);
 vi.mock('@/lib/ask/budget', async () =>
   (await import('../helpers/ask-route')).budgetModule({
     reserveBudget: vi.fn(async () => ({
@@ -42,8 +44,8 @@ vi.mock('@/lib/ask/interaction-log', async () =>
   (await import('../helpers/ask-route')).askLogModule(persistMock),
 );
 vi.mock('@/lib/ask/guard-count', () => ({ countAskGuardFinding: guardCountMock }));
-vi.mock('@/lib/ip-hash', async () => (await import('../helpers/ask-route')).ipHashModule());
-vi.mock('@/lib/log', async () => (await import('../helpers/ask-route')).logModule());
+vi.mock('@/lib/server/ip-hash', async () => (await import('../helpers/ask-route')).ipHashModule());
+vi.mock('@/lib/log/log', async () => (await import('../helpers/ask-route')).logModule());
 
 function request(): NextRequest {
   return askRequest({ question: 'Who is Erik?' });

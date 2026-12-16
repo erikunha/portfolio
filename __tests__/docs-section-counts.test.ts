@@ -53,13 +53,13 @@ describe('documented counts match the code they describe', () => {
   it(
     'docs/README.md states how many section components the home page renders',
     async () => {
-      const { SiteHome } = await import('@/components/SiteHome');
+      const { SiteHome } = await import('@/app/_composition/SiteHome');
       const sectionCount = countHomeSections(SiteHome({ locale: SITE_LOCALE.en }));
       expect(sectionCount).toBeGreaterThan(0);
       const readme = read('docs/README.md');
       expect(
         readme,
-        'docs/README.md must state the number of section components components/SiteHome.tsx renders',
+        'docs/README.md must state the number of section components app/_composition/SiteHome.tsx renders',
       ).toContain(`${sectionCount} section components`);
       expect(readme).toContain(`${sectionCount} terminal-themed section components`);
     },

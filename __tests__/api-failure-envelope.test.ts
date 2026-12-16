@@ -8,16 +8,16 @@ vi.mock('next/server', async (importOriginal) => ({
   ...(await importOriginal<typeof import('next/server')>()),
   connection,
 }));
-vi.mock('@/lib/log', async () => (await import('./helpers/modules')).logModule());
-vi.mock('@/lib/redis', () => ({ getRedis: vi.fn(() => ({})) }));
+vi.mock('@/lib/log/log', async () => (await import('./helpers/modules')).logModule());
+vi.mock('@/lib/redis/redis', () => ({ getRedis: vi.fn(() => ({})) }));
 vi.mock('@/lib/server/client-ip', () => ({ getClientIp: vi.fn(() => '203.0.113.7') }));
-vi.mock('@/lib/rate-limit', async () =>
+vi.mock('@/lib/rate-limit/rate-limit', async () =>
   (await import('@/__tests__/helpers/ask-route')).rateLimitModule({
     getHealthzLimit: vi.fn(() => ({ limit })),
     getLighthouseLimit: vi.fn(() => ({ limit })),
   }),
 );
-vi.mock('@/lib/lighthouse-scores', () => ({
+vi.mock('@/lib/measured/lighthouse-scores', () => ({
   getScores: vi.fn(),
   refreshScores: vi.fn(),
   LIGHTHOUSE_FALLBACK: { fetchedAt: '-' },

@@ -17,8 +17,8 @@ import type { NavigationCopy, SiteNavChrome } from '@/content/navigation';
 import type { SiteLocale } from '@/content/site-locale';
 import { hasModifier } from '@/lib/dom/has-modifier';
 import { isRendered } from '@/lib/dom/is-rendered';
-import { applyMotion, readMotion } from '@/lib/motion';
-import { HOME_SECTION_ID, observeSections } from '@/lib/section-spy';
+import { HOME_SECTION_ID, observeSections } from '@/lib/dom/section-spy';
+import { applyMotion, readMotion } from '@/lib/motion/motion';
 import { MENU_TRIGGER_SELECTOR } from './navigationIds';
 import {
   createNavigationStore,

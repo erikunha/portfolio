@@ -5,7 +5,7 @@ import { RmsButtons } from '@/components/client/DawMixer/RmsButtons/RmsButtons.c
 import { VuMeter } from '@/components/client/DawMixer/VuMeter/VuMeter.client';
 import { type DawMixerCopy, MASTER_CHANNEL_ID, METER_SEGMENTS } from '@/content/daw-mixer';
 import type { DawMixer, DawMixerChannel } from '@/content/schemas';
-import { cn } from '@/lib/cn';
+import { cn } from '@/lib/class-names/cn';
 import { FaderBar, ParsedText, SessionSummary, StrengthDots } from './DawMixerShared';
 
 function PluginChain({

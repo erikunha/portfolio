@@ -1,4 +1,4 @@
-import { REDIS_ENV_PAIRS } from '@/lib/redis-env';
+import { REDIS_ENV_PAIRS } from '@/lib/redis/redis-env';
 
 export const EVAL_PUBLISH_ENV = 'EVAL_PUBLISH';
 export const EVAL_PUBLISH_VALUE = '1';

@@ -6,8 +6,8 @@ import { ExternalLink } from '@/components/ExternalLink';
 import { StatusDot } from '@/components/StatusDot';
 import { LINKS_PATH } from '@/content/links.constants';
 import { MOTION_STATE_SEPARATOR, TOPBAR_MOTION_LABEL } from '@/content/nav';
-import { joinClassNames } from '@/lib/join-class-names';
-import { longestCopy } from '@/lib/longest-copy';
+import { joinClassNames } from '@/lib/class-names/join-class-names';
+import { longestCopy } from '@/lib/format/longest-copy';
 import {
   LanguageSwitch,
   MenuTrigger,

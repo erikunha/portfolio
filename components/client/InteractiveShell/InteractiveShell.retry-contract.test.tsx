@@ -4,10 +4,12 @@ import { flushMicrotasks, type MountedClient } from '@/__tests__/helpers/render'
 import { renderShell, submitCommand, typeCommand } from '@/__tests__/helpers/shell';
 import { shellStates, shellUi } from '@/content/shell-ui';
 import { SITE_LOCALE, type SiteLocale } from '@/content/site-locale';
-import { SITE_LOCALE_HEADER } from '@/lib/stream-protocol';
+import { SITE_LOCALE_HEADER } from '@/lib/http/stream-protocol';
 
-vi.mock('@/lib/use-breakpoint.client', () => ({ useBreakpoint: () => ({ isMobile: false }) }));
-vi.mock('@/lib/motion', () => ({ readMotion: () => false }));
+vi.mock('@/lib/hooks/use-breakpoint.client', () => ({
+  useBreakpoint: () => ({ isMobile: false }),
+}));
+vi.mock('@/lib/motion/motion', () => ({ readMotion: () => false }));
 
 const MODULE_WARMUP_TIMEOUT_MS = 30_000;
 const IDLE_MS = 15_000;

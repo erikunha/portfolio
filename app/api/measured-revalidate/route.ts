@@ -1,9 +1,9 @@
 import { revalidateTag } from 'next/cache';
 import type { NextRequest } from 'next/server';
 import { z } from 'zod';
-import { HTTP_STATUS } from '@/lib/http-status';
-import { log } from '@/lib/log';
-import { ASK_METRICS_CACHE_TAG, PSI_SCORES_CACHE_TAG } from '@/lib/measured-cache-tags';
+import { HTTP_STATUS } from '@/lib/http/http-status';
+import { log } from '@/lib/log/log';
+import { ASK_METRICS_CACHE_TAG, PSI_SCORES_CACHE_TAG } from '@/lib/measured/measured-cache-tags';
 import { requireCron } from '@/lib/server/cron-auth';
 import { err, ok } from '@/lib/server/route';
 

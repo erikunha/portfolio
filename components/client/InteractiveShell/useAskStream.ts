@@ -10,14 +10,14 @@ import {
 } from '@/content/shell-ui';
 import type { SiteLocale } from '@/content/site-locale';
 import { conversationIdForAsk, recordConversationRequest } from '@/lib/ask/conversation.client';
-import { addRef } from '@/lib/request-refs.client';
 import {
   GUARD_ABORT_PREFIX,
   parseStreamChunk,
   REFUSAL_PREFIX,
   RETRY_AFTER_HEADER,
-} from '@/lib/stream-protocol';
-import { MS_PER_SECOND } from '@/lib/time';
+} from '@/lib/http/stream-protocol';
+import { addRef } from '@/lib/state/request-refs.client';
+import { MS_PER_SECOND } from '@/lib/time/time';
 import { createAskRequest } from './ask-request';
 import { type FailureDetail, failureForResponse, settledLines } from './settled-lines';
 import { TranscriptAction } from './transcript';

@@ -18,11 +18,13 @@ vi.mock('@/lib/ask/model', async () => {
   };
 });
 
-vi.mock('@/lib/redis', () => ({ hasRedisCredentials: vi.fn(() => false) }));
+vi.mock('@/lib/redis/redis', () => ({ hasRedisCredentials: vi.fn(() => false) }));
 vi.mock('@/lib/server/client-ip', async () =>
   (await import('../helpers/ask-route')).clientIpModule(),
 );
-vi.mock('@/lib/rate-limit', async () => (await import('../helpers/ask-route')).rateLimitModule());
+vi.mock('@/lib/rate-limit/rate-limit', async () =>
+  (await import('../helpers/ask-route')).rateLimitModule(),
+);
 vi.mock('@/lib/ask/budget', async () =>
   (await import('../helpers/ask-route')).budgetModule({
     reserveBudget: vi.fn(async () => ({
@@ -40,8 +42,8 @@ vi.mock('@/lib/ask/dedup', async () => (await import('../helpers/ask-route')).de
 vi.mock('@/lib/ask/interaction-log', async () =>
   (await import('../helpers/ask-route')).askLogModule(persistMock),
 );
-vi.mock('@/lib/ip-hash', async () => (await import('../helpers/ask-route')).ipHashModule());
-vi.mock('@/lib/log', async () => (await import('../helpers/ask-route')).logModule());
+vi.mock('@/lib/server/ip-hash', async () => (await import('../helpers/ask-route')).ipHashModule());
+vi.mock('@/lib/log/log', async () => (await import('../helpers/ask-route')).logModule());
 
 describe('/api/ask when the model provider fails', () => {
   beforeEach(() => {
@@ -53,7 +55,7 @@ describe('/api/ask when the model provider fails', () => {
 
   it('tells the visitor the model failed instead of streaming an empty successful answer', async () => {
     const { POST } = await import('@/app/api/ask/route');
-    const { STREAM_ERR_SENTINEL } = await import('@/lib/stream-protocol');
+    const { STREAM_ERR_SENTINEL } = await import('@/lib/http/stream-protocol');
     const res = await POST(askRequest({ question: 'Who is Erik?' }));
 
     const body = await readBody(res);

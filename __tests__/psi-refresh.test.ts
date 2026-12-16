@@ -20,17 +20,17 @@ const sendMock = vi.fn(
 );
 
 vi.mock('next/cache', () => ({ revalidateTag: vi.fn() }));
-vi.mock('@/lib/lighthouse-scores', () => ({
+vi.mock('@/lib/measured/lighthouse-scores', () => ({
   refreshScores: vi.fn(),
 }));
 
-vi.mock('@/lib/redis', () => ({
+vi.mock('@/lib/redis/redis', () => ({
   getRedis: vi.fn(() => ({ set: redisMockSet, del: redisMockDel, pipeline: redisMockPipeline })),
 }));
 
 vi.mock('resend', async () => (await import('./helpers/modules')).resendModule(sendMock));
 
-vi.mock('@/lib/log', async () => (await import('@/__tests__/helpers/modules')).logModule());
+vi.mock('@/lib/log/log', async () => (await import('@/__tests__/helpers/modules')).logModule());
 
 function makeRequest(): NextRequest {
   return new NextRequest('http://localhost/api/psi-refresh', {
@@ -52,7 +52,7 @@ describe('GET /api/psi-refresh', () => {
   });
 
   it('writes meta:psi-last-run to Redis on full success', async () => {
-    const { refreshScores } = await import('@/lib/lighthouse-scores');
+    const { refreshScores } = await import('@/lib/measured/lighthouse-scores');
     const mockRefresh = vi.mocked(refreshScores);
     mockRefresh.mockResolvedValue({
       performance: 95,
@@ -73,7 +73,7 @@ describe('GET /api/psi-refresh', () => {
   });
 
   it('writes meta:psi-last-run but does NOT send a Resend alert on a 1st partial failure', async () => {
-    const { refreshScores } = await import('@/lib/lighthouse-scores');
+    const { refreshScores } = await import('@/lib/measured/lighthouse-scores');
     const mockRefresh = vi.mocked(refreshScores);
     mockRefresh
       .mockResolvedValueOnce({
@@ -95,7 +95,7 @@ describe('GET /api/psi-refresh', () => {
   });
 
   it('does NOT write meta:psi-last-run and does NOT alert on a 1st total failure (both strategies fail)', async () => {
-    const { refreshScores } = await import('@/lib/lighthouse-scores');
+    const { refreshScores } = await import('@/lib/measured/lighthouse-scores');
     const mockRefresh = vi.mocked(refreshScores);
     mockRefresh
       .mockRejectedValueOnce(new Error('desktop PSI timeout'))
@@ -112,7 +112,7 @@ describe('GET /api/psi-refresh', () => {
 
   it('returns 200 and logs error when Redis write throws on success path', async () => {
     redisMockSet.mockRejectedValueOnce(new Error('Redis connection reset'));
-    const { refreshScores } = await import('@/lib/lighthouse-scores');
+    const { refreshScores } = await import('@/lib/measured/lighthouse-scores');
     vi.mocked(refreshScores).mockResolvedValue({
       performance: 95,
       accessibility: 100,
@@ -120,7 +120,7 @@ describe('GET /api/psi-refresh', () => {
       seo: 100,
       fetchedAt: new Date().toISOString(),
     });
-    const { log } = await import('@/lib/log');
+    const { log } = await import('@/lib/log/log');
 
     const { GET } = await import('@/app/api/psi-refresh/route');
     const res = await GET(makeRequest());
@@ -136,10 +136,10 @@ describe('GET /api/psi-refresh', () => {
   it('skips alert and logs error when RESEND_API_KEY is not set (3rd consecutive failure)', async () => {
     vi.unstubAllEnvs();
     vi.stubEnv('CRON_SECRET', 'test-cron-secret');
-    const { refreshScores } = await import('@/lib/lighthouse-scores');
+    const { refreshScores } = await import('@/lib/measured/lighthouse-scores');
     vi.mocked(refreshScores).mockRejectedValue(new Error('PSI API timeout'));
     pipeExec.mockResolvedValue([3, 1]);
-    const { log } = await import('@/lib/log');
+    const { log } = await import('@/lib/log/log');
 
     const { GET } = await import('@/app/api/psi-refresh/route');
     const res = await GET(makeRequest());
@@ -156,10 +156,10 @@ describe('GET /api/psi-refresh', () => {
       data: null,
       error: { message: 'invalid_api_key', name: 'validation_error' },
     });
-    const { refreshScores } = await import('@/lib/lighthouse-scores');
+    const { refreshScores } = await import('@/lib/measured/lighthouse-scores');
     vi.mocked(refreshScores).mockRejectedValue(new Error('PSI timeout'));
     pipeExec.mockResolvedValue([3, 1]);
-    const { log } = await import('@/lib/log');
+    const { log } = await import('@/lib/log/log');
 
     const { GET } = await import('@/app/api/psi-refresh/route');
     const res = await GET(makeRequest());
@@ -173,7 +173,7 @@ describe('GET /api/psi-refresh', () => {
   });
 
   it('bounds the alert email with an abort signal so a stalled request is cancelled', async () => {
-    const { refreshScores } = await import('@/lib/lighthouse-scores');
+    const { refreshScores } = await import('@/lib/measured/lighthouse-scores');
     vi.mocked(refreshScores).mockRejectedValue(new Error('PSI timeout'));
     pipeExec.mockResolvedValue([3, 1]);
     const timeoutSpy = vi.spyOn(AbortSignal, 'timeout');
@@ -196,7 +196,7 @@ describe('GET /api/psi-refresh', () => {
   });
 
   it('does NOT email on a single (1st) strategy failure', async () => {
-    const { refreshScores } = await import('@/lib/lighthouse-scores');
+    const { refreshScores } = await import('@/lib/measured/lighthouse-scores');
     vi.mocked(refreshScores).mockImplementation(async (s) => {
       if (s === 'mobile') throw new Error('PSI API returned 500 for strategy=mobile: x');
       return { performance: 99, accessibility: 100, bestPractices: 95, seo: 100, fetchedAt: 'now' };
@@ -209,7 +209,7 @@ describe('GET /api/psi-refresh', () => {
   });
 
   it('emails on the 3rd consecutive strategy failure', async () => {
-    const { refreshScores } = await import('@/lib/lighthouse-scores');
+    const { refreshScores } = await import('@/lib/measured/lighthouse-scores');
     vi.mocked(refreshScores).mockImplementation(async (s) => {
       if (s === 'mobile') throw new Error('PSI API returned 500 for strategy=mobile: x');
       return { performance: 99, accessibility: 100, bestPractices: 95, seo: 100, fetchedAt: 'now' };
@@ -223,7 +223,7 @@ describe('GET /api/psi-refresh', () => {
   });
 
   it('resets (DEL) a strategy counter on its success and does not email', async () => {
-    const { refreshScores } = await import('@/lib/lighthouse-scores');
+    const { refreshScores } = await import('@/lib/measured/lighthouse-scores');
     vi.mocked(refreshScores).mockResolvedValue({
       performance: 99,
       accessibility: 100,
@@ -240,7 +240,7 @@ describe('GET /api/psi-refresh', () => {
   });
 
   it('still writes meta:psi-last-run and does not throw when the counter pipeline fails', async () => {
-    const { refreshScores } = await import('@/lib/lighthouse-scores');
+    const { refreshScores } = await import('@/lib/measured/lighthouse-scores');
     vi.mocked(refreshScores).mockImplementation(async (s) => {
       if (s === 'mobile') throw new Error('boom');
       return { performance: 99, accessibility: 100, bestPractices: 95, seo: 100, fetchedAt: 'now' };
@@ -254,7 +254,7 @@ describe('GET /api/psi-refresh', () => {
   });
 
   it('a Redis error on the first strategy does NOT skip the second strategy (per-strategy try/catch)', async () => {
-    const { refreshScores } = await import('@/lib/lighthouse-scores');
+    const { refreshScores } = await import('@/lib/measured/lighthouse-scores');
     vi.mocked(refreshScores).mockImplementation(async (s) => {
       if (s === 'mobile') throw new Error('PSI API returned 500 for strategy=mobile: x');
       return { performance: 99, accessibility: 100, bestPractices: 95, seo: 100, fetchedAt: 'now' };

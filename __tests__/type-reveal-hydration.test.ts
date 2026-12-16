@@ -3,7 +3,7 @@ import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { listFiles } from '@/scripts/lib/walk';
 
-const ROOTS = ['components', 'app', 'design-system'];
+const ROOTS = ['components', 'features', 'app', 'design-system'];
 const MARKER = /(?<![\w[-])data-type-reveal(?![\w\]-])/g;
 const SUPPRESS = 'suppressHydrationWarning';
 

@@ -1,11 +1,11 @@
 'use client';
 
 import { useEffect, useRef } from 'react';
-import { cn } from '@/lib/cn';
-import { readMotion } from '@/lib/motion';
-import { subscribeMotion } from '@/lib/motion-change';
-import { afterActivation } from '@/lib/prerender.client';
-import { typeOut } from '@/lib/typewriter';
+import { cn } from '@/lib/class-names/cn';
+import { afterActivation } from '@/lib/dom/prerender.client';
+import { readMotion } from '@/lib/motion/motion';
+import { subscribeMotion } from '@/lib/motion/motion-change';
+import { typeOut } from '@/lib/motion/typewriter';
 
 const TYPE_MS = 80;
 

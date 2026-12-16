@@ -24,8 +24,8 @@ const redis = {
   multi: () => transaction,
 };
 const send = vi.fn();
-vi.mock('@/lib/redis', () => ({ getRedis: () => redis }));
-vi.mock('@/lib/log', async () => (await import('../helpers/modules')).logModule());
+vi.mock('@/lib/redis/redis', () => ({ getRedis: () => redis }));
+vi.mock('@/lib/log/log', async () => (await import('../helpers/modules')).logModule());
 vi.mock('resend', async () => (await import('../helpers/modules')).resendModule(send));
 
 const retrySchedules = (): string[] => {
@@ -76,7 +76,7 @@ describe('the contact retry schedule reaches every queued message inside the ide
   });
 
   it('retries a message queued at any minute before it is 24 hours old, wherever each run lands in its hour', async () => {
-    const { isContactRetryExpired } = await import('@/lib/contact/outbox');
+    const { isContactRetryExpired } = await import('@/features/contact/server/outbox');
     const missed: string[] = [];
     for (const minuteInHour of minuteChoices()) {
       const runs = runOffsetsMinutes(minuteInHour);

@@ -14,7 +14,7 @@ const send = vi.fn(
   }),
 );
 
-vi.mock('@/lib/redis', () => ({
+vi.mock('@/lib/redis/redis', () => ({
   getRedis: () => ({
     sscan: async () => ['0', [`r1:${FP_A}`]],
     mget: async (...keys: string[]) => keys.map((key) => store.get(key) ?? null),
@@ -22,7 +22,7 @@ vi.mock('@/lib/redis', () => ({
   }),
 }));
 vi.mock('resend', async () => (await import('@/__tests__/helpers/modules')).resendModule(send));
-vi.mock('@/lib/log', async () => (await import('@/__tests__/helpers/modules')).logModule());
+vi.mock('@/lib/log/log', async () => (await import('@/__tests__/helpers/modules')).logModule());
 
 async function mailTextFor(message: string): Promise<string> {
   store.set(`err:r1:${DIGEST_DAY}:${FP_A}`, { message, level: 'error' });

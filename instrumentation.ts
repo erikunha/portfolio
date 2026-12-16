@@ -1,6 +1,6 @@
 import type { Instrumentation } from 'next';
-import { log } from '@/lib/log';
-import { describeError } from '@/lib/log-error';
+import { log } from '@/lib/log/log';
+import { describeError } from '@/lib/log/log-error';
 
 const QUERY_SEPARATOR = '?';
 const REQUEST_ERROR_LOG_MESSAGE = 'request.error';

@@ -1,7 +1,7 @@
 import type { ShellStates } from '@/content/shell-states.schema';
 import { fillShellState, ShellLineKind, type ShellUi } from '@/content/shell-ui';
-import { HTTP_STATUS } from '@/lib/http-status';
-import { parseRetryAfter } from '@/lib/stream-protocol';
+import { HTTP_STATUS } from '@/lib/http/http-status';
+import { parseRetryAfter } from '@/lib/http/stream-protocol';
 import { formatRemaining, type Line } from './transcript';
 
 export type FailureDetail = {

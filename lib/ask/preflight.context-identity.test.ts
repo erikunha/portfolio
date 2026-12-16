@@ -10,25 +10,25 @@ const redisDel = vi.hoisted(() => vi.fn());
 const hashIp = vi.hoisted(() => vi.fn());
 
 vi.mock('@/lib/env', () => ({ env: { ASK_ENABLED: undefined } }));
-vi.mock('@/lib/redis', () => ({
+vi.mock('@/lib/redis/redis', () => ({
   hasRedisCredentials: vi.fn(() => true),
   getRedis: () => ({ set: redisSet, del: redisDel }),
 }));
 vi.mock('@/lib/server/client-ip', () => ({
   getClientIp: vi.fn((req: { headers: Headers }) => req.headers.get(VISITOR_HEADER) ?? ''),
 }));
-vi.mock('@/lib/rate-limit', async () =>
+vi.mock('@/lib/rate-limit/rate-limit', async () =>
   (await import('@/__tests__/helpers/ask-route')).rateLimitModule(),
 );
 vi.mock('@/lib/ask/budget', async () =>
   (await import('@/__tests__/helpers/ask-route')).budgetModule(),
 );
 vi.mock('@/lib/ask/refusal-count', () => ({ countAskRefusal: vi.fn(async () => undefined) }));
-vi.mock('@/lib/ip-hash', () => ({ hashIp }));
+vi.mock('@/lib/server/ip-hash', () => ({ hashIp }));
 vi.mock('@/lib/server/after-response', () => ({
   afterResponse: (task: () => Promise<void>) => void task(),
 }));
-vi.mock('@/lib/log', async () =>
+vi.mock('@/lib/log/log', async () =>
   (await import('@/__tests__/helpers/modules')).logModule({ error: vi.fn(), info: vi.fn() }),
 );
 

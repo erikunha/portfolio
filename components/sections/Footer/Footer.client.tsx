@@ -5,9 +5,9 @@ import { MAIN_CONTENT_ID } from '@/components/PageMain';
 import type { FooterContent } from '@/content/schemas';
 import { hasModifier } from '@/lib/dom/has-modifier';
 import { isRendered } from '@/lib/dom/is-rendered';
-import { afterActivation } from '@/lib/prerender.client';
-import { useLastRef } from '@/lib/request-refs.client';
-import { pad2 } from '@/lib/time';
+import { afterActivation } from '@/lib/dom/prerender.client';
+import { useLastRef } from '@/lib/state/request-refs.client';
+import { pad2 } from '@/lib/time/time';
 import { useCommandCount, useScrollDepth, useSeenSections, useUptime } from './session-counters';
 
 const EMPTY_SECTION_IDS: string[] = [];

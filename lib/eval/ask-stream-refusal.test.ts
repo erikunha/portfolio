@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { classifyAskStream } from '@/lib/eval/ask-stream';
-import { REFUSAL_PREFIX, STREAM_ERR_SENTINEL } from '@/lib/stream-protocol';
+import { REFUSAL_PREFIX, STREAM_ERR_SENTINEL } from '@/lib/http/stream-protocol';
 
 const REFUSAL_COPY = 'that question is outside what this assistant answers';
 

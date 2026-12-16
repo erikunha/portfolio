@@ -1,8 +1,8 @@
 import { type RefObject, useEffect } from 'react';
-import { SHELL_COMMAND_EVENT } from '@/lib/events';
-import { activationStartMs, afterActivation, isPrerendering } from '@/lib/prerender.client';
-import { NO_SECTION_ID, observeSections } from '@/lib/section-spy';
-import { MS_PER_SECOND, pad2, SECONDS_PER_HOUR, SECONDS_PER_MINUTE } from '@/lib/time';
+import { SHELL_COMMAND_EVENT } from '@/lib/dom/events';
+import { activationStartMs, afterActivation, isPrerendering } from '@/lib/dom/prerender.client';
+import { NO_SECTION_ID, observeSections } from '@/lib/dom/section-spy';
+import { MS_PER_SECOND, pad2, SECONDS_PER_HOUR, SECONDS_PER_MINUTE } from '@/lib/time/time';
 
 const PERCENT = 100;
 const SECTION_READING_BAND = '-40% 0px -40% 0px';

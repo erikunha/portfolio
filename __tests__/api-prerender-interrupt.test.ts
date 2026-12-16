@@ -15,20 +15,20 @@ const getScoresMock = vi.fn();
 const logWarnMock = vi.fn();
 
 vi.mock('@/lib/server/client-ip', () => ({ getClientIp: getClientIpMock }));
-vi.mock('@/lib/rate-limit', async () =>
+vi.mock('@/lib/rate-limit/rate-limit', async () =>
   (await import('@/__tests__/helpers/ask-route')).rateLimitModule({
     getLighthouseLimit: vi.fn(() => ({ limit: limitMock })),
     getMcpLimit: vi.fn(() => ({ limit: limitMock })),
   }),
 );
 
-vi.mock('@/lib/lighthouse-scores', () => ({
+vi.mock('@/lib/measured/lighthouse-scores', () => ({
   getScores: getScoresMock,
   LIGHTHOUSE_FALLBACK: { fetchedAt: '-' },
   LIGHTHOUSE_TTL_S: 86400,
 }));
 
-vi.mock('@/lib/log', async () =>
+vi.mock('@/lib/log/log', async () =>
   (await import('./helpers/modules')).logModule({ warn: logWarnMock }),
 );
 

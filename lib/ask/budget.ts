@@ -1,9 +1,9 @@
 import { releaseIdenticalQuestion } from '@/lib/ask/dedup';
 import { askReservationCost } from '@/lib/ask/input-reservation';
 import { ASK_BUDGET_UNITS_PER_USD, askBudgetCost } from '@/lib/ask/usage';
-import { log } from '@/lib/log';
-import { getRedis } from '@/lib/redis';
-import { utcDay } from '@/lib/time';
+import { log } from '@/lib/log/log';
+import { getRedis } from '@/lib/redis/redis';
+import { utcDay } from '@/lib/time/time';
 
 export const MONTHLY_BUDGET_USD = 3;
 const DAILY_BUDGET_DIVISOR = 20;

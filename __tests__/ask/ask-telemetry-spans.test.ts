@@ -88,7 +88,9 @@ vi.mock('@/lib/ask/model', () => ({ ASK_MODEL: model }));
 vi.mock('@/lib/server/client-ip', async () =>
   (await import('../helpers/ask-route')).clientIpModule(),
 );
-vi.mock('@/lib/rate-limit', async () => (await import('../helpers/ask-route')).rateLimitModule());
+vi.mock('@/lib/rate-limit/rate-limit', async () =>
+  (await import('../helpers/ask-route')).rateLimitModule(),
+);
 vi.mock('@/lib/ask/budget', async () => (await import('../helpers/ask-route')).budgetModule());
 vi.mock('@/lib/ask/dedup', async () => (await import('../helpers/ask-route')).dedupModule());
 
@@ -96,7 +98,7 @@ vi.mock('@/lib/ask/interaction-log', async () =>
   (await import('../helpers/ask-route')).askLogModule(),
 );
 
-vi.mock('@/lib/log', async () => (await import('../helpers/ask-route')).logModule());
+vi.mock('@/lib/log/log', async () => (await import('../helpers/ask-route')).logModule());
 
 function context(): AskContext {
   return {

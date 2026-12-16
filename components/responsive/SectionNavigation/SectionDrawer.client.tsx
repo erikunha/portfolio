@@ -5,8 +5,8 @@ import { externalLinkProps } from '@/components/ExternalLink';
 import { StatusDot } from '@/components/StatusDot';
 import { MOTION_STATE_SEPARATOR, TOPBAR_MOTION_LABEL } from '@/content/nav';
 import { NavItem } from '@/design-system';
+import { joinClassNames } from '@/lib/class-names/join-class-names';
 import { longestTransitionMs } from '@/lib/dom/longest-transition-ms';
-import { joinClassNames } from '@/lib/join-class-names';
 import { DRAWER_ID } from './navigationIds';
 import {
   useCurrentSection,

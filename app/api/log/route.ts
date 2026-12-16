@@ -1,14 +1,18 @@
 import { z } from 'zod';
 
 import { localeOfPath, SITE_HTML_LANG } from '@/content/site-locale';
-import { errorFingerprint } from '@/lib/error-fingerprint';
-import { HTTP_STATUS } from '@/lib/http-status';
-import { log } from '@/lib/log';
+import { errorFingerprint } from '@/lib/errors/error-fingerprint';
+import { HTTP_STATUS } from '@/lib/http/http-status';
+import { log } from '@/lib/log/log';
 import { reportOrigin } from '@/lib/log/report-origin';
-import { getErrorLogDailyLimit, getErrorLogIpDailyLimit, getErrorLogLimit } from '@/lib/rate-limit';
-import { getRedis } from '@/lib/redis';
+import {
+  getErrorLogDailyLimit,
+  getErrorLogIpDailyLimit,
+  getErrorLogLimit,
+} from '@/lib/rate-limit/rate-limit';
+import { getRedis } from '@/lib/redis/redis';
 import { defineHandler, err, ok } from '@/lib/server/route';
-import { utcDay } from '@/lib/time';
+import { utcDay } from '@/lib/time/time';
 
 const SMOKE_PREFIX = '[smoke]';
 const MAX_LOG_BODY_BYTES = 32_768;

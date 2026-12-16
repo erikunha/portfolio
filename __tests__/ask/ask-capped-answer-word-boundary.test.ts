@@ -11,14 +11,16 @@ vi.mock('ai', () => ({ streamText: mockStreamText }));
 vi.mock('@/lib/server/client-ip', async () =>
   (await import('../helpers/ask-route')).clientIpModule(),
 );
-vi.mock('@/lib/rate-limit', async () => (await import('../helpers/ask-route')).rateLimitModule());
+vi.mock('@/lib/rate-limit/rate-limit', async () =>
+  (await import('../helpers/ask-route')).rateLimitModule(),
+);
 vi.mock('@/lib/ask/budget', async () => (await import('../helpers/ask-route')).budgetModule());
 vi.mock('@/lib/ask/dedup', async () => (await import('../helpers/ask-route')).dedupModule());
 vi.mock('@/lib/ask/interaction-log', async () =>
   (await import('../helpers/ask-route')).askLogModule(),
 );
-vi.mock('@/lib/ip-hash', async () => (await import('../helpers/ask-route')).ipHashModule());
-vi.mock('@/lib/log', async () => (await import('../helpers/ask-route')).logModule());
+vi.mock('@/lib/server/ip-hash', async () => (await import('../helpers/ask-route')).ipHashModule());
+vi.mock('@/lib/log/log', async () => (await import('../helpers/ask-route')).logModule());
 
 function modelStream(deltas: string[], finishReason: string) {
   return {
@@ -83,7 +85,7 @@ describe('/api/ask: a capped answer ends on a whole word before the notice', () 
   });
 
   it('ends a guard-length abort on a whole word and keeps the cap a hard bound', async () => {
-    const { parseStreamChunk } = await import('@/lib/stream-protocol');
+    const { parseStreamChunk } = await import('@/lib/http/stream-protocol');
     const wholeWords = 'word '.repeat(Math.floor((MAX_ANSWER_CHARS - 50) / 5));
     const body = await answerBody([`${wholeWords}parti`, `al ${'x'.repeat(100)}`], 'stop');
 
@@ -94,7 +96,7 @@ describe('/api/ask: a capped answer ends on a whole word before the notice', () 
   });
 
   it('never emits more than the model produced when nothing was cut', async () => {
-    const { parseStreamChunk } = await import('@/lib/stream-protocol');
+    const { parseStreamChunk } = await import('@/lib/http/stream-protocol');
     const body = await answerBody(['one two ', 'three'], 'stop');
 
     expect(parseStreamChunk(body)).toEqual({ ok: true, displayText: 'one two three' });

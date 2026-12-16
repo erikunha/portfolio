@@ -7,7 +7,7 @@ vi.mock('next/server', async (importOriginal) => ({
   ...(await importOriginal<typeof import('next/server')>()),
   connection: connectionMock,
 }));
-vi.mock('@/lib/log', async () => (await import('./helpers/modules')).logModule());
+vi.mock('@/lib/log/log', async () => (await import('./helpers/modules')).logModule());
 
 const REDIS_ENV = [
   'UPSTASH_REDIS_REST_URL',
@@ -28,7 +28,7 @@ describe('GET /api/healthz with no Redis configured (Preview and Development)', 
 
   it('answers 503 degraded and logs no error, so a preview without a store is not a failure', async () => {
     const { GET } = await import('@/app/api/healthz/route');
-    const { log } = await import('@/lib/log');
+    const { log } = await import('@/lib/log/log');
     const res = await GET(new Request('http://localhost/api/healthz') as unknown as NextRequest);
     expect(res.status).toBe(503);
     expect((await res.json()).status).toBe('degraded');

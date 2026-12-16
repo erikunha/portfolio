@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { SITE_LOCALE_HEADER } from '@/lib/stream-protocol';
+import { SITE_LOCALE_HEADER } from '@/lib/http/stream-protocol';
 import { localeFromRequest } from './request-locale';
 
 const requestWith = (value?: string) =>

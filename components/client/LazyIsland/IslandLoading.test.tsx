@@ -7,7 +7,7 @@ import { contactContent } from '@/content/contact';
 import { shellLoadingLabel, shellUi } from '@/content/shell-ui';
 import { SITE_LOCALE } from '@/content/site-locale';
 import { contactChrome, shellChrome } from '@/content/terminal-chrome';
-import { ContactFormLazy } from '../ContactForm/ContactFormLazy';
+import { ContactFormLazy } from '@/features/contact/ui/ContactForm/ContactFormLazy.client';
 import { InteractiveShellLazy } from '../InteractiveShell/InteractiveShellLazy';
 
 vi.mock('next/navigation', () => ({ usePathname: () => '/' }));

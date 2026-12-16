@@ -1,9 +1,9 @@
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
-import { ContactSection } from '@/components/sections/ContactSection/ContactSection';
 import { contactCopy } from '@/content/contact-copy';
 import { SITE_LOCALE } from '@/content/site-locale';
 import { social } from '@/content/social';
+import { ContactSection } from '@/features/contact/ui/ContactSection/ContactSection';
 
 const ARROW_GLYPH = '↗';
 const GITHUB_NAME = 'github.com/erikunha (opens in a new tab)';

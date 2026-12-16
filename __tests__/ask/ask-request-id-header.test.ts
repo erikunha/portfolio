@@ -25,11 +25,11 @@ const budgetMock = vi.hoisted(() =>
 );
 
 vi.mock('ai', () => ({ streamText: vi.fn() }));
-vi.mock('@/lib/redis', () => ({ hasRedisCredentials: vi.fn(() => false) }));
+vi.mock('@/lib/redis/redis', () => ({ hasRedisCredentials: vi.fn(() => false) }));
 vi.mock('@/lib/server/client-ip', async () =>
   (await import('../helpers/ask-route')).clientIpModule(),
 );
-vi.mock('@/lib/rate-limit', async () =>
+vi.mock('@/lib/rate-limit/rate-limit', async () =>
   (await import('../helpers/ask-route')).rateLimitModule({
     getAskLimit: vi.fn(() => ({ limit: limitMock })),
   }),
@@ -44,8 +44,8 @@ vi.mock('@/lib/ask/interaction-log', async () =>
   (await import('../helpers/ask-route')).askLogModule(persistMock),
 );
 vi.mock('@/lib/ask/refusal-count', () => ({ countAskRefusal: countRefusalMock }));
-vi.mock('@/lib/ip-hash', async () => (await import('../helpers/ask-route')).ipHashModule());
-vi.mock('@/lib/log', async () => (await import('../helpers/ask-route')).logModule());
+vi.mock('@/lib/server/ip-hash', async () => (await import('../helpers/ask-route')).ipHashModule());
+vi.mock('@/lib/log/log', async () => (await import('../helpers/ask-route')).logModule());
 
 function post(body: string, headers: Record<string, string> = {}): NextRequest {
   return askRequest(body, { headers });

@@ -1,9 +1,9 @@
 'use client';
 
-import { HTTP_STATUS } from '@/lib/http-status';
-import { postJson } from '@/lib/post-json';
-import { removeRef } from '@/lib/request-refs.client';
-import { parseRetryAfter, RETRY_AFTER_HEADER } from '@/lib/stream-protocol';
+import { HTTP_STATUS } from '@/lib/http/http-status';
+import { postJson } from '@/lib/http/post-json';
+import { parseRetryAfter, RETRY_AFTER_HEADER } from '@/lib/http/stream-protocol';
+import { removeRef } from '@/lib/state/request-refs.client';
 
 export const FORGET_ENDPOINT = '/api/log/forget';
 export const FORGET_TIMEOUT_MS = 20_000;

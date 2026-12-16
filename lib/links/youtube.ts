@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { pad2, SECONDS_PER_MINUTE } from '@/lib/time';
+import { pad2, SECONDS_PER_MINUTE } from '@/lib/time/time';
 
 const FeedVideoSchema = z.object({
   id: z.string(),

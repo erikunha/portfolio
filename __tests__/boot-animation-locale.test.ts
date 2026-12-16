@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { heroClientContent } from '@/content/hero-client';
 import { SITE_LOCALE } from '@/content/site-locale';
-import { BLANK_BOOT_LINE, desktopBootLines } from '@/lib/boot-animation';
+import { BLANK_BOOT_LINE, desktopBootLines } from '@/lib/motion/boot-animation';
 
 function plainText(parts: readonly (string | { text: string })[]): string {
   return parts.map((part) => (typeof part === 'string' ? part : part.text)).join('');

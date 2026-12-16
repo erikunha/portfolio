@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import { useSectionNavigation } from '@/components/responsive/SectionNavigation';
-import { motionInEffect } from '@/lib/motion';
+import { motionInEffect } from '@/lib/motion/motion';
 import { nextToTopState, type ToTopState } from './scroll-direction';
 
 export function ToTopButton() {

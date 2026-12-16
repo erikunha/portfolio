@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { isMobileViewport, MOBILE_QUERY, watchMobileViewport } from '@/lib/media-queries';
+import { isMobileViewport, MOBILE_QUERY, watchMobileViewport } from '@/lib/dom/media-queries';
 import { installMatchMedia } from '@/tests/support/match-media';
 
 const OTHER_QUERY = '(prefers-reduced-motion: reduce)';

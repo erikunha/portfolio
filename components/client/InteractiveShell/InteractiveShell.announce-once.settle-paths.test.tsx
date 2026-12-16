@@ -11,7 +11,7 @@ import type { MountedClient } from '@/__tests__/helpers/render';
 import { renderShell, submitCommand, typeCommand } from '@/__tests__/helpers/shell';
 import { shellUi } from '@/content/shell-ui';
 import { SITE_LOCALE } from '@/content/site-locale';
-import { STREAM_ERR_SENTINEL } from '@/lib/stream-protocol';
+import { STREAM_ERR_SENTINEL } from '@/lib/http/stream-protocol';
 
 const MODULE_WARMUP_TIMEOUT_MS = 30_000;
 const QUESTION = 'what are your strengths?';

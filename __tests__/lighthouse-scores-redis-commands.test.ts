@@ -29,7 +29,7 @@ vi.mock('next/server', async (importOriginal) => ({
   },
 }));
 
-vi.mock('@/lib/redis', () => ({
+vi.mock('@/lib/redis/redis', () => ({
   getRedis: () => ({
     get: vi.fn(async (key: string) => {
       commands.push({ op: 'get', key });
@@ -44,7 +44,7 @@ vi.mock('@/lib/redis', () => ({
   }),
 }));
 
-vi.mock('@/lib/log', async () => (await import('./helpers/modules')).logModule());
+vi.mock('@/lib/log/log', async () => (await import('./helpers/modules')).logModule());
 
 const mockFetch = vi.fn();
 vi.stubGlobal('fetch', mockFetch);
@@ -89,7 +89,7 @@ describe('getScores Redis traffic', () => {
   it('spends one command per strategy on a cache hit and never reads the last-good copy', async () => {
     store.set(CACHE_KEY, TODAY);
     store.set(LAST_GOOD_KEY, LAST_GOOD);
-    const { getScores } = await import('@/lib/lighthouse-scores');
+    const { getScores } = await import('@/lib/measured/lighthouse-scores');
     await expect(getScores('desktop')).resolves.toEqual(TODAY);
     expect(commands).toEqual([{ op: 'get', key: CACHE_KEY }]);
   });
@@ -97,7 +97,7 @@ describe('getScores Redis traffic', () => {
   it('reads the last-good copy only when the fetch fails after a miss', async () => {
     store.set(LAST_GOOD_KEY, LAST_GOOD);
     mockFetch.mockRejectedValue(new Error('psi down'));
-    const { getScores } = await import('@/lib/lighthouse-scores');
+    const { getScores } = await import('@/lib/measured/lighthouse-scores');
     await expect(getScores('desktop')).resolves.toEqual({ ...LAST_GOOD, stale: true });
     expect(count('get', CACHE_KEY)).toBe(1);
     expect(count('get', LAST_GOOD_KEY)).toBe(1);
@@ -105,7 +105,7 @@ describe('getScores Redis traffic', () => {
 
   it('defers the cache and last-good writes until after the response', async () => {
     mockFetch.mockResolvedValue(psiOk());
-    const { getScores } = await import('@/lib/lighthouse-scores');
+    const { getScores } = await import('@/lib/measured/lighthouse-scores');
     await getScores('desktop');
     expect(count('set')).toBe(0);
     await runAfterTasks();
@@ -116,7 +116,7 @@ describe('getScores Redis traffic', () => {
   it('serves the failure from memory for the negative window with no Redis or PSI traffic', async () => {
     vi.useFakeTimers();
     mockFetch.mockRejectedValue(new Error('psi down'));
-    const { getScores, LIGHTHOUSE_FALLBACK } = await import('@/lib/lighthouse-scores');
+    const { getScores, LIGHTHOUSE_FALLBACK } = await import('@/lib/measured/lighthouse-scores');
     await expect(getScores('desktop')).resolves.toEqual(LIGHTHOUSE_FALLBACK);
     const afterFirst = { commands: commands.length, fetches: mockFetch.mock.calls.length };
 
@@ -132,7 +132,7 @@ describe('getScores Redis traffic', () => {
 
   it('does not negative-cache a success', async () => {
     store.set(CACHE_KEY, TODAY);
-    const { getScores } = await import('@/lib/lighthouse-scores');
+    const { getScores } = await import('@/lib/measured/lighthouse-scores');
     await getScores('desktop');
     await getScores('desktop');
     expect(count('get', CACHE_KEY)).toBe(2);
@@ -140,7 +140,7 @@ describe('getScores Redis traffic', () => {
 
   it('keeps strategies independent in the negative cache', async () => {
     mockFetch.mockRejectedValue(new Error('psi down'));
-    const { getScores } = await import('@/lib/lighthouse-scores');
+    const { getScores } = await import('@/lib/measured/lighthouse-scores');
     await getScores('desktop');
     store.set('lh:scores:mobile', { ...TODAY, performance: 80 });
     await expect(getScores('mobile')).resolves.toMatchObject({ performance: 80 });
@@ -150,7 +150,7 @@ describe('getScores Redis traffic', () => {
     vi.useFakeTimers();
     store.set(LAST_GOOD_KEY, LAST_GOOD);
     hanging.add(CACHE_KEY);
-    const { getScores } = await import('@/lib/lighthouse-scores');
+    const { getScores } = await import('@/lib/measured/lighthouse-scores');
     const settled = vi.fn();
     const pending = getScores('desktop').then(settled);
     await vi.advanceTimersByTimeAsync(0);

@@ -9,7 +9,7 @@ const registeredTask = (): Promise<void> => {
 };
 
 vi.mock('next/server', () => ({ after: afterMock }));
-vi.mock('@/lib/log', async () =>
+vi.mock('@/lib/log/log', async () =>
   (await import('@/__tests__/helpers/modules')).logModule({ error: logError }),
 );
 

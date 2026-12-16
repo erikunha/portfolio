@@ -71,7 +71,7 @@ Strongest objection to the chosen shape: many tests read files by path, many spa
 
 ## Enforced by
 
-- `pnpm check:client-naming` fails a misnamed client file. It covers `app`, `components` and `lib` now. Its roots extend to `features/` in M5.
+- `pnpm check:client-naming` fails a misnamed client file. It covers `app`, `components`, `features`, `lib` and `design-system`.
 - `__tests__/meta/test-placement.test.ts` holds test placement. It is rewritten to the new placement in M5.
 - Gate scan counts, the route table, the compiled-CSS compare and the per-route JS gate (`pnpm route-js-check`) guard each move. The comparison script ships in M0 and runs at the end of each milestone.
 - The tree itself, boundary rules and the single-owner CSS rule are to be enforced in M3 (boundary report), M5 (moves) and M10 (CSS ownership gate). See 0002.

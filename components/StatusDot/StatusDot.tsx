@@ -1,4 +1,4 @@
-import { joinClassNames } from '@/lib/join-class-names';
+import { joinClassNames } from '@/lib/class-names/join-class-names';
 
 interface StatusDotProps {
   blink?: boolean;

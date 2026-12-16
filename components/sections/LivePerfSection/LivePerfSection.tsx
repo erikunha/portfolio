@@ -4,17 +4,17 @@ import { ExternalLink } from '@/components/ExternalLink';
 import { measured as measuredContent, measuredStates, metricTimestamp } from '@/content/measured';
 import { STALE_AGE_TOKEN, STALE_TIME_TOKEN } from '@/content/measured-states.schema';
 import type { SiteLocale } from '@/content/site-locale';
-import { asciiBar } from '@/lib/ascii-bar';
+import { asciiBar } from '@/lib/format/ascii-bar';
+import { longestCopy } from '@/lib/format/longest-copy';
 import {
   getScores,
   LIGHTHOUSE_FALLBACK,
   LIGHTHOUSE_TTL_S,
   type LighthouseScores,
   type Strategy,
-} from '@/lib/lighthouse-scores';
-import { longestCopy } from '@/lib/longest-copy';
-import { PSI_SCORES_CACHE_TAG } from '@/lib/measured-cache-tags';
-import { HOURS_PER_DAY, MS_PER_HOUR, pad2 } from '@/lib/time';
+} from '@/lib/measured/lighthouse-scores';
+import { PSI_SCORES_CACHE_TAG } from '@/lib/measured/measured-cache-tags';
+import { HOURS_PER_DAY, MS_PER_HOUR, pad2 } from '@/lib/time/time';
 import vercelConfig from '@/vercel.json';
 import { MeasuredStatus } from '../MeasuredStatus';
 

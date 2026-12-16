@@ -1,5 +1,5 @@
 import { GUARD_ABORT_PREFIX } from '@/lib/ask/output-guard';
-import { parseStreamChunk, REFUSAL_PREFIX } from '@/lib/stream-protocol';
+import { parseStreamChunk, REFUSAL_PREFIX } from '@/lib/http/stream-protocol';
 
 export type AskStreamOutcome =
   | { kind: 'answer'; text: string }

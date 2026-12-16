@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { fillShellState, ShellLineKind, shellStates, shellUi } from '@/content/shell-ui';
-import { HTTP_STATUS } from '@/lib/http-status';
+import { HTTP_STATUS } from '@/lib/http/http-status';
 import { failureForResponse, settledLines } from './settled-lines';
 
 const ui = shellUi.en;

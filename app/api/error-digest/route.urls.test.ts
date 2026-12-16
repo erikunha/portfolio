@@ -15,7 +15,7 @@ const send = vi.fn(
   }),
 );
 
-vi.mock('@/lib/redis', () => ({
+vi.mock('@/lib/redis/redis', () => ({
   getRedis: () => ({
     sscan,
     mget: async (...keys: string[]) => keys.map((key) => store.get(key) ?? null),
@@ -23,7 +23,7 @@ vi.mock('@/lib/redis', () => ({
   }),
 }));
 vi.mock('resend', async () => (await import('@/__tests__/helpers/modules')).resendModule(send));
-vi.mock('@/lib/log', async () => (await import('@/__tests__/helpers/modules')).logModule());
+vi.mock('@/lib/log/log', async () => (await import('@/__tests__/helpers/modules')).logModule());
 
 const recordKey = `err:r1:${DIGEST_DAY}:${FP_A}`;
 

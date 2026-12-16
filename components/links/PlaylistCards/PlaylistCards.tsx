@@ -3,7 +3,7 @@ import { linksContent } from '@/content/links';
 import { linksUi } from '@/content/links-ui';
 import type { LinksPlaylist } from '@/content/schemas';
 import type { SiteLocale } from '@/content/site-locale';
-import { cn } from '@/lib/cn';
+import { cn } from '@/lib/class-names/cn';
 import { withUtm } from '@/lib/links/utm';
 import { NewTabHint } from '../NewTabHint';
 import { SectionHeading } from '../SectionHeading';

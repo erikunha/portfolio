@@ -1,6 +1,6 @@
 import { MAIN_CONTENT_ID } from '@/components/PageMain';
-import { motionInEffect } from '@/lib/motion';
-import { HOME_SECTION_ID } from '@/lib/section-spy';
+import { HOME_SECTION_ID } from '@/lib/dom/section-spy';
+import { motionInEffect } from '@/lib/motion/motion';
 
 const SETTLED_TOP_LIMIT_PX = 150;
 const PENDING_CORRECTION_TIMEOUT_MS = 3000;

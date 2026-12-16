@@ -48,7 +48,7 @@ const PAGE_PROJECT_OPTIONS: Record<string, Partial<Project>> = {
 
 const COMPONENT_PROJECT_OPTIONS: Partial<Project> = {
   testDir: '.',
-  testMatch: /\/(components|design-system\/components|app)\/.*\.e2e\.ts$/,
+  testMatch: /\/(components|design-system\/components|features|app)\/.*\.e2e\.ts$/,
 };
 
 const PROJECT_DEFINITIONS: Project[] = [

@@ -3,7 +3,7 @@ import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import { accessibleText } from '@/__tests__/helpers/accessibility-tree';
 import { flushFrames, flushMicrotasks, type MountedClient } from '@/__tests__/helpers/render';
 import { renderShell, submitCommand, typeCommand } from '@/__tests__/helpers/shell';
-import { STREAM_ERR_SENTINEL } from '@/lib/stream-protocol';
+import { STREAM_ERR_SENTINEL } from '@/lib/http/stream-protocol';
 
 const MODULE_WARMUP_TIMEOUT_MS = 30_000;
 const QUESTION = 'o que o Erik faz?';

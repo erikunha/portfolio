@@ -2,7 +2,7 @@ import type { Page } from '@playwright/test';
 import { askErrors } from '@/content/ask-errors';
 import { profile } from '@/content/profile';
 import { SITE_LOCALE, type SiteLocale } from '@/content/site-locale';
-import { STREAM_ERR_SENTINEL } from '@/lib/stream-protocol';
+import { STREAM_ERR_SENTINEL } from '@/lib/http/stream-protocol';
 
 export const MOCK_ASK_ANSWER = `Erik is a ${profile.title} with 8+ years of experience.`;
 

@@ -13,8 +13,8 @@ const streamTextMock = vi.fn(() => ({
 
 vi.mock('ai', () => ({ streamText: streamTextMock }));
 vi.mock('@/lib/env', () => ({ env: { ASK_ENABLED: 'true' } }));
-vi.mock('@/lib/ip-hash', () => ({ hashIp: vi.fn(async () => 'test-ip-hash') }));
-vi.mock('@/lib/log', async () => (await import('../helpers/ask-route')).logModule());
+vi.mock('@/lib/server/ip-hash', () => ({ hashIp: vi.fn(async () => 'test-ip-hash') }));
+vi.mock('@/lib/log/log', async () => (await import('../helpers/ask-route')).logModule());
 
 const RUN_REQUESTS = 6;
 const SETTLE_MS = 50;
@@ -47,7 +47,7 @@ describe('ask route under the eval harness with Redis not configured', () => {
     const { createEvalBudgetStore } = await import('@/lib/eval/budget-store');
     const { setBudgetStore } = await import('@/lib/ask/budget');
     setBudgetStore(createEvalBudgetStore(RUN_REQUESTS));
-    const { log } = await import('@/lib/log');
+    const { log } = await import('@/lib/log/log');
     const { POST } = await import('@/app/api/ask/route');
 
     for (let i = 0; i < RUN_REQUESTS; i += 1) {

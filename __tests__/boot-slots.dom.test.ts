@@ -9,7 +9,7 @@ import {
   buildLine,
   desktopBootLines,
   placeBootLine,
-} from '@/lib/boot-animation';
+} from '@/lib/motion/boot-animation';
 
 const cls: BootClasses = {
   bootLine: 'line',

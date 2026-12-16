@@ -2,7 +2,7 @@ import { act, createElement } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { clearRainTheme, declareRainTheme } from '@/__tests__/helpers/rain-theme';
 import { type MountedClient, mountClient } from '@/__tests__/helpers/render';
-import { applyMotion } from '@/lib/motion';
+import { applyMotion } from '@/lib/motion/motion';
 
 const CANVAS_RECT = {
   width: 400,

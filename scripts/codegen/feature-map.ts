@@ -26,8 +26,7 @@ const FEATURES: readonly Feature[] = [
     prefixes: [
       'app/api/contact/',
       'app/api/contact-retry/',
-      'lib/contact/',
-      'components/client/ContactForm/',
+      'features/contact/',
       '__tests__/contact/',
     ],
   },

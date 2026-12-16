@@ -14,9 +14,9 @@ import type { ShellStates } from '@/content/shell-states.schema';
 import { fillShellState, SHELL_LIMITS, type ShellUi } from '@/content/shell-ui';
 import { forgetWithConversation, useConversationQuestions } from '@/lib/ask/conversation.client';
 import { wasForgotten } from '@/lib/ask/forget-request.client';
-import { MS_PER_MINUTE } from '@/lib/time';
-import { COPY_STATUS, useCopyFeedback } from '@/lib/use-copy-feedback.client';
-import { useCountdown } from '@/lib/use-countdown.client';
+import { COPY_STATUS, useCopyFeedback } from '@/lib/hooks/use-copy-feedback.client';
+import { useCountdown } from '@/lib/hooks/use-countdown.client';
+import { MS_PER_MINUTE } from '@/lib/time/time';
 import {
   IDLE_VIEW,
   isErrorView,

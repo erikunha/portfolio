@@ -50,11 +50,12 @@ export const AI_PATHS: readonly string[] = [
 ];
 
 const CONTACT_REDIS_CONFIG = 'vitest.redis.config.ts';
-const CONTACT_REDIS_TEST_DIRECTORY = 'lib/';
+const CONTACT_REDIS_TEST_DIRECTORIES = ['lib/', 'features/'];
 const CONTACT_REDIS_TEST = /\.redis\.test\.ts$/;
 
 export const CONTACT_MANUAL_PATHS: readonly string[] = [
-  'lib/contact/',
+  'features/contact/server/',
+  'features/contact/model/',
   'app/api/contact/',
   'app/api/contact-retry/',
   'tests/redis/',
@@ -68,9 +69,11 @@ export const CONTACT_MANUAL_PATHS: readonly string[] = [
 
 export const CONTACT_ROOTS: readonly string[] = [
   CONTACT_REDIS_CONFIG,
-  ...listFiles(join(REPOSITORY_ROOT, CONTACT_REDIS_TEST_DIRECTORY), {
-    include: CONTACT_REDIS_TEST,
-  }).map((file) => `${CONTACT_REDIS_TEST_DIRECTORY}${file}`),
+  ...CONTACT_REDIS_TEST_DIRECTORIES.flatMap((directory) =>
+    listFiles(join(REPOSITORY_ROOT, directory), { include: CONTACT_REDIS_TEST }).map(
+      (file) => `${directory}${file}`,
+    ),
+  ),
 ];
 
 const coveredByContactManualPath = (file: string): boolean =>
@@ -86,6 +89,7 @@ export const CONTACT_PATHS: readonly string[] = [
 export const APP_PATHS: readonly string[] = [
   'app/',
   'components/',
+  'features/',
   'design-system/',
   'lib/',
   'content/',
@@ -122,6 +126,7 @@ export const APP_PATHS: readonly string[] = [
 export const UI_PATHS: readonly string[] = [
   'app/',
   'components/',
+  'features/',
   'design-system/',
   'lib/',
   'content/',

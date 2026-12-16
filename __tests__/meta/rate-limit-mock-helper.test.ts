@@ -7,7 +7,8 @@ const SUBPROCESS_TEST_TIMEOUT_MS = 60_000;
 
 const ROOT = process.cwd();
 const TEST_FILE = /\.test\.(ts|tsx)$/;
-const RATE_LIMIT_MOCK = /vi\.mock\(\s*'@\/lib\/rate-limit'\s*,\s*([^\n]*(?:\n[^\n]*){0,2})/g;
+const RATE_LIMIT_MOCK =
+  /vi\.mock\(\s*'@\/lib\/rate-limit\/rate-limit'\s*,\s*([^\n]*(?:\n[^\n]*){0,2})/g;
 const USES_HELPER = /rateLimitModule\(/;
 const SELF = '__tests__/meta/rate-limit-mock-helper.test.ts';
 
@@ -22,9 +23,9 @@ function inlineRateLimitMocks(path: string, source: string): string[] {
 
 describe('mocks of lib/rate-limit', () => {
   it('flags an inline factory and accepts the shared one', () => {
-    const inline = "vi.mock('@/lib/rate-limit', () => ({ getAskLimit: vi.fn() }));";
+    const inline = "vi.mock('@/lib/rate-limit/rate-limit', () => ({ getAskLimit: vi.fn() }));";
     const shared =
-      "vi.mock('@/lib/rate-limit', async () =>\n  (await import('@/__tests__/helpers/ask-route')).rateLimitModule(),\n);";
+      "vi.mock('@/lib/rate-limit/rate-limit', async () =>\n  (await import('@/__tests__/helpers/ask-route')).rateLimitModule(),\n);";
     expect(inlineRateLimitMocks('x.test.ts', inline)).toEqual(['x.test.ts']);
     expect(inlineRateLimitMocks('x.test.ts', shared)).toEqual([]);
   });

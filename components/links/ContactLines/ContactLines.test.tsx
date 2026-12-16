@@ -1,7 +1,7 @@
 import { act, render } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { SITE_LOCALE } from '@/content/site-locale';
-import { COPY_FEEDBACK_RESET_MS } from '@/lib/use-copy-feedback.client';
+import { COPY_FEEDBACK_RESET_MS } from '@/lib/hooks/use-copy-feedback.client';
 import { ContactLines } from './ContactLines';
 
 const PAGE_URL = 'https://www.erikunha.dev/links';

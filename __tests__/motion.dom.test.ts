@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { applyMotion, readMotion } from '@/lib/motion';
+import { applyMotion, readMotion } from '@/lib/motion/motion';
 
 describe('readMotion', () => {
   let matchMedia: ReturnType<typeof vi.fn>;

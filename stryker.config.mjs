@@ -29,6 +29,8 @@ export default {
   mutate: [
     'app/api/**/*.ts',
     'lib/**/*.ts',
+    'features/*/server/**/*.ts',
+    'features/*/model/**/*.ts',
     '!**/*.test.*',
     '!**/*.spec.*',
     '!**/index.ts',

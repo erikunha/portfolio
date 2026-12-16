@@ -2,8 +2,8 @@
 
 import { usePathname } from 'next/navigation';
 import { useEffect } from 'react';
-import { readMotion } from '@/lib/motion';
-import { subscribeMotion } from '@/lib/motion-change';
+import { readMotion } from '@/lib/motion/motion';
+import { subscribeMotion } from '@/lib/motion/motion-change';
 
 const SELECTOR = '[data-type-reveal]';
 const MAIN_SELECTOR = 'main';

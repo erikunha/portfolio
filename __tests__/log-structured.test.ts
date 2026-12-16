@@ -3,7 +3,7 @@ import path from 'node:path';
 import { NextRequest } from 'next/server';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-describe('lib/log.ts foundation', () => {
+describe('lib/log/log.ts foundation', () => {
   it('declares pino as a runtime dep and pino-pretty as a dev dep', () => {
     // behavioral-test-allow: reads package.json to assert installed deps, not source structure
     const pkg = JSON.parse(readFileSync(path.resolve(__dirname, '../package.json'), 'utf-8')) as {
@@ -15,7 +15,7 @@ describe('lib/log.ts foundation', () => {
   });
 
   it('exports a log object with callable info/warn/error methods', async () => {
-    const { log } = await import('@/lib/log');
+    const { log } = await import('@/lib/log/log');
     expect(typeof log.info).toBe('function');
     expect(typeof log.warn).toBe('function');
     expect(typeof log.error).toBe('function');
@@ -25,7 +25,7 @@ describe('lib/log.ts foundation', () => {
   });
 
   it('does NOT export withRequestContext or currentRequestId', async () => {
-    const mod = await import('@/lib/log');
+    const mod = await import('@/lib/log/log');
     expect('withRequestContext' in mod).toBe(false);
     expect('currentRequestId' in mod).toBe(false);
   });
@@ -34,7 +34,7 @@ describe('lib/log.ts foundation', () => {
     vi.stubEnv('NEXT_RUNTIME', 'edge');
     vi.resetModules();
     const consoleSpy = vi.spyOn(console, 'log').mockImplementation(() => undefined);
-    const { log } = await import('@/lib/log');
+    const { log } = await import('@/lib/log/log');
     log.info('edge message', { requestId: 'rid-edge' });
     expect(consoleSpy).toHaveBeenCalledOnce();
     const emitted = JSON.parse(String(consoleSpy.mock.calls[0]?.[0])) as Record<string, unknown>;
@@ -49,7 +49,7 @@ describe('lib/log.ts foundation', () => {
     vi.stubEnv('NEXT_RUNTIME', 'edge');
     vi.resetModules();
     const consoleSpy = vi.spyOn(console, 'log').mockImplementation(() => undefined);
-    const { log } = await import('@/lib/log');
+    const { log } = await import('@/lib/log/log');
     log.warn('edge warn', { requestId: 'rid-warn' });
     expect(consoleSpy).toHaveBeenCalledOnce();
     const emitted = JSON.parse(String(consoleSpy.mock.calls[0]?.[0])) as Record<string, unknown>;
@@ -63,7 +63,7 @@ describe('lib/log.ts foundation', () => {
     vi.stubEnv('NEXT_RUNTIME', 'edge');
     vi.resetModules();
     const consoleSpy = vi.spyOn(console, 'log').mockImplementation(() => undefined);
-    const { log } = await import('@/lib/log');
+    const { log } = await import('@/lib/log/log');
     log.error('edge error', { requestId: 'rid-err' });
     expect(consoleSpy).toHaveBeenCalledOnce();
     const emitted = JSON.parse(String(consoleSpy.mock.calls[0]?.[0])) as Record<string, unknown>;
@@ -88,15 +88,15 @@ describe('route integration: structured logging through the facade', () => {
     resendSendMock.mockReset();
     vi.stubEnv('RESEND_API_KEY', 'fake-key-for-tests');
 
-    vi.doMock('@/lib/log', () => ({
+    vi.doMock('@/lib/log/log', () => ({
       log: { info: logInfoMock, warn: vi.fn(), error: logErrorMock, debug: vi.fn() },
     }));
-    vi.doMock('@/lib/redis', () => ({ getRedis: vi.fn(() => ({ set: redisSetMock })) }));
+    vi.doMock('@/lib/redis/redis', () => ({ getRedis: vi.fn(() => ({ set: redisSetMock })) }));
     vi.doMock('@/lib/server/client-ip', () => ({ getClientIp: vi.fn(() => '127.0.0.1') }));
-    vi.doMock('@/lib/rate-limit', () => ({
+    vi.doMock('@/lib/rate-limit/rate-limit', () => ({
       getContactLimit: vi.fn(() => ({ limit: vi.fn(async () => ({ success: true })) })),
     }));
-    vi.doMock('@/lib/ip-hash', () => ({
+    vi.doMock('@/lib/server/ip-hash', () => ({
       hashIp: vi.fn(async () => 'hashed-ip-test'),
     }));
     vi.doMock('resend', () => ({
@@ -107,11 +107,11 @@ describe('route integration: structured logging through the facade', () => {
   });
 
   afterEach(() => {
-    vi.doUnmock('@/lib/log');
-    vi.doUnmock('@/lib/rate-limit');
+    vi.doUnmock('@/lib/log/log');
+    vi.doUnmock('@/lib/rate-limit/rate-limit');
     vi.doUnmock('@/lib/server/client-ip');
-    vi.doUnmock('@/lib/redis');
-    vi.doUnmock('@/lib/ip-hash');
+    vi.doUnmock('@/lib/redis/redis');
+    vi.doUnmock('@/lib/server/ip-hash');
     vi.doUnmock('resend');
   });
 

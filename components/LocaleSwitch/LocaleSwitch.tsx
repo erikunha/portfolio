@@ -1,7 +1,7 @@
 import type { ComponentPropsWithoutRef } from 'react';
 import type { SiteLocale } from '@/content/site-locale';
 import { Button, type ButtonSize } from '@/design-system';
-import { joinClassNames } from '@/lib/join-class-names';
+import { joinClassNames } from '@/lib/class-names/join-class-names';
 
 type LocaleSwitchProps = Omit<ComponentPropsWithoutRef<'nav'>, 'children' | 'aria-label'> & {
   label: string;

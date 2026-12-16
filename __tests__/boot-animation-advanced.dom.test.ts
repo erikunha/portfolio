@@ -4,7 +4,7 @@ import {
   type BootCtrl,
   buildDesktopOnFirstLoop,
   runBoot,
-} from '@/lib/boot-animation';
+} from '@/lib/motion/boot-animation';
 
 const cls: BootClasses = {
   bootOk: 'ok',

@@ -2,7 +2,7 @@ import { EXTERNAL_LINK_PROPS } from '@/components/ExternalLink';
 import { readingViews } from '@/content/reading-views';
 import type { SiteLocale } from '@/content/site-locale';
 import { Button } from '@/design-system';
-import { cn } from '@/lib/cn';
+import { cn } from '@/lib/class-names/cn';
 
 export function ReadingActions({
   locale,

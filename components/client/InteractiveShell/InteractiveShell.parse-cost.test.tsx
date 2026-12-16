@@ -13,10 +13,12 @@ import { InteractiveShell } from './InteractiveShell';
 
 const parseCalls = vi.hoisted(() => ({ count: 0 }));
 
-vi.mock('@/lib/use-breakpoint.client', () => ({ useBreakpoint: () => ({ isMobile: false }) }));
-vi.mock('@/lib/motion', () => ({ readMotion: () => false }));
-vi.mock('@/lib/stream-protocol', async (importOriginal) => {
-  const actual = await importOriginal<typeof import('@/lib/stream-protocol')>();
+vi.mock('@/lib/hooks/use-breakpoint.client', () => ({
+  useBreakpoint: () => ({ isMobile: false }),
+}));
+vi.mock('@/lib/motion/motion', () => ({ readMotion: () => false }));
+vi.mock('@/lib/http/stream-protocol', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('@/lib/http/stream-protocol')>();
   return {
     ...actual,
     parseStreamChunk: (accumulated: string) => {

@@ -51,7 +51,7 @@ vi.mock('@upstash/redis', async (importOriginal) => {
   }
   return { ...actual, Redis: RecordingRedis };
 });
-vi.mock('@/lib/log', async () => (await import('../helpers/ask-route')).logModule());
+vi.mock('@/lib/log/log', async () => (await import('../helpers/ask-route')).logModule());
 
 type StreamArgs = { messages: Array<{ role: string; content: string }> };
 
@@ -157,7 +157,7 @@ describe('pnpm ask:eval harness without Redis', () => {
     const broken = result.items.find((i) => i.errored);
     expect(broken?.id).toBe(BROKEN_STREAM_QUESTION?.id);
     expect(broken?.answer).toContain(askErrors.en.interrupted);
-    const { log } = await import('@/lib/log');
+    const { log } = await import('@/lib/log/log');
     expect(
       vi.mocked(log.error),
       'the upstream cause stays in the server log for the operator',

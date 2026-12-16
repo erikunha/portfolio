@@ -8,7 +8,7 @@ import { RoleTyper } from './RoleTyper';
 
 const ROLE = 'Senior';
 
-vi.mock('@/lib/motion', () => ({
+vi.mock('@/lib/motion/motion', () => ({
   readMotion: vi.fn(() => true),
 }));
 

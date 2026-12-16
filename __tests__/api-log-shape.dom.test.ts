@@ -14,25 +14,27 @@ describe('/api/log endpoint', () => {
     dailyLimitMock.mockResolvedValue({ success: true });
     ipDailyLimitMock.mockReset();
     ipDailyLimitMock.mockResolvedValue({ success: true });
-    vi.doMock('@/lib/redis', () => ({ getRedis: vi.fn(() => logRedis({ set: redisSetMock })) }));
+    vi.doMock('@/lib/redis/redis', () => ({
+      getRedis: vi.fn(() => logRedis({ set: redisSetMock })),
+    }));
     vi.doMock('@/lib/server/client-ip', () => ({ getClientIp: vi.fn(() => '127.0.0.1') }));
-    vi.doMock('@/lib/rate-limit', () => ({
+    vi.doMock('@/lib/rate-limit/rate-limit', () => ({
       getErrorLogLimit: vi.fn(() => ({ limit: vi.fn(async () => ({ success: true })) })),
       getErrorLogDailyLimit: vi.fn(() => ({ limit: dailyLimitMock })),
       getErrorLogIpDailyLimit: vi.fn(() => ({ limit: ipDailyLimitMock })),
     }));
-    vi.doMock('@/lib/ip-hash', () => ({ hashIp: vi.fn(async () => 'hashed-ip-test') }));
-    vi.doMock('@/lib/log', () => ({
+    vi.doMock('@/lib/server/ip-hash', () => ({ hashIp: vi.fn(async () => 'hashed-ip-test') }));
+    vi.doMock('@/lib/log/log', () => ({
       log: { info: vi.fn(), error: vi.fn(), warn: vi.fn(), debug: vi.fn() },
     }));
   });
 
   afterEach(() => {
-    vi.doUnmock('@/lib/rate-limit');
+    vi.doUnmock('@/lib/rate-limit/rate-limit');
     vi.doUnmock('@/lib/server/client-ip');
-    vi.doUnmock('@/lib/redis');
-    vi.doUnmock('@/lib/ip-hash');
-    vi.doUnmock('@/lib/log');
+    vi.doUnmock('@/lib/redis/redis');
+    vi.doUnmock('@/lib/server/ip-hash');
+    vi.doUnmock('@/lib/log/log');
   });
 
   function makeRequest(body: Record<string, unknown>): NextRequest {
@@ -155,7 +157,7 @@ describe('lib/ip-hash', () => {
   });
 
   it('hashIp returns a stable 16-char hex digest, distinct per IP', async () => {
-    const { hashIp } = await import('@/lib/ip-hash');
+    const { hashIp } = await import('@/lib/server/ip-hash');
     const a1 = await hashIp('203.0.113.7');
     const a2 = await hashIp('203.0.113.7');
     const b = await hashIp('198.51.100.1');
@@ -167,10 +169,10 @@ describe('lib/ip-hash', () => {
 });
 
 describe('client error bridge', () => {
-  let bridge: typeof import('@/lib/error-bridge.client');
+  let bridge: typeof import('@/lib/errors/error-bridge.client');
 
   beforeAll(async () => {
-    bridge = await import('@/lib/error-bridge.client');
+    bridge = await import('@/lib/errors/error-bridge.client');
   });
 
   afterEach(() => {

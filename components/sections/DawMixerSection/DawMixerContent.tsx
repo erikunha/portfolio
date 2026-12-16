@@ -9,8 +9,8 @@ import {
 } from '@/content/daw-mixer';
 import type { DawMixer, DawMixerChannel } from '@/content/schemas';
 import type { SiteLocale } from '@/content/site-locale';
-import { cn } from '@/lib/cn';
-import { MeterSegment, meterSegmentState } from '@/lib/meter';
+import { cn } from '@/lib/class-names/cn';
+import { MeterSegment, meterSegmentState } from '@/lib/format/meter';
 import { DawMixerDesktop } from './DawMixerDesktop';
 import { FaderBar, ParsedText, SessionSummary, StrengthDots } from './DawMixerShared';
 

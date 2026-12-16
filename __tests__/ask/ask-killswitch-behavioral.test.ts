@@ -20,7 +20,7 @@ vi.mock('ai', () => ({
 vi.mock('@/lib/server/client-ip', async () =>
   (await import('../helpers/ask-route')).clientIpModule(),
 );
-vi.mock('@/lib/rate-limit', async () =>
+vi.mock('@/lib/rate-limit/rate-limit', async () =>
   (await import('../helpers/ask-route')).rateLimitModule({
     getAskLimit: vi.fn(() => ({ limit: rateLimitMock })),
   }),
@@ -34,9 +34,9 @@ vi.mock('@/lib/ask/interaction-log', async () =>
   (await import('../helpers/ask-route')).askLogModule(persistMock),
 );
 
-vi.mock('@/lib/ip-hash', async () => (await import('../helpers/ask-route')).ipHashModule());
+vi.mock('@/lib/server/ip-hash', async () => (await import('../helpers/ask-route')).ipHashModule());
 
-vi.mock('@/lib/log', async () => (await import('../helpers/ask-route')).logModule());
+vi.mock('@/lib/log/log', async () => (await import('../helpers/ask-route')).logModule());
 
 function makeRequest(question = 'Who is Erik?'): NextRequest {
   return askRequest({ question });
@@ -130,7 +130,7 @@ describe('/api/ask kill switch: behavioral (PR 7, replaces source-grep)', () => 
   });
 
   it('rejects with 503 and one warning on a value that is neither on nor off', async () => {
-    const { log } = await import('@/lib/log');
+    const { log } = await import('@/lib/log/log');
     for (const value of ['maybe', 'flase', 'yes', 'enabled']) {
       vi.stubEnv('ASK_ENABLED', value);
       vi.mocked(log.warn).mockClear();

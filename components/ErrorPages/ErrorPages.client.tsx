@@ -4,9 +4,9 @@ import { useEffect, useState } from 'react';
 import { PageMain } from '@/components/PageMain';
 import type { ErrorsContent } from '@/content/schemas';
 import { Button } from '@/design-system';
-import { recoverFromChunkLoadError } from '@/lib/chunk-load-recovery.client';
-import { reportClientError } from '@/lib/report-client-error.client';
-import { COPY_STATUS, useCopyFeedback } from '@/lib/use-copy-feedback.client';
+import { recoverFromChunkLoadError } from '@/lib/errors/chunk-load-recovery.client';
+import { reportClientError } from '@/lib/errors/report-client-error.client';
+import { COPY_STATUS, useCopyFeedback } from '@/lib/hooks/use-copy-feedback.client';
 import { ErrorHeading } from './ErrorHeading.client';
 import { ERROR_MAIN_CLASS } from './error-main';
 

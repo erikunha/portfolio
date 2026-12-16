@@ -4,7 +4,7 @@ import { flushMicrotasks, type MountedClient, mountClient } from '@/__tests__/he
 import { shellStates, shellUi } from '@/content/shell-ui';
 import { SITE_LOCALE } from '@/content/site-locale';
 import { FORGET_OUTCOME, type ForgetResult } from '@/lib/ask/forget-request.client';
-import { MS_PER_SECOND } from '@/lib/time';
+import { MS_PER_SECOND } from '@/lib/time/time';
 import {
   FALLBACK_WAIT_SECONDS,
   isErrorView,

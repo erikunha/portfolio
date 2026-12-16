@@ -36,14 +36,16 @@ vi.mock('@/lib/ask/model', () => ({ ASK_MODEL: stalledAfterFirstChunk() }));
 vi.mock('@/lib/server/client-ip', async () =>
   (await import('../helpers/ask-route')).clientIpModule(),
 );
-vi.mock('@/lib/rate-limit', async () => (await import('../helpers/ask-route')).rateLimitModule());
+vi.mock('@/lib/rate-limit/rate-limit', async () =>
+  (await import('../helpers/ask-route')).rateLimitModule(),
+);
 vi.mock('@/lib/ask/budget', async () => (await import('../helpers/ask-route')).budgetModule());
 vi.mock('@/lib/ask/dedup', async () => (await import('../helpers/ask-route')).dedupModule());
 vi.mock('@/lib/ask/interaction-log', async () =>
   (await import('../helpers/ask-route')).askLogModule(persistMock),
 );
-vi.mock('@/lib/ip-hash', async () => (await import('../helpers/ask-route')).ipHashModule());
-vi.mock('@/lib/log', async () => (await import('../helpers/ask-route')).logModule());
+vi.mock('@/lib/server/ip-hash', async () => (await import('../helpers/ask-route')).ipHashModule());
+vi.mock('@/lib/log/log', async () => (await import('../helpers/ask-route')).logModule());
 
 describe('a stalled upstream with the real AI SDK', () => {
   beforeEach(() => {
@@ -78,7 +80,7 @@ describe('a stalled upstream with the real AI SDK', () => {
   it('still ends the visitor stream with the interrupted copy and an errored log row', async () => {
     vi.useFakeTimers();
     const { POST } = await import('@/app/api/ask/route');
-    const { STREAM_ERR_SENTINEL } = await import('@/lib/stream-protocol');
+    const { STREAM_ERR_SENTINEL } = await import('@/lib/http/stream-protocol');
     const res = await POST(askRequest({ question: 'Who is Erik?' }));
 
     const reader = res.body?.getReader();

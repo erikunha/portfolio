@@ -1,7 +1,7 @@
 import 'server-only';
 
-import { getRedis } from '@/lib/redis';
-import { utcDay } from '@/lib/time';
+import { getRedis } from '@/lib/redis/redis';
+import { utcDay } from '@/lib/time/time';
 
 const COUNTER_TTL_DAYS = 32;
 export const MONTH_TTL_S = COUNTER_TTL_DAYS * 24 * 60 * 60;

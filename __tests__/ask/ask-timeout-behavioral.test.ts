@@ -12,7 +12,9 @@ vi.mock('ai', () => ({
 vi.mock('@/lib/server/client-ip', async () =>
   (await import('../helpers/ask-route')).clientIpModule(),
 );
-vi.mock('@/lib/rate-limit', async () => (await import('../helpers/ask-route')).rateLimitModule());
+vi.mock('@/lib/rate-limit/rate-limit', async () =>
+  (await import('../helpers/ask-route')).rateLimitModule(),
+);
 vi.mock('@/lib/ask/budget', async () => (await import('../helpers/ask-route')).budgetModule());
 vi.mock('@/lib/ask/dedup', async () => (await import('../helpers/ask-route')).dedupModule());
 
@@ -20,9 +22,9 @@ vi.mock('@/lib/ask/interaction-log', async () =>
   (await import('../helpers/ask-route')).askLogModule(),
 );
 
-vi.mock('@/lib/ip-hash', async () => (await import('../helpers/ask-route')).ipHashModule());
+vi.mock('@/lib/server/ip-hash', async () => (await import('../helpers/ask-route')).ipHashModule());
 
-vi.mock('@/lib/log', async () => (await import('../helpers/ask-route')).logModule());
+vi.mock('@/lib/log/log', async () => (await import('../helpers/ask-route')).logModule());
 
 function makeFailingResult(message: string) {
   const err = new Error(message);
@@ -92,7 +94,7 @@ describe('/api/ask behavioral: stream-initiation failure handling', () => {
     expect(res.status).toBe(200);
 
     const body = await readBody(res);
-    const { STREAM_ERR_SENTINEL } = await import('@/lib/stream-protocol');
+    const { STREAM_ERR_SENTINEL } = await import('@/lib/http/stream-protocol');
     const { askErrors } = await import('@/content/ask-errors');
     expect(body.startsWith(STREAM_ERR_SENTINEL)).toBe(true);
     expect(body, 'a raw upstream message must never reach the visitor').not.toContain('timed out');
@@ -109,8 +111,8 @@ describe('/api/ask behavioral: stream-initiation failure handling', () => {
       mockStreamText.mockReturnValueOnce(makeFailingResult(cause));
 
       const { POST } = await import('@/app/api/ask/route');
-      const { log } = await import('@/lib/log');
-      const { STREAM_ERR_SENTINEL } = await import('@/lib/stream-protocol');
+      const { log } = await import('@/lib/log/log');
+      const { STREAM_ERR_SENTINEL } = await import('@/lib/http/stream-protocol');
 
       const res = await POST(
         askRequest({ question: 'Who is Erik?', locale }, { headers: { 'x-site-locale': locale } }),
@@ -145,7 +147,7 @@ describe('/api/ask behavioral: mid-stream timeout watchdog', () => {
 
     vi.useFakeTimers();
     const { POST } = await import('@/app/api/ask/route');
-    const { STREAM_ERR_SENTINEL } = await import('@/lib/stream-protocol');
+    const { STREAM_ERR_SENTINEL } = await import('@/lib/http/stream-protocol');
 
     const res = await POST(makeRequest('Who is Erik?'));
     expect(res.status).toBe(200);

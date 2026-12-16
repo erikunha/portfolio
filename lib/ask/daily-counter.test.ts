@@ -1,7 +1,9 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { sharedFakeRedis as redis } from '@/tests/support/fake-redis';
 
-vi.mock('@/lib/redis', async () => (await import('@/tests/support/fake-redis')).fakeRedisModule());
+vi.mock('@/lib/redis/redis', async () =>
+  (await import('@/tests/support/fake-redis')).fakeRedisModule(),
+);
 
 describe('incrementDailyCounter', () => {
   beforeEach(async () => {

@@ -34,7 +34,7 @@ vi.mock('@upstash/ratelimit', () => {
   return { Ratelimit };
 });
 
-vi.mock('@/lib/log', async () => (await import('./helpers/modules')).logModule());
+vi.mock('@/lib/log/log', async () => (await import('./helpers/modules')).logModule());
 
 describe('getClientIp: header precedence', () => {
   beforeEach(() => {
@@ -78,7 +78,7 @@ describe('getRedis: singleton', () => {
   });
 
   it('returns the same Redis instance on repeated calls within a module lifecycle', async () => {
-    const { getRedis } = await import('@/lib/redis');
+    const { getRedis } = await import('@/lib/redis/redis');
     const a = getRedis();
     const b = getRedis();
     expect(a).toBe(b);
@@ -92,7 +92,7 @@ describe('rate-limit factory getters: configured correctly', () => {
 
   it('getAskLimit configures slidingWindow(8, "1 h")', async () => {
     const { Ratelimit } = await import('@upstash/ratelimit');
-    const { getAskLimit } = await import('@/lib/rate-limit');
+    const { getAskLimit } = await import('@/lib/rate-limit/rate-limit');
     getAskLimit();
     expect(
       (Ratelimit as unknown as { slidingWindow: ReturnType<typeof vi.fn> }).slidingWindow,
@@ -101,7 +101,7 @@ describe('rate-limit factory getters: configured correctly', () => {
 
   it('getLighthouseLimit configures slidingWindow(30, "1 m")', async () => {
     const { Ratelimit } = await import('@upstash/ratelimit');
-    const { getLighthouseLimit } = await import('@/lib/rate-limit');
+    const { getLighthouseLimit } = await import('@/lib/rate-limit/rate-limit');
     getLighthouseLimit();
     expect(
       (Ratelimit as unknown as { slidingWindow: ReturnType<typeof vi.fn> }).slidingWindow,
@@ -110,7 +110,7 @@ describe('rate-limit factory getters: configured correctly', () => {
 
   it('getErrorLogDailyLimit configures fixedWindow(500, "1 d")', async () => {
     const { Ratelimit } = await import('@upstash/ratelimit');
-    const { getErrorLogDailyLimit } = await import('@/lib/rate-limit');
+    const { getErrorLogDailyLimit } = await import('@/lib/rate-limit/rate-limit');
     getErrorLogDailyLimit();
     expect(
       (Ratelimit as unknown as { fixedWindow: ReturnType<typeof vi.fn> }).fixedWindow,
@@ -119,7 +119,7 @@ describe('rate-limit factory getters: configured correctly', () => {
 
   it('getContactLimit configures slidingWindow(3, "10 m")', async () => {
     const { Ratelimit } = await import('@upstash/ratelimit');
-    const { getContactLimit } = await import('@/lib/rate-limit');
+    const { getContactLimit } = await import('@/lib/rate-limit/rate-limit');
     getContactLimit();
     expect(
       (Ratelimit as unknown as { slidingWindow: ReturnType<typeof vi.fn> }).slidingWindow,
@@ -128,8 +128,8 @@ describe('rate-limit factory getters: configured correctly', () => {
 
   it('getForgetLimit admits one full session id list per hour', async () => {
     const { Ratelimit } = await import('@upstash/ratelimit');
-    const { REQUEST_REF_LIMITS } = await import('@/lib/request-refs.client');
-    const { getForgetLimit } = await import('@/lib/rate-limit');
+    const { REQUEST_REF_LIMITS } = await import('@/lib/state/request-refs.client');
+    const { getForgetLimit } = await import('@/lib/rate-limit/rate-limit');
     getForgetLimit();
     const slidingWindow = (Ratelimit as unknown as { slidingWindow: ReturnType<typeof vi.fn> })
       .slidingWindow;
@@ -142,7 +142,7 @@ describe('rate-limit factory getters: configured correctly', () => {
   });
 
   it('getAskLimit returns the same Ratelimit instance on repeated calls', async () => {
-    const { getAskLimit } = await import('@/lib/rate-limit');
+    const { getAskLimit } = await import('@/lib/rate-limit/rate-limit');
     const a = getAskLimit();
     const b = getAskLimit();
     expect(a).toBe(b);

@@ -1,4 +1,4 @@
-import { readdirSync, readFileSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { isMain } from '../lib/is-main';
 import { listFiles } from '../lib/walk';
@@ -10,13 +10,14 @@ const CSS_ID_PATTERN = /#(sec-[a-z0-9-]+)/g;
 const TSX_EXTENSION = '.tsx';
 const TEST_MARKER = '.test.';
 const CSS_EXTENSION = '.css';
-const SECTIONS_DIR = 'components/sections';
+const SECTIONS_DIRS = ['components/sections', 'features'];
 const CSS_DIR = 'app/css';
-const LIVE_SCAN_DIRS = ['components', 'app'];
+const LIVE_SCAN_DIRS = ['components', 'features', 'app'];
 const FAILURE_EXIT_CODE = 1;
 const TAG = '[check-section-order]';
 
 export function collectTsx(dir: string): string[] {
+  if (!existsSync(dir)) return [];
   return listFiles(dir, {
     include: (name) => name.endsWith(TSX_EXTENSION) && !name.includes(TEST_MARKER),
   }).map((rel) => join(dir, rel));
@@ -67,8 +68,8 @@ function collectSourceIds(root: string, dirs: string[]): string[] {
 function main(): void {
   const root = process.cwd();
 
-  const sectionSources = collectTsx(resolve(root, SECTIONS_DIR)).map((file) =>
-    readFileSync(file, 'utf8'),
+  const sectionSources = SECTIONS_DIRS.flatMap((dir) => collectTsx(resolve(root, dir))).map(
+    (file) => readFileSync(file, 'utf8'),
   );
 
   const renderedIds = collectRenderedSectionIds(sectionSources);
@@ -88,7 +89,7 @@ function main(): void {
       console.error(`  - ${id}`);
     }
     console.error(
-      '\nFix: delete the order declaration. Keyboard and screen reader order follows the DOM order, so a section placed elsewhere on screen breaks WCAG 2.4.3. Reorder the sections in components/SiteHome.tsx instead.',
+      '\nFix: delete the order declaration. Keyboard and screen reader order follows the DOM order, so a section placed elsewhere on screen breaks WCAG 2.4.3. Reorder the sections in app/_composition/SiteHome.tsx instead.',
     );
     process.exit(FAILURE_EXIT_CODE);
   }

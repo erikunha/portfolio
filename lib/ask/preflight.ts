@@ -8,19 +8,23 @@ import { ASK_MAX_OUTPUT_TOKENS, ASK_MAX_QUESTION_CHARS } from '@/lib/ask/limits'
 import { type AskRefusalStatus, countAskRefusal } from '@/lib/ask/refusal-count';
 import { PROMPT_VERSION } from '@/lib/ask/system-prompt';
 import { env } from '@/lib/env';
-import { HTTP_STATUS } from '@/lib/http-status';
-import { log } from '@/lib/log';
-import { describeError } from '@/lib/log-error';
-import { getAskLimit } from '@/lib/rate-limit';
-import { isRedisNotConfigured } from '@/lib/redis';
-import { noteRedisSkipped } from '@/lib/redis-skip-notice';
+import { HTTP_STATUS } from '@/lib/http/http-status';
+import {
+  REQUEST_ID_HEADER,
+  RETRY_AFTER_HEADER,
+  retryAfterSeconds,
+} from '@/lib/http/stream-protocol';
+import { log } from '@/lib/log/log';
+import { describeError } from '@/lib/log/log-error';
+import { getAskLimit } from '@/lib/rate-limit/rate-limit';
+import { isRedisNotConfigured } from '@/lib/redis/redis';
+import { noteRedisSkipped } from '@/lib/redis/redis-skip-notice';
 import { afterResponse } from '@/lib/server/after-response';
 import { isCrossSiteRequest } from '@/lib/server/fetch-metadata';
 import { clientRateLimitKey, type RateLimitIdentifier } from '@/lib/server/rate-limit-key';
 import { readBoundedBody } from '@/lib/server/read-body';
 import { localeFromRequest } from '@/lib/server/request-locale';
 import { err } from '@/lib/server/route';
-import { REQUEST_ID_HEADER, RETRY_AFTER_HEADER, retryAfterSeconds } from '@/lib/stream-protocol';
 
 const ON_KEYWORD = 'true';
 const OFF_KEYWORDS: ReadonlySet<string> = new Set(['false', '0', 'off', 'no', 'disabled']);

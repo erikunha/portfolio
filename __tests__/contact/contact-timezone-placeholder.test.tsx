@@ -1,6 +1,6 @@
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
-import { ContactSection } from '@/components/sections/ContactSection';
+import { ContactSection } from '@/features/contact/ui/ContactSection';
 
 function serverText(locale: 'en' | 'pt'): string {
   const host = document.createElement('div');

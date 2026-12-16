@@ -1,5 +1,5 @@
 import type { ComponentPropsWithoutRef, ReactNode } from 'react';
-import { cn } from '@/lib/cn';
+import { cn } from '@/lib/class-names/cn';
 
 export type KbdKeyProps = Omit<ComponentPropsWithoutRef<'kbd'>, 'children'> & {
   size?: 'sm' | 'md';

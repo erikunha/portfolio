@@ -21,7 +21,7 @@ import {
 } from '@/lib/ask/ask-fact-format';
 import { formatCredentialLine, formatEducationLine } from '@/lib/ask/education-format';
 import { formatEmploymentContext, formatEmploymentHighlights } from '@/lib/ask/employment-format';
-import { utcDay } from '@/lib/time';
+import { utcDay } from '@/lib/time/time';
 
 const CURRENT_ROLE_MARKER = 'current role';
 

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { ContactSchema } from '@/lib/contact/validation';
+import { ContactSchema } from '@/features/contact/model/validation';
 
 const valid = {
   name: 'Visitor',

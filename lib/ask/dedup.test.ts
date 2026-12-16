@@ -9,11 +9,11 @@ const logError = vi.hoisted(() => vi.fn());
 
 const logWarn = vi.hoisted(() => vi.fn());
 
-vi.mock('@/lib/redis', async (importOriginal) => ({
-  ...(await importOriginal<typeof import('@/lib/redis')>()),
+vi.mock('@/lib/redis/redis', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@/lib/redis/redis')>()),
   getRedis: () => ({ set, del }),
 }));
-vi.mock('@/lib/log', async () =>
+vi.mock('@/lib/log/log', async () =>
   (await import('@/__tests__/helpers/modules')).logModule({ error: logError, warn: logWarn }),
 );
 
@@ -83,7 +83,7 @@ describe('checkIdenticalQuestion without Redis configured', () => {
   });
 
   it('allows the question and logs a warn, never an error', async () => {
-    const { RedisNotConfiguredError } = await import('@/lib/redis');
+    const { RedisNotConfiguredError } = await import('@/lib/redis/redis');
     set.mockRejectedValue(new RedisNotConfiguredError());
     const { checkIdenticalQuestion } = await import('@/lib/ask/dedup');
     expect(await checkIdenticalQuestion(IP_HASH, QUESTION)).toEqual({ allowed: true });
@@ -102,7 +102,7 @@ describe('releaseIdenticalQuestion', () => {
   });
 
   it('logs a warn, never an error, when Redis is not configured', async () => {
-    const { RedisNotConfiguredError } = await import('@/lib/redis');
+    const { RedisNotConfiguredError } = await import('@/lib/redis/redis');
     del.mockRejectedValue(new RedisNotConfiguredError());
     const { releaseIdenticalQuestion } = await import('@/lib/ask/dedup');
     await releaseIdenticalQuestion(IP_HASH, QUESTION);

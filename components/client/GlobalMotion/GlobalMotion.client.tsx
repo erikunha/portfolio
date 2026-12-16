@@ -6,7 +6,7 @@ import {
   RAIN_DESKTOP_PROFILE,
   RAIN_MOBILE_PROFILE,
 } from '@/components/responsive/MatrixRain/rain-tokens';
-import { useBreakpoint } from '@/lib/use-breakpoint.client';
+import { useBreakpoint } from '@/lib/hooks/use-breakpoint.client';
 import { TypeReveal } from '../TypeReveal';
 
 export function GlobalMotion() {

@@ -7,7 +7,7 @@ const LCP_SELECTOR = 'div.hero > h1';
 
 const mockGet = vi.fn();
 const mockSet = vi.fn();
-vi.mock('@/lib/redis', () => ({
+vi.mock('@/lib/redis/redis', () => ({
   getRedis: () => ({ get: mockGet, set: mockSet, del: vi.fn(), pipeline: vi.fn() }),
 }));
 vi.mock('next/cache', () => ({ revalidateTag: vi.fn() }));
@@ -73,7 +73,7 @@ function metricsWrite(key: string) {
 describe('PSI metric breakdown: storage', () => {
   it('writes the five metrics and the LCP selector to lh:metrics:<strategy> on refresh', async () => {
     setupFetch(FULL_AUDITS);
-    const { refreshScores, LIGHTHOUSE_TTL_S } = await import('@/lib/lighthouse-scores');
+    const { refreshScores, LIGHTHOUSE_TTL_S } = await import('@/lib/measured/lighthouse-scores');
     await refreshScores('desktop');
     const call = metricsWrite(METRICS_KEY_DESKTOP);
     expect(call?.[1]).toEqual({
@@ -90,7 +90,7 @@ describe('PSI metric breakdown: storage', () => {
 
   it('keys the breakdown per strategy', async () => {
     setupFetch(FULL_AUDITS);
-    const { refreshScores } = await import('@/lib/lighthouse-scores');
+    const { refreshScores } = await import('@/lib/measured/lighthouse-scores');
     await refreshScores('mobile');
     expect(metricsWrite(METRICS_KEY_MOBILE)).toBeDefined();
     expect(metricsWrite(METRICS_KEY_DESKTOP)).toBeUndefined();
@@ -103,7 +103,7 @@ describe('PSI metric breakdown: storage', () => {
       'cumulative-layout-shift': { numericValue: 0.1 },
       'lcp-breakdown-insight': { details: { type: 'list', items: [] } },
     });
-    const { refreshScores } = await import('@/lib/lighthouse-scores');
+    const { refreshScores } = await import('@/lib/measured/lighthouse-scores');
     const result = await refreshScores('desktop');
     expect(result.performance).toBe(90);
     expect(metricsWrite(METRICS_KEY_DESKTOP)?.[1]).toEqual({
@@ -123,21 +123,21 @@ describe('PSI metric breakdown: storage', () => {
       if (key === METRICS_KEY_DESKTOP) throw new Error('metrics write failed');
       return 'OK';
     });
-    const { refreshScores } = await import('@/lib/lighthouse-scores');
+    const { refreshScores } = await import('@/lib/measured/lighthouse-scores');
     await expect(refreshScores('desktop')).resolves.toMatchObject({ performance: 90 });
   });
 
   it('writes no metrics key when the PSI read fails', async () => {
     process.env.PSI_API_KEY = 'test-key';
     mockFetch.mockResolvedValue({ ok: false, status: 400, text: async () => 'bad' });
-    const { refreshScores } = await import('@/lib/lighthouse-scores');
+    const { refreshScores } = await import('@/lib/measured/lighthouse-scores');
     await expect(refreshScores('desktop')).rejects.toThrow();
     expect(metricsWrite(METRICS_KEY_DESKTOP)).toBeUndefined();
   });
 
   it('keeps the score keys and score values unchanged', async () => {
     setupFetch(FULL_AUDITS);
-    const { refreshScores } = await import('@/lib/lighthouse-scores');
+    const { refreshScores } = await import('@/lib/measured/lighthouse-scores');
     await refreshScores('desktop');
     const keys = mockSet.mock.calls.map((c) => c[0]);
     expect(keys).toContain('lh:scores:desktop');

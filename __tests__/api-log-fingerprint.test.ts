@@ -1,7 +1,7 @@
 import { NextRequest } from 'next/server';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { logRedis } from '@/__tests__/helpers/log-redis';
-import { errorFingerprint } from '@/lib/error-fingerprint';
+import { errorFingerprint } from '@/lib/errors/error-fingerprint';
 
 const RELEASE = 'abc1234';
 const WEEK_SECONDS = 604_800;
@@ -34,17 +34,17 @@ describe('/api/log fingerprint dedupe', () => {
     expire.mockReturnValue(tx);
     exec.mockResolvedValue([1, 1]);
     multi.mockReturnValue(tx);
-    vi.doMock('@/lib/redis', () => ({
+    vi.doMock('@/lib/redis/redis', () => ({
       getRedis: () => logRedis({ set, counter: { incr, expire, exec }, multi }),
     }));
     vi.doMock('@/lib/server/client-ip', () => ({ getClientIp: () => '127.0.0.1' }));
-    vi.doMock('@/lib/rate-limit', () => ({
+    vi.doMock('@/lib/rate-limit/rate-limit', () => ({
       getErrorLogLimit: () => ({ limit: async () => ({ success: true }) }),
       getErrorLogDailyLimit: () => ({ limit: async () => ({ success: true }) }),
       getErrorLogIpDailyLimit: () => ({ limit: async () => ({ success: true }) }),
     }));
-    vi.doMock('@/lib/ip-hash', () => ({ hashIp: async () => 'hashed-ip-test' }));
-    vi.doMock('@/lib/log', () => ({
+    vi.doMock('@/lib/server/ip-hash', () => ({ hashIp: async () => 'hashed-ip-test' }));
+    vi.doMock('@/lib/log/log', () => ({
       log: { info: vi.fn(), error: vi.fn(), warn: vi.fn(), debug: vi.fn() },
     }));
   });

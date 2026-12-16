@@ -19,7 +19,7 @@ const send = vi.fn(
   }),
 );
 
-vi.mock('@/lib/redis', () => ({
+vi.mock('@/lib/redis/redis', () => ({
   getRedis: () => ({
     sscan,
     mget: async (...keys: string[]) => keys.map((key) => store.get(key) ?? null),
@@ -27,7 +27,7 @@ vi.mock('@/lib/redis', () => ({
   }),
 }));
 vi.mock('resend', async () => (await import('@/__tests__/helpers/modules')).resendModule(send));
-vi.mock('@/lib/log', async () => ({
+vi.mock('@/lib/log/log', async () => ({
   log: { info: vi.fn(), error: vi.fn(), warn, debug: vi.fn() },
 }));
 

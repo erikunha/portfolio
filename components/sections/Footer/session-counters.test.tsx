@@ -1,7 +1,7 @@
 import { act, render } from '@testing-library/react';
 import { useRef } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { SHELL_COMMAND_EVENT } from '@/lib/events';
+import { SHELL_COMMAND_EVENT } from '@/lib/dom/events';
 import { useCommandCount, useScrollDepth, useSeenSections, useUptime } from './session-counters';
 
 const SECONDS_65 = 65_000;

@@ -1,6 +1,6 @@
 import { render } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { CHUNK_RECOVERY_STORAGE_KEY } from '@/lib/chunk-load-recovery.client';
+import { CHUNK_RECOVERY_STORAGE_KEY } from '@/lib/errors/chunk-load-recovery.client';
 import { useErrorReport } from './ErrorPages.client';
 
 vi.mock('next/navigation', () => ({ usePathname: () => '/' }));

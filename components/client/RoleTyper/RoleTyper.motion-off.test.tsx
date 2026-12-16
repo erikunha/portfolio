@@ -1,13 +1,13 @@
 import { act } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { mountClient } from '@/__tests__/helpers/render';
-import { MOTION_CHANGE_EVENT } from '@/lib/motion-change';
+import { MOTION_CHANGE_EVENT } from '@/lib/motion/motion-change';
 import { RoleTyper } from './RoleTyper';
 
 const ROLE = 'Senior';
 const TYPED_MS = 160;
 
-vi.mock('@/lib/motion', () => ({ readMotion: vi.fn(() => true) }));
+vi.mock('@/lib/motion/motion', () => ({ readMotion: vi.fn(() => true) }));
 
 function setMotion(on: boolean) {
   window.dispatchEvent(new CustomEvent(MOTION_CHANGE_EVENT, { detail: { on } }));

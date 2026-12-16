@@ -1,5 +1,5 @@
 import type { ComponentPropsWithoutRef } from 'react';
-import { joinClassNames } from '@/lib/join-class-names';
+import { joinClassNames } from '@/lib/class-names/join-class-names';
 
 export type WindowChromeProps = ComponentPropsWithoutRef<'div'> & {
   size?: number;

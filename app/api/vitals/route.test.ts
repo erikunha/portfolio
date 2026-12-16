@@ -31,20 +31,20 @@ function chain() {
 }
 
 const hasCredentials = vi.fn(() => true);
-vi.mock('@/lib/redis', () => ({
+vi.mock('@/lib/redis/redis', () => ({
   getRedis: vi.fn(() => ({ multi: chain })),
   hasRedisCredentials: () => hasCredentials(),
 }));
 vi.mock('@/lib/server/client-ip', () => ({ getClientIp: vi.fn(() => '203.0.113.7') }));
-vi.mock('@/lib/ip-hash', () => ({ hashIp: vi.fn(async () => 'hashed-ip') }));
-vi.mock('@/lib/rate-limit', async () =>
+vi.mock('@/lib/server/ip-hash', () => ({ hashIp: vi.fn(async () => 'hashed-ip') }));
+vi.mock('@/lib/rate-limit/rate-limit', async () =>
   (await import('@/__tests__/helpers/ask-route')).rateLimitModule({
     getVitalsLimit: vi.fn(() => ({ limit: minuteLimit })),
     getVitalsIpDailyLimit: vi.fn(() => ({ limit: ipDailyLimit })),
     getVitalsDailyLimit: vi.fn(() => ({ limit: dailyLimit })),
   }),
 );
-vi.mock('@/lib/log', () => ({
+vi.mock('@/lib/log/log', () => ({
   log: { info: vi.fn(), error: vi.fn(), warn: logWarn, debug: vi.fn() },
 }));
 

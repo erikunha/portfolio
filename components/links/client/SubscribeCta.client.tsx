@@ -3,7 +3,7 @@
 import { useState, useSyncExternalStore } from 'react';
 import { EXTERNAL_LINK_PROPS } from '@/components/ExternalLink';
 import { Button } from '@/design-system';
-import { longestCopy } from '@/lib/longest-copy';
+import { longestCopy } from '@/lib/format/longest-copy';
 import { IconYouTube } from '../LinkIcons';
 import { NewTabHint } from '../NewTabHint';
 

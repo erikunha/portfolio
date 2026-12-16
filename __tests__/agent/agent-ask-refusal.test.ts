@@ -5,7 +5,7 @@ import { InMemoryTransport, McpServer } from '@modelcontextprotocol/server';
 import { describe, expect, it, vi } from 'vitest';
 import { askErrors } from '@/content/ask-errors';
 import { registerAgentTools } from '@/lib/agent/mcp-tools';
-import { REFUSAL_PREFIX, STREAM_ERR_SENTINEL } from '@/lib/stream-protocol';
+import { REFUSAL_PREFIX, STREAM_ERR_SENTINEL } from '@/lib/http/stream-protocol';
 
 const REFUSAL_LINE = askErrors.en.refused;
 

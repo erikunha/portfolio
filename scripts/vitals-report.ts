@@ -1,6 +1,6 @@
 #!/usr/bin/env tsx
 
-import { getRedis, hasRedisCredentials } from '@/lib/redis';
+import { getRedis, hasRedisCredentials } from '@/lib/redis/redis';
 import { formatVitals, summarizeVitals } from '@/lib/vitals/aggregate';
 import { formatDayCounts, readDayCounts } from '@/lib/vitals/day-counts';
 import { parseReportArgs } from '@/lib/vitals/report-args';

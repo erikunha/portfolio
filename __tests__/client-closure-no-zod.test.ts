@@ -10,7 +10,7 @@ import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
 
-const SCAN_DIRS = ['app', 'components', 'lib', 'design-system', 'content'];
+const SCAN_DIRS = ['app', 'components', 'features', 'lib', 'design-system', 'content'];
 const SKIP_DIRS = new Set(['node_modules', '.next', '.git', '__tests__']);
 const SOURCE_FILE = /\.(ts|tsx)$/;
 const TEST_FILE = /\.(test|spec|e2e)\.(ts|tsx)$/;

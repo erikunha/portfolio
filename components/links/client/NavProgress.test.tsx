@@ -1,6 +1,6 @@
 import { act, render } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { MOTION_CHOICE, MOTION_STORAGE_KEY } from '@/lib/motion-change';
+import { MOTION_CHOICE, MOTION_STORAGE_KEY } from '@/lib/motion/motion-change';
 import { NavProgress } from './NavProgress.client';
 
 const RUN_MS = 300;

@@ -5,7 +5,7 @@ import { cacheLife } from 'next/cache';
 import { z } from 'zod';
 import { linksContent } from '@/content/links';
 import { env } from '@/lib/env';
-import { GOOGLE_API_KEY_HEADER } from '@/lib/google-api';
+import { GOOGLE_API_KEY_HEADER } from '@/lib/http/google-api';
 import {
   canonicalThumbnailUrl,
   type EnrichedVideo,
@@ -17,7 +17,7 @@ import {
   parseIsoDuration,
   parsePlaylistItems,
 } from '@/lib/links/youtube';
-import { log } from '@/lib/log';
+import { log } from '@/lib/log/log';
 
 export const HISTORY_LENGTH = 5;
 export const FEED_LIMIT = HISTORY_LENGTH + 1;

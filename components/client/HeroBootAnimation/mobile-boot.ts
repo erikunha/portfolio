@@ -1,6 +1,6 @@
-import type { BootCtrl } from '@/lib/boot-animation';
-import { type BootTiming, typeThenLoop } from '@/lib/boot-timing';
-import { createPauseControl } from '@/lib/typewriter';
+import type { BootCtrl } from '@/lib/motion/boot-animation';
+import { type BootTiming, typeThenLoop } from '@/lib/motion/boot-timing';
+import { createPauseControl } from '@/lib/motion/typewriter';
 
 export function runMobileBoot(
   cmdEl: HTMLSpanElement,

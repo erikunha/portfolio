@@ -12,11 +12,11 @@ vi.mock('@/lib/server/client-ip', () => ({
   getClientIp: vi.fn(() => '127.0.0.1'),
 }));
 
-vi.mock('@/lib/ip-hash', () => ({
+vi.mock('@/lib/server/ip-hash', () => ({
   hashIp: hashIpMock,
 }));
 
-vi.mock('@/lib/log', async () => (await import('./helpers/modules')).logModule());
+vi.mock('@/lib/log/log', async () => (await import('./helpers/modules')).logModule());
 
 function makeRequest(body: unknown): NextRequest {
   return new NextRequest('http://localhost/api/test', {

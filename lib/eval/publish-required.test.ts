@@ -3,8 +3,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 const { mockSet } = vi.hoisted(() => ({ mockSet: vi.fn(async () => 'OK') }));
 
-vi.mock('@/lib/redis', async (importOriginal) => {
-  const original = await importOriginal<typeof import('@/lib/redis')>();
+vi.mock('@/lib/redis/redis', async (importOriginal) => {
+  const original = await importOriginal<typeof import('@/lib/redis/redis')>();
   return {
     hasRedisCredentials: original.hasRedisCredentials,
     REDIS_ENV_PAIRS: original.REDIS_ENV_PAIRS,

@@ -4,11 +4,11 @@ import { parseConversationId } from '@/lib/ask/conversation-id';
 import type { AskFailureReason } from '@/lib/ask/failure-reason';
 import { redactPii } from '@/lib/ask/redact-pii';
 import type { AskInteractionStatus, PostHocVerdict } from '@/lib/ask/types';
-import { log } from '@/lib/log';
-import { describeError } from '@/lib/log-error';
-import { getRedis, isRedisNotConfigured } from '@/lib/redis';
-import { noteRedisSkipped } from '@/lib/redis-skip-notice';
-import { utcDay } from '@/lib/time';
+import { log } from '@/lib/log/log';
+import { describeError } from '@/lib/log/log-error';
+import { getRedis, isRedisNotConfigured } from '@/lib/redis/redis';
+import { noteRedisSkipped } from '@/lib/redis/redis-skip-notice';
+import { utcDay } from '@/lib/time/time';
 
 const SECONDS_PER_DAY = 24 * 60 * 60;
 const MS_PER_DAY = SECONDS_PER_DAY * 1000;

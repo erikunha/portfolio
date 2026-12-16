@@ -87,17 +87,17 @@ describe('forget then persist for the same request', () => {
     strings.clear();
     sets.clear();
     vi.doMock('server-only', () => ({}));
-    vi.doMock('@/lib/redis', () => ({ getRedis: vi.fn(() => store) }));
+    vi.doMock('@/lib/redis/redis', () => ({ getRedis: vi.fn(() => store) }));
     vi.doMock('@/lib/server/client-ip', () => ({ getClientIp: vi.fn(() => '127.0.0.1') }));
-    vi.doMock('@/lib/rate-limit', () => ({
+    vi.doMock('@/lib/rate-limit/rate-limit', () => ({
       getForgetLimit: vi.fn(() => ({ limit: vi.fn(async () => ({ success: true })) })),
     }));
-    vi.doMock('@/lib/contact/outbox', () => ({
+    vi.doMock('@/features/contact/server/outbox', () => ({
       contactMessageKey: (id: string) => `contact:msg:${id}`,
       removePendingContact: vi.fn(async () => undefined),
     }));
-    vi.doMock('@/lib/ip-hash', () => ({ hashIp: vi.fn(async () => 'hashed-ip-test') }));
-    vi.doMock('@/lib/log', () => ({
+    vi.doMock('@/lib/server/ip-hash', () => ({ hashIp: vi.fn(async () => 'hashed-ip-test') }));
+    vi.doMock('@/lib/log/log', () => ({
       log: { info: vi.fn(), error: vi.fn(), warn: vi.fn(), debug: vi.fn() },
     }));
   });

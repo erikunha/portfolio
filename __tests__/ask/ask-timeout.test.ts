@@ -25,7 +25,7 @@ function makeOkResult(text = 'ok') {
   };
 }
 
-vi.mock('@/lib/redis', () => ({
+vi.mock('@/lib/redis/redis', () => ({
   getRedis: vi.fn(() => ({
     set: vi.fn(async () => 'OK'),
     eval: outboxAdmitMock,
@@ -34,7 +34,7 @@ vi.mock('@/lib/redis', () => ({
 vi.mock('@/lib/server/client-ip', async () =>
   (await import('../helpers/ask-route')).clientIpModule(),
 );
-vi.mock('@/lib/rate-limit', async () =>
+vi.mock('@/lib/rate-limit/rate-limit', async () =>
   (await import('../helpers/ask-route')).rateLimitModule({
     getContactLimit: vi.fn(() => ({ limit: vi.fn(async () => ({ success: true })) })),
   }),
@@ -46,10 +46,10 @@ vi.mock('@/lib/ask/interaction-log', async () =>
   (await import('../helpers/ask-route')).askLogModule(),
 );
 
-vi.mock('@/lib/ip-hash', async () => (await import('../helpers/ask-route')).ipHashModule());
+vi.mock('@/lib/server/ip-hash', async () => (await import('../helpers/ask-route')).ipHashModule());
 
 const logErrorMock = vi.fn();
-vi.mock('@/lib/log', async () =>
+vi.mock('@/lib/log/log', async () =>
   (await import('../helpers/ask-route')).logModule({ error: logErrorMock }),
 );
 

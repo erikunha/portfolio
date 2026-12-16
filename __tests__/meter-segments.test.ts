@@ -5,7 +5,7 @@ import {
   METER_CLIP_THRESHOLD_PCT,
   MeterSegment,
   meterSegmentState,
-} from '@/lib/meter';
+} from '@/lib/format/meter';
 
 const states = (pct: number, clipping: boolean) =>
   Array.from({ length: METER_SEGMENTS }, (_, index) =>

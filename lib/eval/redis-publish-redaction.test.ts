@@ -14,7 +14,7 @@ const CREDENTIAL_NAMES = [
 let thrown = '';
 
 async function publishError(): Promise<string> {
-  vi.doMock('@/lib/redis', () => ({
+  vi.doMock('@/lib/redis/redis', () => ({
     hasRedisCredentials: () => true,
     getRedis: () => ({
       set: async () => {
@@ -38,7 +38,7 @@ afterEach(() => {
   for (const name of CREDENTIAL_NAMES) delete process.env[name];
   delete process.env[EVAL_PUBLISH_ENV];
   vi.resetModules();
-  vi.doUnmock('@/lib/redis');
+  vi.doUnmock('@/lib/redis/redis');
 });
 
 describe('a failed publish redacts only the configured credentials', () => {

@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { BACKOFF_BASE_MS, BACKOFF_MAX_MS } from '@/lib/error-bridge.client';
+import { BACKOFF_BASE_MS, BACKOFF_MAX_MS } from '@/lib/errors/error-bridge.client';
 
 const BRIDGE_STATE_KEY = Symbol.for('erikunha.dev/error-bridge');
 const DEDUP_CLEAR_MS = 150;

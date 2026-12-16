@@ -9,11 +9,11 @@ import { defineHandler, ok } from '@/lib/server/route';
 const logInfo = vi.hoisted(() => vi.fn());
 const limit = vi.hoisted(() => vi.fn());
 
-vi.mock('@/lib/log', async () =>
+vi.mock('@/lib/log/log', async () =>
   (await import('@/__tests__/helpers/modules')).logModule({ info: logInfo }),
 );
 vi.mock('@/lib/server/client-ip', () => ({ getClientIp: vi.fn(() => '203.0.113.77') }));
-vi.mock('@/lib/ip-hash', () => ({ hashIp: vi.fn(async () => 'hashed-ip-test') }));
+vi.mock('@/lib/server/ip-hash', () => ({ hashIp: vi.fn(async () => 'hashed-ip-test') }));
 
 const REQUEST_EVENT_MESSAGE = 'api request';
 const BODY_LIMIT = 4096;

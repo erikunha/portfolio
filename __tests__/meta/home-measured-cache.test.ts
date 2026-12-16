@@ -21,7 +21,7 @@ vi.mock('next/cache', () => ({
   revalidateTag: mocks.revalidateTag,
 }));
 vi.mock('@/lib/ask/metrics', () => ({ getAskMetrics: mocks.getAskMetrics }));
-vi.mock('@/lib/lighthouse-scores', () => ({
+vi.mock('@/lib/measured/lighthouse-scores', () => ({
   getScores: mocks.getScores,
   refreshScores: mocks.refreshScores,
   LIGHTHOUSE_TTL_S: 90_000,
@@ -33,8 +33,8 @@ vi.mock('@/lib/lighthouse-scores', () => ({
     fetchedAt: FALLBACK_FETCHED_AT,
   },
 }));
-vi.mock('@/lib/log', async () => (await import('../helpers/modules')).logModule({}));
-vi.mock('@/lib/redis', () => ({
+vi.mock('@/lib/log/log', async () => (await import('../helpers/modules')).logModule({}));
+vi.mock('@/lib/redis/redis', () => ({
   getRedis: vi.fn(() => ({
     set: vi.fn(async () => 'OK'),
     del: vi.fn(async () => 1),
@@ -99,7 +99,7 @@ describe('the home Measured blocks are read once a day and a failure is retried 
   });
 
   it('keeps a failed eval read for minutes only, so it is never served for a day', async () => {
-    const { ReadTimeoutError } = await import('@/lib/with-timeout');
+    const { ReadTimeoutError } = await import('@/lib/http/with-timeout');
     for (const error of [new ReadTimeoutError(), new Error('adapter offline')]) {
       mocks.cacheLife.mockClear();
       mocks.getAskMetrics.mockRejectedValue(error);

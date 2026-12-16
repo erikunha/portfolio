@@ -33,7 +33,7 @@ describe('SiteShell', () => {
 describe('every page frame renders through SiteShell', { timeout: PAGE_TREE_TIMEOUT_MS }, () => {
   for (const locale of LOCALES) {
     it(`SiteHome, ReadingShell, LinksPage and NotFoundPage open with SiteShell in ${locale}`, async () => {
-      const { SiteHome } = await import('@/components/SiteHome');
+      const { SiteHome } = await import('@/app/_composition/SiteHome');
       const { ReadingShell } = await import('@/components/reading/ReadingShell');
       const { LinksPage } = await import('@/components/links/LinksPage');
       const { NotFoundPage } = await import('@/components/ErrorPages/NotFoundPage');
@@ -57,7 +57,7 @@ describe('every static page hands its own route to the shell', {
 }, () => {
   for (const locale of LOCALES) {
     it(`SiteHome, CvPage, SummaryPage and NotFoundPage name their route in ${locale}`, async () => {
-      const { SiteHome } = await import('@/components/SiteHome');
+      const { SiteHome } = await import('@/app/_composition/SiteHome');
       const { CvPage } = await import('@/components/reading/CvPage');
       const { SummaryPage } = await import('@/components/reading/SummaryPage');
       const { NotFoundPage } = await import('@/components/ErrorPages/NotFoundPage');

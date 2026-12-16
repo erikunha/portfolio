@@ -17,8 +17,8 @@ const redis = {
 };
 const send = vi.fn();
 const logger = { error: vi.fn(), info: vi.fn(), warn: vi.fn() };
-vi.mock('@/lib/redis', () => ({ getRedis: () => redis }));
-vi.mock('@/lib/log', async () => (await import('../helpers/modules')).logModule(logger));
+vi.mock('@/lib/redis/redis', () => ({ getRedis: () => redis }));
+vi.mock('@/lib/log/log', async () => (await import('../helpers/modules')).logModule(logger));
 vi.mock('resend', async () => (await import('../helpers/modules')).resendModule(send));
 
 const stored = {

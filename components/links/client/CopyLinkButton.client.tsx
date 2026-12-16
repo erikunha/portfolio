@@ -1,7 +1,11 @@
 'use client';
 
 import { linksUi } from '@/content/links-ui';
-import { COPY_STATUS, type CopyStatus, useCopyFeedback } from '@/lib/use-copy-feedback.client';
+import {
+  COPY_STATUS,
+  type CopyStatus,
+  useCopyFeedback,
+} from '@/lib/hooks/use-copy-feedback.client';
 import { LineContent } from '../LineContent';
 import { IconCopy } from '../LinkIcons';
 

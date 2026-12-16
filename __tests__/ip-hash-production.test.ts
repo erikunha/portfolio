@@ -19,7 +19,7 @@ vi.mock('@upstash/ratelimit', () => {
   return { Ratelimit };
 });
 
-vi.mock('@/lib/log', async () => (await import('./helpers/modules')).logModule());
+vi.mock('@/lib/log/log', async () => (await import('./helpers/modules')).logModule());
 
 describe('hashIp: production Upstash salt resolution', () => {
   beforeEach(() => {
@@ -40,7 +40,7 @@ describe('hashIp: production Upstash salt resolution', () => {
   it('uses salt from Redis when the key already exists', async () => {
     mockGet.mockResolvedValueOnce('existing-salt-abc123');
 
-    const { hashIp } = await import('@/lib/ip-hash');
+    const { hashIp } = await import('@/lib/server/ip-hash');
     const result = await hashIp('1.1.1.1');
 
     expect(result).toHaveLength(16);
@@ -52,7 +52,7 @@ describe('hashIp: production Upstash salt resolution', () => {
     mockGet.mockResolvedValueOnce(null);
     mockSet.mockResolvedValueOnce('OK');
 
-    const { hashIp } = await import('@/lib/ip-hash');
+    const { hashIp } = await import('@/lib/server/ip-hash');
     const result = await hashIp('2.2.2.2');
 
     expect(result).toHaveLength(16);
@@ -64,7 +64,7 @@ describe('hashIp: production Upstash salt resolution', () => {
     mockGet.mockResolvedValueOnce(null).mockResolvedValueOnce('winner-salt-xyz');
     mockSet.mockResolvedValueOnce(null);
 
-    const { hashIp } = await import('@/lib/ip-hash');
+    const { hashIp } = await import('@/lib/server/ip-hash');
     const result = await hashIp('3.3.3.3');
 
     expect(result).toHaveLength(16);
@@ -75,7 +75,7 @@ describe('hashIp: production Upstash salt resolution', () => {
     mockGet.mockResolvedValueOnce(null).mockResolvedValueOnce(null);
     mockSet.mockResolvedValueOnce(null);
 
-    const { hashIp } = await import('@/lib/ip-hash');
+    const { hashIp } = await import('@/lib/server/ip-hash');
     await expect(hashIp('4.4.4.4')).rejects.toThrow('DEPLOY_SALT auto-resolution failed');
   });
 });

@@ -3,10 +3,10 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { mountClient } from '@/__tests__/helpers/render';
 import { heroClientContent } from '@/content/hero-client';
 import { SITE_LOCALE } from '@/content/site-locale';
-import { MOBILE_QUERY } from '@/lib/media-queries';
+import { MOBILE_QUERY } from '@/lib/dom/media-queries';
 import { installMatchMedia } from '@/tests/support/match-media';
 
-vi.mock('@/lib/motion', () => ({
+vi.mock('@/lib/motion/motion', () => ({
   readMotion: vi.fn(() => true),
 }));
 
@@ -60,7 +60,7 @@ describe('boot-animation: textContent-mutation invariant', () => {
   });
 
   it('runBoot drives the typing loop by mutating textContent on DOM nodes', async () => {
-    const { runBoot } = await import('@/lib/boot-animation');
+    const { runBoot } = await import('@/lib/motion/boot-animation');
     const container = document.createElement('div');
 
     const ctrl = runBoot(container, [['line one']], ['Wake up, Neo...'], testCls, {
@@ -169,7 +169,7 @@ describe('decorative boot output', () => {
   });
 
   it('keeps reduced-motion output static without starting animation timers', async () => {
-    const { readMotion } = await import('@/lib/motion');
+    const { readMotion } = await import('@/lib/motion/motion');
     vi.mocked(readMotion).mockReturnValue(false);
     installMatchMedia(false);
     vi.useFakeTimers();
@@ -268,7 +268,7 @@ describe('hero boot follows the motion switch and the viewport', () => {
   ] as const)(
     'stops the %s typing loop and shows the static boot when motion is switched off',
     async (variant, isMobile, hostSelector) => {
-      const { readMotion } = await import('@/lib/motion');
+      const { readMotion } = await import('@/lib/motion/motion');
       vi.mocked(readMotion).mockReturnValue(true);
       stubViewport(isMobile);
       const { HeroBootAnimation } = await import('./HeroBootAnimation');
@@ -304,7 +304,7 @@ describe('hero boot follows the motion switch and the viewport', () => {
   ] as const)(
     'pauses the %s dialog while the hero is off screen and resumes it in view',
     async (variant, isMobile, outSelector) => {
-      const { readMotion } = await import('@/lib/motion');
+      const { readMotion } = await import('@/lib/motion/motion');
       vi.mocked(readMotion).mockReturnValue(true);
       stubViewport(isMobile);
       const { HeroBootAnimation } = await import('./HeroBootAnimation');
@@ -335,7 +335,7 @@ describe('hero boot follows the motion switch and the viewport', () => {
   );
 
   it('starts the desktop boot when the viewport widens past the mobile breakpoint', async () => {
-    const { readMotion } = await import('@/lib/motion');
+    const { readMotion } = await import('@/lib/motion/motion');
     vi.mocked(readMotion).mockReturnValue(true);
     const media = stubViewport(true);
     const { HeroBootAnimation } = await import('./HeroBootAnimation');
@@ -354,7 +354,7 @@ describe('hero boot follows the motion switch and the viewport', () => {
   });
 
   it('stops the mobile boot when the viewport widens and restarts it when it narrows', async () => {
-    const { readMotion } = await import('@/lib/motion');
+    const { readMotion } = await import('@/lib/motion/motion');
     vi.mocked(readMotion).mockReturnValue(true);
     const media = stubViewport(true);
     const { HeroBootAnimation } = await import('./HeroBootAnimation');

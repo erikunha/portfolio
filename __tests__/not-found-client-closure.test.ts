@@ -10,7 +10,7 @@ const SERVER_ERROR_MODULES = [
   'components/ErrorPages/ErrorPages.client.tsx',
   'components/ErrorPages/RouteErrorPage.client.tsx',
   'components/ErrorPages/GlobalErrorBody.client.tsx',
-  'lib/use-copy-feedback.client.ts',
+  'lib/hooks/use-copy-feedback.client.ts',
 ];
 const RESOLVE_SUFFIXES = ['', '.ts', '.tsx', '/index.ts', '/index.tsx'];
 const SOURCE_FILE = /\.(ts|tsx)$/;

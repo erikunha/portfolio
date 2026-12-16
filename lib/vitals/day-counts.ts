@@ -1,4 +1,4 @@
-import { HOURS_PER_DAY, MS_PER_HOUR, utcDay } from '@/lib/time';
+import { HOURS_PER_DAY, MS_PER_HOUR, utcDay } from '@/lib/time/time';
 
 const DAY_KEY_PREFIX = 'vitals:day:';
 const WEEK_PATTERN = /^(\d{4})-W(\d{2})$/;

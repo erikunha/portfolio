@@ -9,12 +9,12 @@ const env = vi.hoisted(() => ({ ASK_ENABLED: undefined as string | undefined }))
 const readBoundedBody = vi.hoisted(() => vi.fn());
 
 vi.mock('@/lib/env', () => ({ env }));
-vi.mock('@/lib/redis', async (importOriginal) => ({
-  ...(await importOriginal<typeof import('@/lib/redis')>()),
+vi.mock('@/lib/redis/redis', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@/lib/redis/redis')>()),
   hasRedisCredentials: vi.fn(() => true),
 }));
 vi.mock('@/lib/server/client-ip', () => ({ getClientIp: vi.fn(() => '127.0.0.1') }));
-vi.mock('@/lib/rate-limit', async () =>
+vi.mock('@/lib/rate-limit/rate-limit', async () =>
   (await import('@/__tests__/helpers/ask-route')).rateLimitModule({
     getAskLimit: vi.fn(() => ({ limit })),
   }),
@@ -27,11 +27,11 @@ vi.mock('@/lib/server/read-body', async (importOriginal) => {
   return { ...actual, readBoundedBody };
 });
 vi.mock('@/lib/ask/refusal-count', () => ({ countAskRefusal }));
-vi.mock('@/lib/ip-hash', () => ({ hashIp: vi.fn(async () => 'hashed-ip') }));
+vi.mock('@/lib/server/ip-hash', () => ({ hashIp: vi.fn(async () => 'hashed-ip') }));
 vi.mock('@/lib/server/after-response', () => ({
   afterResponse: (task: () => Promise<void>) => void task(),
 }));
-vi.mock('@/lib/log', async () => (await import('@/__tests__/helpers/modules')).logModule());
+vi.mock('@/lib/log/log', async () => (await import('@/__tests__/helpers/modules')).logModule());
 
 function request(body: unknown, headers: Record<string, string> = {}): Request {
   return new Request('http://localhost/api/ask', {
@@ -106,7 +106,7 @@ describe('lib/ask/preflight', () => {
     'serves the request when the kill switch is unset as %j',
     async (flag) => {
       env.ASK_ENABLED = flag;
-      const { log } = await import('@/lib/log');
+      const { log } = await import('@/lib/log/log');
       vi.mocked(log.warn).mockClear();
       const { preflightAsk } = await import('@/lib/ask/preflight');
       const result = await preflightAsk(request({ question: 'hi' }));
@@ -121,7 +121,7 @@ describe('lib/ask/preflight', () => {
     'answers 503 before any limiter and logs one structured warning for the unknown value %j',
     async (flag) => {
       env.ASK_ENABLED = flag;
-      const { log } = await import('@/lib/log');
+      const { log } = await import('@/lib/log/log');
       vi.mocked(log.warn).mockClear();
       const { preflightAsk } = await import('@/lib/ask/preflight');
       const result = await preflightAsk(request({ question: 'hi' }));
@@ -144,7 +144,7 @@ describe('lib/ask/preflight', () => {
     'does not log the unknown-value warning for the off value %s',
     async (flag) => {
       env.ASK_ENABLED = flag;
-      const { log } = await import('@/lib/log');
+      const { log } = await import('@/lib/log/log');
       vi.mocked(log.warn).mockClear();
       const { preflightAsk } = await import('@/lib/ask/preflight');
       const result = await preflightAsk(request({ question: 'hi' }));
@@ -173,8 +173,8 @@ describe('lib/ask/preflight', () => {
   });
 
   it('allows the request without an error log when the limiter has no Redis configured', async () => {
-    const { RedisNotConfiguredError } = await import('@/lib/redis');
-    const { log } = await import('@/lib/log');
+    const { RedisNotConfiguredError } = await import('@/lib/redis/redis');
+    const { log } = await import('@/lib/log/log');
     vi.mocked(log.error).mockClear();
     limit.mockRejectedValue(new RedisNotConfiguredError());
     const { preflightAsk } = await import('@/lib/ask/preflight');
@@ -184,7 +184,7 @@ describe('lib/ask/preflight', () => {
   });
 
   it('logs an error and allows the request when the limiter fails for another reason', async () => {
-    const { log } = await import('@/lib/log');
+    const { log } = await import('@/lib/log/log');
     vi.mocked(log.error).mockClear();
     limit.mockRejectedValue(new Error('redis down'));
     const { preflightAsk } = await import('@/lib/ask/preflight');

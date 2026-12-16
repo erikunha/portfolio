@@ -9,7 +9,7 @@ A personal portfolio for one author (Erik Cunha) with two audiences:
 1. Human visitors read credentials, projects and opinions in a terminal interface.
 2. AI agents and engineers can ask questions about Erik through `/api/ask`, an LLM grounded in the site's own content. They can also read a machine-readable hiring profile at `/api/erik.json` and through a read-only MCP server (`/api/mcp`).
 
-The terminal page has nine navigation entries in one keyed table, `SECTIONS` in `content/section-registry.ts`. The ids, icons, navigation and order derive from it. The DAW mixer lives inside the guitar entry. `components/SiteHome.tsx` also renders the footer, which sits outside the registry.
+The terminal page has nine navigation entries in one keyed table, `SECTIONS` in `content/section-registry.ts`. The ids, icons, navigation and order derive from it. The DAW mixer lives inside the guitar entry. `app/_composition/SiteHome.tsx` also renders the footer, which sits outside the registry.
 
 `/summary` and `/cv` reuse professional content through `content/reading-views.ts`. The summary stack rows come from `profileStack.core` and `profileStack.ai`. The CV skills are `{ label, items }` groups, one `dl` row per category. `/links` and `/links/en` share localized link content.
 
@@ -129,7 +129,7 @@ Edit the content or the copy file, never the generated files.
 
 The schema.org `alumniOf` and `hasCredential` in `content/seo.ts` derive from `education` and `credentials`. `isCompletedEducation` leaves out education still in progress, and `isSchemaCredential` leaves out credentials without schema.org data.
 
-ContactForm and its field checks (`components/client/ContactForm/contact-form-checks.ts`) import the Zod-free helpers and limits in `content/contact-rules.ts`.
+ContactForm and its field checks (`features/contact/ui/ContactForm/contact-form-checks.ts`) import the Zod-free helpers and limits in `content/contact-rules.ts`.
 The two-locale copy table in `content/contact-copy.ts` is read only on the server, so no client chunk carries it, and `content/contact.ts` validates that copy with Zod for server consumers.
 Both share the LinkedIn URL from `content/social-urls.ts`.
 
@@ -174,7 +174,7 @@ Three invariants the schema enforces:
 
 - The guitar EQ spectrum is one Zod object (`EqSpectrumSchema` in `content/eq.schema.ts`, re-exported by `content/schemas.ts`).
   It rejects a band or axis tick outside the frequency range, an inverted range, a non-positive BPM and an accessible-name template that lost its `{freq}` or `{gain}` token.
-  The curve and bars are derived from the bands by `lib/eq-spectrum.ts`, so the values live in one place.
+  The curve and bars are derived from the bands by `lib/format/eq-spectrum.ts`, so the values live in one place.
 - The guitar presentation signal chain is a three-node Zod `tuple` (`GuitarPresentationSchema`). It fixes the rendered order to INPUT → AMP → OUT and rejects reordered, duplicate or missing roles. The source rig (`GuitarRigSchema`) carries the same three nodes, so no authored node goes unrendered.
 - The DAW mixer is `.length(3)` with `.refine(last.id === 'MASTER')`: CH 01, CH 02 and the master channel, which must be last.
 

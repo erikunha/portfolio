@@ -11,7 +11,7 @@ The decision log is the monthly archive in `docs/decisions/`, the standing decis
 ### Functional
 
 - Static composition of terminal-module sections: Hero, About, Projects (with performance receipts), Career, Opinions, Guitar and mixer, Contact, plus the interactive shell, the Measured module and the footer.
-  `components/SiteHome.tsx` holds the order; `content/section-registry.ts` holds the nine navigation destinations.
+  `app/_composition/SiteHome.tsx` holds the order; `content/section-registry.ts` holds the nine navigation destinations.
 - Bilingual: English at the bare address, pt-BR under `/pt` (`/links` is the pt-BR links page, `/links/en` the English one). The address alone picks the language; there is no negotiation and no middleware.
 - Interactive shell with an `ask` command that streams an answer from the model, plus built-in commands (`help`, `whois`, `cat stack.md`, `cat ~/.now`, `contact`, `privacy`, `clear`).
   Any other input goes to the model.
@@ -126,7 +126,7 @@ Rules for islands:
 - With JavaScript off, a `<noscript>` note replaces each hidden placeholder and names the email address. Streamed boundaries swap in only with a script, so `/links` puts a `<noscript>` subscribe card in its feed fallback.
 - Text that is typed or revealed stays in the HTML, so screen readers, search and layout see it whole. Hiding applies only after a ready class is set, so without JS or with MOTION off everything shows at once. The h1 and the first hero viewport are never revealed by type.
 - Hero identity is static server-rendered text. The boot loop mutates `textContent` through refs, never per-keystroke `useState` (`components/client/HeroBootAnimation/HeroBootAnimation.test.tsx` holds it).
-- Every load-time effect waits for `prerenderingchange` through `lib/prerender.client.ts` (see Navigation prerender).
+- Every load-time effect waits for `prerenderingchange` through `lib/dom/prerender.client.ts` (see Navigation prerender).
 
 ### One shell on every page
 
@@ -145,7 +145,7 @@ Pages inside the shell use `.page-container.page-main`. The safe zone is one con
 
 ### Measured module
 
-`sec-live-metrics` shows two independent `use cache` blocks, ASK evaluation and PSI scores, tagged `measured:ask-eval` and `measured:psi-scores` (`lib/measured-cache-tags.ts`).
+`sec-live-metrics` shows two independent `use cache` blocks, ASK evaluation and PSI scores, tagged `measured:ask-eval` and `measured:psi-scores` (`lib/measured/measured-cache-tags.ts`).
 `/api/psi-refresh` marks the PSI tag stale with `revalidateTag(tag, 'max')` once new scores are stored.
 `POST /api/measured-revalidate` (cron bearer) expires a tag; `ask-eval.yml` calls it after a new eval.
 A failed ask read shows an error box with no retry link, because a prerendered page answers no request.
@@ -156,7 +156,7 @@ Projects renders one static RSC tree at every viewport. Its five cards share des
 
 ### Deferred modules
 
-Four below-fold modules use content-visibility deferral (`defer` in `components/SiteHome.tsx`).
+Four below-fold modules use content-visibility deferral (`defer` in `app/_composition/SiteHome.tsx`).
 `content-visibility: auto` defers rendering, not data fetching or hydration.
 Each deferred module reserves an estimated height (`--module-estimate`, ladders in `app/css/components-modules.css`), and the axe gate reveals them before the scan.
 
@@ -166,9 +166,9 @@ Internal links are plain `<a>` elements.
 `next.config.ts` sends `Speculation-Rules: "/speculation-rules.json"` on page routes, and `public/speculation-rules.json` holds one document rule: `prerender` at `eagerness: "moderate"` for same-origin paths, excluding `/api/*`, file extensions, `href`s with a query, `nofollow`, `target=_blank`, `download` and the current page.
 There is no `proxy.ts`, so a speculative request reaches no rate limiter.
 
-A prerendered document runs its scripts before the visitor sees it, so every load-time effect waits for activation through `lib/prerender.client.ts` (`afterActivation`, `AfterActivation`, `activationStartMs`).
+A prerendered document runs its scripts before the visitor sees it, so every load-time effect waits for activation through `lib/dom/prerender.client.ts` (`afterActivation`, `AfterActivation`, `activationStartMs`).
 That covers Vercel Analytics and Speed Insights (no pageview for a page nobody opened), the hero boot, the typers and the footer counters.
-`__tests__/speculation-rules.test.ts` pins the rule shape; `tests/e2e/speculation-prefetch.spec.ts` proves the request in Chromium (Playwright's DevTools session makes Chrome prefetch instead of prerender, so activation is held by the `*.prerender.test.tsx` and `lib/prerender.client.test.ts` suites).
+`__tests__/speculation-rules.test.ts` pins the rule shape; `tests/e2e/speculation-prefetch.spec.ts` proves the request in Chromium (Playwright's DevTools session makes Chrome prefetch instead of prerender, so activation is held by the `*.prerender.test.tsx` and `lib/dom/prerender.client.test.ts` suites).
 
 ### Performance budgets in code
 
@@ -193,7 +193,7 @@ app/(pt)/layout.tsx                  # root layout of the pt-BR routes
 app/(en)/page.tsx                    # English home route
 app/(pt)/pt/page.tsx                 # pt-BR home route
 components/SiteShell.tsx             # the one AppShell builder, used by every page frame
-components/SiteHome.tsx              # section composition and footer
+app/_composition/SiteHome.tsx        # section composition and footer
 app/(en)/summary/page.tsx            # one-screen reading view
 app/(en)/cv/page.tsx                 # full CV reading view and print control
 components/reading/                  # reading-view shell, sections, actions and page bodies
@@ -228,7 +228,7 @@ components/sections/                  # RSC sections, one directory each
 components/sections/ProjectsSection/   # five project cards
 components/client/                    # co-located islands, only interactivity
 components/client/InteractiveShell/   # streaming shell island
-components/client/ContactForm/        # contact form island
+features/contact/ui/ContactForm/     # contact form island
 components/client/LazyIsland/         # ErrorBoundary around Suspense for every React.lazy island
 components/AppShell/                   # shell chrome slots and shared section navigation
 components/responsive/                 # app chrome: Module, SectionNavigation, topbar, status bar, dock, MatrixRain, CRTOverlay
@@ -247,20 +247,20 @@ content/ask-eval-corpus.ts            # ask eval Q+A corpus
 lib/agent/                            # MCP tools; ask_erik calls askOnce, never the ask route
 lib/ask/                              # system prompt, model const, preflight, stream, budget, dedup, interaction log, metrics
 lib/server/                           # route-handler factory, cron auth, rate-limit and body-limit wrappers, client IP, fetch-metadata gate
-lib/contact/                          # contact submission, retry, delivery, outbox and validation
+features/contact/                    # the contact feature: ui/ (form, timezone, section), server/ (submission, retry, delivery, outbox), model/ (validation)
 lib/eval/                             # eval harness core for ask-eval
 lib/links/                            # /links feed loader, YouTube parsing, QR and UTM helpers
 lib/timezone/                         # Intl-only zone, clock and overlap math
 lib/vitals/                           # field vitals collection, wire format and records
 lib/telemetry/                        # Langfuse tracing helpers
 lib/env.ts                            # typed, format-validating env accessor
-lib/rate-limit.ts                     # one table of limiters (limit, window, prefix per name)
-lib/redis.ts                          # the one Upstash client
-lib/mail.ts                           # sendMail, the one Resend sender
-lib/log.ts                            # pino wrapper (text in dev, JSON in prod)
-lib/stream-protocol.ts                # NUL-byte error sentinel and parseStreamChunk
-lib/prerender.client.ts               # afterActivation: defers load-time effects until a prerendered page is activated
-lib/motion-bootstrap.ts               # the pre-paint script that sets body[data-motion]
+lib/rate-limit/rate-limit.ts         # one table of limiters (limit, window, prefix per name)
+lib/redis/redis.ts                   # the one Upstash client
+lib/mail/mail.ts                     # sendMail, the one Resend sender
+lib/log/log.ts                       # pino wrapper (text in dev, JSON in prod)
+lib/http/stream-protocol.ts          # NUL-byte error sentinel and parseStreamChunk
+lib/dom/prerender.client.ts          # afterActivation: defers load-time effects until a prerendered page is activated
+lib/motion/motion-bootstrap.ts       # the pre-paint script that sets body[data-motion]
 
 app/css/theme.css                     # @theme palette and typography, motion variants, role tokens
 app/css/base.css                      # base layer: resets, focus-visible, skip-to-content
@@ -332,7 +332,7 @@ x-site-locale: en | pt            # page language; picks the language of refusal
 → 200 text/plain; charset=utf-8
   streamed answer tokens (AI SDK stream, not SSE JSON deltas).
   A mid-stream failure is signalled in-band by the \x00ERR: sentinel
-  (lib/stream-protocol.ts), because the 200 has already begun. The text
+  (lib/http/stream-protocol.ts), because the 200 has already begun. The text
   after the sentinel is the page-language `interrupted` line from
   content/ask-errors.ts; the exception stays in the server log. A guard abort
   carries GUARD_ABORT_PREFIX. A model refusal (finish reason `content-filter`)
@@ -427,11 +427,11 @@ The contact form requires JavaScript: it sends with a client `fetch` to `POST /a
 
 - KV is written before Resend. If Resend is down, the message stays in KV and enters the outbox; the form reports saved but undelivered and links to LinkedIn. If KV is down the route returns `502 storage_unavailable`.
 - The form words each failure from its page-language copy keyed by `error.code`, never from `error.message`, and always offers the email address and keeps the text.
-- `submitContact` (`lib/contact/submit.ts`) runs the save, delivery and outbox steps with injected dependencies.
-  `lib/contact/outbox.ts` owns the record writes.
+- `submitContact` (`features/contact/server/submit.ts`) runs the save, delivery and outbox steps with injected dependencies.
+  `features/contact/server/outbox.ts` owns the record writes.
   `enqueueContact` is one `EVAL` that refuses an id whose message is not stored and checks the 200 cap, so two writers cannot both take the last slot.
-  `lib/contact/outbox.redis.test.ts` runs the scripts against a real Redis 7 (`pnpm test:redis`, the `contact-redis` CI job).
-  `lib/contact/contact-store.contract.ts` is one storage contract that runs against the in-memory store (`contact-store.fake.test.ts`) and a real Redis 7 (`contact-store.redis.test.ts`).
+  `features/contact/server/outbox.redis.test.ts` runs the scripts against a real Redis 7 (`pnpm test:redis`, the `contact-redis` CI job).
+  `features/contact/server/contact-store.contract.ts` is one storage contract that runs against the in-memory store (`contact-store.fake.test.ts`) and a real Redis 7 (`contact-store.redis.test.ts`).
 - One send, two client entries: the live `onSubmit` path and a React form `action` that replays a click made before hydration. `pendingRef` refuses a second send while one is in flight.
 
 ### Retry
@@ -445,7 +445,7 @@ The loop stops starting sends 40 seconds in.
 Each message consumes one attempt before it sends, and the window and deadline are rechecked immediately before the send.
 Removal never deletes `contact:msg:{uuid}`, which keeps a 90-day TTL.
 
-Contact logs carry only `requestId` and `msgId`, never provider errors, addresses or bodies. Delivery goes through `lib/contact/delivery.ts` and `sendMail` with a message-id idempotency key.
+Contact logs carry only `requestId` and `msgId`, never provider errors, addresses or bodies. Delivery goes through `features/contact/server/delivery.ts` and `sendMail` with a message-id idempotency key.
 
 ### Timezone panel
 
@@ -494,7 +494,7 @@ Vercel Speed Insights collects real-user Core Web Vitals when `VERCEL=1`. No ale
 
 ### Server logging
 
-- `lib/log.ts` wraps `pino` (pretty in dev, JSON in prod). Correlation ids (`requestId`) are passed explicitly per call.
+- `lib/log/log.ts` wraps `pino` (pretty in dev, JSON in prod). Correlation ids (`requestId`) are passed explicitly per call.
 - `instrumentation.ts` exports `onRequestError`: each server render, route or action error is logged once as `request.error` with the digest, error name, path without the query, method and route. Headers, query string and error message are never logged.
 - Every request through `defineHandler` (`/api/contact`, `/api/log`, `/api/log/forget`) or `withRateLimit` (`/api/mcp`, `/api/csp-report`) logs one `api request` line when its response is decided (`withRequestEvent`, `lib/server/route.ts`): `route`, `status`, `durationMs`, `outcome`, `requestId`, `rateLimited`.
   The line carries no IP, hash, body or query string.
@@ -502,11 +502,11 @@ Vercel Speed Insights collects real-user Core Web Vitals when `VERCEL=1`. No ale
 
 ### Client error capture
 
-- `lib/error-bridge.client.ts` registers `error` and `unhandledrejection` listeners as an import side effect and POSTs each capture to `/api/log` with level, message, stack, url, release (the commit SHA, the value `/api/healthz` reports), motion state, viewport width and the Next digest.
+- `lib/errors/error-bridge.client.ts` registers `error` and `unhandledrejection` listeners as an import side effect and POSTs each capture to `/api/log` with level, message, stack, url, release (the commit SHA, the value `/api/healthz` reports), motion state, viewport width and the Next digest.
   Repeats within 100 ms are deduplicated, sending is capped at 200 reports per window, and it backs off after a failure.
-- A chunk load failure that reaches an error boundary or a Next error page is reported, then `lib/chunk-load-recovery.client.ts` reloads the page once per ten-minute window.
+- A chunk load failure that reaches an error boundary or a Next error page is reported, then `lib/errors/chunk-load-recovery.client.ts` reloads the page once per ten-minute window.
 - `app/api/log/route.ts` validates with zod and stores the record in Upstash KV under `err:{release}:{yyyy-mm-dd}:{fingerprint}` with a 7-day TTL and the stack cut to 4096 characters.
-  The fingerprint (`lib/error-fingerprint.ts`) hashes the normalized message and the first three stack frames, so a deploy does not change it.
+  The fingerprint (`lib/errors/error-fingerprint.ts`) hashes the normalized message and the first three stack frames, so a deploy does not change it.
   Repeats increment a counter; the newest sample is kept separately.
   A report with an invalid or missing release is stored under `unknown`, never refused.
   The limiter is 10 per IP per minute with a daily cap per IP (50) and a shared daily cap (500).
@@ -671,7 +671,7 @@ Hosting, provider plan limits and billing alerts are configured outside this rep
 
 | Route                                                                        | Implementation                                                                                                                 |
 | ---------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------ |
-| `/`                                                                          | `app/(en)/page.tsx` renders `components/SiteHome.tsx`, the terminal homepage                                                    |
+| `/`                                                                          | `app/(en)/page.tsx` renders `app/_composition/SiteHome.tsx`, the terminal homepage                                                    |
 | `/summary`, `/cv`                                                            | RSC reading views inside `SiteShell`; print hides the shell                                                                     |
 | `/pt`, `/pt/cv`, `/pt/summary`                                               | pt-BR twins of the home page and the reading views, in the `app/(pt)` root layout                                              |
 | `/links`, `/links/en`                                                        | Localized link pages: `/links` in the `app/(pt)` root layout, `/links/en` in `app/(en)`                                        |

@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { MOBILE_BREAKPOINT_PX } from '@/lib/breakpoint';
+import { MOBILE_BREAKPOINT_PX } from '@/lib/dom/breakpoint';
 import {
   readBaseCssRaw,
   readComponentsCssRaw,
@@ -43,7 +43,7 @@ describe('the viewport scale in theme.css', () => {
   it('puts the phone/tablet step where the JavaScript viewport query puts it', () => {
     expect(
       toPx(tokens['--viewport-md'] ?? ''),
-      'lib/breakpoint.ts MOBILE_BREAKPOINT_PX and --viewport-md in theme.css must change together',
+      'lib/dom/breakpoint.ts MOBILE_BREAKPOINT_PX and --viewport-md in theme.css must change together',
     ).toBe(MOBILE_BREAKPOINT_PX);
   });
 });

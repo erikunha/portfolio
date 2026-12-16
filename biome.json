@@ -177,13 +177,16 @@
         "lib/**/*.mjs",
         "lib/**/*.mts",
         "lib/**/*.cts",
+        "features/*/server/**/*.ts",
+        "features/*/model/**/*.ts",
         "!lib/env.ts",
         "!lib/env-build.ts",
         "!lib/**/*.test.ts",
         "!lib/**/*.test.tsx",
         "!lib/**/*.test.mjs",
         "!lib/**/*.test.mts",
-        "!lib/**/*.test.cts"
+        "!lib/**/*.test.cts",
+        "!features/**/*.test.ts"
       ],
       "linter": {
         "rules": {
@@ -197,9 +200,12 @@
       "includes": [
         "lib/**/*.ts",
         "lib/**/*.tsx",
-        "!lib/rate-limit.ts",
+        "features/*/server/**/*.ts",
+        "features/*/model/**/*.ts",
+        "!lib/rate-limit/rate-limit.ts",
         "!lib/**/*.test.ts",
-        "!lib/**/*.test.tsx"
+        "!lib/**/*.test.tsx",
+        "!features/**/*.test.ts"
       ],
       "linter": {
         "rules": {
@@ -230,7 +236,7 @@
       }
     },
     {
-      "includes": ["lib/rate-limit.ts"],
+      "includes": ["lib/rate-limit/rate-limit.ts"],
       "linter": {
         "rules": {
           "style": {
@@ -250,7 +256,7 @@
                   },
                   {
                     "group": ["@/lib/ask", "@/lib/ask/**", "@/lib/eval", "@/lib/eval/**"],
-                    "message": "lib/rate-limit.ts stays independent of the ask and eval modules that depend on it."
+                    "message": "lib/rate-limit/rate-limit.ts stays independent of the ask and eval modules that depend on it."
                   },
                   {
                     "group": ["../../**"],
@@ -317,12 +323,12 @@
                   {
                     "group": [
                       "@/**",
-                      "!@/lib/cn",
-                      "!@/lib/join-class-names",
+                      "!@/lib/class-names/cn",
+                      "!@/lib/class-names/join-class-names",
                       "!@/design-system",
                       "!@/design-system/**"
                     ],
-                    "message": "design-system imports only @/lib/cn and @/lib/join-class-names besides its own folder."
+                    "message": "design-system imports only @/lib/class-names/cn and @/lib/class-names/join-class-names besides its own folder."
                   },
                   {
                     "group": ["../../**"],

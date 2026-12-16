@@ -21,8 +21,7 @@ The contact form, its mail route and the retry route.
 | --- |
 | `app/api/contact/` |
 | `app/api/contact-retry/` |
-| `lib/contact/` |
-| `components/client/ContactForm/` |
+| `features/contact/` |
 | `__tests__/contact/` |
 
 ## agent and MCP

@@ -5,7 +5,7 @@ import {
   buildStaticCmdLine,
   buildStaticDialogLine,
   type LinePart,
-} from '@/lib/boot-animation';
+} from '@/lib/motion/boot-animation';
 
 const cls: BootClasses = {
   bootOk: 'ok',

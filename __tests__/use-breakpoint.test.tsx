@@ -2,8 +2,8 @@ import { act, createElement } from 'react';
 import { renderToString } from 'react-dom/server';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { flushMicrotasks, mountClient } from '@/__tests__/helpers/render';
-import { MOBILE_QUERY } from '@/lib/media-queries';
-import { useBreakpoint } from '@/lib/use-breakpoint.client';
+import { MOBILE_QUERY } from '@/lib/dom/media-queries';
+import { useBreakpoint } from '@/lib/hooks/use-breakpoint.client';
 import { installMatchMedia } from '@/tests/support/match-media';
 
 let captured: { isMobile: boolean } | undefined;

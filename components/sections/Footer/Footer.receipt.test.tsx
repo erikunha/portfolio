@@ -2,7 +2,7 @@ import { act, cleanup, render } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { footerContent } from '@/content/footer';
 import { SITE_LOCALE } from '@/content/site-locale';
-import { addRef, clearRefs, removeRef } from '@/lib/request-refs.client';
+import { addRef, clearRefs, removeRef } from '@/lib/state/request-refs.client';
 import { Footer } from './index';
 
 const A = '7f3a9c2e-41b0-4d8e-9a77-3c51d0b2e8aa';

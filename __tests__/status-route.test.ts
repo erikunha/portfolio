@@ -10,11 +10,11 @@ vi.mock('next/server', async (importOriginal) => ({
   ...(await importOriginal<typeof import('next/server')>()),
   connection: connectionMock,
 }));
-vi.mock('@/lib/redis', () => ({
+vi.mock('@/lib/redis/redis', () => ({
   getRedis: vi.fn(() => ({ get: redisMockGet, set: redisMockSet })),
 }));
 vi.mock('@/lib/server/client-ip', () => ({ getClientIp: vi.fn(() => '1.2.3.4') }));
-vi.mock('@/lib/rate-limit', async () =>
+vi.mock('@/lib/rate-limit/rate-limit', async () =>
   (await import('@/__tests__/helpers/ask-route')).rateLimitModule({
     getHealthzLimit: vi.fn(() => ({ limit: limitMock })),
   }),
@@ -293,7 +293,7 @@ describe('GET /api/status strategy scores', () => {
       return 'OK';
     });
     redisMockGet.mockImplementation(async (key: string) => store.get(key) ?? null);
-    const { refreshScores } = await import('@/lib/lighthouse-scores');
+    const { refreshScores } = await import('@/lib/measured/lighthouse-scores');
 
     await refreshScores('desktop');
     const afterDesktop = await readStatus();

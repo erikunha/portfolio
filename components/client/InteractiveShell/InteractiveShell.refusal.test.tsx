@@ -6,11 +6,11 @@ import { shellUi } from '@/content/shell-ui';
 import { SITE_LOCALE, type SiteLocale } from '@/content/site-locale';
 import { shellChrome } from '@/content/terminal-chrome';
 
-vi.mock('@/lib/use-breakpoint.client', () => ({
+vi.mock('@/lib/hooks/use-breakpoint.client', () => ({
   useBreakpoint: () => ({ isMobile: false }),
 }));
 
-vi.mock('@/lib/motion', () => ({
+vi.mock('@/lib/motion/motion', () => ({
   readMotion: () => false,
 }));
 
@@ -56,7 +56,7 @@ describe('InteractiveShell on a model refusal', () => {
   it.each([SITE_LOCALE.en, SITE_LOCALE.pt])(
     'shows the refusal line without the wire prefix (%s)',
     async (locale: SiteLocale) => {
-      const { REFUSAL_PREFIX, STREAM_ERR_SENTINEL } = await import('@/lib/stream-protocol');
+      const { REFUSAL_PREFIX, STREAM_ERR_SENTINEL } = await import('@/lib/http/stream-protocol');
       const { InteractiveShell } = await import('./InteractiveShell');
       vi.stubGlobal(
         'fetch',

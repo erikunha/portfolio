@@ -12,7 +12,7 @@ import { FACT_SEPARATOR } from '@/content/fact-separator';
 import { careerCopy, careerEntries } from '@/content/git-log';
 import type { WorkMode } from '@/content/schemas';
 import type { SiteLocale } from '@/content/site-locale';
-import { deferProps } from '@/lib/defer-props';
+import { deferProps } from '@/lib/dom/defer-props';
 import { CredentialsSection } from '../CredentialsSection';
 
 const CAREER_LOG_TEST_ID = 'career-log';
