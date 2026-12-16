@@ -1,0 +1,63 @@
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { dirname, join } from 'node:path';
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { checkRatchet, EXIT, measureCounts } from '../gates/check-ratchet';
+import { fixtureGaps } from '../gates/manifest';
+import { RATCHET_FILE } from '../gates/ratchet';
+
+let root = '';
+
+function write(file: string, body: string): void {
+  mkdirSync(dirname(join(root, file)), { recursive: true });
+  writeFileSync(join(root, file), body);
+}
+
+function commit(counts: Record<string, number>): void {
+  write(RATCHET_FILE, JSON.stringify({ counts, gates: [], retired: [] }));
+}
+
+function run(): { code: number; lines: string[] } {
+  const lines: string[] = [];
+  const code = checkRatchet(root, (line) => lines.push(line));
+  return { code, lines };
+}
+
+beforeEach(() => {
+  root = mkdtempSync(join(tmpdir(), 'ratchet-'));
+  write('lib/up.ts', "import { b } from '@/components/b';\nexport const a = b;\n");
+  write('components/b.ts', 'export const b = 1;\n');
+});
+
+afterEach(() => {
+  rmSync(root, { recursive: true, force: true });
+});
+
+describe('check:ratchet', () => {
+  it('passes when every measured count equals its committed count', () => {
+    commit(measureCounts(root));
+    const { code, lines } = run();
+    expect(code).toBe(EXIT.OK);
+    expect(lines).toContain('boundaries/kernel-up: 1');
+    expect(lines).toContain(`gate-fixture-gaps: ${fixtureGaps()}`);
+  });
+
+  it('fails a seeded boundary edge above the committed count', () => {
+    commit(measureCounts(root));
+    write('lib/second.ts', "import { b } from '@/components/b';\nexport const c = b;\n");
+    const { code, lines } = run();
+    expect(code).toBe(EXIT.FAILED);
+    expect(lines).toContain(
+      'ratchet: boundaries/kernel-up: 2 is above the committed 1; a count may only fall',
+    );
+  });
+
+  it('fails until a count that fell is lowered in the committed file', () => {
+    commit({ ...measureCounts(root), 'boundaries/kernel-up': 3 });
+    const { code, lines } = run();
+    expect(code).toBe(EXIT.FAILED);
+    expect(lines).toContain(
+      'ratchet: boundaries/kernel-up: 1 is below the committed 3; lower it to 1',
+    );
+  });
+});

@@ -217,6 +217,17 @@ export const GATES: readonly Gate[] = [
     fixture: '__tests__/lint-css-tokens.test.ts',
   },
   {
+    id: 'check:ratchet',
+    command: 'pnpm check:ratchet',
+    runner: 'verify',
+    tier: 'fast',
+    blocking: true,
+    adr: 'docs/adr/0002-dependency-rule.md',
+    remediation:
+      'Remove the new edge or finding; when a count fell, lower it in scripts/gates/ratchet.json.',
+    fixture: 'scripts/__tests__/check-ratchet.test.ts',
+  },
+  {
     id: 'commitlint',
     command: 'pnpm exec commitlint --from origin/main --to HEAD --verbose',
     runner: 'ci-full',

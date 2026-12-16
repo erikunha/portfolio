@@ -38,7 +38,7 @@ const PRIOR_CHAIN: readonly string[] = [
   'pnpm lint:css-tokens',
   'pnpm test:coverage',
 ];
-const ADDED_SINCE: readonly string[] = ['pnpm check:decisions-index'];
+const ADDED_SINCE: readonly string[] = ['pnpm check:decisions-index', 'pnpm check:ratchet'];
 const TICK_MS = 5;
 
 const step = (id: string, needs: readonly string[] = []): VerifyStep => ({

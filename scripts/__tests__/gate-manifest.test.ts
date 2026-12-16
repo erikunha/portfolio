@@ -32,6 +32,7 @@ const PRIOR_VERIFY_ORDER = [
   'pnpm check:test-integrity',
   'pnpm lint:contrast',
   'pnpm lint:css-tokens',
+  'pnpm check:ratchet',
 ];
 
 const stage = (id: string): Stage => ({
@@ -59,7 +60,7 @@ describe('the gate manifest', () => {
     expect(broken.map((entry) => entry.id)).toEqual([]);
   });
 
-  it('is the verify step list, in the order and with the waits it had before', () => {
+  it('is the verify step list in the order it had before, with the ratchet gate last', () => {
     expect(VERIFY_STEPS.map((step) => step.command)).toEqual(PRIOR_VERIFY_ORDER);
     expect(VERIFY_STEPS.find((step) => step.id === 'test:coverage')?.needs).toEqual(['typecheck']);
   });
@@ -122,7 +123,7 @@ describe('the removal lock', () => {
 
 describe('the ratchet', () => {
   it('holds the committed count of gates without a seeded violation', () => {
-    expect(countProblems(ratchet.counts, { 'gate-fixture-gaps': fixtureGaps() })).toEqual([]);
+    expect(ratchet.counts['gate-fixture-gaps']).toBe(fixtureGaps());
   });
 
   it('fails a count that rose, asks to lower a count that fell, and passes one that held', () => {

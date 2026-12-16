@@ -214,6 +214,8 @@ export const IGNORED_PATHS: readonly string[] = [
   'scripts/codegen/generate-og-image.ts',
   'scripts/gates/gitleaks-staged.ts',
   'scripts/gates/harness-size.json',
+  'scripts/boundaries/',
+  'scripts/gates/check-ratchet.ts',
   'scripts/gates/manifest.ts',
   'scripts/gates/ratchet.json',
   'scripts/gates/ratchet.ts',

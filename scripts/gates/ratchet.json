@@ -1,6 +1,11 @@
 {
   "counts": {
-    "gate-fixture-gaps": 21
+    "gate-fixture-gaps": 21,
+    "boundaries/kernel-up": 0,
+    "boundaries/components-up": 4,
+    "boundaries/cross-feature": 0,
+    "boundaries/server-react": 0,
+    "boundaries/ai-seam": 4
   },
   "gates": [
     "typecheck",
@@ -22,6 +27,7 @@
     "check:test-integrity",
     "lint:contrast",
     "lint:css-tokens",
+    "check:ratchet",
     "commitlint",
     "gitleaks-selftest",
     "gitleaks",

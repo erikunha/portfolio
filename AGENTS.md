@@ -37,6 +37,8 @@ If a request conflicts with a budget or gate, say so before complying.
 | `pnpm decisions:index` / `pnpm check:decisions-index` | Regenerates `DECISIONS.md` (at most 60 KB) from `docs/decisions/YYYY-MM.md` and `docs/adr/`; the check fails on a missing entry, a stale anchor, an ADR link to no entry or a stale index |
 | `pnpm check:shell-dom-writes`            | No imperative DOM write in `components/client/InteractiveShell/` outside the placeholder typewriter |
 | `pnpm check:css-ownership`               | Every `.hero-*` selector rule lives in `app/css/components-hero.css`; hero `@keyframes` may stay elsewhere |
+| `pnpm check:ratchet`                     | The counts in `scripts/gates/ratchet.json` (boundary edges, gates without a seeded violation) may only fall; a count that fell must be lowered there |
+| `pnpm boundaries:report`                 | Lists every import edge that breaks the target layout of ADR 0001 and 0002, by rule |
 | `pnpm check:no-dashes`                   | No em or en dash in any tracked text file; the `next dev` block of this file is the one exception |
 | `pnpm lint:semgrep`                      | Pinned Semgrep scan with a SARIF report; run it locally only when asked (the `semgrep` skill). CI blocks on new findings through `lint:semgrep:baseline` |
 | `pnpm lint:semgrep:baseline`             | The CI gate: scans, then compares findings with `tests/fixtures/semgrep/baseline.json` by rule, path and matched code, not line. Exit 1 lists new findings; fixed ones are reported. `-- --update --why <reason>` rewrites the baseline |
