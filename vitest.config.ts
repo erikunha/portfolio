@@ -11,8 +11,6 @@ const IN_FLIGHT_POLL_MS = 15 * SECOND_MS;
 export const SUITE_WARN_MS = 220 * SECOND_MS;
 export const SLOWEST_RUNNER_RATIO = 1.64;
 
-// The thresholds the README states, exported so the documentation and the gate
-// cannot drift apart: a threshold lowered here has to be restated there.
 export const COVERAGE_THRESHOLDS = {
   lines: 80,
   branches: 70,
@@ -101,18 +99,10 @@ export const POLICY_TESTS = [
   'scripts/__tests__/**/*.test.{ts,mjs}',
 ];
 
-// One leg of a sharded CI run, named "<index>/<count>". The leg records its results
-// as a blob for the merge job and leaves the coverage thresholds to it, because a
-// leg sees only its share of the files and would fail a threshold the whole suite
-// meets.
 const SHARD = process.env.UNIT_SHARD || undefined;
 export const SHARD_RUN = SHARD !== undefined;
-// Vitest resolves `shard` from the config as it does from --shard, but types it for
-// the command line only, so the option goes in through a spread.
 const SHARD_OPTION = SHARD === undefined ? {} : { shard: SHARD };
 
-// Every unit test file runs under the ambient state guard: it fails the test that
-// leaves process.env, a global or the fake timer flag changed.
 export const LEAK_GUARD_SETUP = './tests/mocks/leak-guard-setup.ts';
 
 export const REDIS_TESTS = '**/*.redis.test.ts';

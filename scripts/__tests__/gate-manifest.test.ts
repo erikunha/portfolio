@@ -33,6 +33,7 @@ const PRIOR_VERIFY_ORDER = [
   'pnpm lint:contrast',
   'pnpm lint:css-tokens',
   'pnpm check:ratchet',
+  'pnpm check:comments',
 ];
 
 const stage = (id: string): Stage => ({
@@ -60,7 +61,7 @@ describe('the gate manifest', () => {
     expect(broken.map((entry) => entry.id)).toEqual([]);
   });
 
-  it('is the verify step list in the order it had before, with the ratchet gate last', () => {
+  it('is the verify step list in the order it had before, then the ratchet and comment gates', () => {
     expect(VERIFY_STEPS.map((step) => step.command)).toEqual(PRIOR_VERIFY_ORDER);
     expect(VERIFY_STEPS.find((step) => step.id === 'test:coverage')?.needs).toEqual(['typecheck']);
   });

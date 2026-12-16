@@ -17,8 +17,6 @@ const TARGET_TAGS = {
 
 const targetSchema = z.enum(['ask', 'psi', 'all']);
 
-// Expires the cached Measured data of the static home so the next visit re-reads Redis. It reads
-// nothing and writes nothing: the owner runs `psi-refresh` or the ask eval first, then this.
 export async function POST(req: NextRequest): Promise<Response> {
   const denied = requireCron(req);
   if (denied) return denied;

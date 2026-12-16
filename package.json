@@ -60,6 +60,7 @@
     "check:detect-changes-paths": "tsx scripts/gates/check-detect-changes-paths.ts",
     "check:test-integrity": "tsx scripts/gates/check-test-integrity.ts",
     "check:ratchet": "tsx scripts/gates/check-ratchet.ts",
+    "check:comments": "tsx scripts/gates/check-comments.ts",
     "boundaries:report": "tsx scripts/boundaries/report.ts",
     "lint:contrast": "tsx scripts/gates/contrast-check.ts",
     "lint:css-tokens": "tsx scripts/gates/lint-css-tokens.ts",

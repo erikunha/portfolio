@@ -228,6 +228,17 @@ export const GATES: readonly Gate[] = [
     fixture: 'scripts/__tests__/check-ratchet.test.ts',
   },
   {
+    id: 'check:comments',
+    command: 'pnpm check:comments',
+    runner: 'verify',
+    tier: 'fast',
+    blocking: true,
+    adr: 'docs/adr/0021-source-and-repository-hygiene.md',
+    remediation:
+      'Move the reason to the decision log, a test failure message or the commit body, and delete the comment.',
+    fixture: 'scripts/__tests__/check-comments.test.ts',
+  },
+  {
     id: 'commitlint',
     command: 'pnpm exec commitlint --from origin/main --to HEAD --verbose',
     runner: 'ci-full',
@@ -354,7 +365,7 @@ export const GATES: readonly Gate[] = [
     runner: 'ci-full',
     tier: 'build',
     blocking: true,
-    adr: MANIFEST_ADR,
+    adr: 'docs/adr/0014-performance-budgets.md',
     remediation: 'Cut document or render-blocking CSS bytes under the round-trip cliff.',
     fixture: 'scripts/__tests__/critical-bytes.test.ts',
   },

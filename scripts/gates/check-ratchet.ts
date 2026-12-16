@@ -1,5 +1,6 @@
 import { boundaryCounts, boundaryEdges } from '../boundaries/report.ts';
 import { isMain } from '../lib/is-main.ts';
+import { countTestComments } from './check-comments.ts';
 import { fixtureGaps } from './manifest.ts';
 import { countProblems, readRatchet } from './ratchet.ts';
 
@@ -9,6 +10,7 @@ export function measureCounts(root: string): Record<string, number> {
   return {
     'gate-fixture-gaps': fixtureGaps(),
     ...boundaryCounts(boundaryEdges(root)),
+    'comments/tests': countTestComments(root),
   };
 }
 

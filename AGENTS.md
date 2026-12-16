@@ -38,6 +38,7 @@ If a request conflicts with a budget or gate, say so before complying.
 | `pnpm check:shell-dom-writes`            | No imperative DOM write in `components/client/InteractiveShell/` outside the placeholder typewriter |
 | `pnpm check:css-ownership`               | Every `.hero-*` selector rule lives in `app/css/components-hero.css`; hero `@keyframes` may stay elsewhere |
 | `pnpm check:ratchet`                     | The counts in `scripts/gates/ratchet.json` (boundary edges, gates without a seeded violation) may only fall; a count that fell must be lowered there |
+| `pnpm check:comments`                    | No comment in production code, scripts or configs except a machine directive (`biome-ignore`, `behavioral-test-allow`, `@ts-*`, shebang, triple-slash); test comments are a ratchet count |
 | `pnpm boundaries:report`                 | Lists every import edge that breaks the target layout of ADR 0001 and 0002, by rule |
 | `pnpm check:no-dashes`                   | No em or en dash in any tracked text file; the `next dev` block of this file is the one exception |
 | `pnpm lint:semgrep`                      | Pinned Semgrep scan with a SARIF report; run it locally only when asked (the `semgrep` skill). CI blocks on new findings through `lint:semgrep:baseline` |

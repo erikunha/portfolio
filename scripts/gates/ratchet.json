@@ -5,7 +5,8 @@
     "boundaries/components-up": 4,
     "boundaries/cross-feature": 0,
     "boundaries/server-react": 0,
-    "boundaries/ai-seam": 4
+    "boundaries/ai-seam": 4,
+    "comments/tests": 480
   },
   "gates": [
     "typecheck",
@@ -28,6 +29,7 @@
     "lint:contrast",
     "lint:css-tokens",
     "check:ratchet",
+    "check:comments",
     "commitlint",
     "gitleaks-selftest",
     "gitleaks",

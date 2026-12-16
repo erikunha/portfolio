@@ -70,8 +70,6 @@ const PROJECTS: Project[] = PROJECT_DEFINITIONS.map((project) => ({
   testIgnore: [...ignoreList(project.testIgnore), NESTED_WORKTREES],
 }));
 
-// The count the README states, exported so the documentation and the matrix
-// cannot drift apart: a ninth project added here has to be counted there.
 export const E2E_PROJECT_COUNT = PROJECTS.length;
 
 export default defineConfig({
