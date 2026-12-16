@@ -352,7 +352,8 @@
       "includes": [
         "scripts/gates/contrast-check.ts",
         "scripts/gates/stryker-canary.config.mjs",
-        "scripts/gates/stryker-changed.config.mjs"
+        "scripts/gates/stryker-changed.config.mjs",
+        "scripts/gates/stryker-shard.config.mjs"
       ],
       "linter": {
         "rules": {

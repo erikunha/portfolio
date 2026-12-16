@@ -82,7 +82,9 @@
     "changelog:sync": "tsx scripts/codegen/sync-changelog.ts",
     "check:mutation-canary": "tsx scripts/gates/check-mutation-kills.ts --canary",
     "check:mutation-dry-run": "tsx scripts/gates/check-mutation-kills.ts --dry-run",
-    "check:mutation-changed": "tsx scripts/gates/check-mutation-changed.ts"
+    "check:mutation-changed": "tsx scripts/gates/check-mutation-changed.ts",
+    "check:mutation-weekly": "tsx scripts/gates/check-mutation-weekly.ts",
+    "mutation:shard": "tsx scripts/gates/mutation-shard.ts"
   },
   "pnpm": {
     "onlyBuiltDependencies": [

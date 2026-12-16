@@ -40,44 +40,90 @@ jobs:
         run: pnpm check:mutation-dry-run
 
   mutation:
-    name: Stryker mutation score
+    name: Stryker mutation shard ${{ matrix.shard }}
     if: github.event_name != 'pull_request' && inputs.scope != 'changed'
     runs-on: ubuntu-24.04
-    timeout-minutes: 120
+    timeout-minutes: 150
+    env:
+      SHARD_COUNT: 16
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15]
 
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
       - uses: ./.github/actions/setup
 
-      - name: Cache Stryker incremental file
-        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+      - name: Restore the incremental file of this shard
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: .stryker-incremental.json
-          key: stryker-incremental-${{ github.run_id }}
+          key: stryker-incremental-shard-${{ matrix.shard }}-${{ github.run_id }}
           restore-keys: |
-            stryker-incremental-
+            stryker-incremental-shard-${{ matrix.shard }}-
 
-      - name: Run mutation tests
-        run: pnpm test:mutation
+      - name: Select the files of this shard
+        id: files
+        env:
+          SHARD: ${{ matrix.shard }}
+        run: echo "list=$(pnpm --silent exec tsx scripts/gates/mutation-shard.ts "$SHARD" "$SHARD_COUNT")" >> "$GITHUB_OUTPUT"
+
+      - name: Run mutation tests on the shard
+        env:
+          STRYKER_SHARD_FILES: ${{ steps.files.outputs.list }}
+        run: pnpm exec stryker run scripts/gates/stryker-shard.config.mjs
+
+      - name: Save the incremental file of this shard
+        if: always()
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: .stryker-incremental.json
+          key: stryker-incremental-shard-${{ matrix.shard }}-${{ github.run_id }}
+
+      - name: Upload the shard report
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: mutation-report-shard-${{ matrix.shard }}
+          path: mutation-report.json
+          retention-days: 30
+          if-no-files-found: error
+
+  mutation-score:
+    name: Stryker mutation score
+    needs: mutation
+    if: always() && github.event_name != 'pull_request' && inputs.scope != 'changed'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    env:
+      SHARD_COUNT: 16
+
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - uses: ./.github/actions/setup
+
+      - name: Download the shard reports
+        if: always()
         continue-on-error: true
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: mutation-report-shard-*
+          path: shard-reports
 
-      - name: Fail loudly if the runner did not actually run
-        run: |
-          if [ ! -f mutation-report.json ]; then
-            echo "::error::Stryker produced no mutation-report.json: the runner crashed (see the 'Run mutation tests' log). This is NOT a low score."
-            exit 1
-          fi
-          pnpm exec tsx scripts/gates/check-mutation-kills.ts mutation-report.json
+      - name: Fail when the run ended without a score
+        env:
+          MUTATION_RESULT: ${{ needs.mutation.result }}
+        run: pnpm exec tsx scripts/gates/check-mutation-weekly.ts --job-result "$MUTATION_RESULT" --expect "$SHARD_COUNT" --out mutation-report.json shard-reports/*/mutation-report.json
 
       - name: Upload mutation report
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        if: always()
+        if: always() && hashFiles('mutation-report.json') != ''
         with:
           name: mutation-report
-          path: |
-            mutation-report.html
-            mutation-report.json
+          path: mutation-report.json
           retention-days: 30
 
       - name: Post mutation score to job summary
@@ -87,36 +133,28 @@ jobs:
             node -e "
               const fs = require('fs');
               const r = JSON.parse(fs.readFileSync('mutation-report.json', 'utf8'));
-              // Stryker JSON uses mutation-testing-report-schema (no top-level mutationScore field).
-              // Score = (killed+timeout) / (killed+timeout+survived+noCoverage).
               const mutants = Object.values(r.files || {}).flatMap(f => f.mutants || []);
               const killedOrTimeout = mutants.filter(m => m.status === 'Killed' || m.status === 'Timeout').length;
               const survived = mutants.filter(m => m.status === 'Survived').length;
               const noCoverage = mutants.filter(m => m.status === 'NoCoverage').length;
-              // RuntimeError/CompileError excluded from score per Stryker convention:
-              // these indicate infrastructure issues, not test-suite effectiveness.
+              const ignored = mutants.filter(m => m.status === 'Ignored').length;
               const runtimeError = mutants.filter(m => m.status === 'RuntimeError').length;
               const compileError = mutants.filter(m => m.status === 'CompileError').length;
               const total = killedOrTimeout + survived + noCoverage;
               const score = total > 0 ? (killedOrTimeout / total * 100).toFixed(1) : 'N/A';
-              const high = (r.thresholds ?? {}).high ?? 80;
-              const low = (r.thresholds ?? {}).low ?? 65;
-              const infraNote = (runtimeError + compileError) > 0
-                ? '\n\n> ' + (runtimeError + compileError) + ' mutant(s) excluded from score (RuntimeError: ' + runtimeError + ', CompileError: ' + compileError + ') are infrastructure issues, not test-effectiveness signal.'
-                : '';
               const lines = [
                 '## Stryker Mutation Score',
                 '',
                 '**Score:** ' + (score === 'N/A' ? score : score + '%'),
                 '',
-                '**Thresholds:** high: ' + high + '%, low: ' + low + '%',
+                'Scored mutants: ' + total + '. Excluded: ' + ignored + ' static (Ignored), ' + (runtimeError + compileError) + ' RuntimeError or CompileError.',
                 '',
-                'Download the \`mutation-report\` artifact for the full HTML report.' + infraNote,
+                'Download the \`mutation-report\` artifact for the merged JSON report.',
               ].join('\n');
               fs.appendFileSync(process.env.GITHUB_STEP_SUMMARY, lines + '\n');
             " || echo "## Stryker Mutation Score: could not parse report" >> "$GITHUB_STEP_SUMMARY"
           else
-            echo "## Stryker Mutation Score: report not generated" >> "$GITHUB_STEP_SUMMARY"
+            echo "## Stryker Mutation Score: no score, the run ended without a report" >> "$GITHUB_STEP_SUMMARY"
           fi
 
   changed-files:

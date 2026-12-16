@@ -88,7 +88,7 @@ Git hooks and CI run deterministic checks on every change. `claude-review.yml` r
 
 The mutation and AI evaluation workflows run on different schedules.
 
-- Pull requests that change files outside Markdown and `docs/` run Stryker's initial test suite and score the selected changed sources. A manual `changed` run uses `origin/main` as its base. Weekly and manual `full` runs score the configured sources. A score below `thresholds.break` fails the run. The separate CI canary requires a test assertion to kill a mutant in its target file. The Stryker score counts both kills and timeouts.
+- Pull requests that change files outside Markdown and `docs/` run Stryker's initial test suite and score the selected changed sources. A manual `changed` run uses `origin/main` as its base. Weekly and manual `full` runs mutate the configured sources in 16 shards, and a guard fails the run that ends without a merged score or under `thresholds.break`. The separate CI canary requires a test assertion to kill a mutant in its target file. The Stryker score counts both kills and timeouts.
 - The paid eval lives in `ai-eval.yml`, not `ci.yml`. See [06](./06-ai-development.md#evaluation-tools). The weekly `ask-eval.yml` workflow runs the eval on `main`.
 
 ## Performance and visual coverage differs by surface

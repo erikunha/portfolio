@@ -332,12 +332,12 @@ describe('wiring', () => {
     expect(job).toMatch(/timeout-minutes: \d+/);
   });
 
-  it('keeps the weekly full run, and a manual scope=changed run skips it', () => {
+  it('keeps the sharded weekly run, and a manual scope=changed run skips it', () => {
     expect(workflow).toContain(
       "if: github.event_name != 'pull_request' && inputs.scope != 'changed'",
     );
     expect(workflow).toContain('cron: "0 4 * * 0"');
-    expect(workflow).toContain('run: pnpm test:mutation');
+    expect(workflow).toContain('run: pnpm exec stryker run scripts/gates/stryker-shard.config.mjs');
   });
 
   it('documents the command in AGENTS.md and the workflow in docs/07-workflows.md', () => {

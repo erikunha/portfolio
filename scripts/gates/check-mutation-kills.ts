@@ -80,6 +80,14 @@ export function testExecutionFailure(mutants: readonly MutationReportMutant[]): 
     : null;
 }
 
+export function scoreOf(report: MutationReport | undefined): number | null {
+  const scoreable = Object.values(report?.files ?? {})
+    .flatMap((file) => file.mutants ?? [])
+    .filter((m) => SCOREABLE.has(m.status));
+  if (scoreable.length === 0) return null;
+  return (scoreable.filter((m) => DETECTED.has(m.status)).length / scoreable.length) * PERCENT;
+}
+
 export function assessReport(
   report: MutationReport | undefined,
   { breakThreshold = null, requireKillIn = null }: AssessOptions = {},

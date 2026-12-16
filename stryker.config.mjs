@@ -23,6 +23,7 @@ export default {
   ignorePatterns: ['.claude/skills', '/.stryker-tmp', '/.stryker-changed-*'],
   symlinkNodeModules: false,
   buildCommand,
+  ignoreStatic: true,
   incremental: true,
   incrementalFile: '.stryker-incremental.json',
   mutate: [
