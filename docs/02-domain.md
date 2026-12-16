@@ -28,7 +28,7 @@ Content modules export either a record per locale (`projects[locale]`, `gitLog[l
 Each page and section takes `locale` as a prop, and a page's language comes from its address alone.
 Tests hold the parity.
 `content/locale-parity.test.ts` checks that the pt copy states the same facts with pt number formats.
-`content/pt-ui-strings.test.ts` and `content/section-registry.test.ts` cover UI strings and navigation labels.
+`content/pt-ui-strings.test.ts` and `content/section-registry.dom.test.ts` cover UI strings and navigation labels.
 `/api/ask` answers in the locale the shell sends in the request body and in the `x-site-locale` header.
 The eval corpus carries `locale: 'pt'` items so that path is graded.
 

@@ -94,49 +94,12 @@ export class FileBudgetReporter implements Reporter {
   }
 }
 
-export const DOM_TS_TESTS = [
-  '__tests__/api-log-shape.test.ts',
-  '__tests__/ask/ask-log-persistence.test.ts',
-  '__tests__/boot-animation-advanced.test.ts',
-  '__tests__/boot-animation.test.ts',
-  '__tests__/boot-slots.test.ts',
-  '__tests__/css-paint-cost.test.ts',
-  '__tests__/error-bridge-backoff.test.ts',
-  '__tests__/error-bridge-events.test.ts',
-  '__tests__/error-bridge-session-cap.test.ts',
-  '__tests__/error-bridge.test.ts',
-  '__tests__/helpers/shell.test.ts',
-  '__tests__/is-rendered.test.ts',
-  '__tests__/match-media-helper.test.ts',
-  '__tests__/motion-bootstrap.test.ts',
-  '__tests__/motion.test.ts',
-  '__tests__/section-mobile-variants.test.ts',
-  '__tests__/skip-to-content.test.ts',
-  'components/client/InteractiveShell/ask-request.test.ts',
-  'components/client/InteractiveShell/receipt-view.test.ts',
-  'components/client/InteractiveShell/reveal-shell.test.ts',
-  'components/responsive/MatrixRain/rain-palette.test.ts',
-  'components/responsive/MatrixRain/rain-worker.test.ts',
-  'components/responsive/SectionNavigation/sectionScroll.test.ts',
-  'content/section-registry.test.ts',
-  'lib/ask/conversation.test.ts',
-  'lib/ask/forget-request.test.ts',
-  'lib/ask/forget-request.timeout.test.ts',
-  'lib/crt-effect-stepper.test.ts',
-  'lib/dom/longest-transition-ms.test.ts',
-  'lib/error-bridge.missing-body.test.ts',
-  'lib/error-bridge.release.test.ts',
-  'lib/frame-governor.test.ts',
-  'lib/in-view.test.ts',
-  'lib/pause-when-hidden.test.ts',
-  'lib/report-client-error.digest.test.ts',
-  'lib/request-refs.test.ts',
-  'lib/section-spy.test.ts',
-  'lib/vitals/collect.client.first-of-view.test.ts',
-  'lib/vitals/report.client.automation.test.ts',
-  'lib/vitals/report.client.excluded-count.test.ts',
-  'lib/vitals/report.client.test.ts',
-] as const;
+export const DOM_TS_TEST = '**/*.dom.test.ts';
+export const POLICY_TESTS = [
+  '__tests__/meta/**/*.test.{ts,mjs}',
+  '__tests__/ci/**/*.test.{ts,mjs}',
+  'scripts/__tests__/**/*.test.{ts,mjs}',
+];
 
 // One leg of a sharded CI run, named "<index>/<count>". The leg records its results
 // as a blob for the merge job and leaves the coverage thresholds to it, because a
@@ -197,21 +160,31 @@ export default defineConfig({
       {
         extends: true,
         test: {
-          name: 'dom',
+          name: 'unit-dom',
           environment: 'jsdom',
           setupFiles: ['./tests/mocks/rtl-setup.ts', LEAK_GUARD_SETUP],
-          include: ['**/*.test.tsx', ...DOM_TS_TESTS],
+          include: ['**/*.test.tsx', DOM_TS_TEST],
           exclude: EXCLUDED,
         },
       },
       {
         extends: true,
         test: {
-          name: 'node',
+          name: 'unit-node',
           environment: 'node',
           setupFiles: [LEAK_GUARD_SETUP],
           include: ['**/*.test.{ts,mjs}'],
-          exclude: [...EXCLUDED, ...DOM_TS_TESTS],
+          exclude: [...EXCLUDED, DOM_TS_TEST, ...POLICY_TESTS],
+        },
+      },
+      {
+        extends: true,
+        test: {
+          name: 'policy',
+          environment: 'node',
+          setupFiles: [LEAK_GUARD_SETUP],
+          include: POLICY_TESTS,
+          exclude: [...EXCLUDED, DOM_TS_TEST],
         },
       },
     ],

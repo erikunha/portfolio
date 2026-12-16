@@ -20,7 +20,7 @@ If a request conflicts with a budget or gate, say so before complying.
 | Command                                  | Purpose                                                                                       |
 | ---------------------------------------- | --------------------------------------------------------------------------------------------- |
 | `pnpm dev` / `pnpm build`                | Development server / production build                                                         |
-| `pnpm test`                              | Vitest unit tests; `pnpm test:dom` and `pnpm test:node` run one project                       |
+| `pnpm test`                              | Vitest unit tests in three projects; `pnpm test:fast` runs `unit-node` and `unit-dom`, and `pnpm test:node`, `pnpm test:dom` and `pnpm test:policy` run one |
 | `pnpm test:e2e`                          | Playwright: observability smoke, a11y scan, contact and ask journeys, visual regression       |
 | `pnpm check` / `pnpm check:fix`          | Biome lint and format check / auto-fix                                                        |
 | `pnpm typecheck`                         | TypeScript strict check                                                                       |
@@ -76,7 +76,7 @@ If a request conflicts with a budget or gate, say so before complying.
 - Vercel (Fluid Compute, Node runtime), Upstash Redis (rate limit, KV log), Resend (contact mail).
 - `/api/ask`: AI SDK v7 (`streamText`) through the Vercel AI Gateway, model `anthropic/claude-haiku-5.5` from `lib/ask/model.ts` with thinking disabled and no sampling parameters, ephemeral prompt cache via `providerOptions.anthropic.cacheControl` on the system `instructions`.
   Needs `AI_GATEWAY_API_KEY` (OIDC on Vercel).
-- Tests: Vitest (a `dom` project on jsdom for `*.test.tsx` and the `.ts` files in `DOM_TS_TESTS`, a `node` project for the rest), Playwright (chromium, chromium-mobile, webkit-desktop, webkit-mobile, and their four `-components` projects, all gated in CI; the visual spec runs on chromium and chromium-mobile and also uploads to Argos), axe-core, Lighthouse CI, Stryker (weekly).
+- Tests: Vitest (a `unit-dom` project on jsdom for `*.test.tsx` and `*.dom.test.ts`, a `policy` project for `__tests__/meta`, `__tests__/ci` and `scripts/__tests__`, a `unit-node` project for the rest), Playwright (chromium, chromium-mobile, webkit-desktop, webkit-mobile, and their four `-components` projects, all gated in CI; the visual spec runs on chromium and chromium-mobile and also uploads to Argos), axe-core, Lighthouse CI, Stryker (weekly).
 - Packages: pnpm only, never npm or yarn.
   The lockfile is the source of truth; CI installs with `--frozen-lockfile`.
   Bump with `pnpm up --latest`, except `zod` (`~`-pinned, patch-only: its minor bumps break inference; `check-dep-pinning` rejects exact pins for stable versions) and `typescript` (held at 6.x because Stryker needs the TS JS API that TS7 removed; `--latest` rewrites a pin too; held by `__tests__/stryker-typescript-api.test.ts`).

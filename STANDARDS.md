@@ -39,7 +39,7 @@ Fail-open versus fail-closed is a choice per control: rate limiting and identica
 `/api/mcp` delegates JSON-RPC parsing to `mcp-handler`; `withBodyLimit` behind `withRateLimit` rejects bodies over 4096 bytes with 413 before parsing.
 
 **How it is held.** `__tests__/route-handler.test.ts` asserts the envelope, the `X-Request-Id` header and the ordering by observable behavior.
-`__tests__/api-log-shape.test.ts`, the `/api/ask` suite and `components/client/ContactForm/ContactForm.test.tsx` assert envelope and error paths per route.
+`__tests__/api-log-shape.dom.test.ts`, the `/api/ask` suite and `components/client/ContactForm/ContactForm.test.tsx` assert envelope and error paths per route.
 `__tests__/erik-json.test.ts` holds the exemption.
 The required `e2e-functional` job covers the full surface.
 
@@ -74,7 +74,7 @@ No test is deleted without a behavioral replacement.
 
 **Queries and input.** Find elements by role, label or text first; use a class or data selector only for a property no accessible query exposes.
 Type with `user-event`, except IME composition (`fireEvent`).
-Assert with the `jest-dom` matchers, registered by `tests/mocks/rtl-setup.ts` for the `dom` project (jsdom: every `*.test.tsx` and the `.ts` files in `DOM_TS_TESTS`); every other test runs in the `node` project.
+Assert with the `jest-dom` matchers, registered by `tests/mocks/rtl-setup.ts` for the `unit-dom` project (jsdom: every `*.test.tsx` and `*.dom.test.ts`); the repo policy tests (`__tests__/meta`, `__tests__/ci`, `scripts/__tests__`) run in `policy`, and every other test runs in `unit-node`.
 Tests that read the file system are triaged in [docs/handbook/static-test-triage.md](docs/handbook/static-test-triage.md).
 
 **Mocks and browsers.** A module mocked in more than one test file is mocked through a factory in `__tests__/helpers/`.
