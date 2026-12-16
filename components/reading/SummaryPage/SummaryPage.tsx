@@ -4,7 +4,7 @@ import { KeepTail } from '@/components/KeepTail';
 import { readingViews, summaryDocument } from '@/content/reading-views';
 import type { SiteLocale } from '@/content/site-locale';
 import { StatTile } from '@/design-system';
-import { keepTail } from '@/lib/keep-tail';
+import { keepTail } from '@/lib/format/keep-tail';
 import { ReadingActions } from '../ReadingActions';
 import { ReadingSection } from '../ReadingSection';
 import { ReadingShell } from '../ReadingShell';

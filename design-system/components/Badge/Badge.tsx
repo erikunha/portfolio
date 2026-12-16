@@ -1,5 +1,5 @@
 import type { ComponentPropsWithoutRef, ReactNode } from 'react';
-import { cn } from '@/lib/cn';
+import { cn } from '@/lib/class-names/cn';
 
 export type BadgeVariant = 'default' | 'dot';
 export type BadgeSize = 'sm' | 'md';

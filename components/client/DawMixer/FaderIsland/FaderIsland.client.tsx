@@ -1,7 +1,7 @@
 'use client';
 
 import { useRef, useState } from 'react';
-import { PERCENT_RANGE, percentAlong } from '@/lib/slider';
+import { PERCENT_RANGE, percentAlong } from '@/lib/dom/slider';
 import { useDragSlider } from '../useDragSlider.client';
 
 const KEY_STEP_PCT = 2;

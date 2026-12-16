@@ -7,7 +7,7 @@ import { shellChrome } from '@/content/terminal-chrome';
 import { installMatchMedia } from '@/tests/support/match-media';
 import { InteractiveShell } from './InteractiveShell';
 
-vi.mock('@/lib/motion', () => ({ readMotion: () => false }));
+vi.mock('@/lib/motion/motion', () => ({ readMotion: () => false }));
 
 const ui = shellUi[SITE_LOCALE.en];
 

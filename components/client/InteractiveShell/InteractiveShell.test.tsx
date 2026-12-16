@@ -8,11 +8,11 @@ import { shellUi } from '@/content/shell-ui';
 import { SITE_LOCALE, type SiteLocale } from '@/content/site-locale';
 
 const mobileViewport = vi.hoisted(() => ({ value: false }));
-vi.mock('@/lib/use-breakpoint.client', () => ({
+vi.mock('@/lib/hooks/use-breakpoint.client', () => ({
   useBreakpoint: () => ({ isMobile: mobileViewport.value }),
 }));
 
-vi.mock('@/lib/motion', () => ({
+vi.mock('@/lib/motion/motion', () => ({
   readMotion: () => false,
 }));
 
@@ -1482,7 +1482,9 @@ describe('InteractiveShell failure copy', () => {
   it.each([SITE_LOCALE.en, SITE_LOCALE.pt])(
     'words a guard abort as a withheld answer, never as the guard reason (%s)',
     async (locale) => {
-      const { GUARD_ABORT_PREFIX, STREAM_ERR_SENTINEL } = await import('@/lib/stream-protocol');
+      const { GUARD_ABORT_PREFIX, STREAM_ERR_SENTINEL } = await import(
+        '@/lib/http/stream-protocol'
+      );
       const line = await failWith(locale, () =>
         streamingResponse([`Partial${STREAM_ERR_SENTINEL}${GUARD_ABORT_PREFIX}leak`]),
       );

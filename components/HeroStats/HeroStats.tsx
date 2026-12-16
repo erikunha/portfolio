@@ -1,5 +1,5 @@
 import { StatTile, type StatTileProps } from '@/design-system';
-import { keepTail } from '@/lib/keep-tail';
+import { keepTail } from '@/lib/format/keep-tail';
 
 type HeroStatsProps = {
   stats: readonly Pick<StatTileProps, 'value' | 'label'>[];

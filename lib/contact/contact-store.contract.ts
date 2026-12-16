@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { MS_PER_MINUTE, MS_PER_SECOND } from '../time';
+import { MS_PER_MINUTE, MS_PER_SECOND } from '../time/time';
 import {
   CONTACT_MAX_RETRY_AGE_MS,
   CONTACT_MAX_RETRY_ATTEMPTS,

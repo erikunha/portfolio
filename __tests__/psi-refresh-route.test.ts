@@ -4,13 +4,13 @@ const TEST_CRON_SECRET = 'x'.repeat(24);
 
 const mockRefreshScores = vi.fn();
 vi.mock('next/cache', () => ({ revalidateTag: vi.fn() }));
-vi.mock('@/lib/lighthouse-scores', () => ({
+vi.mock('@/lib/measured/lighthouse-scores', () => ({
   refreshScores: mockRefreshScores,
 }));
 
 const mockLogInfo = vi.fn();
 const mockLogError = vi.fn();
-vi.mock('@/lib/log', async () =>
+vi.mock('@/lib/log/log', async () =>
   (await import('./helpers/modules')).logModule({ info: mockLogInfo, error: mockLogError }),
 );
 
@@ -22,7 +22,7 @@ const mockRedisPipeline = vi.fn(() => ({
   expire: vi.fn().mockReturnThis(),
   exec: mockPipeExec,
 }));
-vi.mock('@/lib/redis', () => ({
+vi.mock('@/lib/redis/redis', () => ({
   getRedis: vi.fn(() => ({ set: mockRedisSet, del: mockRedisDel, pipeline: mockRedisPipeline })),
 }));
 

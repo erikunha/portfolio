@@ -3,7 +3,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 const errorLog = vi.hoisted(() =>
   vi.fn<(message: string, ctx: Record<string, unknown>) => unknown>(),
 );
-vi.mock('@/lib/log', async () =>
+vi.mock('@/lib/log/log', async () =>
   (await import('./helpers/modules')).logModule({ error: errorLog }),
 );
 

@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 
 const { getMock } = vi.hoisted(() => ({ getMock: vi.fn() }));
-vi.mock('@/lib/redis', () => ({ getRedis: () => ({ get: getMock }) }));
+vi.mock('@/lib/redis/redis', () => ({ getRedis: () => ({ get: getMock }) }));
 
 import { getAskMetrics, parseAskMetrics } from '@/lib/ask/metrics';
 import { ASK_EVAL_RESULT_KEY } from '@/lib/eval/result-key';

@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { buildLogPayload, type LogPayload, MAX_DEDUP_SIZE } from '@/lib/error-bridge.client';
+import { buildLogPayload, type LogPayload, MAX_DEDUP_SIZE } from '@/lib/errors/error-bridge.client';
 
 type RecordedPost = { message: string };
 
@@ -163,7 +163,7 @@ describe('dedup: repeated module instantiation in the same window', () => {
 
   it('posts the error once when the bridge module is instantiated a second time', async () => {
     vi.resetModules();
-    await import('@/lib/error-bridge.client');
+    await import('@/lib/errors/error-bridge.client');
 
     const err = new Error('bridge-reimport-1');
     fireErrorWithInstance('bridge-reimport-1', err);
@@ -173,7 +173,7 @@ describe('dedup: repeated module instantiation in the same window', () => {
 
   it('keeps deduplicating a replayed error after the bridge module is instantiated again', async () => {
     vi.resetModules();
-    await import('@/lib/error-bridge.client');
+    await import('@/lib/errors/error-bridge.client');
 
     const err = new Error('bridge-reimport-dup-1');
     fireErrorWithInstance('bridge-reimport-dup-1', err);

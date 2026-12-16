@@ -10,9 +10,9 @@ import {
 } from '@/lib/contact/outbox';
 import { submitContact } from '@/lib/contact/submit';
 import { ContactSchema, isHoneypotTripped } from '@/lib/contact/validation';
-import { HTTP_STATUS } from '@/lib/http-status';
-import { log } from '@/lib/log';
-import { getContactLimit } from '@/lib/rate-limit';
+import { HTTP_STATUS } from '@/lib/http/http-status';
+import { log } from '@/lib/log/log';
+import { getContactLimit } from '@/lib/rate-limit/rate-limit';
 import { localeFromRequest } from '@/lib/server/request-locale';
 import { defineHandler, err, ok } from '@/lib/server/route';
 

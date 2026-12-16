@@ -1,5 +1,5 @@
 import { FORGET_OUTCOME, type ForgetResult } from '@/lib/ask/forget-request.client';
-import { MS_PER_SECOND, SECONDS_PER_MINUTE } from '@/lib/time';
+import { MS_PER_SECOND, SECONDS_PER_MINUTE } from '@/lib/time/time';
 
 export const RECEIPT_VIEW = {
   Idle: 'idle',

@@ -8,7 +8,7 @@ import {
   isPublishEnabled,
   restoreRedisCredentials,
 } from '@/lib/eval/publish-gate';
-import { REDIS_ENV_PAIRS } from '@/lib/redis';
+import { REDIS_ENV_PAIRS } from '@/lib/redis/redis';
 
 const workflow = (name: string) =>
   readFileSync(`${process.cwd()}/.github/workflows/${name}`, 'utf8');

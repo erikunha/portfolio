@@ -2,10 +2,10 @@ import 'server-only';
 
 import { dailyCounterKey, incrementDailyCounter } from '@/lib/ask/daily-counter';
 import type { GuardFinding } from '@/lib/ask/output-guard';
-import { log } from '@/lib/log';
-import { describeError } from '@/lib/log-error';
-import { isRedisNotConfigured } from '@/lib/redis';
-import { noteRedisSkipped } from '@/lib/redis-skip-notice';
+import { log } from '@/lib/log/log';
+import { describeError } from '@/lib/log/log-error';
+import { isRedisNotConfigured } from '@/lib/redis/redis';
+import { noteRedisSkipped } from '@/lib/redis/redis-skip-notice';
 
 const GUARD_COUNTER_PREFIX = 'ask:guard';
 

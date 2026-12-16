@@ -1,5 +1,5 @@
 import type { CSSProperties, ReactNode } from 'react';
-import { deferProps } from '@/lib/defer-props';
+import { deferProps } from '@/lib/dom/defer-props';
 import { type ModuleVariant, moduleHeaderId } from './module.constants';
 
 const TYPE_CHARS_PROPERTY = '--module-type-chars';

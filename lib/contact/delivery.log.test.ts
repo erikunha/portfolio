@@ -8,9 +8,9 @@ const mocks = vi.hoisted(() => ({
   log: { info: vi.fn(), error: vi.fn(), warn: vi.fn(), debug: vi.fn() },
 }));
 
-vi.mock('@/lib/mail', () => ({ sendMail: mocks.sendMail }));
+vi.mock('@/lib/mail/mail', () => ({ sendMail: mocks.sendMail }));
 vi.mock('@/lib/env', () => ({ env: mocks.env }));
-vi.mock('@/lib/log', async () =>
+vi.mock('@/lib/log/log', async () =>
   (await import('@/__tests__/helpers/modules')).logModule(mocks.log),
 );
 

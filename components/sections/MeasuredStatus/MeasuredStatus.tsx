@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import { longestCopy } from '@/lib/longest-copy';
+import { longestCopy } from '@/lib/format/longest-copy';
 
 interface MeasuredStatusProps {
   message: ReactNode;

@@ -9,7 +9,7 @@ import {
   removePendingContact,
 } from '@/lib/contact/outbox';
 import { retryPendingContacts } from '@/lib/contact/retry';
-import { log } from '@/lib/log';
+import { log } from '@/lib/log/log';
 import { requireCron } from '@/lib/server/cron-auth';
 import { ok } from '@/lib/server/route';
 

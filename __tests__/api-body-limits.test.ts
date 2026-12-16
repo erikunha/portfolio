@@ -8,9 +8,9 @@ const admit = vi.hoisted(() => async () => {
   return { success: limiterAdmits.value };
 });
 
-vi.mock('@/lib/redis', () => ({ getRedis: vi.fn(() => null) }));
+vi.mock('@/lib/redis/redis', () => ({ getRedis: vi.fn(() => null) }));
 vi.mock('@/lib/server/client-ip', () => ({ getClientIp: vi.fn(() => '127.0.0.1') }));
-vi.mock('@/lib/rate-limit', async () =>
+vi.mock('@/lib/rate-limit/rate-limit', async () =>
   (await import('@/__tests__/helpers/ask-route')).rateLimitModule({
     getAskLimit: vi.fn(() => ({ limit: admit })),
     getContactLimit: vi.fn(() => ({ limit: admit })),
@@ -33,12 +33,12 @@ vi.mock('@/lib/ask/budget', async () =>
 vi.mock('@/lib/ask/dedup', () => ({
   checkIdenticalQuestion: vi.fn(async () => ({ allowed: true })),
 }));
-vi.mock('@/lib/log', async () => (await import('@/__tests__/helpers/modules')).logModule());
+vi.mock('@/lib/log/log', async () => (await import('@/__tests__/helpers/modules')).logModule());
 vi.mock('@/lib/ask/interaction-log', () => ({
   persistAskInteraction: vi.fn(async () => undefined),
 }));
 vi.mock('@/lib/ask/refusal-count', () => ({ countAskRefusal: vi.fn(async () => undefined) }));
-vi.mock('@/lib/ip-hash', () => ({ hashIp: vi.fn(async () => 'hashed') }));
+vi.mock('@/lib/server/ip-hash', () => ({ hashIp: vi.fn(async () => 'hashed') }));
 
 const post = (path: string, bytes: number) =>
   new NextRequest(`http://localhost${path}`, {

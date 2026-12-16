@@ -43,31 +43,31 @@ describe('/api/log/forget reaches a key in its final day before expiry', () => {
     vi.setSystemTime(NOW);
     redisDelMock.mockReset();
     redisDelMock.mockResolvedValue(1);
-    vi.doMock('@/lib/redis', () => ({
+    vi.doMock('@/lib/redis/redis', () => ({
       getRedis: vi.fn(() => ({ del: redisDelMock, mget: vi.fn(async () => []) })),
     }));
     vi.doMock('@/lib/server/client-ip', () => ({ getClientIp: vi.fn(() => '127.0.0.1') }));
-    vi.doMock('@/lib/rate-limit', () => ({
+    vi.doMock('@/lib/rate-limit/rate-limit', () => ({
       getForgetLimit: vi.fn(() => ({ limit: vi.fn(async () => ({ success: true })) })),
     }));
     vi.doMock('@/lib/contact/outbox', () => ({
       contactMessageKey: (id: string) => `contact:msg:${id}`,
       removePendingContact: vi.fn(async () => undefined),
     }));
-    vi.doMock('@/lib/ip-hash', () => ({ hashIp: vi.fn(async () => 'hashed-ip-test') }));
-    vi.doMock('@/lib/log', () => ({
+    vi.doMock('@/lib/server/ip-hash', () => ({ hashIp: vi.fn(async () => 'hashed-ip-test') }));
+    vi.doMock('@/lib/log/log', () => ({
       log: { info: vi.fn(), error: vi.fn(), warn: vi.fn(), debug: vi.fn() },
     }));
   });
 
   afterEach(() => {
     vi.useRealTimers();
-    vi.doUnmock('@/lib/rate-limit');
+    vi.doUnmock('@/lib/rate-limit/rate-limit');
     vi.doUnmock('@/lib/server/client-ip');
-    vi.doUnmock('@/lib/redis');
+    vi.doUnmock('@/lib/redis/redis');
     vi.doUnmock('@/lib/contact/outbox');
-    vi.doUnmock('@/lib/ip-hash');
-    vi.doUnmock('@/lib/log');
+    vi.doUnmock('@/lib/server/ip-hash');
+    vi.doUnmock('@/lib/log/log');
   });
 
   it('deletes the key dated exactly the TTL ago', async () => {

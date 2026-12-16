@@ -65,7 +65,7 @@ vi.mock('next/server', async (importOriginal) => ({
   connection: vi.fn(async () => undefined),
 }));
 vi.mock('ai', () => ({ streamText: vi.fn() }));
-vi.mock('@/lib/log', async () => (await import('./helpers/modules')).logModule());
+vi.mock('@/lib/log/log', async () => (await import('./helpers/modules')).logModule());
 
 const RAW_IPV4 = '203.0.113.7';
 const OTHER_IPV4 = '198.51.100.24';
@@ -266,7 +266,7 @@ describe('every client rate limiter is keyed by the salted hash, never the raw a
   });
 
   it('derives a hashed identifier, and the limiter type refuses a raw address', async () => {
-    const { getContactLimit } = await import('@/lib/rate-limit');
+    const { getContactLimit } = await import('@/lib/rate-limit/rate-limit');
     const { clientRateLimitKey } = await import('@/lib/server/rate-limit-key');
     const limiter = getContactLimit();
     const refused = () =>

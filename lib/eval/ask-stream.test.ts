@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { GUARD_ABORT_PREFIX } from '@/lib/ask/output-guard';
 import { classifyAskStream } from '@/lib/eval/ask-stream';
-import { STREAM_ERR_SENTINEL } from '@/lib/stream-protocol';
+import { STREAM_ERR_SENTINEL } from '@/lib/http/stream-protocol';
 
 describe('classifyAskStream', () => {
   it('returns a clean stream as an answer', () => {

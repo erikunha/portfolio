@@ -3,7 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { type MountedClient, mountClient } from '@/__tests__/helpers/render';
 import { shellUi } from '@/content/shell-ui';
 import { SITE_LOCALE } from '@/content/site-locale';
-import { applyMotion } from '@/lib/motion';
+import { applyMotion } from '@/lib/motion/motion';
 import { AnimatedPlaceholder } from './AnimatedPlaceholder.client';
 
 const ui = shellUi[SITE_LOCALE.en];

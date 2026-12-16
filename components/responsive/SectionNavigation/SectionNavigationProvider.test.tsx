@@ -3,7 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { siteNavChrome } from '@/content/navigation';
 import { SECTION_REGISTRY } from '@/content/section-registry';
 import { SITE_LOCALE } from '@/content/site-locale';
-import { HOME_SECTION_ID, MOBILE_HERO_SELECTOR } from '@/lib/section-spy';
+import { HOME_SECTION_ID, MOBILE_HERO_SELECTOR } from '@/lib/dom/section-spy';
 import {
   SectionNavigationProvider,
   useSectionNavigation,

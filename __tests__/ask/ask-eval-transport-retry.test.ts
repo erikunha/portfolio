@@ -153,7 +153,7 @@ const { streamTextMock, generateTextMock } = vi.hoisted(() => ({
 }));
 
 vi.mock('ai', () => ({ streamText: streamTextMock, generateText: generateTextMock }));
-vi.mock('@/lib/log', async () => (await import('../helpers/ask-route')).logModule());
+vi.mock('@/lib/log/log', async () => (await import('../helpers/ask-route')).logModule());
 
 describe('pnpm ask:eval when one item hits a transient stream failure', () => {
   const originalCwd = process.cwd();

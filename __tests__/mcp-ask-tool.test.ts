@@ -6,7 +6,7 @@ import {
   PROTOCOL_VERSION_META_KEY,
 } from '@modelcontextprotocol/server';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { STREAM_ERR_SENTINEL } from '@/lib/stream-protocol';
+import { STREAM_ERR_SENTINEL } from '@/lib/http/stream-protocol';
 
 const REQUEST_ID = '6f1d7c2a-3b4e-4c5d-8e9f-0a1b2c3d4e5f';
 const CALLER_IP = '203.0.113.7';
@@ -17,7 +17,7 @@ vi.mock('@/app/api/ask/route', () => ({ POST: askPost }));
 vi.mock('@/lib/ask/stream', async () =>
   (await import('./helpers/ask-route')).streamModuleFromRoute(),
 );
-vi.mock('@/lib/log', async () => (await import('./helpers/modules')).logModule());
+vi.mock('@/lib/log/log', async () => (await import('./helpers/modules')).logModule());
 
 function answer(body: string, init: ResponseInit = {}): Response {
   return new Response(body, {

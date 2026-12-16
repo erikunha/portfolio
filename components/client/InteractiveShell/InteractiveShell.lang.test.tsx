@@ -6,11 +6,11 @@ import { ShellCommand, shellUi } from '@/content/shell-ui';
 import { SITE_LOCALE, type SiteLocale } from '@/content/site-locale';
 import { shellChrome } from '@/content/terminal-chrome';
 
-vi.mock('@/lib/use-breakpoint.client', () => ({
+vi.mock('@/lib/hooks/use-breakpoint.client', () => ({
   useBreakpoint: () => ({ isMobile: false }),
 }));
 
-vi.mock('@/lib/motion', () => ({
+vi.mock('@/lib/motion/motion', () => ({
   readMotion: () => false,
 }));
 

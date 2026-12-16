@@ -1,6 +1,6 @@
 import { askErrors } from '@/content/ask-errors';
 import { SITE_LOCALE } from '@/content/site-locale';
-import { STREAM_ERR_SENTINEL } from '@/lib/stream-protocol';
+import { STREAM_ERR_SENTINEL } from '@/lib/http/stream-protocol';
 import { installChunkedAsk, installMockBackend, type MockState } from './_helpers/mock-backend';
 import { freezeMotion } from './_helpers/motion';
 import { askShell, openShell, SHELL_SELECTOR, shellCopy } from './_helpers/shell';

@@ -5,17 +5,17 @@ const redisSetMock = vi.fn();
 const resendSendMock = vi.fn();
 const rateLimitMock = vi.fn(async () => ({ success: true }));
 
-vi.mock('@/lib/redis', () => ({ getRedis: vi.fn(() => ({ set: redisSetMock })) }));
+vi.mock('@/lib/redis/redis', () => ({ getRedis: vi.fn(() => ({ set: redisSetMock })) }));
 vi.mock('@/lib/server/client-ip', () => ({ getClientIp: vi.fn(() => '127.0.0.1') }));
-vi.mock('@/lib/rate-limit', async () =>
+vi.mock('@/lib/rate-limit/rate-limit', async () =>
   (await import('@/__tests__/helpers/ask-route')).rateLimitModule({
     getContactLimit: vi.fn(() => ({ limit: rateLimitMock })),
   }),
 );
-vi.mock('@/lib/ip-hash', () => ({
+vi.mock('@/lib/server/ip-hash', () => ({
   hashIp: vi.fn(async () => 'hashed-ip-test'),
 }));
-vi.mock('@/lib/log', async () => (await import('@/__tests__/helpers/modules')).logModule());
+vi.mock('@/lib/log/log', async () => (await import('@/__tests__/helpers/modules')).logModule());
 vi.mock('resend', async () => (await import('../helpers/modules')).resendModule(resendSendMock));
 
 const VALID_BODY = {

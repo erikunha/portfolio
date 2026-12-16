@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { RateLimitIdentifier } from '@/lib/server/rate-limit-key';
 
-vi.mock('@/lib/log', async () => (await import('./helpers/modules')).logModule());
+vi.mock('@/lib/log/log', async () => (await import('./helpers/modules')).logModule());
 
 describe('getRedis without Upstash credentials', () => {
   beforeEach(() => {
@@ -15,14 +15,14 @@ describe('getRedis without Upstash credentials', () => {
   });
 
   it('returns a client without throwing synchronously', async () => {
-    const { getRedis } = await import('@/lib/redis');
+    const { getRedis } = await import('@/lib/redis/redis');
     expect(() => getRedis()).not.toThrow();
   });
 
   it('rejects a command without waiting on a timer, so no retry backs off against a dead endpoint', async () => {
     vi.useFakeTimers();
     try {
-      const { getRedis } = await import('@/lib/redis');
+      const { getRedis } = await import('@/lib/redis/redis');
       await expect(getRedis().get('any')).rejects.toThrow(/UPSTASH_REDIS_REST/);
       expect(
         vi.getTimerCount(),
@@ -34,7 +34,7 @@ describe('getRedis without Upstash credentials', () => {
   });
 
   it('lets a caller recover through .catch', async () => {
-    const { getRedis } = await import('@/lib/redis');
+    const { getRedis } = await import('@/lib/redis/redis');
     const recovered = await getRedis()
       .get('any')
       .catch(() => 'fallback');
@@ -42,7 +42,7 @@ describe('getRedis without Upstash credentials', () => {
   });
 
   it('rejects a pipeline on exec while keeping the chain synchronous', async () => {
-    const { getRedis } = await import('@/lib/redis');
+    const { getRedis } = await import('@/lib/redis/redis');
     const pipe = getRedis().pipeline();
     pipe.incrby('k', 1);
     pipe.expire('k', 1, 'NX');
@@ -62,7 +62,7 @@ describe('getRedis with one Upstash credential missing', () => {
     vi.resetModules();
     vi.stubEnv('UPSTASH_REDIS_REST_URL', env.url);
     vi.stubEnv('UPSTASH_REDIS_REST_TOKEN', env.token);
-    const { getRedis } = await import('@/lib/redis');
+    const { getRedis } = await import('@/lib/redis/redis');
     await expect(getRedis().get('any')).rejects.toThrow(/UPSTASH_REDIS_REST/);
   });
 });
@@ -95,7 +95,7 @@ describe('hasRedisCredentials', () => {
     ]) {
       vi.stubEnv(key, (env as Record<string, string>)[key] ?? '');
     }
-    const { hasRedisCredentials } = await import('@/lib/redis');
+    const { hasRedisCredentials } = await import('@/lib/redis/redis');
     expect(hasRedisCredentials()).toBe(expected);
   });
 });
@@ -117,7 +117,7 @@ describe('the unconfigured client under @upstash/ratelimit', () => {
     const onUnhandled = (reason: unknown) => unhandled.push(reason);
     process.on('unhandledRejection', onUnhandled);
     try {
-      const { getAskLimit } = await import('@/lib/rate-limit');
+      const { getAskLimit } = await import('@/lib/rate-limit/rate-limit');
       const limit = getAskLimit();
       await expect(limit.limit('0123456789abcdef' as RateLimitIdentifier)).rejects.toThrow(
         /not configured/,

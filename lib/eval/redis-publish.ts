@@ -5,8 +5,8 @@ import {
   type RedisCredentials,
   restoreRedisCredentials,
 } from '@/lib/eval/publish-gate';
-import { getRedis, hasRedisCredentials } from '@/lib/redis';
-import { REDIS_ENV_PAIRS } from '@/lib/redis-env';
+import { getRedis, hasRedisCredentials } from '@/lib/redis/redis';
+import { REDIS_ENV_PAIRS } from '@/lib/redis/redis-env';
 
 const REDACTED = '[redacted]';
 const MIN_REDACTED_LENGTH = 8;

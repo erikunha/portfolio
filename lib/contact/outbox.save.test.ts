@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 const set = vi.fn();
-vi.mock('@/lib/redis', () => ({ getRedis: () => ({ set }) }));
+vi.mock('@/lib/redis/redis', () => ({ getRedis: () => ({ set }) }));
 
 const payload = {
   name: 'Ada',

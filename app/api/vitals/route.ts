@@ -1,5 +1,5 @@
-import { HTTP_STATUS } from '@/lib/http-status';
-import { log } from '@/lib/log';
+import { HTTP_STATUS } from '@/lib/http/http-status';
+import { log } from '@/lib/log/log';
 import {
   type ClientRateLimiter,
   type GlobalRateLimiter,
@@ -8,8 +8,8 @@ import {
   getVitalsDailyLimit,
   getVitalsIpDailyLimit,
   getVitalsLimit,
-} from '@/lib/rate-limit';
-import { getRedis, hasRedisCredentials } from '@/lib/redis';
+} from '@/lib/rate-limit/rate-limit';
+import { getRedis, hasRedisCredentials } from '@/lib/redis/redis';
 import type { RateLimitIdentifier } from '@/lib/server/rate-limit-key';
 import { defineHandler, err, ok } from '@/lib/server/route';
 import { toVitalRecords } from '@/lib/vitals/records';

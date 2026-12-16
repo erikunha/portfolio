@@ -26,7 +26,7 @@ const { streamTextMock, generateTextMock, publishMock } = vi.hoisted(() => ({
 }));
 
 vi.mock('ai', () => ({ streamText: streamTextMock, generateText: generateTextMock }));
-vi.mock('@/lib/log', async () => (await import('../helpers/ask-route')).logModule());
+vi.mock('@/lib/log/log', async () => (await import('../helpers/ask-route')).logModule());
 vi.mock('@/lib/eval/redis-publish', () => ({ publishWithCredentials: publishMock }));
 
 type Result = {

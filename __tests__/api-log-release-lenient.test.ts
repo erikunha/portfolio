@@ -23,17 +23,17 @@ describe('/api/log with a release the server cannot accept', () => {
     vi.resetModules();
     vi.clearAllMocks();
     set.mockResolvedValue('OK');
-    vi.doMock('@/lib/redis', () => ({
+    vi.doMock('@/lib/redis/redis', () => ({
       getRedis: () => logRedis({ set }),
     }));
     vi.doMock('@/lib/server/client-ip', () => ({ getClientIp: () => '127.0.0.1' }));
-    vi.doMock('@/lib/rate-limit', () => ({
+    vi.doMock('@/lib/rate-limit/rate-limit', () => ({
       getErrorLogLimit: () => ({ limit: async () => ({ success: true }) }),
       getErrorLogDailyLimit: () => ({ limit: async () => ({ success: true }) }),
       getErrorLogIpDailyLimit: () => ({ limit: async () => ({ success: true }) }),
     }));
-    vi.doMock('@/lib/ip-hash', () => ({ hashIp: async () => 'hashed-ip-test' }));
-    vi.doMock('@/lib/log', () => ({
+    vi.doMock('@/lib/server/ip-hash', () => ({ hashIp: async () => 'hashed-ip-test' }));
+    vi.doMock('@/lib/log/log', () => ({
       log: { info: vi.fn(), error: vi.fn(), warn: vi.fn(), debug: vi.fn() },
     }));
   });

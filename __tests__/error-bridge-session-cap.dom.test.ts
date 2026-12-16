@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { MAX_REPORTS_PER_SESSION } from '@/lib/error-bridge.client';
+import { MAX_REPORTS_PER_SESSION } from '@/lib/errors/error-bridge.client';
 import { type FetchStub, installFetch } from '@/tests/support/fetch';
 
 const OVER_CAP = 25;
@@ -35,7 +35,7 @@ describe('per-session report cap', () => {
   });
 
   it('keeps the cap shared with the error boundary reporter', async () => {
-    const { reportClientError } = await import('@/lib/report-client-error.client');
+    const { reportClientError } = await import('@/lib/errors/report-client-error.client');
     reportClientError('boundary', new Error('after the cap'));
     await vi.advanceTimersByTimeAsync(DEDUP_CLEAR_MS);
     expect(fetchSpy).not.toHaveBeenCalled();

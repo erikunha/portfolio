@@ -1,8 +1,8 @@
 import 'server-only';
 import { createHash, timingSafeEqual } from 'node:crypto';
 import { env } from '@/lib/env';
-import { HTTP_STATUS } from '@/lib/http-status';
-import { log } from '@/lib/log';
+import { HTTP_STATUS } from '@/lib/http/http-status';
+import { log } from '@/lib/log/log';
 import { err } from '@/lib/server/route';
 
 const AUTHORIZATION_HEADER = 'authorization';

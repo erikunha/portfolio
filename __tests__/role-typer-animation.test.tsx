@@ -2,7 +2,7 @@ import { act, createElement } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { type MountedClient, mountClient } from './helpers/render';
 
-vi.mock('@/lib/motion', () => ({
+vi.mock('@/lib/motion/motion', () => ({
   readMotion: () => true,
 }));
 
@@ -131,7 +131,7 @@ describe('RoleTyper: motion off (no animation)', () => {
   });
 
   it('does not start the tick loop when readMotion returns false', async () => {
-    vi.doMock('@/lib/motion', () => ({ readMotion: () => false }));
+    vi.doMock('@/lib/motion/motion', () => ({ readMotion: () => false }));
     const { RoleTyper } = await import('@/components/client/RoleTyper/RoleTyper');
     mounted = await mountClient(createElement(RoleTyper, { role: 'Senior' }));
     const container = mounted.container;
@@ -141,7 +141,7 @@ describe('RoleTyper: motion off (no animation)', () => {
 
   it('starts typing when motion is enabled after mounting with motion off', async () => {
     vi.useFakeTimers();
-    vi.doMock('@/lib/motion', () => ({ readMotion: () => false }));
+    vi.doMock('@/lib/motion/motion', () => ({ readMotion: () => false }));
     const { RoleTyper } = await import('@/components/client/RoleTyper/RoleTyper');
     mounted = await mountClient(createElement(RoleTyper, { role: 'Senior' }));
     const pill = mounted.container.querySelector('[aria-hidden="true"]');

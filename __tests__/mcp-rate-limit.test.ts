@@ -7,7 +7,7 @@ const limit = vi.hoisted(() => vi.fn());
 vi.mock('@/lib/server/client-ip', () => ({
   getClientIp: vi.fn((req: Request) => req.headers.get('x-forwarded-for') ?? 'unknown'),
 }));
-vi.mock('@/lib/rate-limit', async () =>
+vi.mock('@/lib/rate-limit/rate-limit', async () =>
   (await import('@/__tests__/helpers/ask-route')).rateLimitModule({
     getMcpLimit: vi.fn(() => ({ limit })),
   }),
@@ -18,7 +18,7 @@ vi.mock('@/app/api/ask/route', () => ({
 vi.mock('@/lib/ask/stream', async () =>
   (await import('./helpers/ask-route')).streamModuleFromRoute(),
 );
-vi.mock('@/lib/log', async () => (await import('@/__tests__/helpers/modules')).logModule());
+vi.mock('@/lib/log/log', async () => (await import('@/__tests__/helpers/modules')).logModule());
 
 const GET_PROFILE_CALL = JSON.stringify({
   jsonrpc: '2.0',

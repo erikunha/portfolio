@@ -5,7 +5,7 @@ const REAL_LCP_SELECTOR =
   'main#main-content > section.hero-mobile > div.hero-mobile-content > p.hero-stack';
 
 const mockSet = vi.fn();
-vi.mock('@/lib/redis', () => ({
+vi.mock('@/lib/redis/redis', () => ({
   getRedis: () => ({ get: vi.fn(), set: mockSet, del: vi.fn(), pipeline: vi.fn() }),
 }));
 vi.mock('next/cache', () => ({ revalidateTag: vi.fn() }));
@@ -72,7 +72,7 @@ async function storedLcpElement(audits: Record<string, unknown>): Promise<unknow
   process.env.PSI_API_KEY = 'test-key';
   mockSet.mockResolvedValue('OK');
   mockFetch.mockResolvedValue(psiResponse(audits));
-  const { refreshScores } = await import('@/lib/lighthouse-scores');
+  const { refreshScores } = await import('@/lib/measured/lighthouse-scores');
   await refreshScores('mobile');
   const write = mockSet.mock.calls.find((c) => c[0] === METRICS_KEY_MOBILE);
   return (write?.[1] as { lcpElement?: unknown } | undefined)?.lcpElement;

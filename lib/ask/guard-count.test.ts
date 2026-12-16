@@ -7,11 +7,11 @@ const logError = vi.hoisted(() => vi.fn());
 
 const logWarn = vi.hoisted(() => vi.fn());
 
-vi.mock('@/lib/redis', async (importOriginal) => ({
-  ...(await importOriginal<typeof import('@/lib/redis')>()),
+vi.mock('@/lib/redis/redis', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@/lib/redis/redis')>()),
   getRedis: () => ({ pipeline: () => ({ incr, expire, exec }) }),
 }));
-vi.mock('@/lib/log', async () =>
+vi.mock('@/lib/log/log', async () =>
   (await import('@/__tests__/helpers/modules')).logModule({ error: logError, warn: logWarn }),
 );
 
@@ -34,7 +34,7 @@ describe('countAskGuardFinding', () => {
   });
 
   it('warns instead of logging an error when Redis is not configured', async () => {
-    const { RedisNotConfiguredError } = await import('@/lib/redis');
+    const { RedisNotConfiguredError } = await import('@/lib/redis/redis');
     exec.mockRejectedValue(new RedisNotConfiguredError());
     const { countAskGuardFinding } = await import('./guard-count');
     await expect(countAskGuardFinding('leak')).resolves.toBeUndefined();

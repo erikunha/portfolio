@@ -2,7 +2,11 @@
 
 import { type Ref, useMemo } from 'react';
 import type { CopyFeedback } from '@/content/schemas';
-import { COPY_STATUS, type CopyStatus, useCopyFeedback } from '@/lib/use-copy-feedback.client';
+import {
+  COPY_STATUS,
+  type CopyStatus,
+  useCopyFeedback,
+} from '@/lib/hooks/use-copy-feedback.client';
 
 const DEFAULT_CLASS = 'btn contact-copy-btn';
 

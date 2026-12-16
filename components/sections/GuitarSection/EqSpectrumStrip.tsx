@@ -1,6 +1,6 @@
 import type { CSSProperties } from 'react';
 import type { EqSpectrum } from '@/content/schemas';
-import { buildEqSpectrum, EQ_VIEWBOX_HEIGHT, EQ_VIEWBOX_WIDTH } from '@/lib/eq-spectrum';
+import { buildEqSpectrum, EQ_VIEWBOX_HEIGHT, EQ_VIEWBOX_WIDTH } from '@/lib/format/eq-spectrum';
 
 const VIEW_BOX = `0 0 ${EQ_VIEWBOX_WIDTH} ${EQ_VIEWBOX_HEIGHT}`;
 

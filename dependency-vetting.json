@@ -104,7 +104,7 @@
     "license": "Apache-2.0"
   },
   "@upstash/ratelimit": {
-    "purpose": "rate limiting in lib/rate-limit.ts",
+    "purpose": "rate limiting in lib/rate-limit/rate-limit.ts",
     "license": "MIT"
   },
   "@upstash/redis": {
@@ -140,7 +140,7 @@
     "license": "Apache-2.0"
   },
   "clsx": {
-    "purpose": "class-name joiner in lib/cn.ts",
+    "purpose": "class-name joiner in lib/class-names/cn.ts",
     "license": "MIT"
   },
   "husky": {
@@ -168,11 +168,11 @@
     "license": "MIT"
   },
   "pino": {
-    "purpose": "structured logger in lib/log.ts",
+    "purpose": "structured logger in lib/log/log.ts",
     "license": "MIT"
   },
   "pino-pretty": {
-    "purpose": "human-readable log output for local development (lib/log.ts)",
+    "purpose": "human-readable log output for local development (lib/log/log.ts)",
     "license": "MIT"
   },
   "playwright": {

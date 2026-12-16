@@ -11,7 +11,7 @@ import { ASK_MODEL } from '@/lib/ask/model';
 const getAskMetricsMock = vi.fn();
 const getScoresMock = vi.fn();
 vi.mock('next/cache', () => ({ cacheLife: vi.fn(), cacheTag: vi.fn() }));
-vi.mock('@/lib/lighthouse-scores', () => ({
+vi.mock('@/lib/measured/lighthouse-scores', () => ({
   getScores: getScoresMock,
   LIGHTHOUSE_TTL_S: 90_000,
   LIGHTHOUSE_FALLBACK: {
@@ -213,8 +213,8 @@ describe('AiMetricsSection: on-page AI eval/cost metrics (RSC)', () => {
       'Os resultados do eval não estão disponíveis agora. O restante do site funciona. Tente de novo.',
     ],
   ] as const)('explains the %s %s cause in the error box', async (locale, cause, explanation) => {
-    const { ReadTimeoutError } = await import('@/lib/with-timeout');
-    const { RedisNotConfiguredError } = await import('@/lib/redis');
+    const { ReadTimeoutError } = await import('@/lib/http/with-timeout');
+    const { RedisNotConfiguredError } = await import('@/lib/redis/redis');
     const error =
       cause === 'timeout'
         ? new ReadTimeoutError()

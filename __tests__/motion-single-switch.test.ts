@@ -30,7 +30,7 @@ describe('the MOTION switch is the only motion control', () => {
 
   it('finds the stylesheets and sources it guards', () => {
     expect(files.some((file) => file.endsWith('animations.css'))).toBe(true);
-    expect(files.some((file) => file.endsWith('lib/motion.ts'))).toBe(true);
+    expect(files.some((file) => file.endsWith('lib/motion/motion.ts'))).toBe(true);
   });
 
   it('keeps the one exempt block: the operating system setting applies only where no script can offer the switch', () => {

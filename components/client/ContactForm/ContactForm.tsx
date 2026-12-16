@@ -20,7 +20,7 @@ import {
 } from '@/content/contact-rules';
 import type { TerminalChrome } from '@/content/schemas';
 import { Field } from '@/design-system/components/Field';
-import { longestCopy } from '@/lib/longest-copy';
+import { longestCopy } from '@/lib/format/longest-copy';
 import { useMessageStore } from '../ContactIsland/ContactIslandProvider.client';
 import { ContactResult } from './ContactResult';
 import { ContactShell } from './ContactShell';

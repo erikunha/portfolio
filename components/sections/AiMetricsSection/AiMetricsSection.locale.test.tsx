@@ -4,7 +4,7 @@ import { SITE_LOCALE } from '@/content/site-locale';
 
 const getAskMetricsMock = vi.fn();
 vi.mock('next/cache', () => ({ cacheLife: vi.fn(), cacheTag: vi.fn() }));
-vi.mock('@/lib/lighthouse-scores', () => ({
+vi.mock('@/lib/measured/lighthouse-scores', () => ({
   getScores: vi.fn(),
   LIGHTHOUSE_TTL_S: 90_000,
   LIGHTHOUSE_FALLBACK: {

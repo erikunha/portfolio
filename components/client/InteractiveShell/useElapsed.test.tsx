@@ -3,7 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { type MountedClient, mountClient } from '@/__tests__/helpers/render';
 import { shellStates, shellUi } from '@/content/shell-ui';
 import { SITE_LOCALE } from '@/content/site-locale';
-import { MOTION_BODY_STATE } from '@/lib/motion-change';
+import { MOTION_BODY_STATE } from '@/lib/motion/motion-change';
 
 const ui = shellUi[SITE_LOCALE.en];
 const states = shellStates[SITE_LOCALE.en];

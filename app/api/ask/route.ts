@@ -1,7 +1,7 @@
 import { startAsk } from '@/lib/ask/stream';
 import { env } from '@/lib/env';
-import { log } from '@/lib/log';
-import { REQUEST_ID_HEADER } from '@/lib/stream-protocol';
+import { REQUEST_ID_HEADER } from '@/lib/http/stream-protocol';
+import { log } from '@/lib/log/log';
 
 try {
   log.info('kill-switch on cold start', { askEnabled: env.ASK_ENABLED ?? 'unset' });

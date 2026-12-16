@@ -1,5 +1,5 @@
 import { SHELL_LIMITS, ShellLineKind, type shellStates } from '@/content/shell-ui';
-import { SECONDS_PER_MINUTE } from '@/lib/time';
+import { SECONDS_PER_MINUTE } from '@/lib/time/time';
 
 export type LineKind = (typeof ShellLineKind)[keyof typeof ShellLineKind];
 type LineBase = { id: number; text: string };

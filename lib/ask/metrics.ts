@@ -1,6 +1,6 @@
 import { ASK_EVAL_RESULT_KEY } from '@/lib/eval/result-key';
-import { getRedis } from '@/lib/redis';
-import { withTimeout } from '@/lib/with-timeout';
+import { withTimeout } from '@/lib/http/with-timeout';
+import { getRedis } from '@/lib/redis/redis';
 
 export type AskMetrics = {
   evalPassRate: number;

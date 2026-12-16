@@ -6,7 +6,7 @@ import { type MountedClient, mountClient } from './helpers/render';
 
 const PLATE = heroClientContent[SITE_LOCALE.en].systemFailurePlate;
 
-vi.mock('@/lib/motion', () => ({
+vi.mock('@/lib/motion/motion', () => ({
   readMotion: () => false,
 }));
 

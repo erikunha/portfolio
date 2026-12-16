@@ -27,7 +27,7 @@
 - **`font-src` carries the `data:` scheme, and only `font-src`.** The platform inlines a font as a data: URI when it cannot load it from its own CDN, and a refused data: font costs Best Practices points.
   A font cannot execute script, so the relaxation stops at fonts: `script-src` still refuses a data: script, and `tests/e2e/csp.spec.ts` holds both halves of that at once.
 - **`/api/ask` streaming is plain `text/plain` over a raw `ReadableStream`** - not SSE, and the AI SDK is server-side only.
-  The wire protocol uses a NUL-prefixed `\x00ERR:` sentinel (`lib/stream-protocol.ts`) to carry mid-stream errors inside the text channel.
+  The wire protocol uses a NUL-prefixed `\x00ERR:` sentinel (`lib/http/stream-protocol.ts`) to carry mid-stream errors inside the text channel.
   The AI SDK does not throw on a provider failure: `onError` fires and `textStream` ends empty, so the route turns that into the sentinel itself.
   A stream the provider reports as `finishReason: 'interrupted'` (it ended without a completion signal) is treated the same way: the partial answer is kept, the sentinel follows, and the run is logged `errored`.
 - **The AI persona imports shared content.** `lib/ask/system-prompt.ts` composes the system prompt from the _live_ `content/*` modules, and `PROMPT_VERSION` is a content hash of the prompt bytes. Change the content, the persona changes, and the prompt fingerprint changes.
@@ -62,12 +62,12 @@
 | `_components/` `_lib/`         | route-private (underscore = not public API)                          |
 | `sec-*` (id)                   | section or nested anchor; nested anchors may be exempt from ordering |
 | `*.e2e.ts` / `*.test.tsx`      | Playwright / Vitest, co-located                                      |
-| `lib/*.client.ts(x)`           | the rare client-side lib (`use-breakpoint`, `error-bridge`, `request-refs`, `report-client-error`, `forget-request`, `use-copy-feedback`, `use-in-view`) |
+| `lib/**/*.client.ts(x)`        | the rare client-side lib (`use-breakpoint`, `error-bridge`, `request-refs`, `report-client-error`, `forget-request`, `use-copy-feedback`, `use-in-view`) |
 
 ## Things that look wrong but are intentional
 
 - `/api/erik.json` does not use the `defineHandler` envelope. It is a machine-readable document, so it returns raw JSON with long cache headers.
-- `lib/cn.ts` uses `clsx`, not `tailwind-merge`, for the bundle budget. No two utilities in one component may set the same property, and `__tests__/design-system-class-conflicts.test.tsx` holds that.
+- `lib/class-names/cn.ts` uses `clsx`, not `tailwind-merge`, for the bundle budget. No two utilities in one component may set the same property, and `__tests__/design-system-class-conflicts.test.tsx` holds that.
 - The DS docs `theme-tokens.ts` and the `scripts/gates/contrast-check.ts` gate parse `theme.css` with the same regex, so they read the same declarations. Compare both when you change the parser.
 
 ## Where is X
@@ -77,7 +77,7 @@
 | the page composition       | `components/SiteHome.tsx`                                 |
 | a section's copy           | `content/<section>.ts`                                    |
 | the API contract           | `lib/server/route.ts` (`defineHandler`)                   |
-| rate limits                | `lib/rate-limit.ts` (the Redis client is `lib/redis.ts`)  |
+| rate limits                | `lib/rate-limit/rate-limit.ts` (the Redis client is `lib/redis/redis.ts`)  |
 | spend budget, dedup lock   | `lib/ask/budget.ts`, `lib/ask/dedup.ts`                   |
 | the AI system prompt       | `lib/ask/system-prompt.ts` (facts in `content/ask-facts.ts`) |
 | the ask request pipeline   | `lib/ask/preflight.ts` then `lib/ask/stream.ts`           |
@@ -89,7 +89,7 @@
 | which CI jobs a change runs | `scripts/ci/detect-changes-paths.ts`                        |
 | CSP / security headers     | `next.config.ts` `headers()`                              |
 | design tokens              | `app/css/theme.css` (`@theme`)                            |
-| motion state               | `lib/motion.ts` + `body[data-motion]` (not React)         |
-| cross-island events        | `lib/events.ts` (window CustomEvents)                     |
+| motion state               | `lib/motion/motion.ts` + `body[data-motion]` (not React)         |
+| cross-island events        | `lib/dom/events.ts` (window CustomEvents)                     |
 | why a decision was made    | `DECISIONS.md` index, then `docs/decisions/` or `docs/adr/` |
 | an enforcement rule        | `STANDARDS.md` (chapter) + `.husky/*` + `scripts/gates/check-*` |

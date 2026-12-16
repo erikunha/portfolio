@@ -13,7 +13,7 @@ Every `'use client'` file under `app/`, `components/` and `lib/` is named `*.cli
 The home is prerendered whole: no section reads the request, and the ask and PageSpeed reads are `use cache` components.
 The interactive shell's streaming answer renders through React: no out-of-tree DOM nodes, no `document.createElement` plus `appendChild` into a React-owned feed, no per-chunk `textContent` mutation inside an `aria-live` region React controls.
 
-**Import direction.** `lib` imports neither `app` nor `components`. `lib/rate-limit.ts` imports nothing from `lib/ask` or `lib/eval`. `content` imports only `content` and `zod`. `design-system` imports only `@/lib/cn`, `@/lib/join-class-names` and itself. Test files are excluded.
+**Import direction.** `lib` imports neither `app` nor `components`. `lib/rate-limit/rate-limit.ts` imports nothing from `lib/ask` or `lib/eval`. `content` imports only `content` and `zod`. `design-system` imports only `@/lib/class-names/cn`, `@/lib/class-names/join-class-names` and itself. Test files are excluded.
 
 **How it is held.**
 
@@ -51,7 +51,7 @@ The required `e2e-functional` job covers the full surface.
 Lighthouse Performance ≥ 95 desktop and ≥ 90 mobile, Accessibility = 100, Best Practices ≥ 95, SEO = 100. Per-route first-load JS is gated at 165.4KB total.
 The app-owned part (total minus the 132.6 KB framework floor, 32.8 KB) is reported on every run and never asserted, because it is the total minus a constant.
 A route that calls `headers()`, `cookies()` or `force-dynamic` and so leaves static generation needs a decision log entry.
-Same-origin page links prerender through the `Speculation-Rules` header, and every load-time effect starts on activation through `lib/prerender.client.ts`.
+Same-origin page links prerender through the `Speculation-Rules` header, and every load-time effect starts on activation through `lib/dom/prerender.client.ts`.
 
 A performance change follows published Core Web Vitals guidance, is measured before and after against the field metrics first, and may change the design. Motion, WCAG 2.2 AA, the budgets and every variant still bind.
 

@@ -29,7 +29,7 @@ vi.mock('next/server', async (importOriginal) => ({
   after: afterMock,
 }));
 vi.mock('ai', () => ({ streamText: streamTextMock }));
-vi.mock('@/lib/redis', () => ({
+vi.mock('@/lib/redis/redis', () => ({
   hasRedisCredentials: vi.fn(() => true),
   getRedis: vi.fn(() => ({
     set: redisSet,
@@ -42,16 +42,16 @@ vi.mock('@/lib/redis', () => ({
 vi.mock('@/lib/server/client-ip', async () =>
   (await import('./helpers/ask-route')).clientIpModule({ getClientIp: vi.fn(() => CALLER_IP) }),
 );
-vi.mock('@/lib/ip-hash', async () =>
+vi.mock('@/lib/server/ip-hash', async () =>
   (await import('./helpers/ask-route')).ipHashModule(vi.fn(async () => IP_HASH)),
 );
-vi.mock('@/lib/rate-limit', async () => ({
+vi.mock('@/lib/rate-limit/rate-limit', async () => ({
   ...(await import('./helpers/ask-route')).rateLimitModule(),
   getContactLimit: () => ({ limit: vi.fn(async () => ({ success: true })) }),
 }));
 vi.mock('@/lib/ask/budget', async () => (await import('./helpers/ask-route')).budgetModule());
 vi.mock('@/lib/ask/dedup', async () => (await import('./helpers/ask-route')).dedupModule());
-vi.mock('@/lib/log', async () => (await import('./helpers/ask-route')).logModule());
+vi.mock('@/lib/log/log', async () => (await import('./helpers/ask-route')).logModule());
 vi.mock('resend', async () => resendModule(send));
 
 const IP_FIELD = 'ipHash';

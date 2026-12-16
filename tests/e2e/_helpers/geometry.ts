@@ -1,5 +1,5 @@
 import { expect, type Locator, type Page } from '@playwright/test';
-import { MOBILE_BREAKPOINT_PX } from '@/lib/breakpoint';
+import { MOBILE_BREAKPOINT_PX } from '@/lib/dom/breakpoint';
 
 const BOX_POLL_MS = 50;
 const BOX_TIMEOUT_MS = 5_000;

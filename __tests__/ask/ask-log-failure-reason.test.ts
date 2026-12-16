@@ -14,14 +14,16 @@ vi.mock('ai', () => ({ streamText: mockStreamText }));
 vi.mock('@/lib/server/client-ip', async () =>
   (await import('../helpers/ask-route')).clientIpModule(),
 );
-vi.mock('@/lib/rate-limit', async () => (await import('../helpers/ask-route')).rateLimitModule());
+vi.mock('@/lib/rate-limit/rate-limit', async () =>
+  (await import('../helpers/ask-route')).rateLimitModule(),
+);
 vi.mock('@/lib/ask/budget', async () => (await import('../helpers/ask-route')).budgetModule());
 vi.mock('@/lib/ask/dedup', async () => (await import('../helpers/ask-route')).dedupModule());
 vi.mock('@/lib/ask/interaction-log', async () =>
   (await import('../helpers/ask-route')).askLogModule(persistMock),
 );
-vi.mock('@/lib/ip-hash', async () => (await import('../helpers/ask-route')).ipHashModule());
-vi.mock('@/lib/log', async () => (await import('../helpers/ask-route')).logModule());
+vi.mock('@/lib/server/ip-hash', async () => (await import('../helpers/ask-route')).ipHashModule());
+vi.mock('@/lib/log/log', async () => (await import('../helpers/ask-route')).logModule());
 
 const USAGE = Promise.resolve({ inputTokens: 10, outputTokens: 5 });
 

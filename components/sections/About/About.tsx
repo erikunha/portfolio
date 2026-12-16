@@ -10,7 +10,7 @@ import type { AboutContent } from '@/content/schemas';
 import { SCROLL_REGION_LABELS } from '@/content/section-labels';
 import { SITE_LOCALE, type SiteLocale } from '@/content/site-locale';
 import { Panel } from '@/design-system';
-import { codeTailStart } from '@/lib/keep-tail';
+import { codeTailStart } from '@/lib/format/keep-tail';
 
 const FIRST_LINE_NUMBER = 1;
 const CODE_SAMPLE_LOCALE = SITE_LOCALE.en;

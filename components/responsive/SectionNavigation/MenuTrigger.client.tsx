@@ -1,6 +1,6 @@
 'use client';
 
-import { joinClassNames } from '@/lib/join-class-names';
+import { joinClassNames } from '@/lib/class-names/join-class-names';
 import { DRAWER_ID, MENU_TRIGGER_CLASS } from './navigationIds';
 import { useDrawerOpen, useSectionNavigation } from './SectionNavigationProvider.client';
 

@@ -5,8 +5,10 @@ import SHELL_RESPONSES from '@/content/shell-commands';
 import { ShellCommand, shellUi } from '@/content/shell-ui';
 import { SITE_LOCALE } from '@/content/site-locale';
 
-vi.mock('@/lib/use-breakpoint.client', () => ({ useBreakpoint: () => ({ isMobile: false }) }));
-vi.mock('@/lib/motion', () => ({ readMotion: () => false }));
+vi.mock('@/lib/hooks/use-breakpoint.client', () => ({
+  useBreakpoint: () => ({ isMobile: false }),
+}));
+vi.mock('@/lib/motion/motion', () => ({ readMotion: () => false }));
 
 const QUESTION = 'what does erik build?';
 const LOCAL_COMMAND = ShellCommand.WhoAmI;

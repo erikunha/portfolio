@@ -48,7 +48,7 @@ describe('a publish error never carries the bare hostname of a URL with a port',
     process.env[EVAL_PUBLISH_ENV] = EVAL_PUBLISH_VALUE;
     process.env.UPSTASH_REDIS_REST_URL = PORTED_URL;
     process.env.UPSTASH_REDIS_REST_TOKEN = TOKEN_VALUE;
-    vi.doMock('@/lib/redis', () => ({
+    vi.doMock('@/lib/redis/redis', () => ({
       hasRedisCredentials: () => true,
       getRedis: () => ({
         set: async () => {

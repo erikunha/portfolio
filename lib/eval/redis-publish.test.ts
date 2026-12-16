@@ -5,8 +5,9 @@ const { mockSet, mockGetRedis } = vi.hoisted(() => {
   return { mockSet, mockGetRedis: vi.fn(() => ({ set: mockSet })) };
 });
 
-vi.mock('@/lib/redis', async (importOriginal) => ({
-  hasRedisCredentials: (await importOriginal<typeof import('@/lib/redis')>()).hasRedisCredentials,
+vi.mock('@/lib/redis/redis', async (importOriginal) => ({
+  hasRedisCredentials: (await importOriginal<typeof import('@/lib/redis/redis')>())
+    .hasRedisCredentials,
   getRedis: mockGetRedis,
 }));
 

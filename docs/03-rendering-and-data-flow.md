@@ -141,7 +141,7 @@ request:     static headers -> cached static document -> client hydrates islands
 ```
 
 The content layer is build-time: static copy is already in the prerendered output.
-Measured reads live data through `lib/ask/metrics.ts` and `lib/lighthouse-scores.ts`.
+Measured reads live data through `lib/ask/metrics.ts` and `lib/measured/lighthouse-scores.ts`.
 PSI uses its Redis cache and may fetch PageSpeed Insights when the cache is missing.
 Those reads run while the page renders, at build and at each revalidation, never per view.
 `POST /api/measured-revalidate` (the `CRON_SECRET` bearer) expires the `measured:ask-eval` or `measured:psi-scores` tag on demand, so a finished eval shows without waiting for the daily revalidation; it reads and writes no Redis.
@@ -233,7 +233,7 @@ The Hero boot loop does the opposite and mutates `textContent` directly with no 
 **Server timeouts.** 30s whole-request `AbortSignal`, 15s mid-stream watchdog, 1s usage-resolve.
 A reader that cancels mid-answer (tab closed, navigation) aborts the upstream call and still runs settlement and the ask-log write from `after()`, with status `aborted`; before the first token the output share of the reservation is refunded.
 The shell client gives up after 15s with no token (idle timer, re-armed on every chunk) and offers a retry.
-The contact form and the shell's forget actions post through `lib/post-json.ts`, which aborts after 20s (body read included); the abort lands in the generic failed-send alert and the fields unlock.
+The contact form and the shell's forget actions post through `lib/http/post-json.ts`, which aborts after 20s (body read included); the abort lands in the generic failed-send alert and the fields unlock.
 If usage cannot be resolved, the spend budget keeps the reservation.
 If Redis fails during the reservation, `/api/ask` returns 503 rather than answer without a spend cap.
 The rate limiters and dedup fail open.

@@ -174,7 +174,7 @@ Three invariants the schema enforces:
 
 - The guitar EQ spectrum is one Zod object (`EqSpectrumSchema` in `content/eq.schema.ts`, re-exported by `content/schemas.ts`).
   It rejects a band or axis tick outside the frequency range, an inverted range, a non-positive BPM and an accessible-name template that lost its `{freq}` or `{gain}` token.
-  The curve and bars are derived from the bands by `lib/eq-spectrum.ts`, so the values live in one place.
+  The curve and bars are derived from the bands by `lib/format/eq-spectrum.ts`, so the values live in one place.
 - The guitar presentation signal chain is a three-node Zod `tuple` (`GuitarPresentationSchema`). It fixes the rendered order to INPUT → AMP → OUT and rejects reordered, duplicate or missing roles. The source rig (`GuitarRigSchema`) carries the same three nodes, so no authored node goes unrendered.
 - The DAW mixer is `.length(3)` with `.refine(last.id === 'MASTER')`: CH 01, CH 02 and the master channel, which must be last.
 

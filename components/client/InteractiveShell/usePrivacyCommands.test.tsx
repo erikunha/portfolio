@@ -14,8 +14,8 @@ const mocks = vi.hoisted(() => ({
   forgetMany: vi.fn(),
 }));
 
-vi.mock('@/lib/request-refs.client', async (importOriginal) => ({
-  ...(await importOriginal<typeof import('@/lib/request-refs.client')>()),
+vi.mock('@/lib/state/request-refs.client', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@/lib/state/request-refs.client')>()),
   listRefs: mocks.listRefs,
 }));
 vi.mock('@/lib/ask/forget-request.client', async (importOriginal) => ({

@@ -2,7 +2,7 @@ export type AskResult =
   | { kind: 'answer'; text: string; requestId: string | null }
   | { kind: 'rejected'; status: number; detail: string };
 
-import { HTTP_STATUS } from '@/lib/http-status';
+import { HTTP_STATUS } from '@/lib/http/http-status';
 
 export const STREAM_ERROR_STATUS = 0;
 

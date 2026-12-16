@@ -2,7 +2,7 @@ import { NextRequest } from 'next/server';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { contactContent } from '@/content/contact';
 import { SITE_LOCALE } from '@/content/site-locale';
-import { SITE_LOCALE_HEADER } from '@/lib/stream-protocol';
+import { SITE_LOCALE_HEADER } from '@/lib/http/stream-protocol';
 
 const TEST_BODY_LIMIT = 4096;
 
@@ -10,15 +10,15 @@ const redisSet = vi.fn();
 const limit = vi.fn();
 const logger = { info: vi.fn(), error: vi.fn(), warn: vi.fn() };
 
-vi.mock('@/lib/redis', () => ({ getRedis: () => ({ set: redisSet }) }));
+vi.mock('@/lib/redis/redis', () => ({ getRedis: () => ({ set: redisSet }) }));
 vi.mock('@/lib/server/client-ip', () => ({ getClientIp: () => '127.0.0.1' }));
-vi.mock('@/lib/rate-limit', async () =>
+vi.mock('@/lib/rate-limit/rate-limit', async () =>
   (await import('@/__tests__/helpers/ask-route')).rateLimitModule({
     getContactLimit: vi.fn(() => ({ limit })),
   }),
 );
-vi.mock('@/lib/ip-hash', () => ({ hashIp: async () => 'hashed-ip' }));
-vi.mock('@/lib/log', async () =>
+vi.mock('@/lib/server/ip-hash', () => ({ hashIp: async () => 'hashed-ip' }));
+vi.mock('@/lib/log/log', async () =>
   (await import('@/__tests__/helpers/modules')).logModule({
     info: logger.info,
     error: logger.error,

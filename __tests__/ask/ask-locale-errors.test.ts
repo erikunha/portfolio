@@ -9,7 +9,7 @@ vi.mock('ai', () => ({ streamText: vi.fn() }));
 vi.mock('@/lib/server/client-ip', async () =>
   (await import('../helpers/ask-route')).clientIpModule(),
 );
-vi.mock('@/lib/rate-limit', async () =>
+vi.mock('@/lib/rate-limit/rate-limit', async () =>
   (await import('../helpers/ask-route')).rateLimitModule({ getAskLimit: vi.fn(() => ({ limit })) }),
 );
 vi.mock('@/lib/ask/budget', async () =>
@@ -27,8 +27,8 @@ vi.mock('@/lib/ask/dedup', async () => (await import('../helpers/ask-route')).de
 vi.mock('@/lib/ask/interaction-log', async () =>
   (await import('../helpers/ask-route')).askLogModule(),
 );
-vi.mock('@/lib/ip-hash', async () => (await import('../helpers/ask-route')).ipHashModule());
-vi.mock('@/lib/log', async () => (await import('../helpers/ask-route')).logModule());
+vi.mock('@/lib/server/ip-hash', async () => (await import('../helpers/ask-route')).ipHashModule());
+vi.mock('@/lib/log/log', async () => (await import('../helpers/ask-route')).logModule());
 
 function ask(body: unknown, locale?: string): NextRequest {
   return askRequest(body, { headers: locale ? { 'x-site-locale': locale } : {} });

@@ -16,7 +16,7 @@ const LLM_PATH_FILES: Record<string, string[]> = {
   'the /api/ask route and its stream': [
     'app/api/ask/route.ts',
     'lib/ask/stream.ts',
-    'lib/stream-protocol.ts',
+    'lib/http/stream-protocol.ts',
   ],
   'the terminal shell feature that calls it': [
     'components/client/InteractiveShell/InteractiveShell.tsx',

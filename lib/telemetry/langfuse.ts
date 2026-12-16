@@ -1,7 +1,7 @@
 import 'server-only';
 
 import { env } from '@/lib/env';
-import { log } from '@/lib/log';
+import { log } from '@/lib/log/log';
 
 const REGISTERED_KEY = Symbol.for('erikunha.ai-telemetry.registered');
 

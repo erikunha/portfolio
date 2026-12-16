@@ -20,7 +20,7 @@ export const LEAK_MARKERS: readonly string[] = [
 
 export const MAX_ANSWER_CHARS = 4000;
 
-export { GUARD_ABORT_PREFIX } from '@/lib/stream-protocol';
+export { GUARD_ABORT_PREFIX } from '@/lib/http/stream-protocol';
 
 export type GuardVerdict = { ok: true } | { ok: false; reason: 'leak' | 'length' };
 

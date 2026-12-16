@@ -5,7 +5,8 @@ import { StatusDot } from '@/components/StatusDot';
 import type { ContactContent } from '@/content/contact';
 import { contactHoursPhrase, fillCopy } from '@/content/contact-rules';
 import { ERIK_PIN, WORLD_MAP_GRID, WORLD_MAP_LAND } from '@/content/world-map';
-import { HOURS_PER_DAY, MINUTES_PER_HOUR, MS_PER_MINUTE, MS_PER_SECOND } from '@/lib/time';
+import { useAnnouncer } from '@/lib/hooks/use-announcer.client';
+import { HOURS_PER_DAY, MINUTES_PER_HOUR, MS_PER_MINUTE, MS_PER_SECOND } from '@/lib/time/time';
 import { buildLandPaths } from '@/lib/timezone/land-paths';
 import { computeOverlap, erikAvailability, layoutPins, projectToMap } from '@/lib/timezone/overlap';
 import {
@@ -15,7 +16,6 @@ import {
   zoneCity,
   zonePlace,
 } from '@/lib/timezone/zones';
-import { useAnnouncer } from '@/lib/use-announcer.client';
 import { ContactTimezoneMap } from './ContactTimezoneMap';
 import { ProposeSlot } from './ProposeSlot.client';
 import { useNow, usePanelActive } from './useClock';

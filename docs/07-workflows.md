@@ -306,7 +306,7 @@ Both desktop and mobile collect `/`, `/pt`, `/cv`, `/summary`, `/links`, `/links
 `high-risk-label.yml` runs on `pull_request` (opened, synchronize, reopened).
 It lists the PR's changed files through the API, passes them to `scripts/ci/high-risk-paths.ts`, and adds the `high-risk` label when any file is on the list or removes it once none is.
 A renamed file counts under both names.
-The label sends review attention to the surfaces with the widest blast radius: `app/api/`, `lib/server/`, `lib/rate-limit.ts`, `lib/redis.ts`, `lib/env.ts` and the other secret and env handling, `.github/workflows/`, `next.config.ts` and `vercel.json`, the dependency manifests, and the ask prompt and its guards (`lib/ask/`).
+The label sends review attention to the surfaces with the widest blast radius: `app/api/`, `lib/server/`, `lib/rate-limit/rate-limit.ts`, `lib/redis/redis.ts`, `lib/env.ts` and the other secret and env handling, `.github/workflows/`, `next.config.ts` and `vercel.json`, the dependency manifests, and the ask prompt and its guards (`lib/ask/`).
 The full list is `HIGH_RISK_PREFIXES` and `HIGH_RISK_FILES` in `scripts/ci/high-risk-paths.ts`.
 The label limits no PR size and blocks no merge, and it is not in `ci-gate`.
 

@@ -2,9 +2,9 @@
 
 import { useSyncExternalStore } from 'react';
 import { type ForgetResult, forgetRequest, wasForgotten } from '@/lib/ask/forget-request.client';
-import { SESSION_REF_CAP } from '@/lib/forget-limits';
-import { createListeners } from '@/lib/listeners';
-import { isRef, removeRef } from '@/lib/request-refs.client';
+import { SESSION_REF_CAP } from '@/lib/rate-limit/forget-limits';
+import { createListeners } from '@/lib/state/listeners';
+import { isRef, removeRef } from '@/lib/state/request-refs.client';
 
 const STORAGE_KEY = 'ask-conversation';
 const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;

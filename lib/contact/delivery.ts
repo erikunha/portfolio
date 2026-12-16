@@ -2,8 +2,8 @@ import 'server-only';
 
 import { EMAIL_ADDRESS } from '@/content/social-urls';
 import { env } from '@/lib/env';
-import { log } from '@/lib/log';
-import { sendMail } from '@/lib/mail';
+import { log } from '@/lib/log/log';
+import { sendMail } from '@/lib/mail/mail';
 import type { ContactMessage } from './outbox';
 
 const CONTACT_FROM = 'contact@erikunha.dev';

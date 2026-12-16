@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { detectMobileFromUA, MOBILE_BREAKPOINT_PX } from '@/lib/breakpoint';
+import { detectMobileFromUA, MOBILE_BREAKPOINT_PX } from '@/lib/dom/breakpoint';
 
 describe('MOBILE_BREAKPOINT_PX', () => {
   it('equals 768', () => {

@@ -11,8 +11,8 @@ import {
   withSectionHash,
 } from '@/content/site-locale';
 import type { ButtonSize } from '@/design-system';
-import { joinClassNames } from '@/lib/join-class-names';
-import { HOME_SECTION_ID } from '@/lib/section-spy';
+import { joinClassNames } from '@/lib/class-names/join-class-names';
+import { HOME_SECTION_ID } from '@/lib/dom/section-spy';
 import { useCurrentSection, useSectionNavigation } from './SectionNavigationProvider.client';
 
 type LanguageSwitchStyle = {

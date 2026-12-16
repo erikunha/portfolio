@@ -11,7 +11,7 @@ import {
 import { GUITAR_SIGNAL_BAR_COUNT, GUITAR_SIGNAL_LABEL_TOKENS } from '@/content/schemas';
 import { SECTION_LABELS } from '@/content/section-labels';
 import type { SiteLocale } from '@/content/site-locale';
-import { MOBILE_BREAKPOINT_PX } from '@/lib/breakpoint';
+import { MOBILE_BREAKPOINT_PX } from '@/lib/dom/breakpoint';
 import { DawMixerContent } from '../DawMixerSection';
 import { EqSpectrumStrip } from './EqSpectrumStrip';
 

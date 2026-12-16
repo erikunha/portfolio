@@ -4,11 +4,11 @@ import { siteNavChrome } from '@/content/navigation';
 import { SITE_LOCALE } from '@/content/site-locale';
 import { type MountedClient, mountClient } from './helpers/render';
 
-vi.mock('@/lib/use-breakpoint.client', () => ({
+vi.mock('@/lib/hooks/use-breakpoint.client', () => ({
   useBreakpoint: () => ({ isMobile: false }),
 }));
 
-vi.mock('@/lib/motion', () => ({
+vi.mock('@/lib/motion/motion', () => ({
   readMotion: () => false,
   applyMotion: () => undefined,
 }));

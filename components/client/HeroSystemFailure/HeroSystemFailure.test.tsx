@@ -24,7 +24,7 @@ describe('runBoot onFirstLoop', () => {
 
   it('fires exactly once across multiple dialog loops', async () => {
     vi.useFakeTimers();
-    const { runBoot } = await import('@/lib/boot-animation');
+    const { runBoot } = await import('@/lib/motion/boot-animation');
     const container = document.createElement('div');
     const calls: number[] = [];
 

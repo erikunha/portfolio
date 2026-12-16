@@ -2,9 +2,9 @@
 
 paths:
 - "app/api/**"
-- "lib/rate-limit.ts"
-- "lib/redis.ts"
-- "lib/redis-env.ts"
+- "lib/rate-limit/rate-limit.ts"
+- "lib/redis/redis.ts"
+- "lib/redis/redis-env.ts"
 - "lib/ask/budget.ts"
 - "lib/ask/dedup.ts"
 - "lib/server/**"
@@ -29,17 +29,17 @@ Path-scoped: loads only when working on API/server files. `STANDARDS.md` Ch.2 (A
   (deploy metadata such as the commit SHA). Never read `process.env.*` directly
   in a handler: Biome's `noProcessEnv` fails `app/api/**` and every non-test file under
   `lib/` except the two env modules; a read that must stay carries a `biome-ignore` reason.
-- Rate limiting is Upstash sliding-window via `lib/rate-limit.ts` (the table of
+- Rate limiting is Upstash sliding-window via `lib/rate-limit/rate-limit.ts` (the table of
   limiters and their getters; it imports nothing from `lib/ask`) and is
   **fail-open** (Redis down must not 500 the user). Keep that property. The
   `/api/ask` budget reservation is the exception: it fails closed with 503.
-- `lib/redis.ts` holds the one Redis client and its credential check;
+- `lib/redis/redis.ts` holds the one Redis client and its credential check;
   `lib/ask/budget.ts` holds the monthly and daily spend budget and the
   reservation record (`settleReservation` or `abandonReservation` ends it);
   `lib/ask/dedup.ts` holds the identical-question lock.
 - Cron routes authorise through `requireCron(req)` in `lib/server/cron-auth.ts`
   and return its 401 response when it is non-null.
-- Mail goes through `sendMail` in `lib/mail.ts` (cached Resend client, timeout,
+- Mail goes through `sendMail` in `lib/mail/mail.ts` (cached Resend client, timeout,
   optional `replyTo` and `idempotencyKey`); a route never builds a Resend client.
 - A route keeps only HTTP concerns. Contact persistence and flow live in
   `lib/contact/` (`submitContact`, `retryPendingContacts`) with injected deps.
@@ -50,7 +50,7 @@ Path-scoped: loads only when working on API/server files. `STANDARDS.md` Ch.2 (A
 ## Security surface
 
 - The behavioral tests are the only merge-blocking check on this surface for a finding. Semgrep (`pnpm lint:semgrep`,
-  report-only in CI) and CodeQL findings block nothing; only Semgrep's fixture self-test and false-positive baseline can fail a run. Editing `app/api/**`, `lib/rate-limit.ts`, `lib/redis.ts`, `lib/ask/budget.ts`, `lib/ask/dedup.ts` or `next.config.ts` means
+  report-only in CI) and CodeQL findings block nothing; only Semgrep's fixture self-test and false-positive baseline can fail a run. Editing `app/api/**`, `lib/rate-limit/rate-limit.ts`, `lib/redis/redis.ts`, `lib/ask/budget.ts`, `lib/ask/dedup.ts` or `next.config.ts` means
   re-reading the diff for the abuse paths each of them closes.
 - Every response header, the CSP and `Reporting-Endpoints` included, comes from the
   static `headers()` in **`next.config.ts`**; there is no `proxy.ts`, so a header never

@@ -17,7 +17,7 @@ describe('DesktopTopbar: toggleMotion', () => {
   });
 
   it('clicking the MOTION button toggles data-motion from on to off', async () => {
-    vi.doMock('@/lib/motion', () => ({
+    vi.doMock('@/lib/motion/motion', () => ({
       readMotion: () => true,
       applyMotion: vi.fn(),
     }));
@@ -48,7 +48,7 @@ describe('DesktopTopbar: toggleMotion', () => {
   });
 
   it('clicking the MOTION button toggles data-motion from off to on', async () => {
-    vi.doMock('@/lib/motion', () => ({
+    vi.doMock('@/lib/motion/motion', () => ({
       readMotion: () => false,
       applyMotion: vi.fn(),
     }));
@@ -79,7 +79,7 @@ describe('DesktopTopbar: toggleMotion', () => {
 
   it('calls applyMotion with the new state on toggle', async () => {
     const applyMotionMock = vi.fn();
-    vi.doMock('@/lib/motion', () => ({
+    vi.doMock('@/lib/motion/motion', () => ({
       readMotion: () => true,
       applyMotion: applyMotionMock,
     }));

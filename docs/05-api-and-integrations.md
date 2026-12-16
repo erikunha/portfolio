@@ -76,7 +76,7 @@ A `200` carries the `requestId`, the same id stored as the message key and print
 `data.releaseFailed` appears only when releasing a reserved attempt at the start deadline failed.
 That failure is logged as `contact retry release failed` and never counted in `failed`.
 
-Routes answer with the codes in `HTTP_STATUS` (`lib/http-status.ts`) and read the page language from the `x-site-locale` header (`SITE_LOCALE_HEADER` in `lib/stream-protocol.ts`) through `localeFromRequest` (`lib/server/request-locale.ts`). An unknown value falls back to English.
+Routes answer with the codes in `HTTP_STATUS` (`lib/http/http-status.ts`) and read the page language from the `x-site-locale` header (`SITE_LOCALE_HEADER` in `lib/http/stream-protocol.ts`) through `localeFromRequest` (`lib/server/request-locale.ts`). An unknown value falls back to English.
 
 Every body-reading POST route reads its body only after the cross-site check and the rate limiter admit the request.
 It reads through `readBoundedBody` (`lib/server/read-body.ts`) and answers `413 payload_too_large` past its cap.
@@ -114,9 +114,9 @@ The limit fits the largest tool argument: a 500-character `ask_erik` question wi
 A size rejection uses the shared error envelope with `payload_too_large`, HTTP 413 and `X-Request-Id`.
 A body stream that fails before it is fully read returns `invalid_body`, HTTP 400.
 
-## Rate limits & spend budget (`lib/rate-limit.ts`, `lib/ask/budget.ts`)
+## Rate limits & spend budget (`lib/rate-limit/rate-limit.ts`, `lib/ask/budget.ts`)
 
-`lib/rate-limit.ts` holds the limiter types and one table of limiters (limit, window and prefix per name), read through fifteen named getters. Each limiter is a lazy singleton over `getRedis()` from `lib/redis.ts`. The module imports nothing from `lib/ask`.
+`lib/rate-limit/rate-limit.ts` holds the limiter types and one table of limiters (limit, window and prefix per name), read through fifteen named getters. Each limiter is a lazy singleton over `getRedis()` from `lib/redis/redis.ts`. The module imports nothing from `lib/ask`.
 
 The limiters:
 
@@ -258,7 +258,7 @@ It adds to the `ask:guard:{date}:{kind}` counter (`lib/ask/guard-count.ts`), as 
 - **Static headers.** COOP `same-origin`, `X-Frame-Options: DENY`, `X-Content-Type-Options: nosniff`, `Referrer-Policy: strict-origin-when-cross-origin`, `Permissions-Policy` (camera, microphone, geolocation, payment, usb, serial and browsing-topics off) and HSTS (`max-age=63072000; includeSubDomains`, no preload token).
   They sit in the same `headers()` rule as the CSP.
 - **Kill switch `ASK_ENABLED`.** The first check in `preflightAsk`. The route serves only for `true` (trimmed, any case) or an unset or blank value; every other value answers 503, and an unknown value logs one warning. See [10](./10-findings-and-debt.md#the-kill-switch-accepts-one-on-value) for the values. `LANGFUSE_ENABLED` follows the same rule for its own switch: it is on only for the exact string `'true'`.
-- **IP hashing (`lib/ip-hash.ts`).** `SHA-256(ip + salt)[:16]`.
+- **IP hashing (`lib/server/ip-hash.ts`).** `SHA-256(ip + salt)[:16]`.
   The salt is `DEPLOY_SALT` when set, else an auto-generated 32-byte base64 value in prod (`meta:deploy-salt`, SETNX), and the literal `'portfolio'` only outside prod.
   The hash is the rate-limit and duplicate-question key and is never stored in a record, so a salt change restarts every limiter window.
 - **API review.** `.claude/rules/api-boundary.md` is the guidance for API, rate-limit and header edits. No hook blocks a push on a review. The hard gates are the API behavioral tests, `pnpm lint:semgrep` and CodeQL.

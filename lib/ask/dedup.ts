@@ -1,6 +1,6 @@
-import { log } from '@/lib/log';
-import { getRedis, isRedisNotConfigured } from '@/lib/redis';
-import { noteRedisSkipped } from '@/lib/redis-skip-notice';
+import { log } from '@/lib/log/log';
+import { getRedis, isRedisNotConfigured } from '@/lib/redis/redis';
+import { noteRedisSkipped } from '@/lib/redis/redis-skip-notice';
 
 const QUESTION_HASH_LENGTH = 16;
 const DEDUP_LOCK_VALUE = '1';

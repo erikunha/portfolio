@@ -3,7 +3,7 @@ import type { FormEvent } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { contactCopy } from '@/content/contact-copy';
 import type { ContactField } from '@/content/contact-rules';
-import { clearRefs } from '@/lib/request-refs.client';
+import { clearRefs } from '@/lib/state/request-refs.client';
 import {
   ContactIslandProvider,
   useMessageStore,

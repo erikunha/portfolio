@@ -2,7 +2,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 
 const mockGet = vi.fn();
 const mockSet = vi.fn();
-vi.mock('@/lib/redis', () => ({
+vi.mock('@/lib/redis/redis', () => ({
   getRedis: () => ({ get: mockGet, set: mockSet }),
 }));
 
@@ -10,7 +10,7 @@ const mockFetch = vi.fn();
 vi.stubGlobal('fetch', mockFetch);
 
 const mockLogError = vi.fn();
-vi.mock('@/lib/log', async () =>
+vi.mock('@/lib/log/log', async () =>
   (await import('./helpers/modules')).logModule({ error: mockLogError }),
 );
 
@@ -55,7 +55,7 @@ describe('getScores: cache hit', () => {
       vi.useFakeTimers();
       process.env.PSI_API_KEY = 'test-key';
       mockGet.mockReturnValue(new Promise(() => undefined));
-      const { getScores, LIGHTHOUSE_FALLBACK } = await import('@/lib/lighthouse-scores');
+      const { getScores, LIGHTHOUSE_FALLBACK } = await import('@/lib/measured/lighthouse-scores');
       const settled = vi.fn();
       const result = getScores(strategy).then(settled);
 
@@ -71,7 +71,7 @@ describe('getScores: cache hit', () => {
 
   it('returns cached value without fetching PSI', async () => {
     mockGet.mockResolvedValue(CACHED_DESKTOP);
-    const { getScores } = await import('@/lib/lighthouse-scores');
+    const { getScores } = await import('@/lib/measured/lighthouse-scores');
     const result = await getScores('desktop');
     expect(result).toEqual(CACHED_DESKTOP);
     expect(mockFetch).not.toHaveBeenCalled();
@@ -79,14 +79,14 @@ describe('getScores: cache hit', () => {
 
   it('defaults to desktop strategy', async () => {
     mockGet.mockResolvedValue(CACHED_DESKTOP);
-    const { getScores } = await import('@/lib/lighthouse-scores');
+    const { getScores } = await import('@/lib/measured/lighthouse-scores');
     await getScores();
     expect(mockGet).toHaveBeenCalledWith('lh:scores:desktop');
   });
 
   it('uses lh:scores:mobile key for mobile strategy', async () => {
     mockGet.mockResolvedValue(CACHED_DESKTOP);
-    const { getScores } = await import('@/lib/lighthouse-scores');
+    const { getScores } = await import('@/lib/measured/lighthouse-scores');
     await getScores('mobile');
     expect(mockGet).toHaveBeenCalledWith('lh:scores:mobile');
   });
@@ -98,7 +98,7 @@ describe('getScores: cache miss', () => {
     mockSet.mockResolvedValue('OK');
     process.env.PSI_API_KEY = 'test-key';
     mockFetch.mockResolvedValue(makePsiResponse(0.99));
-    const { getScores } = await import('@/lib/lighthouse-scores');
+    const { getScores } = await import('@/lib/measured/lighthouse-scores');
     const result = await getScores('desktop');
     expect(result.performance).toBe(99);
     expect(result.fetchedAt).not.toBe('-');
@@ -109,7 +109,7 @@ describe('getScores: cache miss', () => {
     mockSet.mockResolvedValue('OK');
     process.env.PSI_API_KEY = 'test-key';
     mockFetch.mockResolvedValue(makePsiResponse(0.95));
-    const { getScores, LIGHTHOUSE_TTL_S } = await import('@/lib/lighthouse-scores');
+    const { getScores, LIGHTHOUSE_TTL_S } = await import('@/lib/measured/lighthouse-scores');
     await getScores('desktop');
     await vi.waitFor(() =>
       expect(mockSet).toHaveBeenCalledWith(
@@ -123,7 +123,7 @@ describe('getScores: cache miss', () => {
   it('returns LIGHTHOUSE_FALLBACK when PSI_API_KEY is absent', async () => {
     mockGet.mockResolvedValue(null);
     delete process.env.PSI_API_KEY;
-    const { getScores, LIGHTHOUSE_FALLBACK } = await import('@/lib/lighthouse-scores');
+    const { getScores, LIGHTHOUSE_FALLBACK } = await import('@/lib/measured/lighthouse-scores');
     const result = await getScores('desktop');
     expect(result).toEqual(LIGHTHOUSE_FALLBACK);
     expect(mockFetch).not.toHaveBeenCalled();
@@ -133,7 +133,7 @@ describe('getScores: cache miss', () => {
     mockGet.mockResolvedValue(null);
     process.env.PSI_API_KEY = 'test-key';
     mockFetch.mockRejectedValue(new Error('network error'));
-    const { getScores, LIGHTHOUSE_FALLBACK } = await import('@/lib/lighthouse-scores');
+    const { getScores, LIGHTHOUSE_FALLBACK } = await import('@/lib/measured/lighthouse-scores');
     const result = await getScores('desktop');
     expect(result).toEqual(LIGHTHOUSE_FALLBACK);
   });
@@ -146,7 +146,7 @@ describe('getScores: cache miss', () => {
       status: 500,
       text: async () => 'Internal Server Error',
     });
-    const { getScores, LIGHTHOUSE_FALLBACK } = await import('@/lib/lighthouse-scores');
+    const { getScores, LIGHTHOUSE_FALLBACK } = await import('@/lib/measured/lighthouse-scores');
     const result = await getScores('desktop');
     expect(result).toEqual(LIGHTHOUSE_FALLBACK);
   });
@@ -155,7 +155,7 @@ describe('getScores: cache miss', () => {
     mockGet.mockResolvedValue(null);
     process.env.PSI_API_KEY = 'test-key';
     mockFetch.mockResolvedValue(makePsiResponse(0.99));
-    const { getScores } = await import('@/lib/lighthouse-scores');
+    const { getScores } = await import('@/lib/measured/lighthouse-scores');
     await getScores('desktop');
     const init = mockFetch.mock.calls[0]?.[1];
     expect(mockFetch.mock.calls[0]?.[0]).toContain('pagespeedonline');
@@ -167,7 +167,7 @@ describe('getScores: cache miss', () => {
     mockGet.mockResolvedValue(null);
     process.env.PSI_API_KEY = 'test-key';
     mockFetch.mockResolvedValue(makePsiResponse(0.99));
-    const { getScores } = await import('@/lib/lighthouse-scores');
+    const { getScores } = await import('@/lib/measured/lighthouse-scores');
     await getScores('desktop');
     const [url, init] = mockFetch.mock.calls[0] as [string, RequestInit];
     expect(url).not.toContain('test-key');
@@ -180,7 +180,7 @@ describe('getScores: cache miss', () => {
     mockSet.mockResolvedValue('OK');
     process.env.PSI_API_KEY = 'test-key';
     mockFetch.mockResolvedValue(makePsiResponse(0.99));
-    const { getScores } = await import('@/lib/lighthouse-scores');
+    const { getScores } = await import('@/lib/measured/lighthouse-scores');
     await getScores('desktop');
     expect(mockLogError).toHaveBeenCalledWith(
       'Redis cache GET failed',
@@ -199,7 +199,7 @@ describe('refreshScores', () => {
     mockSet.mockResolvedValue('OK');
     process.env.PSI_API_KEY = 'test-key';
     mockFetch.mockResolvedValue(makePsiResponse(0.98));
-    const { refreshScores } = await import('@/lib/lighthouse-scores');
+    const { refreshScores } = await import('@/lib/measured/lighthouse-scores');
     const result = await refreshScores('desktop');
     expect(result.performance).toBe(98);
     expect(mockFetch).toHaveBeenCalledOnce();
@@ -208,13 +208,13 @@ describe('refreshScores', () => {
   it('throws when PSI fetch fails', async () => {
     process.env.PSI_API_KEY = 'test-key';
     mockFetch.mockRejectedValue(new Error('PSI down'));
-    const { refreshScores } = await import('@/lib/lighthouse-scores');
+    const { refreshScores } = await import('@/lib/measured/lighthouse-scores');
     await expect(refreshScores('desktop')).rejects.toThrow('PSI down');
   });
 
   it('throws when PSI_API_KEY is absent', async () => {
     delete process.env.PSI_API_KEY;
-    const { refreshScores } = await import('@/lib/lighthouse-scores');
+    const { refreshScores } = await import('@/lib/measured/lighthouse-scores');
     await expect(refreshScores('desktop')).rejects.toThrow();
   });
 
@@ -227,7 +227,7 @@ describe('refreshScores', () => {
       status: 503,
       text: async () => 'Service Unavailable',
     });
-    const { refreshScores } = await import('@/lib/lighthouse-scores');
+    const { refreshScores } = await import('@/lib/measured/lighthouse-scores');
     const assertion = expect(refreshScores('desktop')).rejects.toThrow('PSI API returned 503');
     await vi.advanceTimersByTimeAsync(600);
     await assertion;
@@ -237,7 +237,7 @@ describe('refreshScores', () => {
     process.env.PSI_API_KEY = 'test-key';
     mockFetch.mockResolvedValue(makePsiResponse(0.98));
     mockSet.mockResolvedValue('OK');
-    const { refreshScores } = await import('@/lib/lighthouse-scores');
+    const { refreshScores } = await import('@/lib/measured/lighthouse-scores');
     await refreshScores('desktop');
     expect(mockFetch).toHaveBeenCalledWith(
       expect.stringContaining('pagespeedonline'),
@@ -253,7 +253,7 @@ describe('refreshScores', () => {
       setResolved = true;
       return 'OK';
     });
-    const { refreshScores } = await import('@/lib/lighthouse-scores');
+    const { refreshScores } = await import('@/lib/measured/lighthouse-scores');
     await refreshScores('desktop');
     expect(setResolved).toBe(true);
   });
@@ -262,7 +262,7 @@ describe('refreshScores', () => {
     process.env.PSI_API_KEY = 'test-key';
     mockFetch.mockResolvedValue(makePsiResponse(0.95));
     mockSet.mockRejectedValue(new Error('Redis write failed'));
-    const { refreshScores } = await import('@/lib/lighthouse-scores');
+    const { refreshScores } = await import('@/lib/measured/lighthouse-scores');
     await expect(refreshScores('desktop')).rejects.toThrow('Redis write failed');
   });
 });
@@ -281,7 +281,7 @@ describe('refreshScores: error typing', () => {
       status: 500,
       text: async () => '{"error":{"code":500,"message":"Lighthouse returned error"}}',
     });
-    const { refreshScores } = await import('@/lib/lighthouse-scores');
+    const { refreshScores } = await import('@/lib/measured/lighthouse-scores');
     const assertion = expect(refreshScores('mobile')).rejects.toMatchObject({
       status: 500,
       message: expect.stringContaining('PSI API returned 500 for strategy=mobile'),
@@ -301,7 +301,9 @@ describe('PSI fetch timeout: differentiated by path', () => {
     mockSet.mockResolvedValue('OK');
     mockFetch.mockResolvedValue(makePsiResponse(0.98));
     const timeoutSpy = vi.spyOn(AbortSignal, 'timeout');
-    const { refreshScores, PSI_REFRESH_TIMEOUT_MS } = await import('@/lib/lighthouse-scores');
+    const { refreshScores, PSI_REFRESH_TIMEOUT_MS } = await import(
+      '@/lib/measured/lighthouse-scores'
+    );
     await refreshScores('desktop');
     expect(timeoutSpy).toHaveBeenCalledWith(PSI_REFRESH_TIMEOUT_MS);
     expect(PSI_REFRESH_TIMEOUT_MS).toBeGreaterThanOrEqual(45_000);
@@ -313,7 +315,7 @@ describe('PSI fetch timeout: differentiated by path', () => {
     mockSet.mockResolvedValue('OK');
     mockFetch.mockResolvedValue(makePsiResponse(0.99));
     const timeoutSpy = vi.spyOn(AbortSignal, 'timeout');
-    const { getScores, PSI_REQUEST_TIMEOUT_MS } = await import('@/lib/lighthouse-scores');
+    const { getScores, PSI_REQUEST_TIMEOUT_MS } = await import('@/lib/measured/lighthouse-scores');
     await getScores('desktop');
     expect(timeoutSpy).toHaveBeenCalledWith(PSI_REQUEST_TIMEOUT_MS);
     expect(PSI_REQUEST_TIMEOUT_MS).toBeLessThanOrEqual(8_000);
@@ -321,7 +323,7 @@ describe('PSI fetch timeout: differentiated by path', () => {
 
   it('the cron timeout is strictly longer than the request timeout', async () => {
     const { PSI_REFRESH_TIMEOUT_MS, PSI_REQUEST_TIMEOUT_MS } = await import(
-      '@/lib/lighthouse-scores'
+      '@/lib/measured/lighthouse-scores'
     );
     expect(PSI_REFRESH_TIMEOUT_MS).toBeGreaterThan(PSI_REQUEST_TIMEOUT_MS);
   });
@@ -341,7 +343,7 @@ describe('refreshScores: cron retry', () => {
     vi.spyOn(Math, 'random').mockReturnValue(0);
     mockFetch.mockResolvedValueOnce(errResp(500)).mockResolvedValueOnce(okResp());
     mockSet.mockResolvedValue('OK');
-    const { refreshScores } = await import('@/lib/lighthouse-scores');
+    const { refreshScores } = await import('@/lib/measured/lighthouse-scores');
     const p = refreshScores('mobile');
     await vi.advanceTimersByTimeAsync(BACKOFF_ADVANCE_MS);
     const res = await p;
@@ -358,7 +360,7 @@ describe('refreshScores: cron retry', () => {
     vi.spyOn(Math, 'random').mockReturnValue(0);
     mockFetch.mockResolvedValueOnce(errResp(429)).mockResolvedValueOnce(okResp());
     mockSet.mockResolvedValue('OK');
-    const { refreshScores } = await import('@/lib/lighthouse-scores');
+    const { refreshScores } = await import('@/lib/measured/lighthouse-scores');
     const p = refreshScores('desktop');
     await vi.advanceTimersByTimeAsync(BACKOFF_ADVANCE_MS);
     await expect(p).resolves.toBeTruthy();
@@ -372,7 +374,7 @@ describe('refreshScores: cron retry', () => {
         name: 'TimeoutError',
       }),
     );
-    const { refreshScores } = await import('@/lib/lighthouse-scores');
+    const { refreshScores } = await import('@/lib/measured/lighthouse-scores');
     await expect(refreshScores('mobile')).rejects.toThrow(/aborted/);
     expect(mockFetch).toHaveBeenCalledTimes(1);
   });
@@ -380,7 +382,7 @@ describe('refreshScores: cron retry', () => {
   it('does NOT retry on a non-429 4xx', async () => {
     process.env.PSI_API_KEY = 'k';
     mockFetch.mockResolvedValue(errResp(403));
-    const { refreshScores } = await import('@/lib/lighthouse-scores');
+    const { refreshScores } = await import('@/lib/measured/lighthouse-scores');
     await expect(refreshScores('mobile')).rejects.toMatchObject({ status: 403 });
     expect(mockFetch).toHaveBeenCalledTimes(1);
   });
@@ -390,7 +392,7 @@ describe('refreshScores: cron retry', () => {
     process.env.PSI_API_KEY = 'k';
     vi.spyOn(Math, 'random').mockReturnValue(0);
     mockFetch.mockResolvedValue(errResp(500));
-    const { refreshScores } = await import('@/lib/lighthouse-scores');
+    const { refreshScores } = await import('@/lib/measured/lighthouse-scores');
     const assertion = expect(refreshScores('mobile')).rejects.toMatchObject({ status: 500 });
     await vi.advanceTimersByTimeAsync(BACKOFF_ADVANCE_MS);
     await assertion;
@@ -400,7 +402,7 @@ describe('refreshScores: cron retry', () => {
   it('skips the retry when the remaining budget is below the floor', async () => {
     process.env.PSI_API_KEY = 'k';
     const { refreshScores, __setNowForTest, PSI_STRATEGY_BUDGET_MS } = await import(
-      '@/lib/lighthouse-scores'
+      '@/lib/measured/lighthouse-scores'
     );
     let t = 0;
     __setNowForTest(() => {
@@ -418,7 +420,7 @@ describe('refreshScores: cron retry', () => {
     process.env.PSI_API_KEY = 'k';
     mockGet.mockResolvedValue(null);
     mockFetch.mockResolvedValue(errResp(500));
-    const { getScores, LIGHTHOUSE_FALLBACK } = await import('@/lib/lighthouse-scores');
+    const { getScores, LIGHTHOUSE_FALLBACK } = await import('@/lib/measured/lighthouse-scores');
     const res = await getScores('mobile');
     expect(res).toEqual(LIGHTHOUSE_FALLBACK);
     expect(mockFetch).toHaveBeenCalledTimes(1);
@@ -446,7 +448,7 @@ describe('last-good copy: written on every successful fetch', () => {
     mockSet.mockResolvedValue('OK');
     process.env.PSI_API_KEY = 'test-key';
     mockFetch.mockResolvedValue(makePsiResponse(0.96));
-    const { getScores } = await import('@/lib/lighthouse-scores');
+    const { getScores } = await import('@/lib/measured/lighthouse-scores');
     await getScores('desktop');
     await vi.waitFor(() =>
       expect(mockSet).toHaveBeenCalledWith(
@@ -465,7 +467,7 @@ describe('last-good copy: written on every successful fetch', () => {
       if (key === 'lh:scores:last-good:mobile') lastGoodWritten = true;
       return 'OK';
     });
-    const { refreshScores } = await import('@/lib/lighthouse-scores');
+    const { refreshScores } = await import('@/lib/measured/lighthouse-scores');
     await refreshScores('mobile');
     expect(lastGoodWritten).toBe(true);
     expect(mockSet).toHaveBeenCalledWith(
@@ -482,7 +484,7 @@ describe('last-good copy: written on every successful fetch', () => {
       if (key.startsWith('lh:scores:last-good')) throw new Error('last-good write failed');
       return 'OK';
     });
-    const { refreshScores } = await import('@/lib/lighthouse-scores');
+    const { refreshScores } = await import('@/lib/measured/lighthouse-scores');
     await expect(refreshScores('desktop')).resolves.toMatchObject({ performance: 95 });
     expect(mockLogError).toHaveBeenCalledWith(
       'Redis last-good set failed',
@@ -498,7 +500,7 @@ describe('last-good copy: served when today is unavailable', () => {
     mockGet.mockImplementation((key: string) =>
       key === LAST_GOOD_KEY_DESKTOP ? Promise.resolve(LAST_GOOD_DESKTOP) : NEVER_SETTLES,
     );
-    const { getScores } = await import('@/lib/lighthouse-scores');
+    const { getScores } = await import('@/lib/measured/lighthouse-scores');
     const settled = vi.fn();
     const result = getScores('desktop').then(settled);
     await vi.advanceTimersByTimeAsync(2_999);
@@ -513,7 +515,7 @@ describe('last-good copy: served when today is unavailable', () => {
     mockGet.mockImplementation(redisByKey({ [LAST_GOOD_KEY_DESKTOP]: LAST_GOOD_DESKTOP }));
     process.env.PSI_API_KEY = 'test-key';
     mockFetch.mockRejectedValue(new Error('network error'));
-    const { getScores } = await import('@/lib/lighthouse-scores');
+    const { getScores } = await import('@/lib/measured/lighthouse-scores');
     await expect(getScores('desktop')).resolves.toEqual({ ...LAST_GOOD_DESKTOP, stale: true });
   });
 
@@ -522,7 +524,7 @@ describe('last-good copy: served when today is unavailable', () => {
     mockGet.mockImplementation((key: string) =>
       key === LAST_GOOD_KEY_DESKTOP ? Promise.resolve(null) : NEVER_SETTLES,
     );
-    const { getScores, LIGHTHOUSE_FALLBACK } = await import('@/lib/lighthouse-scores');
+    const { getScores, LIGHTHOUSE_FALLBACK } = await import('@/lib/measured/lighthouse-scores');
     const result = getScores('desktop');
     await vi.advanceTimersByTimeAsync(3_000);
     await expect(result).resolves.toEqual(LIGHTHOUSE_FALLBACK);
@@ -535,7 +537,7 @@ describe('last-good copy: served when today is unavailable', () => {
         [LAST_GOOD_KEY_DESKTOP]: LAST_GOOD_DESKTOP,
       }),
     );
-    const { getScores } = await import('@/lib/lighthouse-scores');
+    const { getScores } = await import('@/lib/measured/lighthouse-scores');
     const result = await getScores('desktop');
     expect(result).toEqual(CACHED_DESKTOP);
     expect(result).not.toHaveProperty('stale');

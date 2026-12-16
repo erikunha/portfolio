@@ -17,7 +17,7 @@ const REDIS_PROJECT_CONFIG = 'vitest.redis.config.ts';
 const CONTACT_SURFACE = [
   'lib/contact/outbox.ts',
   'lib/contact/outbox.redis.test.ts',
-  'lib/redis.ts',
+  'lib/redis/redis.ts',
   'tests/redis/redis-bridge.ts',
   REDIS_PROJECT_CONFIG,
   'vitest.config.ts',

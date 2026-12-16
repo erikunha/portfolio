@@ -162,16 +162,16 @@ No CSS modules, no Style Dictionary.
 The state model has four mechanisms:
 
 1. **React contexts.** `SectionNavigationProvider` (`useSectionNavigation`) holds stable actions, copy and chrome. The current section, drawer and motion live in a store read with `useSyncExternalStore`. Consumers: `SectionNavigation`, `DesktopTopbar`, `Dock`, `MobileTitleBar`, `ToTopButton`.
-2. **DOM as motion state.** `lib/motion.ts` keeps the choice in `body[data-motion]` and `localStorage('erik.motion')` and broadcasts a `motionchange` CustomEvent:
+2. **DOM as motion state.** `lib/motion/motion.ts` keeps the choice in `body[data-motion]` and `localStorage('erik.motion')` and broadcasts a `motionchange` CustomEvent:
 
 ```mermaid
 flowchart LR
-    writers["MOTION switches"] --> motion["lib/motion.ts"] --> subs["motion subscribers"]
+    writers["MOTION switches"] --> motion["lib/motion/motion.ts"] --> subs["motion subscribers"]
 ```
 
    - Writers: the `DesktopTopbar` MOTION toggle (xl tier) and the `SectionNavigation` drawer row (every width).
-   - Subscribers through `lib/motion-change.ts`: `MatrixRain`, `RoleTyper`, `TypeReveal`, `HeroBootAnimation`. The `InteractiveShell` placeholder reads it on mount.
-3. **Window CustomEvent bus** (`lib/events.ts`): `motionchange`, `shell-cmd-run`, `hero:sysfail:show|hide`, `sysfail:start|end`.
+   - Subscribers through `lib/motion/motion-change.ts`: `MatrixRain`, `RoleTyper`, `TypeReveal`, `HeroBootAnimation`. The `InteractiveShell` placeholder reads it on mount.
+3. **Window CustomEvent bus** (`lib/dom/events.ts`): `motionchange`, `shell-cmd-run`, `hero:sysfail:show|hide`, `sysfail:start|end`.
 4. **Per-island local state.** Each island owns its `useState` and `useRef`. One exception: the `ContactForm` and the `ContactTimezone` slot of one contact section share a `messageStore` instance that `ContactIslandProvider` creates per mount.
 
 There is no state-management library and no URL or `searchParams` state.
@@ -194,11 +194,11 @@ Islands use one of two rendering rules, to protect INP:
   The streamed `/api/ask` answer lands in an isolated `streamingText` state flushed once per `requestAnimationFrame`.
   This is the one place per-token updates go through React, and coalescing limits component state updates to animation frames.
   A dedicated span displays the text, but the state belongs to `InteractiveShell`.
-- **Mutate the DOM directly (no per-frame React state):** the Hero boot loop (`HeroBootAnimation` → `lib/boot-animation.ts`, timing in `lib/boot-timing.ts`) and `RoleTyper` use `node.textContent =` typewriter mutation with `setTimeout`, never per-character `useState`.
+- **Mutate the DOM directly (no per-frame React state):** the Hero boot loop (`HeroBootAnimation` → `lib/motion/boot-animation.ts`, timing in `lib/motion/boot-timing.ts`) and `RoleTyper` use `node.textContent =` typewriter mutation with `setTimeout`, never per-character `useState`.
   The DAW faders/knobs/VU meters update `style`/`setAttribute`/`className` directly on drag.
   `FaderDbIsland` and `VuMeter` hold no React state at all.
 
 Keep animation and drag updates off per-character React state. Streaming text is the exception: `InteractiveShell` coalesces React state updates with requestAnimationFrame. See its behavioral tests and doc 09.
 
-Other islands hold ordinary local state. `ContactForm` and `ContactTimezone` share one message store per contact section (`ContactIslandProvider`); this tab's request ids and ask conversation live in `sessionStorage` (`lib/request-refs.client.ts`, `lib/ask/conversation.client.ts`).
+Other islands hold ordinary local state. `ContactForm` and `ContactTimezone` share one message store per contact section (`ContactIslandProvider`); this tab's request ids and ask conversation live in `sessionStorage` (`lib/state/request-refs.client.ts`, `lib/ask/conversation.client.ts`).
 

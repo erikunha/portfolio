@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { MOTION_BOOTSTRAP_SCRIPT } from '@/lib/motion-bootstrap';
+import { MOTION_BOOTSTRAP_SCRIPT } from '@/lib/motion/motion-bootstrap';
 
 function runBootstrap() {
   new Function(MOTION_BOOTSTRAP_SCRIPT)();

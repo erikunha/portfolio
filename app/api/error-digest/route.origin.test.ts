@@ -11,7 +11,7 @@ const store = new Map<string, unknown>();
 const sscan = vi.fn();
 const send = vi.fn(async () => ({ data: { id: 'mail-id' }, error: null }));
 
-vi.mock('@/lib/redis', () => ({
+vi.mock('@/lib/redis/redis', () => ({
   getRedis: () => ({
     sscan,
     mget: async (...keys: string[]) => keys.map((key) => store.get(key) ?? null),
@@ -19,7 +19,7 @@ vi.mock('@/lib/redis', () => ({
   }),
 }));
 vi.mock('resend', async () => (await import('@/__tests__/helpers/modules')).resendModule(send));
-vi.mock('@/lib/log', async () => (await import('@/__tests__/helpers/modules')).logModule());
+vi.mock('@/lib/log/log', async () => (await import('@/__tests__/helpers/modules')).logModule());
 
 function seed(fingerprint: string, message: string, origin?: string): void {
   store.set(`err:r1:${DAY}:${fingerprint}`, {

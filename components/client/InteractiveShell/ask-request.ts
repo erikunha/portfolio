@@ -1,5 +1,5 @@
 import type { SiteLocale } from '@/content/site-locale';
-import { SITE_LOCALE_HEADER } from '@/lib/stream-protocol';
+import { SITE_LOCALE_HEADER } from '@/lib/http/stream-protocol';
 
 const ASK_ENDPOINT = '/api/ask';
 

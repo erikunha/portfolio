@@ -92,11 +92,11 @@ describe('a failed publish never reports the Redis URL or token', () => {
 
   afterEach(() => {
     vi.resetModules();
-    vi.doUnmock('@/lib/redis');
+    vi.doUnmock('@/lib/redis/redis');
   });
 
   it('returns a message free of both values when the client throws one that contains them', async () => {
-    vi.doMock('@/lib/redis', () => ({
+    vi.doMock('@/lib/redis/redis', () => ({
       hasRedisCredentials: () => true,
       getRedis: () => ({
         set: async () => {

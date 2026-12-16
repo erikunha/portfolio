@@ -45,7 +45,7 @@ Read in order to onboard. Jump by topic after that.
 - `content/*.ts` modules supply section data. Zod schemas parse them, and `pnpm validate-content` checks the set.
 - The API layer is a BFF. A `defineHandler` envelope runs the stages in a fixed order: cross-site check, rate limit, bounded read, parse, validate, handle. `/api/ask` is a bespoke streaming handler. State lives in Upstash Redis.
 - State is minimal: one React context for section navigation, no state-management library and no URL state.
-  External stores (`useSyncExternalStore` over `createListeners` in `lib/listeners.ts`) hold the rest.
+  External stores (`useSyncExternalStore` over `createListeners` in `lib/state/listeners.ts`) hold the rest.
   Motion preference lives in `body[data-motion]` and persists under the `erik.motion` localStorage key.
   Islands coordinate through window `CustomEvent`s.
 - Git hooks and a CI chain enforce the standards: lint, types, content schemas, bundle size, performance, accessibility and security.

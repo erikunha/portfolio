@@ -13,7 +13,9 @@ vi.mock('@vercel/otel', () => ({
 }));
 
 const logWarn = vi.fn();
-vi.mock('@/lib/log', async () => (await import('./helpers/modules')).logModule({ warn: logWarn }));
+vi.mock('@/lib/log/log', async () =>
+  (await import('./helpers/modules')).logModule({ warn: logWarn }),
+);
 
 type TelemetryGlobal = typeof globalThis & {
   AI_SDK_TELEMETRY_INTEGRATIONS?: unknown[];

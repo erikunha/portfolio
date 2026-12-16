@@ -1,5 +1,5 @@
 import { type InputHTMLAttributes, type TextareaHTMLAttributes, useId } from 'react';
-import { cn } from '@/lib/cn';
+import { cn } from '@/lib/class-names/cn';
 
 export type FieldBase = { name: string; label: string; error?: string };
 export type SingleLineProps = FieldBase &

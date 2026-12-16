@@ -15,17 +15,17 @@ const send = vi.fn();
 const limit = vi.fn();
 const logger = { info: vi.fn(), error: vi.fn(), warn: vi.fn() };
 
-vi.mock('@/lib/redis', () => ({
+vi.mock('@/lib/redis/redis', () => ({
   getRedis: () => ({ set: redisSet, eval: admit, zscore }),
 }));
 vi.mock('@/lib/server/client-ip', () => ({ getClientIp: () => '127.0.0.1' }));
-vi.mock('@/lib/rate-limit', async () =>
+vi.mock('@/lib/rate-limit/rate-limit', async () =>
   (await import('@/__tests__/helpers/ask-route')).rateLimitModule({
     getContactLimit: vi.fn(() => ({ limit })),
   }),
 );
-vi.mock('@/lib/ip-hash', () => ({ hashIp: async () => 'hashed-ip' }));
-vi.mock('@/lib/log', async () =>
+vi.mock('@/lib/server/ip-hash', () => ({ hashIp: async () => 'hashed-ip' }));
+vi.mock('@/lib/log/log', async () =>
   (await import('@/__tests__/helpers/modules')).logModule({
     info: logger.info,
     error: logger.error,
@@ -276,16 +276,18 @@ describe('/api/log/forget for a contact message', () => {
     del.mockResolvedValue(1);
     multiTx.exec.mockResolvedValue([1, 1]);
     forgetLimit.mockResolvedValue({ success: true });
-    vi.doMock('@/lib/redis', () => ({
+    vi.doMock('@/lib/redis/redis', () => ({
       getRedis: () => ({ del, mget: async () => [], multi: () => multiTx }),
     }));
     vi.doMock('@/lib/server/client-ip', () => ({ getClientIp: () => '127.0.0.1' }));
-    vi.doMock('@/lib/rate-limit', () => ({ getForgetLimit: () => ({ limit: forgetLimit }) }));
+    vi.doMock('@/lib/rate-limit/rate-limit', () => ({
+      getForgetLimit: () => ({ limit: forgetLimit }),
+    }));
   });
   afterEach(() => {
-    vi.doUnmock('@/lib/rate-limit');
+    vi.doUnmock('@/lib/rate-limit/rate-limit');
     vi.doUnmock('@/lib/server/client-ip');
-    vi.doUnmock('@/lib/redis');
+    vi.doUnmock('@/lib/redis/redis');
   });
 
   const forget = (body: unknown) =>

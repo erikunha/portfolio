@@ -17,13 +17,13 @@ const releaseIdenticalQuestion = vi.hoisted(() => vi.fn(async (..._args: unknown
 const persistAskInteraction = vi.hoisted(() => vi.fn(async (..._args: unknown[]) => undefined));
 
 vi.mock('ai', () => ({ streamText }));
-vi.mock('@/lib/redis', () => ({ hasRedisCredentials: vi.fn(() => false) }));
-vi.mock('@/lib/ip-hash', async () =>
+vi.mock('@/lib/redis/redis', () => ({ hasRedisCredentials: vi.fn(() => false) }));
+vi.mock('@/lib/server/ip-hash', async () =>
   (await import('@/__tests__/helpers/ask-route')).ipHashModule(
     vi.fn(async (ip: string) => `hash:${ip}`),
   ),
 );
-vi.mock('@/lib/rate-limit', async () =>
+vi.mock('@/lib/rate-limit/rate-limit', async () =>
   (await import('@/__tests__/helpers/ask-route')).rateLimitModule({
     getAskLimit: vi.fn(() => ({ limit })),
   }),
@@ -41,7 +41,7 @@ vi.mock('@/lib/ask/refusal-count', () => ({ countAskRefusal: vi.fn(async () => u
 vi.mock('@/lib/ask/interaction-log', async () =>
   (await import('@/__tests__/helpers/ask-route')).askLogModule(persistAskInteraction),
 );
-vi.mock('@/lib/log', async () => (await import('@/__tests__/helpers/ask-route')).logModule());
+vi.mock('@/lib/log/log', async () => (await import('@/__tests__/helpers/ask-route')).logModule());
 
 function streamOf(deltas: string[], failure?: Error) {
   return {

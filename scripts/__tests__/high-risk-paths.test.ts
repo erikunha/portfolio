@@ -19,7 +19,7 @@ describe('isHighRisk', () => {
   it.each([
     'app/api/ask/route.ts',
     'app/api/contact/route.ts',
-    'lib/rate-limit.ts',
+    'lib/rate-limit/rate-limit.ts',
     'lib/env.ts',
     'lib/server/read-body.ts',
     'lib/ask/system-prompt.ts',
@@ -46,7 +46,7 @@ describe('isHighRisk', () => {
     'content/profile.ts',
     'docs/07-workflows.md',
     'README.md',
-    'lib/time.ts',
+    'lib/time/time.ts',
     'tests/e2e/contact.spec.ts',
     '__tests__/contact-route.test.ts',
     '.github/pull_request_template.md',
@@ -116,7 +116,7 @@ describe('the path list', () => {
     );
     expect(HIGH_RISK_FILES).toEqual(
       expect.arrayContaining([
-        'lib/rate-limit.ts',
+        'lib/rate-limit/rate-limit.ts',
         'lib/env.ts',
         'next.config.ts',
         'package.json',

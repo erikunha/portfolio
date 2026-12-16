@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import { readMotion } from '@/lib/motion';
+import { readMotion } from '@/lib/motion/motion';
 
 const RUN_MS = 300;
 const OUTBOUND_SELECTOR = 'a[data-outbound]';

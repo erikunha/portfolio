@@ -1,7 +1,7 @@
 import type { ReactElement } from 'react';
 import { type DawMixerCopy, PLUGIN_STRENGTH_STEPS } from '@/content/daw-mixer';
 import type { DawMixer } from '@/content/schemas';
-import { cn } from '@/lib/cn';
+import { cn } from '@/lib/class-names/cn';
 
 export function ParsedText({ text }: { text: string }) {
   const parts = text.split(/\*\*(.+?)\*\*/g);

@@ -20,7 +20,7 @@ describe('DesktopTopbar MOTION toggle shows its state', () => {
   });
 
   async function mountTopbar(initial: boolean) {
-    vi.doMock('@/lib/motion', () => ({ readMotion: () => initial, applyMotion: vi.fn() }));
+    vi.doMock('@/lib/motion/motion', () => ({ readMotion: () => initial, applyMotion: vi.fn() }));
     const { SectionNavigationProvider } = await import('@/components/responsive/SectionNavigation');
     const { DesktopTopbar } = await import(
       '@/components/responsive/DesktopTopbar/DesktopTopbar.client'

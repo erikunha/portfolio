@@ -4,8 +4,10 @@ import { SITE_LOCALE } from '@/content/site-locale';
 import type { MountedClient } from './render';
 import { askQuestion, renderShell, submitCommand, typeCommand } from './shell';
 
-vi.mock('@/lib/use-breakpoint.client', () => ({ useBreakpoint: () => ({ isMobile: false }) }));
-vi.mock('@/lib/motion', () => ({ readMotion: () => false }));
+vi.mock('@/lib/hooks/use-breakpoint.client', () => ({
+  useBreakpoint: () => ({ isMobile: false }),
+}));
+vi.mock('@/lib/motion/motion', () => ({ readMotion: () => false }));
 
 const ANSWER = 'A short answer.';
 const QUESTION = 'who is erik?';

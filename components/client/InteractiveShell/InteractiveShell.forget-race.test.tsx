@@ -6,8 +6,10 @@ import { askQuestion, renderShell } from '@/__tests__/helpers/shell';
 import { shellUi } from '@/content/shell-ui';
 import { SITE_LOCALE } from '@/content/site-locale';
 
-vi.mock('@/lib/use-breakpoint.client', () => ({ useBreakpoint: () => ({ isMobile: false }) }));
-vi.mock('@/lib/motion', () => ({ readMotion: () => false }));
+vi.mock('@/lib/hooks/use-breakpoint.client', () => ({
+  useBreakpoint: () => ({ isMobile: false }),
+}));
+vi.mock('@/lib/motion/motion', () => ({ readMotion: () => false }));
 
 const A = '7f3a9c2e-41b0-4d8e-9a77-3c51d0b2e8aa';
 const B = '0b9d11e4-7c2a-4f6e-8e0d-2a6b9f3c1d55';
@@ -99,7 +101,7 @@ describe('a question asked while a forget is pending', () => {
     expect(receipts(container)[0]?.querySelector('code')?.textContent).toBe(B);
     expect(receipts(container)[0]?.textContent).toContain(ui.receiptQuestionsOne);
     const conversation = await import('@/lib/ask/conversation.client');
-    const refs = await import('@/lib/request-refs.client');
+    const refs = await import('@/lib/state/request-refs.client');
     expect(refs.listRefs()).toEqual([B]);
     expect(conversation.inConversation(B)).toBe(true);
   });

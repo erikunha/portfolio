@@ -1,4 +1,4 @@
-import { createListeners } from '@/lib/listeners';
+import { createListeners } from '@/lib/state/listeners';
 
 export type NavigationSnapshot = {
   currentId: string;

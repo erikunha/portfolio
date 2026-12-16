@@ -1,6 +1,6 @@
 import type { Redis } from '@upstash/redis';
 
-import { HOURS_PER_DAY, isoWeek, SECONDS_PER_HOUR, utcDay } from '@/lib/time';
+import { HOURS_PER_DAY, isoWeek, SECONDS_PER_HOUR, utcDay } from '@/lib/time/time';
 import { dayCountKey, LOAD_COUNT_FIELD } from '@/lib/vitals/day-counts';
 import type { VitalRecord } from '@/lib/vitals/records';
 

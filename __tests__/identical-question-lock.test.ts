@@ -14,7 +14,7 @@ vi.mock('@upstash/redis', () => ({
   Redis: { fromEnv: () => ({ set: setMock, del: delMock }) },
 }));
 vi.mock('@upstash/ratelimit', () => ({ Ratelimit: { slidingWindow: () => ({}) } }));
-vi.mock('@/lib/log', async () => (await import('@/__tests__/helpers/modules')).logModule());
+vi.mock('@/lib/log/log', async () => (await import('@/__tests__/helpers/modules')).logModule());
 
 const IP = 'hashed-ip';
 const QUESTION = 'What does Erik build?';

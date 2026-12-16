@@ -9,10 +9,10 @@ import {
   contactFieldError,
 } from '@/content/contact-rules';
 import { localeOfPath } from '@/content/site-locale';
-import { HTTP_STATUS } from '@/lib/http-status';
-import { postJson } from '@/lib/post-json';
-import { addRef } from '@/lib/request-refs.client';
-import { REQUEST_ID_HEADER, SITE_LOCALE_HEADER } from '@/lib/stream-protocol';
+import { HTTP_STATUS } from '@/lib/http/http-status';
+import { postJson } from '@/lib/http/post-json';
+import { REQUEST_ID_HEADER, SITE_LOCALE_HEADER } from '@/lib/http/stream-protocol';
+import { addRef } from '@/lib/state/request-refs.client';
 import { useMessageStore } from '../ContactIsland/ContactIslandProvider.client';
 import { FIELD_CHECKS } from './contact-form-checks';
 import {

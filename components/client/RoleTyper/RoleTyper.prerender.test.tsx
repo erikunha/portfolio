@@ -1,7 +1,7 @@
 import { act } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { mountClient } from '@/__tests__/helpers/render';
-import { MOTION_CHANGE_EVENT } from '@/lib/motion-change';
+import { MOTION_CHANGE_EVENT } from '@/lib/motion/motion-change';
 import { RoleTyper } from './RoleTyper';
 
 const ROLE = 'Senior';
@@ -11,7 +11,7 @@ const SETTLE_MS = 5000;
 const PRERENDERING_CHANGE = 'prerenderingchange';
 
 const motion = vi.hoisted(() => ({ on: true }));
-vi.mock('@/lib/motion', () => ({ readMotion: () => motion.on }));
+vi.mock('@/lib/motion/motion', () => ({ readMotion: () => motion.on }));
 
 function setPrerendering(value: boolean) {
   Object.defineProperty(document, 'prerendering', { configurable: true, get: () => value });

@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { isoWeek } from '@/lib/time';
+import { isoWeek } from '@/lib/time/time';
 import { formatDayCounts, readDayCounts, weekDays } from '@/lib/vitals/day-counts';
 
 describe('weekDays', () => {

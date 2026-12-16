@@ -2,6 +2,8 @@
 
 import { useEffect, useRef } from 'react';
 import type { HeroClientContent } from '@/content/schemas';
+import { isMobileViewport, watchMobileViewport } from '@/lib/dom/media-queries';
+import { afterActivation } from '@/lib/dom/prerender.client';
 import {
   BLANK_BOOT_LINE,
   BOOT_SLOT_ATTR,
@@ -18,13 +20,11 @@ import {
   placeBootLine,
   runBoot,
   type SysfailBeat,
-} from '@/lib/boot-animation';
-import type { BootTiming } from '@/lib/boot-timing';
-import { isMobileViewport, watchMobileViewport } from '@/lib/media-queries';
-import { readMotion } from '@/lib/motion';
-import { subscribeMotion } from '@/lib/motion-change';
-import { pauseWhileHidden } from '@/lib/pause-when-hidden';
-import { afterActivation } from '@/lib/prerender.client';
+} from '@/lib/motion/boot-animation';
+import type { BootTiming } from '@/lib/motion/boot-timing';
+import { readMotion } from '@/lib/motion/motion';
+import { subscribeMotion } from '@/lib/motion/motion-change';
+import { pauseWhileHidden } from '@/lib/motion/pause-when-hidden';
 import { runMobileBoot } from './mobile-boot';
 
 type Props = {

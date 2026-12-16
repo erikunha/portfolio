@@ -27,11 +27,11 @@ import { PROMPT_VERSION, SYSTEM_TEXT } from '@/lib/ask/system-prompt';
 import type { PostHocVerdict } from '@/lib/ask/types';
 import { countAskTokens, emitAskUsage } from '@/lib/ask/usage';
 import { createWordHold } from '@/lib/ask/word-hold';
-import { HTTP_STATUS } from '@/lib/http-status';
-import { log } from '@/lib/log';
-import { describeError } from '@/lib/log-error';
+import { HTTP_STATUS } from '@/lib/http/http-status';
+import { REFUSAL_PREFIX, STREAM_ERR_SENTINEL } from '@/lib/http/stream-protocol';
+import { log } from '@/lib/log/log';
+import { describeError } from '@/lib/log/log-error';
 import { afterResponse } from '@/lib/server/after-response';
-import { REFUSAL_PREFIX, STREAM_ERR_SENTINEL } from '@/lib/stream-protocol';
 
 const REQUEST_TIMEOUT_MS = 30_000;
 

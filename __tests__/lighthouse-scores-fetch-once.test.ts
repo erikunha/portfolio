@@ -2,7 +2,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 
 const mockGet = vi.fn();
 const mockSet = vi.fn();
-vi.mock('@/lib/redis', () => ({
+vi.mock('@/lib/redis/redis', () => ({
   getRedis: () => ({ get: mockGet, set: mockSet }),
 }));
 
@@ -37,7 +37,7 @@ describe('lighthouse scores fetch', () => {
     mockGet.mockResolvedValue(null);
     mockSet.mockResolvedValue('OK');
     mockFetch.mockResolvedValue(PSI_RESPONSE);
-    const { getScores } = await import('@/lib/lighthouse-scores');
+    const { getScores } = await import('@/lib/measured/lighthouse-scores');
     await getScores('desktop');
     expect(mockFetch).toHaveBeenCalledTimes(1);
     expect(mockFetch.mock.calls[0]?.[1]).not.toHaveProperty('next');
@@ -47,7 +47,7 @@ describe('lighthouse scores fetch', () => {
     process.env.PSI_API_KEY = 'test-key';
     mockSet.mockResolvedValue('OK');
     mockFetch.mockResolvedValue(PSI_RESPONSE);
-    const { refreshScores } = await import('@/lib/lighthouse-scores');
+    const { refreshScores } = await import('@/lib/measured/lighthouse-scores');
     await refreshScores('mobile');
     expect(mockFetch).toHaveBeenCalledTimes(1);
     expect(mockFetch.mock.calls[0]?.[1]).not.toHaveProperty('next');

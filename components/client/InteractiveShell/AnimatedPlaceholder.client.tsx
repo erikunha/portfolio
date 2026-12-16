@@ -2,10 +2,10 @@
 
 import { useEffect, useRef } from 'react';
 import { SHELL_LIMITS, type ShellUi } from '@/content/shell-ui';
-import { readMotion } from '@/lib/motion';
-import { subscribeMotion } from '@/lib/motion-change';
-import { pauseWhileHidden } from '@/lib/pause-when-hidden';
-import { createPauseControl, type PhraseLoop, runPhraseLoop } from '@/lib/typewriter';
+import { readMotion } from '@/lib/motion/motion';
+import { subscribeMotion } from '@/lib/motion/motion-change';
+import { pauseWhileHidden } from '@/lib/motion/pause-when-hidden';
+import { createPauseControl, type PhraseLoop, runPhraseLoop } from '@/lib/motion/typewriter';
 
 const PLACEHOLDER_TIMING = {
   typeMs: SHELL_LIMITS.placeholderTypeMs,

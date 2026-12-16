@@ -9,7 +9,7 @@ const mockRevalidateTag = vi.fn();
 vi.mock('next/cache', () => ({ revalidateTag: mockRevalidateTag }));
 
 const mockGetRedis = vi.fn();
-vi.mock('@/lib/redis', () => ({ getRedis: mockGetRedis }));
+vi.mock('@/lib/redis/redis', () => ({ getRedis: mockGetRedis }));
 
 afterEach(() => {
   vi.resetModules();

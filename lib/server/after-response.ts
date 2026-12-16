@@ -1,7 +1,7 @@
 import 'server-only';
 import { after } from 'next/server';
-import { log } from '@/lib/log';
-import { describeError } from '@/lib/log-error';
+import { log } from '@/lib/log/log';
+import { describeError } from '@/lib/log/log-error';
 
 function runGuarded(task: () => Promise<void>): Promise<void> {
   return task().catch((taskErr: unknown) => {

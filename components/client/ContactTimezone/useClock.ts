@@ -1,7 +1,7 @@
 'use client';
 
 import { type RefObject, useEffect, useState } from 'react';
-import { useInView } from '@/lib/use-in-view.client';
+import { useInView } from '@/lib/hooks/use-in-view.client';
 
 const VIEWPORT_ROOT_MARGIN = '0px';
 

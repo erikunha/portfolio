@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { buildLogPayload, postLog } from '@/lib/error-bridge.client';
+import { buildLogPayload, postLog } from '@/lib/errors/error-bridge.client';
 
 const BRIDGE_STATE_KEY = Symbol.for('erikunha.dev/error-bridge');
 const HTTP_NO_CONTENT = 204;

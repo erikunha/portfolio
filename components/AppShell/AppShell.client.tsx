@@ -1,6 +1,6 @@
 'use client';
 
-import '@/lib/error-bridge.client';
+import '@/lib/errors/error-bridge.client';
 import type { ReactNode } from 'react';
 import { MAIN_CONTENT_ID } from '@/components/PageMain';
 import type { SiteNavChrome } from '@/content/navigation';

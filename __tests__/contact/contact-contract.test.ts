@@ -2,7 +2,7 @@ import { NextRequest } from 'next/server';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { contactContent } from '@/content/contact';
 import { SITE_LOCALE } from '@/content/site-locale';
-import { SITE_LOCALE_HEADER } from '@/lib/stream-protocol';
+import { SITE_LOCALE_HEADER } from '@/lib/http/stream-protocol';
 import {
   type CopyPath,
   SERVER_VECTORS,
@@ -24,17 +24,17 @@ const PENDING_SCORE = '1792807200000';
 const MESSAGE_TTL_SECONDS = 7_776_000;
 const NOW = new Date('2026-12-12T10:00:00.000Z');
 
-vi.mock('@/lib/redis', () => ({
+vi.mock('@/lib/redis/redis', () => ({
   getRedis: () => ({ set: redisSet, eval: evalScript, zscore }),
 }));
 vi.mock('@/lib/server/client-ip', () => ({ getClientIp: () => '127.0.0.1' }));
-vi.mock('@/lib/rate-limit', async () =>
+vi.mock('@/lib/rate-limit/rate-limit', async () =>
   (await import('@/__tests__/helpers/ask-route')).rateLimitModule({
     getContactLimit: vi.fn(() => ({ limit })),
   }),
 );
-vi.mock('@/lib/ip-hash', () => ({ hashIp: async () => 'hashed-ip' }));
-vi.mock('@/lib/log', async () => (await import('@/__tests__/helpers/modules')).logModule());
+vi.mock('@/lib/server/ip-hash', () => ({ hashIp: async () => 'hashed-ip' }));
+vi.mock('@/lib/log/log', async () => (await import('@/__tests__/helpers/modules')).logModule());
 vi.mock('resend', async () => (await import('../helpers/modules')).resendModule(send));
 
 function arrange(upstream: ServerVector['upstream']) {

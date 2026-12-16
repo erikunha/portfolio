@@ -3,8 +3,8 @@ import type { FormEvent } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { contactCopy } from '@/content/contact-copy';
 import { CONTACT_ERROR_CODE, type ContactField } from '@/content/contact-rules';
-import { clearRefs, listRefs } from '@/lib/request-refs.client';
-import { SITE_LOCALE_HEADER } from '@/lib/stream-protocol';
+import { SITE_LOCALE_HEADER } from '@/lib/http/stream-protocol';
+import { clearRefs, listRefs } from '@/lib/state/request-refs.client';
 import { messageStore } from './messageStore';
 import { CONTACT_STATUS, useContactSubmit } from './useContactSubmit';
 

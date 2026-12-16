@@ -1,9 +1,9 @@
 'use client';
 
 import { useSyncExternalStore } from 'react';
-import { createListeners } from '@/lib/listeners';
-import { MOTION_BODY_STATE } from '@/lib/motion-change';
-import { MS_PER_SECOND } from '@/lib/time';
+import { MOTION_BODY_STATE } from '@/lib/motion/motion-change';
+import { createListeners } from '@/lib/state/listeners';
+import { MS_PER_SECOND } from '@/lib/time/time';
 
 const TENTH_MS = 100;
 const TENTHS_DIGITS = 1;

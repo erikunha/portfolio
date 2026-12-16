@@ -16,10 +16,10 @@ vi.mock('@upstash/ratelimit', () => {
   Ratelimit.fixedWindow = vi.fn(() => ({}));
   return { Ratelimit };
 });
-vi.mock('@/lib/log', async () => (await import('./helpers/modules')).logModule());
+vi.mock('@/lib/log/log', async () => (await import('./helpers/modules')).logModule());
 
 import { POST } from '@/app/api/csp-report/route';
-import { log } from '@/lib/log';
+import { log } from '@/lib/log/log';
 
 const SINK_URL = 'https://www.erikunha.dev/api/csp-report';
 const VIOLATION_MESSAGE = 'csp violation';
@@ -380,7 +380,7 @@ describe('POST /api/csp-report', () => {
     it('gives the sink its own key prefix, distinct from every other limiter', async () => {
       vi.resetModules();
       limiter.constructed.length = 0;
-      const fresh = await import('@/lib/rate-limit');
+      const fresh = await import('@/lib/rate-limit/rate-limit');
       const getters = Object.entries(fresh).filter(([name]) => /^get\w+Limit$/.test(name));
       expect(getters.map(([name]) => name)).toContain('getCspReportLimit');
       for (const [, getter] of getters) (getter as () => unknown)();

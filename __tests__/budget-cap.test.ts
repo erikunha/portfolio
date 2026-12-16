@@ -15,7 +15,7 @@ const streamTextMock = vi.fn(() => ({
 
 vi.mock('ai', () => ({ streamText: streamTextMock }));
 vi.mock('@/lib/env', () => ({ env: { ASK_ENABLED: 'true' } }));
-vi.mock('@/lib/ip-hash', () => ({ hashIp: vi.fn(async () => 'test-ip-hash') }));
+vi.mock('@/lib/server/ip-hash', () => ({ hashIp: vi.fn(async () => 'test-ip-hash') }));
 vi.mock('@/lib/ask/interaction-log', () => ({
   persistAskInteraction: vi.fn(async () => undefined),
 }));
@@ -61,7 +61,7 @@ vi.mock('@upstash/ratelimit', () => {
   return { Ratelimit };
 });
 
-vi.mock('@/lib/log', async () => (await import('./helpers/modules')).logModule());
+vi.mock('@/lib/log/log', async () => (await import('./helpers/modules')).logModule());
 
 describe('budget reservation pattern', () => {
   beforeEach(() => {

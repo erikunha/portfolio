@@ -8,7 +8,7 @@ const mockStreamText = vi.fn();
 vi.mock('ai', () => ({ streamText: mockStreamText }));
 
 vi.mock('@/lib/server/client-ip', () => ({ getClientIp: vi.fn(() => '127.0.0.1') }));
-vi.mock('@/lib/rate-limit', async () =>
+vi.mock('@/lib/rate-limit/rate-limit', async () =>
   (await import('@/__tests__/helpers/ask-route')).rateLimitModule(),
 );
 vi.mock('@/lib/ask/budget', async () =>
@@ -27,8 +27,8 @@ vi.mock('@/lib/ask/dedup', () => ({
 vi.mock('@/lib/ask/interaction-log', () => ({
   persistAskInteraction: vi.fn(async () => undefined),
 }));
-vi.mock('@/lib/ip-hash', () => ({ hashIp: vi.fn(async () => 'hashed-ip-test') }));
-vi.mock('@/lib/log', async () => (await import('@/__tests__/helpers/modules')).logModule());
+vi.mock('@/lib/server/ip-hash', () => ({ hashIp: vi.fn(async () => 'hashed-ip-test') }));
+vi.mock('@/lib/log/log', async () => (await import('@/__tests__/helpers/modules')).logModule());
 
 function makeRequest(question = 'Who is Erik?'): NextRequest {
   return new NextRequest('http://localhost/api/ask', {
@@ -100,7 +100,7 @@ describe('/api/ask request shape for Haiku 5.5', () => {
       streamTextResult({ text: 'partial', finishReason: 'content-filter' }),
     );
     const { POST } = await import('@/app/api/ask/route');
-    const { REFUSAL_PREFIX } = await import('@/lib/stream-protocol');
+    const { REFUSAL_PREFIX } = await import('@/lib/http/stream-protocol');
     const res = await POST(makeRequest());
     const body = await drain(res);
     expect(body).toContain(`${REFUSAL_PREFIX}${askErrors.en.refused}`);

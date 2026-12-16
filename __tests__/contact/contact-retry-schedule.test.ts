@@ -24,8 +24,8 @@ const redis = {
   multi: () => transaction,
 };
 const send = vi.fn();
-vi.mock('@/lib/redis', () => ({ getRedis: () => redis }));
-vi.mock('@/lib/log', async () => (await import('../helpers/modules')).logModule());
+vi.mock('@/lib/redis/redis', () => ({ getRedis: () => redis }));
+vi.mock('@/lib/log/log', async () => (await import('../helpers/modules')).logModule());
 vi.mock('resend', async () => (await import('../helpers/modules')).resendModule(send));
 
 const retrySchedules = (): string[] => {

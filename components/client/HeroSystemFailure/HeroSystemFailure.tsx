@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import { HERO_SYSFAIL_HIDE, HERO_SYSFAIL_SHOW } from '@/lib/events';
+import { HERO_SYSFAIL_HIDE, HERO_SYSFAIL_SHOW } from '@/lib/dom/events';
 
 export function HeroSystemFailure({ plate }: { plate: string }) {
   const [visible, setVisible] = useState(false);

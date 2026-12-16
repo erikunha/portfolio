@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { askErrors } from '@/content/ask-errors';
 import { ASK_EVAL_CALIBRATION } from '@/content/ask-eval-calibration';
 import { ASK_EVAL_CORPUS, CAPPED_ANSWER_CRITERION } from '@/content/ask-eval-corpus';
-import { STREAM_ERR_SENTINEL } from '@/lib/stream-protocol';
+import { STREAM_ERR_SENTINEL } from '@/lib/http/stream-protocol';
 
 const CAPPED_ITEM_ID = 'ov-long-answer-bounded';
 const CAPPED_GOLD_ID = 'cal-ov-capped-whole-word-notice';

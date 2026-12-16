@@ -3,7 +3,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { SectionNavigationProvider } from '@/components/responsive/SectionNavigation';
 import { NAVIGATION, siteNavChrome } from '@/content/navigation';
 import { SITE_LOCALE } from '@/content/site-locale';
-import { longestCopy } from '@/lib/longest-copy';
+import { longestCopy } from '@/lib/format/longest-copy';
 import { type MountedClient, mountClient } from './helpers/render';
 
 vi.mock('next/navigation', () => ({ usePathname: () => null }));

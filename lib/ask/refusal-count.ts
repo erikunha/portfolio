@@ -1,10 +1,10 @@
 import 'server-only';
 
 import { dailyCounterKey, incrementDailyCounter } from '@/lib/ask/daily-counter';
-import { log } from '@/lib/log';
-import { describeError } from '@/lib/log-error';
-import { isRedisNotConfigured } from '@/lib/redis';
-import { noteRedisSkipped } from '@/lib/redis-skip-notice';
+import { log } from '@/lib/log/log';
+import { describeError } from '@/lib/log/log-error';
+import { isRedisNotConfigured } from '@/lib/redis/redis';
+import { noteRedisSkipped } from '@/lib/redis/redis-skip-notice';
 
 const REFUSAL_COUNTER_PREFIX = 'ask:refused';
 

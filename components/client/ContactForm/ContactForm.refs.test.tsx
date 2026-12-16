@@ -5,7 +5,7 @@ import { flushMicrotasks, type MountedClient, mountClient } from '@/__tests__/he
 import { contactCopy } from '@/content/contact-copy';
 import { SITE_LOCALE, type SiteLocale } from '@/content/site-locale';
 import { contactChrome } from '@/content/terminal-chrome';
-import { clearRefs, listRefs } from '@/lib/request-refs.client';
+import { clearRefs, listRefs } from '@/lib/state/request-refs.client';
 import { ContactForm } from './ContactForm';
 import { messageStore } from './messageStore';
 

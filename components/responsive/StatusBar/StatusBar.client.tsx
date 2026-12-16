@@ -1,7 +1,7 @@
 'use client';
 
 import { useState } from 'react';
-import { useVisibleInterval } from '@/lib/use-visible-interval.client';
+import { useVisibleInterval } from '@/lib/hooks/use-visible-interval.client';
 
 const CLOCK_STEP_MS = 15_000;
 

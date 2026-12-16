@@ -6,10 +6,10 @@ import {
   cspDisposition,
   documentPath,
   isExtensionSource,
-} from '@/lib/csp-violation';
-import { HTTP_STATUS } from '@/lib/http-status';
-import { log } from '@/lib/log';
-import { getCspReportLimit } from '@/lib/rate-limit';
+} from '@/lib/errors/csp-violation';
+import { HTTP_STATUS } from '@/lib/http/http-status';
+import { log } from '@/lib/log/log';
+import { getCspReportLimit } from '@/lib/rate-limit/rate-limit';
 import { withRateLimit } from '@/lib/server/rate-limit-guard';
 import { readBoundedBody } from '@/lib/server/read-body';
 import { err } from '@/lib/server/route';

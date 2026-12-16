@@ -1,6 +1,6 @@
 import { createMcpHandler } from 'mcp-handler';
 import { registerAgentTools } from '@/lib/agent/mcp-tools';
-import { getMcpLimit } from '@/lib/rate-limit';
+import { getMcpLimit } from '@/lib/rate-limit/rate-limit';
 import { withBodyLimit } from '@/lib/server/body-limit';
 import { withRateLimit } from '@/lib/server/rate-limit-guard';
 

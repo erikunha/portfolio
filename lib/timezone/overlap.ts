@@ -1,5 +1,11 @@
 import { ERIK_PIN, WORLD_MAP_GRID } from '@/content/world-map';
-import { HOURS_PER_DAY, MINUTES_PER_DAY, MINUTES_PER_HOUR, MS_PER_MINUTE, pad2 } from '../time';
+import {
+  HOURS_PER_DAY,
+  MINUTES_PER_DAY,
+  MINUTES_PER_HOUR,
+  MS_PER_MINUTE,
+  pad2,
+} from '../time/time';
 import { ERIK_TIME_ZONE, zoneOffsetMinutes } from './zones';
 
 export const ERIK_WORK_START_HOUR = 10;

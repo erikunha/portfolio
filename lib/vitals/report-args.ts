@@ -1,4 +1,4 @@
-import { isoWeek } from '@/lib/time';
+import { isoWeek } from '@/lib/time/time';
 
 const WEEK_PATTERN = /^\d{4}-W\d{2}$/;
 

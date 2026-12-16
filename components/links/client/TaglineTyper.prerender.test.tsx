@@ -1,6 +1,6 @@
 import { act, render } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { MOTION_CHANGE_EVENT } from '@/lib/motion-change';
+import { MOTION_CHANGE_EVENT } from '@/lib/motion/motion-change';
 import { installMatchMedia } from '@/tests/support/match-media';
 import { TaglineTyper } from './TaglineTyper.client';
 

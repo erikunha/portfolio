@@ -8,7 +8,7 @@ const redis = {
   hget: vi.fn(),
   hincrby: vi.fn(),
 };
-vi.mock('@/lib/redis', () => ({ getRedis: () => redis }));
+vi.mock('@/lib/redis/redis', () => ({ getRedis: () => redis }));
 
 describe('contact outbox', () => {
   beforeEach(() => {

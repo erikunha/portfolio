@@ -12,9 +12,9 @@ import { profile, profileMetaDescription, profilePageTitle } from '@/content/pro
 import { personSchema, SITE_KEYWORDS, SITE_NAME, websiteNode } from '@/content/seo';
 import { SITE_LOCALE, SITE_OG_LOCALE, type SiteLocale } from '@/content/site-locale';
 import { social } from '@/content/social';
-import { serializeJsonLd } from '@/lib/json-ld';
-import { MOTION_BOOTSTRAP_SCRIPT } from '@/lib/motion-bootstrap';
-import { AfterActivation } from '@/lib/prerender.client';
+import { serializeJsonLd } from '@/lib/discovery/json-ld';
+import { AfterActivation } from '@/lib/dom/prerender.client';
+import { MOTION_BOOTSTRAP_SCRIPT } from '@/lib/motion/motion-bootstrap';
 
 const SURFACE_TOKEN = 'surface';
 const COLOR_SCHEME = 'dark';

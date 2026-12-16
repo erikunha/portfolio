@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { CRT_EFFECT_SELECTOR } from '@/lib/crt-effect-stepper';
+import { CRT_EFFECT_SELECTOR } from '@/lib/motion/crt-effect-stepper';
 
 // behavioral-test-allow: reads the shipped stylesheet; jsdom cannot cascade CSS animations
 const crt = readFileSync(path.resolve(__dirname, '../app/css/crt.css'), 'utf-8');

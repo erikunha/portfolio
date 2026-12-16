@@ -15,20 +15,20 @@ describe('lib/ask-log: persistAskInteraction', () => {
     vi.resetModules();
     redisSetMock.mockReset();
     logErrorMock.mockReset();
-    vi.doMock('@/lib/redis', async () => ({
-      ...(await vi.importActual<typeof import('@/lib/redis')>('@/lib/redis')),
+    vi.doMock('@/lib/redis/redis', async () => ({
+      ...(await vi.importActual<typeof import('@/lib/redis/redis')>('@/lib/redis/redis')),
       getRedis: vi.fn(() => ({ set: redisSetMock })),
     }));
-    vi.doMock('@/lib/log', () => ({
+    vi.doMock('@/lib/log/log', () => ({
       log: { info: vi.fn(), error: logErrorMock, warn: vi.fn(), debug: vi.fn() },
     }));
   });
 
   afterEach(() => {
-    vi.doUnmock('@/lib/rate-limit');
+    vi.doUnmock('@/lib/rate-limit/rate-limit');
     vi.doUnmock('@/lib/server/client-ip');
-    vi.doUnmock('@/lib/redis');
-    vi.doUnmock('@/lib/log');
+    vi.doUnmock('@/lib/redis/redis');
+    vi.doUnmock('@/lib/log/log');
   });
 
   const interaction = {
@@ -79,7 +79,7 @@ describe('lib/ask-log: persistAskInteraction', () => {
   });
 
   it('logs no error when Redis is not configured', async () => {
-    const { RedisNotConfiguredError } = await import('@/lib/redis');
+    const { RedisNotConfiguredError } = await import('@/lib/redis/redis');
     redisSetMock.mockRejectedValueOnce(new RedisNotConfiguredError());
     const { persistAskInteraction } = await import('@/lib/ask/interaction-log');
     await expect(persistAskInteraction(interaction)).resolves.toBeUndefined();
@@ -111,7 +111,7 @@ describe('/api/log/forget endpoint', () => {
     vi.resetModules();
     redisDelMock.mockReset();
     logInfoMock.mockReset();
-    vi.doMock('@/lib/redis', () => ({
+    vi.doMock('@/lib/redis/redis', () => ({
       getRedis: vi.fn(() => ({
         del: redisDelMock,
         mget: vi.fn(async () => []),
@@ -119,21 +119,21 @@ describe('/api/log/forget endpoint', () => {
       })),
     }));
     vi.doMock('@/lib/server/client-ip', () => ({ getClientIp: vi.fn(() => '127.0.0.1') }));
-    vi.doMock('@/lib/rate-limit', () => ({
+    vi.doMock('@/lib/rate-limit/rate-limit', () => ({
       getForgetLimit: vi.fn(() => ({ limit: vi.fn(async () => ({ success: true })) })),
     }));
-    vi.doMock('@/lib/ip-hash', () => ({ hashIp: vi.fn(async () => 'hashed-ip-test') }));
-    vi.doMock('@/lib/log', () => ({
+    vi.doMock('@/lib/server/ip-hash', () => ({ hashIp: vi.fn(async () => 'hashed-ip-test') }));
+    vi.doMock('@/lib/log/log', () => ({
       log: { info: logInfoMock, error: vi.fn(), warn: vi.fn(), debug: vi.fn() },
     }));
   });
 
   afterEach(() => {
-    vi.doUnmock('@/lib/rate-limit');
+    vi.doUnmock('@/lib/rate-limit/rate-limit');
     vi.doUnmock('@/lib/server/client-ip');
-    vi.doUnmock('@/lib/redis');
-    vi.doUnmock('@/lib/ip-hash');
-    vi.doUnmock('@/lib/log');
+    vi.doUnmock('@/lib/redis/redis');
+    vi.doUnmock('@/lib/server/ip-hash');
+    vi.doUnmock('@/lib/log/log');
   });
 
   function makeRequest(body: Record<string, unknown>): NextRequest {
@@ -192,16 +192,16 @@ describe('/api/log/forget endpoint', () => {
 describe('/api/ask privacy notice on the shell', () => {
   beforeEach(() => {
     vi.resetModules();
-    vi.doMock('@/lib/use-breakpoint.client', () => ({
+    vi.doMock('@/lib/hooks/use-breakpoint.client', () => ({
       useBreakpoint: () => ({ isMobile: false }),
     }));
-    vi.doMock('@/lib/motion', () => ({ readMotion: () => false }));
+    vi.doMock('@/lib/motion/motion', () => ({ readMotion: () => false }));
     vi.doMock('@/content/shell-commands', () => ({ default: [] }));
   });
 
   afterEach(() => {
-    vi.doUnmock('@/lib/use-breakpoint.client');
-    vi.doUnmock('@/lib/motion');
+    vi.doUnmock('@/lib/hooks/use-breakpoint.client');
+    vi.doUnmock('@/lib/motion/motion');
     vi.doUnmock('@/content/shell-commands');
   });
 
@@ -234,20 +234,20 @@ describe('lib/ask-log: persistAskInteraction minimization', () => {
   beforeEach(() => {
     vi.resetModules();
     redisSetMock.mockReset();
-    vi.doMock('@/lib/redis', async () => ({
-      ...(await vi.importActual<typeof import('@/lib/redis')>('@/lib/redis')),
+    vi.doMock('@/lib/redis/redis', async () => ({
+      ...(await vi.importActual<typeof import('@/lib/redis/redis')>('@/lib/redis/redis')),
       getRedis: vi.fn(() => ({ set: redisSetMock })),
     }));
-    vi.doMock('@/lib/log', () => ({
+    vi.doMock('@/lib/log/log', () => ({
       log: { info: vi.fn(), error: vi.fn(), warn: vi.fn(), debug: vi.fn() },
     }));
   });
 
   afterEach(() => {
-    vi.doUnmock('@/lib/rate-limit');
+    vi.doUnmock('@/lib/rate-limit/rate-limit');
     vi.doUnmock('@/lib/server/client-ip');
-    vi.doUnmock('@/lib/redis');
-    vi.doUnmock('@/lib/log');
+    vi.doUnmock('@/lib/redis/redis');
+    vi.doUnmock('@/lib/log/log');
   });
 
   it('stores neither an email address nor a phone number from the question or the answer, and keeps the request id', async () => {

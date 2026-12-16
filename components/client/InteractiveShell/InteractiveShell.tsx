@@ -20,10 +20,10 @@ import {
 } from '@/content/shell-ui';
 import type { SiteLocale } from '@/content/site-locale';
 import { forgetInFlight } from '@/lib/ask/conversation.client';
+import { SHELL_COMMAND_EVENT } from '@/lib/dom/events';
 import { hasModifier } from '@/lib/dom/has-modifier';
-import { SHELL_COMMAND_EVENT } from '@/lib/events';
-import { useAnnouncer } from '@/lib/use-announcer.client';
-import { useBreakpoint } from '@/lib/use-breakpoint.client';
+import { useAnnouncer } from '@/lib/hooks/use-announcer.client';
+import { useBreakpoint } from '@/lib/hooks/use-breakpoint.client';
 import { TerminalChromeBar } from '../TerminalChromeBar';
 import { AnimatedPlaceholder, StaticPlaceholder } from './AnimatedPlaceholder.client';
 import { revealShell, SHELL_LIVE_PROPS } from './reveal-shell';

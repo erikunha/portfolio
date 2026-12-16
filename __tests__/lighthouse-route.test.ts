@@ -8,7 +8,7 @@ const cachedScores = {
   fetchedAt: '2026-01-01T00:00:00.000Z',
 };
 
-vi.mock('@/lib/lighthouse-scores', () => ({
+vi.mock('@/lib/measured/lighthouse-scores', () => ({
   getScores: vi.fn(),
   LIGHTHOUSE_FALLBACK: {
     performance: 0,
@@ -22,20 +22,20 @@ vi.mock('@/lib/lighthouse-scores', () => ({
 
 const limitMock = vi.fn();
 
-vi.mock('@/lib/redis', () => ({
+vi.mock('@/lib/redis/redis', () => ({
   getRedis: vi.fn(() => ({
     get: vi.fn(async () => null),
     set: vi.fn(async () => 'OK'),
   })),
 }));
 vi.mock('@/lib/server/client-ip', () => ({ getClientIp: vi.fn(() => '203.0.113.7') }));
-vi.mock('@/lib/rate-limit', async () =>
+vi.mock('@/lib/rate-limit/rate-limit', async () =>
   (await import('@/__tests__/helpers/ask-route')).rateLimitModule({
     getLighthouseLimit: vi.fn(() => ({ limit: limitMock })),
   }),
 );
 
-vi.mock('@/lib/log', async () => (await import('./helpers/modules')).logModule());
+vi.mock('@/lib/log/log', async () => (await import('./helpers/modules')).logModule());
 
 describe('GET /api/lighthouse', () => {
   beforeEach(() => {
@@ -49,7 +49,7 @@ describe('GET /api/lighthouse', () => {
   });
 
   it('returns scores JSON with public cache-control header on success', async () => {
-    const { getScores } = await import('@/lib/lighthouse-scores');
+    const { getScores } = await import('@/lib/measured/lighthouse-scores');
     vi.mocked(getScores).mockResolvedValueOnce(cachedScores);
 
     const { GET } = await import('@/app/api/lighthouse/route');
@@ -67,7 +67,7 @@ describe('GET /api/lighthouse', () => {
   });
 
   it('returns fallback with no-store when getScores returns fallback', async () => {
-    const { getScores, LIGHTHOUSE_FALLBACK } = await import('@/lib/lighthouse-scores');
+    const { getScores, LIGHTHOUSE_FALLBACK } = await import('@/lib/measured/lighthouse-scores');
     vi.mocked(getScores).mockResolvedValueOnce(LIGHTHOUSE_FALLBACK);
 
     const { GET } = await import('@/app/api/lighthouse/route');
@@ -80,7 +80,7 @@ describe('GET /api/lighthouse', () => {
   });
 
   it('returns fallback with no-store when getScores throws', async () => {
-    const { getScores } = await import('@/lib/lighthouse-scores');
+    const { getScores } = await import('@/lib/measured/lighthouse-scores');
     vi.mocked(getScores).mockRejectedValueOnce(new Error('PSI timeout'));
 
     const { GET } = await import('@/app/api/lighthouse/route');
@@ -94,7 +94,7 @@ describe('GET /api/lighthouse', () => {
 
   it('answers 429 without reading scores once the client is over the limit', async () => {
     limitMock.mockResolvedValueOnce({ success: false });
-    const { getScores } = await import('@/lib/lighthouse-scores');
+    const { getScores } = await import('@/lib/measured/lighthouse-scores');
 
     const { GET } = await import('@/app/api/lighthouse/route');
     const res = await GET({} as import('next/server').NextRequest);
@@ -106,7 +106,7 @@ describe('GET /api/lighthouse', () => {
 
   it('still serves scores when the limiter is unavailable', async () => {
     limitMock.mockRejectedValueOnce(new Error('Upstash down'));
-    const { getScores } = await import('@/lib/lighthouse-scores');
+    const { getScores } = await import('@/lib/measured/lighthouse-scores');
     vi.mocked(getScores).mockResolvedValueOnce(cachedScores);
 
     const { GET } = await import('@/app/api/lighthouse/route');

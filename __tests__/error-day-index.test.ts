@@ -1,7 +1,7 @@
 import { NextRequest } from 'next/server';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { createErrorStore } from '@/__tests__/helpers/error-store';
-import { errorFingerprint } from '@/lib/error-fingerprint';
+import { errorFingerprint } from '@/lib/errors/error-fingerprint';
 
 const SECRET = 'cron-secret-for-tests';
 const REPORT_AT = '2026-11-17T12:00:00.000Z';
@@ -61,15 +61,17 @@ describe('error records indexed per day', () => {
     vi.setSystemTime(new Date(REPORT_AT));
     vi.stubEnv('CRON_SECRET', SECRET);
     vi.stubEnv('RESEND_API_KEY', 're_test_key');
-    vi.doMock('@/lib/redis', () => ({ getRedis: () => ({ ...store.redis(), scan }) }));
+    vi.doMock('@/lib/redis/redis', () => ({ getRedis: () => ({ ...store.redis(), scan }) }));
     vi.doMock('@/lib/server/client-ip', () => ({ getClientIp: () => '127.0.0.1' }));
-    vi.doMock('@/lib/rate-limit', () => ({
+    vi.doMock('@/lib/rate-limit/rate-limit', () => ({
       getErrorLogLimit: () => ({ limit: async () => ({ success: true }) }),
       getErrorLogDailyLimit: () => ({ limit: async () => ({ success: true }) }),
       getErrorLogIpDailyLimit: () => ({ limit: async () => ({ success: true }) }),
     }));
-    vi.doMock('@/lib/ip-hash', () => ({ hashIp: async () => 'hashed-ip-test' }));
-    vi.doMock('@/lib/log', async () => (await import('@/__tests__/helpers/modules')).logModule());
+    vi.doMock('@/lib/server/ip-hash', () => ({ hashIp: async () => 'hashed-ip-test' }));
+    vi.doMock('@/lib/log/log', async () =>
+      (await import('@/__tests__/helpers/modules')).logModule(),
+    );
     vi.doMock('resend', async () =>
       (await import('@/__tests__/helpers/modules')).resendModule(send),
     );

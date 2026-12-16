@@ -13,7 +13,7 @@ vi.mock('next/server', async (importOriginal) => ({
   after: (task: () => Promise<void> | void) => void task(),
 }));
 
-vi.mock('@/lib/redis', () => ({
+vi.mock('@/lib/redis/redis', () => ({
   getRedis: () => ({
     get: vi.fn(async (key: string) => {
       const entry = store.get(key);
@@ -30,7 +30,7 @@ vi.mock('@/lib/redis', () => ({
   }),
 }));
 
-vi.mock('@/lib/log', async () => (await import('./helpers/modules')).logModule());
+vi.mock('@/lib/log/log', async () => (await import('./helpers/modules')).logModule());
 
 const mockFetch = vi.fn();
 vi.stubGlobal('fetch', mockFetch);
@@ -54,7 +54,7 @@ async function scoresAt(ageMs: number) {
   clock.now = WRITTEN_AT_MS + ageMs;
   mockFetch.mockReset();
   mockFetch.mockRejectedValue(new Error('psi down'));
-  const lighthouse = await import('@/lib/lighthouse-scores');
+  const lighthouse = await import('@/lib/measured/lighthouse-scores');
   lighthouse.__setNowForTest(() => clock.now);
   return { scores: await lighthouse.getScores('desktop'), lighthouse };
 }
@@ -66,7 +66,7 @@ beforeEach(async () => {
   mockFetch.mockReset();
   mockFetch.mockResolvedValue(psiOk());
   vi.resetModules();
-  const { refreshScores } = await import('@/lib/lighthouse-scores');
+  const { refreshScores } = await import('@/lib/measured/lighthouse-scores');
   await refreshScores('desktop');
 });
 

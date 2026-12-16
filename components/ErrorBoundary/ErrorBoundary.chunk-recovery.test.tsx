@@ -2,7 +2,7 @@ import { act, render, screen } from '@testing-library/react';
 import { lazy } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { LazyIsland } from '@/components/client/LazyIsland';
-import { CHUNK_RECOVERY_STORAGE_KEY } from '@/lib/chunk-load-recovery.client';
+import { CHUNK_RECOVERY_STORAGE_KEY } from '@/lib/errors/chunk-load-recovery.client';
 import { ErrorBoundary } from './ErrorBoundary.client';
 
 vi.mock('next/navigation', () => ({ usePathname: () => '/' }));
@@ -91,7 +91,7 @@ describe('chunk load recovery', () => {
     ['carries the error object', chunkError()],
     ['carries only the message', null],
   ])('reloads when a window error %s', async (_label, error) => {
-    await import('@/lib/error-bridge.client');
+    await import('@/lib/errors/error-bridge.client');
     window.dispatchEvent(
       Object.assign(new Event('error'), {
         message: `Uncaught ChunkLoadError: ${CHUNK_MESSAGE}`,
@@ -105,13 +105,13 @@ describe('chunk load recovery', () => {
   });
 
   it('reloads when a chunk load rejection is unhandled', async () => {
-    await import('@/lib/error-bridge.client');
+    await import('@/lib/errors/error-bridge.client');
     window.dispatchEvent(Object.assign(new Event('unhandledrejection'), { reason: chunkError() }));
     expect(reload).toHaveBeenCalledTimes(1);
   });
 
   it('does not reload from the bridge when the guard is spent or the error is unrelated', async () => {
-    await import('@/lib/error-bridge.client');
+    await import('@/lib/errors/error-bridge.client');
     window.dispatchEvent(
       Object.assign(new Event('error'), { message: 'boom', error: new Error('boom') }),
     );
