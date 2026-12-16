@@ -6,7 +6,12 @@
     "boundaries/cross-feature": 0,
     "boundaries/server-react": 0,
     "boundaries/ai-seam": 4,
-    "comments/tests": 480
+    "comments/tests": 480,
+    "biome/noMagicNumbers": 264,
+    "biome/noExcessiveCognitiveComplexity": 54,
+    "biome/useMaxParams": 9,
+    "biome/noExcessiveLinesPerFunction": 71,
+    "biome/noVoid": 16
   },
   "gates": [
     "typecheck",

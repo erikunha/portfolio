@@ -102,7 +102,7 @@ Outcome: every gate is registered with a seeded violation, tests run in three ti
 - [x] The boundary report and its committed count exist.
 - [ ] Deep relative imports use the alias, and per-route JS is identical.
 - [x] Prose comments are removed and the comment gate is on, red on a seeded comment.
-- [ ] The zero-hit Biome rules are at error, and the starting counts for literals, limits and promises are committed.
+- [x] The zero-hit Biome rules are at error, and the starting counts for literals, limits and promises are committed.
 - [ ] Each new rule and gate fails on its seeded violation.
 
 ## M4. Pilot move

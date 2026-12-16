@@ -35,6 +35,7 @@ beforeEach(() => {
   root = mkdtempSync(join(tmpdir(), 'ratchet-'));
   write('lib/up.ts', "import { b } from '@/components/b';\nexport const a = b;\n");
   write('components/b.ts', 'export const b = 1;\n');
+  write('biome.json', '{}');
   execFileSync('git', ['init', '-q'], { cwd: root });
   track();
 });
@@ -50,6 +51,17 @@ describe('check:ratchet', { timeout: SUBPROCESS_TEST_TIMEOUT_MS }, () => {
     expect(code).toBe(EXIT.OK);
     expect(lines).toContain('boundaries/kernel-up: 1');
     expect(lines).toContain(`gate-fixture-gaps: ${fixtureGaps()}`);
+  });
+
+  it('fails a seeded unnamed number in production code and ignores one in a test', () => {
+    commit(measureCounts(root));
+    write('lib/area.ts', 'export const area = (r: number): number => r * r * 3.14159;\n');
+    write('lib/area.test.ts', 'export const sample = 2.71828 * 2;\n');
+    const { code, lines } = run();
+    expect(code).toBe(EXIT.FAILED);
+    expect(lines).toContain(
+      'ratchet: biome/noMagicNumbers: 1 is above the committed 0; a count may only fall',
+    );
   });
 
   it('fails a seeded prose comment in a test file above the committed count', () => {
