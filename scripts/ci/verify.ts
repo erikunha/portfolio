@@ -1,5 +1,6 @@
 import { spawn } from 'node:child_process';
 import { performance } from 'node:perf_hooks';
+import { gatesFor } from '../gates/manifest.ts';
 import { isMain } from '../lib/is-main.ts';
 
 export interface VerifyStep {
@@ -49,33 +50,11 @@ const VERDICT_WIDTH = 7;
 const DURATION_WIDTH = 7;
 const POSITIVE_INTEGER = /^[1-9]\d*$/;
 
-const gate = (script: string, needs: readonly string[] = []): VerifyStep => ({
-  id: script,
-  command: `${PNPM} ${script}`,
-  needs,
-});
-
-export const VERIFY_STEPS: readonly VerifyStep[] = [
-  gate('typecheck'),
-  gate('test:coverage', ['typecheck']),
-  gate('check'),
-  gate('validate-content'),
-  gate('check:client-naming'),
-  gate('check:shell-dom-writes'),
-  gate('check:css-ownership'),
-  gate('check:dep-pinning'),
-  gate('check:dependency-vetting'),
-  gate('check:harness-size'),
-  gate('check:component-docs'),
-  gate('check:section-order'),
-  gate('check:doc-drift'),
-  gate('check:decisions-index'),
-  gate('check:no-dashes'),
-  gate('check:detect-changes-paths'),
-  gate('check:test-integrity'),
-  gate('lint:contrast'),
-  gate('lint:css-tokens'),
-];
+export const VERIFY_STEPS: readonly VerifyStep[] = gatesFor('verify').map((gate) => ({
+  id: gate.id,
+  command: gate.command,
+  needs: gate.needs ?? [],
+}));
 
 export function verifyLeaves(steps: readonly VerifyStep[] = VERIFY_STEPS): string[] {
   return steps.map((entry) => entry.command);

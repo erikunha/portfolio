@@ -26,7 +26,7 @@
 ## The verify chain (the local CI mirror)
 
 `pnpm verify` runs the full static gate set and is the core of pre-push.
-`scripts/ci/verify.ts` runs the steps in parallel (cap 4, `--concurrency <n>`).
+`scripts/ci/verify.ts` runs the `verify` rows of `scripts/gates/manifest.ts` in parallel (cap 4, `--concurrency <n>`), in manifest order.
 `test:coverage` waits for `typecheck` and every other step is independent.
 One table prints, a failed step shows its output, and any failure exits 1:
 
@@ -83,7 +83,7 @@ The build stage writes a stamp that records the commit, the tracked edits and a 
 
 Exit codes: 0 every stage passed; 1 a stage failed; 2 bad arguments or an unknown base; 3 nothing failed but a stage did not run (a missing `gitleaks` or `semgrep` binary, a Semgrep install whose version differs from the `ci.yml` pin, or the stages before `--from`).
 
-The stage list is the exported `STAGES` in `scripts/ci/ci-full-stages.ts`.
+The stage list is the exported `STAGES` in `scripts/ci/ci-full-stages.ts`: the `ci:local` stage, then the `ci-full` rows of `scripts/gates/manifest.ts` in manifest order.
 Checks that spend model credits (`ask:eval`, `ai-eval.yml`) and jobs that need GitHub (`ci-gate`, `dependency-review`, `coverage-comment`, `attest-build`) are listed in `NOT_RUN` with a reason and appear as not-run, never as passed.
 The Semgrep scan is a stage too: `semgrep-baseline` runs `scripts/gates/check-semgrep-baseline.ts`, which fails on a finding that `tests/fixtures/semgrep/baseline.json` does not hold.
 The Semgrep self-test, false-positive baseline and findings baseline block `ci-gate`, so they run as stages on the version `ci.yml` pins.

@@ -1,6 +1,6 @@
-import { WIDTH } from '../../../tests/e2e/_helpers/geometry';
-import { expect, test } from '../../../tests/e2e/_helpers/test';
-import { revealToTop } from '../../../tests/e2e/_helpers/to-top';
+import { WIDTH } from '@/tests/e2e/_helpers/geometry';
+import { expect, test } from '@/tests/e2e/_helpers/test';
+import { revealToTop } from '@/tests/e2e/_helpers/to-top';
 
 const SCROLLED_DOWN_PX = 800;
 const AT_TOP_BELOW_PX = 10;

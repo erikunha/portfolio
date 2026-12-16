@@ -1,13 +1,13 @@
 import { BREAK_AFTER, BreakAfter } from '@/components/BreakAfter';
+import { CompanyLink } from '@/components/CompanyLink';
 import { ExternalLink } from '@/components/ExternalLink';
+import { IconProjects } from '@/components/Icons';
+import { Module } from '@/components/responsive/Module';
 import { companyUrlFor } from '@/content/git-log';
 import { projectPresentation, projects } from '@/content/projects';
 import type { Project } from '@/content/schemas';
 import { SECTION_LABELS } from '@/content/section-labels';
 import type { SiteLocale } from '@/content/site-locale';
-import { CompanyLink } from '../../CompanyLink';
-import { IconProjects } from '../../Icons';
-import { Module } from '../../responsive/Module';
 import { PerfReceiptsSection } from '../PerfReceiptsSection';
 
 const COMPANY_LABEL_PREFIX = '@ ';

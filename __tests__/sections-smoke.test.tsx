@@ -17,7 +17,7 @@ import { homeTakes } from '@/content/hottest-takes';
 import { siteNavChrome } from '@/content/navigation';
 import { SITE_LOCALE, type SiteLocale } from '@/content/site-locale';
 import { unknowns } from '@/content/unknowns';
-import { installMatchMedia } from './helpers/match-media';
+import { installMatchMedia } from '@/tests/support/match-media';
 import { type MountedClient, mountClient } from './helpers/render';
 
 function firstOf<T>(arr: readonly T[]): T {

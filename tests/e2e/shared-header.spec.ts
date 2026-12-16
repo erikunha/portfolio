@@ -1,4 +1,4 @@
-import { SITE_LOCALE, type SiteLocale } from '../../content/site-locale';
+import { SITE_LOCALE, type SiteLocale } from '@/content/site-locale';
 import { CORE_WIDTHS, horizontalOverflow, VIEWPORTS, WIDTH } from './_helpers/geometry';
 import { headerControls, headerReferenceProblems } from './_helpers/header-reference';
 import { gotoHydrated } from './_helpers/hydration';

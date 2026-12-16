@@ -3,7 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
   driveAbortTimeoutWithFakeTimers,
   stalledUntilAborted,
-} from '../../tests/mocks/stalled-resend-send';
+} from '@/tests/mocks/stalled-resend-send';
 
 const TEST_CRON_SECRET = 'x'.repeat(24);
 

@@ -1,4 +1,4 @@
-import { fillShellState } from '../../content/shell-ui';
+import { fillShellState } from '@/content/shell-ui';
 import { installChunkedAsk } from './_helpers/mock-backend';
 import { freezeMotion } from './_helpers/motion';
 import { askShell, openShell, SHELL_SELECTOR, shellCopy, stopButton } from './_helpers/shell';

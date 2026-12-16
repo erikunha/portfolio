@@ -1,5 +1,7 @@
 import { Fragment } from 'react';
 import { CompanyLink } from '@/components/CompanyLink';
+import { HeroBootAnimation } from '@/components/client/HeroBootAnimation';
+import { HeroSystemFailure } from '@/components/client/HeroSystemFailure';
 import { EXTERNAL_LINK_PROPS, externalLinkProps } from '@/components/ExternalLink';
 import { HeroStats } from '@/components/HeroStats';
 import { FACT_SEPARATOR } from '@/content/fact-separator';
@@ -8,8 +10,6 @@ import { heroClientContent } from '@/content/hero-client';
 import { profile, profilePresentation } from '@/content/profile';
 import type { SiteLocale } from '@/content/site-locale';
 import { Button } from '@/design-system';
-import { HeroBootAnimation } from '../../client/HeroBootAnimation';
-import { HeroSystemFailure } from '../../client/HeroSystemFailure';
 
 const HEADING_LEVEL = 1;
 

@@ -1,7 +1,7 @@
-import { fillShellState, shellStates } from '../../content/shell-ui';
-import { SITE_LOCALE, type SiteLocale } from '../../content/site-locale';
-import { SITE_LOCALE_HEADER } from '../../lib/stream-protocol';
-import { MS_PER_SECOND } from '../../lib/time';
+import { fillShellState, shellStates } from '@/content/shell-ui';
+import { SITE_LOCALE, type SiteLocale } from '@/content/site-locale';
+import { SITE_LOCALE_HEADER } from '@/lib/stream-protocol';
+import { MS_PER_SECOND } from '@/lib/time';
 import { waitForHydration } from './_helpers/hydration';
 import { expect, type Page, test } from './_helpers/test';
 

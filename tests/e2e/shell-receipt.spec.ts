@@ -1,5 +1,5 @@
-import { fillShellState, shellStates, shellUi } from '../../content/shell-ui';
-import { SITE_LOCALE, type SiteLocale } from '../../content/site-locale';
+import { fillShellState, shellStates, shellUi } from '@/content/shell-ui';
+import { SITE_LOCALE, type SiteLocale } from '@/content/site-locale';
 import { boxOf, WIDTH } from './_helpers/geometry';
 import { FORGET_RETRY_AFTER_S, type ForgetMock, fulfillForget } from './_helpers/mock-backend';
 import { freezeMotion } from './_helpers/motion';

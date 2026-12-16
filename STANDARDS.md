@@ -39,7 +39,7 @@ Fail-open versus fail-closed is a choice per control: rate limiting and identica
 `/api/mcp` delegates JSON-RPC parsing to `mcp-handler`; `withBodyLimit` behind `withRateLimit` rejects bodies over 4096 bytes with 413 before parsing.
 
 **How it is held.** `__tests__/route-handler.test.ts` asserts the envelope, the `X-Request-Id` header and the ordering by observable behavior.
-`__tests__/api-log-shape.test.ts`, the `/api/ask` suite and `components/client/ContactForm/ContactForm.test.tsx` assert envelope and error paths per route.
+`__tests__/api-log-shape.dom.test.ts`, the `/api/ask` suite and `components/client/ContactForm/ContactForm.test.tsx` assert envelope and error paths per route.
 `__tests__/erik-json.test.ts` holds the exemption.
 The required `e2e-functional` job covers the full surface.
 
@@ -74,10 +74,12 @@ No test is deleted without a behavioral replacement.
 
 **Queries and input.** Find elements by role, label or text first; use a class or data selector only for a property no accessible query exposes.
 Type with `user-event`, except IME composition (`fireEvent`).
-Assert with the `jest-dom` matchers, registered by `tests/mocks/rtl-setup.ts` for the `dom` project (jsdom: every `*.test.tsx` and the `.ts` files in `DOM_TS_TESTS`); every other test runs in the `node` project.
+Assert with the `jest-dom` matchers, registered by `tests/mocks/rtl-setup.ts` for the `unit-dom` project (jsdom: every `*.test.tsx` and `*.dom.test.ts`); the repo policy tests (`__tests__/meta`, `__tests__/ci`, `scripts/__tests__`) run in `policy`, and every other test runs in `unit-node`.
 Tests that read the file system are triaged in [docs/handbook/static-test-triage.md](docs/handbook/static-test-triage.md).
 
 **Mocks and browsers.** A module mocked in more than one test file is mocked through a factory in `__tests__/helpers/`.
+A browser API that jsdom lacks (`IntersectionObserver`, `matchMedia`, `Worker`), `fetch` and Redis each have one shared fake in `tests/support/`, and ask tests build their mock model with `tests/support/ask-model.ts`.
+The fake Redis passes the cases of `tests/support/redis-contract.ts`, which also run against the real Upstash client on Redis 7 in `pnpm test:redis`.
 A browser test sets its viewport from `tests/e2e/_helpers/geometry.ts`, never from a number, and takes `test` from `tests/e2e/_helpers/test.ts` (it contains the WebKit navigation stall and stubs `**/api/vitals`). A browser test that launches its own browser hands it to `guardBrowser`. A CSS or layout property jsdom cannot compute is asserted in a `*.e2e.ts` file on the computed style.
 
 **Placement.** A unit test sits beside its module as `<module>.test.ts`.
@@ -242,7 +244,7 @@ A gate is never disabled to merge: a failing gate means the underlying issue is 
 
 **How it is held.** `.husky/pre-commit` runs `pnpm check:staged` and `pnpm gitleaks:staged` (`scripts/__tests__/check-staged.test.ts`), `.husky/commit-msg` runs commitlint (scope required), `.husky/pre-push` runs the guards and `pnpm verify`.
 `pnpm verify` is the `quality-fast` gate chain then `test:coverage` (`docs/07-workflows.md`); a test fails when a `quality-fast` CI step is in neither the chain nor the named CI-only list.
-"Never disable a gate" is held by culture and PR review: no meta-gate prevents a gate from being deleted.
+Every gate is a row of `scripts/gates/manifest.ts`, which the verify chain and `pnpm ci:full` read; the lock list in `scripts/gates/ratchet.json` fails `scripts/__tests__/gate-manifest.test.ts` when a gate leaves the manifest without a retired entry that names a decision record.
 A review runs against the pull request before the merge, with every blocking finding answered.
 
 ---

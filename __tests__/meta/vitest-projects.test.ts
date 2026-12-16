@@ -3,7 +3,6 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { beforeAll, describe, expect, it } from 'vitest';
 import { listFiles } from '@/scripts/lib/walk';
-import { DOM_TS_TESTS } from '../../vitest.config';
 import { parseVitestListing } from '../helpers/vitest-listing';
 
 const SUBPROCESS_TEST_TIMEOUT_MS = 120_000;
@@ -20,7 +19,9 @@ const SKIP_DIRS: ReadonlySet<string> = new Set([
 const TEST_NAMED = /\.test\.[cm]?[jt]sx?$/;
 const BROWSER_RUNNER_DIRS = /(^|\/)tests\/(?:a11y|e2e|visual)\//;
 const REDIS_TEST = /\.redis\.test\.ts$/;
-const PROJECT_SCRIPT = /vitest run --project ([\w-]+)/;
+const PROJECT_SCRIPT = /--project ([\w-]+)/g;
+const DOM_TS_FILE = /\.dom\.test\.ts$/;
+const POLICY_PATH = /^(?:__tests__\/(?:meta|ci)\/|scripts\/__tests__\/)/;
 
 function listCollected(): Map<string, string[]> {
   const run = spawnSync(process.execPath, [VITEST_BIN, 'list', '--filesOnly'], {
@@ -45,7 +46,9 @@ function scriptProjects(): string[] {
       scripts: Record<string, string>;
     }
   ).scripts;
-  return Object.values(scripts).flatMap((command) => PROJECT_SCRIPT.exec(command)?.[1] ?? []);
+  return Object.values(scripts).flatMap((command) =>
+    [...command.matchAll(PROJECT_SCRIPT)].map((match) => match[1] ?? ''),
+  );
 }
 
 describe('parseVitestListing', () => {
@@ -88,14 +91,15 @@ describe('the Vitest projects partition the test files', {
     expect([...counts].filter(([, count]) => count !== 1).map(([file]) => file)).toEqual([]);
   });
 
-  it('runs the jsdom list and every tsx test in the dom project and the rest in node', () => {
-    const dom = new Set(collected.get('dom'));
-    const node = new Set(collected.get('node'));
-    expect(DOM_TS_TESTS.filter((file) => !dom.has(file))).toEqual([]);
-    expect([...node].filter((file) => file.endsWith('.tsx'))).toEqual([]);
-    expect(
-      [...dom].filter((file) => !file.endsWith('.tsx') && !DOM_TS_TESTS.includes(file as never)),
-    ).toEqual([]);
+  it('runs every tsx and .dom.test.ts file in unit-dom, the repo policy tests in policy and the rest in unit-node', () => {
+    const dom = collected.get('unit-dom') ?? [];
+    const node = collected.get('unit-node') ?? [];
+    const policy = collected.get('policy') ?? [];
+    const needsDom = (file: string): boolean => file.endsWith('.tsx') || DOM_TS_FILE.test(file);
+    expect(dom.filter((file) => !needsDom(file))).toEqual([]);
+    expect([...node, ...policy].filter(needsDom)).toEqual([]);
+    expect(policy.filter((file) => !POLICY_PATH.test(file))).toEqual([]);
+    expect(node.filter((file) => POLICY_PATH.test(file))).toEqual([]);
   });
 
   it('keeps the Redis tests out of the default run', () => {

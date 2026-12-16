@@ -1,5 +1,5 @@
-import { guitarRig } from '../../content/guitar-rig';
-import { SITE_LOCALE } from '../../content/site-locale';
+import { guitarRig } from '@/content/guitar-rig';
+import { SITE_LOCALE } from '@/content/site-locale';
 import {
   boxOf,
   horizontalOverflow,

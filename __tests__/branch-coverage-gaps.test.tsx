@@ -4,8 +4,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { MEASURED_FORMAT, measured } from '@/content/measured';
 import { MeasuredSchema } from '@/content/schemas';
 import { SITE_LOCALE } from '@/content/site-locale';
+import { installMatchMedia } from '@/tests/support/match-media';
 import { readComponentsCss } from './helpers/components-css';
-import { installMatchMedia } from './helpers/match-media';
 import { type MountedClient, mountClient } from './helpers/render';
 
 const getScoresMock = vi.fn();

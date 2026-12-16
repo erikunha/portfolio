@@ -1,18 +1,18 @@
 import { type JSX, useId } from 'react';
-import { FACT_SEPARATOR } from '@/content/fact-separator';
-import { careerCopy, careerEntries } from '@/content/git-log';
-import type { WorkMode } from '@/content/schemas';
-import type { SiteLocale } from '@/content/site-locale';
-import { deferProps } from '@/lib/defer-props';
-import { CommandText } from '../../CommandText';
-import { CompanyLink } from '../../CompanyLink';
+import { CommandText } from '@/components/CommandText';
+import { CompanyLink } from '@/components/CompanyLink';
 import {
   IconGitLog,
   IconMapPin,
   IconWorkHybrid,
   IconWorkOnSite,
   IconWorkRemote,
-} from '../../Icons';
+} from '@/components/Icons';
+import { FACT_SEPARATOR } from '@/content/fact-separator';
+import { careerCopy, careerEntries } from '@/content/git-log';
+import type { WorkMode } from '@/content/schemas';
+import type { SiteLocale } from '@/content/site-locale';
+import { deferProps } from '@/lib/defer-props';
 import { CredentialsSection } from '../CredentialsSection';
 
 const CAREER_LOG_TEST_ID = 'career-log';

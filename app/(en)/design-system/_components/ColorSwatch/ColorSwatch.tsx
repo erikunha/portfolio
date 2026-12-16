@@ -1,4 +1,4 @@
-import { getThemeColors } from '../../_lib/theme-tokens';
+import { getThemeColors } from '@/app/(en)/design-system/_lib/theme-tokens';
 
 type Props = { token: string; usage?: string };
 

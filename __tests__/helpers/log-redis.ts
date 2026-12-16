@@ -35,7 +35,7 @@ export function logRedis({ set, counter, multi }: LogRedisSpies) {
           return tx;
         },
         exec: async () => {
-          if (stored)
+          if (stored !== undefined)
             return [await stored, INDEX_WRITE_RESULT, INDEX_WRITE_RESULT, INDEX_WRITE_RESULT];
           return (await counter?.exec()) ?? [];
         },

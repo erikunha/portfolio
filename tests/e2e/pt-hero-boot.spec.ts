@@ -1,5 +1,5 @@
-import { heroClientContent } from '../../content/hero-client';
-import { SITE_LOCALE } from '../../content/site-locale';
+import { heroClientContent } from '@/content/hero-client';
+import { SITE_LOCALE } from '@/content/site-locale';
 import { VIEWPORTS, WIDTH } from './_helpers/geometry';
 import { freezeMotion } from './_helpers/motion';
 import { gotoSettled } from './_helpers/streamed';

@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { MAX_REPORTS_PER_SESSION } from '@/lib/error-bridge.client';
+import { type FetchStub, installFetch } from '@/tests/support/fetch';
 
 const OVER_CAP = 25;
 const DEDUP_CLEAR_MS = 150;
@@ -13,17 +14,16 @@ function fireError(message: string): void {
 }
 
 describe('per-session report cap', () => {
-  const fetchSpy = vi.fn(async () => new Response(null, { status: 204 }));
+  let fetchSpy: FetchStub['fetch'];
 
   beforeEach(() => {
     vi.useFakeTimers();
-    vi.stubGlobal('fetch', fetchSpy);
+    fetchSpy = installFetch(() => new Response(null, { status: 204 })).fetch;
   });
 
   afterEach(() => {
     vi.unstubAllGlobals();
     vi.useRealTimers();
-    fetchSpy.mockClear();
   });
 
   it('stops posting once the session has sent its cap of distinct reports', async () => {

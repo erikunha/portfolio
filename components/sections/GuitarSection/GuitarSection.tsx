@@ -1,5 +1,7 @@
 import { Fragment } from 'react';
+import { IconGuitar } from '@/components/Icons';
 import { OptimizedImage } from '@/components/OptimizedImage';
+import { Module } from '@/components/responsive/Module';
 import {
   GUITAR_MODULE_HEADER,
   GUITAR_MODULE_MOBILE_HEADER,
@@ -10,8 +12,6 @@ import { GUITAR_SIGNAL_BAR_COUNT, GUITAR_SIGNAL_LABEL_TOKENS } from '@/content/s
 import { SECTION_LABELS } from '@/content/section-labels';
 import type { SiteLocale } from '@/content/site-locale';
 import { MOBILE_BREAKPOINT_PX } from '@/lib/breakpoint';
-import { IconGuitar } from '../../Icons';
-import { Module } from '../../responsive/Module';
 import { DawMixerContent } from '../DawMixerSection';
 import { EqSpectrumStrip } from './EqSpectrumStrip';
 

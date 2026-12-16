@@ -299,8 +299,6 @@ async function loadChannelFeed(
   return {
     fetchedAt: new Date().toISOString(),
     latest: resolved[0] ?? null,
-    // The history starts after the featured video, so the newest upload is not
-    // shown twice on the page: once in the card, once as the first row.
     history: resolved.slice(1),
     stats,
     channelUrl: CHANNEL_URL,

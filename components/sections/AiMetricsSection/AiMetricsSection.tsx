@@ -1,5 +1,7 @@
 import { cacheLife, cacheTag } from 'next/cache';
 import { Suspense } from 'react';
+import { IconAiMetrics } from '@/components/Icons';
+import { Module } from '@/components/responsive/Module';
 import {
   type Measured,
   measured as measuredContent,
@@ -15,8 +17,6 @@ import { ASK_MODEL } from '@/lib/ask/model';
 import { ASK_METRICS_CACHE_TAG } from '@/lib/measured-cache-tags';
 import { MS_PER_SECOND } from '@/lib/time';
 import { ReadTimeoutError, SSR_REDIS_TIMEOUT_MS } from '@/lib/with-timeout';
-import { IconAiMetrics } from '../../Icons';
-import { Module } from '../../responsive/Module';
 import {
   LivePerfSection,
   MEASURED_FIELD_SEPARATOR,

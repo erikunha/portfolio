@@ -175,11 +175,6 @@ export function measuredHeadingReserve(
   return [title, `${timestampLabel} ${date}`, stale].join(MEASURED_FIELD_SEPARATOR);
 }
 
-/**
- * The longest heading either state can show: the title, the stamp and the
- * stale marker. Both the fallback and the resolved heading hold this room, so
- * a narrow screen wraps them alike whether the scores were read or not.
- */
 const perfHeadingReserve = (locale: SiteLocale, measured: Measured) => {
   const { psi } = measured;
   return longestCopy([

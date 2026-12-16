@@ -2,7 +2,7 @@ import { spawnSync } from 'node:child_process';
 import { existsSync, mkdtempSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import strykerConfig from '../../stryker.config.mjs';
+import strykerConfig from '@/stryker.config.mjs';
 import { isMain } from '../lib/is-main.ts';
 import { CANARY_FILE, CANARY_REPORT_ENV } from './stryker-canary.config.mjs';
 

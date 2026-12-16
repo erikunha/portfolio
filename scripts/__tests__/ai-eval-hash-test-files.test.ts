@@ -3,7 +3,7 @@ import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { inheritedEnvWithIsolatedGit } from '../../__tests__/helpers/hermetic-git';
+import { inheritedEnvWithIsolatedGit } from '@/__tests__/helpers/hermetic-git';
 import { aiEvalHash, aiEvalInputFiles } from '../ci/ai-eval-hash.ts';
 
 const SUBPROCESS_TEST_TIMEOUT_MS = 60_000;

@@ -1,4 +1,4 @@
-import { SITE_LOCALE } from '../../content/site-locale';
+import { SITE_LOCALE } from '@/content/site-locale';
 import { rewriteDocuments } from './_helpers/document-rewrite';
 import { VIEWPORTS } from './_helpers/geometry';
 import { headerControls, headerReferenceProblems } from './_helpers/header-reference';

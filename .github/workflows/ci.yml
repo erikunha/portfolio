@@ -102,6 +102,12 @@ jobs:
       - name: CSS tokens (no raw hex outside theme.css)
         run: pnpm lint:css-tokens
 
+      - name: Ratchet gate (committed counts only fall)
+        run: pnpm check:ratchet
+
+      - name: Comment gate (machine directives only in source)
+        run: pnpm check:comments
+
   typecheck:
     runs-on: ubuntu-24.04
     timeout-minutes: 5

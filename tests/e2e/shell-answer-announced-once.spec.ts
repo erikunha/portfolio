@@ -1,4 +1,4 @@
-import { SITE_LOCALE, type SiteLocale } from '../../content/site-locale';
+import { SITE_LOCALE, type SiteLocale } from '@/content/site-locale';
 import { installChunkedAsk } from './_helpers/mock-backend';
 import { freezeMotion } from './_helpers/motion';
 import { askShell, openShell, SHELL_SELECTOR, shellCopy } from './_helpers/shell';

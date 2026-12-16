@@ -1,4 +1,4 @@
-import { getThemeColors } from '../../app/(en)/design-system/_lib/theme-tokens';
+import { getThemeColors } from '@/app/(en)/design-system/_lib/theme-tokens';
 
 const RAIN_TAIL_ALPHA = '0.1';
 

@@ -1,12 +1,12 @@
 import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import { renderToString } from 'react-dom/server';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { installMatchMedia, type MatchMediaStub } from '@/__tests__/helpers/match-media';
 import { DesktopTopbar } from '@/components/responsive/DesktopTopbar/DesktopTopbar.client';
 import { HIRE_ACCESSIBLE_NAME, TOPBAR_MOTION_LABEL } from '@/content/nav';
 import { NAVIGATION, siteNavChrome } from '@/content/navigation';
 import { SECTION_REGISTRY } from '@/content/section-registry';
 import { SITE_LOCALE, type SiteLocale } from '@/content/site-locale';
+import { installMatchMedia, type MatchMediaStub } from '@/tests/support/match-media';
 import {
   DRAWER_ID,
   LanguageSwitch,

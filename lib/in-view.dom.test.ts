@@ -1,33 +1,16 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import {
+  type FakeIntersectionObserver,
+  installIntersectionObserver,
+} from '@/tests/support/intersection-observer';
 import { observeInView, supportsInView, WHEN_UNSUPPORTED } from './in-view';
 
-type Callback = (entries: Array<{ target: Element; isIntersecting: boolean }>) => void;
-
 let observers: FakeIntersectionObserver[] = [];
-
-class FakeIntersectionObserver {
-  disconnected = false;
-  observed: Element[] = [];
-
-  constructor(
-    readonly callback: Callback,
-    readonly options?: Record<string, unknown>,
-  ) {
-    observers.push(this);
-  }
-  observe(target: Element) {
-    this.observed.push(target);
-  }
-  disconnect() {
-    this.disconnected = true;
-  }
-}
 
 const first = () => observers[0] as FakeIntersectionObserver;
 
 beforeEach(() => {
-  observers = [];
-  vi.stubGlobal('IntersectionObserver', FakeIntersectionObserver);
+  observers = installIntersectionObserver().instances;
 });
 
 afterEach(() => {

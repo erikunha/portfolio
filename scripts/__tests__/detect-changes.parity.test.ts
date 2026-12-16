@@ -3,7 +3,7 @@ import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'nod
 import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import { inheritedEnvWithIsolatedGit } from '../../__tests__/helpers/hermetic-git';
+import { inheritedEnvWithIsolatedGit } from '@/__tests__/helpers/hermetic-git';
 
 const SUBPROCESS_TEST_TIMEOUT_MS = 60_000;
 

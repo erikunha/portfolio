@@ -38,8 +38,6 @@ function meta(
 export function VideoHistory({ locale, feed }: { locale: SiteLocale; feed: ChannelFeed }) {
   const { copy } = linksContent;
   const isEmpty = feed.history.length === 0;
-  // An empty history with a featured video means the channel has one long
-  // video so far, not that the feed failed to load.
   const emptyMessage =
     feed.latest === null ? copy.historyEmpty[locale] : copy.historyOnlyLatest[locale];
 

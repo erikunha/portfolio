@@ -6,9 +6,9 @@ import {
   declValue,
   rulesWithResolvedSelector,
 } from '@/__tests__/helpers/css-rules';
+import { SectionNavigationProvider } from '@/components/responsive/SectionNavigation';
 import { siteNavChrome } from '@/content/navigation';
 import { SITE_LOCALE } from '@/content/site-locale';
-import { SectionNavigationProvider } from '../../responsive/SectionNavigation';
 import { ToTopButton } from './ToTopButton';
 
 const FAMILY = '.btn.to-top-btn';

@@ -1,4 +1,4 @@
-import { SITE_LOCALE, type SiteLocale } from '../../content/site-locale';
+import { SITE_LOCALE, type SiteLocale } from '@/content/site-locale';
 import { WIDTH } from './_helpers/geometry';
 import { installMockBackend } from './_helpers/mock-backend';
 import { freezeMotion } from './_helpers/motion';

@@ -1,5 +1,5 @@
-import { errorsContent } from '../../content/errors';
-import { SITE_LOCALE } from '../../content/site-locale';
+import { errorsContent } from '@/content/errors';
+import { SITE_LOCALE } from '@/content/site-locale';
 import { WIDTH } from './_helpers/geometry';
 import { waitForHydration } from './_helpers/hydration';
 import { drainRoutes } from './_helpers/routes';

@@ -233,7 +233,6 @@ function matrixShape(id: string, matrix: Record<string, unknown> | undefined): M
       `job ${id}: only a matrix with a single "${MATRIX_AXIS}" list and optional "${MATRIX_INCLUDE}" entries, or a single "${MATRIX_SHARD}" list alone, is supported (found ${Object.keys(matrix).join(', ')})`,
     );
   }
-  // A shard list splits one command across runners; it names no Playwright project.
   if (shardsOnly) return { projects: [], shards: {} };
   if (!Array.isArray(include)) {
     throw new UnsupportedWorkflowError(`job ${id}: matrix "${MATRIX_INCLUDE}" must be a list`);

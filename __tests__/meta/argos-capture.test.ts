@@ -9,8 +9,8 @@ vi.mock('@argos-ci/playwright', () => ({
   argosScreenshot: (...args: unknown[]) => argosScreenshot(...args),
 }));
 
-const { captureForArgos } = await import('../../tests/e2e/_helpers/argos-capture');
-const { volatileMasks } = await import('../../tests/e2e/_helpers/mask-volatile');
+const { captureForArgos } = await import('@/tests/e2e/_helpers/argos-capture');
+const { volatileMasks } = await import('@/tests/e2e/_helpers/mask-volatile');
 
 const HELPERS_DIR = join(__dirname, '..', '..', 'tests', 'e2e', '_helpers');
 const VISUAL_SPEC = join(__dirname, '..', '..', 'tests', 'visual', 'visual.spec.ts');

@@ -1,8 +1,8 @@
 import { aboutContent } from '@/content/about';
 import { SITE_LOCALE } from '@/content/site-locale';
-import { WIDTH } from '../../../tests/e2e/_helpers/geometry';
-import { lastLineOrphansIn } from '../../../tests/e2e/_helpers/line-words';
-import { expect, test } from '../../../tests/e2e/_helpers/test';
+import { WIDTH } from '@/tests/e2e/_helpers/geometry';
+import { lastLineOrphansIn } from '@/tests/e2e/_helpers/line-words';
+import { expect, test } from '@/tests/e2e/_helpers/test';
 
 const DESKTOP = { width: WIDTH.DESKTOP, height: 900 };
 const SHORT_TAIL_MAX_CHARS = 8;

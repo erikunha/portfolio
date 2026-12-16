@@ -1,17 +1,11 @@
 import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 
-// Docs name `pnpm <script>` commands. A command that package.json does not define is a stale
-// instruction (the removed `pnpm ci:predict` stayed in the docs for weeks). DECISIONS.md is an
-// append-only history that records removed commands on purpose, so it and the monthly archives
-// under docs/decisions are skipped.
-
 const ROOT_ARG_INDEX = 2;
 const FAILURE_EXIT_CODE = 1;
 const SKIPPED_FILES = new Set(['DECISIONS.md']);
 const SKIPPED_DIRS = new Set(['node_modules', '.git', '.next', 'coverage']);
 const SKIPPED_PATHS = new Set(['docs/decisions']);
-// Binaries of devDependencies, which `pnpm <bin>` runs without a script entry.
 const PNPM_BUILTINS = new Set([
   'add',
   'audit',
@@ -38,7 +32,6 @@ const PNPM_BUILTINS = new Set([
   'update',
   'why',
 ]);
-// An inline-code mention, or a shell line at the start of a code line.
 const COMMAND = /(?:`|^[ \t]*(?:\$ )?)pnpm (?:run )?([a-z][\w:-]*)/gm;
 
 const root = resolve(process.argv[ROOT_ARG_INDEX] ?? process.cwd());

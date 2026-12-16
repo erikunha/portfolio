@@ -1,5 +1,5 @@
-import { readingViews } from '../../content/reading-views';
-import { SITE_LOCALE } from '../../content/site-locale';
+import { readingViews } from '@/content/reading-views';
+import { SITE_LOCALE } from '@/content/site-locale';
 import { horizontalOverflow, VIEWPORTS, WIDTH } from './_helpers/geometry';
 import { expect, type Page, test } from './_helpers/test';
 

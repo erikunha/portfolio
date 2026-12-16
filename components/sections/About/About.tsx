@@ -1,5 +1,9 @@
 import type { CSSProperties } from 'react';
+import { CompanyMention } from '@/components/CompanyLink';
+import { RoleTyper } from '@/components/client/RoleTyper';
 import { ExternalLink } from '@/components/ExternalLink';
+import { IconReadme } from '@/components/Icons';
+import { KeepTail } from '@/components/KeepTail';
 import { aboutContent } from '@/content/about';
 import { responsibilities } from '@/content/responsibilities';
 import type { AboutContent } from '@/content/schemas';
@@ -7,10 +11,6 @@ import { SCROLL_REGION_LABELS } from '@/content/section-labels';
 import { SITE_LOCALE, type SiteLocale } from '@/content/site-locale';
 import { Panel } from '@/design-system';
 import { codeTailStart } from '@/lib/keep-tail';
-import { CompanyMention } from '../../CompanyLink';
-import { RoleTyper } from '../../client/RoleTyper';
-import { IconReadme } from '../../Icons';
-import { KeepTail } from '../../KeepTail';
 
 const FIRST_LINE_NUMBER = 1;
 const CODE_SAMPLE_LOCALE = SITE_LOCALE.en;

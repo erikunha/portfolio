@@ -1,8 +1,8 @@
+import { IconHottestTakes } from '@/components/Icons';
+import { Module } from '@/components/responsive/Module';
 import { homeTakes, hottestTakesConfig } from '@/content/hottest-takes';
 import { SECTION_LABELS } from '@/content/section-labels';
 import type { SiteLocale } from '@/content/site-locale';
-import { IconHottestTakes } from '../../Icons';
-import { Module } from '../../responsive/Module';
 import { UnknownsSection } from '../UnknownsSection';
 
 const TAKE_NUMBER_WIDTH = 2;

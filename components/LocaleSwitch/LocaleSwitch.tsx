@@ -12,8 +12,6 @@ type LocaleSwitchProps = Omit<ComponentPropsWithoutRef<'nav'>, 'children' | 'ari
   buttonClassName?: string | undefined;
 };
 
-// The size owns the box: the small button is 36px on a fine pointer and keeps
-// the 44px target on touch. Only the current-locale marks live here.
 const LINK_CLASSES =
   'aria-[current=page]:border-(color:--color-accent) aria-[current=page]:underline aria-[current=page]:underline-offset-4 aria-[current=page]:decoration-2';
 

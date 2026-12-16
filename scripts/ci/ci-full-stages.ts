@@ -9,6 +9,7 @@ import {
   writeFileSync,
 } from 'node:fs';
 import { delimiter, join } from 'node:path';
+import { GATES, gateCommand, gatesFor } from '../gates/manifest';
 import {
   changedSpecs,
   containerEnv,
@@ -91,13 +92,8 @@ const PLAYWRIGHT_CI_ENV = { CI: 'true' };
 const LOCAL_ORIGIN = /^http:\/\/localhost:3000/;
 const COMPONENTS_SUFFIX = '-components';
 const PAGE_SPECS = 'tests/e2e/';
-const VISUAL_SPEC = 'tests/visual/visual.spec.ts';
-const A11Y_SPECS = 'tests/a11y';
-const INP_SPECS = 'tests/inp';
 const PERFORMANCE_DESKTOP_JOB = 'performance-desktop';
 const PERFORMANCE_MOBILE_JOB = 'performance-mobile';
-const DESIGN_SYSTEM_SPEC = 'tests/e2e/design-system-components.spec.ts';
-const GITLEAKS_FIXTURE_SCRIPT = 'scripts/gates/check-gitleaks-fixture.ts';
 const GITLEAKS_HISTORY = '--full-history HEAD';
 const SEMGREP_FIXTURE_SCRIPT = 'scripts/gates/check-semgrep-fixture.ts';
 const SEMGREP_FP_SCRIPT = 'scripts/gates/measure-semgrep-fp.ts';
@@ -250,22 +246,33 @@ export const semgrepStage = (
 export const commandText = (command: StageCommand): string =>
   [command.file, ...command.args].join(' ');
 
+const COMMAND_SEPARATOR = ' ';
+
 const plain = (
   id: string,
   title: string,
   jobs: readonly string[],
-  file: string,
-  args: string[],
+  command: string,
   extra: Partial<Stage> = {},
-): Stage => ({
-  id,
-  title,
-  jobs,
-  mirrors: extra.mirrors ?? [commandText({ file, args })],
-  steps: [],
-  command: () => ({ file, args }),
-  ...extra,
-});
+): Stage => {
+  const [file = '', ...args] = command.split(COMMAND_SEPARATOR);
+  return {
+    id,
+    title,
+    jobs,
+    mirrors: extra.mirrors ?? [command],
+    steps: [],
+    command: () => ({ file, args }),
+    ...extra,
+  };
+};
+
+const gate = (
+  id: string,
+  title: string,
+  jobs: readonly string[],
+  extra: Partial<Stage> = {},
+): Stage => plain(id, title, jobs, gateCommand(id), extra);
 
 const playwrightEnv = (ctx: StageContext): Record<string, string> => ({
   ...PLAYWRIGHT_CI_ENV,
@@ -276,10 +283,10 @@ const playwright = (
   id: string,
   title: string,
   jobs: readonly string[],
-  mirror: string,
   env: (ctx: StageContext) => Record<string, string> = playwrightEnv,
 ): Stage => {
-  const [file = '', ...args] = mirror.split(' ');
+  const mirror = gateCommand(id);
+  const [file = '', ...args] = mirror.split(COMMAND_SEPARATOR);
   return {
     id,
     title,
@@ -312,17 +319,11 @@ const e2eMirror = (project: string): string =>
     ? `pnpm playwright test --project=${project}`
     : `pnpm playwright test --project=${project} ${PAGE_SPECS}`;
 
-const lighthouse = (
-  id: string,
-  title: string,
-  job: string,
-  configFile: string,
-  mirror: string,
-): Stage => ({
+const lighthouse = (id: string, title: string, job: string, configFile: string): Stage => ({
   id,
   title,
   jobs: [job],
-  mirrors: [mirror],
+  mirrors: [gateCommand(id)],
   steps: [],
   server: true,
   prepare: (ctx) => {
@@ -400,10 +401,14 @@ const contactRedis = (runId: number = process.pid): Stage => ({
   }),
 });
 
-export const STAGES: readonly Stage[] = [
-  plain('ci-local', 'Verify chain (pnpm ci:local)', ['quality-fast', 'typecheck', 'unit'], 'pnpm', [
-    'ci:local',
-  ]),
+const CI_LOCAL_STAGE = plain(
+  'ci-local',
+  'Verify chain (pnpm ci:local)',
+  ['quality-fast', 'typecheck', 'unit'],
+  'pnpm ci:local',
+);
+
+const GATE_STAGES: readonly Stage[] = [
   {
     id: 'commitlint',
     title: 'Commit messages',
@@ -415,14 +420,9 @@ export const STAGES: readonly Stage[] = [
       args: ['exec', 'commitlint', '--from', ctx.base, '--to', 'HEAD', '--verbose'],
     }),
   },
-  plain(
-    'gitleaks-selftest',
-    'Gitleaks fires on its fixture',
-    ['gitleaks'],
-    'pnpm',
-    ['exec', 'tsx', GITLEAKS_FIXTURE_SCRIPT],
-    { requires: 'gitleaks' },
-  ),
+  gate('gitleaks-selftest', 'Gitleaks fires on its fixture', ['gitleaks'], {
+    requires: 'gitleaks',
+  }),
   {
     id: 'gitleaks',
     title: 'Secret scan of the full history',
@@ -443,17 +443,9 @@ export const STAGES: readonly Stage[] = [
       ],
     }),
   },
-  plain('audit', 'Dependency vulnerability audit', ['unit'], 'pnpm', [
-    'audit',
-    '--audit-level=moderate',
-  ]),
-  plain('tool-pins', 'Scanner pins are current', [], 'pnpm', ['check:tool-pins']),
-  plain('mutation-canary', 'Mutation runner canary', ['unit'], 'pnpm', [
-    'exec',
-    'tsx',
-    'scripts/gates/check-mutation-kills.ts',
-    '--canary',
-  ]),
+  gate('audit', 'Dependency vulnerability audit', ['unit']),
+  gate('tool-pins', 'Scanner pins are current', []),
+  gate('mutation-canary', 'Mutation runner canary', ['unit']),
   semgrepStage(
     'semgrep-selftest',
     'Semgrep vendored rules fire on the fixture',
@@ -468,85 +460,60 @@ export const STAGES: readonly Stage[] = [
     SEMGREP_BASELINE_ARGS,
   ),
   {
-    ...plain('build', 'Production build', ['build'], 'pnpm', ['build']),
+    ...gate('build', 'Production build', ['build']),
     produces: 'build',
     command: () => ({ file: 'pnpm', args: ['build'], env: { ...CI_BUILD_ENV } }),
   },
-  plain('bundle-check', 'Bundle size gate', ['build'], 'pnpm', [
-    'exec',
-    'tsx',
-    'scripts/gates/check-bundle-size.ts',
-    '--max-client-kb=220',
-  ]),
-  plain('route-js-check', 'Per-route JS budget gate', ['build'], 'pnpm', [
-    'exec',
-    'tsx',
-    'scripts/gates/check-route-js.ts',
-  ]),
-  plain('critical-bytes', 'Critical-path bytes gate', ['build'], 'pnpm', [
-    'exec',
-    'tsx',
-    'scripts/gates/critical-bytes.ts',
-  ]),
-  plain('flight-payload', 'Flight payload gate', ['build'], 'pnpm', [
-    'exec',
-    'tsx',
-    'scripts/gates/flight-payload.ts',
-  ]),
+  gate('bundle-check', 'Bundle size gate', ['build']),
+  gate('route-js-check', 'Per-route JS budget gate', ['build']),
+  gate('critical-bytes', 'Critical-path bytes gate', ['build']),
+  gate('flight-payload', 'Flight payload gate', ['build']),
   contactRedis(),
-  playwright(
-    'a11y',
-    'Accessibility scan (tests/a11y)',
-    [PERFORMANCE_MOBILE_JOB],
-    `pnpm playwright test ${A11Y_SPECS}`,
-  ),
-  playwright(
-    'inp',
-    'Lab INP guard (tests/inp)',
-    [PERFORMANCE_MOBILE_JOB],
-    `pnpm playwright test ${INP_SPECS}`,
-  ),
+  playwright('a11y', 'Accessibility scan (tests/a11y)', [PERFORMANCE_MOBILE_JOB]),
+  playwright('inp', 'Lab INP guard (tests/inp)', [PERFORMANCE_MOBILE_JOB]),
   ...E2E_PROJECTS.map((project) =>
-    playwright(
-      `e2e-${project}`,
-      `Functional e2e on ${project}`,
-      ['e2e-functional'],
-      e2eMirror(project),
-    ),
+    playwright(`e2e-${project}`, `Functional e2e on ${project}`, ['e2e-functional']),
   ),
   ...['chromium', 'chromium-mobile'].map((project) =>
-    playwright(
-      `visual-${project}`,
-      `Visual regression on ${project}`,
-      ['e2e-visual-chromium'],
-      `pnpm playwright test --project=${project} ${VISUAL_SPEC} ${DESIGN_SYSTEM_SPEC}`,
-    ),
+    playwright(`visual-${project}`, `Visual regression on ${project}`, ['e2e-visual-chromium']),
   ),
   withoutCi({
     ...playwright(
       'local-components-spec',
       'Design-system components spec on chromium (local baselines, no CI switch)',
       [],
-      `pnpm playwright test --project=chromium ${DESIGN_SYSTEM_SPEC}`,
       (ctx) => ({ E2E_BASE_URL: ctx.origin ?? '' }),
     ),
     mirrors: [],
   }),
-  lighthouse(
-    'lhci-desktop',
-    'Lighthouse desktop',
-    PERFORMANCE_DESKTOP_JOB,
-    'lighthouserc.json',
-    'pnpm lhci',
-  ),
+  lighthouse('lhci-desktop', 'Lighthouse desktop', PERFORMANCE_DESKTOP_JOB, 'lighthouserc.json'),
   lighthouse(
     'lhci-mobile',
     'Lighthouse mobile',
     PERFORMANCE_MOBILE_JOB,
     'lighthouserc.mobile.json',
-    'pnpm lhci:mobile',
   ),
 ];
+
+export function inManifestOrder(
+  stages: readonly Stage[],
+  gates: readonly { id: string }[] = gatesFor('ci-full', GATES),
+): Stage[] {
+  const byId = new Map(stages.map((stage) => [stage.id, stage]));
+  const unlisted = stages.filter((stage) => !gates.some((entry) => entry.id === stage.id));
+  if (unlisted.length > 0) {
+    throw new Error(
+      `stages missing from the gate manifest: ${unlisted.map((s) => s.id).join(', ')}`,
+    );
+  }
+  return gates.map((entry) => {
+    const stage = byId.get(entry.id);
+    if (stage === undefined) throw new Error(`gate ${entry.id} has no ci:full stage`);
+    return stage;
+  });
+}
+
+export const STAGES: readonly Stage[] = [CI_LOCAL_STAGE, ...inManifestOrder(GATE_STAGES)];
 
 export const LINUX_GATE_SPECS: readonly string[] = [
   'tests/e2e/drawer-exit-interactive.spec.ts',

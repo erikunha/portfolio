@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { getThemeColors } from '../../app/(en)/design-system/_lib/theme-tokens';
+import { getThemeColors } from '@/app/(en)/design-system/_lib/theme-tokens';
 import { componentsCssFiles } from '../helpers/components-css';
 
 const DOCS = [

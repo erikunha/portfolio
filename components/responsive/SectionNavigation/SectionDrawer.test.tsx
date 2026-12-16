@@ -1,9 +1,9 @@
 import { fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { installMatchMedia, type MatchMediaStub } from '@/__tests__/helpers/match-media';
 import { NAVIGATION, siteNavChrome } from '@/content/navigation';
 import { SECTION_REGISTRY } from '@/content/section-registry';
 import { SITE_LOCALE } from '@/content/site-locale';
+import { installMatchMedia, type MatchMediaStub } from '@/tests/support/match-media';
 import { DRAWER_ID } from './navigationIds';
 import { SectionNavigation } from './SectionDrawer.client';
 import {

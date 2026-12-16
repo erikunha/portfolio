@@ -1,5 +1,5 @@
-import { cvDocument } from '../../content/reading-views';
-import { SITE_LOCALE, type SiteLocale } from '../../content/site-locale';
+import { cvDocument } from '@/content/reading-views';
+import { SITE_LOCALE, type SiteLocale } from '@/content/site-locale';
 import { boxOf, WIDTH } from './_helpers/geometry';
 import { gotoSettled } from './_helpers/streamed';
 import { expect, type Page, test } from './_helpers/test';

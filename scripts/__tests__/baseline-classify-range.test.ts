@@ -5,6 +5,8 @@ import { dirname, join } from 'node:path';
 import { beforeAll, describe, expect, it } from 'vitest';
 import { classifyRange, exitCodeFor, renderClassifications } from '../baseline/classify-range';
 
+const SUBPROCESS_TEST_TIMEOUT_MS = 60_000;
+
 const git = (cwd: string, ...args: string[]): string =>
   execFileSync(
     'git',
@@ -56,11 +58,11 @@ function buildFixture(): Fixture {
   return { root, seed, move, addB, mixed, add };
 }
 
-describe('classifyRange', () => {
+describe('classifyRange', { timeout: SUBPROCESS_TEST_TIMEOUT_MS }, () => {
   let fixture: Fixture;
   beforeAll(() => {
     fixture = buildFixture();
-  });
+  }, SUBPROCESS_TEST_TIMEOUT_MS);
 
   it('classifies a pure move with import repoints as move-only', () => {
     const [entry] = classifyRange(fixture.root, `${fixture.seed}..${fixture.move}`);
