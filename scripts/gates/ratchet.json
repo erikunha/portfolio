@@ -12,13 +12,13 @@
     "biome/useMaxParams": 9,
     "biome/noExcessiveLinesPerFunction": 71,
     "biome/noVoid": 16,
-    "unit/owned-mocks": 717,
-    "unit/ai-mock-files": 38,
+    "unit/owned-mocks": 599,
+    "unit/ai-mock-files": 24,
     "unit/local-fakes": 18,
     "unit/fireevent-files": 20,
     "unit/real-wait-files": 9,
     "unit/query-lines": 1336,
-    "unit/reset-modules-files": 197
+    "unit/reset-modules-files": 186
   },
   "gates": [
     "typecheck",
