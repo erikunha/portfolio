@@ -1,7 +1,7 @@
 'use client';
 
 import { lazy } from 'react';
-import { LazyIsland } from '@/components/client/LazyIsland';
+import { LazyIsland } from '@/components/LazyIsland';
 import type { ContactContent } from '@/content/contact';
 import type { TerminalChrome } from '@/content/schemas';
 
