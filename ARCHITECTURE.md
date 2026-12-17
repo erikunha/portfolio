@@ -194,6 +194,8 @@ app/(en)/page.tsx                    # English home route
 app/(pt)/pt/page.tsx                 # pt-BR home route
 components/SiteShell.tsx             # the one AppShell builder, used by every page frame
 app/_composition/SiteHome.tsx        # section composition and footer
+app/_composition/ShellSection/       # shell section, composes the ask shell
+app/_composition/AiMetricsSection/   # measured ask tiles, reads the ask metrics
 app/(en)/summary/page.tsx            # one-screen reading view
 app/(en)/cv/page.tsx                 # full CV reading view and print control
 components/reading/                  # reading-view shell, sections, actions and page bodies
