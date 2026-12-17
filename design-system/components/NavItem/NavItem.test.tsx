@@ -1,5 +1,6 @@
-import { fireEvent, render, screen } from '@testing-library/react';
+import { render, screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
+import { setupUser } from '@/tests/support/user';
 import { NavItem } from './NavItem';
 
 describe('NavItem', () => {
@@ -29,7 +30,7 @@ describe('NavItem', () => {
     expect(screen.getByRole('link', { name: 'Alpha' })).not.toBeNull();
   });
 
-  it('passes consumer attributes through and merges className instead of replacing it', () => {
+  it('passes consumer attributes through and merges className instead of replacing it', async () => {
     const onClick = vi.fn();
     render(
       <NavItem
@@ -48,7 +49,7 @@ describe('NavItem', () => {
     expect(link.classList.contains('nav-item')).toBe(true);
     expect(link.classList.contains('extra')).toBe(true);
     expect(link.getAttribute('target')).toBe('_blank');
-    fireEvent.click(link);
+    await setupUser().click(link);
     expect(onClick).toHaveBeenCalledTimes(1);
   });
 

@@ -1,3 +1,4 @@
+import { within } from '@testing-library/react';
 import { createElement } from 'react';
 import { afterEach, describe, expect, it } from 'vitest';
 import { type MountedClient, mountClient } from '@/__tests__/helpers/render';
@@ -19,9 +20,8 @@ describe('ColorSwatch', () => {
 
   it('renders the --color-<token> name in a <code> element', async () => {
     const container = await render({ token: 'signal-500' });
-    const code = container.querySelector('code');
-    expect(code).not.toBeNull();
-    expect(code?.textContent).toBe('--color-signal-500');
+    const code = within(container).getByRole('code');
+    expect(code.textContent).toBe('--color-signal-500');
   });
 
   it('renders the resolved color value from theme.css', async () => {
