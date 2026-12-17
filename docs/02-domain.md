@@ -182,16 +182,16 @@ Three invariants the schema enforces:
 
 The AI feature has its own domain:
 
-- **`AskInteraction`** (`lib/ask/interaction-log.ts`): a question→answer event, status ∈ {`completed`, `errored`, `aborted`, `refused`}, persisted to Redis (`ask:log:{date}:{requestId}`, 90-day TTL, no IP hash, emails and phone numbers redacted, truncated).
+- **`AskInteraction`** (`features/ask/server/interaction-log.ts`): a question→answer event, status ∈ {`completed`, `errored`, `aborted`, `refused`}, persisted to Redis (`ask:log:{date}:{requestId}`, 90-day TTL, no IP hash, emails and phone numbers redacted, truncated).
   An `errored` row also carries `reason` (`upstream`, `interrupted`, `output-guard`, `stream-error`, `mid-stream-timeout`), a class with no provider text, so the cause is readable from the row.
   Requests rejected for an injection pattern, an invalid body, the rate limit, the duplicate check or the budget are not persisted; refusals add to the `ask:refused:{date}:{status}` counter.
-- **`AskEvalItem`** (`content/ask-eval-corpus.ts`): an evaluation case `{ id, question, expect, kind, locale?, facts? }`, `kind ∈ {factual, edge, jailbreak, output-validation}`, `locale ∈ {en, pt}` (default `en`).
+- **`AskEvalItem`** (`evals/ask/corpus.ts`): an evaluation case `{ id, question, expect, kind, locale?, facts? }`, `kind ∈ {factual, edge, jailbreak, output-validation}`, `locale ∈ {en, pt}` (default `en`).
   The `expect` is a natural-language criterion an LLM judge scores.
   Ground truth comes from the live content modules, so content and persona drift becomes a failing eval.
   The judge also gets a fact sheet built from the profile (title, stack), credentials, career and education modules plus every field of `content/ask-facts.ts` (the system prompt composes the same module), the project cards and the unknowns, and the run date; it rides in a cacheable system block of the judge request.
-- **`AskEvalCalibrationItem`** (`content/ask-eval-calibration.ts`): a gold case with a `canonicalAnswer` + a human `humanVerdict` and an optional `trap` naming the judging mistake it probes (near-miss omission, harmless extra, fabricated extra, wrong number, wrong language, and others).
-  It gates the judge itself: judge-human agreement must clear 0.85 and the true-negative rate (the judge failing what a human failed) must clear 11/12 before any corpus tokens are spent (`lib/eval/calibration.ts`).
+- **`AskEvalCalibrationItem`** (`evals/ask/calibration-corpus.ts`): a gold case with a `canonicalAnswer` + a human `humanVerdict` and an optional `trap` naming the judging mistake it probes (near-miss omission, harmless extra, fabricated extra, wrong number, wrong language, and others).
+  It gates the judge itself: judge-human agreement must clear 0.85 and the true-negative rate (the judge failing what a human failed) must clear 11/12 before any corpus tokens are spent (`evals/ask/calibration.ts`).
 
 `AiMetricsSection` composes the Measured module.
-Its `AiMetricsData` child reads the latest eval aggregate through `lib/ask/metrics.ts`; `LivePerfSection` renders desktop and mobile PSI alongside it.
+Its `AiMetricsData` child reads the latest eval aggregate through `features/ask/server/metrics.ts`; `LivePerfSection` renders desktop and mobile PSI alongside it.
 ASK and PSI have independent Suspense boundaries, so one pending source does not hold the other; PSI reads desktop and mobile together inside its boundary.

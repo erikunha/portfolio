@@ -39,8 +39,8 @@ Groups follow the paths each test reads and its file name, not a line-by-line au
 
 | Group | Class | Typical tests | Replacement |
 | ----- | ----- | ------------- | ----------- |
-| Workflow and CI artifacts | artifact | `__tests__/ci/*`, `__tests__/claude-review-ci.test.ts`, `lib/eval/publish-*.test.ts`, `scripts/__tests__/ci-*.test.ts` | A `scripts/gates` check that lints the workflow files. Keep each test until its check lands |
+| Workflow and CI artifacts | artifact | `__tests__/ci/*`, `__tests__/claude-review-ci.test.ts`, `evals/ask/publish-*.test.ts`, `scripts/__tests__/ci-*.test.ts` | A `scripts/gates` check that lints the workflow files. Keep each test until its check lands |
 | CSS and layout contracts | layout contract | `__tests__/css-*.test.ts`, `__tests__/motion-*.test.ts`, `__tests__/viewport-tokens.test.ts`, component tests that read CSS | A browser e2e contract that reads computed style and geometry |
 | Docs, claims and counts | rule | `__tests__/docs-section-counts.test.ts`, `__tests__/design-system-doc-counts.test.ts`, `__tests__/meta/docs-*.test.ts`, `__tests__/scroll-regions.test.tsx`, `__tests__/*-claims.test.ts` | A `scripts/gates` check that compares the documented number or claim with its source |
 | Config, manifests and repo rules | artifact | `__tests__/meta/*` (gitignore, pre-commit hook, layer direction, pnpm overrides), `__tests__/release-age-*.test.ts`, `lib/env.test.ts` | A `scripts/gates` check on the manifest or config. Keep where the read is the only way to see the file |
-| Script tests with file system fixtures | keep | `scripts/__tests__/check-*.test.ts`, `ci-full-*.test.ts`, `semgrep-*.test.ts`, `__tests__/ask/ask-eval-*.test.ts` | Keep. The read or write is setup for the script under test |
+| Script tests with file system fixtures | keep | `scripts/__tests__/check-*.test.ts`, `ci-full-*.test.ts`, `semgrep-*.test.ts`, `evals/ask/*.test.ts` | Keep. The read or write is setup for the script under test |

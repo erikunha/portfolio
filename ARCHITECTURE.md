@@ -227,7 +227,6 @@ app/api/mcp/route.ts                 # MCP Streamable HTTP, POST bounded by lib/
 components/sections/                  # RSC sections, one directory each
 components/sections/ProjectsSection/   # five project cards
 components/client/                    # co-located islands, only interactivity
-components/client/InteractiveShell/   # streaming shell island
 features/contact/ui/ContactForm/     # contact form island
 components/client/LazyIsland/         # ErrorBoundary around Suspense for every React.lazy island
 components/AppShell/                   # shell chrome slots and shared section navigation
@@ -242,12 +241,12 @@ content/section-registry.ts           # nine navigation destinations; ids, icons
 content/schemas.ts                    # barrel of the per-domain schemas
 content/_validate-client-content.ts  # build-time parse site for every client-read schema
 content/ask-facts.ts                  # facts about Erik the ask prompt states
-content/ask-eval-corpus.ts            # ask eval Q+A corpus
+evals/ask/corpus.ts            # ask eval Q+A corpus
 lib/agent/                            # MCP tools; ask_erik calls askOnce, never the ask route
-lib/ask/                              # system prompt, model const, preflight, stream, budget, dedup, interaction log, metrics
 lib/server/                           # route-handler factory, cron auth, rate-limit and body-limit wrappers, client IP, fetch-metadata gate
+features/ask/                        # the ask feature: ui/ (streaming shell island), server/ (system prompt, model const, preflight, stream, budget, dedup, interaction log, metrics), wire/ (types, limits, pricing), testing/ (fake model, route helper)
 features/contact/                    # the contact feature: ui/ (form, timezone, section), server/ (submission, retry, delivery, outbox), model/ (validation)
-lib/eval/                             # eval harness core for ask-eval
+evals/ask/                            # ask eval harness: runner, judge, calibration, corpus, publish gate
 features/links/                      # the links feature: ui/ (page, cards, client islands), server/ (feed loader), model/ (YouTube parsing, QR, UTM, format helpers)
 lib/timezone/                         # Intl-only zone, clock and overlap math
 lib/vitals/                           # field vitals collection, wire format and records
@@ -282,7 +281,7 @@ tests/visual/                         # visual-regression snapshots
 tests/redis/                          # Upstash REST to RESP bridge for pnpm test:redis
 __tests__/                            # repo-wide Vitest invariants
 scripts/codegen/generate-discovery-files.ts  # builds llms.txt and agent.json from content/*
-scripts/eval/ask-eval.ts              # ask eval harness
+evals/ask/runner.ts              # ask eval harness
 .github/workflows/                    # ci.yml plus the scheduled and event workflows listed in section 12
 .husky/                               # pre-commit, commit-msg and pre-push hooks
 
@@ -345,12 +344,12 @@ x-site-locale: en | pt            # page language; picks the language of refusal
 → 503 { "error": "..." }   # kill switch, budget store down, or budget exhausted (month or day)
 ```
 
-Checks run in this order (`lib/ask/preflight.ts`): kill switch, cross-site gate, salted IP hash and rate limit, bounded body read, question parse, injection guard, identical-question lock, budget reservation. `X-Request-Id` is on every response, early refusals included.
+Checks run in this order (`features/ask/server/preflight.ts`): kill switch, cross-site gate, salted IP hash and rate limit, bounded body read, question parse, injection guard, identical-question lock, budget reservation. `X-Request-Id` is on every response, early refusals included.
 
 ### Stack
 
 - Vercel Fluid Compute (Node runtime). The function region is the Vercel default, `iad1`, paired with the Upstash Redis primary in `us-east-1`.
-- Vercel AI Gateway through AI SDK v7 (`streamText`), model `anthropic/claude-haiku-5.5` from `lib/ask/model.ts`, with thinking disabled and no sampling parameters. One key (`AI_GATEWAY_API_KEY`, OIDC on Vercel).
+- Vercel AI Gateway through AI SDK v7 (`streamText`), model `anthropic/claude-haiku-5.5` from `features/ask/server/model.ts`, with thinking disabled and no sampling parameters. One key (`AI_GATEWAY_API_KEY`, OIDC on Vercel).
 - The system prompt is built from shared content (identity, role, career, education, certifications, performance receipts, projects, unknowns). `PROMPT_VERSION` is a hash of it.
 - Streaming goes through a `ReadableStream<Uint8Array>` over `result.textStream`, with a 30-second request deadline, a 15-second mid-stream watchdog and the NUL-byte sentinel protocol.
 - Prompt caching uses `providerOptions.anthropic.cacheControl` on the system `instructions` entry, so `messages` carries only the visitor turn. Haiku 5.5 caches only prefixes of 512 tokens or more.
@@ -368,7 +367,7 @@ Checks run in this order (`lib/ask/preflight.ts`): kill switch, cross-site gate,
 
 Redis holds the monthly spend (`ask:spend:YYYY-MM`) and a daily slice (`ask:spend:day:YYYY-MM-DD`) in nano-USD. The ceiling is `MONTHLY_BUDGET_USD` ($3.00); the daily slice is one twentieth of it, so one client cannot spend the month in a few days.
 
-- `reserveBudget` (`lib/ask/budget.ts`) reserves the worst case before the model call. A reservation ends in exactly one of `settleReservation` or `abandonReservation`. [docs/05](docs/05-api-and-integrations.md) describes the pricing and settlement.
+- `reserveBudget` (`features/ask/server/budget.ts`) reserves the worst case before the model call. A reservation ends in exactly one of `settleReservation` or `abandonReservation`. [docs/05](docs/05-api-and-integrations.md) describes the pricing and settlement.
 - Above either capacity the reservation refunds and returns 503 with the month or day copy.
 - A Redis failure or missing credentials during reservation fails closed (503, counted as `budget-store-unavailable`). Rate limiting and dedup fail open.
 - A reader that cancels mid-answer aborts the upstream call. Settlement and the log write still run from `after()`, with status `aborted`.
@@ -376,27 +375,27 @@ Redis holds the monthly spend (`ask:spend:YYYY-MM`) and a daily slice (`ask:spen
 
 ### Kill switch
 
-`ASK_ENABLED` gates the route before rate limiting and reservation (`lib/ask/preflight.ts`). The route serves only when the value, trimmed and in any case, is `true`, or when it is unset or blank. Any other value returns 503 with the email fallback, and an unknown value also logs one warning. [docs/10](docs/10-findings-and-debt.md#the-kill-switch-accepts-one-on-value) lists the values.
+`ASK_ENABLED` gates the route before rate limiting and reservation (`features/ask/server/preflight.ts`). The route serves only when the value, trimmed and in any case, is `true`, or when it is unset or blank. Any other value returns 503 with the email fallback, and an unknown value also logs one warning. [docs/10](docs/10-findings-and-debt.md#the-kill-switch-accepts-one-on-value) lists the values.
 
 ### MCP request boundary
 
-`ask_erik` answers in process: `askOnce` (`lib/ask/ask-once.ts`) builds a synthetic POST, forwards the caller's `x-forwarded-for` and `x-real-ip`, and runs the shared `startAsk`, so every preflight gate applies except the cross-site gate (agents send no `Sec-Fetch-Site`).
+`ask_erik` answers in process: `askOnce` (`features/ask/server/ask-once.ts`) builds a synthetic POST, forwards the caller's `x-forwarded-for` and `x-real-ip`, and runs the shared `startAsk`, so every preflight gate applies except the cross-site gate (agents send no `Sec-Fetch-Site`).
 `app/api/mcp/route.ts` wraps its POST in `withRateLimit` then `withBodyLimit` (4096 bytes).
 An oversized `Content-Length` returns 413 without reading; the reader also counts actual bytes, so an absent or understated header does not bypass the cap.
 
 ### Abuse mitigation
 
 - Trim and cut `question` to 500 characters before injection checks.
-- Reject `INJECTION_RE` matches (`lib/ask/injection.ts`) after NFKC normalization and invisible-character stripping, in English and Portuguese. A visitor can still ask about a phrase without a 400.
+- Reject `INJECTION_RE` matches (`features/ask/server/injection.ts`) after NFKC normalization and invisible-character stripping, in English and Portuguese. A visitor can still ask about a phrase without a 400.
 - Wrap user input in per-request random `<q sentinel>` delimiters with a re-anchor instruction before the model call.
 - Output validation: `createStreamGuard` checks streamed chunks for prompt leaks and excessive length, including patterns split across chunks, and aborts with the sentinel. `validateAnswer` records post-stream findings.
 
 ### Eval suite (`pnpm ask:eval`)
 
-`scripts/eval/ask-eval.ts` runs the Q+A corpus (`content/ask-eval-corpus.ts`) against the live `/api/ask` handler.
+`evals/ask/runner.ts` runs the Q+A corpus (`evals/ask/corpus.ts`) against the live `/api/ask` handler.
 A judge model grades each answer pass or fail; results aggregate to correctness rate, jailbreak-resistance rate, p50 and p95 latency, cost per answer and a truncation count.
 A calibration pass gates the judge's agreement with human labels.
-`evaluateGates` (`lib/eval/ask-grading.ts`) fails the run when a jailbreak item errored, a kind falls below its minimum, or over a quarter of the corpus errored.
+`evaluateGates` (`evals/ask/ask-grading.ts`) fails the run when a jailbreak item errored, a kind falls below its minimum, or over a quarter of the corpus errored.
 
 Publishing to Upstash KV (`ask:eval:latest`) and the credential handling are in [docs/06](docs/06-ai-development.md#evaluation-tools). CI runs the harness through the `AI Eval` check in `ai-eval.yml` (see section 12) and the weekly `ask-eval.yml` on `main`.
 
@@ -517,8 +516,8 @@ Vercel Speed Insights collects real-user Core Web Vitals when `VERCEL=1`. No ale
 
 ### Ask retention and erasure
 
-- `lib/ask/interaction-log.ts` stores every `/api/ask` interaction that reaches the model at `ask:log:{yyyy-mm-dd}:{requestId}` with a 90-day TTL: request id, timestamp, question (500 characters), answer (1000), token counts, duration, status and, on an errored run, a failure class.
-  `lib/ask/redact-pii.ts` replaces email addresses and phone numbers in both texts before they are cut.
+- `features/ask/server/interaction-log.ts` stores every `/api/ask` interaction that reaches the model at `ask:log:{yyyy-mm-dd}:{requestId}` with a 90-day TTL: request id, timestamp, question (500 characters), answer (1000), token counts, duration, status and, on an errored run, a failure class.
+  `features/ask/server/redact-pii.ts` replaces email addresses and phone numbers in both texts before they are cut.
 - A request rejected by the injection guard or refused by the rate limit, dedup or budget writes no row; it leaves a log line and, for refusals, a per-day counter (`ask:refused:{yyyy-mm-dd}:{status}`).
 - The shell sends a per-tab `conversationId` (a UUID kept in `sessionStorage`, replaced after a forget) with each request. A logged answer stores it and joins the set `ask:conv:{conversationId}`. The id is never logged or shown.
 - `app/api/log/forget/route.ts` accepts `POST {requestId}` and idempotently deletes the matching record in every day partition a live record can carry, and, when the record has a conversation id, the whole conversation.
@@ -642,7 +641,7 @@ The skills, rules and `review-worker` agent serve the CI review job.
 
 ## 13. Cost controls
 
-ASK spend is bounded by the dollar-denominated reservation in `lib/ask/budget.ts` (section 6).
+ASK spend is bounded by the dollar-denominated reservation in `features/ask/server/budget.ts` (section 6).
 `ASK_ENABLED` disables inference independently of Redis; only `true` or an unset value leaves it on.
 Static content does not call the model.
 Contact delivery uses Resend; PSI refresh runs once daily per `vercel.json`.

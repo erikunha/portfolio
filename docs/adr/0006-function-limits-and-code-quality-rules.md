@@ -8,7 +8,7 @@ Status: Accepted
 Counts for production code, 622 files and 3,249 functions:
 
 - 62 functions pass cognitive complexity 15, and 10 take more than 4 parameters.
-- 82 functions pass 50 lines and 59 pass 80. The largest are `main` in `scripts/eval/ask-eval.ts` (328 lines), the `InteractiveShell` component (326), `createAskStream` (285) and `ContactForm` (229).
+- 82 functions pass 50 lines and 59 pass 80. The largest are `main` in `evals/ask/runner.ts` (328 lines), the `InteractiveShell` component (326), `createAskStream` (285) and `ContactForm` (229).
 - 269 unnamed numeric literals, 91 of them in `features/links/model/qr.ts`.
 - About 39 prose comment lines in 10 files, and prose comments in `vitest.config.ts` and `playwright.config.ts`.
 - 17 `void` promise calls, 10 `.catch(() => null)` sites and 16 catch bodies that return a bare fallback.

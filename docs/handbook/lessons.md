@@ -236,5 +236,5 @@ Ranked by how often review caught each class on this repository.
    change that strips table roles.
 7. Weak test: would it still pass with the feature broken? Does it assert its title's claim?
 8. Rename leftovers: do comments, labels or error strings still name the old thing?
-9. Identity or copy change: checked `content/*`, `lib/ask/system-prompt.ts`,
-   `content/ask-eval-corpus.ts`, `public/llms.txt`, the CV PDF and JSON-LD?
+9. Identity or copy change: checked `content/*`, `features/ask/server/system-prompt.ts`,
+   `evals/ask/corpus.ts`, `public/llms.txt`, the CV PDF and JSON-LD?

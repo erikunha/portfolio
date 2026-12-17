@@ -66,7 +66,7 @@ Path-scoped rules in `.claude/rules/` load when a matching file is read:
 
 | Rule                   | Paths                                                                    |
 | ---------------------- | ------------------------------------------------------------------------ |
-| `api-boundary.md`      | `app/api/**`, `lib/rate-limit/rate-limit.ts`, `lib/redis/redis.ts`, `lib/ask/budget.ts`, `lib/ask/dedup.ts`, `lib/server/**`, `next.config.ts` |
+| `api-boundary.md`      | `app/api/**`, `lib/rate-limit/rate-limit.ts`, `lib/redis/redis.ts`, `features/ask/server/budget.ts`, `features/ask/server/dedup.ts`, `lib/server/**`, `next.config.ts` |
 | `client-components.md` | `components/**`, `design-system/**`, `app/css/**`, `**/*.client.tsx`     |
 | `ci-and-config.md`     | `.github/**`, `.husky/**`, `scripts/**`, `biome.json`, test and Lighthouse configs |
 

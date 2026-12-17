@@ -11,7 +11,7 @@ The endpoint spends money per visitor question. The first record set a hard mont
 
 ## Decision
 
-- One model string lives in `lib/ask/model.ts`. A model change is a measured decision with an eval run, not a string swap.
+- One model string lives in `features/ask/server/model.ts`. A model change is a measured decision with an eval run, not a string swap.
 - The monthly budget reserves tokens before the call and settles after it. When Redis is down, the cap fails open and logs once.
 - Any `ASK_ENABLED` value other than `true` (case and space ignored) or an unset or blank value answers 503 before the limiters.
 - The system prompt renders the facts of `content/ask-facts.ts`. A change to the corpus, the calibration, the runner or the prompt runs `pnpm ask:eval`.
@@ -30,5 +30,5 @@ The endpoint spends money per visitor question. The first record set a hard mont
 
 ## Enforced by
 
-- `lib/ask/preflight.test.ts` and `lib/ask/budget.test.ts`.
+- `features/ask/server/preflight.test.ts` and `features/ask/server/budget.test.ts`.
 - `pnpm ask:eval` for the model and the prompt.

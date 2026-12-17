@@ -9,9 +9,7 @@ The streaming question and answer API and the interactive shell that calls it.
 | Path prefix |
 | --- |
 | `app/api/ask/` |
-| `lib/ask/` |
-| `components/client/InteractiveShell/` |
-| `__tests__/ask/` |
+| `features/ask/` |
 
 ## contact
 
@@ -40,7 +38,7 @@ The ask product eval: corpus runner, judge and calibration.
 
 | Path prefix |
 | --- |
-| `lib/eval/` |
+| `evals/` |
 | `scripts/eval/` |
 
 ## links

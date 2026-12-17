@@ -133,7 +133,7 @@ An empty result shortens its own cache life (stale 30 seconds, revalidate 60 sec
 
 ```
 build time:  content/*.ts imported -> Zod parse (gate) -> typed data baked into RSC output
-eval run:    scripts/eval/ask-eval.ts -> Redis ask:eval:latest
+eval run:    evals/ask/runner.ts -> Redis ask:eval:latest
 build:       AiMetricsData / PerfData read Redis inside use cache -> page revalidates on the shortest cacheLife
 psi cron:    /api/psi-refresh stores scores -> revalidateTag(measured:psi-scores, 'max')
 on demand:   POST /api/measured-revalidate?target=ask|psi|all -> revalidateTag per tag, no Redis (ask-eval.yml, measured-refresh.yml)
@@ -141,7 +141,7 @@ request:     static headers -> cached static document -> client hydrates islands
 ```
 
 The content layer is build-time: static copy is already in the prerendered output.
-Measured reads live data through `lib/ask/metrics.ts` and `lib/measured/lighthouse-scores.ts`.
+Measured reads live data through `features/ask/server/metrics.ts` and `lib/measured/lighthouse-scores.ts`.
 PSI uses its Redis cache and may fetch PageSpeed Insights when the cache is missing.
 Those reads run while the page renders, at build and at each revalidation, never per view.
 `POST /api/measured-revalidate` (the `CRON_SECRET` bearer) expires the `measured:ask-eval` or `measured:psi-scores` tag on demand, so a finished eval shows without waiting for the daily revalidation; it reads and writes no Redis.
@@ -177,8 +177,8 @@ Then the dedup check, the budget reservation and the sentinel:
 sequenceDiagram
     participant U as InteractiveShell
     participant R as /api/ask (preflight, stream)
-    participant D as lib/ask/dedup
-    participant B as lib/ask/budget
+    participant D as features/ask/server/dedup
+    participant B as features/ask/server/budget
 
     R->>D: checkIdenticalQuestion (60s dedup, 429)
     R->>B: reserveBudget(512)
@@ -192,7 +192,7 @@ Then the model call and the streaming loop, with the egress guard on every delta
 sequenceDiagram
     participant U as InteractiveShell
     participant R as /api/ask (preflight, stream)
-    participant G as lib/ask/output-guard (Layer 1)
+    participant G as features/ask/server/output-guard (Layer 1)
     participant AI as Vercel AI Gateway (Haiku)
 
     R->>AI: streamText(model=ASK_MODEL, instructions: system + cacheControl ephemeral)

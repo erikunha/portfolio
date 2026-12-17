@@ -13,13 +13,13 @@ Every `'use client'` file under `app/`, `components/` and `lib/` is named `*.cli
 The home is prerendered whole: no section reads the request, and the ask and PageSpeed reads are `use cache` components.
 The interactive shell's streaming answer renders through React: no out-of-tree DOM nodes, no `document.createElement` plus `appendChild` into a React-owned feed, no per-chunk `textContent` mutation inside an `aria-live` region React controls.
 
-**Import direction.** `lib` imports neither `app` nor `components`. `lib/rate-limit/rate-limit.ts` imports nothing from `lib/ask` or `lib/eval`. `content` imports only `content` and `zod`. `design-system` imports only `@/lib/class-names/cn`, `@/lib/class-names/join-class-names` and itself. Test files are excluded.
+**Import direction.** `lib` imports neither `app` nor `components`. `lib/rate-limit/rate-limit.ts` imports nothing from `features/ask` or `evals`. `content` imports only `content` and `zod`. `design-system` imports only `@/lib/class-names/cn`, `@/lib/class-names/join-class-names` and itself. Test files are excluded.
 
 **How it is held.**
 
 - `pnpm check:client-naming` (`scripts/gates/check-client-naming.ts`) fails a misnamed `'use client'` file in `app`, `components` and `lib`. It runs in `quality-fast` and `pre-push`.
 - The hero boot loop mutates `textContent` through refs, never per-keystroke state (`components/client/HeroBootAnimation/HeroBootAnimation.test.tsx`).
-- `pnpm check:shell-dom-writes` fails a non-test file under `components/client/InteractiveShell/` that creates, appends or inserts DOM, or assigns `textContent` or `innerHTML`.
+- `pnpm check:shell-dom-writes` fails a non-test file under `features/ask/ui/InteractiveShell/` that creates, appends or inserts DOM, or assigns `textContent` or `innerHTML`.
   `InteractiveShell.stream-once.test.tsx` asserts each streamed frame appears exactly once, and `InteractiveShell.render-count.test.tsx` holds one render per keystroke.
 - `ensureStatic = 'navigation'` on the static routes fails the build when a section reads request data or sets a cache life too short to prerender.
 - Import direction is Biome `noRestrictedImports` overrides in `biome.json` (`pnpm check`); `__tests__/meta/layer-direction.test.ts` fails when an override stops firing.
@@ -78,7 +78,7 @@ Assert with the `jest-dom` matchers, registered by `tests/mocks/rtl-setup.ts` fo
 Tests that read the file system are triaged in [docs/handbook/static-test-triage.md](docs/handbook/static-test-triage.md).
 
 **Mocks and browsers.** A module mocked in more than one test file is mocked through a factory in `__tests__/helpers/`.
-A browser API that jsdom lacks (`IntersectionObserver`, `matchMedia`, `Worker`), `fetch` and Redis each have one shared fake in `tests/support/`, and ask tests build their mock model with `tests/support/ask-model.ts`.
+A browser API that jsdom lacks (`IntersectionObserver`, `matchMedia`, `Worker`), `fetch` and Redis each have one shared fake in `tests/support/`, and ask tests build their mock model with `features/ask/testing/ask-model.ts`.
 The fake Redis passes the cases of `tests/support/redis-contract.ts`, which also run against the real Upstash client on Redis 7 in `pnpm test:redis`.
 A browser test sets its viewport from `tests/e2e/_helpers/geometry.ts`, never from a number, and takes `test` from `tests/e2e/_helpers/test.ts` (it contains the WebKit navigation stall and stubs `**/api/vitals`). A browser test that launches its own browser hands it to `guardBrowser`. A CSS or layout property jsdom cannot compute is asserted in a `*.e2e.ts` file on the computed style.
 
@@ -89,7 +89,7 @@ No `__tests__` folder lives under `lib/`, `components/`, `content/`, `evals/`, `
 **How it is held.**
 
 - `pnpm check:test-integrity` (`scripts/gates/check-test-integrity.ts`) fails an untagged source read, a focused test (`.only`), a test body with no assertion and a skip with no reason. It runs in `pnpm verify` and CI.
-- Kill switches and the CSP have behavioral tests (`__tests__/ask/ask-killswitch-behavioral.test.ts`, `__tests__/proxy-csp.test.ts`).
+- Kill switches and the CSP have behavioral tests (`app/api/ask/killswitch-behavioral.test.ts`, `__tests__/proxy-csp.test.ts`).
 - The `e2e-functional` job is required. A spec joins the webkit projects by tagging its tests `@cross-browser` (`__tests__/ci/e2e-matrix-coverage.test.ts`). Visual regression is gated by the required `e2e-visual-chromium`; webkit keeps no baselines (`__tests__/playwright-visual-projects.test.ts`).
 - `__tests__/meta/e2e-viewport-widths.test.ts`, `__tests__/meta/e2e-navigation-guard.test.ts` and `pnpm check:css-ownership` hold the viewport, navigation and CSS-ownership rules.
 - `__tests__/meta/test-placement.test.ts` reads `git ls-files` and fails a misplaced test.
@@ -196,7 +196,7 @@ The model budget cap fails closed.
 - `__tests__/proxy-csp.test.ts` asserts the static `headers()` in `next.config.ts` carry the policy.
   `tests/e2e/csp-report-delivery.spec.ts` proves a forced violation reaches `/api/csp-report`.
   `__tests__/csp-report-only.test.ts` and `tests/e2e/csp-report-only-delivery.spec.ts` hold the report-only probe.
-- `__tests__/ask/ask-killswitch-behavioral.test.ts` calls the route with each off-keyword and asserts the dependencies that should not run were not called.
+- `app/api/ask/killswitch-behavioral.test.ts` calls the route with each off-keyword and asserts the dependencies that should not run were not called.
 - `__tests__/system-prompt.test.ts` asserts no phone-number pattern and that the prompt clears the 512-token cache minimum.
 - "No dead CSP directive" and "PII minimization" are held by PR review of any `app/api/` change. A PR touching `scripts/ci/high-risk-paths.ts` files is labelled `high-risk` by `high-risk-label.yml`.
 
