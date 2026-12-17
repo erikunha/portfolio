@@ -13,7 +13,7 @@ import { shellChrome } from '@/content/terminal-chrome';
 
 const renders = vi.hoisted(() => ({ count: 0 }));
 
-vi.mock('@/components/client/TerminalChromeBar', () => ({
+vi.mock('@/components/TerminalChromeBar', () => ({
   TerminalChromeBar: () => {
     renders.count += 1;
     return null;

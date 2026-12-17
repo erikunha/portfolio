@@ -5,7 +5,6 @@ import { SiteShell } from '@/app/_composition/SiteShell';
 import { ErrorBoundary } from '@/components/ErrorBoundary';
 import { PageMain } from '@/components/PageMain';
 import { About } from '@/components/sections/About';
-import { Footer } from '@/components/sections/Footer';
 import { GitLogSection } from '@/components/sections/GitLogSection';
 import { GuitarSection } from '@/components/sections/GuitarSection';
 import { Hero } from '@/components/sections/Hero';
@@ -14,6 +13,7 @@ import { ProjectsSection } from '@/components/sections/ProjectsSection';
 import { homeJsonLdByLocale } from '@/content/reading-views';
 import { localizedPath, type SiteLocale } from '@/content/site-locale';
 import { ContactSection } from '@/features/contact/ui/ContactSection';
+import { Footer } from '@/features/home/footer/ui';
 import { ProfilePageJsonLd } from '@/features/reading/ui/ProfilePageJsonLd';
 
 const HOME_PATH = '/';

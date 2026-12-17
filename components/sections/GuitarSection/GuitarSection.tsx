@@ -1,7 +1,7 @@
 import { Fragment } from 'react';
 import { IconGuitar } from '@/components/Icons';
+import { Module } from '@/components/Module';
 import { OptimizedImage } from '@/components/OptimizedImage';
-import { Module } from '@/components/responsive/Module';
 import {
   GUITAR_MODULE_HEADER,
   GUITAR_MODULE_MOBILE_HEADER,

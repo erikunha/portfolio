@@ -1,6 +1,6 @@
 import { ErrorBoundary } from '@/components/ErrorBoundary';
 import { IconShell } from '@/components/Icons';
-import { Module } from '@/components/responsive/Module';
+import { Module } from '@/components/Module';
 import { SECTION_LABELS } from '@/content/section-labels';
 import { SHELL_MODULE_HEADER, SHELL_MODULE_MOBILE_HEADER } from '@/content/shell-section';
 import { shellLoadingLabel, shellUi } from '@/content/shell-ui';

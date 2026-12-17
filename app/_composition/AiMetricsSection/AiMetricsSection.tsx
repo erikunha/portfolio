@@ -1,7 +1,7 @@
 import { cacheLife, cacheTag } from 'next/cache';
 import { Suspense } from 'react';
 import { IconAiMetrics } from '@/components/Icons';
-import { Module } from '@/components/responsive/Module';
+import { Module } from '@/components/Module';
 import {
   type Measured,
   measured as measuredContent,

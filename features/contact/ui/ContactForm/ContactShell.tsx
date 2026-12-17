@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import { TerminalChromeBar } from '@/components/client/TerminalChromeBar';
+import { TerminalChromeBar } from '@/components/TerminalChromeBar';
 import type { TerminalChrome } from '@/content/schemas';
 
 export function ContactShell({

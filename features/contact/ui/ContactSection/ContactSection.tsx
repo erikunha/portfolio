@@ -2,7 +2,7 @@ import { BREAK_AFTER, BreakAfter } from '@/components/BreakAfter';
 import { ErrorBoundary } from '@/components/ErrorBoundary';
 import { ExternalLink } from '@/components/ExternalLink';
 import { IconContact } from '@/components/Icons';
-import { Module } from '@/components/responsive/Module';
+import { Module } from '@/components/Module';
 import { contactContent } from '@/content/contact';
 import { timezonePlaceholderRows } from '@/content/contact-rules';
 import { copyFeedback } from '@/content/copy-button';
