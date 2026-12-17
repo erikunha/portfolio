@@ -2,12 +2,12 @@ import { fireEvent, render, screen, waitFor, within } from '@testing-library/rea
 import { renderToStaticMarkup } from 'react-dom/server';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import NotFound, { metadata } from '@/app/(en)/[...missing]/not-found';
-import { ellipsizeRef } from '@/components/ErrorPages/ErrorPages.client';
-import { GlobalErrorPage } from '@/components/ErrorPages/GlobalErrorPage.client';
-import { RouteErrorPage } from '@/components/ErrorPages/RouteErrorPage.client';
 import { errorsContent } from '@/content/errors';
 import { ErrorsContentSchema } from '@/content/schemas';
 import { SITE_LOCALE } from '@/content/site-locale';
+import { ellipsizeRef } from '@/features/errors/ui/ErrorPages/ErrorPages.client';
+import { GlobalErrorPage } from '@/features/errors/ui/ErrorPages/GlobalErrorPage.client';
+import { RouteErrorPage } from '@/features/errors/ui/ErrorPages/RouteErrorPage.client';
 
 const ERROR_BRIDGE_STATE_KEY = Symbol.for('erikunha.dev/error-bridge');
 const SECRET_STACK = 'at secretInternalFrame (/srv/app/internal.ts:1:1)';

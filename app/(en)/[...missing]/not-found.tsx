@@ -1,6 +1,6 @@
-import { NotFoundPage } from '@/components/ErrorPages/NotFoundPage';
-import { notFoundMetadata } from '@/components/ErrorPages/not-found-metadata';
 import { SITE_LOCALE } from '@/content/site-locale';
+import { NotFoundPage } from '@/features/errors/ui/ErrorPages/NotFoundPage';
+import { notFoundMetadata } from '@/features/errors/ui/ErrorPages/not-found-metadata';
 
 const locale = SITE_LOCALE.en;
 

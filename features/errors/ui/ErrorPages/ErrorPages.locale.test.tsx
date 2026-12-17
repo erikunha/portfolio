@@ -36,7 +36,9 @@ describe('error states follow the page language', () => {
   });
 
   it('shows the route error page in Portuguese under /pt', async () => {
-    const { RouteErrorPage } = await import('@/components/ErrorPages/RouteErrorPage.client');
+    const { RouteErrorPage } = await import(
+      '@/features/errors/ui/ErrorPages/RouteErrorPage.client'
+    );
     render(<RouteErrorPage error={new Error('boom')} retry={vi.fn()} />);
     const pt = errorsContent[SITE_LOCALE.pt].serverError;
     expect(screen.getByText(pt.message)).not.toBeNull();
@@ -46,7 +48,9 @@ describe('error states follow the page language', () => {
   });
 
   it('shows the global error page in Portuguese under /pt', async () => {
-    const { GlobalErrorPage } = await import('@/components/ErrorPages/GlobalErrorPage.client');
+    const { GlobalErrorPage } = await import(
+      '@/features/errors/ui/ErrorPages/GlobalErrorPage.client'
+    );
     const markup = renderToStaticMarkup(
       <GlobalErrorPage error={new Error('boom')} retry={vi.fn()} />,
     );

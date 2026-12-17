@@ -11,7 +11,7 @@ import { compiledSiteStylesheet, declValue, rulesWithResolvedSelector } from './
 
 vi.mock('next/navigation', () => ({ usePathname: () => '/' }));
 
-const { ServerErrorMain } = await import('@/components/ErrorPages/ErrorPages.client');
+const { ServerErrorMain } = await import('@/features/errors/ui/ErrorPages/ErrorPages.client');
 
 const copy = contactCopy[SITE_LOCALE.en];
 const STAMPS = { rendered: '0.100', reported: '0.200' };

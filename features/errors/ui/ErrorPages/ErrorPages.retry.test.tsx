@@ -1,9 +1,9 @@
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { GlobalErrorPage } from '@/components/ErrorPages/GlobalErrorPage.client';
-import { RouteErrorPage } from '@/components/ErrorPages/RouteErrorPage.client';
 import { serverErrorContent } from '@/content/server-error-detail';
 import { SITE_LOCALE } from '@/content/site-locale';
+import { GlobalErrorPage } from '@/features/errors/ui/ErrorPages/GlobalErrorPage.client';
+import { RouteErrorPage } from '@/features/errors/ui/ErrorPages/RouteErrorPage.client';
 
 const retryLabel = serverErrorContent[SITE_LOCALE.en].retryLabel;
 

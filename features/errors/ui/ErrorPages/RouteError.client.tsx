@@ -1,10 +1,10 @@
 'use client';
 
 import { lazy, Suspense } from 'react';
-import type { RouteErrorProps } from '@/components/ErrorPages/ErrorPages.client';
+import type { RouteErrorProps } from '@/features/errors/ui/ErrorPages/ErrorPages.client';
 
 const RouteErrorPage = lazy(() =>
-  import('@/components/ErrorPages/RouteErrorPage.client').then((mod) => ({
+  import('@/features/errors/ui/ErrorPages/RouteErrorPage.client').then((mod) => ({
     default: mod.RouteErrorPage,
   })),
 );
