@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { productionSources } from '../helpers/production-sources';
 
-const HOOK_FILE = 'components/client/DawMixer/useDragSlider.client.ts';
+const HOOK_FILE = 'features/home/mixer/ui/DawMixer/useDragSlider.client.ts';
 const POINTER_CAPTURE_CALL = /\.setPointerCapture\(/;
 
 describe('pointer-drag slider state machine', () => {

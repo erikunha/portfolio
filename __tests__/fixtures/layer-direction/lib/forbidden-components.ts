@@ -1,1 +1,1 @@
-import '@/components/sections/Hero';
+import '@/features/home/hero/ui/Hero';
