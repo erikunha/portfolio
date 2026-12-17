@@ -31,5 +31,5 @@ Static sections ship zero JavaScript, and that is what holds the performance bud
 
 - `pnpm check:client-naming` for the island marker.
 - `pnpm check:shell-dom-writes` for imperative DOM writes in the shell.
-- `components/client/HeroBootAnimation/HeroBootAnimation.test.tsx` for the ref based loop.
+- `features/home/hero/ui/HeroBootAnimation/HeroBootAnimation.test.tsx` for the ref based loop.
 - `pnpm build` fails a static route that reads the request.

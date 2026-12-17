@@ -8,8 +8,8 @@ Seven directories, seven roles. The directory tells you the layer:
 
 | Directory                     | Role                            | Ships JS?                                 | Example                                                            |
 | ----------------------------- | ------------------------------- | ----------------------------------------- | ------------------------------------------------------------------ |
-| `components/sections/**`      | Page sections and nested groups | RSC, with client descendants where needed | `About`, `ProjectsSection`                                         |
-| `components/client/**`        | Interactive islands             | Yes                                       | `InteractiveShell`, `ContactForm`, `ContactTimezone`, `DawMixer/*` |
+| `features/home/**/ui`          | Home sections and nested groups | RSC, with client descendants where needed | `About`, `ProjectsSection`                                         |
+| `features/*/ui/**`            | Interactive islands (`*.client.tsx`) | Yes                                  | `InteractiveShell`, `ContactForm`, `ContactTimezone`, `DawMixer/*` |
 | `features/chrome/ui/**`       | Viewport chrome                 | Yes                                       | `AppShell`, `Dock`, `SectionNavigation`                            |
 | `features/motion/ui/**`       | Ambient motion islands          | Yes                                       | `MatrixRain`, `CRTOverlay`, `GlobalMotion`                         |
 | `design-system/components/**` | Reusable primitives             | Mostly No (RSC)                           | `Badge`, `Button`, `TerminalPanel`                                 |
@@ -195,7 +195,7 @@ Islands use one of two rendering rules, to protect INP:
   The streamed `/api/ask` answer lands in an isolated `streamingText` state flushed once per `requestAnimationFrame`.
   This is the one place per-token updates go through React, and coalescing limits component state updates to animation frames.
   A dedicated span displays the text, but the state belongs to `InteractiveShell`.
-- **Mutate the DOM directly (no per-frame React state):** the Hero boot loop (`HeroBootAnimation` → `lib/motion/boot-animation.ts`, timing in `lib/motion/boot-timing.ts`) and `RoleTyper` use `node.textContent =` typewriter mutation with `setTimeout`, never per-character `useState`.
+- **Mutate the DOM directly (no per-frame React state):** the Hero boot loop (`HeroBootAnimation` → `features/home/hero/ui/HeroBootAnimation/boot-animation.ts`, timing in `features/home/hero/model/boot-timing.ts`) and `RoleTyper` use `node.textContent =` typewriter mutation with `setTimeout`, never per-character `useState`.
   The DAW faders/knobs/VU meters update `style`/`setAttribute`/`className` directly on drag.
   `FaderDbIsland` and `VuMeter` hold no React state at all.
 
