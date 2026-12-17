@@ -1,6 +1,7 @@
 import { type ComponentType, createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { ShellSection } from '@/app/_composition/ShellSection/ShellSection';
 import Home from '@/app/(en)/page';
 import { DesktopTopbar } from '@/components/responsive/DesktopTopbar/DesktopTopbar.client';
 import { SectionNavigationProvider } from '@/components/responsive/SectionNavigation';
@@ -8,7 +9,6 @@ import { About } from '@/components/sections/About';
 import { CredentialsSection } from '@/components/sections/CredentialsSection/CredentialsSection';
 import { GitLogSection } from '@/components/sections/GitLogSection';
 import { HottestTakesSection } from '@/components/sections/HottestTakesSection/HottestTakesSection';
-import { ShellSection } from '@/components/sections/ShellSection/ShellSection';
 import { UnknownsSection } from '@/components/sections/UnknownsSection';
 import { aboutContent } from '@/content/about';
 import { careerCredentials, credentials } from '@/content/credentials';

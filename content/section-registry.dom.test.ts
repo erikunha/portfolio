@@ -1,6 +1,7 @@
 import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it, vi } from 'vitest';
+import { ShellSection } from '@/app/_composition/ShellSection';
 import { About } from '@/components/sections/About';
 import { AiMetricsSection } from '@/components/sections/AiMetricsSection';
 import { GitLogSection } from '@/components/sections/GitLogSection';
@@ -8,7 +9,6 @@ import { GuitarSection } from '@/components/sections/GuitarSection';
 import { Hero } from '@/components/sections/Hero';
 import { HottestTakesSection } from '@/components/sections/HottestTakesSection';
 import { ProjectsSection } from '@/components/sections/ProjectsSection';
-import { ShellSection } from '@/components/sections/ShellSection';
 import { ContactSection } from '@/features/contact/ui/ContactSection';
 import { dockKeyForSection, HOME_SECTION_ID, NAVIGATION } from './navigation';
 import { createNavigationSchema, SectionRegistrySchema } from './schemas';

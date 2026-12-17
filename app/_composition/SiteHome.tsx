@@ -1,4 +1,5 @@
 import '@/app/css/home.css';
+import { ShellSection } from '@/app/_composition/ShellSection';
 import { ErrorBoundary } from '@/components/ErrorBoundary';
 import { PageMain } from '@/components/PageMain';
 import { ProfilePageJsonLd } from '@/components/ProfilePageJsonLd';
@@ -11,7 +12,6 @@ import { GuitarSection } from '@/components/sections/GuitarSection';
 import { Hero } from '@/components/sections/Hero';
 import { HottestTakesSection } from '@/components/sections/HottestTakesSection';
 import { ProjectsSection } from '@/components/sections/ProjectsSection';
-import { ShellSection } from '@/components/sections/ShellSection';
 import { homeJsonLdByLocale } from '@/content/reading-views';
 import { localizedPath, type SiteLocale } from '@/content/site-locale';
 import { ContactSection } from '@/features/contact/ui/ContactSection';
