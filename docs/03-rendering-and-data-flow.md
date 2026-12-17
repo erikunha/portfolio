@@ -10,7 +10,7 @@ The shared shell renders both root layouts; the English group carries the home, 
 
 ```mermaid
 flowchart TD
-    shell["components/RootShell.tsx (RSC)<br/>fonts · JSON-LD · motion bootstrap · Vercel RUM"]
+    shell["app/_composition/RootShell.tsx (RSC)<br/>fonts · JSON-LD · motion bootstrap · Vercel RUM"]
     layout["app/(en)/layout.tsx · html lang en-US"]
     layoutPt["app/(pt)/layout.tsx · html lang pt-BR"]
     shell --> layout
@@ -76,7 +76,7 @@ flowchart TD
 The user-facing routes are `/`, `/summary`, `/cv`, `/links`, `/links/en` and the pt-BR twins `/pt`, `/pt/cv` and `/pt/summary`, alongside the design-system pages listed in `ds-nav.ts`, metadata routes and the API cluster.
 `app/sitemap.ts` lists every page with its language alternates and a `lastmod` read from the committed ledger `app/_lib/sitemap-lastmod.json` (`pnpm generate:lastmod`); `robots.txt`, `llms.txt`, `.well-known/agent.json`, `.well-known/security.txt` and `og.png` are static files in `public/`.
 Home sections use the client `ErrorBoundary` component; its default fallback is a bordered box that keeps the island's `minHeight` (`--eb-min-height`), and decorative islands (CRT overlay, Matrix rain) pass `fallback={null}` and render nothing.
-The English and pt-BR routes live in two route groups, `app/(en)` and `app/(pt)`, each with its own root layout that sets `<html lang>` and renders `components/RootShell.tsx`.
+The English and pt-BR routes live in two route groups, `app/(en)` and `app/(pt)`, each with its own root layout that sets `<html lang>` and renders `app/_composition/RootShell.tsx`.
 A navigation between the groups, such as the language switch, is a full document load.
 App Router failures also have `app/(en)/error.tsx`, `app/(pt)/error.tsx` and `app/global-error.tsx`; there is no `loading.tsx`/`template.tsx`.
 Each group's `[...missing]/page.tsx` renders `features/errors/ui/ErrorPages/MissingRoute.tsx`, which calls `notFound()` inside a `Suspense` boundary whose fallback is the 404 page, so the first bytes carry the page, the group's `<html lang>` and status 404; a `notFound()` outside a boundary prerenders Next's empty error shell instead.
@@ -141,7 +141,7 @@ request:     static headers -> cached static document -> client hydrates islands
 ```
 
 The content layer is build-time: static copy is already in the prerendered output.
-Measured reads live data through `features/ask/server/metrics.ts` and `lib/measured/lighthouse-scores.ts`.
+Measured reads live data through `features/ask/server/metrics.ts` and `features/measured/server/lighthouse-scores.ts`.
 PSI uses its Redis cache and may fetch PageSpeed Insights when the cache is missing.
 Those reads run while the page renders, at build and at each revalidation, never per view.
 `POST /api/measured-revalidate` (the `CRON_SECRET` bearer) expires the `measured:ask-eval` or `measured:psi-scores` tag on demand, so a finished eval shows without waiting for the daily revalidation; it reads and writes no Redis.

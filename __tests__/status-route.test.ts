@@ -293,7 +293,7 @@ describe('GET /api/status strategy scores', () => {
       return 'OK';
     });
     redisMockGet.mockImplementation(async (key: string) => store.get(key) ?? null);
-    const { refreshScores } = await import('@/lib/measured/lighthouse-scores');
+    const { refreshScores } = await import('@/features/measured/server/lighthouse-scores');
 
     await refreshScores('desktop');
     const afterDesktop = await readStatus();

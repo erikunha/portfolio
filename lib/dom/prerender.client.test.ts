@@ -24,7 +24,7 @@ vi.mock('@vercel/speed-insights/next', () => ({
 }));
 vi.mock('next/font/local', () => ({ default: () => ({ variable: 'font-var' }) }));
 vi.mock('@/components/client/GlobalMotion', () => ({ GlobalMotion: () => null }));
-vi.mock('@/components/client/VitalsReporter', () => ({ VitalsReporter: () => null }));
+vi.mock('@/features/measured/ui/VitalsReporter', () => ({ VitalsReporter: () => null }));
 vi.mock('@/components/NoscriptBar', () => ({ NoscriptBar: () => null }));
 
 function setPrerendering(value: boolean) {
@@ -100,7 +100,7 @@ describe('AfterActivation', () => {
 });
 
 async function mountShellBody(): Promise<void> {
-  const { RootShell } = await import('@/components/RootShell');
+  const { RootShell } = await import('@/app/_composition/RootShell');
   const body = RootShell({ locale: SITE_LOCALE.en, children: null }) as ReactElement<{
     children: unknown;
   }>;

@@ -193,7 +193,7 @@ flowchart LR
     psicron --> redis
     psicron --> resend
     instr["instrumentation.ts"] -.flag-gated.-> lf["Langfuse (OTel)"]
-    layout["components/RootShell.tsx"] -.VERCEL=1.-> rum["Vercel Analytics + Speed Insights"]
+    layout["app/_composition/RootShell.tsx"] -.VERCEL=1.-> rum["Vercel Analytics + Speed Insights"]
 ```
 
 | Service                                          | Env vars                                                                                             | Role                                                                                                                                                                                        | Failure mode                                                                                                                                                                                                                                                                                                                                                                                                            |

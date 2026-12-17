@@ -1,8 +1,8 @@
 import { describe, expect, it, vi } from 'vitest';
+import { rootMetadata } from '@/app/_composition/RootShell';
 import { buildPageMetadata } from '@/app/_lib/build-metadata';
 import EnNotFound, { metadata as enMetadata } from '@/app/(en)/[...missing]/not-found';
 import PtNotFound, { metadata as ptMetadata } from '@/app/(pt)/pt/[...missing]/not-found';
-import { rootMetadata } from '@/components/RootShell';
 
 vi.mock('next/font/local', () => ({
   default: () => ({ variable: '--font-mock', className: 'mock' }),

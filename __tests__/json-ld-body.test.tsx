@@ -9,7 +9,7 @@ vi.mock('@/components/NoscriptBar', () => ({ NoscriptBar: () => null }));
 const JSON_LD_SCRIPT = /<script type="application\/ld\+json">([\s\S]*?)<\/script>/g;
 
 async function renderShell() {
-  const { RootShell } = await import('@/components/RootShell');
+  const { RootShell } = await import('@/app/_composition/RootShell');
   return renderToStaticMarkup(<RootShell locale={SITE_LOCALE.en}>content</RootShell>);
 }
 

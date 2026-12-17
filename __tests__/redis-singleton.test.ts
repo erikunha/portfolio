@@ -26,7 +26,7 @@ describe('Redis singleton: lighthouse-scores reuses the shared client', () => {
     vi.stubGlobal('fetch', fetchMock);
 
     try {
-      const { getScores } = await import('@/lib/measured/lighthouse-scores');
+      const { getScores } = await import('@/features/measured/server/lighthouse-scores');
       await getScores();
 
       expect(getRedisMock).toHaveBeenCalled();
@@ -49,7 +49,7 @@ describe('Redis singleton: lighthouse-scores reuses the shared client', () => {
     };
     getMock.mockResolvedValueOnce(cached);
 
-    const { getScores } = await import('@/lib/measured/lighthouse-scores');
+    const { getScores } = await import('@/features/measured/server/lighthouse-scores');
     const result = await getScores();
 
     expect(result).toEqual(cached);

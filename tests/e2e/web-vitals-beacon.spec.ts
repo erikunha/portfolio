@@ -1,4 +1,4 @@
-import { AUTOMATED_LOAD_BODY } from '@/lib/vitals/metrics';
+import { AUTOMATED_LOAD_BODY } from '@/features/measured/wire/metrics';
 import { waitForLcpCandidate } from './_helpers/lcp';
 import { gotoSettled } from './_helpers/streamed';
 import { expect, type Page, test } from './_helpers/test';

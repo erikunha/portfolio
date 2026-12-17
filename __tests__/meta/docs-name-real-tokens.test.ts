@@ -17,7 +17,7 @@ const DOCS = [
 
 const STYLESHEETS = ['app/css/theme.css', 'app/css/base.css', ...componentsCssFiles()];
 
-const FONT_SOURCE = 'components/RootShell.tsx';
+const FONT_SOURCE = 'app/_composition/RootShell.tsx';
 
 const NAMESPACED_TOKEN_IN_BACKTICKS = /`(--(?:color|font)-[\w-]+)`/g;
 

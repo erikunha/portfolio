@@ -17,7 +17,7 @@ vi.mock('@/lib/rate-limit/rate-limit', async () =>
     getLighthouseLimit: vi.fn(() => ({ limit })),
   }),
 );
-vi.mock('@/lib/measured/lighthouse-scores', () => ({
+vi.mock('@/features/measured/server/lighthouse-scores', () => ({
   getScores: vi.fn(),
   refreshScores: vi.fn(),
   LIGHTHOUSE_FALLBACK: { fetchedAt: '-' },

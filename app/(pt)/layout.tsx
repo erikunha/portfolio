@@ -3,7 +3,7 @@ import {
   RootShell,
   rootMetadata,
   rootViewport,
-} from '@/components/RootShell';
+} from '@/app/_composition/RootShell';
 import { SITE_HTML_LANG, SITE_LOCALE } from '@/content/site-locale';
 
 const locale = SITE_LOCALE.pt;

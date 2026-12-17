@@ -1,8 +1,8 @@
 import { connection, type NextRequest } from 'next/server';
+import { lighthouseScoresKey, type Strategy } from '@/features/measured/server/lighthouse-scores';
 import { commitSha } from '@/lib/env-build';
 import { HTTP_STATUS } from '@/lib/http/http-status';
 import { log } from '@/lib/log/log';
-import { lighthouseScoresKey, type Strategy } from '@/lib/measured/lighthouse-scores';
 import { getHealthzLimit } from '@/lib/rate-limit/rate-limit';
 import { getRedis } from '@/lib/redis/redis';
 import { clientRateLimitKey } from '@/lib/server/rate-limit-key';
