@@ -35,9 +35,17 @@ it('isolates overlapping Stryker sandboxes inside the repository', {
 }, async () => {
   const project = fixture();
   const firstRun = project.run('first', { MUTATION_TEST_RUN: 'first' });
-  const deadline = Date.now() + 15_000;
+  let firstSettled = false;
+  firstRun.then(
+    () => {
+      firstSettled = true;
+    },
+    () => {
+      firstSettled = true;
+    },
+  );
   const firstTrace = join(project.traces, 'first');
-  while (!existsSync(firstTrace) && Date.now() < deadline) await delay(20);
+  while (!existsSync(firstTrace) && !firstSettled) await delay(20);
   const firstSandboxReady = existsSync(firstTrace);
   const [firstOutcome, secondOutcome] = await Promise.allSettled([
     firstRun,
