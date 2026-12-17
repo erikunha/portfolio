@@ -21,10 +21,10 @@ const JOIN_CLASS_NAMES_ALLOWED: Record<string, string> = {
   'design-system/joiner.ts': "import '@/lib/class-names/join-class-names';\n",
 };
 const RATE_LIMIT_FORBIDDEN: Record<string, string> = {
-  'lib/rate-limit/rate-limit.ts': "import '@/lib/ask/budget';\n",
+  'lib/rate-limit/rate-limit.ts': "import '@/features/ask/server/budget';\n",
 };
 const RATE_LIMIT_FORBIDDEN_EVAL: Record<string, string> = {
-  'lib/rate-limit/rate-limit.ts': "import '@/lib/eval/runner';\n",
+  'lib/rate-limit/rate-limit.ts': "import '@/evals/ask/runner';\n",
 };
 
 function lintTree(extra: Record<string, string>): Map<string, string[]> {
@@ -85,11 +85,11 @@ describe('import direction rules in biome.json', () => {
     SUBPROCESS_TEST_TIMEOUT_MS,
   );
 
-  it('reports lib/rate-limit/rate-limit.ts importing from lib/ask', () => {
+  it('reports lib/rate-limit/rate-limit.ts importing from features/ask', () => {
     expect(rateLimitBudget.get('lib/rate-limit/rate-limit.ts')).toContain(RULE);
   });
 
-  it('reports lib/rate-limit/rate-limit.ts importing from lib/eval', () => {
+  it('reports lib/rate-limit/rate-limit.ts importing from evals', () => {
     expect(rateLimitEval.get('lib/rate-limit/rate-limit.ts')).toContain(RULE);
   });
 

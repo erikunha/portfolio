@@ -9,9 +9,13 @@ import { projects } from '@/content/projects';
 import { personSchema } from '@/content/seo';
 import { SITE_LOCALE } from '@/content/site-locale';
 import { unknowns } from '@/content/unknowns';
-import { isCacheEligible } from '@/lib/ask/cache-eligibility';
-import { ASK_ANSWER_WORDS, ASK_LONG_ANSWER_WORDS, ASK_MAX_OUTPUT_TOKENS } from '@/lib/ask/limits';
-import { SYSTEM_TEXT } from '@/lib/ask/system-prompt';
+import { isCacheEligible } from '@/features/ask/server/cache-eligibility';
+import { SYSTEM_TEXT } from '@/features/ask/server/system-prompt';
+import {
+  ASK_ANSWER_WORDS,
+  ASK_LONG_ANSWER_WORDS,
+  ASK_MAX_OUTPUT_TOKENS,
+} from '@/features/ask/wire/limits';
 
 const BASELINE_PATH = '__tests__/fixtures/system-prompt.baseline.txt';
 const COUNTRY_AND_AREA_CODE_LENGTH = 4;

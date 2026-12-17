@@ -11,7 +11,7 @@ import path from 'node:path';
 import { describe, expect, it } from 'vitest';
 
 const SCAN_DIRS = ['app', 'components', 'features', 'lib', 'design-system', 'content'];
-const SKIP_DIRS = new Set(['node_modules', '.next', '.git', '__tests__']);
+const SKIP_DIRS = new Set(['node_modules', '.next', '.git', '__tests__', 'testing']);
 const SOURCE_FILE = /\.(ts|tsx)$/;
 const TEST_FILE = /\.(test|spec|e2e)\.(ts|tsx)$/;
 const FORBIDDEN_FILES = new Set(['content/schemas.ts', 'content/perf-receipts.ts']);

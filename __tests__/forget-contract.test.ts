@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { askRequest } from './helpers/ask-route';
+import { askRequest } from '@/features/ask/testing/ask-route';
 
 const TARGET = '11111111-2222-4333-8444-555555555555';
 const SMOKE_TARGET = '00000000-0000-4000-8000-000000000000';

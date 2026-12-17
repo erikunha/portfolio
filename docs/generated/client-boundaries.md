@@ -7,9 +7,9 @@ Client files: 76
 | Top-level directory | Files |
 | --- | --- |
 | `app` | 5 |
-| `components` | 46 |
-| `features` | 12 |
-| `lib` | 13 |
+| `components` | 36 |
+| `features` | 24 |
+| `lib` | 11 |
 
 ## Files
 
@@ -35,16 +35,6 @@ Client files: 76
 - `components/client/GlobalMotion/GlobalMotion.client.tsx`
 - `components/client/HeroBootAnimation/HeroBootAnimation.tsx`
 - `components/client/HeroSystemFailure/HeroSystemFailure.tsx`
-- `components/client/InteractiveShell/AnimatedPlaceholder.client.tsx`
-- `components/client/InteractiveShell/ConversationReceipt.client.tsx`
-- `components/client/InteractiveShell/InteractiveShell.tsx`
-- `components/client/InteractiveShell/InteractiveShellLazy.tsx`
-- `components/client/InteractiveShell/ShellLines.client.tsx`
-- `components/client/InteractiveShell/ShellToolbar.client.tsx`
-- `components/client/InteractiveShell/useAskStream.ts`
-- `components/client/InteractiveShell/useCommandHistory.ts`
-- `components/client/InteractiveShell/useElapsed.client.ts`
-- `components/client/InteractiveShell/usePrivacyCommands.ts`
 - `components/client/LazyIsland/LazyIsland.tsx`
 - `components/client/OfflineNotice/OfflineNotice.client.tsx`
 - `components/client/RoleTyper/RoleTyper.tsx`
@@ -64,6 +54,18 @@ Client files: 76
 - `components/responsive/SectionNavigation/SectionNavigationProvider.client.tsx`
 - `components/responsive/StatusBar/StatusBar.client.tsx`
 - `components/sections/Footer/Footer.client.tsx`
+- `features/ask/ui/InteractiveShell/AnimatedPlaceholder.client.tsx`
+- `features/ask/ui/InteractiveShell/ConversationReceipt.client.tsx`
+- `features/ask/ui/InteractiveShell/InteractiveShell.client.tsx`
+- `features/ask/ui/InteractiveShell/InteractiveShellLazy.client.tsx`
+- `features/ask/ui/InteractiveShell/ShellLines.client.tsx`
+- `features/ask/ui/InteractiveShell/ShellToolbar.client.tsx`
+- `features/ask/ui/InteractiveShell/useAskStream.client.ts`
+- `features/ask/ui/InteractiveShell/useCommandHistory.client.ts`
+- `features/ask/ui/InteractiveShell/useElapsed.client.ts`
+- `features/ask/ui/InteractiveShell/usePrivacyCommands.client.ts`
+- `features/ask/ui/conversation.client.ts`
+- `features/ask/ui/forget-request.client.ts`
 - `features/contact/ui/ContactForm/ContactCopyButton.client.tsx`
 - `features/contact/ui/ContactForm/ContactForm.client.tsx`
 - `features/contact/ui/ContactForm/ContactFormLazy.client.tsx`
@@ -76,8 +78,6 @@ Client files: 76
 - `features/links/ui/client/NavProgress.client.tsx`
 - `features/links/ui/client/SubscribeCta.client.tsx`
 - `features/links/ui/client/TaglineTyper.client.tsx`
-- `lib/ask/conversation.client.ts`
-- `lib/ask/forget-request.client.ts`
 - `lib/dom/prerender.client.ts`
 - `lib/errors/error-bridge.client.ts`
 - `lib/errors/report-client-error.client.ts`

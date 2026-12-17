@@ -4,7 +4,7 @@ import { nestedWorktreeIgnore } from '../playwright.config';
 
 const REPO_ROOT = path.resolve(__dirname, '..');
 const NESTED_WORKTREE_SPECS = [
-  `${REPO_ROOT}/.claude/worktrees/agent-x/components/client/InteractiveShell/InteractiveShell.e2e.ts`,
+  `${REPO_ROOT}/.claude/worktrees/agent-x/features/ask/ui/InteractiveShell/InteractiveShell.e2e.ts`,
   `${REPO_ROOT}/.claude/worktrees/agent-x/tests/e2e/links.spec.ts`,
   `${REPO_ROOT}/.claude/worktrees/agent-x/tests/visual/visual.spec.ts`,
   `${REPO_ROOT}/.worktrees/feature/tests/e2e/links.spec.ts`,
@@ -61,7 +61,7 @@ describe('playwright.config.ts and worktrees nested inside the checkout', () => 
       expect(
         ignores(
           project.testIgnore as Matcher | Matcher[] | undefined,
-          `${REPO_ROOT}/components/client/InteractiveShell/InteractiveShell.e2e.ts`,
+          `${REPO_ROOT}/features/ask/ui/InteractiveShell/InteractiveShell.e2e.ts`,
         ),
       ).toBe(false);
     }

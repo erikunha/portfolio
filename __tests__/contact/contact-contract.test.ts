@@ -29,7 +29,7 @@ vi.mock('@/lib/redis/redis', () => ({
 }));
 vi.mock('@/lib/server/client-ip', () => ({ getClientIp: () => '127.0.0.1' }));
 vi.mock('@/lib/rate-limit/rate-limit', async () =>
-  (await import('@/__tests__/helpers/ask-route')).rateLimitModule({
+  (await import('@/features/ask/testing/ask-route')).rateLimitModule({
     getContactLimit: vi.fn(() => ({ limit })),
   }),
 );

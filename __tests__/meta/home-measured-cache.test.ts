@@ -20,7 +20,7 @@ vi.mock('next/cache', () => ({
   cacheTag: mocks.cacheTag,
   revalidateTag: mocks.revalidateTag,
 }));
-vi.mock('@/lib/ask/metrics', () => ({ getAskMetrics: mocks.getAskMetrics }));
+vi.mock('@/features/ask/server/metrics', () => ({ getAskMetrics: mocks.getAskMetrics }));
 vi.mock('@/lib/measured/lighthouse-scores', () => ({
   getScores: mocks.getScores,
   refreshScores: mocks.refreshScores,
@@ -71,7 +71,7 @@ const lifetimes = () => mocks.cacheLife.mock.calls.map(([profile]) => profile);
 const tags = () => mocks.cacheTag.mock.calls.flat();
 
 async function readAsk(locale: SiteLocale = SITE_LOCALE.en) {
-  const { AiMetricsData } = await import('@/components/sections/AiMetricsSection');
+  const { AiMetricsData } = await import('@/app/_composition/AiMetricsSection');
   await AiMetricsData({ locale });
 }
 

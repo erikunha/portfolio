@@ -4,7 +4,7 @@
 
 ## The ask route has a separate request pipeline
 
-`/api/ask` runs its own pipeline (`lib/ask/preflight.ts`, then `lib/ask/stream.ts`) so it can return a plain-text stream.
+`/api/ask` runs its own pipeline (`features/ask/server/preflight.ts`, then `features/ask/server/stream.ts`) so it can return a plain-text stream.
 It reuses the cross-site check, the bounded body reader and the hashed client key.
 It calls the rate limiter, parses and validates by itself, and answers pre-stream failures as `{ error: string }` instead of the `{ ok, requestId, error }` envelope.
 `defineHandler` runs the same stages for contact and log operations.
@@ -19,7 +19,7 @@ Every other value answers 503 before any limiter runs.
 `false`, `0`, `off`, `no` and `disabled` do so silently.
 Any other value (`yes`, `1`, `on`, `enabled`, a misspelling) also logs one `ask kill switch value not recognized, refusing` warning per refused request.
 A deployment that sets `ASK_ENABLED=yes` is therefore off until the value is changed to `true`.
-`lib/ask/preflight.test.ts` and `__tests__/ask/ask-killswitch-behavioral.test.ts` hold the on value, the unset case and the unknown values.
+`features/ask/server/preflight.test.ts` and `app/api/ask/killswitch-behavioral.test.ts` hold the on value, the unset case and the unknown values.
 
 ## Clients without an address share one rate-limit bucket on purpose
 
@@ -77,7 +77,7 @@ A touch tablet or a phone in landscape at 768px or wider gets the desktop table.
 ## The Measured blocks can be a day old
 
 `AiMetricsData` and `PerfData` are read while the page renders and kept for a day after a good read.
-A new ask eval appears when the `revalidate-home` job of `ask-eval.yml` calls `POST /api/measured-revalidate` after it publishes on `main`, or at the next revalidation if that call fails (`scripts/eval/ask-eval.ts` itself writes Redis and calls nothing); the PSI cron marks its tag stale, served at once while it refreshes.
+A new ask eval appears when the `revalidate-home` job of `ask-eval.yml` calls `POST /api/measured-revalidate` after it publishes on `main`, or at the next revalidation if that call fails (`evals/ask/runner.ts` itself writes Redis and calls nothing); the PSI cron marks its tag stale, served at once while it refreshes.
 The ask stale label and the Lighthouse stale age are computed when the page renders, so they can lag by up to a day.
 The ask error box has no retry link.
 The minutes cache life retries a failed read.

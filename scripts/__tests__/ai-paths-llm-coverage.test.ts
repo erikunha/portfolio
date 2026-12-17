@@ -8,28 +8,31 @@ const covered = (file: string): boolean =>
 
 const LLM_PATH_FILES: Record<string, string[]> = {
   'the system prompt and the facts it renders': [
-    'lib/ask/system-prompt.ts',
-    'lib/ask/prompt-version.ts',
+    'features/ask/server/system-prompt.ts',
+    'features/ask/server/prompt-version.ts',
     'content/ask-facts.ts',
   ],
-  'the model and AI Gateway configuration': ['lib/ask/model.ts', 'lib/ask/limits.ts'],
+  'the model and AI Gateway configuration': [
+    'features/ask/server/model.ts',
+    'features/ask/wire/limits.ts',
+  ],
   'the /api/ask route and its stream': [
     'app/api/ask/route.ts',
-    'lib/ask/stream.ts',
+    'features/ask/server/stream.ts',
     'lib/http/stream-protocol.ts',
   ],
   'the terminal shell feature that calls it': [
-    'components/client/InteractiveShell/InteractiveShell.tsx',
-    'components/client/InteractiveShell/ask-request.ts',
-    'components/client/InteractiveShell/useAskStream.ts',
-    'components/client/InteractiveShell/settled-lines.ts',
+    'features/ask/ui/InteractiveShell/InteractiveShell.client.tsx',
+    'features/ask/ui/InteractiveShell/ask-request.ts',
+    'features/ask/ui/InteractiveShell/useAskStream.client.ts',
+    'features/ask/ui/InteractiveShell/settled-lines.ts',
   ],
   'the judge, fact sheet, corpus, calibration and runner': [
-    'lib/eval/judge.ts',
-    'lib/eval/fact-sheet.ts',
-    'content/ask-eval-corpus.ts',
-    'content/ask-eval-calibration.ts',
-    'scripts/eval/ask-eval.ts',
+    'evals/ask/judge.ts',
+    'evals/ask/fact-sheet.ts',
+    'evals/ask/corpus.ts',
+    'evals/ask/calibration-corpus.ts',
+    'evals/ask/runner.ts',
   ],
 };
 

@@ -2,8 +2,11 @@
 
 import { NextRequest } from 'next/server';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { ASK_RESERVED_INPUT_TOKENS, askReservationCost } from '@/lib/ask/input-reservation';
-import { ASK_BUDGET_UNITS_PER_USD, askBudgetCost } from '@/lib/ask/usage';
+import {
+  ASK_RESERVED_INPUT_TOKENS,
+  askReservationCost,
+} from '@/features/ask/server/input-reservation';
+import { ASK_BUDGET_UNITS_PER_USD, askBudgetCost } from '@/features/ask/server/usage';
 
 const rateLimitMock = vi.fn(async () => ({ success: true }));
 const streamTextMock = vi.fn(() => ({
@@ -16,7 +19,7 @@ const streamTextMock = vi.fn(() => ({
 vi.mock('ai', () => ({ streamText: streamTextMock }));
 vi.mock('@/lib/env', () => ({ env: { ASK_ENABLED: 'true' } }));
 vi.mock('@/lib/server/ip-hash', () => ({ hashIp: vi.fn(async () => 'test-ip-hash') }));
-vi.mock('@/lib/ask/interaction-log', () => ({
+vi.mock('@/features/ask/server/interaction-log', () => ({
   persistAskInteraction: vi.fn(async () => undefined),
 }));
 
@@ -90,8 +93,8 @@ describe('budget reservation pattern', () => {
     });
 
   it('reserves at least the whole system prompt and a full question at 3 chars per token', async () => {
-    const { SYSTEM_TEXT } = await import('@/lib/ask/system-prompt');
-    const { ASK_MAX_QUESTION_CHARS } = await import('@/lib/ask/limits');
+    const { SYSTEM_TEXT } = await import('@/features/ask/server/system-prompt');
+    const { ASK_MAX_QUESTION_CHARS } = await import('@/features/ask/wire/limits');
     expect(INPUT_RESERVATION).toBeGreaterThanOrEqual(
       Math.ceil((SYSTEM_TEXT.length + ASK_MAX_QUESTION_CHARS) / 3),
     );
@@ -99,7 +102,7 @@ describe('budget reservation pattern', () => {
 
   it('rejects the reservation when Redis throws', async () => {
     pipelineExec.mockRejectedValueOnce(new Error('Redis unavailable'));
-    const { reserveBudget } = await import('@/lib/ask/budget');
+    const { reserveBudget } = await import('@/features/ask/server/budget');
     const result = await reserveBudget(512);
     expect(result).toMatchObject({ allowed: false, reserved: 0, reason: 'store' });
   });
@@ -140,7 +143,7 @@ describe('budget reservation pattern', () => {
   });
 
   it('reserves the worst-case cost of the input reservation and maxOutputTokens upfront and allows within cap', async () => {
-    const { reserveBudget } = await import('@/lib/ask/budget');
+    const { reserveBudget } = await import('@/features/ask/server/budget');
     const result = await reserveBudget(512);
     expect(result.allowed).toBe(true);
     expect(result.reserved).toBe(RESERVATION);
@@ -149,7 +152,7 @@ describe('budget reservation pattern', () => {
 
   it('rejects and refunds the reservation when it would cross the monthly dollar cap', async () => {
     counter.value = MONTHLY_CAPACITY - RESERVATION + 1;
-    const { reserveBudget } = await import('@/lib/ask/budget');
+    const { reserveBudget } = await import('@/features/ask/server/budget');
     const result = await reserveBudget(512);
     expect(result.allowed).toBe(false);
     expect(result.reserved).toBe(0);
@@ -157,7 +160,7 @@ describe('budget reservation pattern', () => {
   });
 
   it('settleBudget refunds (reserved - actual) when actual is less than reserved', async () => {
-    const { reserveBudget, settleBudget } = await import('@/lib/ask/budget');
+    const { reserveBudget, settleBudget } = await import('@/features/ask/server/budget');
     const result = await reserveBudget(512);
     const { reserved, budgetKey } = result;
     decrbyMock.mockClear();
@@ -169,7 +172,7 @@ describe('budget reservation pattern', () => {
   });
 
   it('settleBudget charges the overage when actual usage exceeds the reservation', async () => {
-    const { settleBudget } = await import('@/lib/ask/budget');
+    const { settleBudget } = await import('@/features/ask/server/budget');
     decrbyMock.mockClear();
     const reserved = RESERVATION;
     counter.value = reserved;
@@ -184,7 +187,7 @@ describe('budget reservation pattern', () => {
   });
 
   it('settleBudget leaves the counter alone when actual equals the reservation', async () => {
-    const { settleBudget } = await import('@/lib/ask/budget');
+    const { settleBudget } = await import('@/features/ask/server/budget');
     decrbyMock.mockClear();
     const exact = costOf(600, 400);
     counter.value = exact;
@@ -199,7 +202,7 @@ describe('budget reservation pattern', () => {
   });
 
   it('settleBudget skips when there is no positive reservation', async () => {
-    const { settleBudget } = await import('@/lib/ask/budget');
+    const { settleBudget } = await import('@/features/ask/server/budget');
     decrbyMock.mockClear();
     await settleBudget({
       reserved: 0,
@@ -213,7 +216,7 @@ describe('budget reservation pattern', () => {
   it('rejects and refunds both reservations when the daily slice would be crossed', async () => {
     const nearlySpentDay = DAILY_CAPACITY - RESERVATION + 1;
     dailyCounter.value = nearlySpentDay;
-    const { reserveBudget } = await import('@/lib/ask/budget');
+    const { reserveBudget } = await import('@/features/ask/server/budget');
     const result = await reserveBudget(512);
     expect(result.allowed).toBe(false);
     expect(result.reserved).toBe(0);
@@ -223,7 +226,7 @@ describe('budget reservation pattern', () => {
   });
 
   it('settleBudget refunds the daily key as well as the monthly one', async () => {
-    const { reserveBudget, settleBudget } = await import('@/lib/ask/budget');
+    const { reserveBudget, settleBudget } = await import('@/features/ask/server/budget');
     const { reserved, budgetKey, dailyKey } = await reserveBudget(512);
     await settleBudget({ reserved, billedInputTokens: 120, outputTokens: 80, budgetKey, dailyKey });
     expect(counter.value).toBe(costOf(120, 80));

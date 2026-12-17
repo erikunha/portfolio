@@ -15,7 +15,7 @@ import { SITE_LOCALE } from '@/content/site-locale';
 import { social } from '@/content/social';
 import { PHONE_NUMBER } from '@/content/social-urls';
 import { WORK_SCOPE } from '@/content/work-scope';
-import { ASK_MAX_QUESTION_CHARS } from '@/lib/ask/limits';
+import { ASK_MAX_QUESTION_CHARS } from '@/features/ask/wire/limits';
 import { isMain } from '../lib/is-main';
 import {
   AI_ENGINEERING_LINES,

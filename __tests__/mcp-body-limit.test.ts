@@ -6,8 +6,8 @@ import { POST } from '@/app/api/mcp/route';
 vi.mock('@/app/api/ask/route', () => ({
   POST: vi.fn(async () => new Response('answer')),
 }));
-vi.mock('@/lib/ask/stream', async () =>
-  (await import('./helpers/ask-route')).streamModuleFromRoute(),
+vi.mock('@/features/ask/server/stream', async () =>
+  (await import('@/features/ask/testing/ask-route')).streamModuleFromRoute(),
 );
 
 const MAX_MCP_BODY_BYTES = 4096;

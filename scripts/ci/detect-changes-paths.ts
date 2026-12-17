@@ -9,23 +9,30 @@ const TEST_DIRECTORIES: ReadonlySet<string> = new Set(['__tests__']);
 
 const AI_ENTRY_POINTS: readonly string[] = [
   'app/api/ask/route.ts',
-  'scripts/eval/ask-eval.ts',
-  'components/client/InteractiveShell/ask-request.ts',
-  'components/client/InteractiveShell/useAskStream.ts',
+  'evals/ask/runner.ts',
+  'features/ask/ui/InteractiveShell/ask-request.ts',
+  'features/ask/ui/InteractiveShell/useAskStream.client.ts',
 ];
 
 const AI_OWNED_DIRECTORIES: readonly string[] = [
   'app/api/ask/',
-  'lib/ask/',
+  'features/ask/',
   'lib/server/',
   'lib/agent/',
-  'lib/eval/',
+  'evals/ask/',
+];
+
+const AI_ROOT_DIRECTORIES: readonly string[] = [
+  'app/api/ask/',
+  'features/ask/server/',
+  'features/ask/wire/',
+  'lib/server/',
+  'lib/agent/',
+  'evals/ask/',
 ];
 
 export const AI_MANUAL_PATHS: readonly string[] = [
   ...AI_OWNED_DIRECTORIES,
-  'components/client/InteractiveShell/',
-  '__tests__/ask/',
   '.github/workflows/ai-eval.yml',
 ];
 
@@ -38,7 +45,7 @@ function sourceFilesUnder(directory: string): string[] {
 
 export const AI_ROOTS: readonly string[] = [
   ...AI_ENTRY_POINTS,
-  ...AI_OWNED_DIRECTORIES.flatMap(sourceFilesUnder),
+  ...AI_ROOT_DIRECTORIES.flatMap(sourceFilesUnder),
 ];
 
 const coveredByManualPath = (file: string): boolean =>
@@ -92,6 +99,7 @@ export const APP_PATHS: readonly string[] = [
   'features/',
   'design-system/',
   'lib/',
+  'evals/',
   'content/',
   'public/',
   'next.config.ts',
@@ -146,7 +154,7 @@ export const UI_PATHS: readonly string[] = [
   'tests/visual/',
   'tests/e2e/',
   'pnpm-lock.yaml',
-  ':(exclude)lib/eval/**',
+  ':(exclude)evals/**',
   ':(exclude)lib/env.test.ts',
 ];
 

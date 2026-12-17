@@ -63,22 +63,22 @@ describe('detect-changes parity (real git)', { timeout: SUBPROCESS_TEST_TIMEOUT_
   const baseSeed = () => {
     write('package.json', PKG());
     write('app/page.tsx', 'export default () => null;\n');
-    write('lib/eval/x.ts', 'export const x = 1;\n');
+    write('evals/ask/x.ts', 'export const x = 1;\n');
     write('README.md', 'hi\n');
   };
 
-  it('row 5: lib/eval-only change -> ui suppressed by exclude', () => {
-    expect(runScenario(baseSeed, () => write('lib/eval/x.ts', 'export const x = 2;\n'))).toEqual({
+  it('row 5: evals-only change -> ui suppressed by exclude', () => {
+    expect(runScenario(baseSeed, () => write('evals/ask/x.ts', 'export const x = 2;\n'))).toEqual({
       ai: 'true',
       app: 'true',
       ui: 'false',
     });
   });
 
-  it('row 6: lib/eval + app change -> ui stays true (exclude does not suppress)', () => {
+  it('row 6: evals + app change -> ui stays true (exclude does not suppress)', () => {
     expect(
       runScenario(baseSeed, () => {
-        write('lib/eval/x.ts', 'export const x = 2;\n');
+        write('evals/ask/x.ts', 'export const x = 2;\n');
         write('app/page.tsx', 'export default () => null; // edit\n');
       }),
     ).toEqual({ ai: 'true', app: 'true', ui: 'true' });

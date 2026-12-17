@@ -25,7 +25,7 @@ export const GATE_SCOPES: readonly GateScope[] = [
   },
   {
     gate: 'check-shell-dom-writes',
-    include: /^components\/client\/InteractiveShell\/.*\.tsx?$/,
+    include: /^features\/ask\/ui\/InteractiveShell\/.*\.tsx?$/,
     exclude: TEST_SOURCE,
   },
   {

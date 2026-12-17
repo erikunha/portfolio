@@ -88,7 +88,7 @@ Each runbook lists its entry point, steps and output. Most add whether AI takes 
 
 - **Entry:** a change to the ask route, prompt, guards, or eval.
 - **Steps:**
-  1. A change to `app/api/**`, `lib/rate-limit/rate-limit.ts`, `lib/redis/redis.ts`, `lib/ask/budget.ts`, `lib/ask/dedup.ts` or `next.config.ts` needs a second read of the diff for the abuse paths each closes. No hook checks this.
+  1. A change to `app/api/**`, `lib/rate-limit/rate-limit.ts`, `lib/redis/redis.ts`, `features/ask/server/budget.ts`, `features/ask/server/dedup.ts` or `next.config.ts` needs a second read of the diff for the abuse paths each closes. No hook checks this.
   2. If the prompt or corpus changed, run `pnpm ask:eval` (the `ai-eval-update` skill). Calibration, then the corpus, must clear their thresholds.
   3. Read `.claude/rules/api-boundary.md` for the matching paths. It is guidance, and `AGENTS.md` holds the rules.
 - **Output:** a PR with green API behavioural tests and a green eval.

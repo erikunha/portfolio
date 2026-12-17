@@ -18,7 +18,7 @@ const FEATURES: readonly Feature[] = [
   {
     name: 'ask',
     purpose: 'The streaming question and answer API and the interactive shell that calls it.',
-    prefixes: ['app/api/ask/', 'lib/ask/', 'components/client/InteractiveShell/', '__tests__/ask/'],
+    prefixes: ['app/api/ask/', 'features/ask/'],
   },
   {
     name: 'contact',
@@ -38,7 +38,7 @@ const FEATURES: readonly Feature[] = [
   {
     name: 'eval',
     purpose: 'The ask product eval: corpus runner, judge and calibration.',
-    prefixes: ['lib/eval/', 'scripts/eval/'],
+    prefixes: ['evals/', 'scripts/eval/'],
   },
   {
     name: 'links',

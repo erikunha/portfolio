@@ -11,7 +11,7 @@ const mocks = vi.hoisted(() => ({
 }));
 
 vi.mock('next/cache', () => ({ cacheLife: mocks.cacheLife, cacheTag: mocks.cacheTag }));
-vi.mock('@/lib/ask/metrics', () => ({ getAskMetrics: mocks.getAskMetrics }));
+vi.mock('@/features/ask/server/metrics', () => ({ getAskMetrics: mocks.getAskMetrics }));
 vi.mock('@/lib/log/log', async () => (await import('../helpers/modules')).logModule({}));
 
 const METRICS = {
@@ -29,7 +29,7 @@ afterEach(() => {
 
 async function lifetimeAfterReading(metrics: typeof METRICS | null) {
   mocks.getAskMetrics.mockResolvedValue(metrics);
-  const { AiMetricsData } = await import('@/components/sections/AiMetricsSection');
+  const { AiMetricsData } = await import('@/app/_composition/AiMetricsSection');
   for (const locale of Object.values(SITE_LOCALE)) await AiMetricsData({ locale });
   return [...new Set(mocks.cacheLife.mock.calls.map(([profile]) => profile))];
 }

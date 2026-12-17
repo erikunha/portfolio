@@ -6,7 +6,7 @@ import { profile } from '@/content/profile';
 import { cvJsonLd } from '@/content/reading-views';
 import { personSchema } from '@/content/seo';
 import { SITE_LOCALE } from '@/content/site-locale';
-import { SYSTEM_TEXT } from '@/lib/ask/system-prompt';
+import { SYSTEM_TEXT } from '@/features/ask/server/system-prompt';
 import { HIRING_PROFILE } from '@/lib/hiring-profile';
 
 const llmsTxt = readFileSync(path.resolve(__dirname, '../public/llms.txt'), 'utf-8');

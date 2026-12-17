@@ -1,6 +1,6 @@
 import { NextRequest } from 'next/server';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { askRequest } from './helpers/ask-route';
+import { askRequest } from '@/features/ask/testing/ask-route';
 import { resendModule } from './helpers/modules';
 
 const CALLER_IP = '203.0.113.9';
@@ -40,18 +40,26 @@ vi.mock('@/lib/redis/redis', () => ({
   })),
 }));
 vi.mock('@/lib/server/client-ip', async () =>
-  (await import('./helpers/ask-route')).clientIpModule({ getClientIp: vi.fn(() => CALLER_IP) }),
+  (await import('@/features/ask/testing/ask-route')).clientIpModule({
+    getClientIp: vi.fn(() => CALLER_IP),
+  }),
 );
 vi.mock('@/lib/server/ip-hash', async () =>
-  (await import('./helpers/ask-route')).ipHashModule(vi.fn(async () => IP_HASH)),
+  (await import('@/features/ask/testing/ask-route')).ipHashModule(vi.fn(async () => IP_HASH)),
 );
 vi.mock('@/lib/rate-limit/rate-limit', async () => ({
-  ...(await import('./helpers/ask-route')).rateLimitModule(),
+  ...(await import('@/features/ask/testing/ask-route')).rateLimitModule(),
   getContactLimit: () => ({ limit: vi.fn(async () => ({ success: true })) }),
 }));
-vi.mock('@/lib/ask/budget', async () => (await import('./helpers/ask-route')).budgetModule());
-vi.mock('@/lib/ask/dedup', async () => (await import('./helpers/ask-route')).dedupModule());
-vi.mock('@/lib/log/log', async () => (await import('./helpers/ask-route')).logModule());
+vi.mock('@/features/ask/server/budget', async () =>
+  (await import('@/features/ask/testing/ask-route')).budgetModule(),
+);
+vi.mock('@/features/ask/server/dedup', async () =>
+  (await import('@/features/ask/testing/ask-route')).dedupModule(),
+);
+vi.mock('@/lib/log/log', async () =>
+  (await import('@/features/ask/testing/ask-route')).logModule(),
+);
 vi.mock('resend', async () => resendModule(send));
 
 const IP_FIELD = 'ipHash';

@@ -5,8 +5,8 @@ paths:
 - "lib/rate-limit/rate-limit.ts"
 - "lib/redis/redis.ts"
 - "lib/redis/redis-env.ts"
-- "lib/ask/budget.ts"
-- "lib/ask/dedup.ts"
+- "features/ask/server/budget.ts"
+- "features/ask/server/dedup.ts"
 - "lib/server/**"
 - "next.config.ts"
 
@@ -30,13 +30,13 @@ Path-scoped: loads only when working on API/server files. `STANDARDS.md` Ch.2 (A
   in a handler: Biome's `noProcessEnv` fails `app/api/**` and every non-test file under
   `lib/` except the two env modules; a read that must stay carries a `biome-ignore` reason.
 - Rate limiting is Upstash sliding-window via `lib/rate-limit/rate-limit.ts` (the table of
-  limiters and their getters; it imports nothing from `lib/ask`) and is
+  limiters and their getters; it imports nothing from `features/ask`) and is
   **fail-open** (Redis down must not 500 the user). Keep that property. The
   `/api/ask` budget reservation is the exception: it fails closed with 503.
 - `lib/redis/redis.ts` holds the one Redis client and its credential check;
-  `lib/ask/budget.ts` holds the monthly and daily spend budget and the
+  `features/ask/server/budget.ts` holds the monthly and daily spend budget and the
   reservation record (`settleReservation` or `abandonReservation` ends it);
-  `lib/ask/dedup.ts` holds the identical-question lock.
+  `features/ask/server/dedup.ts` holds the identical-question lock.
 - Cron routes authorise through `requireCron(req)` in `lib/server/cron-auth.ts`
   and return its 401 response when it is non-null.
 - Mail goes through `sendMail` in `lib/mail/mail.ts` (cached Resend client, timeout,
@@ -44,13 +44,13 @@ Path-scoped: loads only when working on API/server files. `STANDARDS.md` Ch.2 (A
 - A route keeps only HTTP concerns. Contact persistence and flow live in
   `features/contact/` (`submitContact`, `retryPendingContacts`) with injected deps.
 - The MCP `ask_erik` tool answers in process through `askOnce`
-  (`lib/ask/ask-once.ts`) on `startAsk` (`lib/ask/stream.ts`); it never imports
+  (`features/ask/server/ask-once.ts`) on `startAsk` (`features/ask/server/stream.ts`); it never imports
   `app/api/ask/route`. Every preflight gate applies to it.
 
 ## Security surface
 
 - The behavioral tests are the only merge-blocking check on this surface for a finding. Semgrep (`pnpm lint:semgrep`,
-  report-only in CI) and CodeQL findings block nothing; only Semgrep's fixture self-test and false-positive baseline can fail a run. Editing `app/api/**`, `lib/rate-limit/rate-limit.ts`, `lib/redis/redis.ts`, `lib/ask/budget.ts`, `lib/ask/dedup.ts` or `next.config.ts` means
+  report-only in CI) and CodeQL findings block nothing; only Semgrep's fixture self-test and false-positive baseline can fail a run. Editing `app/api/**`, `lib/rate-limit/rate-limit.ts`, `lib/redis/redis.ts`, `features/ask/server/budget.ts`, `features/ask/server/dedup.ts` or `next.config.ts` means
   re-reading the diff for the abuse paths each of them closes.
 - Every response header, the CSP and `Reporting-Endpoints` included, comes from the
   static `headers()` in **`next.config.ts`**; there is no `proxy.ts`, so a header never
@@ -62,13 +62,13 @@ Path-scoped: loads only when working on API/server files. `STANDARDS.md` Ch.2 (A
 
 ## The `/api/ask` AI feature
 
-- Single model source of truth: `lib/ask/model.ts` (`ASK_MODEL` =
+- Single model source of truth: `features/ask/server/model.ts` (`ASK_MODEL` =
   `anthropic/claude-haiku-5.5`); the eval harness imports the same const so it
   grades the shipped model. Do not hardcode a model string in the route.
 - Ephemeral prompt cache via `providerOptions.anthropic.cacheControl` on the
   system `instructions`; output capped (`ASK_MAX_OUTPUT_TOKENS`), request-timeout guarded;
-  the budget counts spend in nano-USD (`askBudgetCost` in `lib/ask/usage.ts`, rates in
-  `lib/ask/pricing.ts`), so cache reads are not charged at the uncached rate;
+  the budget counts spend in nano-USD (`askBudgetCost` in `features/ask/server/usage.ts`, rates in
+  `features/ask/wire/pricing.ts`), so cache reads are not charged at the uncached rate;
   no sampling parameters (Haiku 5.5 rejects them) and thinking disabled.
 - Changes to the ask corpus, calibration, system prompt or the facts it renders
   (`content/ask-facts.ts`) require `pnpm ask:eval`.

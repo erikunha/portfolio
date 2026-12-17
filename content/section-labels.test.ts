@@ -55,7 +55,7 @@ describe('SECTION_LABELS', () => {
   });
 
   it('labels cover exactly the Module and native section IDs (fail-closed)', () => {
-    const dirs = ['components/sections', 'features/contact/ui'].map((root) =>
+    const dirs = ['components/sections', 'features/contact/ui', 'app/_composition'].map((root) =>
       join(process.cwd(), root),
     );
     const ids = new Set<string>();

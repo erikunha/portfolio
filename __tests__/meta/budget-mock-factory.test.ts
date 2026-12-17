@@ -7,12 +7,12 @@ const SUBPROCESS_TEST_TIMEOUT_MS = 60_000;
 
 const ROOT = process.cwd();
 const TEST_FILE = /\.test\.(ts|tsx)$/;
-const BUDGET_MOCK = /vi\.(?:do)?[mM]ock\(\s*'@\/lib\/ask\/budget'\s*,\s*([^\n]*)/g;
+const BUDGET_MOCK = /vi\.(?:do)?[mM]ock\(\s*'@\/features\/ask\/server\/budget'\s*,\s*([^\n]*)/g;
 const USES_FACTORY = /budgetModule\(/;
 const RESERVE_ONLY_TESTS: ReadonlySet<string> = new Set([
   '__tests__/meta/budget-mock-factory.test.ts',
-  'lib/ask/preflight.test.ts',
-  'lib/ask/preflight-budget-refusal.test.ts',
+  'features/ask/server/preflight.test.ts',
+  'features/ask/server/preflight-budget-refusal.test.ts',
 ]);
 
 function handWrittenBudgetMocks(path: string, source: string): string[] {
@@ -26,14 +26,17 @@ function handWrittenBudgetMocks(path: string, source: string): string[] {
   return offenders;
 }
 
-describe('mocks of lib/ask/budget', () => {
+describe('mocks of features/ask/server/budget', () => {
   it('flags a hand-written factory and accepts the shared one', () => {
-    const handWritten = "vi.mock('@/lib/ask/budget', () => ({ reserveBudget, settleBudget }));";
+    const handWritten =
+      "vi.mock('@/features/ask/server/budget', () => ({ reserveBudget, settleBudget }));";
     const shared =
-      "vi.mock('@/lib/ask/budget', async () => (await import('../helpers/ask-route')).budgetModule());";
+      "vi.mock('@/features/ask/server/budget', async () => (await import('@/features/ask/testing/ask-route')).budgetModule());";
     expect(handWrittenBudgetMocks('x.test.ts', handWritten)).toEqual(['x.test.ts']);
     expect(handWrittenBudgetMocks('x.test.ts', shared)).toEqual([]);
-    expect(handWrittenBudgetMocks('lib/ask/preflight.test.ts', handWritten)).toEqual([]);
+    expect(handWrittenBudgetMocks('features/ask/server/preflight.test.ts', handWritten)).toEqual(
+      [],
+    );
   });
 
   it(
@@ -44,7 +47,7 @@ describe('mocks of lib/ask/budget', () => {
         .flatMap((path) => handWrittenBudgetMocks(path, readFileSync(join(ROOT, path), 'utf8')));
       expect(
         offenders,
-        'a hand-written budget mock lacks exports the stream calls (settleReservation); the stream catches the missing-export error and skips settlement silently. Use budgetModule from __tests__/helpers/ask-route.ts',
+        'a hand-written budget mock lacks exports the stream calls (settleReservation); the stream catches the missing-export error and skips settlement silently. Use budgetModule from features/ask/testing/ask-route.ts',
       ).toEqual([]);
     },
     SUBPROCESS_TEST_TIMEOUT_MS,

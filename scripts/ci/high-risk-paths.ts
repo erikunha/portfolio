@@ -8,7 +8,8 @@ const OUTPUT_SEPARATOR = '\n';
 export const HIGH_RISK_PREFIXES: readonly string[] = [
   'app/api/',
   'lib/server/',
-  'lib/ask/',
+  'features/ask/server/',
+  'features/ask/wire/',
   'lib/agent/',
   'features/contact/server/',
   'features/contact/model/',
@@ -22,7 +23,7 @@ export const HIGH_RISK_FILES: readonly string[] = [
   'next.config.ts',
   'vercel.json',
   'lib/rate-limit/rate-limit.ts',
-  'lib/eval/budget-store.ts',
+  'evals/ask/budget-store.ts',
   'lib/redis/redis.ts',
   'lib/env.ts',
   'lib/server/ip-hash.ts',

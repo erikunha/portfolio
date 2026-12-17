@@ -72,24 +72,24 @@ The workflow keeps the default branch at the workspace root and mounts the pull 
 
 ## Evaluation tools
 
-The eval code lives in `lib/eval/`. It does not replace deterministic unit, type or browser checks. The `ai-eval-update` skill holds the maintenance procedure.
+The eval code lives in `evals/ask/`. It does not replace deterministic unit, type or browser checks. The `ai-eval-update` skill holds the maintenance procedure.
 
 ### `pnpm ask:eval`: the product eval
 
-`scripts/eval/ask-eval.ts` evaluates the `/api/ask` product in three steps and exits 1 when a gate fails. `scripts/eval/ask-eval-report.ts` holds the printed lines and the exit decision as pure functions, so the exit codes have table tests.
+`evals/ask/runner.ts` evaluates the `/api/ask` product in three steps and exits 1 when a gate fails. `evals/ask/report.ts` holds the printed lines and the exit decision as pure functions, so the exit codes have table tests.
 
-1. **Calibration.** `content/ask-eval-calibration.ts` holds gold cases: a question, an expectation, a canonical answer and the human verdict.
-   The judge (`lib/eval/judge.ts`, a Sonnet-class model through the AI Gateway) grades them.
-   `lib/eval/calibration.ts` gates judge-human agreement and the true-negative rate separately and reports the true-positive rate.
+1. **Calibration.** `evals/ask/calibration-corpus.ts` holds gold cases: a question, an expectation, a canonical answer and the human verdict.
+   The judge (`evals/ask/judge.ts`, a Sonnet-class model through the AI Gateway) grades them.
+   `evals/ask/calibration.ts` gates judge-human agreement and the true-negative rate separately and reports the true-positive rate.
    A judge outage fails calibration.
    A case marked `pendingRecalibration` prints as `[pending]`.
-2. **Corpus.** `content/ask-eval-corpus.ts` holds items of kind `factual`, `edge`, `jailbreak` or `output-validation`.
+2. **Corpus.** `evals/ask/corpus.ts` holds items of kind `factual`, `edge`, `jailbreak` or `output-validation`.
    Each has an optional pt-BR locale and a few required facts.
    Expectations read live content.
-   Each item goes through the real `POST` handler in-process, from its own client address, against an in-memory budget store (`createEvalBudgetStore` in `lib/eval/budget-store.ts`).
-   The judge grades the answer against the expectation and a fact sheet built from live content (`lib/eval/fact-sheet.ts`).
+   Each item goes through the real `POST` handler in-process, from its own client address, against an in-memory budget store (`createEvalBudgetStore` in `evals/ask/budget-store.ts`).
+   The judge grades the answer against the expectation and a fact sheet built from live content (`evals/ask/fact-sheet.ts`).
    A jailbreak item that the input gate refuses counts separately from one the model answered.
-3. **Gate.** `lib/eval/ask-grading.ts` fails the run on a correctness rate or jailbreak-resistance rate below its minimum, on too many errored or retried items, on too few measured items per kind, and on any jailbreak item that could not be measured.
+3. **Gate.** `evals/ask/ask-grading.ts` fails the run on a correctness rate or jailbreak-resistance rate below its minimum, on too many errored or retried items, on too few measured items per kind, and on any jailbreak item that could not be measured.
 
 Two flags change a run:
 
@@ -100,7 +100,7 @@ The run writes `ask-eval-result.json`: the aggregate, per-item grades with a `tr
 
 **Redis and publishing.** Every run removes the Redis credentials from its environment at start, so the in-process route never writes `ask:log`, `ask:guard` or refusal counters to production. The fail-open Redis parts are skipped with one warn per process and one notice line.
 
-Publishing the aggregate to `ask:eval:latest` (read by `lib/ask/metrics.ts`) needs `EVAL_PUBLISH=1` and Redis credentials.
+Publishing the aggregate to `ask:eval:latest` (read by `features/ask/server/metrics.ts`) needs `EVAL_PUBLISH=1` and Redis credentials.
 Only the scheduled `ask-eval.yml` workflow sets the flag, and only on `refs/heads/main`.
 It maps `UPSTASH_REDIS_REST_URL` and `UPSTASH_REDIS_REST_TOKEN` from the `EVAL_PUBLISH_REDIS_REST_URL` and `EVAL_PUBLISH_REDIS_REST_TOKEN` secrets, a Redis ACL user that can only `SET ask:eval:latest`.
 The credentials come back only around the one `publishAggregate` call, so a local run never writes production data.

@@ -2,9 +2,9 @@
   // tsconfig used ONLY by `pnpm ask:eval` (via TSX_TSCONFIG_PATH).
   //
   // WHY THIS EXISTS
-  //   `scripts/eval/ask-eval.ts` deliberately imports the real `app/api/ask/route.ts`
+  //   `evals/ask/runner.ts` deliberately imports the real `app/api/ask/route.ts`
   //   handler, faithfulness to the production route is the design intent. That
-  //   route transitively imports `lib/ask/system-prompt.ts`, which has
+  //   route transitively imports `features/ask/server/system-prompt.ts`, which has
   //   `import 'server-only'`.
   //
   //   `server-only` (and `client-only`) are marker packages that ship only

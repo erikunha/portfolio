@@ -5,7 +5,7 @@ import { perfReceipts } from '@/content/perf-receipts';
 import { projects } from '@/content/projects';
 import { PerfReceiptSchema } from '@/content/schemas';
 import { SITE_LOCALE } from '@/content/site-locale';
-import { SYSTEM_TEXT } from '@/lib/ask/system-prompt';
+import { SYSTEM_TEXT } from '@/features/ask/server/system-prompt';
 import { HIRING_PROFILE } from '@/lib/hiring-profile';
 import { isPublishedSurface, readContentSurfaces } from './helpers/content-surfaces';
 
@@ -72,7 +72,7 @@ let layoutMetadataText = '';
 const METRIC_SURFACES = (): Array<[string, string]> => [
   ...contentSurfaces,
   ['lib/hiring-profile.ts (served at /api/erik.json)', JSON.stringify(HIRING_PROFILE)],
-  ['lib/ask/system-prompt.ts (what the AI answers with)', SYSTEM_TEXT],
+  ['features/ask/server/system-prompt.ts (what the AI answers with)', SYSTEM_TEXT],
   ['public/llms.txt', read('public/llms.txt')],
   ['public/.well-known/agent.json', read('public/.well-known/agent.json')],
   ['scripts/codegen/generate-og-image.ts (social preview card)', ogImageScript],

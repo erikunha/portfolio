@@ -177,7 +177,7 @@ flowchart LR
 There is no state-management library and no URL or `searchParams` state.
 Three islands use `useReducer` for state that several handlers change:
 
-- `InteractiveShell`: the transcript, through `transcriptReducer` in `components/client/InteractiveShell/transcript.ts`.
+- `InteractiveShell`: the transcript, through `transcriptReducer` in `features/ask/ui/InteractiveShell/transcript.ts`.
 - `ConversationReceipt`: `receiptViewReducer` in `receipt-view.ts`.
 - `ContactForm`: `contactSubmitReducer` in `contact-submit-state.ts`.
 Every router read is `usePathname()`. Readers: the design-system `Sidebar.client.tsx`, `DesktopTopbar` (marks the current page), `LanguageSwitch` (the twin route of each language) and the global `TypeReveal` (mounted on every route by `GlobalMotion`). The error pages, `LazyIsland` and `useContactSubmit` read the page locale from the path.
@@ -200,5 +200,5 @@ Islands use one of two rendering rules, to protect INP:
 
 Keep animation and drag updates off per-character React state. Streaming text is the exception: `InteractiveShell` coalesces React state updates with requestAnimationFrame. See its behavioral tests and doc 09.
 
-Other islands hold ordinary local state. `ContactForm` and `ContactTimezone` share one message store per contact section (`ContactIslandProvider`); this tab's request ids and ask conversation live in `sessionStorage` (`lib/state/request-refs.client.ts`, `lib/ask/conversation.client.ts`).
+Other islands hold ordinary local state. `ContactForm` and `ContactTimezone` share one message store per contact section (`ContactIslandProvider`); this tab's request ids and ask conversation live in `sessionStorage` (`lib/state/request-refs.client.ts`, `features/ask/ui/conversation.client.ts`).
 

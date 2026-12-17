@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { askRequest } from './helpers/ask-route';
+import { askRequest } from '@/features/ask/testing/ask-route';
 
 const TARGET = '11111111-2222-4333-8444-555555555555';
 const CONVERSATION = '6f1d2c3b-4a5e-4f60-8a7b-9c0d1e2f3a4b';
@@ -108,7 +108,7 @@ describe('forget then persist for the same request', () => {
 
   it('leaves no row and no index member when the forget lands before the write', async () => {
     const { POST } = await import('@/app/api/log/forget/route');
-    const { persistAskInteraction } = await import('@/lib/ask/interaction-log');
+    const { persistAskInteraction } = await import('@/features/ask/server/interaction-log');
 
     const res = await POST(
       askRequest({ requestId: TARGET }, { url: 'http://localhost/api/log/forget' }),
@@ -121,7 +121,7 @@ describe('forget then persist for the same request', () => {
   });
 
   it('still persists a request nobody forgot', async () => {
-    const { persistAskInteraction } = await import('@/lib/ask/interaction-log');
+    const { persistAskInteraction } = await import('@/features/ask/server/interaction-log');
     await persistAskInteraction(interaction(CONVERSATION));
     expect(leftovers().length).toBeGreaterThan(0);
   });

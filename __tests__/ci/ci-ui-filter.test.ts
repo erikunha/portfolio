@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { canonicalJSON, computeCategories } from '@/scripts/ci/detect-changes.ts';
-import { AI_PATHS, APP_PATHS, UI_PATHS } from '@/scripts/ci/detect-changes-paths.ts';
+import { AI_PATHS, AI_ROOTS, APP_PATHS, UI_PATHS } from '@/scripts/ci/detect-changes-paths.ts';
 
 describe('detect-changes-paths manifest: `ui` filter (visual / Argos gate)', () => {
   it('excludes package.json so a script-only edit does not trip the visual suite', () => {
@@ -16,8 +16,8 @@ describe('detect-changes-paths manifest: `ui` filter (visual / Argos gate)', () 
     expect(APP_PATHS).toContain('package.json');
   });
 
-  it('excludes lib/eval and the env test file from the ui filter (harness/tests never render)', () => {
-    expect(UI_PATHS).toContain(':(exclude)lib/eval/**');
+  it('excludes evals and the env test file from the ui filter (harness/tests never render)', () => {
+    expect(UI_PATHS).toContain(':(exclude)evals/**');
     expect(UI_PATHS).toContain(':(exclude)lib/env.test.ts');
     expect(UI_PATHS).toContain('lib/');
   });
@@ -43,12 +43,13 @@ describe('detect-changes-paths manifest: `ui` filter (visual / Argos gate)', () 
 });
 
 describe('detect-changes-paths manifest: `ai` filter (ask-eval calibration/corpus gate)', () => {
-  it('watches lib/eval/ so a change to the shared judge core triggers the ai gate', () => {
-    expect(AI_PATHS).toContain('lib/eval/');
+  it('watches evals/ask/ so a change to the shared judge core triggers the ai gate', () => {
+    expect(AI_PATHS).toContain('evals/ask/');
   });
 
-  it('still watches scripts/eval/ask-eval.ts (the gate entrypoint)', () => {
-    expect(AI_PATHS).toContain('scripts/eval/ask-eval.ts');
+  it('still roots the closure at evals/ask/runner.ts (the gate entrypoint)', () => {
+    expect(AI_ROOTS).toContain('evals/ask/runner.ts');
+    expect(AI_PATHS).toContain('evals/ask/');
   });
 });
 

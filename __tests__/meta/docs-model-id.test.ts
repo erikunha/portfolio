@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { ASK_MODEL } from '@/lib/ask/model';
+import { ASK_MODEL } from '@/features/ask/server/model';
 import { listFiles } from '@/scripts/lib/walk';
 
 const REPO_ROOT = path.resolve(__dirname, '..', '..');
@@ -34,7 +34,7 @@ function docPaths(): string[] {
   return [...ROOT_DOCS, ...nested];
 }
 
-describe('docs name the ask model from lib/ask/model.ts', () => {
+describe('docs name the ask model from features/ask/server/model.ts', () => {
   it('flags an id or display name that differs from ASK_MODEL', () => {
     expect(staleMentions('model `anthropic/claude-haiku-4-5`', ASK_MODEL)).toEqual([
       'anthropic/claude-haiku-4-5',

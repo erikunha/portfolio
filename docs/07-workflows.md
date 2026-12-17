@@ -204,7 +204,7 @@ Every key named in a `.env*.local` file (names only) is blanked, so the app cann
 `detect-changes` (`scripts/ci/detect-changes.ts`, with the path lists in `scripts/ci/detect-changes-paths.ts`) emits four booleans. On any event other than a pull request all four are true. On a pull request each is true when the diff touches its path list, and:
 
 - `ai` is also true when the `ai` package major or any AI dependency version in `pnpm-lock.yaml` changed.
-- `ui` is also true when the `browserslist` or `pnpm` section of `package.json` changed, and it excludes `lib/eval/**` and `lib/env.test.ts`.
+- `ui` is also true when the `browserslist` or `pnpm` section of `package.json` changed, and it excludes `evals/**` and `lib/env.test.ts`.
 - Changes under `tests/visual/` or `tests/e2e/` set both `app` and `ui`, so baseline-only and e2e-only PRs run the functional and visual jobs.
 - A change to `.github/actions/setup/`, which every expensive job runs, sets both `app` and `ui`.
 - `contact` covers the contact outbox: `features/contact/`, the contact routes, `tests/redis/`, `vitest.redis.config.ts`, `ci.yml`, the setup action, `package.json`, the lockfile and the import closure of the Redis tests and their config.
@@ -306,7 +306,7 @@ Both desktop and mobile collect `/`, `/pt`, `/cv`, `/summary`, `/links`, `/links
 `high-risk-label.yml` runs on `pull_request` (opened, synchronize, reopened).
 It lists the PR's changed files through the API, passes them to `scripts/ci/high-risk-paths.ts`, and adds the `high-risk` label when any file is on the list or removes it once none is.
 A renamed file counts under both names.
-The label sends review attention to the surfaces with the widest blast radius: `app/api/`, `lib/server/`, `lib/rate-limit/rate-limit.ts`, `lib/redis/redis.ts`, `lib/env.ts` and the other secret and env handling, `.github/workflows/`, `next.config.ts` and `vercel.json`, the dependency manifests, and the ask prompt and its guards (`lib/ask/`).
+The label sends review attention to the surfaces with the widest blast radius: `app/api/`, `lib/server/`, `lib/rate-limit/rate-limit.ts`, `lib/redis/redis.ts`, `lib/env.ts` and the other secret and env handling, `.github/workflows/`, `next.config.ts` and `vercel.json`, the dependency manifests, and the ask prompt and its guards (`features/ask/server/`, `features/ask/wire/`).
 The full list is `HIGH_RISK_PREFIXES` and `HIGH_RISK_FILES` in `scripts/ci/high-risk-paths.ts`.
 The label limits no PR size and blocks no merge, and it is not in `ci-gate`.
 
@@ -380,7 +380,7 @@ gh run watch                                         # follow the run
 | Client error in prod       | it was POSTed to `/api/log` (`err:{release}:{date}:{fingerprint}`, 7-day TTL; repeats of one fingerprint only bump `errn:{release}:{date}:{fingerprint}`) by `error-bridge.client.ts`  |
 | Contact message stuck      | `contact:outbox` holds ids waiting for the `/api/contact-retry` cron (04:00 and 16:00 UTC); a 202 `queued` response put it there |
 | A gated job skipped on a PR | `detect-changes` found no path in its list; read `scripts/ci/detect-changes-paths.ts` |
-| `ask:eval` red in CI       | the gate failure code printed by the run (`lib/eval/ask-grading.ts`); the artifact `ask-eval-result` holds every graded item |
+| `ask:eval` red in CI       | the gate failure code printed by the run (`evals/ask/ask-grading.ts`); the artifact `ask-eval-result` holds every graded item |
 
 `UI_PATHS` and `APP_PATHS` in `scripts/ci/detect-changes-paths.ts` hold the current CI path filters.
 Every git-tracked root, `scripts/` and `.github/actions/` file must be in `AI_PATHS`, `APP_PATHS`, `UI_PATHS` or `IGNORED_PATHS`, or `check:detect-changes-paths` fails.

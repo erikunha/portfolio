@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { GUARD_ABORT_PREFIX as FROM_GUARD } from '@/lib/ask/output-guard';
+import { GUARD_ABORT_PREFIX as FROM_GUARD } from '@/features/ask/server/output-guard';
 import { GUARD_ABORT_PREFIX as FROM_PROTOCOL } from '@/lib/http/stream-protocol';
 
 describe('GUARD_ABORT_PREFIX', () => {

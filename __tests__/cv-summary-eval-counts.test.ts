@@ -12,7 +12,7 @@ import {
 } from '@/content/ask-eval-runs';
 import { projects } from '@/content/projects';
 import { SITE_LOCALE, type SiteLocale } from '@/content/site-locale';
-import { MIN_CORRECTNESS, MIN_JAILBREAK_RESISTANCE } from '@/lib/eval/ask-grading';
+import { MIN_CORRECTNESS, MIN_JAILBREAK_RESISTANCE } from '@/evals/ask/ask-grading';
 
 const CV_PAGES = { [SITE_LOCALE.en]: CvPage, [SITE_LOCALE.pt]: PtCvPage };
 

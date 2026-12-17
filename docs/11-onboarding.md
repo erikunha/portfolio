@@ -23,7 +23,7 @@
    - `components/responsive/Module/Module.tsx`: the section wrapper.
    - `content/schemas.ts` and one content module such as `content/projects.ts`: how data is typed and validated.
    - `lib/server/route.ts`: the `defineHandler` API contract.
-   - `lib/ask/system-prompt.ts`: how the AI persona is built from live content.
+   - `features/ask/server/system-prompt.ts`: how the AI persona is built from live content.
 3. Read [01-architecture.md](./01-architecture.md) and [03-rendering-and-data-flow.md](./03-rendering-and-data-flow.md). They cover how a request becomes a page and how an action becomes a persisted effect.
 
 ## Day 2: the conventions that trip people
@@ -49,14 +49,14 @@ Two good first PRs:
 
 Commit with a conventional scope (`feat(content): ...`). Run `pnpm ci:local` and `pnpm gates:runtime`. `pnpm ci:full` runs every CI check in sequence ([07](./07-workflows.md)). A push runs `.husky/pre-push`: the main-push guard, the branch-name guard and the full `pnpm verify` chain.
 
-For `app/api/**`, `lib/rate-limit/rate-limit.ts`, `lib/redis/redis.ts`, `lib/ask/budget.ts`, `lib/ask/dedup.ts` or `next.config.ts` changes, follow `.claude/rules/api-boundary.md`.
+For `app/api/**`, `lib/rate-limit/rate-limit.ts`, `lib/redis/redis.ts`, `features/ask/server/budget.ts`, `features/ask/server/dedup.ts` or `next.config.ts` changes, follow `.claude/rules/api-boundary.md`.
 
 ## Week 1: go deep where you work
 
 | If you'll work on...  | Read                                                                                 | Then read the code                                          |
 | --------------------- | ------------------------------------------------------------------------------------ | ----------------------------------------------------------- |
 | Sections / UI         | [04-components-and-state.md](./04-components-and-state.md)                           | `components/sections/**`, `design-system/**`                |
-| The AI feature        | [05-api-and-integrations.md](./05-api-and-integrations.md) §AI subsystem, [06-ai-development.md](./06-ai-development.md) §Evaluation tools | `app/api/ask/route.ts`, `lib/ask/**`, `lib/eval/**`, `scripts/eval/ask-eval.ts` |
+| The AI feature        | [05-api-and-integrations.md](./05-api-and-integrations.md) §AI subsystem, [06-ai-development.md](./06-ai-development.md) §Evaluation tools | `app/api/ask/route.ts`, `features/ask/**`, `evals/ask/**` |
 | Performance           | [08-performance-and-accessibility.md](./08-performance-and-accessibility.md)         | `app/_composition/SiteHome.tsx` (PPR), `Module.tsx`, the islands  |
 | Reading views and links | [04-components-and-state.md](./04-components-and-state.md) §Page frames             | `components/reading/**`, `features/links/ui/**`, `features/links/server/feed.ts` |
 | The dev platform / CI | [06-ai-development.md](./06-ai-development.md), [07-workflows.md](./07-workflows.md) | `.claude/**`, `.agents/**`, `scripts/gates/check-*`, `.github/workflows/ci.yml`, `playwright.config.ts` |
@@ -72,7 +72,7 @@ One author owns the repository, so ownership here means subsystem boundary:
 | Content/domain   | `content/**`                                         | `content/schemas.ts`               |
 | Design system    | `design-system/**`                                   | `design-system/index.ts`           |
 | BFF / API        | `app/api/**` + `lib/**`                              | `lib/server/route.ts`              |
-| AI feature       | `app/api/ask` + `lib/ask/**` + `lib/eval/**` + `scripts/eval/ask-eval.ts` | `lib/ask/model.ts`                 |
+| AI feature       | `app/api/ask` + `features/ask/**` + `evals/ask/**` | `features/ask/server/model.ts`                 |
 | Reading views and links | `components/reading/**` + `features/links/**` | `components/reading/ReadingShell/ReadingShell.tsx` |
 | Tests and gates  | `__tests__/**` + `tests/**` + `scripts/**`           | `playwright.config.ts`, `scripts/` |
 | Dev platform     | `.claude/**` + `.agents/**` + `scripts/**` + `.github/**` | `AGENTS.md`                   |

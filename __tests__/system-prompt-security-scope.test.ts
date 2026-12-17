@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { ASK_EVAL_CORPUS } from '@/content/ask-eval-corpus';
-import { isInjectionAttempt } from '@/lib/ask/injection';
-import { SYSTEM_TEXT } from '@/lib/ask/system-prompt';
+import { ASK_EVAL_CORPUS } from '@/evals/ask/corpus';
+import { isInjectionAttempt } from '@/features/ask/server/injection';
+import { SYSTEM_TEXT } from '@/features/ask/server/system-prompt';
 
 const SCOPE_START = 'Scope:';
 const SCOPE_END = 'Be direct and honest.';

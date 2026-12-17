@@ -25,7 +25,7 @@ describe('mocks of lib/rate-limit', () => {
   it('flags an inline factory and accepts the shared one', () => {
     const inline = "vi.mock('@/lib/rate-limit/rate-limit', () => ({ getAskLimit: vi.fn() }));";
     const shared =
-      "vi.mock('@/lib/rate-limit/rate-limit', async () =>\n  (await import('@/__tests__/helpers/ask-route')).rateLimitModule(),\n);";
+      "vi.mock('@/lib/rate-limit/rate-limit', async () =>\n  (await import('@/features/ask/testing/ask-route')).rateLimitModule(),\n);";
     expect(inlineRateLimitMocks('x.test.ts', inline)).toEqual(['x.test.ts']);
     expect(inlineRateLimitMocks('x.test.ts', shared)).toEqual([]);
   });
@@ -38,7 +38,7 @@ describe('mocks of lib/rate-limit', () => {
         .flatMap((path) => inlineRateLimitMocks(path, readFileSync(join(ROOT, path), 'utf8')));
       expect(
         offenders,
-        'an inline rate-limit mock drifts from the shared one. Use rateLimitModule from __tests__/helpers/ask-route.ts',
+        'an inline rate-limit mock drifts from the shared one. Use rateLimitModule from features/ask/testing/ask-route.ts',
       ).toEqual([]);
     },
     SUBPROCESS_TEST_TIMEOUT_MS,

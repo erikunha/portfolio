@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 
 const LAZY_BARRELS = {
   ContactForm: () => import('@/features/contact/ui/ContactForm'),
-  InteractiveShell: () => import('@/components/client/InteractiveShell'),
+  InteractiveShell: () => import('@/features/ask/ui/InteractiveShell'),
   MatrixRain: () => import('@/components/responsive/MatrixRain'),
 } as const;
 

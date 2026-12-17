@@ -35,7 +35,7 @@ If a request conflicts with a budget or gate, say so before complying.
 | `pnpm lhci` / `pnpm lhci:mobile`         | Lighthouse CI locally, desktop / mobile                                                       |
 | `pnpm check:doc-drift`                   | Marked `ARCHITECTURE.md` paths exist, and every `pnpm` script a doc names is in `package.json` |
 | `pnpm decisions:index` / `pnpm check:decisions-index` | Regenerates `DECISIONS.md` (at most 60 KB) from `docs/decisions/YYYY-MM.md` and `docs/adr/`; the check fails on a missing entry, a stale anchor, an ADR link to no entry or a stale index |
-| `pnpm check:shell-dom-writes`            | No imperative DOM write in `components/client/InteractiveShell/` outside the placeholder typewriter |
+| `pnpm check:shell-dom-writes`            | No imperative DOM write in `features/ask/ui/InteractiveShell/` outside the placeholder typewriter |
 | `pnpm check:css-ownership`               | Every `.hero-*` selector rule lives in `app/css/components-hero.css`; hero `@keyframes` may stay elsewhere |
 | `pnpm check:ratchet`                     | The counts in `scripts/gates/ratchet.json` (boundary edges, gates without a seeded violation, test comments, and the Biome counts of unnamed numbers, function limits and `void` promises in production code) may only fall; a count that fell must be lowered there |
 | `pnpm check:comments`                    | No comment in production code, scripts or configs except a machine directive (`biome-ignore`, `behavioral-test-allow`, `@ts-*`, shebang, triple-slash); test comments are a ratchet count |
@@ -78,7 +78,7 @@ If a request conflicts with a budget or gate, say so before complying.
 - Next.js 16 App Router, React 19, TypeScript strict, Biome, pnpm. Node `^22.22.2 || ^24.15.0 || >=26.0.0` (`.nvmrc` pins the version to develop on), pnpm 10 or newer.
 - CSS: Tailwind v4 with tokens as custom properties in `app/css/theme.css`. No Style Dictionary, CSS modules, CSS-in-JS, or PostCSS plugin besides `@tailwindcss/postcss`.
 - Vercel (Fluid Compute, Node runtime), Upstash Redis (rate limit, KV log), Resend (contact mail).
-- `/api/ask`: AI SDK v7 (`streamText`) through the Vercel AI Gateway, model `anthropic/claude-haiku-5.5` from `lib/ask/model.ts` with thinking disabled and no sampling parameters, ephemeral prompt cache via `providerOptions.anthropic.cacheControl` on the system `instructions`.
+- `/api/ask`: AI SDK v7 (`streamText`) through the Vercel AI Gateway, model `anthropic/claude-haiku-5.5` from `features/ask/server/model.ts` with thinking disabled and no sampling parameters, ephemeral prompt cache via `providerOptions.anthropic.cacheControl` on the system `instructions`.
   Needs `AI_GATEWAY_API_KEY` (OIDC on Vercel).
 - Tests: Vitest (a `unit-dom` project on jsdom for `*.test.tsx` and `*.dom.test.ts`, a `policy` project for `__tests__/meta`, `__tests__/ci` and `scripts/__tests__`, a `unit-node` project for the rest), Playwright (chromium, chromium-mobile, webkit-desktop, webkit-mobile, and their four `-components` projects, all gated in CI; the visual spec runs on chromium and chromium-mobile and also uploads to Argos), axe-core, Lighthouse CI, Stryker (weekly).
 - Packages: pnpm only, never npm or yarn.

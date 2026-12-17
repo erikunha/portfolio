@@ -31,7 +31,7 @@ vi.mock('@/lib/redis/redis', () => ({
 vi.mock('@/lib/server/client-ip', () => ({ getClientIp: vi.fn(() => '203.0.113.7') }));
 vi.mock('@/lib/server/ip-hash', () => ({ hashIp: vi.fn(async () => 'hashed-ip') }));
 vi.mock('@/lib/rate-limit/rate-limit', async () =>
-  (await import('@/__tests__/helpers/ask-route')).rateLimitModule({
+  (await import('@/features/ask/testing/ask-route')).rateLimitModule({
     getVitalsLimit: vi.fn(allow),
     getVitalsIpDailyLimit: vi.fn(allow),
     getVitalsDailyLimit: vi.fn(allow),

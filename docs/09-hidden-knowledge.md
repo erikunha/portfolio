@@ -30,7 +30,7 @@
   The wire protocol uses a NUL-prefixed `\x00ERR:` sentinel (`lib/http/stream-protocol.ts`) to carry mid-stream errors inside the text channel.
   The AI SDK does not throw on a provider failure: `onError` fires and `textStream` ends empty, so the route turns that into the sentinel itself.
   A stream the provider reports as `finishReason: 'interrupted'` (it ended without a completion signal) is treated the same way: the partial answer is kept, the sentinel follows, and the run is logged `errored`.
-- **The AI persona imports shared content.** `lib/ask/system-prompt.ts` composes the system prompt from the _live_ `content/*` modules, and `PROMPT_VERSION` is a content hash of the prompt bytes. Change the content, the persona changes, and the prompt fingerprint changes.
+- **The AI persona imports shared content.** `features/ask/server/system-prompt.ts` composes the system prompt from the _live_ `content/*` modules, and `PROMPT_VERSION` is a content hash of the prompt bytes. Change the content, the persona changes, and the prompt fingerprint changes.
 - **The ask-eval corpus pulls ground truth from live content**, and includes expectations tied to those values. Run the eval after changing grounded claims; shared imports do not guarantee every narrative statement agrees.
 - **The guitar EQ strip reads its values from `EqSpectrumSchema`, not from the markup.** The curve, the bars, the axis positions and the accessible name all follow from the bands in `content/guitar-rig.ts`. The DAW mixer schema requires the master channel last.
 - **Failure behavior depends on the operation.** Rate limits and dedup fail open; logging failures are quiet.
@@ -39,7 +39,7 @@
 - **The spend budget fails closed.** A Redis error during reservation rejects the request. If `/api/ask` cannot resolve token usage, it keeps the reservation.
 - **`ASK_ENABLED` and `LANGFUSE_ENABLED` both turn on only for `true`.** `/api/ask` serves for `true` (trimmed, any case) or an unset value and answers 503 for every other value, with one warning for an unknown one; [10](./10-findings-and-debt.md#the-kill-switch-accepts-one-on-value) lists the values. Telemetry stays inert unless `LANGFUSE_ENABLED` is exactly `'true'`.
 - **`next-env.d.ts` flips on a local prod build** (dev path ↔ prod path). Inspect that diff before deciding whether it belongs in the change.
-- **The MCP `ask_erik` tool limits and de-duplicates per caller.** It runs the `/api/ask` pipeline in-process (`askOnce` in `lib/ask/ask-once.ts`) with a synthetic `Request` and copies `x-forwarded-for` and `x-real-ip` from the MCP request (`ctx.http.req`), so `getClientIp` (`lib/server/client-ip.ts`) sees the caller.
+- **The MCP `ask_erik` tool limits and de-duplicates per caller.** It runs the `/api/ask` pipeline in-process (`askOnce` in `features/ask/server/ask-once.ts`) with a synthetic `Request` and copies `x-forwarded-for` and `x-real-ip` from the MCP request (`ctx.http.req`), so `getClientIp` (`lib/server/client-ip.ts`) sees the caller.
   A request the transport delivers without those headers (an in-memory transport) falls back to `'unknown'` and shares one hashed rate-limit bucket by design.
   Failures set `isError`; the result carries the request id in `_meta.requestId` and in a second text block, for `/api/log/forget`.
 - **There is no root `app/layout.tsx`.** The site has two root layouts, `app/(en)/layout.tsx` and `app/(pt)/layout.tsx`, each setting `<html lang>` and rendering `RootShell`.
@@ -48,7 +48,7 @@
 - **Static routes declare `ensureStatic = 'navigation'`.** The export makes Next fail the build if the route reads `connection()`, `cookies()`, `headers()` or uncached data. `__tests__/meta/ensure-static-routes.test.ts` holds the list of routes.
 - **No section reads the user agent.** Layout differences are CSS. The DAW mixer ships both variants ([10](./10-findings-and-debt.md#the-mixer-ships-both-variants-to-every-visitor)). The Measured reads are `use cache` components ([10](./10-findings-and-debt.md#the-measured-blocks-can-be-a-day-old)).
 - **Motion starts on.** A first visit has `body[data-motion="full"]` even when the operating system asks for reduced motion; only a stored `erik.motion = off` starts it off.
-- **The ask log stores redacted text.** `lib/ask/interaction-log.ts` runs `redactPii` (emails and phone numbers) over the question and answer, cuts them to 500 and 1000 characters, and keeps the row 90 days; `/api/log/forget` deletes it, and every row of its conversation, by any one request id.
+- **The ask log stores redacted text.** `features/ask/server/interaction-log.ts` runs `redactPii` (emails and phone numbers) over the question and answer, cuts them to 500 and 1000 characters, and keeps the row 90 days; `/api/log/forget` deletes it, and every row of its conversation, by any one request id.
 - **`/api/log/forget` never returns a deleted count** and answers a known and an unknown id with the same body, so the endpoint cannot confirm an id. `/api/log` stores no IP.
 
 ## Naming map (decode the filesystem)
@@ -78,10 +78,10 @@
 | a section's copy           | `content/<section>.ts`                                    |
 | the API contract           | `lib/server/route.ts` (`defineHandler`)                   |
 | rate limits                | `lib/rate-limit/rate-limit.ts` (the Redis client is `lib/redis/redis.ts`)  |
-| spend budget, dedup lock   | `lib/ask/budget.ts`, `lib/ask/dedup.ts`                   |
-| the AI system prompt       | `lib/ask/system-prompt.ts` (facts in `content/ask-facts.ts`) |
-| the ask request pipeline   | `lib/ask/preflight.ts` then `lib/ask/stream.ts`           |
-| the AI evals               | `scripts/eval/ask-eval.ts`, `lib/eval/`, `content/ask-eval-*.ts` |
+| spend budget, dedup lock   | `features/ask/server/budget.ts`, `features/ask/server/dedup.ts`                   |
+| the AI system prompt       | `features/ask/server/system-prompt.ts` (facts in `content/ask-facts.ts`) |
+| the ask request pipeline   | `features/ask/server/preflight.ts` then `features/ask/server/stream.ts`           |
+| the AI evals               | `evals/ask/` |
 | MCP tools                  | `lib/agent/mcp-tools.ts` (route in `app/api/mcp/route.ts`) |
 | the section order and ids  | `content/section-registry.ts`                             |
 | locale helpers and paths   | `content/site-locale.ts`                                  |

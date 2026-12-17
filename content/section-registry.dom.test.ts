@@ -1,14 +1,14 @@
 import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it, vi } from 'vitest';
+import { AiMetricsSection } from '@/app/_composition/AiMetricsSection';
+import { ShellSection } from '@/app/_composition/ShellSection';
 import { About } from '@/components/sections/About';
-import { AiMetricsSection } from '@/components/sections/AiMetricsSection';
 import { GitLogSection } from '@/components/sections/GitLogSection';
 import { GuitarSection } from '@/components/sections/GuitarSection';
 import { Hero } from '@/components/sections/Hero';
 import { HottestTakesSection } from '@/components/sections/HottestTakesSection';
 import { ProjectsSection } from '@/components/sections/ProjectsSection';
-import { ShellSection } from '@/components/sections/ShellSection';
 import { ContactSection } from '@/features/contact/ui/ContactSection';
 import { dockKeyForSection, HOME_SECTION_ID, NAVIGATION } from './navigation';
 import { createNavigationSchema, SectionRegistrySchema } from './schemas';
@@ -27,7 +27,7 @@ vi.mock('@/lib/measured/lighthouse-scores', () => {
   return { getScores: async () => scores, LIGHTHOUSE_FALLBACK: scores, LIGHTHOUSE_TTL_S: 90_000 };
 });
 vi.mock('@/features/contact/ui/ContactForm', () => ({ ContactFormLazy: () => null }));
-vi.mock('@/components/client/InteractiveShell', () => ({ InteractiveShellLazy: () => null }));
+vi.mock('@/features/ask/ui/InteractiveShell', () => ({ InteractiveShellLazy: () => null }));
 
 describe('section registry', () => {
   it('contains the nine destinations in rail and position-meter order', () => {
