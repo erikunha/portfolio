@@ -1,39 +1,41 @@
-import { readdirSync, readFileSync } from 'node:fs';
+import { readFileSync } from 'node:fs';
 import path from 'node:path';
+import { findUnimportedStylesheets, importsOf, STYLESHEET_ENTRIES } from '@/scripts/lib/css-files';
 
-const CSS_DIR = path.resolve(__dirname, '../../app/css');
-const GLOBALS_CSS = path.resolve(__dirname, '../../app/globals.css');
-const HOME_CSS = path.join(CSS_DIR, 'home.css');
-const PARTIAL = /^components-.+\.css$/;
-const PARTIAL_IMPORT = /@import\s+"\.\/css\/(components-[^"]+\.css)";/g;
-const HOME_PARTIAL_IMPORT = /@import\s+"\.\/(components-[^"]+\.css)";/g;
+const ROOT = path.resolve(__dirname, '../..');
+const CSS_DIR = path.join(ROOT, 'app/css');
+const GLOBALS_CSS = path.join(ROOT, 'app/globals.css');
 const BASE_CSS = 'base.css';
 
-export function componentsCssFiles(): string[] {
-  // behavioral-test-allow: reads the shipped stylesheet entrypoint; jsdom cannot evaluate CSS cascade order
-  const globals = readFileSync(GLOBALS_CSS, 'utf-8');
-  // behavioral-test-allow: reads the home stylesheet entrypoint, which the home route loads after app/globals.css
-  const home = readFileSync(HOME_CSS, 'utf-8');
-  const imported = [
-    ...Array.from(globals.matchAll(PARTIAL_IMPORT), (m) => m[1] ?? ''),
-    ...Array.from(home.matchAll(HOME_PARTIAL_IMPORT), (m) => m[1] ?? ''),
-  ];
-  const onDisk = readdirSync(CSS_DIR).filter((f) => PARTIAL.test(f));
-  const unimported = onDisk.filter((f) => !imported.includes(f));
+const NOT_COMPONENTS = new Set([
+  'app/css/theme.css',
+  'app/css/base.css',
+  'app/css/crt.css',
+  'app/css/animations.css',
+  'app/css/print.css',
+  'app/css/forced-colors.css',
+]);
+const DESIGN_SYSTEM_PREFIX = 'design-system/';
+
+export function componentsCssFiles(root: string = ROOT): string[] {
+  const imported = STYLESHEET_ENTRIES.flatMap((entry) => importsOf(root, entry)).filter(
+    (file) => !NOT_COMPONENTS.has(file) && !file.startsWith(DESIGN_SYSTEM_PREFIX),
+  );
+  const unimported = findUnimportedStylesheets(root);
   if (unimported.length > 0) {
     throw new Error(
-      `neither app/globals.css nor app/css/home.css imports these app/css partials: ${unimported.join(', ')}. ` +
-        'An unimported partial is never shipped, so a stylesheet assertion that reads it ' +
+      `neither app/globals.css nor app/css/home.css imports these stylesheets: ${unimported.join(', ')}. ` +
+        'An unimported stylesheet is never shipped, so a stylesheet assertion that reads it ' +
         'would pass against CSS the browser never loads.',
     );
   }
   return imported;
 }
 
-export function readComponentsCssRaw(): string {
+export function readComponentsCssRaw(root: string = ROOT): string {
   // behavioral-test-allow: reads the shipped stylesheet partials; jsdom cannot evaluate CSS cascade/media-query resolution
-  return componentsCssFiles()
-    .map((f) => readFileSync(path.join(CSS_DIR, f), 'utf-8'))
+  return componentsCssFiles(root)
+    .map((f) => readFileSync(path.join(root, f), 'utf-8'))
     .join('\n');
 }
 

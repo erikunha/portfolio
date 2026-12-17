@@ -1,30 +1,33 @@
-import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
+import { importsOf } from '@/scripts/lib/css-files';
 
-const CSS_DIR = path.resolve(__dirname, '../app/css');
-const GLOBALS_CSS = path.resolve(__dirname, '../app/globals.css');
-const HOME_CSS = path.join(CSS_DIR, 'home.css');
+const ROOT = path.resolve(__dirname, '..');
+const GLOBALS_CSS = 'app/globals.css';
+const HOME_CSS = 'app/css/home.css';
 const FORCED_COLORS = 'forced-colors.css';
-const GLOBALS_IMPORT = /@import\s+"\.\/css\/([^"]+\.css)";/g;
-const HOME_IMPORT = /@import\s+"\.\/([^"]+\.css)";/g;
+const IN_APP_CSS = 'app/css/';
+const DESIGN_SYSTEM_PREFIX = 'design-system/';
+const NON_PARTIALS = new Set(['theme', 'base', 'animations', 'print', 'forced-colors', 'crt']);
 
-function imports(file: string, pattern: RegExp): string[] {
-  // behavioral-test-allow: reads the shipped stylesheet entrypoints; jsdom cannot evaluate CSS cascade order
-  return Array.from(readFileSync(file, 'utf-8').matchAll(pattern), (m) => m[1] ?? '');
+function partials(entry: string): string[] {
+  return importsOf(ROOT, entry).filter((file) => {
+    if (file.startsWith(DESIGN_SYSTEM_PREFIX)) return false;
+    return !(file.startsWith(IN_APP_CSS) && NON_PARTIALS.has(path.basename(file, '.css')));
+  });
 }
 
 describe('home stylesheet entry', () => {
   it('ends app/globals.css with forced-colors.css, so the forced-colors overrides come after every other partial', () => {
     expect(
-      imports(GLOBALS_CSS, GLOBALS_IMPORT).at(-1),
+      path.basename(importsOf(ROOT, GLOBALS_CSS).at(-1) ?? ''),
       'app/globals.css must import forced-colors.css last',
     ).toBe(FORCED_COLORS);
   });
 
   it('ships each components partial from exactly one entry', () => {
-    const globals = imports(GLOBALS_CSS, GLOBALS_IMPORT).filter((f) => f.startsWith('components-'));
-    const home = imports(HOME_CSS, HOME_IMPORT).filter((f) => f.startsWith('components-'));
+    const globals = partials(GLOBALS_CSS);
+    const home = partials(HOME_CSS);
     expect(
       home.filter((f) => globals.includes(f)),
       'a partial imported by both app/globals.css and app/css/home.css ships twice on the home route and its second copy reorders the cascade there',

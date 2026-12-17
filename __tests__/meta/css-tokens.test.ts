@@ -1,6 +1,6 @@
-import { readdirSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
+import { readStylesheets } from '../helpers/stylesheets';
 
 // Why this gate exists. A custom property that is read but never defined
 // makes the whole declaration invalid, and CSS says nothing about it: the
@@ -20,8 +20,6 @@ import { describe, expect, it } from 'vitest';
 
 const REPO_ROOT = path.resolve(__dirname, '..', '..');
 
-const CSS_DIR = path.join(REPO_ROOT, 'app', 'css');
-
 const RUNTIME_SET = new Set([
   '--ctz-x',
   '--ctz-y',
@@ -40,19 +38,13 @@ const RUNTIME_SET = new Set([
   '--type-chars',
 ]);
 
+// A comment is not a declaration: a token named inside a comment is not
+// defined, and a token used inside a comment is not used.
 const stylesheets = (): { file: string; source: string }[] =>
-  readdirSync(CSS_DIR)
-    .filter((name) => name.endsWith('.css'))
-    .map((name) => ({
-      file: path.join(CSS_DIR, name),
-      source: readFileSync(path.join(CSS_DIR, name), 'utf-8'),
-    }))
-    // A comment is not a declaration: a token named inside a comment is not
-    // defined, and a token used inside a comment is not used.
-    .map(({ file, source }) => ({
-      file,
-      source: source.replace(/\/\*[\s\S]*?\*\//g, '').replace(/\/\/.*$/gm, ''),
-    }));
+  readStylesheets(REPO_ROOT).map(({ file, source }) => ({
+    file: path.join(REPO_ROOT, file),
+    source: source.replace(/\/\*[\s\S]*?\*\//g, '').replace(/\/\/.*$/gm, ''),
+  }));
 
 describe('meta: every custom property the stylesheet reads is defined', () => {
   it('resolves every var() to a token the stylesheet defines', () => {
