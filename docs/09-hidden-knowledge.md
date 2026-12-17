@@ -85,7 +85,7 @@
 | MCP tools                  | `lib/agent/mcp-tools.ts` (route in `app/api/mcp/route.ts`) |
 | the section order and ids  | `content/section-registry.ts`                             |
 | locale helpers and paths   | `content/site-locale.ts`                                  |
-| the YouTube feed           | `lib/links/feed.ts`                                       |
+| the YouTube feed           | `features/links/server/feed.ts`                           |
 | which CI jobs a change runs | `scripts/ci/detect-changes-paths.ts`                        |
 | CSP / security headers     | `next.config.ts` `headers()`                              |
 | design tokens              | `app/css/theme.css` (`@theme`)                            |

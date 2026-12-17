@@ -177,7 +177,7 @@ jobs:
           HEAD: ${{ github.event.pull_request.head.sha }}
         run: |
           changed=true
-          if git diff --quiet "$BASE...$HEAD" -- pnpm-lock.yaml stryker.config.mjs vitest.config.ts tests/mocks tests/global-tmpdir.ts lib/links/relative-time.ts lib/links/relative-time.test.ts scripts/gates/check-mutation-kills.ts scripts/gates/stryker-canary.config.mjs 2>/dev/null; then
+          if git diff --quiet "$BASE...$HEAD" -- pnpm-lock.yaml stryker.config.mjs vitest.config.ts tests/mocks tests/global-tmpdir.ts features/links/model/relative-time.ts features/links/model/relative-time.test.ts scripts/gates/check-mutation-kills.ts scripts/gates/stryker-canary.config.mjs 2>/dev/null; then
             changed=false
           fi
           echo "changed=${changed}" >> "$GITHUB_OUTPUT"

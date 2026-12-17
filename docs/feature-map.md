@@ -51,8 +51,7 @@ The links pages in English and Portuguese.
 | --- |
 | `app/(en)/links/` |
 | `app/(pt)/links/` |
-| `components/links/` |
-| `lib/links/` |
+| `features/links/` |
 
 ## reading
 

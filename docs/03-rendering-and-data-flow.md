@@ -123,7 +123,7 @@ Next then fails the build if the route reads `connection()`, `cookies()`, `heade
 `__tests__/meta/ensure-static-routes.test.ts` lists the guarded files.
 
 The terminal home is fully prerendered.
-Separately, `lib/links/feed.ts` uses `use cache` and `cacheLife` for the YouTube feed: stale after 900 seconds, revalidate after 3,600 seconds, expire after 86,400 seconds.
+Separately, `features/links/server/feed.ts` uses `use cache` and `cacheLife` for the YouTube feed: stale after 900 seconds, revalidate after 3,600 seconds, expire after 86,400 seconds.
 Without `YOUTUBE_API_KEY` the loader reads the RSS feed's newest 15 uploads and drops Shorts by their `/shorts/` URL.
 With the key it pages the channel uploads playlist (up to four pages of 50) until six regular videos are collected (the featured video and the five history rows), dropping Shorts by URL and by a duration of 180 seconds or less, and keeps the first six regular videos; when the API cannot be read the loader falls back to the RSS feed, where the key still applies the duration filter.
 `LinksPage` awaits that feed and falls back to `EMPTY_FEED` on failure.
