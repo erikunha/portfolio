@@ -2,41 +2,20 @@ import type { NextRequest } from 'next/server';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { askErrors } from '@/content/ask-errors';
 import { askRequest } from '@/features/ask/testing/ask-route';
+import type { FakeRedis } from '@/tests/support/fake-redis';
 
 const limit = vi.fn(async () => ({ success: true }));
 
-vi.mock('ai', () => ({ streamText: vi.fn() }));
-vi.mock('@/lib/server/client-ip', async () =>
-  (await import('@/features/ask/testing/ask-route')).clientIpModule(),
+vi.mock('@/lib/redis/redis', async () =>
+  (await import('@/tests/support/fake-redis')).fakeRedisModule(),
 );
 vi.mock('@/lib/rate-limit/rate-limit', async () =>
   (await import('@/features/ask/testing/ask-route')).rateLimitModule({
     getAskLimit: vi.fn(() => ({ limit })),
   }),
 );
-vi.mock('@/features/ask/server/budget', async () =>
-  (await import('@/features/ask/testing/ask-route')).budgetModule({
-    reserveBudget: vi.fn(async () => ({
-      allowed: false,
-      reason: 'month',
-      reserved: 0,
-      pct: 100,
-      budgetKey: 'k',
-    })),
-  }),
-);
-vi.mock('@/features/ask/server/dedup', async () =>
-  (await import('@/features/ask/testing/ask-route')).dedupModule(),
-);
-vi.mock('@/features/ask/server/interaction-log', async () =>
-  (await import('@/features/ask/testing/ask-route')).askLogModule(),
-);
-vi.mock('@/lib/server/ip-hash', async () =>
-  (await import('@/features/ask/testing/ask-route')).ipHashModule(),
-);
-vi.mock('@/lib/log/log', async () =>
-  (await import('@/features/ask/testing/ask-route')).logModule(),
-);
+
+let redis: FakeRedis;
 
 function ask(body: unknown, locale?: string): NextRequest {
   return askRequest(body, { headers: locale ? { 'x-site-locale': locale } : {} });
@@ -49,11 +28,21 @@ async function errorOf(response: Response): Promise<string> {
 describe.each(['en', 'pt'] as const)('ask route errors in %s', (locale) => {
   const copy = askErrors[locale];
 
-  beforeEach(() => {
+  beforeEach(async () => {
     vi.resetModules();
     limit.mockResolvedValue({ success: true });
+    const { log } = await import('@/lib/log/log');
+    for (const level of ['info', 'warn', 'error'] as const) {
+      vi.spyOn(log, level).mockImplementation(() => undefined);
+    }
+    redis = (await import('@/lib/redis/redis')).getRedis() as unknown as FakeRedis;
+    redis.recover();
+    await redis.flushall();
   });
-  afterEach(() => vi.unstubAllEnvs());
+  afterEach(() => {
+    vi.restoreAllMocks();
+    vi.unstubAllEnvs();
+  });
 
   it('answers the kill switch in the page language before reading the body', async () => {
     vi.stubEnv('ASK_ENABLED', 'off');
@@ -86,6 +75,12 @@ describe.each(['en', 'pt'] as const)('ask route errors in %s', (locale) => {
   });
 
   it('answers an exhausted budget in the page language', async () => {
+    const { MONTHLY_BUDGET_USD } = await import('@/features/ask/server/budget');
+    const { ASK_BUDGET_UNITS_PER_USD } = await import('@/features/ask/server/usage');
+    await redis.set(
+      `ask:spend:${new Date().toISOString().slice(0, 7)}`,
+      MONTHLY_BUDGET_USD * ASK_BUDGET_UNITS_PER_USD,
+    );
     const { POST } = await import('@/app/api/ask/route');
     const response = await POST(ask({ question: 'what stack?', locale }, locale));
     expect(response.status).toBe(503);

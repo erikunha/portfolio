@@ -1,68 +1,61 @@
+import type { MockLanguageModelV4 } from 'ai/test';
 import type { NextRequest } from 'next/server';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { streamTextResult } from '@/__tests__/helpers/modules';
+import { afterEach, beforeEach, describe, expect, it, type MockInstance, vi } from 'vitest';
+import { finishWith, streamingModel, textChunks } from '@/features/ask/testing/ask-model';
 import { askRequest } from '@/features/ask/testing/ask-route';
+import type { FakeRedis } from '@/tests/support/fake-redis';
 
-const mockStreamText = vi.fn();
 const rateLimitMock = vi.fn(async () => ({ success: true }));
-const reserveBudgetMock = vi.fn(async () => ({
-  allowed: true,
-  reserved: 1512,
-  pct: 0,
-  budgetKey: 'ask:tokens:test',
-}));
-const persistMock = vi.fn(async () => undefined);
+const upstream = vi.hoisted(() => ({ current: undefined as unknown as MockLanguageModelV4 }));
 
-vi.mock('ai', () => ({
-  streamText: mockStreamText,
-}));
-
-vi.mock('@/lib/server/client-ip', async () =>
-  (await import('@/features/ask/testing/ask-route')).clientIpModule(),
+vi.mock('@/features/ask/server/model', async () => {
+  const { MockLanguageModelV4: Model } = await import('ai/test');
+  return {
+    ASK_MODEL: new Model({ doStream: async (options) => upstream.current.doStream(options) }),
+  };
+});
+vi.mock('@/lib/redis/redis', async () =>
+  (await import('@/tests/support/fake-redis')).fakeRedisModule(),
 );
 vi.mock('@/lib/rate-limit/rate-limit', async () =>
   (await import('@/features/ask/testing/ask-route')).rateLimitModule({
     getAskLimit: vi.fn(() => ({ limit: rateLimitMock })),
   }),
 );
-vi.mock('@/features/ask/server/budget', async () =>
-  (await import('@/features/ask/testing/ask-route')).budgetModule({
-    reserveBudget: reserveBudgetMock,
-  }),
-);
-vi.mock('@/features/ask/server/dedup', async () =>
-  (await import('@/features/ask/testing/ask-route')).dedupModule(),
-);
-
-vi.mock('@/features/ask/server/interaction-log', async () =>
-  (await import('@/features/ask/testing/ask-route')).askLogModule(persistMock),
-);
-
-vi.mock('@/lib/server/ip-hash', async () =>
-  (await import('@/features/ask/testing/ask-route')).ipHashModule(),
-);
-
-vi.mock('@/lib/log/log', async () =>
-  (await import('@/features/ask/testing/ask-route')).logModule(),
-);
 
 function makeRequest(question = 'Who is Erik?'): NextRequest {
   return askRequest({ question });
 }
 
-beforeEach(() => {
+let redis: FakeRedis;
+let logs: { warn: MockInstance };
+
+beforeEach(async () => {
   vi.resetModules();
-  mockStreamText.mockReset();
   rateLimitMock.mockReset().mockResolvedValue({ success: true });
-  reserveBudgetMock
-    .mockReset()
-    .mockResolvedValue({ allowed: true, reserved: 1512, pct: 0, budgetKey: 'ask:tokens:test' });
-  persistMock.mockClear();
+  const { log } = await import('@/lib/log/log');
+  vi.spyOn(log, 'info').mockImplementation(() => undefined);
+  vi.spyOn(log, 'error').mockImplementation(() => undefined);
+  logs = { warn: vi.spyOn(log, 'warn').mockImplementation(() => undefined) };
+  redis = (await import('@/lib/redis/redis')).getRedis() as unknown as FakeRedis;
+  redis.recover();
+  await redis.flushall();
+  upstream.current = streamingModel([...textChunks('ok'), finishWith('stop')]);
 });
 
 afterEach(() => {
+  vi.restoreAllMocks();
   vi.unstubAllEnvs();
 });
+
+const monthKey = () => `ask:spend:${new Date().toISOString().slice(0, 7)}`;
+
+async function expectNothingSpent(res: Response): Promise<void> {
+  const day = new Date().toISOString().slice(0, 10);
+  expect(await redis.exists(monthKey())).toBe(0);
+  expect(upstream.current.doStreamCalls).toHaveLength(0);
+  expect(await redis.exists(`ask:log:${day}:${res.headers.get('X-Request-Id') ?? ''}`)).toBe(0);
+}
 
 const OFF_KEYWORDS = ['false', '0', 'off', 'no', 'disabled'];
 
@@ -76,9 +69,7 @@ describe('/api/ask kill switch: behavioral (PR 7, replaces source-grep)', () => 
       const body = (await res.json()) as { error: string };
       expect(body.error.toLowerCase()).toContain('email erikhenriquealvescunha@gmail.com');
       expect(rateLimitMock).not.toHaveBeenCalled();
-      expect(reserveBudgetMock).not.toHaveBeenCalled();
-      expect(mockStreamText).not.toHaveBeenCalled();
-      expect(persistMock).not.toHaveBeenCalled();
+      await expectNothingSpent(res);
     });
   }
 
@@ -104,13 +95,10 @@ describe('/api/ask kill switch: behavioral (PR 7, replaces source-grep)', () => 
 
   it("passes the request through when ASK_ENABLED='true'", async () => {
     vi.stubEnv('ASK_ENABLED', 'true');
-    mockStreamText.mockReturnValue(streamTextResult());
     const { POST } = await import('@/app/api/ask/route');
     const res = await POST(makeRequest());
     expect(res.status).toBe(200);
     expect(rateLimitMock).toHaveBeenCalledOnce();
-    expect(reserveBudgetMock).toHaveBeenCalledOnce();
-    expect(mockStreamText).toHaveBeenCalledOnce();
 
     const reader = res.body?.getReader();
     if (reader) {
@@ -119,11 +107,12 @@ describe('/api/ask kill switch: behavioral (PR 7, replaces source-grep)', () => 
         if (done) break;
       }
     }
+    expect(await redis.exists(monthKey())).toBe(1);
+    expect(upstream.current.doStreamCalls).toHaveLength(1);
   });
 
   it('also passes when ASK_ENABLED is unset (treated as on)', async () => {
     vi.stubEnv('ASK_ENABLED', '');
-    mockStreamText.mockReturnValue(streamTextResult());
     const { POST } = await import('@/app/api/ask/route');
     const res = await POST(makeRequest());
     expect(res.status).toBe(200);
@@ -138,17 +127,15 @@ describe('/api/ask kill switch: behavioral (PR 7, replaces source-grep)', () => 
   });
 
   it('rejects with 503 and one warning on a value that is neither on nor off', async () => {
-    const { log } = await import('@/lib/log/log');
     for (const value of ['maybe', 'flase', 'yes', 'enabled']) {
       vi.stubEnv('ASK_ENABLED', value);
-      vi.mocked(log.warn).mockClear();
+      logs.warn.mockClear();
       const { POST } = await import('@/app/api/ask/route');
       const res = await POST(makeRequest());
       expect(res.status).toBe(503);
-      expect(log.warn).toHaveBeenCalledTimes(1);
+      expect(logs.warn).toHaveBeenCalledTimes(1);
       expect(rateLimitMock).not.toHaveBeenCalled();
-      expect(reserveBudgetMock).not.toHaveBeenCalled();
-      expect(mockStreamText).not.toHaveBeenCalled();
+      await expectNothingSpent(res);
     }
   });
 });

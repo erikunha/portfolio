@@ -1,18 +1,26 @@
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { getAskMetrics } from '@/features/ask/server/metrics';
+import { ASK_EVAL_RESULT_KEY } from '@/features/ask/wire/result-key';
+import { sharedFakeRedis as redis } from '@/tests/support/fake-redis';
 
-const { mockGet } = vi.hoisted(() => ({ mockGet: vi.fn() }));
-vi.mock('@/lib/redis/redis', () => ({ getRedis: () => ({ get: mockGet }) }));
+vi.mock('@/lib/redis/redis', async () =>
+  (await import('@/tests/support/fake-redis')).fakeRedisModule(),
+);
+
+beforeEach(async () => {
+  redis.recover();
+  await redis.flushall();
+});
 
 afterEach(() => {
   vi.useRealTimers();
-  mockGet.mockReset();
+  vi.restoreAllMocks();
 });
 
 describe('getAskMetrics Redis deadline', () => {
   it('rejects within 3s so the section can show unavailable when Redis hangs', async () => {
     vi.useFakeTimers();
-    mockGet.mockReturnValue(new Promise(() => undefined));
+    vi.spyOn(redis, 'get').mockReturnValue(new Promise(() => undefined));
     const settled = vi.fn();
     const result = getAskMetrics().catch(settled);
 
@@ -26,7 +34,7 @@ describe('getAskMetrics Redis deadline', () => {
 
   it('keeps the last evaluation values when Redis responds before the deadline', async () => {
     vi.useFakeTimers();
-    mockGet.mockResolvedValue({
+    await redis.set(ASK_EVAL_RESULT_KEY, {
       ts: '2026-11-06T03:00:00Z',
       total: 10,
       answeredCount: 8,
@@ -42,7 +50,6 @@ describe('getAskMetrics Redis deadline', () => {
       costPerAnswer: 0.01,
       lastRun: '2026-11-06T03:00:00Z',
     });
-    expect(mockGet).toHaveBeenCalledWith('ask:eval:latest');
     expect(vi.getTimerCount()).toBe(0);
   });
 });

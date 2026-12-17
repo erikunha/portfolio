@@ -1,86 +1,99 @@
+import { MockLanguageModelV4 } from 'ai/test';
 import type { NextRequest } from 'next/server';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { ASK_RESERVED_INPUT_TOKENS } from '@/features/ask/server/input-reservation';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import {
+  ASK_RESERVED_INPUT_TOKENS,
+  askReservationCost,
+} from '@/features/ask/server/input-reservation';
+import { askBudgetCost } from '@/features/ask/server/usage';
+import { type StreamPart, textChunks } from '@/features/ask/testing/ask-model';
 import { askRequest } from '@/features/ask/testing/ask-route';
+import { ASK_MAX_OUTPUT_TOKENS } from '@/features/ask/wire/limits';
+import { sharedFakeRedis as redis } from '@/tests/support/fake-redis';
+import { type LogSpy, spyOnLog } from '@/tests/support/log';
 
-const mockStreamText = vi.fn();
-vi.mock('ai', () => ({ streamText: mockStreamText }));
+const upstream = vi.hoisted(() => ({ current: undefined as unknown as MockLanguageModelV4 }));
 
-const settleBudgetMock = vi.fn(async (..._args: unknown[]): Promise<void> => undefined);
-vi.mock('@/lib/redis/redis', () => ({ hasRedisCredentials: vi.fn(() => true) }));
-vi.mock('@/lib/server/client-ip', async () =>
-  (await import('@/features/ask/testing/ask-route')).clientIpModule(),
+vi.mock('@/features/ask/server/model', async () => {
+  const { MockLanguageModelV4: Model } = await import('ai/test');
+  return {
+    ASK_MODEL: new Model({ doStream: async (options) => upstream.current.doStream(options) }),
+  };
+});
+vi.mock('@/lib/redis/redis', async () =>
+  (await import('@/tests/support/fake-redis')).fakeRedisModule(),
 );
 vi.mock('@/lib/rate-limit/rate-limit', async () =>
   (await import('@/features/ask/testing/ask-route')).rateLimitModule(),
 );
-vi.mock('@/features/ask/server/budget', async () =>
-  (await import('@/features/ask/testing/ask-route')).budgetModule({
-    reserveBudget: vi.fn(async () => ({
-      allowed: true,
-      reserved: 2712,
-      pct: 0,
-      budgetKey: 'ask:tokens:test',
-      dailyKey: 'ask:tokens:day:test',
-    })),
-    settleBudget: settleBudgetMock,
-  }),
-);
-vi.mock('@/features/ask/server/dedup', async () =>
-  (await import('@/features/ask/testing/ask-route')).dedupModule(),
-);
 
-const persistMock = vi.fn(async (_interaction: { status: string; answer: string }) => undefined);
-vi.mock('@/features/ask/server/interaction-log', async () =>
-  (await import('@/features/ask/testing/ask-route')).askLogModule(persistMock),
-);
-
-const hashIpMock = vi.fn(async (_ip: string) => 'hashed-ip-test');
-vi.mock('@/lib/server/ip-hash', async () =>
-  (await import('@/features/ask/testing/ask-route')).ipHashModule(hashIpMock),
-);
-
-vi.mock('@/lib/log/log', async () =>
-  (await import('@/features/ask/testing/ask-route')).logModule(),
-);
+let logs: LogSpy;
+const signals: AbortSignal[] = [];
 
 function makeRequest(question = 'Who is Erik?'): NextRequest {
   return askRequest({ question });
 }
 
-function makeGatedResult() {
+function gatedModel(before: readonly StreamPart[], after: readonly StreamPart[]) {
   let release: () => void = () => undefined;
   const gate = new Promise<void>((resolve) => {
     release = resolve;
   });
-  const result = {
-    textStream: {
-      async *[Symbol.asyncIterator]() {
-        yield 'first chunk. ';
-        await gate;
-        yield 'second chunk.';
-      },
+  const model = new MockLanguageModelV4({
+    doStream: async ({ abortSignal }) => {
+      if (abortSignal) signals.push(abortSignal);
+      return {
+        stream: new ReadableStream<StreamPart>({
+          async start(controller) {
+            for (const chunk of before) controller.enqueue(chunk);
+            abortSignal?.addEventListener('abort', () => controller.error(abortSignal.reason));
+            await gate;
+            try {
+              for (const chunk of after) controller.enqueue(chunk);
+              controller.close();
+            } catch {
+              return;
+            }
+          },
+        }),
+      };
     },
-    usage: Promise.resolve({ inputTokens: 2000, outputTokens: 40, inputTokenDetails: {} }),
-    finishReason: Promise.resolve('stop'),
-  };
-  return { result, release };
+  });
+  return { model, release };
+}
+
+async function persistedInteraction(res: Response) {
+  const requestId = res.headers.get('X-Request-Id') ?? '';
+  const day = new Date().toISOString().slice(0, 10);
+  let record: { status: string; answer: string } | undefined;
+  await vi.waitFor(async () => {
+    record = (await redis.get(`ask:log:${day}:${requestId}`)) as typeof record;
+    expect(record).toBeTruthy();
+  });
+  return record as { status: string; answer: string };
+}
+
+async function monthSpend(): Promise<number> {
+  return Number(await redis.get(`ask:spend:${new Date().toISOString().slice(0, 7)}`));
 }
 
 describe('/api/ask client disconnect', () => {
-  beforeEach(() => {
+  beforeEach(async () => {
     vi.stubEnv('ASK_ENABLED', 'true');
-    vi.resetModules();
-    mockStreamText.mockReset();
-    settleBudgetMock.mockClear();
-    persistMock.mockClear();
-    hashIpMock.mockClear();
-    hashIpMock.mockImplementation(async () => 'hashed-ip-test');
+    redis.recover();
+    await redis.flushall();
+    signals.length = 0;
+    logs = spyOnLog();
+  });
+
+  afterEach(() => {
+    logs.restore();
+    vi.unstubAllEnvs();
   });
 
   it('settles the budget reservation and persists the log when the reader cancels mid-answer', async () => {
-    const { result, release } = makeGatedResult();
-    mockStreamText.mockReturnValueOnce(result);
+    const { model, release } = gatedModel(textChunks('first chunk. '), textChunks('second chunk.'));
+    upstream.current = model;
 
     const { POST } = await import('@/app/api/ask/route');
     const res = await POST(makeRequest());
@@ -91,51 +104,42 @@ describe('/api/ask client disconnect', () => {
     expect(new TextDecoder().decode(first?.value)).toContain('first chunk');
     await reader?.cancel();
     release();
-    await vi.waitFor(() => expect(persistMock).toHaveBeenCalledTimes(1));
+    const persisted = await persistedInteraction(res);
 
-    expect(settleBudgetMock).toHaveBeenCalledTimes(1);
-    expect(persistMock).toHaveBeenCalledTimes(1);
-    expect(persistMock.mock.calls[0]?.[0].status).toBe('aborted');
-    expect(persistMock.mock.calls[0]?.[0].answer).toContain('first chunk');
+    expect(persisted.status).toBe('aborted');
+    expect(persisted.answer).toContain('first chunk');
+    expect(
+      await monthSpend(),
+      'an abort with no usage report leaves the whole reservation on the budget until the key expires',
+    ).toBe(askReservationCost(ASK_MAX_OUTPUT_TOKENS));
   });
 
   it('keeps the input tokens and refunds the output reservation when the reader cancels before the first token', async () => {
-    let release: () => void = () => undefined;
-    const gate = new Promise<void>((resolve) => {
-      release = resolve;
-    });
-    mockStreamText.mockReturnValueOnce({
-      textStream: {
-        async *[Symbol.asyncIterator]() {
-          await gate;
-          yield 'never delivered';
-        },
-      },
-      usage: Promise.reject(new Error('aborted')),
-      finishReason: Promise.resolve('stop'),
-    });
+    const { model, release } = gatedModel([], textChunks('never delivered'));
+    upstream.current = model;
 
     const { POST } = await import('@/app/api/ask/route');
     const res = await POST(makeRequest());
     await res.body?.cancel();
     release();
-    await vi.waitFor(() => expect(settleBudgetMock).toHaveBeenCalled());
+    await persistedInteraction(res);
 
     expect(
-      settleBudgetMock,
+      await monthSpend(),
       'an abort before any token left the full worst-case reservation on the budget until the key expired',
-    ).toHaveBeenCalledWith({
-      reserved: 2712,
-      billedInputTokens: ASK_RESERVED_INPUT_TOKENS,
-      outputTokens: 0,
-      budgetKey: 'ask:tokens:test',
-      dailyKey: 'ask:tokens:day:test',
-    });
+    ).toBe(
+      askBudgetCost({
+        billedInputTokens: ASK_RESERVED_INPUT_TOKENS,
+        cacheReadTokens: 0,
+        cacheWriteTokens: 0,
+        outputTokens: 0,
+      }),
+    );
   });
 
   it('aborts the upstream model call when the reader cancels', async () => {
-    const { result, release } = makeGatedResult();
-    mockStreamText.mockReturnValueOnce(result);
+    const { model, release } = gatedModel(textChunks('first chunk. '), textChunks('second chunk.'));
+    upstream.current = model;
 
     const { POST } = await import('@/app/api/ask/route');
     const res = await POST(makeRequest());
@@ -144,9 +148,8 @@ describe('/api/ask client disconnect', () => {
     await reader?.cancel();
     release();
 
-    const callArgs = mockStreamText.mock.calls[0]?.[0] as { abortSignal: AbortSignal };
-    await vi.waitFor(() => expect(callArgs.abortSignal.aborted).toBe(true));
-    await vi.waitFor(() => expect(persistMock).toHaveBeenCalledTimes(1));
+    await vi.waitFor(() => expect(signals[0]?.aborted).toBe(true));
+    await persistedInteraction(res);
   });
 });
 
@@ -154,19 +157,37 @@ describe('/api/ask pseudonymisation outage', () => {
   beforeEach(() => {
     vi.stubEnv('ASK_ENABLED', 'true');
     vi.resetModules();
-    mockStreamText.mockReset();
+  });
+
+  afterEach(() => {
+    vi.restoreAllMocks();
+    vi.unstubAllEnvs();
   });
 
   it('keeps answering when the IP hash cannot be derived instead of throwing a 500', async () => {
-    hashIpMock.mockRejectedValueOnce(new Error('DEPLOY_SALT auto-resolution failed'));
-    const { result } = makeGatedResult();
-    mockStreamText.mockReturnValueOnce(result);
+    vi.stubEnv('NODE_ENV', 'production');
+    const { log } = await import('@/lib/log/log');
+    for (const level of ['info', 'warn', 'error'] as const) {
+      vi.spyOn(log, level).mockImplementation(() => undefined);
+    }
+    const { getRedis } = await import('@/lib/redis/redis');
+    const freshRedis = getRedis() as unknown as typeof redis;
+    freshRedis.recover();
+    await freshRedis.flushall();
+    freshRedis.failCommand('get', new Error('DEPLOY_SALT auto-resolution failed'));
+    const { model } = gatedModel(textChunks('first chunk. '), textChunks('second chunk.'));
+    upstream.current = model;
 
     const { POST } = await import('@/app/api/ask/route');
     const res = await POST(makeRequest());
 
     expect(res.status).toBe(200);
     await res.body?.cancel();
-    await vi.waitFor(() => expect(persistMock).toHaveBeenCalledTimes(1));
+    freshRedis.recover();
+    await vi.waitFor(async () => {
+      const day = new Date().toISOString().slice(0, 10);
+      const requestId = res.headers.get('X-Request-Id') ?? '';
+      expect(await freshRedis.get(`ask:log:${day}:${requestId}`)).toBeTruthy();
+    });
   });
 });

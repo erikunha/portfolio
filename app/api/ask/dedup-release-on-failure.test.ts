@@ -1,9 +1,12 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { createHash } from 'node:crypto';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { askReservationCost } from '@/features/ask/server/input-reservation';
 import { askRequest, readBody } from '@/features/ask/testing/ask-route';
+import { ASK_MAX_OUTPUT_TOKENS } from '@/features/ask/wire/limits';
+import { sharedFakeRedis as redis } from '@/tests/support/fake-redis';
+import { type LogSpy, spyOnLog } from '@/tests/support/log';
 
 const QUESTION = 'Who is Erik?';
-const releaseMock = vi.hoisted(() => vi.fn(async (..._args: unknown[]) => undefined));
-const settleMock = vi.hoisted(() => vi.fn(async (..._args: unknown[]) => undefined));
 const model = vi.hoisted(() => ({
   mode: 'fail-before-text' as 'fail-before-text' | 'ok' | 'throws',
 }));
@@ -45,46 +48,34 @@ vi.mock('ai', async (importOriginal) => {
     },
   };
 });
-vi.mock('@/lib/redis/redis', () => ({ hasRedisCredentials: vi.fn(() => false) }));
-vi.mock('@/lib/server/client-ip', async () =>
-  (await import('@/features/ask/testing/ask-route')).clientIpModule(),
+vi.mock('@/lib/redis/redis', async () =>
+  (await import('@/tests/support/fake-redis')).fakeRedisModule(),
 );
 vi.mock('@/lib/rate-limit/rate-limit', async () =>
   (await import('@/features/ask/testing/ask-route')).rateLimitModule(),
 );
-vi.mock('@/features/ask/server/budget', async () =>
-  (await import('@/features/ask/testing/ask-route')).budgetModule({
-    settleBudget: settleMock,
-    reserveBudget: vi.fn(async () => ({
-      allowed: true,
-      reserved: 1512,
-      pct: 0,
-      budgetKey: 'ask:tokens:test',
-      dailyKey: 'ask:tokens:day:test',
-    })),
-  }),
-);
-vi.mock('@/features/ask/server/dedup', async () =>
-  (await import('@/features/ask/testing/ask-route')).dedupModule({
-    releaseIdenticalQuestion: releaseMock,
-  }),
-);
-vi.mock('@/features/ask/server/interaction-log', async () =>
-  (await import('@/features/ask/testing/ask-route')).askLogModule(),
-);
-vi.mock('@/lib/server/ip-hash', async () =>
-  (await import('@/features/ask/testing/ask-route')).ipHashModule(),
-);
-vi.mock('@/lib/log/log', async () =>
-  (await import('@/features/ask/testing/ask-route')).logModule(),
-);
+
+async function lockHeld(req: Request): Promise<number> {
+  const { clientRateLimitKey } = await import('@/lib/server/rate-limit-key');
+  const digest = createHash('sha256').update(QUESTION).digest('hex').slice(0, 16);
+  return redis.exists(`ask:dedup:${await clientRateLimitKey(req)}:${digest}`);
+}
 
 describe('/api/ask identical-question lock when the answer never starts', () => {
-  beforeEach(() => {
+  let logs: LogSpy;
+
+  beforeEach(async () => {
     vi.stubEnv('ASK_ENABLED', 'true');
     vi.spyOn(console, 'error').mockImplementation(() => undefined);
-    releaseMock.mockClear();
-    settleMock.mockClear();
+    redis.recover();
+    await redis.flushall();
+    logs = spyOnLog();
+  });
+
+  afterEach(() => {
+    logs.restore();
+    vi.restoreAllMocks();
+    vi.unstubAllEnvs();
   });
 
   it('releases the lock when the model fails before the first chunk', async () => {
@@ -92,11 +83,11 @@ describe('/api/ask identical-question lock when the answer never starts', () => 
     const { POST } = await import('@/app/api/ask/route');
     await readBody(await POST(askRequest({ question: QUESTION })));
 
-    await vi.waitFor(() =>
+    await vi.waitFor(async () =>
       expect(
-        releaseMock,
+        await lockHeld(askRequest({ question: QUESTION })),
         'the visitor saw an error, so asking the same question again must not be refused as a duplicate for 60 seconds',
-      ).toHaveBeenCalledWith('hashed-ip-test', QUESTION),
+      ).toBe(0),
     );
   });
 
@@ -106,7 +97,9 @@ describe('/api/ask identical-question lock when the answer never starts', () => 
     const res = await POST(askRequest({ question: QUESTION }));
 
     expect(res.status).toBe(500);
-    await vi.waitFor(() => expect(releaseMock).toHaveBeenCalledWith('hashed-ip-test', QUESTION));
+    await vi.waitFor(async () =>
+      expect(await lockHeld(askRequest({ question: QUESTION }))).toBe(0),
+    );
   });
 
   it('keeps the lock once an answer was delivered', async () => {
@@ -115,7 +108,12 @@ describe('/api/ask identical-question lock when the answer never starts', () => 
     const body = await readBody(await POST(askRequest({ question: QUESTION })));
 
     expect(body).toContain('Erik builds things.');
-    await vi.waitFor(() => expect(settleMock).toHaveBeenCalled());
-    expect(releaseMock).not.toHaveBeenCalled();
+    const month = new Date().toISOString().slice(0, 7);
+    await vi.waitFor(async () =>
+      expect(Number(await redis.get(`ask:spend:${month}`))).toBeLessThan(
+        askReservationCost(ASK_MAX_OUTPUT_TOKENS),
+      ),
+    );
+    expect(await lockHeld(askRequest({ question: QUESTION }))).toBe(1);
   });
 });
