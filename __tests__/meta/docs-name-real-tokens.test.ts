@@ -15,11 +15,7 @@ const DOCS = [
   'app/(en)/design-system/enforcement/page.mdx',
 ];
 
-const STYLESHEETS = [
-  'app/css/theme.css',
-  'app/css/base.css',
-  ...componentsCssFiles().map((f) => `app/css/${f}`),
-];
+const STYLESHEETS = ['app/css/theme.css', 'app/css/base.css', ...componentsCssFiles()];
 
 const FONT_SOURCE = 'components/RootShell.tsx';
 

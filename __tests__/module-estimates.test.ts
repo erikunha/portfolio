@@ -4,8 +4,8 @@ import postcss, { type AtRule, type Declaration, type Node, type Rule } from 'po
 import { describe, expect, it } from 'vitest';
 import { componentsCssFiles, resolveViewportTokens } from './helpers/components-css';
 
-const MODULES_PARTIAL = 'components-modules.css';
-const MODULES_PATH = path.resolve(__dirname, '../app/css', MODULES_PARTIAL);
+const MODULES_PARTIAL = 'app/css/components-modules.css';
+const MODULES_PATH = path.resolve(__dirname, '..', MODULES_PARTIAL);
 const ESTIMATE_PROPERTY = '--module-estimate';
 const BASE_SELECTOR = '.module-deferred';
 const REM_PX = 16;

@@ -1,5 +1,6 @@
-import { existsSync, readdirSync, readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
+import { listStylesheets } from '../lib/css-files';
 import { isMain } from '../lib/is-main';
 import { listFiles } from '../lib/walk';
 
@@ -9,9 +10,7 @@ const ORDERED_RULE_PATTERN = /#(sec-[^{\s,]+)[^{}]*\{[^{}]*\border:\s*-?\d+/g;
 const CSS_ID_PATTERN = /#(sec-[a-z0-9-]+)/g;
 const TSX_EXTENSION = '.tsx';
 const TEST_MARKER = '.test.';
-const CSS_EXTENSION = '.css';
 const SECTIONS_DIRS = ['components/sections', 'features'];
-const CSS_DIR = 'app/css';
 const LIVE_SCAN_DIRS = ['components', 'features', 'app'];
 const FAILURE_EXIT_CODE = 1;
 const TAG = '[check-section-order]';
@@ -78,9 +77,7 @@ function main(): void {
     ...collectSourceIds(root, LIVE_SCAN_DIRS),
   ]);
 
-  const cssSources = readdirSync(resolve(root, CSS_DIR))
-    .filter((file) => file.endsWith(CSS_EXTENSION))
-    .map((file) => readFileSync(resolve(root, CSS_DIR, file), 'utf8'));
+  const cssSources = listStylesheets(root).map((file) => readFileSync(resolve(root, file), 'utf8'));
   const reordered = new Set(cssSources.flatMap((css) => [...collectOrderedIds(css)]));
 
   if (reordered.size > 0) {
@@ -99,7 +96,7 @@ function main(): void {
   const orphaned = findOrphanedCssIds(cssIds, liveIds);
 
   if (orphaned.length > 0) {
-    console.error(`\n${TAG} Orphaned #sec-* rules in app/css:`);
+    console.error(`\n${TAG} Orphaned #sec-* rules in the stylesheets:`);
     for (const id of orphaned) {
       console.error(`  - ${id}`);
     }
