@@ -192,4 +192,137 @@ describe('classifyCommit', () => {
     const result = classifyCommit([rename('a.ts', 'b.ts', 100), rename('c.ts', 'd.ts', 100)]);
     expect(result.renames).toBe(2);
   });
+
+  describe('when the file contents are known', () => {
+    const SHORT_IMPORTS =
+      "import { alpha, beta } from './kernel/a';\nexport const x = alpha + beta;\n";
+    const WRAPPED_IMPORTS =
+      "import {\n  alpha,\n  beta,\n} from '../../shared/kernel/deeper/a';\nexport const x = alpha + beta;\n";
+    const content = (before: string, after: string) => () => ({ before, after });
+
+    it('is move-only when a rename below the floor only re-wrapped and reordered imports', () => {
+      const result = classifyCommit([
+        rename('lib/a.ts', 'lib/server/a.ts', 100),
+        {
+          ...rename('lib/b.ts', 'lib/server/b.ts', 77),
+          content: content(
+            "import { c } from './c';\nimport { b } from './b';\nexport const y = b + c;\n",
+            "import { b } from '../b';\nimport { c } from '../c';\nexport const y = b + c;\n",
+          ),
+        },
+      ]);
+      expect(result.kind).toBe('move-only');
+      expect(result.renames).toBe(2);
+    });
+
+    it('is move-only when every rename is below the floor but import-only', () => {
+      const result = classifyCommit([
+        {
+          ...rename('lib/a.ts', 'lib/server/a.ts', 77),
+          content: content(SHORT_IMPORTS, WRAPPED_IMPORTS),
+        },
+      ]);
+      expect(result.kind).toBe('move-only');
+      expect(result.renames).toBe(1);
+    });
+
+    it('stays mixed when a rename below the floor also changed one non-import line', () => {
+      const result = classifyCommit([
+        rename('lib/a.ts', 'lib/server/a.ts', 100),
+        {
+          ...rename('lib/b.ts', 'lib/server/b.ts', 77),
+          content: content(SHORT_IMPORTS, WRAPPED_IMPORTS.replace('alpha + beta', 'alpha - beta')),
+        },
+      ]);
+      expect(result.kind).toBe('mixed');
+      expect(result.reasons).toEqual(['lib/server/b.ts: renamed at 77% similarity, below 90%']);
+    });
+
+    it('accepts a modified file whose imports were re-wrapped, and rejects one with a body edit', () => {
+      const rewrapped = {
+        status: 'M' as const,
+        path: 'lib/user.ts',
+        patch:
+          '-import { alpha, beta } from "./a";\n+import {\n+  alpha,\n+  beta,\n+} from "./server/a";',
+        content: content(SHORT_IMPORTS, WRAPPED_IMPORTS),
+      };
+      expect(classifyCommit([rename('a.ts', 'b.ts', 100), rewrapped]).kind).toBe('move-only');
+      const edited = {
+        ...rewrapped,
+        content: content(SHORT_IMPORTS, WRAPPED_IMPORTS.replace('+', '-')),
+      };
+      const result = classifyCommit([rename('a.ts', 'b.ts', 100), edited]);
+      expect(result.kind).toBe('mixed');
+      expect(result.reasons).toEqual(['lib/user.ts: modified beyond import paths']);
+    });
+
+    it('reads a deleted file and an added file with the same body as one move', () => {
+      const result = classifyCommit([
+        rename('lib/a.ts', 'lib/server/a.ts', 100),
+        { status: 'D', path: 'old/index.ts', content: content(SHORT_IMPORTS, '') },
+        { status: 'A', path: 'new/index.ts', content: content('', WRAPPED_IMPORTS) },
+      ]);
+      expect(result.kind).toBe('move-only');
+      expect(result.renames).toBe(2);
+    });
+
+    it('leaves an added file and a deleted file with different bodies as added and deleted', () => {
+      const result = classifyCommit([
+        rename('lib/a.ts', 'lib/server/a.ts', 100),
+        { status: 'D', path: 'old/index.ts', content: content(SHORT_IMPORTS, '') },
+        {
+          status: 'A',
+          path: 'new/index.ts',
+          content: content('', WRAPPED_IMPORTS.replace('alpha + beta', 'alpha * beta')),
+        },
+      ]);
+      expect(result.kind).toBe('mixed');
+      expect(result.reasons).toEqual(['old/index.ts: deleted', 'new/index.ts: added']);
+    });
+
+    it('explains a moved path inside a data file and rejects any other edit to it', () => {
+      const moved = rename('lib/rate-limit.ts', 'lib/rate-limit/rate-limit.ts', 100);
+      const config = (after: string) => ({
+        status: 'M' as const,
+        path: 'dependency-vetting.json',
+        patch: '-x\n+y',
+        content: content('{"purpose": "limits in lib/rate-limit.ts"}\n', after),
+      });
+      expect(
+        classifyCommit([moved, config('{"purpose": "limits in lib/rate-limit/rate-limit.ts"}\n')])
+          .kind,
+      ).toBe('move-only');
+      const widened = classifyCommit([
+        moved,
+        config('{"purpose": "limits in lib/rate-limit/rate-limit.ts and features/"}\n'),
+      ]);
+      expect(widened.kind).toBe('mixed');
+      expect(widened.reasons).toEqual(['dependency-vetting.json: modified beyond import paths']);
+    });
+
+    it('explains a moved path inside a code file through the commit moves', () => {
+      const result = classifyCommit([
+        rename('lib/rate-limit.ts', 'lib/rate-limit/rate-limit.ts', 100),
+        {
+          status: 'M',
+          path: 'scripts/high-risk.ts',
+          patch: "-  'lib/rate-limit.ts',\n+  'lib/rate-limit/rate-limit.ts',",
+          content: content(
+            "export const RISK = [\n  'lib/rate-limit.ts',\n];\n",
+            "export const RISK = [\n  'lib/rate-limit/rate-limit.ts',\n];\n",
+          ),
+        },
+      ]);
+      expect(result.kind).toBe('move-only');
+    });
+
+    it('does not let a markdown file decide the verdict', () => {
+      const result = classifyCommit([
+        rename('lib/a.ts', 'lib/server/a.ts', 100),
+        { status: 'M', path: 'docs/guide.md', patch: '-old prose\n+new prose' },
+        { status: 'A', path: 'docs/new.md' },
+      ]);
+      expect(result.kind).toBe('move-only');
+    });
+  });
 });

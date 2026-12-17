@@ -23,6 +23,22 @@ const BODY = Array.from({ length: 30 }, (_, i) => `export const value${i} = ${i}
 const SEED_USER = "import { value0 } from './a';\nexport const user = value0;\n";
 const MOVED_USER = "import { value0 } from './server/a';\nexport const user = value0;\n";
 
+const WIDE_NAMES = ['alpha', 'beta', 'gamma', 'delta'];
+const WIDE_BODY = Array.from(
+  { length: 12 },
+  (_, i) => `export const total${i} = ${WIDE_NAMES.join(' + ')} + ${i};`,
+).join('\n');
+const WIDE_SEED = `${[...WIDE_NAMES]
+  .reverse()
+  .map((name) => `import { ${name} } from './${name}';`)
+  .join('\n')}\n${WIDE_BODY}\n`;
+const wideMoved = (body: string): string =>
+  `${WIDE_NAMES.map((name) => `import {\n  ${name},\n} from '../../shared/kernel/deeper/${name}';`).join('\n')}\n${body}\n`;
+const DATA_SEED = '{ "purpose": "names lib/wide.ts" }\n';
+const DATA_MOVED = '{ "purpose": "names lib/server/wide.ts" }\n';
+const PROSE_SEED = 'The wide module lives in lib/wide.ts.\n';
+const PROSE_MOVED = 'The wide module now lives in lib/server/wide.ts, see the kernel.\n';
+
 interface Fixture {
   root: string;
   seed: string;
@@ -30,6 +46,9 @@ interface Fixture {
   addB: string;
   mixed: string;
   add: string;
+  wideSeed: string;
+  wideMove: string;
+  wideEdit: string;
 }
 
 function commit(root: string, message: string): string {
@@ -55,7 +74,23 @@ function buildFixture(): Fixture {
   const mixed = commit(root, 'refactor(lib): move b and change');
   write(root, 'lib/extra.ts', 'export const extra = 1;\n');
   const add = commit(root, 'feat(lib): add extra');
-  return { root, seed, move, addB, mixed, add };
+  write(root, 'lib/wide.ts', WIDE_SEED);
+  write(root, 'lib/wide-edit.ts', WIDE_SEED);
+  write(root, 'lib/wide-extra.ts', WIDE_SEED);
+  write(root, 'data.json', DATA_SEED);
+  write(root, 'docs/wide.md', PROSE_SEED);
+  const wideSeed = commit(root, 'chore: seed wide');
+  renameSync(join(root, 'lib/wide.ts'), join(root, 'lib/server/wide.ts'));
+  write(root, 'lib/server/wide.ts', wideMoved(WIDE_BODY));
+  write(root, 'data.json', DATA_MOVED);
+  write(root, 'docs/wide.md', PROSE_MOVED);
+  const wideMove = commit(root, 'refactor(lib): move wide under server');
+  renameSync(join(root, 'lib/wide-edit.ts'), join(root, 'lib/server/wide-edit.ts'));
+  write(root, 'lib/server/wide-edit.ts', wideMoved(WIDE_BODY.replace('+ 3;', '+ 4;')));
+  renameSync(join(root, 'lib/wide-extra.ts'), join(root, 'lib/server/wide-extra.ts'));
+  write(root, 'lib/server/wide-extra.ts', wideMoved(WIDE_BODY));
+  const wideEdit = commit(root, 'refactor(lib): move wide-edit and change a line');
+  return { root, seed, move, addB, mixed, add, wideSeed, wideMove, wideEdit };
 }
 
 describe('classifyRange', { timeout: SUBPROCESS_TEST_TIMEOUT_MS }, () => {
@@ -85,6 +120,20 @@ describe('classifyRange', { timeout: SUBPROCESS_TEST_TIMEOUT_MS }, () => {
       'feat(lib): add extra',
     ]);
     expect(entries.map((entry) => entry.result.kind)).toEqual(['change', 'mixed', 'change']);
+  });
+
+  it('classifies a move whose imports were re-wrapped past the rename floor as move-only', () => {
+    const [entry] = classifyRange(fixture.root, `${fixture.wideSeed}..${fixture.wideMove}`);
+    expect(entry?.result.reasons).toEqual([]);
+    expect(entry?.result.kind).toBe('move-only');
+  });
+
+  it('classifies the same move with one body line changed as mixed and names the file', () => {
+    const [entry] = classifyRange(fixture.root, `${fixture.wideMove}..${fixture.wideEdit}`);
+    expect(entry?.result.kind).toBe('mixed');
+    expect(entry?.result.reasons).toEqual([
+      expect.stringMatching(/^lib\/server\/wide-edit\.ts: renamed at \d+% similarity, below 90%$/),
+    ]);
   });
 
   it('returns nothing for an empty range', () => {
