@@ -1,9 +1,10 @@
-import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { render, screen, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { RouteErrorPage } from '@/app/_composition/RouteErrorPage.client';
 import { serverErrorContent } from '@/content/server-error-detail';
 import { SITE_LOCALE } from '@/content/site-locale';
 import { GlobalErrorPage } from '@/features/errors/ui/ErrorPages/GlobalErrorPage.client';
+import { setupUser } from '@/tests/support/user';
 
 const retryLabel = serverErrorContent[SITE_LOCALE.en].retryLabel;
 
@@ -20,21 +21,23 @@ describe('error pages recover through retry', () => {
   });
 
   it('global error page calls retry and never reset, before and after its body loads', async () => {
+    const user = setupUser();
     const handlers = props();
     render(<GlobalErrorPage {...handlers} />, { container: document });
     const fallbackRetry = screen.getByRole('button', { name: retryLabel });
-    fireEvent.click(fallbackRetry);
+    fallbackRetry.click();
     expect(handlers.retry, 'the static fallback').toHaveBeenCalledTimes(1);
     await waitFor(() => expect(fallbackRetry.isConnected).toBe(false));
-    fireEvent.click(screen.getByRole('button', { name: retryLabel }));
+    await user.click(screen.getByRole('button', { name: retryLabel }));
     expect(handlers.retry, 'the loaded body').toHaveBeenCalledTimes(2);
     expect(handlers.reset).not.toHaveBeenCalled();
   });
 
-  it('route error page calls retry and never reset', () => {
+  it('route error page calls retry and never reset', async () => {
+    const user = setupUser();
     const handlers = props();
     render(<RouteErrorPage {...handlers} />);
-    fireEvent.click(screen.getByRole('button', { name: retryLabel }));
+    await user.click(screen.getByRole('button', { name: retryLabel }));
     expect(handlers.retry).toHaveBeenCalledTimes(1);
     expect(handlers.reset).not.toHaveBeenCalled();
   });

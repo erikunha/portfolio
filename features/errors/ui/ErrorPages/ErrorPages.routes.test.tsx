@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { render, screen, waitFor, within } from '@testing-library/react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { RouteErrorPage } from '@/app/_composition/RouteErrorPage.client';
@@ -8,6 +8,7 @@ import { ErrorsContentSchema } from '@/content/schemas';
 import { SITE_LOCALE } from '@/content/site-locale';
 import { ellipsizeRef } from '@/features/errors/ui/ErrorPages/ErrorPages.client';
 import { GlobalErrorPage } from '@/features/errors/ui/ErrorPages/GlobalErrorPage.client';
+import { setupUser } from '@/tests/support/user';
 
 const ERROR_BRIDGE_STATE_KEY = Symbol.for('erikunha.dev/error-bridge');
 const SECRET_STACK = 'at secretInternalFrame (/srv/app/internal.ts:1:1)';
@@ -29,16 +30,21 @@ describe('errors content', () => {
 
 describe('NotFound', () => {
   it('renders inside the shared shell: one banner with the menu, MOTION and the brand icon', () => {
-    const { container } = render(<NotFound />);
-    const banner = container.querySelector('header.desktop-topbar');
+    render(<NotFound />);
+    const banners = screen.getAllByRole('banner');
 
-    expect(banner, 'the home topbar').not.toBeNull();
-    expect(container.querySelector('header.err-bar')).toBeNull();
-    expect(container.querySelector('header.mobile-title-bar')).not.toBeNull();
-    expect(banner?.querySelector('.menu-trigger')).not.toBeNull();
-    expect(banner?.querySelector('a[href="/"]')).not.toBeNull();
-    expect(container.querySelectorAll('main#main-content')).toHaveLength(1);
-    expect(container.querySelectorAll('a.skip-to-content')).toHaveLength(1);
+    expect(banners, 'the home topbar and the mobile title bar, no third error bar').toHaveLength(2);
+    const [topbar, mobileBar] = banners as [HTMLElement, HTMLElement];
+    expect(within(topbar).getByRole('button', { name: 'Open menu' })).toBeTruthy();
+    expect(within(mobileBar).getByRole('button', { name: 'Open menu' })).toBeTruthy();
+    expect(
+      within(topbar)
+        .getAllByRole('link')
+        .some((link) => link.getAttribute('href') === '/'),
+    ).toBe(true);
+    expect(screen.getAllByRole('main')).toHaveLength(1);
+    expect(screen.getByRole('main').id).toBe('main-content');
+    expect(screen.getAllByRole('link', { name: 'Skip to main content' })).toHaveLength(1);
   });
 
   it('renders the 404 heading, the command line and every suggestion as a link', () => {
@@ -84,17 +90,22 @@ describe('RouteErrorPage', () => {
   });
 
   it('renders inside the shared shell', () => {
-    const { container } = render(<RouteErrorPage error={makeError()} retry={vi.fn()} />);
+    render(<RouteErrorPage error={makeError()} retry={vi.fn()} />);
 
-    expect(container.querySelector('header.desktop-topbar .menu-trigger')).not.toBeNull();
-    expect(container.querySelector('header.mobile-title-bar')).not.toBeNull();
-    expect(container.querySelectorAll('main#main-content')).toHaveLength(1);
+    const banners = screen.getAllByRole('banner');
+    expect(banners).toHaveLength(2);
+    expect(
+      within(banners[0] as HTMLElement).getByRole('button', { name: 'Open menu' }),
+    ).toBeTruthy();
+    expect(screen.getAllByRole('main')).toHaveLength(1);
+    expect(screen.getByRole('main').id).toBe('main-content');
   });
 
-  it('calls retry when Try again is pressed', () => {
+  it('calls retry when Try again is pressed', async () => {
+    const user = setupUser();
     const retry = vi.fn();
     render(<RouteErrorPage error={makeError()} retry={retry} />);
-    fireEvent.click(
+    await user.click(
       screen.getByRole('button', { name: errorsContent[SITE_LOCALE.en].serverError.retryLabel }),
     );
     expect(retry).toHaveBeenCalledTimes(1);
@@ -111,6 +122,7 @@ describe('RouteErrorPage', () => {
   });
 
   it('shows the digest reference only when one exists and copies it', async () => {
+    const user = setupUser();
     const writeText = vi.fn().mockResolvedValue(undefined);
     vi.stubGlobal('navigator', { ...navigator, clipboard: { writeText } });
     const { unmount } = render(<RouteErrorPage error={makeError()} retry={vi.fn()} />);
@@ -122,7 +134,7 @@ describe('RouteErrorPage', () => {
     unmount();
 
     render(<RouteErrorPage error={makeError('7F3A9C')} retry={vi.fn()} />);
-    fireEvent.click(
+    await user.click(
       screen.getByRole('button', { name: errorsContent[SITE_LOCALE.en].serverError.copyAriaLabel }),
     );
     await waitFor(() => expect(writeText).toHaveBeenCalledWith('7F3A9C'));
@@ -165,12 +177,13 @@ describe('RouteErrorPage panic layout', () => {
   });
 
   it('ellipsizes a long reference, keeps the full id in the title and copies the full id', async () => {
+    const user = setupUser();
     const writeText = vi.fn().mockResolvedValue(undefined);
     vi.stubGlobal('navigator', { ...navigator, clipboard: { writeText } });
     render(<RouteErrorPage error={makeError(LONG_DIGEST)} retry={vi.fn()} />);
     const code = screen.getByText('4d2c...e8aa');
     expect(code.getAttribute('title')).toBe(LONG_DIGEST);
-    fireEvent.click(
+    await user.click(
       screen.getByRole('button', { name: errorsContent[SITE_LOCALE.en].serverError.copyAriaLabel }),
     );
     await waitFor(() => expect(writeText).toHaveBeenCalledWith(LONG_DIGEST));
