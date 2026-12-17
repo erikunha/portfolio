@@ -15,9 +15,9 @@
     "unit/owned-mocks": 732,
     "unit/ai-mock-files": 38,
     "unit/local-fakes": 19,
-    "unit/fireevent-files": 24,
+    "unit/fireevent-files": 23,
     "unit/real-wait-files": 9,
-    "unit/query-lines": 1371,
+    "unit/query-lines": 1361,
     "unit/reset-modules-files": 197
   },
   "gates": [
