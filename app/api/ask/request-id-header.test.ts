@@ -1,57 +1,35 @@
+import { createHash } from 'node:crypto';
 import type { NextRequest } from 'next/server';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { askRequest } from '@/features/ask/testing/ask-route';
+import type { FakeRedis } from '@/tests/support/fake-redis';
 
 const UUID_V4 = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 
-const persistMock = vi.hoisted(() =>
-  vi.fn(async (_row: { requestId: string; status: string }) => undefined),
-);
 const limitMock = vi.hoisted(() =>
   vi.fn(async () => ({ success: true, reset: Date.now() + 1000 })),
 );
-const countRefusalMock = vi.hoisted(() => vi.fn(async (_status: string) => undefined));
-const dedupMock = vi.hoisted(() => vi.fn(async () => ({ allowed: true })));
-const budgetMock = vi.hoisted(() =>
-  vi.fn(
-    async (): Promise<import('@/features/ask/server/budget').BudgetReservation> => ({
-      allowed: true,
-      reserved: 1512,
-      pct: 0,
-      budgetKey: 'ask:tokens:test',
-      dailyKey: 'ask:tokens:day:test',
-    }),
-  ),
-);
 
-vi.mock('ai', () => ({ streamText: vi.fn() }));
-vi.mock('@/lib/redis/redis', () => ({ hasRedisCredentials: vi.fn(() => false) }));
-vi.mock('@/lib/server/client-ip', async () =>
-  (await import('@/features/ask/testing/ask-route')).clientIpModule(),
-);
-vi.mock('@/lib/rate-limit/rate-limit', async () =>
-  (await import('@/features/ask/testing/ask-route')).rateLimitModule({
-    getAskLimit: vi.fn(() => ({ limit: limitMock })),
-  }),
-);
-vi.mock('@/features/ask/server/budget', async () =>
-  (await import('@/features/ask/testing/ask-route')).budgetModule({ reserveBudget: budgetMock }),
-);
-vi.mock('@/features/ask/server/dedup', async () =>
-  (await import('@/features/ask/testing/ask-route')).dedupModule({
-    checkIdenticalQuestion: dedupMock,
-  }),
-);
-vi.mock('@/features/ask/server/interaction-log', async () =>
-  (await import('@/features/ask/testing/ask-route')).askLogModule(persistMock),
-);
-vi.mock('@/features/ask/server/refusal-count', () => ({ countAskRefusal: countRefusalMock }));
-vi.mock('@/lib/server/ip-hash', async () =>
-  (await import('@/features/ask/testing/ask-route')).ipHashModule(),
-);
-vi.mock('@/lib/log/log', async () =>
-  (await import('@/features/ask/testing/ask-route')).logModule(),
-);
+vi.mock('@/lib/redis/redis', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@/lib/redis/redis')>()),
+  ...(await import('@/tests/support/fake-redis')).fakeRedisModule(),
+}));
+vi.mock('@upstash/ratelimit', () => ({
+  Ratelimit: Object.assign(
+    class {
+      limit = limitMock;
+    },
+    { slidingWindow: () => ({}), fixedWindow: () => ({}) },
+  ),
+}));
+
+let redis: FakeRedis;
+
+const today = () => new Date().toISOString().slice(0, 10);
+
+async function expectNoRow(res: Response): Promise<void> {
+  expect(await redis.exists(`ask:log:${today()}:${res.headers.get('X-Request-Id') ?? ''}`)).toBe(0);
+}
 
 function post(body: string, headers: Record<string, string> = {}): NextRequest {
   return askRequest(body, { headers });
@@ -60,20 +38,22 @@ function post(body: string, headers: Record<string, string> = {}): NextRequest {
 const QUESTION = JSON.stringify({ question: 'Who is Erik?' });
 
 describe('/api/ask early exits carry X-Request-Id', () => {
-  beforeEach(() => {
+  beforeEach(async () => {
     vi.resetModules();
     vi.stubEnv('ASK_ENABLED', 'true');
-    persistMock.mockClear();
-    countRefusalMock.mockClear();
     limitMock.mockResolvedValue({ success: true, reset: Date.now() + 1000 });
-    dedupMock.mockResolvedValue({ allowed: true });
-    budgetMock.mockResolvedValue({
-      allowed: true,
-      reserved: 1512,
-      pct: 0,
-      budgetKey: 'ask:tokens:test',
-      dailyKey: 'ask:tokens:day:test',
-    });
+    const { log } = await import('@/lib/log/log');
+    for (const level of ['info', 'warn', 'error'] as const) {
+      vi.spyOn(log, level).mockImplementation(() => undefined);
+    }
+    redis = (await import('@/lib/redis/redis')).getRedis() as unknown as FakeRedis;
+    redis.recover();
+    await redis.flushall();
+  });
+
+  afterEach(() => {
+    vi.restoreAllMocks();
+    vi.unstubAllEnvs();
   });
 
   async function respond(request: NextRequest): Promise<Response> {
@@ -107,30 +87,34 @@ describe('/api/ask early exits carry X-Request-Id', () => {
     limitMock.mockResolvedValue({ success: false, reset: Date.now() + 1000 });
     const res = await respond(post(QUESTION));
     expect(res.status).toBe(429);
-    expect(persistMock).not.toHaveBeenCalled();
+    await expectNoRow(res);
     expect(res.headers.get('X-Request-Id')).toMatch(UUID_V4);
   });
 
   it('answers a duplicate question with an id and stores no row', async () => {
-    dedupMock.mockResolvedValue({ allowed: false });
+    const { clientRateLimitKey } = await import('@/lib/server/rate-limit-key');
+    const digest = createHash('sha256').update('Who is Erik?').digest('hex').slice(0, 16);
+    await redis.set(
+      `ask:dedup:${await clientRateLimitKey({ headers: new Headers() })}:${digest}`,
+      '1',
+      { ex: 60 },
+    );
     const res = await respond(post(QUESTION));
     expect(res.status).toBe(429);
-    expect(persistMock).not.toHaveBeenCalled();
+    await expectNoRow(res);
     expect(res.headers.get('X-Request-Id')).toMatch(UUID_V4);
   });
 
   it('answers an exhausted budget with an id and stores no row', async () => {
-    budgetMock.mockResolvedValue({
-      allowed: false,
-      reason: 'month',
-      reserved: 0,
-      pct: 1,
-      budgetKey: 'k',
-      dailyKey: 'd',
-    });
+    const { MONTHLY_BUDGET_USD } = await import('@/features/ask/server/budget');
+    const { ASK_BUDGET_UNITS_PER_USD } = await import('@/features/ask/server/usage');
+    await redis.set(
+      `ask:spend:${new Date().toISOString().slice(0, 7)}`,
+      MONTHLY_BUDGET_USD * ASK_BUDGET_UNITS_PER_USD,
+    );
     const res = await respond(post(QUESTION));
     expect(res.status).toBe(503);
-    expect(persistMock).not.toHaveBeenCalled();
+    await expectNoRow(res);
     expect(res.headers.get('X-Request-Id')).toMatch(UUID_V4);
   });
 });

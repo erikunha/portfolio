@@ -7,14 +7,18 @@ import { type LogSpy, spyOnLog } from '@/tests/support/log';
 
 const limit = vi.fn(async () => ({ success: false, reset: 0 }));
 
-vi.mock('@/lib/redis/redis', async () =>
-  (await import('@/tests/support/fake-redis')).fakeRedisModule(),
-);
-vi.mock('@/lib/rate-limit/rate-limit', async () =>
-  (await import('@/features/ask/testing/ask-route')).rateLimitModule({
-    getAskLimit: vi.fn(() => ({ limit })),
-  }),
-);
+vi.mock('@/lib/redis/redis', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@/lib/redis/redis')>()),
+  ...(await import('@/tests/support/fake-redis')).fakeRedisModule(),
+}));
+vi.mock('@upstash/ratelimit', () => ({
+  Ratelimit: Object.assign(
+    class {
+      limit = limit;
+    },
+    { slidingWindow: () => ({}), fixedWindow: () => ({}) },
+  ),
+}));
 
 function ask(site: string | null, locale?: string): NextRequest {
   const headers: Record<string, string> = {};

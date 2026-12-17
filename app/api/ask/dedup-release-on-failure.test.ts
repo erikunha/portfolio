@@ -48,12 +48,18 @@ vi.mock('ai', async (importOriginal) => {
     },
   };
 });
-vi.mock('@/lib/redis/redis', async () =>
-  (await import('@/tests/support/fake-redis')).fakeRedisModule(),
-);
-vi.mock('@/lib/rate-limit/rate-limit', async () =>
-  (await import('@/features/ask/testing/ask-route')).rateLimitModule(),
-);
+vi.mock('@/lib/redis/redis', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@/lib/redis/redis')>()),
+  ...(await import('@/tests/support/fake-redis')).fakeRedisModule(),
+}));
+vi.mock('@upstash/ratelimit', () => ({
+  Ratelimit: Object.assign(
+    class {
+      limit = async () => ({ success: true });
+    },
+    { slidingWindow: () => ({}), fixedWindow: () => ({}) },
+  ),
+}));
 
 async function lockHeld(req: Request): Promise<number> {
   const { clientRateLimitKey } = await import('@/lib/server/rate-limit-key');

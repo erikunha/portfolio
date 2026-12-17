@@ -14,14 +14,18 @@ vi.mock('@/features/ask/server/model', async () => {
     ASK_MODEL: new Model({ doStream: async (options) => upstream.current.doStream(options) }),
   };
 });
-vi.mock('@/lib/redis/redis', async () =>
-  (await import('@/tests/support/fake-redis')).fakeRedisModule(),
-);
-vi.mock('@/lib/rate-limit/rate-limit', async () =>
-  (await import('@/features/ask/testing/ask-route')).rateLimitModule({
-    getAskLimit: vi.fn(() => ({ limit: rateLimitMock })),
-  }),
-);
+vi.mock('@/lib/redis/redis', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@/lib/redis/redis')>()),
+  ...(await import('@/tests/support/fake-redis')).fakeRedisModule(),
+}));
+vi.mock('@upstash/ratelimit', () => ({
+  Ratelimit: Object.assign(
+    class {
+      limit = rateLimitMock;
+    },
+    { slidingWindow: () => ({}), fixedWindow: () => ({}) },
+  ),
+}));
 
 function makeRequest(question = 'Who is Erik?'): NextRequest {
   return askRequest({ question });

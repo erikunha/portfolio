@@ -25,12 +25,18 @@ vi.mock('@/features/ask/server/model', async () => {
   };
 });
 
-vi.mock('@/lib/redis/redis', async () =>
-  (await import('@/tests/support/fake-redis')).fakeRedisModule(),
-);
-vi.mock('@/lib/rate-limit/rate-limit', async () =>
-  (await import('@/features/ask/testing/ask-route')).rateLimitModule(),
-);
+vi.mock('@/lib/redis/redis', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@/lib/redis/redis')>()),
+  ...(await import('@/tests/support/fake-redis')).fakeRedisModule(),
+}));
+vi.mock('@upstash/ratelimit', () => ({
+  Ratelimit: Object.assign(
+    class {
+      limit = async () => ({ success: true });
+    },
+    { slidingWindow: () => ({}), fixedWindow: () => ({}) },
+  ),
+}));
 
 async function persistedStatus(res: Response): Promise<string> {
   const day = new Date().toISOString().slice(0, 10);

@@ -3,9 +3,10 @@ import { getAskMetrics, parseAskMetrics } from '@/features/ask/server/metrics';
 import { ASK_EVAL_RESULT_KEY } from '@/features/ask/wire/result-key';
 import { sharedFakeRedis as redis } from '@/tests/support/fake-redis';
 
-vi.mock('@/lib/redis/redis', async () =>
-  (await import('@/tests/support/fake-redis')).fakeRedisModule(),
-);
+vi.mock('@/lib/redis/redis', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@/lib/redis/redis')>()),
+  ...(await import('@/tests/support/fake-redis')).fakeRedisModule(),
+}));
 
 const PUBLISHED_BY_SCRIPT = {
   ts: '2026-11-16T05:12:00.000Z',

@@ -6,9 +6,10 @@ const QUESTION_BODY_BYTES = 8_192;
 const LOGGED_QUESTION_CHARS = 500;
 const PERSIST_TIME_BOUND_MS = 100;
 
-vi.mock('@/lib/redis/redis', async () =>
-  (await import('@/tests/support/fake-redis')).fakeRedisModule(),
-);
+vi.mock('@/lib/redis/redis', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@/lib/redis/redis')>()),
+  ...(await import('@/tests/support/fake-redis')).fakeRedisModule(),
+}));
 
 const interaction = {
   requestId: 'req-cost',

@@ -4,9 +4,10 @@ import { ASK_EVAL_RESULT_KEY } from '@/features/ask/wire/result-key';
 import { sharedFakeRedis as redis } from '@/tests/support/fake-redis';
 import { getAskMetrics } from './metrics';
 
-vi.mock('@/lib/redis/redis', async () =>
-  (await import('@/tests/support/fake-redis')).fakeRedisModule(),
-);
+vi.mock('@/lib/redis/redis', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@/lib/redis/redis')>()),
+  ...(await import('@/tests/support/fake-redis')).fakeRedisModule(),
+}));
 
 const VALID_AGGREGATE = {
   ts: '2026-07-14T00:00:00.000Z',
