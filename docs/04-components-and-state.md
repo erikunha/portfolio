@@ -12,7 +12,7 @@ Seven directories, seven roles. The directory tells you the layer:
 | `components/client/**`        | Interactive islands             | Yes                                       | `InteractiveShell`, `ContactForm`, `ContactTimezone`, `DawMixer/*` |
 | `components/responsive/**`    | Viewport chrome                 | Yes (except `Module`)                     | `MatrixRain`, `Dock`, `CRTOverlay`                                 |
 | `design-system/components/**` | Reusable primitives             | Mostly No (RSC)                           | `Badge`, `Button`, `TerminalPanel`                                 |
-| `components/links/**`         | The `/links` and `/links/en` page, one folder per component, with its own `client/` islands | RSC, with `client/` islands    | `LinksPage`, `IdentityCard`, `TaglineTyper`, `NavProgress`         |
+| `features/links/ui/**`        | The `/links` and `/links/en` page, one folder per component, with its own `client/` islands | RSC, with `client/` islands    | `LinksPage`, `IdentityCard`, `TaglineTyper`, `NavProgress`         |
 | `components/reading/**`       | The `/cv` and `/summary` reading views, one folder per component | No                                | `ReadingShell`, `CvPage`, `SummaryPage`, `ReadingSection`          |
 | `components/ErrorPages/**`    | Route error, global error and not-found pages | Mixed (`*.client.tsx` for error boundaries) | `NotFoundPage`, `MissingRoute`, `RouteErrorPage`, `GlobalErrorPage` |
 

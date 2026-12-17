@@ -234,7 +234,6 @@ components/AppShell/                   # shell chrome slots and shared section n
 components/responsive/                 # app chrome: Module, SectionNavigation, topbar, status bar, dock, MatrixRain, CRTOverlay
 components/ErrorBoundary/              # client error boundary
 components/ErrorPages/                 # 404 and 500 bodies inside SiteShell
-components/links/                      # /links and /links/en components
 design-system/index.ts                  # public barrel of the primitives
 design-system/components/               # primitives, each with its own CSS
 content/                              # typed copy and data, Zod-validated at build
@@ -249,7 +248,7 @@ lib/ask/                              # system prompt, model const, preflight, s
 lib/server/                           # route-handler factory, cron auth, rate-limit and body-limit wrappers, client IP, fetch-metadata gate
 features/contact/                    # the contact feature: ui/ (form, timezone, section), server/ (submission, retry, delivery, outbox), model/ (validation)
 lib/eval/                             # eval harness core for ask-eval
-lib/links/                            # /links feed loader, YouTube parsing, QR and UTM helpers
+features/links/                      # the links feature: ui/ (page, cards, client islands), server/ (feed loader), model/ (YouTube parsing, QR, UTM, format helpers)
 lib/timezone/                         # Intl-only zone, clock and overlap math
 lib/vitals/                           # field vitals collection, wire format and records
 lib/telemetry/                        # Langfuse tracing helpers

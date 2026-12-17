@@ -43,7 +43,7 @@ const FEATURES: readonly Feature[] = [
   {
     name: 'links',
     purpose: 'The links pages in English and Portuguese.',
-    prefixes: ['app/(en)/links/', 'app/(pt)/links/', 'components/links/', 'lib/links/'],
+    prefixes: ['app/(en)/links/', 'app/(pt)/links/', 'features/links/'],
   },
   {
     name: 'reading',

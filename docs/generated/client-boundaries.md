@@ -7,8 +7,8 @@ Client files: 76
 | Top-level directory | Files |
 | --- | --- |
 | `app` | 5 |
-| `components` | 50 |
-| `features` | 8 |
+| `components` | 46 |
+| `features` | 12 |
 | `lib` | 13 |
 
 ## Files
@@ -51,10 +51,6 @@ Client files: 76
 - `components/client/ToTopButton/ToTopButton.tsx`
 - `components/client/TypeReveal/TypeReveal.client.tsx`
 - `components/client/VitalsReporter/VitalsReporter.client.tsx`
-- `components/links/client/CopyLinkButton.client.tsx`
-- `components/links/client/NavProgress.client.tsx`
-- `components/links/client/SubscribeCta.client.tsx`
-- `components/links/client/TaglineTyper.client.tsx`
 - `components/responsive/CRTOverlay/CRTOverlay.client.tsx`
 - `components/responsive/DesktopTopbar/DesktopTopbar.client.tsx`
 - `components/responsive/Dock/Dock.client.tsx`
@@ -76,6 +72,10 @@ Client files: 76
 - `features/contact/ui/ContactTimezone/ContactTimezoneLazy.client.tsx`
 - `features/contact/ui/ContactTimezone/ProposeSlot.client.tsx`
 - `features/contact/ui/ContactTimezone/useClock.client.ts`
+- `features/links/ui/client/CopyLinkButton.client.tsx`
+- `features/links/ui/client/NavProgress.client.tsx`
+- `features/links/ui/client/SubscribeCta.client.tsx`
+- `features/links/ui/client/TaglineTyper.client.tsx`
 - `lib/ask/conversation.client.ts`
 - `lib/ask/forget-request.client.ts`
 - `lib/dom/prerender.client.ts`

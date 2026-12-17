@@ -181,7 +181,7 @@ flowchart LR
     ask["/api/ask pipeline (lib/ask)"] --> gw["Vercel AI Gateway<br/>anthropic/claude-haiku-5.5<br/>ephemeral prompt cache"]
     ask --> redis
     mcp["/api/mcp (mcp-handler)"] -->|"ask_erik: askOnce, in process"| ask
-    linkpages["/links · /links/en"] --> links["lib/links/feed.ts: cached feed"]
+    linkpages["/links · /links/en"] --> links["features/links/server/feed.ts: cached feed"]
     links --> youtube["YouTube uploads playlist paging via Data API; RSS fallback"]
     contact["/api/contact"] --> resend["Resend (contact + cron alerts)"]
     contact --> redis

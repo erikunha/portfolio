@@ -24,7 +24,7 @@ const present = new Set([
   'lib/a.ts',
   'lib/b.ts',
   'lib/c.ts',
-  'lib/links/relative-time.ts',
+  'features/links/model/relative-time.ts',
   'app/api/ask/route.ts',
   'app/page.tsx',
   'components/Button.ts',
@@ -47,12 +47,12 @@ describe('inMutateSet glob matching', () => {
 
 describe('inMutateSet against the Stryker config', () => {
   it('takes source files under the mutate globs', () => {
-    expect(inMutateSet('lib/links/relative-time.ts', mutate)).toBe(true);
+    expect(inMutateSet('features/links/model/relative-time.ts', mutate)).toBe(true);
     expect(inMutateSet('app/api/ask/route.ts', mutate)).toBe(true);
   });
 
   it('leaves out tests, index files, other directories and non-ts files', () => {
-    expect(inMutateSet('lib/links/relative-time.test.ts', mutate)).toBe(false);
+    expect(inMutateSet('features/links/model/relative-time.test.ts', mutate)).toBe(false);
     expect(inMutateSet('lib/foo.spec.ts', mutate)).toBe(false);
     expect(inMutateSet('lib/index.ts', mutate)).toBe(false);
     expect(inMutateSet('lib/deep/index.ts', mutate)).toBe(false);

@@ -32,7 +32,7 @@ flowchart LR
 | Presentation | `app/_composition/SiteHome.tsx` is the composition root. `components/sections/**` are RSC sections; client islands live in `client/` directories and `.client.ts(x)` files; `design-system/**` holds reusable primitives. |
 | Content | `content/*.ts` typed modules, the Zod registry `content/schemas.ts`, and the build-time parse site `content/_validate-client-content.ts`. |
 | BFF | `app/api/**` route handlers, the `defineHandler` envelope in `lib/server/route.ts`, and the server core in `lib/` (rate limit, Redis, env, ask, contact, mail). Server sections also read `lib` directly for measured data. |
-| External services | Upstash Redis, Vercel AI Gateway, Resend, Google PageSpeed Insights, the YouTube Data API (through `lib/links/feed.ts`) and Langfuse when its flag is on. |
+| External services | Upstash Redis, Vercel AI Gateway, Resend, Google PageSpeed Insights, the YouTube Data API (through `features/links/server/feed.ts`) and Langfuse when its flag is on. |
 
 **Layer ownership boundaries (who may import whom):**
 - `content/*` holds typed data, schemas and shared presentation metadata. Server sections and client islands import different modules to control browser dependencies.

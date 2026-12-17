@@ -13,7 +13,9 @@ vi.mock('react-dom', async (importOriginal) => ({
 }));
 
 vi.mock('@/components/OptimizedImage', async () => {
-  const actual = await vi.importActual<typeof import('./OptimizedImage')>('./OptimizedImage');
+  const actual = await vi.importActual<typeof import('@/components/OptimizedImage/OptimizedImage')>(
+    '@/components/OptimizedImage/OptimizedImage',
+  );
   return {
     OptimizedImage: (props: ComponentProps<typeof actual.OptimizedImage>) => {
       renderedImages(props);
@@ -22,9 +24,9 @@ vi.mock('@/components/OptimizedImage', async () => {
   };
 });
 
+import { OptimizedImage } from '@/components/OptimizedImage/OptimizedImage';
 import { ChannelCard } from '@/features/links/ui/ChannelCard/ChannelCard';
 import { IdentityCard } from '@/features/links/ui/IdentityCard/IdentityCard';
-import { OptimizedImage } from './OptimizedImage';
 
 const LOCAL_SRC = '/images/guitar-live.jpg';
 const SIZES = '56px';
