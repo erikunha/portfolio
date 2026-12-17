@@ -67,9 +67,9 @@ describe('CRTOverlay owns the frame governor', () => {
     const loaded = new Promise<void>((resolve) => {
       markLoaded = resolve;
     });
-    vi.doMock('@/lib/motion/frame-governor', async () => {
+    vi.doMock('@/features/motion/ui/CRTOverlay/frame-governor', async () => {
       await gate;
-      const actual = await vi.importActual('@/lib/motion/frame-governor');
+      const actual = await vi.importActual('@/features/motion/ui/CRTOverlay/frame-governor');
       markLoaded();
       return actual;
     });
@@ -91,7 +91,9 @@ describe('CRTOverlay owns the frame governor', () => {
   it('reports a governor chunk that fails to load instead of leaving an unhandled rejection', async () => {
     const report = vi.fn();
     vi.doMock('@/lib/errors/report-client-error.client', () => ({ reportClientError: report }));
-    vi.doMock('@/lib/motion/frame-governor', () => Promise.reject(new Error('chunk load failed')));
+    vi.doMock('@/features/motion/ui/CRTOverlay/frame-governor', () =>
+      Promise.reject(new Error('chunk load failed')),
+    );
     const { CRTOverlay } = await import('./CRTOverlay.client');
     mounted = await mountClient(createElement(CRTOverlay));
     await vi.waitFor(() =>
@@ -103,7 +105,9 @@ describe('CRTOverlay owns the frame governor', () => {
 
   it('hands the governor the system-failure event names it listens for', async () => {
     const acquire = vi.fn(() => () => undefined);
-    vi.doMock('@/lib/motion/frame-governor', () => ({ acquireFrameGovernor: acquire }));
+    vi.doMock('@/features/motion/ui/CRTOverlay/frame-governor', () => ({
+      acquireFrameGovernor: acquire,
+    }));
     const { CRTOverlay } = await import('./CRTOverlay.client');
     mounted = await mountClient(createElement(CRTOverlay));
     await vi.waitFor(() => expect(acquire).toHaveBeenCalledTimes(1));

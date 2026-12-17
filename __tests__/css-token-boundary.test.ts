@@ -135,7 +135,7 @@ describe('the repository against the token boundary', () => {
     // behavioral-test-allow: the gate under test scans shipped source files, so the fixture is the file itself
     expect(findRawColors(read('app/css/crt.css'))).toEqual([]);
     // behavioral-test-allow: the gate under test scans shipped source files, so the fixture is the file itself
-    expect(findRawColors(read('components/responsive/MatrixRain/rain-tokens.ts'))).toEqual([]);
+    expect(findRawColors(read('features/motion/ui/MatrixRain/rain-tokens.ts'))).toEqual([]);
   });
 
   it('gives every allowlist entry a reason', () => {

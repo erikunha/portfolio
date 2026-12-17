@@ -1,13 +1,13 @@
 'use client';
 
 import { ErrorBoundary } from '@/components/ErrorBoundary';
-import { MatrixRainLazy } from '@/components/responsive/MatrixRain';
+import { MatrixRainLazy } from '@/features/motion/ui/MatrixRain';
 import {
   RAIN_DESKTOP_PROFILE,
   RAIN_MOBILE_PROFILE,
-} from '@/components/responsive/MatrixRain/rain-tokens';
+} from '@/features/motion/ui/MatrixRain/rain-tokens';
+import { TypeReveal } from '@/features/motion/ui/TypeReveal';
 import { useBreakpoint } from '@/lib/hooks/use-breakpoint.client';
-import { TypeReveal } from '../TypeReveal';
 
 export function GlobalMotion() {
   const { isMobile } = useBreakpoint();

@@ -1,12 +1,12 @@
 'use client';
 
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { getFrameGovernorTickMultiplier } from '@/features/motion/model/frame-governor-rate';
+import { createRunGates } from '@/features/motion/model/run-gates';
+import { CRT_BASE_TICK_MS } from '@/features/motion/ui/CRTOverlay/crt-effect-stepper';
 import { SYSFAIL_END, SYSFAIL_START } from '@/lib/dom/events';
-import { CRT_BASE_TICK_MS } from '@/lib/motion/crt-effect-stepper';
-import { getFrameGovernorTickMultiplier } from '@/lib/motion/frame-governor-rate';
 import { readMotion } from '@/lib/motion/motion';
 import { subscribeMotion } from '@/lib/motion/motion-change';
-import { createRunGates } from '@/lib/motion/run-gates';
 import {
   createRainDraw,
   RAIN_CONTEXT_OPTIONS,

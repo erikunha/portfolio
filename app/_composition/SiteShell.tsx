@@ -1,9 +1,9 @@
 import type { ReactNode } from 'react';
 import { BrandLink } from '@/components/BrandLink';
-import { CRTOverlay } from '@/components/responsive/CRTOverlay';
 import { NAVIGATION, siteNavChrome } from '@/content/navigation';
 import type { SiteLocale } from '@/content/site-locale';
 import { AppShell } from '@/features/chrome/ui/AppShell';
+import { CRTOverlay } from '@/features/motion/ui/CRTOverlay';
 
 export function SiteShell({
   locale,
