@@ -1,7 +1,7 @@
 import { act, render, screen } from '@testing-library/react';
 import { lazy } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { LazyIsland } from '@/components/client/LazyIsland';
+import { LazyIsland } from '@/components/LazyIsland';
 import { CHUNK_RECOVERY_STORAGE_KEY } from '@/lib/errors/chunk-load-recovery.client';
 import { ErrorBoundary } from './ErrorBoundary.client';
 

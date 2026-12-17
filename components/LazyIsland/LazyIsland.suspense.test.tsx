@@ -1,7 +1,7 @@
 import { render, screen, waitFor } from '@testing-library/react';
 import { lazy } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { LazyIsland } from './LazyIsland';
+import { LazyIsland } from './LazyIsland.client';
 
 describe('LazyIsland', () => {
   afterEach(() => {

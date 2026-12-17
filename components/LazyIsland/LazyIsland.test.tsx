@@ -2,7 +2,7 @@ import { render, screen } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { errorsClientContent } from '@/content/errors-client';
 import { SITE_LOCALE } from '@/content/site-locale';
-import { LazyIsland } from './LazyIsland';
+import { LazyIsland } from './LazyIsland.client';
 
 let pathname = '/';
 vi.mock('next/navigation', () => ({ usePathname: () => pathname }));

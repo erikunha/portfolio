@@ -1,7 +1,7 @@
 'use client';
 
 import { lazy, type ReactNode, useRef } from 'react';
-import { LazyIsland } from '@/components/client/LazyIsland';
+import { LazyIsland } from '@/components/LazyIsland';
 import type { ContactContent } from '@/content/contact';
 import { useInView } from '@/lib/hooks/use-in-view.client';
 
