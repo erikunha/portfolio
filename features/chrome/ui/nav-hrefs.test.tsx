@@ -2,13 +2,19 @@ import { readdirSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
 
-const NAV_DIR = 'components/responsive';
+const NAV_DIR = 'features/chrome/ui';
+const PAGE_LOCAL_SKIP_LINK_DIR = 'AppShell/';
 const BARE_FRAGMENT_HREF = /href\s*[:=]\s*\{?\s*["'`](#[^"'`]+)["'`]/g;
 
 function navClientFiles(): string[] {
   const dir = path.join(process.cwd(), NAV_DIR);
   return readdirSync(dir, { recursive: true })
-    .filter((entry): entry is string => typeof entry === 'string' && entry.endsWith('.client.tsx'))
+    .filter(
+      (entry): entry is string =>
+        typeof entry === 'string' &&
+        entry.endsWith('.client.tsx') &&
+        !entry.startsWith(PAGE_LOCAL_SKIP_LINK_DIR),
+    )
     .map((entry) => path.posix.join(NAV_DIR, entry))
     .sort();
 }
