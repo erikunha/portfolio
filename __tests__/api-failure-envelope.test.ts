@@ -12,7 +12,7 @@ vi.mock('@/lib/log/log', async () => (await import('./helpers/modules')).logModu
 vi.mock('@/lib/redis/redis', () => ({ getRedis: vi.fn(() => ({})) }));
 vi.mock('@/lib/server/client-ip', () => ({ getClientIp: vi.fn(() => '203.0.113.7') }));
 vi.mock('@/lib/rate-limit/rate-limit', async () =>
-  (await import('@/__tests__/helpers/ask-route')).rateLimitModule({
+  (await import('@/features/ask/testing/ask-route')).rateLimitModule({
     getHealthzLimit: vi.fn(() => ({ limit })),
     getLighthouseLimit: vi.fn(() => ({ limit })),
   }),

@@ -37,7 +37,7 @@ import { shellUi } from '@/content/shell-ui';
 import { SITE_LOCALE, type SiteLocale } from '@/content/site-locale';
 import { social } from '@/content/social';
 import { EMAIL_ADDRESS, WHATSAPP_URL } from '@/content/social-urls';
-import { SYSTEM_TEXT } from '@/lib/ask/system-prompt';
+import { SYSTEM_TEXT } from '@/features/ask/server/system-prompt';
 import { HIRING_PROFILE } from '@/lib/hiring-profile';
 
 vi.mock('next/font/local', () => ({

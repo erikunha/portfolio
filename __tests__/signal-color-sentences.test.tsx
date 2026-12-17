@@ -17,7 +17,7 @@ import { ContactSection } from '@/features/contact/ui/ContactSection';
 
 vi.mock('next/cache', () => ({ cacheLife: vi.fn(), cacheTag: vi.fn() }));
 vi.mock('@/features/contact/ui/ContactForm', () => ({ ContactFormLazy: () => null }));
-vi.mock('@/components/client/InteractiveShell', () => ({ InteractiveShellLazy: () => null }));
+vi.mock('@/features/ask/ui/InteractiveShell', () => ({ InteractiveShellLazy: () => null }));
 
 const SIGNAL_TOKENS: ReadonlySet<string> = new Set([
   'var(--color-accent)',

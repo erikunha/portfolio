@@ -11,7 +11,7 @@ const admit = vi.hoisted(() => async () => {
 vi.mock('@/lib/redis/redis', () => ({ getRedis: vi.fn(() => null) }));
 vi.mock('@/lib/server/client-ip', () => ({ getClientIp: vi.fn(() => '127.0.0.1') }));
 vi.mock('@/lib/rate-limit/rate-limit', async () =>
-  (await import('@/__tests__/helpers/ask-route')).rateLimitModule({
+  (await import('@/features/ask/testing/ask-route')).rateLimitModule({
     getAskLimit: vi.fn(() => ({ limit: admit })),
     getContactLimit: vi.fn(() => ({ limit: admit })),
     getErrorLogLimit: vi.fn(() => ({ limit: admit })),
@@ -19,8 +19,8 @@ vi.mock('@/lib/rate-limit/rate-limit', async () =>
     getErrorLogIpDailyLimit: vi.fn(() => ({ limit: admit })),
   }),
 );
-vi.mock('@/lib/ask/budget', async () =>
-  (await import('./helpers/ask-route')).budgetModule({
+vi.mock('@/features/ask/server/budget', async () =>
+  (await import('@/features/ask/testing/ask-route')).budgetModule({
     reserveBudget: vi.fn(async () => ({
       allowed: false,
       reserved: 0,
@@ -30,14 +30,16 @@ vi.mock('@/lib/ask/budget', async () =>
     })),
   }),
 );
-vi.mock('@/lib/ask/dedup', () => ({
+vi.mock('@/features/ask/server/dedup', () => ({
   checkIdenticalQuestion: vi.fn(async () => ({ allowed: true })),
 }));
 vi.mock('@/lib/log/log', async () => (await import('@/__tests__/helpers/modules')).logModule());
-vi.mock('@/lib/ask/interaction-log', () => ({
+vi.mock('@/features/ask/server/interaction-log', () => ({
   persistAskInteraction: vi.fn(async () => undefined),
 }));
-vi.mock('@/lib/ask/refusal-count', () => ({ countAskRefusal: vi.fn(async () => undefined) }));
+vi.mock('@/features/ask/server/refusal-count', () => ({
+  countAskRefusal: vi.fn(async () => undefined),
+}));
 vi.mock('@/lib/server/ip-hash', () => ({ hashIp: vi.fn(async () => 'hashed') }));
 
 const post = (path: string, bytes: number) =>

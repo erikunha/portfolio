@@ -1,8 +1,8 @@
 // @vitest-environment node
 
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { askReservationCost } from '@/lib/ask/input-reservation';
-import { askBudgetCost } from '@/lib/ask/usage';
+import { askReservationCost } from '@/features/ask/server/input-reservation';
+import { askBudgetCost } from '@/features/ask/server/usage';
 
 const pipelineExec = vi.fn(async (): Promise<[number, number]> => {
   throw new Error('Failed to parse URL from /pipeline');
@@ -44,15 +44,15 @@ describe('budget store seam', () => {
   });
 
   it('keeps the Redis-backed store fail-closed when no store is installed', async () => {
-    const { reserveBudget } = await import('@/lib/ask/budget');
+    const { reserveBudget } = await import('@/features/ask/server/budget');
     const result = await reserveBudget(512);
     expect(result).toMatchObject({ allowed: false, reserved: 0 });
     expect(pipelineExec).toHaveBeenCalledOnce();
   });
 
   it('allows exactly the harness run size without touching Redis, then rejects', async () => {
-    const { createEvalBudgetStore } = await import('@/lib/eval/budget-store');
-    const { reserveBudget, setBudgetStore } = await import('@/lib/ask/budget');
+    const { createEvalBudgetStore } = await import('@/evals/ask/budget-store');
+    const { reserveBudget, setBudgetStore } = await import('@/features/ask/server/budget');
     setBudgetStore(createEvalBudgetStore(RUN_REQUESTS));
 
     for (let i = 0; i < RUN_REQUESTS; i += 1) {
@@ -66,8 +66,8 @@ describe('budget store seam', () => {
   });
 
   it('returns the rejected reservation to the harness store', async () => {
-    const { createEvalBudgetStore } = await import('@/lib/eval/budget-store');
-    const { reserveBudget, setBudgetStore } = await import('@/lib/ask/budget');
+    const { createEvalBudgetStore } = await import('@/evals/ask/budget-store');
+    const { reserveBudget, setBudgetStore } = await import('@/features/ask/server/budget');
     setBudgetStore(createEvalBudgetStore(1));
     await reserveBudget(512);
     const firstRejected = await reserveBudget(512);
@@ -77,8 +77,10 @@ describe('budget store seam', () => {
   });
 
   it('settleBudget frees harness capacity for later reservations', async () => {
-    const { createEvalBudgetStore } = await import('@/lib/eval/budget-store');
-    const { reserveBudget, setBudgetStore, settleBudget } = await import('@/lib/ask/budget');
+    const { createEvalBudgetStore } = await import('@/evals/ask/budget-store');
+    const { reserveBudget, setBudgetStore, settleBudget } = await import(
+      '@/features/ask/server/budget'
+    );
     setBudgetStore(createEvalBudgetStore(2));
     const first = await reserveBudget(512);
     const second = await reserveBudget(512);
@@ -105,7 +107,7 @@ describe('budget store seam', () => {
 
   it('denies on the daily slice while the month has room, and returns both reservations', async () => {
     const { reserveBudget, setBudgetStore, getBudgetKey, getDailyBudgetKey } = await import(
-      '@/lib/ask/budget'
+      '@/features/ask/server/budget'
     );
     const used = new Map<string, number>();
     setBudgetStore({
@@ -134,7 +136,9 @@ describe('budget store seam', () => {
   });
 
   it('returns the monthly reservation when the daily reservation cannot be made', async () => {
-    const { reserveBudget, setBudgetStore, getBudgetKey } = await import('@/lib/ask/budget');
+    const { reserveBudget, setBudgetStore, getBudgetKey } = await import(
+      '@/features/ask/server/budget'
+    );
     const used = new Map<string, number>();
     setBudgetStore({
       capacity: RESERVATION * 100,
@@ -157,7 +161,9 @@ describe('budget store seam', () => {
   });
 
   it('settles both the monthly and the daily reservation', async () => {
-    const { reserveBudget, setBudgetStore, settleBudget } = await import('@/lib/ask/budget');
+    const { reserveBudget, setBudgetStore, settleBudget } = await import(
+      '@/features/ask/server/budget'
+    );
     const used = new Map<string, number>();
     setBudgetStore({
       capacity: RESERVATION * 100,

@@ -6,7 +6,7 @@ import { readComponentsCss } from '@/__tests__/helpers/components-css';
 import { declValue, rulesWithSelector } from '@/__tests__/helpers/css-rules';
 import { measured } from '@/content/measured';
 import { SITE_LOCALE } from '@/content/site-locale';
-import { ASK_MODEL } from '@/lib/ask/model';
+import { ASK_MODEL } from '@/features/ask/server/model';
 
 const getAskMetricsMock = vi.fn();
 const getScoresMock = vi.fn();
@@ -22,7 +22,7 @@ vi.mock('@/lib/measured/lighthouse-scores', () => ({
     fetchedAt: '-',
   },
 }));
-vi.mock('@/lib/ask/metrics', () => ({
+vi.mock('@/features/ask/server/metrics', () => ({
   getAskMetrics: getAskMetricsMock,
 }));
 

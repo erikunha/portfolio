@@ -3,12 +3,12 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import { afterEach, expect, it, vi } from 'vitest';
 import { measured } from '@/content/measured';
 import { SITE_LOCALE, type SiteLocale } from '@/content/site-locale';
-import { type AskMetrics, getAskMetrics } from '@/lib/ask/metrics';
-import { ASK_MODEL } from '@/lib/ask/model';
+import { type AskMetrics, getAskMetrics } from '@/features/ask/server/metrics';
+import { ASK_MODEL } from '@/features/ask/server/model';
 import { AiMetricsData, AiMetricsSection } from './AiMetricsSection';
 
 vi.mock('next/cache', () => ({ cacheLife: vi.fn(), cacheTag: vi.fn() }));
-vi.mock('@/lib/ask/metrics', () => ({ getAskMetrics: vi.fn() }));
+vi.mock('@/features/ask/server/metrics', () => ({ getAskMetrics: vi.fn() }));
 vi.mock('@/lib/measured/lighthouse-scores', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@/lib/measured/lighthouse-scores')>()),
   getScores: vi.fn().mockResolvedValue(null),

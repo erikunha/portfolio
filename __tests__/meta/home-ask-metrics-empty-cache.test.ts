@@ -11,7 +11,7 @@ const mocks = vi.hoisted(() => ({
 }));
 
 vi.mock('next/cache', () => ({ cacheLife: mocks.cacheLife, cacheTag: mocks.cacheTag }));
-vi.mock('@/lib/ask/metrics', () => ({ getAskMetrics: mocks.getAskMetrics }));
+vi.mock('@/features/ask/server/metrics', () => ({ getAskMetrics: mocks.getAskMetrics }));
 vi.mock('@/lib/log/log', async () => (await import('../helpers/modules')).logModule({}));
 
 const METRICS = {

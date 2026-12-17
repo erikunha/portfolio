@@ -21,7 +21,7 @@ const JOIN_CLASS_NAMES_ALLOWED: Record<string, string> = {
   'design-system/joiner.ts': "import '@/lib/class-names/join-class-names';\n",
 };
 const RATE_LIMIT_FORBIDDEN: Record<string, string> = {
-  'lib/rate-limit/rate-limit.ts': "import '@/lib/ask/budget';\n",
+  'lib/rate-limit/rate-limit.ts': "import '@/features/ask/server/budget';\n",
 };
 const RATE_LIMIT_FORBIDDEN_EVAL: Record<string, string> = {
   'lib/rate-limit/rate-limit.ts': "import '@/lib/eval/runner';\n",

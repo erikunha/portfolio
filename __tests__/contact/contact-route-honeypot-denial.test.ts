@@ -8,7 +8,7 @@ const rateLimitMock = vi.fn(async () => ({ success: true }));
 vi.mock('@/lib/redis/redis', () => ({ getRedis: vi.fn(() => ({ set: redisSetMock })) }));
 vi.mock('@/lib/server/client-ip', () => ({ getClientIp: vi.fn(() => '127.0.0.1') }));
 vi.mock('@/lib/rate-limit/rate-limit', async () =>
-  (await import('@/__tests__/helpers/ask-route')).rateLimitModule({
+  (await import('@/features/ask/testing/ask-route')).rateLimitModule({
     getContactLimit: vi.fn(() => ({ limit: rateLimitMock })),
   }),
 );

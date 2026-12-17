@@ -15,7 +15,7 @@ vi.mock('@/lib/measured/lighthouse-scores', () => ({
     fetchedAt: '-',
   },
 }));
-vi.mock('@/lib/ask/metrics', () => ({ getAskMetrics: getAskMetricsMock }));
+vi.mock('@/features/ask/server/metrics', () => ({ getAskMetrics: getAskMetricsMock }));
 
 afterEach(() => {
   vi.resetModules();

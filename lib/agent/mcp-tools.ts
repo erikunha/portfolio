@@ -1,6 +1,6 @@
 import type { McpServer } from '@modelcontextprotocol/server';
 import { z } from 'zod';
-import { type AskOnceOutcome, askOnce } from '@/lib/ask/ask-once';
+import { type AskOnceOutcome, askOnce } from '@/features/ask/server/ask-once';
 import { HIRING_PROFILE, HiringProfileSchema } from '@/lib/hiring-profile';
 
 const MIN_QUESTION_LENGTH = 1;

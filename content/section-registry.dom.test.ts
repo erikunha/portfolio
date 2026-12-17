@@ -27,7 +27,7 @@ vi.mock('@/lib/measured/lighthouse-scores', () => {
   return { getScores: async () => scores, LIGHTHOUSE_FALLBACK: scores, LIGHTHOUSE_TTL_S: 90_000 };
 });
 vi.mock('@/features/contact/ui/ContactForm', () => ({ ContactFormLazy: () => null }));
-vi.mock('@/components/client/InteractiveShell', () => ({ InteractiveShellLazy: () => null }));
+vi.mock('@/features/ask/ui/InteractiveShell', () => ({ InteractiveShellLazy: () => null }));
 
 describe('section registry', () => {
   it('contains the nine destinations in rail and position-meter order', () => {

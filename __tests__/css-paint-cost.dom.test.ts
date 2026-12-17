@@ -33,7 +33,7 @@ describe('shell command hint', () => {
 
   it('does not list "ask <question>" as a command in the rendered shell', async () => {
     const { InteractiveShell } = await import(
-      '@/components/client/InteractiveShell/InteractiveShell'
+      '@/features/ask/ui/InteractiveShell/InteractiveShell'
     );
 
     mounted = await mountClient(

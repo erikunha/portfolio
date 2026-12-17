@@ -1,4 +1,3 @@
-import { InteractiveShellLazy } from '@/components/client/InteractiveShell/InteractiveShellLazy';
 import { ErrorBoundary } from '@/components/ErrorBoundary';
 import { IconShell } from '@/components/Icons';
 import { Module } from '@/components/responsive/Module';
@@ -7,6 +6,7 @@ import { SHELL_MODULE_HEADER, SHELL_MODULE_MOBILE_HEADER } from '@/content/shell
 import { shellLoadingLabel, shellUi } from '@/content/shell-ui';
 import type { SiteLocale } from '@/content/site-locale';
 import { shellChrome } from '@/content/terminal-chrome';
+import { InteractiveShellLazy } from '@/features/ask/ui/InteractiveShell/InteractiveShellLazy';
 
 export function ShellSection({ locale }: { locale: SiteLocale }) {
   return (

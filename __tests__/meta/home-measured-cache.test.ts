@@ -20,7 +20,7 @@ vi.mock('next/cache', () => ({
   cacheTag: mocks.cacheTag,
   revalidateTag: mocks.revalidateTag,
 }));
-vi.mock('@/lib/ask/metrics', () => ({ getAskMetrics: mocks.getAskMetrics }));
+vi.mock('@/features/ask/server/metrics', () => ({ getAskMetrics: mocks.getAskMetrics }));
 vi.mock('@/lib/measured/lighthouse-scores', () => ({
   getScores: mocks.getScores,
   refreshScores: mocks.refreshScores,

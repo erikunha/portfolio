@@ -87,7 +87,7 @@ describe('AiMetricsSection: lastRunLabel NaN guard branch', () => {
 
   beforeEach(() => {
     vi.resetModules();
-    vi.doMock('@/lib/ask/metrics', () => ({
+    vi.doMock('@/features/ask/server/metrics', () => ({
       getAskMetrics: getAskMetricsMock,
     }));
   });

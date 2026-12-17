@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { askRequest } from './helpers/ask-route';
+import { askRequest } from '@/features/ask/testing/ask-route';
 
 const TARGET = '11111111-2222-4333-8444-555555555555';
 const SIBLING = '22222222-3333-4444-8555-666666666666';

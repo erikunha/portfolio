@@ -1,11 +1,11 @@
 import { renderToStaticMarkup } from 'react-dom/server';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { SITE_LOCALE } from '@/content/site-locale';
-import { ASK_MODEL } from '@/lib/ask/model';
+import { ASK_MODEL } from '@/features/ask/server/model';
 
 const getAskMetricsMock = vi.fn();
 vi.mock('next/cache', () => ({ cacheLife: vi.fn(), cacheTag: vi.fn() }));
-vi.mock('@/lib/ask/metrics', () => ({ getAskMetrics: getAskMetricsMock }));
+vi.mock('@/features/ask/server/metrics', () => ({ getAskMetrics: getAskMetricsMock }));
 
 const NOW = new Date('2026-11-16T12:00:00Z');
 const FRESH_RUN = '2026-11-15T05:00:00Z';

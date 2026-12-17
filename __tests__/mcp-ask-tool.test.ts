@@ -14,8 +14,8 @@ const CALLER_IP = '203.0.113.7';
 const askPost = vi.hoisted(() => vi.fn());
 
 vi.mock('@/app/api/ask/route', () => ({ POST: askPost }));
-vi.mock('@/lib/ask/stream', async () =>
-  (await import('./helpers/ask-route')).streamModuleFromRoute(),
+vi.mock('@/features/ask/server/stream', async () =>
+  (await import('@/features/ask/testing/ask-route')).streamModuleFromRoute(),
 );
 vi.mock('@/lib/log/log', async () => (await import('./helpers/modules')).logModule());
 

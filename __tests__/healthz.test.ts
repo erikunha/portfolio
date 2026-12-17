@@ -14,7 +14,7 @@ vi.mock('next/server', async (importOriginal) => ({
 vi.mock('@/lib/redis/redis', () => ({ getRedis: vi.fn(() => ({ ping: redisMockPing })) }));
 vi.mock('@/lib/server/client-ip', () => ({ getClientIp: getClientIpMock }));
 vi.mock('@/lib/rate-limit/rate-limit', async () =>
-  (await import('@/__tests__/helpers/ask-route')).rateLimitModule({
+  (await import('@/features/ask/testing/ask-route')).rateLimitModule({
     getHealthzLimit: vi.fn(() => ({ limit: limitMock })),
   }),
 );

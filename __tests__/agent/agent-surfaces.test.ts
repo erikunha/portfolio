@@ -24,8 +24,8 @@ vi.mock('@/app/api/ask/route', () => ({
       }),
   ),
 }));
-vi.mock('@/lib/ask/stream', async () =>
-  (await import('../helpers/ask-route')).streamModuleFromRoute(),
+vi.mock('@/features/ask/server/stream', async () =>
+  (await import('@/features/ask/testing/ask-route')).streamModuleFromRoute(),
 );
 
 const AGENT_JSON_PATH = path.resolve(__dirname, '../../public/.well-known/agent.json');

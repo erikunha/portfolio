@@ -1,10 +1,10 @@
 import { render, screen } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { SITE_LOCALE } from '@/content/site-locale';
 import {
   InteractiveShellLazy,
   SHELL_MIN_HEIGHT,
-} from '@/components/client/InteractiveShell/InteractiveShellLazy';
-import { SITE_LOCALE } from '@/content/site-locale';
+} from '@/features/ask/ui/InteractiveShell/InteractiveShellLazy';
 import {
   CONTACT_FORM_MIN_HEIGHT,
   ContactFormLazy,
@@ -14,7 +14,7 @@ vi.mock('next/navigation', () => ({ usePathname: () => '/' }));
 vi.mock('@/features/contact/ui/ContactForm/ContactForm.client', () => {
   throw new Error('chunk failed to load');
 });
-vi.mock('@/components/client/InteractiveShell/InteractiveShell', () => {
+vi.mock('@/features/ask/ui/InteractiveShell/InteractiveShell', () => {
   throw new Error('chunk failed to load');
 });
 

@@ -14,7 +14,7 @@ vi.mock('@/lib/redis/redis', () => ({
 }));
 vi.mock('@/lib/server/client-ip', () => ({ getClientIp: vi.fn(() => '1.2.3.4') }));
 vi.mock('@/lib/rate-limit/rate-limit', async () =>
-  (await import('@/__tests__/helpers/ask-route')).rateLimitModule({
+  (await import('@/features/ask/testing/ask-route')).rateLimitModule({
     getHealthzLimit: vi.fn(() => ({ limit: limitMock })),
   }),
 );

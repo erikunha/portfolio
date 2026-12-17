@@ -11,9 +11,9 @@ import {
 import { ERROR_SECONDS_TOKEN } from '@/content/measured-states.schema';
 import { SECTION_LABELS } from '@/content/section-labels';
 import type { SiteLocale } from '@/content/site-locale';
-import type { AskMetrics } from '@/lib/ask/metrics';
-import { getAskMetrics } from '@/lib/ask/metrics';
-import { ASK_MODEL } from '@/lib/ask/model';
+import type { AskMetrics } from '@/features/ask/server/metrics';
+import { getAskMetrics } from '@/features/ask/server/metrics';
+import { ASK_MODEL } from '@/features/ask/server/model';
 import { ReadTimeoutError, SSR_REDIS_TIMEOUT_MS } from '@/lib/http/with-timeout';
 import { ASK_METRICS_CACHE_TAG } from '@/lib/measured/measured-cache-tags';
 import { MS_PER_SECOND } from '@/lib/time/time';

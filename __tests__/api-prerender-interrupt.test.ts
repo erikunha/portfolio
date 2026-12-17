@@ -16,7 +16,7 @@ const logWarnMock = vi.fn();
 
 vi.mock('@/lib/server/client-ip', () => ({ getClientIp: getClientIpMock }));
 vi.mock('@/lib/rate-limit/rate-limit', async () =>
-  (await import('@/__tests__/helpers/ask-route')).rateLimitModule({
+  (await import('@/features/ask/testing/ask-route')).rateLimitModule({
     getLighthouseLimit: vi.fn(() => ({ limit: limitMock })),
     getMcpLimit: vi.fn(() => ({ limit: limitMock })),
   }),

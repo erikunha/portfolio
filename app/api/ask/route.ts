@@ -1,4 +1,4 @@
-import { startAsk } from '@/lib/ask/stream';
+import { startAsk } from '@/features/ask/server/stream';
 import { env } from '@/lib/env';
 import { REQUEST_ID_HEADER } from '@/lib/http/stream-protocol';
 import { log } from '@/lib/log/log';
