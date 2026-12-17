@@ -319,7 +319,7 @@ describe('ai-eval.yml step wiring', () => {
     expect(byId('llm')?.env?.AI_CHANGED).toBe(expression('steps.changes.outputs.ai'));
     expect(byId('hash')?.run).toBe('node scripts/ci/ai-eval-hash.ts');
     expect(text).not.toContain('hashFiles(');
-    expect(text).not.toContain('lib/ask/');
+    expect(text).not.toContain('features/ask/');
   });
 
   it('saves one started and one pass marker per run attempt, under the hash the decision used', () => {

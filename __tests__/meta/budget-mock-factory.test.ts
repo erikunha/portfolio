@@ -7,7 +7,7 @@ const SUBPROCESS_TEST_TIMEOUT_MS = 60_000;
 
 const ROOT = process.cwd();
 const TEST_FILE = /\.test\.(ts|tsx)$/;
-const BUDGET_MOCK = /vi\.(?:do)?[mM]ock\(\s*'@\/lib\/ask\/budget'\s*,\s*([^\n]*)/g;
+const BUDGET_MOCK = /vi\.(?:do)?[mM]ock\(\s*'@\/features\/ask\/server\/budget'\s*,\s*([^\n]*)/g;
 const USES_FACTORY = /budgetModule\(/;
 const RESERVE_ONLY_TESTS: ReadonlySet<string> = new Set([
   '__tests__/meta/budget-mock-factory.test.ts',
@@ -26,12 +26,12 @@ function handWrittenBudgetMocks(path: string, source: string): string[] {
   return offenders;
 }
 
-describe('mocks of lib/ask/budget', () => {
+describe('mocks of features/ask/server/budget', () => {
   it('flags a hand-written factory and accepts the shared one', () => {
     const handWritten =
       "vi.mock('@/features/ask/server/budget', () => ({ reserveBudget, settleBudget }));";
     const shared =
-      "vi.mock('@/features/ask/server/budget', async () => (await import('../helpers/ask-route')).budgetModule());";
+      "vi.mock('@/features/ask/server/budget', async () => (await import('@/features/ask/testing/ask-route')).budgetModule());";
     expect(handWrittenBudgetMocks('x.test.ts', handWritten)).toEqual(['x.test.ts']);
     expect(handWrittenBudgetMocks('x.test.ts', shared)).toEqual([]);
     expect(handWrittenBudgetMocks('features/ask/server/preflight.test.ts', handWritten)).toEqual(

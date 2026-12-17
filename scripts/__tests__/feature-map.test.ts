@@ -8,9 +8,9 @@ const ROOT = join(import.meta.dirname, '../..');
 const MAP_PATH = join(ROOT, 'docs/feature-map.md');
 
 const FIXTURE_FILES = [
-  'lib/ask/a.ts',
-  'lib/ask/b.ts',
-  '__tests__/ask/a.test.ts',
+  'features/ask/server/a.ts',
+  'features/ask/server/b.ts',
+  'app/api/ask/a.test.ts',
   'app/api/contact/route.ts',
   'app/api/contact-retry/route.ts',
   'unrelated/file.ts',
@@ -19,7 +19,7 @@ const FIXTURE_FILES = [
 describe('renderFeatureMap', () => {
   it('lists each feature with its path prefixes and no file counts, so adding a file needs no regeneration', () => {
     const doc = renderFeatureMap();
-    expect(doc).toContain('| `lib/ask/` |');
+    expect(doc).toContain('| `features/ask/` |');
     expect(doc).toContain('| `features/contact/` |');
     expect(doc).not.toMatch(/\| \d+ \|/);
   });
@@ -34,7 +34,7 @@ describe('renderFeatureMap', () => {
 describe('emptyPrefixes', () => {
   it('reports a declared prefix that no tracked file sits under', () => {
     expect(emptyPrefixes(FIXTURE_FILES)).toContain('features/contact/');
-    expect(emptyPrefixes(FIXTURE_FILES)).not.toContain('lib/ask/');
+    expect(emptyPrefixes(FIXTURE_FILES)).not.toContain('features/ask/');
   });
 });
 

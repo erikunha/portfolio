@@ -274,16 +274,7 @@
                     "message": "lib imports neither app nor components: the dependency points from the UI to lib."
                   },
                   {
-                    "group": [
-                      "@/lib/ask",
-                      "@/lib/ask/**",
-                      "@/lib/eval",
-                      "@/lib/eval/**",
-                      "@/features/ask",
-                      "@/features/ask/**",
-                      "@/evals",
-                      "@/evals/**"
-                    ],
+                    "group": ["@/features/ask", "@/features/ask/**", "@/evals", "@/evals/**"],
                     "message": "lib/rate-limit/rate-limit.ts stays independent of the ask and eval modules that depend on it."
                   },
                   {

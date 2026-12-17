@@ -3,7 +3,7 @@ import { dirname, join, normalize } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { AI_PATHS } from '../ci/detect-changes-paths.ts';
 
-const ROOTS = ['app/api/ask/route.ts', 'scripts/eval/ask-eval.ts'];
+const ROOTS = ['app/api/ask/route.ts', 'evals/ask/runner.ts'];
 
 const EXTENSIONS = ['.ts', '.tsx', '/index.ts', '/index.tsx'];
 
@@ -51,8 +51,8 @@ function pasteLines(missing: readonly string[]): string {
 describe('AI_PATHS covers the import closure of the ask route and the eval runner', () => {
   it('walks both roots and finds the modules they import', () => {
     const closure = importClosure(ROOTS);
-    expect(closure).toContain('lib/ask/system-prompt.ts');
-    expect(closure).toContain('lib/eval/judge.ts');
+    expect(closure).toContain('features/ask/server/system-prompt.ts');
+    expect(closure).toContain('evals/ask/judge.ts');
   });
 
   it('arms the ai jobs for every module either root imports, relative imports included', () => {

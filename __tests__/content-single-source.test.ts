@@ -201,7 +201,7 @@ describe('one source per fact', () => {
     for (const root of roots) {
       const dir = path.join(REPO_ROOT, root);
       for (const entry of readdirSync(dir, { recursive: true }).map(String)) {
-        if (!/\.(ts|tsx)$/.test(entry) || /\.(test|spec)\./.test(entry)) continue;
+        if (!/\.(ts|tsx)$/.test(entry) || /\.(test|spec|e2e)\./.test(entry)) continue;
         const relative = path.posix.join(root, entry);
         if (relative === 'content/social-urls.ts') continue;
         // behavioral-test-allow: the property is that no module spells the address itself, and
