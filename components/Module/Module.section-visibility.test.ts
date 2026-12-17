@@ -102,7 +102,7 @@ const DISCLOSURE_PATTERNS: Array<{ name: string; pattern: RegExp; cssOnly?: true
 
 describe('disclosure machinery: <details>/<summary> never returns to shipped source', () => {
   it('finds none of details/summary/HTMLDetailsElement/::details-content/[open] under components, app, lib, design-system', () => {
-    const repoRoot = path.resolve(__dirname, '..');
+    const repoRoot = process.cwd();
     const files = DISCLOSURE_SCAN_ROOT_DIRS.flatMap((dir) =>
       collectDisclosureScanFiles(path.join(repoRoot, dir)),
     );
@@ -132,7 +132,7 @@ describe('disclosure machinery: <details>/<summary> never returns to shipped sou
   });
 
   it('allows disclosure only where the phone site map uses it, and every exemption is still live', () => {
-    const repoRoot = path.resolve(__dirname, '..');
+    const repoRoot = process.cwd();
     for (const file of DISCLOSURE_ALLOWED_FILES) {
       // behavioral-test-allow: an exemption list for a token ban rots silently unless each entry is proven still needed
       const contents = readFileSync(path.join(repoRoot, file), 'utf-8');
