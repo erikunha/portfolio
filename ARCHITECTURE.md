@@ -233,7 +233,7 @@ components/sections/                  # RSC sections, one directory each
 components/sections/ProjectsSection/   # five project cards
 components/client/                    # co-located islands, only interactivity
 features/contact/ui/ContactForm/     # contact form island
-components/client/LazyIsland/         # ErrorBoundary around Suspense for every React.lazy island
+components/LazyIsland/                # ErrorBoundary around Suspense for every React.lazy island
 features/chrome/ui/                     # app chrome: AppShell slots, SectionNavigation, topbar, status bar, dock
 components/Module/                     # terminal module wrapper shared by every section
 features/motion/                       # MatrixRain, CRTOverlay, GlobalMotion, TypeReveal and the motion model

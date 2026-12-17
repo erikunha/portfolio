@@ -21,6 +21,7 @@ Client files: 76
 - `app/_composition/RouteErrorPage.client.tsx`
 - `app/global-error.tsx`
 - `components/ErrorBoundary/ErrorBoundary.client.tsx`
+- `components/LazyIsland/LazyIsland.client.tsx`
 - `components/client/DawMixer/FaderIsland/FaderDbIsland.client.tsx`
 - `components/client/DawMixer/FaderIsland/FaderIsland.client.tsx`
 - `components/client/DawMixer/KnobIsland/KnobIsland.client.tsx`
@@ -28,7 +29,6 @@ Client files: 76
 - `components/client/DawMixer/VuMeter/VuMeter.client.tsx`
 - `components/client/HeroBootAnimation/HeroBootAnimation.tsx`
 - `components/client/HeroSystemFailure/HeroSystemFailure.tsx`
-- `components/client/LazyIsland/LazyIsland.tsx`
 - `components/client/RoleTyper/RoleTyper.tsx`
 - `features/ask/ui/InteractiveShell/AnimatedPlaceholder.client.tsx`
 - `features/ask/ui/InteractiveShell/ConversationReceipt.client.tsx`
