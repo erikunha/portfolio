@@ -34,7 +34,7 @@ export function CvPage({ locale }: { locale: SiteLocale }) {
   const document_ = cvDocument[locale];
   const summaryPath = readingViews[locale].summary.path;
   return (
-    <ReadingShell locale={locale} route={readingViews[locale].cv.path}>
+    <ReadingShell>
       <ProfilePageJsonLd node={cvJsonLdByLocale[locale]} route={cv.path} />
       <header>
         <h1 className="reading-name">{document_.name}</h1>

@@ -1,9 +1,9 @@
 import '@/app/css/home.css';
 import { AiMetricsSection } from '@/app/_composition/AiMetricsSection';
 import { ShellSection } from '@/app/_composition/ShellSection';
+import { SiteShell } from '@/app/_composition/SiteShell';
 import { ErrorBoundary } from '@/components/ErrorBoundary';
 import { PageMain } from '@/components/PageMain';
-import { SiteShell } from '@/components/SiteShell';
 import { About } from '@/components/sections/About';
 import { Footer } from '@/components/sections/Footer';
 import { GitLogSection } from '@/components/sections/GitLogSection';

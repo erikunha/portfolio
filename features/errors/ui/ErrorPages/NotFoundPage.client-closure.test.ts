@@ -8,7 +8,7 @@ const NOT_FOUND_ENTRIES = [
 ];
 const SERVER_ERROR_MODULES = [
   'features/errors/ui/ErrorPages/ErrorPages.client.tsx',
-  'features/errors/ui/ErrorPages/RouteErrorPage.client.tsx',
+  'app/_composition/RouteErrorPage.client.tsx',
   'features/errors/ui/ErrorPages/GlobalErrorBody.client.tsx',
   'lib/hooks/use-copy-feedback.client.ts',
 ];

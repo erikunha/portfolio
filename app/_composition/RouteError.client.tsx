@@ -4,7 +4,7 @@ import { lazy, Suspense } from 'react';
 import type { RouteErrorProps } from '@/features/errors/ui/ErrorPages/ErrorPages.client';
 
 const RouteErrorPage = lazy(() =>
-  import('@/features/errors/ui/ErrorPages/RouteErrorPage.client').then((mod) => ({
+  import('./RouteErrorPage.client').then((mod) => ({
     default: mod.RouteErrorPage,
   })),
 );

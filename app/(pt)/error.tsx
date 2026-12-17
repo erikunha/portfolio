@@ -1,3 +1,3 @@
 'use client';
 
-export { RouteError as default } from '@/features/errors/ui/ErrorPages/RouteError.client';
+export { RouteError as default } from '@/app/_composition/RouteError.client';
