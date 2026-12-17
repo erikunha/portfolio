@@ -145,7 +145,7 @@ Pages inside the shell use `.page-container.page-main`. The safe zone is one con
 
 ### Measured module
 
-`sec-live-metrics` shows two independent `use cache` blocks, ASK evaluation and PSI scores, tagged `measured:ask-eval` and `measured:psi-scores` (`lib/measured/measured-cache-tags.ts`).
+`sec-live-metrics` shows two independent `use cache` blocks, ASK evaluation and PSI scores, tagged `measured:ask-eval` and `measured:psi-scores` (`features/measured/server/measured-cache-tags.ts`).
 `/api/psi-refresh` marks the PSI tag stale with `revalidateTag(tag, 'max')` once new scores are stored.
 `POST /api/measured-revalidate` (cron bearer) expires a tag; `ask-eval.yml` calls it after a new eval.
 A failed ask read shows an error box with no retry link, because a prerendered page answers no request.
@@ -251,7 +251,7 @@ features/contact/                    # the contact feature: ui/ (form, timezone,
 evals/ask/                            # ask eval harness: runner, judge, calibration, corpus, publish gate
 features/links/                      # the links feature: ui/ (page, cards, client islands), server/ (feed loader), model/ (YouTube parsing, QR, UTM, format helpers)
 lib/timezone/                         # Intl-only zone, clock and overlap math
-lib/vitals/                           # field vitals collection, wire format and records
+features/measured/                    # the measured feature: ui/ (live sections, vitals reporter, collectors), server/ (PSI scores, store), wire/ (field vitals wire format and records)
 lib/telemetry/                        # Langfuse tracing helpers
 lib/env.ts                            # typed, format-validating env accessor
 lib/rate-limit/rate-limit.ts         # one table of limiters (limit, window, prefix per name)
@@ -484,10 +484,10 @@ Vercel Speed Insights collects real-user Core Web Vitals when `VERCEL=1`. No ale
 ### Real-user telemetry
 
 - Vercel Web Analytics and Speed Insights mount in `components/RootShell.tsx` only when `VERCEL=1`.
-- **Field vitals.** `VitalsReporter` calls `startVitalsReporting` (`lib/vitals/report.client.ts`) after `load` and idle.
+- **Field vitals.** `VitalsReporter` calls `startVitalsReporting` (`features/measured/ui/report.client.ts`) after `load` and idle.
   It keeps the first LCP, INP and CLS report with attribution and sends one `navigator.sendBeacon` to `POST /api/vitals` when the page hides.
   In an automated browser (`navigator.webdriver` or a Lighthouse or headless user agent) it sends only a count beacon, because those tools enlarge the viewport and report a deep section as a late LCP.
-  The route (`defineHandler`, 2,048 byte cap) validates with `lib/vitals/schema.ts`, which reduces every tag and landmark to an allow list.
+  The route (`defineHandler`, 2,048 byte cap) validates with `features/measured/wire/schema.ts`, which reduces every tag and landmark to an allow list.
   No IP, hash, user agent, timestamp, query or URL is stored.
 - Records are stored one Redis list per ISO week (`vitals:<yyyy>-W<ww>`, newest 6,000, 21-day TTL). `pnpm vitals:report [--week] [--release] [--route] [--json]` prints counts, p75 and rating shares per metric, route, device and release; it needs the Upstash REST variables.
 - The CSP allows `https://vitals.vercel-insights.com` and `https://va.vercel-scripts.com`, no wildcard.

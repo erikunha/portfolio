@@ -141,7 +141,7 @@ request:     static headers -> cached static document -> client hydrates islands
 ```
 
 The content layer is build-time: static copy is already in the prerendered output.
-Measured reads live data through `features/ask/server/metrics.ts` and `lib/measured/lighthouse-scores.ts`.
+Measured reads live data through `features/ask/server/metrics.ts` and `features/measured/server/lighthouse-scores.ts`.
 PSI uses its Redis cache and may fetch PageSpeed Insights when the cache is missing.
 Those reads run while the page renders, at build and at each revalidation, never per view.
 `POST /api/measured-revalidate` (the `CRON_SECRET` bearer) expires the `measured:ask-eval` or `measured:psi-scores` tag on demand, so a finished eval shows without waiting for the daily revalidation; it reads and writes no Redis.

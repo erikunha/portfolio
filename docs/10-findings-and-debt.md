@@ -63,7 +63,7 @@ A partial score failure still returns 500 and leaves the timestamp fresh.
 The response turns stale once the failed strategy's record expires, 25 hours after its last good fetch.
 Failure of both strategies leaves the timestamp unchanged.
 
-The route reads the score keys by their literal names, `lh:scores:<strategy>`, because `lib/measured/lighthouse-scores.ts` does not export them.
+The route reads the score keys by their literal names, `lh:scores:<strategy>`, because `features/measured/server/lighthouse-scores.ts` does not export them.
 `__tests__/status-route.test.ts` runs the real writer against the route so a renamed key fails there.
 The last-good copies (`lh:scores:last-good:<strategy>`) are not counted, because they outlive the window by design.
 
