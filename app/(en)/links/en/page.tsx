@@ -1,6 +1,6 @@
 import { linksPageMetadata } from '@/app/_lib/links-metadata';
-import { LinksPage } from '@/components/links/LinksPage';
 import { SITE_LOCALE } from '@/content/site-locale';
+import { LinksPage } from '@/features/links/ui/LinksPage';
 
 export const metadata = linksPageMetadata(SITE_LOCALE.en);
 

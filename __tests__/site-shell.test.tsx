@@ -35,7 +35,7 @@ describe('every page frame renders through SiteShell', { timeout: PAGE_TREE_TIME
     it(`SiteHome, ReadingShell, LinksPage and NotFoundPage open with SiteShell in ${locale}`, async () => {
       const { SiteHome } = await import('@/app/_composition/SiteHome');
       const { ReadingShell } = await import('@/components/reading/ReadingShell');
-      const { LinksPage } = await import('@/components/links/LinksPage');
+      const { LinksPage } = await import('@/features/links/ui/LinksPage');
       const { NotFoundPage } = await import('@/components/ErrorPages/NotFoundPage');
       const frames = await Promise.all([
         topElement(async () => SiteHome({ locale })),
@@ -76,7 +76,7 @@ describe('every static page hands its own route to the shell', {
   }
 
   it('LinksPage names the links route of its language', async () => {
-    const { LinksPage } = await import('@/components/links/LinksPage');
+    const { LinksPage } = await import('@/features/links/ui/LinksPage');
     const { LINKS_PATH } = await import('@/content/links.constants');
     const { SITE_LOCALE } = await import('@/content/site-locale');
     for (const locale of Object.values(SITE_LOCALE)) {

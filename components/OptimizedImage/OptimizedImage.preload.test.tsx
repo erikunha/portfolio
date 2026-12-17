@@ -2,7 +2,7 @@ import { render } from '@testing-library/react';
 import type { ComponentProps } from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { SITE_LOCALE } from '@/content/site-locale';
-import type { ChannelFeed } from '@/lib/links/feed';
+import type { ChannelFeed } from '@/features/links/server/feed';
 
 const preload = vi.hoisted(() => vi.fn());
 const renderedImages = vi.hoisted(() => vi.fn());
@@ -22,8 +22,8 @@ vi.mock('@/components/OptimizedImage', async () => {
   };
 });
 
-import { ChannelCard } from '@/components/links/ChannelCard/ChannelCard';
-import { IdentityCard } from '@/components/links/IdentityCard/IdentityCard';
+import { ChannelCard } from '@/features/links/ui/ChannelCard/ChannelCard';
+import { IdentityCard } from '@/features/links/ui/IdentityCard/IdentityCard';
 import { OptimizedImage } from './OptimizedImage';
 
 const LOCAL_SRC = '/images/guitar-live.jpg';
