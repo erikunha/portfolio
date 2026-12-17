@@ -137,10 +137,10 @@ The docs also provide the client `CopyButton` under `app/(en)/design-system/_com
 
 ## CSS / token architecture
 
-Import order in `app/globals.css`, on every route: `tailwindcss`, `theme.css`, `base.css`, `crt.css`, `animations.css`, the `components-*.css` partials (flat, imported in cascade order), `print.css` and `forced-colors.css`. The first line declares the layer order `theme, base, components, utilities, overrides`.
+Import order in `app/globals.css`, on every route: `tailwindcss`, `theme.css`, `base.css`, `features/motion/ui/CRTOverlay/CRTOverlay.css`, `animations.css`, the component stylesheets (each beside its feature or component, imported in cascade order), `print.css` and `forced-colors.css`. The first line declares the layer order `theme, base, components, utilities, overrides`.
 The home route (`/`, `/pt`) also loads `app/css/home.css`, imported by `SiteHome`, after it: the home section partials (hottest takes, projects, career, mixer, contact, shell, mixer controls, guitar, footer, hero, about) in their cascade order.
 Every other route ships without those partials.
-Three stylesheets also style other routes, so they stay global: `components-to-top.css` (the to-top button on every route), `components-eq.css` (the EQ strip the design-system demos render) and `design-system/components/Panel/Panel.css` (the panel frame and its narrow header, imported by `globals.css`).
+Three stylesheets also style other routes, so they stay global: `features/chrome/ui/ToTopButton/ToTopButton.css` (the to-top button on every route), `components-eq.css` (the EQ strip the design-system demos render) and `design-system/components/Panel/Panel.css` (the panel frame and its narrow header, imported by `globals.css`).
 Those `@import` lines are the only record of the cascade order.
 `__tests__/helpers/components-css.ts` derives the partial order from them, and `__tests__/home-css-entry.test.ts` holds that no partial ships from both entries.
 `__tests__/css-layer-order.test.ts` holds the layer order.
@@ -151,9 +151,9 @@ No CSS modules, no Style Dictionary.
 | ------------------ | ------------ | ---------------------------------------------------------------------------------------------------------------------------------- |
 | `theme.css`        | `@theme`     | The token system (below)                                                                                                           |
 | `base.css`         | `base`       | resets, focus-visible rings, skip-link, `.sr-only` |
-| `crt.css`          | `components` | the CRT layer classes, MOTION-off disables and the `html[data-crt-level]` pause rule |
+| `CRTOverlay.css`   | `components` | the CRT layer classes, MOTION-off disables and the `html[data-crt-level]` pause rule |
 | `animations.css`   | -            | section keyframes |
-| `components-*.css` | `components` | named layout and effect classes, one partial per surface |
+| component stylesheets | `components` | named layout and effect classes, one partial per surface, each beside its feature or component |
 | `components-utilities.css` | `utilities` | shared utility classes and the `leading-ratio-*` `@utility` blocks |
 | `print.css`        | `overrides`  | one `@media print` block: ink-on-paper palette, hidden chrome, CRT layers and rain |
 | `forced-colors.css` | `overrides` | one `@media (forced-colors: active)` block: hides decorative layers and gives state-carrying controls system-color borders |

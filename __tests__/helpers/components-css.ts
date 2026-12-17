@@ -10,7 +10,7 @@ const BASE_CSS = 'base.css';
 const NOT_COMPONENTS = new Set([
   'app/css/theme.css',
   'app/css/base.css',
-  'app/css/crt.css',
+  'features/motion/ui/CRTOverlay/CRTOverlay.css',
   'app/css/animations.css',
   'app/css/print.css',
   'app/css/forced-colors.css',

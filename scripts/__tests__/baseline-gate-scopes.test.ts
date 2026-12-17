@@ -9,7 +9,7 @@ import {
 
 const FILES = [
   'app/error.tsx',
-  'app/css/components-hero.css',
+  'features/home/hero/ui/hero.css',
   'app/css/theme.css',
   'features/ask/ui/InteractiveShell/Shell.client.tsx',
   'features/ask/ui/InteractiveShell/Shell.test.tsx',

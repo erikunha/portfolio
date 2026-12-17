@@ -76,7 +76,7 @@ const DISCLOSURE_SCAN_SKIP_DIRS = new Set(['node_modules', '.next', '__tests__']
 const TEST_FILE = /\.test\.[cm]?[jt]sx?$/;
 const DISCLOSURE_ALLOWED_FILES = new Set([
   'features/home/footer/ui/Footer.tsx',
-  'app/css/components-footer.css',
+  'features/home/footer/ui/footer.css',
 ]);
 
 function collectDisclosureScanFiles(dir: string): string[] {

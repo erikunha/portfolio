@@ -9,7 +9,7 @@ import {
 const ROOT = path.resolve(__dirname, '../..');
 
 const STYLESHEET_COUNT = 43;
-const APP_CSS_COUNT = 36;
+const APP_CSS_COUNT = 16;
 const DESIGN_SYSTEM_CSS_COUNT = 6;
 
 describe('stylesheet inventory', () => {
