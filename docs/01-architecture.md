@@ -126,7 +126,7 @@ The contact flow, its retry and its failure modes are in `ARCHITECTURE.md` secti
 | File                                      | Why it matters                                                                                                               |
 | ----------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------- |
 | `app/_composition/SiteHome.tsx`                 | The composition root; shows the RSC/PPR posture for the whole site                                                           |
-| `components/RootShell.tsx`                | Fonts, JSON-LD, the pre-paint motion bootstrap, Vercel RUM gating, shared by `app/(en)/layout.tsx` and `app/(pt)/layout.tsx` |
+| `app/_composition/RootShell.tsx`                | Fonts, JSON-LD, the pre-paint motion bootstrap, Vercel RUM gating, shared by `app/(en)/layout.tsx` and `app/(pt)/layout.tsx` |
 | `next.config.ts`                          | The static security headers (CSP and reporting included), PPR, MDX                                                           |
 | `lib/server/route.ts`                     | The `defineHandler` envelope - the API contract                                                                              |
 | `lib/rate-limit/rate-limit.ts`                       | The table of limiters (limit, window, prefix per name) and fifteen named getters; imports nothing from `features/ask`                |

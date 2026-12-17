@@ -112,7 +112,7 @@
     "license": "MIT"
   },
   "@vercel/analytics": {
-    "purpose": "Vercel Web Analytics, mounted in components/RootShell.tsx",
+    "purpose": "Vercel Web Analytics, mounted in app/_composition/RootShell.tsx",
     "license": "MIT"
   },
   "@vercel/otel": {
@@ -120,7 +120,7 @@
     "license": "MIT"
   },
   "@vercel/speed-insights": {
-    "purpose": "Vercel Speed Insights, mounted in components/RootShell.tsx",
+    "purpose": "Vercel Speed Insights, mounted in app/_composition/RootShell.tsx",
     "license": "Apache-2.0"
   },
   "web-vitals": {
