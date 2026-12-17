@@ -32,7 +32,9 @@ const populatedFeed: ChannelFeed = {
 
 describe('ChannelCard', () => {
   it('renders the relative label from the feed timestamp in either locale', () => {
-    const { rerender } = render(<ChannelCard locale={SITE_LOCALE.en} feed={populatedFeed} />);
+    const { container, rerender } = render(
+      <ChannelCard locale={SITE_LOCALE.en} feed={populatedFeed} />,
+    );
     expect(container.textContent).toContain('3 days ago');
     rerender(<ChannelCard locale={SITE_LOCALE.pt} feed={populatedFeed} />);
     expect(container.textContent).toContain('há 3 dias');
