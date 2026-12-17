@@ -3,7 +3,6 @@ import { AiMetricsSection } from '@/app/_composition/AiMetricsSection';
 import { ShellSection } from '@/app/_composition/ShellSection';
 import { ErrorBoundary } from '@/components/ErrorBoundary';
 import { PageMain } from '@/components/PageMain';
-import { ProfilePageJsonLd } from '@/components/ProfilePageJsonLd';
 import { SiteShell } from '@/components/SiteShell';
 import { About } from '@/components/sections/About';
 import { Footer } from '@/components/sections/Footer';
@@ -15,6 +14,7 @@ import { ProjectsSection } from '@/components/sections/ProjectsSection';
 import { homeJsonLdByLocale } from '@/content/reading-views';
 import { localizedPath, type SiteLocale } from '@/content/site-locale';
 import { ContactSection } from '@/features/contact/ui/ContactSection';
+import { ProfilePageJsonLd } from '@/features/reading/ui/ProfilePageJsonLd';
 
 const HOME_PATH = '/';
 

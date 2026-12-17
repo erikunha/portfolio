@@ -34,7 +34,7 @@ describe('every page frame renders through SiteShell', { timeout: PAGE_TREE_TIME
   for (const locale of LOCALES) {
     it(`SiteHome, ReadingShell, LinksPage and NotFoundPage open with SiteShell in ${locale}`, async () => {
       const { SiteHome } = await import('@/app/_composition/SiteHome');
-      const { ReadingShell } = await import('@/components/reading/ReadingShell');
+      const { ReadingShell } = await import('@/features/reading/ui/ReadingShell');
       const { LinksPage } = await import('@/features/links/ui/LinksPage');
       const { NotFoundPage } = await import('@/features/errors/ui/ErrorPages/NotFoundPage');
       const frames = await Promise.all([
@@ -58,8 +58,8 @@ describe('every static page hands its own route to the shell', {
   for (const locale of LOCALES) {
     it(`SiteHome, CvPage, SummaryPage and NotFoundPage name their route in ${locale}`, async () => {
       const { SiteHome } = await import('@/app/_composition/SiteHome');
-      const { CvPage } = await import('@/components/reading/CvPage');
-      const { SummaryPage } = await import('@/components/reading/SummaryPage');
+      const { CvPage } = await import('@/features/reading/ui/CvPage');
+      const { SummaryPage } = await import('@/features/reading/ui/SummaryPage');
       const { NotFoundPage } = await import('@/features/errors/ui/ErrorPages/NotFoundPage');
       const { readingViews } = await import('@/content/reading-views');
       const { localizedPath } = await import('@/content/site-locale');

@@ -198,7 +198,7 @@ app/_composition/ShellSection/       # shell section, composes the ask shell
 app/_composition/AiMetricsSection/   # measured ask tiles, reads the ask metrics
 app/(en)/summary/page.tsx            # one-screen reading view
 app/(en)/cv/page.tsx                 # full CV reading view and print control
-components/reading/                  # reading-view shell, sections, actions and page bodies
+features/reading/ui/                  # reading-view shell, sections, actions and page bodies
 app/(pt)/links/page.tsx              # pt-BR links page
 app/(en)/links/en/page.tsx           # English links page
 app/(en)/[...missing]/not-found.tsx  # 404, English

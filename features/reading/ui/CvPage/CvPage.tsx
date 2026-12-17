@@ -2,13 +2,13 @@ import { BREAK_AFTER, BreakAfter } from '@/components/BreakAfter';
 import { CompanyLink } from '@/components/CompanyLink';
 import { ExternalLink, externalLinkProps } from '@/components/ExternalLink';
 import { KeepTail } from '@/components/KeepTail';
-import { ProfilePageJsonLd } from '@/components/ProfilePageJsonLd';
 import { cvDocument, cvJsonLdByLocale, readingViews } from '@/content/reading-views';
 import type { SiteLocale } from '@/content/site-locale';
-import { ReadingActions } from '../ReadingActions';
-import { ReadingSection } from '../ReadingSection';
-import { ReadingShell } from '../ReadingShell';
-import { SeparatorText } from '../SeparatorText/SeparatorText';
+import { ProfilePageJsonLd } from '@/features/reading/ui/ProfilePageJsonLd';
+import { ReadingActions } from '@/features/reading/ui/ReadingActions';
+import { ReadingSection } from '@/features/reading/ui/ReadingSection';
+import { ReadingShell } from '@/features/reading/ui/ReadingShell';
+import { SeparatorText } from '@/features/reading/ui/SeparatorText/SeparatorText';
 
 const sectionId = (key: string) => `cv-${key}`;
 const NEW_TAB_NOTE_ID = 'cv-new-tab-note';

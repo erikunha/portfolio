@@ -4,8 +4,6 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it, vi } from 'vitest';
 import { readComponentsCss } from '@/__tests__/helpers/components-css';
 import { declValue } from '@/__tests__/helpers/css-rules';
-import { CvPage } from '@/components/reading/CvPage';
-import { SummaryPage } from '@/components/reading/SummaryPage';
 import { About } from '@/components/sections/About';
 import { GitLogSection } from '@/components/sections/GitLogSection';
 import { GuitarSection } from '@/components/sections/GuitarSection';
@@ -14,6 +12,8 @@ import { HottestTakesSection } from '@/components/sections/HottestTakesSection';
 import { ProjectsSection } from '@/components/sections/ProjectsSection';
 import { SITE_LOCALE } from '@/content/site-locale';
 import { ContactSection } from '@/features/contact/ui/ContactSection';
+import { CvPage } from '@/features/reading/ui/CvPage';
+import { SummaryPage } from '@/features/reading/ui/SummaryPage';
 
 vi.mock('next/cache', () => ({ cacheLife: vi.fn(), cacheTag: vi.fn() }));
 vi.mock('@/features/contact/ui/ContactForm', () => ({ ContactFormLazy: () => null }));

@@ -1,8 +1,8 @@
 import type { Metadata } from 'next';
 import { localizedPageMetadata } from '@/app/_lib/locale-metadata';
-import { CvPage } from '@/components/reading/CvPage';
 import { readingViews } from '@/content/reading-views';
 import { SITE_LOCALE } from '@/content/site-locale';
+import { CvPage } from '@/features/reading/ui/CvPage';
 
 const locale = SITE_LOCALE.pt;
 const { cv } = readingViews[locale];

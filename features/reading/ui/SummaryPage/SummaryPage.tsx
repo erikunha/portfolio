@@ -4,10 +4,10 @@ import { KeepTail } from '@/components/KeepTail';
 import { readingViews, summaryDocument } from '@/content/reading-views';
 import type { SiteLocale } from '@/content/site-locale';
 import { StatTile } from '@/design-system';
+import { ReadingActions } from '@/features/reading/ui/ReadingActions';
+import { ReadingSection } from '@/features/reading/ui/ReadingSection';
+import { ReadingShell } from '@/features/reading/ui/ReadingShell';
 import { keepTail } from '@/lib/format/keep-tail';
-import { ReadingActions } from '../ReadingActions';
-import { ReadingSection } from '../ReadingSection';
-import { ReadingShell } from '../ReadingShell';
 
 const sectionId = (key: string) => `summary-${key}`;
 export function SummaryPage({ locale }: { locale: SiteLocale }) {

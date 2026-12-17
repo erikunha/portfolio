@@ -57,7 +57,7 @@ The summary and CV pages and their shared reading components.
 
 | Path prefix |
 | --- |
-| `components/reading/` |
+| `features/reading/` |
 | `app/(en)/summary/` |
 | `app/(en)/cv/` |
 | `app/(pt)/pt/` |
