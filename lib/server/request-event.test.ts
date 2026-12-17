@@ -32,7 +32,7 @@ interface RequestEvent {
 function events(): RequestEvent[] {
   return logs.info.mock.calls
     .filter(([message]) => message === REQUEST_EVENT_MESSAGE)
-    .map(([, ctx]) => ctx as RequestEvent);
+    .map(([, ctx]) => ctx as unknown as RequestEvent);
 }
 
 function post(body: unknown, init: { url?: string; headers?: Record<string, string> } = {}) {
