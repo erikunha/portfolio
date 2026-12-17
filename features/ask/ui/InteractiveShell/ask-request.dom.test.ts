@@ -5,7 +5,7 @@ import { shellUi } from '@/content/shell-ui';
 import { SITE_LOCALE } from '@/content/site-locale';
 import { SITE_LOCALE_HEADER } from '@/lib/http/stream-protocol';
 import { createAskRequest } from './ask-request';
-import { useAskStream } from './useAskStream';
+import { useAskStream } from './useAskStream.client';
 
 const params = { question: 'who are you', locale: SITE_LOCALE.en, conversationId: 'conv-1' };
 

@@ -55,7 +55,7 @@ describe('the shell puts a failed question back in the prompt', () => {
           }),
       ),
     );
-    const { InteractiveShell } = await import('./InteractiveShell');
+    const { InteractiveShell } = await import('./InteractiveShell.client');
     mounted = await mountClient(
       createElement(InteractiveShell, {
         locale: SITE_LOCALE.en,

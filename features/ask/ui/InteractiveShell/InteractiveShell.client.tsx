@@ -32,9 +32,9 @@ import { ShellToolbar } from './ShellToolbar.client';
 import { historyStepFor, isCompositionEnter, parseShellInput, ShellInputKind } from './shell-input';
 import { ShellKey } from './shell-keys';
 import { type Line, TranscriptAction, transcriptReducer } from './transcript';
-import { useAskStream } from './useAskStream';
-import { useCommandHistory } from './useCommandHistory';
-import { usePrivacyCommands } from './usePrivacyCommands';
+import { useAskStream } from './useAskStream.client';
+import { useCommandHistory } from './useCommandHistory.client';
+import { usePrivacyCommands } from './usePrivacyCommands.client';
 
 const COMMAND_FIELD = 'command';
 const STREAM_CARET = '█';

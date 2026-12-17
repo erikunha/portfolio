@@ -4,7 +4,7 @@ import { ShellCommand } from '@/content/shell-ui';
 import { PRIVACY_COMMAND_KIND } from './privacy-command';
 import { historyStepFor, isCompositionEnter, parseShellInput, ShellInputKind } from './shell-input';
 import { ShellKey } from './shell-keys';
-import { HISTORY_STEP } from './useCommandHistory';
+import { HISTORY_STEP } from './useCommandHistory.client';
 
 const KEYSTROKE = { composing: false, modified: false };
 const ENTER_KEYCODE = 13;

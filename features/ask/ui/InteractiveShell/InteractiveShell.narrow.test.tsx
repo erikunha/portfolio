@@ -4,7 +4,7 @@ import { type MountedClient, mountClient } from '@/__tests__/helpers/render';
 import { ShellCommand, shellUi } from '@/content/shell-ui';
 import { SITE_LOCALE } from '@/content/site-locale';
 import { shellChrome } from '@/content/terminal-chrome';
-import { InteractiveShell } from './InteractiveShell';
+import { InteractiveShell } from './InteractiveShell.client';
 
 vi.mock('@/lib/hooks/use-breakpoint.client', () => ({ useBreakpoint: () => ({ isMobile: true }) }));
 vi.mock('@/lib/motion/motion', () => ({ readMotion: () => false }));

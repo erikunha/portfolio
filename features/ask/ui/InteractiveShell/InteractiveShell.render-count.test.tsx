@@ -36,7 +36,7 @@ const RENDERS_FOR_FIRST_FRAME = 2;
 const RENDERS_TO_SETTLE = 1;
 
 beforeAll(async () => {
-  await Promise.all([import('./InteractiveShell'), import('react-dom/client')]);
+  await Promise.all([import('./InteractiveShell.client'), import('react-dom/client')]);
 }, MODULE_WARMUP_TIMEOUT_MS);
 
 function setInputValue(input: HTMLInputElement, value: string): void {
@@ -66,7 +66,7 @@ describe('InteractiveShell render count', () => {
   });
 
   async function mountShell() {
-    const { InteractiveShell } = await import('./InteractiveShell');
+    const { InteractiveShell } = await import('./InteractiveShell.client');
     mounted = await mountClient(
       createElement(InteractiveShell, {
         locale: SITE_LOCALE.en,

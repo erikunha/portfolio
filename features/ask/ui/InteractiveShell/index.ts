@@ -1,1 +1,1 @@
-export { InteractiveShellLazy } from './InteractiveShellLazy';
+export { InteractiveShellLazy } from './InteractiveShellLazy.client';

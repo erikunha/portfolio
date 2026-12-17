@@ -6,7 +6,7 @@ import { SITE_LOCALE } from '@/content/site-locale';
 import { FORGET_OUTCOME, type ForgetResult } from '@/features/ask/ui/forget-request.client';
 import { PRIVACY_COMMAND_KIND, type PrivacyCommand } from './privacy-command';
 import { type Line, transcriptReducer } from './transcript';
-import { usePrivacyCommands } from './usePrivacyCommands';
+import { usePrivacyCommands } from './usePrivacyCommands.client';
 
 const mocks = vi.hoisted(() => ({
   listRefs: vi.fn<() => readonly string[]>(),

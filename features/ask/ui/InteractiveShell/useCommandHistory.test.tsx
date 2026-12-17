@@ -2,7 +2,7 @@ import { act, createElement } from 'react';
 import { afterEach, describe, expect, it } from 'vitest';
 import { type MountedClient, mountClient } from '@/__tests__/helpers/render';
 import { SHELL_LIMITS } from '@/content/shell-ui';
-import { HISTORY_STEP, useCommandHistory } from './useCommandHistory';
+import { HISTORY_STEP, useCommandHistory } from './useCommandHistory.client';
 
 type History = ReturnType<typeof useCommandHistory>;
 

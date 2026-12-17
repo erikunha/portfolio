@@ -5,7 +5,7 @@ import { shellUi } from '@/content/shell-ui';
 import { SITE_LOCALE } from '@/content/site-locale';
 import { shellChrome } from '@/content/terminal-chrome';
 import { installMatchMedia } from '@/tests/support/match-media';
-import { InteractiveShell } from './InteractiveShell';
+import { InteractiveShell } from './InteractiveShell.client';
 
 vi.mock('@/lib/motion/motion', () => ({ readMotion: () => false }));
 

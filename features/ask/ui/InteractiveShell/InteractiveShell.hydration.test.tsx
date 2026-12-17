@@ -4,7 +4,7 @@ import { flushMicrotasks, hydrateClient, type MountedClient } from '@/__tests__/
 import { shellUi } from '@/content/shell-ui';
 import { SITE_LOCALE } from '@/content/site-locale';
 import { shellChrome } from '@/content/terminal-chrome';
-import { InteractiveShell } from './InteractiveShell';
+import { InteractiveShell } from './InteractiveShell.client';
 
 vi.mock('@/lib/hooks/use-breakpoint.client', () => ({
   useBreakpoint: () => ({ isMobile: false }),

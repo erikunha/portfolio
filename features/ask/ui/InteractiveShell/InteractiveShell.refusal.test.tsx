@@ -57,7 +57,7 @@ describe('InteractiveShell on a model refusal', () => {
     'shows the refusal line without the wire prefix (%s)',
     async (locale: SiteLocale) => {
       const { REFUSAL_PREFIX, STREAM_ERR_SENTINEL } = await import('@/lib/http/stream-protocol');
-      const { InteractiveShell } = await import('./InteractiveShell');
+      const { InteractiveShell } = await import('./InteractiveShell.client');
       vi.stubGlobal(
         'fetch',
         vi.fn(async () =>

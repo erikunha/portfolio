@@ -22,9 +22,9 @@ const LLM_PATH_FILES: Record<string, string[]> = {
     'lib/http/stream-protocol.ts',
   ],
   'the terminal shell feature that calls it': [
-    'features/ask/ui/InteractiveShell/InteractiveShell.tsx',
+    'features/ask/ui/InteractiveShell/InteractiveShell.client.tsx',
     'features/ask/ui/InteractiveShell/ask-request.ts',
-    'features/ask/ui/InteractiveShell/useAskStream.ts',
+    'features/ask/ui/InteractiveShell/useAskStream.client.ts',
     'features/ask/ui/InteractiveShell/settled-lines.ts',
   ],
   'the judge, fact sheet, corpus, calibration and runner': [

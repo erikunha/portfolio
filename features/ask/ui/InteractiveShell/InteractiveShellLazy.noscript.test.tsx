@@ -3,7 +3,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { shellLoadingLabel, shellUi } from '@/content/shell-ui';
 import { SITE_LOCALE } from '@/content/site-locale';
 import { shellChrome } from '@/content/terminal-chrome';
-import { InteractiveShellLazy } from './InteractiveShellLazy';
+import { InteractiveShellLazy } from './InteractiveShellLazy.client';
 
 vi.mock('next/navigation', () => ({ usePathname: () => '/' }));
 

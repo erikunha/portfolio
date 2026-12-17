@@ -3,7 +3,7 @@ import SHELL_RESPONSES from '@/content/shell-commands';
 import { ShellCommand } from '@/content/shell-ui';
 import { type PrivacyCommand, parsePrivacyCommand } from './privacy-command';
 import { ShellKey } from './shell-keys';
-import { HISTORY_STEP } from './useCommandHistory';
+import { HISTORY_STEP } from './useCommandHistory.client';
 
 const COMPOSITION_KEYCODE = 229;
 const WHITESPACE_RUN = /\s+/g;

@@ -15,7 +15,7 @@ const encoder = new TextEncoder();
 const BYTES = encoder.encode(`${ANSWER}${STREAM_ERR_SENTINEL}${ERROR_MESSAGE}`);
 
 beforeAll(async () => {
-  await Promise.all([import('./InteractiveShell'), import('react-dom/client')]);
+  await Promise.all([import('./InteractiveShell.client'), import('react-dom/client')]);
 }, MODULE_WARMUP_TIMEOUT_MS);
 
 function occurrences(text: string, needle: string): number {

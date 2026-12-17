@@ -17,7 +17,7 @@ const ANSWER = FRAMES.join('');
 const ui = shellUi[SITE_LOCALE.en];
 
 beforeAll(async () => {
-  await Promise.all([import('./InteractiveShell'), import('react-dom/client')]);
+  await Promise.all([import('./InteractiveShell.client'), import('react-dom/client')]);
 }, MODULE_WARMUP_TIMEOUT_MS);
 
 describe('InteractiveShell streamed answer reaches assistive tech once', () => {

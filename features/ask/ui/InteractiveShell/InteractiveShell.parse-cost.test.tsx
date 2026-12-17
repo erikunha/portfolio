@@ -9,7 +9,7 @@ import {
 import { shellUi } from '@/content/shell-ui';
 import { SITE_LOCALE } from '@/content/site-locale';
 import { shellChrome } from '@/content/terminal-chrome';
-import { InteractiveShell } from './InteractiveShell';
+import { InteractiveShell } from './InteractiveShell.client';
 
 const parseCalls = vi.hoisted(() => ({ count: 0 }));
 

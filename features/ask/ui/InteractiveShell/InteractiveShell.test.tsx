@@ -19,7 +19,7 @@ vi.mock('@/lib/motion/motion', () => ({
 const MODULE_WARMUP_TIMEOUT_MS = 30_000;
 
 beforeAll(async () => {
-  await Promise.all([import('./InteractiveShell'), import('react-dom/client')]);
+  await Promise.all([import('./InteractiveShell.client'), import('react-dom/client')]);
 }, MODULE_WARMUP_TIMEOUT_MS);
 
 function streamingResponse(chunks: string[]): Response {

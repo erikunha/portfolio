@@ -34,7 +34,7 @@ type Post = {
 };
 
 beforeAll(async () => {
-  await Promise.all([import('./InteractiveShell'), import('react-dom/client')]);
+  await Promise.all([import('./InteractiveShell.client'), import('react-dom/client')]);
 }, MODULE_WARMUP_TIMEOUT_MS);
 
 function occurrences(text: string, needle: string): number {

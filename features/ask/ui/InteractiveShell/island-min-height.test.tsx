@@ -6,14 +6,14 @@ import { render, screen } from '@testing-library/react';
 import postcss from 'postcss';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { SITE_LOCALE } from '@/content/site-locale';
-import { InteractiveShellLazy } from '@/features/ask/ui/InteractiveShell/InteractiveShellLazy';
+import { InteractiveShellLazy } from '@/features/ask/ui/InteractiveShell/InteractiveShellLazy.client';
 import { ContactFormLazy } from '@/features/contact/ui/ContactForm/ContactFormLazy.client';
 
 vi.mock('next/navigation', () => ({ usePathname: () => '/' }));
 vi.mock('@/features/contact/ui/ContactForm/ContactForm.client', () => {
   throw new Error('chunk failed to load');
 });
-vi.mock('@/features/ask/ui/InteractiveShell/InteractiveShell', () => {
+vi.mock('@/features/ask/ui/InteractiveShell/InteractiveShell.client', () => {
   throw new Error('chunk failed to load');
 });
 

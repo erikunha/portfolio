@@ -37,7 +37,7 @@ vi.mock('@/features/contact/ui/ContactTimezone', async (importOriginal) => ({
 
 const { SHELL_ISLAND_STUB_ID } = vi.hoisted(() => ({ SHELL_ISLAND_STUB_ID: 'shell-island-stub' }));
 
-vi.mock('@/features/ask/ui/InteractiveShell/InteractiveShellLazy', async () => {
+vi.mock('@/features/ask/ui/InteractiveShell/InteractiveShellLazy.client', async () => {
   const { createElement: element } = await import('react');
   return {
     InteractiveShellLazy: () => element('div', { 'data-testid': SHELL_ISLAND_STUB_ID }),

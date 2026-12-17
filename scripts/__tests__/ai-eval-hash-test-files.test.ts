@@ -14,7 +14,7 @@ const BASE = {
   'features/ask/server/model.ts': 'export const MODEL = "a";\n',
   'features/ask/server/model.test.ts': 'test("a", () => {});\n',
   'features/ask/server/__tests__/fixture.ts': 'export const FIXTURE = 1;\n',
-  'features/ask/ui/InteractiveShell/useAskStream.ts': 'export {};\n',
+  'features/ask/ui/InteractiveShell/useAskStream.client.ts': 'export {};\n',
   'features/ask/ui/InteractiveShell/Shell.test.tsx': 'test("a", () => {});\n',
   'features/ask/ui/InteractiveShell/Shell.e2e.ts': 'test("a", () => {});\n',
   'features/ask/testing/ask-route.ts': 'export const HELPER = 1;\n',
@@ -58,16 +58,16 @@ describe('the eval hash ignores test files, which cannot change model output', {
     });
   });
 
-  it.each(['features/ask/server/model.ts', 'features/ask/ui/InteractiveShell/useAskStream.ts'])(
-    'still changes the hash when the source %s changes',
-    (path) => {
-      inRepository((change, hash) => {
-        const before = hash();
-        change(path, 'export const CHANGED = true;\n');
-        expect(hash()).not.toBe(before);
-      });
-    },
-  );
+  it.each([
+    'features/ask/server/model.ts',
+    'features/ask/ui/InteractiveShell/useAskStream.client.ts',
+  ])('still changes the hash when the source %s changes', (path) => {
+    inRepository((change, hash) => {
+      const before = hash();
+      change(path, 'export const CHANGED = true;\n');
+      expect(hash()).not.toBe(before);
+    });
+  });
 
   it('lists no test file among the inputs of the real repository', () => {
     const files = aiEvalInputFiles({ root: process.cwd() });

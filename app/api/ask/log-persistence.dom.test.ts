@@ -207,7 +207,7 @@ describe('/api/ask privacy notice on the shell', () => {
 
   it('renders a privacy notice mentioning 90-day retention and a deletion route', async () => {
     const { InteractiveShell } = await import(
-      '@/features/ask/ui/InteractiveShell/InteractiveShell'
+      '@/features/ask/ui/InteractiveShell/InteractiveShell.client'
     );
 
     const { container, unmount } = await mountClient(

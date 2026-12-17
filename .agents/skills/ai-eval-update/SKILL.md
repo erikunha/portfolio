@@ -67,7 +67,7 @@ reads the production Upstash token.
 The `ai-eval.yml` workflow runs the same `pnpm ask:eval`. Its LLM path is `AI_PATHS` in
 `scripts/ci/detect-changes-paths.ts`, the one list `detect-changes` and the content hash both read,
 computed rather than listed: the import closure (`scripts/lib/import-closure.ts`) of the ask route,
-`evals/ask/runner.ts`, the shell's `ask-request.ts` and `useAskStream.ts` and every non-test
+`evals/ask/runner.ts`, the shell's `ask-request.ts` and `useAskStream.client.ts` and every non-test
 source file in `app/api/ask/`, `features/ask/server/`, `features/ask/wire/`, `lib/server/`,
 `lib/agent/` and `evals/ask/`, plus a short manual list (those directories, `features/ask/` as a
 whole, and `ai-eval.yml`). A new import joins the list without an edit;

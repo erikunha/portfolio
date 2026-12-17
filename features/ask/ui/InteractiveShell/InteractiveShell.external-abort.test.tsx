@@ -24,7 +24,7 @@ vi.mock('./ask-request', () => ({
 }));
 
 beforeAll(async () => {
-  await Promise.all([import('./InteractiveShell'), import('react-dom/client')]);
+  await Promise.all([import('./InteractiveShell.client'), import('react-dom/client')]);
 }, MODULE_WARMUP_TIMEOUT_MS);
 
 describe('a request aborted from outside the shell', () => {

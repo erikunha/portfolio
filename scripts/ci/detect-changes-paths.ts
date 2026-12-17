@@ -11,7 +11,7 @@ const AI_ENTRY_POINTS: readonly string[] = [
   'app/api/ask/route.ts',
   'evals/ask/runner.ts',
   'features/ask/ui/InteractiveShell/ask-request.ts',
-  'features/ask/ui/InteractiveShell/useAskStream.ts',
+  'features/ask/ui/InteractiveShell/useAskStream.client.ts',
 ];
 
 const AI_OWNED_DIRECTORIES: readonly string[] = [

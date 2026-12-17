@@ -7,7 +7,9 @@ import { fire, flushMicrotasks, type MountedClient, mountClient } from './render
 const COMMAND_INPUT = 'input[name="command"]';
 
 export async function renderShell(locale: SiteLocale = SITE_LOCALE.en): Promise<MountedClient> {
-  const { InteractiveShell } = await import('@/features/ask/ui/InteractiveShell/InteractiveShell');
+  const { InteractiveShell } = await import(
+    '@/features/ask/ui/InteractiveShell/InteractiveShell.client'
+  );
   return mountClient(
     createElement(InteractiveShell, {
       locale,

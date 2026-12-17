@@ -17,7 +17,7 @@ export type InteractiveShellProps = {
 export const SHELL_MIN_HEIGHT = 'var(--island-min-height)';
 
 const ShellComponent = lazy(() =>
-  import('./InteractiveShell').then((m) => ({ default: m.InteractiveShell })),
+  import('./InteractiveShell.client').then((m) => ({ default: m.InteractiveShell })),
 );
 
 export function InteractiveShellLazy({ loadingLabel, ...props }: InteractiveShellProps) {

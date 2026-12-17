@@ -22,7 +22,7 @@ afterEach(() => {
 });
 
 async function runLocalCommand(locale: SiteLocale, command: string): Promise<HTMLElement> {
-  const { InteractiveShell } = await import('./InteractiveShell');
+  const { InteractiveShell } = await import('./InteractiveShell.client');
   mounted = await mountClient(
     createElement(InteractiveShell, {
       locale,

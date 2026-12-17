@@ -4,7 +4,7 @@ import { SITE_LOCALE } from '@/content/site-locale';
 import {
   InteractiveShellLazy,
   SHELL_MIN_HEIGHT,
-} from '@/features/ask/ui/InteractiveShell/InteractiveShellLazy';
+} from '@/features/ask/ui/InteractiveShell/InteractiveShellLazy.client';
 import {
   CONTACT_FORM_MIN_HEIGHT,
   ContactFormLazy,
@@ -14,7 +14,7 @@ vi.mock('next/navigation', () => ({ usePathname: () => '/' }));
 vi.mock('@/features/contact/ui/ContactForm/ContactForm.client', () => {
   throw new Error('chunk failed to load');
 });
-vi.mock('@/features/ask/ui/InteractiveShell/InteractiveShell', () => {
+vi.mock('@/features/ask/ui/InteractiveShell/InteractiveShell.client', () => {
   throw new Error('chunk failed to load');
 });
 
