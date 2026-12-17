@@ -9,8 +9,8 @@ import { AiMetricsData, AiMetricsSection } from './AiMetricsSection';
 
 vi.mock('next/cache', () => ({ cacheLife: vi.fn(), cacheTag: vi.fn() }));
 vi.mock('@/features/ask/server/metrics', () => ({ getAskMetrics: vi.fn() }));
-vi.mock('@/lib/measured/lighthouse-scores', async (importOriginal) => ({
-  ...(await importOriginal<typeof import('@/lib/measured/lighthouse-scores')>()),
+vi.mock('@/features/measured/server/lighthouse-scores', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@/features/measured/server/lighthouse-scores')>()),
   getScores: vi.fn().mockResolvedValue(null),
 }));
 

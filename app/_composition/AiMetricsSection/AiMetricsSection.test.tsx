@@ -11,7 +11,7 @@ import { ASK_MODEL } from '@/features/ask/server/model';
 const getAskMetricsMock = vi.fn();
 const getScoresMock = vi.fn();
 vi.mock('next/cache', () => ({ cacheLife: vi.fn(), cacheTag: vi.fn() }));
-vi.mock('@/lib/measured/lighthouse-scores', () => ({
+vi.mock('@/features/measured/server/lighthouse-scores', () => ({
   getScores: getScoresMock,
   LIGHTHOUSE_TTL_S: 90_000,
   LIGHTHOUSE_FALLBACK: {

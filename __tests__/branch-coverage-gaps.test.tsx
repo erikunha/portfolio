@@ -10,7 +10,7 @@ import { type MountedClient, mountClient } from './helpers/render';
 
 const getScoresMock = vi.fn();
 vi.mock('next/cache', () => ({ cacheLife: vi.fn(), cacheTag: vi.fn() }));
-vi.mock('@/lib/measured/lighthouse-scores', () => ({
+vi.mock('@/features/measured/server/lighthouse-scores', () => ({
   getScores: getScoresMock,
   LIGHTHOUSE_TTL_S: 90_000,
   LIGHTHOUSE_FALLBACK: {
@@ -29,7 +29,7 @@ describe('LivePerfSection: PerfBody with real scores (non-fallback branches)', (
   });
 
   async function renderPerfData(): Promise<string> {
-    const { PerfData } = await import('@/components/sections/LivePerfSection/LivePerfSection');
+    const { PerfData } = await import('@/features/measured/ui/LivePerfSection/LivePerfSection');
     const element = await PerfData({ locale: SITE_LOCALE.en });
     return renderToStaticMarkup(element);
   }

@@ -16,7 +16,7 @@ import { SECTION_LABELS } from './section-labels';
 import { SECTION_REGISTRY } from './section-registry';
 import { SITE_LOCALE } from './site-locale';
 
-vi.mock('@/lib/measured/lighthouse-scores', () => {
+vi.mock('@/features/measured/server/lighthouse-scores', () => {
   const scores = {
     performance: 0,
     accessibility: 0,

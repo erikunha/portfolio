@@ -22,7 +22,7 @@ vi.mock('@/lib/rate-limit/rate-limit', async () =>
   }),
 );
 
-vi.mock('@/lib/measured/lighthouse-scores', () => ({
+vi.mock('@/features/measured/server/lighthouse-scores', () => ({
   getScores: getScoresMock,
   LIGHTHOUSE_FALLBACK: { fetchedAt: '-' },
   LIGHTHOUSE_TTL_S: 86400,
