@@ -70,7 +70,7 @@ describe('the shards of the real mutate set', () => {
     const covered = Array.from({ length: COUNT }, (_, index) =>
       shardOf(candidates, index, COUNT),
     ).flat();
-    const expected = trackedFiles(['app/api', 'features', 'lib'])
+    const expected = trackedFiles(['app/api', 'evals', 'features', 'lib'])
       .filter((path) => inMutateSet(path, strykerConfig.mutate))
       .sort();
     expect(covered.sort()).toEqual(expected);
@@ -90,7 +90,7 @@ describe('main', () => {
     expect(main(['0', '16'], { log, err: vi.fn() })).toBe(EXIT_OK);
     const printed = JSON.parse(String(log.mock.calls[0]?.[0])) as string[];
     expect(printed.length).toBeGreaterThan(0);
-    expect(printed.every((path) => /^(?:app\/api|lib)\//.test(path))).toBe(true);
+    expect(printed.every((path) => /^(?:app\/api|evals|features|lib)\//.test(path))).toBe(true);
   });
 
   it.each([[[]], [['0']], [['x', '4']], [['4', '4']], [['0', '0']], [['0', '2.5']]])(

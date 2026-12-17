@@ -14,7 +14,7 @@ interface MainOptions {
   err?: (message: string) => void;
 }
 
-const MUTATE_ROOTS = ['app/api', 'features', 'lib'];
+const MUTATE_ROOTS = ['app/api', 'evals', 'features', 'lib'];
 const EXIT_OK = 0;
 const EXIT_BAD_ARGUMENTS = 2;
 const ARGV_OFFSET = 2;

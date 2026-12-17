@@ -10,6 +10,7 @@ const SCANNED_ROOTS = [
   'components',
   'content',
   'design-system',
+  'evals',
   'features',
   'lib',
   'scripts',
