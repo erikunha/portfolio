@@ -1,11 +1,5 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest';
-
-const errorLog = vi.hoisted(() =>
-  vi.fn<(message: string, ctx: Record<string, unknown>) => unknown>(),
-);
-vi.mock('@/lib/log/log', async () =>
-  (await import('./__tests__/helpers/modules')).logModule({ error: errorLog }),
-);
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { type LogSpy, spyOnLog } from '@/tests/support/log';
 
 const SECRET_MESSAGE = 'user typed jane@example.com into the form';
 const REQUEST_PATH = '/api/ask';
@@ -32,8 +26,16 @@ async function loadHook() {
 }
 
 describe('onRequestError', () => {
+  let logs: LogSpy;
+  let errorLog: LogSpy['error'];
+
   beforeEach(() => {
-    vi.clearAllMocks();
+    logs = spyOnLog();
+    errorLog = logs.error;
+  });
+
+  afterEach(() => {
+    logs.restore();
   });
 
   it('logs the digest, path without query, router, route, source and method once', async () => {

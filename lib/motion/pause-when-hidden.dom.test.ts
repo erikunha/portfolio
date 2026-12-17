@@ -1,21 +1,11 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import {
+  type IntersectionObserverStub,
+  installIntersectionObserver,
+} from '@/tests/support/intersection-observer';
 import { PAUSE_REASON, pauseWhileHidden } from './pause-when-hidden';
 
-type Callback = (entries: Array<{ target: Element; isIntersecting: boolean }>) => void;
-
-let observers: FakeIntersectionObserver[] = [];
-
-class FakeIntersectionObserver {
-  disconnected = false;
-  observe = vi.fn();
-
-  constructor(readonly callback: Callback) {
-    observers.push(this);
-  }
-  disconnect() {
-    this.disconnected = true;
-  }
-}
+let stub: IntersectionObserverStub;
 
 function setHidden(hidden: boolean) {
   Object.defineProperty(document, 'hidden', { configurable: true, value: hidden });
@@ -25,8 +15,7 @@ function setHidden(hidden: boolean) {
 const host = document.createElement('div');
 
 beforeEach(() => {
-  observers = [];
-  vi.stubGlobal('IntersectionObserver', FakeIntersectionObserver);
+  stub = installIntersectionObserver();
   setHidden(false);
 });
 
@@ -49,23 +38,21 @@ describe('pauseWhileHidden', () => {
   it('pauses and resumes under the viewport reason with the element', () => {
     const target = { pause: vi.fn(), resume: vi.fn() };
     pauseWhileHidden(host, target);
-    const [observer] = observers;
-
-    observer?.callback([{ target: host, isIntersecting: false }]);
+    stub.intersectAll(host, false);
     expect(target.pause).toHaveBeenCalledWith(PAUSE_REASON.Viewport);
 
-    observer?.callback([{ target: host, isIntersecting: true }]);
+    stub.intersectAll(host, true);
     expect(target.resume).toHaveBeenCalledWith(PAUSE_REASON.Viewport);
   });
 
   it('observes the host', () => {
     pauseWhileHidden(host, { pause: vi.fn(), resume: vi.fn() });
 
-    expect(observers[0]?.observe).toHaveBeenCalledWith(host);
+    expect(stub.latest().observed).toContain(host);
   });
 
   it('never pauses for the viewport without IntersectionObserver', () => {
-    vi.stubGlobal('IntersectionObserver', undefined);
+    installIntersectionObserver({ supported: false });
     const target = { pause: vi.fn(), resume: vi.fn() };
 
     const unwatch = pauseWhileHidden(host, target);
@@ -82,7 +69,7 @@ describe('pauseWhileHidden', () => {
     unwatch();
     setHidden(true);
 
-    expect(observers[0]?.disconnected).toBe(true);
+    expect(stub.latest().disconnected).toBe(true);
     expect(target.pause).not.toHaveBeenCalled();
   });
 });
