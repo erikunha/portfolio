@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { resetTelemetryRegistration } from './helpers/telemetry-registration';
+import { resetTelemetryRegistration } from '@/__tests__/helpers/telemetry-registration';
 
 const exporterCtor = vi.fn();
 class MockLangfuseExporter {
@@ -20,7 +20,7 @@ vi.mock('@vercel/otel', () => ({
 
 const logWarn = vi.fn();
 vi.mock('@/lib/log/log', async () =>
-  (await import('./helpers/modules')).logModule({ warn: logWarn }),
+  (await import('@/__tests__/helpers/modules')).logModule({ warn: logWarn }),
 );
 
 async function loadAndRegister() {

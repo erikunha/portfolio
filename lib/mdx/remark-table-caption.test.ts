@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import remarkTableCaption from '../lib/mdx/remark-table-caption.mjs';
+import remarkTableCaption from './remark-table-caption.mjs';
 
 type Node = {
   type: string;

@@ -4,7 +4,7 @@ const errorLog = vi.hoisted(() =>
   vi.fn<(message: string, ctx: Record<string, unknown>) => unknown>(),
 );
 vi.mock('@/lib/log/log', async () =>
-  (await import('./helpers/modules')).logModule({ error: errorLog }),
+  (await import('./__tests__/helpers/modules')).logModule({ error: errorLog }),
 );
 
 const SECRET_MESSAGE = 'user typed jane@example.com into the form';
@@ -27,7 +27,7 @@ const context = {
 } as const;
 
 async function loadHook() {
-  const mod = await import('../instrumentation');
+  const mod = await import('./instrumentation');
   return mod.onRequestError as (e: unknown, r: typeof request, c: typeof context) => Promise<void>;
 }
 

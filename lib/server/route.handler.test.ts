@@ -16,7 +16,7 @@ vi.mock('@/lib/server/ip-hash', () => ({
   hashIp: hashIpMock,
 }));
 
-vi.mock('@/lib/log/log', async () => (await import('./helpers/modules')).logModule());
+vi.mock('@/lib/log/log', async () => (await import('@/__tests__/helpers/modules')).logModule());
 
 function makeRequest(body: unknown): NextRequest {
   return new NextRequest('http://localhost/api/test', {

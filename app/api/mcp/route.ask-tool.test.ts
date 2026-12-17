@@ -17,7 +17,7 @@ vi.mock('@/app/api/ask/route', () => ({ POST: askPost }));
 vi.mock('@/features/ask/server/stream', async () =>
   (await import('@/features/ask/testing/ask-route')).streamModuleFromRoute(),
 );
-vi.mock('@/lib/log/log', async () => (await import('./helpers/modules')).logModule());
+vi.mock('@/lib/log/log', async () => (await import('@/__tests__/helpers/modules')).logModule());
 
 function answer(body: string, init: ResponseInit = {}): Response {
   return new Response(body, {
