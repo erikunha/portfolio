@@ -26,4 +26,4 @@ The enforced policy keeps `'unsafe-inline'` for scripts. A stricter directive sh
 
 ## Enforced by
 
-- `__tests__/proxy-csp.test.ts`, `__tests__/csp-report-only.test.ts` and `__tests__/csp-report-sink.test.ts`.
+- `__tests__/proxy-csp.test.ts`, `__tests__/csp-report-only.test.ts` and `app/api/csp-report/route.sink.test.ts`.

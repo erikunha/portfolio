@@ -1,7 +1,7 @@
 import type * as React from 'react';
 import { createElement } from 'react';
 import { afterEach, describe, expect, it } from 'vitest';
-import { type MountedClient, mountClient } from './helpers/render';
+import { type MountedClient, mountClient } from '@/__tests__/helpers/render';
 
 describe('Icons: SVG smoke renders', () => {
   let mounted: MountedClient;

@@ -38,9 +38,9 @@ Fail-open versus fail-closed is a choice per control: rate limiting and identica
 `/api/ask` streams tokens and is not wrapped in the envelope, but it mints and exposes a request id.
 `/api/mcp` delegates JSON-RPC parsing to `mcp-handler`; `withBodyLimit` behind `withRateLimit` rejects bodies over 4096 bytes with 413 before parsing.
 
-**How it is held.** `__tests__/route-handler.test.ts` asserts the envelope, the `X-Request-Id` header and the ordering by observable behavior.
-`__tests__/api-log-shape.dom.test.ts`, the `/api/ask` suite and `features/contact/ui/ContactForm/ContactForm.test.tsx` assert envelope and error paths per route.
-`__tests__/erik-json.test.ts` holds the exemption.
+**How it is held.** `lib/server/route.handler.test.ts` asserts the envelope, the `X-Request-Id` header and the ordering by observable behavior.
+`app/api/log/route.shape.dom.test.ts`, the `/api/ask` suite and `features/contact/ui/ContactForm/ContactForm.test.tsx` assert envelope and error paths per route.
+`app/api/erik.json/route.test.ts` holds the exemption.
 The required `e2e-functional` job covers the full surface.
 
 ---
@@ -197,7 +197,7 @@ The model budget cap fails closed.
   `tests/e2e/contracts/csp-report-delivery.spec.ts` proves a forced violation reaches `/api/csp-report`.
   `__tests__/csp-report-only.test.ts` and `tests/e2e/contracts/csp-report-only-delivery.spec.ts` hold the report-only probe.
 - `app/api/ask/killswitch-behavioral.test.ts` calls the route with each off-keyword and asserts the dependencies that should not run were not called.
-- `__tests__/system-prompt.test.ts` asserts no phone-number pattern and that the prompt clears the 512-token cache minimum.
+- `features/ask/server/system-prompt.facts.test.ts` asserts no phone-number pattern and that the prompt clears the 512-token cache minimum.
 - "No dead CSP directive" and "PII minimization" are held by PR review of any `app/api/` change. A PR touching `scripts/ci/high-risk-paths.ts` files is labelled `high-risk` by `high-risk-label.yml`.
 
 ---
@@ -223,7 +223,7 @@ A sentence that restates a gate (compiler, type, test, lint rule, CI check) is d
 - `__tests__/meta/docs-name-real-tokens.test.ts`: the design tokens a doc names are declared.
 - `__tests__/meta/docs-numbers.test.ts`: the README's years, E2E project count, page count, coverage floor, Lighthouse thresholds and route count, and the project card count in `ARCHITECTURE.md` and `docs/02-domain.md`.
 - `__tests__/meta/docs-model-id.test.ts`: the ask model every doc names.
-- `__tests__/docs-section-counts.test.ts`: the section and deferred-module counts in `docs/README.md` and `ARCHITECTURE.md`.
+- `app/_composition/SiteHome.section-counts.test.ts`: the section and deferred-module counts in `docs/README.md` and `ARCHITECTURE.md`.
 - `__tests__/design-system-doc-counts.test.ts`: the design-system component counts.
 - `features/home/about/ui/About/About.scroll-regions.test.tsx`: the scroll region list in `docs/08-performance-and-accessibility.md`.
 

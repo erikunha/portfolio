@@ -1,6 +1,7 @@
 import { type ComponentType, createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { type MountedClient, mountClient } from '@/__tests__/helpers/render';
 import { ShellSection } from '@/app/_composition/ShellSection/ShellSection';
 import Home from '@/app/(en)/page';
 import { aboutContent } from '@/content/about';
@@ -18,7 +19,6 @@ import { GitLogSection } from '@/features/home/career/ui/GitLogSection';
 import { HottestTakesSection } from '@/features/home/takes/ui/HottestTakesSection/HottestTakesSection';
 import { UnknownsSection } from '@/features/home/takes/ui/UnknownsSection';
 import { installMatchMedia } from '@/tests/support/match-media';
-import { type MountedClient, mountClient } from './helpers/render';
 
 function firstOf<T>(arr: readonly T[]): T {
   const [first] = arr;

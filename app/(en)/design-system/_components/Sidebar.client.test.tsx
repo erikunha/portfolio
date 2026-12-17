@@ -1,6 +1,6 @@
 import { createElement } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { type MountedClient, mountClient } from './helpers/render';
+import { type MountedClient, mountClient } from '@/__tests__/helpers/render';
 
 let mockPathname = '/design-system';
 

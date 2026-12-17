@@ -7,7 +7,7 @@ vi.mock('next/server', async (importOriginal) => ({
   ...(await importOriginal<typeof import('next/server')>()),
   connection: connectionMock,
 }));
-vi.mock('@/lib/log/log', async () => (await import('./helpers/modules')).logModule());
+vi.mock('@/lib/log/log', async () => (await import('@/__tests__/helpers/modules')).logModule());
 
 const REDIS_ENV = [
   'UPSTASH_REDIS_REST_URL',

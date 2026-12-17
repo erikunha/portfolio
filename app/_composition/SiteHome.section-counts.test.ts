@@ -5,7 +5,7 @@ import { DEFERRED_SECTION_COUNT } from '@/components/Module/module.constants';
 import { PageMain } from '@/components/PageMain';
 import { SITE_LOCALE } from '@/content/site-locale';
 
-const REPO_ROOT = path.resolve(__dirname, '..');
+const REPO_ROOT = process.cwd();
 const read = (relativePath: string) => readFileSync(path.join(REPO_ROOT, relativePath), 'utf-8');
 
 const NUMBER_WORDS = [

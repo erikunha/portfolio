@@ -1,6 +1,6 @@
 import { createRequire } from 'node:module';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { resetTelemetryRegistration } from './helpers/telemetry-registration';
+import { resetTelemetryRegistration } from '@/__tests__/helpers/telemetry-registration';
 
 const registerOTel = vi.fn();
 
@@ -14,7 +14,7 @@ vi.mock('@vercel/otel', () => ({
 
 const logWarn = vi.fn();
 vi.mock('@/lib/log/log', async () =>
-  (await import('./helpers/modules')).logModule({ warn: logWarn }),
+  (await import('@/__tests__/helpers/modules')).logModule({ warn: logWarn }),
 );
 
 type TelemetryGlobal = typeof globalThis & {

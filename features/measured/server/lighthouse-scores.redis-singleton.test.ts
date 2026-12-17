@@ -8,7 +8,7 @@ vi.mock('@/lib/redis/redis', () => ({
   getRedis: getRedisMock,
 }));
 
-vi.mock('@/lib/log/log', async () => (await import('./helpers/modules')).logModule());
+vi.mock('@/lib/log/log', async () => (await import('@/__tests__/helpers/modules')).logModule());
 
 describe('Redis singleton: lighthouse-scores reuses the shared client', () => {
   beforeEach(() => {

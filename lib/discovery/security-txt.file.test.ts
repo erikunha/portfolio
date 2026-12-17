@@ -4,7 +4,7 @@ import { describe, expect, it } from 'vitest';
 
 import { parseSecurityTxt } from '@/lib/discovery/security-txt';
 
-const SHIPPED_FILE = path.resolve(__dirname, '../public/.well-known/security.txt');
+const SHIPPED_FILE = path.resolve(process.cwd(), 'public/.well-known/security.txt');
 
 describe('public/.well-known/security.txt', () => {
   it('passes every rule, including more than 30 days left on the real clock', () => {

@@ -16,7 +16,7 @@ vi.mock('@upstash/ratelimit', () => {
   Ratelimit.fixedWindow = vi.fn(() => ({}));
   return { Ratelimit };
 });
-vi.mock('@/lib/log/log', async () => (await import('./helpers/modules')).logModule());
+vi.mock('@/lib/log/log', async () => (await import('@/__tests__/helpers/modules')).logModule());
 
 import { POST } from '@/app/api/csp-report/route';
 import { log } from '@/lib/log/log';
