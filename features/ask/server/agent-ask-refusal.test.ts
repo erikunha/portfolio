@@ -4,6 +4,7 @@ import { Client } from '@modelcontextprotocol/client';
 import { InMemoryTransport, McpServer } from '@modelcontextprotocol/server';
 import { describe, expect, it, vi } from 'vitest';
 import { askErrors } from '@/content/ask-errors';
+import { askOnce } from '@/features/ask/server/ask-once';
 import { registerAgentTools } from '@/lib/agent/mcp-tools';
 import { REFUSAL_PREFIX, STREAM_ERR_SENTINEL } from '@/lib/http/stream-protocol';
 
@@ -24,7 +25,7 @@ vi.mock('@/features/ask/server/stream', async () =>
 
 async function connectTestClient(): Promise<Client> {
   const server = new McpServer({ name: 'test', version: '0.0.0' });
-  registerAgentTools(server);
+  registerAgentTools(server, askOnce);
   const [clientTransport, serverTransport] = InMemoryTransport.createLinkedPair();
   const client = new Client({ name: 'test-client', version: '0.0.0' });
   await Promise.all([client.connect(clientTransport), server.connect(serverTransport)]);

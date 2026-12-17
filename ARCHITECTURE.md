@@ -242,7 +242,7 @@ content/schemas.ts                    # barrel of the per-domain schemas
 content/_validate-client-content.ts  # build-time parse site for every client-read schema
 content/ask-facts.ts                  # facts about Erik the ask prompt states
 evals/ask/corpus.ts            # ask eval Q+A corpus
-lib/agent/                            # MCP tools; ask_erik calls askOnce, never the ask route
+lib/agent/                            # MCP tools; ask_erik calls the askOnce the route passes in, never the ask route
 lib/server/                           # route-handler factory, cron auth, rate-limit and body-limit wrappers, client IP, fetch-metadata gate
 features/ask/                        # the ask feature: ui/ (streaming shell island), server/ (system prompt, model const, preflight, stream, budget, dedup, interaction log, metrics), wire/ (types, limits, pricing), testing/ (fake model, route helper)
 features/contact/                    # the contact feature: ui/ (form, timezone, section), server/ (submission, retry, delivery, outbox), model/ (validation)

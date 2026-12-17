@@ -38,7 +38,7 @@ flowchart LR
 - `content/*` holds typed data, schemas and shared presentation metadata. Server sections and client islands import different modules to control browser dependencies.
 - `design-system/*` primitives use React and shared class utilities. Components import them through the public barrel or an internal module such as `Field`.
 - `lib/**` is the server/BFF core. `lib/**/*.client.tsx` and a few browser utilities are the exception (client-side), clearly suffixed.
-- `app/api/*` handlers depend on `lib`. The MCP adapter in `lib/agent/mcp-tools.ts` imports only `lib`: `ask_erik` calls `askOnce` (`features/ask/server/ask-once.ts`), which drives the shared `startAsk` (`features/ask/server/stream.ts`) in process.
+- `app/api/*` handlers depend on `lib`. The MCP adapter in `lib/agent/mcp-tools.ts` imports only `lib`: `app/api/mcp/route.ts` passes it `askOnce` (`features/ask/server/ask-once.ts`), `ask_erik` calls it, and it drives the shared `startAsk` (`features/ask/server/stream.ts`) in process.
 - Biome `noRestrictedImports` overrides enforce the direction: `lib` imports neither `app` nor `components`, `content` imports only `content` and `zod`, `design-system` imports only `@/lib/class-names/cn`, `@/lib/class-names/join-class-names` and itself. Test files are excluded.
 
 The repository map is in [README.md](./README.md) and the verified directory tree in `ARCHITECTURE.md` section 4.
@@ -70,7 +70,9 @@ Ask: the shell island and MCP agents reach the same in-process pipeline.
 ```mermaid
 flowchart LR
     shell["InteractiveShell"] -->|HTTP| ask["app/api/ask"]
-    mcp["app/api/mcp"] --> tools["lib/agent/mcp-tools"] --> once["features/ask/server/ask-once"]
+    mcp["app/api/mcp"] --> tools["lib/agent/mcp-tools"]
+    mcp -->|passes askOnce| once["features/ask/server/ask-once"]
+    tools -->|calls| once
     ask --> start["features/ask/server/stream startAsk"]
     once --> start
     start --> pre["features/ask/server/preflight"] --> rl["lib/rate-limit"]
