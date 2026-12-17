@@ -143,7 +143,7 @@ The palette has two semantic roles. `accent` (`--color-signal-500`, #00FF41) col
 **Where new CSS goes.** Utilities in JSX `className` handle spacing, color, layout, typography and breakpoints.
 A named class in `@layer components` is required when a pattern needs `@keyframes` or `animation:`, a pseudo-element overlay, `mix-blend-mode`, five or more coordinated declarations on one element, or a local custom property.
 If it fits in one to four utilities, it stays in JSX.
-Files: `base.css` (element defaults), `crt.css`, `animations.css`, `print.css`, `forced-colors.css`, and one `components-*.css` partial per surface, imported from `app/globals.css` (the `@import` order is the cascade order within a layer).
+Files: `base.css` (element defaults), `animations.css`, `print.css`, `forced-colors.css`, and one stylesheet per surface (the CRT layer sits in `features/motion/ui/CRTOverlay/CRTOverlay.css`), each beside its feature or component and imported from `app/globals.css` or `app/css/home.css` (the `@import` order is the cascade order within a layer).
 A family of controls shares one base class and reads variants from `data-*` attributes (`.btn` in `design-system/components/Button/Button.css`).
 A primitive's own rules sit in `design-system/components/<Name>/<Name>.css`, pulled in by `@import` from the partial that owns the surface.
 

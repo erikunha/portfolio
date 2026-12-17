@@ -63,14 +63,20 @@ describe('paint cost CSS (shipped build assets)', () => {
 
   it('the crt-flicker animation runs at >= 3s (cheap, not jittery)', () => {
     // behavioral-test-allow: reads the shipped stylesheet build asset; jsdom cannot evaluate @keyframes timing; crt.css is authoritative after the CRT split out of the components partials
-    const crt = readFileSync(path.resolve(__dirname, '../app/css/crt.css'), 'utf-8');
+    const crt = readFileSync(
+      path.resolve(__dirname, '../features/motion/ui/CRTOverlay/CRTOverlay.css'),
+      'utf-8',
+    );
     const flicker = crt.match(/\.crt-flicker\s*\{[^}]+\}/)?.[0] ?? '';
     const dur = flicker.match(/animation:\s*crt-flicker\s+([\d.]+)s/)?.[1];
     expect(Number(dur)).toBeGreaterThanOrEqual(3);
   });
   it('the scanline layer carries no blend mode (black multiply equals source-over and costs a backdrop copy)', () => {
     // behavioral-test-allow: reads the shipped stylesheet build asset; jsdom cannot composite blend modes
-    const crt = readFileSync(path.resolve(__dirname, '../app/css/crt.css'), 'utf-8');
+    const crt = readFileSync(
+      path.resolve(__dirname, '../features/motion/ui/CRTOverlay/CRTOverlay.css'),
+      'utf-8',
+    );
     const scanlines = crt.match(/\.crt-scanlines\s*\{[^}]+\}/)?.[0] ?? '';
     expect(scanlines).not.toBe('');
     expect(
@@ -80,7 +86,10 @@ describe('paint cost CSS (shipped build assets)', () => {
   });
   it.each(['.crt-mask', '.crt-noise'])('the %s layer carries no blend mode', (selector) => {
     // behavioral-test-allow: reads the shipped stylesheet build asset; jsdom cannot composite blend modes
-    const crt = readFileSync(path.resolve(__dirname, '../app/css/crt.css'), 'utf-8');
+    const crt = readFileSync(
+      path.resolve(__dirname, '../features/motion/ui/CRTOverlay/CRTOverlay.css'),
+      'utf-8',
+    );
     const layer =
       crt.match(new RegExp(`${selector.replace('.', '\\.')}\\s*\\{[^}]+\\}`))?.[0] ?? '';
     expect(layer).not.toBe('');

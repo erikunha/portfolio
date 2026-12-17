@@ -7,7 +7,11 @@ import { componentsCssFiles, readComponentsCss, readComponentsCssRaw } from './c
 const CSS_DIR = path.resolve(__dirname, '../../app/css');
 const GLOBALS_CSS = path.resolve(__dirname, '../../app/globals.css');
 const HOME_CSS = path.join(CSS_DIR, 'home.css');
-const PARTIAL = /^components-.+\.css$/;
+const ROOT = path.resolve(__dirname, '../..');
+const SHIPPED_ROOTS = ['app', 'features', 'components'] as const;
+const CSS_FILE = /\.css$/;
+const NOT_PARTIALS =
+  /^(?:app\/(?:globals\.css|css\/(?:theme|base|animations|print|forced-colors|home)\.css)|features\/motion\/ui\/CRTOverlay\/CRTOverlay\.css|design-system\/.*)$/;
 
 const HOTTEST_TAKES_MARKER = '#sec-hottest-takes > header h2';
 const CAREER_MARKER = '.career-section';
@@ -17,16 +21,17 @@ function homeCascadeOrder(): string[] {
   const globals = readFileSync(GLOBALS_CSS, 'utf-8');
   // behavioral-test-allow: reads the home stylesheet entrypoint, which the home route loads after app/globals.css
   const home = readFileSync(HOME_CSS, 'utf-8');
+  const resolveImports = (source: string, dir: string): string[] =>
+    Array.from(source.matchAll(/@import\s+"(\.[^"]+\.css)";/g), (m) =>
+      path
+        .relative(ROOT, path.resolve(dir, m[1] ?? ''))
+        .split(path.sep)
+        .join('/'),
+    );
   return [
-    ...Array.from(
-      globals.matchAll(/@import\s+"\.\/css\/(components-[^"]+\.css)";/g),
-      (m) => `app/css/${m[1] ?? ''}`,
-    ),
-    ...Array.from(
-      home.matchAll(/@import\s+"\.\/(components-[^"]+\.css)";/g),
-      (m) => `app/css/${m[1] ?? ''}`,
-    ),
-  ];
+    ...resolveImports(globals, path.dirname(GLOBALS_CSS)),
+    ...resolveImports(home, CSS_DIR),
+  ].filter((file) => !NOT_PARTIALS.test(file));
 }
 
 describe('components partial order', () => {
@@ -39,8 +44,8 @@ describe('components partial order', () => {
 
   it('orders the partials so a later @import wins the cascade for a same-specificity rule', () => {
     const files = componentsCssFiles();
-    const hottestTakes = files.indexOf('app/css/components-hottest-takes.css');
-    const career = files.indexOf('app/css/components-career.css');
+    const hottestTakes = files.indexOf('features/home/takes/ui/takes.css');
+    const career = files.indexOf('features/home/career/ui/career.css');
     expect(
       hottestTakes,
       'components-hottest-takes.css is imported first and must be found',
@@ -69,12 +74,16 @@ describe('components partial order', () => {
     ).toBeLessThan(css.indexOf(CAREER_MARKER));
   });
 
-  it('covers every components-*.css partial that exists on disk', () => {
-    const onDisk = readdirSync(CSS_DIR).filter((f) => PARTIAL.test(f));
+  it('covers every component stylesheet that exists on disk', () => {
+    const onDisk = SHIPPED_ROOTS.flatMap((top) =>
+      readdirSync(path.join(ROOT, top), { recursive: true, encoding: 'utf-8' })
+        .filter((f) => CSS_FILE.test(f))
+        .map((f) => `${top}/${f}`.split(path.sep).join('/')),
+    ).filter((file) => !NOT_PARTIALS.test(file));
     expect(
       [...componentsCssFiles()].sort(),
-      'every app/css/components-*.css partial must be imported by app/globals.css or app/css/home.css, because an unimported partial is never shipped and a stylesheet assertion that read it would pass against CSS the browser never loads.',
-    ).toEqual(onDisk.map((f) => `app/css/${f}`).sort());
+      'every component stylesheet must be imported by app/globals.css or app/css/home.css, because an unimported partial is never shipped and a stylesheet assertion that read it would pass against CSS the browser never loads.',
+    ).toEqual(onDisk.sort());
   });
 });
 

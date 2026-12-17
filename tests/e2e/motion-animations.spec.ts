@@ -38,7 +38,7 @@ test.describe('decorative animations run while motion is on', () => {
     await expect(page.locator('button[data-motion="on"]').first()).toBeVisible();
     await expect
       .poll(() => runningAnimations(page), {
-        message: 'the CRT scan beam stopped: check body[data-motion] and the crt.css rules',
+        message: 'the CRT scan beam stopped: check body[data-motion] and the CRTOverlay.css rules',
       })
       .toContain('crt-scan-beam');
 

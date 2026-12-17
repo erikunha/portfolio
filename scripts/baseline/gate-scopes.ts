@@ -20,8 +20,8 @@ export const GATE_SCOPES: readonly GateScope[] = [
   { gate: 'check-no-dashes', include: /./ },
   {
     gate: 'check-css-ownership',
-    include: /^app\/css\/[^/]+\.css$/,
-    exclude: /\/components-hero\.css$/,
+    include: /^(?:app|features|components|design-system)\/.*\.css$/,
+    exclude: /\/hero\.css$/,
   },
   {
     gate: 'check-shell-dom-writes',

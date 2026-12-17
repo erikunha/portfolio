@@ -36,7 +36,7 @@ If a request conflicts with a budget or gate, say so before complying.
 | `pnpm check:doc-drift`                   | Marked `ARCHITECTURE.md` paths exist, and every `pnpm` script a doc names is in `package.json` |
 | `pnpm decisions:index` / `pnpm check:decisions-index` | Regenerates `DECISIONS.md` (at most 60 KB) from `docs/decisions/YYYY-MM.md` and `docs/adr/`; the check fails on a missing entry, a stale anchor, an ADR link to no entry or a stale index |
 | `pnpm check:shell-dom-writes`            | No imperative DOM write in `features/ask/ui/InteractiveShell/` outside the placeholder typewriter |
-| `pnpm check:css-ownership`               | Every `.hero-*` selector rule lives in `app/css/components-hero.css`; hero `@keyframes` may stay elsewhere |
+| `pnpm check:css-ownership`               | Every `.hero-*` selector rule lives in `features/home/hero/ui/hero.css`; hero `@keyframes` may stay elsewhere |
 | `pnpm check:ratchet`                     | The counts in `scripts/gates/ratchet.json` (boundary edges, gates without a seeded violation, test comments, and the Biome counts of unnamed numbers, function limits and `void` promises in production code) may only fall; a count that fell must be lowered there |
 | `pnpm check:comments`                    | No comment in production code, scripts or configs except a machine directive (`biome-ignore`, `behavioral-test-allow`, `@ts-*`, shebang, triple-slash); test comments are a ratchet count |
 | `pnpm boundaries:report`                 | Lists every import edge that breaks the target layout of ADR 0001 and 0002, by rule |

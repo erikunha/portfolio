@@ -93,7 +93,7 @@ export const GATES: readonly Gate[] = [
     tier: 'fast',
     blocking: true,
     adr: MANIFEST_ADR,
-    remediation: 'Move the .hero-* rule into app/css/components-hero.css.',
+    remediation: 'Move the .hero-* rule into features/home/hero/ui/hero.css.',
     fixture: 'scripts/__tests__/check-css-ownership.test.ts',
   },
   {

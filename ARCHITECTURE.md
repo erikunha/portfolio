@@ -159,7 +159,7 @@ Projects renders one static RSC tree at every viewport. Its five cards share des
 
 Four below-fold modules use content-visibility deferral (`defer` in `app/_composition/SiteHome.tsx`).
 `content-visibility: auto` defers rendering, not data fetching or hydration.
-Each deferred module reserves an estimated height (`--module-estimate`, ladders in `app/css/components-modules.css`), and the axe gate reveals them before the scan.
+Each deferred module reserves an estimated height (`--module-estimate`, ladders in `components/Module/Module.css`), and the axe gate reveals them before the scan.
 
 ### Navigation prerender
 

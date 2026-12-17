@@ -1,4 +1,4 @@
-@import "../../design-system/components/NavItem/NavItem.css";
+@import "../../../design-system/components/NavItem/NavItem.css";
 
 @layer components {
   .section-nav-root {
