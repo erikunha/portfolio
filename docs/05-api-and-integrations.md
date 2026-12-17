@@ -248,13 +248,13 @@ It adds to the `ask:guard:{date}:{kind}` counter (`features/ask/server/guard-cou
   `connect-src` allows Vercel vitals and excludes `api.anthropic.com`, since AI calls are server-side only.
 - **Reporting-Endpoints.** The header names the same sink as a relative URL (`csp-endpoint="/api/csp-report"`), so a preview reports to its own sink.
   Chromium registers the endpoint only on HTTPS pages and uploads reports only when the origin holds the background-sync permission.
-  `tests/e2e/csp-report-delivery.spec.ts` grants it on a local HTTPS front.
+  `tests/e2e/contracts/csp-report-delivery.spec.ts` grants it on a local HTTPS front.
 - **Report-only probe.** `Content-Security-Policy-Report-Only` is `connect-src 'self'`, `script-src-attr 'none'`, `style-src-elem 'self'`, `style-src-attr 'unsafe-inline'` and the two reporting directives.
   `disposition: report` with `effectiveDirective: connect-src` means a request went to a host the probe would refuse, such as the Vercel analytics hosts.
   `disposition: report` with `script-src-attr` means an inline event-handler attribute, and with `style-src-elem` an inline `<style>` element; the enforced policy allows both today and phase 2 would block them.
   `style-src-attr` is in the probe at the enforced value, so it is expected to stay silent.
   Every other directive reports only with `disposition: enforce`.
-  `tests/e2e/csp-report-only-delivery.spec.ts` forces a `connect-src` violation, and `tests/e2e/csp-inline-surface.spec.ts` walks every route and sees none for the three inline directives.
+  `tests/e2e/contracts/csp-report-only-delivery.spec.ts` forces a `connect-src` violation, and `tests/e2e/contracts/csp-inline-surface.spec.ts` walks every route and sees none for the three inline directives.
 - **Static headers.** COOP `same-origin`, `X-Frame-Options: DENY`, `X-Content-Type-Options: nosniff`, `Referrer-Policy: strict-origin-when-cross-origin`, `Permissions-Policy` (camera, microphone, geolocation, payment, usb, serial and browsing-topics off) and HSTS (`max-age=63072000; includeSubDomains`, no preload token).
   They sit in the same `headers()` rule as the CSP.
 - **Kill switch `ASK_ENABLED`.** The first check in `preflightAsk`. The route serves only for `true` (trimmed, any case) or an unset or blank value; every other value answers 503, and an unknown value logs one warning. See [10](./10-findings-and-debt.md#the-kill-switch-accepts-one-on-value) for the values. `LANGFUSE_ENABLED` follows the same rule for its own switch: it is on only for the exact string `'true'`.

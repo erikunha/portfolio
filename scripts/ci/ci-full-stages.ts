@@ -516,12 +516,12 @@ export function inManifestOrder(
 export const STAGES: readonly Stage[] = [CI_LOCAL_STAGE, ...inManifestOrder(GATE_STAGES)];
 
 export const LINUX_GATE_SPECS: readonly string[] = [
-  'tests/e2e/drawer-exit-interactive.spec.ts',
-  'tests/e2e/drawer-dialog.spec.ts',
-  'tests/e2e/drawer-dock-narrow.spec.ts',
-  'tests/e2e/motion-switch.spec.ts',
-  'tests/e2e/section-navigation.spec.ts',
-  'tests/e2e/streamed-settle.spec.ts',
+  'tests/e2e/journeys/drawer-exit-interactive.spec.ts',
+  'tests/e2e/journeys/drawer-dialog.spec.ts',
+  'tests/e2e/layout/drawer-dock-narrow.spec.ts',
+  'tests/e2e/journeys/motion-switch.spec.ts',
+  'tests/e2e/journeys/section-navigation.spec.ts',
+  'tests/e2e/contracts/streamed-settle.spec.ts',
 ];
 
 export const LINUX_GATE_COMPONENT_SPECS: readonly string[] = [

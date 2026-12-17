@@ -194,8 +194,8 @@ The model budget cap fails closed.
 **How it is held.**
 
 - `__tests__/proxy-csp.test.ts` asserts the static `headers()` in `next.config.ts` carry the policy.
-  `tests/e2e/csp-report-delivery.spec.ts` proves a forced violation reaches `/api/csp-report`.
-  `__tests__/csp-report-only.test.ts` and `tests/e2e/csp-report-only-delivery.spec.ts` hold the report-only probe.
+  `tests/e2e/contracts/csp-report-delivery.spec.ts` proves a forced violation reaches `/api/csp-report`.
+  `__tests__/csp-report-only.test.ts` and `tests/e2e/contracts/csp-report-only-delivery.spec.ts` hold the report-only probe.
 - `app/api/ask/killswitch-behavioral.test.ts` calls the route with each off-keyword and asserts the dependencies that should not run were not called.
 - `__tests__/system-prompt.test.ts` asserts no phone-number pattern and that the prompt clears the 512-token cache minimum.
 - "No dead CSP directive" and "PII minimization" are held by PR review of any `app/api/` change. A PR touching `scripts/ci/high-risk-paths.ts` files is labelled `high-risk` by `high-risk-label.yml`.
@@ -261,5 +261,5 @@ Components use Tailwind utilities directly; patterns utilities cannot express be
 **How it is held.** `scripts/gates/contrast-check.ts` audits semantic pairs against WCAG AA.
 `pnpm lint:css-tokens` rejects raw color functions, literal z-index and hand-written focus rings outside `theme.css`.
 `pnpm check:component-docs` fails when a primitive lacks a `## ComponentName` heading in the components page or a primitives page.
-Primitive visual baselines live in `tests/e2e/design-system-components.spec.ts`; the `e2e-visual-chromium` job compares them on Ubuntu against `linux` baselines that the `update_visual_baselines` dispatch regenerates, and `__tests__/meta/snapshot-orphans.test.ts` fails when a capture lacks its `darwin` or `linux` file.
+Primitive visual baselines live in `tests/e2e/layout/design-system-components.spec.ts`; the `e2e-visual-chromium` job compares them on Ubuntu against `linux` baselines that the `update_visual_baselines` dispatch regenerates, and `__tests__/meta/snapshot-orphans.test.ts` fails when a capture lacks its `darwin` or `linux` file.
 An architecture review of a spec touching the design system runs before the plan is written (convention; no gate).

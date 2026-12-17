@@ -92,7 +92,7 @@ Lighthouse (`lighthouserc.json`, `lighthouserc.mobile.json`), `pnpm route-js-che
 `__tests__/lighthouse-budgets.test.ts` fails when a Lighthouse assertion is lowered, warned or turned off.
 The Lighthouse INP audit is off, because navigation-mode Lighthouse has no interaction to time.
 INP is held by the lab guard `tests/inp/inp.spec.ts` (the `performance-mobile` job, Chromium): it drives the shell input, the MOTION toggle (top bar and drawer), the section menu, the contact fields and the mixer knob with real input events on the production build at the mobile Lighthouse CPU slowdown (4x), reads Event Timing, and fails when the 98th percentile interaction of any control is 200ms or more.
-The shell input keystroke check in `tests/e2e/cross-cutting.spec.ts` and the streaming-answer check in `tests/e2e/shell-stream-responsiveness.spec.ts` stay as finer guards.
+The shell input keystroke check in `tests/e2e/journeys/cross-cutting.spec.ts` and the streaming-answer check in `tests/e2e/journeys/shell-stream-responsiveness.spec.ts` stay as finer guards.
 Never disable a gate to merge.
 
 `ARCHITECTURE.md` section 3 holds the per-route and global JS numbers and the framework floor. `bundle-check` cannot see a per-route regression. A framework bump moves the floor: re-measure it and change floor and total together.
@@ -152,7 +152,7 @@ A review of a diff follows `REVIEW.md` and runs every matching repository skill.
   Only an emergency revert uses `--no-verify`.
 - A feature too big for one PR gets an integration branch `feat/<feature>` and sub-PRs from `feat/<feature>-<part>` into it; the final PR to `main` notes it was reviewed incrementally.
 - No PR until tests, perf gates and baselines have run on a locked design. Fill every section of `.github/pull_request_template.md`; never write a body from scratch.
-- A change that moves a screenshot baseline regenerates it in the same PR: `tests/visual/visual.spec.ts` and `tests/e2e/design-system-components.spec.ts` baselines on darwin and linux. The `e2e-visual-chromium` job compares both on Linux, and `__tests__/meta/snapshot-orphans.test.ts` fails when a components capture lacks either file.
+- A change that moves a screenshot baseline regenerates it in the same PR: `tests/visual/visual.spec.ts` and `tests/e2e/layout/design-system-components.spec.ts` baselines on darwin and linux. The `e2e-visual-chromium` job compares both on Linux, and `__tests__/meta/snapshot-orphans.test.ts` fails when a components capture lacks either file.
   The `visual-baseline-regen` skill holds the procedure.
   Any color, layout, typography or spacing change counts.
 - The visual comparison aligns the render with the baseline band by band before it counts pixels. A section that moves is a baseline to regenerate, not a tolerance to widen.

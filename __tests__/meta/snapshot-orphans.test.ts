@@ -98,7 +98,7 @@ describe('tracked screenshot baselines', { timeout: SUBPROCESS_TEST_TIMEOUT_MS }
   });
 });
 
-const COMPONENTS_SPEC = 'tests/e2e/design-system-components.spec.ts';
+const COMPONENTS_SPEC = 'tests/e2e/layout/design-system-components.spec.ts';
 const COMPONENTS_PROJECT = 'chromium';
 const COMPONENTS_PLATFORMS = ['darwin', 'linux'];
 const CAPTURE_LITERAL = /'([a-z0-9-]+)\.png'/g;

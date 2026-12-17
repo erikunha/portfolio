@@ -5,7 +5,7 @@ import config from '../playwright.config';
 const SUBPROCESS_TEST_TIMEOUT_MS = 60_000;
 
 const VISUAL_SPEC_PATH = 'visual/visual.spec.ts';
-const DESIGN_SYSTEM_COMPONENTS_SPEC_PATH = 'e2e/design-system-components.spec.ts';
+const DESIGN_SYSTEM_COMPONENTS_SPEC_PATH = 'e2e/layout/design-system-components.spec.ts';
 const CI_VISUAL_PROJECTS = ['chromium', 'chromium-mobile'];
 const WEBKIT_PROJECTS = ['webkit-desktop', 'webkit-mobile'];
 const DESIGN_SYSTEM_COMPONENTS_PROJECTS = ['chromium'];
@@ -130,7 +130,7 @@ describe('design-system component baseline project set', () => {
     (name) => {
       expect(
         runsSpec(name, DESIGN_SYSTEM_COMPONENTS_SPEC_PATH),
-        `${name} must run tests/e2e/design-system-components.spec.ts`,
+        `${name} must run tests/e2e/layout/design-system-components.spec.ts`,
       ).toBe(true);
     },
   );
@@ -175,7 +175,7 @@ describe('design-system component spec in CI', () => {
     (name) => {
       expect(
         projectRunsSpec(name, DESIGN_SYSTEM_COMPONENTS_SPEC_PATH, IN_THE_VISUAL_JOB),
-        `${name} must run tests/e2e/design-system-components.spec.ts with E2E_DS_COMPONENTS_VISUAL set, or a components regression merges unseen`,
+        `${name} must run tests/e2e/layout/design-system-components.spec.ts with E2E_DS_COMPONENTS_VISUAL set, or a components regression merges unseen`,
       ).toBe(true);
     },
   );
@@ -199,7 +199,7 @@ describe('design-system component spec in CI', () => {
     (name) => {
       expect(
         projectRunsSpec(name, DESIGN_SYSTEM_COMPONENTS_SPEC_PATH, OUTSIDE_CI),
-        `${name} must run tests/e2e/design-system-components.spec.ts on darwin, otherwise its baseline could never be regenerated`,
+        `${name} must run tests/e2e/layout/design-system-components.spec.ts on darwin, otherwise its baseline could never be regenerated`,
       ).toBe(true);
     },
   );

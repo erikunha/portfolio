@@ -1,6 +1,6 @@
 ---
 name: visual-baseline-regen
-description: Use when a push or PR may touch a Playwright screenshot baseline, any CSS, layout, typography, spacing, or rendering change. Page sections (hero above the fold, contact, shell idle and mid-stream, hottest takes, footer) and the route pages `/cv`, `/summary`, `/links/en` and the `/pt` hero are captured in `tests/visual/visual.spec.ts`, which runs on the `chromium` and `chromium-mobile` projects and is CI-gated per-platform (darwin + linux). Design-system component baselines live in `tests/e2e/design-system-components.spec.ts`, which runs on the `chromium` project only and is CI-gated per-platform (darwin + linux) in the same `e2e-visual-chromium` job. Covers assessing baseline impact before a push, the darwin regen path (`--update-snapshots` against a prod server), the linux regen path for both specs (the `update_visual_baselines` CI dispatch + artifact download + per-project PNG copy), committing both platforms in one commit, the batch-to-one-push cost rule, and the inspect-before-commit rule.
+description: Use when a push or PR may touch a Playwright screenshot baseline, any CSS, layout, typography, spacing, or rendering change. Page sections (hero above the fold, contact, shell idle and mid-stream, hottest takes, footer) and the route pages `/cv`, `/summary`, `/links/en` and the `/pt` hero are captured in `tests/visual/visual.spec.ts`, which runs on the `chromium` and `chromium-mobile` projects and is CI-gated per-platform (darwin + linux). Design-system component baselines live in `tests/e2e/layout/design-system-components.spec.ts`, which runs on the `chromium` project only and is CI-gated per-platform (darwin + linux) in the same `e2e-visual-chromium` job. Covers assessing baseline impact before a push, the darwin regen path (`--update-snapshots` against a prod server), the linux regen path for both specs (the `update_visual_baselines` CI dispatch + artifact download + per-project PNG copy), committing both platforms in one commit, the batch-to-one-push cost rule, and the inspect-before-commit rule.
 ---
 
 # Visual baseline regeneration
@@ -11,7 +11,7 @@ Two specs capture screenshot baselines with different CI treatment:
   `/pt` hero): CI-gated, per-platform (darwin + linux). A stale
   baseline fails the `e2e-visual-chromium` job in CI. Requires full darwin + linux regen
   (Steps 1-3 below).
-- **`tests/e2e/design-system-components.spec.ts`** (DS component baselines): CI-gated,
+- **`tests/e2e/layout/design-system-components.spec.ts`** (DS component baselines): CI-gated,
   per-platform (darwin + linux). The `e2e-visual-chromium` job runs it on the `chromium`
   project with `E2E_DS_COMPONENTS_VISUAL` set; without that variable the `chromium` project
   `testIgnore`s it when `CI` is set, so `e2e-functional` never compares it. A stale or
@@ -47,7 +47,7 @@ Regenerate against a production server locally, then update snapshots:
     pnpm test:e2e --project=chromium --project=chromium-mobile tests/visual/visual.spec.ts --update-snapshots
 
     # for design-system-components.spec.ts baselines, run the only project that runs it:
-    pnpm test:e2e --project=chromium tests/e2e/design-system-components.spec.ts --update-snapshots
+    pnpm test:e2e --project=chromium tests/e2e/layout/design-system-components.spec.ts --update-snapshots
 
 `E2E_LINKS_FEED_FIXTURE` makes `/links/en` render the fixture feed instead of live YouTube
 data, as CI does; without it the links baselines fail with the fixture message.
@@ -78,7 +78,7 @@ CI regen workflow, wait, then pull the artifacts:
 
 Download the first two into `tests/visual/visual.spec.ts-snapshots/` and
 `ds-components-baselines-chromium` into
-`tests/e2e/design-system-components.spec.ts-snapshots/`. Each artifact holds only that
+`tests/e2e/layout/design-system-components.spec.ts-snapshots/`. Each artifact holds only that
 project's `*-<project>-linux.png` files, so the artifacts cannot overwrite each other. The CI workflow uploads the baselines as artifacts and does not commit them; you
 commit them.
 
@@ -111,7 +111,7 @@ run is green. Do not push the code first and let CI fail.
   shell idle and mid-stream, hottest takes, footer) and route pages (`/cv`, `/summary`,
   `/links/en`, the `/pt` hero); requires darwin + linux regen when
   changed.
-- `tests/e2e/design-system-components.spec.ts`: design-system component baselines;
+- `tests/e2e/layout/design-system-components.spec.ts`: design-system component baselines;
   CI-gated per-platform in `e2e-visual-chromium`; requires darwin + linux regen when
   changed.
 - The runtime/perf (LHCI) gate stays inline in AGENTS.md; this skill is only the

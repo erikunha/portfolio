@@ -435,7 +435,7 @@ export const GATES: readonly Gate[] = [
   ...['chromium', 'chromium-mobile'].map(
     (project): Gate => ({
       id: `visual-${project}`,
-      command: `pnpm playwright test --project=${project} tests/visual/visual.spec.ts tests/e2e/design-system-components.spec.ts`,
+      command: `pnpm playwright test --project=${project} tests/visual/visual.spec.ts tests/e2e/layout/design-system-components.spec.ts`,
       runner: 'ci-full',
       tier: 'browser',
       blocking: true,
@@ -446,7 +446,8 @@ export const GATES: readonly Gate[] = [
   ),
   {
     id: 'local-components-spec',
-    command: 'pnpm playwright test --project=chromium tests/e2e/design-system-components.spec.ts',
+    command:
+      'pnpm playwright test --project=chromium tests/e2e/layout/design-system-components.spec.ts',
     runner: 'ci-full',
     tier: 'browser',
     blocking: false,

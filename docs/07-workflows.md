@@ -179,9 +179,9 @@ Every key named in a `.env*.local` file (names only) is blanked, so the app cann
 
   A spec that reads streamed content navigates with `gotoSettled` (`tests/e2e/_helpers/streamed.ts`).
   It returns at `domcontentloaded` and waits until no Suspense boundary is pending and every self-hosted font face has loaded.
-  Its `page.goto` has a 12 second timeout, and a timeout fails with the paths and resource types of the requests started and not finished (`tests/e2e/goto-settled-stall.spec.ts`).
-  A spec that interacts with a client island navigates with `gotoHydrated` (`tests/e2e/_helpers/hydration.ts`), which also waits for that control's hydration (`tests/e2e/streamed-settle.spec.ts`).
-  `tests/e2e/aria-structure.spec.ts` (chromium only) holds the page outline: `toMatchAriaSnapshot` against `tests/e2e/aria-structure.spec.ts-snapshots/*.aria.yml` for `/`, `/cv`, `/links` and `/design-system`.
+  Its `page.goto` has a 12 second timeout, and a timeout fails with the paths and resource types of the requests started and not finished (`tests/e2e/contracts/goto-settled-stall.spec.ts`).
+  A spec that interacts with a client island navigates with `gotoHydrated` (`tests/e2e/_helpers/hydration.ts`), which also waits for that control's hydration (`tests/e2e/contracts/streamed-settle.spec.ts`).
+  `tests/e2e/contracts/aria-structure.spec.ts` (chromium only) holds the page outline: `toMatchAriaSnapshot` against `tests/e2e/contracts/aria-structure.spec.ts-snapshots/*.aria.yml` for `/`, `/cv`, `/links` and `/design-system`.
   Each template lists landmarks and heading levels with `children: contain` and regex names, so copy changes and growing lists do not break it, while a missing, extra-level or reordered landmark or section heading does.
   Aria snapshot paths carry no platform or project suffix, so macOS and Linux share one file.
   A second test asserts exactly one `h1` per page, because `contain` cannot see an extra heading.
@@ -190,7 +190,7 @@ Every key named in a `.env*.local` file (names only) is blanked, so the app cann
   Baselines live in `tests/visual/visual.spec.ts-snapshots/`, one `darwin` and one `linux` file per capture.
   `argosScreenshot` sends each section capture (not the four route pages) to Argos through `captureForArgos`, which applies the baseline's volatile mask, CSS pixel scale and decorative-canvas stylesheet.
   On a pull request the job first waits, up to 20 minutes, for the visual jobs of the `main` run at the merge base (`scripts/ci/wait-argos-reference.ts`), because Argos compares a build against the build of the merge base.
-  `tests/e2e/design-system-components.spec.ts` runs in the same job on `chromium` with `E2E_DS_COMPONENTS_VISUAL` set (`playwright.config.ts` ignores it in CI otherwise, so `e2e-functional` does not compare pixels), and keeps one `darwin` and one `linux` baseline per component in `tests/e2e/design-system-components.spec.ts-snapshots/`.
+  `tests/e2e/layout/design-system-components.spec.ts` runs in the same job on `chromium` with `E2E_DS_COMPONENTS_VISUAL` set (`playwright.config.ts` ignores it in CI otherwise, so `e2e-functional` does not compare pixels), and keeps one `darwin` and one `linux` baseline per component in `tests/e2e/layout/design-system-components.spec.ts-snapshots/`.
   In CI a missing baseline fails the test instead of being written.
   A color, layout or typography change requires regenerated baselines (see the `visual-baseline-regen` skill).
   The `update_visual_baselines` input of the manual `ci.yml` run regenerates the Linux ones of both specs as artifacts (`visual-baselines-<project>` and `ds-components-baselines-chromium`).
@@ -233,7 +233,7 @@ Each job is described below. Every always-run job and every job the run requires
 | `performance-mobile` | push, or PR with `app` | Chromium install, preview server, `pnpm lhci:mobile` (`lhci-mobile` context), then the axe scan |
 | `performance` | push, or PR with `app` | aggregator: fails unless both legs succeeded, and runs no repository code. It keeps the `performance` identifier, so a status or doc that names it still resolves |
 | `e2e-functional` | push, or PR with `app` | the eight-project matrix, WebKit in two shards, described under Testing |
-| `e2e-visual-chromium` | push, or PR with `ui` | `tests/visual/visual.spec.ts` and `tests/e2e/design-system-components.spec.ts` on `chromium` and `chromium-mobile` (the second spec runs on `chromium` only); the manual run with `update_visual_baselines` regenerates and uploads baselines instead |
+| `e2e-visual-chromium` | push, or PR with `ui` | `tests/visual/visual.spec.ts` and `tests/e2e/layout/design-system-components.spec.ts` on `chromium` and `chromium-mobile` (the second spec runs on `chromium` only); the manual run with `update_visual_baselines` regenerates and uploads baselines instead |
 | `contact-redis` | push, or PR with `contact` | starts a `redis:7-alpine` service and runs `pnpm test:redis`, which drives the contact outbox Lua through the real Upstash client against it |
 | `semgrep` | always | fixture self-test, the false-positive baseline and the findings baseline block; the scan uploads SARIF whether or not it blocks |
 | `gitleaks` | always | checksum-verified pinned binary, fixture self-test, history scan |

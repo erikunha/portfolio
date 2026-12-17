@@ -30,7 +30,7 @@
 
 - [ ] Before / after screenshots (or recording) attached
 - [ ] Desktop (1280×720) + Mobile (375×812) checked in a browser
-- [ ] Visual-regression baselines regenerated (if a section captured by `tests/visual/visual.spec.ts` or `tests/e2e/design-system-components.spec.ts` changed)
+- [ ] Visual-regression baselines regenerated (if a section captured by `tests/visual/visual.spec.ts` or `tests/e2e/layout/design-system-components.spec.ts` changed)
 - [ ] No visual regressions introduced
 
 ## Checklist
