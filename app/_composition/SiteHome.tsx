@@ -1,11 +1,11 @@
 import '@/app/css/home.css';
+import { AiMetricsSection } from '@/app/_composition/AiMetricsSection';
 import { ShellSection } from '@/app/_composition/ShellSection';
 import { ErrorBoundary } from '@/components/ErrorBoundary';
 import { PageMain } from '@/components/PageMain';
 import { ProfilePageJsonLd } from '@/components/ProfilePageJsonLd';
 import { SiteShell } from '@/components/SiteShell';
 import { About } from '@/components/sections/About';
-import { AiMetricsSection } from '@/components/sections/AiMetricsSection';
 import { Footer } from '@/components/sections/Footer';
 import { GitLogSection } from '@/components/sections/GitLogSection';
 import { GuitarSection } from '@/components/sections/GuitarSection';

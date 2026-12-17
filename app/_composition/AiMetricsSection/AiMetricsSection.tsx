@@ -3,6 +3,14 @@ import { Suspense } from 'react';
 import { IconAiMetrics } from '@/components/Icons';
 import { Module } from '@/components/responsive/Module';
 import {
+  LivePerfSection,
+  MEASURED_FIELD_SEPARATOR,
+  MeasuredLink,
+  MeasuredTile,
+  measuredHeadingReserve,
+} from '@/components/sections/LivePerfSection';
+import { MeasuredStatus } from '@/components/sections/MeasuredStatus';
+import {
   type Measured,
   measured as measuredContent,
   measuredStates,
@@ -17,14 +25,6 @@ import { ASK_MODEL } from '@/features/ask/server/model';
 import { ReadTimeoutError, SSR_REDIS_TIMEOUT_MS } from '@/lib/http/with-timeout';
 import { ASK_METRICS_CACHE_TAG } from '@/lib/measured/measured-cache-tags';
 import { MS_PER_SECOND } from '@/lib/time/time';
-import {
-  LivePerfSection,
-  MEASURED_FIELD_SEPARATOR,
-  MeasuredLink,
-  MeasuredTile,
-  measuredHeadingReserve,
-} from '../LivePerfSection';
-import { MeasuredStatus } from '../MeasuredStatus';
 
 const percent = (content: Measured) => (rate: number) =>
   `${Math.round(rate * content.format.percentScale)}${content.ask.percentUnit}`;

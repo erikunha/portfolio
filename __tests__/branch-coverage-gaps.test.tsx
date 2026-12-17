@@ -105,9 +105,7 @@ describe('AiMetricsSection: lastRunLabel NaN guard branch', () => {
       costPerAnswer: 0.0021,
       lastRun: 'not-a-date',
     });
-    const { AiMetricsData } = await import(
-      '@/components/sections/AiMetricsSection/AiMetricsSection'
-    );
+    const { AiMetricsData } = await import('@/app/_composition/AiMetricsSection/AiMetricsSection');
     const element = await AiMetricsData({ locale: SITE_LOCALE.en });
     const html = renderToStaticMarkup(element);
     expect(html).toContain('not-a-date');
