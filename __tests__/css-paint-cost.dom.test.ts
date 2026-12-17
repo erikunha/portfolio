@@ -5,15 +5,9 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { shellUi } from '@/content/shell-ui';
 import { SITE_LOCALE } from '@/content/site-locale';
 import { shellChrome } from '@/content/terminal-chrome';
+import { MOTION_CHOICE, MOTION_STORAGE_KEY } from '@/lib/motion/motion-change';
+import { installMatchMedia } from '@/tests/support/match-media';
 import { type MountedClient, mountClient } from './helpers/render';
-
-vi.mock('@/lib/hooks/use-breakpoint.client', () => ({
-  useBreakpoint: () => ({ isMobile: false }),
-}));
-
-vi.mock('@/lib/motion/motion', () => ({
-  readMotion: () => false,
-}));
 
 vi.mock('@/content/shell-commands', () => ({
   default: [],
@@ -24,11 +18,15 @@ describe('shell command hint', () => {
 
   beforeEach(() => {
     vi.resetModules();
+    installMatchMedia(false);
+    localStorage.setItem(MOTION_STORAGE_KEY, MOTION_CHOICE.off);
   });
 
   afterEach(() => {
     mounted?.unmount();
     vi.restoreAllMocks();
+    vi.unstubAllGlobals();
+    localStorage.clear();
   });
 
   it('does not list "ask <question>" as a command in the rendered shell', async () => {

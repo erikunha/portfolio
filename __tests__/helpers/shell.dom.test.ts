@@ -1,13 +1,10 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { shellUi } from '@/content/shell-ui';
 import { SITE_LOCALE } from '@/content/site-locale';
+import { MOTION_CHOICE, MOTION_STORAGE_KEY } from '@/lib/motion/motion-change';
+import { installMatchMedia } from '@/tests/support/match-media';
 import type { MountedClient } from './render';
 import { askQuestion, renderShell, submitCommand, typeCommand } from './shell';
-
-vi.mock('@/lib/hooks/use-breakpoint.client', () => ({
-  useBreakpoint: () => ({ isMobile: false }),
-}));
-vi.mock('@/lib/motion/motion', () => ({ readMotion: () => false }));
 
 const ANSWER = 'A short answer.';
 const QUESTION = 'who is erik?';
@@ -22,6 +19,8 @@ describe('shell harness', () => {
 
   beforeEach(() => {
     vi.resetModules();
+    installMatchMedia(false);
+    localStorage.setItem(MOTION_STORAGE_KEY, MOTION_CHOICE.off);
     window.sessionStorage.clear();
   });
 
@@ -29,6 +28,7 @@ describe('shell harness', () => {
     mounted?.unmount();
     mounted = undefined;
     vi.unstubAllGlobals();
+    localStorage.clear();
     vi.restoreAllMocks();
   });
 
