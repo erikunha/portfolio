@@ -72,7 +72,7 @@ The last-good copies (`lh:scores:last-good:<strategy>`) are not counted, because
 The home is static, so the mixer cannot be picked per request: both variants are in the HTML and CSS shows the phone mix under `(pointer: coarse)` below 48rem.
 The hidden variant still costs HTML bytes, and the desktop islands hydrate on a phone that never shows them.
 A touch tablet or a phone in landscape at 768px or wider gets the desktop table.
-`tests/e2e/mixer-mobile.spec.ts` holds the selection per viewport and `tests/e2e/module-estimate-drift.spec.ts` holds the `#sec-guitar` estimate for both pointers at every width.
+`tests/e2e/layout/mixer-mobile.spec.ts` holds the selection per viewport and `tests/e2e/layout/module-estimate-drift.spec.ts` holds the `#sec-guitar` estimate for both pointers at every width.
 
 ## The Measured blocks can be a day old
 
@@ -100,6 +100,6 @@ Both disable the INP assertion, because navigation-mode Lighthouse cannot intera
 The home and design-system performance gates therefore do not establish latency or visual performance on every route.
 Use the functional tests and route-specific measurements for those claims.
 Screenshot baselines exist for the home sections and for `/cv`, `/summary`, `/links/en` and the `/pt` hero in `tests/visual/visual.spec.ts` (darwin and linux).
-The design-system component screenshots in `tests/e2e/design-system-components.spec.ts` have darwin and linux baselines, and the `e2e-visual-chromium` job compares the linux ones.
+The design-system component screenshots in `tests/e2e/layout/design-system-components.spec.ts` have darwin and linux baselines, and the `e2e-visual-chromium` job compares the linux ones.
 
 For component boundaries, read [04-components-and-state.md](./04-components-and-state.md). For active checks and commands, read [07-workflows.md](./07-workflows.md).

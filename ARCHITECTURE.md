@@ -142,7 +142,7 @@ It takes the locale and derives the brand link, nav chrome and skip label.
 - The shell cannot move into the root layouts: a client hook that reads the pathname inside a layout defers to the request-time stream on every route, so the language switch would be missing from the HTML sent without JavaScript.
 - Pathname-dependent parts (topbar link state, language switch) sit in `Suspense` so the catch-all 404 can prerender; their fallback is the links for the page's own static `route`.
 
-Pages inside the shell use `.page-container.page-main`. The safe zone is one contract: `--measure-page` wide, centered, with `--space-gutter` each side, shared by the header, every page body and the footer (`tests/e2e/safe-zone.spec.ts`). `/links` layout is held by `tests/e2e/links-layout.spec.ts`.
+Pages inside the shell use `.page-container.page-main`. The safe zone is one contract: `--measure-page` wide, centered, with `--space-gutter` each side, shared by the header, every page body and the footer (`tests/e2e/layout/safe-zone.spec.ts`). `/links` layout is held by `tests/e2e/layout/links-layout.spec.ts`.
 
 ### Measured module
 
@@ -169,7 +169,7 @@ There is no `proxy.ts`, so a speculative request reaches no rate limiter.
 
 A prerendered document runs its scripts before the visitor sees it, so every load-time effect waits for activation through `lib/dom/prerender.client.ts` (`afterActivation`, `AfterActivation`, `activationStartMs`).
 That covers Vercel Analytics and Speed Insights (no pageview for a page nobody opened), the hero boot, the typers and the footer counters.
-`__tests__/speculation-rules.test.ts` pins the rule shape; `tests/e2e/speculation-prefetch.spec.ts` proves the request in Chromium (Playwright's DevTools session makes Chrome prefetch instead of prerender, so activation is held by the `*.prerender.test.tsx` and `lib/dom/prerender.client.test.ts` suites).
+`__tests__/speculation-rules.test.ts` pins the rule shape; `tests/e2e/contracts/speculation-prefetch.spec.ts` proves the request in Chromium (Playwright's DevTools session makes Chrome prefetch instead of prerender, so activation is held by the `*.prerender.test.tsx` and `lib/dom/prerender.client.test.ts` suites).
 
 ### Performance budgets in code
 
@@ -455,7 +455,7 @@ The panel renders on the server as a dim land map with Erik's pin.
 The lazy island adds clocks, the lit map, the visitor pin and route, a combobox over `Intl.supportedValuesOf('timeZone')`, hour rows, the best slot and a propose action.
 `lib/timezone/` computes the overlap from `Intl` alone.
 The form and the panel share a message store (`createMessageStore`, one instance per `ContactIslandProvider`) read through `useSyncExternalStore`.
-`tests/e2e/contact-timezone.spec.ts` holds the behaviour.
+`tests/e2e/journeys/contact-timezone.spec.ts` holds the behaviour.
 
 ### Anti-spam
 
@@ -543,7 +543,7 @@ The `/api/ask` 80% and 100% budget warnings, Resend email from `/api/psi-refresh
 
 - `<title>` and meta description per route, populated from content. Person JSON-LD in the root layouts; the home pages and CV pages add `ProfilePage` JSON-LD.
 - Each language names itself canonical and lists `alternates.languages` (`pt-BR`, `en-US`, `x-default`) through `app/_lib/locale-metadata.ts`; the sitemap repeats them.
-- The root metadata names no canonical, so a route without its own `alternates.canonical` has none and cannot claim the home page. `tests/e2e/indexability-contract.spec.ts` holds it on a build: every sitemap URL is a 200, indexable page whose canonical is its own sitemap string, with reciprocal hreflang, and every app route is either self-canonical or noindex.
+- The root metadata names no canonical, so a route without its own `alternates.canonical` has none and cannot claim the home page. `tests/e2e/contracts/indexability-contract.spec.ts` holds it on a build: every sitemap URL is a 200, indexable page whose canonical is its own sitemap string, with reciprocal hreflang, and every app route is either self-canonical or noindex.
 - Each root layout exports `metadata` and `viewport` from `app/_composition/RootShell.tsx`. `themeColor` reads the surface token from `app/css/theme.css`, so the stylesheet holds the only copy of the color.
 - `OptimizedImage` emits a preload link for an image passed `preload`; use it only for a route's LCP image.
 - `/sitemap.xml` (`app/sitemap.ts`) gives each URL a `<lastmod>` from `app/_lib/sitemap-lastmod.json`.

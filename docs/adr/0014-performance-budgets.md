@@ -14,7 +14,7 @@ A global chunk sum cannot see a per-route regression, and a documented per-route
 
 - Each budget has one gate and one committed number. A framework bump moves the floor: re-measure it and change the floor and the total together.
 - A budget moves only with a record that shows the measurement before and after.
-- The INP guard is the shell input keystroke check in `tests/e2e/cross-cutting.spec.ts`, on Chromium.
+- The INP guard is the shell input keystroke check in `tests/e2e/journeys/cross-cutting.spec.ts`, on Chromium.
 
 ## Consequences
 

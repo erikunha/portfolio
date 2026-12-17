@@ -18,7 +18,7 @@ The prompt for a manual or agent review that applies these rules to a diff is `d
    or to what one exercises also runs `pnpm ci:full --linux` (lesson 57). Scope page-wide assertions
    (`locator('canvas')`, counts over `document`) to the element they guard. Check: the specs pass on the production build.
 4. A layout, spacing, type or color change regenerates the darwin baselines of
-   `tests/visual/visual.spec.ts` and `tests/e2e/design-system-components.spec.ts` in the same
+   `tests/visual/visual.spec.ts` and `tests/e2e/layout/design-system-components.spec.ts` in the same
    change, and every regenerated PNG is read before it is committed. Linux baselines of both specs come from the
    CI dispatch (`update_visual_baselines`). Check: `git status tests/visual` lists the PNGs.
 5. `--update-snapshots` keeps a baseline whose diff is under `maxDiffPixelRatio`, so a small fix can
@@ -78,14 +78,14 @@ The prompt for a manual or agent review that applies these rules to a diff is `d
     `tests/e2e/_helpers/motion.ts` before `goto`. Emulated `reducedMotion` changes nothing.
 29. A loading fallback is measured against what replaces it, in both locales and at 320, 390, 768 and
     1280px, with the stream held. A reserve list shared by two states is one function. Check:
-    `tests/e2e/loading-states.spec.ts`.
+    `tests/e2e/layout/loading-states.spec.ts`.
 30. After `pnpm update` or `pnpm add`, run `pnpm install --frozen-lockfile`. A direct dependency
     that also has a `pnpm.overrides` entry records the override as its lockfile specifier, and an
     update rewrites it to the manifest range.
 31. `waitForHydration` returns only once React committed the node: its fiber exists, no fiber
     above it is still hydrating or placed, and the tree reaches the root. Wait with
     `waitForHydration`, `gotoHydrated` or `openSectionMenu`, then act once: a retry around the first
-    action hides a missing wait. Check: `tests/e2e/hydration-commit.spec.ts` reads the committed
+    action hides a missing wait. Check: `tests/e2e/contracts/hydration-commit.spec.ts` reads the committed
     tree through the React devtools hook, independent of the helper.
 32. Playwright's WebKit refuses a screenshot over 32767px on any side. A `fullPage` screenshot that
     nothing asserts on is not taken.
@@ -101,7 +101,7 @@ The prompt for a manual or agent review that applies these rules to a diff is `d
     decoded images passes `{ waitUntil: 'load' }` or waits on the image. A spec that clicks, types,
     presses a key, hovers or focuses a client island navigates with `gotoHydrated`
     (`tests/e2e/_helpers/hydration.ts`), with one selector per client component it touches.
-    Check: `tests/e2e/streamed-settle.spec.ts`.
+    Check: `tests/e2e/contracts/streamed-settle.spec.ts`.
 35. A `PerformanceObserver` for `longtask` is installed after the page is idle and without
     `buffered: true`, because buffered entries include page-load hydration. Check:
     `cross-cutting.spec.ts` test 4b.
@@ -110,19 +110,19 @@ The prompt for a manual or agent review that applies these rules to a diff is `d
     timeout. The trace stays `on-first-retry`. Check: `__tests__/ci/playwright-flaky-policy.test.ts`.
 37. Controls in a stuck phone bar carry a negative `scroll-margin-top` equal to the bars' height,
     because `html { scroll-padding-top }` makes a scroll into view treat them as hidden and move
-    the page. Check: `tests/e2e/sticky-bar-focus.spec.ts`.
-38. The aria snapshots under `tests/e2e/aria-structure.spec.ts-snapshots/` pin landmarks and heading
+    the page. Check: `tests/e2e/layout/sticky-bar-focus.spec.ts`.
+38. The aria snapshots under `tests/e2e/contracts/aria-structure.spec.ts-snapshots/` pin landmarks and heading
     levels, not copy. A change that adds, removes or re-levels a landmark or heading edits the
     matching `.aria.yml` in the same commit. Never run `--update-snapshots` blind: read the diff.
-    Check: `tests/e2e/aria-structure.spec.ts`.
+    Check: `tests/e2e/contracts/aria-structure.spec.ts`.
 39. A copy change above a screenshotted section can move the section below by 1px. Regenerate the
     darwin baseline of every section below the changed copy: run `tests/visual/visual.spec.ts` on
     chromium and chromium-mobile after any content edit on the home page, and read each PNG.
-    Check: the visual spec passes on both projects, and `tests/e2e/leading-integrity.spec.ts`
+    Check: the visual spec passes on both projects, and `tests/e2e/layout/leading-integrity.spec.ts`
     holds every line box on a whole pixel.
 40. The `/cv` and `/pt/cv` print tests hold a regression ceiling of 10 pages, not a content budget.
     Resume length is a content decision; do not tighten the ceiling to today's page count.
-    Check: `tests/e2e/reading-shell.spec.ts`.
+    Check: `tests/e2e/layout/reading-shell.spec.ts`.
 41. A commit made with `--no-verify` skips commitlint, and CI's quality-fast job runs it on every
     commit in the push. Check: commit through the hooks, or run
     `pnpm exec commitlint --from origin/<base>` before pushing.
@@ -130,7 +130,7 @@ The prompt for a manual or agent review that applies these rules to a diff is `d
     every element its own line-height, descendants stop inheriting, and the ratio has to be carried
     on purpose. A Tailwind `text-xs` writes `line-height` in the utilities layer and wins over a
     component rule. Compare against `main` element by element, not by eye. Check:
-    `tests/e2e/leading-integrity.spec.ts` (a descendant inherits the ratio or length its parent
+    `tests/e2e/layout/leading-integrity.spec.ts` (a descendant inherits the ratio or length its parent
     declares) and `__tests__/meta/leading-integrity.test.ts` (a font-size utility carries its ratio).
 43. Retired: enforced by `__tests__/compiled-is-pseudo-element.test.ts`, which fails a pseudo-element
     inside `:is()` or `:where()` in the compiled stylesheets.
@@ -148,12 +148,12 @@ The prompt for a manual or agent review that applies these rules to a diff is `d
     (`playwright test --list --reporter=json`), not a copy of `testMatch` or `grep` logic. Check:
     `__tests__/playwright-visual-projects.test.ts`.
 49. A class that a test or a rule uses to name one element is never reused as a styling hook on
-    another. Check: `tests/e2e/skip-link-unique.spec.ts`.
+    another. Check: `tests/e2e/contracts/skip-link-unique.spec.ts`.
 50. A modal `<dialog>` ends its modal state when the close starts and lets only the paint finish,
     with the leaving panel `inert`, so a user or test that types during the exit is not dropped and
     the exiting panel takes no focus, Tab stop or click. Check: during the slide-out
     `matches(':modal')` is false, no `focusin` reaches the panel and a fill reaches the field
-    (`tests/e2e/drawer-exit-interactive.spec.ts`).
+    (`tests/e2e/journeys/drawer-exit-interactive.spec.ts`).
 51. A local mirror of CI reproduces the workflow's environment, not only its commands. `ci:full`
     runs each stage with the top-level `env:` plus the `env:` of the jobs the stage mirrors, and
     lists the values it cannot reproduce. Check: `scripts/__tests__/ci-full-workflow-env.test.ts`.
@@ -171,13 +171,13 @@ The prompt for a manual or agent review that applies these rules to a diff is `d
     is clickable while its chunk loads. `sendVisitorMessage` (`tests/e2e/_helpers/contact-journey.ts`)
     waits with `waitForHydration` before it fills and clicks (lesson 31). The delivery spec counts
     POSTs and asserts exactly one before it reads the success state.
-    Check: `tests/e2e/contact-early-send.spec.ts` and `tests/e2e/contact-delivery.spec.ts`.
+    Check: `tests/e2e/journeys/contact-early-send.spec.ts` and `tests/e2e/journeys/contact-delivery.spec.ts`.
 55. A guard for a gate's precondition lives inside the gate's own command, not beside it. The
     `links-en` visual test calls `expectLinksFeedFixture` before the capture and
     `waitForImagesDecoded` for the captured region. Check:
     `scripts/__tests__/visual-links-feed-precondition.test.ts`.
 56. A test that throttles the CPU throttles every script on the page. Before a spec sets a throttle,
-    ask whether holding the work gives the same window. `tests/e2e/hydration-commit.spec.ts` holds
+    ask whether holding the work gives the same window. `tests/e2e/contracts/hydration-commit.spec.ts` holds
     the island chunk and samples React's own write of the fiber key. Check: a key-only mutant of the
     predicate fails the spec.
 57. A green macOS WebKit run proves nothing about the Linux WebKit that CI runs.
@@ -192,8 +192,8 @@ The prompt for a manual or agent review that applies these rules to a diff is `d
     through 0.9 of the effect duration, read the computed position at each step, restore and
     `play()`. The real-time test proves only the clock, with a bound taken from a probe of 100 runs
     (0.75 of the duration), never a round share. A `transitionend` with `elapsedTime` 0 is a phase
-    hop, not an end. Check: the drawer specs (`tests/e2e/drawer-dialog.spec.ts`,
-    `tests/e2e/drawer-exit-interactive.spec.ts`) pass with `--retries=0`, and the exit unit tests
+    hop, not an end. Check: the drawer specs (`tests/e2e/journeys/drawer-dialog.spec.ts`,
+    `tests/e2e/journeys/drawer-exit-interactive.spec.ts`) pass with `--retries=0`, and the exit unit tests
     (`SectionDrawer.exit-start-anchor.test.tsx`, `SectionDrawer.exit.test.tsx`) fail when the app
     closes on a zero-elapsed end.
 59. A click that follows a long scroll waits for the layout above the target to stop moving: a
