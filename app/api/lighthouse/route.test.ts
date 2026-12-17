@@ -1,4 +1,6 @@
+import { NextRequest } from 'next/server';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import type { LogSpy } from '@/tests/support/log';
 
 const cachedScores = {
   performance: 97,
@@ -22,29 +24,29 @@ vi.mock('@/features/measured/server/lighthouse-scores', () => ({
 
 const limitMock = vi.fn();
 
-vi.mock('@/lib/redis/redis', () => ({
-  getRedis: vi.fn(() => ({
-    get: vi.fn(async () => null),
-    set: vi.fn(async () => 'OK'),
-  })),
-}));
-vi.mock('@/lib/server/client-ip', () => ({ getClientIp: vi.fn(() => '203.0.113.7') }));
 vi.mock('@/lib/rate-limit/rate-limit', async () =>
   (await import('@/features/ask/testing/ask-route')).rateLimitModule({
     getLighthouseLimit: vi.fn(() => ({ limit: limitMock })),
   }),
 );
 
-vi.mock('@/lib/log/log', async () => (await import('@/__tests__/helpers/modules')).logModule());
+const request = () =>
+  new NextRequest('http://localhost/api/lighthouse', {
+    headers: { 'x-forwarded-for': '203.0.113.7' },
+  });
 
 describe('GET /api/lighthouse', () => {
-  beforeEach(() => {
+  let logs: LogSpy;
+
+  beforeEach(async () => {
     vi.resetModules();
+    logs = (await import('@/tests/support/log')).spyOnLog();
     limitMock.mockReset();
     limitMock.mockResolvedValue({ success: true });
   });
 
   afterEach(() => {
+    logs.restore();
     vi.restoreAllMocks();
   });
 
@@ -53,7 +55,7 @@ describe('GET /api/lighthouse', () => {
     vi.mocked(getScores).mockResolvedValueOnce(cachedScores);
 
     const { GET } = await import('@/app/api/lighthouse/route');
-    const req = {} as import('next/server').NextRequest;
+    const req = request();
     const res = await GET(req);
 
     expect(res.status).toBe(200);
@@ -73,7 +75,7 @@ describe('GET /api/lighthouse', () => {
     vi.mocked(getScores).mockResolvedValueOnce(LIGHTHOUSE_FALLBACK);
 
     const { GET } = await import('@/app/api/lighthouse/route');
-    const req = {} as import('next/server').NextRequest;
+    const req = request();
     const res = await GET(req);
 
     const body = await res.json();
@@ -86,7 +88,7 @@ describe('GET /api/lighthouse', () => {
     vi.mocked(getScores).mockRejectedValueOnce(new Error('PSI timeout'));
 
     const { GET } = await import('@/app/api/lighthouse/route');
-    const req = {} as import('next/server').NextRequest;
+    const req = request();
     const res = await GET(req);
 
     const body = await res.json();
@@ -99,7 +101,7 @@ describe('GET /api/lighthouse', () => {
     const { getScores } = await import('@/features/measured/server/lighthouse-scores');
 
     const { GET } = await import('@/app/api/lighthouse/route');
-    const res = await GET({} as import('next/server').NextRequest);
+    const res = await GET(request());
 
     expect(res.status).toBe(429);
     expect(res.headers.get('Cache-Control')).toBe('no-store');
@@ -112,8 +114,12 @@ describe('GET /api/lighthouse', () => {
     vi.mocked(getScores).mockResolvedValueOnce(cachedScores);
 
     const { GET } = await import('@/app/api/lighthouse/route');
-    const res = await GET({} as import('next/server').NextRequest);
+    const res = await GET(request());
 
     expect(res.status).toBe(200);
+    expect(logs.warn).toHaveBeenCalledWith(
+      'lighthouse rate-limit unavailable, allowing request',
+      expect.objectContaining({ err: expect.any(Error) }),
+    );
   });
 });

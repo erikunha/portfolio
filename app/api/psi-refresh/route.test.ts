@@ -1,4 +1,6 @@
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { fakeRedisModule, sharedFakeRedis as redis } from '@/tests/support/fake-redis';
+import type { LogSpy } from '@/tests/support/log';
 
 const TEST_CRON_SECRET = 'x'.repeat(24);
 
@@ -8,40 +10,25 @@ vi.mock('@/features/measured/server/lighthouse-scores', () => ({
   refreshScores: mockRefreshScores,
 }));
 
-const mockLogInfo = vi.fn();
-const mockLogError = vi.fn();
-vi.mock('@/lib/log/log', async () =>
-  (await import('@/__tests__/helpers/modules')).logModule({
-    info: mockLogInfo,
-    error: mockLogError,
-  }),
-);
+let logs: LogSpy;
 
-const mockRedisSet = vi.fn(async () => 'OK');
-const mockRedisDel = vi.fn(async () => 1);
-const mockPipeExec = vi.fn(async () => [1, 1] as [number, number]);
-const mockRedisPipeline = vi.fn(() => ({
-  incr: vi.fn().mockReturnThis(),
-  expire: vi.fn().mockReturnThis(),
-  exec: mockPipeExec,
-}));
-vi.mock('@/lib/redis/redis', () => ({
-  getRedis: vi.fn(() => ({ set: mockRedisSet, del: mockRedisDel, pipeline: mockRedisPipeline })),
-}));
+vi.mock('@/lib/redis/redis', () => fakeRedisModule(redis));
 
 const mockSendEmail = vi.fn(async () => ({ data: { id: 'x' }, error: null }));
 vi.mock('resend', async () =>
   (await import('@/__tests__/helpers/modules')).resendModule(mockSendEmail),
 );
 
-afterEach(() => {
+beforeEach(async () => {
   vi.resetModules();
+  logs = (await import('@/tests/support/log')).spyOnLog();
+  redis.recover();
+  await redis.flushall();
+});
+
+afterEach(() => {
+  logs.restore();
   mockRefreshScores.mockReset();
-  mockLogInfo.mockReset();
-  mockLogError.mockReset();
-  mockRedisSet.mockReset().mockResolvedValue('OK');
-  mockRedisDel.mockReset().mockResolvedValue(1);
-  mockPipeExec.mockReset().mockResolvedValue([1, 1]);
   mockSendEmail.mockReset().mockResolvedValue({ data: { id: 'x' }, error: null });
   delete process.env.CRON_SECRET;
   delete process.env.RESEND_API_KEY;
@@ -149,7 +136,7 @@ describe('GET /api/psi-refresh: success', () => {
       .mockRejectedValueOnce(new Error('mobile PSI failed'));
     const { GET } = await import('@/app/api/psi-refresh/route');
     await GET(makeRequest(`Bearer ${TEST_CRON_SECRET}`) as never);
-    expect(mockLogError).toHaveBeenCalledWith(
+    expect(logs.error).toHaveBeenCalledWith(
       'psi-refresh failed',
       expect.objectContaining({ errors: expect.stringContaining('mobile PSI failed') }),
     );
@@ -160,7 +147,7 @@ describe('GET /api/psi-refresh: success', () => {
     mockRefreshScores.mockResolvedValue(DESKTOP_SCORES);
     const { GET } = await import('@/app/api/psi-refresh/route');
     await GET(makeRequest(`Bearer ${TEST_CRON_SECRET}`) as never);
-    expect(mockLogInfo).toHaveBeenCalledWith(
+    expect(logs.info).toHaveBeenCalledWith(
       'psi-refresh completed',
       expect.objectContaining({ durationMs: expect.any(Number) }),
     );
@@ -174,7 +161,7 @@ describe('GET /api/psi-refresh: success', () => {
       .mockResolvedValueOnce(MOBILE_SCORES);
     const { GET } = await import('@/app/api/psi-refresh/route');
     await GET(makeRequest(`Bearer ${TEST_CRON_SECRET}`) as never);
-    expect(mockLogError).toHaveBeenCalledWith(
+    expect(logs.error).toHaveBeenCalledWith(
       'psi-refresh failed',
       expect.objectContaining({ errors: expect.stringContaining('desktop PSI failed') }),
     );
