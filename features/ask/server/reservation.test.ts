@@ -1,21 +1,19 @@
 // @vitest-environment node
 
 import { createHash } from 'node:crypto';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { BudgetStore } from '@/features/ask/server/budget';
-
-const del = vi.hoisted(() => vi.fn());
-const logError = vi.hoisted(() => vi.fn());
-const logWarn = vi.hoisted(() => vi.fn());
-const events = vi.hoisted((): string[] => []);
+import { sharedFakeRedis as redis } from '@/tests/support/fake-redis';
+import { type LogSpy, spyOnLog } from '@/tests/support/log';
 
 vi.mock('@/lib/redis/redis', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@/lib/redis/redis')>()),
-  getRedis: () => ({ del }),
+  ...(await import('@/tests/support/fake-redis')).fakeRedisModule(),
 }));
-vi.mock('@/lib/log/log', async () =>
-  (await import('@/__tests__/helpers/modules')).logModule({ warn: logWarn, error: logError }),
-);
+
+const events: string[] = [];
+const lockHeldAtRefund: number[] = [];
+let logs: LogSpy;
 
 const MONTH = 'ask:spend:2026-11';
 const DAY = 'ask:spend:day:2026-11-15';
@@ -36,6 +34,7 @@ function recordingStore(failRelease = false): { store: BudgetStore; calls: Store
     reserve: async () => 0,
     release: async (key, tokens) => {
       events.push(`store:release:${key}`);
+      lockHeldAtRefund.push(await redis.exists(lockKey));
       calls.push({ op: 'release', key, tokens });
       if (failRelease) throw new Error('refund failed');
     },
@@ -67,15 +66,17 @@ const CACHED = {
   cacheWriteTokens: 500,
 };
 
-beforeEach(() => {
-  vi.resetModules();
-  del.mockReset().mockImplementation(async (key: string) => {
-    events.push(`dedup:del:${key}`);
-    return 1;
-  });
-  logError.mockClear();
-  logWarn.mockClear();
+beforeEach(async () => {
+  redis.recover();
+  await redis.flushall();
+  await redis.set(lockKey, '1');
+  logs = spyOnLog();
   events.length = 0;
+  lockHeldAtRefund.length = 0;
+});
+
+afterEach(() => {
+  logs.restore();
 });
 
 describe('settlement argument mapping', () => {
@@ -171,7 +172,7 @@ describe('settleReservation', () => {
     await settleReservation(reservation(0), 'none');
 
     expect(calls).toEqual([]);
-    expect(logWarn).toHaveBeenCalledWith(
+    expect(logs.warn).toHaveBeenCalledWith(
       'budget settlement skipped: no positive reservation',
       expect.any(Object),
     );
@@ -182,7 +183,7 @@ describe('settleReservation', () => {
 
     await settleReservation(reservation(), 'none');
 
-    expect(del).not.toHaveBeenCalled();
+    expect(await redis.exists(lockKey)).toBe(1);
   });
 });
 
@@ -196,11 +197,9 @@ describe('abandonReservation', () => {
       { op: 'release', key: MONTH, tokens: RESERVED },
       { op: 'release', key: DAY, tokens: RESERVED },
     ]);
-    expect(events).toEqual([
-      `store:release:${MONTH}`,
-      `store:release:${DAY}`,
-      `dedup:del:${lockKey}`,
-    ]);
+    expect(events).toEqual([`store:release:${MONTH}`, `store:release:${DAY}`]);
+    expect(lockHeldAtRefund).toEqual([1, 1]);
+    expect(await redis.exists(lockKey)).toBe(0);
   });
 
   it('only releases the lock when the reservation was refused, with no warning', async () => {
@@ -209,18 +208,18 @@ describe('abandonReservation', () => {
     await abandonReservation(reservation(0));
 
     expect(calls).toEqual([]);
-    expect(logWarn).not.toHaveBeenCalled();
-    expect(del).toHaveBeenCalledExactlyOnceWith(lockKey);
+    expect(logs.warn).not.toHaveBeenCalled();
+    expect(await redis.exists(lockKey)).toBe(0);
   });
 
   it('resolves and logs when the lock release fails, after the refund went through', async () => {
-    del.mockRejectedValue(new Error('redis down'));
+    redis.failCommand('del', new Error('redis down'));
     const { abandonReservation, calls } = await setup();
 
     await expect(abandonReservation(reservation())).resolves.toBeUndefined();
 
     expect(calls.map((c) => c.key)).toEqual([MONTH, DAY]);
-    expect(logError).toHaveBeenCalledWith(
+    expect(logs.error).toHaveBeenCalledWith(
       'identical-question release failed, the lock expires on its own',
       expect.any(Object),
     );
@@ -231,10 +230,10 @@ describe('abandonReservation', () => {
 
     await expect(abandonReservation(reservation())).resolves.toBeUndefined();
 
-    expect(logError).toHaveBeenCalledWith(
+    expect(logs.error).toHaveBeenCalledWith(
       'budget settlement refund failed',
       expect.objectContaining({ key: MONTH }),
     );
-    expect(del).toHaveBeenCalledExactlyOnceWith(lockKey);
+    expect(await redis.exists(lockKey)).toBe(0);
   });
 });

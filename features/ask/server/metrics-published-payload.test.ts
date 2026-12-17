@@ -1,10 +1,12 @@
-import { describe, expect, it, vi } from 'vitest';
-
-const { getMock } = vi.hoisted(() => ({ getMock: vi.fn() }));
-vi.mock('@/lib/redis/redis', () => ({ getRedis: () => ({ get: getMock }) }));
-
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { getAskMetrics, parseAskMetrics } from '@/features/ask/server/metrics';
 import { ASK_EVAL_RESULT_KEY } from '@/features/ask/wire/result-key';
+import { sharedFakeRedis as redis } from '@/tests/support/fake-redis';
+
+vi.mock('@/lib/redis/redis', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@/lib/redis/redis')>()),
+  ...(await import('@/tests/support/fake-redis')).fakeRedisModule(),
+}));
 
 const PUBLISHED_BY_SCRIPT = {
   ts: '2026-11-16T05:12:00.000Z',
@@ -19,10 +21,15 @@ const PUBLISHED_BY_SCRIPT = {
 };
 
 describe('the panel reads what the eval script publishes', () => {
+  beforeEach(async () => {
+    redis.recover();
+    await redis.flushall();
+  });
+
   it('reads the key the script writes', async () => {
-    getMock.mockResolvedValueOnce(JSON.stringify(PUBLISHED_BY_SCRIPT));
-    await getAskMetrics();
-    expect(getMock).toHaveBeenCalledWith(ASK_EVAL_RESULT_KEY);
+    await redis.set(ASK_EVAL_RESULT_KEY, JSON.stringify(PUBLISHED_BY_SCRIPT));
+    const metrics = await getAskMetrics();
+    expect(metrics?.lastRun).toBe(PUBLISHED_BY_SCRIPT.ts);
     expect(ASK_EVAL_RESULT_KEY).toBe('ask:eval:latest');
   });
 

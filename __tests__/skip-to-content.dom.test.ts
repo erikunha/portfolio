@@ -2,27 +2,24 @@ import { createElement } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { siteNavChrome } from '@/content/navigation';
 import { SITE_LOCALE } from '@/content/site-locale';
+import { MOTION_CHOICE, MOTION_STORAGE_KEY } from '@/lib/motion/motion-change';
+import { installMatchMedia } from '@/tests/support/match-media';
 import { type MountedClient, mountClient } from './helpers/render';
-
-vi.mock('@/lib/hooks/use-breakpoint.client', () => ({
-  useBreakpoint: () => ({ isMobile: false }),
-}));
-
-vi.mock('@/lib/motion/motion', () => ({
-  readMotion: () => false,
-  applyMotion: () => undefined,
-}));
 
 describe('skip-to-content link', () => {
   let mounted: MountedClient;
 
   beforeEach(() => {
     vi.resetModules();
+    installMatchMedia(false);
+    localStorage.setItem(MOTION_STORAGE_KEY, MOTION_CHOICE.off);
   });
 
   afterEach(() => {
     mounted?.unmount();
     vi.restoreAllMocks();
+    vi.unstubAllGlobals();
+    localStorage.clear();
   });
 
   async function renderAppShell(): Promise<HTMLElement> {

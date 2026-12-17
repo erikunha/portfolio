@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { SITE_LOCALE, type SiteLocale } from '@/content/site-locale';
+import { fakeRedisModule } from '@/tests/support/fake-redis';
 
 const TEST_CRON_SECRET = 'x'.repeat(24);
 const DAILY = 'days';
@@ -34,17 +35,7 @@ vi.mock('@/features/measured/server/lighthouse-scores', () => ({
   },
 }));
 vi.mock('@/lib/log/log', async () => (await import('@/__tests__/helpers/modules')).logModule({}));
-vi.mock('@/lib/redis/redis', () => ({
-  getRedis: vi.fn(() => ({
-    set: vi.fn(async () => 'OK'),
-    del: vi.fn(async () => 1),
-    pipeline: vi.fn(() => ({
-      incr: vi.fn().mockReturnThis(),
-      expire: vi.fn().mockReturnThis(),
-      exec: vi.fn(async () => [1, 1]),
-    })),
-  })),
-}));
+vi.mock('@/lib/redis/redis', () => fakeRedisModule());
 
 const METRICS = {
   evalPassRate: 0.95,

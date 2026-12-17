@@ -2,6 +2,8 @@ import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { NextRequest } from 'next/server';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { fakeRedisModule, sharedFakeRedis as redis } from '@/tests/support/fake-redis';
+import type { LogSpy } from '@/tests/support/log';
 
 describe('lib/log/log.ts foundation', () => {
   it('declares pino as a runtime dep and pino-pretty as a dev dep', () => {
@@ -75,29 +77,20 @@ describe('lib/log/log.ts foundation', () => {
 });
 
 describe('route integration: structured logging through the facade', () => {
-  const logInfoMock = vi.fn();
-  const logErrorMock = vi.fn();
-  const redisSetMock = vi.fn();
   const resendSendMock = vi.fn();
+  let logs: LogSpy;
 
-  beforeEach(() => {
+  beforeEach(async () => {
     vi.resetModules();
-    logInfoMock.mockReset();
-    logErrorMock.mockReset();
-    redisSetMock.mockReset();
+    logs = (await import('@/tests/support/log')).spyOnLog();
+    redis.recover();
+    await redis.flushall();
     resendSendMock.mockReset();
     vi.stubEnv('RESEND_API_KEY', 'fake-key-for-tests');
 
-    vi.doMock('@/lib/log/log', () => ({
-      log: { info: logInfoMock, warn: vi.fn(), error: logErrorMock, debug: vi.fn() },
-    }));
-    vi.doMock('@/lib/redis/redis', () => ({ getRedis: vi.fn(() => ({ set: redisSetMock })) }));
-    vi.doMock('@/lib/server/client-ip', () => ({ getClientIp: vi.fn(() => '127.0.0.1') }));
+    vi.doMock('@/lib/redis/redis', () => fakeRedisModule(redis));
     vi.doMock('@/lib/rate-limit/rate-limit', () => ({
       getContactLimit: vi.fn(() => ({ limit: vi.fn(async () => ({ success: true })) })),
-    }));
-    vi.doMock('@/lib/server/ip-hash', () => ({
-      hashIp: vi.fn(async () => 'hashed-ip-test'),
     }));
     vi.doMock('resend', () => ({
       Resend: class {
@@ -107,11 +100,9 @@ describe('route integration: structured logging through the facade', () => {
   });
 
   afterEach(() => {
-    vi.doUnmock('@/lib/log/log');
+    logs.restore();
     vi.doUnmock('@/lib/rate-limit/rate-limit');
-    vi.doUnmock('@/lib/server/client-ip');
     vi.doUnmock('@/lib/redis/redis');
-    vi.doUnmock('@/lib/server/ip-hash');
     vi.doUnmock('resend');
   });
 
@@ -124,7 +115,7 @@ describe('route integration: structured logging through the facade', () => {
   }
 
   it('/api/contact emits a structured log carrying requestId on the KV-failure path', async () => {
-    redisSetMock.mockRejectedValueOnce(new Error('real@example.com: A private message'));
+    redis.failCommand('set', new Error('real@example.com: A private message'));
     const { POST } = await import('@/app/api/contact/route');
     await POST(
       makeRequest({
@@ -134,12 +125,12 @@ describe('route integration: structured logging through the facade', () => {
       }),
     );
 
-    expect(logErrorMock).toHaveBeenCalledWith(expect.any(String), {
+    expect(logs.error).toHaveBeenCalledWith(expect.any(String), {
       requestId: expect.any(String),
       msgId: expect.any(String),
     });
-    expect(JSON.stringify(logErrorMock.mock.calls)).not.toContain('real@example.com');
-    expect(JSON.stringify(logErrorMock.mock.calls)).not.toContain('A private message');
+    expect(JSON.stringify(logs.error.mock.calls)).not.toContain('real@example.com');
+    expect(JSON.stringify(logs.error.mock.calls)).not.toContain('A private message');
   });
 
   it('/api/contact emits a structured honeypot log carrying requestId', async () => {
@@ -153,7 +144,7 @@ describe('route integration: structured logging through the facade', () => {
       }),
     );
 
-    expect(logInfoMock).toHaveBeenCalledWith(
+    expect(logs.info).toHaveBeenCalledWith(
       expect.stringMatching(/honeypot/i),
       expect.objectContaining({ requestId: expect.any(String) }),
     );

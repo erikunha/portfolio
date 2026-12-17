@@ -10,8 +10,6 @@ vi.mock('@upstash/ratelimit', () => {
   Ratelimit.slidingWindow = vi.fn(() => ({}));
   return { Ratelimit };
 });
-vi.mock('@/lib/log/log', async () => (await import('@/__tests__/helpers/modules')).logModule());
-
 const MAX_RETRY_BACKOFF_MS = 100;
 
 describe('getRedis client', () => {

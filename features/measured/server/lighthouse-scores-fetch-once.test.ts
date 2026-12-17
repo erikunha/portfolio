@@ -1,18 +1,18 @@
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { fakeRedisModule, sharedFakeRedis as redis } from '@/tests/support/fake-redis';
 
-const mockGet = vi.fn();
-const mockSet = vi.fn();
-vi.mock('@/lib/redis/redis', () => ({
-  getRedis: () => ({ get: mockGet, set: mockSet }),
-}));
+vi.mock('@/lib/redis/redis', () => fakeRedisModule(redis));
 
 const mockFetch = vi.fn();
 vi.stubGlobal('fetch', mockFetch);
 
+beforeEach(async () => {
+  redis.recover();
+  await redis.flushall();
+});
+
 afterEach(() => {
   vi.resetModules();
-  mockGet.mockReset();
-  mockSet.mockReset();
   mockFetch.mockReset();
   delete process.env.PSI_API_KEY;
 });
@@ -34,8 +34,6 @@ const PSI_RESPONSE = {
 describe('lighthouse scores fetch', () => {
   it('fetches once per cache miss with no next option', async () => {
     process.env.PSI_API_KEY = 'test-key';
-    mockGet.mockResolvedValue(null);
-    mockSet.mockResolvedValue('OK');
     mockFetch.mockResolvedValue(PSI_RESPONSE);
     const { getScores } = await import('@/features/measured/server/lighthouse-scores');
     await getScores('desktop');
@@ -45,7 +43,6 @@ describe('lighthouse scores fetch', () => {
 
   it('fetches once per refresh with no next option', async () => {
     process.env.PSI_API_KEY = 'test-key';
-    mockSet.mockResolvedValue('OK');
     mockFetch.mockResolvedValue(PSI_RESPONSE);
     const { refreshScores } = await import('@/features/measured/server/lighthouse-scores');
     await refreshScores('mobile');

@@ -19,8 +19,6 @@ vi.mock('@upstash/ratelimit', () => {
   return { Ratelimit };
 });
 
-vi.mock('@/lib/log/log', async () => (await import('@/__tests__/helpers/modules')).logModule());
-
 describe('hashIp: production Upstash salt resolution', () => {
   beforeEach(() => {
     vi.resetModules();

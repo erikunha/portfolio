@@ -1,6 +1,24 @@
-import { fireEvent, render, screen } from '@testing-library/react';
+import { render, screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
+import { setupUser } from '@/tests/support/user';
 import { Button } from './Button';
+
+async function clickAndReadDefaultPrevented(
+  user: ReturnType<typeof setupUser>,
+  target: HTMLElement,
+): Promise<boolean> {
+  let prevented = false;
+  const record = (event: Event) => {
+    prevented = event.defaultPrevented;
+  };
+  document.addEventListener('click', record);
+  try {
+    await user.click(target);
+  } finally {
+    document.removeEventListener('click', record);
+  }
+  return prevented;
+}
 
 describe('Button', () => {
   it('exposes its variant as data-variant on a button and on an anchor', () => {
@@ -70,7 +88,8 @@ describe('Button', () => {
       expect(control.classList.contains('consumer')).toBe(true);
     }
   });
-  it('blocks activation of disabled buttons and anchors', () => {
+  it('blocks activation of disabled buttons and anchors', async () => {
+    const user = setupUser();
     const onClick = vi.fn();
     render(
       <>
@@ -82,8 +101,8 @@ describe('Button', () => {
         </Button>
       </>,
     );
-    fireEvent.click(screen.getByRole('button', { name: 'Disabled button' }));
-    expect(fireEvent.click(screen.getByText('Disabled link'))).toBe(false);
+    await user.click(screen.getByRole('button', { name: 'Disabled button' }));
+    expect(await clickAndReadDefaultPrevented(user, screen.getByText('Disabled link'))).toBe(true);
     expect(onClick).not.toHaveBeenCalled();
   });
 });

@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { resetTelemetryRegistration } from '@/__tests__/helpers/telemetry-registration';
+import type { LogSpy } from '@/tests/support/log';
 
 const exporterCtor = vi.fn();
 class MockLangfuseExporter {
@@ -18,10 +19,7 @@ vi.mock('@vercel/otel', () => ({
   registerOTel,
 }));
 
-const logWarn = vi.fn();
-vi.mock('@/lib/log/log', async () =>
-  (await import('@/__tests__/helpers/modules')).logModule({ warn: logWarn }),
-);
+let logs: LogSpy;
 
 async function loadAndRegister() {
   const mod = await import('@/lib/telemetry/langfuse');
@@ -29,14 +27,15 @@ async function loadAndRegister() {
 }
 
 describe('registerLangfuseProcessor - flag OFF', () => {
-  beforeEach(() => {
+  beforeEach(async () => {
     vi.resetModules();
+    logs = (await import('@/tests/support/log')).spyOnLog();
     resetTelemetryRegistration();
     exporterCtor.mockReset();
     registerOTel.mockReset();
-    logWarn.mockReset();
   });
   afterEach(() => {
+    logs.restore();
     vi.unstubAllEnvs();
     resetTelemetryRegistration();
   });
@@ -64,14 +63,15 @@ describe('registerLangfuseProcessor - flag OFF', () => {
 });
 
 describe('registerLangfuseProcessor - flag ON', () => {
-  beforeEach(() => {
+  beforeEach(async () => {
     vi.resetModules();
+    logs = (await import('@/tests/support/log')).spyOnLog();
     resetTelemetryRegistration();
     exporterCtor.mockReset();
     registerOTel.mockReset();
-    logWarn.mockReset();
   });
   afterEach(() => {
+    logs.restore();
     vi.unstubAllEnvs();
     resetTelemetryRegistration();
   });
@@ -107,6 +107,6 @@ describe('registerLangfuseProcessor - flag ON', () => {
     });
 
     await expect(loadAndRegister()).resolves.toBeUndefined();
-    expect(logWarn).toHaveBeenCalledTimes(1);
+    expect(logs.warn).toHaveBeenCalledTimes(1);
   });
 });

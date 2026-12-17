@@ -1,4 +1,4 @@
-import { render } from '@testing-library/react';
+import { render, screen, within } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 import * as designSystem from '@/design-system';
 import { Panel } from './Panel';
@@ -18,8 +18,8 @@ describe('Panel', () => {
     expect(root?.tagName).toBe('DIV');
     expect(root?.classList.contains('panel')).toBe(true);
     expect(container.querySelector('.panel-marker')?.getAttribute('aria-hidden')).toBe('true');
-    expect(container.querySelector('h3.panel-title')?.textContent).toBe('whoami');
-    expect(container.querySelector('p')?.textContent).toBe('body');
+    expect(screen.getByRole('heading', { level: 3 }).textContent).toBe('whoami');
+    expect(screen.getByText('body').tagName).toBe('P');
   });
 
   it('names a landmark by its title when given an id and a landmark tag', () => {
@@ -31,7 +31,7 @@ describe('Panel', () => {
     const root = container.firstElementChild;
     expect(root?.tagName).toBe('ASIDE');
     expect(root?.getAttribute('aria-labelledby')).toBe('tz-title');
-    expect(container.querySelector('h3')?.id).toBe('tz-title');
+    expect(screen.getByRole('heading', { level: 3 }).id).toBe('tz-title');
     expect(root?.classList.contains('extra')).toBe(true);
   });
 
@@ -41,13 +41,17 @@ describe('Panel', () => {
         x
       </Panel>,
     );
-    expect(typed.container.querySelector('h3')?.hasAttribute('data-type-reveal')).toBe(true);
+    expect(
+      within(typed.container).getByRole('heading', { level: 3 }).hasAttribute('data-type-reveal'),
+    ).toBe(true);
     const plain = render(
       <Panel title="a" marker="m">
         x
       </Panel>,
     );
-    expect(plain.container.querySelector('h3')?.hasAttribute('data-type-reveal')).toBe(false);
+    expect(
+      within(plain.container).getByRole('heading', { level: 3 }).hasAttribute('data-type-reveal'),
+    ).toBe(false);
   });
 
   it('renders an action after the title and passes extra attributes to the root', () => {
@@ -56,7 +60,7 @@ describe('Panel', () => {
         x
       </Panel>,
     );
-    expect(container.querySelector('header a')?.textContent).toBe('go');
+    expect(screen.getByRole('link', { name: 'go' }).textContent).toBe('go');
     expect(container.firstElementChild?.getAttribute('data-locale')).toBe('en');
   });
 });

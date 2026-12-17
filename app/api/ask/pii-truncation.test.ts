@@ -1,47 +1,34 @@
+import type { MockLanguageModelV4 } from 'ai/test';
 import type { NextRequest } from 'next/server';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { finishWith, streamingModel, textChunks } from '@/features/ask/testing/ask-model';
 import { askRequest } from '@/features/ask/testing/ask-route';
 import { ASK_MAX_QUESTION_CHARS } from '@/features/ask/wire/limits';
+import { sharedFakeRedis as redis } from '@/tests/support/fake-redis';
+import { type LogSpy, spyOnLog } from '@/tests/support/log';
 
-const afterMock = vi.hoisted(() => vi.fn());
-const streamTextMock = vi.hoisted(() => vi.fn());
-const redisSet = vi.hoisted(() => vi.fn(async (..._args: unknown[]) => 'OK'));
+const upstream = vi.hoisted(() => ({ current: undefined as unknown as MockLanguageModelV4 }));
 
-vi.mock('next/server', async (importOriginal) => ({
-  ...(await importOriginal<typeof import('next/server')>()),
-  after: afterMock,
+vi.mock('@/features/ask/server/model', async () => {
+  const { MockLanguageModelV4: Model } = await import('ai/test');
+  return {
+    ASK_MODEL: new Model({ doStream: async (options) => upstream.current.doStream(options) }),
+  };
+});
+vi.mock('@/lib/redis/redis', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@/lib/redis/redis')>()),
+  ...(await import('@/tests/support/fake-redis')).fakeRedisModule(),
 }));
-vi.mock('ai', () => ({ streamText: streamTextMock }));
-vi.mock('@/lib/redis/redis', () => ({
-  hasRedisCredentials: vi.fn(() => true),
-  getRedis: vi.fn(() => ({ set: redisSet })),
+vi.mock('@upstash/ratelimit', () => ({
+  Ratelimit: Object.assign(
+    class {
+      limit = async () => ({ success: true });
+    },
+    { slidingWindow: () => ({}), fixedWindow: () => ({}) },
+  ),
 }));
-vi.mock('@/lib/server/client-ip', async () =>
-  (await import('@/features/ask/testing/ask-route')).clientIpModule(),
-);
-vi.mock('@/lib/rate-limit/rate-limit', async () =>
-  (await import('@/features/ask/testing/ask-route')).rateLimitModule(),
-);
-vi.mock('@/features/ask/server/budget', async () =>
-  (await import('@/features/ask/testing/ask-route')).budgetModule({
-    reserveBudget: vi.fn(async () => ({
-      allowed: true,
-      reserved: 2712,
-      pct: 0,
-      budgetKey: 'ask:tokens:test',
-      dailyKey: 'ask:tokens:day:test',
-    })),
-  }),
-);
-vi.mock('@/features/ask/server/dedup', async () =>
-  (await import('@/features/ask/testing/ask-route')).dedupModule(),
-);
-vi.mock('@/lib/server/ip-hash', async () =>
-  (await import('@/features/ask/testing/ask-route')).ipHashModule(),
-);
-vi.mock('@/lib/log/log', async () =>
-  (await import('@/features/ask/testing/ask-route')).logModule(),
-);
+
+let logs: LogSpy;
 
 const ANSWER_LOG_CHARS = 1000;
 const FILLER = 'q';
@@ -56,32 +43,39 @@ function request(question: string): NextRequest {
 }
 
 function answering(answer: string): void {
-  streamTextMock.mockReturnValue({
-    textStream: (async function* () {
-      yield answer;
-    })(),
-    usage: Promise.resolve({ inputTokens: 2000, outputTokens: 40, inputTokenDetails: {} }),
-    finishReason: Promise.resolve('stop'),
-  });
+  upstream.current = streamingModel([
+    ...textChunks(answer),
+    finishWith('stop', 'stop', { inputTokens: 2000, outputTokens: 40 }),
+  ]);
 }
 
 async function storedRecord(question: string): Promise<{ question: string; answer: string }> {
   const { POST } = await import('@/app/api/ask/route');
-  await (await POST(request(question))).text();
-  const [task] = afterMock.mock.calls[0] as [() => Promise<void>];
-  await task();
-  const [, value] = redisSet.mock.calls[0] ?? [];
-  return JSON.parse(String(value)) as { question: string; answer: string };
+  const res = await POST(request(question));
+  await res.text();
+  const day = new Date().toISOString().slice(0, 10);
+  let record: { question: string; answer: string } | undefined;
+  await vi.waitFor(async () => {
+    record = (await redis.get(`ask:log:${day}:${res.headers.get('X-Request-Id') ?? ''}`)) as
+      | { question: string; answer: string }
+      | undefined;
+    expect(record).toBeTruthy();
+  });
+  return record as { question: string; answer: string };
 }
 
 describe('/api/ask log redaction at the truncation boundary', () => {
-  beforeEach(() => {
+  beforeEach(async () => {
     vi.stubEnv('ASK_ENABLED', 'true');
-    vi.resetModules();
-    afterMock.mockReset();
-    redisSet.mockClear();
-    streamTextMock.mockReset();
+    redis.recover();
+    await redis.flushall();
+    logs = spyOnLog();
     answering('Erik builds web applications.');
+  });
+
+  afterEach(() => {
+    logs.restore();
+    vi.unstubAllEnvs();
   });
 
   it.each(STRADDLING_PII)(
@@ -120,10 +114,12 @@ describe('/api/ask log redaction at the truncation boundary', () => {
     const { POST } = await import('@/app/api/ask/route');
     await (await POST(request(FILLER.repeat(ASK_MAX_QUESTION_CHARS + 200)))).text();
 
-    const args = streamTextMock.mock.calls[0]?.[0] as {
-      messages: Array<{ role: string; content: string }>;
-    };
-    const userTurn = args.messages.find((m) => m.role === 'user')?.content ?? '';
+    const prompt = upstream.current.doStreamCalls[0]?.prompt ?? [];
+    const userTurn = prompt
+      .filter((message) => message.role === 'user')
+      .flatMap((message) => message.content)
+      .map((part) => (part.type === 'text' ? part.text : ''))
+      .join('');
     expect(userTurn).toContain(FILLER.repeat(ASK_MAX_QUESTION_CHARS));
     expect(userTurn).not.toContain(FILLER.repeat(ASK_MAX_QUESTION_CHARS + 1));
   });

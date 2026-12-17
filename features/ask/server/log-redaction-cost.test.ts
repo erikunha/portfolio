@@ -1,14 +1,15 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { EMAIL_PLACEHOLDER } from '@/features/ask/server/redact-pii';
+import { sharedFakeRedis as redis } from '@/tests/support/fake-redis';
 
 const QUESTION_BODY_BYTES = 8_192;
 const LOGGED_QUESTION_CHARS = 500;
 const PERSIST_TIME_BOUND_MS = 100;
 
-const redisSet = vi.hoisted(() => vi.fn(async (..._args: unknown[]) => 'OK'));
-
-vi.mock('@/lib/redis/redis', () => ({ getRedis: vi.fn(() => ({ set: redisSet })) }));
-vi.mock('@/lib/log/log', async () => (await import('@/__tests__/helpers/modules')).logModule());
+vi.mock('@/lib/redis/redis', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@/lib/redis/redis')>()),
+  ...(await import('@/tests/support/fake-redis')).fakeRedisModule(),
+}));
 
 const interaction = {
   requestId: 'req-cost',
@@ -22,15 +23,22 @@ const interaction = {
 };
 
 async function storedQuestion(question: string): Promise<string> {
-  const { persistAskInteraction } = await import('@/features/ask/server/interaction-log');
+  const { persistAskInteraction, askLogKey } = await import(
+    '@/features/ask/server/interaction-log'
+  );
   await persistAskInteraction({ ...interaction, question });
-  const [, value] = redisSet.mock.calls.at(-1) ?? [];
-  return (JSON.parse(String(value)) as { question: string }).question;
+  const stored = (await redis.get(
+    askLogKey(interaction.ts.slice(0, 10), interaction.requestId),
+  )) as {
+    question: string;
+  };
+  return stored.question;
 }
 
 describe('ask log redaction cost and cut', () => {
-  beforeEach(() => {
-    redisSet.mockClear();
+  beforeEach(async () => {
+    redis.recover();
+    await redis.flushall();
   });
 
   it.each([

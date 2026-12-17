@@ -1,24 +1,25 @@
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { fakeRedisModule, sharedFakeRedis as redis } from '@/tests/support/fake-redis';
 
 const TEST_CRON_SECRET = 'x'.repeat(24);
 const METRICS_KEY_DESKTOP = 'lh:metrics:desktop';
 const METRICS_KEY_MOBILE = 'lh:metrics:mobile';
 const LCP_SELECTOR = 'div.hero > h1';
 
-const mockGet = vi.fn();
-const mockSet = vi.fn();
-vi.mock('@/lib/redis/redis', () => ({
-  getRedis: () => ({ get: mockGet, set: mockSet, del: vi.fn(), pipeline: vi.fn() }),
-}));
+vi.mock('@/lib/redis/redis', () => fakeRedisModule(redis));
 vi.mock('next/cache', () => ({ revalidateTag: vi.fn() }));
 
 const mockFetch = vi.fn();
 vi.stubGlobal('fetch', mockFetch);
 
+beforeEach(async () => {
+  redis.recover();
+  await redis.flushall();
+});
+
 afterEach(() => {
+  vi.restoreAllMocks();
   vi.resetModules();
-  mockGet.mockReset();
-  mockSet.mockReset();
   mockFetch.mockReset();
   delete process.env.PSI_API_KEY;
   delete process.env.CRON_SECRET;
@@ -62,12 +63,7 @@ const FULL_AUDITS: AuditMap = {
 
 function setupFetch(audits: AuditMap) {
   process.env.PSI_API_KEY = 'test-key';
-  mockSet.mockResolvedValue('OK');
   mockFetch.mockResolvedValue(psiResponse(audits));
-}
-
-function metricsWrite(key: string) {
-  return mockSet.mock.calls.find((c) => c[0] === key);
 }
 
 describe('PSI metric breakdown: storage', () => {
@@ -77,8 +73,7 @@ describe('PSI metric breakdown: storage', () => {
       '@/features/measured/server/lighthouse-scores'
     );
     await refreshScores('desktop');
-    const call = metricsWrite(METRICS_KEY_DESKTOP);
-    expect(call?.[1]).toEqual({
+    expect(await redis.get(METRICS_KEY_DESKTOP)).toEqual({
       fcp: 900,
       lcp: 1800,
       tbt: 120,
@@ -87,15 +82,15 @@ describe('PSI metric breakdown: storage', () => {
       lcpElement: LCP_SELECTOR,
       fetchedAt: expect.any(String),
     });
-    expect(call?.[2]).toEqual({ ex: LIGHTHOUSE_TTL_S });
+    expect(await redis.ttl(METRICS_KEY_DESKTOP)).toBe(LIGHTHOUSE_TTL_S);
   });
 
   it('keys the breakdown per strategy', async () => {
     setupFetch(FULL_AUDITS);
     const { refreshScores } = await import('@/features/measured/server/lighthouse-scores');
     await refreshScores('mobile');
-    expect(metricsWrite(METRICS_KEY_MOBILE)).toBeDefined();
-    expect(metricsWrite(METRICS_KEY_DESKTOP)).toBeUndefined();
+    expect(await redis.get(METRICS_KEY_MOBILE)).not.toBeNull();
+    expect(await redis.get(METRICS_KEY_DESKTOP)).toBeNull();
   });
 
   it('leaves a missing or malformed metric null and still refreshes', async () => {
@@ -108,7 +103,7 @@ describe('PSI metric breakdown: storage', () => {
     const { refreshScores } = await import('@/features/measured/server/lighthouse-scores');
     const result = await refreshScores('desktop');
     expect(result.performance).toBe(90);
-    expect(metricsWrite(METRICS_KEY_DESKTOP)?.[1]).toEqual({
+    expect(await redis.get(METRICS_KEY_DESKTOP)).toEqual({
       fcp: null,
       lcp: null,
       tbt: null,
@@ -121,9 +116,10 @@ describe('PSI metric breakdown: storage', () => {
 
   it('does not fail the refresh when the metrics write rejects', async () => {
     setupFetch(FULL_AUDITS);
-    mockSet.mockImplementation(async (key: string) => {
+    const set = redis.set.bind(redis);
+    vi.spyOn(redis, 'set').mockImplementation(async (key, ...rest) => {
       if (key === METRICS_KEY_DESKTOP) throw new Error('metrics write failed');
-      return 'OK';
+      return set(key, ...rest);
     });
     const { refreshScores } = await import('@/features/measured/server/lighthouse-scores');
     await expect(refreshScores('desktop')).resolves.toMatchObject({ performance: 90 });
@@ -134,17 +130,15 @@ describe('PSI metric breakdown: storage', () => {
     mockFetch.mockResolvedValue({ ok: false, status: 400, text: async () => 'bad' });
     const { refreshScores } = await import('@/features/measured/server/lighthouse-scores');
     await expect(refreshScores('desktop')).rejects.toThrow();
-    expect(metricsWrite(METRICS_KEY_DESKTOP)).toBeUndefined();
+    expect(await redis.get(METRICS_KEY_DESKTOP)).toBeNull();
   });
 
   it('keeps the score keys and score values unchanged', async () => {
     setupFetch(FULL_AUDITS);
     const { refreshScores } = await import('@/features/measured/server/lighthouse-scores');
     await refreshScores('desktop');
-    const keys = mockSet.mock.calls.map((c) => c[0]);
-    expect(keys).toContain('lh:scores:desktop');
-    expect(keys).toContain('lh:scores:last-good:desktop');
-    expect(mockSet.mock.calls.find((c) => c[0] === 'lh:scores:desktop')?.[1]).toEqual({
+    expect(await redis.exists('lh:scores:last-good:desktop')).toBe(1);
+    expect(await redis.get('lh:scores:desktop')).toEqual({
       performance: 90,
       accessibility: 100,
       bestPractices: 95,
@@ -173,7 +167,6 @@ describe('PSI metric breakdown: route response', () => {
   it('reports null metrics for a strategy that failed', async () => {
     process.env.PSI_API_KEY = 'test-key';
     process.env.CRON_SECRET = TEST_CRON_SECRET;
-    mockSet.mockResolvedValue('OK');
     mockFetch.mockRejectedValue(new Error('down'));
     const { GET } = await import('@/app/api/psi-refresh/route');
     const req = new Request('http://localhost/api/psi-refresh', {

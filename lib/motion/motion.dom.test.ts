@@ -1,14 +1,14 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { applyMotion, readMotion } from '@/lib/motion/motion';
+import { installMatchMedia, type MatchMediaStub } from '@/tests/support/match-media';
 
 describe('readMotion', () => {
-  let matchMedia: ReturnType<typeof vi.fn>;
+  let media: MatchMediaStub;
 
   beforeEach(() => {
     localStorage.clear();
-    matchMedia = vi.fn().mockReturnValue({ matches: true });
-    vi.stubGlobal('matchMedia', matchMedia);
+    media = installMatchMedia(true);
   });
 
   afterEach(() => {
@@ -31,13 +31,13 @@ describe('readMotion', () => {
       'the owner decision is that the MOTION switch alone decides, so a first visit starts ON',
     ).toBe(true);
     expect(
-      matchMedia,
+      media.matchMedia,
       'the operating system preference must not be consulted',
     ).not.toHaveBeenCalled();
   });
 
   it('keeps a stored OFF over a no-preference system', () => {
-    matchMedia.mockReturnValue({ matches: false });
+    installMatchMedia(false);
     localStorage.setItem('erik.motion', 'off');
     expect(readMotion()).toBe(false);
   });

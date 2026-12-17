@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from '@testing-library/react';
+import { render, screen } from '@testing-library/react';
 import type { Rule } from 'postcss';
 import { describe, expect, it, vi } from 'vitest';
 import {
@@ -7,7 +7,25 @@ import {
   rulesInMedia,
   rulesWithResolvedSelector,
 } from '@/__tests__/helpers/css-rules';
+import { setupUser } from '@/tests/support/user';
 import { Button, type ButtonSize, type ButtonVariant } from './Button';
+
+async function clickAndReadDefaultPrevented(
+  user: ReturnType<typeof setupUser>,
+  target: HTMLElement,
+): Promise<boolean> {
+  let prevented = false;
+  const record = (event: Event) => {
+    prevented = event.defaultPrevented;
+  };
+  document.addEventListener('click', record);
+  try {
+    await user.click(target);
+  } finally {
+    document.removeEventListener('click', record);
+  }
+  return prevented;
+}
 
 const VARIANTS: ButtonVariant[] = ['primary', 'secondary'];
 const SIZES: ButtonSize[] = ['sm', 'md', 'lg'];
@@ -65,7 +83,7 @@ describe('Button markup', () => {
     expect(screen.getByRole('button').className).toBe('btn');
   });
 
-  it('disables a button natively and keeps type=button', () => {
+  it('disables a button natively and keeps type=button', async () => {
     const onClick = vi.fn();
     render(
       <Button disabled onClick={onClick}>
@@ -75,11 +93,11 @@ describe('Button markup', () => {
     const control = screen.getByRole('button');
     expect(control.hasAttribute('disabled')).toBe(true);
     expect(control.getAttribute('type')).toBe('button');
-    fireEvent.click(control);
+    await setupUser().click(control);
     expect(onClick).not.toHaveBeenCalled();
   });
 
-  it('disables an anchor through aria-disabled, no href and no tab stop', () => {
+  it('disables an anchor through aria-disabled, no href and no tab stop', async () => {
     const onClick = vi.fn();
     render(
       <Button as="a" href="/x" disabled onClick={onClick}>
@@ -90,7 +108,7 @@ describe('Button markup', () => {
     expect(control.getAttribute('aria-disabled')).toBe('true');
     expect(control.hasAttribute('href')).toBe(false);
     expect(control.getAttribute('tabindex')).toBe('-1');
-    expect(fireEvent.click(control)).toBe(false);
+    expect(await clickAndReadDefaultPrevented(setupUser(), control)).toBe(true);
     expect(onClick).not.toHaveBeenCalled();
   });
 

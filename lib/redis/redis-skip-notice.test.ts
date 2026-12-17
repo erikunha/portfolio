@@ -2,12 +2,7 @@
 
 import { Ratelimit } from '@upstash/ratelimit';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-
-const logWarn = vi.hoisted(() => vi.fn());
-
-vi.mock('@/lib/log/log', async () =>
-  (await import('@/__tests__/helpers/modules')).logModule({ warn: logWarn }),
-);
+import type { LogSpy } from '@/tests/support/log';
 
 const ENV_NAMES = [
   'UPSTASH_REDIS_REST_URL',
@@ -61,21 +56,27 @@ describe('isRedisNotConfigured against a real unconfigured client', () => {
 });
 
 describe('noteRedisSkipped', () => {
-  beforeEach(() => {
+  let logs: LogSpy;
+
+  beforeEach(async () => {
     vi.resetModules();
-    logWarn.mockClear();
+    logs = (await import('@/tests/support/log')).spyOnLog();
+  });
+
+  afterEach(() => {
+    logs.restore();
   });
 
   it('warns exactly once per process however many parts are skipped', async () => {
     const { noteRedisSkipped } = await import('@/lib/redis/redis-skip-notice');
     for (let i = 0; i < 25; i += 1) noteRedisSkipped();
-    expect(logWarn).toHaveBeenCalledTimes(1);
+    expect(logs.warn).toHaveBeenCalledTimes(1);
   });
 
   it('names every skipped part', async () => {
     const { noteRedisSkipped } = await import('@/lib/redis/redis-skip-notice');
     noteRedisSkipped();
-    const text = JSON.stringify(logWarn.mock.calls[0]);
+    const text = JSON.stringify(logs.warn.mock.calls[0]);
     for (const part of ['rate limit', 'dedup', 'interaction log', 'counters']) {
       expect(text).toContain(part);
     }

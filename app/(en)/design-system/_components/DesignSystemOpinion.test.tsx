@@ -1,3 +1,4 @@
+import { within } from '@testing-library/react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { DesignSystemOpinion } from '@/app/(en)/design-system/_components/DesignSystemOpinion';
@@ -15,7 +16,9 @@ describe('design-system opinion', () => {
     container.innerHTML = renderToStaticMarkup(<DesignSystemOpinion />);
     const block = container.querySelector('#opinion-07');
     expect(block).not.toBeNull();
-    expect(block?.querySelector('h2')?.textContent).toBe('Opinion 07: design systems');
+    expect(within(block as HTMLElement).getByRole('heading', { level: 2 }).textContent).toBe(
+      'Opinion 07: design systems',
+    );
     expect(block?.textContent).toContain('DS');
     expect(block?.textContent).toContain(
       'Framework-agnostic design systems lose unless the contract is shipping, not theory.',
@@ -42,7 +45,9 @@ describe('design-system opinion', () => {
     container.innerHTML = renderToStaticMarkup(<Renumbered />);
     const block = container.querySelector('#opinion-12');
     expect(block).not.toBeNull();
-    expect(block?.querySelector('h2')?.textContent).toBe('Opinion 12: design systems');
+    expect(within(block as HTMLElement).getByRole('heading', { level: 2 }).textContent).toBe(
+      'Opinion 12: design systems',
+    );
   });
 
   it('keeps no docs-placement take without a render path', () => {

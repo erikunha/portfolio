@@ -1,18 +1,18 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { MOTION_BOOTSTRAP_SCRIPT } from '@/lib/motion/motion-bootstrap';
+import { installMatchMedia, type MatchMediaStub } from '@/tests/support/match-media';
 
 function runBootstrap() {
   new Function(MOTION_BOOTSTRAP_SCRIPT)();
 }
 
 describe('body motion bootstrap', () => {
-  let matchMedia: ReturnType<typeof vi.fn>;
+  let media: MatchMediaStub;
 
   beforeEach(() => {
     localStorage.clear();
     delete document.body.dataset.motion;
-    matchMedia = vi.fn().mockReturnValue({ matches: true });
-    vi.stubGlobal('matchMedia', matchMedia);
+    media = installMatchMedia(true);
   });
 
   afterEach(() => {
@@ -25,7 +25,7 @@ describe('body motion bootstrap', () => {
     runBootstrap();
     expect(document.body.dataset.motion).toBe('full');
     expect(
-      matchMedia,
+      media.matchMedia,
       'the operating system preference must not be consulted',
     ).not.toHaveBeenCalled();
   });

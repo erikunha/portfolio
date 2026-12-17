@@ -1,5 +1,6 @@
 import type { NextRequest } from 'next/server';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { type LogSpy, spyOnLog } from '@/tests/support/log';
 
 const PRERENDER_INTERRUPT_DIGEST = 'NEXT_PRERENDER_INTERRUPTED';
 
@@ -9,17 +10,19 @@ function prerenderInterrupt(): Error {
   });
 }
 
-const getClientIpMock = vi.fn<(req: unknown) => string>();
 const limitMock = vi.fn();
 const getScoresMock = vi.fn();
-const logWarnMock = vi.fn();
 
-vi.mock('@/lib/server/client-ip', () => ({ getClientIp: getClientIpMock }));
-vi.mock('@/lib/rate-limit/rate-limit', async () =>
-  (await import('@/features/ask/testing/ask-route')).rateLimitModule({
-    getLighthouseLimit: vi.fn(() => ({ limit: limitMock })),
-    getMcpLimit: vi.fn(() => ({ limit: limitMock })),
-  }),
+vi.mock('@upstash/ratelimit', () => {
+  function Ratelimit(this: object) {
+    Object.assign(this, { limit: (...args: unknown[]) => limitMock(...args) });
+  }
+  Ratelimit.slidingWindow = () => ({});
+  Ratelimit.fixedWindow = () => ({});
+  return { Ratelimit };
+});
+vi.mock('@/lib/redis/redis', async () =>
+  (await import('@/tests/support/fake-redis')).fakeRedisModule(),
 );
 
 vi.mock('@/features/measured/server/lighthouse-scores', () => ({
@@ -28,33 +31,39 @@ vi.mock('@/features/measured/server/lighthouse-scores', () => ({
   LIGHTHOUSE_TTL_S: 86400,
 }));
 
-vi.mock('@/lib/log/log', async () =>
-  (await import('./helpers/modules')).logModule({ warn: logWarnMock }),
-);
+const interruptedRequest = {
+  get headers(): Headers {
+    throw prerenderInterrupt();
+  },
+} as unknown as NextRequest;
 
-const request = {} as NextRequest;
+const request = new Request('http://localhost/api/lighthouse', {
+  headers: { 'x-real-ip': '203.0.113.7' },
+}) as unknown as NextRequest;
+
+let logs: LogSpy;
 
 beforeEach(() => {
-  vi.resetModules();
-  getClientIpMock.mockReset();
+  logs = spyOnLog();
   limitMock.mockReset();
   getScoresMock.mockReset();
-  logWarnMock.mockReset();
-  getClientIpMock.mockImplementation(() => {
-    throw prerenderInterrupt();
-  });
+});
+
+afterEach(() => {
+  logs.restore();
 });
 
 describe('route handlers during next build', () => {
   it('GET /api/lighthouse lets the prerender interrupt through and never reaches PSI', async () => {
     const { GET } = await import('@/app/api/lighthouse/route');
-    await expect(GET(request)).rejects.toMatchObject({ digest: PRERENDER_INTERRUPT_DIGEST });
+    await expect(GET(interruptedRequest)).rejects.toMatchObject({
+      digest: PRERENDER_INTERRUPT_DIGEST,
+    });
     expect(getScoresMock).not.toHaveBeenCalled();
-    expect(logWarnMock).not.toHaveBeenCalled();
+    expect(logs.warn).not.toHaveBeenCalled();
   });
 
   it('GET /api/lighthouse still allows the request when the rate limiter itself fails', async () => {
-    getClientIpMock.mockReturnValue('203.0.113.7');
     limitMock.mockRejectedValue(new Error('redis down'));
     getScoresMock.mockResolvedValue({ fetchedAt: '2026-01-01T00:00:00.000Z' });
     const { GET } = await import('@/app/api/lighthouse/route');
@@ -67,20 +76,19 @@ describe('route handlers during next build', () => {
     const handler = vi.fn(async () => new Response('ok'));
     const { withRateLimit } = await import('@/lib/server/rate-limit-guard');
     const guarded = withRateLimit(handler, () => ({ limit: limitMock }), 'too many requests');
-    await expect(guarded(new Request('http://localhost/api/mcp'))).rejects.toMatchObject({
+    await expect(guarded(interruptedRequest)).rejects.toMatchObject({
       digest: PRERENDER_INTERRUPT_DIGEST,
     });
     expect(handler).not.toHaveBeenCalled();
-    expect(logWarnMock).not.toHaveBeenCalled();
+    expect(logs.warn).not.toHaveBeenCalled();
   });
 
   it('withRateLimit still allows the request when the rate limiter itself fails', async () => {
-    getClientIpMock.mockReturnValue('203.0.113.7');
     limitMock.mockRejectedValue(new Error('redis down'));
     const handler = vi.fn(async () => new Response('ok'));
     const { withRateLimit } = await import('@/lib/server/rate-limit-guard');
     const guarded = withRateLimit(handler, () => ({ limit: limitMock }), 'too many requests');
-    const res = await guarded(new Request('http://localhost/api/mcp'));
+    const res = await guarded(request);
     expect(res.status).toBe(200);
     expect(handler).toHaveBeenCalledOnce();
   });

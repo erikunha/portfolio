@@ -1,4 +1,4 @@
-import { render } from '@testing-library/react';
+import { render, screen } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 import { SITE_LOCALE } from '@/content/site-locale';
 import type { ChannelFeed } from '@/features/links/server/feed';
@@ -108,15 +108,13 @@ describe('ChannelCard', () => {
   });
 
   it('is a labelled section whose heading names the group in the page language', () => {
-    const { container, rerender } = render(
-      <ChannelCard locale={SITE_LOCALE.pt} feed={populatedFeed} />,
-    );
-    const section = container.querySelector('section[data-col="channel"]');
-    const heading = section?.querySelector('h2');
-    expect(heading?.textContent).toBe('assistir');
-    expect(section?.getAttribute('aria-labelledby')).toBe(heading?.id);
+    const { rerender } = render(<ChannelCard locale={SITE_LOCALE.pt} feed={populatedFeed} />);
+    const section = screen.getByRole('region', { name: 'assistir' });
+    const heading = screen.getByRole('heading', { level: 2 });
+    expect(heading.textContent).toBe('assistir');
+    expect(section.getAttribute('aria-labelledby')).toBe(heading.id);
     rerender(<ChannelCard locale={SITE_LOCALE.en} feed={populatedFeed} />);
-    expect(container.querySelector('h2')?.textContent).toBe('watch');
+    expect(screen.getByRole('heading', { level: 2 }).textContent).toBe('watch');
   });
 
   it('names the channel with its handle', () => {
@@ -129,9 +127,9 @@ describe('ChannelCard', () => {
 
   it('makes the video title the link and keeps the cover out of the tab order', () => {
     const { container } = render(<ChannelCard locale={SITE_LOCALE.pt} feed={populatedFeed} />);
-    const title = container.querySelector('a[data-outbound="ultimo-video-titulo"]');
-    expect(title?.textContent).toContain('Montei um time de 12 agentes');
-    expect(title?.closest('.links-watch-title')).not.toBeNull();
+    const title = screen.getByRole('link', { name: /Montei um time de 12 agentes/ });
+    expect(title.textContent).toContain('Montei um time de 12 agentes');
+    expect(title.closest('.links-watch-title')).not.toBeNull();
 
     const cover = container.querySelector('a[data-outbound="ultimo-video"]');
     expect(cover?.getAttribute('tabindex'), 'a second tab stop to the same destination').toBe('-1');
@@ -179,12 +177,12 @@ describe('ChannelCard', () => {
 
   it('keeps the heading, the placeholder and the subscribe action when the feed is down', () => {
     const { container } = render(<ChannelCard locale={SITE_LOCALE.en} feed={emptyFeed} />);
-    expect(container.querySelector('h2')?.textContent).toBe('watch');
+    expect(screen.getByRole('heading', { level: 2 }).textContent).toBe('watch');
     expect(container.querySelector('.links-thumb-placeholder')?.getAttribute('aria-hidden')).toBe(
       'true',
     );
     expect(container.textContent).toContain('The latest video did not load just now');
-    expect(container.querySelector('a[data-outbound="ultimo-video-titulo"]')).toBeNull();
+    expect(screen.queryByRole('link', { name: /Montei um time de 12 agentes/ })).toBeNull();
     expect(container.querySelector('.links-watch-meta')).toBeNull();
     expect(container.querySelector('[data-outbound="inscrever"]')).not.toBeNull();
   });

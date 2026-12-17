@@ -1,8 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { RateLimitIdentifier } from '@/lib/server/rate-limit-key';
 
-vi.mock('@/lib/log/log', async () => (await import('@/__tests__/helpers/modules')).logModule());
-
 describe('getRedis without Upstash credentials', () => {
   beforeEach(() => {
     vi.resetModules();

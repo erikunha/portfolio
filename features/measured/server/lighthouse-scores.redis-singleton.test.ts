@@ -1,25 +1,18 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { fakeRedisModule, sharedFakeRedis as redis } from '@/tests/support/fake-redis';
 
-const getMock = vi.fn();
-const setMock = vi.fn();
-const getRedisMock = vi.fn(() => ({ get: getMock, set: setMock }));
-
-vi.mock('@/lib/redis/redis', () => ({
-  getRedis: getRedisMock,
-}));
+vi.mock('@/lib/redis/redis', () => fakeRedisModule(redis));
 
 vi.mock('@/lib/log/log', async () => (await import('@/__tests__/helpers/modules')).logModule());
 
 describe('Redis singleton: lighthouse-scores reuses the shared client', () => {
-  beforeEach(() => {
+  beforeEach(async () => {
     vi.resetModules();
-    getMock.mockReset();
-    setMock.mockReset();
-    getRedisMock.mockClear();
+    redis.recover();
+    await redis.flushall();
   });
 
   it('getScores reads the cache via the shared getRedis() singleton', async () => {
-    getMock.mockResolvedValueOnce(null);
     const prevKey = process.env.PSI_API_KEY;
     delete process.env.PSI_API_KEY;
     const fetchMock = vi.fn(() => Promise.reject(new Error('no network in this test')));
@@ -27,10 +20,9 @@ describe('Redis singleton: lighthouse-scores reuses the shared client', () => {
 
     try {
       const { getScores } = await import('@/features/measured/server/lighthouse-scores');
-      await getScores();
+      const { LIGHTHOUSE_FALLBACK } = await import('@/features/measured/server/lighthouse-scores');
 
-      expect(getRedisMock).toHaveBeenCalled();
-      expect(getMock).toHaveBeenCalledWith('lh:scores:desktop');
+      expect(await getScores()).toEqual(LIGHTHOUSE_FALLBACK);
       expect(fetchMock).not.toHaveBeenCalled();
     } finally {
       vi.unstubAllGlobals();
@@ -47,12 +39,11 @@ describe('Redis singleton: lighthouse-scores reuses the shared client', () => {
       seo: 100,
       fetchedAt: '2026-05-20T00:00:00.000Z',
     };
-    getMock.mockResolvedValueOnce(cached);
+    await redis.set('lh:scores:desktop', cached);
 
     const { getScores } = await import('@/features/measured/server/lighthouse-scores');
     const result = await getScores();
 
     expect(result).toEqual(cached);
-    expect(getMock).toHaveBeenCalledWith('lh:scores:desktop');
   });
 });

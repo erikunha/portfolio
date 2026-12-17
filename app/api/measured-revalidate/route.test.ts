@@ -1,4 +1,5 @@
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { fakeRedisModule, sharedFakeRedis as redis } from '@/tests/support/fake-redis';
 
 const TEST_CRON_SECRET = 'x'.repeat(24);
 const ASK_TAG = 'measured:ask-eval';
@@ -8,13 +9,15 @@ const PROFILE = 'max';
 const mockRevalidateTag = vi.fn();
 vi.mock('next/cache', () => ({ revalidateTag: mockRevalidateTag }));
 
-const mockGetRedis = vi.fn();
-vi.mock('@/lib/redis/redis', () => ({ getRedis: mockGetRedis }));
+vi.mock('@/lib/redis/redis', () => fakeRedisModule(redis));
+
+beforeEach(() => {
+  redis.recover();
+});
 
 afterEach(() => {
   vi.resetModules();
   mockRevalidateTag.mockReset();
-  mockGetRedis.mockReset();
   delete process.env.CRON_SECRET;
 });
 
@@ -97,9 +100,11 @@ describe('POST /api/measured-revalidate: revalidation', () => {
 
   it('never touches Redis', async () => {
     process.env.CRON_SECRET = TEST_CRON_SECRET;
+    redis.failWith(new Error('Redis must not be touched'));
     const { POST } = await import('@/app/api/measured-revalidate/route');
-    await POST(makeRequest('?target=all', BEARER) as never);
-    expect(mockGetRedis).not.toHaveBeenCalled();
+    const res = await POST(makeRequest('?target=all', BEARER) as never);
+    expect(res.status).toBe(200);
+    expect(await res.json()).toMatchObject({ ok: true });
   });
 
   it('exports POST only, so every other method is a 405 from the framework', async () => {

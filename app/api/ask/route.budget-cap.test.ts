@@ -1,5 +1,6 @@
 // @vitest-environment node
 
+import type { MockLanguageModelV4 } from 'ai/test';
 import { NextRequest } from 'next/server';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
@@ -7,76 +8,52 @@ import {
   askReservationCost,
 } from '@/features/ask/server/input-reservation';
 import { ASK_BUDGET_UNITS_PER_USD, askBudgetCost } from '@/features/ask/server/usage';
+import { finishWith, streamingModel, textChunks } from '@/features/ask/testing/ask-model';
+import { sharedFakeRedis as redis } from '@/tests/support/fake-redis';
+import { type LogSpy, spyOnLog } from '@/tests/support/log';
 
-const rateLimitMock = vi.fn(async () => ({ success: true }));
-const streamTextMock = vi.fn(() => ({
-  textStream: (async function* () {
-    yield 'Erik builds web applications.';
-  })(),
-  usage: Promise.resolve({ inputTokens: 120, outputTokens: 80 }),
-}));
+const rateLimitMock = vi.hoisted(() => vi.fn(async () => ({ success: true })));
+const upstream = vi.hoisted(() => ({ current: undefined as unknown as MockLanguageModelV4 }));
 
-vi.mock('ai', () => ({ streamText: streamTextMock }));
-vi.mock('@/lib/env', () => ({ env: { ASK_ENABLED: 'true' } }));
-vi.mock('@/lib/server/ip-hash', () => ({ hashIp: vi.fn(async () => 'test-ip-hash') }));
-vi.mock('@/features/ask/server/interaction-log', () => ({
-  persistAskInteraction: vi.fn(async () => undefined),
-}));
-
-const counter: { value: number } = { value: 0 };
-const dailyCounter: { value: number } = { value: 0 };
-const counterFor = (key: string) => (key.includes(':day:') ? dailyCounter : counter);
-const decrbyMock = vi.fn(async (key: string, n: number): Promise<number> => {
-  counterFor(key).value -= n;
-  return counterFor(key).value;
+vi.mock('@/features/ask/server/model', async () => {
+  const { MockLanguageModelV4: Model } = await import('ai/test');
+  return {
+    ASK_MODEL: new Model({ doStream: async (options) => upstream.current.doStream(options) }),
+  };
 });
-
-const pipelineExec = vi.fn(async (): Promise<[number, number]> => [pipelineUsed.value, 1]);
-const pipelineUsed: { value: number } = { value: 0 };
-
-vi.mock('@upstash/redis', () => ({
-  Redis: {
-    fromEnv: () => ({
-      get: vi.fn(async () => counter.value),
-      set: vi.fn(async () => 'OK'),
-      decrby: decrbyMock,
-      incrby: vi.fn(async (key: string, n: number): Promise<number> => {
-        counterFor(key).value += n;
-        return counterFor(key).value;
-      }),
-      pipeline: () => ({
-        incrby: (key: string, n: number) => {
-          counterFor(key).value += n;
-          pipelineUsed.value = counterFor(key).value;
-        },
-        expire: vi.fn(),
-        exec: pipelineExec,
-      }),
-    }),
-  },
+vi.mock('@/lib/redis/redis', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@/lib/redis/redis')>()),
+  ...(await import('@/tests/support/fake-redis')).fakeRedisModule(),
+}));
+vi.mock('@upstash/ratelimit', () => ({
+  Ratelimit: Object.assign(
+    class {
+      limit = rateLimitMock;
+    },
+    { slidingWindow: () => ({}), fixedWindow: () => ({}) },
+  ),
 }));
 
-vi.mock('@upstash/ratelimit', () => {
-  function Ratelimit() {
-    return { limit: rateLimitMock };
-  }
-  Ratelimit.slidingWindow = () => ({});
-  return { Ratelimit };
-});
-
-vi.mock('@/lib/log/log', async () => (await import('@/__tests__/helpers/modules')).logModule());
+const monthKey = () => `ask:spend:${new Date().toISOString().slice(0, 7)}`;
+const dayKey = () => `ask:spend:day:${new Date().toISOString().slice(0, 10)}`;
 
 describe('budget reservation pattern', () => {
-  beforeEach(() => {
-    vi.stubEnv('UPSTASH_REDIS_REST_URL', 'https://redis.test');
-    vi.stubEnv('UPSTASH_REDIS_REST_TOKEN', 'test-token');
-    counter.value = 0;
-    dailyCounter.value = 0;
-    vi.clearAllMocks();
-    rateLimitMock.mockResolvedValue({ success: true });
+  let logs: LogSpy;
+
+  beforeEach(async () => {
+    vi.stubEnv('ASK_ENABLED', 'true');
+    redis.recover();
+    await redis.flushall();
+    logs = spyOnLog();
+    rateLimitMock.mockReset().mockResolvedValue({ success: true });
+    upstream.current = streamingModel([
+      ...textChunks('Erik builds web applications.'),
+      finishWith('stop', 'stop', { inputTokens: 120, outputTokens: 80 }),
+    ]);
   });
 
   afterEach(() => {
+    logs.restore();
     vi.unstubAllEnvs();
   });
 
@@ -91,6 +68,11 @@ describe('budget reservation pattern', () => {
       cacheWriteTokens: 0,
       outputTokens: output,
     });
+  const askAboutErik = () =>
+    new NextRequest('https://www.erikunha.dev/api/ask', {
+      method: 'POST',
+      body: JSON.stringify({ question: 'What does Erik build?' }),
+    });
 
   it('reserves at least the whole system prompt and a full question at 3 chars per token', async () => {
     const { SYSTEM_TEXT } = await import('@/features/ask/server/system-prompt');
@@ -101,7 +83,7 @@ describe('budget reservation pattern', () => {
   });
 
   it('rejects the reservation when Redis throws', async () => {
-    pipelineExec.mockRejectedValueOnce(new Error('Redis unavailable'));
+    redis.failWith(new Error('Redis unavailable'));
     const { reserveBudget } = await import('@/features/ask/server/budget');
     const result = await reserveBudget(512);
     expect(result).toMatchObject({ allowed: false, reserved: 0, reason: 'store' });
@@ -109,14 +91,9 @@ describe('budget reservation pattern', () => {
 
   it('answers unavailable, not "paused for this month", without starting the model on Redis failure', async () => {
     rateLimitMock.mockRejectedValueOnce(new Error('Redis unavailable'));
-    pipelineExec.mockRejectedValueOnce(new Error('Redis unavailable'));
+    redis.failWith(new Error('Redis unavailable'));
     const { POST } = await import('@/app/api/ask/route');
-    const response = await POST(
-      new NextRequest('https://www.erikunha.dev/api/ask', {
-        method: 'POST',
-        body: JSON.stringify({ question: 'What does Erik build?' }),
-      }),
-    );
+    const response = await POST(askAboutErik());
     expect(response.status).toBe(503);
     expect(
       await response.json(),
@@ -124,22 +101,17 @@ describe('budget reservation pattern', () => {
     ).toEqual({
       error: 'temporarily unavailable: email erikhenriquealvescunha@gmail.com directly',
     });
-    expect(streamTextMock).not.toHaveBeenCalled();
+    expect(upstream.current.doStreamCalls).toHaveLength(0);
   });
 
   it('still streams an answer when rate limiting throws but the budget can be reserved', async () => {
     rateLimitMock.mockRejectedValueOnce(new Error('Rate limiter unavailable'));
     const { POST } = await import('@/app/api/ask/route');
-    const response = await POST(
-      new NextRequest('https://www.erikunha.dev/api/ask', {
-        method: 'POST',
-        body: JSON.stringify({ question: 'What does Erik build?' }),
-      }),
-    );
+    const response = await POST(askAboutErik());
     expect(response.status).toBe(200);
     expect(await response.text()).toBe('Erik builds web applications.');
-    expect(pipelineExec).toHaveBeenCalledTimes(2);
-    expect(streamTextMock).toHaveBeenCalledOnce();
+    expect(await redis.exists(monthKey(), dayKey())).toBe(2);
+    expect(upstream.current.doStreamCalls).toHaveLength(1);
   });
 
   it('reserves the worst-case cost of the input reservation and maxOutputTokens upfront and allows within cap', async () => {
@@ -147,89 +119,81 @@ describe('budget reservation pattern', () => {
     const result = await reserveBudget(512);
     expect(result.allowed).toBe(true);
     expect(result.reserved).toBe(RESERVATION);
-    expect(counter.value).toBe(RESERVATION);
+    expect(await redis.get(monthKey())).toBe(RESERVATION);
   });
 
   it('rejects and refunds the reservation when it would cross the monthly dollar cap', async () => {
-    counter.value = MONTHLY_CAPACITY - RESERVATION + 1;
+    const nearlySpentMonth = MONTHLY_CAPACITY - RESERVATION + 1;
+    await redis.set(monthKey(), nearlySpentMonth);
     const { reserveBudget } = await import('@/features/ask/server/budget');
     const result = await reserveBudget(512);
     expect(result.allowed).toBe(false);
     expect(result.reserved).toBe(0);
-    expect(decrbyMock).toHaveBeenCalledWith(expect.stringMatching(/ask:spend:/), RESERVATION);
+    expect(await redis.get(monthKey())).toBe(nearlySpentMonth);
   });
 
   it('settleBudget refunds (reserved - actual) when actual is less than reserved', async () => {
     const { reserveBudget, settleBudget } = await import('@/features/ask/server/budget');
     const result = await reserveBudget(512);
     const { reserved, budgetKey } = result;
-    decrbyMock.mockClear();
     await settleBudget({ reserved, billedInputTokens: 120, outputTokens: 80, budgetKey });
-    expect(decrbyMock).toHaveBeenCalledWith(
-      expect.stringMatching(/ask:spend:/),
-      reserved - costOf(120, 80),
-    );
+    expect(await redis.get(monthKey())).toBe(costOf(120, 80));
   });
 
   it('settleBudget charges the overage when actual usage exceeds the reservation', async () => {
     const { settleBudget } = await import('@/features/ask/server/budget');
-    decrbyMock.mockClear();
     const reserved = RESERVATION;
-    counter.value = reserved;
+    await redis.set(monthKey(), reserved);
     await settleBudget({
       reserved,
       billedInputTokens: INPUT_RESERVATION * 2,
       outputTokens: 600,
-      budgetKey: 'ask:tokens:test',
+      budgetKey: monthKey(),
     });
-    expect(decrbyMock).not.toHaveBeenCalled();
-    expect(counter.value).toBe(costOf(INPUT_RESERVATION * 2, 600));
+    expect(await redis.get(monthKey())).toBe(costOf(INPUT_RESERVATION * 2, 600));
   });
 
   it('settleBudget leaves the counter alone when actual equals the reservation', async () => {
     const { settleBudget } = await import('@/features/ask/server/budget');
-    decrbyMock.mockClear();
     const exact = costOf(600, 400);
-    counter.value = exact;
+    await redis.set(monthKey(), exact);
     await settleBudget({
       reserved: exact,
       billedInputTokens: 600,
       outputTokens: 400,
-      budgetKey: 'ask:tokens:test',
+      budgetKey: monthKey(),
     });
-    expect(decrbyMock).not.toHaveBeenCalled();
-    expect(counter.value).toBe(exact);
+    expect(await redis.get(monthKey())).toBe(exact);
   });
 
   it('settleBudget skips when there is no positive reservation', async () => {
     const { settleBudget } = await import('@/features/ask/server/budget');
-    decrbyMock.mockClear();
+    await redis.set(monthKey(), 777);
     await settleBudget({
       reserved: 0,
       billedInputTokens: 100,
       outputTokens: 200,
-      budgetKey: 'ask:tokens:test',
+      budgetKey: monthKey(),
     });
-    expect(decrbyMock).not.toHaveBeenCalled();
+    expect(await redis.get(monthKey())).toBe(777);
   });
 
   it('rejects and refunds both reservations when the daily slice would be crossed', async () => {
     const nearlySpentDay = DAILY_CAPACITY - RESERVATION + 1;
-    dailyCounter.value = nearlySpentDay;
+    await redis.set(dayKey(), nearlySpentDay);
     const { reserveBudget } = await import('@/features/ask/server/budget');
     const result = await reserveBudget(512);
     expect(result.allowed).toBe(false);
     expect(result.reserved).toBe(0);
-    expect(decrbyMock).toHaveBeenCalledWith(expect.stringMatching(/ask:spend:day:/), RESERVATION);
-    expect(counter.value).toBe(0);
-    expect(dailyCounter.value).toBe(nearlySpentDay);
+    expect(await redis.get(monthKey())).toBe(0);
+    expect(await redis.get(dayKey())).toBe(nearlySpentDay);
   });
 
   it('settleBudget refunds the daily key as well as the monthly one', async () => {
     const { reserveBudget, settleBudget } = await import('@/features/ask/server/budget');
     const { reserved, budgetKey, dailyKey } = await reserveBudget(512);
     await settleBudget({ reserved, billedInputTokens: 120, outputTokens: 80, budgetKey, dailyKey });
-    expect(counter.value).toBe(costOf(120, 80));
-    expect(dailyCounter.value).toBe(costOf(120, 80));
+    expect(await redis.get(monthKey())).toBe(costOf(120, 80));
+    expect(await redis.get(dayKey())).toBe(costOf(120, 80));
   });
 });

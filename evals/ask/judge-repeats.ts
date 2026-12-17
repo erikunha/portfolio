@@ -40,7 +40,7 @@ export function parseJudgeRepeats(argv: readonly string[]): number {
 export async function judgeRepeated(
   item: JudgeItem,
   answer: string,
-  opts: { model: string; factSheet?: string },
+  opts: { model: string; factSheet?: string; sleep?: (ms: number) => Promise<void> },
   repeats: number,
 ): Promise<JudgeVerdict[]> {
   const first = await judge(item, answer, opts);

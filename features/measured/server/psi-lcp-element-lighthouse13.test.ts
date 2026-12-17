@@ -1,21 +1,23 @@
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { fakeRedisModule, sharedFakeRedis as redis } from '@/tests/support/fake-redis';
 
 const METRICS_KEY_MOBILE = 'lh:metrics:mobile';
 const REAL_LCP_SELECTOR =
   'main#main-content > section.hero-mobile > div.hero-mobile-content > p.hero-stack';
 
-const mockSet = vi.fn();
-vi.mock('@/lib/redis/redis', () => ({
-  getRedis: () => ({ get: vi.fn(), set: mockSet, del: vi.fn(), pipeline: vi.fn() }),
-}));
+vi.mock('@/lib/redis/redis', () => fakeRedisModule(redis));
 vi.mock('next/cache', () => ({ revalidateTag: vi.fn() }));
 
 const mockFetch = vi.fn();
 vi.stubGlobal('fetch', mockFetch);
 
+beforeEach(async () => {
+  redis.recover();
+  await redis.flushall();
+});
+
 afterEach(() => {
   vi.resetModules();
-  mockSet.mockReset();
   mockFetch.mockReset();
   delete process.env.PSI_API_KEY;
 });
@@ -70,12 +72,11 @@ function psiResponse(audits: Record<string, unknown>) {
 
 async function storedLcpElement(audits: Record<string, unknown>): Promise<unknown> {
   process.env.PSI_API_KEY = 'test-key';
-  mockSet.mockResolvedValue('OK');
   mockFetch.mockResolvedValue(psiResponse(audits));
   const { refreshScores } = await import('@/features/measured/server/lighthouse-scores');
   await refreshScores('mobile');
-  const write = mockSet.mock.calls.find((c) => c[0] === METRICS_KEY_MOBILE);
-  return (write?.[1] as { lcpElement?: unknown } | undefined)?.lcpElement;
+  const write = (await redis.get(METRICS_KEY_MOBILE)) as { lcpElement?: unknown } | null;
+  return write?.lcpElement;
 }
 
 describe('PSI LCP element on a Lighthouse 13 response', () => {
