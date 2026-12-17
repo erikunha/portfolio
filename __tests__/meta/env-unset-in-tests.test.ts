@@ -46,7 +46,7 @@ describe('tests that unset an environment variable', () => {
   it('use delete, never an assignment of undefined', () => {
     expect(
       offenders(),
-      'process.env coerces every value to a string, so `= undefined` leaves the variable set to "undefined" and the code under test takes the configured path (a real network call in __tests__/redis-singleton.test.ts); use `delete process.env.NAME` or vi.stubEnv',
+      'process.env coerces every value to a string, so `= undefined` leaves the variable set to "undefined" and the code under test takes the configured path (a real network call in features/measured/server/lighthouse-scores.redis-singleton.test.ts); use `delete process.env.NAME` or vi.stubEnv',
     ).toEqual([]);
   });
 });

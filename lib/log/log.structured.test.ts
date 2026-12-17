@@ -6,7 +6,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 describe('lib/log/log.ts foundation', () => {
   it('declares pino as a runtime dep and pino-pretty as a dev dep', () => {
     // behavioral-test-allow: reads package.json to assert installed deps, not source structure
-    const pkg = JSON.parse(readFileSync(path.resolve(__dirname, '../package.json'), 'utf-8')) as {
+    const pkg = JSON.parse(readFileSync(path.resolve(process.cwd(), 'package.json'), 'utf-8')) as {
       dependencies?: Record<string, string>;
       devDependencies?: Record<string, string>;
     };

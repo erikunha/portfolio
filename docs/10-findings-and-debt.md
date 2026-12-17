@@ -35,7 +35,7 @@ A bucket per request would let a caller who leaves out or garbles the headers sk
 A bucket derived from another header (the user agent, say) is as easy to rotate.
 The shared bucket fails closed.
 The cost is that one noisy caller in those contexts throttles the others.
-`__tests__/client-ip-bucket.test.ts` holds that missing, garbled and literal `unknown` values give one hashed identifier, apart from every real client.
+`lib/server/client-ip.bucket.test.ts` holds that missing, garbled and literal `unknown` values give one hashed identifier, apart from every real client.
 
 ## The Content Security Policy allows inline scripts and styles
 
@@ -64,7 +64,7 @@ The response turns stale once the failed strategy's record expires, 25 hours aft
 Failure of both strategies leaves the timestamp unchanged.
 
 The route reads the score keys by their literal names, `lh:scores:<strategy>`, because `features/measured/server/lighthouse-scores.ts` does not export them.
-`__tests__/status-route.test.ts` runs the real writer against the route so a renamed key fails there.
+`app/api/status/route.test.ts` runs the real writer against the route so a renamed key fails there.
 The last-good copies (`lh:scores:last-good:<strategy>`) are not counted, because they outlive the window by design.
 
 ## The mixer ships both variants to every visitor

@@ -27,7 +27,7 @@ async function skipWhenRateLimited(res: APIResponse): Promise<void> {
   if (process.env.CI) throw new Error('Rate-limit hit in CI, check window configuration');
   test.skip(
     true,
-    'the forget limiter is engaged on this server; rerun after its window. The 429 contract is asserted in __tests__/forget-contract.test.ts',
+    'the forget limiter is engaged on this server; rerun after its window. The 429 contract is asserted in app/api/log/forget/route.contract.test.ts',
   );
 }
 
