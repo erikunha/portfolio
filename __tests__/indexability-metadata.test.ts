@@ -8,7 +8,7 @@ vi.mock('next/font/local', () => ({
 
 describe('metadata every page inherits', () => {
   it('names no canonical, so a route without its own metadata cannot claim the home page', async () => {
-    const { rootMetadata } = await import('@/components/RootShell');
+    const { rootMetadata } = await import('@/app/_composition/RootShell');
     expect(rootMetadata.alternates).toBeUndefined();
   });
 });

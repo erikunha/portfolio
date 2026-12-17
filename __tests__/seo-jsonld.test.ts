@@ -40,7 +40,7 @@ describe('ProfilePage JSON-LD per locale', () => {
 describe('Person JSON-LD', () => {
   it('does not publish a JobPosting or Demand', async () => {
     expect(personSchema).not.toHaveProperty('seeks');
-    const { rootJsonLd } = await import('@/components/RootShell');
+    const { rootJsonLd } = await import('@/app/_composition/RootShell');
     const text = JSON.stringify(rootJsonLd);
     expect(text).not.toContain('JobPosting');
     expect(text).not.toContain('Demand');
@@ -57,7 +57,7 @@ describe('Person JSON-LD', () => {
 
 describe('root JSON-LD graph', () => {
   it('holds one Person and one WebSite that names the Person as publisher', async () => {
-    const { rootJsonLd } = await import('@/components/RootShell');
+    const { rootJsonLd } = await import('@/app/_composition/RootShell');
     expect(rootJsonLd['@context']).toBe('https://schema.org');
     const types = rootJsonLd['@graph'].map((node) => node['@type']);
     expect(types).toEqual(['Person', 'WebSite']);
@@ -106,7 +106,7 @@ describe('og:locale:alternate', () => {
   });
 
   it('is set on the root metadata, which serves the bilingual home page', async () => {
-    const { rootMetadata } = await import('@/components/RootShell');
+    const { rootMetadata } = await import('@/app/_composition/RootShell');
     expect(rootMetadata.openGraph).toMatchObject({
       locale: SITE_OG_LOCALE[SITE_LOCALE.en],
       alternateLocale: [SITE_OG_LOCALE[SITE_LOCALE.pt]],

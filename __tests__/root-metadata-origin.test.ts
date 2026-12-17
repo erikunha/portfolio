@@ -13,7 +13,7 @@ vi.mock('@/content/social', async (importOriginal) => {
 
 describe('root metadata origin', () => {
   it('derives every origin-bearing field from social.site, so one edit moves them all', async () => {
-    const { rootMetadata } = await import('@/components/RootShell');
+    const { rootMetadata } = await import('@/app/_composition/RootShell');
     const { personSchema } = await import('@/content/seo');
     expect(rootMetadata.metadataBase?.toString()).toBe(`${MOCK_SITE}/`);
     expect(rootMetadata.authors).toEqual([expect.objectContaining({ url: MOCK_SITE })]);
@@ -22,7 +22,7 @@ describe('root metadata origin', () => {
   });
 
   it('derives site name and locale from the shared SEO constants', async () => {
-    const { rootMetadata } = await import('@/components/RootShell');
+    const { rootMetadata } = await import('@/app/_composition/RootShell');
     const { SITE_NAME } = await import('@/content/seo');
     const { SITE_OG_LOCALE } = await import('@/content/site-locale');
     const og = rootMetadata.openGraph as { siteName: string; locale: string };

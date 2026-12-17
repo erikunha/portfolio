@@ -50,7 +50,7 @@ describe('browser RUM (Vercel Analytics + Speed Insights)', () => {
   it('mounts Analytics + SpeedInsights when VERCEL=1', async () => {
     vi.stubEnv('VERCEL', '1');
     vi.resetModules();
-    const { RootShell } = await import('@/components/RootShell');
+    const { RootShell } = await import('@/app/_composition/RootShell');
     const tree = RootShell({ locale: SITE_LOCALE.en, children: null });
     const names = componentNames(tree);
     expect(names).toContain('Analytics');
@@ -60,7 +60,7 @@ describe('browser RUM (Vercel Analytics + Speed Insights)', () => {
   it('omits the RUM components when VERCEL is unset', async () => {
     vi.stubEnv('VERCEL', '');
     vi.resetModules();
-    const { RootShell } = await import('@/components/RootShell');
+    const { RootShell } = await import('@/app/_composition/RootShell');
     const tree = RootShell({ locale: SITE_LOCALE.en, children: null });
     const names = componentNames(tree);
     expect(names).not.toContain('Analytics');
@@ -71,7 +71,7 @@ describe('browser RUM (Vercel Analytics + Speed Insights)', () => {
     for (const vercel of ['1', '']) {
       vi.stubEnv('VERCEL', vercel);
       vi.resetModules();
-      const { RootShell } = await import('@/components/RootShell');
+      const { RootShell } = await import('@/app/_composition/RootShell');
       expect(componentNames(RootShell({ locale: SITE_LOCALE.en, children: null }))).toContain(
         'VitalsReporter',
       );

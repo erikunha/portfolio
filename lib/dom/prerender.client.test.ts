@@ -100,7 +100,7 @@ describe('AfterActivation', () => {
 });
 
 async function mountShellBody(): Promise<void> {
-  const { RootShell } = await import('@/components/RootShell');
+  const { RootShell } = await import('@/app/_composition/RootShell');
   const body = RootShell({ locale: SITE_LOCALE.en, children: null }) as ReactElement<{
     children: unknown;
   }>;
