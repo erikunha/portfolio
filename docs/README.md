@@ -62,8 +62,8 @@ portfolio/
 │   ├── _lib/             shared page-metadata builders (canonical, alternates, Open Graph)
 │   ├── api/              route handlers (ask, contact, healthz, status, psi-refresh, mcp, ...)
 │   └── css/              Tailwind v4 entry + @theme tokens + base/crt/animations/print/forced-colors + components-*.css layers
-├── components/           shared UI kernel: sections/ (home RSC sections) · client/ (shared islands) · responsive/ (chrome and motion until their feature moves) · AppShell · ErrorBoundary · Module · OptimizedImage
-├── features/             one folder per feature (ask, contact, errors, links, measured, reading), each split into ui/ · server/ · model/ · wire/
+├── components/           shared UI kernel: sections/ (home RSC sections) · client/ (shared islands) · responsive/ (MatrixRain, CRTOverlay) · AppShell · ErrorBoundary · Module · OptimizedImage
+├── features/             one folder per feature (ask, chrome, contact, errors, home, links, measured, reading), each split into ui/ · server/ · model/ · wire/
 ├── design-system/        reusable primitives (Badge, Button, CmdLine, Field, ...)
 ├── content/              typed content modules (English and pt-BR) + central Zod schema registry + eval corpus
 ├── lib/                  shared server and client kernel: env, server/ (defineHandler, body limits, cron auth), rate-limit, errors, format, telemetry, integrations

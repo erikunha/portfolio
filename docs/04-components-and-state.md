@@ -100,7 +100,7 @@ Focus always lands on a control the visitor can see.
 
 ### The `Module` wrapper
 
-`components/responsive/Module/Module.tsx` (RSC) wraps terminal modules.
+`components/Module/Module.tsx` (RSC) wraps terminal modules.
 Hero, About, Career and Footer render separately.
 It renders a `<section id tabIndex={-1} aria-labelledby>` containing a non-interactive `<header>` with an `<h2>`; there is no collapse affordance on any viewport.
 The `<h2>` reads the section name, the icon and the typed command; every module passes `name`.

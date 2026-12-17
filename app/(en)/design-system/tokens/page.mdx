@@ -299,7 +299,7 @@ Three custom variants in `app/css/theme.css` spell the selector, and nothing els
 `motion-off` (switch off), `motion-on` (switch on) and `reveal-motion-on` (switch on and the
 type reveal ready). A utility reads `motion-off:animate-none`; a stylesheet writes `@variant motion-off { ... }`.
 
-Module headers (`components/responsive/Module`) reveal text in character steps as they enter
+Module headers (`components/Module`) reveal text in character steps as they enter
 the viewport, driven by scroll position (`animation-timeline: view()` in
 `components-scroll-type.css`). Their caret blinks four times and then stays solid. The MOTION
 switch disables this effect. Browsers without scroll-driven animation support show static headers.

@@ -20,7 +20,7 @@
    The ask, contact and cron routes need the keys listed in [05](./05-api-and-integrations.md).
 2. Read these five files in order:
    - `app/_composition/SiteHome.tsx`: the terminal home composition (rendered by `app/(en)/page.tsx` and `app/(pt)/pt/page.tsx`); then inspect `/summary`, `/cv` (each with a `/pt` twin), `/links` (Portuguese) and `/links/en`.
-   - `components/responsive/Module/Module.tsx`: the section wrapper.
+   - `components/Module/Module.tsx`: the section wrapper.
    - `content/schemas.ts` and one content module such as `content/projects.ts`: how data is typed and validated.
    - `lib/server/route.ts`: the `defineHandler` API contract.
    - `features/ask/server/system-prompt.ts`: how the AI persona is built from live content.

@@ -234,8 +234,9 @@ components/sections/ProjectsSection/   # five project cards
 components/client/                    # co-located islands, only interactivity
 features/contact/ui/ContactForm/     # contact form island
 components/client/LazyIsland/         # ErrorBoundary around Suspense for every React.lazy island
-components/AppShell/                   # shell chrome slots and shared section navigation
-components/responsive/                 # app chrome: Module, SectionNavigation, topbar, status bar, dock, MatrixRain, CRTOverlay
+features/chrome/ui/                     # app chrome: AppShell slots, SectionNavigation, topbar, status bar, dock
+components/Module/                     # terminal module wrapper shared by every section
+components/responsive/                 # MatrixRain, CRTOverlay
 components/ErrorBoundary/              # client error boundary
 features/errors/ui/ErrorPages/         # 404 and 500 bodies, content only (the frame is composed in app/_composition)
 design-system/index.ts                  # public barrel of the primitives

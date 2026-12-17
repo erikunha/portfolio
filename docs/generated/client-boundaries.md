@@ -7,8 +7,8 @@ Client files: 76
 | Top-level directory | Files |
 | --- | --- |
 | `app` | 7 |
-| `components` | 28 |
-| `features` | 32 |
+| `components` | 15 |
+| `features` | 45 |
 | `lib` | 9 |
 
 ## Files
@@ -20,7 +20,6 @@ Client files: 76
 - `app/_composition/RouteError.client.tsx`
 - `app/_composition/RouteErrorPage.client.tsx`
 - `app/global-error.tsx`
-- `components/AppShell/AppShell.client.tsx`
 - `components/ErrorBoundary/ErrorBoundary.client.tsx`
 - `components/client/DawMixer/FaderIsland/FaderDbIsland.client.tsx`
 - `components/client/DawMixer/FaderIsland/FaderIsland.client.tsx`
@@ -31,23 +30,11 @@ Client files: 76
 - `components/client/HeroBootAnimation/HeroBootAnimation.tsx`
 - `components/client/HeroSystemFailure/HeroSystemFailure.tsx`
 - `components/client/LazyIsland/LazyIsland.tsx`
-- `components/client/OfflineNotice/OfflineNotice.client.tsx`
 - `components/client/RoleTyper/RoleTyper.tsx`
-- `components/client/ToTopButton/ToTopButton.tsx`
 - `components/client/TypeReveal/TypeReveal.client.tsx`
 - `components/responsive/CRTOverlay/CRTOverlay.client.tsx`
-- `components/responsive/DesktopTopbar/DesktopTopbar.client.tsx`
-- `components/responsive/Dock/Dock.client.tsx`
 - `components/responsive/MatrixRain/MatrixRain.client.tsx`
 - `components/responsive/MatrixRain/MatrixRainLazy.client.tsx`
-- `components/responsive/MobileTitleBar/MobileTitleBar.client.tsx`
-- `components/responsive/PositionMeter/PositionMeter.client.tsx`
-- `components/responsive/SectionNavigation/LanguageSwitch.client.tsx`
-- `components/responsive/SectionNavigation/MenuTrigger.client.tsx`
-- `components/responsive/SectionNavigation/SectionDrawer.client.tsx`
-- `components/responsive/SectionNavigation/SectionNavigationProvider.client.tsx`
-- `components/responsive/StatusBar/StatusBar.client.tsx`
-- `components/sections/Footer/Footer.client.tsx`
 - `features/ask/ui/InteractiveShell/AnimatedPlaceholder.client.tsx`
 - `features/ask/ui/InteractiveShell/ConversationReceipt.client.tsx`
 - `features/ask/ui/InteractiveShell/InteractiveShell.client.tsx`
@@ -60,6 +47,18 @@ Client files: 76
 - `features/ask/ui/InteractiveShell/usePrivacyCommands.client.ts`
 - `features/ask/ui/conversation.client.ts`
 - `features/ask/ui/forget-request.client.ts`
+- `features/chrome/ui/AppShell/AppShell.client.tsx`
+- `features/chrome/ui/DesktopTopbar/DesktopTopbar.client.tsx`
+- `features/chrome/ui/Dock/Dock.client.tsx`
+- `features/chrome/ui/MobileTitleBar/MobileTitleBar.client.tsx`
+- `features/chrome/ui/OfflineNotice/OfflineNotice.client.tsx`
+- `features/chrome/ui/PositionMeter/PositionMeter.client.tsx`
+- `features/chrome/ui/SectionNavigation/LanguageSwitch.client.tsx`
+- `features/chrome/ui/SectionNavigation/MenuTrigger.client.tsx`
+- `features/chrome/ui/SectionNavigation/SectionDrawer.client.tsx`
+- `features/chrome/ui/SectionNavigation/SectionNavigationProvider.client.tsx`
+- `features/chrome/ui/StatusBar/StatusBar.client.tsx`
+- `features/chrome/ui/ToTopButton/ToTopButton.client.tsx`
 - `features/contact/ui/ContactForm/ContactCopyButton.client.tsx`
 - `features/contact/ui/ContactForm/ContactForm.client.tsx`
 - `features/contact/ui/ContactForm/ContactFormLazy.client.tsx`
@@ -73,6 +72,7 @@ Client files: 76
 - `features/errors/ui/ErrorPages/GlobalErrorBody.client.tsx`
 - `features/errors/ui/ErrorPages/GlobalErrorPage.client.tsx`
 - `features/errors/ui/ErrorPages/RequestedPathCmdLine.client.tsx`
+- `features/home/footer/ui/Footer.client.tsx`
 - `features/links/ui/client/CopyLinkButton.client.tsx`
 - `features/links/ui/client/NavProgress.client.tsx`
 - `features/links/ui/client/SubscribeCta.client.tsx`
