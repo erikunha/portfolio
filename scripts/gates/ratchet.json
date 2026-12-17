@@ -11,7 +11,14 @@
     "biome/noExcessiveCognitiveComplexity": 54,
     "biome/useMaxParams": 9,
     "biome/noExcessiveLinesPerFunction": 71,
-    "biome/noVoid": 16
+    "biome/noVoid": 16,
+    "unit/owned-mocks": 768,
+    "unit/ai-mock-files": 39,
+    "unit/local-fakes": 23,
+    "unit/fireevent-files": 27,
+    "unit/real-wait-files": 9,
+    "unit/query-lines": 1396,
+    "unit/reset-modules-files": 200
   },
   "gates": [
     "typecheck",

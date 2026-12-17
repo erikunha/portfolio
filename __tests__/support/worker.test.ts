@@ -52,4 +52,17 @@ describe('the shared Worker fake', () => {
     expect(First.instances).toEqual([worker]);
     expect(Second.instances).toEqual([]);
   });
+
+  it('delivers a dispatched event to the listener of its type', () => {
+    const FakeWorker = fakeWorkerClass<Message>();
+    const worker = new FakeWorker('/rain.js');
+    const received: Event[] = [];
+    worker.addEventListener('error', (event) => received.push(event));
+    const failure = new Event('error');
+
+    expect(worker.dispatchEvent(failure)).toBe(true);
+    worker.dispatchEvent(new Event('message'));
+
+    expect(received).toEqual([failure]);
+  });
 });
