@@ -10,7 +10,8 @@ Seven directories, seven roles. The directory tells you the layer:
 | ----------------------------- | ------------------------------- | ----------------------------------------- | ------------------------------------------------------------------ |
 | `components/sections/**`      | Page sections and nested groups | RSC, with client descendants where needed | `About`, `ProjectsSection`                                         |
 | `components/client/**`        | Interactive islands             | Yes                                       | `InteractiveShell`, `ContactForm`, `ContactTimezone`, `DawMixer/*` |
-| `components/responsive/**`    | Viewport chrome                 | Yes (except `Module`)                     | `MatrixRain`, `Dock`, `CRTOverlay`                                 |
+| `features/chrome/ui/**`       | Viewport chrome                 | Yes                                       | `AppShell`, `Dock`, `SectionNavigation`                            |
+| `features/motion/ui/**`       | Ambient motion islands          | Yes                                       | `MatrixRain`, `CRTOverlay`, `GlobalMotion`                         |
 | `design-system/components/**` | Reusable primitives             | Mostly No (RSC)                           | `Badge`, `Button`, `TerminalPanel`                                 |
 | `features/links/ui/**`        | The `/links` and `/links/en` page, one folder per component, with its own `client/` islands | RSC, with `client/` islands    | `LinksPage`, `IdentityCard`, `TaglineTyper`, `NavProgress`         |
 | `features/reading/ui/**`       | The `/cv` and `/summary` reading views, one folder per component | No                                | `ReadingShell`, `CvPage`, `SummaryPage`, `ReadingSection`          |

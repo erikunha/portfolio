@@ -7,8 +7,8 @@ Client files: 76
 | Top-level directory | Files |
 | --- | --- |
 | `app` | 7 |
-| `components` | 15 |
-| `features` | 45 |
+| `components` | 10 |
+| `features` | 50 |
 | `lib` | 9 |
 
 ## Files
@@ -26,15 +26,10 @@ Client files: 76
 - `components/client/DawMixer/KnobIsland/KnobIsland.client.tsx`
 - `components/client/DawMixer/RmsButtons/RmsButtons.client.tsx`
 - `components/client/DawMixer/VuMeter/VuMeter.client.tsx`
-- `components/client/GlobalMotion/GlobalMotion.client.tsx`
 - `components/client/HeroBootAnimation/HeroBootAnimation.tsx`
 - `components/client/HeroSystemFailure/HeroSystemFailure.tsx`
 - `components/client/LazyIsland/LazyIsland.tsx`
 - `components/client/RoleTyper/RoleTyper.tsx`
-- `components/client/TypeReveal/TypeReveal.client.tsx`
-- `components/responsive/CRTOverlay/CRTOverlay.client.tsx`
-- `components/responsive/MatrixRain/MatrixRain.client.tsx`
-- `components/responsive/MatrixRain/MatrixRainLazy.client.tsx`
 - `features/ask/ui/InteractiveShell/AnimatedPlaceholder.client.tsx`
 - `features/ask/ui/InteractiveShell/ConversationReceipt.client.tsx`
 - `features/ask/ui/InteractiveShell/InteractiveShell.client.tsx`
@@ -80,6 +75,11 @@ Client files: 76
 - `features/measured/ui/VitalsReporter/VitalsReporter.client.tsx`
 - `features/measured/ui/collect.client.ts`
 - `features/measured/ui/report.client.ts`
+- `features/motion/ui/CRTOverlay/CRTOverlay.client.tsx`
+- `features/motion/ui/GlobalMotion/GlobalMotion.client.tsx`
+- `features/motion/ui/MatrixRain/MatrixRain.client.tsx`
+- `features/motion/ui/MatrixRain/MatrixRainLazy.client.tsx`
+- `features/motion/ui/TypeReveal/TypeReveal.client.tsx`
 - `lib/dom/prerender.client.ts`
 - `lib/errors/error-bridge.client.ts`
 - `lib/errors/report-client-error.client.ts`

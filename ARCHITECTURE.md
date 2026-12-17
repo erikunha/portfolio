@@ -236,7 +236,7 @@ features/contact/ui/ContactForm/     # contact form island
 components/client/LazyIsland/         # ErrorBoundary around Suspense for every React.lazy island
 features/chrome/ui/                     # app chrome: AppShell slots, SectionNavigation, topbar, status bar, dock
 components/Module/                     # terminal module wrapper shared by every section
-components/responsive/                 # MatrixRain, CRTOverlay
+features/motion/                       # MatrixRain, CRTOverlay, GlobalMotion, TypeReveal and the motion model
 components/ErrorBoundary/              # client error boundary
 features/errors/ui/ErrorPages/         # 404 and 500 bodies, content only (the frame is composed in app/_composition)
 design-system/index.ts                  # public barrel of the primitives
