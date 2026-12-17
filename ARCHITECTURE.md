@@ -125,7 +125,7 @@ Rules for islands:
   The server renders the island into the HTML, the chunk splits out of the route bundle, and a chunk that fails to load leaves a placeholder that reserves the final height.
 - With JavaScript off, a `<noscript>` note replaces each hidden placeholder and names the email address. Streamed boundaries swap in only with a script, so `/links` puts a `<noscript>` subscribe card in its feed fallback.
 - Text that is typed or revealed stays in the HTML, so screen readers, search and layout see it whole. Hiding applies only after a ready class is set, so without JS or with MOTION off everything shows at once. The h1 and the first hero viewport are never revealed by type.
-- Hero identity is static server-rendered text. The boot loop mutates `textContent` through refs, never per-keystroke `useState` (`components/client/HeroBootAnimation/HeroBootAnimation.test.tsx` holds it).
+- Hero identity is static server-rendered text. The boot loop mutates `textContent` through refs, never per-keystroke `useState` (`features/home/hero/ui/HeroBootAnimation/HeroBootAnimation.test.tsx` holds it).
 - Every load-time effect waits for `prerenderingchange` through `lib/dom/prerender.client.ts` (see Navigation prerender).
 
 ### One shell on every page
@@ -229,9 +229,7 @@ app/api/psi-refresh/route.ts         # cron: refresh the PSI cache
 app/api/measured-revalidate/route.ts # POST, cron bearer: expire the Measured cache tags
 app/api/mcp/route.ts                 # MCP Streamable HTTP, POST bounded by lib/server/body-limit.ts
 
-components/sections/                  # RSC sections, one directory each
-components/sections/ProjectsSection/   # five project cards
-components/client/                    # co-located islands, only interactivity
+features/home/                         # the home page: one folder per section (hero, about, career, projects, takes, guitar, mixer, footer)
 features/contact/ui/ContactForm/     # contact form island
 components/LazyIsland/                # ErrorBoundary around Suspense for every React.lazy island
 features/chrome/ui/                     # app chrome: AppShell slots, SectionNavigation, topbar, status bar, dock

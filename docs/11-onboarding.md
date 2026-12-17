@@ -55,7 +55,7 @@ For `app/api/**`, `lib/rate-limit/rate-limit.ts`, `lib/redis/redis.ts`, `feature
 
 | If you'll work on...  | Read                                                                                 | Then read the code                                          |
 | --------------------- | ------------------------------------------------------------------------------------ | ----------------------------------------------------------- |
-| Sections / UI         | [04-components-and-state.md](./04-components-and-state.md)                           | `components/sections/**`, `design-system/**`                |
+| Sections / UI         | [04-components-and-state.md](./04-components-and-state.md)                           | `features/home/**`, `design-system/**`                |
 | The AI feature        | [05-api-and-integrations.md](./05-api-and-integrations.md) §AI subsystem, [06-ai-development.md](./06-ai-development.md) §Evaluation tools | `app/api/ask/route.ts`, `features/ask/**`, `evals/ask/**` |
 | Performance           | [08-performance-and-accessibility.md](./08-performance-and-accessibility.md)         | `app/_composition/SiteHome.tsx` (PPR), `Module.tsx`, the islands  |
 | Reading views and links | [04-components-and-state.md](./04-components-and-state.md) §Page frames             | `features/reading/ui/**`, `features/links/ui/**`, `features/links/server/feed.ts` |
@@ -68,7 +68,7 @@ One author owns the repository, so ownership here means subsystem boundary:
 
 | Subsystem        | Boundary                                             | Entry point                        |
 | ---------------- | ---------------------------------------------------- | ---------------------------------- |
-| Page composition | `app/_composition/SiteHome.tsx` + `components/sections/**` | the section list in `SiteHome.tsx` |
+| Page composition | `app/_composition/SiteHome.tsx` + `features/home/**` | the section list in `SiteHome.tsx` |
 | Content/domain   | `content/**`                                         | `content/schemas.ts`               |
 | Design system    | `design-system/**`                                   | `design-system/index.ts`           |
 | BFF / API        | `app/api/**` + `lib/**`                              | `lib/server/route.ts`              |

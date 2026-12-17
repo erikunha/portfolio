@@ -525,7 +525,7 @@ export const LINUX_GATE_SPECS: readonly string[] = [
 ];
 
 export const LINUX_GATE_COMPONENT_SPECS: readonly string[] = [
-  'components/sections/Hero/Hero.e2e.ts',
+  'features/home/hero/ui/Hero/Hero.e2e.ts',
   'features/home/footer/ui/Footer.e2e.ts',
   'features/contact/ui/ContactForm/ContactForm.e2e.ts',
   'features/contact/ui/ContactSection/ContactSection.e2e.ts',

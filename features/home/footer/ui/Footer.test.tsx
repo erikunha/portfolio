@@ -4,13 +4,13 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { AiMetricsSection } from '@/app/_composition/AiMetricsSection';
 import { ShellSection } from '@/app/_composition/ShellSection';
-import { About } from '@/components/sections/About';
-import { GitLogSection } from '@/components/sections/GitLogSection';
-import { GuitarSection } from '@/components/sections/GuitarSection';
-import { HottestTakesSection } from '@/components/sections/HottestTakesSection';
-import { ProjectsSection } from '@/components/sections/ProjectsSection';
 import { SITE_LOCALE } from '@/content/site-locale';
 import { ContactSection } from '@/features/contact/ui/ContactSection';
+import { About } from '@/features/home/about/ui/About';
+import { GitLogSection } from '@/features/home/career/ui/GitLogSection';
+import { GuitarSection } from '@/features/home/guitar/ui/GuitarSection';
+import { ProjectsSection } from '@/features/home/projects/ui/ProjectsSection';
+import { HottestTakesSection } from '@/features/home/takes/ui/HottestTakesSection';
 import { Footer } from './';
 
 afterEach(() => {

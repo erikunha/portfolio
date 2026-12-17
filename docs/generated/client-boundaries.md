@@ -7,8 +7,8 @@ Client files: 76
 | Top-level directory | Files |
 | --- | --- |
 | `app` | 7 |
-| `components` | 10 |
-| `features` | 50 |
+| `components` | 2 |
+| `features` | 58 |
 | `lib` | 9 |
 
 ## Files
@@ -22,14 +22,6 @@ Client files: 76
 - `app/global-error.tsx`
 - `components/ErrorBoundary/ErrorBoundary.client.tsx`
 - `components/LazyIsland/LazyIsland.client.tsx`
-- `components/client/DawMixer/FaderIsland/FaderDbIsland.client.tsx`
-- `components/client/DawMixer/FaderIsland/FaderIsland.client.tsx`
-- `components/client/DawMixer/KnobIsland/KnobIsland.client.tsx`
-- `components/client/DawMixer/RmsButtons/RmsButtons.client.tsx`
-- `components/client/DawMixer/VuMeter/VuMeter.client.tsx`
-- `components/client/HeroBootAnimation/HeroBootAnimation.tsx`
-- `components/client/HeroSystemFailure/HeroSystemFailure.tsx`
-- `components/client/RoleTyper/RoleTyper.tsx`
 - `features/ask/ui/InteractiveShell/AnimatedPlaceholder.client.tsx`
 - `features/ask/ui/InteractiveShell/ConversationReceipt.client.tsx`
 - `features/ask/ui/InteractiveShell/InteractiveShell.client.tsx`
@@ -67,7 +59,15 @@ Client files: 76
 - `features/errors/ui/ErrorPages/GlobalErrorBody.client.tsx`
 - `features/errors/ui/ErrorPages/GlobalErrorPage.client.tsx`
 - `features/errors/ui/ErrorPages/RequestedPathCmdLine.client.tsx`
+- `features/home/about/ui/RoleTyper/RoleTyper.client.tsx`
 - `features/home/footer/ui/Footer.client.tsx`
+- `features/home/hero/ui/HeroBootAnimation/HeroBootAnimation.client.tsx`
+- `features/home/hero/ui/HeroSystemFailure/HeroSystemFailure.client.tsx`
+- `features/home/mixer/ui/DawMixer/FaderIsland/FaderDbIsland.client.tsx`
+- `features/home/mixer/ui/DawMixer/FaderIsland/FaderIsland.client.tsx`
+- `features/home/mixer/ui/DawMixer/KnobIsland/KnobIsland.client.tsx`
+- `features/home/mixer/ui/DawMixer/RmsButtons/RmsButtons.client.tsx`
+- `features/home/mixer/ui/DawMixer/VuMeter/VuMeter.client.tsx`
 - `features/links/ui/client/CopyLinkButton.client.tsx`
 - `features/links/ui/client/NavProgress.client.tsx`
 - `features/links/ui/client/SubscribeCta.client.tsx`

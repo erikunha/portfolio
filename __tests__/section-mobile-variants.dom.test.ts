@@ -14,11 +14,11 @@ vi.mock('next/headers', () => ({
   })),
 }));
 
-import { GitLogContent } from '@/components/sections/GitLogSection';
-import { GuitarContent } from '@/components/sections/GuitarSection';
-import { ProjectsContent } from '@/components/sections/ProjectsSection';
 import { projects } from '@/content/projects';
 import { SITE_LOCALE } from '@/content/site-locale';
+import { GitLogContent } from '@/features/home/career/ui/GitLogSection';
+import { GuitarContent } from '@/features/home/guitar/ui/GuitarSection';
+import { ProjectsContent } from '@/features/home/projects/ui/ProjectsSection';
 
 describe('responsive section mobile variants', () => {
   it('GuitarContent renders one responsive tree for mobile and desktop UAs', async () => {

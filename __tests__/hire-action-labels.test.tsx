@@ -4,7 +4,6 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import CvPage from '@/app/(en)/cv/page';
 import SummaryPage from '@/app/(en)/summary/page';
-import { Hero } from '@/components/sections/Hero/Hero';
 import { DOCK_HIRE_LABEL, HIRE_SHORT_LABEL } from '@/content/nav';
 import { siteNavChrome } from '@/content/navigation';
 import { SITE_LOCALE, type SiteLocale } from '@/content/site-locale';
@@ -14,6 +13,7 @@ import {
   SectionNavigation,
   SectionNavigationProvider,
 } from '@/features/chrome/ui/SectionNavigation';
+import { Hero } from '@/features/home/hero/ui/Hero/Hero';
 import { type MountedClient, mountClient } from './helpers/render';
 import { isHiddenAtWidth } from './helpers/tailwind-visibility';
 

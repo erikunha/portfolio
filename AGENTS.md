@@ -102,7 +102,7 @@ Never disable a gate to merge.
 - Default is React Server Components with static generation; static sections ship zero JS.
 - Client islands by exception (the list is in `ARCHITECTURE.md` section 3). A `'use client'` file is named `*.client.ts(x)` or lives under a `client/` directory; Next's `error.tsx` and `global-error.tsx` are the exceptions (`pnpm check:client-naming`).
 - Hero identity is static server-rendered text; only the About role word animates.
-- The hero boot loop mutates `textContent` through refs, never per-keystroke `useState`: per-state re-renders tank INP (`components/client/HeroBootAnimation/HeroBootAnimation.test.tsx`). The shell's streaming answer renders through React with rAF-coalesced state (`STANDARDS.md` chapter 1).
+- The hero boot loop mutates `textContent` through refs, never per-keystroke `useState`: per-state re-renders tank INP (`features/home/hero/ui/HeroBootAnimation/HeroBootAnimation.test.tsx`). The shell's streaming answer renders through React with rAF-coalesced state (`STANDARDS.md` chapter 1).
 
 ## Look and content
 

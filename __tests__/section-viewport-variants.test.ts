@@ -11,10 +11,10 @@ vi.mock('next/headers', () => ({
   headers: async () => ({ get: () => null }),
 }));
 
-import { GitLogSection } from '@/components/sections/GitLogSection';
-import { GuitarSection } from '@/components/sections/GuitarSection';
-import { ProjectsSection } from '@/components/sections/ProjectsSection';
 import { SITE_LOCALE } from '@/content/site-locale';
+import { GitLogSection } from '@/features/home/career/ui/GitLogSection';
+import { GuitarSection } from '@/features/home/guitar/ui/GuitarSection';
+import { ProjectsSection } from '@/features/home/projects/ui/ProjectsSection';
 
 describe('responsive section viewport variants', () => {
   it('ProjectsSection emits exactly the desktop variant (no mobile markup)', () => {

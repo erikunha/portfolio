@@ -18,7 +18,7 @@ The interactive shell's streaming answer renders through React: no out-of-tree D
 **How it is held.**
 
 - `pnpm check:client-naming` (`scripts/gates/check-client-naming.ts`) fails a misnamed `'use client'` file in `app`, `components` and `lib`. It runs in `quality-fast` and `pre-push`.
-- The hero boot loop mutates `textContent` through refs, never per-keystroke state (`components/client/HeroBootAnimation/HeroBootAnimation.test.tsx`).
+- The hero boot loop mutates `textContent` through refs, never per-keystroke state (`features/home/hero/ui/HeroBootAnimation/HeroBootAnimation.test.tsx`).
 - `pnpm check:shell-dom-writes` fails a non-test file under `features/ask/ui/InteractiveShell/` that creates, appends or inserts DOM, or assigns `textContent` or `innerHTML`.
   `InteractiveShell.stream-once.test.tsx` asserts each streamed frame appears exactly once, and `InteractiveShell.render-count.test.tsx` holds one render per keystroke.
 - `ensureStatic = 'navigation'` on the static routes fails the build when a section reads request data or sets a cache life too short to prerender.
@@ -225,7 +225,7 @@ A sentence that restates a gate (compiler, type, test, lint rule, CI check) is d
 - `__tests__/meta/docs-model-id.test.ts`: the ask model every doc names.
 - `__tests__/docs-section-counts.test.ts`: the section and deferred-module counts in `docs/README.md` and `ARCHITECTURE.md`.
 - `__tests__/design-system-doc-counts.test.ts`: the design-system component counts.
-- `__tests__/scroll-regions.test.tsx`: the scroll region list in `docs/08-performance-and-accessibility.md`.
+- `features/home/about/ui/About/About.scroll-regions.test.tsx`: the scroll region list in `docs/08-performance-and-accessibility.md`.
 
 No script verifies the other files, functions and numbers that prose describes. That part is held by review.
 

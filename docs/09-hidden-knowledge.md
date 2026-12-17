@@ -4,7 +4,7 @@
 
 ## Conventions
 
-- **Client naming accepts a suffix or directory.** `scripts/gates/check-client-naming.ts` accepts `*.client.tsx`/`*.client.ts`, `/client/` directories and App Router error filenames. `components/client/**` is an explicit exception, not a gap in scanning.
+- **Client naming accepts a suffix or directory.** `scripts/gates/check-client-naming.ts` accepts `*.client.tsx`/`*.client.ts`, `/client/` directories and App Router error filenames.
 - **Section data belongs in `content/*.ts`, keyed by locale.** Validated content modules supply profile data and most section copy, as a `Record<SiteLocale, ...>` with an `en` and a `pt` entry; a change to one language lands in the other.
   Components also contain presentation labels, and `content/contact-copy.ts` keeps the contact form copy free of Zod, and `content/contact-rules.ts` holds the helpers the client imports so the copy table stays out of client chunks.
   Client-consumed modules stay Zod-free; `content/_validate-client-content.ts` validates their schemas during `pnpm validate-content`.
