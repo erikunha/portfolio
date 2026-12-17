@@ -26,3 +26,4 @@ Small product and copy decisions stay as one bullet in the month file of `docs/d
 | [0019](./0019-look-motion-and-content.md) | The look, the motion switch and where copy lives | Accepted |
 | [0020](./0020-dependency-intake.md) | A new dependency version waits seven days, and overrides must resolve | Accepted |
 | [0021](./0021-source-and-repository-hygiene.md) | Source is bare, and the repository tracks only what it uses | Accepted |
+| [0022](./0022-site-frame-composed-in-app.md) | The site frame is composed in app, and features export shell-less pages | Accepted |

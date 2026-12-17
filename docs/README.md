@@ -58,13 +58,16 @@ portfolio/
 │   ├── (en)/             English routes and their root layout (html lang en-US); page.tsx is the composition root (RSC)
 │   │   └── design-system/   MDX pages (overview, tokens, components, enforcement, changelog, foundations/*, primitives/*)
 │   ├── (pt)/             pt-BR routes and their root layout (html lang pt-BR)
+│   ├── _composition/     composition root: SiteShell, SiteHome, SiteNotFound, RootShell, route error pages, sections that join features
 │   ├── _lib/             shared page-metadata builders (canonical, alternates, Open Graph)
 │   ├── api/              route handlers (ask, contact, healthz, status, psi-refresh, mcp, ...)
 │   └── css/              Tailwind v4 entry + @theme tokens + base/crt/animations/print/forced-colors + components-*.css layers
-├── components/           sections/ (RSC sections and nested content) · client/ (islands) · responsive/ (chrome) · links/ (/links page) · reading/ (/cv and /summary) · ErrorPages/ · SiteShell · AppShell · ErrorBoundary · RootShell (fonts, JSON-LD, motion bootstrap, Vercel RUM shared by both root layouts)
+├── components/           shared UI kernel: sections/ (home RSC sections) · client/ (shared islands) · responsive/ (chrome and motion until their feature moves) · AppShell · ErrorBoundary · Module · OptimizedImage
+├── features/             one folder per feature (ask, contact, errors, links, measured, reading), each split into ui/ · server/ · model/ · wire/
 ├── design-system/        reusable primitives (Badge, Button, CmdLine, Field, ...)
 ├── content/              typed content modules (English and pt-BR) + central Zod schema registry + eval corpus
-├── lib/                  BFF/server core: env, server/ (defineHandler, body limits, cron auth), rate-limit, ask/*, eval/*, links/*, telemetry, integrations
+├── lib/                  shared server and client kernel: env, server/ (defineHandler, body limits, cron auth), rate-limit, errors, format, telemetry, integrations
+├── evals/                product evals (ask/: runner, judge, calibration, corpus)
 ├── next.config.ts        cacheComponents, static security headers, MDX pipeline
 ├── scripts/             gate/tooling scripts (validate-content, check-*, ask-eval, ci-full, ...)
 ├── __tests__/           Vitest suites that hold repo-wide invariants (docs counts, content parity, API behavior, meta checks)

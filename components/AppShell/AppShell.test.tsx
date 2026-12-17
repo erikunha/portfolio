@@ -7,11 +7,6 @@ vi.mock('next/navigation', () => ({
   usePathname: () => '/',
   useRouter: () => ({ push: vi.fn(), replace: vi.fn(), prefetch: vi.fn() }),
 }));
-vi.mock('../responsive/CRTOverlay', () => ({
-  CRTOverlay: () => {
-    throw new Error('decorative crash');
-  },
-}));
 vi.mock('../responsive/SectionNavigation', () => ({
   SectionNavigationProvider: ({ children }: { children: React.ReactNode }) => <>{children}</>,
   SectionNavigation: () => null,
@@ -37,10 +32,20 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
-describe('AppShell when the decorative CRT overlay throws', () => {
+function ThrowingOverlay(): never {
+  throw new Error('decorative crash');
+}
+
+describe('AppShell when the decorative overlay slot throws', () => {
   it('renders nothing for it and keeps the page content', () => {
     render(
-      <AppShell brand={null} chrome={{} as never} locale={SITE_LOCALE.en} skipLabel="skip">
+      <AppShell
+        brand={null}
+        chrome={{} as never}
+        locale={SITE_LOCALE.en}
+        overlay={<ThrowingOverlay />}
+        skipLabel="skip"
+      >
         <p>page body</p>
       </AppShell>,
     );

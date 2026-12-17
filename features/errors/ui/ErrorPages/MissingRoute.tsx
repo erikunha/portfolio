@@ -1,15 +1,13 @@
 import { notFound } from 'next/navigation';
-import { Suspense } from 'react';
-import type { SiteLocale } from '@/content/site-locale';
-import { NotFoundPage } from './NotFoundPage';
+import { type ReactNode, Suspense } from 'react';
 
 function ThrowNotFound(): never {
   notFound();
 }
 
-export function MissingRoute({ locale }: { locale: SiteLocale }) {
+export function MissingRoute({ fallback }: { fallback: ReactNode }) {
   return (
-    <Suspense fallback={<NotFoundPage locale={locale} />}>
+    <Suspense fallback={fallback}>
       <ThrowNotFound />
     </Suspense>
   );

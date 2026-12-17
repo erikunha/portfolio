@@ -132,10 +132,11 @@ Rules for islands:
 
 `SiteShell` is the one way to build `AppShell`.
 It takes the locale and derives the brand link, nav chrome and skip label.
-Every page renders through it (`SiteHome`, `ReadingShell`, `LinksPage`, the design-system layout, the 404 and route error pages), so every page carries the same topbar or status bar, dock, single site menu, position line and CRT overlay.
+`app/_composition` composes it: `SiteHome`, the design-system layout, the `/links`, `/cv` and `/summary` routes, `SiteNotFound` and `RouteErrorPage` wrap their content in it, and the feature pages (`LinksPage`, `ReadingShell`, `NotFoundPage`) render content only. Every page carries the same topbar or status bar, dock, single site menu, position line and CRT overlay.
 
 - The section menu is a modal `<dialog>` opened with `showModal()`: the rest of the page is inert, Escape and a backdrop click close it, and closing returns focus to the opener (or the first rendered menu trigger).
 - The language switch shows on every page. Where a page has no twin (design system, 404) the other language links to its home.
+- `SiteShell` passes `CRTOverlay` to `AppShell` through its `overlay` slot, so the chrome in `components` takes no UI from another folder.
 - `SiteShell` takes a `drawerExtra` slot (the design system's page tree) and a `skipLinks` slot (rendered after the main skip link).
 - `global-error.tsx` replaces the root layout and renders its own static page without the shell, because the shell is part of what failed. Both error pages recover through the `retry` prop of Next's `ErrorBoundary`: `retry` re-fetches the failed segment, `reset` only clears boundary state.
 - The shell cannot move into the root layouts: a client hook that reads the pathname inside a layout defers to the request-time stream on every route, so the language switch would be missing from the HTML sent without JavaScript.
@@ -192,7 +193,9 @@ app/(en)/layout.tsx                  # root layout of the English routes
 app/(pt)/layout.tsx                  # root layout of the pt-BR routes
 app/(en)/page.tsx                    # English home route
 app/(pt)/pt/page.tsx                 # pt-BR home route
-components/SiteShell.tsx             # the one AppShell builder, used by every page frame
+app/_composition/SiteShell.tsx       # the one AppShell builder, used by every page frame
+app/_composition/SiteNotFound.tsx    # the 404 page inside SiteShell
+app/_composition/RouteError.client.tsx # lazy route error page
 app/_composition/SiteHome.tsx        # section composition and footer
 app/_composition/ShellSection/       # shell section, composes the ask shell
 app/_composition/AiMetricsSection/   # measured ask tiles, reads the ask metrics
@@ -234,7 +237,7 @@ components/client/LazyIsland/         # ErrorBoundary around Suspense for every 
 components/AppShell/                   # shell chrome slots and shared section navigation
 components/responsive/                 # app chrome: Module, SectionNavigation, topbar, status bar, dock, MatrixRain, CRTOverlay
 components/ErrorBoundary/              # client error boundary
-features/errors/ui/ErrorPages/         # 404 and 500 bodies inside SiteShell
+features/errors/ui/ErrorPages/         # 404 and 500 bodies, content only (the frame is composed in app/_composition)
 design-system/index.ts                  # public barrel of the primitives
 design-system/components/               # primitives, each with its own CSS
 content/                              # typed copy and data, Zod-validated at build
@@ -672,7 +675,7 @@ Hosting, provider plan limits and billing alerts are configured outside this rep
 | Route                                                                        | Implementation                                                                                                                 |
 | ---------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------ |
 | `/`                                                                          | `app/(en)/page.tsx` renders `app/_composition/SiteHome.tsx`, the terminal homepage                                                    |
-| `/summary`, `/cv`                                                            | RSC reading views inside `SiteShell`; print hides the shell                                                                     |
+| `/summary`, `/cv`                                                            | RSC reading views, wrapped in `SiteShell` by the route; print hides the shell                                                                     |
 | `/pt`, `/pt/cv`, `/pt/summary`                                               | pt-BR twins of the home page and the reading views, in the `app/(pt)` root layout                                              |
 | `/links`, `/links/en`                                                        | Localized link pages: `/links` in the `app/(pt)` root layout, `/links/en` in `app/(en)`                                        |
 | `/design-system/*`                                                           | MDX documentation: tokens, components, enforcement, changelog, foundations and primitives, all listed in `ds-nav.ts`            |

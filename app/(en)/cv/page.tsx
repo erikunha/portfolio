@@ -1,4 +1,5 @@
 import type { Metadata } from 'next';
+import { SiteShell } from '@/app/_composition/SiteShell';
 import { localizedPageMetadata } from '@/app/_lib/locale-metadata';
 import { readingViews } from '@/content/reading-views';
 import { SITE_LOCALE } from '@/content/site-locale';
@@ -18,5 +19,9 @@ export const metadata: Metadata = localizedPageMetadata({
 export const ensureStatic = 'navigation';
 
 export default function CvRoute() {
-  return <CvPage locale={locale} />;
+  return (
+    <SiteShell locale={locale} route={cv.path}>
+      <CvPage locale={locale} />
+    </SiteShell>
+  );
 }

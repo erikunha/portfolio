@@ -8,7 +8,6 @@ import type { SiteLocale } from '@/content/site-locale';
 import { OfflineNotice } from '../client/OfflineNotice';
 import { ToTopButton } from '../client/ToTopButton';
 import { ErrorBoundary } from '../ErrorBoundary';
-import { CRTOverlay } from '../responsive/CRTOverlay';
 import { DesktopTopbar } from '../responsive/DesktopTopbar';
 import { Dock } from '../responsive/Dock';
 import { MobileTitleBar } from '../responsive/MobileTitleBar';
@@ -22,6 +21,7 @@ export function AppShell({
   drawerExtra,
   chrome,
   locale,
+  overlay,
   route,
   skipLabel,
   skipLinks,
@@ -31,6 +31,7 @@ export function AppShell({
   drawerExtra?: ReactNode;
   chrome: SiteNavChrome;
   locale: SiteLocale;
+  overlay?: ReactNode;
   route?: string | undefined;
   skipLabel: string;
   skipLinks?: ReactNode;
@@ -44,9 +45,7 @@ export function AppShell({
       <OfflineNotice copy={chrome.offline} />
       <SectionNavigationProvider chrome={chrome} locale={locale} route={route ?? null}>
         <SectionNavigation extra={drawerExtra} />
-        <ErrorBoundary fallback={null}>
-          <CRTOverlay />
-        </ErrorBoundary>
+        <ErrorBoundary fallback={null}>{overlay}</ErrorBoundary>
         <div className="desktop-only">
           <DesktopTopbar brand={brand} />
         </div>

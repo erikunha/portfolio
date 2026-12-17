@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react';
 import { AppShell } from '@/components/AppShell';
 import { BrandLink } from '@/components/BrandLink';
+import { CRTOverlay } from '@/components/responsive/CRTOverlay';
 import { NAVIGATION, siteNavChrome } from '@/content/navigation';
 import type { SiteLocale } from '@/content/site-locale';
 
@@ -23,6 +24,7 @@ export function SiteShell({
       chrome={siteNavChrome(locale)}
       drawerExtra={drawerExtra}
       locale={locale}
+      overlay={<CRTOverlay />}
       route={route}
       skipLabel={NAVIGATION[locale].copy.skipLabel}
       skipLinks={skipLinks}

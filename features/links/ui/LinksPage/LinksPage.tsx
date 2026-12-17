@@ -1,6 +1,5 @@
 import { Suspense } from 'react';
 import { PageMain } from '@/components/PageMain';
-import { SiteShell } from '@/components/SiteShell';
 import { linksContent } from '@/content/links';
 import { LINKS_PATH } from '@/content/links.constants';
 import type { SiteLocale } from '@/content/site-locale';
@@ -39,7 +38,7 @@ export function LinksPage({ locale }: { locale: SiteLocale }) {
   const pageUrl = `${siteUrl}${LINKS_PATH[locale]}`;
 
   return (
-    <SiteShell locale={locale} route={LINKS_PATH[locale]}>
+    <>
       <NavProgress />
       <div className="links-page">
         <PageMain className="page-container page-main links-main">
@@ -72,6 +71,6 @@ export function LinksPage({ locale }: { locale: SiteLocale }) {
           <LinksFooter />
         </PageMain>
       </div>
-    </SiteShell>
+    </>
   );
 }
