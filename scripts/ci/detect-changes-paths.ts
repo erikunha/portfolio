@@ -240,6 +240,7 @@ export const IGNORED_PATHS: readonly string[] = [
   'scripts/gates/manifest.ts',
   'scripts/gates/ratchet.json',
   'scripts/gates/ratchet.ts',
+  'scripts/gates/unit-suite-counts.ts',
   'scripts/ci/high-risk-paths.ts',
   'scripts/ci/indexnow-ping.ts',
   'scripts/ci/verify.ts',

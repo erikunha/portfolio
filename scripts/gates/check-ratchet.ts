@@ -4,6 +4,7 @@ import { biomeCounts } from './biome-counts.ts';
 import { countTestComments } from './check-comments.ts';
 import { fixtureGaps } from './manifest.ts';
 import { countProblems, readRatchet } from './ratchet.ts';
+import { unitSuiteCounts } from './unit-suite-counts.ts';
 
 export const EXIT = { OK: 0, FAILED: 1 } as const;
 
@@ -13,6 +14,7 @@ export function measureCounts(root: string): Record<string, number> {
     ...boundaryCounts(boundaryEdges(root)),
     'comments/tests': countTestComments(root),
     ...biomeCounts(root),
+    ...unitSuiteCounts(root),
   };
 }
 

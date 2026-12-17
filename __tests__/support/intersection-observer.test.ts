@@ -59,4 +59,57 @@ describe('the shared IntersectionObserver fake', () => {
     const io = installIntersectionObserver();
     expect(() => io.latest()).toThrow(/no IntersectionObserver/);
   });
+
+  it('hands every observer the root option, from the constructor or the install default', () => {
+    const rootElement = element('root');
+    installIntersectionObserver({ root: rootElement });
+    const own = element('own');
+
+    expect(new IntersectionObserver(() => undefined).root).toBe(rootElement);
+    expect(new IntersectionObserver(() => undefined, { root: own }).root).toBe(own);
+  });
+
+  it('has no root unless one is given', () => {
+    installIntersectionObserver();
+    expect(new IntersectionObserver(() => undefined).root).toBeNull();
+  });
+
+  it('applies the install rootMargin unless the constructor sets one', () => {
+    installIntersectionObserver({ rootMargin: '20px' });
+
+    expect(new IntersectionObserver(() => undefined).rootMargin).toBe('20px');
+    expect(new IntersectionObserver(() => undefined, { rootMargin: '5px' }).rootMargin).toBe('5px');
+  });
+
+  it('returns the queued records once from takeRecords, then an empty list', () => {
+    const io = installIntersectionObserver();
+    const observer = new IntersectionObserver(() => undefined);
+    const target = element('a');
+    expect(observer.takeRecords()).toEqual([]);
+
+    io.latest().queue([{ target, isIntersecting: true }]);
+
+    expect(observer.takeRecords()).toEqual([{ target, isIntersecting: true }]);
+    expect(observer.takeRecords()).toEqual([]);
+  });
+
+  it('delivers to observers in the order they were built', () => {
+    const io = installIntersectionObserver();
+    const target = element('a');
+    const order: string[] = [];
+    for (const name of ['first', 'second', 'third']) {
+      new IntersectionObserver(() => order.push(name)).observe(target);
+    }
+
+    io.intersectAll(target, true);
+
+    expect(order).toEqual(['first', 'second', 'third']);
+  });
+
+  it('can stand for a browser without the API', () => {
+    const io = installIntersectionObserver({ supported: false });
+
+    expect(typeof IntersectionObserver).toBe('undefined');
+    expect(io.instances).toEqual([]);
+  });
 });

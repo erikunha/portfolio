@@ -14,6 +14,7 @@ export interface FakeWorkerInstance<Message extends Typed> {
   removeEventListener: (type: string) => void;
   terminate: () => void;
   emit: (type: string, event: Event) => void;
+  dispatchEvent: (event: Event) => boolean;
   types: () => string[];
 }
 
@@ -61,6 +62,11 @@ export function fakeWorkerClass<Message extends Typed>(): FakeWorkerClass<Messag
 
     emit(type: string, event: Event): void {
       this.listeners.get(type)?.(event);
+    }
+
+    dispatchEvent(event: Event): boolean {
+      this.emit(event.type, event);
+      return true;
     }
 
     types(): string[] {

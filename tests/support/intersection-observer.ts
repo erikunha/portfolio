@@ -10,19 +10,27 @@ export type IntersectionCallback = (
   observer?: FakeIntersectionObserver,
 ) => void;
 
+export interface IntersectionObserverDefaults {
+  root?: Element | Document | null;
+  rootMargin?: string;
+}
+
 export class FakeIntersectionObserver {
-  readonly root = null;
+  readonly root: Element | Document | null;
   readonly rootMargin: string;
   readonly thresholds: readonly number[];
   observed: Element[] = [];
   disconnected = false;
+  private pending: IntersectionChange[] = [];
 
   constructor(
     readonly callback: IntersectionCallback,
     readonly options?: IntersectionObserverInit,
     registry: FakeIntersectionObserver[] = [],
+    defaults: IntersectionObserverDefaults = {},
   ) {
-    this.rootMargin = options?.rootMargin ?? '0px';
+    this.root = options?.root ?? defaults.root ?? null;
+    this.rootMargin = options?.rootMargin ?? defaults.rootMargin ?? '0px';
     const threshold = options?.threshold ?? 0;
     this.thresholds = Array.isArray(threshold) ? threshold : [threshold];
     registry.push(this);
@@ -41,8 +49,12 @@ export class FakeIntersectionObserver {
     this.observed = [];
   }
 
+  queue(changes: IntersectionChange[]): void {
+    this.pending.push(...changes);
+  }
+
   takeRecords(): IntersectionObserverEntry[] {
-    return [];
+    return this.pending.splice(0) as IntersectionObserverEntry[];
   }
 
   intersect(changes: IntersectionChange[]): void {
@@ -56,14 +68,21 @@ export interface IntersectionObserverStub {
   intersectAll: (target: Element, isIntersecting: boolean) => void;
 }
 
-export function installIntersectionObserver(): IntersectionObserverStub {
+export interface InstallIntersectionObserverOptions extends IntersectionObserverDefaults {
+  supported?: boolean;
+}
+
+export function installIntersectionObserver(
+  options: InstallIntersectionObserverOptions = {},
+): IntersectionObserverStub {
+  const { supported = true, ...defaults } = options;
   const instances: FakeIntersectionObserver[] = [];
   class RegisteredObserver extends FakeIntersectionObserver {
-    constructor(callback: IntersectionCallback, options?: IntersectionObserverInit) {
-      super(callback, options, instances);
+    constructor(callback: IntersectionCallback, observerOptions?: IntersectionObserverInit) {
+      super(callback, observerOptions, instances, defaults);
     }
   }
-  vi.stubGlobal('IntersectionObserver', RegisteredObserver);
+  vi.stubGlobal('IntersectionObserver', supported ? RegisteredObserver : undefined);
   return {
     instances,
     latest: () => {

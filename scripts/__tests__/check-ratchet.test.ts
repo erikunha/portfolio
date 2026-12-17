@@ -8,6 +8,7 @@ import { fixtureGaps } from '../gates/manifest';
 import { RATCHET_FILE } from '../gates/ratchet';
 
 const SUBPROCESS_TEST_TIMEOUT_MS = 60_000;
+const FIRE_EVENT = 'fireEvent';
 
 let root = '';
 
@@ -51,6 +52,18 @@ describe('check:ratchet', { timeout: SUBPROCESS_TEST_TIMEOUT_MS }, () => {
     expect(code).toBe(EXIT.OK);
     expect(lines).toContain('boundaries/kernel-up: 1');
     expect(lines).toContain(`gate-fixture-gaps: ${fixtureGaps()}`);
+  });
+
+  it('fails a seeded fireEvent import in a unit test', () => {
+    commit(measureCounts(root));
+    write(
+      'lib/press.test.ts',
+      `import { ${FIRE_EVENT} } from '@testing-library/react';\nexport const press = ${FIRE_EVENT};\n`,
+    );
+    track();
+    const { code, lines } = run();
+    expect(code).toBe(EXIT.FAILED);
+    expect(lines.join('\n')).toContain('unit/fireevent-files');
   });
 
   it('fails a seeded unnamed number in production code and ignores one in a test', () => {

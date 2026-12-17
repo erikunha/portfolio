@@ -31,6 +31,7 @@ function deserialize(raw: string): unknown {
 export class FakeRedis implements RedisCommands {
   private readonly entries = new Map<string, Entry>();
   private fault: Error | undefined;
+  private readonly commandFaults = new Map<string, Error>();
 
   constructor(private readonly now: () => number = () => Date.now()) {}
 
@@ -42,8 +43,13 @@ export class FakeRedis implements RedisCommands {
     this.fault = error;
   }
 
+  failCommand(name: string, error: Error): void {
+    this.commandFaults.set(name, error);
+  }
+
   recover(): void {
     this.fault = undefined;
+    this.commandFaults.clear();
   }
 
   pipeline(): FakePipeline {
@@ -55,13 +61,13 @@ export class FakeRedis implements RedisCommands {
   }
 
   async get(key: string): Promise<unknown> {
-    this.check();
+    this.check('get');
     const value = this.live(key)?.value;
     return typeof value === 'string' ? deserialize(value) : null;
   }
 
   async set(key: string, value: unknown, options: SetOptions = {}): Promise<'OK' | null> {
-    this.check();
+    this.check('set');
     const exists = this.live(key) !== undefined;
     if ((options.nx && exists) || (options.xx && !exists)) return null;
     const ttlMs = options.px ?? (options.ex === undefined ? undefined : options.ex * MS_PER_SECOND);
@@ -73,21 +79,22 @@ export class FakeRedis implements RedisCommands {
   }
 
   async del(...keys: string[]): Promise<number> {
-    this.check();
+    this.check('del');
     return keys.filter((key) => this.live(key) !== undefined && this.entries.delete(key)).length;
   }
 
   async exists(...keys: string[]): Promise<number> {
-    this.check();
+    this.check('exists');
     return keys.filter((key) => this.live(key) !== undefined).length;
   }
 
   async incr(key: string): Promise<number> {
+    this.check('incr');
     return this.incrby(key, 1);
   }
 
   async incrby(key: string, by: number): Promise<number> {
-    this.check();
+    this.check('incrby');
     const entry = this.live(key);
     const next = Number(entry?.value ?? 0) + by;
     this.entries.set(key, { ...entry, value: String(next) });
@@ -95,11 +102,12 @@ export class FakeRedis implements RedisCommands {
   }
 
   async decrby(key: string, by: number): Promise<number> {
+    this.check('decrby');
     return this.incrby(key, -by);
   }
 
   async expire(key: string, seconds: number, option?: ExpireOption): Promise<0 | 1> {
-    this.check();
+    this.check('expire');
     const entry = this.live(key);
     if (entry === undefined) return 0;
     const next = this.now() + seconds * MS_PER_SECOND;
@@ -115,7 +123,7 @@ export class FakeRedis implements RedisCommands {
   }
 
   async ttl(key: string): Promise<number> {
-    this.check();
+    this.check('ttl');
     const entry = this.live(key);
     if (entry === undefined) return NO_KEY;
     if (entry.expiresAt === undefined) return NO_EXPIRY;
@@ -123,7 +131,7 @@ export class FakeRedis implements RedisCommands {
   }
 
   async hincrby(key: string, field: string, by: number): Promise<number> {
-    this.check();
+    this.check('hincrby');
     const hash = this.hash(key);
     const next = Number(hash.get(field) ?? 0) + by;
     hash.set(field, String(next));
@@ -131,7 +139,7 @@ export class FakeRedis implements RedisCommands {
   }
 
   async hset(key: string, fields: Record<string, unknown>): Promise<number> {
-    this.check();
+    this.check('hset');
     const hash = this.hash(key);
     const added = Object.keys(fields).filter((field) => !hash.has(field)).length;
     for (const [field, value] of Object.entries(fields)) hash.set(field, serialize(value));
@@ -139,14 +147,14 @@ export class FakeRedis implements RedisCommands {
   }
 
   async hgetall(key: string): Promise<Record<string, unknown> | null> {
-    this.check();
+    this.check('hgetall');
     const value = this.live(key)?.value;
     if (!(value instanceof Map) || value.size === 0) return null;
     return Object.fromEntries([...value].map(([field, raw]) => [field, deserialize(raw)]));
   }
 
   async sadd(key: string, member: unknown, ...members: unknown[]): Promise<number> {
-    this.check();
+    this.check('sadd');
     const set = this.members(key);
     const fresh = [member, ...members].map(serialize).filter((value) => !set.has(value));
     for (const value of fresh) set.add(value);
@@ -154,20 +162,21 @@ export class FakeRedis implements RedisCommands {
   }
 
   async srem(key: string, ...members: unknown[]): Promise<number> {
-    this.check();
+    this.check('srem');
     const value = this.live(key)?.value;
     if (!(value instanceof Set)) return 0;
     return members.map(serialize).filter((member) => value.delete(member)).length;
   }
 
   async smembers(key: string): Promise<unknown[]> {
-    this.check();
+    this.check('smembers');
     const value = this.live(key)?.value;
     return value instanceof Set ? [...value].map(deserialize) : [];
   }
 
-  private check(): void {
-    if (this.fault !== undefined) throw this.fault;
+  private check(command: string): void {
+    const fault = this.fault ?? this.commandFaults.get(command);
+    if (fault !== undefined) throw fault;
   }
 
   private live(key: string): Entry | undefined {

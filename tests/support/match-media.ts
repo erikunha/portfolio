@@ -34,11 +34,13 @@ export function installMatchMedia(initial: Initial = false): MatchMediaStub {
     return set;
   };
 
+  const lists = new Map<string, Array<{ onchange: ChangeListener | null }>>();
+
   const matchMedia = vi.fn((query: string) => {
     asked.push(query);
     const list = {
       media: query,
-      onchange: null,
+      onchange: null as ChangeListener | null,
       get matches() {
         return current(query);
       },
@@ -52,6 +54,7 @@ export function installMatchMedia(initial: Initial = false): MatchMediaStub {
       removeListener: (cb: ChangeListener) => setFor(query).delete(cb),
       dispatchEvent: () => false,
     };
+    lists.set(query, [...(lists.get(query) ?? []), list]);
     return list as unknown as MediaQueryList;
   });
 
@@ -64,6 +67,7 @@ export function installMatchMedia(initial: Initial = false): MatchMediaStub {
     emit: (query, matches) => {
       state.set(query, matches);
       const event = { matches, media: query } as MediaQueryListEvent;
+      for (const list of lists.get(query) ?? []) list.onchange?.(event);
       for (const cb of [...setFor(query)]) cb(event);
     },
   };
