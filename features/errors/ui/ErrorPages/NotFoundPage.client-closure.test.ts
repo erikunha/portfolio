@@ -7,9 +7,9 @@ const NOT_FOUND_ENTRIES = [
   'app/(pt)/pt/[...missing]/not-found.tsx',
 ];
 const SERVER_ERROR_MODULES = [
-  'components/ErrorPages/ErrorPages.client.tsx',
-  'components/ErrorPages/RouteErrorPage.client.tsx',
-  'components/ErrorPages/GlobalErrorBody.client.tsx',
+  'features/errors/ui/ErrorPages/ErrorPages.client.tsx',
+  'features/errors/ui/ErrorPages/RouteErrorPage.client.tsx',
+  'features/errors/ui/ErrorPages/GlobalErrorBody.client.tsx',
   'lib/hooks/use-copy-feedback.client.ts',
 ];
 const RESOLVE_SUFFIXES = ['', '.ts', '.tsx', '/index.ts', '/index.tsx'];
@@ -18,7 +18,7 @@ const VALUE_IMPORT =
   /(?:^|\n)\s*(?:import|export)\s+(?!type\b)([^'"\n;]*?)\s*from\s*['"]([^'"]+)['"]/g;
 const TYPE_ONLY_CLAUSE = /^\{\s*(?:type\s+[^,}]+,?\s*)+\}$/;
 const CHAIN_SEPARATOR = ' -> ';
-const NOT_FOUND_ROOT = 'components/ErrorPages/NotFoundPage.tsx';
+const NOT_FOUND_ROOT = 'features/errors/ui/ErrorPages/NotFoundPage.tsx';
 
 function resolveLocal(specifier: string, from: string): string | null {
   let base: string;

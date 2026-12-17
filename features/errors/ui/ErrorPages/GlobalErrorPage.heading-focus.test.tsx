@@ -1,10 +1,10 @@
 import { render, screen, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { GlobalErrorPage } from '@/components/ErrorPages/GlobalErrorPage.client';
 import { serverErrorContent } from '@/content/server-error-detail';
 import { SITE_LOCALE } from '@/content/site-locale';
+import { GlobalErrorPage } from '@/features/errors/ui/ErrorPages/GlobalErrorPage.client';
 
-vi.mock('@/components/ErrorPages/GlobalErrorBody.client', () => {
+vi.mock('@/features/errors/ui/ErrorPages/GlobalErrorBody.client', () => {
   throw new Error('ChunkLoadError');
 });
 

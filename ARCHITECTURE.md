@@ -234,7 +234,7 @@ components/client/LazyIsland/         # ErrorBoundary around Suspense for every 
 components/AppShell/                   # shell chrome slots and shared section navigation
 components/responsive/                 # app chrome: Module, SectionNavigation, topbar, status bar, dock, MatrixRain, CRTOverlay
 components/ErrorBoundary/              # client error boundary
-components/ErrorPages/                 # 404 and 500 bodies inside SiteShell
+features/errors/ui/ErrorPages/         # 404 and 500 bodies inside SiteShell
 design-system/index.ts                  # public barrel of the primitives
 design-system/components/               # primitives, each with its own CSS
 content/                              # typed copy and data, Zod-validated at build
