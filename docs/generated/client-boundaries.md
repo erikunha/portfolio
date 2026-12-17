@@ -7,8 +7,8 @@ Client files: 76
 | Top-level directory | Files |
 | --- | --- |
 | `app` | 5 |
-| `components` | 36 |
-| `features` | 24 |
+| `components` | 29 |
+| `features` | 31 |
 | `lib` | 11 |
 
 ## Files
@@ -20,13 +20,6 @@ Client files: 76
 - `app/global-error.tsx`
 - `components/AppShell/AppShell.client.tsx`
 - `components/ErrorBoundary/ErrorBoundary.client.tsx`
-- `components/ErrorPages/ErrorHeading.client.tsx`
-- `components/ErrorPages/ErrorPages.client.tsx`
-- `components/ErrorPages/GlobalErrorBody.client.tsx`
-- `components/ErrorPages/GlobalErrorPage.client.tsx`
-- `components/ErrorPages/RequestedPathCmdLine.client.tsx`
-- `components/ErrorPages/RouteError.client.tsx`
-- `components/ErrorPages/RouteErrorPage.client.tsx`
 - `components/client/DawMixer/FaderIsland/FaderDbIsland.client.tsx`
 - `components/client/DawMixer/FaderIsland/FaderIsland.client.tsx`
 - `components/client/DawMixer/KnobIsland/KnobIsland.client.tsx`
@@ -74,6 +67,13 @@ Client files: 76
 - `features/contact/ui/ContactTimezone/ContactTimezoneLazy.client.tsx`
 - `features/contact/ui/ContactTimezone/ProposeSlot.client.tsx`
 - `features/contact/ui/ContactTimezone/useClock.client.ts`
+- `features/errors/ui/ErrorPages/ErrorHeading.client.tsx`
+- `features/errors/ui/ErrorPages/ErrorPages.client.tsx`
+- `features/errors/ui/ErrorPages/GlobalErrorBody.client.tsx`
+- `features/errors/ui/ErrorPages/GlobalErrorPage.client.tsx`
+- `features/errors/ui/ErrorPages/RequestedPathCmdLine.client.tsx`
+- `features/errors/ui/ErrorPages/RouteError.client.tsx`
+- `features/errors/ui/ErrorPages/RouteErrorPage.client.tsx`
 - `features/links/ui/client/CopyLinkButton.client.tsx`
 - `features/links/ui/client/NavProgress.client.tsx`
 - `features/links/ui/client/SubscribeCta.client.tsx`
