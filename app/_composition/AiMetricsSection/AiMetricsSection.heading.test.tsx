@@ -92,7 +92,7 @@ it('keeps the ASK heading stable when a result becomes stale', async () => {
       expect(link).toHaveAccessibleName(linkName);
       expect(link).toHaveAttribute(
         'href',
-        'https://github.com/erikunha/portfolio/blob/main/scripts/eval/ask-eval.ts',
+        'https://github.com/erikunha/portfolio/blob/main/evals/ask/runner.ts',
       );
       expect(link).toHaveAttribute('target', '_blank');
       expect(heading).toHaveAccessibleName(
