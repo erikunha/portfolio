@@ -137,4 +137,4 @@ The contact flow, its retry and its failure modes are in `ARCHITECTURE.md` secti
 | `content/schemas.ts`                      | Barrel over the per-domain `*.schema.ts` files and `schema-primitives.ts`; consumers import from it                          |
 | `content/site-locale.ts`                  | Locale codes, `<html lang>` values, localized paths and the hreflang alternates every page and the sitemap derive from       |
 | `content/section-registry.ts`             | The nine home navigation destinations in one keyed table (`SECTIONS`): ids, labels, icons and order derive from it           |
-| `components/responsive/Module/Module.tsx` | RSC wrapper for terminal modules; Hero, About, Career and Footer render separately                                           |
+| `components/Module/Module.tsx` | RSC wrapper for terminal modules; Hero, About, Career and Footer render separately                                           |

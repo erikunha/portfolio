@@ -1,5 +1,5 @@
 import { IconHottestTakes } from '@/components/Icons';
-import { Module } from '@/components/responsive/Module';
+import { Module } from '@/components/Module';
 import { homeTakes, hottestTakesConfig } from '@/content/hottest-takes';
 import { SECTION_LABELS } from '@/content/section-labels';
 import type { SiteLocale } from '@/content/site-locale';

@@ -1,6 +1,6 @@
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
-import { DEFERRED_SECTION_COUNT } from '@/components/responsive/Module/module.constants';
+import { DEFERRED_SECTION_COUNT } from '@/components/Module/module.constants';
 import { SITE_LOCALE } from '@/content/site-locale';
 import { readComponentsCss } from './helpers/components-css';
 
@@ -20,7 +20,7 @@ const PAGE_GRAPH_IMPORT_TIMEOUT_MS = 30_000;
 
 describe('content-visibility deferral', () => {
   it('Module renders data-cv-defer attribute only when defer is set', async () => {
-    const { Module } = await import('@/components/responsive/Module');
+    const { Module } = await import('@/components/Module');
     const deferredEl = Module({
       id: 'test-deferred',
       header: 'T',

@@ -26,7 +26,7 @@ describe('skip-to-content link', () => {
   });
 
   async function renderAppShell(): Promise<HTMLElement> {
-    const { AppShell } = await import('@/components/AppShell');
+    const { AppShell } = await import('@/features/chrome/ui/AppShell');
     mounted = await mountClient(
       createElement(AppShell, {
         chrome: siteNavChrome(SITE_LOCALE.en),
@@ -57,7 +57,7 @@ describe('skip-to-content link', () => {
   });
 
   it("AppShell's skip link href resolves to PageMain's rendered id (skip-link contract)", async () => {
-    const { AppShell } = await import('@/components/AppShell');
+    const { AppShell } = await import('@/features/chrome/ui/AppShell');
     const { PageMain } = await import('@/components/PageMain');
     mounted = await mountClient(
       createElement(AppShell, {

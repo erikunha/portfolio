@@ -1,4 +1,4 @@
-import { DEFERRED_SECTION_COUNT } from '@/components/responsive/Module/module.constants';
+import { DEFERRED_SECTION_COUNT } from '@/components/Module/module.constants';
 import { waitForHydration } from './_helpers/hydration';
 import { withContext } from './_helpers/manual-context';
 import { installMockBackend } from './_helpers/mock-backend';

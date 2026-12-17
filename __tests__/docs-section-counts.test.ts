@@ -1,8 +1,8 @@
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
+import { DEFERRED_SECTION_COUNT } from '@/components/Module/module.constants';
 import { PageMain } from '@/components/PageMain';
-import { DEFERRED_SECTION_COUNT } from '@/components/responsive/Module/module.constants';
 import { SITE_LOCALE } from '@/content/site-locale';
 
 const REPO_ROOT = path.resolve(__dirname, '..');

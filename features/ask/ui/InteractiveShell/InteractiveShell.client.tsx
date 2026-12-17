@@ -9,7 +9,7 @@ import {
   useRef,
   useState,
 } from 'react';
-import { TerminalChromeBar } from '@/components/client/TerminalChromeBar';
+import { TerminalChromeBar } from '@/components/TerminalChromeBar';
 import type { TerminalChrome } from '@/content/schemas';
 import { SHELL_RESPONSE_LANG } from '@/content/shell-commands';
 import {

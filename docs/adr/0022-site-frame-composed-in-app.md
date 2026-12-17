@@ -30,6 +30,6 @@ Log: [2026-12-17 site frame composed in app](../decisions/2026-12.md#2026-12-17-
 ## Enforced by
 
 - `__tests__/site-shell.test.tsx`: every route module and composition root opens with `SiteShell` and names its route.
-- `components/AppShell/AppShell.test.tsx`: a throwing overlay leaves the page content.
+- `features/chrome/ui/AppShell/AppShell.test.tsx`: a throwing overlay leaves the page content.
 - `pnpm boundaries:report` through `pnpm check:ratchet`: zero kernel-up and cross-feature edges.
 - `pnpm gates:flight-payload` and `pnpm route-js-check`.
