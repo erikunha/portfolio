@@ -6,9 +6,9 @@ Client files: 76
 
 | Top-level directory | Files |
 | --- | --- |
-| `app` | 5 |
+| `app` | 7 |
 | `components` | 28 |
-| `features` | 34 |
+| `features` | 32 |
 | `lib` | 9 |
 
 ## Files
@@ -17,6 +17,8 @@ Client files: 76
 - `app/(en)/design-system/_components/Sidebar.client.tsx`
 - `app/(en)/error.tsx`
 - `app/(pt)/error.tsx`
+- `app/_composition/RouteError.client.tsx`
+- `app/_composition/RouteErrorPage.client.tsx`
 - `app/global-error.tsx`
 - `components/AppShell/AppShell.client.tsx`
 - `components/ErrorBoundary/ErrorBoundary.client.tsx`
@@ -71,8 +73,6 @@ Client files: 76
 - `features/errors/ui/ErrorPages/GlobalErrorBody.client.tsx`
 - `features/errors/ui/ErrorPages/GlobalErrorPage.client.tsx`
 - `features/errors/ui/ErrorPages/RequestedPathCmdLine.client.tsx`
-- `features/errors/ui/ErrorPages/RouteError.client.tsx`
-- `features/errors/ui/ErrorPages/RouteErrorPage.client.tsx`
 - `features/links/ui/client/CopyLinkButton.client.tsx`
 - `features/links/ui/client/NavProgress.client.tsx`
 - `features/links/ui/client/SubscribeCta.client.tsx`

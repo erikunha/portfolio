@@ -98,7 +98,7 @@ Career contains certification, education and community tag groups.
 Measured contains independent ASK, desktop PSI and mobile PSI reads.
 These nested groups do not become separate navigation destinations.
 
-Every page renders through `SiteShell`, which builds `AppShell` (see `ARCHITECTURE.md` section 3). A pre-paint inline script sets `body[data-motion]` from `localStorage('erik.motion')`; anything but `off` means on, whatever the operating system asks.
+Every page renders through `SiteShell` (composed in `app/_composition` and wrapped by each route), which builds `AppShell` (see `ARCHITECTURE.md` section 3). A pre-paint inline script sets `body[data-motion]` from `localStorage('erik.motion')`; anything but `off` means on, whatever the operating system asks.
 
 ## The rendering pipeline (RSC + PPR)
 

@@ -32,7 +32,7 @@ The naming gate scans `app`, `components` and `lib`; `/client/` is an explicit d
 ### Page frames
 
 Two root layouts exist and neither shares a parent: `app/(en)/layout.tsx` and `app/(pt)/layout.tsx` both render `RootShell` for their locale and set `<html lang>` (`en-US` or `pt-BR`).
-Every page frame except the global error page wraps its content in `SiteShell`, which supplies `AppShell` (the chrome) for that locale and route; the design-system layout also passes its section list to the drawer through `drawerExtra`.
+Every route except the global error page wraps its content in `SiteShell` (in `app/_composition`; feature pages render content only), which supplies `AppShell` (the chrome) for that locale and route; the design-system layout also passes its section list to the drawer through `drawerExtra`.
 
 | Route group | Routes | Frame |
 | --- | --- | --- |
