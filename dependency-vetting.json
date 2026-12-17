@@ -136,7 +136,7 @@
     "license": "MIT"
   },
   "ai": {
-    "purpose": "AI SDK streamText for the /api/ask route (lib/ask/stream.ts)",
+    "purpose": "AI SDK streamText for the /api/ask route (features/ask/server/stream.ts)",
     "license": "Apache-2.0"
   },
   "clsx": {
