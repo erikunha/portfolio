@@ -8,7 +8,7 @@ vi.mock('@/content/seo', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@/content/seo')>()),
   personSchema: { name: HOSTILE_NAME },
 }));
-vi.mock('@/components/client/GlobalMotion', () => ({ GlobalMotion: () => null }));
+vi.mock('@/features/motion/ui/GlobalMotion', () => ({ GlobalMotion: () => null }));
 vi.mock('@/components/NoscriptBar', () => ({ NoscriptBar: () => null }));
 
 describe('root layout person JSON-LD', () => {

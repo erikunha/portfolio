@@ -139,10 +139,10 @@ describe('GlobalMotion: Matrix Rain settings per viewport', () => {
       return max ? viewportWidth <= Number(max[1]) : false;
     });
     queried = stub.queries;
-    vi.doMock('@/components/responsive/MatrixRain', () => ({
+    vi.doMock('@/features/motion/ui/MatrixRain', () => ({
       MatrixRainLazy: MatrixRainStub,
     }));
-    vi.doMock('@/components/client/TypeReveal', () => ({ TypeReveal: NullStub }));
+    vi.doMock('@/features/motion/ui/TypeReveal', () => ({ TypeReveal: NullStub }));
     vi.doMock('@/components/ErrorBoundary', () => ({
       ErrorBoundary: PassThroughStub,
     }));
@@ -158,7 +158,7 @@ describe('GlobalMotion: Matrix Rain settings per viewport', () => {
   it('uses the mobile rain size and speed below 768px', async () => {
     viewportWidth = 767;
     const { flushMicrotasks } = await import('./helpers/render');
-    const { GlobalMotion } = await import('@/components/client/GlobalMotion/GlobalMotion.client');
+    const { GlobalMotion } = await import('@/features/motion/ui/GlobalMotion/GlobalMotion.client');
     mounted = await mountClient(createElement(GlobalMotion, null));
     await flushMicrotasks();
     const matrixEl = mounted.container.querySelector('[data-font-size]');
@@ -170,7 +170,7 @@ describe('GlobalMotion: Matrix Rain settings per viewport', () => {
   it('uses the desktop rain size and speed from 768px', async () => {
     viewportWidth = 768;
     const { flushMicrotasks } = await import('./helpers/render');
-    const { GlobalMotion } = await import('@/components/client/GlobalMotion/GlobalMotion.client');
+    const { GlobalMotion } = await import('@/features/motion/ui/GlobalMotion/GlobalMotion.client');
     mounted = await mountClient(createElement(GlobalMotion, null));
     await flushMicrotasks();
     const matrixEl = mounted.container.querySelector('[data-font-size]');

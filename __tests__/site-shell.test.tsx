@@ -4,10 +4,10 @@ import { describe, expect, it, vi } from 'vitest';
 vi.mock('next/navigation', () => ({ usePathname: () => '/' }));
 
 import { SiteShell } from '@/app/_composition/SiteShell';
-import { CRTOverlay } from '@/components/responsive/CRTOverlay';
 import { NAVIGATION, siteNavChrome } from '@/content/navigation';
 import { SITE_LOCALE, type SiteLocale } from '@/content/site-locale';
 import { AppShell } from '@/features/chrome/ui/AppShell';
+import { CRTOverlay } from '@/features/motion/ui/CRTOverlay';
 
 const PAGE_TREE_TIMEOUT_MS = 30_000;
 

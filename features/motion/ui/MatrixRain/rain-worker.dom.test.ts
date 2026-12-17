@@ -1,8 +1,8 @@
 import { act, createElement } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { clearRainTheme, declareRainTheme } from '@/__tests__/helpers/rain-theme';
 import { type MountedClient, mountClient } from '@/__tests__/helpers/render';
-import { CRT_BASE_TICK_MS } from '@/lib/motion/crt-effect-stepper';
+import { clearRainTheme, declareRainTheme } from '@/features/motion/testing/rain-theme';
+import { CRT_BASE_TICK_MS } from '@/features/motion/ui/CRTOverlay/crt-effect-stepper';
 import { MOTION_CHANGE_EVENT } from '@/lib/motion/motion-change';
 import { fakeWorkerClass } from '@/tests/support/worker';
 import type { RainWorkerMessage } from './rain-draw';
@@ -287,7 +287,7 @@ describe('MatrixRain on the worker path', () => {
 
   it('forwards the frame governor multiplier to the worker', async () => {
     enableWorkerSupport(makeOffscreen(makeRecordingCtx()));
-    const { acquireFrameGovernor } = await import('@/lib/motion/frame-governor');
+    const { acquireFrameGovernor } = await import('@/features/motion/ui/CRTOverlay/frame-governor');
     const release = acquireFrameGovernor();
     await mountRain();
     const worker = FakeWorker.instances[0];

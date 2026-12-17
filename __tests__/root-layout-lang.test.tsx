@@ -3,7 +3,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { SITE_HTML_LANG, SITE_LOCALE, type SiteLocale } from '@/content/site-locale';
 
 vi.mock('next/font/local', () => ({ default: () => ({ variable: 'font-var' }) }));
-vi.mock('@/components/client/GlobalMotion', () => ({ GlobalMotion: () => null }));
+vi.mock('@/features/motion/ui/GlobalMotion', () => ({ GlobalMotion: () => null }));
 vi.mock('@/components/NoscriptBar', () => ({
   NoscriptBar: ({ locale }: { locale: string }) => <i data-noscript-locale={locale} />,
 }));

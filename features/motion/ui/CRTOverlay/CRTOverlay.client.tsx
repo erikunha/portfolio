@@ -10,7 +10,7 @@ export function CRTOverlay() {
   useEffect(() => {
     let release: (() => void) | undefined;
     let unmounted = false;
-    import('@/lib/motion/frame-governor')
+    import('@/features/motion/ui/CRTOverlay/frame-governor')
       .then(({ acquireFrameGovernor }) => {
         if (!unmounted) release = acquireFrameGovernor({ start: SYSFAIL_START, end: SYSFAIL_END });
       })

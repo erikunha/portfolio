@@ -1,7 +1,11 @@
 import { act, createElement } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { clearRainTheme, declareRainTheme, RAIN_TEST_HEAD } from '@/__tests__/helpers/rain-theme';
 import { type MountedClient, mountClient } from '@/__tests__/helpers/render';
+import {
+  clearRainTheme,
+  declareRainTheme,
+  RAIN_TEST_HEAD,
+} from '@/features/motion/testing/rain-theme';
 import { fakeWorkerClass } from '@/tests/support/worker';
 import type { RainWorkerMessage } from './rain-draw';
 

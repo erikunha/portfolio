@@ -1,12 +1,12 @@
 import { createElement } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { type MountedClient, mountClient } from '@/__tests__/helpers/render';
 import {
   clearRainTheme,
   declareRainTheme,
   RAIN_TEST_HEAD,
   RAIN_TEST_TAIL,
-} from '@/__tests__/helpers/rain-theme';
-import { type MountedClient, mountClient } from '@/__tests__/helpers/render';
+} from '@/features/motion/testing/rain-theme';
 
 const CANVAS_RECT = {
   width: 400,
@@ -71,7 +71,7 @@ describe('MatrixRain follows the frame governor', () => {
       return 1;
     });
     vi.stubGlobal('cancelIdleCallback', vi.fn());
-    vi.doMock('@/lib/motion/frame-governor-rate', () => ({
+    vi.doMock('@/features/motion/model/frame-governor-rate', () => ({
       getFrameGovernorTickMultiplier: () => multiplier,
     }));
     vi.spyOn(HTMLCanvasElement.prototype, 'getBoundingClientRect').mockReturnValue(CANVAS_RECT);

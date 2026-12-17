@@ -151,7 +151,7 @@ describe('applyAllowlist', () => {
 describe('findTokenFiles', () => {
   it('lists the non-test *-tokens.ts files under the source roots', () => {
     const files = findTokenFiles(process.cwd());
-    expect(files).toContain('components/responsive/MatrixRain/rain-tokens.ts');
+    expect(files).toContain('features/motion/ui/MatrixRain/rain-tokens.ts');
     expect(files.some((file) => file.endsWith('.test.ts'))).toBe(false);
     expect(files.some((file) => file.includes('node_modules'))).toBe(false);
   });

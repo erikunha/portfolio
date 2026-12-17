@@ -23,7 +23,7 @@ vi.mock('@vercel/speed-insights/next', () => ({
   },
 }));
 vi.mock('next/font/local', () => ({ default: () => ({ variable: 'font-var' }) }));
-vi.mock('@/components/client/GlobalMotion', () => ({ GlobalMotion: () => null }));
+vi.mock('@/features/motion/ui/GlobalMotion', () => ({ GlobalMotion: () => null }));
 vi.mock('@/features/measured/ui/VitalsReporter', () => ({ VitalsReporter: () => null }));
 vi.mock('@/components/NoscriptBar', () => ({ NoscriptBar: () => null }));
 

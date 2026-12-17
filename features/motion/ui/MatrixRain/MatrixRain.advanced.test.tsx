@@ -1,7 +1,7 @@
 import { act, createElement } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { clearRainTheme, declareRainTheme } from './helpers/rain-theme';
-import { type MountedClient, mountClient } from './helpers/render';
+import { type MountedClient, mountClient } from '@/__tests__/helpers/render';
+import { clearRainTheme, declareRainTheme } from '@/features/motion/testing/rain-theme';
 
 const CANVAS_RECT = {
   width: 400,
@@ -48,7 +48,7 @@ describe('MatrixRain: watchRef / IntersectionObserver path', () => {
   });
 
   it('observes the watchRef target and starts when intersecting', async () => {
-    const { MatrixRain } = await import('@/components/responsive/MatrixRain/MatrixRain.client');
+    const { MatrixRain } = await import('@/features/motion/ui/MatrixRain/MatrixRain.client');
 
     vi.spyOn(HTMLCanvasElement.prototype, 'getBoundingClientRect').mockReturnValue(CANVAS_RECT);
     vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue(
@@ -91,7 +91,7 @@ describe('MatrixRain: watchRef / IntersectionObserver path', () => {
   });
 
   it('disconnects IntersectionObserver on unmount', async () => {
-    const { MatrixRain } = await import('@/components/responsive/MatrixRain/MatrixRain.client');
+    const { MatrixRain } = await import('@/features/motion/ui/MatrixRain/MatrixRain.client');
 
     vi.spyOn(HTMLCanvasElement.prototype, 'getBoundingClientRect').mockReturnValue(CANVAS_RECT);
     vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue(
@@ -122,7 +122,7 @@ describe('MatrixRain: watchRef / IntersectionObserver path', () => {
   });
 
   it('falls back to immediate resume when watchRef.current is null (no target)', async () => {
-    const { MatrixRain } = await import('@/components/responsive/MatrixRain/MatrixRain.client');
+    const { MatrixRain } = await import('@/features/motion/ui/MatrixRain/MatrixRain.client');
 
     vi.spyOn(HTMLCanvasElement.prototype, 'getBoundingClientRect').mockReturnValue(CANVAS_RECT);
     vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue(
@@ -166,7 +166,7 @@ describe('MatrixRain: visibility change pause/resume', () => {
   });
 
   it('pauses the loop when document becomes hidden', async () => {
-    const { MatrixRain } = await import('@/components/responsive/MatrixRain/MatrixRain.client');
+    const { MatrixRain } = await import('@/features/motion/ui/MatrixRain/MatrixRain.client');
 
     vi.spyOn(HTMLCanvasElement.prototype, 'getBoundingClientRect').mockReturnValue(CANVAS_RECT);
     vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue(
@@ -184,7 +184,7 @@ describe('MatrixRain: visibility change pause/resume', () => {
   });
 
   it('resumes the loop when document becomes visible', async () => {
-    const { MatrixRain } = await import('@/components/responsive/MatrixRain/MatrixRain.client');
+    const { MatrixRain } = await import('@/features/motion/ui/MatrixRain/MatrixRain.client');
 
     vi.spyOn(HTMLCanvasElement.prototype, 'getBoundingClientRect').mockReturnValue(CANVAS_RECT);
     vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue(
@@ -233,7 +233,7 @@ describe('MatrixRain: sysfail:start / sysfail:end events', () => {
   });
 
   it('pauses canvas loop on sysfail:start event', async () => {
-    const { MatrixRain } = await import('@/components/responsive/MatrixRain/MatrixRain.client');
+    const { MatrixRain } = await import('@/features/motion/ui/MatrixRain/MatrixRain.client');
 
     vi.spyOn(HTMLCanvasElement.prototype, 'getBoundingClientRect').mockReturnValue(CANVAS_RECT);
     vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue(
@@ -248,7 +248,7 @@ describe('MatrixRain: sysfail:start / sysfail:end events', () => {
   });
 
   it('resumes canvas loop on sysfail:end event', async () => {
-    const { MatrixRain } = await import('@/components/responsive/MatrixRain/MatrixRain.client');
+    const { MatrixRain } = await import('@/features/motion/ui/MatrixRain/MatrixRain.client');
 
     vi.spyOn(HTMLCanvasElement.prototype, 'getBoundingClientRect').mockReturnValue(CANVAS_RECT);
     vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue(
@@ -265,7 +265,7 @@ describe('MatrixRain: sysfail:start / sysfail:end events', () => {
   });
 
   it('removes sysfail listeners on unmount', async () => {
-    const { MatrixRain } = await import('@/components/responsive/MatrixRain/MatrixRain.client');
+    const { MatrixRain } = await import('@/features/motion/ui/MatrixRain/MatrixRain.client');
 
     vi.spyOn(HTMLCanvasElement.prototype, 'getBoundingClientRect').mockReturnValue(CANVAS_RECT);
     vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue(
