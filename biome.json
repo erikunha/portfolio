@@ -179,6 +179,10 @@
         "lib/**/*.cts",
         "features/*/server/**/*.ts",
         "features/*/model/**/*.ts",
+        "features/*/wire/**/*.ts",
+        "features/ask/ui/conversation.client.ts",
+        "features/ask/ui/forget-request.client.ts",
+        "evals/**/*.ts",
         "!lib/env.ts",
         "!lib/env-build.ts",
         "!lib/**/*.test.ts",
@@ -186,7 +190,13 @@
         "!lib/**/*.test.mjs",
         "!lib/**/*.test.mts",
         "!lib/**/*.test.cts",
-        "!features/**/*.test.ts"
+        "!features/**/*.test.ts",
+        "!app/api/**/*.test.ts",
+        "!evals/**/*.test.ts",
+        "!evals/ask/runner.ts",
+        "!evals/ask/report.ts",
+        "!evals/ask/corpus.ts",
+        "!evals/ask/calibration-corpus.ts"
       ],
       "linter": {
         "rules": {
@@ -202,10 +212,19 @@
         "lib/**/*.tsx",
         "features/*/server/**/*.ts",
         "features/*/model/**/*.ts",
+        "features/*/wire/**/*.ts",
+        "features/ask/ui/conversation.client.ts",
+        "features/ask/ui/forget-request.client.ts",
+        "evals/**/*.ts",
         "!lib/rate-limit/rate-limit.ts",
         "!lib/**/*.test.ts",
         "!lib/**/*.test.tsx",
-        "!features/**/*.test.ts"
+        "!features/**/*.test.ts",
+        "!evals/**/*.test.ts",
+        "!evals/ask/runner.ts",
+        "!evals/ask/report.ts",
+        "!evals/ask/corpus.ts",
+        "!evals/ask/calibration-corpus.ts"
       ],
       "linter": {
         "rules": {
@@ -255,7 +274,16 @@
                     "message": "lib imports neither app nor components: the dependency points from the UI to lib."
                   },
                   {
-                    "group": ["@/lib/ask", "@/lib/ask/**", "@/lib/eval", "@/lib/eval/**"],
+                    "group": [
+                      "@/lib/ask",
+                      "@/lib/ask/**",
+                      "@/lib/eval",
+                      "@/lib/eval/**",
+                      "@/features/ask",
+                      "@/features/ask/**",
+                      "@/evals",
+                      "@/evals/**"
+                    ],
                     "message": "lib/rate-limit/rate-limit.ts stays independent of the ask and eval modules that depend on it."
                   },
                   {
