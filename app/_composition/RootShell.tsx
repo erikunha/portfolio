@@ -21,8 +21,8 @@ const COLOR_SCHEME = 'dark';
 
 const mono = localFont({
   src: [
-    { path: '../public/fonts/jetbrains-mono-400.woff2', weight: '400', style: 'normal' },
-    { path: '../public/fonts/jetbrains-mono-700.woff2', weight: '700', style: 'normal' },
+    { path: '../../public/fonts/jetbrains-mono-400.woff2', weight: '400', style: 'normal' },
+    { path: '../../public/fonts/jetbrains-mono-700.woff2', weight: '700', style: 'normal' },
   ],
   variable: '--font-mono-src',
   display: 'swap',
@@ -32,7 +32,7 @@ const mono = localFont({
 });
 
 const display = localFont({
-  src: [{ path: '../public/fonts/inter-900.woff2', weight: '900', style: 'normal' }],
+  src: [{ path: '../../public/fonts/inter-900.woff2', weight: '900', style: 'normal' }],
   variable: '--font-display-src',
   display: 'swap',
   preload: false,
