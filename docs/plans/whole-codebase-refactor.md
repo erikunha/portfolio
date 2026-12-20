@@ -1,6 +1,6 @@
 # Whole-codebase refactor
 
-The progress list for the milestone series that restructures tests, folders, CSS, gates, the ask feature, CI and docs. Each milestone is one sub-pull-request into the integration branch `refactor/whole-codebase`. This file is removed in M17.
+The progress list for the milestone series that restructures tests, folders, CSS, gates, the ask feature, CI and docs. Each independently verifiable batch goes through a pull request into `refactor/whole-codebase`. The owner reviews and merges the final pull request into `main` in M17. Keep this plan with the product so a fresh checkout includes the acceptance criteria.
 
 The decisions live in the records of [docs/adr](../adr/README.md). This file holds the order and the acceptance of the work, not the reasons.
 
@@ -14,10 +14,11 @@ The decisions live in the records of [docs/adr](../adr/README.md). This file hol
 | [0006](../adr/0006-function-limits-and-code-quality-rules.md) | Function limits and code-quality rules |
 | [0007](../adr/0007-quality-bar.md) | Quality bar |
 | [0008](../adr/0008-milestones-and-integration-branch.md) | Milestones and the integration branch |
+| [0023](../adr/0023-refactor-batches.md) | Independently verified batches |
 
 ## How a milestone is accepted
 
-Every milestone passes all of these, with the output in its pull request.
+The closing pull request links each batch and includes the combined results for these checks.
 
 - [ ] Every commit passes `pnpm typecheck`, `pnpm test --run` and `pnpm build`.
 - [ ] The no-behaviour-change checklist of 0008 shows no difference against the baseline, except the differences a behaviour or upgrade commit lists.
@@ -49,6 +50,21 @@ Every milestone passes all of these, with the output in its pull request.
 | M17 | Rules enforced, docs final, evidence compared, final pull request open | M6, M16 |
 
 M1, M2, M3 and M6 can run in parallel. After M5, M7 and M9 to M12 can run in parallel. M13, M14 and M15 can run in parallel after M8.
+
+## Execution queue
+
+M0 through M6 have landed on the integration branch. Check their acceptance boxes against the evidence before final sign-off. M7 is in progress. Start each batch from the verified integration tip. The integrator checks the diff, review, CI and Argos before merging. After a squash, compare the resulting tree with the reviewed tree before releasing the checkout.
+
+Resolve outstanding work in order. Each repair has its own pull request. Preserve the current page and navigation contracts outside the cases described here.
+
+| ID | State and owner | Next check | Acceptance |
+| --- | --- | --- | --- |
+| Q0 | Open, CI maintainer | Reproduce the missing `sleeper` PID file under load in `scripts/__tests__/ci-full-run.test.ts`. Check whether the deadline expires before the child writes its PID. | The timeout test proves the stage times out and its child exits. Exercise delayed startup and run the full coverage suite without relaxing the production deadline. |
+| Q1 | Open, browser test maintainer | In `tests/e2e/contracts/streamed-settle.spec.ts`, release the first streamed boundary and hold the last one. | Navigation waits until the last swap. When that swap never runs, the assertion identifies the pending boundary. Run the M9 browser checks. |
+| Q2 | Open, runtime maintainer | In `lib/errors/chunk-load-recovery.client.ts`, reproduce a contact script load failure while offline. | The loaded document survives and the reload timestamp is untouched. After reconnection a fresh failure can reload once per ten minutes. Verify storage and reload calls in Vitest and the visible page in all four browser profiles. |
+| M7 | In progress, test maintainer | Resume P1 below after Q0, Q1 and Q2. | Meet every M7 criterion before starting M8. |
+
+For each repair, reproduce the failure on the integration tip and keep the failing case as a regression test. Run `pnpm ci:full --linux` for browser changes. Revert the individual squash to roll back a repair. After M7, follow the milestone map in numerical order and check dependencies before starting each row. The owner decides on paid runs and publication.
 
 ## M0. Baseline and decisions
 
@@ -155,6 +171,22 @@ Outcome: tests fail for useful reasons and survive refactors. This comes before 
 - [ ] Test titles are the same set where files were split. One seeded break per component folder fails a migrated test.
 - [ ] Mutation score per module is at least the M0 score.
 - [ ] Quality bar and no-behaviour-change checklist pass.
+
+### M7 work order
+
+Run `pnpm check:unit-counts` to measure the checkout. Compare the result with [the committed ceilings](../../scripts/gates/ratchet.json) using `pnpm check:ratchet`. Lower each ceiling with the batch that reduces it.
+
+| Part | Scope and next proof |
+| --- | --- |
+| P0 | Shared test helpers and counters are integrated. Exercise the shared Redis fake against the real Redis contract when adding a command. |
+| P1 | Finish Ask server tests for aborts, timeouts, preflight, settlement and logging. Drive the real SDK and assert the reservation balance after each outcome. |
+| P2, P3 | Finish platform and security tests with shared storage and request helpers. Verify expiry, error handling and redaction. Keep shared factory checks while consumers still mock budget or rate limits. |
+| P4 | Exercise contact submission, deduplication and outbox retries with the shared fake. Assert delivery count and persisted state. |
+| P5 | Inject the clock into evaluation retries. Exercise backoff and exhaustion without sleeping or calling a paid provider. |
+| P6, P7, P8, P9 | Cover Ask UI, chrome and motion, home, then links, reading and design-system examples. Use shared browser fakes and role queries. Drive real user interactions and explain any remaining structural query. |
+| P10 | Check stream parsing across byte splits, cost and budget arithmetic, redaction and Unicode folding. Pin the seed and retain a failing counterexample for each deliberately broken invariant in a scratch checkout. |
+| PY | After P1 through P9, remove module resets in isolation. Diagnose each failure before changing production state handling. Report the remaining file count and keep it from growing. |
+| PZ | After PY and P10, compare test titles and mutation scores to the baseline. Update the test rules in `STANDARDS.md` and `ARCHITECTURE.md`. Run `pnpm ci:full --linux` and record missing evidence separately. |
 
 ## M8. Clean production code
 
@@ -267,7 +299,7 @@ Outcome: the rules are Biome errors, the docs describe the new repo, and the fin
 - [ ] The boundary rules are Biome rules at error with the count at zero.
 - [ ] The function limits are at error with no suppression.
 - [ ] `AGENTS.md`, `STANDARDS.md`, `ARCHITECTURE.md`, the merged docs and the lessons file describe the new repo.
-- [ ] The temporary snapshots and this file are removed. `pnpm changelog:sync` has run.
+- [ ] Remove temporary snapshots. Keep the plan, acceptance evidence links and any open items in the final pull request. `pnpm changelog:sync` has run.
 - [ ] The final no-behaviour-change compare, the mutation compare, `pnpm ask:eval` and `pnpm ci:full --linux` have output attached.
 - [ ] Every target below is met, or the miss is explained.
 - [ ] A review against `REVIEW.md` has zero open blocking findings.

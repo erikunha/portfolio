@@ -12,7 +12,7 @@ Small product and copy decisions stay as one bullet in the month file of `docs/d
 | [0005](./0005-gate-manifest.md) | Every gate is registered once in a manifest, with a seeded violation | Accepted |
 | [0006](./0006-function-limits-and-code-quality-rules.md) | Functions are small, modules are deep, and a style rule exists only when a tool holds it | Accepted |
 | [0007](./0007-quality-bar.md) | Quality decides when quality and delivery speed conflict | Accepted |
-| [0008](./0008-milestones-and-integration-branch.md) | The refactor ships as ordered milestones on an integration branch | Accepted |
+| [0008](./0008-milestones-and-integration-branch.md) | The refactor ships as ordered milestones on an integration branch | Superseded in part by [0023](./0023-refactor-batches.md) |
 | [0009](./0009-decision-log-layout.md) | The decision log is monthly archives and one generated index | Accepted |
 | [0010](./0010-stack-lock.md) | The stack is locked | Accepted |
 | [0011](./0011-hosting-and-services.md) | Hosting and third-party services are Vercel, Upstash, Resend and the AI Gateway | Accepted |
@@ -27,3 +27,4 @@ Small product and copy decisions stay as one bullet in the month file of `docs/d
 | [0020](./0020-dependency-intake.md) | A new dependency version waits seven days, and overrides must resolve | Accepted |
 | [0021](./0021-source-and-repository-hygiene.md) | Source is bare, and the repository tracks only what it uses | Accepted |
 | [0022](./0022-site-frame-composed-in-app.md) | The site frame is composed in app, and features export shell-less pages | Accepted |
+| [0023](./0023-refactor-batches.md) | A milestone can span independently verified pull requests | Accepted |
