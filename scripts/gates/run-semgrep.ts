@@ -2,7 +2,7 @@ import { spawnSync } from 'node:child_process';
 import { isMain } from '../lib/is-main.ts';
 import { configArgs, SCAN_PATHS, semgrepBin } from '../lib/semgrep.ts';
 
-const SEMGREP_INSTALL_HINT = 'pip install semgrep==1.189.0';
+const SEMGREP_INSTALL_HINT = 'pip install semgrep==1.190.0';
 const TAG = '[run-semgrep]';
 const EXIT_INFRA = 2;
 
