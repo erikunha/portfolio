@@ -1,4 +1,4 @@
-import { settleFrames } from '@/tests/e2e/_helpers/geometry';
+import { stripVTControlCharacters } from 'node:util';
 import { gotoHydrated, MENU_TRIGGER } from '@/tests/e2e/_helpers/hydration';
 import { drainRoutes } from '@/tests/e2e/_helpers/routes';
 import {
@@ -8,48 +8,116 @@ import {
 } from '@/tests/e2e/_helpers/streamed';
 import { type BrowserContext, expect, type Page, test } from '@/tests/e2e/_helpers/test';
 
-const BOUNDARY_SWAP = /\$RC\(("B:[^)]*)\)/g;
-const HELD_SWAP = '(window.__heldSwaps=window.__heldSwaps||[]).push(()=>$RC($1))';
-const HELD_FRAMES = 30;
+const BOUNDARY_SWAP = /\$RC\("(B:[^"]+)"([^)]*)\)/g;
+const STREAM_ASSERTION =
+  /the streamed boundaries must swap in before the page is measured:[\s\S]*^Expected: 0$[\s\S]*^Received: 1$/m;
+
+type HeldSwapWindow = {
+  __heldSwaps: Array<() => void>;
+  __swapsReleased: boolean;
+  __registerLateSwap?: () => void;
+};
 
 test.describe('settling the streamed boundaries', { tag: '@cross-browser' }, () => {
-  test.beforeEach(async ({ context }) => {
-    await context.route('**/*', async (route) => {
-      if (route.request().resourceType() !== 'document') {
-        await route.continue();
-        return;
-      }
-      const response = await route.fetch();
-      const body = (await response.text()).replace(BOUNDARY_SWAP, HELD_SWAP);
-      await route.fulfill({ response, body });
-    });
-  });
-
   test.afterEach(({ context }) => drainRoutes(context));
 
-  test('gotoSettled stays pending until every held boundary swaps in', async ({ page }) => {
+  test('gotoSettled stays pending until every held boundary swaps in', async ({
+    context,
+    page,
+  }) => {
+    await context.route(
+      (url) => url.pathname.startsWith(SCRIPT_CHUNK_PATH) && url.pathname.endsWith('.js'),
+      (route) => route.abort(),
+    );
+    let boundaryIds: string[] = [];
+    await context.route('/', async (route) => {
+      const response = await route.fetch();
+      const html = await response.text();
+      boundaryIds = Array.from(html.matchAll(BOUNDARY_SWAP), ([, id]) => id).filter(
+        (id) => id !== undefined,
+      );
+      const lastId = boundaryIds.at(-1);
+      const body = html.replace(BOUNDARY_SWAP, (_, id: string, rest: string) => {
+        const swap = `$RC(${JSON.stringify(id)}${rest})`;
+        const register = `window.__swapsReleased?${swap}:(window.__heldSwaps=window.__heldSwaps||[]).push(()=>${swap})`;
+        return id === lastId ? `window.__registerLateSwap=()=>${register}` : register;
+      });
+      await route.fulfill({ response, body });
+    });
+
     let settled = false;
     const navigation = gotoSettled(page, '/').then(() => {
       settled = true;
     });
+    void navigation.catch(() => undefined);
 
     await expect(
       page.locator(PENDING_STREAMED),
       'the held swap must leave a fallback in the DOM, or this test proves nothing',
     ).not.toHaveCount(0);
-    await settleFrames(page, HELD_FRAMES);
+    expect(boundaryIds.length, 'the real response must have early and late swaps').toBeGreaterThan(
+      1,
+    );
+    const boundaries = page.locator(
+      boundaryIds.map((id) => `template[id=${JSON.stringify(id)}]`).join(', '),
+    );
+    await expect(boundaries).toHaveCount(boundaryIds.length);
+    await expect
+      .poll(() =>
+        page.evaluate(() => {
+          const fixture = window as unknown as HeldSwapWindow;
+          return fixture.__registerLateSwap ? fixture.__heldSwaps.length : 0;
+        }),
+      )
+      .toBe(boundaryIds.length - 1);
     expect(settled, 'gotoSettled returned while a fallback was still in the DOM').toBe(false);
 
     await page.evaluate(() => {
-      for (const swap of (window as unknown as { __heldSwaps: Array<() => void> }).__heldSwaps) {
-        swap();
-      }
+      const fixture = window as unknown as HeldSwapWindow;
+      fixture.__swapsReleased = true;
+      for (const swap of fixture.__heldSwaps.splice(0)) swap();
     });
+    await expect(boundaries).toHaveCount(1);
+    await expect(page.locator(`template[id=${JSON.stringify(boundaryIds.at(-1))}]`)).toHaveCount(1);
+    expect(settled, 'gotoSettled returned before the last held swap').toBe(false);
+
+    await page.evaluate(() => (window as unknown as HeldSwapWindow).__registerLateSwap?.());
+    await expect(boundaries, 'a swap registered after release must still run').toHaveCount(0);
     await navigation;
 
     expect(settled).toBe(true);
     await expect(page.locator(PENDING_STREAMED)).toHaveCount(0);
     await expect(page.locator('.measured-heading').first()).toBeAttached();
+  });
+
+  test('gotoSettled rejects when only the last boundary stays pending', async ({
+    context,
+    page,
+  }) => {
+    await context.route('/', (route) =>
+      route.fulfill({
+        contentType: 'text/html',
+        body: `<!doctype html>
+          <template id="B:early"></template>
+          <template id="B:last"></template>
+          <h1 hidden>Early streamed content</h1>`,
+      }),
+    );
+
+    const navigation = gotoSettled(page, '/').catch((error: unknown) => error);
+    const pending = page.locator(PENDING_STREAMED);
+    await expect(pending).toHaveCount(2);
+    await page.evaluate(() => {
+      document.getElementById('B:early')?.remove();
+      document.querySelector('h1')?.removeAttribute('hidden');
+    });
+    await expect(page.getByRole('heading', { name: 'Early streamed content' })).toBeVisible();
+    await expect(pending).toHaveCount(1);
+    await expect(page.locator('template[id="B:last"]')).toBeAttached();
+
+    const outcome = await navigation;
+    expect(outcome, 'the last pending boundary must make gotoSettled reject').toBeInstanceOf(Error);
+    expect(stripVTControlCharacters(String(outcome))).toMatch(STREAM_ASSERTION);
   });
 });
 
