@@ -23,6 +23,13 @@ afterEach(() => {
 });
 
 describe('lib/eval/judge', () => {
+  it('hands its doubling backoff to the injected sleep', async () => {
+    mockGenerateText.mockRejectedValue(new Error('blip'));
+    const sleep = vi.fn(async (_ms: number): Promise<void> => undefined);
+    await judge(item, 'an answer', { model: 'm', sleep });
+    expect(sleep.mock.calls.map(([ms]) => ms)).toEqual([1000, 2000]);
+  });
+
   it('exposes the shared JUDGE_SYSTEM prompt and retry budget', () => {
     expect(typeof JUDGE_SYSTEM).toBe('string');
     expect(JUDGE_SYSTEM.length).toBeGreaterThan(0);

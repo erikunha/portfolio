@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react';
+import { render, screen, within } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 import { OnThisPage } from './OnThisPage';
 
@@ -19,10 +19,9 @@ describe('OnThisPage', () => {
       />,
     );
     const nav = screen.getByRole('navigation', { name: 'On this page' });
-    const links = [...nav.querySelectorAll('a')].map((link) => [
-      link.textContent,
-      link.getAttribute('href'),
-    ]);
+    const links = within(nav)
+      .getAllByRole('link')
+      .map((link) => [link.textContent, link.getAttribute('href')]);
     expect(links).toEqual([
       ['Sections', '#sections'],
       ['Principles', '#principles'],

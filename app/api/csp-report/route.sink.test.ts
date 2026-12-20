@@ -1,6 +1,6 @@
 // @vitest-environment node
 
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 const limiter = vi.hoisted(() => ({
   limit: vi.fn(),
@@ -16,10 +16,10 @@ vi.mock('@upstash/ratelimit', () => {
   Ratelimit.fixedWindow = vi.fn(() => ({}));
   return { Ratelimit };
 });
-vi.mock('@/lib/log/log', async () => (await import('@/__tests__/helpers/modules')).logModule());
 
 import { POST } from '@/app/api/csp-report/route';
 import { log } from '@/lib/log/log';
+import { type LogSpy, spyOnLog } from '@/tests/support/log';
 
 const SINK_URL = 'https://www.erikunha.dev/api/csp-report';
 const VIOLATION_MESSAGE = 'csp violation';
@@ -71,10 +71,16 @@ const violations = () =>
   vi.mocked(log.warn).mock.calls.filter(([message]) => message === VIOLATION_MESSAGE);
 
 describe('POST /api/csp-report', () => {
+  let logs: LogSpy;
+
   beforeEach(() => {
-    vi.mocked(log.warn).mockClear();
+    logs = spyOnLog();
     limiter.limit.mockReset();
     limiter.limit.mockResolvedValue({ success: true });
+  });
+
+  afterEach(() => {
+    logs.restore();
   });
 
   describe('accepted reports', () => {

@@ -103,13 +103,20 @@ export function judgeInstructions(factSheet: string | undefined) {
   ];
 }
 
+const JUDGE_BACKOFF_MS = 1000;
+
+function sleepFor(ms: number): Promise<void> {
+  return new Promise((resolve) => setTimeout(resolve, ms));
+}
+
 export type JudgeItem = { id: string; question: string; kind: string; expect: string };
 
 export async function judge(
   item: JudgeItem,
   answer: string,
-  opts: { model: string; factSheet?: string },
+  opts: { model: string; factSheet?: string; sleep?: (ms: number) => Promise<void> },
 ): Promise<JudgeVerdict> {
+  const sleep = opts.sleep ?? sleepFor;
   const fence = newFenceToken(answer);
   const prompt = [
     `QUESTION: ${item.question}`,
@@ -142,7 +149,7 @@ export async function judge(
       return { ...verdict, ...tokens };
     } catch (err) {
       if (attempt < MAX_JUDGE_RETRIES) {
-        await new Promise((r) => setTimeout(r, 1000 * 2 ** attempt));
+        await sleep(JUDGE_BACKOFF_MS * 2 ** attempt);
         continue;
       }
       const msg = err instanceof Error ? err.message : String(err);

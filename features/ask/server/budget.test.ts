@@ -1,27 +1,17 @@
 // @vitest-environment node
 
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, type MockInstance, vi } from 'vitest';
 import type { BudgetStore } from '@/features/ask/server/budget';
-
-const incrby = vi.hoisted(() => vi.fn(async () => 0));
-const decrby = vi.hoisted(() => vi.fn(async () => 0));
-const expire = vi.hoisted(() => vi.fn());
-const pipelineIncrby = vi.hoisted(() => vi.fn());
-const pipelineExec = vi.hoisted(() => vi.fn(async () => [7, 1]));
-const logError = vi.hoisted(() => vi.fn());
-const logWarn = vi.hoisted(() => vi.fn());
+import type { FakeRedis } from '@/tests/support/fake-redis';
 
 vi.mock('@/lib/redis/redis', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@/lib/redis/redis')>()),
-  getRedis: () => ({
-    incrby,
-    decrby,
-    pipeline: () => ({ incrby: pipelineIncrby, expire, exec: pipelineExec }),
-  }),
+  ...(await import('@/tests/support/fake-redis')).fakeRedisModule(),
 }));
-vi.mock('@/lib/log/log', async () =>
-  (await import('@/__tests__/helpers/modules')).logModule({ warn: logWarn, error: logError }),
-);
+
+let redis: FakeRedis;
+let logWarn: MockInstance;
+let logError: MockInstance;
 
 const MONTH = 'ask:spend:2026-11';
 const DAY = 'ask:spend:day:2026-11-15';
@@ -54,17 +44,21 @@ function recordingStore(overrides: Partial<BudgetStore> = {}): {
 }
 
 describe('lib/ask/budget', () => {
-  beforeEach(() => {
+  beforeEach(async () => {
     vi.resetModules();
     vi.useFakeTimers();
     vi.setSystemTime(NOW);
-    for (const mock of [incrby, decrby, expire, pipelineIncrby, pipelineExec, logError, logWarn]) {
-      mock.mockClear();
-    }
+    const { log } = await import('@/lib/log/log');
+    logWarn = vi.spyOn(log, 'warn').mockImplementation(() => undefined);
+    logError = vi.spyOn(log, 'error').mockImplementation(() => undefined);
+    redis = (await import('@/lib/redis/redis')).getRedis() as unknown as FakeRedis;
+    redis.recover();
+    await redis.flushall();
   });
 
   afterEach(() => {
     vi.useRealTimers();
+    vi.restoreAllMocks();
   });
 
   describe('keys and the cap', () => {
@@ -197,7 +191,7 @@ describe('lib/ask/budget', () => {
 
     it('stays loud when Redis is not configured, because the budget fails closed', async () => {
       const { RedisNotConfiguredError } = await import('@/lib/redis/redis');
-      pipelineExec.mockRejectedValueOnce(new RedisNotConfiguredError());
+      redis.failCommand('incrby', new RedisNotConfiguredError());
       const { reserveBudget } = await import('@/features/ask/server/budget');
       expect(await reserveBudget(512)).toMatchObject({ allowed: false, reason: 'store' });
       expect(logError).toHaveBeenCalled();
@@ -418,8 +412,8 @@ describe('lib/ask/budget', () => {
       const { askReservationCost } = await import('@/features/ask/server/input-reservation');
       const month = MONTHLY_BUDGET_USD * ASK_BUDGET_UNITS_PER_USD;
       const reserved = askReservationCost(512);
-      pipelineExec.mockResolvedValueOnce([month * 0.5, 1]);
-      pipelineExec.mockResolvedValueOnce([(month / 20) * 0.25, 1]);
+      await redis.set(MONTH, month * 0.5 - reserved);
+      await redis.set(DAY, (month / 20) * 0.25 - reserved);
 
       const result = await reserveBudget(512);
 
@@ -430,32 +424,47 @@ describe('lib/ask/budget', () => {
     it('increments, then sets the expiry only when none exists', async () => {
       const { reserveBudget } = await import('@/features/ask/server/budget');
       const { askReservationCost } = await import('@/features/ask/server/input-reservation');
-      await reserveBudget(512);
       const reserved = askReservationCost(512);
-      expect(pipelineIncrby).toHaveBeenNthCalledWith(1, MONTH, reserved);
-      expect(expire).toHaveBeenNthCalledWith(1, MONTH, 60 * 60 * 24 * 32, 'NX');
-      expect(pipelineIncrby).toHaveBeenNthCalledWith(2, DAY, reserved);
-      expect(expire).toHaveBeenNthCalledWith(2, DAY, 60 * 60 * 24 * 2, 'NX');
+      await reserveBudget(512);
+      expect(await redis.get(MONTH)).toBe(reserved);
+      expect(await redis.ttl(MONTH)).toBe(60 * 60 * 24 * 32);
+      expect(await redis.get(DAY)).toBe(reserved);
+      expect(await redis.ttl(DAY)).toBe(60 * 60 * 24 * 2);
+      await reserveBudget(512);
+      expect(await redis.get(MONTH)).toBe(reserved * 2);
+      expect(await redis.ttl(MONTH)).toBe(60 * 60 * 24 * 32);
     });
 
     it('refunds with decrby and charges overage with incrby', async () => {
       const { settleBudget } = await import('@/features/ask/server/budget');
+      const { askBudgetCost } = await import('@/features/ask/server/usage');
+      const spent = (tokens: number) =>
+        askBudgetCost({
+          billedInputTokens: tokens,
+          outputTokens: tokens,
+          cacheReadTokens: 0,
+          cacheWriteTokens: 0,
+        });
+      const heldReservation = 1_000_000;
+      await redis.set(MONTH, heldReservation);
+      await redis.set(DAY, heldReservation);
       await settleBudget({
-        reserved: 1_000_000,
+        reserved: heldReservation,
         billedInputTokens: 1,
         outputTokens: 1,
         budgetKey: MONTH,
         dailyKey: DAY,
       });
-      expect(decrby).toHaveBeenCalledTimes(2);
-      expect(decrby).toHaveBeenCalledWith(MONTH, expect.any(Number));
+      expect(await redis.get(MONTH)).toBe(spent(1));
+      expect(await redis.get(DAY)).toBe(spent(1));
+      await redis.set(MONTH, 1);
       await settleBudget({
         reserved: 1,
         billedInputTokens: 1_000_000,
         outputTokens: 1_000_000,
         budgetKey: MONTH,
       });
-      expect(incrby).toHaveBeenCalledWith(MONTH, expect.any(Number));
+      expect(await redis.get(MONTH)).toBe(spent(1_000_000));
     });
   });
 
@@ -493,7 +502,7 @@ describe('lib/ask/budget', () => {
       expect((await reserveBudget(512)).allowed).toBe(true);
       expect((await reserveBudget(512)).allowed).toBe(true);
       expect(await reserveBudget(512)).toMatchObject({ allowed: false, reason: 'month' });
-      expect(pipelineExec).not.toHaveBeenCalled();
+      expect(await redis.exists(MONTH, DAY)).toBe(0);
     });
   });
 });

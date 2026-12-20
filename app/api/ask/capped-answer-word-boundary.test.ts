@@ -1,45 +1,38 @@
+import type { MockLanguageModelV4 } from 'ai/test';
 import type { NextRequest } from 'next/server';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { askErrors } from '@/content/ask-errors';
 import { MAX_ANSWER_CHARS } from '@/features/ask/server/output-guard';
+import { finishWith, streamingModel, textChunks } from '@/features/ask/testing/ask-model';
 import { askRequest, readBody } from '@/features/ask/testing/ask-route';
+import { sharedFakeRedis as redis } from '@/tests/support/fake-redis';
+import { type LogSpy, spyOnLog } from '@/tests/support/log';
 
-const mockStreamText = vi.fn();
+const upstream = vi.hoisted(() => ({ current: undefined as unknown as MockLanguageModelV4 }));
 
-vi.mock('ai', () => ({ streamText: mockStreamText }));
-
-vi.mock('@/lib/server/client-ip', async () =>
-  (await import('@/features/ask/testing/ask-route')).clientIpModule(),
-);
-vi.mock('@/lib/rate-limit/rate-limit', async () =>
-  (await import('@/features/ask/testing/ask-route')).rateLimitModule(),
-);
-vi.mock('@/features/ask/server/budget', async () =>
-  (await import('@/features/ask/testing/ask-route')).budgetModule(),
-);
-vi.mock('@/features/ask/server/dedup', async () =>
-  (await import('@/features/ask/testing/ask-route')).dedupModule(),
-);
-vi.mock('@/features/ask/server/interaction-log', async () =>
-  (await import('@/features/ask/testing/ask-route')).askLogModule(),
-);
-vi.mock('@/lib/server/ip-hash', async () =>
-  (await import('@/features/ask/testing/ask-route')).ipHashModule(),
-);
-vi.mock('@/lib/log/log', async () =>
-  (await import('@/features/ask/testing/ask-route')).logModule(),
-);
-
-function modelStream(deltas: string[], finishReason: string) {
+vi.mock('@/features/ask/server/model', async () => {
+  const { MockLanguageModelV4 } = await import('ai/test');
   return {
-    textStream: {
-      async *[Symbol.asyncIterator]() {
-        for (const delta of deltas) yield delta;
-      },
-    },
-    usage: Promise.resolve({ inputTokens: 10, outputTokens: 512 }),
-    finishReason: Promise.resolve(finishReason),
+    ASK_MODEL: new MockLanguageModelV4({
+      doStream: async (options) => upstream.current.doStream(options),
+    }),
   };
+});
+vi.mock('@/lib/redis/redis', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@/lib/redis/redis')>()),
+  ...(await import('@/tests/support/fake-redis')).fakeRedisModule(),
+}));
+vi.mock('@upstash/ratelimit', () => ({
+  Ratelimit: Object.assign(
+    class {
+      limit = async () => ({ success: true });
+    },
+    { slidingWindow: () => ({}), fixedWindow: () => ({}) },
+  ),
+}));
+
+function modelStream(deltas: string[], finishReason: 'length' | 'stop') {
+  return streamingModel([...textChunks(...deltas), finishWith(finishReason)]);
 }
 
 function request(locale: 'en' | 'pt'): NextRequest {
@@ -49,8 +42,12 @@ function request(locale: 'en' | 'pt'): NextRequest {
   );
 }
 
-async function answerBody(deltas: string[], finishReason: string, locale: 'en' | 'pt' = 'en') {
-  mockStreamText.mockReturnValueOnce(modelStream(deltas, finishReason));
+async function answerBody(
+  deltas: string[],
+  finishReason: 'length' | 'stop',
+  locale: 'en' | 'pt' = 'en',
+) {
+  upstream.current = modelStream(deltas, finishReason);
   const { POST } = await import('@/app/api/ask/route');
   const res = await POST(request(locale));
   expect(res.status).toBe(200);
@@ -58,13 +55,17 @@ async function answerBody(deltas: string[], finishReason: string, locale: 'en' |
 }
 
 describe('/api/ask: a capped answer ends on a whole word before the notice', () => {
-  beforeEach(() => {
+  let logs: LogSpy;
+
+  beforeEach(async () => {
     vi.stubEnv('ASK_ENABLED', 'true');
-    vi.resetModules();
-    mockStreamText.mockReset();
+    redis.recover();
+    await redis.flushall();
+    logs = spyOnLog();
   });
 
   afterEach(() => {
+    logs.restore();
     vi.unstubAllEnvs();
   });
 

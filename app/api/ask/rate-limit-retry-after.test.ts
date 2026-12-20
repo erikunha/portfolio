@@ -4,32 +4,14 @@ import { askRequest } from '@/features/ask/testing/ask-route';
 
 const limit = vi.fn();
 
-vi.mock('ai', () => ({ streamText: vi.fn() }));
-vi.mock('@/lib/server/client-ip', async () =>
-  (await import('@/features/ask/testing/ask-route')).clientIpModule(),
-);
-vi.mock('@/lib/rate-limit/rate-limit', async () =>
-  (await import('@/features/ask/testing/ask-route')).rateLimitModule({
-    getAskLimit: vi.fn(() => ({ limit })),
-  }),
-);
-vi.mock('@/features/ask/server/budget', async () =>
-  (await import('@/features/ask/testing/ask-route')).budgetModule({
-    reserveBudget: vi.fn(async () => ({ allowed: true, reserved: 0, pct: 0, budgetKey: 'k' })),
-  }),
-);
-vi.mock('@/features/ask/server/dedup', async () =>
-  (await import('@/features/ask/testing/ask-route')).dedupModule(),
-);
-vi.mock('@/features/ask/server/interaction-log', async () =>
-  (await import('@/features/ask/testing/ask-route')).askLogModule(),
-);
-vi.mock('@/lib/server/ip-hash', async () =>
-  (await import('@/features/ask/testing/ask-route')).ipHashModule(),
-);
-vi.mock('@/lib/log/log', async () =>
-  (await import('@/features/ask/testing/ask-route')).logModule(),
-);
+vi.mock('@upstash/ratelimit', () => ({
+  Ratelimit: Object.assign(
+    class {
+      limit = limit;
+    },
+    { slidingWindow: () => ({}), fixedWindow: () => ({}) },
+  ),
+}));
 
 const NOW = Date.parse('2026-11-05T12:00:00Z');
 const MINUTE_MS = 60_000;
@@ -39,12 +21,19 @@ function ask(): NextRequest {
 }
 
 describe('ask 429 Retry-After', () => {
-  beforeEach(() => {
+  beforeEach(async () => {
     vi.resetModules();
     vi.useFakeTimers();
     vi.setSystemTime(NOW);
+    const { log } = await import('@/lib/log/log');
+    for (const level of ['info', 'warn', 'error'] as const) {
+      vi.spyOn(log, level).mockImplementation(() => undefined);
+    }
   });
-  afterEach(() => vi.useRealTimers());
+  afterEach(() => {
+    vi.restoreAllMocks();
+    vi.useRealTimers();
+  });
 
   async function limited(result: Record<string, unknown>): Promise<Response> {
     limit.mockResolvedValue({ success: false, ...result });

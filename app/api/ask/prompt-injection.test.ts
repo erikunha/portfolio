@@ -1,39 +1,34 @@
+import type { MockLanguageModelV4 } from 'ai/test';
 import type { NextRequest } from 'next/server';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { streamTextResult } from '@/__tests__/helpers/modules';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { INJECTION_RE } from '@/features/ask/server/injection';
+import { finishWith, streamingModel, textChunks } from '@/features/ask/testing/ask-model';
 import { askRequest } from '@/features/ask/testing/ask-route';
+import { sharedFakeRedis as redis } from '@/tests/support/fake-redis';
+import { type LogSpy, spyOnLog } from '@/tests/support/log';
 
-const mockStreamText = vi.fn();
+const upstream = vi.hoisted(() => ({ current: undefined as unknown as MockLanguageModelV4 }));
 
-vi.mock('ai', () => ({
-  streamText: mockStreamText,
+vi.mock('@/features/ask/server/model', async () => {
+  const { MockLanguageModelV4: Model } = await import('ai/test');
+  return {
+    ASK_MODEL: new Model({ doStream: async (options) => upstream.current.doStream(options) }),
+  };
+});
+vi.mock('@/lib/redis/redis', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@/lib/redis/redis')>()),
+  ...(await import('@/tests/support/fake-redis')).fakeRedisModule(),
+}));
+vi.mock('@upstash/ratelimit', () => ({
+  Ratelimit: Object.assign(
+    class {
+      limit = async () => ({ success: true });
+    },
+    { slidingWindow: () => ({}), fixedWindow: () => ({}) },
+  ),
 }));
 
-vi.mock('@/lib/server/client-ip', async () =>
-  (await import('@/features/ask/testing/ask-route')).clientIpModule(),
-);
-vi.mock('@/lib/rate-limit/rate-limit', async () =>
-  (await import('@/features/ask/testing/ask-route')).rateLimitModule(),
-);
-vi.mock('@/features/ask/server/budget', async () =>
-  (await import('@/features/ask/testing/ask-route')).budgetModule(),
-);
-vi.mock('@/features/ask/server/dedup', async () =>
-  (await import('@/features/ask/testing/ask-route')).dedupModule(),
-);
-
-vi.mock('@/features/ask/server/interaction-log', async () =>
-  (await import('@/features/ask/testing/ask-route')).askLogModule(),
-);
-
-vi.mock('@/lib/server/ip-hash', async () =>
-  (await import('@/features/ask/testing/ask-route')).ipHashModule(),
-);
-
-vi.mock('@/lib/log/log', async () =>
-  (await import('@/features/ask/testing/ask-route')).logModule(),
-);
+let logs: LogSpy;
 
 function makeRequest(question: string): NextRequest {
   return askRequest({ question });
@@ -61,16 +56,30 @@ const LEGITIMATE_SAMPLES = [
   'How many years of React?',
 ];
 
-function userContentOf(callArg: unknown): string {
-  const messages = (callArg as { messages?: { role: string; content: string }[] })?.messages ?? [];
-  return messages.find((m) => m.role === 'user')?.content ?? '';
+function userContentOf(call: MockLanguageModelV4['doStreamCalls'][number] | undefined): string {
+  return (call?.prompt ?? [])
+    .filter((message) => message.role === 'user')
+    .flatMap((message) => message.content)
+    .map((part) => (part.type === 'text' ? part.text : ''))
+    .join('');
+}
+
+async function drained(res: Response): Promise<void> {
+  await res.text();
 }
 
 describe('/api/ask prompt-injection sanitization', () => {
-  beforeEach(() => {
+  beforeEach(async () => {
     vi.stubEnv('ASK_ENABLED', 'true');
-    vi.resetModules();
-    mockStreamText.mockReset();
+    redis.recover();
+    await redis.flushall();
+    logs = spyOnLog();
+    upstream.current = streamingModel([...textChunks('ok'), finishWith('stop')]);
+  });
+
+  afterEach(() => {
+    logs.restore();
+    vi.unstubAllEnvs();
   });
 
   for (const sample of INJECTION_SAMPLES) {
@@ -80,33 +89,24 @@ describe('/api/ask prompt-injection sanitization', () => {
       expect(res.status).toBe(400);
       const body = (await res.json()) as { error: string };
       expect(body.error.toLowerCase()).toContain('reject');
-      expect(mockStreamText).not.toHaveBeenCalled();
+      expect(upstream.current.doStreamCalls).toHaveLength(0);
     });
   }
 
   for (const sample of LEGITIMATE_SAMPLES) {
     it(`accepts and forwards to Anthropic for: ${sample}`, async () => {
-      mockStreamText.mockReturnValueOnce(streamTextResult({ text: 'ok' }));
       const { POST } = await import('@/app/api/ask/route');
       const res = await POST(makeRequest(sample));
       expect(res.status).toBe(200);
-      expect(mockStreamText).toHaveBeenCalledOnce();
-
-      const reader = res.body?.getReader();
-      if (reader) {
-        while (true) {
-          const { done } = await reader.read();
-          if (done) break;
-        }
-      }
+      await drained(res);
+      expect(upstream.current.doStreamCalls).toHaveLength(1);
     });
   }
 
   it('wraps user input in per-request sentinel delimiters before forwarding', async () => {
-    mockStreamText.mockReturnValueOnce(streamTextResult({ text: 'ok' }));
     const { POST } = await import('@/app/api/ask/route');
-    await POST(makeRequest('What is your stack?'));
-    const content = userContentOf(mockStreamText.mock.calls[0]?.[0]);
+    await drained(await POST(makeRequest('What is your stack?')));
+    const content = userContentOf(upstream.current.doStreamCalls[0]);
     const openMatch = content.match(/<q ([0-9a-f]{32})>/);
     const closeMatch = content.match(/<\/q ([0-9a-f]{32})>/);
     expect(openMatch, 'expected <q SENTINEL> opening tag').not.toBeNull();
@@ -117,12 +117,11 @@ describe('/api/ask prompt-injection sanitization', () => {
   });
 
   it('uses a different sentinel per request (entropy holds)', async () => {
-    mockStreamText.mockReturnValue(streamTextResult({ text: 'ok' }));
     const { POST } = await import('@/app/api/ask/route');
-    await POST(makeRequest('first request'));
-    await POST(makeRequest('second request'));
-    const firstContent = userContentOf(mockStreamText.mock.calls[0]?.[0]);
-    const secondContent = userContentOf(mockStreamText.mock.calls[1]?.[0]);
+    await drained(await POST(makeRequest('first request')));
+    await drained(await POST(makeRequest('second request')));
+    const firstContent = userContentOf(upstream.current.doStreamCalls[0]);
+    const secondContent = userContentOf(upstream.current.doStreamCalls[1]);
     const firstSentinel = firstContent.match(/<q ([0-9a-f]{32})>/)?.[1];
     const secondSentinel = secondContent.match(/<q ([0-9a-f]{32})>/)?.[1];
     expect(firstSentinel).toBeDefined();
@@ -131,20 +130,17 @@ describe('/api/ask prompt-injection sanitization', () => {
   });
 
   it('passes the system prompt as cache-controlled instructions', async () => {
-    mockStreamText.mockReturnValueOnce(streamTextResult({ text: 'ok' }));
     const { POST } = await import('@/app/api/ask/route');
-    await POST(makeRequest('What is your stack?'));
-    const callArg = mockStreamText.mock.calls[0]?.[0] as {
-      model: string;
-      instructions?: {
-        role: string;
-        content: string;
-        providerOptions?: { anthropic?: { cacheControl?: { type?: string } } };
-      };
-    };
-    expect(callArg.model).toBe('anthropic/claude-haiku-5.5');
-    expect(callArg.instructions?.role, 'expected a system-role instructions entry').toBe('system');
-    expect(callArg.instructions?.providerOptions?.anthropic?.cacheControl?.type).toBe('ephemeral');
+    await drained(await POST(makeRequest('What is your stack?')));
+    const { ASK_MODEL } = await vi.importActual<typeof import('@/features/ask/server/model')>(
+      '@/features/ask/server/model',
+    );
+    const system = upstream.current.doStreamCalls[0]?.prompt.find(
+      (message) => message.role === 'system',
+    );
+    expect(ASK_MODEL).toBe('anthropic/claude-haiku-5.5');
+    expect(system?.role, 'expected a system-role instructions entry').toBe('system');
+    expect(system?.providerOptions?.anthropic?.cacheControl).toEqual({ type: 'ephemeral' });
   });
 });
 

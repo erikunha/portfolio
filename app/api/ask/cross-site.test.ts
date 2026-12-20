@@ -1,38 +1,24 @@
 import type { NextRequest } from 'next/server';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { askErrors } from '@/content/ask-errors';
 import { askRequest } from '@/features/ask/testing/ask-route';
+import { sharedFakeRedis as redis } from '@/tests/support/fake-redis';
+import { type LogSpy, spyOnLog } from '@/tests/support/log';
 
 const limit = vi.fn(async () => ({ success: false, reset: 0 }));
-const persist = vi.fn(async () => undefined);
 
-vi.mock('ai', () => ({ streamText: vi.fn() }));
-vi.mock('@/lib/redis/redis', () => ({ hasRedisCredentials: vi.fn(() => false) }));
-vi.mock('@/lib/server/client-ip', async () =>
-  (await import('@/features/ask/testing/ask-route')).clientIpModule(),
-);
-vi.mock('@/lib/rate-limit/rate-limit', async () =>
-  (await import('@/features/ask/testing/ask-route')).rateLimitModule({
-    getAskLimit: vi.fn(() => ({ limit })),
-  }),
-);
-vi.mock('@/features/ask/server/budget', async () =>
-  (await import('@/features/ask/testing/ask-route')).budgetModule({
-    reserveBudget: vi.fn(async () => ({ allowed: true, reserved: 0, pct: 0, budgetKey: 'k' })),
-  }),
-);
-vi.mock('@/features/ask/server/dedup', async () =>
-  (await import('@/features/ask/testing/ask-route')).dedupModule(),
-);
-vi.mock('@/features/ask/server/interaction-log', async () =>
-  (await import('@/features/ask/testing/ask-route')).askLogModule(persist),
-);
-vi.mock('@/lib/server/ip-hash', async () =>
-  (await import('@/features/ask/testing/ask-route')).ipHashModule(),
-);
-vi.mock('@/lib/log/log', async () =>
-  (await import('@/features/ask/testing/ask-route')).logModule(),
-);
+vi.mock('@/lib/redis/redis', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@/lib/redis/redis')>()),
+  ...(await import('@/tests/support/fake-redis')).fakeRedisModule(),
+}));
+vi.mock('@upstash/ratelimit', () => ({
+  Ratelimit: Object.assign(
+    class {
+      limit = limit;
+    },
+    { slidingWindow: () => ({}), fixedWindow: () => ({}) },
+  ),
+}));
 
 function ask(site: string | null, locale?: string): NextRequest {
   const headers: Record<string, string> = {};
@@ -42,10 +28,17 @@ function ask(site: string | null, locale?: string): NextRequest {
 }
 
 describe('ask cross-site gate', () => {
-  beforeEach(() => {
-    vi.resetModules();
+  let logs: LogSpy;
+
+  beforeEach(async () => {
     limit.mockClear();
-    persist.mockClear();
+    redis.recover();
+    await redis.flushall();
+    logs = spyOnLog();
+  });
+
+  afterEach(() => {
+    logs.restore();
   });
 
   it.each(['cross-site', 'same-site'])(
@@ -56,7 +49,8 @@ describe('ask cross-site gate', () => {
       expect(res.status).toBe(403);
       expect(await res.json()).toEqual({ error: askErrors.en.forbiddenOrigin });
       expect(limit).not.toHaveBeenCalled();
-      expect(persist).not.toHaveBeenCalled();
+      const day = new Date().toISOString().slice(0, 10);
+      expect(await redis.exists(`ask:log:${day}:${res.headers.get('X-Request-Id') ?? ''}`)).toBe(0);
     },
   );
 

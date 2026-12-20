@@ -5,6 +5,7 @@ import { trackedFiles } from '@/scripts/lib/git';
 
 const SUBPROCESS_TEST_TIMEOUT_MS = 60_000;
 
+const MODULE_PATH = '@/features/ask/server/budget';
 const ROOT = process.cwd();
 const TEST_FILE = /\.test\.(ts|tsx)$/;
 const BUDGET_MOCK = /vi\.(?:do)?[mM]ock\(\s*'@\/features\/ask\/server\/budget'\s*,\s*([^\n]*)/g;
@@ -28,10 +29,8 @@ function handWrittenBudgetMocks(path: string, source: string): string[] {
 
 describe('mocks of features/ask/server/budget', () => {
   it('flags a hand-written factory and accepts the shared one', () => {
-    const handWritten =
-      "vi.mock('@/features/ask/server/budget', () => ({ reserveBudget, settleBudget }));";
-    const shared =
-      "vi.mock('@/features/ask/server/budget', async () => (await import('@/features/ask/testing/ask-route')).budgetModule());";
+    const handWritten = `vi.mock('${MODULE_PATH}', () => ({ reserveBudget, settleBudget }));`;
+    const shared = `vi.mock('${MODULE_PATH}', async () => (await import('@/features/ask/testing/ask-route')).budgetModule());`;
     expect(handWrittenBudgetMocks('x.test.ts', handWritten)).toEqual(['x.test.ts']);
     expect(handWrittenBudgetMocks('x.test.ts', shared)).toEqual([]);
     expect(handWrittenBudgetMocks('features/ask/server/preflight.test.ts', handWritten)).toEqual(

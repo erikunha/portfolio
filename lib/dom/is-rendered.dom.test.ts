@@ -1,3 +1,4 @@
+import { within } from '@testing-library/react';
 import { afterEach, describe, expect, it } from 'vitest';
 import { isRendered } from '@/lib/dom/is-rendered';
 
@@ -5,7 +6,7 @@ function mount(html: string): HTMLElement {
   const host = document.createElement('div');
   host.innerHTML = html;
   document.body.appendChild(host);
-  return host.querySelector('[data-target]') as HTMLElement;
+  return within(host).getByText('x');
 }
 
 describe('isRendered', () => {

@@ -1,28 +1,16 @@
 import { act, render } from '@testing-library/react';
 import { type RefObject, useRef } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import {
+  type IntersectionObserverStub,
+  installIntersectionObserver,
+} from '@/tests/support/intersection-observer';
 import { useInView } from './use-in-view.client';
 
-type Callback = (entries: Array<{ isIntersecting: boolean }>) => void;
+let stub: IntersectionObserverStub;
 
-let observers: FakeIntersectionObserver[] = [];
-
-class FakeIntersectionObserver {
-  disconnected = false;
-
-  constructor(
-    readonly callback: Callback,
-    readonly options?: IntersectionObserverInit,
-  ) {
-    observers.push(this);
-  }
-  observe = vi.fn();
-  disconnect() {
-    this.disconnected = true;
-  }
-}
-
-const observer = () => observers[0] as FakeIntersectionObserver;
+const observer = () => stub.latest();
+const entry = (isIntersecting: boolean) => ({ target: document.body, isIntersecting });
 
 type Options = { rootMargin?: string; once?: boolean };
 
@@ -47,8 +35,7 @@ function mount(options?: Options, attach = true) {
 }
 
 beforeEach(() => {
-  observers = [];
-  vi.stubGlobal('IntersectionObserver', FakeIntersectionObserver);
+  stub = installIntersectionObserver();
 });
 
 afterEach(() => {
@@ -61,10 +48,10 @@ describe('useInView', () => {
     expect(latest()).toBe(false);
     expect(observer().options).toEqual({ rootMargin: '0px' });
 
-    act(() => observer().callback([{ isIntersecting: false }, { isIntersecting: true }]));
+    act(() => observer().intersect([entry(false), entry(true)]));
     expect(latest()).toBe(true);
 
-    act(() => observer().callback([{ isIntersecting: true }, { isIntersecting: false }]));
+    act(() => observer().intersect([entry(true), entry(false)]));
     expect(latest()).toBe(false);
   });
 
@@ -77,7 +64,7 @@ describe('useInView', () => {
   });
 
   it('counts as in view when the browser has no IntersectionObserver', () => {
-    vi.stubGlobal('IntersectionObserver', undefined);
+    installIntersectionObserver({ supported: false });
 
     expect(mount().latest()).toBe(true);
     expect(mount({ once: true }).latest()).toBe(true);
@@ -85,18 +72,18 @@ describe('useInView', () => {
 
   it('counts as in view when there is no element to watch', () => {
     expect(mount(undefined, false).latest()).toBe(true);
-    expect(observers).toHaveLength(0);
+    expect(stub.instances).toHaveLength(0);
   });
 
   describe('once', () => {
     it('stays out of view until a batch intersects, then latches and stops observing', () => {
       const { latest } = mount({ rootMargin: '400px', once: true });
 
-      act(() => observer().callback([{ isIntersecting: false }]));
+      act(() => observer().intersect([entry(false)]));
       expect(latest()).toBe(false);
       expect(observer().disconnected).toBe(false);
 
-      act(() => observer().callback([{ isIntersecting: false }, { isIntersecting: true }]));
+      act(() => observer().intersect([entry(false), entry(true)]));
       expect(latest()).toBe(true);
       expect(observer().disconnected).toBe(true);
     });

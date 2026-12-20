@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react';
+import { render, screen, within } from '@testing-library/react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it, vi } from 'vitest';
 import { serverErrorContent } from '@/content/server-error-detail';
@@ -28,14 +28,14 @@ describe('error page actions', () => {
 
   it('keeps raw markup with the base class in the global error document', () => {
     const html = renderToStaticMarkup(<GlobalErrorPage error={new Error('x')} retry={vi.fn()} />);
-    const document = new DOMParser().parseFromString(html, 'text/html');
+    const parsed = new DOMParser().parseFromString(html, 'text/html');
+    const body = within(document.importNode(parsed.body, true));
     const content = serverErrorContent[SITE_LOCALE.en];
-    const retry = document.querySelector('.err-actions button');
-    const home = document.querySelector('.err-actions a');
-    expect(retry?.getAttribute('class')).toBe('btn');
-    expect(retry?.getAttribute('data-variant')).toBe('primary');
-    expect(retry?.textContent).toBe(content.retryLabel);
-    expect(home?.getAttribute('class')).toBe('btn');
-    expect(home?.getAttribute('data-variant')).toBe('secondary');
+    const retry = body.getByRole('button', { name: content.retryLabel });
+    const home = body.getByRole('link', { name: content.home.label });
+    expect(retry.getAttribute('class')).toBe('btn');
+    expect(retry.getAttribute('data-variant')).toBe('primary');
+    expect(home.getAttribute('class')).toBe('btn');
+    expect(home.getAttribute('data-variant')).toBe('secondary');
   });
 });

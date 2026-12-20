@@ -3,17 +3,14 @@
 import { NextRequest } from 'next/server';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { z } from 'zod';
+import { hashIp } from '@/lib/server/ip-hash';
 import { withRateLimit } from '@/lib/server/rate-limit-guard';
 import { defineHandler, ok } from '@/lib/server/route';
+import { type LogSpy, spyOnLog } from '@/tests/support/log';
 
-const logInfo = vi.hoisted(() => vi.fn());
 const limit = vi.hoisted(() => vi.fn());
 
-vi.mock('@/lib/log/log', async () =>
-  (await import('@/__tests__/helpers/modules')).logModule({ info: logInfo }),
-);
-vi.mock('@/lib/server/client-ip', () => ({ getClientIp: vi.fn(() => '203.0.113.77') }));
-vi.mock('@/lib/server/ip-hash', () => ({ hashIp: vi.fn(async () => 'hashed-ip-test') }));
+let logs: LogSpy;
 
 const REQUEST_EVENT_MESSAGE = 'api request';
 const BODY_LIMIT = 4096;
@@ -33,9 +30,9 @@ interface RequestEvent {
 }
 
 function events(): RequestEvent[] {
-  return logInfo.mock.calls
+  return logs.info.mock.calls
     .filter(([message]) => message === REQUEST_EVENT_MESSAGE)
-    .map(([, ctx]) => ctx as RequestEvent);
+    .map(([, ctx]) => ctx as unknown as RequestEvent);
 }
 
 function post(body: unknown, init: { url?: string; headers?: Record<string, string> } = {}) {
@@ -60,12 +57,13 @@ function build(
 
 describe('request event: defineHandler', () => {
   beforeEach(() => {
-    logInfo.mockClear();
+    logs = spyOnLog();
     limit.mockReset();
     limit.mockResolvedValue({ success: true });
   });
 
   afterEach(() => {
+    logs.restore();
     vi.useRealTimers();
   });
 
@@ -177,7 +175,7 @@ describe('request event: defineHandler', () => {
 
   it('serves the response when the logger itself throws', async () => {
     const consoleError = vi.spyOn(console, 'error').mockImplementation(() => undefined);
-    logInfo.mockImplementationOnce(() => {
+    logs.info.mockImplementationOnce(() => {
       throw new Error('logger down');
     });
     const POST = build();
@@ -206,10 +204,14 @@ describe('request event: defineHandler', () => {
     expect(Object.keys(event ?? {}).sort()).toEqual(EVENT_KEYS);
     expect(event?.route).toBe('/api/test');
     const serialised = JSON.stringify(event);
-    for (const leaked of ['query-secret', 'private-name-value', '198.51.100.9', '203.0.113.77']) {
+    for (const leaked of [
+      'query-secret',
+      'private-name-value',
+      '198.51.100.9',
+      await hashIp('198.51.100.9'),
+    ]) {
       expect(serialised).not.toContain(leaked);
     }
-    expect(serialised).not.toContain('hashed-ip-test');
   });
 });
 
@@ -217,8 +219,12 @@ describe('request event: withRateLimit', () => {
   const MCP_URL = 'https://www.erikunha.dev/api/mcp?session=query-secret';
 
   beforeEach(() => {
-    logInfo.mockClear();
+    logs = spyOnLog();
     limit.mockReset();
+  });
+
+  afterEach(() => {
+    logs.restore();
   });
 
   function guarded(handler: (req: Request) => Promise<Response>) {

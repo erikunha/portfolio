@@ -1,6 +1,7 @@
 import { createRequire } from 'node:module';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { resetTelemetryRegistration } from '@/__tests__/helpers/telemetry-registration';
+import type { LogSpy } from '@/tests/support/log';
 
 const registerOTel = vi.fn();
 
@@ -12,10 +13,7 @@ vi.mock('@vercel/otel', () => ({
   registerOTel,
 }));
 
-const logWarn = vi.fn();
-vi.mock('@/lib/log/log', async () =>
-  (await import('@/__tests__/helpers/modules')).logModule({ warn: logWarn }),
-);
+let logs: LogSpy;
 
 type TelemetryGlobal = typeof globalThis & {
   AI_SDK_TELEMETRY_INTEGRATIONS?: unknown[];
@@ -37,14 +35,15 @@ async function register(): Promise<void> {
 }
 
 describe('AI SDK telemetry registration', () => {
-  beforeEach(() => {
+  beforeEach(async () => {
     vi.resetModules();
+    logs = (await import('@/tests/support/log')).spyOnLog();
     registerOTel.mockReset();
-    logWarn.mockReset();
     resetTelemetryRegistration();
   });
 
   afterEach(() => {
+    logs.restore();
     vi.unstubAllEnvs();
     resetTelemetryRegistration();
   });
@@ -87,7 +86,7 @@ describe('AI SDK telemetry registration', () => {
       throw new Error('otel boom at cold start');
     });
     await expect(register()).resolves.toBeUndefined();
-    expect(logWarn).toHaveBeenCalledTimes(1);
+    expect(logs.warn).toHaveBeenCalledTimes(1);
     expect(await registeredLegacyIntegrations()).toHaveLength(0);
   });
 

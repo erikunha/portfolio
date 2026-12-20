@@ -1,28 +1,22 @@
 import { NextRequest } from 'next/server';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { z } from 'zod';
 import type { HandlerContext } from '@/lib/server/route';
+import { fakeRedisModule, sharedFakeRedis as redis } from '@/tests/support/fake-redis';
+import { type LogSpy, spyOnLog } from '@/tests/support/log';
 
 const TEST_BODY_LIMIT = 4096;
+const CLIENT_IP = '127.0.0.1';
 
 const rateLimitMock = vi.fn(async () => ({ success: true }));
-const hashIpMock = vi.fn(async () => 'hashed-ip-test');
 
-vi.mock('@/lib/server/client-ip', () => ({
-  getClientIp: vi.fn(() => '127.0.0.1'),
-}));
-
-vi.mock('@/lib/server/ip-hash', () => ({
-  hashIp: hashIpMock,
-}));
-
-vi.mock('@/lib/log/log', async () => (await import('@/__tests__/helpers/modules')).logModule());
+vi.mock('@/lib/redis/redis', () => fakeRedisModule(redis));
 
 function makeRequest(body: unknown): NextRequest {
   return new NextRequest('http://localhost/api/test', {
     method: 'POST',
     body: JSON.stringify(body),
-    headers: { 'Content-Type': 'application/json' },
+    headers: { 'Content-Type': 'application/json', 'x-forwarded-for': CLIENT_IP },
   });
 }
 
@@ -32,11 +26,16 @@ const TestSchema = z.object({
 });
 
 describe('lib/server/route: defineHandler', () => {
+  let logs: LogSpy;
+
   beforeEach(() => {
-    vi.resetModules();
+    logs = spyOnLog();
     rateLimitMock.mockReset();
     rateLimitMock.mockImplementation(async () => ({ success: true }));
-    hashIpMock.mockClear();
+  });
+
+  afterEach(() => {
+    logs.restore();
   });
 
   it('returns the success envelope with X-Request-Id when handler resolves', async () => {
@@ -68,6 +67,7 @@ describe('lib/server/route: defineHandler', () => {
 
   it('returns 429 + error envelope when the rate limit denies', async () => {
     rateLimitMock.mockImplementationOnce(async () => ({ success: false }));
+    const { hashIp } = await import('@/lib/server/ip-hash');
     const { defineHandler, ok } = await import('@/lib/server/route');
     const handlerSpy = vi.fn(async () => ok({ requestId: 'never' }));
     const POST = defineHandler({
@@ -92,7 +92,7 @@ describe('lib/server/route: defineHandler', () => {
     expect(res.headers.get('x-request-id')).toBe(body.requestId);
     expect(handlerSpy).not.toHaveBeenCalled();
     expect(rateLimitMock, 'the limiter is keyed by the salted hash').toHaveBeenCalledWith(
-      'hashed-ip-test',
+      await hashIp(CLIENT_IP),
     );
   });
 
@@ -203,6 +203,7 @@ describe('lib/server/route: defineHandler', () => {
 
   it('passes ipHash to handler context only after rate-limit + parse + validate pass', async () => {
     const { defineHandler } = await import('@/lib/server/route');
+    const { hashIp } = await import('@/lib/server/ip-hash');
     type Body = z.infer<typeof TestSchema>;
     let captured: HandlerContext<Body> | undefined;
     const POST = defineHandler({
@@ -219,7 +220,7 @@ describe('lib/server/route: defineHandler', () => {
 
     expect(captured).toBeDefined();
     expect(captured?.body).toEqual({ name: 'erik', count: 1 });
-    expect(captured?.ipHash).toBe('hashed-ip-test');
+    expect(captured?.ipHash).toBe(await hashIp(CLIENT_IP));
     expect(captured, 'the raw client address must never reach a handler').not.toHaveProperty('ip');
     expect(captured?.requestId).toMatch(/^[0-9a-f]{8}-/);
   });
@@ -278,10 +279,16 @@ describe('lib/server/route: ok/err helpers', () => {
 });
 
 describe('lib/server/route: cross-site requests', () => {
+  let logs: LogSpy;
+
   beforeEach(() => {
-    vi.resetModules();
+    logs = spyOnLog();
     rateLimitMock.mockReset();
     rateLimitMock.mockImplementation(async () => ({ success: true }));
+  });
+
+  afterEach(() => {
+    logs.restore();
   });
 
   const post = (fetchSite?: string) =>
@@ -332,15 +339,26 @@ describe('lib/server/route: cross-site requests', () => {
 });
 
 describe('lib/server/route: ip hash outage', () => {
-  beforeEach(() => {
+  beforeEach(async () => {
     vi.resetModules();
-    hashIpMock.mockReset();
+    redis.recover();
+    await redis.flushall();
+    vi.stubEnv('NODE_ENV', 'production');
+    vi.stubEnv('DEPLOY_SALT', '');
     rateLimitMock.mockReset();
     rateLimitMock.mockImplementation(async () => ({ success: true }));
   });
 
+  afterEach(() => {
+    vi.unstubAllEnvs();
+  });
+
   it('answers 503 storage_unavailable in the envelope when the salt cannot be resolved', async () => {
-    hashIpMock.mockRejectedValueOnce(new Error('redis down'));
+    redis.failWith(new Error('redis down'));
+    const { log } = await import('@/lib/log/log');
+    vi.spyOn(log, 'error').mockImplementation(() => undefined);
+    vi.spyOn(log, 'warn').mockImplementation(() => undefined);
+    vi.spyOn(log, 'info').mockImplementation(() => undefined);
     const { defineHandler, ok } = await import('@/lib/server/route');
     const handlerSpy = vi.fn(async () => ok({ requestId: 'never' }));
     const POST = defineHandler({

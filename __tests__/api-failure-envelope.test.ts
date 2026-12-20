@@ -1,5 +1,6 @@
 import { NextRequest } from 'next/server';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { type LogSpy, spyOnLog } from '@/tests/support/log';
 
 const limit = vi.hoisted(() => vi.fn());
 const connection = vi.hoisted(() => vi.fn(() => Promise.resolve()));
@@ -8,15 +9,17 @@ vi.mock('next/server', async (importOriginal) => ({
   ...(await importOriginal<typeof import('next/server')>()),
   connection,
 }));
-vi.mock('@/lib/log/log', async () => (await import('./helpers/modules')).logModule());
-vi.mock('@/lib/redis/redis', () => ({ getRedis: vi.fn(() => ({})) }));
-vi.mock('@/lib/server/client-ip', () => ({ getClientIp: vi.fn(() => '203.0.113.7') }));
-vi.mock('@/lib/rate-limit/rate-limit', async () =>
-  (await import('@/features/ask/testing/ask-route')).rateLimitModule({
-    getHealthzLimit: vi.fn(() => ({ limit })),
-    getLighthouseLimit: vi.fn(() => ({ limit })),
-  }),
+vi.mock('@/lib/redis/redis', async () =>
+  (await import('@/tests/support/fake-redis')).fakeRedisModule(),
 );
+vi.mock('@upstash/ratelimit', () => {
+  function Ratelimit(this: object) {
+    Object.assign(this, { limit });
+  }
+  Ratelimit.slidingWindow = () => ({});
+  Ratelimit.fixedWindow = () => ({});
+  return { Ratelimit };
+});
 vi.mock('@/features/measured/server/lighthouse-scores', () => ({
   getScores: vi.fn(),
   refreshScores: vi.fn(),
@@ -43,12 +46,16 @@ async function expectEnvelope(res: Response, status: number, code: string): Prom
 }
 
 describe('failures from the GET and cron routes use the shared envelope', () => {
+  let logs: LogSpy;
+
   beforeEach(() => {
+    logs = spyOnLog();
     vi.resetModules();
     limit.mockReset();
     vi.stubEnv('CRON_SECRET', 'x'.repeat(24));
   });
   afterEach(() => {
+    logs.restore();
     vi.unstubAllEnvs();
   });
 

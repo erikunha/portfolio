@@ -1,12 +1,16 @@
-import { act, fireEvent, render, screen } from '@testing-library/react';
+import { act, render, screen } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { setupUser } from '@/tests/support/user';
 import { CopyButton } from './CopyButton.client';
 
 describe('CopyButton', () => {
   let writeText: ReturnType<typeof vi.fn>;
+  let user: ReturnType<typeof setupUser>;
 
   beforeEach(() => {
     vi.useFakeTimers();
+    vi.stubGlobal('jest', { advanceTimersByTime: vi.advanceTimersByTime });
+    user = setupUser();
     writeText = vi.fn().mockResolvedValue(undefined);
     vi.stubGlobal('navigator', { clipboard: { writeText } });
   });
@@ -17,9 +21,8 @@ describe('CopyButton', () => {
   });
 
   async function copy(name = 'COPY') {
-    await act(async () => {
-      fireEvent.click(screen.getByRole('button', { name }));
-    });
+    await user.click(screen.getByRole('button', { name }));
+    await act(async () => undefined);
   }
 
   it('mounts an empty live region before copying and announces success', async () => {
@@ -115,9 +118,8 @@ describe('CopyButton', () => {
         <CopyButton text="second" />
       </>,
     );
-    await act(async () =>
-      fireEvent.click(screen.getAllByRole('button', { name: 'COPY' })[0] as HTMLElement),
-    );
+    await user.click(screen.getAllByRole('button', { name: 'COPY' })[0] as HTMLElement);
+    await act(async () => undefined);
     expect(screen.getAllByRole('status').map((status) => status.textContent)).toEqual([
       'Copied to clipboard.',
       '',

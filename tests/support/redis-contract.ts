@@ -1,3 +1,4 @@
+import { Ratelimit } from '@upstash/ratelimit';
 import { beforeEach, describe, expect, it } from 'vitest';
 
 export type ExpireOption = 'NX' | 'XX' | 'GT' | 'LT';
@@ -9,10 +10,24 @@ export interface SetOptions {
   px?: number;
 }
 
+export interface ScoreMember {
+  score: number;
+  member: unknown;
+}
+
+export interface SscanOptions {
+  match?: string;
+  count?: number;
+}
+
 export interface RedisPipelineCommands {
   incr(key: string): unknown;
   expire(key: string, seconds: number, option?: ExpireOption): unknown;
   set(key: string, value: unknown, options?: SetOptions): unknown;
+  zrem(key: string, ...members: unknown[]): unknown;
+  hdel(key: string, ...fields: string[]): unknown;
+  lpush(key: string, ...values: unknown[]): unknown;
+  ltrim(key: string, start: number, stop: number): unknown;
   exec(): Promise<unknown[]>;
 }
 
@@ -32,7 +47,25 @@ export interface RedisCommands {
   sadd(key: string, member: unknown, ...members: unknown[]): Promise<number>;
   srem(key: string, ...members: unknown[]): Promise<number>;
   smembers(key: string): Promise<unknown[]>;
+  ping(): Promise<string>;
+  mget(...keys: string[]): Promise<unknown[]>;
+  hget(key: string, field: string): Promise<unknown>;
+  hdel(key: string, ...fields: string[]): Promise<number>;
+  sscan(
+    key: string,
+    cursor: number | string,
+    options?: SscanOptions,
+  ): Promise<[number | string, unknown[]]>;
+  zadd(key: string, first: ScoreMember, ...rest: ScoreMember[]): Promise<number | null>;
+  zrem(key: string, ...members: unknown[]): Promise<number>;
+  zscore(key: string, member: unknown): Promise<number | null>;
+  zrange(key: string, start: number, stop: number): Promise<unknown[]>;
+  lpush(key: string, ...values: unknown[]): Promise<number>;
+  lrange(key: string, start: number, stop: number): Promise<unknown[]>;
+  ltrim(key: string, start: number, stop: number): Promise<string>;
+  eval(script: string, keys: string[], args: unknown[]): Promise<unknown>;
   pipeline(): RedisPipelineCommands;
+  multi(): RedisPipelineCommands;
 }
 
 export interface RedisUnderTest {
@@ -110,6 +143,118 @@ export function describeRedisContract(name: string, connect: () => Promise<Redis
       expect(await redis.smembers('s')).toEqual(['b']);
       expect(await redis.srem('none', 'a')).toBe(0);
       expect(await redis.smembers('none')).toEqual([]);
+    });
+
+    it('answers a ping', async () => {
+      expect(await redis.ping()).toBe('PONG');
+    });
+
+    it('reads many keys at once and a missing key as null', async () => {
+      await redis.set('a', 'plain');
+      await redis.set('b', { n: 1 });
+      expect(await redis.mget('a', 'none', 'b')).toEqual(['plain', null, { n: 1 }]);
+    });
+
+    it('reads and deletes hash fields, and drops an emptied hash', async () => {
+      await redis.hset('h', { a: 'x', b: 'y' });
+      expect(await redis.hget('h', 'a')).toBe('x');
+      expect(await redis.hget('h', 'none')).toBeNull();
+      expect(await redis.hget('nohash', 'a')).toBeNull();
+      expect(await redis.hdel('h', 'a', 'none')).toBe(1);
+      expect(await redis.hdel('h', 'b')).toBe(1);
+      expect(await redis.hdel('h', 'b')).toBe(0);
+      expect(await redis.exists('h')).toBe(0);
+    });
+
+    it('scans every set member across pages and filters by pattern', async () => {
+      await redis.sadd('idx', 'err:a', 'err:b', 'err:c', 'other:d');
+      const seen: unknown[] = [];
+      let cursor: number | string = 0;
+      for (let page = 0; page < 20; page += 1) {
+        const [next, batch]: [number | string, unknown[]] = await redis.sscan('idx', cursor, {
+          count: 2,
+        });
+        seen.push(...batch);
+        cursor = next;
+        if (String(cursor) === '0') break;
+      }
+      expect(String(cursor)).toBe('0');
+      expect([...seen].sort()).toEqual(['err:a', 'err:b', 'err:c', 'other:d']);
+      const [, matched] = await redis.sscan('idx', 0, { match: 'err:*', count: 100 });
+      expect([...matched].sort()).toEqual(['err:a', 'err:b', 'err:c']);
+    });
+
+    it('orders a sorted set by score then member and counts additions', async () => {
+      expect(
+        await redis.zadd(
+          'z',
+          { score: 2, member: 'b' },
+          { score: 1, member: 'c' },
+          { score: 2, member: 'a' },
+        ),
+      ).toBe(3);
+      expect(await redis.zadd('z', { score: 5, member: 'c' })).toBe(0);
+      expect(await redis.zrange('z', 0, -1)).toEqual(['a', 'b', 'c']);
+      expect(await redis.zrange('z', 1, 1)).toEqual(['b']);
+      expect(await redis.zrange('z', -2, -1)).toEqual(['b', 'c']);
+      expect(await redis.zscore('z', 'c')).toBe(5);
+      expect(await redis.zscore('z', 'none')).toBeNull();
+      expect(await redis.zrange('none', 0, -1)).toEqual([]);
+    });
+
+    it('removes sorted set members and drops an emptied set', async () => {
+      await redis.zadd('z', { score: 1, member: 'a' }, { score: 2, member: 'b' });
+      expect(await redis.zrem('z', 'a', 'none')).toBe(1);
+      expect(await redis.zrem('z', 'b')).toBe(1);
+      expect(await redis.zrem('z', 'b')).toBe(0);
+      expect(await redis.exists('z')).toBe(0);
+    });
+
+    it('pushes to the head of a list, reads ranges and trims', async () => {
+      expect(await redis.lpush('l', 'a', 'b')).toBe(2);
+      expect(await redis.lpush('l', { n: 3 })).toBe(3);
+      expect(await redis.lrange('l', 0, -1)).toEqual([{ n: 3 }, 'b', 'a']);
+      expect(await redis.lrange('l', 1, 1)).toEqual(['b']);
+      expect(await redis.ltrim('l', 0, 1)).toBe('OK');
+      expect(await redis.lrange('l', 0, -1)).toEqual([{ n: 3 }, 'b']);
+      expect(await redis.lrange('none', 0, -1)).toEqual([]);
+    });
+
+    it('runs a multi in order across hash, sorted set and list commands', async () => {
+      await redis.zadd('z', { score: 1, member: 'a' });
+      await redis.hset('h', { a: 'x' });
+      await redis.lpush('l', 'old');
+      const tx = redis.multi();
+      tx.zrem('z', 'a');
+      tx.hdel('h', 'a');
+      tx.lpush('l', 'new');
+      tx.ltrim('l', 0, 0);
+      expect(await tx.exec()).toEqual([1, 1, 2, 'OK']);
+      expect(await redis.lrange('l', 0, -1)).toEqual(['new']);
+    });
+
+    it('answers a fixed window limit as the algorithm defines', async () => {
+      const limiter = new Ratelimit({
+        redis: redis as never,
+        limiter: Ratelimit.fixedWindow(3, '1 d'),
+        prefix: 'contract:fixed',
+      });
+      const results = [];
+      for (let call = 0; call < 5; call += 1) results.push(await limiter.limit('client'));
+      expect(results.map(({ success }) => success)).toEqual([true, true, true, false, false]);
+      expect(results.map(({ remaining }) => remaining)).toEqual([2, 1, 0, 0, 0]);
+    });
+
+    it('answers a sliding window limit as the algorithm defines', async () => {
+      const limiter = new Ratelimit({
+        redis: redis as never,
+        limiter: Ratelimit.slidingWindow(3, '1 d'),
+        prefix: 'contract:sliding',
+      });
+      const results = [];
+      for (let call = 0; call < 5; call += 1) results.push(await limiter.limit('client'));
+      expect(results.map(({ success }) => success)).toEqual([true, true, true, false, false]);
+      expect(results.map(({ remaining }) => remaining)).toEqual([2, 1, 0, 0, 0]);
     });
 
     it('runs a pipeline in order and returns each result', async () => {

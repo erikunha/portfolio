@@ -19,8 +19,6 @@ vi.mock('@upstash/ratelimit', () => {
   Ratelimit.fixedWindow = fixedWindow;
   return { Ratelimit };
 });
-vi.mock('@/lib/log/log', async () => (await import('@/__tests__/helpers/modules')).logModule());
-
 type Getter =
   | 'getAskLimit'
   | 'getContactLimit'

@@ -1,32 +1,32 @@
 // @vitest-environment node
 
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { createHash } from 'node:crypto';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { sharedFakeRedis as redis } from '@/tests/support/fake-redis';
+import { type LogSpy, spyOnLog } from '@/tests/support/log';
 
-const held = new Set<string>();
-const setMock = vi.fn(async (key: string, _value: string, options: { nx: boolean }) => {
-  if (options.nx && held.has(key)) return null;
-  held.add(key);
-  return 'OK';
-});
-const delMock = vi.fn(async (key: string) => (held.delete(key) ? 1 : 0));
-
-vi.mock('@upstash/redis', () => ({
-  Redis: { fromEnv: () => ({ set: setMock, del: delMock }) },
+vi.mock('@/lib/redis/redis', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@/lib/redis/redis')>()),
+  ...(await import('@/tests/support/fake-redis')).fakeRedisModule(),
 }));
-vi.mock('@upstash/ratelimit', () => ({ Ratelimit: { slidingWindow: () => ({}) } }));
-vi.mock('@/lib/log/log', async () => (await import('@/__tests__/helpers/modules')).logModule());
+
+const lockKey = (ip: string, question: string) =>
+  `ask:dedup:${ip}:${createHash('sha256').update(question).digest('hex').slice(0, 16)}`;
 
 const IP = 'hashed-ip';
 const QUESTION = 'What does Erik build?';
 
 describe('identical-question lock', () => {
-  beforeEach(() => {
-    vi.stubEnv('UPSTASH_REDIS_REST_URL', 'https://redis.test');
-    vi.stubEnv('UPSTASH_REDIS_REST_TOKEN', 'test-token');
-    vi.resetModules();
-    held.clear();
-    setMock.mockClear();
-    delMock.mockClear();
+  let logs: LogSpy;
+
+  beforeEach(async () => {
+    redis.recover();
+    await redis.flushall();
+    logs = spyOnLog();
+  });
+
+  afterEach(() => {
+    logs.restore();
   });
 
   it('refuses the same question twice until the lock is released', async () => {
@@ -54,11 +54,13 @@ describe('identical-question lock', () => {
 
     await releaseIdenticalQuestion(IP, QUESTION);
 
-    expect(held.size).toBe(2);
+    expect(await redis.exists(lockKey(IP, QUESTION))).toBe(0);
+    expect(await redis.exists(lockKey(IP, 'another question'))).toBe(1);
+    expect(await redis.exists(lockKey('other-ip', QUESTION))).toBe(1);
   });
 
   it('carries on when Redis cannot delete the lock', async () => {
-    delMock.mockRejectedValueOnce(new Error('Redis unavailable'));
+    redis.failCommand('del', new Error('Redis unavailable'));
     const { releaseIdenticalQuestion } = await import('@/features/ask/server/dedup');
     await expect(releaseIdenticalQuestion(IP, QUESTION)).resolves.toBeUndefined();
   });

@@ -1,14 +1,18 @@
 import { NextRequest } from 'next/server';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { fakeRedisModule, sharedFakeRedis as redis } from '@/tests/support/fake-redis';
+import type { LogSpy } from '@/tests/support/log';
 
-const redisMockSet = vi.fn(async () => 'OK');
-const redisMockDel = vi.fn(async () => 1);
-const pipeExec = vi.fn(async () => [1, 1] as [number, number]);
-const redisMockPipeline = vi.fn(() => ({
-  incr: vi.fn().mockReturnThis(),
-  expire: vi.fn().mockReturnThis(),
-  exec: pipeExec,
-}));
+const LAST_RUN_KEY = 'meta:psi-last-run';
+const FAILURES_KEY = (strategy: string) => `meta:psi-consec-failures:${strategy}`;
+const FAILURES_BEFORE_ALERT = 2;
+
+async function seedFailureStreak(): Promise<void> {
+  for (const strategy of ['desktop', 'mobile']) {
+    await redis.set(FAILURES_KEY(strategy), FAILURES_BEFORE_ALERT);
+  }
+}
+
 const sendMock = vi.fn(
   async (): Promise<{
     data: { id: string } | null;
@@ -24,13 +28,9 @@ vi.mock('@/features/measured/server/lighthouse-scores', () => ({
   refreshScores: vi.fn(),
 }));
 
-vi.mock('@/lib/redis/redis', () => ({
-  getRedis: vi.fn(() => ({ set: redisMockSet, del: redisMockDel, pipeline: redisMockPipeline })),
-}));
+vi.mock('@/lib/redis/redis', () => fakeRedisModule(redis));
 
 vi.mock('resend', async () => (await import('@/__tests__/helpers/modules')).resendModule(sendMock));
-
-vi.mock('@/lib/log/log', async () => (await import('@/__tests__/helpers/modules')).logModule());
 
 function makeRequest(): NextRequest {
   return new NextRequest('http://localhost/api/psi-refresh', {
@@ -40,15 +40,21 @@ function makeRequest(): NextRequest {
 }
 
 describe('GET /api/psi-refresh', () => {
+  let logs: LogSpy;
+
   beforeEach(async () => {
     vi.resetModules();
     vi.clearAllMocks();
-    redisMockSet.mockResolvedValue('OK');
-    redisMockDel.mockResolvedValue(1);
-    pipeExec.mockResolvedValue([1, 1]);
+    logs = (await import('@/tests/support/log')).spyOnLog();
+    redis.recover();
+    await redis.flushall();
     sendMock.mockResolvedValue({ data: { id: 'email-id' }, error: null });
     vi.stubEnv('CRON_SECRET', 'test-cron-secret');
     vi.stubEnv('RESEND_API_KEY', 're_test_key');
+  });
+
+  afterEach(() => {
+    logs.restore();
   });
 
   it('writes meta:psi-last-run to Redis on full success', async () => {
@@ -66,9 +72,9 @@ describe('GET /api/psi-refresh', () => {
     const res = await GET(makeRequest());
 
     expect(res.status).toBe(200);
-    expect(redisMockSet).toHaveBeenCalledWith('meta:psi-last-run', expect.any(String));
-    const writtenValue = (redisMockSet.mock.calls[0] as unknown as [string, string])?.[1];
-    expect(() => new Date(writtenValue).toISOString()).not.toThrow();
+    const writtenValue = await redis.get(LAST_RUN_KEY);
+    expect(writtenValue).toEqual(expect.any(String));
+    expect(() => new Date(String(writtenValue)).toISOString()).not.toThrow();
     expect(sendMock).not.toHaveBeenCalled();
   });
 
@@ -84,13 +90,12 @@ describe('GET /api/psi-refresh', () => {
         fetchedAt: new Date().toISOString(),
       })
       .mockRejectedValueOnce(new Error('PSI API timeout'));
-    pipeExec.mockResolvedValue([1, 1]);
 
     const { GET } = await import('@/app/api/psi-refresh/route');
     const res = await GET(makeRequest());
 
     expect(res.status).toBe(500);
-    expect(redisMockSet).toHaveBeenCalledWith('meta:psi-last-run', expect.any(String));
+    expect(await redis.get(LAST_RUN_KEY)).toEqual(expect.any(String));
     expect(sendMock).not.toHaveBeenCalled();
   });
 
@@ -100,18 +105,17 @@ describe('GET /api/psi-refresh', () => {
     mockRefresh
       .mockRejectedValueOnce(new Error('desktop PSI timeout'))
       .mockRejectedValueOnce(new Error('mobile PSI timeout'));
-    pipeExec.mockResolvedValue([1, 1]);
 
     const { GET } = await import('@/app/api/psi-refresh/route');
     const res = await GET(makeRequest());
 
     expect(res.status).toBe(500);
-    expect(redisMockSet).not.toHaveBeenCalled();
+    expect(await redis.get(LAST_RUN_KEY)).toBeNull();
     expect(sendMock).not.toHaveBeenCalled();
   });
 
   it('returns 200 and logs error when Redis write throws on success path', async () => {
-    redisMockSet.mockRejectedValueOnce(new Error('Redis connection reset'));
+    redis.failCommand('set', new Error('Redis connection reset'));
     const { refreshScores } = await import('@/features/measured/server/lighthouse-scores');
     vi.mocked(refreshScores).mockResolvedValue({
       performance: 95,
@@ -120,13 +124,12 @@ describe('GET /api/psi-refresh', () => {
       seo: 100,
       fetchedAt: new Date().toISOString(),
     });
-    const { log } = await import('@/lib/log/log');
 
     const { GET } = await import('@/app/api/psi-refresh/route');
     const res = await GET(makeRequest());
 
     expect(res.status).toBe(200);
-    expect(vi.mocked(log.error)).toHaveBeenCalledWith(
+    expect(logs.error).toHaveBeenCalledWith(
       'psi-refresh: failed to write meta:psi-last-run; /api/status will report stale',
       expect.objectContaining({ err: expect.any(Error) }),
     );
@@ -138,17 +141,14 @@ describe('GET /api/psi-refresh', () => {
     vi.stubEnv('CRON_SECRET', 'test-cron-secret');
     const { refreshScores } = await import('@/features/measured/server/lighthouse-scores');
     vi.mocked(refreshScores).mockRejectedValue(new Error('PSI API timeout'));
-    pipeExec.mockResolvedValue([3, 1]);
-    const { log } = await import('@/lib/log/log');
+    await seedFailureStreak();
 
     const { GET } = await import('@/app/api/psi-refresh/route');
     const res = await GET(makeRequest());
 
     expect(res.status).toBe(500);
     expect(sendMock).not.toHaveBeenCalled();
-    expect(vi.mocked(log.error)).toHaveBeenCalledWith(
-      'psi-refresh: RESEND_API_KEY not set, skipping alert',
-    );
+    expect(logs.error).toHaveBeenCalledWith('psi-refresh: RESEND_API_KEY not set, skipping alert');
   });
 
   it('logs API error when resend.emails.send returns { error } (3rd consecutive failure)', async () => {
@@ -158,15 +158,14 @@ describe('GET /api/psi-refresh', () => {
     });
     const { refreshScores } = await import('@/features/measured/server/lighthouse-scores');
     vi.mocked(refreshScores).mockRejectedValue(new Error('PSI timeout'));
-    pipeExec.mockResolvedValue([3, 1]);
-    const { log } = await import('@/lib/log/log');
+    await seedFailureStreak();
 
     const { GET } = await import('@/app/api/psi-refresh/route');
     const res = await GET(makeRequest());
 
     expect(res.status).toBe(500);
     expect(sendMock).toHaveBeenCalledOnce();
-    expect(vi.mocked(log.error)).toHaveBeenCalledWith(
+    expect(logs.error).toHaveBeenCalledWith(
       'psi-refresh alert email API error',
       expect.objectContaining({ err: expect.objectContaining({ message: 'invalid_api_key' }) }),
     );
@@ -175,7 +174,7 @@ describe('GET /api/psi-refresh', () => {
   it('bounds the alert email with an abort signal so a stalled request is cancelled', async () => {
     const { refreshScores } = await import('@/features/measured/server/lighthouse-scores');
     vi.mocked(refreshScores).mockRejectedValue(new Error('PSI timeout'));
-    pipeExec.mockResolvedValue([3, 1]);
+    await seedFailureStreak();
     const timeoutSpy = vi.spyOn(AbortSignal, 'timeout');
 
     const { GET } = await import('@/app/api/psi-refresh/route');
@@ -192,7 +191,7 @@ describe('GET /api/psi-refresh', () => {
     const req = new NextRequest('http://localhost/api/psi-refresh', { method: 'GET' });
     const res = await GET(req);
     expect(res.status).toBe(401);
-    expect(redisMockSet).not.toHaveBeenCalled();
+    expect(await redis.get(LAST_RUN_KEY)).toBeNull();
   });
 
   it('does NOT email on a single (1st) strategy failure', async () => {
@@ -201,7 +200,6 @@ describe('GET /api/psi-refresh', () => {
       if (s === 'mobile') throw new Error('PSI API returned 500 for strategy=mobile: x');
       return { performance: 99, accessibility: 100, bestPractices: 95, seo: 100, fetchedAt: 'now' };
     });
-    pipeExec.mockResolvedValue([1, 1]);
     const { GET } = await import('@/app/api/psi-refresh/route');
     const res = await GET(makeRequest());
     expect(res.status).toBe(500);
@@ -214,7 +212,7 @@ describe('GET /api/psi-refresh', () => {
       if (s === 'mobile') throw new Error('PSI API returned 500 for strategy=mobile: x');
       return { performance: 99, accessibility: 100, bestPractices: 95, seo: 100, fetchedAt: 'now' };
     });
-    pipeExec.mockResolvedValue([3, 1]);
+    await seedFailureStreak();
     const { GET } = await import('@/app/api/psi-refresh/route');
     await GET(makeRequest());
     expect(sendMock).toHaveBeenCalledTimes(1);
@@ -223,6 +221,7 @@ describe('GET /api/psi-refresh', () => {
   });
 
   it('resets (DEL) a strategy counter on its success and does not email', async () => {
+    await seedFailureStreak();
     const { refreshScores } = await import('@/features/measured/server/lighthouse-scores');
     vi.mocked(refreshScores).mockResolvedValue({
       performance: 99,
@@ -234,8 +233,7 @@ describe('GET /api/psi-refresh', () => {
     const { GET } = await import('@/app/api/psi-refresh/route');
     const res = await GET(makeRequest());
     expect(res.status).toBe(200);
-    expect(redisMockDel).toHaveBeenCalledWith('meta:psi-consec-failures:desktop');
-    expect(redisMockDel).toHaveBeenCalledWith('meta:psi-consec-failures:mobile');
+    expect(await redis.exists(FAILURES_KEY('desktop'), FAILURES_KEY('mobile'))).toBe(0);
     expect(sendMock).not.toHaveBeenCalled();
   });
 
@@ -245,11 +243,11 @@ describe('GET /api/psi-refresh', () => {
       if (s === 'mobile') throw new Error('boom');
       return { performance: 99, accessibility: 100, bestPractices: 95, seo: 100, fetchedAt: 'now' };
     });
-    pipeExec.mockRejectedValue(new Error('redis down'));
+    redis.failCommand('incr', new Error('redis down'));
     const { GET } = await import('@/app/api/psi-refresh/route');
     const res = await GET(makeRequest());
     expect(res.status).toBe(500);
-    expect(redisMockSet).toHaveBeenCalledWith('meta:psi-last-run', expect.any(String));
+    expect(await redis.get(LAST_RUN_KEY)).toEqual(expect.any(String));
     expect(sendMock).not.toHaveBeenCalled();
   });
 
@@ -259,8 +257,8 @@ describe('GET /api/psi-refresh', () => {
       if (s === 'mobile') throw new Error('PSI API returned 500 for strategy=mobile: x');
       return { performance: 99, accessibility: 100, bestPractices: 95, seo: 100, fetchedAt: 'now' };
     });
-    redisMockDel.mockRejectedValueOnce(new Error('redis blip on desktop del'));
-    pipeExec.mockResolvedValue([3, 1]);
+    redis.failCommand('del', new Error('redis blip on desktop del'));
+    await seedFailureStreak();
     const { GET } = await import('@/app/api/psi-refresh/route');
     const res = await GET(makeRequest());
     expect(res.status).toBe(500);
