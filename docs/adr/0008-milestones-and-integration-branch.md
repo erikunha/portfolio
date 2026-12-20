@@ -1,7 +1,7 @@
 # 0008. The refactor ships as ordered milestones on an integration branch
 
 Date: 2026-12-15
-Status: Accepted
+Status: Superseded in part by 0023 (pull request sizing)
 
 ## Context
 
