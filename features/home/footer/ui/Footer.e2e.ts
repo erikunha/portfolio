@@ -1,12 +1,14 @@
 import { footerSectionIds } from '@/content/footer';
 import { VIEWPORTS, WIDTH } from '@/tests/e2e/_helpers/geometry';
-import { waitForHydration } from '@/tests/e2e/_helpers/hydration';
+import { gotoHydrated } from '@/tests/e2e/_helpers/hydration';
 import { withContext } from '@/tests/e2e/_helpers/manual-context';
 import { freezeMotion } from '@/tests/e2e/_helpers/motion';
+import { gotoSettled } from '@/tests/e2e/_helpers/streamed';
 import { expect, test } from '@/tests/e2e/_helpers/test';
 
 const ONE_COMMAND = '1';
 const DOCUMENT_SENTINEL = '__footerRebootSentinel';
+const DESKTOP_SCALE = 1;
 const SECTIONS_SEEN_TIMEOUT_MS = 90_000;
 const ACTIVE_UPTIME = /^(?!00:00:00$)\d{2,}:\d{2}:\d{2}$/;
 const READING_BAND_MARGIN = 0.4;
@@ -18,7 +20,7 @@ const FOLDED_PHONE_FOOTER_TOLERANCE_PX = 45;
 
 async function loadFooter(page: import('@playwright/test').Page) {
   await freezeMotion(page);
-  await page.goto('/');
+  await gotoSettled(page, '/');
   await page.locator('footer').scrollIntoViewIfNeeded();
   await expect(
     page.locator('footer').getByRole('link', { name: 'press R to reboot, back to top' }),
@@ -74,8 +76,7 @@ test.describe('Footer', () => {
     page,
   }) => {
     await freezeMotion(page);
-    await page.goto('/');
-    await waitForHydration(page, '[data-testid="shell-form"]');
+    await gotoHydrated(page, '/', '[data-testid="shell-form"]');
     const input = page.getByRole('textbox', { name: 'shell command', exact: true });
     const commands = page.locator('[data-sess="commands"]');
     await input.fill('help');
@@ -359,10 +360,14 @@ test.describe('Footer', () => {
           viewport: { width, height },
           isMobile,
           hasTouch: isMobile,
+          ...(isMobile ? {} : { deviceScaleFactor: DESKTOP_SCALE }),
         },
         async (context) => {
           const page = await context.newPage();
-          await page.goto('/');
+          await gotoSettled(page, '/');
+          if (!isMobile) {
+            expect(await page.evaluate(() => window.devicePixelRatio)).toBe(DESKTOP_SCALE);
+          }
           await expect(
             page.locator('[data-sess="uptime"]'),
             'the footer session uptime advances after its client effect starts',
