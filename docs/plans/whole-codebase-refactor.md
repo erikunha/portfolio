@@ -65,10 +65,10 @@ Resolve outstanding work in order. Each repair has its own pull request. Preserv
 
 | ID | State and owner | Next check | Acceptance |
 | --- | --- | --- | --- |
-| Q0 | Open, CI maintainer | Reproduce the missing `sleeper` PID file under load in `scripts/__tests__/ci-full-run.test.ts`. Check whether the deadline expires before the child writes its PID. | The timeout test proves the stage times out and its child exits. Exercise delayed startup and run the full coverage suite without relaxing the production deadline. |
+| Q0 | Implemented, CI maintainer | Run `scripts/__tests__/ci-full-run.test.ts` under coverage. The child can time out before it writes a PID file. | The parent observes one live child without waiting for a file. The stage reports a timeout and the same PID exits. The production deadline stays unchanged. |
 | Q1 | Open, browser test maintainer | In `tests/e2e/contracts/streamed-settle.spec.ts`, release the first streamed boundary and hold the last one. | Navigation waits until the last swap. When that swap never runs, the assertion identifies the pending boundary. Run the M9 browser checks. |
 | Q2 | Open, runtime maintainer | In `lib/errors/chunk-load-recovery.client.ts`, reproduce a contact script load failure while offline. | The loaded document survives and the reload timestamp is untouched. After reconnection a fresh failure can reload once per ten minutes. Verify storage and reload calls in Vitest and the visible page in all four browser profiles. |
-| M7 | In progress, test maintainer | Resume P1 below after Q0, Q1 and Q2. | Meet every M7 criterion before starting M8. |
+| M7 | In progress, test maintainer | Resume P1 below after Q1 and Q2. | Meet every M7 criterion before starting M8. |
 
 For each repair, reproduce the failure on the integration tip and keep the failing case as a regression test. Run `pnpm ci:full --linux` for browser changes. Revert the individual squash to roll back a repair. After M7, follow the milestone map in numerical order and check dependencies before starting each row. The owner decides on paid runs and publication.
 
