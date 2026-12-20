@@ -26,6 +26,7 @@ export const LINUX_RESULTS_DIR = 'linux-results';
 const LOCKFILE = 'pnpm-lock.yaml';
 const PACKAGE_FILE = 'package.json';
 const PNPM_VERSION_ENV = 'PNPM_VERSION';
+const CONTAINER_RENDERER_THREADS = '1';
 const PACKAGE_MANAGER = /"packageManager":\s*"pnpm@(\d+\.\d+\.\d+)/;
 const LOCKFILE_HASH_LENGTH = 12;
 const HASH = 'sha256';
@@ -174,6 +175,7 @@ export const containerEnv = (
   CI: 'true',
   ...workflowEnv,
   [PNPM_VERSION_ENV]: pnpm,
+  LP_NUM_THREADS: CONTAINER_RENDERER_THREADS,
   npm_config_store_dir: `${CONTAINER_PNPM_HOME}/store`,
 });
 

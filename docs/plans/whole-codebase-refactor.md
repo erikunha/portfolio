@@ -66,7 +66,7 @@ Resolve outstanding work in order. Each repair has its own pull request. Preserv
 | ID | State and owner | Next check | Acceptance |
 | --- | --- | --- | --- |
 | Q0 | Implemented, CI maintainer | Run `scripts/__tests__/ci-full-run.test.ts` under coverage. The child can time out before it writes a PID file. | The parent observes one live child without waiting for a file. The stage reports a timeout and the same PID exits. The production deadline stays unchanged. |
-| Q1 | Implemented, browser test maintainer | Run `tests/e2e/contracts/streamed-settle.spec.ts` with the M9 browser checks. Release the early swaps, then register the last swap. | Navigation waits for the last swap. If it never runs, the test confirms that the early heading is visible and the stream assertion reports one pending boundary. |
+| Q1 | Implemented, browser test maintainer | Run `tests/e2e/contracts/streamed-settle.spec.ts` with the M9 browser checks. Verify the [Linux runner](../07-workflows.md) on both WebKit component profiles. Release the early swaps, then register the last swap. | Navigation waits for the last swap. If it never runs, the test confirms that the early heading is visible and the stream assertion reports one pending boundary. |
 | Q2 | Open, runtime maintainer | In `lib/errors/chunk-load-recovery.client.ts`, reproduce a contact script load failure while offline. | The loaded document survives and the reload timestamp is untouched. After reconnection a fresh failure can reload once per ten minutes. Verify storage and reload calls in Vitest and the visible page in all four browser profiles. |
 | M7 | In progress, test maintainer | Resume P1 below after Q1 and Q2. | Meet every M7 criterion before starting M8. |
 

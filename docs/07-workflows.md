@@ -97,6 +97,7 @@ Lighthouse runs from a copy of the two `lighthouserc` files whose urls point at 
 
 A Linux stage is one `docker run` of `mcr.microsoft.com/playwright:v<version>-noble`, with the version read from the `@playwright/test` entry of `pnpm-lock.yaml` and no `--platform`, so an arm64 host runs the arm64 image natively.
 The repository is mounted read-only at `/work`, with volumes for `node_modules` (keyed by the lockfile hash) and the pnpm store.
+The two Playwright workers share a two-CPU quota. Each Mesa software renderer uses one thread for rasterization (`LP_NUM_THREADS=1`).
 A small forwarder in the container relays `localhost:<port>` to `host.docker.internal:<port>`, because `http://localhost` is a secure context and the host alias is not.
 The container installs with `pnpm install --frozen-lockfile --ignore-scripts` and runs `pnpm playwright test --project=<project> --workers=2 <specs>` against the host's production server.
 
