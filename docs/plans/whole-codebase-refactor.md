@@ -55,6 +55,12 @@ M1, M2, M3 and M6 can run in parallel. After M5, M7 and M9 to M12 can run in par
 
 M0 through M6 have landed on the integration branch. Check their acceptance boxes against the evidence before final sign-off. M7 is in progress. Start each batch from the verified integration tip. The integrator checks the diff, review, CI and Argos before merging. After a squash, compare the resulting tree with the reviewed tree before releasing the checkout.
 
+### Documentation in every refactor pull request
+
+Include a `docs(refactor)` update in the same pull request as the change. Update the queue row, the acceptance checks it satisfies and the next verification. Keep affected guides, decisions, diagrams and screenshots in sync. In the pull request checklist, link the changed documents and identify any evidence still missing. Reviewers check these links and the documented behaviour before merge.
+
+### Pending work
+
 Resolve outstanding work in order. Each repair has its own pull request. Preserve the current page and navigation contracts outside the cases described here.
 
 | ID | State and owner | Next check | Acceptance |
