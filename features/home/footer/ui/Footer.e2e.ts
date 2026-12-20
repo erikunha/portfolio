@@ -226,11 +226,9 @@ test.describe('Footer', () => {
     }
   });
 
-  test('site map follows the type scale: six columns at desktop, three at tablet, folder rows on phones', async ({
-    page,
-  }) => {
-    const expectedColumns: Record<number, number> = { [WIDTH.DESKTOP]: 6, [WIDTH.TABLET]: 3 };
-    for (const width of [WIDTH.DESKTOP, WIDTH.TABLET, WIDTH.PHONE, WIDTH.PHONE_NARROW]) {
+  const expectedColumns: Record<number, number> = { [WIDTH.DESKTOP]: 6, [WIDTH.TABLET]: 3 };
+  for (const width of [WIDTH.DESKTOP, WIDTH.TABLET, WIDTH.PHONE, WIDTH.PHONE_NARROW]) {
+    test(`site map follows the type scale and column layout at ${width}px`, async ({ page }) => {
       await page.setViewportSize({ width, height: 812 });
       await loadFooter(page);
       const tree = page.getByRole('navigation', { name: 'Site map' });
@@ -314,8 +312,8 @@ test.describe('Footer', () => {
       expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(
         width,
       );
-    }
-  });
+    });
+  }
 
   test('the phone site map is an exclusive accordion that opens on ./work/', async ({ page }) => {
     await page.setViewportSize({ width: WIDTH.PHONE, height: 812 });

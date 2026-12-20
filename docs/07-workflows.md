@@ -102,6 +102,7 @@ A small forwarder in the container relays `localhost:<port>` to `host.docker.int
 The container installs with `pnpm install --frozen-lockfile --ignore-scripts` and runs `pnpm playwright test --project=<project> --workers=2 <specs>` against the host's production server.
 
 Footer tests with JavaScript wait for streamed sections and fonts before measuring layout. The reboot test also waits for the shell form to accept input.
+Each site map width opens a fresh page in its own test so slow rendering at one width cannot consume the time available for another.
 The footer counter test opens a desktop viewport inside both WebKit projects. It sets the desktop pixel ratio explicitly because a new context can inherit the phone scale even with touch and mobile layout off.
 
 A missing Docker binary, a stopped daemon, a failed image pull or a pull past `DOCKER_PULL_TIMEOUT_MS` (20 minutes) reports the stage not-run (exit 3).
