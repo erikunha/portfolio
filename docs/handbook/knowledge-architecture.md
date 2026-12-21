@@ -7,7 +7,7 @@
 ```mermaid
 flowchart TD
     subgraph intent["Intent / why"]
-        adr["DECISIONS.md (decisions and reversibility)"]
+        adr["DECISIONS.md index, docs/decisions, docs/adr (decisions and reversibility)"]
         std["STANDARDS.md (12 chapters, each names its enforcement)"]
         arch["ARCHITECTURE.md (the system design)"]
     end
@@ -34,7 +34,7 @@ flowchart TD
 
 | Knowledge                    | Lives in                                                                          | Format                                        |
 | ---------------------------- | --------------------------------------------------------------------------------- | --------------------------------------------- |
-| Why a decision was made      | `DECISIONS.md`                                                                    | dated ADR bullet + reversibility note         |
+| Why a decision was made      | `DECISIONS.md` index, then `docs/decisions/`, `docs/adr/`                          | dated bullet + reversibility note, or an ADR  |
 | The engineering bar          | `STANDARDS.md`                                                                    | 12 chapters, each naming its enforcement gate |
 | The system's design          | `ARCHITECTURE.md`                                                                 | system design                                 |
 | What to build, and how       | `specs/NNN-feature/` (local-only, gitignored)                                     | spec (Context / Gaps / Changes / Status) and decomposed tasks |
@@ -45,7 +45,7 @@ flowchart TD
 
 ## The ADR convention
 
-Every decision is recorded in `DECISIONS.md` as:
+Every decision is recorded as one bullet at the top of its month file in `docs/decisions/`:
 
 ```
 **YYYY-MM-DD** · **Decision title.** <mechanism: what changed, why, the

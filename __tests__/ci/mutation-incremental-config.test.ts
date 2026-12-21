@@ -15,21 +15,28 @@ describe('stryker incremental config', () => {
   });
 });
 
-describe('mutation.yml caches the incremental file', () => {
-  it('has a SHA-pinned actions/cache step (existence guard for the asserts below)', () => {
-    expect(wf).toContain('actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0');
+describe('mutation.yml caches the incremental file of each shard', () => {
+  const cacheSha = '55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0';
+
+  it('restores and saves through SHA-pinned actions/cache steps', () => {
+    expect(wf).toContain(`actions/cache/restore@${cacheSha}`);
+    expect(wf).toContain(`actions/cache/save@${cacheSha}`);
   });
 
-  it('caches the incremental file with the evolving-cache key pattern', () => {
+  it('keys the file by shard and run so each run saves a newer one', () => {
     expect(wf).toContain('path: .stryker-incremental.json');
-    expect(wf).toMatch(/key:\s*stryker-incremental-\$\{\{\s*github\.run_id\s*\}\}/);
-    expect(wf).toMatch(/restore-keys:\s*\|\s*\n\s*stryker-incremental-/);
+    expect(wf).toMatch(
+      /key:\s*stryker-incremental-shard-\$\{\{\s*matrix\.shard\s*\}\}-\$\{\{\s*github\.run_id\s*\}\}/,
+    );
+    expect(wf).toMatch(
+      /restore-keys:\s*\|\s*\n\s*stryker-incremental-shard-\$\{\{\s*matrix\.shard\s*\}\}-/,
+    );
   });
 
-  it('places the cache step before the mutation run (so the file is restored first)', () => {
-    const cacheIdx = wf.indexOf('actions/cache@55cc8345');
-    const runIdx = wf.indexOf('name: Run mutation tests');
-    expect(cacheIdx).toBeGreaterThanOrEqual(0);
-    expect(runIdx).toBeGreaterThan(cacheIdx);
+  it('places the restore before the mutation run', () => {
+    const restoreIdx = wf.indexOf('actions/cache/restore@');
+    const runIdx = wf.indexOf('name: Run mutation tests on the shard');
+    expect(restoreIdx).toBeGreaterThanOrEqual(0);
+    expect(runIdx).toBeGreaterThan(restoreIdx);
   });
 });

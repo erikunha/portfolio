@@ -1,5 +1,5 @@
 import type { AnchorHTMLAttributes, ButtonHTMLAttributes } from 'react';
-import { joinClassNames } from '@/lib/join-class-names';
+import { joinClassNames } from '@/lib/class-names/join-class-names';
 
 export type ButtonVariant = 'primary' | 'secondary';
 export type ButtonSize = 'sm' | 'md' | 'lg';

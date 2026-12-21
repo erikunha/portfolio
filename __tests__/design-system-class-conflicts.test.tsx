@@ -63,6 +63,7 @@ describe('design-system class lists', () => {
     (_name, element) => {
       const { container } = render(element);
       const root = container.firstElementChild;
+      expect(root).not.toBeNull();
       const targets = [root, ...(root?.querySelectorAll('input, textarea') ?? [])];
       for (const target of targets) {
         expect(conflicts([...(target?.classList ?? [])])).toEqual([]);

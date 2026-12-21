@@ -10,13 +10,13 @@ The shared shell renders both root layouts; the English group carries the home, 
 
 ```mermaid
 flowchart TD
-    shell["components/RootShell.tsx (RSC)<br/>fonts · JSON-LD · motion bootstrap · Vercel RUM"]
+    shell["app/_composition/RootShell.tsx (RSC)<br/>fonts · JSON-LD · motion bootstrap · Vercel RUM"]
     layout["app/(en)/layout.tsx · html lang en-US"]
     layoutPt["app/(pt)/layout.tsx · html lang pt-BR"]
     shell --> layout
     shell --> layoutPt
-    layout --> home["/ -> components/SiteHome.tsx (RSC, SSG+PPR)"]
-    layoutPt --> homePt["/pt -> components/SiteHome.tsx (RSC, SSG+PPR)"]
+    layout --> home["/ -> app/_composition/SiteHome.tsx (RSC, SSG+PPR)"]
+    layoutPt --> homePt["/pt -> app/_composition/SiteHome.tsx (RSC, SSG+PPR)"]
     layout --> cv["/cv -> app/(en)/cv/page.tsx"]
     layout --> summary["/summary -> app/(en)/summary/page.tsx"]
     layout --> linksEn["/links/en -> localized RSC + cached YouTube feed"]
@@ -47,7 +47,7 @@ flowchart LR
     page --> opinion["DesignSystemOpinion"] --> takes["content/hottest-takes.ts"]
 ```
 
-The pt-BR group mirrors the English one, and the API cluster in `app/api/**` sits outside both route groups:
+The pt-BR group mirrors the English one.
 
 ```mermaid
 flowchart TD
@@ -56,7 +56,13 @@ flowchart TD
     layoutPt --> linksPt["/links -> localized RSC + cached YouTube feed"]
     layoutPt --> errorsPt["error.tsx -> route error recovery"]
     layoutPt --> nfPt["unmatched /pt address (404) -> app/(pt)/pt/[...missing]/not-found.tsx"]
-    subgraph api["API cluster (app/api/**, outside both route groups)"]
+```
+
+API handlers in `app/api/**` sit outside both route groups.
+
+```mermaid
+flowchart LR
+    subgraph api["API handlers"]
     api1["POST /api/ask (streaming)"]
     api2["POST /api/contact (defineHandler)"]
     api3["GET /api/healthz"]
@@ -76,10 +82,10 @@ flowchart TD
 The user-facing routes are `/`, `/summary`, `/cv`, `/links`, `/links/en` and the pt-BR twins `/pt`, `/pt/cv` and `/pt/summary`, alongside the design-system pages listed in `ds-nav.ts`, metadata routes and the API cluster.
 `app/sitemap.ts` lists every page with its language alternates and a `lastmod` read from the committed ledger `app/_lib/sitemap-lastmod.json` (`pnpm generate:lastmod`); `robots.txt`, `llms.txt`, `.well-known/agent.json`, `.well-known/security.txt` and `og.png` are static files in `public/`.
 Home sections use the client `ErrorBoundary` component; its default fallback is a bordered box that keeps the island's `minHeight` (`--eb-min-height`), and decorative islands (CRT overlay, Matrix rain) pass `fallback={null}` and render nothing.
-The English and pt-BR routes live in two route groups, `app/(en)` and `app/(pt)`, each with its own root layout that sets `<html lang>` and renders `components/RootShell.tsx`.
+The English and pt-BR routes live in two route groups, `app/(en)` and `app/(pt)`, each with its own root layout that sets `<html lang>` and renders `app/_composition/RootShell.tsx`.
 A navigation between the groups, such as the language switch, is a full document load.
 App Router failures also have `app/(en)/error.tsx`, `app/(pt)/error.tsx` and `app/global-error.tsx`; there is no `loading.tsx`/`template.tsx`.
-Each group's `[...missing]/page.tsx` renders `components/ErrorPages/MissingRoute.tsx`, which calls `notFound()` inside a `Suspense` boundary whose fallback is the 404 page, so the first bytes carry the page, the group's `<html lang>` and status 404; a `notFound()` outside a boundary prerenders Next's empty error shell instead.
+Each group's `[...missing]/page.tsx` renders `features/errors/ui/ErrorPages/MissingRoute.tsx`, which calls `notFound()` inside a `Suspense` boundary whose fallback is the 404 page, so the first bytes carry the page, the group's `<html lang>` and status 404; a `notFound()` outside a boundary prerenders Next's empty error shell instead.
 
 ## Terminal sections and navigation
 
@@ -87,7 +93,7 @@ Each group's `[...missing]/page.tsx` renders `components/ErrorPages/MissingRoute
 It holds the nine in one keyed table and derives the ids, icons, screen reader labels and navigation order from it; a section's order is its position in the table.
 `content/section-labels.ts` exposes those labels and adds the scroll region labels; each module header shows its section label as a visible name beside the icon.
 
-The JSX order in `components/SiteHome.tsx` is Hero, About, Shell, Measured, Projects, GitLog, HottestTakes (with Unknowns nested inside), Guitar (the guitar rig with the DAW mixer below it) and Contact.
+The JSX order in `app/_composition/SiteHome.tsx` is Hero, About, Shell, Measured, Projects, GitLog, HottestTakes (with Unknowns nested inside), Guitar (the guitar rig with the DAW mixer below it) and Contact.
 Footer follows `PageMain` as its sibling.
 No CSS `order` reorders a top-level section, so the page reads in this order at every width; the navigation order in the registry is independent of it.
 
@@ -98,7 +104,7 @@ Career contains certification, education and community tag groups.
 Measured contains independent ASK, desktop PSI and mobile PSI reads.
 These nested groups do not become separate navigation destinations.
 
-Every page renders through `SiteShell`, which builds `AppShell` (see `ARCHITECTURE.md` section 3). A pre-paint inline script sets `body[data-motion]` from `localStorage('erik.motion')`; anything but `off` means on, whatever the operating system asks.
+Every page renders through `SiteShell` (composed in `app/_composition` and wrapped by each route), which builds `AppShell` (see `ARCHITECTURE.md` section 3). A pre-paint inline script sets `body[data-motion]` from `localStorage('erik.motion')`; anything but `off` means on, whatever the operating system asks.
 
 ## The rendering pipeline (RSC + PPR)
 
@@ -123,7 +129,7 @@ Next then fails the build if the route reads `connection()`, `cookies()`, `heade
 `__tests__/meta/ensure-static-routes.test.ts` lists the guarded files.
 
 The terminal home is fully prerendered.
-Separately, `lib/links/feed.ts` uses `use cache` and `cacheLife` for the YouTube feed: stale after 900 seconds, revalidate after 3,600 seconds, expire after 86,400 seconds.
+Separately, `features/links/server/feed.ts` uses `use cache` and `cacheLife` for the YouTube feed: stale after 900 seconds, revalidate after 3,600 seconds, expire after 86,400 seconds.
 Without `YOUTUBE_API_KEY` the loader reads the RSS feed's newest 15 uploads and drops Shorts by their `/shorts/` URL.
 With the key it pages the channel uploads playlist (up to four pages of 50) until six regular videos are collected (the featured video and the five history rows), dropping Shorts by URL and by a duration of 180 seconds or less, and keeps the first six regular videos; when the API cannot be read the loader falls back to the RSS feed, where the key still applies the duration filter.
 `LinksPage` awaits that feed and falls back to `EMPTY_FEED` on failure.
@@ -133,7 +139,7 @@ An empty result shortens its own cache life (stale 30 seconds, revalidate 60 sec
 
 ```
 build time:  content/*.ts imported -> Zod parse (gate) -> typed data baked into RSC output
-eval run:    scripts/eval/ask-eval.ts -> Redis ask:eval:latest
+eval run:    evals/ask/runner.ts -> Redis ask:eval:latest
 build:       AiMetricsData / PerfData read Redis inside use cache -> page revalidates on the shortest cacheLife
 psi cron:    /api/psi-refresh stores scores -> revalidateTag(measured:psi-scores, 'max')
 on demand:   POST /api/measured-revalidate?target=ask|psi|all -> revalidateTag per tag, no Redis (ask-eval.yml, measured-refresh.yml)
@@ -141,7 +147,7 @@ request:     static headers -> cached static document -> client hydrates islands
 ```
 
 The content layer is build-time: static copy is already in the prerendered output.
-Measured reads live data through `lib/ask/metrics.ts` and `lib/lighthouse-scores.ts`.
+Measured reads live data through `features/ask/server/metrics.ts` and `features/measured/server/lighthouse-scores.ts`.
 PSI uses its Redis cache and may fetch PageSpeed Insights when the cache is missing.
 Those reads run while the page renders, at build and at each revalidation, never per view.
 `POST /api/measured-revalidate` (the `CRON_SECRET` bearer) expires the `measured:ask-eval` or `measured:psi-scores` tag on demand, so a finished eval shows without waiting for the daily revalidation; it reads and writes no Redis.
@@ -177,8 +183,8 @@ Then the dedup check, the budget reservation and the sentinel:
 sequenceDiagram
     participant U as InteractiveShell
     participant R as /api/ask (preflight, stream)
-    participant D as lib/ask/dedup
-    participant B as lib/ask/budget
+    participant D as features/ask/server/dedup
+    participant B as features/ask/server/budget
 
     R->>D: checkIdenticalQuestion (60s dedup, 429)
     R->>B: reserveBudget(512)
@@ -192,7 +198,7 @@ Then the model call and the streaming loop, with the egress guard on every delta
 sequenceDiagram
     participant U as InteractiveShell
     participant R as /api/ask (preflight, stream)
-    participant G as lib/ask/output-guard (Layer 1)
+    participant G as features/ask/server/output-guard (Layer 1)
     participant AI as Vercel AI Gateway (Haiku)
 
     R->>AI: streamText(model=ASK_MODEL, instructions: system + cacheControl ephemeral)
@@ -233,7 +239,7 @@ The Hero boot loop does the opposite and mutates `textContent` directly with no 
 **Server timeouts.** 30s whole-request `AbortSignal`, 15s mid-stream watchdog, 1s usage-resolve.
 A reader that cancels mid-answer (tab closed, navigation) aborts the upstream call and still runs settlement and the ask-log write from `after()`, with status `aborted`; before the first token the output share of the reservation is refunded.
 The shell client gives up after 15s with no token (idle timer, re-armed on every chunk) and offers a retry.
-The contact form and the shell's forget actions post through `lib/post-json.ts`, which aborts after 20s (body read included); the abort lands in the generic failed-send alert and the fields unlock.
+The contact form and the shell's forget actions post through `lib/http/post-json.ts`, which aborts after 20s (body read included); the abort lands in the generic failed-send alert and the fields unlock.
 If usage cannot be resolved, the spend budget keeps the reservation.
 If Redis fails during the reservation, `/api/ask` returns 503 rather than answer without a spend cap.
 The rate limiters and dedup fail open.
@@ -292,9 +298,15 @@ sequenceDiagram
         alt outbox saved
             H-->>F: 202 { ok: false, requestId, error: { code: queued, message } }
             F->>F: show saved, not delivered yet + LinkedIn link
-        else outbox full, or write failed and the id is confirmed absent
-            H->>KV: delete contact:msg:* (nothing will retry it)
+        else queue state unknown
             H-->>F: 502 delivery_unavailable
+        else outbox full or id confirmed absent
+            H->>KV: discard message only if still absent from queue
+            alt id now pending
+                H-->>F: 202 queued
+            else discarded or cleanup failed
+                H-->>F: 502 delivery_unavailable
+            end
         end
     end
 ```

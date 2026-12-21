@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { CONTACT_EMAIL_PATTERN } from '@/content/contact-rules';
-import { ContactSchema } from '@/lib/contact/validation';
+import { ContactSchema } from '@/features/contact/model/validation';
 
 describe('contact email rule', () => {
   const ADDRESSES = [

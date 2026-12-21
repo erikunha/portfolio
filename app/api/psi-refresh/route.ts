@@ -1,13 +1,17 @@
 import { revalidateTag } from 'next/cache';
 import type { NextRequest } from 'next/server';
 import { EMAIL_ADDRESS } from '@/content/social-urls';
+import {
+  type RefreshedScores,
+  refreshScores,
+  type Strategy,
+} from '@/features/measured/server/lighthouse-scores';
+import { PSI_SCORES_CACHE_TAG } from '@/features/measured/server/measured-cache-tags';
 import { env } from '@/lib/env';
-import { HTTP_STATUS } from '@/lib/http-status';
-import { type RefreshedScores, refreshScores, type Strategy } from '@/lib/lighthouse-scores';
-import { log } from '@/lib/log';
-import { sendMail } from '@/lib/mail';
-import { PSI_SCORES_CACHE_TAG } from '@/lib/measured-cache-tags';
-import { getRedis } from '@/lib/redis';
+import { HTTP_STATUS } from '@/lib/http/http-status';
+import { log } from '@/lib/log/log';
+import { sendMail } from '@/lib/mail/mail';
+import { getRedis } from '@/lib/redis/redis';
 import { requireCron } from '@/lib/server/cron-auth';
 
 const PSI_CONSEC_KEY = (s: Strategy) => `meta:psi-consec-failures:${s}`;

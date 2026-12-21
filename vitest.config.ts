@@ -11,8 +11,6 @@ const IN_FLIGHT_POLL_MS = 15 * SECOND_MS;
 export const SUITE_WARN_MS = 220 * SECOND_MS;
 export const SLOWEST_RUNNER_RATIO = 1.64;
 
-// The thresholds the README states, exported so the documentation and the gate
-// cannot drift apart: a threshold lowered here has to be restated there.
 export const COVERAGE_THRESHOLDS = {
   lines: 80,
   branches: 70,
@@ -94,62 +92,18 @@ export class FileBudgetReporter implements Reporter {
   }
 }
 
-export const DOM_TS_TESTS = [
-  '__tests__/api-log-shape.test.ts',
-  '__tests__/ask/ask-log-persistence.test.ts',
-  '__tests__/boot-animation-advanced.test.ts',
-  '__tests__/boot-animation.test.ts',
-  '__tests__/boot-slots.test.ts',
-  '__tests__/css-paint-cost.test.ts',
-  '__tests__/error-bridge-backoff.test.ts',
-  '__tests__/error-bridge-events.test.ts',
-  '__tests__/error-bridge-session-cap.test.ts',
-  '__tests__/error-bridge.test.ts',
-  '__tests__/helpers/shell.test.ts',
-  '__tests__/is-rendered.test.ts',
-  '__tests__/match-media-helper.test.ts',
-  '__tests__/motion-bootstrap.test.ts',
-  '__tests__/motion.test.ts',
-  '__tests__/section-mobile-variants.test.ts',
-  '__tests__/skip-to-content.test.ts',
-  'components/client/InteractiveShell/ask-request.test.ts',
-  'components/client/InteractiveShell/receipt-view.test.ts',
-  'components/client/InteractiveShell/reveal-shell.test.ts',
-  'components/responsive/MatrixRain/rain-palette.test.ts',
-  'components/responsive/MatrixRain/rain-worker.test.ts',
-  'components/responsive/SectionNavigation/sectionScroll.test.ts',
-  'content/section-registry.test.ts',
-  'lib/ask/conversation.test.ts',
-  'lib/ask/forget-request.test.ts',
-  'lib/ask/forget-request.timeout.test.ts',
-  'lib/crt-effect-stepper.test.ts',
-  'lib/dom/longest-transition-ms.test.ts',
-  'lib/error-bridge.missing-body.test.ts',
-  'lib/error-bridge.release.test.ts',
-  'lib/frame-governor.test.ts',
-  'lib/in-view.test.ts',
-  'lib/pause-when-hidden.test.ts',
-  'lib/report-client-error.digest.test.ts',
-  'lib/request-refs.test.ts',
-  'lib/section-spy.test.ts',
-  'lib/vitals/collect.client.first-of-view.test.ts',
-  'lib/vitals/report.client.automation.test.ts',
-  'lib/vitals/report.client.excluded-count.test.ts',
-  'lib/vitals/report.client.test.ts',
-] as const;
+export const DOM_TS_TEST = '**/*.dom.test.ts';
+export const POLICY_TESTS = [
+  '__tests__/meta/**/*.test.{ts,mjs}',
+  '__tests__/ci/**/*.test.{ts,mjs}',
+  'scripts/__tests__/**/*.test.{ts,mjs}',
+];
 
-// One leg of a sharded CI run, named "<index>/<count>". The leg records its results
-// as a blob for the merge job and leaves the coverage thresholds to it, because a
-// leg sees only its share of the files and would fail a threshold the whole suite
-// meets.
 const SHARD = process.env.UNIT_SHARD || undefined;
 export const SHARD_RUN = SHARD !== undefined;
-// Vitest resolves `shard` from the config as it does from --shard, but types it for
-// the command line only, so the option goes in through a spread.
 const SHARD_OPTION = SHARD === undefined ? {} : { shard: SHARD };
 
-// Every unit test file runs under the ambient state guard: it fails the test that
-// leaves process.env, a global or the fake timer flag changed.
+const PROPERTY_SETUP = './tests/mocks/fast-check-setup.ts';
 export const LEAK_GUARD_SETUP = './tests/mocks/leak-guard-setup.ts';
 
 export const REDIS_TESTS = '**/*.redis.test.ts';
@@ -167,6 +121,7 @@ const EXCLUDED = [
   '**/node_modules/**',
   '**/tests/a11y/**',
   '**/tests/e2e/**',
+  '**/tests/inp/**',
   '**/tests/visual/**',
   '**/.claude/**',
   '**/.worktrees/**',
@@ -196,21 +151,31 @@ export default defineConfig({
       {
         extends: true,
         test: {
-          name: 'dom',
+          name: 'unit-dom',
           environment: 'jsdom',
-          setupFiles: ['./tests/mocks/rtl-setup.ts', LEAK_GUARD_SETUP],
-          include: ['**/*.test.tsx', ...DOM_TS_TESTS],
+          setupFiles: ['./tests/mocks/rtl-setup.ts', PROPERTY_SETUP, LEAK_GUARD_SETUP],
+          include: ['**/*.test.tsx', DOM_TS_TEST],
           exclude: EXCLUDED,
         },
       },
       {
         extends: true,
         test: {
-          name: 'node',
+          name: 'unit-node',
+          environment: 'node',
+          setupFiles: [PROPERTY_SETUP, LEAK_GUARD_SETUP],
+          include: ['**/*.test.{ts,mjs}'],
+          exclude: [...EXCLUDED, DOM_TS_TEST, ...POLICY_TESTS],
+        },
+      },
+      {
+        extends: true,
+        test: {
+          name: 'policy',
           environment: 'node',
           setupFiles: [LEAK_GUARD_SETUP],
-          include: ['**/*.test.{ts,mjs}'],
-          exclude: [...EXCLUDED, ...DOM_TS_TESTS],
+          include: POLICY_TESTS,
+          exclude: [...EXCLUDED, DOM_TS_TEST],
         },
       },
     ],
@@ -218,7 +183,7 @@ export default defineConfig({
       provider: 'v8',
       reporter: ['text', 'json-summary', 'html'],
       thresholds: SHARD_RUN ? {} : { ...COVERAGE_THRESHOLDS },
-      include: ['lib/**', 'components/**', 'app/**', 'design-system/components/**'],
+      include: ['lib/**', 'components/**', 'features/**', 'app/**', 'design-system/components/**'],
       exclude: [
         '**/node_modules/**',
         '**/__tests__/**',

@@ -102,6 +102,12 @@ jobs:
       - name: CSS tokens (no raw hex outside theme.css)
         run: pnpm lint:css-tokens
 
+      - name: Ratchet gate (committed counts only fall)
+        run: pnpm check:ratchet
+
+      - name: Comment gate (machine directives only in source)
+        run: pnpm check:comments
+
   typecheck:
     runs-on: ubuntu-24.04
     timeout-minutes: 5
@@ -171,7 +177,7 @@ jobs:
           HEAD: ${{ github.event.pull_request.head.sha }}
         run: |
           changed=true
-          if git diff --quiet "$BASE...$HEAD" -- pnpm-lock.yaml stryker.config.mjs vitest.config.ts tests/mocks tests/global-tmpdir.ts lib/links/relative-time.ts lib/links/relative-time.test.ts scripts/gates/check-mutation-kills.ts scripts/gates/stryker-canary.config.mjs 2>/dev/null; then
+          if git diff --quiet "$BASE...$HEAD" -- pnpm-lock.yaml stryker.config.mjs vitest.config.ts tests/mocks tests/global-tmpdir.ts features/links/model/relative-time.ts features/links/model/relative-time.test.ts scripts/gates/check-mutation-kills.ts scripts/gates/stryker-canary.config.mjs 2>/dev/null; then
             changed=false
           fi
           echo "changed=${changed}" >> "$GITHUB_OUTPUT"
@@ -395,7 +401,7 @@ jobs:
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: .next/cache
-          key: nextjs-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml') }}-${{ hashFiles('app/**', 'components/**', 'lib/**', 'design-system/**') }}
+          key: nextjs-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml') }}-${{ hashFiles('app/**', 'components/**', 'features/**', 'lib/**', 'design-system/**') }}
           restore-keys: |
             nextjs-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml') }}-
             nextjs-${{ runner.os }}-
@@ -573,6 +579,9 @@ jobs:
       - name: Lighthouse CI (mobile)
         run: pnpm lhci:mobile
 
+      - name: Lab INP guard (interactions on the production build, mobile CPU profile)
+        run: pnpm playwright test tests/inp
+
       - name: axe-core a11y scan
         run: pnpm playwright test tests/a11y
 
@@ -695,6 +704,8 @@ jobs:
       actions: read
     if: github.event_name != 'pull_request' || needs.detect-changes.outputs.ui == 'true'
     needs: [build, detect-changes]
+    env:
+      E2E_DS_COMPONENTS_VISUAL: "1"
     strategy:
       fail-fast: false
       matrix:
@@ -728,7 +739,7 @@ jobs:
           ARGOS_HEAD_SHA: ${{ github.event.pull_request.head.sha }}
       - if: inputs.update_visual_baselines != 'true'
         name: Run visual regression
-        run: pnpm playwright test --project=${{ matrix.project }} tests/visual/visual.spec.ts
+        run: pnpm playwright test --project=${{ matrix.project }} tests/visual/visual.spec.ts tests/e2e/layout/design-system-components.spec.ts
         env:
           ARGOS_TOKEN: ${{ secrets.ARGOS_TOKEN }}
           ARGOS_PARALLEL: true
@@ -736,7 +747,7 @@ jobs:
           ARGOS_PARALLEL_TOTAL: ${{ strategy.job-total }}
       - if: inputs.update_visual_baselines == 'true'
         name: Regenerate visual baselines (workflow_dispatch only)
-        run: pnpm playwright test --project=${{ matrix.project }} tests/visual/visual.spec.ts --update-snapshots=all
+        run: pnpm playwright test --project=${{ matrix.project }} tests/visual/visual.spec.ts tests/e2e/layout/design-system-components.spec.ts --update-snapshots=all
         env:
           ARGOS_TOKEN: ${{ secrets.ARGOS_TOKEN }}
           ARGOS_PARALLEL: true
@@ -748,6 +759,12 @@ jobs:
         with:
           name: visual-baselines-${{ matrix.project }}
           path: tests/visual/visual.spec.ts-snapshots/*-${{ matrix.project }}-linux.png
+      - if: inputs.update_visual_baselines == 'true' && matrix.project == 'chromium'
+        name: Upload regenerated design-system component baselines
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: ds-components-baselines-chromium
+          path: tests/e2e/layout/design-system-components.spec.ts-snapshots/*-chromium-linux.png
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: failure()
         with:
@@ -868,7 +885,7 @@ jobs:
 
       - name: Install Semgrep (exact-pinned) and resolve its path
         run: |
-          pip install semgrep==1.189.0
+          pip install semgrep==1.190.0
           SEMGREP_BIN=$(python -c "import os,sysconfig,site,shutil; c=[os.path.join(sysconfig.get_path('scripts'),'semgrep'),os.path.join(site.getuserbase(),'bin','semgrep')]; w=shutil.which('semgrep'); c=c+[w] if w else c; print(next((p for p in c if os.path.exists(p)),''))")
           test -n "$SEMGREP_BIN" || { echo '::error::semgrep console script not found after install'; exit 1; }
           echo "SEMGREP_BIN=$SEMGREP_BIN" >> "$GITHUB_ENV"

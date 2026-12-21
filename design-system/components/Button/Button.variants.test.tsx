@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from '@testing-library/react';
+import { render, screen } from '@testing-library/react';
 import type { Rule } from 'postcss';
 import { describe, expect, it, vi } from 'vitest';
 import {
@@ -6,8 +6,26 @@ import {
   declValue,
   rulesInMedia,
   rulesWithResolvedSelector,
-} from '../../../__tests__/helpers/css-rules';
+} from '@/__tests__/helpers/css-rules';
+import { setupUser } from '@/tests/support/user';
 import { Button, type ButtonSize, type ButtonVariant } from './Button';
+
+async function clickAndReadDefaultPrevented(
+  user: ReturnType<typeof setupUser>,
+  target: HTMLElement,
+): Promise<boolean> {
+  let prevented = false;
+  const record = (event: Event) => {
+    prevented = event.defaultPrevented;
+  };
+  document.addEventListener('click', record);
+  try {
+    await user.click(target);
+  } finally {
+    document.removeEventListener('click', record);
+  }
+  return prevented;
+}
 
 const VARIANTS: ButtonVariant[] = ['primary', 'secondary'];
 const SIZES: ButtonSize[] = ['sm', 'md', 'lg'];
@@ -28,19 +46,25 @@ describe('Button markup', () => {
         </Button>
       </>,
     );
-    const controls = [...container.querySelectorAll('.btn')];
+    const controls = [
+      screen.getByRole('button', { name: 'Action' }),
+      screen.getByRole('link', { name: 'Link' }),
+    ];
+    expect([...container.querySelectorAll('.btn')]).toEqual(controls);
     expect(controls.map((node) => node.tagName)).toEqual(['BUTTON', 'A']);
     for (const control of controls) expect(control.getAttribute('data-variant')).toBe(variant);
   });
 
   it.each(SIZES)('renders data-size=%s', (size) => {
-    const { container } = render(<Button size={size}>Sized</Button>);
-    expect(container.querySelector('.btn')?.getAttribute('data-size')).toBe(size);
+    render(<Button size={size}>Sized</Button>);
+    const control = screen.getByRole('button', { name: 'Sized' });
+    expect(control).toHaveClass('btn');
+    expect(control).toHaveAttribute('data-size', size);
   });
 
   it('defaults to the primary variant and the medium size', () => {
     render(<Button>Default</Button>);
-    const control = screen.getByRole('button');
+    const control = screen.getByRole('button', { name: 'Default' });
     expect(control.getAttribute('data-variant')).toBe('primary');
     expect(control.getAttribute('data-size')).toBe('md');
   });
@@ -56,30 +80,30 @@ describe('Button markup', () => {
         </Button>
       </>,
     );
-    expect(screen.getByRole('button').className).toBe('btn consumer');
-    expect(screen.getByRole('link').className).toBe('btn consumer');
+    expect(screen.getByRole('button', { name: 'Button' }).className).toBe('btn consumer');
+    expect(screen.getByRole('link', { name: 'Link' }).className).toBe('btn consumer');
   });
 
   it('adds no class when the caller passes none', () => {
     render(<Button>Plain</Button>);
-    expect(screen.getByRole('button').className).toBe('btn');
+    expect(screen.getByRole('button', { name: 'Plain' }).className).toBe('btn');
   });
 
-  it('disables a button natively and keeps type=button', () => {
+  it('disables a button natively and keeps type=button', async () => {
     const onClick = vi.fn();
     render(
       <Button disabled onClick={onClick}>
         Off
       </Button>,
     );
-    const control = screen.getByRole('button');
+    const control = screen.getByRole('button', { name: 'Off' });
     expect(control.hasAttribute('disabled')).toBe(true);
     expect(control.getAttribute('type')).toBe('button');
-    fireEvent.click(control);
+    await setupUser().click(control);
     expect(onClick).not.toHaveBeenCalled();
   });
 
-  it('disables an anchor through aria-disabled, no href and no tab stop', () => {
+  it('disables an anchor through aria-disabled, no href and no tab stop', async () => {
     const onClick = vi.fn();
     render(
       <Button as="a" href="/x" disabled onClick={onClick}>
@@ -90,7 +114,7 @@ describe('Button markup', () => {
     expect(control.getAttribute('aria-disabled')).toBe('true');
     expect(control.hasAttribute('href')).toBe(false);
     expect(control.getAttribute('tabindex')).toBe('-1');
-    expect(fireEvent.click(control)).toBe(false);
+    expect(await clickAndReadDefaultPrevented(setupUser(), control)).toBe(true);
     expect(onClick).not.toHaveBeenCalled();
   });
 

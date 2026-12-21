@@ -3,6 +3,9 @@ import { join } from 'node:path';
 import { NextRequest } from 'next/server';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { sharedFakeRedis as redis } from '@/tests/support/fake-redis';
+import type { LogSpy } from '@/tests/support/log';
+
 const TEST_CRON_SECRET = 'x'.repeat(24);
 const MS_PER_MINUTE = 60_000;
 const MINUTES_PER_HOUR = 60;
@@ -15,17 +18,12 @@ const SCAN_DAYS = 3;
 const LAST_MINUTE_OF_HOUR = MINUTES_PER_HOUR - 1;
 const RUN_AT = '2026-11-13T04:00:00.000Z';
 
-const transaction = { zrem: vi.fn(), hdel: vi.fn(), exec: vi.fn() };
-const redis = {
-  zrange: vi.fn(),
-  get: vi.fn(),
-  hget: vi.fn(),
-  hincrby: vi.fn(),
-  multi: () => transaction,
-};
 const send = vi.fn();
-vi.mock('@/lib/redis', () => ({ getRedis: () => redis }));
-vi.mock('@/lib/log', async () => (await import('../helpers/modules')).logModule());
+let logs: LogSpy;
+vi.mock('@/lib/redis/redis', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@/lib/redis/redis')>()),
+  ...(await import('@/tests/support/fake-redis')).fakeRedisModule(redis),
+}));
 vi.mock('resend', async () => (await import('../helpers/modules')).resendModule(send));
 
 const retrySchedules = (): string[] => {
@@ -76,7 +74,7 @@ describe('the contact retry schedule reaches every queued message inside the ide
   });
 
   it('retries a message queued at any minute before it is 24 hours old, wherever each run lands in its hour', async () => {
-    const { isContactRetryExpired } = await import('@/lib/contact/outbox');
+    const { isContactRetryExpired } = await import('@/features/contact/server/outbox');
     const missed: string[] = [];
     for (const minuteInHour of minuteChoices()) {
       const runs = runOffsetsMinutes(minuteInHour);
@@ -99,20 +97,19 @@ describe('the contact retry schedule reaches every queued message inside the ide
 });
 
 describe('a message is never retried at or after the idempotency window', () => {
-  beforeEach(() => {
-    vi.resetModules();
+  beforeEach(async () => {
     vi.clearAllMocks();
     vi.useFakeTimers();
     vi.setSystemTime(new Date(RUN_AT));
     vi.stubEnv('CRON_SECRET', TEST_CRON_SECRET);
     vi.stubEnv('RESEND_API_KEY', 'test-key');
-    redis.zrange.mockResolvedValue(['message-id']);
-    redis.hget.mockResolvedValue(0);
-    redis.hincrby.mockResolvedValue(1);
-    transaction.exec.mockResolvedValue([1, 1]);
+    redis.recover();
+    await redis.flushall();
+    logs = (await import('@/tests/support/log')).spyOnLog();
     send.mockResolvedValue({ data: { id: 'accepted' }, error: null });
   });
   afterEach(() => {
+    logs.restore();
     vi.useRealTimers();
     vi.unstubAllEnvs();
   });
@@ -122,13 +119,20 @@ describe('a message is never retried at or after the idempotency window', () => 
     ['one millisecond past 24 hours', RESEND_IDEMPOTENCY_WINDOW_MS + 1],
     ['a week', 7 * DAY_MS],
   ])('drops a message received %s ago without sending', async (_label, ageMs) => {
-    redis.get.mockResolvedValue({
+    const { saveContactMessage, enqueueContact, isContactPending } = await import(
+      '@/features/contact/server/outbox'
+    );
+    const id = 'message-id';
+    const message = {
       name: 'Visitor',
       email: 'visitor@example.com',
       message: 'Private message',
       ipHash: 'hash',
       receivedAt: new Date(Date.parse(RUN_AT) - ageMs).toISOString(),
-    });
+    };
+    await saveContactMessage(id, message);
+    expect(await enqueueContact(id, message.receivedAt)).toBe(true);
+    expect(await isContactPending(id)).toBe(true);
     const { GET } = await import('@/app/api/contact-retry/route');
 
     const res = await GET(
@@ -138,6 +142,7 @@ describe('a message is never retried at or after the idempotency window', () => 
     );
 
     expect(send, 'a retry at or past the key lifetime can email twice').not.toHaveBeenCalled();
+    expect(await isContactPending(id)).toBe(false);
     expect((await res.json()).data).toMatchObject({ sent: 0, expired: 1 });
   });
 });

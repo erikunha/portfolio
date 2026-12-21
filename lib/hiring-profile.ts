@@ -13,7 +13,7 @@ import {
 } from '@/content/profile';
 import { SITE_LOCALE } from '@/content/site-locale';
 import { social } from '@/content/social';
-import { formatCredentialSummary, formatEducationLocation } from '@/lib/ask/education-format';
+import { formatCredentialSummary, formatEducationLocation } from '@/lib/format/education-format';
 
 const EmployerSchema = z.object({
   name: z.string(),

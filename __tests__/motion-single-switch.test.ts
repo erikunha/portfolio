@@ -5,7 +5,7 @@ import { listFiles } from '@/scripts/lib/walk';
 
 // behavioral-test-allow: the property under test is that no shipped stylesheet or source reads the operating system preference; jsdom cannot cascade CSS
 const ROOT = path.resolve(__dirname, '..');
-const SOURCE_DIRS = ['app', 'components', 'design-system', 'lib'];
+const SOURCE_DIRS = ['app', 'components', 'features', 'design-system', 'lib'];
 const NO_SCRIPT_REDUCE_MEDIA = '@media (scripting: none) and (prefers-reduced-motion: reduce)';
 const NO_SCRIPT_STYLESHEET = 'animations.css';
 const SOURCE_FILE = /\.(css|ts|tsx|mdx)$/;
@@ -30,7 +30,7 @@ describe('the MOTION switch is the only motion control', () => {
 
   it('finds the stylesheets and sources it guards', () => {
     expect(files.some((file) => file.endsWith('animations.css'))).toBe(true);
-    expect(files.some((file) => file.endsWith('lib/motion.ts'))).toBe(true);
+    expect(files.some((file) => file.endsWith('lib/motion/motion.ts'))).toBe(true);
   });
 
   it('keeps the one exempt block: the operating system setting applies only where no script can offer the switch', () => {

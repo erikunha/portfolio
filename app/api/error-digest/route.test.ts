@@ -2,6 +2,8 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { NextRequest } from 'next/server';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { sharedFakeRedis as redis } from '@/tests/support/fake-redis';
+import { spyOnLog } from '@/tests/support/log';
 
 const SECRET = 'cron-secret-for-tests';
 const RUN_AT = '2026-11-18T05:00:00.000Z';
@@ -10,10 +12,9 @@ const SEEN_TTL_SECONDS = 2_592_000;
 const OVER_THRESHOLD = 20;
 const FP_A = 'a'.repeat(16);
 const FP_B = 'b'.repeat(16);
-const store = new Map<string, unknown>();
-const sscan = vi.fn();
-const pipeSet = vi.fn();
-const pipeExec = vi.fn(async () => []);
+
+let logSpy: ReturnType<typeof spyOnLog>;
+const INDEX = `errday:${DIGEST_DAY}`;
 const send = vi.fn(
   async (): Promise<{ data: { id: string } | null; error: { message: string } | null }> => ({
     data: { id: 'mail-id' },
@@ -21,25 +22,25 @@ const send = vi.fn(
   }),
 );
 
-vi.mock('@/lib/redis', () => ({
-  getRedis: () => ({
-    sscan,
-    mget: async (...keys: string[]) => keys.map((key) => store.get(key) ?? null),
-    pipeline: () => ({ set: pipeSet.mockReturnThis(), exec: pipeExec }),
-  }),
-}));
+vi.mock('@/lib/redis/redis', async () =>
+  (await import('@/tests/support/fake-redis')).fakeRedisModule(),
+);
 vi.mock('resend', async () => (await import('@/__tests__/helpers/modules')).resendModule(send));
-vi.mock('@/lib/log', async () => (await import('@/__tests__/helpers/modules')).logModule());
 
 const errKey = (release: string, fingerprint: string) =>
   `err:${release}:${DIGEST_DAY}:${fingerprint}`;
 const countKey = (release: string, fingerprint: string) =>
   `errn:${release}:${DIGEST_DAY}:${fingerprint}`;
 
-function seed(release: string, fingerprint: string, message: string, repeats = 0): string {
-  store.set(errKey(release, fingerprint), { message, level: 'error' });
-  if (repeats > 0) store.set(countKey(release, fingerprint), repeats);
-  return `${release}:${fingerprint}`;
+async function seed(
+  release: string,
+  fingerprint: string,
+  message: string,
+  repeats = 0,
+): Promise<void> {
+  await redis.set(errKey(release, fingerprint), { message, level: 'error' });
+  if (repeats > 0) await redis.set(countKey(release, fingerprint), repeats);
+  await redis.sadd(INDEX, `${release}:${fingerprint}`);
 }
 
 function request(authorization: string | null): NextRequest {
@@ -55,22 +56,24 @@ async function run(authorization: string | null = `Bearer ${SECRET}`): Promise<R
 }
 
 const mailText = (): string => (send.mock.calls[0] as unknown as [{ text: string }])[0].text;
-const markedSeen = (): string[] => pipeSet.mock.calls.map(([key]) => String(key));
 
 describe('GET /api/error-digest', () => {
-  beforeEach(() => {
-    vi.resetModules();
+  beforeEach(async () => {
     vi.clearAllMocks();
-    store.clear();
+    redis.recover();
+    await redis.flushall();
+    redis.clearCalls();
+    logSpy = spyOnLog();
     vi.useFakeTimers({ toFake: ['Date'] });
     vi.setSystemTime(new Date(RUN_AT));
     vi.stubEnv('CRON_SECRET', SECRET);
     vi.stubEnv('RESEND_API_KEY', 're_test_key');
-    sscan.mockResolvedValue(['0', []]);
+
     send.mockResolvedValue({ data: { id: 'mail-id' }, error: null });
   });
 
   afterEach(() => {
+    logSpy.restore();
     vi.useRealTimers();
     vi.unstubAllEnvs();
   });
@@ -81,28 +84,40 @@ describe('GET /api/error-digest', () => {
   ])('answers 401 with %s and touches nothing', async (_name, authorization) => {
     const res = await run(authorization);
     expect(res.status).toBe(401);
-    expect(sscan).not.toHaveBeenCalled();
+    expect(redis.calls).toEqual([]);
     expect(send).not.toHaveBeenCalled();
   });
 
   it('reads only the index of the previous UTC day', async () => {
     await run();
-    expect(sscan).toHaveBeenCalledWith(`errday:${DIGEST_DAY}`, '0', expect.any(Object));
+    expect(redis.callsOf('sscan').map((call) => call.args)).toEqual([
+      [INDEX, '0', expect.any(Object)],
+    ]);
+  });
+
+  it('forwards the cursor returned by Redis after an empty page', async () => {
+    const scan = vi.spyOn(redis, 'sscan').mockResolvedValueOnce(['7', []]);
+    try {
+      await run();
+      expect(scan.mock.calls.map(([, cursor]) => cursor)).toEqual(['0', '7']);
+    } finally {
+      scan.mockRestore();
+    }
   });
 
   it('follows the index cursor until it returns to 0', async () => {
-    const first = seed('r1', FP_A, 'first');
-    const second = seed('r1', FP_B, 'second');
-    sscan.mockResolvedValueOnce(['7', [first]]).mockResolvedValueOnce(['0', [second]]);
+    const pageSize = 200;
+    await seed('r1', FP_A, 'first');
+    for (let i = 1; i < pageSize; i++) await redis.sadd(INDEX, `r${i + 1}:${FP_A}`);
+    await seed('r1', FP_B, 'second');
     await run();
-    expect(sscan).toHaveBeenCalledTimes(2);
-    expect(sscan.mock.calls[1]?.[1]).toBe('7');
+    expect(redis.callsOf('sscan').map((call) => call.args[1])).toEqual(['0', String(pageSize)]);
     expect(mailText()).toContain(FP_A);
     expect(mailText()).toContain(FP_B);
   });
 
   it('mails a fingerprint it has not seen before, with its count and message', async () => {
-    sscan.mockResolvedValueOnce(['0', [seed('r1', FP_A, 'x is undefined', 4)]]);
+    await seed('r1', FP_A, 'x is undefined', 4);
     const res = await run();
     expect(res.status).toBe(200);
     expect(send).toHaveBeenCalledOnce();
@@ -112,10 +127,8 @@ describe('GET /api/error-digest', () => {
   });
 
   it('sums the record and its counter, and joins releases, per fingerprint', async () => {
-    sscan.mockResolvedValueOnce([
-      '0',
-      [seed('r1', FP_A, 'same error', 2), seed('r2', FP_A, 'same error', 6)],
-    ]);
+    await seed('r1', FP_A, 'same error', 2);
+    await seed('r2', FP_A, 'same error', 6);
     await run();
     expect(mailText().match(new RegExp(FP_A, 'g'))).toHaveLength(1);
     expect(mailText()).toMatch(/\b10x/);
@@ -124,46 +137,45 @@ describe('GET /api/error-digest', () => {
   });
 
   it('does not mail a known fingerprint under the threshold, and still refreshes its marker', async () => {
-    sscan.mockResolvedValueOnce(['0', [seed('r1', FP_A, 'known', OVER_THRESHOLD - 2)]]);
-    store.set(`errseen:${FP_A}`, DIGEST_DAY);
+    await seed('r1', FP_A, 'known', OVER_THRESHOLD - 2);
+    await redis.set(`errseen:${FP_A}`, DIGEST_DAY);
     const res = await run();
     expect(res.status).toBe(200);
     expect(send).not.toHaveBeenCalled();
-    expect(markedSeen()).toEqual([`errseen:${FP_A}`]);
+    expect(await redis.get(`errseen:${FP_A}`)).toBe(DIGEST_DAY);
+    expect(await redis.ttl(`errseen:${FP_A}`)).toBe(SEEN_TTL_SECONDS);
   });
 
   it('mails a known fingerprint once its count reaches the threshold', async () => {
-    sscan.mockResolvedValueOnce(['0', [seed('r1', FP_A, 'noisy', OVER_THRESHOLD - 1)]]);
-    store.set(`errseen:${FP_A}`, DIGEST_DAY);
+    await seed('r1', FP_A, 'noisy', OVER_THRESHOLD - 1);
+    await redis.set(`errseen:${FP_A}`, DIGEST_DAY);
     await run();
     expect(send).toHaveBeenCalledOnce();
     expect(mailText()).toContain(FP_A);
   });
 
   it('lists only the new and over-threshold fingerprints in a mixed day', async () => {
-    sscan.mockResolvedValueOnce([
-      '0',
-      [seed('r1', FP_A, 'quiet known', 1), seed('r1', FP_B, 'brand new', 0)],
-    ]);
-    store.set(`errseen:${FP_A}`, DIGEST_DAY);
+    await seed('r1', FP_A, 'quiet known', 1);
+    await seed('r1', FP_B, 'brand new', 0);
+    await redis.set(`errseen:${FP_A}`, DIGEST_DAY);
     await run();
     expect(mailText()).toContain(FP_B);
     expect(mailText()).not.toContain(FP_A);
   });
 
   it('marks every fingerprint seen for 30 days after a successful mail', async () => {
-    sscan.mockResolvedValueOnce(['0', [seed('r1', FP_A, 'm')]]);
+    await seed('r1', FP_A, 'm');
     await run();
-    expect(pipeSet).toHaveBeenCalledWith(`errseen:${FP_A}`, DIGEST_DAY, { ex: SEEN_TTL_SECONDS });
-    expect(pipeExec).toHaveBeenCalledOnce();
+    expect(await redis.get(`errseen:${FP_A}`)).toBe(DIGEST_DAY);
+    expect(await redis.ttl(`errseen:${FP_A}`)).toBe(SEEN_TTL_SECONDS);
   });
 
   it('keeps the fingerprint new for tomorrow when the mail fails', async () => {
-    sscan.mockResolvedValueOnce(['0', [seed('r1', FP_A, 'm')]]);
+    await seed('r1', FP_A, 'm');
     send.mockResolvedValueOnce({ data: null, error: { message: 'resend down' } });
     const res = await run();
     expect(res.status).toBe(502);
-    expect(pipeSet).not.toHaveBeenCalled();
+    expect(await redis.get(`errseen:${FP_A}`)).toBeNull();
   });
 
   it('sends nothing on a day without error records', async () => {
@@ -173,7 +185,7 @@ describe('GET /api/error-digest', () => {
   });
 
   it('answers 503 when the day index cannot be read', async () => {
-    sscan.mockRejectedValueOnce(new Error('kv down'));
+    redis.failWith(new Error('kv down'));
     const res = await run();
     expect(res.status).toBe(503);
     expect(send).not.toHaveBeenCalled();

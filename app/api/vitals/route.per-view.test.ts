@@ -1,48 +1,18 @@
 import { NextRequest } from 'next/server';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { log } from '@/lib/log/log';
+import { isoWeek, utcDay } from '@/lib/time/time';
+import { sharedFakeRedis as redis } from '@/tests/support/fake-redis';
+import { spyOnLog } from '@/tests/support/log';
 
-type Command = [op: string, ...args: unknown[]];
-
-const commands: Command[] = [];
-const exec = vi.fn();
-const logError = vi.fn();
-const allow = () => ({ limit: vi.fn(async () => ({ success: true })) });
-
-function chain() {
-  const tx = new Proxy(
-    {},
-    {
-      get: (_target, op: string) =>
-        op === 'exec'
-          ? () => exec()
-          : (...args: unknown[]) => {
-              commands.push([op, ...args]);
-              return tx;
-            },
-    },
-  );
-  return tx;
-}
-
-vi.mock('@/lib/redis', () => ({
-  getRedis: vi.fn(() => ({ multi: chain })),
-  hasRedisCredentials: () => true,
-}));
-vi.mock('@/lib/server/client-ip', () => ({ getClientIp: vi.fn(() => '203.0.113.7') }));
-vi.mock('@/lib/ip-hash', () => ({ hashIp: vi.fn(async () => 'hashed-ip') }));
-vi.mock('@/lib/rate-limit', async () =>
-  (await import('@/__tests__/helpers/ask-route')).rateLimitModule({
-    getVitalsLimit: vi.fn(allow),
-    getVitalsIpDailyLimit: vi.fn(allow),
-    getVitalsDailyLimit: vi.fn(allow),
-    getVitalsAutomatedIpDailyLimit: vi.fn(allow),
-    getVitalsAutomatedDailyLimit: vi.fn(allow),
-  }),
+vi.mock('@/lib/redis/redis', async () =>
+  (await import('@/tests/support/fake-redis')).fakeRedisModule(),
 );
-vi.mock('@/lib/log', () => ({
-  log: { info: vi.fn(), error: logError, warn: vi.fn(), debug: vi.fn() },
-}));
 
+const IP = '203.0.113.7';
+const dayKey = () => `vitals:day:${utcDay(new Date())}`;
+const weekKey = () => `vitals:${isoWeek(new Date())}`;
+let nextTime = Date.parse('2026-12-01T12:00:00Z');
 const METRICS = [{ name: 'CLS', value: 0.01 }];
 
 async function call(body: unknown) {
@@ -51,21 +21,25 @@ async function call(body: unknown) {
     new NextRequest('http://localhost/api/vitals', {
       method: 'POST',
       body: JSON.stringify(body),
-      headers: { 'Content-Type': 'application/json' },
+      headers: { 'Content-Type': 'application/json', 'x-forwarded-for': IP },
     }),
   );
 }
 
-const keptIncrements = () =>
-  commands.filter(([op, , field]) => op === 'hincrby' && field === 'kept');
-
 describe('kept counts page views, not beacons', () => {
-  beforeEach(() => {
-    vi.resetModules();
-    commands.length = 0;
-    exec.mockReset();
-    exec.mockResolvedValue([]);
-    logError.mockReset();
+  beforeEach(async () => {
+    redis.recover();
+    await redis.flushall();
+    redis.clearCalls();
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(new Date(nextTime));
+    nextTime += 2 * 86_400_000;
+    spyOnLog();
+  });
+
+  afterEach(() => {
+    vi.restoreAllMocks();
+    vi.useRealTimers();
   });
 
   it('counts one kept load for the first beacon of a page view and none for a later one', async () => {
@@ -76,35 +50,47 @@ describe('kept counts page views, not beacons', () => {
       metrics: [{ name: 'INP', value: 40, inputDelay: 1, processing: 30, presentation: 9 }],
     });
 
-    expect(commands.filter(([op]) => op === 'lpush')).toHaveLength(2);
-    expect(keptIncrements()).toHaveLength(1);
+    expect(await redis.lrange(weekKey(), 0, -1)).toHaveLength(2);
+    expect(await redis.hget(dayKey(), 'kept')).toBe(1);
   });
 
   it('answers 400 for a firstOfView flag that is not true', async () => {
     const res = await call({ path: '/', vw: 1280, firstOfView: 'yes', metrics: METRICS });
 
     expect(res.status).toBe(400);
-    expect(commands).toEqual([]);
+    expect(await redis.exists(dayKey(), weekKey())).toBe(0);
   });
 });
 
 describe('a failed automated count never fails the automated client', () => {
-  beforeEach(() => {
-    vi.resetModules();
-    commands.length = 0;
-    exec.mockReset();
-    exec.mockRejectedValue(new Error('redis down'));
-    logError.mockReset();
+  beforeEach(async () => {
+    redis.recover();
+    await redis.flushall();
+    redis.clearCalls();
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(new Date(nextTime));
+    nextTime += 2 * 86_400_000;
+    spyOnLog();
+  });
+
+  afterEach(() => {
+    vi.restoreAllMocks();
+    vi.useRealTimers();
   });
 
   it('answers ok and logs the error when the excluded count write fails', async () => {
+    redis.failCommand('hincrby', new Error('redis down'));
     const res = await call({ automated: true });
 
     expect(res.status).toBe(200);
-    expect(logError).toHaveBeenCalledTimes(1);
+    expect(log.error).toHaveBeenCalledWith(
+      'vitals automated load count failed',
+      expect.objectContaining({ err: expect.any(Error) }),
+    );
   });
 
   it('still answers 503 when a human record write fails', async () => {
+    redis.failCommand('lpush', new Error('redis down'));
     const res = await call({ path: '/', vw: 1280, firstOfView: true, metrics: METRICS });
 
     expect(res.status).toBe(503);

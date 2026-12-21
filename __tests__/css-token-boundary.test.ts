@@ -129,13 +129,13 @@ describe('the repository against the token boundary', () => {
     // behavioral-test-allow: the gate under test scans shipped source files, so the fixture is the file itself
     const allowlist = JSON.parse(read(ALLOWLIST_PATH)) as AllowEntry[];
     expect(
-      allowlist.filter((entry) => /crt\.css$|rain-tokens\.ts$/.test(entry.file)),
-      'crt.css and rain-tokens.ts derive their colors from theme.css tokens; an allowlist entry brings off-palette colors back',
+      allowlist.filter((entry) => /CRTOverlay\.css$|rain-tokens\.ts$/.test(entry.file)),
+      'CRTOverlay.css and rain-tokens.ts derive their colors from theme.css tokens; an allowlist entry brings off-palette colors back',
     ).toEqual([]);
     // behavioral-test-allow: the gate under test scans shipped source files, so the fixture is the file itself
-    expect(findRawColors(read('app/css/crt.css'))).toEqual([]);
+    expect(findRawColors(read('features/motion/ui/CRTOverlay/CRTOverlay.css'))).toEqual([]);
     // behavioral-test-allow: the gate under test scans shipped source files, so the fixture is the file itself
-    expect(findRawColors(read('components/responsive/MatrixRain/rain-tokens.ts'))).toEqual([]);
+    expect(findRawColors(read('features/motion/ui/MatrixRain/rain-tokens.ts'))).toEqual([]);
   });
 
   it('gives every allowlist entry a reason', () => {

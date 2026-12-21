@@ -2,16 +2,16 @@ import { render, screen } from '@testing-library/react';
 import type { AtRule, Container, Document, Root, Rule } from 'postcss';
 import { describe, expect, it, vi } from 'vitest';
 import { CopyButton } from '@/app/(en)/design-system/_components/CopyButton';
-import { ContactResult } from '@/components/client/ContactForm/ContactResult';
-import { CONTACT_STATUS } from '@/components/client/ContactForm/useContactSubmit';
 import { contactCopy } from '@/content/contact-copy';
 import { serverErrorContent } from '@/content/server-error-detail';
 import { SITE_LOCALE } from '@/content/site-locale';
+import { ContactResult } from '@/features/contact/ui/ContactForm/ContactResult';
+import { CONTACT_STATUS } from '@/features/contact/ui/ContactForm/useContactSubmit';
 import { compiledSiteStylesheet, declValue, rulesWithResolvedSelector } from './helpers/css-rules';
 
 vi.mock('next/navigation', () => ({ usePathname: () => '/' }));
 
-const { ServerErrorMain } = await import('@/components/ErrorPages/ErrorPages.client');
+const { ServerErrorMain } = await import('@/features/errors/ui/ErrorPages/ErrorPages.client');
 
 const copy = contactCopy[SITE_LOCALE.en];
 const STAMPS = { rendered: '0.100', reported: '0.200' };

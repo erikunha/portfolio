@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { describe, expect, it } from 'vitest';
 
 const PROBE_HEADER = 'Content-Security-Policy-Report-Only';
 const EXPECTED_DIRECTIVES = [
@@ -37,10 +37,6 @@ function directives(policy: string): string[] {
     .map((part) => part.trim())
     .filter(Boolean);
 }
-
-beforeEach(() => {
-  vi.resetModules();
-});
 
 describe('Content-Security-Policy-Report-Only probe carries only what it tests', () => {
   it('lists exactly connect-src, the three inline directives and the reporting directives', async () => {

@@ -1,9 +1,10 @@
+import { within } from '@testing-library/react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
-import { ContactSection } from '@/components/sections/ContactSection/ContactSection';
 import { contactCopy } from '@/content/contact-copy';
 import { SITE_LOCALE } from '@/content/site-locale';
 import { social } from '@/content/social';
+import { ContactSection } from '@/features/contact/ui/ContactSection/ContactSection';
 
 const ARROW_GLYPH = '↗';
 const GITHUB_NAME = 'github.com/erikunha (opens in a new tab)';
@@ -23,16 +24,21 @@ function expectLabelInName(link: HTMLAnchorElement): void {
 
 function renderChannels(): HTMLElement {
   const host = document.createElement('div');
+  document.createDocumentFragment().append(host);
   host.innerHTML = renderToStaticMarkup(<ContactSection locale={SITE_LOCALE.en} />);
-  const card = host.querySelector('.contact-channels');
-  expect(card, 'the contact section carries a channels block').not.toBeNull();
-  return card as HTMLElement;
+  return within(host).getByRole('region', { name: contactCopy[SITE_LOCALE.en].channels.title });
+}
+
+function channelLinks(card: HTMLElement, href: string) {
+  return within(card)
+    .getAllByRole<HTMLAnchorElement>('link')
+    .filter((link) => link.getAttribute('href') === href);
 }
 
 describe('the contact channel actions name what they show', () => {
   it('gives the LinkedIn CTA an accessible name that contains its visible text literally', () => {
     const card = renderChannels();
-    const links = [...card.querySelectorAll<HTMLAnchorElement>(`a[href="${social.linkedin}"]`)];
+    const links = channelLinks(card, social.linkedin);
 
     expect(links.length, 'the channels block carries one LinkedIn action').toBeGreaterThan(0);
     for (const link of links) {
@@ -57,7 +63,7 @@ describe('the contact channel actions name what they show', () => {
 
   it('gives the GitHub link an accessible name that contains its visible words', () => {
     const card = renderChannels();
-    const links = [...card.querySelectorAll<HTMLAnchorElement>(`a[href="${social.github}"]`)];
+    const links = channelLinks(card, social.github);
 
     expect(links.length, 'the channels block carries one GitHub action').toBeGreaterThan(0);
     for (const link of links) {

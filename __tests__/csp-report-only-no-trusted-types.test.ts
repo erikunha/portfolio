@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { describe, expect, it } from 'vitest';
 
 const ENFORCED_HEADER = 'Content-Security-Policy';
 const PROBE_HEADER = 'Content-Security-Policy-Report-Only';
@@ -17,10 +17,6 @@ async function loadRules(): Promise<HeaderRule[]> {
 function policyOf(rule: HeaderRule, key: string): string {
   return rule.headers.find((header) => header.key === key)?.value ?? '';
 }
-
-beforeEach(() => {
-  vi.resetModules();
-});
 
 describe('Content-Security-Policy-Report-Only probe scope', () => {
   it('carries no trusted types directive on any route that serves it', async () => {

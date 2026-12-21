@@ -1,5 +1,5 @@
-import { shellUi } from '../../content/shell-ui';
-import { SITE_LOCALE } from '../../content/site-locale';
+import { shellUi } from '@/content/shell-ui';
+import { SITE_LOCALE } from '@/content/site-locale';
 import { captureForArgos } from '../e2e/_helpers/argos-capture';
 import { expect, test } from '../e2e/_helpers/fixtures';
 import { VIEWPORTS } from '../e2e/_helpers/geometry';

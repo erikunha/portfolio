@@ -1,44 +1,26 @@
 import { NextRequest } from 'next/server';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { sharedFakeRedis as redis } from '@/tests/support/fake-redis';
+import { type LogSpy, spyOnLog } from '@/tests/support/log';
 
-const limiterAdmits = vi.hoisted(() => ({ value: true }));
-const limiterCalls = vi.hoisted(() => ({ count: 0 }));
-const admit = vi.hoisted(() => async () => {
-  limiterCalls.count += 1;
-  return { success: limiterAdmits.value };
+const limiter = vi.hoisted(() => ({ admits: true, calls: 0 }));
+
+vi.mock('@upstash/ratelimit', () => {
+  function Ratelimit(this: object) {
+    Object.assign(this, {
+      limit: async () => {
+        limiter.calls += 1;
+        return { success: limiter.admits, reset: 0 };
+      },
+    });
+  }
+  Ratelimit.slidingWindow = () => ({});
+  Ratelimit.fixedWindow = () => ({});
+  return { Ratelimit };
 });
-
-vi.mock('@/lib/redis', () => ({ getRedis: vi.fn(() => null) }));
-vi.mock('@/lib/server/client-ip', () => ({ getClientIp: vi.fn(() => '127.0.0.1') }));
-vi.mock('@/lib/rate-limit', async () =>
-  (await import('@/__tests__/helpers/ask-route')).rateLimitModule({
-    getAskLimit: vi.fn(() => ({ limit: admit })),
-    getContactLimit: vi.fn(() => ({ limit: admit })),
-    getErrorLogLimit: vi.fn(() => ({ limit: admit })),
-    getErrorLogDailyLimit: vi.fn(() => ({ limit: admit })),
-    getErrorLogIpDailyLimit: vi.fn(() => ({ limit: admit })),
-  }),
+vi.mock('@/lib/redis/redis', async () =>
+  (await import('@/tests/support/fake-redis')).fakeRedisModule(),
 );
-vi.mock('@/lib/ask/budget', async () =>
-  (await import('./helpers/ask-route')).budgetModule({
-    reserveBudget: vi.fn(async () => ({
-      allowed: false,
-      reserved: 0,
-      pct: 100,
-      budgetKey: 'k',
-      dailyKey: 'd',
-    })),
-  }),
-);
-vi.mock('@/lib/ask/dedup', () => ({
-  checkIdenticalQuestion: vi.fn(async () => ({ allowed: true })),
-}));
-vi.mock('@/lib/log', async () => (await import('@/__tests__/helpers/modules')).logModule());
-vi.mock('@/lib/ask/interaction-log', () => ({
-  persistAskInteraction: vi.fn(async () => undefined),
-}));
-vi.mock('@/lib/ask/refusal-count', () => ({ countAskRefusal: vi.fn(async () => undefined) }));
-vi.mock('@/lib/ip-hash', () => ({ hashIp: vi.fn(async () => 'hashed') }));
 
 const post = (path: string, bytes: number) =>
   new NextRequest(`http://localhost${path}`, {
@@ -81,20 +63,29 @@ const ROUTES = [
 type PostHandler = { POST: (req: NextRequest) => Promise<Response> };
 
 describe.each(ROUTES)('%s body limit', (path, modulePath, limit) => {
-  beforeEach(() => {
-    limiterAdmits.value = true;
-    limiterCalls.count = 0;
+  let logs: LogSpy;
+
+  beforeEach(async () => {
+    limiter.admits = true;
+    limiter.calls = 0;
+    redis.recover();
+    await redis.flushall();
+    logs = spyOnLog();
+  });
+
+  afterEach(() => {
+    logs.restore();
   });
 
   it(`answers 413 to a body over ${limit} bytes once the rate limiter has admitted the request`, async () => {
     const { POST } = (await import(modulePath)) as PostHandler;
     const response = await POST(post(path, limit));
     expect(response.status).toBe(413);
-    expect(limiterCalls.count).toBeGreaterThan(0);
+    expect(limiter.calls).toBeGreaterThan(0);
   });
 
   it('does not read the body of a request the rate limiter refuses', async () => {
-    limiterAdmits.value = false;
+    limiter.admits = false;
     const { POST } = (await import(modulePath)) as PostHandler;
     const { request, wasRead } = untouchedStreamPost(path);
     const response = await POST(request);

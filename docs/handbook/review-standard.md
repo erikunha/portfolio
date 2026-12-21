@@ -3,12 +3,12 @@
 Apply the rule before you write the code, run the check before you push.
 An agent or person reviewing a diff by hand uses this file as the prompt (the claude-review bot, when requested, runs `.github/claude-review-prompt.md` instead): read the diff, check it against every rule whose file type it touches and against `docs/handbook/lessons.md`, and report each finding with file, line, rule number, severity (CRITICAL, IMPORTANT, MINOR, as `REVIEW.md` defines them) and the fix.
 
-## Markdown doc and DECISIONS
+## Markdown doc and the decision log
 
 **Rule 1. Never write an exact count, an exact list, or a literal transcription into a doc unless a test holds it.**
 Counts age on every PR.
 Before writing: if the sentence contains a number that a machine could check, write an approximation or point at the source of truth.
-A test already holds some counts (`__tests__/docs-section-counts.test.ts`, `__tests__/design-system-doc-counts.test.ts`, `__tests__/meta/docs-numbers.test.ts`); those may stay exact.
+A test already holds some counts (`app/_composition/SiteHome.section-counts.test.ts`, `__tests__/design-system-doc-counts.test.ts`, `__tests__/meta/docs-numbers.test.ts`); those may stay exact.
 Check: `pnpm check:doc-drift` (drifts the ARCHITECTURE tree), then grep the doc for numbers and confirm each one against the code.
 
 **Rule 2. A doc that describes code must be updated in the same PR that changes the code.**
@@ -24,7 +24,7 @@ Before writing: cite a PR number rather than a branch SHA, because the squash me
 Check: read the bullet and ask whether a stranger could undo it from the text alone.
 
 **Rule 5. Source code carries machine directives only.**
-A short comment that says why the next line is correct is a decision and belongs in `DECISIONS.md` or in a test failure message. A comment that narrates what the code does is banned.
+A short comment that says why the next line is correct is a decision and belongs in the decision log (`docs/decisions/`) or in a test failure message. A comment that narrates what the code does is banned.
 Check: `pnpm check` (Biome) plus a read of your own diff for comment blocks longer than one line.
 
 ---
@@ -105,7 +105,7 @@ Check: `pnpm check` plus a grep for the literal across `app/`, `components/`, `c
 
 **Rule 19. A client island that is deleted leaves its test, its icon and its export behind.**
 Before writing: when you delete a component, delete its test, its styles, its icon and its entry in every list that enumerates islands.
-Check: grep the deleted component name across the repo. Zero hits outside `DECISIONS.md`.
+Check: grep the deleted component name across the repo. Zero hits outside `docs/decisions/`.
 
 **Rule 20. A component must not reimplement a hook that already exists.**
 Before writing: check the shared hooks before writing a media query listener or a timer.

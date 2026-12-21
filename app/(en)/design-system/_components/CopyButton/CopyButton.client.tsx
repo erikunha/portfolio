@@ -3,8 +3,12 @@ import type { ButtonHTMLAttributes } from 'react';
 import { copyFeedback } from '@/content/copy-button';
 import type { CopyFeedback } from '@/content/schemas';
 import { SITE_LOCALE } from '@/content/site-locale';
-import { cn } from '@/lib/cn';
-import { COPY_STATUS, type CopyStatus, useCopyFeedback } from '@/lib/use-copy-feedback.client';
+import { cn } from '@/lib/class-names/cn';
+import {
+  COPY_STATUS,
+  type CopyStatus,
+  useCopyFeedback,
+} from '@/lib/hooks/use-copy-feedback.client';
 
 const COPY_FEEDBACK = copyFeedback[SITE_LOCALE.en];
 const FEEDBACK_BY_STATUS: Record<CopyStatus, CopyFeedback> = {

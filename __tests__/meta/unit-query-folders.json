@@ -1,0 +1,347 @@
+{
+  "__tests__": {
+    "unit/query-lines": 1,
+    "unit/test-id-lines": 2,
+    "unit/class-assertion-lines": 0
+  },
+  "app/(en)/design-system/_components/ColorSwatch": {
+    "unit/query-lines": 2,
+    "unit/test-id-lines": 0,
+    "unit/class-assertion-lines": 0
+  },
+  "app/(en)/design-system/_components": {
+    "unit/query-lines": 2,
+    "unit/test-id-lines": 2,
+    "unit/class-assertion-lines": 0
+  },
+  "app/(en)/design-system/_components/TokenTable": {
+    "unit/query-lines": 1,
+    "unit/test-id-lines": 0,
+    "unit/class-assertion-lines": 0
+  },
+  "app/(en)/summary": {
+    "unit/query-lines": 0,
+    "unit/test-id-lines": 0,
+    "unit/class-assertion-lines": 1
+  },
+  "app/_composition/AiMetricsSection": {
+    "unit/query-lines": 29,
+    "unit/test-id-lines": 0,
+    "unit/class-assertion-lines": 0
+  },
+  "app/_composition": {
+    "unit/query-lines": 17,
+    "unit/test-id-lines": 6,
+    "unit/class-assertion-lines": 0
+  },
+  "components/BrandLink": {
+    "unit/query-lines": 1,
+    "unit/test-id-lines": 0,
+    "unit/class-assertion-lines": 0
+  },
+  "components/BreakAfter": {
+    "unit/query-lines": 7,
+    "unit/test-id-lines": 0,
+    "unit/class-assertion-lines": 0
+  },
+  "components/CompanyLink": {
+    "unit/query-lines": 3,
+    "unit/test-id-lines": 0,
+    "unit/class-assertion-lines": 0
+  },
+  "components/Icons": {
+    "unit/query-lines": 2,
+    "unit/test-id-lines": 0,
+    "unit/class-assertion-lines": 0
+  },
+  "components/KeepTail": {
+    "unit/query-lines": 3,
+    "unit/test-id-lines": 0,
+    "unit/class-assertion-lines": 0
+  },
+  "components/Module": {
+    "unit/query-lines": 12,
+    "unit/test-id-lines": 0,
+    "unit/class-assertion-lines": 0
+  },
+  "components/StatusDot": {
+    "unit/query-lines": 1,
+    "unit/test-id-lines": 0,
+    "unit/class-assertion-lines": 0
+  },
+  "components/TerminalChromeBar": {
+    "unit/query-lines": 1,
+    "unit/test-id-lines": 0,
+    "unit/class-assertion-lines": 0
+  },
+  "design-system/components/Badge": {
+    "unit/query-lines": 2,
+    "unit/test-id-lines": 2,
+    "unit/class-assertion-lines": 0
+  },
+  "design-system/components/BrandIcon": {
+    "unit/query-lines": 6,
+    "unit/test-id-lines": 0,
+    "unit/class-assertion-lines": 0
+  },
+  "design-system/components/Button": {
+    "unit/query-lines": 2,
+    "unit/test-id-lines": 0,
+    "unit/class-assertion-lines": 1
+  },
+  "design-system/components/CmdLine": {
+    "unit/query-lines": 2,
+    "unit/test-id-lines": 2,
+    "unit/class-assertion-lines": 0
+  },
+  "design-system/components/KbdKey": {
+    "unit/query-lines": 0,
+    "unit/test-id-lines": 2,
+    "unit/class-assertion-lines": 1
+  },
+  "design-system/components/NavItem": {
+    "unit/query-lines": 1,
+    "unit/test-id-lines": 0,
+    "unit/class-assertion-lines": 0
+  },
+  "design-system/components/StatTile": {
+    "unit/query-lines": 1,
+    "unit/test-id-lines": 0,
+    "unit/class-assertion-lines": 0
+  },
+  "design-system/components/WindowChrome": {
+    "unit/query-lines": 2,
+    "unit/test-id-lines": 0,
+    "unit/class-assertion-lines": 0
+  },
+  "features/ask/ui/InteractiveShell": {
+    "unit/query-lines": 91,
+    "unit/test-id-lines": 34,
+    "unit/class-assertion-lines": 2
+  },
+  "features/chrome/ui/DesktopTopbar": {
+    "unit/query-lines": 9,
+    "unit/test-id-lines": 0,
+    "unit/class-assertion-lines": 0
+  },
+  "features/chrome/ui/Dock": {
+    "unit/query-lines": 2,
+    "unit/test-id-lines": 0,
+    "unit/class-assertion-lines": 0
+  },
+  "features/chrome/ui/LocaleSwitch": {
+    "unit/query-lines": 3,
+    "unit/test-id-lines": 0,
+    "unit/class-assertion-lines": 0
+  },
+  "features/chrome/ui/MobileTitleBar": {
+    "unit/query-lines": 3,
+    "unit/test-id-lines": 0,
+    "unit/class-assertion-lines": 0
+  },
+  "features/chrome/ui/PositionMeter": {
+    "unit/query-lines": 6,
+    "unit/test-id-lines": 0,
+    "unit/class-assertion-lines": 0
+  },
+  "features/chrome/ui/SectionNavigation": {
+    "unit/query-lines": 21,
+    "unit/test-id-lines": 2,
+    "unit/class-assertion-lines": 0
+  },
+  "features/chrome/ui/StatusBar": {
+    "unit/query-lines": 1,
+    "unit/test-id-lines": 0,
+    "unit/class-assertion-lines": 0
+  },
+  "features/contact/ui/ContactForm": {
+    "unit/query-lines": 30,
+    "unit/test-id-lines": 10,
+    "unit/class-assertion-lines": 0
+  },
+  "features/contact/ui/ContactSection": {
+    "unit/query-lines": 27,
+    "unit/test-id-lines": 7,
+    "unit/class-assertion-lines": 0
+  },
+  "features/contact/ui/ContactTimezone": {
+    "unit/query-lines": 7,
+    "unit/test-id-lines": 6,
+    "unit/class-assertion-lines": 0
+  },
+  "features/home/about/ui/About": {
+    "unit/query-lines": 21,
+    "unit/test-id-lines": 0,
+    "unit/class-assertion-lines": 0
+  },
+  "features/home/about/ui/RoleTyper": {
+    "unit/query-lines": 17,
+    "unit/test-id-lines": 0,
+    "unit/class-assertion-lines": 1
+  },
+  "features/home/career/ui/CommandText": {
+    "unit/query-lines": 0,
+    "unit/test-id-lines": 0,
+    "unit/class-assertion-lines": 1
+  },
+  "features/home/career/ui/GitLogSection": {
+    "unit/query-lines": 24,
+    "unit/test-id-lines": 2,
+    "unit/class-assertion-lines": 1
+  },
+  "features/home/footer/ui": {
+    "unit/query-lines": 46,
+    "unit/test-id-lines": 8,
+    "unit/class-assertion-lines": 0
+  },
+  "features/home/guitar/ui/GuitarSection": {
+    "unit/query-lines": 38,
+    "unit/test-id-lines": 14,
+    "unit/class-assertion-lines": 0
+  },
+  "features/home/hero/ui/Hero": {
+    "unit/query-lines": 17,
+    "unit/test-id-lines": 8,
+    "unit/class-assertion-lines": 0
+  },
+  "features/home/hero/ui/HeroBootAnimation": {
+    "unit/query-lines": 34,
+    "unit/test-id-lines": 7,
+    "unit/class-assertion-lines": 0
+  },
+  "features/home/hero/ui/HeroStats": {
+    "unit/query-lines": 1,
+    "unit/test-id-lines": 2,
+    "unit/class-assertion-lines": 0
+  },
+  "features/home/hero/ui/HeroSystemFailure": {
+    "unit/query-lines": 1,
+    "unit/test-id-lines": 0,
+    "unit/class-assertion-lines": 0
+  },
+  "features/home/mixer/ui/DawMixer/FaderIsland": {
+    "unit/query-lines": 2,
+    "unit/test-id-lines": 0,
+    "unit/class-assertion-lines": 0
+  },
+  "features/home/mixer/ui/DawMixer/KnobIsland": {
+    "unit/query-lines": 1,
+    "unit/test-id-lines": 0,
+    "unit/class-assertion-lines": 0
+  },
+  "features/home/mixer/ui/DawMixer/RmsButtons": {
+    "unit/query-lines": 3,
+    "unit/test-id-lines": 0,
+    "unit/class-assertion-lines": 0
+  },
+  "features/home/mixer/ui/DawMixer/VuMeter": {
+    "unit/query-lines": 5,
+    "unit/test-id-lines": 0,
+    "unit/class-assertion-lines": 0
+  },
+  "features/home/mixer/ui/DawMixerSection": {
+    "unit/query-lines": 44,
+    "unit/test-id-lines": 27,
+    "unit/class-assertion-lines": 0
+  },
+  "features/home/projects/ui/PerfReceiptsSection": {
+    "unit/query-lines": 14,
+    "unit/test-id-lines": 0,
+    "unit/class-assertion-lines": 1
+  },
+  "features/home/projects/ui/ProjectsSection": {
+    "unit/query-lines": 7,
+    "unit/test-id-lines": 0,
+    "unit/class-assertion-lines": 0
+  },
+  "features/home/takes/ui/HottestTakesSection": {
+    "unit/query-lines": 7,
+    "unit/test-id-lines": 0,
+    "unit/class-assertion-lines": 0
+  },
+  "features/links/ui/ChannelCard": {
+    "unit/query-lines": 15,
+    "unit/test-id-lines": 0,
+    "unit/class-assertion-lines": 0
+  },
+  "features/links/ui/ChannelNoscript": {
+    "unit/query-lines": 2,
+    "unit/test-id-lines": 0,
+    "unit/class-assertion-lines": 0
+  },
+  "features/links/ui/ContactLines": {
+    "unit/query-lines": 2,
+    "unit/test-id-lines": 0,
+    "unit/class-assertion-lines": 0
+  },
+  "features/links/ui/IdentityCard": {
+    "unit/query-lines": 3,
+    "unit/test-id-lines": 0,
+    "unit/class-assertion-lines": 0
+  },
+  "features/links/ui/LatestVideoSkeleton": {
+    "unit/query-lines": 17,
+    "unit/test-id-lines": 0,
+    "unit/class-assertion-lines": 0
+  },
+  "features/links/ui/LinksFooter": {
+    "unit/query-lines": 2,
+    "unit/test-id-lines": 0,
+    "unit/class-assertion-lines": 0
+  },
+  "features/links/ui/LinksPage": {
+    "unit/query-lines": 9,
+    "unit/test-id-lines": 0,
+    "unit/class-assertion-lines": 0
+  },
+  "features/links/ui/NewTabHint": {
+    "unit/query-lines": 1,
+    "unit/test-id-lines": 0,
+    "unit/class-assertion-lines": 0
+  },
+  "features/links/ui/ProfileLines": {
+    "unit/query-lines": 4,
+    "unit/test-id-lines": 0,
+    "unit/class-assertion-lines": 0
+  },
+  "features/links/ui/Ticker": {
+    "unit/query-lines": 1,
+    "unit/test-id-lines": 0,
+    "unit/class-assertion-lines": 0
+  },
+  "features/links/ui/VideoHistory": {
+    "unit/query-lines": 2,
+    "unit/test-id-lines": 0,
+    "unit/class-assertion-lines": 0
+  },
+  "features/links/ui/client": {
+    "unit/query-lines": 21,
+    "unit/test-id-lines": 0,
+    "unit/class-assertion-lines": 0
+  },
+  "features/measured/ui/LivePerfSection": {
+    "unit/query-lines": 18,
+    "unit/test-id-lines": 0,
+    "unit/class-assertion-lines": 0
+  },
+  "features/motion/ui/CRTOverlay": {
+    "unit/query-lines": 1,
+    "unit/test-id-lines": 0,
+    "unit/class-assertion-lines": 0
+  },
+  "features/motion/ui/MatrixRain": {
+    "unit/query-lines": 4,
+    "unit/test-id-lines": 0,
+    "unit/class-assertion-lines": 0
+  },
+  "lib/dom": {
+    "unit/query-lines": 1,
+    "unit/test-id-lines": 1,
+    "unit/class-assertion-lines": 0
+  },
+  ".": {
+    "unit/query-lines": 3,
+    "unit/test-id-lines": 0,
+    "unit/class-assertion-lines": 0
+  }
+}

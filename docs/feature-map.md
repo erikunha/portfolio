@@ -9,9 +9,7 @@ The streaming question and answer API and the interactive shell that calls it.
 | Path prefix |
 | --- |
 | `app/api/ask/` |
-| `lib/ask/` |
-| `components/client/InteractiveShell/` |
-| `__tests__/ask/` |
+| `features/ask/` |
 
 ## contact
 
@@ -21,8 +19,7 @@ The contact form, its mail route and the retry route.
 | --- |
 | `app/api/contact/` |
 | `app/api/contact-retry/` |
-| `lib/contact/` |
-| `components/client/ContactForm/` |
+| `features/contact/` |
 | `__tests__/contact/` |
 
 ## agent and MCP
@@ -41,7 +38,7 @@ The ask product eval: corpus runner, judge and calibration.
 
 | Path prefix |
 | --- |
-| `lib/eval/` |
+| `evals/` |
 | `scripts/eval/` |
 
 ## links
@@ -52,8 +49,7 @@ The links pages in English and Portuguese.
 | --- |
 | `app/(en)/links/` |
 | `app/(pt)/links/` |
-| `components/links/` |
-| `lib/links/` |
+| `features/links/` |
 
 ## reading
 
@@ -61,7 +57,7 @@ The summary and CV pages and their shared reading components.
 
 | Path prefix |
 | --- |
-| `components/reading/` |
+| `features/reading/` |
 | `app/(en)/summary/` |
 | `app/(en)/cv/` |
 | `app/(pt)/pt/` |

@@ -1,5 +1,5 @@
-import { askCostRange } from '../../content/ask-eval-runs';
-import { SITE_LOCALE } from '../../content/site-locale';
+import { askCostRange } from '@/content/ask-eval-runs';
+import { SITE_LOCALE } from '@/content/site-locale';
 
 export const AI_ENGINEERING_LINES: readonly string[] = [
   'Builds LLM systems and the evaluation that decides whether they are safe to ship:',

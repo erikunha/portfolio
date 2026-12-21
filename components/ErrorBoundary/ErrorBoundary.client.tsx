@@ -4,8 +4,8 @@ import { Component, type CSSProperties, type ReactNode } from 'react';
 
 import { errorsClientContent } from '@/content/errors-client';
 import { DEFAULT_SITE_LOCALE, type SiteLocale } from '@/content/site-locale';
-import { recoverFromChunkLoadError } from '@/lib/chunk-load-recovery.client';
-import { reportClientError } from '@/lib/report-client-error.client';
+import { recoverFromChunkLoadError } from '@/lib/errors/chunk-load-recovery.client';
+import { reportClientError } from '@/lib/errors/report-client-error.client';
 
 const MIN_HEIGHT_VAR = '--eb-min-height';
 

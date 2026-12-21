@@ -1,5 +1,5 @@
 import { KNOWN_ZONES } from '@/content/world-map';
-import { MINUTES_PER_HOUR, MS_PER_MINUTE, pad2 } from '../time';
+import { MINUTES_PER_HOUR, MS_PER_MINUTE, pad2 } from '../time/time';
 
 export const ERIK_TIME_ZONE = 'America/Sao_Paulo';
 export const FALLBACK_TIME_ZONE = 'UTC';

@@ -1,7 +1,12 @@
 import type { McpServer } from '@modelcontextprotocol/server';
 import { z } from 'zod';
-import { type AskOnceOutcome, askOnce } from '@/lib/ask/ask-once';
 import { HIRING_PROFILE, HiringProfileSchema } from '@/lib/hiring-profile';
+
+export type AskAnswer = { ok: boolean; text: string; requestId: string | null };
+export type AskQuestion = (
+  question: string,
+  clientHeaders: Headers | undefined,
+) => Promise<AskAnswer>;
 
 const MIN_QUESTION_LENGTH = 1;
 const MAX_QUESTION_LENGTH = 500;
@@ -12,7 +17,7 @@ function forgetNote(requestId: string): string {
   return `request id ${requestId}: POST {"requestId":"${requestId}"} to ${FORGET_ENDPOINT_PATH} to delete this exchange from the ask log.`;
 }
 
-function toolResult({ ok, text, requestId }: AskOnceOutcome) {
+function toolResult({ ok, text, requestId }: AskAnswer) {
   return {
     content: [
       { type: 'text' as const, text },
@@ -30,7 +35,7 @@ function profileResult() {
   };
 }
 
-export function registerAgentTools(server: McpServer): void {
+export function registerAgentTools(server: McpServer, askOnce: AskQuestion): void {
   server.registerTool(
     'get_profile',
     {

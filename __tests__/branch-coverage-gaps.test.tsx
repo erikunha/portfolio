@@ -1,16 +1,16 @@
-import { type ComponentProps, createElement } from 'react';
+import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { MEASURED_FORMAT, measured } from '@/content/measured';
 import { MeasuredSchema } from '@/content/schemas';
 import { SITE_LOCALE } from '@/content/site-locale';
+import { installMatchMedia } from '@/tests/support/match-media';
 import { readComponentsCss } from './helpers/components-css';
-import { installMatchMedia } from './helpers/match-media';
 import { type MountedClient, mountClient } from './helpers/render';
 
 const getScoresMock = vi.fn();
 vi.mock('next/cache', () => ({ cacheLife: vi.fn(), cacheTag: vi.fn() }));
-vi.mock('@/lib/lighthouse-scores', () => ({
+vi.mock('@/features/measured/server/lighthouse-scores', () => ({
   getScores: getScoresMock,
   LIGHTHOUSE_TTL_S: 90_000,
   LIGHTHOUSE_FALLBACK: {
@@ -24,12 +24,11 @@ vi.mock('@/lib/lighthouse-scores', () => ({
 
 describe('LivePerfSection: PerfBody with real scores (non-fallback branches)', () => {
   afterEach(() => {
-    vi.resetModules();
     getScoresMock.mockReset();
   });
 
   async function renderPerfData(): Promise<string> {
-    const { PerfData } = await import('@/components/sections/LivePerfSection/LivePerfSection');
+    const { PerfData } = await import('@/features/measured/ui/LivePerfSection/LivePerfSection');
     const element = await PerfData({ locale: SITE_LOCALE.en });
     return renderToStaticMarkup(element);
   }
@@ -86,14 +85,12 @@ describe('AiMetricsSection: lastRunLabel NaN guard branch', () => {
   const getAskMetricsMock = vi.fn();
 
   beforeEach(() => {
-    vi.resetModules();
-    vi.doMock('@/lib/ask/metrics', () => ({
+    vi.doMock('@/features/ask/server/metrics', () => ({
       getAskMetrics: getAskMetricsMock,
     }));
   });
 
   afterEach(() => {
-    vi.resetModules();
     getAskMetricsMock.mockReset();
   });
 
@@ -105,9 +102,7 @@ describe('AiMetricsSection: lastRunLabel NaN guard branch', () => {
       costPerAnswer: 0.0021,
       lastRun: 'not-a-date',
     });
-    const { AiMetricsData } = await import(
-      '@/components/sections/AiMetricsSection/AiMetricsSection'
-    );
+    const { AiMetricsData } = await import('@/app/_composition/AiMetricsSection/AiMetricsSection');
     const element = await AiMetricsData({ locale: SITE_LOCALE.en });
     const html = renderToStaticMarkup(element);
     expect(html).toContain('not-a-date');
@@ -135,16 +130,15 @@ describe('GlobalMotion: Matrix Rain settings per viewport', () => {
   let queried: () => string[] = () => [];
 
   beforeEach(() => {
-    vi.resetModules();
     const stub = installMatchMedia((query) => {
       const max = /max-width:\s*([\d.]+)px/.exec(query);
       return max ? viewportWidth <= Number(max[1]) : false;
     });
     queried = stub.queries;
-    vi.doMock('@/components/responsive/MatrixRain', () => ({
+    vi.doMock('@/features/motion/ui/MatrixRain', () => ({
       MatrixRainLazy: MatrixRainStub,
     }));
-    vi.doMock('@/components/client/TypeReveal', () => ({ TypeReveal: NullStub }));
+    vi.doMock('@/features/motion/ui/TypeReveal', () => ({ TypeReveal: NullStub }));
     vi.doMock('@/components/ErrorBoundary', () => ({
       ErrorBoundary: PassThroughStub,
     }));
@@ -154,13 +148,12 @@ describe('GlobalMotion: Matrix Rain settings per viewport', () => {
     mounted?.unmount();
     vi.unstubAllGlobals();
     vi.restoreAllMocks();
-    vi.resetModules();
   });
 
   it('uses the mobile rain size and speed below 768px', async () => {
     viewportWidth = 767;
     const { flushMicrotasks } = await import('./helpers/render');
-    const { GlobalMotion } = await import('@/components/client/GlobalMotion/GlobalMotion.client');
+    const { GlobalMotion } = await import('@/features/motion/ui/GlobalMotion/GlobalMotion.client');
     mounted = await mountClient(createElement(GlobalMotion, null));
     await flushMicrotasks();
     const matrixEl = mounted.container.querySelector('[data-font-size]');
@@ -172,7 +165,7 @@ describe('GlobalMotion: Matrix Rain settings per viewport', () => {
   it('uses the desktop rain size and speed from 768px', async () => {
     viewportWidth = 768;
     const { flushMicrotasks } = await import('./helpers/render');
-    const { GlobalMotion } = await import('@/components/client/GlobalMotion/GlobalMotion.client');
+    const { GlobalMotion } = await import('@/features/motion/ui/GlobalMotion/GlobalMotion.client');
     mounted = await mountClient(createElement(GlobalMotion, null));
     await flushMicrotasks();
     const matrixEl = mounted.container.querySelector('[data-font-size]');
@@ -189,16 +182,14 @@ describe('ErrorBoundary: custom fallback prop branch', () => {
       override state = { hasError: true };
     }
 
-    const customFallback = createElement('div', { 'data-testid': 'custom-fallback' }, 'custom');
+    const customFallback = createElement('div', null, 'custom');
     const { container, unmount } = await mountClient(
-      createElement(
-        ErroredBoundary,
-        { fallback: customFallback } as ComponentProps<typeof ErroredBoundary>,
-        createElement('span'),
-      ),
+      <ErroredBoundary fallback={customFallback}>
+        <span />
+      </ErroredBoundary>,
     );
 
-    expect(container.querySelector('[data-testid="custom-fallback"]')).not.toBeNull();
+    expect(container).toHaveTextContent('custom');
     unmount();
   });
 });

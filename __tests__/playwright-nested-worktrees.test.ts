@@ -4,10 +4,10 @@ import { nestedWorktreeIgnore } from '../playwright.config';
 
 const REPO_ROOT = path.resolve(__dirname, '..');
 const NESTED_WORKTREE_SPECS = [
-  `${REPO_ROOT}/.claude/worktrees/agent-x/components/client/InteractiveShell/InteractiveShell.e2e.ts`,
-  `${REPO_ROOT}/.claude/worktrees/agent-x/tests/e2e/links.spec.ts`,
+  `${REPO_ROOT}/.claude/worktrees/agent-x/features/ask/ui/InteractiveShell/InteractiveShell.e2e.ts`,
+  `${REPO_ROOT}/.claude/worktrees/agent-x/tests/e2e/journeys/links.spec.ts`,
   `${REPO_ROOT}/.claude/worktrees/agent-x/tests/visual/visual.spec.ts`,
-  `${REPO_ROOT}/.worktrees/feature/tests/e2e/links.spec.ts`,
+  `${REPO_ROOT}/.worktrees/feature/tests/e2e/journeys/links.spec.ts`,
 ];
 const CHECKOUT_INSIDE_A_WORKTREE = '/home/dev/portfolio/.claude/worktrees/agent-x';
 const CI_ENV_VALUE = '1';
@@ -55,13 +55,13 @@ describe('playwright.config.ts and worktrees nested inside the checkout', () => 
       expect(
         ignores(
           project.testIgnore as Matcher | Matcher[] | undefined,
-          `${REPO_ROOT}/tests/e2e/links.spec.ts`,
+          `${REPO_ROOT}/tests/e2e/journeys/links.spec.ts`,
         ),
       ).toBe(false);
       expect(
         ignores(
           project.testIgnore as Matcher | Matcher[] | undefined,
-          `${REPO_ROOT}/components/client/InteractiveShell/InteractiveShell.e2e.ts`,
+          `${REPO_ROOT}/features/ask/ui/InteractiveShell/InteractiveShell.e2e.ts`,
         ),
       ).toBe(false);
     }
@@ -69,13 +69,15 @@ describe('playwright.config.ts and worktrees nested inside the checkout', () => 
 
   it('a checkout that is itself a nested worktree still collects its own specs', () => {
     const ignore = nestedWorktreeIgnore(CHECKOUT_INSIDE_A_WORKTREE);
-    expect(ignore.test(`${CHECKOUT_INSIDE_A_WORKTREE}/tests/e2e/links.spec.ts`)).toBe(false);
+    expect(ignore.test(`${CHECKOUT_INSIDE_A_WORKTREE}/tests/e2e/journeys/links.spec.ts`)).toBe(
+      false,
+    );
     expect(ignore.test(`${CHECKOUT_INSIDE_A_WORKTREE}/components/client/Shell/Shell.e2e.ts`)).toBe(
       false,
     );
     expect(
       ignore.test(
-        `${CHECKOUT_INSIDE_A_WORKTREE}/.claude/worktrees/agent-y/tests/e2e/links.spec.ts`,
+        `${CHECKOUT_INSIDE_A_WORKTREE}/.claude/worktrees/agent-y/tests/e2e/journeys/links.spec.ts`,
       ),
     ).toBe(true);
   });

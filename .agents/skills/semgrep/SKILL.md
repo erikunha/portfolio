@@ -13,7 +13,7 @@ the code-scanning tab; this skill is the local/agent interface.
 
 ## Invocation: pinned only
 
-Semgrep is pinned to `1.189.0`. Run through the repo wrapper, never a bare global call:
+Semgrep is pinned to `1.190.0`. Run through the repo wrapper, never a bare global call:
 
     pnpm lint:semgrep                       # scan the default targets, write semgrep.sarif
     pnpm exec tsx scripts/gates/run-semgrep.ts <paths>    # scan specific paths
@@ -24,7 +24,7 @@ Semgrep is pinned to `1.189.0`. Run through the repo wrapper, never a bare globa
 The default targets are `app/`, `lib/`, `components/`, `scripts/`, the root runtime files
 (`instrumentation.ts`, `next.config.ts`) and `.github/workflows/`.
 
-Local install (optional, CI is authoritative): `pip install semgrep==1.189.0`.
+Local install (optional, CI is authoritative): `pip install semgrep==1.190.0`.
 If Semgrep is not installed, the wrapper exits 2 with an install hint; defer to CI.
 
 ## Rulesets
@@ -35,7 +35,7 @@ If Semgrep is not installed, the wrapper exits 2 with an install hint; defer to 
 - **Registry-latest packs** (`p/typescript`, `p/react`, `p/nextjs`, `p/github-actions`):
   framework and workflow lint, lower stakes. The Semgrep CLI has no pack version-pinning syntax, so these
   fetch the latest registry rules (mutable); findings may drift between runs. Drift
-  is accepted for the framework packs (recorded in `DECISIONS.md`). The
+  is accepted for the framework packs (recorded in the decision log, `docs/decisions/`). The
   security-load-bearing rules are vendored and content-pinned in `.semgrep/` for that reason.
 
 ## Interpreting SARIF
@@ -54,7 +54,7 @@ If Semgrep is not installed, the wrapper exits 2 with an install hint; defer to 
   the wrapper's test ground truth, run by `pnpm lint:semgrep:selftest`. `baseline.json` is the
   exception, and only through `--update --why`.
 - The CI job blocks on a finding that `tests/fixtures/semgrep/baseline.json` does not hold
-  (`pnpm lint:semgrep:baseline`; `DECISIONS.md` records why). A finding matches the baseline by
+  (`pnpm lint:semgrep:baseline`; the decision log records why). A finding matches the baseline by
   rule, path and normalized matched code, never by line. A baseline entry the scan no longer
   reports is listed as fixed and does not fail. Fix the code first. To accept a finding, run
   `pnpm lint:semgrep:baseline -- --update --why "<reason>"` and commit the file; that is the

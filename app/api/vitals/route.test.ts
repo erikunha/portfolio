@@ -1,52 +1,22 @@
 import { NextRequest } from 'next/server';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { log } from '@/lib/log/log';
+import * as redisModule from '@/lib/redis/redis';
+import { hashIp } from '@/lib/server/ip-hash';
+import { isoWeek } from '@/lib/time/time';
+import { sharedFakeRedis as redis } from '@/tests/support/fake-redis';
+import { spyOnLog } from '@/tests/support/log';
 
-const lpush = vi.fn();
-const ltrim = vi.fn();
-const expire = vi.fn();
-const exec = vi.fn();
-const minuteLimit = vi.fn();
-const ipDailyLimit = vi.fn();
-const dailyLimit = vi.fn();
-const logWarn = vi.fn();
-
-function chain() {
-  const tx = {
-    lpush: (...args: unknown[]) => {
-      lpush(...args);
-      return tx;
-    },
-    ltrim: (...args: unknown[]) => {
-      ltrim(...args);
-      return tx;
-    },
-    expire: (...args: unknown[]) => {
-      expire(...args);
-      return tx;
-    },
-    hincrby: () => tx,
-    exec: () => exec(),
-  };
-  return tx;
-}
-
-const hasCredentials = vi.fn(() => true);
-vi.mock('@/lib/redis', () => ({
-  getRedis: vi.fn(() => ({ multi: chain })),
-  hasRedisCredentials: () => hasCredentials(),
-}));
-vi.mock('@/lib/server/client-ip', () => ({ getClientIp: vi.fn(() => '203.0.113.7') }));
-vi.mock('@/lib/ip-hash', () => ({ hashIp: vi.fn(async () => 'hashed-ip') }));
-vi.mock('@/lib/rate-limit', async () =>
-  (await import('@/__tests__/helpers/ask-route')).rateLimitModule({
-    getVitalsLimit: vi.fn(() => ({ limit: minuteLimit })),
-    getVitalsIpDailyLimit: vi.fn(() => ({ limit: ipDailyLimit })),
-    getVitalsDailyLimit: vi.fn(() => ({ limit: dailyLimit })),
-  }),
+vi.mock('@/lib/redis/redis', async () =>
+  (await import('@/tests/support/fake-redis')).fakeRedisModule(),
 );
-vi.mock('@/lib/log', () => ({
-  log: { info: vi.fn(), error: vi.fn(), warn: logWarn, debug: vi.fn() },
-}));
+
+const IP = '203.0.113.7';
+const weekKey = () => `vitals:${isoWeek(new Date())}`;
+const dailyKey = (prefix: string, subject: string) =>
+  `rl:vitals:${prefix}:${subject}:${Math.floor(Date.now() / 86_400_000)}`;
+const minuteKey = (subject: string) => `rl:vitals:${subject}:${Math.floor(Date.now() / 60_000)}`;
+let nextTime = Date.parse('2026-12-01T12:00:00Z');
 
 const VALID = {
   path: '/pt/cv',
@@ -83,7 +53,7 @@ function post(body: unknown, init: { raw?: string; headers?: Record<string, stri
   return new NextRequest('http://localhost/api/vitals', {
     method: 'POST',
     body: init.raw ?? JSON.stringify(body),
-    headers: { 'Content-Type': 'application/json', ...init.headers },
+    headers: { 'Content-Type': 'application/json', 'x-forwarded-for': IP, ...init.headers },
   });
 }
 
@@ -92,42 +62,36 @@ async function call(request: NextRequest) {
   return POST(request);
 }
 
-function storedRecords(): Record<string, unknown>[] {
-  const [, ...serialized] = lpush.mock.calls[0] as [string, ...string[]];
-  return serialized.map((entry) => JSON.parse(entry));
+async function storedRecords() {
+  return (await redis.lrange(weekKey(), 0, -1)).reverse();
 }
 
 describe('POST /api/vitals', () => {
-  beforeEach(() => {
-    vi.resetModules();
-    for (const spy of [
-      lpush,
-      ltrim,
-      expire,
-      exec,
-      minuteLimit,
-      ipDailyLimit,
-      dailyLimit,
-      logWarn,
-    ]) {
-      spy.mockReset();
-    }
-    minuteLimit.mockResolvedValue({ success: true });
-    ipDailyLimit.mockResolvedValue({ success: true });
-    dailyLimit.mockResolvedValue({ success: true });
-    exec.mockResolvedValue([]);
-    hasCredentials.mockReturnValue(true);
+  beforeEach(async () => {
+    redis.recover();
+    await redis.flushall();
+    redis.clearCalls();
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(new Date(nextTime));
+    nextTime += 2 * 86_400_000;
+    spyOnLog();
+  });
+
+  afterEach(() => {
+    vi.restoreAllMocks();
+    vi.useRealTimers();
   });
 
   it('stores one compact record per metric under the weekly key with a 21 day TTL and a cap', async () => {
+    await redis.lpush(weekKey(), ...Array.from({ length: 6000 }, (_, index) => index));
     const res = await call(post(VALID));
 
     expect(res.status).toBe(200);
-    const key = lpush.mock.calls[0]?.[0];
-    expect(key).toMatch(/^vitals:\d{4}-W\d{2}$/);
-    expect(ltrim).toHaveBeenCalledWith(key, 0, 5999);
-    expect(expire).toHaveBeenCalledWith(key, 21 * 24 * 3600);
-    expect(storedRecords()).toEqual([
+    expect(await redis.ttl(weekKey())).toBe(21 * 24 * 3600);
+    const records = await storedRecords();
+    expect(records).toHaveLength(6000);
+    expect(records[0]).toBe(3);
+    expect(records.slice(-3)).toEqual([
       {
         name: 'LCP',
         value: 3100,
@@ -171,8 +135,14 @@ describe('POST /api/vitals', () => {
       ),
     );
 
-    const stored = JSON.stringify(storedRecords());
-    for (const fragment of ['secret-value', 'token', '203.0.113.7', 'UniqueAgent', 'hashed-ip']) {
+    const stored = JSON.stringify(await storedRecords());
+    for (const fragment of [
+      'secret-value',
+      'token',
+      '203.0.113.7',
+      'UniqueAgent',
+      await hashIp(IP),
+    ]) {
       expect(stored).not.toContain(fragment);
     }
   });
@@ -186,7 +156,7 @@ describe('POST /api/vitals', () => {
       }),
     );
 
-    expect(storedRecords()[0]).toMatchObject({
+    expect((await storedRecords())[0]).toMatchObject({
       el: 'other@other',
       route: 'home',
       device: 'desktop',
@@ -199,7 +169,7 @@ describe('POST /api/vitals', () => {
   ])('keeps the landmark of an id-only selector (#%s) as %s', async (landmark, el) => {
     await call(post({ path: '/', vw: 1280, metrics: [{ name: 'CLS', value: 0.2, landmark }] }));
 
-    expect(storedRecords()[0]).toMatchObject({ el });
+    expect((await storedRecords())[0]).toMatchObject({ el });
   });
 
   it('stores no label for an id-only selector with a contact field id outside the landmarks', async () => {
@@ -211,24 +181,24 @@ describe('POST /api/vitals', () => {
       }),
     );
 
-    expect(storedRecords()[0]).not.toHaveProperty('el');
+    expect((await storedRecords())[0]).not.toHaveProperty('el');
   });
 
   it('answers ok without logging or writing when Redis credentials are absent', async () => {
-    hasCredentials.mockReturnValue(false);
+    vi.spyOn(redisModule, 'hasRedisCredentials').mockReturnValue(false);
 
     const res = await call(post(VALID));
 
     expect(res.status).toBe(200);
-    expect(logWarn).not.toHaveBeenCalled();
-    expect(ipDailyLimit).not.toHaveBeenCalled();
-    expect(lpush).not.toHaveBeenCalled();
+    expect(log.warn).not.toHaveBeenCalled();
+    expect(await redis.get(dailyKey('ipday', await hashIp(IP)))).toBeNull();
+    expect(await redis.lrange(weekKey(), 0, -1)).toEqual([]);
   });
 
   it('files a path outside the known routes under other', async () => {
     await call(post({ path: '/some/deep/page', vw: 1024, metrics: [{ name: 'CLS', value: 0 }] }));
 
-    expect(storedRecords()[0]).toMatchObject({ route: 'other', locale: 'en' });
+    expect((await storedRecords())[0]).toMatchObject({ route: 'other', locale: 'en' });
   });
 
   it.each([
@@ -243,66 +213,73 @@ describe('POST /api/vitals', () => {
     const res = await call(post(body));
 
     expect(res.status).toBe(400);
-    expect(lpush).not.toHaveBeenCalled();
+    expect(await redis.lrange(weekKey(), 0, -1)).toEqual([]);
   });
 
   it('answers 400 for a body that is not JSON', async () => {
     const res = await call(post(undefined, { raw: '{not json' }));
 
     expect(res.status).toBe(400);
-    expect(lpush).not.toHaveBeenCalled();
+    expect(await redis.lrange(weekKey(), 0, -1)).toEqual([]);
   });
 
   it('answers 413 past the 2 KB body cap before parsing', async () => {
     const res = await call(post({ ...VALID, release: 'x'.repeat(4096) }));
 
     expect(res.status).toBe(413);
-    expect(lpush).not.toHaveBeenCalled();
+    expect(await redis.lrange(weekKey(), 0, -1)).toEqual([]);
   });
 
   it('answers 429 and writes nothing when the per-minute limit rejects', async () => {
-    minuteLimit.mockResolvedValue({ success: false, reset: Date.now() + 1000 });
+    await redis.set(minuteKey(await hashIp(IP)), 30);
 
     const res = await call(post(VALID));
 
     expect(res.status).toBe(429);
-    expect(ipDailyLimit).not.toHaveBeenCalled();
-    expect(lpush).not.toHaveBeenCalled();
+    expect(await redis.get(dailyKey('ipday', await hashIp(IP)))).toBeNull();
+    expect(await redis.lrange(weekKey(), 0, -1)).toEqual([]);
   });
 
   it('refuses a cross-site request before touching Redis', async () => {
     const res = await call(post(VALID, { headers: { 'Sec-Fetch-Site': 'cross-site' } }));
 
     expect(res.status).toBe(403);
-    expect(minuteLimit).not.toHaveBeenCalled();
-    expect(lpush).not.toHaveBeenCalled();
+    expect(await redis.get(minuteKey(await hashIp(IP)))).toBeNull();
+    expect(await redis.lrange(weekKey(), 0, -1)).toEqual([]);
   });
 
   it.each([
-    ['per-IP daily', () => ipDailyLimit.mockResolvedValue({ success: false })],
-    ['global daily', () => dailyLimit.mockResolvedValue({ success: false })],
+    ['per-IP daily', async () => redis.set(dailyKey('ipday', await hashIp(IP)), 40)],
+    ['global daily', () => redis.set(dailyKey('day', 'global'), 20_000)],
   ])('drops the record and still answers ok past the %s cap', async (_label, trip) => {
-    trip();
+    await trip();
 
     const res = await call(post(VALID));
 
     expect(res.status).toBe(200);
-    expect(lpush).not.toHaveBeenCalled();
+    expect(await redis.lrange(weekKey(), 0, -1)).toEqual([]);
   });
 
   it('records anyway when a daily cap check throws', async () => {
-    ipDailyLimit.mockRejectedValue(new Error('redis down'));
-    dailyLimit.mockRejectedValue(new Error('redis down'));
+    redis.failCommand('evalsha', new Error('redis down'));
+    redis.failCommand('eval', new Error('redis down'));
 
     const res = await call(post(VALID));
 
     expect(res.status).toBe(200);
-    expect(lpush).toHaveBeenCalledTimes(1);
-    expect(logWarn).toHaveBeenCalledTimes(2);
+    expect(await redis.lrange(weekKey(), 0, -1)).toHaveLength(3);
+    expect(log.warn).toHaveBeenCalledWith(
+      'vitals per-IP daily cap unavailable, recording anyway',
+      expect.objectContaining({ err: expect.any(Error) }),
+    );
+    expect(log.warn).toHaveBeenCalledWith(
+      'vitals daily cap unavailable, recording anyway',
+      expect.objectContaining({ err: expect.any(Error) }),
+    );
   });
 
   it('answers 503 storage_unavailable when the write fails', async () => {
-    exec.mockRejectedValue(new Error('redis down'));
+    redis.failCommand('lpush', new Error('redis down'));
 
     const res = await call(post(VALID));
 

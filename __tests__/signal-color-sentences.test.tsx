@@ -4,20 +4,20 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it, vi } from 'vitest';
 import { readComponentsCss } from '@/__tests__/helpers/components-css';
 import { declValue } from '@/__tests__/helpers/css-rules';
-import { CvPage } from '@/components/reading/CvPage';
-import { SummaryPage } from '@/components/reading/SummaryPage';
-import { About } from '@/components/sections/About';
-import { ContactSection } from '@/components/sections/ContactSection';
-import { GitLogSection } from '@/components/sections/GitLogSection';
-import { GuitarSection } from '@/components/sections/GuitarSection';
-import { Hero } from '@/components/sections/Hero';
-import { HottestTakesSection } from '@/components/sections/HottestTakesSection';
-import { ProjectsSection } from '@/components/sections/ProjectsSection';
 import { SITE_LOCALE } from '@/content/site-locale';
+import { ContactSection } from '@/features/contact/ui/ContactSection';
+import { About } from '@/features/home/about/ui/About';
+import { GitLogSection } from '@/features/home/career/ui/GitLogSection';
+import { GuitarSection } from '@/features/home/guitar/ui/GuitarSection';
+import { Hero } from '@/features/home/hero/ui/Hero';
+import { ProjectsSection } from '@/features/home/projects/ui/ProjectsSection';
+import { HottestTakesSection } from '@/features/home/takes/ui/HottestTakesSection';
+import { CvPage } from '@/features/reading/ui/CvPage';
+import { SummaryPage } from '@/features/reading/ui/SummaryPage';
 
 vi.mock('next/cache', () => ({ cacheLife: vi.fn(), cacheTag: vi.fn() }));
-vi.mock('@/components/client/ContactForm', () => ({ ContactFormLazy: () => null }));
-vi.mock('@/components/client/InteractiveShell', () => ({ InteractiveShellLazy: () => null }));
+vi.mock('@/features/contact/ui/ContactForm', () => ({ ContactFormLazy: () => null }));
+vi.mock('@/features/ask/ui/InteractiveShell', () => ({ InteractiveShellLazy: () => null }));
 
 const SIGNAL_TOKENS: ReadonlySet<string> = new Set([
   'var(--color-accent)',

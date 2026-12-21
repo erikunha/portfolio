@@ -5,7 +5,7 @@ import { Badge } from './Badge';
 describe('Badge', () => {
   it('renders children text', () => {
     render(<Badge>OPEN_TO_WORK</Badge>);
-    expect(screen.getByText('OPEN_TO_WORK')).toBeDefined();
+    expect(screen.getByText('OPEN_TO_WORK')).toBeVisible();
   });
   it('renders dot as aria-hidden when variant=dot', () => {
     const { container } = render(<Badge variant="dot">Status</Badge>);
@@ -31,7 +31,8 @@ describe('Badge', () => {
         Open
       </Badge>,
     );
-    const badge = screen.getByTestId('badge');
+    const badge = screen.getByLabelText('Availability');
+    expect(badge).toHaveAttribute('data-testid', 'badge');
     expect(badge.id).toBe('status');
     expect(badge.getAttribute('aria-label')).toBe('Availability');
     expect(badge.classList.contains('consumer')).toBe(true);

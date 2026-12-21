@@ -1,9 +1,13 @@
 import { unstable_rethrow } from 'next/navigation';
 import type { NextRequest } from 'next/server';
-import { HTTP_STATUS } from '@/lib/http-status';
-import { getScores, LIGHTHOUSE_FALLBACK, LIGHTHOUSE_TTL_S } from '@/lib/lighthouse-scores';
-import { log } from '@/lib/log';
-import { getLighthouseLimit } from '@/lib/rate-limit';
+import {
+  getScores,
+  LIGHTHOUSE_FALLBACK,
+  LIGHTHOUSE_TTL_S,
+} from '@/features/measured/server/lighthouse-scores';
+import { HTTP_STATUS } from '@/lib/http/http-status';
+import { log } from '@/lib/log/log';
+import { getLighthouseLimit } from '@/lib/rate-limit/rate-limit';
 import { clientRateLimitKey } from '@/lib/server/rate-limit-key';
 import { err } from '@/lib/server/route';
 

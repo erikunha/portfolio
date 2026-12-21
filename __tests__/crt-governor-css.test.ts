@@ -1,10 +1,13 @@
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { CRT_EFFECT_SELECTOR } from '@/lib/crt-effect-stepper';
+import { CRT_EFFECT_SELECTOR } from '@/features/motion/ui/CRTOverlay/crt-effect-stepper';
 
 // behavioral-test-allow: reads the shipped stylesheet; jsdom cannot cascade CSS animations
-const crt = readFileSync(path.resolve(__dirname, '../app/css/crt.css'), 'utf-8');
+const crt = readFileSync(
+  path.resolve(__dirname, '../features/motion/ui/CRTOverlay/CRTOverlay.css'),
+  'utf-8',
+);
 
 const GOVERNED_RULE =
   /html\[data-crt-level\]:not\(\[data-crt-level="0"\]\)\s+:is\(([^)]*)\)\s*\{([^}]*)\}/;

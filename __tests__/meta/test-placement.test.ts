@@ -1,12 +1,12 @@
 import { describe, expect, it } from 'vitest';
-import { trackedFiles } from '../../scripts/lib/git';
+import { trackedFiles } from '@/scripts/lib/git';
 
 const SUBPROCESS_TEST_TIMEOUT_MS = 60_000;
 
 const LIB_TESTS_FOLDER = /^lib\/(?:.*\/)?__tests__\//;
 const ROOT_FAMILY_FILE = /^__tests__\/(?:ask|contact|agent)-[^/]+$/;
 const NO_TESTS_FOLDER_ROOTS =
-  /^(?:components|content|evals|design-system|app)\/(?:.*\/)?__tests__\//;
+  /^(?:components|content|evals|design-system|features|app)\/(?:.*\/)?__tests__\//;
 
 function misplacedTests(files: readonly string[]): string[] {
   return files.filter(

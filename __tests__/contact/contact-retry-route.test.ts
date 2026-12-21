@@ -3,24 +3,25 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
   driveAbortTimeoutWithFakeTimers,
   stalledUntilAborted,
-} from '../../tests/mocks/stalled-resend-send';
+} from '@/tests/mocks/stalled-resend-send';
+
+import { sharedFakeRedis as redis } from '@/tests/support/fake-redis';
+import type { LogSpy } from '@/tests/support/log';
 
 const TEST_CRON_SECRET = 'x'.repeat(24);
 
-const transaction = { zrem: vi.fn(), hdel: vi.fn(), exec: vi.fn() };
-const redis = {
-  zrange: vi.fn(),
-  get: vi.fn(),
-  hget: vi.fn(),
-  hincrby: vi.fn(),
-  multi: () => transaction,
-};
 const send = vi.fn();
-const logger = { error: vi.fn(), info: vi.fn(), warn: vi.fn() };
-vi.mock('@/lib/redis', () => ({ getRedis: () => redis }));
-vi.mock('@/lib/log', async () => (await import('../helpers/modules')).logModule(logger));
+let logs: LogSpy;
+vi.mock('@/lib/redis/redis', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@/lib/redis/redis')>()),
+  ...(await import('@/tests/support/fake-redis')).fakeRedisModule(redis),
+}));
 vi.mock('resend', async () => (await import('../helpers/modules')).resendModule(send));
 
+const ID = 'message-id';
+const MESSAGE_KEY = `contact:msg:${ID}`;
+const OUTBOX = 'contact:outbox';
+const ATTEMPTS = 'contact:outbox:attempts';
 const stored = {
   name: 'Visitor',
   email: 'visitor@example.com',
@@ -34,21 +35,23 @@ const request = (bearer: string | null = `Bearer ${TEST_CRON_SECRET}`) =>
   });
 
 describe('daily contact delivery retry', () => {
-  beforeEach(() => {
-    vi.resetModules();
+  beforeEach(async () => {
     vi.clearAllMocks();
     vi.useFakeTimers();
     vi.setSystemTime(new Date('2026-10-24T04:00:00.000Z'));
     vi.stubEnv('CRON_SECRET', TEST_CRON_SECRET);
     vi.stubEnv('RESEND_API_KEY', 'test-key');
-    redis.zrange.mockResolvedValue(['message-id']);
-    redis.get.mockResolvedValue(stored);
-    redis.hget.mockResolvedValue(0);
-    redis.hincrby.mockResolvedValue(1);
-    transaction.exec.mockResolvedValue([1, 1]);
+    redis.recover();
+    await redis.flushall();
+    await redis.set(MESSAGE_KEY, JSON.stringify(stored));
+    await redis.zadd(OUTBOX, { score: Date.parse(stored.receivedAt), member: ID });
+    redis.clearCalls();
+    logs = (await import('@/tests/support/log')).spyOnLog();
     send.mockResolvedValue({ data: { id: 'accepted' }, error: null });
   });
   afterEach(() => {
+    logs.restore();
+    vi.restoreAllMocks();
     vi.useRealTimers();
     vi.unstubAllEnvs();
   });
@@ -58,7 +61,7 @@ describe('daily contact delivery retry', () => {
     async (bearer) => {
       const { GET } = await import('@/app/api/contact-retry/route');
       expect((await GET(request(bearer))).status).toBe(401);
-      expect(redis.zrange).not.toHaveBeenCalled();
+      expect(redis.calls).toEqual([]);
       expect(send).not.toHaveBeenCalled();
     },
   );
@@ -70,30 +73,30 @@ describe('daily contact delivery retry', () => {
   });
 
   it('drops a message whose receivedAt cannot be parsed instead of retrying it forever', async () => {
-    redis.get.mockResolvedValueOnce({ ...stored, receivedAt: 'not-a-date' });
+    await redis.set(MESSAGE_KEY, JSON.stringify({ ...stored, receivedAt: 'not-a-date' }));
     const { GET } = await import('@/app/api/contact-retry/route');
     const body = await (await GET(request())).json();
     expect(body.data).toEqual({ sent: 0, failed: 0, expired: 1, exhausted: 0 });
     expect(send).not.toHaveBeenCalled();
-    expect(logger.warn).toHaveBeenCalledWith(
+    expect(logs.warn).toHaveBeenCalledWith(
       'contact retry dropped',
       expect.objectContaining({ msgId: 'message-id', reason: 'expired' }),
     );
   });
 
   it('logs a message dropped after its last attempt', async () => {
-    redis.hget.mockResolvedValueOnce(99);
+    await redis.hset(ATTEMPTS, { [ID]: 99 });
     const { GET } = await import('@/app/api/contact-retry/route');
     const body = await (await GET(request())).json();
     expect(body.data.exhausted).toBe(1);
-    expect(logger.warn).toHaveBeenCalledWith(
+    expect(logs.warn).toHaveBeenCalledWith(
       'contact retry dropped',
       expect.objectContaining({ msgId: 'message-id', reason: 'exhausted' }),
     );
   });
 
   it('returns zero counts for an empty outbox', async () => {
-    redis.zrange.mockResolvedValueOnce([]);
+    await redis.flushall();
     const { GET } = await import('@/app/api/contact-retry/route');
     const res = await GET(request());
     expect(res.status).toBe(200);
@@ -119,7 +122,7 @@ describe('daily contact delivery retry', () => {
     });
     expect(body.requestId).not.toBe('');
     expect(res.headers.get('X-Request-Id')).toBe(body.requestId);
-    expect(redis.hincrby).toHaveBeenCalledWith('contact:outbox:attempts', 'message-id', 1);
+    expect(redis.callsOf('hincrby').map((call) => call.args)).toEqual([[ATTEMPTS, ID, 1]]);
     expect(send).toHaveBeenCalledWith(
       expect.objectContaining({
         replyTo: stored.email,
@@ -127,14 +130,13 @@ describe('daily contact delivery retry', () => {
       }),
       expect.any(Object),
     );
-    expect(transaction.zrem).toHaveBeenCalledWith('contact:outbox', 'message-id');
-    expect(transaction.hdel).toHaveBeenCalledWith('contact:outbox:attempts', 'message-id');
-    expect(transaction.exec).toHaveBeenCalledOnce();
+    expect(await redis.zscore(OUTBOX, ID)).toBeNull();
+    expect(await redis.get(MESSAGE_KEY)).toEqual(expect.objectContaining({ email: stored.email }));
+    expect(await redis.hget(ATTEMPTS, ID)).toBeNull();
   });
 
   it('counts a failed retry, increments attempts and keeps pending membership without PII logs', async () => {
-    redis.hget.mockResolvedValueOnce(2);
-    redis.hincrby.mockResolvedValueOnce(3);
+    await redis.hset(ATTEMPTS, { [ID]: 2 });
     send.mockResolvedValueOnce({ error: { message: `${stored.email} ${stored.message}` } });
     const { GET } = await import('@/app/api/contact-retry/route');
     expect((await (await GET(request())).json()).data).toEqual({
@@ -143,10 +145,11 @@ describe('daily contact delivery retry', () => {
       expired: 0,
       exhausted: 0,
     });
-    expect(redis.hincrby).toHaveBeenCalledOnce();
-    expect(transaction.exec).not.toHaveBeenCalled();
-    expect(JSON.stringify(logger.error.mock.calls)).not.toContain(stored.email);
-    expect(JSON.stringify(logger.error.mock.calls)).not.toContain(stored.message);
+    expect(redis.callsOf('hincrby')).toHaveLength(1);
+    expect(await redis.zscore(OUTBOX, ID)).not.toBeNull();
+    expect(await redis.hget(ATTEMPTS, ID)).toBe(3);
+    expect(JSON.stringify(logs.error.mock.calls)).not.toContain(stored.email);
+    expect(JSON.stringify(logs.error.mock.calls)).not.toContain(stored.message);
   });
 
   it('counts a timeout as a failed attempt and keeps it pending', async () => {
@@ -161,12 +164,13 @@ describe('daily contact delivery retry', () => {
       expired: 0,
       exhausted: 0,
     });
-    expect(redis.hincrby).toHaveBeenCalledOnce();
-    expect(transaction.exec).not.toHaveBeenCalled();
+    expect(redis.callsOf('hincrby')).toHaveLength(1);
+    expect(await redis.zscore(OUTBOX, ID)).not.toBeNull();
+    expect(await redis.hget(ATTEMPTS, ID)).toBe(1);
   });
 
   it('drops messages already at three attempts without sending', async () => {
-    redis.hget.mockResolvedValueOnce(3);
+    await redis.hset(ATTEMPTS, { [ID]: 3 });
     const { GET } = await import('@/app/api/contact-retry/route');
     expect((await (await GET(request())).json()).data).toEqual({
       sent: 0,
@@ -175,13 +179,18 @@ describe('daily contact delivery retry', () => {
       exhausted: 1,
     });
     expect(send).not.toHaveBeenCalled();
-    expect(redis.hincrby).not.toHaveBeenCalled();
-    expect(transaction.zrem).toHaveBeenCalledWith('contact:outbox', 'message-id');
+    expect(redis.callsOf('hincrby')).toHaveLength(0);
+    expect(await redis.zscore(OUTBOX, ID)).toBeNull();
+    expect(await redis.get(MESSAGE_KEY)).toEqual(expect.objectContaining({ email: stored.email }));
   });
 
   it('never sends when a concurrent increment has consumed the last attempt', async () => {
-    redis.hget.mockResolvedValueOnce(2);
-    redis.hincrby.mockResolvedValueOnce(4);
+    await redis.hset(ATTEMPTS, { [ID]: 2 });
+    const increment = redis.hincrby.bind(redis);
+    vi.spyOn(redis, 'hincrby').mockImplementationOnce(async (key, field, by) => {
+      await increment(key, field, 1);
+      return increment(key, field, by);
+    });
     const { GET } = await import('@/app/api/contact-retry/route');
     expect((await (await GET(request())).json()).data).toEqual({
       sent: 0,
@@ -193,7 +202,10 @@ describe('daily contact delivery retry', () => {
   });
 
   it('expires messages older than 24 hours, leaving the message for audit', async () => {
-    redis.get.mockResolvedValueOnce({ ...stored, receivedAt: '2026-10-23T03:59:59.999Z' });
+    await redis.set(
+      MESSAGE_KEY,
+      JSON.stringify({ ...stored, receivedAt: '2026-10-23T03:59:59.999Z' }),
+    );
     const { GET } = await import('@/app/api/contact-retry/route');
     expect((await (await GET(request())).json()).data).toEqual({
       sent: 0,
@@ -202,26 +214,31 @@ describe('daily contact delivery retry', () => {
       exhausted: 0,
     });
     expect(send).not.toHaveBeenCalled();
-    expect(redis.hincrby).not.toHaveBeenCalled();
-    expect(transaction.zrem).toHaveBeenCalledWith('contact:outbox', 'message-id');
+    expect(redis.callsOf('hincrby')).toHaveLength(0);
+    expect(await redis.zscore(OUTBOX, ID)).toBeNull();
+    expect(await redis.get(MESSAGE_KEY)).toEqual(expect.objectContaining({ email: stored.email }));
   });
 
   it('still retries a message one millisecond short of 24 hours old', async () => {
-    redis.get.mockResolvedValueOnce({ ...stored, receivedAt: '2026-10-23T04:00:00.001Z' });
+    await redis.set(
+      MESSAGE_KEY,
+      JSON.stringify({ ...stored, receivedAt: '2026-10-23T04:00:00.001Z' }),
+    );
     const { GET } = await import('@/app/api/contact-retry/route');
     expect((await (await GET(request())).json()).data).toMatchObject({ sent: 1, expired: 0 });
   });
 
   it('removes orphaned pending ids without trying to send a missing message', async () => {
-    redis.get.mockResolvedValueOnce(null);
+    await redis.del(MESSAGE_KEY);
     const { GET } = await import('@/app/api/contact-retry/route');
     expect((await (await GET(request())).json()).data).toMatchObject({ expired: 1 });
+    expect(await redis.zscore(OUTBOX, ID)).toBeNull();
     expect(send).not.toHaveBeenCalled();
   });
 
   it('continues processing later ids after one message cannot be read', async () => {
-    redis.zrange.mockResolvedValueOnce(['unreadable', 'message-id']);
-    redis.get.mockRejectedValueOnce(new Error(stored.email));
+    await redis.zadd(OUTBOX, { score: 1, member: 'unreadable' });
+    vi.spyOn(redis, 'get').mockRejectedValueOnce(new Error(stored.email));
     const { GET } = await import('@/app/api/contact-retry/route');
     expect((await (await GET(request())).json()).data).toEqual({
       sent: 1,
@@ -230,6 +247,7 @@ describe('daily contact delivery retry', () => {
       exhausted: 0,
     });
     expect(send).toHaveBeenCalledOnce();
-    expect(JSON.stringify(logger.error.mock.calls)).not.toContain(stored.email);
+    expect(await redis.zrange(OUTBOX, 0, -1)).toEqual(['unreadable']);
+    expect(JSON.stringify(logs.error.mock.calls)).not.toContain(stored.email);
   });
 });

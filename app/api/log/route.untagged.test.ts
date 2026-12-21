@@ -1,6 +1,12 @@
 import { NextRequest } from 'next/server';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { createErrorStore } from '@/__tests__/helpers/error-store';
+import { errorFingerprint } from '@/lib/errors/error-fingerprint';
+import { sharedFakeRedis as redis } from '@/tests/support/fake-redis';
+import type { LogSpy } from '@/tests/support/log';
+
+vi.mock('@/lib/redis/redis', async () =>
+  (await import('@/tests/support/fake-redis')).fakeRedisModule(),
+);
 
 const SECRET = 'cron-secret-for-tests';
 const DAY = '2026-12-03';
@@ -13,7 +19,8 @@ const OWN_STACK = 'Error: x\n    at https://www.erikunha.dev/_next/static/chunks
 const BING_UA = 'Mozilla/5.0 (compatible; bingbot/2.0; +http://www.bing.com/bingbot.htm)';
 const PHONE_UA = 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X)';
 
-const store = createErrorStore();
+const MARKER_KEY = `erruntag:${RELEASE}:${DAY}:${errorFingerprint({ message: MESSAGE, stack: OWN_STACK })}`;
+let logs: LogSpy;
 const send = vi.fn(async () => ({ data: { id: 'mail-id' }, error: null }));
 
 async function report(userAgent: string): Promise<void> {
@@ -42,55 +49,44 @@ async function digest(): Promise<{ flagged: number }> {
   return ((await res.json()) as { data: { flagged: number } }).data;
 }
 
-const untaggedKeys = (): string[] =>
-  [...store.values.keys()].filter((key) => key.startsWith('erruntag:'));
-
 describe('/api/log untagged marker', () => {
-  beforeEach(() => {
-    vi.resetModules();
+  beforeEach(async () => {
     vi.clearAllMocks();
-    store.reset();
+    redis.recover();
+    await redis.flushall();
     vi.useFakeTimers({ toFake: ['Date'] });
     vi.setSystemTime(new Date(REPORT_AT));
     vi.stubEnv('CRON_SECRET', SECRET);
     vi.stubEnv('RESEND_API_KEY', 're_test_key');
-    vi.doMock('@/lib/redis', () => ({ getRedis: () => store.redis() }));
-    vi.doMock('@/lib/server/client-ip', () => ({ getClientIp: () => '127.0.0.1' }));
-    vi.doMock('@/lib/rate-limit', () => ({
-      getErrorLogLimit: () => ({ limit: async () => ({ success: true }) }),
-      getErrorLogDailyLimit: () => ({ limit: async () => ({ success: true }) }),
-      getErrorLogIpDailyLimit: () => ({ limit: async () => ({ success: true }) }),
-    }));
-    vi.doMock('@/lib/ip-hash', () => ({ hashIp: async () => 'hashed-ip-test' }));
-    vi.doMock('@/lib/log', async () => (await import('@/__tests__/helpers/modules')).logModule());
+    const { spyOnLog } = await import('@/tests/support/log');
+    logs = spyOnLog();
     vi.doMock('resend', async () =>
       (await import('@/__tests__/helpers/modules')).resendModule(send),
     );
   });
 
   afterEach(() => {
+    logs.restore();
     vi.useRealTimers();
     vi.unstubAllEnvs();
   });
 
   it('marks the release, day and fingerprint when an untagged report arrives, with the record TTL', async () => {
     await report(PHONE_UA);
-    const [key] = untaggedKeys();
-    expect(untaggedKeys()).toHaveLength(1);
-    expect(key).toMatch(new RegExp(`^erruntag:${RELEASE}:${DAY}:[0-9a-f]{16}$`));
-    expect(store.ttls.get(String(key))).toBe(WEEK_SECONDS);
+    expect(await redis.get(MARKER_KEY)).toBe(1);
+    expect(await redis.ttl(MARKER_KEY)).toBe(WEEK_SECONDS);
   });
 
   it('writes no marker for a crawler report', async () => {
     await report(BING_UA);
-    expect(untaggedKeys()).toEqual([]);
+    expect(await redis.get(MARKER_KEY)).toBeNull();
   });
 
   it('keeps the marker when a crawler report overwrites the newest sample afterwards', async () => {
     await report(BING_UA);
     await report(PHONE_UA);
     await report(BING_UA);
-    expect(untaggedKeys()).toHaveLength(1);
+    expect(await redis.get(MARKER_KEY)).toBe(1);
   });
 
   it('digest lists a fingerprint whose first and newest reports are crawlers but one in between was real', async () => {

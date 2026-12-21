@@ -118,6 +118,56 @@ const FIXTURES: Fixture[] = [
     source: 'export const mode = process.env.NODE_ENV;\n',
   },
   {
+    rule: 'style/noRestrictedImports',
+    file: 'components/deep/nested/deep-import.ts',
+    source: "import { x } from '../../x';\nexport const y = x;\n",
+  },
+  {
+    rule: 'style/noRestrictedImports',
+    file: 'lib/deep/nested/deep-import.ts',
+    source: "import { x } from '../../x';\nexport const y = x;\n",
+  },
+  {
+    rule: 'nursery/noFloatingPromises',
+    file: 'floating-promise.ts',
+    source:
+      'async function work(): Promise<number> {\n  return 1;\n}\nexport function run(): void {\n  work();\n}\n',
+  },
+  {
+    rule: 'nursery/noMisusedPromises',
+    file: 'misused-promise.ts',
+    source:
+      'export async function ready(): Promise<boolean> {\n  return true;\n}\nexport function check(): number {\n  if (ready()) return 1;\n  return 0;\n}\n',
+  },
+  {
+    rule: 'style/useThrowOnlyError',
+    file: 'throw-only-error.ts',
+    source: "export function fail(): never {\n  throw 'failed';\n}\n",
+  },
+  {
+    rule: 'style/noParameterAssign',
+    file: 'parameter-assign.ts',
+    source:
+      'export function next(count: number): number {\n  count = count + 1;\n  return count;\n}\n',
+  },
+  {
+    rule: 'style/noEnum',
+    file: 'enum.ts',
+    source: 'export enum Mode {\n  On,\n  Off,\n}\n',
+  },
+  {
+    rule: 'style/useDefaultParameterLast',
+    file: 'default-parameter.ts',
+    source:
+      'export function pad(width = 2, text: string): string {\n  return text.padStart(width);\n}\n',
+  },
+  {
+    rule: 'suspicious/noNestedPromises',
+    file: 'nested-promises.ts',
+    source:
+      'export function chain(a: Promise<number>, b: (n: number) => Promise<number>): Promise<void> {\n  return a.then((n) => {\n    return b(n).then(() => undefined);\n  });\n}\n',
+  },
+  {
     rule: 'nursery/noTailwindRawColors',
     file: 'raw-color.tsx',
     source: 'export const C = () => <div className="text-red-500" />;\n',

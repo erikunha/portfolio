@@ -26,13 +26,14 @@ export const LINUX_RESULTS_DIR = 'linux-results';
 const LOCKFILE = 'pnpm-lock.yaml';
 const PACKAGE_FILE = 'package.json';
 const PNPM_VERSION_ENV = 'PNPM_VERSION';
+const CONTAINER_RENDERER_THREADS = '1';
 const PACKAGE_MANAGER = /"packageManager":\s*"pnpm@(\d+\.\d+\.\d+)/;
 const LOCKFILE_HASH_LENGTH = 12;
 const HASH = 'sha256';
 const PLAYWRIGHT_LOCK_ENTRY = /^ {2}'@playwright\/test@(\d+\.\d+\.\d+)':/m;
 const REGEX_SPECIALS = /[.*+?^${}()|[\]\\]/g;
 const SPEC_ROOT_PAGES = 'tests/e2e/';
-const SPEC_EXCLUDED_ROOTS = ['tests/visual/', 'tests/a11y/'];
+const SPEC_EXCLUDED_ROOTS = ['tests/visual/', 'tests/a11y/', 'tests/inp/'];
 const COMPONENTS_SUFFIX = '-components';
 export const DOCKER = 'docker';
 const DOCKER_OK = 0;
@@ -174,6 +175,7 @@ export const containerEnv = (
   CI: 'true',
   ...workflowEnv,
   [PNPM_VERSION_ENV]: pnpm,
+  LP_NUM_THREADS: CONTAINER_RENDERER_THREADS,
   npm_config_store_dir: `${CONTAINER_PNPM_HOME}/store`,
 });
 

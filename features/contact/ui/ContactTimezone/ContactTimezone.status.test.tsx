@@ -1,0 +1,184 @@
+import { act, within } from '@testing-library/react';
+import { describe, expect, it, vi } from 'vitest';
+import { contactHoursPhrase, fillCopy } from '@/content/contact-rules';
+import { setupUser } from '@/tests/support/user';
+import {
+  copy,
+  HOURS_PER_ROW,
+  input,
+  MINUTE,
+  OFF_HOURS_INSTANT,
+  ONLINE_INSTANT,
+  renderAt,
+  SECOND,
+  setVisibility,
+  testId,
+} from './ContactTimezone.setup';
+
+describe('ContactTimezone status and clocks', () => {
+  it('reads ONLINE NOW while it is working hours in Sao Paulo', () => {
+    renderAt(ONLINE_INSTANT);
+
+    expect(testId('ctz-status').textContent).toContain(copy.status.online);
+    expect(testId('ctz-status').getAttribute('data-online')).toBe('true');
+  });
+
+  it('reads OFF HOURS with the hours until Erik is back', () => {
+    renderAt(OFF_HOURS_INSTANT);
+
+    expect(testId('ctz-status').textContent).toContain(
+      fillCopy(copy.status.offHours, { hours: 15 }),
+    );
+    expect(testId('ctz-status').getAttribute('data-online')).toBe('false');
+  });
+
+  it('shows both clocks with seconds, one per zone', () => {
+    renderAt(ONLINE_INSTANT);
+
+    expect(testId('ctz-clock-erik').textContent).toBe('12:00:00');
+    expect(testId('ctz-clock-you').textContent).toBe('16:00:00');
+  });
+
+  it('ticks the clocks every second while the panel is in view', () => {
+    renderAt(ONLINE_INSTANT);
+
+    act(() => {
+      vi.advanceTimersByTime(3 * SECOND);
+    });
+
+    expect(testId('ctz-clock-erik').textContent).toBe('12:00:03');
+    expect(testId('ctz-clock-you').textContent).toBe('16:00:03');
+  });
+
+  it('stops ticking while the tab is hidden and catches up when it returns', () => {
+    renderAt(ONLINE_INSTANT);
+    act(() => setVisibility('hidden'));
+
+    act(() => {
+      vi.advanceTimersByTime(30 * SECOND);
+    });
+    expect(testId('ctz-clock-erik').textContent).toBe('12:00:00');
+
+    act(() => setVisibility('visible'));
+    expect(testId('ctz-clock-erik').textContent).toBe('12:00:30');
+  });
+
+  it('keeps the live region silent on load and while the minute ticks over', () => {
+    renderAt(ONLINE_INSTANT);
+    const announce = testId('ctz-announce');
+    expect(announce.getAttribute('role')).toBe('status');
+    expect(announce.textContent).toBe('');
+
+    act(() => {
+      vi.advanceTimersByTime(MINUTE * 3);
+    });
+    expect(announce.textContent).toBe('');
+  });
+
+  it('announces the new zone and both local times, minutes only, when the zone changes', async () => {
+    renderAt(ONLINE_INSTANT);
+    const user = setupUser();
+    const field = input();
+    await user.clear(field);
+    await user.type(field, 'tokyo{Enter}');
+
+    const announce = testId('ctz-announce');
+    expect(announce.textContent).toBe(
+      fillCopy(copy.announce, { place: 'Japan', erik: '12:00', you: '00:00' }),
+    );
+    expect(announce.textContent).not.toMatch(/\d\d:\d\d:\d\d/);
+
+    act(() => {
+      vi.advanceTimersByTime(MINUTE * 2);
+    });
+    expect(announce.textContent).toBe(
+      fillCopy(copy.announce, { place: 'Japan', erik: '12:00', you: '00:00' }),
+    );
+  });
+
+  it('announces again when the same zone is picked a second time', async () => {
+    renderAt(ONLINE_INSTANT);
+    const user = setupUser();
+    const field = input();
+    await user.clear(field);
+    await user.type(field, 'tokyo{Enter}');
+    const first = testId('ctz-announce').firstChild;
+
+    await user.clear(field);
+    await user.type(field, 'tokyo{Enter}');
+
+    expect(testId('ctz-announce').firstChild).not.toBe(first);
+  });
+});
+
+describe('ContactTimezone location and overlap', () => {
+  it('names the detected country and zone', () => {
+    renderAt(ONLINE_INSTANT);
+
+    expect(testId('ctz-place').textContent).toBe('Germany');
+    expect(testId('ctz-youare').textContent).toBe(`${copy.location.youAre} Germany`);
+    expect(testId('ctz-detected').textContent).toBe(
+      fillCopy(copy.location.detectedAuto, { zone: 'Europe/Berlin' }),
+    );
+  });
+
+  it('falls back to the city when the zone is not curated', () => {
+    renderAt(ONLINE_INSTANT, 'Africa/Nairobi');
+
+    expect(testId('ctz-place').textContent).toBe('Nairobi');
+  });
+
+  it('states the overlap in hours and the range in the visitor time', () => {
+    renderAt(ONLINE_INSTANT);
+
+    expect(testId('ctz-overlap').textContent).toBe(
+      `${fillCopy(copy.overlap.summary, { hours: contactHoursPhrase(copy.hours, 4) })}${copy.overlap.separator}${fillCopy(copy.overlap.range, { start: '14:00', end: '18:00' })}`,
+    );
+  });
+
+  it('offers the async line when nothing overlaps', () => {
+    renderAt(ONLINE_INSTANT, 'Asia/Tokyo');
+
+    expect(testId('ctz-overlap').textContent).toBe(copy.overlap.none);
+  });
+
+  it('invents no value: every placeholder is filled and no number is NaN', () => {
+    const { container } = renderAt(ONLINE_INSTANT);
+
+    const text = container.textContent ?? '';
+    expect(text, 'a visible {placeholder} means a copy key was not filled').not.toMatch(/\{\w+\}/);
+    expect(text).not.toContain('NaN');
+    expect(text).not.toContain('undefined');
+  });
+
+  it('draws the three 24-cell rows and outlines the visitor current hour', () => {
+    renderAt(ONLINE_INSTANT);
+
+    for (const row of ['erik', 'you', 'both']) {
+      const cells = within(testId(`ctz-row-${row}`)).getAllByTestId('ctz-cell');
+      expect(cells).toHaveLength(HOURS_PER_ROW);
+      expect(cells.filter((cell) => cell.hasAttribute('data-now'))).toHaveLength(1);
+      expect(cells[16]?.hasAttribute('data-now')).toBe(true);
+    }
+    const both = within(testId('ctz-row-both')).getAllByTestId('ctz-cell');
+    expect(
+      both.flatMap((cell, hour) => (cell.getAttribute('data-on') === 'true' ? [hour] : [])),
+    ).toEqual([14, 15, 16, 17]);
+  });
+
+  it('labels the 00/06/12/18/24 axis', () => {
+    renderAt(ONLINE_INSTANT);
+
+    expect(
+      within(testId('ctz-axis'))
+        .getAllByText(/^\d\d$/)
+        .map((node) => node.textContent),
+    ).toEqual(copy.axis);
+  });
+
+  it('keeps the hour rows out of the accessibility tree because the text says the same', () => {
+    renderAt(ONLINE_INSTANT);
+
+    expect(testId('ctz-rows').getAttribute('aria-hidden')).toBe('true');
+  });
+});

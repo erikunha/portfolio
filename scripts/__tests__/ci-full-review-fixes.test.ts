@@ -239,7 +239,7 @@ describe('the design-system stage runs without CI even when the shell exports it
   it('hands its command an environment with no CI', async () => {
     const root = repo();
     const out = join(scratch(), 'ci.txt');
-    const real = stage('design-system-components').command(CTX);
+    const real = stage('local-components-spec').command(CTX);
     const probe: Stage = {
       id: 'probe',
       title: 'probe',

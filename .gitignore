@@ -48,7 +48,7 @@
 # local gates-runtime LHCI filesystem output
 /.lhci-local/
 
-# ai-eval harness output (scripts/eval/ask-eval.ts)
+# ai-eval harness output (evals/ask/runner.ts)
 /ask-eval-result.json
 /ask-eval-result.filtered.json
 /ask-eval-results/
@@ -126,3 +126,5 @@ __pycache__/
 # throwaway, they are never tracked, and Biome lints the working tree, so one
 # of them breaks the pre-commit hook for whoever is committing next
 /.*.mjs
+
+/.baseline/

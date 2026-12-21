@@ -2,29 +2,16 @@ import { NextRequest } from 'next/server';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { contactContent } from '@/content/contact';
 import { SITE_LOCALE } from '@/content/site-locale';
-import { SITE_LOCALE_HEADER } from '@/lib/stream-protocol';
+import { SITE_LOCALE_HEADER } from '@/lib/http/stream-protocol';
+import { fakeRedisModule, sharedFakeRedis as redis } from '@/tests/support/fake-redis';
 
 const TEST_BODY_LIMIT = 4096;
+const CONTACT_RATE_LIMIT = 3;
+const NOW = new Date('2026-12-12T10:00:00.000Z');
+const send = vi.fn();
 
-const redisSet = vi.fn();
-const limit = vi.fn();
-const logger = { info: vi.fn(), error: vi.fn(), warn: vi.fn() };
-
-vi.mock('@/lib/redis', () => ({ getRedis: () => ({ set: redisSet }) }));
-vi.mock('@/lib/server/client-ip', () => ({ getClientIp: () => '127.0.0.1' }));
-vi.mock('@/lib/rate-limit', async () =>
-  (await import('@/__tests__/helpers/ask-route')).rateLimitModule({
-    getContactLimit: vi.fn(() => ({ limit })),
-  }),
-);
-vi.mock('@/lib/ip-hash', () => ({ hashIp: async () => 'hashed-ip' }));
-vi.mock('@/lib/log', async () =>
-  (await import('@/__tests__/helpers/modules')).logModule({
-    info: logger.info,
-    error: logger.error,
-    warn: logger.warn,
-  }),
-);
+vi.mock('@/lib/redis/redis', () => fakeRedisModule(redis));
+vi.mock('resend', async () => (await import('../helpers/modules')).resendModule(send));
 
 const validBody = {
   name: 'Visitor',
@@ -41,40 +28,62 @@ const request = (locale?: string) =>
     body: JSON.stringify(validBody),
   });
 
-describe('contact API error language', () => {
-  beforeEach(() => {
-    vi.resetModules();
-    vi.clearAllMocks();
-    limit.mockResolvedValue({ success: true });
-    redisSet.mockRejectedValue(new Error('kv down'));
-  });
-  afterEach(() => {
-    vi.unstubAllEnvs();
-  });
+beforeEach(async () => {
+  vi.resetModules();
+  vi.clearAllMocks();
+  vi.useFakeTimers({ toFake: ['Date'] });
+  vi.setSystemTime(NOW);
+  vi.stubEnv('RESEND_API_KEY', 'synthetic-key');
+  vi.stubEnv('DEPLOY_SALT', 'synthetic-salt');
+  redis.recover();
+  redis.clearCalls();
+  await redis.flushall();
+  send.mockResolvedValue({ data: null, error: { message: 'provider down' } });
+});
 
+afterEach(() => {
+  vi.useRealTimers();
+  vi.unstubAllEnvs();
+});
+
+async function exhaustContactLimit() {
+  const { getContactLimit } = await import('@/lib/rate-limit/rate-limit');
+  const { clientRateLimitKey } = await import('@/lib/server/rate-limit-key');
+  const key = await clientRateLimitKey(request());
+  const limiter = getContactLimit();
+  for (let call = 0; call < CONTACT_RATE_LIMIT; call += 1) {
+    expect((await limiter.limit(key)).success).toBe(true);
+  }
+  return getContactLimit;
+}
+
+describe('contact API error language', () => {
   it.each([
     [SITE_LOCALE.pt, SITE_LOCALE.pt],
     [SITE_LOCALE.en, SITE_LOCALE.en],
     [undefined, SITE_LOCALE.en],
     ['fr', SITE_LOCALE.en],
   ])('answers a storage failure for locale header %s in %s', async (header, expected) => {
+    redis.failCommand('set', new Error('kv down'));
     const { POST } = await import('@/app/api/contact/route');
     const res = await POST(request(header));
     const body = await res.json();
     expect(res.status).toBe(502);
     expect(body.error.message).toBe(contactContent[expected].errors.storageUnavailable);
+    expect(send).not.toHaveBeenCalled();
   });
 
   it.each([
     [SITE_LOCALE.pt, SITE_LOCALE.pt],
     [undefined, SITE_LOCALE.en],
   ])('answers a rate limit for locale header %s in %s', async (header, expected) => {
-    limit.mockResolvedValue({ success: false });
+    await exhaustContactLimit();
     const { POST } = await import('@/app/api/contact/route');
     const res = await POST(request(header));
     const body = await res.json();
     expect(res.status).toBe(429);
     expect(body.error.message).toBe(contactContent[expected].errors.rateLimited);
+    expect(send).not.toHaveBeenCalled();
   });
 });
 
@@ -84,24 +93,19 @@ describe('defineHandler rate-limit message language', () => {
     [SITE_LOCALE.pt]: 'muitas, pt',
   };
 
-  beforeEach(() => {
-    vi.resetModules();
-    vi.clearAllMocks();
-    limit.mockResolvedValue({ success: false });
-  });
-
   it.each([
     [SITE_LOCALE.pt, messages[SITE_LOCALE.pt]],
     [SITE_LOCALE.en, messages[SITE_LOCALE.en]],
     [undefined, messages[SITE_LOCALE.en]],
     ['fr', messages[SITE_LOCALE.en]],
   ])('answers a denied limit for locale header %s with %s', async (header, expected) => {
+    const getContactLimit = await exhaustContactLimit();
     const { defineHandler } = await import('@/lib/server/route');
-    const { ContactSchema } = await import('@/lib/contact/validation');
+    const { ContactSchema } = await import('@/features/contact/model/validation');
     const handler = defineHandler({
       schema: ContactSchema,
       maxBodyBytes: TEST_BODY_LIMIT,
-      rateLimit: () => ({ limit }),
+      rateLimit: getContactLimit,
       rateLimitErrorMessage: messages,
       handler: async () => new Response(null),
     });
@@ -113,12 +117,13 @@ describe('defineHandler rate-limit message language', () => {
   });
 
   it('keeps a plain string message for every locale', async () => {
+    const getContactLimit = await exhaustContactLimit();
     const { defineHandler } = await import('@/lib/server/route');
-    const { ContactSchema } = await import('@/lib/contact/validation');
+    const { ContactSchema } = await import('@/features/contact/model/validation');
     const handler = defineHandler({
       schema: ContactSchema,
       maxBodyBytes: TEST_BODY_LIMIT,
-      rateLimit: () => ({ limit }),
+      rateLimit: getContactLimit,
       rateLimitErrorMessage: 'plain',
       handler: async () => new Response(null),
     });
@@ -128,21 +133,15 @@ describe('defineHandler rate-limit message language', () => {
 });
 
 describe('contact API delivery failure', () => {
-  beforeEach(() => {
-    vi.resetModules();
-    vi.clearAllMocks();
-    limit.mockResolvedValue({ success: true });
-    redisSet.mockResolvedValue('OK');
-  });
-
   it('answers a saved but undeliverable message with its own code, not the storage code', async () => {
-    vi.doMock('@/lib/contact/delivery', () => ({ sendContactMessage: async () => false }));
-    vi.doMock('@/lib/contact/outbox', () => ({
-      saveContactMessage: async () => undefined,
-      discardContactMessageUnlessPending: async () => 'discarded',
-      enqueueContact: async () => false,
-      isContactPending: async () => false,
-    }));
+    const { CONTACT_OUTBOX_MAX, saveContactMessage, enqueueContact, contactMessageKey } =
+      await import('@/features/contact/server/outbox');
+    const receivedAt = NOW.toISOString();
+    for (let index = 0; index < CONTACT_OUTBOX_MAX; index += 1) {
+      const id = `pending-${index}`;
+      await saveContactMessage(id, { ...validBody, receivedAt });
+      expect(await enqueueContact(id, receivedAt)).toBe(true);
+    }
     const { POST } = await import('@/app/api/contact/route');
     const res = await POST(request(SITE_LOCALE.pt));
     const body = await res.json();
@@ -151,7 +150,7 @@ describe('contact API delivery failure', () => {
       'delivery_unavailable',
     );
     expect(body.error.message).toBe(contactContent[SITE_LOCALE.pt].errors.retryUnavailable);
-    vi.doUnmock('@/lib/contact/delivery');
-    vi.doUnmock('@/lib/contact/outbox');
+    expect(send).toHaveBeenCalledTimes(1);
+    expect(await redis.get(contactMessageKey(body.requestId))).toBeNull();
   });
 });

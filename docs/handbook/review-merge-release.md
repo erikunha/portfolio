@@ -106,7 +106,7 @@ In order: `ci:local`, then the review with every blocking finding answered.
 The base branch must be contained, CI green and the Argos visual check approved.
 The `e2e-visual-chromium` job uploads the screenshots and the owner approves them.
 GitHub branch-protection settings are not in the repository.
-`DECISIONS.md` lists the controls that stand in for a second reviewer.
+The [2026-11-07 decision log entry](../decisions/2026-11.md#2026-11-07-608f) lists the controls that stand in for a second reviewer.
 
 The pre-push hook rejects a remote `main` target. Live GitHub protection and bypass permissions are not in the repository.
 
@@ -142,7 +142,7 @@ Run the affected specs in the Playwright Linux image (`mcr.microsoft.com/playwri
 flowchart LR
     incident["bad deploy"] --> fast["FAST: vercel promote #lt;previous-url#gt;"]
     incident --> slow["CODE REVERT: git revert HEAD && git push --no-verify"]
-    fast --> verify["curl /api/healthz | jq .sha"]
+    fast --> verify["curl -sL https://www.erikunha.dev/api/healthz | jq .sha"]
     slow --> verify
 ```
 
@@ -158,7 +158,7 @@ None of these gates a PR (`ci-gate` waits only on the jobs in `ci.yml`). Job-lev
 | -------------------------------- | ----------------------------------------------- | -------------------------------------------------------------------------------------------------- |
 | `ask-eval.yml`                   | Monday 05:00 UTC, manual                        | Runs `pnpm ask:eval`. On `main` it republishes the stored result that the site's AI metrics read |
 | `codeql.yml`                     | Push and PR to `main`, Monday 03:00 UTC, manual | CodeQL analysis of the JavaScript and TypeScript sources, reported to code scanning                 |
-| `mutation.yml`                   | Sunday 04:00 UTC, manual                        | Stryker mutation run; fails on no report, a blind runner, or a score under the `thresholds.break` floor |
+| `mutation.yml`                   | Sunday 04:00 UTC, manual, pull requests with changes outside Markdown and `docs/` | Pull requests run Stryker's initial test suite and score changed files against the PR base. A manual `changed` run scores against `origin/main`. Scheduled and manual `full` runs mutate in 16 shards and fail without a merged score or under `thresholds.break`. |
 | `tool-pins.yml`                  | Monday 05:00 UTC, manual                        | `pnpm check:tool-pins`: fails when the pinned gitleaks or Semgrep version is behind the latest     |
 | `lockfile-resolution-probe.yml`  | Monday 08:00 UTC, manual                        | Resolves every range without a lockfile and keeps one issue open while the release-age window blocks it |
 | `rollback-rehearsal.yml`         | Monday 06:00 UTC, manual                        | Rehearses the slow rollback described above                                                         |

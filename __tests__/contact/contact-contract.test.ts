@@ -2,7 +2,8 @@ import { NextRequest } from 'next/server';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { contactContent } from '@/content/contact';
 import { SITE_LOCALE } from '@/content/site-locale';
-import { SITE_LOCALE_HEADER } from '@/lib/stream-protocol';
+import { SITE_LOCALE_HEADER } from '@/lib/http/stream-protocol';
+import { fakeRedisModule, sharedFakeRedis as redis } from '@/tests/support/fake-redis';
 import {
   type CopyPath,
   SERVER_VECTORS,
@@ -11,55 +12,61 @@ import {
   UUID_V4,
 } from './contact-contract-vectors';
 
-const redisSet = vi.fn();
-const evalScript = vi.fn();
-const zscore = vi.fn();
 const send = vi.fn();
-const limit = vi.fn();
 
-const ADMISSION_KEY_COUNT = 3;
-const ADMISSION_REPLY = { admitted: 1, full: 0 };
-const DISCARD_REPLY = { discarded: 1 };
-const PENDING_SCORE = '1792807200000';
+const OUTBOX_KEY = 'contact:outbox';
 const MESSAGE_TTL_SECONDS = 7_776_000;
 const NOW = new Date('2026-12-12T10:00:00.000Z');
+const CLIENT_IP = '192.0.2.1';
 
-vi.mock('@/lib/redis', () => ({
-  getRedis: () => ({ set: redisSet, eval: evalScript, zscore }),
-}));
-vi.mock('@/lib/server/client-ip', () => ({ getClientIp: () => '127.0.0.1' }));
-vi.mock('@/lib/rate-limit', async () =>
-  (await import('@/__tests__/helpers/ask-route')).rateLimitModule({
-    getContactLimit: vi.fn(() => ({ limit })),
-  }),
-);
-vi.mock('@/lib/ip-hash', () => ({ hashIp: async () => 'hashed-ip' }));
-vi.mock('@/lib/log', async () => (await import('@/__tests__/helpers/modules')).logModule());
+vi.mock('@/lib/redis/redis', () => fakeRedisModule(redis));
 vi.mock('resend', async () => (await import('../helpers/modules')).resendModule(send));
 
-function arrange(upstream: ServerVector['upstream']) {
-  redisSet.mockImplementation(async () => {
-    if (upstream.save === 'fails') throw new Error('kv down');
-    return 'OK';
-  });
-  send.mockImplementation(async () =>
-    upstream.resend === 'accepts'
-      ? { data: { id: 'accepted' }, error: null }
-      : { data: null, error: { message: 'provider down' } },
-  );
-  evalScript.mockImplementation(async (_script: string, keys: string[]) => {
-    if (keys.length === ADMISSION_KEY_COUNT) {
-      if (upstream.admission === 'throws') throw new Error('redis down');
-      return upstream.admission === 'full' ? ADMISSION_REPLY.full : ADMISSION_REPLY.admitted;
+async function arrange(upstream: ServerVector['upstream']) {
+  if (!upstream.allowed) {
+    const { getContactLimit } = await import('@/lib/rate-limit/rate-limit');
+    const { clientRateLimitKey } = await import('@/lib/server/rate-limit-key');
+    const identifier = await clientRateLimitKey({
+      headers: new Headers({ 'x-forwarded-for': CLIENT_IP }),
+    });
+    for (let attempt = 0; attempt < 3; attempt++) {
+      const result = await getContactLimit().limit(identifier);
+      expect(result.success).toBe(true);
     }
-    if (upstream.discard === 'throws') throw new Error('redis down');
-    return DISCARD_REPLY.discarded;
+  }
+  if (upstream.save === 'fails') redis.failCommand('set', new Error('kv down'));
+  if (upstream.admission === 'full') {
+    const { CONTACT_OUTBOX_MAX } = await import('@/features/contact/server/outbox');
+    for (let index = 0; index < CONTACT_OUTBOX_MAX; index++) {
+      await redis.zadd(OUTBOX_KEY, { score: NOW.getTime(), member: `pending-${index}` });
+    }
+  }
+  send.mockImplementation(async () => {
+    if (upstream.resend === 'accepts') return { data: { id: 'accepted' }, error: null };
+    if (upstream.admission === 'throws') {
+      if (upstream.confirm === 'pending') {
+        const evaluate = redis.eval.bind(redis);
+        vi.spyOn(redis, 'eval').mockImplementationOnce(async (...args) => {
+          await evaluate(...args);
+          throw new Error('redis response lost');
+        });
+      } else {
+        redis.failCommand('eval', new Error('redis down'));
+      }
+    }
+    if (upstream.confirm === 'unreadable') redis.failCommand('zscore', new Error('redis down'));
+    if (upstream.discard === 'throws') {
+      const evaluate = redis.eval.bind(redis);
+      vi.spyOn(redis, 'eval').mockImplementation(async (...args) => {
+        if (args[1][0] === OUTBOX_KEY && args[1].length === 2) {
+          redis.failCommand('eval', new Error('redis down'));
+        }
+        return evaluate(...args);
+      });
+    }
+    return { data: null, error: { message: 'provider down' } };
   });
-  zscore.mockImplementation(async () => {
-    if (upstream.confirm === 'unreadable') throw new Error('redis down');
-    return upstream.confirm === 'pending' ? PENDING_SCORE : null;
-  });
-  limit.mockResolvedValue({ success: upstream.allowed });
+  redis.clearCalls();
 }
 
 const bodyFor = (upstream: ServerVector['upstream']) =>
@@ -70,7 +77,11 @@ async function post(upstream: ServerVector['upstream'], locale: string) {
   const res = await POST(
     new NextRequest('http://localhost/api/contact', {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json', [SITE_LOCALE_HEADER]: locale },
+      headers: {
+        'Content-Type': 'application/json',
+        [SITE_LOCALE_HEADER]: locale,
+        'x-forwarded-for': CLIENT_IP,
+      },
       body: JSON.stringify(bodyFor(upstream)),
     }),
   );
@@ -82,30 +93,42 @@ const copyAt = (locale: 'en' | 'pt', path: CopyPath): string => {
   return (contactContent[locale][group] as Record<string, string>)[key] as string;
 };
 
+const outboxEvaluations = (keyCount: number) =>
+  redis.callsOf('eval').filter(({ args }) => {
+    const keys = args[1] as string[];
+    return keys[0] === OUTBOX_KEY && keys.length === keyCount;
+  }).length;
+
 const callsMade = () => ({
-  save: redisSet.mock.calls.length,
+  save: redis.callsOf('set').filter(({ args }) => String(args[0]).startsWith('contact:msg:'))
+    .length,
   send: send.mock.calls.length,
-  admission: evalScript.mock.calls.filter(([, keys]) => keys.length === ADMISSION_KEY_COUNT).length,
-  confirm: zscore.mock.calls.length,
-  discard: evalScript.mock.calls.filter(([, keys]) => keys.length !== ADMISSION_KEY_COUNT).length,
+  admission: outboxEvaluations(3),
+  confirm: redis.callsOf('zscore').length,
+  discard: outboxEvaluations(2),
 });
 
 describe('the /api/contact protocol, one independent result per vector', () => {
-  beforeEach(() => {
+  beforeEach(async () => {
     vi.resetModules();
     vi.clearAllMocks();
+    redis.recover();
+    await redis.flushall();
+    redis.clearCalls();
     vi.useFakeTimers({ toFake: ['Date'] });
     vi.setSystemTime(NOW);
     vi.stubEnv('RESEND_API_KEY', 'synthetic-key');
+    vi.stubEnv('DEPLOY_SALT', 'synthetic-contact-salt');
   });
   afterEach(() => {
     vi.useRealTimers();
     vi.unstubAllEnvs();
+    vi.restoreAllMocks();
   });
 
   describe.each(Object.values(SITE_LOCALE))('locale %s', (locale) => {
     it.each(SERVER_VECTORS)('$id: $name', async (vector) => {
-      arrange(vector.upstream);
+      await arrange(vector.upstream);
 
       const { res, json } = await post(vector.upstream, locale);
 
@@ -117,27 +140,44 @@ describe('the /api/contact protocol, one independent result per vector', () => {
       expect(error?.code ?? null).toBe(vector.code);
       if (vector.message) expect(error?.message).toBe(copyAt(locale, vector.message));
       expect(callsMade()).toEqual(vector.calls);
+
+      redis.recover();
+      const id = String(json.requestId);
+      const retained =
+        vector.ok || vector.status === 202 || vector.upstream.confirm === 'unreadable';
+      expect(await redis.get(`contact:msg:${id}`)).toEqual(
+        retained ? { ...SYNTHETIC_VISITOR, receivedAt: NOW.toISOString() } : null,
+      );
+      expect(await redis.zscore(OUTBOX_KEY, id)).toBe(vector.status === 202 ? NOW.getTime() : null);
     });
   });
 
   it('stores the message under the id it answers with, with the 90 day lifetime', async () => {
     const [accepted] = SERVER_VECTORS;
     if (!accepted) throw new Error('no vectors');
-    arrange(accepted.upstream);
+    await arrange(accepted.upstream);
 
     const { json } = await post(accepted.upstream, SITE_LOCALE.en);
 
-    const [key, stored, options] = redisSet.mock.calls[0] ?? [];
+    const [key, stored, options] = redis.callsOf('set')[0]?.args ?? [];
     expect(key).toBe(`contact:msg:${json.requestId}`);
-    expect(JSON.parse(stored)).toEqual({ ...SYNTHETIC_VISITOR, receivedAt: NOW.toISOString() });
+    expect(JSON.parse(String(stored))).toEqual({
+      ...SYNTHETIC_VISITOR,
+      receivedAt: NOW.toISOString(),
+    });
     expect(options).toEqual({ ex: MESSAGE_TTL_SECONDS });
+    expect(await redis.get(String(key))).toEqual({
+      ...SYNTHETIC_VISITOR,
+      receivedAt: NOW.toISOString(),
+    });
+    expect(await redis.ttl(String(key))).toBe(MESSAGE_TTL_SECONDS);
     expect(send.mock.calls[0]?.[0].text).toContain(`Ref: ${json.requestId}`);
   });
 
   it('gives every attempt its own id', async () => {
     const [accepted] = SERVER_VECTORS;
     if (!accepted) throw new Error('no vectors');
-    arrange(accepted.upstream);
+    await arrange(accepted.upstream);
 
     const first = await post(accepted.upstream, SITE_LOCALE.en);
     const second = await post(accepted.upstream, SITE_LOCALE.en);
@@ -150,7 +190,7 @@ describe('the /api/contact protocol, one independent result per vector', () => {
   it('answers in English for a locale header the site does not serve', async () => {
     const storage = SERVER_VECTORS.find((vector) => vector.id === 'storage_unavailable');
     if (!storage) throw new Error('no storage vector');
-    arrange(storage.upstream);
+    await arrange(storage.upstream);
 
     const { json } = await post(storage.upstream, 'fr');
 
@@ -162,7 +202,7 @@ describe('the /api/contact protocol, one independent result per vector', () => {
   it('refuses a body that is not JSON before storage and delivery', async () => {
     const [accepted] = SERVER_VECTORS;
     if (!accepted) throw new Error('no vectors');
-    arrange(accepted.upstream);
+    await arrange(accepted.upstream);
     const { POST } = await import('@/app/api/contact/route');
 
     const res = await POST(

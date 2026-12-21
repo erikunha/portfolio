@@ -2,6 +2,7 @@
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import postcss from 'postcss';
+import { listStylesheets, STYLESHEET_ENTRIES } from '../lib/css-files';
 import { isMain } from '../lib/is-main';
 import { listFiles } from '../lib/walk';
 
@@ -30,7 +31,7 @@ const SOURCE_FILE = /\.tsx?$/;
 const TSX_SKIPPED = /\.(?:test|e2e)\.tsx?$/;
 const TOKEN_FILE = /-tokens\.ts$/;
 const TEST_FILE = /\.test\.tsx?$/;
-const TOKEN_ROOTS = ['app', 'components', 'content', 'design-system', 'lib'];
+const TOKEN_ROOTS = ['app', 'components', 'content', 'design-system', 'features', 'lib'];
 const SKIPPED_DIRS = new Set(['node_modules', '.next']);
 const ALLOWLIST_PATH = 'scripts/gates/lint-css-tokens.allowlist.json';
 const CONSUMER_FILE = /\.(?:css|tsx?|mdx)$/;
@@ -696,6 +697,13 @@ export function findComponentCss(root: string): string[] {
     : [];
 }
 
+export function findImportedCss(root: string): string[] {
+  const entries = STYLESHEET_ENTRIES.filter((entry) => existsSync(join(root, entry)));
+  if (entries.length === 0) return [];
+  const theme = `${CSS_DIRECTORY}/${THEME_SHEET}`;
+  return listStylesheets(root, entries).filter((file) => file !== theme);
+}
+
 export function scanRepo(root: string, cssFiles: string[]): RepoScan {
   const cache = new Map<string, string>();
   const read = (file: string): string => {
@@ -710,7 +718,13 @@ export function scanRepo(root: string, cssFiles: string[]): RepoScan {
   const consumerFiles = findConsumerFiles(root);
   const tag = (file: string, hits: ColorHit[]): RawColorHit[] =>
     hits.map((hit) => ({ ...hit, file }));
-  const cssTargets = [...cssFiles.map((f) => `app/css/${f}`), ...findComponentCss(root)];
+  const cssTargets = [
+    ...new Set([
+      ...cssFiles.map((f) => `app/css/${f}`),
+      ...findComponentCss(root),
+      ...findImportedCss(root),
+    ]),
+  ];
   const colorTargets = [...cssTargets, ...findTokenFiles(root)];
   const themePath = `app/css/${THEME_SHEET}`;
   const themeCss = existsSync(join(root, themePath)) ? read(themePath) : '';
@@ -757,9 +771,11 @@ export function scanRepo(root: string, cssFiles: string[]): RepoScan {
 }
 
 export function readThemeSheets(root: string): string {
-  const cssDir = join(root, CSS_DIRECTORY);
-  const sheets = [THEME_SHEET, ...listScannedCss(root).sort()];
-  return sheets.map((sheet) => readFileSync(join(cssDir, sheet), 'utf8')).join('\n');
+  const appSheets = [THEME_SHEET, ...listScannedCss(root).sort()].map(
+    (sheet) => `${CSS_DIRECTORY}/${sheet}`,
+  );
+  const sheets = [...new Set([...appSheets, ...findImportedCss(root)])];
+  return sheets.map((sheet) => readFileSync(join(root, sheet), 'utf8')).join('\n');
 }
 
 export function listScannedCss(root: string): string[] {
@@ -786,6 +802,15 @@ function main(): void {
   if (!scannable.ok) {
     console.error(
       `[css-tokens] GATE ERROR: ${scannable.reason}; the token-boundary gate cannot run. Refusing to pass vacuously.`,
+    );
+    process.exit(2);
+  }
+
+  try {
+    listStylesheets(root);
+  } catch (error) {
+    console.error(
+      `[css-tokens] GATE ERROR: ${error instanceof Error ? error.message : String(error)}; the import graph from the stylesheet entries cannot be followed. Refusing to pass vacuously.`,
     );
     process.exit(2);
   }

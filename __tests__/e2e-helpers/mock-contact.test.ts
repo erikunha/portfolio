@@ -4,7 +4,7 @@ import {
   type ContactMockState,
   contactReply,
   installContactMock,
-} from '../../tests/e2e/_helpers/mock-contact';
+} from '@/tests/e2e/_helpers/mock-contact';
 
 const UUID_V4 = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/;
 const ID = '3b241101-e2bb-4255-8caf-4136c566a962';

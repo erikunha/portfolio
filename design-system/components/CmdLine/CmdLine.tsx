@@ -1,5 +1,5 @@
 import type { ComponentPropsWithoutRef, ReactNode } from 'react';
-import { joinClassNames } from '@/lib/join-class-names';
+import { joinClassNames } from '@/lib/class-names/join-class-names';
 
 export type CmdLineProps = Omit<ComponentPropsWithoutRef<'div'>, 'children'> & {
   user: string;

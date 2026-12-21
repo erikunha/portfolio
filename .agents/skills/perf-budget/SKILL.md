@@ -7,7 +7,7 @@ description: Diagnose and fix a failing or shrinking performance budget in this 
 
 The budgets are enforced by `pnpm route-js-check`, `pnpm bundle-check`, `lighthouserc.json`,
 `lighthouserc.mobile.json` and browser tests. The Lighthouse INP audit is off; the only INP guard is
-the shell input keystroke check in `tests/e2e/cross-cutting.spec.ts` (Chromium). `__tests__/lighthouse-budgets.test.ts`
+the shell input keystroke check in `tests/e2e/journeys/cross-cutting.spec.ts` (Chromium). `__tests__/lighthouse-budgets.test.ts`
 fails when a Lighthouse assertion is lowered, warned or turned off. Fix the measured property. Never raise a threshold, drop an audit or hide code from a checker.
 
 ## Which gate speaks
@@ -42,7 +42,7 @@ fails when a Lighthouse assertion is lowered, warned or turned off. Fix the meas
 - Static sections ship zero JS. A client file is named `*.client.tsx` and justifies its weight
   against the app-owned headroom.
 - The hero boot loop mutates `useRef.textContent`. Moving it to per-keystroke state breaks INP.
-- Vercel Speed Insights and Web Analytics are the only third-party analytics. Do not add another script. The first-party field vitals reporter (`lib/vitals/`, read with `pnpm vitals:report`) loads after idle and is how a perf change is measured in the field.
+- Vercel Speed Insights and Web Analytics are the only third-party analytics. Do not add another script. The first-party field vitals reporter (`features/measured/wire/`, read with `pnpm vitals:report`) loads after idle and is how a perf change is measured in the field.
 
 ## Running the gates together
 

@@ -1,0 +1,31 @@
+# Architecture decision records
+
+A record states one standing decision, its alternatives, how it is enforced and how to undo it. Start from [TEMPLATE.md](./TEMPLATE.md).
+Small product and copy decisions stay as one bullet in the month file of `docs/decisions/`. `DECISIONS.md` is the generated index of both; its locked and rejected list is built from the `Locks:` and `Rejects:` lines of accepted records.
+
+| No. | Decision | Status |
+| --- | --- | --- |
+| [0001](./0001-feature-folders-and-shared-kernel.md) | Code is organised in feature folders around a small shared kernel | Accepted |
+| [0002](./0002-dependency-rule.md) | Dependencies point one way, and a tool enforces the direction | Accepted |
+| [0003](./0003-test-tiers-and-test-doubles.md) | Tests are tiered by what they touch, and doubles sit only at the system edge | Accepted |
+| [0004](./0004-decision-record-format.md) | One decision, one immutable record, superseded by link | Accepted |
+| [0005](./0005-gate-manifest.md) | Every gate is registered once in a manifest, with a seeded violation | Accepted |
+| [0006](./0006-function-limits-and-code-quality-rules.md) | Functions are small, modules are deep, and a style rule exists only when a tool holds it | Accepted |
+| [0007](./0007-quality-bar.md) | Quality decides when quality and delivery speed conflict | Accepted |
+| [0008](./0008-milestones-and-integration-branch.md) | The refactor ships as ordered milestones on an integration branch | Superseded in part by [0024](./0024-refactor-delivery.md) |
+| [0009](./0009-decision-log-layout.md) | The decision log is monthly archives and one generated index | Accepted |
+| [0010](./0010-stack-lock.md) | The stack is locked | Accepted |
+| [0011](./0011-hosting-and-services.md) | Hosting and third-party services are Vercel, Upstash, Resend and the AI Gateway | Accepted |
+| [0012](./0012-ask-endpoint-model-and-cost.md) | The ask endpoint has one model, a cost cap and a kill switch that fails safe | Accepted |
+| [0013](./0013-rendering-model.md) | Pages are static server components, and client islands are the exception | Accepted |
+| [0014](./0014-performance-budgets.md) | Budgets are enforced by gates and never lowered to merge | Accepted |
+| [0015](./0015-styling.md) | Styling is Tailwind v4 with tokens as custom properties | Accepted |
+| [0016](./0016-content-security-policy.md) | The content security policy keeps inline scripts and reports before it tightens | Accepted |
+| [0017](./0017-visitor-privacy.md) | Visitor data is hashed for limits and never stored with an address | Accepted |
+| [0018](./0018-scope-and-rejected-technologies.md) | Scope stays small, and these technologies stay rejected | Accepted |
+| [0019](./0019-look-motion-and-content.md) | The look, the motion switch and where copy lives | Accepted |
+| [0020](./0020-dependency-intake.md) | A new dependency version waits seven days, and overrides must resolve | Accepted |
+| [0021](./0021-source-and-repository-hygiene.md) | Source is bare, and the repository tracks only what it uses | Accepted |
+| [0022](./0022-site-frame-composed-in-app.md) | The site frame is composed in app, and features export shell-less pages | Accepted |
+| [0023](./0023-refactor-batches.md) | A milestone can span independently verified pull requests | Superseded by [0024](./0024-refactor-delivery.md) |
+| [0024](./0024-refactor-delivery.md) | Direct refactor commits and one final pull request | Accepted |

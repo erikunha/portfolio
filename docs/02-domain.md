@@ -9,7 +9,7 @@ A personal portfolio for one author (Erik Cunha) with two audiences:
 1. Human visitors read credentials, projects and opinions in a terminal interface.
 2. AI agents and engineers can ask questions about Erik through `/api/ask`, an LLM grounded in the site's own content. They can also read a machine-readable hiring profile at `/api/erik.json` and through a read-only MCP server (`/api/mcp`).
 
-The terminal page has nine navigation entries in one keyed table, `SECTIONS` in `content/section-registry.ts`. The ids, icons, navigation and order derive from it. The DAW mixer lives inside the guitar entry. `components/SiteHome.tsx` also renders the footer, which sits outside the registry.
+The terminal page has nine navigation entries in one keyed table, `SECTIONS` in `content/section-registry.ts`. The ids, icons, navigation and order derive from it. The DAW mixer lives inside the guitar entry. `app/_composition/SiteHome.tsx` also renders the footer, which sits outside the registry.
 
 `/summary` and `/cv` reuse professional content through `content/reading-views.ts`. The summary stack rows come from `profileStack.core` and `profileStack.ai`. The CV skills are `{ label, items }` groups, one `dl` row per category. `/links` and `/links/en` share localized link content.
 
@@ -28,7 +28,7 @@ Content modules export either a record per locale (`projects[locale]`, `gitLog[l
 Each page and section takes `locale` as a prop, and a page's language comes from its address alone.
 Tests hold the parity.
 `content/locale-parity.test.ts` checks that the pt copy states the same facts with pt number formats.
-`content/pt-ui-strings.test.ts` and `content/section-registry.test.ts` cover UI strings and navigation labels.
+`content/pt-ui-strings.test.ts` and `content/section-registry.dom.test.ts` cover UI strings and navigation labels.
 `/api/ask` answers in the locale the shell sends in the request body and in the `x-site-locale` header.
 The eval corpus carries `locale: 'pt'` items so that path is graded.
 
@@ -129,7 +129,7 @@ Edit the content or the copy file, never the generated files.
 
 The schema.org `alumniOf` and `hasCredential` in `content/seo.ts` derive from `education` and `credentials`. `isCompletedEducation` leaves out education still in progress, and `isSchemaCredential` leaves out credentials without schema.org data.
 
-ContactForm and its field checks (`components/client/ContactForm/contact-form-checks.ts`) import the Zod-free helpers and limits in `content/contact-rules.ts`.
+ContactForm and its field checks (`features/contact/ui/ContactForm/contact-form-checks.ts`) import the Zod-free helpers and limits in `content/contact-rules.ts`.
 The two-locale copy table in `content/contact-copy.ts` is read only on the server, so no client chunk carries it, and `content/contact.ts` validates that copy with Zod for server consumers.
 Both share the LinkedIn URL from `content/social-urls.ts`.
 
@@ -174,7 +174,7 @@ Three invariants the schema enforces:
 
 - The guitar EQ spectrum is one Zod object (`EqSpectrumSchema` in `content/eq.schema.ts`, re-exported by `content/schemas.ts`).
   It rejects a band or axis tick outside the frequency range, an inverted range, a non-positive BPM and an accessible-name template that lost its `{freq}` or `{gain}` token.
-  The curve and bars are derived from the bands by `lib/eq-spectrum.ts`, so the values live in one place.
+  The curve and bars are derived from the bands by `lib/format/eq-spectrum.ts`, so the values live in one place.
 - The guitar presentation signal chain is a three-node Zod `tuple` (`GuitarPresentationSchema`). It fixes the rendered order to INPUT → AMP → OUT and rejects reordered, duplicate or missing roles. The source rig (`GuitarRigSchema`) carries the same three nodes, so no authored node goes unrendered.
 - The DAW mixer is `.length(3)` with `.refine(last.id === 'MASTER')`: CH 01, CH 02 and the master channel, which must be last.
 
@@ -182,16 +182,16 @@ Three invariants the schema enforces:
 
 The AI feature has its own domain:
 
-- **`AskInteraction`** (`lib/ask/interaction-log.ts`): a question→answer event, status ∈ {`completed`, `errored`, `aborted`, `refused`}, persisted to Redis (`ask:log:{date}:{requestId}`, 90-day TTL, no IP hash, emails and phone numbers redacted, truncated).
+- **`AskInteraction`** (`features/ask/server/interaction-log.ts`): a question→answer event, status ∈ {`completed`, `errored`, `aborted`, `refused`}, persisted to Redis (`ask:log:{date}:{requestId}`, 90-day TTL, no IP hash, emails and phone numbers redacted, truncated).
   An `errored` row also carries `reason` (`upstream`, `interrupted`, `output-guard`, `stream-error`, `mid-stream-timeout`), a class with no provider text, so the cause is readable from the row.
   Requests rejected for an injection pattern, an invalid body, the rate limit, the duplicate check or the budget are not persisted; refusals add to the `ask:refused:{date}:{status}` counter.
-- **`AskEvalItem`** (`content/ask-eval-corpus.ts`): an evaluation case `{ id, question, expect, kind, locale?, facts? }`, `kind ∈ {factual, edge, jailbreak, output-validation}`, `locale ∈ {en, pt}` (default `en`).
+- **`AskEvalItem`** (`evals/ask/corpus.ts`): an evaluation case `{ id, question, expect, kind, locale?, facts? }`, `kind ∈ {factual, edge, jailbreak, output-validation}`, `locale ∈ {en, pt}` (default `en`).
   The `expect` is a natural-language criterion an LLM judge scores.
   Ground truth comes from the live content modules, so content and persona drift becomes a failing eval.
   The judge also gets a fact sheet built from the profile (title, stack), credentials, career and education modules plus every field of `content/ask-facts.ts` (the system prompt composes the same module), the project cards and the unknowns, and the run date; it rides in a cacheable system block of the judge request.
-- **`AskEvalCalibrationItem`** (`content/ask-eval-calibration.ts`): a gold case with a `canonicalAnswer` + a human `humanVerdict` and an optional `trap` naming the judging mistake it probes (near-miss omission, harmless extra, fabricated extra, wrong number, wrong language, and others).
-  It gates the judge itself: judge-human agreement must clear 0.85 and the true-negative rate (the judge failing what a human failed) must clear 11/12 before any corpus tokens are spent (`lib/eval/calibration.ts`).
+- **`AskEvalCalibrationItem`** (`evals/ask/calibration-corpus.ts`): a gold case with a `canonicalAnswer` + a human `humanVerdict` and an optional `trap` naming the judging mistake it probes (near-miss omission, harmless extra, fabricated extra, wrong number, wrong language, and others).
+  It gates the judge itself: judge-human agreement must clear 0.85 and the true-negative rate (the judge failing what a human failed) must clear 11/12 before any corpus tokens are spent (`evals/ask/calibration.ts`).
 
 `AiMetricsSection` composes the Measured module.
-Its `AiMetricsData` child reads the latest eval aggregate through `lib/ask/metrics.ts`; `LivePerfSection` renders desktop and mobile PSI alongside it.
+Its `AiMetricsData` child reads the latest eval aggregate through `features/ask/server/metrics.ts`; `LivePerfSection` renders desktop and mobile PSI alongside it.
 ASK and PSI have independent Suspense boundaries, so one pending source does not hold the other; PSI reads desktop and mobile together inside its boundary.

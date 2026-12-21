@@ -12,7 +12,7 @@ import {
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
-import config from '../../playwright.config';
+import config from '@/playwright.config';
 import {
   chainLeaves,
   commandText,
@@ -313,7 +313,7 @@ describe('stage commands', () => {
     for (const project of ['chromium', 'chromium-mobile']) {
       const visual = stage(`visual-${project}`);
       expect(commandText(visual.command(CTX))).toBe(
-        `pnpm playwright test --project=${project} tests/visual/visual.spec.ts --workers=${WORKERS}`,
+        `pnpm playwright test --project=${project} tests/visual/visual.spec.ts tests/e2e/layout/design-system-components.spec.ts --workers=${WORKERS}`,
       );
       expect(visual.command(CTX).env?.ARGOS_TOKEN).toBeUndefined();
       expect(visual.server).toBe(true);
@@ -321,12 +321,12 @@ describe('stage commands', () => {
   });
 
   it('runs the design-system components spec on chromium without the CI switch that ignores it', () => {
-    const spec = stage('design-system-components');
+    const spec = stage('local-components-spec');
     const command = spec.command(CTX);
-    expect(commandText(command)).toContain('tests/e2e/design-system-components.spec.ts');
+    expect(commandText(command)).toContain('tests/e2e/layout/design-system-components.spec.ts');
     expect(commandText(command)).toContain('--project=chromium');
     expect(command.env?.CI).toBeUndefined();
-    expect(existsSync(join(ROOT, 'tests/e2e/design-system-components.spec.ts'))).toBe(true);
+    expect(existsSync(join(ROOT, 'tests/e2e/layout/design-system-components.spec.ts'))).toBe(true);
     expect(spec.jobs).toEqual([]);
   });
 
@@ -480,8 +480,8 @@ describe('linux stages', () => {
       expect(existsSync(join(ROOT, spec)), spec).toBe(true);
     }
     expect(LINUX_GATE_SPECS.every((spec) => spec.startsWith(PAGE_SPEC_ROOT))).toBe(true);
-    expect(LINUX_GATE_SPECS).toContain('tests/e2e/drawer-dialog.spec.ts');
-    expect(LINUX_GATE_SPECS).toContain('tests/e2e/drawer-exit-interactive.spec.ts');
+    expect(LINUX_GATE_SPECS).toContain('tests/e2e/journeys/drawer-dialog.spec.ts');
+    expect(LINUX_GATE_SPECS).toContain('tests/e2e/journeys/drawer-exit-interactive.spec.ts');
   });
 
   it('puts no visual or accessibility spec in any scope', () => {

@@ -1,7 +1,7 @@
 import { ExternalLink } from '@/components/ExternalLink';
 import { companyLinkCopy } from '@/content/company-link';
 import type { SiteLocale } from '@/content/site-locale';
-import { cn } from '@/lib/cn';
+import { cn } from '@/lib/class-names/cn';
 
 const BASE_CLASS = 'company-link';
 

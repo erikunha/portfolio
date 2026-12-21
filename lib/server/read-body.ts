@@ -1,7 +1,7 @@
 import 'server-only';
 import { z } from 'zod';
 
-import { HTTP_STATUS } from '@/lib/http-status';
+import { HTTP_STATUS } from '@/lib/http/http-status';
 
 const CONTENT_LENGTH_HEADER = 'content-length';
 

@@ -3,13 +3,13 @@ import { describe, expect, it, vi } from 'vitest';
 import { SITE_LOCALE } from '@/content/site-locale';
 
 vi.mock('next/font/local', () => ({ default: () => ({ variable: 'font-var' }) }));
-vi.mock('@/components/client/GlobalMotion', () => ({ GlobalMotion: () => null }));
+vi.mock('@/features/motion/ui/GlobalMotion', () => ({ GlobalMotion: () => null }));
 vi.mock('@/components/NoscriptBar', () => ({ NoscriptBar: () => null }));
 
 const JSON_LD_SCRIPT = /<script type="application\/ld\+json">([\s\S]*?)<\/script>/g;
 
 async function renderShell() {
-  const { RootShell } = await import('@/components/RootShell');
+  const { RootShell } = await import('@/app/_composition/RootShell');
   return renderToStaticMarkup(<RootShell locale={SITE_LOCALE.en}>content</RootShell>);
 }
 

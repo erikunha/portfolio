@@ -18,7 +18,7 @@ Each runbook lists its entry point, steps and output. Most add whether AI takes 
   4. Branch `feat/<description>`. Implement test-first.
   5. Read the diff and push.
   6. `pnpm ci:full` and `pnpm gates:runtime`, open the PR, then review it and answer every finding.
-  7. Record the ADR in `DECISIONS.md` in the same commit as the decision.
+  7. Record the decision in `docs/decisions/` (an ADR in `docs/adr/` when it is standing) and run `pnpm decisions:index`, in the same commit as the decision.
 - **AI:** optional at every step; the `plan-review` skill encodes the limits check.
 - **Output:** a squash-merged PR and an ADR.
 
@@ -41,7 +41,7 @@ Each runbook lists its entry point, steps and output. Most add whether AI takes 
   1. Weigh cost, reversibility and second-order effects.
   2. Write a spec and check it against the hard limits with the `plan-review` skill.
   3. Plan, implement, review.
-  4. Record the ADR in `DECISIONS.md`. An architecture change always gets one.
+  4. Record the ADR in `docs/adr/`. An architecture change always gets one.
 - **AI:** the `plan-review` skill.
 - **Output:** an ADR + the implementing PR(s).
 
@@ -88,7 +88,7 @@ Each runbook lists its entry point, steps and output. Most add whether AI takes 
 
 - **Entry:** a change to the ask route, prompt, guards, or eval.
 - **Steps:**
-  1. A change to `app/api/**`, `lib/rate-limit.ts`, `lib/redis.ts`, `lib/ask/budget.ts`, `lib/ask/dedup.ts` or `next.config.ts` needs a second read of the diff for the abuse paths each closes. No hook checks this.
+  1. A change to `app/api/**`, `lib/rate-limit/rate-limit.ts`, `lib/redis/redis.ts`, `features/ask/server/budget.ts`, `features/ask/server/dedup.ts` or `next.config.ts` needs a second read of the diff for the abuse paths each closes. No hook checks this.
   2. If the prompt or corpus changed, run `pnpm ask:eval` (the `ai-eval-update` skill). Calibration, then the corpus, must clear their thresholds.
   3. Read `.claude/rules/api-boundary.md` for the matching paths. It is guidance, and `AGENTS.md` holds the rules.
 - **Output:** a PR with green API behavioural tests and a green eval.
@@ -107,7 +107,7 @@ Each runbook lists its entry point, steps and output. Most add whether AI takes 
 - **Entry:** any non-obvious or architectural decision.
 - **Format (the convention):** `**YYYY-MM-DD** · **Decision title.** <mechanism: what changed and the causal why> _Reversible: <how to undo>._`
 - **Rules:** cite PR numbers where they exist. Record failed approaches as "Falsified first attempt". End every entry with a reversibility note.
-- **Output:** a dated bullet at the top of `DECISIONS.md`.
+- **Output:** a dated bullet at the top of its `docs/decisions/` month file.
 
 ## Opening and converging a PR
 

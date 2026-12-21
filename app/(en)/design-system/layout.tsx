@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
+import { SiteShell } from '@/app/_composition/SiteShell';
 import { PageMain } from '@/components/PageMain';
-import { SiteShell } from '@/components/SiteShell';
 import { SITE_LOCALE } from '@/content/site-locale';
 import { DS_NAV_ID, DS_ROOT_PATH, DS_SKIP_NAV_LABEL } from './_components/ds-nav';
 import { DsDrawerNav, DsNavNoScript, PagerNav, Sidebar } from './_components/Sidebar.client';

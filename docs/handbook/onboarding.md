@@ -38,15 +38,15 @@ Runtime checks depend on the affected surface.
 
 1. Scope every commit: `type(scope): subject`, with the feature area as the scope. commitlint rejects a commit without one.
 2. Branch as `<type>/<description>`. The pre-push hook enforces it. Never commit on `main`.
-3. Review your diff before opening the PR. Nothing gates the push, and claude-review reviews the PR only when an owner, member or collaborator comments `/claude-review`.
+3. Review your diff before opening the PR. The pre-push hook checks the branch and runs `pnpm verify`. The claude-review workflow reviews the PR only when an owner, member or collaborator comments `/claude-review`.
 4. Fix a red gate by fixing the property. Do not disable the gate.
-5. Record architectural decisions in `DECISIONS.md` with a reversibility note.
+5. Record decisions in `docs/decisions/` with a reversibility note, and standing ones as ADRs in `docs/adr/`.
 
 ## Where answers live
 
 | Question                         | Source                                                                                    |
 | -------------------------------- | ----------------------------------------------------------------------------------------- |
-| Why is this like this?           | `DECISIONS.md` (search by date or topic)                                                   |
+| Why is this like this?           | `DECISIONS.md` (the index: locked and rejected first, then every entry by month)           |
 | What is the rule here?           | `STANDARDS.md` chapter + the enforcing gate                                               |
 | How do I do X workflow?          | [workflow-playbook.md](./workflow-playbook.md)                                            |
 | What does this gate want?        | run it and read its output                                                                |

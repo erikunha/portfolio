@@ -1,33 +1,19 @@
 import { NextRequest } from 'next/server';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { sharedFakeRedis as redis } from '@/tests/support/fake-redis';
+import { type LogSpy, spyOnLog } from '@/tests/support/log';
 
 const SECRET = 'cron-secret-for-tests';
 const RUN_AT = '2026-12-04T05:00:00.000Z';
 const DAY = '2026-12-03';
 const FP = 'd'.repeat(16);
-const store = new Map<string, unknown>();
-const sscan = vi.fn();
-const pipeSet = vi.fn();
 const send = vi.fn(async () => ({ data: { id: 'mail-id' }, error: null }));
 
-vi.mock('@/lib/redis', () => ({
-  getRedis: () => ({
-    sscan,
-    mget: async (...keys: string[]) => keys.map((key) => store.get(key) ?? null),
-    pipeline: () => {
-      const pipe = {
-        set: (...args: unknown[]) => {
-          pipeSet(...args);
-          return pipe;
-        },
-        exec: async () => [],
-      };
-      return pipe;
-    },
-  }),
-}));
+vi.mock('@/lib/redis/redis', async () =>
+  (await import('@/tests/support/fake-redis')).fakeRedisModule(),
+);
 vi.mock('resend', async () => (await import('@/__tests__/helpers/modules')).resendModule(send));
-vi.mock('@/lib/log', async () => (await import('@/__tests__/helpers/modules')).logModule());
+let logs: LogSpy;
 
 async function run(): Promise<Response> {
   const { GET } = await import('@/app/api/error-digest/route');
@@ -38,13 +24,11 @@ async function run(): Promise<Response> {
   );
 }
 
-const seenWrites = (): unknown[][] =>
-  pipeSet.mock.calls.filter(([key]) => String(key).startsWith('errseen:'));
-
-beforeEach(() => {
-  vi.resetModules();
+beforeEach(async () => {
   vi.clearAllMocks();
-  store.clear();
+  redis.recover();
+  await redis.flushall();
+  logs = spyOnLog();
   vi.useFakeTimers({ toFake: ['Date'] });
   vi.setSystemTime(new Date(RUN_AT));
   vi.stubEnv('CRON_SECRET', SECRET);
@@ -52,22 +36,24 @@ beforeEach(() => {
 });
 
 afterEach(() => {
+  logs.restore();
   vi.useRealTimers();
   vi.unstubAllEnvs();
 });
 
 describe('GET /api/error-digest seen markers', () => {
   it('writes no seen marker for a tagged fingerprint', async () => {
-    sscan.mockResolvedValue(['0', [`r1:${FP}`]]);
-    store.set(`err:r1:${DAY}:${FP}`, { message: 'chunk failed', origin: 'crawler' });
+    await redis.sadd(`errday:${DAY}`, `r1:${FP}`);
+    await redis.set(`err:r1:${DAY}:${FP}`, { message: 'chunk failed', origin: 'crawler' });
     await run();
-    expect(seenWrites()).toEqual([]);
+    expect(await redis.exists(`errseen:${FP}`)).toBe(0);
   });
 
   it('still writes the seen marker for an untagged fingerprint', async () => {
-    sscan.mockResolvedValue(['0', [`r1:${FP}`]]);
-    store.set(`err:r1:${DAY}:${FP}`, { message: 'chunk failed' });
+    await redis.sadd(`errday:${DAY}`, `r1:${FP}`);
+    await redis.set(`err:r1:${DAY}:${FP}`, { message: 'chunk failed' });
     await run();
-    expect(seenWrites()).toEqual([[`errseen:${FP}`, DAY, expect.anything()]]);
+    expect(await redis.get(`errseen:${FP}`)).toBe(DAY);
+    expect(await redis.ttl(`errseen:${FP}`)).toBe(30 * 24 * 3600);
   });
 });

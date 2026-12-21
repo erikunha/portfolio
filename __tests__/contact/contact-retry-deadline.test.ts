@@ -1,20 +1,17 @@
 import { NextRequest } from 'next/server';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { sharedFakeRedis as redis } from '@/tests/support/fake-redis';
+import type { LogSpy } from '@/tests/support/log';
+
 const TEST_CRON_SECRET = 'x'.repeat(24);
 
-const transaction = { zrem: vi.fn(), hdel: vi.fn(), exec: vi.fn() };
-const redis = {
-  zrange: vi.fn(),
-  get: vi.fn(),
-  hget: vi.fn(),
-  hincrby: vi.fn(),
-  multi: () => transaction,
-};
 const send = vi.fn();
-const logger = { error: vi.fn(), info: vi.fn(), warn: vi.fn() };
-vi.mock('@/lib/redis', () => ({ getRedis: () => redis }));
-vi.mock('@/lib/log', async () => (await import('../helpers/modules')).logModule(logger));
+let logs: LogSpy;
+vi.mock('@/lib/redis/redis', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@/lib/redis/redis')>()),
+  ...(await import('@/tests/support/fake-redis')).fakeRedisModule(redis),
+}));
 vi.mock('resend', async () => (await import('../helpers/modules')).resendModule(send));
 
 const PENDING_COUNT = 20;
@@ -32,26 +29,28 @@ const stored = {
 };
 
 describe('contact retry time budget', () => {
-  beforeEach(() => {
-    vi.resetModules();
+  beforeEach(async () => {
     vi.clearAllMocks();
     vi.useFakeTimers();
     vi.setSystemTime(new Date('2026-10-24T04:00:00.000Z'));
     vi.stubEnv('CRON_SECRET', TEST_CRON_SECRET);
     vi.stubEnv('RESEND_API_KEY', 'test-key');
-    redis.zrange.mockResolvedValue(Array.from({ length: PENDING_COUNT }, (_, i) => `message-${i}`));
-    redis.get.mockResolvedValue(stored);
-    redis.hget.mockResolvedValue(0);
-    redis.hincrby.mockResolvedValue(1);
-    transaction.exec.mockResolvedValue([1, 1]);
-    send.mockImplementation(
-      () =>
-        new Promise((resolve) => {
-          setTimeout(() => resolve({ data: { id: 'accepted' }, error: null }), SEND_DURATION_MS);
-        }),
-    );
+    redis.recover();
+    await redis.flushall();
+    logs = (await import('@/tests/support/log')).spyOnLog();
+    const { saveContactMessage, enqueueContact } = await import('@/features/contact/server/outbox');
+    for (let i = 0; i < PENDING_COUNT; i++) {
+      const id = `message-${i}`;
+      await saveContactMessage(id, stored);
+      expect(await enqueueContact(id, stored.receivedAt)).toBe(true);
+    }
+    send.mockImplementation(async () => {
+      vi.advanceTimersByTime(SEND_DURATION_MS);
+      return { data: { id: 'accepted' }, error: null };
+    });
   });
   afterEach(() => {
+    logs.restore();
     vi.useRealTimers();
     vi.unstubAllEnvs();
   });
@@ -81,7 +80,9 @@ describe('contact retry time budget', () => {
     expect(body.data.sent).toBeGreaterThan(0);
     expect(body.data.sent).toBeLessThan(PENDING_COUNT);
     expect(send).toHaveBeenCalledTimes(body.data.sent);
-    expect(logger.warn).toHaveBeenCalledWith(
+    const { getPendingContactIds } = await import('@/features/contact/server/outbox');
+    expect(await getPendingContactIds()).toHaveLength(PENDING_COUNT - body.data.sent);
+    expect(logs.warn).toHaveBeenCalledWith(
       'contact retry deadline reached',
       expect.objectContaining({ remaining: PENDING_COUNT - body.data.sent }),
     );

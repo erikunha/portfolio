@@ -1,6 +1,6 @@
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
-import { DEFERRED_SECTION_COUNT } from '@/components/responsive/Module/module.constants';
+import { DEFERRED_SECTION_COUNT } from '@/components/Module/module.constants';
 import { SITE_LOCALE } from '@/content/site-locale';
 import { readComponentsCss } from './helpers/components-css';
 
@@ -20,7 +20,7 @@ const PAGE_GRAPH_IMPORT_TIMEOUT_MS = 30_000;
 
 describe('content-visibility deferral', () => {
   it('Module renders data-cv-defer attribute only when defer is set', async () => {
-    const { Module } = await import('@/components/responsive/Module');
+    const { Module } = await import('@/components/Module');
     const deferredEl = Module({
       id: 'test-deferred',
       header: 'T',
@@ -40,12 +40,12 @@ describe('content-visibility deferral', () => {
   it(
     'the home tree defers exactly the below-fold section set',
     async () => {
-      const { SiteHome } = await import('@/components/SiteHome');
+      const { SiteHome } = await import('@/app/_composition/SiteHome');
       const tree = SiteHome({ locale: SITE_LOCALE.en });
       const deferredCount = countDeferredSections(tree);
       expect(
         deferredCount,
-        `components/SiteHome.tsx must pass \`defer\` to exactly ${DEFERRED_SECTION_COUNT} sections. Credentials and community share Career's deferred section. Update DEFERRED_SECTION_COUNT only when the deferred section set intentionally changes.`,
+        `app/_composition/SiteHome.tsx must pass \`defer\` to exactly ${DEFERRED_SECTION_COUNT} sections. Credentials and community share Career's deferred section. Update DEFERRED_SECTION_COUNT only when the deferred section set intentionally changes.`,
       ).toBe(DEFERRED_SECTION_COUNT);
     },
     PAGE_GRAPH_IMPORT_TIMEOUT_MS,
@@ -79,7 +79,7 @@ describe('content-visibility deferral', () => {
     const prefixedOverride = componentsCss.match(/[\w[\]="'-]+\.module-deferred(?![\w-])/);
     expect(
       prefixedOverride,
-      'no selector may PREFIX `.module-deferred` (e.g. `section.module-deferred`). A prefix raises specificity, wins the cascade regardless of source order, and is invisible to the exact-selector filter above. This checks prefixes only, it does NOT catch `.module-deferred.foo`, `.module-deferred:not(.x)`, or `.parent .module-deferred`. Those are caught by the computed-style assertion in tests/e2e/cross-cutting.spec.ts, which is the authoritative gate; a source-text test cannot resolve the cascade.',
+      'no selector may PREFIX `.module-deferred` (e.g. `section.module-deferred`). A prefix raises specificity, wins the cascade regardless of source order, and is invisible to the exact-selector filter above. This checks prefixes only, it does NOT catch `.module-deferred.foo`, `.module-deferred:not(.x)`, or `.parent .module-deferred`. Those are caught by the computed-style assertion in tests/e2e/journeys/cross-cutting.spec.ts, which is the authoritative gate; a source-text test cannot resolve the cascade.',
     ).toBeNull();
 
     expect(componentsCss).not.toMatch(/nth-of-type\(n\s*\+\s*\d+\)/);

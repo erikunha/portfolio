@@ -2,7 +2,7 @@ import { spawnSync } from 'node:child_process';
 import { existsSync, mkdtempSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import strykerConfig from '../../stryker.config.mjs';
+import strykerConfig from '@/stryker.config.mjs';
 import { isMain } from '../lib/is-main.ts';
 import { CANARY_FILE, CANARY_REPORT_ENV } from './stryker-canary.config.mjs';
 
@@ -42,8 +42,9 @@ export interface RunnerOutcome {
 }
 
 const KILLED = 'Killed';
+const SURVIVED = 'Survived';
 const DETECTED = new Set([KILLED, 'Timeout']);
-const SCOREABLE = new Set(['Killed', 'Timeout', 'Survived', 'NoCoverage']);
+const SCOREABLE = new Set([...DETECTED, SURVIVED, 'NoCoverage']);
 const PERCENT = 100;
 const SCORE_DIGITS = 1;
 const CANARY_CONFIG = 'scripts/gates/stryker-canary.config.mjs';
@@ -70,6 +71,23 @@ const STRYKER_MAX_BUFFER_BYTES = 64 * BYTES_PER_MIB;
 const OUTPUT_TAIL_CHARS = 600;
 const ARGV_OFFSET = 2;
 
+export function testExecutionFailure(mutants: readonly MutationReportMutant[]): string | null {
+  const blind = mutants.filter(
+    (m) => m.status === SURVIVED && (m.coveredBy?.length ?? 0) > 0 && m.testsCompleted === 0,
+  );
+  return blind.length > 0
+    ? `${blind.length} covered mutant(s) survived without a single test running: the runner filtered every test out, so survival proves nothing`
+    : null;
+}
+
+export function scoreOf(report: MutationReport | undefined): number | null {
+  const scoreable = Object.values(report?.files ?? {})
+    .flatMap((file) => file.mutants ?? [])
+    .filter((m) => SCOREABLE.has(m.status));
+  if (scoreable.length === 0) return null;
+  return (scoreable.filter((m) => DETECTED.has(m.status)).length / scoreable.length) * PERCENT;
+}
+
 export function assessReport(
   report: MutationReport | undefined,
   { breakThreshold = null, requireKillIn = null }: AssessOptions = {},
@@ -82,15 +100,8 @@ export function assessReport(
       reason: 'the report has zero scoreable mutants: the runner executed nothing',
     };
   }
-  const blind = scoreable.filter(
-    (m) => m.status === 'Survived' && (m.coveredBy?.length ?? 0) > 0 && m.testsCompleted === 0,
-  );
-  if (blind.length > 0) {
-    return {
-      ok: false,
-      reason: `${blind.length} covered mutant(s) survived without a single test running: the runner filtered every test out, so survival proves nothing`,
-    };
-  }
+  const executionFailure = testExecutionFailure(scoreable);
+  if (executionFailure) return { ok: false, reason: executionFailure };
   const killed = scoreable.filter((m) => DETECTED.has(m.status)).length;
   if (killed === 0) {
     return {

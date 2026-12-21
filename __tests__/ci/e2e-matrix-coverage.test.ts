@@ -1,8 +1,10 @@
 import { execFileSync } from 'node:child_process';
-import { readdirSync, readFileSync } from 'node:fs';
+import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import config from '../../playwright.config';
-import { parseWorkflow } from '../../scripts/ci/ci-workflow';
+import config from '@/playwright.config';
+import { parseWorkflow } from '@/scripts/ci/ci-workflow';
+import { E2E_SPEC_FLOOR } from '@/scripts/lib/e2e-specs';
+import { readE2eSpecs } from '../helpers/e2e-spec-sources';
 
 const ci = readFileSync(`${process.cwd()}/.github/workflows/ci.yml`, 'utf8');
 const job = ci.slice(ci.indexOf('\n  e2e-functional:'));
@@ -59,7 +61,6 @@ describe('ci.yml e2e-functional matrix', () => {
 });
 
 const CROSS_BROWSER_TAG = '@cross-browser';
-const E2E_DIRECTORY = `${process.cwd()}/tests/e2e`;
 const LIST_TIMEOUT_MS = 120_000;
 const LIST_BUFFER_BYTES = 256 * 1024 * 1024;
 const WEBKIT_PROJECTS = ['webkit-desktop', 'webkit-mobile'];
@@ -135,13 +136,13 @@ describe('cross-browser spec selection', () => {
     'runs every test of a spec that carries the tag on every webkit project, and nothing else',
     () => {
       const perFile = listTestsPerFile();
+      const specs = readE2eSpecs();
+      expect(
+        specs.length,
+        'the scan found fewer specs than tests/e2e holds, so it checks fewer and passes',
+      ).toBeGreaterThanOrEqual(E2E_SPEC_FLOOR);
       const tagged = new Set(
-        readdirSync(E2E_DIRECTORY)
-          .filter((entry) => entry.endsWith('.spec.ts'))
-          .filter((entry) =>
-            readFileSync(`${E2E_DIRECTORY}/${entry}`, 'utf8').includes(CROSS_BROWSER_TAG),
-          )
-          .map((entry) => `e2e/${entry}`),
+        specs.filter(({ source }) => source.includes(CROSS_BROWSER_TAG)).map(({ key }) => key),
       );
       const offenders: string[] = [];
       for (const [file, perProject] of perFile) {

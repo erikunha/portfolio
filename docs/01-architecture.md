@@ -20,7 +20,7 @@ Stored messages stay queued when delivery fails.
 
 ```mermaid
 flowchart LR
-    edge["Edge<br/>next.config.ts"] --> pres["Presentation<br/>components · design-system"]
+    edge["Edge<br/>next.config.ts"] --> pres["Presentation<br/>features · components · design-system"]
     pres --> content["Content<br/>content/*.ts · Zod schemas"]
     pres -->|"/api/* fetch"| bff["BFF<br/>app/api · lib"]
     bff --> ext[("External services")]
@@ -29,17 +29,17 @@ flowchart LR
 | Layer | What lives there |
 | --- | --- |
 | Edge | `next.config.ts` sets every security header (CSP, reporting endpoints, COOP, HSTS and the rest) as a static header, plus PPR and MDX. |
-| Presentation | `components/SiteHome.tsx` is the composition root. `components/sections/**` are RSC sections; client islands live in `client/` directories and `.client.ts(x)` files; `design-system/**` holds reusable primitives. |
+| Presentation | `app/_composition/SiteHome.tsx` is the composition root. `features/home/**/ui` holds the RSC sections; `app/_composition/ShellSection` and `app/_composition/AiMetricsSection` compose features, so they live beside `SiteHome.tsx`; client islands live in `client/` directories and `.client.ts(x)` files; `design-system/**` holds reusable primitives. |
 | Content | `content/*.ts` typed modules, the Zod registry `content/schemas.ts`, and the build-time parse site `content/_validate-client-content.ts`. |
 | BFF | `app/api/**` route handlers, the `defineHandler` envelope in `lib/server/route.ts`, and the server core in `lib/` (rate limit, Redis, env, ask, contact, mail). Server sections also read `lib` directly for measured data. |
-| External services | Upstash Redis, Vercel AI Gateway, Resend, Google PageSpeed Insights, the YouTube Data API (through `lib/links/feed.ts`) and Langfuse when its flag is on. |
+| External services | Upstash Redis, Vercel AI Gateway, Resend, Google PageSpeed Insights, the YouTube Data API (through `features/links/server/feed.ts`) and Langfuse when its flag is on. |
 
 **Layer ownership boundaries (who may import whom):**
 - `content/*` holds typed data, schemas and shared presentation metadata. Server sections and client islands import different modules to control browser dependencies.
 - `design-system/*` primitives use React and shared class utilities. Components import them through the public barrel or an internal module such as `Field`.
-- `lib/*` is the server/BFF core. `lib/*.client.tsx` and a few browser utilities are the exception (client-side), clearly suffixed.
-- `app/api/*` handlers depend on `lib`. The MCP adapter in `lib/agent/mcp-tools.ts` imports only `lib`: `ask_erik` calls `askOnce` (`lib/ask/ask-once.ts`), which drives the shared `startAsk` (`lib/ask/stream.ts`) in process.
-- Biome `noRestrictedImports` overrides enforce the direction: `lib` imports neither `app` nor `components`, `content` imports only `content` and `zod`, `design-system` imports only `@/lib/cn`, `@/lib/join-class-names` and itself. Test files are excluded.
+- `lib/**` is the server/BFF core. `lib/**/*.client.tsx` and a few browser utilities are the exception (client-side), clearly suffixed.
+- `app/api/*` handlers depend on `lib`. The MCP adapter in `lib/agent/mcp-tools.ts` imports only `lib`: `app/api/mcp/route.ts` passes it `askOnce` (`features/ask/server/ask-once.ts`), `ask_erik` calls it, and it drives the shared `startAsk` (`features/ask/server/stream.ts`) in process.
+- Biome `noRestrictedImports` overrides enforce the direction: `lib` imports neither `app` nor `components`, `content` imports only `content` and `zod`, `design-system` imports only `@/lib/class-names/cn`, `@/lib/class-names/join-class-names` and itself. Test files are excluded.
 
 The repository map is in [README.md](./README.md) and the verified directory tree in `ARCHITECTURE.md` section 4.
 
@@ -50,7 +50,7 @@ The rendering chain:
 ```mermaid
 flowchart LR
     home["SiteHome (RSC)"] --> site["SiteShell (RSC)"] --> app["AppShell.client"]
-    app --> main["PageMain (RSC)"] --> sections["sections/* (RSC)"]
+    app --> main["PageMain (RSC)"] --> sections["Feature sections (RSC)"]
     app --> footer["Footer (RSC)"]
     sections --> content["content/*"]
     sections --> ds["design-system/*"]
@@ -59,7 +59,7 @@ flowchart LR
 
 - Most sections render inside the `responsive/Module` RSC wrapper.
 - The main client islands are `InteractiveShell`, `ContactForm`, `ContactTimezone` and the `DawMixer*` controls, beside the shell chrome, the hero animations, `GlobalMotion` and the footer counters (the full list is in `ARCHITECTURE.md` section 3).
-- Motion state lives on the DOM; the animated islands read it through `lib/motion.ts`.
+- Motion state lives on the DOM; the animated islands read it through `lib/motion/motion.ts`.
 - `InteractiveShell` and `GlobalMotion` read the breakpoint through `useBreakpoint`, a `matchMedia` subscription with no context.
 - `content/_validate-client-content.ts` imports and parses every content module against the Zod schemas re-exported by `content/schemas.ts` and `contact.ts` at build time.
 
@@ -70,10 +70,12 @@ Ask: the shell island and MCP agents reach the same in-process pipeline.
 ```mermaid
 flowchart LR
     shell["InteractiveShell"] -->|HTTP| ask["app/api/ask"]
-    mcp["app/api/mcp"] --> tools["lib/agent/mcp-tools"] --> once["lib/ask/ask-once"]
-    ask --> start["lib/ask/stream startAsk"]
+    mcp["app/api/mcp"] --> tools["lib/agent/mcp-tools"]
+    mcp -->|passes askOnce| once["features/ask/server/ask-once"]
+    tools -->|calls| once
+    ask --> start["features/ask/server/stream startAsk"]
     once --> start
-    start --> pre["lib/ask/preflight"] --> rl["lib/rate-limit"]
+    start --> pre["features/ask/server/preflight"] --> rl["lib/rate-limit"]
     start --> gw["AI Gateway"]
     rl --> redis[("Upstash")]
 ```
@@ -82,11 +84,11 @@ Contact: the route saves, sends and queues on failure; the cron retries the queu
 
 ```mermaid
 flowchart LR
-    form["ContactForm"] -->|HTTP| contact["app/api/contact"] --> submit["lib/contact/submit"]
-    cronretry["app/api/contact-retry"] --> retry["lib/contact/retry"]
-    submit --> outbox["lib/contact/outbox"] --> redis[("Upstash")]
+    form["ContactForm"] -->|HTTP| contact["app/api/contact"] --> submit["features/contact/server/submit"]
+    cronretry["app/api/contact-retry"] --> retry["features/contact/server/retry"]
+    submit --> outbox["features/contact/server/outbox"] --> redis[("Upstash")]
     retry --> outbox
-    submit --> delivery["lib/contact/delivery"]
+    submit --> delivery["features/contact/server/delivery"]
     retry --> delivery
     delivery --> mail["lib/mail sendMail"] --> resend["Resend"]
 ```
@@ -123,16 +125,16 @@ The contact flow, its retry and its failure modes are in `ARCHITECTURE.md` secti
 
 | File                                      | Why it matters                                                                                                               |
 | ----------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------- |
-| `components/SiteHome.tsx`                 | The composition root; shows the RSC/PPR posture for the whole site                                                           |
-| `components/RootShell.tsx`                | Fonts, JSON-LD, the pre-paint motion bootstrap, Vercel RUM gating, shared by `app/(en)/layout.tsx` and `app/(pt)/layout.tsx` |
+| `app/_composition/SiteHome.tsx`                 | The composition root; shows the RSC/PPR posture for the whole site                                                           |
+| `app/_composition/RootShell.tsx`                | Fonts, JSON-LD, the pre-paint motion bootstrap, Vercel RUM gating, shared by `app/(en)/layout.tsx` and `app/(pt)/layout.tsx` |
 | `next.config.ts`                          | The static security headers (CSP and reporting included), PPR, MDX                                                           |
 | `lib/server/route.ts`                     | The `defineHandler` envelope - the API contract                                                                              |
-| `lib/rate-limit.ts`                       | The table of limiters (limit, window, prefix per name) and fifteen named getters; imports nothing from `lib/ask`                |
-| `lib/redis.ts`                            | `getRedis`, `hasRedisCredentials`, the credential name pairs and `RedisNotConfiguredError`                                   |
-| `lib/ask/budget.ts`                       | The monthly and daily spend budget and the reservation record that settle or abandon it                                      |
-| `lib/ask/dedup.ts`                        | The identical-question lock: `checkIdenticalQuestion`, `releaseIdenticalQuestion`                                            |
-| `lib/ask/system-prompt.ts`                | How the AI persona imports shared content                                                                                    |
+| `lib/rate-limit/rate-limit.ts`                       | The table of limiters (limit, window, prefix per name) and fifteen named getters; imports nothing from `features/ask`                |
+| `lib/redis/redis.ts`                            | `getRedis`, `hasRedisCredentials`, the credential name pairs and `RedisNotConfiguredError`                                   |
+| `features/ask/server/budget.ts`                       | The monthly and daily spend budget and the reservation record that settle or abandon it                                      |
+| `features/ask/server/dedup.ts`                        | The identical-question lock: `checkIdenticalQuestion`, `releaseIdenticalQuestion`                                            |
+| `features/ask/server/system-prompt.ts`                | How the AI persona imports shared content                                                                                    |
 | `content/schemas.ts`                      | Barrel over the per-domain `*.schema.ts` files and `schema-primitives.ts`; consumers import from it                          |
 | `content/site-locale.ts`                  | Locale codes, `<html lang>` values, localized paths and the hreflang alternates every page and the sitemap derive from       |
 | `content/section-registry.ts`             | The nine home navigation destinations in one keyed table (`SECTIONS`): ids, labels, icons and order derive from it           |
-| `components/responsive/Module/Module.tsx` | RSC wrapper for terminal modules; Hero, About, Career and Footer render separately                                           |
+| `components/Module/Module.tsx` | RSC wrapper for terminal modules; Hero, About, Career and Footer render separately                                           |

@@ -14,17 +14,17 @@ const DIAGNOSTIC_HEADER = /^(\S+\.ts):\d+:\d+ (\S+)/;
 const INLINE_FILES: Record<string, string> = {
   'content/allowed.ts':
     "import { z } from 'zod';\nimport '@/content/hero';\nexport const schema = z.string();\n",
-  'design-system/allowed.ts': "import '@/lib/cn';\nimport 'react';\n",
-  'lib/rate-limit.ts': "import '@/lib/redis';\n",
+  'design-system/allowed.ts': "import '@/lib/class-names/cn';\nimport 'react';\n",
+  'lib/rate-limit/rate-limit.ts': "import '@/lib/redis/redis';\n",
 };
 const JOIN_CLASS_NAMES_ALLOWED: Record<string, string> = {
-  'design-system/joiner.ts': "import '@/lib/join-class-names';\n",
+  'design-system/joiner.ts': "import '@/lib/class-names/join-class-names';\n",
 };
 const RATE_LIMIT_FORBIDDEN: Record<string, string> = {
-  'lib/rate-limit.ts': "import '@/lib/ask/budget';\n",
+  'lib/rate-limit/rate-limit.ts': "import '@/features/ask/server/budget';\n",
 };
 const RATE_LIMIT_FORBIDDEN_EVAL: Record<string, string> = {
-  'lib/rate-limit.ts': "import '@/lib/eval/runner';\n",
+  'lib/rate-limit/rate-limit.ts': "import '@/evals/ask/runner';\n",
 };
 
 function lintTree(extra: Record<string, string>): Map<string, string[]> {
@@ -85,19 +85,19 @@ describe('import direction rules in biome.json', () => {
     SUBPROCESS_TEST_TIMEOUT_MS,
   );
 
-  it('reports lib/rate-limit.ts importing from lib/ask', () => {
-    expect(rateLimitBudget.get('lib/rate-limit.ts')).toContain(RULE);
+  it('reports lib/rate-limit/rate-limit.ts importing from features/ask', () => {
+    expect(rateLimitBudget.get('lib/rate-limit/rate-limit.ts')).toContain(RULE);
   });
 
-  it('reports lib/rate-limit.ts importing from lib/eval', () => {
-    expect(rateLimitEval.get('lib/rate-limit.ts')).toContain(RULE);
+  it('reports lib/rate-limit/rate-limit.ts importing from evals', () => {
+    expect(rateLimitEval.get('lib/rate-limit/rate-limit.ts')).toContain(RULE);
   });
 
   it.each([
     'lib/allowed.ts',
     'content/allowed.ts',
     'design-system/allowed.ts',
-    'lib/rate-limit.ts',
+    'lib/rate-limit/rate-limit.ts',
   ])('accepts the allowed imports in %s', (file) => {
     expect(base.get(file) ?? []).not.toContain(RULE);
   });

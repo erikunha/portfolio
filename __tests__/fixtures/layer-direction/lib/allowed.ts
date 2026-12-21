@@ -1,3 +1,3 @@
 import 'zod';
 import '@/content/hero';
-import '@/lib/cn';
+import '@/lib/class-names/cn';

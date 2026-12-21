@@ -1,9 +1,9 @@
 import { describe, expect, it } from 'vitest';
-import * as events from '@/lib/events';
+import * as events from '@/lib/dom/events';
 import { productionSources } from '../helpers/production-sources';
 
-const PRODUCTION_ROOTS = ['app', 'components', 'lib'];
-const REGISTRY_FILE = 'lib/events.ts';
+const PRODUCTION_ROOTS = ['app', 'components', 'features', 'lib'];
+const REGISTRY_FILE = 'lib/dom/events.ts';
 const UNMIGRATED_CONSUMERS: readonly string[] = [];
 
 const EVENT_CONSTANTS = [
@@ -23,7 +23,7 @@ describe('window event names have one definition', () => {
     }
   });
 
-  it('keeps every event name literal inside lib/events.ts', () => {
+  it('keeps every event name literal inside lib/dom/events.ts', () => {
     const literals = EVENT_CONSTANTS.map(
       (name) => (events as Record<string, unknown>)[name],
     ).filter((literal): literal is string => typeof literal === 'string');
@@ -36,7 +36,7 @@ describe('window event names have one definition', () => {
     }
     expect(
       offenders,
-      'a bare event-name string bypasses the typed WindowEventMap and the rename check; import the constant from @/lib/events',
+      'a bare event-name string bypasses the typed WindowEventMap and the rename check; import the constant from @/lib/dom/events',
     ).toEqual([]);
   });
 });

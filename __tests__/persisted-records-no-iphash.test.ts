@@ -1,64 +1,56 @@
+import { createHash } from 'node:crypto';
 import { NextRequest } from 'next/server';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { askRequest } from './helpers/ask-route';
+import { askRequest } from '@/features/ask/testing/ask-route';
+import { sharedFakeRedis as redis } from '@/tests/support/fake-redis';
+import type { LogSpy } from '@/tests/support/log';
 import { resendModule } from './helpers/modules';
 
 const CALLER_IP = '203.0.113.9';
-const IP_HASH = 'ip-hash-sentinel-91c4e7';
+const SALT = 'synthetic-test-salt';
+const IP_HASH = createHash('sha256')
+  .update(CALLER_IP + SALT)
+  .digest('hex')
+  .slice(0, 16);
+const CALLER_HEADERS = { 'x-forwarded-for': CALLER_IP };
 const CONVERSATION = '6f1d2c3b-4a5e-4f60-8a7b-9c0d1e2f3a4b';
 
 const afterMock = vi.hoisted(() => vi.fn());
-const streamTextMock = vi.hoisted(() => vi.fn());
-const redisSet = vi.hoisted(() => vi.fn(async (..._args: unknown[]) => 'OK'));
-const redisGet = vi.hoisted(() => vi.fn());
-const redisDel = vi.hoisted(() => vi.fn(async () => 1));
-const OUTBOX_ADMITTED = 1;
-const admit = vi.hoisted(() => vi.fn(async () => 1));
-const tx = vi.hoisted(() => ({
-  set: vi.fn(),
-  sadd: vi.fn(),
-  expire: vi.fn(),
-  hset: vi.fn(),
-  zadd: vi.fn(),
-  exec: vi.fn(async () => ['OK', 1, 1]),
-}));
 const send = vi.hoisted(() => vi.fn());
+let logs: LogSpy;
 
 vi.mock('next/server', async (importOriginal) => ({
   ...(await importOriginal<typeof import('next/server')>()),
   after: afterMock,
 }));
-vi.mock('ai', () => ({ streamText: streamTextMock }));
-vi.mock('@/lib/redis', () => ({
-  hasRedisCredentials: vi.fn(() => true),
-  getRedis: vi.fn(() => ({
-    set: redisSet,
-    get: redisGet,
-    del: redisDel,
-    eval: admit,
-    multi: () => tx,
-  })),
+vi.mock('@/features/ask/server/model', async () => {
+  const { streamingModel, textChunks, finishWith } = await import(
+    '@/features/ask/testing/ask-model'
+  );
+  return {
+    ASK_MODEL: streamingModel([
+      ...textChunks('Erik builds web applications.'),
+      finishWith('stop', undefined, { inputTokens: 2000, outputTokens: 40 }),
+    ]),
+  };
+});
+vi.mock('@/lib/redis/redis', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@/lib/redis/redis')>()),
+  ...(await import('@/tests/support/fake-redis')).fakeRedisModule(redis),
 }));
-vi.mock('@/lib/server/client-ip', async () =>
-  (await import('./helpers/ask-route')).clientIpModule({ getClientIp: vi.fn(() => CALLER_IP) }),
-);
-vi.mock('@/lib/ip-hash', async () =>
-  (await import('./helpers/ask-route')).ipHashModule(vi.fn(async () => IP_HASH)),
-);
-vi.mock('@/lib/rate-limit', async () => ({
-  ...(await import('./helpers/ask-route')).rateLimitModule(),
-  getContactLimit: () => ({ limit: vi.fn(async () => ({ success: true })) }),
-}));
-vi.mock('@/lib/ask/budget', async () => (await import('./helpers/ask-route')).budgetModule());
-vi.mock('@/lib/ask/dedup', async () => (await import('./helpers/ask-route')).dedupModule());
-vi.mock('@/lib/log', async () => (await import('./helpers/ask-route')).logModule());
 vi.mock('resend', async () => resendModule(send));
 
 const IP_FIELD = 'ipHash';
 
 function persistedValues(): string[] {
-  const calls = [...redisSet.mock.calls, ...tx.set.mock.calls];
-  return calls.map((call) => String(call[1]));
+  return redis
+    .callsOf('set')
+    .filter(({ args }) => {
+      if (!String(args[0]).startsWith('ask:dedup:')) return true;
+      expect(args[1]).toBe('1');
+      return false;
+    })
+    .map(({ args }) => String(args[1]));
 }
 
 function expectNoIpDerivedData(serialized: string): void {
@@ -70,7 +62,7 @@ function expectNoIpDerivedData(serialized: string): void {
 
 async function askAndSettle(body: Record<string, unknown>): Promise<void> {
   const { POST } = await import('@/app/api/ask/route');
-  const res = await POST(askRequest(body));
+  const res = await POST(askRequest(body, { headers: CALLER_HEADERS }));
   await res.text();
   const [task] = (afterMock.mock.calls[0] ?? []) as [(() => Promise<void>)?];
   await task?.();
@@ -79,7 +71,7 @@ async function askAndSettle(body: Record<string, unknown>): Promise<void> {
 function contactRequest(): NextRequest {
   return new NextRequest('http://localhost/api/contact', {
     method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
+    headers: { 'Content-Type': 'application/json', ...CALLER_HEADERS },
     body: JSON.stringify({
       name: 'Visitor',
       email: 'visitor@example.com',
@@ -89,26 +81,20 @@ function contactRequest(): NextRequest {
 }
 
 describe('persisted records hold no IP hash', () => {
-  beforeEach(() => {
+  beforeEach(async () => {
+    vi.stubEnv('DEPLOY_SALT', SALT);
     vi.stubEnv('ASK_ENABLED', 'true');
-    vi.resetModules();
     vi.clearAllMocks();
     vi.stubEnv('RESEND_API_KEY', 'test-key');
-    redisSet.mockResolvedValue('OK');
-    redisDel.mockResolvedValue(1);
-    admit.mockResolvedValue(OUTBOX_ADMITTED);
-    tx.exec.mockResolvedValue(['OK', 1, 1]);
+    redis.recover();
+    await redis.flushall();
+    redis.clearCalls();
+    logs = (await import('@/tests/support/log')).spyOnLog();
     send.mockResolvedValue({ data: { id: 'accepted' }, error: null });
-    streamTextMock.mockReturnValue({
-      textStream: (async function* () {
-        yield 'Erik builds web applications.';
-      })(),
-      usage: Promise.resolve({ inputTokens: 2000, outputTokens: 40, inputTokenDetails: {} }),
-      finishReason: Promise.resolve('stop'),
-    });
   });
 
   afterEach(() => {
+    logs.restore();
     vi.unstubAllEnvs();
   });
 
@@ -164,9 +150,9 @@ describe('persisted records hold no IP hash', () => {
       receivedAt: new Date().toISOString(),
       ipHash: 'legacy-hash',
     };
-    redisGet.mockResolvedValue(legacy);
-    const { getContactMessage } = await import('@/lib/contact/outbox');
-    const { sendContactMessage } = await import('@/lib/contact/delivery');
+    await redis.set('contact:msg:legacy-1', JSON.stringify(legacy));
+    const { getContactMessage } = await import('@/features/contact/server/outbox');
+    const { sendContactMessage } = await import('@/features/contact/server/delivery');
 
     const stored = await getContactMessage('legacy-1');
     expect(stored).not.toBeNull();

@@ -1,1 +1,0 @@
-export { ToTopButton } from './ToTopButton';

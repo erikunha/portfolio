@@ -1,7 +1,8 @@
-import { fireEvent, render, screen } from '@testing-library/react';
+import { render, screen } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { errorsClientContent } from '@/content/errors-client';
 import { SITE_LOCALE } from '@/content/site-locale';
+import { setupUser } from '@/tests/support/user';
 import { ErrorBoundary } from './ErrorBoundary.client';
 
 function Crash(): never {
@@ -40,13 +41,16 @@ describe('ErrorBoundary default fallback', () => {
     },
   );
 
-  it('reloads the page when the action is pressed', () => {
+  it('reloads the page when the action is pressed', async () => {
+    const user = setupUser();
     render(
       <ErrorBoundary locale={SITE_LOCALE.en}>
         <Crash />
       </ErrorBoundary>,
     );
-    fireEvent.click(screen.getByRole('button'));
+    await user.click(
+      screen.getByRole('button', { name: errorsClientContent[SITE_LOCALE.en].reloadLabel }),
+    );
     expect(reload).toHaveBeenCalledTimes(1);
   });
 

@@ -1,4 +1,4 @@
-import { readFileSync } from 'node:fs';
+import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { parse } from 'yaml';
@@ -46,8 +46,12 @@ describe('pnpm-workspace.yaml minimumReleaseAgeExclude', () => {
     const workspace = parse(readFileSync(join(process.cwd(), 'pnpm-workspace.yaml'), 'utf8')) as {
       minimumReleaseAgeExclude?: string[];
     };
-    // behavioral-test-allow: same artifact reason as above.
-    const decisions = readFileSync(join(process.cwd(), 'DECISIONS.md'), 'utf8');
+    const archiveDir = join(process.cwd(), 'docs/decisions');
+    const decisions = readdirSync(archiveDir)
+      .filter((name) => /^\d{4}-\d{2}\.md$/.test(name))
+      // behavioral-test-allow: same artifact reason as above.
+      .map((name) => readFileSync(join(archiveDir, name), 'utf8'))
+      .join('\n');
     const today = new Date().toISOString().slice(0, 10);
     expect(exclusionProblems(workspace.minimumReleaseAgeExclude ?? [], decisions, today)).toEqual(
       [],

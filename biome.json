@@ -28,7 +28,7 @@
       "!.claude/skills/speckit-*",
       "!pnpm-lock.yaml",
       "!CLAUDE.md",
-      "!DECISIONS.md"
+      "!docs/decisions"
     ]
   },
   "formatter": {
@@ -81,9 +81,19 @@
                 "importNames": ["default"],
                 "message": "The default next/image export is a client component that ships its runtime to every route that renders it. Use components/OptimizedImage (getImageProps on the server)."
               }
-            }
+            },
+            "patterns": [
+              {
+                "group": ["../../**"],
+                "message": "Use the @/ alias for an import that climbs two or more levels: a moved file then keeps its importers."
+              }
+            ]
           }
-        }
+        },
+        "useThrowOnlyError": "error",
+        "noParameterAssign": "error",
+        "noEnum": "error",
+        "useDefaultParameterLast": "error"
       },
       "suspicious": {
         "noConsole": {
@@ -98,7 +108,8 @@
         "noLeakedRender": "error",
         "noLoopFunc": "error",
         "noDuplicateSelectors": "error",
-        "noIdenticalTestTitle": "error"
+        "noIdenticalTestTitle": "error",
+        "noNestedPromises": "error"
       },
       "complexity": {
         "noUselessFragments": "error",
@@ -116,7 +127,9 @@
         "useDomNodeTextContent": "error"
       },
       "nursery": {
-        "noTailwindRawColors": "error"
+        "noTailwindRawColors": "error",
+        "noFloatingPromises": "error",
+        "noMisusedPromises": "error"
       },
       "a11y": {
         "noSvgWithoutTitle": "off",
@@ -164,13 +177,28 @@
         "lib/**/*.mjs",
         "lib/**/*.mts",
         "lib/**/*.cts",
+        "features/*/server/**/*.ts",
+        "features/*/model/**/*.ts",
+        "features/*/wire/**/*.ts",
+        "features/ask/ui/conversation.client.ts",
+        "features/ask/ui/forget-request.client.ts",
+        "features/measured/ui/collect.client.ts",
+        "features/measured/ui/report.client.ts",
+        "evals/**/*.ts",
         "!lib/env.ts",
         "!lib/env-build.ts",
         "!lib/**/*.test.ts",
         "!lib/**/*.test.tsx",
         "!lib/**/*.test.mjs",
         "!lib/**/*.test.mts",
-        "!lib/**/*.test.cts"
+        "!lib/**/*.test.cts",
+        "!features/**/*.test.ts",
+        "!app/api/**/*.test.ts",
+        "!evals/**/*.test.ts",
+        "!evals/ask/runner.ts",
+        "!evals/ask/report.ts",
+        "!evals/ask/corpus.ts",
+        "!evals/ask/calibration-corpus.ts"
       ],
       "linter": {
         "rules": {
@@ -184,36 +212,24 @@
       "includes": [
         "lib/**/*.ts",
         "lib/**/*.tsx",
-        "!lib/rate-limit.ts",
+        "features/*/server/**/*.ts",
+        "features/*/model/**/*.ts",
+        "features/*/wire/**/*.ts",
+        "features/ask/ui/conversation.client.ts",
+        "features/ask/ui/forget-request.client.ts",
+        "features/measured/ui/collect.client.ts",
+        "features/measured/ui/report.client.ts",
+        "evals/**/*.ts",
+        "!lib/rate-limit/rate-limit.ts",
         "!lib/**/*.test.ts",
-        "!lib/**/*.test.tsx"
+        "!lib/**/*.test.tsx",
+        "!features/**/*.test.ts",
+        "!evals/**/*.test.ts",
+        "!evals/ask/runner.ts",
+        "!evals/ask/report.ts",
+        "!evals/ask/corpus.ts",
+        "!evals/ask/calibration-corpus.ts"
       ],
-      "linter": {
-        "rules": {
-          "style": {
-            "noRestrictedImports": {
-              "level": "error",
-              "options": {
-                "paths": {
-                  "next/image": {
-                    "importNames": ["default"],
-                    "message": "The default next/image export is a client component that ships its runtime to every route that renders it. Use components/OptimizedImage (getImageProps on the server)."
-                  }
-                },
-                "patterns": [
-                  {
-                    "group": ["@/app/**", "@/components/**"],
-                    "message": "lib imports neither app nor components: the dependency points from the UI to lib."
-                  }
-                ]
-              }
-            }
-          }
-        }
-      }
-    },
-    {
-      "includes": ["lib/rate-limit.ts"],
       "linter": {
         "rules": {
           "style": {
@@ -232,8 +248,42 @@
                     "message": "lib imports neither app nor components: the dependency points from the UI to lib."
                   },
                   {
-                    "group": ["@/lib/ask", "@/lib/ask/**", "@/lib/eval", "@/lib/eval/**"],
-                    "message": "lib/rate-limit.ts stays independent of the ask and eval modules that depend on it."
+                    "group": ["../../**"],
+                    "message": "Use the @/ alias for an import that climbs two or more levels: a moved file then keeps its importers."
+                  }
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "includes": ["lib/rate-limit/rate-limit.ts"],
+      "linter": {
+        "rules": {
+          "style": {
+            "noRestrictedImports": {
+              "level": "error",
+              "options": {
+                "paths": {
+                  "next/image": {
+                    "importNames": ["default"],
+                    "message": "The default next/image export is a client component that ships its runtime to every route that renders it. Use components/OptimizedImage (getImageProps on the server)."
+                  }
+                },
+                "patterns": [
+                  {
+                    "group": ["@/app/**", "@/components/**"],
+                    "message": "lib imports neither app nor components: the dependency points from the UI to lib."
+                  },
+                  {
+                    "group": ["@/features/ask", "@/features/ask/**", "@/evals", "@/evals/**"],
+                    "message": "lib/rate-limit/rate-limit.ts stays independent of the ask and eval modules that depend on it."
+                  },
+                  {
+                    "group": ["../../**"],
+                    "message": "Use the @/ alias for an import that climbs two or more levels: a moved file then keeps its importers."
                   }
                 ]
               }
@@ -260,6 +310,10 @@
                   {
                     "group": ["@/**", "!@/content/**"],
                     "message": "content imports only content and zod."
+                  },
+                  {
+                    "group": ["../../**"],
+                    "message": "Use the @/ alias for an import that climbs two or more levels: a moved file then keeps its importers."
                   }
                 ]
               }
@@ -273,7 +327,8 @@
         "design-system/**/*.ts",
         "design-system/**/*.tsx",
         "!design-system/**/*.test.ts",
-        "!design-system/**/*.test.tsx"
+        "!design-system/**/*.test.tsx",
+        "!design-system/**/*.e2e.ts"
       ],
       "linter": {
         "rules": {
@@ -291,12 +346,16 @@
                   {
                     "group": [
                       "@/**",
-                      "!@/lib/cn",
-                      "!@/lib/join-class-names",
+                      "!@/lib/class-names/cn",
+                      "!@/lib/class-names/join-class-names",
                       "!@/design-system",
                       "!@/design-system/**"
                     ],
-                    "message": "design-system imports only @/lib/cn and @/lib/join-class-names besides its own folder."
+                    "message": "design-system imports only @/lib/class-names/cn and @/lib/class-names/join-class-names besides its own folder."
+                  },
+                  {
+                    "group": ["../../**"],
+                    "message": "Use the @/ alias for an import that climbs two or more levels: a moved file then keeps its importers."
                   }
                 ]
               }
@@ -313,7 +372,57 @@
             "noComponentHookFactories": "off"
           },
           "style": {
-            "noNestedTernary": "off"
+            "noNestedTernary": "off",
+            "noRestrictedImports": {
+              "level": "error",
+              "options": {
+                "paths": {
+                  "next/image": {
+                    "importNames": ["default"],
+                    "message": "The default next/image export is a client component that ships its runtime to every route that renders it. Use components/OptimizedImage (getImageProps on the server)."
+                  },
+                  "@testing-library/react": {
+                    "importNames": ["fireEvent"],
+                    "message": "Use user-event to interact with the rendered control."
+                  },
+                  "@testing-library/dom": {
+                    "importNames": ["fireEvent"],
+                    "message": "Use user-event to interact with the rendered control."
+                  }
+                },
+                "patterns": [
+                  {
+                    "group": ["../../**"],
+                    "message": "Use the @/ alias for an import that climbs two or more levels: a moved file then keeps its importers."
+                  }
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "includes": [
+        "scripts/gates/contrast-check.ts",
+        "scripts/gates/stryker-canary.config.mjs",
+        "scripts/gates/stryker-changed.config.mjs",
+        "scripts/gates/stryker-shard.config.mjs"
+      ],
+      "linter": {
+        "rules": {
+          "style": {
+            "noRestrictedImports": {
+              "level": "error",
+              "options": {
+                "paths": {
+                  "next/image": {
+                    "importNames": ["default"],
+                    "message": "The default next/image export is a client component that ships its runtime to every route that renders it. Use components/OptimizedImage (getImageProps on the server)."
+                  }
+                }
+              }
+            }
           }
         }
       }

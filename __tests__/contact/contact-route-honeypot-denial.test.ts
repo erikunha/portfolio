@@ -1,21 +1,14 @@
 import { NextRequest } from 'next/server';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-const redisSetMock = vi.fn();
-const resendSendMock = vi.fn();
-const rateLimitMock = vi.fn(async () => ({ success: true }));
+const { redis, redisModule } = await vi.hoisted(async () => {
+  const { sharedFakeRedis, fakeRedisModule } = await import('@/tests/support/fake-redis');
+  return { redis: sharedFakeRedis, redisModule: fakeRedisModule() };
+});
 
-vi.mock('@/lib/redis', () => ({ getRedis: vi.fn(() => ({ set: redisSetMock })) }));
-vi.mock('@/lib/server/client-ip', () => ({ getClientIp: vi.fn(() => '127.0.0.1') }));
-vi.mock('@/lib/rate-limit', async () =>
-  (await import('@/__tests__/helpers/ask-route')).rateLimitModule({
-    getContactLimit: vi.fn(() => ({ limit: rateLimitMock })),
-  }),
-);
-vi.mock('@/lib/ip-hash', () => ({
-  hashIp: vi.fn(async () => 'hashed-ip-test'),
-}));
-vi.mock('@/lib/log', async () => (await import('@/__tests__/helpers/modules')).logModule());
+const resendSendMock = vi.fn();
+
+vi.mock('@/lib/redis/redis', () => redisModule);
 vi.mock('resend', async () => (await import('../helpers/modules')).resendModule(resendSendMock));
 
 const VALID_BODY = {
@@ -32,34 +25,39 @@ function makeRequest(body: Record<string, unknown>): NextRequest {
   });
 }
 
-beforeEach(() => {
+beforeEach(async () => {
   vi.stubEnv('RESEND_API_KEY', 'fake-key-for-tests');
-  vi.resetModules();
-  redisSetMock.mockReset();
+  redis.recover();
+  redis.clearCalls();
+  await redis.flushall();
   resendSendMock.mockReset();
-  rateLimitMock.mockReset();
-  rateLimitMock.mockResolvedValue({ success: true });
 });
 
 afterEach(() => {
   vi.unstubAllEnvs();
+  vi.useRealTimers();
 });
 
 describe('/api/contact honeypot', () => {
   it('processes the submission normally when field_company is empty', async () => {
-    redisSetMock.mockResolvedValueOnce('OK');
     resendSendMock.mockResolvedValueOnce({ error: null });
 
     const { POST } = await import('@/app/api/contact/route');
     const res = await POST(makeRequest({ ...VALID_BODY, field_company: '' }));
 
     expect(res.status).toBe(200);
-    expect(redisSetMock).toHaveBeenCalledOnce();
+    expect(redis.callsOf('set')).toHaveLength(1);
+    const { requestId } = (await res.json()) as { requestId: string };
+    const { getContactMessage } = await import('@/features/contact/server/outbox');
+    expect(await getContactMessage(requestId)).toEqual({
+      ...VALID_BODY,
+      receivedAt: expect.any(String),
+    });
     expect(resendSendMock).toHaveBeenCalledOnce();
   });
 
   it('also trips when field_company is whitespace-only (defensive)', async () => {
-    const { isHoneypotTripped } = await import('@/lib/contact/validation');
+    const { isHoneypotTripped } = await import('@/features/contact/model/validation');
     expect(isHoneypotTripped({ field_company: '   ' })).toBe(false);
     expect(isHoneypotTripped({ field_company: '\t\n' })).toBe(false);
     expect(isHoneypotTripped({ field_company: 'x' })).toBe(true);
@@ -71,12 +69,19 @@ describe('/api/contact honeypot', () => {
 
 describe('/api/contact: rate-limit denial path', () => {
   it('sets the X-Request-Id header matching the envelope requestId', async () => {
-    rateLimitMock.mockResolvedValueOnce({ success: false });
+    vi.setSystemTime(new Date('2026-01-01T00:05:00.000Z'));
     const { POST } = await import('@/app/api/contact/route');
+    for (let request = 0; request < 3; request += 1) {
+      const admitted = await POST(makeRequest({}));
+      expect(admitted.status).toBe(400);
+    }
     const res = await POST(makeRequest(VALID_BODY));
 
+    expect(res.status).toBe(429);
     const body = (await res.json()) as { requestId: string };
     expect(res.headers.get('x-request-id')).toBe(body.requestId);
     expect(body.requestId).toMatch(/^[0-9a-f-]{36}$/);
+    expect(resendSendMock).not.toHaveBeenCalled();
+    expect(redis.callsOf('set')).toHaveLength(0);
   });
 });

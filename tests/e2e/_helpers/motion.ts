@@ -1,5 +1,5 @@
 import type { BrowserContext, Page } from '@playwright/test';
-import { MOTION_CHOICE, MOTION_STORAGE_KEY } from '@/lib/motion-change';
+import { MOTION_CHOICE, MOTION_STORAGE_KEY } from '@/lib/motion/motion-change';
 
 export { MOTION_CHOICE, MOTION_STORAGE_KEY };
 

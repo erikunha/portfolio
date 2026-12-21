@@ -9,23 +9,30 @@ const TEST_DIRECTORIES: ReadonlySet<string> = new Set(['__tests__']);
 
 const AI_ENTRY_POINTS: readonly string[] = [
   'app/api/ask/route.ts',
-  'scripts/eval/ask-eval.ts',
-  'components/client/InteractiveShell/ask-request.ts',
-  'components/client/InteractiveShell/useAskStream.ts',
+  'evals/ask/runner.ts',
+  'features/ask/ui/InteractiveShell/ask-request.ts',
+  'features/ask/ui/InteractiveShell/useAskStream.client.ts',
 ];
 
 const AI_OWNED_DIRECTORIES: readonly string[] = [
   'app/api/ask/',
-  'lib/ask/',
+  'features/ask/',
   'lib/server/',
   'lib/agent/',
-  'lib/eval/',
+  'evals/ask/',
+];
+
+const AI_ROOT_DIRECTORIES: readonly string[] = [
+  'app/api/ask/',
+  'features/ask/server/',
+  'features/ask/wire/',
+  'lib/server/',
+  'lib/agent/',
+  'evals/ask/',
 ];
 
 export const AI_MANUAL_PATHS: readonly string[] = [
   ...AI_OWNED_DIRECTORIES,
-  'components/client/InteractiveShell/',
-  '__tests__/ask/',
   '.github/workflows/ai-eval.yml',
 ];
 
@@ -38,7 +45,7 @@ function sourceFilesUnder(directory: string): string[] {
 
 export const AI_ROOTS: readonly string[] = [
   ...AI_ENTRY_POINTS,
-  ...AI_OWNED_DIRECTORIES.flatMap(sourceFilesUnder),
+  ...AI_ROOT_DIRECTORIES.flatMap(sourceFilesUnder),
 ];
 
 const coveredByManualPath = (file: string): boolean =>
@@ -50,11 +57,12 @@ export const AI_PATHS: readonly string[] = [
 ];
 
 const CONTACT_REDIS_CONFIG = 'vitest.redis.config.ts';
-const CONTACT_REDIS_TEST_DIRECTORY = 'lib/';
+const CONTACT_REDIS_TEST_DIRECTORIES = ['lib/', 'features/'];
 const CONTACT_REDIS_TEST = /\.redis\.test\.ts$/;
 
 export const CONTACT_MANUAL_PATHS: readonly string[] = [
-  'lib/contact/',
+  'features/contact/server/',
+  'features/contact/model/',
   'app/api/contact/',
   'app/api/contact-retry/',
   'tests/redis/',
@@ -68,9 +76,11 @@ export const CONTACT_MANUAL_PATHS: readonly string[] = [
 
 export const CONTACT_ROOTS: readonly string[] = [
   CONTACT_REDIS_CONFIG,
-  ...listFiles(join(REPOSITORY_ROOT, CONTACT_REDIS_TEST_DIRECTORY), {
-    include: CONTACT_REDIS_TEST,
-  }).map((file) => `${CONTACT_REDIS_TEST_DIRECTORY}${file}`),
+  ...CONTACT_REDIS_TEST_DIRECTORIES.flatMap((directory) =>
+    listFiles(join(REPOSITORY_ROOT, directory), { include: CONTACT_REDIS_TEST }).map(
+      (file) => `${directory}${file}`,
+    ),
+  ),
 ];
 
 const coveredByContactManualPath = (file: string): boolean =>
@@ -86,8 +96,10 @@ export const CONTACT_PATHS: readonly string[] = [
 export const APP_PATHS: readonly string[] = [
   'app/',
   'components/',
+  'features/',
   'design-system/',
   'lib/',
+  'evals/',
   'content/',
   'public/',
   'next.config.ts',
@@ -107,7 +119,9 @@ export const APP_PATHS: readonly string[] = [
   'patches/',
   'playwright.config.ts',
   'instrumentation.ts',
+  'instrumentation.test.ts',
   'mdx-components.tsx',
+  'mdx-components.test.tsx',
   'vercel.json',
   'postcss.config.mjs',
   'tsconfig.json',
@@ -122,6 +136,7 @@ export const APP_PATHS: readonly string[] = [
 export const UI_PATHS: readonly string[] = [
   'app/',
   'components/',
+  'features/',
   'design-system/',
   'lib/',
   'content/',
@@ -129,6 +144,7 @@ export const UI_PATHS: readonly string[] = [
   'next.config.ts',
   'playwright.config.ts',
   'mdx-components.tsx',
+  'mdx-components.test.tsx',
   'vercel.json',
   'postcss.config.mjs',
   'tsconfig.json',
@@ -141,7 +157,7 @@ export const UI_PATHS: readonly string[] = [
   'tests/visual/',
   'tests/e2e/',
   'pnpm-lock.yaml',
-  ':(exclude)lib/eval/**',
+  ':(exclude)evals/**',
   ':(exclude)lib/env.test.ts',
 ];
 
@@ -178,6 +194,7 @@ export const IGNORED_PATHS: readonly string[] = [
   'scripts/ci/free-port.ts',
   'scripts/e2e/',
   'scripts/fonts/',
+  'scripts/baseline/',
   'scripts/vitals-report.ts',
   'scripts/gates/check-client-naming.ts',
   'scripts/gates/check-component-docs-coverage.ts',
@@ -189,7 +206,10 @@ export const IGNORED_PATHS: readonly string[] = [
   'scripts/gates/check-doc-scripts.ts',
   'scripts/gates/check-gitleaks-fixture.ts',
   'scripts/gates/check-harness-size.ts',
+  'scripts/gates/check-mutation-changed.ts',
   'scripts/gates/check-mutation-kills.ts',
+  'scripts/gates/check-mutation-weekly.ts',
+  'scripts/gates/mutation-shard.ts',
   'scripts/gates/check-no-dashes.ts',
   'scripts/gates/check-section-order.ts',
   'scripts/gates/check-shell-dom-writes.ts',
@@ -203,6 +223,7 @@ export const IGNORED_PATHS: readonly string[] = [
   'scripts/ci/detect-changes.ts',
   'scripts/ci/doctor.ts',
   'scripts/codegen/changelog-merge.ts',
+  'scripts/codegen/decisions-archive.ts',
   'scripts/codegen/decisions-index.ts',
   'scripts/codegen/discovery-copy.ts',
   'scripts/codegen/feature-map.ts',
@@ -212,6 +233,14 @@ export const IGNORED_PATHS: readonly string[] = [
   'scripts/codegen/generate-og-image.ts',
   'scripts/gates/gitleaks-staged.ts',
   'scripts/gates/harness-size.json',
+  'scripts/boundaries/',
+  'scripts/gates/biome-counts.ts',
+  'scripts/gates/check-comments.ts',
+  'scripts/gates/check-ratchet.ts',
+  'scripts/gates/manifest.ts',
+  'scripts/gates/ratchet.json',
+  'scripts/gates/ratchet.ts',
+  'scripts/gates/unit-suite-counts.ts',
   'scripts/ci/high-risk-paths.ts',
   'scripts/ci/indexnow-ping.ts',
   'scripts/ci/verify.ts',
@@ -222,6 +251,8 @@ export const IGNORED_PATHS: readonly string[] = [
   'scripts/gates/run-semgrep.ts',
   'scripts/gates/stryker-canary.config.d.mts',
   'scripts/gates/stryker-canary.config.mjs',
+  'scripts/gates/stryker-changed.config.mjs',
+  'scripts/gates/stryker-shard.config.mjs',
   'scripts/codegen/sync-changelog.ts',
   'scripts/eval/empty-module.ts',
   'scripts/eval/tsconfig.eval.json',

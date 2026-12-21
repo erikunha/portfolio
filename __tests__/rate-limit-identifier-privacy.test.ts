@@ -1,7 +1,8 @@
 // @vitest-environment node
 
 import { NextRequest } from 'next/server';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { type LogSpy, spyOnLog } from '@/tests/support/log';
 
 const ADMITTING_PREFIXES = vi.hoisted(() => ({ 'rl:errlog': true, 'rl:errlog:ipday': true }));
 const SHARED_DAILY_PREFIX = 'rl:errlog:day';
@@ -64,8 +65,12 @@ vi.mock('next/server', async (importOriginal) => ({
   ...(await importOriginal<typeof import('next/server')>()),
   connection: vi.fn(async () => undefined),
 }));
-vi.mock('ai', () => ({ streamText: vi.fn() }));
-vi.mock('@/lib/log', async () => (await import('./helpers/modules')).logModule());
+vi.mock('@/features/ask/server/model', async () => {
+  const { finishWith, streamingModel, textChunks } = await import(
+    '@/features/ask/testing/ask-model'
+  );
+  return { ASK_MODEL: streamingModel([...textChunks('ok'), finishWith('stop')]) };
+});
 
 const RAW_IPV4 = '203.0.113.7';
 const OTHER_IPV4 = '198.51.100.24';
@@ -207,13 +212,19 @@ async function identifiersFor(route: string, ip: string): Promise<string[]> {
 }
 
 describe('every client rate limiter is keyed by the salted hash, never the raw address', () => {
+  let logs: LogSpy;
+
   beforeEach(() => {
-    vi.resetModules();
+    logs = spyOnLog();
     vi.stubEnv('UPSTASH_REDIS_REST_URL', 'https://fake.upstash.example');
     vi.stubEnv('UPSTASH_REDIS_REST_TOKEN', 'fake-token');
     vi.stubEnv('DEPLOY_SALT', 'privacy-test-salt');
     recorded.limiterCalls.length = 0;
     recorded.redisArgs.length = 0;
+  });
+
+  afterEach(() => {
+    logs.restore();
   });
 
   it.each(ROUTE_NAMES.flatMap((route) => [RAW_IPV4, RAW_IPV6].map((ip) => [route, ip] as const)))(
@@ -266,7 +277,7 @@ describe('every client rate limiter is keyed by the salted hash, never the raw a
   });
 
   it('derives a hashed identifier, and the limiter type refuses a raw address', async () => {
-    const { getContactLimit } = await import('@/lib/rate-limit');
+    const { getContactLimit } = await import('@/lib/rate-limit/rate-limit');
     const { clientRateLimitKey } = await import('@/lib/server/rate-limit-key');
     const limiter = getContactLimit();
     const refused = () =>

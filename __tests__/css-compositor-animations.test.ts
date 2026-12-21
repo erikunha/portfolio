@@ -1,8 +1,6 @@
-import { readdirSync, readFileSync } from 'node:fs';
-import path from 'node:path';
 import { describe, expect, it } from 'vitest';
+import { readStylesheets } from './helpers/stylesheets';
 
-const CSS_DIR = path.resolve(__dirname, '../app/css');
 const COMPOSITOR_PROPERTIES = new Set([
   'opacity',
   'transform',
@@ -19,9 +17,7 @@ const MAIN_THREAD_KEYFRAMES: Record<string, readonly string[]> = {
 
 function keyframesByName(): Map<string, Set<string>> {
   const found = new Map<string, Set<string>>();
-  for (const file of readdirSync(CSS_DIR).filter((name) => name.endsWith('.css'))) {
-    // behavioral-test-allow: reads the shipped stylesheet source; jsdom cannot run the compositor
-    const css = readFileSync(path.join(CSS_DIR, file), 'utf-8');
+  for (const { source: css } of readStylesheets()) {
     for (const match of css.matchAll(/@keyframes\s+([\w-]+)\s*\{/g)) {
       let depth = 1;
       let cursor = (match.index ?? 0) + match[0].length;

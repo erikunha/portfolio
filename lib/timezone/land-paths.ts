@@ -1,5 +1,5 @@
 import type { WorldMap } from '@/content/schemas';
-import { HOURS_PER_DAY } from '../time';
+import { HOURS_PER_DAY } from '../time/time';
 import { DEGREES_PER_HOUR } from './zones';
 
 export const DOT_PX = 4;

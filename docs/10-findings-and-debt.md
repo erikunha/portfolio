@@ -4,7 +4,7 @@
 
 ## The ask route has a separate request pipeline
 
-`/api/ask` runs its own pipeline (`lib/ask/preflight.ts`, then `lib/ask/stream.ts`) so it can return a plain-text stream.
+`/api/ask` runs its own pipeline (`features/ask/server/preflight.ts`, then `features/ask/server/stream.ts`) so it can return a plain-text stream.
 It reuses the cross-site check, the bounded body reader and the hashed client key.
 It calls the rate limiter, parses and validates by itself, and answers pre-stream failures as `{ error: string }` instead of the `{ ok, requestId, error }` envelope.
 `defineHandler` runs the same stages for contact and log operations.
@@ -19,7 +19,7 @@ Every other value answers 503 before any limiter runs.
 `false`, `0`, `off`, `no` and `disabled` do so silently.
 Any other value (`yes`, `1`, `on`, `enabled`, a misspelling) also logs one `ask kill switch value not recognized, refusing` warning per refused request.
 A deployment that sets `ASK_ENABLED=yes` is therefore off until the value is changed to `true`.
-`lib/ask/preflight.test.ts` and `__tests__/ask/ask-killswitch-behavioral.test.ts` hold the on value, the unset case and the unknown values.
+`features/ask/server/preflight.test.ts` and `app/api/ask/killswitch-behavioral.test.ts` hold the on value, the unset case and the unknown values.
 
 ## Clients without an address share one rate-limit bucket on purpose
 
@@ -35,7 +35,7 @@ A bucket per request would let a caller who leaves out or garbles the headers sk
 A bucket derived from another header (the user agent, say) is as easy to rotate.
 The shared bucket fails closed.
 The cost is that one noisy caller in those contexts throttles the others.
-`__tests__/client-ip-bucket.test.ts` holds that missing, garbled and literal `unknown` values give one hashed identifier, apart from every real client.
+`lib/server/client-ip.bucket.test.ts` holds that missing, garbled and literal `unknown` values give one hashed identifier, apart from every real client.
 
 ## The Content Security Policy allows inline scripts and styles
 
@@ -63,8 +63,8 @@ A partial score failure still returns 500 and leaves the timestamp fresh.
 The response turns stale once the failed strategy's record expires, 25 hours after its last good fetch.
 Failure of both strategies leaves the timestamp unchanged.
 
-The route reads the score keys by their literal names, `lh:scores:<strategy>`, because `lib/lighthouse-scores.ts` does not export them.
-`__tests__/status-route.test.ts` runs the real writer against the route so a renamed key fails there.
+The route reads the score keys by their literal names, `lh:scores:<strategy>`, because `features/measured/server/lighthouse-scores.ts` does not export them.
+`app/api/status/route.test.ts` runs the real writer against the route so a renamed key fails there.
 The last-good copies (`lh:scores:last-good:<strategy>`) are not counted, because they outlive the window by design.
 
 ## The mixer ships both variants to every visitor
@@ -72,12 +72,12 @@ The last-good copies (`lh:scores:last-good:<strategy>`) are not counted, because
 The home is static, so the mixer cannot be picked per request: both variants are in the HTML and CSS shows the phone mix under `(pointer: coarse)` below 48rem.
 The hidden variant still costs HTML bytes, and the desktop islands hydrate on a phone that never shows them.
 A touch tablet or a phone in landscape at 768px or wider gets the desktop table.
-`tests/e2e/mixer-mobile.spec.ts` holds the selection per viewport and `tests/e2e/module-estimate-drift.spec.ts` holds the `#sec-guitar` estimate for both pointers at every width.
+`tests/e2e/layout/mixer-mobile.spec.ts` holds the selection per viewport and `tests/e2e/layout/module-estimate-drift.spec.ts` holds the `#sec-guitar` estimate for both pointers at every width.
 
 ## The Measured blocks can be a day old
 
 `AiMetricsData` and `PerfData` are read while the page renders and kept for a day after a good read.
-A new ask eval appears when the `revalidate-home` job of `ask-eval.yml` calls `POST /api/measured-revalidate` after it publishes on `main`, or at the next revalidation if that call fails (`scripts/eval/ask-eval.ts` itself writes Redis and calls nothing); the PSI cron marks its tag stale, served at once while it refreshes.
+A new ask eval appears when the `revalidate-home` job of `ask-eval.yml` calls `POST /api/measured-revalidate` after it publishes on `main`, or at the next revalidation if that call fails (`evals/ask/runner.ts` itself writes Redis and calls nothing); the PSI cron marks its tag stale, served at once while it refreshes.
 The ask stale label and the Lighthouse stale age are computed when the page renders, so they can lag by up to a day.
 The ask error box has no retry link.
 The minutes cache life retries a failed read.
@@ -86,20 +86,20 @@ The minutes cache life retries a failed read.
 
 Git hooks and CI run deterministic checks on every change. `claude-review.yml` runs only on a `/claude-review` comment from an owner, member or collaborator, and it is never a merge requirement. Nothing in CI reads the review threads. Plan review and API review are conventions in `AGENTS.md`.
 
-Two quality signals run outside the merge path:
+The mutation and AI evaluation workflows run on different schedules.
 
-- Stryker mutation testing runs weekly in `mutation.yml` and goes red below the `thresholds.break` floor. Per pull request, a dry run of Stryker's initial test run (`pnpm check:mutation-dry-run`) proves the suite passes under Stryker, and a canary checks that an assertion still kills a mutant of its target file. A Timeout does not count there, while the weekly score counts Killed and Timeout.
+- Pull requests that change files outside Markdown and `docs/` run Stryker's initial test suite and score the selected changed sources. A manual `changed` run uses `origin/main` as its base. Weekly and manual `full` runs mutate the configured sources in 16 shards, and a guard fails the run that ends without a merged score or under `thresholds.break`. The separate CI canary requires a test assertion to kill a mutant in its target file. The Stryker score counts both kills and timeouts.
 - The paid eval lives in `ai-eval.yml`, not `ci.yml`. See [06](./06-ai-development.md#evaluation-tools). The weekly `ask-eval.yml` workflow runs the eval on `main`.
 
 ## Performance and visual coverage differs by surface
 
 The per-route JS checker evaluates every route in the build's route manifest.
 Both Lighthouse configurations collect the home page, `/pt`, `/cv`, `/summary`, `/links`, `/links/en` and every design-system page.
-Both disable the INP assertion; the only INP guard is the shell keystroke check in `tests/e2e/cross-cutting.spec.ts`.
+Both disable the INP assertion, because navigation-mode Lighthouse cannot interact; INP is held by the lab guard `tests/inp/inp.spec.ts` (doc 08), which covers the shell input, MOTION toggle, section menu, contact fields and mixer knob on the home page only.
 
 The home and design-system performance gates therefore do not establish latency or visual performance on every route.
 Use the functional tests and route-specific measurements for those claims.
 Screenshot baselines exist for the home sections and for `/cv`, `/summary`, `/links/en` and the `/pt` hero in `tests/visual/visual.spec.ts` (darwin and linux).
-The design-system component screenshots in `tests/e2e/design-system-components.spec.ts` are darwin-only and CI ignores them, so no CI job compares them.
+The design-system component screenshots in `tests/e2e/layout/design-system-components.spec.ts` have darwin and linux baselines, and the `e2e-visual-chromium` job compares the linux ones.
 
 For component boundaries, read [04-components-and-state.md](./04-components-and-state.md). For active checks and commands, read [07-workflows.md](./07-workflows.md).

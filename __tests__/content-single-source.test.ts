@@ -37,7 +37,7 @@ import { shellUi } from '@/content/shell-ui';
 import { SITE_LOCALE, type SiteLocale } from '@/content/site-locale';
 import { social } from '@/content/social';
 import { EMAIL_ADDRESS, WHATSAPP_URL } from '@/content/social-urls';
-import { SYSTEM_TEXT } from '@/lib/ask/system-prompt';
+import { SYSTEM_TEXT } from '@/features/ask/server/system-prompt';
 import { HIRING_PROFILE } from '@/lib/hiring-profile';
 
 vi.mock('next/font/local', () => ({
@@ -196,12 +196,12 @@ describe('one source per fact', () => {
   });
 
   it('retypes the contact email in no module but content/social-urls.ts', () => {
-    const roots = ['content', 'lib', 'app/api'];
+    const roots = ['content', 'features', 'lib', 'app/api'];
     const offenders: string[] = [];
     for (const root of roots) {
       const dir = path.join(REPO_ROOT, root);
       for (const entry of readdirSync(dir, { recursive: true }).map(String)) {
-        if (!/\.(ts|tsx)$/.test(entry) || /\.(test|spec)\./.test(entry)) continue;
+        if (!/\.(ts|tsx)$/.test(entry) || /\.(test|spec|e2e)\./.test(entry)) continue;
         const relative = path.posix.join(root, entry);
         if (relative === 'content/social-urls.ts') continue;
         // behavioral-test-allow: the property is that no module spells the address itself, and

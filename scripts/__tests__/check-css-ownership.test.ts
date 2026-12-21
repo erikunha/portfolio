@@ -9,21 +9,35 @@ const CSS_DIR = 'app/css';
 const OWNER = `${CSS_DIR}/components-hero.css`;
 const OTHER = `${CSS_DIR}/animations.css`;
 
+const NESTED = 'features/x/ui/deep/x.css';
+const NESTED_OWNER = 'features/home/hero/ui/hero.css';
+
 const SCRIPT = path.resolve('scripts/gates/check-css-ownership.ts');
+const LIB_FILES = ['css-files.ts', 'walk.ts'];
 const NODE_MODULES = path.resolve('node_modules');
 const roots: string[] = [];
 
-function run(files: Record<string, string>) {
+function run(files: Record<string, string>, globals?: string) {
   const root = mkdtempSync(path.join(tmpdir(), 'css-ownership-'));
   roots.push(root);
   mkdirSync(path.join(root, 'scripts/gates'), { recursive: true });
   symlinkSync(NODE_MODULES, path.join(root, 'node_modules'));
   const copy = path.join(root, 'scripts/gates/check-css-ownership.ts');
   copyFileSync(SCRIPT, copy);
-  mkdirSync(path.join(root, CSS_DIR), { recursive: true });
-  for (const [rel, source] of Object.entries(files)) {
-    writeFileSync(path.join(root, rel), source);
+  mkdirSync(path.join(root, 'scripts/lib'), { recursive: true });
+  for (const lib of LIB_FILES) {
+    copyFileSync(path.resolve('scripts/lib', lib), path.join(root, 'scripts/lib', lib));
   }
+  mkdirSync(path.join(root, CSS_DIR), { recursive: true });
+  const imports: string[] = [];
+  for (const [rel, source] of Object.entries(files)) {
+    mkdirSync(path.dirname(path.join(root, rel)), { recursive: true });
+    writeFileSync(path.join(root, rel), source);
+    const specifier = path.relative(path.join(root, 'app'), path.join(root, rel));
+    imports.push(`@import "${specifier.startsWith('.') ? specifier : `./${specifier}`}";`);
+  }
+  writeFileSync(path.join(root, 'app/globals.css'), globals ?? `${imports.join('\n')}\n`);
+  writeFileSync(path.join(root, CSS_DIR, 'home.css'), '');
   return spawnSync('node', [copy], { encoding: 'utf-8' });
 }
 
@@ -63,6 +77,41 @@ describe('check-css-ownership', { timeout: SUBPROCESS_TEST_TIMEOUT_MS }, () => {
   it('ignores a hero selector inside a comment', () => {
     const result = run({ [OTHER]: '/* .hero-x { color: red; } */\n.a { color: red; }\n' });
     expect(result.status).toBe(0);
+  });
+
+  it('fails a hero rule in a stylesheet outside app/css and names its path', () => {
+    const result = run({ [NESTED]: '.hero-x { color: red; }\n' });
+    expect(result.status).toBe(1);
+    expect(result.stderr).toContain(`${NESTED}: .hero-x`);
+  });
+
+  it('passes a hero rule in a hero sheet that lives outside app/css', () => {
+    const result = run({
+      [NESTED_OWNER]: '.hero-boot { color: red; }\n',
+      [NESTED]: '.footer { color: red; }\n',
+    });
+    expect(result.status).toBe(0);
+  });
+
+  it('fails when hero rules are split across two hero sheets', () => {
+    const result = run({
+      [OWNER]: '.hero-boot { color: red; }\n',
+      [NESTED_OWNER]: '.hero-title { color: red; }\n',
+    });
+    expect(result.status).toBe(1);
+    expect(result.stderr).toContain('.hero-title');
+  });
+
+  it('fails a hero rule that only an @import chain reaches', () => {
+    const result = run(
+      {
+        [OTHER]: '@import "../../features/x/ui/chained.css";\n',
+        'features/x/ui/chained.css': '.hero-y { color: red; }\n',
+      },
+      '@import "./css/animations.css";\n',
+    );
+    expect(result.status).toBe(1);
+    expect(result.stderr).toContain('features/x/ui/chained.css: .hero-y');
   });
 
   it('ignores a hero name in a declaration value', () => {

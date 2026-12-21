@@ -1,15 +1,14 @@
 // @vitest-environment node
 
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { stalledUntilAborted } from '../../tests/mocks/stalled-resend-send';
+import { stalledUntilAborted } from '@/tests/mocks/stalled-resend-send';
 
+import type { LogSpy } from '@/tests/support/log';
+
+let logs: LogSpy;
 const sendMock = vi.fn();
 
 vi.mock('resend', async () => (await import('../helpers/modules')).resendModule(sendMock));
-
-vi.mock('@/lib/env', () => ({ env: { RESEND_API_KEY: 're_test_key' } }));
-
-vi.mock('@/lib/log', async () => (await import('@/__tests__/helpers/modules')).logModule());
 
 const CONTACT_TIMEOUT_MS = 10_000;
 
@@ -24,20 +23,23 @@ const MESSAGE = {
 describe('sendContactMessage timeout', () => {
   let controller: AbortController;
 
-  beforeEach(() => {
-    vi.resetModules();
+  beforeEach(async () => {
+    vi.stubEnv('RESEND_API_KEY', 're_test_key');
+    logs = (await import('@/tests/support/log')).spyOnLog();
     sendMock.mockReset();
     controller = new AbortController();
     vi.spyOn(AbortSignal, 'timeout').mockReturnValue(controller.signal);
   });
 
   afterEach(() => {
+    logs.restore();
+    vi.unstubAllEnvs();
     vi.restoreAllMocks();
   });
 
   it('cancels the in-flight request through an abort signal and reports failure', async () => {
     sendMock.mockImplementation(stalledUntilAborted);
-    const { sendContactMessage } = await import('@/lib/contact/delivery');
+    const { sendContactMessage } = await import('@/features/contact/server/delivery');
 
     const pending = sendContactMessage('msg-1', MESSAGE, 'req-1');
     controller.abort(new DOMException('timed out', 'TimeoutError'));

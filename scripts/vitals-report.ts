@@ -1,10 +1,10 @@
 #!/usr/bin/env tsx
 
-import { getRedis, hasRedisCredentials } from '@/lib/redis';
-import { formatVitals, summarizeVitals } from '@/lib/vitals/aggregate';
-import { formatDayCounts, readDayCounts } from '@/lib/vitals/day-counts';
-import { parseReportArgs } from '@/lib/vitals/report-args';
-import { vitalsKey, weekCapWarning } from '@/lib/vitals/store';
+import { vitalsKey, weekCapWarning } from '@/features/measured/server/store';
+import { formatVitals, summarizeVitals } from '@/features/measured/wire/aggregate';
+import { formatDayCounts, readDayCounts } from '@/features/measured/wire/day-counts';
+import { parseReportArgs } from '@/features/measured/wire/report-args';
+import { getRedis, hasRedisCredentials } from '@/lib/redis/redis';
 
 const EXIT_BAD_ARGUMENTS = 2;
 const EXIT_NO_CREDENTIALS = 3;
