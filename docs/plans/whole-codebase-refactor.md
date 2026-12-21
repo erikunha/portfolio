@@ -68,7 +68,7 @@ Resolve outstanding work in order. Keep each repair independently reversible. Pr
 | Q0 | Implemented, CI maintainer | Run `scripts/__tests__/ci-full-run.test.ts` under coverage. The child can time out before it writes a PID file. | The parent observes one live child without waiting for a file. The stage reports a timeout and the same PID exits. The production deadline stays unchanged. |
 | Q1 | Implemented, browser test maintainer | Run `tests/e2e/contracts/streamed-settle.spec.ts` with the M9 browser checks. Run the [Linux checks](../07-workflows.md) on both WebKit component profiles. Check each site map width independently. The footer counter must observe the hero before scrolling at desktop scale, even from the mobile project. Release the early swaps, then register the last swap. | Navigation waits for the last swap. If it never runs, the test confirms that the early heading is visible and the stream assertion reports one pending boundary. |
 | Q2 | Implemented, runtime maintainer | Run `tests/e2e/journeys/offline-chunk-recovery.spec.ts` and the chunk recovery tests in `lib/errors/`. Fail the contact script offline, then reconnect. | The loaded document survives and the reload timestamp is untouched. The same error object remains ineligible after reconnection. A fresh failure can reload once per ten minutes. Verify storage and reload calls in Vitest and the visible page in all four browser profiles. |
-| M7 | In progress, test maintainer | Recheck the remaining module resets with shuffled tests before PZ. Recheck P1 through P5 before closing M7. | Meet every M7 criterion before starting M8. |
+| M7 | In progress, test maintainer | Run the Linux browser matrix after checking the shell placeholder in both locales. | Meet every M7 criterion before starting M8. |
 
 For each repair, reproduce the failure on the integration tip and keep the failing case as a regression test. Run the M9 repetitions for changed browser specs. Revert the individual commit to roll back a repair. After M7, follow the milestone map in numerical order and check dependencies before starting each row. The owner decides on paid runs and publication.
 
@@ -160,9 +160,9 @@ Outcome: tests fail for useful reasons and survive refactors. This comes before 
 
 - [x] Mocks of owned modules are at most 300 calls, files that mock `ai` at most 5, hand-rolled fakes 0.
 - [x] Files importing `fireEvent` are the IME files only.
-- [ ] Structure-coupled queries are only where no accessible query exists, and the count is committed.
+- [x] Structure-coupled queries are only where no accessible query exists, and the count is committed.
 - [x] Vitest unit tests outside the repository policy suites have zero real waits.
-- [ ] Test titles are the same set where files were split. One seeded break per component folder fails a migrated test.
+- [x] Test titles are the same set where files were split. One seeded break per component folder fails a migrated test.
 - [x] Mutation scores for the four changed modules meet the 80% floor and their respective pre-change scores.
 - [ ] Quality bar and no-behaviour-change checklist pass.
 
@@ -207,6 +207,7 @@ Outcome: the same properties with less runner time and no known flake.
 - [ ] Each rewritten geometry assertion is shown failing once.
 - [ ] The five flaky and local-only tests are each reproduced, explained and fixed, or their cause is recorded.
 - [ ] Open `/#sec-contact` at each browser profile’s own viewport. Submit the empty form after hydration and verify that the error summary contains three links and has no outline. Reserve explicit widths for layout checks.
+- [ ] Measure the shell placeholder after streamed content and fonts settle. Confirm that the text is in the viewport and changes during sampling in both locales.
 - [ ] Every touched spec passes 20 repeats on Chromium and Linux WebKit. Confirm the full browser matrix at M17.
 
 ## M10. CSS and design system

@@ -68,7 +68,10 @@ describe('ContactResult', () => {
 
   it('renders no request id line in the queued state', async () => {
     const container = await show({ status: CONTACT_STATUS.QUEUED });
-    expect(container.querySelector('[data-testid="contact-queued-ref"]')).toBeNull();
+    const { title, message, fasterLabel, linkLabel, linkGlyph } = copy.queued;
+    expect(within(container).getByRole('status').textContent).toBe(
+      `${title}${message}${fasterLabel} ${linkLabel} ${linkGlyph}${copy.dismiss.label}`,
+    );
     expect(within(container).queryByRole('code')).not.toBeInTheDocument();
   });
 

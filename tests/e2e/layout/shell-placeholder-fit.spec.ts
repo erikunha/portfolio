@@ -1,7 +1,8 @@
 import { SITE_LOCALE, type SiteLocale } from '@/content/site-locale';
 import { CORE_COMPACT_WIDTHS, WIDTH } from '@/tests/e2e/_helpers/geometry';
 import { freezeMotion } from '@/tests/e2e/_helpers/motion';
-import { openShell } from '@/tests/e2e/_helpers/shell';
+import { SHELL_SELECTOR } from '@/tests/e2e/_helpers/shell';
+import { gotoSettled } from '@/tests/e2e/_helpers/streamed';
 import { expect, type Locator, type Page, test } from '@/tests/e2e/_helpers/test';
 
 const VIEWPORT_HEIGHT = 844;
@@ -14,6 +15,16 @@ const LOOP_DURATION_MS = 24_000;
 const FIRST_TICK_MS = 1000;
 
 type Clip = { clipped: boolean; text: string };
+
+async function openPlaceholder(page: Page, path: string) {
+  await gotoSettled(page, path);
+  await page.locator(SHELL_SELECTOR.form).scrollIntoViewIfNeeded();
+  await page.locator(PLACEHOLDER).scrollIntoViewIfNeeded();
+  const text = page.locator(PLACEHOLDER_TEXT);
+  await expect(text).toHaveText(/\S/);
+  await expect(text).toBeInViewport();
+  return text;
+}
 
 function readClip(text: Locator): Promise<Clip> {
   return text.evaluate((node) => {
@@ -50,8 +61,7 @@ for (const width of CORE_COMPACT_WIDTHS) {
 
       test('the resting placeholder is shown whole', async ({ page }) => {
         await freezeMotion(page);
-        await openShell(page, PATHS[locale]);
-        const text = page.locator(PLACEHOLDER_TEXT);
+        const text = await openPlaceholder(page, PATHS[locale]);
         await expect(text).toBeVisible();
         const clip = await readClip(text);
         expect(clip.clipped, `"${clip.text}" is cut by the input edge`).toBe(false);
@@ -59,7 +69,7 @@ for (const width of CORE_COMPACT_WIDTHS) {
 
       test('every phrase the typing loop shows fits the input', async ({ page }) => {
         await page.clock.install();
-        await openShell(page, PATHS[locale]);
+        await openPlaceholder(page, PATHS[locale]);
         await page.clock.pauseAt(Date.now() + FIRST_TICK_MS);
         const samples = await sampleLoop(page);
         const cut = [...new Set(samples.filter((sample) => sample.clipped).map((s) => s.text))];

@@ -155,13 +155,13 @@
     "unit/class-assertion-lines": 0
   },
   "features/contact/ui/ContactForm": {
-    "unit/query-lines": 30,
-    "unit/test-id-lines": 10,
+    "unit/query-lines": 24,
+    "unit/test-id-lines": 8,
     "unit/class-assertion-lines": 0
   },
   "features/contact/ui/ContactSection": {
-    "unit/query-lines": 27,
-    "unit/test-id-lines": 7,
+    "unit/query-lines": 13,
+    "unit/test-id-lines": 5,
     "unit/class-assertion-lines": 0
   },
   "features/contact/ui/ContactTimezone": {

@@ -41,8 +41,9 @@ describe('ContactReceipt', () => {
     const container = await open();
     expect(within(container).queryAllByRole('button')).toHaveLength(0);
     expect(within(container).queryAllByRole('link')).toHaveLength(0);
-    expect(container.querySelector('.ref-chip')).toBeNull();
-    expect(container.querySelector('[data-testid="contact-forget-status"]')).toBeNull();
-    expect(container.querySelector('.contact-receipt-actions')).toBeNull();
+    const time = within(container).getByRole('time');
+    expect(container.textContent).toBe(`${text.atLabel}${time.textContent}`);
+    expect(within(container).queryByRole('status')).not.toBeInTheDocument();
+    expect(within(container).queryByRole('code')).not.toBeInTheDocument();
   });
 });

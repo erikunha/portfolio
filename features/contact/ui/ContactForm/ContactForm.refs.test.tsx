@@ -124,9 +124,9 @@ describe('contact request refs', () => {
       expect(listRefs()).toEqual([REF]);
       const receipt = within(container).getByTestId('contact-receipt');
       expect(receipt.textContent).not.toContain(REF);
-      expect(receipt.querySelector('.ref-chip')).toBeNull();
+      expect(within(receipt).queryByRole('code')).not.toBeInTheDocument();
       expect(within(receipt).queryAllByRole('button')).toHaveLength(0);
-      expect(receipt.querySelector('a[href^="mailto:"]')).toBeNull();
+      expect(within(receipt).queryAllByRole('link')).toHaveLength(0);
     });
 
     it('records the ref of a queued message', async () => {

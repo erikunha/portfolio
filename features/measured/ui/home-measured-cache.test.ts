@@ -1,6 +1,6 @@
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { SITE_LOCALE, type SiteLocale } from '@/content/site-locale';
-import { fakeRedisModule } from '@/tests/support/fake-redis';
+import { fakeRedisModule, sharedFakeRedis as redis } from '@/tests/support/fake-redis';
 
 const TEST_CRON_SECRET = 'x'.repeat(24);
 const DAILY = 'days';
@@ -50,6 +50,11 @@ const FRESH_SCORES = {
   seo: 100,
   fetchedAt: '2026-12-10T03:00:00.000Z',
 };
+
+beforeEach(async () => {
+  redis.recover();
+  await redis.flushall();
+});
 
 afterEach(() => {
   for (const mock of Object.values(mocks)) mock.mockReset();

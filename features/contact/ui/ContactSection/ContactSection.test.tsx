@@ -60,25 +60,31 @@ describe('ContactSection', () => {
 describe('ContactSection timezone panel first paint', () => {
   const { facts } = contactCopy[SITE_LOCALE.en].timezone;
 
-  const factValue = (host: HTMLElement, label: string) =>
-    [...host.querySelectorAll('.contact-fact')]
-      .find((row) => row.querySelector('dt')?.textContent === label)
-      ?.querySelector('dd')?.textContent;
+  const factValue = (host: HTMLElement, label: string) => {
+    const term = within(host)
+      .getAllByRole('term')
+      .find((item) => item.textContent === label);
+    return term?.parentElement && within(term.parentElement).getByRole('definition').textContent;
+  };
 
   it('puts the panel in the right column beside the form column', () => {
     const host = serverPanel();
 
     expect(host.querySelector('.contact-layout > .contact-main')).not.toBeNull();
-    expect(
-      host.querySelector(
-        '.contact-layout > .contact-timezone [data-testid="contact-timezone-static"]',
-      ),
-    ).not.toBeNull();
+    const panel = within(host).getByRole('region', {
+      name: contactCopy[SITE_LOCALE.en].timezone.title,
+    });
+    expect(panel.matches('.contact-layout > .contact-timezone')).toBe(true);
+    expect(within(panel).getByRole('status')).toHaveTextContent(
+      contactCopy[SITE_LOCALE.en].timezone.loading,
+    );
   });
 
   it('titles the panel with the timezone heading, not the channels heading', () => {
-    const panel = serverPanel().querySelector('.contact-layout > .contact-timezone');
-    const heading = within(panel as HTMLElement).getByRole('heading', { level: 3 });
+    const panel = within(serverPanel()).getByRole('region', {
+      name: contactCopy[SITE_LOCALE.en].timezone.title,
+    });
+    const heading = within(panel).getByRole('heading', { level: 3 });
 
     expect(heading?.textContent).toBe(contactCopy[SITE_LOCALE.en].timezone.title);
     expect(heading?.textContent).not.toBe(contactCopy[SITE_LOCALE.en].channels.title);
@@ -112,9 +118,14 @@ describe('ContactSection timezone panel first paint', () => {
   });
 
   it('lists five facts and drops the timezone fact the clocks already state', () => {
-    const labels = [...serverPanel().querySelectorAll('.contact-main .contact-fact dt')].map(
-      (label) => label.textContent,
-    );
+    const host = serverPanel();
+    const channels = within(host).getByRole('region', {
+      name: contactCopy[SITE_LOCALE.en].channels.title,
+    });
+    const labels = within(host)
+      .getAllByRole('term')
+      .filter((term) => term.closest('.contact-main') && !channels.contains(term))
+      .map((term) => term.textContent);
 
     expect(labels).toEqual([
       facts.availabilityLabel,
@@ -127,20 +138,28 @@ describe('ContactSection timezone panel first paint', () => {
   });
 
   it('keeps the email, copy control, LinkedIn and GitHub out of the timezone panel', () => {
-    const panel = serverPanel().querySelector('.contact-timezone');
+    const panel = within(serverPanel()).getByRole('region', {
+      name: contactCopy[SITE_LOCALE.en].timezone.title,
+    });
 
-    expect(panel?.querySelector('a[href^="mailto:"]')).toBeNull();
-    expect(panel?.querySelector('a[href$="/in/erikunha/"]')).toBeNull();
-    expect(panel?.querySelector('a[href="https://github.com/erikunha"]')).toBeNull();
-    expect(panel?.querySelector('.contact-fact')).toBeNull();
+    expect(within(panel).queryAllByRole('link')).toHaveLength(0);
+    expect(
+      within(panel).queryByRole('button', { name: contactCopy[SITE_LOCALE.en].section.copyEmail }),
+    ).toBeNull();
+    expect(within(panel).queryAllByRole('term')).toHaveLength(0);
+    expect(within(panel).queryAllByRole('definition')).toHaveLength(0);
   });
 
   it('orders the source form, channels, facts, panel so the stack reads as it looks', () => {
     const host = serverPanel();
     const form = host.querySelector('.contact-main > :first-child') as Element;
-    const channels = host.querySelector('.contact-channels') as Element;
+    const channels = within(host).getByRole('region', {
+      name: contactCopy[SITE_LOCALE.en].channels.title,
+    });
     const factList = host.querySelector('.contact-facts') as Element;
-    const panel = host.querySelector('.contact-timezone') as Element;
+    const panel = within(host).getByRole('region', {
+      name: contactCopy[SITE_LOCALE.en].timezone.title,
+    });
     const FOLLOWING = Node.DOCUMENT_POSITION_FOLLOWING;
 
     expect(form.contains(channels), 'the form region does not wrap the channels block').toBe(false);
@@ -185,8 +204,9 @@ describe.each(Object.values(SITE_LOCALE))('ContactSection without JavaScript (%s
 
   it('labels the timezone panel as loading before the live panel mounts', () => {
     const host = document.createElement('div');
+    document.createDocumentFragment().append(host);
     host.innerHTML = markup;
-    const panel = within(host).getByTestId('contact-timezone-static');
+    const panel = within(host).getByRole('region', { name: timezone.title });
     const label = within(panel).getByRole('status');
 
     expect(label?.textContent).toBe(timezone.loading);
@@ -195,8 +215,10 @@ describe.each(Object.values(SITE_LOCALE))('ContactSection without JavaScript (%s
 
   it('marks the panel with its locale so the reserved height follows the copy', () => {
     const host = document.createElement('div');
+    document.createDocumentFragment().append(host);
     host.innerHTML = markup;
 
-    expect(host.querySelector('.contact-timezone')?.getAttribute('data-locale')).toBe(locale);
+    const panel = within(host).getByRole('region', { name: timezone.title });
+    expect(panel).toHaveAttribute('data-locale', locale);
   });
 });
