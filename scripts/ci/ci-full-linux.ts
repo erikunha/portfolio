@@ -15,7 +15,8 @@ export const NODE_MODULES_VOLUME_PREFIX = 'ci-full-nm-';
 export const PNPM_VOLUME = 'ci-full-pnpm-store';
 export const CONTAINER_LABEL_KEY = 'ci-full.run';
 export const CONTAINER_NAME_PREFIX = 'ci-full-';
-export const HOST_ALIAS = 'host.docker.internal';
+const CONTAINER_BUILD = '/build';
+const SERVER_READY_MS = 30_000;
 export const CONTAINER_WORKDIR = '/work';
 export const CONTAINER_PNPM_HOME = '/pnpm';
 export const CONTAINER_RESULTS = '/results';
@@ -50,26 +51,15 @@ const BYTES_PER_MIB = 1024 * 1024;
 const LISTING_UNPARSEABLE = 'printed no parseable JSON listing';
 const NO_TESTS_FOUND = /no tests found/i;
 
-const FORWARDER_SOURCE = [
-  'const net = require("net");',
-  'const origin = new URL(process.env.E2E_BASE_URL);',
-  'const port = Number(origin.port);',
-  'net.createServer((client) => {',
-  `const upstream = net.connect(port, "${HOST_ALIAS}");`,
-  'client.pipe(upstream);',
-  'upstream.pipe(client);',
-  'client.on("error", () => upstream.destroy());',
-  'upstream.on("error", () => client.destroy());',
-  '}).listen(port);',
-].join(' ');
-
 const PNPM_PREFIX = `${CONTAINER_PNPM_HOME}/pnpm-$${PNPM_VERSION_ENV}`;
 
 export const CONTAINER_SCRIPT = [
-  `(node -e '${FORWARDER_SOURCE}' &)`,
   `export PATH="${PNPM_PREFIX}/bin:$PATH"`,
   `{ [ -x "${PNPM_PREFIX}/bin/pnpm" ] || npm install --global --prefix "${PNPM_PREFIX}" "pnpm@$${PNPM_VERSION_ENV}"; }`,
   'pnpm install --frozen-lockfile --ignore-scripts',
+  `find ${CONTAINER_BUILD} -mindepth 1 -maxdepth 1 ! -name cache -exec cp -a -t .next/ {} +`,
+  `(pnpm start -H 127.0.0.1 -p "\${E2E_BASE_URL##*:}" >/tmp/next.log 2>&1 &)`,
+  `{ pnpm exec wait-on "$E2E_BASE_URL" --timeout ${SERVER_READY_MS} || { cat /tmp/next.log; exit 1; }; }`,
   'exec pnpm playwright test "$@"',
 ].join(' && ');
 
@@ -125,7 +115,6 @@ export function dockerRunArgs(options: DockerRunOptions): string[] {
     `--cpus=${CONTAINER_CPUS}`,
     `--name=${name}`,
     `--label=${containerLabel(options.runId)}`,
-    `--add-host=${HOST_ALIAS}:host-gateway`,
     ...env,
     '-v',
     `${options.root}:${CONTAINER_WORKDIR}:ro`,
@@ -133,6 +122,8 @@ export function dockerRunArgs(options: DockerRunOptions): string[] {
     `${options.volume}:${CONTAINER_WORKDIR}/node_modules`,
     '-v',
     `${PNPM_VOLUME}:${CONTAINER_PNPM_HOME}`,
+    '-v',
+    `${options.root}/.next:${CONTAINER_BUILD}:ro`,
     '-v',
     `${CONTAINER_WORKDIR}/.next`,
     '-v',

@@ -577,6 +577,7 @@ async function runStage(
       origin: null,
       workDir,
       workflowEnv: workflow,
+      blank,
     };
     if (stage.server === true) {
       try {
@@ -584,6 +585,8 @@ async function runStage(
       } catch (error) {
         return result('failed', error instanceof Error ? error.message : String(error));
       }
+    }
+    if (stage.server === true && !stage.containerServer) {
       const port = await ephemeralPort();
       ctx = { ...ctx, port, origin: `http://localhost:${port}` };
       const logPath = join(workDir, `server-${stage.id}.log`);

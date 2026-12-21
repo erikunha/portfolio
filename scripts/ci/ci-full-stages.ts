@@ -39,6 +39,7 @@ export interface StageContext {
   origin: string | null;
   workDir: string;
   workflowEnv?: Record<string, string>;
+  blank?: Record<string, string>;
   listing?: boolean;
 }
 
@@ -62,6 +63,7 @@ export interface Stage {
   mirrors: readonly string[];
   steps: readonly string[];
   server?: boolean;
+  containerServer?: boolean;
   requires?: string;
   unavailable?: (ctx: StageContext) => string | undefined;
   services?: readonly string[];
@@ -557,6 +559,8 @@ function linuxSpecs(scope: LinuxScope, project: string, ctx: StageContext): stri
   return mergeSpecs(gate, changed);
 }
 
+const CONTAINER_ORIGIN = 'http://127.0.0.1:3000';
+
 function linuxStage(scope: LinuxScope, project: string, runId: number): Stage {
   const id = `${LINUX_STAGE_PREFIX}${project}`;
   const lockfile = (ctx: StageContext): string => readLockfile(ctx.root);
@@ -569,6 +573,7 @@ function linuxStage(scope: LinuxScope, project: string, runId: number): Stage {
     mirrors: [e2eMirror(project)],
     steps: [],
     server: true,
+    containerServer: true,
     requires: 'docker',
     unavailable: (ctx) => dockerProblem(image(ctx)),
     prepare: (ctx) => {
@@ -584,8 +589,11 @@ function linuxStage(scope: LinuxScope, project: string, runId: number): Stage {
         image: image(ctx),
         volume: volume(ctx),
         runId,
-        origin: ctx.origin ?? '',
-        env: containerEnv(ctx.workflowEnv ?? {}, readPnpmVersion(ctx.root)),
+        origin: ctx.origin ?? CONTAINER_ORIGIN,
+        env: containerEnv(
+          { ...ctx.workflowEnv, ...ctx.blank, ...CI_BUILD_ENV },
+          readPnpmVersion(ctx.root),
+        ),
         specs: linuxSpecs(scope, project, ctx),
       }),
   };

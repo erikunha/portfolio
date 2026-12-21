@@ -109,7 +109,10 @@ describe('docker argv', () => {
     expect(mounts).toContain('ci-full-pnpm-store:/pnpm');
     expect(mounts).toContain('/work/.next');
     expect(mounts).toContain(`/tmp/ci-full-x/linux-results/${OPTIONS.stageId}:/results`);
-    expect(mounts.filter((mount) => mount.endsWith(':ro'))).toEqual(['/repo:/work:ro']);
+    expect(mounts.filter((mount) => mount.endsWith(':ro'))).toEqual([
+      '/repo:/work:ro',
+      '/repo/.next:/build:ro',
+    ]);
   });
 
   it('keys the node_modules volume by the lockfile content', () => {
@@ -135,17 +138,22 @@ describe('docker argv', () => {
     ]);
   });
 
-  it('names the container and labels it by run, and reaches the host by its alias', () => {
+  it('names the container and labels it by run, without a host gateway', () => {
     const args = argv();
     expect(args).toContain(`--name=ci-full-${RUN_ID}-linux-e2e-webkit-desktop`);
     expect(args).toContain(`--label=ci-full.run=${RUN_ID}`);
-    expect(args).toContain('--add-host=host.docker.internal:host-gateway');
+    expect(args).not.toContain('--add-host=host.docker.internal:host-gateway');
     expect(containerName(RUN_ID, 'x')).toBe(`ci-full-${RUN_ID}-x`);
     expect(containerLabel(RUN_ID)).toBe(`ci-full.run=${RUN_ID}`);
   });
 
-  it('forwards localhost to the host, installs from the lockfile without scripts, then runs playwright', () => {
-    expect(CONTAINER_SCRIPT).toContain('host.docker.internal');
+  it('installs from the lockfile and waits for the local server before running playwright', () => {
+    expect(CONTAINER_SCRIPT.indexOf('pnpm start')).toBeGreaterThan(
+      CONTAINER_SCRIPT.indexOf('pnpm install'),
+    );
+    expect(CONTAINER_SCRIPT.indexOf('pnpm exec wait-on')).toBeGreaterThan(
+      CONTAINER_SCRIPT.indexOf('pnpm start'),
+    );
     expect(CONTAINER_SCRIPT).toContain('npm install --global');
     expect(CONTAINER_SCRIPT).toContain('pnpm install --frozen-lockfile --ignore-scripts');
     expect(CONTAINER_SCRIPT.indexOf('npm install --global')).toBeLessThan(
@@ -155,12 +163,12 @@ describe('docker argv', () => {
   });
 
   it(
-    'is a script the shell parses, with the forwarder in the background',
+    'is a script the shell parses, with the local server in the background',
     () => {
       const parsed = spawnSync('sh', ['-n'], { input: CONTAINER_SCRIPT, encoding: 'utf8' });
       expect(parsed.stderr).toBe('');
       expect(parsed.status).toBe(0);
-      expect(CONTAINER_SCRIPT.startsWith("(node -e '")).toBe(true);
+      expect(CONTAINER_SCRIPT).toContain('(pnpm start -H 127.0.0.1');
     },
     SUBPROCESS_TEST_TIMEOUT_MS,
   );

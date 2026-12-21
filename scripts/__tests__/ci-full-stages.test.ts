@@ -467,6 +467,24 @@ describe('linux stages', () => {
     }
   });
 
+  it('gives the container a private build, loopback origin and isolated server settings', () => {
+    for (const candidate of LINUX_STAGES) {
+      const args = candidate.command({
+        ...CTX,
+        origin: null,
+        port: null,
+        workflowEnv: { LOCAL_TEST: 'workflow' },
+        blank: { LOCAL_TEST: '', DEPLOY_SALT: '' },
+      }).args;
+      expect(args).toContain(`${ROOT}/.next:/build:ro`);
+      expect(args).toContain('E2E_BASE_URL=http://127.0.0.1:3000');
+      expect(args).toContain('LOCAL_TEST=');
+      expect(args).toContain('DEPLOY_SALT=ci-build-salt');
+      expect(args).toContain('E2E_LINKS_FEED_FIXTURE=tests/e2e/fixtures/links-feed.json');
+      expect(candidate.containerServer).toBe(true);
+    }
+  });
+
   it('runs Linux WebKit serially and Chromium with two workers on the supplied port', () => {
     for (const candidate of LINUX_STAGES) {
       const text = commandText(candidate.command(CTX));
@@ -497,7 +515,8 @@ describe('linux stages', () => {
 
   it('runs the gate set on the page projects and the component gate on the component projects', () => {
     const page = commandText(LINUX_STAGES[0]?.command(CTX) ?? { file: '', args: [] });
-    const component = commandText(LINUX_STAGES[2]?.command(CTX) ?? { file: '', args: [] });
+    const args = LINUX_STAGES[2]?.command(CTX).args ?? [];
+    const component = args.slice(args.lastIndexOf('sh') + 1).join(' ');
     for (const spec of LINUX_GATE_SPECS) expect(page).toContain(spec.replaceAll('.', '\\.'));
     for (const spec of LINUX_GATE_COMPONENT_SPECS) {
       expect(component).toContain(spec.replaceAll('.', '\\.'));

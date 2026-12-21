@@ -399,6 +399,20 @@ describe('runStages environment', { timeout: SUBPROCESS_TEST_TIMEOUT_MS }, () =>
 });
 
 describe('runStages server', { timeout: SUBPROCESS_TEST_TIMEOUT_MS }, () => {
+  it('checks the build for a container server without starting a host process', async () => {
+    const root = repo();
+    const pids = side(root, 'pids');
+    const linux = stage('linux', 'process.exit(0)', { server: true, containerServer: true });
+    const run = (stages: Stage[]) =>
+      runStages({ ...OPTIONS, root, base: 'HEAD', server: serverSpec(pids), stages });
+    expect(verdicts(await run([linux]))).toEqual({ linux: 'failed' });
+    expect(verdicts(await run([buildStage(), linux]))).toEqual({
+      build: 'passed',
+      linux: 'passed',
+    });
+    expect(existsSync(pids)).toBe(false);
+  });
+
   it('serves each server stage on its own port and stops the server by pid afterwards', async () => {
     const root = repo();
     const pids = side(root, 'pids');

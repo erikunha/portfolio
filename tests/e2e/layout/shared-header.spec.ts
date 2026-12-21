@@ -1,3 +1,4 @@
+import { drawerGroups, formatSectionNumber } from '@/content/navigation';
 import { SITE_LOCALE, type SiteLocale } from '@/content/site-locale';
 import { CORE_WIDTHS, horizontalOverflow, VIEWPORTS, WIDTH } from '@/tests/e2e/_helpers/geometry';
 import { headerControls, headerReferenceProblems } from '@/tests/e2e/_helpers/header-reference';
@@ -15,18 +16,6 @@ const OPEN_DRAWER_TIMEOUT_MS = 5000;
 const STREAM_SETTLE_TIMEOUT_MS = 10_000;
 const MIN_GAP_BELOW_HEADER = { desktop: 48, phone: 32 } as const;
 const VERTICAL_CENTER_TOLERANCE_PX = 24;
-const CONTENT_ROUTES = [
-  '/',
-  '/pt',
-  '/cv',
-  '/summary',
-  '/links/en',
-  '/links',
-  '/design-system',
-  '/design-system/tokens',
-  '/this-route-does-not-exist',
-  '/pt/rota-que-nao-existe',
-];
 const NOT_FOUND_ROUTES = ['/this-route-does-not-exist', '/pt/rota-que-nao-existe'];
 
 type LanguageHrefs = Partial<Record<SiteLocale, string>>;
@@ -74,6 +63,24 @@ async function headerBox(page: Page) {
   const box = await page.getByRole('banner').boundingBox();
   if (!box) throw new Error('the banner renders no box');
   return { x: Math.round(box.x), y: Math.round(box.y), height: Math.round(box.height) };
+}
+
+async function firstContentGap(page: Page) {
+  return page.evaluate(() => {
+    const bars = [...document.querySelectorAll('header.desktop-topbar, header.mobile-title-bar')]
+      .map((node) => node.getBoundingClientRect())
+      .filter((box) => box.height > 0);
+    const barBottom = Math.max(...bars.map((box) => box.bottom));
+    const hero = document.querySelector(
+      '[data-testid="hero-desktop"], [data-testid="hero-mobile"]',
+    );
+    const heading = [...document.querySelectorAll('main h1, main h2, main h3')].find(
+      (node) => node.getBoundingClientRect().height > 2,
+    );
+    const first = [hero, heading].find((node) => node && node.getBoundingClientRect().height > 2);
+    if (!first) throw new Error('no visible first content block');
+    return first.getBoundingClientRect().top - barBottom;
+  });
 }
 
 async function drawerLinks(page: Page): Promise<Array<{ name: string; href: string | null }>> {
@@ -139,13 +146,22 @@ for (const { locale, home, routes } of GROUPS) {
             `${path} header against the controls the content declares`,
           ).toEqual([]);
         });
+      }
 
-        test(`${path} opens the same drawer as ${home}, linking the home sections`, async ({
+      const expected = drawerGroups(locale).flatMap((group) =>
+        group.sections.map(({ label, order, href }) => ({
+          name: `${label}${formatSectionNumber(order)}`,
+          href,
+        })),
+      );
+      for (const path of [home, ...routes.map((route) => route.path)]) {
+        test(`${path} clears the header and opens the drawer with the home sections in order`, async ({
           page,
         }) => {
-          await gotoHydrated(page, home, `${BANNER} button`);
-          const expected = await drawerLinks(page);
           await gotoHydrated(page, path, `${BANNER} button`);
+          expect(await firstContentGap(page)).toBeGreaterThanOrEqual(
+            MIN_GAP_BELOW_HEADER[viewportName],
+          );
           const actual = await drawerLinks(page);
 
           expect(actual).toEqual(expected);
@@ -224,40 +240,6 @@ test.describe('the header without JavaScript', { tag: '@cross-browser' }, () => 
     await expect(links.nth(0)).toHaveAttribute('href', '/');
     await expect(links.nth(1)).toHaveAttribute('href', '/pt');
   });
-});
-
-test.describe('the first content block clears the header', { tag: '@cross-browser' }, () => {
-  for (const { name, size } of VIEWPORT_CASES) {
-    test.describe(`at ${name}`, () => {
-      test.use({ viewport: size });
-
-      for (const path of CONTENT_ROUTES) {
-        test(`${path} starts at least the named gap below the header`, async ({ page }) => {
-          await gotoHydrated(page, path, `${BANNER} button`);
-          const gap = await page.evaluate(() => {
-            const bars = [
-              ...document.querySelectorAll('header.desktop-topbar, header.mobile-title-bar'),
-            ]
-              .map((node) => node.getBoundingClientRect())
-              .filter((box) => box.height > 0);
-            const barBottom = Math.max(...bars.map((box) => box.bottom));
-            const hero = document.querySelector(
-              '[data-testid="hero-desktop"], [data-testid="hero-mobile"]',
-            );
-            const heading = [...document.querySelectorAll('main h1, main h2, main h3')].find(
-              (node) => node.getBoundingClientRect().height > 2,
-            );
-            const first = [hero, heading].find(
-              (node) => node && node.getBoundingClientRect().height > 2,
-            );
-            if (!first) throw new Error('no visible first content block');
-            return first.getBoundingClientRect().top - barBottom;
-          });
-          expect(gap).toBeGreaterThanOrEqual(MIN_GAP_BELOW_HEADER[name]);
-        });
-      }
-    });
-  }
 });
 
 test.describe('the 404 block is centered between the bars', { tag: '@cross-browser' }, () => {
