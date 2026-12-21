@@ -68,6 +68,7 @@ The paid evals and the GitHub-only jobs are listed as not-run with their reason.
 
 Add `--linux` when the change touches an e2e spec or WebKit behavior.
 It runs the WebKit and Chromium e2e stages in the CI Playwright image on Docker and exits 3 when Docker is missing.
+Each local container has two CPUs. WebKit runs one worker to limit peak memory. Chromium runs two.
 The scope is `gate` (the specs that failed on Linux before), `changed` (also the specs changed since the merge base) or `all` (the full matrix).
 
 `pnpm gates:runtime` is the quick single-project run: build, server, LHCI desktop and mobile, axe and e2e. A docs-only change skips the bundle, route-JS and runtime gates.

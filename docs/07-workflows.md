@@ -65,6 +65,7 @@ Stages, in order:
 8. local-components-spec on chromium, with this machine's baselines and no CI switch.
 9. Lighthouse desktop, then mobile, with the report written to disk.
 10. With `--linux` only: the Linux e2e stages for webkit-desktop, webkit-mobile, their two `-components` projects and chromium.
+    Docker runs one WebKit worker or two Chromium workers per stage.
     `--linux=all` adds chromium-mobile and its two `-components` projects, so the stages cover the eight projects of the `e2e-functional` matrix (`LINUX_PROJECTS` and `LINUX_ALL_ONLY_PROJECTS`).
 
 Every stage that serves the build starts a fresh `pnpm start` on a free port, waits until the process answers, runs, and then stops it and every process in its group.
@@ -90,16 +91,16 @@ The Semgrep self-test, false-positive baseline and findings baseline block `ci-g
 When the installed `semgrep` differs, `uvx` (else `pipx`) runs the pinned version through a wrapper in the work directory.
 With neither runner, each is reported not-run with the installed version, the pinned version and the missing runners.
 
-Playwright stages run with `CI=true` (retries, `failOnFlakyTests` and `forbidOnly` as in CI) and `--workers=2`, against `E2E_BASE_URL` set to the served port.
+Native functional Playwright stages run with `CI=true` (retries, `failOnFlakyTests` and `forbidOnly` as in CI) and `--workers=2`, against `E2E_BASE_URL` set to the served port.
 Each webkit project runs once instead of as two shards.
 The design-system components spec runs inside both visual stages with the job's `E2E_DS_COMPONENTS_VISUAL`, and once more in its own stage without `CI`, which compares this machine's baselines.
 Lighthouse runs from a copy of the two `lighthouserc` files whose urls point at the served port and whose upload target is the work directory, so nothing goes to public storage.
 
 A Linux stage is one `docker run` of `mcr.microsoft.com/playwright:v<version>-noble`, with the version read from the `@playwright/test` entry of `pnpm-lock.yaml` and no `--platform`, so an arm64 host runs the arm64 image natively.
 The repository is mounted read-only at `/work`, with volumes for `node_modules` (keyed by the lockfile hash) and the pnpm store.
-The two Playwright workers share a two-CPU quota. Each Mesa software renderer uses one thread for rasterization (`LP_NUM_THREADS=1`).
+The container has a two-CPU quota. Each Mesa software renderer uses one thread for rasterization (`LP_NUM_THREADS=1`).
 A small forwarder in the container relays `localhost:<port>` to `host.docker.internal:<port>`, because `http://localhost` is a secure context and the host alias is not.
-The container installs with `pnpm install --frozen-lockfile --ignore-scripts` and runs `pnpm playwright test --project=<project> --workers=2 <specs>` against the host's production server.
+The container installs with `pnpm install --frozen-lockfile --ignore-scripts` and runs `pnpm playwright test --project=<project> --workers=<count> <specs>` against the host's production server.
 
 Footer tests with JavaScript wait for streamed sections and fonts before measuring layout. The reboot test also waits for the shell form to accept input.
 Each site map width opens a fresh page in its own test so slow rendering at one width cannot consume the time available for another.

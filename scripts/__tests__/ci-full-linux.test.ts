@@ -165,12 +165,23 @@ describe('docker argv', () => {
     SUBPROCESS_TEST_TIMEOUT_MS,
   );
 
+  it.each([
+    ['webkit-desktop', 1],
+    ['webkit-mobile', 1],
+    ['webkit-desktop-components', 1],
+    ['webkit-mobile-components', 1],
+    ['chromium', 2],
+    ['chromium-mobile', 2],
+  ] as const)('budgets Linux browser workers for %s', (project, workers) => {
+    expect(argv({ project })).toContain(`--workers=${workers}`);
+  });
+
   it('hands the project, the workers and the specs to playwright as arguments, specs escaped', () => {
     const args = argv();
     const tail = args.slice(args.indexOf('sh', args.indexOf('-c')) + 1);
     expect(tail.slice(0, 4)).toEqual([
       '--project=webkit-desktop',
-      '--workers=2',
+      '--workers=1',
       '--output=/results',
       'tests/e2e/journeys/drawer-dialog\\.spec\\.ts',
     ]);

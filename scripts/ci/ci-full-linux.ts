@@ -20,7 +20,9 @@ export const CONTAINER_WORKDIR = '/work';
 export const CONTAINER_PNPM_HOME = '/pnpm';
 export const CONTAINER_RESULTS = '/results';
 export const CONTAINER_CPUS = 2;
-export const CONTAINER_WORKERS = 2;
+const CHROMIUM_WORKERS = 2;
+const WEBKIT_WORKERS = 1;
+const WEBKIT_PREFIX = 'webkit-';
 
 export const LINUX_RESULTS_DIR = 'linux-results';
 const LOCKFILE = 'pnpm-lock.yaml';
@@ -110,6 +112,7 @@ export const escapeSpec = (spec: string): string => spec.replace(REGEX_SPECIALS,
 export const isComponentProject = (project: string): boolean => project.endsWith(COMPONENTS_SUFFIX);
 
 export function dockerRunArgs(options: DockerRunOptions): string[] {
+  const workers = options.project.startsWith(WEBKIT_PREFIX) ? WEBKIT_WORKERS : CHROMIUM_WORKERS;
   const name = containerName(options.runId, options.stageId);
   const env = Object.entries({ ...options.env, E2E_BASE_URL: options.origin }).flatMap(
     ([key, value]) => ['-e', `${key}=${value}`],
@@ -142,7 +145,7 @@ export function dockerRunArgs(options: DockerRunOptions): string[] {
     CONTAINER_SCRIPT,
     'sh',
     `--project=${options.project}`,
-    `--workers=${CONTAINER_WORKERS}`,
+    `--workers=${workers}`,
     `--output=${CONTAINER_RESULTS}`,
     ...options.specs.map(escapeSpec),
   ];

@@ -467,10 +467,11 @@ describe('linux stages', () => {
     }
   });
 
-  it('runs each stage with the same worker count as the macOS stages, on the port it was given', () => {
+  it('runs Linux WebKit serially and Chromium with two workers on the supplied port', () => {
     for (const candidate of LINUX_STAGES) {
       const text = commandText(candidate.command(CTX));
-      expect(text).toContain(`--workers=${WORKERS}`);
+      const workers = candidate.id.startsWith('linux-e2e-webkit-') ? 1 : WORKERS;
+      expect(text).toContain(`--workers=${workers}`);
       expect(text).toContain(`-e E2E_BASE_URL=${CTX.origin}`);
     }
   });
@@ -508,7 +509,7 @@ describe('linux stages', () => {
     const all = linuxStages('all', 1);
     const page = commandText(all[0]?.command(CTX) ?? { file: '', args: [] });
     const component = commandText(all[2]?.command(CTX) ?? { file: '', args: [] });
-    expect(page.endsWith('--project=webkit-desktop --workers=2 --output=/results tests/e2e/')).toBe(
+    expect(page.endsWith('--project=webkit-desktop --workers=1 --output=/results tests/e2e/')).toBe(
       true,
     );
     for (const spec of LINUX_GATE_SPECS) expect(page).not.toContain(spec.replaceAll('.', '\\.'));
