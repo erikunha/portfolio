@@ -328,6 +328,7 @@ M0 replaces each start value with a measurement on the base commit.
 | `AGENTS.md` | 169 lines, 19 KB | at most 150 lines, 10 KB |
 | Hand-written docs files | 26 | at most 15 |
 | Mutation score, touched logic | not measured | at least the base score and at least 80 |
+| CI runs on `main` that pass on the first attempt, last 100 runs | 62 | at least 95 |
 
 ## Owner actions
 

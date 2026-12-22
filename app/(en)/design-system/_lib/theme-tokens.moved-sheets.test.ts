@@ -7,7 +7,9 @@ import { getThemeTokens } from './theme-tokens';
 const THEME_SHEET = 'app/css/theme.css';
 
 function trackedSheets(): string[] {
-  const listed = execFileSync('git', ['ls-files', '-z', '--', '*.css'], { encoding: 'utf8' });
+  const listed = execFileSync('git', ['ls-files', '-z', '--full-name', '--', ':/*.css'], {
+    encoding: 'utf8',
+  });
   const others = listed.split('\0').filter((file) => file !== '' && file !== THEME_SHEET);
   return [THEME_SHEET, ...others.sort()];
 }

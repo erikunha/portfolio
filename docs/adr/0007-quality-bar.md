@@ -20,7 +20,7 @@ Quality decides when quality and delivery speed conflict. Every workstream in ev
 | Q1 | Lint at error | `pnpm check` is green. Every enabled Biome rule is at error. No new `biome-ignore`. The count at the base commit does not grow, and each keeps its reason |
 | Q2 | Small functions | In owned paths: cognitive complexity at most 15, at most 4 parameters, and the line limit of 0006. No suppression. No split that only forwards a call |
 | Q3 | Mutation score on touched logic | For each touched file under `server/`, `model/` or `wire/`, `lib/**` and `app/api/**`: score at least the base score and at least 80. Each surviving mutant is listed as equivalent or arid with one line of reason. The suite break threshold of 65 stays |
-| Q4 | No new flaky test | Every new or rewritten test passes 20 consecutive repeats with zero retries: the Vitest repeat option for unit tests, `--repeat-each 20` on Chromium and on Linux WebKit for tagged specs |
+| Q4 | No new flaky test | Every new or rewritten test passes 20 consecutive repeats with zero retries: the Vitest repeat option for unit tests, `--repeat-each 20` on Chromium and on Linux WebKit for tagged specs. This finds gross races only: 20 repeats show a 5% flake 64% of the time and a 1% flake 18% of the time. The CI history of `main` is the measure that finds the rest |
 | Q5 | Red first | Each new test is shown failing before the change. Each "held by" claim is broken once and the check is seen to fail. The output is quoted in the commit body |
 | Q6 | No dead code | The dead-code gate reports nothing in owned paths |
 | Q7 | Explicit error handling | No empty catch without handling, no promise without an outcome, no fallback value that hides a failure from the type |

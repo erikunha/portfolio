@@ -1,13 +1,13 @@
 import type { Page } from '@playwright/test';
 import { settleFrames, WIDTH } from '@/tests/e2e/_helpers/geometry';
-import { waitForHydration } from '@/tests/e2e/_helpers/hydration';
+import { waitForCommit, waitForHydration } from '@/tests/e2e/_helpers/hydration';
 import { collectHydrationMismatches } from '@/tests/e2e/_helpers/hydration-health';
 import { mountDeferredIslands } from '@/tests/e2e/_helpers/surfaces';
 import { expect, test } from '@/tests/e2e/_helpers/test';
 
 const HOME_ROUTES = ['/', '/pt'] as const;
 const LAST_SERVER_RENDERED_LANDMARK = 'footer';
-const FRAMES_PER_SCROLL_STEP = 2;
+const LAZY_ISLANDS = ['[data-testid="shell-form"]', '[data-testid="contact-form"]'] as const;
 const STALE_RENDER_AGE_MS = 3 * 24 * 60 * 60 * 1000;
 const REPORTED_USER_AGENT =
   'Mozilla/5.0 (Linux; Android 10; K) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Mobile Safari/537.36';
@@ -15,23 +15,10 @@ const REPORTED_VIEWPORT = { width: WIDTH.PHONE_FIELD_REPORT, height: 900 };
 const FAR_FROM_SERVER_TIME_ZONE = 'Pacific/Kiritimati';
 const NON_LATIN_DIGIT_LOCALE = 'ar-EG';
 
-async function scrollAndSettle(page: Page, top: number) {
-  const view = await page.evaluate((y) => {
-    window.scrollTo({ top: y, behavior: 'instant' });
-    return { step: window.innerHeight, height: document.documentElement.scrollHeight };
-  }, top);
-  await settleFrames(page, FRAMES_PER_SCROLL_STEP, `the frames after scrolling to ${top}`);
-  return view;
-}
-
 async function hydrateEveryBoundary(page: Page, route: string): Promise<void> {
   await page.goto(route);
   await waitForHydration(page, LAST_SERVER_RENDERED_LANDMARK);
-  let view = await scrollAndSettle(page, 0);
-  for (let top = view.step; top < view.height; top += view.step) {
-    view = await scrollAndSettle(page, top);
-  }
-  await scrollAndSettle(page, view.height);
+  for (const island of LAZY_ISLANDS) await waitForCommit(page, island);
   await mountDeferredIslands(page);
   await page.waitForLoadState('networkidle');
   await settleFrames(page, 1, 'the frame after the hydrated page went idle');
