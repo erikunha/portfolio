@@ -92,7 +92,15 @@ export const importBoundaries = defineRule({
   run(node, ctx) {
     const found = specifierNode(node);
     const specifier = unquote(found);
-    if (specifier === undefined || !ctx.filePath.startsWith(root)) return;
+    if (specifier === undefined) return;
+    if (!ctx.filePath.startsWith(root)) {
+      registerDiagnostic(
+        found,
+        'error',
+        `boundaries/outside-root: ${ctx.filePath} is outside ${root}, so ${specifier} was not checked`,
+      );
+      return;
+    }
     const file = ctx.filePath.slice(root.length);
     if (!SHIPPED.test(file) || !SOURCE.test(file) || NOT_SHIPPED.test(file)) return;
     for (const rule of brokenBy(file, specifier)) {

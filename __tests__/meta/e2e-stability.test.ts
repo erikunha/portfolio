@@ -38,10 +38,50 @@ function mentions(node: ts.Node, name: string): boolean {
   return ts.forEachChild(node, (child) => mentions(child, name) || undefined) ?? false;
 }
 
-function armsDeadline(node: ts.Node): boolean {
-  if (isCallTo(node, DEADLINE_TIMER)) return true;
-  if (isCallTo(node, FRAME_REQUEST)) return false;
-  return ts.forEachChild(node, (child) => armsDeadline(child) || undefined) ?? false;
+function namedFunctions(root: ts.Node): Map<string, ts.FunctionLikeDeclaration> {
+  const named = new Map<string, ts.FunctionLikeDeclaration>();
+  const visit = (node: ts.Node): void => {
+    if (ts.isFunctionDeclaration(node) && node.name) named.set(node.name.text, node);
+    if (ts.isVariableDeclaration(node) && ts.isIdentifier(node.name) && node.initializer) {
+      const value = node.initializer;
+      if (ts.isArrowFunction(value) || ts.isFunctionExpression(value)) {
+        named.set(node.name.text, value);
+      }
+    }
+    ts.forEachChild(node, visit);
+  };
+  visit(root);
+  return named;
+}
+
+function armsDeadline(promise: ts.NewExpression): boolean {
+  const [executor] = promise.arguments ?? [];
+  if (!executor || !(ts.isArrowFunction(executor) || ts.isFunctionExpression(executor))) {
+    return false;
+  }
+  const helpers = namedFunctions(executor);
+  const entered = new Set<ts.FunctionLikeDeclaration>();
+  const enter = (run: ts.FunctionLikeDeclaration): boolean => {
+    if (entered.has(run) || !run.body) return false;
+    entered.add(run);
+    return arms(run.body);
+  };
+  const arms = (node: ts.Node): boolean => {
+    if (ts.isFunctionLike(node)) return false;
+    if (isCallTo(node, DEADLINE_TIMER)) return true;
+    if (isCallTo(node, FRAME_REQUEST)) return false;
+    if (ts.isCallExpression(node)) {
+      let callee: ts.Expression = node.expression;
+      while (ts.isParenthesizedExpression(callee)) callee = callee.expression;
+      if (ts.isArrowFunction(callee) || ts.isFunctionExpression(callee)) {
+        if (enter(callee)) return true;
+      }
+      const helper = ts.isIdentifier(callee) ? helpers.get(callee.text) : undefined;
+      if (helper && enter(helper)) return true;
+    }
+    return ts.forEachChild(node, (child) => arms(child) || undefined) ?? false;
+  };
+  return enter(executor);
 }
 
 function unboundedFrameWaits(file: string, text: string): string[] {
@@ -76,6 +116,27 @@ describe('unboundedFrameWaits', () => {
     ).toEqual(['x.ts:1']);
   });
 
+  it('does not count a timer that only the frame callback can reach', () => {
+    expect(
+      waits(
+        'new Promise((done) => { const late = () => setTimeout(done, 9); requestAnimationFrame(late); });',
+      ),
+    ).toEqual(['x.ts:1']);
+    expect(
+      waits(
+        'new Promise((done) => { function late() { setTimeout(done, 9); } requestAnimationFrame(late); });',
+      ),
+    ).toEqual(['x.ts:1']);
+  });
+
+  it('accepts a deadline armed by a helper the executor calls', () => {
+    expect(
+      waits(
+        'new Promise((done) => { const arm = () => setTimeout(done, 9); arm(); requestAnimationFrame(done); });',
+      ),
+    ).toEqual([]);
+  });
+
   it('accepts a wait with its own deadline or a timer racing the frame', () => {
     expect(
       waits('new Promise((done, fail) => { setTimeout(fail, 9); requestAnimationFrame(done); });'),
@@ -104,8 +165,10 @@ describe('browser tests never repeat until they pass', () => {
   it(
     'never use a retry block',
     () => {
+      const sources = browserSources();
+      expect(sources.size).toBeGreaterThan(0);
       expect(
-        filesMatching(RETRY_BLOCK, browserSources()),
+        filesMatching(RETRY_BLOCK, sources),
         'wait for the state the spec needs; a block repeated until it passes hides the first failure',
       ).toEqual([]);
     },
@@ -115,8 +178,10 @@ describe('browser tests never repeat until they pass', () => {
   it(
     'never raise the retry count of a file or a group',
     () => {
+      const sources = browserSources();
+      expect(sources.size).toBeGreaterThan(0);
       expect(
-        filesMatching(RETRY_OVERRIDE, browserSources()),
+        filesMatching(RETRY_OVERRIDE, sources),
         'retries belong to playwright.config.ts, where CI fails a test that passed only on retry',
       ).toEqual([]);
     },
@@ -128,8 +193,10 @@ describe('browser test frame waits', () => {
   it(
     'each carry their own deadline',
     () => {
+      const sources = browserSources();
+      expect(sources.size).toBeGreaterThan(0);
       expect(
-        [...browserSources()].flatMap(([file, text]) => unboundedFrameWaits(file, text)),
+        [...sources].flatMap(([file, text]) => unboundedFrameWaits(file, text)),
         'Linux WebKit can deliver no frame for seconds: race the frame against a named deadline',
       ).toEqual([]);
     },
