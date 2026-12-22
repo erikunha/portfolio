@@ -596,7 +596,8 @@ The workflow runs on PRs, pushes to `main` and manual dispatch. It is not one se
   `quality-fast` lints the branch name and commit messages, then runs Biome, content validation and the static gates from `pnpm verify`.
   The dependency-vetting gate holds every direct dependency to a recorded purpose and license in `dependency-vetting.json`.
   `unit` runs in three shards.
-- `build` requires `quality-fast`, `typecheck` and `unit`. It builds Next, gates client chunks and per-route first-load JS, then uploads `.next`. `attest-build` (main only) attests provenance and `coverage-comment` posts coverage; neither runs repository code.
+- A new push to a pull request cancels its running CI. Runs on `main` and manual runs are never cancelled.
+- `build` requires `quality-fast` and `typecheck` and runs beside `unit`; `ci-gate` still requires every unit shard. It builds Next, gates client chunks and per-route first-load JS, then uploads `.next`. `attest-build` (main only) attests provenance and `coverage-comment` posts coverage; neither runs repository code.
 - `performance-desktop`, `performance-mobile`, `e2e-functional` and `e2e-visual-chromium` require `build` and `detect-changes`.
   Performance and functional jobs use the `app` filter, visuals use `ui`.
   `performance` aggregates the two performance legs and fails unless both report `success`.

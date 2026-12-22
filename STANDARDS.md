@@ -240,7 +240,7 @@ No script verifies the other files, functions and numbers that prose describes. 
 **Rule.** The pre-commit hook is sub-second: `pnpm check:staged` (Biome on the staged files only) and a staged `gitleaks` scan.
 The `commit-msg` hook runs commitlint.
 The heavier gate runs in `pre-push`: the branch-name check, a refusal to push the `main` ref, and `pnpm verify`.
-`pnpm verify` (alias `pnpm ci:local`) is the single pre-PR command for the full local gate.
+`pnpm verify` (alias `pnpm ci:local`) runs the static gates first and the unit suite only when they pass. `pnpm verify:static` runs the static gates alone and never clears a push. Before a pull request run `pnpm ci:full`.
 `pnpm ci:full` runs every check CI runs, one stage at a time; `--linux` adds the Linux WebKit and Chromium e2e stages in the CI Playwright image.
 Biome also enforces `noImportCycles`, `noNestedTernary` (tests exempt) and `noLeakedRender`, plus the rules in `__tests__/ci/biome-rules.test.ts`.
 A gate is never disabled to merge: a failing gate means the underlying issue is fixed.

@@ -8,6 +8,7 @@ import {
   findProblems,
   parseAdr,
   parseDecisions,
+  renderClosedMonths,
   renderIndex,
   titleOf,
 } from '../codegen/decisions-index';
@@ -131,9 +132,16 @@ describe('parseAdr', () => {
 describe('renderIndex', () => {
   const index = renderIndex(archives(), [validAdr()]);
 
-  it('lists every entry under its month, newest month first', () => {
-    expect(index.indexOf('### 2026-11')).toBeLessThan(index.indexOf('### 2026-05'));
-    expect(index.match(/^- \d{2}-\d{2} [0-9a-f]{4} /gm)).toHaveLength(5);
+  it('lists the entries of the newest month and links every older month with its count', () => {
+    const closed = renderClosedMonths(archives());
+    const rows = /^- \d{2}-\d{2} [0-9a-f]{4} /gm;
+    const older = closed.match(rows) ?? [];
+    expect(index).toContain('### 2026-11');
+    expect(index).toContain(
+      `- 2026-05: ${older.length} entries, [archive](docs/decisions/2026-05.md)`,
+    );
+    expect(closed).toContain('### 2026-05');
+    expect((index.match(rows) ?? []).length + older.length).toBe(5);
   });
 
   it('marks a superseded entry in its row', () => {
@@ -157,18 +165,20 @@ describe('renderIndex', () => {
 
 describe('findProblems', () => {
   const adrs = [validAdr()];
-  const current = renderIndex(archives(), adrs);
+  const index = renderIndex(archives(), adrs);
+  const closedMonths = renderClosedMonths(archives());
+  const current = { index, closedMonths };
 
   it('finds nothing in a consistent tree', () => {
     expect(findProblems(archives(), adrs, current)).toEqual([]);
   });
 
   it('names an entry that the index lacks', () => {
-    const seeded = current
+    const seeded = index
       .split('\n')
       .filter((line) => !line.startsWith('- 11-17 '))
       .join('\n');
-    expect(findProblems(archives(), adrs, seeded)).toEqual([
+    expect(findProblems(archives(), adrs, { index: seeded, closedMonths })).toEqual([
       expect.stringMatching(
         /DECISIONS\.md: entry 2026-11-17-[0-9a-f]{4} \(Pipes \| in a title\) is missing/,
       ),
@@ -176,9 +186,15 @@ describe('findProblems', () => {
   });
 
   it('flags a stale index that lists every entry', () => {
-    expect(findProblems(archives(), adrs, `${current}extra\n`)).toEqual([
+    expect(findProblems(archives(), adrs, { index: `${index}extra\n`, closedMonths })).toEqual([
       'DECISIONS.md: index is stale',
     ]);
+  });
+
+  it('flags stale closed months', () => {
+    expect(
+      findProblems(archives(), adrs, { index, closedMonths: `${closedMonths}extra\n` }),
+    ).toEqual(['docs/decisions/closed-months.md: closed months are stale']);
   });
 
   it('flags an archive bullet that has no anchor', () => {
@@ -227,6 +243,7 @@ describe('the committed decision log', () => {
     .sort()
     .map((name) => parseAdr(name, readFileSync(join(adrDir, name), 'utf8')));
   const committed = readFileSync(join(ROOT, 'DECISIONS.md'), 'utf8');
+  const closedMonths = readFileSync(join(dir, 'closed-months.md'), 'utf8');
 
   it('has an archive for every month the entries are dated in', () => {
     expect(existsSync(dir)).toBe(true);
@@ -235,7 +252,7 @@ describe('the committed decision log', () => {
 
   it('has no problem, and DECISIONS.md is the index the generator produces', () => {
     expect(
-      findProblems(archivesOnDisk, adrsOnDisk, committed),
+      findProblems(archivesOnDisk, adrsOnDisk, { index: committed, closedMonths }),
       'run `pnpm decisions:index`',
     ).toEqual([]);
     expect(committed).toBe(renderIndex(archivesOnDisk, adrsOnDisk));
@@ -249,6 +266,8 @@ describe('the committed decision log', () => {
     const dated = archivesOnDisk.flatMap((archive) =>
       archive.markdown.split('\n').filter((line) => /^- \*\*\d{4}-\d{2}-\d{2}/.test(line)),
     );
-    expect(committed.match(/^- \d{2}-\d{2} [0-9a-f]{4} /gm)).toHaveLength(dated.length);
+    expect(`${committed}${closedMonths}`.match(/^- \d{2}-\d{2} [0-9a-f]{4} /gm)).toHaveLength(
+      dated.length,
+    );
   });
 });

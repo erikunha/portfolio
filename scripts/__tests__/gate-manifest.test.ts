@@ -61,9 +61,11 @@ describe('the gate manifest', () => {
     expect(broken.map((entry) => entry.id)).toEqual([]);
   });
 
-  it('is the verify step list in the order it had before, then the ratchet and comment gates', () => {
-    expect(VERIFY_STEPS.map((step) => step.command)).toEqual(PRIOR_VERIFY_ORDER);
-    expect(VERIFY_STEPS.find((step) => step.id === 'test:coverage')?.needs).toEqual(['typecheck']);
+  it('is the verify step list: the static gates in manifest order, then the suite that waits on them', () => {
+    const suite = 'pnpm test:coverage';
+    const staticGates = PRIOR_VERIFY_ORDER.filter((command) => command !== suite);
+    expect(VERIFY_STEPS.map((step) => step.command)).toEqual([...staticGates, suite]);
+    expect(VERIFY_STEPS.at(-1)?.needs).toEqual(VERIFY_STEPS.slice(0, -1).map((step) => step.id));
   });
 
   it('is the ci:full stage list after the verify chain, in manifest order', () => {

@@ -25,10 +25,10 @@
 
 ## The verify chain (the local CI mirror)
 
-`pnpm verify` runs the full static gate set and is the core of pre-push.
+`pnpm verify` runs the static gates, then the unit suite when they all pass, and is the core of pre-push. `pnpm verify:static` stops before the suite and never clears a push.
 `scripts/ci/verify.ts` runs the `verify` rows of `scripts/gates/manifest.ts` in parallel (cap 4, `--concurrency <n>`), in manifest order.
-`test:coverage` waits for `typecheck` and every other step is independent.
-One table prints, a failed step shows its output, and any failure exits 1:
+`test:coverage` waits for every static step, so a simple error shows in seconds instead of after the suite. The static steps are independent of each other.
+One table prints, a failed step shows its output and the next step the manifest records, and any failure exits 1:
 
 ```
 typecheck, then test:coverage (Vitest with the coverage thresholds)
@@ -236,7 +236,7 @@ Each job is described below. Every always-run job and every job the run requires
 | `unit-coverage` | after `unit` | downloads the three blobs and runs `pnpm test:merge`, which replays every test result and applies the 80/70/80/80 coverage thresholds to the merged coverage, then uploads the coverage artifact |
 | `dependency-review` | PR | blocks high-severity advisories and `GPL-3.0`, `AGPL-3.0` and `GPL-2.0` licenses |
 | `coverage-comment` | same-repository PR, after `unit-coverage` | posts the coverage report from the artifact; runs no repository code |
-| `build` | after `quality-fast`, `typecheck` and `unit` | `pnpm build` with the build-only secrets, a fixed deploy salt and the links feed fixture, the global bundle gate (`--max-client-kb=220`), the per-route JS gate, the critical-path bytes gate, the flight payload gate, then uploads `.next/` |
+| `build` | after `quality-fast` and `typecheck`, beside `unit` | `pnpm build` with the build-only secrets, a fixed deploy salt and the links feed fixture, the global bundle gate (`--max-client-kb=220`), the per-route JS gate, the critical-path bytes gate, the flight payload gate, then uploads `.next/` |
 | `attest-build` | `main` | build provenance attestation for the uploaded `.next/`; runs no repository code |
 | `performance-desktop` | push, or PR with `app` | preview server, then `pnpm lhci`; its LHCI statuses carry the `lhci-desktop` context |
 | `performance-mobile` | push, or PR with `app` | Chromium install, preview server, `pnpm lhci:mobile` (`lhci-mobile` context), then the axe scan |

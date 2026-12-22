@@ -149,9 +149,9 @@ describe('design-system baseline regeneration', { timeout: SUBPROCESS_TEST_TIMEO
   });
 
   it('passes the regeneration input to the hosted unit step', () => {
-    const { build, unit: unitJob } = workflow.jobs;
+    const { unit: unitJob } = workflow.jobs;
     const variable = 'E2E_UPDATE_VISUAL_BASELINES';
-    expect(build?.needs).toContain('unit');
+    expect(workflow.jobs['ci-gate']?.needs).toEqual(expect.arrayContaining(['unit', 'build']));
     expect(workflow.env?.[variable]).toBeUndefined();
     expect(unitJob?.env?.[variable]).toBeUndefined();
     expect(unitJob?.steps.filter((step) => step.env?.[variable] !== undefined)).toEqual([

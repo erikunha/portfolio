@@ -15,7 +15,7 @@ on:
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
-  cancel-in-progress: false
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 permissions:
   contents: read
@@ -389,7 +389,7 @@ jobs:
     permissions:
       contents: read
     timeout-minutes: 12
-    needs: [quality-fast, typecheck, unit]
+    needs: [quality-fast, typecheck]
     concurrency:
       group: build-${{ github.ref }}
       cancel-in-progress: true
