@@ -1,4 +1,6 @@
+import { APICallError } from 'ai';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { type StreamPart, textChunks } from '@/features/ask/testing/ask-model';
 import { askRequest, readBody } from '@/features/ask/testing/ask-route';
 import { GOLDEN_FRAMES } from '@/features/ask/testing/golden-frames';
 
@@ -9,12 +11,28 @@ const PROVIDER_DETAIL = 'Your credit balance is too low; key sk-ant-demo rejecte
 const storedLogs = () =>
   redis.callsOf('set').filter(({ args }) => String(args[0]).startsWith('ask:log:'));
 
+const OVERLOADED: StreamPart = {
+  type: 'error',
+  error: new APICallError({
+    message: 'overloaded',
+    url: 'https://gateway.test',
+    requestBodyValues: {},
+    statusCode: 529,
+    isRetryable: true,
+    responseHeaders: { 'retry-after-ms': '1' },
+  }),
+};
+
+const upstream = vi.hoisted(() => ({ calls: 0, attempts: null as unknown[][] | null }));
+
 vi.mock('@/features/ask/server/model', async () => {
-  const { MockLanguageModelV4 } = await import('ai/test');
+  const { MockLanguageModelV4, simulateReadableStream } = await import('ai/test');
   return {
     ASK_MODEL: new MockLanguageModelV4({
       doStream: async () => {
-        throw new Error(PROVIDER_DETAIL);
+        const chunks = upstream.attempts?.[upstream.calls++] as StreamPart[] | undefined;
+        if (!chunks) throw new Error(PROVIDER_DETAIL);
+        return { stream: simulateReadableStream({ chunks }) };
       },
     }),
   };
@@ -30,6 +48,8 @@ describe('/api/ask when the model provider fails', () => {
     vi.unstubAllEnvs();
   });
   beforeEach(async () => {
+    upstream.calls = 0;
+    upstream.attempts = null;
     redis.recover();
     await redis.flushall();
     spyOnLog();
@@ -82,5 +102,29 @@ describe('/api/ask when the model provider fails', () => {
       expect(redis.callsOf('decrby').map((call) => call.args)).toContainEqual([key, amount]);
       expect(await redis.get(String(key))).toBe(0);
     }
+  });
+
+  it('answers from the second attempt when the first reports a retryable error before any output', async () => {
+    upstream.attempts = [[OVERLOADED], textChunks('Erik is an engineer.')];
+    const { POST } = await import('@/app/api/ask/route');
+    const res = await POST(askRequest({ question: 'Who is Erik?' }));
+
+    expect(await readBody(res)).toContain('Erik is an engineer.');
+    expect(upstream.calls).toBe(2);
+    await vi.waitFor(() => expect(storedLogs()).toHaveLength(1));
+    expect(await redis.get(String(storedLogs()[0]?.args[0]))).toMatchObject({
+      status: 'completed',
+    });
+  });
+
+  it('stops after three attempts and records the run as errored', async () => {
+    upstream.attempts = [[OVERLOADED], [OVERLOADED], [OVERLOADED], textChunks('late')];
+    const { POST } = await import('@/app/api/ask/route');
+    const res = await POST(askRequest({ question: 'Who is Erik?' }));
+
+    expect(await readBody(res)).toBe(GOLDEN_FRAMES.upstreamFailure.body);
+    expect(upstream.calls).toBe(3);
+    await vi.waitFor(() => expect(storedLogs()).toHaveLength(1));
+    expect(await redis.get(String(storedLogs()[0]?.args[0]))).toMatchObject({ status: 'errored' });
   });
 });
