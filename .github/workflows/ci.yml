@@ -696,7 +696,7 @@ jobs:
       - name: Run functional e2e (tests/e2e specs)
         if: ${{ !endsWith(matrix.project, '-components') }}
         env:
-          PWTEST_SHARD_WEIGHTS: ${{ startsWith(matrix.project, 'webkit-') && '34:38:28' || '' }}
+          PWTEST_SHARD_WEIGHTS: ${{ startsWith(matrix.project, 'webkit-') && '28:40:32' || matrix.project == 'chromium' && '46:54' || '' }}
         run: pnpm playwright test --project=${{ matrix.project }} --shard=${{ matrix.shard || '1/1' }} tests/e2e/
       - name: Run functional e2e (co-located component specs)
         if: endsWith(matrix.project, '-components')

@@ -192,53 +192,61 @@ describe('cross-browser spec selection', () => {
 });
 
 const SHARD_WEIGHTS_VARIABLE = 'PWTEST_SHARD_WEIGHTS';
-const WEBKIT_SHARD_WEIGHTS = '34:38:28';
-const WEIGHTED_PROJECT = 'webkit-desktop';
+const CHROMIUM_SHARD_WEIGHTS = '46:54';
+const WEBKIT_SHARD_WEIGHTS = '28:40:32';
+const SHARD_WEIGHTS: Record<string, string> = {
+  chromium: CHROMIUM_SHARD_WEIGHTS,
+  'webkit-desktop': WEBKIT_SHARD_WEIGHTS,
+  'webkit-mobile': WEBKIT_SHARD_WEIGHTS,
+};
 const PAGE_SPEC_DIRECTORY = 'tests/e2e/';
-const shardArgs = (shard: string) => [
-  `--project=${WEIGHTED_PROJECT}`,
+const shardArgs = (project: string, shard: string) => [
+  `--project=${project}`,
   `--shard=${shard}`,
   PAGE_SPEC_DIRECTORY,
 ];
 
-describe('weighted WebKit shards', () => {
-  it('gives every WebKit shard job the same weights, one per shard, and no other job any', () => {
+describe('weighted page shards', () => {
+  it('gives every sharded project one weight per shard, and no other job any', () => {
     const steps = (e2e?.steps ?? []).filter((step) => step.run?.includes('--shard='));
     expect(steps.map((step) => step.env[SHARD_WEIGHTS_VARIABLE])).toEqual([
-      `\${{ startsWith(matrix.project, 'webkit-') && '${WEBKIT_SHARD_WEIGHTS}' || '' }}`,
+      `\${{ startsWith(matrix.project, 'webkit-') && '${WEBKIT_SHARD_WEIGHTS}' || matrix.project == 'chromium' && '${CHROMIUM_SHARD_WEIGHTS}' || '' }}`,
     ]);
     expect(job.split(SHARD_WEIGHTS_VARIABLE)).toHaveLength(2);
-    for (const project of WEBKIT_PROJECTS) {
-      expect(SHARDED_PROJECTS[project], project).toHaveLength(
-        WEBKIT_SHARD_WEIGHTS.split(':').length,
-      );
+    expect(Object.keys(SHARD_WEIGHTS).sort()).toEqual(Object.keys(SHARDED_PROJECTS).sort());
+    for (const [project, shards] of Object.entries(SHARDED_PROJECTS)) {
+      expect(SHARD_WEIGHTS[project]?.split(':'), project).toHaveLength(shards.length);
     }
   });
 
-  it('holds every test of the project exactly once across the weighted shards', {
-    timeout: SUBPROCESS_TEST_TIMEOUT_MS,
-  }, async () => {
-    const [whole = [], ...parts] = await Promise.all([
-      listSpecs([`--project=${WEIGHTED_PROJECT}`, PAGE_SPEC_DIRECTORY]),
-      ...(SHARDED_PROJECTS[WEIGHTED_PROJECT] ?? []).map((shard) =>
-        listSpecs(shardArgs(shard), { [SHARD_WEIGHTS_VARIABLE]: WEBKIT_SHARD_WEIGHTS }),
-      ),
-    ]);
-    expect(parts).toHaveLength(SHARDED_PROJECTS[WEIGHTED_PROJECT]?.length ?? 0);
-    expect(whole.length).toBeGreaterThan(0);
-    for (const part of parts) expect(part.length).toBeGreaterThan(0);
-    expect(
-      parts
-        .flat()
-        .map((spec) => spec.id)
-        .sort(),
-    ).toEqual(whole.map((spec) => spec.id).sort());
-  });
+  it.each(Object.entries(SHARD_WEIGHTS))(
+    'holds every test of %s exactly once across its shards weighted %s',
+    { timeout: SUBPROCESS_TEST_TIMEOUT_MS },
+    async (project, weights) => {
+      const [whole = [], ...parts] = await Promise.all([
+        listSpecs([`--project=${project}`, PAGE_SPEC_DIRECTORY]),
+        ...(SHARDED_PROJECTS[project] ?? []).map((shard) =>
+          listSpecs(shardArgs(project, shard), { [SHARD_WEIGHTS_VARIABLE]: weights }),
+        ),
+      ]);
+      expect(parts).toHaveLength(SHARDED_PROJECTS[project]?.length ?? 0);
+      expect(whole.length).toBeGreaterThan(0);
+      for (const part of parts) expect(part.length).toBeGreaterThan(0);
+      expect(
+        parts
+          .flat()
+          .map((spec) => spec.id)
+          .sort(),
+      ).toEqual(whole.map((spec) => spec.id).sort());
+    },
+  );
 
   it('uses a runner that still reads the weights variable', {
     timeout: SUBPROCESS_TEST_TIMEOUT_MS,
   }, async () => {
-    const mismatched = listPlaywright(shardArgs('1/3'), { [SHARD_WEIGHTS_VARIABLE]: '1:1' });
+    const mismatched = listPlaywright(shardArgs('webkit-desktop', '1/3'), {
+      [SHARD_WEIGHTS_VARIABLE]: '1:1',
+    });
     await expect(
       mismatched.catch(({ stdout, stderr }) => Promise.reject(new Error(`${stdout}${stderr}`))),
       `the runner ignores ${SHARD_WEIGHTS_VARIABLE}, so ci.yml balances nothing`,
