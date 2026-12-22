@@ -6,7 +6,7 @@
   }
 
   #sec-git-log {
-    --module-estimate: 197.5rem;
+    --module-estimate: 200rem;
 
     @media (min-width: 21.25rem) {
       --module-estimate: 193.125rem;

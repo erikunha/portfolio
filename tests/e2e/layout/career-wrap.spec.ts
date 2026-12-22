@@ -81,7 +81,34 @@ function splitUnits(page: Page): Promise<string[]> {
   }, UNIT_SELECTORS);
 }
 
+function credentialTextPastItsRow(page: Page): Promise<string[]> {
+  return page.locator('.career-tag-list li').evaluateAll(
+    (rows, tolerance) =>
+      rows.flatMap((row) => {
+        const edge = row.getBoundingClientRect().right + tolerance;
+        const text = document.createRange();
+        text.selectNodeContents(row);
+        const past = Array.from(text.getClientRects()).some((rect) => rect.right > edge);
+        return past ? [row.textContent ?? ''] : [];
+      }),
+    OVERFLOW_TOLERANCE_PX,
+  );
+}
+
 for (const path of ROUTES) {
+  test(`${path} credential rows keep their text inside the row at every width`, {
+    tag: '@cross-browser',
+  }, async ({ page }) => {
+    await gotoSettled(page, path);
+    const rows = page.locator('.career-tag-list li');
+    await rows.first().scrollIntoViewIfNeeded();
+    await expect(rows.first()).toBeVisible();
+    for (const width of FULL_SWEEP_WIDTHS) {
+      await page.setViewportSize({ width, height: VIEWPORT_HEIGHT });
+      expect(await credentialTextPastItsRow(page), `text past its row at ${width}px`).toEqual([]);
+    }
+  });
+
   for (const width of FULL_SWEEP_WIDTHS) {
     test(`${path} career place, work mode and dates never wrap inside a unit at ${width}`, {
       tag: '@cross-browser',

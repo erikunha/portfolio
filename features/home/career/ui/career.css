@@ -269,6 +269,9 @@
   /* biome-ignore lint/style/noDescendingSpecificity: the earlier `.career-command span:first-child` rule sets `color`, which this rule does not set, so the order cannot change the cascade */
   .career-tag-list li > span {
     min-width: 0;
+  }
+
+  .career-tag-list li > span:not(:last-child) {
     white-space: nowrap;
   }
 
