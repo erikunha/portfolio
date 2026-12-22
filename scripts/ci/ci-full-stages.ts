@@ -440,6 +440,7 @@ const GATE_STAGES: readonly Stage[] = [
     }),
   },
   gate('audit', 'Dependency vulnerability audit', ['unit']),
+  gate('dead-code', 'No unused file, export or dependency', ['quality-fast']),
   gate('tool-pins', 'Scanner pins are current', []),
   gate('mutation-canary', 'Mutation runner canary', ['unit']),
   semgrepStage(

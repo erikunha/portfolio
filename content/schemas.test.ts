@@ -129,14 +129,14 @@ describe('GuitarPresentationSchema', () => {
       { ariaLabel: { ...guitarEqSpectrumFixture.ariaLabel, highpass: 'high-pass' } },
     ],
   ])('rejects an EQ spectrum with %s', async (_, override) => {
-    const { EqSpectrumSchema } = await import('./schemas');
+    const { EqSpectrumSchema } = await import('./eq.schema');
     expect(EqSpectrumSchema.safeParse({ ...guitarEqSpectrumFixture, ...override }).success).toBe(
       false,
     );
   });
 
   it('defaults a peak band quality factor', async () => {
-    const { EqSpectrumSchema } = await import('./schemas');
+    const { EqSpectrumSchema } = await import('./eq.schema');
     const parsed = EqSpectrumSchema.parse({
       ...guitarEqSpectrumFixture,
       bands: [{ kind: 'peak', freqHz: 400, gainDb: -3 }],

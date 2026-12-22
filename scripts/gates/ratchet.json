@@ -43,6 +43,7 @@
     "lint:contrast",
     "lint:css-tokens",
     "check:ratchet",
+    "dead-code",
     "check:comments",
     "commitlint",
     "gitleaks-selftest",

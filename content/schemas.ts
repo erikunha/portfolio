@@ -14,16 +14,9 @@ export {
 export type { DawMixer, DawMixerChannel, DawMixerCopy } from './daw-mixer.schema';
 export { DawMixerCopySchema, DawMixerSchema } from './daw-mixer.schema';
 export type { EqBand, EqSpectrum } from './eq.schema';
-export {
-  EQ_DEFAULT_PEAK_Q,
-  EQ_MAX_BAR_COUNT,
-  EQ_MIN_BAR_COUNT,
-  EQ_TEMPLATE_TOKENS,
-  EqBandSchema,
-  EqSpectrumSchema,
-} from './eq.schema';
+export { EQ_TEMPLATE_TOKENS } from './eq.schema';
 export type { ErrorsClientContent, ErrorsContent } from './errors.schema';
-export { ErrorsClientContentSchema, ErrorsContentSchema } from './errors.schema';
+export { ErrorsContentSchema } from './errors.schema';
 export type { CopyFeedback, CopyFeedbackState, FooterContent } from './footer.schema';
 export { CopyFeedbackSchema, FooterContentSchema } from './footer.schema';
 export type {
@@ -31,25 +24,11 @@ export type {
   LinksPill,
   LinksPlaylist,
 } from './links.schema';
-export {
-  LinksChannelSchema,
-  LinksContentSchema,
-  LinksCopySchema,
-  LinksPillSchema,
-  LinksPlaylistSchema,
-  LinksProfileSchema,
-  LinksUpcomingSchema,
-} from './links.schema';
+export { LinksContentSchema } from './links.schema';
 export { createNavigationSchema } from './navigation.schema';
-export { CompanyUrlSchema, LocalizedTextSchema } from './schema-primitives';
 
 export type { ShellResponse, ShellUi, TerminalChrome } from './shell-ui.schema';
-export {
-  ShellCommandsSchema,
-  ShellResponseSchema,
-  ShellUiSchema,
-  TerminalChromeSchema,
-} from './shell-ui.schema';
+export { ShellCommandsSchema, ShellUiSchema, TerminalChromeSchema } from './shell-ui.schema';
 export type { WorldMap } from './world-map.schema';
 export { WorldMapSchema } from './world-map.schema';
 

@@ -1,4 +1,4 @@
-export type GateTier = 'fast' | 'build' | 'browser' | 'scheduled';
+type GateTier = 'fast' | 'build' | 'browser' | 'scheduled';
 export type GateRunner = 'verify' | 'ci-full';
 
 interface GateFields {
@@ -289,6 +289,16 @@ export const GATES: readonly Gate[] = [
     adr: MANIFEST_ADR,
     remediation: 'Bump the pinned scanner version to the current release.',
     fixture: 'scripts/__tests__/check-tool-pins.test.ts',
+  },
+  {
+    id: 'dead-code',
+    command: 'pnpm check:dead-code',
+    runner: 'ci-full',
+    tier: 'fast',
+    blocking: true,
+    adr: CODE_ADR,
+    remediation: 'Delete the file, export or dependency the gate names, or make production use it.',
+    fixture: 'scripts/__tests__/check-dead-code.test.ts',
   },
   {
     id: 'mutation-canary',

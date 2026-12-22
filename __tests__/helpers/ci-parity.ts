@@ -95,6 +95,10 @@ export const QUALITY_FAST_CI_ONLY_STEPS: ReadonlyMap<string, string> = new Map([
   ['Install', 'the local checkout already has its dependencies installed'],
   ['Lint branch name', 'the pre-push hook enforces the branch name before the push leaves'],
   ['Lint commit messages', 'the commit-msg hook runs commitlint on every local commit'],
+  [
+    'Dead code',
+    'the dead-code stage of ci:full runs it, because two knip passes are too slow for the edit loop',
+  ],
 ]);
 
 export function chainLeaves(scripts: Record<string, string>, name: string): string[] {

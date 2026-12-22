@@ -250,5 +250,9 @@
   "zod": {
     "purpose": "schema validation for API inputs and content",
     "license": "MIT"
+  },
+  "knip": {
+    "purpose": "dead code gate: unused files, exports and dependencies",
+    "license": "ISC"
   }
 }

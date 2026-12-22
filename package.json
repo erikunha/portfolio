@@ -87,7 +87,8 @@
     "check:mutation-dry-run": "tsx scripts/gates/check-mutation-kills.ts --dry-run",
     "check:mutation-changed": "tsx scripts/gates/check-mutation-changed.ts",
     "check:mutation-weekly": "tsx scripts/gates/check-mutation-weekly.ts",
-    "mutation:shard": "tsx scripts/gates/mutation-shard.ts"
+    "mutation:shard": "tsx scripts/gates/mutation-shard.ts",
+    "check:dead-code": "tsx scripts/gates/check-dead-code.ts"
   },
   "pnpm": {
     "onlyBuiltDependencies": [
@@ -192,6 +193,7 @@
     "fast-check": "^4.11.0",
     "husky": "^9.1.7",
     "jsdom": "^31.0.1",
+    "knip": "^6.56.0",
     "minimatch": "^11.0.10",
     "pino-pretty": "^13.2.0",
     "playwright": "~1.65.2",

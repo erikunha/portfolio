@@ -96,6 +96,9 @@ jobs:
       - name: Test integrity gate (no focused, assertion-less or unexplained skipped tests)
         run: pnpm check:test-integrity
 
+      - name: Dead code
+        run: pnpm check:dead-code
+
       - name: Contrast check
         run: pnpm lint:contrast
 

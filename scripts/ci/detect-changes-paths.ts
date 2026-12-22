@@ -60,7 +60,7 @@ const CONTACT_REDIS_CONFIG = 'vitest.redis.config.ts';
 const CONTACT_REDIS_TEST_DIRECTORIES = ['lib/', 'features/'];
 const CONTACT_REDIS_TEST = /\.redis\.test\.ts$/;
 
-export const CONTACT_MANUAL_PATHS: readonly string[] = [
+const CONTACT_MANUAL_PATHS: readonly string[] = [
   'features/contact/server/',
   'features/contact/model/',
   'app/api/contact/',
@@ -74,7 +74,7 @@ export const CONTACT_MANUAL_PATHS: readonly string[] = [
   'pnpm-lock.yaml',
 ];
 
-export const CONTACT_ROOTS: readonly string[] = [
+const CONTACT_ROOTS: readonly string[] = [
   CONTACT_REDIS_CONFIG,
   ...CONTACT_REDIS_TEST_DIRECTORIES.flatMap((directory) =>
     listFiles(join(REPOSITORY_ROOT, directory), { include: CONTACT_REDIS_TEST }).map(
@@ -180,6 +180,7 @@ export const IGNORED_PATHS: readonly string[] = [
   'biome.json',
   'commitlint.config.ts',
   'dependency-vetting.json',
+  'knip.json',
   'next-env.d.ts',
   'stryker.config.d.mts',
   'stryker.config.mjs',
@@ -199,6 +200,7 @@ export const IGNORED_PATHS: readonly string[] = [
   'scripts/gates/check-client-naming.ts',
   'scripts/gates/check-component-docs-coverage.ts',
   'scripts/gates/check-css-ownership.ts',
+  'scripts/gates/check-dead-code.ts',
   'scripts/gates/check-dep-pinning.ts',
   'scripts/gates/check-dependency-vetting.ts',
   'scripts/gates/check-detect-changes-paths.ts',
