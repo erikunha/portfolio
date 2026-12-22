@@ -100,4 +100,21 @@ Use the functional tests and route-specific measurements for those claims.
 Screenshot baselines exist for the home sections and for `/cv`, `/summary`, `/links/en` and the `/pt` hero in `tests/visual/visual.spec.ts` (darwin and linux).
 The design-system component screenshots in `tests/e2e/layout/design-system-components.spec.ts` have darwin and linux baselines, and the `e2e-visual-chromium` job compares the linux ones.
 
+## Stream responsiveness can exceed its bound on a loaded runner
+
+`tests/e2e/journeys/shell-stream-responsiveness.spec.ts` holds key to frame and event timing under 200 ms while an answer streams.
+WebKit desktop at 1x CPU has read 224 ms and 232 ms of event duration in hosted CI, and fails some repeats in a 2 CPU container.
+The cause is unknown: no trace names the slow event, and WebKit may have no long task observer.
+
+## The PSI cron cache test can time out under mutation testing
+
+The first cron case in `features/measured/ui/home-measured-cache.test.ts` imports the page section and the route inside the default 5 second test timeout.
+It has timed out once in a Stryker initial run on a loaded machine.
+The likely cause is the cold import under load; it is not reproduced.
+
+## The table of contents check has an unexplained WebKit failure
+
+`tests/e2e/contracts/design-system-toc-targets.spec.ts` has failed on macOS WebKit desktop with no assertion or trace kept.
+The cause is unknown, and the spec runs on Chromium only, so no run exercises WebKit.
+
 For component boundaries, read [04-components-and-state.md](./04-components-and-state.md). For active checks and commands, read [07-workflows.md](./07-workflows.md).
