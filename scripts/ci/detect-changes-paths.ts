@@ -134,7 +134,7 @@ const APP_MANUAL_PATHS: readonly string[] = [
   'pnpm-lock.yaml',
 ];
 
-const BROWSER_ROOT_DIRECTORIES: readonly string[] = [
+const VISUAL_ROOTS: readonly string[] = [
   'app/',
   'components/',
   'features/',
@@ -143,29 +143,31 @@ const BROWSER_ROOT_DIRECTORIES: readonly string[] = [
   'content/',
   'tests/e2e/',
   'tests/visual/',
-  'tests/inp/',
-  'tests/a11y/',
-];
-
-const BROWSER_ROOT_FILES: readonly string[] = [
   'next.config.ts',
   'instrumentation.ts',
   'mdx-components.tsx',
   'playwright.config.ts',
   'scripts/ci/install-playwright-browsers.ts',
-  'scripts/ci/lighthouse-part.ts',
   'scripts/ci/wait-argos-reference.ts',
 ];
 
-const BROWSER_IMPORTS: readonly string[] = importClosure(
-  [
-    ...BROWSER_ROOT_FILES,
-    ...BROWSER_ROOT_DIRECTORIES.flatMap((directory) => sourceFilesUnder(directory, UNIT_TEST_FILE)),
-  ],
-  REPOSITORY_ROOT,
-).filter((file) => !coveredBy(APP_MANUAL_PATHS, file));
+const BROWSER_ROOTS: readonly string[] = [
+  ...VISUAL_ROOTS,
+  'tests/inp/',
+  'tests/a11y/',
+  'scripts/ci/lighthouse-part.ts',
+];
 
-export const APP_PATHS: readonly string[] = [...APP_MANUAL_PATHS, ...BROWSER_IMPORTS];
+const importsOutside = (paths: readonly string[], roots: readonly string[]): string[] =>
+  importClosure(
+    roots.flatMap((root) => (root.endsWith('/') ? sourceFilesUnder(root, UNIT_TEST_FILE) : [root])),
+    REPOSITORY_ROOT,
+  ).filter((file) => !coveredBy(paths, file));
+
+export const APP_PATHS: readonly string[] = [
+  ...APP_MANUAL_PATHS,
+  ...importsOutside(APP_MANUAL_PATHS, BROWSER_ROOTS),
+];
 
 const UI_MANUAL_PATHS: readonly string[] = [
   'app/',
@@ -195,7 +197,10 @@ const UI_MANUAL_PATHS: readonly string[] = [
   ':(exclude)lib/env.test.ts',
 ];
 
-export const UI_PATHS: readonly string[] = [...UI_MANUAL_PATHS, ...BROWSER_IMPORTS];
+export const UI_PATHS: readonly string[] = [
+  ...UI_MANUAL_PATHS,
+  ...importsOutside(UI_MANUAL_PATHS, VISUAL_ROOTS),
+];
 
 export const IGNORED_PATHS: readonly string[] = [
   '.agents/skills/semgrep/agents/openai.yaml',

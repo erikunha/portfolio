@@ -58,6 +58,8 @@ describe('detect-changes manifest', () => {
     '.github/workflows/ci.yml',
     'scripts/ci/install-playwright-browsers.ts',
     'scripts/ci/wait-argos-reference.ts',
+    'instrumentation.ts',
+    'tests/support/user.ts',
   ])('arms ui for %s, which the visual job runs', (path) => {
     expect(UI_PATHS).toContain(path);
   });
