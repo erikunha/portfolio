@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import type { CDPSession, Locator, Page } from '@playwright/test';
 import { openContactFromMenu } from '../e2e/_helpers/contact-journey';
-import { VIEWPORTS, WIDTH } from '../e2e/_helpers/geometry';
+import { FRAME_DEADLINE_MS, settleFrames, VIEWPORTS, WIDTH } from '../e2e/_helpers/geometry';
 import {
   COMMITTED_CONSTANTS,
   isCommittedToReact,
@@ -79,7 +79,7 @@ async function throttle(page: Page, rate: number): Promise<CDPSession> {
 
 async function observeInteractions(page: Page): Promise<void> {
   await page.addInitScript(
-    ({ threshold, type }) => {
+    ({ threshold, type, frameDeadlineMs }) => {
       if (!globalThis.PerformanceObserver?.supportedEntryTypes.includes(type)) return;
 
       const scoped = window as InpWindow;
@@ -122,9 +122,21 @@ async function observeInteractions(page: Page): Promise<void> {
         },
         stop: async (settleMs) => {
           const end = snapshot();
-          await new Promise<void>((resolve) =>
-            requestAnimationFrame(() => requestAnimationFrame(() => setTimeout(resolve, settleMs))),
-          );
+          await new Promise<void>((resolve, reject) => {
+            const deadline = setTimeout(() => {
+              reject(
+                new Error(
+                  `the presentation frames before the meter stops did not arrive within ${frameDeadlineMs}ms`,
+                ),
+              );
+            }, frameDeadlineMs);
+            requestAnimationFrame(() =>
+              requestAnimationFrame(() => {
+                clearTimeout(deadline);
+                setTimeout(resolve, settleMs);
+              }),
+            );
+          });
           keep(observer.takeRecords());
           observer.disconnect();
           return {
@@ -136,7 +148,11 @@ async function observeInteractions(page: Page): Promise<void> {
         },
       };
     },
-    { threshold: EVENT_TIMING_THRESHOLD_MS, type: METER_ENTRY_TYPE },
+    {
+      threshold: EVENT_TIMING_THRESHOLD_MS,
+      type: METER_ENTRY_TYPE,
+      frameDeadlineMs: FRAME_DEADLINE_MS,
+    },
   );
 }
 
@@ -144,10 +160,11 @@ async function settleIdle(page: Page): Promise<void> {
   await page.evaluate(
     (timeout) =>
       new Promise<void>((resolve) => {
-        requestIdleCallback(() => requestAnimationFrame(() => resolve()), { timeout });
+        requestIdleCallback(() => resolve(), { timeout });
       }),
     IDLE_TIMEOUT_MS,
   );
+  await settleFrames(page, 1, 'the frame after the page went idle');
 }
 
 async function startMeasuring(page: Page): Promise<void> {

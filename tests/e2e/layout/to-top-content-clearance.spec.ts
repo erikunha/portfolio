@@ -1,4 +1,4 @@
-import { WIDTH } from '@/tests/e2e/_helpers/geometry';
+import { settleFrames, WIDTH } from '@/tests/e2e/_helpers/geometry';
 import { freezeMotion } from '@/tests/e2e/_helpers/motion';
 import { gotoSettled } from '@/tests/e2e/_helpers/streamed';
 import { expect, type Page, test } from '@/tests/e2e/_helpers/test';
@@ -17,17 +17,19 @@ const TARGETS = [
 
 async function scrollIntoButtonRow(page: Page, selector: string): Promise<void> {
   await page.evaluate(
-    async ([target, frames, nudge]) => {
+    ([target, nudge]) => {
       const button = document.querySelector('.to-top-btn') as HTMLElement;
       const node = document.querySelector(String(target)) as HTMLElement;
       const rowCenter = button.getBoundingClientRect().top + button.offsetHeight / 2;
       const box = node.getBoundingClientRect();
       window.scrollBy(0, box.top + box.height / 2 - rowCenter + Number(nudge));
-      for (let frame = 0; frame < Number(frames); frame += 1) {
-        await new Promise<void>((resolve) => requestAnimationFrame(() => resolve()));
-      }
     },
-    [selector, SETTLE_FRAMES, TO_TOP_NUDGE_PX] as const,
+    [selector, TO_TOP_NUDGE_PX] as const,
+  );
+  await settleFrames(
+    page,
+    SETTLE_FRAMES,
+    `the frames after scrolling ${selector} into the button row`,
   );
 }
 

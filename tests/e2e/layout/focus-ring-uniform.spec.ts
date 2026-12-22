@@ -1,4 +1,4 @@
-import { WIDTH } from '@/tests/e2e/_helpers/geometry';
+import { settleFrames, WIDTH } from '@/tests/e2e/_helpers/geometry';
 import { installMockBackend } from '@/tests/e2e/_helpers/mock-backend';
 import { gotoSettled } from '@/tests/e2e/_helpers/streamed';
 import { expect, type Page, test } from '@/tests/e2e/_helpers/test';
@@ -49,15 +49,7 @@ for (const viewport of VIEWPORTS) {
       await installMockBackend(page, { log: 'accept', forget: 'happy' });
       await page.setViewportSize({ width: viewport.width, height: viewport.height });
       await gotoSettled(page, route);
-      await page.evaluate(
-        (frames) =>
-          new Promise<void>((resolve) => {
-            let remaining = frames;
-            const tick = () => (--remaining <= 0 ? resolve() : requestAnimationFrame(tick));
-            requestAnimationFrame(tick);
-          }),
-        SETTLE_FRAMES,
-      );
+      await settleFrames(page, SETTLE_FRAMES, 'the frames before the first Tab');
 
       const seen = new Set<string>();
       const offenders: string[] = [];

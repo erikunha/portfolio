@@ -216,7 +216,7 @@ for (const rate of CPU_RATES) {
       await expect(
         page.locator(SHELL_SELECTOR.info).getByText(copy.ui.stoppedPartial),
       ).toBeVisible();
-      await settleFrames(page);
+      await settleFrames(page, 2, 'the key-to-frame readings');
       await cdp?.send('Emulation.setCPUThrottlingRate', { rate: UNTHROTTLED });
 
       const probe = await readProbe(page);

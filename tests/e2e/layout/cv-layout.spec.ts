@@ -1,6 +1,6 @@
 import { cvDocument } from '@/content/reading-views';
 import { SITE_LOCALE, type SiteLocale } from '@/content/site-locale';
-import { boxOf, WIDTH } from '@/tests/e2e/_helpers/geometry';
+import { boxOf, settleFrames, WIDTH } from '@/tests/e2e/_helpers/geometry';
 import { gotoSettled } from '@/tests/e2e/_helpers/streamed';
 import { expect, type Page, test } from '@/tests/e2e/_helpers/test';
 
@@ -93,9 +93,7 @@ for (const { path, locale } of CASES) {
           return box.top + window.scrollY + box.height / 2 - window.innerHeight / 2;
         });
         await page.evaluate((top) => window.scrollTo(0, top), target);
-        await page.evaluate(
-          () => new Promise<void>((resolve) => requestAnimationFrame(() => resolve())),
-        );
+        await settleFrames(page, 1, 'the frame after scrolling the aside into its pinned range');
         const aside = await page.locator(ASIDE).boundingBox();
         if (!aside) throw new Error('the aside renders no box');
 

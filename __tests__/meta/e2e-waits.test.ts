@@ -11,18 +11,11 @@ const FIXED_WAIT_FILES = ['tests/inp/inp.spec.ts'];
 const FRAME_WAIT_FILES = [
   'features/home/footer/ui/Footer.e2e.ts',
   'tests/e2e/_helpers/geometry.ts',
-  'tests/e2e/_helpers/hydration.ts',
   'tests/e2e/_helpers/words.ts',
-  'tests/e2e/contracts/hydration-mismatch.spec.ts',
   'tests/e2e/contracts/shell-hydration.spec.ts',
-  'tests/e2e/journeys/contact-propose.spec.ts',
   'tests/e2e/journeys/cross-cutting.spec.ts',
   'tests/e2e/journeys/shell-stream-responsiveness.spec.ts',
-  'tests/e2e/layout/cv-layout.spec.ts',
-  'tests/e2e/layout/focus-ring-uniform.spec.ts',
-  'tests/e2e/layout/scroll-typing.spec.ts',
   'tests/e2e/layout/to-top-clearance.spec.ts',
-  'tests/e2e/layout/to-top-content-clearance.spec.ts',
   'tests/inp/inp.spec.ts',
 ];
 

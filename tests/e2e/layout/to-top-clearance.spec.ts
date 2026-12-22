@@ -1,4 +1,4 @@
-import { boxOf, VIEWPORTS } from '@/tests/e2e/_helpers/geometry';
+import { boxOf, FRAME_DEADLINE_MS, VIEWPORTS } from '@/tests/e2e/_helpers/geometry';
 import { freezeMotion } from '@/tests/e2e/_helpers/motion';
 import { expect, test } from '@/tests/e2e/_helpers/test';
 
@@ -17,7 +17,7 @@ test.describe('the back-to-top button never sits on footer text', () => {
         await page.goto(path);
 
         const covered = await page.evaluate(
-          async ({ step }) => {
+          async ({ step, frameDeadlineMs }) => {
             const button = document.querySelector('.to-top-btn') as HTMLElement;
             const footer = document.querySelector('.site-footer') as HTMLElement;
             const first = footer.getBoundingClientRect().top + window.scrollY - window.innerHeight;
@@ -25,9 +25,21 @@ test.describe('the back-to-top button never sits on footer text', () => {
             const found: string[] = [];
             for (let y = Math.max(first, 0); y <= last + step; y += step) {
               window.scrollTo(0, Math.min(y, last));
-              await new Promise<void>((resolve) =>
-                requestAnimationFrame(() => requestAnimationFrame(() => resolve())),
-              );
+              await new Promise<void>((resolve, reject) => {
+                const deadline = setTimeout(() => {
+                  reject(
+                    new Error(
+                      `the frames after a footer scroll step did not arrive within ${frameDeadlineMs}ms`,
+                    ),
+                  );
+                }, frameDeadlineMs);
+                requestAnimationFrame(() =>
+                  requestAnimationFrame(() => {
+                    clearTimeout(deadline);
+                    resolve();
+                  }),
+                );
+              });
               const zone = button.getBoundingClientRect();
               const walker = document.createTreeWalker(footer, NodeFilter.SHOW_TEXT);
               for (let node = walker.nextNode(); node; node = walker.nextNode()) {
@@ -50,7 +62,7 @@ test.describe('the back-to-top button never sits on footer text', () => {
             }
             return found;
           },
-          { step: SCROLL_STEP_PX },
+          { step: SCROLL_STEP_PX, frameDeadlineMs: FRAME_DEADLINE_MS },
         );
 
         expect(covered, 'footer text under the floating button').toEqual([]);

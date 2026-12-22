@@ -1,3 +1,4 @@
+import { FRAME_DEADLINE_MS } from '@/tests/e2e/_helpers/geometry';
 import { waitForHydration } from '@/tests/e2e/_helpers/hydration';
 import { expect, test } from '@/tests/e2e/_helpers/test';
 
@@ -58,20 +59,28 @@ test.describe('the server-rendered shell survives hydration', { tag: '@cross-bro
       return window.__shellWatch.frames;
     });
     await page.evaluate(
-      ([windowMs, minFrames, framesBefore]) =>
-        new Promise<void>((resolve) => {
+      ([windowMs, minFrames, framesBefore, frameDeadlineMs]) =>
+        new Promise<void>((resolve, reject) => {
+          const watchdog = setTimeout(() => {
+            reject(
+              new Error(
+                `the shell watch window: ${minFrames} animation frames did not arrive within ${windowMs + frameDeadlineMs}ms`,
+              ),
+            );
+          }, windowMs + frameDeadlineMs);
           const deadline = performance.now() + windowMs;
           const check = () => {
             if (
               performance.now() >= deadline &&
               window.__shellWatch.frames >= framesBefore + minFrames
-            )
+            ) {
+              clearTimeout(watchdog);
               resolve();
-            else requestAnimationFrame(check);
+            } else requestAnimationFrame(check);
           };
           check();
         }),
-      [OBSERVE_WINDOW_MS, MIN_FRAMES, framesAtHydration] as const,
+      [OBSERVE_WINDOW_MS, MIN_FRAMES, framesAtHydration, FRAME_DEADLINE_MS] as const,
     );
   });
 

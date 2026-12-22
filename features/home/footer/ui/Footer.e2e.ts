@@ -1,5 +1,5 @@
 import { footerSectionIds } from '@/content/footer';
-import { VIEWPORTS, WIDTH } from '@/tests/e2e/_helpers/geometry';
+import { FRAME_DEADLINE_MS, VIEWPORTS, WIDTH } from '@/tests/e2e/_helpers/geometry';
 import { gotoHydrated } from '@/tests/e2e/_helpers/hydration';
 import { withContext } from '@/tests/e2e/_helpers/manual-context';
 import { freezeMotion } from '@/tests/e2e/_helpers/motion';
@@ -375,9 +375,21 @@ test.describe('Footer', () => {
             'the counter observes the hero before the first scroll, so it must be live',
           ).not.toHaveText('0');
           const unreached = await page.evaluate(
-            async ({ ids, mobileHero, band, frames, attempts }) => {
+            async ({ ids, mobileHero, band, frames, attempts, frameDeadlineMs }) => {
               const nextFrame = () =>
-                new Promise<void>((resolve) => requestAnimationFrame(() => resolve()));
+                new Promise<void>((resolve, reject) => {
+                  const deadline = setTimeout(() => {
+                    reject(
+                      new Error(
+                        `the observer delivery frame after a section scroll did not arrive within ${frameDeadlineMs}ms`,
+                      ),
+                    );
+                  }, frameDeadlineMs);
+                  requestAnimationFrame(() => {
+                    clearTimeout(deadline);
+                    resolve();
+                  });
+                });
               const targets = [
                 ...ids.map((id) => document.getElementById(id)),
                 document.querySelector(mobileHero),
@@ -407,6 +419,7 @@ test.describe('Footer', () => {
               band: READING_BAND_MARGIN,
               frames: OBSERVER_DELIVERY_FRAMES,
               attempts: SCROLL_ATTEMPTS,
+              frameDeadlineMs: FRAME_DEADLINE_MS,
             },
           );
           expect(

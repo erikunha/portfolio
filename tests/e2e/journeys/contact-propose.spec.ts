@@ -8,7 +8,7 @@ import {
   trackContactPosts,
   VISITOR,
 } from '@/tests/e2e/_helpers/contact-journey';
-import { WIDTH } from '@/tests/e2e/_helpers/geometry';
+import { settleFrames, WIDTH } from '@/tests/e2e/_helpers/geometry';
 import { waitForHydration } from '@/tests/e2e/_helpers/hydration';
 import { installMockBackend, type MockState } from '@/tests/e2e/_helpers/mock-backend';
 import { freezeMotion } from '@/tests/e2e/_helpers/motion';
@@ -67,16 +67,6 @@ const proposeButton = (page: Page) =>
   page.getByTestId('contact-timezone').getByRole('button', { name: propose.label });
 
 const proposedNotice = (page: Page) => page.getByTestId('ctz-proposed');
-
-const RENDER_FRAMES = 2;
-
-async function settleFrames(page: Page): Promise<void> {
-  await page.evaluate(async (frames) => {
-    for (let frame = 0; frame < frames; frame++) {
-      await new Promise<void>((resolve) => requestAnimationFrame(() => resolve()));
-    }
-  }, RENDER_FRAMES);
-}
 
 function occurrences(text: string): number {
   return text.match(LINE_START)?.length ?? 0;
@@ -157,7 +147,7 @@ test.describe('a time proposed from the timezone panel reaches the contact messa
       await expect(proposeButton(page)).toHaveAttribute('aria-disabled', 'true');
       await proposeButton(page).focus();
       await page.keyboard.press('Enter');
-      await settleFrames(page);
+      await settleFrames(page, 2, 'the render frames after Enter on the locked propose button');
 
       await expect(proposedNotice(page)).toHaveCount(0);
       await expect(page.locator(MESSAGE_FIELD)).toHaveValue(VISITOR.message);

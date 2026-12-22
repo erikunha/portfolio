@@ -1,4 +1,5 @@
 import type { ElementHandle, Page } from '@playwright/test';
+import { settleFrames } from './geometry';
 import { gotoSettled } from './streamed';
 
 export const REACT_FIBER_KEY_PREFIX = '__reactFiber$';
@@ -15,12 +16,6 @@ export const MOBILE_BAR_CONTROL = '.mobile-title-bar button';
 export const STATUS_BAR = '.status-bar';
 
 const MENU_TRIGGER_NAME = /^(Open menu|Abrir menu)$/;
-
-function nextFrame(page: Page): Promise<void> {
-  return page.evaluate(
-    () => new Promise<void>((resolve) => requestAnimationFrame(() => resolve())),
-  );
-}
 
 type FiberLike = {
   flags: number;
@@ -65,7 +60,7 @@ export async function waitForCommit(page: Page, target: string | ElementHandle):
 
 export async function waitForHydration(page: Page, selector: string): Promise<void> {
   await waitForCommit(page, selector);
-  await nextFrame(page);
+  await settleFrames(page, 1, `the frame after ${selector} committed`);
 }
 
 export async function gotoHydrated(
@@ -88,6 +83,6 @@ export async function openSectionMenu(page: Page): Promise<void> {
     .first();
   const node = await trigger.elementHandle();
   await waitForCommit(page, node);
-  await nextFrame(page);
+  await settleFrames(page, 1, 'the frame after the menu trigger committed');
   await trigger.click();
 }

@@ -1,5 +1,5 @@
 import type { Page } from '@playwright/test';
-import { WIDTH } from '@/tests/e2e/_helpers/geometry';
+import { settleFrames, WIDTH } from '@/tests/e2e/_helpers/geometry';
 import { waitForHydration } from '@/tests/e2e/_helpers/hydration';
 import { collectHydrationMismatches } from '@/tests/e2e/_helpers/hydration-health';
 import { expect, test } from '@/tests/e2e/_helpers/test';
@@ -26,12 +26,8 @@ async function hydrateEveryBoundary(page: Page, route: string): Promise<void> {
     window.scrollTo({ top: document.documentElement.scrollHeight, behavior: 'instant' });
   }, SCROLL_STEP_SETTLE_MS);
   await page.waitForLoadState('networkidle');
-  await page.evaluate(
-    () =>
-      new Promise<void>((resolve) => {
-        requestAnimationFrame(() => setTimeout(resolve, 0));
-      }),
-  );
+  await settleFrames(page, 1, 'the frame after the hydrated page went idle');
+  await page.evaluate(() => new Promise<void>((resolve) => setTimeout(resolve, 0)));
 }
 
 interface VisitorProfile {

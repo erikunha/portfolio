@@ -135,17 +135,34 @@ export async function boxOf(
   return box;
 }
 
+export const FRAME_DEADLINE_MS = 10_000;
 const DEFAULT_SETTLE_FRAMES = 2;
 
-export function settleFrames(page: Page, frames = DEFAULT_SETTLE_FRAMES): Promise<void> {
+export function settleFrames(
+  page: Page,
+  frames = DEFAULT_SETTLE_FRAMES,
+  waitName = 'settleFrames',
+): Promise<void> {
   return page.evaluate(
-    (count) =>
-      new Promise<void>((resolve) => {
+    ([count, name, deadlineMs]) =>
+      new Promise<void>((resolve, reject) => {
+        const deadline = setTimeout(() => {
+          reject(
+            new Error(`${name}: ${count} animation frame(s) did not arrive within ${deadlineMs}ms`),
+          );
+        }, deadlineMs);
         const tick = (remaining: number) =>
-          requestAnimationFrame(() => (remaining <= 1 ? resolve() : tick(remaining - 1)));
+          requestAnimationFrame(() => {
+            if (remaining > 1) {
+              tick(remaining - 1);
+              return;
+            }
+            clearTimeout(deadline);
+            resolve();
+          });
         tick(count);
       }),
-    frames,
+    [frames, waitName, FRAME_DEADLINE_MS] as const,
   );
 }
 
@@ -156,7 +173,7 @@ type Reading = 'top' | 'href';
 
 function waitForStableReading(page: Page, selector: string, reading: Reading): Promise<void> {
   return page.evaluate(
-    ([target, kind, frames, timeout]) =>
+    ([target, kind, frames, timeout, frameDeadlineMs]) =>
       new Promise<void>((resolve, reject) => {
         const deadline = performance.now() + Number(timeout);
         const read = () => {
@@ -170,17 +187,29 @@ function waitForStableReading(page: Page, selector: string, reading: Reading): P
         };
         let last = read();
         let steady = 0;
+        let watchdog: ReturnType<typeof setTimeout>;
+        const nextStep = () => {
+          watchdog = setTimeout(() => {
+            reject(
+              new Error(
+                `stable ${kind} of ${target}: no animation frame arrived within ${frameDeadlineMs}ms`,
+              ),
+            );
+          }, Number(frameDeadlineMs));
+          requestAnimationFrame(step);
+        };
         const step = () => {
+          clearTimeout(watchdog);
           const now = read();
           steady = now === last && now !== null ? steady + 1 : 0;
           last = now;
           if (steady >= Number(frames)) resolve();
           else if (performance.now() > deadline) reject(new Error(`${target} kept changing`));
-          else requestAnimationFrame(step);
+          else nextStep();
         };
-        requestAnimationFrame(step);
+        nextStep();
       }),
-    [selector, reading, STABLE_FRAMES, STABLE_TIMEOUT_MS] as const,
+    [selector, reading, STABLE_FRAMES, STABLE_TIMEOUT_MS, FRAME_DEADLINE_MS] as const,
   );
 }
 

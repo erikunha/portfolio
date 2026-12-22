@@ -1,4 +1,5 @@
 import { DEFERRED_SECTION_COUNT } from '@/__tests__/helpers/deferred-sections';
+import { FRAME_DEADLINE_MS, settleFrames } from '@/tests/e2e/_helpers/geometry';
 import { waitForHydration } from '@/tests/e2e/_helpers/hydration';
 import { withContext } from '@/tests/e2e/_helpers/manual-context';
 import { installMockBackend } from '@/tests/e2e/_helpers/mock-backend';
@@ -30,17 +31,18 @@ async function expectKeystrokeStaysResponsive(page: Page) {
   await input.focus();
   await expect(input).toHaveValue('');
   // requestIdleCallback is missing from WebKit, which settles on two frames instead.
-  await page.evaluate(
+  const settledOnIdle = await page.evaluate(
     (timeout) =>
-      new Promise<void>((resolve) => {
+      new Promise<boolean>((resolve) => {
         if ('requestIdleCallback' in window) {
-          requestIdleCallback(() => resolve(), { timeout });
+          requestIdleCallback(() => resolve(true), { timeout });
           return;
         }
-        requestAnimationFrame(() => requestAnimationFrame(() => resolve()));
+        resolve(false);
       }),
     IDLE_TIMEOUT_MS,
   );
+  if (!settledOnIdle) await settleFrames(page, 2, 'the settle before the measured keystroke');
 
   // The Long Tasks API is Chromium only. Elsewhere the dispatch budget below is the whole guard:
   // it reads the same main-thread cost from the synchronous commit, with no observer.
@@ -317,19 +319,33 @@ test.describe('cross-cutting', { tag: '@cross-browser' }, () => {
     await page.goto('/');
     await page.waitForSelector('button[data-motion]', { state: 'visible' });
 
-    const { elapsedMs, motionFlipped } = await page.evaluate(async () => {
+    const { elapsedMs, motionFlipped } = await page.evaluate(async (frameDeadlineMs) => {
       const btn = document.querySelector<HTMLButtonElement>('button[data-motion]');
       if (btn?.tagName !== 'BUTTON')
         throw new Error('button[data-motion] not found after hydration');
       const before = document.body.dataset.motion;
       const t0 = performance.now();
       btn.click();
-      await new Promise<void>((r) => requestAnimationFrame(() => requestAnimationFrame(() => r())));
+      await new Promise<void>((resolve, reject) => {
+        const deadline = setTimeout(() => {
+          reject(
+            new Error(
+              `the frames after the motion toggle click did not arrive within ${frameDeadlineMs}ms`,
+            ),
+          );
+        }, frameDeadlineMs);
+        requestAnimationFrame(() =>
+          requestAnimationFrame(() => {
+            clearTimeout(deadline);
+            resolve();
+          }),
+        );
+      });
       return {
         elapsedMs: performance.now() - t0,
         motionFlipped: document.body.dataset.motion !== before,
       };
-    });
+    }, FRAME_DEADLINE_MS);
 
     expect(motionFlipped, 'motion toggle click must flip body[data-motion]').toBe(true);
     expect(

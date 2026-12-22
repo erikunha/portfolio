@@ -1,3 +1,4 @@
+import { settleFrames } from '@/tests/e2e/_helpers/geometry';
 import { waitForHydration } from '@/tests/e2e/_helpers/hydration';
 import { freezeMotion } from '@/tests/e2e/_helpers/motion';
 import { expect, type Locator, test } from '@/tests/e2e/_helpers/test';
@@ -13,15 +14,12 @@ const STABLE_READINGS = 2;
 async function placeJustBelowFold(header: Locator): Promise<void> {
   let stable = 0;
   for (let attempt = 0; attempt < PLACE_ATTEMPTS && stable < STABLE_READINGS; attempt++) {
-    const gap = await header.evaluate((el, target) => {
+    await header.evaluate((el, target) => {
       const top = el.getBoundingClientRect().top + window.scrollY;
       window.scrollTo({ top: top - window.innerHeight - target, behavior: 'instant' });
-      return new Promise<number>((resolve) =>
-        requestAnimationFrame(() =>
-          requestAnimationFrame(() => resolve(el.getBoundingClientRect().top - window.innerHeight)),
-        ),
-      );
     }, BELOW_FOLD_GAP_PX);
+    await settleFrames(header.page(), 2, 'the frames after placing the header below the fold');
+    const gap = await header.evaluate((el) => el.getBoundingClientRect().top - window.innerHeight);
     stable = Math.abs(gap - BELOW_FOLD_GAP_PX) <= BELOW_FOLD_TOLERANCE_PX ? stable + 1 : 0;
   }
   expect(stable, 'the header settles just below the fold once the modules above render').toBe(
@@ -70,7 +68,7 @@ test.describe('scroll typing', () => {
     expect(startClip).toContain('100%');
 
     await header.evaluate((el) => el.scrollIntoView({ block: 'center', behavior: 'instant' }));
-    await header.evaluate(() => new Promise(requestAnimationFrame));
+    await settleFrames(header.page(), 1, 'the frame after centering the header');
 
     const endClip = await header.evaluate((el) => getComputedStyle(el).clipPath);
     expect(endClip).toMatch(/inset\(0(px|%) 0(px|%) 0(px|%) 0(px|%)\)/);
@@ -88,7 +86,7 @@ test.describe('scroll typing', () => {
     const header = page.locator(BELOW_FOLD_HEADER);
     await placeJustBelowFold(header);
     await header.evaluate((el) => el.scrollIntoView({ block: 'center', behavior: 'instant' }));
-    await header.evaluate(() => new Promise(requestAnimationFrame));
+    await settleFrames(header.page(), 1, 'the frame after centering the header');
 
     const { delta, left, opacity } = await header.evaluate((el) => {
       const host = el.closest('.module-scroll-type');
