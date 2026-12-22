@@ -1,7 +1,12 @@
 {
   "__tests__": {
-    "unit/query-lines": 1,
-    "unit/test-id-lines": 2,
+    "unit/query-lines": 0,
+    "unit/test-id-lines": 1,
+    "unit/class-assertion-lines": 0
+  },
+  "__tests__/css": {
+    "unit/query-lines": 0,
+    "unit/test-id-lines": 1,
     "unit/class-assertion-lines": 0
   },
   "app/(en)/design-system/_components/ColorSwatch": {
@@ -70,6 +75,11 @@
     "unit/class-assertion-lines": 0
   },
   "components/TerminalChromeBar": {
+    "unit/query-lines": 1,
+    "unit/test-id-lines": 0,
+    "unit/class-assertion-lines": 0
+  },
+  "design-system": {
     "unit/query-lines": 1,
     "unit/test-id-lines": 0,
     "unit/class-assertion-lines": 0

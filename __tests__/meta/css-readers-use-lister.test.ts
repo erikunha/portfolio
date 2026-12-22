@@ -18,8 +18,8 @@ const SCRIPT_READERS = [
 const SCAN_PLUS_GRAPH_READERS = ['scripts/gates/lint-css-tokens.ts'];
 
 const TEST_READERS = [
-  '__tests__/css-compositor-animations.test.ts',
-  '__tests__/css-referenced-classes.test.ts',
+  '__tests__/css/css-compositor-animations.test.ts',
+  '__tests__/css/css-referenced-classes.test.ts',
   '__tests__/meta/css-tokens.test.ts',
   '__tests__/meta/glyph-coverage.test.ts',
   '__tests__/meta/leading-integrity.test.ts',
@@ -28,7 +28,7 @@ const TEST_READERS = [
 
 const SPEC_READERS = [
   '__tests__/ci/e2e-matrix-coverage.test.ts',
-  '__tests__/e2e-route-fetch-teardown.test.ts',
+  '__tests__/meta/e2e-route-fetch-teardown.test.ts',
 ];
 
 const HELPER_READERS = ['__tests__/helpers/components-css.ts', '__tests__/helpers/stylesheets.ts'];

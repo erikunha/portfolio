@@ -91,7 +91,7 @@ Outcome: every later milestone can compare itself with a measured base, and the 
 Outcome: three finished pieces of work stop waiting.
 
 - [ ] Design-system component screenshots run in CI on Linux. The four Linux images nobody opened (badge, cmd-line, copybutton, kbd-key) are opened and judged.
-- [ ] `__tests__/playwright-visual-projects.test.ts` stays under its 45 second per-file budget at normal load, or is made cheaper.
+- [ ] `__tests__/meta/playwright-visual-projects.test.ts` stays under its 45 second per-file budget at normal load, or is made cheaper.
 - [ ] A lab INP spec holds p98 under 200 ms per control at 4x CPU for the shell, the section menu, the MOTION toggle, the contact fields and the mixer knob. Its negative control, a 300 ms busy loop in `toggleMotion`, fails.
 - [ ] The footer section counts are verified independently at each viewport.
 - [ ] Quality bar and no-behaviour-change checklist pass.

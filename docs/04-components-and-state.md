@@ -142,8 +142,8 @@ The home route (`/`, `/pt`) also loads `app/css/home.css`, imported by `SiteHome
 Every other route ships without those partials.
 Three stylesheets also style other routes, so they stay global: `features/chrome/ui/ToTopButton/ToTopButton.css` (the to-top button on every route), `features/home/guitar/ui/eq.css` (the EQ strip the design-system demos render) and `design-system/components/Panel/Panel.css` (the panel frame and its narrow header, imported by `globals.css`).
 Those `@import` lines are the only record of the cascade order.
-`__tests__/helpers/components-css.ts` derives the partial order from them, and `__tests__/home-css-entry.test.ts` holds that no partial ships from both entries.
-`__tests__/css-layer-order.test.ts` holds the layer order.
+`__tests__/helpers/components-css.ts` derives the partial order from them, and `__tests__/css/home-css-entry.test.ts` holds that no partial ships from both entries.
+`__tests__/css/css-layer-order.test.ts` holds the layer order.
 Tailwind v4 via the single `@tailwindcss/postcss` plugin.
 No CSS modules, no Style Dictionary.
 

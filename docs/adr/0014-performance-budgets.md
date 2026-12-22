@@ -29,5 +29,5 @@ A global chunk sum cannot see a per-route regression, and a documented per-route
 ## Enforced by
 
 - `pnpm bundle-check`, `pnpm route-js-check`, `pnpm gates:critical-bytes` and `pnpm gates:flight-payload`.
-- `__tests__/lighthouse-budgets.test.ts` fails a lowered, warned or disabled assertion.
+- `__tests__/meta/lighthouse-budgets.test.ts` fails a lowered, warned or disabled assertion.
 - `pnpm lhci` and `pnpm lhci:mobile`.

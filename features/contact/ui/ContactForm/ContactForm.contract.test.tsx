@@ -1,16 +1,16 @@
 import { act, render, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { contactCopy } from '@/content/contact-copy';
+import { linksContent } from '@/content/links';
+import { SITE_LOCALE } from '@/content/site-locale';
+import { contactChrome } from '@/content/terminal-chrome';
 import {
   CLIENT_VECTORS,
   type ClientVector,
   type CopyPath,
   SYNTHETIC_VISITOR,
   UNEXPECTED_SERVER_TEXT,
-} from '@/__tests__/contact/contact-contract-vectors';
-import { contactCopy } from '@/content/contact-copy';
-import { linksContent } from '@/content/links';
-import { SITE_LOCALE } from '@/content/site-locale';
-import { contactChrome } from '@/content/terminal-chrome';
+} from '@/tests/support/contact-contract-vectors';
 import { setupUser } from '@/tests/support/user';
 import { ContactForm } from './ContactForm.client';
 import { messageStore } from './messageStore';

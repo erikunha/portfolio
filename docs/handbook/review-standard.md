@@ -8,7 +8,7 @@ An agent or person reviewing a diff by hand uses this file as the prompt (the cl
 **Rule 1. Never write an exact count, an exact list, or a literal transcription into a doc unless a test holds it.**
 Counts age on every PR.
 Before writing: if the sentence contains a number that a machine could check, write an approximation or point at the source of truth.
-A test already holds some counts (`app/_composition/SiteHome.section-counts.test.ts`, `__tests__/design-system-doc-counts.test.ts`, `__tests__/meta/docs-numbers.test.ts`); those may stay exact.
+A test already holds some counts (`app/_composition/SiteHome.section-counts.test.ts`, `__tests__/meta/design-system-doc-counts.test.ts`, `__tests__/meta/docs-numbers.test.ts`); those may stay exact.
 Check: `pnpm check:doc-drift` (drifts the ARCHITECTURE tree), then grep the doc for numbers and confirm each one against the code.
 
 **Rule 2. A doc that describes code must be updated in the same PR that changes the code.**

@@ -169,7 +169,7 @@ There is no `proxy.ts`, so a speculative request reaches no rate limiter.
 
 A prerendered document runs its scripts before the visitor sees it, so every load-time effect waits for activation through `lib/dom/prerender.client.ts` (`afterActivation`, `AfterActivation`, `activationStartMs`).
 That covers Vercel Analytics and Speed Insights (no pageview for a page nobody opened), the hero boot, the typers and the footer counters.
-`__tests__/speculation-rules.test.ts` pins the rule shape; `tests/e2e/contracts/speculation-prefetch.spec.ts` proves the request in Chromium (Playwright's DevTools session makes Chrome prefetch instead of prerender, so activation is held by the `*.prerender.test.tsx` and `lib/dom/prerender.client.test.ts` suites).
+`__tests__/api/speculation-rules.test.ts` pins the rule shape; `tests/e2e/contracts/speculation-prefetch.spec.ts` proves the request in Chromium (Playwright's DevTools session makes Chrome prefetch instead of prerender, so activation is held by the `*.prerender.test.tsx` and `lib/dom/prerender.client.test.ts` suites).
 
 ### Performance budgets in code
 
@@ -697,7 +697,7 @@ Hosting, provider plan limits and billing alerts are configured outside this rep
 | `/api/log`, `/api/log/forget`, `/api/csp-report`, `/api/vitals`              | Error ingestion, ASK erasure, CSP report and field vitals POST handlers                                                        |
 | `/api/mcp`                                                                   | MCP transport with `ask_erik` and `get_profile` tools                                                                          |
 | `/sitemap.xml`                                                               | `app/sitemap.ts`: pages with language alternates and a `<lastmod>` each                                                         |
-| `/robots.txt`, `/llms.txt`, `/.well-known/agent.json`, `/.well-known/ard.json`, `/.well-known/security.txt` | Public static discovery files. `ard.json` lists only real routes (`__tests__/ard-manifest.test.ts`); `security.txt` is the RFC 9116 contact file and fails the test suite within 30 days of its `Expires` |
+| `/robots.txt`, `/llms.txt`, `/.well-known/agent.json`, `/.well-known/ard.json`, `/.well-known/security.txt` | Public static discovery files. `ard.json` lists only real routes (`__tests__/meta/ard-manifest.test.ts`); `security.txt` is the RFC 9116 contact file and fails the test suite within 30 days of its `Expires` |
 | `/og.png`, `/erik-cunha-cv.pdf`, `/erik-cunha-cv-pt.pdf`                      | Static social image and the downloadable CV, English and Portuguese                                                              |
 
 ---

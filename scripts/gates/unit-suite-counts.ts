@@ -49,15 +49,15 @@ const TEST_ID_LINE = /TestId|data-testid/;
 const CLASS_ASSERTION_LINE = /toHaveClass/;
 const REPO_WIDE_QUERY_FILES: ReadonlySet<string> = new Set([
   '__tests__/branch-coverage-gaps.test.tsx',
-  '__tests__/component-nav.test.tsx',
-  '__tests__/css-paint-cost.dom.test.ts',
+  'app/(en)/design-system/_components/ComponentNav/component-nav.test.tsx',
+  '__tests__/css/css-paint-cost.dom.test.ts',
   '__tests__/helpers/shell.dom.test.ts',
   '__tests__/hire-action-labels.test.tsx',
   '__tests__/identity-keep-tail.test.tsx',
   '__tests__/meta/dom-ts-tests.test.ts',
-  '__tests__/reading-views.test.tsx',
-  '__tests__/signal-color-sentences.test.tsx',
-  '__tests__/skip-to-content.dom.test.ts',
+  'features/reading/reading-views.test.tsx',
+  '__tests__/css/signal-color-sentences.test.tsx',
+  'features/chrome/ui/skip-to-content.dom.test.ts',
   'content/section-registry.dom.test.ts',
 ]);
 

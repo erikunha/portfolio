@@ -16,7 +16,7 @@ import { COVERAGE_THRESHOLDS } from '@/vitest.config';
 // matrix runs nine, and the reader has no way to tell.
 //
 // The design-system counts were already held this way
-// (__tests__/design-system-doc-counts.test.ts). This file holds the rest of
+// (__tests__/meta/design-system-doc-counts.test.ts). This file holds the rest of
 // the README's numbers, so "the documentation states what the code does" is
 // a property with a gate behind it instead of a habit.
 

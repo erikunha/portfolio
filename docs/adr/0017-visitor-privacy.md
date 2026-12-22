@@ -26,4 +26,4 @@ The limiter helper hashes the client bucket and returns a branded identifier, an
 ## Enforced by
 
 - `lib/server/rate-limit-key.ts` through its branded type and its tests.
-- `__tests__/persisted-records-no-iphash.test.ts`.
+- `__tests__/api/persisted-records-no-iphash.test.ts`.

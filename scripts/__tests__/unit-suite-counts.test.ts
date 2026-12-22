@@ -134,7 +134,7 @@ describe('unitSuiteCounts', { timeout: SUBPROCESS_TEST_TIMEOUT_MS }, () => {
 
   it('counts explicit jsdom suites and structural assertions in HTML fixtures', () => {
     write('lib/render.test.ts', "// @vitest-environment jsdom\nview.queryByTestId('ready');\n");
-    write('__tests__/reading-views.test.tsx', "expect(item).toHaveClass('print');\n");
+    write('features/reading/reading-views.test.tsx', "expect(item).toHaveClass('print');\n");
     const result = counts();
     expect(result['unit/test-id-lines']).toBe(1);
     expect(result['unit/class-assertion-lines']).toBe(1);
@@ -163,7 +163,7 @@ describe('unitSuiteCounts', { timeout: SUBPROCESS_TEST_TIMEOUT_MS }, () => {
       ].join('\n'),
     );
     write('scripts/__tests__/p.test.ts', "html.querySelector('a');\n");
-    write('__tests__/reading-views.test.tsx', "html.querySelector('a');\n");
+    write('features/reading/reading-views.test.tsx', "html.querySelector('a');\n");
     expect(counts()['unit/query-lines']).toBe(2);
   });
 

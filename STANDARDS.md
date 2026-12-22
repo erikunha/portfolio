@@ -89,14 +89,14 @@ Control asynchronous work with a deferred promise or fake clock. Use fixed frame
 A browser test sets its viewport from `tests/e2e/_helpers/geometry.ts`, never from a number, and takes `test` from `tests/e2e/_helpers/test.ts` (it contains the WebKit navigation stall and stubs `**/api/vitals`). A browser test that launches its own browser hands it to `guardBrowser`. A CSS or layout property jsdom cannot compute is asserted in a `*.e2e.ts` file on the computed style.
 
 **Placement.** A unit test sits beside its module as `<module>.test.ts`.
-A test that crosses modules or exercises a route goes in `__tests__/`, a family in `__tests__/<family>/` (`ask`, `contact`, `agent`), a repo invariant in `__tests__/meta/`, a workflow test in `__tests__/ci/`, a script test in `scripts/__tests__/`, a browser test in `tests/` or a `*.e2e.ts` beside the component.
+A test of one route or feature sits beside it. A cross-route API contract goes in `__tests__/api/`, a cross-surface stylesheet rule in `__tests__/css/`, a repo invariant in `__tests__/meta/`, a workflow test in `__tests__/ci/`, a script test in `scripts/__tests__/` or beside the gate, a browser test in `tests/` or a `*.e2e.ts` beside the component. The root of `__tests__/` holds only the cross-feature tests that `__tests__/meta/test-placement.test.ts` lists, and that list only shrinks.
 No `__tests__` folder lives under `lib/`, `components/`, `content/`, `evals/`, `design-system/` or `app/`.
 
 **How it is held.**
 
 - `pnpm check:test-integrity` (`scripts/gates/check-test-integrity.ts`) fails an untagged source read, a focused test (`.only`), a test body with no assertion and a skip with no reason. It runs in `pnpm verify` and CI.
-- Kill switches and the CSP have behavioral tests (`app/api/ask/killswitch-behavioral.test.ts`, `__tests__/proxy-csp.test.ts`).
-- The `e2e-functional` job is required. A spec joins the webkit projects by tagging its tests `@cross-browser` (`__tests__/ci/e2e-matrix-coverage.test.ts`). Visual regression is gated by the required `e2e-visual-chromium`; webkit keeps no baselines (`__tests__/playwright-visual-projects.test.ts`).
+- Kill switches and the CSP have behavioral tests (`app/api/ask/killswitch-behavioral.test.ts`, `__tests__/api/proxy-csp.test.ts`).
+- The `e2e-functional` job is required. A spec joins the webkit projects by tagging its tests `@cross-browser` (`__tests__/ci/e2e-matrix-coverage.test.ts`). Visual regression is gated by the required `e2e-visual-chromium`; webkit keeps no baselines (`__tests__/meta/playwright-visual-projects.test.ts`).
 - `__tests__/meta/e2e-viewport-widths.test.ts`, `__tests__/meta/e2e-navigation-guard.test.ts` and `pnpm check:css-ownership` hold the viewport, navigation and CSS-ownership rules.
 - `__tests__/meta/test-placement.test.ts` reads `git ls-files` and fails a misplaced test.
 
@@ -172,7 +172,7 @@ A class string carries no arbitrary `[Npx]`, and a stylesheet keeps px only for 
 
 - `scripts/gates/contrast-check.ts` audits the text and surface pairs it lists against WCAG AA. Add a pair when a new combination ships.
 - `pnpm lint:css-tokens` fails a raw color, a primitive that a role aliases, a removed palette name, an arbitrary value equal to a token, a `/NN` alpha tint, a `color-mix(` outside a custom property declaration, an `@theme` token nothing consumes, a literal `z-index` and a raw px length.
-- `__tests__/signal-color-sentences.test.tsx` fails when a stylesheet colors a class that carries a sentence with the signal.
+- `__tests__/css/signal-color-sentences.test.tsx` fails when a stylesheet colors a class that carries a sentence with the signal.
 - Visual regression (`tests/visual/visual.spec.ts`) catches layout shifts. A CSS or layout change is checked in a real browser at desktop and mobile widths before tests are written (convention, `AGENTS.md`).
 
 ---
@@ -186,7 +186,7 @@ All CRT motion effects are off while the MOTION switch is off (`body[data-motion
 
 **How it is held.** The axe-core scan (`tests/a11y/axe.spec.ts`, in `performance-mobile`) fails the build on any violation.
 Lighthouse CI gates Accessibility at 100. Per-component tests run inside `pnpm test`: `ContactForm.accessibility.test.tsx`, `ContactTimezone.combobox.test.tsx` and `InteractiveShell.streaming.test.tsx`.
-The MOTION switch is covered by `motion-switch.spec.ts`, `cross-cutting.spec.ts` and `__tests__/motion-single-switch.test.ts`.
+The MOTION switch is covered by `motion-switch.spec.ts`, `cross-cutting.spec.ts` and `__tests__/css/motion-single-switch.test.ts`.
 
 ---
 
@@ -201,9 +201,9 @@ The model budget cap fails closed.
 
 **How it is held.**
 
-- `__tests__/proxy-csp.test.ts` asserts the static `headers()` in `next.config.ts` carry the policy.
+- `__tests__/api/proxy-csp.test.ts` asserts the static `headers()` in `next.config.ts` carry the policy.
   `tests/e2e/contracts/csp-report-delivery.spec.ts` proves a forced violation reaches `/api/csp-report`.
-  `__tests__/csp-report-only.test.ts` and `tests/e2e/contracts/csp-report-only-delivery.spec.ts` hold the report-only probe.
+  `__tests__/api/csp-report-only.test.ts` and `tests/e2e/contracts/csp-report-only-delivery.spec.ts` hold the report-only probe.
 - `app/api/ask/killswitch-behavioral.test.ts` calls the route with each off-keyword and asserts the dependencies that should not run were not called.
 - `features/ask/server/system-prompt.facts.test.ts` asserts no phone-number pattern and that the prompt clears the 512-token cache minimum.
 - "No dead CSP directive" and "PII minimization" are held by PR review of any `app/api/` change. A PR touching `scripts/ci/high-risk-paths.ts` files is labelled `high-risk` by `high-risk-label.yml`.
@@ -233,7 +233,7 @@ A sentence that restates a gate (compiler, type, test, lint rule, CI check) is d
 - `__tests__/meta/docs-numbers.test.ts`: the README's years, E2E project count, page count, coverage floor, Lighthouse thresholds and route count, and the project card count in `ARCHITECTURE.md` and `docs/02-domain.md`.
 - `__tests__/meta/docs-model-id.test.ts`: the ask model every doc names.
 - `app/_composition/SiteHome.section-counts.test.ts`: the section and deferred-module counts in `docs/README.md` and `ARCHITECTURE.md`.
-- `__tests__/design-system-doc-counts.test.ts`: the design-system component counts.
+- `__tests__/meta/design-system-doc-counts.test.ts`: the design-system component counts.
 - `features/home/about/ui/About/About.scroll-regions.test.tsx`: the scroll region list in `docs/08-performance-and-accessibility.md`.
 
 No script verifies the other files, functions and numbers that prose describes. That part is held by review.

@@ -205,7 +205,7 @@ export const GATES: readonly Gate[] = [
     blocking: true,
     adr: MANIFEST_ADR,
     remediation: 'Pick a token pair that meets WCAG 2.2 AA contrast.',
-    fixture: '__tests__/contrast-check-var.test.ts',
+    fixture: 'scripts/gates/contrast-check-var.test.ts',
   },
   {
     id: 'lint:css-tokens',
@@ -215,7 +215,7 @@ export const GATES: readonly Gate[] = [
     blocking: true,
     adr: MANIFEST_ADR,
     remediation: 'Use a theme token instead of the raw value.',
-    fixture: '__tests__/lint-css-tokens.test.ts',
+    fixture: 'scripts/gates/lint-css-tokens.test.ts',
   },
   {
     id: 'check:ratchet',

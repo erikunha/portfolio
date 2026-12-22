@@ -58,7 +58,7 @@ The reviewer works from `REVIEW.md` (severity, what blocks, review domains, proo
 
 The prompt does four things:
 
-- It names every evidence file the snapshot step writes. `__tests__/claude-review-ci.test.ts` holds that list.
+- It names every evidence file the snapshot step writes. `__tests__/ci/claude-review-ci.test.ts` holds that list.
 - It treats an `UNAVAILABLE` marker or a pending check as a stated limit.
 - It sizes the `review-worker` fan-out to the job.
 - It sends each CRITICAL finding to a second challenger before posting.

@@ -1,7 +1,7 @@
 # Policy test ledger
 
 Unit test files that read the repository instead of only running product code.
-Scope: `__tests__/meta`, `__tests__/ci`, `scripts/__tests__` and the root of `__tests__`.
+Scope: `__tests__/meta`, `__tests__/ci`, `__tests__/api`, `__tests__/css`, `scripts/__tests__`, the root of `__tests__` and the files the command names one by one, which moved from that root to sit beside their subject.
 Every outcome that is not keep is a proposal.
 
 ## How the files are found
@@ -9,7 +9,7 @@ Every outcome that is not keep is a proposal.
 Run from the repository root. It prints 205, which is the number of rows below.
 
 ```sh
-git grep -lE "readFile|readdir|globSync|ls-files|existsSync|listTrackedFiles|trackedFiles|process\.cwd\(\)|import\.meta\.(dirname|url)|__dirname|helpers/(components-css|css-rules|stylesheets|production-sources|e2e-spec-sources|modules|tailwind)|scripts/lib/(css-files|e2e-specs|git)|gates/manifest|lighthouserc|from .(\.\./)+[^ ]*\.(json|ya?ml)" -- '__tests__/meta/*.test.*' '__tests__/ci/*.test.*' 'scripts/__tests__/*.test.*' ':(glob)__tests__/*.test.*' \
+git grep -lE "readFile|readdir|globSync|ls-files|existsSync|listTrackedFiles|trackedFiles|process\.cwd\(\)|import\.meta\.(dirname|url)|__dirname|helpers/(components-css|css-rules|stylesheets|production-sources|e2e-spec-sources|modules|tailwind)|scripts/lib/(css-files|e2e-specs|git)|gates/manifest|lighthouserc|from .(\.\./)+[^ ]*\.(json|ya?ml)" -- '__tests__/meta/*.test.*' '__tests__/ci/*.test.*' 'scripts/__tests__/*.test.*' ':(glob)__tests__/*.test.*' '__tests__/api/*.test.*' ':(exclude)__tests__/api/error-day-index.test.ts' '__tests__/css/*.test.*' 'app/(en)/design-system/_components/ds-labelled-table-css.test.ts' 'app/(en)/design-system/design-system-prop-tables.test.ts' 'app/(en)/design-system/design-system-route-coverage.test.ts' 'app/_composition/browser-rum.test.ts' 'app/_composition/content-visibility.test.ts' 'app/api/mcp/mcp-route-location.test.ts' 'design-system/design-system-content-agnostic.test.ts' 'design-system/ds-dead-css.test.ts' 'features/chrome/nav-chrome-offsets.test.ts' 'features/motion/type-reveal-hydration.test.ts' 'features/motion/ui/CRTOverlay/crt-governor-css.test.ts' 'features/reading/reading-views.test.tsx' 'scripts/gates/contrast-check-var.test.ts' 'scripts/gates/contrast-sage-border.test.ts' 'scripts/gates/css-token-boundary.test.ts' 'scripts/gates/lint-css-tokens.test.ts' \
   | grep -vxF -f <(sed -n '/^<!-- excluded -->$/,/^<!-- end -->$/p' docs/policy-test-ledger.md | grep test) \
   | wc -l
 ```
@@ -19,10 +19,10 @@ The files below match it but read only their own fixtures or temporary directori
 This was judged from their read calls and titles, not from a full read.
 
 <!-- excluded -->
-__tests__/api-failure-envelope.test.ts
+__tests__/api/api-failure-envelope.test.ts
 __tests__/meta/run-tmpdir.test.ts
-__tests__/persisted-records-no-iphash.test.ts
-__tests__/stryker-typescript-api.test.ts
+__tests__/api/persisted-records-no-iphash.test.ts
+__tests__/meta/stryker-typescript-api.test.ts
 scripts/__tests__/baseline-artifact.test.ts
 scripts/__tests__/check-bundle-size.test.ts
 scripts/__tests__/check-dep-pinning.test.ts
@@ -81,12 +81,12 @@ A case in a file that the gate manifest names as a fixture can go only if the re
 
 | File | Property held | Outcome | Holds it afterwards | Seeded violation |
 | --- | --- | --- | --- | --- |
-| `__tests__/ard-manifest.test.ts` | ARD manifest at /.well-known/ard.json: exists as a static file Next serves from public/ | keep | this test, run by `test:coverage` | not needed |
-| `__tests__/audit-ignore-scope.test.ts` | audit gate ignores nothing: has no ignored advisories, so every finding reds pnpm audit | keep | this test, run by `test:coverage` | not needed |
+| `__tests__/meta/ard-manifest.test.ts` | ARD manifest at /.well-known/ard.json: exists as a static file Next serves from public/ | keep | this test, run by `test:coverage` | not needed |
+| `__tests__/meta/audit-ignore-scope.test.ts` | audit gate ignores nothing: has no ignored advisories, so every finding reds pnpm audit | keep | this test, run by `test:coverage` | not needed |
 | `__tests__/branch-coverage-gaps.test.tsx` | LivePerfSection: PerfBody with real scores (non-fallback branches): renders score values (not dashes) when getScores returns real data | keep | this test, run by `test:coverage` | not needed |
 | `__tests__/brand-assets.test.ts` | brand icon assets: each is each px square | keep | this test, run by `test:coverage` | not needed |
-| `__tests__/browser-rum.test.ts` | browser RUM (Vercel Analytics + Speed Insights): declares @vercel/analytics and @vercel/speed-insights as runtime deps | keep | this test, run by `test:coverage` | not needed |
-| `__tests__/built-css-media-floor.test.ts` | the compiled stylesheet and the browserslist floor: emits no media condition with a not inside parentheses, which Safari before 16.4 drops | keep | this test, run by `test:coverage` | not needed |
+| `app/_composition/browser-rum.test.ts` | browser RUM (Vercel Analytics + Speed Insights): declares @vercel/analytics and @vercel/speed-insights as runtime deps | keep | this test, run by `test:coverage` | not needed |
+| `__tests__/css/built-css-media-floor.test.ts` | the compiled stylesheet and the browserslist floor: emits no media condition with a not inside parentheses, which Safari before 16.4 drops | keep | this test, run by `test:coverage` | not needed |
 | `__tests__/ci/ai-eval-ci-gate.test.ts` | ci.yml holds no ai-eval logic: the AI Eval required check stands on its own: has no ai-eval job and ci-gate does not wait for one | keep | this test, run by `test:coverage` | not needed |
 | `__tests__/ci/ai-eval-workflow.test.ts` | ai-eval.yml is one always-reporting check: fires on every pull request event that changes the head, the label or the base, and on nothing else | keep | this test, run by `test:coverage` | not needed |
 | `__tests__/ci/biome-rules.test.ts` | biome.json lint rules: each fails the build on a minimal violation | keep | this test, run by `test:coverage` | not needed |
@@ -130,38 +130,38 @@ A case in a file that the gate manifest names as a fixture can go only if the re
 | `__tests__/ci/visual-baseline-artifact.test.ts` | ci.yml regenerated visual baselines artifact: uploads only the running project linux baselines, so artifacts never carry stale copies of another project | keep | this test, run by `test:coverage` | not needed |
 | `__tests__/ci/workflow-action-sha-sync.test.ts` | action SHAs embedded in workflow text: each embeds only SHAs that its uses: lines pin | keep | this test, run by `test:coverage` | not needed |
 | `__tests__/ci/workflow-permissions.test.ts` | workflow token permissions: each never leaves a job on the repository default token (default is write) | keep | this test, run by `test:coverage` | not needed |
-| `__tests__/claude-review-ci.test.ts` | CI reviewer runs on trusted instructions and no repository skill: grants the reviewer exactly the read-only tool set | keep | this test, run by `test:coverage` | not needed |
-| `__tests__/client-closure-no-zod.test.ts` | client closure scanner: names the full chain from a client file to zod through relative and alias imports | keep | this test, run by `test:coverage` | not needed |
+| `__tests__/ci/claude-review-ci.test.ts` | CI reviewer runs on trusted instructions and no repository skill: grants the reviewer exactly the read-only tool set | keep | this test, run by `test:coverage` | not needed |
+| `__tests__/meta/client-closure-no-zod.test.ts` | client closure scanner: names the full chain from a client file to zod through relative and alias imports | keep | this test, run by `test:coverage` | not needed |
 | `__tests__/company-links.test.ts` | every machine-readable surface links employers to their company site: keeps profile.currentEmployer on the first career entry, name and URL | keep | this test, run by `test:coverage` | not needed |
-| `__tests__/compiled-is-pseudo-element.test.ts` | compiled stylesheet: never puts a pseudo-element inside :is() or :where() in each | keep | this test, run by `test:coverage` | not needed |
+| `__tests__/css/compiled-is-pseudo-element.test.ts` | compiled stylesheet: never puts a pseudo-element inside :is() or :where() in each | keep | this test, run by `test:coverage` | not needed |
 | `__tests__/content-single-source.test.ts` | derived strings render exactly what they rendered before: keeps the hiring profile years, stack and receipts | keep | this test, run by `test:coverage` | not needed |
-| `__tests__/content-visibility.test.ts` | content-visibility deferral: Module renders data-cv-defer attribute only when defer is set | keep | this test, run by `test:coverage` | not needed |
-| `__tests__/contrast-check-var.test.ts` | contrast-check theme parsing: resolves a color alias that points at another color token | keep | this test, run by `test:coverage` | not needed |
-| `__tests__/contrast-sage-border.test.ts` | sage-300 border on surface-raised (WCAG 1.4.11): passes on the shipped theme and reports the pair at 3:1 | keep | this test, run by `test:coverage` | not needed |
-| `__tests__/copy-controls-base.test.tsx` | copy controls markup: renders the docs copy button as a quiet .btn | keep | this test, run by `test:coverage` | not needed |
-| `__tests__/crt-governor-css.test.ts` | CRT frame governor in crt.css: pauses exactly the layers the stepper drives, on every level above full rate | keep | this test, run by `test:coverage` | not needed |
-| `__tests__/css-breakpoints.test.ts` | media query breakpoints: closes every max-width query just below the next min-width step, so no width matches both or neither | keep | this test, run by `test:coverage` | not needed |
-| `__tests__/css-compositor-animations.test.ts` | keyframes animate only what the compositor can run: finds the keyframes it is meant to guard | keep | this test, run by `test:coverage` | not needed |
-| `__tests__/css-layer-order.test.ts` | stylesheet layer order: declares overrides as the last of the five layers, in the order theme, base, components, utilities, overrides | keep | this test, run by `test:coverage` | not needed |
-| `__tests__/css-paint-cost.dom.test.ts` | shell command hint: does not list "ask <question>" as a command in the rendered shell | keep | this test, run by `test:coverage` | not needed |
-| `__tests__/css-referenced-classes.test.ts` | stylesheet class selectors: matches whole class tokens, so a longer name never vouches for a shorter one | keep | this test, run by `test:coverage` | not needed |
-| `__tests__/css-token-boundary.test.ts` | Two cases: z-index stays on the scale and focus rings use the shared token. The allowlist, CRT color and theme scale cases stay. | remove (case) | `lint:css-tokens` | add `z-index: 7` and a hand written `:focus-visible` outline to app/css/base.css; `pnpm lint:css-tokens` fails |
-| `__tests__/design-system-content-agnostic.test.ts` | The design system imports nothing from content. | move to a tool | `check` (add `../content/**` to the design-system restricted imports; today `@/**` and `../../**` are restricted, one level up is not) | after the move, import `'../content/hero'` in design-system/index.ts; `pnpm check` fails |
-| `__tests__/design-system-doc-counts.test.ts` | design-system docs state the component counts the directory holds: README table | keep | this test, run by `test:coverage` | not needed |
-| `__tests__/design-system-prop-tables.test.ts` | design-system prop tables: reads the declared keys of a props type with the compiler API | keep | this test, run by `test:coverage` | not needed |
-| `__tests__/design-system-route-coverage.test.ts` | design-system routes reach every route list: lists every design-system page on disk in the sidebar | keep | this test, run by `test:coverage` | not needed |
-| `__tests__/ds-dead-css.test.ts` | design-system stylesheet declares nothing a component utility overrides: leaves display, border, color, padding, font and radius of KbdKey to its utilities | keep | this test, run by `test:coverage` | not needed |
-| `__tests__/ds-labelled-table-css.test.ts` | the labelled table on a phone: lets the label column grow to its longest word instead of breaking it | keep | this test, run by `test:coverage` | not needed |
-| `__tests__/e2e-route-fetch-teardown.test.ts` | the scan reaches every e2e spec, at any depth | keep | this test, run by `test:coverage` | not needed |
-| `__tests__/forced-colors-primary-btn.test.ts` | forced colors primary buttons: draws the double state border once, on the primary variant | keep | this test, run by `test:coverage` | not needed |
-| `__tests__/gitleaks-install.test.ts` | gitleaks install survives a release-host outage: caches the release files under a key that changes with the version and platform | keep | this test, run by `test:coverage` | not needed |
+| `app/_composition/content-visibility.test.ts` | content-visibility deferral: Module renders data-cv-defer attribute only when defer is set | keep | this test, run by `test:coverage` | not needed |
+| `scripts/gates/contrast-check-var.test.ts` | contrast-check theme parsing: resolves a color alias that points at another color token | keep | this test, run by `test:coverage` | not needed |
+| `scripts/gates/contrast-sage-border.test.ts` | sage-300 border on surface-raised (WCAG 1.4.11): passes on the shipped theme and reports the pair at 3:1 | keep | this test, run by `test:coverage` | not needed |
+| `__tests__/css/copy-controls-base.test.tsx` | copy controls markup: renders the docs copy button as a quiet .btn | keep | this test, run by `test:coverage` | not needed |
+| `features/motion/ui/CRTOverlay/crt-governor-css.test.ts` | CRT frame governor in crt.css: pauses exactly the layers the stepper drives, on every level above full rate | keep | this test, run by `test:coverage` | not needed |
+| `__tests__/css/css-breakpoints.test.ts` | media query breakpoints: closes every max-width query just below the next min-width step, so no width matches both or neither | keep | this test, run by `test:coverage` | not needed |
+| `__tests__/css/css-compositor-animations.test.ts` | keyframes animate only what the compositor can run: finds the keyframes it is meant to guard | keep | this test, run by `test:coverage` | not needed |
+| `__tests__/css/css-layer-order.test.ts` | stylesheet layer order: declares overrides as the last of the five layers, in the order theme, base, components, utilities, overrides | keep | this test, run by `test:coverage` | not needed |
+| `__tests__/css/css-paint-cost.dom.test.ts` | shell command hint: does not list "ask <question>" as a command in the rendered shell | keep | this test, run by `test:coverage` | not needed |
+| `__tests__/css/css-referenced-classes.test.ts` | stylesheet class selectors: matches whole class tokens, so a longer name never vouches for a shorter one | keep | this test, run by `test:coverage` | not needed |
+| `scripts/gates/css-token-boundary.test.ts` | Two cases: z-index stays on the scale and focus rings use the shared token. The allowlist, CRT color and theme scale cases stay. | remove (case) | `lint:css-tokens` | add `z-index: 7` and a hand written `:focus-visible` outline to app/css/base.css; `pnpm lint:css-tokens` fails |
+| `design-system/design-system-content-agnostic.test.ts` | The design system imports nothing from content. | move to a tool | `check` (add `../content/**` to the design-system restricted imports; today `@/**` and `../../**` are restricted, one level up is not) | after the move, import `'../content/hero'` in design-system/index.ts; `pnpm check` fails |
+| `__tests__/meta/design-system-doc-counts.test.ts` | design-system docs state the component counts the directory holds: README table | keep | this test, run by `test:coverage` | not needed |
+| `app/(en)/design-system/design-system-prop-tables.test.ts` | design-system prop tables: reads the declared keys of a props type with the compiler API | keep | this test, run by `test:coverage` | not needed |
+| `app/(en)/design-system/design-system-route-coverage.test.ts` | design-system routes reach every route list: lists every design-system page on disk in the sidebar | keep | this test, run by `test:coverage` | not needed |
+| `design-system/ds-dead-css.test.ts` | design-system stylesheet declares nothing a component utility overrides: leaves display, border, color, padding, font and radius of KbdKey to its utilities | keep | this test, run by `test:coverage` | not needed |
+| `app/(en)/design-system/_components/ds-labelled-table-css.test.ts` | the labelled table on a phone: lets the label column grow to its longest word instead of breaking it | keep | this test, run by `test:coverage` | not needed |
+| `__tests__/meta/e2e-route-fetch-teardown.test.ts` | the scan reaches every e2e spec, at any depth | keep | this test, run by `test:coverage` | not needed |
+| `__tests__/css/forced-colors-primary-btn.test.ts` | forced colors primary buttons: draws the double state border once, on the primary variant | keep | this test, run by `test:coverage` | not needed |
+| `__tests__/ci/gitleaks-install.test.ts` | gitleaks install survives a release-host outage: caches the release files under a key that changes with the version and platform | keep | this test, run by `test:coverage` | not needed |
 | `__tests__/hire-action-labels.test.tsx` | the LinkedIn hire action reads the same on every surface: gives the hero action the primary label and the shared accessible name | keep | this test, run by `test:coverage` | not needed |
-| `__tests__/home-css-entry.test.ts` | home stylesheet entry: ends app/globals.css with forced-colors.css, so the forced-colors overrides come after every other partial | keep | this test, run by `test:coverage` | not needed |
+| `__tests__/css/home-css-entry.test.ts` | home stylesheet entry: ends app/globals.css with forced-colors.css, so the forced-colors overrides come after every other partial | keep | this test, run by `test:coverage` | not needed |
 | `__tests__/identity-consistency.test.ts` | identity is consistent across every gated surface: points every LinkedIn link at the canonical social.linkedin | keep | this test, run by `test:coverage` | not needed |
-| `__tests__/leading-ratio-utility.test.ts` | leading-ratio utilities: compiles leading-ratio-each to its ratio, the ratio as line-height and a rounded line-height | keep | this test, run by `test:coverage` | not needed |
-| `__tests__/lighthouse-budgets.test.ts` | each Lighthouse budget: keeps each an error at or above each | keep | this test, run by `test:coverage` | not needed |
-| `__tests__/lint-css-tokens.test.ts` | findRawHex: flags a 3-digit hex literal with its line number | keep | this test, run by `test:coverage` | not needed |
-| `__tests__/mcp-route-location.test.ts` | MCP route location: serves MCP from the fixed /api/mcp route and has no catch-all dynamic segment under /api | keep | this test, run by `test:coverage` | not needed |
+| `__tests__/css/leading-ratio-utility.test.ts` | leading-ratio utilities: compiles leading-ratio-each to its ratio, the ratio as line-height and a rounded line-height | keep | this test, run by `test:coverage` | not needed |
+| `__tests__/meta/lighthouse-budgets.test.ts` | each Lighthouse budget: keeps each an error at or above each | keep | this test, run by `test:coverage` | not needed |
+| `scripts/gates/lint-css-tokens.test.ts` | findRawHex: flags a 3-digit hex literal with its line number | keep | this test, run by `test:coverage` | not needed |
+| `app/api/mcp/mcp-route-location.test.ts` | MCP route location: serves MCP from the fixed /api/mcp route and has no catch-all dynamic segment under /api | keep | this test, run by `test:coverage` | not needed |
 | `__tests__/meta/ai-config.test.ts` | AI configuration guard: names no harness, provider-routing or local-machine term in any tracked file | keep | this test, run by `test:coverage` | not needed |
 | `__tests__/meta/argos-capture.test.ts` | the capture that goes to Argos: passes the page, the name and the element through | keep | this test, run by `test:coverage` | not needed |
 | `__tests__/meta/capture-publication-branch.test.ts` | the capture checkout switches branches during qualification: each: publishes the qualified capture only from the original feature branch | keep | this test, run by `test:coverage` | not needed |
@@ -210,32 +210,32 @@ A case in a file that the gate manifest names as a fixture can go only if the re
 | `__tests__/meta/vitest-projects.test.ts` | parseVitestListing: groups the listed files by project | keep | this test, run by `test:coverage` | not needed |
 | `__tests__/meta/zod-string-formats.test.ts` | Zod 4 top-level string formats keep the acceptance of the deprecated chains: z.url() accepts and rejects exactly what z.string().url() did | keep | this test, run by `test:coverage` | not needed |
 | `__tests__/metric-consistency.test.ts` | performance metrics agree with the authoritative receipts: every swept surface has content, so none can degrade to a silent no-op | keep | this test, run by `test:coverage` | not needed |
-| `__tests__/motion-selector-spelling.test.ts` | motion selector spelling: spells every MOTION switch selector through a variant | keep | this test, run by `test:coverage` | not needed |
-| `__tests__/motion-single-switch.test.ts` | the MOTION switch is the only motion control: finds the stylesheets and sources it guards | keep | this test, run by `test:coverage` | not needed |
-| `__tests__/motion-variant.test.ts` | motion variants: resolves motion-off under the MOTION switch selector | keep | this test, run by `test:coverage` | not needed |
-| `__tests__/nav-chrome-offsets.test.ts` | drawer scroll lock: reserves the scrollbar gutter on the page root in every scroll state | keep | this test, run by `test:coverage` | not needed |
-| `__tests__/no-js-controls-css.test.ts` | controls that need JavaScript: are hidden by one rule over every button that is not a form submit | keep | this test, run by `test:coverage` | not needed |
-| `__tests__/playwright-nested-worktrees.test.ts` | playwright.config.ts and worktrees nested inside the checkout: no project collects a spec from a nested worktree (CI=each), so a second @playwright/test copy is never loaded | keep | this test, run by `test:coverage` | not needed |
-| `__tests__/playwright-visual-projects.test.ts` | visual regression project set: each runs the visual spec that CI compares | keep | this test, run by `test:coverage` | not needed |
-| `__tests__/pnpm-supply-chain.test.ts` | pnpm supply-chain settings: refuses to resolve a version that lost its publish trust evidence | keep | this test, run by `test:coverage` | not needed |
-| `__tests__/reading-views.test.tsx` | toSentence: capitalises a fragment and closes it with a period | keep | this test, run by `test:coverage` | not needed |
-| `__tests__/release-age-exclusions.test.ts` | exclusionProblems: flags an exclusion with no dated DECISIONS entry | keep | this test, run by `test:coverage` | not needed |
-| `__tests__/release-age-quarantine.test.ts` | npm release quarantine: pnpm refuses versions younger than seven days at install time | keep | this test, run by `test:coverage` | not needed |
+| `__tests__/css/motion-selector-spelling.test.ts` | motion selector spelling: spells every MOTION switch selector through a variant | keep | this test, run by `test:coverage` | not needed |
+| `__tests__/css/motion-single-switch.test.ts` | the MOTION switch is the only motion control: finds the stylesheets and sources it guards | keep | this test, run by `test:coverage` | not needed |
+| `__tests__/css/motion-variant.test.ts` | motion variants: resolves motion-off under the MOTION switch selector | keep | this test, run by `test:coverage` | not needed |
+| `features/chrome/nav-chrome-offsets.test.ts` | drawer scroll lock: reserves the scrollbar gutter on the page root in every scroll state | keep | this test, run by `test:coverage` | not needed |
+| `__tests__/css/no-js-controls-css.test.ts` | controls that need JavaScript: are hidden by one rule over every button that is not a form submit | keep | this test, run by `test:coverage` | not needed |
+| `__tests__/meta/playwright-nested-worktrees.test.ts` | playwright.config.ts and worktrees nested inside the checkout: no project collects a spec from a nested worktree (CI=each), so a second @playwright/test copy is never loaded | keep | this test, run by `test:coverage` | not needed |
+| `__tests__/meta/playwright-visual-projects.test.ts` | visual regression project set: each runs the visual spec that CI compares | keep | this test, run by `test:coverage` | not needed |
+| `__tests__/meta/pnpm-supply-chain.test.ts` | pnpm supply-chain settings: refuses to resolve a version that lost its publish trust evidence | keep | this test, run by `test:coverage` | not needed |
+| `features/reading/reading-views.test.tsx` | toSentence: capitalises a fragment and closes it with a period | keep | this test, run by `test:coverage` | not needed |
+| `__tests__/meta/release-age-exclusions.test.ts` | exclusionProblems: flags an exclusion with no dated DECISIONS entry | keep | this test, run by `test:coverage` | not needed |
+| `__tests__/meta/release-age-quarantine.test.ts` | npm release quarantine: pnpm refuses versions younger than seven days at install time | keep | this test, run by `test:coverage` | not needed |
 | `__tests__/removed-claims.test.ts` | retired claims stay off every published surface: publishes no each | keep | this test, run by `test:coverage` | not needed |
 | `__tests__/retired-claims.test.ts` | retired claims stay out of every published surface: no project, SEO keyword, eval answer or llms.txt line claims Clean Architecture | keep | this test, run by `test:coverage` | not needed |
-| `__tests__/role-tokens.test.ts` | role tokens in the compiled stylesheet: --color-each aliases a declared primitive | keep | this test, run by `test:coverage` | not needed |
-| `__tests__/rollback-rehearsal-workflow.test.ts` | rollback-rehearsal workflow: runs on a schedule and by hand only, never on a push or a pull request | keep | this test, run by `test:coverage` | not needed |
+| `__tests__/css/role-tokens.test.ts` | role tokens in the compiled stylesheet: --color-each aliases a declared primitive | keep | this test, run by `test:coverage` | not needed |
+| `__tests__/ci/rollback-rehearsal-workflow.test.ts` | rollback-rehearsal workflow: runs on a schedule and by hand only, never on a push or a pull request | keep | this test, run by `test:coverage` | not needed |
 | `__tests__/seo-jsonld.test.ts` | ProfilePage JSON-LD per locale: points the pt page at /pt/cv in Portuguese, and the en page at /cv in English | keep | this test, run by `test:coverage` | not needed |
-| `__tests__/separator-token.test.ts` | the fact separator glyph: is drawn from one token that matches the glyph the content joins facts with | keep | this test, run by `test:coverage` | not needed |
-| `__tests__/signal-color-sentences.test.tsx` | sentence text never uses the signal colour: colours every class that carries a sentence with the body token, not --color-accent | keep | this test, run by `test:coverage` | not needed |
-| `__tests__/skip-link-styles.test.ts` | each styles: is clipped away until it takes focus | keep | this test, run by `test:coverage` | not needed |
-| `__tests__/speculation-rules.test.ts` | speculation rules: points every page route at the rules file | keep | this test, run by `test:coverage` | not needed |
-| `__tests__/stryker-directory-symlinks.test.ts` | stryker sandbox copy: ignores every tracked symlink that points at a directory, since the sandbox copies each file and a directory target fails with EISDIR before any mutant runs | keep | this test, run by `test:coverage` | not needed |
-| `__tests__/tailwind-default-reset.test.ts` | Tailwind default palette, radius and shadow scales: each compiles to nothing | keep | this test, run by `test:coverage` | not needed |
-| `__tests__/type-reveal-hydration.test.ts` | type reveal elements tolerate the pre-hydration mutation: every data-type-reveal element opts out of the attribute hydration check | keep | this test, run by `test:coverage` | not needed |
-| `__tests__/viewport-tokens.test.ts` | the viewport scale in theme.css: declares every step in rem, so the breakpoints follow the root font size | keep | this test, run by `test:coverage` | not needed |
-| `__tests__/workflow-downloads.test.ts` | workflow downloads survive a transient release-host error: each:each retries the download | keep | this test, run by `test:coverage` | not needed |
-| `__tests__/zod-pin-wording.test.ts` | One case: zod is a tilde range in package.json. The case on agent doc wording stays. | remove (case) | `check:dep-pinning` | change the zod range in package.json to a caret; `pnpm check:dep-pinning` fails |
+| `__tests__/css/separator-token.test.ts` | the fact separator glyph: is drawn from one token that matches the glyph the content joins facts with | keep | this test, run by `test:coverage` | not needed |
+| `__tests__/css/signal-color-sentences.test.tsx` | sentence text never uses the signal colour: colours every class that carries a sentence with the body token, not --color-accent | keep | this test, run by `test:coverage` | not needed |
+| `__tests__/css/skip-link-styles.test.ts` | each styles: is clipped away until it takes focus | keep | this test, run by `test:coverage` | not needed |
+| `__tests__/api/speculation-rules.test.ts` | speculation rules: points every page route at the rules file | keep | this test, run by `test:coverage` | not needed |
+| `__tests__/meta/stryker-directory-symlinks.test.ts` | stryker sandbox copy: ignores every tracked symlink that points at a directory, since the sandbox copies each file and a directory target fails with EISDIR before any mutant runs | keep | this test, run by `test:coverage` | not needed |
+| `__tests__/css/tailwind-default-reset.test.ts` | Tailwind default palette, radius and shadow scales: each compiles to nothing | keep | this test, run by `test:coverage` | not needed |
+| `features/motion/type-reveal-hydration.test.ts` | type reveal elements tolerate the pre-hydration mutation: every data-type-reveal element opts out of the attribute hydration check | keep | this test, run by `test:coverage` | not needed |
+| `__tests__/css/viewport-tokens.test.ts` | the viewport scale in theme.css: declares every step in rem, so the breakpoints follow the root font size | keep | this test, run by `test:coverage` | not needed |
+| `__tests__/ci/workflow-downloads.test.ts` | workflow downloads survive a transient release-host error: each:each retries the download | keep | this test, run by `test:coverage` | not needed |
+| `__tests__/meta/zod-pin-wording.test.ts` | One case: zod is a tilde range in package.json. The case on agent doc wording stays. | remove (case) | `check:dep-pinning` | change the zod range in package.json to a caret; `pnpm check:dep-pinning` fails |
 | `scripts/__tests__/ai-eval-hash-test-files.test.ts` | the eval hash ignores test files, which cannot change model output: keeps the hash when only each changes | keep | this test, run by `test:coverage` | not needed |
 | `scripts/__tests__/ai-eval-hash.test.ts` | the eval hash inputs on the real repository: are the detect-changes ai path set, not a second list | keep | this test, run by `test:coverage` | not needed |
 | `scripts/__tests__/ai-paths-closure.test.ts` | AI_PATHS covers the ask import closure: arms the ai jobs for every module /api/ask and its prompt import | keep | this test, run by `test:coverage` | not needed |

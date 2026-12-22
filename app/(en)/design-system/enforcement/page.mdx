@@ -72,8 +72,8 @@ directories have no CSS Modules.
 1. Create `design-system/components/NewComponent/` with `.tsx`, `.test.tsx`, and `index.ts` · styled with Tailwind utilities, no `.module.css`.
 2. Export it from `design-system/index.ts`, unless it is a boundary exception: `Field` is imported directly and `BrandIcon` is imported by path, and neither ships through the barrel.
 3. Add `app/(en)/design-system/primitives/<slug>/page.mdx` with a props table, and link it from `app/(en)/design-system/components/page.mdx` · `check:component-docs` fails if either is missing.
-4. Update the counts the docs state (`README.md`, the overview and the components page); `__tests__/design-system-doc-counts.test.ts` compares them with the directory.
-5. Add the page to `DS_NAV_GROUPS` in `_components/ds-nav.ts` and to both Lighthouse configs; `__tests__/design-system-route-coverage.test.ts` fails when a page is missing from the menu, the sitemap or either config.
+4. Update the counts the docs state (`README.md`, the overview and the components page); `__tests__/meta/design-system-doc-counts.test.ts` compares them with the directory.
+5. Add the page to `DS_NAV_GROUPS` in `_components/ds-nav.ts` and to both Lighthouse configs; `app/(en)/design-system/design-system-route-coverage.test.ts` fails when a page is missing from the menu, the sitemap or either config.
 6. Add a visual baseline in `tests/e2e/layout/design-system-components.spec.ts`, darwin from a local run and linux from the `update_visual_baselines` dispatch. Commit the reviewed `darwin` file first, dispatch on that revision, then commit the `linux` file before opening the PR. `__tests__/meta/snapshot-orphans.test.ts` requires both files on pushes and pull requests; page-section snapshots and co-located component behavior tests have separate coverage.
 
 `quality-fast` runs the contrast and component docs checks. The `performance-desktop` job runs

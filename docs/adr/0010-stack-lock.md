@@ -31,6 +31,6 @@ The stack lines of `AGENTS.md` are the lock. A change to one of them needs a new
 ## Enforced by
 
 - `pnpm check:dep-pinning` rejects exact pins for stable versions.
-- `__tests__/stryker-typescript-api.test.ts` holds the TypeScript 6.x line.
+- `__tests__/meta/stryker-typescript-api.test.ts` holds the TypeScript 6.x line.
 - `pnpm check:dependency-vetting` requires a purpose and license entry for each direct dependency.
 - The pre-push hook and CI run the install with `--frozen-lockfile`.

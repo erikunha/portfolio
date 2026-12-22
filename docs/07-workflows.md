@@ -320,7 +320,7 @@ Both run in jobs that only download an artifact and run no repository command (`
 
 **Lighthouse budgets (LHCI, hard gates in the `performance-desktop` and `performance-mobile` jobs).** Desktop: perf ≥95, a11y =100, best practices ≥95, SEO =100, LCP ≤1800ms, CLS ≤0.05, TBT ≤200ms, interactive ≤2500ms.
 Mobile: perf ≥90, LCP ≤3500ms, TBT ≤400ms, interactive ≤4500ms.
-`__tests__/lighthouse-budgets.test.ts` fails when an assertion is lowered, warned or turned off.
+`__tests__/meta/lighthouse-budgets.test.ts` fails when an assertion is lowered, warned or turned off.
 
 `pnpm gates:runtime` (`scripts/ci/gates-runtime.ts`) is the local subset.
 It builds (or reuses `.next/` with `--skip-build`) and starts a server on `PORT` or a free port.
@@ -355,7 +355,7 @@ The fast path (`vercel promote`) is a platform action and is not rehearsed.
 
 A revert conflict or any failed step fails the `rehearse` job.
 The `report` job then opens one issue titled "Rollback rehearsal failed", or comments on the open one, and only that job holds `issues: write`.
-`__tests__/rollback-rehearsal-workflow.test.ts` fails if the triggers widen, the top-level token exceeds `contents: read`, a step pushes or touches Vercel, an action is not pinned to a SHA, or the revert, install, typecheck, test and build steps leave that order.
+`__tests__/ci/rollback-rehearsal-workflow.test.ts` fails if the triggers widen, the top-level token exceeds `contents: read`, a step pushes or touches Vercel, an action is not pinned to a SHA, or the revert, install, typecheck, test and build steps leave that order.
 
 ## The PR lifecycle
 

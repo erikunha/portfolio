@@ -135,7 +135,7 @@ The prompt for a manual or agent review that applies these rules to a diff is `d
     component rule. Compare against `main` element by element, not by eye. Check:
     `tests/e2e/layout/leading-integrity.spec.ts` (a descendant inherits the ratio or length its parent
     declares) and `__tests__/meta/leading-integrity.test.ts` (a font-size utility carries its ratio).
-43. Retired: enforced by `__tests__/compiled-is-pseudo-element.test.ts`, which fails a pseudo-element
+43. Retired: enforced by `__tests__/css/compiled-is-pseudo-element.test.ts`, which fails a pseudo-element
     inside `:is()` or `:where()` in the compiled stylesheets.
 44. Parallel writers reset only the files they own. Never run `git checkout`, `restore`, `reset`
     or `clean` on a shared tree. Check: `git status` before and after a write lists only the paths
@@ -146,10 +146,10 @@ The prompt for a manual or agent review that applies these rules to a diff is `d
 46. Retired: enforced by `pnpm check:detect-changes-paths`.
 47. A test that spawns a slow subprocess (`playwright test --list`, a build) runs it once in
     `beforeAll` with its own timeout and caches the result. Check:
-    `__tests__/playwright-visual-projects.test.ts`.
+    `__tests__/meta/playwright-visual-projects.test.ts`.
 48. A test about which Playwright project runs which spec reads the selection Playwright reports
     (`playwright test --list --reporter=json`), not a copy of `testMatch` or `grep` logic. Check:
-    `__tests__/playwright-visual-projects.test.ts`.
+    `__tests__/meta/playwright-visual-projects.test.ts`.
 49. A class that a test or a rule uses to name one element is never reused as a styling hook on
     another. Check: `tests/e2e/contracts/skip-link-unique.spec.ts`.
 50. A modal `<dialog>` ends its modal state when the close starts and lets only the paint finish,

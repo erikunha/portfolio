@@ -26,6 +26,6 @@ The age window is the install-time gate. An exclusion names the package and a re
 
 ## Enforced by
 
-- `__tests__/release-age-exclusions.test.ts` fails an exclusion with no dated log entry or a passed date.
+- `__tests__/meta/release-age-exclusions.test.ts` fails an exclusion with no dated log entry or a passed date.
 - `__tests__/ci/dependabot-config.test.ts` fails a shorter cooldown.
 - `pnpm check:dep-pinning` and `pnpm check:dependency-vetting`.

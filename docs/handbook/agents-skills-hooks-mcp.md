@@ -83,6 +83,6 @@ Path-scoped rules in `.claude/rules/` load when a matching file is read:
 The review job reads `.github/claude-review-prompt.md` from the default branch. It reads `REVIEW.md`, `AGENTS.md` and `.claude/rules` from the base checkout and hands bounded questions to the `review-worker` agent.
 
 The prompt carries the evidence files it reads from `/tmp/review-evidence`, the `UNAVAILABLE` and pending-check limits, the fan-out budget and the challenger rule for every CRITICAL.
-`__tests__/claude-review-ci.test.ts` fails when the snapshot step writes an evidence file the prompt does not name.
+`__tests__/ci/claude-review-ci.test.ts` fails when the snapshot step writes an evidence file the prompt does not name.
 The job extracts no skill.
 A repository skill reaches it only as a file in the base checkout.

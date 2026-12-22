@@ -23,12 +23,7 @@ const FEATURES: readonly Feature[] = [
   {
     name: 'contact',
     purpose: 'The contact form, its mail route and the retry route.',
-    prefixes: [
-      'app/api/contact/',
-      'app/api/contact-retry/',
-      'features/contact/',
-      '__tests__/contact/',
-    ],
+    prefixes: ['app/api/contact/', 'app/api/contact-retry/', 'features/contact/'],
   },
   {
     name: 'agent and MCP',

@@ -54,7 +54,7 @@ The strongest objection: the manifest is one more file to keep right. It is read
 
 ## Enforced by
 
-- Existing: `ci-verify-parity.test.ts`, `ci-full-stages.test.ts`, `__tests__/lighthouse-budgets.test.ts` (fails when a Lighthouse assertion is lowered, warned or turned off) and `pnpm ci:full --list`.
+- Existing: `ci-verify-parity.test.ts`, `ci-full-stages.test.ts`, `__tests__/meta/lighthouse-budgets.test.ts` (fails when a Lighthouse assertion is lowered, warned or turned off) and `pnpm ci:full --list`.
 - To be enforced in M0: gate scan counts captured on the base commit.
 - To be enforced in M3: the manifest, the committed id list that fails when an id is removed, and the ratchet file.
 - To be enforced in M11: the merged supply-chain gate, the one-process static chain, and the manifest property sentence for every row.

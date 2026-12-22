@@ -68,7 +68,7 @@
 ## Things that look wrong but are intentional
 
 - `/api/erik.json` does not use the `defineHandler` envelope. It is a machine-readable document, so it returns raw JSON with long cache headers.
-- `lib/class-names/cn.ts` uses `clsx`, not `tailwind-merge`, for the bundle budget. No two utilities in one component may set the same property, and `__tests__/design-system-class-conflicts.test.tsx` holds that.
+- `lib/class-names/cn.ts` uses `clsx`, not `tailwind-merge`, for the bundle budget. No two utilities in one component may set the same property, and `design-system/design-system-class-conflicts.test.tsx` holds that.
 - The DS docs `theme-tokens.ts` and the `scripts/gates/contrast-check.ts` gate parse `theme.css` with the same regex, so they read the same declarations. Compare both when you change the parser.
 
 ## Where is X
