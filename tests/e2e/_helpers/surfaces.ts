@@ -1,23 +1,35 @@
-import type { Page } from '@playwright/test';
+import { expect, type Page } from '@playwright/test';
+import { settleFrames } from './geometry';
 
 const SCROLL_STEP_PX = 600;
-const SCROLL_PAUSE_MS = 40;
+const FRAMES_PER_SCROLL_STEP = 2;
+const MOTION_MOUNTED = 'html.type-reveal-ready';
+const DEFERRED_ISLAND_HOST = '.ctz-host';
+const DEFERRED_ISLAND = '[data-testid="contact-timezone"]';
 const OPAQUE_ALPHA = 1;
 const HAIRLINE_PX = 2;
 
 type Offender = { selector: string; background: string };
 
+function scrollAndMeasure(page: Page, top: number): Promise<number> {
+  return page.evaluate((y) => {
+    window.scrollTo(0, y);
+    return document.body.scrollHeight;
+  }, top);
+}
+
 export async function scrollThroughPage(page: Page): Promise<void> {
-  await page.evaluate(
-    async ([step, pause]) => {
-      for (let y = 0; y < document.body.scrollHeight; y += step) {
-        window.scrollTo(0, y);
-        await new Promise((resolve) => setTimeout(resolve, pause));
-      }
-      window.scrollTo(0, 0);
-    },
-    [SCROLL_STEP_PX, SCROLL_PAUSE_MS] as const,
-  );
+  await page.locator(MOTION_MOUNTED).waitFor({ state: 'attached' });
+  let height = await page.evaluate(() => document.body.scrollHeight);
+  for (let y = 0; y < height; y += SCROLL_STEP_PX) {
+    height = await scrollAndMeasure(page, y);
+    await settleFrames(page, FRAMES_PER_SCROLL_STEP, 'scrollThroughPage');
+  }
+  for (const host of await page.locator(DEFERRED_ISLAND_HOST).all()) {
+    await host.scrollIntoViewIfNeeded();
+    await expect(host.locator(DEFERRED_ISLAND)).toBeAttached();
+  }
+  await scrollAndMeasure(page, 0);
 }
 
 export function translucentSurfaces(page: Page, rootSelector: string) {
