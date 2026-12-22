@@ -45,7 +45,7 @@ export type RefreshedScores = LighthouseScores & { metrics?: PsiMetricBreakdown 
 
 type FetchedScores = { scores: LighthouseScores; metrics: PsiMetricBreakdown };
 
-type PsiCategory = { score?: number };
+type PsiCategory = { score?: number | null };
 
 type PsiCategories = {
   performance?: PsiCategory;
@@ -77,8 +77,6 @@ const AUDIT_SPEED_INDEX = 'speed-index';
 const AUDIT_LCP_BREAKDOWN = 'lcp-breakdown-insight';
 const DETAILS_NODE_TYPE = 'node';
 const SCORE_SCALE = 100;
-const DEFAULT_CATEGORY_SCORE = 1;
-const DEFAULT_BEST_PRACTICES_SCORE = 0.98;
 const PSI_ERROR_BODY_MAX_CHARS = 500;
 const PSI_RETRY_JITTER_MS = 500;
 export const LIGHTHOUSE_TTL_S = 90_000;
@@ -196,17 +194,25 @@ async function requestPsi(
   return (await res.json()) as PsiPayload;
 }
 
-const toPercent = (category: PsiCategory | undefined, fallback = DEFAULT_CATEGORY_SCORE): number =>
-  Math.round((category?.score ?? fallback) * SCORE_SCALE);
-
 function toScores(cats: PsiCategories, fetchedAt: string): LighthouseScores {
-  return {
-    performance: toPercent(cats.performance),
-    accessibility: toPercent(cats.accessibility),
-    bestPractices: toPercent(cats['best-practices'], DEFAULT_BEST_PRACTICES_SCORE),
-    seo: toPercent(cats.seo),
+  const missing: string[] = [];
+  const toPercent = (name: keyof PsiCategories): number => {
+    const score = cats[name]?.score;
+    if (typeof score === 'number') return Math.round(score * SCORE_SCALE);
+    missing.push(name);
+    return 0;
+  };
+  const scores = {
+    performance: toPercent('performance'),
+    accessibility: toPercent('accessibility'),
+    bestPractices: toPercent('best-practices'),
+    seo: toPercent('seo'),
     fetchedAt,
   };
+  if (missing.length > 0) {
+    throw new Error(`PSI answer has missing category scores: ${missing.join(', ')}`);
+  }
+  return scores;
 }
 
 async function persistRefreshed(

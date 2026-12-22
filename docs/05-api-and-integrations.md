@@ -41,6 +41,7 @@ A body it cannot read, such as one over the cap, uses the shared envelope.
 `/api/psi-refresh` also stores the lab metric breakdown per strategy in `lh:metrics:<strategy>` (FCP, LCP, TBT, CLS, Speed Index, the LCP element selector and `fetchedAt`, with `null` for a missing audit).
 It has the same 25-hour lifetime as the scores.
 The route returns it as `metrics: { desktop, mobile }` beside `desktop`, `mobile` and `durationMs`.
+An answer with any of the four category scores missing or null counts as a failed read: nothing is stored, and pages keep the last good scores marked stale, or show them as unavailable when there are none.
 
 Contact delivery also uses `202 { ok: false, requestId, error: { code: 'queued', message } }`.
 The message is saved under `contact:msg:<requestId>` for retry, but Resend has not accepted delivery.

@@ -159,9 +159,8 @@ describe('PSI metric breakdown: storage', () => {
     expect(result.metrics?.fcp).toBeNull();
   });
 
-  it('reports every metric null when the answer carries no lighthouseResult', async () => {
-    process.env.PSI_API_KEY = 'test-key';
-    mockFetch.mockResolvedValue({ ok: true, json: async () => ({}) });
+  it('reports every metric null when the answer carries no audits', async () => {
+    setupFetch(undefined as unknown as AuditMap);
     const { refreshScores } = await import('@/features/measured/server/lighthouse-scores');
     const result = await refreshScores('desktop');
     expect(result.metrics).toEqual({
