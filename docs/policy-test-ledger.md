@@ -26,6 +26,7 @@ This was judged from their read calls and titles, not from a full read.
 scripts/__tests__/baseline-docs.test.ts
 scripts/__tests__/check-mutation-changed-stryker-output.test.ts
 scripts/__tests__/mutation-changed-part.test.ts
+scripts/__tests__/mutation-changed-stryker-lines.test.ts
 scripts/__tests__/mutation-changed-verdict.test.ts
 __tests__/api/api-failure-envelope.test.ts
 __tests__/meta/run-tmpdir.test.ts

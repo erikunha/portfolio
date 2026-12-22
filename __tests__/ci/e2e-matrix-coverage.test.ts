@@ -1,5 +1,6 @@
 import { execFile } from 'node:child_process';
 import { readFileSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
 import { promisify } from 'node:util';
 import { describe, expect, it } from 'vitest';
 import { E2E_SPEC_FLOOR } from '@/__tests__/helpers/e2e-specs';
@@ -66,28 +67,37 @@ const WEBKIT_PROJECTS = ['webkit-desktop', 'webkit-mobile'];
 const PAGE_PROJECTS = ['chromium', 'chromium-mobile', ...WEBKIT_PROJECTS];
 
 interface ListedSpec {
-  id: string;
+  title: string;
+  titlePath: string[];
   file: string;
+  line: number;
+  column: number;
   tags: string[];
   tests: Array<{ projectName: string }>;
 }
 
 interface ListedSuite {
+  title: string;
   specs?: ListedSpec[];
   suites?: ListedSuite[];
 }
 
-function collectSpecs(suite: ListedSuite, into: ListedSpec[]): ListedSpec[] {
-  into.push(...(suite.specs ?? []));
-  for (const child of suite.suites ?? []) collectSpecs(child, into);
-  return into;
+function collectSpecs(suite: ListedSuite, parents: string[] = []): ListedSpec[] {
+  const path = [...parents, suite.title];
+  return [
+    ...(suite.specs ?? []).map((spec) => ({ ...spec, titlePath: [...path, spec.title] })),
+    ...(suite.suites ?? []).flatMap((child) => collectSpecs(child, path)),
+  ];
 }
 
-const LIST_ARGS = ['exec', 'playwright', 'test', '--list', '--reporter=json'];
+const PLAYWRIGHT_CLI = fileURLToPath(
+  new URL('cli.js', import.meta.resolve('playwright/package.json')),
+);
+const LIST_ARGS = ['test', '--list', '--reporter=json'];
 const run = promisify(execFile);
 
 function listPlaywright(args: string[], env: Record<string, string>) {
-  return run('pnpm', [...LIST_ARGS, ...args], {
+  return run(process.execPath, [PLAYWRIGHT_CLI, ...LIST_ARGS, ...args], {
     cwd: process.cwd(),
     encoding: 'utf8',
     env: { ...process.env, ...env },
@@ -102,12 +112,29 @@ async function listSpecs(
 ): Promise<ListedSpec[]> {
   const { stdout } = await listPlaywright(args, env);
   const report = JSON.parse(stdout) as { suites: ListedSuite[] };
-  return report.suites.flatMap((suite) => collectSpecs(suite, []));
+  return report.suites.flatMap((suite) => collectSpecs(suite));
+}
+
+let unfilteredList: Promise<ListedSpec[]> | undefined;
+
+function listEverySpec(): Promise<ListedSpec[]> {
+  unfilteredList ??= listSpecs();
+  return unfilteredList;
+}
+
+async function listWholeProject(project: string): Promise<ListedSpec[]> {
+  const directory = project.endsWith('-components')
+    ? ''
+    : PAGE_SPEC_DIRECTORY.slice(TEST_DIRECTORY.length);
+  return (await listEverySpec())
+    .filter((spec) => spec.file.startsWith(directory))
+    .map((spec) => ({ ...spec, tests: spec.tests.filter((test) => test.projectName === project) }))
+    .filter((spec) => spec.tests.length > 0);
 }
 
 async function listTestsPerFile(): Promise<Map<string, Map<string, number>>> {
   const perFile = new Map<string, Map<string, number>>();
-  for (const spec of await listSpecs()) {
+  for (const spec of await listEverySpec()) {
     const perProject = perFile.get(spec.file) ?? new Map<string, number>();
     for (const test of spec.tests) {
       perProject.set(test.projectName, (perProject.get(test.projectName) ?? 0) + 1);
@@ -189,7 +216,8 @@ const SHARD_WEIGHTS: Record<string, string> = {
   'webkit-desktop': WEBKIT_SHARD_WEIGHTS,
   'webkit-mobile': WEBKIT_SHARD_WEIGHTS,
 };
-const PAGE_SPEC_DIRECTORY = 'tests/e2e/';
+const TEST_DIRECTORY = 'tests/';
+const PAGE_SPEC_DIRECTORY = `${TEST_DIRECTORY}e2e/`;
 const shardArgs = (project: string, shard: string) => [
   `--project=${project}`,
   `--shard=${shard}`,
@@ -286,7 +314,12 @@ function invocations(project: string): { args: string[]; env: Record<string, str
   );
 }
 
-const sortedIds = (specs: ListedSpec[]): string[] => specs.map((spec) => spec.id).sort();
+const sortedTests = (specs: ListedSpec[]): string[] =>
+  specs
+    .flatMap(({ tests, titlePath, line, column }) =>
+      tests.map(({ projectName }) => JSON.stringify([projectName, ...titlePath, line, column])),
+    )
+    .sort();
 
 describe('timed specs', () => {
   it('tags exactly the named wall-clock tests, on the page projects only', {
@@ -310,20 +343,19 @@ describe('timed specs', () => {
     'runs every test of %s exactly once across the ci.yml steps, the timed ones with one worker',
     { timeout: SUBPROCESS_TEST_TIMEOUT_MS },
     async (project) => {
-      const target = project.endsWith('-components') ? [] : [PAGE_SPEC_DIRECTORY];
       const [whole, ...runs] = await Promise.all([
-        listSpecs([`--project=${project}`, ...target]),
+        listWholeProject(project),
         ...invocations(project).map(async ({ args, env }) => ({
           args,
           specs: await listSpecs(args, env),
         })),
       ]);
       const listed = runs as { args: string[]; specs: ListedSpec[] }[];
-      const expected = sortedIds(whole as ListedSpec[]);
+      const expected = sortedTests(whole as ListedSpec[]);
       expect(expected.length).toBeGreaterThan(0);
       for (const run of listed) expect(run.specs.length, run.args.join(' ')).toBeGreaterThan(0);
       expect(
-        sortedIds(listed.flatMap((run) => run.specs)),
+        sortedTests(listed.flatMap((run) => run.specs)),
         'a test that no step selects never runs, and one that two select runs twice',
       ).toEqual(expected);
       expect(
