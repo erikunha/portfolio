@@ -1,12 +1,18 @@
-import { beforeAll, describe, expect, it } from 'vitest';
+import { beforeEach, describe, expect, it } from 'vitest';
 import { guitarRig } from '@/content/guitar-rig';
 import type { EqBand, EqSpectrum } from '@/content/schemas';
 import { SITE_LOCALE } from '@/content/site-locale';
-import { buildEqSpectrum, eqGainDb } from './eq-spectrum';
 
 const { bands, freqRange } = guitarRig[SITE_LOCALE.en].eqSpectrum;
 const FLAT_TOLERANCE_DB = 0.05;
 const POINT_PATTERN = /[ML]\s*[\d.]+\s+[\d.]+/g;
+
+let buildEqSpectrum: typeof import('./eq-spectrum')['buildEqSpectrum'];
+let eqGainDb: typeof import('./eq-spectrum')['eqGainDb'];
+
+beforeEach(async () => {
+  ({ buildEqSpectrum, eqGainDb } = await import('./eq-spectrum'));
+});
 
 describe('eqGainDb', () => {
   it('cuts below the high-pass corner and below the low-pass roll-off', () => {
@@ -27,7 +33,7 @@ describe('eqGainDb', () => {
 describe('buildEqSpectrum', () => {
   let spectrum: ReturnType<typeof buildEqSpectrum>;
 
-  beforeAll(() => {
+  beforeEach(() => {
     spectrum = buildEqSpectrum(guitarRig[SITE_LOCALE.en].eqSpectrum);
   });
 
@@ -131,6 +137,8 @@ const curvePoints = (path: string) =>
 describe('eqGainDb band shapes', () => {
   it.each<[string, EqBand[], number, number]>([
     ['high-pass one octave under', [{ kind: 'highpass', freqHz: 200 }], 100, -12],
+    ['high-pass half an octave under', [{ kind: 'highpass', freqHz: 200 }], 200 / Math.SQRT2, -6],
+    ['low-pass half an octave over', [{ kind: 'lowpass', freqHz: 200 }], 200 * Math.SQRT2, -4.5],
     ['high-pass above its corner', [{ kind: 'highpass', freqHz: 200 }], 800, 0],
     ['low-pass one octave over', [{ kind: 'lowpass', freqHz: 200 }], 400, -9],
     ['low-pass below its corner', [{ kind: 'lowpass', freqHz: 200 }], 50, 0],
@@ -172,6 +180,7 @@ describe('buildEqSpectrum on a four octave range', () => {
     const points = curvePoints(built.curvePath);
     expect(points).toHaveLength(101);
     expect(built.curvePath.startsWith('M50.0 ')).toBe(true);
+    expect(built.curvePath.replace(/[^ML]/g, '')).toBe(`M${'L'.repeat(100)}`);
     expect(points.at(-1)?.[0]).toBe(950);
     const rows = [...built.gridPath.matchAll(/M0 (\d+) H1000/g)].map((row) => Number(row[1]));
     const [top = 0, middle = 0, bottom = 0] = rows;
@@ -211,5 +220,17 @@ describe('buildEqSpectrum on a four octave range', () => {
       expect(bar.delaySeconds).not.toBe(bars[index + 1]?.delaySeconds);
       expect([1, 2, 3]).toContain(bar.cycleBeats);
     }
+  });
+});
+
+describe('eq bar sampling', () => {
+  it('reads each bar at the middle of its own slice of the range', () => {
+    const centreOfFirstBar = 100 * 16 ** 0.125;
+    const narrow = fixture([peak(12, centreOfFirstBar, 0.1)]);
+    const [first = 0, ...others] = buildEqSpectrum({ ...narrow, barCount: 4 }).bars.map(
+      (bar) => bar.heightPct,
+    );
+
+    expect(first).toBeGreaterThan(Math.max(...others) + 20);
   });
 });

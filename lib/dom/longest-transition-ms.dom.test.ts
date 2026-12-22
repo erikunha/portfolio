@@ -1,5 +1,4 @@
-import { describe, expect, it } from 'vitest';
-import { longestTransitionMs } from './longest-transition-ms';
+import { beforeEach, describe, expect, it } from 'vitest';
 
 function styled(duration: string, delay?: string, property?: string): HTMLElement {
   const element = document.createElement('div');
@@ -9,6 +8,12 @@ function styled(duration: string, delay?: string, property?: string): HTMLElemen
   document.body.append(element);
   return element;
 }
+
+let longestTransitionMs: typeof import('./longest-transition-ms')['longestTransitionMs'];
+
+beforeEach(async () => {
+  ({ longestTransitionMs } = await import('./longest-transition-ms'));
+});
 
 describe('longestTransitionMs', () => {
   it.each([
@@ -59,5 +64,9 @@ describe('longestTransitionMs', () => {
 
   it('is zero when the transition property is none, whatever the duration', () => {
     expect(longestTransitionMs(styled('1s', '1s', 'none'))).toBe(0);
+  });
+
+  it('is zero when the transition property is none, whatever duration is left set', () => {
+    expect(longestTransitionMs(styled('1s', '2s', 'none'))).toBe(0);
   });
 });

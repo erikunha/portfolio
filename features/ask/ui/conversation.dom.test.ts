@@ -1,4 +1,7 @@
+import { createElement } from 'react';
+import { renderToString } from 'react-dom/server';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { SESSION_REF_CAP } from '@/lib/rate-limit/forget-limits';
 
 const STORAGE_KEY = 'ask-conversation';
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/;
@@ -133,6 +136,87 @@ describe('the per-tab ask conversation', () => {
     expect(id).toMatch(UUID);
     conversation.recordConversationRequest(id, A);
     expect(conversation.conversationQuestions()).toBe(1);
+  });
+});
+
+describe('the stored conversation', () => {
+  beforeEach(() => {
+    window.sessionStorage.clear();
+  });
+  afterEach(() => {
+    vi.restoreAllMocks();
+    vi.unstubAllGlobals();
+  });
+
+  const stored = (value: Record<string, unknown>) =>
+    window.sessionStorage.setItem(
+      STORAGE_KEY,
+      JSON.stringify({ id: A, questions: 2, requestIds: [B], ...value }),
+    );
+  const storedValue = () => JSON.parse(window.sessionStorage.getItem(STORAGE_KEY) ?? 'null');
+
+  it('is restored when every field is well formed', async () => {
+    stored({ questions: 0 });
+    const { conversation } = await load();
+    expect(conversation.conversationIdForAsk()).toBe(A);
+    expect(conversation.latestConversationRequest()).toBe(B);
+  });
+
+  it.each([
+    ['an id that is not a uuid', { id: 'ask:conv:*' }],
+    ['an id with text before the uuid', { id: `x${A}` }],
+    ['an id with text after the uuid', { id: `${A}x` }],
+    ['an id that only prints like a uuid', { id: [A] }],
+    ['a negative question count', { questions: -1 }],
+    ['a fractional question count', { questions: 1.5 }],
+    ['a question count that is text', { questions: '2' }],
+    ['a request id that is not a ref', { requestIds: [42] }],
+  ])('is discarded whole for %s', async (_, broken) => {
+    stored(broken);
+    const { conversation } = await load();
+    expect(conversation.conversationQuestions()).toBe(0);
+    expect(conversation.latestConversationRequest()).toBeNull();
+    expect(conversation.conversationIdForAsk()).not.toBe(A);
+  });
+
+  it('keeps only the newest request ids up to the cap', async () => {
+    const ids = Array.from({ length: SESSION_REF_CAP + 1 }, (_, index) => `ref-${index}`);
+    stored({ requestIds: ids });
+    const { conversation } = await load();
+    expect(conversation.inConversation('ref-0')).toBe(false);
+    expect(conversation.inConversation('ref-1')).toBe(true);
+    conversation.recordConversationRequest(A, 'newest');
+    expect(storedValue().requestIds).toEqual([...ids.slice(2), 'newest']);
+  });
+
+  it('starts with no request ids and lists a repeated one once, newest last', async () => {
+    const { conversation } = await load();
+    const id = conversation.conversationIdForAsk();
+    expect(storedValue()).toEqual({ id, questions: 0, requestIds: [] });
+    for (const request of [A, B, A]) conversation.recordConversationRequest(id, request);
+    expect(storedValue()).toEqual({ id, questions: 3, requestIds: [B, A] });
+  });
+
+  it('records nothing sent under another conversation id', async () => {
+    const { conversation } = await load();
+    conversation.conversationIdForAsk();
+    conversation.recordConversationRequest(CONTACT, A);
+    expect(conversation.conversationQuestions()).toBe(0);
+  });
+
+  it('is removed from the tab when the conversation ends, and ending none does nothing', async () => {
+    const { conversation } = await load();
+    expect(() => conversation.endConversation()).not.toThrow();
+    conversation.conversationIdForAsk();
+    conversation.endConversation();
+    expect(window.sessionStorage.getItem(STORAGE_KEY)).toBeNull();
+  });
+
+  it('counts no questions on the server', async () => {
+    stored({});
+    const { conversation } = await load();
+    const Count = () => createElement('p', null, conversation.useConversationQuestions());
+    expect(renderToString(createElement(Count))).toBe('<p>0</p>');
   });
 });
 

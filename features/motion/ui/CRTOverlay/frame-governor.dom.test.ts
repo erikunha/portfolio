@@ -491,3 +491,34 @@ describe('frame governor rate table', () => {
     expect(FRAME_GOVERNOR_RATE_DIVISORS).toHaveLength(FRAME_GOVERNOR_CONFIG.maxLevel + 1);
   });
 });
+
+describe('frame governor budget edges', () => {
+  it('holds full rate for frames that take exactly the degrade budget', () => {
+    const governor = createFrameGovernor();
+    feed(governor, 0, 60 * SECOND_MS, CONFIG.degradeFrameMs);
+    expect(governor.getLevel()).toBe(0);
+  });
+
+  it('ranks frame times by size, so a one digit frame never outranks a three digit one', () => {
+    const governor = createFrameGovernor();
+    let t = 0;
+    while (t < 60 * SECOND_MS) {
+      for (const frameMs of [9, 9, 120]) {
+        t += frameMs;
+        governor.sample(t);
+      }
+    }
+    expect(governor.getLevel()).toBeGreaterThan(0);
+  });
+
+  it('starts the recovery hold again after a stall', () => {
+    const governor = createFrameGovernor();
+    const slow = feedUntilLevel(governor, 0, 1, OVERLOADED_FRAME_MS);
+    const beforeStall = feed(governor, slow, CONFIG.recoverHoldMs - SECOND_MS, CAPABLE_FRAME_MS);
+    expect(governor.getLevel()).toBe(1);
+    const resumed = beforeStall + CONFIG.stallResetMs + 1;
+    governor.sample(resumed);
+    feed(governor, resumed, CONFIG.settleMs + 5 * SECOND_MS, CAPABLE_FRAME_MS);
+    expect(governor.getLevel()).toBe(1);
+  });
+});

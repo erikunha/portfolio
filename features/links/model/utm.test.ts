@@ -1,5 +1,10 @@
-import { describe, expect, it } from 'vitest';
-import { withUtm } from '@/features/links/model/utm';
+import { beforeEach, describe, expect, it } from 'vitest';
+
+let withUtm: typeof import('@/features/links/model/utm')['withUtm'];
+
+beforeEach(async () => {
+  ({ withUtm } = await import('@/features/links/model/utm'));
+});
 
 describe('withUtm', () => {
   it('appends the bio source and the content slug to a bare url', () => {

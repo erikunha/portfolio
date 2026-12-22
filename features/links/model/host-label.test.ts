@@ -1,5 +1,10 @@
-import { describe, expect, it } from 'vitest';
-import { hostLabel } from './host-label';
+import { beforeEach, describe, expect, it } from 'vitest';
+
+let hostLabel: typeof import('./host-label')['hostLabel'];
+
+beforeEach(async () => {
+  ({ hostLabel } = await import('./host-label'));
+});
 
 describe('hostLabel', () => {
   it.each([

@@ -1,6 +1,11 @@
-import { describe, expect, it } from 'vitest';
+import { beforeEach, describe, expect, it } from 'vitest';
 import { SITE_LOCALE } from '@/content/site-locale';
-import { formatCompact } from './format';
+
+let formatCompact: typeof import('./format')['formatCompact'];
+
+beforeEach(async () => {
+  ({ formatCompact } = await import('./format'));
+});
 
 describe('formatCompact', () => {
   it('abbreviates thousands in English', () => {
