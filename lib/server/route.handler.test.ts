@@ -296,7 +296,7 @@ describe('lib/server/route: cross-site requests', () => {
       method: 'POST',
       body: JSON.stringify({ name: 'erik', count: 1 }),
       headers: {
-        'Content-Type': 'text/plain',
+        'Content-Type': 'application/json',
         ...(fetchSite === undefined ? {} : { 'Sec-Fetch-Site': fetchSite }),
       },
     });

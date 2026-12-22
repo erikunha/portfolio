@@ -17,8 +17,8 @@ export function defineHandler<TSchema extends ZodTypeAny>(
 **Pipeline order.** The order is the security property.
 1. `requestId = crypto.randomUUID()`.
    A request whose `Sec-Fetch-Site` is neither `same-origin` nor `none` is refused with `403 forbidden_origin` before anything else runs (`isCrossSiteRequest` in `lib/server/fetch-metadata.ts`).
-   The routes parse any body as JSON, so a cross-site `text/plain` form post would otherwise spend a visitor's rate limit and write records.
-   A request with no `Sec-Fetch-Site` header (curl, server calls) passes.
+   Contact, ask and `/api/log/forget` answer 415 to a body that is not `application/json`, after the rate limit and before reading it, because a cross-site `text/plain` post skips the browser preflight. `/api/log` and `/api/vitals` receive beacons, so they set `acceptsBeacons` and keep only the `Sec-Fetch-Site` check.
+   When that header is absent, an `Origin` whose host is not the request `Host` is refused the same way (`isForeignRequest`). A request with neither header (curl, server calls) passes.
    Then `ipHash = clientRateLimitKey(req)`, the salted hash of the `getClientIp` bucket.
    If the salt cannot be resolved, the request ends with `503 storage_unavailable` before the limiter or the body read.
 2. Rate limit before the body parse: `rateLimit().limit(ipHash)`.
@@ -211,7 +211,7 @@ flowchart LR
 
 | File                | Purpose                                                                                                                                                                                        |
 | ------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `preflight.ts`      | `preflightAsk`, in this order: kill switch, cross-site check, client key, rate limit, bounded body read, parse (question, `locale`, optional `conversationId`, a UUID or 400), injection gate, duplicate check, budget reservation. It returns the rejection `Response` or an `AskContext`. Error copy comes from `content/ask-errors.ts` in the page locale |
+| `preflight.ts`      | `preflightAsk`, in this order: kill switch, cross-site and origin check, client key, rate limit, content type, bounded body read, parse (question, `locale`, optional `conversationId`, a UUID or 400), injection gate, duplicate check, budget reservation. It returns the rejection `Response` or an `AskContext`. Error copy comes from `content/ask-errors.ts` in the page locale |
 | `stream.ts`         | `createAskStream`: the model call, the pump loop with its watchdog and guard, budget settlement and the log write. `app/api/ask/route.ts` only composes the two |
 | `word-hold.ts`      | `createWordHold`: holds the trailing word so a capped or guard-aborted answer ends on a whole word before the notice |
 | `model.ts`          | `ASK_MODEL` single source of truth (route + eval import it)                                                                                                                                    |

@@ -20,11 +20,11 @@ import { getAskLimit } from '@/lib/rate-limit/rate-limit';
 import { isRedisNotConfigured } from '@/lib/redis/redis';
 import { noteRedisSkipped } from '@/lib/redis/redis-skip-notice';
 import { afterResponse } from '@/lib/server/after-response';
-import { isCrossSiteRequest } from '@/lib/server/fetch-metadata';
+import { isForeignRequest } from '@/lib/server/fetch-metadata';
 import { clientRateLimitKey, type RateLimitIdentifier } from '@/lib/server/rate-limit-key';
 import { readBoundedBody } from '@/lib/server/read-body';
 import { localeFromRequest } from '@/lib/server/request-locale';
-import { err } from '@/lib/server/route';
+import { err, hasUnsupportedContentType } from '@/lib/server/route';
 
 const ON_KEYWORD = 'true';
 const OFF_KEYWORDS: ReadonlySet<string> = new Set(['false', '0', 'off', 'no', 'disabled']);
@@ -150,7 +150,7 @@ function checkEntryGate(req: Request, requestId: string, pageLocale: SiteLocale)
     }
     return askError(requestId, askErrors[pageLocale].unavailable, HTTP_STATUS.serviceUnavailable);
   }
-  if (isCrossSiteRequest(req)) {
+  if (isForeignRequest(req)) {
     return askError(requestId, askErrors[pageLocale].forbiddenOrigin, HTTP_STATUS.forbidden);
   }
   return null;
@@ -259,6 +259,11 @@ export async function preflightAsk(req: Request): Promise<PreflightResult> {
   if (limited) {
     recordRefusal(caller, 'rate-limited');
     return rateLimited(requestId, pageLocale, retryAfter);
+  }
+
+  if (hasUnsupportedContentType(req)) {
+    const message = askErrors[pageLocale].invalidBody;
+    return reject(askError(requestId, message, HTTP_STATUS.unsupportedMediaType));
   }
 
   const bounded = await readBoundedBody(req, MAX_ASK_BODY_BYTES);

@@ -343,14 +343,14 @@ x-site-locale: en | pt            # page language; picks the language of refusal
   sends REFUSAL_PREFIX plus the page-language `refused` line.
 
 → 400 { "error": "..." }   # missing question, invalid body, injection guard
-→ 403 { "error": "..." }   # Sec-Fetch-Site says cross-site
+→ 403 { "error": "..." }   # Sec-Fetch-Site or Origin says cross-site
 → 413 { "ok": false, ... } # body over 8 KiB
 → 429 { "error": "..." }   # per-IP sliding window (with Retry-After) or identical question
 → 500 { "error": "..." }   # the model call could not start; the reservation is refunded
 → 503 { "error": "..." }   # kill switch, budget store down, or budget exhausted (month or day)
 ```
 
-Checks run in this order (`features/ask/server/preflight.ts`): kill switch, cross-site gate, salted IP hash and rate limit, bounded body read, question parse, injection guard, identical-question lock, budget reservation. `X-Request-Id` is on every response, early refusals included.
+Checks run in this order (`features/ask/server/preflight.ts`): kill switch, cross-site gate, salted IP hash and rate limit, content type, bounded body read, question parse, injection guard, identical-question lock, budget reservation. `X-Request-Id` is on every response, early refusals included.
 
 ### Stack
 
@@ -668,7 +668,7 @@ Hosting, provider plan limits and billing alerts are configured outside this rep
 - `next.config.ts` sets every security header statically. There is no per-request function in front of the app. [docs/05](docs/05-api-and-integrations.md#security-surface) lists the headers and the report-only probe.
 - `script-src` keeps `'unsafe-inline'`, because the CSP is static and `/` is prerendered. `docs/adr/0016-content-security-policy.md` holds the reasons and revisit triggers.
   Inline script elements and style attributes stay allowed. The report-only probe tests `script-src-attr 'none'` and `style-src-elem 'self'` for a later phase.
-- `/api/ask` and the `defineHandler` routes refuse a `Sec-Fetch-Site` that is neither `same-origin` nor `none` with 403, before any Redis call (`lib/server/fetch-metadata.ts`).
+- `/api/ask` and the `defineHandler` routes refuse a `Sec-Fetch-Site` that is neither `same-origin` nor `none` with 403, before any Redis call (`lib/server/fetch-metadata.ts`). Without that header they compare the `Origin` host with `Host`. Except for the two beacon sinks, they answer 415 to a body that is not JSON.
 - Cron routes authorise through `requireCron(req)` (`lib/server/cron-auth.ts`), which compares the `CRON_SECRET` bearer in constant time and refuses a secret shorter than 16 characters.
 - Fonts are self-hosted. `AI_GATEWAY_API_KEY` stays in Vercel env vars, never client-side.
 - IP hashing and its salt are described in [docs/05](docs/05-api-and-integrations.md#security-surface).

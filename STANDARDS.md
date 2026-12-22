@@ -29,7 +29,7 @@ The interactive shell's streaming answer renders through React: no out-of-tree D
 ## 2. API and server boundary
 
 **Rule.** Every JSON `/api/*` route returns one envelope: `{ ok: true, requestId, data? }` on success, `{ ok: false, requestId, error: { code, message, issues? } }` on failure, with an `X-Request-Id` header on every response.
-The processing order is fixed: cross-site check, rate limit, bounded read, parse, validate, handle (`defineHandler` in `lib/server/route.ts`).
+The processing order is fixed: cross-site check, rate limit, content type, bounded read, parse, validate, handle (`defineHandler` in `lib/server/route.ts`).
 Routes own only their side effects and business logic.
 Every outbound external call (model, Resend, Redis) has an explicit timeout, including a mid-stream watchdog on `/api/ask`.
 Fail-open versus fail-closed is a choice per control: rate limiting and identical-question dedup fail open; budget reservation fails closed (a Redis error returns HTTP 503 and starts no model call). The contact and ask limits are the exception: when the shared limiter throws or times out, each server instance enforces the same limit in memory ([ADR 0025](./docs/adr/0025-rate-limit-fallback.md)).

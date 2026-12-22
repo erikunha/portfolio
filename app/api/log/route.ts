@@ -164,6 +164,7 @@ async function countRepeat(
 }
 
 const handleLog = defineHandler({
+  acceptsBeacons: true,
   schema: ErrorPayload,
   maxBodyBytes: MAX_LOG_BODY_BYTES,
   rateLimit: getErrorLogLimit,

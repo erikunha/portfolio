@@ -6,6 +6,7 @@ export const HTTP_STATUS = {
   unauthorized: 401,
   forbidden: 403,
   payloadTooLarge: 413,
+  unsupportedMediaType: 415,
   tooManyRequests: 429,
   internalServerError: 500,
   badGateway: 502,

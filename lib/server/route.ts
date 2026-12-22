@@ -12,7 +12,7 @@ import {
 } from '@/lib/http/stream-protocol';
 import { log } from '@/lib/log/log';
 import type { ClientRateLimiter } from '@/lib/rate-limit/rate-limit';
-import { isCrossSiteRequest } from '@/lib/server/fetch-metadata';
+import { isCrossSiteRequest, isForeignRequest } from '@/lib/server/fetch-metadata';
 import { clientRateLimitKey, type RateLimitIdentifier } from '@/lib/server/rate-limit-key';
 import { readBoundedBody } from '@/lib/server/read-body';
 import { localeFromRequest } from '@/lib/server/request-locale';
@@ -31,6 +31,7 @@ export interface DefineHandlerOpts<TSchema extends ZodTypeAny> {
   rateLimit: RateLimitFactory;
   maxBodyBytes: number;
   rateLimitErrorMessage?: string | Readonly<Record<SiteLocale, string>>;
+  acceptsBeacons?: boolean;
   handler: (ctx: HandlerContext<z.infer<TSchema>>) => Promise<Response>;
 }
 
@@ -50,6 +51,8 @@ interface ApiError {
 }
 
 const REQUEST_EVENT_MESSAGE = 'api request';
+
+const JSON_MEDIA_TYPE = 'application/json';
 
 type RequestOutcome = 'ok' | 'client_error' | 'server_error' | 'rate_limited';
 
@@ -130,6 +133,12 @@ export function err(opts: {
       headers: { [REQUEST_ID_HEADER]: opts.requestId, ...(opts.extraHeaders ?? {}) },
     },
   );
+}
+
+export function hasUnsupportedContentType(req: Request): boolean {
+  const header = req.headers.get('content-type');
+  if (header === null) return req.body !== null;
+  return header.split(';')[0]?.trim().toLowerCase() !== JSON_MEDIA_TYPE;
 }
 
 function rateLimitMessage(
@@ -221,7 +230,7 @@ async function handle<TSchema extends ZodTypeAny>(
   state: RequestEventState,
 ): Promise<Response> {
   const { requestId } = state;
-  if (isCrossSiteRequest(req)) {
+  if (opts.acceptsBeacons ? isCrossSiteRequest(req) : isForeignRequest(req)) {
     return err({
       requestId,
       status: HTTP_STATUS.forbidden,
@@ -244,6 +253,15 @@ async function handle<TSchema extends ZodTypeAny>(
 
   const limited = await rateLimitRejection(opts, req, state, ipHash);
   if (limited) return limited;
+
+  if (!opts.acceptsBeacons && hasUnsupportedContentType(req)) {
+    return err({
+      requestId,
+      status: HTTP_STATUS.unsupportedMediaType,
+      code: 'invalid_body',
+      message: 'content type must be application/json',
+    });
+  }
 
   const json = await readJsonBody(req, opts.maxBodyBytes, requestId);
   if (!json.ok) return json.response;

@@ -169,7 +169,7 @@ sequenceDiagram
 
     U->>R: POST /api/ask { question }
     R->>R: ASK_ENABLED kill-switch (503 unless true or unset)
-    R->>R: isCrossSiteRequest: Sec-Fetch-Site not same-origin or none (403)
+    R->>R: isForeignRequest: Sec-Fetch-Site not same-origin or none, or a foreign Origin (403)
     R->>R: clientRateLimitKey(req)  (salted hash of the IP bucket)
     R->>RL: getAskLimit().limit(ipHash)  (8/h, per-instance fallback on outage, 429 + Retry-After)
     R->>R: readBoundedBody (8 KiB, 413 payload_too_large)
@@ -256,7 +256,7 @@ sequenceDiagram
     participant H as defineHandler (lib/server/route.ts)
 
     F->>H: POST /api/contact { name, email, message, field_company }
-    H->>H: isCrossSiteRequest (403 forbidden_origin)
+    H->>H: isForeignRequest (403 forbidden_origin)
     H->>H: clientRateLimitKey(req)  (503 if the salt is unreadable)
     H->>H: getContactLimit().limit(ipHash)  (3/10m, BEFORE the body is read, per-instance fallback on outage)
     H->>H: readBoundedBody (16 KiB, 413 payload_too_large)

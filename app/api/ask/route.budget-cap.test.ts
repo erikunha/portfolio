@@ -71,6 +71,7 @@ describe('budget reservation pattern', () => {
   const askAboutErik = () =>
     new NextRequest('https://www.erikunha.dev/api/ask', {
       method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ question: 'What does Erik build?' }),
     });
 

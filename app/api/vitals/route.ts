@@ -61,6 +61,7 @@ async function underDailyCaps(
 }
 
 export const POST = defineHandler({
+  acceptsBeacons: true,
   schema: VitalsBeacon,
   maxBodyBytes: VITALS_MAX_BODY_BYTES,
   rateLimit: getVitalsLimit,
