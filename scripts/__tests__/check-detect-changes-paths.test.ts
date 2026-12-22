@@ -5,7 +5,6 @@ import {
   assertResolves,
   classifyPathspec,
   globMatches,
-  isGateScoped,
   unclassifiedFiles,
 } from '../gates/check-detect-changes-paths.ts';
 
@@ -73,8 +72,7 @@ describe('unclassifiedFiles (fail closed for new root and scripts files)', () =>
     ]);
   });
 
-  it('ignores files outside the root and scripts scope', () => {
-    expect(isGateScoped('docs/readme.md')).toBe(false);
+  it('accepts a document that needs no job', () => {
     expect(unclassifiedFiles(['docs/readme.md'])).toEqual([]);
   });
 
@@ -91,7 +89,7 @@ describe('unclassifiedFiles (fail closed for new root and scripts files)', () =>
   });
 
   it(
-    'classifies every git-tracked root and scripts file',
+    'classifies every git-tracked file',
     () => {
       const tracked = execFileSync('git', ['ls-files', '-z'], { encoding: 'utf8' })
         .split('\0')

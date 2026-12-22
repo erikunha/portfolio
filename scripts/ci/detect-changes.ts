@@ -1,7 +1,13 @@
 import { appendFileSync } from 'node:fs';
 import { gitText, showAtRef } from '../lib/git.ts';
 import { isMain } from '../lib/is-main.ts';
-import { AI_PATHS, APP_PATHS, CONTACT_PATHS, UI_PATHS } from './detect-changes-paths.ts';
+import {
+  AI_PATHS,
+  APP_PATHS,
+  CONTACT_PATHS,
+  isClassified,
+  UI_PATHS,
+} from './detect-changes-paths.ts';
 
 const PULL_REQUEST_EVENT = 'pull_request';
 const AI_DEPENDENCY_NAME = /^(ai|@ai-sdk\/.+|langfuse.*|@langfuse\/.+)$/;
@@ -10,6 +16,8 @@ const LEADING_NON_DIGITS = /^\D+/;
 const DECIMAL_RADIX = 10;
 const EXIT_FAILURE = 1;
 const LINE_BREAK = '\n';
+const NUL = '\0';
+const LIST_SEPARATOR = ', ';
 const ABSENT_SLICE = 'null';
 const PACKAGE_JSON = 'package.json';
 const LOCKFILE = 'pnpm-lock.yaml';
@@ -23,6 +31,7 @@ export interface ChangeSignals {
   aiMajorChanged?: boolean;
   aiLockChanged?: boolean;
   contactChanged?: boolean;
+  unknownChanged?: boolean;
 }
 
 export interface Categories {
@@ -64,7 +73,9 @@ export function computeCategories({
   aiMajorChanged,
   aiLockChanged,
   contactChanged,
+  unknownChanged,
 }: ChangeSignals): Categories {
+  if (unknownChanged) return { ai: true, app: true, ui: true, contact: true };
   return {
     ai: aiChanged || Boolean(aiMajorChanged) || Boolean(aiLockChanged),
     app: appChanged,
@@ -94,6 +105,13 @@ export function aiMajor(pkgJsonString: string): number | null {
 
 function diffNonEmpty(base: string, head: string, paths: readonly string[]): boolean {
   return gitText(['diff', '--name-only', `${base}...${head}`, '--', ...paths]).length > 0;
+}
+
+function unclassifiedChanges(base: string, head: string): string[] {
+  const args = ['diff', '--name-only', '--no-renames', '-z', `${base}...${head}`];
+  return gitText(args, { trim: false })
+    .split(NUL)
+    .filter((file) => file !== '' && !isClassified(file));
 }
 
 function renderSlice(ref: string): string {
@@ -138,6 +156,12 @@ function main(): void {
   const pkgRenderChanged = renderSlice(base) !== renderSlice(head);
   const aiMajorChanged = aiMajorAtRef(base) !== aiMajorAtRef(head);
   const aiLockChanged = aiLockAtRef(base) !== aiLockAtRef(head);
+  const unknown = unclassifiedChanges(base, head);
+  if (unknown.length > 0) {
+    process.stdout.write(
+      `${LOG_PREFIX} every job runs, no selector knows: ${unknown.join(LIST_SEPARATOR)}\n`,
+    );
+  }
   writeOutputs(
     computeCategories({
       aiChanged,
@@ -147,6 +171,7 @@ function main(): void {
       aiMajorChanged,
       aiLockChanged,
       contactChanged,
+      unknownChanged: unknown.length > 0,
     }),
   );
 }

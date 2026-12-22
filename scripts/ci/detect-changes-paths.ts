@@ -5,6 +5,7 @@ import { listFiles } from '../lib/walk.ts';
 const REPOSITORY_ROOT = join(import.meta.dirname, '../..');
 const SOURCE_FILE = /\.tsx?$/;
 const TEST_FILE = /\.(?:test|spec)\.tsx?$/;
+const UNIT_TEST_FILE = /\.test\.tsx?$/;
 const TEST_DIRECTORIES: ReadonlySet<string> = new Set(['__tests__']);
 
 const AI_ENTRY_POINTS: readonly string[] = [
@@ -20,6 +21,7 @@ const AI_OWNED_DIRECTORIES: readonly string[] = [
   'lib/server/',
   'lib/agent/',
   'evals/ask/',
+  'scripts/eval/',
 ];
 
 const AI_ROOT_DIRECTORIES: readonly string[] = [
@@ -36,24 +38,24 @@ export const AI_MANUAL_PATHS: readonly string[] = [
   '.github/workflows/ai-eval.yml',
 ];
 
-function sourceFilesUnder(directory: string): string[] {
+function sourceFilesUnder(directory: string, excluded: RegExp): string[] {
   return listFiles(join(REPOSITORY_ROOT, directory), {
-    include: (name) => SOURCE_FILE.test(name) && !TEST_FILE.test(name),
+    include: (name) => SOURCE_FILE.test(name) && !excluded.test(name),
     skipDirs: TEST_DIRECTORIES,
   }).map((file) => `${directory}${file}`);
 }
 
 export const AI_ROOTS: readonly string[] = [
   ...AI_ENTRY_POINTS,
-  ...AI_ROOT_DIRECTORIES.flatMap(sourceFilesUnder),
+  ...AI_ROOT_DIRECTORIES.flatMap((directory) => sourceFilesUnder(directory, TEST_FILE)),
 ];
 
-const coveredByManualPath = (file: string): boolean =>
-  AI_MANUAL_PATHS.some((path) => (path.endsWith('/') ? file.startsWith(path) : file === path));
+const coveredBy = (paths: readonly string[], file: string): boolean =>
+  paths.some((path) => (path.endsWith('/') ? file.startsWith(path) : file === path));
 
 export const AI_PATHS: readonly string[] = [
   ...AI_MANUAL_PATHS,
-  ...importClosure(AI_ROOTS, REPOSITORY_ROOT).filter((file) => !coveredByManualPath(file)),
+  ...importClosure(AI_ROOTS, REPOSITORY_ROOT).filter((file) => !coveredBy(AI_MANUAL_PATHS, file)),
 ];
 
 const CONTACT_REDIS_CONFIG = 'vitest.redis.config.ts';
@@ -83,17 +85,14 @@ const CONTACT_ROOTS: readonly string[] = [
   ),
 ];
 
-const coveredByContactManualPath = (file: string): boolean =>
-  CONTACT_MANUAL_PATHS.some((path) => (path.endsWith('/') ? file.startsWith(path) : file === path));
-
 export const CONTACT_PATHS: readonly string[] = [
   ...CONTACT_MANUAL_PATHS,
   ...importClosure(CONTACT_ROOTS, REPOSITORY_ROOT).filter(
-    (file) => !coveredByContactManualPath(file),
+    (file) => !coveredBy(CONTACT_MANUAL_PATHS, file),
   ),
 ];
 
-export const APP_PATHS: readonly string[] = [
+const APP_MANUAL_PATHS: readonly string[] = [
   'app/',
   'components/',
   'features/',
@@ -116,6 +115,7 @@ export const APP_PATHS: readonly string[] = [
   'scripts/gates/flight-payload.budget.json',
   'scripts/ci/gates-runtime.ts',
   'scripts/ci/install-playwright-browsers.ts',
+  'scripts/ci/lighthouse-part.ts',
   'scripts/ci/wait-argos-reference.ts',
   'patches/',
   'playwright.config.ts',
@@ -134,7 +134,40 @@ export const APP_PATHS: readonly string[] = [
   'pnpm-lock.yaml',
 ];
 
-export const UI_PATHS: readonly string[] = [
+const BROWSER_ROOT_DIRECTORIES: readonly string[] = [
+  'app/',
+  'components/',
+  'features/',
+  'design-system/',
+  'lib/',
+  'content/',
+  'tests/e2e/',
+  'tests/visual/',
+  'tests/inp/',
+  'tests/a11y/',
+];
+
+const BROWSER_ROOT_FILES: readonly string[] = [
+  'next.config.ts',
+  'instrumentation.ts',
+  'mdx-components.tsx',
+  'playwright.config.ts',
+  'scripts/ci/install-playwright-browsers.ts',
+  'scripts/ci/lighthouse-part.ts',
+  'scripts/ci/wait-argos-reference.ts',
+];
+
+const BROWSER_IMPORTS: readonly string[] = importClosure(
+  [
+    ...BROWSER_ROOT_FILES,
+    ...BROWSER_ROOT_DIRECTORIES.flatMap((directory) => sourceFilesUnder(directory, UNIT_TEST_FILE)),
+  ],
+  REPOSITORY_ROOT,
+).filter((file) => !coveredBy(APP_MANUAL_PATHS, file));
+
+export const APP_PATHS: readonly string[] = [...APP_MANUAL_PATHS, ...BROWSER_IMPORTS];
+
+const UI_MANUAL_PATHS: readonly string[] = [
   'app/',
   'components/',
   'features/',
@@ -162,7 +195,23 @@ export const UI_PATHS: readonly string[] = [
   ':(exclude)lib/env.test.ts',
 ];
 
+export const UI_PATHS: readonly string[] = [...UI_MANUAL_PATHS, ...BROWSER_IMPORTS];
+
 export const IGNORED_PATHS: readonly string[] = [
+  '.agents/skills/semgrep/agents/openai.yaml',
+  '.claude/settings.json',
+  '.github/CODEOWNERS',
+  '.github/claude-review-prompt.md',
+  '.github/codeql/codeql-config.yml',
+  '.github/dependabot.yml',
+  '.github/pull_request_template.md',
+  '.husky/commit-msg',
+  '.husky/pre-commit',
+  '.husky/pre-push',
+  '.semgrep/owasp-top-ten.yml',
+  '.semgrep/secrets.yml',
+  '.vscode/extensions.json',
+  'docs/decisions/archive-manifest.txt',
   '.env.example',
   '.gitignore',
   '.gitleaks.toml',
@@ -236,7 +285,6 @@ export const IGNORED_PATHS: readonly string[] = [
   'scripts/ci/detect-changes-paths.ts',
   'scripts/ci/detect-changes.ts',
   'scripts/ci/doctor.ts',
-  'scripts/ci/lighthouse-part.ts',
   'scripts/codegen/changelog-merge.ts',
   'scripts/codegen/decisions-archive.ts',
   'scripts/codegen/regenerate.ts',
@@ -271,7 +319,23 @@ export const IGNORED_PATHS: readonly string[] = [
   'scripts/gates/stryker-changed.config.mjs',
   'scripts/gates/stryker-shard.config.mjs',
   'scripts/codegen/sync-changelog.ts',
-  'scripts/eval/empty-module.ts',
-  'scripts/eval/tsconfig.eval.json',
   'scripts/gates/validate-content.ts',
 ];
+
+const NO_JOB_PATTERNS: readonly RegExp[] = [
+  /^docs\/.+\.md$/,
+  /^__tests__\/.+\.(?:tsx?|json|txt)$/,
+  /^\.agents\/skills\/.+\.md$/,
+  /^\.claude\/(?:agents|rules)\/.+\.md$/,
+];
+
+const CLASSIFIED_PATHS: readonly string[] = [
+  ...AI_PATHS,
+  ...APP_PATHS,
+  ...UI_PATHS,
+  ...CONTACT_PATHS,
+  ...IGNORED_PATHS,
+];
+
+export const isClassified = (file: string): boolean =>
+  coveredBy(CLASSIFIED_PATHS, file) || NO_JOB_PATTERNS.some((pattern) => pattern.test(file));

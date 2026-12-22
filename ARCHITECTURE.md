@@ -627,7 +627,7 @@ The workflow runs on PRs, pushes to `main` and manual dispatch. It is not one se
 - `ci-gate` waits for the required jobs and reads the event, ref and `detect-changes` outputs from its env.
   Always-run jobs must report `success`; a job the run's own conditions require must also report `success`; any other job passes on `success` or `skipped`.
   `__tests__/ci/ci-gate-policy.test.ts` runs the real step for each event.
-- `detect-changes` sets `app`, `ui`, `contact` and `ai` from `scripts/ci/detect-changes-paths.ts`. Every git-tracked root, `scripts/` and `.github/actions/` file must appear in one of its path sets, or `pnpm check:detect-changes-paths` fails.
+- `detect-changes` sets `app`, `ui`, `contact` and `ai` from `scripts/ci/detect-changes-paths.ts`. A changed file that no path set and no needs-no-job entry covers sets all four. Every git-tracked file must be covered, or `pnpm check:detect-changes-paths` fails.
 
 Every other workflow is separate from `ci.yml` and outside `ci-gate`:
 
