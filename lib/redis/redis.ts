@@ -3,6 +3,7 @@ import { REDIS_ENV_PAIRS } from '@/lib/redis/redis-env';
 
 const REDIS_RETRIES = 1;
 const REDIS_RETRY_BACKOFF_MS = 50;
+const REDIS_REQUEST_TIMEOUT_MS = 3_000;
 
 let _redis: Redis | undefined;
 
@@ -39,6 +40,7 @@ export function getRedis(): Redis {
   if (!hasRedisCredentials()) return rejectedClient();
   const instance = Redis.fromEnv({
     retry: { retries: REDIS_RETRIES, backoff: () => REDIS_RETRY_BACKOFF_MS },
+    signal: () => AbortSignal.timeout(REDIS_REQUEST_TIMEOUT_MS),
   });
   _redis = instance;
   return instance;
