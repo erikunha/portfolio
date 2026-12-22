@@ -192,7 +192,7 @@ describe('the cuts of a large file', () => {
   });
 });
 
-describe('the line range in the Stryker configuration', () => {
+describe('the line range in the Stryker configuration', { timeout: SPLIT_TIMEOUT_MS }, () => {
   it('selects only the literal file when its name holds glob characters', async () => {
     const file = 'lib/with{a,b}[1].ts';
 
