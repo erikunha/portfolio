@@ -80,7 +80,8 @@ const TEST_DIRS = new Set(['__tests__', 'tests']);
 const ANY_SCRIPT = /\.[cm]?[jt]sx?$/;
 const TYPE_DECL = /\.d\.ts$/;
 const SOURCE_HINT = /readFileSync|readFile\(/;
-const TARGETS_APP_SOURCE = /['"`](?:[^'"`]*\/)?(app|components|lib|scripts)(\/|['"`])/;
+const TARGETS_APP_SOURCE =
+  /['"`](?:[^'"`]*\/)?(app|components|lib|scripts|features|evals)(\/|['"`])/;
 const ALLOW_TAG = /behavioral-test-allow:/;
 const COMMENT_LINE = /^\s*(\/\/|\*|\/\*)/;
 const IMPORT_LINE = /^\s*import\b/;

@@ -8,6 +8,8 @@ export const SCAN_PATHS: readonly string[] = [
   'app',
   'lib',
   'components',
+  'features',
+  'evals',
   'scripts',
   'instrumentation.ts',
   'next.config.ts',

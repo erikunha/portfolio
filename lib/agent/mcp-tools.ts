@@ -14,7 +14,7 @@ const MAX_QUESTION_LENGTH = 500;
 const FORGET_ENDPOINT_PATH = '/api/log/forget';
 
 function forgetNote(requestId: string): string {
-  return `request id ${requestId}: POST {"requestId":"${requestId}"} to ${FORGET_ENDPOINT_PATH} to delete this exchange from the ask log.`;
+  return `request id ${requestId}: POST {"requestId":"${requestId}"} to ${FORGET_ENDPOINT_PATH} with Content-Type: application/json to delete this exchange from the ask log.`;
 }
 
 function toolResult({ ok, text, requestId }: AskAnswer) {
