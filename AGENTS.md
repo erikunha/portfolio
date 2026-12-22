@@ -90,7 +90,7 @@ A review of a diff follows `REVIEW.md` and runs every matching repository skill.
 - `refactor/whole-codebase-final` follows [ADR 0024](docs/adr/0024-refactor-delivery.md). Report checkpoints as partial until M17.
 - Any other feature too big for one PR gets an integration branch `feat/<feature>` with sub-PRs from `feat/<feature>-<part>`. The final PR to `main` notes it was reviewed incrementally.
 - A pull request into `main` is reviewed, its Argos visual check approved and squash-merged by a human (the owner) in the browser. An agent prepares it (CI green, up to date with `main`) and never merges it. An agent may merge into a non-`main` integration branch once CI is green, Argos is approved, the base is contained and every blocking review finding is answered.
-- Opening, reviewing, releasing and rolling back: `docs/handbook/development-lifecycle.md` and `docs/handbook/review-merge-release.md`.
+- Opening, reviewing, releasing and rolling back: `CONTRIBUTING.md`, `docs/handbook/development-lifecycle.md` and `docs/handbook/review-merge-release.md`.
 
 <!-- BEGIN:nextjs-agent-rules -->
 

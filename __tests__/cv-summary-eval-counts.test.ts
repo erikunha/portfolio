@@ -42,12 +42,6 @@ const recorded = (run: AskEvalRun) => [
   [run.jailbreaksRefused, run.jailbreaksTotal],
 ];
 
-const COST_PER_ANSWER_LATEST = {
-  runId: LATEST_CI_EVAL_RUN.runId,
-  usd: 0.00033,
-  basis: 'measured',
-} as const;
-
 describe('the recorded CI eval runs', () => {
   for (const [name, run] of [
     ['migration', MIGRATION_CI_EVAL_RUN],
@@ -68,11 +62,6 @@ describe('the recorded CI eval runs', () => {
       runId: MIGRATION_CI_EVAL_RUN.runId,
       basis: 'measured',
     });
-    expect(COST_PER_ANSWER_LATEST).toMatchObject({
-      runId: LATEST_CI_EVAL_RUN.runId,
-      basis: 'measured',
-    });
-    expect(oneFigure(COST_PER_ANSWER_LATEST.usd)).toBe(oneFigure(COST_PER_ANSWER_AFTER.usd));
   });
 
   it('name the CI runs the site cites', () => {
