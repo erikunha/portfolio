@@ -16,6 +16,7 @@ const BROKEN = [
   ['cross-feature', 'features/one/b.ts', 'export const a = () => import(`@/features/two/a`);'],
   ['server-react', 'features/one/server/a.ts', "import { cache } from 'react';"],
   ['ai-seam', 'lib/b.ts', "export * from 'ai';"],
+  ['kernel-up', 'lib/c.ts', "export * as ui from '@/components/A';"],
 ] as const;
 
 const ALLOWED = [

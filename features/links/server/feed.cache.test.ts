@@ -2,12 +2,12 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 
 vi.mock('server-only', () => ({}));
 vi.mock('next/cache', () => ({ cacheLife: vi.fn() }));
+vi.mock('@/lib/env', () => ({ env: { YOUTUBE_API_KEY: 'key' } }));
 
 const DEADLINE_MS = 12_000;
 
-async function loadFeed(apiKey: string | undefined) {
+async function loadFeed() {
   vi.stubEnv('E2E_LINKS_FEED_FIXTURE', '');
-  vi.doMock('@/lib/env', () => ({ env: { YOUTUBE_API_KEY: apiKey } }));
   return import('@/features/links/server/feed');
 }
 
@@ -33,7 +33,6 @@ afterEach(() => {
   vi.useRealTimers();
   vi.unstubAllGlobals();
   vi.unstubAllEnvs();
-  vi.doUnmock('@/lib/env');
 });
 
 describe('getChannelFeed failure caching', () => {
@@ -41,7 +40,7 @@ describe('getChannelFeed failure caching', () => {
 
   it('shortens the cache life of an empty result so a transient outage does not stick for an hour', async () => {
     hangingFetch();
-    const { getChannelFeed } = await loadFeed('key');
+    const { getChannelFeed } = await loadFeed();
     const { cacheLife } = await import('next/cache');
     vi.mocked(cacheLife).mockClear();
     vi.useFakeTimers();
@@ -65,7 +64,7 @@ describe('getChannelFeed failure caching', () => {
 describe('getChannelFeed cold path', () => {
   it('asks for the channel stats and the uploads at the same time', async () => {
     const started = hangingFetch();
-    const { getChannelFeed } = await loadFeed('key');
+    const { getChannelFeed } = await loadFeed();
     vi.useFakeTimers();
     const pending = getChannelFeed();
     await vi.advanceTimersByTimeAsync(0);
@@ -80,7 +79,7 @@ describe('getChannelFeed cold path', () => {
 
   it('gives every upstream call one shared deadline and resolves empty when it passes', async () => {
     const started = hangingFetch();
-    const { getChannelFeed, EMPTY_FEED } = await loadFeed('key');
+    const { getChannelFeed, EMPTY_FEED } = await loadFeed();
     vi.useFakeTimers();
     const pending = getChannelFeed();
     await vi.advanceTimersByTimeAsync(DEADLINE_MS);
@@ -133,8 +132,7 @@ async function readFeed(routes: Routes) {
       return routes.channels?.() ?? Response.json({});
     }),
   );
-  vi.resetModules();
-  const { getChannelFeed } = await loadFeed('key');
+  const { getChannelFeed } = await loadFeed();
   const feed = await getChannelFeed();
   const calls = (suffix: string) => requested.filter((url) => url.pathname.endsWith(suffix));
   return { feed, calls };
@@ -273,8 +271,7 @@ describe('getChannelFeed upstream responses', () => {
 
   it('serves the fixture without calling YouTube when the fixture switch is set', async () => {
     const requests = hangingFetch();
-    vi.resetModules();
-    const { getChannelFeed } = await loadFeed('key');
+    const { getChannelFeed } = await loadFeed();
     vi.stubEnv('E2E_LINKS_FEED_FIXTURE', 'tests/e2e/fixtures/links-feed.json');
     vi.stubEnv('VERCEL', '');
     expect((await getChannelFeed()).latest?.id).toBeTruthy();

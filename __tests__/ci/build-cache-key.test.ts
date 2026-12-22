@@ -63,4 +63,9 @@ describe('the build cache of the CI build job', { timeout: SUBPROCESS_TEST_TIMEO
   it('keeps only the compiler cache, never the responses an earlier build fetched', () => {
     expect(cache?.with?.path).toBe('.next/cache/turbopack');
   });
+
+  it('uploads the built site for the test jobs without the compiler cache', () => {
+    const upload = workflow.jobs.build?.steps.find((step) => step.with?.name === 'next-build');
+    expect(upload?.with?.path?.trim().split('\n')).toEqual(['.next/', '!.next/cache/**']);
+  });
 });

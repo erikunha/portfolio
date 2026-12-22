@@ -2,7 +2,7 @@ export const EMAIL_PLACEHOLDER = '[redacted-email]';
 
 export const PHONE_PLACEHOLDER = '[redacted-phone]';
 
-export const ID_PLACEHOLDER = '[redacted-id]';
+const ID_PLACEHOLDER = '[redacted-id]';
 
 const PHONE_MIN_DIGITS = 9;
 const SINGLE_RUN_MAX_DIGITS = 15;
@@ -39,7 +39,7 @@ const NOT_DIGITS = /\D/g;
 const DIGITS_ONLY = /^\d+$/;
 
 const YEAR = String.raw`(?:19|20)\d{2}`;
-const MONTH = String.raw`(?:0[1-9]|1[0-2])`;
+const MONTH = '(?:0[1-9]|1[0-2])';
 const DAY = String.raw`(?:0[1-9]|[12]\d|3[01])`;
 const DAY_AFTER_TWELFTH = String.raw`(?:1[3-9]|2\d|3[01])`;
 const DATE = `(?:${YEAR}[-/]${MONTH}[-/]${DAY}|(?:${DAY}/)?${MONTH}/${YEAR}|${MONTH}/${DAY_AFTER_TWELFTH}/${YEAR})`;

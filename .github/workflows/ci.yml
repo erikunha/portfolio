@@ -455,7 +455,9 @@ jobs:
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: next-build
-          path: .next/
+          path: |
+            .next/
+            !.next/cache/**
           retention-days: 1
           include-hidden-files: true
 

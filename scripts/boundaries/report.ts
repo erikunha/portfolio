@@ -86,7 +86,25 @@ export function edgesOf(file: string, specifiers: readonly string[], root: strin
   });
 }
 
+const NAMESPACE_EXPORT = /\bexport\s+(?:type\s+)?\*\s*as\b/;
+
 const shipped = (file: string): boolean => SOURCE.test(file) && !NOT_SHIPPED.test(file);
+
+function importedSpecifiers(file: string, text: string): string[] {
+  const listed = ts.preProcessFile(text, true, true).importedFiles.map((entry) => entry.fileName);
+  if (!NAMESPACE_EXPORT.test(text)) return listed;
+  const { statements } = ts.createSourceFile(file, text, ts.ScriptTarget.Latest);
+  const namespaces = statements.flatMap((statement) =>
+    ts.isExportDeclaration(statement) &&
+    statement.exportClause !== undefined &&
+    ts.isNamespaceExport(statement.exportClause) &&
+    statement.moduleSpecifier !== undefined &&
+    ts.isStringLiteral(statement.moduleSpecifier)
+      ? [statement.moduleSpecifier.text]
+      : [],
+  );
+  return [...new Set([...listed, ...namespaces])];
+}
 
 export function boundaryEdges(root: string): BoundaryEdge[] {
   return SHIPPED_ROOTS.flatMap((dir) => {
@@ -96,10 +114,7 @@ export function boundaryEdges(root: string): BoundaryEdge[] {
       .filter(shipped)
       .flatMap((file) => {
         const text = readFileSync(join(root, file), 'utf8');
-        const specifiers = ts
-          .preProcessFile(text, true, true)
-          .importedFiles.map((entry) => entry.fileName);
-        return edgesOf(file, specifiers, root);
+        return edgesOf(file, importedSpecifiers(file, text), root);
       });
   });
 }

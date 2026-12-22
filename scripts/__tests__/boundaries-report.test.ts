@@ -57,6 +57,18 @@ describe('the boundary report', () => {
     ]);
   });
 
+  it.each(["export * as ui from '@/components/b';", "export type * as ui from '@/components/b';"])(
+    'names the edge of a namespace re-export: %s',
+    (source) => {
+      write('components/b.ts', 'export const b = 1;\n');
+      write('lib/up.ts', `${source}\n`);
+
+      expect(boundaryEdges(root)).toEqual([
+        { rule: 'kernel-up', from: 'lib/up.ts', to: 'components/b.ts' },
+      ]);
+    },
+  );
+
   it('counts every rule, zero included, under the ratchet prefix', () => {
     write('lib/up.ts', "import { b } from '@/components/b';\nexport const a = b;\n");
     write('components/b.ts', 'export const b = 1;\n');

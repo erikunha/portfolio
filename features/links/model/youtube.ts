@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { pad2, SECONDS_PER_MINUTE } from '@/lib/time/time';
+import { HOURS_PER_DAY, pad2, SECONDS_PER_MINUTE } from '@/lib/time/time';
 
 const FeedVideoSchema = z.object({
   id: z.string(),
@@ -131,7 +131,6 @@ export function parseFeed(xml: string, limit = Number.POSITIVE_INFINITY): FeedVi
   return videos;
 }
 
-const HOURS_PER_DAY = 24;
 const SHORTS_PATH = '/shorts/';
 const SHORT_MAX_SECONDS = 180;
 const CLOCK_MIN_FIELDS = 2;

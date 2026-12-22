@@ -60,7 +60,7 @@ describe('messageOf', () => {
       'blocked chrome-extension://abcdefgh/inject.js here',
       'blocked <url> here',
     ],
-    ['a local file', 'cannot read file:///Users/jane/cv.pdf now', 'cannot read <url> now'],
+    ['a local file', 'cannot read file:///srv/jane/cv.pdf now', 'cannot read <url> now'],
   ])('hides %s', (_name, message, expected) => {
     expect(messageOf({ message })).toBe(expected);
   });
