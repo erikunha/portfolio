@@ -1,6 +1,5 @@
-// @vitest-environment node
-
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { getRedis } from '@/lib/redis/redis';
 
 const LONGEST_ACCEPTED_WAIT_MS = 5_000;
 const SHORTENED_WAIT_MS = 20;
@@ -16,7 +15,6 @@ describe('a Redis server that accepts the request and never answers', () => {
   const fetchMock = vi.fn(hangUntilAborted);
 
   beforeEach(() => {
-    vi.resetModules();
     vi.stubEnv('UPSTASH_REDIS_REST_URL', 'https://redis.test');
     vi.stubEnv('UPSTASH_REDIS_REST_TOKEN', 'test-token');
     vi.stubGlobal('fetch', fetchMock);
@@ -40,7 +38,6 @@ describe('a Redis server that accepts the request and never answers', () => {
     ['pipeline', (r: import('@upstash/redis').Redis) => r.pipeline().incr('k').exec()],
     ['multi', (r: import('@upstash/redis').Redis) => r.multi().incr('k').exec()],
   ])('rejects a %s with a timeout and does not send it again', async (_name, run) => {
-    const { getRedis } = await import('@/lib/redis/redis');
     await expect(run(getRedis())).rejects.toMatchObject({ name: 'TimeoutError' });
     expect(fetchMock).toHaveBeenCalledTimes(1);
     expect(requestedWaits).toHaveLength(1);
@@ -48,7 +45,6 @@ describe('a Redis server that accepts the request and never answers', () => {
   });
 
   it('gives each request its own limit, so one timeout does not poison the next call', async () => {
-    const { getRedis } = await import('@/lib/redis/redis');
     const redis = getRedis();
     await expect(redis.get('k')).rejects.toMatchObject({ name: 'TimeoutError' });
     fetchMock.mockResolvedValueOnce(Response.json([{ result: 7 }]));
