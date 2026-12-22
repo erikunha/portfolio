@@ -36,7 +36,7 @@ const fake = JSON.parse(process.env.FAKE_STRYKER);
 const directory = process.env.STRYKER_CHANGED_RUN_DIR;
 const file = ${JSON.stringify(changed)};
 async function main() {
-  if (fake.stdout) writeSync(1, fake.stdout.replace('{run}', directory));
+  if (fake.stdout) writeSync(1, fake.stdout.replace('{run}', directory).replace('{tmp}', process.env.TMPDIR).replace('{repo}', process.cwd()));
   if (fake.stderr) writeSync(2, fake.stderr);
   if (fake.mutantStatus) {
     writeFileSync(join(directory, 'mutation-plan.json'), JSON.stringify({ files: [file], mutants: [{ file, id: '0' }] }));
@@ -162,6 +162,18 @@ describe('changed-file mutation run output', { timeout: SUBPROCESS_TEST_TIMEOUT_
       expect.stringMatching(
         /^ {2}\| \[withheld\] of \[withheld\] in <tmp>\/stryker-changed-\w+: \[withheld\]$/,
       ),
+    ]);
+  });
+
+  it('withholds the repository folder and the unresolved temp folder', async () => {
+    const result = await runGate({
+      stdout: 'at {repo}/.stryker-changed-a/b.ts\nin {tmp}/c.ts\n',
+      exit: 1,
+    });
+
+    expect(strykerLines(result.stderr)).toEqual([
+      '  | at <repo>/.stryker-changed-a/b.ts',
+      '  | in <tmp>/c.ts',
     ]);
   });
 

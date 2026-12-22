@@ -413,15 +413,25 @@ describe('wiring', () => {
   const workflow = read('.github/workflows/mutation.yml');
   const job = workflow.slice(workflow.indexOf('\n  changed-files:'));
 
-  it('leaves the repository policy tests out of the sandbox, which has no git history to read', async () => {
+  async function changedConfig() {
     vi.stubEnv('STRYKER_CHANGED_RUN_DIR', '/reports');
     vi.stubEnv('STRYKER_CHANGED_FILES', '["lib/a.ts"]');
     vi.stubEnv('STRYKER_CHANGED_SANDBOX', '/sandbox');
     const configPath = fileURLToPath(
       new URL('../gates/stryker-changed.config.mjs', import.meta.url),
     );
-    const changed = (await import(configPath)) as { default: { ignorePatterns: string[] } };
-    expect(changed.default.ignorePatterns).toEqual(
+    const changed = (await import(configPath)) as {
+      default: { ignorePatterns: string[]; reporters: string[] };
+    };
+    return changed.default;
+  }
+
+  it('writes report files and never prints a score table an unverified run would publish', async () => {
+    expect((await changedConfig()).reporters).toEqual(['html', 'json', 'changed-mutation-plan']);
+  });
+
+  it('leaves the repository policy tests out of the sandbox, which has no git history to read', async () => {
+    expect((await changedConfig()).ignorePatterns).toEqual(
       expect.arrayContaining(['/__tests__/meta', '/__tests__/ci', '/scripts/__tests__']),
     );
   });

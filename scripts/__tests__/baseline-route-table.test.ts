@@ -78,8 +78,36 @@ describe('renderRouteTableDoc', () => {
   const doc = renderRouteTableDoc(buildRouteTable(APP_PATHS, PRERENDER));
 
   it('lists each route as a table row with its kind and render mode', () => {
-    expect(doc).toContain('| `/` | page | partial | 60 | 3600 |');
+    expect(doc).toContain('| `/` | page | partial | 60 or 86400 | 3600 or 604800 |');
     expect(doc).toContain('| `/api/healthz` | route | dynamic | - | - |');
+  });
+
+  const homeWithLife = (initialRevalidateSeconds: number, initialExpireSeconds: number) =>
+    renderRouteTableDoc(
+      buildRouteTable(APP_PATHS, {
+        ...PRERENDER,
+        routes: {
+          ...PRERENDER.routes,
+          '/': {
+            renderingMode: 'PARTIALLY_STATIC',
+            initialRevalidateSeconds,
+            initialExpireSeconds,
+          },
+        },
+      }),
+    );
+
+  it('is the same for a build with an empty metrics store and a build with data', () => {
+    expect(homeWithLife(86400, 604800)).toBe(homeWithLife(60, 3600));
+  });
+
+  it.each([
+    [60, 604800],
+    [900, 3600],
+  ])('shows any other lifetime of the home page as it is: %i and %i', (revalidate, expire) => {
+    expect(homeWithLife(revalidate, expire)).toContain(
+      `| \`/\` | page | partial | ${revalidate} | ${expire} |`,
+    );
   });
 
   it('names the command that regenerates it and the number of routes', () => {

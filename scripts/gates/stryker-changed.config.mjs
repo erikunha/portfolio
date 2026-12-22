@@ -4,6 +4,7 @@ import { commonTokens, declareClassPlugin, PluginKind, tokens } from '@stryker-m
 import base from '../../stryker.config.mjs';
 
 const REPORTER = 'changed-mutation-plan';
+const SCORE_TABLE_REPORTER = 'clear-text';
 const POLICY_TEST_DIRECTORIES = ['/__tests__/meta', '/__tests__/ci', '/scripts/__tests__'];
 const GLOB_METACHARACTER = /[()[\]{}*?,]/g;
 const COMMA = ',';
@@ -54,7 +55,7 @@ export const strykerPlugins = [
 export default {
   ...base,
   plugins: [...base.plugins, import.meta.url],
-  reporters: [...base.reporters, REPORTER],
+  reporters: [...base.reporters.filter((name) => name !== SCORE_TABLE_REPORTER), REPORTER],
   mutate: JSON.parse(selected).map((file) =>
     file.replace(GLOB_METACHARACTER, (symbol) =>
       symbol === COMMA ? COMMA_WITHOUT_BRACE_EXPANSION : `[${symbol}]`,

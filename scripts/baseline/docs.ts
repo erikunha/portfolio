@@ -11,6 +11,7 @@ import {
   parseScanCounts,
   renderScanCounts,
   scanCountRegressions,
+  unreadableScanCounts,
 } from './gate-scopes';
 import { repoFiles, scanBoundaries } from './repo-scan';
 import { buildRouteTable, renderRouteTableDoc } from './route-table';
@@ -51,7 +52,13 @@ export function checkGeneratedDoc(
     return [`${docPath(name)} is missing, run \`${regenerate}\``];
   }
   if (name === 'gate-scan-counts') {
-    return scanCountRegressions(parseScanCounts(committed), parseScanCounts(fresh));
+    const counts = parseScanCounts(fresh);
+    return [
+      ...unreadableScanCounts(committed, counts).map(
+        (problem) => `${problem}, run \`${regenerate}\``,
+      ),
+      ...scanCountRegressions(parseScanCounts(committed), counts),
+    ];
   }
   return committed === fresh
     ? []

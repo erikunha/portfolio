@@ -10,6 +10,7 @@ const LINE_BREAK = '\n';
 const TEST_SOURCE = /\.(?:test|e2e)\.[cm]?[jt]sx?$/;
 const TEST_TS = /\.test\.tsx?$/;
 const TOOLING_DIRECTORY = /(?:^|\/)(?:node_modules|\.next|coverage|dist|\.claude|\.worktrees)\//;
+const CONFLICT_MARKER = /^(?:<{7}|={7}|>{7}|\|{7})(?: |$)/;
 const COUNT_ROW = /^\| `([^`]+)` \| (\d+) \|$/;
 
 export const GATE_SCOPES: readonly GateScope[] = [
@@ -82,9 +83,20 @@ export function parseScanCounts(doc: string): Record<string, number> {
   const counts: Record<string, number> = {};
   for (const line of doc.split(LINE_BREAK)) {
     const match = COUNT_ROW.exec(line);
-    if (match?.[1] !== undefined && match[2] !== undefined) counts[match[1]] = Number(match[2]);
+    if (match?.[1] === undefined || match[2] === undefined) continue;
+    counts[match[1]] = Math.max(counts[match[1]] ?? 0, Number(match[2]));
   }
   return counts;
+}
+
+export function unreadableScanCounts(doc: string, fresh: ScanCounts): string[] {
+  const committed = parseScanCounts(doc);
+  const conflict = doc.split(LINE_BREAK).some((line) => CONFLICT_MARKER.test(line));
+  const missing = Object.keys(fresh).filter((gate) => committed[gate] === undefined);
+  return [
+    ...(conflict ? ['the scan counts hold a merge conflict'] : []),
+    ...missing.map((gate) => `${gate} has no committed count`),
+  ];
 }
 
 export function scanCountRegressions(committed: ScanCounts, fresh: ScanCounts): string[] {

@@ -189,6 +189,7 @@ describe.each(Object.values(SITE_LOCALE))('ContactSection without JavaScript (%s
     const [, inside = ''] = /<noscript>([\s\S]*?)<\/noscript>/.exec(markup) ?? [];
 
     expect(inside).toContain(section.noscript);
+    expect(markup.split(section.noscript)).toHaveLength(2);
     expect(inside).toContain(`href="mailto:${section.email}"`);
   });
 

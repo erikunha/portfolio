@@ -96,6 +96,31 @@ describe('checkGeneratedDoc', () => {
   });
 });
 
+describe('a committed floor that cannot be trusted', () => {
+  const check = (committed: string, count: number) =>
+    checkGeneratedDoc('gate-scan-counts', committed, renderScanCounts({ 'check-a': count }));
+
+  it('fails on a merge conflict and holds the higher of the two counts', () => {
+    const conflicted = [
+      '<<<<<<< ours',
+      '| `check-a` | 1200 |',
+      '=======',
+      '| `check-a` | 1100 |',
+      '>>>>>>> theirs',
+    ].join('\n');
+    expect(check(conflicted, 1150)).toEqual([
+      'the scan counts hold a merge conflict, run `pnpm regenerate`',
+      'check-a scans 1150 files, the committed count is 1200',
+    ]);
+  });
+
+  it('fails when a gate has no committed count', () => {
+    expect(check(renderScanCounts({}), 5)).toEqual([
+      'check-a has no committed count, run `pnpm regenerate`',
+    ]);
+  });
+});
+
 describe('parseDocNames', () => {
   it('returns every document when none is named', () => {
     expect(parseDocNames(undefined)).toEqual([...DOC_NAMES]);

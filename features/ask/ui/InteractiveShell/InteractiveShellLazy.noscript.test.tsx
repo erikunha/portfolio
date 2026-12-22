@@ -27,6 +27,7 @@ describe('the interactive shell for a visitor without scripts', () => {
       const noscript = html.slice(html.indexOf('<noscript>'), html.indexOf('</noscript>'));
       expect(noscript).toContain('data-testid="shell-nojs"');
       expect(noscript).toContain(ui.noscript);
+      expect(html.split(ui.noscript)).toHaveLength(2);
       expect(noscript).toContain(`href="${ui.emailHref}"`);
       expect(noscript.replace(/<\/?(?:wbr\/|span)>/g, '')).toContain(`>${ui.email}</a>`);
     },

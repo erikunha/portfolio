@@ -112,6 +112,7 @@ const OUTPUT_LINE_BREAK = /\r\n|[\n\r]/;
 const UNVERIFIED_SCORE = /\d+(?:\.\d+)?\s?%|Final mutation score|\b\d+\.\d{2}\b/g;
 const WITHHELD = '[withheld]';
 const TEMP_PLACEHOLDER = '<tmp>';
+const REPOSITORY_PLACEHOLDER = '<repo>';
 const HTML_REPORT_FILE = 'mutation-report.html';
 const HTML_REPORTER = new URL(
   'dist/src/reporters/html-reporter.js',
@@ -524,7 +525,11 @@ function printOutput(tail: readonly string[], err: (message: string) => void): v
 }
 
 function withholdUnverified(line: string, directory: string): string {
-  return line.replaceAll(dirname(directory), TEMP_PLACEHOLDER).replace(UNVERIFIED_SCORE, WITHHELD);
+  return line
+    .replaceAll(dirname(directory), TEMP_PLACEHOLDER)
+    .replaceAll(tmpdir(), TEMP_PLACEHOLDER)
+    .replaceAll(process.cwd(), REPOSITORY_PLACEHOLDER)
+    .replace(UNVERIFIED_SCORE, WITHHELD);
 }
 
 async function runStryker(files: string[], directory: string): Promise<ChangedAssessment> {
