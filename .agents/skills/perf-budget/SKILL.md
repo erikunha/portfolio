@@ -22,7 +22,7 @@ fails when a Lighthouse assertion is lowered, warned or turned off. Fix the meas
 - When the total sits at the cap, list the modules two chunks share before cutting features: a
   small helper that lands in one route family's chunk but not the other's splits a shared group
   into two chunks. Give the group modules the same imports (the shell joins class names with
-  `lib/join-class-names`, not `cn`) so one copy remains.
+  `lib/class-names/join-class-names`, not `cn`) so one copy remains.
 - If `route-js-check` reports a route lighter than the framework floor, the floor is stale. Build a
   bare hello-world app on the current Next and React, take its shared first-load JS, and move the
   floor and the cap together. Do not lower the floor to whatever passes.

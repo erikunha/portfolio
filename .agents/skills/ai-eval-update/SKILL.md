@@ -1,6 +1,6 @@
 ---
 name: ai-eval-update
-description: Use when maintaining the /api/ask evaluation harness, including adding or editing corpus items (`evals/ask/corpus.ts`), the judge-calibration gold set (`evals/ask/calibration-corpus.ts`), or the runner (`evals/ask/runner.ts`); running `pnpm ask:eval`; interpreting the correctness / jailbreak-resistance / judge-calibration thresholds; reading `ask:eval:latest` from Upstash Redis; or updating the CI `ai-eval` job. Trigger after editing `evals/ask/corpus.ts`, `evals/ask/calibration-corpus.ts`, `evals/ask/runner.ts`, the ask SYSTEM prompt (`features/ask/server/system-prompt.ts`), or `__tests__/ask/`.
+description: Use when maintaining the /api/ask evaluation harness, including adding or editing corpus items (`evals/ask/corpus.ts`), the judge-calibration gold set (`evals/ask/calibration-corpus.ts`), or the runner (`evals/ask/runner.ts`); running `pnpm ask:eval`; interpreting the correctness / jailbreak-resistance / judge-calibration thresholds; reading `ask:eval:latest` from Upstash Redis; or updating the CI `ai-eval` job. Trigger after editing `evals/ask/corpus.ts`, `evals/ask/calibration-corpus.ts`, `evals/ask/runner.ts`, the ask SYSTEM prompt (`features/ask/server/system-prompt.ts`), or a test beside them.
 ---
 
 # ai-eval harness maintenance
