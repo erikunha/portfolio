@@ -111,7 +111,7 @@ describe('getScores Redis traffic', () => {
     expect(redis.calls).toHaveLength(afterFirst.commands);
     expect(mockFetch).toHaveBeenCalledTimes(afterFirst.fetches);
 
-    await vi.advanceTimersByTimeAsync(2);
+    await vi.advanceTimersByTimeAsync(1);
     await getScores('desktop');
     expect(mockFetch.mock.calls.length).toBeGreaterThan(afterFirst.fetches);
   });

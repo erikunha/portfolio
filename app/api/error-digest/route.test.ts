@@ -78,6 +78,26 @@ describe('GET /api/error-digest', () => {
     vi.unstubAllEnvs();
   });
 
+  it('tells the cron caller which part failed, with a fixed code and message', async () => {
+    await seed('r1', FP_A, 'm');
+    redis.failWith(new Error('kv down'));
+    const storage = await run();
+    expect(storage.status).toBe(503);
+    expect(await storage.json()).toMatchObject({
+      ok: false,
+      error: { code: 'storage_unavailable', message: 'storage unavailable' },
+    });
+
+    redis.recover();
+    send.mockResolvedValueOnce({ data: null, error: { message: 'resend down' } });
+    const mail = await run();
+    expect(mail.status).toBe(502);
+    expect(await mail.json()).toMatchObject({
+      ok: false,
+      error: { code: 'mail_failed', message: 'digest mail failed' },
+    });
+  });
+
   it.each([
     ['no authorization header', null],
     ['a wrong secret', 'Bearer not-the-secret-at-all-0000'],

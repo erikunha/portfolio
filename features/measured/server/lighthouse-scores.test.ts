@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { social } from '@/content/social';
 import { fakeRedisModule, sharedFakeRedis as redis } from '@/tests/support/fake-redis';
 import type { LogSpy } from '@/tests/support/log';
 
@@ -122,6 +123,13 @@ describe('getScores: cache miss', () => {
     );
     const result = await getScores('desktop');
     expect(result).toEqual(LIGHTHOUSE_FALLBACK);
+    expect(result).toEqual({
+      performance: 0,
+      accessibility: 0,
+      bestPractices: 0,
+      seo: 0,
+      fetchedAt: '-',
+    });
     expect(mockFetch).not.toHaveBeenCalled();
   });
 
@@ -133,6 +141,10 @@ describe('getScores: cache miss', () => {
     );
     const result = await getScores('desktop');
     expect(result).toEqual(LIGHTHOUSE_FALLBACK);
+    expect(logs.error).toHaveBeenCalledWith('PSI fetch failed', {
+      err: expect.objectContaining({ message: 'network error' }),
+      strategy: 'desktop',
+    });
   });
 
   it('returns LIGHTHOUSE_FALLBACK when PSI returns non-OK status', async () => {
@@ -209,7 +221,8 @@ describe('refreshScores', () => {
   it('throws when PSI_API_KEY is absent', async () => {
     delete process.env.PSI_API_KEY;
     const { refreshScores } = await import('@/features/measured/server/lighthouse-scores');
-    await expect(refreshScores('desktop')).rejects.toThrow();
+    await expect(refreshScores('desktop')).rejects.toThrow('PSI_API_KEY is not set');
+    expect(mockFetch).not.toHaveBeenCalled();
   });
 
   it('throws when PSI returns non-OK status', async () => {
@@ -259,6 +272,10 @@ describe('refreshScores', () => {
     redis.failCommand('set', new Error('Redis write failed'));
     const { refreshScores } = await import('@/features/measured/server/lighthouse-scores');
     await expect(refreshScores('desktop')).rejects.toThrow('Redis write failed');
+    expect(logs.error).toHaveBeenCalledWith('Redis cache set failed during refresh', {
+      err: expect.objectContaining({ message: 'Redis write failed' }),
+      strategy: 'desktop',
+    });
   });
 });
 
@@ -529,5 +546,145 @@ describe('last-good copy: served when today is unavailable', () => {
     const result = await getScores('desktop');
     expect(result).toEqual(CACHED_DESKTOP);
     expect(result).not.toHaveProperty('stale');
+  });
+});
+
+describe('PSI request and refusal', () => {
+  it('asks for the four categories of the site under the chosen strategy, with the site as referrer', async () => {
+    process.env.PSI_API_KEY = 'test-key';
+    mockFetch.mockResolvedValue(makePsiResponse());
+    const { refreshScores } = await import('@/features/measured/server/lighthouse-scores');
+    await refreshScores('mobile');
+    const [url, init] = mockFetch.mock.calls[0] as [string, RequestInit];
+    const query = new URL(url).searchParams;
+    expect(query.get('url')).toBe(social.site);
+    expect(query.get('strategy')).toBe('mobile');
+    expect(query.getAll('category')).toEqual([
+      'PERFORMANCE',
+      'ACCESSIBILITY',
+      'BEST_PRACTICES',
+      'SEO',
+    ]);
+    expect(new Headers(init.headers).get('referer')).toBe(`${social.site}/`);
+  });
+
+  it.each([
+    ['cut at 500 characters', async () => `${'x'.repeat(500)}tail`, 'x'.repeat(500)],
+    [
+      'marked unreadable when it cannot be read',
+      async () => {
+        throw new Error('stream broke');
+      },
+      '(unreadable)',
+    ],
+  ])('names the refusal and quotes its body, %s', async (_name, text, quoted) => {
+    process.env.PSI_API_KEY = 'test-key';
+    mockFetch.mockResolvedValue({ ok: false, status: 400, text });
+    const { refreshScores } = await import('@/features/measured/server/lighthouse-scores');
+    await expect(refreshScores('desktop')).rejects.toMatchObject({
+      name: 'PsiHttpError',
+      status: 400,
+      message: `PSI API returned 400 for strategy=desktop: ${quoted}`,
+    });
+  });
+});
+
+describe('refreshScores: retry limits', () => {
+  const BACKOFF_MAX_MS = 1_000;
+  const RETRY_FLOOR_MS = 8_000;
+  const refusal = (status: number) => ({ ok: false, status, text: async () => 'err' });
+
+  beforeEach(() => {
+    vi.useFakeTimers({ now: 0 });
+    process.env.PSI_API_KEY = 'test-key';
+  });
+
+  it.each([
+    [599, 2],
+    [600, 1],
+  ])('makes the right number of attempts on status %i: %i', async (status, attempts) => {
+    vi.spyOn(Math, 'random').mockReturnValue(0);
+    mockFetch.mockResolvedValue(refusal(status));
+    const { refreshScores } = await import('@/features/measured/server/lighthouse-scores');
+    const assertion = expect(refreshScores('desktop')).rejects.toMatchObject({ status });
+    await vi.advanceTimersByTimeAsync(BACKOFF_MAX_MS);
+    await assertion;
+    expect(mockFetch).toHaveBeenCalledTimes(attempts);
+  });
+
+  it('waits 500 ms plus a random share of 500 ms before the retry', async () => {
+    vi.spyOn(Math, 'random').mockReturnValue(0.5);
+    mockFetch.mockResolvedValueOnce(refusal(500)).mockResolvedValueOnce(makePsiResponse());
+    const { refreshScores } = await import('@/features/measured/server/lighthouse-scores');
+    const assertion = expect(refreshScores('desktop')).resolves.toMatchObject({ performance: 99 });
+    await vi.advanceTimersByTimeAsync(749);
+    expect(mockFetch).toHaveBeenCalledTimes(1);
+    await vi.advanceTimersByTimeAsync(1);
+    expect(mockFetch).toHaveBeenCalledTimes(2);
+    await assertion;
+  });
+
+  it('gives the retry only what is left of the strategy budget', async () => {
+    vi.spyOn(Math, 'random').mockReturnValue(0);
+    const timeout = vi.spyOn(AbortSignal, 'timeout');
+    const { refreshScores, PSI_STRATEGY_BUDGET_MS } = await import(
+      '@/features/measured/server/lighthouse-scores'
+    );
+    mockFetch
+      .mockImplementationOnce(async () => {
+        vi.setSystemTime(20_000);
+        return refusal(500);
+      })
+      .mockResolvedValueOnce(makePsiResponse());
+    const assertion = expect(refreshScores('desktop')).resolves.toMatchObject({ performance: 99 });
+    await vi.advanceTimersByTimeAsync(BACKOFF_MAX_MS);
+    await assertion;
+    expect(timeout).toHaveBeenLastCalledWith(PSI_STRATEGY_BUDGET_MS - 20_500);
+  });
+
+  it('still retries when exactly the retry floor is left', async () => {
+    vi.spyOn(Math, 'random').mockReturnValue(0);
+    const { refreshScores, PSI_STRATEGY_BUDGET_MS } = await import(
+      '@/features/measured/server/lighthouse-scores'
+    );
+    mockFetch
+      .mockImplementationOnce(async () => {
+        vi.setSystemTime(PSI_STRATEGY_BUDGET_MS - RETRY_FLOOR_MS);
+        return refusal(500);
+      })
+      .mockResolvedValueOnce(makePsiResponse());
+    const assertion = expect(refreshScores('desktop')).resolves.toMatchObject({ performance: 99 });
+    await vi.advanceTimersByTimeAsync(BACKOFF_MAX_MS);
+    await assertion;
+    expect(mockFetch).toHaveBeenCalledTimes(2);
+  });
+});
+
+describe('Redis failures are logged', () => {
+  it('still answers a request and logs when the deferred cache write fails', async () => {
+    process.env.PSI_API_KEY = 'test-key';
+    mockFetch.mockResolvedValue(makePsiResponse());
+    redis.failCommand('set', new Error('Redis write failed'));
+    const { getScores } = await import('@/features/measured/server/lighthouse-scores');
+    await expect(getScores('desktop')).resolves.toMatchObject({ performance: 99 });
+    await vi.waitFor(() => {
+      expect(logs.error).toHaveBeenCalledWith('Redis cache set failed', {
+        err: expect.objectContaining({ message: 'Redis write failed' }),
+      });
+    });
+  });
+
+  it('serves the fallback and logs when the last-good copy cannot be read', async () => {
+    process.env.PSI_API_KEY = 'test-key';
+    mockFetch.mockRejectedValue(new Error('network error'));
+    redis.failCommand('get', new Error('Redis read failed'));
+    const { getScores, LIGHTHOUSE_FALLBACK } = await import(
+      '@/features/measured/server/lighthouse-scores'
+    );
+    await expect(getScores('mobile')).resolves.toEqual(LIGHTHOUSE_FALLBACK);
+    expect(logs.error).toHaveBeenCalledWith('Redis last-good GET failed', {
+      err: expect.objectContaining({ message: 'Redis read failed' }),
+      strategy: 'mobile',
+    });
   });
 });

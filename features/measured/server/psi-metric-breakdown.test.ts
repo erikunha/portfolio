@@ -121,8 +121,58 @@ describe('PSI metric breakdown: storage', () => {
       if (key === METRICS_KEY_DESKTOP) throw new Error('metrics write failed');
       return set(key, ...rest);
     });
+    const logs = (await import('@/tests/support/log')).spyOnLog();
     const { refreshScores } = await import('@/features/measured/server/lighthouse-scores');
     await expect(refreshScores('desktop')).resolves.toMatchObject({ performance: 90 });
+    expect(logs.error).toHaveBeenCalledWith('Redis metrics set failed', {
+      err: expect.objectContaining({ message: 'metrics write failed' }),
+      strategy: 'desktop',
+    });
+  });
+
+  it.each([
+    ['there is no breakdown audit', {}],
+    ['the breakdown audit has no details', { 'lcp-breakdown-insight': {} }],
+    ['the details have no item list', { 'lcp-breakdown-insight': { details: { type: 'list' } } }],
+    [
+      'the node selector is empty',
+      { 'lcp-breakdown-insight': { details: { items: [{ type: 'node', selector: '' }] } } },
+    ],
+  ])('stores no LCP element when %s', async (_name, audits) => {
+    setupFetch(audits);
+    const { refreshScores } = await import('@/features/measured/server/lighthouse-scores');
+    const result = await refreshScores('desktop');
+    expect(result.metrics?.lcpElement).toBeNull();
+  });
+
+  it.each([
+    ['the audit list is null', null],
+    ['the audit is null', { 'first-contentful-paint': null }],
+    [
+      'the number is not finite',
+      { 'first-contentful-paint': { numericValue: Number.POSITIVE_INFINITY } },
+    ],
+  ])('reports a null metric when %s', async (_name, audits) => {
+    setupFetch(audits as unknown as AuditMap);
+    const { refreshScores } = await import('@/features/measured/server/lighthouse-scores');
+    const result = await refreshScores('desktop');
+    expect(result.metrics?.fcp).toBeNull();
+  });
+
+  it('reports every metric null when the answer carries no lighthouseResult', async () => {
+    process.env.PSI_API_KEY = 'test-key';
+    mockFetch.mockResolvedValue({ ok: true, json: async () => ({}) });
+    const { refreshScores } = await import('@/features/measured/server/lighthouse-scores');
+    const result = await refreshScores('desktop');
+    expect(result.metrics).toEqual({
+      fcp: null,
+      lcp: null,
+      tbt: null,
+      cls: null,
+      speedIndex: null,
+      lcpElement: null,
+      fetchedAt: expect.any(String),
+    });
   });
 
   it('writes no metrics key when the PSI read fails', async () => {
