@@ -1,6 +1,6 @@
 # API & Integrations
 
-> The BFF layer: the `defineHandler` contract, every API route, the external integrations and the security surface. Request sequence diagrams are in [03](./03-rendering-and-data-flow.md).
+> The BFF layer: the `defineHandler` contract, every API route, the external integrations and the security surface. Request sequence diagrams are in [01](./01-architecture.md#routing-tree).
 
 ## The `defineHandler` envelope (`lib/server/route.ts`)
 

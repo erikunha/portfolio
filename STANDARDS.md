@@ -78,7 +78,7 @@ A claim of the form "held by X" is honest only after you break the property and 
 **Queries and input.** Find elements by role, label or text first; use a class or data selector only for a property no accessible query exposes.
 Use `user-event` for keyboard and pointer input. For composition, assert the text the user sees after input settles.
 Assert with the `jest-dom` matchers, registered by `tests/mocks/rtl-setup.ts` for the `unit-dom` project (jsdom: every `*.test.tsx` and `*.dom.test.ts`); the repo policy tests (`__tests__/meta`, `__tests__/ci`, `scripts/__tests__`) run in `policy`, and every other test runs in `unit-node`.
-Tests that read the file system are triaged in [docs/handbook/static-test-triage.md](docs/handbook/static-test-triage.md).
+Tests that read the file system are triaged in [docs/policy-test-ledger.md](docs/policy-test-ledger.md#static-test-triage).
 
 **Mocks and browsers.** Mock the external service. Exercise the real limiter, deduplication, spending and persistence logic against the shared Redis fake. Use `spyOnLog()` to inspect or silence log output.
 A browser API that jsdom lacks (`IntersectionObserver`, `matchMedia`, `Worker`), `fetch` and Redis each have one shared fake in `tests/support/`, and ask tests build their mock model with `features/ask/testing/ask-model.ts`.

@@ -1,10 +1,14 @@
-# Policy test ledger
+# Test ledgers
+
+Three ledgers for a person who changes tests: files that read the repository, browser tests that a unit test also states, and `@cross-browser` tags.
+
+## Policy test ledger
 
 Unit test files that read the repository instead of only running product code.
 Scope: `__tests__/meta`, `__tests__/ci`, `__tests__/api`, `__tests__/css`, `scripts/__tests__`, the root of `__tests__` and the files the command names one by one, which moved from that root to sit beside their subject.
 Every outcome that is not keep is a proposal.
 
-## How the files are found
+### How the files are found
 
 Run from the repository root. It prints 214, which is the number of rows below.
 
@@ -63,7 +67,7 @@ scripts/__tests__/sitemap-lastmod.test.ts
 scripts/__tests__/verify-static-first.test.ts
 <!-- end -->
 
-## Outcomes
+### Outcomes
 
 | Outcome | Files |
 | --- | --- |
@@ -80,7 +84,7 @@ Keep rows were classified from titles and read calls, and their property text is
 No seeded violation was run: each one below is the command that should show it.
 A case in a file that the gate manifest names as a fixture can go only if the rest of the file still proves that gate.
 
-## Removed and moved tests
+### Removed and moved tests
 
 Commit `ce37cc7d` removed three test files and moved two.
 
@@ -92,7 +96,7 @@ Commit `ce37cc7d` removed three test files and moved two.
 | `__tests__/meta/home-measured-cache.test.ts` | moved to `features/measured/ui/home-measured-cache.test.ts`. |
 | `scripts/__tests__/ask-eval-report.test.ts` | moved to `evals/ask/report.test.ts`. |
 
-## Ledger
+### Ledger
 
 | File | Property held | Outcome | Holds it afterwards | Seeded violation |
 | --- | --- | --- | --- | --- |
@@ -310,3 +314,255 @@ Commit `ce37cc7d` removed three test files and moved two.
 | `scripts/__tests__/semgrep-fp-baseline.test.ts` | semgrep false-positive baseline: declares a probe for every file in the probe set | keep | this test, run by `test:coverage` | not needed |
 | `scripts/__tests__/verify-runner.test.ts` | the verify step list: runs the same gates as the chain it replaced, plus the DECISIONS index gate | keep | this test, run by `test:coverage` | not needed |
 | `scripts/__tests__/visual-links-feed-precondition.test.ts` | the links-en baseline depends on the links feed fixture: names the same fixture in the helper, ci.yml and ci:full, and the file exists | keep | this test, run by `test:coverage` | not needed |
+
+## Static test triage
+
+Some tests read the file system instead of exercising behavior.
+They open a source, config, workflow or CSS file and assert on its text or on a list of files.
+STANDARDS.md chapter 4 allows this only where the file itself is the artifact under test, and it requires a `behavioral-test-allow` tag.
+This page sorts those tests by what they check and says where each check belongs long term.
+
+### Finding them
+
+Run from the repository root. Each command lists test files.
+
+```sh
+git grep -lE "readFileSync|readdirSync|readdir\(|readFile\(|lib/walk|behavioral-test-allow|ls-files" -- '*.test.ts' '*.test.tsx'
+git grep -lE "readFileSync" -- '*.test.ts' '*.test.tsx'
+git grep -lE "readdirSync|readdir\(" -- '*.test.ts' '*.test.tsx'
+git grep -l "behavioral-test-allow" -- '*.test.ts' '*.test.tsx'
+```
+
+### Classes
+
+| Class | Meaning |
+| ----- | ------- |
+| rule | Asserts a repository-wide rule or a documented claim by scanning files |
+| layout contract | Asserts a CSS or layout property that jsdom cannot evaluate |
+| artifact | The file is the thing under test (a workflow, manifest or config) |
+| keep | The file access is test setup, not an assertion about source text |
+
+jsdom is the simulated DOM that Vitest uses. It does not compute the CSS cascade or layout.
+
+### Replacements
+
+- A `scripts/gates` check runs in `pnpm verify` and reports a real property of the tree. It replaces a test that exists only to scan files.
+- A browser e2e contract (Playwright, in `tests/`) reads computed style and geometry in a real engine.
+- Keep means the test stays as it is.
+
+### Groups
+
+Groups follow the paths each test reads and its file name, not a line-by-line audit. A test that belongs elsewhere moves when its replacement exists.
+
+| Group | Class | Typical tests | Replacement |
+| ----- | ----- | ------------- | ----------- |
+| Workflow and CI artifacts | artifact | `__tests__/ci/*`, `__tests__/ci/claude-review-ci.test.ts`, `evals/ask/publish-*.test.ts`, `scripts/__tests__/ci-*.test.ts` | A `scripts/gates` check that lints the workflow files. Keep each test until its check lands |
+| CSS and layout contracts | layout contract | `__tests__/css/css-*.test.ts`, `__tests__/css/motion-*.test.ts`, `__tests__/css/viewport-tokens.test.ts`, component tests that read CSS | A browser e2e contract that reads computed style and geometry |
+| Docs, claims and counts | rule | `app/_composition/SiteHome.section-counts.test.ts`, `__tests__/meta/design-system-doc-counts.test.ts`, `__tests__/meta/docs-*.test.ts`, `features/home/about/ui/About/About.scroll-regions.test.tsx`, `__tests__/*-claims.test.ts` | A `scripts/gates` check that compares the documented number or claim with its source |
+| Config, manifests and repo rules | artifact | `__tests__/meta/*` (gitignore, pre-commit hook, layer direction, pnpm overrides), `__tests__/meta/release-age-*.test.ts`, `lib/env.test.ts` | A `scripts/gates` check on the manifest or config. Keep where the read is the only way to see the file |
+| Script tests with file system fixtures | keep | `scripts/__tests__/check-*.test.ts`, `ci-full-*.test.ts`, `semgrep-*.test.ts`, `evals/ask/*.test.ts` | Keep. The read or write is setup for the script under test |
+
+## Test overlap ledger
+
+This ledger covers the browser tests of the shell, the contact section and the footer whose behaviour
+a unit test also states. A browser test with no unit counterpart is not listed.
+
+A removal needs two things. The browser test asserts nothing that depends on layout, focus, paint,
+motion, a network error of the engine or streaming. The unit test fails on the same planted defect.
+Each defect named in a `keep unit` row was planted in the source, and the named unit test file
+failed.
+
+`keep unit` proposes removing the browser test. No removal is applied. A removal needs review.
+14 rows are `keep unit`, 40 are `keep both` and 0 are `keep browser`.
+
+### Shell
+
+| Browser test | Unit test | Only the browser shows | Verdict | Reason or planted defect |
+| ------------ | --------- | ---------------------- | ------- | ------------------------ |
+| `features/ask/ui/InteractiveShell/InteractiveShell.e2e.ts`: 2: kill switch on | `features/ask/ui/InteractiveShell/InteractiveShell.stream-states.test.tsx`: prints the status command, a local fallback and the request id | Nothing. It reads the server message in the error line. | keep unit | Defect: the shell drops the `error` text of a 503 body and prints its generic line. |
+| `features/ask/ui/InteractiveShell/InteractiveShell.e2e.ts`: 3: rate-limit hit | `features/ask/ui/InteractiveShell/InteractiveShell.controls-stream.test.tsx`: uses the real 429 error without inventing a retry duration | Nothing. It reads the server message in the error line. | keep unit | Defect: the shell drops the `error` text of a 429 body. |
+| `features/ask/ui/InteractiveShell/InteractiveShell.e2e.ts`: 4: budget exhausted | `features/ask/ui/InteractiveShell/InteractiveShell.stream-states.test.tsx`: prints the status command, a local fallback and the request id | Nothing. It reads the server message in the error line. | keep unit | Defect: the shell drops the `error` text of a 503 body. |
+| `features/ask/ui/InteractiveShell/InteractiveShell.e2e.ts`: 4b: daily slice used up | `features/ask/ui/InteractiveShell/InteractiveShell.stream-states.test.tsx`: prints the status command, a local fallback and the request id | Nothing. The client prints whichever message the server sent. | keep unit | Defect: the shell drops the `error` text of a 503 body. |
+| `tests/e2e/journeys/ask-states.spec.ts`: a 429 with Retry-After becomes a visible countdown | `features/ask/ui/InteractiveShell/InteractiveShell.stream-states.test.tsx`: turns Retry-After into a visible countdown | Nothing. It reads three strings. | keep unit | Defect: the countdown prints seconds where minutes are due. |
+| `tests/e2e/journeys/ask-states.spec.ts`: a 503 reads as shell stderr | `features/ask/ui/InteractiveShell/InteractiveShell.stream-states.test.tsx`: prints the status command, a local fallback and the request id | Nothing. It reads two strings and the absence of a receipt. | keep unit | Defect: the fallback hint is missing after a 5xx. |
+| `tests/e2e/journeys/refs-privacy.spec.ts`: an answer ends with the conversation receipt | `features/ask/ui/InteractiveShell/InteractiveShell.receipt.test.tsx`: forget conversation clears the receipt | Nothing that `shell-receipt.spec.ts` does not also show. | keep unit | Defect: the forget request posts another id. |
+| `tests/e2e/contracts/shell-nojs.spec.ts`: shows no JavaScript note | `features/ask/ui/InteractiveShell/InteractiveShellLazy.noscript.test.tsx`: explains that the shell needs JavaScript | Nothing beyond standard noscript parsing. | keep unit | Defect: the note renders outside `noscript`. |
+| `tests/e2e/journeys/shell-ask-failures.spec.ts`: a 500 shows the status line; the three refusals | `features/ask/ui/InteractiveShell/InteractiveShell.stream-states.test.tsx`: prints the status command, a local fallback | The draft returns and a local command still runs after an HTTP refusal. No unit test states both for a 5xx. | keep both | The unit test stops at the error and hint lines. |
+| `tests/e2e/journeys/shell-ask-failures.spec.ts`: a failed connection shows the network error line | `features/ask/ui/InteractiveShell/InteractiveShell.transport-failure.test.tsx`: restores the draft and still runs a local command | Each engine rejects `fetch` with its own error. | keep both | Engine behaviour. |
+| `tests/e2e/journeys/shell-ask-failures.spec.ts`: a stream that fails mid answer | `features/ask/ui/InteractiveShell/InteractiveShell.stream-partitions.test.tsx`: settles on the same answer and error line | A real chunked `fetch` stream. | keep both | Streaming. |
+| `tests/e2e/journeys/shell-answer-announced-once.spec.ts and .settle-paths.spec.ts`: all | `features/ask/ui/InteractiveShell/InteractiveShell.announce-once.test.tsx and .settle-paths.test.tsx`: all | The accessibility tree the engine builds. | keep both | Engine behaviour. |
+| `tests/e2e/journeys/shell-stream-stop.spec.ts`: all | `features/ask/ui/InteractiveShell/InteractiveShell.stop-pill.test.tsx`: stops the answer and returns focus to the input | Transport abort and real focus. | keep both | Streaming and focus. |
+| `tests/e2e/journeys/ask-states.spec.ts`: Escape stops a pending answer; a silent model times out | `features/ask/ui/InteractiveShell/InteractiveShell.stream-states.test.tsx and InteractiveShell.retry-contract.test.tsx`: stops the answer on Escape; sends the same question twice | Abort of a real `fetch` and a real retry request. | keep both | Streaming. |
+| `tests/e2e/journeys/shell-early-input.spec.ts`: both | `features/ask/ui/InteractiveShell/InteractiveShell.hydration.test.tsx`: adopts the typed command; runs an Enter once | Event replay over server markup while chunks load. | keep both | Engine behaviour. |
+| `tests/e2e/journeys/shell-stop-visible.spec.ts`: STOP stays in view | `features/ask/ui/InteractiveShell/InteractiveShell.stop-placement.test.tsx`: shows in the answer area | Position, hit testing and size. | keep both | Layout. |
+| `tests/e2e/journeys/shell-reveal.spec.ts`: all | `features/ask/ui/InteractiveShell/reveal-shell.dom.test.ts and InteractiveShell.narrow.test.tsx`: scrolls the shell to the nearest edge | Real scroll under sticky bars. | keep both | Scroll and layout. |
+| `tests/e2e/journeys/shell-receipt.spec.ts`: all five per width | `features/ask/ui/InteractiveShell/ConversationReceipt.test.tsx`: the matching state of each | Fit, button width, focus, clipboard selection and the engine network error. | keep both | Layout, focus and clipboard. |
+| `tests/e2e/journeys/refs-privacy.spec.ts`: privacy lists and forgets; forget stops on 429 | `features/ask/ui/InteractiveShell/InteractiveShell.privacy.test.tsx`: lists request ids; stops at the first 429 | Session storage in the engine. The unit 429 case covers `--all` only. | keep both | Storage, and a single forget on 429 is unstated below. |
+| `tests/e2e/journeys/refs-privacy.spec.ts`: the footer signals the last request | `features/home/footer/ui/Footer.receipt.test.tsx`: shows a recorded-request status | The shell and footer islands share the event. | keep both | The unit test mounts the footer alone. |
+| `tests/e2e/journeys/shell-pt-states.spec.ts`: a 429 reads in Portuguese; Escape stops | `features/ask/ui/InteractiveShell/InteractiveShell.stream-states.test.tsx`: speaks Portuguese | Page language, focus and abort. | keep both | Focus and streaming. |
+| `tests/e2e/journeys/shell-motion-off-answer.spec.ts`: the answer lands whole | `features/ask/ui/InteractiveShell/AnimatedPlaceholder.test.tsx`: shows the static placeholder | Computed animation and frame timing. | keep both | Motion. |
+| `tests/e2e/journeys/shell-stream-responsiveness.spec.ts`: both rates | `features/ask/ui/InteractiveShell/InteractiveShell.render-count.test.tsx`: renders once per streamed frame | Key to frame time and long tasks. | keep both | Paint. |
+| `features/ask/ui/InteractiveShell/InteractiveShell.e2e.ts`: first line welcome; clear chip | `features/ask/ui/InteractiveShell/InteractiveShell.mobile-hydration.test.tsx`: shows the mobile welcome | Viewport at hydration. | keep both | Layout. |
+| `features/ask/ui/InteractiveShell/InteractiveShell.e2e.ts`: toolbar chips fill the prompt; quick commands read as inert | `features/ask/ui/InteractiveShell/InteractiveShell.controls-stream.test.tsx`: inert chip activation | Focus, hover and computed style. | keep both | Focus and paint. |
+| `tests/e2e/layout/shell-email-break.spec.ts`: all | `features/ask/ui/InteractiveShell/ShellEmail.test.tsx`: offers a line break after the at sign | Where the engine breaks the line. | keep both | Layout. |
+| `tests/e2e/layout/shell-placeholder-fit.spec.ts`: all | `features/ask/ui/InteractiveShell/InteractiveShell.narrow.test.tsx`: rests on the short placeholder | Text width in the real font. | keep both | Fonts and layout. |
+
+### Contact
+
+| Browser test | Unit test | Only the browser shows | Verdict | Reason or planted defect |
+| ------------ | --------- | ---------------------- | ------- | ------------------------ |
+| `features/contact/ui/ContactForm/ContactForm.e2e.ts`: 1: happy path | `features/contact/ui/ContactForm/ContactForm.delivery.test.tsx`: keeps the delivered success copy and test id | Nothing. `contact-delivery.spec.ts` keeps the real journey. | keep unit | Defect: an accepted send renders no success panel. |
+| `features/contact/ui/ContactForm/ContactForm.e2e.ts`: 2: validation | `features/contact/ui/ContactForm/ContactForm.submitting-and-validation.test.tsx`: focuses a linked summary; with ContactForm.review-fixes-and-store.test.tsx, names and lists the fields | Nothing. | keep unit | Defect: a summary link points at no field. |
+| `features/contact/ui/ContactForm/ContactForm.e2e.ts`: 3: rate-limited | `features/contact/ui/ContactForm/ContactForm.delivery.test.tsx`: shows localized copy for the error code | Nothing. | keep unit | Defect: the error code is ignored and the generic line shows. |
+| `tests/e2e/journeys/contact-timezone.spec.ts`: the live region stays silent until the zone changes | `features/contact/ui/ContactTimezone/ContactTimezone.status.test.tsx`: keeps the live region silent; announces the new zone, minutes only | Nothing. The keyboard pick stays covered by the combobox journey. | keep unit | Defect: the announcement carries seconds. |
+| `tests/e2e/journeys/contact-states.spec.ts`: L4 the static timezone panel (six runs) | `features/contact/ui/ContactTimezone/ContactTimezone.motion.test.tsx`: says it is syncing clocks | Nothing. It reads presence, `aria-hidden` and the label. | keep unit | Defect: the spinner glyphs lose `aria-hidden`. |
+| `tests/e2e/journeys/contact-states.spec.ts`: shows no JavaScript hint | `features/contact/ui/ContactSection/ContactSection.test.tsx`: says the form needs JavaScript, inside a noscript element | Nothing beyond standard noscript parsing. | keep unit | Defect: the hint renders outside `noscript`. |
+| `features/contact/ui/ContactForm/ContactForm.e2e.ts`: 4: server-error | `features/contact/ui/ContactForm/ContactForm.submitting-and-validation.test.tsx`: focuses a server error, preserves values, and permits a retry | Nothing from the engine. | keep both | No unit test states `aria-disabled="false"` after a failure. |
+| `tests/e2e/journeys/contact-recovery.spec.ts`: a 502 delivery_unavailable; a 429 with Retry-After | `features/contact/ui/ContactForm/ContactForm.delivery.test.tsx`: shows localized copy for the error code | Nothing from the engine. | keep both | No unit test states `aria-disabled="false"` after a failure. |
+| `tests/e2e/journeys/contact-recovery.spec.ts`: a server error keeps the text, and the resubmit delivers it | `features/contact/ui/ContactForm/ContactForm.submitting-and-validation.test.tsx`: permits a retry | Focus on the success panel in the engine. | keep both | Focus. |
+| `tests/e2e/journeys/contact-delivery.spec.ts`: queued and happy | `features/contact/ui/ContactForm/ContactForm.delivery.test.tsx`: announces queued without success | The menu path to a lazy form and one POST. | keep both | Hydration timing. Named in the lessons. |
+| `tests/e2e/journeys/contact-early-send.spec.ts`: one click while the form chunk is held | `features/contact/ui/ContactForm/ContactForm.hydration.test.tsx`: adopts the text in the server-rendered fields | Click replay while the chunk is held. | keep both | Engine behaviour. |
+| `tests/e2e/journeys/contact-states.spec.ts`: contact form before it hydrates | `features/contact/ui/ContactForm/ContactForm.server-markup.test.tsx and ContactForm.hydration.test.tsx`: posts to a javascript action; adopts typed text | Native submit and replay in the engine. | keep both | Engine behaviour. |
+| `tests/e2e/journeys/contact-states.spec.ts`: JavaScript off; loading label | `features/contact/ui/ContactSection/ContactSection.test.tsx`: inside a noscript element; labels the panel as loading | Visibility with scripting off and on. | keep both | CSS and engine behaviour. |
+| `tests/e2e/journeys/contact-states.spec.ts`: status line; error growth; L6 busy button | `features/contact/ui/ContactForm/ContactForm.locale-and-server-message.test.tsx`: keeps it as wide as the longest label | Row height and button width. | keep both | Layout. |
+| `tests/e2e/journeys/contact-states.spec.ts`: E5, E6, E7 boards | `features/contact/ui/ContactForm/ContactResult.test.tsx and ContactForm.locale-and-server-message.test.tsx`: queued state; field errors | Focus, font size, position and color. | keep both | Focus and paint. |
+| `tests/e2e/journeys/contact-error-a11y.spec.ts`: all | `features/contact/ui/ContactForm/ContactForm.accessibility.test.tsx and ContactForm.refocus.test.tsx`: failure summary takes focus | Tab order and the axe audit on painted styles. | keep both | Focus and paint. |
+| `tests/e2e/journeys/contact-propose.spec.ts`: all | `features/contact/ui/ContactForm/ContactForm.propose-race.test.tsx`: a time proposed while the message is being sent | Two lazy islands and a held chunk. | keep both | Hydration timing. |
+| `tests/e2e/journeys/contact-timezone.spec.ts`: keyboard pick; Escape; option click; on a phone link | `features/contact/ui/ContactTimezone/ContactTimezone.combobox.test.tsx and ContactTimezone.propose.test.tsx`: the matching case | Native key, pointer and focus handling. | keep both | Focus. |
+| `tests/e2e/journeys/contact-timezone.spec.ts`: propose appends the slot; clocks tick | `features/contact/ui/ContactTimezone/ContactTimezone.propose.test.tsx and ContactTimezone.status.test.tsx`: appends through the store; ticks in view | The panel wired to the live form, and a real IntersectionObserver. | keep both | The unit tests use a store and a stub. |
+| `features/contact/ui/ContactSection/ContactSection.e2e.ts`: columns, stacking, touch targets, clocks | `features/contact/ui/ContactSection/ContactSection.css.test.ts`: splits the row at the golden ratio; stacks on phones | The rendered boxes. | keep both | Layout. The unit tests read CSS text only. |
+| `features/contact/ui/ContactSection/ContactSection.e2e.ts`: channels block; panel holds no channel; copy control; error summary | `features/contact/ui/ContactSection/ContactSection.test.tsx`: renders a channels block; keeps the channels out of the panel | Visibility, position, lazy mount and focus ring. | keep both | Layout and paint. |
+
+### Footer
+
+| Browser test | Unit test | Only the browser shows | Verdict | Reason or planted defect |
+| ------------ | --------- | ---------------------- | ------- | ------------------------ |
+| `features/home/footer/ui/Footer.e2e.ts`: site tree without JavaScript; phone accordion | `features/home/footer/ui/Footer.test.tsx`: renders both cards; one exclusive accordion | Navigation to the target and `details` exclusivity in the engine. | keep both | Engine behaviour. |
+| `features/home/footer/ui/Footer.e2e.ts`: reboots in place; R ignores editable targets | `features/home/footer/ui/Footer.test.tsx`: ignores editors, modifier keys and repeats | Real focus, scroll and key events. | keep both | Focus and scroll. |
+| `features/home/footer/ui/Footer.e2e.ts`: netstat links and R key target | `features/home/footer/ui/Footer.test.tsx`: offers every netstat endpoint as a link | The 44px key size. | keep both | Layout. |
+| `features/home/footer/ui/Footer.e2e.ts`: sections seen reaches every section | `features/home/footer/ui/session-counters.test.tsx`: writes the count of distinct sections | A real IntersectionObserver over real section heights. | keep both | Scroll and layout. |
+| `features/home/footer/ui/Footer.reboot-touch.e2e.ts`: both, per locale | `features/home/footer/ui/Footer.reboot-touch.test.tsx`: carries the tap wording | Which wording the pointer media query shows. | keep both | CSS. |
+| `tests/e2e/journeys/cross-cutting.spec.ts`: footer is server-rendered and boot output is decorative | `features/home/footer/ui/Footer.test.tsx`: renders both cards without running client effects | JavaScript off document and focus after reboot. | keep both | Focus. |
+
+## Cross-browser ledger
+
+Each browser test tagged `@cross-browser` runs on the Chromium, mobile Chromium and both WebKit
+page projects. This ledger states, per spec file, whether the tag is needed.
+
+A spec keeps the tag when its result can depend on the engine: layout, fonts, focus, scroll,
+motion, dialogs, clipboard, streaming, CSP or storage. It drops the tag when it asserts only server
+markup, HTTP headers, JSON or logic that no engine can change. In doubt, it keeps the tag.
+
+A verdict covers a whole file, because `__tests__/ci/e2e-matrix-coverage.test.ts` requires every
+test of a tagged file to carry the tag. A dropped test still runs on `chromium`. Component specs
+(`*.e2e.ts`) run on every components project, so the tag does not apply to them.
+
+The counts are tests per project before any drop. 101 files keep the tag (1345 tests).
+3 files drop it (51 tests).
+
+| File | Describe or test | Tests | Verdict | Reason |
+| ---- | ---------------- | ----- | ------- | ------ |
+| `tests/e2e/contracts/csp-report-delivery.spec.ts` | csp violation reports; csp violation reports through report-uri | 2 | keep | CSP report delivery differs per engine: Reporting API on Chromium, report-uri on WebKit. |
+| `tests/e2e/contracts/csp-report-only-delivery.spec.ts` | csp report-only policy; csp report-only probe | 2 | keep | CSP violation events and report delivery differ per engine. |
+| `tests/e2e/contracts/design-system-hydration.spec.ts` | the hydration check fails with its own cause | 4 | keep | Reads console and page errors raised during hydration. Each engine words and raises them itself. |
+| `tests/e2e/contracts/design-system-route-reads.spec.ts` | every design-system route reads every passive property on one navigation | 25 | keep | Checks that the sidebar and lists are visible at the project width, which is CSS layout. |
+| `tests/e2e/contracts/design-system-toc-targets.spec.ts` | the on-this-page check names the route and the element when a link cannot reach a heading; the on-this-page check diagnoses malformed server HTML | 8 | drop | Queries ids, hrefs and textContent in the parsed document. No layout, style or visibility read. |
+| `tests/e2e/contracts/glyph-coverage.spec.ts` | every glyph is drawn by a self-hosted face | 29 | keep | Fonts. The tests skip on WebKit and run on the mobile Chromium project, where the phone layout draws other text. |
+| `tests/e2e/contracts/goto-settled-stall.spec.ts` | a navigation that stalls on a subresource | 1 | keep | Parser blocking and request events come from the engine network stack. |
+| `tests/e2e/contracts/hydration-mismatch.spec.ts` | home hydration matches the server render | 16 | keep | Hydration runs in the engine, with its locale, time zone and date formatting. |
+| `tests/e2e/contracts/indexability-contract.spec.ts` | indexability contract over the sitemap; indexability contract over every app route | 35 | drop | Reads status codes, redirect headers, the sitemap XML and head elements. No engine changes them. |
+| `tests/e2e/contracts/links-degraded.spec.ts` | /links with JavaScript off; /links with JavaScript on and MOTION off; and 2 more | 6 | keep | Phone layout, JavaScript off rendering, popup and localStorage. |
+| `tests/e2e/contracts/navigation-stall-controls.spec.ts` | the navigation stall guard leaves real failures alone | 8 | keep | Holds the WebKit-only navigation stall wrapper. |
+| `tests/e2e/contracts/no-js-controls.spec.ts` | / at 1280px offers no button that needs JavaScript; / at 375px offers no button that needs JavaScript; and 26 more | 28 | keep | Engine dependent: layout boxes, media emulation, JavaScript off. |
+| `tests/e2e/contracts/no-js.spec.ts` | home with JavaScript off; home with JavaScript off and the system asking for reduced motion; and 1 more | 12 | keep | Engine dependent: layout boxes, computed style or paint, motion, scroll. |
+| `tests/e2e/contracts/observability-smoke.spec.ts` | observability smoke | 8 | drop | Calls API routes with the request fixture. No page and no engine runs. |
+| `tests/e2e/contracts/render-everything-walk.spec.ts` | renderEverything walks content that arrives while it scrolls | 3 | keep | Scroll, IntersectionObserver delivery and paint. |
+| `tests/e2e/contracts/shared-header-reference.spec.ts` | the header reference names what the content declares, not what another page shows | 6 | keep | Reads which header controls are visible per width, which is CSS layout. |
+| `tests/e2e/contracts/shell-hydration.spec.ts` | the server-rendered shell survives hydration | 2 | keep | Engine dependent: layout boxes, motion, media emulation, hydration timing. |
+| `tests/e2e/contracts/shell-nojs.spec.ts` | the interactive shell with JavaScript off; the interactive shell with JavaScript on | 4 | keep | Engine dependent: layout boxes, media emulation, JavaScript off. |
+| `tests/e2e/contracts/streamed-settle.spec.ts` | settling the streamed boundaries; settling while a subresource never answers; and 1 more | 5 | keep | Engine dependent: layout boxes, dialog or drawer, streaming or request handling, hydration timing. Named in the lessons or the Linux gate list. |
+| `tests/e2e/contracts/vitals-isolation.spec.ts` | every browser context of a test answers the vitals beacon itself | 7 | keep | sendBeacon interception by context routes differs per engine. |
+| `tests/e2e/contracts/word-scope.spec.ts` | the word helpers measure the region they are given; the per-element orphan helper measures the elements it is given | 15 | keep | Line boxes and word breaks are engine layout. |
+| `tests/e2e/journeys/contact-delivery.spec.ts` | contact delivery: queued; contact delivery: happy | 2 | keep | Engine dependent: motion, streaming or request handling. Named in the lessons or the Linux gate list. |
+| `tests/e2e/journeys/contact-early-send.spec.ts` | a send click before the contact form commits is not lost | 1 | keep | Engine dependent: streaming or request handling, hydration timing. Named in the lessons or the Linux gate list. |
+| `tests/e2e/journeys/contact-error-a11y.spec.ts` | the contact form error state at desktop; the contact form error state at 390; and 1 more | 8 | keep | Engine dependent: focus and keyboard, layout boxes, motion, scroll. |
+| `tests/e2e/journeys/contact-propose.spec.ts` | a time proposed from the timezone panel reaches the contact message | 3 | keep | Engine dependent: focus and keyboard, layout boxes, motion, scroll. |
+| `tests/e2e/journeys/contact-recovery.spec.ts` | contact failure recovery, en; contact failure recovery, pt | 6 | keep | Engine dependent: focus and keyboard, layout boxes, motion, scroll. |
+| `tests/e2e/journeys/contact-states.spec.ts` | contact form with JavaScript off; contact section with JavaScript on; and 4 more | 43 | keep | Engine dependent: focus and keyboard, layout boxes, computed style or paint, motion. |
+| `tests/e2e/journeys/contact-timezone.spec.ts` | contact timezone panel, visitor in Berlin; contact timezone panel, visitor in São Paulo; and 2 more | 17 | keep | Engine dependent: focus and keyboard, layout boxes, computed style or paint, scroll. |
+| `tests/e2e/journeys/cross-cutting.spec.ts` | footer is server-rendered and boot output is decorative under reduced motion; cross-cutting | 10 | keep | Engine dependent: focus and keyboard, computed style or paint, fonts, motion. Named in the lessons or the Linux gate list. |
+| `tests/e2e/journeys/drawer-dialog.spec.ts` | the section drawer is a modal dialog on desktop; the section drawer is a modal dialog on phone | 12 | keep | Engine dependent: focus and keyboard, layout boxes, computed style or paint, motion. Named in the lessons or the Linux gate list. |
+| `tests/e2e/journeys/drawer-exit-interactive.spec.ts` | the page takes input while the drawer slides out after a section is chosen; focus never enters the exiting drawer and stays in the field after it closes | 2 | keep | Engine dependent: focus and keyboard, dialog or drawer, streaming or request handling. Named in the lessons or the Linux gate list. |
+| `tests/e2e/journeys/error-states.spec.ts` | the 404 heading takes focus for the announcement without painting a ring; the 404 page does not scroll when its content fits at 320x700; and 5 more | 10 | keep | Engine dependent: focus and keyboard, layout boxes, computed style or paint, scroll. |
+| `tests/e2e/journeys/links.spec.ts` | shows no next-video teaser or launch status once the channel has a latest video; /links link-in-bio; and 1 more | 17 | keep | Engine dependent: layout boxes, computed style or paint, fonts, motion. |
+| `tests/e2e/journeys/mixer-keyboard.spec.ts` | Tab walks every mixer control in order, each shows a focus ring, and focus leaves; Shift+Tab from the first control leaves the mixer backwards; and 1 more | 3 | keep | Engine dependent: focus and keyboard, layout boxes, computed style or paint, motion. |
+| `tests/e2e/journeys/mixer-skip-link.spec.ts` | the skip link shows a focus ring and moves focus past every mixer control | 1 | keep | Engine dependent: focus and keyboard, layout boxes, computed style or paint, motion. |
+| `tests/e2e/journeys/motion-switch.spec.ts` | the MOTION switch is the only motion control | 4 | keep | Engine dependent: computed style or paint, motion, scroll, dialog or drawer. Named in the lessons or the Linux gate list. |
+| `tests/e2e/journeys/offline-chunk-recovery.spec.ts` | keeps the original home page when the contact script fails offline | 1 | keep | Engine dependent: scroll, streaming or request handling. |
+| `tests/e2e/journeys/reading-views.spec.ts` | reading views | 6 | keep | Engine dependent: layout boxes, computed style or paint, scroll, media emulation. |
+| `tests/e2e/journeys/refs-privacy.spec.ts` | request refs and privacy | 6 | keep | Engine dependent: focus and keyboard, layout boxes, scroll, media emulation. |
+| `tests/e2e/journeys/server-error-recovery.spec.ts` | route error boundary, en; route error boundary, pt; and 2 more | 20 | keep | Engine dependent: focus and keyboard, layout boxes, motion, media emulation. |
+| `tests/e2e/journeys/shell-answer-announced-once.settle-paths.spec.ts` | a partial answer that ends early reaches the accessibility tree once | 2 | keep | Engine dependent: motion, streaming or request handling, accessibility tree. |
+| `tests/e2e/journeys/shell-answer-announced-once.spec.ts` | the streamed answer reaches the accessibility tree once (MOTION off); the streamed answer reaches the accessibility tree once (MOTION on); and 1 more | 3 | keep | Engine dependent: motion, streaming or request handling, accessibility tree. |
+| `tests/e2e/journeys/shell-ask-failures.spec.ts` | a stream that fails mid answer; a request that fails before any answer; and 1 more | 7 | keep | Engine dependent: motion, streaming or request handling. |
+| `tests/e2e/journeys/shell-input-states.spec.ts` | shell input states | 5 | keep | Engine dependent: focus and keyboard, layout boxes, computed style or paint, motion. |
+| `tests/e2e/journeys/shell-motion-off-answer.spec.ts` | with MOTION off the answer lands whole and the carets stay still | 1 | keep | Engine dependent: focus and keyboard, layout boxes, computed style or paint, motion. |
+| `tests/e2e/journeys/shell-pt-states.spec.ts` | the shell on the Portuguese page | 3 | keep | Engine dependent: focus and keyboard, motion, streaming or request handling. |
+| `tests/e2e/journeys/shell-receipt.spec.ts` | at 320px (en, MOTION off) the receipt; at 375px (pt) the receipt; and 2 more | 24 | keep | Engine dependent: focus and keyboard, layout boxes, motion, clipboard. |
+| `tests/e2e/journeys/shell-reveal.spec.ts` | new shell output at 320x640; new shell output on desktop | 4 | keep | Engine dependent: layout boxes, motion, scroll, media emulation. |
+| `tests/e2e/journeys/shell-stop-visible.spec.ts` | at 320px STOP stays in view and clickable after the feed scrolls to the top mid-stream; at 375px STOP stays in view and clickable after the feed scrolls to the top mid-stream | 2 | keep | Engine dependent: focus and keyboard, layout boxes, motion, scroll. |
+| `tests/e2e/journeys/shell-stream-responsiveness.spec.ts` | typing and Escape stay responsive while an answer streams (CPU 1x); typing and Escape stay responsive while an answer streams (CPU 4x) | 2 | keep | Engine dependent: focus and keyboard, layout boxes, motion, streaming or request handling. |
+| `tests/e2e/journeys/shell-stream-stop.spec.ts` | stopping a real chunked answer | 4 | keep | Engine dependent: focus and keyboard, motion, streaming or request handling. |
+| `tests/e2e/journeys/to-top-scroll-direction.spec.ts` | the back-to-top tab shows only on a scroll up | 2 | keep | Engine dependent: layout boxes, computed style or paint, motion, scroll. |
+| `tests/e2e/journeys/visitor-journey.spec.ts` | one visitor session: drawer, shell, contact, language switch, CV and links | 1 | keep | Engine dependent: focus and keyboard, motion, dialog or drawer, streaming or request handling. |
+| `tests/e2e/layout/about-single-column.spec.ts` | About is one column | 12 | keep | Engine dependent: layout boxes, computed style or paint, media emulation. |
+| `tests/e2e/layout/career-wrap.spec.ts` | / career place, work mode and dates never wrap inside a unit at 320; / career place, work mode and dates never wrap inside a unit at 375; and 10 more | 12 | keep | Engine dependent: layout boxes, computed style or paint, media emulation, accessibility tree. |
+| `tests/e2e/layout/command-wrap.spec.ts` | / git log command never wraps inside a flag at 320; / git log command never wraps inside a flag at 360; and 4 more | 6 | keep | Engine dependent: layout boxes, media emulation. |
+| `tests/e2e/layout/contact-chrome-axis.spec.ts` | the contact window bar centres its labels on the bar axis at 320px; the contact window bar centres its labels on the bar axis at 360px; and 3 more | 5 | keep | Engine dependent: layout boxes, computed style or paint, scroll, media emulation. |
+| `tests/e2e/layout/contact-summary-rhythm.spec.ts` | / at 320px: the error summary lines sit at the text rhythm; / at 375px: the error summary lines sit at the text rhythm; and 4 more | 6 | keep | Engine dependent: layout boxes, computed style or paint, motion, scroll. |
+| `tests/e2e/layout/cv-layout.spec.ts` | /cv layout; /pt/cv layout | 22 | keep | Engine dependent: layout boxes, computed style or paint, motion, scroll. |
+| `tests/e2e/layout/design-system-pages.spec.ts` | /design-system: on-this-page sits after the intro on a phone and beside it on a wide screen; /design-system/tokens: on-this-page sits after the intro on a phone and beside it on a wide screen; and 93 more | 95 | keep | Engine dependent: layout boxes, computed style or paint, media emulation. |
+| `tests/e2e/layout/design-system-words.spec.ts` | /design-system at 320px breaks identifiers only after an underscore; /design-system at 375px breaks identifiers only after an underscore; and 58 more | 60 | keep | Engine dependent: layout boxes, motion, media emulation. |
+| `tests/e2e/layout/dock-labels.spec.ts` | the pt dock keeps every label apart and marks the English term at 320; the pt dock keeps every label apart and marks the English term at 390; and 1 more | 3 | keep | Engine dependent: layout boxes, media emulation. |
+| `tests/e2e/layout/dock-text-spacing.spec.ts` | / at 320px; / at 375px; and 4 more | 6 | keep | Engine dependent: layout boxes, media emulation. |
+| `tests/e2e/layout/drawer-dock-narrow.spec.ts` | dock and drawer at 320x568, en; dock and drawer at 320x568, pt | 14 | keep | Engine dependent: focus and keyboard, layout boxes, computed style or paint, motion. Named in the lessons or the Linux gate list. |
+| `tests/e2e/layout/email-focus-ring.spec.ts` | the focused email link at 320px; the focused email link at 375px; and 1 more | 6 | keep | Engine dependent: focus and keyboard, layout boxes, computed style or paint, scroll. |
+| `tests/e2e/layout/error-pages-alignment.spec.ts` | /this-route-does-not-exist at 320; /this-route-does-not-exist at 390; and 6 more | 16 | keep | Engine dependent: layout boxes, media emulation. |
+| `tests/e2e/layout/error-pages-fit.spec.ts` | the 404 page at 320x700 | 4 | keep | Engine dependent: layout boxes, computed style or paint, media emulation. |
+| `tests/e2e/layout/guitar-eq.spec.ts` | names the plot with the EQ bands for assistive technology; lays the strip out with grid and flex, never absolute positioning; and 7 more | 24 | keep | Engine dependent: layout boxes, computed style or paint, motion, scroll. |
+| `tests/e2e/layout/guitar-mobile.spec.ts` | stacked signal arrows stay between the nodes at 390px; stacked signal arrows stay between the nodes at 767px; and 10 more | 22 | keep | Engine dependent: layout boxes, computed style or paint, scroll, media emulation. |
+| `tests/e2e/layout/hero-layout.spec.ts` | hero desktop layout; hero mobile layout | 10 | keep | Engine dependent: layout boxes, computed style or paint, media emulation. |
+| `tests/e2e/layout/hero-stat-label-words.spec.ts` | / at 320px keeps every hero stat label word whole; / at 360px keeps every hero stat label word whole; and 14 more | 16 | keep | Engine dependent: layout boxes, media emulation. |
+| `tests/e2e/layout/identity-orphans.spec.ts` | /cv .reading-role at 320px never ends on a lone short word; /cv .reading-role at 375px never ends on a lone short word; and 22 more | 24 | keep | Engine dependent: layout boxes, motion, media emulation. |
+| `tests/e2e/layout/leading-integrity.spec.ts` | line boxes are whole pixels | 10 | keep | Engine dependent: computed style or paint. Named in the lessons or the Linux gate list. |
+| `tests/e2e/layout/links-chrome-alignment.spec.ts` | /links at 320; /links at 390; and 6 more | 16 | keep | Engine dependent: layout boxes, media emulation. |
+| `tests/e2e/layout/links-lines-narrow.spec.ts` | /links at 320px keeps every host on one line, left under its label when stacked; /links at 375px keeps every host on one line, left under its label when stacked; and 11 more | 13 | keep | Engine dependent: layout boxes, media emulation. |
+| `tests/e2e/layout/mixer-mobile.spec.ts` | the DAW mixer shares the guitar module and has no section of its own; the guitar and mixer module keeps the page inside the viewport at 320px; and 22 more | 25 | keep | Engine dependent: layout boxes, computed style or paint, scroll, media emulation. |
+| `tests/e2e/layout/mixer-plugin-state-colour.spec.ts` | desktop mixer at 1280px; mobile mixer at 390px | 4 | keep | Engine dependent: layout boxes, computed style or paint, motion, scroll. |
+| `tests/e2e/layout/mobile-reflow.spec.ts` | dock items keep one height and one-line labels at 320 (/); dock items keep one height and one-line labels at 320 (/pt); and 4 more | 13 | keep | Engine dependent: layout boxes, computed style or paint, scroll, media emulation. |
+| `tests/e2e/layout/module-estimate-drift.spec.ts` | deferred module estimates | 16 | keep | Engine dependent: layout boxes, media emulation. |
+| `tests/e2e/layout/page-end-clearance.spec.ts` | the home page ends one section step above the dock; the back-to-top button floats clear of the right edge and the dock; and 1 more | 16 | keep | Engine dependent: layout boxes, motion, scroll, media emulation. |
+| `tests/e2e/layout/palette-discipline.spec.ts` | active language is not the HIRE fill at 1280; active language is not the HIRE fill at 390; and 3 more | 14 | keep | Engine dependent: layout boxes, computed style or paint, motion, dialog or drawer. |
+| `tests/e2e/layout/pt-hero-boot.spec.ts` | / desktop boot log is written in en; / mobile boot log is written in en on one line each at 390; and 5 more | 7 | keep | Engine dependent: layout boxes, computed style or paint, motion, media emulation. |
+| `tests/e2e/layout/reading-inline-gap.spec.ts` | /cv: the contact links sit one spacing step apart, stacked or side by side; /pt/cv: the contact links sit one spacing step apart, stacked or side by side | 2 | keep | Engine dependent: layout boxes, media emulation. |
+| `tests/e2e/layout/reading-orphans.spec.ts` | reading views never end a block on a lone short token on a phone; reading views never end a block on a lone short token on a narrow desktop window; and 1 more | 28 | keep | Engine dependent: layout boxes, motion, media emulation. |
+| `tests/e2e/layout/reading-shell.spec.ts` | reading views share the home header; print hides the shell | 30 | keep | Engine dependent: focus and keyboard, layout boxes, computed style or paint, media emulation. Named in the lessons or the Linux gate list. |
+| `tests/e2e/layout/route-surfaces.spec.ts` | a hovered /links playlist card stays opaque; route surfaces are opaque | 61 | keep | Engine dependent: layout boxes, media emulation. |
+| `tests/e2e/layout/safe-zone.spec.ts` | every page content sits on the header safe zone; reading pages start every block on the left edge and fill the zone with the aside | 16 | keep | Engine dependent: layout boxes, computed style or paint, media emulation. |
+| `tests/e2e/layout/section-surfaces.spec.ts` | home section surfaces are opaque | 20 | keep | Engine dependent: layout boxes, media emulation. |
+| `tests/e2e/layout/section-visual-order.spec.ts` | sections read top to bottom in DOM order at 320px; sections read top to bottom in DOM order at 390px; and 2 more | 4 | keep | Engine dependent: layout boxes, scroll, media emulation. |
+| `tests/e2e/layout/shared-header.spec.ts` | the header is the one banner landmark and the dock menu claims no current location; en header at desktop; and 6 more | 65 | keep | Engine dependent: layout boxes, scroll, dialog or drawer, media emulation. |
+| `tests/e2e/layout/shell-answer-height.spec.ts` | at 320px the shell section keeps its height when a short answer lands with a real request id; at 375px the shell section keeps its height when a short answer lands with a real request id; and 5 more | 7 | keep | Engine dependent: focus and keyboard, layout boxes, motion, scroll. |
+| `tests/e2e/layout/shell-chrome-axis.spec.ts` | the shell window bar centres its labels on the bar axis at 320px; the shell window bar centres its labels on the bar axis at 360px; and 3 more | 5 | keep | Engine dependent: layout boxes, computed style or paint, scroll, media emulation. |
+| `tests/e2e/layout/shell-email-break.spec.ts` | an email address in the shell at 305px (en); an email address in the shell at 305px (pt); and 10 more | 24 | keep | Engine dependent: layout boxes, motion, media emulation, streaming or request handling. |
+| `tests/e2e/layout/shell-input-row-stable.spec.ts` | at 390px the input row stays put from send to answered; at 768px the input row stays put from send to answered; and 1 more | 3 | keep | Engine dependent: layout boxes, motion, scroll, media emulation. |
+| `tests/e2e/layout/shell-label-wrap.spec.ts` | shell control labels at 320px (en); shell control labels at 320px (pt); and 8 more | 30 | keep | Engine dependent: layout boxes, motion, media emulation, streaming or request handling. |
+| `tests/e2e/layout/shell-placeholder-fit.spec.ts` | the shell placeholder at 320px (en); the shell placeholder at 320px (pt); and 6 more | 16 | keep | Engine dependent: layout boxes, motion, scroll, media emulation. |
+| `tests/e2e/layout/shell-privacy-rhythm.spec.ts` | at 320px the shell privacy email keeps a 44px target without stretching its line; at 375px the shell privacy email keeps a 44px target without stretching its line; and 2 more | 4 | keep | Engine dependent: layout boxes, computed style or paint, scroll, media emulation. |
+| `tests/e2e/layout/shell-reference-wrap.spec.ts` | at 320px the request reference stays inside the feed; at 375px the request reference stays inside the feed; and 2 more | 4 | keep | Engine dependent: layout boxes, motion, media emulation, streaming or request handling. |
+| `tests/e2e/layout/shell-stop-pill.spec.ts` | at 320px (en, MOTION off) the stop pill; at 375px (pt) the stop pill; and 4 more | 14 | keep | Engine dependent: focus and keyboard, layout boxes, computed style or paint, motion. |
+| `tests/e2e/layout/shell-stop-time-width.spec.ts` | the stop pill timer at 320px; the stop pill timer at 1280px | 4 | keep | Engine dependent: layout boxes, motion, media emulation, streaming or request handling. |
+| `tests/e2e/layout/shell-tablet-answer.spec.ts` | at 768px the shell goes from thinking to answered without overflow or a height change | 1 | keep | Engine dependent: layout boxes, motion, media emulation, streaming or request handling. |
+| `tests/e2e/layout/to-top-content-clearance.spec.ts` | the back-to-top button never covers shell or contact content | 9 | keep | Engine dependent: layout boxes, motion, scroll, media emulation. |
+| `tests/e2e/layout/type-scale.spec.ts` | type scale | 40 | keep | Engine dependent: layout boxes, computed style or paint, media emulation. |
+| `tests/e2e/layout/word-integrity.spec.ts` | no word breaks across two lines on a phone; no word breaks across two lines on a narrow desktop window | 54 | keep | Engine dependent: layout boxes, motion, media emulation, streaming or request handling. |

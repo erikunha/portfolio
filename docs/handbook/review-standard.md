@@ -205,3 +205,60 @@ Ordered by how often the finding was missed.
 13. Run `pnpm gates:runtime` and regenerate the visual baselines if the change touched layout or colour.
 14. Fill the whole PR template, and make every box true about the diff.
 15. Re-read `git diff origin/main...HEAD` end to end and fix what you find.
+
+## Conventions outside a STANDARDS.md chapter
+
+Root `STANDARDS.md` holds the standards and the gate behind each.
+
+- **Naming.** `Foo/Foo.tsx` plus `Foo/index.ts` per component; `*.client.tsx`/`*.client.ts` or a `client` directory for client code; `*Lazy` for dynamic-import wrappers; `*Desktop/*Mobile` for dual-variant RSC; `_components`/`_lib` for route-private; `sec-*` ids for sections.
+  See [Hidden knowledge](../11-onboarding.md#hidden-knowledge) for the full map.
+- **Commit hygiene.** Conventional Commits with a mandatory feature-area scope; commit in scope blocks (one logical unit per commit); `(design-system)` commits regenerate the changelog.
+- **The four-conditions rule for any fix.** State the root cause, scan for the pattern, defer no debt and verify the measured property with a before and after.
+- **Smallest reasonable change.** Do not rewrite a working implementation without explicit permission. Do not change unrelated code in the same commit.
+- **Reversibility.** Every architectural decision gets an ADR with a "how to undo" note.
+- **AI usage.** Follow `AGENTS.md`, implement new behavior test-first and verify before claiming completion. Pre-PR review is a convention; claude-review reviews a PR only when requested with a `/claude-review` comment.
+- **The gate is the spec.** Fix a red gate by reducing the measured property. Do not disable the gate or lower a threshold. The only acceptable gate-config change corrects a miswritten assertion.
+
+## Performance and accessibility
+
+Performance, accessibility and security apply to every change (`AGENTS.md`).
+A visual change regenerates baselines before a PR.
+A new interactive element passes the axe-core gate (`tests/a11y/axe.spec.ts`).
+A change that trips a Core Web Vital gate gets a performance review before the PR.
+The budgets are in [`/docs/08`](../08-performance-and-accessibility.md).
+
+## Enforcement boundaries
+
+Repository checks versus workflow conventions.
+
+| Area              | Current mechanism                                                                                        | Limit                                                                   |
+| ----------------- | -------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------- |
+| Commit safety     | `.husky/pre-commit` runs Biome and staged gitleaks; `commit-msg` runs commitlint                         | Hooks can be bypassed; CI supplies independent checks                   |
+| Push safety       | `.husky/pre-push` checks the remote main ref, branch name and `pnpm verify:push`                             | Runtime browser gates are a manual pre-PR step                          |
+| Documentation     | `check:doc-drift` checks the `ARCHITECTURE.md` tree and the `pnpm` scripts docs name; component-docs checks pages                        | Neither validates every prose claim                                     |
+| Review            | `REVIEW.md` defines what a review reports; `claude-review` applies it on request                      | Nothing forces the review to run; the merge decision stays with the owner |
+| Product AI        | `ask:eval` runs calibration and corpus checks                                                            | `ai-eval.yml` runs it only on an open pull request with the `ai-eval` label, once per LLM content hash, with credentials |
+| Security analysis | gitleaks blocks on secrets; Semgrep blocks on findings the baseline does not hold and uploads them | The registry packs are mutable, so a pack update can raise a finding on old code |
+
+### Known limits
+
+#### A1: Documentation checks cover structure
+
+A tree or heading can be correct while a described component, route or gate is wrong. Compare factual claims with source during review.
+
+#### A2: Pre-PR checks are procedural
+
+No project hook requires a plan-review PASS or a completed local review. `AGENTS.md` asks for the plan check, and how an engineer reviews locally is their own choice. Git hooks and CI do not show that either happened.
+
+#### A3: Client naming has explicit exceptions
+
+`scripts/gates/check-client-naming.ts` scans `app`, `components`, `features`, `lib` and `design-system`. It accepts `*.client.tsx`, `*.client.ts`, files under a `client` directory and Next error boundaries.
+
+#### A4: Browser checks depend on path classification
+
+CI uses `scripts/ci/detect-changes.ts` to decide whether app, UI and AI jobs run. A new source location must be added to the filters. `check:detect-changes-paths` checks filter paths and cannot infer every semantic dependency.
+
+These limits come from the source. They say nothing about current GitHub protection settings or deployed service health.
+
+Some standards rest on the author.
+Reading your own diff before opening the PR is one: no check reads the diff or shows that a review ran.

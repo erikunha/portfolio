@@ -203,7 +203,7 @@ Outcome: the same properties with less runner time and no known flake.
 - [x] `waitForTimeout` and ad hoc waits in Playwright are 0. The one exception is the tap and key cadence in `tests/inp/inp.spec.ts`, which is part of the measurement.
 - [x] Visual specs run once on `chromium` and once on `chromium-mobile`, and axe specs once on `chromium`.
 - [ ] Browser executions per run are reported after the engine-risk retag, and may not grow. Summed e2e runner time is at most 3,600 s. Shard imbalance is at most 1.15.
-- [x] Overlap ledgers exist for the three overlap areas ([test overlap](../test-overlap-ledger.md)) and for the `@cross-browser` retag ([cross-browser](../cross-browser-ledger.md)).
+- [x] Overlap ledgers exist for the three overlap areas ([test overlap](../policy-test-ledger.md#test-overlap-ledger)) and for the `@cross-browser` retag ([cross-browser](../policy-test-ledger.md#cross-browser-ledger)).
 - [ ] Each rewritten geometry assertion is shown failing once.
 - [x] The five flaky and local-only tests are each reproduced, explained and fixed, or their cause is recorded.
 - [ ] Open `/#sec-contact` at each browser profile’s own viewport. Submit the empty form after hydration and verify that the error summary contains three links and has no outline. Reserve explicit widths for layout checks.

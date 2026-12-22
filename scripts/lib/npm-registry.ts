@@ -34,7 +34,7 @@ async function attempt(url: string, fetch: RegistryFetch): Promise<Attempt> {
 
 export async function fetchPackument(name: string, client: RegistryClient): Promise<unknown> {
   if (!PACKAGE_NAME.test(name)) throw new Error(`"${name}" is not a package name`);
-  const url = `${REGISTRY_URL}${name.replace('/', '%2F')}`;
+  const url = `${REGISTRY_URL}${name.replaceAll('/', '%2F')}`;
   let outcome = await attempt(url, client.fetch);
   for (let tried = 1; tried < ATTEMPTS && 'retry' in outcome && outcome.retry; tried += 1) {
     await client.wait(RETRY_DELAY_MS * tried);
