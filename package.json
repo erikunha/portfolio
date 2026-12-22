@@ -202,7 +202,7 @@
     "postcss": "^8.5.35",
     "smol-toml": "^1.9.1",
     "tailwindcss": "^4.3.5",
-    "tsx": "^4.23.15",
+    "tsx": "^4.23.16",
     "typescript": "~6.0.3",
     "vite": "^8.4.1",
     "vitest": "^5.1.2",
