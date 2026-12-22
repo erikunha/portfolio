@@ -148,6 +148,7 @@ function withFallback(name: 'ask' | 'contact'): () => ClientRateLimiter {
       guarded ??= guard(limiterFor(name));
       return guarded;
     } catch (err) {
+      if (isRedisNotConfigured(err)) throw err;
       return { limit: (identifier) => decideAlone(identifier, errorName(err)) };
     }
   };

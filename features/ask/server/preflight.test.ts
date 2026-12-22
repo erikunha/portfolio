@@ -185,7 +185,7 @@ describe('lib/ask/preflight', () => {
     expect(log.error).not.toHaveBeenCalled();
   });
 
-  it('logs an error and allows the request when the limiter cannot be built', async () => {
+  it('counts the request in memory and logs an error when the limiter cannot be built', async () => {
     const { getRedis } = await import('@/lib/redis/redis');
     vi.mocked(getRedis).mockImplementationOnce(() => {
       throw new Error('redis down');
@@ -194,8 +194,8 @@ describe('lib/ask/preflight', () => {
     const result = await preflightAsk(request({ question: 'What does Erik build?' }));
     expect(result.ok).toBe(true);
     expect(log.error).toHaveBeenCalledWith(
-      'ask rate-limit check failed, allowing through',
-      expect.any(Object),
+      'rate-limit shared store unavailable, using in-memory fallback',
+      { limiter: 'ask', cause: 'Error' },
     );
   });
 
