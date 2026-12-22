@@ -1,16 +1,21 @@
 import { spawnSync } from 'node:child_process';
 import {
   appendFileSync,
+  closeSync,
   existsSync,
+  fstatSync,
   lstatSync,
   mkdtempSync,
+  openSync,
   readFileSync,
+  readSync,
   realpathSync,
   rmSync,
 } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { join, resolve } from 'node:path';
+import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { stripVTControlCharacters } from 'node:util';
 import { minimatch } from 'minimatch';
 import { z } from 'zod';
 import strykerConfig from '@/stryker.config.mjs';
@@ -100,6 +105,13 @@ const ARGV_OFFSET = 2;
 const INDEX_NOT_FOUND = -1;
 const STRYKER_CONFIG = fileURLToPath(new URL('stryker-changed.config.mjs', import.meta.url));
 const PLAN_FILE = 'mutation-plan.json';
+const OUTPUT_FILE = 'stryker-output.log';
+const OUTPUT_TAIL_BYTES = 8192;
+const OUTPUT_TAIL_LINES = 40;
+const OUTPUT_LINE_BREAK = /\r\n|[\n\r]/;
+const UNVERIFIED_SCORE = /\d+(?:\.\d+)?\s?%|Final mutation score|\b\d+\.\d{2}\b/g;
+const WITHHELD = '[withheld]';
+const TEMP_PLACEHOLDER = '<tmp>';
 const HTML_REPORT_FILE = 'mutation-report.html';
 const HTML_REPORTER = new URL(
   'dist/src/reporters/html-reporter.js',
@@ -488,7 +500,35 @@ async function readCompletedReport(directory: string, selected: string[]): Promi
   return { files: Object.fromEntries(files) } as ChangedReport;
 }
 
+function outputTail(directory: string): string[] {
+  const path = join(directory, OUTPUT_FILE);
+  if (!existsSync(path)) return [];
+  const descriptor = openSync(path, 'r');
+  try {
+    const { size } = fstatSync(descriptor);
+    const tail = Buffer.alloc(Math.min(size, OUTPUT_TAIL_BYTES));
+    readSync(descriptor, tail, 0, tail.length, size - tail.length);
+    return stripVTControlCharacters(tail.toString('utf8'))
+      .split(OUTPUT_LINE_BREAK)
+      .filter((line) => line.trim() !== '')
+      .slice(-OUTPUT_TAIL_LINES)
+      .map((line) => `  | ${line}`);
+  } finally {
+    closeSync(descriptor);
+  }
+}
+
+function printOutput(tail: readonly string[], err: (message: string) => void): void {
+  if (tail.length === 0) return;
+  err(["[check-mutation-changed] last lines of Stryker's output:", ...tail].join('\n'));
+}
+
+function withholdUnverified(line: string, directory: string): string {
+  return line.replaceAll(dirname(directory), TEMP_PLACEHOLDER).replace(UNVERIFIED_SCORE, WITHHELD);
+}
+
 async function runStryker(files: string[], directory: string): Promise<ChangedAssessment> {
+  const output = openSync(join(directory, OUTPUT_FILE), 'w');
   const sandbox = mkdtempSync(join(process.cwd(), SANDBOX_PREFIX));
   const env: NodeJS.ProcessEnv = {
     ...process.env,
@@ -501,10 +541,11 @@ async function runStryker(files: string[], directory: string): Promise<ChangedAs
   let child: ReturnType<typeof spawnSync>;
   try {
     child = spawnSync('pnpm', ['exec', 'stryker', 'run', STRYKER_CONFIG, '--force'], {
-      stdio: 'ignore',
+      stdio: ['ignore', output, output],
       env,
     });
   } finally {
+    closeSync(output);
     rmSync(sandbox, { recursive: true, force: true });
   }
   const { status, signal, error } = child;
@@ -630,20 +671,30 @@ export async function main(
     directory = mkdtempSync(join(realpathSync(tmpdir()), 'stryker-changed-'));
     verdict = await runStryker(selection.files, directory);
   } catch (error) {
-    if (directory) rmSync(directory, { recursive: true, force: true });
+    let tail: string[] = [];
+    if (directory) {
+      const run = directory;
+      tail = outputTail(run).map((line) => withholdUnverified(line, run));
+      rmSync(run, { recursive: true, force: true });
+    }
     const reason =
       error instanceof UnverifiedRunError ? error.message : 'Could not use the run directory';
     const note = `Mutation run could not be verified: ${reason}`;
     writeSummary(summaryMarkdown(selection, null, note));
     err(`[check-mutation-changed] INFRA: ${note}`);
+    printOutput(tail, err);
     return EXIT_INFRA;
   }
+  const tail = outputTail(directory);
+  rmSync(join(directory, OUTPUT_FILE), { force: true });
   rmSync(join(directory, PLAN_FILE), { force: true });
   if (process.env.GITHUB_OUTPUT)
     appendFileSync(process.env.GITHUB_OUTPUT, `report-directory=${directory}\n`);
   log(`[check-mutation-changed] reports: ${directory}`);
   writeSummary(summaryMarkdown(selection, verdict, verdict.reason));
-  return reportVerdict(verdict, { log, err });
+  const code = reportVerdict(verdict, { log, err });
+  if (code !== EXIT_OK) printOutput(tail, err);
+  return code;
 }
 
 if (isMain(import.meta.url)) process.exit(await main(process.argv.slice(ARGV_OFFSET)));
