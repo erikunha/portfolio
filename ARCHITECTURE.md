@@ -345,6 +345,7 @@ x-site-locale: en | pt            # page language; picks the language of refusal
 → 400 { "error": "..." }   # missing question, invalid body, injection guard
 → 403 { "error": "..." }   # Sec-Fetch-Site or Origin says cross-site
 → 413 { "ok": false, ... } # body over 8 KiB
+→ 415 { "error": "..." }   # body is not application/json
 → 429 { "error": "..." }   # per-IP sliding window (with Retry-After) or identical question
 → 500 { "error": "..." }   # the model call could not start; the reservation is refunded
 → 503 { "error": "..." }   # kill switch, budget store down, or budget exhausted (month or day)
@@ -503,11 +504,11 @@ Vercel Speed Insights collects real-user Core Web Vitals when `VERCEL=1`. No ale
 
 - `lib/log/log.ts` wraps `pino` (pretty in dev, JSON in prod). Correlation ids (`requestId`) are passed explicitly per call.
 - `instrumentation.ts` exports `onRequestError`: each server render, route or action error is logged once as `request.error` with the digest, error name, path without the query, method and route. Headers, query string and error message are never logged.
-- Every request through `defineHandler` (`/api/contact`, `/api/log`, `/api/log/forget`) or `withRateLimit` (`/api/mcp`, `/api/csp-report`) logs one `api request` line when its response is decided (`withRequestEvent`, `lib/server/route.ts`): `route`, `status`, `durationMs`, `outcome`, `requestId`, `rateLimited`.
+- Every request through `defineHandler` (`/api/contact`, `/api/log`, `/api/log/forget`, `/api/vitals`) or `withRateLimit` (`/api/mcp`, `/api/csp-report`) logs one `api request` line when its response is decided (`withRequestEvent`, `lib/server/route.ts`): `route`, `status`, `durationMs`, `outcome`, `requestId`, `rateLimited`.
   The line carries no IP, hash, body or query string.
 - Every answer that reaches the model logs one `ask completed` line (`features/ask/server/stream-settlement.ts`) with the request id, token counts, cache hit rate, status, truncation flag, prompt version, `ttftMs`, `durationMs` and `finishReason`.
   Both timings come from a monotonic clock started at the model call: `ttftMs` ends at the first text (`null` when none arrived) and `durationMs` at the end of the stream, so it differs from the request duration in the stored interaction.
-  `finishReason` is the AI SDK's, and `null` when the run never read it: a provider failure, a guard abort, a stall or a client that left.
+  `finishReason` is the AI SDK's, and `null` when the run never read it: a provider failure, a guard abort, a stall, the request deadline or a client that left.
 - Langfuse tracing registers only when `LANGFUSE_ENABLED` is exactly `true` (`lib/telemetry/langfuse.ts`). The `/api/ask` call records usage and timing, never the question or the answer.
 
 ### Client error capture
@@ -585,7 +586,7 @@ WCAG 2.2 AA at minimum. axe-core runs in CI and fails the build on any new viola
 
 - `main` is production. Work lands through a PR from `<type>/<description>` with a Vercel preview, squash-merged. There is no `dev` branch. Commits follow Conventional Commits (commitlint, scope required).
 - pre-commit: Biome on staged files and the staged Gitleaks scan. commit-msg: commitlint. pre-push: blocks direct pushes to `main`, requires a `<type>/<description>` branch name and runs `pnpm verify:push`.
-- `pnpm verify` (alias `pnpm ci:local`, `scripts/ci/verify.ts`) runs the steps of CI's `quality-fast` job in parallel (cap 4, `--concurrency <n>`): Biome, TypeScript strict, content validation, the static gates, then unit tests with coverage thresholds. One table prints.
+- `pnpm verify` (alias `pnpm ci:local`, `scripts/ci/verify.ts`) runs the steps of CI's `quality-fast` job in parallel (cap 4, `--concurrency <n>`): Biome, TypeScript strict, content validation, the static gates (the dead-code gate runs only in `ci:full` and CI), then unit tests with coverage thresholds. One table prints.
 - `pnpm ci:full` runs every check CI runs, one stage at a time (`scripts/ci/ci-full.ts`), and ends with a table of passed, failed and not-run stages. A check it cannot reproduce is listed as not-run. [development-lifecycle](docs/handbook/development-lifecycle.md#open-the-pr) lists the exit codes.
 - `pnpm run doctor` checks a contributor's machine and changes nothing.
 - `DECISIONS.md` (at most 60 KB) is generated from `docs/decisions/YYYY-MM.md` and `docs/adr/`; `pnpm decisions:index` rewrites it and `pnpm check:decisions-index` fails on a missing entry, a stale anchor, an ADR link to no entry or a stale index.
@@ -608,7 +609,7 @@ The workflow runs on PRs, pushes to `main` and manual dispatch. It is not one se
   Each leg runs as two parts that share no URL. The parts hold separate concurrency groups and post LHCI statuses under one context per URL.
   `__tests__/ci/performance-legs.test.ts` holds that topology.
 - Part 1 of `performance-mobile` runs axe-core and the lab INP guard after mobile LHCI.
-  `e2e-functional` runs the eight Playwright projects (chromium and webkit, desktop and mobile, each with a components project); the webkit projects and chromium-mobile select tests by the `@cross-browser` tag.
+  `e2e-functional` runs the eight Playwright projects (chromium and webkit, desktop and mobile, each with a components project); the webkit projects and chromium-mobile select tests by the `@cross-browser` tag, and chromium-mobile also by `@mobile-visual`.
   The e2e jobs run in the `mcr.microsoft.com/playwright` image the lockfile pins (`__tests__/meta/ci-browser-install.test.ts`).
 - `ai-eval.yml` holds one job, `AI Eval`, a required status check with no job-level `if`, so it reports on every pull request.
   It succeeds with a logged reason for a fork, a PR without the `ai-eval` label, and a diff that does not touch the LLM path (`scripts/ci/detect-changes.ts`).
@@ -633,6 +634,7 @@ Every other workflow is separate from `ci.yml` and outside `ci-gate`:
 | `mutation.yml`                  | weekly, manual, pull requests with changes outside Markdown and `docs/` | Stryker scores changed sources on pull requests and manual `changed` runs. Weekly and manual `full` runs mutate the configured `app/api` and `lib` sources in 16 shards and judge the merged score. Both use `thresholds.break` from `stryker.config.mjs`. |
 | `ai-eval.yml`                   | pull request                                         | The `AI Eval` required check                                                                                   |
 | `ask-eval.yml`                  | weekly                                               | `pnpm ask:eval` with publishing on, from `main` only, so the Measured block cannot go stale                     |
+| `measured-refresh.yml`          | manual                                               | Refreshes the Measured data: PSI, ask eval or both                                                             |
 | `rollback-rehearsal.yml`        | weekly                                               | Rehearses the slow rollback path locally                                                                       |
 | `tool-pins.yml`                 | weekly                                               | Fails when the gitleaks or semgrep pin trails upstream                                                          |
 | `lockfile-resolution-probe.yml` | weekly                                               | Resolves every dependency range without the lockfile                                                            |
@@ -671,7 +673,7 @@ Hosting, provider plan limits and billing alerts are configured outside this rep
 - `next.config.ts` sets every security header statically. There is no per-request function in front of the app. [docs/05](docs/05-api-and-integrations.md#security-surface) lists the headers and the report-only probe.
 - `script-src` keeps `'unsafe-inline'`, because the CSP is static and `/` is prerendered. `docs/adr/0016-content-security-policy.md` holds the reasons and revisit triggers.
   Inline script elements and style attributes stay allowed. The report-only probe tests `script-src-attr 'none'` and `style-src-elem 'self'` for a later phase.
-- `/api/ask` and the `defineHandler` routes refuse a `Sec-Fetch-Site` that is neither `same-origin` nor `none` with 403, before any Redis call (`lib/server/fetch-metadata.ts`). Without that header they compare the `Origin` host with `Host`. Except for the two beacon sinks, they answer 415 to a body that is not JSON.
+- `/api/ask` and the `defineHandler` routes refuse a `Sec-Fetch-Site` that is neither `same-origin` nor `none` with 403, before any Redis call (`lib/server/fetch-metadata.ts`). Without that header they compare the `Origin` host with `Host`, and they answer 415 to a body that is not JSON. The two beacon sinks (`/api/log`, `/api/vitals`) do neither.
 - Cron routes authorise through `requireCron(req)` (`lib/server/cron-auth.ts`), which compares the `CRON_SECRET` bearer in constant time and refuses a secret shorter than 16 characters.
 - Fonts are self-hosted. `AI_GATEWAY_API_KEY` stays in Vercel env vars, never client-side.
 - IP hashing and its salt are described in [docs/05](docs/05-api-and-integrations.md#security-surface).

@@ -32,14 +32,13 @@ Levers:
   Only `AppShell` chrome + named islands hydrate.
   `next.config.ts` turns on `cacheComponents`, and the routes that must stay fully static (`/`, `/pt`, `/cv`, `/summary`, `/links`, `/links/en`, `/pt/cv`, `/pt/summary` and the design-system layout) export `ensureStatic = 'navigation'`, so a read of `connection()`, `cookies()`, `headers()` or uncached data fails the build; `__tests__/meta/ensure-static-routes.test.ts` holds the list.
 - **Page links prerender on hover.** A `Speculation-Rules` header from `next.config.ts` points at `public/speculation-rules.json`: `prerender` at `moderate` eagerness for same-origin page links, never `/api/*`, files, query links, `nofollow`, `_blank` or `download`.
-  Measured with prefetch, on a local build with Slow 4G and 4x CPU the home to `/cv` navigation TTFB fell from 156 ms to 2 ms and LCP from 976 ms to 828 ms (median of 3, `docs/decisions/2026-11.md`, 2026-11-24).
-  Prerender replaced prefetch on 2026-12-04; analytics, the hero boot, the typers and the footer clocks wait for `prerenderingchange` (`docs/decisions/2026-12.md`, 2026-12-04).
+  Analytics, the hero boot, the typers and the footer clocks wait for `prerenderingchange`.
 - **Hero outside Suspense.** The LCP element is in the prerendered shell, never gated on a dynamic boundary.
 - **Motion state before paint.** An inline script rendered by `RootShell` (`lib/motion/motion-bootstrap.ts`) sets `body[data-motion]` from `localStorage['erik.motion']`; the operating system preference is not read.
 - **Deferred modules.** The below-the-fold sections counted by `DEFERRED_SECTION_COUNT` use `content-visibility` through `Module`, with a reserved estimated height.
 - **Lazy islands.** The shell and contact form are `React.lazy` islands rendered on the server, so the chunk only hydrates markup already in the HTML. `pnpm gates:flight-payload` caps the props they carry.
 - **MatrixRain** caps at 22fps, starts on idle and draws in a worker through `OffscreenCanvas` where the browser supports it.
-  The frame governor (`lib/motion/frame-governor.ts`) lowers the CRT effects on a device that cannot draw them (`html[data-crt-level]`).
+  The frame governor (`features/motion/ui/CRTOverlay/frame-governor.ts`) lowers the CRT effects on a device that cannot draw them (`html[data-crt-level]`).
   Typing loops pause while the tab or hero is hidden.
 
 ## Layout techniques that support CLS
@@ -95,7 +94,7 @@ Responsibilities and retry code belong to the About section; the label validatio
 Responsibilities keeps its wrapping rows and allows horizontal scrolling if content still overflows.
 The interactive shell's scrollable log already has its own tab stop and accessible name.
 The footer's scrollable connection table contains keyboard-focusable links.
-The list above is checked against `SCROLL_REGION_LABELS` by `__tests__/scroll-regions.test.tsx`, so a region the code drops cannot stay in this doc and a new one cannot go undocumented.
+The list above is checked against `SCROLL_REGION_LABELS` by `features/home/about/ui/About/About.scroll-regions.test.tsx`, so a region the code drops cannot stay in this doc and a new one cannot go undocumented.
 
 ## Verification scope
 

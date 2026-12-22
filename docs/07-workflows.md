@@ -57,10 +57,10 @@ check (Biome, warnings fail), validate-content, check:client-naming,
 check:shell-dom-writes, check:css-ownership, check:dep-pinning, check:dependency-vetting,
 check:harness-size, check:component-docs, check:section-order, check:doc-drift,
 check:decisions-index, check:no-dashes, check:detect-changes-paths, check:test-integrity,
-lint:contrast, lint:css-tokens
+lint:contrast, lint:css-tokens, check:ratchet, check:comments
 ```
 
-Two `quality-fast` steps stay CI-only: the branch-name lint (the pre-push hook enforces it) and the commit-message lint (the commit-msg hook).
+Three `quality-fast` steps are not in the chain: the branch-name lint (the pre-push hook enforces it), the commit-message lint (the commit-msg hook) and `check:dead-code` (a `ci:full` stage).
 
 ### The pre-push run
 
@@ -100,7 +100,7 @@ Stages, in order:
 
 1. `ci:local`: the verify steps (Biome, types, content, gates, unit tests with coverage).
 2. commitlint over `base..HEAD`, the gitleaks fixture self-test, gitleaks over the full history.
-3. Audit, the lockfile publish-trust check, tool pins, the mutation canary, and the Semgrep self-test, false-positive baseline and findings baseline on the pinned version.
+3. Audit, the lockfile publish-trust check, tool pins, dead code, the mutation canary, and the Semgrep self-test, false-positive baseline and findings baseline on the pinned version.
 4. Build, `bundle-check`, `route-js-check`, `gates:critical-bytes`, `gates:flight-payload`.
 5. a11y.
 6. Functional e2e, one project at a time, two workers.
@@ -194,7 +194,7 @@ Every key named in a `.env*.local` file (names only) is blanked, so the app cann
   | `chromium-mobile` | iPhone SE profile on Chromium | tests tagged `@cross-browser`, plus the `@mobile-visual` tests of `tests/visual/visual.spec.ts` |
   | `webkit-desktop` | Desktop Safari, 1280x720 | tests tagged `@cross-browser` |
   | `webkit-mobile` | iPhone 14 | tests tagged `@cross-browser` |
-  | `chromium-components`, `chromium-mobile-components`, `webkit-desktop-components`, `webkit-mobile-components` | the same four devices | co-located `*.e2e.ts` specs under `components/`, `design-system/components/` and `app/` (these projects set `testDir: '.'`) |
+  | `chromium-components`, `chromium-mobile-components`, `webkit-desktop-components`, `webkit-mobile-components` | the same four devices | co-located `*.e2e.ts` specs under `components/`, `design-system/components/`, `features/` and `app/` (these projects set `testDir: '.'`) |
 
   The `e2e-functional` job runs `tests/e2e/` for the four page projects and the whole project for the four `-components` projects.
   The three page projects other than desktop Chromium select tests with a Playwright `grep` on the tag, never by spec file name.
@@ -272,7 +272,7 @@ Each job is described below. Every always-run job and every job the run requires
 
 | Job | Runs when | What it does |
 | --- | --- | --- |
-| `quality-fast` | always | branch-name lint, commit-message lint (PR), `biome ci --error-on-warnings`, `validate-content`, client-naming, shell-dom-writes, css-ownership, dependency-pinning, dependency-vetting, harness-size, component-docs, doc-drift, decisions-index, no-dashes, section-order, detect-changes-paths, test-integrity, contrast, CSS-token gates |
+| `quality-fast` | always | branch-name lint, commit-message lint (PR), `biome ci --error-on-warnings`, `validate-content`, client-naming, shell-dom-writes, css-ownership, dependency-pinning, dependency-vetting, harness-size, component-docs, doc-drift, decisions-index, no-dashes, section-order, detect-changes-paths, test-integrity, dead-code, contrast, CSS-token, ratchet and comment gates |
 | `typecheck` | always | `pnpm typecheck` with a cached `tsconfig.tsbuildinfo` |
 | `unit` | always, three shards named `unit (1)` to `unit (3)` | `pnpm audit --audit-level=moderate` (always on a push, only when `pnpm-lock.yaml` changed on a PR), `pnpm check:lockfile-trust` under the same condition (publish trust of each new lockfile entry against the PR base or the previous push, read from the npm registry), the Stryker kill canary (always on a push; on a PR only when the mutation runner files, the canary target `features/links/model/relative-time.ts`, its test or the Vitest global setup changed; it passes only when an assertion Killed a mutant of the target, so a Timeout or a kill in another file fails it, and a missing or corrupted report is an infra failure), then `pnpm test:coverage` for one third of the test files (`UNIT_SHARD` is `<matrix shard>/<job total>`; the audit, the publish-trust check and the canary run on shard 1 only) and a blob artifact of that third |
 | `test` | always | the required status check name: succeeds only when every `unit` shard and `unit-coverage` succeeded; runs no repository code |

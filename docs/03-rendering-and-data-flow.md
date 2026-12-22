@@ -172,6 +172,7 @@ sequenceDiagram
     R->>R: isForeignRequest: Sec-Fetch-Site not same-origin or none, or a foreign Origin (403)
     R->>R: clientRateLimitKey(req)  (salted hash of the IP bucket)
     R->>RL: getAskLimit().limit(ipHash)  (8/h, per-instance fallback on outage, 429 + Retry-After)
+    R->>R: content type must be application/json (415)
     R->>R: readBoundedBody (8 KiB, 413 payload_too_large)
     R->>R: parse + validate (question and locale - trim, model sees <=500 chars)
     R->>R: isInjectionAttempt reject (400)
@@ -207,7 +208,7 @@ sequenceDiagram
         R->>G: Layer-1 egress scan (leak markers / 4000-char runaway)
         alt leak/runaway
             G-->>R: abort -> append STREAM_ERR_SENTINEL
-        else provider failure (onError) or finishReason interrupted
+        else provider failure, interrupted finish or 30s deadline
             R-->>U: append STREAM_ERR_SENTINEL with the interrupted message
         else finishReason content-filter (model refusal)
             R-->>U: append STREAM_ERR_SENTINEL with REFUSAL_PREFIX and the refused message
@@ -248,7 +249,7 @@ The rate limiters and dedup fail open, except the contact and ask limiters: when
 
 The sequence runs in three parts, with the same participants throughout.
 
-First the intake: the cross-site check, the rate limit, the bounded body, the schema and the honeypot - all before any work is done:
+First the intake: the cross-site check, the rate limit, the content type, the bounded body, the schema and the honeypot - all before any work is done:
 
 ```mermaid
 sequenceDiagram
@@ -259,6 +260,7 @@ sequenceDiagram
     H->>H: isForeignRequest (403 forbidden_origin)
     H->>H: clientRateLimitKey(req)  (503 if the salt is unreadable)
     H->>H: getContactLimit().limit(ipHash)  (3/10m, BEFORE the body is read, per-instance fallback on outage)
+    H->>H: content type must be application/json (415)
     H->>H: readBoundedBody (16 KiB, 413 payload_too_large)
     H->>H: JSON.parse (400 invalid_json)
     H->>H: ContactSchema.safeParse (400 validation_failed)

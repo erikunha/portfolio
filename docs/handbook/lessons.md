@@ -39,8 +39,8 @@ The prompt for a manual or agent review that applies these rules to a diff is `d
     `[<short-sha>](https://github.com/<owner>/<repo>/pull/<n>/commits/<full-sha>)`.
 13. When a file's role changes, update every doc that describes it in the same change.
     Check: grep the docs for the file path.
-14. No em or en dash in anything a person reads, including prompts, YAML comments, test names
-    and docs. Use a comma, colon, period or parentheses. Check: `pnpm check:no-dashes`.
+14. Retired: enforced by `pnpm check:no-dashes`, which fails an em or en dash in any tracked text
+    file.
 15. Any error you meet, in the code or in the tooling, is yours to investigate: reproduce it,
     find the cause, fix the cause, add the test and report the cause in one line. Outside your
     scope means you say so with the evidence.

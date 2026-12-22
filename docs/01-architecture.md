@@ -58,7 +58,7 @@ flowchart LR
     sections -.->|hosts| islands["client islands"]
 ```
 
-- Most sections render inside the `responsive/Module` RSC wrapper.
+- Most sections render inside the `components/Module` RSC wrapper.
 - The main client islands are `InteractiveShell`, `ContactForm`, `ContactTimezone` and the `DawMixer*` controls, beside the shell chrome, the hero animations, `GlobalMotion` and the footer counters (the full list is in `ARCHITECTURE.md` section 3).
 - Motion state lives on the DOM; the animated islands read it through `lib/motion/motion.ts`.
 - `InteractiveShell` and `GlobalMotion` read the breakpoint through `useBreakpoint`, a `matchMedia` subscription with no context.
@@ -106,7 +106,7 @@ flowchart LR
     digest --> mail
 ```
 
-The main dependency direction is `app → components → {content, design-system}` and `app/api → lib`.
+The main dependency direction is `app → {features, components} → {content, design-system}` and `app/api → lib`.
 
 The contact flow, its retry and its failure modes are in `ARCHITECTURE.md` section 7.
 

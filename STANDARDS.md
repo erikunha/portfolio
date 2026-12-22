@@ -9,15 +9,15 @@
 **Rule.** React Server Components are the default.
 Every section renders on the server, statically generated at build time, and ships zero JavaScript unless it needs the client.
 Client islands are the exception (the list is in `ARCHITECTURE.md` section 3).
-Every `'use client'` file under `app/`, `components/` and `lib/` is named `*.client.ts(x)` or lives under a `client/` directory, except Next's `error.tsx` route files and `app/global-error.tsx`.
+Every `'use client'` file under `app/`, `components/`, `features/`, `lib/` and `design-system/` is named `*.client.ts(x)` or lives under a `client/` directory, except Next's `error.tsx` route files and `app/global-error.tsx`.
 The home is prerendered whole: no section reads the request, and the ask and PageSpeed reads are `use cache` components.
 The interactive shell's streaming answer renders through React: no out-of-tree DOM nodes, no `document.createElement` plus `appendChild` into a React-owned feed, no per-chunk `textContent` mutation inside an `aria-live` region React controls.
 
-**Import direction.** `lib` imports neither `app` nor `components`. `lib/rate-limit/rate-limit.ts` imports nothing from `features/ask` or `evals`. `content` imports only `content` and `zod`. `design-system` imports only `@/lib/class-names/cn`, `@/lib/class-names/join-class-names` and itself. Test files are excluded.
+**Import direction.** `lib`, `evals` and the `server`, `model` and `wire` folders under `features/` import neither `app` nor `components`. `lib/rate-limit/rate-limit.ts` imports nothing from `features/ask` or `evals`. `content` imports only `content` and `zod`. `design-system` imports only `@/lib/class-names/cn`, `@/lib/class-names/join-class-names` and itself. Test files are excluded.
 
 **How it is held.**
 
-- `pnpm check:client-naming` (`scripts/gates/check-client-naming.ts`) fails a misnamed `'use client'` file in `app`, `components` and `lib`. It runs in `quality-fast` and `pre-push`.
+- `pnpm check:client-naming` (`scripts/gates/check-client-naming.ts`) fails a misnamed `'use client'` file in `app`, `components`, `features`, `lib` and `design-system`. It runs in `quality-fast` and `pre-push`.
 - The hero boot loop mutates `textContent` through refs, never per-keystroke state (`features/home/hero/ui/HeroBootAnimation/HeroBootAnimation.test.tsx`).
 - `pnpm check:shell-dom-writes` fails a non-test file under `features/ask/ui/InteractiveShell/` that creates, appends or inserts DOM, or assigns `textContent` or `innerHTML`. The placeholder typewriter (`AnimatedPlaceholder.client.tsx`) is exempt.
   `InteractiveShell.stream-once.test.tsx` asserts each streamed frame appears exactly once, and `InteractiveShell.render-count.test.tsx` holds one render per keystroke.
@@ -117,7 +117,7 @@ The lockfile is the source of truth; CI installs with `--frozen-lockfile`.
 - `scripts/__tests__/next-polyfill-patch.test.ts` fails when the patch key no longer matches the installed Next.
 - `pnpm-workspace.yaml` sets `minimumReleaseAge` (seven days), `trustPolicy: no-downgrade` and `strictDepBuilds`. pnpm checks publish trust while it resolves a version (`pnpm add`, `pnpm up`), not on a frozen install, so `pnpm check:lockfile-trust [--base <ref>] [--all]` applies the same rule to the lockfile. It reads the public npm registry, so it needs network. It checks each `name@version` that is new, or resolves differently, against the merge base with `origin/main` (every one with `--all`) and exits 1 on a downgrade, 3 when it could not check. The `unit` job runs it on pushes and lockfile changes. A trust exemption names one exact version and has a decision entry. The weekly `lockfile-resolution-probe.yml` opens an issue while a range cannot resolve inside that window.
 - `pnpm check:dependency-vetting` requires an entry with a purpose and license in `dependency-vetting.json` for every direct dependency, fails on a license that differs from the record, and rejects an install script on a package in neither `pnpm.onlyBuiltDependencies` nor `pnpm.ignoredBuiltDependencies`.
-- The `test` job runs `pnpm audit --audit-level=moderate` on pushes and lockfile changes. `dependency-review` blocks high-severity advisories and GPL or AGPL licenses.
+- The `unit` job runs `pnpm audit --audit-level=moderate` on pushes and lockfile changes. `dependency-review` blocks high-severity advisories and GPL or AGPL licenses.
 
 ---
 

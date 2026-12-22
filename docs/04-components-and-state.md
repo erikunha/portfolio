@@ -4,7 +4,7 @@
 
 ## Component taxonomy
 
-Seven directories, seven roles. The directory tells you the layer:
+The directory tells you the layer:
 
 | Directory                     | Role                            | Ships JS?                                 | Example                                                            |
 | ----------------------------- | ------------------------------- | ----------------------------------------- | ------------------------------------------------------------------ |
@@ -17,18 +17,17 @@ Seven directories, seven roles. The directory tells you the layer:
 | `features/reading/ui/**`       | The `/cv` and `/summary` reading views, one folder per component | No                                | `ReadingShell`, `CvPage`, `SummaryPage`, `ReadingSection`          |
 | `features/errors/ui/ErrorPages/**` | Route error, global error and not-found pages | Mixed (`*.client.tsx` for error boundaries) | `NotFoundPage`, `MissingRoute`, `RouteErrorPage`, `GlobalErrorPage` |
 
-Loose components in `components/` serve more than one layer:
+`app/_composition/**` composes the pages from the features (`RootShell`, the shared body of both root layouts, `SiteShell`, `SiteHome`).
 
-- `RootShell` (the shared body of both root layouts), `SiteShell`, `SiteHome`, `AppShell`, `PageMain` and `ErrorBoundary`.
-- `NoscriptBar`, `LocaleSwitch`, `BrandLink`, `BreakAfter`, `CommandText`, `KeepTail`, `HeroStats`, `StatusDot`, `Icons`, `OptimizedImage`, `CompanyLink` and `ExternalLink`.
+The folders in `components/` serve more than one feature: `BrandLink`, `BreakAfter`, `CompanyLink`, `ErrorBoundary`, `ExternalLink`, `Icons`, `KeepTail`, `LazyIsland`, `Module`, `NoscriptBar`, `OptimizedImage`, `PageMain`, `StatusDot` and `TerminalChromeBar`.
 
 `scripts/gates/check-client-naming.ts` accepts `*.client.tsx`/`*.client.ts`, files inside a `/client/` directory, and App Router error convention files.
 Inspect the client directive and imports when tracing a boundary.
 Components commonly use a `Foo/` directory and `index.ts` barrel.
 Vitest tests use `*.test.tsx`; component Playwright specs use `*.e2e.ts`.
-`*Lazy` files are code-split wrappers: `ContactFormLazy`, `InteractiveShellLazy` and `ContactTimezoneLazy` use `React.lazy` through `LazyIsland`, and `MatrixRainLazy` in `responsive/MatrixRain/` uses `next/dynamic` with `ssr: false` (consumed by `GlobalMotion` from the root layout).
+`*Lazy` files are code-split wrappers: `ContactFormLazy`, `InteractiveShellLazy` and `ContactTimezoneLazy` use `React.lazy` through `LazyIsland`, and `MatrixRainLazy` in `features/motion/ui/MatrixRain/` uses `next/dynamic` with `ssr: false` (consumed by `GlobalMotion` from the root layout).
 
-The naming gate scans `app`, `components` and `lib`; `/client/` is an explicit directory-based exception.
+The naming gate scans `app`, `components`, `features`, `lib` and `design-system`; `/client/` is an explicit directory-based exception.
 
 ### Page frames
 

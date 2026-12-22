@@ -61,11 +61,11 @@ portfolio/
 │   ├── _composition/     composition root: SiteShell, SiteHome, SiteNotFound, RootShell, route error pages, sections that join features
 │   ├── _lib/             shared page-metadata builders (canonical, alternates, Open Graph)
 │   ├── api/              route handlers (ask, contact, healthz, status, psi-refresh, mcp, ...)
-│   └── css/              Tailwind v4 entry + @theme tokens + base/crt/animations/print/forced-colors + shared components-*.css layers
+│   └── css/              Tailwind v4 entry + @theme tokens + base/animations/print/forced-colors + shared components-*.css layers
 ├── components/           shared UI kernel: LazyIsland · ErrorBoundary · Module · TerminalChromeBar · OptimizedImage · links and small text helpers
 ├── features/             one folder per feature (ask, chrome, contact, errors, home, links, measured, motion, reading), each split into ui/ · server/ · model/ · wire/
 ├── design-system/        reusable primitives (Badge, Button, CmdLine, Field, ...)
-├── content/              typed content modules (English and pt-BR) + central Zod schema registry + eval corpus
+├── content/              typed content modules (English and pt-BR) + central Zod schema registry
 ├── lib/                  shared server and client kernel: env, server/ (defineHandler, body limits, cron auth), rate-limit, errors, format, telemetry, integrations
 ├── evals/                product evals (ask/: runner, judge, calibration, corpus)
 ├── next.config.ts        cacheComponents, static security headers, MDX pipeline
@@ -75,7 +75,7 @@ portfolio/
 ├── .agents/             project skills the CI review applies
 ├── .claude/             agent configuration the CI review reads: path-scoped rules, the read-only review agent, permissions baseline
 ├── .husky/              pre-commit, commit-msg and pre-push hooks
-├── .github/workflows/   ci.yml plus CodeQL, mutation, post-deploy smoke, ask-eval, rollback-rehearsal, tool-pins, lockfile-resolution-probe, high-risk-label, claude and claude-review
+├── .github/workflows/   ci.yml plus CodeQL, mutation, post-deploy smoke, ai-eval, ask-eval, measured-refresh, rollback-rehearsal, tool-pins, lockfile-resolution-probe, high-risk-label, claude and claude-review
 └── ARCHITECTURE.md · STANDARDS.md · DECISIONS.md · AGENTS.md · REVIEW.md   (canonical root docs)
 ```
 

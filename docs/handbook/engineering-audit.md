@@ -25,7 +25,7 @@ No project hook requires a plan-review PASS or a completed local review. `AGENTS
 
 ### A3: Client naming has explicit exceptions
 
-`scripts/gates/check-client-naming.ts` scans `app`, `components` and `lib`. It accepts `*.client.tsx`, `*.client.ts`, files under a `client` directory and Next error boundaries. It does not scan `design-system`, where `Field.tsx` has a client directive.
+`scripts/gates/check-client-naming.ts` scans `app`, `components`, `features`, `lib` and `design-system`. It accepts `*.client.tsx`, `*.client.ts`, files under a `client` directory and Next error boundaries.
 
 ### A4: Browser checks depend on path classification
 

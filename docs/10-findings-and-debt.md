@@ -49,7 +49,7 @@ The limit, stated exactly: inline `<script>` elements, inline event-handler attr
 `'unsafe-inline'` has to stay on `script-src` because Next 16.5 emits unhashed inline flight scripts, and a nonce or hash in `script-src` makes browsers ignore `'unsafe-inline'` and block every one of them.
 The site itself has no inline handler attribute and no app-owned `<style>` element.
 It has about 45 `style=` attributes with computed values, the `next/image` `color: transparent` and the `rehype-pretty-code` token colours.
-The report-only probe tests `script-src-attr 'none'`, `style-src-elem 'self'` and `style-src-attr 'unsafe-inline'` (phase 1, 2026-12-13).
+The report-only probe tests `script-src-attr 'none'`, `style-src-elem 'self'` and `style-src-attr 'unsafe-inline'`.
 Phase 2 enforces the first two once a production window of reports shows none from the site's own pages; it closes injected handler attributes and injected `<style>` elements, and still allows an injected `<script>` element and an injected `style=` attribute.
 
 ## PSI health depends on a daily refresh
