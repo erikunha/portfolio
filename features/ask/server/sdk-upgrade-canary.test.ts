@@ -117,7 +117,7 @@ describe('AI SDK upgrade canaries, through the real streamText', () => {
     expect(await redis.get(BUDGET_KEY), DECISION).toBe(RESERVED);
   });
 
-  it('ends the visitor stream with the cut text and no interrupted marker when the request deadline puts an abort part in the stream', async () => {
+  it('ends the visitor stream with the cut text and the interrupted copy when the request deadline puts an abort part in the stream', async () => {
     vi.useFakeTimers({
       toFake: ['setTimeout', 'clearTimeout', 'setInterval', 'clearInterval'],
     });
@@ -128,6 +128,17 @@ describe('AI SDK upgrade canaries, through the real streamText', () => {
     const body = new Response(stream.readable).text();
     await vi.advanceTimersByTimeAsync(PAST_THE_WHOLE_ANSWER_MS);
 
-    expect(await body, DECISION).toBe('one two three four ');
+    expect(await body, DECISION).toBe(
+      `one two three four ${STREAM_ERR_SENTINEL}${askErrors.en.interrupted}`,
+    );
+    const settled = stream.settle();
+    await vi.advanceTimersByTimeAsync(PAST_THE_WHOLE_ANSWER_MS);
+    await settled;
+    const day = new Date().toISOString().slice(0, 10);
+    expect(await redis.get(`ask:log:${day}:req-abort`), DECISION).toMatchObject({
+      status: 'errored',
+      reason: 'interrupted',
+      answer: 'one two three four ',
+    });
   });
 });

@@ -1,6 +1,10 @@
 import { type FinishReason, streamText } from 'ai';
 import { SITE_LOCALE, type SiteLocale } from '@/content/site-locale';
-import { classifyFinish, type FinishOutcome } from '@/features/ask/server/classify-finish';
+import {
+  classifyFinish,
+  FINISH_REASON_INTERRUPTED,
+  type FinishOutcome,
+} from '@/features/ask/server/classify-finish';
 import type { AskInteractionStatus } from '@/features/ask/server/interaction-log';
 import { ASK_MODEL } from '@/features/ask/server/model';
 import { createStreamGuard, type GuardVerdict } from '@/features/ask/server/output-guard';
@@ -63,6 +67,7 @@ type AnswerRead = {
   iterator: AsyncIterator<string>;
   clientGoneSignal: Promise<typeof CLIENT_GONE>;
   finishReason: () => PromiseLike<FinishReason>;
+  deadline: AbortSignal;
 };
 
 export async function withinDeadline<T>(p: Promise<T>): Promise<T | typeof USAGE_TIMED_OUT> {
@@ -97,13 +102,13 @@ function mintQuestionSentinel(): string {
   return Array.from(bytes, (b) => b.toString(HEX_RADIX).padStart(HEX_BYTE_WIDTH, '0')).join('');
 }
 
-function requestAnswer(context: AskContext, state: RunState, upstreamSignal: AbortSignal) {
+function requestAnswer(context: AskContext, state: RunState, abortSignal: AbortSignal) {
   const { requestId, question, answerLocale } = context;
   return streamText({
     model: ASK_MODEL,
     maxOutputTokens: ASK_MAX_OUTPUT_TOKENS,
     providerOptions: ANSWER_WITHOUT_THINKING,
-    abortSignal: AbortSignal.any([AbortSignal.timeout(REQUEST_TIMEOUT_MS), upstreamSignal]),
+    abortSignal,
     telemetry: { functionId: TELEMETRY_FUNCTION_ID, recordInputs: false, recordOutputs: false },
     instructions: {
       role: 'system',
@@ -141,15 +146,20 @@ async function nextChunk(read: AnswerRead): Promise<IteratorResult<string> | typ
   }
 }
 
-async function classifyStreamEnd({ state, finishReason }: AnswerRead): Promise<FinishOutcome> {
+async function classifyStreamEnd({
+  state,
+  finishReason,
+  deadline,
+}: AnswerRead): Promise<FinishOutcome> {
   const reason = state.upstreamFailed
     ? undefined
     : await withinDeadline(Promise.resolve(finishReason()).catch(() => undefined));
-  if (reason !== undefined && reason !== USAGE_TIMED_OUT) state.modelCall.finishReason = reason;
+  const finished = reason !== undefined && reason !== USAGE_TIMED_OUT;
+  if (finished) state.modelCall.finishReason = reason;
   return classifyFinish({
     source: 'stream-end',
     upstreamFailed: state.upstreamFailed,
-    finishReason: reason,
+    finishReason: !finished && deadline.aborted ? FINISH_REASON_INTERRUPTED : reason,
   });
 }
 
@@ -194,7 +204,8 @@ export function answerTimings({ modelCall }: RunState) {
 
 export function createAnswerSource(context: AskContext, state: RunState) {
   const upstream = new AbortController();
-  const result = requestAnswer(context, state, upstream.signal);
+  const deadline = AbortSignal.timeout(REQUEST_TIMEOUT_MS);
+  const result = requestAnswer(context, state, AbortSignal.any([deadline, upstream.signal]));
 
   const usageOrTimeout = Promise.resolve(result.usage).catch((): typeof USAGE_TIMED_OUT => {
     state.usageRejected = true;
@@ -222,6 +233,7 @@ export function createAnswerSource(context: AskContext, state: RunState) {
           iterator,
           clientGoneSignal,
           finishReason: () => result.finishReason,
+          deadline,
         }),
         release(): void {
           Promise.resolve(iterator.return?.()).catch(() => undefined);

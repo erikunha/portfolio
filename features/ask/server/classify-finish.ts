@@ -3,7 +3,7 @@ import type { AskInteractionStatus } from '@/features/ask/wire/types';
 
 const FINISH_REASON_LENGTH = 'length' as const;
 
-const FINISH_REASON_INTERRUPTED = 'interrupted' as const;
+export const FINISH_REASON_INTERRUPTED = 'interrupted' as const;
 
 const FINISH_REASON_REFUSED = 'content-filter' as const;
 
