@@ -1,4 +1,4 @@
-import { mkdtempSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, isAbsolute, join } from 'node:path';
 import { describe, expect, it, vi } from 'vitest';
@@ -22,6 +22,17 @@ describe('localPlugin', () => {
   it('gives the loader other options when a file beside the plugin changes', () => {
     const path = pluginFile("export { default } from './helper.mjs';");
     const helper = join(dirname(path), 'helper.mjs');
+    writeFileSync(helper, 'export default () => {};');
+    const [, before] = localPlugin(path);
+    writeFileSync(helper, 'export default () => () => {};');
+    const [, after] = localPlugin(path);
+    expect(after.revision).not.toBe(before.revision);
+  });
+
+  it('gives the loader other options when a file in a folder below the plugin changes', () => {
+    const path = pluginFile("export { default } from './shared/walk.js';");
+    const helper = join(dirname(path), 'shared', 'walk.js');
+    mkdirSync(dirname(helper));
     writeFileSync(helper, 'export default () => {};');
     const [, before] = localPlugin(path);
     writeFileSync(helper, 'export default () => () => {};');
@@ -63,7 +74,7 @@ const pathOf = (plugin: unknown): unknown => (Array.isArray(plugin) ? plugin[0] 
 
 function isLocal(plugin: unknown): boolean {
   const path = pathOf(plugin);
-  return typeof path === 'string' && isAbsolute(path);
+  return typeof path === 'string' && (isAbsolute(path) || path.startsWith('.'));
 }
 
 describe('next.config MDX plugins', () => {
