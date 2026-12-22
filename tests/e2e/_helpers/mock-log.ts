@@ -1,12 +1,7 @@
 import type { Page, Route } from '@playwright/test';
 
 export type ForgetMock =
-  | 'happy'
-  | 'not-found'
-  | 'storage-unavailable'
-  | 'rate-limit'
-  | 'network-error'
-  | 'held';
+  'happy' | 'not-found' | 'storage-unavailable' | 'rate-limit' | 'network-error' | 'held';
 
 export const FORGET_RETRY_AFTER_S = 150;
 

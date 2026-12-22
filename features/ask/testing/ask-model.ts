@@ -3,13 +3,7 @@ import { MockLanguageModelV4, simulateReadableStream } from 'ai/test';
 type StreamResult = Awaited<ReturnType<MockLanguageModelV4['doStream']>>;
 export type StreamPart = StreamResult['stream'] extends ReadableStream<infer Part> ? Part : never;
 type FinishReason =
-  | 'stop'
-  | 'length'
-  | 'content-filter'
-  | 'tool-calls'
-  | 'error'
-  | 'other'
-  | 'interrupted';
+  'stop' | 'length' | 'content-filter' | 'tool-calls' | 'error' | 'other' | 'interrupted';
 
 const TEXT_ID = 't';
 const INPUT_TOKENS = 10;

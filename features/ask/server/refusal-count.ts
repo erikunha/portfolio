@@ -9,10 +9,7 @@ import { noteRedisSkipped } from '@/lib/redis/redis-skip-notice';
 const REFUSAL_COUNTER_PREFIX = 'ask:refused';
 
 export type AskRefusalStatus =
-  | 'rate-limited'
-  | 'dedup-rejected'
-  | 'budget-exhausted'
-  | 'budget-store-unavailable';
+  'rate-limited' | 'dedup-rejected' | 'budget-exhausted' | 'budget-store-unavailable';
 
 export async function countAskRefusal(status: AskRefusalStatus, now = new Date()): Promise<void> {
   try {

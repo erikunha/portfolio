@@ -11,8 +11,7 @@ export const SITE_LOCALE_HEADER = 'x-site-locale';
 export const REQUEST_ID_HEADER = 'X-Request-Id';
 
 export type ParsedStreamChunk =
-  | { ok: true; displayText: string }
-  | { ok: false; displayText: string; errorMessage: string };
+  { ok: true; displayText: string } | { ok: false; displayText: string; errorMessage: string };
 
 export function createStreamDecoder(): TextDecoder {
   return new TextDecoder('utf-8', { ignoreBOM: true });

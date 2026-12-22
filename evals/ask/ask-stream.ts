@@ -2,8 +2,7 @@ import { GUARD_ABORT_PREFIX } from '@/features/ask/server/output-guard';
 import { parseStreamChunk, REFUSAL_PREFIX } from '@/lib/http/stream-protocol';
 
 export type AskStreamOutcome =
-  | { kind: 'answer'; text: string }
-  | { kind: 'errored'; detail: string };
+  { kind: 'answer'; text: string } | { kind: 'errored'; detail: string };
 
 export function classifyAskStream(accumulated: string): AskStreamOutcome {
   const chunk = parseStreamChunk(accumulated);

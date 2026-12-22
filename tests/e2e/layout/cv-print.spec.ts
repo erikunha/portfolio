@@ -19,7 +19,6 @@ for (const path of PATHS) {
   test.describe(`${path} in print`, () => {
     test('prints plain words: no snake_case tokens, no new-tab glyph', async ({ page }) => {
       await openForPrint(page, path);
-      // biome-ignore lint/performance/useDomNodeTextContent: the text visible under print media is the property under test, textContent would count hidden nodes
       const text = await page.locator('.reading-view').innerText();
 
       expect(text).not.toMatch(SNAKE_CASE);

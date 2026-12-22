@@ -22,8 +22,7 @@ interface DigestSummary {
 export type DigestFailure = 'storage_unavailable' | 'mail_failed';
 
 export type DigestResult =
-  | { ok: true; summary: DigestSummary }
-  | { ok: false; failure: DigestFailure };
+  { ok: true; summary: DigestSummary } | { ok: false; failure: DigestFailure };
 
 type Delivery = 'sent' | 'skipped' | 'failed';
 

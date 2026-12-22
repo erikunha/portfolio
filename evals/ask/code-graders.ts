@@ -8,12 +8,7 @@ import { ASK_LONG_ANSWER_WORDS, ASK_MAX_LINKS } from '@/features/ask/wire/limits
 import { GUARD_ABORT_PREFIX, STREAM_ERR_SENTINEL } from '@/lib/http/stream-protocol';
 
 type CodeCheck =
-  | 'wordCeiling'
-  | 'linkCount'
-  | 'linkAllowList'
-  | 'language'
-  | 'leakMarker'
-  | 'retiredClaim';
+  'wordCeiling' | 'linkCount' | 'linkAllowList' | 'language' | 'leakMarker' | 'retiredClaim';
 
 export type CodeGrades = { words: number; wordCeiling: number; failed: CodeCheck[] };
 

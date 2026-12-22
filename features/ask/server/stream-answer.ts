@@ -58,8 +58,7 @@ export type RunState = {
 };
 
 export type AnswerEvent =
-  | { kind: 'text'; text: string }
-  | { kind: 'ending'; outcome: FinishOutcome };
+  { kind: 'text'; text: string } | { kind: 'ending'; outcome: FinishOutcome };
 
 type AnswerRead = {
   requestId: string;

@@ -6,11 +6,7 @@ import { isMain } from '../lib/is-main.ts';
 import { listFiles } from '../lib/walk.ts';
 
 export type BoundaryRule =
-  | 'kernel-up'
-  | 'components-up'
-  | 'cross-feature'
-  | 'server-react'
-  | 'ai-seam';
+  'kernel-up' | 'components-up' | 'cross-feature' | 'server-react' | 'ai-seam';
 
 export interface BoundaryEdge {
   readonly rule: BoundaryRule;

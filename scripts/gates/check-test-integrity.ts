@@ -9,11 +9,7 @@ import { listFiles } from '../lib/walk';
 const ts = createRequire(import.meta.url)('typescript') as typeof TypeScript;
 
 export type ViolationKind =
-  | 'fixed-wait'
-  | 'focused'
-  | 'no-assertion'
-  | 'skip-without-reason'
-  | 'source-grep';
+  'fixed-wait' | 'focused' | 'no-assertion' | 'skip-without-reason' | 'source-grep';
 export type Violation = { file: string; line: number; kind: ViolationKind };
 export type ScanResult = { files: number; violations: Violation[] };
 
@@ -119,9 +115,7 @@ const TIMER_DELAY_INDEX = 1;
 const NODE_KEY_SEPARATOR = '\0';
 
 type FunctionLike =
-  | TypeScript.ArrowFunction
-  | TypeScript.FunctionExpression
-  | TypeScript.FunctionDeclaration;
+  TypeScript.ArrowFunction | TypeScript.FunctionExpression | TypeScript.FunctionDeclaration;
 type NameSet = Pick<ReadonlySet<string>, 'has'>;
 
 function isFunctionLike(node: TypeScript.Node | undefined): node is FunctionLike {

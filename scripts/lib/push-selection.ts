@@ -6,9 +6,7 @@ export interface ChangedFile {
 }
 
 export type Classification =
-  | { kind: 'module' }
-  | { kind: 'read' }
-  | { kind: 'full'; reason: string };
+  { kind: 'module' } | { kind: 'read' } | { kind: 'full'; reason: string };
 
 export interface RefUpdate {
   localSha: string;
