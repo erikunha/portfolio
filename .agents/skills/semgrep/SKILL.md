@@ -56,7 +56,8 @@ If Semgrep is not installed, the wrapper exits 2 with an install hint; defer to 
 - The CI job blocks on a finding that `tests/fixtures/semgrep/baseline.json` does not hold
   (`pnpm lint:semgrep:baseline`; the decision log records why). A finding matches the baseline by
   rule, path and normalized matched code, never by line. A baseline entry the scan no longer
-  reports is listed as fixed and does not fail. Fix the code first. To accept a finding, run
+  reports is listed as fixed and does not fail. `--update` keeps an entry when its file had a scan
+  error or was not scanned, when an error names no file, or when a rule was skipped. Fix the code first. To accept a finding, run
   `pnpm lint:semgrep:baseline -- --update --why "<reason>"` and commit the file; that is the
   owner's call, so ask. Do not run it only to clear red. The registry packs are mutable, so a pack
   update can raise a finding on old code and read as new.
