@@ -48,7 +48,7 @@ The policy still blocks framing, plugins, foreign form targets and any script, f
 The limit, stated exactly: inline `<script>` elements, inline event-handler attributes, `<style>` elements and `style=` attributes are all still allowed.
 `'unsafe-inline'` has to stay on `script-src` because Next 16.5 emits unhashed inline flight scripts, and a nonce or hash in `script-src` makes browsers ignore `'unsafe-inline'` and block every one of them.
 The site itself has no inline handler attribute and no app-owned `<style>` element.
-It has about 45 `style=` attributes with computed values, the `next/image` `color: transparent` and the `rehype-pretty-code` token colours.
+It has `style=` attributes with computed values, the `next/image` `color: transparent` and the `rehype-pretty-code` token colours.
 The report-only probe tests `script-src-attr 'none'`, `style-src-elem 'self'` and `style-src-attr 'unsafe-inline'`.
 Phase 2 enforces the first two once a production window of reports shows none from the site's own pages; it closes injected handler attributes and injected `<style>` elements, and still allows an injected `<script>` element and an injected `style=` attribute.
 
@@ -63,8 +63,6 @@ A partial score failure still returns 500 and leaves the timestamp fresh.
 The response turns stale once the failed strategy's record expires, 25 hours after its last good fetch.
 Failure of both strategies leaves the timestamp unchanged.
 
-The route reads the score keys by their literal names, `lh:scores:<strategy>`, because `features/measured/server/lighthouse-scores.ts` does not export them.
-`app/api/status/route.test.ts` runs the real writer against the route so a renamed key fails there.
 The last-good copies (`lh:scores:last-good:<strategy>`) are not counted, because they outlive the window by design.
 
 ## The mixer ships both variants to every visitor

@@ -49,7 +49,7 @@ Two good first PRs:
 
 Commit with a conventional scope (`feat(content): ...`). Run `pnpm ci:local` and `pnpm gates:runtime`. `pnpm ci:full` runs every CI check in sequence ([07](./07-workflows.md)). A push runs `.husky/pre-push`: the main-push guard, the branch-name guard and `pnpm verify:push`: the static gates and the unit tests the push can affect.
 
-For `app/api/**`, `lib/rate-limit/rate-limit.ts`, `lib/redis/redis.ts`, `features/ask/server/budget.ts`, `features/ask/server/dedup.ts` or `next.config.ts` changes, follow `.claude/rules/api-boundary.md`.
+For a change to a path that `.claude/rules/api-boundary.md` lists, follow that rule.
 
 ## Week 1: go deep where you work
 

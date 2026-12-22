@@ -15,7 +15,7 @@ Work flows from spec to plan check, plan, test-first implementation, the gate ch
 
 ## Day 2: run the gates locally
 
-1. `pnpm install && pnpm dev`. Then `pnpm verify` once. Read what each gate checks ([engineering-standards](./engineering-standards.md)).
+1. `pnpm install && pnpm dev`. Then `pnpm verify` once. Read what each gate checks ([07](../07-workflows.md)).
 2. Read [`/docs/09-hidden-knowledge`](../09-hidden-knowledge.md).
 3. Your first push runs `.husky/pre-push`: it blocks a direct push to `main`, requires a `<type>/<description>` branch name, and runs `pnpm verify:push` (the static gates and the unit tests the push can affect). There is no project review-stamp check.
 

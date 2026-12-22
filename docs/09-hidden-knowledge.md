@@ -15,7 +15,7 @@
   Complex CSS patterns become named classes under `@layer components`, in the stylesheet beside their owner or in a shared `app/css/components-*.css` partial; everything else is a Tailwind utility.
 - **Per-keystroke, per-pixel and per-frame updates must not re-render React.** Mutate `textContent`, `style` or `setAttribute` directly, or coalesce with `requestAnimationFrame`.
 - **`AGENTS.md` stays under its line budget and `CLAUDE.md` stays a thin import** (`check:harness-size`). New procedural rules go to a skill or a `.claude/rules/*` path-scoped file, not into `AGENTS.md`.
-- **pnpm only.** Dependencies are pinned, never `latest`.
+- **pnpm only.** Dependencies use caret or tilde ranges, never `latest`.
 - **Commit scope is required** (`commitlint`), and `(design-system)`-scoped commits must regenerate the changelog (`pnpm changelog:sync`).
 
 ## Surprising behaviors
@@ -30,6 +30,7 @@
   The wire protocol uses a NUL-prefixed `\x00ERR:` sentinel (`lib/http/stream-protocol.ts`) to carry mid-stream errors inside the text channel.
   The AI SDK does not throw on a provider failure: `onError` fires and `textStream` ends empty, so the route turns that into the sentinel itself.
   A stream the provider reports as `finishReason: 'interrupted'` (it ended without a completion signal) is treated the same way: the partial answer is kept, the sentinel follows, and the run is logged `errored`.
+  A run cut off by the 30-second request deadline ends the same way.
 - **The AI persona imports shared content.** `features/ask/server/system-prompt.ts` composes the system prompt from the _live_ `content/*` modules, and `PROMPT_VERSION` is a content hash of the prompt bytes. Change the content, the persona changes, and the prompt fingerprint changes.
 - **The ask-eval corpus pulls ground truth from live content**, and includes expectations tied to those values. Run the eval after changing grounded claims; shared imports do not guarantee every narrative statement agrees.
 - **The guitar EQ strip reads its values from `EqSpectrumSchema`, not from the markup.** The curve, the bars, the axis positions and the accessible name all follow from the bands in `content/guitar-rig.ts`. The DAW mixer schema requires the master channel last.
@@ -58,12 +59,12 @@
 | ------------------------------ | -------------------------------------------------------------------- |
 | `Foo/Foo.tsx` + `Foo/index.ts` | one component per folder, barrel-exported                            |
 | `*.client.tsx`                 | client island/chrome (ships JS)                                      |
-| `*Lazy.{tsx,client.tsx}`       | dynamic-import wrapper (Contact, Shell)                              |
+| `*Lazy.{tsx,client.tsx}`       | dynamic-import wrapper                                               |
 | `*Desktop.tsx` / `*Mobile.tsx` | dual-variant inner RSC, both rendered and one shown by CSS           |
 | `_components/` `_lib/`         | route-private (underscore = not public API)                          |
 | `sec-*` (id)                   | section or nested anchor; nested anchors may be exempt from ordering |
 | `*.e2e.ts` / `*.test.tsx`      | Playwright / Vitest, co-located                                      |
-| `lib/**/*.client.ts(x)`        | the rare client-side lib (`use-breakpoint`, `error-bridge`, `request-refs`, `report-client-error`, `forget-request`, `use-copy-feedback`, `use-in-view`) |
+| `lib/**/*.client.ts(x)`        | client-side lib code (`lib/hooks`, `lib/dom`, `lib/errors`, `lib/state`) |
 
 ## Things that look wrong but are intentional
 

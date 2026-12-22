@@ -10,8 +10,8 @@ The shared API contract. Contact, error logging and log erasure use it. Streamin
 export function defineHandler<TSchema extends ZodTypeAny>(
   opts: DefineHandlerOpts<TSchema>,
 ): (req: NextRequest) => Promise<Response>;
-// opts: { schema, rateLimit, rateLimitErrorMessage?, handler }
-// ctx passed to handler: { body, ip, ipHash, requestId, req }
+// opts: { schema, rateLimit, maxBodyBytes, rateLimitErrorMessage?, acceptsBeacons?, handler }
+// ctx passed to handler: { body, ipHash, requestId, req }
 ```
 
 **Pipeline order.** The order is the security property.
@@ -25,7 +25,7 @@ export function defineHandler<TSchema extends ZodTypeAny>(
    On a throw from the limiter the handler logs and fails open. For contact, a shared limiter that throws or times out does not reach the handler: `lib/rate-limit/rate-limit.ts` applies the same limit in memory, per server instance, so it is not a global quota ([ADR 0025](./adr/0025-rate-limit-fallback.md)). Missing Redis credentials still fail open.
    On `!success` it answers `429` with `Retry-After` in whole seconds (rounded up, at least 1) from the limiter's `reset`, or no header when the limiter returns no usable reset.
    The shell turns the header into a countdown and shows no duration without it.
-3. Parse `req.json()`. A throw answers `400 invalid_json`.
+3. Read the body up to `maxBodyBytes`, then parse it as JSON. A parse error answers `400 invalid_json`.
 4. Validate with `schema.safeParse(raw)`. A failure answers `400 validation_failed` with `issues`, each only a field `path` and a `code`.
 5. Call `handler(ctx)` with the `ipHash` from step 1. The context carries no raw IP.
 
@@ -36,6 +36,7 @@ export function defineHandler<TSchema extends ZodTypeAny>(
 The GET and cron routes (`/api/healthz`, `/api/lighthouse`, `/api/psi-refresh`, `/api/contact-retry`) return their 429 and 401 failures in this envelope.
 Their success bodies stay bare JSON.
 `/api/ask` answers its pre-stream failures as `{ error: string }`, which `useAskStream` and the MCP `ask_erik` tool parse.
+A body it cannot read, such as one over the cap, uses the shared envelope.
 
 `/api/psi-refresh` also stores the lab metric breakdown per strategy in `lh:metrics:<strategy>` (FCP, LCP, TBT, CLS, Speed Index, the LCP element selector and `fetchedAt`, with `null` for a missing audit).
 It has the same 25-hour lifetime as the scores.
@@ -66,7 +67,7 @@ A `200` carries the `requestId`, the same id stored as the message key and print
 | `/api/measured-revalidate` | POST | bespoke | expires the Measured cache tags so the static home re-reads Redis: `target=ask` (`measured:ask-eval`), `psi` (`measured:psi-scores`) or `all`; reads and writes no Redis | **`CRON_SECRET`** Bearer | 401 on a missing or wrong secret; 400 for a missing, repeated or other `target`; `revalidateTag(tag, 'max')`, so no view waits; called by `ask-eval.yml` and `measured-refresh.yml`, no cron entry |
 | `/api/csp-report`    | POST       | none                            | CSP violation sink                                                                  | per-IP sliding window, 60 a minute (`rl:csp-report`) | reads at most 4096 bytes of `application/csp-report` or `application/reports+json`; logs one `csp violation` warning per report (directive, blocked host, document path, disposition), at most 10 per request; drops browser-extension sources; answers 204; 400 for another content type, 413 past the cap |
 | `/api/erik.json`     | GET        | exempt                          | machine-readable hiring profile                                                     | none                         | `Cache-Control: public, max-age=86400, stale-while-revalidate=3600`                                                                                                                                                                                    |
-| `/api/lighthouse`    | GET        | bespoke                         | stored PSI metrics                                                                  | `PSI_API_KEY` (in lib)       | per-IP rate limit (429, fail-open); falls back to all-zero `LIGHTHOUSE_FALLBACK`                                                                                                                                         |
+| `/api/lighthouse`    | GET        | bespoke                         | stored PSI metrics                                                                  | `PSI_API_KEY` (server side)  | per-IP rate limit (429, fail-open); a cache miss calls PSI, then serves the last good score (kept 7 days) or the all-zero `LIGHTHOUSE_FALLBACK`                                                                                                                                         |
 | `/api/log`           | POST       | `defineHandler`                 | client error capture → KV (7d TTL, stack cut to 4096 chars); one record per fingerprint, latest report in `errlast:*`, day index in `errday:*`, repeats counted in `errn:*`, an untagged report marked in `erruntag:*`; an invalid `release`, digest or motion is dropped, not refused                         | none                         | record write fail → 503; repeat-counter fail → 200 with a warning log; **no IP stored** (forget-exempt)                                                                                                                                                                          |
 | `/api/vitals`        | POST       | `defineHandler`                 | field LCP, INP and CLS attribution from `navigator.sendBeacon` → weekly capped list `vitals:<yyyy>-W<ww>` (21d TTL, newest 6,000); the first beacon of a page view (`firstOfView: true`) also counts `kept` in `vitals:day:<yyyy-mm-dd>`; a strict `{"automated":true}` body counts `excluded` there under its own daily caps (`rl:vitals:auto:*`) | none                         | body cap 2048 bytes; tags and landmarks reduced to an allow list; release a 7 to 40 char hex SHA; no Redis credentials → ok with no log; past a daily cap the route answers ok and drops the record; write failure → 503; no IP, user agent, timestamp or URL stored |
 | `/api/log/forget`    | POST       | `defineHandler`                 | GDPR/LGPD erasure by `requestId`: the ask log row and every row of its conversation (`ask:conv:<id>`), `contact:msg:<id>` and its outbox entry | none                         | deletes across 91 day-partitions (the 90-day TTL plus today), 100 keys per `DEL`; a lookup failure answers 503 and deletes nothing; a 10-minute `ask:forgotten:<id>` tombstone makes a later ask log write delete its own row; never returns a count |
@@ -78,7 +79,8 @@ That failure is logged as `contact retry release failed` and never counted in `f
 
 Routes answer with the codes in `HTTP_STATUS` (`lib/http/http-status.ts`) and read the page language from the `x-site-locale` header (`SITE_LOCALE_HEADER` in `lib/http/stream-protocol.ts`) through `localeFromRequest` (`lib/server/request-locale.ts`). An unknown value falls back to English.
 
-Every body-reading POST route reads its body only after the cross-site check and the rate limiter admit the request.
+Every body-reading POST route reads its body only after the rate limiter admits the request.
+The `defineHandler` routes and `/api/ask` also run the cross-site check first.
 It reads through `readBoundedBody` (`lib/server/read-body.ts`) and answers `413 payload_too_large` past its cap.
 `defineHandler` takes the cap as `maxBodyBytes`, `/api/ask` reads inside its handler, and `/api/mcp` wraps `withBodyLimit` inside `withRateLimit`.
 

@@ -24,7 +24,7 @@ The handbook links to the other two.
 | [lessons.md](./lessons.md)                                 | Numbered rules learned from review findings and CI reds, each with the check that proves it                                                                 |
 | [review-standard.md](./review-standard.md)                 | The manual or agent review prompt (the bot uses `.github/claude-review-prompt.md`): rules by file type, extracted from past findings, and the pre-push list |
 | [knowledge-architecture.md](./knowledge-architecture.md)   | How engineering knowledge is organized (specs, plans, ADRs, memory) and the documentation standards                                                         |
-| [engineering-standards.md](./engineering-standards.md)     | The explicit standards index and the gate that enforces each                                                                                                |
+| [engineering-standards.md](./engineering-standards.md)     | Conventions that live outside a single `STANDARDS.md` chapter                                                             |
 | [engineering-audit.md](./engineering-audit.md) | Which checks are enforced by hooks and CI and which are workflow conventions |
 | [onboarding.md](./onboarding.md)                           | Process onboarding: shipping through the gates                                                                                             |
 | [static-test-triage.md](./static-test-triage.md)           | Every test that reads the file system, sorted by what it checks and where the check belongs long term                                                     |

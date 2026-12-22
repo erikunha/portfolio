@@ -26,24 +26,24 @@ Out of scope: findings that require a compromised maintainer machine or account,
 
 CI enforces most of these on every change.
 
-- **Secret scanning**: a checksum-pinned `gitleaks` runs as a pre-commit hook and in CI. A fixture test proves the scanner fires.
+- **Secret scanning**: `gitleaks` runs as a pre-commit hook and in CI, where the binary is checksum pinned. A fixture test proves the scanner fires.
 - **Static analysis**: Semgrep and GitHub CodeQL run in CI.
 - **Dependency review**: a dependency-review gate runs on pull requests. Dependencies use caret or tilde ranges and install with a frozen lockfile in CI. Tilde is mandatory for the listed framework packages, and `scripts/gates/check-dep-pinning.ts` rejects exact pins for stable versions.
 - **Headers**: the Content Security Policy and every other security header are static headers from `next.config.ts`. No request-time function sits in front of the routes.
-- **CSP reports**: the policy reports to `/api/csp-report`, which logs one bounded, sanitised line per violation.
+- **CSP reports**: the policy reports to `/api/csp-report`, which logs one bounded, sanitised line per violation, at most ten per report request.
   `Content-Security-Policy-Report-Only` holds `connect-src 'self'`, `script-src-attr 'none'`, `style-src-elem 'self'`, `style-src-attr 'unsafe-inline'` and the reporting directives.
   It measures whether the analytics hosts can leave the `connect-src` allowlist and whether inline handler attributes and `<style>` elements can be refused, without duplicating reports.
   The enforced policy still allows inline script elements and style attributes, and `'unsafe-inline'` stays on `script-src`.
 - **Other headers**: `Permissions-Policy` denies camera, microphone, geolocation, payment, USB, serial and topics. HSTS sets two years with subdomains and carries no preload token. Build assets under `/_next/static` carry `Cross-Origin-Resource-Policy: same-origin`.
-- **API boundary**: rate limiting and Zod validation run before any handler logic. Every request through the shared wrappers logs one event with no IP, body or query string.
+- **API boundary**: in the routes built on `defineHandler`, rate limiting and Zod validation run before any handler logic. Every request through the shared wrappers logs one event with no IP, body or query string.
 - **Privacy**: stored ask and contact records hold no IP hash. The hash is a short-lived rate-limit and duplicate-question key, and the ask preflight also writes it to the request log as `ipHash`.
 - **Field vitals**: `/api/vitals` stores LCP, INP and CLS timings per route class, locale, device class and release in a weekly Redis list with a 21-day TTL.
   It also keeps per-day counts of kept page views and automated loads in a `vitals:day:<yyyy-mm-dd>` hash with the same TTL.
-  The only extra client field is `firstOfView: true` on the first beacon of a page view.
+  Beside the measurements, the client sends `firstOfView: true` on the first beacon of a page view, and an automated load sends only `{"automated":true}`.
   A record holds no IP, hash, user agent, timestamp, query string, URL, selector, class name or text.
   The element is an allow-listed tag and section id, and anything else is `other`.
   The IP hash only keys the rate limiters.
-- **Client errors**: `/api/log` keeps one record per error fingerprint with a 7-day TTL and counts the repeats. A daily cron mails the new and the noisy fingerprints.
+- **Client errors**: `/api/log` keeps one record per release, day and error fingerprint, plus the latest report, with a 7-day TTL, and counts the repeats. A daily cron mails the new and the noisy fingerprints.
 - **Forget endpoint**: anyone who holds one request id can delete the whole conversation it belongs to.
   Request ids are random v4 UUIDs.
   Responses never reveal whether an id exists, and the route is rate limited per IP.

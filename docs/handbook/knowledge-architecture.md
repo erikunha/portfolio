@@ -12,7 +12,7 @@ flowchart TD
         arch["ARCHITECTURE.md (the system design)"]
     end
     subgraph plan["Planning / what and how"]
-        specs["specs/NNN-feature/ (local-only, gitignored)"]
+        specs["specs/ (local-only, gitignored)"]
     end
     subgraph maps["Maps / reference"]
         kb["/docs/01-11 (architecture knowledge base)"]
@@ -37,7 +37,7 @@ flowchart TD
 | Why a decision was made      | `DECISIONS.md` index, then `docs/decisions/`, `docs/adr/`                          | dated bullet + reversibility note, or an ADR  |
 | The engineering bar          | `STANDARDS.md`                                                                    | 12 chapters, each naming its enforcement gate |
 | The system's design          | `ARCHITECTURE.md`                                                                 | system design                                 |
-| What to build, and how       | `specs/NNN-feature/` (local-only, gitignored)                                     | spec (Context / Gaps / Changes / Status) and decomposed tasks |
+| What to build, and how       | `specs/` (local-only, gitignored)                                     | spec (Context / Gaps / Changes / Status) and decomposed tasks |
 | The codebase map             | `/docs/01-11`                                                                     | derived from code, diagram-first              |
 | How engineering happens      | `/docs/handbook/`                                                                 | this set                                      |
 | Agent behavior               | `AGENTS.md`, `.claude/rules/*`, `.agents/skills/*`                                | instructions + path-scoped rules + skills     |
@@ -63,7 +63,7 @@ Rules:
 
 A spec is the approved "what and why" with the gaps to close.
 A plan decomposes it into tasks and, for large work, focused sub-PRs.
-Both stay local under `specs/NNN-feature/` and are no evidence that a tracked check ran.
+Both stay local under `specs/` and are no evidence that a tracked check ran.
 The `plan-review` skill sits between them as a convention that no hook enforces.
 [development-lifecycle](./development-lifecycle.md) shows the flow.
 

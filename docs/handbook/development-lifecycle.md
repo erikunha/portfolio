@@ -35,7 +35,7 @@ flowchart LR
 ## Before the first commit
 
 1. **Brainstorm.** Agree the intent, requirements and chosen approach, with failure modes considered up front.
-2. **Spec.** Write the requirements and acceptance criteria. Specs stay local: `.gitignore` excludes `specs`, `.specify` and generated spec-kit skills. The tool that writes a spec is the engineer's choice.
+2. **Spec.** Write the requirements and acceptance criteria. Specs stay local and untracked (`.gitignore`). The tool that writes a spec is the engineer's choice.
 3. **Plan gate.** The `plan-review` skill runs its four-gate protocol against the spec and must return `GATE_RESULT: PASS`. This is a convention, not a hook.
 4. **Plan.** Decompose the requirements into independently verifiable tasks. Large changes use an integration branch and focused sub-PRs, as `AGENTS.md` describes.
 5. **Branch and TDD.** Branch as `<type>/<description>` (`.husky/pre-push` enforces it). Write the test first, then the code. One logical unit per commit.

@@ -50,7 +50,9 @@ flowchart LR
 
 There is no authentication, no accounts and no multi-tenancy. The user is anonymous. Rate-limit keys and dedup use the salted hash of the client IP, never the raw address, and the monthly spend budget is shared. Contact records and ask logs have retention periods.
 
-The browser keeps two things. The motion preference sits in localStorage (`erik.motion`). This tab's request ids sit in sessionStorage and back the `privacy` shell command and the footer receipt.
+The browser's localStorage keeps the motion preference (`erik.motion`) and a flag set by the `/links` subscribe button.
+sessionStorage keeps this tab's request ids, which back the `privacy` shell command and the footer receipt.
+It also keeps the ask conversation and the time of the last chunk-load reload.
 
 ## Content is the domain model
 

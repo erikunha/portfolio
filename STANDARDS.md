@@ -36,6 +36,7 @@ Fail-open versus fail-closed is a choice per control: rate limiting and identica
 
 **Exemptions.** `/api/erik.json` is a machine-readable document, not an operation, so it stays bare JSON and emits no `X-Request-Id` (a static route can only mint a build-time constant).
 `/api/ask` streams tokens and is not wrapped in the envelope, but it mints and exposes a request id.
+`/api/healthz`, `/api/status`, `/api/lighthouse` and `/api/psi-refresh` answer success with bare JSON and no `X-Request-Id`.
 `/api/mcp` delegates JSON-RPC parsing to `mcp-handler`; `withBodyLimit` behind `withRateLimit` rejects bodies over 4096 bytes with 413 before parsing.
 
 **How it is held.** `lib/server/route.handler.test.ts` asserts the envelope, the `X-Request-Id` header and the ordering by observable behavior.
