@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { formatVitals, percentile, summarizeVitals } from '@/features/measured/wire/aggregate';
+import { rateVital } from '@/features/measured/wire/metrics';
 import { parseReportArgs } from '@/features/measured/wire/report-args';
 
 const record = (value: number, extra: Record<string, unknown> = {}) => ({
@@ -81,5 +82,104 @@ describe('parseReportArgs', () => {
     const parsed = parseReportArgs(argv, now);
     expect(parsed.ok).toBe(false);
     expect(parsed.ok ? '' : parsed.message).toContain(message);
+  });
+});
+
+const repeated = (times: number, value: number, extra: Record<string, unknown> = {}) =>
+  Array.from({ length: times }, () => record(value, extra));
+
+describe('rateVital at the published Web Vitals thresholds', () => {
+  it.each([
+    ['LCP', 2500, 'good'],
+    ['LCP', 2501, 'needs-improvement'],
+    ['LCP', 4000, 'needs-improvement'],
+    ['LCP', 4001, 'poor'],
+    ['INP', 200, 'good'],
+    ['INP', 201, 'needs-improvement'],
+    ['INP', 500, 'needs-improvement'],
+    ['INP', 501, 'poor'],
+    ['CLS', 0.1, 'good'],
+    ['CLS', 0.1001, 'needs-improvement'],
+    ['CLS', 0.25, 'needs-improvement'],
+    ['CLS', 0.2501, 'poor'],
+  ] as const)('rates %s %d as %s', (name, value, rating) => {
+    expect(rateVital(name, value)).toBe(rating);
+  });
+});
+
+describe('summarizeVitals on the published numbers', () => {
+  it('takes p75 from the values in numeric order whatever order they arrived in', () => {
+    const [group] = summarizeVitals([record(5000), record(3000), record(900), record(1000)]);
+
+    expect(group?.p75).toBe(3000);
+  });
+
+  it('skips a record that names no metric or carries no value', () => {
+    const groups = summarizeVitals([
+      record(100),
+      { value: 100, route: 'home' },
+      { name: 'LCP', route: 'home' },
+    ]);
+
+    expect(groups.map(({ name, count }) => [name, count])).toEqual([['LCP', 1]]);
+  });
+
+  it('lists the five elements behind most slow loads, most frequent first, and no unlabelled load', () => {
+    const [group] = summarizeVitals([
+      ...repeated(1, 5000, { el: 'a' }),
+      ...repeated(2, 5000, { el: 'b' }),
+      ...repeated(3, 5000, { el: 'c' }),
+      ...repeated(4, 5000, { el: 'd' }),
+      ...repeated(5, 5000, { el: 'e' }),
+      ...repeated(6, 5000, { el: 'f' }),
+      ...repeated(7, 5000),
+      record(100, { el: 'fast' }),
+    ]);
+
+    expect(group?.topElements).toEqual([
+      { el: 'f', count: 6 },
+      { el: 'e', count: 5 },
+      { el: 'd', count: 4 },
+      { el: 'c', count: 3 },
+      { el: 'b', count: 2 },
+    ]);
+  });
+
+  it('orders the report by metric and then by the busiest group', () => {
+    const groups = summarizeVitals([
+      record(1000, { release: 'quiet' }),
+      ...repeated(2, 1000, { release: 'busy' }),
+      record(100, { name: 'INP' }),
+      record(0.01, { name: 'CLS' }),
+    ]);
+
+    expect(groups.map(({ name, release, count }) => `${name} ${release} ${count}`)).toEqual([
+      'CLS r1 1',
+      'INP r1 1',
+      'LCP busy 2',
+      'LCP quiet 1',
+    ]);
+  });
+
+  it('prints each group with its shares, its unit and only the detail lines it has', () => {
+    const text = formatVitals(
+      summarizeVitals([
+        record(0.3, { name: 'CLS', el: 'img@bio' }),
+        record(0.3, { name: 'CLS', el: 'div@bio' }),
+        record(1000),
+        record(2000),
+        record(3000, { parts: { ttfb: 500, renderDelay: 2000 } }),
+        record(5000, { parts: { ttfb: 700, renderDelay: 3000 } }),
+        record(900, { release: 'r2' }),
+      ]),
+    );
+
+    expect(text.split('\n')).toEqual([
+      'CLS home mobile r1 n=2 p75=0.3 good 0% ni 0% poor 100%',
+      '  slow elements: img@bio x1, div@bio x1',
+      'LCP home mobile r1 n=4 p75=3000ms good 50% ni 25% poor 25%',
+      '  slow mean (2): ttfb=600ms renderDelay=2500ms',
+      'LCP home mobile r2 n=1 p75=900ms good 100% ni 0% poor 0%',
+    ]);
   });
 });

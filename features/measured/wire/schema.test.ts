@@ -8,10 +8,16 @@ describe('VitalsPayload release', () => {
     expect(VitalsPayload.parse({ ...base, release }).release).toBe(release);
   });
 
-  it.each(['abc123', 'a'.repeat(41), 'ABC1234', 'v1.2.3-beta', 'user@example.com', 'zzzzzzz'])(
-    'drops %s instead of storing it',
-    (release) => {
-      expect(VitalsPayload.parse({ ...base, release }).release).toBeUndefined();
-    },
-  );
+  it.each([
+    'abc123',
+    'a'.repeat(41),
+    'ABC1234',
+    'v1.2.3-beta',
+    'user@example.com',
+    'zzzzzzz',
+    'abc1234-dirty',
+    'build-abc1234',
+  ])('drops %s instead of storing it', (release) => {
+    expect(VitalsPayload.parse({ ...base, release }).release).toBeUndefined();
+  });
 });

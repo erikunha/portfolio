@@ -260,6 +260,71 @@ describe('POST /api/vitals', () => {
     expect(await redis.lrange(weekKey(), 0, -1)).toEqual([]);
   });
 
+  it.each<[string, unknown, number, () => unknown]>([
+    ['a stored beacon', VALID, VALID.metrics.length, () => undefined],
+    ['an automated load', { automated: true }, 0, () => undefined],
+    [
+      'a record dropped by the global cap',
+      VALID,
+      0,
+      () => redis.set(dailyKey('day', 'global'), 20_000),
+    ],
+    [
+      'a deployment without Redis',
+      VALID,
+      0,
+      () => vi.spyOn(redisModule, 'hasRedisCredentials').mockReturnValue(false),
+    ],
+  ])(
+    'answers %s with the same request id in the body and the header',
+    async (_l, body, stored, arrange) => {
+      await arrange();
+
+      const res = await call(post(body));
+
+      expect(res.status).toBe(200);
+      const { requestId } = (await res.json()) as { requestId: string };
+      expect(requestId).toMatch(/^[0-9a-f-]{36}$/);
+      expect(res.headers.get('x-request-id')).toBe(requestId);
+      expect(await redis.lrange(weekKey(), 0, -1)).toHaveLength(stored);
+    },
+  );
+
+  it.each([
+    ['per-IP daily', async () => redis.set(dailyKey('ipday', await hashIp(IP)), 40)],
+    ['global daily', () => redis.set(dailyKey('day', 'global'), 20_000)],
+  ])('names the request in the warning when the %s cap drops its record', async (_label, trip) => {
+    await trip();
+
+    const res = await call(post(VALID));
+
+    const { requestId } = (await res.json()) as { requestId: string };
+    expect(log.warn).toHaveBeenCalledWith(expect.any(String), { requestId });
+  });
+
+  it('logs a failed write under the request id it answers with', async () => {
+    redis.failCommand('lpush', new Error('redis down'));
+
+    const res = await call(post(VALID));
+
+    const body = (await res.json()) as { requestId: string; error: { message: string } };
+    expect(body.error.message).toEqual(expect.stringMatching(/\S/));
+    expect(log.error).toHaveBeenCalledWith(expect.any(String), {
+      requestId: body.requestId,
+      err: expect.any(Error),
+    });
+  });
+
+  it('tells a client over the per-minute limit why it was refused', async () => {
+    await redis.set(minuteKey(await hashIp(IP)), 30);
+
+    const res = await call(post(VALID));
+
+    const { error } = (await res.json()) as { error: { code: string; message: string } };
+    expect(error.code).toBe('rate_limited');
+    expect(error.message).toEqual(expect.stringMatching(/\S/));
+  });
+
   it('records anyway when a daily cap check throws', async () => {
     redis.failCommand('evalsha', new Error('redis down'));
     redis.failCommand('eval', new Error('redis down'));

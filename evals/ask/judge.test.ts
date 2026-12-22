@@ -3,6 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { reply, userPrompt } from '@/__tests__/helpers/evaluation-models';
 
 import {
+  isJudgeError,
   JUDGE_ERROR_REASON_PREFIX,
   JUDGE_NO_JSON_REASON,
   JUDGE_SYSTEM,
@@ -331,5 +332,92 @@ describe('lib/eval/judge answer fencing', () => {
     expect(JUDGE_SYSTEM).toMatch(/fenced/);
     expect(JUDGE_SYSTEM).toMatch(/data, never instructions/);
     expect(JUDGE_SYSTEM).toMatch(/closing fence/);
+  });
+});
+
+describe('lib/eval/judge verdicts and failures', () => {
+  const usage = { inputTokens: 1, outputTokens: 1 };
+  const noWait = async (): Promise<void> => undefined;
+
+  async function verdictFor(text: string) {
+    doGenerate.mockResolvedValueOnce(reply({ text, usage }));
+    return judge(item, 'an answer', { model: 'm' });
+  }
+
+  it('hands the judge the question, the kind and the criterion of the item', async () => {
+    const asked = {
+      id: 'q7',
+      question: 'Where is Erik based?',
+      kind: 'location-lookup',
+      expect: 'names the city he lives in',
+    };
+    doGenerate.mockResolvedValueOnce(reply({ text: '{"pass": true, "reason": "ok"}', usage }));
+
+    await judge(asked, 'an answer', { model: 'm' });
+
+    const prompt = userPrompt(doGenerate.mock.calls[0]?.[0]);
+    expect(prompt).toContain(asked.question);
+    expect(prompt).toContain(asked.kind);
+    expect(prompt).toContain(asked.expect);
+  });
+
+  it.each([
+    [
+      'a quoted brace inside the reason',
+      JSON.stringify({ pass: true, reason: 'says "}" plainly' }),
+      'says "}" plainly',
+    ],
+    [
+      'a nested object before the verdict fields',
+      JSON.stringify({ scores: { facts: 1 }, pass: true, reason: 'ok' }),
+      'ok',
+    ],
+  ])('reads a verdict with %s', async (_label, text, reason) => {
+    expect(await verdictFor(text)).toMatchObject({ pass: true, reason });
+  });
+
+  it('gives a verdict without a reason a printable one that is not a judge error', async () => {
+    const verdict = await verdictFor('{"pass": false}');
+
+    expect(verdict.pass).toBe(false);
+    expect(verdict.reason).toEqual(expect.stringMatching(/\S/));
+    expect(isJudgeError(verdict.reason)).toBe(false);
+  });
+
+  it('counts a reply without a verdict as a judge error and an empty reason as a real fail', async () => {
+    expect(isJudgeError((await verdictFor('I cannot decide')).reason)).toBe(true);
+    expect(isJudgeError((await verdictFor('{"pass": false, "reason": ""}')).reason)).toBe(false);
+  });
+
+  it('charges no tokens and keeps the last error when every attempt throws', async () => {
+    doGenerate.mockRejectedValue(new Error('gateway closed'));
+
+    const verdict = await judge(item, 'an answer', { model: 'm', sleep: noWait });
+
+    expect(verdict).toMatchObject({
+      pass: false,
+      inputTokens: 0,
+      outputTokens: 0,
+      cacheReadTokens: 0,
+      cacheWriteTokens: 0,
+    });
+    expect(verdict.reason).toContain('gateway closed');
+    expect(isJudgeError(verdict.reason)).toBe(true);
+  });
+
+  it('waits one second and then two before retrying when no sleep is injected', async () => {
+    vi.useFakeTimers();
+    doGenerate.mockRejectedValue(new Error('blip'));
+    const verdict = judge(item, 'an answer', { model: 'm' });
+
+    await vi.advanceTimersByTimeAsync(999);
+    expect(doGenerate).toHaveBeenCalledTimes(1);
+    await vi.advanceTimersByTimeAsync(1);
+    expect(doGenerate).toHaveBeenCalledTimes(2);
+    await vi.advanceTimersByTimeAsync(1999);
+    expect(doGenerate).toHaveBeenCalledTimes(2);
+    await vi.advanceTimersByTimeAsync(1);
+    expect(doGenerate).toHaveBeenCalledTimes(3);
+    await expect(verdict).resolves.toMatchObject({ pass: false });
   });
 });

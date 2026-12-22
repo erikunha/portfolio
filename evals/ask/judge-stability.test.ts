@@ -255,3 +255,34 @@ describe('formatJudgeStability', () => {
     expect(text).toContain('corpus             not run');
   });
 });
+
+describe('formatJudgeStability, repeats the judge could not answer', () => {
+  const calibration = summarizeCalibrationStability(
+    [{ ...item('g1', T, T, T), humanVerdict: T }],
+    3,
+  );
+
+  const corpusText = (corpus: JudgeStability['corpus']) =>
+    formatJudgeStability({ judgeRepeats: 3, gateRepeat: 1, corpus, calibration }, 0).join('\n');
+
+  it('marks an errored repeat apart from a fail and counts what went unmeasured', () => {
+    const text = corpusText(
+      summarizeStability([item('a', T, F, E), item('b', E, E, T), item('c', E, E, E)], 3),
+    );
+
+    expect(text).toContain('a [P F E]');
+    expect(text).toContain('3 (2 unmeasured, 6 errored repeats)');
+  });
+
+  it('prints n/a for a repeat with no valid verdict', () => {
+    const text = corpusText(summarizeStability([item('a', T, E, T)], 3));
+
+    expect(text).toMatch(/pass rate\/repeat +100\.0% n\/a 100\.0%/);
+  });
+
+  it('prints n/a and the reason, never a percentage, for a flip rate it cannot measure', () => {
+    const text = corpusText(summarizeStability([item('a', T)], 1));
+
+    expect(text).toMatch(/flip rate +n\/a \(needs 2 or more judge repeats\)/);
+  });
+});

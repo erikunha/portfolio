@@ -17,6 +17,15 @@ describe('weekDays', () => {
   });
 });
 
+describe('weekDays on input that is not an ISO week', () => {
+  it.each(['12026-W50', '2026-W500', '2026-W5', '2026-50', 'last'])(
+    'refuses %s and names it',
+    (week) => {
+      expect(() => weekDays(week)).toThrow(week);
+    },
+  );
+});
+
 describe('readDayCounts', () => {
   it('reads kept and excluded per day, zero where a day or a field has no count', async () => {
     const stored: Record<string, Record<string, unknown>> = {

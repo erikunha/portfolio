@@ -7,6 +7,7 @@ import { perfReceipts } from '@/content/perf-receipts';
 import {
   FUNDS_PHRASE,
   profile,
+  profileLanguageLine,
   profilePresentation,
   YEARS_OF_EXPERIENCE_LABEL,
 } from '@/content/profile';
@@ -42,6 +43,23 @@ describe('lib/eval/fact-sheet', () => {
       .split('\n')
       .find((line) => current && line.includes(current.company));
     expect(currentLine).toMatch(/current/i);
+  });
+
+  it('marks as current only the employment line of a role that is still running', () => {
+    const lines = buildJudgeFactSheet(TODAY).split('\n');
+    const entries = gitLog[SITE_LOCALE.en];
+    expect(entries.filter((entry) => entry.endMonth === null).length).toBeGreaterThan(0);
+    for (const entry of entries) {
+      const line = lines.find((candidate) =>
+        candidate.startsWith(`- ${entry.company}: ${entry.role}, ${entry.date}`),
+      );
+      if (entry.endMonth === null) expect(line, entry.company).toMatch(/current role/i);
+      else expect(line, entry.company).toContain(`${entry.workMode}. `);
+    }
+  });
+
+  it('states the language levels, so a true level is never judged fabricated', () => {
+    expect(buildJudgeFactSheet(TODAY)).toContain(profileLanguageLine);
   });
 
   it('states the verified job title, so a true title is never judged fabricated', () => {

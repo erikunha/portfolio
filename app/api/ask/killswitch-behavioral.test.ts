@@ -143,3 +143,29 @@ describe('/api/ask kill switch: behavioral (PR 7, replaces source-grep)', () => 
     }
   });
 });
+
+describe('/api/ask cold start', () => {
+  it.each([
+    ['false', 'false'],
+    [undefined, 'unset'],
+  ])('records the kill switch value %s as %s when the route loads', async (value, recorded) => {
+    vi.stubEnv('ASK_ENABLED', value);
+    const { log } = await import('@/lib/log/log');
+    await import('@/app/api/ask/route');
+    expect(log.info).toHaveBeenCalledWith(expect.any(String), { askEnabled: recorded });
+  });
+
+  it('still loads and answers when the logger throws on the cold start line', async () => {
+    vi.stubEnv('ASK_ENABLED', 'true');
+    const { log } = await import('@/lib/log/log');
+    vi.mocked(log.info).mockImplementationOnce(() => {
+      throw new Error('log sink closed');
+    });
+    const fallback = vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    const { POST } = await import('@/app/api/ask/route');
+    const res = await POST(makeRequest());
+    expect(res.status).toBe(200);
+    expect(fallback).toHaveBeenCalled();
+    await res.text();
+  });
+});

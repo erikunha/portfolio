@@ -74,6 +74,15 @@ describe('/api/ask stores each answer under its conversation', () => {
     vi.unstubAllEnvs();
   });
 
+  it('serves the answer as UTF-8 plain text that no cache may store or sniff', async () => {
+    const res = await ask({ question: 'who is erik?' });
+
+    expect(res.status).toBe(200);
+    expect(res.headers.get('Content-Type')).toBe('text/plain; charset=utf-8');
+    expect(res.headers.get('Cache-Control')).toBe('no-store');
+    expect(res.headers.get('X-Content-Type-Options')).toBe('nosniff');
+  });
+
   it('writes the record with its conversation id and indexes its key for the log TTL, in one transaction', async () => {
     const multi = vi.spyOn(redis, 'multi');
     const write = vi.spyOn(FakePipeline.prototype, 'set');

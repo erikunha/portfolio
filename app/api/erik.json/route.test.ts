@@ -1,5 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import { GET } from '@/app/api/erik.json/route';
+import { profile } from '@/content/profile';
+import type { HiringProfile } from '@/lib/hiring-profile';
+
+const published = async () => (await (await GET()).json()) as HiringProfile;
 
 describe('/api/erik.json route', () => {
   it('GET returns a JSON 200 response', async () => {
@@ -36,5 +40,26 @@ describe('/api/erik.json route', () => {
   it('does not emit X-Request-Id: a static route can only mint a constant', async () => {
     const res = await GET();
     expect(res.headers.get('x-request-id')).toBeNull();
+  });
+});
+
+describe('/api/erik.json published values', () => {
+  it('marks only the ongoing employer as current', async () => {
+    const { employers } = await published();
+
+    expect(employers.filter((employer) => employer.current).map(({ name }) => name)).toEqual([
+      profile.currentEmployer.name,
+    ]);
+  });
+
+  it('publishes no blank and no repeated entry in its lists', async () => {
+    const { stack_primary, stack_secondary, domains, open_to, seniority } = await published();
+    const stack = [...stack_primary, ...stack_secondary];
+
+    for (const list of [stack_primary, stack_secondary, stack, domains, open_to, seniority]) {
+      expect(list.length).toBeGreaterThan(0);
+      expect(list.filter((entry) => entry.trim() === '')).toEqual([]);
+      expect(new Set(list).size).toBe(list.length);
+    }
   });
 });
