@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { proseComments, scannedSources } from '../gates/check-comments';
 
+const slot = (code: string): string => `\${${code}}`;
 const lines = (file: string, text: string): number[] =>
   proseComments(file, text).map((comment) => comment.line);
 
@@ -35,6 +36,53 @@ describe('the comment gate', () => {
       'const half = 10 / 2; const quarter = half / 2;',
     ].join('\n');
     expect(lines('x.ts', source)).toEqual([]);
+  });
+
+  it('does not read a // inside JSX text, an attribute, a URL or a JSX template as a comment', () => {
+    const source = [
+      'export const a = <p>see // this and /* that */</p>;',
+      'export const b = <p>https://example.com/*</p>;',
+      'export const c = <a href="//example.com">{`/* t */`}</a>;',
+    ].join('\n');
+    expect(lines('x.tsx', source)).toEqual([]);
+  });
+
+  it('does not read template text after a substitution or a character class as a comment', () => {
+    const source = [
+      `const t = \`a ${slot('b')} // c ${slot('d')} /* e */\`;`,
+      'const re = /[//]*\\/*/;',
+    ].join('\n');
+    expect(lines('x.ts', source)).toEqual([]);
+  });
+
+  it('finds a comment deep in a file that also holds comment openers in strings', () => {
+    const source = [
+      "const url = 'https://example.com';",
+      'export function f(a: string) {',
+      '  return [',
+      '    {',
+      `      g: () => \`${slot('a /* in a substitution */')}\`,`,
+      '      h: call(a, /* between arguments */ url),',
+      '    },',
+      '  ];',
+      '  // before a closing brace',
+      '}',
+      'const last = 1;',
+      '',
+      '   // at the end of the file',
+    ].join('\n');
+    expect(lines('x.ts', source)).toEqual([5, 6, 9, 13]);
+  });
+
+  it('finds a comment that follows a block comment or a shebang', () => {
+    expect(lines('x.ts', 'const a = 1; /* one *//* two */')).toEqual([1, 1]);
+    expect(lines('x.ts', '#!/usr/bin/env node\n// prose')).toEqual([2]);
+    expect(lines('x.ts', '// biome-ignore lint/x: y\n// prose\nconst a = 1;')).toEqual([2]);
+    expect(lines('x.ts', '\u200b\u0085// prose')).toEqual([1]);
+  });
+
+  it('reports nothing for a file without a comment opener', () => {
+    expect(lines('x.ts', 'const half = 10 / 2;\nconst a = half * 2;')).toEqual([]);
   });
 });
 

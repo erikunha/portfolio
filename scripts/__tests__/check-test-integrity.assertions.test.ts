@@ -160,6 +160,37 @@ describe('helpers that live in another module', () => {
     expect(verdicts(root)).toEqual(['a.test.ts:no-assertion']);
   });
 
+  it('follows aliases, default and star re-exports and a cycle to the assertion', () => {
+    const root = tree({
+      'lib/direct.ts': 'export default function check() { expect(1).toBe(1); }',
+      'lib/chain.ts': [
+        "import check from '@/lib/direct';",
+        'export function a(): void { b(); }',
+        'export function b(): void { a(); check(); }',
+        'function hidden() { a(); }',
+        'export { hidden as renamed };',
+        'export function idle(): void { idle(); }',
+      ].join('\n'),
+      'lib/index.ts': "export * from './chain';\nexport * from './index';",
+      'a.test.ts': [
+        "import { renamed, idle } from './lib';",
+        "import check from './lib/direct.ts';",
+        "it('a', () => { renamed(); });",
+        "it('b', () => { check(); });",
+        "it('c', () => { idle(); });",
+      ].join('\n'),
+    });
+    expect(verdicts(root)).toEqual(['a.test.ts:no-assertion']);
+  });
+
+  it('reads past an import path that goes through a file', () => {
+    const root = tree({
+      'helper.ts': 'export function verify() { expect(1).toBe(1); }',
+      'a.test.ts': "import { gone } from './helper.ts/inner';\nit('a', () => { gone(); });",
+    });
+    expect(verdicts(root)).toEqual(['a.test.ts:no-assertion']);
+  });
+
   it('flags an imported helper whose assertion sits in a function it never calls', () => {
     const root = tree({
       'helper.ts': 'export function verify() { const unused = () => expect(1).toBe(1); }',

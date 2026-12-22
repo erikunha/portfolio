@@ -1,13 +1,16 @@
 import { execFileSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
+import { createRequire } from 'node:module';
 import { join } from 'node:path';
-import ts from 'typescript';
+import type TypeScript from 'typescript';
 import { isMain } from '../lib/is-main.ts';
 
 const BYTES_PER_KIB = 1024;
 const BYTES_PER_MIB = BYTES_PER_KIB * BYTES_PER_KIB;
 const GIT_BUFFER_MIB = 64;
 const GIT_BUFFER = GIT_BUFFER_MIB * BYTES_PER_MIB;
+
+const ts = createRequire(import.meta.url)('typescript') as typeof TypeScript;
 
 export interface ProseComment {
   readonly file: string;
@@ -19,15 +22,29 @@ const DIRECTIVE =
   /^(?:\/\/\/?|\/\*\*?)\s*(?:biome-ignore|behavioral-test-allow|@ts-[a-z-]+|<reference\b|#!)/;
 const SHEBANG = /^#!/;
 const JSX_FILE = /\.[cm]?[jt]sx$/;
+const COMMENT_OPENER = /\/(?=[/*])/g;
+const TRIVIA_ONLY = /^[\s\u0085\u200b]*$/;
 
-const scriptKind = (file: string): ts.ScriptKind =>
+const scriptKind = (file: string): TypeScript.ScriptKind =>
   JSX_FILE.test(file) ? ts.ScriptKind.TSX : ts.ScriptKind.TS;
 
+function commentProbe(text: string): ((node: TypeScript.Node) => boolean) | undefined {
+  const openers = Array.from(text.matchAll(COMMENT_OPENER), (match) => match.index);
+  if (openers.length === 0) return undefined;
+  return (node) => {
+    const next = openers.find((opener) => opener >= node.pos);
+    if (next === undefined) return false;
+    return next < node.end || TRIVIA_ONLY.test(text.slice(node.end, next));
+  };
+}
+
 export function proseComments(file: string, text: string): ProseComment[] {
+  const mayHoldComment = commentProbe(text);
+  if (mayHoldComment === undefined) return [];
   const source = ts.createSourceFile(file, text, ts.ScriptTarget.Latest, true, scriptKind(file));
   const seen = new Set<number>();
   const found: ProseComment[] = [];
-  const collect = (ranges: readonly ts.CommentRange[] | undefined): void => {
+  const collect = (ranges: readonly TypeScript.CommentRange[] | undefined): void => {
     for (const range of ranges ?? []) {
       if (seen.has(range.pos)) continue;
       seen.add(range.pos);
@@ -37,10 +54,10 @@ export function proseComments(file: string, text: string): ProseComment[] {
       found.push({ file, line: line + 1, text: comment.split('\n')[0] ?? '' });
     }
   };
-  const visit = (node: ts.Node): void => {
+  const visit = (node: TypeScript.Node): void => {
     collect(ts.getLeadingCommentRanges(text, node.pos));
     collect(ts.getTrailingCommentRanges(text, node.end));
-    for (const child of node.getChildren(source)) visit(child);
+    for (const child of node.getChildren(source)) if (mayHoldComment(child)) visit(child);
   };
   visit(source);
   return found;
