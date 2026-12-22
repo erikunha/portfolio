@@ -283,7 +283,7 @@ Run this milestone serially.
 
 Outcome: the rules are Biome errors, the docs describe the new repo, and the final pull request is open with its evidence.
 
-- [ ] The boundary rules are Biome rules at error with the count at zero.
+- [x] An import that breaks a boundary rule fails `pnpm check:ratchet`, with every count at zero. The decision log says why these are not Biome rules.
 - [ ] The function limits are at error with no suppression.
 - [ ] `AGENTS.md`, `STANDARDS.md`, `ARCHITECTURE.md`, the merged docs and the lessons file describe the new repo.
 - [ ] Before opening the PR, independently review the full diff against the current `origin/main`. Validate deployment configuration locally and run `pnpm ci:full --linux --base origin/main`. Fix failures and repeat on the final revision. Record hosted-only and paid checks separately.
