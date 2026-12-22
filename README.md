@@ -48,7 +48,7 @@ The English and pt-BR routes live in two route groups, each with its own root la
 | Biome                                   | Lint + format in a single Rust binary                                                                                                                     |
 | Vitest + Playwright                     | Unit (80% lines, 70% branches) + E2E across eight Playwright projects + axe-core a11y CI suite + Argos visual diffs                                    |
 | Lighthouse CI                           | LCP, TBT, CLS and the category scores gated on the 26 routes the Lighthouse config lists (performance ≥95 desktop / ≥90 mobile, accessibility and SEO = 100, best practices ≥95); INP gated by the lab guard in `tests/inp` (p98 per control under 200ms at 4x CPU) |
-| Stryker                                 | Weekly mutation testing; a canary run in CI proves the runner still kills mutants                                                                         |
+| Stryker                                 | Mutation testing, weekly and on the changed files of a pull request; a canary run in CI proves the runner still kills mutants                                                                         |
 | pnpm 10+ / Node `^22.22.2 \|\| ^24.15.0 \|\| >=26.0.0` | Strict dependency resolution, content-addressed store                                                                                                     |
 
 ---
@@ -69,7 +69,7 @@ pnpm test:e2e                 # Playwright E2E + a11y
 pnpm build                    # production build
 pnpm check                    # Biome lint + format check
 pnpm typecheck                # TypeScript strict check
-pnpm ci:local                 # the verify chain CI runs first
+pnpm ci:local                 # static gates and unit tests
 ```
 
 | Command                                                      | Purpose                                                                                   |

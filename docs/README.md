@@ -58,7 +58,7 @@ Neither is evidence that a tracked check ran.
 
 - Pages are server components and static by default. `app/_composition/SiteHome.tsx` composes 9 section components and a footer. Client islands are the exception (`ARCHITECTURE.md` section 3).
 - `content/*.ts` modules supply section data. Zod schemas parse them, and `pnpm validate-content` checks the set.
-- The API layer is a BFF. A `defineHandler` envelope runs the stages in a fixed order: cross-site check, rate limit, bounded read, parse, validate, handle. `/api/ask` is a bespoke streaming handler. State lives in Upstash Redis.
+- The API layer is a BFF. A `defineHandler` envelope runs the stages in a fixed order: cross-site check, rate limit, content type, bounded read, parse, validate, handle. `/api/ask` is a bespoke streaming handler. State lives in Upstash Redis.
 - State is minimal: one React context for section navigation, no state-management library and no URL state.
   External stores (`useSyncExternalStore` over `createListeners` in `lib/state/listeners.ts`) hold the rest.
   Motion preference lives in `body[data-motion]` and persists under the `erik.motion` localStorage key.
@@ -86,7 +86,7 @@ portfolio/
 ├── next.config.ts        cacheComponents, static security headers, MDX pipeline
 ├── scripts/             gate/tooling scripts (validate-content, check-*, ask-eval, ci-full, ...)
 ├── __tests__/           Vitest suites that hold repo-wide invariants (docs counts, content parity, API behavior, meta checks)
-├── tests/               Playwright e2e, a11y (axe), visual regression, shared mocks
+├── tests/               Playwright e2e, a11y (axe), lab INP, visual regression, shared mocks
 ├── .agents/             project skills the CI review applies
 ├── .claude/             agent configuration the CI review reads: path-scoped rules, the read-only review agent, permissions baseline
 ├── .husky/              pre-commit, commit-msg and pre-push hooks

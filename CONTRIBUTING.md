@@ -48,7 +48,7 @@ Git hooks run on their own. Run the checks yourself before you push:
 | `pnpm validate-content` | Zod content schemas                                             |
 | `pnpm test`             | Vitest unit tests                                               |
 | `pnpm test:e2e`         | Playwright: a11y scan, contact/ask journeys, visual regression  |
-| `pnpm ci:local`         | The verify steps CI runs first, in parallel                      |
+| `pnpm ci:local`         | The static gates, then the unit suite with coverage             |
 | `pnpm ci:full`          | Every check CI runs, in sequence, ending with a table of passed, failed and not-run |
 | `pnpm ci:full --linux`  | The same, plus the WebKit and Chromium e2e stages in the CI Playwright image on Docker (`=gate`, `=changed` or `=all`) |
 | `pnpm bundle-check`     | Bundle-size gate (needs a build)                                |
@@ -66,7 +66,7 @@ If a gate fails, fix the cause, or open an issue explaining why the gate is wron
 ## Opening a pull request
 
 1. Keep PRs small.
-2. Run `pnpm ci:full`. For a docs-only change `pnpm ci:local` is enough.
+2. Run `pnpm ci:full`. For a docs-only change `pnpm ci:local` is enough. Heavy local runs queue on one machine lock ([details](./docs/07-workflows.md#one-heavy-run-at-a-time)).
 3. Fill in every section of the PR template. Do not write a body from scratch.
 4. Evidence what the PR claims. Paste command output. Attach before and after screenshots or a recording for UI changes. Note bundle-size and Core Web Vitals deltas for performance work. Link the CI run or Vercel preview.
 5. A visual change requires regenerated visual-regression baselines before the PR is opened (darwin locally, linux from the CI dispatch).

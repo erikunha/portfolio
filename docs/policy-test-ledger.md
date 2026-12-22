@@ -446,7 +446,7 @@ A verdict covers a whole file, because `__tests__/ci/e2e-matrix-coverage.test.ts
 test of a tagged file to carry the tag. A dropped test still runs on `chromium`. Component specs
 (`*.e2e.ts`) run on every components project, so the tag does not apply to them.
 
-The counts are tests per project before any drop. 101 files keep the tag (1335 tests).
+The counts are tests per project before any drop. 102 files keep the tag (1336 tests).
 3 files drop it (51 tests).
 
 | File | Describe or test | Tests | Verdict | Reason |
@@ -475,6 +475,7 @@ The counts are tests per project before any drop. 101 files keep the tag (1335 t
 | `tests/e2e/journeys/contact-delivery.spec.ts` | contact delivery: queued; contact delivery: happy | 2 | keep | Engine dependent: motion, streaming or request handling. Named in the lessons or the Linux gate list. |
 | `tests/e2e/journeys/contact-early-send.spec.ts` | a send click before the contact form commits is not lost | 1 | keep | Engine dependent: streaming or request handling, hydration timing. Named in the lessons or the Linux gate list. |
 | `tests/e2e/journeys/contact-error-a11y.spec.ts` | the contact form error state at desktop; the contact form error state at 390; and 1 more | 8 | keep | Engine dependent: focus and keyboard, layout boxes, motion, scroll. |
+| `tests/e2e/journeys/contact-error-own-viewport.spec.ts` | the contact error summary at the profile viewport | 1 | keep | Keyboard submit, focus and the computed outline of the focused summary depend on the engine. |
 | `tests/e2e/journeys/contact-propose.spec.ts` | a time proposed from the timezone panel reaches the contact message | 3 | keep | Engine dependent: focus and keyboard, layout boxes, motion, scroll. |
 | `tests/e2e/journeys/contact-recovery.spec.ts` | contact failure recovery, en; contact failure recovery, pt | 6 | keep | Engine dependent: focus and keyboard, layout boxes, motion, scroll. |
 | `tests/e2e/journeys/contact-states.spec.ts` | contact form with JavaScript off; contact section with JavaScript on; and 4 more | 36 | keep | Engine dependent: focus and keyboard, layout boxes, computed style or paint, motion. |

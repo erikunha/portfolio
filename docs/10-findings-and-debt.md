@@ -124,9 +124,4 @@ The cause is unknown.
 The spec tests the checker itself and runs on Chromium only.
 `tests/e2e/contracts/design-system-route-reads.spec.ts` runs the same checker on every design-system route in all four browser projects.
 
-## Two browser specs repeat a block until it passes
-
-`tests/e2e/contracts/glyph-coverage.spec.ts` repeats its font scan, and `tests/e2e/journeys/section-navigation.spec.ts` repeats a wheel scroll after the drawer closes.
-`__tests__/meta/e2e-stability.test.ts` keeps any other spec from doing the same.
-
 For component boundaries, read [04-components-and-state.md](./04-components-and-state.md). For active checks and commands, read [07-workflows.md](./07-workflows.md).

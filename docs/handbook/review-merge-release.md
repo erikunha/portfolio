@@ -73,7 +73,7 @@ flowchart LR
 Read the diff before you push. For a non-deletion push, `.husky/pre-push` checks the main target and the branch name, then runs `pnpm verify:push`. A deletion-only push skips the name and verify checks after the main-target guard.
 
 The verify chain includes `pnpm check:test-integrity` (`scripts/gates/check-test-integrity.ts`, also a `quality-fast` step in CI).
-It fails a focused test, a test body with no assertion and a skip without a reason string.
+It fails a focused test, a test body with no assertion, a skip without a reason string, an untagged fixed real-time wait and an untagged read of application source. The tag is `behavioral-test-allow`, with a reason.
 A call to a helper that asserts counts as an assertion, whether the helper is local, imported or reached through a re-export.
 
 A new or upgraded direct dependency also needs its entry in `dependency-vetting.json` (purpose, license), because `pnpm verify` runs `check:dependency-vetting`.
@@ -86,14 +86,15 @@ Run `pnpm ci:full`.
 It runs every CI check one stage at a time: the verify chain, commitlint, gitleaks, audit, the build with the bundle and route-JS gates, a11y, every Playwright project, the visual specs and Lighthouse.
 It ends with a table of passed, failed and not-run stages.
 The exit code is 0 when every stage passed, 1 when one failed, 3 when one did not run and 2 for bad arguments.
+The run queues on the machine lock with the unit suite of `pnpm verify` and `pnpm verify:push` ([07](../07-workflows.md#one-heavy-run-at-a-time)).
 The paid evals and the GitHub-only jobs are listed as not-run with their reason.
 
 Add `--linux` when the change touches an e2e spec or WebKit behavior.
 It runs the WebKit and Chromium e2e stages in the CI Playwright image on Docker and exits 3 when Docker is missing.
 Each local container has two CPUs. WebKit runs one worker to limit peak memory. Chromium runs two.
-The scope is `gate` (the specs that failed on Linux before), `changed` (also the specs changed since the merge base) or `all` (the full matrix).
+The scope is `gate` (the specs listed in `LINUX_GATE_SPECS` and `LINUX_GATE_COMPONENT_SPECS`), `changed` (also the specs changed since the merge base) or `all` (the full matrix).
 
-`pnpm gates:runtime` is the quick single-project run: build, server, LHCI desktop and mobile, axe and e2e. A docs-only change skips the bundle, route-JS and runtime gates.
+`pnpm gates:runtime` is the quick single-project run: build and server, then axe, two Chromium e2e specs and advisory LHCI on the home URL (desktop, then mobile) in parallel. A docs-only change skips the bundle, route-JS and runtime gates.
 
 Then `gh pr create` fills the PR template. Every section must be non-empty. The author and the reviewer check that, and no gate does.
 

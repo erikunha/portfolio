@@ -214,7 +214,7 @@ flowchart LR
 | File                | Purpose                                                                                                                                                                                        |
 | ------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `preflight.ts`      | `preflightAsk`, in this order: kill switch, cross-site and origin check, client key, rate limit, content type, bounded body read, parse (question, `locale`, optional `conversationId`, a UUID or 400), injection gate, duplicate check, budget reservation. It returns the rejection `Response` or an `AskContext`. Error copy comes from `content/ask-errors.ts` in the page locale |
-| `stream.ts`         | `createAskStream`: the model call, the pump loop with its watchdog and guard, budget settlement and the log write. `app/api/ask/route.ts` only composes the two |
+| `stream.ts`         | `createAskStream` and `startAsk`. The stream is split over `stream-answer.ts` (model call, deadline and watchdog), `stream-encoding.ts` (wire bytes) and `stream-settlement.ts` (budget settlement, log write, metrics) |
 | `word-hold.ts`      | `createWordHold`: holds the trailing word so a capped or guard-aborted answer ends on a whole word before the notice |
 | `model.ts`          | `ASK_MODEL` single source of truth (route + eval import it)                                                                                                                                    |
 | `limits.ts`         | `ASK_MAX_QUESTION_CHARS` (500), `ASK_MAX_OUTPUT_TOKENS` (512) and the answer length targets the prompt states                                                                                         |
@@ -225,7 +225,7 @@ flowchart LR
 | `injection.ts`      | `isInjectionAttempt` input reject (role tokens, ChatML delimiters, "ignore instructions"; quoted mentions pass); ReDoS-safe |
 | `output-guard.ts`   | Layer 1 streaming guard (per-chunk leak and runaway scan, abort to sentinel, safe across chunk seams) and Layer 2 post-hoc audit. Both fail open |
 | `usage.ts`          | `countAskTokens` turns the SDK usage into billed input, cache read, cache write and output counts; `emitAskUsage` and `onAskUsage` let the eval harness meter a run in-process                  |
-| `redact-pii.ts`     | `redactPii` replaces email addresses and phone numbers with placeholders before `features/ask/server/interaction-log.ts` stores a question or answer (cut to 500 and 1000 characters; 90-day TTL)                       |
+| `redact-pii.ts`     | `redactPii` replaces email addresses, phone numbers and CPF numbers with placeholders before `features/ask/server/interaction-log.ts` stores a question or answer (cut to 500 and 1000 characters; 90-day TTL)                       |
 | `guard-count.ts`, `refusal-count.ts` | per-day Redis counters `ask:guard:{date}:{kind}` and `ask:refused:{date}:{status}` (32-day TTL), both through `incrementDailyCounter` in `daily-counter.ts`, so guard findings and refusals are readable without grepping logs                  |
 
 `features/ask/server/metrics.ts` reads `ask:eval:latest` for the Measured section. [06](./06-ai-development.md#evaluation-tools) covers the eval that writes it.
@@ -264,4 +264,4 @@ It adds to the `ask:guard:{date}:{kind}` counter (`features/ask/server/guard-cou
 - **IP hashing (`lib/server/ip-hash.ts`).** `SHA-256(ip + salt)[:16]`.
   The salt is `DEPLOY_SALT` when set, else an auto-generated 32-byte base64 value in prod (`meta:deploy-salt`, SETNX), and the literal `'portfolio'` only outside prod.
   The hash is the rate-limit and duplicate-question key and is never stored in a record, so a salt change restarts every limiter window.
-- **API review.** `.claude/rules/api-boundary.md` is the guidance for API, rate-limit and header edits. No hook blocks a push on a review. The hard gates are the API behavioral tests, `pnpm lint:semgrep` and CodeQL.
+- **API review.** `.claude/rules/api-boundary.md` is the guidance for API, rate-limit and header edits. No hook blocks a push on a review. The hard gates are the API behavioral tests and the Semgrep findings baseline. CodeQL findings block nothing.

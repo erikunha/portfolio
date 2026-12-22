@@ -529,14 +529,14 @@ Vercel Speed Insights collects real-user Core Web Vitals when `VERCEL=1`. No ale
   The limiter is 10 per IP per minute with a daily cap per IP (50) and a shared daily cap (500).
   Reports from foreign scripts or crawlers carry an `origin` tag (set by the server, never the client).
   The IP is discarded after rate limiting: `err:*` records are personal-data-free and outside the erasure scope.
-- `app/api/error-digest/route.ts` (cron GET, `requireCron`) runs `features/errors/server/digest-service.ts`, which mails one digest of fingerprints that are new (no `errseen:{fingerprint}` marker) or over 20 reports in the previous UTC day, at most 25 listed, with URLs in messages replaced by `<url>`.
+- `app/api/error-digest/route.ts` (cron GET, `requireCron`) runs `features/errors/server/digest-service.ts`, which mails one digest of fingerprints that are new (no `errseen:{fingerprint}` marker) or with 20 or more reports in the previous UTC day, at most 25 listed, with URLs in messages replaced by `<url>`.
   Origin-tagged fingerprints are counted in one line, not listed.
   A failed index read answers 503, a failed mail 502.
 
 ### Ask retention and erasure
 
 - `features/ask/server/interaction-log.ts` stores every `/api/ask` interaction that reaches the model at `ask:log:{yyyy-mm-dd}:{requestId}` with a 90-day TTL: request id, timestamp, question (500 characters), answer (1000), token counts, duration, status and, on an errored run, a failure class.
-  `features/ask/server/redact-pii.ts` replaces email addresses and phone numbers in both texts before they are cut.
+  `features/ask/server/redact-pii.ts` replaces email addresses, phone numbers and CPF numbers in both texts before they are cut.
 - A request rejected by the injection guard or refused by the rate limit, dedup or budget writes no row; it leaves a log line and, for refusals, a per-day counter (`ask:refused:{yyyy-mm-dd}:{status}`).
 - The shell sends a per-tab `conversationId` (a UUID kept in `sessionStorage`, replaced after a forget) with each request. A logged answer stores it and joins the set `ask:conv:{conversationId}`. The id is never logged or shown.
 - `app/api/log/forget/route.ts` accepts `POST {requestId}` and idempotently deletes the matching record in every day partition a live record can carry, and, when the record has a conversation id, the whole conversation.
@@ -575,7 +575,7 @@ The `/api/ask` 80% and 100% budget warnings, Resend email from `/api/psi-refresh
 
 ## 11. Accessibility
 
-WCAG 2.2 AA at minimum. axe-core runs in CI and fails the build on any new violation.
+WCAG 2.2 AA at minimum. axe-core runs in CI and fails on any violation.
 
 - Signal green (`#00FF41`, 15.38:1 on black, `pnpm lint:contrast`) is reserved for accents, headings and large text. Body text uses `--color-text` (`--color-sage-50`, #E6FFE6, 19.81:1).
 - Muted text must be a resolved color that reaches 4.5:1 on its own; an `opacity-*` utility on top lowers it and is not covered by the gate.
@@ -590,8 +590,8 @@ WCAG 2.2 AA at minimum. axe-core runs in CI and fails the build on any new viola
 
 - `main` is production. Work lands through a PR from `<type>/<description>` with a Vercel preview, squash-merged. There is no `dev` branch. Commits follow Conventional Commits (commitlint, scope required).
 - pre-commit: Biome on staged files and the staged Gitleaks scan. commit-msg: commitlint. pre-push: blocks direct pushes to `main`, requires a `<type>/<description>` branch name and runs `pnpm verify:push`.
-- `pnpm verify` (alias `pnpm ci:local`, `scripts/ci/verify.ts`) runs the steps of CI's `quality-fast` job in parallel (cap 4, `--concurrency <n>`): Biome, TypeScript strict, content validation, the static gates (the dead-code gate runs only in `ci:full` and CI), then unit tests with coverage thresholds. One table prints.
-- `pnpm ci:full` runs every check CI runs, one stage at a time (`scripts/ci/ci-full.ts`), and ends with a table of passed, failed and not-run stages. A check it cannot reproduce is listed as not-run. [review-merge-release](docs/handbook/review-merge-release.md#open-the-pr) lists the exit codes.
+- `pnpm verify` (alias `pnpm ci:local`, `scripts/ci/verify.ts`) runs the steps of CI's `quality-fast` and `typecheck` jobs in parallel (cap 4, `--concurrency <n>`): Biome, TypeScript strict, content validation, the static gates (the dead-code gate runs only in `ci:full` and CI), then unit tests with coverage thresholds. One table prints. The unit tests take a lock that every worktree of the user shares.
+- `pnpm ci:full` runs every check CI runs, one stage at a time (`scripts/ci/ci-full.ts`) under the same machine lock, and ends with a table of passed, failed and not-run stages. A check it cannot reproduce is listed as not-run. [review-merge-release](docs/handbook/review-merge-release.md#open-the-pr) lists the exit codes.
 - `pnpm run doctor` checks a contributor's machine and changes nothing.
 - `DECISIONS.md` (at most 60 KB) is generated from `docs/decisions/YYYY-MM.md` and `docs/adr/`; `pnpm decisions:index` rewrites it and `pnpm check:decisions-index` fails on a missing entry, a stale anchor, an ADR link to no entry or a stale index.
 - End-to-end specs wait for a committed hydration, not a started one: `waitForHydration` (through `gotoHydrated` and `openSectionMenu`). The rule is `docs/handbook/lessons.md` rule 31.
@@ -606,7 +606,7 @@ The workflow runs on PRs, pushes to `main` and manual dispatch. It is not one se
   The dependency-vetting gate holds every direct dependency to a recorded purpose and license in `dependency-vetting.json`.
   `unit` runs in three shards.
 - A new push to a pull request cancels its running CI. Runs on `main` and manual runs are never cancelled.
-- `build` requires `quality-fast` and `typecheck` and runs beside `unit`; `ci-gate` still requires every unit shard. It builds Next, gates client chunks, per-route first-load JS and the committed route table, then uploads `.next`. `attest-build` (main only) attests provenance and `coverage-comment` posts coverage; neither runs repository code.
+- `build` requires `quality-fast` and `typecheck` and runs beside `unit`; `ci-gate` still requires every unit shard. It builds Next, gates client chunks, per-route first-load JS, critical-path bytes, flight payload and the committed route table, then uploads `.next`. `attest-build` (main only) attests provenance and `coverage-comment` posts coverage; neither runs repository code.
 - `performance-desktop`, `performance-mobile`, `e2e-functional` and `e2e-visual-chromium` require `build` and `detect-changes`.
   Performance and functional jobs use the `app` filter, visuals use `ui`.
   `performance` aggregates the two performance legs and fails unless both report `success`.
@@ -635,7 +635,7 @@ Every other workflow is separate from `ci.yml` and outside `ci-gate`:
 | ------------------------------- | ---------------------------------------------------- | -------------------------------------------------------------------------------------------------------------- |
 | `codeql.yml`                    | push and PR to `main`, weekly                        | CodeQL analysis                                                                                                |
 | `smoke.yml`                     | successful Production deployment                     | Probes `/api/healthz` on the deployment and the canonical host and reads `/api/status` (`stale: true` warns and alerts). A second job, `indexnow`, pings IndexNow |
-| `mutation.yml`                  | weekly, manual, pull requests with changes outside Markdown and `docs/` | Stryker scores changed sources on pull requests and manual `changed` runs. Weekly and manual `full` runs mutate the configured `app/api` and `lib` sources in 16 shards and judge the merged score. Both use `thresholds.break` from `stryker.config.mjs`. |
+| `mutation.yml`                  | weekly, manual, pull requests with changes outside Markdown and `docs/` | Stryker scores changed sources on pull requests and manual `changed` runs. Weekly and manual `full` runs mutate the configured sources (`stryker.config.mjs`) in 16 shards and judge the merged score. Both use `thresholds.break` from `stryker.config.mjs`. |
 | `ai-eval.yml`                   | pull request                                         | The `AI Eval` required check                                                                                   |
 | `ask-eval.yml`                  | weekly                                               | `pnpm ask:eval` with publishing on, from `main` only, so the Measured block cannot go stale                     |
 | `measured-refresh.yml`          | manual                                               | Refreshes the Measured data: PSI, ask eval or both                                                             |

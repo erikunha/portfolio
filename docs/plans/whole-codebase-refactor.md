@@ -77,7 +77,7 @@ For each repair, reproduce the failure on the integration tip and keep the faili
 Outcome: every later milestone can compare itself with a measured base, and the decisions of this series are records in the repo.
 
 - [x] The ADR template and records 0001 to 0008 exist and pass `pnpm check:no-dashes` and `pnpm check:doc-drift`.
-- [ ] The baseline capture and compare scripts exist, and comparing the base with itself is empty.
+- [x] The baseline capture and compare scripts exist, and comparing the base with itself is empty.
 - [ ] Each item of the no-behaviour-change checklist has a captured artifact or a recorded number on the base commit.
 - [x] The commit classifier exists and separates move commits from the rest.
 - [ ] Gate margins are measured on a fresh build: route JS, global chunks, critical bytes per route, flight payload for `/` and `/pt`, and both Lighthouse profiles.
@@ -91,7 +91,7 @@ Outcome: every later milestone can compare itself with a measured base, and the 
 Outcome: three finished pieces of work stop waiting.
 
 - [x] Design-system component screenshots run in CI on Linux. The four Linux images nobody opened (badge, cmd-line, copybutton, kbd-key) are opened and judged.
-- [ ] `__tests__/meta/playwright-visual-projects.test.ts` stays under its 45 second per-file budget at normal load, or is made cheaper.
+- [x] `__tests__/meta/playwright-visual-projects.test.ts` stays under its 45 second per-file budget at normal load, or is made cheaper.
 - [x] A lab INP spec holds p98 under 200 ms per control at 4x CPU for the shell, the section menu, the MOTION toggle, the contact fields and the mixer knob. Its negative control, a 300 ms busy loop in `toggleMotion`, fails.
 - [x] The footer section counts are verified independently at each viewport.
 - [ ] Quality bar and no-behaviour-change checklist pass.
@@ -101,7 +101,7 @@ Outcome: three finished pieces of work stop waiting.
 Outcome: the weekly run ends with a score, and a pull request job judges the logic files a pull request changes. Q3 of 0007 becomes runnable.
 
 - [ ] On CI, touching a covered `lib/` file and weakening its test fails the job and lists the survivors. Restoring the test passes. The timing is recorded.
-- [ ] A dispatched weekly run finishes with a score inside its limit.
+- [x] A dispatched weekly run finishes with a score inside its limit.
 - [x] A guard fails the workflow when a run ends without a score, and fails on a seeded early exit.
 - [x] The weekly mutate set excludes logging-only and constant-only modules, with the reason per exclusion in a decision record.
 - [ ] Quality bar and no-behaviour-change checklist pass.
@@ -142,7 +142,7 @@ Outcome: the tree of 0001 exists.
 - [x] Every client file ends in `.client.ts(x)`.
 - [ ] Stylesheets sit beside their feature, and the compiled CSS is byte-equal.
 - [ ] Browser specs are grouped into `journeys`, `layout` and `contracts`, and the per-project totals are equal.
-- [ ] Tests sit beside the feature they describe, and the test count is equal.
+- [x] Tests sit beside the feature they describe, and the test count is equal.
 - [ ] Every commit is classified as move. The paid-eval trigger closure lists the same files under new paths. `pnpm ci:full --linux` passes.
 
 ## M6. Decision records
@@ -189,7 +189,7 @@ Run `pnpm check:unit-counts` to measure the checkout. Compare the result with [t
 
 Outcome: the code a master engineer would sign.
 
-- [ ] The magic-number and parameter counts are zero. The remaining long functions (11), complex functions (7) and deliberate `void` operators (4) are only in the shell and contact client files, and their ratchet ceilings only fall.
+- [ ] The magic-number and parameter counts are zero. The remaining long functions (4) and deliberate `void` operators (4) are only in the shell and contact client files, and their ratchet ceilings only fall.
 - [x] The dead-code gate reports nothing.
 - [x] `createAskStream` is three units and the ask wire transcript is byte-equal.
 - [x] `app/api/error-digest/route.ts` is a thin adapter.
@@ -206,7 +206,7 @@ Outcome: the same properties with less runner time and no known flake.
 - [x] Overlap ledgers exist for the three overlap areas ([test overlap](../policy-test-ledger.md#test-overlap-ledger)) and for the `@cross-browser` retag ([cross-browser](../policy-test-ledger.md#cross-browser-ledger)).
 - [ ] Each rewritten geometry assertion is shown failing once.
 - [x] The five flaky and local-only tests are each reproduced, explained and fixed, or their cause is recorded.
-- [ ] Open `/#sec-contact` at each browser profile’s own viewport. Submit the empty form after hydration and verify that the error summary contains three links and has no outline. Reserve explicit widths for layout checks.
+- [x] Open `/#sec-contact` at each browser profile’s own viewport. Submit the empty form after hydration and verify that the error summary contains three links and has no outline. Reserve explicit widths for layout checks.
 - [x] Measure the shell placeholder after streamed content and fonts settle. Confirm that the text is in the viewport and changes during sampling in both locales.
 - [ ] Every touched spec passes 20 repeats on Chromium and Linux WebKit. Confirm the full browser matrix at M17.
 

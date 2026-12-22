@@ -43,4 +43,4 @@
 - [ ] Security impact considered (no secrets, input validated, rate limits intact)
 - [ ] Docs, diagrams and screenshots that describe the change are updated
 - [ ] Reversible: a rollback path exists (revert SHA, or an ADR reversibility note)
-- [ ] ADR added to `DECISIONS.md` if this changes architecture
+- [ ] ADR added to `docs/adr/` and `pnpm decisions:index` run, if this changes architecture

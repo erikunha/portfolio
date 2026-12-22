@@ -37,7 +37,7 @@
 | `pnpm lint:semgrep:baseline` | Scans, then compares findings with `tests/fixtures/semgrep/baseline.json` by rule, path and matched code, not line. Exit 1 lists new findings; fixed ones are reported. `-- --update --why <reason>` rewrites the baseline and keeps entries the scan could not show are gone |
 | `pnpm test:mutation` | Stryker mutation run with static mutants ignored |
 | `pnpm check:mutation-dry-run` | Stryker's initial test run over the whole suite in its own sandbox and worker pool; names each test that fails there before the weekly run (about 5 minutes) |
-| `pnpm check:test-integrity` | Fails a focused test (`.only`), a test body with no assertion and a skip with no reason string |
+| `pnpm check:test-integrity` | Fails a focused test (`.only`), a test body with no assertion, a skip with no reason string, an untagged fixed real-time wait and an untagged read of application source (the tag is `behavioral-test-allow`) |
 | `pnpm regenerate` | Rewrites every generated text file that needs no build (decision index, changelog, `llms.txt`, sitemap dates, `docs/generated`). It refuses to lower a gate scan floor; after deleting files on purpose run `pnpm baseline:docs --only gate-scan-counts --allow-lower` |
 | `pnpm decisions:index` / `pnpm check:decisions-index` | Rewrites the decision index after a new entry / checks it against the entries |
 | `pnpm changelog:sync` | Regenerates the design-system changelog page from `(design-system)`-scoped commits |
@@ -87,7 +87,7 @@ A selected run checks no coverage threshold, because a threshold cannot apply to
 
 `pnpm ci:local` == `pnpm verify`. `pnpm ci` == `verify + build + bundle-check + route-js-check`. Before opening a PR, run `pnpm ci:full`, which includes all of them.
 
-The steps above are the `quality-fast` gates; each prints its own failure message. The budget gates (`bundle-check`, `route-js-check`, `gates:critical-bytes`, `gates:flight-payload`) need a build.
+The static steps above also run in `quality-fast`, except `typecheck`, which has its own job; each prints its own failure message. The budget gates (`bundle-check`, `route-js-check`, `gates:critical-bytes`, `gates:flight-payload`) need a build.
 
 ### One heavy run at a time
 
@@ -148,7 +148,7 @@ The build stage writes a stamp that records the commit, the tracked edits and a 
 | `--linux[=scope]` | Adds the Linux e2e stages. `gate` runs `LINUX_GATE_SPECS` and `LINUX_GATE_COMPONENT_SPECS`; `changed` (a bare `--linux`) adds the specs Playwright's `--only-changed` reports since the merge base, with the visual and accessibility specs dropped (a listing that times out, exits non-zero, prints nothing readable or reports a Playwright error fails the stage and names the cause; an empty listing adds no spec, and the run prints how many it added); `all` runs every spec of each of the eight matrix projects as CI does, three more stages than the other scopes; naming one of those three with `--from` or `--only` under another scope exits 2. Off by default; without it the table lists `linux e2e` not-run. |
 | `--list` | Prints the stages with their commands and the declared not-run checks. Runs nothing and verifies nothing. |
 
-Exit codes: 0 every stage passed; 1 a stage failed; 2 bad arguments or an unknown base; 3 nothing failed but a stage did not run (a missing `gitleaks` or `semgrep` binary, a Semgrep install whose version differs from the `ci.yml` pin, or the stages before `--from`).
+Exit codes: 0 every stage passed; 1 a stage failed; 2 bad arguments or an unknown base; 3 nothing failed but a stage did not run (a missing `gitleaks` or `semgrep` binary, a Semgrep install whose version differs from the `ci.yml` pin, the stages before `--from`, or a machine lock that did not free in time).
 
 The stage list is the exported `STAGES` in `scripts/ci/ci-full-stages.ts`: the `ci:local` stage, then the `ci-full` rows of `scripts/gates/manifest.ts` in manifest order.
 Checks that spend model credits (`ask:eval`, `ai-eval.yml`) and jobs that need GitHub (`ci-gate`, `dependency-review`, `coverage-comment`, `attest-build`) are listed in `NOT_RUN` with a reason and appear as not-run, never as passed.
@@ -206,10 +206,10 @@ Every key named in a `.env*.local` file (names only) is blanked, so the app cann
   CI runs it in the `performance-mobile` job (`pnpm playwright test tests/a11y`), where only the `chromium` project matches it.
 - **Lab INP (Playwright Event Timing):** `tests/inp/inp.spec.ts` interacts with the shell input, MOTION toggle, section menu, contact fields and mixer knob on the production build at the mobile Lighthouse CPU slowdown and fails when the 98th percentile interaction of a control is 200ms or more (doc 08).
   CI runs it in the `performance-mobile` job (`pnpm playwright test tests/inp`), after Lighthouse mobile, where only the `chromium` project matches it.
-- **e2e (Playwright):** `playwright.config.ts` defines eight projects, and CI runs every one in the `e2e-functional` matrix. webkit-desktop and webkit-mobile run as three shards each and chromium as two, because the longest shard sets the length of the whole run. GitHub Free runs 20 jobs at once, so more shards would queue.
+- **e2e (Playwright):** `playwright.config.ts` defines eight projects, and CI runs every one in the `e2e-functional` matrix. webkit-desktop and webkit-mobile run as three shards each and chromium as two.
   The other five run whole.
   `__tests__/ci/e2e-matrix-coverage.test.ts` fails if a project or a shard is left out.
-  Playwright cuts file-ordered shards by test count, and the layout specs late in that order cost the most per test, so the webkit page shards set `PWTEST_SHARD_WEIGHTS` to counts chosen from measured run times. It is a Playwright internal variable: the same test fails if the installed runner stops reading it or a weighted shard set drops a test.
+  Playwright cuts file-ordered shards by test count, so the webkit page shards set `PWTEST_SHARD_WEIGHTS` to counts chosen from measured run times. It is a Playwright internal variable: the same test fails if the installed runner stops reading it or a weighted shard set drops a test.
   The suite runs against `http://localhost:3000` unless `E2E_BASE_URL` points it at another server.
 
   | Project | Device | Specs it runs |
@@ -339,7 +339,7 @@ Other workflows (none is in `ci-gate`):
 | `claude-review.yml` | a `/claude-review` PR comment from an owner, member or collaborator | pull-request review, never a merge requirement |
 | `claude.yml` | an `@claude` comment from an owner, member or collaborator | read-only assistant |
 
-**Weekly mutation score.** Stryker runs with `ignoreStatic`: a static mutant (one that runs only while a file loads) reruns the whole suite, and 1818 of the 9424 mutants are static. The 16 `mutation` jobs each run `pnpm mutation:shard <index> 16` to list their files (the mutate set split by source size, largest first onto the lightest shard) and mutate them with `scripts/gates/stryker-shard.config.mjs`, which turns Stryker's own break threshold off so the score is judged once. Each shard restores and saves its own `.stryker-incremental.json` (the save runs also after a failure or timeout) and uploads `mutation-report-shard-<index>`. The `mutation-score` job runs after the shards whatever their result. `pnpm check:mutation-weekly --job-result <result> --expect 16 --out mutation-report.json <reports>` exits 1 and names the cause when a shard failed, timed out or was cancelled, fewer than 16 reports arrived, a report is unreadable, the merged report has no scoreable mutant, or the merged score is under `thresholds.break`. It exits 2 when two reports hold the same source. The merged report is the `mutation-report` artifact.
+**Weekly mutation score.** Stryker runs with `ignoreStatic`: a static mutant (one that runs only while a file loads) is ignored, because it would rerun the whole suite. The 16 `mutation` jobs each run `pnpm mutation:shard <index> 16` to list their files (the mutate set split by source size, largest first onto the lightest shard) and mutate them with `scripts/gates/stryker-shard.config.mjs`, which turns Stryker's own break threshold off so the score is judged once. Each shard restores and saves its own `.stryker-incremental.json` (the save runs also after a failure or timeout) and uploads `mutation-report-shard-<index>`. The `mutation-score` job runs after the shards whatever their result. `pnpm check:mutation-weekly --job-result <result> --expect 16 --out mutation-report.json <reports>` exits 1 and names the cause when a shard failed, timed out or was cancelled, fewer than 16 reports arrived, a report is unreadable, the merged report has no scoreable mutant, or the merged score is under `thresholds.break`. It exits 2 when two reports hold the same source. The merged report is the `mutation-report` artifact.
 
 **Changed-file mutation scores.** `pnpm check:mutation-changed` matches changed paths against the source globs and exclusions in `stryker.config.mjs`. Editing or deleting a colocated test selects its source if the source still exists. A file whose diff, with rename detection at 50%, only changes import specifiers and import formatting is not selected, so a move does not count as a change. The job takes up to six files, ranked by lines changed. It names the remaining files in the log and job summary. The weekly run covers them. The changed-file job has a 30-minute timeout.
 
@@ -349,7 +349,7 @@ A completed score below `thresholds.break` on any file exits 1, including a veri
 
 **Proving the changed-files job on CI.** Branch from the base, rename a local in a covered `lib/` file (the tests stay as they are) and push: the job is green. Delete most of that file's tests and push: the job is red, its log lists each surviving mutant by line and operator, and the file score is under `thresholds.break`. Restore the tests and push: green again. Record the job durations. The same run works locally with `pnpm check:mutation-changed --base <ref>` against a branch diff. The sandbox of the run leaves out `__tests__/meta`, `__tests__/ci` and `scripts/__tests__`, the repository policy tests that need the checkout's `.git`.
 
-An interrupted runner, a missing planned result, a source with only runtime failures, or a covered survivor that ran zero tests yields exit 2. Missing, malformed or empty reports also yield exit 2. The job records the reason. It publishes scores, survivor details and report locations only after checking the reports against the plan.
+An interrupted runner, a missing planned result, a source with only runtime failures, or a covered survivor that ran zero tests yields exit 2. Missing, malformed or empty reports also yield exit 2. The job records the reason. A run that fails prints the last 40 lines of Stryker's output. It publishes scores, survivor details and report locations only after checking the reports against the plan.
 
 **Dependabot:** `.github/dependabot.yml` waits 7 days (`cooldown.default-days`, the same window as `minimumReleaseAge` in `pnpm-workspace.yaml`) before opening a version update.
 It splits npm and Actions updates into three groups: `security`, `majors` and `rest` (minor and patch).

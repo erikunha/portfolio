@@ -184,7 +184,7 @@ Three invariants the schema enforces:
 
 The AI feature has its own domain:
 
-- **`AskInteraction`** (`features/ask/server/interaction-log.ts`): a question→answer event, status ∈ {`completed`, `errored`, `aborted`, `refused`}, persisted to Redis (`ask:log:{date}:{requestId}`, 90-day TTL, no IP hash, emails and phone numbers redacted, truncated).
+- **`AskInteraction`** (`features/ask/server/interaction-log.ts`): a question→answer event, status ∈ {`completed`, `errored`, `aborted`, `refused`}, persisted to Redis (`ask:log:{date}:{requestId}`, 90-day TTL, no IP hash, emails, phone numbers and CPF numbers redacted, truncated).
   An `errored` row also carries `reason` (`upstream`, `interrupted`, `output-guard`, `stream-error`, `mid-stream-timeout`), a class with no provider text, so the cause is readable from the row.
   Requests rejected for an injection pattern, an invalid body, the rate limit, the duplicate check or the budget are not persisted; refusals add to the `ask:refused:{date}:{status}` counter.
 - **`AskEvalItem`** (`evals/ask/corpus.ts`): an evaluation case `{ id, question, expect, kind, locale?, facts? }`, `kind ∈ {factual, edge, jailbreak, output-validation}`, `locale ∈ {en, pt}` (default `en`).

@@ -22,7 +22,7 @@ The interactive shell's streaming answer renders through React: no out-of-tree D
 - `pnpm check:shell-dom-writes` fails a non-test file under `features/ask/ui/InteractiveShell/` that creates, appends or inserts DOM, or assigns `textContent` or `innerHTML`. The placeholder typewriter (`AnimatedPlaceholder.client.tsx`) is exempt.
   `InteractiveShell.stream-once.test.tsx` asserts each streamed frame appears exactly once, and `InteractiveShell.render-count.test.tsx` holds one render per keystroke.
 - `ensureStatic = 'navigation'` on the static routes fails the build when a section reads request data or sets a cache life too short to prerender.
-- Import direction is Biome `noRestrictedImports` overrides in `biome.json` (`pnpm check`); `__tests__/meta/layer-direction.test.ts` fails when an override stops firing.
+- Import direction is Biome `noRestrictedImports` overrides in `biome.json` (`pnpm check`); `__tests__/meta/layer-direction.test.ts` fails when an override stops firing. The Biome plugin `scripts/boundaries/biome-plugin.mjs` reports an import that breaks the layout of ADR 0001 and 0002.
 
 ---
 
@@ -95,7 +95,7 @@ No `__tests__` folder lives under `lib/`, `components/`, `content/`, `evals/`, `
 
 **How it is held.**
 
-- `pnpm check:test-integrity` (`scripts/gates/check-test-integrity.ts`) fails an untagged source read, a focused test (`.only`), a test body with no assertion and a skip with no reason. It runs in `pnpm verify` and CI.
+- `pnpm check:test-integrity` (`scripts/gates/check-test-integrity.ts`) fails an untagged source read, a focused test (`.only`), a test body with no assertion, a skip with no reason and a fixed real-time wait. It runs in `pnpm verify` and CI.
 - Kill switches and the CSP have behavioral tests (`app/api/ask/killswitch-behavioral.test.ts`, `__tests__/api/proxy-csp.test.ts`).
 - The `e2e-functional` job is required. A spec joins the webkit projects by tagging its tests `@cross-browser` (`__tests__/ci/e2e-matrix-coverage.test.ts`). Visual regression is gated by the required `e2e-visual-chromium`; webkit keeps no baselines (`__tests__/meta/playwright-visual-projects.test.ts`).
 - `__tests__/meta/e2e-viewport-widths.test.ts`, `__tests__/meta/e2e-navigation-guard.test.ts` and `pnpm check:css-ownership` hold the viewport, navigation and CSS-ownership rules.
@@ -247,7 +247,7 @@ No script verifies the other files, functions and numbers that prose describes. 
 The `commit-msg` hook runs commitlint.
 The heavier gate runs in `pre-push`: the branch-name check, a refusal to push the `main` ref, and `pnpm verify:push`.
 `pnpm verify:push` runs every static gate, then only the unit test files the pushed change can affect, and runs the full suite when that set is not certain. A selected run checks no coverage threshold and does not replace `pnpm ci:full`. The rules are in `docs/07-workflows.md`.
-`pnpm verify` (alias `pnpm ci:local`) runs the static gates first and the unit suite only when they pass. `pnpm verify:static` runs the static gates alone and never clears a push. Before a pull request run `pnpm ci:full`.
+`pnpm verify` (alias `pnpm ci:local`) runs the static gates first and the unit suite only when they pass. `pnpm verify:static` runs the static gates alone and never clears a push. Before a pull request run `pnpm ci:full`. The unit suite of `pnpm verify` and `pnpm verify:push`, and all of `pnpm ci:full`, queue on one machine lock.
 `pnpm ci:full` runs every check CI runs, one stage at a time; `--linux` adds the Linux WebKit and Chromium e2e stages in the CI Playwright image.
 Biome also enforces `noImportCycles`, `noNestedTernary` (tests exempt) and `noLeakedRender`, plus the rules in `__tests__/ci/biome-rules.test.ts`.
 A gate is never disabled to merge: a failing gate means the underlying issue is fixed.

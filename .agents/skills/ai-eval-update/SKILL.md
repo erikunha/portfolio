@@ -44,7 +44,7 @@ only the `ask-eval.yml` workflow (weekly schedule and manual dispatch) does.
                            # default 1); answers are generated once; every gate and `pass`
                            # still reads repeat 1; adds a "Judge stability (k=5)" report
                            # and `judgeStability` in the result file; costs about k times
-                           # the judge share of a run (a k=5 run costs about $2.39)
+                           # the judge share of a run
 
     pnpm ask:eval --only fact-ai-direction,cal-crit-ai-direction-core-wording --judge-repeats 10
                            # runs only the listed corpus item ids and calibration case ids (an
@@ -72,8 +72,8 @@ source file in `app/api/ask/`, `features/ask/server/`, `features/ask/wire/`, `li
 `lib/agent/` and `evals/ask/`, plus a short manual list (those directories, `features/ask/` as a
 whole, and `ai-eval.yml`). A new import joins the list without an edit;
 `scripts/__tests__/ai-paths-llm-coverage.test.ts` names the prompt, facts, model, route, shell,
-judge, corpus, calibration and runner files it must cover. The eval step has a 15-minute timeout;
-a ~12-minute run is normal, so a single slow Gateway run can hit the limit and fail the check.
+judge, corpus, calibration and runner files it must cover. The eval step has a 15-minute timeout,
+so a slow Gateway run can hit the limit and fail the check.
 Remove and add the label again (it is transient, not a quality failure) rather than bumping the
 timeout on a one-off.
 

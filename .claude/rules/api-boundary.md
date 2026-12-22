@@ -19,8 +19,8 @@ Path-scoped: loads only when working on API/server files. `STANDARDS.md` Ch.2 (A
 ## Handler contract
 
 - Route handlers go through `defineHandler`, which enforces the response
-  envelope and the fixed order: **rate-limit → bounded body read → parse →
-  validate → handle** (`maxBodyBytes` is required). Do not reorder; the order is
+  envelope and the fixed order: **cross-site check → rate limit → content type →
+  bounded body read → parse → validate → handle** (`maxBodyBytes` is required). Do not reorder; the order is
   a security property (reject before reading or parsing untrusted input). A
   route outside `defineHandler` reads through `readBoundedBody` after its own
   limiter, and defers settlement or logging to `afterResponse`, never to work

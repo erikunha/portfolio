@@ -210,7 +210,7 @@ Islands use one of two rendering rules, to protect INP:
   The DAW faders/knobs/VU meters update `style`/`setAttribute`/`className` directly on drag.
   `FaderDbIsland` and `VuMeter` hold no React state at all.
 
-Keep animation and drag updates off per-character React state. Streaming text is the exception: `InteractiveShell` coalesces React state updates with requestAnimationFrame. See its behavioral tests and doc 09.
+Keep animation and drag updates off per-character React state. Streaming text is the exception: `InteractiveShell` coalesces React state updates with requestAnimationFrame. See its behavioral tests.
 
 Other islands hold ordinary local state. `ContactForm` and `ContactTimezone` share one message store per contact section (`ContactIslandProvider`); this tab's request ids and ask conversation live in `sessionStorage` (`lib/state/request-refs.client.ts`, `features/ask/ui/conversation.client.ts`).
 

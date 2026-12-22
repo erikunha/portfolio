@@ -6,8 +6,9 @@ description: Diagnose and fix a failing or shrinking performance budget in this 
 # Performance budget
 
 The budgets are enforced by `pnpm route-js-check`, `pnpm bundle-check`, `lighthouserc.json`,
-`lighthouserc.mobile.json` and browser tests. The Lighthouse INP audit is off; the only INP guard is
-the shell input keystroke check in `tests/e2e/journeys/cross-cutting.spec.ts` (Chromium). `__tests__/meta/lighthouse-budgets.test.ts`
+`lighthouserc.mobile.json` and browser tests. The Lighthouse INP audit is off; INP is held by
+the lab guard `tests/inp/inp.spec.ts` (Chromium, `pnpm playwright test tests/inp` against a
+production build). `__tests__/meta/lighthouse-budgets.test.ts`
 fails when a Lighthouse assertion is lowered, warned or turned off. Fix the measured property. Never raise a threshold, drop an audit or hide code from a checker.
 
 ## Which gate speaks

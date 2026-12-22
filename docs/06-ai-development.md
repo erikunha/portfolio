@@ -159,7 +159,7 @@ Path-scoped rules in `.claude/rules/` load when a matching file is read:
 | Rule                   | Paths                                                                    |
 | ---------------------- | ------------------------------------------------------------------------ |
 | `api-boundary.md`      | `app/api/**`, `lib/rate-limit/rate-limit.ts`, `lib/redis/redis.ts`, `lib/redis/redis-env.ts`, `features/ask/server/budget.ts`, `features/ask/server/dedup.ts`, `lib/server/**`, `next.config.ts` |
-| `client-components.md` | `components/**`, `design-system/**`, `app/**/*.css`, `features/**/*.css`, `**/*.client.tsx`     |
+| `client-components.md` | `components/**`, `design-system/**`, `app/**/*.css`, `features/**/*.css`, `features/**/*.tsx`, `**/*.client.tsx` |
 | `ci-and-config.md`     | `.github/**`, `.husky/**`, `scripts/**`, `biome.json`, test and Lighthouse configs |
 
 `.claude/settings.json` does not set `defaultMode`.

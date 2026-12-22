@@ -43,7 +43,7 @@ commit and a statement of what breaks, and when, is dropped.
 - A weakened gate: a lowered threshold, an ignore-list entry, an audit set to `"off"`, code
   reshaped to evade a checker.
 - A fix without the test that fails before it and passes after it.
-- API handlers: order is cross-site check, rate limit, bounded read, parse, validate, handle; env is read only
+- API handlers: order is cross-site check, rate limit, content type, bounded read, parse, validate, handle; env is read only
   through `lib/env.ts`; the `/api/ask` budget fails closed while rate limits fail open.
 - User-visible copy lives in `content/*.ts` in English and pt-BR, and every variant of a changed
   section (mobile, tablet, noscript, MOTION off, print, design-system demos) moved with it.
@@ -85,7 +85,7 @@ posting a finding that came from a worker.
 | Motion                  | Is every animation off under `body[data-motion="reduce"]`, with no rule reading the operating system preference? Are CRT effects decorative only? |
 | Accessibility           | Names, roles, focus order, 44px targets, live regions, dialog trap and focus return, single-key shortcuts scoped to focus (WCAG 2.1.4).           |
 | Tests                   | Which defect fails each new test? Do assertions observe behavior, not source text? Is the layer right?                                            |
-| API boundary            | Order of rate limit, bounded read, parse, validate, handle; envelope shape matches every client reader; honest status codes.                      |
+| API boundary            | Order of cross-site check, rate limit, content type, bounded read, parse, validate, handle; envelope shape matches every client reader; honest status codes.                      |
 | Security                | Actor, entry, trust boundary, control, consequence. Secrets or PII in logs, cron bearer, MCP limiter, CSP, injection into the ask prompt.          |
 | Async and stores        | Who retries, who deduplicates; idempotency window against retry window; cron overlap; `maxDuration`; Redis keys, TTLs and orphaned members.       |
 | AI and eval             | Model string, prompt cache, spend budget, tool authorization on MCP, untrusted model output, `pnpm ask:eval` impact.                              |

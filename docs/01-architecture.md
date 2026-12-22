@@ -41,6 +41,7 @@ flowchart LR
 - `lib/**` is the server/BFF core. `lib/**/*.client.tsx` and a few browser utilities are the exception (client-side), clearly suffixed.
 - `app/api/*` handlers depend on `lib`. The MCP adapter in `lib/agent/mcp-tools.ts` imports only `lib`: `app/api/mcp/route.ts` passes it `askOnce` (`features/ask/server/ask-once.ts`), `ask_erik` calls it, and it drives the shared `startAsk` (`features/ask/server/stream.ts`) in process.
 - Biome `noRestrictedImports` overrides enforce the direction: `lib` imports neither `app` nor `components`, `content` imports only `content` and `zod`, `design-system` imports only `@/lib/class-names/cn`, `@/lib/class-names/join-class-names` and itself. Test files are excluded.
+- A Biome plugin (`scripts/boundaries/biome-plugin.mjs`) reports an import that breaks the layout of ADR 0001 and 0002 as an error, in the editor, on commit and in `pnpm check`.
 
 The repository map is in [README.md](./README.md) and the verified directory tree in `ARCHITECTURE.md` section 4.
 
