@@ -7,7 +7,7 @@ const REQUEST_ERROR_LOG_MESSAGE = 'request.error';
 
 export async function register(): Promise<void> {
   if (process.env.NEXT_RUNTIME !== 'edge') {
-    const { registerLangfuseProcessor } = await import('@/lib/telemetry/langfuse');
+    const { registerLangfuseProcessor } = await import('@/features/ask/server/langfuse');
     await registerLangfuseProcessor();
   }
 }

@@ -94,7 +94,7 @@ function context(): AskContext {
 }
 
 async function askWithRegistration(): Promise<void> {
-  const { registerLangfuseProcessor } = await import('@/lib/telemetry/langfuse');
+  const { registerLangfuseProcessor } = await import('@/features/ask/server/langfuse');
   await registerLangfuseProcessor();
   const { createAskStream } = await import('@/features/ask/server/stream');
   const askContext = context();

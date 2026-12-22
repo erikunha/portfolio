@@ -5,7 +5,7 @@
     "boundaries/components-up": 0,
     "boundaries/cross-feature": 0,
     "boundaries/server-react": 0,
-    "boundaries/ai-seam": 2,
+    "boundaries/ai-seam": 0,
     "comments/tests": 478,
     "biome/noMagicNumbers": 0,
     "biome/noExcessiveCognitiveComplexity": 7,

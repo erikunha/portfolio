@@ -22,7 +22,7 @@ vi.mock('@vercel/otel', () => ({
 let logs: LogSpy;
 
 async function loadAndRegister() {
-  const mod = await import('@/lib/telemetry/langfuse');
+  const mod = await import('@/features/ask/server/langfuse');
   await mod.registerLangfuseProcessor();
 }
 

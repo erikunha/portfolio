@@ -30,7 +30,7 @@ async function registeredLegacyIntegrations(): Promise<unknown[]> {
 }
 
 async function register(): Promise<void> {
-  const mod = await import('@/lib/telemetry/langfuse');
+  const mod = await import('@/features/ask/server/langfuse');
   await mod.registerLangfuseProcessor();
 }
 
@@ -64,7 +64,7 @@ describe('AI SDK telemetry registration', () => {
 
   it('registers once even when register runs twice in one module instance', async () => {
     vi.stubEnv('LANGFUSE_ENABLED', 'true');
-    const mod = await import('@/lib/telemetry/langfuse');
+    const mod = await import('@/features/ask/server/langfuse');
     await mod.registerLangfuseProcessor();
     await mod.registerLangfuseProcessor();
     expect(registerOTel).toHaveBeenCalledTimes(1);

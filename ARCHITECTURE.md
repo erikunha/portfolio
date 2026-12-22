@@ -249,13 +249,12 @@ content/ask-facts.ts                  # facts about Erik the ask prompt states
 evals/ask/corpus.ts            # ask eval Q+A corpus
 lib/agent/                            # MCP tools; ask_erik calls the askOnce the route passes in, never the ask route
 lib/server/                           # route-handler factory, cron auth, rate-limit and body-limit wrappers, client IP, fetch-metadata gate
-features/ask/                        # the ask feature: ui/ (streaming shell island), server/ (system prompt, model const, preflight, stream, budget, dedup, interaction log, metrics), wire/ (types, limits, pricing), testing/ (fake model, route helper)
+features/ask/                        # the ask feature: ui/ (streaming shell island), server/ (system prompt, model const, preflight, stream, budget, dedup, interaction log, metrics, Langfuse tracing registration), wire/ (types, limits, pricing), testing/ (fake model, route helper)
 features/contact/                    # the contact feature: ui/ (form, timezone, section), server/ (submission, retry, delivery, outbox), model/ (validation)
 evals/ask/                            # ask eval harness: runner, judge, calibration, corpus, publish gate
 features/links/                      # the links feature: ui/ (page, cards, client islands), server/ (feed loader), model/ (YouTube parsing, QR, UTM, format helpers)
 lib/timezone/                         # Intl-only zone, clock and overlap math
 features/measured/                    # the measured feature: ui/ (live sections, vitals reporter, collectors), server/ (PSI scores, store), wire/ (field vitals wire format and records)
-lib/telemetry/                        # Langfuse tracing helpers
 lib/env.ts                            # typed, format-validating env accessor
 lib/rate-limit/rate-limit.ts         # one table of limiters (limit, window, prefix per name)
 lib/redis/redis.ts                   # the one Upstash client
@@ -509,7 +508,7 @@ Vercel Speed Insights collects real-user Core Web Vitals when `VERCEL=1`. No ale
 - Every answer that reaches the model logs one `ask completed` line (`features/ask/server/stream-settlement.ts`) with the request id, token counts, cache hit rate, status, truncation flag, prompt version, `ttftMs`, `durationMs` and `finishReason`.
   Both timings come from a monotonic clock started at the model call: `ttftMs` ends at the first text (`null` when none arrived) and `durationMs` at the end of the stream, so it differs from the request duration in the stored interaction.
   `finishReason` is the AI SDK's, and `null` when the run never read it: a provider failure, a guard abort, a stall, the request deadline or a client that left.
-- Langfuse tracing registers only when `LANGFUSE_ENABLED` is exactly `true` (`lib/telemetry/langfuse.ts`). The `/api/ask` call records usage and timing, never the question or the answer.
+- Langfuse tracing registers only when `LANGFUSE_ENABLED` is exactly `true` (`features/ask/server/langfuse.ts`). The `/api/ask` call records usage and timing, never the question or the answer.
 
 ### Client error capture
 
