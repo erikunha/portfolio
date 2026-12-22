@@ -168,22 +168,23 @@ export function tokensWithPrefix(
   );
 }
 
-const CSS_DIR = 'app/css';
-const THEME_SHEET = 'theme.css';
+const SHEET_ROOTS = ['app', 'features'];
+const THEME_SHEET = 'app/css/theme.css';
 const SHEET_EXTENSION = '.css';
 
-function isComponentSheet(name: string): boolean {
-  return name.endsWith(SHEET_EXTENSION) && name !== THEME_SHEET;
+function sheetsUnder(root: string): string[] {
+  return readdirSync(join(process.cwd(), root), { recursive: true, encoding: 'utf8' })
+    .filter((file) => file.endsWith(SHEET_EXTENSION))
+    .map((file) => join(root, file));
 }
 
 let tokenCache: ThemeToken[] | null = null;
 
 export function getThemeTokens(): ThemeToken[] {
   if (!tokenCache) {
-    const dir = join(process.cwd(), CSS_DIR);
-    const sheets = [THEME_SHEET, ...readdirSync(dir).filter(isComponentSheet).sort()];
-    tokenCache = sheets.flatMap((sheet) =>
-      parseThemeTokens(readFileSync(join(dir, sheet), 'utf8')),
+    const others = SHEET_ROOTS.flatMap(sheetsUnder).filter((sheet) => sheet !== THEME_SHEET);
+    tokenCache = [THEME_SHEET, ...others.sort()].flatMap((sheet) =>
+      parseThemeTokens(readFileSync(join(process.cwd(), sheet), 'utf8')),
     );
   }
   return tokenCache;

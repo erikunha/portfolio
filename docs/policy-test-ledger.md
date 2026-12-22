@@ -79,6 +79,18 @@ Keep rows were classified from titles and read calls, and their property text is
 No seeded violation was run: each one below is the command that should show it.
 A case in a file that the gate manifest names as a fixture can go only if the rest of the file still proves that gate.
 
+## Removed and moved tests
+
+Commit `ce37cc7d` removed three test files and moved two.
+
+| Earlier file | What holds its behaviour now |
+| --- | --- |
+| `__tests__/meta/budget-mock-factory.test.ts` | `__tests__/meta/owned-module-mocks.test.ts`, "keeps the unit suite on real modules". It refuses any mock of `features/ask/server/budget`, so a new export reaches every test. |
+| `__tests__/meta/rate-limit-mock-helper.test.ts` | the same case, which refuses any mock of `lib/rate-limit/rate-limit`. |
+| `__tests__/meta/home-ask-metrics-empty-cache.test.ts` | `app/_composition/AiMetricsSection/AiMetricsSection.empty-cache.test.ts`, the same two cases over the real metrics read and a fake Redis. |
+| `__tests__/meta/home-measured-cache.test.ts` | moved to `features/measured/ui/home-measured-cache.test.ts`. |
+| `scripts/__tests__/ask-eval-report.test.ts` | moved to `evals/ask/report.test.ts`. |
+
 ## Ledger
 
 | File | Property held | Outcome | Holds it afterwards | Seeded violation |

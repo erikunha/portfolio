@@ -4,6 +4,7 @@ paths:
   - "design-system/**"
   - "app/**/*.css"
   - "features/**/*.css"
+  - "features/**/*.tsx"
   - "**/*.client.tsx"
 ---
 

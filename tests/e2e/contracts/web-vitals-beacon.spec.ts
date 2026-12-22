@@ -133,17 +133,30 @@ test.describe('field vitals beacon', () => {
       return route.fulfill({ status: 200, json: { ok: true } });
     });
 
+    await page.addInitScript(() => {
+      const win = window as unknown as { __beaconCalls: number };
+      win.__beaconCalls = 0;
+      const send = navigator.sendBeacon.bind(navigator);
+      navigator.sendBeacon = (url, data) => {
+        win.__beaconCalls += 1;
+        return send(url, data);
+      };
+    });
+
     await gotoSettled(page, '/');
     expect(await page.evaluate(() => navigator.webdriver)).toBe(true);
     await waitForLcpCandidate(page);
     await page.mouse.click(5, 5);
     await expect.poll(() => bodies.length, { timeout: POLL_TIMEOUT_MS }).toBe(1);
-    await page.evaluate(() => {
+    const calls = await page.evaluate(() => {
       document.dispatchEvent(new Event('visibilitychange'));
       window.dispatchEvent(new Event('pagehide'));
+      return new Promise<number>((resolve) => {
+        setTimeout(() => resolve((window as unknown as { __beaconCalls: number }).__beaconCalls));
+      });
     });
-    await page.evaluate(() => new Promise<void>((resolve) => setTimeout(resolve, 500)));
 
+    expect(calls).toBe(1);
     expect(bodies).toEqual([JSON.stringify(AUTOMATED_LOAD_BODY)]);
   });
 });
