@@ -259,6 +259,7 @@ export const IGNORED_PATHS: readonly string[] = [
   'scripts/ci/high-risk-paths.ts',
   'scripts/ci/indexnow-ping.ts',
   'scripts/ci/verify.ts',
+  'scripts/ci/verify-push.ts',
   'scripts/gates/lint-css-tokens.allowlist.json',
   'scripts/install/prepare-hooks.ts',
   'scripts/gates/lint-css-tokens.ts',

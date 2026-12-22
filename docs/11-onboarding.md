@@ -47,7 +47,7 @@ Two good first PRs:
    If the copy appears in the ask prompt or its eval corpus, run `pnpm ask:eval` ([06](./06-ai-development.md)).
 2. **Add a design-system component variant.** Follow `Foo/Foo.tsx` plus `Foo/index.ts`, co-locate a test, document it (`check:component-docs`) and check it in `pnpm dev`.
 
-Commit with a conventional scope (`feat(content): ...`). Run `pnpm ci:local` and `pnpm gates:runtime`. `pnpm ci:full` runs every CI check in sequence ([07](./07-workflows.md)). A push runs `.husky/pre-push`: the main-push guard, the branch-name guard and the full `pnpm verify` chain.
+Commit with a conventional scope (`feat(content): ...`). Run `pnpm ci:local` and `pnpm gates:runtime`. `pnpm ci:full` runs every CI check in sequence ([07](./07-workflows.md)). A push runs `.husky/pre-push`: the main-push guard, the branch-name guard and `pnpm verify:push`: the static gates and the unit tests the push can affect.
 
 For `app/api/**`, `lib/rate-limit/rate-limit.ts`, `lib/redis/redis.ts`, `features/ask/server/budget.ts`, `features/ask/server/dedup.ts` or `next.config.ts` changes, follow `.claude/rules/api-boundary.md`.
 

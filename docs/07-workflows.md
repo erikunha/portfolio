@@ -27,6 +27,7 @@
 
 | Command | Purpose |
 | --- | --- |
+| `pnpm verify:push` | What pre-push runs: the static gates, then only the unit tests the pushed change can affect, or the full suite when that set is not certain. No coverage threshold on a selected run. `--plan` prints the selection |
 | `pnpm test` | Vitest: the `unit-dom` project (jsdom, `*.test.tsx` and `*.dom.test.ts`), the `policy` project (`__tests__/meta`, `__tests__/ci`, `scripts/__tests__`) and the `unit-node` project (the rest). `pnpm test:node`, `pnpm test:dom` and `pnpm test:policy` run one; `pnpm test:fast` runs `unit-node` and `unit-dom` |
 | `pnpm check:ratchet` | The counts in `scripts/gates/ratchet.json` (boundary edges, gates without a seeded violation, test comments, and the Biome counts of unnamed numbers, function limits and `void` promises in production code) may only fall; a count that fell must be lowered there |
 | `pnpm check:comments` | No comment in production code, scripts or configs except a machine directive; test comments are a ratchet count |
@@ -45,7 +46,7 @@
 
 ## The verify chain (the local CI mirror)
 
-`pnpm verify` runs the static gates, then the unit suite when they all pass, and is the core of pre-push. `pnpm verify:static` stops before the suite and never clears a push.
+`pnpm verify` runs the static gates, then the whole unit suite when they all pass. `pnpm verify:static` stops before the suite and never clears a push. Pre-push runs `pnpm verify:push`, described below.
 `scripts/ci/verify.ts` runs the `verify` rows of `scripts/gates/manifest.ts` in parallel (cap 4, `--concurrency <n>`), in manifest order.
 `test:coverage` waits for every static step, so a simple error shows in seconds instead of after the suite. The static steps are independent of each other.
 One table prints, a failed step shows its output and the next step the manifest records, and any failure exits 1:
@@ -60,6 +61,28 @@ lint:contrast, lint:css-tokens
 ```
 
 Two `quality-fast` steps stay CI-only: the branch-name lint (the pre-push hook enforces it) and the commit-message lint (the commit-msg hook).
+
+### The pre-push run
+
+`pnpm verify:push` (`scripts/ci/verify-push.ts`, rules in `scripts/lib/push-selection.ts`) runs the same static gates as `pnpm verify`, then only the unit test files a change can affect. The hook passes `--stdin`, so the change is the diff from the remote sha of each pushed ref to `HEAD`, or from the merge base with `origin/main` for a new branch. Uncommitted and untracked files are added. Without `--stdin` the change is measured from the merge base. `--plan` prints the changed files, the selected test files and the reasons, and runs nothing.
+
+A selected run holds three sets:
+
+- The tests that import a changed file, through the module graph of `vitest related`.
+- The whole `policy` project.
+- Every test that reads files or spawns processes, or imports a module that does. The text pattern is the one in `docs/policy-test-ledger.md`, plus imports of `fs` and `child_process`, `import.meta.glob` and a dynamic `import()` of a computed path.
+
+The full suite runs, as `pnpm test:coverage`, when any of these holds:
+
+- The range cannot be resolved: git passed no ref, the remote commit or `origin/main` is missing, or a pushed commit is not `HEAD`.
+- A file is deleted, renamed or changes type.
+- A change touches a `package.json`, the lockfile, `pnpm-workspace.yaml`, `.npmrc`, `.nvmrc`, a `tsconfig` or a `*.config.*` file.
+- A change touches a file under `tests/`, `__tests__/` or `__mocks__/` that is not a test, a Playwright spec or a snapshot image.
+- A change touches the selector, `verify.ts`, the gate manifest or the policy test ledger.
+- A changed path matches no rule. Code under the source folders goes through the module graph. Markdown, stylesheets, `docs/`, `public/`, `.github/`, `.husky/` and Playwright specs are covered by the tests that read files. Any other path is unclassified.
+- The selection itself fails.
+
+A selected run checks no coverage threshold, because a threshold cannot apply to a partial run, and it does not replace `pnpm ci:full`. CI runs the whole suite on every pull request. The selection assumes the remote tip already passed.
 
 `pnpm ci:local` == `pnpm verify`. `pnpm ci` == `verify + build + bundle-check + route-js-check`. Before opening a PR, run `pnpm ci:full`, which includes all of them.
 
@@ -404,7 +427,7 @@ gh run watch                                         # follow the run
 | `/api/status` `stale: true` | `meta:psi-last-run` missing or older than 25h, or a desktop or mobile score record missing, malformed or older than 25h; check `/api/psi-refresh` and the per-strategy `psiScores` |
 | `/api/ask` returns 503     | `ASK_ENABLED` set to anything but `true` or unset, a spent month or day spend budget, or Redis down                      |
 | `/api/ask` stream cuts off | 15s watchdog, Layer-1 egress guard or provider failure (`STREAM_ERR_SENTINEL`)           |
-| Push blocked               | inspect the main-target guard, branch name or `pnpm verify` failure in `.husky/pre-push` |
+| Push blocked               | inspect the main-target guard, branch name or `pnpm verify:push` failure in `.husky/pre-push` |
 | CLS / visual regression    | regenerate Argos baselines via the `visual-baseline-regen` skill                         |
 | Client error in prod       | it was POSTed to `/api/log` (`err:{release}:{date}:{fingerprint}`, 7-day TTL; repeats of one fingerprint only bump `errn:{release}:{date}:{fingerprint}`) by `error-bridge.client.ts`  |
 | Contact message stuck      | `contact:outbox` holds ids waiting for the `/api/contact-retry` cron (04:00 and 16:00 UTC); a 202 `queued` response put it there |

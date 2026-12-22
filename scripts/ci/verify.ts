@@ -224,10 +224,13 @@ export function parseVerifyArgs(
   return { concurrency: Number(concurrency), verbose, ...(staticOnly ? { staticOnly } : {}) };
 }
 
-function execute(entry: VerifyStep): Promise<ExecResult> {
-  const [file = PNPM, ...args] = entry.command.split(COMMAND_SEPARATOR);
+export function spawnCaptured(
+  file: string,
+  args: readonly string[],
+  env: NodeJS.ProcessEnv = process.env,
+): Promise<ExecResult> {
   return new Promise((resolve, reject) => {
-    const child = spawn(file, args, { stdio: ['ignore', 'pipe', 'pipe'] });
+    const child = spawn(file, args, { stdio: ['ignore', 'pipe', 'pipe'], env });
     const chunks: Buffer[] = [];
     child.stdout.on('data', (chunk: Buffer) => chunks.push(chunk));
     child.stderr.on('data', (chunk: Buffer) => chunks.push(chunk));
@@ -236,6 +239,15 @@ function execute(entry: VerifyStep): Promise<ExecResult> {
       resolve({ code: code ?? EXIT.FAILED, output: Buffer.concat(chunks).toString('utf8') }),
     );
   });
+}
+
+export function executeStep(entry: VerifyStep): Promise<ExecResult> {
+  const [file = PNPM, ...args] = entry.command.split(COMMAND_SEPARATOR);
+  return spawnCaptured(file, args);
+}
+
+export function progressLine(outcome: StepOutcome): string {
+  return `[verify] ${outcome.verdict} ${formatSeconds(outcome.seconds)} ${outcome.command}\n`;
 }
 
 const HELP = `pnpm verify [--static] [--concurrency <n>] [--verbose]
@@ -263,11 +275,8 @@ async function main(): Promise<number> {
   }
   const outcomes = await runSteps(stepsFor(args), {
     concurrency: args.concurrency,
-    execute,
-    onFinish: (outcome) =>
-      process.stderr.write(
-        `[verify] ${outcome.verdict} ${formatSeconds(outcome.seconds)} ${outcome.command}\n`,
-      ),
+    execute: executeStep,
+    onFinish: (outcome) => process.stderr.write(progressLine(outcome)),
   });
   process.stdout.write(`\n${renderReport(outcomes, { verbose: args.verbose })}\n`);
   return exitCodeFor(outcomes);

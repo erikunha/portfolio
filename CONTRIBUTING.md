@@ -56,7 +56,7 @@ Git hooks run on their own. Run the checks yourself before you push:
 | `pnpm lhci`             | Lighthouse CI (`pnpm lhci:mobile` for the mobile profile)       |
 | `pnpm gates:runtime`    | Build, server, Lighthouse, axe and Chromium e2e in one run      |
 
-Pre-commit runs Biome and a staged `gitleaks` scan. commit-msg runs commitlint. Pre-push runs the full verify chain and checks the branch name.
+Pre-commit runs Biome and a staged `gitleaks` scan. commit-msg runs commitlint. Pre-push checks the branch name and runs `pnpm verify:push`: the static gates and the unit tests the push can affect.
 
 Performance, accessibility (WCAG 2.2 AA) and security apply to every change.
 CI enforces the performance budgets and the Lighthouse thresholds in `lighthouserc.json` and `lighthouserc.mobile.json`.

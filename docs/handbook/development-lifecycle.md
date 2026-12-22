@@ -50,7 +50,7 @@ flowchart LR
 
 ## Push
 
-Read the diff before you push. For a non-deletion push, `.husky/pre-push` checks the main target and the branch name, then runs `pnpm verify`. A deletion-only push skips the name and verify checks after the main-target guard.
+Read the diff before you push. For a non-deletion push, `.husky/pre-push` checks the main target and the branch name, then runs `pnpm verify:push`. A deletion-only push skips the name and verify checks after the main-target guard.
 
 The verify chain includes `pnpm check:test-integrity` (`scripts/gates/check-test-integrity.ts`, also a `quality-fast` step in CI).
 It fails a focused test, a test body with no assertion and a skip without a reason string.
@@ -121,7 +121,7 @@ flowchart LR
         g1["Biome + staged gitleaks"] --> g2["commitlint"]
     end
     subgraph prepush["pre-push (blocks)"]
-        g3["no direct main"] --> g4["branch name"] --> g7["pnpm verify"]
+        g3["no direct main"] --> g4["branch name"] --> g7["pnpm verify:push"]
     end
     subgraph prepr["pre-PR (manual)"]
         g8["ci:full (every CI check, in sequence)"] --> g11["gates:runtime (LHCI)"]

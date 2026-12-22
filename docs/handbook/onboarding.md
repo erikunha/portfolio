@@ -17,7 +17,7 @@ Work flows from spec to plan check, plan, test-first implementation, the gate ch
 
 1. `pnpm install && pnpm dev`. Then `pnpm verify` once. Read what each gate checks ([engineering-standards](./engineering-standards.md)).
 2. Read [`/docs/09-hidden-knowledge`](../09-hidden-knowledge.md).
-3. Your first push runs `.husky/pre-push`: it blocks a direct push to `main`, requires a `<type>/<description>` branch name, and runs the full `pnpm verify` chain. There is no project review-stamp check.
+3. Your first push runs `.husky/pre-push`: it blocks a direct push to `main`, requires a `<type>/<description>` branch name, and runs `pnpm verify:push` (the static gates and the unit tests the push can affect). There is no project review-stamp check.
 
 ## Day 3: make a change through the full pipeline
 
@@ -38,7 +38,7 @@ Runtime checks depend on the affected surface.
 
 1. Scope every commit: `type(scope): subject`, with the feature area as the scope. commitlint rejects a commit without one.
 2. Branch as `<type>/<description>`. The pre-push hook enforces it. Never commit on `main`.
-3. Review your diff before opening the PR. The pre-push hook checks the branch and runs `pnpm verify`. The claude-review workflow reviews the PR only when an owner, member or collaborator comments `/claude-review`.
+3. Review your diff before opening the PR. The pre-push hook checks the branch and runs `pnpm verify:push`. The claude-review workflow reviews the PR only when an owner, member or collaborator comments `/claude-review`.
 4. Fix a red gate by fixing the property. Do not disable the gate.
 5. Record decisions in `docs/decisions/` with a reversibility note, and standing ones as ADRs in `docs/adr/`.
 

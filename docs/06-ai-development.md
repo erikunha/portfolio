@@ -15,7 +15,7 @@ flowchart TB
     subgraph checks["Repository checks"]
         commit["pre-commit: Biome + staged gitleaks"]
         msg["commit-msg: commitlint"]
-        push["pre-push: main guard + branch name + verify"]
+        push["pre-push: main guard + branch name + verify:push"]
         pr["Pull request"]
         ci["CI: static checks, tests, build, browser gates, secret scan"]
     end

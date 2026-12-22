@@ -244,14 +244,15 @@ No script verifies the other files, functions and numbers that prose describes. 
 
 **Rule.** The pre-commit hook is sub-second: `pnpm check:staged` (Biome on the staged files only) and a staged `gitleaks` scan.
 The `commit-msg` hook runs commitlint.
-The heavier gate runs in `pre-push`: the branch-name check, a refusal to push the `main` ref, and `pnpm verify`.
+The heavier gate runs in `pre-push`: the branch-name check, a refusal to push the `main` ref, and `pnpm verify:push`.
+`pnpm verify:push` runs every static gate, then only the unit test files the pushed change can affect, and runs the full suite when that set is not certain. A selected run checks no coverage threshold and does not replace `pnpm ci:full`. The rules are in `docs/07-workflows.md`.
 `pnpm verify` (alias `pnpm ci:local`) runs the static gates first and the unit suite only when they pass. `pnpm verify:static` runs the static gates alone and never clears a push. Before a pull request run `pnpm ci:full`.
 `pnpm ci:full` runs every check CI runs, one stage at a time; `--linux` adds the Linux WebKit and Chromium e2e stages in the CI Playwright image.
 Biome also enforces `noImportCycles`, `noNestedTernary` (tests exempt) and `noLeakedRender`, plus the rules in `__tests__/ci/biome-rules.test.ts`.
 A gate is never disabled to merge: a failing gate means the underlying issue is fixed.
 `pnpm` is the only package manager.
 
-**How it is held.** `.husky/pre-commit` runs `pnpm check:staged` and `pnpm gitleaks:staged` (`scripts/__tests__/check-staged.test.ts`), `.husky/commit-msg` runs commitlint (scope required), `.husky/pre-push` runs the guards and `pnpm verify`.
+**How it is held.** `.husky/pre-commit` runs `pnpm check:staged` and `pnpm gitleaks:staged` (`scripts/__tests__/check-staged.test.ts`), `.husky/commit-msg` runs commitlint (scope required), `.husky/pre-push` runs the guards and `pnpm verify:push` (`__tests__/meta/pre-push-hook.test.ts`, `scripts/__tests__/push-selection.test.ts`).
 `pnpm verify` is the `quality-fast` gate chain then `test:coverage` (`docs/07-workflows.md`); a test fails when a `quality-fast` CI step is in neither the chain nor the named CI-only list.
 Every gate is a row of `scripts/gates/manifest.ts`, which the verify chain and `pnpm ci:full` read; the lock list in `scripts/gates/ratchet.json` fails `scripts/__tests__/gate-manifest.test.ts` when a gate leaves the manifest without a retired entry that names a decision record.
 A review runs against the pull request before the merge, with every blocking finding answered.
