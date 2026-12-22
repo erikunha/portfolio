@@ -393,19 +393,17 @@ describe('refreshScores: cron retry', () => {
 
   it('skips the retry when the remaining budget is below the floor', async () => {
     process.env.PSI_API_KEY = 'k';
-    const { refreshScores, __setNowForTest, PSI_STRATEGY_BUDGET_MS } = await import(
+    const { refreshScores, PSI_STRATEGY_BUDGET_MS } = await import(
       '@/features/measured/server/lighthouse-scores'
     );
-    let t = 0;
-    __setNowForTest(() => {
-      const v = t;
-      t = PSI_STRATEGY_BUDGET_MS - 1_000;
-      return v;
+    vi.useFakeTimers({ toFake: ['Date'], now: 0 });
+    mockFetch.mockImplementation(async () => {
+      vi.setSystemTime(PSI_STRATEGY_BUDGET_MS - 1_000);
+      return errResp(500);
     });
-    mockFetch.mockResolvedValue(errResp(500));
     await expect(refreshScores('mobile')).rejects.toMatchObject({ status: 500 });
     expect(mockFetch).toHaveBeenCalledTimes(1);
-    __setNowForTest(null);
+    vi.useRealTimers();
   });
 
   it('request path (getScores cache-miss) is single-shot: no retry on 500', async () => {

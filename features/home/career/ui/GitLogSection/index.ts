@@ -1,1 +1,1 @@
-export { GitLogContent, GitLogSection } from './GitLogSection';
+export { GitLogSection } from './GitLogSection';

@@ -1,7 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
   APPROX_TYPICAL_FEATURE_INPUT_TOKENS,
-  estimateJobCostUsd,
   featureCostUsdFrom,
   judgeCostUsdFrom,
   PRICING_USD_PER_MTOK,
@@ -34,31 +33,6 @@ describe('lib/eval/cost', () => {
     expect(PRICING_USD_PER_MTOK.feature).toEqual({ input: 0.1, output: 0.5 });
     expect(PRICING_USD_PER_MTOK.mechanical).toEqual({ input: 1.0, output: 5.0 });
     expect(PRICING_USD_PER_MTOK.judge).toEqual({ input: 3.0, output: 15.0 });
-  });
-
-  it('estimateJobCostUsd projects cases × runs × (target + judge) spend', () => {
-    const projected = estimateJobCostUsd({
-      cases: 2,
-      runs: 1,
-      approxTargetInputTokens: 1_000_000,
-      approxTargetOutputTokens: 1_000_000,
-      approxJudgeInputTokens: 1_000_000,
-      approxJudgeOutputTokens: 1_000_000,
-    });
-    expect(projected).toBe(48.0);
-  });
-
-  it('estimateJobCostUsd returns 0 for a zero-run projection', () => {
-    expect(
-      estimateJobCostUsd({
-        cases: 5,
-        runs: 0,
-        approxTargetInputTokens: 100,
-        approxTargetOutputTokens: 100,
-        approxJudgeInputTokens: 100,
-        approxJudgeOutputTokens: 100,
-      }),
-    ).toBe(0);
   });
 
   it('featureCostUsdFrom prices cache reads at 0.1x and cache writes at 1.25x', () => {

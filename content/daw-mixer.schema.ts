@@ -89,4 +89,3 @@ export const DawMixerCopySchema = z.object({
 export type DawMixer = z.infer<typeof DawMixerSchema>;
 export type DawMixerCopy = z.infer<typeof DawMixerCopySchema>;
 export type DawMixerChannel = z.infer<typeof DawMixerChannelSchema>;
-export type DawMixerPlugin = z.infer<typeof DawMixerPluginSchema>;

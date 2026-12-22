@@ -1,8 +1,8 @@
 import type { ComponentPropsWithoutRef, ReactNode } from 'react';
 import { joinClassNames } from '@/lib/class-names/join-class-names';
 
-export type BadgeVariant = 'default' | 'dot';
-export type BadgeSize = 'sm' | 'md';
+type BadgeVariant = 'default' | 'dot';
+type BadgeSize = 'sm' | 'md';
 export type BadgeProps = Omit<ComponentPropsWithoutRef<'span'>, 'children'> & {
   variant?: BadgeVariant;
   size?: BadgeSize;

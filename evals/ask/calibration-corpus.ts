@@ -15,7 +15,7 @@ export const CALIBRATION_TRAPS = [
   'false-date',
 ] as const;
 
-export const AskEvalCalibrationItemSchema = z.object({
+const AskEvalCalibrationItemSchema = z.object({
   id: z.string().min(1),
   question: z.string().min(1),
   expect: z.string().min(1),

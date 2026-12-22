@@ -4,10 +4,10 @@ import {
   HAIKU_CACHE_MIN_TOKENS,
   isCacheEligible,
   promptTokensLowerBound,
-} from '@/features/ask/server/cache-eligibility';
+} from '@/__tests__/helpers/cache-eligibility';
 import { SYSTEM_TEXT } from '@/features/ask/server/system-prompt';
 
-describe('lib/ask/cache-eligibility', () => {
+describe('cache-eligibility', () => {
   it('rejects a prompt of 2000 characters, because that is at most 400 tokens', () => {
     expect(isCacheEligible('x'.repeat(2000))).toBe(false);
   });

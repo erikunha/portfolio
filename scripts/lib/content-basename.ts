@@ -11,4 +11,3 @@ export const CONTENT_DIR = path.resolve(
 export const isTypeScriptModule = (name: string): boolean => /\.tsx?$/.test(name);
 export const isTestModule = (name: string): boolean => /\.test\.tsx?$/.test(name);
 export const isSchemaModule = (name: string): boolean => /^schemas\.tsx?$/.test(name);
-export const isInfraModule = (name: string): boolean => /^_.+\.tsx?$/.test(name);

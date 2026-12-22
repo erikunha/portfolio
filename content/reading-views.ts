@@ -546,8 +546,6 @@ export const cvJsonLdByLocale: Record<SiteLocale, ReturnType<typeof cvJsonLdFor>
   [SITE_LOCALE.pt]: cvJsonLdFor(SITE_LOCALE.pt),
 };
 
-export const cvJsonLd = cvJsonLdByLocale[SITE_LOCALE.en];
-
 export const homeJsonLdByLocale: Record<SiteLocale, ProfilePageJsonLdNode> = {
   [SITE_LOCALE.en]: homeJsonLdFor(SITE_LOCALE.en),
   [SITE_LOCALE.pt]: homeJsonLdFor(SITE_LOCALE.pt),

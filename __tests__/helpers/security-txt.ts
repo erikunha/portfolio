@@ -1,9 +1,9 @@
 import { social } from '@/content/social';
 import { EMAIL_ADDRESS } from '@/content/social-urls';
 
-export const MIN_DAYS_LEFT = 30;
-export const SECURITY_TXT_PATH = '/.well-known/security.txt';
-export const PREFERRED_LANGUAGES = 'en, pt';
+const MIN_DAYS_LEFT = 30;
+const SECURITY_TXT_PATH = '/.well-known/security.txt';
+const PREFERRED_LANGUAGES = 'en, pt';
 
 const MS_PER_DAY = 86_400_000;
 const MAILTO = 'mailto:';

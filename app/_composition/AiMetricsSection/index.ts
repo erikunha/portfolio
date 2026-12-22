@@ -1,1 +1,1 @@
-export { AiMetricsData, AiMetricsSection } from './AiMetricsSection';
+export { AiMetricsSection } from './AiMetricsSection';

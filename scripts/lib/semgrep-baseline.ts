@@ -7,7 +7,7 @@ const LEADING_DOT_SLASH = /^\.\//;
 const BACKSLASH = /\\/g;
 const PLACEHOLDER_WHY = '';
 
-export interface ScanPosition {
+interface ScanPosition {
   line?: number;
   offset?: number;
 }

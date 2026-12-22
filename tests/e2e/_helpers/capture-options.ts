@@ -3,7 +3,7 @@ import { join } from 'node:path';
 
 export const CAPTURE_SCALE = 'css' as const;
 
-export const HIDE_DECORATIVE_CANVAS_PATH = join(
+const HIDE_DECORATIVE_CANVAS_PATH = join(
   process.cwd(),
   'tests',
   'e2e',

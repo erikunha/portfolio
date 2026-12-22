@@ -11,7 +11,7 @@ export const CONTACT_PHASE = {
 export type ContactPhase = (typeof CONTACT_PHASE)[keyof typeof CONTACT_PHASE];
 
 export type ContactFieldErrors = Partial<Record<ContactField, string>>;
-export type ContactReceipt = { ref: string; at: Date };
+type ContactReceipt = { ref: string; at: Date };
 
 export interface ContactSubmitState {
   phase: ContactPhase;

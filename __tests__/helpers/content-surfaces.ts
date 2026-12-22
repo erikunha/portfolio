@@ -2,11 +2,12 @@ import { readdirSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 import {
   CONTENT_DIR,
-  isInfraModule,
   isSchemaModule,
   isTestModule,
   isTypeScriptModule,
 } from '@/scripts/lib/content-basename.ts';
+
+const isInfraModule = (name: string): boolean => /^_.+\.tsx?$/.test(name);
 
 export const isPublishedSurface = (file: string) => {
   const name = path.basename(file);

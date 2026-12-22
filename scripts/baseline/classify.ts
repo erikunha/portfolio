@@ -5,7 +5,7 @@ import {
   revertMoves,
 } from '../lib/import-normalize';
 
-export type ChangeStatus = 'A' | 'D' | 'M' | 'R' | 'C' | 'T';
+type ChangeStatus = 'A' | 'D' | 'M' | 'R' | 'C' | 'T';
 
 export interface ChangedFile {
   status: ChangeStatus;

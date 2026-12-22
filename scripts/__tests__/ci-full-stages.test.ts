@@ -12,21 +12,23 @@ import {
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
-import config from '@/playwright.config';
 import {
   chainLeaves,
-  commandText,
   coveredByCi,
+  QUALITY_FAST_CI_ONLY_STEPS,
+  UNMIRRORED_CI_STEPS,
+} from '@/__tests__/helpers/ci-parity';
+import config from '@/playwright.config';
+import {
+  commandText,
   DEFAULT_BASE,
   LINUX_GATE_COMPONENT_SPECS,
   LINUX_GATE_SPECS,
   LINUX_NOT_RUN,
   LINUX_PROJECTS,
-  LINUX_STAGES,
   lighthouseConfig,
   linuxStages,
   NOT_RUN,
-  QUALITY_FAST_CI_ONLY_STEPS,
   SERVER,
   type SemgrepProbe,
   STAGES,
@@ -35,12 +37,12 @@ import {
   semgrepPlan,
   semgrepStage,
   semgrepWrapperScript,
-  UNMIRRORED_CI_STEPS,
   WORKERS,
 } from '../ci/ci-full-stages';
 import { parseWorkflow } from '../ci/ci-workflow';
 
 const ROOT = process.cwd();
+const LINUX_STAGES = linuxStages('gate');
 const ci = parseWorkflow(readFileSync(join(ROOT, '.github/workflows/ci.yml'), 'utf8'));
 const pkg = JSON.parse(readFileSync(join(ROOT, 'package.json'), 'utf8')) as {
   scripts: Record<string, string>;

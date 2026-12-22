@@ -3,9 +3,9 @@ export const RAIN_FONT_FAMILY = '"JetBrains Mono", monospace';
 export const RAIN_DESKTOP_PROFILE = { fontSize: 16, speed: 0.7, opacity: 0.28 } as const;
 export const RAIN_MOBILE_PROFILE = { fontSize: 14, speed: 0.6, opacity: 0.22 } as const;
 
-export const RAIN_HEAD_PROPERTY = '--color-rain-head';
-export const RAIN_BODY_PROPERTY = '--color-rain-body';
-export const RAIN_CANVAS_PROPERTY = '--color-surface';
+const RAIN_HEAD_PROPERTY = '--color-rain-head';
+const RAIN_BODY_PROPERTY = '--color-rain-body';
+const RAIN_CANVAS_PROPERTY = '--color-surface';
 export const RAIN_TAIL_ALPHA_PROPERTY = '--rain-tail-alpha';
 
 const HEX_CHANNELS = /^#([\da-f]{2})([\da-f]{2})([\da-f]{2})$/i;

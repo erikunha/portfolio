@@ -7,7 +7,7 @@ import { SYSTEM_TEXT } from '@/features/ask/server/system-prompt';
 import { ASK_LONG_ANSWER_WORDS, ASK_MAX_LINKS } from '@/features/ask/wire/limits';
 import { GUARD_ABORT_PREFIX, STREAM_ERR_SENTINEL } from '@/lib/http/stream-protocol';
 
-export type CodeCheck =
+type CodeCheck =
   | 'wordCeiling'
   | 'linkCount'
   | 'linkAllowList'

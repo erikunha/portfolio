@@ -2,10 +2,10 @@ import { localeOfPath, type SiteLocale } from '@/content/site-locale';
 import type { VitalName } from '@/features/measured/wire/metrics';
 import { OTHER, type VitalsPayloadBody } from '@/features/measured/wire/schema';
 
-export const DEVICE = { mobile: 'mobile', desktop: 'desktop' } as const;
-export type Device = (typeof DEVICE)[keyof typeof DEVICE];
+const DEVICE = { mobile: 'mobile', desktop: 'desktop' } as const;
+type Device = (typeof DEVICE)[keyof typeof DEVICE];
 
-export const ROUTE_HOME = 'home';
+const ROUTE_HOME = 'home';
 const ROUTE_SEGMENTS: ReadonlySet<string> = new Set(['summary', 'cv', 'links', 'design-system']);
 const LOCALE_PREFIX_PATTERN = /^\/pt(?=\/|$)/;
 const MOBILE_MAX_VIEWPORT_WIDTH = 767;
@@ -27,7 +27,7 @@ export interface VitalRecord {
   parts?: Record<string, number>;
 }
 
-export function routeKey(pathname: string): string {
+function routeKey(pathname: string): string {
   const path = pathname.replace(LOCALE_PREFIX_PATTERN, '') || '/';
   const segment = FIRST_SEGMENT_PATTERN.exec(path)?.[1] ?? '';
   if (segment === '') return ROUTE_HOME;

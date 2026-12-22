@@ -8,7 +8,7 @@ export const VALIDATED_PLAYWRIGHT_VERSION = '1.65.2';
 const BLANK_PAGE_URL = 'about:blank';
 const STALL_WINDOW_ELAPSED = Symbol('stall window elapsed');
 
-export interface DocumentRequestState {
+interface DocumentRequestState {
   readonly url: string;
   readonly responded: boolean;
   readonly failed: boolean;
@@ -36,7 +36,7 @@ export interface Annotation {
   description?: string;
 }
 
-export interface AnnotationSink {
+interface AnnotationSink {
   readonly annotations: Annotation[];
 }
 
@@ -46,7 +46,7 @@ export interface StallGuardDependencies {
   readonly now: () => number;
 }
 
-export class SlowFirstByteError extends Error {
+class SlowFirstByteError extends Error {
   constructor(url: string, firstByteMs: number, windowMs: number) {
     super(
       `slow first byte: after one WebKit COOP stall recovery, the document for ${url} answered ${firstByteMs} ms after the second navigation started, over the ${windowMs} ms stall window. A server or process swap this slow is not the WebKit COOP stall.`,

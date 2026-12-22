@@ -67,10 +67,6 @@ export function removeRef(ref: string): void {
   if (kept.length !== current().length) write(kept);
 }
 
-export function clearRefs(): void {
-  if (current().length > 0) write(EMPTY);
-}
-
 export function subscribeRefs(listener: () => void): () => void {
   return listeners.subscribe(listener);
 }

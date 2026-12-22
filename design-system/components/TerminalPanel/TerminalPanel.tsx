@@ -1,8 +1,8 @@
 import type { ComponentPropsWithoutRef, ReactNode } from 'react';
 import { cn } from '@/lib/class-names/cn';
 
-export type BorderStyle = 'solid' | 'dashed';
-export type AsElement = 'div' | 'section' | 'article';
+type BorderStyle = 'solid' | 'dashed';
+type AsElement = 'div' | 'section' | 'article';
 
 export type TerminalPanelProps = ComponentPropsWithoutRef<'div'> & {
   borderStyle?: BorderStyle;

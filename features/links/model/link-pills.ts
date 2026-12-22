@@ -4,7 +4,7 @@ type LinkedPill = LinksPill & { href: string };
 
 const MAIL_PROTOCOL = 'mailto:';
 
-export function isMail(pill: LinkedPill): boolean {
+function isMail(pill: LinkedPill): boolean {
   return pill.href.startsWith(MAIL_PROTOCOL);
 }
 

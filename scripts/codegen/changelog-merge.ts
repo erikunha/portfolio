@@ -1,6 +1,6 @@
-export const CHANGELOG_KINDS = ['Added', 'Changed', 'Fixed'] as const;
+const CHANGELOG_KINDS = ['Added', 'Changed', 'Fixed'] as const;
 export type ChangelogKind = (typeof CHANGELOG_KINDS)[number];
-export type ChangelogEntry = { kind: ChangelogKind; description: string; breaking: boolean };
+type ChangelogEntry = { kind: ChangelogKind; description: string; breaking: boolean };
 export type ChangelogGroups = Map<string, ChangelogEntry[]>;
 
 const COMMIT_TYPE_KIND: Readonly<Record<string, ChangelogKind>> = {
@@ -136,7 +136,7 @@ export function renderChangelogGroups(groups: ChangelogGroups): string {
     .join('\n\n');
 }
 
-export function renderChangelogToc(groups: ChangelogGroups): string {
+function renderChangelogToc(groups: ChangelogGroups): string {
   const items = sortedDates(groups).map((date) => `{id:'${date}',label:'${date}'}`);
   return `<OnThisPage items={[${items.join(',')}]} />`;
 }

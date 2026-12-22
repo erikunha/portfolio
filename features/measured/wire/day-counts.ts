@@ -10,7 +10,7 @@ const COUNT_HEADER = 'loads per day (kept, excluded as automated)';
 const COLUMN_GAP = '  ';
 
 export const LOAD_COUNT_FIELD = { kept: 'kept', excluded: 'excluded' } as const;
-export type LoadCountField = (typeof LOAD_COUNT_FIELD)[keyof typeof LOAD_COUNT_FIELD];
+type LoadCountField = (typeof LOAD_COUNT_FIELD)[keyof typeof LOAD_COUNT_FIELD];
 
 export interface DayCount {
   day: string;

@@ -38,7 +38,6 @@ async function scoresAt(ageMs: number) {
   mockFetch.mockReset();
   mockFetch.mockRejectedValue(new Error('psi down'));
   const lighthouse = await import('@/features/measured/server/lighthouse-scores');
-  lighthouse.__setNowForTest(() => clock.now);
   return { scores: await lighthouse.getScores('desktop'), lighthouse };
 }
 

@@ -25,7 +25,7 @@ export type PhraseLoop = {
   resume: () => void;
 };
 
-export const DEFAULT_PAUSE_REASON = 'default';
+const DEFAULT_PAUSE_REASON = 'default';
 
 export type PauseControl = {
   pause: (reason?: string) => void;

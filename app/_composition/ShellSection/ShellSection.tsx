@@ -6,7 +6,7 @@ import { SHELL_MODULE_HEADER, SHELL_MODULE_MOBILE_HEADER } from '@/content/shell
 import { shellLoadingLabel, shellUi } from '@/content/shell-ui';
 import type { SiteLocale } from '@/content/site-locale';
 import { shellChrome } from '@/content/terminal-chrome';
-import { InteractiveShellLazy } from '@/features/ask/ui/InteractiveShell/InteractiveShellLazy.client';
+import { InteractiveShellLazy } from '@/features/ask/ui/InteractiveShell';
 
 export function ShellSection({ locale }: { locale: SiteLocale }) {
   return (

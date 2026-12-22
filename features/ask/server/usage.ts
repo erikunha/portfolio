@@ -39,7 +39,7 @@ const TOKENS_PER_MTOK = 1_000_000;
 const unitsPerToken = (usdPerMtok: number): number =>
   Math.round((usdPerMtok * ASK_BUDGET_UNITS_PER_USD) / TOKENS_PER_MTOK);
 
-export const ASK_INPUT_UNITS_PER_TOKEN = unitsPerToken(ASK_PRICING_USD_PER_MTOK.input);
+const ASK_INPUT_UNITS_PER_TOKEN = unitsPerToken(ASK_PRICING_USD_PER_MTOK.input);
 export const ASK_OUTPUT_UNITS_PER_TOKEN = unitsPerToken(ASK_PRICING_USD_PER_MTOK.output);
 const CACHE_READ_UNITS_PER_TOKEN = Math.round(
   ASK_INPUT_UNITS_PER_TOKEN * CACHE_PRICE_MULTIPLIER.read,

@@ -1,12 +1,12 @@
 export type Snapshot = Readonly<Record<string, string>>;
 
-export interface Hunk {
+interface Hunk {
   line: number;
   removed: string[];
   added: string[];
 }
 
-export interface FileChange {
+interface FileChange {
   path: string;
   hunks: Hunk[];
 }

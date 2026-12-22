@@ -1,7 +1,6 @@
 import { describe, expect, it } from 'vitest';
-
+import { parseSecurityTxt } from '@/__tests__/helpers/security-txt';
 import { EMAIL_ADDRESS } from '@/content/social-urls';
-import { parseSecurityTxt } from '@/lib/discovery/security-txt';
 
 const MS_PER_DAY = 86_400_000;
 const EXPIRES = '2027-11-15T00:00:00.000Z';

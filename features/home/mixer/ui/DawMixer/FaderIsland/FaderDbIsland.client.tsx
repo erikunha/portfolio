@@ -4,8 +4,6 @@ import { useCallback, useRef } from 'react';
 import { FaderIsland } from './FaderIsland.client';
 import { pctToDb } from './pct-to-db';
 
-export { pctToDb } from './pct-to-db';
-
 interface FaderDbProps {
   decibelUnit: string;
   loudnessLabel: string;

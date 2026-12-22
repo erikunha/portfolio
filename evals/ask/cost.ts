@@ -1,8 +1,6 @@
 import { SYSTEM_TEXT } from '@/features/ask/server/system-prompt';
 import { ASK_PRICING_USD_PER_MTOK, CACHE_PRICE_MULTIPLIER } from '@/features/ask/wire/pricing';
 
-export { CACHE_PRICE_MULTIPLIER };
-
 export const PRICING_USD_PER_MTOK = {
   feature: ASK_PRICING_USD_PER_MTOK,
   mechanical: { input: 1.0, output: 5.0 },
@@ -51,17 +49,6 @@ export const judgeCostUsdFrom = (
   );
 };
 
-export type TargetTier = 'mechanical' | 'judgment';
-
-export const targetCostUsdFrom = (
-  tier: TargetTier,
-  inputTokens: number,
-  outputTokens: number,
-): number => {
-  const rate = tier === 'mechanical' ? PRICING_USD_PER_MTOK.mechanical : PRICING_USD_PER_MTOK.judge;
-  return (inputTokens * rate.input + outputTokens * rate.output) / TOKENS_PER_MTOK;
-};
-
 const TYPICAL_CHARS_PER_TOKEN = 4;
 const TYPICAL_QUESTION_CHARS = 120;
 const TYPICAL_REQUEST_FRAMING_TOKENS = 100;
@@ -70,22 +57,6 @@ export const APPROX_TYPICAL_FEATURE_INPUT_TOKENS =
   Math.ceil((SYSTEM_TEXT.length + TYPICAL_QUESTION_CHARS) / TYPICAL_CHARS_PER_TOKEN) +
   TYPICAL_REQUEST_FRAMING_TOKENS;
 export const APPROX_FEATURE_OUTPUT_TOKENS = 350;
-
-export function estimateJobCostUsd(args: {
-  cases: number;
-  runs: number;
-  approxTargetInputTokens: number;
-  approxTargetOutputTokens: number;
-  approxJudgeInputTokens: number;
-  approxJudgeOutputTokens: number;
-}): number {
-  const targetPerRun =
-    (args.approxTargetInputTokens * PRICING_USD_PER_MTOK.mechanical.input +
-      args.approxTargetOutputTokens * PRICING_USD_PER_MTOK.mechanical.output) /
-    TOKENS_PER_MTOK;
-  const judgePerRun = judgeCostUsdFrom(args.approxJudgeInputTokens, args.approxJudgeOutputTokens);
-  return args.cases * args.runs * (targetPerRun + judgePerRun);
-}
 
 export function summarizeFeatureCost(
   measuredPerAnswerUsd: number[],

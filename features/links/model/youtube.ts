@@ -42,7 +42,7 @@ export function canonicalThumbnailUrl(url: string): string {
   return url.replace(YTIMG_SHARD_HOST_RE, YTIMG_CANONICAL_ORIGIN);
 }
 
-export function decodeXmlText(raw: string): string {
+function decodeXmlText(raw: string): string {
   return raw
     .replace(/<!\[CDATA\[([\s\S]*?)\]\]>/g, '$1')
     .replace(/&#x([0-9a-f]+);/gi, (_, hex: string) =>
@@ -92,7 +92,7 @@ const SHORT_MAX_SECONDS = 180;
 const CLOCK_MIN_FIELDS = 2;
 const CLOCK_MAX_FIELDS = 3;
 
-export function durationSeconds(formatted: string): number | null {
+function durationSeconds(formatted: string): number | null {
   const parts = formatted.split(':').map(Number);
   if (
     parts.length < CLOCK_MIN_FIELDS ||

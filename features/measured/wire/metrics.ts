@@ -6,8 +6,6 @@ export const VITAL_NAME = { lcp: 'LCP', inp: 'INP', cls: 'CLS' } as const;
 
 export type VitalName = (typeof VITAL_NAME)[keyof typeof VITAL_NAME];
 
-export const VITAL_NAMES: readonly VitalName[] = Object.values(VITAL_NAME);
-
 export const VITAL_RATING = {
   good: 'good',
   needsImprovement: 'needs-improvement',

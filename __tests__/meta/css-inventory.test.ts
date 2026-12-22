@@ -1,10 +1,7 @@
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
-import {
-  findUnimportedStylesheets,
-  listStylesheets,
-  STYLESHEET_ENTRIES,
-} from '@/scripts/lib/css-files';
+import { findUnimportedStylesheets } from '@/__tests__/helpers/unimported-stylesheets';
+import { listStylesheets, STYLESHEET_ENTRIES } from '@/scripts/lib/css-files';
 
 const ROOT = path.resolve(__dirname, '../..');
 

@@ -10,4 +10,3 @@ export {
   useMotionState,
   useSectionNavigation,
 } from './SectionNavigationProvider.client';
-export { jumpToSection } from './sectionScroll';

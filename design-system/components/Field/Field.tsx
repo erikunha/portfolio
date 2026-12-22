@@ -1,10 +1,9 @@
 import { type InputHTMLAttributes, type TextareaHTMLAttributes, useId } from 'react';
 import { cn } from '@/lib/class-names/cn';
 
-export type FieldBase = { name: string; label: string; error?: string };
-export type SingleLineProps = FieldBase &
-  InputHTMLAttributes<HTMLInputElement> & { multiline?: false };
-export type MultiLineProps = FieldBase &
+type FieldBase = { name: string; label: string; error?: string };
+type SingleLineProps = FieldBase & InputHTMLAttributes<HTMLInputElement> & { multiline?: false };
+type MultiLineProps = FieldBase &
   TextareaHTMLAttributes<HTMLTextAreaElement> & { multiline: true; rows?: number };
 export type FieldProps = SingleLineProps | MultiLineProps;
 

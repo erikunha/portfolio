@@ -1,1 +1,1 @@
-export { SectionHeading, type SectionHeadingProps } from './SectionHeading';
+export { SectionHeading } from './SectionHeading';

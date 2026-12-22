@@ -33,14 +33,14 @@ const HZ_UNIT = 'Hz';
 const KHZ_UNIT = 'kHz';
 const NUMBER_DECIMALS = 2;
 
-export interface EqBar {
+interface EqBar {
   key: number;
   heightPct: number;
   delaySeconds: number;
   cycleBeats: number;
 }
 
-export interface EqAxisTick {
+interface EqAxisTick {
   key: number;
   label: string;
   leftPct: number;

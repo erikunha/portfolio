@@ -10,8 +10,6 @@ const guard = createStallGuard({
   now: () => Date.now(),
 });
 
-export const { guardContext, guardNavigation } = guard;
-
 const isolatedBrowsers = new WeakSet<Browser>();
 
 export function guardBrowser(browser: Browser): Browser {

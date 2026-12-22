@@ -12,7 +12,7 @@ import {
 import { tmpdir } from 'node:os';
 import { delimiter, join } from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
-import { LINUX_STAGES, NOT_RUN, STAGES } from '../ci/ci-full-stages';
+import { linuxStages, NOT_RUN, STAGES } from '../ci/ci-full-stages';
 
 const CLI_TIMEOUT_MS = 90_000;
 const USAGE_EXIT = 2;
@@ -90,7 +90,7 @@ describe('ci:full --linux command line', { timeout: CLI_TIMEOUT_MS }, () => {
     const lines = result.stdout.split('\n');
     const at = (id: string) => lines.findIndex((line) => line.includes(`${id}  `));
     const last = at(STAGES[STAGES.length - 1]?.id ?? '');
-    const linux = LINUX_STAGES.map((stage) => at(stage.id));
+    const linux = linuxStages('gate').map((stage) => at(stage.id));
     expect(last).toBeGreaterThan(-1);
     expect(linux.every((position, index) => position > (linux[index - 1] ?? last))).toBe(true);
     expect(result.stdout).toContain('tests/e2e/journeys/drawer-dialog');

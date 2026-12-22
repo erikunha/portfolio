@@ -1,1 +1,1 @@
-export { Module, type ModuleProps } from './Module';
+export { Module } from './Module';

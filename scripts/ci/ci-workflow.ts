@@ -2,12 +2,12 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { parse } from 'yaml';
 
-export interface RunDefaults {
+interface RunDefaults {
   shell?: string;
   workingDirectory?: string;
 }
 
-export interface WorkflowStep {
+interface WorkflowStep {
   id?: string;
   name?: string;
   if?: string;
@@ -19,16 +19,16 @@ export interface WorkflowStep {
   env: Record<string, string>;
 }
 
-export interface JobContainer {
+interface JobContainer {
   image: string;
   options?: string;
 }
 
-export interface JobService extends JobContainer {
+interface JobService extends JobContainer {
   ports: string[];
 }
 
-export interface WorkflowJob {
+interface WorkflowJob {
   id: string;
   container?: JobContainer;
   services: Record<string, JobService>;
@@ -49,7 +49,7 @@ export interface Workflow {
   defaults: RunDefaults;
 }
 
-export class UnsupportedWorkflowError extends Error {}
+class UnsupportedWorkflowError extends Error {}
 
 export interface StageWorkflowEnv {
   env: Record<string, string>;

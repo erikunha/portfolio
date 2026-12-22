@@ -11,7 +11,7 @@ const MAIL_TIMEOUT_MS = 5_000;
 const ERROR_DIGEST_FROM = 'alerts@erikunha.dev';
 const MS_PER_DAY = HOURS_PER_DAY * MS_PER_HOUR;
 
-export interface DigestSummary {
+interface DigestSummary {
   day: string;
   fingerprints: number;
   flagged: number;

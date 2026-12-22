@@ -33,7 +33,7 @@ beforeEach(async () => {
 });
 
 async function lifetimeAfterReading() {
-  const { AiMetricsData } = await import('@/app/_composition/AiMetricsSection');
+  const { AiMetricsData } = await import('@/app/_composition/AiMetricsSection/AiMetricsSection');
   for (const locale of Object.values(SITE_LOCALE)) await AiMetricsData({ locale });
   return [...new Set(mocks.cacheLife.mock.calls.map(([profile]) => profile))];
 }

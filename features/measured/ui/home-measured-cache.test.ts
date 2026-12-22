@@ -65,12 +65,12 @@ const lifetimes = () => mocks.cacheLife.mock.calls.map(([profile]) => profile);
 const tags = () => mocks.cacheTag.mock.calls.flat();
 
 async function readAsk(locale: SiteLocale = SITE_LOCALE.en) {
-  const { AiMetricsData } = await import('@/app/_composition/AiMetricsSection');
+  const { AiMetricsData } = await import('@/app/_composition/AiMetricsSection/AiMetricsSection');
   await AiMetricsData({ locale });
 }
 
 async function readPerf(locale: SiteLocale = SITE_LOCALE.en) {
-  const { PerfData } = await import('@/features/measured/ui/LivePerfSection');
+  const { PerfData } = await import('@/features/measured/ui/LivePerfSection/LivePerfSection');
   await PerfData({ locale });
 }
 

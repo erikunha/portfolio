@@ -33,12 +33,7 @@ const LINE_COMMENT = /(^|\s)\/\/.*$/gm;
 const withoutComments = (text: string): string =>
   text.replace(BLOCK_COMMENT, '').replace(LINE_COMMENT, '$1');
 
-const TEST_SUPPORT_LIBS: ReadonlyMap<string, string> = new Map([
-  [
-    'scripts/lib/e2e-specs.ts',
-    'lists the Playwright specs for the unit tests that read them (__tests__/helpers/e2e-spec-sources.ts); no script runs specs by this list',
-  ],
-]);
+const TEST_SUPPORT_LIBS: ReadonlyMap<string, string> = new Map();
 
 function findOrphans(
   libFiles: readonly string[],

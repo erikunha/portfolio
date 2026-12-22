@@ -1,6 +1,6 @@
 import 'server-only';
 
-import { dailyCounterKey, incrementDailyCounter } from '@/features/ask/server/daily-counter';
+import { incrementDailyCounter } from '@/features/ask/server/daily-counter';
 import type { GuardFinding } from '@/features/ask/server/output-guard';
 import { log } from '@/lib/log/log';
 import { describeError } from '@/lib/log/log-error';
@@ -8,10 +8,6 @@ import { isRedisNotConfigured } from '@/lib/redis/redis';
 import { noteRedisSkipped } from '@/lib/redis/redis-skip-notice';
 
 const GUARD_COUNTER_PREFIX = 'ask:guard';
-
-export function askGuardKey(date: string, kind: GuardFinding['kind']): string {
-  return dailyCounterKey(GUARD_COUNTER_PREFIX, date, kind);
-}
 
 export async function countAskGuardFinding(
   kind: GuardFinding['kind'],

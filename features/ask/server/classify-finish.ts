@@ -7,7 +7,7 @@ const FINISH_REASON_INTERRUPTED = 'interrupted' as const;
 
 const FINISH_REASON_REFUSED = 'content-filter' as const;
 
-export type GuardAbortReason = 'leak' | 'length';
+type GuardAbortReason = 'leak' | 'length';
 
 export type FinishObservation =
   | { source: 'stream-end'; upstreamFailed: boolean; finishReason: unknown }

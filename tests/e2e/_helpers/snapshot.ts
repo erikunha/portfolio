@@ -124,12 +124,6 @@ async function compare(
   ).toBeLessThanOrEqual(VISUAL_INK_BAND_FLOOR);
 }
 
-export async function snapshot(page: Page, name: string): Promise<void> {
-  await revealDeferredContent(page);
-  const options = await captureOptions(page);
-  await compare(page, () => page.screenshot(options), name);
-}
-
 /**
  * Grows the viewport until the element fits inside it, so a capture never has
  * to reach past the viewport. Chromium renders an element taller than the

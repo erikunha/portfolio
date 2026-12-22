@@ -5,7 +5,7 @@ import { flushMicrotasks, type MountedClient, mountClient } from '@/__tests__/he
 import { contactCopy } from '@/content/contact-copy';
 import { SITE_LOCALE, type SiteLocale } from '@/content/site-locale';
 import { contactChrome } from '@/content/terminal-chrome';
-import { clearRefs, listRefs } from '@/lib/state/request-refs.client';
+import { listRefs, removeRef } from '@/lib/state/request-refs.client';
 import { ContactForm } from './ContactForm.client';
 import { fillValidForm } from './ContactForm.setup';
 import { messageStore } from './messageStore';
@@ -32,7 +32,7 @@ describe('contact request refs', () => {
 
   beforeEach(() => {
     window.sessionStorage.clear();
-    clearRefs();
+    for (const ref of listRefs()) removeRef(ref);
   });
   afterEach(() => {
     mounted?.unmount();

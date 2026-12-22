@@ -1,6 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
+import { isCacheEligible } from '@/__tests__/helpers/cache-eligibility';
 import { askFacts } from '@/content/ask-facts';
 import { gitLog } from '@/content/git-log';
 import { perfReceipts } from '@/content/perf-receipts';
@@ -9,7 +10,6 @@ import { projects } from '@/content/projects';
 import { personSchema } from '@/content/seo';
 import { SITE_LOCALE } from '@/content/site-locale';
 import { unknowns } from '@/content/unknowns';
-import { isCacheEligible } from '@/features/ask/server/cache-eligibility';
 import { SYSTEM_TEXT } from '@/features/ask/server/system-prompt';
 import {
   ASK_ANSWER_WORDS,

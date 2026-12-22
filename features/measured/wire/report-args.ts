@@ -2,7 +2,7 @@ import { isoWeek } from '@/lib/time/time';
 
 const WEEK_PATTERN = /^\d{4}-W\d{2}$/;
 
-export interface ReportArgs {
+interface ReportArgs {
   week: string;
   release?: string;
   route?: string;

@@ -31,7 +31,7 @@ export const CONTACT_STATUS = {
   QUEUED: 'queued',
   ERROR: 'error',
 } as const;
-export type ContactStatus = (typeof CONTACT_STATUS)[keyof typeof CONTACT_STATUS];
+type ContactStatus = (typeof CONTACT_STATUS)[keyof typeof CONTACT_STATUS];
 
 export const CONTACT_FIELDS = Object.values(CONTACT_FIELD);
 export const CONTACT_HONEYPOT_FIELD = 'field_company';

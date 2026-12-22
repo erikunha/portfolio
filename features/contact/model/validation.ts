@@ -4,8 +4,6 @@ import { z } from 'zod';
 
 import { CONTACT_EMAIL_PATTERN, CONTACT_LIMITS } from '@/content/contact-rules';
 
-export { CONTACT_FIELD, CONTACT_LIMITS, type ContactField } from '@/content/contact-rules';
-
 const CONTACT_EMAIL_MAX = 254;
 const SINGLE_LINE_PATTERN = /^[^\p{Cc}\p{Zl}\p{Zp}]*$/u;
 

@@ -5,7 +5,7 @@ import { HTTP_STATUS } from '@/lib/http/http-status';
 
 const CONTENT_LENGTH_HEADER = 'content-length';
 
-export const BODY_REJECTION = {
+const BODY_REJECTION = {
   payloadTooLarge: { status: HTTP_STATUS.payloadTooLarge, code: 'payload_too_large' },
   unreadable: { status: HTTP_STATUS.badRequest, code: 'invalid_body' },
 } as const;

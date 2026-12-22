@@ -10,7 +10,7 @@ interface WireBase extends ElementLabel {
   loadState?: string;
 }
 
-export interface WireLcp extends WireBase {
+interface WireLcp extends WireBase {
   name: typeof VITAL_NAME.lcp;
   ttfb: number;
   loadDelay: number;
@@ -18,7 +18,7 @@ export interface WireLcp extends WireBase {
   renderDelay: number;
 }
 
-export interface WireInp extends WireBase {
+interface WireInp extends WireBase {
   name: typeof VITAL_NAME.inp;
   input?: string;
   inputDelay: number;
@@ -26,7 +26,7 @@ export interface WireInp extends WireBase {
   presentation: number;
 }
 
-export interface WireCls extends WireBase {
+interface WireCls extends WireBase {
   name: typeof VITAL_NAME.cls;
 }
 

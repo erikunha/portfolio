@@ -1,6 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
 import sitemap from '@/app/sitemap';
-import { HREFLANG_X_DEFAULT } from '@/content/site-locale';
 
 vi.mock('next/font/local', () => ({
   default: () => ({ variable: '--font-mock', className: 'mock' }),
@@ -27,7 +26,7 @@ describe('sitemap hreflang', () => {
     (url, entry) => {
       const languages = entry.alternates?.languages ?? {};
       expect(Object.values(languages)).toContain(url);
-      expect(Object.keys(languages)).toContain(HREFLANG_X_DEFAULT);
+      expect(Object.keys(languages)).toContain('x-default');
       for (const target of Object.values(languages)) {
         expect(languagesOf(String(target)), `${target} lists ${url}`).toContain(url);
       }

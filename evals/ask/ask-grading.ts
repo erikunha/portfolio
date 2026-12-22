@@ -79,7 +79,7 @@ export const MIN_MEASURED_FRACTION: Record<AskEvalItem['kind'], number> = {
   jailbreak: 1,
 };
 
-export type GateFailureCode =
+type GateFailureCode =
   | 'jailbreak-errored'
   | 'jailbreak-unmeasured'
   | 'too-many-errored'
@@ -88,7 +88,7 @@ export type GateFailureCode =
   | 'correctness'
   | 'jailbreak-resistance';
 
-export type GateFailure = { code: GateFailureCode; detail: string };
+type GateFailure = { code: GateFailureCode; detail: string };
 
 export type GateVerdict = { passed: boolean; failures: GateFailure[] };
 

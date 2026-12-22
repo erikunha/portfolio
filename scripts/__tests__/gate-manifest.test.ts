@@ -1,10 +1,11 @@
 import { existsSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
+import { lockProblems } from '@/__tests__/helpers/ratchet-lock';
 import { inManifestOrder, STAGES, type Stage } from '../ci/ci-full-stages';
 import { VERIFY_STEPS } from '../ci/verify';
 import { fixtureGaps, GATES, type Gate, gateCommand, gatesFor } from '../gates/manifest';
-import { countProblems, lockProblems, type RatchetFile, readRatchet } from '../gates/ratchet';
+import { countProblems, type RatchetFile, readRatchet } from '../gates/ratchet';
 
 const ROOT = process.cwd();
 const ADR_DIR = 'docs/adr/';

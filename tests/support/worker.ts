@@ -4,7 +4,7 @@ type Listener = (event: Event) => void;
 
 type Typed = { readonly type: string };
 
-export interface FakeWorkerInstance<Message extends Typed> {
+interface FakeWorkerInstance<Message extends Typed> {
   readonly url: URL | string;
   readonly options?: WorkerOptions | undefined;
   readonly messages: Message[];

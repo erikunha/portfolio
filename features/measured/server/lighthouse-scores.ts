@@ -31,7 +31,7 @@ export type LighthouseScores = {
   stale?: boolean;
 };
 
-export type PsiMetricBreakdown = {
+type PsiMetricBreakdown = {
   fcp: number | null;
   lcp: number | null;
   tbt: number | null;
@@ -89,19 +89,14 @@ export const PSI_REFRESH_TIMEOUT_MS = 45_000;
 export const PSI_REQUEST_TIMEOUT_MS = 8_000;
 
 export const PSI_STRATEGY_BUDGET_MS = 50_000;
-export const PSI_MIN_RETRY_BUDGET_MS = 8_000;
-export const PSI_RETRY_BACKOFF_MS = 500;
-export const PSI_MAX_ATTEMPTS = 2;
+const PSI_MIN_RETRY_BUDGET_MS = 8_000;
+const PSI_RETRY_BACKOFF_MS = 500;
+const PSI_MAX_ATTEMPTS = 2;
 
-export const NEGATIVE_CACHE_MS = MS_PER_MINUTE;
-export const LAST_GOOD_HEDGE_MS = 250;
+const NEGATIVE_CACHE_MS = MS_PER_MINUTE;
+const LAST_GOOD_HEDGE_MS = 250;
 
 const negativeCache = new Map<Strategy, { until: number; scores: LighthouseScores }>();
-
-let _now: () => number = () => Date.now();
-export function __setNowForTest(fn: (() => number) | null): void {
-  _now = fn ?? (() => Date.now());
-}
 
 function isRetryablePsiError(err: unknown): err is PsiHttpError {
   return (
@@ -261,14 +256,14 @@ async function fetchAndCache(strategy: Strategy, forceRefresh = false): Promise<
   if (!forceRefresh) {
     return fetchScoresOnce(strategy, PSI_REQUEST_TIMEOUT_MS, false);
   }
-  const start = _now();
+  const start = Date.now();
   for (let attempt = 1; ; attempt++) {
-    const remaining = PSI_STRATEGY_BUDGET_MS - (_now() - start);
+    const remaining = PSI_STRATEGY_BUDGET_MS - (Date.now() - start);
     const perAttempt = Math.min(PSI_REFRESH_TIMEOUT_MS, Math.max(0, remaining));
     try {
       return await fetchScoresOnce(strategy, perAttempt, true);
     } catch (err) {
-      const budgetLeft = PSI_STRATEGY_BUDGET_MS - (_now() - start);
+      const budgetLeft = PSI_STRATEGY_BUDGET_MS - (Date.now() - start);
       if (
         attempt >= PSI_MAX_ATTEMPTS ||
         !isRetryablePsiError(err) ||
@@ -297,7 +292,7 @@ async function readLastGood(
 
 export async function getScores(strategy: Strategy = 'desktop'): Promise<LighthouseScores> {
   const remembered = negativeCache.get(strategy);
-  if (remembered && _now() < remembered.until) return remembered.scores;
+  if (remembered && Date.now() < remembered.until) return remembered.scores;
 
   let lastGood: Promise<LighthouseScores | null> | undefined;
   const loadLastGood = (timeoutMs = SSR_REDIS_TIMEOUT_MS) => {
@@ -323,7 +318,7 @@ export async function getScores(strategy: Strategy = 'desktop'): Promise<Lightho
   } catch (err) {
     log.error('PSI fetch failed', { err, strategy });
     const scores = (await loadLastGood()) ?? LIGHTHOUSE_FALLBACK;
-    negativeCache.set(strategy, { until: _now() + NEGATIVE_CACHE_MS, scores });
+    negativeCache.set(strategy, { until: Date.now() + NEGATIVE_CACHE_MS, scores });
     return scores;
   }
 }

@@ -1,4 +1,4 @@
-import { DEFERRED_SECTION_COUNT } from '@/components/Module/module.constants';
+import { DEFERRED_SECTION_COUNT } from '@/__tests__/helpers/deferred-sections';
 import { waitForHydration } from '@/tests/e2e/_helpers/hydration';
 import { withContext } from '@/tests/e2e/_helpers/manual-context';
 import { installMockBackend } from '@/tests/e2e/_helpers/mock-backend';

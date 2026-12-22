@@ -1,6 +1,6 @@
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { E2E_SPEC_FLOOR, listE2eSpecs } from '@/scripts/lib/e2e-specs';
+import { E2E_SPEC_FLOOR, listE2eSpecs } from '@/__tests__/helpers/e2e-specs';
 
 const ROOT = path.resolve(__dirname, '../..');
 

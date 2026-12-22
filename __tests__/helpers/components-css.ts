@@ -1,6 +1,7 @@
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
-import { findUnimportedStylesheets, importsOf, STYLESHEET_ENTRIES } from '@/scripts/lib/css-files';
+import { findUnimportedStylesheets } from '@/__tests__/helpers/unimported-stylesheets';
+import { importsOf, STYLESHEET_ENTRIES } from '@/scripts/lib/css-files';
 
 const ROOT = path.resolve(__dirname, '../..');
 const CSS_DIR = path.join(ROOT, 'app/css');

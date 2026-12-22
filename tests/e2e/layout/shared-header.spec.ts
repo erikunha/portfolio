@@ -1,4 +1,4 @@
-import { drawerGroups, formatSectionNumber } from '@/content/navigation';
+import { drawerGroups } from '@/content/navigation';
 import { SITE_LOCALE, type SiteLocale } from '@/content/site-locale';
 import { CORE_WIDTHS, horizontalOverflow, VIEWPORTS, WIDTH } from '@/tests/e2e/_helpers/geometry';
 import { headerControls, headerReferenceProblems } from '@/tests/e2e/_helpers/header-reference';
@@ -150,7 +150,7 @@ for (const { locale, home, routes } of GROUPS) {
 
       const expected = drawerGroups(locale).flatMap((group) =>
         group.sections.map(({ label, order, href }) => ({
-          name: `${label}${formatSectionNumber(order)}`,
+          name: `${label}${String(order).padStart(2, '0')}`,
           href,
         })),
       );

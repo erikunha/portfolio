@@ -5,7 +5,8 @@ import { afterEach, describe, expect, it } from 'vitest';
 import { fire, mountClient } from '@/__tests__/helpers/render';
 import { dawMixerCopy } from '@/content/daw-mixer';
 import { SITE_LOCALE } from '@/content/site-locale';
-import { FaderDbIsland, pctToDb } from './FaderDbIsland.client';
+import { FaderDbIsland } from './FaderDbIsland.client';
+import { pctToDb } from './pct-to-db';
 
 const CONTROLS = dawMixerCopy[SITE_LOCALE.en].controls;
 

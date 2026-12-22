@@ -17,7 +17,6 @@ import {
   dockerRunArgs,
   dockerStageCommand,
   escapeSpec,
-  forgetPulledImages,
   keepsSpec,
   type ListOutcome,
   linuxImage,
@@ -28,6 +27,7 @@ import {
   playwrightVersion,
   pnpmVersion,
   pruneStaleVolumes,
+  pulledImages,
   readPnpmVersion,
   removeContainer,
   staleVolumes,
@@ -223,7 +223,7 @@ describe('changed specs', () => {
     JSON.stringify({ config: { rootDir }, suites: files.map((file) => ({ file })) });
   const cleanExit = (stdout: string): ListOutcome => ({ status: 0, stdout, stderr: '' });
 
-  beforeEach(() => forgetPulledImages());
+  beforeEach(() => pulledImages.clear());
 
   it('resolves the paths against the config root and drops visual and accessibility specs', () => {
     const output = listing(
@@ -423,7 +423,7 @@ describe('docker availability', () => {
     return { run, calls, options };
   };
 
-  beforeEach(() => forgetPulledImages());
+  beforeEach(() => pulledImages.clear());
 
   it('reports a daemon that is down without trying to pull', () => {
     const { run, calls } = stub(['info']);
@@ -435,7 +435,7 @@ describe('docker availability', () => {
     const present = stub([]);
     expect(dockerProblem(IMAGE, present.run)).toBeUndefined();
     expect(present.calls.some((call) => call[0] === 'pull')).toBe(false);
-    forgetPulledImages();
+    pulledImages.clear();
     const missing = stub(['image inspect']);
     expect(dockerProblem(IMAGE, missing.run)).toBeUndefined();
     expect(missing.calls.filter((call) => call[0] === 'pull')).toEqual([['pull', IMAGE]]);

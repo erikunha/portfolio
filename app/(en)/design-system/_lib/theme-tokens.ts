@@ -129,7 +129,7 @@ function measure(value: string, tokens: readonly ThemeToken[], depth = 0): Measu
   return { amount, length: literal[2] === 'px' };
 }
 
-export function resolveTokenPixels(
+function resolveTokenPixels(
   token: Pick<ThemeToken, 'value'>,
   tokens: readonly ThemeToken[],
 ): number | undefined {
@@ -137,7 +137,7 @@ export function resolveTokenPixels(
   return result?.length ? result.amount : undefined;
 }
 
-export function formatPixels(pixels: number): string {
+function formatPixels(pixels: number): string {
   return `${Number(pixels.toFixed(PIXEL_DECIMALS))}px`;
 }
 

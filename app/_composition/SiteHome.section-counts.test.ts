@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { DEFERRED_SECTION_COUNT } from '@/components/Module/module.constants';
+import { DEFERRED_SECTION_COUNT } from '@/__tests__/helpers/deferred-sections';
 import { PageMain } from '@/components/PageMain';
 import { SITE_LOCALE } from '@/content/site-locale';
 

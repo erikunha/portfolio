@@ -31,7 +31,7 @@ interface CountedRule {
   readonly options?: Record<string, number>;
 }
 
-export const COUNTED_RULES: readonly CountedRule[] = [
+const COUNTED_RULES: readonly CountedRule[] = [
   { group: 'style', name: 'noMagicNumbers' },
   {
     group: 'complexity',

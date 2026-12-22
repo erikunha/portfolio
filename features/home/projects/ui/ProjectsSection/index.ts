@@ -1,1 +1,1 @@
-export { ProjectsContent, ProjectsSection } from './ProjectsSection';
+export { ProjectsSection } from './ProjectsSection';

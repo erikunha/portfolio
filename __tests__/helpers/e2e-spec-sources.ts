@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
-import { listE2eSpecs } from '@/scripts/lib/e2e-specs';
+import { listE2eSpecs } from '@/__tests__/helpers/e2e-specs';
 
 const REPO_ROOT = path.resolve(__dirname, '../..');
 const TESTS_PREFIX = 'tests/';

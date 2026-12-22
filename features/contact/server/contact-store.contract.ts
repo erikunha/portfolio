@@ -23,7 +23,7 @@ export type ContactStore = Pick<
     | 'removePending'
   >;
 
-export interface ContactStorageHarness {
+interface ContactStorageHarness {
   store: ContactStore;
   forgetMessage: (msgId: string) => Promise<void>;
   seedOutbox: (count: number) => Promise<void>;

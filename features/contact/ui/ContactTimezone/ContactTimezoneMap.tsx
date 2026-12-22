@@ -6,7 +6,7 @@ const PERCENT = 100;
 const VIEW_BOX = `0 0 ${MAP_WIDTH} ${MAP_HEIGHT}`;
 const DOT_DASH = `${DOT_PX} ${DOT_GAP_PX}`;
 
-export type MapLabel = { caption: string; time: string };
+type MapLabel = { caption: string; time: string };
 export type LiveMap = {
   ariaLabel: string;
   layout: PinLayout;

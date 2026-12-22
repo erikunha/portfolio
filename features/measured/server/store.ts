@@ -8,7 +8,7 @@ const KEY_SEPARATOR = ':';
 const TTL_DAYS = 21;
 const COUNT_STEP = 1;
 
-export const VITALS_TTL_S = TTL_DAYS * HOURS_PER_DAY * SECONDS_PER_HOUR;
+const VITALS_TTL_S = TTL_DAYS * HOURS_PER_DAY * SECONDS_PER_HOUR;
 export const VITALS_WEEK_MAX_RECORDS = 6000;
 
 export function weekCapWarning(count: number): string | undefined {

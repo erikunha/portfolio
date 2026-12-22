@@ -11,7 +11,7 @@ export {
   ReadingViewsSchema,
   SummaryDocumentSchema,
 } from './cv.schema';
-export type { DawMixer, DawMixerChannel, DawMixerCopy, DawMixerPlugin } from './daw-mixer.schema';
+export type { DawMixer, DawMixerChannel, DawMixerCopy } from './daw-mixer.schema';
 export { DawMixerCopySchema, DawMixerSchema } from './daw-mixer.schema';
 export type { EqBand, EqSpectrum } from './eq.schema';
 export {
@@ -27,12 +27,9 @@ export { ErrorsClientContentSchema, ErrorsContentSchema } from './errors.schema'
 export type { CopyFeedback, CopyFeedbackState, FooterContent } from './footer.schema';
 export { CopyFeedbackSchema, FooterContentSchema } from './footer.schema';
 export type {
-  LinksChannel,
   LinksContent,
-  LinksCopy,
   LinksPill,
   LinksPlaylist,
-  LinksProfile,
 } from './links.schema';
 export {
   LinksChannelSchema,
@@ -44,8 +41,8 @@ export {
   LinksUpcomingSchema,
 } from './links.schema';
 export { createNavigationSchema } from './navigation.schema';
-export type { LocalizedText } from './schema-primitives';
 export { CompanyUrlSchema, LocalizedTextSchema } from './schema-primitives';
+
 export type { ShellResponse, ShellUi, TerminalChrome } from './shell-ui.schema';
 export {
   ShellCommandsSchema,
@@ -55,7 +52,6 @@ export {
 } from './shell-ui.schema';
 export type { WorldMap } from './world-map.schema';
 export { WorldMapSchema } from './world-map.schema';
-export { SECTION_ICONS };
 
 const HERO_STAT_COUNT = 4;
 const ASK_METRIC_COUNT = 4;
@@ -63,15 +59,13 @@ const PSI_METRIC_COUNT = 4;
 const GUITAR_INFLUENCE_COUNT = 5;
 const GUITAR_STAT_COUNT = 4;
 const FIRST_SECTION_ORDER = 1;
-export const SectionSchema = z.object({
+const SectionSchema = z.object({
   id: SectionTextSchema,
   label: LocalizedTextSchema,
   srLabel: LocalizedTextSchema,
   order: z.number().int().min(FIRST_SECTION_ORDER).max(SECTION_REGISTRY.length),
   icon: z.enum(SECTION_ICONS),
 });
-
-export type Section = z.infer<typeof SectionSchema>;
 
 export const SectionRegistrySchema = z
   .array(SectionSchema)
@@ -99,7 +93,7 @@ export const SocialSchema = z.object({
   whatsapp: z.url(),
 });
 
-export const StatSchema = z.object({
+const StatSchema = z.object({
   label: z.string().min(1),
   value: z.string().min(1),
 });
@@ -174,7 +168,7 @@ export const AboutContentSchema = z.object({
 });
 export type AboutContent = z.infer<typeof AboutContentSchema>;
 
-export const ProjectKind = z.enum(['professional', 'oss']);
+const ProjectKind = z.enum(['professional', 'oss']);
 
 export const ProjectSchema = z
   .object({
@@ -301,17 +295,11 @@ const _dotsNode = (role: 'INPUT' | 'AMP' | 'OUT') =>
     role: z.literal(role),
     strengthDots: z.number().int().min(0).max(GUITAR_SIGNAL_BAR_COUNT),
   });
-export const SignalChainNodeSchema = z.discriminatedUnion('role', [
-  _dotsNode('INPUT'),
-  _dotsNode('AMP'),
-  _dotsNode('OUT'),
-]);
-
-export const InfluenceSchema = z.object({
+const InfluenceSchema = z.object({
   name: z.string().min(1),
 });
 
-export const StatCellSchema = z.object({
+const StatCellSchema = z.object({
   label: z.string().min(1),
   value: z.string().min(1),
   sub: z.string().min(1),
@@ -364,7 +352,7 @@ export const GuitarPresentationSchema = z.object({
 });
 export type GuitarPresentation = z.infer<typeof GuitarPresentationSchema>;
 
-export const UnknownItemSchema = z.object({
+const UnknownItemSchema = z.object({
   claim: z.string().min(1),
   context: z.string().min(1),
   showContext: z.boolean().default(true),
@@ -490,10 +478,8 @@ export const EducationSchema = z
     message: 'Education must end on or after its start year',
   });
 
-export const CompanyLinkCopySchema = z.object({ disclosure: z.string().min(1) });
-
-export const WORK_MODES = ['remote', 'hybrid', 'on-site'] as const;
-export const WorkModeSchema = z.enum(WORK_MODES);
+const WORK_MODES = ['remote', 'hybrid', 'on-site'] as const;
+const WorkModeSchema = z.enum(WORK_MODES);
 export type WorkMode = z.infer<typeof WorkModeSchema>;
 
 export const GitCommitSchema = z
@@ -551,17 +537,15 @@ export const DmesgLineSchema = z.object({
   suffix: z.string().min(1).optional(),
   ok: z.boolean(),
 });
-export type DmesgLine = z.infer<typeof DmesgLineSchema>;
-
 const AskFactLinesSchema = z.array(z.string().min(1)).min(1);
 
-export const AskDecisionSchema = z.object({
+const AskDecisionSchema = z.object({
   decision: z.string().min(1),
   rejected: z.string().min(1),
   because: z.string().min(1),
 });
 
-export const AskStorySchema = z.object({
+const AskStorySchema = z.object({
   title: z.string().min(1),
   text: z.string().min(1),
 });
@@ -589,7 +573,6 @@ export type PerfReceipt = z.infer<typeof PerfReceiptSchema>;
 export type HottestTake = z.infer<typeof HottestTakeSchema>;
 export type Responsibility = z.infer<typeof ResponsibilitySchema>;
 export type GuitarRig = z.infer<typeof GuitarRigSchema>;
-export type UnknownItem = z.infer<typeof UnknownItemSchema>;
 export type Unknowns = z.infer<typeof UnknownsSchema>;
 export type Credential = z.infer<typeof CredentialSchema>;
 export type CommunityEvent = z.infer<typeof CommunityEventSchema>;

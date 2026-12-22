@@ -18,7 +18,7 @@ export const CONTACT_FIELD = {
 
 export type ContactField = (typeof CONTACT_FIELD)[keyof typeof CONTACT_FIELD];
 
-export const FIELD_ERROR_PREFIX = '> ';
+const FIELD_ERROR_PREFIX = '> ';
 const EMAIL_AT = '@';
 const EMAIL_DOMAIN_PATTERN = /\.[A-Za-z]{2,}$/;
 

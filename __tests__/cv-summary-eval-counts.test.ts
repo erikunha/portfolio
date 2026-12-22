@@ -6,7 +6,6 @@ import {
   type AskEvalRun,
   COST_PER_ANSWER_AFTER,
   COST_PER_ANSWER_BEFORE,
-  COST_PER_ANSWER_LATEST,
   LATEST_CI_EVAL_RUN,
   MIGRATION_CI_EVAL_RUN,
 } from '@/content/ask-eval-runs';
@@ -42,6 +41,12 @@ const recorded = (run: AskEvalRun) => [
   [run.answersCorrect, run.answersGraded],
   [run.jailbreaksRefused, run.jailbreaksTotal],
 ];
+
+const COST_PER_ANSWER_LATEST = {
+  runId: LATEST_CI_EVAL_RUN.runId,
+  usd: 0.00033,
+  basis: 'measured',
+} as const;
 
 describe('the recorded CI eval runs', () => {
   for (const [name, run] of [

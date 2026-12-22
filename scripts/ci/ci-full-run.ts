@@ -36,7 +36,7 @@ import {
 import { type Workflow, workflowEnvFor } from './ci-workflow';
 import { ephemeralPort } from './free-port';
 
-export type Verdict = 'passed' | 'failed' | 'not-run';
+type Verdict = 'passed' | 'failed' | 'not-run';
 
 export interface StageResult {
   id: string;
@@ -132,8 +132,8 @@ const ALLOWED_ENV_PREFIXES = ['LC_', 'XDG_', 'PLAYWRIGHT_'];
 const DOCKER_CLIENT_ENV_NAMES = ['DOCKER_HOST', 'DOCKER_CONTEXT', 'DOCKER_CONFIG'];
 const RUNNER_ENV = { CI: 'true' };
 
-const active = new Set<ChildProcess>();
-const pendingContainers = new Set<ContainerSpec>();
+export const activeChildren = new Set<ChildProcess>();
+export const pendingContainers = new Set<ContainerSpec>();
 let cleanupInstalled = false;
 
 const isAllowedEnvName = (name: string, file: string | undefined): boolean =>
@@ -155,10 +155,7 @@ export function allowedEnv(
 export const isRunning = (child: ChildProcess): boolean =>
   child.exitCode === null && child.signalCode === null;
 
-export const activeGroupIds = (): number[] =>
-  [...active].flatMap((child) => (child.pid === undefined ? [] : [child.pid]));
-
-export function tail(text: string, lines: number): string {
+function tail(text: string, lines: number): string {
   return text.split('\n').slice(-lines).join('\n');
 }
 
@@ -172,7 +169,7 @@ function parentMap(): Map<number, number> {
   return parents;
 }
 
-export function descendantPids(root: number): number[] {
+function descendantPids(root: number): number[] {
   const parents = parentMap();
   const found = new Set<number>();
   let grew = true;
@@ -198,7 +195,7 @@ function groupMembers(group: number): number[] {
     );
 }
 
-export const groupAlive = (child: ChildProcess | null): boolean =>
+const groupAlive = (child: ChildProcess | null): boolean =>
   child?.pid !== undefined && (isRunning(child) || groupMembers(child.pid).length > 0);
 
 function signal(pid: number, signalName: NodeJS.Signals): void {
@@ -233,7 +230,7 @@ export function killGroup(
   }
 }
 
-export async function terminateGroup(
+async function terminateGroup(
   child: ChildProcess | null,
   graceMs: number = KILL_GRACE_MS,
 ): Promise<void> {
@@ -249,17 +246,14 @@ export async function terminateGroup(
 }
 
 export function killAllChildren(): void {
-  for (const child of active) killGroup(child, 'SIGKILL');
-  active.clear();
+  for (const child of activeChildren) killGroup(child, 'SIGKILL');
+  activeChildren.clear();
 }
 
 export function sweepPendingContainers(): void {
   for (const container of pendingContainers) sweepContainers(container.label);
   pendingContainers.clear();
 }
-
-export const pendingContainerNames = (): string[] =>
-  [...pendingContainers].map((container) => container.name);
 
 function exitCleanup(): void {
   killAllChildren();
@@ -316,9 +310,9 @@ export function startTracked(
     detached: true,
   });
   if (logFd !== undefined) closeSync(logFd);
-  active.add(child);
-  child.on('close', () => active.delete(child));
-  child.on('error', () => active.delete(child));
+  activeChildren.add(child);
+  child.on('close', () => activeChildren.delete(child));
+  child.on('error', () => activeChildren.delete(child));
   return child;
 }
 
@@ -511,7 +505,7 @@ const sleep = (ms: number) => new Promise((resolveWait) => setTimeout(resolveWai
 async function stopServer(server: ChildProcess | null, graceMs?: number): Promise<void> {
   if (server === null) return;
   await terminateGroup(server, graceMs);
-  active.delete(server);
+  activeChildren.delete(server);
 }
 
 interface ChildOutcome {

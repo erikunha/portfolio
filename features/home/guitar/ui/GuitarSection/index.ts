@@ -1,1 +1,1 @@
-export { GuitarContent, GuitarSection } from './GuitarSection';
+export { GuitarSection } from './GuitarSection';

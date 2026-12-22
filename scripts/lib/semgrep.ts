@@ -13,7 +13,7 @@ export const SCAN_PATHS: readonly string[] = [
   'next.config.ts',
   '.github/workflows',
 ];
-export const REGISTRY_CONFIGS: readonly string[] = [
+const REGISTRY_CONFIGS: readonly string[] = [
   'p/typescript',
   'p/react',
   'p/nextjs',
@@ -35,12 +35,12 @@ export interface SemgrepResult {
   check_id?: string | undefined;
 }
 
-export interface SemgrepScanError {
+interface SemgrepScanError {
   message?: string;
   type?: string;
 }
 
-export interface SemgrepJson {
+interface SemgrepJson {
   results?: SemgrepResult[];
   errors?: SemgrepScanError[];
 }

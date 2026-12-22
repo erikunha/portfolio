@@ -4,7 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { contactCopy } from '@/content/contact-copy';
 import { CONTACT_ERROR_CODE, type ContactField } from '@/content/contact-rules';
 import { SITE_LOCALE_HEADER } from '@/lib/http/stream-protocol';
-import { clearRefs, listRefs } from '@/lib/state/request-refs.client';
+import { listRefs, removeRef } from '@/lib/state/request-refs.client';
 import { messageStore } from './messageStore';
 import { CONTACT_STATUS, useContactSubmit } from './useContactSubmit';
 
@@ -40,7 +40,7 @@ function reply(body: unknown, init: ResponseInit = {}) {
 beforeEach(() => {
   pathname.current = '/';
   window.sessionStorage.clear();
-  clearRefs();
+  for (const ref of listRefs()) removeRef(ref);
 });
 
 afterEach(() => {

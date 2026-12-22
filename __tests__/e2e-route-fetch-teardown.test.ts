@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest';
-import { E2E_SPEC_FLOOR } from '@/scripts/lib/e2e-specs';
+import { E2E_SPEC_FLOOR } from '@/__tests__/helpers/e2e-specs';
 import { readE2eSpecs } from './helpers/e2e-spec-sources';
 
 const FETCHING_HANDLER = /\broute\.fetch\(/;

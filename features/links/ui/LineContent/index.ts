@@ -1,1 +1,1 @@
-export { LineContent, type LineContentProps } from './LineContent';
+export { LineContent } from './LineContent';

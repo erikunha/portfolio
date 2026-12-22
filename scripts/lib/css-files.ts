@@ -1,12 +1,8 @@
 import { existsSync, readFileSync } from 'node:fs';
 import { dirname, join, relative, resolve, sep } from 'node:path';
-import { listFiles } from './walk.ts';
 
 export const STYLESHEET_ENTRIES = ['app/globals.css', 'app/css/home.css'] as const;
 
-export const STYLESHEET_ROOTS = ['app', 'features', 'components', 'design-system'] as const;
-
-const SKIPPED_DIRS = new Set(['node_modules', '.next']);
 const CSS_FILE = /\.css$/;
 const COMMENT = /\/\*[\s\S]*?\*\//g;
 const IMPORT = /@import\s+(?:url\(\s*)?["']([^"']+)["']/g;
@@ -51,19 +47,4 @@ export function listStylesheets(
     visit(entry);
   }
   return [...seen].sort();
-}
-
-export function findUnimportedStylesheets(
-  root: string,
-  entries: readonly string[] = STYLESHEET_ENTRIES,
-): string[] {
-  const shipped = new Set(listStylesheets(root, entries));
-  return STYLESHEET_ROOTS.filter((top) => existsSync(join(root, top)))
-    .flatMap((top) =>
-      listFiles(join(root, top), { include: CSS_FILE, skipDirs: SKIPPED_DIRS }).map((rel) =>
-        toRepoPath(root, join(root, top, rel)),
-      ),
-    )
-    .filter((file) => !shipped.has(file))
-    .sort();
 }

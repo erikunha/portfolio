@@ -2,13 +2,13 @@ export type RepeatVerdict = boolean | null;
 
 export type StabilityInput = { id: string; verdicts: readonly RepeatVerdict[] };
 
-export type StabilityStat = { value: number | null; reason: string | null };
+type StabilityStat = { value: number | null; reason: string | null };
 
-export type FlippingItem = { id: string; verdicts: RepeatVerdict[] };
+type FlippingItem = { id: string; verdicts: RepeatVerdict[] };
 
-export type NeedsReview = { count: number; items: FlippingItem[] };
+type NeedsReview = { count: number; items: FlippingItem[] };
 
-export type StabilityBreakdown = {
+type StabilityBreakdown = {
   unanimousPass: number;
   unanimousFail: number;
   needsReview: number;
@@ -45,11 +45,11 @@ export type JudgeStability = {
 
 export const GATE_REPEAT = 1;
 
-export const MIN_REPEATS_FOR_AGREEMENT = 2;
+const MIN_REPEATS_FOR_AGREEMENT = 2;
 
-export const REASON_TOO_FEW_REPEATS = `needs ${MIN_REPEATS_FOR_AGREEMENT} or more judge repeats`;
-export const REASON_NO_MEASURED_ITEMS = 'no item has two valid repeats';
-export const REASON_ONE_CLASS = 'every verdict is one class, so chance agreement is total';
+const REASON_TOO_FEW_REPEATS = `needs ${MIN_REPEATS_FOR_AGREEMENT} or more judge repeats`;
+const REASON_NO_MEASURED_ITEMS = 'no item has two valid repeats';
+const REASON_ONE_CLASS = 'every verdict is one class, so chance agreement is total';
 
 const RATE_DECIMALS = 4;
 const ORDERINGS_PER_PAIR = 2;

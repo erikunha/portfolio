@@ -195,20 +195,6 @@ export const NAVIGATION: Record<SiteLocale, Navigation> = {
   [SITE_LOCALE.pt]: navigationFor(SITE_LOCALE.pt),
 };
 
-const POSITION_DIGITS = 2;
-
-export const HOME_SECTION_ID: SectionId = SECTION_NAV[0].id;
-
-export function formatSectionNumber(order: number): string {
-  return String(order).padStart(POSITION_DIGITS, '0');
-}
-
-export function dockKeyForSection(id: string): DockKey | undefined {
-  return NAVIGATION[SITE_LOCALE.en].groups.find((group) =>
-    group.sectionIds.some((member) => member === id),
-  )?.dock;
-}
-
 export type DrawerSection = {
   id: SectionId;
   label: string;

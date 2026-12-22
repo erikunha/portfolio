@@ -1,18 +1,18 @@
 import { vi } from 'vitest';
 
-export interface ResizeSize {
+interface ResizeSize {
   width: number;
   height: number;
 }
 
-export type ResizeChange = Partial<ResizeObserverEntry> & {
+type ResizeChange = Partial<ResizeObserverEntry> & {
   target: Element;
   contentRect: DOMRectReadOnly;
 };
 
-export type ResizeCallback = (entries: ResizeChange[], observer: FakeResizeObserver) => void;
+type ResizeCallback = (entries: ResizeChange[], observer: FakeResizeObserver) => void;
 
-export class FakeResizeObserver {
+class FakeResizeObserver {
   observed: Element[] = [];
   disconnected = false;
 

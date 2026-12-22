@@ -1,6 +1,6 @@
 export const WHEN_UNSUPPORTED = { Ignore: 'ignore', Intersecting: 'intersecting' } as const;
 
-export type InViewEntry = Pick<IntersectionObserverEntry, 'target' | 'isIntersecting'>;
+type InViewEntry = Pick<IntersectionObserverEntry, 'target' | 'isIntersecting'>;
 
 export type InViewCallback = (entries: readonly InViewEntry[], stop: () => void) => void;
 

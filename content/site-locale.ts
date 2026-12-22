@@ -30,7 +30,7 @@ export function localeOfPath(pathname: string | null): SiteLocale {
   return SITE_LOCALE.en;
 }
 
-export const HREFLANG_X_DEFAULT = 'x-default';
+const HREFLANG_X_DEFAULT = 'x-default';
 
 export function localeAlternates(
   path: string,

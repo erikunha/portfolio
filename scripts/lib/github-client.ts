@@ -1,5 +1,3 @@
-import { execFileSync } from 'node:child_process';
-
 const API_BASE = 'https://api.github.com';
 const API_HOST = 'api.github.com';
 const DEFAULT_TOKEN_HOSTS: readonly string[] = [API_HOST];
@@ -21,20 +19,19 @@ const REDIRECT_STATUS = {
 } as const;
 const REDIRECT_STATUSES: readonly number[] = Object.values(REDIRECT_STATUS);
 const MS_PER_SECOND = 1000;
-export const HTTP_METHOD = Object.freeze({ GET: 'GET', HEAD: 'HEAD', POST: 'POST' } as const);
+const HTTP_METHOD = Object.freeze({ GET: 'GET', HEAD: 'HEAD', POST: 'POST' } as const);
 const REPLAYABLE_METHODS: readonly string[] = [HTTP_METHOD.GET, HTTP_METHOD.HEAD];
 const ACCEPT_JSON = 'application/vnd.github+json';
 const ACCEPT_TEXT = 'text/plain';
 const GRAPHQL_PATH = '/graphql';
 const REMAINING_EXHAUSTED = '0';
-const REMOTE_PATTERN = /github\.com[:/]([\w.-]+\/[\w.-]+?)(?:\.git)?\/?$/;
 const NEXT_LINK = /<([^>]+)>;\s*rel="next"/;
 
-export interface HttpError extends Error {
+interface HttpError extends Error {
   status?: number;
 }
 
-export interface RequestOptions {
+interface RequestOptions {
   params?: Record<string, string | number>;
   method?: string;
   body?: unknown;
@@ -43,7 +40,7 @@ export interface RequestOptions {
   readOnly?: boolean;
 }
 
-export interface PaginateOptions<T> {
+interface PaginateOptions<T> {
   params?: Record<string, string | number>;
   pick?: (body: never) => T[];
   stopWhen?: (page: T[]) => boolean;
@@ -75,9 +72,6 @@ export interface HeaderOptions {
   tokenHosts?: readonly string[];
 }
 
-type ExecFile = (file: string, args: string[]) => string;
-type Env = Record<string, string | undefined>;
-
 interface SendInit {
   method: string;
   redirect?: 'manual' | 'follow';
@@ -92,7 +86,6 @@ interface GraphqlBody<T> {
 
 const defaultSleep = (ms: number): Promise<void> =>
   new Promise((resolve) => setTimeout(resolve, ms));
-const defaultExecFile: ExecFile = (file, args) => execFileSync(file, args, { encoding: 'utf8' });
 
 export function parseNextLink(header: string | null | undefined): string | null {
   if (typeof header !== 'string') return null;
@@ -336,42 +329,4 @@ export function createGithubClient({
   const text = (path: string): Promise<string> => downloadText(transport, path);
 
   return { request, json, paginate, graphql, text };
-}
-
-export function resolveToken({
-  env = process.env,
-  execFile = defaultExecFile,
-}: {
-  env?: Env;
-  execFile?: ExecFile;
-} = {}): string {
-  const fromEnv = env.GITHUB_TOKEN || env.GH_TOKEN;
-  if (fromEnv) return fromEnv;
-  try {
-    const fromCli = String(execFile('gh', ['auth', 'token'])).trim();
-    if (fromCli !== '') return fromCli;
-  } catch (error) {
-    if (!(error instanceof Error)) throw error;
-  }
-  throw new Error('no GitHub token: set GITHUB_TOKEN or sign in with `gh auth login`');
-}
-
-export function parseRemoteUrl(url: string): string | null {
-  return REMOTE_PATTERN.exec(String(url).trim())?.[1] ?? null;
-}
-
-export function resolveRepo({
-  arg,
-  env = process.env,
-  execFile = defaultExecFile,
-}: {
-  arg?: string | undefined;
-  env?: Env;
-  execFile?: ExecFile;
-} = {}): string {
-  if (arg) return arg;
-  if (env.GITHUB_REPOSITORY) return env.GITHUB_REPOSITORY;
-  const repo = parseRemoteUrl(execFile('git', ['remote', 'get-url', 'origin']));
-  if (repo === null) throw new Error('could not resolve the repository: pass --repo owner/name');
-  return repo;
 }

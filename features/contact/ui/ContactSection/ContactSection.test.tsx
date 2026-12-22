@@ -1,9 +1,8 @@
 import { render, screen, within } from '@testing-library/react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
-import { contactLanguages } from '@/content/contact';
 import { contactCopy } from '@/content/contact-copy';
-import { profile } from '@/content/profile';
+import { profile, profilePresentation } from '@/content/profile';
 import { SITE_LOCALE } from '@/content/site-locale';
 import { social } from '@/content/social';
 import { ContactSection } from './ContactSection';
@@ -112,7 +111,7 @@ describe('ContactSection timezone panel first paint', () => {
     expect(factValue(host, facts.engagementLabel)).toBe(facts.engagementValue);
     expect(factValue(host, facts.replyLabel)).toBe(facts.replyValue);
     expect(factValue(host, contactCopy[SITE_LOCALE.en].channels.languagesLabel)).toBe(
-      contactLanguages,
+      profilePresentation[SITE_LOCALE.en].languagesLine,
     );
     expect(host.textContent).not.toMatch(/NaN|undefined|\{\w+\}/);
   });

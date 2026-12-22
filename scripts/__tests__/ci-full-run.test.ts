@@ -7,7 +7,7 @@ import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
-  activeGroupIds,
+  activeChildren,
   allowedEnv,
   checkStamp,
   envKeyNames,
@@ -157,6 +157,9 @@ const verdicts = (results: StageResult[]) =>
   Object.fromEntries(results.map((result) => [result.id, result.verdict]));
 const pidsOf = (file: string): number[] =>
   existsSync(file) ? readFileSync(file, 'utf8').split('\n').filter(Boolean).map(Number) : [];
+
+const activeGroupIds = (): number[] =>
+  [...activeChildren].flatMap((child) => (child.pid === undefined ? [] : [child.pid]));
 
 describe('runStages order and failure', { timeout: SUBPROCESS_TEST_TIMEOUT_MS }, () => {
   it('runs one stage at a time, never overlapping the next', async () => {

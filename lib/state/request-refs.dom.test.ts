@@ -46,13 +46,13 @@ describe('request ref session store', () => {
     expect(refs).not.toContain('ref-0');
   });
 
-  it('removes one ref and clears all', async () => {
+  it('removes one ref and then the last', async () => {
     const store = await freshStore();
     store.addRef(A);
     store.addRef(B);
     store.removeRef(A);
     expect(store.listRefs()).toEqual([B]);
-    store.clearRefs();
+    store.removeRef(B);
     expect(store.listRefs()).toEqual([]);
   });
 

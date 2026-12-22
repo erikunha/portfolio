@@ -2,12 +2,8 @@ import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
-import {
-  findUnimportedStylesheets,
-  importsOf,
-  listStylesheets,
-  STYLESHEET_ENTRIES,
-} from '../lib/css-files';
+import { findUnimportedStylesheets } from '@/__tests__/helpers/unimported-stylesheets';
+import { importsOf, listStylesheets, STYLESHEET_ENTRIES } from '../lib/css-files';
 
 const roots: string[] = [];
 

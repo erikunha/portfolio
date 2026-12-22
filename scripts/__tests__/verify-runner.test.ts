@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { chainLeaves } from '../ci/ci-full-stages';
+import { chainLeaves } from '@/__tests__/helpers/ci-parity';
 import {
   DEFAULT_CONCURRENCY,
   exitCodeFor,

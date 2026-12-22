@@ -1,7 +1,7 @@
 import { type KeyboardEvent, type PointerEvent, useRef } from 'react';
 import { sliderValueForKey } from '@/lib/dom/slider';
 
-export interface DragOrigin {
+interface DragOrigin {
   value: number;
   clientX: number;
   clientY: number;

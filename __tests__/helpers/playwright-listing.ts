@@ -6,7 +6,7 @@ const LIST_TIMEOUT_MS = 120_000;
 const PLAYWRIGHT_BIN = join('node_modules', '.bin', 'playwright');
 const LIST_ARGUMENTS = ['test', '--list', '--reporter=json'];
 
-export interface ListedTest {
+interface ListedTest {
   projectName: string;
 }
 

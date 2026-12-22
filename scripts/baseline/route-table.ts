@@ -6,7 +6,7 @@ export interface RouteRow {
   expire: string;
 }
 
-export interface PrerenderEntry {
+interface PrerenderEntry {
   renderingMode?: string;
   initialRevalidateSeconds?: number | false;
   initialExpireSeconds?: number;

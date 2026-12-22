@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
 
-import { parseSecurityTxt } from '@/lib/discovery/security-txt';
+import { parseSecurityTxt } from '@/__tests__/helpers/security-txt';
 
 const SHIPPED_FILE = path.resolve(process.cwd(), 'public/.well-known/security.txt');
 

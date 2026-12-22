@@ -25,11 +25,9 @@ import {
   profilePageTitle,
   profilePresentation,
   profileSummary,
-  profileWorkingLanguageLine,
   YEARS_OF_EXPERIENCE,
 } from '@/content/profile';
 import { projectPresentation } from '@/content/projects';
-import { CompanyLinkCopySchema } from '@/content/schemas';
 import { SECTION_REGISTRY } from '@/content/section-registry';
 import { personSchema } from '@/content/seo';
 import SHELL_RESPONSES from '@/content/shell-commands';
@@ -118,7 +116,7 @@ describe('derived strings render exactly what they rendered before', () => {
       'Senior Software Engineer. LLM systems and evals, Node.js and PostgreSQL backends, React and Next.js. Brazil · UTC-3 · open to relocation.',
     );
     expect(profileLanguageLine).toBe('PT-BR native · EN C1 · ES B1 · FR A2');
-    expect(profileWorkingLanguageLine).toBe('PT-BR native · EN C1');
+    expect(profilePresentation[SITE_LOCALE.en].workingLanguageLine).toBe('PT-BR native · EN C1');
     expect(profilePresentation[SITE_LOCALE.en].summary).toBe(profileSummary);
   });
 
@@ -161,9 +159,7 @@ describe('derived strings render exactly what they rendered before', () => {
   it('phrases the new-tab notice once per locale on the links page too', () => {
     for (const locale of LOCALES) {
       expect(linksContent.copy.opensInNewTab[locale]).toBe(OPENS_IN_NEW_TAB[locale]);
-      expect(CompanyLinkCopySchema.parse(companyLinkCopy[locale]).disclosure).toBe(
-        `(${OPENS_IN_NEW_TAB[locale]})`,
-      );
+      expect(companyLinkCopy[locale].disclosure).toBe(`(${OPENS_IN_NEW_TAB[locale]})`);
     }
   });
 

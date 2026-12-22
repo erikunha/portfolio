@@ -1,0 +1,1 @@
+export const DEFERRED_SECTION_COUNT = 4;

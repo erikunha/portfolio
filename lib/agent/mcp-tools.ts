@@ -2,7 +2,7 @@ import type { McpServer } from '@modelcontextprotocol/server';
 import { z } from 'zod';
 import { HIRING_PROFILE, HiringProfileSchema } from '@/lib/hiring-profile';
 
-export type AskAnswer = { ok: boolean; text: string; requestId: string | null };
+type AskAnswer = { ok: boolean; text: string; requestId: string | null };
 export type AskQuestion = (
   question: string,
   clientHeaders: Headers | undefined,

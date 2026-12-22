@@ -484,8 +484,9 @@ describe('frame governor runtime', () => {
 
 describe('frame governor rate table', () => {
   it('has one rate divisor per level, so no level falls back to full rate silently', async () => {
-    const { FRAME_GOVERNOR_CONFIG, FRAME_GOVERNOR_RATE_DIVISORS } = await import(
-      './frame-governor'
+    const { FRAME_GOVERNOR_CONFIG } = await import('./frame-governor');
+    const { FRAME_GOVERNOR_RATE_DIVISORS } = await import(
+      '@/features/motion/model/frame-governor-rate'
     );
     expect(FRAME_GOVERNOR_RATE_DIVISORS).toHaveLength(FRAME_GOVERNOR_CONFIG.maxLevel + 1);
   });

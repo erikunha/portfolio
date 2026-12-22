@@ -48,7 +48,7 @@ export function inp(interactions: readonly Interaction[]): number {
   );
 }
 
-export const INP_INTERACTIONS_PER_OUTLIER = 50;
+const INP_INTERACTIONS_PER_OUTLIER = 50;
 export const READING_KIND = {
   observed: 'observed',
   upperBound: 'upper-bound',

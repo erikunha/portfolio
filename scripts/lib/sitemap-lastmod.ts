@@ -3,7 +3,7 @@ import { readdirSync, readFileSync } from 'node:fs';
 import { basename, join, posix, sep } from 'node:path';
 import { importClosure } from './import-closure.ts';
 
-export interface LedgerEntry {
+interface LedgerEntry {
   hash: string;
   lastModified: string;
 }

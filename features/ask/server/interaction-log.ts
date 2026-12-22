@@ -26,7 +26,7 @@ const ASK_LOG_KEY_PATTERN = /^ask:log:\d{4}-\d{2}-\d{2}:[0-9a-f-]{36}$/;
 
 const FORGOTTEN_TTL_S = 10 * 60;
 
-export function askForgottenKey(id: string): string {
+function askForgottenKey(id: string): string {
   return `ask:forgotten:${id}`;
 }
 

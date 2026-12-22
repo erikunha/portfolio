@@ -5,7 +5,7 @@ const SCROLL_PAUSE_MS = 40;
 const OPAQUE_ALPHA = 1;
 const HAIRLINE_PX = 2;
 
-export type Offender = { selector: string; background: string };
+type Offender = { selector: string; background: string };
 
 export async function scrollThroughPage(page: Page): Promise<void> {
   await page.evaluate(

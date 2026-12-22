@@ -9,17 +9,17 @@ export const LINUX_SCOPES = ['gate', 'changed', 'all'] as const;
 export type LinuxScope = (typeof LINUX_SCOPES)[number];
 export const DEFAULT_LINUX_SCOPE: LinuxScope = 'changed';
 
-export const PLAYWRIGHT_IMAGE = 'mcr.microsoft.com/playwright';
-export const PLAYWRIGHT_IMAGE_SUFFIX = 'noble';
-export const NODE_MODULES_VOLUME_PREFIX = 'ci-full-nm-';
-export const PNPM_VOLUME = 'ci-full-pnpm-store';
-export const CONTAINER_LABEL_KEY = 'ci-full.run';
-export const CONTAINER_NAME_PREFIX = 'ci-full-';
+const PLAYWRIGHT_IMAGE = 'mcr.microsoft.com/playwright';
+const PLAYWRIGHT_IMAGE_SUFFIX = 'noble';
+const NODE_MODULES_VOLUME_PREFIX = 'ci-full-nm-';
+const PNPM_VOLUME = 'ci-full-pnpm-store';
+const CONTAINER_LABEL_KEY = 'ci-full.run';
+const CONTAINER_NAME_PREFIX = 'ci-full-';
 const CONTAINER_BUILD = '/build';
 const SERVER_READY_MS = 30_000;
-export const CONTAINER_WORKDIR = '/work';
-export const CONTAINER_PNPM_HOME = '/pnpm';
-export const CONTAINER_RESULTS = '/results';
+const CONTAINER_WORKDIR = '/work';
+const CONTAINER_PNPM_HOME = '/pnpm';
+const CONTAINER_RESULTS = '/results';
 export const CONTAINER_CPUS = 2;
 const CHROMIUM_WORKERS = 2;
 const WEBKIT_WORKERS = 1;
@@ -180,7 +180,7 @@ export function readLockfile(root: string): string {
   return readFileSync(join(root, LOCKFILE), 'utf8');
 }
 
-export interface PlaywrightListing {
+interface PlaywrightListing {
   config: { rootDir: string };
   suites: { file: string }[];
   errors?: { message?: string }[];
@@ -344,7 +344,7 @@ export const dockerRun: DockerRun = (args, options = {}) => {
   return { status: run.status, stdout: run.stdout ?? '', timedOut: code === TIMEOUT_CODE };
 };
 
-const pulled = new Map<string, string | undefined>();
+export const pulledImages = new Map<string, string | undefined>();
 
 function pullProblem(image: string, run: DockerRun): string | undefined {
   const pull = run(['pull', image], { timeoutMs: DOCKER_PULL_TIMEOUT_MS, stream: true });
@@ -357,15 +357,11 @@ function pullProblem(image: string, run: DockerRun): string | undefined {
 
 export function dockerProblem(image: string, run: DockerRun = dockerRun): string | undefined {
   if (run(['info']).status !== DOCKER_OK) return 'the Docker daemon is not running';
-  if (pulled.has(image)) return pulled.get(image);
+  if (pulledImages.has(image)) return pulledImages.get(image);
   const problem =
     run(['image', 'inspect', image]).status === DOCKER_OK ? undefined : pullProblem(image, run);
-  pulled.set(image, problem);
+  pulledImages.set(image, problem);
   return problem;
-}
-
-export function forgetPulledImages(): void {
-  pulled.clear();
 }
 
 export function staleVolumes(listed: string, current: string): string[] {

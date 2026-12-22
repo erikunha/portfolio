@@ -4,5 +4,4 @@ export {
   MeasuredLink,
   MeasuredTile,
   measuredHeadingReserve,
-  PerfData,
 } from './LivePerfSection';

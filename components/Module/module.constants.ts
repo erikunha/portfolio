@@ -1,6 +1,4 @@
-export const MODULE_HEADER_ID_SUFFIX = 'header';
-
-export const DEFERRED_SECTION_COUNT = 4;
+const MODULE_HEADER_ID_SUFFIX = 'header';
 
 export type ModuleVariant = 'green';
 

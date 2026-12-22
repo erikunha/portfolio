@@ -1,9 +1,9 @@
 import { execFileSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
+import { E2E_SPEC_FLOOR } from '@/__tests__/helpers/e2e-specs';
 import config from '@/playwright.config';
 import { parseWorkflow } from '@/scripts/ci/ci-workflow';
-import { E2E_SPEC_FLOOR } from '@/scripts/lib/e2e-specs';
 import { readE2eSpecs } from '../helpers/e2e-spec-sources';
 
 const ci = readFileSync(`${process.cwd()}/.github/workflows/ci.yml`, 'utf8');

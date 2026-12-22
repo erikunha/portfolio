@@ -57,7 +57,7 @@ export type AskContext = {
 
 export type PreflightResult = { ok: false; response: Response } | { ok: true; context: AskContext };
 
-export function siteLocaleOf(value: unknown): SiteLocale | null {
+function siteLocaleOf(value: unknown): SiteLocale | null {
   return value === SITE_LOCALE.pt || value === SITE_LOCALE.en ? value : null;
 }
 

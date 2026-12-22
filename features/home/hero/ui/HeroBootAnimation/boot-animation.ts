@@ -8,7 +8,7 @@ import {
 import { HERO_SYSFAIL_HIDE, HERO_SYSFAIL_SHOW, SYSFAIL_END, SYSFAIL_START } from '@/lib/dom/events';
 import { createPauseControl } from '@/lib/motion/typewriter';
 
-export type BootClassKey =
+type BootClassKey =
   | 'bootOk'
   | 'bootEnc'
   | 'bootWelcome'
@@ -23,7 +23,7 @@ export type BootClassKey =
 
 export type BootClasses = Record<BootClassKey, string>;
 
-export type Span = { cls: BootClassKey; text: string };
+type Span = { cls: BootClassKey; text: string };
 export type LinePart = string | Span;
 
 export const BLANK_BOOT_LINE = '\u00a0';

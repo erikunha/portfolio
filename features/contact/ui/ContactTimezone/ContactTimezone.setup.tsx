@@ -35,7 +35,7 @@ export function setVisibility(state: DocumentVisibilityState) {
 
 const visibilityDescriptor = Object.getOwnPropertyDescriptor(document, 'visibilityState');
 
-export function restoreVisibility() {
+function restoreVisibility() {
   if (visibilityDescriptor) {
     Object.defineProperty(document, 'visibilityState', visibilityDescriptor);
   } else {

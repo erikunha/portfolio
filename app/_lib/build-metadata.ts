@@ -33,7 +33,7 @@ export function absoluteLanguages(
   );
 }
 
-export const INDEXABLE_ROBOTS: NonNullable<Metadata['robots']> = {
+const INDEXABLE_ROBOTS: NonNullable<Metadata['robots']> = {
   index: true,
   follow: true,
   googleBot: { index: true, follow: true, 'max-image-preview': 'large' },

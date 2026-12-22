@@ -3,7 +3,6 @@ import path from 'node:path';
 import { beforeAll, describe, expect, it, vi } from 'vitest';
 import { askFacts } from '@/content/ask-facts';
 import { communityEvent, communityRoleSentence } from '@/content/community';
-import { contactLanguages } from '@/content/contact';
 import { contactCopy } from '@/content/contact-copy';
 import { education } from '@/content/education';
 import { experienceDetail } from '@/content/experience-detail';
@@ -12,12 +11,7 @@ import { gitLog } from '@/content/git-log';
 import { heroTagline } from '@/content/hero';
 import { TIKTOK_URL, YOUTUBE_CHANNEL_URL } from '@/content/links';
 import { perfReceipts } from '@/content/perf-receipts';
-import {
-  profile,
-  profileLanguageLine,
-  profilePresentation,
-  profileWorkingLanguageLine,
-} from '@/content/profile';
+import { profile, profileLanguageLine, profilePresentation } from '@/content/profile';
 import { projects } from '@/content/projects';
 import { cvDocument, readingViews, summaryDocument } from '@/content/reading-views';
 import { PerfReceiptSchema, ProjectSchema } from '@/content/schemas';
@@ -177,9 +171,9 @@ describe('identity is consistent across every gated surface', () => {
       'fr:A2',
     ]);
     expect(profileLanguageLine).toBe('PT-BR native · EN C1 · ES B1 · FR A2');
-    expect(profileWorkingLanguageLine).toBe('PT-BR native · EN C1');
+    expect(profilePresentation[SITE_LOCALE.en].workingLanguageLine).toBe('PT-BR native · EN C1');
     expect(
-      contactLanguages,
+      profilePresentation[SITE_LOCALE.en].languagesLine,
       'the contact section and the CV must render the same language line, or the two surfaces drift apart',
     ).toBe(cvDocument[SITE_LOCALE.en].languages);
   });

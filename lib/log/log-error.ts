@@ -1,4 +1,4 @@
-export const LOG_FIELD_MAX_CHARS = 2_000;
+const LOG_FIELD_MAX_CHARS = 2_000;
 
 const UNKNOWN_ERROR_NAME = 'UnknownError';
 const MAX_CLAMP_DEPTH = 4;
@@ -9,7 +9,7 @@ export interface LoggedError {
   statusCode?: number;
 }
 
-export function clampLogField(value: string): string {
+function clampLogField(value: string): string {
   return value.length > LOG_FIELD_MAX_CHARS ? value.slice(0, LOG_FIELD_MAX_CHARS) : value;
 }
 

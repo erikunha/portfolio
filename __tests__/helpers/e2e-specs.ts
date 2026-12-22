@@ -1,6 +1,6 @@
 import { existsSync } from 'node:fs';
 import { join } from 'node:path';
-import { listFiles } from './walk.ts';
+import { listFiles } from '@/scripts/lib/walk';
 
 export const E2E_SPEC_ROOT = 'tests/e2e';
 

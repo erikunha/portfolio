@@ -1,4 +1,4 @@
-export type Listener<T> = (value: T) => void;
+type Listener<T> = (value: T) => void;
 
 export type Listeners<T> = {
   subscribe: (listener: Listener<T>) => () => void;

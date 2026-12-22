@@ -128,9 +128,11 @@ describe('/api/ask requests rejected before the model', () => {
         await redis.exists(`ask:log:${today()}:${loggedRequestId()}`),
         'a refusal has no answer to audit; any caller can mint refusals in bulk, so each row would cost a Redis key for 90 days',
       ).toBe(0);
-      const { askRefusalKey } = await import('@/features/ask/server/refusal-count');
+      const { dailyCounterKey } = await import('@/features/ask/server/daily-counter');
       await vi.waitFor(async () =>
-        expect(await redis.get(askRefusalKey(today(), status as AskRefusalStatus))).toBe(1),
+        expect(
+          await redis.get(dailyCounterKey('ask:refused', today(), status as AskRefusalStatus)),
+        ).toBe(1),
       );
       const { clientRateLimitKey } = await import('@/lib/server/rate-limit-key');
       expect(logs.info).toHaveBeenCalledWith(

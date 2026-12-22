@@ -4,14 +4,13 @@ import { joinClassNames } from '@/lib/class-names/join-class-names';
 export type ButtonVariant = 'primary' | 'secondary';
 export type ButtonSize = 'sm' | 'md' | 'lg';
 
-export type ButtonBaseProps = {
+type ButtonBaseProps = {
   variant?: ButtonVariant;
   size?: ButtonSize;
 };
 
-export type AsButton = ButtonBaseProps &
-  ButtonHTMLAttributes<HTMLButtonElement> & { as?: 'button' };
-export type AsAnchor = ButtonBaseProps &
+type AsButton = ButtonBaseProps & ButtonHTMLAttributes<HTMLButtonElement> & { as?: 'button' };
+type AsAnchor = ButtonBaseProps &
   AnchorHTMLAttributes<HTMLAnchorElement> & { as: 'a'; href: string; disabled?: boolean };
 export type ButtonProps = AsButton | AsAnchor;
 

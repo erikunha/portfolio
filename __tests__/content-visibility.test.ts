@@ -1,6 +1,6 @@
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
-import { DEFERRED_SECTION_COUNT } from '@/components/Module/module.constants';
+import { DEFERRED_SECTION_COUNT } from '@/__tests__/helpers/deferred-sections';
 import { SITE_LOCALE } from '@/content/site-locale';
 import { readComponentsCss } from './helpers/components-css';
 

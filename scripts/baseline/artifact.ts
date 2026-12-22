@@ -2,7 +2,7 @@ import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync
 import { dirname, isAbsolute, join, relative, resolve, sep } from 'node:path';
 import type { Snapshot } from './diff';
 
-export const CAPTURE_MARKER = '.baseline-capture';
+const CAPTURE_MARKER = '.baseline-capture';
 
 const PARENT_SEGMENT = '..';
 const PATH_SEPARATOR = '/';

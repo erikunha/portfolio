@@ -3,7 +3,7 @@ import type { FormEvent } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { contactCopy } from '@/content/contact-copy';
 import type { ContactField } from '@/content/contact-rules';
-import { clearRefs } from '@/lib/state/request-refs.client';
+import { listRefs, removeRef } from '@/lib/state/request-refs.client';
 import {
   ContactIslandProvider,
   useMessageStore,
@@ -22,7 +22,7 @@ const ACCEPTED = 202;
 
 afterEach(() => {
   singleton.reset();
-  clearRefs();
+  for (const ref of listRefs()) removeRef(ref);
   vi.unstubAllGlobals();
 });
 

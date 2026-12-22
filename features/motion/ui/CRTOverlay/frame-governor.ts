@@ -1,5 +1,4 @@
 import {
-  FRAME_GOVERNOR_RATE_DIVISORS,
   getFrameGovernorTickMultiplier,
   setFrameGovernorLevel,
 } from '@/features/motion/model/frame-governor-rate';
@@ -12,7 +11,7 @@ import { SYSFAIL_END, SYSFAIL_START } from '@/lib/dom/events';
 import { readMotion } from '@/lib/motion/motion';
 import { subscribeMotion } from '@/lib/motion/motion-change';
 
-export { FRAME_GOVERNOR_RATE_DIVISORS, getFrameGovernorTickMultiplier };
+export { getFrameGovernorTickMultiplier };
 
 export type FrameGovernorConfig = {
   maxLevel: number;

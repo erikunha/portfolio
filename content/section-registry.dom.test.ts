@@ -10,7 +10,8 @@ import { GuitarSection } from '@/features/home/guitar/ui/GuitarSection';
 import { Hero } from '@/features/home/hero/ui/Hero';
 import { ProjectsSection } from '@/features/home/projects/ui/ProjectsSection';
 import { HottestTakesSection } from '@/features/home/takes/ui/HottestTakesSection';
-import { dockKeyForSection, HOME_SECTION_ID, NAVIGATION } from './navigation';
+import { HOME_SECTION_ID } from '@/lib/dom/section-spy';
+import { NAVIGATION, siteNavChrome } from './navigation';
 import { createNavigationSchema, SectionRegistrySchema } from './schemas';
 import { SECTION_LABELS } from './section-labels';
 import { SECTION_REGISTRY } from './section-registry';
@@ -183,7 +184,8 @@ describe('navigation content', () => {
   });
 
   it('maps every section to the dock control that stays current while it is on screen', () => {
-    expect(sectionIds.map(dockKeyForSection)).toEqual([
+    const { dockKeyBySection } = siteNavChrome(SITE_LOCALE.en);
+    expect(sectionIds.map((id) => dockKeyBySection[id])).toEqual([
       'home',
       'home',
       'work',
@@ -194,7 +196,7 @@ describe('navigation content', () => {
       'menu',
       'menu',
     ]);
-    expect(dockKeyForSection('unknown')).toBeUndefined();
+    expect(dockKeyBySection.unknown).toBeUndefined();
   });
 
   it('names the menu trigger by its action and keeps the removed label out of the copy', () => {

@@ -3,7 +3,11 @@ import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { chainLeaves, coveredByCi, QUALITY_FAST_CI_ONLY_STEPS } from '../ci/ci-full-stages';
+import {
+  chainLeaves,
+  coveredByCi,
+  QUALITY_FAST_CI_ONLY_STEPS,
+} from '@/__tests__/helpers/ci-parity';
 import { parseWorkflow } from '../ci/ci-workflow';
 import { prepareHooks } from '../install/prepare-hooks';
 
