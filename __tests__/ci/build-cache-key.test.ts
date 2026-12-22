@@ -8,6 +8,7 @@ interface Step {
   with?: Record<string, string>;
 }
 
+const SUBPROCESS_TEST_TIMEOUT_MS = 60_000;
 const BUILD_ROOTS = ['app', 'components', 'features', 'lib'];
 const PRODUCT_MODULE = /\.(ts|tsx|mdx)$/;
 const TEST_MODULE = /\.(test|spec|e2e)\.tsx?$|\/testing\//;
@@ -41,7 +42,7 @@ function importedFolders(): string[] {
   return [...new Set(folders)].filter((folder) => !TEST_ONLY_FOLDERS.includes(folder));
 }
 
-describe('the build cache of the CI build job', () => {
+describe('the build cache of the CI build job', { timeout: SUBPROCESS_TEST_TIMEOUT_MS }, () => {
   it('changes its key when any folder the site imports from changes', () => {
     const folders = [...new Set([...BUILD_ROOTS, 'public', ...importedFolders()])];
     expect(folders).toContain('content');
