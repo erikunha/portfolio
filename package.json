@@ -194,7 +194,7 @@
     "@vitest/ui": "^5.1.2",
     "fast-check": "^4.11.0",
     "husky": "^9.1.7",
-    "jsdom": "^31.0.1",
+    "jsdom": "^31.3.0",
     "knip": "^6.56.0",
     "minimatch": "^11.0.13",
     "pino-pretty": "^13.2.0",
