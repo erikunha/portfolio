@@ -132,10 +132,10 @@ function ShellLineBody({
     );
   }
   const ai = line.kind === ShellLineKind.Output && line.ai;
-  const prefix =
-    line.kind === ShellLineKind.Error || line.kind === ShellLineKind.Info ? line.prefix : undefined;
-  const retry =
-    line.kind === ShellLineKind.Error || line.kind === ShellLineKind.Info ? line.retry : undefined;
+  const notice =
+    line.kind === ShellLineKind.Error || line.kind === ShellLineKind.Info ? line : undefined;
+  const prefix = notice?.prefix;
+  const retry = notice?.retry;
   const welcome = line.kind === ShellLineKind.Info && line.welcome;
   return (
     <>

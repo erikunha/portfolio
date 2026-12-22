@@ -22,38 +22,34 @@ type SettledInput = {
   nextId: () => number;
 };
 
-export function settledLines({
-  text,
-  message,
-  error,
-  detail,
-  requestId,
-  logged,
-  ui,
-  nextId,
-}: SettledInput): Line[] {
+function messageLines(message: string, input: SettledInput): Line[] {
+  const { detail, nextId } = input;
+  if (detail.retryAfter) {
+    return [
+      {
+        id: nextId(),
+        kind: ShellLineKind.RateLimit,
+        text: message,
+        retryAfter: detail.retryAfter,
+      },
+    ];
+  }
+  const line: Line = {
+    id: nextId(),
+    kind: input.error ? ShellLineKind.Error : ShellLineKind.Info,
+    text: input.error && !detail.prefix ? `${input.ui.errorPrefix} ${message}` : message,
+    ...(detail.prefix ? { prefix: detail.prefix } : {}),
+    ...(detail.retry ? { retry: detail.retry } : {}),
+  };
+  return detail.hint ? [line, { id: nextId(), kind: ShellLineKind.Hint, text: '' }] : [line];
+}
+
+export function settledLines(input: SettledInput): Line[] {
+  const { text, message, requestId, logged, ui, nextId } = input;
   const lines: Line[] = [];
   if (text) lines.push({ id: nextId(), kind: ShellLineKind.Output, text, ai: true });
-  if (message && detail.retryAfter) {
-    lines.push({
-      id: nextId(),
-      kind: ShellLineKind.RateLimit,
-      text: message,
-      retryAfter: detail.retryAfter,
-    });
-  } else if (message) {
-    lines.push({
-      id: nextId(),
-      kind: error ? ShellLineKind.Error : ShellLineKind.Info,
-      text: error && !detail.prefix ? `${ui.errorPrefix} ${message}` : message,
-      ...(detail.prefix ? { prefix: detail.prefix } : {}),
-      ...(detail.retry ? { retry: detail.retry } : {}),
-    });
-    if (detail.hint) lines.push({ id: nextId(), kind: ShellLineKind.Hint, text: '' });
-  }
-  if (!text && !message) {
-    lines.push({ id: nextId(), kind: ShellLineKind.Output, text: ui.empty });
-  }
+  if (message) lines.push(...messageLines(message, input));
+  else if (!text) lines.push({ id: nextId(), kind: ShellLineKind.Output, text: ui.empty });
   if (requestId && logged) {
     lines.push({ id: nextId(), kind: ShellLineKind.Reference, text: requestId });
   }

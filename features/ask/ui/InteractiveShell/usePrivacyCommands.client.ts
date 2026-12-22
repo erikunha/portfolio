@@ -1,6 +1,6 @@
 'use client';
 
-import { type Dispatch, useCallback, useRef } from 'react';
+import { type Dispatch, type RefObject, useRef } from 'react';
 import type { ShellStates } from '@/content/shell-states.schema';
 import { fillShellState, ShellLineKind, type ShellUi } from '@/content/shell-ui';
 import {
@@ -25,34 +25,7 @@ type Entry = {
   text: string;
 };
 
-function forgetTarget(command: PrivacyCommand, refs: readonly string[]): string | undefined {
-  if (command.kind === PRIVACY_COMMAND_KIND.ForgetNumber) return refs[command.number - 1];
-  if (command.kind === PRIVACY_COMMAND_KIND.ForgetId) return command.id;
-  if (command.kind === PRIVACY_COMMAND_KIND.ForgetConversation) {
-    return latestConversationRequest() ?? undefined;
-  }
-  return undefined;
-}
-
-function forgetAllTargets(refs: readonly string[]): string[] {
-  const latest = latestConversationRequest();
-  const others = refs.filter((id) => !inConversation(id));
-  return latest === null ? others : [latest, ...others];
-}
-
-function unknownTarget(command: PrivacyCommand): string {
-  return command.kind === PRIVACY_COMMAND_KIND.ForgetNumber ? String(command.number) : '';
-}
-
-export function usePrivacyCommands({
-  ui,
-  states,
-  nextId,
-  dispatch,
-  announce,
-  focusInput,
-  onConversationForgotten,
-}: {
+type PrivacyOptions = {
   ui: ShellUi;
   states: ShellStates;
   nextId: () => number;
@@ -60,110 +33,127 @@ export function usePrivacyCommands({
   announce: (text: string) => void;
   focusInput: () => void;
   onConversationForgotten: (questions: number) => void;
-}) {
+};
+
+type ForgetTargets = string | string[];
+
+function listingReply(
+  command: PrivacyCommand,
+  refs: readonly string[],
+  ui: ShellUi,
+): Entry[] | undefined {
+  if (command.kind === PRIVACY_COMMAND_KIND.Usage) {
+    return [{ kind: ShellLineKind.Info, text: ui.privacyUsage }];
+  }
+  if (command.kind !== PRIVACY_COMMAND_KIND.List) return undefined;
+  if (refs.length === 0) return [{ kind: ShellLineKind.Info, text: ui.privacyEmpty }];
+  const header = fillShellState(ui.privacyHeader, { count: String(refs.length) });
+  return [
+    { kind: ShellLineKind.Info, text: header },
+    ...refs.map(
+      (id, index): Entry => ({ kind: ShellLineKind.Output, text: `${index + 1}. ${id}` }),
+    ),
+  ];
+}
+
+function forgetTargets(
+  command: PrivacyCommand,
+  refs: readonly string[],
+): ForgetTargets | undefined {
+  if (command.kind === PRIVACY_COMMAND_KIND.ForgetNumber) return refs[command.number - 1];
+  if (command.kind === PRIVACY_COMMAND_KIND.ForgetId) return command.id;
+  if (command.kind === PRIVACY_COMMAND_KIND.ForgetConversation) {
+    return latestConversationRequest() ?? undefined;
+  }
+  if (command.kind !== PRIVACY_COMMAND_KIND.ForgetAll) return undefined;
+  const latest = latestConversationRequest();
+  const others = refs.filter((id) => !inConversation(id));
+  const all = latest === null ? others : [latest, ...others];
+  return all.length > 0 ? all : undefined;
+}
+
+function nothingToForget(command: PrivacyCommand, ui: ShellUi): Entry {
+  if (command.kind === PRIVACY_COMMAND_KIND.ForgetAll) {
+    return { kind: ShellLineKind.Info, text: ui.privacyEmpty };
+  }
+  if (command.kind === PRIVACY_COMMAND_KIND.ForgetConversation) {
+    return { kind: ShellLineKind.Info, text: ui.privacyNoConversation };
+  }
+  const target = command.kind === PRIVACY_COMMAND_KIND.ForgetNumber ? String(command.number) : '';
+  return { kind: ShellLineKind.Error, text: fillShellState(ui.privacyUnknown, { target }) };
+}
+
+async function forgetReport(
+  targets: ForgetTargets,
+  forget: (id: string) => Promise<ForgetResult>,
+  ui: ShellUi,
+  states: ShellStates,
+): Promise<Entry[]> {
+  const forgetLine = (id: string, result: ForgetResult): Entry => ({
+    kind: wasForgotten(result) ? ShellLineKind.Output : ShellLineKind.Error,
+    text: `${id} ${describeForget(result, ui, states)}`,
+  });
+  if (typeof targets === 'string') return [forgetLine(targets, await forget(targets))];
+  const batch = await forgetMany(targets, forget);
+  const lines = batch.results.map(({ id, result }) => forgetLine(id, result));
+  if (batch.unattempted.length > 0) {
+    const count = String(batch.unattempted.length);
+    lines.push({
+      kind: ShellLineKind.Info,
+      text: fillShellState(ui.privacyNotAttempted, { count }),
+    });
+  }
+  return lines;
+}
+
+async function runPrivacyCommand(
+  options: PrivacyOptions,
+  forgetBusy: RefObject<boolean>,
+  command: PrivacyCommand,
+) {
+  const { ui, announce } = options;
+  const push = (entries: Entry[]) =>
+    options.dispatch({
+      type: TranscriptAction.Append,
+      lines: entries.map((entry) => ({ id: options.nextId(), ...entry })),
+    });
+  const finish = () => {
+    announce(ui.commandComplete);
+    options.focusInput();
+  };
+  const refs = listRefs();
+  const listing = listingReply(command, refs, ui);
+  if (listing) {
+    push(listing);
+    return finish();
+  }
+  if (forgetBusy.current) return announce(ui.forgetting);
+  const targets = forgetTargets(command, refs);
+  if (targets === undefined) {
+    push([nothingToForget(command, ui)]);
+    return finish();
+  }
+  forgetBusy.current = true;
+  const releaseForget = holdForget();
+  announce(ui.forgetting);
+  const questions = conversationQuestions();
+  let endedConversation = false;
+  const forgetOne = async (id: string) => {
+    const outcome = await forgetWithConversation(id);
+    endedConversation ||= outcome.endedConversation;
+    return outcome.result;
+  };
+  try {
+    push(await forgetReport(targets, forgetOne, ui, options.states));
+  } finally {
+    forgetBusy.current = false;
+    releaseForget();
+  }
+  if (endedConversation) return options.onConversationForgotten(questions);
+  finish();
+}
+
+export function usePrivacyCommands(options: PrivacyOptions) {
   const forgetBusyRef = useRef(false);
-  return useCallback(
-    async (command: PrivacyCommand) => {
-      const push = (entries: Entry[]) =>
-        dispatch({
-          type: TranscriptAction.Append,
-          lines: entries.map((entry) => ({ id: nextId(), ...entry })),
-        });
-      const forgetLines = (id: string, result: ForgetResult): Entry => ({
-        kind: wasForgotten(result) ? ShellLineKind.Output : ShellLineKind.Error,
-        text: `${id} ${describeForget(result, ui, states)}`,
-      });
-      const finish = () => {
-        announce(ui.commandComplete);
-        focusInput();
-      };
-      const refs = listRefs();
-      if (command.kind === PRIVACY_COMMAND_KIND.Usage) {
-        push([{ kind: ShellLineKind.Info, text: ui.privacyUsage }]);
-        return finish();
-      }
-      if (command.kind === PRIVACY_COMMAND_KIND.List) {
-        push(
-          refs.length === 0
-            ? [{ kind: ShellLineKind.Info, text: ui.privacyEmpty }]
-            : [
-                {
-                  kind: ShellLineKind.Info,
-                  text: fillShellState(ui.privacyHeader, { count: String(refs.length) }),
-                },
-                ...refs.map((id, index) => ({
-                  kind: ShellLineKind.Output,
-                  text: `${index + 1}. ${id}`,
-                })),
-              ],
-        );
-        return finish();
-      }
-      if (forgetBusyRef.current) {
-        announce(ui.forgetting);
-        return;
-      }
-      const forgetAll = command.kind === PRIVACY_COMMAND_KIND.ForgetAll;
-      const target = forgetTarget(command, refs);
-      const allTargets = forgetAll ? forgetAllTargets(refs) : [];
-      if (forgetAll && allTargets.length === 0) {
-        push([{ kind: ShellLineKind.Info, text: ui.privacyEmpty }]);
-        return finish();
-      }
-      if (command.kind === PRIVACY_COMMAND_KIND.ForgetConversation && target === undefined) {
-        push([{ kind: ShellLineKind.Info, text: ui.privacyNoConversation }]);
-        return finish();
-      }
-      if (!forgetAll && target === undefined) {
-        push([
-          {
-            kind: ShellLineKind.Error,
-            text: fillShellState(ui.privacyUnknown, { target: unknownTarget(command) }),
-          },
-        ]);
-        return finish();
-      }
-      forgetBusyRef.current = true;
-      const releaseForget = holdForget();
-      announce(ui.forgetting);
-      const questions = conversationQuestions();
-      let endedConversation = false;
-      const forgetOne = async (id: string) => {
-        const outcome = await forgetWithConversation(id);
-        endedConversation ||= outcome.endedConversation;
-        return outcome.result;
-      };
-      try {
-        if (forgetAll) {
-          const batch = await forgetMany(allTargets, forgetOne);
-          const notAttempted: Entry[] =
-            batch.unattempted.length > 0
-              ? [
-                  {
-                    kind: ShellLineKind.Info,
-                    text: fillShellState(ui.privacyNotAttempted, {
-                      count: String(batch.unattempted.length),
-                    }),
-                  },
-                ]
-              : [];
-          push([
-            ...batch.results.map(({ id, result }) => forgetLines(id, result)),
-            ...notAttempted,
-          ]);
-        } else if (target !== undefined) {
-          push([forgetLines(target, await forgetOne(target))]);
-        }
-      } finally {
-        forgetBusyRef.current = false;
-        releaseForget();
-      }
-      if (endedConversation) {
-        onConversationForgotten(questions);
-        return;
-      }
-      finish();
-    },
-    [announce, focusInput, nextId, onConversationForgotten, dispatch, states, ui],
-  );
+  return (command: PrivacyCommand) => runPrivacyCommand(options, forgetBusyRef, command);
 }

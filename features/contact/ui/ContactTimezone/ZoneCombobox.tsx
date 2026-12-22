@@ -21,6 +21,59 @@ const KEY = {
   ESCAPE: 'Escape',
 } as const;
 
+function useListbox(count: number) {
+  const [open, setOpen] = useState(false);
+  const [active, setActive] = useState(NO_ACTIVE_OPTION);
+  const last = count - STEP;
+
+  function close() {
+    setOpen(false);
+    setActive(NO_ACTIVE_OPTION);
+  }
+
+  function show() {
+    setOpen(true);
+    setActive(count > 0 ? FIRST_OPTION : NO_ACTIVE_OPTION);
+  }
+
+  function move(delta: number) {
+    if (last < FIRST_OPTION) return;
+    setOpen(true);
+    setActive((current) => {
+      if (current === NO_ACTIVE_OPTION) return delta > 0 ? FIRST_OPTION : last;
+      return Math.min(last, Math.max(FIRST_OPTION, current + delta));
+    });
+  }
+
+  return { open, active, setOpen, setActive, close, show, move };
+}
+
+type Listbox = ReturnType<typeof useListbox>;
+
+function handleComboKey(
+  event: KeyboardEvent<HTMLInputElement>,
+  listbox: Listbox,
+  choose: (zone: string) => void,
+  { chosen, clear }: { chosen: string | undefined; clear: () => void },
+) {
+  if (event.key === KEY.DOWN) {
+    event.preventDefault();
+    return listbox.open ? listbox.move(STEP) : listbox.show();
+  }
+  if (event.key === KEY.UP) {
+    event.preventDefault();
+    return listbox.move(-STEP);
+  }
+  if (event.key === KEY.ENTER && listbox.open && chosen) {
+    event.preventDefault();
+    return choose(chosen);
+  }
+  if (event.key !== KEY.ESCAPE) return;
+  if (listbox.open) event.preventDefault();
+  else clear();
+  listbox.close();
+}
+
 export function ZoneCombobox({
   copy,
   now,
@@ -37,59 +90,19 @@ export function ZoneCombobox({
   const optionId = (index: number) => `${id}-option-${index}`;
   const zones = useMemo(() => supportedZones(), []);
   const [query, setQuery] = useState('');
-  const [open, setOpen] = useState(false);
-  const [active, setActive] = useState(NO_ACTIVE_OPTION);
 
   const result = useMemo(() => filterZones(zones, query, RESULT_LIMIT), [zones, query]);
   const offsets = useMemo(
     () => result.zones.map((zone) => formatUtcOffset(zoneOffsetMinutes(zone, now))),
     [result.zones, now],
   );
-
-  function close() {
-    setOpen(false);
-    setActive(NO_ACTIVE_OPTION);
-  }
+  const listbox = useListbox(result.zones.length);
+  const { open, active } = listbox;
 
   function choose(zone: string) {
     setQuery('');
-    close();
+    listbox.close();
     onSelect(zone);
-  }
-
-  function move(delta: number) {
-    const last = result.zones.length - STEP;
-    if (last < FIRST_OPTION) return;
-    setOpen(true);
-    setActive((current) => {
-      if (current === NO_ACTIVE_OPTION) return delta > 0 ? FIRST_OPTION : last;
-      return Math.min(last, Math.max(FIRST_OPTION, current + delta));
-    });
-  }
-
-  function onKeyDown(event: KeyboardEvent<HTMLInputElement>) {
-    if (event.key === KEY.DOWN) {
-      event.preventDefault();
-      if (!open) {
-        setOpen(true);
-        setActive(result.zones.length > 0 ? FIRST_OPTION : NO_ACTIVE_OPTION);
-        return;
-      }
-      move(STEP);
-    } else if (event.key === KEY.UP) {
-      event.preventDefault();
-      move(-STEP);
-    } else if (event.key === KEY.ENTER) {
-      const chosen = result.zones[active];
-      if (open && chosen) {
-        event.preventDefault();
-        choose(chosen);
-      }
-    } else if (event.key === KEY.ESCAPE) {
-      if (open) event.preventDefault();
-      else setQuery('');
-      close();
-    }
   }
 
   const countText = fillCopy(search.count, { matches: result.total, total: zones.length });
@@ -116,12 +129,17 @@ export function ZoneCombobox({
         value={query}
         onChange={(event) => {
           setQuery(event.target.value);
-          setOpen(true);
-          setActive(FIRST_OPTION);
+          listbox.setOpen(true);
+          listbox.setActive(FIRST_OPTION);
         }}
-        onClick={() => setOpen(true)}
-        onBlur={close}
-        onKeyDown={onKeyDown}
+        onClick={() => listbox.setOpen(true)}
+        onBlur={listbox.close}
+        onKeyDown={(event) =>
+          handleComboKey(event, listbox, choose, {
+            chosen: result.zones[active],
+            clear: () => setQuery(''),
+          })
+        }
       />
       <div className="ctz-popup" hidden={!open}>
         <div

@@ -1,7 +1,9 @@
 'use client';
 
 import {
-  useCallback,
+  type KeyboardEvent,
+  type RefObject,
+  type UIEvent,
   useEffect,
   useId,
   useLayoutEffect,
@@ -40,6 +42,252 @@ const COMMAND_FIELD = 'command';
 const STREAM_CARET = '█';
 const ANNOUNCER_REGION_ATTRIBUTES = { 'aria-live': 'polite', 'aria-atomic': true } as const;
 
+type Prompt = ReturnType<typeof usePrompt>;
+type DraftLine<T extends Line = Line> = T extends unknown ? Omit<T, 'id'> : never;
+
+type CommandActions = {
+  print: (line: DraftLine) => void;
+  announce: (text: string) => void;
+  follow: () => void;
+  clear: () => void;
+  runPrivacy: ReturnType<typeof usePrivacyCommands>;
+};
+
+function welcomeLines(ui: ShellUi, nextId: () => number): Line[] {
+  return [{ id: nextId(), kind: ShellLineKind.Info, text: ui.welcome, welcome: true }];
+}
+
+function forgottenLines(ui: ShellUi, nextId: () => number, questions: number): Line[] {
+  const count =
+    questions === 1
+      ? ui.conversationForgottenOne
+      : fillShellState(ui.conversationForgottenMany, { count: String(questions) });
+  return [
+    { id: nextId(), kind: ShellLineKind.Output, text: ui.conversationForgotten },
+    { id: nextId(), kind: ShellLineKind.Info, text: count },
+  ];
+}
+
+function usePrompt() {
+  const [value, setValue] = useState('');
+  const [focused, setFocused] = useState(false);
+  const ref = useRef<HTMLInputElement>(null);
+  const editedRef = useRef(false);
+  const commands = useCommandHistory();
+
+  useLayoutEffect(() => {
+    const typed = ref.current?.value;
+    if (typed) setValue(typed);
+  }, []);
+
+  return {
+    value,
+    focused,
+    setFocused,
+    ref,
+    commands,
+    edit: (next: string) => {
+      editedRef.current = true;
+      setValue(next);
+    },
+    restore: (command: string) => {
+      if (!editedRef.current) setValue((current) => current || command);
+    },
+    focus: () => ref.current?.focus({ preventScroll: true }),
+    reset: () => {
+      editedRef.current = false;
+      setValue('');
+    },
+  };
+}
+
+function useFeed(history: Line[], streamingText: string | null) {
+  const ref = useRef<HTMLDivElement>(null);
+  const followRef = useRef(true);
+  const revealedRef = useRef(history);
+
+  // biome-ignore lint/correctness/useExhaustiveDependencies: the effect reads only the stable feed ref, and a change in history or streamingText is the signal to scroll it to the end
+  useEffect(() => {
+    if (ref.current && followRef.current) {
+      ref.current.scrollTop = ref.current.scrollHeight;
+    }
+  }, [history, streamingText]);
+
+  useEffect(() => {
+    if (revealedRef.current === history) return;
+    revealedRef.current = history;
+    revealShell(ref.current);
+  }, [history]);
+
+  return {
+    ref,
+    follow: () => {
+      followRef.current = true;
+    },
+    onScroll: (event: UIEvent<HTMLDivElement>) => {
+      const feed = event.currentTarget;
+      const lineHeight = Number.parseFloat(getComputedStyle(feed).lineHeight);
+      followRef.current = feed.scrollHeight - feed.scrollTop - feed.clientHeight <= lineHeight;
+    },
+  };
+}
+
+function createCommandRunner(
+  ui: ShellUi,
+  prompt: Prompt,
+  stream: ReturnType<typeof useAskStream>,
+  actions: CommandActions,
+) {
+  const { announce, print } = actions;
+  return (raw: string) => {
+    if (stream.isActive()) {
+      announce(ui.busy);
+      return;
+    }
+    const parsed = parseShellInput(raw);
+    if (parsed.kind === ShellInputKind.Empty) return;
+    const { command } = parsed;
+    if (parsed.kind === ShellInputKind.Question && forgetInFlight()) {
+      announce(ui.forgetting);
+      return;
+    }
+    actions.follow();
+    prompt.commands.record(command);
+    window.dispatchEvent(new CustomEvent(SHELL_COMMAND_EVENT));
+    print({ kind: ShellLineKind.Prompt, text: `${ui.prompt} ${command}` });
+    prompt.reset();
+    if (parsed.kind === ShellInputKind.Privacy) {
+      void actions.runPrivacy(parsed.privacy);
+      return;
+    }
+    if (parsed.kind === ShellInputKind.Question) {
+      void stream.start(parsed.question, command);
+      return;
+    }
+    if (parsed.kind === ShellInputKind.Clear) actions.clear();
+    else {
+      const { kind, text } = parsed.response;
+      print({ kind, text, lang: SHELL_RESPONSE_LANG });
+    }
+    announce(parsed.kind === ShellInputKind.Clear ? ui.cleared : ui.commandComplete);
+    prompt.focus();
+  };
+}
+
+function handlePromptKey(event: KeyboardEvent<HTMLInputElement>, prompt: Prompt) {
+  const composing = event.nativeEvent.isComposing;
+  if (isCompositionEnter(event.key, composing, event.keyCode)) {
+    event.preventDefault();
+    return;
+  }
+  const step = historyStepFor(event.key, { composing, modified: hasModifier(event) });
+  if (step === null) return;
+  event.preventDefault();
+  prompt.edit(prompt.commands.recall(step, prompt.value));
+}
+
+function renderForm(
+  ui: ShellUi,
+  prompt: Prompt,
+  run: (raw: string) => void,
+  { describedBy, busy, compact }: { describedBy: string; busy: boolean; compact: boolean },
+) {
+  return (
+    <form
+      className="shell-form"
+      data-testid="shell-form"
+      action={(data) => {
+        const queued = data.get(COMMAND_FIELD);
+        if (typeof queued === 'string') run(queued);
+      }}
+      onSubmit={(event) => {
+        event.preventDefault();
+        run(prompt.value);
+      }}
+    >
+      <span className="shell-prompt">{ui.prompt}</span>
+      <div className="shell-input-wrap">
+        <input
+          ref={prompt.ref}
+          className="shell-input"
+          name={COMMAND_FIELD}
+          enterKeyHint="send"
+          value={prompt.value}
+          onChange={(event) => {
+            prompt.edit(event.target.value);
+            prompt.commands.noteEdit();
+          }}
+          onFocus={() => prompt.setFocused(true)}
+          onBlur={() => prompt.setFocused(false)}
+          onKeyDown={(event) => handlePromptKey(event, prompt)}
+          autoComplete="off"
+          autoCapitalize="off"
+          autoCorrect="off"
+          spellCheck={false}
+          aria-label={ui.inputLabel}
+          aria-describedby={describedBy}
+        />
+        {!prompt.value &&
+          (prompt.focused || busy ? (
+            <StaticPlaceholder ui={ui} compact={compact} />
+          ) : (
+            <AnimatedPlaceholder ui={ui} compact={compact} />
+          ))}
+      </div>
+    </form>
+  );
+}
+
+function renderStreamingLine(ui: ShellUi, text: string) {
+  return (
+    <span
+      className="shell-line shell-line-output"
+      data-kind={ShellLineKind.Output}
+      aria-hidden="true"
+    >
+      <span className="shell-ai-label">{ui.aiLabel}: </span>
+      {text}
+      <span className="shell-caret" aria-hidden="true">
+        {STREAM_CARET}
+      </span>
+    </span>
+  );
+}
+
+function renderStopPill(ui: ShellUi, ref: RefObject<HTMLButtonElement | null>, onStop: () => void) {
+  return (
+    <button
+      ref={ref}
+      className="shell-stop-pill"
+      type="button"
+      aria-label={ui.stopLabel}
+      onClick={onStop}
+    >
+      <span className="shell-stop-elapsed" aria-hidden="true">
+        <StopElapsed template={ui.stopPill} />
+      </span>
+      <kbd className="shell-stop-key">{ui.escKey}</kbd>
+    </button>
+  );
+}
+
+function renderPrivacyNotice(ui: ShellUi) {
+  return (
+    <div className="shell-privacy-notice" data-testid="shell-privacy-notice">
+      <p>
+        {ui.privacy}{' '}
+        <span className="shell-privacy-email">
+          <a href={ui.emailHref}>{ui.email}</a>.
+        </span>
+      </p>
+      <p>
+        {ui.technicalPrivacy} <code>{ui.requestIdHeader}</code> {ui.technicalPrivacySuffix}{' '}
+        <code>{ui.forgetEndpoint}</code>. {ui.technicalPrivacyScope}
+      </p>
+    </div>
+  );
+}
+
 export function InteractiveShell({
   locale,
   ui,
@@ -53,198 +301,79 @@ export function InteractiveShell({
   const states = shellStates[locale];
   const accuracyId = useId();
   const lineId = useRef(0);
-  const nextId = useCallback(() => ++lineId.current, []);
-  const initialLines = useCallback(
-    (): Line[] => [{ id: nextId(), kind: ShellLineKind.Info, text: ui.welcome, welcome: true }],
-    [nextId, ui],
+  const nextId = () => ++lineId.current;
+  const [history, dispatch] = useReducer(transcriptReducer, undefined, () =>
+    welcomeLines(ui, nextId),
   );
-  const [history, dispatch] = useReducer(transcriptReducer, undefined, initialLines);
-  const [input, setInput] = useState('');
-  const [inputFocused, setInputFocused] = useState(false);
   const { announce, region: announcerRegion } = useAnnouncer(ANNOUNCER_REGION_ATTRIBUTES);
   const stopRef = useRef<HTMLButtonElement>(null);
-  const followOutputRef = useRef(true);
-  const feedRef = useRef<HTMLDivElement>(null);
-  const inputRef = useRef<HTMLInputElement>(null);
-  const commandHistory = useCommandHistory();
-  const promptEditedRef = useRef(false);
-  const revealedHistoryRef = useRef(history);
-
-  const editInput = useCallback((value: string) => {
-    promptEditedRef.current = true;
-    setInput(value);
-  }, []);
-  const restoreInput = useCallback((command: string) => {
-    if (!promptEditedRef.current) setInput((value) => value || command);
-  }, []);
-  const focusInput = useCallback(() => inputRef.current?.focus({ preventScroll: true }), []);
-  const refocusAfterStream = useCallback(() => {
-    if (stopRef.current === document.activeElement) focusInput();
-  }, [focusInput]);
-  const {
-    busy,
-    streamingText,
-    start: streamQuestion,
-    stop: stopStream,
-    isActive,
-  } = useAskStream({
+  const prompt = usePrompt();
+  const stream = useAskStream({
     locale,
     ui,
     nextId,
     announce,
     dispatch,
-    restoreInput,
-    onSettled: refocusAfterStream,
-  });
-  const stopAndReturnFocus = useCallback(() => {
-    stopStream();
-    focusInput();
-  }, [stopStream, focusInput]);
-  const onConversationForgotten = useCallback(
-    (questions: number) => {
-      dispatch({
-        type: TranscriptAction.ForgetConversation,
-        lines: [
-          { id: nextId(), kind: ShellLineKind.Output, text: ui.conversationForgotten },
-          {
-            id: nextId(),
-            kind: ShellLineKind.Info,
-            text:
-              questions === 1
-                ? ui.conversationForgottenOne
-                : fillShellState(ui.conversationForgottenMany, { count: String(questions) }),
-          },
-        ],
-      });
-      focusInput();
+    restoreInput: prompt.restore,
+    onSettled: () => {
+      if (stopRef.current === document.activeElement) prompt.focus();
     },
-    [focusInput, nextId, ui],
-  );
+  });
+  const onConversationForgotten = (questions: number) => {
+    const lines = forgottenLines(ui, nextId, questions);
+    dispatch({ type: TranscriptAction.ForgetConversation, lines });
+    prompt.focus();
+  };
   const runPrivacy = usePrivacyCommands({
     ui,
     states,
     nextId,
     dispatch,
     announce,
-    focusInput,
+    focusInput: prompt.focus,
     onConversationForgotten,
   });
+  const feed = useFeed(history, stream.streamingText);
+  const runCommand = createCommandRunner(ui, prompt, stream, {
+    announce,
+    runPrivacy,
+    print: (line) =>
+      dispatch({ type: TranscriptAction.Append, lines: [{ id: nextId(), ...line }] }),
+    follow: feed.follow,
+    clear: () => dispatch({ type: TranscriptAction.Clear, lines: welcomeLines(ui, nextId) }),
+  });
 
-  useLayoutEffect(() => {
-    const typed = inputRef.current?.value;
-    if (typed) setInput(typed);
-  }, []);
-
-  // biome-ignore lint/correctness/useExhaustiveDependencies: the effect reads only the stable feed ref, and a change in history or streamingText is the signal to scroll it to the end
-  useEffect(() => {
-    if (feedRef.current && followOutputRef.current) {
-      feedRef.current.scrollTop = feedRef.current.scrollHeight;
+  function activateToolbarCommand(command: string) {
+    if (command === ShellCommand.Clear || stream.busy) {
+      runCommand(command);
+      return;
     }
-  }, [history, streamingText]);
-
-  useEffect(() => {
-    if (revealedHistoryRef.current === history) return;
-    revealedHistoryRef.current = history;
-    revealShell(feedRef.current);
-  }, [history]);
-
-  const runCommand = useCallback(
-    (raw: string) => {
-      if (isActive()) {
-        announce(ui.busy);
-        return;
-      }
-      const parsed = parseShellInput(raw);
-      if (parsed.kind === ShellInputKind.Empty) return;
-      const { command } = parsed;
-      if (parsed.kind === ShellInputKind.Question && forgetInFlight()) {
-        announce(ui.forgetting);
-        return;
-      }
-      followOutputRef.current = true;
-      commandHistory.record(command);
-      window.dispatchEvent(new CustomEvent(SHELL_COMMAND_EVENT));
-      dispatch({
-        type: TranscriptAction.Append,
-        lines: [{ id: nextId(), kind: ShellLineKind.Prompt, text: `${ui.prompt} ${command}` }],
-      });
-      promptEditedRef.current = false;
-      setInput('');
-      if (parsed.kind === ShellInputKind.Clear) {
-        dispatch({ type: TranscriptAction.Clear, lines: initialLines() });
-        announce(ui.cleared);
-        focusInput();
-        return;
-      }
-      if (parsed.kind === ShellInputKind.Privacy) {
-        void runPrivacy(parsed.privacy);
-        return;
-      }
-      if (parsed.kind === ShellInputKind.Local) {
-        const { response } = parsed;
-        dispatch({
-          type: TranscriptAction.Append,
-          lines: [
-            { id: nextId(), kind: response.kind, text: response.text, lang: SHELL_RESPONSE_LANG },
-          ],
-        });
-        announce(ui.commandComplete);
-        focusInput();
-        return;
-      }
-      void streamQuestion(parsed.question, command);
-    },
-    [
-      announce,
-      commandHistory,
-      focusInput,
-      initialLines,
-      isActive,
-      nextId,
-      runPrivacy,
-      streamQuestion,
-      ui,
-    ],
-  );
-
-  const activateToolbarCommand = useCallback(
-    (command: string) => {
-      if (command === ShellCommand.Clear || busy) {
-        runCommand(command);
-        return;
-      }
-      editInput(command);
-      focusInput();
-    },
-    [busy, editInput, focusInput, runCommand],
-  );
+    prompt.edit(command);
+    prompt.focus();
+  }
 
   return (
     // biome-ignore lint/a11y/noStaticElementInteractions: Escape bubbles from the focusable controls inside; the wrapper has no role, and scoping the stop key here keeps it out of a global keydown listener
     <div
       className="interactive-shell"
       onKeyDown={(event) => {
-        if (event.key !== ShellKey.Escape || event.nativeEvent.isComposing || !isActive()) return;
+        const { key, nativeEvent } = event;
+        if (key !== ShellKey.Escape || nativeEvent.isComposing || !stream.isActive()) return;
         event.preventDefault();
-        stopStream();
+        stream.stop();
       }}
     >
       <TerminalChromeBar chrome={chrome} className="shell-chrome" tagClassName="shell-chrome-tag" />
       <div {...SHELL_LIVE_PROPS}>
         <div className="shell-feed-wrap">
           <div
-            ref={feedRef}
-            onScroll={(event) => {
-              const feed = event.currentTarget;
-              const lineHeight = Number.parseFloat(getComputedStyle(feed).lineHeight);
-              followOutputRef.current =
-                feed.scrollHeight - feed.scrollTop - feed.clientHeight <= lineHeight;
-            }}
+            ref={feed.ref}
+            onScroll={feed.onScroll}
             className="shell-feed"
             role="log"
             aria-label={ui.outputLabel}
             aria-live="polite"
-            aria-busy={busy}
+            aria-busy={stream.busy}
             // biome-ignore lint/a11y/noNoninteractiveTabindex: the vertically scrollable log must be keyboard-focusable so arrow keys can scroll it (WCAG 2.1.1, axe scrollable-region-focusable)
             tabIndex={0}
           >
@@ -257,112 +386,31 @@ export function InteractiveShell({
                 isMobile={isMobile}
                 announce={announce}
                 onRetry={runCommand}
-                busy={busy}
+                busy={stream.busy}
                 onConversationForgotten={onConversationForgotten}
               />
             ))}
-            {streamingText !== null && (
-              <span
-                className="shell-line shell-line-output"
-                data-kind={ShellLineKind.Output}
-                aria-hidden="true"
-              >
-                <span className="shell-ai-label">{ui.aiLabel}: </span>
-                {streamingText}
-                <span className="shell-caret" aria-hidden="true">
-                  {STREAM_CARET}
-                </span>
-              </span>
-            )}
+            {stream.streamingText !== null && renderStreamingLine(ui, stream.streamingText)}
           </div>
-          {busy ? (
-            <button
-              ref={stopRef}
-              className="shell-stop-pill"
-              type="button"
-              aria-label={ui.stopLabel}
-              onClick={stopAndReturnFocus}
-            >
-              <span className="shell-stop-elapsed" aria-hidden="true">
-                <StopElapsed template={ui.stopPill} />
-              </span>
-              <kbd className="shell-stop-key">{ui.escKey}</kbd>
-            </button>
-          ) : null}
+          {stream.busy
+            ? renderStopPill(ui, stopRef, () => {
+                stream.stop();
+                prompt.focus();
+              })
+            : null}
         </div>
-        <form
-          className="shell-form"
-          data-testid="shell-form"
-          action={(data) => {
-            const queued = data.get(COMMAND_FIELD);
-            if (typeof queued === 'string') runCommand(queued);
-          }}
-          onSubmit={(event) => {
-            event.preventDefault();
-            runCommand(input);
-          }}
-        >
-          <span className="shell-prompt">{ui.prompt}</span>
-          <div className="shell-input-wrap">
-            <input
-              ref={inputRef}
-              className="shell-input"
-              name={COMMAND_FIELD}
-              enterKeyHint="send"
-              value={input}
-              onChange={(event) => {
-                editInput(event.target.value);
-                commandHistory.noteEdit();
-              }}
-              onFocus={() => setInputFocused(true)}
-              onBlur={() => setInputFocused(false)}
-              onKeyDown={(event) => {
-                const composing = event.nativeEvent.isComposing;
-                if (isCompositionEnter(event.key, composing, event.keyCode)) {
-                  event.preventDefault();
-                  return;
-                }
-                const step = historyStepFor(event.key, {
-                  composing,
-                  modified: hasModifier(event),
-                });
-                if (step === null) return;
-                event.preventDefault();
-                editInput(commandHistory.recall(step, input));
-              }}
-              autoComplete="off"
-              autoCapitalize="off"
-              autoCorrect="off"
-              spellCheck={false}
-              aria-label={ui.inputLabel}
-              aria-describedby={accuracyId}
-            />
-            {!input &&
-              (inputFocused || busy ? (
-                <StaticPlaceholder ui={ui} compact={isMobile} />
-              ) : (
-                <AnimatedPlaceholder ui={ui} compact={isMobile} />
-              ))}
-          </div>
-        </form>
+        {renderForm(ui, prompt, runCommand, {
+          describedBy: accuracyId,
+          busy: stream.busy,
+          compact: isMobile,
+        })}
       </div>
       <p id={accuracyId} className="shell-ai-notice">
         {ui.accuracy}
       </p>
       {announcerRegion}
-      <div className="shell-privacy-notice" data-testid="shell-privacy-notice">
-        <p>
-          {ui.privacy}{' '}
-          <span className="shell-privacy-email">
-            <a href={ui.emailHref}>{ui.email}</a>.
-          </span>
-        </p>
-        <p>
-          {ui.technicalPrivacy} <code>{ui.requestIdHeader}</code> {ui.technicalPrivacySuffix}{' '}
-          <code>{ui.forgetEndpoint}</code>. {ui.technicalPrivacyScope}
-        </p>
-      </div>
-      <ShellToolbar ui={ui} busy={busy} onActivate={activateToolbarCommand} />
+      {renderPrivacyNotice(ui)}
+      <ShellToolbar ui={ui} busy={stream.busy} onActivate={activateToolbarCommand} />
     </div>
   );
 }

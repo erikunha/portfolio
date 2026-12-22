@@ -63,11 +63,12 @@ export async function forgetRequest(id: string): Promise<ForgetResult> {
 
 export async function forgetMany(
   ids: readonly string[],
-  forget: (id: string) => Promise<ForgetResult> = forgetRequest,
+  forget?: (id: string) => Promise<ForgetResult>,
 ): Promise<ForgetBatch> {
+  const send = forget ?? forgetRequest;
   const results: ForgetBatch['results'] = [];
   for (const [index, id] of ids.entries()) {
-    const result = await forget(id);
+    const result = await send(id);
     results.push({ id, result });
     if (result.outcome === FORGET_OUTCOME.RateLimited) {
       return { results, unattempted: ids.slice(index + 1) };

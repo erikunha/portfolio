@@ -1,6 +1,7 @@
 'use client';
 
 import {
+  type Dispatch,
   type KeyboardEvent,
   type MouseEvent,
   useEffect,
@@ -17,7 +18,11 @@ import {
   useConversationQuestions,
 } from '@/features/ask/ui/conversation.client';
 import { wasForgotten } from '@/features/ask/ui/forget-request.client';
-import { COPY_STATUS, useCopyFeedback } from '@/lib/hooks/use-copy-feedback.client';
+import {
+  COPY_STATUS,
+  type CopyStatus,
+  useCopyFeedback,
+} from '@/lib/hooks/use-copy-feedback.client';
 import { useCountdown } from '@/lib/hooks/use-countdown.client';
 import { MS_PER_MINUTE } from '@/lib/time/time';
 import {
@@ -26,6 +31,7 @@ import {
   outcomeAction,
   RECEIPT_ACTION,
   RECEIPT_VIEW,
+  type ReceiptAction,
   type ReceiptView,
   receiptViewReducer,
 } from './receipt-view';
@@ -63,8 +69,8 @@ function renderMessage({
   );
 }
 
-function minutesLeft(until: number, now: number): number {
-  return Math.max(1, Math.ceil((until - now) / MS_PER_MINUTE));
+function waitLabel(until: number, now: number, states: ShellStates): string {
+  return `${Math.max(1, Math.ceil((until - now) / MS_PER_MINUTE))} ${states.minutesUnit}`;
 }
 
 function LabelStack({ labels, current }: { labels: readonly string[]; current: string }) {
@@ -92,40 +98,18 @@ function errorCopy(kind: ReceiptView['kind'], ui: ShellUi): [string, string | un
   return [ui.forgetFailed, undefined];
 }
 
-export function ConversationReceipt({
-  ui,
-  states,
-  requestId,
-  busy,
-  announce,
-  onForgotten,
-}: {
+type ReceiptProps = {
   ui: ShellUi;
   states: ShellStates;
   requestId: string;
   busy: boolean;
   announce: (text: string) => void;
   onForgotten: (questions: number) => void;
-}) {
-  const questions = Math.max(1, useConversationQuestions());
-  const [view, dispatch] = useReducer(receiptViewReducer, IDLE_VIEW);
-  const now = useCountdown({
-    until: view.kind === RECEIPT_VIEW.Waiting ? view.until : null,
-    stepMs: MS_PER_MINUTE,
-    onElapsed: () => dispatch({ type: RECEIPT_ACTION.Expire }),
-  });
-  const { status: copyStatus, copy } = useCopyFeedback({ resetMs: null });
-  const primaryRef = useRef<HTMLButtonElement>(null);
-  const secondaryRef = useRef<HTMLButtonElement>(null);
-  const idRef = useRef<HTMLElement>(null);
-  const rootRef = useRef<HTMLSpanElement>(null);
+};
+
+function useForget(props: ReceiptProps, questions: number, dispatch: Dispatch<ReceiptAction>) {
   const inFlight = useRef(false);
   const lifetime = useRef<AbortController | null>(null);
-  const confirmShownAt = useRef(0);
-  const messageId = useId();
-
-  const counted = (one: string, many: string) =>
-    questions === 1 ? one : fillShellState(many, { count: String(questions) });
 
   useEffect(() => {
     const controller = new AbortController();
@@ -133,29 +117,9 @@ export function ConversationReceipt({
     return () => controller.abort();
   }, []);
 
-  // biome-ignore lint/correctness/useExhaustiveDependencies: a new state or copy result can grow the receipt past the bottom of the scrolling log, so each change brings it back into view
-  useLayoutEffect(() => {
-    const root = rootRef.current;
-    const feed = root?.closest<HTMLElement>('[role="log"]');
-    if (!root || !feed) return;
-    const overflow =
-      root.getBoundingClientRect().bottom -
-      (feed.getBoundingClientRect().bottom -
-        Number.parseFloat(getComputedStyle(feed).paddingBottom));
-    if (overflow > 0) feed.scrollTop += overflow;
-    revealShell(root);
-  }, [view.kind, copyStatus]);
-
-  const waitLeft =
-    view.kind === RECEIPT_VIEW.Waiting
-      ? `${minutesLeft(view.until, now)} ${states.minutesUnit}`
-      : '';
-  const confirming = view.kind === RECEIPT_VIEW.Confirm;
-  const pending = view.kind === RECEIPT_VIEW.Pending;
-  const forgetBlocked = pending || view.kind === RECEIPT_VIEW.Waiting || busy;
-
-  async function runForget() {
+  return async () => {
     if (inFlight.current) return;
+    const { ui, states, requestId, announce, onForgotten } = props;
     inFlight.current = true;
     const controller = lifetime.current;
     dispatch({ type: RECEIPT_ACTION.Submit });
@@ -171,13 +135,15 @@ export function ConversationReceipt({
     const action = outcomeAction(result, settledAt);
     dispatch(action);
     if (action.type === RECEIPT_ACTION.Wait) {
-      announce(
-        fillShellState(ui.forgetWaitNotice, {
-          left: `${minutesLeft(action.until, settledAt)} ${states.minutesUnit}`,
-        }),
-      );
+      const left = waitLabel(action.until, settledAt, states);
+      announce(fillShellState(ui.forgetWaitNotice, { left }));
     }
-  }
+  };
+}
+
+function useCopyId({ ui, requestId, announce }: ReceiptProps) {
+  const { status, copy } = useCopyFeedback({ resetMs: null });
+  const idRef = useRef<HTMLElement>(null);
 
   function selectId() {
     const node = idRef.current;
@@ -200,13 +166,49 @@ export function ConversationReceipt({
     announce(ui.copyFailedAnnouncement);
   }
 
+  return { status, idRef, copyId };
+}
+
+function useRevealedInFeed(viewKind: ReceiptView['kind'], copyStatus: CopyStatus) {
+  const rootRef = useRef<HTMLSpanElement>(null);
+
+  // biome-ignore lint/correctness/useExhaustiveDependencies: a new state or copy result can grow the receipt past the bottom of the scrolling log, so each change brings it back into view
+  useLayoutEffect(() => {
+    const root = rootRef.current;
+    const feed = root?.closest<HTMLElement>('[role="log"]');
+    if (!root || !feed) return;
+    const overflow =
+      root.getBoundingClientRect().bottom -
+      (feed.getBoundingClientRect().bottom -
+        Number.parseFloat(getComputedStyle(feed).paddingBottom));
+    if (overflow > 0) feed.scrollTop += overflow;
+    revealShell(root);
+  }, [viewKind, copyStatus]);
+
+  return rootRef;
+}
+
+function useReceiptControls(
+  view: ReceiptView,
+  dispatch: Dispatch<ReceiptAction>,
+  {
+    blocked,
+    copyId,
+    runForget,
+  }: { blocked: boolean; copyId: () => Promise<void>; runForget: () => Promise<void> },
+) {
+  const primaryRef = useRef<HTMLButtonElement>(null);
+  const secondaryRef = useRef<HTMLButtonElement>(null);
+  const confirmShownAt = useRef(0);
+  const confirming = view.kind === RECEIPT_VIEW.Confirm;
+
   function cancel() {
     flushSync(() => dispatch({ type: RECEIPT_ACTION.Cancel }));
     secondaryRef.current?.focus();
   }
 
   function onPrimary() {
-    if (pending) return;
+    if (view.kind === RECEIPT_VIEW.Pending) return;
     if (confirming) {
       cancel();
       return;
@@ -215,20 +217,15 @@ export function ConversationReceipt({
   }
 
   function onSecondary(event: MouseEvent<HTMLButtonElement>) {
-    if (forgetBlocked) return;
+    if (blocked) return;
     if (view.kind === RECEIPT_VIEW.Idle) {
       confirmShownAt.current = Date.now();
       flushSync(() => dispatch({ type: RECEIPT_ACTION.Open }));
       primaryRef.current?.focus();
       return;
     }
-    const pointerClick = event.detail > 0;
-    if (
-      confirming &&
-      pointerClick &&
-      Date.now() - confirmShownAt.current < SHELL_LIMITS.confirmArmMs
-    )
-      return;
+    const tooSoon = Date.now() - confirmShownAt.current < SHELL_LIMITS.confirmArmMs;
+    if (confirming && event.detail > 0 && tooSoon) return;
     void runForget();
   }
 
@@ -239,74 +236,171 @@ export function ConversationReceipt({
     cancel();
   }
 
-  const copyFailed = copyStatus === COPY_STATUS.Failed || copyStatus === COPY_STATUS.Unavailable;
-  const copyText = copyStatus === COPY_STATUS.Copied ? ui.copied : ui.copy;
-  const primaryText = confirming || pending ? ui.forgetCancel : copyText;
+  return { primaryRef, secondaryRef, onPrimary, onSecondary, onKeyDown };
+}
 
-  let secondaryText: string = ui.forget;
-  if (confirming || pending) secondaryText = pending ? ui.forgetting : ui.forgetConfirm;
-  else if (isErrorView(view)) secondaryText = ui.forgetRetry;
-  else if (view.kind === RECEIPT_VIEW.Waiting) {
-    secondaryText = fillShellState(ui.forgetWait, { left: waitLeft });
+function renderFeedback({
+  view,
+  ui,
+  messageId,
+  pendingText,
+  waitLeft,
+  copyStatus,
+}: {
+  view: ReceiptView;
+  ui: ShellUi;
+  messageId: string;
+  pendingText: string;
+  waitLeft: string;
+  copyStatus: CopyStatus;
+}) {
+  if (view.kind === RECEIPT_VIEW.Pending) {
+    return (
+      <>
+        {renderMessage({
+          id: messageId,
+          text: pendingText,
+          tone: MESSAGE_TONE.Danger,
+          role: MESSAGE_ROLE.Status,
+        })}
+        <span className="shell-receipt-progress" aria-hidden="true">
+          <span />
+        </span>
+      </>
+    );
   }
+  if (isErrorView(view)) {
+    const [text, hint] = errorCopy(view.kind, ui);
+    return (
+      <>
+        {renderMessage({
+          id: messageId,
+          text,
+          tone: MESSAGE_TONE.Danger,
+          role: MESSAGE_ROLE.Alert,
+        })}
+        {hint === undefined ? (
+          <span className="shell-receipt-hint">
+            {ui.forgetEmailPrefix} <ShellEmail ui={ui} />
+          </span>
+        ) : (
+          <span className="shell-receipt-hint">{hint}</span>
+        )}
+      </>
+    );
+  }
+  if (view.kind === RECEIPT_VIEW.Waiting) {
+    return (
+      <>
+        {renderMessage({
+          id: messageId,
+          text: fillShellState(ui.forgetWaitNotice, { left: waitLeft }),
+          tone: MESSAGE_TONE.Warning,
+        })}
+        <span className="shell-receipt-hint">{ui.forgetWaitHint}</span>
+      </>
+    );
+  }
+  if (copyStatus === COPY_STATUS.Failed || copyStatus === COPY_STATUS.Unavailable) {
+    return renderMessage({
+      id: messageId,
+      text: ui.copyFailedAnnouncement,
+      tone: MESSAGE_TONE.Warning,
+    });
+  }
+  return null;
+}
 
-  const emailFallback = (
-    <span className="shell-receipt-hint">
-      {ui.forgetEmailPrefix} <ShellEmail ui={ui} />
+function secondaryLabel(view: ReceiptView, ui: ShellUi, waitLeft: string): string {
+  if (view.kind === RECEIPT_VIEW.Confirm) return ui.forgetConfirm;
+  if (view.kind === RECEIPT_VIEW.Pending) return ui.forgetting;
+  if (isErrorView(view)) return ui.forgetRetry;
+  if (view.kind === RECEIPT_VIEW.Waiting) return fillShellState(ui.forgetWait, { left: waitLeft });
+  return ui.forget;
+}
+
+function renderActions({
+  view,
+  ui,
+  messageId,
+  waitLeft,
+  copyStatus,
+  blocked,
+  controls,
+}: {
+  view: ReceiptView;
+  ui: ShellUi;
+  messageId: string;
+  waitLeft: string;
+  copyStatus: CopyStatus;
+  blocked: boolean;
+  controls: ReturnType<typeof useReceiptControls>;
+}) {
+  const confirming = view.kind === RECEIPT_VIEW.Confirm;
+  const pending = view.kind === RECEIPT_VIEW.Pending;
+  const engaged = confirming || pending;
+  const copied = copyStatus === COPY_STATUS.Copied;
+  const copyText = copied ? ui.copied : ui.copy;
+  return (
+    <span className="shell-receipt-actions">
+      <button
+        ref={controls.primaryRef}
+        type="button"
+        className="btn shell-receipt-button"
+        data-variant="secondary"
+        data-testid="shell-receipt-primary"
+        aria-disabled={pending}
+        aria-describedby={engaged ? messageId : undefined}
+        data-copied={copied && !engaged ? '' : undefined}
+        onClick={controls.onPrimary}
+      >
+        <LabelStack
+          labels={[ui.copy, ui.copied, ui.forgetCancel]}
+          current={engaged ? ui.forgetCancel : copyText}
+        />
+      </button>
+      <button
+        ref={controls.secondaryRef}
+        type="button"
+        className="btn shell-receipt-button shell-receipt-forget"
+        data-variant="secondary"
+        data-testid="shell-receipt-secondary"
+        aria-disabled={blocked}
+        aria-busy={pending}
+        aria-describedby={confirming || isErrorView(view) ? messageId : undefined}
+        data-confirm={engaged ? '' : undefined}
+        onClick={controls.onSecondary}
+      >
+        <LabelStack
+          labels={[ui.forget, ui.forgetConfirm, ui.forgetting, ui.forgetRetry]}
+          current={secondaryLabel(view, ui, waitLeft)}
+        />
+      </button>
     </span>
   );
+}
 
-  function renderFeedback() {
-    if (pending) {
-      return (
-        <>
-          {renderMessage({
-            id: messageId,
-            text: counted(ui.forgetPendingOne, ui.forgetPendingMany),
-            tone: MESSAGE_TONE.Danger,
-            role: MESSAGE_ROLE.Status,
-          })}
-          <span className="shell-receipt-progress" aria-hidden="true">
-            <span />
-          </span>
-        </>
-      );
-    }
-    if (isErrorView(view)) {
-      const [text, hint] = errorCopy(view.kind, ui);
-      return (
-        <>
-          {renderMessage({
-            id: messageId,
-            text,
-            tone: MESSAGE_TONE.Danger,
-            role: MESSAGE_ROLE.Alert,
-          })}
-          {hint === undefined ? emailFallback : <span className="shell-receipt-hint">{hint}</span>}
-        </>
-      );
-    }
-    if (view.kind === RECEIPT_VIEW.Waiting) {
-      return (
-        <>
-          {renderMessage({
-            id: messageId,
-            text: fillShellState(ui.forgetWaitNotice, { left: waitLeft }),
-            tone: MESSAGE_TONE.Warning,
-          })}
-          <span className="shell-receipt-hint">{ui.forgetWaitHint}</span>
-        </>
-      );
-    }
-    if (copyFailed) {
-      return renderMessage({
-        id: messageId,
-        text: ui.copyFailedAnnouncement,
-        tone: MESSAGE_TONE.Warning,
-      });
-    }
-    return null;
-  }
+export function ConversationReceipt(props: ReceiptProps) {
+  const { ui, states, requestId, busy } = props;
+  const questions = Math.max(1, useConversationQuestions());
+  const [view, dispatch] = useReducer(receiptViewReducer, IDLE_VIEW);
+  const now = useCountdown({
+    until: view.kind === RECEIPT_VIEW.Waiting ? view.until : null,
+    stepMs: MS_PER_MINUTE,
+    onElapsed: () => dispatch({ type: RECEIPT_ACTION.Expire }),
+  });
+  const { status: copyStatus, idRef, copyId } = useCopyId(props);
+  const runForget = useForget(props, questions, dispatch);
+  const rootRef = useRevealedInFeed(view.kind, copyStatus);
+  const messageId = useId();
+
+  const counted = (one: string, many: string) =>
+    questions === 1 ? one : fillShellState(many, { count: String(questions) });
+  const waitLeft = view.kind === RECEIPT_VIEW.Waiting ? waitLabel(view.until, now, states) : '';
+  const confirming = view.kind === RECEIPT_VIEW.Confirm;
+  const pending = view.kind === RECEIPT_VIEW.Pending;
+  const blocked = pending || view.kind === RECEIPT_VIEW.Waiting || busy;
+  const controls = useReceiptControls(view, dispatch, { blocked, copyId, runForget });
 
   return (
     // biome-ignore lint/a11y/useSemanticElements: the receipt is phrasing content inside a log line, so it groups as a span (a fieldset needs form fields); Escape bubbles here from the confirm buttons so the shell's stop key never sees it
@@ -319,7 +413,7 @@ export function ConversationReceipt({
       aria-label={ui.receiptLabel}
       aria-live="off"
       aria-busy={pending}
-      onKeyDown={onKeyDown}
+      onKeyDown={controls.onKeyDown}
     >
       {confirming ? (
         <>
@@ -344,43 +438,17 @@ export function ConversationReceipt({
           <span className="shell-receipt-id">
             {ui.receiptIdLabel} <code ref={idRef}>{requestId}</code>
           </span>
-          {renderFeedback()}
+          {renderFeedback({
+            view,
+            ui,
+            messageId,
+            pendingText: counted(ui.forgetPendingOne, ui.forgetPendingMany),
+            waitLeft,
+            copyStatus,
+          })}
         </>
       )}
-      <span className="shell-receipt-actions">
-        <button
-          ref={primaryRef}
-          type="button"
-          className="btn shell-receipt-button"
-          data-variant="secondary"
-          data-testid="shell-receipt-primary"
-          aria-disabled={pending}
-          aria-describedby={confirming || pending ? messageId : undefined}
-          data-copied={
-            copyStatus === COPY_STATUS.Copied && !confirming && !pending ? '' : undefined
-          }
-          onClick={onPrimary}
-        >
-          <LabelStack labels={[ui.copy, ui.copied, ui.forgetCancel]} current={primaryText} />
-        </button>
-        <button
-          ref={secondaryRef}
-          type="button"
-          className="btn shell-receipt-button shell-receipt-forget"
-          data-variant="secondary"
-          data-testid="shell-receipt-secondary"
-          aria-disabled={forgetBlocked}
-          aria-busy={pending}
-          aria-describedby={confirming || isErrorView(view) ? messageId : undefined}
-          data-confirm={confirming || pending ? '' : undefined}
-          onClick={onSecondary}
-        >
-          <LabelStack
-            labels={[ui.forget, ui.forgetConfirm, ui.forgetting, ui.forgetRetry]}
-            current={secondaryText}
-          />
-        </button>
-      </span>
+      {renderActions({ view, ui, messageId, waitLeft, copyStatus, blocked, controls })}
     </span>
   );
 }
