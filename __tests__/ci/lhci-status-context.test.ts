@@ -1,5 +1,5 @@
-import { spawn } from 'node:child_process';
-import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { spawn, spawnSync } from 'node:child_process';
+import { copyFileSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { createServer, type Server } from 'node:http';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -142,11 +142,22 @@ function runUpload(cwd: string, config: string, env: Record<string, string>): Pr
   });
 }
 
+function partOf(source: string, part: string): string {
+  const dir = mkdtempSync(join(tmpdir(), 'lhci-status-part-'));
+  workDirs.push(dir);
+  const config = join(dir, 'lighthouserc.json');
+  copyFileSync(source, config);
+  const script = join(ROOT, 'scripts', 'ci', 'lighthouse-part.ts');
+  const selected = spawnSync(process.execPath, [script, config, part], { encoding: 'utf8' });
+  if (selected.status !== 0) throw new Error(selected.stderr);
+  return config;
+}
+
 async function postedBy(
   leg: (typeof LEGS)[number],
   legEnv: Record<string, string>,
+  config = configOf(leg.command),
 ): Promise<{ posted: PostedStatus[]; urls: string[]; run: UploadRun }> {
-  const config = configOf(leg.command);
   const urls = collectedUrls(config);
   const posted: PostedStatus[] = [];
   const githubPort = await startGitHubMock(posted);
@@ -195,6 +206,20 @@ describe('lhci upload posts the commit status of each performance leg', {
       ]);
     },
   );
+
+  it.each(LEGS)('$id parts post disjoint contexts that add up to the whole leg', async (leg) => {
+    const runs = await Promise.all(
+      ['1/2', '2/2'].map((part) =>
+        postedBy(leg, suffixEnvOf(leg.id), partOf(configOf(leg.command), part)),
+      ),
+    );
+    const contexts = runs.flatMap(({ posted }) => posted.map((status) => status.body.context));
+    const whole = collectedUrls(configOf(leg.command)).map(
+      (url) => `lhci${leg.suffix}/url${new URL(url).pathname}`,
+    );
+    expect(contexts.sort()).toEqual(whole.sort());
+    expect(new Set(contexts).size).toBe(contexts.length);
+  });
 
   it('gives the two legs no context in common', async () => {
     const [desktop, mobile] = await Promise.all(

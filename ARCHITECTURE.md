@@ -602,9 +602,9 @@ The workflow runs on PRs, pushes to `main` and manual dispatch. It is not one se
 - `performance-desktop`, `performance-mobile`, `e2e-functional` and `e2e-visual-chromium` require `build` and `detect-changes`.
   Performance and functional jobs use the `app` filter, visuals use `ui`.
   `performance` aggregates the two performance legs and fails unless both report `success`.
-  The legs hold separate concurrency groups and post LHCI statuses under separate contexts.
+  Each leg runs as two parts that share no URL. The parts hold separate concurrency groups and post LHCI statuses under one context per URL.
   `__tests__/ci/performance-legs.test.ts` holds that topology.
-- `performance-mobile` runs axe-core after mobile LHCI.
+- Part 1 of `performance-mobile` runs axe-core and the lab INP guard after mobile LHCI.
   `e2e-functional` runs the eight Playwright projects (chromium and webkit, desktop and mobile, each with a components project); the webkit projects and chromium-mobile select tests by the `@cross-browser` tag.
   The e2e jobs run in the `mcr.microsoft.com/playwright` image the lockfile pins (`__tests__/meta/ci-browser-install.test.ts`).
 - `ai-eval.yml` holds one job, `AI Eval`, a required status check with no job-level `if`, so it reports on every pull request.

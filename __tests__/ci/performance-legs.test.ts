@@ -24,6 +24,8 @@ const UPLOAD_ACTION = 'actions/upload-artifact@';
 const DOWNLOAD_ACTION = 'actions/download-artifact@';
 const SETUP_ACTION = './.github/actions/setup';
 const SERVER_STEP = 'Start preview server';
+const PART_VARIABLE = 'matrix.shard';
+const ONCE_COMMANDS = [AXE, LAB_INP];
 
 interface Step {
   name?: string;
@@ -36,6 +38,7 @@ interface Step {
 }
 
 interface Job {
+  strategy?: { 'fail-fast'?: boolean; matrix?: { shard?: string[] } };
   if?: string;
   needs?: string[] | string;
   permissions?: Record<string, string>;
@@ -131,6 +134,21 @@ function topologyViolations(wf: Workflow): string[] {
   const groups = LEGS.map((id) => wf.jobs[id]?.concurrency?.group ?? '');
   if (groups.some((group) => group === '') || new Set(groups).size !== LEGS.length) {
     violations.push('the legs share a concurrency group, so one would cancel the other');
+  }
+  for (const id of LEGS) {
+    const job = wf.jobs[id] as Job;
+    if (!job.concurrency?.group.includes(PART_VARIABLE)) {
+      violations.push(`${id} parts share a concurrency group, so one would cancel the other`);
+    }
+    if (job.strategy?.['fail-fast'] !== false) {
+      violations.push(`${id} stops one part when the other fails`);
+    }
+  }
+  const parts = mobile.strategy?.matrix?.shard ?? [];
+  for (const command of ONCE_COMMANDS) {
+    const condition = stepsOf(mobile).find((step) => step.run?.trim() === command)?.if;
+    const running = parts.filter((part) => condition === `matrix.shard == '${part}'`);
+    if (running.length !== 1) violations.push(`${command} does not run in exactly one part`);
   }
   const server = (job: Job) => stepsOf(job).find((step) => step.name === SERVER_STEP);
   if (JSON.stringify(server(desktop)?.env) !== JSON.stringify(server(mobile)?.env)) {
@@ -343,6 +361,27 @@ describe('the performance job is two legs and an aggregator', () => {
       const desktop = wf.jobs[DESKTOP_LEG] as Job;
       desktop.permissions = { ...desktop.permissions, 'pull-requests': 'write' };
       expect(topologyViolations(wf).join('\n')).toContain('permissions');
+    });
+
+    it('flags parts of one leg that share a concurrency group', () => {
+      const wf = clone();
+      const desktop = wf.jobs[DESKTOP_LEG] as Job;
+      desktop.concurrency = { group: 'perf-desktop', 'cancel-in-progress': true };
+      expect(topologyViolations(wf).join('\n')).toContain('parts share a concurrency group');
+    });
+
+    it('flags a leg whose parts fail fast', () => {
+      const wf = clone();
+      const desktop = wf.jobs[DESKTOP_LEG] as Job;
+      desktop.strategy = { ...desktop.strategy, 'fail-fast': true };
+      expect(topologyViolations(wf).join('\n')).toContain('stops one part');
+    });
+
+    it.each(['', "matrix.shard == '3/2'"])('flags a scan conditioned on %s', (condition) => {
+      const wf = clone();
+      const mobile = wf.jobs[MOBILE_LEG] as Job;
+      for (const step of stepsOf(mobile)) if (step.run?.trim() === AXE) step.if = condition;
+      expect(topologyViolations(wf).join('\n')).toContain('exactly one part');
     });
 
     it('flags an aggregator that does not need a leg', () => {

@@ -12,8 +12,9 @@ const e2e = parseWorkflow(ci).jobs['e2e-functional'];
 const matrix = e2e?.matrixProjects ?? [];
 
 const SHARDED_PROJECTS: Record<string, string[]> = {
-  'webkit-desktop': ['1/2', '2/2'],
-  'webkit-mobile': ['1/2', '2/2'],
+  chromium: ['1/2', '2/2'],
+  'webkit-desktop': ['1/3', '2/3', '3/3'],
+  'webkit-mobile': ['1/3', '2/3', '3/3'],
 };
 
 const UNGATED_PROJECTS: readonly string[] = [];
@@ -33,6 +34,14 @@ describe('ci.yml e2e-functional matrix', () => {
       e2e?.matrixShards,
       'a dropped shard leaves part of that project unrun in CI, and the run stays green',
     ).toEqual(SHARDED_PROJECTS);
+  });
+
+  it('declares every project and shard index exactly once', () => {
+    expect(new Set(matrix).size).toBe(matrix.length);
+    for (const [project, shards] of Object.entries(e2e?.matrixShards ?? {})) {
+      const complete = shards.map((_, index) => `${index + 1}/${shards.length}`);
+      expect(shards, project).toEqual(complete);
+    }
   });
 
   it('passes the shard to the page-project step and nowhere else', () => {

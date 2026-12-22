@@ -92,7 +92,7 @@ When the installed `semgrep` differs, `uvx` (else `pipx`) runs the pinned versio
 With neither runner, each is reported not-run with the installed version, the pinned version and the missing runners.
 
 Native functional Playwright stages run with `CI=true` (retries, `failOnFlakyTests` and `forbidOnly` as in CI) and `--workers=2`, against `E2E_BASE_URL` set to the served port.
-Each webkit project runs once instead of as two shards.
+Each webkit project runs once instead of as three shards, and chromium once instead of as two.
 The design-system components spec runs inside both visual stages with the job's `E2E_DS_COMPONENTS_VISUAL`, and once more in its own stage without `CI`, which compares this machine's baselines.
 Lighthouse runs from a copy of the two `lighthouserc` files whose urls point at the served port and whose upload target is the work directory, so nothing goes to public storage.
 
@@ -140,8 +140,8 @@ Every key named in a `.env*.local` file (names only) is blanked, so the app cann
   CI runs it in the `performance-mobile` job (`pnpm playwright test tests/a11y`), where only the `chromium` project matches it.
 - **Lab INP (Playwright Event Timing):** `tests/inp/inp.spec.ts` interacts with the shell input, MOTION toggle, section menu, contact fields and mixer knob on the production build at the mobile Lighthouse CPU slowdown and fails when the 98th percentile interaction of a control is 200ms or more (doc 08).
   CI runs it in the `performance-mobile` job (`pnpm playwright test tests/inp`), after Lighthouse mobile, where only the `chromium` project matches it.
-- **e2e (Playwright):** `playwright.config.ts` defines eight projects, and CI runs every one in the `e2e-functional` matrix. webkit-desktop and webkit-mobile run as two shards each (`--shard=1/2` and `2/2`), since the full WebKit suite outgrew the 25-minute job limit.
-  The other six run whole.
+- **e2e (Playwright):** `playwright.config.ts` defines eight projects, and CI runs every one in the `e2e-functional` matrix. webkit-desktop and webkit-mobile run as three shards each and chromium as two, because the longest shard sets the length of the whole run. GitHub Free runs 20 jobs at once, so more shards would queue.
+  The other five run whole.
   `__tests__/ci/e2e-matrix-coverage.test.ts` fails if a project or a shard is left out.
   The suite runs against `http://localhost:3000` unless `E2E_BASE_URL` points it at another server.
 
@@ -222,7 +222,7 @@ Every key named in a `.env*.local` file (names only) is blanked, so the app cann
 A `detect-changes` job emits `app`, `ai`, `ui` and `contact` booleans, so `performance` (with its two legs), `e2e-functional`, `e2e-visual-chromium` and `contact-redis` skip on a PR that touches none of their paths, a docs-only PR included.
 GitHub treats a skipped required check as satisfied.
 `quality-fast`, `typecheck`, `test` and `build` always run, so a docs-only PR still builds and passes the bundle, route-JS, critical-bytes and flight payload gates.
-A matrix job skipped at job level reports one unsuffixed check, so matrix-named required contexts (`e2e-functional (chromium)`) would hang on path-skipped PRs.
+A matrix job skipped at job level reports one unsuffixed check, so matrix-named required contexts (`e2e-functional (chromium-mobile)`) would hang on path-skipped PRs.
 Required checks therefore point at always-reporting contexts, and the `ci-gate` fan-in below enforces the conditional jobs.
 
 Each job is described below. Every always-run job and every job the run requires must succeed for `ci-gate`; any other job may succeed or skip.
@@ -237,11 +237,11 @@ Each job is described below. Every always-run job and every job the run requires
 | `dependency-review` | PR | blocks high-severity advisories and `GPL-3.0`, `AGPL-3.0` and `GPL-2.0` licenses |
 | `coverage-comment` | same-repository PR, after `unit-coverage` | posts the coverage report from the artifact; runs no repository code |
 | `build` | after `quality-fast` and `typecheck`, beside `unit` | `pnpm build` with the build-only secrets, a fixed deploy salt and the links feed fixture, the global bundle gate (`--max-client-kb=220`), the per-route JS gate, the critical-path bytes gate, the flight payload gate, then uploads `.next/` |
-| `attest-build` | `main` | build provenance attestation for the uploaded `.next/`; runs no repository code |
-| `performance-desktop` | push, or PR with `app` | preview server, then `pnpm lhci`; its LHCI statuses carry the `lhci-desktop` context |
-| `performance-mobile` | push, or PR with `app` | Chromium install, preview server, `pnpm lhci:mobile` (`lhci-mobile` context), then the axe scan |
+| `attest-build` | `main`, after `build` and `unit-coverage` | build provenance attestation for the uploaded `.next/`; runs no repository code |
+| `performance-desktop` | push, or PR with `app` | two parts, each with every second URL (`scripts/ci/lighthouse-part.ts`): preview server, then `pnpm lhci`; its LHCI statuses carry the `lhci-desktop` context |
+| `performance-mobile` | push, or PR with `app` | two parts like the desktop leg: Chromium install, preview server, `pnpm lhci:mobile` (`lhci-mobile` context); part 1 then runs the axe scan and the lab INP guard |
 | `performance` | push, or PR with `app` | aggregator: fails unless both legs succeeded, and runs no repository code. It keeps the `performance` identifier, so a status or doc that names it still resolves |
-| `e2e-functional` | push, or PR with `app` | the eight-project matrix, WebKit in two shards, described under Testing |
+| `e2e-functional` | push, or PR with `app` | the eight-project matrix, WebKit in three shards and chromium in two, described under Testing |
 | `e2e-visual-chromium` | push, or PR with `ui` | `tests/visual/visual.spec.ts` and `tests/e2e/layout/design-system-components.spec.ts` on `chromium` and `chromium-mobile` (the second spec runs on `chromium` only); the manual run with `update_visual_baselines` regenerates and uploads baselines instead |
 | `contact-redis` | push, or PR with `contact` | starts a `redis:7-alpine` service and runs `pnpm test:redis`, which drives the contact outbox Lua through the real Upstash client against it |
 | `semgrep` | always | fixture self-test, the false-positive baseline and the findings baseline block; the scan uploads SARIF whether or not it blocks |

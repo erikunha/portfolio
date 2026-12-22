@@ -707,6 +707,13 @@ export function serviceDriftProblems(
 }
 
 export const UNMIRRORED_CI_STEPS: ReadonlyMap<string, string> = new Map([
+  ...['desktop', 'mobile'].map(
+    (profile) =>
+      [
+        `Select the Lighthouse URL part (${profile})`,
+        'ci:full collects the whole URL list in one stage per profile',
+      ] as const,
+  ),
   ['Install', 'the local checkout already has its dependencies installed'],
   ['Check if pnpm-lock.yaml changed', 'ci:full runs the audit whatever changed'],
   ['Check if the mutation runner surface changed', 'ci:full runs the canary whatever changed'],

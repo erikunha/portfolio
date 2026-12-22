@@ -28,6 +28,10 @@ describe('the CI run graph', () => {
     expect(needsOf('build').sort()).toEqual(['quality-fast', 'typecheck']);
   });
 
+  it('attests a build on main only after the unit coverage merge passed', () => {
+    expect(needsOf('attest-build').sort()).toEqual(['build', 'unit-coverage']);
+  });
+
   it('still requires the unit shards and their coverage before a merge', () => {
     expect(needsOf('ci-gate')).toEqual(
       expect.arrayContaining(['unit', 'unit-coverage', 'test', 'build', 'e2e-functional']),
