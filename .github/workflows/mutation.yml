@@ -3,6 +3,7 @@ name: Mutation Testing
 on:
   schedule:
     - cron: "0 4 * * 0" # Weekly Sunday 04:00 UTC
+    - cron: "0 4 1 * *" # Monthly, with no reused result
   workflow_dispatch:
     inputs:
       scope:
@@ -73,7 +74,8 @@ jobs:
       - name: Run mutation tests on the shard
         env:
           STRYKER_SHARD_FILES: ${{ steps.files.outputs.list }}
-        run: pnpm exec stryker run scripts/gates/stryker-shard.config.mjs
+          FORCE_FLAG: ${{ github.event.schedule == '0 4 1 * *' && '--force' || '' }}
+        run: pnpm exec stryker run scripts/gates/stryker-shard.config.mjs $FORCE_FLAG
 
       - name: Save the incremental file of this shard
         if: always()

@@ -40,3 +40,18 @@ describe('mutation.yml caches the incremental file of each shard', () => {
     expect(runIdx).toBeGreaterThan(restoreIdx);
   });
 });
+
+describe('mutation.yml measures every mutant again once a month', () => {
+  const monthly = '0 4 1 * *';
+
+  it('schedules the monthly run', () => {
+    expect(wf).toContain(`- cron: "${monthly}"`);
+  });
+
+  it('passes --force to Stryker on that schedule alone', () => {
+    expect(wf).toContain(
+      `FORCE_FLAG: \${{ github.event.schedule == '${monthly}' && '--force' || '' }}`,
+    );
+    expect(wf).toContain('stryker run scripts/gates/stryker-shard.config.mjs $FORCE_FLAG');
+  });
+});
