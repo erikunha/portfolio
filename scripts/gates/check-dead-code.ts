@@ -63,7 +63,7 @@ function runKnip(root: string, extra: readonly string[]): Finding[] {
       env: { ...process.env, STRYKER_SHARD_FILES: '[]' },
     },
   );
-  if (run.status !== 0 && run.status !== KNIP_ISSUES_FOUND) {
+  if (run.stdout === '' || (run.status !== 0 && run.status !== KNIP_ISSUES_FOUND)) {
     throw new Error(`knip did not finish: ${run.error?.message ?? run.stderr}`);
   }
   const report = JSON.parse(run.stdout) as KnipReport;
