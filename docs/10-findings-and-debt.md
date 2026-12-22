@@ -104,17 +104,29 @@ The design-system component screenshots in `tests/e2e/layout/design-system-compo
 
 `tests/e2e/journeys/shell-stream-responsiveness.spec.ts` holds key to frame and event timing under 200 ms while an answer streams.
 WebKit desktop at 1x CPU has read 224 ms and 232 ms of event duration in hosted CI, and fails some repeats in a 2 CPU container.
-The cause is unknown: no trace names the slow event, and WebKit may have no long task observer.
+In the attempt that read 224 ms, the slowest key reached its frame in 130 ms.
+The longer event was therefore one the key probe does not time, such as a key release, or time spent after the frame callback.
+The cause is unknown, and WebKit may have no long task observer.
+The summary now names the slowest event, its input delay, its processing time and the time the spec asked for its last frames.
 
-## The PSI cron cache test can time out under mutation testing
+## The crashed island spec saw a late reload once
 
-The first cron case in `features/measured/ui/home-measured-cache.test.ts` imports the page section and the route inside the default 5 second test timeout.
-It has timed out once in a Stryker initial run on a loaded machine.
-The likely cause is the cold import under load; it is not reproduced.
+`tests/e2e/journeys/error-states.spec.ts` once missed the fallback on mobile Chromium and passed on retry.
+The page snapshot showed a session uptime of zero with the scroll position already restored, after a wait of 5 s.
+That reads as a reload that happened after the spec had scrolled, although the app reloads once for a failed chunk.
+The cause is unknown.
+The spec now fails if its second document load left no recovery stamp, and it attaches the time of each document request.
 
-## The table of contents check has an unexplained WebKit failure
+## The table of contents checker has an unexplained WebKit failure
 
 `tests/e2e/contracts/design-system-toc-targets.spec.ts` has failed on macOS WebKit desktop with no assertion or trace kept.
-The cause is unknown, and the spec runs on Chromium only, so no run exercises WebKit.
+The cause is unknown.
+The spec tests the checker itself and runs on Chromium only.
+`tests/e2e/contracts/design-system-route-reads.spec.ts` runs the same checker on every design-system route in all four browser projects.
+
+## Two browser specs repeat a block until it passes
+
+`tests/e2e/contracts/glyph-coverage.spec.ts` repeats its font scan, and `tests/e2e/journeys/section-navigation.spec.ts` repeats a wheel scroll after the drawer closes.
+`__tests__/meta/e2e-stability.test.ts` keeps any other spec from doing the same.
 
 For component boundaries, read [04-components-and-state.md](./04-components-and-state.md). For active checks and commands, read [07-workflows.md](./07-workflows.md).

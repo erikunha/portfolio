@@ -35,7 +35,13 @@ const KEY_DELAY_MS = 40;
 const QUESTION = 'tell me about the agent platform';
 
 type KeyRecord = { key: string; toFrameMs: number };
-type EventRecord = { name: string; durationMs: number };
+type EventRecord = {
+  name: string;
+  durationMs: number;
+  startMs: number;
+  inputDelayMs: number;
+  processingMs: number;
+};
 type Probe = {
   longTasks: number[];
   keys: KeyRecord[];
@@ -147,9 +153,15 @@ async function startProbe(page: Page): Promise<void> {
     if (probe.observesEvents) {
       new PerformanceObserver((list) => {
         for (const entry of list.getEntries()) {
-          if ((entry as PerformanceEventTiming).interactionId) {
-            probe.events.push({ name: entry.name, durationMs: entry.duration });
-          }
+          const timing = entry as PerformanceEventTiming;
+          if (!timing.interactionId) continue;
+          probe.events.push({
+            name: timing.name,
+            durationMs: timing.duration,
+            startMs: Math.round(timing.startTime),
+            inputDelayMs: Math.round(timing.processingStart - timing.startTime),
+            processingMs: Math.round(timing.processingEnd - timing.processingStart),
+          });
         }
       }).observe({
         type: 'event',
@@ -227,6 +239,7 @@ for (const rate of CPU_RATES) {
       await expect(
         page.locator(SHELL_SELECTOR.info).getByText(copy.ui.stoppedPartial),
       ).toBeVisible();
+      const framesRequestedAtMs = Math.round(await page.evaluate(() => performance.now()));
       await settleFrames(page, 2, 'the key-to-frame readings');
       await cdp?.send('Emulation.setCPUThrottlingRate', { rate: UNTHROTTLED });
 
@@ -235,6 +248,7 @@ for (const rate of CPU_RATES) {
       const keyMs = probe.keys.map((key) => key.toFrameMs);
       const maxKeyToFrame = Math.max(...keyMs);
       const maxEvent = Math.max(0, ...probe.events.map((event) => event.durationMs));
+      const slowestEvent = probe.events.find((event) => event.durationMs === maxEvent);
       const maxLongTask = Math.max(0, ...probe.longTasks);
       const summary = {
         cpuRate: rate,
@@ -244,6 +258,8 @@ for (const rate of CPU_RATES) {
         maxLongTaskMs: Math.round(maxLongTask),
         maxKeyToFrameMs: Math.round(maxKeyToFrame),
         maxEventDurationMs: Math.round(maxEvent),
+        slowestEvent,
+        framesRequestedAtMs,
       };
       await testInfo.attach('stream-responsiveness', {
         body: JSON.stringify({ ...summary, keyToFrameMs: keyMs.map(Math.round) }),

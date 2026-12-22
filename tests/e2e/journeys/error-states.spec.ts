@@ -1,5 +1,6 @@
 import { errorsContent } from '@/content/errors';
 import { SITE_LOCALE } from '@/content/site-locale';
+import { CHUNK_RECOVERY_STORAGE_KEY } from '@/lib/errors/chunk-load-recovery.client';
 import { WIDTH } from '@/tests/e2e/_helpers/geometry';
 import { waitForHydration } from '@/tests/e2e/_helpers/hydration';
 import { drainRoutes } from '@/tests/e2e/_helpers/routes';
@@ -89,7 +90,28 @@ const DOCUMENT_LOADS_WITH_ONE_RECOVERY = 2;
 const ISLAND_LOAD_TIMEOUT_MS = 20_000;
 
 test.describe('crashed island', { tag: '@cross-browser' }, () => {
-  test.afterEach(({ page }) => drainRoutes(page));
+  let timeline: string[] = [];
+
+  test.beforeEach(({ page }) => {
+    timeline = [];
+    const startedAt = Date.now();
+    const note = (event: string) => timeline.push(`${Date.now() - startedAt}ms ${event}`);
+    page.on('request', (request) => {
+      if (request.isNavigationRequest()) note(`document requested ${request.url()}`);
+    });
+    page.on('domcontentloaded', () => note('domcontentloaded'));
+    page.on('console', (message) => {
+      if (message.text().includes('ChunkLoadError')) note('chunk load error');
+    });
+  });
+
+  test.afterEach(async ({ page }, testInfo) => {
+    await testInfo.attach('island-timeline', {
+      body: timeline.join('\n'),
+      contentType: 'text/plain',
+    });
+    await drainRoutes(page);
+  });
 
   test('reloads once, then keeps a dashed box, explains itself and offers a 44px reload', async ({
     page,
@@ -110,6 +132,10 @@ test.describe('crashed island', { tag: '@cross-browser' }, () => {
         message: 'a chunk that fails to load reloads the page once before the fallback stays',
       })
       .toBe(DOCUMENT_LOADS_WITH_ONE_RECOVERY);
+    expect(
+      await page.evaluate((key) => sessionStorage.getItem(key), CHUNK_RECOVERY_STORAGE_KEY),
+      'the second document load is the recovery reload, not another navigation',
+    ).not.toBeNull();
     await page.waitForLoadState('load');
     await page.locator(CONTACT_SECTION).scrollIntoViewIfNeeded();
     const fallback = page.locator('.eb-fallback');

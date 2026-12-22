@@ -1,4 +1,4 @@
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { SITE_LOCALE, type SiteLocale } from '@/content/site-locale';
 import { fakeRedisModule, sharedFakeRedis as redis } from '@/tests/support/fake-redis';
 
@@ -6,6 +6,8 @@ const TEST_CRON_SECRET = 'x'.repeat(24);
 const DAILY = 'days';
 const RETRY_SOON = 'minutes';
 const FALLBACK_FETCHED_AT = '-';
+const COLD_IMPORT_TIMEOUT_MS = 30_000;
+const HTTP_SERVER_ERROR = 500;
 
 const mocks = vi.hoisted(() => ({
   cacheLife: vi.fn(),
@@ -51,6 +53,16 @@ const FRESH_SCORES = {
   fetchedAt: '2026-12-10T03:00:00.000Z',
 };
 
+const loadAskSection = () => import('@/app/_composition/AiMetricsSection/AiMetricsSection');
+const loadPerfSection = () => import('@/features/measured/ui/LivePerfSection/LivePerfSection');
+const loadCronRoute = () => import('@/app/api/psi-refresh/route');
+
+beforeAll(async () => {
+  await loadAskSection();
+  await loadPerfSection();
+  await loadCronRoute();
+}, COLD_IMPORT_TIMEOUT_MS);
+
 beforeEach(async () => {
   redis.recover();
   await redis.flushall();
@@ -65,18 +77,18 @@ const lifetimes = () => mocks.cacheLife.mock.calls.map(([profile]) => profile);
 const tags = () => mocks.cacheTag.mock.calls.flat();
 
 async function readAsk(locale: SiteLocale = SITE_LOCALE.en) {
-  const { AiMetricsData } = await import('@/app/_composition/AiMetricsSection/AiMetricsSection');
+  const { AiMetricsData } = await loadAskSection();
   await AiMetricsData({ locale });
 }
 
 async function readPerf(locale: SiteLocale = SITE_LOCALE.en) {
-  const { PerfData } = await import('@/features/measured/ui/LivePerfSection/LivePerfSection');
+  const { PerfData } = await loadPerfSection();
   await PerfData({ locale });
 }
 
 async function runCron() {
   process.env.CRON_SECRET = TEST_CRON_SECRET;
-  const { GET } = await import('@/app/api/psi-refresh/route');
+  const { GET } = await loadCronRoute();
   return GET(
     new Request('http://localhost/api/psi-refresh', {
       headers: { authorization: `Bearer ${TEST_CRON_SECRET}` },
@@ -161,7 +173,10 @@ describe('the PSI cron expires the cached Lighthouse block only after it stored 
 
   it('leaves the cached Lighthouse block alone when no strategy stored scores', async () => {
     mocks.refreshScores.mockRejectedValue(new Error('PSI down'));
-    await runCron();
+    const response = await runCron();
+    expect(response.status, 'the cron ran the refresh and did not refuse the request').toBe(
+      HTTP_SERVER_ERROR,
+    );
     expect(mocks.revalidateTag).not.toHaveBeenCalled();
   });
 });
