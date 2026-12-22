@@ -9,7 +9,7 @@ import { type LogSpy, spyOnLog } from '@/tests/support/log';
 const FIRST_TEXT_AFTER_MS = 400;
 const FINISH_AFTER_TEXT_MS = 600;
 const SETTLE_AFTER_STREAM_MS = 50;
-const TOTAL_MS = FIRST_TEXT_AFTER_MS + FINISH_AFTER_TEXT_MS + SETTLE_AFTER_STREAM_MS;
+const TOTAL_MS = FIRST_TEXT_AFTER_MS + FINISH_AFTER_TEXT_MS;
 
 type SdkGlobal = typeof globalThis & { AI_SDK_DEFAULT_PROVIDER?: unknown };
 
@@ -70,7 +70,7 @@ describe('the ask completed line says how long the answer took and how it ended'
     vi.useRealTimers();
   });
 
-  it('times the first text and the settlement from the start of the model call', async () => {
+  it('times the first text and the end of the stream, without the settlement that follows', async () => {
     const ask = startAsk();
     const [textStart, textDelta, textEnd] = textChunks('Angular and React. ');
 
@@ -84,6 +84,7 @@ describe('the ask completed line says how long the answer took and how it ended'
       ttftMs: FIRST_TEXT_AFTER_MS,
       durationMs: TOTAL_MS,
       finishReason: 'length',
+      status: 'completed',
     });
   });
 
@@ -97,6 +98,7 @@ describe('the ask completed line says how long the answer took and how it ended'
       ttftMs: null,
       durationMs: TOTAL_MS,
       finishReason: 'content-filter',
+      status: 'refused',
     });
   });
 
@@ -106,6 +108,11 @@ describe('the ask completed line says how long the answer took and how it ended'
     vi.advanceTimersByTime(FIRST_TEXT_AFTER_MS + FINISH_AFTER_TEXT_MS);
     const line = await finishAndSettle(ask, { type: 'error', error: new Error('overloaded') });
 
-    expect(line).toMatchObject({ ttftMs: null, durationMs: TOTAL_MS, finishReason: null });
+    expect(line).toMatchObject({
+      ttftMs: null,
+      durationMs: TOTAL_MS,
+      finishReason: null,
+      status: 'errored',
+    });
   });
 });

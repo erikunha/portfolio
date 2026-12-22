@@ -36,6 +36,7 @@ const HEX_BYTE_WIDTH = 2;
 type ModelCallTiming = {
   startedAt: number;
   firstTextAt: number | null;
+  endedAt: number | null;
   finishReason: FinishReason | null;
 };
 
@@ -183,10 +184,10 @@ async function* readAnswers(read: AnswerRead): AsyncGenerator<AnswerEvent, void,
 }
 
 export function answerTimings({ modelCall }: RunState) {
-  const { startedAt, firstTextAt, finishReason } = modelCall;
+  const { startedAt, firstTextAt, endedAt, finishReason } = modelCall;
   return {
     ttftMs: firstTextAt === null ? null : Math.round(firstTextAt - startedAt),
-    durationMs: Math.round(performance.now() - startedAt),
+    durationMs: endedAt === null ? null : Math.round(endedAt - startedAt),
     finishReason,
   };
 }

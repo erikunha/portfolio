@@ -20,7 +20,12 @@ export type AskStart =
 
 export function createAskStream(context: AskContext): AskStream {
   const state: RunState = {
-    modelCall: { startedAt: performance.now(), firstTextAt: null, finishReason: null },
+    modelCall: {
+      startedAt: performance.now(),
+      firstTextAt: null,
+      endedAt: null,
+      finishReason: null,
+    },
     upstreamFailed: false,
     usageRejected: false,
     clientGone: false,

@@ -62,6 +62,7 @@ function logCompletion(run: AskRun, usage: SettledUsage, guardVerdict: PostHocVe
     outputTokens: usage.outputTokens,
     cacheHitRate: usage.billedInputTokens > 0 ? usage.cacheReadTokens / usage.billedInputTokens : 0,
     usageResolved: usage.resolved,
+    status: run.state.status,
     truncated: run.state.truncated,
     ...answerTimings(run.state),
     promptVersion: PROMPT_VERSION,

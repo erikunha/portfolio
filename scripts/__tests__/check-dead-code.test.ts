@@ -90,6 +90,19 @@ describe('the dead code gate', { timeout: TIMEOUT_MS }, () => {
       'orphan.ts: files: orphan.ts',
     ],
     [
+      'a production dependency only a test imports',
+      {
+        'package.json': JSON.stringify({
+          type: 'module',
+          scripts: { start: 'node main.ts', test: 'vitest run' },
+          devDependencies: DEV,
+          dependencies: { 'seeded-package': '1.0.0' },
+        }),
+        'lib.test.ts': "import seeded from 'seeded-package';\nconsole.log(seeded);\n",
+      },
+      'package.json: dependencies: seeded-package',
+    ],
+    [
       'a dependency nothing imports',
       {
         'package.json': JSON.stringify({

@@ -505,8 +505,8 @@ Vercel Speed Insights collects real-user Core Web Vitals when `VERCEL=1`. No ale
 - `instrumentation.ts` exports `onRequestError`: each server render, route or action error is logged once as `request.error` with the digest, error name, path without the query, method and route. Headers, query string and error message are never logged.
 - Every request through `defineHandler` (`/api/contact`, `/api/log`, `/api/log/forget`) or `withRateLimit` (`/api/mcp`, `/api/csp-report`) logs one `api request` line when its response is decided (`withRequestEvent`, `lib/server/route.ts`): `route`, `status`, `durationMs`, `outcome`, `requestId`, `rateLimited`.
   The line carries no IP, hash, body or query string.
-- Every answer that reaches the model logs one `ask completed` line (`features/ask/server/stream-settlement.ts`) with the request id, token counts, cache hit rate, truncation flag, prompt version, `ttftMs`, `durationMs` and `finishReason`.
-  Both timings come from a monotonic clock started at the model call: `ttftMs` ends at the first text (`null` when none arrived) and `durationMs` at settlement, so it differs from the request duration in the stored interaction.
+- Every answer that reaches the model logs one `ask completed` line (`features/ask/server/stream-settlement.ts`) with the request id, token counts, cache hit rate, status, truncation flag, prompt version, `ttftMs`, `durationMs` and `finishReason`.
+  Both timings come from a monotonic clock started at the model call: `ttftMs` ends at the first text (`null` when none arrived) and `durationMs` at the end of the stream, so it differs from the request duration in the stored interaction.
   `finishReason` is the AI SDK's, and `null` when the run never read it: a provider failure, a guard abort, a stall or a client that left.
 - Langfuse tracing registers only when `LANGFUSE_ENABLED` is exactly `true` (`lib/telemetry/langfuse.ts`). The `/api/ask` call records usage and timing, never the question or the answer.
 

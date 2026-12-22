@@ -14,6 +14,7 @@ const TEST_SUPPORT =
   /(^|\/)(__tests__|tests|testing|fixtures)\/|\.(test|spec|e2e|contract|fake|setup)\.|^(playwright|vitest)[.\w-]*\.config\./;
 const TEST_BLIND_KINDS: ReadonlySet<string> = new Set([
   'files',
+  'dependencies',
   'exports',
   'types',
   'enumMembers',

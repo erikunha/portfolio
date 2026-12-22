@@ -130,6 +130,7 @@ async function deliverAnswer(
   } catch (streamErr) {
     if (!state.clientGone) writeStreamFailure(streamErr, delivery, frames);
   } finally {
+    state.modelCall.endedAt = performance.now();
     state.status = statusAfterClose(state.status, state.clientGone);
     if (!state.clientGone) controller.close();
     answers.release();
