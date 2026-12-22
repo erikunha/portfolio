@@ -88,6 +88,28 @@ A selected run checks no coverage threshold, because a threshold cannot apply to
 
 The steps above are the `quality-fast` gates; each prints its own failure message. The budget gates (`bundle-check`, `route-js-check`, `gates:critical-bytes`, `gates:flight-payload`) need a build.
 
+### One heavy run at a time
+
+Heavy runs on one machine that overlap fail tests through load alone, so they queue on a lock (`scripts/lib/machine-lock.ts`).
+Every worktree of the same user shares the lock file `~/.cache/erik-portfolio/heavy-checks.lock`.
+
+| Command | Takes the lock |
+| --- | --- |
+| `pnpm verify`, `pnpm ci:local` | For the unit suite. The static gates run without it |
+| `pnpm verify:push` | For the unit suite, full or selected |
+| `pnpm ci:full` | From the first stage that runs to the end of the run. A nested `ci:local` does not wait for it |
+| `pnpm verify:static`, `--plan`, `--list` | Never |
+
+A waiting run prints the holder's pid, worktree, stage and start time. It waits up to 2 hours, or `HEAVY_LOCK_WAIT_SECONDS`.
+Past that limit nothing heavy runs: `verify` and `verify:push` show the suite as skipped and exit 1, and `ci:full` shows its stages as not-run and exits 3.
+
+The operating system releases the lock when the holder ends, even on `SIGKILL`. There is no stale lock to delete, and deleting the file while a run holds it lets a second run start.
+Processes that survive a killed holder (a test worker, a server, a container) do not keep the lock.
+It uses `lockf` on macOS and `flock` on Linux. When the tool cannot lock, the run says so and continues without the lock.
+A GitHub runner (`GITHUB_ACTIONS=true`) takes no lock.
+
+`pnpm test`, `pnpm build`, `pnpm test:e2e`, the mutation commands and other projects on the machine do not read this lock.
+
 ## Running CI locally before a push
 
 `pnpm ci:full` (`scripts/ci/ci-full.ts`) runs the checks CI runs, on this machine, one stage at a time.

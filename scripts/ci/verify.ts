@@ -2,6 +2,7 @@ import { spawn } from 'node:child_process';
 import { performance } from 'node:perf_hooks';
 import { gatesFor } from '../gates/manifest.ts';
 import { isMain } from '../lib/is-main.ts';
+import { createHeavyLock, type HeavyLockClaim } from '../lib/machine-lock.ts';
 
 export interface VerifyStep {
   id: string;
@@ -19,11 +20,13 @@ export interface StepOutcome {
   seconds: number;
   output: string;
   remediation?: string;
+  notRun?: boolean;
 }
 
 export interface ExecResult {
   code: number;
   output: string;
+  notRun?: boolean;
 }
 
 export interface RunOptions {
@@ -106,12 +109,14 @@ async function attempt(entry: VerifyStep, execute: RunOptions['execute']): Promi
   } catch (error) {
     result = { code: EXIT.FAILED, output: error instanceof Error ? error.message : String(error) };
   }
+  const ran = result.code === 0 ? 'passed' : 'failed';
   return {
     id: entry.id,
     command: entry.command,
-    verdict: result.code === 0 ? 'passed' : 'failed',
+    verdict: result.notRun ? 'skipped' : ran,
     seconds: elapsedSeconds(startedAt),
     output: result.output,
+    ...(result.notRun ? { notRun: true } : {}),
     ...(entry.remediation === undefined ? {} : { remediation: entry.remediation }),
   };
 }
@@ -181,7 +186,10 @@ export function renderReport(
   options: { verbose?: boolean } = {},
 ): string {
   const sections = outcomes
-    .filter((outcome) => outcome.verdict === 'failed' || options.verbose === true)
+    .filter(
+      (outcome) =>
+        outcome.verdict === 'failed' || outcome.notRun === true || options.verbose === true,
+    )
     .map((outcome) =>
       [
         `--- ${outcome.verdict} ${outcome.command} ---`,
@@ -246,6 +254,18 @@ export function executeStep(entry: VerifyStep): Promise<ExecResult> {
   return spawnCaptured(file, args);
 }
 
+export function lockedSuite(
+  label: string,
+  claim: HeavyLockClaim,
+  execute: RunOptions['execute'],
+): RunOptions['execute'] {
+  return async (step) => {
+    const refusal = isSuite(step) ? await claim(`${label} ${step.id}`) : undefined;
+    if (refusal === undefined) return execute(step);
+    return { code: EXIT.FAILED, output: refusal, notRun: true };
+  };
+}
+
 export function progressLine(outcome: StepOutcome): string {
   return `[verify] ${outcome.verdict} ${formatSeconds(outcome.seconds)} ${outcome.command}\n`;
 }
@@ -257,6 +277,9 @@ The unit tests start only when every static gate passes. --static stops before t
 does not clear a push. A failed gate prints its next step.
 A step that waits on a failed step is skipped. Output of a passing step is hidden unless
 --verbose is set. VERIFY_CONCURRENCY sets the default (${DEFAULT_CONCURRENCY}).
+The unit tests take a lock that every worktree of this user shares, so two heavy runs queue.
+HEAVY_LOCK_WAIT_SECONDS limits the wait (default 7200); past it the unit tests are skipped,
+not run.
 
 Exit code: 0 every step passed; 1 a step failed or was skipped; 2 bad arguments.`;
 
@@ -275,7 +298,7 @@ async function main(): Promise<number> {
   }
   const outcomes = await runSteps(stepsFor(args), {
     concurrency: args.concurrency,
-    execute: executeStep,
+    execute: lockedSuite('verify', createHeavyLock(), executeStep),
     onFinish: (outcome) => process.stderr.write(progressLine(outcome)),
   });
   process.stdout.write(`\n${renderReport(outcomes, { verbose: args.verbose })}\n`);

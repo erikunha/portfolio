@@ -1,6 +1,7 @@
 import { spawnSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
+import { createHeavyLock } from '../lib/machine-lock';
 import { EXIT, exitCode, parseArgs, renderTable, runStages } from './ci-full-run';
 import {
   commandText,
@@ -29,6 +30,10 @@ passed, failed and not-run stages with their durations.
                   the gate plus the specs changed since the merge base; both run five projects.
                   all: every project of the CI e2e matrix, eight in all, each in full.
                   Needs Docker. Without --linux the Linux stages are declared not-run.
+
+The first stage that runs takes a lock that every worktree of this user shares, and the run
+keeps it to the end. HEAVY_LOCK_WAIT_SECONDS limits the wait (default 7200); past it the
+stages are reported not-run.
 
 Exit code: 0 every stage passed; 1 a stage failed; 2 bad arguments; 3 no failure, but a stage did not run.`;
 
@@ -76,6 +81,9 @@ function baseExists(base: string): boolean {
   return spawnSync('git', ['rev-parse', '--verify', '--quiet', `${base}^{commit}`]).status === 0;
 }
 
+const heavyLock = createHeavyLock();
+const claim = (id: string) => heavyLock(`ci:full ${id}`);
+
 async function main(): Promise<number> {
   const argv = process.argv.slice(2);
   if (argv.includes('--help')) {
@@ -121,6 +129,7 @@ async function main(): Promise<number> {
     only: args.only,
     keepGoing: args.keepGoing,
     server: SERVER,
+    claim,
     workflow: loadWorkflow(process.cwd()),
     log: (line) => err(`[ci-full] ${line}`),
   });

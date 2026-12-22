@@ -3,6 +3,7 @@ import { join, relative, resolve } from 'node:path';
 import { text } from 'node:stream/consumers';
 import { createVitest } from 'vitest/node';
 import { isMain } from '../lib/is-main.ts';
+import { createHeavyLock } from '../lib/machine-lock.ts';
 import {
   type ChangedFile,
   fullReasonFor,
@@ -21,8 +22,10 @@ import {
   type ExecResult,
   executeStep,
   exitCodeFor,
+  lockedSuite,
   parseVerifyArgs,
   progressLine,
+  type RunOptions,
   renderReport,
   runSteps,
   type StepOutcome,
@@ -49,6 +52,7 @@ base with origin/main, plus uncommitted files. It runs the full suite when that 
 not certain. ${PLAN_FLAG} prints the selection and runs nothing.
 
 A selected run does not check coverage and does not replace pnpm ci:full.
+The unit tests take the machine lock pnpm verify takes; a wait past its limit leaves them not run.
 Exit code: 0 every step passed; 1 a step failed or was skipped; 2 bad arguments.`;
 
 async function selectSpecs(files: readonly ChangedFile[], root: string): Promise<Selection> {
@@ -130,6 +134,15 @@ function planText(range: Range, selection: Selection): string {
   ].join('\n');
 }
 
+function pushExecutor(selecting: Promise<Selection>): RunOptions['execute'] {
+  return lockedSuite('verify:push', createHeavyLock(), async (step) => {
+    if (step.id !== SUITE_STEP_ID) return executeStep(step);
+    const selection = await selecting;
+    process.stderr.write(`[verify:push] running ${suiteCommand(selection)}\n`);
+    return runSuite(selection);
+  });
+}
+
 async function main(): Promise<number> {
   const argv = process.argv.slice(2);
   if (argv.includes(HELP_FLAG)) {
@@ -157,12 +170,7 @@ async function main(): Promise<number> {
     outcome.id === SUITE_STEP_ID ? { ...outcome, command: suiteCommand(await selecting) } : outcome;
   const outcomes = await runSteps([...stepsFor({ staticOnly: true }), ...suiteStep()], {
     concurrency: args.concurrency,
-    execute: async (step) => {
-      if (step.id !== SUITE_STEP_ID) return executeStep(step);
-      const selection = await selecting;
-      process.stderr.write(`[verify:push] running ${suiteCommand(selection)}\n`);
-      return runSuite(selection);
-    },
+    execute: pushExecutor(selecting),
     onFinish: (outcome) => {
       if (outcome.id !== SUITE_STEP_ID) process.stderr.write(progressLine(outcome));
     },
@@ -171,6 +179,7 @@ async function main(): Promise<number> {
   const summary = summaryLines(await selecting, {
     changedFiles: range.kind === 'changes' ? range.files.length : 0,
     suiteRan: outcomes.some((o) => o.id === SUITE_STEP_ID && o.verdict !== 'skipped'),
+    notRun: outcomes.some((o) => o.notRun === true),
   });
   process.stdout.write(`\n${renderReport(report, { verbose: args.verbose })}\n\n`);
   process.stdout.write(`${summary.join('\n')}\n`);

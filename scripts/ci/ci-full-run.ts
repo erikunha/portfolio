@@ -15,6 +15,7 @@ import {
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { gitText } from '../lib/git';
+import { type HeavyLockClaim, LOCK_FILE_ENV, LOCK_HOLDER_ENV } from '../lib/machine-lock';
 import {
   DEFAULT_LINUX_SCOPE,
   DOCKER,
@@ -54,6 +55,7 @@ export interface RunnerOptions {
   only?: readonly string[] | undefined;
   keepGoing: boolean;
   server: ServerSpec;
+  claim?: HeavyLockClaim;
   workflow?: Workflow;
   stageTimeoutMs?: number;
   killGraceMs?: number;
@@ -127,6 +129,8 @@ const ALLOWED_ENV_NAMES = [
   'NO_COLOR',
   'COREPACK_HOME',
   'PNPM_HOME',
+  LOCK_FILE_ENV,
+  LOCK_HOLDER_ENV,
 ];
 const ALLOWED_ENV_PREFIXES = ['LC_', 'XDG_', 'PLAYWRIGHT_'];
 const DOCKER_CLIENT_ENV_NAMES = ['DOCKER_HOST', 'DOCKER_CONTEXT', 'DOCKER_CONFIG'];
@@ -731,8 +735,9 @@ export async function runStages(options: RunnerOptions): Promise<StageResult[]> 
       beforeFrom: index < fromIndex,
       firstFailure,
     });
-    if (reason !== undefined) {
-      results.push(skipped(stage, reason));
+    const notRunReason = reason ?? (await options.claim?.(stage.id));
+    if (notRunReason !== undefined) {
+      results.push(skipped(stage, notRunReason));
       continue;
     }
     options.log(`stage ${index + 1}/${stages.length}: ${stage.id}`);

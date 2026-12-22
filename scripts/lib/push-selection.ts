@@ -229,9 +229,10 @@ const plural = (count: number, noun: string): string => `${count} ${noun}${count
 
 export function summaryLines(
   selection: Selection,
-  run: { changedFiles: number; suiteRan: boolean },
+  run: { changedFiles: number; suiteRan: boolean; notRun?: boolean },
 ): string[] {
-  const skipped = run.suiteRan ? [] : ['No unit test ran, because a static gate failed first.'];
+  const blocker = run.notRun ? 'the heavy lock was not free in time' : 'a static gate failed first';
+  const skipped = run.suiteRan ? [] : [`No unit test ran, because ${blocker}.`];
   if (selection.mode === 'full') {
     return [
       `Mode: full. ${selection.reason}`,
