@@ -115,10 +115,7 @@ function krippendorffAlpha(items: readonly StabilityInput[]): StabilityStat {
   return stat(1 - ((valueCount - 1) * observedDisagreement) / expectedDisagreement);
 }
 
-export function summarizeStability(
-  items: readonly StabilityInput[],
-  repeats: number,
-): StabilitySummary {
+function assertRepeatCounts(items: readonly StabilityInput[], repeats: number): void {
   for (const item of items) {
     if (item.verdicts.length !== repeats) {
       throw new Error(
@@ -126,6 +123,31 @@ export function summarizeStability(
       );
     }
   }
+}
+
+function passRates(items: readonly StabilityInput[], repeats: number): Array<number | null> {
+  return Array.from({ length: repeats }, (_, repeat) => {
+    const valid = items
+      .map((item) => item.verdicts[repeat])
+      .filter((v): v is boolean => v !== null && v !== undefined);
+    return valid.length === 0 ? null : round(valid.filter(Boolean).length / valid.length);
+  });
+}
+
+function flipRateStat(flipping: number, measured: number, enough: boolean): StabilityStat {
+  if (!enough) return undefinedStat(REASON_TOO_FEW_REPEATS);
+  return measured === 0 ? undefinedStat(REASON_NO_MEASURED_ITEMS) : stat(flipping / measured);
+}
+
+function copiesOf(items: readonly StabilityInput[]): FlippingItem[] {
+  return items.map((item) => ({ id: item.id, verdicts: [...item.verdicts] }));
+}
+
+export function summarizeStability(
+  items: readonly StabilityInput[],
+  repeats: number,
+): StabilitySummary {
+  assertRepeatCounts(items, repeats);
 
   const erroredRepeats = items.reduce(
     (sum, item) => sum + item.verdicts.filter((v) => v === null).length,
@@ -137,22 +159,7 @@ export function summarizeStability(
   const flipping = measured.filter((item) => new Set(validOf(item.verdicts)).size > 1);
   const unanimousPass = measured.filter((item) => validOf(item.verdicts).every(Boolean)).length;
   const complete = items.filter((item) => validOf(item.verdicts).length === repeats);
-
-  const passRatePerRepeat = Array.from({ length: repeats }, (_, repeat) => {
-    const valid = items
-      .map((item) => item.verdicts[repeat])
-      .filter((v): v is boolean => v !== null && v !== undefined);
-    return valid.length === 0 ? null : round(valid.filter(Boolean).length / valid.length);
-  });
-
   const enough = repeats >= MIN_REPEATS_FOR_AGREEMENT;
-  let flipRate = undefinedStat(REASON_TOO_FEW_REPEATS);
-  if (enough) {
-    flipRate =
-      measured.length === 0
-        ? undefinedStat(REASON_NO_MEASURED_ITEMS)
-        : stat(flipping.length / measured.length);
-  }
 
   return {
     repeats,
@@ -162,18 +169,15 @@ export function summarizeStability(
     erroredRepeats,
     unanimousItems: measured.length - flipping.length,
     flippingItems: flipping.length,
-    flipRate,
-    flipping: flipping.map((item) => ({ id: item.id, verdicts: [...item.verdicts] })),
-    needsReview: {
-      count: flipping.length,
-      items: flipping.map((item) => ({ id: item.id, verdicts: [...item.verdicts] })),
-    },
+    flipRate: flipRateStat(flipping.length, measured.length, enough),
+    flipping: copiesOf(flipping),
+    needsReview: { count: flipping.length, items: copiesOf(flipping) },
     breakdown: {
       unanimousPass,
       unanimousFail: measured.length - flipping.length - unanimousPass,
       needsReview: flipping.length,
     },
-    passRatePerRepeat,
+    passRatePerRepeat: passRates(items, repeats),
     kappaItems: complete.length,
     kappa: enough ? fleissKappa(complete, repeats) : undefinedStat(REASON_TOO_FEW_REPEATS),
     alpha: enough ? krippendorffAlpha(items) : undefinedStat(REASON_TOO_FEW_REPEATS),

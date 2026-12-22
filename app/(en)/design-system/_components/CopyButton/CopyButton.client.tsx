@@ -38,9 +38,9 @@ export function CopyButton({
         {...rest}
         type={type}
         className={cn('btn copy-btn', className)}
-        onClick={(event) => {
+        onClick={async (event) => {
           onClick?.(event);
-          if (!event.defaultPrevented) void copy(text);
+          if (!event.defaultPrevented) await copy(text);
         }}
       >
         {feedback.label}

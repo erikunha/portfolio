@@ -28,16 +28,18 @@ import { utcDay } from '@/lib/time/time';
 
 const CURRENT_ROLE_MARKER = 'current role';
 
-export function buildJudgeFactSheet(today: Date): string {
-  const employment = gitLog[SITE_LOCALE.en].map((entry) => {
+function employmentLines(): string[] {
+  return gitLog[SITE_LOCALE.en].map((entry) => {
     const current = entry.endMonth === null ? ` (${CURRENT_ROLE_MARKER})` : '';
     return `- ${entry.company}: ${entry.role}, ${entry.date}, employer location ${entry.location}, ${entry.workMode}${current}. ${entry.body.join(' ')}${formatEmploymentContext(entry)}${formatEmploymentHighlights(entry)}`;
   });
-  const schooling = education[SITE_LOCALE.en].map(formatEducationLine);
-  const certifications = credentials.map(formatCredentialLine);
-  const receipts = perfReceipts[SITE_LOCALE.en].map(
-    (receipt) => `- ${receipt.metric} ${receipt.delta} ${receipt.company}: ${receipt.note}`,
-  );
+}
+
+function bulleted(lines: readonly string[]): string[] {
+  return lines.map((line) => `- ${line}`);
+}
+
+function identityLines(today: Date): string[] {
   return [
     `Today's date: ${utcDay(today)}`,
     `Erik lives in: ${profile.city}, ${profile.country} (${profile.timezone})`,
@@ -48,41 +50,58 @@ export function buildJudgeFactSheet(today: Date): string {
     `Experience: ${YEARS_OF_EXPERIENCE_LABEL} in production systems`,
     `Core stack: ${profile.stackLine}`,
     `AI focus: ${profile.aiLine}`,
+  ];
+}
+
+function practiceLines(): string[] {
+  return [
     'Skills by area:',
-    ...askFacts.coreStack.map((line) => `- ${line}`),
+    ...bulleted(askFacts.coreStack),
     'Current role scope:',
-    ...askFacts.currentRoleScope.map((line) => `- ${line}`),
+    ...bulleted(askFacts.currentRoleScope),
     'Detail on the current role:',
-    ...askFacts.currentRoleDetail.map((line) => `- ${line}`),
+    ...bulleted(askFacts.currentRoleDetail),
     'How Erik works:',
-    ...askFacts.workingStyle.map((line) => `- ${line}`),
+    ...bulleted(askFacts.workingStyle),
     'Decisions and the alternative he rejected:',
     ...askFacts.decisions.map(formatDecision),
     'Stories:',
     ...askFacts.stories.map(formatStory),
     'Opinions he states:',
-    ...askFacts.opinions.map((line) => `- ${line}`),
+    ...bulleted(askFacts.opinions),
     'Community and writing:',
-    ...askFacts.community.map((line) => `- ${line}`),
+    ...bulleted(askFacts.community),
     'Limits Erik states about his own record (what he does not claim):',
-    ...askFacts.calibration.map((line) => `- ${line}`),
+    ...bulleted(askFacts.calibration),
+  ];
+}
+
+function recordLines(): string[] {
+  const receipts = perfReceipts[SITE_LOCALE.en].map(
+    (receipt) => `- ${receipt.metric} ${receipt.delta} ${receipt.company}: ${receipt.note}`,
+  );
+  return [
     'Project detail (LedgerLens, personal project, public repository):',
-    ...askFacts.projectDetail.map((line) => `- ${line}`),
+    ...bulleted(askFacts.projectDetail),
     'Projects:',
     formatProjects(),
     'Learning and not specializing in:',
     formatUnknowns(),
     'Credentials (all verified):',
-    ...certifications,
+    ...credentials.map(formatCredentialLine),
     'Performance receipts (all verified):',
     ...receipts,
     'Employment, newest first:',
-    ...employment,
+    ...employmentLines(),
     'Education:',
-    ...schooling,
+    ...education[SITE_LOCALE.en].map(formatEducationLine),
     `Languages: ${profileLanguageLine}`,
     formatWebsite(),
     'Links (public pages and code):',
     formatLinks(),
-  ].join('\n');
+  ];
+}
+
+export function buildJudgeFactSheet(today: Date): string {
+  return [...identityLines(today), ...practiceLines(), ...recordLines()].join('\n');
 }

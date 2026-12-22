@@ -214,10 +214,10 @@ export function semgrepWrapperScript(runner: typeof UVX | typeof PIPX, pinned: s
 export const semgrepStage = (
   id: string,
   title: string,
-  script: string,
+  invocation: string | readonly string[],
   probe: SemgrepProbe = defaultSemgrepProbe,
-  scriptArgs: readonly string[] = [],
 ): Stage => {
+  const args = [invocation].flat();
   const planFor = (ctx: StageContext): SemgrepPlan =>
     semgrepPlan(probe.installed(), probe.pinned(ctx.root), probe.has);
   const wrapperPath = (ctx: StageContext): string => join(ctx.workDir, SEMGREP_WRAPPER);
@@ -225,7 +225,7 @@ export const semgrepStage = (
     id,
     title,
     jobs: ['semgrep'],
-    mirrors: [commandText({ file: 'node', args: [script, ...scriptArgs] })],
+    mirrors: [commandText({ file: 'node', args })],
     steps: [],
     unavailable: (ctx) => planFor(ctx).problem,
     prepare: (ctx) => {
@@ -237,7 +237,7 @@ export const semgrepStage = (
     },
     command: (ctx) => ({
       file: 'node',
-      args: [script, ...scriptArgs],
+      args: [...args],
       ...(existsSync(wrapperPath(ctx))
         ? { env: { [SEMGREP_BIN_VARIABLE]: wrapperPath(ctx) } }
         : {}),
@@ -254,15 +254,14 @@ const plain = (
   id: string,
   title: string,
   jobs: readonly string[],
-  command: string,
-  extra: Partial<Stage> = {},
+  { line, extra = {} }: { line: string; extra?: Partial<Stage> },
 ): Stage => {
-  const [file = '', ...args] = command.split(COMMAND_SEPARATOR);
+  const [file = '', ...args] = line.split(COMMAND_SEPARATOR);
   return {
     id,
     title,
     jobs,
-    mirrors: extra.mirrors ?? [command],
+    mirrors: extra.mirrors ?? [line],
     steps: [],
     command: () => ({ file, args }),
     ...extra,
@@ -274,7 +273,7 @@ const gate = (
   title: string,
   jobs: readonly string[],
   extra: Partial<Stage> = {},
-): Stage => plain(id, title, jobs, gateCommand(id), extra);
+): Stage => plain(id, title, jobs, { line: gateCommand(id), extra });
 
 const playwrightEnv = (ctx: StageContext): Record<string, string> => ({
   ...PLAYWRIGHT_CI_ENV,
@@ -407,7 +406,7 @@ const CI_LOCAL_STAGE = plain(
   'ci-local',
   'Verify chain (pnpm ci:local)',
   ['quality-fast', 'typecheck', 'unit'],
-  'pnpm ci:local',
+  { line: 'pnpm ci:local' },
 );
 
 const GATE_STAGES: readonly Stage[] = [
@@ -454,13 +453,10 @@ const GATE_STAGES: readonly Stage[] = [
     SEMGREP_FIXTURE_SCRIPT,
   ),
   semgrepStage('semgrep-fp-baseline', 'Semgrep false-positive baseline', SEMGREP_FP_SCRIPT),
-  semgrepStage(
-    'semgrep-baseline',
-    'Semgrep findings match the baseline',
+  semgrepStage('semgrep-baseline', 'Semgrep findings match the baseline', [
     SEMGREP_BASELINE_SCRIPT,
-    defaultSemgrepProbe,
-    SEMGREP_BASELINE_ARGS,
-  ),
+    ...SEMGREP_BASELINE_ARGS,
+  ]),
   {
     ...gate('build', 'Production build', ['build']),
     produces: 'build',
@@ -555,7 +551,9 @@ function linuxSpecs(scope: LinuxScope, project: string, ctx: StageContext): stri
   const gate = isComponentProject(project) ? LINUX_GATE_COMPONENT_SPECS : LINUX_GATE_SPECS;
   if (scope === 'gate') return [...gate];
   const changed =
-    ctx.listing === true ? [CHANGED_PLACEHOLDER] : changedSpecs(ctx.root, ctx.base, project);
+    ctx.listing === true
+      ? [CHANGED_PLACEHOLDER]
+      : changedSpecs({ root: ctx.root, base: ctx.base, project });
   return mergeSpecs(gate, changed);
 }
 

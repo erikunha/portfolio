@@ -26,6 +26,89 @@ function write(lead: HTMLElement, tail: HTMLElement, phrase: string, chars: numb
   tail.textContent = shown.slice(leadLength);
 }
 
+function createTypingSteps(lead: HTMLElement, tail: HTMLElement, phrases: readonly string[]) {
+  let phraseIdx = 0;
+  let charIdx = 0;
+  let phase: 'type' | 'hold' | 'back' = 'type';
+  const currentPhrase = () => phrases[phraseIdx % phrases.length] ?? '';
+
+  function typeChar(): number {
+    const phrase = currentPhrase();
+    charIdx++;
+    write(lead, tail, phrase, charIdx);
+    if (charIdx < phrase.length) return TYPE_MS;
+    phase = 'hold';
+    return HOLD_MS;
+  }
+
+  function eraseChar(): number {
+    charIdx--;
+    write(lead, tail, currentPhrase(), charIdx);
+    if (charIdx > 0) return BACK_MS;
+    phraseIdx++;
+    charIdx = 0;
+    phase = 'type';
+    return INTER_MS;
+  }
+
+  return {
+    rewind() {
+      charIdx = 0;
+      phase = 'type';
+    },
+    next(): number {
+      if (phase === 'type') return typeChar();
+      if (phase === 'back') return eraseChar();
+      phase = 'back';
+      return BACK_MS;
+    },
+  };
+}
+
+function animate(lead: HTMLElement, tail: HTMLElement, phrases: readonly string[]): () => void {
+  const firstPhrase = phrases[0] ?? '';
+  const steps = createTypingSteps(lead, tail, phrases);
+  let cancelled = false;
+  let activated = false;
+  let timerId: ReturnType<typeof setTimeout> | undefined;
+
+  function tick() {
+    if (cancelled) return;
+    const delay = steps.next();
+    timerId = setTimeout(tick, delay);
+  }
+
+  function start() {
+    if (!activated) return;
+    steps.rewind();
+    write(lead, tail, firstPhrase, 0);
+    tick();
+  }
+
+  const cancelActivation = afterActivation(() => {
+    activated = true;
+    if (readMotion()) start();
+  });
+
+  const unsubscribe = subscribeMotion((on) => {
+    clearTimeout(timerId);
+    if (on) {
+      cancelled = false;
+      start();
+      return;
+    }
+    cancelled = true;
+    write(lead, tail, firstPhrase, firstPhrase.length);
+  });
+
+  return () => {
+    cancelled = true;
+    cancelActivation();
+    clearTimeout(timerId);
+    unsubscribe();
+  };
+}
+
 export function TaglineTyper({ phrases }: { phrases: readonly string[] }) {
   const leadRef = useRef<HTMLSpanElement>(null);
   const tailRef = useRef<HTMLSpanElement>(null);
@@ -36,76 +119,7 @@ export function TaglineTyper({ phrases }: { phrases: readonly string[] }) {
     const leadEl = leadRef.current;
     const tailEl = tailRef.current;
     if (!leadEl || !tailEl || phrases.length === 0) return;
-    const leadNode: HTMLSpanElement = leadEl;
-    const tailNode: HTMLSpanElement = tailEl;
-    const firstPhrase = phrases[0] ?? '';
-
-    let cancelled = false;
-    let activated = false;
-    let timerId: ReturnType<typeof setTimeout> | undefined;
-    let phraseIdx = 0;
-    let charIdx = 0;
-    let phase: 'type' | 'hold' | 'back' = 'type';
-
-    function tick() {
-      if (cancelled) return;
-      const phrase = phrases[phraseIdx % phrases.length] ?? '';
-      if (phase === 'type') {
-        charIdx++;
-        write(leadNode, tailNode, phrase, charIdx);
-        if (charIdx >= phrase.length) {
-          phase = 'hold';
-          timerId = setTimeout(tick, HOLD_MS);
-        } else {
-          timerId = setTimeout(tick, TYPE_MS);
-        }
-      } else if (phase === 'hold') {
-        phase = 'back';
-        timerId = setTimeout(tick, BACK_MS);
-      } else {
-        charIdx--;
-        write(leadNode, tailNode, phrase, charIdx);
-        if (charIdx <= 0) {
-          phraseIdx++;
-          charIdx = 0;
-          phase = 'type';
-          timerId = setTimeout(tick, INTER_MS);
-        } else {
-          timerId = setTimeout(tick, BACK_MS);
-        }
-      }
-    }
-
-    function start() {
-      if (!activated) return;
-      charIdx = 0;
-      phase = 'type';
-      write(leadNode, tailNode, firstPhrase, 0);
-      tick();
-    }
-
-    const cancelActivation = afterActivation(() => {
-      activated = true;
-      if (readMotion()) start();
-    });
-
-    const unsubscribe = subscribeMotion((on) => {
-      clearTimeout(timerId);
-      if (on) {
-        cancelled = false;
-        start();
-        return;
-      }
-      cancelled = true;
-      write(leadNode, tailNode, firstPhrase, firstPhrase.length);
-    });
-
-    return () => {
-      cancelled = true;
-      cancelActivation();
-      clearTimeout(timerId);
-      unsubscribe();
-    };
+    return animate(leadEl, tailEl, phrases);
   }, [phrases]);
 
   return (

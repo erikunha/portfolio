@@ -4,7 +4,10 @@ import { join } from 'node:path';
 import ts from 'typescript';
 import { isMain } from '../lib/is-main.ts';
 
-const GIT_BUFFER = 64 * 1024 * 1024;
+const BYTES_PER_KIB = 1024;
+const BYTES_PER_MIB = BYTES_PER_KIB * BYTES_PER_KIB;
+const GIT_BUFFER_MIB = 64;
+const GIT_BUFFER = GIT_BUFFER_MIB * BYTES_PER_MIB;
 
 export interface ProseComment {
   readonly file: string;

@@ -9,10 +9,14 @@ function runGuarded(task: () => Promise<void>): Promise<void> {
   });
 }
 
+function rethrow(err: unknown): never {
+  throw err;
+}
+
 export function afterResponse(task: () => Promise<void>): void {
   try {
     after(() => runGuarded(task));
   } catch {
-    void runGuarded(task);
+    runGuarded(task).catch(rethrow);
   }
 }

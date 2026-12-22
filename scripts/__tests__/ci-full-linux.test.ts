@@ -244,15 +244,18 @@ describe('changed specs', () => {
 
   it('asks playwright for the specs changed since the merge base, on the project, in CI mode', () => {
     const seen: { args: string[]; env: Record<string, string> }[] = [];
-    const specs = changedSpecs(ROOT, 'HEAD', 'webkit-mobile', (args, _cwd, env) => {
-      seen.push({ args, env });
-      return cleanExit(
-        listing(
-          ['e2e/journeys/drawer-dialog.spec.ts', 'visual/visual.spec.ts'],
-          join(ROOT, 'tests'),
-        ),
-      );
-    });
+    const specs = changedSpecs(
+      { root: ROOT, base: 'HEAD', project: 'webkit-mobile' },
+      (args, _cwd, env) => {
+        seen.push({ args, env });
+        return cleanExit(
+          listing(
+            ['e2e/journeys/drawer-dialog.spec.ts', 'visual/visual.spec.ts'],
+            join(ROOT, 'tests'),
+          ),
+        );
+      },
+    );
     expect(specs).toEqual(['tests/e2e/journeys/drawer-dialog.spec.ts']);
     expect(seen[0]?.args).toEqual([
       'test',
@@ -268,15 +271,25 @@ describe('changed specs', () => {
     const empty = JSON.stringify({ config: { rootDir: ROOT }, suites: [], errors: [] });
     const notes: string[] = [];
     const note = (line: string): void => void notes.push(line);
-    expect(changedSpecs(ROOT, 'HEAD', 'empty-json', () => cleanExit(empty), note)).toEqual([]);
     expect(
-      changedSpecs(ROOT, 'HEAD', 'empty-text', () => cleanExit('No tests found\n'), note),
+      changedSpecs(
+        { root: ROOT, base: 'HEAD', project: 'empty-json' },
+        () => cleanExit(empty),
+        note,
+      ),
+    ).toEqual([]);
+    expect(
+      changedSpecs(
+        { root: ROOT, base: 'HEAD', project: 'empty-text' },
+        () => cleanExit('No tests found\n'),
+        note,
+      ),
     ).toEqual([]);
     expect(notes).toHaveLength(2);
     expect(notes[0]).toContain('empty-json');
     expect(notes[0]).toContain('0 changed specs');
     const two = listing(['e2e/a.spec.ts', 'e2e/b.spec.ts'], join(ROOT, 'tests'));
-    changedSpecs(ROOT, 'HEAD', 'two-specs', () => cleanExit(two), note);
+    changedSpecs({ root: ROOT, base: 'HEAD', project: 'two-specs' }, () => cleanExit(two), note);
     expect(notes[2]).toContain('two-specs');
     expect(notes[2]).toContain('2 changed specs');
   });
@@ -357,7 +370,8 @@ describe('changed specs', () => {
     ],
   ])('fails the stage, naming the cause, when the listing %s', (name, outcome, message) => {
     const project = `failing-${name.replaceAll(' ', '-')}`;
-    const run = () => changedSpecs(ROOT, 'HEAD', project, () => ({ ...cleanExit(''), ...outcome }));
+    const run = () =>
+      changedSpecs({ root: ROOT, base: 'HEAD', project }, () => ({ ...cleanExit(''), ...outcome }));
     expect(run).toThrow(message);
     expect(run).toThrow(project);
   });
@@ -370,13 +384,19 @@ describe('changed specs', () => {
         ? { ...cleanExit(''), status: 1, stderr: 'first run failed' }
         : cleanExit(listing(['e2e/a.spec.ts'], join(ROOT, 'tests')));
     };
-    expect(() => changedSpecs(ROOT, 'HEAD', 'flaky', flaky)).toThrow('first run failed');
-    expect(changedSpecs(ROOT, 'HEAD', 'flaky', flaky)).toEqual(['tests/e2e/a.spec.ts']);
+    expect(() => changedSpecs({ root: ROOT, base: 'HEAD', project: 'flaky' }, flaky)).toThrow(
+      'first run failed',
+    );
+    expect(changedSpecs({ root: ROOT, base: 'HEAD', project: 'flaky' }, flaky)).toEqual([
+      'tests/e2e/a.spec.ts',
+    ]);
   });
 
   it('refuses a base git does not know', () => {
     expect(() =>
-      changedSpecs(ROOT, 'refs/heads/no-such-base', 'chromium', () => cleanExit('')),
+      changedSpecs({ root: ROOT, base: 'refs/heads/no-such-base', project: 'chromium' }, () =>
+        cleanExit(''),
+      ),
     ).toThrow('merge-base');
   });
 

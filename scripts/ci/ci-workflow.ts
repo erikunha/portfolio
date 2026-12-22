@@ -237,9 +237,16 @@ function matrixShape(id: string, matrix: Record<string, unknown> | undefined): M
   if (!Array.isArray(include)) {
     throw new UnsupportedWorkflowError(`job ${id}: matrix "${MATRIX_INCLUDE}" must be a list`);
   }
-  const projects = listed.map(String);
+  return withIncludedShards(id, listed.map(String), include as Record<string, unknown>[]);
+}
+
+function withIncludedShards(
+  id: string,
+  projects: string[],
+  include: readonly Record<string, unknown>[],
+): MatrixShape {
   const shards: Record<string, string[]> = {};
-  for (const entry of include as Record<string, unknown>[]) {
+  for (const entry of include) {
     const unknown = Object.keys(entry ?? {}).filter((key) => !MATRIX_INCLUDE_KEYS.includes(key));
     const project = entry?.[MATRIX_AXIS];
     const shard = entry?.[MATRIX_SHARD];

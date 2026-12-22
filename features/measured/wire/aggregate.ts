@@ -8,6 +8,7 @@ import type { VitalRecord } from '@/features/measured/wire/records';
 
 const P75 = 0.75;
 const TOP_ELEMENTS = 5;
+const PERCENT = 100;
 const GROUP_SEPARATOR = '|';
 
 export interface VitalGroup {
@@ -106,7 +107,7 @@ export function summarizeVitals(rawRecords: readonly unknown[]): VitalGroup[] {
 
 export function formatVitals(groups: readonly VitalGroup[]): string {
   if (groups.length === 0) return 'no records';
-  const percent = (fraction: number): string => `${Math.round(fraction * 100)}%`;
+  const percent = (fraction: number): string => `${Math.round(fraction * PERCENT)}%`;
   return groups
     .map((group) => {
       const unit = group.name === 'CLS' ? '' : 'ms';

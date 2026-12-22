@@ -60,14 +60,17 @@ const DRY_RUN_ARGS = [
 ];
 const DRY_RUN_FAILURE_MARKER = 'One or more tests failed in the initial test run:';
 const DRY_RUN_SUCCESS_MARKER = 'Initial test run succeeded.';
-const ANSI_ESCAPE = new RegExp(`${String.fromCharCode(27)}\\[[0-9;]*m`, 'g');
+const ESCAPE_CHAR_CODE = 27;
+const ANSI_ESCAPE = new RegExp(`${String.fromCharCode(ESCAPE_CHAR_CODE)}\\[[0-9;]*m`, 'g');
 const DRY_RUN_FAILURE_LINES = 40;
 const STRYKER_LOG_LINE = /^\d{2}:\d{2}:\d{2} \(\d+\) /;
 const EXIT_OK = 0;
 const EXIT_BLIND = 1;
 const EXIT_INFRA = 2;
-const BYTES_PER_MIB = 1024 * 1024;
-const STRYKER_MAX_BUFFER_BYTES = 64 * BYTES_PER_MIB;
+const BYTES_PER_KIB = 1024;
+const BYTES_PER_MIB = BYTES_PER_KIB * BYTES_PER_KIB;
+const STRYKER_MAX_BUFFER_MIB = 64;
+const STRYKER_MAX_BUFFER_BYTES = STRYKER_MAX_BUFFER_MIB * BYTES_PER_MIB;
 const OUTPUT_TAIL_CHARS = 600;
 const ARGV_OFFSET = 2;
 

@@ -1,6 +1,7 @@
 import 'server-only';
 
 import { getRedis } from '@/lib/redis/redis';
+import { HOURS_PER_DAY, MS_PER_HOUR, SECONDS_PER_HOUR } from '@/lib/time/time';
 
 const OUTBOX_KEY = 'contact:outbox';
 const ATTEMPTS_KEY = 'contact:outbox:attempts';
@@ -54,9 +55,11 @@ redis.call('DEL', KEYS[2])
 return ${DISCARD_REPLY.discarded}
 `;
 
-export const CONTACT_MESSAGE_TTL_SECONDS = 60 * 60 * 24 * 90;
+const MESSAGE_RETENTION_DAYS = 90;
+export const CONTACT_MESSAGE_TTL_SECONDS =
+  SECONDS_PER_HOUR * HOURS_PER_DAY * MESSAGE_RETENTION_DAYS;
 export const CONTACT_MAX_RETRY_ATTEMPTS = 3;
-const RESEND_IDEMPOTENCY_WINDOW_MS = 24 * 60 * 60 * 1_000;
+const RESEND_IDEMPOTENCY_WINDOW_MS = HOURS_PER_DAY * MS_PER_HOUR;
 export const CONTACT_MAX_RETRY_AGE_MS = RESEND_IDEMPOTENCY_WINDOW_MS;
 export const CONTACT_OUTBOX_MAX = 200;
 

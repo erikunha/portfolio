@@ -165,4 +165,6 @@ ${formatUnknowns()}`;
 
 export const SYSTEM_TEXT: string = `${NARRATIVE}\n\n${LIVE_DATA}`;
 
-export const PROMPT_VERSION: string = sha256Hex(SYSTEM_TEXT).slice(0, 12);
+const PROMPT_VERSION_HEX_CHARS = 12;
+
+export const PROMPT_VERSION: string = sha256Hex(SYSTEM_TEXT).slice(0, PROMPT_VERSION_HEX_CHARS);

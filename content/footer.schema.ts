@@ -1,5 +1,6 @@
 import { z } from 'zod';
 
+const FOOTER_GROUP_COUNT = 6;
 const FooterHrefSchema = z.string().regex(/^(?:#[\w-]+|\/(?!\/)[\w/-]*|https:\/\/[^\s]+)$/);
 const FooterLinkSchema = z.object({ label: z.string().min(1), href: FooterHrefSchema });
 
@@ -48,7 +49,7 @@ export const FooterContentSchema = z
           links: z.array(FooterLinkSchema).min(1),
         }),
       )
-      .length(6),
+      .length(FOOTER_GROUP_COUNT),
     halted: z.string().min(1),
     haltedAt: z.string().min(1),
     reboot: z.object({

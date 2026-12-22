@@ -8,14 +8,15 @@ import { log } from '@/lib/log/log';
 import { describeError } from '@/lib/log/log-error';
 import { getRedis, isRedisNotConfigured } from '@/lib/redis/redis';
 import { noteRedisSkipped } from '@/lib/redis/redis-skip-notice';
-import { utcDay } from '@/lib/time/time';
+import { MS_PER_SECOND, utcDay } from '@/lib/time/time';
 
 const SECONDS_PER_DAY = 24 * 60 * 60;
-const MS_PER_DAY = SECONDS_PER_DAY * 1000;
+const MS_PER_DAY = SECONDS_PER_DAY * MS_PER_SECOND;
+const ASK_KV_TTL_DAYS = 90;
 const ISO_DATE_LENGTH = 10;
 const LOGGED_QUESTION_CHARS = 500;
 const LOGGED_ANSWER_CHARS = 1000;
-export const ASK_KV_TTL_S = 90 * SECONDS_PER_DAY;
+export const ASK_KV_TTL_S = ASK_KV_TTL_DAYS * SECONDS_PER_DAY;
 
 export function askLogKey(date: string, requestId: string): string {
   return `ask:log:${date}:${requestId}`;

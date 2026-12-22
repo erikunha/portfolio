@@ -53,32 +53,41 @@ const inPureSegment = (file: string): boolean =>
     .slice(0, -1)
     .some((segment) => PURE_SEGMENTS.has(segment));
 
-export function edgesOf(file: string, specifiers: readonly string[], root: string): BoundaryEdge[] {
-  const edges: BoundaryEdge[] = [];
+function packageRulesBroken(file: string, specifier: string): BoundaryRule[] {
+  const broken: BoundaryRule[] = [];
+  if (REACT_PACKAGES.test(specifier) && inPureSegment(file)) broken.push('server-react');
+  if (AI_PACKAGES.test(specifier) && !file.startsWith(AI_SEAM)) broken.push('ai-seam');
+  return broken;
+}
+
+function layerRulesBroken(file: string, target: string): BoundaryRule[] {
+  const broken: BoundaryRule[] = [];
   const layer = top(file);
-  for (const specifier of specifiers) {
-    if (REACT_PACKAGES.test(specifier) && inPureSegment(file)) {
-      edges.push({ rule: 'server-react', from: file, to: specifier });
-    }
-    if (AI_PACKAGES.test(specifier) && !file.startsWith(AI_SEAM)) {
-      edges.push({ rule: 'ai-seam', from: file, to: specifier });
-    }
+  const targetLayer = top(target);
+  if (KERNEL.has(layer) && ABOVE_KERNEL.has(targetLayer)) broken.push('kernel-up');
+  if (layer === 'components' && ABOVE_COMPONENTS.has(targetLayer)) broken.push('components-up');
+  const own = featureOf(file);
+  const other = featureOf(target);
+  if (own !== undefined && other !== undefined && own !== other) broken.push('cross-feature');
+  return broken;
+}
+
+export function edgesOf(file: string, specifiers: readonly string[], root: string): BoundaryEdge[] {
+  return specifiers.flatMap((specifier) => {
+    const packageEdges = packageRulesBroken(file, specifier).map((rule) => ({
+      rule,
+      from: file,
+      to: specifier,
+    }));
     const target = resolveSpecifier(specifier, file, root);
-    if (target === null) continue;
-    const targetLayer = top(target);
-    if (KERNEL.has(layer) && ABOVE_KERNEL.has(targetLayer)) {
-      edges.push({ rule: 'kernel-up', from: file, to: target });
-    }
-    if (layer === 'components' && ABOVE_COMPONENTS.has(targetLayer)) {
-      edges.push({ rule: 'components-up', from: file, to: target });
-    }
-    const own = featureOf(file);
-    const other = featureOf(target);
-    if (own !== undefined && other !== undefined && own !== other) {
-      edges.push({ rule: 'cross-feature', from: file, to: target });
-    }
-  }
-  return edges;
+    if (target === null) return packageEdges;
+    const layerEdges = layerRulesBroken(file, target).map((rule) => ({
+      rule,
+      from: file,
+      to: target,
+    }));
+    return [...packageEdges, ...layerEdges];
+  });
 }
 
 const shipped = (file: string): boolean => SOURCE.test(file) && !NOT_SHIPPED.test(file);

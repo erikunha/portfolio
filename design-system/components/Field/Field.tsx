@@ -8,6 +8,8 @@ export type MultiLineProps = FieldBase &
   TextareaHTMLAttributes<HTMLTextAreaElement> & { multiline: true; rows?: number };
 export type FieldProps = SingleLineProps | MultiLineProps;
 
+const DEFAULT_TEXTAREA_ROWS = 4;
+
 const inputClasses =
   'field-input w-full bg-transparent border border-(color:--color-accent) text-(color:--color-text) font-mono text-xs md:text-sm px-inset py-2 min-h-11 resize-y transition-[border-color] duration-200 ease-out motion-off:transition-none placeholder:text-sage-500 aria-[invalid=true]:border-coral-300';
 
@@ -39,7 +41,7 @@ export function Field({
       </label>
       {multiline ? (
         <textarea
-          rows={(rest as MultiLineProps).rows ?? 4}
+          rows={(rest as MultiLineProps).rows ?? DEFAULT_TEXTAREA_ROWS}
           {...(rest as TextareaHTMLAttributes<HTMLTextAreaElement>)}
           {...inputProps}
         />

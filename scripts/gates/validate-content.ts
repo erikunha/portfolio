@@ -4,6 +4,7 @@ import { ContactContentSchema, contactContent } from '@/content/contact';
 import { listContentFiles } from '../lib/content-files.ts';
 
 const MIN_EXPECTED_CONTENT_FILES = 20;
+const MAX_ERROR_LINES = 3;
 
 for (const locale of Object.keys(contactContent) as Array<keyof typeof contactContent>) {
   ContactContentSchema.parse(contactContent[locale]);
@@ -33,7 +34,7 @@ for (const file of files) {
   } catch (err) {
     console.error(`  ✗  ${rel}`);
     const message = err instanceof Error ? err.message : String(err);
-    console.error(`     ${message.split('\n').slice(0, 3).join('\n     ')}`);
+    console.error(`     ${message.split('\n').slice(0, MAX_ERROR_LINES).join('\n     ')}`);
     failed++;
   }
 }

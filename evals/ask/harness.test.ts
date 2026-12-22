@@ -196,6 +196,7 @@ describe('pnpm ask:eval with EVAL_PUBLISH=1 and Redis credentials', () => {
 
   beforeEach(() => {
     vi.resetModules();
+    brokenQuestion = BROKEN_STREAM_QUESTION;
     installModelDouble();
     redisCommands.length = 0;
     credentialsSeenByRedisClient.length = 0;

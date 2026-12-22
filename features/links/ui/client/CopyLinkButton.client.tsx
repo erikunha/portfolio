@@ -53,7 +53,13 @@ export function CopyLinkButton({ url, hostLabel, ...labels }: CopyLinkButtonProp
 
   return (
     <>
-      <button type="button" onClick={() => void copy(url)} className="links-line">
+      <button
+        type="button"
+        onClick={async () => {
+          await copy(url);
+        }}
+        className="links-line"
+      >
         <LineContent
           glyph={<IconCopy />}
           label={`${view.prompt}${labels[view.shown]}`}

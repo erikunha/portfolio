@@ -54,8 +54,8 @@ type PhrasePhase = (typeof PHRASE_PHASE)[keyof typeof PHRASE_PHASE];
 
 export function typeOut(text: string, { stepMs, onText, onDone }: TypeOutOptions): () => void {
   let timer: ReturnType<typeof setTimeout> | undefined;
-  let length = 0;
   let cancelled = false;
+  let length = 0;
 
   function step() {
     if (cancelled) return;
@@ -77,6 +77,48 @@ export function typeOut(text: string, { stepMs, onText, onDone }: TypeOutOptions
   };
 }
 
+function phraseStepper({
+  phrases,
+  timing,
+  onText,
+  onWrap,
+}: Omit<PhraseLoopOptions, 'startPaused' | 'onWrap'> & {
+  onWrap: PhraseLoopOptions['onWrap'] | undefined;
+}): () => number {
+  let phraseIndex = 0;
+  let length = 0;
+  let phase: PhrasePhase = PHRASE_PHASE.Type;
+
+  function typeNext(): number {
+    const phrase = phrases[phraseIndex] ?? '';
+    length++;
+    onText(phrase.slice(0, length));
+    if (length < phrase.length) return timing.typeMs;
+    phase = PHRASE_PHASE.Hold;
+    return timing.holdMs;
+  }
+
+  function eraseNext(): number {
+    const phrase = phrases[phraseIndex] ?? '';
+    length--;
+    onText(phrase.slice(0, length));
+    if (length > 0) return timing.backMs;
+    phraseIndex = (phraseIndex + 1) % phrases.length;
+    if (phraseIndex === 0) onWrap?.();
+    phase = PHRASE_PHASE.Type;
+    return timing.pauseMs;
+  }
+
+  function step(): number {
+    if (phase === PHRASE_PHASE.Type) return typeNext();
+    if (phase === PHRASE_PHASE.Back) return eraseNext();
+    phase = PHRASE_PHASE.Back;
+    return timing.backMs;
+  }
+
+  return step;
+}
+
 export function runPhraseLoop({
   phrases,
   timing,
@@ -88,9 +130,8 @@ export function runPhraseLoop({
   let cancelled = false;
   let paused = startPaused;
   let resumeTick: (() => void) | null = null;
-  let phraseIndex = 0;
-  let length = 0;
-  let phase: PhrasePhase = PHRASE_PHASE.Type;
+
+  const step = phraseStepper({ phrases, timing, onText, onWrap });
 
   function later(delayMs: number) {
     timer = setTimeout(tick, delayMs);
@@ -102,27 +143,7 @@ export function runPhraseLoop({
       resumeTick = tick;
       return;
     }
-    const phrase = phrases[phraseIndex] ?? '';
-    if (phase === PHRASE_PHASE.Type) {
-      length++;
-      onText(phrase.slice(0, length));
-      if (length >= phrase.length) {
-        phase = PHRASE_PHASE.Hold;
-        later(timing.holdMs);
-      } else later(timing.typeMs);
-    } else if (phase === PHRASE_PHASE.Hold) {
-      phase = PHRASE_PHASE.Back;
-      later(timing.backMs);
-    } else {
-      length--;
-      onText(phrase.slice(0, length));
-      if (length <= 0) {
-        phraseIndex = (phraseIndex + 1) % phrases.length;
-        if (phraseIndex === 0) onWrap?.();
-        phase = PHRASE_PHASE.Type;
-        later(timing.pauseMs);
-      } else later(timing.backMs);
-    }
+    later(step());
   }
 
   if (phrases.length > 0) tick();

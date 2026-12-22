@@ -61,5 +61,10 @@ export function createFakeContactStore(): FakeContactStore {
     },
   };
 
-  return { store, forgetMessage: (msgId) => void messages.delete(msgId) };
+  return {
+    store,
+    forgetMessage: (msgId) => {
+      messages.delete(msgId);
+    },
+  };
 }

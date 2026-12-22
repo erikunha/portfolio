@@ -16,6 +16,7 @@ const GRID_ROW_STEP = 30;
 const INSET_FRACTION = 0.05;
 const PERCENT = 100;
 
+const BAR_CENTER_OFFSET = 0.5;
 const BAR_MIN_PX = 8;
 const BAR_BASE_PX = 26;
 const BAR_PX_PER_DB = 5;
@@ -90,66 +91,90 @@ function describeBand(band: EqBand, templates: EqSpectrum['ariaLabel']): string 
     .replace(EQ_TEMPLATE_TOKENS.freq, freq);
 }
 
-export function buildEqSpectrum(spectrum: EqSpectrum): EqSpectrumGeometry {
-  const { freqRange, bands, barCount, bpm, axis, ariaLabel } = spectrum;
-  const octaveSpan = Math.log(freqRange.maxHz / freqRange.minHz);
-  const unitAt = (freqHz: number) => Math.log(freqHz / freqRange.minHz) / octaveSpan;
-  const freqAt = (unit: number) => freqRange.minHz * Math.exp(unit * octaveSpan);
+type EqScale = {
+  freqAt: (unit: number) => number;
+  unitAt: (freqHz: number) => number;
+  leftPctAt: (unit: number) => number;
+  xAt: (unit: number) => number;
+};
+
+function eqScale({ minHz, maxHz }: EqSpectrum['freqRange']): EqScale {
+  const octaveSpan = Math.log(maxHz / minHz);
   const leftPctAt = (unit: number) => (INSET_FRACTION + (1 - 2 * INSET_FRACTION) * unit) * PERCENT;
-  const xAt = (unit: number) => (leftPctAt(unit) / PERCENT) * EQ_VIEWBOX_WIDTH;
+  return {
+    unitAt: (freqHz) => Math.log(freqHz / minHz) / octaveSpan,
+    freqAt: (unit) => minHz * Math.exp(unit * octaveSpan),
+    leftPctAt,
+    xAt: (unit) => (leftPctAt(unit) / PERCENT) * EQ_VIEWBOX_WIDTH,
+  };
+}
 
-  const bars = Array.from({ length: barCount }, (_, index): EqBar => {
-    const gain = eqGainDb(bands, freqAt((index + 0.5) / barCount));
-    const heightPx = Math.max(
-      BAR_MIN_PX,
-      (BAR_HEADROOM_DB + gain) * BAR_PX_PER_DB +
-        BAR_BASE_PX +
-        BAR_RIPPLE_PX * Math.abs(Math.sin(index * BAR_RIPPLE_STEP)),
-    );
-    return {
-      key: index,
-      heightPct: Number(((heightPx / EQ_VIEWBOX_HEIGHT) * PERCENT).toFixed(NUMBER_DECIMALS)),
-      delaySeconds: Number(
-        (((index * BAR_DELAY_STRIDE) % BAR_DELAY_SLOTS) * BAR_DELAY_STEP_SECONDS).toFixed(
-          NUMBER_DECIMALS,
-        ),
+function eqBar(index: number, gain: number): EqBar {
+  const heightPx = Math.max(
+    BAR_MIN_PX,
+    (BAR_HEADROOM_DB + gain) * BAR_PX_PER_DB +
+      BAR_BASE_PX +
+      BAR_RIPPLE_PX * Math.abs(Math.sin(index * BAR_RIPPLE_STEP)),
+  );
+  return {
+    key: index,
+    heightPct: Number(((heightPx / EQ_VIEWBOX_HEIGHT) * PERCENT).toFixed(NUMBER_DECIMALS)),
+    delaySeconds: Number(
+      (((index * BAR_DELAY_STRIDE) % BAR_DELAY_SLOTS) * BAR_DELAY_STEP_SECONDS).toFixed(
+        NUMBER_DECIMALS,
       ),
-      cycleBeats: 1 + (index % BAR_CYCLE_VARIANTS),
-    };
-  });
+    ),
+    cycleBeats: 1 + (index % BAR_CYCLE_VARIANTS),
+  };
+}
 
-  const curvePath = Array.from({ length: CURVE_SAMPLES + 1 }, (_, step) => {
+function eqCurvePath(bands: readonly EqBand[], { freqAt, xAt }: EqScale): string {
+  return Array.from({ length: CURVE_SAMPLES + 1 }, (_, step) => {
     const unit = step / CURVE_SAMPLES;
     const y = CURVE_CENTER_Y - eqGainDb(bands, freqAt(unit)) * CURVE_PX_PER_DB;
     return `${step === 0 ? 'M' : 'L'}${xAt(unit).toFixed(1)} ${y.toFixed(1)}`;
   }).join(' ');
+}
 
+function eqGridPath(axis: EqSpectrum['axis'], { unitAt, xAt }: EqScale): string {
   const gridColumns = axis.map(
     (tick) => `M${xAt(unitAt(tick.freqHz)).toFixed(1)} 0 V${EQ_VIEWBOX_HEIGHT}`,
   );
   const gridRows = GRID_ROW_OFFSETS.map(
     (offset) => `M0 ${CURVE_CENTER_Y + offset * GRID_ROW_STEP} H${EQ_VIEWBOX_WIDTH}`,
   );
+  return [...gridColumns, ...gridRows].join(' ');
+}
 
+function eqAxisTracks(axis: EqSpectrum['axis'], { unitAt, leftPctAt }: EqScale): string {
   const axisLefts = axis.map((tick) => leftPctAt(unitAt(tick.freqHz)));
   const trackWidths = [
     axisLefts[0] ?? 0,
     ...axisLefts.slice(1).map((left, index) => left - (axisLefts[index] ?? 0)),
     PERCENT - (axisLefts.at(-1) ?? PERCENT),
   ];
+  return trackWidths.map((width) => `${width.toFixed(NUMBER_DECIMALS)}fr`).join(' ');
+}
 
+export function buildEqSpectrum(spectrum: EqSpectrum): EqSpectrumGeometry {
+  const { freqRange, bands, barCount, bpm, axis, ariaLabel } = spectrum;
+  const scale = eqScale(freqRange);
+  const { freqAt, unitAt, leftPctAt } = scale;
+  const bars = Array.from({ length: barCount }, (_, index) =>
+    eqBar(index, eqGainDb(bands, freqAt((index + BAR_CENTER_OFFSET) / barCount))),
+  );
   const description = bands.map((band) => describeBand(band, ariaLabel)).join(', ');
 
   return {
     bars,
-    curvePath,
-    gridPath: [...gridColumns, ...gridRows].join(' '),
+    curvePath: eqCurvePath(bands, scale),
+    gridPath: eqGridPath(axis, scale),
     axis: axis.map((tick, index) => ({
       key: index,
       label: tick.label,
       leftPct: Number(leftPctAt(unitAt(tick.freqHz)).toFixed(NUMBER_DECIMALS)),
     })),
-    axisTracks: trackWidths.map((width) => `${width.toFixed(NUMBER_DECIMALS)}fr`).join(' '),
+    axisTracks: eqAxisTracks(axis, scale),
     insetPct: INSET_FRACTION * PERCENT,
     beatSeconds: SECONDS_PER_MINUTE / bpm,
     ariaLabel: `${ariaLabel.prefix}: ${description}.`,

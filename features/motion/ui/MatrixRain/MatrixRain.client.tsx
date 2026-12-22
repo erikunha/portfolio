@@ -151,14 +151,14 @@ function mainThreadRenderer({
 
   return {
     resize: (width, height) =>
-      draw.resize(
+      draw.resize({
         width,
         height,
         dpr,
-        tunables.current.fontSize,
-        rainFont(tunables.current.fontSize),
-        palette().canvasBlack,
-      ),
+        fontSize: tunables.current.fontSize,
+        font: rainFont(tunables.current.fontSize),
+        canvasBlack: palette().canvasBlack,
+      }),
     run(open) {
       running = open;
       if (open) {
@@ -188,34 +188,175 @@ type RainCfg = {
   watchRef?: React.RefObject<HTMLElement | null>;
 };
 
-export function MatrixRain({
-  fontSize = RAIN_DESKTOP_PROFILE.fontSize,
-  speed = RAIN_DESKTOP_PROFILE.speed,
-  headColor,
-  bodyColor,
-  tailFade,
-  className,
-  style,
-  watchRef,
-}: RainCfg) {
-  const canvasRef = useRef<HTMLCanvasElement | null>(null);
-  const rendererRef = useRef<RainRenderer | undefined>(undefined);
-  const [canvasGeneration, setCanvasGeneration] = useState(0);
-  const [mainThreadOnly, setMainThreadOnly] = useState(false);
+function createPaletteCache(): () => RainPalette {
+  let cached: RainPalette | undefined;
+  return () => {
+    cached ??= readRainPalette(getComputedStyle(document.documentElement));
+    return cached;
+  };
+}
 
-  const tunablesRef = useRef<RainTunables>({
-    fontSize,
-    speed,
-    headColor,
-    bodyColor,
-    tailFade,
+function createRenderer(
+  canvas: HTMLCanvasElement,
+  tunables: { current: RainTunables },
+  onWorkerFail: (() => void) | undefined,
+): RainRenderer | undefined {
+  const setup: RendererSetup = {
+    canvas,
+    dpr: Math.min(window.devicePixelRatio || 1, MAX_BACKING_DPR),
+    tunables,
+    palette: createPaletteCache(),
+  };
+  return (
+    (onWorkerFail && supportsRainWorker(canvas)
+      ? workerRenderer(setup, onWorkerFail)
+      : undefined) ?? mainThreadRenderer(setup)
+  );
+}
+
+function createSizer(canvas: HTMLCanvasElement, renderer: RainRenderer) {
+  let sized = false;
+  let resizeTimer: ReturnType<typeof setTimeout> | undefined;
+  function resize() {
+    const r = canvas.getBoundingClientRect();
+    renderer.resize(r.width, r.height);
+  }
+  return {
+    isSized: () => sized,
+    size() {
+      if (sized) return;
+      sized = true;
+      resize();
+    },
+    onWindowResize() {
+      if (!sized) return;
+      clearTimeout(resizeTimer);
+      resizeTimer = setTimeout(resize, RESIZE_DEBOUNCE_MS);
+    },
+    cancel: () => clearTimeout(resizeTimer),
+  };
+}
+
+function createTokenWait(onResolved: () => void) {
+  let tokenTimer: ReturnType<typeof setTimeout> | undefined;
+  function start(attempt = 0) {
+    if (rainTokensResolved(getComputedStyle(document.documentElement))) {
+      onResolved();
+      return;
+    }
+    if (attempt >= TOKEN_RETRY_LIMIT) return;
+    tokenTimer = setTimeout(() => start(attempt + 1), TOKEN_RETRY_MS);
+  }
+  return { start: () => start(), cancel: () => clearTimeout(tokenTimer) };
+}
+
+function startWhenInView(
+  target: HTMLElement | null,
+  onView: (inView: boolean) => void,
+  start: () => void,
+): () => void {
+  let observer: IntersectionObserver | undefined;
+  if (target && 'IntersectionObserver' in window) {
+    onView(false);
+    observer = new IntersectionObserver(
+      (entries) => {
+        for (const entry of entries) onView(entry.isIntersecting);
+      },
+      { threshold: VIEW_THRESHOLD },
+    );
+    observer.observe(target);
+  }
+  start();
+  return () => observer?.disconnect();
+}
+
+function startWhenIdle(start: () => void): () => void {
+  const idleWindow = window as IdleWindow;
+  let idleHandle: number | undefined;
+  let idleTimer: ReturnType<typeof setTimeout> | undefined;
+  if (typeof idleWindow.requestIdleCallback === 'function') {
+    idleHandle = idleWindow.requestIdleCallback(start, { timeout: IDLE_TIMEOUT_MS });
+  } else {
+    idleTimer = setTimeout(start, IDLE_FALLBACK_MS);
+  }
+  return () => {
+    if (idleHandle !== undefined) idleWindow.cancelIdleCallback?.(idleHandle);
+    clearTimeout(idleTimer);
+  };
+}
+
+function listenForRunSignals(setGate: (gate: RunGate, open: boolean) => void, onStill: () => void) {
+  const unsubscribeMotion = subscribeMotion((on) => {
+    setGate('motion', on);
+    if (!on) onStill();
   });
+  const onVisibility = () => setGate('visible', !document.hidden);
+  const onSysfailStart = () => setGate('calm', false);
+  const onSysfailEnd = () => setGate('calm', true);
+  document.addEventListener('visibilitychange', onVisibility);
+  window.addEventListener(SYSFAIL_START, onSysfailStart);
+  window.addEventListener(SYSFAIL_END, onSysfailEnd);
+  return () => {
+    unsubscribeMotion();
+    document.removeEventListener('visibilitychange', onVisibility);
+    window.removeEventListener(SYSFAIL_START, onSysfailStart);
+    window.removeEventListener(SYSFAIL_END, onSysfailEnd);
+  };
+}
+
+function driveRain(
+  canvas: HTMLCanvasElement,
+  renderer: RainRenderer,
+  watchRef: RainCfg['watchRef'],
+) {
+  const sizer = createSizer(canvas, renderer);
+  window.addEventListener('resize', sizer.onWindowResize, { passive: true });
+
+  const gates = createRunGates<RunGate>(
+    { ready: false, motion: readMotion(), visible: !document.hidden, calm: true, inView: true },
+    (open) => renderer.run(open),
+  );
+  function setGate(gate: RunGate, open: boolean) {
+    if (gate === 'ready' && open) sizer.size();
+    gates.set(gate, open);
+  }
+  const tokens = createTokenWait(() => setGate('ready', true));
+  const stopListening = listenForRunSignals(setGate, () => {
+    if (sizer.isSized()) renderer.clear();
+  });
+  const cancelStart = watchRef
+    ? startWhenInView(watchRef.current, (inView) => setGate('inView', inView), tokens.start)
+    : startWhenIdle(tokens.start);
+
+  return () => {
+    cancelStart();
+    tokens.cancel();
+    sizer.cancel();
+    window.removeEventListener('resize', sizer.onWindowResize);
+    stopListening();
+  };
+}
+
+function useRainTunables(
+  { fontSize, speed, headColor, bodyColor, tailFade }: RainTunables,
+  rendererRef: React.RefObject<RainRenderer | undefined>,
+) {
+  const tunablesRef = useRef<RainTunables>({ fontSize, speed, headColor, bodyColor, tailFade });
   useLayoutEffect(() => {
     const next = { fontSize, speed, headColor, bodyColor, tailFade };
     const changed = TUNABLE_KEYS.some((key) => next[key] !== tunablesRef.current[key]);
     tunablesRef.current = next;
     if (changed) rendererRef.current?.tunables(next);
   });
+  return tunablesRef;
+}
+
+function useRainRenderer(tunables: RainTunables, watchRef: RainCfg['watchRef']) {
+  const canvasRef = useRef<HTMLCanvasElement | null>(null);
+  const rendererRef = useRef<RainRenderer | undefined>(undefined);
+  const [canvasGeneration, setCanvasGeneration] = useState(0);
+  const [mainThreadOnly, setMainThreadOnly] = useState(false);
+  const tunablesRef = useRainTunables(tunables, rendererRef);
 
   // biome-ignore lint/correctness/useExhaustiveDependencies: a new canvasGeneration is a new canvas element, and only a rerun of this effect starts the rain on it
   useEffect(() => {
@@ -228,125 +369,43 @@ export function MatrixRain({
       return;
     }
 
-    let cachedPalette: RainPalette | undefined;
-    const palette = (): RainPalette => {
-      cachedPalette ??= readRainPalette(getComputedStyle(document.documentElement));
-      return cachedPalette;
-    };
-    const setup: RendererSetup = {
+    const renderer = createRenderer(
       canvas,
-      dpr: Math.min(window.devicePixelRatio || 1, MAX_BACKING_DPR),
-      tunables: tunablesRef,
-      palette,
-    };
-    const renderer =
-      (!mainThreadOnly && supportsRainWorker(canvas)
-        ? workerRenderer(setup, () => setMainThreadOnly(true))
-        : undefined) ?? mainThreadRenderer(setup);
+      tunablesRef,
+      mainThreadOnly ? undefined : () => setMainThreadOnly(true),
+    );
     if (!renderer) return;
     rendererRef.current = renderer;
-    const canvasEl = canvas;
-
-    function resize() {
-      const r = canvasEl.getBoundingClientRect();
-      renderer?.resize(r.width, r.height);
-    }
-
-    let sized = false;
-    function size() {
-      if (sized) return;
-      sized = true;
-      resize();
-    }
-
-    let resizeTimer: ReturnType<typeof setTimeout> | undefined;
-    function debouncedResize() {
-      if (!sized) return;
-      clearTimeout(resizeTimer);
-      resizeTimer = setTimeout(resize, RESIZE_DEBOUNCE_MS);
-    }
-    window.addEventListener('resize', debouncedResize, { passive: true });
-
-    const gates = createRunGates<RunGate>(
-      {
-        ready: false,
-        motion: readMotion(),
-        visible: !document.hidden,
-        calm: true,
-        inView: true,
-      },
-      (open) => renderer.run(open),
-    );
-    let tokenTimer: ReturnType<typeof setTimeout> | undefined;
-    function openWhenTokensResolve(attempt = 0) {
-      if (rainTokensResolved(getComputedStyle(document.documentElement))) {
-        setGate('ready', true);
-        return;
-      }
-      if (attempt >= TOKEN_RETRY_LIMIT) return;
-      tokenTimer = setTimeout(() => openWhenTokensResolve(attempt + 1), TOKEN_RETRY_MS);
-    }
-    function setGate(gate: RunGate, open: boolean) {
-      if (gate === 'ready' && open) size();
-      gates.set(gate, open);
-    }
-
-    const unsubscribeMotion = subscribeMotion((on) => {
-      setGate('motion', on);
-      if (!on && sized) renderer.clear();
-    });
-    const onVisibility = () => setGate('visible', !document.hidden);
-    const onSysfailStart = () => setGate('calm', false);
-    const onSysfailEnd = () => setGate('calm', true);
-    document.addEventListener('visibilitychange', onVisibility);
-    window.addEventListener(SYSFAIL_START, onSysfailStart);
-    window.addEventListener(SYSFAIL_END, onSysfailEnd);
-
-    let observer: IntersectionObserver | undefined;
-    let idleHandle: number | undefined;
-    let idleTimer: ReturnType<typeof setTimeout> | undefined;
-    const target = watchRef?.current;
-    if (watchRef) {
-      if (target && 'IntersectionObserver' in window) {
-        gates.set('inView', false);
-        observer = new IntersectionObserver(
-          (entries) => {
-            for (const entry of entries) setGate('inView', entry.isIntersecting);
-          },
-          { threshold: VIEW_THRESHOLD },
-        );
-        observer.observe(target);
-      }
-      openWhenTokensResolve();
-    } else {
-      const idleWindow = window as IdleWindow;
-      const open = () => openWhenTokensResolve();
-      if (typeof idleWindow.requestIdleCallback === 'function') {
-        idleHandle = idleWindow.requestIdleCallback(open, { timeout: IDLE_TIMEOUT_MS });
-      } else {
-        idleTimer = setTimeout(open, IDLE_FALLBACK_MS);
-      }
-    }
+    const stopDriving = driveRain(canvas, renderer, watchRef);
 
     return () => {
       renderer.dispose();
       rendererRef.current = undefined;
-      observer?.disconnect();
-      if (idleHandle !== undefined) (window as IdleWindow).cancelIdleCallback?.(idleHandle);
-      clearTimeout(idleTimer);
-      clearTimeout(tokenTimer);
-      clearTimeout(resizeTimer);
-      unsubscribeMotion();
-      window.removeEventListener('resize', debouncedResize);
-      document.removeEventListener('visibilitychange', onVisibility);
-      window.removeEventListener(SYSFAIL_START, onSysfailStart);
-      window.removeEventListener(SYSFAIL_END, onSysfailEnd);
+      stopDriving();
     };
   }, [watchRef, mainThreadOnly, canvasGeneration]);
 
+  return { canvasRef, canvasKey: `${canvasGeneration}-${mainThreadOnly}` };
+}
+
+export function MatrixRain({
+  fontSize = RAIN_DESKTOP_PROFILE.fontSize,
+  speed = RAIN_DESKTOP_PROFILE.speed,
+  headColor,
+  bodyColor,
+  tailFade,
+  className,
+  style,
+  watchRef,
+}: RainCfg) {
+  const { canvasRef, canvasKey } = useRainRenderer(
+    { fontSize, speed, headColor, bodyColor, tailFade },
+    watchRef,
+  );
+
   return (
     <canvas
-      key={`${canvasGeneration}-${mainThreadOnly}`}
+      key={canvasKey}
       ref={canvasRef}
       aria-hidden
       className={className}

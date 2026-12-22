@@ -69,106 +69,124 @@ export type Navigation = {
   siteLinks: readonly SiteLink[];
 };
 
-const navigationFor = (locale: SiteLocale): Navigation => {
+const navigationCopyFor = (locale: SiteLocale): NavigationCopy => {
+  const pt = locale === SITE_LOCALE.pt;
+  return {
+    drawerLabel: pt ? 'Menu de seções' : 'Section menu',
+    navLabel: pt ? 'Seções da página' : 'Page sections',
+    title: '~/index',
+    openMenu: pt ? 'Abrir menu' : 'Open menu',
+    closeDrawer: pt ? '[ X ] FECHAR' : '[ X ] CLOSE',
+    dockLabel: pt ? 'principal' : 'primary',
+    motionOn: 'ON',
+    motionOff: 'OFF',
+    langSwitchLabel: pt ? 'Idioma' : 'Language',
+    skipLabel: pt ? 'Pular para o conteúdo' : 'Skip to main content',
+    siteNavLabel: pt ? 'Navegação do site' : 'Site navigation',
+    backToTopLabel: pt ? 'Voltar ao topo' : 'Back to top',
+  };
+};
+
+const navGroupsFor = (locale: SiteLocale): Navigation['groups'] => {
+  const pt = locale === SITE_LOCALE.pt;
+  return [
+    {
+      id: 'whoami',
+      title: pt ? 'QUEM SOU' : 'WHOAMI',
+      dock: 'home',
+      sectionIds: [SECTION_ID.home, SECTION_ID.about],
+    },
+    {
+      id: 'work',
+      title: pt ? 'PROJETOS' : 'WORK',
+      dock: 'work',
+      sectionIds: [SECTION_ID.projects, SECTION_ID.career],
+    },
+    {
+      id: 'live',
+      title: pt ? 'MEDIÇÕES' : 'MEASURED',
+      dock: 'shell',
+      sectionIds: [SECTION_ID.shell, SECTION_ID.measured],
+    },
+    {
+      id: 'off-hours',
+      title: pt ? 'HOBBIES' : 'OFF_HOURS',
+      dock: 'menu',
+      sectionIds: [SECTION_ID.opinions, SECTION_ID.guitar],
+    },
+    {
+      id: 'contact',
+      title: pt ? 'CONTATO' : 'CONTACT',
+      dock: 'menu',
+      sectionIds: [SECTION_ID.contact],
+    },
+  ];
+};
+
+const dockControlsFor = (locale: SiteLocale): Navigation['dock'] => {
   const pt = locale === SITE_LOCALE.pt;
   const homeLabel = localizedSectionLabel(locale, SECTION_ID.home).toUpperCase();
-  return {
-    copy: {
-      drawerLabel: pt ? 'Menu de seções' : 'Section menu',
-      navLabel: pt ? 'Seções da página' : 'Page sections',
-      title: '~/index',
-      openMenu: pt ? 'Abrir menu' : 'Open menu',
-      closeDrawer: pt ? '[ X ] FECHAR' : '[ X ] CLOSE',
-      dockLabel: pt ? 'principal' : 'primary',
-      motionOn: 'ON',
-      motionOff: 'OFF',
-      langSwitchLabel: pt ? 'Idioma' : 'Language',
-      skipLabel: pt ? 'Pular para o conteúdo' : 'Skip to main content',
-      siteNavLabel: pt ? 'Navegação do site' : 'Site navigation',
-      backToTopLabel: pt ? 'Voltar ao topo' : 'Back to top',
+  return [
+    { key: 'home', label: homeLabel, sectionId: SECTION_ID.home },
+    { key: 'work', label: NAV_VOCABULARY[locale].work, sectionId: SECTION_ID.projects },
+    {
+      key: 'shell',
+      label: 'SHELL',
+      sectionId: SECTION_ID.shell,
+      ...(pt ? { lang: SITE_LOCALE.en } : {}),
     },
-    groups: [
-      {
-        id: 'whoami',
-        title: pt ? 'QUEM SOU' : 'WHOAMI',
-        dock: 'home',
-        sectionIds: [SECTION_ID.home, SECTION_ID.about],
-      },
-      {
-        id: 'work',
-        title: pt ? 'PROJETOS' : 'WORK',
-        dock: 'work',
-        sectionIds: [SECTION_ID.projects, SECTION_ID.career],
-      },
-      {
-        id: 'live',
-        title: pt ? 'MEDIÇÕES' : 'MEASURED',
-        dock: 'shell',
-        sectionIds: [SECTION_ID.shell, SECTION_ID.measured],
-      },
-      {
-        id: 'off-hours',
-        title: pt ? 'HOBBIES' : 'OFF_HOURS',
-        dock: 'menu',
-        sectionIds: [SECTION_ID.opinions, SECTION_ID.guitar],
-      },
-      {
-        id: 'contact',
-        title: pt ? 'CONTATO' : 'CONTACT',
-        dock: 'menu',
-        sectionIds: [SECTION_ID.contact],
-      },
-    ],
-    dock: [
-      { key: 'home', label: homeLabel, sectionId: SECTION_ID.home },
-      { key: 'work', label: NAV_VOCABULARY[locale].work, sectionId: SECTION_ID.projects },
-      {
-        key: 'shell',
-        label: 'SHELL',
-        sectionId: SECTION_ID.shell,
-        ...(pt ? { lang: SITE_LOCALE.en } : {}),
-      },
-      {
-        key: 'hire',
-        label: DOCK_HIRE_LABEL[locale],
-        href: LINKEDIN_URL,
-        accessibleName: HIRE_ACCESSIBLE_NAME[locale],
-      },
-      { key: 'menu', label: 'MENU' },
-    ],
-    siteLinks: [
-      {
-        label: CV_LINK_LABEL[locale],
-        index: 'CV',
-        href: localizedPath(locale, READING_PATHS.cv),
-        external: false,
-      },
-      {
-        label: NAV_VOCABULARY[locale].summary,
-        index: '30',
-        href: localizedPath(locale, READING_PATHS.summary),
-        external: false,
-      },
-      {
-        label: NAV_VOCABULARY[locale].links,
-        index: 'LK',
-        href: LINKS_PATH[locale],
-        external: false,
-      },
-      {
-        label: NAV_VOCABULARY[locale].designSystem,
-        index: 'DS',
-        href: '/design-system',
-        external: false,
-      },
-      {
-        label: NAV_VOCABULARY[locale].linkedin,
-        index: '↗',
-        href: LINKEDIN_URL,
-        external: true,
-        accessibleName: HIRE_ACCESSIBLE_NAME[locale],
-      },
-    ],
+    {
+      key: 'hire',
+      label: DOCK_HIRE_LABEL[locale],
+      href: LINKEDIN_URL,
+      accessibleName: HIRE_ACCESSIBLE_NAME[locale],
+    },
+    { key: 'menu', label: 'MENU' },
+  ];
+};
+
+const siteLinksFor = (locale: SiteLocale): Navigation['siteLinks'] => {
+  return [
+    {
+      label: CV_LINK_LABEL[locale],
+      index: 'CV',
+      href: localizedPath(locale, READING_PATHS.cv),
+      external: false,
+    },
+    {
+      label: NAV_VOCABULARY[locale].summary,
+      index: '30',
+      href: localizedPath(locale, READING_PATHS.summary),
+      external: false,
+    },
+    {
+      label: NAV_VOCABULARY[locale].links,
+      index: 'LK',
+      href: LINKS_PATH[locale],
+      external: false,
+    },
+    {
+      label: NAV_VOCABULARY[locale].designSystem,
+      index: 'DS',
+      href: '/design-system',
+      external: false,
+    },
+    {
+      label: NAV_VOCABULARY[locale].linkedin,
+      index: '↗',
+      href: LINKEDIN_URL,
+      external: true,
+      accessibleName: HIRE_ACCESSIBLE_NAME[locale],
+    },
+  ];
+};
+
+const navigationFor = (locale: SiteLocale): Navigation => {
+  return {
+    copy: navigationCopyFor(locale),
+    groups: navGroupsFor(locale),
+    dock: dockControlsFor(locale),
+    siteLinks: siteLinksFor(locale),
   };
 };
 

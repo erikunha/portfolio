@@ -57,6 +57,11 @@ export type { WorldMap } from './world-map.schema';
 export { WorldMapSchema } from './world-map.schema';
 export { SECTION_ICONS };
 
+const HERO_STAT_COUNT = 4;
+const ASK_METRIC_COUNT = 4;
+const PSI_METRIC_COUNT = 4;
+const GUITAR_INFLUENCE_COUNT = 5;
+const GUITAR_STAT_COUNT = 4;
 const FIRST_SECTION_ORDER = 1;
 export const SectionSchema = z.object({
   id: SectionTextSchema,
@@ -116,7 +121,7 @@ export const HeroContentSchema = z.object({
       }),
     )
     .min(1),
-  stats: z.array(StatSchema).length(4),
+  stats: z.array(StatSchema).length(HERO_STAT_COUNT),
 });
 
 export const AboutContentSchema = z.object({
@@ -238,7 +243,7 @@ export const MeasuredSchema = z.object({
           description: z.string(),
         }),
       )
-      .length(4),
+      .length(ASK_METRIC_COUNT),
   }),
   psi: z.object({
     title: z.string().min(1),
@@ -261,7 +266,7 @@ export const MeasuredSchema = z.object({
           label: z.string().min(1),
         }),
       )
-      .length(4),
+      .length(PSI_METRIC_COUNT),
   }),
 });
 
@@ -315,8 +320,8 @@ export const StatCellSchema = z.object({
 export const GuitarRigSchema = z.object({
   eqSpectrum: EqSpectrumSchema,
   signalChain: z.tuple([_dotsNode('INPUT'), _dotsNode('AMP'), _dotsNode('OUT')]),
-  influences: z.array(InfluenceSchema).length(5),
-  stats: z.array(StatCellSchema).length(4),
+  influences: z.array(InfluenceSchema).length(GUITAR_INFLUENCE_COUNT),
+  stats: z.array(StatCellSchema).length(GUITAR_STAT_COUNT),
   liveCam: z.object({
     photo: z.string().min(1),
     caption: z.string().min(1),

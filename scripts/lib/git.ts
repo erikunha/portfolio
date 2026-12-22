@@ -1,8 +1,10 @@
 import { isUtf8 } from 'node:buffer';
 import { spawnSync } from 'node:child_process';
 
-const BYTES_PER_MIB = 1024 * 1024;
-export const GIT_MAX_BUFFER_BYTES = 256 * BYTES_PER_MIB;
+const BYTES_PER_KIB = 1024;
+const BYTES_PER_MIB = BYTES_PER_KIB * BYTES_PER_KIB;
+const GIT_MAX_BUFFER_MIB = 256;
+export const GIT_MAX_BUFFER_BYTES = GIT_MAX_BUFFER_MIB * BYTES_PER_MIB;
 const GIT_OK = 0;
 const LINE_BREAK = '\n';
 

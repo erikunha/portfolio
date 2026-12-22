@@ -1,4 +1,7 @@
-export const CRT_BASE_TICK_MS = 1000 / 22;
+import { MS_PER_SECOND } from '@/lib/time/time';
+
+const CRT_FRAMES_PER_SECOND = 22;
+export const CRT_BASE_TICK_MS = MS_PER_SECOND / CRT_FRAMES_PER_SECOND;
 export const CRT_EFFECT_SELECTOR = '.crt-noise, .crt-flicker, .crt-scan-beam';
 
 export function createEffectStepper() {

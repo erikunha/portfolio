@@ -16,14 +16,14 @@ export const VITAL_RATING = {
 
 export type VitalRating = (typeof VITAL_RATING)[keyof typeof VITAL_RATING];
 
-const VITAL_THRESHOLDS: Record<VitalName, readonly [good: number, poor: number]> = {
-  LCP: [2500, 4000],
-  INP: [200, 500],
-  CLS: [0.1, 0.25],
+const VITAL_THRESHOLDS: Record<VitalName, { good: number; poor: number }> = {
+  LCP: { good: 2500, poor: 4000 },
+  INP: { good: 200, poor: 500 },
+  CLS: { good: 0.1, poor: 0.25 },
 };
 
 export function rateVital(name: VitalName, value: number): VitalRating {
-  const [good, poor] = VITAL_THRESHOLDS[name];
+  const { good, poor } = VITAL_THRESHOLDS[name];
   if (value <= good) return VITAL_RATING.good;
   return value <= poor ? VITAL_RATING.needsImprovement : VITAL_RATING.poor;
 }

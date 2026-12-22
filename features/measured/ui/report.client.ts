@@ -7,13 +7,15 @@ const IDLE_TIMEOUT_MS = 4000;
 const IDLE_FALLBACK_MS = 2000;
 const PAYLOAD_TYPE = 'application/json';
 
+type IdleTask = () => void | Promise<void>;
+
 type IdleWindow = Window & {
-  requestIdleCallback?: (cb: () => void, opts?: { timeout: number }) => number;
+  requestIdleCallback?: (cb: IdleTask, opts?: { timeout: number }) => number;
 };
 
 let started = false;
 
-function whenIdle(task: () => void): void {
+function whenIdle(task: IdleTask): void {
   const win = window as IdleWindow;
   if (win.requestIdleCallback) win.requestIdleCallback(task, { timeout: IDLE_TIMEOUT_MS });
   else setTimeout(task, IDLE_FALLBACK_MS);
@@ -42,10 +44,9 @@ export function startVitalsReporting(): void {
   if (!('PerformanceObserver' in window)) return;
   started = true;
   afterLoad(() =>
-    whenIdle(() => {
-      void import('@/features/measured/ui/collect.client').then(({ collectVitals }) =>
-        collectVitals(),
-      );
+    whenIdle(async () => {
+      const { collectVitals } = await import('@/features/measured/ui/collect.client');
+      collectVitals();
     }),
   );
 }

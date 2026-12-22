@@ -50,7 +50,9 @@ export function ContactCopyButton({
         type="button"
         className={className}
         data-variant="quiet"
-        onClick={() => void copy(value)}
+        onClick={async () => {
+          await copy(value);
+        }}
       >
         {current.label}
       </button>

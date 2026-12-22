@@ -89,10 +89,16 @@ export function parseFeed(xml: string, limit = Number.POSITIVE_INFINITY): FeedVi
 
 const SHORTS_PATH = '/shorts/';
 const SHORT_MAX_SECONDS = 180;
+const CLOCK_MIN_FIELDS = 2;
+const CLOCK_MAX_FIELDS = 3;
 
 export function durationSeconds(formatted: string): number | null {
   const parts = formatted.split(':').map(Number);
-  if (parts.length < 2 || parts.length > 3 || parts.some((part) => !Number.isFinite(part))) {
+  if (
+    parts.length < CLOCK_MIN_FIELDS ||
+    parts.length > CLOCK_MAX_FIELDS ||
+    parts.some((part) => !Number.isFinite(part))
+  ) {
     return null;
   }
   return parts.reduce((total, part) => total * SECONDS_PER_MINUTE + part, 0);

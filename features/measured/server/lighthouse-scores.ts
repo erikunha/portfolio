@@ -45,6 +45,17 @@ export type RefreshedScores = LighthouseScores & { metrics?: PsiMetricBreakdown 
 
 type FetchedScores = { scores: LighthouseScores; metrics: PsiMetricBreakdown };
 
+type PsiCategory = { score?: number };
+
+type PsiCategories = {
+  performance?: PsiCategory;
+  accessibility?: PsiCategory;
+  'best-practices'?: PsiCategory;
+  seo?: PsiCategory;
+};
+
+type PsiPayload = { lighthouseResult?: { categories?: PsiCategories; audits?: unknown } };
+
 const SCORES_UNAVAILABLE = '-';
 
 export const LIGHTHOUSE_FALLBACK: LighthouseScores = {
@@ -65,6 +76,11 @@ const AUDIT_CLS = 'cumulative-layout-shift';
 const AUDIT_SPEED_INDEX = 'speed-index';
 const AUDIT_LCP_BREAKDOWN = 'lcp-breakdown-insight';
 const DETAILS_NODE_TYPE = 'node';
+const SCORE_SCALE = 100;
+const DEFAULT_CATEGORY_SCORE = 1;
+const DEFAULT_BEST_PRACTICES_SCORE = 0.98;
+const PSI_ERROR_BODY_MAX_CHARS = 500;
+const PSI_RETRY_JITTER_MS = 500;
 export const LIGHTHOUSE_TTL_S = 90_000;
 const LAST_GOOD_MAX_AGE_DAYS = 7;
 const LAST_GOOD_MAX_AGE_S = LAST_GOOD_MAX_AGE_DAYS * HOURS_PER_DAY * SECONDS_PER_HOUR;
@@ -150,11 +166,11 @@ async function writeMetrics(strategy: Strategy, metrics: PsiMetricBreakdown): Pr
   }
 }
 
-async function fetchScoresOnce(
+async function requestPsi(
   strategy: Strategy,
   timeoutMs: number,
   forceRefresh: boolean,
-): Promise<FetchedScores> {
+): Promise<PsiPayload> {
   const apiKey = env.PSI_API_KEY;
   if (!apiKey) throw new Error('PSI_API_KEY is not set');
 
@@ -174,7 +190,7 @@ async function fetchScoresOnce(
   if (!res.ok) {
     const body = await res
       .text()
-      .then((text) => text.slice(0, 500))
+      .then((text) => text.slice(0, PSI_ERROR_BODY_MAX_CHARS))
       .catch(() => '(unreadable)');
     throw new PsiHttpError(
       res.status,
@@ -182,50 +198,63 @@ async function fetchScoresOnce(
     );
   }
 
-  const data = (await res.json()) as {
-    lighthouseResult?: {
-      categories?: {
-        performance?: { score?: number };
-        accessibility?: { score?: number };
-        'best-practices'?: { score?: number };
-        seo?: { score?: number };
-      };
-      audits?: unknown;
-    };
-  };
-  const cats = data.lighthouseResult?.categories ?? {};
-  const fetchedAt = new Date().toISOString();
-  const metrics = parseMetrics(data.lighthouseResult?.audits, fetchedAt);
-  const scores: LighthouseScores = {
-    performance: Math.round((cats.performance?.score ?? 1) * 100),
-    accessibility: Math.round((cats.accessibility?.score ?? 1) * 100),
-    bestPractices: Math.round((cats['best-practices']?.score ?? 0.98) * 100),
-    seo: Math.round((cats.seo?.score ?? 1) * 100),
+  return (await res.json()) as PsiPayload;
+}
+
+const toPercent = (category: PsiCategory | undefined, fallback = DEFAULT_CATEGORY_SCORE): number =>
+  Math.round((category?.score ?? fallback) * SCORE_SCALE);
+
+function toScores(cats: PsiCategories, fetchedAt: string): LighthouseScores {
+  return {
+    performance: toPercent(cats.performance),
+    accessibility: toPercent(cats.accessibility),
+    bestPractices: toPercent(cats['best-practices'], DEFAULT_BEST_PRACTICES_SCORE),
+    seo: toPercent(cats.seo),
     fetchedAt,
   };
+}
 
-  if (forceRefresh) {
-    await getRedis()
-      .set(lighthouseScoresKey(strategy), scores, { ex: LIGHTHOUSE_TTL_S })
-      .catch((err) => {
-        log.error('Redis cache set failed during refresh', { err, strategy });
-        throw err;
-      });
-    await writeLastGood(strategy, scores);
-    await writeMetrics(strategy, metrics);
-  } else {
-    afterResponse(async () => {
-      await Promise.all([
-        getRedis()
-          .set(lighthouseScoresKey(strategy), scores, { ex: LIGHTHOUSE_TTL_S })
-          .catch((err) => log.error('Redis cache set failed', { err })),
-        writeLastGood(strategy, scores),
-        writeMetrics(strategy, metrics),
-      ]);
+async function persistRefreshed(
+  strategy: Strategy,
+  { scores, metrics }: FetchedScores,
+): Promise<void> {
+  await getRedis()
+    .set(lighthouseScoresKey(strategy), scores, { ex: LIGHTHOUSE_TTL_S })
+    .catch((err) => {
+      log.error('Redis cache set failed during refresh', { err, strategy });
+      throw err;
     });
-  }
+  await writeLastGood(strategy, scores);
+  await writeMetrics(strategy, metrics);
+}
 
-  return { scores, metrics };
+function persistAfterResponse(strategy: Strategy, { scores, metrics }: FetchedScores): void {
+  afterResponse(async () => {
+    await Promise.all([
+      getRedis()
+        .set(lighthouseScoresKey(strategy), scores, { ex: LIGHTHOUSE_TTL_S })
+        .catch((err) => log.error('Redis cache set failed', { err })),
+      writeLastGood(strategy, scores),
+      writeMetrics(strategy, metrics),
+    ]);
+  });
+}
+
+async function fetchScoresOnce(
+  strategy: Strategy,
+  timeoutMs: number,
+  forceRefresh: boolean,
+): Promise<FetchedScores> {
+  const data = await requestPsi(strategy, timeoutMs, forceRefresh);
+  const fetchedAt = new Date().toISOString();
+  const metrics = parseMetrics(data.lighthouseResult?.audits, fetchedAt);
+  const scores = toScores(data.lighthouseResult?.categories ?? {}, fetchedAt);
+  const fetched = { scores, metrics };
+
+  if (forceRefresh) await persistRefreshed(strategy, fetched);
+  else persistAfterResponse(strategy, fetched);
+
+  return fetched;
 }
 
 async function fetchAndCache(strategy: Strategy, forceRefresh = false): Promise<FetchedScores> {
@@ -247,7 +276,7 @@ async function fetchAndCache(strategy: Strategy, forceRefresh = false): Promise<
       ) {
         throw err;
       }
-      await sleep(PSI_RETRY_BACKOFF_MS + Math.floor(Math.random() * 500));
+      await sleep(PSI_RETRY_BACKOFF_MS + Math.floor(Math.random() * PSI_RETRY_JITTER_MS));
     }
   }
 }
@@ -275,10 +304,9 @@ export async function getScores(strategy: Strategy = 'desktop'): Promise<Lightho
     lastGood ??= readLastGood(strategy, timeoutMs);
     return lastGood;
   };
-  const hedge = setTimeout(
-    () => void loadLastGood(SSR_REDIS_TIMEOUT_MS - LAST_GOOD_HEDGE_MS),
-    LAST_GOOD_HEDGE_MS,
-  );
+  const hedge = setTimeout(async () => {
+    await loadLastGood(SSR_REDIS_TIMEOUT_MS - LAST_GOOD_HEDGE_MS);
+  }, LAST_GOOD_HEDGE_MS);
   const cached = await withTimeout(() =>
     getRedis().get<LighthouseScores>(lighthouseScoresKey(strategy)),
   )

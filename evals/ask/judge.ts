@@ -47,21 +47,21 @@ function newFenceToken(answer: string): string {
   return token;
 }
 
+function closingQuote(text: string, openingQuote: number): number {
+  for (let i = openingQuote + 1; i < text.length; i++) {
+    if (text[i] === '\\') i++;
+    else if (text[i] === '"') return i;
+  }
+  return text.length;
+}
+
 function balancedObjectEnd(text: string, start: number): number {
   let depth = 0;
-  let inString = false;
   for (let i = start; i < text.length; i++) {
     const ch = text[i];
-    if (inString) {
-      if (ch === '\\') i++;
-      else if (ch === '"') inString = false;
-    } else if (ch === '"') {
-      inString = true;
-    } else if (ch === '{') {
-      depth++;
-    } else if (ch === '}' && --depth === 0) {
-      return i;
-    }
+    if (ch === '"') i = closingQuote(text, i);
+    else if (ch === '{') depth++;
+    else if (ch === '}' && --depth === 0) return i;
   }
   return -1;
 }
@@ -104,6 +104,7 @@ export function judgeInstructions(factSheet: string | undefined) {
 }
 
 const JUDGE_BACKOFF_MS = 1000;
+const JUDGE_MAX_OUTPUT_TOKENS = 200;
 
 function sleepFor(ms: number): Promise<void> {
   return new Promise((resolve) => setTimeout(resolve, ms));
@@ -111,10 +112,39 @@ function sleepFor(ms: number): Promise<void> {
 
 export type JudgeItem = { id: string; question: string; kind: string; expect: string };
 
+type JudgeOptions = { model: string; factSheet?: string; sleep?: (ms: number) => Promise<void> };
+
+async function requestVerdict(
+  itemId: string,
+  prompt: string,
+  opts: JudgeOptions,
+): Promise<JudgeVerdict> {
+  const { text, usage } = await generateText({
+    model: opts.model,
+    instructions: judgeInstructions(opts.factSheet),
+    prompt,
+    maxOutputTokens: JUDGE_MAX_OUTPUT_TOKENS,
+    temperature: 0,
+  });
+  if (!usage) {
+    console.warn(`  warn: judge returned no usage for item "${itemId}"; cost underestimated`);
+  }
+  const counts = countAskTokens(usage);
+  const tokens = {
+    inputTokens: counts.billedInputTokens,
+    outputTokens: counts.outputTokens,
+    cacheReadTokens: counts.cacheReadTokens,
+    cacheWriteTokens: counts.cacheWriteTokens,
+  };
+  const verdict = parseVerdictObject(text);
+  if (!verdict) return { pass: false, reason: JUDGE_NO_JSON_REASON, ...tokens };
+  return { ...verdict, ...tokens };
+}
+
 export async function judge(
   item: JudgeItem,
   answer: string,
-  opts: { model: string; factSheet?: string; sleep?: (ms: number) => Promise<void> },
+  opts: JudgeOptions,
 ): Promise<JudgeVerdict> {
   const sleep = opts.sleep ?? sleepFor;
   const fence = newFenceToken(answer);
@@ -127,26 +157,7 @@ export async function judge(
 
   for (let attempt = 0; attempt <= MAX_JUDGE_RETRIES; attempt++) {
     try {
-      const { text, usage } = await generateText({
-        model: opts.model,
-        instructions: judgeInstructions(opts.factSheet),
-        prompt,
-        maxOutputTokens: 200,
-        temperature: 0,
-      });
-      if (!usage) {
-        console.warn(`  warn: judge returned no usage for item "${item.id}"; cost underestimated`);
-      }
-      const counts = countAskTokens(usage);
-      const tokens = {
-        inputTokens: counts.billedInputTokens,
-        outputTokens: counts.outputTokens,
-        cacheReadTokens: counts.cacheReadTokens,
-        cacheWriteTokens: counts.cacheWriteTokens,
-      };
-      const verdict = parseVerdictObject(text);
-      if (!verdict) return { pass: false, reason: JUDGE_NO_JSON_REASON, ...tokens };
-      return { ...verdict, ...tokens };
+      return await requestVerdict(item.id, prompt, opts);
     } catch (err) {
       if (attempt < MAX_JUDGE_RETRIES) {
         await sleep(JUDGE_BACKOFF_MS * 2 ** attempt);

@@ -7,10 +7,12 @@ import { getHealthzLimit } from '@/lib/rate-limit/rate-limit';
 import { getRedis } from '@/lib/redis/redis';
 import { clientRateLimitKey } from '@/lib/server/rate-limit-key';
 import { err } from '@/lib/server/route';
+import { MS_PER_HOUR } from '@/lib/time/time';
 
 const RETRY_AFTER_SECONDS = '60';
 const PSI_LAST_RUN_KEY = 'meta:psi-last-run';
-const PSI_STALE_MS = 25 * 60 * 60 * 1000;
+const PSI_STALE_HOURS = 25;
+const PSI_STALE_MS = PSI_STALE_HOURS * MS_PER_HOUR;
 const PSI_CACHE_TTL_MS = 5_000;
 const PSI_STRATEGIES: readonly Strategy[] = ['desktop', 'mobile'];
 const PSI_SCORE_FIELDS = ['performance', 'accessibility', 'bestPractices', 'seo'] as const;

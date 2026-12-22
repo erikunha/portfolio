@@ -1,4 +1,4 @@
-import { render, screen, waitFor } from '@testing-library/react';
+import { cleanup, render, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { RouteErrorPage } from '@/app/_composition/RouteErrorPage.client';
 import { serverErrorContent } from '@/content/server-error-detail';
@@ -23,14 +23,19 @@ describe('error pages recover through retry', () => {
   it('global error page calls retry and never reset, before and after its body loads', async () => {
     const user = setupUser();
     const handlers = props();
-    render(<GlobalErrorPage {...handlers} />, { container: document });
-    const fallbackRetry = screen.getByRole('button', { name: retryLabel });
+    const frame = document.body.appendChild(document.createElement('iframe'));
+    const page = frame.contentDocument as Document;
+    render(<GlobalErrorPage {...handlers} />, { container: page });
+    const view = within(page.documentElement);
+    const fallbackRetry = view.getByRole('button', { name: retryLabel });
     fallbackRetry.click();
     expect(handlers.retry, 'the static fallback').toHaveBeenCalledTimes(1);
     await waitFor(() => expect(fallbackRetry.isConnected).toBe(false));
-    await user.click(screen.getByRole('button', { name: retryLabel }));
+    await user.click(view.getByRole('button', { name: retryLabel }));
     expect(handlers.retry, 'the loaded body').toHaveBeenCalledTimes(2);
     expect(handlers.reset).not.toHaveBeenCalled();
+    cleanup();
+    frame.remove();
   });
 
   it('route error page calls retry and never reset', async () => {

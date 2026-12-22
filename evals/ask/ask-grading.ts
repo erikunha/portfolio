@@ -42,8 +42,10 @@ export function gradeVerdict(verdict: Pick<JudgeVerdict, 'pass' | 'reason'>): {
   return { pass: !errored && verdict.pass, reason: verdict.reason, errored };
 }
 
+const RATE_DECIMALS = 4;
+
 function rateOf(passed: number, total: number): Rate {
-  return { passed, total, rate: total > 0 ? Number((passed / total).toFixed(4)) : 0 };
+  return { passed, total, rate: total > 0 ? Number((passed / total).toFixed(RATE_DECIMALS)) : 0 };
 }
 
 export function summarizeGrades(graded: readonly GradedItem[]): GradeSummary {

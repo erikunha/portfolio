@@ -34,7 +34,7 @@ export function createAskRequest({
     abort: () => {
       if (controller.signal.aborted) return;
       controller.abort();
-      void reader?.cancel().catch(() => undefined);
+      reader?.cancel().catch(() => undefined);
     },
     get aborted() {
       return controller.signal.aborted;

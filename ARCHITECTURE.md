@@ -236,6 +236,7 @@ features/chrome/ui/                     # app chrome: AppShell slots, SectionNav
 components/Module/                     # terminal module wrapper shared by every section
 features/motion/                       # MatrixRain, CRTOverlay, GlobalMotion, TypeReveal and the motion model
 components/ErrorBoundary/              # client error boundary
+features/errors/server/                # daily error digest: Redis reads and seen markers, mail text, delivery
 features/errors/ui/ErrorPages/         # 404 and 500 bodies, content only (the frame is composed in app/_composition)
 design-system/index.ts                  # public barrel of the primitives
 design-system/components/               # primitives, each with its own CSS
@@ -520,7 +521,7 @@ Vercel Speed Insights collects real-user Core Web Vitals when `VERCEL=1`. No ale
   The limiter is 10 per IP per minute with a daily cap per IP (50) and a shared daily cap (500).
   Reports from foreign scripts or crawlers carry an `origin` tag (set by the server, never the client).
   The IP is discarded after rate limiting: `err:*` records are personal-data-free and outside the erasure scope.
-- `app/api/error-digest/route.ts` (cron GET, `requireCron`) mails one digest of fingerprints that are new (no `errseen:{fingerprint}` marker) or over 20 reports in the previous UTC day, at most 25 listed, with URLs in messages replaced by `<url>`.
+- `app/api/error-digest/route.ts` (cron GET, `requireCron`) runs `features/errors/server/digest-service.ts`, which mails one digest of fingerprints that are new (no `errseen:{fingerprint}` marker) or over 20 reports in the previous UTC day, at most 25 listed, with URLs in messages replaced by `<url>`.
   Origin-tagged fingerprints are counted in one line, not listed.
   A failed index read answers 503, a failed mail 502.
 

@@ -81,7 +81,7 @@
 | rate limits                | `lib/rate-limit/rate-limit.ts` (the Redis client is `lib/redis/redis.ts`)  |
 | spend budget, dedup lock   | `features/ask/server/budget.ts`, `features/ask/server/dedup.ts`                   |
 | the AI system prompt       | `features/ask/server/system-prompt.ts` (facts in `content/ask-facts.ts`) |
-| the ask request pipeline   | `features/ask/server/preflight.ts` then `features/ask/server/stream.ts`           |
+| the ask request pipeline   | `features/ask/server/preflight.ts`, then `stream.ts` over `stream-answer.ts` (SDK), `stream-encoding.ts` (wire bytes) and `stream-settlement.ts` (budget, storage, metrics) |
 | the AI evals               | `evals/ask/` |
 | MCP tools                  | `lib/agent/mcp-tools.ts` (route in `app/api/mcp/route.ts`) |
 | the section order and ids  | `content/section-registry.ts`                             |

@@ -149,7 +149,7 @@ export function useAskStream({
       try {
         const response = await request.send();
         if (settled || request.aborted) {
-          void response.body?.cancel().catch(() => undefined);
+          response.body?.cancel().catch(() => undefined);
           return;
         }
         requestId = response.headers.get(ui.requestIdHeader);

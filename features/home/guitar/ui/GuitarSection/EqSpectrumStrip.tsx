@@ -2,6 +2,7 @@ import type { CSSProperties } from 'react';
 import type { EqSpectrum } from '@/content/schemas';
 import { buildEqSpectrum, EQ_VIEWBOX_HEIGHT, EQ_VIEWBOX_WIDTH } from '@/lib/format/eq-spectrum';
 
+const BEAT_SECONDS_DECIMALS = 3;
 const VIEW_BOX = `0 0 ${EQ_VIEWBOX_WIDTH} ${EQ_VIEWBOX_HEIGHT}`;
 
 function barStyle(heightPct: number, delaySeconds: number, cycleBeats: number): CSSProperties {
@@ -20,7 +21,10 @@ export function EqSpectrumStrip({ spectrum }: { spectrum: EqSpectrum }) {
       className="eq-strip"
       data-testid="eq-spectrum"
       style={
-        { '--eq-beat': `${beatSeconds.toFixed(3)}s`, '--eq-inset': `${insetPct}%` } as CSSProperties
+        {
+          '--eq-beat': `${beatSeconds.toFixed(BEAT_SECONDS_DECIMALS)}s`,
+          '--eq-inset': `${insetPct}%`,
+        } as CSSProperties
       }
     >
       <div className="eq-plot" role="img" aria-label={ariaLabel}>

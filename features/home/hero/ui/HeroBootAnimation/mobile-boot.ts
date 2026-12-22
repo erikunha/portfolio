@@ -2,9 +2,13 @@ import { type BootTiming, typeThenLoop } from '@/features/home/hero/model/boot-t
 import type { BootCtrl } from '@/features/home/hero/ui/HeroBootAnimation/boot-animation';
 import { createPauseControl } from '@/lib/motion/typewriter';
 
+interface MobileBootTargets {
+  cmdEl: HTMLSpanElement;
+  outEl: HTMLSpanElement;
+}
+
 export function runMobileBoot(
-  cmdEl: HTMLSpanElement,
-  outEl: HTMLSpanElement,
+  { cmdEl, outEl }: MobileBootTargets,
   command: string,
   dialog: readonly string[],
   timing: BootTiming,

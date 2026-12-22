@@ -86,75 +86,88 @@ const timingMobile: BootTiming = {
   interMs: 300,
 };
 
+function createDesktopScene(host: HTMLDivElement, copy: HeroClientContent) {
+  const ctrlRef: { current: BootCtrl | null } = { current: null };
+  let beat: SysfailBeat | null = null;
+  let unwatch: (() => void) | undefined;
+
+  function render() {
+    if (!readMotion()) {
+      for (const s of desktopBootLines(copy)) placeBootLine(host, buildLine(s, bootCls));
+      placeBootLine(host, buildStaticCmdLine(bootCls));
+      placeBootLine(host, buildLine([BLANK_BOOT_LINE], bootCls));
+      placeBootLine(host, buildStaticDialogLine(copy.bootStaticDialogLine, bootCls));
+      return;
+    }
+    beat = buildDesktopOnFirstLoop(host, ctrlRef, bootCls);
+    ctrlRef.current = runBoot(
+      host,
+      { specs: desktopBootLines(copy), dialog: copy.bootDialogDesktop },
+      bootCls,
+      {
+        ...timingDesktop,
+        onFirstLoop: beat,
+      },
+    );
+    unwatch = pauseWhileHidden(host, {
+      pause: (reason) => ctrlRef.current?.pauseDialog(reason),
+      resume: (reason) => ctrlRef.current?.resumeDialog(reason),
+    });
+  }
+
+  function clear() {
+    unwatch?.();
+    unwatch = undefined;
+    beat?.settle();
+    beat = null;
+    ctrlRef.current?.cancel();
+    ctrlRef.current = null;
+    host.replaceChildren(...buildBootSlots(copy, bootCls, BOOT_SLOT_CLASS));
+  }
+
+  return { render, clear };
+}
+
+function mountDesktopBoot(host: HTMLDivElement, copy: HeroClientContent) {
+  const scene = createDesktopScene(host, copy);
+  let started = false;
+  let activated = false;
+
+  function startAnimation() {
+    if (started || !activated) return;
+    started = true;
+    scene.render();
+  }
+
+  const cancelActivation = afterActivation(() => {
+    activated = true;
+    if (!isMobileViewport()) startAnimation();
+  });
+
+  const unwatchViewport = watchMobileViewport((isMobile) => {
+    if (!isMobile) startAnimation();
+  });
+  const unsubscribeMotion = subscribeMotion(() => {
+    if (!started) return;
+    scene.clear();
+    scene.render();
+  });
+
+  return () => {
+    cancelActivation();
+    unsubscribeMotion();
+    unwatchViewport();
+    scene.clear();
+  };
+}
+
 function DesktopBoot({ copy }: { copy: HeroClientContent }) {
   const bootRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     const el = bootRef.current;
     if (!el) return;
-    const host: HTMLDivElement = el;
-
-    const ctrlRef: { current: BootCtrl | null } = { current: null };
-    let beat: SysfailBeat | null = null;
-    let unwatch: (() => void) | undefined;
-    let started = false;
-    let activated = false;
-
-    function render() {
-      if (!readMotion()) {
-        for (const s of desktopBootLines(copy)) placeBootLine(host, buildLine(s, bootCls));
-        placeBootLine(host, buildStaticCmdLine(bootCls));
-        placeBootLine(host, buildLine([BLANK_BOOT_LINE], bootCls));
-        placeBootLine(host, buildStaticDialogLine(copy.bootStaticDialogLine, bootCls));
-        return;
-      }
-      beat = buildDesktopOnFirstLoop(host, ctrlRef, bootCls);
-      ctrlRef.current = runBoot(host, desktopBootLines(copy), copy.bootDialogDesktop, bootCls, {
-        ...timingDesktop,
-        onFirstLoop: beat,
-      });
-      unwatch = pauseWhileHidden(host, {
-        pause: (reason) => ctrlRef.current?.pauseDialog(reason),
-        resume: (reason) => ctrlRef.current?.resumeDialog(reason),
-      });
-    }
-
-    function clear() {
-      unwatch?.();
-      unwatch = undefined;
-      beat?.settle();
-      beat = null;
-      ctrlRef.current?.cancel();
-      ctrlRef.current = null;
-      host.replaceChildren(...buildBootSlots(copy, bootCls, BOOT_SLOT_CLASS));
-    }
-
-    function startAnimation() {
-      if (started || !activated) return;
-      started = true;
-      render();
-    }
-
-    const cancelActivation = afterActivation(() => {
-      activated = true;
-      if (!isMobileViewport()) startAnimation();
-    });
-
-    const unwatchViewport = watchMobileViewport((isMobile) => {
-      if (!isMobile) startAnimation();
-    });
-    const unsubscribeMotion = subscribeMotion(() => {
-      if (!started) return;
-      clear();
-      render();
-    });
-
-    return () => {
-      cancelActivation();
-      unsubscribeMotion();
-      unwatchViewport();
-      clear();
-    };
+    return mountDesktopBoot(el, copy);
   }, [copy]);
 
   return (
@@ -164,6 +177,69 @@ function DesktopBoot({ copy }: { copy: HeroClientContent }) {
       ))}
     </div>
   );
+}
+
+type MobileBootNodes = {
+  host: HTMLDivElement;
+  cmdEl: HTMLSpanElement;
+  outEl: HTMLSpanElement;
+};
+
+function mountMobileBoot({ host, cmdEl, outEl }: MobileBootNodes, copy: HeroClientContent) {
+  let ctrl: BootCtrl | null = null;
+  let unwatch: (() => void) | undefined;
+  let activated = false;
+
+  function start() {
+    if (!activated) return;
+    if (!readMotion()) {
+      cmdEl.textContent = copy.bootCommand;
+      outEl.textContent = copy.bootStaticDialogLine;
+      return;
+    }
+    ctrl = runMobileBoot({ cmdEl, outEl }, copy.bootCommand, copy.bootDialogMobile, timingMobile);
+    unwatch = pauseWhileHidden(host, {
+      pause: (reason) => ctrl?.pauseDialog(reason),
+      resume: (reason) => ctrl?.resumeDialog(reason),
+    });
+  }
+
+  function stop() {
+    unwatch?.();
+    unwatch = undefined;
+    ctrl?.cancel();
+    ctrl = null;
+  }
+
+  function restart() {
+    stop();
+    cmdEl.textContent = '';
+    outEl.textContent = '';
+    start();
+  }
+
+  const cancelActivation = afterActivation(() => {
+    activated = true;
+    if (isMobileViewport()) start();
+  });
+
+  const unwatchViewport = watchMobileViewport((isMobile) => {
+    if (!isMobile) {
+      stop();
+      return;
+    }
+    if (!ctrl) start();
+  });
+  const unsubscribeMotion = subscribeMotion(() => {
+    if (isMobileViewport()) restart();
+  });
+
+  return () => {
+    cancelActivation();
+    unsubscribeMotion();
+    stop();
+    unwatchViewport();
+  };
 }
 
 function MobileBoot({ copy }: { copy: HeroClientContent }) {
@@ -176,61 +252,7 @@ function MobileBoot({ copy }: { copy: HeroClientContent }) {
     const cmdEl = cmdRef.current;
     const outEl = outRef.current;
     if (!host || !cmdEl || !outEl) return;
-
-    let ctrl: BootCtrl | null = null;
-    let unwatch: (() => void) | undefined;
-    let activated = false;
-
-    function start() {
-      if (!cmdEl || !outEl || !activated) return;
-      if (!readMotion()) {
-        cmdEl.textContent = copy.bootCommand;
-        outEl.textContent = copy.bootStaticDialogLine;
-        return;
-      }
-      ctrl = runMobileBoot(cmdEl, outEl, copy.bootCommand, copy.bootDialogMobile, timingMobile);
-      unwatch = pauseWhileHidden(host as HTMLDivElement, {
-        pause: (reason) => ctrl?.pauseDialog(reason),
-        resume: (reason) => ctrl?.resumeDialog(reason),
-      });
-    }
-
-    function stop() {
-      unwatch?.();
-      unwatch = undefined;
-      ctrl?.cancel();
-      ctrl = null;
-    }
-
-    function restart() {
-      stop();
-      if (cmdEl) cmdEl.textContent = '';
-      if (outEl) outEl.textContent = '';
-      start();
-    }
-
-    const cancelActivation = afterActivation(() => {
-      activated = true;
-      if (isMobileViewport()) start();
-    });
-
-    const unwatchViewport = watchMobileViewport((isMobile) => {
-      if (!isMobile) {
-        stop();
-        return;
-      }
-      if (!ctrl) start();
-    });
-    const unsubscribeMotion = subscribeMotion(() => {
-      if (isMobileViewport()) restart();
-    });
-
-    return () => {
-      cancelActivation();
-      unsubscribeMotion();
-      stop();
-      unwatchViewport();
-    };
+    return mountMobileBoot({ host, cmdEl, outEl }, copy);
   }, [copy]);
 
   return (

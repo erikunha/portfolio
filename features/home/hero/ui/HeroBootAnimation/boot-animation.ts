@@ -143,17 +143,91 @@ export type BootCtrl = {
   resumeDialog: (reason?: string) => void;
 };
 
+function buildCursor(cls: BootClasses): HTMLElement {
+  const cursor = document.createElement('span');
+  cursor.className = cls.bootCursor;
+  cursor.dataset.testid = 'boot-cursor';
+  return cursor;
+}
+
+function placeCommandLine(container: HTMLElement, cls: BootClasses) {
+  const cmdEl = document.createElement('span');
+  cmdEl.className = cls.bootCmd;
+  const cursor = buildCursor(cls);
+  const line = buildLine([{ cls: 'bootPrompt', text: BOOT_PROMPT }, ' '], cls);
+  line.appendChild(cmdEl);
+  line.appendChild(cursor);
+  placeBootLine(container, line);
+  return { cmdEl, cursor };
+}
+
+function placeDialogLine(container: HTMLElement, cls: BootClasses): HTMLSpanElement {
+  const out = document.createElement('span');
+  out.className = cls.bootMatrixOut;
+  const cursor = buildCursor(cls);
+  const line = buildLine([{ cls: 'bootMatrixPrefix', text: BOOT_MATRIX_PREFIX }], cls);
+  line.appendChild(out);
+  line.appendChild(cursor);
+  placeBootLine(container, line);
+  return out;
+}
+
+type BootRunOptions = BootTiming & {
+  lineMs: number;
+  lineJitter: number;
+  startMs: number;
+  onFirstLoop?: () => void;
+};
+
+type CommandTyping = {
+  container: HTMLElement;
+  dialog: string[];
+  cls: BootClasses;
+  opts: BootRunOptions;
+  startPaused: () => boolean;
+};
+
+function typeCommand({ container, dialog, cls, opts, startPaused }: CommandTyping): TypeThenLoop {
+  const { cmdEl, cursor } = placeCommandLine(container, cls);
+  let out: HTMLSpanElement | undefined;
+  let firedOnce = false;
+  return typeThenLoop({
+    command: BOOT_COMMAND,
+    dialog,
+    timing: opts,
+    handoffMs: BOOT_PHASE_GAP_MS,
+    onCommandText: (text) => {
+      cmdEl.textContent = text;
+    },
+    onCommandDone: () => {
+      cursor.remove();
+      placeBootLine(container, buildLine([BLANK_BOOT_LINE], cls));
+    },
+    onDialogStart: () => {
+      out = placeDialogLine(container, cls);
+    },
+    onDialogText: (text) => {
+      if (out) out.textContent = text;
+    },
+    onWrap: () => {
+      if (firedOnce) return;
+      firedOnce = true;
+      opts.onFirstLoop?.();
+    },
+    startPaused,
+  });
+}
+
+interface BootScript {
+  specs: LinePart[][];
+  dialog: string[];
+}
+
 export function runBoot(
   container: HTMLElement,
-  specs: LinePart[][],
-  dialog: string[],
+  { specs, dialog }: BootScript,
   cls: BootClasses,
-  opts: BootTiming & {
-    lineMs: number;
-    lineJitter: number;
-    startMs: number;
-    onFirstLoop?: () => void;
-  },
+  opts: BootRunOptions,
 ): BootCtrl {
   let cancelled = false;
   let typing: TypeThenLoop | undefined;
@@ -182,53 +256,7 @@ export function runBoot(
 
   function typeCmd() {
     if (cancelled) return;
-    const cmdText = BOOT_COMMAND;
-
-    const cmdEl = document.createElement('span');
-    cmdEl.className = cls.bootCmd;
-    const cursor = document.createElement('span');
-    cursor.className = cls.bootCursor;
-    cursor.dataset.testid = 'boot-cursor';
-    const line = buildLine([{ cls: 'bootPrompt', text: BOOT_PROMPT }, ' '], cls);
-    line.appendChild(cmdEl);
-    line.appendChild(cursor);
-    placeBootLine(container, line);
-
-    let out: HTMLSpanElement | undefined;
-    let firedOnce = false;
-    typing = typeThenLoop({
-      command: cmdText,
-      dialog,
-      timing: opts,
-      handoffMs: BOOT_PHASE_GAP_MS,
-      onCommandText: (text) => {
-        cmdEl.textContent = text;
-      },
-      onCommandDone: () => {
-        cursor.remove();
-        placeBootLine(container, buildLine([BLANK_BOOT_LINE], cls));
-      },
-      onDialogStart: () => {
-        out = document.createElement('span');
-        out.className = cls.bootMatrixOut;
-        const cur = document.createElement('span');
-        cur.className = cls.bootCursor;
-        cur.dataset.testid = 'boot-cursor';
-        const dialogLine = buildLine([{ cls: 'bootMatrixPrefix', text: BOOT_MATRIX_PREFIX }], cls);
-        dialogLine.appendChild(out);
-        dialogLine.appendChild(cur);
-        placeBootLine(container, dialogLine);
-      },
-      onDialogText: (text) => {
-        if (out) out.textContent = text;
-      },
-      onWrap: () => {
-        if (firedOnce) return;
-        firedOnce = true;
-        opts.onFirstLoop?.();
-      },
-      startPaused: dialogPause.isPaused,
-    });
+    typing = typeCommand({ container, dialog, cls, opts, startPaused: dialogPause.isPaused });
   }
 
   later(() => revealLines(0), opts.startMs);
@@ -246,27 +274,41 @@ export function runBoot(
 
 export type SysfailBeat = (() => void) & { settle: () => void };
 
+function createTimeoutSet() {
+  const timers = new Set<ReturnType<typeof setTimeout>>();
+  return {
+    later(fn: () => void, ms: number) {
+      const timer = setTimeout(() => {
+        timers.delete(timer);
+        fn();
+      }, ms);
+      timers.add(timer);
+    },
+    clear() {
+      for (const timer of timers) clearTimeout(timer);
+      timers.clear();
+    },
+  };
+}
+
+function isOutOfView(section: Element): boolean {
+  const r = section.getBoundingClientRect();
+  return r.bottom < 0 || r.top > window.innerHeight;
+}
+
+function hidePlate() {
+  window.dispatchEvent(new CustomEvent(HERO_SYSFAIL_HIDE));
+  document.documentElement.classList.remove('sysfail-on');
+}
+
 export function buildDesktopOnFirstLoop(
   el: HTMLElement,
   ctrlRef: { current: BootCtrl | null },
   cls: Pick<BootClasses, 'shake' | 'shake2'>,
 ): SysfailBeat {
-  const timers = new Set<ReturnType<typeof setTimeout>>();
+  const timeouts = createTimeoutSet();
   let shaken: Element | null = null;
   let active = false;
-
-  function later(fn: () => void, ms: number) {
-    const timer = setTimeout(() => {
-      timers.delete(timer);
-      fn();
-    }, ms);
-    timers.add(timer);
-  }
-
-  function hidePlate() {
-    window.dispatchEvent(new CustomEvent(HERO_SYSFAIL_HIDE));
-    document.documentElement.classList.remove('sysfail-on');
-  }
 
   function release() {
     active = false;
@@ -274,21 +316,22 @@ export function buildDesktopOnFirstLoop(
     ctrlRef.current?.resumeDialog();
   }
 
+  function shake(section: Element) {
+    shaken = section;
+    section.classList.add(cls.shake);
+    timeouts.later(
+      () => section.classList.replace(cls.shake, cls.shake2),
+      SYSFAIL_SHAKE_FRAME_1_MS,
+    );
+    timeouts.later(() => section.classList.remove(cls.shake, cls.shake2), SYSFAIL_SHAKE_FRAME_2_MS);
+  }
+
   const beat = () => {
     const section = el.closest('section');
-
-    if (section) {
-      const r = section.getBoundingClientRect();
-      if (r.bottom < 0 || r.top > window.innerHeight) return;
-    }
+    if (section && isOutOfView(section)) return;
 
     active = true;
-    if (section) {
-      shaken = section;
-      section.classList.add(cls.shake);
-      later(() => section.classList.replace(cls.shake, cls.shake2), SYSFAIL_SHAKE_FRAME_1_MS);
-      later(() => section.classList.remove(cls.shake, cls.shake2), SYSFAIL_SHAKE_FRAME_2_MS);
-    }
+    if (section) shake(section);
 
     window.dispatchEvent(new CustomEvent(SYSFAIL_START));
     document.documentElement.classList.add('sysfail-on');
@@ -296,16 +339,15 @@ export function buildDesktopOnFirstLoop(
 
     window.dispatchEvent(new CustomEvent(HERO_SYSFAIL_SHOW));
 
-    later(() => {
+    timeouts.later(() => {
       hidePlate();
-      later(release, SYSFAIL_FADE_TAIL_MS);
+      timeouts.later(release, SYSFAIL_FADE_TAIL_MS);
     }, SYSFAIL_VISIBLE_MS);
   };
 
   beat.settle = () => {
     if (!active) return;
-    for (const timer of timers) clearTimeout(timer);
-    timers.clear();
+    timeouts.clear();
     shaken?.classList.remove(cls.shake, cls.shake2);
     hidePlate();
     release();

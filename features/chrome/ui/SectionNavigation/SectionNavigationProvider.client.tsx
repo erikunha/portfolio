@@ -78,23 +78,7 @@ export function useMotionState(): string {
   return useNavigationSelector(({ motionOn }) => (motionOn ? copy.motionOn : copy.motionOff));
 }
 
-export function SectionNavigationProvider({
-  children,
-  chrome,
-  locale,
-  route = null,
-}: {
-  children?: ReactNode;
-  chrome: SiteNavChrome;
-  locale: SiteLocale;
-  route?: string | null;
-}) {
-  const [store] = useState(() => createNavigationStore(INITIAL_SNAPSHOT));
-  const copy = chrome.navigation.copy;
-  const triggerRef = useRef<HTMLElement | null>(null);
-  const restoreFocusRef = useRef(true);
-  const pendingRef = useRef<string | null>(null);
-
+function useStoreSync(store: NavigationStore, chrome: SiteNavChrome) {
   useLayoutEffect(() => {
     const on = readMotion();
     store.set({ motionOn: on });
@@ -107,6 +91,21 @@ export function SectionNavigationProvider({
       if (first !== undefined) store.set({ currentId: first });
     });
   }, [chrome, store]);
+}
+
+function focusFirstRendered(trigger: HTMLElement | null) {
+  const candidates = [trigger, ...document.querySelectorAll<HTMLElement>(MENU_TRIGGER_SELECTOR)];
+  for (const candidate of candidates) {
+    if (!candidate || !isRendered(candidate)) continue;
+    candidate.focus();
+    return;
+  }
+}
+
+function useDrawerControls(store: NavigationStore) {
+  const triggerRef = useRef<HTMLElement | null>(null);
+  const restoreFocusRef = useRef(true);
+  const pendingRef = useRef<string | null>(null);
 
   const openDrawer = useCallback(
     (trigger: HTMLElement | null) => {
@@ -133,15 +132,7 @@ export function SectionNavigationProvider({
       return;
     }
     if (!restoreFocusRef.current) return;
-    const candidates = [
-      triggerRef.current,
-      ...document.querySelectorAll<HTMLElement>(MENU_TRIGGER_SELECTOR),
-    ];
-    for (const candidate of candidates) {
-      if (!candidate || !isRendered(candidate)) continue;
-      candidate.focus();
-      return;
-    }
+    focusFirstRendered(triggerRef.current);
   }, []);
 
   const jump = useCallback(
@@ -158,6 +149,25 @@ export function SectionNavigationProvider({
     },
     [closeDrawer, store],
   );
+
+  return { openDrawer, closeDrawer, settleDrawer, jump };
+}
+
+export function SectionNavigationProvider({
+  children,
+  chrome,
+  locale,
+  route = null,
+}: {
+  children?: ReactNode;
+  chrome: SiteNavChrome;
+  locale: SiteLocale;
+  route?: string | null;
+}) {
+  const [store] = useState(() => createNavigationStore(INITIAL_SNAPSHOT));
+  const copy = chrome.navigation.copy;
+  useStoreSync(store, chrome);
+  const { openDrawer, closeDrawer, settleDrawer, jump } = useDrawerControls(store);
 
   const toggleMotion = useCallback(() => {
     const next = !store.get().motionOn;

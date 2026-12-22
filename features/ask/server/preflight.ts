@@ -138,9 +138,7 @@ function parseQuestion(
   }
 }
 
-export async function preflightAsk(req: Request): Promise<PreflightResult> {
-  const pageLocale = localeFromRequest(req);
-  const requestId = crypto.randomUUID();
+function checkEntryGate(req: Request, requestId: string, pageLocale: SiteLocale): Response | null {
   const askFlag = (env.ASK_ENABLED ?? '').trim().toLowerCase();
   if (askFlag !== '' && askFlag !== ON_KEYWORD) {
     if (!OFF_KEYWORDS.has(askFlag)) {
@@ -150,17 +148,88 @@ export async function preflightAsk(req: Request): Promise<PreflightResult> {
         accepted: ON_KEYWORD,
       });
     }
-    return reject(
-      askError(requestId, askErrors[pageLocale].unavailable, HTTP_STATUS.serviceUnavailable),
-    );
+    return askError(requestId, askErrors[pageLocale].unavailable, HTTP_STATUS.serviceUnavailable);
   }
   if (isCrossSiteRequest(req)) {
-    return reject(
-      askError(requestId, askErrors[pageLocale].forbiddenOrigin, HTTP_STATUS.forbidden),
-    );
+    return askError(requestId, askErrors[pageLocale].forbiddenOrigin, HTTP_STATUS.forbidden);
+  }
+  return null;
+}
+
+type Caller = {
+  requestId: string;
+  rateLimitKey: RateLimitIdentifier | null;
+  loggedIdentity: string;
+};
+
+function recordRefusal({ requestId, loggedIdentity }: Caller, status: AskRefusalStatus): void {
+  log.info('ask refused', { requestId, ipHash: loggedIdentity, status });
+  afterResponse(() => countAskRefusal(status));
+}
+
+function rateLimited(
+  requestId: string,
+  pageLocale: SiteLocale,
+  retryAfter: number | null,
+): PreflightResult {
+  return reject(
+    askError(
+      requestId,
+      askErrors[pageLocale].rateLimited,
+      HTTP_STATUS.tooManyRequests,
+      retryAfter === null ? {} : { [RETRY_AFTER_HEADER]: String(retryAfter) },
+    ),
+  );
+}
+
+function rejectUnparsed(
+  { requestId, loggedIdentity }: Caller,
+  reason: 'question required' | 'invalid body',
+  pageLocale: SiteLocale,
+): PreflightResult {
+  log.info(`ask rejected: ${reason}`, { requestId, ipHash: loggedIdentity });
+  const message =
+    reason === 'question required'
+      ? askErrors[pageLocale].questionRequired
+      : askErrors[pageLocale].invalidBody;
+  return reject(askError(requestId, message, HTTP_STATUS.badRequest));
+}
+
+async function admitQuestion(
+  caller: Caller,
+  question: string,
+  answerLocale: SiteLocale,
+): Promise<
+  | { ok: false; response: Response }
+  | { ok: true; reserved: number; budgetKey: string; dailyKey: string }
+> {
+  const { requestId, loggedIdentity, rateLimitKey } = caller;
+  if (isInjectionAttempt(question)) {
+    log.info('ask rejected: prompt-injection pattern', { requestId, ipHash: loggedIdentity });
+    const message = askErrors[answerLocale].injection;
+    return { ok: false, response: askError(requestId, message, HTTP_STATUS.badRequest) };
   }
 
-  const startedAt = Date.now();
+  const { allowed: notDuplicate } = await checkIdenticalQuestion(rateLimitKey, question);
+  if (!notDuplicate) {
+    recordRefusal(caller, 'dedup-rejected');
+    const message = askErrors[answerLocale].duplicate;
+    return { ok: false, response: askError(requestId, message, HTTP_STATUS.tooManyRequests) };
+  }
+
+  const reservation = await reserveBudget(ASK_MAX_OUTPUT_TOKENS);
+  if (!reservation.allowed) {
+    const refusal = BUDGET_REFUSALS[reservation.reason];
+    recordRefusal(caller, refusal.status);
+    await releaseIdenticalQuestion(rateLimitKey, question);
+    const message = askErrors[answerLocale][refusal.message];
+    return { ok: false, response: askError(requestId, message, HTTP_STATUS.serviceUnavailable) };
+  }
+  const { reserved, budgetKey, dailyKey } = reservation;
+  return { ok: true, reserved, budgetKey, dailyKey };
+}
+
+async function identifyCaller(req: Request, requestId: string): Promise<Caller> {
   const rateLimitKey = await clientRateLimitKey(req).catch((hashErr: unknown) => {
     log.error('ask ip hash unavailable, continuing unhashed', {
       requestId,
@@ -174,77 +243,43 @@ export async function preflightAsk(req: Request): Promise<PreflightResult> {
     ipHash: loggedIdentity,
     promptVersion: PROMPT_VERSION,
   });
+  return { requestId, rateLimitKey, loggedIdentity };
+}
 
-  const recordRefusal = (status: AskRefusalStatus): void => {
-    log.info('ask refused', { requestId, ipHash: loggedIdentity, status });
-    afterResponse(() => countAskRefusal(status));
-  };
+export async function preflightAsk(req: Request): Promise<PreflightResult> {
+  const pageLocale = localeFromRequest(req);
+  const requestId = crypto.randomUUID();
+  const gated = checkEntryGate(req, requestId, pageLocale);
+  if (gated !== null) return reject(gated);
 
-  const { limited, retryAfter } = await checkRateLimit(rateLimitKey);
+  const startedAt = Date.now();
+  const caller = await identifyCaller(req, requestId);
+
+  const { limited, retryAfter } = await checkRateLimit(caller.rateLimitKey);
   if (limited) {
-    recordRefusal('rate-limited');
-    return reject(
-      askError(
-        requestId,
-        askErrors[pageLocale].rateLimited,
-        HTTP_STATUS.tooManyRequests,
-        retryAfter === null ? {} : { [RETRY_AFTER_HEADER]: String(retryAfter) },
-      ),
-    );
+    recordRefusal(caller, 'rate-limited');
+    return rateLimited(requestId, pageLocale, retryAfter);
   }
 
   const bounded = await readBoundedBody(req, MAX_ASK_BODY_BYTES);
   if (!bounded.ok) {
-    return reject(
-      err({
-        requestId,
-        status: bounded.status,
-        code: bounded.code,
-        message: bounded.message,
-      }),
-    );
+    const { status, code, message } = bounded;
+    return reject(err({ requestId, status, code, message }));
   }
 
   const parsed = parseQuestion(bounded.bytes, pageLocale);
-  if (!parsed.ok) {
-    log.info(`ask rejected: ${parsed.reason}`, { requestId, ipHash: loggedIdentity });
-    const message =
-      parsed.reason === 'question required'
-        ? askErrors[pageLocale].questionRequired
-        : askErrors[pageLocale].invalidBody;
-    return reject(askError(requestId, message, HTTP_STATUS.badRequest));
-  }
+  if (!parsed.ok) return rejectUnparsed(caller, parsed.reason, pageLocale);
   const { question, fullQuestion, answerLocale, conversationId } = parsed;
 
-  if (isInjectionAttempt(question)) {
-    log.info('ask rejected: prompt-injection pattern', { requestId, ipHash: loggedIdentity });
-    return reject(askError(requestId, askErrors[answerLocale].injection, HTTP_STATUS.badRequest));
-  }
-
-  const { allowed: notDuplicate } = await checkIdenticalQuestion(rateLimitKey, question);
-  if (!notDuplicate) {
-    recordRefusal('dedup-rejected');
-    return reject(
-      askError(requestId, askErrors[answerLocale].duplicate, HTTP_STATUS.tooManyRequests),
-    );
-  }
-
-  const reservation = await reserveBudget(ASK_MAX_OUTPUT_TOKENS);
-  if (!reservation.allowed) {
-    const refusal = BUDGET_REFUSALS[reservation.reason];
-    recordRefusal(refusal.status);
-    await releaseIdenticalQuestion(rateLimitKey, question);
-    return reject(
-      askError(requestId, askErrors[answerLocale][refusal.message], HTTP_STATUS.serviceUnavailable),
-    );
-  }
-  const { reserved, budgetKey, dailyKey } = reservation;
+  const admission = await admitQuestion(caller, question, answerLocale);
+  if (!admission.ok) return reject(admission.response);
+  const { reserved, budgetKey, dailyKey } = admission;
 
   return {
     ok: true,
     context: {
       requestId,
-      ipHash: rateLimitKey,
+      ipHash: caller.rateLimitKey,
       startedAt,
       question,
       fullQuestion,

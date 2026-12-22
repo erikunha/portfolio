@@ -74,37 +74,43 @@ export function contactErrorMessage(copy: ContactContent, code: string | undefin
   }
 }
 
+function nameErrorText({ errors }: ContactContent, count: number): string {
+  return count < CONTACT_LIMITS.nameMin
+    ? errors.name.required
+    : fillCopy(errors.name.tooLong, { max: CONTACT_LIMITS.nameMax, count });
+}
+
+function emailErrorText({ errors }: ContactContent, trimmed: string): string {
+  const example = { example: errors.email.example };
+  const at = trimmed.indexOf(EMAIL_AT);
+  if (trimmed.length === 0) return fillCopy(errors.email.empty, example);
+  if (at < 0) return fillCopy(errors.email.missingAt, example);
+  if (!EMAIL_DOMAIN_PATTERN.test(trimmed.slice(at + 1))) {
+    return fillCopy(errors.email.missingDomain, example);
+  }
+  return fillCopy(errors.email.invalid, example);
+}
+
+function messageErrorText({ errors }: ContactContent, count: number): string {
+  const limits = { min: CONTACT_LIMITS.messageMin, max: CONTACT_LIMITS.messageMax, count };
+  return fillCopy(
+    count < CONTACT_LIMITS.messageMin ? errors.message.tooShort : errors.message.tooLong,
+    limits,
+  );
+}
+
+function fieldErrorText(copy: ContactContent, field: ContactField, trimmed: string): string {
+  if (field === CONTACT_FIELD.NAME) return nameErrorText(copy, trimmed.length);
+  if (field === CONTACT_FIELD.EMAIL) return emailErrorText(copy, trimmed);
+  return messageErrorText(copy, trimmed.length);
+}
+
 export function contactFieldError(
   copy: ContactContent,
   field: ContactField,
   value: string,
 ): string {
-  const trimmed = value.trim();
-  const count = trimmed.length;
-  const { errors } = copy;
-  const limits = { min: CONTACT_LIMITS.messageMin, max: CONTACT_LIMITS.messageMax, count };
-  const text = (() => {
-    if (field === CONTACT_FIELD.NAME) {
-      return count < CONTACT_LIMITS.nameMin
-        ? errors.name.required
-        : fillCopy(errors.name.tooLong, { max: CONTACT_LIMITS.nameMax, count });
-    }
-    if (field === CONTACT_FIELD.EMAIL) {
-      const example = { example: errors.email.example };
-      const at = trimmed.indexOf(EMAIL_AT);
-      if (count === 0) return fillCopy(errors.email.empty, example);
-      if (at < 0) return fillCopy(errors.email.missingAt, example);
-      if (!EMAIL_DOMAIN_PATTERN.test(trimmed.slice(at + 1))) {
-        return fillCopy(errors.email.missingDomain, example);
-      }
-      return fillCopy(errors.email.invalid, example);
-    }
-    return fillCopy(
-      count < CONTACT_LIMITS.messageMin ? errors.message.tooShort : errors.message.tooLong,
-      limits,
-    );
-  })();
-  return `${FIELD_ERROR_PREFIX}${text}`;
+  return `${FIELD_ERROR_PREFIX}${fieldErrorText(copy, field, value.trim())}`;
 }
 
 const UNKNOWN_TIME = '--:--';

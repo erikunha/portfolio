@@ -16,7 +16,7 @@ describe('StatTile', () => {
   it('uses semantic secondary text without reducing label opacity', () => {
     render(<StatTile value="99%" label="uptime" />);
     const term = screen.getByRole('term');
-    expect(term.classList.contains('text-text-secondary')).toBe(true);
+    expect(term.classList.contains('text-(color:--color-text-secondary)')).toBe(true);
     expect([...term.classList].some((name) => name.startsWith('opacity-'))).toBe(false);
   });
   it('passes consumer attributes to each independent description list', () => {

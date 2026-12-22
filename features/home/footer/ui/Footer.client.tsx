@@ -1,6 +1,6 @@
 'use client';
 
-import { type ReactNode, useCallback, useEffect, useRef } from 'react';
+import { type ReactNode, type RefObject, useCallback, useEffect, useRef } from 'react';
 import { MAIN_CONTENT_ID } from '@/components/PageMain';
 import type { FooterContent } from '@/content/schemas';
 import { hasModifier } from '@/lib/dom/has-modifier';
@@ -54,10 +54,9 @@ export function HaltClock({ label }: { label: string }) {
   );
 }
 
-export function RebootControl({ copy }: { copy: FooterContent['reboot'] }) {
+function useReboot(announcement: string) {
   const status = useRef<HTMLParagraphElement>(null);
   const announcementFrame = useRef<number | undefined>(undefined);
-  const link = useRef<HTMLAnchorElement>(null);
   const reboot = useCallback((): boolean => {
     const heading = Array.from(document.querySelectorAll<HTMLElement>(HEADING_SELECTOR)).find(
       isRendered,
@@ -69,10 +68,10 @@ export function RebootControl({ copy }: { copy: FooterContent['reboot'] }) {
     if (status.current) status.current.textContent = '';
     if (announcementFrame.current !== undefined) cancelAnimationFrame(announcementFrame.current);
     announcementFrame.current = requestAnimationFrame(() => {
-      if (status.current) status.current.textContent = copy.announcement;
+      if (status.current) status.current.textContent = announcement;
     });
     return true;
-  }, [copy.announcement]);
+  }, [announcement]);
 
   useEffect(
     () => () => {
@@ -81,19 +80,36 @@ export function RebootControl({ copy }: { copy: FooterContent['reboot'] }) {
     [],
   );
 
+  return { status, reboot };
+}
+
+function isRebootKeystroke(event: Event, key: string): boolean {
+  if (!(event instanceof KeyboardEvent)) return false;
+  if (event.defaultPrevented || event.repeat || hasModifier(event)) return false;
+  if (event.target instanceof Element && event.target.closest(EDITABLE_SELECTOR)) return false;
+  return event.key.toLowerCase() === key.toLowerCase();
+}
+
+function useRebootKey(
+  anchor: RefObject<HTMLAnchorElement | null>,
+  key: string,
+  reboot: () => boolean,
+) {
   useEffect(() => {
-    const scope = link.current?.closest(FOOTER_SELECTOR);
+    const scope = anchor.current?.closest(FOOTER_SELECTOR);
     if (!scope) return;
     const onKeyDown = (event: Event) => {
-      if (!(event instanceof KeyboardEvent)) return;
-      if (event.defaultPrevented || event.repeat || hasModifier(event)) return;
-      if (event.target instanceof Element && event.target.closest(EDITABLE_SELECTOR)) return;
-      if (event.key.toLowerCase() !== copy.key.toLowerCase()) return;
-      if (reboot()) event.preventDefault();
+      if (isRebootKeystroke(event, key) && reboot()) event.preventDefault();
     };
     scope.addEventListener('keydown', onKeyDown);
     return () => scope.removeEventListener('keydown', onKeyDown);
-  }, [copy.key, reboot]);
+  }, [anchor, key, reboot]);
+}
+
+export function RebootControl({ copy }: { copy: FooterContent['reboot'] }) {
+  const link = useRef<HTMLAnchorElement>(null);
+  const { status, reboot } = useReboot(copy.announcement);
+  useRebootKey(link, copy.key, reboot);
 
   return (
     <>

@@ -69,17 +69,22 @@ describe('boot-animation: textContent-mutation invariant', () => {
     const { runBoot } = await import('@/features/home/hero/ui/HeroBootAnimation/boot-animation');
     const container = document.createElement('div');
 
-    const ctrl = runBoot(container, [['line one']], ['Wake up, Neo...'], testCls, {
-      lineMs: 10,
-      lineJitter: 0,
-      cmdMs: 5,
-      cmdJitter: 0,
-      typeMs: 5,
-      holdMs: 50,
-      backMs: 5,
-      interMs: 20,
-      startMs: 5,
-    });
+    const ctrl = runBoot(
+      container,
+      { specs: [['line one']], dialog: ['Wake up, Neo...'] },
+      testCls,
+      {
+        lineMs: 10,
+        lineJitter: 0,
+        cmdMs: 5,
+        cmdJitter: 0,
+        typeMs: 5,
+        holdMs: 50,
+        backMs: 5,
+        interMs: 20,
+        startMs: 5,
+      },
+    );
 
     await vi.advanceTimersByTimeAsync(2000);
 
@@ -212,7 +217,7 @@ describe('runMobileBoot: timers', () => {
     const { runMobileBoot } = await import('./mobile-boot');
     const cmdEl = document.createElement('span');
     const outEl = document.createElement('span');
-    const boot = runMobileBoot(cmdEl, outEl, 'run', ['ab', 'cd', 'ef'], timing);
+    const boot = runMobileBoot({ cmdEl, outEl }, 'run', ['ab', 'cd', 'ef'], timing);
     for (let step = 0; step < 400; step++) {
       await vi.advanceTimersByTimeAsync(5);
       expect(vi.getTimerCount()).toBeLessThanOrEqual(1);
@@ -227,7 +232,7 @@ describe('runMobileBoot: timers', () => {
     const { runMobileBoot } = await import('./mobile-boot');
     const cmdEl = document.createElement('span');
     const outEl = document.createElement('span');
-    const boot = runMobileBoot(cmdEl, outEl, 'run', ['ab'], timing);
+    const boot = runMobileBoot({ cmdEl, outEl }, 'run', ['ab'], timing);
     boot.cancel();
     await vi.advanceTimersByTimeAsync(1000);
     expect(cmdEl.textContent).toBe('r');

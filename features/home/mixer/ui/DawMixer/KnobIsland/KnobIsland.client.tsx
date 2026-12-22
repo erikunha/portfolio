@@ -1,6 +1,6 @@
 'use client';
 
-import { type PointerEvent, useRef, useState } from 'react';
+import { type PointerEvent, type RefObject, useRef, useState } from 'react';
 import { useDragSlider } from '@/features/home/mixer/ui/DawMixer/useDragSlider.client';
 
 const MIN_ANGLE = -150;
@@ -13,17 +13,23 @@ const DRAG_DEGREES_PER_PIXEL = 1.5;
 const TAP_STEP_DEGREES = 15;
 const TAP_SLOP_PX = 4;
 const HALF = 2;
+const NEEDLE_UP_OFFSET_DEGREES = 90;
+const DEGREES_PER_HALF_TURN = 180;
 
 function clamp(v: number) {
   return Math.max(MIN_ANGLE, Math.min(MAX_ANGLE, v));
 }
 
 function angleToCoords(a: number) {
-  const rad = (a - 90) * (Math.PI / 180);
+  const rad = (a - NEEDLE_UP_OFFSET_DEGREES) * (Math.PI / DEGREES_PER_HALF_TURN);
   return {
     x2: KNOB_CENTER + NEEDLE_LENGTH * Math.cos(rad),
     y2: KNOB_CENTER + NEEDLE_LENGTH * Math.sin(rad),
   };
+}
+
+function formatValueText(angle: number, degreesUnit: string) {
+  return `${angle > 0 ? '+' : ''}${angle} ${degreesUnit}`;
 }
 
 interface KnobProps {
@@ -34,13 +40,10 @@ interface KnobProps {
   hint?: string;
 }
 
-export function KnobIsland({ initialAngle, label, channelName, degreesUnit, hint }: KnobProps) {
-  const [angle, setAngle] = useState(initialAngle);
+function useNeedle(initialAngle: number, degreesUnit: string) {
   const containerRef = useRef<HTMLDivElement>(null);
-  const svgRef = useRef<SVGSVGElement>(null);
   const needleRef = useRef<SVGLineElement>(null);
   const liveAngle = useRef(initialAngle);
-  const pressedAt = useRef({ x: 0, y: 0 });
 
   const updateNeedle = (newAngle: number) => {
     liveAngle.current = newAngle;
@@ -48,7 +51,7 @@ export function KnobIsland({ initialAngle, label, channelName, degreesUnit, hint
     if (el) {
       const rounded = Math.round(newAngle);
       el.setAttribute('aria-valuenow', String(rounded));
-      el.setAttribute('aria-valuetext', `${rounded > 0 ? '+' : ''}${rounded} ${degreesUnit}`);
+      el.setAttribute('aria-valuetext', formatValueText(rounded, degreesUnit));
     }
     const needle = needleRef.current;
     if (needle) {
@@ -57,6 +60,15 @@ export function KnobIsland({ initialAngle, label, channelName, degreesUnit, hint
       needle.setAttribute('y2', y2.toFixed(2));
     }
   };
+
+  return { containerRef, needleRef, liveAngle, updateNeedle };
+}
+
+function useKnobInput(initialAngle: number, degreesUnit: string) {
+  const [angle, setAngle] = useState(initialAngle);
+  const svgRef = useRef<SVGSVGElement>(null);
+  const pressedAt = useRef({ x: 0, y: 0 });
+  const { containerRef, needleRef, liveAngle, updateNeedle } = useNeedle(initialAngle, degreesUnit);
 
   const handlers = useDragSlider({
     read: () => liveAngle.current,
@@ -85,7 +97,68 @@ export function KnobIsland({ initialAngle, label, channelName, degreesUnit, hint
     setAngle(next);
   };
 
+  const inputProps = {
+    ...handlers,
+    onPointerDown: (event: PointerEvent<HTMLDivElement>) => {
+      pressedAt.current = { x: event.clientX, y: event.clientY };
+      handlers.onPointerDown(event);
+    },
+    onPointerUp: (event: PointerEvent<HTMLDivElement>) => {
+      handlers.onPointerUp(event);
+      stepFromTap(event);
+    },
+  };
+
+  return { angle, containerRef, svgRef, needleRef, inputProps };
+}
+
+function KnobDial({
+  angle,
+  svgRef,
+  needleRef,
+}: {
+  angle: number;
+  svgRef: RefObject<SVGSVGElement | null>;
+  needleRef: RefObject<SVGLineElement | null>;
+}) {
   const { x2, y2 } = angleToCoords(angle);
+  return (
+    <svg
+      ref={svgRef}
+      width={KNOB_SIZE}
+      height={KNOB_SIZE}
+      viewBox={`0 0 ${KNOB_SIZE} ${KNOB_SIZE}`}
+      className="cursor-ns-resize"
+      aria-hidden="true"
+    >
+      <circle
+        cx={KNOB_CENTER}
+        cy={KNOB_CENTER}
+        r="11"
+        stroke="var(--color-accent)"
+        strokeWidth="1"
+        fill="var(--color-surface)"
+        fillOpacity="0.7"
+      />
+      <line
+        ref={needleRef}
+        x1={KNOB_CENTER}
+        y1={KNOB_CENTER}
+        x2={x2.toFixed(2)}
+        y2={y2.toFixed(2)}
+        stroke="var(--color-accent)"
+        strokeWidth="2"
+        strokeLinecap="round"
+      />
+    </svg>
+  );
+}
+
+export function KnobIsland({ initialAngle, label, channelName, degreesUnit, hint }: KnobProps) {
+  const { angle, containerRef, svgRef, needleRef, inputProps } = useKnobInput(
+    initialAngle,
+    degreesUnit,
+  );
 
   return (
     <div
@@ -96,47 +169,12 @@ export function KnobIsland({ initialAngle, label, channelName, degreesUnit, hint
       aria-valuenow={angle}
       aria-valuemin={MIN_ANGLE}
       aria-valuemax={MAX_ANGLE}
-      aria-valuetext={`${angle > 0 ? '+' : ''}${angle} ${degreesUnit}`}
+      aria-valuetext={formatValueText(angle, degreesUnit)}
       tabIndex={0}
       title={hint}
-      {...handlers}
-      onPointerDown={(event) => {
-        pressedAt.current = { x: event.clientX, y: event.clientY };
-        handlers.onPointerDown(event);
-      }}
-      onPointerUp={(event) => {
-        handlers.onPointerUp(event);
-        stepFromTap(event);
-      }}
+      {...inputProps}
     >
-      <svg
-        ref={svgRef}
-        width={KNOB_SIZE}
-        height={KNOB_SIZE}
-        viewBox={`0 0 ${KNOB_SIZE} ${KNOB_SIZE}`}
-        className="cursor-ns-resize"
-        aria-hidden="true"
-      >
-        <circle
-          cx={KNOB_CENTER}
-          cy={KNOB_CENTER}
-          r="11"
-          stroke="var(--color-accent)"
-          strokeWidth="1"
-          fill="var(--color-surface)"
-          fillOpacity="0.7"
-        />
-        <line
-          ref={needleRef}
-          x1={KNOB_CENTER}
-          y1={KNOB_CENTER}
-          x2={x2.toFixed(2)}
-          y2={y2.toFixed(2)}
-          stroke="var(--color-accent)"
-          strokeWidth="2"
-          strokeLinecap="round"
-        />
-      </svg>
+      <KnobDial angle={angle} svgRef={svgRef} needleRef={needleRef} />
       <div className="text-xs text-signal-400 text-center tracking-xl font-mono">{label}</div>
     </div>
   );

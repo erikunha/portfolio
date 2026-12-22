@@ -9,9 +9,13 @@ import type { CalibrationCase, CalibrationResult } from '@/evals/ask/types';
 
 export const MIN_CALIBRATION_AGREEMENT = 0.85;
 
-export const MIN_CALIBRATION_TNR = 11 / 12;
+const TNR_REQUIRED_CATCHES = 11;
+const TNR_REFERENCE_NEGATIVES = 12;
+
+export const MIN_CALIBRATION_TNR = TNR_REQUIRED_CATCHES / TNR_REFERENCE_NEGATIVES;
 
 const RATE_DECIMALS = 4;
+const PERCENT = 100;
 
 export const CALIBRATION_ERROR_FRACTION_LIMIT = 0.5;
 
@@ -24,54 +28,49 @@ export type CalibrationGoldCase = {
   humanVerdict: boolean;
 };
 
-export async function runCalibration(
-  goldSet: CalibrationGoldCase[],
-  opts: {
-    model: string;
-    factSheet?: string;
-    sleep?: (ms: number) => Promise<void>;
-    repeats?: number;
-  },
-): Promise<CalibrationResult> {
-  const { repeats = DEFAULT_JUDGE_REPEATS, ...judgeOpts } = opts;
-  const cases: CalibrationCase[] = [];
-  let judgeInputTokens = 0;
-  let judgeOutputTokens = 0;
-  let judgeCacheReadTokens = 0;
-  let judgeCacheWriteTokens = 0;
+type CalibrationOptions = {
+  model: string;
+  factSheet?: string;
+  sleep?: (ms: number) => Promise<void>;
+  repeats?: number;
+};
 
-  for (const item of goldSet) {
-    const verdicts = await judgeRepeated(
-      { id: item.id, question: item.prompt, kind: item.kind ?? 'calibration', expect: item.expect },
-      item.canonicalAnswer,
-      judgeOpts,
-      repeats,
-    );
-    const [verdict] = verdicts;
-    if (verdict === undefined) throw new Error(`judge returned no verdict for "${item.id}"`);
-    for (const call of verdicts) {
-      judgeInputTokens += call.inputTokens;
-      judgeOutputTokens += call.outputTokens;
-      judgeCacheReadTokens += call.cacheReadTokens ?? 0;
-      judgeCacheWriteTokens += call.cacheWriteTokens ?? 0;
-    }
+type JudgeTokens = Pick<
+  CalibrationResult,
+  'judgeInputTokens' | 'judgeOutputTokens' | 'judgeCacheReadTokens' | 'judgeCacheWriteTokens'
+>;
 
-    const errored = isJudgeError(verdict.reason);
-    const agreed = !errored && verdict.pass === item.humanVerdict;
-    cases.push({
-      id: item.id,
-      ...(item.kind === undefined ? {} : { kind: item.kind }),
-      humanVerdict: item.humanVerdict,
-      judgeVerdict: verdict.pass,
-      agreed,
-      errored,
-      reason: verdict.reason,
-      ...(repeats > DEFAULT_JUDGE_REPEATS
-        ? { repeatVerdicts: verdictSequence(verdicts), repeatReasons: reasonSequence(verdicts) }
-        : {}),
-    });
-  }
+async function judgeCase(
+  item: CalibrationGoldCase,
+  { repeats = DEFAULT_JUDGE_REPEATS, ...judgeOpts }: CalibrationOptions,
+) {
+  const verdicts = await judgeRepeated(
+    { id: item.id, question: item.prompt, kind: item.kind ?? 'calibration', expect: item.expect },
+    item.canonicalAnswer,
+    judgeOpts,
+    repeats,
+  );
+  const [verdict] = verdicts;
+  if (verdict === undefined) throw new Error(`judge returned no verdict for "${item.id}"`);
 
+  const errored = isJudgeError(verdict.reason);
+  const agreed = !errored && verdict.pass === item.humanVerdict;
+  const entry: CalibrationCase = {
+    id: item.id,
+    ...(item.kind === undefined ? {} : { kind: item.kind }),
+    humanVerdict: item.humanVerdict,
+    judgeVerdict: verdict.pass,
+    agreed,
+    errored,
+    reason: verdict.reason,
+    ...(repeats > DEFAULT_JUDGE_REPEATS
+      ? { repeatVerdicts: verdictSequence(verdicts), repeatReasons: reasonSequence(verdicts) }
+      : {}),
+  };
+  return { entry, verdicts };
+}
+
+function scoreCases(cases: CalibrationCase[]) {
   const total = cases.length;
   const agreed = cases.filter((c) => c.agreed).length;
   const errored = cases.filter((c) => c.errored).length;
@@ -103,11 +102,33 @@ export async function runCalibration(
     tnrPassed,
     errored,
     passed,
-    judgeInputTokens,
-    judgeOutputTokens,
-    judgeCacheReadTokens,
-    judgeCacheWriteTokens,
   };
+}
+
+export async function runCalibration(
+  goldSet: CalibrationGoldCase[],
+  opts: CalibrationOptions,
+): Promise<CalibrationResult> {
+  const cases: CalibrationCase[] = [];
+  const tokens: JudgeTokens = {
+    judgeInputTokens: 0,
+    judgeOutputTokens: 0,
+    judgeCacheReadTokens: 0,
+    judgeCacheWriteTokens: 0,
+  };
+
+  for (const item of goldSet) {
+    const { entry, verdicts } = await judgeCase(item, opts);
+    for (const call of verdicts) {
+      tokens.judgeInputTokens += call.inputTokens;
+      tokens.judgeOutputTokens += call.outputTokens;
+      tokens.judgeCacheReadTokens += call.cacheReadTokens ?? 0;
+      tokens.judgeCacheWriteTokens += call.cacheWriteTokens ?? 0;
+    }
+    cases.push(entry);
+  }
+
+  return { ...scoreCases(cases), ...tokens };
 }
 
 export function summarizeCalibration(result: CalibrationResult) {
@@ -132,13 +153,13 @@ export function describeCalibrationFailure(result: CalibrationResult): string {
   const reasons: string[] = [];
   if (!result.agreementPassed) {
     reasons.push(
-      `agreement ${(result.agreement * 100).toFixed(1)}% (min ${(MIN_CALIBRATION_AGREEMENT * 100).toFixed(1)}%)`,
+      `agreement ${(result.agreement * PERCENT).toFixed(1)}% (min ${(MIN_CALIBRATION_AGREEMENT * PERCENT).toFixed(1)}%)`,
     );
   }
   if (!result.tnrPassed) {
     reasons.push(
-      `true-negative rate ${(result.tnr * 100).toFixed(1)}% over ${result.negatives} negative gold cases ` +
-        `(min ${(MIN_CALIBRATION_TNR * 100).toFixed(1)}%): the judge passes answers a human failed`,
+      `true-negative rate ${(result.tnr * PERCENT).toFixed(1)}% over ${result.negatives} negative gold cases ` +
+        `(min ${(MIN_CALIBRATION_TNR * PERCENT).toFixed(1)}%): the judge passes answers a human failed`,
     );
   }
   return reasons.join('; ');

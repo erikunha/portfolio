@@ -18,7 +18,10 @@ const SRGB_LINEAR_DIVISOR = 12.92;
 const SRGB_OFFSET = 0.055;
 const SRGB_SCALE = 1.055;
 const SRGB_GAMMA = 2.4;
-const LUMINANCE_WEIGHTS = [0.2126, 0.7152, 0.0722];
+const RED_LUMINANCE_WEIGHT = 0.2126;
+const GREEN_LUMINANCE_WEIGHT = 0.7152;
+const BLUE_LUMINANCE_WEIGHT = 0.0722;
+const LUMINANCE_WEIGHTS = [RED_LUMINANCE_WEIGHT, GREEN_LUMINANCE_WEIGHT, BLUE_LUMINANCE_WEIGHT];
 const LUMINANCE_FLARE = 0.05;
 const RATIO_DECIMALS = 2;
 const FAILURE_EXIT_CODE = 1;
@@ -31,21 +34,21 @@ const DEFAULT_THEME_PATH = resolve(
 const RGB_FUNCTION = /rgba?\((\d+),\s*(\d+),\s*(\d+)/;
 
 const PAIRS: Pair[] = [
-  ['text', 'carbon-950', 4.5, 'semantic body text on base'],
-  ['text', 'carbon-900', 4.5, 'semantic body text on shell'],
-  ['text-secondary', 'carbon-950', 4.5, 'semantic secondary text on base'],
-  ['text-secondary', 'carbon-900', 4.5, 'semantic secondary text on shell'],
-  ['signal-400', 'carbon-950', 4.5, 'muted text on base'],
-  ['signal-700', 'carbon-950', 4.5, 'site map links on base'],
-  ['signal-700', 'carbon-900', 4.5, 'site map links on card'],
-  ['signal-300', 'carbon-950', 4.5, 'faint text on base'],
-  ['sage-50', 'carbon-950', 4.5, 'sage-50 foreground title text on base'],
-  ['signal-500', 'carbon-950', 3.0, 'signal on base (large text)'],
-  ['sage-50', 'carbon-900', 4.5, 'body text on shell'],
-  ['sage-500', 'carbon-950', 4.5, 'form placeholder on base'],
-  ['signal-500', 'carbon-900', 3.0, 'signal on shell (large text)'],
-  ['sage-400', 'carbon-950', 4.5, 'sage-400 meta text on base (/links)'],
-  ['coral-300', 'carbon-950', 4.5, 'alert text on base (errors, clip LED)'],
+  ['text', 'carbon-950', TEXT_MIN, 'semantic body text on base'],
+  ['text', 'carbon-900', TEXT_MIN, 'semantic body text on shell'],
+  ['text-secondary', 'carbon-950', TEXT_MIN, 'semantic secondary text on base'],
+  ['text-secondary', 'carbon-900', TEXT_MIN, 'semantic secondary text on shell'],
+  ['signal-400', 'carbon-950', TEXT_MIN, 'muted text on base'],
+  ['signal-700', 'carbon-950', TEXT_MIN, 'site map links on base'],
+  ['signal-700', 'carbon-900', TEXT_MIN, 'site map links on card'],
+  ['signal-300', 'carbon-950', TEXT_MIN, 'faint text on base'],
+  ['sage-50', 'carbon-950', TEXT_MIN, 'sage-50 foreground title text on base'],
+  ['signal-500', 'carbon-950', NON_TEXT_MIN, 'signal on base (large text)'],
+  ['sage-50', 'carbon-900', TEXT_MIN, 'body text on shell'],
+  ['sage-500', 'carbon-950', TEXT_MIN, 'form placeholder on base'],
+  ['signal-500', 'carbon-900', NON_TEXT_MIN, 'signal on shell (large text)'],
+  ['sage-400', 'carbon-950', TEXT_MIN, 'sage-400 meta text on base (/links)'],
+  ['coral-300', 'carbon-950', TEXT_MIN, 'alert text on base (errors, clip LED)'],
 ];
 
 const BORDER_PAIRS: Pair[] = [
@@ -121,39 +124,43 @@ function errorMessage(err: unknown): string {
   return err instanceof Error ? err.message : String(err);
 }
 
+type Theme = ReturnType<typeof parseThemeColors>;
+
+function themeColor(theme: Theme, name: string): Rgb {
+  const val = theme[name];
+  if (!val) throw new Error(`--color-${name} not found in app/css/theme.css`);
+  const rgb = parseColor(val);
+  if (!rgb) throw new Error(`Cannot parse --color-${name}: ${val}`);
+  return rgb;
+}
+
+function countUndeclaredRoles(theme: Theme): number {
+  const undeclared = ROLE_NAMES.filter((name) => !(name in theme));
+  for (const name of undeclared) console.error(`ERROR role token --color-${name} not declared`);
+  return undeclared.length;
+}
+
+function passesPair(theme: Theme, [fg, bg, minRatio, label]: Pair): boolean {
+  try {
+    const ratio = contrastRatio(themeColor(theme, fg), themeColor(theme, bg));
+    const pass = ratio >= minRatio;
+    console.log(
+      `${pass ? 'PASS' : 'FAIL'} ${label}: ${ratio.toFixed(RATIO_DECIMALS)}:1 (min ${minRatio}:1)`,
+    );
+    return pass;
+  } catch (err) {
+    console.error(`ERROR ${label}: ${errorMessage(err)}`);
+    return false;
+  }
+}
+
 function main(themePath: string | undefined): number {
   const theme = parseThemeColors(readFileSync(themePath ?? DEFAULT_THEME_PATH, 'utf8'));
-
-  const get = (name: string): Rgb => {
-    const val = theme[name];
-    if (!val) throw new Error(`--color-${name} not found in app/css/theme.css`);
-    const rgb = parseColor(val);
-    if (!rgb) throw new Error(`Cannot parse --color-${name}: ${val}`);
-    return rgb;
-  };
-
   const auditRoles = themePath === undefined || ROLE_NAMES.some((name) => name in theme);
 
-  let failures = 0;
-  if (auditRoles) {
-    for (const name of ROLE_NAMES) {
-      if (name in theme) continue;
-      console.error(`ERROR role token --color-${name} not declared`);
-      failures++;
-    }
-  }
-  for (const [fg, bg, minRatio, label] of auditRoles ? [...PAIRS, ...ROLE_PAIRS] : PAIRS) {
-    try {
-      const ratio = contrastRatio(get(fg), get(bg));
-      const pass = ratio >= minRatio;
-      console.log(
-        `${pass ? 'PASS' : 'FAIL'} ${label}: ${ratio.toFixed(RATIO_DECIMALS)}:1 (min ${minRatio}:1)`,
-      );
-      if (!pass) failures++;
-    } catch (err) {
-      console.error(`ERROR ${label}: ${errorMessage(err)}`);
-      failures++;
-    }
+  let failures = auditRoles ? countUndeclaredRoles(theme) : 0;
+  for (const pair of auditRoles ? [...PAIRS, ...ROLE_PAIRS] : PAIRS) {
+    if (!passesPair(theme, pair)) failures++;
   }
 
   if (failures > 0) {

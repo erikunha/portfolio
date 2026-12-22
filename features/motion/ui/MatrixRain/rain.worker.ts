@@ -23,6 +23,28 @@ type WorkerState = {
   palette: RainPalette | undefined;
 };
 
+function initState(
+  message: Extract<RainWorkerMessage, { type: 'init' }>,
+  reply: (message: RainWorkerReply) => void,
+): WorkerState | undefined {
+  const ctx = message.canvas.getContext('2d', RAIN_CONTEXT_OPTIONS);
+  if (!ctx) return undefined;
+  const state: WorkerState = {
+    draw: createRainDraw(message.canvas, ctx, {
+      baseTickMs: message.baseTickMs,
+      textRendering: WORKER_TEXT_RENDERING,
+    }),
+    dpr: message.dpr,
+    rate: message.rate,
+    tunables: message.tunables,
+    palette: undefined,
+  };
+  ctx.font = message.font;
+  ctx.textRendering = WORKER_TEXT_RENDERING;
+  reply({ type: 'glyphWidth', width: ctx.measureText(RAIN_GLYPHS).width });
+  return state;
+}
+
 function createRainWorkerHost(scope: FrameScope, reply: (message: RainWorkerReply) => void) {
   let state: WorkerState | undefined;
   let running = false;
@@ -37,35 +59,21 @@ function createRainWorkerHost(scope: FrameScope, reply: (message: RainWorkerRepl
 
   return function handle(message: RainWorkerMessage) {
     if (message.type === 'init') {
-      const ctx = message.canvas.getContext('2d', RAIN_CONTEXT_OPTIONS);
-      if (!ctx) return;
-      state = {
-        draw: createRainDraw(message.canvas, ctx, {
-          baseTickMs: message.baseTickMs,
-          textRendering: WORKER_TEXT_RENDERING,
-        }),
-        dpr: message.dpr,
-        rate: message.rate,
-        tunables: message.tunables,
-        palette: undefined,
-      };
-      ctx.font = message.font;
-      ctx.textRendering = WORKER_TEXT_RENDERING;
-      reply({ type: 'glyphWidth', width: ctx.measureText(RAIN_GLYPHS).width });
+      state = initState(message, reply) ?? state;
       return;
     }
     if (!state) return;
     switch (message.type) {
       case 'resize':
         state.palette = message.palette;
-        state.draw.resize(
-          message.width,
-          message.height,
-          state.dpr,
-          state.tunables.fontSize,
-          message.font,
-          message.palette.canvasBlack,
-        );
+        state.draw.resize({
+          width: message.width,
+          height: message.height,
+          dpr: state.dpr,
+          fontSize: state.tunables.fontSize,
+          font: message.font,
+          canvasBlack: message.palette.canvasBlack,
+        });
         return;
       case 'tunables':
         state.tunables = message.tunables;

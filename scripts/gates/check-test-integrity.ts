@@ -518,158 +518,209 @@ function hasDefaultModifier(node: ts.FunctionDeclaration): boolean {
   return ts.getModifiers(node)?.some((m) => m.kind === ts.SyntaxKind.DefaultKeyword) ?? false;
 }
 
+type TargetOf = (specifier: ts.Expression | undefined) => string | undefined;
+
+function recordImport(info: ModuleInfo, statement: ts.ImportDeclaration, targetOf: TargetOf): void {
+  const target = targetOf(statement.moduleSpecifier);
+  const clause = statement.importClause;
+  if (target === undefined || clause === undefined) return;
+  if (clause.name !== undefined) {
+    info.imports.set(clause.name.text, { target, imported: DEFAULT_EXPORT });
+  }
+  const named = clause.namedBindings;
+  if (named === undefined || !ts.isNamedImports(named)) return;
+  for (const element of named.elements) {
+    info.imports.set(element.name.text, {
+      target,
+      imported: (element.propertyName ?? element.name).text,
+    });
+  }
+}
+
+function recordExportDeclaration(
+  info: ModuleInfo,
+  statement: ts.ExportDeclaration,
+  targetOf: TargetOf,
+): void {
+  const target = targetOf(statement.moduleSpecifier);
+  const clause = statement.exportClause;
+  if (clause === undefined) {
+    if (target !== undefined) info.stars.push(target);
+    return;
+  }
+  if (!ts.isNamedExports(clause)) return;
+  for (const element of clause.elements) {
+    const name = (element.propertyName ?? element.name).text;
+    if (statement.moduleSpecifier === undefined) {
+      info.exports.set(element.name.text, { local: name });
+    } else if (target !== undefined) {
+      info.exports.set(element.name.text, { target, imported: name });
+    }
+  }
+}
+
+function recordDefaultExpression(info: ModuleInfo, expression: ts.Expression): void {
+  if (isFunctionLike(expression)) info.functions.set(DEFAULT_EXPORT, expression);
+  else if (ts.isIdentifier(expression)) {
+    info.exports.set(DEFAULT_EXPORT, { local: expression.text });
+  }
+}
+
+function recordDefaultFunction(info: ModuleInfo, statement: ts.FunctionDeclaration): void {
+  if (statement.name === undefined) info.functions.set(DEFAULT_EXPORT, statement);
+  else info.exports.set(DEFAULT_EXPORT, { local: statement.name.text });
+}
+
 function readModule(root: string, file: string): ModuleInfo {
   const sourceFile = parse(readFileSync(file, 'utf8'), file);
-  const functions = collectLocalFunctions(sourceFile);
-  const imports = new Map<string, ImportBinding>();
-  const exports = new Map<string, ExportEntry>();
-  const stars: string[] = [];
-  const targetOf = (specifier: ts.Expression | undefined) =>
+  const info: ModuleInfo = {
+    sourceFile,
+    functions: collectLocalFunctions(sourceFile),
+    imports: new Map(),
+    exports: new Map(),
+    stars: [],
+  };
+  const targetOf: TargetOf = (specifier) =>
     specifier !== undefined && ts.isStringLiteral(specifier)
       ? resolveModule(root, file, specifier.text)
       : undefined;
 
   for (const statement of sourceFile.statements) {
-    if (ts.isImportDeclaration(statement)) {
-      const target = targetOf(statement.moduleSpecifier);
-      const clause = statement.importClause;
-      if (target === undefined || clause === undefined) continue;
-      if (clause.name !== undefined) {
-        imports.set(clause.name.text, { target, imported: DEFAULT_EXPORT });
-      }
-      const named = clause.namedBindings;
-      if (named === undefined || !ts.isNamedImports(named)) continue;
-      for (const element of named.elements) {
-        imports.set(element.name.text, {
-          target,
-          imported: (element.propertyName ?? element.name).text,
-        });
-      }
-    } else if (ts.isExportDeclaration(statement)) {
-      const target = targetOf(statement.moduleSpecifier);
-      const clause = statement.exportClause;
-      if (clause === undefined) {
-        if (target !== undefined) stars.push(target);
-        continue;
-      }
-      if (!ts.isNamedExports(clause)) continue;
-      for (const element of clause.elements) {
-        const name = (element.propertyName ?? element.name).text;
-        if (statement.moduleSpecifier === undefined) {
-          exports.set(element.name.text, { local: name });
-        } else if (target !== undefined) {
-          exports.set(element.name.text, { target, imported: name });
-        }
-      }
-    } else if (ts.isExportAssignment(statement) && !statement.isExportEquals) {
-      const { expression } = statement;
-      if (isFunctionLike(expression)) functions.set(DEFAULT_EXPORT, expression);
-      else if (ts.isIdentifier(expression)) exports.set(DEFAULT_EXPORT, { local: expression.text });
+    if (ts.isImportDeclaration(statement)) recordImport(info, statement, targetOf);
+    else if (ts.isExportDeclaration(statement)) recordExportDeclaration(info, statement, targetOf);
+    else if (ts.isExportAssignment(statement) && !statement.isExportEquals) {
+      recordDefaultExpression(info, statement.expression);
     } else if (ts.isFunctionDeclaration(statement) && hasDefaultModifier(statement)) {
-      if (statement.name === undefined) functions.set(DEFAULT_EXPORT, statement);
-      else exports.set(DEFAULT_EXPORT, { local: statement.name.text });
+      recordDefaultFunction(info, statement);
     }
   }
-  return { sourceFile, functions, imports, exports, stars };
+  return info;
+}
+
+interface ResolverState {
+  root: string;
+  modules: Map<string, ModuleInfo>;
+  nodes: Map<string, HelperNode>;
+  verdicts: Map<string, boolean>;
+}
+
+function moduleOf(state: ResolverState, file: string): ModuleInfo {
+  const cached = state.modules.get(file);
+  if (cached !== undefined) return cached;
+  const module = readModule(state.root, file);
+  state.modules.set(file, module);
+  return module;
+}
+
+function functionRef(state: ResolverState, file: string, name: string): HelperRef[] {
+  const fn = moduleOf(state, file).functions.get(name);
+  return fn === undefined ? [] : [{ key: `${file}${NODE_KEY_SEPARATOR}${name}`, file, fn }];
+}
+
+function resolveLocal(
+  state: ResolverState,
+  file: string,
+  name: string,
+  seen: Set<string>,
+): HelperRef[] {
+  const local = functionRef(state, file, name);
+  if (local.length > 0) return local;
+  const binding = moduleOf(state, file).imports.get(name);
+  return binding === undefined ? [] : resolveExport(state, binding.target, binding.imported, seen);
+}
+
+function resolveExport(
+  state: ResolverState,
+  file: string,
+  name: string,
+  seen: Set<string>,
+): HelperRef[] {
+  const visit = `${file}${NODE_KEY_SEPARATOR}${name}`;
+  if (seen.has(visit)) return [];
+  seen.add(visit);
+  const module = moduleOf(state, file);
+  const entry = module.exports.get(name);
+  if (entry !== undefined) {
+    return 'target' in entry
+      ? resolveExport(state, entry.target, entry.imported, seen)
+      : resolveLocal(state, file, entry.local, seen);
+  }
+  const direct = functionRef(state, file, name);
+  if (direct.length > 0 || name === DEFAULT_EXPORT) return direct;
+  return module.stars.flatMap((star) => resolveExport(state, star, name, seen));
+}
+
+function nodeOf(state: ResolverState, ref: HelperRef): HelperNode {
+  const cached = state.nodes.get(ref.key);
+  if (cached !== undefined) return cached;
+  const deps = new Map<string, HelperRef>();
+  let direct = false;
+  for (const call of collectLiveCalls(ref.fn)) {
+    const chain = memberChain(call.expression);
+    if (isAssertionCall(chain)) direct = true;
+    const [callee] = chain;
+    if (callee === undefined) continue;
+    for (const dep of resolveLocal(state, ref.file, callee, new Set())) deps.set(dep.key, dep);
+  }
+  const node = { direct, deps: [...deps.values()] };
+  state.nodes.set(ref.key, node);
+  return node;
+}
+
+function collectReachable(state: ResolverState, ref: HelperRef): Map<string, HelperNode> {
+  const reachable = new Map<string, HelperNode>();
+  const pending = [ref];
+  for (let next = pending.pop(); next !== undefined; next = pending.pop()) {
+    if (reachable.has(next.key) || state.verdicts.has(next.key)) continue;
+    const node = nodeOf(state, next);
+    reachable.set(next.key, node);
+    pending.push(...node.deps);
+  }
+  return reachable;
+}
+
+function assertingKeys(state: ResolverState, reachable: Map<string, HelperNode>): Set<string> {
+  const asserting = new Set<string>();
+  for (const [key, node] of reachable) if (node.direct) asserting.add(key);
+  const isKnown = (dep: HelperRef) =>
+    asserting.has(dep.key) || state.verdicts.get(dep.key) === true;
+  let grew = true;
+  while (grew) {
+    grew = false;
+    for (const [key, node] of reachable) {
+      if (asserting.has(key) || !node.deps.some(isKnown)) continue;
+      asserting.add(key);
+      grew = true;
+    }
+  }
+  return asserting;
+}
+
+function isAsserting(state: ResolverState, ref: HelperRef): boolean {
+  const known = state.verdicts.get(ref.key);
+  if (known !== undefined) return known;
+  const reachable = collectReachable(state, ref);
+  const asserting = assertingKeys(state, reachable);
+  for (const key of reachable.keys()) state.verdicts.set(key, asserting.has(key));
+  return asserting.has(ref.key);
 }
 
 function createImportedHelperResolver(root: string) {
-  const modules = new Map<string, ModuleInfo>();
-  const nodes = new Map<string, HelperNode>();
-  const verdicts = new Map<string, boolean>();
-
-  const moduleOf = (file: string): ModuleInfo => {
-    const cached = modules.get(file);
-    if (cached !== undefined) return cached;
-    const module = readModule(root, file);
-    modules.set(file, module);
-    return module;
-  };
-
-  const functionRef = (file: string, name: string): HelperRef[] => {
-    const fn = moduleOf(file).functions.get(name);
-    return fn === undefined ? [] : [{ key: `${file}${NODE_KEY_SEPARATOR}${name}`, file, fn }];
-  };
-
-  const resolveLocal = (file: string, name: string, seen: Set<string>): HelperRef[] => {
-    const local = functionRef(file, name);
-    if (local.length > 0) return local;
-    const binding = moduleOf(file).imports.get(name);
-    return binding === undefined ? [] : resolveExport(binding.target, binding.imported, seen);
-  };
-
-  const resolveExport = (file: string, name: string, seen: Set<string>): HelperRef[] => {
-    const visit = `${file}${NODE_KEY_SEPARATOR}${name}`;
-    if (seen.has(visit)) return [];
-    seen.add(visit);
-    const module = moduleOf(file);
-    const entry = module.exports.get(name);
-    if (entry !== undefined) {
-      return 'target' in entry
-        ? resolveExport(entry.target, entry.imported, seen)
-        : resolveLocal(file, entry.local, seen);
-    }
-    const direct = functionRef(file, name);
-    if (direct.length > 0 || name === DEFAULT_EXPORT) return direct;
-    return module.stars.flatMap((star) => resolveExport(star, name, seen));
-  };
-
-  const nodeOf = (ref: HelperRef): HelperNode => {
-    const cached = nodes.get(ref.key);
-    if (cached !== undefined) return cached;
-    const deps = new Map<string, HelperRef>();
-    let direct = false;
-    for (const call of collectLiveCalls(ref.fn)) {
-      const chain = memberChain(call.expression);
-      if (isAssertionCall(chain)) direct = true;
-      const [callee] = chain;
-      if (callee === undefined) continue;
-      for (const dep of resolveLocal(ref.file, callee, new Set())) deps.set(dep.key, dep);
-    }
-    const node = { direct, deps: [...deps.values()] };
-    nodes.set(ref.key, node);
-    return node;
-  };
-
-  const isAsserting = (ref: HelperRef): boolean => {
-    const known = verdicts.get(ref.key);
-    if (known !== undefined) return known;
-    const reachable = new Map<string, HelperNode>();
-    const pending = [ref];
-    for (let next = pending.pop(); next !== undefined; next = pending.pop()) {
-      if (reachable.has(next.key) || verdicts.has(next.key)) continue;
-      const node = nodeOf(next);
-      reachable.set(next.key, node);
-      pending.push(...node.deps);
-    }
-    const asserting = new Set<string>();
-    for (const [key, node] of reachable) if (node.direct) asserting.add(key);
-    let grew = true;
-    while (grew) {
-      grew = false;
-      for (const [key, node] of reachable) {
-        if (asserting.has(key)) continue;
-        if (node.deps.some((dep) => asserting.has(dep.key) || verdicts.get(dep.key) === true)) {
-          asserting.add(key);
-          grew = true;
-        }
-      }
-    }
-    for (const key of reachable.keys()) verdicts.set(key, asserting.has(key));
-    return asserting.has(ref.key);
-  };
+  const state: ResolverState = { root, modules: new Map(), nodes: new Map(), verdicts: new Map() };
 
   const importedAssertingBindings = (file: string): Set<string> => {
     const bindings = new Set<string>();
-    for (const [local, binding] of moduleOf(file).imports) {
-      if (resolveExport(binding.target, binding.imported, new Set()).some(isAsserting)) {
-        bindings.add(local);
-      }
+    for (const [local, binding] of moduleOf(state, file).imports) {
+      const refs = resolveExport(state, binding.target, binding.imported, new Set());
+      if (refs.some((ref) => isAsserting(state, ref))) bindings.add(local);
     }
     return bindings;
   };
 
-  return { sourceFileOf: (file: string) => moduleOf(file).sourceFile, importedAssertingBindings };
+  return {
+    sourceFileOf: (file: string) => moduleOf(state, file).sourceFile,
+    importedAssertingBindings,
+  };
 }
 
 export function scanRoot(root: string): ScanResult {

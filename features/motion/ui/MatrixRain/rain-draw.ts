@@ -38,6 +38,49 @@ const RESPAWN_RANGE = 6;
 
 type RainSurface = { width: number; height: number };
 type RainContext = CanvasRenderingContext2D | OffscreenCanvasRenderingContext2D;
+export type RainSize = {
+  width: number;
+  height: number;
+  dpr: number;
+  fontSize: number;
+  font: string;
+  canvasBlack: string;
+};
+
+function seedDrops(previous: number[], columns: number, rows: number): number[] {
+  const drops = new Array<number>(columns);
+  for (let i = 0; i < columns; i++) {
+    drops[i] = typeof previous[i] === 'number' ? (previous[i] as number) : -Math.random() * rows;
+  }
+  return drops;
+}
+
+function sizeSurface(surface: RainSurface, width: number, height: number, dpr: number) {
+  surface.width = Math.max(1, Math.floor(width * dpr));
+  surface.height = Math.max(1, Math.floor(height * dpr));
+}
+
+type RainStroke = {
+  head: string;
+  body: string;
+  fontSize: number;
+  step: number;
+  height: number;
+};
+
+function paintColumns(ctx: RainContext, drops: number[], columns: number, stroke: RainStroke) {
+  const { head, body, fontSize, step, height } = stroke;
+  for (let i = 0; i < columns; i++) {
+    const y = (drops[i] ?? 0) * fontSize;
+    const ch = DIGITS[(Math.random() * DIGITS.length) | 0] ?? '0';
+    ctx.fillStyle = head;
+    ctx.fillText(ch, i * fontSize, y);
+    ctx.fillStyle = body;
+    ctx.fillText(ch, i * fontSize, y - fontSize);
+    if (y > height && Math.random() > RESPAWN_THRESHOLD) drops[i] = -Math.random() * RESPAWN_RANGE;
+    drops[i] = (drops[i] ?? 0) + step;
+  }
+}
 
 export function createRainDraw(
   surface: RainSurface,
@@ -60,28 +103,15 @@ export function createRainDraw(
     restart() {
       last = 0;
     },
-    resize(
-      width: number,
-      height: number,
-      dpr: number,
-      fontSize: number,
-      font: string,
-      canvasBlack: string,
-    ) {
+    resize({ width, height, dpr, fontSize, font, canvasBlack }: RainSize) {
       w = width;
       h = height;
-      surface.width = Math.max(1, Math.floor(w * dpr));
-      surface.height = Math.max(1, Math.floor(h * dpr));
+      sizeSurface(surface, w, h, dpr);
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
       ctx.font = font;
       if (textRendering) ctx.textRendering = textRendering;
       const newCols = Math.ceil(w / fontSize);
-      const old = drops;
-      drops = new Array(newCols);
-      for (let i = 0; i < newCols; i++) {
-        drops[i] =
-          typeof old[i] === 'number' ? (old[i] as number) : -Math.random() * (h / fontSize);
-      }
+      drops = seedDrops(drops, newCols, h / fontSize);
       columns = newCols;
       clear(canvasBlack);
     },
@@ -95,16 +125,7 @@ export function createRainDraw(
       const tail = tunables.tailFade ?? colors.tailFade;
       ctx.fillStyle = scaleTailFade(tail, rate);
       ctx.fillRect(0, 0, w, h);
-      for (let i = 0; i < columns; i++) {
-        const y = (drops[i] ?? 0) * fs;
-        const ch = DIGITS[(Math.random() * DIGITS.length) | 0] ?? '0';
-        ctx.fillStyle = head;
-        ctx.fillText(ch, i * fs, y);
-        ctx.fillStyle = body;
-        ctx.fillText(ch, i * fs, y - fs);
-        if (y > h && Math.random() > RESPAWN_THRESHOLD) drops[i] = -Math.random() * RESPAWN_RANGE;
-        drops[i] = (drops[i] ?? 0) + spd * rate;
-      }
+      paintColumns(ctx, drops, columns, { head, body, fontSize: fs, step: spd * rate, height: h });
     },
   };
 }

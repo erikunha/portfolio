@@ -62,31 +62,80 @@ function quantile(samples: Sample[], q: number): number {
   return sorted[Math.min(sorted.length - 1, Math.floor(sorted.length * q))] ?? 0;
 }
 
-export function createFrameGovernor(
-  config: FrameGovernorConfig = FRAME_GOVERNOR_CONFIG,
-  onLevelChange?: (level: number) => void,
-) {
-  let level = NO_LEVEL;
+function createSampleWindow(config: FrameGovernorConfig, onStall: () => void) {
   let lastTs: number | null = null;
   let settleUntil = 0;
   let samples: Sample[] = [];
   let lastEvalTs = 0;
+
+  function settle(ts: number) {
+    lastTs = ts;
+    settleUntil = ts + config.settleMs;
+    lastEvalTs = settleUntil;
+  }
+
+  function collect(ts: number, delta: number) {
+    samples.push({ ts, delta });
+    while (samples.length > config.minSamples && (samples[0]?.ts ?? ts) < ts - config.windowMs) {
+      samples.shift();
+    }
+  }
+
+  function isReady(ts: number): boolean {
+    const spanMs = ts - (samples[0]?.ts ?? ts);
+    return !(
+      samples.length < config.minSamples ||
+      spanMs < config.windowMs * config.minWindowCoverage ||
+      ts - lastEvalTs < config.evalIntervalMs
+    );
+  }
+
+  return {
+    forget() {
+      lastTs = null;
+      samples = [];
+    },
+    restart(ts: number) {
+      samples = [];
+      lastEvalTs = ts;
+    },
+    add(ts: number): boolean {
+      if (lastTs === null) {
+        settle(ts);
+        return false;
+      }
+      const delta = ts - lastTs;
+      lastTs = ts;
+      if (delta > config.stallResetMs) {
+        samples = [];
+        onStall();
+        settle(ts);
+        return false;
+      }
+      if (ts < settleUntil) return false;
+      collect(ts, delta);
+      return isReady(ts);
+    },
+    evaluateAt(ts: number): number {
+      lastEvalTs = ts;
+      return quantile(samples, config.windowQuantile);
+    },
+  };
+}
+
+function createLevelPolicy(
+  config: FrameGovernorConfig,
+  onMove: (next: number, ts: number) => void,
+) {
+  let level = NO_LEVEL;
   let goodSince: number | null = null;
   let recoverHold = config.recoverHoldMs;
   let probationUntil = 0;
 
-  function forgetSamples() {
-    lastTs = null;
-    samples = [];
-    goodSince = null;
-  }
-
   function moveTo(next: number, ts: number) {
     level = next;
-    samples = [];
     goodSince = null;
-    lastEvalTs = ts;
-    onLevelChange?.(level);
+    onMove(level, ts);
   }
 
   function degrade(ts: number) {
@@ -102,61 +151,50 @@ export function createFrameGovernor(
     moveTo(level - 1, ts);
   }
 
-  function evaluate(ts: number) {
-    lastEvalTs = ts;
-    const typical = quantile(samples, config.windowQuantile);
-    if (typical > config.degradeFrameMs) {
+  return {
+    getLevel: () => level,
+    forgetStreak() {
       goodSince = null;
-      if (level < config.maxLevel) degrade(ts);
-      return;
-    }
-    if (probationUntil > 0 && ts >= probationUntil) {
-      recoverHold = config.recoverHoldMs;
-      probationUntil = 0;
-    }
-    if (level === NO_LEVEL || typical > config.recoverFrameMs) {
-      goodSince = null;
-      return;
-    }
-    goodSince ??= ts;
-    if (ts - goodSince >= recoverHold) recover(ts);
-  }
+    },
+    judge(ts: number, typical: number) {
+      if (typical > config.degradeFrameMs) {
+        goodSince = null;
+        if (level < config.maxLevel) degrade(ts);
+        return;
+      }
+      if (probationUntil > 0 && ts >= probationUntil) {
+        recoverHold = config.recoverHoldMs;
+        probationUntil = 0;
+      }
+      if (level === NO_LEVEL || typical > config.recoverFrameMs) {
+        goodSince = null;
+        return;
+      }
+      goodSince ??= ts;
+      if (ts - goodSince >= recoverHold) recover(ts);
+    },
+  };
+}
 
-  function sample(ts: number) {
-    if (lastTs === null) {
-      lastTs = ts;
-      settleUntil = ts + config.settleMs;
-      lastEvalTs = settleUntil;
-      return;
-    }
-    const delta = ts - lastTs;
-    lastTs = ts;
-    if (delta > config.stallResetMs) {
-      forgetSamples();
-      lastTs = ts;
-      settleUntil = ts + config.settleMs;
-      lastEvalTs = settleUntil;
-      return;
-    }
-    if (ts < settleUntil) return;
-    samples.push({ ts, delta });
-    while (samples.length > config.minSamples && (samples[0]?.ts ?? ts) < ts - config.windowMs) {
-      samples.shift();
-    }
-    const spanMs = ts - (samples[0]?.ts ?? ts);
-    if (
-      samples.length < config.minSamples ||
-      spanMs < config.windowMs * config.minWindowCoverage ||
-      ts - lastEvalTs < config.evalIntervalMs
-    )
-      return;
-    evaluate(ts);
-  }
+export function createFrameGovernor(
+  config: FrameGovernorConfig = FRAME_GOVERNOR_CONFIG,
+  onLevelChange?: (level: number) => void,
+) {
+  const policy = createLevelPolicy(config, (level, ts) => {
+    frames.restart(ts);
+    onLevelChange?.(level);
+  });
+  const frames = createSampleWindow(config, policy.forgetStreak);
 
   return {
-    sample,
-    pause: forgetSamples,
-    getLevel: () => level,
+    sample(ts: number) {
+      if (frames.add(ts)) policy.judge(ts, frames.evaluateAt(ts));
+    },
+    pause() {
+      frames.forget();
+      policy.forgetStreak();
+    },
+    getLevel: policy.getLevel,
   };
 }
 

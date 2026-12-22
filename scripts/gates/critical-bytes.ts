@@ -6,7 +6,14 @@ import { brotliCompressSync, constants } from 'node:zlib';
 import { isMain } from '../lib/is-main';
 
 const BYTES_PER_KB = 1000;
-const DOCUMENT_CLIFFS_KB: readonly number[] = [14.6, 43.8, 74.4];
+const FIRST_ROUND_CLIFF_KB = 14.6;
+const SECOND_ROUND_CLIFF_KB = 43.8;
+const THIRD_ROUND_CLIFF_KB = 74.4;
+const DOCUMENT_CLIFFS_KB: readonly number[] = [
+  FIRST_ROUND_CLIFF_KB,
+  SECOND_ROUND_CLIFF_KB,
+  THIRD_ROUND_CLIFF_KB,
+];
 const STYLESHEET_ROUND_KB = 30.6;
 const DOCUMENT_CLIFFS_BYTES = DOCUMENT_CLIFFS_KB.map((kb) => kb * BYTES_PER_KB);
 const STYLESHEET_ROUND_BYTES = STYLESHEET_ROUND_KB * BYTES_PER_KB;

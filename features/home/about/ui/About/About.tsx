@@ -91,12 +91,170 @@ function CodeSegments({ segments }: { segments: readonly CodeSegment[] }) {
   ));
 }
 
-export function About({ locale }: { locale: SiteLocale }) {
-  const c = aboutContent[locale];
+function WhoAmIPanel({ c }: { c: AboutContent }) {
   const lineNumbers = Array.from(
     { length: c.whoami.gutterLines },
     (_, index) => index + FIRST_LINE_NUMBER,
   );
+  return (
+    <Panel reveal title={c.whoami.title} marker={c.marker}>
+      <div className="ab-body ab-text">
+        <div className="ab-gutter" aria-hidden="true">
+          {lineNumbers.map((lineNumber) => (
+            <span key={lineNumber}>{lineNumber}</span>
+          ))}
+        </div>
+        <div className="ab-prose">
+          <p>
+            <KeepTail>{c.whoami.intro}</KeepTail>
+          </p>
+          <h4>{c.whoami.principlesTitle}</h4>
+          {c.whoami.principles.map((line, index) => (
+            // biome-ignore lint/suspicious/noArrayIndexKey: a fixed list that never reorders; a text key would repeat the sentence in the flight payload
+            <p key={index}>
+              <KeepTail>{line}</KeepTail>
+            </p>
+          ))}
+          <h4>{c.whoami.statusTitle}</h4>
+          <p>
+            {c.whoami.statusPrefix}
+            <RoleTyper role={c.whoami.role} className="ab-role font-bold" />
+            <KeepTail>{c.whoami.statusSuffix}</KeepTail>
+          </p>
+          {c.whoami.details.map((line, index) => (
+            // biome-ignore lint/suspicious/noArrayIndexKey: a fixed list that never reorders; a text key would repeat the sentence in the flight payload
+            <p key={index}>
+              <KeepTail>{line}</KeepTail>
+            </p>
+          ))}
+        </div>
+      </div>
+    </Panel>
+  );
+}
+
+function StackPanel({ c }: { c: AboutContent }) {
+  return (
+    <Panel reveal title={c.stack.title} marker={c.marker} className="ab-stack">
+      <dl className="ab-body">
+        {c.stack.groups.map((group) => (
+          <div key={group.label}>
+            <dt>{group.label}</dt>
+            <dd>
+              <ul>
+                {group.items.map((item, index) => (
+                  // biome-ignore lint/suspicious/noArrayIndexKey: a fixed list that never reorders; a text key would repeat the sentence in the flight payload
+                  <li key={index}>{item}</li>
+                ))}
+              </ul>
+            </dd>
+          </div>
+        ))}
+      </dl>
+    </Panel>
+  );
+}
+
+function NowPanel({ c, locale }: { c: AboutContent; locale: SiteLocale }) {
+  return (
+    <Panel reveal title={c.now.title} marker={c.marker} className="ab-now">
+      <dl className="ab-body">
+        {c.now.rows.map((row) => (
+          <div key={row.k}>
+            <dt>{row.k}</dt>
+            <dd>
+              {row.company ? (
+                <CompanyMention
+                  text={row.v}
+                  company={row.company.name}
+                  href={row.company.url}
+                  locale={locale}
+                />
+              ) : (
+                row.v
+              )}
+            </dd>
+          </div>
+        ))}
+      </dl>
+    </Panel>
+  );
+}
+
+function ResponsibilitiesPanel({ c, locale }: { c: AboutContent; locale: SiteLocale }) {
+  return (
+    <Panel reveal title={c.responsibilities.title} marker={c.marker} className="ab-resp">
+      <section
+        className="ab-body overflow-x-auto"
+        aria-label={SCROLL_REGION_LABELS[locale]['sec-responsibilities']}
+        // biome-ignore lint/a11y/noNoninteractiveTabindex: axe scrollable-region-focusable (WCAG 2.1.1) requires the overflow-x-auto region to be keyboard-focusable
+        tabIndex={0}
+      >
+        <p className="ab-cmd">{c.responsibilities.command}</p>
+        <pre>
+          {responsibilities.map((row) => (
+            <span key={row.name}>
+              <span className="ab-permissions">{row.perms}</span>
+              <span className="ab-user">{row.user}</span>
+              <span className="ab-group">{row.group}</span>
+              <span data-file="true" data-highlight={row.highlight || undefined}>
+                {row.name}
+              </span>
+            </span>
+          ))}
+        </pre>
+      </section>
+    </Panel>
+  );
+}
+
+function CodePanel({ c, locale }: { c: AboutContent; locale: SiteLocale }) {
+  return (
+    <Panel
+      reveal
+      title={c.code.title}
+      marker={c.marker}
+      className="ab-code"
+      action={
+        <ExternalLink className="repo-link" href={c.code.repoHref}>
+          {c.code.repoLabel} <span aria-hidden="true">{c.code.repoGlyph}</span>
+          <span className="sr-only"> {c.code.repoNewTabNote}</span>
+        </ExternalLink>
+      }
+    >
+      <section
+        className="ab-code-scroll"
+        aria-label={SCROLL_REGION_LABELS[locale]['sec-readme']}
+        // biome-ignore lint/a11y/noNoninteractiveTabindex: axe scrollable-region-focusable (WCAG 2.1.1) requires the labelled, horizontally scrolling code region to be keyboard-focusable
+        tabIndex={0}
+      >
+        <pre
+          className="ab-body"
+          lang={locale === CODE_SAMPLE_LOCALE ? undefined : CODE_SAMPLE_LOCALE}
+        >
+          {toCodeLines(c.code.tokens).map((line) => (
+            <span
+              key={line.key}
+              className="ab-line"
+              style={{ [INDENT_PROPERTY]: line.indent } as CSSProperties}
+            >
+              <CodeSegments segments={line.head} />
+              {line.tail.length > 0 ? (
+                <span className="ab-tail">
+                  <CodeSegments segments={line.tail} />
+                </span>
+              ) : null}
+              {line.ends ? LINE_BREAK : null}
+            </span>
+          ))}
+        </pre>
+      </section>
+    </Panel>
+  );
+}
+
+export function About({ locale }: { locale: SiteLocale }) {
+  const c = aboutContent[locale];
   return (
     <section id="sec-readme" tabIndex={-1} aria-labelledby="about-header" className="about-section">
       <header className="about-section-header">
@@ -112,139 +270,11 @@ export function About({ locale }: { locale: SiteLocale }) {
       </header>
       <div className="module-body-content">
         <div className="about-stack">
-          <Panel reveal title={c.whoami.title} marker={c.marker}>
-            <div className="ab-body ab-text">
-              <div className="ab-gutter" aria-hidden="true">
-                {lineNumbers.map((lineNumber) => (
-                  <span key={lineNumber}>{lineNumber}</span>
-                ))}
-              </div>
-              <div className="ab-prose">
-                <p>
-                  <KeepTail>{c.whoami.intro}</KeepTail>
-                </p>
-                <h4>{c.whoami.principlesTitle}</h4>
-                {c.whoami.principles.map((line, index) => (
-                  // biome-ignore lint/suspicious/noArrayIndexKey: a fixed list that never reorders; a text key would repeat the sentence in the flight payload
-                  <p key={index}>
-                    <KeepTail>{line}</KeepTail>
-                  </p>
-                ))}
-                <h4>{c.whoami.statusTitle}</h4>
-                <p>
-                  {c.whoami.statusPrefix}
-                  <RoleTyper role={c.whoami.role} className="ab-role font-bold" />
-                  <KeepTail>{c.whoami.statusSuffix}</KeepTail>
-                </p>
-                {c.whoami.details.map((line, index) => (
-                  // biome-ignore lint/suspicious/noArrayIndexKey: a fixed list that never reorders; a text key would repeat the sentence in the flight payload
-                  <p key={index}>
-                    <KeepTail>{line}</KeepTail>
-                  </p>
-                ))}
-              </div>
-            </div>
-          </Panel>
-          <Panel reveal title={c.stack.title} marker={c.marker} className="ab-stack">
-            <dl className="ab-body">
-              {c.stack.groups.map((group) => (
-                <div key={group.label}>
-                  <dt>{group.label}</dt>
-                  <dd>
-                    <ul>
-                      {group.items.map((item, index) => (
-                        // biome-ignore lint/suspicious/noArrayIndexKey: a fixed list that never reorders; a text key would repeat the sentence in the flight payload
-                        <li key={index}>{item}</li>
-                      ))}
-                    </ul>
-                  </dd>
-                </div>
-              ))}
-            </dl>
-          </Panel>
-          <Panel reveal title={c.now.title} marker={c.marker} className="ab-now">
-            <dl className="ab-body">
-              {c.now.rows.map((row) => (
-                <div key={row.k}>
-                  <dt>{row.k}</dt>
-                  <dd>
-                    {row.company ? (
-                      <CompanyMention
-                        text={row.v}
-                        company={row.company.name}
-                        href={row.company.url}
-                        locale={locale}
-                      />
-                    ) : (
-                      row.v
-                    )}
-                  </dd>
-                </div>
-              ))}
-            </dl>
-          </Panel>
-          <Panel reveal title={c.responsibilities.title} marker={c.marker} className="ab-resp">
-            <section
-              className="ab-body overflow-x-auto"
-              aria-label={SCROLL_REGION_LABELS[locale]['sec-responsibilities']}
-              // biome-ignore lint/a11y/noNoninteractiveTabindex: axe scrollable-region-focusable (WCAG 2.1.1) requires the overflow-x-auto region to be keyboard-focusable
-              tabIndex={0}
-            >
-              <p className="ab-cmd">{c.responsibilities.command}</p>
-              <pre>
-                {responsibilities.map((row) => (
-                  <span key={row.name}>
-                    <span className="ab-permissions">{row.perms}</span>
-                    <span className="ab-user">{row.user}</span>
-                    <span className="ab-group">{row.group}</span>
-                    <span data-file="true" data-highlight={row.highlight || undefined}>
-                      {row.name}
-                    </span>
-                  </span>
-                ))}
-              </pre>
-            </section>
-          </Panel>
-          <Panel
-            reveal
-            title={c.code.title}
-            marker={c.marker}
-            className="ab-code"
-            action={
-              <ExternalLink className="repo-link" href={c.code.repoHref}>
-                {c.code.repoLabel} <span aria-hidden="true">{c.code.repoGlyph}</span>
-                <span className="sr-only"> {c.code.repoNewTabNote}</span>
-              </ExternalLink>
-            }
-          >
-            <section
-              className="ab-code-scroll"
-              aria-label={SCROLL_REGION_LABELS[locale]['sec-readme']}
-              // biome-ignore lint/a11y/noNoninteractiveTabindex: axe scrollable-region-focusable (WCAG 2.1.1) requires the labelled, horizontally scrolling code region to be keyboard-focusable
-              tabIndex={0}
-            >
-              <pre
-                className="ab-body"
-                lang={locale === CODE_SAMPLE_LOCALE ? undefined : CODE_SAMPLE_LOCALE}
-              >
-                {toCodeLines(c.code.tokens).map((line) => (
-                  <span
-                    key={line.key}
-                    className="ab-line"
-                    style={{ [INDENT_PROPERTY]: line.indent } as CSSProperties}
-                  >
-                    <CodeSegments segments={line.head} />
-                    {line.tail.length > 0 ? (
-                      <span className="ab-tail">
-                        <CodeSegments segments={line.tail} />
-                      </span>
-                    ) : null}
-                    {line.ends ? LINE_BREAK : null}
-                  </span>
-                ))}
-              </pre>
-            </section>
-          </Panel>
+          <WhoAmIPanel c={c} />
+          <StackPanel c={c} />
+          <NowPanel c={c} locale={locale} />
+          <ResponsibilitiesPanel c={c} locale={locale} />
+          <CodePanel c={c} locale={locale} />
         </div>
       </div>
     </section>

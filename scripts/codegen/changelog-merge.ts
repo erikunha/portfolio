@@ -43,6 +43,25 @@ const KIND_HEADING = /^### (Added|Changed|Fixed)\s*$/;
 const LEGACY_ENTRY_LINE = /^- \*\*(\w+)(!)?:\*\* (.+)$/;
 const ENTRY_LINE = /^- (.+)$/;
 
+function parseEntryLine(line: string, sectionKind: ChangelogKind): ChangelogEntry | null {
+  const legacy = line.match(LEGACY_ENTRY_LINE);
+  if (legacy?.[1] && legacy[3]) {
+    return {
+      kind: commitTypeToKind(legacy[1]),
+      description: legacy[3],
+      breaking: legacy[2] === '!',
+    };
+  }
+  const text = line.match(ENTRY_LINE)?.[1];
+  if (!text) return null;
+  const breaking = text.startsWith(BREAKING_PREFIX);
+  return {
+    kind: sectionKind,
+    description: breaking ? text.slice(BREAKING_PREFIX.length) : text,
+    breaking,
+  };
+}
+
 export function parseChangelogGroups(mdx: string): ChangelogGroups {
   const groups: ChangelogGroups = new Map();
   let currentDate: string | null = null;
@@ -61,24 +80,8 @@ export function parseChangelogGroups(mdx: string): ChangelogGroups {
       currentKind = kind[1] as ChangelogKind;
       continue;
     }
-    const legacy = line.match(LEGACY_ENTRY_LINE);
-    if (legacy?.[1] && legacy[3]) {
-      groups.get(currentDate)?.push({
-        kind: commitTypeToKind(legacy[1]),
-        description: legacy[3],
-        breaking: legacy[2] === '!',
-      });
-      continue;
-    }
-    const entry = line.match(ENTRY_LINE);
-    if (entry?.[1]) {
-      const breaking = entry[1].startsWith(BREAKING_PREFIX);
-      groups.get(currentDate)?.push({
-        kind: currentKind,
-        description: breaking ? entry[1].slice(BREAKING_PREFIX.length) : entry[1],
-        breaking,
-      });
-    }
+    const entry = parseEntryLine(line, currentKind);
+    if (entry) groups.get(currentDate)?.push(entry);
   }
   for (const [date, entries] of groups) {
     if (entries.length === 0) groups.delete(date);

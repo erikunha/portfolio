@@ -44,10 +44,10 @@ export type StreamGuard = {
   inspect(chunk: string): GuardVerdict;
 };
 
-const ZERO_WIDTH_CODES: ReadonlySet<number> = new Set([0x200b, 0x200c, 0x200d, 0xfeff]);
+const ZERO_WIDTH_CHARS: ReadonlySet<string> = new Set(['\u200b', '\u200c', '\u200d', '\ufeff']);
 
 function isZeroWidth(ch: string): boolean {
-  return ZERO_WIDTH_CODES.has(ch.charCodeAt(0));
+  return ZERO_WIDTH_CHARS.has(ch);
 }
 
 function normalize(s: string): string {

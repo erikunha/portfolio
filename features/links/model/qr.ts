@@ -14,65 +14,79 @@ const SHORT_COUNT_BITS = 8;
 const LONG_COUNT_BITS = 16;
 const LONG_COUNT_FROM_VERSION = 10;
 const TERMINATOR_BITS = 4;
-const PAD_CODEWORDS = [0xec, 0x11] as const;
+const PAD_CODEWORD_FIRST = 0xec;
+const PAD_CODEWORD_SECOND = 0x11;
+const PAD_CODEWORDS = [PAD_CODEWORD_FIRST, PAD_CODEWORD_SECOND] as const;
+const BITS_PER_BYTE = 8;
+const TOP_BIT = BITS_PER_BYTE - 1;
 const GF_PRIMITIVE = 0x11d;
 const GF_SIZE = 256;
 const GF_ORDER = 255;
-const MASK_COUNT = 8;
 const FINDER_SIZE = 7;
+const FINDER_LAST = FINDER_SIZE - 1;
+const FINDER_CORE_FIRST = 2;
+const FINDER_CORE_LAST = FINDER_LAST - FINDER_CORE_FIRST;
+const FINDER_ZONE = FINDER_SIZE + 1;
+const TIMING_LINE = 6;
+const FORMAT_LINE = 8;
 const ALIGNMENT_RADIUS = 2;
 const FORMAT_BITS = 15;
 const VERSION_INFO_BITS = 18;
 const VERSION_INFO_FROM = 7;
+const VERSION_INFO_SPAN = 3;
+const VERSION_INFO_INSET = FINDER_ZONE + VERSION_INFO_SPAN;
+const DATA_COLUMN_WIDTH = 2;
+const MASK_CYCLE = 3;
 const PENALTY_BLOCK = 3;
 const PENALTY_RUN = 3;
 const PENALTY_RUN_EXTRA = 1;
 const PENALTY_RUN_LENGTH = 5;
 
-type VersionSpec = { ecPerBlock: number; groups: readonly (readonly [number, number])[] };
+type BlockGroup = { blocks: number; dataCodewords: number };
+type VersionSpec = { ecPerBlock: number; groups: readonly BlockGroup[] };
 
 const VERSION_SPECS: Record<number, VersionSpec> = {
-  1: { ecPerBlock: 10, groups: [[1, 16]] },
-  2: { ecPerBlock: 16, groups: [[1, 28]] },
-  3: { ecPerBlock: 26, groups: [[1, 44]] },
-  4: { ecPerBlock: 18, groups: [[2, 32]] },
-  5: { ecPerBlock: 24, groups: [[2, 43]] },
-  6: { ecPerBlock: 16, groups: [[4, 27]] },
-  7: { ecPerBlock: 18, groups: [[4, 31]] },
+  1: { ecPerBlock: 10, groups: [{ blocks: 1, dataCodewords: 16 }] },
+  2: { ecPerBlock: 16, groups: [{ blocks: 1, dataCodewords: 28 }] },
+  3: { ecPerBlock: 26, groups: [{ blocks: 1, dataCodewords: 44 }] },
+  4: { ecPerBlock: 18, groups: [{ blocks: 2, dataCodewords: 32 }] },
+  5: { ecPerBlock: 24, groups: [{ blocks: 2, dataCodewords: 43 }] },
+  6: { ecPerBlock: 16, groups: [{ blocks: 4, dataCodewords: 27 }] },
+  7: { ecPerBlock: 18, groups: [{ blocks: 4, dataCodewords: 31 }] },
   8: {
     ecPerBlock: 22,
     groups: [
-      [2, 38],
-      [2, 39],
+      { blocks: 2, dataCodewords: 38 },
+      { blocks: 2, dataCodewords: 39 },
     ],
   },
   9: {
     ecPerBlock: 22,
     groups: [
-      [3, 36],
-      [2, 37],
+      { blocks: 3, dataCodewords: 36 },
+      { blocks: 2, dataCodewords: 37 },
     ],
   },
   10: {
     ecPerBlock: 26,
     groups: [
-      [4, 43],
-      [1, 44],
+      { blocks: 4, dataCodewords: 43 },
+      { blocks: 1, dataCodewords: 44 },
     ],
   },
 };
 
-const ALIGNMENT_CENTERS: Record<number, readonly number[]> = {
-  1: [],
-  2: [6, 18],
-  3: [6, 22],
-  4: [6, 26],
-  5: [6, 30],
-  6: [6, 34],
-  7: [6, 22, 38],
-  8: [6, 24, 42],
-  9: [6, 26, 46],
-  10: [6, 28, 50],
+const ALIGNMENT_CENTERS: Record<number, Readonly<Record<string, number>>> = {
+  1: {},
+  2: { first: TIMING_LINE, last: 18 },
+  3: { first: TIMING_LINE, last: 22 },
+  4: { first: TIMING_LINE, last: 26 },
+  5: { first: TIMING_LINE, last: 30 },
+  6: { first: TIMING_LINE, last: 34 },
+  7: { first: TIMING_LINE, middle: 22, last: 38 },
+  8: { first: TIMING_LINE, middle: 24, last: 42 },
+  9: { first: TIMING_LINE, middle: 26, last: 46 },
+  10: { first: TIMING_LINE, middle: 28, last: 50 },
 };
 
 const FORMAT_INFO_EC_M: readonly string[] = [
@@ -101,7 +115,7 @@ const LOG = new Array<number>(GF_SIZE);
     EXP[i] = x;
     LOG[x] = i;
     x <<= 1;
-    if (x & 0x100) x ^= GF_PRIMITIVE;
+    if (x & GF_SIZE) x ^= GF_PRIMITIVE;
   }
   EXP[GF_ORDER] = EXP[0] as number;
 }
@@ -141,60 +155,55 @@ function reedSolomon(data: readonly number[], degree: number): number[] {
   return ec;
 }
 
-function buildCodewords(text: string): { version: number; data: number[] } {
-  const bytes = Array.from(new TextEncoder().encode(text));
-
-  let version = 0;
-  let spec: VersionSpec | undefined;
-  let dataCodewords = 0;
-  let countBits = SHORT_COUNT_BITS;
-
-  for (let v = MIN_VERSION; v <= MAX_VERSION; v++) {
-    const candidate = VERSION_SPECS[v];
-    if (!candidate) continue;
-    const capacity = candidate.groups.reduce((total, [count, size]) => total + count * size, 0);
-    const bits = v < LONG_COUNT_FROM_VERSION ? SHORT_COUNT_BITS : LONG_COUNT_BITS;
-    if (BYTE_MODE_BITS + bits + bytes.length * 8 <= capacity * 8) {
-      version = v;
-      spec = candidate;
-      dataCodewords = capacity;
-      countBits = bits;
-      break;
+function selectVersion(byteLength: number) {
+  for (let version = MIN_VERSION; version <= MAX_VERSION; version++) {
+    const spec = VERSION_SPECS[version];
+    if (!spec) continue;
+    const dataCodewords = spec.groups.reduce(
+      (total, group) => total + group.blocks * group.dataCodewords,
+      0,
+    );
+    const countBits = version < LONG_COUNT_FROM_VERSION ? SHORT_COUNT_BITS : LONG_COUNT_BITS;
+    if (BYTE_MODE_BITS + countBits + byteLength * BITS_PER_BYTE <= dataCodewords * BITS_PER_BYTE) {
+      return { version, spec, dataCodewords, countBits };
     }
   }
-  if (version === 0 || !spec) {
-    throw new Error(
-      `QR: payload of ${bytes.length} bytes is too long for versions ${MIN_VERSION}-${MAX_VERSION}`,
-    );
-  }
+  throw new Error(
+    `QR: payload of ${byteLength} bytes is too long for versions ${MIN_VERSION}-${MAX_VERSION}`,
+  );
+}
 
+function encodeData(bytes: readonly number[], countBits: number, dataCodewords: number): number[] {
   const bits: number[] = [];
   const push = (value: number, length: number) => {
     for (let i = length - 1; i >= 0; i--) bits.push((value >> i) & 1);
   };
   push(BYTE_MODE_INDICATOR, BYTE_MODE_BITS);
   push(bytes.length, countBits);
-  for (const byte of bytes) push(byte, 8);
+  for (const byte of bytes) push(byte, BITS_PER_BYTE);
 
-  const capacityBits = dataCodewords * 8;
+  const capacityBits = dataCodewords * BITS_PER_BYTE;
   for (let i = 0; i < TERMINATOR_BITS && bits.length < capacityBits; i++) bits.push(0);
-  while (bits.length % 8 !== 0) bits.push(0);
+  while (bits.length % BITS_PER_BYTE !== 0) bits.push(0);
 
   const codewords: number[] = [];
-  for (let i = 0; i < bits.length; i += 8) {
-    codewords.push(Number.parseInt(bits.slice(i, i + 8).join(''), 2));
+  for (let i = 0; i < bits.length; i += BITS_PER_BYTE) {
+    codewords.push(Number.parseInt(bits.slice(i, i + BITS_PER_BYTE).join(''), 2));
   }
   let padIndex = 0;
   while (codewords.length < dataCodewords) {
     codewords.push(PAD_CODEWORDS[padIndex++ % PAD_CODEWORDS.length] as number);
   }
+  return codewords;
+}
 
+function interleaveBlocks(codewords: readonly number[], spec: VersionSpec): number[] {
   const blocks: { data: number[]; ec: number[] }[] = [];
   let cursor = 0;
-  for (const [count, size] of spec.groups) {
-    for (let i = 0; i < count; i++) {
-      const chunk = codewords.slice(cursor, cursor + size);
-      cursor += size;
+  for (const group of spec.groups) {
+    for (let i = 0; i < group.blocks; i++) {
+      const chunk = codewords.slice(cursor, cursor + group.dataCodewords);
+      cursor += group.dataCodewords;
       blocks.push({ data: chunk, ec: reedSolomon(chunk, spec.ecPerBlock) });
     }
   }
@@ -210,130 +219,155 @@ function buildCodewords(text: string): { version: number; data: number[] } {
   for (let i = 0; i < spec.ecPerBlock; i++) {
     for (const block of blocks) interleaved.push(block.ec[i] as number);
   }
-
-  return { version, data: interleaved };
+  return interleaved;
 }
 
-function maskAt(mask: number, row: number, col: number): boolean {
-  switch (mask) {
-    case 0:
-      return (row + col) % 2 === 0;
-    case 1:
-      return row % 2 === 0;
-    case 2:
-      return col % 3 === 0;
-    case 3:
-      return (row + col) % 3 === 0;
-    case 4:
-      return (Math.floor(row / 2) + Math.floor(col / 3)) % 2 === 0;
-    case 5:
-      return ((row * col) % 2) + ((row * col) % 3) === 0;
-    case 6:
-      return (((row * col) % 2) + ((row * col) % 3)) % 2 === 0;
-    default:
-      return (((row * col) % 3) + ((row + col) % 2)) % 2 === 0;
+function buildCodewords(text: string): { version: number; data: number[] } {
+  const bytes = Array.from(new TextEncoder().encode(text));
+  const { version, spec, dataCodewords, countBits } = selectVersion(bytes.length);
+  const codewords = encodeData(bytes, countBits, dataCodewords);
+  return { version, data: interleaveBlocks(codewords, spec) };
+}
+
+const MASKS: readonly ((row: number, col: number) => boolean)[] = [
+  (row, col) => (row + col) % 2 === 0,
+  (row) => row % 2 === 0,
+  (_row, col) => col % MASK_CYCLE === 0,
+  (row, col) => (row + col) % MASK_CYCLE === 0,
+  (row, col) => (Math.floor(row / 2) + Math.floor(col / MASK_CYCLE)) % 2 === 0,
+  (row, col) => ((row * col) % 2) + ((row * col) % MASK_CYCLE) === 0,
+  (row, col) => (((row * col) % 2) + ((row * col) % MASK_CYCLE)) % 2 === 0,
+  (row, col) => (((row * col) % MASK_CYCLE) + ((row + col) % 2)) % 2 === 0,
+];
+
+function createGrid(size: number) {
+  const cells: (boolean | null)[][] = Array.from({ length: size }, () =>
+    new Array<boolean | null>(size).fill(null),
+  );
+  const set = (row: number, col: number, value: boolean) => {
+    if (row < 0 || row >= size || col < 0 || col >= size) return;
+    (cells[row] as (boolean | null)[])[col] = value;
+  };
+  const at = (row: number, col: number): boolean | null =>
+    (cells[row] as (boolean | null)[] | undefined)?.[col] ?? null;
+  return { size, cells, set, at };
+}
+
+type Grid = ReturnType<typeof createGrid>;
+
+function isFinderDark(r: number, c: number): boolean {
+  const onSide = r >= 0 && r <= FINDER_LAST && (c === 0 || c === FINDER_LAST);
+  const onCap = c >= 0 && c <= FINDER_LAST && (r === 0 || r === FINDER_LAST);
+  const inCore =
+    r >= FINDER_CORE_FIRST &&
+    r <= FINDER_CORE_LAST &&
+    c >= FINDER_CORE_FIRST &&
+    c <= FINDER_CORE_LAST;
+  return onSide || onCap || inCore;
+}
+
+function drawFinder({ set }: Grid, top: number, left: number) {
+  for (let r = -1; r <= FINDER_SIZE; r++) {
+    for (let c = -1; c <= FINDER_SIZE; c++) set(top + r, left + c, isFinderDark(r, c));
+  }
+}
+
+function drawTiming({ size, set, at }: Grid) {
+  for (let r = FINDER_ZONE; r < size - FINDER_ZONE; r++) {
+    if (at(r, TIMING_LINE) === null) set(r, TIMING_LINE, r % 2 === 0);
+  }
+  for (let c = FINDER_ZONE; c < size - FINDER_ZONE; c++) {
+    if (at(TIMING_LINE, c) === null) set(TIMING_LINE, c, c % 2 === 0);
+  }
+}
+
+function drawAlignmentPattern({ set }: Grid, row: number, col: number) {
+  for (let r = -ALIGNMENT_RADIUS; r <= ALIGNMENT_RADIUS; r++) {
+    for (let c = -ALIGNMENT_RADIUS; c <= ALIGNMENT_RADIUS; c++) {
+      const onRing =
+        Math.abs(r) === ALIGNMENT_RADIUS ||
+        Math.abs(c) === ALIGNMENT_RADIUS ||
+        (r === 0 && c === 0);
+      set(row + r, col + c, onRing);
+    }
+  }
+}
+
+function drawAlignment(grid: Grid, version: number) {
+  const centers = Object.values(ALIGNMENT_CENTERS[version] ?? {});
+  for (const row of centers) {
+    for (const col of centers) {
+      if (grid.at(row, col) === null) drawAlignmentPattern(grid, row, col);
+    }
+  }
+}
+
+function drawVersionInfo({ size, set }: Grid, version: number) {
+  if (version < VERSION_INFO_FROM) return;
+  const info = Number.parseInt(VERSION_INFO[version] as string, 2);
+  for (let i = 0; i < VERSION_INFO_BITS; i++) {
+    const on = ((info >> i) & 1) === 1;
+    const across = Math.floor(i / VERSION_INFO_SPAN);
+    const along = (i % VERSION_INFO_SPAN) + size - VERSION_INFO_INSET;
+    set(across, along, on);
+    set(along, across, on);
+  }
+}
+
+function drawFormatInfo({ size, set }: Grid, mask: number) {
+  const format = Number.parseInt(FORMAT_INFO_EC_M[mask] as string, 2);
+  for (let i = 0; i < FORMAT_BITS; i++) {
+    const on = ((format >> i) & 1) === 1;
+    if (i < TIMING_LINE) set(i, FORMAT_LINE, on);
+    else if (i < FINDER_ZONE) set(i + 1, FORMAT_LINE, on);
+    else set(size - FORMAT_BITS + i, FORMAT_LINE, on);
+
+    if (i < FINDER_ZONE) set(FORMAT_LINE, size - i - 1, on);
+    else if (i === FINDER_ZONE) set(FORMAT_LINE, FINDER_SIZE, on);
+    else set(FORMAT_LINE, FORMAT_BITS - i - 1, on);
+  }
+  set(size - FINDER_ZONE, FORMAT_LINE, true);
+}
+
+function drawData({ size, set, at }: Grid, data: readonly number[], mask: number) {
+  const masked = MASKS[mask] as (row: number, col: number) => boolean;
+  let bitCursor = 0;
+  const place = (row: number, col: number) => {
+    if (at(row, col) !== null) return;
+    const byte = data[Math.floor(bitCursor / BITS_PER_BYTE)];
+    const bit = TOP_BIT - (bitCursor % BITS_PER_BYTE);
+    const dark = byte !== undefined && ((byte >>> bit) & 1) === 1;
+    set(row, col, dark !== masked(row, col));
+    bitCursor++;
+  };
+
+  let upward = true;
+  for (let right = size - 1; right > 0; right -= DATA_COLUMN_WIDTH) {
+    if (right === TIMING_LINE) right--;
+    for (let step = 0; step < size; step++) {
+      const row = upward ? size - 1 - step : step;
+      place(row, right);
+      place(row, right - 1);
+    }
+    upward = !upward;
   }
 }
 
 function buildMatrix(version: number, data: readonly number[], mask: number): QrMatrix {
   const size = BASE_SIZE + version * MODULES_PER_VERSION;
-  const grid: (boolean | null)[][] = Array.from({ length: size }, () =>
-    new Array<boolean | null>(size).fill(null),
-  );
-  const set = (row: number, col: number, value: boolean) => {
-    if (row < 0 || row >= size || col < 0 || col >= size) return;
-    (grid[row] as (boolean | null)[])[col] = value;
-  };
-  const at = (row: number, col: number): boolean | null =>
-    (grid[row] as (boolean | null)[] | undefined)?.[col] ?? null;
-
-  const finder = (top: number, left: number) => {
-    for (let r = -1; r <= FINDER_SIZE; r++) {
-      for (let c = -1; c <= FINDER_SIZE; c++) {
-        const onRing =
-          (r >= 0 && r <= 6 && (c === 0 || c === 6)) || (c >= 0 && c <= 6 && (r === 0 || r === 6));
-        const inCore = r >= 2 && r <= 4 && c >= 2 && c <= 4;
-        set(top + r, left + c, onRing || inCore);
-      }
-    }
-  };
-  finder(0, 0);
-  finder(size - FINDER_SIZE, 0);
-  finder(0, size - FINDER_SIZE);
-
-  for (let r = 8; r < size - 8; r++) if (at(r, 6) === null) set(r, 6, r % 2 === 0);
-  for (let c = 8; c < size - 8; c++) if (at(6, c) === null) set(6, c, c % 2 === 0);
-
-  for (const row of ALIGNMENT_CENTERS[version] ?? []) {
-    for (const col of ALIGNMENT_CENTERS[version] ?? []) {
-      if (at(row, col) !== null) continue;
-      for (let r = -ALIGNMENT_RADIUS; r <= ALIGNMENT_RADIUS; r++) {
-        for (let c = -ALIGNMENT_RADIUS; c <= ALIGNMENT_RADIUS; c++) {
-          const onRing =
-            Math.abs(r) === ALIGNMENT_RADIUS ||
-            Math.abs(c) === ALIGNMENT_RADIUS ||
-            (r === 0 && c === 0);
-          set(row + r, col + c, onRing);
-        }
-      }
-    }
-  }
-
-  if (version >= VERSION_INFO_FROM) {
-    const info = Number.parseInt(VERSION_INFO[version] as string, 2);
-    for (let i = 0; i < VERSION_INFO_BITS; i++) {
-      const on = ((info >> i) & 1) === 1;
-      set(Math.floor(i / 3), (i % 3) + size - 11, on);
-      set((i % 3) + size - 11, Math.floor(i / 3), on);
-    }
-  }
-
-  const format = Number.parseInt(FORMAT_INFO_EC_M[mask] as string, 2);
-  for (let i = 0; i < FORMAT_BITS; i++) {
-    const on = ((format >> i) & 1) === 1;
-    if (i < 6) set(i, 8, on);
-    else if (i < 8) set(i + 1, 8, on);
-    else set(size - FORMAT_BITS + i, 8, on);
-
-    if (i < 8) set(8, size - i - 1, on);
-    else if (i < 9) set(8, 8 - (i - 7), on);
-    else set(8, FORMAT_BITS - i - 1, on);
-  }
-  set(size - 8, 8, true);
-
-  let direction = -1;
-  let row = size - 1;
-  let bitIndex = 7;
-  let byteIndex = 0;
-  for (let col = size - 1; col > 0; col -= 2) {
-    if (col === 6) col--;
-    for (;;) {
-      for (let offset = 0; offset < 2; offset++) {
-        const target = col - offset;
-        if (at(row, target) !== null) continue;
-        const byte = data[byteIndex];
-        let dark = byte !== undefined && ((byte >>> bitIndex) & 1) === 1;
-        if (maskAt(mask, row, target)) dark = !dark;
-        set(row, target, dark);
-        bitIndex--;
-        if (bitIndex === -1) {
-          byteIndex++;
-          bitIndex = 7;
-        }
-      }
-      row += direction;
-      if (row < 0 || row >= size) {
-        row -= direction;
-        direction = -direction;
-        break;
-      }
-    }
-  }
-
-  return { version, size, modules: grid as boolean[][] };
+  const grid = createGrid(size);
+  drawFinder(grid, 0, 0);
+  drawFinder(grid, size - FINDER_SIZE, 0);
+  drawFinder(grid, 0, size - FINDER_SIZE);
+  drawTiming(grid);
+  drawAlignment(grid, version);
+  drawVersionInfo(grid, version);
+  drawFormatInfo(grid, mask);
+  drawData(grid, data, mask);
+  return { version, size, modules: grid.cells as boolean[][] };
 }
 
-function penalty({ size, modules }: QrMatrix): number {
+function blockPenalty({ size, modules }: QrMatrix): number {
   let score = 0;
   for (let r = 0; r < size - 1; r++) {
     for (let c = 0; c < size - 1; c++) {
@@ -347,33 +381,43 @@ function penalty({ size, modules }: QrMatrix): number {
       }
     }
   }
-  const scoreRuns = (read: (a: number, b: number) => boolean | undefined) => {
-    for (let a = 0; a < size; a++) {
-      let previous: boolean | undefined;
-      let run = 0;
-      for (let b = 0; b < size; b++) {
-        const value = read(a, b);
-        if (value === previous) {
-          run++;
-          if (run === PENALTY_RUN_LENGTH) score += PENALTY_RUN;
-          else if (run > PENALTY_RUN_LENGTH) score += PENALTY_RUN_EXTRA;
-        } else {
-          previous = value;
-          run = 1;
-        }
-      }
-    }
-  };
-  scoreRuns((a, b) => modules[a]?.[b]);
-  scoreRuns((a, b) => modules[b]?.[a]);
   return score;
+}
+
+function runScore(run: number): number {
+  if (run === PENALTY_RUN_LENGTH) return PENALTY_RUN;
+  return run > PENALTY_RUN_LENGTH ? PENALTY_RUN_EXTRA : 0;
+}
+
+function runPenalty(size: number, read: (a: number, b: number) => boolean | undefined): number {
+  let score = 0;
+  for (let a = 0; a < size; a++) {
+    let previous: boolean | undefined;
+    let run = 0;
+    for (let b = 0; b < size; b++) {
+      const value = read(a, b);
+      run = value === previous ? run + 1 : 1;
+      previous = value;
+      score += runScore(run);
+    }
+  }
+  return score;
+}
+
+function penalty(matrix: QrMatrix): number {
+  const { size, modules } = matrix;
+  return (
+    blockPenalty(matrix) +
+    runPenalty(size, (a, b) => modules[a]?.[b]) +
+    runPenalty(size, (a, b) => modules[b]?.[a])
+  );
 }
 
 export function qrMatrix(text: string): QrMatrix {
   const { version, data } = buildCodewords(text);
   let best: QrMatrix | null = null;
   let bestScore = Number.POSITIVE_INFINITY;
-  for (let mask = 0; mask < MASK_COUNT; mask++) {
+  for (let mask = 0; mask < MASKS.length; mask++) {
     const candidate = buildMatrix(version, data, mask);
     const score = penalty(candidate);
     if (score < bestScore) {

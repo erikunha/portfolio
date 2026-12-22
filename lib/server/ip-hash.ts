@@ -3,6 +3,8 @@ import 'server-only';
 import { env } from '@/lib/env';
 import { getRedis } from '@/lib/redis/redis';
 
+const IP_HASH_HEX_CHARS = 16;
+
 const SALT_KEY = 'meta:deploy-salt';
 const SALT_BYTES = 32;
 
@@ -57,5 +59,5 @@ export async function hashIp(ip: string): Promise<string> {
     await resolvePromise;
   }
   const bytes = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(ip + resolvedSalt));
-  return Buffer.from(bytes).toString('hex').slice(0, 16);
+  return Buffer.from(bytes).toString('hex').slice(0, IP_HASH_HEX_CHARS);
 }

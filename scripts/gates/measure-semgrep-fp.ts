@@ -88,59 +88,63 @@ function describeMatches(matches: Match[]): string {
   return matches.map((match) => `${match.file} (${match.rule})`).join(', ');
 }
 
-export function classifyProbes(
-  results: SemgrepResult[] | undefined,
-  manifest: Manifest | undefined,
-): Measurement {
-  const probes = manifest?.probes ?? [];
+type Buckets = Pick<
+  Measurement,
+  'truePositives' | 'knownFalsePositives' | 'falsePositives' | 'falseNegatives' | 'unexpectedRules'
+>;
+
+function rulesByFile(results: SemgrepResult[]): Map<string, string[]> {
   const byFile = new Map<string, string[]>();
-  for (const result of results ?? []) {
+  for (const result of results) {
     const file = resultBaseName(result?.path);
     const rules = byFile.get(file) ?? [];
     rules.push(ruleId(result?.check_id));
     byFile.set(file, rules);
   }
+  return byFile;
+}
 
-  const truePositives: Hit[] = [];
-  const knownFalsePositives: Hit[] = [];
-  const falsePositives: Match[] = [];
-  const falseNegatives: Match[] = [];
-  const unexpectedRules: Match[] = [];
-
-  for (const probe of probes) {
-    const fired = byFile.get(probe.file) ?? [];
-    if (probe.expect === 'quiet') {
-      for (const rule of fired) {
-        falsePositives.push({ file: probe.file, rule, expected: 'quiet' });
-      }
-      continue;
-    }
-    if (!fired.includes(probe.rule)) {
-      falseNegatives.push({ file: probe.file, rule: probe.rule, expected: 'finding' });
-      continue;
-    }
+function classifyProbe(probe: Probe, fired: string[], buckets: Buckets): void {
+  if (probe.expect === 'quiet') {
     for (const rule of fired) {
-      if (rule === probe.rule) continue;
-      unexpectedRules.push({ file: probe.file, rule, expected: probe.rule });
+      buckets.falsePositives.push({ file: probe.file, rule, expected: 'quiet' });
     }
-    const matched = { file: probe.file, rule: probe.rule };
-    if (probe.kind === 'known-false-positive') knownFalsePositives.push(matched);
-    else truePositives.push(matched);
+    return;
   }
+  if (!fired.includes(probe.rule)) {
+    buckets.falseNegatives.push({ file: probe.file, rule: probe.rule, expected: 'finding' });
+    return;
+  }
+  for (const rule of fired) {
+    if (rule === probe.rule) continue;
+    buckets.unexpectedRules.push({ file: probe.file, rule, expected: probe.rule });
+  }
+  const matched = { file: probe.file, rule: probe.rule };
+  if (probe.kind === 'known-false-positive') buckets.knownFalsePositives.push(matched);
+  else buckets.truePositives.push(matched);
+}
+
+export function classifyProbes(
+  results: SemgrepResult[] | undefined,
+  manifest: Manifest | undefined,
+): Measurement {
+  const probes = manifest?.probes ?? [];
+  const byFile = rulesByFile(results ?? []);
+  const buckets: Buckets = {
+    truePositives: [],
+    knownFalsePositives: [],
+    falsePositives: [],
+    falseNegatives: [],
+    unexpectedRules: [],
+  };
+
+  for (const probe of probes) classifyProbe(probe, byFile.get(probe.file) ?? [], buckets);
 
   const unexpectedFiles = [...byFile.keys()].filter(
     (file) => !probes.some((probe) => probe.file === file),
   );
 
-  return {
-    probes: probes.length,
-    truePositives,
-    knownFalsePositives,
-    falsePositives,
-    falseNegatives,
-    unexpectedRules,
-    unexpectedFiles,
-  };
+  return { probes: probes.length, ...buckets, unexpectedFiles };
 }
 
 export function decideExit(measurement: Measurement | null | undefined): ExitDecision {

@@ -20,7 +20,9 @@ export function ColorSwatch({ token, usage }: Props) {
           --color-{token}
         </code>
         <span className="text-xs font-mono text-(color:--color-text)">{resolved}</span>
-        {usage ? <span className="text-xs font-mono text-text-secondary">{usage}</span> : null}
+        {usage ? (
+          <span className="text-xs font-mono text-(color:--color-text-secondary)">{usage}</span>
+        ) : null}
       </div>
     </div>
   );

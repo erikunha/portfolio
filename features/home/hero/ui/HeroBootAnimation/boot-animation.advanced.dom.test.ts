@@ -44,7 +44,12 @@ describe('runBoot: cancel path', () => {
 
   it('cancel() clears pending timers so no further DOM mutations occur', async () => {
     const container = document.createElement('div');
-    const ctrl = runBoot(container, [['boot line']], ['Wake up, Neo...'], cls, fastOpts);
+    const ctrl = runBoot(
+      container,
+      { specs: [['boot line']], dialog: ['Wake up, Neo...'] },
+      cls,
+      fastOpts,
+    );
 
     await vi.advanceTimersByTimeAsync(20);
     const countAfterStart = container.childElementCount;
@@ -57,7 +62,7 @@ describe('runBoot: cancel path', () => {
 
   it('cancel() sets cancelled=true so revealLines / typeCmd bail immediately', async () => {
     const container = document.createElement('div');
-    const ctrl = runBoot(container, [['line']], ['Neo...'], cls, {
+    const ctrl = runBoot(container, { specs: [['line']], dialog: ['Neo...'] }, cls, {
       ...fastOpts,
       startMs: 50,
     });
@@ -80,7 +85,7 @@ describe('runBoot: pauseDialog / resumeDialog', () => {
 
   it('pauseDialog and resumeDialog are callable without error during animation', async () => {
     const container = document.createElement('div');
-    const ctrl = runBoot(container, [['line']], ['Hello'], cls, fastOpts);
+    const ctrl = runBoot(container, { specs: [['line']], dialog: ['Hello'] }, cls, fastOpts);
 
     await vi.advanceTimersByTimeAsync(600);
 
@@ -97,7 +102,7 @@ describe('runBoot: pauseDialog / resumeDialog', () => {
 
   it('resumeDialog while not paused is a no-op (dialogResumeFn is null)', async () => {
     const container = document.createElement('div');
-    const ctrl = runBoot(container, [['line']], ['Hello'], cls, fastOpts);
+    const ctrl = runBoot(container, { specs: [['line']], dialog: ['Hello'] }, cls, fastOpts);
 
     await vi.advanceTimersByTimeAsync(100);
 
@@ -120,7 +125,7 @@ describe('runBoot: onFirstLoop callback', () => {
   it('fires onFirstLoop exactly once after the dialog cycles back to phraseIdx 0', async () => {
     const onFirstLoop = vi.fn();
     const container = document.createElement('div');
-    const ctrl = runBoot(container, [['line']], ['Hi', 'There'], cls, {
+    const ctrl = runBoot(container, { specs: [['line']], dialog: ['Hi', 'There'] }, cls, {
       ...fastOpts,
       onFirstLoop,
     });

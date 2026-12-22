@@ -17,7 +17,10 @@ const SCANNED_ROOTS = [
 ];
 const TEST_SOURCE = /(?:^|\/)(?:__tests__|tests)\/|\.(?:test|spec|e2e)\.[cm]?[jt]sx?$/;
 const COUNT_PREFIX = 'biome/';
-const OUTPUT_BUFFER = 256 * 1024 * 1024;
+const BYTES_PER_KIB = 1024;
+const BYTES_PER_MIB = BYTES_PER_KIB * BYTES_PER_KIB;
+const OUTPUT_BUFFER_MIB = 256;
+const OUTPUT_BUFFER = OUTPUT_BUFFER_MIB * BYTES_PER_MIB;
 const COGNITIVE_LIMIT = 15;
 const PARAMETER_LIMIT = 4;
 const FUNCTION_LINE_LIMIT = 50;

@@ -36,14 +36,19 @@ const COMMAND = /(?:`|^[ \t]*(?:\$ )?)pnpm (?:run )?([a-z][\w:-]*)/gm;
 
 const root = resolve(process.argv[ROOT_ARG_INDEX] ?? process.cwd());
 
+function childDepth(name: string, depth: number): number | undefined {
+  if (depth === 0) return name === 'docs' || name === 'app' ? 1 : undefined;
+  return SKIPPED_DIRS.has(name) ? undefined : depth + 1;
+}
+
 function markdownFiles(dir: string, depth: number): string[] {
   const found: string[] = [];
   for (const name of readdirSync(dir)) {
     const path = join(dir, name);
     if (statSync(path).isDirectory()) {
       if (SKIPPED_PATHS.has(path.slice(root.length + 1))) continue;
-      if (depth === 0 && (name === 'docs' || name === 'app')) found.push(...markdownFiles(path, 1));
-      else if (depth > 0 && !SKIPPED_DIRS.has(name)) found.push(...markdownFiles(path, depth + 1));
+      const next = childDepth(name, depth);
+      if (next !== undefined) found.push(...markdownFiles(path, next));
     } else if (/\.mdx?$/.test(name) && !SKIPPED_FILES.has(name)) {
       found.push(path);
     }

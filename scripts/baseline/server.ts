@@ -25,6 +25,8 @@ const LOOPBACK = '127.0.0.1';
 const DEPLOY_SALT = 'local-gates';
 const READY_TIMEOUT_MS = 60_000;
 const READY_POLL_MS = 250;
+const READY_PROBE_POLLS = 4;
+const READY_PROBE_TIMEOUT_MS = READY_POLL_MS * READY_PROBE_POLLS;
 const STOP_TIMEOUT_MS = 5000;
 const READY_PATH = '/api/healthz';
 const DEFAULT_REQUEST_TIMEOUT_MS = 30_000;
@@ -38,7 +40,9 @@ async function untilReady(baseUrl: string, child: ChildProcess): Promise<void> {
   while (Date.now() < deadline) {
     if (child.exitCode !== null) throw new Error(`next start exited with ${child.exitCode}`);
     try {
-      await fetch(`${baseUrl}${READY_PATH}`, { signal: AbortSignal.timeout(READY_POLL_MS * 4) });
+      await fetch(`${baseUrl}${READY_PATH}`, {
+        signal: AbortSignal.timeout(READY_PROBE_TIMEOUT_MS),
+      });
       return;
     } catch {
       await wait(READY_POLL_MS);

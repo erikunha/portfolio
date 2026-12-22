@@ -1,6 +1,13 @@
 'use client';
 
-import { type MouseEvent, type ReactNode, type SyntheticEvent, useEffect, useRef } from 'react';
+import {
+  type MouseEvent,
+  type ReactNode,
+  type RefObject,
+  type SyntheticEvent,
+  useEffect,
+  useRef,
+} from 'react';
 import { externalLinkProps } from '@/components/ExternalLink';
 import { StatusDot } from '@/components/StatusDot';
 import { MOTION_STATE_SEPARATOR, TOPBAR_MOTION_LABEL } from '@/content/nav';
@@ -37,15 +44,46 @@ const ignoreCancelledStart = () => undefined;
 
 const hasStarted = (slide: CSSTransition): boolean => !slide.pending && slide.startTime !== null;
 
-export function SectionNavigation({ extra }: { extra?: ReactNode }) {
-  const { store, closeDrawer, settleDrawer, jump, toggleMotion, copy, chrome } =
-    useSectionNavigation();
-  const currentId = useCurrentSection();
-  const drawerOpen = useDrawerOpen();
-  const motionOn = useMotionOn();
-  const motionState = useMotionState();
-  const panelRef = useRef<HTMLDialogElement>(null);
-  const closeRef = useRef<HTMLButtonElement>(null);
+function slideOut(panel: HTMLDialogElement, slideMs: number, onDone: () => void): () => void {
+  const onTransitionEnd = (event: TransitionEvent) => {
+    if (event.target !== panel || event.propertyName !== EXIT_PROPERTY) return;
+    if (event.elapsedTime !== NO_ELAPSED_TIME) done();
+  };
+  const slide = findExitSlide(panel);
+  let settled = false;
+  let startTimer: ReturnType<typeof setTimeout> | undefined;
+  const fallbackMs = slideMs + EXIT_FALLBACK_SLACK_MS;
+  const capTimer = setTimeout(
+    () => done(),
+    slide ? Math.max(EXIT_START_CAP_MS, fallbackMs) : fallbackMs,
+  );
+  const armFromStart = (started: CSSTransition) => {
+    if (settled) return;
+    const leftMs = slideMs - Number(started.currentTime);
+    startTimer = setTimeout(() => done(), leftMs + EXIT_FALLBACK_SLACK_MS);
+  };
+  const done = () => {
+    settled = true;
+    clearTimeout(capTimer);
+    clearTimeout(startTimer);
+    panel.removeEventListener('transitionend', onTransitionEnd);
+    onDone();
+    panel.removeAttribute(EXITING_ATTRIBUTE);
+    panel.inert = false;
+    panel.close();
+  };
+  if (slide && hasStarted(slide)) armFromStart(slide);
+  else if (slide) slide.ready.then(() => armFromStart(slide), ignoreCancelledStart);
+  panel.addEventListener('transitionend', onTransitionEnd);
+  return done;
+}
+
+function useModalPanel(
+  panelRef: RefObject<HTMLDialogElement | null>,
+  closeRef: RefObject<HTMLButtonElement | null>,
+  drawerOpen: boolean,
+  settleDrawer: () => void,
+) {
   const settleExitRef = useRef<(() => void) | null>(null);
 
   useEffect(() => {
@@ -69,62 +107,125 @@ export function SectionNavigation({ extra }: { extra?: ReactNode }) {
       panel.inert = true;
       panel.show();
       settleDrawer();
-      const onTransitionEnd = (event: TransitionEvent) => {
-        if (event.target !== panel || event.propertyName !== EXIT_PROPERTY) return;
-        if (event.elapsedTime !== NO_ELAPSED_TIME) done();
-      };
-      const slide = findExitSlide(panel);
-      let settled = false;
-      let startTimer: ReturnType<typeof setTimeout> | undefined;
-      const fallbackMs = slideMs + EXIT_FALLBACK_SLACK_MS;
-      const capTimer = setTimeout(
-        () => done(),
-        slide ? Math.max(EXIT_START_CAP_MS, fallbackMs) : fallbackMs,
-      );
-      const armFromStart = (started: CSSTransition) => {
-        if (settled) return;
-        const leftMs = slideMs - Number(started.currentTime);
-        startTimer = setTimeout(() => done(), leftMs + EXIT_FALLBACK_SLACK_MS);
-      };
-      const done = () => {
-        settled = true;
-        clearTimeout(capTimer);
-        clearTimeout(startTimer);
-        panel.removeEventListener('transitionend', onTransitionEnd);
+      settleExitRef.current = slideOut(panel, slideMs, () => {
         settleExitRef.current = null;
-        panel.removeAttribute(EXITING_ATTRIBUTE);
-        panel.inert = false;
-        panel.close();
-      };
-      if (slide && hasStarted(slide)) armFromStart(slide);
-      else if (slide) slide.ready.then(() => armFromStart(slide), ignoreCancelledStart);
-      panel.addEventListener('transitionend', onTransitionEnd);
-      settleExitRef.current = done;
+      });
     };
-  }, [drawerOpen, settleDrawer]);
+  }, [panelRef, closeRef, drawerOpen, settleDrawer]);
 
   useEffect(() => () => settleExitRef.current?.(), []);
+}
 
+function wrapTabFocus(event: KeyboardEvent, panel: HTMLDialogElement) {
+  const controls = panel.querySelectorAll<HTMLElement>(TRAPPED_CONTROLS);
+  const first = controls[0];
+  const last = controls[controls.length - 1];
+  const active = document.activeElement;
+  if (event.shiftKey && active === first) {
+    event.preventDefault();
+    last?.focus();
+  } else if (!event.shiftKey && active === last) {
+    event.preventDefault();
+    first?.focus();
+  }
+}
+
+function useFocusTrap(panelRef: RefObject<HTMLDialogElement | null>, drawerOpen: boolean) {
   useEffect(() => {
     if (!drawerOpen) return;
     const onKeyDown = (event: KeyboardEvent) => {
       const panel = panelRef.current;
       if (!panel || event.key !== 'Tab') return;
-      const controls = panel.querySelectorAll<HTMLElement>(TRAPPED_CONTROLS);
-      const first = controls[0];
-      const last = controls[controls.length - 1];
-      const active = document.activeElement;
-      if (event.shiftKey && active === first) {
-        event.preventDefault();
-        last?.focus();
-      } else if (!event.shiftKey && active === last) {
-        event.preventDefault();
-        first?.focus();
-      }
+      wrapTabFocus(event, panel);
     };
     document.addEventListener('keydown', onKeyDown);
     return () => document.removeEventListener('keydown', onKeyDown);
-  }, [drawerOpen]);
+  }, [panelRef, drawerOpen]);
+}
+
+function DrawerMotionControl() {
+  const { toggleMotion } = useSectionNavigation();
+  const motionOn = useMotionOn();
+  const motionState = useMotionState();
+  return (
+    <div className="menu-controls">
+      <button
+        type="button"
+        className="menu-motion"
+        data-motion-toggle=""
+        aria-pressed={motionOn}
+        onClick={toggleMotion}
+      >
+        <StatusDot blink />
+        <span>{TOPBAR_MOTION_LABEL}</span>
+        <span aria-hidden="true">
+          {MOTION_STATE_SEPARATOR}
+          <span data-motion-state="">{motionState}</span>
+        </span>
+      </button>
+    </div>
+  );
+}
+
+function DrawerSections() {
+  const { jump, copy, chrome } = useSectionNavigation();
+  const currentId = useCurrentSection();
+  return (
+    <nav id="section-nav" aria-label={copy.navLabel}>
+      {chrome.drawerGroups.map((group) => {
+        const titleId = `menu-group-${group.id}`;
+        return (
+          <div key={group.id} className="menu-group">
+            <span className="menu-group-title" id={titleId}>
+              {group.title}
+            </span>
+            <ul aria-labelledby={titleId}>
+              {group.sections.map(({ id, label, order, href }) => (
+                <li key={id}>
+                  <NavItem
+                    href={href}
+                    label={label}
+                    index={formatSectionNumber(order)}
+                    current={id === currentId}
+                    onClick={(event) => jump(event, id)}
+                  />
+                </li>
+              ))}
+            </ul>
+          </div>
+        );
+      })}
+    </nav>
+  );
+}
+
+function DrawerSiteLinks() {
+  const { chrome } = useSectionNavigation();
+  return (
+    <ul className="menu-foot">
+      {chrome.navigation.siteLinks.map(({ label, index, href, external, accessibleName }) => (
+        <li key={href}>
+          <NavItem
+            href={href}
+            label={label}
+            index={index}
+            aria-label={accessibleName}
+            {...externalLinkProps(external)}
+          />
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+export function SectionNavigation({ extra }: { extra?: ReactNode }) {
+  const { store, closeDrawer, settleDrawer, copy } = useSectionNavigation();
+  const drawerOpen = useDrawerOpen();
+  const panelRef = useRef<HTMLDialogElement>(null);
+  const closeRef = useRef<HTMLButtonElement>(null);
+
+  useModalPanel(panelRef, closeRef, drawerOpen, settleDrawer);
+  useFocusTrap(panelRef, drawerOpen);
 
   const onCancel = (event: SyntheticEvent<HTMLDialogElement>) => {
     event.preventDefault();
@@ -161,61 +262,10 @@ export function SectionNavigation({ extra }: { extra?: ReactNode }) {
             {copy.closeDrawer}
           </button>
         </div>
-        <div className="menu-controls">
-          <button
-            type="button"
-            className="menu-motion"
-            data-motion-toggle=""
-            aria-pressed={motionOn}
-            onClick={toggleMotion}
-          >
-            <StatusDot blink />
-            <span>{TOPBAR_MOTION_LABEL}</span>
-            <span aria-hidden="true">
-              {MOTION_STATE_SEPARATOR}
-              <span data-motion-state="">{motionState}</span>
-            </span>
-          </button>
-        </div>
-        <nav id="section-nav" aria-label={copy.navLabel}>
-          {chrome.drawerGroups.map((group) => {
-            const titleId = `menu-group-${group.id}`;
-            return (
-              <div key={group.id} className="menu-group">
-                <span className="menu-group-title" id={titleId}>
-                  {group.title}
-                </span>
-                <ul aria-labelledby={titleId}>
-                  {group.sections.map(({ id, label, order, href }) => (
-                    <li key={id}>
-                      <NavItem
-                        href={href}
-                        label={label}
-                        index={formatSectionNumber(order)}
-                        current={id === currentId}
-                        onClick={(event) => jump(event, id)}
-                      />
-                    </li>
-                  ))}
-                </ul>
-              </div>
-            );
-          })}
-        </nav>
+        <DrawerMotionControl />
+        <DrawerSections />
         {extra ? <div className="menu-extra">{extra}</div> : null}
-        <ul className="menu-foot">
-          {chrome.navigation.siteLinks.map(({ label, index, href, external, accessibleName }) => (
-            <li key={href}>
-              <NavItem
-                href={href}
-                label={label}
-                index={index}
-                aria-label={accessibleName}
-                {...externalLinkProps(external)}
-              />
-            </li>
-          ))}
-        </ul>
+        <DrawerSiteLinks />
       </dialog>
       <div className={joinClassNames('menu-scrim', drawerOpen && 'is-open')} aria-hidden="true" />
     </div>

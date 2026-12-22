@@ -6,7 +6,74 @@ export type { Measured };
 
 import { SITE_LOCALE, type SiteLocale } from './site-locale';
 
-const WEEK_MS = 7 * 24 * 60 * 60 * 1000;
+const WEEK_MS = 604_800_000;
+
+const askEvalFor = (locale: SiteLocale): Measured['ask'] => {
+  const pt = locale === SITE_LOCALE.pt;
+  return {
+    title: 'ASK_EVAL.JSON',
+    source: 'evals/ask/runner.ts',
+    url: 'https://github.com/erikunha/portfolio/blob/main/evals/ask/runner.ts',
+    cacheKey: 'ask:eval:latest',
+    timestampLabel: 'eval',
+    percentUnit: '%',
+    latencyUnit: 'ms',
+    currencyUnit: '$',
+    pending: pt
+      ? 'Avaliação pendente. Ainda não há resultados disponíveis.'
+      : 'Eval pending. No results are available yet.',
+    unavailable: pt
+      ? 'Os resultados da avaliação estão indisponíveis agora. Tente de novo mais tarde.'
+      : 'Eval results are unavailable right now. Try again later.',
+    p95Prefix: pt ? '95% das respostas terminam em até' : '95% of answers finish within',
+    p95Pending: pt
+      ? '95% das respostas terminam em até este tempo'
+      : '95% of answers finish within this time',
+    metrics: [
+      {
+        key: 'evalPassRate',
+        label: pt ? 'TAXA DE ACERTO DO EVAL' : 'EVAL PASS-RATE',
+        description: pt
+          ? 'corretude · corpus factual + edge'
+          : 'correctness · factual + edge corpus',
+      },
+      {
+        key: 'jailbreakResistance',
+        label: pt ? 'RESISTÊNCIA A JAILBREAK' : 'JAILBREAK RESIST',
+        description: pt ? 'taxa de recusa a prompt injection' : 'prompt-injection refusal rate',
+      },
+      { key: 'p95LatencyMs', label: pt ? 'LATÊNCIA P95' : 'P95 LATENCY', description: '' },
+      {
+        key: 'costPerAnswer',
+        label: pt ? 'CUSTO / RESPOSTA' : 'COST / ANSWER',
+        description: pt
+          ? 'inferência em produção · apenas o modelo do recurso'
+          : 'production inference · feature model only',
+      },
+    ],
+  };
+};
+
+const livePerfFor = (locale: SiteLocale): Measured['psi'] => {
+  const pt = locale === SITE_LOCALE.pt;
+  return {
+    title: 'LIVE_PERF.JSON',
+    source: 'PSI',
+    url: 'https://pagespeed.web.dev/analysis?url=https%3A%2F%2Fwww.erikunha.dev%2F',
+    timestampLabel: 'psi',
+    pairSeparator: ' / ',
+    strategies: [
+      { key: 'desktop', label: 'desktop' },
+      { key: 'mobile', label: pt ? 'celular' : 'mobile' },
+    ],
+    metrics: [
+      { key: 'performance', label: pt ? 'DESEMPENHO' : 'PERFORMANCE' },
+      { key: 'accessibility', label: pt ? 'ACESSIBILIDADE' : 'ACCESSIBILITY' },
+      { key: 'bestPractices', label: pt ? 'BOAS PRÁTICAS' : 'BEST PRACTICES' },
+      { key: 'seo', label: 'SEO' },
+    ],
+  };
+};
 
 const measuredFor = (locale: SiteLocale): Measured => {
   const pt = locale === SITE_LOCALE.pt;
@@ -28,65 +95,8 @@ const measuredFor = (locale: SiteLocale): Measured => {
     loading: pt ? 'carregando…' : 'loading…',
     stale: pt ? 'desatualizado' : 'stale',
     unknownTimestamp: pt ? 'timestamp indisponível' : 'timestamp unavailable',
-    ask: {
-      title: 'ASK_EVAL.JSON',
-      source: 'evals/ask/runner.ts',
-      url: 'https://github.com/erikunha/portfolio/blob/main/evals/ask/runner.ts',
-      cacheKey: 'ask:eval:latest',
-      timestampLabel: 'eval',
-      percentUnit: '%',
-      latencyUnit: 'ms',
-      currencyUnit: '$',
-      pending: pt
-        ? 'Avaliação pendente. Ainda não há resultados disponíveis.'
-        : 'Eval pending. No results are available yet.',
-      unavailable: pt
-        ? 'Os resultados da avaliação estão indisponíveis agora. Tente de novo mais tarde.'
-        : 'Eval results are unavailable right now. Try again later.',
-      p95Prefix: pt ? '95% das respostas terminam em até' : '95% of answers finish within',
-      p95Pending: pt
-        ? '95% das respostas terminam em até este tempo'
-        : '95% of answers finish within this time',
-      metrics: [
-        {
-          key: 'evalPassRate',
-          label: pt ? 'TAXA DE ACERTO DO EVAL' : 'EVAL PASS-RATE',
-          description: pt
-            ? 'corretude · corpus factual + edge'
-            : 'correctness · factual + edge corpus',
-        },
-        {
-          key: 'jailbreakResistance',
-          label: pt ? 'RESISTÊNCIA A JAILBREAK' : 'JAILBREAK RESIST',
-          description: pt ? 'taxa de recusa a prompt injection' : 'prompt-injection refusal rate',
-        },
-        { key: 'p95LatencyMs', label: pt ? 'LATÊNCIA P95' : 'P95 LATENCY', description: '' },
-        {
-          key: 'costPerAnswer',
-          label: pt ? 'CUSTO / RESPOSTA' : 'COST / ANSWER',
-          description: pt
-            ? 'inferência em produção · apenas o modelo do recurso'
-            : 'production inference · feature model only',
-        },
-      ],
-    },
-    psi: {
-      title: 'LIVE_PERF.JSON',
-      source: 'PSI',
-      url: 'https://pagespeed.web.dev/analysis?url=https%3A%2F%2Fwww.erikunha.dev%2F',
-      timestampLabel: 'psi',
-      pairSeparator: ' / ',
-      strategies: [
-        { key: 'desktop', label: 'desktop' },
-        { key: 'mobile', label: pt ? 'celular' : 'mobile' },
-      ],
-      metrics: [
-        { key: 'performance', label: pt ? 'DESEMPENHO' : 'PERFORMANCE' },
-        { key: 'accessibility', label: pt ? 'ACESSIBILIDADE' : 'ACCESSIBILITY' },
-        { key: 'bestPractices', label: pt ? 'BOAS PRÁTICAS' : 'BEST PRACTICES' },
-        { key: 'seo', label: 'SEO' },
-      ],
-    },
+    ask: askEvalFor(locale),
+    psi: livePerfFor(locale),
   });
 };
 

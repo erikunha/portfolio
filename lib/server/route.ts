@@ -150,6 +150,71 @@ export function defineHandler<TSchema extends ZodTypeAny>(
   };
 }
 
+async function rateLimitRejection<TSchema extends ZodTypeAny>(
+  opts: DefineHandlerOpts<TSchema>,
+  req: NextRequest,
+  state: RequestEventState,
+  ipHash: RateLimitIdentifier,
+): Promise<Response | null> {
+  const { requestId } = state;
+  let rateLimitAllowed = true;
+  let rateLimitReset: unknown;
+  try {
+    const { success, reset } = await opts.rateLimit().limit(ipHash);
+    rateLimitAllowed = success;
+    rateLimitReset = reset;
+  } catch (rateLimitErr) {
+    log.warn('rate-limit unavailable, allowing request', { requestId, err: rateLimitErr });
+  }
+  if (rateLimitAllowed) return null;
+  state.rateLimited = true;
+  const retryAfter = retryAfterSeconds(rateLimitReset, Date.now());
+  return err({
+    requestId,
+    status: HTTP_STATUS.tooManyRequests,
+    code: 'rate_limited',
+    message: rateLimitMessage(opts.rateLimitErrorMessage, req),
+    ...(retryAfter === null ? {} : { extraHeaders: { [RETRY_AFTER_HEADER]: String(retryAfter) } }),
+  });
+}
+
+type JsonBody = { ok: true; raw: unknown } | { ok: false; response: Response };
+
+async function readJsonBody(
+  req: NextRequest,
+  maxBodyBytes: DefineHandlerOpts<ZodTypeAny>['maxBodyBytes'],
+  requestId: string,
+): Promise<JsonBody> {
+  const bounded = await readBoundedBody(req, maxBodyBytes);
+  if (!bounded.ok) {
+    return {
+      ok: false,
+      response: err({
+        requestId,
+        status: bounded.status,
+        code: bounded.code,
+        message: bounded.message,
+      }),
+    };
+  }
+
+  let raw: unknown;
+  try {
+    raw = JSON.parse(new TextDecoder().decode(bounded.bytes ?? new Uint8Array()));
+  } catch {
+    return {
+      ok: false,
+      response: err({
+        requestId,
+        status: HTTP_STATUS.badRequest,
+        code: 'invalid_json',
+        message: 'invalid request body',
+      }),
+    };
+  }
+  return { ok: true, raw };
+}
+
 async function handle<TSchema extends ZodTypeAny>(
   opts: DefineHandlerOpts<TSchema>,
   req: NextRequest,
@@ -177,50 +242,12 @@ async function handle<TSchema extends ZodTypeAny>(
     });
   }
 
-  let rateLimitAllowed = true;
-  let rateLimitReset: unknown;
-  try {
-    const { success, reset } = await opts.rateLimit().limit(ipHash);
-    rateLimitAllowed = success;
-    rateLimitReset = reset;
-  } catch (rateLimitErr) {
-    log.warn('rate-limit unavailable, allowing request', { requestId, err: rateLimitErr });
-  }
-  if (!rateLimitAllowed) {
-    state.rateLimited = true;
-    const retryAfter = retryAfterSeconds(rateLimitReset, Date.now());
-    return err({
-      requestId,
-      status: HTTP_STATUS.tooManyRequests,
-      code: 'rate_limited',
-      message: rateLimitMessage(opts.rateLimitErrorMessage, req),
-      ...(retryAfter === null
-        ? {}
-        : { extraHeaders: { [RETRY_AFTER_HEADER]: String(retryAfter) } }),
-    });
-  }
+  const limited = await rateLimitRejection(opts, req, state, ipHash);
+  if (limited) return limited;
 
-  const bounded = await readBoundedBody(req, opts.maxBodyBytes);
-  if (!bounded.ok) {
-    return err({
-      requestId,
-      status: bounded.status,
-      code: bounded.code,
-      message: bounded.message,
-    });
-  }
-
-  let raw: unknown;
-  try {
-    raw = JSON.parse(new TextDecoder().decode(bounded.bytes ?? new Uint8Array()));
-  } catch {
-    return err({
-      requestId,
-      status: HTTP_STATUS.badRequest,
-      code: 'invalid_json',
-      message: 'invalid request body',
-    });
-  }
+  const json = await readJsonBody(req, opts.maxBodyBytes, requestId);
+  if (!json.ok) return json.response;
+  const { raw } = json;
 
   const parsed = opts.schema.safeParse(raw);
   if (!parsed.success) {

@@ -28,7 +28,7 @@ describe('runBoot onFirstLoop', () => {
     const container = document.createElement('div');
     const calls: number[] = [];
 
-    const ctrl = runBoot(container, [[' ']], ['Hi', 'Yo'], testCls, {
+    const ctrl = runBoot(container, { specs: [[' ']], dialog: ['Hi', 'Yo'] }, testCls, {
       lineMs: 0,
       lineJitter: 0,
       cmdMs: 0,

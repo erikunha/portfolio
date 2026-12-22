@@ -40,14 +40,17 @@ const SPEC_EXCLUDED_ROOTS = ['tests/visual/', 'tests/a11y/', 'tests/inp/'];
 const COMPONENTS_SUFFIX = '-components';
 export const DOCKER = 'docker';
 const DOCKER_OK = 0;
-const PLAYWRIGHT_LIST_BUFFER_BYTES = 256 * 1024 * 1024;
-const PLAYWRIGHT_LIST_TIMEOUT_MS = 120_000;
-export const DOCKER_PULL_TIMEOUT_MS = 20 * 60 * 1000;
-const ERROR_LINE = /error/i;
+const BYTES_PER_KIB = 1024;
+const BYTES_PER_MIB = BYTES_PER_KIB * BYTES_PER_KIB;
+const PLAYWRIGHT_LIST_BUFFER_MIB = 256;
+const PLAYWRIGHT_LIST_BUFFER_BYTES = PLAYWRIGHT_LIST_BUFFER_MIB * BYTES_PER_MIB;
 const MS_PER_SECOND = 1000;
 const MS_PER_MINUTE = 60 * MS_PER_SECOND;
+const DOCKER_PULL_TIMEOUT_MINUTES = 20;
+const PLAYWRIGHT_LIST_TIMEOUT_MS = 120_000;
+export const DOCKER_PULL_TIMEOUT_MS = DOCKER_PULL_TIMEOUT_MINUTES * MS_PER_MINUTE;
+const ERROR_LINE = /error/i;
 const TIMEOUT_CODE = 'ETIMEDOUT';
-const BYTES_PER_MIB = 1024 * 1024;
 const LISTING_UNPARSEABLE = 'printed no parseable JSON listing';
 const NO_TESTS_FOUND = /no tests found/i;
 
@@ -282,10 +285,14 @@ const noteChanged = (line: string): void => {
   process.stderr.write(`[ci-full] ${line}\n`);
 };
 
+interface ChangedSpecsTarget {
+  root: string;
+  base: string;
+  project: string;
+}
+
 export function changedSpecs(
-  root: string,
-  base: string,
-  project: string,
+  { root, base, project }: ChangedSpecsTarget,
   list: ListRunner = runPlaywrightList,
   note: (line: string) => void = noteChanged,
 ): string[] {

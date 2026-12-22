@@ -53,14 +53,17 @@ const MIN_WIDTH_QUERY = /^@media \(min-width:\s*([^)]+)\)$/;
 const CUSTOM_PROPERTY_PREFIX = '--';
 const DECLARATION_SEPARATOR = ':';
 
+const ROOT_PATH_DEPTH = 2;
+const BREAKPOINT_PATH_DEPTH = 3;
+
 function scopeOf(headers: string[]): { scope: ThemeTokenScope; minWidth?: string } | undefined {
   if (headers.some((header) => header.startsWith(SUPPORTS_PREFIX))) return undefined;
   const [first, second, third] = headers;
   if (headers.length === 1 && first === THEME_HEADER) return { scope: 'theme' };
   if (first !== BASE_LAYER_HEADER) return undefined;
-  if (headers.length === 2 && second === ROOT_HEADER) return { scope: 'root' };
+  if (headers.length === ROOT_PATH_DEPTH && second === ROOT_HEADER) return { scope: 'root' };
   const minWidth = second?.match(MIN_WIDTH_QUERY)?.[1]?.trim();
-  if (headers.length === 3 && minWidth !== undefined && third === ROOT_HEADER) {
+  if (headers.length === BREAKPOINT_PATH_DEPTH && minWidth !== undefined && third === ROOT_HEADER) {
     return { scope: 'root', minWidth };
   }
   return undefined;

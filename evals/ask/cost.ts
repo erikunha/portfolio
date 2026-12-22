@@ -9,6 +9,8 @@ export const PRICING_USD_PER_MTOK = {
   judge: { input: 3.0, output: 15.0 },
 } as const;
 
+const TOKENS_PER_MTOK = 1_000_000;
+
 export const featureCostUsdFrom = (counts: {
   billedInputTokens: number;
   cacheReadTokens: number;
@@ -26,11 +28,9 @@ export const featureCostUsdFrom = (counts: {
   return (
     (inputUnits * PRICING_USD_PER_MTOK.feature.input +
       counts.outputTokens * PRICING_USD_PER_MTOK.feature.output) /
-    1_000_000
+    TOKENS_PER_MTOK
   );
 };
-
-const TOKENS_PER_MTOK = 1_000_000;
 
 export const judgeCostUsdFrom = (
   inputTokens: number,
@@ -82,7 +82,7 @@ export function estimateJobCostUsd(args: {
   const targetPerRun =
     (args.approxTargetInputTokens * PRICING_USD_PER_MTOK.mechanical.input +
       args.approxTargetOutputTokens * PRICING_USD_PER_MTOK.mechanical.output) /
-    1_000_000;
+    TOKENS_PER_MTOK;
   const judgePerRun = judgeCostUsdFrom(args.approxJudgeInputTokens, args.approxJudgeOutputTokens);
   return args.cases * args.runs * (targetPerRun + judgePerRun);
 }
@@ -95,7 +95,7 @@ export function summarizeFeatureCost(
   const approxPerAnswer =
     (APPROX_TYPICAL_FEATURE_INPUT_TOKENS * PRICING_USD_PER_MTOK.feature.input +
       APPROX_FEATURE_OUTPUT_TOKENS * PRICING_USD_PER_MTOK.feature.output) /
-    1_000_000;
+    TOKENS_PER_MTOK;
   const measuredSum = measuredPerAnswerUsd.slice(0, measuredAnswers).reduce((a, b) => a + b, 0);
   const fallbackPerAnswer = measuredAnswers > 0 ? measuredSum / measuredAnswers : approxPerAnswer;
   return {
