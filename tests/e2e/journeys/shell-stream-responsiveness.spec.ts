@@ -43,7 +43,10 @@ type Probe = {
   observesLongTasks: boolean;
   observesEvents: boolean;
 };
-type ProbeWindow = Window & { __probe: Probe; __stream: { sent: number; closed: boolean } };
+type ProbeWindow = Window & {
+  __probe: Probe;
+  __stream: { sent: number; closed: boolean; longestGapMs: number };
+};
 
 // The route cannot hand a body over in pieces, so the stream is a page-side
 // fetch stand-in: it enqueues one chunk per timer tick, the way the network
@@ -51,7 +54,7 @@ type ProbeWindow = Window & { __probe: Probe; __stream: { sent: number; closed: 
 async function installPacedAsk(page: Page): Promise<void> {
   await page.addInitScript(
     ({ interval, count, chars }) => {
-      const state = { sent: 0, closed: false };
+      const state = { sent: 0, closed: false, longestGapMs: 0 };
       (window as unknown as ProbeWindow).__stream = state;
       const sentence =
         'Erik builds agent platforms, evaluation harnesses and the tooling around them. ';
@@ -63,7 +66,11 @@ async function installPacedAsk(page: Page): Promise<void> {
         let timer: ReturnType<typeof setInterval> | undefined;
         const body = new ReadableStream<Uint8Array>({
           start(controller) {
+            let lastTickAt = performance.now();
             timer = setInterval(() => {
+              const now = performance.now();
+              state.longestGapMs = Math.max(state.longestGapMs, now - lastTickAt);
+              lastTickAt = now;
               if (state.sent >= count) {
                 clearInterval(timer);
                 state.closed = true;
@@ -106,7 +113,7 @@ async function waitForStreamedChunks(page: Page, target: number): Promise<void> 
       await page.waitForFunction(
         (previous) => (window as unknown as ProbeWindow).__stream.sent > previous,
         sent,
-        { timeout: STREAM_STALL_MS },
+        { polling: CHUNK_INTERVAL_MS, timeout: STREAM_STALL_MS },
       );
     } catch {
       throw new Error(
@@ -115,6 +122,10 @@ async function waitForStreamedChunks(page: Page, target: number): Promise<void> 
     }
     sent = await page.evaluate(() => (window as unknown as ProbeWindow).__stream.sent);
   }
+  expect(
+    await page.evaluate(() => (window as unknown as ProbeWindow).__stream.longestGapMs),
+    'no gap between two chunks reaches the stall bound',
+  ).toBeLessThan(STREAM_STALL_MS);
 }
 
 async function startProbe(page: Page): Promise<void> {

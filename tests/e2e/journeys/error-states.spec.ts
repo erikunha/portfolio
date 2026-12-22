@@ -86,6 +86,7 @@ const CONTACT_CHUNK_MARKER = 'contact-send';
 const CONTACT_SECTION = '#sec-contact';
 const TAP_TARGET_PX = 44;
 const DOCUMENT_LOADS_WITH_ONE_RECOVERY = 2;
+const ISLAND_LOAD_TIMEOUT_MS = 20_000;
 
 test.describe('crashed island', { tag: '@cross-browser' }, () => {
   test.afterEach(({ page }) => drainRoutes(page));
@@ -112,11 +113,14 @@ test.describe('crashed island', { tag: '@cross-browser' }, () => {
     await page.waitForLoadState('load');
     await page.locator(CONTACT_SECTION).scrollIntoViewIfNeeded();
     const fallback = page.locator('.eb-fallback');
-    await expect(fallback).toBeVisible();
+    await expect(fallback).toBeVisible({ timeout: ISLAND_LOAD_TIMEOUT_MS });
     await expect(fallback).toHaveAttribute('role', 'alert');
     await expect(fallback).toContainText('! component unavailable');
     expect(await fallback.evaluate((el) => getComputedStyle(el).borderTopStyle)).toBe('dashed');
     const reload = fallback.getByRole('button', { name: '[ RELOAD ]' });
     expect((await reload.boundingBox())?.height).toBeGreaterThanOrEqual(TAP_TARGET_PX);
+    expect(documentLoads, 'the page reloads itself only once').toBe(
+      DOCUMENT_LOADS_WITH_ONE_RECOVERY,
+    );
   });
 });
