@@ -190,9 +190,9 @@ Run `pnpm check:unit-counts` to measure the checkout. Compare the result with [t
 Outcome: the code a master engineer would sign.
 
 - [ ] The magic-number and parameter counts are zero. The remaining long functions (11), complex functions (7) and deliberate `void` operators (4) are only in the shell and contact client files, and their ratchet ceilings only fall.
-- [ ] The dead-code gate reports nothing.
-- [ ] `createAskStream` is three units and the ask wire transcript is byte-equal.
-- [ ] `app/api/error-digest/route.ts` is a thin adapter.
+- [x] The dead-code gate reports nothing.
+- [x] `createAskStream` is three units and the ask wire transcript is byte-equal.
+- [x] `app/api/error-digest/route.ts` is a thin adapter.
 - [ ] No test body changed except mock wiring.
 - [ ] Q3 holds for every touched logic file.
 
@@ -218,11 +218,11 @@ The shared header spec measures the first visible block before opening the drawe
 
 Outcome: one owner per rule, one mechanism per component.
 
-- [ ] Double-declared selectors are 0 and legacy role-colour spellings are 0.
-- [ ] Every design-system component uses one styling mechanism, and every component has a production consumer or a recorded docs-only status.
+- [x] Double-declared selectors are 0 and legacy role-colour spellings are 0.
+- [x] Every design-system component uses one styling mechanism, and every component has a production consumer or a recorded docs-only status.
 - [ ] Each CSS gate fails on its fixture.
 - [ ] Each user-visible change follows the protocol of 0008.
-- [ ] Critical bytes and flight payload are inside budget.
+- [x] Critical bytes and flight payload are inside budget.
 
 ## M11. CI, hooks and gates
 
@@ -246,7 +246,7 @@ Outcome: repo invariants are held by effects and by generation, outside the fast
 
 Outcome: countable properties are graded by code, the gate reports an interval, and the output guard and the logs say more.
 
-- [ ] The code graders fail on seeded bad answers.
+- [x] The code graders fail on seeded bad answers.
 - [ ] The eval gates pass on a paid run, with every flipped item explained.
 - [ ] Each user-visible change follows the protocol of 0008.
 - [ ] Q3 holds for the ask server segment.
@@ -257,7 +257,7 @@ Outcome: the API boundary and the dependency supply meet the named ASVS items.
 
 - [ ] Each control has a test that failed first.
 - [ ] Header and API differences are exactly the listed ones.
-- [ ] `pnpm install --frozen-lockfile` passes with the new settings.
+- [x] `pnpm install --frozen-lockfile` passes with the new settings.
 
 ## M15. Performance behaviour
 
