@@ -1,6 +1,6 @@
 import { mkdtempSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { isAbsolute, join } from 'node:path';
+import { dirname, isAbsolute, join } from 'node:path';
 import { describe, expect, it, vi } from 'vitest';
 import { localPlugin } from './local-plugins';
 
@@ -19,6 +19,26 @@ describe('localPlugin', () => {
     expect(after.revision).not.toBe(before.revision);
   });
 
+  it('gives the loader other options when a file beside the plugin changes', () => {
+    const path = pluginFile("export { default } from './helper.mjs';");
+    const helper = join(dirname(path), 'helper.mjs');
+    writeFileSync(helper, 'export default () => {};');
+    const [, before] = localPlugin(path);
+    writeFileSync(helper, 'export default () => () => {};');
+    const [, after] = localPlugin(path);
+    expect(after.revision).not.toBe(before.revision);
+  });
+
+  it('gives the loader other options when the lockfile changes, so a package upgrade builds the pages again', () => {
+    const path = pluginFile("export { default } from 'remark-gfm';");
+    const lockfile = join(dirname(path), 'pnpm-lock.yaml');
+    writeFileSync(lockfile, 'remark-gfm@1.0.0');
+    const [, before] = localPlugin(path, lockfile);
+    writeFileSync(lockfile, 'remark-gfm@1.0.1');
+    const [, after] = localPlugin(path, lockfile);
+    expect(after.revision).not.toBe(before.revision);
+  });
+
   it('gives the same options for the same source, so an unchanged page stays cached', () => {
     const path = pluginFile('export default () => {};');
     expect(localPlugin(path)).toEqual(localPlugin(path));
@@ -30,25 +50,31 @@ describe('localPlugin', () => {
   });
 });
 
-function remarkPluginsIn(value: unknown): unknown[] {
+const PLUGIN_LISTS = ['remarkPlugins', 'rehypePlugins', 'recmaPlugins'];
+
+function pluginsIn(value: unknown): unknown[] {
   if (typeof value !== 'object' || value === null) return [];
   return Object.entries(value).flatMap(([key, child]) =>
-    key === 'remarkPlugins' && Array.isArray(child) ? child : remarkPluginsIn(child),
+    PLUGIN_LISTS.includes(key) && Array.isArray(child) ? child : pluginsIn(child),
   );
+}
+
+const pathOf = (plugin: unknown): unknown => (Array.isArray(plugin) ? plugin[0] : plugin);
+
+function isLocal(plugin: unknown): boolean {
+  const path = pathOf(plugin);
+  return typeof path === 'string' && isAbsolute(path);
 }
 
 describe('next.config MDX plugins', () => {
   it('passes the source revision of every local plugin to the loader', async () => {
     vi.stubEnv('TURBOPACK', '1');
     const { default: nextConfig } = await import('@/next.config');
-    const plugins = remarkPluginsIn(nextConfig.turbopack?.rules);
-    const paths = plugins
-      .map((plugin) => (Array.isArray(plugin) ? plugin[0] : plugin))
-      .filter((path): path is string => typeof path === 'string' && isAbsolute(path));
-    expect(paths.length, 'the config names no local plugin').toBeGreaterThan(0);
+    const local = pluginsIn(nextConfig.turbopack?.rules).filter(isLocal);
+    expect(local.length, 'the config names no local plugin').toBeGreaterThan(0);
     expect(
-      plugins,
-      'Turbopack keeps a cached page when only a plugin file changed; wrap the path in localPlugin()',
-    ).toEqual(paths.map(localPlugin));
+      local,
+      'Turbopack keeps a cached page when only a plugin changed; wrap the path in localPlugin()',
+    ).toEqual(local.map((plugin) => localPlugin(String(pathOf(plugin)))));
   });
 });
