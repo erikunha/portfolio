@@ -1,5 +1,11 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { buildLogPayload, type LogPayload, MAX_DEDUP_SIZE } from '@/lib/errors/error-bridge.client';
+import {
+  BACKOFF_BASE_MS,
+  buildLogPayload,
+  type LogPayload,
+  MAX_DEDUP_SIZE,
+  postLog,
+} from '@/lib/errors/error-bridge.client';
 
 type RecordedPost = { message: string };
 
@@ -182,5 +188,66 @@ describe('dedup: repeated module instantiation in the same window', () => {
     expect(recorder.posts.filter((post) => post.message === 'bridge-reimport-dup-1')).toHaveLength(
       1,
     );
+  });
+});
+
+describe('report delivery and its exact time limits', () => {
+  const BRIDGE_STATE_KEY = Symbol.for('erikunha.dev/error-bridge');
+  const DEDUP_WINDOW_MS = 100;
+  const fetchSpy = vi.fn<typeof fetch>(async () => new Response(null, { status: 204 }));
+
+  beforeEach(() => {
+    const state = (window as unknown as Record<symbol, object>)[BRIDGE_STATE_KEY] as object;
+    Object.assign(state, { failures: 0, blockedUntil: 0, reported: 0 });
+    fetchSpy.mockClear();
+    vi.useFakeTimers();
+    vi.stubGlobal('fetch', fetchSpy);
+  });
+
+  afterEach(() => {
+    vi.unstubAllGlobals();
+    vi.useRealTimers();
+  });
+
+  const sent = () =>
+    fetchSpy.mock.calls.map(([, init]) => JSON.parse(String(init?.body)) as LogPayload);
+
+  it('posts JSON to the log route in a request that outlives the page', () => {
+    postLog(buildLogPayload('delivery-shape', undefined));
+    expect(fetchSpy).toHaveBeenCalledExactlyOnceWith('/api/log', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: expect.stringContaining('delivery-shape'),
+      keepalive: true,
+    });
+  });
+
+  it('reports the same error again once the dedup window has passed in full', () => {
+    const err = new Error('edge-dedup');
+    fireErrorWithInstance('edge-dedup', err);
+    vi.advanceTimersByTime(DEDUP_WINDOW_MS - 1);
+    fireErrorWithInstance('edge-dedup', err);
+    expect(sent()).toHaveLength(1);
+
+    vi.advanceTimersByTime(1);
+    fireErrorWithInstance('edge-dedup', err);
+    expect(sent()).toHaveLength(2);
+  });
+
+  it('keeps two errors apart when only their stacks differ', () => {
+    for (const stack of ['at first', 'at second']) {
+      fireErrorWithInstance('same-message', Object.assign(new Error('same-message'), { stack }));
+    }
+    expect(sent().map((post) => post.stack)).toEqual(['at first', 'at second']);
+  });
+
+  it('sends again at the very millisecond the backoff ends', async () => {
+    fetchSpy.mockResolvedValueOnce(new Response(null, { status: 500 }));
+    postLog(buildLogPayload('refused', undefined));
+    await vi.advanceTimersByTimeAsync(BACKOFF_BASE_MS - 1);
+    postLog(buildLogPayload('too-early', undefined));
+    await vi.advanceTimersByTimeAsync(1);
+    postLog(buildLogPayload('on-time', undefined));
+    expect(sent().map((post) => post.message)).toEqual(['refused', 'on-time']);
   });
 });

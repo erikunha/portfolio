@@ -1,5 +1,4 @@
-import { describe, expect, it } from 'vitest';
-import { digestSubject, digestText, messageOf } from './digest-format';
+import { beforeEach, describe, expect, it } from 'vitest';
 import type { FingerprintTotal } from './digest-store';
 
 const DAY = '2026-11-17';
@@ -27,21 +26,48 @@ const DATABASE_URL_WITH_LOGIN = Object.assign(new URL('postgres://db-host:5432/m
   password: 'not-a-real-one',
 }).href;
 
+const LINK_SUFFIXES = [
+  'com net org edu gov biz io dev app ai xyz tv cc gg ly cloud tech online shop example invalid',
+  'localhost ru cn tk ml ga cf gq uk de fr br jp kr nl eu ws su pw',
+].flatMap((row) => row.split(' '));
+
+let format: typeof import('./digest-format');
+
+beforeEach(async () => {
+  format = await import('./digest-format');
+});
+
+describe('what a stored record puts in the mail', () => {
+  it('carries no link in any spelling and folds the rest into one line', () => {
+    for (const suffix of LINK_SUFFIXES) {
+      expect(format.messageOf({ message: `open WWW.Evil.${suffix.toUpperCase()} now` })).toBe(
+        'open <url> now',
+      );
+    }
+    expect(
+      format.messageOf({
+        message: 'a.com\n\n and b.net blocked CHROME-EXTENSION://abcdefgh/inject.js',
+      }),
+    ).toBe('<url> and <url> blocked <url>');
+    expect(format.messageOf('not json')).toBe(UNAVAILABLE);
+  });
+});
+
 describe('messageOf', () => {
   it('reads the message of a record stored as a JSON string', () => {
-    expect(messageOf(JSON.stringify({ message: 'x is undefined' }))).toBe('x is undefined');
+    expect(format.messageOf(JSON.stringify({ message: 'x is undefined' }))).toBe('x is undefined');
   });
 
   it.each([null, undefined, 5, true, '5', 'not json', {}, { message: 7 }])(
     'says the message is unavailable for the record %j',
     (record) => {
-      expect(messageOf(record)).toBe(UNAVAILABLE);
+      expect(format.messageOf(record)).toBe(UNAVAILABLE);
     },
   );
 
   it('folds a message into one line and cuts it to 160 characters', () => {
-    expect(messageOf({ message: '  first\n\n\tsecond  ' })).toBe('first second');
-    expect(messageOf({ message: 'a'.repeat(500) })).toHaveLength(160);
+    expect(format.messageOf({ message: '  first\n\n\tsecond  ' })).toBe('first second');
+    expect(format.messageOf({ message: 'a'.repeat(500) })).toHaveLength(160);
   });
 
   it.each([
@@ -62,7 +88,7 @@ describe('messageOf', () => {
     ],
     ['a local file', 'cannot read file:///srv/jane/cv.pdf now', 'cannot read <url> now'],
   ])('hides %s', (_name, message, expected) => {
-    expect(messageOf({ message })).toBe(expected);
+    expect(format.messageOf({ message })).toBe(expected);
   });
 
   it.each([
@@ -73,31 +99,31 @@ describe('messageOf', () => {
     'login.banco.ru',
     'attacker.io:8080',
   ])('hides the link %s written without a scheme', (link) => {
-    expect(messageOf({ message: `open ${link} now` })).toBe('open <url> now');
+    expect(format.messageOf({ message: `open ${link} now` })).toBe('open <url> now');
   });
 
   it.each(['Failed to fetch the resource.', 'Render failed. Try again.'])(
     'does not mistake the end of a sentence for a link: %s',
     (message) => {
-      expect(messageOf({ message })).toBe(message);
+      expect(format.messageOf({ message })).toBe(message);
     },
   );
 });
 
 describe('digestSubject', () => {
   it('counts the fingerprints it lists', () => {
-    expect(digestSubject(DAY, 3)).toContain(`3 client error fingerprints for ${DAY}`);
+    expect(format.digestSubject(DAY, 3)).toContain(`3 client error fingerprints for ${DAY}`);
   });
 
   it('announces the report cap when it lists none', () => {
-    expect(digestSubject(DAY, 0)).toContain(`cap reached for ${DAY}`);
+    expect(format.digestSubject(DAY, 0)).toContain(`cap reached for ${DAY}`);
   });
 });
 
 describe('digestText', () => {
   it('has a heading, a blank line and one line per fingerprint when nothing else applies', () => {
     const listed = total('f1', 4, { releases: new Set(['r2', 'r1']) });
-    expect(digestText(DAY, [listed], NO_EXTRAS).split('\n')).toEqual([
+    expect(format.digestText(DAY, [listed], NO_EXTRAS).split('\n')).toEqual([
       expect.stringContaining(DAY),
       '',
       'f1  4x  new  [r1,r2]  boom',
@@ -105,7 +131,7 @@ describe('digestText', () => {
   });
 
   it('says a known fingerprint is listed for passing the threshold', () => {
-    const text = digestText(DAY, [total('f1', 31, { isNew: false })], NO_EXTRAS);
+    const text = format.digestText(DAY, [total('f1', 31, { isNew: false })], NO_EXTRAS);
     expect(text).toContain('f1  31x  over 20  [r1]  boom');
   });
 
@@ -117,10 +143,24 @@ describe('digestText', () => {
       const count = ((index * 7) % size) + 1;
       return total(`f${count}`, count);
     });
-    const body = digestText(DAY, flagged, NO_EXTRAS).split('\n').slice(2);
+    const body = format.digestText(DAY, flagged, NO_EXTRAS).split('\n').slice(2);
     expect(body.slice(0, 25).map((line) => line.split('  ')[0])).toEqual(
       Array.from({ length: 25 }, (_unused, rank) => `f${size - rank}`),
     );
     expect(body.slice(25)).toEqual(overflow);
+  });
+
+  it('explains after the list what was left out of it and why it may be partial', () => {
+    const text = format.digestText(DAY, [total('f1', 4)], {
+      taggedCount: 3,
+      capReached: true,
+      truncatedAfterPages: 50,
+    });
+    expect(text.split('\n').slice(3)).toEqual([
+      expect.stringContaining('3 fingerprints from foreign stacks or crawlers'),
+      expect.stringContaining(`cap was reached on ${DAY}`),
+      '',
+      expect.stringContaining('after 50 pages'),
+    ]);
   });
 });
