@@ -15,10 +15,12 @@ import { expect, test } from '../e2e/_helpers/test';
 import {
   EVENT_TIMING_THRESHOLD_MS,
   type EventRecord,
-  groupInteractions,
   INP_GOOD_MS,
   INP_PERCENTILE,
-  inp,
+  type InteractionMeasurement,
+  type InteractionSnapshot,
+  measureInteractionWindow,
+  READING_KIND,
 } from './interaction-timing';
 
 const MOBILE_LIGHTHOUSE = JSON.parse(
@@ -39,6 +41,8 @@ const TAP_GAP_MS = 250;
 const IDLE_TIMEOUT_MS = 3_000;
 const PRESENT_SETTLE_MS = 200;
 const MIN_INTERACTIONS = 10;
+const METER_ENTRY_TYPE = 'event';
+const NEGATIVE_CONTROL_INTERACTIONS = 1;
 const TYPED_REPEATS = 2;
 const DRAG_COUNT = 10;
 const DRAG_DISTANCE_PX = 40;
@@ -56,12 +60,16 @@ const TOPBAR_MOTION_TOGGLE = 'button[data-motion]';
 const MIXER_KNOB = '#sec-guitar .guitar-mixer .knob-container:visible';
 const MENU_TRIGGER_NAME = /^(Open menu|Abrir menu)$/;
 
-type InpWindow = Window & {
-  __inpRecords: EventRecord[];
-  __inpObserver: PerformanceObserver;
+type TimingCapture = {
+  start: InteractionSnapshot | null;
+  end: InteractionSnapshot | null;
+  records: EventRecord[];
+  droppedEntries: number;
 };
 
-type Measurement = { interactions: ReturnType<typeof groupInteractions>; inp: number };
+type InpWindow = Window & {
+  __inpMeter?: { start: () => void; stop: (settleMs: number) => Promise<TimingCapture> };
+};
 
 async function throttle(page: Page, rate: number): Promise<CDPSession> {
   const cdp = await page.context().newCDPSession(page);
@@ -70,28 +78,66 @@ async function throttle(page: Page, rate: number): Promise<CDPSession> {
 }
 
 async function observeInteractions(page: Page): Promise<void> {
-  await page.addInitScript((threshold) => {
-    const scoped = window as unknown as InpWindow;
-    scoped.__inpRecords = [];
-    const keep = (entries: PerformanceEntryList) => {
-      for (const entry of entries) {
-        const timing = entry as PerformanceEventTiming;
-        scoped.__inpRecords.push({
-          interactionId: timing.interactionId,
-          name: timing.name,
-          duration: timing.duration,
-          startTime: timing.startTime,
-        });
-      }
-    };
-    scoped.__inpObserver = new PerformanceObserver((list) => keep(list.getEntries()));
-    scoped.__inpObserver.observe({
-      type: 'event',
-      buffered: true,
-      durationThreshold: threshold,
-    } as PerformanceObserverInit & { durationThreshold: number });
-    window.addEventListener('pagehide', () => keep(scoped.__inpObserver.takeRecords()));
-  }, EVENT_TIMING_THRESHOLD_MS);
+  await page.addInitScript(
+    ({ threshold, type }) => {
+      if (!globalThis.PerformanceObserver?.supportedEntryTypes.includes(type)) return;
+
+      const scoped = window as InpWindow;
+      const snapshot = (): InteractionSnapshot => ({
+        count: performance.interactionCount,
+        timeOrigin: performance.timeOrigin,
+        time: performance.now(),
+      });
+      const records: EventRecord[] = [];
+      let start: InteractionSnapshot | null = null;
+      let droppedEntries = 0;
+
+      const keep = (entries: PerformanceEntryList) => {
+        for (const entry of entries) {
+          const timing = entry as PerformanceEventTiming;
+          records.push({
+            interactionId: timing.interactionId,
+            name: timing.name,
+            duration: timing.duration,
+            startTime: timing.startTime,
+          });
+        }
+      };
+      const observer = new PerformanceObserver(
+        (list, _observer, options?: { droppedEntriesCount?: number }) => {
+          droppedEntries += options?.droppedEntriesCount ?? 0;
+          keep(list.getEntries());
+        },
+      );
+      observer.observe({ type, durationThreshold: threshold } as PerformanceObserverInit & {
+        durationThreshold: number;
+      });
+
+      scoped.__inpMeter = {
+        start: () => {
+          observer.takeRecords();
+          records.length = 0;
+          droppedEntries = 0;
+          start = snapshot();
+        },
+        stop: async (settleMs) => {
+          const end = snapshot();
+          await new Promise<void>((resolve) =>
+            requestAnimationFrame(() => requestAnimationFrame(() => setTimeout(resolve, settleMs))),
+          );
+          keep(observer.takeRecords());
+          observer.disconnect();
+          return {
+            start,
+            end: end.count === performance.interactionCount ? end : null,
+            records,
+            droppedEntries,
+          };
+        },
+      };
+    },
+    { threshold: EVENT_TIMING_THRESHOLD_MS, type: METER_ENTRY_TYPE },
+  );
 }
 
 async function settleIdle(page: Page): Promise<void> {
@@ -107,73 +153,66 @@ async function settleIdle(page: Page): Promise<void> {
 async function startMeasuring(page: Page): Promise<void> {
   await settleIdle(page);
   await page.evaluate(() => {
-    const scoped = window as unknown as InpWindow;
-    scoped.__inpObserver.takeRecords();
-    scoped.__inpRecords.length = 0;
+    const meter = (window as InpWindow).__inpMeter;
+    if (meter === undefined) throw new Error('the browser does not support Event Timing');
+    meter.start();
   });
 }
 
-async function stopMeasuring(page: Page): Promise<Measurement> {
-  await page.evaluate(
-    (delay) =>
-      new Promise<void>((resolve) =>
-        requestAnimationFrame(() =>
-          requestAnimationFrame(() => setTimeout(() => resolve(), delay)),
-        ),
-      ),
+async function stopMeasuring(
+  page: Page,
+  minimum = MIN_INTERACTIONS,
+): Promise<InteractionMeasurement> {
+  await settleIdle(page);
+  const capture = await page.evaluate(
+    (settleMs) => (window as InpWindow).__inpMeter?.stop(settleMs) ?? null,
     PRESENT_SETTLE_MS,
   );
-  const records = await page.evaluate(() => {
-    const scoped = window as unknown as InpWindow;
-    const late = scoped.__inpObserver.takeRecords();
-    return [
-      ...scoped.__inpRecords,
-      ...late.map((entry) => {
-        const timing = entry as PerformanceEventTiming;
-        return {
-          interactionId: timing.interactionId,
-          name: timing.name,
-          duration: timing.duration,
-          startTime: timing.startTime,
-        };
-      }),
-    ];
-  });
-  const interactions = groupInteractions(records);
-  return { interactions, inp: inp(interactions) };
+  return measureInteractionWindow(
+    capture?.records ?? [],
+    capture?.start ?? null,
+    capture?.end ?? null,
+    minimum,
+    capture?.droppedEntries,
+  );
 }
 
 async function report(
   scenario: string,
   profile: string,
-  measured: Measurement,
+  measured: InteractionMeasurement,
   testInfo: { annotations: { type: string; description?: string }[] },
 ): Promise<void> {
-  const durations = measured.interactions.map((interaction) => interaction.duration);
+  const { nativeCount, interactions, reading } = measured;
+  const durations = interactions.map((interaction) => interaction.duration);
   const summary = {
     scenario,
     profile,
     cpuRate: CPU_RATE,
-    interactions: durations.length,
-    p98: measured.inp,
-    max: Math.max(0, ...durations),
+    nativeInteractions: nativeCount,
+    observedInteractions: interactions.length,
+    p98: reading.kind === READING_KIND.observed ? reading.milliseconds : null,
+    p98UpperBound: reading.kind === READING_KIND.upperBound ? reading.milliseconds : null,
+    observedMax: durations.length === 0 ? null : Math.max(...durations),
+    invalidReason: reading.kind === READING_KIND.invalid ? reading.reason : null,
     durations,
   };
   testInfo.annotations.push({ type: 'inp', description: JSON.stringify(summary) });
   console.log(`INP-LAB ${JSON.stringify(summary)}`);
 }
 
-function expectUnderBudget(scenario: string, measured: Measurement, minimum: number): void {
-  const durations = measured.interactions.map((interaction) => interaction.duration);
+function expectUnderBudget(scenario: string, measured: InteractionMeasurement): void {
+  const { interactions, reading } = measured;
+  if (reading.kind === READING_KIND.invalid) throw new Error(`${scenario}: ${reading.reason}`);
+
+  const score =
+    reading.kind === READING_KIND.upperBound
+      ? `at most ${reading.milliseconds}`
+      : `${reading.milliseconds}`;
   expect(
-    durations.length,
-    `${scenario}: the observer reported ${durations.length} interactions, so the meter saw too little to judge. A control that answers in under ${EVENT_TIMING_THRESHOLD_MS}ms is not reported, and a page that reports none was not measured at all.`,
-  ).toBeGreaterThanOrEqual(minimum);
-  expect(
-    measured.inp,
-    `${scenario}: the ${INP_PERCENTILE * PERCENT}th percentile interaction took ${measured.inp}ms at ${CPU_RATE}x CPU, over the ${INP_GOOD_MS}ms web-vitals good threshold. Slowest interactions: ${[
-      ...durations,
-    ]
+    reading.milliseconds,
+    `${scenario}: the ${INP_PERCENTILE * PERCENT}th percentile interaction took ${score}ms at ${CPU_RATE}x CPU, over the ${INP_GOOD_MS}ms web-vitals good threshold. Slowest interactions: ${interactions
+      .map((interaction) => interaction.duration)
       .sort((a, b) => b - a)
       .slice(0, SLOWEST_SHOWN)
       .join(', ')}ms.`,
@@ -235,7 +274,7 @@ test.describe('lab INP on the phone profile', () => {
 
     const measured = await stopMeasuring(page);
     await report('shell input', 'phone', measured, testInfo);
-    expectUnderBudget('shell input', measured, MIN_INTERACTIONS);
+    expectUnderBudget('shell input', measured);
   });
 
   test('section menu: opening and closing the drawer', async ({ page }, testInfo) => {
@@ -255,7 +294,7 @@ test.describe('lab INP on the phone profile', () => {
 
     const measured = await stopMeasuring(page);
     await report('section menu', 'phone', measured, testInfo);
-    expectUnderBudget('section menu', measured, MIN_INTERACTIONS);
+    expectUnderBudget('section menu', measured);
   });
 
   test('MOTION toggle in the drawer', async ({ page }, testInfo) => {
@@ -276,7 +315,7 @@ test.describe('lab INP on the phone profile', () => {
 
     const measured = await stopMeasuring(page);
     await report('motion toggle (drawer)', 'phone', measured, testInfo);
-    expectUnderBudget('motion toggle (drawer)', measured, MIN_INTERACTIONS);
+    expectUnderBudget('motion toggle (drawer)', measured);
   });
 
   test('contact form: typing into the fields', async ({ page }, testInfo) => {
@@ -293,7 +332,7 @@ test.describe('lab INP on the phone profile', () => {
 
     const measured = await stopMeasuring(page);
     await report('contact form', 'phone', measured, testInfo);
-    expectUnderBudget('contact form', measured, MIN_INTERACTIONS);
+    expectUnderBudget('contact form', measured);
   });
 
   test('a 300ms busy handler on a real control reads over the threshold', async ({
@@ -312,14 +351,19 @@ test.describe('lab INP on the phone profile', () => {
     await trigger.tap();
     await expect(page.locator(DRAWER)).toBeVisible();
 
-    const measured = await stopMeasuring(page);
+    const measured = await stopMeasuring(page, NEGATIVE_CONTROL_INTERACTIONS);
     await report('negative control', 'phone', measured, testInfo);
-    expect(measured.interactions.length).toBeGreaterThan(0);
+    const { reading } = measured;
+    if (reading.kind !== READING_KIND.observed) {
+      throw new Error(
+        `the lab meter did not observe a 300ms handler, so the INP guard could pass while blind: ${JSON.stringify(reading)}`,
+      );
+    }
     expect(
-      measured.inp,
+      reading.milliseconds,
       'the lab meter did not see a 300ms handler: the INP guard could pass while blind',
     ).toBeGreaterThanOrEqual(BUSY_HANDLER_MS);
-    expect(measured.inp).toBeGreaterThanOrEqual(INP_GOOD_MS);
+    expect(reading.milliseconds).toBeGreaterThanOrEqual(INP_GOOD_MS);
   });
 });
 
@@ -343,7 +387,7 @@ test.describe('lab INP on the desktop profile', () => {
 
     const measured = await stopMeasuring(page);
     await report('motion toggle (top bar)', 'desktop', measured, testInfo);
-    expectUnderBudget('motion toggle (top bar)', measured, MIN_INTERACTIONS);
+    expectUnderBudget('motion toggle (top bar)', measured);
   });
 
   test('mixer knob: dragging and stepping with the keyboard', async ({ page }, testInfo) => {
@@ -378,7 +422,7 @@ test.describe('lab INP on the desktop profile', () => {
 
     const measured = await stopMeasuring(page);
     await report('mixer knob', 'desktop', measured, testInfo);
-    expectUnderBudget('mixer knob', measured, MIN_INTERACTIONS);
+    expectUnderBudget('mixer knob', measured);
   });
 
   test('shell input: typing and submitting a line', async ({ page }, testInfo) => {
@@ -395,6 +439,6 @@ test.describe('lab INP on the desktop profile', () => {
 
     const measured = await stopMeasuring(page);
     await report('shell input', 'desktop', measured, testInfo);
-    expectUnderBudget('shell input', measured, MIN_INTERACTIONS);
+    expectUnderBudget('shell input', measured);
   });
 });

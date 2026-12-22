@@ -106,10 +106,10 @@ The INP assertion is disabled in both configs, because navigation-mode Lighthous
 
 INP is held by a lab guard, `tests/inp/inp.spec.ts`, which runs in the `performance-mobile` job after Lighthouse mobile (`pnpm playwright test tests/inp`, Chromium only).
 It runs on the production build with the CPU slowed by the `cpuSlowdownMultiplier` of `lighthouserc.mobile.json` (4x, read from the file so the two cannot drift), and drives these controls with real input events: the shell input (typing and submitting), the MOTION toggle (the drawer one at 412px and the top bar one at 1280px), the section menu (open and close), the contact fields (typing) and the mixer knob (drag and arrow keys).
-A page-side `PerformanceObserver` reads Event Timing from 16ms up, the events of one interaction are grouped by `interactionId` and charged the longest of them, as the web-vitals library does, and each control makes at least 50 interactions so the gate judges a real 98th percentile.
-A control fails when its 98th percentile interaction takes 200ms or more, or when the observer reports too few interactions to judge.
+A page-side `PerformanceObserver` reads Event Timing from 16ms up, the events of one interaction are grouped by `interactionId` and charged the longest of them, as the web-vitals library does, and the 98th percentile is ranked against the native `performance.interactionCount` of the measured window, so interactions below 16ms stay in the sample. When the chosen rank was never reported, the score reads as at most 16ms. Each budget scenario must record at least 10 native interactions.
+A control fails when its 98th percentile interaction takes 200ms or more, or when the run cannot be judged: too few native interactions, dropped Event Timing entries, or inconsistent snapshots of the measured window.
 An extra test in the spec puts a 300ms busy handler on the menu button and requires the meter to read it over the threshold, so the guard cannot pass blind.
-The arithmetic lives in `tests/inp/interaction-timing.ts` and is unit-tested against the web-vitals rule in `__tests__/inp-interaction-timing.test.ts`.
+The arithmetic lives in `tests/inp/interaction-timing.ts` and is unit-tested in `__tests__/inp-interaction-timing.test.ts` (the web-vitals rule) and `__tests__/inp-interaction-population.test.ts` (native count, upper bound and rejected runs).
 The shell keystroke check in `tests/e2e/journeys/cross-cutting.spec.ts` and the streaming check in `tests/e2e/journeys/shell-stream-responsiveness.spec.ts` stay as finer guards.
 The lab guard measures a throttled lab CPU on a runner, not the real-user INP that `/api/vitals` collects.
 These automated checks do not establish complete WCAG conformance or real-user INP.
