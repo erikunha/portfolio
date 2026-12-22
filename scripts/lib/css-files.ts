@@ -1,7 +1,19 @@
 import { existsSync, readFileSync } from 'node:fs';
 import { dirname, join, relative, resolve, sep } from 'node:path';
 
-export const STYLESHEET_ENTRIES = ['app/globals.css', 'app/css/home.css'] as const;
+export const ROUTE_STYLESHEET_ENTRIES = [
+  'app/css/reading.css',
+  'app/css/links.css',
+  'app/css/design-system.css',
+] as const;
+
+export const STYLESHEET_ENTRIES = [
+  'app/globals.css',
+  'app/css/home.css',
+  ...ROUTE_STYLESHEET_ENTRIES,
+] as const;
+
+const OPTIONAL_ENTRIES: ReadonlySet<string> = new Set(ROUTE_STYLESHEET_ENTRIES);
 
 const CSS_FILE = /\.css$/;
 const COMMENT = /\/\*[\s\S]*?\*\//g;
@@ -42,6 +54,7 @@ export function listStylesheets(
   };
   for (const entry of entries) {
     if (!existsSync(join(root, entry))) {
+      if (OPTIONAL_ENTRIES.has(entry)) continue;
       throw new Error(`stylesheet entry ${entry} does not exist under ${root}`);
     }
     visit(entry);

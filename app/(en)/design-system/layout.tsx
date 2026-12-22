@@ -1,3 +1,5 @@
+import '@/app/css/links.css';
+import '@/app/css/design-system.css';
 import type { ReactNode } from 'react';
 import { SiteShell } from '@/app/_composition/SiteShell';
 import { PageMain } from '@/components/PageMain';

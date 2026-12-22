@@ -140,8 +140,20 @@ Import order in `app/globals.css`, on every route: `tailwindcss`, `theme.css`, `
 The home route (`/`, `/pt`) also loads `app/css/home.css`, imported by `SiteHome`, after it: the home section partials (hottest takes, projects, career, mixer, contact, shell, mixer controls, guitar, footer, hero, about) in their cascade order.
 Every other route ships without those partials.
 Three stylesheets also style other routes, so they stay global: `features/chrome/ui/ToTopButton/ToTopButton.css` (the to-top button on every route), `features/home/guitar/ui/eq.css` (the EQ strip the design-system demos render) and `design-system/components/Panel/Panel.css` (the panel frame and its narrow header, imported by `globals.css`).
+
+Three more entries serve one page group each, loaded after `app/globals.css`:
+
+- `app/css/reading.css` holds the reading partial. The `/cv` and `/summary` pages of both locales import it.
+- `app/css/links.css` holds the three links partials. Both `/links` pages import it. The design-system layout imports it too, because the components page renders the `links-thumb` cover frame.
+- `app/css/design-system.css` holds the design-system docs partials. The design-system layout imports it after `links.css`, so the docs rules still win a tie.
+
+A route entry ends with `@reference "../globals.css"`, so `theme()` and the motion variants resolve in it.
+Its rules sit in the `components` layer, so the `utilities` and `overrides` layers of `globals.css` still outrank them.
+A rule in a route entry comes after every `components` rule of `globals.css`, so it wins a tie of specificity there.
+
 Those `@import` lines are the only record of the cascade order.
-`__tests__/helpers/components-css.ts` derives the partial order from them, and `__tests__/css/home-css-entry.test.ts` holds that no partial ships from both entries.
+`__tests__/helpers/components-css.ts` derives the partial order from them, and `__tests__/css/home-css-entry.test.ts` holds that no partial ships from both `globals.css` and `home.css`.
+`__tests__/css/route-css-entries.test.ts` holds what each route entry ships, which pages import it and that each custom property it reads is defined.
 `__tests__/css/css-layer-order.test.ts` holds the layer order.
 Tailwind v4 via the single `@tailwindcss/postcss` plugin.
 No CSS modules, no Style Dictionary.

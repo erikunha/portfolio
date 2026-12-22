@@ -1,4 +1,4 @@
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 import { findUnimportedStylesheets } from '@/__tests__/helpers/unimported-stylesheets';
 import { importsOf, STYLESHEET_ENTRIES } from '@/scripts/lib/css-files';
@@ -19,13 +19,13 @@ const NOT_COMPONENTS = new Set([
 const DESIGN_SYSTEM_PREFIX = 'design-system/';
 
 export function componentsCssFiles(root: string = ROOT): string[] {
-  const imported = STYLESHEET_ENTRIES.flatMap((entry) => importsOf(root, entry)).filter(
-    (file) => !NOT_COMPONENTS.has(file) && !file.startsWith(DESIGN_SYSTEM_PREFIX),
-  );
+  const imported = STYLESHEET_ENTRIES.filter((entry) => existsSync(path.join(root, entry)))
+    .flatMap((entry) => importsOf(root, entry))
+    .filter((file) => !NOT_COMPONENTS.has(file) && !file.startsWith(DESIGN_SYSTEM_PREFIX));
   const unimported = findUnimportedStylesheets(root);
   if (unimported.length > 0) {
     throw new Error(
-      `neither app/globals.css nor app/css/home.css imports these stylesheets: ${unimported.join(', ')}. ` +
+      `none of ${STYLESHEET_ENTRIES.join(', ')} imports these stylesheets: ${unimported.join(', ')}. ` +
         'An unimported stylesheet is never shipped, so a stylesheet assertion that reads it ' +
         'would pass against CSS the browser never loads.',
     );

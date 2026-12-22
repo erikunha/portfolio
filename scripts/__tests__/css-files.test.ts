@@ -23,8 +23,14 @@ afterEach(() => {
 });
 
 describe('listStylesheets', () => {
-  it('names the two entries first-class: app/globals.css and app/css/home.css', () => {
-    expect([...STYLESHEET_ENTRIES]).toEqual(['app/globals.css', 'app/css/home.css']);
+  it('names every entry first-class: app/globals.css and one sheet per route group', () => {
+    expect([...STYLESHEET_ENTRIES]).toEqual([
+      'app/globals.css',
+      'app/css/home.css',
+      'app/css/reading.css',
+      'app/css/links.css',
+      'app/css/design-system.css',
+    ]);
     expect(listStylesheets(repo({}))).toEqual(['app/css/home.css', 'app/globals.css']);
   });
 

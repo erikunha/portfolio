@@ -1,3 +1,4 @@
+import '@/app/css/links.css';
 import { SiteShell } from '@/app/_composition/SiteShell';
 import { linksPageMetadata } from '@/app/_lib/links-metadata';
 import { LINKS_PATH } from '@/content/links.constants';

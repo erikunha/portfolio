@@ -11,7 +11,7 @@ const ROOT = path.resolve(__dirname, '../..');
 const SHIPPED_ROOTS = ['app', 'features', 'components'] as const;
 const CSS_FILE = /\.css$/;
 const NOT_PARTIALS =
-  /^(?:app\/(?:globals\.css|css\/(?:theme|base|animations|print|forced-colors|home)\.css)|features\/motion\/ui\/CRTOverlay\/CRTOverlay\.css|design-system\/.*)$/;
+  /^(?:app\/(?:globals\.css|css\/(?:theme|base|animations|print|forced-colors|home|reading|links|design-system)\.css)|features\/motion\/ui\/CRTOverlay\/CRTOverlay\.css|design-system\/.*)$/;
 
 const HOTTEST_TAKES_MARKER = '#sec-hottest-takes > header h2';
 const CAREER_MARKER = '.career-section';
@@ -28,9 +28,14 @@ function homeCascadeOrder(): string[] {
         .split(path.sep)
         .join('/'),
     );
+  const routes = ['reading.css', 'links.css', 'design-system.css'].flatMap((entry) =>
+    // behavioral-test-allow: reads a route stylesheet entrypoint, which its pages load after app/globals.css
+    resolveImports(readFileSync(path.join(CSS_DIR, entry), 'utf-8'), CSS_DIR),
+  );
   return [
     ...resolveImports(globals, path.dirname(GLOBALS_CSS)),
     ...resolveImports(home, CSS_DIR),
+    ...routes,
   ].filter((file) => !NOT_PARTIALS.test(file));
 }
 

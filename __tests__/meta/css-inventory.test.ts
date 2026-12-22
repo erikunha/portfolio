@@ -5,14 +5,14 @@ import { listStylesheets, STYLESHEET_ENTRIES } from '@/scripts/lib/css-files';
 
 const ROOT = path.resolve(__dirname, '../..');
 
-const STYLESHEET_COUNT = 43;
-const APP_CSS_COUNT = 12;
+const STYLESHEET_COUNT = 46;
+const APP_CSS_COUNT = 15;
 const DESIGN_SYSTEM_CSS_COUNT = 6;
 
 describe('stylesheet inventory', () => {
   const sheets = listStylesheets(ROOT);
 
-  it('lists every stylesheet the two entries ship, none fewer', () => {
+  it('lists every stylesheet the entries ship, none fewer', () => {
     expect(
       sheets.length,
       'the lister returned a different set than the repo ships; a reader that lists fewer sheets checks less and passes',

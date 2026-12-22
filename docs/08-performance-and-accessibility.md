@@ -34,6 +34,7 @@ Levers:
 - **Page links prerender on hover.** A `Speculation-Rules` header from `next.config.ts` points at `public/speculation-rules.json`: `prerender` at `moderate` eagerness for same-origin page links, never `/api/*`, files, query links, `nofollow`, `_blank` or `download`.
   Analytics, the hero boot, the typers and the footer clocks wait for `prerenderingchange`.
 - **Hero outside Suspense.** The LCP element is in the prerendered shell, never gated on a dynamic boundary.
+- **One stylesheet entry per page group.** The home sections, the reading views, the links pages and the design-system docs each have their own entry in `app/css/`, so no page blocks on another group's rules. `docs/04-components-and-state.md` lists the entries. The production build can still merge small stylesheets into a shared chunk, so measure the built CSS of a route before and after a change here.
 - **Motion state before paint.** An inline script rendered by `RootShell` (`lib/motion/motion-bootstrap.ts`) sets `body[data-motion]` from `localStorage['erik.motion']`; the operating system preference is not read.
 - **Deferred modules.** The below-the-fold sections counted by `DEFERRED_SECTION_COUNT` use `content-visibility` through `Module`, with a reserved estimated height.
 - **Lazy islands.** The shell and contact form are `React.lazy` islands rendered on the server, so the chunk only hydrates markup already in the HTML. `pnpm gates:flight-payload` caps the props they carry.

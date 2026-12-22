@@ -6,7 +6,7 @@ Every outcome that is not keep is a proposal.
 
 ## How the files are found
 
-Run from the repository root. It prints 213, which is the number of rows below.
+Run from the repository root. It prints 214, which is the number of rows below.
 
 ```sh
 git grep -lE "readFile|readdir|globSync|ls-files|existsSync|listTrackedFiles|trackedFiles|process\.cwd\(\)|import\.meta\.(dirname|url)|__dirname|helpers/(components-css|css-rules|stylesheets|production-sources|e2e-spec-sources|modules|tailwind)|scripts/lib/(css-files|e2e-specs|git)|gates/manifest|lighthouserc|from .(\.\./)+[^ ]*\.(json|ya?ml)" -- '__tests__/meta/*.test.*' '__tests__/ci/*.test.*' 'scripts/__tests__/*.test.*' ':(glob)__tests__/*.test.*' '__tests__/api/*.test.*' ':(exclude)__tests__/api/error-day-index.test.ts' '__tests__/css/*.test.*' 'app/(en)/design-system/_components/ds-labelled-table-css.test.ts' 'app/(en)/design-system/design-system-prop-tables.test.ts' 'app/(en)/design-system/design-system-route-coverage.test.ts' 'app/_composition/browser-rum.test.ts' 'app/_composition/content-visibility.test.ts' 'app/api/mcp/mcp-route-location.test.ts' 'design-system/design-system-content-agnostic.test.ts' 'design-system/ds-dead-css.test.ts' 'features/chrome/nav-chrome-offsets.test.ts' 'features/motion/type-reveal-hydration.test.ts' 'features/motion/ui/CRTOverlay/crt-governor-css.test.ts' 'features/reading/reading-views.test.tsx' 'scripts/gates/contrast-check-var.test.ts' 'scripts/gates/contrast-sage-border.test.ts' 'scripts/gates/css-token-boundary.test.ts' 'scripts/gates/lint-css-tokens.test.ts' \
@@ -66,12 +66,12 @@ scripts/__tests__/verify-static-first.test.ts
 
 | Outcome | Files |
 | --- | --- |
-| keep | 201 |
+| keep | 202 |
 | move to a tool | 6 |
 | rewrite to an effect | 1 |
 | remove | 1 |
 | remove (case) | 4 |
-| total | 213 |
+| total | 214 |
 
 `remove (case)` means that only the named cases repeat a gate and the rest of the file stays.
 When unsure, the outcome is keep.
@@ -246,6 +246,7 @@ Commit `ce37cc7d` removed three test files and moved two.
 | `__tests__/css/role-tokens.test.ts` | role tokens in the compiled stylesheet: --color-each aliases a declared primitive | keep | this test, run by `test:coverage` | not needed |
 | `__tests__/ci/rollback-rehearsal-workflow.test.ts` | rollback-rehearsal workflow: runs on a schedule and by hand only, never on a push or a pull request | keep | this test, run by `test:coverage` | not needed |
 | `__tests__/seo-jsonld.test.ts` | ProfilePage JSON-LD per locale: points the pt page at /pt/cv in Portuguese, and the en page at /cv in English | keep | this test, run by `test:coverage` | not needed |
+| `__tests__/css/route-css-entries.test.ts` | route stylesheet entries: each page group imports its own entry, and no route-only sheet is in `app/globals.css` | keep | this test, run by `test:coverage` | not needed |
 | `__tests__/css/separator-token.test.ts` | the fact separator glyph: is drawn from one token that matches the glyph the content joins facts with | keep | this test, run by `test:coverage` | not needed |
 | `__tests__/css/signal-color-sentences.test.tsx` | sentence text never uses the signal colour: colours every class that carries a sentence with the body token, not --color-accent | keep | this test, run by `test:coverage` | not needed |
 | `__tests__/css/skip-link-styles.test.ts` | each styles: is clipped away until it takes focus | keep | this test, run by `test:coverage` | not needed |

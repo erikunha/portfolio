@@ -5,17 +5,11 @@
 @import "../features/motion/ui/CRTOverlay/CRTOverlay.css";
 @import "./css/animations.css";
 @import "./css/components-shared.css";
-@import "./(en)/design-system/_components/docs.css";
 @import "../components/Module/Module.css";
 @import "./css/components-buttons.css";
 @import "./css/components-inline-ui.css";
 @import "../features/chrome/ui/ToTopButton/ToTopButton.css";
 @import "../features/home/guitar/ui/eq.css";
-@import "../features/links/ui/links.css";
-@import "../features/links/ui/links-ui.css";
-@import "../features/links/ui/links-cards.css";
-@import "../features/reading/ui/reading.css";
-@import "./(en)/design-system/_components/design-system.css";
 @import "../features/errors/ui/ErrorPages/ErrorPages.css";
 @import "../features/motion/ui/TypeReveal/TypeReveal.css";
 @import "../design-system/components/Panel/Panel.css";

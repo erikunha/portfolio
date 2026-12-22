@@ -269,6 +269,9 @@ app/css/base.css                      # base layer: resets, focus-visible, skip-
 app/css/print.css                     # print overrides
 app/globals.css                       # entry: layer order, then theme, base and component partials
 app/css/home.css                      # home-only entry imported by SiteHome
+app/css/reading.css                   # entry of the /cv and /summary pages, both locales
+app/css/links.css                     # entry of the /links pages and the design-system layout
+app/css/design-system.css             # entry of the design-system layout
 
 public/fonts/                         # self-hosted faces
 public/images/                        # static images

@@ -1,3 +1,4 @@
+import '@/app/css/reading.css';
 import type { Metadata } from 'next';
 import { SiteShell } from '@/app/_composition/SiteShell';
 import { localizedPageMetadata } from '@/app/_lib/locale-metadata';
