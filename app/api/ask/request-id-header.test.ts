@@ -1,7 +1,8 @@
 import { createHash } from 'node:crypto';
 import type { NextRequest } from 'next/server';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { askRequest } from '@/features/ask/testing/ask-route';
+import { finishWith, streamingModel, textChunks } from '@/features/ask/testing/ask-model';
+import { askRequest, readBody } from '@/features/ask/testing/ask-route';
 import type { FakeRedis } from '@/tests/support/fake-redis';
 
 const UUID_V4 = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
@@ -37,7 +38,7 @@ function post(body: string, headers: Record<string, string> = {}): NextRequest {
 
 const QUESTION = JSON.stringify({ question: 'Who is Erik?' });
 
-describe('/api/ask early exits carry X-Request-Id', () => {
+describe('/api/ask answers carry X-Request-Id', () => {
   beforeEach(async () => {
     vi.resetModules();
     vi.stubEnv('ASK_ENABLED', 'true');
@@ -54,12 +55,27 @@ describe('/api/ask early exits carry X-Request-Id', () => {
   afterEach(() => {
     vi.restoreAllMocks();
     vi.unstubAllEnvs();
+    vi.unstubAllGlobals();
   });
 
   async function respond(request: NextRequest): Promise<Response> {
     const { POST } = await import('@/app/api/ask/route');
     return POST(request);
   }
+
+  it('streams an answer as uncached, unsniffable plain text with an id', async () => {
+    const model = streamingModel([...textChunks('ok'), finishWith('stop')]);
+    vi.stubGlobal('AI_SDK_DEFAULT_PROVIDER', { languageModel: () => model });
+
+    const res = await respond(post(QUESTION));
+
+    expect(res.status).toBe(200);
+    expect(res.headers.get('Content-Type')).toBe('text/plain; charset=utf-8');
+    expect(res.headers.get('Cache-Control')).toBe('no-store');
+    expect(res.headers.get('X-Content-Type-Options')).toBe('nosniff');
+    expect(res.headers.get('X-Request-Id')).toMatch(UUID_V4);
+    expect(await readBody(res)).toBe('ok');
+  });
 
   it.each([
     ['the kill switch (503)', 503],

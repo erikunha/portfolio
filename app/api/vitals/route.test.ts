@@ -302,6 +302,43 @@ describe('POST /api/vitals', () => {
     expect(log.warn).toHaveBeenCalledWith(expect.any(String), { requestId });
   });
 
+  const automated = { automated: true };
+
+  it.each<[string, unknown, string, () => Promise<unknown>]>([
+    [
+      'per-IP cap on a record',
+      VALID,
+      'record',
+      async () => redis.set(dailyKey('ipday', await hashIp(IP)), 40),
+    ],
+    ['global cap on a record', VALID, 'record', () => redis.set(dailyKey('day', 'global'), 20_000)],
+    [
+      'per-IP cap on an automated load',
+      automated,
+      'automated load count',
+      async () => redis.set(dailyKey('auto:ipday', await hashIp(IP)), 40),
+    ],
+    [
+      'global cap on an automated load',
+      automated,
+      'automated load count',
+      () => redis.set(dailyKey('auto:day', 'global'), 5_000),
+    ],
+  ])('tells the operator what the %s dropped', async (_label, beacon, dropped, trip) => {
+    await trip();
+    redis.clearCalls();
+
+    const res = await call(post(beacon));
+
+    expect(res.status).toBe(200);
+    expect(redis.callsOf('lpush')).toEqual([]);
+    expect(redis.callsOf('hincrby')).toEqual([]);
+    expect(log.warn).toHaveBeenCalledWith(
+      expect.stringContaining(`cap reached, dropping ${dropped}`),
+      expect.anything(),
+    );
+  });
+
   it('logs a failed write under the request id it answers with', async () => {
     redis.failCommand('lpush', new Error('redis down'));
 
@@ -309,7 +346,7 @@ describe('POST /api/vitals', () => {
 
     const body = (await res.json()) as { requestId: string; error: { message: string } };
     expect(body.error.message).toEqual(expect.stringMatching(/\S/));
-    expect(log.error).toHaveBeenCalledWith(expect.any(String), {
+    expect(log.error).toHaveBeenCalledWith(expect.stringContaining('write failed'), {
       requestId: body.requestId,
       err: expect.any(Error),
     });

@@ -241,12 +241,34 @@ describe('POST /api/csp-report', () => {
   });
 
   describe('request validation', () => {
+    it('accepts a content type with a space before its parameters', async () => {
+      const res = await send(JSON.stringify(legacyReport()), `${LEGACY_TYPE} ; charset=utf-8`);
+
+      expect(res.status).toBe(204);
+      expect(violations()).toHaveLength(1);
+    });
+
+    it.each([
+      ['an object', reportingApiEntry()],
+      ['a scalar', 7],
+      ['null', null],
+    ])('answers 204 and logs nothing for a Reporting API body that is %s', async (_name, raw) => {
+      const res = await send(JSON.stringify(raw), REPORTING_API_TYPE);
+
+      expect(res.status).toBe(204);
+      expect(violations()).toEqual([]);
+    });
+
     it.each([['application/json'], ['text/plain'], [null]])(
       'rejects content type %s with 400 and logs nothing',
       async (contentType) => {
         const res = await send(JSON.stringify(legacyReport()), contentType);
 
         expect(res.status).toBe(400);
+        expect(await res.json()).toMatchObject({
+          ok: false,
+          error: { code: 'invalid_body', message: expect.stringContaining('content type') },
+        });
         expect(violations()).toEqual([]);
       },
     );
@@ -255,7 +277,10 @@ describe('POST /api/csp-report', () => {
       const res = await send('{"csp-report":', LEGACY_TYPE);
 
       expect(res.status).toBe(400);
-      expect(await res.json()).toMatchObject({ ok: false, error: { code: 'invalid_json' } });
+      expect(await res.json()).toMatchObject({
+        ok: false,
+        error: { code: 'invalid_json', message: expect.stringContaining('body') },
+      });
       expect(violations()).toEqual([]);
     });
 

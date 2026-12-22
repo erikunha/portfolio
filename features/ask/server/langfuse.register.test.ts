@@ -4,9 +4,14 @@ import { resetTelemetryRegistration } from '@/__tests__/helpers/telemetry-regist
 import type { LogSpy } from '@/tests/support/log';
 
 const registerOTel = vi.fn();
+const exporterBuilt = vi.hoisted(() => vi.fn());
 
 vi.mock('langfuse-vercel', () => ({
-  LangfuseExporter: class {},
+  LangfuseExporter: class {
+    constructor(options: unknown) {
+      exporterBuilt(options);
+    }
+  },
 }));
 
 vi.mock('@vercel/otel', () => ({
@@ -39,6 +44,7 @@ describe('AI SDK telemetry registration', () => {
     vi.resetModules();
     logs = (await import('@/tests/support/log')).spyOnLog();
     registerOTel.mockReset();
+    exporterBuilt.mockReset();
     resetTelemetryRegistration();
   });
 
@@ -60,6 +66,30 @@ describe('AI SDK telemetry registration', () => {
     await register();
     expect(registerOTel).toHaveBeenCalledTimes(1);
     expect(await registeredLegacyIntegrations()).toHaveLength(1);
+    expect(logs.info).toHaveBeenCalledWith(expect.stringContaining('langfuse'));
+  });
+
+  it('gives the exporter the configured settings and leaves the unset ones out', async () => {
+    vi.stubEnv('LANGFUSE_ENABLED', 'true');
+    for (const [name, value] of [
+      ['LANGFUSE_SECRET_KEY', 'sk-test'],
+      ['LANGFUSE_PUBLIC_KEY', undefined],
+      ['LANGFUSE_BASEURL', undefined],
+    ] as const) {
+      vi.stubEnv(name, value);
+    }
+    await register();
+    vi.resetModules();
+    resetTelemetryRegistration();
+    vi.stubEnv('LANGFUSE_SECRET_KEY', undefined);
+    vi.stubEnv('LANGFUSE_PUBLIC_KEY', 'pk-test');
+    vi.stubEnv('LANGFUSE_BASEURL', 'https://langfuse.example.test');
+    await register();
+
+    expect(exporterBuilt.mock.calls).toStrictEqual([
+      [{ secretKey: 'sk-test' }],
+      [{ publicKey: 'pk-test', baseUrl: 'https://langfuse.example.test' }],
+    ]);
   });
 
   it('registers once even when register runs twice in one module instance', async () => {
@@ -86,7 +116,9 @@ describe('AI SDK telemetry registration', () => {
       throw new Error('otel boom at cold start');
     });
     await expect(register()).resolves.toBeUndefined();
-    expect(logs.warn).toHaveBeenCalledTimes(1);
+    expect(logs.warn).toHaveBeenCalledExactlyOnceWith(expect.stringContaining('langfuse'), {
+      errMessage: 'otel boom at cold start',
+    });
     expect(await registeredLegacyIntegrations()).toHaveLength(0);
   });
 

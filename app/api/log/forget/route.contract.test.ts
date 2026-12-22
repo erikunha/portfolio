@@ -6,6 +6,7 @@ vi.mock('@/lib/redis/redis', async () =>
 );
 
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { askLogDatesInTtl } from '@/features/ask/server/interaction-log';
 import { askRequest } from '@/features/ask/testing/ask-route';
 import { getForgetLimit } from '@/lib/rate-limit/rate-limit';
 
@@ -19,6 +20,7 @@ const WAIT_SECONDS = 38;
 const MS_PER_SECOND = 1000;
 const STATUS_OK = 200;
 const STATUS_TOO_MANY = 429;
+const ONE_FULL_BATCH = 100;
 
 async function forget(target: string): Promise<Response> {
   const { POST } = await import('@/app/api/log/forget/route');
@@ -91,5 +93,22 @@ describe('/api/log/forget contract against a fake repository', () => {
     expect(res.headers.has('Retry-After')).toBe(false);
     expect(await res.json()).toMatchObject({ ok: false, error: { code: 'rate_limited' } });
     expect(repositoryCalls()).toBe(0);
+  });
+
+  it('sends no empty delete when the keys fill exactly one batch', async () => {
+    const ownKeys = askLogDatesInTtl(NOW).length;
+    const indexAndContactKeys = 2;
+    const siblings = Array.from(
+      { length: ONE_FULL_BATCH - ownKeys - indexAndContactKeys },
+      (_unused, i) => `ask:log:2026-11-10:00000000-0000-4000-8000-${String(i).padStart(12, '1')}`,
+    );
+    for (const sibling of siblings) await redis.sadd(INDEX_KEY, sibling);
+    redis.clearCalls();
+
+    const res = await forget(TARGET);
+
+    expect(res.status).toBe(STATUS_OK);
+    const batches = redis.callsOf('del').map((c) => c.args.length);
+    expect(batches).toEqual([ONE_FULL_BATCH]);
   });
 });
