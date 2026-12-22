@@ -10,6 +10,7 @@ const COUNT_STEP = 1;
 
 const VITALS_TTL_S = TTL_DAYS * HOURS_PER_DAY * SECONDS_PER_HOUR;
 export const VITALS_WEEK_MAX_RECORDS = 6000;
+export const VITALS_READ_PAGE = 1000;
 
 export function weekCapWarning(count: number): string | undefined {
   return count >= VITALS_WEEK_MAX_RECORDS
@@ -19,6 +20,21 @@ export function weekCapWarning(count: number): string | undefined {
 
 export function vitalsKey(week: string): string {
   return `${VITALS_KEY_PREFIX}${KEY_SEPARATOR}${week}`;
+}
+
+interface ListReader {
+  lrange(key: string, start: number, stop: number): Promise<unknown[]>;
+}
+
+export async function readWeekRecords(redis: ListReader, week: string): Promise<unknown[]> {
+  const pages: unknown[][] = [];
+  let page: unknown[];
+  do {
+    const last = -1 - pages.length * VITALS_READ_PAGE;
+    page = await redis.lrange(vitalsKey(week), last - VITALS_READ_PAGE + 1, last);
+    pages.unshift(page);
+  } while (page.length === VITALS_READ_PAGE);
+  return pages.flat();
 }
 
 export async function storeVitals(
