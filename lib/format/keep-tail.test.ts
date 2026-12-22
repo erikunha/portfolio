@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { keepTail, splitTail } from './keep-tail';
+import { keepTail, splitPeriods, splitTail } from './keep-tail';
 
 const NBSP = ' ';
 
@@ -58,5 +58,39 @@ describe('splitTail', () => {
       tail: '',
     });
     expect(splitTail('atual').tail).toBe('');
+  });
+});
+
+describe('splitTail separators', () => {
+  it.each([
+    ['ano 2024', { head: '', tail: 'ano 2024' }],
+    ['alpha beta C++ 2024', { head: 'alpha beta', tail: 'C++ 2024' }],
+    ['alpha beta (core) 2024', { head: 'alpha beta', tail: '(core) 2024' }],
+    ['alpha beta -- 2024', { head: 'alpha', tail: 'beta -- 2024' }],
+  ])('splits %s', (text, parts) => {
+    expect(splitTail(text)).toEqual(parts);
+  });
+});
+
+describe('splitPeriods', () => {
+  const plain = (text: string) => ({ text, period: false });
+  const period = (text: string) => ({ text, period: true });
+
+  it.each([
+    ['2019-2021', [period('2019-2021')]],
+    ['Acme 2019-2021', [period('Acme 2019-2021')]],
+    [
+      'Senior Engineer \u00b7 2019-2021 remote',
+      [plain('Senior '), period('Engineer \u00b7 2019-2021'), plain(' remote')],
+    ],
+    [
+      'Lead 2019-2021 and 2022-2024',
+      [period('Lead 2019-2021'), plain(' '), period('and 2022-2024')],
+    ],
+    ['pages 12-34 of 1-2024', [plain('pages 12-34 of 1-2024')]],
+    ['since 2019-21', [plain('since 2019-21')]],
+    ['', []],
+  ])('marks the year ranges of "%s"', (text, spans) => {
+    expect(splitPeriods(text)).toEqual(spans);
   });
 });

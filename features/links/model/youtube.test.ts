@@ -1,5 +1,12 @@
 import { describe, expect, it } from 'vitest';
-import { parseFeed, parseIsoDuration } from '@/features/links/model/youtube';
+import {
+  canonicalThumbnailUrl,
+  isShort,
+  type PlaylistItemsPayload,
+  parseFeed,
+  parseIsoDuration,
+  parsePlaylistItems,
+} from '@/features/links/model/youtube';
 
 const FEED = `<?xml version="1.0" encoding="UTF-8"?>
 <feed xmlns:yt="http://www.youtube.com/xml/schemas/2015" xmlns:media="http://search.yahoo.com/mrss/" xmlns="http://www.w3.org/2005/Atom">
@@ -159,5 +166,165 @@ describe('parsePlaylistItems', () => {
   it('returns an empty list for a payload with no items', async () => {
     const { parsePlaylistItems } = await import('@/features/links/model/youtube');
     expect(parsePlaylistItems({})).toEqual([]);
+  });
+});
+
+const oneEntry = (inner: string, attributes = '') =>
+  `<feed><entry${attributes}><yt:videoId>id1</yt:videoId><published>2026-10-01</published>${inner}</entry></feed>`;
+
+describe('parseFeed text decoding', () => {
+  it.each([
+    ['a &lt;b&gt; &quot;c&quot; &apos;d&apos; &AMP; e', 'a <b> "c" \'d\' & e'],
+    ['caf&#233; &#8212; &#x1F600;&#X41;', 'caf\u00e9 \u2014 \u{1F600}A'],
+    ['100&nbsp;%', '100&nbsp;%'],
+    ['  padded  ', 'padded'],
+    ['<![CDATA[one two]]> and <![CDATA[<three>]]>', 'one two and <three>'],
+    ['<![CDATA[&amp; &#65;]]> &amp; <![CDATA[&lt;]]>', '&amp; &#65; & &lt;'],
+    ['a &#1114112; b &#x110000; c &#99999999999;', 'a &#1114112; b &#x110000; c &#99999999999;'],
+    ['&amp;lt; &#38;lt; &constructor; &nbsp;', '&lt; &lt; &constructor; &nbsp;'],
+    ['<![CDATA[about <![CDATA[ sections]]>', 'about <![CDATA[ sections'],
+    ['&lt;b&gt; <![CDATA[left open', '<b> <![CDATA[left open'],
+    ['&#0; &#xD800; &#57343;', '&#0; &#xD800; &#57343;'],
+    ['&#x10FFFF;&#55295;&#57344;', '\u{10FFFF}\uD7FF\uE000'],
+  ])('reads the title %s as %s', (raw, title) => {
+    expect(parseFeed(oneEntry(`<title>${raw}</title>`))[0]?.title).toBe(title);
+  });
+});
+
+describe('parseFeed markup variants', () => {
+  it('reads an entry and a title that carry attributes', () => {
+    const xml = oneEntry('<title type="text">Named</title>', ' xml:lang="pt-BR"');
+    expect(parseFeed(xml)[0]?.title).toBe('Named');
+  });
+
+  it.each([
+    ['rel first', '<link  rel="alternate"  href="https://www.youtube.com/shorts/id1"/>'],
+    ['href first', '<link href="https://www.youtube.com/shorts/id1" rel="alternate"/>'],
+    [
+      'after another link',
+      '<link rel="self" href="https://example.com/self"/><link hreflang="pt" rel="alternate" href="https://www.youtube.com/shorts/id1"/>',
+    ],
+  ])('reads the alternate link written %s', (_label, link) => {
+    expect(parseFeed(oneEntry(`<title>t</title>${link}`))[0]?.url).toBe(
+      'https://www.youtube.com/shorts/id1',
+    );
+  });
+
+  it('reads a thumbnail url that follows another attribute', () => {
+    const xml = oneEntry(
+      '<title>t</title><media:thumbnail width="480"  url="https://i2.ytimg.com/vi/id1/mq.jpg"/>',
+    );
+    expect(parseFeed(xml)[0]?.thumbnailUrl).toBe('https://i.ytimg.com/vi/id1/mq.jpg');
+  });
+
+  it('builds the watch url and thumbnail from the id when the entry has neither', () => {
+    expect(parseFeed(oneEntry('<title>t</title>'))).toEqual([
+      {
+        id: 'id1',
+        title: 't',
+        publishedAt: '2026-10-01',
+        url: 'https://www.youtube.com/watch?v=id1',
+        thumbnailUrl: 'https://i.ytimg.com/vi/id1/hqdefault.jpg',
+      },
+    ]);
+  });
+
+  it('keeps a description that spans lines', () => {
+    const xml = oneEntry('<title>t</title><media:description>a b\nc</media:description>');
+    expect(parseFeed(xml)[0]?.description).toBe('a b\nc');
+  });
+
+  it('keeps a video whose description quotes an entry tag', () => {
+    const xml = oneEntry(
+      '<title>t</title><media:description><![CDATA[use <entry> tags]]></media:description>',
+    );
+    expect(parseFeed(xml)[0]?.description).toBe('use <entry> tags');
+  });
+
+  it('omits an empty description instead of carrying a blank one', () => {
+    const xml = oneEntry('<title>t</title><media:description></media:description>');
+    expect(parseFeed(xml)[0]).not.toHaveProperty('description');
+  });
+
+  it('stops at the limit', () => {
+    expect(parseFeed(FEED, 1).map((video) => video.id)).toEqual(['dQw4w9WgXcQ']);
+  });
+});
+
+describe('canonicalThumbnailUrl', () => {
+  it.each(['https://example.com/?from=https://i3.ytimg.com/a', 'https://ix.ytimg.com/a.jpg'])(
+    'leaves %s alone: only a numbered shard at the start is rewritten',
+    (url) => {
+      expect(canonicalThumbnailUrl(url)).toBe(url);
+    },
+  );
+});
+
+describe('parseIsoDuration fields', () => {
+  it.each([
+    ['PT1H', '1:00:00'],
+    ['PT5M', '5:00'],
+    ['PT12H34M56S', '12:34:56'],
+    ['P1DT2M', '24:02:00'],
+    ['P12DT3S', '288:00:03'],
+    ['P1D', '24:00:00'],
+  ])('reads %s as %s', (iso, clock) => {
+    expect(parseIsoDuration(iso)).toBe(clock);
+  });
+
+  it.each(['P', 'PT', 'P0D', 'xPT1M', 'PT1Mx'])('refuses %s', (iso) => {
+    expect(parseIsoDuration(iso)).toBeNull();
+  });
+});
+
+describe('isShort', () => {
+  const video = {
+    id: 'a',
+    title: 't',
+    url: 'https://www.youtube.com/watch?v=a',
+    thumbnailUrl: 'https://i.ytimg.com/vi/a/hqdefault.jpg',
+    publishedAt: '2026-10-01',
+  };
+
+  it('trusts a shorts url even with no known duration', () => {
+    expect(isShort({ ...video, url: 'https://www.youtube.com/shorts/a' })).toBe(true);
+  });
+
+  it.each([
+    [undefined, false],
+    ['3:00', true],
+    ['3:01', false],
+    ['0:01:00', true],
+    ['1:00:00', false],
+    ['45', false],
+    ['0:0:0:45', false],
+    ['1:xx', false],
+  ])('judges a duration of %s as short: %s', (duration, expected) => {
+    expect(isShort({ ...video, duration })).toBe(expected);
+  });
+});
+
+describe('parsePlaylistItems incomplete items', () => {
+  const title = 't';
+  const publishedAt = '2026-10-01';
+  const resourceId = { videoId: 'a' };
+  const snippet = { title, publishedAt, resourceId };
+  const status = { privacyStatus: 'public' };
+
+  type Item = NonNullable<PlaylistItemsPayload['items']>[number];
+
+  it.each<[string, Item]>([
+    ['no snippet', {}],
+    ['no resource id', { snippet: { title, publishedAt } }],
+    ['no video id', { snippet: { title, publishedAt, resourceId: {} } }],
+    ['no title', { snippet: { publishedAt, resourceId } }],
+    ['no publish date', { snippet: { title, resourceId } }],
+  ])('skips a public item with %s', (_label, incomplete) => {
+    expect(parsePlaylistItems({ items: [{ ...incomplete, status }] })).toEqual([]);
+  });
+
+  it('omits the description when the upload has none', () => {
+    const [first] = parsePlaylistItems({ items: [{ snippet, status }] });
+    expect(first).not.toHaveProperty('description');
   });
 });

@@ -107,7 +107,7 @@ const VERSION_INFO: Record<number, string> = {
   10: '001010010011010011',
 };
 
-const EXP = new Array<number>(GF_SIZE);
+const EXP = new Array<number>(GF_ORDER);
 const LOG = new Array<number>(GF_SIZE);
 {
   let x = 1;
@@ -117,7 +117,6 @@ const LOG = new Array<number>(GF_SIZE);
     x <<= 1;
     if (x & GF_SIZE) x ^= GF_PRIMITIVE;
   }
-  EXP[GF_ORDER] = EXP[0] as number;
 }
 
 function gfMul(a: number, b: number): number {
@@ -147,7 +146,6 @@ function reedSolomon(data: readonly number[], degree: number): number[] {
     const factor = d ^ (ec[0] as number);
     ec.shift();
     ec.push(0);
-    if (factor === 0) continue;
     for (let i = 0; i < degree; i++) {
       ec[i] = (ec[i] as number) ^ gfMul(gen[i + 1] as number, factor);
     }
@@ -182,9 +180,7 @@ function encodeData(bytes: readonly number[], countBits: number, dataCodewords: 
   push(bytes.length, countBits);
   for (const byte of bytes) push(byte, BITS_PER_BYTE);
 
-  const capacityBits = dataCodewords * BITS_PER_BYTE;
-  for (let i = 0; i < TERMINATOR_BITS && bits.length < capacityBits; i++) bits.push(0);
-  while (bits.length % BITS_PER_BYTE !== 0) bits.push(0);
+  push(0, TERMINATOR_BITS);
 
   const codewords: number[] = [];
   for (let i = 0; i < bits.length; i += BITS_PER_BYTE) {
@@ -359,8 +355,8 @@ function buildMatrix(version: number, data: readonly number[], mask: number): Qr
   drawFinder(grid, 0, 0);
   drawFinder(grid, size - FINDER_SIZE, 0);
   drawFinder(grid, 0, size - FINDER_SIZE);
-  drawTiming(grid);
   drawAlignment(grid, version);
+  drawTiming(grid);
   drawVersionInfo(grid, version);
   drawFormatInfo(grid, mask);
   drawData(grid, data, mask);

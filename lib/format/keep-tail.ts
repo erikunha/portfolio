@@ -47,7 +47,7 @@ export function splitPeriods(text: string): TextSpan[] {
 export function codeTailStart(text: string): number {
   const lastSpace = text.lastIndexOf(SPACE);
   const lastWord = text.slice(lastSpace + 1);
-  if (lastSpace === -1 || lastWord.length > SHORT_TAIL_MAX_CHARS) {
+  if (lastWord.length > SHORT_TAIL_MAX_CHARS) {
     return text.length - Math.min(text.length, SHORT_TAIL_MAX_CHARS + 1);
   }
   return text.lastIndexOf(SPACE, lastSpace - 1) + 1;

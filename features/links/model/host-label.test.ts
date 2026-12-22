@@ -8,6 +8,8 @@ describe('hostLabel', () => {
     ['https://www.linkedin.com/in/erikunha/', 'linkedin.com/in/erikunha'],
     ['https://www.tiktok.com/@eriknagringaa', 'tiktok.com/@eriknagringaa'],
     ['https://www.erikunha.dev/links/en', 'erikunha.dev/links/en'],
+    ['https://example.com/a//', 'example.com/a'],
+    ['https://cdn.www.example.com/a/b', 'cdn.www.example.com/a/b'],
   ])('reads %s as %s', (href, label) => {
     expect(hostLabel(href)).toBe(label);
   });

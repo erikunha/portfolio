@@ -14,6 +14,16 @@ describe('codeTailStart', () => {
     expect(line.endsWith(tail)).toBe(true);
   });
 
+  it('counts back from the end of a long line that has no space', () => {
+    const line = 'observableFactory';
+    expect(line.slice(codeTailStart(line))).toBe('leFactory');
+  });
+
+  it('takes the same nine characters when the last word is long', () => {
+    const line = 'return observableFactory';
+    expect(line.slice(codeTailStart(line))).toBe('leFactory');
+  });
+
   it('takes a whole line shorter than the tail bound', () => {
     expect(codeTailStart('});')).toBe(0);
   });

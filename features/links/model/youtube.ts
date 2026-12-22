@@ -18,14 +18,17 @@ export const EnrichedVideoSchema = FeedVideoSchema.extend({
 export type FeedVideo = z.infer<typeof FeedVideoSchema>;
 export type EnrichedVideo = z.infer<typeof EnrichedVideoSchema>;
 
-const ENTRY_RE = /<entry\b[^>]*>([\s\S]*?)<\/entry>/g;
+const ENTRY_OPEN_RE = /<entry\b[^<>]*>/g;
+const ENTRY_CLOSE = '</entry>';
 const VIDEO_ID_RE = /<yt:videoId>([^<]+)<\/yt:videoId>/;
-const TITLE_RE = /<title(?:\s[^>]*)?>([\s\S]*?)<\/title>/;
-const LINK_RE = /<link\b[^>]*rel="alternate"[^>]*href="([^"]+)"/;
+const TITLE_OPEN_RE = /<title(?:\s[^<>]*)?>/;
+const TITLE_CLOSE = '</title>';
+const LINK_RE = /<link\b(?=[^<>]*\srel="alternate")[^<>]*\shref="([^"]+)"/;
 const PUBLISHED_RE = /<published>([^<]+)<\/published>/;
-const THUMBNAIL_RE = /<media:thumbnail\b[^>]*url="([^"]+)"/;
-const DESCRIPTION_RE = /<media:description>([\s\S]*?)<\/media:description>/;
-const ISO_DURATION_RE = /^P(?:\d+D)?T(?:(\d+)H)?(?:(\d+)M)?(?:(\d+)S)?$/;
+const THUMBNAIL_RE = /<media:thumbnail\b[^<>]*url="([^"]+)"/;
+const DESCRIPTION_OPEN_RE = /<media:description>/;
+const DESCRIPTION_CLOSE = '</media:description>';
+const ISO_DURATION_RE = /^P(?:(\d+)D)?(?:T(?:(\d+)H)?(?:(\d+)M)?(?:(\d+)S)?)?$/;
 
 const NAMED_ENTITIES: Record<string, string> = {
   amp: '&',
@@ -35,6 +38,13 @@ const NAMED_ENTITIES: Record<string, string> = {
   apos: "'",
 };
 
+const REFERENCE_RE = /&(?:#x([\da-f]+)|#(\d+)|([a-z]+));/gi;
+const CDATA_OPEN = '<![CDATA[';
+const CDATA_CLOSE = ']]>';
+const LAST_CODE_POINT = 0x10ffff;
+const FIRST_SURROGATE = 0xd800;
+const LAST_SURROGATE = 0xdfff;
+
 const YTIMG_SHARD_HOST_RE = /^https:\/\/i\d\.ytimg\.com\//;
 const YTIMG_CANONICAL_ORIGIN = 'https://i.ytimg.com/';
 
@@ -42,15 +52,34 @@ export function canonicalThumbnailUrl(url: string): string {
   return url.replace(YTIMG_SHARD_HOST_RE, YTIMG_CANONICAL_ORIGIN);
 }
 
+function fromReference(match: string, codePoint: number): string {
+  const isCharacter =
+    codePoint > 0 &&
+    codePoint <= LAST_CODE_POINT &&
+    (codePoint < FIRST_SURROGATE || codePoint > LAST_SURROGATE);
+  return isCharacter ? String.fromCodePoint(codePoint) : match;
+}
+
+function decodeEntities(text: string): string {
+  return text.replace(REFERENCE_RE, (match, hex?: string, dec?: string, name?: string) => {
+    if (hex !== undefined) return fromReference(match, Number.parseInt(hex, 16));
+    if (dec !== undefined) return fromReference(match, Number.parseInt(dec, 10));
+    const entity = name?.toLowerCase() ?? '';
+    return Object.hasOwn(NAMED_ENTITIES, entity) ? (NAMED_ENTITIES[entity] ?? match) : match;
+  });
+}
+
 function decodeXmlText(raw: string): string {
-  return raw
-    .replace(/<!\[CDATA\[([\s\S]*?)\]\]>/g, '$1')
-    .replace(/&#x([0-9a-f]+);/gi, (_, hex: string) =>
-      String.fromCodePoint(Number.parseInt(hex, 16)),
-    )
-    .replace(/&#(\d+);/g, (_, dec: string) => String.fromCodePoint(Number.parseInt(dec, 10)))
-    .replace(/&([a-z]+);/gi, (match, name: string) => NAMED_ENTITIES[name.toLowerCase()] ?? match)
-    .trim();
+  const parts: string[] = [];
+  let cursor = 0;
+  for (let open = raw.indexOf(CDATA_OPEN); open !== -1; open = raw.indexOf(CDATA_OPEN, cursor)) {
+    const close = raw.indexOf(CDATA_CLOSE, open);
+    if (close === -1) break;
+    parts.push(decodeEntities(raw.slice(cursor, open)), raw.slice(open + CDATA_OPEN.length, close));
+    cursor = close + CDATA_CLOSE.length;
+  }
+  parts.push(decodeEntities(raw.slice(cursor)));
+  return parts.join('').trim();
 }
 
 function firstGroup(source: string, pattern: RegExp): string | undefined {
@@ -59,16 +88,31 @@ function firstGroup(source: string, pattern: RegExp): string | undefined {
   return value === undefined ? undefined : decodeXmlText(value);
 }
 
+function elementText(source: string, open: RegExp, close: string): string | undefined {
+  const match = open.exec(source);
+  if (match === null) return undefined;
+  const start = match.index + match[0].length;
+  const end = source.indexOf(close, start);
+  return end === -1 ? undefined : decodeXmlText(source.slice(start, end));
+}
+
+function* entriesOf(xml: string): Generator<string> {
+  const open = new RegExp(ENTRY_OPEN_RE);
+  while (open.test(xml)) {
+    const start = open.lastIndex;
+    const end = xml.indexOf(ENTRY_CLOSE, start);
+    if (end === -1) return;
+    yield xml.slice(start, end);
+    open.lastIndex = end + ENTRY_CLOSE.length;
+  }
+}
+
 export function parseFeed(xml: string, limit = Number.POSITIVE_INFINITY): FeedVideo[] {
   const videos: FeedVideo[] = [];
-  ENTRY_RE.lastIndex = 0;
-  for (const match of xml.matchAll(ENTRY_RE)) {
+  for (const entry of entriesOf(xml)) {
     if (videos.length >= limit) break;
-    const entry = match[1];
-    if (entry === undefined) continue;
-
     const id = firstGroup(entry, VIDEO_ID_RE);
-    const title = firstGroup(entry, TITLE_RE);
+    const title = elementText(entry, TITLE_OPEN_RE, TITLE_CLOSE);
     const publishedAt = firstGroup(entry, PUBLISHED_RE);
     if (!id || !title || !publishedAt) continue;
 
@@ -78,7 +122,7 @@ export function parseFeed(xml: string, limit = Number.POSITIVE_INFINITY): FeedVi
       feedThumbnail === undefined
         ? `${YTIMG_CANONICAL_ORIGIN}vi/${id}/hqdefault.jpg`
         : canonicalThumbnailUrl(feedThumbnail);
-    const description = firstGroup(entry, DESCRIPTION_RE);
+    const description = elementText(entry, DESCRIPTION_OPEN_RE, DESCRIPTION_CLOSE);
 
     const video: FeedVideo = { id, title, url, thumbnailUrl, publishedAt };
     if (description) video.description = description;
@@ -87,6 +131,7 @@ export function parseFeed(xml: string, limit = Number.POSITIVE_INFINITY): FeedVi
   return videos;
 }
 
+const HOURS_PER_DAY = 24;
 const SHORTS_PATH = '/shorts/';
 const SHORT_MAX_SECONDS = 180;
 const CLOCK_MIN_FIELDS = 2;
@@ -94,11 +139,7 @@ const CLOCK_MAX_FIELDS = 3;
 
 function durationSeconds(formatted: string): number | null {
   const parts = formatted.split(':').map(Number);
-  if (
-    parts.length < CLOCK_MIN_FIELDS ||
-    parts.length > CLOCK_MAX_FIELDS ||
-    parts.some((part) => !Number.isFinite(part))
-  ) {
+  if (parts.length < CLOCK_MIN_FIELDS || parts.length > CLOCK_MAX_FIELDS) {
     return null;
   }
   return parts.reduce((total, part) => total * SECONDS_PER_MINUTE + part, 0);
@@ -117,10 +158,11 @@ export function isShort(video: EnrichedVideo): boolean {
 export function parseIsoDuration(iso: string): string | null {
   const match = ISO_DURATION_RE.exec(iso);
   if (!match) return null;
-  const [, hours, minutes, seconds] = match;
-  if (hours === undefined && minutes === undefined && seconds === undefined) return null;
+  const [, days, hours, minutes, seconds] = match;
+  const d = Number(days ?? 0);
+  if (d === 0 && hours === undefined && minutes === undefined && seconds === undefined) return null;
 
-  const h = Number(hours ?? 0);
+  const h = d * HOURS_PER_DAY + Number(hours ?? 0);
   const m = Number(minutes ?? 0);
   const s = Number(seconds ?? 0);
 

@@ -122,6 +122,7 @@ async function enrich(
   apiKey: string,
   deadline: AbortSignal,
 ): Promise<EnrichedVideo[] | null> {
+  if (videos.length === 0) return videos;
   const ids = videos.map((v) => v.id).join(',');
   const url = `${VIDEOS_ENDPOINT}?part=contentDetails,statistics&id=${encodeURIComponent(ids)}`;
   const payload = await fetchJson<{ items?: ApiVideoItem[] }>(
@@ -198,9 +199,7 @@ async function fetchDeepUploads(
   for (let page = 0; page < UPLOADS_MAX_PAGES && regular.length < FEED_LIMIT; page += 1) {
     const payload = await fetchUploadsPage(uploadsId, apiKey, deadline, pageToken);
     if (!payload) break;
-    const pageVideos = parsePlaylistItems(payload, UPLOADS_PAGE_SIZE).filter(
-      (video) => !isShortUrl(video),
-    );
+    const pageVideos = parsePlaylistItems(payload, UPLOADS_PAGE_SIZE);
     const checked = await enrich(pageVideos, apiKey, deadline);
     if (checked === null) {
       log.warn('links feed stopped paging uploads because their lengths could not be checked');
@@ -280,8 +279,7 @@ async function loadChannelFeed(
     );
     const rssVideos: EnrichedVideo[] = xml === null ? [] : parseFeed(xml, FEED_CANDIDATES);
     const urlFiltered = rssVideos.filter((video) => !isShortUrl(video));
-    const checked =
-      apiKey && urlFiltered.length > 0 ? await enrich(urlFiltered, apiKey, deadline) : null;
+    const checked = apiKey ? await enrich(urlFiltered, apiKey, deadline) : null;
     videos = checked ?? urlFiltered;
   }
 
