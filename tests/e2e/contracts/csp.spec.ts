@@ -1,3 +1,4 @@
+import { readPageLogAfterWindow } from '@/tests/e2e/_helpers/observe-window';
 import { expect, test } from '@/tests/e2e/_helpers/test';
 
 /**
@@ -8,6 +9,8 @@ import { expect, test } from '@/tests/e2e/_helpers/test';
 
 const PROBE_FAMILY = 'CspProbeFont';
 const INVALID_FONT = 'data:font/woff2;base64,AAAA';
+const REFUSAL_LOG = '__cspRefusals';
+const FONT_REFUSAL_WINDOW_MS = 500;
 
 test.describe('the content security policy', () => {
   test('an inlined font loads and an inlined script stays refused', async ({ page }) => {
@@ -19,6 +22,14 @@ test.describe('the content security policy', () => {
 
     await page.goto('/');
     await page.waitForSelector('[data-testid="hero-name"]', { state: 'attached' });
+
+    await page.evaluate((log) => {
+      const refused: string[] = [];
+      Object.defineProperty(window, log, { value: refused });
+      document.addEventListener('securitypolicyviolation', (event) => {
+        refused.push(event.effectiveDirective);
+      });
+    }, REFUSAL_LOG);
 
     await page.evaluate(
       ({ family, font }) => {
@@ -40,7 +51,9 @@ test.describe('the content security policy', () => {
         // What matters here is whether the policy refused it first.
       }
     }, PROBE_FAMILY);
-    await page.waitForTimeout(500);
+    const refused = await readPageLogAfterWindow<string>(page, REFUSAL_LOG, FONT_REFUSAL_WINDOW_MS);
+    expect(refused, 'the page recorded a refused font').not.toContain('font-src');
+    await expect.poll(() => violations.filter((text) => /script/i.test(text))).not.toEqual([]);
 
     const fontViolations = violations.filter((violation) => /font/i.test(violation));
     const scriptViolations = violations.filter((violation) => /script/i.test(violation));

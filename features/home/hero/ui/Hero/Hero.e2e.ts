@@ -9,6 +9,7 @@ import {
 } from '@/tests/e2e/_helpers/geometry';
 import { waitForHydration } from '@/tests/e2e/_helpers/hydration';
 import { freezeMotion } from '@/tests/e2e/_helpers/motion';
+import { countMutationsInWindow, waitForSameReading } from '@/tests/e2e/_helpers/observe-window';
 import { expect, type Locator, type Page, test } from '@/tests/e2e/_helpers/test';
 
 const viewports = [
@@ -394,32 +395,12 @@ for (const width of [WIDTH.PHONE_COMPACT, WIDTH.DESKTOP]) {
 
 const BOOT_HOST = '.hero-boot-desktop';
 const BOOT_QUIET_WINDOW_MS = 2500;
-const BOOT_SETTLE_MS = 400;
-const BOOT_DIALOG_HOLD_MS = 2500;
+const BOOT_STILL_GAP_MS = 400;
 const BOOT_DIALOG_START_TIMEOUT_MS = 15_000;
 const BOOT_TEXT_POLL_MS = 100;
 const BOOT_DISTINCT_TEXTS = 2;
 const SCROLL_STEP_PX = 1200;
 const SCROLL_STEPS = 12;
-
-async function countBootMutations(page: Page, windowMs: number): Promise<number> {
-  return page.evaluate(
-    ([selector, ms]) =>
-      new Promise<number>((resolve) => {
-        const host = document.querySelector(selector as string);
-        let count = 0;
-        const observer = new MutationObserver((records) => {
-          count += records.length;
-        });
-        if (host) observer.observe(host, { childList: true, characterData: true, subtree: true });
-        setTimeout(() => {
-          observer.disconnect();
-          resolve(count);
-        }, ms as number);
-      }),
-    [BOOT_HOST, windowMs] as const,
-  );
-}
 
 async function readShownText(output: Locator): Promise<string> {
   const painted = await output.evaluateAll(([element]) =>
@@ -455,10 +436,10 @@ test.describe('Hero boot loop follows the motion switch and the viewport', () =>
 
     await page.locator('.topbar-action-toggle').click();
     await expect(page.locator('.topbar-action-toggle')).toHaveAttribute('aria-pressed', 'false');
-    await page.waitForTimeout(BOOT_SETTLE_MS);
+    await waitForSameReading(() => page.locator(BOOT_HOST).textContent(), BOOT_STILL_GAP_MS);
 
     expect(
-      await countBootMutations(page, BOOT_QUIET_WINDOW_MS),
+      await countMutationsInWindow(page, BOOT_HOST, BOOT_QUIET_WINDOW_MS),
       'with motion off the boot log must not change',
     ).toBe(0);
     await expect(page.locator(`${BOOT_HOST} .hero-boot-cmd`)).toHaveText('run bio.exe --verbose');
@@ -480,10 +461,14 @@ test.describe('Hero boot loop follows the motion switch and the viewport', () =>
       page.locator(BOOT_HOST),
       'the hero must leave the viewport; scrolling uses scrollBy because WebKit throws on mouse.wheel when isMobile is set, and the visibility observer reacts to any scroll',
     ).not.toBeInViewport();
-    await page.waitForTimeout(BOOT_DIALOG_HOLD_MS);
+    await waitForSameReading(
+      () => page.locator(BOOT_HOST).textContent(),
+      BOOT_QUIET_WINDOW_MS,
+      BOOT_DIALOG_START_TIMEOUT_MS,
+    );
 
     expect(
-      await countBootMutations(page, BOOT_QUIET_WINDOW_MS),
+      await countMutationsInWindow(page, BOOT_HOST, BOOT_QUIET_WINDOW_MS),
       'an off-screen hero must not keep typing',
     ).toBe(0);
   });

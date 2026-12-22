@@ -1,16 +1,27 @@
 import { VIEWPORTS } from '@/tests/e2e/_helpers/geometry';
 import { waitForHydration } from '@/tests/e2e/_helpers/hydration';
 import { freezeMotion } from '@/tests/e2e/_helpers/motion';
+import { countChangedCanvasSamplesInWindow } from '@/tests/e2e/_helpers/observe-window';
 import { expect, type Page, test } from '@/tests/e2e/_helpers/test';
 
 const RAIN_CANVAS = 'canvas[style*="position: fixed"]';
 const TOGGLE = '.topbar-action-toggle';
-const SAMPLE_GAP_MS = 700;
+const STILL_OBSERVATION_WINDOW_MS = 700;
+const STILL_SAMPLE_MS = 100;
 const RAIN_START_TIMEOUT_MS = 8000;
 const CANVAS_DEFAULT_WIDTH = 300;
 
 async function snapshot(page: Page): Promise<string> {
   return page.locator(RAIN_CANVAS).evaluate((canvas) => (canvas as HTMLCanvasElement).toDataURL());
+}
+
+function countChangedRainSamples(page: Page, still: string): Promise<number> {
+  return countChangedCanvasSamplesInWindow(
+    page.locator(RAIN_CANVAS),
+    still,
+    STILL_OBSERVATION_WINDOW_MS,
+    STILL_SAMPLE_MS,
+  );
 }
 
 async function waitForRainPainted(page: Page): Promise<void> {
@@ -45,8 +56,10 @@ test.describe('Matrix rain follows the MOTION control', () => {
     await expect(page.locator(TOGGLE)).toHaveAttribute('aria-pressed', 'false');
 
     const still = await snapshot(page);
-    await page.waitForTimeout(SAMPLE_GAP_MS);
-    expect(await snapshot(page), 'the rain is still while motion is off').toBe(still);
+    expect(
+      await countChangedRainSamples(page, still),
+      'the rain is still while motion is off',
+    ).toBe(0);
 
     await page.locator(TOGGLE).click();
     await expect(page.locator(TOGGLE)).toHaveAttribute('aria-pressed', 'true');
@@ -72,10 +85,10 @@ test.describe('Matrix rain follows the MOTION control', () => {
         document.dispatchEvent(new Event('visibilitychange'));
       }
     });
-    await page.waitForTimeout(SAMPLE_GAP_MS);
 
-    expect(await snapshot(page), 'a tab return must not restart the rain with motion off').toBe(
-      still,
-    );
+    expect(
+      await countChangedRainSamples(page, still),
+      'a tab return must not restart the rain with motion off',
+    ).toBe(0);
   });
 });

@@ -34,8 +34,15 @@ export async function askShell(page: Page, question: string): Promise<void> {
   await page.keyboard.press('Enter');
 }
 
+const CONFIRM_POLL_MS = 50;
+
 export async function waitForConfirmArmed(page: Page): Promise<void> {
-  await page.waitForTimeout(SHELL_LIMITS.confirmArmMs);
+  const promptSeenAt = await page.evaluate(() => Date.now());
+  await page.waitForFunction(
+    ([since, armMs]) => Date.now() - (since as number) >= (armMs as number),
+    [promptSeenAt, SHELL_LIMITS.confirmArmMs] as const,
+    { polling: CONFIRM_POLL_MS },
+  );
 }
 
 export function stopButton(page: Page, locale: SiteLocale = SITE_LOCALE.en): Locator {

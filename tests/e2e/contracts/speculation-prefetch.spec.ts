@@ -1,3 +1,4 @@
+import { hoverHeldThroughWindow } from '@/tests/e2e/_helpers/observe-window';
 import { expect, test } from '@/tests/e2e/_helpers/test';
 
 const RULES_PATH = '/speculation-rules.json';
@@ -5,7 +6,7 @@ const RULES_CONTENT_TYPE = 'application/speculationrules+json';
 const PREFETCH_PURPOSE = 'prefetch';
 const PRERENDER_PURPOSE = 'prefetch;prerender';
 const PREFETCH_DELIVERY = 'navigational-prefetch';
-const HOVER_SETTLE_MS = 900;
+const HOVER_OBSERVATION_WINDOW_MS = 900;
 const PREFETCH_TIMEOUT_MS = 10_000;
 const PROBE_CONTAINER_ID = 'speculation-probes';
 const PAGE_ROUTES = ['/', '/cv', '/pt/cv', '/links/en', '/design-system'];
@@ -110,8 +111,12 @@ test.describe('speculation rules', () => {
     );
 
     for (const probe of EXCLUDED_PROBES) {
-      await page.locator(`a[data-probe="${probe.name}"]`).hover();
-      await page.waitForTimeout(HOVER_SETTLE_MS);
+      const link = page.locator(`a[data-probe="${probe.name}"]`);
+      await link.hover();
+      expect(
+        await hoverHeldThroughWindow(link, HOVER_OBSERVATION_WINDOW_MS),
+        `the pointer left ${probe.name} before the observation window closed`,
+      ).toBe(true);
     }
     expect(prefetched, 'an excluded link was prefetched').toEqual([]);
 

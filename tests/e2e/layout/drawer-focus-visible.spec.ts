@@ -1,5 +1,6 @@
 import { WIDTH } from '@/tests/e2e/_helpers/geometry';
 import { openSectionMenu } from '@/tests/e2e/_helpers/hydration';
+import { waitForSameReading } from '@/tests/e2e/_helpers/observe-window';
 import { expect, test } from '@/tests/e2e/_helpers/test';
 
 const DRAWER = '.section-menu';
@@ -8,7 +9,7 @@ const DRAWER_VIEWPORTS = [
   { width: WIDTH.PHONE, height: 640 },
   { width: WIDTH.DESKTOP, height: 520 },
 ];
-const FOCUS_SETTLE_MS = 100;
+const FOCUS_STILL_GAP_MS = 100;
 
 for (const viewport of DRAWER_VIEWPORTS) {
   test(`backward Tab through the long drawer never lands under the sticky head at ${viewport.width}px`, async ({
@@ -21,12 +22,23 @@ for (const viewport of DRAWER_VIEWPORTS) {
     await expect(drawer).toHaveClass(/is-open/);
     const overflows = await drawer.evaluate((el) => el.scrollHeight > el.clientHeight);
     expect(overflows, 'the design-system drawer must be taller than the viewport').toBe(true);
-    await page.waitForTimeout(FOCUS_SETTLE_MS);
+    const focusPlace = () =>
+      drawer.evaluate((el) => {
+        const active = document.activeElement;
+        return {
+          inDrawer: el.contains(active),
+          top: active?.getBoundingClientRect().top,
+          scrolled: el.scrollTop,
+          drawerTop: el.getBoundingClientRect().top,
+        };
+      });
+    await expect.poll(async () => (await focusPlace()).inDrawer).toBe(true);
+    await waitForSameReading(focusPlace, FOCUS_STILL_GAP_MS);
 
     const controls = await drawer.locator('a[href], button').count();
     for (let step = 0; step < controls + 1; step++) {
       await page.keyboard.press('Shift+Tab');
-      await page.waitForTimeout(FOCUS_SETTLE_MS);
+      await waitForSameReading(focusPlace, FOCUS_STILL_GAP_MS);
       const { focusedTop, headBottom, inDrawer, inHead } = await page.evaluate(
         ([drawerSelector, headSelector]) => {
           const active = document.activeElement as HTMLElement | null;

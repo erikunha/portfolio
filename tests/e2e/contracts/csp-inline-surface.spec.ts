@@ -1,5 +1,6 @@
 import { DS_ROUTES } from '@/app/(en)/design-system/_components/ds-nav';
 import { openSectionMenu } from '@/tests/e2e/_helpers/hydration';
+import { readPageLogAfterWindow } from '@/tests/e2e/_helpers/observe-window';
 import { scrollThroughPage } from '@/tests/e2e/_helpers/surfaces';
 import { expect, type Page, test } from '@/tests/e2e/_helpers/test';
 
@@ -22,7 +23,7 @@ const PROBED_DIRECTIVES: readonly string[] = [
   STYLE_ATTR_DIRECTIVE,
 ];
 const VIOLATION_LOG = '__cspViolations';
-const SETTLE_MS = 750;
+const REPORT_OBSERVATION_WINDOW_MS = 750;
 const HOME_ROUTES = ['/', '/pt'] as const;
 const READING_AND_LINK_ROUTES = [
   '/cv',
@@ -111,8 +112,12 @@ test.describe('csp report-only inline surface', () => {
       await expect(page.locator('#main-content')).toBeAttached();
       await scrollThroughPage(page);
       if ((HOME_ROUTES as readonly string[]).includes(route)) await openSectionMenu(page);
-      await page.waitForTimeout(SETTLE_MS);
-      const probed = (await readViolations(page)).filter((violation) =>
+      const seen = await readPageLogAfterWindow<Violation>(
+        page,
+        VIOLATION_LOG,
+        REPORT_OBSERVATION_WINDOW_MS,
+      );
+      const probed = seen.filter((violation) =>
         PROBED_DIRECTIVES.includes(violation.effectiveDirective),
       );
       expect(probed, `${route} would break once the probe is enforced`).toEqual([]);
@@ -138,9 +143,16 @@ test.describe('csp report-only inline surface', () => {
       styled.setAttribute('style', 'color: red');
       document.body.append(styled);
     });
-    await page.waitForTimeout(SETTLE_MS);
-
-    const violations = await readViolations(page);
+    for (const directive of [SCRIPT_ATTR_DIRECTIVE, STYLE_ELEM_DIRECTIVE]) {
+      await expect
+        .poll(async () => probeReports(await readViolations(page), directive).length)
+        .toBeGreaterThan(0);
+    }
+    const violations = await readPageLogAfterWindow<Violation>(
+      page,
+      VIOLATION_LOG,
+      REPORT_OBSERVATION_WINDOW_MS,
+    );
     expect(probeReports(violations, SCRIPT_ATTR_DIRECTIVE).length).toBeGreaterThan(0);
     expect(probeReports(violations, STYLE_ELEM_DIRECTIVE).length).toBeGreaterThan(0);
     expect(probeReports(violations, STYLE_ATTR_DIRECTIVE)).toEqual([]);

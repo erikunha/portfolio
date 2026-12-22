@@ -1,9 +1,10 @@
 import { VIEWPORTS, WIDTH } from '@/tests/e2e/_helpers/geometry';
+import { readPageLogAfterWindow } from '@/tests/e2e/_helpers/observe-window';
 import { expect, type Page, test } from '@/tests/e2e/_helpers/test';
 
 const MAX_HERO_CLS = 0.01;
 const BOOT_LINE_COUNT = 11;
-const BOOT_SETTLE_MS = 1500;
+const AFTER_BOOT_OBSERVATION_WINDOW_MS = 1500;
 const MOBILE_BOOT_MIN_WIDTH_PX = WIDTH.PHONE;
 const VIEWPORT_WIDTHS = [
   { name: 'narrow phone', ...VIEWPORTS.PHONE_NARROW },
@@ -26,15 +27,6 @@ async function trackLayoutShift(page: Page): Promise<void> {
   });
 }
 
-function totalShift(page: Page): Promise<number> {
-  return page.evaluate(() =>
-    (window as unknown as { __layoutShifts: number[] }).__layoutShifts.reduce(
-      (sum, value) => sum + value,
-      0,
-    ),
-  );
-}
-
 test.describe('the hero boot sequence never moves the page', () => {
   for (const viewport of VIEWPORT_WIDTHS) {
     test(`at ${viewport.width}px (${viewport.name}) a real load shifts less than ${MAX_HERO_CLS}`, async ({
@@ -54,9 +46,13 @@ test.describe('the hero boot sequence never moves the page', () => {
           timeout: 15_000,
         });
       }
-      await page.waitForTimeout(BOOT_SETTLE_MS);
+      const shifts = await readPageLogAfterWindow<number>(
+        page,
+        '__layoutShifts',
+        AFTER_BOOT_OBSERVATION_WINDOW_MS,
+      );
       expect(
-        await totalShift(page),
+        shifts.reduce((sum, value) => sum + value, 0),
         'boot lines appended after hydration must fill reserved slots, not push the layout',
       ).toBeLessThan(MAX_HERO_CLS);
     });

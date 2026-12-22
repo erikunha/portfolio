@@ -1,11 +1,13 @@
 import { VIEWPORTS } from '@/tests/e2e/_helpers/geometry';
+import { readPageLogAfterWindow, waitForSameReading } from '@/tests/e2e/_helpers/observe-window';
 import { drainRoutes } from '@/tests/e2e/_helpers/routes';
 import { expect, type Page, type Route, test } from '@/tests/e2e/_helpers/test';
 
 const MAX_SWAP_SHIFT = 0.01;
 const FONT_FILES = '**/*.woff2';
 const FIRST_PAINT = 'first-contentful-paint';
-const SETTLE_MS = 500;
+const SHIFT_QUIET_GAP_MS = 500;
+const SWAP_OBSERVATION_WINDOW_MS = 500;
 const UNROUNDED_ADVANCES = '--font-render-hinting=none';
 const ROUTES = [
   '/',
@@ -38,14 +40,10 @@ async function trackLayoutShift(page: Page): Promise<void> {
   });
 }
 
-function shiftSince(page: Page, since: number): Promise<number> {
-  return page.evaluate(
-    (from) =>
-      (window as unknown as { __swapShifts: ShiftRecord[] }).__swapShifts
-        .filter((shift) => shift.startTime >= from)
-        .reduce((sum, shift) => sum + shift.value, 0),
-    since,
-  );
+function sumShiftsSince(shifts: readonly ShiftRecord[], since: number): number {
+  return shifts
+    .filter((shift) => shift.startTime >= since)
+    .reduce((sum, shift) => sum + shift.value, 0);
 }
 
 async function holdFonts(page: Page): Promise<FontGate> {
@@ -90,16 +88,26 @@ test.describe('a web font that arrives after the first paint never moves the pag
             message: 'the page must paint in the fallback face while its web fonts are still held',
           })
           .toBeGreaterThan(0);
-        await page.waitForTimeout(SETTLE_MS);
+        await waitForSameReading(
+          () =>
+            page.evaluate(
+              () => (window as unknown as { __swapShifts: unknown[] }).__swapShifts.length,
+            ),
+          SHIFT_QUIET_GAP_MS,
+        );
 
         const releasedAt = await page.evaluate(() => performance.now());
         await fonts.release();
         await page.waitForLoadState('load');
         await page.evaluate(() => document.fonts.ready);
-        await page.waitForTimeout(SETTLE_MS);
+        const shifts = await readPageLogAfterWindow<ShiftRecord>(
+          page,
+          '__swapShifts',
+          SWAP_OBSERVATION_WINDOW_MS,
+        );
 
         expect(
-          await shiftSince(page, releasedAt),
+          sumShiftsSince(shifts, releasedAt),
           'the fallback face must share the advance width of JetBrains Mono, so the swap keeps every line break and box where it was',
         ).toBeLessThan(MAX_SWAP_SHIFT);
       });

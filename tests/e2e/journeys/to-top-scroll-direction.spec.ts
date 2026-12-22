@@ -10,13 +10,20 @@ const WHEEL_UP_PX = 120;
 const BEYOND_THRESHOLD_PX = 400;
 const AT_TOP_BELOW_PX = 10;
 const SCROLL_SETTLE_TIMEOUT_MS = 8000;
+const WHEEL_POLL_MS = 50;
 
 test.use({ viewport: PHONE });
 
 async function wheelDown(page: Page): Promise<void> {
   for (let step = 0; step < WHEEL_DOWN_STEPS; step += 1) {
+    const before = await page.evaluate(() => window.scrollY);
     await scrollByInput(page, WHEEL_DOWN_STEP_PX);
-    await page.waitForTimeout(60);
+    await expect
+      .poll(() => page.evaluate(() => window.scrollY), {
+        intervals: [WHEEL_POLL_MS],
+        message: `wheel step ${step + 1} moves the page before the next one is sent`,
+      })
+      .toBeGreaterThan(before);
   }
   await expect.poll(() => page.evaluate(() => window.scrollY)).toBeGreaterThan(BEYOND_THRESHOLD_PX);
 }

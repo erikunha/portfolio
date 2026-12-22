@@ -3,6 +3,7 @@ import { SITE_LOCALE, type SiteLocale } from '@/content/site-locale';
 import { horizontalOverflow, WIDTH } from '@/tests/e2e/_helpers/geometry';
 import { DOCK_MENU, waitForHydration } from '@/tests/e2e/_helpers/hydration';
 import { freezeMotion } from '@/tests/e2e/_helpers/motion';
+import { scrollOffsetsInWindow, waitForSameReading } from '@/tests/e2e/_helpers/observe-window';
 import { gotoSettled } from '@/tests/e2e/_helpers/streamed';
 import { tabKey } from '@/tests/e2e/_helpers/tab-key';
 import { expect, type Page, test } from '@/tests/e2e/_helpers/test';
@@ -16,7 +17,8 @@ const SCROLL_LOCK = 'html[data-scroll-locked]';
 const SUBPIXEL_PX = 1;
 const SCROLLED_PX = 400;
 const WHEEL_PX = 600;
-const SETTLE_MS = 150;
+const SCROLL_STILL_GAP_MS = 150;
+const SCROLL_OBSERVATION_WINDOW_MS = 150;
 const WEBKIT = 'webkit';
 const SCROLL_KEY = 'PageDown';
 
@@ -30,7 +32,8 @@ async function openAt320(page: Page, locale: SiteLocale): Promise<void> {
 async function openDrawerOnScrolledPage(page: Page, locale: SiteLocale): Promise<number> {
   await openAt320(page, locale);
   await page.evaluate((top) => window.scrollTo(0, top), SCROLLED_PX);
-  await page.waitForTimeout(SETTLE_MS);
+  await expect.poll(() => page.evaluate(() => window.scrollY)).toBeGreaterThan(0);
+  await waitForSameReading(() => page.evaluate(() => window.scrollY), SCROLL_STILL_GAP_MS);
   const before = await page.evaluate(() => window.scrollY);
   expect(before, 'the page was scrolled before the drawer opened').toBeGreaterThan(0);
   await page.locator(DOCK_MENU).click();
@@ -129,10 +132,10 @@ for (const locale of Object.values(SITE_LOCALE)) {
 
       await page.mouse.move(SMALL_PHONE.width / 2, SMALL_PHONE.height / 2);
       await page.mouse.wheel(0, WHEEL_PX);
-      await page.waitForTimeout(SETTLE_MS);
-      expect(await page.evaluate(() => window.scrollY), 'the page behind the drawer moved').toBe(
-        before,
-      );
+      expect(
+        await scrollOffsetsInWindow(page, SCROLL_OBSERVATION_WINDOW_MS),
+        'the page behind the drawer moved',
+      ).toEqual([before]);
     });
 
     test('a scroll key over the open drawer leaves the page behind it where it was', async ({
@@ -152,10 +155,10 @@ for (const locale of Object.values(SITE_LOCALE)) {
       // lock, so focus goes back to the body: only the lock then stands between key and page.
       await page.evaluate(() => (document.activeElement as HTMLElement | null)?.blur());
       await page.keyboard.press(SCROLL_KEY);
-      await page.waitForTimeout(SETTLE_MS);
-      expect(await page.evaluate(() => window.scrollY), 'the page behind the drawer moved').toBe(
-        before,
-      );
+      expect(
+        await scrollOffsetsInWindow(page, SCROLL_OBSERVATION_WINDOW_MS),
+        'the page behind the drawer moved',
+      ).toEqual([before]);
     });
 
     test('Tab cycles inside the open drawer and never reaches the page behind', async ({
