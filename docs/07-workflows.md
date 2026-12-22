@@ -210,7 +210,7 @@ Every key named in a `.env*.local` file (names only) is blanked, so the app cann
   The other five run whole.
   `__tests__/ci/e2e-matrix-coverage.test.ts` fails if a project or a shard is left out.
   Playwright cuts file-ordered shards by test count, so the Chromium and WebKit page shards set `PWTEST_SHARD_WEIGHTS` to counts chosen from measured run times. A test that asserts a response time in milliseconds carries the `@timing` tag; a bound of several seconds that only catches a hang does not. CI runs those tests in their own step, in one worker, in shard 1 of each page project, after the sharded step, which excludes them. A policy test names the tagged tests and fails when one runs in neither step or in both. `PWTEST_SHARD_WEIGHTS` is a Playwright internal variable: the same test fails if the installed runner stops reading it or a weighted shard set drops a test.
-  `__tests__/ci/workflow-step-references.test.ts` fails when a workflow step refers to a step id that no earlier step of its job declares, and names the only steps that may fail without failing their job.
+  `__tests__/ci/workflow-step-references.test.ts` fails when a workflow step refers to a step id that no earlier step of its job declares, and names the only steps and jobs that may fail without turning the run red.
   The suite runs against `http://localhost:3000` unless `E2E_BASE_URL` points it at another server.
 
   | Project | Device | Specs it runs |
