@@ -86,6 +86,7 @@ export interface MainOptions {
 
 export const MAX_FILES = 6;
 export const REPORT_FILE = 'mutation-report.json';
+export const HTML_REPORT_FILE = 'mutation-report.html';
 export const SURVIVOR_LIST_LIMIT = 60;
 
 const DETECTED = new Set(['Killed', 'Timeout']);
@@ -98,9 +99,9 @@ const TEST_SUFFIX = /\.(?:test|spec)(\.[cm]?[jt]sx?)$/;
 const PERCENT = 100;
 const REPLACEMENT_PREVIEW_CHARS = 80;
 const SCORE_DIGITS = 1;
-const EXIT_OK = 0;
+export const EXIT_OK = 0;
 const EXIT_FAIL = 1;
-const EXIT_INFRA = 2;
+export const EXIT_INFRA = 2;
 const ARGV_OFFSET = 2;
 const INDEX_NOT_FOUND = -1;
 const STRYKER_CONFIG = fileURLToPath(new URL('stryker-changed.config.mjs', import.meta.url));
@@ -113,7 +114,6 @@ const UNVERIFIED_SCORE = /\d+(?:\.\d+)?\s?%|Final mutation score|\b\d+\.\d{2}\b/
 const WITHHELD = '[withheld]';
 const TEMP_PLACEHOLDER = '<tmp>';
 const REPOSITORY_PLACEHOLDER = '<repo>';
-const HTML_REPORT_FILE = 'mutation-report.html';
 const HTML_REPORTER = new URL(
   'dist/src/reporters/html-reporter.js',
   import.meta.resolve('@stryker-mutator/core/package.json'),
@@ -134,9 +134,9 @@ const DEFAULT_BASE = 'origin/main';
 const BACKSLASH = '\\';
 const NATIVE_PATH_SEPARATOR = '/';
 
-class UnverifiedRunError extends Error {}
+export class UnverifiedRunError extends Error {}
 
-function nativeFileKey(file: string): string {
+export function nativeFileKey(file: string): string {
   return file.replaceAll(BACKSLASH, NATIVE_PATH_SEPARATOR);
 }
 
@@ -150,7 +150,7 @@ const mutationPlanSchema = z.object({
   mutants: z.array(z.object({ file: z.string(), id: mutantIdentity })),
 });
 const reportThreshold = z.number().int().min(MIN_SCORE).max(PERCENT);
-const mutationReportSchema = z.object({
+export const mutationReportSchema = z.object({
   schemaVersion: z.string().regex(NATIVE_SCHEMA_VERSION),
   thresholds: z.object({ high: reportThreshold, low: reportThreshold }),
   files: z.record(
@@ -347,7 +347,7 @@ export function summaryMarkdown(
   return `${out.join('\n')}\n`;
 }
 
-function readBase(argv: string[]): string {
+export function readBase(argv: string[]): string {
   const at = argv.indexOf('--base');
   return at !== INDEX_NOT_FOUND && argv[at + 1] ? (argv[at + 1] as string) : DEFAULT_BASE;
 }
@@ -403,7 +403,7 @@ function requireReportFiles(directory: string): void {
   }
 }
 
-function readReportJson<T>(
+export function readReportJson<T>(
   directory: string,
   name: string,
   schema: z.ZodType<T>,
@@ -419,7 +419,7 @@ function readReportJson<T>(
   return { data: parsed.data, raw: data };
 }
 
-function nativeFileMap(planned: readonly string[]): Map<string, string> {
+export function nativeFileMap(planned: readonly string[]): Map<string, string> {
   const nativeFiles = new Map<string, string>();
   for (const file of planned) {
     const key = nativeFileKey(file);
@@ -519,7 +519,7 @@ function outputTail(directory: string): string[] {
   }
 }
 
-function printOutput(tail: readonly string[], err: (message: string) => void): void {
+export function printOutput(tail: readonly string[], err: (message: string) => void): void {
   if (tail.length === 0) return;
   err(["[check-mutation-changed] last lines of Stryker's output:", ...tail].join('\n'));
 }
@@ -607,7 +607,7 @@ export function listChangedFiles(
   });
 }
 
-function selectFromDiff(base: string): Selection {
+export function selectFromDiff(base: string): Selection {
   return selectChangedSources(listChangedFiles(base), {
     mutate: strykerConfig.mutate,
     exists: existsSync,
@@ -615,7 +615,7 @@ function selectFromDiff(base: string): Selection {
   });
 }
 
-function announce(selection: Selection, log: (message: string) => void): void {
+export function announce(selection: Selection, log: (message: string) => void): void {
   log(
     `[check-mutation-changed] mutating ${selection.files.length} file(s): ${selection.files.join(', ')}`,
   );
@@ -626,7 +626,7 @@ function announce(selection: Selection, log: (message: string) => void): void {
   }
 }
 
-function reportVerdict(
+export function reportVerdict(
   verdict: ChangedAssessment,
   { log, err }: Required<Pick<MainOptions, 'log' | 'err'>>,
 ): number {
@@ -640,6 +640,48 @@ function reportVerdict(
     err(['Surviving mutants:', ...formatSurvivors(verdict.survivors)].join('\n'));
   }
   return EXIT_FAIL;
+}
+
+export function summaryWriter(summaryPath: string | undefined): (text: string) => void {
+  return (text) => {
+    if (summaryPath) appendFileSync(summaryPath, text);
+  };
+}
+
+export interface Measurement {
+  directory: string;
+  verdict: ChangedAssessment;
+  tail: string[];
+}
+
+export async function measureFiles(
+  selection: Selection,
+  { err, writeSummary }: { err: (message: string) => void; writeSummary: (text: string) => void },
+): Promise<Measurement | null> {
+  let directory: string | undefined;
+  let verdict: ChangedAssessment;
+  try {
+    directory = mkdtempSync(join(realpathSync(tmpdir()), 'stryker-changed-'));
+    verdict = await runStryker(selection.files, directory);
+  } catch (error) {
+    let tail: string[] = [];
+    if (directory) {
+      const run = directory;
+      tail = outputTail(run).map((line) => withholdUnverified(line, run));
+      rmSync(run, { recursive: true, force: true });
+    }
+    const reason =
+      error instanceof UnverifiedRunError ? error.message : 'Could not use the run directory';
+    const note = `Mutation run could not be verified: ${reason}`;
+    writeSummary(summaryMarkdown(selection, null, note));
+    err(`[check-mutation-changed] INFRA: ${note}`);
+    printOutput(tail, err);
+    return null;
+  }
+  const tail = outputTail(directory);
+  rmSync(join(directory, OUTPUT_FILE), { force: true });
+  rmSync(join(directory, PLAN_FILE), { force: true });
+  return { directory, verdict, tail };
 }
 
 export async function main(
@@ -660,9 +702,7 @@ export async function main(
     );
     return EXIT_INFRA;
   }
-  const writeSummary = (text: string): void => {
-    if (summaryPath) appendFileSync(summaryPath, text);
-  };
+  const writeSummary = summaryWriter(summaryPath);
   if (selection.files.length === 0) {
     const note = `No changed file is covered by the Stryker mutate globs (diff against ${base}): nothing to mutate.`;
     log(`[check-mutation-changed] OK: ${note}`);
@@ -670,29 +710,9 @@ export async function main(
     return EXIT_OK;
   }
   announce(selection, log);
-  let directory: string | undefined;
-  let verdict: ChangedAssessment;
-  try {
-    directory = mkdtempSync(join(realpathSync(tmpdir()), 'stryker-changed-'));
-    verdict = await runStryker(selection.files, directory);
-  } catch (error) {
-    let tail: string[] = [];
-    if (directory) {
-      const run = directory;
-      tail = outputTail(run).map((line) => withholdUnverified(line, run));
-      rmSync(run, { recursive: true, force: true });
-    }
-    const reason =
-      error instanceof UnverifiedRunError ? error.message : 'Could not use the run directory';
-    const note = `Mutation run could not be verified: ${reason}`;
-    writeSummary(summaryMarkdown(selection, null, note));
-    err(`[check-mutation-changed] INFRA: ${note}`);
-    printOutput(tail, err);
-    return EXIT_INFRA;
-  }
-  const tail = outputTail(directory);
-  rmSync(join(directory, OUTPUT_FILE), { force: true });
-  rmSync(join(directory, PLAN_FILE), { force: true });
+  const measured = await measureFiles(selection, { err, writeSummary });
+  if (measured === null) return EXIT_INFRA;
+  const { directory, verdict, tail } = measured;
   if (process.env.GITHUB_OUTPUT)
     appendFileSync(process.env.GITHUB_OUTPUT, `report-directory=${directory}\n`);
   log(`[check-mutation-changed] reports: ${directory}`);

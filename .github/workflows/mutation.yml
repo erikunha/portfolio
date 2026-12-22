@@ -74,8 +74,8 @@ jobs:
       - name: Run mutation tests on the shard
         env:
           STRYKER_SHARD_FILES: ${{ steps.files.outputs.list }}
-          FORCE_FLAG: ${{ github.event.schedule == '0 4 1 * *' && '--force' || '' }}
-        run: pnpm exec stryker run scripts/gates/stryker-shard.config.mjs $FORCE_FLAG
+          FORCE_FLAG: ${{ (github.event.schedule == '0 4 1 * *' || github.event_name == 'workflow_dispatch') && '--force' || '' }}
+        run: pnpm exec stryker run scripts/gates/stryker-shard.config.mjs ${FORCE_FLAG:+"$FORCE_FLAG"}
 
       - name: Save the incremental file of this shard
         if: always()
@@ -159,11 +159,14 @@ jobs:
             echo "## Stryker Mutation Score: no score, the run ended without a report" >> "$GITHUB_STEP_SUMMARY"
           fi
 
-  changed-files:
-    name: Stryker mutation score of the changed files
+  changed-plan:
+    name: Stryker changed files to mutate
     if: github.event_name == 'pull_request' || inputs.scope == 'changed'
     runs-on: ubuntu-24.04
-    timeout-minutes: 30
+    timeout-minutes: 10
+    outputs:
+      selection: ${{ steps.plan.outputs.selection }}
+      files: ${{ steps.plan.outputs.files }}
 
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -172,19 +175,80 @@ jobs:
 
       - uses: ./.github/actions/setup
 
-      - name: Mutate the changed source files
-        id: mutation
+      - name: Select the changed source files
+        id: plan
         env:
           BASE: ${{ github.event.pull_request.base.sha || 'origin/main' }}
-        run: pnpm check:mutation-changed --base "$BASE"
+        run: pnpm exec tsx scripts/gates/mutation-changed-plan.ts --base "$BASE"
+
+  changed-part:
+    name: Stryker mutation of ${{ matrix.file }}
+    needs: changed-plan
+    if: needs.changed-plan.outputs.files != '[]'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        file: ${{ fromJSON(needs.changed-plan.outputs.files) }}
+
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - uses: ./.github/actions/setup
+
+      - name: Mutate one changed source file
+        id: mutation
+        env:
+          CHANGED_FILE: ${{ matrix.file }}
+          CHANGED_PART: ${{ strategy.job-index }}
+        run: pnpm exec tsx scripts/gates/mutation-changed-part.ts
+
+      - name: Upload the part report
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always() && steps.mutation.outputs.report-directory != ''
+        with:
+          name: mutation-report-changed-part-${{ strategy.job-index }}
+          path: ${{ steps.mutation.outputs.report-directory }}
+          retention-days: 14
+          if-no-files-found: error
+          overwrite: true
+
+  changed-files:
+    name: Stryker mutation score of the changed files
+    needs: [changed-plan, changed-part]
+    if: always() && github.event_name == 'pull_request' || always() && inputs.scope == 'changed'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - uses: ./.github/actions/setup
+
+      - name: Download the part reports
+        if: always()
+        continue-on-error: true
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: mutation-report-changed-part-*
+          path: changed-parts
+          merge-multiple: true
+
+      - name: Judge the changed files together
+        id: mutation
+        env:
+          PLAN_RESULT: ${{ needs.changed-plan.result }}
+          PART_RESULT: ${{ needs.changed-part.result }}
+          SELECTION: ${{ needs.changed-plan.outputs.selection }}
+        run: pnpm exec tsx scripts/gates/mutation-changed-verdict.ts --parts changed-parts
 
       - name: Upload mutation report
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: always() && steps.mutation.outputs.report-directory != ''
         with:
           name: mutation-report-changed-files
-          path: |
-            ${{ steps.mutation.outputs.report-directory }}/mutation-report.html
-            ${{ steps.mutation.outputs.report-directory }}/mutation-report.json
+          path: ${{ steps.mutation.outputs.report-directory }}
           retention-days: 14
           if-no-files-found: ignore
+          overwrite: true

@@ -25,6 +25,8 @@ This was judged from their read calls and titles, not from a full read.
 <!-- excluded -->
 scripts/__tests__/baseline-docs.test.ts
 scripts/__tests__/check-mutation-changed-stryker-output.test.ts
+scripts/__tests__/mutation-changed-part.test.ts
+scripts/__tests__/mutation-changed-verdict.test.ts
 __tests__/api/api-failure-envelope.test.ts
 __tests__/meta/run-tmpdir.test.ts
 __tests__/api/persisted-records-no-iphash.test.ts
@@ -35,6 +37,7 @@ scripts/__tests__/check-dead-code.test.ts
 scripts/__tests__/check-dep-pinning.test.ts
 scripts/__tests__/check-dependency-vetting.test.ts
 scripts/__tests__/check-detect-changes-paths.test.ts
+scripts/__tests__/check-detect-changes-paths-unknown.test.ts
 scripts/__tests__/check-doc-scripts.test.ts
 scripts/__tests__/check-lockfile-trust.test.ts
 scripts/__tests__/check-mutation-changed-integrity.test.ts
@@ -59,6 +62,7 @@ scripts/__tests__/critical-bytes.test.ts
 scripts/__tests__/detect-changes-ai-lock.test.ts
 scripts/__tests__/detect-changes.parity.test.ts
 scripts/__tests__/detect-changes.test.ts
+scripts/__tests__/detect-changes-unknown.test.ts
 scripts/__tests__/flight-payload.test.ts
 scripts/__tests__/gate-negative-controls.test.ts
 scripts/__tests__/git-lib.test.ts

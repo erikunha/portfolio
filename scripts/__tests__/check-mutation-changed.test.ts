@@ -411,7 +411,7 @@ describe('wiring', () => {
   const root = process.cwd();
   const read = (path: string) => readFileSync(`${root}/${path}`, 'utf8');
   const workflow = read('.github/workflows/mutation.yml');
-  const job = workflow.slice(workflow.indexOf('\n  changed-files:'));
+  const job = workflow.slice(workflow.indexOf('\n  changed-plan:'));
 
   async function changedConfig() {
     vi.stubEnv('STRYKER_CHANGED_RUN_DIR', '/reports');
@@ -447,7 +447,7 @@ describe('wiring', () => {
     expect(job).toContain("if: github.event_name == 'pull_request' || inputs.scope == 'changed'");
     expect(job).toContain('fetch-depth: 0');
     expect(job).toContain('BASE: $' + "{{ github.event.pull_request.base.sha || 'origin/main' }}");
-    expect(job).toContain('run: pnpm check:mutation-changed --base "$BASE"');
+    expect(job).toContain('scripts/gates/mutation-changed-plan.ts --base "$BASE"');
   });
 
   it('is bounded by a job timeout', () => {

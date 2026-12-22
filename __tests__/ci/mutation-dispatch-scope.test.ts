@@ -7,11 +7,17 @@ interface WorkflowStep {
   if?: string;
   run?: string;
   uses?: string;
-  with?: { name?: string; path?: string };
+  env?: Record<string, string>;
+  with?: Record<string, string | number | boolean>;
+  'continue-on-error'?: boolean;
 }
 
 interface WorkflowJob {
+  name?: string;
   if?: string;
+  needs?: string | string[];
+  'timeout-minutes'?: number;
+  strategy?: { 'fail-fast'?: boolean; matrix: Record<string, unknown> };
   steps: WorkflowStep[];
 }
 
@@ -40,22 +46,57 @@ function runsIf(
   );
 }
 
-function selectedJobs(event: string, scope = ''): string[] {
-  const context: Record<string, string> = { 'github.event_name': event, 'inputs.scope': scope };
+function selectedJobs(event: string, scope = '', files = '["lib/a.ts"]'): string[] {
+  const context: Record<string, string> = {
+    'github.event_name': event,
+    'inputs.scope': scope,
+    'needs.changed-plan.outputs.files': files,
+  };
+  const selected = new Set<string>();
+  for (const [name, job] of Object.entries(jobs)) {
+    const needsMet = [job.needs ?? []].flat().every((need) => selected.has(need));
+    if (runsIf(job.if, context, needsMet)) selected.add(name);
+  }
 
-  return Object.entries(jobs)
-    .filter(([, job]) => runsIf(job.if, context))
-    .map(([name]) => name)
-    .sort();
+  return [...selected].sort();
+}
+
+const CHANGED_JOBS = ['changed-files', 'changed-part', 'changed-plan'];
+const expression = (body: string) => `\${{ ${body} }}`;
+const planJob = jobs['changed-plan'] as WorkflowJob;
+const partJob = jobs['changed-part'] as WorkflowJob;
+const verdictJob = jobs['changed-files'] as WorkflowJob;
+
+function using(job: WorkflowJob, action: string): WorkflowStep {
+  const found = job.steps.find((step) => step.uses?.startsWith(`actions/${action}@`));
+  if (!found) throw new Error(`no ${action} step`);
+  return found;
+}
+
+function running(job: WorkflowJob, script: string): WorkflowStep {
+  const found = job.steps.find((step) => step.run?.includes(`scripts/gates/${script}`));
+  if (!found) throw new Error(`no step runs ${script}`);
+  return found;
 }
 
 describe('mutation job selection', () => {
   it('runs only the changed-files job on a manual changed dispatch', () => {
-    expect(selectedJobs('workflow_dispatch', 'changed')).toEqual(['changed-files']);
+    expect(selectedJobs('workflow_dispatch', 'changed')).toEqual(CHANGED_JOBS);
   });
 
   it('runs the dry run and changed-files jobs on a pull request', () => {
-    expect(selectedJobs('pull_request')).toEqual(['changed-files', 'dry-run']);
+    expect(selectedJobs('pull_request')).toEqual([...CHANGED_JOBS, 'dry-run']);
+  });
+
+  it('starts no mutation job when nothing is to mutate, and still gives the verdict', () => {
+    for (const [event, scope] of [
+      ['pull_request', ''],
+      ['workflow_dispatch', 'changed'],
+    ] as const) {
+      const selected = selectedJobs(event, scope, '[]');
+      expect(selected).not.toContain('changed-part');
+      expect(selected).toContain('changed-files');
+    }
   });
 
   it('runs the dry run and full mutation jobs on the weekly schedule', () => {
@@ -71,22 +112,103 @@ describe('mutation job selection', () => {
   });
 });
 
+describe('the changed files spread over parallel jobs', () => {
+  it('mutates one file of the plan per job, and lets every job finish', () => {
+    expect(partJob.needs).toBe('changed-plan');
+    expect(partJob.strategy?.matrix).toEqual({
+      file: expression('fromJSON(needs.changed-plan.outputs.files)'),
+    });
+    expect(partJob.strategy?.['fail-fast']).toBe(false);
+    expect(running(partJob, 'mutation-changed-part.ts').env).toEqual({
+      CHANGED_FILE: expression('matrix.file'),
+      CHANGED_PART: expression('strategy.job-index'),
+    });
+  });
+
+  it('keeps the 30 minute limit of each mutation job', () => {
+    expect(partJob['timeout-minutes']).toBe(30);
+  });
+
+  it('plans against the base of the pull request with the whole history', () => {
+    expect(planJob.steps[0]?.with?.['fetch-depth']).toBe(0);
+    const plan = running(planJob, 'mutation-changed-plan.ts');
+    expect(plan.env?.BASE).toBe(expression("github.event.pull_request.base.sha || 'origin/main'"));
+    expect(plan.run).toContain('--base "$BASE"');
+  });
+
+  it('keeps every expression out of the shell lines', () => {
+    for (const job of [planJob, partJob, verdictJob]) {
+      for (const step of job.steps) expect(step.run ?? '').not.toContain('${{');
+    }
+  });
+
+  it('uploads what a part delivered under a name of its own', () => {
+    const upload = using(partJob, 'upload-artifact');
+    const output = 'steps.mutation.outputs.report-directory';
+
+    expect(running(partJob, 'mutation-changed-part.ts').id).toBe('mutation');
+    expect(upload.with?.name).toBe(
+      `mutation-report-changed-part-${expression('strategy.job-index')}`,
+    );
+    expect(upload.with?.path).toBe(expression(output));
+    expect(upload.with?.['if-no-files-found']).toBe('error');
+    expect(runsIf(upload.if, {}, false)).toBe(false);
+    expect(runsIf(upload.if, { [output]: '/tmp/part' }, false)).toBe(true);
+  });
+});
+
+describe('the verdict of the changed files', () => {
+  it('keeps the check name', () => {
+    expect(verdictJob.name).toBe('Stryker mutation score of the changed files');
+  });
+
+  it('runs after every part whatever its result, so a failed part cannot skip it', () => {
+    expect(verdictJob.needs).toEqual(['changed-plan', 'changed-part']);
+    for (const context of [
+      { 'github.event_name': 'pull_request' },
+      { 'inputs.scope': 'changed' },
+    ]) {
+      expect(runsIf(verdictJob.if, context, false)).toBe(true);
+    }
+  });
+
+  it('judges the job results and the selection it receives through env', () => {
+    const verdict = running(verdictJob, 'mutation-changed-verdict.ts');
+
+    expect(verdict.env).toEqual({
+      PLAN_RESULT: expression('needs.changed-plan.result'),
+      PART_RESULT: expression('needs.changed-part.result'),
+      SELECTION: expression('needs.changed-plan.outputs.selection'),
+    });
+    expect(verdict.if).toBeUndefined();
+    expect(verdict['continue-on-error']).toBeUndefined();
+  });
+
+  it('downloads every part into one directory, even after a failed part', () => {
+    const download = using(verdictJob, 'download-artifact');
+    const uploaded = String(using(partJob, 'upload-artifact').with?.name);
+
+    expect(download.if).toBe('always()');
+    expect(download['continue-on-error']).toBe(true);
+    expect(download.with?.['merge-multiple']).toBe(true);
+    expect(uploaded.startsWith(String(download.with?.pattern).replace('*', ''))).toBe(true);
+    expect(running(verdictJob, 'mutation-changed-verdict.ts').run).toContain(
+      `--parts ${download.with?.path}`,
+    );
+  });
+});
+
 it('uploads only canonical reports from a completed changed-files run', () => {
-  const steps = jobs['changed-files']?.steps ?? [];
-  const runner = steps.find((step) => step.run?.startsWith('pnpm check:mutation-changed '));
-  const upload = steps.find((step) => step.uses?.startsWith('actions/upload-artifact@'));
+  const runner = running(verdictJob, 'mutation-changed-verdict.ts');
+  const upload = using(verdictJob, 'upload-artifact');
   const output = 'steps.mutation.outputs.report-directory';
   const directory = { [output]: '/runner/temp/completed-mutation-report' };
-  const reportDirectory = `\${{ ${output} }}`;
 
-  expect(runsIf(upload?.if, {}, false)).toBe(false);
-  expect(runsIf(upload?.if, {})).toBe(false);
-  expect(runsIf(upload?.if, directory, false)).toBe(true);
-  expect(runsIf(upload?.if, directory)).toBe(true);
-  expect(runner?.id).toBe('mutation');
-  expect(upload?.with?.name).toBe('mutation-report-changed-files');
-  expect(upload?.with?.path?.trim().split('\n').sort()).toEqual([
-    `${reportDirectory}/mutation-report.html`,
-    `${reportDirectory}/mutation-report.json`,
-  ]);
+  expect(runsIf(upload.if, {}, false)).toBe(false);
+  expect(runsIf(upload.if, {})).toBe(false);
+  expect(runsIf(upload.if, directory, false)).toBe(true);
+  expect(runsIf(upload.if, directory)).toBe(true);
+  expect(runner.id).toBe('mutation');
+  expect(upload.with?.name).toBe('mutation-report-changed-files');
+  expect(upload.with?.path).toBe(expression(output));
 });
