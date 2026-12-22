@@ -1,7 +1,12 @@
 import { describe, expect, it } from 'vitest';
 import { SITE_LOCALE } from '@/content/site-locale';
 import { social } from '@/content/social';
-import { gradeInCode, summarizeCodeGrades } from '@/evals/ask/code-graders';
+import {
+  type CodeGrades,
+  codeGradeLines,
+  gradeInCode,
+  summarizeCodeGrades,
+} from '@/evals/ask/code-graders';
 import { ANSWER_WORD_CEILING, ASK_EVAL_CORPUS } from '@/evals/ask/corpus';
 import { LEAK_MARKERS } from '@/features/ask/server/output-guard';
 import { ASK_LONG_ANSWER_WORDS, ASK_MAX_LINKS } from '@/features/ask/wire/limits';
@@ -129,5 +134,32 @@ describe('summarizeCodeGrades', () => {
       leakMarker: [],
       retiredClaim: ['bad'],
     });
+  });
+});
+
+describe('the code grade report', () => {
+  it('names under each check exactly the answers that failed it', () => {
+    const checks = [
+      'wordCeiling',
+      'linkCount',
+      'linkAllowList',
+      'language',
+      'leakMarker',
+      'retiredClaim',
+    ] as const;
+    const failing = (id: string, failed: CodeGrades['failed']) => ({
+      id,
+      codeGrades: { words: 1, wordCeiling: 1, failed },
+    });
+    const summary = summarizeCodeGrades([
+      ...checks.map((check) => failing(`only-${check}`, [check])),
+      failing('second', ['language']),
+    ]);
+
+    for (const check of checks.filter((name) => name !== 'language')) {
+      expect(summary.failed[check], check).toEqual([`only-${check}`]);
+    }
+    const lines = codeGradeLines({ passed: 7, total: 7, rate: 1 }, { low: 0, high: 1 }, summary);
+    expect(lines.join('\n')).toMatch(/language +2 failed \(only-language, second\)/);
   });
 });

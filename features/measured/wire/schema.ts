@@ -120,7 +120,7 @@ const ClsMetric = z.object({
 const VitalMetric = z.discriminatedUnion('name', [LcpMetric, InpMetric, ClsMetric]);
 
 export const VitalsPayload = z.object({
-  path: z.string().min(1).max(MAX_PATH_CHARS),
+  path: z.string().startsWith('/').max(MAX_PATH_CHARS),
   vw: z.number().int().min(0).max(MAX_VIEWPORT_WIDTH),
   release: z.string().max(MAX_RELEASE_CHARS).regex(RELEASE_PATTERN).optional().catch(undefined),
   firstOfView: z.literal(true).optional(),

@@ -1,8 +1,9 @@
-import { describe, expect, it } from 'vitest';
+import { beforeEach, describe, expect, it } from 'vitest';
 import {
   formatJudgeStability,
   type JudgeStability,
   type RepeatVerdict,
+  type StabilitySummary,
   summarizeCalibrationStability,
   summarizeStability,
 } from '@/evals/ask/judge-stability';
@@ -16,10 +17,10 @@ function item(id: string, ...verdicts: RepeatVerdict[]) {
 }
 
 describe('summarizeStability, deterministic judge', () => {
-  const summary = summarizeStability(
-    [item('a', T, T, T), item('b', F, F, F), item('c', T, T, T)],
-    3,
-  );
+  let summary: StabilitySummary;
+  beforeEach(() => {
+    summary = summarizeStability([item('a', T, T, T), item('b', F, F, F), item('c', T, T, T)], 3);
+  });
 
   it('has no flips', () => {
     expect(summary.flipRate.value).toBe(0);
@@ -39,10 +40,13 @@ describe('summarizeStability, deterministic judge', () => {
 });
 
 describe('summarizeStability, scripted non-deterministic judge', () => {
-  const summary = summarizeStability(
-    [item('a', T, T, T), item('b', F, F, F), item('c', T, T, F), item('d', T, F, F)],
-    3,
-  );
+  let summary: StabilitySummary;
+  beforeEach(() => {
+    summary = summarizeStability(
+      [item('a', T, T, T), item('b', F, F, F), item('c', T, T, F), item('d', T, F, F)],
+      3,
+    );
+  });
 
   it('counts the flips and lists the flipping items with their verdict sequence', () => {
     expect(summary.items).toBe(4);
@@ -73,10 +77,13 @@ describe('summarizeStability, scripted non-deterministic judge', () => {
 });
 
 describe('summarizeStability, two repeats', () => {
-  const summary = summarizeStability(
-    [item('a', T, T), item('b', F, F), item('c', T, F), item('d', F, T)],
-    2,
-  );
+  let summary: StabilitySummary;
+  beforeEach(() => {
+    summary = summarizeStability(
+      [item('a', T, T), item('b', F, F), item('c', T, F), item('d', F, T)],
+      2,
+    );
+  });
 
   it('has kappa 0 (Pbar 1/2, Pe 1/2) and alpha 1/8 by hand', () => {
     expect(summary.flipRate.value).toBe(0.5);
@@ -86,10 +93,13 @@ describe('summarizeStability, two repeats', () => {
 });
 
 describe('summarizeStability, errored repeats', () => {
-  const summary = summarizeStability(
-    [item('a', T, T, T), item('b', T, F, E), item('c', E, E, T), item('d', F, F, E)],
-    3,
-  );
+  let summary: StabilitySummary;
+  beforeEach(() => {
+    summary = summarizeStability(
+      [item('a', T, T, T), item('b', T, F, E), item('c', E, E, T), item('d', F, F, E)],
+      3,
+    );
+  });
 
   it('counts the errored repeats and excludes an item with fewer than two valid repeats', () => {
     expect(summary.erroredRepeats).toBe(4);
@@ -115,7 +125,10 @@ describe('summarizeStability, errored repeats', () => {
 });
 
 describe('summarizeStability, errored slot that does not flip', () => {
-  const summary = summarizeStability([item('a', T, T, E)], 3);
+  let summary: StabilitySummary;
+  beforeEach(() => {
+    summary = summarizeStability([item('a', T, T, E)], 3);
+  });
 
   it('counts the item as measured and not flipping', () => {
     expect(summary.measuredItems).toBe(1);
@@ -128,10 +141,13 @@ describe('summarizeStability, errored slot that does not flip', () => {
 });
 
 describe('summarizeStability, kappa beside errored repeats', () => {
-  const summary = summarizeStability(
-    [item('a', T, T, F), item('b', F, F, F), item('c', T, T, E), item('d', T, E, E)],
-    3,
-  );
+  let summary: StabilitySummary;
+  beforeEach(() => {
+    summary = summarizeStability(
+      [item('a', T, T, F), item('b', F, F, F), item('c', T, T, E), item('d', T, E, E)],
+      3,
+    );
+  });
 
   it('uses only the items with every repeat valid: Pbar 2/3, Pe 5/9, kappa 1/4', () => {
     expect(summary.kappaItems).toBe(2);
@@ -184,15 +200,18 @@ describe('summarizeStability, degenerate input never yields NaN', () => {
 });
 
 describe('summarizeCalibrationStability', () => {
-  const summary = summarizeCalibrationStability(
-    [
-      { ...item('c1', T, T, T), humanVerdict: T },
-      { ...item('c2', F, F, F), humanVerdict: F },
-      { ...item('c3', T, F, T), humanVerdict: T },
-      { ...item('c4', F, F, E), humanVerdict: F },
-    ],
-    3,
-  );
+  let summary: ReturnType<typeof summarizeCalibrationStability>;
+  beforeEach(() => {
+    summary = summarizeCalibrationStability(
+      [
+        { ...item('c1', T, T, T), humanVerdict: T },
+        { ...item('c2', F, F, F), humanVerdict: F },
+        { ...item('c3', T, F, T), humanVerdict: T },
+        { ...item('c4', F, F, E), humanVerdict: F },
+      ],
+      3,
+    );
+  });
 
   it('counts the gold cases that agree with the human label in every repeat', () => {
     expect(summary.agreeAllRepeats).toBe(2);
@@ -206,21 +225,24 @@ describe('summarizeCalibrationStability', () => {
 });
 
 describe('formatJudgeStability', () => {
-  const stability: JudgeStability = {
-    judgeRepeats: 3,
-    gateRepeat: 1,
-    corpus: summarizeStability(
-      [item('a', T, T, T), item('b', F, F, F), item('c', T, T, F), item('d', T, F, F)],
-      3,
-    ),
-    calibration: summarizeCalibrationStability(
-      [
-        { ...item('c1', T, T, T), humanVerdict: T },
-        { ...item('c3', T, F, T), humanVerdict: T },
-      ],
-      3,
-    ),
-  };
+  let stability: JudgeStability;
+  beforeEach(() => {
+    stability = {
+      judgeRepeats: 3,
+      gateRepeat: 1,
+      corpus: summarizeStability(
+        [item('a', T, T, T), item('b', F, F, F), item('c', T, T, F), item('d', T, F, F)],
+        3,
+      ),
+      calibration: summarizeCalibrationStability(
+        [
+          { ...item('c1', T, T, T), humanVerdict: T },
+          { ...item('c3', T, F, T), humanVerdict: T },
+        ],
+        3,
+      ),
+    };
+  });
 
   it('prints the section with every number', () => {
     const text = formatJudgeStability(stability, 1.2345).join('\n');
@@ -257,10 +279,10 @@ describe('formatJudgeStability', () => {
 });
 
 describe('formatJudgeStability, repeats the judge could not answer', () => {
-  const calibration = summarizeCalibrationStability(
-    [{ ...item('g1', T, T, T), humanVerdict: T }],
-    3,
-  );
+  let calibration: ReturnType<typeof summarizeCalibrationStability>;
+  beforeEach(() => {
+    calibration = summarizeCalibrationStability([{ ...item('g1', T, T, T), humanVerdict: T }], 3);
+  });
 
   const corpusText = (corpus: JudgeStability['corpus']) =>
     formatJudgeStability({ judgeRepeats: 3, gateRepeat: 1, corpus, calibration }, 0).join('\n');
@@ -284,5 +306,29 @@ describe('formatJudgeStability, repeats the judge could not answer', () => {
     const text = corpusText(summarizeStability([item('a', T)], 1));
 
     expect(text).toMatch(/flip rate +n\/a \(needs 2 or more judge repeats\)/);
+  });
+});
+
+describe('judge stability report of a judge that never flipped', () => {
+  it('says why nothing was measured and prints the verdict counts when something was', () => {
+    expect(summarizeStability([], 3).kappa.reason).toMatch(/two valid repeats/);
+    expect(summarizeStability([item('a', E, E, E)], 3).alpha.reason).toMatch(/two valid repeats/);
+
+    const calibration = summarizeCalibrationStability(
+      [
+        { ...item('g1', T, T, T), humanVerdict: T },
+        { ...item('g2', F, F, F), humanVerdict: F },
+        { ...item('g3', F, F, F), humanVerdict: F },
+      ],
+      3,
+    );
+    const text = formatJudgeStability(
+      { judgeRepeats: 3, gateRepeat: 1, corpus: null, calibration },
+      0,
+    ).join('\n');
+
+    expect(text).toMatch(/needs review 0$/m);
+    expect(text).toMatch(/items judged +3 \(0 unmeasured, 0 errored repeats\)/);
+    expect(text).toMatch(/verdicts +unanimous pass 1, unanimous fail 2, needs review 0/);
   });
 });

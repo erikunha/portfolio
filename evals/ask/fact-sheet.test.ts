@@ -18,7 +18,14 @@ import { social } from '@/content/social';
 import { unknowns } from '@/content/unknowns';
 import { WORK_SCOPE_SENTENCE } from '@/content/work-scope';
 import { buildJudgeFactSheet } from '@/evals/ask/fact-sheet';
-import { formatDecision, formatLinks, formatStory } from '@/lib/format/ask-fact-format';
+import {
+  formatDecision,
+  formatLinks,
+  formatProjects,
+  formatStory,
+  formatUnknowns,
+} from '@/lib/format/ask-fact-format';
+import { formatCredentialLine, formatEducationLine } from '@/lib/format/education-format';
 
 const TODAY = new Date('2026-11-07T12:00:00Z');
 const MAX_SHEET_LENGTH = 48000;
@@ -172,6 +179,40 @@ describe('lib/eval/fact-sheet', () => {
     for (const entry of entries) expect(sheet, entry).toContain(entry);
     expect(sheet).toContain(`${social.site}${READING_PATHS.cv}`);
     expect(sheet).toContain(social.github);
+  });
+
+  it('puts its own heading over each list, so a limit is never read as a skill', () => {
+    const lines = buildJudgeFactSheet(TODAY).split('\n');
+    const firstOf = (text: string | undefined) => text?.split('\n')[0] ?? '';
+    const bullet = (text: string | undefined) => `- ${firstOf(text)}`;
+    const firstLines = [
+      bullet(askFacts.coreStack[0]),
+      bullet(askFacts.currentRoleScope[0]),
+      bullet(askFacts.currentRoleDetail[0]),
+      bullet(askFacts.workingStyle[0]),
+      firstOf(askFacts.decisions.map(formatDecision)[0]),
+      firstOf(askFacts.stories.map(formatStory)[0]),
+      bullet(askFacts.opinions[0]),
+      bullet(askFacts.community[0]),
+      bullet(askFacts.calibration[0]),
+      bullet(askFacts.projectDetail[0]),
+      firstOf(formatProjects()),
+      firstOf(formatUnknowns()),
+      firstOf(credentials.map(formatCredentialLine)[0]),
+      bullet(perfReceipts[SITE_LOCALE.en][0]?.metric),
+      bullet(gitLog[SITE_LOCALE.en][0]?.company),
+      firstOf(education[SITE_LOCALE.en].map(formatEducationLine)[0]),
+      firstOf(formatLinks()),
+    ];
+
+    const headings = firstLines.map((first) => {
+      const at = lines.findIndex((line) => line.startsWith(first));
+      expect(at, first).toBeGreaterThan(0);
+      return lines[at - 1];
+    });
+
+    for (const heading of headings) expect(heading).toMatch(/^[^-].*:$/);
+    expect(new Set(headings).size).toBe(headings.length);
   });
 
   it('is compact enough to ride along on every judge call', () => {
