@@ -20,6 +20,13 @@ class PsiHttpError extends Error {
   }
 }
 
+class PsiMissingScoresError extends Error {
+  constructor(missing: string[]) {
+    super(`PSI answer has missing category scores: ${missing.join(', ')}`);
+    this.name = 'PsiMissingScoresError';
+  }
+}
+
 export type Strategy = 'desktop' | 'mobile';
 
 export type LighthouseScores = {
@@ -96,7 +103,8 @@ const LAST_GOOD_HEDGE_MS = 250;
 
 const negativeCache = new Map<Strategy, { until: number; scores: LighthouseScores }>();
 
-function isRetryablePsiError(err: unknown): err is PsiHttpError {
+function isRetryablePsiError(err: unknown): boolean {
+  if (err instanceof PsiMissingScoresError) return true;
   return (
     err instanceof PsiHttpError &&
     (err.status === HTTP_STATUS.tooManyRequests ||
@@ -210,7 +218,7 @@ function toScores(cats: PsiCategories, fetchedAt: string): LighthouseScores {
     fetchedAt,
   };
   if (missing.length > 0) {
-    throw new Error(`PSI answer has missing category scores: ${missing.join(', ')}`);
+    throw new PsiMissingScoresError(missing);
   }
   return scores;
 }

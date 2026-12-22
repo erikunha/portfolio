@@ -624,6 +624,37 @@ describe('refreshScores: retry limits', () => {
     await assertion;
   });
 
+  const incomplete = () => ({
+    ok: true,
+    json: async () => ({
+      lighthouseResult: { categories: { performance: { score: null } } },
+    }),
+  });
+
+  it('retries an answer with missing category scores and keeps the complete one', async () => {
+    vi.spyOn(Math, 'random').mockReturnValue(0);
+    mockFetch.mockResolvedValueOnce(incomplete()).mockResolvedValueOnce(makePsiResponse());
+    const { refreshScores } = await import('@/features/measured/server/lighthouse-scores');
+    const assertion = expect(refreshScores('desktop')).resolves.toMatchObject({ performance: 99 });
+    await vi.advanceTimersByTimeAsync(BACKOFF_MAX_MS);
+    await assertion;
+    expect(mockFetch).toHaveBeenCalledTimes(2);
+    expect(await redis.get('lh:scores:desktop')).toMatchObject({ performance: 99 });
+  });
+
+  it('gives up on missing category scores after the second attempt', async () => {
+    vi.spyOn(Math, 'random').mockReturnValue(0);
+    mockFetch.mockResolvedValue(incomplete());
+    const { refreshScores } = await import('@/features/measured/server/lighthouse-scores');
+    const assertion = expect(refreshScores('desktop')).rejects.toThrow(
+      /missing category scores: performance, accessibility, best-practices, seo$/,
+    );
+    await vi.advanceTimersByTimeAsync(BACKOFF_MAX_MS);
+    await assertion;
+    expect(mockFetch).toHaveBeenCalledTimes(2);
+    expect(await redis.get('lh:scores:desktop')).toBeNull();
+  });
+
   it('gives the retry only what is left of the strategy budget', async () => {
     vi.spyOn(Math, 'random').mockReturnValue(0);
     const timeout = vi.spyOn(AbortSignal, 'timeout');
