@@ -1,9 +1,6 @@
 import { NextRequest } from 'next/server';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { z } from 'zod';
-import { fakeRedisModule, sharedFakeRedis as redis } from '@/tests/support/fake-redis';
-
-vi.mock('@/lib/redis/redis', () => fakeRedisModule(redis));
 
 const handled = vi.fn();
 

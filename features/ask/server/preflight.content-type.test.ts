@@ -5,10 +5,10 @@ vi.mock('next/server', async (importOriginal) => ({
   ...(await importOriginal<typeof import('next/server')>()),
   after: vi.fn(),
 }));
-vi.mock('@/lib/redis/redis', async () => {
-  const { fakeRedisModule } = await import('@/tests/support/fake-redis');
-  return fakeRedisModule();
-});
+vi.mock('@upstash/redis', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@upstash/redis')>()),
+  Redis: { fromEnv: () => redis },
+}));
 
 function request(headers: Record<string, string>): Request {
   return new Request('http://localhost:3000/api/ask', {
@@ -26,6 +26,8 @@ async function preflight(headers: Record<string, string>) {
 describe('ask preflight request headers', () => {
   beforeEach(async () => {
     vi.stubEnv('ASK_ENABLED', undefined);
+    vi.stubEnv('UPSTASH_REDIS_REST_URL', 'https://redis.test');
+    vi.stubEnv('UPSTASH_REDIS_REST_TOKEN', 'test-token');
     await redis.flushall();
   });
 
