@@ -7,6 +7,7 @@ import { validateAnswer, withStreamAbort } from '@/features/ask/server/output-gu
 import type { AskContext } from '@/features/ask/server/preflight';
 import {
   type AnswerSource,
+  answerTimings,
   type RunState,
   USAGE_TIMED_OUT,
   withinDeadline,
@@ -62,6 +63,7 @@ function logCompletion(run: AskRun, usage: SettledUsage, guardVerdict: PostHocVe
     cacheHitRate: usage.billedInputTokens > 0 ? usage.cacheReadTokens / usage.billedInputTokens : 0,
     usageResolved: usage.resolved,
     truncated: run.state.truncated,
+    ...answerTimings(run.state),
     promptVersion: PROMPT_VERSION,
   });
 }

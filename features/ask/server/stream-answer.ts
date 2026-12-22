@@ -1,4 +1,4 @@
-import { streamText } from 'ai';
+import { type FinishReason, streamText } from 'ai';
 import { SITE_LOCALE, type SiteLocale } from '@/content/site-locale';
 import { classifyFinish, type FinishOutcome } from '@/features/ask/server/classify-finish';
 import type { AskInteractionStatus } from '@/features/ask/server/interaction-log';
@@ -33,7 +33,14 @@ const HEX_RADIX = 16;
 
 const HEX_BYTE_WIDTH = 2;
 
+type ModelCallTiming = {
+  startedAt: number;
+  firstTextAt: number | null;
+  finishReason: FinishReason | null;
+};
+
 export type RunState = {
+  modelCall: ModelCallTiming;
   upstreamFailed: boolean;
   usageRejected: boolean;
   clientGone: boolean;
@@ -54,7 +61,7 @@ type AnswerRead = {
   state: RunState;
   iterator: AsyncIterator<string>;
   clientGoneSignal: Promise<typeof CLIENT_GONE>;
-  finishReason: () => PromiseLike<unknown>;
+  finishReason: () => PromiseLike<FinishReason>;
 };
 
 export async function withinDeadline<T>(p: Promise<T>): Promise<T | typeof USAGE_TIMED_OUT> {
@@ -134,9 +141,10 @@ async function nextChunk(read: AnswerRead): Promise<IteratorResult<string> | typ
 }
 
 async function classifyStreamEnd({ state, finishReason }: AnswerRead): Promise<FinishOutcome> {
-  const reason: unknown = state.upstreamFailed
+  const reason = state.upstreamFailed
     ? undefined
     : await withinDeadline(Promise.resolve(finishReason()).catch(() => undefined));
+  if (reason !== undefined && reason !== USAGE_TIMED_OUT) state.modelCall.finishReason = reason;
   return classifyFinish({
     source: 'stream-end',
     upstreamFailed: state.upstreamFailed,
@@ -155,6 +163,7 @@ async function* readAnswers(read: AnswerRead): AsyncGenerator<AnswerEvent, void,
       return;
     }
     state.firstChunkSeen = true;
+    state.modelCall.firstTextAt ??= performance.now();
     const verdict = guard.inspect(next.value);
     if (!verdict.ok) {
       state.guardAbort = verdict.reason;
@@ -171,6 +180,15 @@ async function* readAnswers(read: AnswerRead): AsyncGenerator<AnswerEvent, void,
     }
     yield { kind: 'text', text: next.value };
   }
+}
+
+export function answerTimings({ modelCall }: RunState) {
+  const { startedAt, firstTextAt, finishReason } = modelCall;
+  return {
+    ttftMs: firstTextAt === null ? null : Math.round(firstTextAt - startedAt),
+    durationMs: Math.round(performance.now() - startedAt),
+    finishReason,
+  };
 }
 
 export function createAnswerSource(context: AskContext, state: RunState) {
