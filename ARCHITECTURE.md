@@ -606,13 +606,13 @@ The workflow runs on PRs, pushes to `main` and manual dispatch. It is not one se
   The dependency-vetting gate holds every direct dependency to a recorded purpose and license in `dependency-vetting.json`.
   `unit` runs in three shards.
 - A new push to a pull request cancels its running CI. Runs on `main` and manual runs are never cancelled.
-- `build` requires `quality-fast` and `typecheck` and runs beside `unit`; `ci-gate` still requires every unit shard. It builds Next, gates client chunks and per-route first-load JS, then uploads `.next`. `attest-build` (main only) attests provenance and `coverage-comment` posts coverage; neither runs repository code.
+- `build` requires `quality-fast` and `typecheck` and runs beside `unit`; `ci-gate` still requires every unit shard. It builds Next, gates client chunks, per-route first-load JS and the committed route table, then uploads `.next`. `attest-build` (main only) attests provenance and `coverage-comment` posts coverage; neither runs repository code.
 - `performance-desktop`, `performance-mobile`, `e2e-functional` and `e2e-visual-chromium` require `build` and `detect-changes`.
   Performance and functional jobs use the `app` filter, visuals use `ui`.
   `performance` aggregates the two performance legs and fails unless both report `success`.
   Each leg runs as two parts that share no URL. The parts hold separate concurrency groups and post LHCI statuses under one context per URL.
   `__tests__/ci/performance-legs.test.ts` holds that topology.
-- Part 1 of `performance-mobile` runs axe-core and the lab INP guard after mobile LHCI.
+- After mobile LHCI, part 1 of `performance-mobile` runs axe-core and part 2 runs the lab INP guard.
   `e2e-functional` runs the eight Playwright projects (chromium and webkit, desktop and mobile, each with a components project); the webkit projects and chromium-mobile select tests by the `@cross-browser` tag, and chromium-mobile also by `@mobile-visual`.
   The e2e jobs run in the `mcr.microsoft.com/playwright` image the lockfile pins (`__tests__/meta/ci-browser-install.test.ts`).
 - `ai-eval.yml` holds one job, `AI Eval`, a required status check with no job-level `if`, so it reports on every pull request.

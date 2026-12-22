@@ -40,6 +40,7 @@ const PRIOR_CHAIN: readonly string[] = [
 ];
 const ADDED_SINCE: readonly string[] = [
   'pnpm check:decisions-index',
+  'pnpm check:baseline-docs',
   'pnpm check:ratchet',
   'pnpm check:comments',
 ];

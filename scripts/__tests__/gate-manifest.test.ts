@@ -28,6 +28,7 @@ const PRIOR_VERIFY_ORDER = [
   'pnpm check:section-order',
   'pnpm check:doc-drift',
   'pnpm check:decisions-index',
+  'pnpm check:baseline-docs',
   'pnpm check:no-dashes',
   'pnpm check:detect-changes-paths',
   'pnpm check:test-integrity',

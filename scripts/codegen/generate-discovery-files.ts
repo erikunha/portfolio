@@ -39,11 +39,11 @@ import {
   SKILLS_LINES,
   SUMMARY_LEAD_LINES,
 } from './discovery-copy';
+import { REGENERATE_COMMAND } from './regenerate';
 
 export const LLMS_TXT_PATH = 'public/llms.txt';
 export const AGENT_MANIFEST_PATH = 'public/.well-known/agent.json';
 
-const COMMAND = 'pnpm generate:discovery';
 const CHECK_FLAG = '--check';
 const LINE_BREAK = '\n';
 const SECTION_BREAK = '\n\n';
@@ -359,7 +359,9 @@ if (isMain(import.meta.url)) {
   if (process.argv.includes(CHECK_FLAG)) {
     const stale = findStaleDiscoveryFiles((path) => readFileSync(join(root, path), 'utf8'));
     if (stale.length > 0) {
-      console.error(`${stale.join(', ')} stale: run \`${COMMAND}\` and commit the result`);
+      console.error(
+        `${stale.join(', ')} stale: run \`${REGENERATE_COMMAND}\` and commit the result`,
+      );
       process.exit(FAILURE_EXIT_CODE);
     }
   } else {

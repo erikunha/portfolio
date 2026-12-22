@@ -163,8 +163,19 @@ export const GATES: readonly Gate[] = [
     tier: 'fast',
     blocking: true,
     adr: DECISIONS_ADR,
-    remediation: 'Run pnpm decisions:index and commit the result.',
+    remediation: 'Run pnpm regenerate and commit the result.',
     fixture: 'scripts/__tests__/decisions-index.test.ts',
+  },
+  {
+    id: 'check:baseline-docs',
+    command: 'pnpm check:baseline-docs',
+    runner: 'verify',
+    tier: 'fast',
+    blocking: true,
+    adr: MANIFEST_ADR,
+    remediation:
+      'Run pnpm regenerate and commit the result. If a gate lost files on purpose, run pnpm baseline:docs --only gate-scan-counts --allow-lower.',
+    fixture: 'scripts/__tests__/baseline-docs.test.ts',
   },
   {
     id: 'check:no-dashes',
@@ -401,6 +412,16 @@ export const GATES: readonly Gate[] = [
     adr: MANIFEST_ADR,
     remediation: 'Cut the RSC payload of / and /pt under its budget.',
     fixture: 'scripts/__tests__/flight-payload.test.ts',
+  },
+  {
+    id: 'check:route-table',
+    command: 'pnpm check:route-table',
+    runner: 'ci-full',
+    tier: 'build',
+    blocking: true,
+    adr: MANIFEST_ADR,
+    remediation: 'Run pnpm build && pnpm baseline:docs and commit the result.',
+    fixture: 'scripts/__tests__/baseline-docs.test.ts',
   },
   {
     id: 'contact-redis',

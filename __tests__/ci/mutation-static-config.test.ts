@@ -1,9 +1,12 @@
 import { readFileSync } from 'node:fs';
 import ts from 'typescript';
 import { describe, expect, it } from 'vitest';
+import { inMutateSet } from '@/scripts/gates/check-mutation-changed';
+import { trackedFiles } from '@/scripts/lib/git';
 import strykerConfig, { CONSTANT_ONLY_MODULES } from '@/stryker.config.mjs';
 
 const config = strykerConfig as Record<string, unknown>;
+const CONTRACT_SUITES = trackedFiles().filter((file) => file.endsWith('.contract.ts'));
 
 const BRANCHING_OPERATORS: ReadonlySet<ts.SyntaxKind> = new Set([
   ts.SyntaxKind.AmpersandAmpersandToken,
@@ -54,4 +57,29 @@ describe('constant-only modules left out of the mutate set', () => {
   ])('would send %s back to the mutate set', (source) => {
     expect(holdsLogic(source)).toBe(true);
   });
+});
+
+function importsTestRunner(source: string): boolean {
+  return ts
+    .createSourceFile('module.ts', source, ts.ScriptTarget.Latest, true)
+    .statements.some(
+      (statement) =>
+        ts.isImportDeclaration(statement) &&
+        ts.isStringLiteral(statement.moduleSpecifier) &&
+        statement.moduleSpecifier.text === 'vitest',
+    );
+}
+
+describe('shared contract suites left out of the mutate set', () => {
+  it('mutates none of them', () => {
+    expect(CONTRACT_SUITES.length).toBeGreaterThan(0);
+    expect(CONTRACT_SUITES.filter((file) => inMutateSet(file, strykerConfig.mutate))).toEqual([]);
+  });
+
+  it.each(CONTRACT_SUITES)(
+    'holds %s to being a test suite, so no production module hides behind the suffix',
+    (file) => {
+      expect(importsTestRunner(readFileSync(file, 'utf8'))).toBe(true);
+    },
+  );
 });

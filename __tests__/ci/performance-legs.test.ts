@@ -150,6 +150,12 @@ function topologyViolations(wf: Workflow): string[] {
     const running = parts.filter((part) => condition === `matrix.shard == '${part}'`);
     if (running.length !== 1) violations.push(`${command} does not run in exactly one part`);
   }
+  const conditions = ONCE_COMMANDS.map(
+    (command) => stepsOf(mobile).find((step) => step.run?.trim() === command)?.if,
+  );
+  if (new Set(conditions).size !== ONCE_COMMANDS.length) {
+    violations.push('axe and the lab INP guard run in the same part, which unbalances the parts');
+  }
   const server = (job: Job) => stepsOf(job).find((step) => step.name === SERVER_STEP);
   if (JSON.stringify(server(desktop)?.env) !== JSON.stringify(server(mobile)?.env)) {
     violations.push('the legs start the server with different environments');
@@ -382,6 +388,14 @@ describe('the performance job is two legs and an aggregator', () => {
       const mobile = wf.jobs[MOBILE_LEG] as Job;
       for (const step of stepsOf(mobile)) if (step.run?.trim() === AXE) step.if = condition;
       expect(topologyViolations(wf).join('\n')).toContain('exactly one part');
+    });
+
+    it('flags axe and the lab INP guard when one part runs both', () => {
+      const wf = clone();
+      const mobile = wf.jobs[MOBILE_LEG] as Job;
+      const scan = stepsOf(mobile).find((step) => step.run?.trim() === AXE);
+      for (const step of stepsOf(mobile)) if (step.run?.trim() === LAB_INP) step.if = scan?.if;
+      expect(topologyViolations(wf).join('\n')).toContain('same part');
     });
 
     it('flags an aggregator that does not need a leg', () => {

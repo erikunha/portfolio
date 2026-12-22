@@ -200,7 +200,20 @@ describe('findProblems', () => {
   it('flags an archive bullet that has no anchor', () => {
     const bare = [{ month: '2026-05', markdown: MAY }, archives()[1] as ArchiveFile];
     expect(findProblems(bare, adrs, undefined)).toEqual([
-      expect.stringMatching(/2026-05\.md:\d+: no anchor for 2026-05-31/),
+      expect.stringMatching(/2026-05\.md:\d+: no anchor for 2026-05-31; run `pnpm regenerate`/),
+    ]);
+  });
+
+  it.each([
+    ['dated without bold, above the first record', '- 2026-05-30: use X.', 2],
+    ['undated, above the first record', '- **Use X.** Body.', 2],
+    ['dated without bold, after a record', '- 2026-05-30: use X.', 5],
+  ])('fails a record the index would drop, %s, and names its line', (_case, bullet, line) => {
+    const lines = withAnchors(MAY).split('\n');
+    lines.splice(line - 1, 0, bullet);
+    const broken = [{ month: '2026-05', markdown: lines.join('\n') }, archives()[1] as ArchiveFile];
+    expect(findProblems(broken, adrs, undefined)).toEqual([
+      expect.stringContaining(`2026-05.md:${line}: not read as a record: ${bullet}`),
     ]);
   });
 
@@ -253,7 +266,7 @@ describe('the committed decision log', () => {
   it('has no problem, and DECISIONS.md is the index the generator produces', () => {
     expect(
       findProblems(archivesOnDisk, adrsOnDisk, { index: committed, closedMonths }),
-      'run `pnpm decisions:index`',
+      'run `pnpm regenerate`',
     ).toEqual([]);
     expect(committed).toBe(renderIndex(archivesOnDisk, adrsOnDisk));
   });

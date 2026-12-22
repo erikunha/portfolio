@@ -465,6 +465,7 @@ const GATE_STAGES: readonly Stage[] = [
   gate('route-js-check', 'Per-route JS budget gate', ['build']),
   gate('critical-bytes', 'Critical-path bytes gate', ['build']),
   gate('flight-payload', 'Flight payload gate', ['build']),
+  gate('check:route-table', 'Route table matches the build', ['build']),
   contactRedis(),
   playwright('a11y', 'Accessibility scan (tests/a11y)', [PERFORMANCE_MOBILE_JOB]),
   playwright('inp', 'Lab INP guard (tests/inp)', [PERFORMANCE_MOBILE_JOB]),

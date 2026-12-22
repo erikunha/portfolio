@@ -1,7 +1,8 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { DERIVED_STEPS, NEEDS_BUILD, regenerate } from '../codegen/regenerate';
+import { DERIVED_STEPS, NEEDS_BUILD, REGENERATE_COMMAND, regenerate } from '../codegen/regenerate';
+import { GATES } from '../gates/manifest';
 
 const { scripts } = JSON.parse(readFileSync(join(process.cwd(), 'package.json'), 'utf8')) as {
   scripts: Record<string, string>;
@@ -20,6 +21,15 @@ describe('pnpm regenerate', () => {
     );
     expect(names.filter((name) => scripts[name] === undefined)).toEqual([]);
     expect(names).toEqual(expect.arrayContaining(generators));
+  });
+
+  it('is the script that the stale derived-file checks tell the reader to run', () => {
+    expect(scripts[REGENERATE_COMMAND.replace('pnpm ', '')]).toContain(
+      'scripts/codegen/regenerate.ts',
+    );
+    expect(GATES.find(({ id }) => id === 'check:decisions-index')?.remediation).toContain(
+      REGENERATE_COMMAND,
+    );
   });
 
   it('refreshes the sitemap ledger after the step that writes a page', () => {

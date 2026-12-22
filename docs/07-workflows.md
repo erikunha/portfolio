@@ -38,7 +38,7 @@
 | `pnpm test:mutation` | Stryker mutation run with static mutants ignored |
 | `pnpm check:mutation-dry-run` | Stryker's initial test run over the whole suite in its own sandbox and worker pool; names each test that fails there before the weekly run (about 5 minutes) |
 | `pnpm check:test-integrity` | Fails a focused test (`.only`), a test body with no assertion and a skip with no reason string |
-| `pnpm regenerate` | Rewrites every generated text file that needs no build (decision index, changelog, `llms.txt`, sitemap dates, `docs/generated`) |
+| `pnpm regenerate` | Rewrites every generated text file that needs no build (decision index, changelog, `llms.txt`, sitemap dates, `docs/generated`). It refuses to lower a gate scan floor; after deleting files on purpose run `pnpm baseline:docs --only gate-scan-counts --allow-lower` |
 | `pnpm decisions:index` / `pnpm check:decisions-index` | Rewrites the decision index after a new entry / checks it against the entries |
 | `pnpm changelog:sync` | Regenerates the design-system changelog page from `(design-system)`-scoped commits |
 
@@ -56,7 +56,8 @@ typecheck, then test:coverage (Vitest with the coverage thresholds)
 check (Biome, warnings fail), validate-content, check:client-naming,
 check:shell-dom-writes, check:css-ownership, check:dep-pinning, check:dependency-vetting,
 check:harness-size, check:component-docs, check:section-order, check:doc-drift,
-check:decisions-index, check:no-dashes, check:detect-changes-paths, check:test-integrity,
+check:decisions-index, check:baseline-docs, check:no-dashes, check:detect-changes-paths,
+check:test-integrity,
 lint:contrast, lint:css-tokens, check:ratchet, check:comments
 ```
 
@@ -123,7 +124,7 @@ Stages, in order:
 1. `ci:local`: the verify steps (Biome, types, content, gates, unit tests with coverage).
 2. commitlint over `base..HEAD`, the gitleaks fixture self-test, gitleaks over the full history.
 3. Audit, the lockfile publish-trust check, tool pins, dead code, the mutation canary, and the Semgrep self-test, false-positive baseline and findings baseline on the pinned version.
-4. Build, `bundle-check`, `route-js-check`, `gates:critical-bytes`, `gates:flight-payload`.
+4. Build, `bundle-check`, `route-js-check`, `gates:critical-bytes`, `gates:flight-payload`, `check:route-table`.
 5. a11y.
 6. Functional e2e, one project at a time, two workers.
 7. Visual on chromium, then chromium-mobile, with no Argos upload.
@@ -208,6 +209,7 @@ Every key named in a `.env*.local` file (names only) is blanked, so the app cann
 - **e2e (Playwright):** `playwright.config.ts` defines eight projects, and CI runs every one in the `e2e-functional` matrix. webkit-desktop and webkit-mobile run as three shards each and chromium as two, because the longest shard sets the length of the whole run. GitHub Free runs 20 jobs at once, so more shards would queue.
   The other five run whole.
   `__tests__/ci/e2e-matrix-coverage.test.ts` fails if a project or a shard is left out.
+  Playwright cuts file-ordered shards by test count, and the layout specs late in that order cost the most per test, so the webkit page shards set `PWTEST_SHARD_WEIGHTS` to counts chosen from measured run times. It is a Playwright internal variable: the same test fails if the installed runner stops reading it or a weighted shard set drops a test.
   The suite runs against `http://localhost:3000` unless `E2E_BASE_URL` points it at another server.
 
   | Project | Device | Specs it runs |
@@ -294,17 +296,17 @@ Each job is described below. Every always-run job and every job the run requires
 
 | Job | Runs when | What it does |
 | --- | --- | --- |
-| `quality-fast` | always | branch-name lint, commit-message lint (PR), `biome ci --error-on-warnings`, `validate-content`, client-naming, shell-dom-writes, css-ownership, dependency-pinning, dependency-vetting, harness-size, component-docs, doc-drift, decisions-index, no-dashes, section-order, detect-changes-paths, test-integrity, dead-code, contrast, CSS-token, ratchet and comment gates |
+| `quality-fast` | always | branch-name lint, commit-message lint (PR), `biome ci --error-on-warnings`, `validate-content`, client-naming, shell-dom-writes, css-ownership, dependency-pinning, dependency-vetting, harness-size, component-docs, doc-drift, decisions-index, generated-inventory, no-dashes, section-order, detect-changes-paths, test-integrity, dead-code, contrast, CSS-token, ratchet and comment gates |
 | `typecheck` | always | `pnpm typecheck` with a cached `tsconfig.tsbuildinfo` |
 | `unit` | always, three shards named `unit (1)` to `unit (3)` | `pnpm audit --audit-level=moderate` (always on a push, only when `pnpm-lock.yaml` changed on a PR), `pnpm check:lockfile-trust` under the same condition (publish trust of each new lockfile entry against the PR base or the previous push, read from the npm registry), the Stryker kill canary (always on a push; on a PR only when the mutation runner files, the canary target `features/links/model/relative-time.ts`, its test or the Vitest global setup changed; it passes only when an assertion Killed a mutant of the target, so a Timeout or a kill in another file fails it, and a missing or corrupted report is an infra failure), then `pnpm test:coverage` for one third of the test files (`UNIT_SHARD` is `<matrix shard>/<job total>`; the audit, the publish-trust check and the canary run on shard 1 only) and a blob artifact of that third |
 | `test` | always | the required status check name: succeeds only when every `unit` shard and `unit-coverage` succeeded; runs no repository code |
 | `unit-coverage` | after `unit` | downloads the three blobs and runs `pnpm test:merge`, which replays every test result and applies the 80/70/80/80 coverage thresholds to the merged coverage, then uploads the coverage artifact |
 | `dependency-review` | PR | blocks high-severity advisories and `GPL-3.0`, `AGPL-3.0` and `GPL-2.0` licenses |
 | `coverage-comment` | same-repository PR, after `unit-coverage` | posts the coverage report from the artifact; runs no repository code |
-| `build` | after `quality-fast` and `typecheck`, beside `unit` | `pnpm build` with the build-only secrets, a fixed deploy salt and the links feed fixture, the global bundle gate (`--max-client-kb=220`), the per-route JS gate, the critical-path bytes gate, the flight payload gate, then uploads `.next/` |
+| `build` | after `quality-fast` and `typecheck`, beside `unit` | `pnpm build` with the build-only secrets, a fixed deploy salt and the links feed fixture, the global bundle gate (`--max-client-kb=220`), the per-route JS gate, the critical-path bytes gate, the flight payload gate, the route-table gate (`check:route-table`), then uploads `.next/` |
 | `attest-build` | `main`, after `build` and `unit-coverage` | build provenance attestation for the uploaded `.next/`; runs no repository code |
 | `performance-desktop` | push, or PR with `app` | two parts, each with every second URL (`scripts/ci/lighthouse-part.ts`): preview server, then `pnpm lhci`; its LHCI statuses carry the `lhci-desktop` context |
-| `performance-mobile` | push, or PR with `app` | two parts like the desktop leg: Chromium install, preview server, `pnpm lhci:mobile` (`lhci-mobile` context); part 1 then runs the axe scan and the lab INP guard |
+| `performance-mobile` | push, or PR with `app` | two parts like the desktop leg: Chromium install, preview server, `pnpm lhci:mobile` (`lhci-mobile` context); then part 1 runs the axe scan and part 2 the lab INP guard |
 | `performance` | push, or PR with `app` | aggregator: fails unless both legs succeeded, and runs no repository code. It keeps the `performance` identifier, so a status or doc that names it still resolves |
 | `e2e-functional` | push, or PR with `app` | the eight-project matrix, WebKit in three shards and chromium in two, described under Testing |
 | `e2e-visual-chromium` | push, or PR with `ui` | `tests/visual/visual.spec.ts` and `tests/e2e/layout/design-system-components.spec.ts` on `chromium` and `chromium-mobile` (the second spec runs on `chromium` only); the manual run with `update_visual_baselines` regenerates and uploads baselines instead |

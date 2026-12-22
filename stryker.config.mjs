@@ -63,6 +63,7 @@ export default {
     ...CONSTANT_ONLY_MODULES.map((file) => `!${file}`),
     '!**/*.test.*',
     '!**/*.spec.*',
+    '!**/*.contract.ts',
     '!**/index.ts',
     '!design-system/dist/**',
   ],

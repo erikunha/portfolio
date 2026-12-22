@@ -7,8 +7,10 @@ import {
   ARCHIVE_FILE,
   type ArchiveEntry,
   parseArchive,
+  unreadRecords,
   withAnchors,
 } from './decisions-archive';
+import { REGENERATE_COMMAND } from './regenerate';
 
 const ROOT = join(import.meta.dirname, '../..');
 const INDEX_FILE = 'DECISIONS.md';
@@ -287,11 +289,16 @@ function archiveProblems(archive: ArchiveFile): string[] {
   const misplaced = entries.filter((entry) => entry.month !== archive.month);
   const stale = entries.filter((entry) => entry.anchor !== entry.expectedAnchor);
   return [
+    ...unreadRecords(archive.markdown).map(
+      (record) =>
+        `${where}:${record.line}: not read as a record: ${record.text}; write it as \`- **YYYY-MM-DD** · **Title.**\``,
+    ),
     ...misplaced.map(
       (entry) => `${where}:${entry.line}: dated ${entry.date}, belongs in its own month`,
     ),
     ...stale.map(
-      (entry) => `${where}:${entry.line}: no anchor for ${entry.date}; run \`${COMMAND}\``,
+      (entry) =>
+        `${where}:${entry.line}: no anchor for ${entry.date}; run \`${REGENERATE_COMMAND}\``,
     ),
   ];
 }
@@ -377,7 +384,7 @@ function readAdrs(root: string): AdrRecord[] {
 
 function report(problems: readonly string[]): never {
   for (const problem of problems) console.error(problem);
-  console.error(`Fix the entries above, then run \`${COMMAND}\` and commit the result.`);
+  console.error(`Fix the entries above, then run \`${REGENERATE_COMMAND}\` and commit the result.`);
   process.exit(FAILURE_EXIT_CODE);
 }
 

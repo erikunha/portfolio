@@ -17,6 +17,7 @@ const TEST_SOURCE = /(^|\/)(__tests__|tests)\/|\.(test|spec|e2e)\./;
 const BARREL = /\/index\.ts$/;
 const LAYERED_FEATURE_FILE = /^features\/.+\/(server|model|wire)\//;
 const TEST_SUFFIX = /\.test\.ts$/;
+const CONTRACT_SUITE = /\.contract\.ts$/;
 const SUBPROCESS_TEST_TIMEOUT_MS = 60_000;
 
 const sources = trackedFiles().filter(
@@ -174,7 +175,9 @@ describe.each(CHECKS)('$name', ({ scansRoot, notScanned }) => {
 });
 
 describe('server, model and wire folders at any depth under features', () => {
-  const layered = sources.filter((file) => LAYERED_FEATURE_FILE.test(file) && !BARREL.test(file));
+  const layered = sources.filter(
+    (file) => LAYERED_FEATURE_FILE.test(file) && !BARREL.test(file) && !CONTRACT_SUITE.test(file),
+  );
 
   it('are mutated, apart from the constant-only modules', () => {
     const missed = layered.filter(

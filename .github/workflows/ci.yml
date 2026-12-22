@@ -84,6 +84,9 @@ jobs:
       - name: DECISIONS index gate (index vs entries)
         run: pnpm check:decisions-index
 
+      - name: Generated inventory gate (client boundaries and gate scan floors)
+        run: pnpm check:baseline-docs
+
       - name: No-dashes gate (no em or en dash in tracked text)
         run: pnpm check:no-dashes
 
@@ -437,6 +440,9 @@ jobs:
       - name: Flight payload gate
         run: pnpm exec tsx scripts/gates/flight-payload.ts
 
+      - name: Route table gate (committed table matches the build)
+        run: pnpm check:route-table
+
       - name: Write the build provenance manifest
         run: |
           set -euo pipefail
@@ -603,7 +609,7 @@ jobs:
         run: pnpm lhci:mobile
 
       - name: Lab INP guard (interactions on the production build, mobile CPU profile)
-        if: matrix.shard == '1/2'
+        if: matrix.shard == '2/2'
         run: pnpm playwright test tests/inp
 
       - name: axe-core a11y scan
@@ -687,6 +693,8 @@ jobs:
           }
       - name: Run functional e2e (tests/e2e specs)
         if: ${{ !endsWith(matrix.project, '-components') }}
+        env:
+          PWTEST_SHARD_WEIGHTS: ${{ startsWith(matrix.project, 'webkit-') && '34:38:28' || '' }}
         run: pnpm playwright test --project=${{ matrix.project }} --shard=${{ matrix.shard || '1/1' }} tests/e2e/
       - name: Run functional e2e (co-located component specs)
         if: endsWith(matrix.project, '-components')

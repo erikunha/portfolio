@@ -19,6 +19,8 @@ export const DERIVED_STEPS: readonly DerivedStep[] = [
   },
 ];
 
+export const REGENERATE_COMMAND = 'pnpm regenerate';
+
 export const NEEDS_BUILD =
   'not run: docs/generated/route-table.md needs a build. Run `pnpm build && pnpm baseline:docs`.';
 

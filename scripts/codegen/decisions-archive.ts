@@ -7,6 +7,8 @@ const LINE_BREAK = '\n';
 const ENTRY_START = /^- \*\*(\d{4}-\d{2}-\d{2})/;
 const ANCHOR_LINE = /^<a id="([^"]+)"><\/a>$/;
 const HEADING = /^## /;
+const LIST_ITEM = /^[-*+] /;
+const DATED_ITEM = /^[-*+] \W*\d{4}-\d{2}-\d{2}/;
 const MONTH_LENGTH = 7;
 const ANCHOR_HASH_LENGTH = 4;
 const HASH_ALGORITHM = 'sha1';
@@ -86,6 +88,19 @@ export function parseArchive(markdown: string): ArchiveEntry[] {
   });
   flush();
   return entries;
+}
+
+export function unreadRecords(markdown: string): { line: number; text: string }[] {
+  let insideEntry = false;
+  return markdown.split(LINE_BREAK).flatMap((text, index) => {
+    if (ENTRY_START.test(text)) {
+      insideEntry = true;
+      return [];
+    }
+    if (ANCHOR_LINE.test(text) || HEADING.test(text)) insideEntry = false;
+    const unread = LIST_ITEM.test(text) && (!insideEntry || DATED_ITEM.test(text));
+    return unread ? [{ line: index + 1, text }] : [];
+  });
 }
 
 export function withAnchors(markdown: string): string {

@@ -98,11 +98,10 @@ export function mergeChangelogGroups(
     ...entry,
     description: humanizeDescription(entry.description),
   });
-  for (const [date, entries] of existing) merged.set(date, entries.map(clean));
-  for (const [date, entries] of fromGit) {
+  const entryKey = (e: ChangelogEntry) => `${e.kind}:${e.breaking}:${e.description}`;
+  for (const [date, entries] of [...existing, ...fromGit]) {
     const target = merged.get(date) ?? [];
-    if (!merged.has(date)) merged.set(date, target);
-    const entryKey = (e: ChangelogEntry) => `${e.kind}:${e.breaking}:${e.description}`;
+    merged.set(date, target);
     const seen = new Set(target.map(entryKey));
     for (const entry of entries.map(clean)) {
       const key = entryKey(entry);

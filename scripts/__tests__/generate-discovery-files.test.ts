@@ -15,13 +15,13 @@ const read = (path: string) => readFileSync(join(ROOT, path), 'utf8');
 
 describe('discovery files generator', () => {
   it('renders llms.txt byte-identical to the committed file', () => {
-    expect(renderLlmsTxt(buildDiscoverySource()), 'run `pnpm generate:discovery`').toBe(
+    expect(renderLlmsTxt(buildDiscoverySource()), 'run `pnpm regenerate`').toBe(
       read(LLMS_TXT_PATH),
     );
   });
 
   it('renders agent.json byte-identical to the committed file', () => {
-    expect(renderAgentManifest(buildDiscoverySource()), 'run `pnpm generate:discovery`').toBe(
+    expect(renderAgentManifest(buildDiscoverySource()), 'run `pnpm regenerate`').toBe(
       read(AGENT_MANIFEST_PATH),
     );
   });

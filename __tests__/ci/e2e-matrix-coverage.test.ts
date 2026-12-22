@@ -1,4 +1,4 @@
-import { execFileSync } from 'node:child_process';
+import { execFileSync, spawnSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { E2E_SPEC_FLOOR } from '@/__tests__/helpers/e2e-specs';
@@ -70,12 +70,13 @@ describe('ci.yml e2e-functional matrix', () => {
 });
 
 const CROSS_BROWSER_TAG = '@cross-browser';
-const LIST_TIMEOUT_MS = 120_000;
+const SUBPROCESS_TEST_TIMEOUT_MS = 120_000;
 const LIST_BUFFER_BYTES = 256 * 1024 * 1024;
 const WEBKIT_PROJECTS = ['webkit-desktop', 'webkit-mobile'];
 const PAGE_PROJECTS = ['chromium', 'chromium-mobile', ...WEBKIT_PROJECTS];
 
 interface ListedSpec {
+  id: string;
   file: string;
   tests: Array<{ projectName: string }>;
 }
@@ -91,24 +92,29 @@ function collectSpecs(suite: ListedSuite, into: ListedSpec[]): ListedSpec[] {
   return into;
 }
 
-function listTestsPerFile(): Map<string, Map<string, number>> {
-  const output = execFileSync('pnpm', ['exec', 'playwright', 'test', '--list', '--reporter=json'], {
+const LIST_ARGS = ['exec', 'playwright', 'test', '--list', '--reporter=json'];
+
+function listSpecs(args: string[] = [], env: Record<string, string> = {}): ListedSpec[] {
+  const output = execFileSync('pnpm', [...LIST_ARGS, ...args], {
     cwd: process.cwd(),
     encoding: 'utf8',
+    env: { ...process.env, ...env },
     maxBuffer: LIST_BUFFER_BYTES,
     stdio: ['ignore', 'pipe', 'ignore'],
-    timeout: LIST_TIMEOUT_MS,
+    timeout: SUBPROCESS_TEST_TIMEOUT_MS,
   });
   const report = JSON.parse(output) as { suites: ListedSuite[] };
+  return report.suites.flatMap((suite) => collectSpecs(suite, []));
+}
+
+function listTestsPerFile(): Map<string, Map<string, number>> {
   const perFile = new Map<string, Map<string, number>>();
-  for (const suite of report.suites) {
-    for (const spec of collectSpecs(suite, [])) {
-      const perProject = perFile.get(spec.file) ?? new Map<string, number>();
-      for (const test of spec.tests) {
-        perProject.set(test.projectName, (perProject.get(test.projectName) ?? 0) + 1);
-      }
-      perFile.set(spec.file, perProject);
+  for (const spec of listSpecs()) {
+    const perProject = perFile.get(spec.file) ?? new Map<string, number>();
+    for (const test of spec.tests) {
+      perProject.set(test.projectName, (perProject.get(test.projectName) ?? 0) + 1);
     }
+    perFile.set(spec.file, perProject);
   }
   return perFile;
 }
@@ -173,6 +179,65 @@ describe('cross-browser spec selection', () => {
       ).toEqual([]);
       expect(tagged.size, 'no spec carries the tag, so webkit runs nothing').toBeGreaterThan(0);
     },
-    LIST_TIMEOUT_MS,
+    SUBPROCESS_TEST_TIMEOUT_MS,
   );
+});
+
+const SHARD_WEIGHTS_VARIABLE = 'PWTEST_SHARD_WEIGHTS';
+const WEBKIT_SHARD_WEIGHTS = '34:38:28';
+const WEIGHTED_PROJECT = 'webkit-desktop';
+const PAGE_SPEC_DIRECTORY = 'tests/e2e/';
+const shardArgs = (shard: string) => [
+  `--project=${WEIGHTED_PROJECT}`,
+  `--shard=${shard}`,
+  PAGE_SPEC_DIRECTORY,
+];
+
+describe('weighted WebKit shards', () => {
+  it('gives every WebKit shard job the same weights, one per shard, and no other job any', () => {
+    const steps = (e2e?.steps ?? []).filter((step) => step.run?.includes('--shard='));
+    expect(steps.map((step) => step.env[SHARD_WEIGHTS_VARIABLE])).toEqual([
+      `\${{ startsWith(matrix.project, 'webkit-') && '${WEBKIT_SHARD_WEIGHTS}' || '' }}`,
+    ]);
+    expect(job.split(SHARD_WEIGHTS_VARIABLE)).toHaveLength(2);
+    for (const project of WEBKIT_PROJECTS) {
+      expect(SHARDED_PROJECTS[project], project).toHaveLength(
+        WEBKIT_SHARD_WEIGHTS.split(':').length,
+      );
+    }
+  });
+
+  it('holds every test of the project exactly once across the weighted shards', {
+    timeout: SUBPROCESS_TEST_TIMEOUT_MS,
+  }, () => {
+    const whole = listSpecs([`--project=${WEIGHTED_PROJECT}`, PAGE_SPEC_DIRECTORY]);
+    const parts = (SHARDED_PROJECTS[WEIGHTED_PROJECT] ?? []).map((shard) =>
+      listSpecs(shardArgs(shard), { [SHARD_WEIGHTS_VARIABLE]: WEBKIT_SHARD_WEIGHTS }),
+    );
+    expect(whole.length).toBeGreaterThan(0);
+    for (const part of parts) expect(part.length).toBeGreaterThan(0);
+    expect(
+      parts
+        .flat()
+        .map((spec) => spec.id)
+        .sort(),
+    ).toEqual(whole.map((spec) => spec.id).sort());
+  });
+
+  it('uses a runner that still reads the weights variable', {
+    timeout: SUBPROCESS_TEST_TIMEOUT_MS,
+  }, () => {
+    const run = spawnSync('pnpm', [...LIST_ARGS, ...shardArgs('1/3')], {
+      cwd: process.cwd(),
+      encoding: 'utf8',
+      env: { ...process.env, [SHARD_WEIGHTS_VARIABLE]: '1:1' },
+      maxBuffer: LIST_BUFFER_BYTES,
+      timeout: SUBPROCESS_TEST_TIMEOUT_MS,
+    });
+    expect(run.status).toBe(1);
+    expect(
+      `${run.stdout}${run.stderr}`,
+      `the runner ignores ${SHARD_WEIGHTS_VARIABLE}, so ci.yml balances nothing`,
+    ).toContain('number of weights must match');
+  });
 });

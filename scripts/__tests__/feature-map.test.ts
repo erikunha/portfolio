@@ -26,7 +26,7 @@ describe('renderFeatureMap', () => {
 
   it('is deterministic and names the command that regenerates it', () => {
     expect(renderFeatureMap()).toBe(renderFeatureMap());
-    expect(renderFeatureMap()).toContain('pnpm docs:feature-map');
+    expect(renderFeatureMap()).toContain('pnpm regenerate');
     expect(renderFeatureMap()).toMatch(/^# Feature map\n/);
   });
 });
@@ -42,7 +42,7 @@ describe('docs/feature-map.md', () => {
   it('matches the generator output', () => {
     expect(
       readFileSync(MAP_PATH, 'utf8'),
-      'run `pnpm docs:feature-map` and commit docs/feature-map.md',
+      'run `pnpm regenerate` and commit docs/feature-map.md',
     ).toBe(renderFeatureMap());
   });
 
