@@ -20,7 +20,7 @@ The decisions live in the records of [docs/adr](../adr/README.md). This file hol
 
 Review each batch against its milestone criteria. At M17, run the combined checks below, fix failures and link the results and milestone commits in the single pull request to `main`.
 
-- [ ] The combined branch passes `pnpm typecheck`, `pnpm test --run` and `pnpm build`.
+- [x] The combined branch passes `pnpm typecheck`, `pnpm test --run` and `pnpm build`.
 - [ ] The no-behaviour-change checklist of 0008 shows no difference against the baseline, except the differences a behaviour or upgrade commit lists.
 - [ ] The quality bar of 0007 holds for every owned path.
 - [ ] `pnpm ci:full` passes. A change to an e2e spec or to what WebKit exercises also passes `pnpm ci:full --linux`.
@@ -84,7 +84,7 @@ Outcome: every later milestone can compare itself with a measured base, and the 
 - [ ] Unit timings per Vitest project, `pnpm ci:full` duration and CI job timings are recorded.
 - [ ] One `pnpm ask:eval` run on the base is recorded.
 - [ ] One full Stryker run ends with a score per module and its duration per mutated folder, or the exact reason and the partial data if it cannot.
-- [ ] Test-body overlap between the unit and browser tiers is measured for shell, contact and footer.
+- [x] Test-body overlap between the unit and browser tiers is measured for shell, contact and footer.
 
 ## M1. The open queue
 
@@ -92,7 +92,7 @@ Outcome: three finished pieces of work stop waiting.
 
 - [x] Design-system component screenshots run in CI on Linux. The four Linux images nobody opened (badge, cmd-line, copybutton, kbd-key) are opened and judged.
 - [ ] `__tests__/meta/playwright-visual-projects.test.ts` stays under its 45 second per-file budget at normal load, or is made cheaper.
-- [ ] A lab INP spec holds p98 under 200 ms per control at 4x CPU for the shell, the section menu, the MOTION toggle, the contact fields and the mixer knob. Its negative control, a 300 ms busy loop in `toggleMotion`, fails.
+- [x] A lab INP spec holds p98 under 200 ms per control at 4x CPU for the shell, the section menu, the MOTION toggle, the contact fields and the mixer knob. Its negative control, a 300 ms busy loop in `toggleMotion`, fails.
 - [x] The footer section counts are verified independently at each viewport.
 - [ ] Quality bar and no-behaviour-change checklist pass.
 
@@ -102,7 +102,7 @@ Outcome: the weekly run ends with a score, and a pull request job judges the log
 
 - [ ] On CI, touching a covered `lib/` file and weakening its test fails the job and lists the survivors. Restoring the test passes. The timing is recorded.
 - [ ] A dispatched weekly run finishes with a score inside its limit.
-- [ ] A guard fails the workflow when a run ends without a score, and fails on a seeded early exit.
+- [x] A guard fails the workflow when a run ends without a score, and fails on a seeded early exit.
 - [x] The weekly mutate set excludes logging-only and constant-only modules, with the reason per exclusion in a decision record.
 - [ ] Quality bar and no-behaviour-change checklist pass.
 
@@ -117,7 +117,7 @@ Outcome: every gate is registered with a seeded violation, tests run in three ti
 - [ ] Deep relative imports use the alias, and per-route JS is identical.
 - [x] Prose comments are removed and the comment gate is on, red on a seeded comment.
 - [x] The zero-hit Biome rules are at error, and the starting counts for literals, limits and promises are committed.
-- [ ] Each new rule and gate fails on its seeded violation.
+- [x] Each new rule and gate fails on its seeded violation.
 
 ## M4. Pilot move
 
@@ -129,7 +129,7 @@ Outcome: `lib/` is a grouped kernel and contact is one folder. The pilot checkpo
 - [ ] `refactor(contact)` moves the contact feature into one folder. The classifier says move.
 - [ ] Every path list that names a moved file is updated in the same commit.
 - [ ] Gate scan counts are not lower, and the boundary count fell.
-- [ ] The stop conditions of 0001 are clear.
+- [x] The stop conditions of 0001 are clear.
 
 ## M5. All domains moved
 
@@ -152,7 +152,7 @@ Outcome: an answer to "was this rejected?" comes from an index of at most 60 KB 
 - [x] Every dated bullet of the old log is present, unedited, in a monthly file.
 - [ ] The index lists every entry and carries a locked and rejected list, at most 60 KB.
 - [x] The standing decisions are ADRs with the template headings.
-- [ ] `pnpm check:decisions-index` passes and fails on a seeded missing entry.
+- [x] `pnpm check:decisions-index` passes and fails on a seeded missing entry.
 
 ## M7. Behavioural unit suite
 
@@ -205,9 +205,9 @@ Outcome: the same properties with less runner time and no known flake.
 - [ ] Browser executions per run are reported after the engine-risk retag, and may not grow. Summed e2e runner time is at most 3,600 s. Shard imbalance is at most 1.15.
 - [x] Overlap ledgers exist for the three overlap areas ([test overlap](../test-overlap-ledger.md)) and for the `@cross-browser` retag ([cross-browser](../cross-browser-ledger.md)).
 - [ ] Each rewritten geometry assertion is shown failing once.
-- [ ] The five flaky and local-only tests are each reproduced, explained and fixed, or their cause is recorded.
+- [x] The five flaky and local-only tests are each reproduced, explained and fixed, or their cause is recorded.
 - [ ] Open `/#sec-contact` at each browser profile’s own viewport. Submit the empty form after hydration and verify that the error summary contains three links and has no outline. Reserve explicit widths for layout checks.
-- [ ] Measure the shell placeholder after streamed content and fonts settle. Confirm that the text is in the viewport and changes during sampling in both locales.
+- [x] Measure the shell placeholder after streamed content and fonts settle. Confirm that the text is in the viewport and changes during sampling in both locales.
 - [ ] Every touched spec passes 20 repeats on Chromium and Linux WebKit. Confirm the full browser matrix at M17.
 
 ### Header and page layout coverage
@@ -220,7 +220,7 @@ Outcome: one owner per rule, one mechanism per component.
 
 - [x] Double-declared selectors are 0 and legacy role-colour spellings are 0.
 - [x] Every design-system component uses one styling mechanism, and every component has a production consumer or a recorded docs-only status.
-- [ ] Each CSS gate fails on its fixture.
+- [x] Each CSS gate fails on its fixture.
 - [ ] Each user-visible change follows the protocol of 0008.
 - [x] Critical bytes and flight payload are inside budget.
 
@@ -230,14 +230,14 @@ Outcome: the pull request critical path and the local hooks meet their targets, 
 
 - [ ] The static chain is at most 12 s, pre-commit at most 5 s and pre-push at most 90 s on a one-file change.
 - [ ] The pull request critical path median is at most 15 minutes over five runs.
-- [ ] No gate id left the manifest without a record and a red fixture on its replacement.
+- [x] No gate id left the manifest without a record and a red fixture on its replacement.
 - [ ] The four slow `ci-full` test files run under 20 s together.
 
 ## M12. Policy tests
 
 Outcome: repo invariants are held by effects and by generation, outside the fast loop.
 
-- [ ] The ledger of repo-reading tests is complete.
+- [x] The ledger of repo-reading tests is complete.
 - [ ] Every removed test has a replacement shown failing on that test's own failure cases.
 - [ ] No unit file of 20 s or more remains in the fast loop.
 - [x] A route method policy test holds the exported methods of every API route.
@@ -263,8 +263,8 @@ Outcome: the API boundary and the dependency supply meet the named ASVS items.
 
 Outcome: each performance spike is adopted with numbers or closed with numbers.
 
-- [ ] Before and after numbers are in each commit body.
-- [ ] Every budget is inside its cap.
+- [x] Before and after numbers are in each commit body.
+- [x] Every budget is inside its cap.
 - [ ] Each user-visible change follows the protocol of 0008.
 
 ## M16. Upgrades
@@ -274,7 +274,7 @@ Run this milestone serially.
 Outcome: dependencies are current, each step attributable.
 
 - [ ] One upgrade per commit, with every gate and the no-behaviour-change checklist after each.
-- [ ] The framework floor and total move together when the floor moves.
+- [x] The framework floor and total move together when the floor moves.
 - [ ] The real-SDK canary set and one paid eval pass after the `ai` step.
 
 ## M17. Enforce and close
@@ -287,7 +287,7 @@ Outcome: the rules are Biome errors, the docs describe the new repo, and the fin
 - [ ] The function limits are at error with no suppression.
 - [ ] `AGENTS.md`, `STANDARDS.md`, `ARCHITECTURE.md`, the merged docs and the lessons file describe the new repo.
 - [ ] Before opening the PR, independently review the full diff against the current `origin/main`. Validate deployment configuration locally and run `pnpm ci:full --linux --base origin/main`. Fix failures and repeat on the final revision. Record hosted-only and paid checks separately.
-- [ ] Run `tests/e2e/contracts/design-system-toc-targets.spec.ts` without retries. Inspect malformed server HTML with JavaScript disabled so hydration cannot repair the fixture. Expect one report per repeated link. Keep JavaScript enabled for the unmodified pages.
+- [x] Run `tests/e2e/contracts/design-system-toc-targets.spec.ts` without retries. Inspect malformed server HTML with JavaScript disabled so hydration cannot repair the fixture. Expect one report per repeated link. Keep JavaScript enabled for the unmodified pages.
 - [ ] Remove temporary snapshots. Keep the plan, acceptance evidence links and any open items in the final pull request. `pnpm changelog:sync` has run.
 - [ ] The final no-behaviour-change compare, the mutation compare, `pnpm ask:eval` and `pnpm ci:full --linux` have output attached.
 - [ ] Every target below is met, or the miss is explained.
