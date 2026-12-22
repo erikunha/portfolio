@@ -58,6 +58,7 @@ scripts/__tests__/gate-negative-controls.test.ts
 scripts/__tests__/git-lib.test.ts
 scripts/__tests__/is-main.test.ts
 scripts/__tests__/semgrep-lib.test.ts
+scripts/__tests__/server-trace.test.ts
 scripts/__tests__/sitemap-lastmod.test.ts
 scripts/__tests__/verify-static-first.test.ts
 <!-- end -->

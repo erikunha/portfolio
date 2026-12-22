@@ -368,7 +368,8 @@ export const GATES: readonly Gate[] = [
     tier: 'build',
     blocking: true,
     adr: MANIFEST_ADR,
-    remediation: 'Cut client JavaScript; follow the perf-budget skill.',
+    remediation:
+      'Cut client JavaScript (the perf-budget skill), or keep a computed file read out of the server trace.',
     fixture: 'scripts/__tests__/check-bundle-size.test.ts',
   },
   {

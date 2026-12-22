@@ -24,6 +24,11 @@ Re-measure the baseline when framework changes make it stale.
 The 165.4KB total preserves 32.8KB of app-owned allowance.
 `bundle-check` adds the exact gzip bytes of every client chunk (copies count, no per-chunk rounding) and cannot detect per-route regressions.
 
+`bundle-check` also caps the files traced into each server function at 6,000,000 B (6 MB, uncompressed).
+It reads every `.nft.json` under `.next/server`, prints the largest one, and fails when a route has no trace to read or a traced file is missing.
+The largest measured trace is 3.7 MB (`app/api/mcp`), which leaves 2.3 MB for dependencies.
+A path computed at run time can make Next trace the whole source tree: one such `readdirSync` took the home page from 3.3 MB to 24.5 MB.
+
 ## Rendering techniques that support LCP
 
 
