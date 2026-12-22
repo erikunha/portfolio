@@ -1,13 +1,14 @@
 import createMDX from '@next/mdx';
 import type { NextConfig } from 'next';
 import { commitSha } from './lib/env-build';
+import { localPlugin } from './lib/mdx/local-plugins';
 
 const withMDX = createMDX({
   options: {
     remarkPlugins: [
-      [`${process.cwd()}/lib/mdx/remark-gfm-wrapper.mjs`, {}],
-      [`${process.cwd()}/lib/mdx/remark-preview-source.mjs`, {}],
-      [`${process.cwd()}/lib/mdx/remark-table-caption.mjs`, {}],
+      localPlugin(`${process.cwd()}/lib/mdx/remark-gfm-wrapper.mjs`),
+      localPlugin(`${process.cwd()}/lib/mdx/remark-preview-source.mjs`),
+      localPlugin(`${process.cwd()}/lib/mdx/remark-table-caption.mjs`),
     ],
     rehypePlugins: [['rehype-pretty-code', { theme: 'github-dark-dimmed' }]],
   },
