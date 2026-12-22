@@ -168,7 +168,7 @@
     "not dead"
   ],
   "devDependencies": {
-    "@argos-ci/playwright": "^8.0.3",
+    "@argos-ci/playwright": "^8.0.4",
     "@axe-core/playwright": "^4.14.1",
     "@biomejs/biome": "~2.6.10",
     "@commitlint/cli": "^21.3.0",
