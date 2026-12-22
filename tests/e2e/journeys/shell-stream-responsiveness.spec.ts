@@ -34,7 +34,7 @@ const TYPED = 'and what about evaluation harnesses';
 const KEY_DELAY_MS = 40;
 const QUESTION = 'tell me about the agent platform';
 
-type KeyRecord = { key: string; toFrameMs: number };
+type KeyRecord = { key: string; atMs: number; toFrameMs: number };
 type EventRecord = {
   name: string;
   durationMs: number;
@@ -173,7 +173,7 @@ async function startProbe(page: Page): Promise<void> {
     document.addEventListener(
       'keydown',
       (event) => {
-        const record: KeyRecord = { key: event.key, toFrameMs: Number.NaN };
+        const record: KeyRecord = { key: event.key, atMs: event.timeStamp, toFrameMs: Number.NaN };
         probe.keys.push(record);
         requestAnimationFrame(() => {
           const channel = new MessageChannel();
@@ -200,7 +200,7 @@ for (const rate of CPU_RATES) {
   test(
     `typing and Escape stay responsive while an answer streams (CPU ${rate}x)`,
     {
-      tag: '@cross-browser',
+      tag: ['@cross-browser', '@timing'],
     },
     async ({ page, browserName }, testInfo) => {
       test.skip(
@@ -250,6 +250,10 @@ for (const rate of CPU_RATES) {
       const maxEvent = Math.max(0, ...probe.events.map((event) => event.durationMs));
       const slowestEvent = probe.events.find((event) => event.durationMs === maxEvent);
       const maxLongTask = Math.max(0, ...probe.longTasks);
+      const escapeAtMs = Math.round(probe.keys.find((key) => key.key === 'Escape')?.atMs ?? 0);
+      const escapeRelease = probe.events.find(
+        (event) => event.name === 'keyup' && event.startMs >= escapeAtMs,
+      );
       const summary = {
         cpuRate: rate,
         chunksBeforeEscape: streamedBeforeEscape.sent,
@@ -259,6 +263,7 @@ for (const rate of CPU_RATES) {
         maxKeyToFrameMs: Math.round(maxKeyToFrame),
         maxEventDurationMs: Math.round(maxEvent),
         slowestEvent,
+        escapeReleaseMs: escapeRelease?.durationMs ?? null,
         framesRequestedAtMs,
       };
       await testInfo.attach('stream-responsiveness', {

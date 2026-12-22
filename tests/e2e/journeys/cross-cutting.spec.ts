@@ -285,14 +285,16 @@ test.describe('cross-cutting', { tag: '@cross-browser' }, () => {
     });
   });
 
-  test('4: shell input INP guard: keystroke commits <50ms with no long task >100ms', async ({
-    page,
-  }) => {
+  test('4: shell input INP guard: keystroke commits <50ms with no long task >100ms', {
+    tag: '@timing',
+  }, async ({ page }) => {
     await openHydratedShell(page);
     await expectKeystrokeStaysResponsive(page);
   });
 
-  test('4b: a long task that ended before the keystroke is not charged to it', async ({ page }) => {
+  test('4b: a long task that ended before the keystroke is not charged to it', {
+    tag: '@timing',
+  }, async ({ page }) => {
     await openHydratedShell(page);
     await page.evaluate((blockMs) => {
       const end = performance.now() + blockMs;
@@ -303,56 +305,60 @@ test.describe('cross-cutting', { tag: '@cross-browser' }, () => {
     await expectKeystrokeStaysResponsive(page);
   });
 
-  test('5: motion toggle INP guard: click commits under 200ms (two rAF cycles)', async ({
-    page,
-  }, testInfo) => {
-    test.skip(
-      testInfo.project.name.includes('mobile'),
-      'the motion toggle button is display:none on mobile projects, so there is no control to click',
-    );
-    test.skip(
-      testInfo.project.name.startsWith('webkit-'),
-      'the toggle repaints every CRT layer, and Linux WebKit paints in software, so the frame measures the effects; chromium holds the commit bound',
-    );
+  test(
+    '5: motion toggle INP guard: click commits under 200ms (two rAF cycles)',
+    {
+      tag: '@timing',
+    },
+    async ({ page }, testInfo) => {
+      test.skip(
+        testInfo.project.name.includes('mobile'),
+        'the motion toggle button is display:none on mobile projects, so there is no control to click',
+      );
+      test.skip(
+        testInfo.project.name.startsWith('webkit-'),
+        'the toggle repaints every CRT layer, and Linux WebKit paints in software, so the frame measures the effects; chromium holds the commit bound',
+      );
 
-    await installMockBackend(page, { log: 'accept', forget: 'happy' });
-    await page.goto('/');
-    await page.waitForSelector('button[data-motion]', { state: 'visible' });
+      await installMockBackend(page, { log: 'accept', forget: 'happy' });
+      await page.goto('/');
+      await page.waitForSelector('button[data-motion]', { state: 'visible' });
 
-    const { elapsedMs, motionFlipped } = await page.evaluate(async (frameDeadlineMs) => {
-      const btn = document.querySelector<HTMLButtonElement>('button[data-motion]');
-      if (btn?.tagName !== 'BUTTON')
-        throw new Error('button[data-motion] not found after hydration');
-      const before = document.body.dataset.motion;
-      const t0 = performance.now();
-      btn.click();
-      await new Promise<void>((resolve, reject) => {
-        const deadline = setTimeout(() => {
-          reject(
-            new Error(
-              `the frames after the motion toggle click did not arrive within ${frameDeadlineMs}ms`,
-            ),
+      const { elapsedMs, motionFlipped } = await page.evaluate(async (frameDeadlineMs) => {
+        const btn = document.querySelector<HTMLButtonElement>('button[data-motion]');
+        if (btn?.tagName !== 'BUTTON')
+          throw new Error('button[data-motion] not found after hydration');
+        const before = document.body.dataset.motion;
+        const t0 = performance.now();
+        btn.click();
+        await new Promise<void>((resolve, reject) => {
+          const deadline = setTimeout(() => {
+            reject(
+              new Error(
+                `the frames after the motion toggle click did not arrive within ${frameDeadlineMs}ms`,
+              ),
+            );
+          }, frameDeadlineMs);
+          requestAnimationFrame(() =>
+            requestAnimationFrame(() => {
+              clearTimeout(deadline);
+              resolve();
+            }),
           );
-        }, frameDeadlineMs);
-        requestAnimationFrame(() =>
-          requestAnimationFrame(() => {
-            clearTimeout(deadline);
-            resolve();
-          }),
-        );
-      });
-      return {
-        elapsedMs: performance.now() - t0,
-        motionFlipped: document.body.dataset.motion !== before,
-      };
-    }, FRAME_DEADLINE_MS);
+        });
+        return {
+          elapsedMs: performance.now() - t0,
+          motionFlipped: document.body.dataset.motion !== before,
+        };
+      }, FRAME_DEADLINE_MS);
 
-    expect(motionFlipped, 'motion toggle click must flip body[data-motion]').toBe(true);
-    expect(
-      elapsedMs,
-      `motion toggle → next paint should be <200ms (got ${elapsedMs.toFixed(1)}ms)`,
-    ).toBeLessThan(200);
-  });
+      expect(motionFlipped, 'motion toggle click must flip body[data-motion]').toBe(true);
+      expect(
+        elapsedMs,
+        `motion toggle → next paint should be <200ms (got ${elapsedMs.toFixed(1)}ms)`,
+      ).toBeLessThan(200);
+    },
+  );
 
   test('7: mono font ships font-display:swap and preloads (first-paint render guarantee)', async ({
     page,

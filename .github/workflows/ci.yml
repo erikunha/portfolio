@@ -687,6 +687,7 @@ jobs:
           DEPLOY_SALT: ci-build-salt
           E2E_LINKS_FEED_FIXTURE: tests/e2e/fixtures/links-feed.json
       - name: Wait for server
+        id: server
         run: |
           pnpm exec wait-on http://localhost:3000 --timeout 30000 || {
             echo "Server failed to start. Log output:"
@@ -697,7 +698,10 @@ jobs:
         if: ${{ !endsWith(matrix.project, '-components') }}
         env:
           PWTEST_SHARD_WEIGHTS: ${{ startsWith(matrix.project, 'webkit-') && '28:40:32' || matrix.project == 'chromium' && '46:54' || '' }}
-        run: pnpm playwright test --project=${{ matrix.project }} --shard=${{ matrix.shard || '1/1' }} tests/e2e/
+        run: pnpm playwright test --project=${{ matrix.project }} --grep-invert=@timing --shard=${{ matrix.shard || '1/1' }} tests/e2e/
+      - name: Run timed e2e specs alone (one worker, one shard)
+        if: ${{ !cancelled() && steps.server.outcome == 'success' && !endsWith(matrix.project, '-components') && startsWith(matrix.shard || '1/1', '1/') }}
+        run: pnpm playwright test --project=${{ matrix.project }} --grep=@timing --workers=1 --output=test-results/timing tests/e2e/
       - name: Run functional e2e (co-located component specs)
         if: endsWith(matrix.project, '-components')
         run: pnpm playwright test --project=${{ matrix.project }}

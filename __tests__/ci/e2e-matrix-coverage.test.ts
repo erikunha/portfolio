@@ -57,17 +57,6 @@ describe('ci.yml e2e-functional matrix', () => {
       'name: playwright-report-${{ matrix.project }}-${{ strategy.job-index }}',
     );
   });
-
-  it('gates exactly one test step per matrix project', () => {
-    expect(job.length, 'e2e-functional job missing from ci.yml').toBeGreaterThan(0);
-    const nonComponents =
-      job.match(/if: \$\{\{ !endsWith\(matrix\.project, '-components'\) \}\}/g)?.length ?? 0;
-    const components = job.split("if: endsWith(matrix.project, '-components')").length - 1;
-    expect(
-      { nonComponents, components },
-      'a dropped or inverted step condition runs a matrix project tests twice or never',
-    ).toEqual({ nonComponents: 1, components: 1 });
-  });
 });
 
 const CROSS_BROWSER_TAG = '@cross-browser';
@@ -79,6 +68,7 @@ const PAGE_PROJECTS = ['chromium', 'chromium-mobile', ...WEBKIT_PROJECTS];
 interface ListedSpec {
   id: string;
   file: string;
+  tags: string[];
   tests: Array<{ projectName: string }>;
 }
 
@@ -219,28 +209,6 @@ describe('weighted page shards', () => {
     }
   });
 
-  it.each(Object.entries(SHARD_WEIGHTS))(
-    'holds every test of %s exactly once across its shards weighted %s',
-    { timeout: SUBPROCESS_TEST_TIMEOUT_MS },
-    async (project, weights) => {
-      const [whole = [], ...parts] = await Promise.all([
-        listSpecs([`--project=${project}`, PAGE_SPEC_DIRECTORY]),
-        ...(SHARDED_PROJECTS[project] ?? []).map((shard) =>
-          listSpecs(shardArgs(project, shard), { [SHARD_WEIGHTS_VARIABLE]: weights }),
-        ),
-      ]);
-      expect(parts).toHaveLength(SHARDED_PROJECTS[project]?.length ?? 0);
-      expect(whole.length).toBeGreaterThan(0);
-      for (const part of parts) expect(part.length).toBeGreaterThan(0);
-      expect(
-        parts
-          .flat()
-          .map((spec) => spec.id)
-          .sort(),
-      ).toEqual(whole.map((spec) => spec.id).sort());
-    },
-  );
-
   it('uses a runner that still reads the weights variable', {
     timeout: SUBPROCESS_TEST_TIMEOUT_MS,
   }, async () => {
@@ -251,5 +219,139 @@ describe('weighted page shards', () => {
       mismatched.catch(({ stdout, stderr }) => Promise.reject(new Error(`${stdout}${stderr}`))),
       `the runner ignores ${SHARD_WEIGHTS_VARIABLE}, so ci.yml balances nothing`,
     ).rejects.toThrow('number of weights must match');
+  });
+});
+
+const TIMED_TAG = '@timing';
+const TIMED_GREP = `--grep=${TIMED_TAG}`;
+const ONE_WORKER = '--workers=1';
+const PLAYWRIGHT_RUN = 'pnpm playwright test ';
+const TIMED_TESTS_PER_FILE: Record<string, number> = {
+  'e2e/journeys/cross-cutting.spec.ts': 3,
+  'e2e/journeys/shell-stream-responsiveness.spec.ts': 2,
+};
+const INP_SPEC = 'inp/inp.spec.ts';
+
+interface Leg {
+  project: string;
+  shard: string;
+}
+
+const isComponentLeg = ({ project }: Leg): boolean => project.endsWith('-components');
+
+// biome-ignore lint/suspicious/noTemplateCurlyInString: the workflow expression is the literal text under test
+const PAGE_STEP_IF = "${{ !endsWith(matrix.project, '-components') }}";
+const COMPONENT_STEP_IF = "endsWith(matrix.project, '-components')";
+const TIMED_STEP_IF =
+  // biome-ignore lint/suspicious/noTemplateCurlyInString: the workflow expression is the literal text under test
+  "${{ !cancelled() && steps.server.outcome == 'success' && !endsWith(matrix.project, '-components') && startsWith(matrix.shard || '1/1', '1/') }}";
+
+// biome-ignore lint/suspicious/noTemplateCurlyInString: the workflow expression is the literal text under test
+const MATRIX_PROJECT_EXPRESSION = '${{ matrix.project }}';
+// biome-ignore lint/suspicious/noTemplateCurlyInString: the workflow expression is the literal text under test
+const MATRIX_SHARD_EXPRESSION = "${{ matrix.shard || '1/1' }}";
+
+const STEP_SELECTS: Record<string, (leg: Leg) => boolean> = {
+  [PAGE_STEP_IF]: (leg) => !isComponentLeg(leg),
+  [COMPONENT_STEP_IF]: isComponentLeg,
+  [TIMED_STEP_IF]: (leg) => !isComponentLeg(leg) && leg.shard.startsWith('1/'),
+};
+
+const testSteps = (e2e?.steps ?? []).filter((step) => step.run?.startsWith(PLAYWRIGHT_RUN));
+
+function selects(condition: string | undefined, leg: Leg): boolean {
+  const predicate = STEP_SELECTS[condition ?? ''];
+  if (predicate === undefined) {
+    throw new Error(`no known meaning for the step condition ${condition}: add it to STEP_SELECTS`);
+  }
+  return predicate(leg);
+}
+
+function invocations(project: string): { args: string[]; env: Record<string, string> }[] {
+  const shards = e2e?.matrixShards[project] ?? ['1/1'];
+  return shards.flatMap((shard) =>
+    testSteps
+      .filter((step) => selects(step.if, { project, shard }))
+      .map((step) => ({
+        args: (step.run ?? '')
+          .slice(PLAYWRIGHT_RUN.length)
+          .replace(MATRIX_PROJECT_EXPRESSION, project)
+          .replace(MATRIX_SHARD_EXPRESSION, shard)
+          .split(' '),
+        env:
+          step.env[SHARD_WEIGHTS_VARIABLE] === undefined
+            ? {}
+            : { [SHARD_WEIGHTS_VARIABLE]: SHARD_WEIGHTS[project] ?? '' },
+      })),
+  );
+}
+
+const sortedIds = (specs: ListedSpec[]): string[] => specs.map((spec) => spec.id).sort();
+
+describe('timed specs', () => {
+  it('tags exactly the named wall-clock tests, on the page projects only', {
+    timeout: SUBPROCESS_TEST_TIMEOUT_MS,
+  }, async () => {
+    const tagged = await listSpecs([TIMED_GREP]);
+    const counts: Record<string, Record<string, number>> = {};
+    for (const spec of tagged) {
+      for (const { projectName } of spec.tests) {
+        const perFile = counts[projectName] ?? {};
+        counts[projectName] = perFile;
+        perFile[spec.file] = (perFile[spec.file] ?? 0) + 1;
+      }
+    }
+    expect(counts).toEqual(
+      Object.fromEntries(PAGE_PROJECTS.map((project) => [project, TIMED_TESTS_PER_FILE])),
+    );
+  });
+
+  it.each(matrix)(
+    'runs every test of %s exactly once across the ci.yml steps, the timed ones with one worker',
+    { timeout: SUBPROCESS_TEST_TIMEOUT_MS },
+    async (project) => {
+      const target = project.endsWith('-components') ? [] : [PAGE_SPEC_DIRECTORY];
+      const [whole, ...runs] = await Promise.all([
+        listSpecs([`--project=${project}`, ...target]),
+        ...invocations(project).map(async ({ args, env }) => ({
+          args,
+          specs: await listSpecs(args, env),
+        })),
+      ]);
+      const listed = runs as { args: string[]; specs: ListedSpec[] }[];
+      const expected = sortedIds(whole as ListedSpec[]);
+      expect(expected.length).toBeGreaterThan(0);
+      for (const run of listed) expect(run.specs.length, run.args.join(' ')).toBeGreaterThan(0);
+      expect(
+        sortedIds(listed.flatMap((run) => run.specs)),
+        'a test that no step selects never runs, and one that two select runs twice',
+      ).toEqual(expected);
+      expect(
+        listed
+          .filter((run) => !run.args.includes(ONE_WORKER))
+          .flatMap((run) => run.specs)
+          .filter((spec) => spec.tags.includes(TIMED_TAG.slice(1)))
+          .map((spec) => spec.file),
+        'a timed test shares its runner with another worker',
+      ).toEqual([]);
+    },
+  );
+
+  it('runs the sharded page step before the timed one, so it never depends on it', () => {
+    const order = testSteps.map((step) => step.if);
+    expect(order.indexOf(PAGE_STEP_IF)).toBeGreaterThanOrEqual(0);
+    expect(order.indexOf(TIMED_STEP_IF)).toBeGreaterThan(order.indexOf(PAGE_STEP_IF));
+    expect(order).toHaveLength(Object.keys(STEP_SELECTS).length);
+  });
+
+  it('keeps the lab INP guard one file on one project, so its own step is one worker', {
+    timeout: SUBPROCESS_TEST_TIMEOUT_MS,
+  }, async () => {
+    const specs = await listSpecs(['tests/inp']);
+    expect(config.fullyParallel).toBe(false);
+    expect([...new Set(specs.map((spec) => spec.file))]).toEqual([INP_SPEC]);
+    expect([...new Set(specs.flatMap((spec) => spec.tests.map((t) => t.projectName)))]).toEqual([
+      'chromium',
+    ]);
   });
 });

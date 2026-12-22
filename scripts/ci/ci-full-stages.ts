@@ -11,6 +11,7 @@ import {
 import { delimiter, join } from 'node:path';
 import { GATES, gateCommand, gatesFor } from '../gates/manifest';
 import {
+  CONTAINER_SCRIPT,
   changedSpecs,
   containerEnv,
   containerLabel,
@@ -92,6 +93,15 @@ const PLAYWRIGHT_CI_ENV = { CI: 'true' };
 const LOCAL_ORIGIN = /^http:\/\/localhost:3000/;
 const COMPONENTS_SUFFIX = '-components';
 const PAGE_SPECS = 'tests/e2e/';
+const TIMED_TAG = '@timing';
+const TIMED_WORKERS = 1;
+const TIMED_RESULTS_SUBDIRECTORY = 'timing';
+const RESULTS_DIRECTORY = 'test-results';
+const UNTIMED_ONLY = `--grep-invert=${TIMED_TAG}`;
+const OUTPUT_FLAG = '--output=';
+const NO_TESTS_ALLOWED = '--pass-with-no-tests';
+const PLAYWRIGHT_TEST = 'pnpm playwright test';
+const CONTAINER_PLAYWRIGHT_RUN = `exec ${PLAYWRIGHT_TEST} "$@"`;
 const PERFORMANCE_DESKTOP_JOB = 'performance-desktop';
 const PERFORMANCE_MOBILE_JOB = 'performance-mobile';
 const GITLEAKS_HISTORY = '--full-history HEAD';
@@ -315,6 +325,38 @@ const e2eMirror = (project: string): string =>
     ? `pnpm playwright test --project=${project}`
     : `pnpm playwright test --project=${project} ${PAGE_SPECS}`;
 
+const timedOnly = (resultsDirectory: string): string[] => [
+  `--grep=${TIMED_TAG}`,
+  `--workers=${TIMED_WORKERS}`,
+  `${OUTPUT_FLAG}${resultsDirectory}/${TIMED_RESULTS_SUBDIRECTORY}`,
+];
+
+const splitByTiming = (untimed: readonly string[], timed: readonly string[]): string =>
+  [
+    '{ status=0',
+    `${PLAYWRIGHT_TEST} "$@" ${[UNTIMED_ONLY, ...untimed].join(COMMAND_SEPARATOR)} || status=$?`,
+    `${PLAYWRIGHT_TEST} "$@" ${timed.join(COMMAND_SEPARATOR)} || status=$?`,
+    'exit "$status"; }',
+  ].join('; ');
+
+const e2eStage = (project: string): Stage => {
+  const stage = playwright(`e2e-${project}`, `Functional e2e on ${project}`, ['e2e-functional']);
+  if (isComponentProject(project)) return stage;
+  const selection = `--project=${project}`;
+  const mirrored = (flags: readonly string[]): string =>
+    [PLAYWRIGHT_TEST, selection, ...flags, PAGE_SPECS].join(COMMAND_SEPARATOR);
+  const script = splitByTiming([`--workers=${WORKERS}`], timedOnly(RESULTS_DIRECTORY));
+  return {
+    ...stage,
+    mirrors: [...stage.mirrors, mirrored([UNTIMED_ONLY]), mirrored(timedOnly(RESULTS_DIRECTORY))],
+    command: (ctx) => ({
+      file: 'sh',
+      args: ['-c', script, 'sh', selection, PAGE_SPECS],
+      env: playwrightEnv(ctx),
+    }),
+  };
+};
+
 const lighthouse = (id: string, title: string, job: string, configFile: string): Stage => ({
   id,
   title,
@@ -469,9 +511,7 @@ const GATE_STAGES: readonly Stage[] = [
   contactRedis(),
   playwright('a11y', 'Accessibility scan (tests/a11y)', [PERFORMANCE_MOBILE_JOB]),
   playwright('inp', 'Lab INP guard (tests/inp)', [PERFORMANCE_MOBILE_JOB]),
-  ...E2E_PROJECTS.map((project) =>
-    playwright(`e2e-${project}`, `Functional e2e on ${project}`, ['e2e-functional']),
-  ),
+  ...E2E_PROJECTS.map(e2eStage),
   ...['chromium', 'chromium-mobile'].map((project) =>
     playwright(`visual-${project}`, `Visual regression on ${project}`, ['e2e-visual-chromium']),
   ),
@@ -559,6 +599,22 @@ function linuxSpecs(scope: LinuxScope, project: string, ctx: StageContext): stri
 
 const CONTAINER_ORIGIN = 'http://127.0.0.1:3000';
 
+function splitInContainer(command: StageCommand, scope: LinuxScope): StageCommand {
+  const output = command.args.find((arg) => arg.startsWith(OUTPUT_FLAG));
+  if (output === undefined || !CONTAINER_SCRIPT.endsWith(CONTAINER_PLAYWRIGHT_RUN)) {
+    throw new Error('the container command no longer has the shape the timed split rewrites');
+  }
+  const timed = [
+    ...timedOnly(output.slice(OUTPUT_FLAG.length)),
+    ...(scope === 'all' ? [] : [NO_TESTS_ALLOWED]),
+  ];
+  const script = CONTAINER_SCRIPT.replace(CONTAINER_PLAYWRIGHT_RUN, () => splitByTiming([], timed));
+  return {
+    ...command,
+    args: command.args.map((arg) => (arg === CONTAINER_SCRIPT ? script : arg)),
+  };
+}
+
 function linuxStage(scope: LinuxScope, project: string, runId: number): Stage {
   const id = `${LINUX_STAGE_PREFIX}${project}`;
   const lockfile = (ctx: StageContext): string => readLockfile(ctx.root);
@@ -578,8 +634,8 @@ function linuxStage(scope: LinuxScope, project: string, runId: number): Stage {
       mkdirSync(join(ctx.workDir, LINUX_RESULTS_DIR, id), { recursive: true });
       pruneStaleVolumes(volume(ctx));
     },
-    command: (ctx) =>
-      dockerStageCommand({
+    command: (ctx) => {
+      const command = dockerStageCommand({
         root: ctx.root,
         workDir: ctx.workDir,
         stageId: id,
@@ -593,7 +649,9 @@ function linuxStage(scope: LinuxScope, project: string, runId: number): Stage {
           readPnpmVersion(ctx.root),
         ),
         specs: linuxSpecs(scope, project, ctx),
-      }),
+      });
+      return isComponentProject(project) ? command : splitInContainer(command, scope);
+    },
   };
 }
 

@@ -10,7 +10,7 @@ import {
   writeFileSync,
 } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { delimiter, join } from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
 import {
   chainLeaves,
@@ -162,6 +162,9 @@ describe('every ci.yml run step has a counterpart', () => {
     return run.includes('tests/e2e/') ? !components : components;
   };
 
+  const ciLines = (candidate: Stage): readonly string[] =>
+    candidate.mirrors.length > 1 ? candidate.mirrors.slice(1) : candidate.mirrors;
+
   const expandedE2e = (job: string): string[] => {
     const matrix = ci.jobs[job]?.matrixProjects ?? [];
     return ciRuns(job)
@@ -203,8 +206,10 @@ describe('every ci.yml run step has a counterpart', () => {
 
   it('runs every Playwright project of the functional matrix exactly as ci.yml does', () => {
     const expected = expandedE2e('e2e-functional');
-    expect(expected.length).toBe(ci.jobs['e2e-functional']?.matrixProjects.length);
-    const have = STAGES.flatMap((candidate) => candidate.mirrors).filter(
+    const matrix = ci.jobs['e2e-functional']?.matrixProjects ?? [];
+    const pageProjects = matrix.filter((project) => !project.endsWith(ES_COMPONENTS_SUFFIX));
+    expect(expected.length).toBe(matrix.length + pageProjects.length);
+    const have = STAGES.flatMap(ciLines).filter(
       (text) => text.includes('--project=') && !text.includes('tests/visual/'),
     );
     expect([...expected].sort()).toEqual([...have].sort());
@@ -246,6 +251,103 @@ describe('every ci.yml run step has a counterpart', () => {
       expect(mirrors.has(run ?? ''), `${job}/${name}: ${run}`).toBe(true);
     }
   });
+});
+
+const FAKE_PNPM = [
+  '#!/bin/sh',
+  'printf "%s\\n" "$*" >> "$CALL_LOG"',
+  'case " $* " in *" $FAIL_ON "*) exit 1 ;; esac',
+].join('\n');
+const FAKE_PNPM_MODE = 0o755;
+const NEVER = 'no-argument-matches-this';
+const SPLIT_TEST_TIMEOUT_MS = 30_000;
+const TIMED = '--grep=@timing';
+const UNTIMED = '--grep-invert=@timing';
+
+function playwrightCalls(args: string[], failOn = NEVER): { status: number; calls: string[][] } {
+  const dir = mkdtempSync(join(tmpdir(), 'ci-full-split-'));
+  try {
+    writeFileSync(join(dir, 'pnpm'), FAKE_PNPM, { mode: FAKE_PNPM_MODE });
+    const log = join(dir, 'calls');
+    const { status } = spawnSync('sh', args, {
+      cwd: dir,
+      env: {
+        ...process.env,
+        PATH: `${dir}${delimiter}${process.env.PATH}`,
+        CALL_LOG: log,
+        FAIL_ON: failOn,
+      },
+    });
+    const calls = readFileSync(log, 'utf8')
+      .trim()
+      .split('\n')
+      .map((line) => line.split(' '));
+    return { status: status ?? -1, calls };
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+}
+
+const pageStages = (candidates: readonly Stage[], prefix: string): Stage[] =>
+  candidates.filter(
+    (candidate) => candidate.id.startsWith(prefix) && !candidate.id.endsWith(ES_COMPONENTS_SUFFIX),
+  );
+
+describe('timed specs run alone in ci:full', { timeout: SPLIT_TEST_TIMEOUT_MS }, () => {
+  const macPageStages = pageStages(STAGES, 'e2e-');
+  const shellArgs = (candidate: Stage): string[] => {
+    const command = candidate.command(CTX);
+    expect(command.file, candidate.id).toBe('sh');
+    return command.args;
+  };
+  const flags = (line: string): string[] => line.split(' ').slice(1).sort();
+
+  it('runs each page project twice, the ci.yml steps in the ci.yml order', () => {
+    expect(macPageStages).toHaveLength(4);
+    for (const candidate of macPageStages) {
+      const { status, calls } = playwrightCalls(shellArgs(candidate));
+      const [, parallel = '', timed = ''] = candidate.mirrors;
+      expect(status, candidate.id).toBe(0);
+      expect(calls.map((call) => [...call].sort())).toEqual([
+        [...flags(parallel), `--workers=${WORKERS}`].sort(),
+        flags(timed),
+      ]);
+      expect(calls[0]).toContain(UNTIMED);
+      expect(calls[1]).toEqual(expect.arrayContaining([TIMED, '--workers=1']));
+    }
+  });
+
+  it.each([UNTIMED, TIMED])('runs both and fails the stage when the %s run fails', (failing) => {
+    const [candidate] = macPageStages;
+    const { status, calls } = playwrightCalls(shellArgs(candidate as Stage), failing);
+    expect(calls).toHaveLength(2);
+    expect(status).not.toBe(0);
+  });
+
+  it.each(['gate', 'all'] as const)(
+    'splits every linux page stage the same way inside its container in the %s scope',
+    (scope) => {
+      const linux = pageStages(linuxStages(scope, 1), 'linux-e2e-');
+      expect(linux.length).toBeGreaterThan(0);
+      for (const candidate of linux) {
+        const { args } = candidate.command(CTX);
+        const script = args.indexOf('-c') + 1;
+        const tail = args[script]?.slice(args[script]?.indexOf('{ status=0')) ?? '';
+        const { calls } = playwrightCalls(['-c', tail, ...args.slice(script + 1)]);
+        const [parallel = [], timed = []] = calls;
+        const id = candidate.id;
+        expect(calls, id).toHaveLength(2);
+        expect(parallel, id).toContain(UNTIMED);
+        expect(timed, id).toContain(TIMED);
+        expect(timed.filter((arg) => arg.startsWith('--workers=')).at(-1)).toBe('--workers=1');
+        expect(timed.filter((arg) => arg.startsWith('--output=')).at(-1)).toBe(
+          '--output=/results/timing',
+        );
+        expect(timed.includes('--pass-with-no-tests'), id).toBe(scope !== 'all');
+        expect(parallel, id).not.toContain('--pass-with-no-tests');
+      }
+    },
+  );
 });
 
 describe('stage commands', () => {
@@ -297,12 +399,14 @@ describe('stage commands', () => {
     expect(SERVER.portEnv).toBe('PORT');
   });
 
-  it('runs each functional Playwright project alone, two workers, on the origin it was given', () => {
+  it('runs each functional Playwright project alone, on the origin it was given', () => {
     const functional = STAGES.filter((candidate) => candidate.id.startsWith('e2e-'));
     expect(functional.length).toBe(ci.jobs['e2e-functional']?.matrixProjects.length);
     for (const candidate of functional) {
       const command = candidate.command(CTX);
-      expect(commandText(command)).toBe(`${candidate.mirrors[0]} --workers=${WORKERS}`);
+      if (candidate.id.endsWith(ES_COMPONENTS_SUFFIX)) {
+        expect(commandText(command)).toBe(`${candidate.mirrors[0]} --workers=${WORKERS}`);
+      }
       expect(command.env).toMatchObject({ CI: 'true', E2E_BASE_URL: CTX.origin });
       expect(candidate.server).toBe(true);
     }

@@ -126,12 +126,12 @@ Stages, in order:
 3. Audit, the lockfile publish-trust check, tool pins, dead code, the mutation canary, and the Semgrep self-test, false-positive baseline and findings baseline on the pinned version.
 4. Build, `bundle-check`, `route-js-check`, `gates:critical-bytes`, `gates:flight-payload`, `check:route-table`.
 5. a11y.
-6. Functional e2e, one project at a time, two workers.
+6. Functional e2e, one project at a time: two workers, then the `@timing` specs of that project alone in one worker.
 7. Visual on chromium, then chromium-mobile, with no Argos upload.
 8. local-components-spec on chromium, with this machine's baselines and no CI switch.
 9. Lighthouse desktop, then mobile, with the report written to disk.
 10. With `--linux` only: the Linux e2e stages for webkit-desktop, webkit-mobile, their two `-components` projects and chromium.
-    Docker runs one WebKit worker or two Chromium workers per stage.
+    Docker runs one WebKit worker or two Chromium workers per stage, then the `@timing` specs alone in one worker.
     `--linux=all` adds chromium-mobile and its two `-components` projects, so the stages cover the eight projects of the `e2e-functional` matrix (`LINUX_PROJECTS` and `LINUX_ALL_ONLY_PROJECTS`).
 
 Every stage that serves the build starts a fresh `pnpm start` on a free port, waits until the process answers, runs, and then stops it and every process in its group.
@@ -157,7 +157,7 @@ The Semgrep self-test, false-positive baseline and findings baseline block `ci-g
 When the installed `semgrep` differs, `uvx` (else `pipx`) runs the pinned version through a wrapper in the work directory.
 With neither runner, each is reported not-run with the installed version, the pinned version and the missing runners.
 
-Native functional Playwright stages run with `CI=true` (retries, `failOnFlakyTests` and `forbidOnly` as in CI) and `--workers=2`, against `E2E_BASE_URL` set to the served port.
+Native functional Playwright stages run with `CI=true` (retries, `failOnFlakyTests` and `forbidOnly` as in CI) against `E2E_BASE_URL` set to the served port. A page project runs twice in its stage: every spec but `@timing` with `--workers=2`, then `--grep=@timing --workers=1`. A component project runs once with `--workers=2`.
 Each webkit project runs once instead of as three shards, and chromium once instead of as two.
 The design-system components spec runs inside both visual stages with the job's `E2E_DS_COMPONENTS_VISUAL`, and once more in its own stage without `CI`, which compares this machine's baselines.
 Lighthouse runs from a copy of the two `lighthouserc` files whose urls point at the served port and whose upload target is the work directory, so nothing goes to public storage.
@@ -209,7 +209,7 @@ Every key named in a `.env*.local` file (names only) is blanked, so the app cann
 - **e2e (Playwright):** `playwright.config.ts` defines eight projects, and CI runs every one in the `e2e-functional` matrix. webkit-desktop and webkit-mobile run as three shards each and chromium as two.
   The other five run whole.
   `__tests__/ci/e2e-matrix-coverage.test.ts` fails if a project or a shard is left out.
-  Playwright cuts file-ordered shards by test count, so the Chromium and WebKit page shards set `PWTEST_SHARD_WEIGHTS` to counts chosen from measured run times. It is a Playwright internal variable: the same test fails if the installed runner stops reading it or a weighted shard set drops a test.
+  Playwright cuts file-ordered shards by test count, so the Chromium and WebKit page shards set `PWTEST_SHARD_WEIGHTS` to counts chosen from measured run times. A test that asserts a wall-clock bound carries the `@timing` tag. CI runs those tests in their own step, in one worker, in shard 1 of each page project, after the sharded step, which excludes them. A policy test names the tagged tests and fails when one runs in neither step or in both. It is a Playwright internal variable: the same test fails if the installed runner stops reading it or a weighted shard set drops a test.
   The suite runs against `http://localhost:3000` unless `E2E_BASE_URL` points it at another server.
 
   | Project | Device | Specs it runs |
@@ -225,7 +225,7 @@ Every key named in a `.env*.local` file (names only) is blanked, so the app cann
   A spec that needs a second browser engine or a phone viewport tags its top-level `test` and `test.describe` calls with `{ tag: '@cross-browser' }`.
   Every other spec under `tests/e2e/` runs on `chromium` alone.
   `__tests__/ci/e2e-matrix-coverage.test.ts` fails on a name-based selector or on a spec that carries the tag on only some of its tests.
-  The config sets `fullyParallel: false`, `forbidOnly` in CI, two workers in CI and one locally, and `maxDiffPixelRatio: 0.01` for screenshots.
+  The config sets `fullyParallel: false`, `forbidOnly` in CI, two workers in CI (one in the `@timing` step) and one locally, and `maxDiffPixelRatio: 0.01` for screenshots.
   It adds the Argos reporter when `ARGOS_TOKEN` is set.
   **Browser install.** `e2e-functional` and `e2e-visual-chromium` run in the Playwright image (`container:` in `ci.yml`, `mcr.microsoft.com/playwright:v<Playwright version>-noble`, options `--ipc=host --init`).
   The image ships Chromium, WebKit, Firefox and their system packages, so these two jobs run no `apt-get` and no browser install.

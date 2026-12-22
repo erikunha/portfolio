@@ -115,7 +115,7 @@ A control fails when its 98th percentile interaction takes 200ms or more, or whe
 The fixed gaps between inputs are the cadence under measurement: fast interactions leave no entry to wait on, and waiting for idle would change the input delay.
 An extra test in the spec puts a 300ms busy handler on the menu button and requires the meter to read it over the threshold, so the guard cannot pass blind.
 The arithmetic lives in `tests/inp/interaction-timing.ts` and is unit-tested in `__tests__/e2e-helpers/inp-interaction-timing.test.ts` (the web-vitals rule) and `__tests__/e2e-helpers/inp-interaction-population.test.ts` (native count, upper bound and rejected runs).
-The shell keystroke check in `tests/e2e/journeys/cross-cutting.spec.ts` and the streaming check in `tests/e2e/journeys/shell-stream-responsiveness.spec.ts` stay as finer guards.
+The shell keystroke check in `tests/e2e/journeys/cross-cutting.spec.ts` and the streaming check in `tests/e2e/journeys/shell-stream-responsiveness.spec.ts` stay as finer guards. Their timed tests carry the `@timing` tag and run in one worker with nothing beside them (`docs/07-workflows.md`).
 The lab guard measures a throttled lab CPU on a runner, not the real-user INP that `/api/vitals` collects.
 These automated checks do not establish complete WCAG conformance or real-user INP.
 The route-JS checker separately evaluates every route emitted in the build manifest.

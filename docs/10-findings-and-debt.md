@@ -102,11 +102,12 @@ The design-system component screenshots in `tests/e2e/layout/design-system-compo
 
 ## Stream responsiveness can exceed its bound on a loaded runner
 
-`tests/e2e/journeys/shell-stream-responsiveness.spec.ts` holds key to frame and event timing under 200 ms while an answer streams.
+`tests/e2e/journeys/shell-stream-responsiveness.spec.ts` holds key to frame and event timing under 200 ms while an answer streams, in one worker with nothing beside it (`@timing`).
 WebKit desktop at 1x CPU has read 224 ms and 232 ms of event duration in hosted CI, and fails some repeats in a 2 CPU container.
 In the attempt that read 224 ms, the slowest key reached its frame in 130 ms.
 The longer event was therefore one the key probe does not time, such as a key release, or time spent after the frame callback.
-The cause is unknown, and WebKit may have no long task observer.
+A third reading, exactly 200 ms, was the release of Escape, with 1 ms of processing, in a hosted job that ran about 1.31 times slower than earlier ones.
+The cause is not proven: a slow runner and a busy second worker both fit. WebKit may have no long task observer.
 The summary now names the slowest event, its input delay, its processing time and the time the spec asked for its last frames.
 
 ## The crashed island spec saw a late reload once
