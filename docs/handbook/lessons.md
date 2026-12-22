@@ -74,6 +74,9 @@ The prompt for a manual or agent review that applies these rules to a diff is `d
     staged copy until React swaps the boundary.
 27. A test that sets motion state clicks the MOTION toggle after `waitForHydration`. Writing
     `body.dataset.motion` before hydration is reset by the navigation store.
+    With motion on, wait for the visible hero dialog to show two distinct nonempty strings.
+    The desktop loop can hold a complete phrase for two seconds.
+    A window that asserts no mutations must be longer than that hold.
 28. A test that needs a still page seeds the stored choice with `freezeMotion` from
     `tests/e2e/_helpers/motion.ts` before `goto`. Emulated `reducedMotion` changes nothing.
 29. A loading fallback is measured against what replaces it, in both locales and at 320, 390, 768 and

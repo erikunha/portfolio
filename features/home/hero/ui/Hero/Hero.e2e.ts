@@ -393,10 +393,12 @@ for (const width of [WIDTH.PHONE_COMPACT, WIDTH.DESKTOP]) {
 }
 
 const BOOT_HOST = '.hero-boot-desktop';
-const BOOT_QUIET_WINDOW_MS = 1500;
+const BOOT_QUIET_WINDOW_MS = 2500;
 const BOOT_SETTLE_MS = 400;
 const BOOT_DIALOG_HOLD_MS = 2500;
 const BOOT_DIALOG_START_TIMEOUT_MS = 15_000;
+const BOOT_TEXT_POLL_MS = 100;
+const BOOT_DISTINCT_TEXTS = 2;
 const SCROLL_STEP_PX = 1200;
 const SCROLL_STEPS = 12;
 
@@ -419,19 +421,37 @@ async function countBootMutations(page: Page, windowMs: number): Promise<number>
   );
 }
 
+async function readShownText(output: Locator): Promise<string> {
+  const painted = await output.evaluateAll(([element]) =>
+    Boolean(element?.checkVisibility({ opacityProperty: true, visibilityProperty: true })),
+  );
+  if (!painted) return '';
+  const [text = ''] = await output.allInnerTexts();
+  return text.trim();
+}
+
 test.describe('Hero boot loop follows the motion switch and the viewport', () => {
   test.use({ viewport: { width: WIDTH.DESKTOP, height: 720 } });
 
   test('the MOTION control stops the typing loop and shows the static boot', async ({ page }) => {
     await page.goto('/');
     await waitForHydration(page, BOOT_HOST);
-    await expect(page.locator(`${BOOT_HOST} .hero-boot-matrix-out`)).not.toBeEmpty({
-      timeout: BOOT_DIALOG_START_TIMEOUT_MS,
-    });
-    expect(
-      await countBootMutations(page, BOOT_QUIET_WINDOW_MS),
-      'the boot dialog types while motion is on',
-    ).toBeGreaterThan(0);
+    const dialog = page.locator(`${BOOT_HOST} .hero-boot-matrix-out:visible`);
+    const shownTexts = new Set<string>();
+    await expect
+      .poll(
+        async () => {
+          const text = await readShownText(dialog);
+          if (text) shownTexts.add(text);
+          return shownTexts.size;
+        },
+        {
+          intervals: [BOOT_TEXT_POLL_MS],
+          message: 'the boot dialog shows two different nonempty texts while motion is on',
+          timeout: BOOT_DIALOG_START_TIMEOUT_MS,
+        },
+      )
+      .toBeGreaterThanOrEqual(BOOT_DISTINCT_TEXTS);
 
     await page.locator('.topbar-action-toggle').click();
     await expect(page.locator('.topbar-action-toggle')).toHaveAttribute('aria-pressed', 'false');
