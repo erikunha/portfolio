@@ -8,7 +8,6 @@ import { expect, type Page, test } from '@/tests/e2e/_helpers/test';
 const SHELL_INPUT = '[data-testid="shell-form"] input';
 const SHELL_FORM = '[data-testid="shell-form"]';
 const IDLE_MS = 15_000;
-const WAIT_SECONDS = '2280';
 const UUID_V4 = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/;
 const ANSWER_B = 'answerbmark';
 const REQUEST_ID_B = '0b9d11e4-7c2a-4f6e-8e0d-2a6b9f3c1d55';
@@ -34,39 +33,6 @@ async function ask(page: Page, question: string): Promise<void> {
 }
 
 test.describe('shell failure and wait states', () => {
-  test('a 429 with Retry-After becomes a visible countdown', async ({ page }) => {
-    await page.route('**/api/ask', (route) =>
-      route.fulfill({
-        status: 429,
-        contentType: 'application/json',
-        headers: { 'Retry-After': WAIT_SECONDS, 'X-Request-Id': 'limited-e2e' },
-        body: JSON.stringify({ error: 'rate limit exceeded' }),
-      }),
-    );
-    await openShell(page);
-    await ask(page, 'one question too many');
-    const notice = page.locator('[data-kind="ratelimit"]');
-    await expect(notice).toContainText('! slow down: 38 min until the next question');
-    await expect(notice).toContainText('help, cat stack.md and whoami still work.');
-    await expect(page.locator('[data-kind="error"]')).toHaveCount(0);
-  });
-
-  test('a 503 reads as shell stderr with a local fallback and the request id', async ({ page }) => {
-    await page.route('**/api/ask', (route) =>
-      route.fulfill({
-        status: 503,
-        contentType: 'application/json',
-        headers: { 'X-Request-Id': 'stderr-e2e' },
-        body: JSON.stringify({ error: 'temporarily unavailable' }),
-      }),
-    );
-    await openShell(page);
-    await ask(page, 'are you there?');
-    await expect(page.locator('[data-kind="error"] strong')).toHaveText('ask: 503');
-    await expect(page.locator('[data-kind="hint"]')).toContainText('cat stack.md (works offline)');
-    await expect(page.locator('[data-testid="shell-receipt"]')).toHaveCount(0);
-  });
-
   test('Escape in the shell stops a pending answer', async ({ page }) => {
     await page.route('**/api/ask', () => new Promise(() => undefined));
     await openShell(page);

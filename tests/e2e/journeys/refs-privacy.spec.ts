@@ -53,23 +53,6 @@ const noHorizontalOverflow = (page: Page) =>
   );
 
 test.describe('request refs and privacy', { tag: '@cross-browser' }, () => {
-  test('an answer ends with the conversation receipt and its forget deletes the conversation', async ({
-    page,
-  }) => {
-    const forgotten = await openShell(page, [REF_A]);
-    await run(page, 'what does erik do?');
-    const receipt = page.getByTestId('shell-receipt');
-    await expect(receipt.locator('code')).toHaveText(REF_A);
-    await receipt.getByRole('button', { name: ui.forget, exact: true }).click();
-    await waitForConfirmArmed(page);
-    await receipt.getByRole('button', { name: ui.forgetConfirm, exact: true }).click();
-    await expect(receipt).toHaveCount(0);
-    expect(forgotten).toEqual([REF_A]);
-    await expect(page.getByRole('log', { name: ui.outputLabel })).toContainText(
-      ui.conversationForgotten,
-    );
-  });
-
   test('privacy lists this session ids and forgets the conversation through one of them', async ({
     page,
   }) => {

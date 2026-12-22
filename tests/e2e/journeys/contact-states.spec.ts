@@ -92,13 +92,6 @@ test.describe('contact form with JavaScript off', { tag: '@cross-browser' }, () 
 });
 
 test.describe('contact section with JavaScript on', { tag: '@cross-browser' }, () => {
-  test('shows no JavaScript hint', async ({ page }) => {
-    await page.goto('/');
-
-    await expect(page.locator('#sec-contact')).toBeAttached();
-    await expect(page.getByTestId('contact-nojs')).toHaveCount(0);
-  });
-
   for (const locale of Object.values(SITE_LOCALE)) {
     test(`${locale}: the timezone box says it is loading before the live panel mounts`, async ({
       page,
@@ -334,36 +327,6 @@ test.describe('contact state boards', { tag: '@cross-browser' }, () => {
   for (const locale of Object.values(SITE_LOCALE)) {
     for (const viewport of SHOT_VIEWPORTS) {
       const tag = `${locale}-${viewport.name}`;
-
-      test(`${tag}: L4 the static timezone panel shows the spinner line and dashed rows`, async ({
-        page,
-      }) => {
-        await page.setViewportSize(viewport.size);
-        await page.addInitScript(() => {
-          window.IntersectionObserver = class {
-            observe() {
-              return undefined;
-            }
-            unobserve() {
-              return undefined;
-            }
-            disconnect() {
-              return undefined;
-            }
-            takeRecords() {
-              return [];
-            }
-          } as unknown as typeof IntersectionObserver;
-        });
-        await page.goto(PATHS[locale]);
-        const host = page.locator('.ctz-host');
-        await expect(page.getByTestId('ctz-spin')).toBeAttached();
-        await expect(page.getByTestId('ctz-spin')).toHaveAttribute('aria-hidden', 'true');
-        await expect(page.getByTestId('ctz-loading')).toHaveText(
-          contactCopy[locale].timezone.loading,
-        );
-        await shot(`L4-${tag}`, host);
-      });
 
       test(`${tag}: L6 the busy button keeps its width and the fields lock`, async ({ page }) => {
         const { form: copy } = contactCopy[locale];

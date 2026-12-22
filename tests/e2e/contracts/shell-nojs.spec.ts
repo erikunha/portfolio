@@ -35,11 +35,3 @@ test.describe('the interactive shell with JavaScript off', { tag: '@cross-browse
     expect(await horizontalOverflow(page)).toBeLessThanOrEqual(0);
   });
 });
-
-test.describe('the interactive shell with JavaScript on', { tag: '@cross-browser' }, () => {
-  test('shows no JavaScript note', async ({ page }) => {
-    await page.goto('/');
-    await expect(page.locator('#sec-shell')).toBeAttached();
-    await expect(page.locator(NOTE)).toHaveCount(0);
-  });
-});

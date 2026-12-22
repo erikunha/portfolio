@@ -37,45 +37,6 @@ test.describe('ask / interactive shell', () => {
     await expect(feed).toContainText(MOCK_ASK_ANSWER, { timeout: 10_000 });
   });
 
-  test('2: kill switch on: 503 surfaces "temporarily unavailable" message', async ({ page }) => {
-    await setupAskPage(page, { ask: 'kill-switch', log: 'accept' });
-    await ask(page, 'are you available?');
-
-    const errorLine = page.locator('[role="log"] [data-kind="error"]');
-    await expect(errorLine).toBeVisible({ timeout: 10_000 });
-    await expect(errorLine).toContainText(askErrors[SITE_LOCALE.en].unavailable);
-  });
-
-  test('3: rate-limit hit: 429 surfaces the rate-limit message', async ({ page }) => {
-    await setupAskPage(page, { ask: 'rate-limit', log: 'accept' });
-    await ask(page, 'spammy question');
-
-    const errorLine = page.locator('[role="log"] [data-kind="error"]');
-    await expect(errorLine).toBeVisible({ timeout: 10_000 });
-    await expect(errorLine).toContainText(askErrors[SITE_LOCALE.en].rateLimited);
-  });
-
-  test('4: budget exhausted: 503 surfaces budget message', async ({ page }) => {
-    await setupAskPage(page, { ask: 'budget-exhausted', log: 'accept' });
-    await ask(page, 'what is your stack?');
-
-    const errorLine = page.locator('[role="log"] [data-kind="error"]');
-    await expect(errorLine).toBeVisible({ timeout: 10_000 });
-    await expect(errorLine).toContainText(askErrors[SITE_LOCALE.en].budget);
-  });
-
-  test('4b: daily slice used up: 503 surfaces the day copy, not the month copy', async ({
-    page,
-  }) => {
-    await setupAskPage(page, { ask: 'budget-daily', log: 'accept' });
-    await ask(page, 'what is your stack?');
-
-    const errorLine = page.locator('[role="log"] [data-kind="error"]');
-    await expect(errorLine).toBeVisible({ timeout: 10_000 });
-    await expect(errorLine).toContainText(askErrors[SITE_LOCALE.en].budgetDaily);
-    await expect(errorLine).not.toContainText(askErrors[SITE_LOCALE.en].budget);
-  });
-
   test('5: stream error: STREAM_ERR_SENTINEL mid-stream renders an error line', async ({
     page,
   }) => {

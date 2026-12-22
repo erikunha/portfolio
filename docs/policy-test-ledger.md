@@ -370,24 +370,14 @@ a unit test also states. A browser test with no unit counterpart is not listed.
 
 A removal needs two things. The browser test asserts nothing that depends on layout, focus, paint,
 motion, a network error of the engine or streaming. The unit test fails on the same planted defect.
-Each defect named in a `keep unit` row was planted in the source, and the named unit test file
-failed.
 
-`keep unit` proposes removing the browser test. No removal is applied. A removal needs review.
-14 rows are `keep unit`, 40 are `keep both` and 0 are `keep browser`.
+`keep unit` marks a browser test to remove. A removal needs review.
+0 rows are `keep unit`, 41 are `keep both` and 0 are `keep browser`.
 
 ### Shell
 
 | Browser test | Unit test | Only the browser shows | Verdict | Reason or planted defect |
 | ------------ | --------- | ---------------------- | ------- | ------------------------ |
-| `features/ask/ui/InteractiveShell/InteractiveShell.e2e.ts`: 2: kill switch on | `features/ask/ui/InteractiveShell/InteractiveShell.stream-states.test.tsx`: prints the status command, a local fallback and the request id | Nothing. It reads the server message in the error line. | keep unit | Defect: the shell drops the `error` text of a 503 body and prints its generic line. |
-| `features/ask/ui/InteractiveShell/InteractiveShell.e2e.ts`: 3: rate-limit hit | `features/ask/ui/InteractiveShell/InteractiveShell.controls-stream.test.tsx`: uses the real 429 error without inventing a retry duration | Nothing. It reads the server message in the error line. | keep unit | Defect: the shell drops the `error` text of a 429 body. |
-| `features/ask/ui/InteractiveShell/InteractiveShell.e2e.ts`: 4: budget exhausted | `features/ask/ui/InteractiveShell/InteractiveShell.stream-states.test.tsx`: prints the status command, a local fallback and the request id | Nothing. It reads the server message in the error line. | keep unit | Defect: the shell drops the `error` text of a 503 body. |
-| `features/ask/ui/InteractiveShell/InteractiveShell.e2e.ts`: 4b: daily slice used up | `features/ask/ui/InteractiveShell/InteractiveShell.stream-states.test.tsx`: prints the status command, a local fallback and the request id | Nothing. The client prints whichever message the server sent. | keep unit | Defect: the shell drops the `error` text of a 503 body. |
-| `tests/e2e/journeys/ask-states.spec.ts`: a 429 with Retry-After becomes a visible countdown | `features/ask/ui/InteractiveShell/InteractiveShell.stream-states.test.tsx`: turns Retry-After into a visible countdown | Nothing. It reads three strings. | keep unit | Defect: the countdown prints seconds where minutes are due. |
-| `tests/e2e/journeys/ask-states.spec.ts`: a 503 reads as shell stderr | `features/ask/ui/InteractiveShell/InteractiveShell.stream-states.test.tsx`: prints the status command, a local fallback and the request id | Nothing. It reads two strings and the absence of a receipt. | keep unit | Defect: the fallback hint is missing after a 5xx. |
-| `tests/e2e/journeys/refs-privacy.spec.ts`: an answer ends with the conversation receipt | `features/ask/ui/InteractiveShell/InteractiveShell.receipt.test.tsx`: forget conversation clears the receipt | Nothing that `shell-receipt.spec.ts` does not also show. | keep unit | Defect: the forget request posts another id. |
-| `tests/e2e/contracts/shell-nojs.spec.ts`: shows no JavaScript note | `features/ask/ui/InteractiveShell/InteractiveShellLazy.noscript.test.tsx`: explains that the shell needs JavaScript | Nothing beyond standard noscript parsing. | keep unit | Defect: the note renders outside `noscript`. |
 | `tests/e2e/journeys/shell-ask-failures.spec.ts`: a 500 shows the status line; the three refusals | `features/ask/ui/InteractiveShell/InteractiveShell.stream-states.test.tsx`: prints the status command, a local fallback | The draft returns and a local command still runs after an HTTP refusal. No unit test states both for a 5xx. | keep both | The unit test stops at the error and hint lines. |
 | `tests/e2e/journeys/shell-ask-failures.spec.ts`: a failed connection shows the network error line | `features/ask/ui/InteractiveShell/InteractiveShell.transport-failure.test.tsx`: restores the draft and still runs a local command | Each engine rejects `fetch` with its own error. | keep both | Engine behaviour. |
 | `tests/e2e/journeys/shell-ask-failures.spec.ts`: a stream that fails mid answer | `features/ask/ui/InteractiveShell/InteractiveShell.stream-partitions.test.tsx`: settles on the same answer and error line | A real chunked `fetch` stream. | keep both | Streaming. |
@@ -412,12 +402,7 @@ failed.
 
 | Browser test | Unit test | Only the browser shows | Verdict | Reason or planted defect |
 | ------------ | --------- | ---------------------- | ------- | ------------------------ |
-| `features/contact/ui/ContactForm/ContactForm.e2e.ts`: 1: happy path | `features/contact/ui/ContactForm/ContactForm.delivery.test.tsx`: keeps the delivered success copy and test id | Nothing. `contact-delivery.spec.ts` keeps the real journey. | keep unit | Defect: an accepted send renders no success panel. |
-| `features/contact/ui/ContactForm/ContactForm.e2e.ts`: 2: validation | `features/contact/ui/ContactForm/ContactForm.submitting-and-validation.test.tsx`: focuses a linked summary; with ContactForm.review-fixes-and-store.test.tsx, names and lists the fields | Nothing. | keep unit | Defect: a summary link points at no field. |
-| `features/contact/ui/ContactForm/ContactForm.e2e.ts`: 3: rate-limited | `features/contact/ui/ContactForm/ContactForm.delivery.test.tsx`: shows localized copy for the error code | Nothing. | keep unit | Defect: the error code is ignored and the generic line shows. |
-| `tests/e2e/journeys/contact-timezone.spec.ts`: the live region stays silent until the zone changes | `features/contact/ui/ContactTimezone/ContactTimezone.status.test.tsx`: keeps the live region silent; announces the new zone, minutes only | Nothing. The keyboard pick stays covered by the combobox journey. | keep unit | Defect: the announcement carries seconds. |
-| `tests/e2e/journeys/contact-states.spec.ts`: L4 the static timezone panel (six runs) | `features/contact/ui/ContactTimezone/ContactTimezone.motion.test.tsx`: says it is syncing clocks | Nothing. It reads presence, `aria-hidden` and the label. | keep unit | Defect: the spinner glyphs lose `aria-hidden`. |
-| `tests/e2e/journeys/contact-states.spec.ts`: shows no JavaScript hint | `features/contact/ui/ContactSection/ContactSection.test.tsx`: says the form needs JavaScript, inside a noscript element | Nothing beyond standard noscript parsing. | keep unit | Defect: the hint renders outside `noscript`. |
+| `features/contact/ui/ContactForm/ContactForm.e2e.ts`: 2: validation | `features/contact/ui/ContactForm/ContactForm.submitting-and-validation.test.tsx`: focuses a linked summary; with ContactForm.review-fixes-and-store.test.tsx, names and lists the fields | Nothing from the engine. | keep both | No unit test states which field each summary link targets. |
 | `features/contact/ui/ContactForm/ContactForm.e2e.ts`: 4: server-error | `features/contact/ui/ContactForm/ContactForm.submitting-and-validation.test.tsx`: focuses a server error, preserves values, and permits a retry | Nothing from the engine. | keep both | No unit test states `aria-disabled="false"` after a failure. |
 | `tests/e2e/journeys/contact-recovery.spec.ts`: a 502 delivery_unavailable; a 429 with Retry-After | `features/contact/ui/ContactForm/ContactForm.delivery.test.tsx`: shows localized copy for the error code | Nothing from the engine. | keep both | No unit test states `aria-disabled="false"` after a failure. |
 | `tests/e2e/journeys/contact-recovery.spec.ts`: a server error keeps the text, and the resubmit delivers it | `features/contact/ui/ContactForm/ContactForm.submitting-and-validation.test.tsx`: permits a retry | Focus on the success panel in the engine. | keep both | Focus. |
@@ -458,7 +443,7 @@ A verdict covers a whole file, because `__tests__/ci/e2e-matrix-coverage.test.ts
 test of a tagged file to carry the tag. A dropped test still runs on `chromium`. Component specs
 (`*.e2e.ts`) run on every components project, so the tag does not apply to them.
 
-The counts are tests per project before any drop. 101 files keep the tag (1345 tests).
+The counts are tests per project before any drop. 101 files keep the tag (1335 tests).
 3 files drop it (51 tests).
 
 | File | Describe or test | Tests | Verdict | Reason |
@@ -480,7 +465,7 @@ The counts are tests per project before any drop. 101 files keep the tag (1345 t
 | `tests/e2e/contracts/render-everything-walk.spec.ts` | renderEverything walks content that arrives while it scrolls | 3 | keep | Scroll, IntersectionObserver delivery and paint. |
 | `tests/e2e/contracts/shared-header-reference.spec.ts` | the header reference names what the content declares, not what another page shows | 6 | keep | Reads which header controls are visible per width, which is CSS layout. |
 | `tests/e2e/contracts/shell-hydration.spec.ts` | the server-rendered shell survives hydration | 2 | keep | Engine dependent: layout boxes, motion, media emulation, hydration timing. |
-| `tests/e2e/contracts/shell-nojs.spec.ts` | the interactive shell with JavaScript off; the interactive shell with JavaScript on | 4 | keep | Engine dependent: layout boxes, media emulation, JavaScript off. |
+| `tests/e2e/contracts/shell-nojs.spec.ts` | the interactive shell with JavaScript off | 3 | keep | Engine dependent: layout boxes, media emulation, JavaScript off. |
 | `tests/e2e/contracts/streamed-settle.spec.ts` | settling the streamed boundaries; settling while a subresource never answers; and 1 more | 5 | keep | Engine dependent: layout boxes, dialog or drawer, streaming or request handling, hydration timing. Named in the lessons or the Linux gate list. |
 | `tests/e2e/contracts/vitals-isolation.spec.ts` | every browser context of a test answers the vitals beacon itself | 7 | keep | sendBeacon interception by context routes differs per engine. |
 | `tests/e2e/contracts/word-scope.spec.ts` | the word helpers measure the region they are given; the per-element orphan helper measures the elements it is given | 15 | keep | Line boxes and word breaks are engine layout. |
@@ -489,8 +474,8 @@ The counts are tests per project before any drop. 101 files keep the tag (1345 t
 | `tests/e2e/journeys/contact-error-a11y.spec.ts` | the contact form error state at desktop; the contact form error state at 390; and 1 more | 8 | keep | Engine dependent: focus and keyboard, layout boxes, motion, scroll. |
 | `tests/e2e/journeys/contact-propose.spec.ts` | a time proposed from the timezone panel reaches the contact message | 3 | keep | Engine dependent: focus and keyboard, layout boxes, motion, scroll. |
 | `tests/e2e/journeys/contact-recovery.spec.ts` | contact failure recovery, en; contact failure recovery, pt | 6 | keep | Engine dependent: focus and keyboard, layout boxes, motion, scroll. |
-| `tests/e2e/journeys/contact-states.spec.ts` | contact form with JavaScript off; contact section with JavaScript on; and 4 more | 43 | keep | Engine dependent: focus and keyboard, layout boxes, computed style or paint, motion. |
-| `tests/e2e/journeys/contact-timezone.spec.ts` | contact timezone panel, visitor in Berlin; contact timezone panel, visitor in São Paulo; and 2 more | 17 | keep | Engine dependent: focus and keyboard, layout boxes, computed style or paint, scroll. |
+| `tests/e2e/journeys/contact-states.spec.ts` | contact form with JavaScript off; contact section with JavaScript on; and 4 more | 36 | keep | Engine dependent: focus and keyboard, layout boxes, computed style or paint, motion. |
+| `tests/e2e/journeys/contact-timezone.spec.ts` | contact timezone panel, visitor in Berlin; contact timezone panel, visitor in São Paulo; and 2 more | 16 | keep | Engine dependent: focus and keyboard, layout boxes, computed style or paint, scroll. |
 | `tests/e2e/journeys/cross-cutting.spec.ts` | footer is server-rendered and boot output is decorative under reduced motion; cross-cutting | 10 | keep | Engine dependent: focus and keyboard, computed style or paint, fonts, motion. Named in the lessons or the Linux gate list. |
 | `tests/e2e/journeys/drawer-dialog.spec.ts` | the section drawer is a modal dialog on desktop; the section drawer is a modal dialog on phone | 12 | keep | Engine dependent: focus and keyboard, layout boxes, computed style or paint, motion. Named in the lessons or the Linux gate list. |
 | `tests/e2e/journeys/drawer-exit-interactive.spec.ts` | the page takes input while the drawer slides out after a section is chosen; focus never enters the exiting drawer and stays in the field after it closes | 2 | keep | Engine dependent: focus and keyboard, dialog or drawer, streaming or request handling. Named in the lessons or the Linux gate list. |
@@ -501,7 +486,7 @@ The counts are tests per project before any drop. 101 files keep the tag (1345 t
 | `tests/e2e/journeys/motion-switch.spec.ts` | the MOTION switch is the only motion control | 4 | keep | Engine dependent: computed style or paint, motion, scroll, dialog or drawer. Named in the lessons or the Linux gate list. |
 | `tests/e2e/journeys/offline-chunk-recovery.spec.ts` | keeps the original home page when the contact script fails offline | 1 | keep | Engine dependent: scroll, streaming or request handling. |
 | `tests/e2e/journeys/reading-views.spec.ts` | reading views | 6 | keep | Engine dependent: layout boxes, computed style or paint, scroll, media emulation. |
-| `tests/e2e/journeys/refs-privacy.spec.ts` | request refs and privacy | 6 | keep | Engine dependent: focus and keyboard, layout boxes, scroll, media emulation. |
+| `tests/e2e/journeys/refs-privacy.spec.ts` | request refs and privacy | 5 | keep | Engine dependent: focus and keyboard, layout boxes, scroll, media emulation. |
 | `tests/e2e/journeys/server-error-recovery.spec.ts` | route error boundary, en; route error boundary, pt; and 2 more | 20 | keep | Engine dependent: focus and keyboard, layout boxes, motion, media emulation. |
 | `tests/e2e/journeys/shell-answer-announced-once.settle-paths.spec.ts` | a partial answer that ends early reaches the accessibility tree once | 2 | keep | Engine dependent: motion, streaming or request handling, accessibility tree. |
 | `tests/e2e/journeys/shell-answer-announced-once.spec.ts` | the streamed answer reaches the accessibility tree once (MOTION off); the streamed answer reaches the accessibility tree once (MOTION on); and 1 more | 3 | keep | Engine dependent: motion, streaming or request handling, accessibility tree. |
