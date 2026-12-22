@@ -28,6 +28,14 @@ describe('the comment gate', () => {
     expect(lines('x.tsx', source)).toEqual([]);
   });
 
+  it('passes the bundler directive that keeps a read out of the server trace, and no other use of its name', () => {
+    const source = [
+      'const file = join(/* turbopackIgnore: true */ root, name);',
+      '/* turbopackIgnore is why this works */',
+    ].join('\n');
+    expect(lines('x.ts', source)).toEqual([2]);
+  });
+
   it('does not read a // inside a string, a template, a URL or a regular expression as a comment', () => {
     const source = [
       "const url = 'https://example.com/a';",

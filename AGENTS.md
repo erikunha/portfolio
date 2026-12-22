@@ -62,7 +62,7 @@ Every other command and flag: `docs/07-workflows.md`.
 - Out of scope unless asked: locales beyond pt-BR and EN, light theme, blog or MDX engine, analytics beyond Vercel Web Analytics, Speed Insights and the field vitals at `/api/vitals`, auth, accounts, comments, a CMS.
 - Rejected (`docs/adr/0018-scope-and-rejected-technologies.md`): GraphQL, Cloudflare Workers, multi-region deploy, Sentry by default, CAPTCHA on the contact form, per-section routes, a state management library.
 - No magic values: name every unexplained literal. Tests are exempt.
-- No comments in source. The only ones are machine directives (`biome-ignore`, `behavioral-test-allow`, `@ts-*`, shebangs, triple-slash). A `biome-ignore` reason says why the rule is wrong here.
+- No comments in source. The only ones are machine directives (`biome-ignore`, `behavioral-test-allow`, `turbopackIgnore`, `@ts-*`, shebangs, triple-slash). A `biome-ignore` reason says why the rule is wrong here.
 - No em or en dashes anywhere.
 - Writing comments, docs and decisions: `STANDARDS.md` chapter 10.
 

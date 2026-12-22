@@ -173,7 +173,10 @@ const THEME_SHEET = 'app/css/theme.css';
 const SHEET_EXTENSION = '.css';
 
 function sheetsUnder(root: string): string[] {
-  return readdirSync(join(process.cwd(), root), { recursive: true, encoding: 'utf8' })
+  return readdirSync(join(/* turbopackIgnore: true */ process.cwd(), root), {
+    recursive: true,
+    encoding: 'utf8',
+  })
     .filter((file) => file.endsWith(SHEET_EXTENSION))
     .map((file) => join(root, file));
 }
@@ -184,7 +187,9 @@ export function getThemeTokens(): ThemeToken[] {
   if (!tokenCache) {
     const others = SHEET_ROOTS.flatMap(sheetsUnder).filter((sheet) => sheet !== THEME_SHEET);
     tokenCache = [THEME_SHEET, ...others.sort()].flatMap((sheet) =>
-      parseThemeTokens(readFileSync(join(process.cwd(), sheet), 'utf8')),
+      parseThemeTokens(
+        readFileSync(join(/* turbopackIgnore: true */ process.cwd(), sheet), 'utf8'),
+      ),
     );
   }
   return tokenCache;

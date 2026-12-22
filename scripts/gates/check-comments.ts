@@ -19,7 +19,7 @@ export interface ProseComment {
 }
 
 const DIRECTIVE =
-  /^(?:\/\/\/?|\/\*\*?)\s*(?:biome-ignore|behavioral-test-allow|@ts-[a-z-]+|<reference\b|#!)/;
+  /^(?:\/\/\/?|\/\*\*?)\s*(?:biome-ignore|behavioral-test-allow|turbopackIgnore: true|@ts-[a-z-]+|<reference\b|#!)/;
 const SHEBANG = /^#!/;
 const JSX_FILE = /\.[cm]?[jt]sx$/;
 const COMMENT_OPENER = /\/(?=[/*])/g;
