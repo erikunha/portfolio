@@ -37,8 +37,6 @@ export function isJudgeError(reason: string): boolean {
   return reason.startsWith(JUDGE_ERROR_REASON_PREFIX) || reason === JUDGE_NO_JSON_REASON;
 }
 
-const NO_TOKENS = { inputTokens: 0, outputTokens: 0, cacheReadTokens: 0, cacheWriteTokens: 0 };
-
 const FENCE_TOKEN_BYTES = 8;
 
 function newFenceToken(answer: string): string {
@@ -167,7 +165,10 @@ export async function judge(
       return {
         pass: false,
         reason: `${JUDGE_ERROR_REASON_PREFIX} ${MAX_JUDGE_RETRIES + 1} attempts: ${msg}`,
-        ...NO_TOKENS,
+        inputTokens: 0,
+        outputTokens: 0,
+        cacheReadTokens: 0,
+        cacheWriteTokens: 0,
       };
     }
   }
