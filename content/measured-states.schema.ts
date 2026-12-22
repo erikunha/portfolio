@@ -27,6 +27,7 @@ export const MeasuredStatesSchema = z.object({
     note: text.refine(
       (value) => value.includes(PERF_STRATEGY_TOKEN) && value.includes(STALE_TIME_TOKEN),
     ),
+    short: text.refine((value) => value.includes(PERF_STRATEGY_TOKEN)),
   }),
   perfLoading: z.object({
     label: text,

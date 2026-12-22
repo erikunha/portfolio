@@ -105,23 +105,31 @@ describe('LivePerfSection: one strategy without scores', () => {
     expect(note.length).toBeLessThanOrEqual((await reservedStatusRoom(locale)).length);
   });
 
-  it('keeps the age of the last good run beside the missing strategy', async () => {
-    await redis.set('lh:scores:last-good:desktop', {
-      ...STORED,
-      fetchedAt: new Date(clock - 3 * MS_PER_HOUR).toISOString(),
-    });
-    answerWithout('desktop', 'mobile');
-    expect(await statusOf(SITE_LOCALE.en)).toEqual([
-      "mobile unavailable · its Lighthouse run could not be read; next run at 03:00 UTC. · ~ stale · last good run 3h ago · today's run failed, retrying at 03:00 UTC",
-    ]);
-  });
+  it.each([
+    [
+      SITE_LOCALE.en,
+      "mobile unavailable · ~ stale · last good run 3h ago · today's run failed, retrying at 03:00 UTC",
+    ],
+    [
+      SITE_LOCALE.pt,
+      'celular indisponível · ~ desatualizado · última medição boa há 3h · a de hoje falhou, nova tentativa às 03:00 UTC',
+    ],
+  ])(
+    'names the missing strategy before the age of the last good run (%s)',
+    async (locale, note) => {
+      await redis.set('lh:scores:last-good:desktop', {
+        ...STORED,
+        fetchedAt: new Date(clock - 3 * MS_PER_HOUR).toISOString(),
+      });
+      answerWithout('desktop', 'mobile');
+      expect(await statusOf(locale)).toEqual([note]);
+    },
+  );
 
   it('keeps the unknown timestamp notice beside the missing strategy', async () => {
     await redis.set('lh:scores:desktop', { ...STORED, fetchedAt: 'not-a-date' });
     answerWithout('mobile');
-    expect(await statusOf(SITE_LOCALE.en)).toEqual([
-      'mobile unavailable · its Lighthouse run could not be read; next run at 03:00 UTC. · timestamp unavailable',
-    ]);
+    expect(await statusOf(SITE_LOCALE.en)).toEqual(['mobile unavailable · timestamp unavailable']);
   });
 
   it('says nothing when both strategies have scores', async () => {

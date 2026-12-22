@@ -101,10 +101,13 @@ function staleNote(locale: SiteLocale, fetchedAt: string): string {
 const unavailableNote = (locale: SiteLocale) =>
   measuredStates[locale].perfUnavailable.note.replace(STALE_TIME_TOKEN, refreshTimeUtc());
 
-const partialNote = (locale: SiteLocale, strategy: string) =>
-  measuredStates[locale].perfPartial.note
+function partialNote(locale: SiteLocale, strategy: string, freshness: string | null): string {
+  const { note, short } = measuredStates[locale].perfPartial;
+  const template = freshness ? `${short}${MEASURED_FIELD_SEPARATOR}${freshness}` : note;
+  return template
     .replace(PERF_STRATEGY_TOKEN, strategy)
     .replace(STALE_TIME_TOKEN, refreshTimeUtc());
+}
 
 const staleReserve = (locale: SiteLocale) => {
   const { perfStale } = measuredStates[locale];
@@ -160,9 +163,7 @@ function perfStatusMessage(
   const undated = state.showTimestamp && !state.timestamp.valid ? measured.unknownTimestamp : null;
   const freshness = age ?? undated;
   if (!state.missingStrategy) return freshness;
-  return [partialNote(state.locale, state.missingStrategy), freshness]
-    .filter(Boolean)
-    .join(MEASURED_FIELD_SEPARATOR);
+  return partialNote(state.locale, state.missingStrategy, freshness);
 }
 
 const LOAD_BAR_CELLS = 12;

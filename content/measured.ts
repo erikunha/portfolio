@@ -133,6 +133,7 @@ const measuredStatesFor = (locale: SiteLocale): MeasuredStates => {
       note: pt
         ? '{strategy} indisponível · não foi possível ler a medição do Lighthouse; próxima às {time} UTC.'
         : '{strategy} unavailable · its Lighthouse run could not be read; next run at {time} UTC.',
+      short: pt ? '{strategy} indisponível' : '{strategy} unavailable',
     },
     perfLoading: {
       label: pt ? 'MEDIDO · LIGHTHOUSE' : 'MEASURED · LIGHTHOUSE',

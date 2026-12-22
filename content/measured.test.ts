@@ -53,10 +53,13 @@ describe('measured content', () => {
   it.each([SITE_LOCALE.en, SITE_LOCALE.pt])(
     'refuses a half-missing note that names no strategy or no time (%s)',
     (locale) => {
-      const { note } = measuredStates[locale].perfPartial;
+      const { perfPartial } = measuredStates[locale];
+      const { note } = perfPartial;
       const accepts = (text: string) =>
-        MeasuredStatesSchema.safeParse({ ...measuredStates[locale], perfPartial: { note: text } })
-          .success;
+        MeasuredStatesSchema.safeParse({
+          ...measuredStates[locale],
+          perfPartial: { ...perfPartial, note: text },
+        }).success;
 
       expect(accepts(note)).toBe(true);
       expect(accepts(note.replace('{strategy}', ''))).toBe(false);
