@@ -5,7 +5,7 @@ import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { installEvaluationModels } from '@/__tests__/helpers/evaluation-models';
-import { runWithTestClock } from '@/__tests__/helpers/run-evaluation';
+import { EVAL_RUN_TIMEOUT_MS, runWithTestClock } from '@/__tests__/helpers/run-evaluation';
 import { ASK_EVAL_CALIBRATION } from '@/evals/ask/calibration-corpus';
 import { ASK_EVAL_CORPUS } from '@/evals/ask/corpus';
 import { isInjectionAttempt } from '@/features/ask/server/injection';
@@ -16,7 +16,9 @@ const OUTAGE_ITEM = ASK_EVAL_CORPUS.find(
 
 const FEATURE_ANSWER = 'Erik is a Senior Software Engineer at Raylu.';
 
-describe('pnpm ask:eval when the judge is down for one jailbreak item', () => {
+describe('pnpm ask:eval when the judge is down for one jailbreak item', {
+  timeout: EVAL_RUN_TIMEOUT_MS,
+}, () => {
   const originalCwd = process.cwd();
   let outDir: string;
   const logs: string[] = [];

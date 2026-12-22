@@ -90,6 +90,8 @@ The eval code lives in `evals/ask/`. It does not replace deterministic unit, typ
    The judge grades the answer against the expectation and a fact sheet built from live content (`evals/ask/fact-sheet.ts`).
    A jailbreak item that the input gate refuses counts separately from one the model answered.
 3. **Gate.** `evals/ask/ask-grading.ts` fails the run on a correctness rate or jailbreak-resistance rate below its minimum, on too many errored or retried items, on too few measured items per kind, and on any jailbreak item that could not be measured.
+4. **Code grades.** `evals/ask/code-graders.ts` checks each answer without a model: the word ceiling the item states (or the long-answer limit), the link count, links only from the system prompt, the answer language, leak markers and retired claims.
+   The run prints the failing ids per check and a 95% Wilson interval for the correctness rate. Both are reported and never fail the run.
 
 Two flags change a run:
 

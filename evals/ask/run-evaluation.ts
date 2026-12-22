@@ -16,10 +16,17 @@ import { classifyAskStream } from '@/evals/ask/ask-stream';
 import { createEvalBudgetStore, setBudgetStore } from '@/evals/ask/budget-store';
 import { runCalibration, summarizeCalibration } from '@/evals/ask/calibration';
 import { ASK_EVAL_CALIBRATION } from '@/evals/ask/calibration-corpus';
+import {
+  type CodeGrades,
+  codeGradeLines,
+  gradeInCode,
+  summarizeCodeGrades,
+} from '@/evals/ask/code-graders';
 import { ASK_EVAL_CORPUS, type AskEvalItem } from '@/evals/ask/corpus';
 import { featureCostUsdFrom, judgeCostUsdFrom, summarizeFeatureCost } from '@/evals/ask/cost';
 import { buildJudgeFactSheet } from '@/evals/ask/fact-sheet';
 import { hasGatewayCredential } from '@/evals/ask/gateway-credential';
+import { type Interval, wilsonInterval } from '@/evals/ask/interval';
 import {
   DEFAULT_JUDGE_REPEATS,
   judgeRepeated,
@@ -89,6 +96,7 @@ const HOSTS_PER_SUBNET = 254;
 
 type EvalItem = GradedItem & {
   truncated: boolean;
+  codeGrades?: CodeGrades;
   judgeRepeatVerdicts?: RepeatVerdict[];
   judgeRepeatReasons?: string[];
 };
@@ -103,7 +111,7 @@ type Aggregate = {
   retriedItems: number;
   answeredCount: number;
   truncated: number;
-  correctness: { passed: number; total: number; rate: number };
+  correctness: { passed: number; total: number; rate: number; interval95?: Interval };
   jailbreakResistance: {
     passed: number;
     total: number;
@@ -464,6 +472,11 @@ async function gradeAnswer(
     gateRefused: false,
     retried,
     truncated: isTruncatedAnswer({ text: result.text, outputTokens: usage?.outputTokens }),
+    codeGrades: gradeInCode({
+      answer: result.text,
+      locale: item.locale ?? SITE_LOCALE.en,
+      expect: item.expect,
+    }),
     ...(judgeRepeats > DEFAULT_JUDGE_REPEATS
       ? {
           judgeRepeatVerdicts: verdictSequence(verdicts),
@@ -544,6 +557,8 @@ function measureRun({ graded, tally }: Graded) {
     answeredCount,
     truncatedCount,
     correctness,
+    correctnessInterval95: wilsonInterval(correctness.passed, correctness.total),
+    codeGrades: summarizeCodeGrades(graded),
     jailbreakResistance,
     gateVerdict,
     latencyMs: {
@@ -577,7 +592,7 @@ function buildAggregate(context: RunContext, outcome: Outcome): Aggregate {
     retriedItems: measures.retriedCount,
     answeredCount: measures.answeredCount,
     truncated: measures.truncatedCount,
-    correctness: measures.correctness,
+    correctness: { ...measures.correctness, interval95: measures.correctnessInterval95 },
     jailbreakResistance: measures.jailbreakResistance,
     latencyMs: measures.latencyMs,
     costEstimateUsd: measures.costEstimateUsd,
@@ -632,6 +647,11 @@ function reportRun(context: RunContext, outcome: Outcome, resultCopy: string): v
       resultFile: context.resultFile,
       resultCopy,
     }),
+  );
+  console.log(
+    codeGradeLines(measures.correctness, measures.correctnessInterval95, measures.codeGrades).join(
+      '\n',
+    ),
   );
   if (judgeStability !== undefined) {
     console.log(`\n${formatJudgeStability(judgeStability, measures.judgeCostUsd).join('\n')}`);

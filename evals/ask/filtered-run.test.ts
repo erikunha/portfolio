@@ -5,7 +5,7 @@ import { mkdtempSync, readdirSync, readFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { runWithTestClock } from '@/__tests__/helpers/run-evaluation';
+import { EVAL_RUN_TIMEOUT_MS, runWithTestClock } from '@/__tests__/helpers/run-evaluation';
 import { ASK_EVAL_CALIBRATION } from '@/evals/ask/calibration-corpus';
 import { ASK_EVAL_CORPUS } from '@/evals/ask/corpus';
 import { judgeCostUsdFrom } from '@/evals/ask/cost';
@@ -60,7 +60,7 @@ function installDoubles(opts: { judgeFails?: boolean } = {}): void {
   });
 }
 
-describe('pnpm ask:eval --only', () => {
+describe('pnpm ask:eval --only', { timeout: EVAL_RUN_TIMEOUT_MS }, () => {
   const originalCwd = process.cwd();
   const originalArgv = process.argv;
   let outDir: string;
@@ -260,7 +260,7 @@ describe('pnpm ask:eval --only', () => {
   });
 });
 
-describe('ask-eval command line, --only', () => {
+describe('ask-eval command line, --only', { timeout: EVAL_RUN_TIMEOUT_MS }, () => {
   const ROOT = path.resolve(__dirname, '../..');
   const TSX = path.join(ROOT, 'node_modules', '.bin', 'tsx');
   const CLI_TIMEOUT_MS = 90_000;
