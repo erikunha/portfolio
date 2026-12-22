@@ -103,7 +103,7 @@ test.describe('home with JavaScript off', { tag: '@cross-browser' }, () => {
     });
     expect(inOrder, 'form, channels, facts, panel').toBe(true);
     const overflow = await horizontalOverflow(page);
-    expect(overflow, 'the page does not scroll sideways').toBeLessThanOrEqual(0);
+    expect(overflow, 'the page does not scroll sideways').toEqual([]);
   });
 
   test('the server-rendered menu trigger is the icon alone, named Open menu', async ({ page }) => {

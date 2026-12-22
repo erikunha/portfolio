@@ -1,6 +1,6 @@
 import { aboutContent } from '@/content/about';
 import { SITE_LOCALE } from '@/content/site-locale';
-import { WIDTH } from '@/tests/e2e/_helpers/geometry';
+import { horizontalOverflow, WIDTH } from '@/tests/e2e/_helpers/geometry';
 import { lastLineOrphansIn } from '@/tests/e2e/_helpers/line-words';
 import { expect, test } from '@/tests/e2e/_helpers/test';
 
@@ -70,10 +70,9 @@ test.describe('About', () => {
       await region.scrollIntoViewIfNeeded();
       const fit = await region.evaluate((element) => ({
         region: element.scrollWidth - element.clientWidth,
-        page: document.documentElement.scrollWidth - document.documentElement.clientWidth,
       }));
       expect(fit.region, 'the code region scrolls sideways').toBeLessThanOrEqual(0);
-      expect(fit.page, 'the page scrolls sideways').toBeLessThanOrEqual(0);
+      expect(await horizontalOverflow(page), 'the page scrolls sideways').toEqual([]);
       await expect(region, 'the labelled region stays a keyboard tab stop').toHaveAttribute(
         'tabindex',
         '0',

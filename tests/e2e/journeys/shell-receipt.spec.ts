@@ -1,6 +1,6 @@
 import { fillShellState, shellStates, shellUi } from '@/content/shell-ui';
 import { SITE_LOCALE, type SiteLocale } from '@/content/site-locale';
-import { boxOf, WIDTH } from '@/tests/e2e/_helpers/geometry';
+import { boxOf, horizontalOverflow, WIDTH } from '@/tests/e2e/_helpers/geometry';
 import {
   FORGET_RETRY_AFTER_S,
   type ForgetMock,
@@ -76,15 +76,16 @@ async function answerTwice(page: Page) {
 }
 
 async function fits(page: Page) {
-  return page.evaluate(() => {
+  const overflow = await horizontalOverflow(page);
+  const edges = await page.evaluate(() => {
     const feed = document.querySelector('[role="log"]')?.getBoundingClientRect();
     const box = document.querySelector('[data-testid="shell-receipt"]')?.getBoundingClientRect();
     return {
-      page: document.documentElement.scrollWidth - document.documentElement.clientWidth,
       right: box && feed ? box.right - feed.right : Number.NaN,
       left: box && feed ? feed.left - box.left : Number.NaN,
     };
   });
+  return { page: overflow, ...edges };
 }
 
 for (const { width, height, locale, motionOff } of CASES) {
@@ -115,7 +116,7 @@ for (const { width, height, locale, motionOff } of CASES) {
       expect(askBodies[1]?.conversationId).toBe(askBodies[0]?.conversationId);
 
       const fit = await fits(page);
-      expect(fit.page, 'the page scrolls sideways').toBeLessThanOrEqual(0);
+      expect(fit.page, 'the page scrolls sideways').toEqual([]);
       expect(fit.right).toBeLessThanOrEqual(SUBPIXEL_PX);
       expect(fit.left).toBeLessThanOrEqual(SUBPIXEL_PX);
       for (const name of [ui.copy, ui.forget]) {
@@ -181,7 +182,7 @@ for (const { width, height, locale, motionOff } of CASES) {
       await named(page, ui.forgetConfirm).click();
       await expect(receipt(page).getByRole('alert')).toHaveText(ui.forgetUnavailable);
       await expect(receipt(page).locator(`a[href="${ui.emailHref}"]`)).toBeVisible();
-      expect((await fits(page)).page).toBeLessThanOrEqual(0);
+      expect((await fits(page)).page).toEqual([]);
       await named(page, ui.forgetRetry).click();
       await expect(receipt(page)).toHaveCount(0);
     });
@@ -213,7 +214,7 @@ for (const { width, height, locale, motionOff } of CASES) {
         'aria-disabled',
         'true',
       );
-      expect((await fits(page)).page).toBeLessThanOrEqual(0);
+      expect((await fits(page)).page).toEqual([]);
     });
 
     test('copy feedback keeps the button width, and a denied clipboard selects the id', async ({

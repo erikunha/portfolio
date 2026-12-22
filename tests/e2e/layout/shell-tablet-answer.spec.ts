@@ -20,21 +20,21 @@ test('at 768px the shell goes from thinking to answered without overflow or a he
   const section = page.locator(SHELL_SELECTOR.section);
   const heightOf = () => section.evaluate((node) => node.getBoundingClientRect().height);
   const idle = await heightOf();
-  expect(await horizontalOverflow(page)).toBeLessThanOrEqual(0);
+  expect(await horizontalOverflow(page)).toEqual([]);
 
   await askShell(page, QUESTION);
   await expect.poll(chunked.requests).toBe(1);
   await expect(page.locator(SHELL_SELECTOR.loading)).toBeVisible();
   await settleFrames(page);
   expect(await heightOf(), 'thinking').toBe(idle);
-  expect(await horizontalOverflow(page)).toBeLessThanOrEqual(0);
+  expect(await horizontalOverflow(page)).toEqual([]);
 
   await chunked.push(PARTIAL);
   await expect(page.locator(SHELL_SELECTOR.output).last()).toContainText(PARTIAL);
   await expect(page.locator(SHELL_SELECTOR.loading)).toHaveCount(0);
   await settleFrames(page);
   expect(await heightOf(), 'streaming').toBe(idle);
-  expect(await horizontalOverflow(page)).toBeLessThanOrEqual(0);
+  expect(await horizontalOverflow(page)).toEqual([]);
 
   await chunked.push(REST);
   await chunked.end();
@@ -42,5 +42,5 @@ test('at 768px the shell goes from thinking to answered without overflow or a he
   await expect(page.locator(SHELL_SELECTOR.feed)).toHaveAttribute('aria-busy', 'false');
   await settleFrames(page);
   expect(await heightOf(), 'answered').toBe(idle);
-  expect(await horizontalOverflow(page)).toBeLessThanOrEqual(0);
+  expect(await horizontalOverflow(page)).toEqual([]);
 });

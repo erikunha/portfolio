@@ -3,6 +3,7 @@ import { profile } from '@/content/profile';
 import { SITE_LOCALE } from '@/content/site-locale';
 import {
   CORE_LAPTOP_WIDTHS,
+  horizontalOverflow,
   NARROW_PHONE_WIDTHS,
   PHONE_PAIR_WIDTHS,
   WIDTH,
@@ -60,9 +61,7 @@ for (const viewport of viewports) {
       if (viewport.width < WIDTH.PHONE) {
         await expect(hero.locator('.hero-boot-mobile')).toBeHidden();
       }
-      expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(
-        viewport.width,
-      );
+      expect(await horizontalOverflow(page)).toEqual([]);
     });
 
     test('keeps five bordered About panels and readable retry code', async ({ page }) => {

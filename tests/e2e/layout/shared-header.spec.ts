@@ -182,7 +182,7 @@ test.describe('the error pages carry the shell', { tag: '@cross-browser' }, () =
           height: width < WIDTH.TABLET ? PHONE.height : DESKTOP.height,
         });
         await gotoSettled(page, path);
-        expect(await horizontalOverflow(page)).toBeLessThanOrEqual(0);
+        expect(await horizontalOverflow(page)).toEqual([]);
       });
     }
   }

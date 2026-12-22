@@ -10,10 +10,6 @@ const RETRY_BLOCK = /\.toPass\b/;
 const RETRY_OVERRIDE = /\bretries\s*:/;
 const FRAME_REQUEST = 'requestAnimationFrame';
 const DEADLINE_TIMER = 'setTimeout';
-const RETRY_BLOCK_FILES = [
-  'tests/e2e/contracts/glyph-coverage.spec.ts',
-  'tests/e2e/journeys/section-navigation.spec.ts',
-];
 
 function browserSources(): Map<string, string> {
   return new Map(
@@ -106,12 +102,12 @@ describe('browser tests never repeat until they pass', () => {
   });
 
   it(
-    'use a retry block only in the listed files, a list that only shrinks',
+    'never use a retry block',
     () => {
       expect(
         filesMatching(RETRY_BLOCK, browserSources()),
         'wait for the state the spec needs; a block repeated until it passes hides the first failure',
-      ).toEqual(RETRY_BLOCK_FILES);
+      ).toEqual([]);
     },
     SUBPROCESS_TEST_TIMEOUT_MS,
   );

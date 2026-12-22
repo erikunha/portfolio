@@ -1,7 +1,7 @@
 import { contactCopy } from '@/content/contact-copy';
 import { shellStates, shellUi } from '@/content/shell-ui';
 import { SITE_LOCALE } from '@/content/site-locale';
-import { WIDTH } from '@/tests/e2e/_helpers/geometry';
+import { horizontalOverflow, WIDTH } from '@/tests/e2e/_helpers/geometry';
 import { waitForHydration } from '@/tests/e2e/_helpers/hydration';
 import { installMockBackend, UUID_V4 } from '@/tests/e2e/_helpers/mock-backend';
 import { waitForConfirmArmed } from '@/tests/e2e/_helpers/shell';
@@ -45,12 +45,6 @@ async function run(page: Page, command: string) {
   await page.locator(SHELL_INPUT).first().fill(command);
   await page.keyboard.press('Enter');
 }
-
-const noHorizontalOverflow = (page: Page) =>
-  page.evaluate(
-    (slack) => document.documentElement.scrollWidth <= document.documentElement.clientWidth + slack,
-    SUBPIXEL_PX,
-  );
 
 test.describe('request refs and privacy', { tag: '@cross-browser' }, () => {
   test('privacy lists this session ids and forgets the conversation through one of them', async ({
@@ -112,7 +106,7 @@ test.describe('request refs and privacy', { tag: '@cross-browser' }, () => {
     await expect(page.getByTestId('shell-receipt')).toBeVisible();
     await run(page, 'privacy');
     await expect(page.getByTestId('footer-receipt')).toHaveCount(1);
-    expect(await noHorizontalOverflow(page)).toBe(true);
+    expect(await horizontalOverflow(page, SUBPIXEL_PX)).toEqual([]);
   });
 
   test('a failed contact send shows no ref to the visitor but keeps it in the mailto', async ({
@@ -142,6 +136,6 @@ test.describe('request refs and privacy', { tag: '@cross-browser' }, () => {
     const subject = new URL(href).searchParams.get('subject');
     expect(subject).toBe(`[ref ${contactRef.slice(0, MAILTO_SHORT_REF_LENGTH)}] contact`);
     expect(new URL(href).searchParams.get('body')).toContain(contactRef);
-    expect(await noHorizontalOverflow(page)).toBe(true);
+    expect(await horizontalOverflow(page, SUBPIXEL_PX)).toEqual([]);
   });
 });

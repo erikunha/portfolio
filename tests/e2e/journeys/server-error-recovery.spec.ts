@@ -75,7 +75,7 @@ for (const surface of SURFACES) {
           expect(
             await horizontalOverflow(page),
             'the 500 panel must fit the narrowest phone without a sideways scroll',
-          ).toBeLessThanOrEqual(0);
+          ).toEqual([]);
         });
       }
     });

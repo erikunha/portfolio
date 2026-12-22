@@ -1,4 +1,4 @@
-import { WIDTH } from '@/tests/e2e/_helpers/geometry';
+import { horizontalOverflow, WIDTH } from '@/tests/e2e/_helpers/geometry';
 import { gotoSettled } from '@/tests/e2e/_helpers/streamed';
 import { expect, test } from '@/tests/e2e/_helpers/test';
 
@@ -50,7 +50,6 @@ test.describe('About is one column', () => {
             bodyLeft: bodyBox?.left ?? 0,
             proseWidth: prose?.getBoundingClientRect().width ?? 0,
             maxProseWidth,
-            page: document.documentElement.scrollWidth - document.documentElement.clientWidth,
           };
         }, MAX_PROSE_CH);
 
@@ -75,7 +74,7 @@ test.describe('About is one column', () => {
           layout.proseWidth,
           'whoami prose runs wider than the readable line length',
         ).toBeLessThanOrEqual(layout.maxProseWidth + SUBPIXEL_PX);
-        expect(layout.page, 'the page scrolls sideways').toBeLessThanOrEqual(0);
+        expect(await horizontalOverflow(page), 'the page scrolls sideways').toEqual([]);
       });
     }
   }

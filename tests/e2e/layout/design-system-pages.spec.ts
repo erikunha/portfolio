@@ -1,7 +1,7 @@
 import { DS_NAV_GROUPS, DS_NAV_ID } from '@/app/(en)/design-system/_components/ds-nav';
 import { PREVIEW_SOURCE_ARIA_LABEL_FALLBACK } from '@/app/(en)/design-system/_components/preview.constants';
 import { ALL_ROUTES } from '@/tests/e2e/_helpers/design-system-reads';
-import { VIEWPORTS, WIDTH } from '@/tests/e2e/_helpers/geometry';
+import { horizontalOverflow, VIEWPORTS, WIDTH } from '@/tests/e2e/_helpers/geometry';
 import { expectHydratesCleanly } from '@/tests/e2e/_helpers/hydration-health';
 import { expect, test } from '@/tests/e2e/_helpers/test';
 
@@ -237,11 +237,10 @@ for (const path of WIDE_TABLE_ROUTES) {
     const overflow = await page.evaluate(() => {
       const main = document.querySelector('main') as HTMLElement;
       return {
-        body: document.body.scrollWidth - window.innerWidth,
         main: main.scrollWidth - main.clientWidth,
       };
     });
-    expect(overflow.body).toBeLessThanOrEqual(0);
+    expect(await horizontalOverflow(page)).toEqual([]);
     expect(overflow.main).toBeLessThanOrEqual(0);
   });
 }

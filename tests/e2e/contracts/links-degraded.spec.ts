@@ -33,7 +33,7 @@ for (const locale of LOCALES) {
       await expect(subscribe).toHaveAttribute('target', '_blank');
       expect((await subscribe.boundingBox())?.height).toBeGreaterThanOrEqual(TAP_TARGET_PX);
       await expect(page.getByTestId('links-contact').getByRole('link').first()).toBeVisible();
-      expect(await horizontalOverflow(page)).toBeLessThanOrEqual(0);
+      expect(await horizontalOverflow(page)).toEqual([]);
     });
 
     test('shows no control that does nothing without a script', async ({ page }) => {
@@ -74,7 +74,7 @@ for (const locale of LOCALES) {
       ).toBe('1');
 
       await expect(page.locator(COPY_LINK_BUTTON).first()).toBeVisible();
-      expect(await horizontalOverflow(page)).toBeLessThanOrEqual(0);
+      expect(await horizontalOverflow(page)).toEqual([]);
     });
   });
 }

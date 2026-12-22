@@ -1,4 +1,4 @@
-import { WIDTH } from '@/tests/e2e/_helpers/geometry';
+import { horizontalOverflow, WIDTH } from '@/tests/e2e/_helpers/geometry';
 import { waitForCommit } from '@/tests/e2e/_helpers/hydration';
 import { gotoSettled } from '@/tests/e2e/_helpers/streamed';
 import { expect, type Page, test } from '@/tests/e2e/_helpers/test';
@@ -109,6 +109,10 @@ test.describe('every page content sits on the header safe zone', { tag: '@cross-
         expect(await page.evaluate(() => window.innerWidth), 'the applied layout width').toBe(
           width,
         );
+        expect(
+          await horizontalOverflow(page),
+          `the page scrolls sideways at ${width}px once the root clip is lifted`,
+        ).toEqual([]);
         const header = await headerEdges(page);
         const zone = await contentBoxEdges(page, PAGE_ZONE, false);
         const rendered = await renderedContentEdges(page);

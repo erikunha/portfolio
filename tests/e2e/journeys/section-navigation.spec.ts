@@ -1,17 +1,20 @@
 import { brandByLocale } from '@/content/brand';
 import { HIRE_ACCESSIBLE_NAME } from '@/content/nav';
 import { SITE_LOCALE } from '@/content/site-locale';
-import { WIDTH } from '@/tests/e2e/_helpers/geometry';
+import { settleFrames, WIDTH } from '@/tests/e2e/_helpers/geometry';
 import {
   DOCK_MENU,
   gotoHydrated,
   MENU_TRIGGER,
   openSectionMenu,
 } from '@/tests/e2e/_helpers/hydration';
+import { scrollOffsetsInWindow } from '@/tests/e2e/_helpers/observe-window';
 import { gotoSettled } from '@/tests/e2e/_helpers/streamed';
 import { expect, test } from '@/tests/e2e/_helpers/test';
 
 const SCROLL_PROBE_PX = 400;
+const FRAMES_AFTER_RELEASE = 2;
+const SCROLL_OBSERVATION_WINDOW_MS = 150;
 const TOPBAR_WIDTHS = [WIDTH.TABLET, WIDTH.LAPTOP, WIDTH.DESKTOP, WIDTH.DESKTOP_WIDE];
 const SECTION_SHORTCUT_WIDTH = WIDTH.DESKTOP;
 const ACTION_TIER_WIDTH = WIDTH.LAPTOP;
@@ -377,18 +380,24 @@ test.describe('section navigation: drawer at 390px', () => {
     await expect(page.locator('html')).toHaveCSS('overflow', 'hidden');
     await page.mouse.move(200, 400);
     await page.mouse.wheel(0, SCROLL_PROBE_PX);
-    await page.evaluate(() => window.scrollBy(0, 0));
-    expect(await page.evaluate(() => window.scrollY)).toBe(0);
+    expect(
+      await scrollOffsetsInWindow(page, SCROLL_OBSERVATION_WINDOW_MS),
+      'the page behind the open drawer moved',
+    ).toEqual([0]);
     await page.keyboard.press('Escape');
     await expect(page.getByRole('dialog')).toHaveCount(0);
     await expect(page.locator('html')).not.toHaveCSS('overflow', 'hidden');
-    await expect(async () => {
-      await page.mouse.wheel(0, SCROLL_PROBE_PX);
-      expect(
-        await page.evaluate(() => window.scrollY),
-        'a wheel after the drawer closes must scroll the page; one wheel can land before the released page takes input under load, so the user scrolls again',
-      ).toBeGreaterThan(0);
-    }).toPass();
+    await settleFrames(
+      page,
+      FRAMES_AFTER_RELEASE,
+      'the frames after the closed drawer releases scroll',
+    );
+    await page.mouse.wheel(0, SCROLL_PROBE_PX);
+    await expect
+      .poll(() => page.evaluate(() => window.scrollY), {
+        message: 'one wheel after the drawer closes scrolls the page',
+      })
+      .toBeGreaterThan(0);
   });
 });
 

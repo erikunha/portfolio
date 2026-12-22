@@ -1,6 +1,6 @@
 import { NAVIGATION } from '@/content/navigation';
 import { SITE_LOCALE, type SiteLocale } from '@/content/site-locale';
-import { horizontalOverflow, WIDTH } from '@/tests/e2e/_helpers/geometry';
+import { boxOf, horizontalOverflow, WIDTH } from '@/tests/e2e/_helpers/geometry';
 import { DOCK_MENU, waitForHydration } from '@/tests/e2e/_helpers/hydration';
 import { freezeMotion } from '@/tests/e2e/_helpers/motion';
 import { scrollOffsetsInWindow, waitForSameReading } from '@/tests/e2e/_helpers/observe-window';
@@ -17,6 +17,7 @@ const SCROLL_LOCK = 'html[data-scroll-locked]';
 const SUBPIXEL_PX = 1;
 const SCROLLED_PX = 400;
 const WHEEL_PX = 600;
+const SCRIM_INSET_PX = 10;
 const SCROLL_STILL_GAP_MS = 150;
 const SCROLL_OBSERVATION_WINDOW_MS = 150;
 const WEBKIT = 'webkit';
@@ -76,7 +77,7 @@ for (const locale of Object.values(SITE_LOCALE)) {
         );
         expect(box.clipped, `${box.label} is wider than its control`).toBe(false);
       }
-      expect(await horizontalOverflow(page)).toBeLessThanOrEqual(0);
+      expect(await horizontalOverflow(page)).toEqual([]);
     });
 
     test('every drawer row fits the width and the page does not scroll sideways', async ({
@@ -106,7 +107,7 @@ for (const locale of Object.values(SITE_LOCALE)) {
         );
         expect(row.clipped, `${row.label} is wider than its row`).toBe(false);
       }
-      expect(await horizontalOverflow(page)).toBeLessThanOrEqual(0);
+      expect(await horizontalOverflow(page)).toEqual([]);
     });
 
     test('the open drawer locks the page scroll', async ({ page }) => {
@@ -135,6 +136,16 @@ for (const locale of Object.values(SITE_LOCALE)) {
       expect(
         await scrollOffsetsInWindow(page, SCROLL_OBSERVATION_WINDOW_MS),
         'the page behind the drawer moved',
+      ).toEqual([before]);
+
+      const scrimX = SMALL_PHONE.width - SCRIM_INSET_PX;
+      const drawer = await boxOf(page.locator(DRAWER), 'the open drawer');
+      expect(drawer.x + drawer.width, 'the scrim strip is beside the drawer').toBeLessThan(scrimX);
+      await page.mouse.move(scrimX, SMALL_PHONE.height / 2);
+      await page.mouse.wheel(0, WHEEL_PX);
+      expect(
+        await scrollOffsetsInWindow(page, SCROLL_OBSERVATION_WINDOW_MS),
+        'the page behind the scrim moved',
       ).toEqual([before]);
     });
 

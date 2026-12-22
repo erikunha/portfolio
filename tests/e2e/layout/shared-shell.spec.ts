@@ -143,7 +143,7 @@ test.describe('one shell on every page', () => {
           height: width <= PHONE_MAX_WIDTH ? PHONE.height : DESKTOP.height,
         });
         await gotoSettled(page, path);
-        expect(await horizontalOverflow(page)).toBeLessThanOrEqual(0);
+        expect(await horizontalOverflow(page)).toEqual([]);
       });
     }
   }

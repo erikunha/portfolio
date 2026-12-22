@@ -1,4 +1,5 @@
 import { WIDTH } from '@/tests/e2e/_helpers/geometry';
+import { contentCutBySections } from '@/tests/e2e/_helpers/section-clip';
 import { gotoSettled } from '@/tests/e2e/_helpers/streamed';
 import { expect, type Page, test } from '@/tests/e2e/_helpers/test';
 
@@ -49,6 +50,7 @@ const SWEEP_SLICES = Array.from({ length: SWEEP_TESTS_PER_LOCALE }, (_, slice) =
   SWEEP_WIDTHS.slice(slice * WIDTHS_PER_TEST, (slice + 1) * WIDTHS_PER_TEST),
 );
 
+const CLIP_CHECK_WIDTHS: readonly number[] = [WIDTH.PHONE_NARROW, WIDTH.PHONE, WIDTH.BELOW_TABLET];
 const VIEWPORT_HEIGHT = 800;
 const SUBPIXEL_TOLERANCE_PX = 1;
 const PERCENT = 100;
@@ -86,13 +88,14 @@ async function readModules(page: Page): Promise<Reading[]> {
 test.describe('deferred module estimates', () => {
   for (const locale of LOCALES) {
     for (const slice of SWEEP_SLICES) {
-      test(`${locale.name}: each placeholder stays within its limit of the content it stands for from ${slice[0]}px to ${slice.at(-1)}px`, {
+      test(`${locale.name}: each placeholder stays within its limit of the content it stands for, and no section cuts its content, from ${slice[0]}px to ${slice.at(-1)}px`, {
         tag: '@cross-browser',
       }, async ({ page }) => {
         await page.setViewportSize({ width: WIDTH.DESKTOP, height: VIEWPORT_HEIGHT });
         await gotoSettled(page, locale.path);
 
         const drift: string[] = [];
+        const cuts: string[] = [];
         let readings = 0;
         for (const width of slice) {
           await page.setViewportSize({ width, height: VIEWPORT_HEIGHT });
@@ -111,8 +114,14 @@ test.describe('deferred module estimates', () => {
               );
             }
           }
+          if (CLIP_CHECK_WIDTHS.includes(width)) {
+            const clipped = await contentCutBySections(page);
+            expect(clipped.sections, `sections that clip at ${width}px`).toBeGreaterThan(0);
+            cuts.push(...clipped.cuts.map((cut) => `${width}px ${cut}`));
+          }
         }
 
+        expect.soft(cuts, 'text or controls cut by the clip of their section').toEqual([]);
         expect(readings).toBe(slice.length * Object.keys(OVERSHOOT_LIMIT).length);
         expect(drift, `${drift.length} readings out of bounds`).toEqual([]);
       });

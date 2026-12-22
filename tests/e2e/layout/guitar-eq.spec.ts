@@ -47,7 +47,7 @@ for (const { width, height, visibleBars } of VIEWPORTS) {
         expect(tick.left).toBeGreaterThanOrEqual(stripBox.x - SUBPIXEL_TOLERANCE);
         expect(tick.right).toBeLessThanOrEqual(stripBox.x + stripBox.width + SUBPIXEL_TOLERANCE);
       }
-      expect(await horizontalOverflow(page)).toBeLessThanOrEqual(SUBPIXEL_TOLERANCE);
+      expect(await horizontalOverflow(page, SUBPIXEL_TOLERANCE)).toEqual([]);
     });
 
     test('keeps the gear label whole across lines', async ({ page }) => {

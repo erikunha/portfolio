@@ -204,7 +204,7 @@ for (const path of ['/links', '/links/en']) {
             .filter((el) => getComputedStyle(el).position !== 'fixed')
             .map((el) => `${el.tagName.toLowerCase()}.${el.className}`.slice(0, 80));
         });
-        expect(await horizontalOverflow(page)).toBeLessThanOrEqual(OVERFLOW_TOLERANCE_PX);
+        expect(await horizontalOverflow(page, OVERFLOW_TOLERANCE_PX)).toEqual([]);
         expect(offenders).toEqual([]);
       });
     }

@@ -79,7 +79,7 @@ test.describe('projects section below 768px', () => {
     await page.setViewportSize(PHONE_MIN);
     await gotoSettled(page);
     await page.locator(PERF_TILE).first().scrollIntoViewIfNeeded();
-    expect(await horizontalOverflow(page)).toBeLessThanOrEqual(0);
+    expect(await horizontalOverflow(page)).toEqual([]);
   });
 });
 

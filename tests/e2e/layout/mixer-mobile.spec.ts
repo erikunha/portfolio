@@ -49,9 +49,9 @@ for (const width of CORE_WIDTHS) {
     await page.goto('/');
     await page.locator(SECTION_SELECTOR).scrollIntoViewIfNeeded();
     expect(
-      await horizontalOverflow(page),
+      await horizontalOverflow(page, SUBPIXEL_TOLERANCE_PX),
       'the guitar and mixer module must not push the page into horizontal scroll',
-    ).toBeLessThanOrEqual(SUBPIXEL_TOLERANCE_PX);
+    ).toEqual([]);
   });
 }
 
@@ -437,7 +437,7 @@ test.describe('touch screens', { tag: '@cross-browser' }, () => {
         expect(box.width, `${box.name} width`).toBeGreaterThanOrEqual(TOUCH_TARGET_PX);
         expect(box.height, `${box.name} height`).toBeGreaterThanOrEqual(TOUCH_TARGET_PX);
       }
-      expect(await horizontalOverflow(page)).toBeLessThanOrEqual(SUBPIXEL_TOLERANCE_PX);
+      expect(await horizontalOverflow(page, SUBPIXEL_TOLERANCE_PX)).toEqual([]);
     });
   }
 });

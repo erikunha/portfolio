@@ -89,7 +89,7 @@ test.describe('/links thumbnail theme overlay', () => {
       await page.setViewportSize({ width, height: VIEWPORTS.DESKTOP.height });
       await gotoSettled(page, '/links');
       const overflow = await horizontalOverflow(page);
-      expect(overflow).toBeLessThanOrEqual(0);
+      expect(overflow).toEqual([]);
       await expect(page.locator(FIRST_THUMB).first()).toBeVisible();
     });
   }

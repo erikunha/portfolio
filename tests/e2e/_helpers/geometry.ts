@@ -101,9 +101,90 @@ export const VIEWPORTS = {
   A4_PRINT: { width: WIDTH.A4_PRINT, height: 1123 },
 } as const;
 
-export function horizontalOverflow(page: Page): Promise<number> {
+const OFFENDER_LIMIT = 5;
+
+export function horizontalOverflow(page: Page, tolerancePx = 0): Promise<string[]> {
   return page.evaluate(
-    () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
+    ([tolerance, limit]) => {
+      const html = document.documentElement;
+      const roots: Element[] = [html, document.body];
+      const describe = (element: Element) =>
+        [
+          element.localName,
+          element.id ? `#${element.id}` : '',
+          ...[...element.classList].map((name) => `.${name}`),
+        ].join('');
+      const contains = (style: CSSStyleDeclaration) =>
+        style.transform !== 'none' ||
+        /paint|layout|strict|content/.test(style.contain) ||
+        style.contentVisibility === 'auto';
+      const clips = (style: CSSStyleDeclaration) =>
+        style.overflowX !== 'visible' ||
+        /paint|strict|content/.test(style.contain) ||
+        style.contentVisibility === 'auto';
+      const shownRight = (element: Element, right: number) => {
+        let position = getComputedStyle(element).position;
+        let shown = right;
+        let parent = element.parentElement;
+        while (parent && !roots.includes(parent)) {
+          const style = getComputedStyle(parent);
+          const skipped =
+            !contains(style) &&
+            (position === 'fixed' || (position === 'absolute' && style.position === 'static'));
+          if (!skipped) {
+            if (clips(style)) shown = Math.min(shown, parent.getBoundingClientRect().right);
+            position = style.position;
+          }
+          parent = parent.parentElement;
+        }
+        return position === 'fixed' ? 0 : shown;
+      };
+      const reach = (element: Element) => {
+        if (element.getClientRects().length === 0) return 0;
+        const box = element.getBoundingClientRect();
+        const textRights = [...element.childNodes]
+          .filter((node) => node.nodeType === Node.TEXT_NODE)
+          .flatMap((node) => {
+            const range = document.createRange();
+            range.selectNodeContents(node);
+            return [...range.getClientRects()].map((rect) => rect.right);
+          });
+        const own = clips(getComputedStyle(element))
+          ? box.right
+          : Math.max(box.right, ...textRights);
+        return shownRight(element, own);
+      };
+      const rootStyles = [html, document.body].map((root) => ({
+        root,
+        bare: !root.hasAttribute('style'),
+        value: root.style.getPropertyValue('overflow-x'),
+        priority: root.style.getPropertyPriority('overflow-x'),
+      }));
+      try {
+        for (const { root } of rootStyles) {
+          root.style.setProperty('overflow-x', 'visible', 'important');
+        }
+        const width = html.clientWidth;
+        const excess = html.scrollWidth - width;
+        if (excess <= tolerance) return [];
+        const widest = [...document.body.querySelectorAll('*')]
+          .map((element) => ({ element, right: reach(element) }))
+          .filter(({ right }) => right > width + tolerance)
+          .sort((a, b) => b.right - a.right)
+          .slice(0, limit)
+          .map(({ element, right }) => {
+            const parent = element.parentElement ? describe(element.parentElement) : '';
+            return `${parent} > ${describe(element)} right=${Math.round(right)}`;
+          });
+        return [`the page scrolls ${excess}px past its ${width}px width`, ...widest];
+      } finally {
+        for (const { root, bare, value, priority } of rootStyles) {
+          root.style.setProperty('overflow-x', value, priority);
+          if (bare) root.removeAttribute('style');
+        }
+      }
+    },
+    [tolerancePx, OFFENDER_LIMIT] as const,
   );
 }
 

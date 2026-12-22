@@ -99,7 +99,7 @@ test.describe('/summary layout', () => {
         await page.setViewportSize({ width, height: 900 });
         await page.goto(path);
         await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
-        expect(await horizontalOverflow(page)).toBeLessThanOrEqual(0);
+        expect(await horizontalOverflow(page)).toEqual([]);
       });
     }
   }

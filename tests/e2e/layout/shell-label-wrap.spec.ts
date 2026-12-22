@@ -1,5 +1,5 @@
 import { SITE_LOCALE, type SiteLocale } from '@/content/site-locale';
-import { WIDTH } from '@/tests/e2e/_helpers/geometry';
+import { horizontalOverflow, WIDTH } from '@/tests/e2e/_helpers/geometry';
 import { installMockBackend } from '@/tests/e2e/_helpers/mock-backend';
 import { freezeMotion } from '@/tests/e2e/_helpers/motion';
 import {
@@ -62,10 +62,7 @@ async function expectOneLineLabels(page: Page, state: string) {
       SUBPIXEL_PX,
     );
   }
-  const sideways = await page.evaluate(
-    () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
-  );
-  expect(sideways, `${state}: the page scrolls sideways`).toBeLessThanOrEqual(0);
+  expect(await horizontalOverflow(page), `${state}: the page scrolls sideways`).toEqual([]);
 }
 
 for (const width of WIDTHS) {

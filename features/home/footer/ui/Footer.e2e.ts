@@ -1,5 +1,10 @@
 import { footerSectionIds } from '@/content/footer';
-import { FRAME_DEADLINE_MS, VIEWPORTS, WIDTH } from '@/tests/e2e/_helpers/geometry';
+import {
+  FRAME_DEADLINE_MS,
+  horizontalOverflow,
+  VIEWPORTS,
+  WIDTH,
+} from '@/tests/e2e/_helpers/geometry';
 import { gotoHydrated } from '@/tests/e2e/_helpers/hydration';
 import { withContext } from '@/tests/e2e/_helpers/manual-context';
 import { freezeMotion } from '@/tests/e2e/_helpers/motion';
@@ -309,9 +314,7 @@ test.describe('Footer', () => {
       expect(edges.tree).toBeCloseTo(edges.session, 0);
       expect(edges.content, 'the tree starts at the card title edge').toBeCloseTo(edges.tree, 0);
       if (width < WIDTH.LAPTOP_COMPACT) expect(edges.tree).toBeCloseTo(edges.netstat, 0);
-      expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(
-        width,
-      );
+      expect(await horizontalOverflow(page)).toEqual([]);
     });
   }
 

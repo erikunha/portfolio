@@ -32,6 +32,6 @@ test.describe('the interactive shell with JavaScript off', { tag: '@cross-browse
     await page.setViewportSize(NARROW);
     await page.goto('/');
     await expect(page.locator(NOTE)).toBeVisible();
-    expect(await horizontalOverflow(page)).toBeLessThanOrEqual(0);
+    expect(await horizontalOverflow(page)).toEqual([]);
   });
 });

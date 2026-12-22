@@ -16,8 +16,9 @@ const TEXT_SAMPLE_LENGTH = 40;
 const GENERATED_CONTENT = 'generated content';
 const CONTROL_ROUTE = '/links/en';
 const FOREIGN_GLYPH = '漢';
-const STILL_DOCUMENT =
-  'the document must hold still for one whole scan: a lazy island that replaces its placeholder mid-scan leaves nodes the browser no longer knows';
+const UNMOUNTED_ISLAND =
+  '[aria-busy="true"], .ctz-host:not(:has([data-testid="contact-timezone"]))';
+const ISLAND_MOUNT_TIMEOUT_MS = 20_000;
 
 interface DomNode {
   nodeId: number;
@@ -91,11 +92,11 @@ test.describe('every glyph is drawn by a self-hosted face', { tag: '@cross-brows
   );
 
   async function settledScan(page: Page): Promise<Scan> {
-    let scan: Scan = { selfHostedGlyphs: 0, machineFonts: [] };
-    await expect(async () => {
-      scan = await scanFonts(page);
-    }, STILL_DOCUMENT).toPass();
-    return scan;
+    await expect(
+      page.locator(UNMOUNTED_ISLAND),
+      'every lazy island replaced its placeholder, so no node leaves the document mid-scan',
+    ).toHaveCount(0, { timeout: ISLAND_MOUNT_TIMEOUT_MS });
+    return scanFonts(page);
   }
 
   test('the scan reports a glyph no self-hosted face holds', async ({ page }) => {

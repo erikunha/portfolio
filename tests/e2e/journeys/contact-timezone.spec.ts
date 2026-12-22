@@ -239,7 +239,7 @@ test.describe('contact timezone panel, visitor in Berlin', { tag: '@cross-browse
       expect(
         overflow.pageOverflow,
         `the page does not scroll sideways at ${viewport.name}`,
-      ).toBeLessThanOrEqual(0);
+      ).toEqual([]);
       expect(overflow.panelLeft, 'the panel starts inside the viewport').toBeGreaterThanOrEqual(0);
       expect(overflow.panelRight, 'the panel ends inside the viewport').toBeLessThanOrEqual(0);
 
@@ -250,7 +250,7 @@ test.describe('contact timezone panel, visitor in Berlin', { tag: '@cross-browse
       expect(
         listed.pageOverflow,
         `the open list does not scroll sideways at ${viewport.name}`,
-      ).toBeLessThanOrEqual(0);
+      ).toEqual([]);
     });
   }
 });
@@ -324,7 +324,7 @@ test.describe('contact section in print', { tag: '@cross-browser' }, () => {
 
     expect(box.columns, 'one column at page width').toBe(1);
     expect(box.panelBelowMain, 'the panel follows the form column').toBe(true);
-    expect(await pageOverflowOf(page)).toBeLessThanOrEqual(0);
+    expect(await pageOverflowOf(page)).toEqual([]);
   });
 });
 

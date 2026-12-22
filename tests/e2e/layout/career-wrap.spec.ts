@@ -1,4 +1,4 @@
-import { FULL_SWEEP_WIDTHS } from '@/tests/e2e/_helpers/geometry';
+import { FULL_SWEEP_WIDTHS, horizontalOverflow } from '@/tests/e2e/_helpers/geometry';
 import { gotoSettled } from '@/tests/e2e/_helpers/streamed';
 import { expect, type Page, test } from '@/tests/e2e/_helpers/test';
 
@@ -110,10 +110,7 @@ for (const path of ROUTES) {
         await page.locator('.career-head').first().ariaSnapshot(),
         'the accessibility tree reads the place, a comma and the mode with no stray space',
       ).toContain(FIRST_ROW_ARIA_TEXT[path as keyof typeof FIRST_ROW_ARIA_TEXT]);
-      expect(
-        await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth),
-        'the page never scrolls sideways',
-      ).toBe(true);
+      expect(await horizontalOverflow(page), 'the page never scrolls sideways').toEqual([]);
     });
   }
 }

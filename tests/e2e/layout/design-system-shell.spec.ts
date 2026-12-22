@@ -15,7 +15,7 @@ for (const width of CORE_LAPTOP_WIDTHS) {
     for (const { href } of DS_PAGER) {
       await page.goto(href);
       const overflow = await horizontalOverflow(page);
-      expect(overflow, `${href} scrolls sideways at ${width}`).toBeLessThanOrEqual(0);
+      expect(overflow, `${href} scrolls sideways at ${width}`).toEqual([]);
       const small = await page
         .locator(
           '.desktop-topbar a:visible, .desktop-topbar button:visible, .mobile-title-bar button:visible, nav.pager a:visible',
