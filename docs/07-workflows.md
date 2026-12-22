@@ -111,7 +111,7 @@ The footer counter test opens a desktop viewport inside both WebKit projects. It
 A missing Docker binary, a stopped daemon, a failed image pull or a pull past `DOCKER_PULL_TIMEOUT_MS` (20 minutes) reports the stage not-run (exit 3).
 A red spec fails the stage (exit 1).
 The runner removes the container when the stage ends or the run is interrupted.
-The visual specs never run in the container, because their baselines are macOS and Argos.
+The visual specs never run in the container, because local container pixels are not qualified against the Ubuntu runner that renders the Linux baselines.
 
 Each stage runs with the workflow-level `env:` of `ci.yml` merged with the `env:` of the jobs it mirrors (the job wins), and with `CI=true`.
 A value that contains a `${{ ... }}` expression, every `secrets.` reference included, cannot be reproduced.
@@ -200,6 +200,7 @@ Every key named in a `.env*.local` file (names only) is blanked, so the app cann
   On a pull request the job first waits, up to 20 minutes, for the visual jobs of the `main` run at the merge base (`scripts/ci/wait-argos-reference.ts`), because Argos compares a build against the build of the merge base.
   `tests/e2e/layout/design-system-components.spec.ts` runs in the same job on `chromium` with `E2E_DS_COMPONENTS_VISUAL` set (`playwright.config.ts` ignores it in CI otherwise, so `e2e-functional` does not compare pixels), and keeps one `darwin` and one `linux` baseline per component in `tests/e2e/layout/design-system-components.spec.ts-snapshots/`.
   In CI a missing baseline fails the test instead of being written.
+  Pushes and pull requests require both files for every component capture. Local runs and the unit job of a manual `update_visual_baselines` run accept a capture that has only its `darwin` file, so CI can generate the `linux` one.
   A color, layout or typography change requires regenerated baselines (see the `visual-baseline-regen` skill).
   The `update_visual_baselines` input of the manual `ci.yml` run regenerates the Linux ones of both specs as artifacts (`visual-baselines-<project>` and `ds-components-baselines-chromium`).
 - **AI eval (`pnpm ask:eval`):** calibration, corpus, then gate, for `/api/ask` ([06](./06-ai-development.md#evaluation-tools)).

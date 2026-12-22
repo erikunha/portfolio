@@ -190,6 +190,7 @@ jobs:
         timeout-minutes: 6
         env:
           UNIT_SHARD: ${{ matrix.shard }}/${{ strategy.job-total }}
+          E2E_UPDATE_VISUAL_BASELINES: ${{ inputs.update_visual_baselines }}
         run: pnpm test:coverage
 
       - name: Upload unit test results
