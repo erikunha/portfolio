@@ -1,5 +1,5 @@
 import { WIDTH } from '@/tests/e2e/_helpers/geometry';
-import { waitForHydration } from '@/tests/e2e/_helpers/hydration';
+import { waitForCommit } from '@/tests/e2e/_helpers/hydration';
 import { gotoSettled } from '@/tests/e2e/_helpers/streamed';
 import { expect, type Page, test } from '@/tests/e2e/_helpers/test';
 
@@ -102,12 +102,12 @@ test.describe('every page content sits on the header safe zone', { tag: '@cross-
         height: VIEWPORT_HEIGHT,
       });
       await gotoSettled(page, route);
-      await waitForHydration(page, MAIN);
+      await waitForCommit(page, MAIN);
       const failures: string[] = [];
       for (const width of WIDTHS) {
         await page.setViewportSize({ width, height: VIEWPORT_HEIGHT });
-        await page.evaluate(
-          () => new Promise<void>((resolve) => requestAnimationFrame(() => resolve())),
+        expect(await page.evaluate(() => window.innerWidth), 'the applied layout width').toBe(
+          width,
         );
         const header = await headerEdges(page);
         const zone = await contentBoxEdges(page, PAGE_ZONE, false);

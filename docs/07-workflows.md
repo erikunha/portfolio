@@ -104,6 +104,7 @@ It installs Linux dependencies with `pnpm install --frozen-lockfile --ignore-scr
 Playwright starts after the server responds. A readiness failure prints the server log and fails the stage.
 
 Footer tests with JavaScript wait for streamed sections and fonts before measuring layout. The reboot test also waits for the shell form to accept input.
+Page-edge and reading-layout tests use one page per route for all seven widths. They read layout after each resize without waiting for a painted frame: in Linux WebKit, software rendering of the CRT layers at the mobile pixel ratio takes seconds per frame. They cover CSS layout, not layout that a script applies after the resize.
 Each site map width opens a fresh page in its own test so slow rendering at one width cannot consume the time available for another.
 The footer counter test opens a desktop viewport inside both WebKit projects. It sets the desktop pixel ratio explicitly because a new context can inherit the phone scale even with touch and mobile layout off.
 

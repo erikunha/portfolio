@@ -6,6 +6,7 @@ const FIBER_PLACEMENT_FLAG = 0b10;
 const FIBER_HYDRATING_FLAG = 0b1_0000_0000_0000;
 const FIBER_UNCOMMITTED_FLAGS = FIBER_PLACEMENT_FLAG | FIBER_HYDRATING_FLAG;
 const FIBER_HOST_ROOT_TAG = 3;
+const COMMIT_POLL_MS = 100;
 
 export const MENU_TRIGGER = '.menu-trigger';
 export const DOCK_MENU = '.dock button[aria-controls="section-drawer"]';
@@ -54,11 +55,12 @@ export function isCommittedToReact([target, prefix, uncommittedFlags, hostRootTa
   return top.tag === hostRootTag && nearestMounted === host;
 }
 
-async function waitForCommit(page: Page, target: string | ElementHandle): Promise<void> {
-  await page.waitForFunction(isCommittedToReact as (args: unknown) => boolean, [
-    target,
-    ...COMMITTED_CONSTANTS,
-  ]);
+export async function waitForCommit(page: Page, target: string | ElementHandle): Promise<void> {
+  await page.waitForFunction(
+    isCommittedToReact as (args: unknown) => boolean,
+    [target, ...COMMITTED_CONSTANTS],
+    { polling: COMMIT_POLL_MS },
+  );
 }
 
 export async function waitForHydration(page: Page, selector: string): Promise<void> {

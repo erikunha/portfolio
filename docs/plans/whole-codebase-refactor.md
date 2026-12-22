@@ -68,7 +68,7 @@ Resolve outstanding work in order. Keep each repair independently reversible. Pr
 | Q0 | Implemented, CI maintainer | Run `scripts/__tests__/ci-full-run.test.ts` under coverage. The child can time out before it writes a PID file. | The parent observes one live child without waiting for a file. The stage reports a timeout and the same PID exits. The production deadline stays unchanged. |
 | Q1 | Implemented, browser test maintainer | Run `tests/e2e/contracts/streamed-settle.spec.ts` with the M9 browser checks. Run the [Linux checks](../07-workflows.md) on both WebKit component profiles. Check each site map width independently. The footer counter must observe the hero before scrolling at desktop scale, even from the mobile project. Release the early swaps, then register the last swap. | Navigation waits for the last swap. If it never runs, the test confirms that the early heading is visible and the stream assertion reports one pending boundary. |
 | Q2 | Implemented, runtime maintainer | Run `tests/e2e/journeys/offline-chunk-recovery.spec.ts` and the chunk recovery tests in `lib/errors/`. Fail the contact script offline, then reconnect. | The loaded document survives and the reload timestamp is untouched. The same error object remains ineligible after reconnection. A fresh failure can reload once per ten minutes. Verify storage and reload calls in Vitest and the visible page in all four browser profiles. |
-| M7 | In progress, test maintainer | Repeat the shared header checks in Chromium and WebKit. Verify the Linux matrix with the production build served inside each container. | Meet every M7 criterion before starting M8. |
+| M7 | In progress, test maintainer | Repeat safe-zone measurements in Chromium and Linux WebKit. Recheck both Linux WebKit page projects. | Meet every M7 criterion before starting M8. |
 
 For each repair, reproduce the failure on the integration tip and keep the failing case as a regression test. Run the M9 repetitions for changed browser specs. Revert the individual commit to roll back a repair. After M7, follow the milestone map in numerical order and check dependencies before starting each row. The owner decides on paid runs and publication.
 
@@ -209,6 +209,10 @@ Outcome: the same properties with less runner time and no known flake.
 - [ ] Open `/#sec-contact` at each browser profile’s own viewport. Submit the empty form after hydration and verify that the error summary contains three links and has no outline. Reserve explicit widths for layout checks.
 - [ ] Measure the shell placeholder after streamed content and fonts settle. Confirm that the text is in the viewport and changes during sampling in both locales.
 - [ ] Every touched spec passes 20 repeats on Chromium and Linux WebKit. Confirm the full browser matrix at M17.
+
+### Header and page layout coverage
+
+The shared header spec measures the first visible block before opening the drawer. It checks the ordered destinations against the navigation content on every route in the spec, including both home pages. The safe-zone spec compares the horizontal edges of the header controls, page container, visible content and footer. Reading views also check the position of each block and the aside.
 
 ## M10. CSS and design system
 
