@@ -106,8 +106,8 @@ importers:
         specifier: ^4.0.1
         version: 4.0.1
       resend:
-        specifier: ^6.42.0
-        version: 6.42.0
+        specifier: ^6.45.0
+        version: 6.45.0
       shiki:
         specifier: ~4.6.1
         version: 4.6.1
@@ -4417,8 +4417,8 @@ packages:
   require-main-filename@2.0.0:
     resolution: {integrity: sha512-NKN5kMDylKuldxYLSUfrbo5Tuzh4hd+2E8NPPX02mZtn1VuREQToYe/ZdlJy+J3uCpfaiGF05e7B8W0iXbQHmg==}
 
-  resend@6.42.0:
-    resolution: {integrity: sha512-MYvFgBHSIIyRcPzHGGenvSsGlwmhU24bYwgipz/SKeOBLIiTWeTojxtFWxev83rKE6x5Zj+TDbk/cZLJDmRrzQ==}
+  resend@6.45.0:
+    resolution: {integrity: sha512-OI7clrKrD868/X3AySH/VTN03H01u+5WzXpKsZ0doTsSMxGfvturMqUMS/JQvaUleIten5yupwLdnw2U7HMbGw==}
     engines: {node: '>=20'}
     peerDependencies:
       '@react-email/render': '*'
@@ -9433,7 +9433,7 @@ snapshots:
 
   require-main-filename@2.0.0: {}
 
-  resend@6.42.0:
+  resend@6.45.0:
     dependencies:
       postal-mime: 2.7.6
       standardwebhooks: 1.1.1
