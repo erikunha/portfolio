@@ -96,7 +96,7 @@ function isPlainList(shape: string): boolean {
 
 function classify(candidate: string): 'id' | 'keep' | 'phone' {
   const shape = candidate.replace(ENCODED_SPACE, ' ').replace(DASHES, '-').replace(SPACES, ' ');
-  const digits = digitCount(shape.replace(PLUS_SIGN, ''));
+  const digits = digitCount(shape.split(PLUS_SIGN).join(''));
   if (digits < PHONE_MIN_DIGITS) return 'keep';
   if (PLUS_SIGN.test(shape)) return 'phone';
   if (CPF_SHAPE.test(shape)) return 'id';
