@@ -8,14 +8,24 @@ const SCORE_TABLE_REPORTER = 'clear-text';
 const POLICY_TEST_DIRECTORIES = ['/__tests__/meta', '/__tests__/ci', '/scripts/__tests__'];
 const GLOB_METACHARACTER = /[()[\]{}*?,]/g;
 const COMMA = ',';
+const LINE_RANGE = /^[1-9]\d*-[1-9]\d*$/;
 const COMMA_WITHOUT_BRACE_EXPANSION = '[^\u0000-+--\u{10ffff}]';
 const directory = process.env.STRYKER_CHANGED_RUN_DIR;
 const selected = process.env.STRYKER_CHANGED_FILES;
 const sandbox = process.env.STRYKER_CHANGED_SANDBOX;
+const lines = process.env.STRYKER_CHANGED_LINES;
 
 if (!directory || !selected || !sandbox) {
   throw new Error('Run this configuration with check:mutation-changed.');
 }
+
+const files = JSON.parse(selected);
+
+if (lines && !(LINE_RANGE.test(lines) && files.length === 1)) {
+  throw new Error('STRYKER_CHANGED_LINES takes one first-last line range for exactly one file.');
+}
+
+const range = lines ? `:${lines}` : '';
 
 class ChangedMutationPlanReporter {
   static inject = tokens(commonTokens.fileDescriptions);
@@ -24,7 +34,7 @@ class ChangedMutationPlanReporter {
 
   constructor(fileDescriptions) {
     this.files = Object.entries(fileDescriptions)
-      .filter(([, { mutate }]) => mutate === true)
+      .filter(([, { mutate }]) => mutate !== false)
       .map(([file]) => relative(process.cwd(), file).split(sep).join('/'));
   }
 
@@ -56,10 +66,11 @@ export default {
   ...base,
   plugins: [...base.plugins, import.meta.url],
   reporters: [...base.reporters.filter((name) => name !== SCORE_TABLE_REPORTER), REPORTER],
-  mutate: JSON.parse(selected).map((file) =>
-    file.replace(GLOB_METACHARACTER, (symbol) =>
-      symbol === COMMA ? COMMA_WITHOUT_BRACE_EXPANSION : `[${symbol}]`,
-    ),
+  mutate: files.map(
+    (file) =>
+      file.replace(GLOB_METACHARACTER, (symbol) =>
+        symbol === COMMA ? COMMA_WITHOUT_BRACE_EXPANSION : `[${symbol}]`,
+      ) + range,
   ),
   vitest: { ...base.vitest, related: false },
   incremental: false,

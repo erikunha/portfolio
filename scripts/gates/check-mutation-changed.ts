@@ -42,6 +42,11 @@ export interface SelectOptions {
   maxFiles: number;
 }
 
+export interface LineRange {
+  start: number;
+  end: number;
+}
+
 export interface SurvivingMutant {
   file: string;
   line: number;
@@ -119,7 +124,7 @@ const HTML_REPORTER = new URL(
   import.meta.resolve('@stryker-mutator/core/package.json'),
 );
 const NATIVE_SCHEMA_VERSION = /^[12](?:\.(?:[1-9]\d*|0)){0,2}$/;
-const SOURCE_LINE_BREAK = /\r\n|[\n\r\u2028\u2029]/;
+export const SOURCE_LINE_BREAK = /\r\n|[\n\r\u2028\u2029]/;
 const FIRST_SOURCE_POSITION = 1;
 const MIN_SCORE = 0;
 const REPORT_UTF8 = new TextDecoder('utf-8', { fatal: true, ignoreBOM: true });
@@ -451,10 +456,30 @@ function plannedMutantIds(
   return remaining;
 }
 
+export function requireExecutedMutants(
+  file: string,
+  mutants: readonly Pick<ChangedMutant, 'status'>[],
+): void {
+  if (
+    mutants.some(({ status }) => status === RUNTIME_ERROR) &&
+    mutants.every(({ status }) => status === RUNTIME_ERROR || status === IGNORED)
+  ) {
+    throw new UnverifiedRunError(`Stryker returned only runtime errors for ${file}`);
+  }
+}
+
+export function withinLines(
+  { location: { start, end } }: { location: { start: { line: number }; end: { line: number } } },
+  range: LineRange,
+): boolean {
+  return start.line >= range.start && end.line <= range.end;
+}
+
 function checkResultFile(
   file: string,
   result: z.infer<typeof mutationReportSchema>['files'][string],
   ids: Set<string>,
+  range: LineRange | undefined,
 ): void {
   const { mutants } = result;
   const lines = result.source.split(SOURCE_LINE_BREAK);
@@ -472,15 +497,17 @@ function checkResultFile(
       throw new UnverifiedRunError(`Invalid mutant range for ${file}`);
     }
   }
-  if (
-    mutants.some(({ status }) => status === RUNTIME_ERROR) &&
-    mutants.every(({ status }) => status === RUNTIME_ERROR || status === IGNORED)
-  ) {
-    throw new UnverifiedRunError(`Stryker returned only runtime errors for ${file}`);
+  if (range === undefined) requireExecutedMutants(file, mutants);
+  else if (!mutants.every((mutant) => withinLines(mutant, range))) {
+    throw new UnverifiedRunError(`A mutant lies outside the requested lines of ${file}`);
   }
 }
 
-async function readCompletedReport(directory: string, selected: string[]): Promise<ChangedReport> {
+async function readCompletedReport(
+  directory: string,
+  selected: string[],
+  range: LineRange | undefined,
+): Promise<ChangedReport> {
   requireReportFiles(directory);
   const { data: plan } = readReportJson(directory, PLAN_FILE, mutationPlanSchema);
   const nativeFiles = nativeFileMap(plan.files);
@@ -491,7 +518,7 @@ async function readCompletedReport(directory: string, selected: string[]): Promi
     const file = nativeFiles.get(key);
     const ids = file === undefined ? undefined : remaining.get(file);
     if (file === undefined || !ids) throw new UnverifiedRunError('Unexpected result file');
-    checkResultFile(file, result, ids);
+    checkResultFile(file, result, ids, range);
     files.push([file, result]);
   }
   for (const [file, ids] of remaining) {
@@ -532,12 +559,17 @@ function withholdUnverified(line: string, directory: string): string {
     .replace(UNVERIFIED_SCORE, WITHHELD);
 }
 
-async function runStryker(files: string[], directory: string): Promise<ChangedAssessment> {
+async function runStryker(
+  files: string[],
+  directory: string,
+  range: LineRange | undefined,
+): Promise<ChangedAssessment> {
   const output = openSync(join(directory, OUTPUT_FILE), 'w');
   const sandbox = mkdtempSync(join(process.cwd(), SANDBOX_PREFIX));
   const env: NodeJS.ProcessEnv = {
     ...process.env,
     STRYKER_CHANGED_FILES: JSON.stringify(files),
+    STRYKER_CHANGED_LINES: range ? `${range.start}-${range.end}` : '',
     STRYKER_CHANGED_RUN_DIR: directory,
     STRYKER_CHANGED_SANDBOX: sandbox,
   };
@@ -558,7 +590,7 @@ async function runStryker(files: string[], directory: string): Promise<ChangedAs
   if (signal || (status !== EXIT_OK && status !== EXIT_FAIL)) {
     throw new UnverifiedRunError(`Stryker stopped with ${signal ?? `exit ${status}`}`);
   }
-  const report = await readCompletedReport(directory, files);
+  const report = await readCompletedReport(directory, files, range);
   const floor = strykerConfig.thresholds.break;
   const verdict = assessChanged(report, floor);
   if (!verdict.verified) throw new UnverifiedRunError(verdict.reason);
@@ -656,13 +688,21 @@ export interface Measurement {
 
 export async function measureFiles(
   selection: Selection,
-  { err, writeSummary }: { err: (message: string) => void; writeSummary: (text: string) => void },
+  {
+    err,
+    writeSummary,
+    range,
+  }: {
+    err: (message: string) => void;
+    writeSummary: (text: string) => void;
+    range?: LineRange | undefined;
+  },
 ): Promise<Measurement | null> {
   let directory: string | undefined;
   let verdict: ChangedAssessment;
   try {
     directory = mkdtempSync(join(realpathSync(tmpdir()), 'stryker-changed-'));
-    verdict = await runStryker(selection.files, directory);
+    verdict = await runStryker(selection.files, directory, range);
   } catch (error) {
     let tail: string[] = [];
     if (directory) {

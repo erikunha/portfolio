@@ -16,6 +16,7 @@ interface WorkflowJob {
   name?: string;
   if?: string;
   needs?: string | string[];
+  outputs?: Record<string, string>;
   'timeout-minutes'?: number;
   strategy?: { 'fail-fast'?: boolean; matrix: Record<string, unknown> };
   steps: WorkflowStep[];
@@ -46,11 +47,11 @@ function runsIf(
   );
 }
 
-function selectedJobs(event: string, scope = '', files = '["lib/a.ts"]'): string[] {
+function selectedJobs(event: string, scope = '', parts = '[{}]'): string[] {
   const context: Record<string, string> = {
     'github.event_name': event,
     'inputs.scope': scope,
-    'needs.changed-plan.outputs.files': files,
+    'needs.changed-plan.outputs.parts': parts,
   };
   const selected = new Set<string>();
   for (const [name, job] of Object.entries(jobs)) {
@@ -113,15 +114,25 @@ describe('mutation job selection', () => {
 });
 
 describe('the changed files spread over parallel jobs', () => {
-  it('mutates one file of the plan per job, and lets every job finish', () => {
+  it('mutates one part of the plan per job, and lets every job finish', () => {
     expect(partJob.needs).toBe('changed-plan');
     expect(partJob.strategy?.matrix).toEqual({
-      file: expression('fromJSON(needs.changed-plan.outputs.files)'),
+      part: expression('fromJSON(needs.changed-plan.outputs.parts)'),
     });
     expect(partJob.strategy?.['fail-fast']).toBe(false);
+    expect(partJob.name).toContain(expression('matrix.part.label'));
     expect(running(partJob, 'mutation-changed-part.ts').env).toEqual({
-      CHANGED_FILE: expression('matrix.file'),
+      CHANGED_FILE: expression('matrix.part.file'),
+      CHANGED_LINES: expression('matrix.part.lines'),
       CHANGED_PART: expression('strategy.job-index'),
+    });
+  });
+
+  it('hands the plan outputs from the step that writes them', () => {
+    expect(running(planJob, 'mutation-changed-plan.ts').id).toBe('plan');
+    expect(planJob.outputs).toEqual({
+      selection: expression('steps.plan.outputs.selection'),
+      parts: expression('steps.plan.outputs.parts'),
     });
   });
 

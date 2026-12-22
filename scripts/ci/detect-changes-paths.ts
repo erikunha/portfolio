@@ -264,6 +264,7 @@ export const IGNORED_PATHS: readonly string[] = [
   'scripts/gates/check-mutation-weekly.ts',
   'scripts/gates/mutation-changed-part.ts',
   'scripts/gates/mutation-changed-plan.ts',
+  'scripts/gates/mutation-changed-split.ts',
   'scripts/gates/mutation-changed-verdict.ts',
   'scripts/gates/mutation-shard.ts',
   'scripts/gates/check-no-dashes.ts',

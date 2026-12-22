@@ -166,7 +166,7 @@ jobs:
     timeout-minutes: 10
     outputs:
       selection: ${{ steps.plan.outputs.selection }}
-      files: ${{ steps.plan.outputs.files }}
+      parts: ${{ steps.plan.outputs.parts }}
 
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -182,25 +182,26 @@ jobs:
         run: pnpm exec tsx scripts/gates/mutation-changed-plan.ts --base "$BASE"
 
   changed-part:
-    name: Stryker mutation of ${{ matrix.file }}
+    name: Stryker mutation of ${{ matrix.part.label }}
     needs: changed-plan
-    if: needs.changed-plan.outputs.files != '[]'
+    if: needs.changed-plan.outputs.parts != '[]'
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     strategy:
       fail-fast: false
       matrix:
-        file: ${{ fromJSON(needs.changed-plan.outputs.files) }}
+        part: ${{ fromJSON(needs.changed-plan.outputs.parts) }}
 
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
       - uses: ./.github/actions/setup
 
-      - name: Mutate one changed source file
+      - name: Mutate one part of a changed source file
         id: mutation
         env:
-          CHANGED_FILE: ${{ matrix.file }}
+          CHANGED_FILE: ${{ matrix.part.file }}
+          CHANGED_LINES: ${{ matrix.part.lines }}
           CHANGED_PART: ${{ strategy.job-index }}
         run: pnpm exec tsx scripts/gates/mutation-changed-part.ts
 
