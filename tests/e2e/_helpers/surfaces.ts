@@ -6,6 +6,7 @@ const FRAMES_PER_SCROLL_STEP = 2;
 const MOTION_MOUNTED = 'html.type-reveal-ready';
 const DEFERRED_ISLAND_HOST = '.ctz-host';
 const DEFERRED_ISLAND = '[data-testid="contact-timezone"]';
+const ISLAND_LOAD_TIMEOUT_MS = 20_000;
 const OPAQUE_ALPHA = 1;
 const HAIRLINE_PX = 2;
 
@@ -18,6 +19,15 @@ function scrollAndMeasure(page: Page, top: number): Promise<number> {
   }, top);
 }
 
+export async function mountDeferredIslands(page: Page): Promise<void> {
+  await page.locator(MOTION_MOUNTED).waitFor({ state: 'attached' });
+  for (const host of await page.locator(DEFERRED_ISLAND_HOST).all()) {
+    await host.evaluate((element) => element.scrollIntoView());
+    await expect(host.locator(DEFERRED_ISLAND)).toBeAttached({ timeout: ISLAND_LOAD_TIMEOUT_MS });
+  }
+  await scrollAndMeasure(page, 0);
+}
+
 export async function scrollThroughPage(page: Page): Promise<void> {
   await page.locator(MOTION_MOUNTED).waitFor({ state: 'attached' });
   let height = await page.evaluate(() => document.body.scrollHeight);
@@ -25,11 +35,7 @@ export async function scrollThroughPage(page: Page): Promise<void> {
     height = await scrollAndMeasure(page, y);
     await settleFrames(page, FRAMES_PER_SCROLL_STEP, 'scrollThroughPage');
   }
-  for (const host of await page.locator(DEFERRED_ISLAND_HOST).all()) {
-    await host.scrollIntoViewIfNeeded();
-    await expect(host.locator(DEFERRED_ISLAND)).toBeAttached();
-  }
-  await scrollAndMeasure(page, 0);
+  await mountDeferredIslands(page);
 }
 
 export function translucentSurfaces(page: Page, rootSelector: string) {

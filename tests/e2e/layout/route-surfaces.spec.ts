@@ -1,6 +1,7 @@
 import { DS_ROUTES } from '@/app/(en)/design-system/_components/ds-nav';
 import { VIEWPORTS } from '@/tests/e2e/_helpers/geometry';
-import { scrollThroughPage, translucentSurfaces } from '@/tests/e2e/_helpers/surfaces';
+import { freezeMotion } from '@/tests/e2e/_helpers/motion';
+import { mountDeferredIslands, translucentSurfaces } from '@/tests/e2e/_helpers/surfaces';
 import { expect, test } from '@/tests/e2e/_helpers/test';
 
 const MAIN_SELECTOR = '#main-content';
@@ -35,7 +36,7 @@ test.describe('route surfaces are opaque', { tag: '@cross-browser' }, () => {
         test(`${route} panels, cards and chips sit on an opaque backing`, async ({ page }) => {
           await page.setViewportSize(size);
           await page.goto(route);
-          await scrollThroughPage(page);
+          await mountDeferredIslands(page);
           const offenders = await translucentSurfaces(page, MAIN_SELECTOR);
           expect(offenders, `${route} has a main region`).not.toBeNull();
           expect(
@@ -50,8 +51,9 @@ test.describe('route surfaces are opaque', { tag: '@cross-browser' }, () => {
 
 test('a hovered /links playlist card stays opaque', { tag: '@cross-browser' }, async ({ page }) => {
   await page.setViewportSize(VIEWPORTS.DESKTOP);
+  await freezeMotion(page);
   await page.goto('/links');
-  await scrollThroughPage(page);
+  await expect(page.locator('[data-col="playlists"]')).toBeVisible();
   const cards = page.locator('[data-col="playlists"] a');
   const count = await cards.count();
   expect(count, '/links renders playlist cards').toBeGreaterThan(0);

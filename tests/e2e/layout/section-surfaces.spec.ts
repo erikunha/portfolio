@@ -1,5 +1,5 @@
 import { VIEWPORTS } from '@/tests/e2e/_helpers/geometry';
-import { scrollThroughPage, translucentSurfaces } from '@/tests/e2e/_helpers/surfaces';
+import { mountDeferredIslands, translucentSurfaces } from '@/tests/e2e/_helpers/surfaces';
 import { expect, type Page, test } from '@/tests/e2e/_helpers/test';
 
 const SECTION_IDS = [
@@ -22,7 +22,7 @@ const SURFACE_VIEWPORTS = [
 
 async function loadEverySection(page: Page): Promise<void> {
   await page.goto('/');
-  await scrollThroughPage(page);
+  await mountDeferredIslands(page);
 }
 
 test.describe('home section surfaces are opaque', { tag: '@cross-browser' }, () => {

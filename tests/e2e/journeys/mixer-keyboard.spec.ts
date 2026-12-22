@@ -79,12 +79,13 @@ test('Shift+Tab from the first control leaves the mixer backwards', {
   await page.locator(CONTROLS).first().focus();
 
   await page.keyboard.press(tabKey(browserName, 'backward'));
-  expect((await activeControl(page))?.label, 'the skip link is the stop before the controls').toBe(
-    (await page.locator(SKIP_LINK).textContent())?.trim(),
-  );
+  await expect(
+    page.locator(SKIP_LINK),
+    'the skip link is the stop before the controls',
+  ).toBeFocused();
   await page.keyboard.press(tabKey(browserName, 'backward'));
 
-  expect((await activeControl(page))?.inMixer).not.toBe(true);
+  await expect.poll(async () => (await activeControl(page))?.inMixer).toBe(false);
 });
 
 test('arrow keys move every slider and the value text follows', { tag: '@cross-browser' }, async ({
