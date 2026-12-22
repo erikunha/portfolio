@@ -419,8 +419,10 @@ The contact form requires JavaScript: it sends with a client `fetch` to `POST /a
 ```
 [client form]
     ↓ POST /api/contact
-[cross-site gate: Sec-Fetch-Site]  → 403 forbidden_origin
+[cross-site gate: Sec-Fetch-Site,
+ or Origin against Host without it] → 403 forbidden_origin
 [rate limit: 3 / IP / 10min]       → 429
+[content type: JSON only]          → 415
 [bounded body read: 16 KiB]        → 413 payload_too_large
 [Zod validation in defineHandler]
 [honeypot check]                   → silent 200 if filled

@@ -138,7 +138,7 @@ Run this milestone serially.
 Outcome: the tree of 0001 exists.
 
 - [ ] The domains move in order: links, ask with `evals/ask`, measured, errors, motion, chrome, home, reading.
-- [ ] The composition root and shared components move.
+- [x] The composition root and shared components move.
 - [x] Every client file ends in `.client.ts(x)`.
 - [ ] Stylesheets sit beside their feature, and the compiled CSS is byte-equal.
 - [ ] Browser specs are grouped into `journeys`, `layout` and `contracts`, and the per-project totals are equal.
@@ -240,7 +240,7 @@ Outcome: repo invariants are held by effects and by generation, outside the fast
 - [ ] The ledger of repo-reading tests is complete.
 - [ ] Every removed test has a replacement shown failing on that test's own failure cases.
 - [ ] No unit file of 20 s or more remains in the fast loop.
-- [ ] A route method policy test holds the exported methods of every API route.
+- [x] A route method policy test holds the exported methods of every API route.
 
 ## M13. Ask and evals
 

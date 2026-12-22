@@ -410,11 +410,10 @@ jobs:
       - name: Cache Next.js build
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
-          path: .next/cache
-          key: nextjs-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml') }}-${{ hashFiles('app/**', 'components/**', 'features/**', 'lib/**', 'design-system/**') }}
+          path: .next/cache/turbopack
+          key: nextjs-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml', 'patches/**', '.nvmrc') }}-${{ hashFiles('app/**', 'components/**', 'content/**', 'design-system/**', 'features/**', 'lib/**', 'public/**', 'instrumentation.ts', 'mdx-components.tsx', 'next.config.ts', 'package.json', 'postcss.config.mjs', 'tsconfig.json', 'vercel.json') }}
           restore-keys: |
-            nextjs-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml') }}-
-            nextjs-${{ runner.os }}-
+            nextjs-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml', 'patches/**', '.nvmrc') }}-
 
       - name: Build
         run: pnpm build
