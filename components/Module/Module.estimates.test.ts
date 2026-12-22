@@ -26,7 +26,7 @@ type Ladder = {
 
 const LADDERS: Record<string, Ladder> = {
   'sec-git-log': {
-    base: 197.5,
+    base: 200,
     steps: [
       [21.25, 193.125],
       [21.875, 187.5],
