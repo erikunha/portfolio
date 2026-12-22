@@ -1,4 +1,5 @@
 import { readFileSync, writeFileSync } from 'node:fs';
+import { isMain } from '../lib/is-main.ts';
 
 const PART = /^([1-9]\d*)\/([1-9]\d*)$/;
 
@@ -26,10 +27,12 @@ function selectPart(path: string, value: string): void {
   process.stdout.write(`${path} part ${value}\n${urls.join('\n')}\n`);
 }
 
-const [path = '', value = ''] = process.argv.slice(2);
-try {
-  selectPart(path, value);
-} catch (error) {
-  process.stderr.write(`${error instanceof Error ? error.message : String(error)}\n`);
-  process.exitCode = 1;
+if (isMain(import.meta.url)) {
+  const [path = '', value = ''] = process.argv.slice(2);
+  try {
+    selectPart(path, value);
+  } catch (error) {
+    process.stderr.write(`${error instanceof Error ? error.message : String(error)}\n`);
+    process.exitCode = 1;
+  }
 }

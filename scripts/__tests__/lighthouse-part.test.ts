@@ -5,6 +5,8 @@ import { join } from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
 import { parse } from 'yaml';
 
+const SUBPROCESS_TEST_TIMEOUT_MS = 60_000;
+
 const ROOT = process.cwd();
 const SCRIPT = join(ROOT, 'scripts', 'ci', 'lighthouse-part.ts');
 const PARTS = ['1/2', '2/2'];
@@ -50,7 +52,9 @@ describe.each(LEGS)('the Lighthouse parts of $id', ({ id, config, lhci }) => {
     expect(parts).toEqual(PARTS);
   });
 
-  it('collects every URL of the config exactly once across the parts ci.yml declares', () => {
+  it('collects every URL of the config exactly once across the parts ci.yml declares', {
+    timeout: SUBPROCESS_TEST_TIMEOUT_MS,
+  }, () => {
     const command = `node scripts/ci/lighthouse-part.ts ${config} \${{ matrix.shard }}`;
     const runs = job?.steps.map((step) => step.run) ?? [];
     expect(runs).toContain(command);
@@ -74,7 +78,9 @@ describe.each(LEGS)('the Lighthouse parts of $id', ({ id, config, lhci }) => {
   });
 });
 
-describe('lighthouse-part refuses a selection that would drop URLs silently', () => {
+describe('lighthouse-part refuses a selection that would drop URLs silently', {
+  timeout: SUBPROCESS_TEST_TIMEOUT_MS,
+}, () => {
   it.each(['0/2', '3/2', '1', '1/0', 'a/b', '1/2/3'])('rejects the part %s', (part) => {
     const path = copyOf('lighthouserc.json');
     const before = readFileSync(path, 'utf8');
