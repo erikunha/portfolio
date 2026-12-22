@@ -281,6 +281,17 @@ export const GATES: readonly Gate[] = [
     fixtureGap: NETWORK_GAP,
   },
   {
+    id: 'lockfile-trust',
+    command: 'pnpm check:lockfile-trust',
+    runner: 'ci-full',
+    tier: 'fast',
+    blocking: true,
+    adr: MANIFEST_ADR,
+    remediation:
+      'Pin a version that kept its publish trust evidence; on a not-checked result, restore registry access and rerun.',
+    fixture: 'scripts/__tests__/check-lockfile-trust.test.ts',
+  },
+  {
     id: 'tool-pins',
     command: 'pnpm check:tool-pins',
     runner: 'ci-full',

@@ -172,6 +172,12 @@ jobs:
         if: matrix.shard == 1 && (github.event_name != 'pull_request' || steps.lockfile-diff.outputs.changed == 'true')
         run: pnpm audit --audit-level=moderate
 
+      - name: Lockfile publish-trust check
+        if: matrix.shard == 1 && (github.event_name != 'pull_request' || steps.lockfile-diff.outputs.changed == 'true')
+        env:
+          BASE: ${{ github.event.pull_request.base.sha || github.event.before || 'origin/main' }}
+        run: pnpm check:lockfile-trust --base "$BASE"
+
       - name: Check if the mutation runner surface changed
         id: mutation-surface-diff
         if: github.event_name == 'pull_request' && matrix.shard == 1

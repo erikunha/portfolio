@@ -6,7 +6,7 @@ Every outcome that is not keep is a proposal.
 
 ## How the files are found
 
-Run from the repository root. It prints 204, which is the number of rows below.
+Run from the repository root. It prints 205, which is the number of rows below.
 
 ```sh
 git grep -lE "readFile|readdir|globSync|ls-files|existsSync|listTrackedFiles|trackedFiles|process\.cwd\(\)|import\.meta\.(dirname|url)|__dirname|helpers/(components-css|css-rules|stylesheets|production-sources|e2e-spec-sources|modules|tailwind)|scripts/lib/(css-files|e2e-specs|git)|gates/manifest|lighthouserc|from .(\.\./)+[^ ]*\.(json|ya?ml)" -- '__tests__/meta/*.test.*' '__tests__/ci/*.test.*' 'scripts/__tests__/*.test.*' ':(glob)__tests__/*.test.*' \
@@ -29,6 +29,7 @@ scripts/__tests__/check-dep-pinning.test.ts
 scripts/__tests__/check-dependency-vetting.test.ts
 scripts/__tests__/check-detect-changes-paths.test.ts
 scripts/__tests__/check-doc-scripts.test.ts
+scripts/__tests__/check-lockfile-trust.test.ts
 scripts/__tests__/check-mutation-changed-integrity.test.ts
 scripts/__tests__/check-mutation-changed-outcomes-files.test.ts
 scripts/__tests__/check-mutation-changed-outcomes.test.ts
@@ -115,6 +116,7 @@ A case in a file that the gate manifest names as a fixture can go only if the re
 | `__tests__/ci/lhci-status-context.test.ts` | the performance legs map to the commands and suffixes this test drives: each runs each under the suffix each | keep | this test, run by `test:coverage` | not needed |
 | `__tests__/ci/lighthouse-collection.test.ts` | the each Lighthouse collection: collects every URL the same number of times, with no URL listed twice | keep | this test, run by `test:coverage` | not needed |
 | `__tests__/ci/lockfile-resolution-probe-workflow.test.ts` | lockfile-resolution-probe workflow: runs weekly and on demand only | keep | this test, run by `test:coverage` | not needed |
+| `__tests__/ci/lockfile-trust-step.test.ts` | The lockfile publish-trust step of the unit job: full history, the base it compares with and when it runs | keep | this test, run by `test:coverage` | not needed |
 | `__tests__/ci/measured-refresh-workflow.test.ts` | measured-refresh.yml: trigger and token: runs only on dispatch, with a psi, ask, all choice that defaults to psi | keep | this test, run by `test:coverage` | not needed |
 | `__tests__/ci/mutation-dispatch-scope.test.ts` | mutation job selection: runs only the changed-files job on a manual changed dispatch | keep | this test, run by `test:coverage` | not needed |
 | `__tests__/ci/mutation-incremental-config.test.ts` | stryker incremental config: enables incremental mode | keep | this test, run by `test:coverage` | not needed |

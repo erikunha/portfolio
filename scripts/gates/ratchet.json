@@ -49,6 +49,7 @@
     "gitleaks-selftest",
     "gitleaks",
     "audit",
+    "lockfile-trust",
     "tool-pins",
     "mutation-canary",
     "semgrep-selftest",

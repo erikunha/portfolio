@@ -28,7 +28,7 @@ The handbook links to the other two.
 | [engineering-audit.md](./engineering-audit.md) | Which checks are enforced by hooks and CI and which are workflow conventions |
 | [onboarding.md](./onboarding.md)                           | Process onboarding: shipping through the gates                                                                                             |
 | [static-test-triage.md](./static-test-triage.md)           | Every test that reads the file system, sorted by what it checks and where the check belongs long term                                                     |
-| [dependency-hygiene.md](./dependency-hygiene.md)           | The eight dependency surfaces (lockfile, release age, pinning, vetting, audit, review, Dependabot, tool pins) and the question each answers                 |
+| [dependency-hygiene.md](./dependency-hygiene.md)           | The nine dependency surfaces (lockfile, release age, pinning, vetting, audit, publish trust, review, Dependabot, tool pins) and the question each answers    |
 
 ## Enforcement boundaries
 
