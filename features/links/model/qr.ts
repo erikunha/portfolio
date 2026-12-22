@@ -23,9 +23,9 @@ const GF_PRIMITIVE = 0x11d;
 const GF_SIZE = 256;
 const GF_ORDER = 255;
 const FINDER_SIZE = 7;
-const FINDER_LAST = FINDER_SIZE - 1;
-const FINDER_CORE_FIRST = 2;
-const FINDER_CORE_LAST = FINDER_LAST - FINDER_CORE_FIRST;
+const FINDER_CENTER = 3;
+const FINDER_LIGHT_RING = 2;
+const FINDER_SEPARATOR_RING = 4;
 const FINDER_ZONE = FINDER_SIZE + 1;
 const TIMING_LINE = 6;
 const FORMAT_LINE = 8;
@@ -125,32 +125,19 @@ function gfMul(a: number, b: number): number {
 }
 
 function generatorPoly(degree: number): number[] {
-  let poly = [1];
-  for (let i = 0; i < degree; i++) {
-    const term = [1, EXP[i] as number];
-    const next = new Array<number>(poly.length + 1).fill(0);
-    for (let a = 0; a < poly.length; a++) {
-      for (let b = 0; b < term.length; b++) {
-        next[a + b] = (next[a + b] as number) ^ gfMul(poly[a] as number, term[b] as number);
-      }
-    }
-    poly = next;
-  }
-  return poly;
+  return EXP.slice(0, degree).reduce<number[]>(
+    (poly, root) =>
+      poly.concat(0).map((coefficient, k) => coefficient ^ gfMul(poly[k - 1] ?? 0, root)),
+    [1],
+  );
 }
 
 function reedSolomon(data: readonly number[], degree: number): number[] {
   const gen = generatorPoly(degree);
-  const ec = new Array<number>(degree).fill(0);
-  for (const d of data) {
+  return data.reduce((ec, d) => {
     const factor = d ^ (ec[0] as number);
-    ec.shift();
-    ec.push(0);
-    for (let i = 0; i < degree; i++) {
-      ec[i] = (ec[i] as number) ^ gfMul(gen[i + 1] as number, factor);
-    }
-  }
-  return ec;
+    return ec.map((_, i) => (ec[i + 1] ?? 0) ^ gfMul(gen[i + 1] as number, factor));
+  }, new Array<number>(degree).fill(0));
 }
 
 function selectVersion(byteLength: number) {
@@ -186,11 +173,11 @@ function encodeData(bytes: readonly number[], countBits: number, dataCodewords: 
   for (let i = 0; i < bits.length; i += BITS_PER_BYTE) {
     codewords.push(Number.parseInt(bits.slice(i, i + BITS_PER_BYTE).join(''), 2));
   }
-  let padIndex = 0;
-  while (codewords.length < dataCodewords) {
-    codewords.push(PAD_CODEWORDS[padIndex++ % PAD_CODEWORDS.length] as number);
-  }
-  return codewords;
+  const padding = Array.from(
+    { length: dataCodewords - codewords.length },
+    (_, i) => PAD_CODEWORDS[i % PAD_CODEWORDS.length] as number,
+  );
+  return codewords.concat(padding);
 }
 
 function interleaveBlocks(codewords: readonly number[], spec: VersionSpec): number[] {
@@ -244,22 +231,16 @@ function createGrid(size: number) {
     if (row < 0 || row >= size || col < 0 || col >= size) return;
     (cells[row] as (boolean | null)[])[col] = value;
   };
-  const at = (row: number, col: number): boolean | null =>
-    (cells[row] as (boolean | null)[] | undefined)?.[col] ?? null;
+  const at = (row: number, col: number) =>
+    (cells[row] as (boolean | null)[])[col] as boolean | null;
   return { size, cells, set, at };
 }
 
 type Grid = ReturnType<typeof createGrid>;
 
 function isFinderDark(r: number, c: number): boolean {
-  const onSide = r >= 0 && r <= FINDER_LAST && (c === 0 || c === FINDER_LAST);
-  const onCap = c >= 0 && c <= FINDER_LAST && (r === 0 || r === FINDER_LAST);
-  const inCore =
-    r >= FINDER_CORE_FIRST &&
-    r <= FINDER_CORE_LAST &&
-    c >= FINDER_CORE_FIRST &&
-    c <= FINDER_CORE_LAST;
-  return onSide || onCap || inCore;
+  const ring = Math.max(Math.abs(r - FINDER_CENTER), Math.abs(c - FINDER_CENTER));
+  return ring !== FINDER_LIGHT_RING && ring !== FINDER_SEPARATOR_RING;
 }
 
 function drawFinder({ set }: Grid, top: number, left: number) {
@@ -268,12 +249,11 @@ function drawFinder({ set }: Grid, top: number, left: number) {
   }
 }
 
-function drawTiming({ size, set, at }: Grid) {
-  for (let r = FINDER_ZONE; r < size - FINDER_ZONE; r++) {
-    if (at(r, TIMING_LINE) === null) set(r, TIMING_LINE, r % 2 === 0);
-  }
-  for (let c = FINDER_ZONE; c < size - FINDER_ZONE; c++) {
-    if (at(TIMING_LINE, c) === null) set(TIMING_LINE, c, c % 2 === 0);
+function drawTiming({ size, set }: Grid) {
+  for (let i = FINDER_ZONE; i < size - FINDER_ZONE; i++) {
+    const dark = i % 2 === 0;
+    set(i, TIMING_LINE, dark);
+    set(TIMING_LINE, i, dark);
   }
 }
 
@@ -330,9 +310,9 @@ function drawData({ size, set, at }: Grid, data: readonly number[], mask: number
   let bitCursor = 0;
   const place = (row: number, col: number) => {
     if (at(row, col) !== null) return;
-    const byte = data[Math.floor(bitCursor / BITS_PER_BYTE)];
+    const byte = data[Math.floor(bitCursor / BITS_PER_BYTE)] ?? 0;
     const bit = TOP_BIT - (bitCursor % BITS_PER_BYTE);
-    const dark = byte !== undefined && ((byte >>> bit) & 1) === 1;
+    const dark = ((byte >>> bit) & 1) === 1;
     set(row, col, dark !== masked(row, col));
     bitCursor++;
   };
@@ -424,12 +404,10 @@ export function qrMatrix(text: string): QrMatrix {
   return best as QrMatrix;
 }
 
-export function qrSvgPath({ size, modules }: QrMatrix, quietZone = 0): string {
-  const segments: string[] = [];
-  for (let r = 0; r < size; r++) {
-    for (let c = 0; c < size; c++) {
-      if (modules[r]?.[c]) segments.push(`M${c + quietZone} ${r + quietZone}h1v1h-1z`);
-    }
-  }
-  return segments.join('');
+export function qrSvgPath({ modules }: QrMatrix, quietZone = 0): string {
+  return modules
+    .flatMap((cells, r) =>
+      cells.map((dark, c) => (dark ? `M${c + quietZone} ${r + quietZone}h1v1h-1z` : '')),
+    )
+    .join('');
 }
