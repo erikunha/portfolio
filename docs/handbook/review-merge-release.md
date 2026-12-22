@@ -88,7 +88,7 @@ It is not applied to fork or Dependabot PRs, whose token is read-only.
 
 ### Answering findings
 
-Reply in the thread before resolving it. Put every comment in a review thread, because `reviewThreads` cannot see an unanchored timeline comment.
+Reply in the thread before resolving it. Every PR comment is a review thread on a file and line, never a timeline comment, because `reviewThreads` cannot see one. Reply in the existing thread, or create one with `commit_id`, `path` and `line`.
 
 After the findings are answered, every fixed finding and every CI red is a candidate rule. If the mistake can repeat, append a numbered rule with the check that proves it to [`lessons.md`](./lessons.md) in the same PR.
 
@@ -146,7 +146,7 @@ flowchart LR
     slow --> verify
 ```
 
-Fast rollback is a Vercel promote with no code change. Slow rollback is a revert. `--no-verify` is the documented escape hatch for the main-push guard. The revert goes through CI after it lands and has no PR.
+Fast rollback is `vercel ls`, then `vercel promote <url>`, with no code change. Slow rollback is a revert. `--no-verify` is the documented escape hatch for the main-push guard. The revert goes through CI after it lands and has no PR.
 
 `rollback-rehearsal.yml` rehearses the slow path every week: it reverts the latest commit on `main` in the runner only, then runs install, typecheck, tests and build on the reverted tree. It pushes nothing and never touches Vercel. A failure opens or updates the issue "Rollback rehearsal failed".
 

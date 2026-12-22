@@ -19,7 +19,7 @@ The interactive shell's streaming answer renders through React: no out-of-tree D
 
 - `pnpm check:client-naming` (`scripts/gates/check-client-naming.ts`) fails a misnamed `'use client'` file in `app`, `components` and `lib`. It runs in `quality-fast` and `pre-push`.
 - The hero boot loop mutates `textContent` through refs, never per-keystroke state (`features/home/hero/ui/HeroBootAnimation/HeroBootAnimation.test.tsx`).
-- `pnpm check:shell-dom-writes` fails a non-test file under `features/ask/ui/InteractiveShell/` that creates, appends or inserts DOM, or assigns `textContent` or `innerHTML`.
+- `pnpm check:shell-dom-writes` fails a non-test file under `features/ask/ui/InteractiveShell/` that creates, appends or inserts DOM, or assigns `textContent` or `innerHTML`. The placeholder typewriter (`AnimatedPlaceholder.client.tsx`) is exempt.
   `InteractiveShell.stream-once.test.tsx` asserts each streamed frame appears exactly once, and `InteractiveShell.render-count.test.tsx` holds one render per keystroke.
 - `ensureStatic = 'navigation'` on the static routes fails the build when a section reads request data or sets a cache life too short to prerender.
 - Import direction is Biome `noRestrictedImports` overrides in `biome.json` (`pnpm check`); `__tests__/meta/layer-direction.test.ts` fails when an override stops firing.
@@ -71,6 +71,8 @@ Render the component and inspect the DOM, call the handler and inspect the respo
 Reading application source with `readFileSync` to make a structural assertion is banned, except with a `// behavioral-test-allow: <reason>` tag where the file itself is the artifact under test (a config or manifest read, a built CSS asset whose effect jsdom cannot evaluate).
 Every API route, kill switch and interactive client component has a behavioral test.
 No test is deleted without a behavioral replacement.
+A test of a change asserts the new state (the new item, value, layout or behaviour), never that the previous state is gone. Absence is asserted only when absence is the required behaviour (no secret in a response, no JobPosting in the JSON-LD, a gate refusing bad input).
+A claim of the form "held by X" is honest only after you break the property and watch X fail.
 
 **Queries and input.** Find elements by role, label or text first; use a class or data selector only for a property no accessible query exposes.
 Use `user-event` for keyboard and pointer input. For composition, assert the text the user sees after input settles.
@@ -144,6 +146,8 @@ No CSS modules.
 
 The palette has two semantic roles. `accent` (`--color-signal-500`, #00FF41) colors headings, accents and large text only. `text` (`--color-sage-50`, #E6FFE6) colors body text. The signal never colors paragraph text. Borders are 1px, corners sharp (no radius above 2px).
 
+The background is pure black (`#000000`). JetBrains Mono, self-hosted through `next/font/local`, is the font everywhere except `h1`, which is Inter 900 through `--font-display`.
+
 **Where new CSS goes.** Utilities in JSX `className` handle spacing, color, layout, typography and breakpoints.
 A named class in `@layer components` is required when a pattern needs `@keyframes` or `animation:`, a pseudo-element overlay, `mix-blend-mode`, five or more coordinated declarations on one element, or a local custom property.
 If it fits in one to four utilities, it stays in JSX.
@@ -210,7 +214,8 @@ The model budget cap fails closed.
 
 **Rule.** Every file, function and numeric budget named in `ARCHITECTURE.md` is verifiable against the live code; a claim that no longer matches is a defect.
 A doc states what the system does now, never when or in which change it arrived.
-Each decision is one bullet in the month file of its date under `docs/decisions/`; it starts with its date and carries a one-line reversibility note. `DECISIONS.md` is generated from those files and `docs/adr/` by `pnpm decisions:index`, and `pnpm check:decisions-index` fails on a missing entry. A decision that a gate, a stack lock or a rejection depends on is an ADR in `docs/adr/`.
+Docs, diagrams and screenshots that describe a change are updated in the same commit.
+Each decision is one bullet in the month file of its date under `docs/decisions/`; it goes at the top of the file, starts with its date and carries a one-line reversibility note. `DECISIONS.md` is generated from those files and `docs/adr/` by `pnpm decisions:index`, and `pnpm check:decisions-index` fails on a missing entry. A decision that a gate, a stack lock or a rejection depends on is an ADR in `docs/adr/`.
 An entry that cites a PR cites its number, because the repo squash-merges and SHAs do not survive.
 Historical dated entries keep their wording.
 A state that never reached `main` (a feature added and dropped on the same branch) is deleted from the docs and the log before merge, not superseded.

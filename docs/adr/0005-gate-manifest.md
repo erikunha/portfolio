@@ -25,7 +25,7 @@ One manifest, `scripts/gates/manifest.ts`, lists every gate. A row holds:
 - the remediation line,
 - the decision record that explains it.
 
-`scripts/ci/verify.ts`, `scripts/ci/ci-full-stages.ts`, the command table in `AGENTS.md` and the gate table in the docs read the manifest or are checked against it. A committed list of gate ids fails the chain when an id disappears without a decision record.
+`scripts/ci/verify.ts`, `scripts/ci/ci-full-stages.ts` and the gate table in the docs read the manifest or are checked against it. A committed list of gate ids fails the chain when an id disappears without a decision record.
 
 Gate rules.
 

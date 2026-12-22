@@ -2,7 +2,7 @@
 
 Unit test files that read the repository instead of only running product code.
 Scope: `__tests__/meta`, `__tests__/ci`, `scripts/__tests__` and the root of `__tests__`.
-Two rows marked remove (case) are done: the px scans of `lint:css-tokens`. Every other outcome that is not keep is a proposal.
+Every outcome that is not keep is a proposal.
 
 ## How the files are found
 
@@ -63,11 +63,11 @@ scripts/__tests__/verify-static-first.test.ts
 
 | Outcome | Files |
 | --- | --- |
-| keep | 189 |
+| keep | 192 |
 | move to a tool | 6 |
 | rewrite to an effect | 1 |
 | remove | 1 |
-| remove (case) | 7 |
+| remove (case) | 4 |
 | total | 204 |
 
 `remove (case)` means that only the named cases repeat a gate and the rest of the file stays.
@@ -180,6 +180,7 @@ A case in a file that the gate manifest names as a fixture can go only if the re
 | `__tests__/meta/e2e-navigation-guard.test.ts` | Specs import test from the guard module, not from Playwright. | move to a tool | `check` (restricted imports) | after the move, import `test` from `@playwright/test` in a spec; `pnpm check` fails |
 | `__tests__/meta/e2e-origin.test.ts` | Browser specs never name the default origin. | move to a tool | `check` (GritQL rule) | after the move, write the localhost origin in a spec; `pnpm check` fails |
 | `__tests__/meta/e2e-viewport-widths.test.ts` | Browser specs take viewport widths from named constants. | move to a tool | `check` (GritQL rule) | after the move, set a numeric viewport width in a spec; `pnpm check` fails |
+| `__tests__/meta/e2e-waits.test.ts` | browser test waits: fixed waits and frame waits appear in browser specs only in the exact listed files | keep | this test, run by `test:coverage` | not needed |
 | `__tests__/meta/ensure-static-routes.test.ts` | Named routes require a complete static render. | rewrite to an effect | `build` output (not yet asserted) | build the app with a dynamic API read in app/(en)/cv/page.tsx and assert the route table or the build failure; `pnpm build` shows the route as dynamic |
 | `__tests__/meta/env-unset-in-tests.test.ts` | Tests unset an environment variable with delete. | move to a tool | `check` (GritQL rule) | after the move, assign `process.env.X = undefined` in a test; `pnpm check` fails |
 | `__tests__/meta/event-names.test.ts` | window event names have one definition: exports a constant for every event the app dispatches or listens for | keep | this test, run by `test:coverage` | not needed |
@@ -270,8 +271,7 @@ A case in a file that the gate manifest names as a fixture can go only if the re
 | `scripts/__tests__/install-playwright-browsers.test.ts` | configureApt: makes apt wait for a held dpkg lock and retry a stalled download on a Linux CI runner | keep | this test, run by `test:coverage` | not needed |
 | `scripts/__tests__/lighthouse-part.test.ts` | the Lighthouse parts of each: declares each part once | keep | this test, run by `test:coverage` | not needed |
 | `scripts/__tests__/lint-css-tokens-class-collision.test.ts` | No component class collides with a theme utility. | keep | itself | a planted `.text-accent` rule did not fail `pnpm lint:css-tokens` |
-| `scripts/__tests__/lint-css-tokens-css-px.test.ts` | One case: no px length in any shipped stylesheet but 1px or 0px. The fixture cases stay. | remove (case) | `lint:css-tokens` | add `margin: 7px` to a rule in app/css/base.css; `pnpm lint:css-tokens` fails |
-| `scripts/__tests__/lint-css-tokens-px.test.ts` | One case: no arbitrary px size in a TS or TSX file. The fixture and empty allowlist cases stay. | remove (case) | `lint:css-tokens` | add `w-[7px]` to a className in a component; `pnpm lint:css-tokens` fails |
+| `scripts/__tests__/lint-css-tokens-px.test.ts` | the repository against the px size rule: keeps the allowlist empty | keep | this test, run by `test:coverage` | not needed |
 | `scripts/__tests__/main-module-guard.test.ts` | script entry guards: resolve symlinks before comparing argv[1] with import.meta.url | keep | this test, run by `test:coverage` | not needed |
 | `scripts/__tests__/mutation-shard.test.ts` | assignShards: puts every file in exactly one shard | keep | this test, run by `test:coverage` | not needed |
 | `scripts/__tests__/next-polyfill-patch.test.ts` | the pnpm patch that empties the Next.js polyfill bundles: is registered for the installed Next.js version | keep | this test, run by `test:coverage` | not needed |

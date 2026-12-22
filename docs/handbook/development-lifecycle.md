@@ -60,6 +60,8 @@ A new or upgraded direct dependency also needs its entry in `dependency-vetting.
 
 ## Open the PR
 
+Open no PR until tests, performance gates and baselines have run on a locked design.
+
 Run `pnpm ci:full`.
 It runs every CI check one stage at a time: the verify chain, commitlint, gitleaks, audit, the build with the bundle and route-JS gates, a11y, every Playwright project, the visual specs and Lighthouse.
 It ends with a table of passed, failed and not-run stages.

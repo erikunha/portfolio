@@ -174,7 +174,7 @@ That covers Vercel Analytics and Speed Insights (no pageview for a page nobody o
 ### Performance budgets in code
 
 - `pnpm route-js-check` fails a route above **165.4KB gzipped** total first-load JS. It reports app-owned JS as the total minus the configured **132.6 KB** framework floor (32.8 KB of headroom). A framework bump moves the floor: re-measure and change floor and total together.
-- `pnpm bundle-check` gates the sum of every client chunk at **220 KB** (unrounded gzip bytes; a module two chunks carry counts twice) and fails on an empty chunk directory.
+- `pnpm bundle-check` gates the sum of every client chunk at **220 KB** (unrounded gzip bytes; a module two chunks carry counts twice) and fails on an empty chunk directory. It cannot see a per-route regression.
 - `pnpm gates:flight-payload` fails when the brotli size of the inline RSC flight chunks in the `/` and `/pt` documents passes the budget in `scripts/gates/flight-payload.budget.json`. A content object passed to an island, or a sentence used as a React key, is paid on every visit.
 - `pnpm gates:critical-bytes` gates per-route document and render-blocking CSS bytes.
 
@@ -317,7 +317,7 @@ All content is typed TS modules in `content/`, validated by Zod at build time; a
 
 A content module a client component imports stays zod-free, because a `.parse()` at module scope would ship zod to the browser. Those modules are parsed in `content/_validate-client-content.ts`, the single build-time parse site that `scripts/gates/validate-content.ts` imports.
 
-Copy never lives in JSX. A change to a section lands in every variant of it (mobile, tablet, placeholder, noscript, MOTION off, print, design-system demos, tests).
+Copy never lives in JSX. A change to a section lands in every variant of it (mobile, tablet, placeholder, noscript, MOTION off, print, design-system demos, tests): grep the old copy.
 
 ---
 
@@ -588,7 +588,7 @@ WCAG 2.2 AA at minimum. axe-core runs in CI and fails the build on any new viola
 - `pnpm verify` (alias `pnpm ci:local`, `scripts/ci/verify.ts`) runs the steps of CI's `quality-fast` job in parallel (cap 4, `--concurrency <n>`): Biome, TypeScript strict, content validation, the static gates, then unit tests with coverage thresholds. One table prints.
 - `pnpm ci:full` runs every check CI runs, one stage at a time (`scripts/ci/ci-full.ts`), and ends with a table of passed, failed and not-run stages. A check it cannot reproduce is listed as not-run. [development-lifecycle](docs/handbook/development-lifecycle.md#open-the-pr) lists the exit codes.
 - `pnpm run doctor` checks a contributor's machine and changes nothing.
-- `DECISIONS.md` is generated from `docs/decisions/YYYY-MM.md` and `docs/adr/`; `pnpm decisions:index` rewrites it and `pnpm check:decisions-index` fails on a missing entry, a stale anchor, an ADR link to no entry or a stale index.
+- `DECISIONS.md` (at most 60 KB) is generated from `docs/decisions/YYYY-MM.md` and `docs/adr/`; `pnpm decisions:index` rewrites it and `pnpm check:decisions-index` fails on a missing entry, a stale anchor, an ADR link to no entry or a stale index.
 - End-to-end specs wait for a committed hydration, not a started one: `waitForHydration` (through `gotoHydrated` and `openSectionMenu`). The rule is `docs/handbook/lessons.md` rule 31.
 
 ### CI jobs (GitHub Actions)

@@ -5,7 +5,7 @@ description: Use when a CSS, layout, typography, spacing or rendering change can
 
 # Regenerate visual baselines
 
-Use the locked design and the production build. Group all visual changes for the PR into one regeneration run. If the rendered pixels stay the same, keep the existing images.
+Use the locked design and the production build. Group all visual changes for the PR into one regeneration run. If the rendered pixels stay the same, keep the existing images. The visual comparison aligns the render with the baseline band by band before it counts pixels. A section that moves is a baseline to regenerate, not a tolerance to widen.
 
 | Spec | Chromium projects | Linux artifact |
 | --- | --- | --- |

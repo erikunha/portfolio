@@ -23,6 +23,25 @@
 
 > **Gotcha:** `pnpm build` rewrites `next-env.d.ts`'s route-types import to the prod path; `pnpm dev` rewrites it back. Inspect any `next-env.d.ts` diff after switching build modes before deciding whether to keep it.
 
+## Other commands
+
+| Command | Purpose |
+| --- | --- |
+| `pnpm test` | Vitest: the `unit-dom` project (jsdom, `*.test.tsx` and `*.dom.test.ts`), the `policy` project (`__tests__/meta`, `__tests__/ci`, `scripts/__tests__`) and the `unit-node` project (the rest). `pnpm test:node`, `pnpm test:dom` and `pnpm test:policy` run one; `pnpm test:fast` runs `unit-node` and `unit-dom` |
+| `pnpm check:ratchet` | The counts in `scripts/gates/ratchet.json` (boundary edges, gates without a seeded violation, test comments, and the Biome counts of unnamed numbers, function limits and `void` promises in production code) may only fall; a count that fell must be lowered there |
+| `pnpm check:comments` | No comment in production code, scripts or configs except a machine directive; test comments are a ratchet count |
+| `pnpm boundaries:report` | Lists every import edge that breaks the target layout of ADR 0001 and 0002, by rule |
+| `pnpm check:no-dashes` | No em or en dash in any tracked text file; the `next dev` block of `AGENTS.md` is the one exception |
+| `pnpm lint:semgrep` | Pinned Semgrep scan with a SARIF report; run it locally only when asked. CI blocks on new findings through `lint:semgrep:baseline` |
+| `pnpm lint:semgrep:baseline` | Scans, then compares findings with `tests/fixtures/semgrep/baseline.json` by rule, path and matched code, not line. Exit 1 lists new findings; fixed ones are reported. `-- --update --why <reason>` rewrites the baseline and keeps entries the scan could not show are gone |
+| `pnpm test:mutation` | Stryker mutation run with static mutants ignored |
+| `pnpm check:mutation-dry-run` | Stryker's initial test run over the whole suite in its own sandbox and worker pool; names each test that fails there before the weekly run (about 5 minutes) |
+| `pnpm check:test-integrity` | Fails a focused test (`.only`), a test body with no assertion and a skip with no reason string |
+| `pnpm regenerate` | Rewrites every generated text file that needs no build (decision index, changelog, `llms.txt`, sitemap dates, `docs/generated`) |
+| `pnpm changelog:sync` | Regenerates the design-system changelog page from `(design-system)`-scoped commits |
+
+`pnpm verify --verbose` prints every step's output. `pnpm check:mutation-changed` defaults to `--base origin/main` and applies the per-file `thresholds.break` floor.
+
 ## The verify chain (the local CI mirror)
 
 `pnpm verify` runs the static gates, then the unit suite when they all pass, and is the core of pre-push. `pnpm verify:static` stops before the suite and never clears a push.
@@ -41,7 +60,7 @@ lint:contrast, lint:css-tokens
 
 Two `quality-fast` steps stay CI-only: the branch-name lint (the pre-push hook enforces it) and the commit-message lint (the commit-msg hook).
 
-`pnpm ci:local` == `pnpm verify`. `pnpm ci` == `verify + build + bundle-check + route-js-check`. Before opening a PR, also run `pnpm bundle-check`, `pnpm route-js-check`, and `pnpm gates:runtime`.
+`pnpm ci:local` == `pnpm verify`. `pnpm ci` == `verify + build + bundle-check + route-js-check`. Before opening a PR, run `pnpm ci:full`, which includes all of them.
 
 The steps above are the `quality-fast` gates; each prints its own failure message. The budget gates (`bundle-check`, `route-js-check`, `gates:critical-bytes`, `gates:flight-payload`) need a build.
 
@@ -341,7 +360,7 @@ The `report` job then opens one issue titled "Rollback rehearsal failed", or com
 
 ```
 commit (scope blocks) -> (read the diff before opening the PR)
-  -> pnpm ci:local + gates:runtime -> gh pr create (fill the template)
+  -> pnpm ci:full -> gh pr create (fill the template)
   -> review the pull request (answer every finding, rebase before each push)
   -> merge once CI is green and the base is contained
 ```
