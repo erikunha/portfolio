@@ -23,7 +23,7 @@ A deployment that sets `ASK_ENABLED=yes` is therefore off until the value is cha
 
 ## Clients without an address share one rate-limit bucket on purpose
 
-`getClientIp` (`lib/server/client-ip.ts`) reads `x-vercel-forwarded-for`, then `x-real-ip`, then the first `x-forwarded-for` entry.
+`getClientIp` (`lib/server/client-ip.ts`) reads only `x-vercel-forwarded-for` on a deployment (`VERCEL=1` or a production `NODE_ENV`). Elsewhere it reads `x-vercel-forwarded-for`, then `x-real-ip`, then the first `x-forwarded-for` entry.
 It skips a value that is not an IP address and falls back to `unknown`.
 `clientRateLimitKey` hashes it like any address, so every request with no valid header shares one salted identifier and one allowance per limiter.
 On Vercel the platform headers are always set, so production clients never reach the fallback.

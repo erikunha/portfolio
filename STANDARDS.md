@@ -32,7 +32,7 @@ The interactive shell's streaming answer renders through React: no out-of-tree D
 The processing order is fixed: cross-site check, rate limit, bounded read, parse, validate, handle (`defineHandler` in `lib/server/route.ts`).
 Routes own only their side effects and business logic.
 Every outbound external call (model, Resend, Redis) has an explicit timeout, including a mid-stream watchdog on `/api/ask`.
-Fail-open versus fail-closed is a choice per control: rate limiting and identical-question dedup fail open; budget reservation fails closed (a Redis error returns HTTP 503 and starts no model call).
+Fail-open versus fail-closed is a choice per control: rate limiting and identical-question dedup fail open; budget reservation fails closed (a Redis error returns HTTP 503 and starts no model call). The contact and ask limits are the exception: when the shared limiter throws or times out, each server instance enforces the same limit in memory ([ADR 0025](./docs/adr/0025-rate-limit-fallback.md)).
 
 **Exemptions.** `/api/erik.json` is a machine-readable document, not an operation, so it stays bare JSON and emits no `X-Request-Id` (a static route can only mint a build-time constant).
 `/api/ask` streams tokens and is not wrapped in the envelope, but it mints and exposes a request id.
@@ -113,7 +113,7 @@ The lockfile is the source of truth; CI installs with `--frozen-lockfile`.
 
 - `pnpm check:dep-pinning` (`scripts/gates/check-dep-pinning.ts`) rejects `latest`, `*` and unbounded specs in dependencies and `pnpm.overrides`. It runs in `pnpm verify`, `pre-push` and `quality-fast`.
 - `scripts/__tests__/next-polyfill-patch.test.ts` fails when the patch key no longer matches the installed Next.
-- `pnpm-workspace.yaml` sets `minimumReleaseAge` (seven days). The weekly `lockfile-resolution-probe.yml` opens an issue while a range cannot resolve inside that window.
+- `pnpm-workspace.yaml` sets `minimumReleaseAge` (seven days), `trustPolicy: no-downgrade` and `strictDepBuilds`. A trust exemption names one exact version and has a decision entry. The weekly `lockfile-resolution-probe.yml` opens an issue while a range cannot resolve inside that window.
 - `pnpm check:dependency-vetting` requires an entry with a purpose and license in `dependency-vetting.json` for every direct dependency, fails on a license that differs from the record, and rejects an install script on a package in neither `pnpm.onlyBuiltDependencies` nor `pnpm.ignoredBuiltDependencies`.
 - The `test` job runs `pnpm audit --audit-level=moderate` on pushes and lockfile changes. `dependency-review` blocks high-severity advisories and GPL or AGPL licenses.
 

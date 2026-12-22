@@ -47,7 +47,7 @@ function contentSecurityPolicy(options: { connectSources: readonly string[] }): 
     "frame-ancestors 'none'",
     "frame-src 'none'",
     "object-src 'none'",
-    "base-uri 'self'",
+    "base-uri 'none'",
     "form-action 'self'",
     "worker-src 'self'",
     ...REPORTING_DIRECTIVES,

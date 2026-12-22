@@ -374,7 +374,7 @@ Redis holds the monthly spend (`ask:spend:YYYY-MM`) and a daily slice (`ask:spen
 
 - `reserveBudget` (`features/ask/server/budget.ts`) reserves the worst case before the model call. A reservation ends in exactly one of `settleReservation` or `abandonReservation`. [docs/05](docs/05-api-and-integrations.md) describes the pricing and settlement.
 - Above either capacity the reservation refunds and returns 503 with the month or day copy.
-- A Redis failure or missing credentials during reservation fails closed (503, counted as `budget-store-unavailable`). Rate limiting and dedup fail open.
+- A Redis failure or missing credentials during reservation fails closed (503, counted as `budget-store-unavailable`). Rate limiting and dedup fail open. The contact and ask limits instead fall back to a per-instance in-memory limit when the shared limiter throws or times out; it is not a global quota ([ADR 0025](./docs/adr/0025-rate-limit-fallback.md)).
 - A reader that cancels mid-answer aborts the upstream call. Settlement and the log write still run from `after()`, with status `aborted`.
 - The eval harness installs an in-memory budget store, and no request parameter selects it.
 
@@ -384,7 +384,7 @@ Redis holds the monthly spend (`ask:spend:YYYY-MM`) and a daily slice (`ask:spen
 
 ### MCP request boundary
 
-`ask_erik` answers in process: `askOnce` (`features/ask/server/ask-once.ts`) builds a synthetic POST, forwards the caller's `x-forwarded-for` and `x-real-ip`, and runs the shared `startAsk`, so every preflight gate applies except the cross-site gate (agents send no `Sec-Fetch-Site`).
+`ask_erik` answers in process: `askOnce` (`features/ask/server/ask-once.ts`) builds a synthetic POST, forwards the caller's `x-vercel-forwarded-for`, `x-forwarded-for` and `x-real-ip`, and runs the shared `startAsk`, so every preflight gate applies except the cross-site gate (agents send no `Sec-Fetch-Site`).
 `app/api/mcp/route.ts` wraps its POST in `withRateLimit` then `withBodyLimit` (4096 bytes).
 An oversized `Content-Length` returns 413 without reading; the reader also counts actual bytes, so an absent or understated header does not bypass the cap.
 

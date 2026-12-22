@@ -7,6 +7,8 @@ import { sharedFakeRedis as redis } from '@/tests/support/fake-redis';
 
 const CALLER_IP = '203.0.113.7';
 const PROXY_IP = '10.0.0.1';
+const OTHER_IP = '198.51.100.4';
+const ASK_HOURLY_LIMIT = 8;
 const QUESTION = 'What is your primary stack?';
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 
@@ -226,5 +228,19 @@ describe('askOnce', () => {
     expect(await redis.get(MONTH)).toBe(0);
     expect(await redis.get(DAY)).toBe(0);
     expect(await acquire()).toEqual({ allowed: true });
+  });
+
+  it('limits each caller by the platform address on a deployment, not all of them in one bucket', async () => {
+    vi.stubEnv('VERCEL', '1');
+    const platformHeaders = (ip: string) => new Headers({ 'x-vercel-forwarded-for': ip });
+    await redis.set(await rateKey(CALLER_IP), ASK_HOURLY_LIMIT);
+
+    const limited = await askWith(QUESTION, platformHeaders(CALLER_IP));
+    const other = await askWith(QUESTION, platformHeaders(OTHER_IP));
+
+    expect(limited).toMatchObject({ ok: false, text: askErrors.en.rateLimited });
+    expect(other).toMatchObject({ ok: true });
+    expect(await redis.get(await rateKey(OTHER_IP))).toBe(1);
+    expect(await redis.get(await rateKey('unknown'))).toBeNull();
   });
 });

@@ -12,7 +12,8 @@ Client islands hydrate for chrome, animation and interaction.
 
 Section content comes from typed, build-validated `content/*.ts` modules.
 A few `/api/*` handlers form a thin BFF (backend for frontend: one server layer that shapes calls to outside services for this site) over Upstash Redis, Resend, the Vercel AI Gateway and Google PageSpeed Insights (PSI).
-Rate limiting and dedup fail open.
+Rate limiting and dedup fail open, except the contact and ask limits, which fall back to a per-instance in-memory limit when the shared limiter throws or times out ([ADR 0025](./adr/0025-rate-limit-fallback.md)).
+Each instance counts alone, so this bounds abuse during an outage and is not a global quota.
 The `/api/ask` budget reservation and contact storage fail closed.
 Stored messages stay queued when delivery fails.
 

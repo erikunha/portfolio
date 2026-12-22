@@ -171,7 +171,7 @@ sequenceDiagram
     R->>R: ASK_ENABLED kill-switch (503 unless true or unset)
     R->>R: isCrossSiteRequest: Sec-Fetch-Site not same-origin or none (403)
     R->>R: clientRateLimitKey(req)  (salted hash of the IP bucket)
-    R->>RL: getAskLimit().limit(ipHash)  (8/h, fail-open, 429 + Retry-After)
+    R->>RL: getAskLimit().limit(ipHash)  (8/h, per-instance fallback on outage, 429 + Retry-After)
     R->>R: readBoundedBody (8 KiB, 413 payload_too_large)
     R->>R: parse + validate (question and locale - trim, model sees <=500 chars)
     R->>R: isInjectionAttempt reject (400)
@@ -242,7 +242,7 @@ The shell client gives up after 15s with no token (idle timer, re-armed on every
 The contact form and the shell's forget actions post through `lib/http/post-json.ts`, which aborts after 20s (body read included); the abort lands in the generic failed-send alert and the fields unlock.
 If usage cannot be resolved, the spend budget keeps the reservation.
 If Redis fails during the reservation, `/api/ask` returns 503 rather than answer without a spend cap.
-The rate limiters and dedup fail open.
+The rate limiters and dedup fail open, except the contact and ask limiters: when the shared one throws or times out, each server instance enforces the same limit in memory. That bounds abuse during an outage and is not a global quota ([ADR 0025](./adr/0025-rate-limit-fallback.md)).
 
 ## End-to-end data flow #3 - `/api/contact` (the write path via `defineHandler`)
 
@@ -258,7 +258,7 @@ sequenceDiagram
     F->>H: POST /api/contact { name, email, message, field_company }
     H->>H: isCrossSiteRequest (403 forbidden_origin)
     H->>H: clientRateLimitKey(req)  (503 if the salt is unreadable)
-    H->>H: getContactLimit().limit(ipHash)  (3/10m, BEFORE the body is read, fail-open)
+    H->>H: getContactLimit().limit(ipHash)  (3/10m, BEFORE the body is read, per-instance fallback on outage)
     H->>H: readBoundedBody (16 KiB, 413 payload_too_large)
     H->>H: JSON.parse (400 invalid_json)
     H->>H: ContactSchema.safeParse (400 validation_failed)
@@ -330,5 +330,5 @@ flowchart LR
     n --> route{route type}
     route -->|page| ppr["prerendered document from the CDN"]
     route -->|api| handler["defineHandler or bespoke streaming handler"]
-    handler --> failopen["rate limits fail open; ask budget reservation fails closed<br/>defineHandler responses carry X-Request-Id"]
+    handler --> failopen["rate limits fail open, contact and ask keep a per-instance limit; ask budget reservation fails closed<br/>defineHandler responses carry X-Request-Id"]
 ```

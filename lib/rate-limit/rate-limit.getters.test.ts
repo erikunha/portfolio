@@ -35,10 +35,6 @@ vi.mock('@upstash/ratelimit', () => {
 });
 
 describe('getClientIp: header precedence', () => {
-  beforeEach(() => {
-    vi.resetModules();
-  });
-
   it('returns the first entry of x-forwarded-for when present', async () => {
     const { getClientIp } = await import('@/lib/server/client-ip');
     const req = new NextRequest('http://localhost/api/ask', {
@@ -71,10 +67,6 @@ describe('getClientIp: header precedence', () => {
 });
 
 describe('getRedis: singleton', () => {
-  beforeEach(() => {
-    vi.resetModules();
-  });
-
   it('returns the same Redis instance on repeated calls within a module lifecycle', async () => {
     const { getRedis } = await import('@/lib/redis/redis');
     const a = getRedis();
@@ -84,14 +76,10 @@ describe('getRedis: singleton', () => {
 });
 
 describe('rate-limit factory getters: configured correctly', () => {
-  beforeEach(() => {
-    vi.resetModules();
-  });
-
-  it('getAskLimit configures slidingWindow(8, "1 h")', async () => {
+  it('getAskLimit configures slidingWindow(8, "1 h") and returns one instance', async () => {
     const { Ratelimit } = await import('@upstash/ratelimit');
     const { getAskLimit } = await import('@/lib/rate-limit/rate-limit');
-    getAskLimit();
+    expect(getAskLimit()).toBe(getAskLimit());
     expect(
       (Ratelimit as unknown as { slidingWindow: ReturnType<typeof vi.fn> }).slidingWindow,
     ).toHaveBeenCalledWith(8, '1 h');
@@ -137,12 +125,5 @@ describe('rate-limit factory getters: configured correctly', () => {
       'privacy forget --all sends one request per stored id; a smaller window leaves ids it cannot finish',
     ).toBeGreaterThanOrEqual(REQUEST_REF_LIMITS.maxRefs);
     expect(window).toBe('1 h');
-  });
-
-  it('getAskLimit returns the same Ratelimit instance on repeated calls', async () => {
-    const { getAskLimit } = await import('@/lib/rate-limit/rate-limit');
-    const a = getAskLimit();
-    const b = getAskLimit();
-    expect(a).toBe(b);
   });
 });

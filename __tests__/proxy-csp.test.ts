@@ -71,7 +71,7 @@ describe('static CSP header: nonce-less posture', () => {
     expect(csp).toContain("frame-ancestors 'none'");
     expect(csp).toContain("frame-src 'none'");
     expect(csp).toContain("object-src 'none'");
-    expect(csp).toContain("base-uri 'self'");
+    expect(csp).toContain("base-uri 'none'");
     expect(csp).toContain("form-action 'self'");
     expect(csp).toContain("worker-src 'self'");
     expect(csp).toContain('report-to csp-endpoint');

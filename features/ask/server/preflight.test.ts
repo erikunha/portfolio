@@ -185,9 +185,11 @@ describe('lib/ask/preflight', () => {
     expect(log.error).not.toHaveBeenCalled();
   });
 
-  it('logs an error and allows the request when the limiter fails for another reason', async () => {
-    redis.failCommand('evalsha', new Error('redis down'));
-    redis.failCommand('eval', new Error('redis down'));
+  it('logs an error and allows the request when the limiter cannot be built', async () => {
+    const { getRedis } = await import('@/lib/redis/redis');
+    vi.mocked(getRedis).mockImplementationOnce(() => {
+      throw new Error('redis down');
+    });
     const { preflightAsk } = await import('@/features/ask/server/preflight');
     const result = await preflightAsk(request({ question: 'What does Erik build?' }));
     expect(result.ok).toBe(true);

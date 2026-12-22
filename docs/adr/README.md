@@ -29,3 +29,4 @@ Small product and copy decisions stay as one bullet in the month file of `docs/d
 | [0022](./0022-site-frame-composed-in-app.md) | The site frame is composed in app, and features export shell-less pages | Accepted |
 | [0023](./0023-refactor-batches.md) | A milestone can span independently verified pull requests | Superseded by [0024](./0024-refactor-delivery.md) |
 | [0024](./0024-refactor-delivery.md) | Direct refactor commits and one final pull request | Accepted |
+| [0025](./0025-rate-limit-fallback.md) | Contact and ask keep a limit when the shared limiter is down | Accepted |

@@ -1,6 +1,8 @@
 import { type Duration, Ratelimit } from '@upstash/ratelimit';
+import { log } from '@/lib/log/log';
 import { FORGET_WINDOW, FORGET_WINDOW_REQUESTS } from '@/lib/rate-limit/forget-limits';
-import { getRedis } from '@/lib/redis/redis';
+import { getRedis, isRedisNotConfigured } from '@/lib/redis/redis';
+import { createFallbackLimiter } from '@/lib/server/fallback-limit';
 import type { RateLimitIdentifier } from '@/lib/server/rate-limit-key';
 
 type LimitResult = { success: boolean; reset?: number };
@@ -28,6 +30,8 @@ const VITALS_IP_DAILY_CAP = 40;
 const VITALS_GLOBAL_KEY = 'global';
 const VITALS_AUTOMATED_DAILY_CAP = 5_000;
 const VITALS_AUTOMATED_IP_DAILY_CAP = 40;
+const FALLBACK_MAX_KEYS = 5_000;
+const WINDOW_UNIT_MS = { m: 60_000, h: 3_600_000 } as const;
 
 const LIMITERS = {
   vitals: { algorithm: 'slidingWindow', limit: 30, window: '1 m', prefix: 'rl:vitals' },
@@ -99,13 +103,52 @@ function limiterFor(name: LimiterName): Ratelimit {
   return built;
 }
 
-export function getAskLimit(): ClientRateLimiter {
-  return limiterFor('ask');
+type FallbackWindow = `${number} ${keyof typeof WINDOW_UNIT_MS}`;
+
+function windowMs(window: FallbackWindow): number {
+  const [amount, unit] = window.split(' ') as [string, keyof typeof WINDOW_UNIT_MS];
+  return Number(amount) * WINDOW_UNIT_MS[unit];
 }
 
-export function getContactLimit(): ClientRateLimiter {
-  return limiterFor('contact');
+function withFallback(name: 'ask' | 'contact'): () => ClientRateLimiter {
+  const { limit, window } = LIMITERS[name];
+  const fallback = createFallbackLimiter({
+    limit,
+    windowMs: windowMs(window),
+    maxKeys: FALLBACK_MAX_KEYS,
+    now: () => Date.now(),
+  });
+  const decideAlone = (identifier: RateLimitIdentifier, cause: string): Promise<LimitResult> => {
+    log.error('rate-limit shared store unavailable, using in-memory fallback', {
+      limiter: name,
+      cause,
+    });
+    return fallback.limit(identifier);
+  };
+  let guarded: ClientRateLimiter | undefined;
+  return () => {
+    if (guarded) return guarded;
+    const shared = limiterFor(name);
+    guarded = {
+      ...shared,
+      async limit(identifier) {
+        try {
+          const result = await shared.limit(identifier);
+          if (result.reason !== 'timeout') return result;
+        } catch (err) {
+          if (isRedisNotConfigured(err)) throw err;
+          return decideAlone(identifier, err instanceof Error ? err.name : typeof err);
+        }
+        return decideAlone(identifier, 'timeout');
+      },
+    };
+    return guarded;
+  };
 }
+
+export const getAskLimit = withFallback('ask');
+
+export const getContactLimit = withFallback('contact');
 
 export function getMcpLimit(): ClientRateLimiter {
   return limiterFor('mcp');

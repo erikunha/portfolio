@@ -2,7 +2,11 @@ import { social } from '@/content/social';
 import { startAsk } from '@/features/ask/server/stream';
 import { parseStreamChunk, REFUSAL_PREFIX, REQUEST_ID_HEADER } from '@/lib/http/stream-protocol';
 
-const FORWARDED_CLIENT_HEADERS = ['x-forwarded-for', 'x-real-ip'] as const;
+const FORWARDED_CLIENT_HEADERS = [
+  'x-vercel-forwarded-for',
+  'x-forwarded-for',
+  'x-real-ip',
+] as const;
 
 const ASK_ROUTE_URL = `${social.site}/api/ask`;
 
