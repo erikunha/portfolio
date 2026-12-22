@@ -22,6 +22,7 @@ const POLL_MS = 25;
 const DEAD_WITHIN_MS = 2000;
 const STAGE_TIMEOUT_MS = 5000;
 const READY_TIMEOUT_MS = 10_000;
+const KILL_GRACE_MS = 500;
 const CTX: StageContext = {
   root: ROOT,
   base: 'origin/main',
@@ -29,7 +30,12 @@ const CTX: StageContext = {
   origin: 'http://localhost:4321',
   workDir: '/tmp/ci-full-test',
 };
-const OPTIONS = { keepGoing: false, readyTimeoutMs: READY_TIMEOUT_MS, log: () => undefined };
+const OPTIONS = {
+  keepGoing: false,
+  readyTimeoutMs: READY_TIMEOUT_MS,
+  killGraceMs: KILL_GRACE_MS,
+  log: () => undefined,
+};
 
 const dirs: string[] = [];
 const spawned: number[] = [];

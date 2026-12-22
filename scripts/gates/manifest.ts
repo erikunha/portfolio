@@ -183,7 +183,8 @@ export const GATES: readonly Gate[] = [
     tier: 'fast',
     blocking: true,
     adr: MANIFEST_ADR,
-    remediation: 'Point the change selector at a path that exists.',
+    remediation:
+      'Add an unclassified file to a path list or to IGNORED_PATHS in scripts/ci/detect-changes-paths.ts, and remove a listed path that no longer exists.',
     fixture: 'scripts/__tests__/check-detect-changes-paths.test.ts',
   },
   {

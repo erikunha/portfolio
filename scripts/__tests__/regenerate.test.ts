@@ -7,12 +7,16 @@ const { scripts } = JSON.parse(readFileSync(join(process.cwd(), 'package.json'),
   scripts: Record<string, string>;
 };
 const ASSET_GENERATORS = ['generate:og', 'generate:icons'];
+const CODEGEN = /scripts\/(?:codegen|baseline)\/(?!regenerate|capture|compare|classify)/;
 const names = DERIVED_STEPS.map(({ command }) => command.split(' ')[0] ?? '');
 
 describe('pnpm regenerate', () => {
   it('names only scripts that exist, and every text generator in package.json', () => {
     const generators = Object.keys(scripts).filter(
-      (name) => name.startsWith('generate:') && !ASSET_GENERATORS.includes(name),
+      (name) =>
+        !name.startsWith('check:') &&
+        !ASSET_GENERATORS.includes(name) &&
+        CODEGEN.test(scripts[name] ?? ''),
     );
     expect(names.filter((name) => scripts[name] === undefined)).toEqual([]);
     expect(names).toEqual(expect.arrayContaining(generators));

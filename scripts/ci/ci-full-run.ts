@@ -56,6 +56,7 @@ export interface RunnerOptions {
   server: ServerSpec;
   workflow?: Workflow;
   stageTimeoutMs?: number;
+  killGraceMs?: number;
   readyTimeoutMs?: number;
   log: (line: string) => void;
 }
@@ -507,9 +508,9 @@ function verifyBuild(root: string): void {
 
 const sleep = (ms: number) => new Promise((resolveWait) => setTimeout(resolveWait, ms));
 
-async function stopServer(server: ChildProcess | null): Promise<void> {
+async function stopServer(server: ChildProcess | null, graceMs?: number): Promise<void> {
   if (server === null) return;
-  await terminateGroup(server);
+  await terminateGroup(server, graceMs);
   active.delete(server);
 }
 
@@ -545,7 +546,7 @@ function runChild(command: StageCommand, run: StageRun): Promise<ChildOutcome> {
     let termination: Promise<void> | undefined;
     const timer = setTimeout(() => {
       timedOut = true;
-      termination = terminateGroup(child);
+      termination = terminateGroup(child, run.options.killGraceMs);
     }, run.options.stageTimeoutMs ?? STAGE_TIMEOUT_MS);
     child.on('error', (error) => {
       clearTimeout(timer);
@@ -637,8 +638,11 @@ async function executeStage(
   return writeBuildStamp(options.root);
 }
 
-async function releaseResources({ server, container }: StageResources): Promise<void> {
-  await stopServer(server);
+async function releaseResources(
+  { server, container }: StageResources,
+  graceMs?: number,
+): Promise<void> {
+  await stopServer(server, graceMs);
   if (container !== undefined) {
     removeContainer(container.name);
     pendingContainers.delete(container);
@@ -661,7 +665,7 @@ async function runStage(stage: Stage, run: StageRun): Promise<StageResult> {
   } catch (error) {
     return result('failed', errorMessage(error));
   } finally {
-    await releaseResources(resources);
+    await releaseResources(resources, run.options.killGraceMs);
   }
 }
 

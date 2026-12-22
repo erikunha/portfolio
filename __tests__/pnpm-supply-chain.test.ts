@@ -10,7 +10,7 @@ const workspace = parse(readFileSync(join(process.cwd(), 'pnpm-workspace.yaml'),
 };
 
 describe('pnpm supply-chain settings', () => {
-  it('fails an install when a package loses publish trust evidence', () => {
+  it('refuses to resolve a version that lost its publish trust evidence', () => {
     expect(workspace.trustPolicy).toBe('no-downgrade');
   });
 

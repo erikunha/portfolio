@@ -224,6 +224,7 @@ export const IGNORED_PATHS: readonly string[] = [
   'scripts/ci/doctor.ts',
   'scripts/codegen/changelog-merge.ts',
   'scripts/codegen/decisions-archive.ts',
+  'scripts/codegen/regenerate.ts',
   'scripts/codegen/decisions-index.ts',
   'scripts/codegen/discovery-copy.ts',
   'scripts/codegen/feature-map.ts',

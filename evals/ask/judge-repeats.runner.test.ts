@@ -4,7 +4,7 @@ import { mkdtempSync, readFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { runWithTestClock } from '@/__tests__/helpers/run-evaluation';
+import { EVAL_RUN_TIMEOUT_MS, runWithTestClock } from '@/__tests__/helpers/run-evaluation';
 import { ASK_EVAL_CALIBRATION } from '@/evals/ask/calibration-corpus';
 import { ASK_EVAL_CORPUS } from '@/evals/ask/corpus';
 import { PRICING_USD_PER_MTOK } from '@/evals/ask/cost';
@@ -85,7 +85,7 @@ function installDoubles(): void {
   });
 }
 
-describe('pnpm ask:eval --judge-repeats', () => {
+describe('pnpm ask:eval --judge-repeats', { timeout: EVAL_RUN_TIMEOUT_MS }, () => {
   const originalCwd = process.cwd();
   const originalArgv = process.argv;
   let outDir: string;

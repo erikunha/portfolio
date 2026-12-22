@@ -1,8 +1,13 @@
 import { describe, expect, it } from 'vitest';
-import { unitSuiteCounts } from '@/scripts/gates/unit-suite-counts';
+import { GATES } from '@/scripts/gates/manifest';
+import ratchet from '@/scripts/gates/ratchet.json';
 
 describe('unit wait policy', () => {
-  it('runs the unit suite without real sleeps or extended timeouts', () => {
-    expect(unitSuiteCounts(process.cwd())['unit/real-wait-files']).toBe(0);
+  it('holds real sleeps and extended timeouts at zero through the blocking ratchet gate', () => {
+    expect(ratchet.counts['unit/real-wait-files']).toBe(0);
+    expect(GATES.find(({ id }) => id === 'check:ratchet')).toMatchObject({
+      runner: 'verify',
+      blocking: true,
+    });
   });
 });

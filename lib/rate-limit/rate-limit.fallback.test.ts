@@ -108,6 +108,19 @@ describe.each(LIMITED)('$name limiter', ({ name, getter, limit, windowMs }) => {
     },
   );
 
+  it('refuses request N+1 when the store client cannot be built', async () => {
+    const { Redis } = await import('@upstash/redis');
+    vi.spyOn(Redis, 'fromEnv').mockImplementation(() => {
+      throw new TypeError('Invalid URL');
+    });
+    const limiter = await limiterOf(getter);
+    for (let request = 0; request < limit; request += 1) {
+      expect((await limiter.limit(CALLER)).success).toBe(true);
+    }
+
+    expect((await limiter.limit(CALLER)).success).toBe(false);
+  });
+
   it('keeps the shared decision while the store answers', async () => {
     const bucket = Math.floor(Date.now() / windowMs);
     await redis.set(`rl:${name}:${CALLER}:${bucket}`, limit);

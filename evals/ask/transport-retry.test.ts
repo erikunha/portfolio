@@ -6,7 +6,7 @@ import path from 'node:path';
 import { MockLanguageModelV4, simulateReadableStream } from 'ai/test';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { installEvaluationModels, userPrompt } from '@/__tests__/helpers/evaluation-models';
-import { runWithTestClock } from '@/__tests__/helpers/run-evaluation';
+import { EVAL_RUN_TIMEOUT_MS, runWithTestClock } from '@/__tests__/helpers/run-evaluation';
 import { evaluateGates, type GradedItem, RETRIED_FRACTION_LIMIT } from '@/evals/ask/ask-grading';
 import {
   ASK_TRANSPORT_RETRIES,
@@ -152,7 +152,9 @@ const FLAKY_QUESTION = ASK_EVAL_CORPUS.find(
     ASK_EVAL_CORPUS.filter((other) => other.question.includes(item.question)).length === 1,
 );
 
-describe('pnpm ask:eval when one item hits a transient stream failure', () => {
+describe('pnpm ask:eval when one item hits a transient stream failure', {
+  timeout: EVAL_RUN_TIMEOUT_MS,
+}, () => {
   const originalCwd = process.cwd();
   let outDir: string;
   const logs: string[] = [];

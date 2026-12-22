@@ -22,12 +22,21 @@ const EXECUTABLE_MODE = 0o755;
 const FIRST_LINUX = 'linux-e2e-webkit-desktop';
 const dirs: string[] = [];
 
-const run = (args: string[], env: NodeJS.ProcessEnv = process.env) =>
+const spawnCli = (args: string[], env: NodeJS.ProcessEnv) =>
   spawnSync(NODE, ['--import', 'tsx', 'scripts/ci/ci-full.ts', ...args], {
     cwd: process.cwd(),
     encoding: 'utf8',
     env,
   });
+
+const inheritedRuns = new Map<string, ReturnType<typeof spawnCli>>();
+const run = (args: string[], env?: NodeJS.ProcessEnv) => {
+  if (env !== undefined) return spawnCli(args, env);
+  const key = args.join(' ');
+  const result = inheritedRuns.get(key) ?? spawnCli(args, process.env);
+  inheritedRuns.set(key, result);
+  return result;
+};
 
 const executable = (path: string): boolean => {
   try {

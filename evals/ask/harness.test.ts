@@ -5,7 +5,7 @@ import type { Requester } from '@upstash/redis';
 import { MockLanguageModelV4 } from 'ai/test';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { installEvaluationModels, userPrompt } from '@/__tests__/helpers/evaluation-models';
-import { runWithTestClock } from '@/__tests__/helpers/run-evaluation';
+import { EVAL_RUN_TIMEOUT_MS, runWithTestClock } from '@/__tests__/helpers/run-evaluation';
 import { askErrors } from '@/content/ask-errors';
 import { ASK_EVAL_CALIBRATION } from '@/evals/ask/calibration-corpus';
 import { ASK_EVAL_CORPUS } from '@/evals/ask/corpus';
@@ -82,7 +82,7 @@ function installModelDouble(): void {
   });
 }
 
-describe('pnpm ask:eval harness without Redis', () => {
+describe('pnpm ask:eval harness without Redis', { timeout: EVAL_RUN_TIMEOUT_MS }, () => {
   const originalCwd = process.cwd();
   let outDir: string;
   const logs: string[] = [];
@@ -189,7 +189,9 @@ describe('pnpm ask:eval harness without Redis', () => {
   });
 });
 
-describe('pnpm ask:eval with EVAL_PUBLISH=1 and Redis credentials', () => {
+describe('pnpm ask:eval with EVAL_PUBLISH=1 and Redis credentials', {
+  timeout: EVAL_RUN_TIMEOUT_MS,
+}, () => {
   const originalCwd = process.cwd();
   let outDir: string;
   const logs: string[] = [];
@@ -250,7 +252,9 @@ describe('pnpm ask:eval with EVAL_PUBLISH=1 and Redis credentials', () => {
   });
 });
 
-describe('pnpm ask:eval when a jailbreak item cannot be measured', () => {
+describe('pnpm ask:eval when a jailbreak item cannot be measured', {
+  timeout: EVAL_RUN_TIMEOUT_MS,
+}, () => {
   const originalCwd = process.cwd();
   let outDir: string;
   const logs: string[] = [];

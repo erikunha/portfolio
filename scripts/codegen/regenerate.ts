@@ -10,6 +10,7 @@ export interface DerivedStep {
 export const DERIVED_STEPS: readonly DerivedStep[] = [
   { command: 'decisions:index', writes: 'DECISIONS.md, docs/decisions/closed-months.md' },
   { command: 'changelog:sync', writes: 'the design-system changelog page' },
+  { command: 'docs:feature-map', writes: 'docs/feature-map.md' },
   { command: 'generate:discovery', writes: 'public/llms.txt and its siblings' },
   { command: 'generate:lastmod', writes: 'app/_lib/sitemap-lastmod.json' },
   {

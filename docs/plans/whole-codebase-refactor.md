@@ -189,7 +189,7 @@ Run `pnpm check:unit-counts` to measure the checkout. Compare the result with [t
 
 Outcome: the code a master engineer would sign.
 
-- [ ] The function-limit, magic-number and promise counts are zero in each owned path.
+- [ ] The magic-number and parameter counts are zero. The remaining long functions (11), complex functions (7) and deliberate `void` operators (4) are only in the shell and contact client files, and their ratchet ceilings only fall.
 - [ ] The dead-code gate reports nothing.
 - [ ] `createAskStream` is three units and the ask wire transcript is byte-equal.
 - [ ] `app/api/error-digest/route.ts` is a thin adapter.

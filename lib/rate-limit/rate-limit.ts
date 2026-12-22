@@ -110,6 +110,10 @@ function windowMs(window: FallbackWindow): number {
   return Number(amount) * WINDOW_UNIT_MS[unit];
 }
 
+function errorName(err: unknown): string {
+  return err instanceof Error ? err.name : typeof err;
+}
+
 function withFallback(name: 'ask' | 'contact'): () => ClientRateLimiter {
   const { limit, window } = LIMITERS[name];
   const fallback = createFallbackLimiter({
@@ -125,24 +129,27 @@ function withFallback(name: 'ask' | 'contact'): () => ClientRateLimiter {
     });
     return fallback.limit(identifier);
   };
+  const guard = (shared: ReturnType<typeof limiterFor>): ClientRateLimiter => ({
+    ...shared,
+    async limit(identifier) {
+      try {
+        const result = await shared.limit(identifier);
+        if (result.reason !== 'timeout') return result;
+      } catch (err) {
+        if (isRedisNotConfigured(err)) throw err;
+        return decideAlone(identifier, errorName(err));
+      }
+      return decideAlone(identifier, 'timeout');
+    },
+  });
   let guarded: ClientRateLimiter | undefined;
   return () => {
-    if (guarded) return guarded;
-    const shared = limiterFor(name);
-    guarded = {
-      ...shared,
-      async limit(identifier) {
-        try {
-          const result = await shared.limit(identifier);
-          if (result.reason !== 'timeout') return result;
-        } catch (err) {
-          if (isRedisNotConfigured(err)) throw err;
-          return decideAlone(identifier, err instanceof Error ? err.name : typeof err);
-        }
-        return decideAlone(identifier, 'timeout');
-      },
-    };
-    return guarded;
+    try {
+      guarded ??= guard(limiterFor(name));
+      return guarded;
+    } catch (err) {
+      return { limit: (identifier) => decideAlone(identifier, errorName(err)) };
+    }
   };
 }
 
