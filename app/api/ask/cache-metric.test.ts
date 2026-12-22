@@ -190,15 +190,22 @@ describe('/api/ask: cache-hit accounting (STANDARDS.md Ch.7)', () => {
     expect((completedMeta() as { cacheHitRate: number }).cacheHitRate).toBe(0);
   });
 
-  it('still refunds and reads zero cache when usage lacks inputTokenDetails', async () => {
+  it('still refunds and reads zero cache when usage reports a total with no cache split', async () => {
     upstream.current = streamingModel([
       ...textChunks('answer with no cache breakdown'),
-      usageFinish({
-        inputTokens: 300,
-        cacheReadInputTokens: 0,
-        cacheCreationInputTokens: 0,
-        outputTokens: 40,
-      }),
+      {
+        type: 'finish',
+        finishReason: { unified: 'stop', raw: 'stop' },
+        usage: {
+          inputTokens: {
+            total: 300,
+            noCache: undefined,
+            cacheRead: undefined,
+            cacheWrite: undefined,
+          },
+          outputTokens: { total: 40, text: 40, reasoning: 0 },
+        },
+      } as StreamPart,
     ]);
 
     await askOnce();
@@ -212,10 +219,12 @@ describe('/api/ask: cache-hit accounting (STANDARDS.md Ch.7)', () => {
     await vi.waitFor(async () => expect(await monthSpend()).toBe(expectedCost));
     const meta = completedMeta() as {
       usageResolved: boolean;
+      inputTokens: number;
       cacheReadTokens: number;
       cacheWriteTokens: number;
     };
     expect(meta.usageResolved).toBe(true);
+    expect(meta.inputTokens).toBe(300);
     expect(meta.cacheReadTokens).toBe(0);
     expect(meta.cacheWriteTokens).toBe(0);
   });

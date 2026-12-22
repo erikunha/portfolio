@@ -4,7 +4,7 @@ import { askErrors } from '@/content/ask-errors';
 import { SITE_LOCALE } from '@/content/site-locale';
 import { finishWith, streamingModel, textChunks } from '@/features/ask/testing/ask-model';
 import { askRequest } from '@/features/ask/testing/ask-route';
-import { sharedFakeRedis as redis } from '@/tests/support/fake-redis';
+import { FakePipeline, sharedFakeRedis as redis } from '@/tests/support/fake-redis';
 import { type LogSpy, spyOnLog } from '@/tests/support/log';
 
 const upstream = vi.hoisted(() => ({ current: undefined as unknown as MockLanguageModelV4 }));
@@ -70,19 +70,39 @@ describe('/api/ask stores each answer under its conversation', () => {
 
   afterEach(() => {
     logs.restore();
+    vi.restoreAllMocks();
     vi.unstubAllEnvs();
   });
 
   it('writes the record with its conversation id and indexes its key for the log TTL, in one transaction', async () => {
+    const multi = vi.spyOn(redis, 'multi');
+    const write = vi.spyOn(FakePipeline.prototype, 'set');
+    const member = vi.spyOn(FakePipeline.prototype, 'sadd');
+    const expiry = vi.spyOn(FakePipeline.prototype, 'expire');
+    const execute = vi.spyOn(FakePipeline.prototype, 'exec');
     const res = await ask({ question: 'who is erik?', conversationId: CONVERSATION });
     const requestId = res.headers.get('X-Request-Id') ?? '';
+    const index = `ask:conv:${CONVERSATION}`;
 
     const record = await storedRecord(res);
     expect(record).toMatchObject({ requestId, conversationId: CONVERSATION });
     expect(logKeyOf(res)).toMatch(new RegExp(`^ask:log:\\d{4}-\\d{2}-\\d{2}:${requestId}$`));
     expect(await redis.ttl(logKeyOf(res))).toBe(KV_TTL_S);
-    expect(await redis.smembers(`ask:conv:${CONVERSATION}`)).toEqual([logKeyOf(res)]);
-    expect(await redis.ttl(`ask:conv:${CONVERSATION}`)).toBe(KV_TTL_S);
+    expect(await redis.smembers(index)).toEqual([logKeyOf(res)]);
+    expect(await redis.ttl(index)).toBe(KV_TTL_S);
+
+    const transaction =
+      write.mock.contexts[write.mock.calls.findIndex(([key]) => key === logKeyOf(res))];
+    expect(multi.mock.results.map(({ value }) => value)).toContain(transaction);
+    expect(member).toHaveBeenCalledWith(index, logKeyOf(res));
+    expect(member.mock.contexts[member.mock.calls.findIndex(([key]) => key === index)]).toBe(
+      transaction,
+    );
+    expect(expiry).toHaveBeenCalledWith(index, KV_TTL_S);
+    expect(expiry.mock.contexts[expiry.mock.calls.findIndex(([key]) => key === index)]).toBe(
+      transaction,
+    );
+    expect(execute.mock.contexts).toContain(transaction);
   });
 
   it('stores the conversation id in lower case', async () => {
@@ -95,10 +115,14 @@ describe('/api/ask stores each answer under its conversation', () => {
   });
 
   it('keeps a request without a conversation id as a standalone record with no index', async () => {
+    redis.clearCalls();
     const res = await ask({ question: 'who is erik?' });
     const record = await storedRecord(res);
+    await new Promise<void>((resolve) => setImmediate(resolve));
     expect(record).not.toHaveProperty('conversationId');
-    expect(await redis.exists(`ask:conv:${CONVERSATION}`)).toBe(0);
+    const touched = redis.calls.map(({ args }) => String(args[0]));
+    expect(touched).toContain(logKeyOf(res));
+    expect(touched.filter((key) => key.startsWith('ask:conv:'))).toEqual([]);
   });
 
   it.each([

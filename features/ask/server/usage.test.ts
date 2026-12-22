@@ -21,6 +21,15 @@ describe('countAskTokens', () => {
     expect(counts.billedInputTokens).toBe(1700);
   });
 
+  it('bills the reported total when the usage carries no cache split', () => {
+    expect(countAskTokens({ inputTokens: 300, outputTokens: 40 })).toEqual({
+      billedInputTokens: 300,
+      cacheReadTokens: 0,
+      cacheWriteTokens: 0,
+      outputTokens: 40,
+    });
+  });
+
   it('counts a cold cache write once', () => {
     const counts = countAskTokens({
       inputTokens: 1700,
