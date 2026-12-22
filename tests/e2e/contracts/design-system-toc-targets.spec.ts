@@ -15,9 +15,7 @@ async function problemsAfter(
   return tocTargetProblems(page, path);
 }
 
-test.describe('the on-this-page check names the route and the element when a link cannot reach a heading', {
-  tag: '@cross-browser',
-}, () => {
+test.describe('the on-this-page check names the route and the element when a link cannot reach a heading', () => {
   test('an untouched page with heading targets reports nothing', async ({ page }) => {
     await page.goto(TOKENS);
     expect(describeTocProblems(await tocTargetProblems(page, TOKENS))).toBe('');
@@ -29,9 +27,7 @@ test.describe('the on-this-page check names the route and the element when a lin
   });
 });
 
-test.describe('the on-this-page check diagnoses malformed server HTML', {
-  tag: '@cross-browser',
-}, () => {
+test.describe('the on-this-page check diagnoses malformed server HTML', () => {
   test.use({ javaScriptEnabled: false });
 
   test('a link whose id exists nowhere is reported with its route and href', async ({ page }) => {

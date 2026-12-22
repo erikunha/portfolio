@@ -30,7 +30,7 @@ function expectedPath(loc: string): string {
   return loc === social.site ? '/' : pathOf(loc);
 }
 
-test.describe('indexability contract over the sitemap', { tag: '@cross-browser' }, () => {
+test.describe('indexability contract over the sitemap', () => {
   test('every sitemap URL is served by an app route', async ({ request }) => {
     const entries = await loadSitemap(request);
     expect(entries.length).toBeGreaterThan(0);
@@ -114,7 +114,7 @@ test.describe('indexability contract over the sitemap', { tag: '@cross-browser' 
   });
 });
 
-test.describe('indexability contract over every app route', { tag: '@cross-browser' }, () => {
+test.describe('indexability contract over every app route', () => {
   const routes = appPageRoutes('app');
 
   test('the route table is not empty', () => {

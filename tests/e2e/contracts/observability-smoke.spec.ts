@@ -31,7 +31,7 @@ async function skipWhenRateLimited(res: APIResponse): Promise<void> {
   );
 }
 
-test.describe('observability smoke', { tag: '@cross-browser' }, () => {
+test.describe('observability smoke', () => {
   test('/api/log accepts a structured error payload (unified envelope)', async ({
     request,
     baseURL,
