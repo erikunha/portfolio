@@ -48,6 +48,7 @@ scripts/__tests__/check-section-order.test.ts
 scripts/__tests__/check-semgrep-fixture.test.ts
 scripts/__tests__/check-test-integrity.test.ts
 scripts/__tests__/ci-full-linux-run.test.ts
+scripts/__tests__/content-and-commit-gates.test.ts
 scripts/__tests__/critical-bytes.test.ts
 scripts/__tests__/detect-changes-ai-lock.test.ts
 scripts/__tests__/detect-changes.parity.test.ts

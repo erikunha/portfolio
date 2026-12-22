@@ -79,7 +79,7 @@ Outcome: every later milestone can compare itself with a measured base, and the 
 - [x] The ADR template and records 0001 to 0008 exist and pass `pnpm check:no-dashes` and `pnpm check:doc-drift`.
 - [ ] The baseline capture and compare scripts exist, and comparing the base with itself is empty.
 - [ ] Each item of the no-behaviour-change checklist has a captured artifact or a recorded number on the base commit.
-- [ ] The commit classifier exists and separates move commits from the rest.
+- [x] The commit classifier exists and separates move commits from the rest.
 - [ ] Gate margins are measured on a fresh build: route JS, global chunks, critical bytes per route, flight payload for `/` and `/pt`, and both Lighthouse profiles.
 - [ ] Unit timings per Vitest project, `pnpm ci:full` duration and CI job timings are recorded.
 - [ ] One `pnpm ask:eval` run on the base is recorded.
@@ -90,10 +90,10 @@ Outcome: every later milestone can compare itself with a measured base, and the 
 
 Outcome: three finished pieces of work stop waiting.
 
-- [ ] Design-system component screenshots run in CI on Linux. The four Linux images nobody opened (badge, cmd-line, copybutton, kbd-key) are opened and judged.
+- [x] Design-system component screenshots run in CI on Linux. The four Linux images nobody opened (badge, cmd-line, copybutton, kbd-key) are opened and judged.
 - [ ] `__tests__/meta/playwright-visual-projects.test.ts` stays under its 45 second per-file budget at normal load, or is made cheaper.
 - [ ] A lab INP spec holds p98 under 200 ms per control at 4x CPU for the shell, the section menu, the MOTION toggle, the contact fields and the mixer knob. Its negative control, a 300 ms busy loop in `toggleMotion`, fails.
-- [ ] The footer section counts are verified independently at each viewport.
+- [x] The footer section counts are verified independently at each viewport.
 - [ ] Quality bar and no-behaviour-change checklist pass.
 
 ## M2. Mutation that finishes
@@ -103,7 +103,7 @@ Outcome: the weekly run ends with a score, and a pull request job judges the log
 - [ ] On CI, touching a covered `lib/` file and weakening its test fails the job and lists the survivors. Restoring the test passes. The timing is recorded.
 - [ ] A dispatched weekly run finishes with a score inside its limit.
 - [ ] A guard fails the workflow when a run ends without a score, and fails on a seeded early exit.
-- [ ] The weekly mutate set excludes logging-only and constant-only modules, with the reason per exclusion in a decision record.
+- [x] The weekly mutate set excludes logging-only and constant-only modules, with the reason per exclusion in a decision record.
 - [ ] Quality bar and no-behaviour-change checklist pass.
 
 ## M3. Guard rails
@@ -139,7 +139,7 @@ Outcome: the tree of 0001 exists.
 
 - [ ] The domains move in order: links, ask with `evals/ask`, measured, errors, motion, chrome, home, reading.
 - [ ] The composition root and shared components move.
-- [ ] Every client file ends in `.client.ts(x)`.
+- [x] Every client file ends in `.client.ts(x)`.
 - [ ] Stylesheets sit beside their feature, and the compiled CSS is byte-equal.
 - [ ] Browser specs are grouped into `journeys`, `layout` and `contracts`, and the per-project totals are equal.
 - [ ] Tests sit beside the feature they describe, and the test count is equal.
@@ -149,9 +149,9 @@ Outcome: the tree of 0001 exists.
 
 Outcome: an answer to "was this rejected?" comes from an index of at most 60 KB and one record (0004).
 
-- [ ] Every dated bullet of the old log is present, unedited, in a monthly file.
+- [x] Every dated bullet of the old log is present, unedited, in a monthly file.
 - [ ] The index lists every entry and carries a locked and rejected list, at most 60 KB.
-- [ ] The standing decisions are ADRs with the template headings.
+- [x] The standing decisions are ADRs with the template headings.
 - [ ] `pnpm check:decisions-index` passes and fails on a seeded missing entry.
 
 ## M7. Behavioural unit suite

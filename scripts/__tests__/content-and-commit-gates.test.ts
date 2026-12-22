@@ -1,0 +1,82 @@
+import { spawnSync } from 'node:child_process';
+import { copyFileSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+
+const SUBPROCESS_TEST_TIMEOUT_MS = 60_000;
+const VALID_MODULES = 20;
+const REPO = process.cwd();
+const BIN = join(REPO, 'node_modules/.bin');
+
+const GATE = 'scripts/gates/validate-content.ts';
+const GATE_FILES = [GATE, 'scripts/lib/content-files.ts', 'scripts/lib/content-basename.ts'];
+
+let sandbox: string;
+
+beforeEach(() => {
+  sandbox = mkdtempSync(join(tmpdir(), 'content-commit-gate-'));
+});
+
+afterEach(() => {
+  rmSync(sandbox, { recursive: true, force: true });
+});
+
+function writeContent(name: string, headline: string): void {
+  const zod = join(REPO, 'node_modules/zod/index.js');
+  writeFileSync(
+    join(sandbox, 'content', name),
+    `import { z } from ${JSON.stringify(zod)};\nexport const copy = z.object({ headline: z.string().min(1) }).parse({ headline: ${headline} });\n`,
+  );
+}
+
+function validateContent() {
+  return spawnSync(join(BIN, 'tsx'), [join(sandbox, GATE)], { cwd: sandbox, encoding: 'utf8' });
+}
+
+describe('validate-content', { timeout: SUBPROCESS_TEST_TIMEOUT_MS }, () => {
+  beforeEach(() => {
+    for (const folder of ['content', 'scripts/gates', 'scripts/lib']) {
+      mkdirSync(join(sandbox, folder), { recursive: true });
+    }
+    writeFileSync(join(sandbox, 'package.json'), JSON.stringify({ type: 'module' }));
+    writeFileSync(
+      join(sandbox, 'tsconfig.json'),
+      JSON.stringify({ compilerOptions: { paths: { '@/*': [join(REPO, '*')] } } }),
+    );
+    for (const file of GATE_FILES) copyFileSync(join(REPO, file), join(sandbox, file));
+    for (let index = 0; index < VALID_MODULES; index += 1) {
+      writeContent(`copy-${index}.ts`, '"text"');
+    }
+  });
+
+  it('passes a folder where every module satisfies its schema', () => {
+    expect(validateContent().status).toBe(0);
+  });
+
+  it('fails on one module whose value breaks its schema and names the file', () => {
+    writeContent('broken.ts', '42');
+    const { status, stderr } = validateContent();
+    expect(status).toBe(1);
+    expect(stderr).toContain('content/broken.ts');
+  });
+});
+
+describe('commitlint', { timeout: SUBPROCESS_TEST_TIMEOUT_MS }, () => {
+  const lint = (message: string) =>
+    spawnSync(join(BIN, 'commitlint'), { cwd: REPO, encoding: 'utf8', input: message });
+
+  it('passes a conventional subject with a scope', () => {
+    expect(lint('fix(contact): keep the draft after a failed send').status).toBe(0);
+  });
+
+  it.each([
+    ['no scope', 'fix: keep the draft', 'scope-empty'],
+    ['an unknown type', 'update(contact): keep the draft', 'type-enum'],
+    ['a capitalised subject', 'fix(contact): Keep the draft', 'subject-case'],
+  ])('fails a subject with %s', (_name, message, rule) => {
+    const { status, stdout } = lint(message);
+    expect(status).toBe(1);
+    expect(stdout).toContain(rule);
+  });
+});

@@ -64,7 +64,7 @@ export const GATES: readonly Gate[] = [
     blocking: true,
     adr: LAYOUT_ADR,
     remediation: 'Fix the content file the Zod error names.',
-    fixtureGap: 'no seeded invalid content module is committed yet',
+    fixture: 'scripts/__tests__/content-and-commit-gates.test.ts',
   },
   {
     id: 'check:client-naming',
@@ -247,7 +247,7 @@ export const GATES: readonly Gate[] = [
     blocking: true,
     adr: MANIFEST_ADR,
     remediation: 'Reword the commit as type(scope): subject.',
-    fixtureGap: 'no seeded commit message is committed yet',
+    fixture: 'scripts/__tests__/content-and-commit-gates.test.ts',
   },
   {
     id: 'gitleaks-selftest',
