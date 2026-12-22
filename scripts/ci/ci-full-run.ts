@@ -735,9 +735,9 @@ export async function runStages(options: RunnerOptions): Promise<StageResult[]> 
       beforeFrom: index < fromIndex,
       firstFailure,
     });
-    const notRunReason = reason ?? (await options.claim?.(stage.id));
-    if (notRunReason !== undefined) {
-      results.push(skipped(stage, notRunReason));
+    const claimed = reason === undefined && options.claim ? await options.claim(stage.id) : reason;
+    if (claimed !== undefined) {
+      results.push(skipped(stage, claimed));
       continue;
     }
     options.log(`stage ${index + 1}/${stages.length}: ${stage.id}`);

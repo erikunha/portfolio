@@ -1,5 +1,6 @@
-import { execFileSync, spawnSync } from 'node:child_process';
+import { execFile } from 'node:child_process';
 import { readFileSync } from 'node:fs';
+import { promisify } from 'node:util';
 import { describe, expect, it } from 'vitest';
 import { E2E_SPEC_FLOOR } from '@/__tests__/helpers/e2e-specs';
 import config from '@/playwright.config';
@@ -93,23 +94,30 @@ function collectSpecs(suite: ListedSuite, into: ListedSpec[]): ListedSpec[] {
 }
 
 const LIST_ARGS = ['exec', 'playwright', 'test', '--list', '--reporter=json'];
+const run = promisify(execFile);
 
-function listSpecs(args: string[] = [], env: Record<string, string> = {}): ListedSpec[] {
-  const output = execFileSync('pnpm', [...LIST_ARGS, ...args], {
+function listPlaywright(args: string[], env: Record<string, string>) {
+  return run('pnpm', [...LIST_ARGS, ...args], {
     cwd: process.cwd(),
     encoding: 'utf8',
     env: { ...process.env, ...env },
     maxBuffer: LIST_BUFFER_BYTES,
-    stdio: ['ignore', 'pipe', 'ignore'],
     timeout: SUBPROCESS_TEST_TIMEOUT_MS,
   });
-  const report = JSON.parse(output) as { suites: ListedSuite[] };
+}
+
+async function listSpecs(
+  args: string[] = [],
+  env: Record<string, string> = {},
+): Promise<ListedSpec[]> {
+  const { stdout } = await listPlaywright(args, env);
+  const report = JSON.parse(stdout) as { suites: ListedSuite[] };
   return report.suites.flatMap((suite) => collectSpecs(suite, []));
 }
 
-function listTestsPerFile(): Map<string, Map<string, number>> {
+async function listTestsPerFile(): Promise<Map<string, Map<string, number>>> {
   const perFile = new Map<string, Map<string, number>>();
-  for (const spec of listSpecs()) {
+  for (const spec of await listSpecs()) {
     const perProject = perFile.get(spec.file) ?? new Map<string, number>();
     for (const test of spec.tests) {
       perProject.set(test.projectName, (perProject.get(test.projectName) ?? 0) + 1);
@@ -149,8 +157,8 @@ describe('cross-browser spec selection', () => {
 
   it(
     'runs every test of a spec that carries the tag on every webkit project, and nothing else',
-    () => {
-      const perFile = listTestsPerFile();
+    async () => {
+      const perFile = await listTestsPerFile();
       const specs = readE2eSpecs();
       expect(
         specs.length,
@@ -209,11 +217,14 @@ describe('weighted WebKit shards', () => {
 
   it('holds every test of the project exactly once across the weighted shards', {
     timeout: SUBPROCESS_TEST_TIMEOUT_MS,
-  }, () => {
-    const whole = listSpecs([`--project=${WEIGHTED_PROJECT}`, PAGE_SPEC_DIRECTORY]);
-    const parts = (SHARDED_PROJECTS[WEIGHTED_PROJECT] ?? []).map((shard) =>
-      listSpecs(shardArgs(shard), { [SHARD_WEIGHTS_VARIABLE]: WEBKIT_SHARD_WEIGHTS }),
-    );
+  }, async () => {
+    const [whole = [], ...parts] = await Promise.all([
+      listSpecs([`--project=${WEIGHTED_PROJECT}`, PAGE_SPEC_DIRECTORY]),
+      ...(SHARDED_PROJECTS[WEIGHTED_PROJECT] ?? []).map((shard) =>
+        listSpecs(shardArgs(shard), { [SHARD_WEIGHTS_VARIABLE]: WEBKIT_SHARD_WEIGHTS }),
+      ),
+    ]);
+    expect(parts).toHaveLength(SHARDED_PROJECTS[WEIGHTED_PROJECT]?.length ?? 0);
     expect(whole.length).toBeGreaterThan(0);
     for (const part of parts) expect(part.length).toBeGreaterThan(0);
     expect(
@@ -226,18 +237,11 @@ describe('weighted WebKit shards', () => {
 
   it('uses a runner that still reads the weights variable', {
     timeout: SUBPROCESS_TEST_TIMEOUT_MS,
-  }, () => {
-    const run = spawnSync('pnpm', [...LIST_ARGS, ...shardArgs('1/3')], {
-      cwd: process.cwd(),
-      encoding: 'utf8',
-      env: { ...process.env, [SHARD_WEIGHTS_VARIABLE]: '1:1' },
-      maxBuffer: LIST_BUFFER_BYTES,
-      timeout: SUBPROCESS_TEST_TIMEOUT_MS,
-    });
-    expect(run.status).toBe(1);
-    expect(
-      `${run.stdout}${run.stderr}`,
+  }, async () => {
+    const mismatched = listPlaywright(shardArgs('1/3'), { [SHARD_WEIGHTS_VARIABLE]: '1:1' });
+    await expect(
+      mismatched.catch(({ stdout, stderr }) => Promise.reject(new Error(`${stdout}${stderr}`))),
       `the runner ignores ${SHARD_WEIGHTS_VARIABLE}, so ci.yml balances nothing`,
-    ).toContain('number of weights must match');
+    ).rejects.toThrow('number of weights must match');
   });
 });

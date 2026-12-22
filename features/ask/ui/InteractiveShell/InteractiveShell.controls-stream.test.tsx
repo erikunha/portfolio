@@ -12,6 +12,8 @@ import {
 } from '@/__tests__/helpers/InteractiveShell.setup';
 import { flushFrames } from '@/__tests__/helpers/render';
 import { it } from '@/__tests__/helpers/settled-it';
+import { shellUi } from '@/content/shell-ui';
+import { SITE_LOCALE } from '@/content/site-locale';
 import { setupUser } from '@/tests/support/user';
 
 describe('InteractiveShell r106 controls', () => {
@@ -113,6 +115,35 @@ describe('InteractiveShell r106 controls', () => {
     expect(shellInput(container).value).toBe('draft follow-up');
     await setupUser().click(stopButton(container));
     expect(shellInput(container).value).toBe('draft follow-up');
+  });
+
+  it('refuses a command typed mid-answer with the busy notice and lets the stream finish', async () => {
+    let answer: ReadableStreamDefaultController<Uint8Array> | undefined;
+    const body = new ReadableStream<Uint8Array>({
+      start(controller) {
+        answer = controller;
+        controller.enqueue(new TextEncoder().encode('Partial answer'));
+      },
+    });
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async () => new Response(body)),
+    );
+    const container = await renderShell();
+    await submitQuestion(container, 'stream a response');
+    await flushFrames();
+    expect(within(container).getByRole('log').textContent).toContain('Partial answer');
+
+    await submitQuestion(container, 'help');
+
+    expect(within(container).getByRole('status').textContent).toBe(shellUi[SITE_LOCALE.en].busy);
+    expect(shellInput(container).value).toBe('help');
+    await act(async () => {
+      answer?.enqueue(new TextEncoder().encode(' and the rest'));
+      answer?.close();
+    });
+    await flushFrames();
+    expect(within(container).getByRole('log').textContent).toContain('Partial answer and the rest');
   });
 
   it('uses the real 429 error without inventing a retry duration, then runs local commands', async () => {

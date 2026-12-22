@@ -24,6 +24,7 @@ This was judged from their read calls and titles, not from a full read.
 
 <!-- excluded -->
 scripts/__tests__/baseline-docs.test.ts
+scripts/__tests__/check-mutation-changed-stryker-output.test.ts
 __tests__/api/api-failure-envelope.test.ts
 __tests__/meta/run-tmpdir.test.ts
 __tests__/api/persisted-records-no-iphash.test.ts

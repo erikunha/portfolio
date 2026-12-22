@@ -1,7 +1,7 @@
-import '@/__tests__/helpers/InteractiveShell.setup';
 import { within } from '@testing-library/react';
 import { act } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { submitQuestion } from '@/__tests__/helpers/InteractiveShell.setup';
 import { flushMicrotasks, type MountedClient } from '@/__tests__/helpers/render';
 import { askQuestion, renderShell } from '@/__tests__/helpers/shell';
 import { shellUi } from '@/content/shell-ui';
@@ -104,6 +104,23 @@ describe('a question asked while a forget is pending', () => {
     const refs = await import('@/lib/state/request-refs.client');
     expect(refs.listRefs()).toEqual([B]);
     expect(conversation.inConversation(B)).toBe(true);
+  });
+
+  it('says the forget is still running when a question is typed after another notice', async () => {
+    const { askBodies, releaseForget } = stubBackend([A]);
+    mounted = await renderShell();
+    const container = mounted.container;
+    await askQuestion(container, 'first question', 2);
+    await click(named(container, ui.forget));
+    await click(named(container, ui.forgetConfirm));
+    await submitQuestion(container, 'help');
+    expect(status(container)).toBe(ui.commandComplete);
+
+    await submitQuestion(container, 'second question');
+
+    expect(status(container)).toBe(ui.forgetting);
+    expect(askBodies).toHaveLength(1);
+    await releaseForget();
   });
 
   it('applies to a forget started from the privacy command as well', async () => {

@@ -178,6 +178,7 @@ describe('writing the gate scan counts', { timeout: SUBPROCESS_TEST_TIMEOUT_MS }
     write(root, 'components/New.tsx', "'use client';\nexport const New = () => null;\n");
     const run = baselineDocs(root, ['--only', 'client-boundaries']);
     expect(run.status, run.stderr).toBe(0);
+    // behavioral-test-allow: reads the document the script wrote in a temporary repository
     expect(readFileSync(join(root, BOUNDARIES_DOC), 'utf8')).toContain('components/New.tsx');
   });
 });

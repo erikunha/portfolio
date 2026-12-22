@@ -7,7 +7,15 @@ import { STREAM_ERR_SENTINEL } from '@/lib/http/stream-protocol';
 export const MOCK_ASK_ANSWER = `Erik is a ${profile.title} with 8+ years of experience.`;
 
 export type AskMockState = {
-  ask?: 'happy' | 'kill-switch' | 'rate-limit' | 'stream-error' | 'server-error' | 'network-error';
+  ask?:
+    | 'happy'
+    | 'kill-switch'
+    | 'rate-limit'
+    | 'budget-exhausted'
+    | 'budget-daily'
+    | 'stream-error'
+    | 'server-error'
+    | 'network-error';
   locale?: SiteLocale;
 };
 
@@ -47,6 +55,24 @@ export async function installAskMock(page: Page, state: AskMockState = {}): Prom
         status: 429,
         contentType: 'application/json',
         body: JSON.stringify({ error: copy.rateLimited }),
+      });
+      return;
+    }
+
+    if (s === 'budget-exhausted') {
+      await route.fulfill({
+        status: 503,
+        contentType: 'application/json',
+        body: JSON.stringify({ error: copy.budget }),
+      });
+      return;
+    }
+
+    if (s === 'budget-daily') {
+      await route.fulfill({
+        status: 503,
+        contentType: 'application/json',
+        body: JSON.stringify({ error: copy.budgetDaily }),
       });
       return;
     }

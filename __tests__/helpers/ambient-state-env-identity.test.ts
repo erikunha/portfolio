@@ -1,5 +1,9 @@
 import { describe, expect, it } from 'vitest';
-import { captureAmbientState, diffAmbientState, restoreAmbientState } from './ambient-state';
+import {
+  captureAmbientState,
+  diffAmbientState,
+  restoreAmbientState,
+} from '@/tests/mocks/ambient-state';
 
 describe('a test that replaces process.env', () => {
   it('is named, and the original object is put back', () => {

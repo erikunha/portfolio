@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { runTwiceInOneWorker, SHARED_WORKER_TIMEOUT_MS } from './shared-worker-run';
+import { runTwiceInOneWorker, SHARED_WORKER_TIMEOUT_MS } from '@/tests/mocks/shared-worker-run';
 
 const DIRTYING_TEST = `import { expect, it, vi } from 'vitest';
 import { seen } from './state';

@@ -58,9 +58,11 @@ const loadPerfSection = () => import('@/features/measured/ui/LivePerfSection/Liv
 const loadCronRoute = () => import('@/app/api/psi-refresh/route');
 
 beforeAll(async () => {
+  vi.stubEnv('CRON_SECRET', TEST_CRON_SECRET);
   await loadAskSection();
   await loadPerfSection();
   await loadCronRoute();
+  vi.unstubAllEnvs();
 }, COLD_IMPORT_TIMEOUT_MS);
 
 beforeEach(async () => {

@@ -97,6 +97,21 @@ describe('ContactTimezone combobox', () => {
     expect(document.activeElement).toBe(field);
   });
 
+  it('clears the typed text on Escape once the list is closed', async () => {
+    const user = setupUser();
+    renderAt(ONLINE_INSTANT);
+    const field = input();
+    await user.type(field, 'tokyo');
+    await user.keyboard('{Escape}');
+    expect(field.getAttribute('aria-expanded')).toBe('false');
+    expect(field).toHaveValue('tokyo');
+
+    await user.keyboard('{Escape}');
+
+    expect(field).toHaveValue('');
+    expect(field.getAttribute('aria-expanded')).toBe('false');
+  });
+
   it('picks an option on click without taking focus from the input', async () => {
     const user = setupUser();
     renderAt(ONLINE_INSTANT);

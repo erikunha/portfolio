@@ -394,7 +394,9 @@ describe('the performance job is two legs and an aggregator', () => {
       const wf = clone();
       const mobile = wf.jobs[MOBILE_LEG] as Job;
       const scan = stepsOf(mobile).find((step) => step.run?.trim() === AXE);
-      for (const step of stepsOf(mobile)) if (step.run?.trim() === LAB_INP) step.if = scan?.if;
+      const scanCondition = scan?.if ?? '';
+      expect(scanCondition).not.toBe('');
+      for (const step of stepsOf(mobile)) if (step.run?.trim() === LAB_INP) step.if = scanCondition;
       expect(topologyViolations(wf).join('\n')).toContain('same part');
     });
 
