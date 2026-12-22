@@ -290,6 +290,7 @@ for (const { name, viewport, controls } of SURFACES) {
         const offenders: string[] = [];
         for (const target of targets) {
           await focusByKeyboard(page, target);
+          await settleTransitions(page);
           offenders.push(...geometryOffenders(await readRingGeometry(target)));
         }
         expect(offenders).toEqual([]);
