@@ -26,6 +26,6 @@ Style goes through Tailwind v4 utilities and the partial stylesheets under `app/
 
 ## Enforced by
 
-- `pnpm lint:css-tokens` fails a primitive color outside `theme.css`, a removed ordinal name, a raw px length and an unused `@theme` property.
+- `pnpm lint:css-tokens` fails a primitive color outside `theme.css`, a removed ordinal name, a raw px length, a legacy `-[var(--name)]` utility and an unused `@theme` property.
 - `pnpm check:css-ownership` gives each selector one owning stylesheet and holds the hero selectors in one file. A grouped base rule followed by a refinement in the same file is allowed.
 - `postcss.config.mjs` lists the one plugin.

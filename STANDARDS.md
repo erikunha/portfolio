@@ -172,7 +172,7 @@ A class string carries no arbitrary `[Npx]`, and a stylesheet keeps px only for 
 **How it is held.**
 
 - `scripts/gates/contrast-check.ts` audits the text and surface pairs it lists against WCAG AA. Add a pair when a new combination ships.
-- `pnpm lint:css-tokens` fails a raw color, a primitive that a role aliases, a removed palette name, an arbitrary value equal to a token, a `/NN` alpha tint, a `color-mix(` outside a custom property declaration, an `@theme` token nothing consumes, a literal `z-index` and a raw px length.
+- `pnpm lint:css-tokens` fails a raw color, a primitive that a role aliases, a removed palette name, an arbitrary value equal to a token, a `/NN` alpha tint, a `color-mix(` outside a custom property declaration, an `@theme` token nothing consumes, a literal `z-index`, a raw px length and a legacy `-[var(--name)]` utility (write `-(--name)`).
 - `__tests__/css/signal-color-sentences.test.tsx` fails when a stylesheet colors a class that carries a sentence with the signal.
 - Visual regression (`tests/visual/visual.spec.ts`) catches layout shifts. A CSS or layout change is checked in a real browser at desktop and mobile widths before tests are written (convention, `AGENTS.md`).
 

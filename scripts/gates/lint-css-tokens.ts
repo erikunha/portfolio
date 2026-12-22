@@ -16,6 +16,8 @@ const Z_TOKEN_DECLARATION = /--z-[\w-]+\s*:\s*[^;}\n]+/g;
 const Z_TOKEN_REFERENCE = /^var\(--z-[\w-]+\)$/;
 const Z_UTILITY = /(?<![\w-])-?z-(?:\[(?!var\(--z-)[^\]]*\]|\d+|auto)(?![\w-])/g;
 const Z_INLINE_STYLE = /\bzIndex:[ \t]*(?![ \t])(?!['"`]var\(--z-[\w-]+\)['"`])[^,}\n]+/g;
+const LEGACY_VAR_UTILITY =
+  /(?<![\w-])-?(?:[a-z][a-z\d]*-)+\[(?:[a-z-]+:)?var\(--(?:[^()[\]\s'"`]|\((?:[^()\s'"`]|\([^()\s'"`]*\))*\))*\)\](?!:)/g;
 const FOCUS_SELECTOR = /:focus(?:-visible|-within)?\b/;
 const FOCUS_VISIBLE_SELECTOR = /:focus-visible\b/;
 const FOCUS_RING_VALUE = 'var(--focus-ring)';
@@ -257,6 +259,10 @@ export function findArbitraryPxSizes(source: string): ColorHit[] {
   return scan(source, ARBITRARY_PX_SIZE);
 }
 
+export function findLegacyVarUtilities(source: string): ColorHit[] {
+  return scan(source, LEGACY_VAR_UTILITY);
+}
+
 export function findInlineColorMix(source: string): ColorHit[] {
   return scan(source, COLOR_MIX_CALL);
 }
@@ -431,6 +437,7 @@ export interface RepoScan {
   primitives: RawColorHit[];
   ordinals: RawColorHit[];
   tints: RawColorHit[];
+  legacyVars: RawColorHit[];
   collisions: CollisionHit[];
 }
 
@@ -812,6 +819,7 @@ export function scanRepo(root: string, cssFiles: string[]): RepoScan {
       .flatMap((file) => tag(file, findPrimitiveColorUses(themeCss, read(file)))),
     ordinals: consumerFiles.flatMap((file) => tag(file, findOrdinalPaletteNames(read(file)))),
     tints: tintHits(targets, read),
+    legacyVars: sourceFiles.flatMap((file) => tag(file, findLegacyVarUtilities(read(file)))),
   };
 }
 
@@ -897,6 +905,11 @@ const RULE_REPORTS: readonly RuleReport[] = [
     hits: ({ scan }) => scan.tints,
   },
   {
+    label: 'legacy var() bracket utility(ies)',
+    hint: 'Tailwind v4 reads a lone variable in parentheses: px-(--name), bg-(color:--name), text-(length:--name,fallback).',
+    hits: ({ scan }) => scan.legacyVars,
+  },
+  {
     label: 'component class(es) that equal a Tailwind utility generated from an @theme token',
     hint: 'Tailwind emits a utility for every token, and it overrides the component class. Rename the class, or the token, so no <utility>-<token name> is a class in app/css.',
     hits: ({ scan }) => scan.collisions.map((hit) => ({ ...hit, literal: `.${hit.literal}` })),
@@ -970,7 +983,7 @@ function main(): void {
   const entriesStale = reportStaleEntries(stale);
   if (rulesFailed || tokensUnused || entriesStale) process.exit(1);
   console.log(
-    '[css-tokens] no raw color literals, z-index values or focus rings outside their tokens, no primitive colors where a role exists, no ordinal palette names, every tint held in a named custom property, no arbitrary values that equal a token, no arbitrary px sizes in class strings, no raw px lengths in a stylesheet, no component class that equals a token utility, and no unused @theme tokens.',
+    '[css-tokens] no raw color literals, z-index values or focus rings outside their tokens, no primitive colors where a role exists, no ordinal palette names, every tint held in a named custom property, no arbitrary values that equal a token, no arbitrary px sizes in class strings, no raw px lengths in a stylesheet, no legacy var() bracket utilities, no component class that equals a token utility, and no unused @theme tokens.',
   );
 }
 
