@@ -1,3 +1,4 @@
+import { APICallError } from 'ai';
 import { MockLanguageModelV4 } from 'ai/test';
 import type { NextRequest } from 'next/server';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -5,8 +6,14 @@ import {
   ASK_RESERVED_INPUT_TOKENS,
   askReservationCost,
 } from '@/features/ask/server/input-reservation';
+import { LEAK_MARKERS } from '@/features/ask/server/output-guard';
 import { askBudgetCost } from '@/features/ask/server/usage';
-import { type StreamPart, textChunks } from '@/features/ask/testing/ask-model';
+import {
+  type StreamPart,
+  stallsAfter,
+  streamingModel,
+  textChunks,
+} from '@/features/ask/testing/ask-model';
 import { askRequest } from '@/features/ask/testing/ask-route';
 import { ASK_MAX_OUTPUT_TOKENS } from '@/features/ask/wire/limits';
 import { sharedFakeRedis as redis } from '@/tests/support/fake-redis';
@@ -32,6 +39,20 @@ vi.mock('@upstash/ratelimit', () => ({
     { slidingWindow: () => ({}), fixedWindow: () => ({}) },
   ),
 }));
+
+const WATCHDOG_MS = 15_000;
+const USAGE_WAIT_MS = 1_000;
+const PAST_USAGE_DEADLINE_MS = 2 * USAGE_WAIT_MS;
+const RETRY_AT_ONCE_MS = 1;
+const RETRY_AFTER_THE_WATCHDOG_MS = 20_000;
+const PARTIAL_DELTA = 'partial answer. ';
+const OPEN_TEXT = textChunks(PARTIAL_DELTA).slice(0, -1);
+const INPUT_ONLY_COST = askBudgetCost({
+  billedInputTokens: ASK_RESERVED_INPUT_TOKENS,
+  cacheReadTokens: 0,
+  cacheWriteTokens: 0,
+  outputTokens: 0,
+});
 
 let logs: LogSpy;
 const signals: AbortSignal[] = [];
@@ -156,6 +177,139 @@ describe('/api/ask client disconnect', () => {
 
     await vi.waitFor(() => expect(signals[0]?.aborted).toBe(true));
     await persistedInteraction(res);
+  });
+});
+
+function overloadedThenStalled(retryAfterMs: number, stalledOutput: readonly StreamPart[]) {
+  const overloaded = streamingModel([
+    {
+      type: 'error',
+      error: new APICallError({
+        message: 'overloaded',
+        url: 'https://gateway.test',
+        requestBodyValues: {},
+        statusCode: 529,
+        isRetryable: true,
+        responseHeaders: { 'retry-after-ms': String(retryAfterMs) },
+      }),
+    },
+  ]);
+  const stalled = stallsAfter(stalledOutput);
+  const model: MockLanguageModelV4 = new MockLanguageModelV4({
+    doStream: async (options) =>
+      (model.doStreamCalls.length === 1 ? overloaded : stalled).doStream(options),
+  });
+  return model;
+}
+
+async function askUntilJustBeforeTheWatchdog(model: MockLanguageModelV4, lastOutputAtMs = 0) {
+  upstream.current = model;
+  const { POST } = await import('@/app/api/ask/route');
+  const res = await POST(makeRequest());
+  const body = res.text();
+  await vi.advanceTimersByTimeAsync(lastOutputAtMs + WATCHDOG_MS - 1);
+  return { res, body };
+}
+
+async function settledInteraction(res: Response) {
+  await vi.advanceTimersByTimeAsync(PAST_USAGE_DEADLINE_MS);
+  return persistedInteraction(res);
+}
+
+describe('/api/ask upstream abort when the answer ends before the model call', () => {
+  beforeEach(async () => {
+    vi.stubEnv('ASK_ENABLED', 'true');
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date('2026-06-15T12:00:00Z'));
+    redis.recover();
+    await redis.flushall();
+    logs = spyOnLog();
+  });
+
+  afterEach(() => {
+    logs.restore();
+    vi.useRealTimers();
+    vi.unstubAllEnvs();
+  });
+
+  it.each([
+    {
+      attempt: 'the first attempt stalls after output',
+      model: () => stallsAfter(OPEN_TEXT),
+      calls: 1,
+      lastOutputAtMs: 0,
+      cost: askReservationCost(ASK_MAX_OUTPUT_TOKENS),
+    },
+    {
+      attempt: 'the first attempt stalls before output',
+      model: () => stallsAfter([]),
+      calls: 1,
+      lastOutputAtMs: 0,
+      cost: INPUT_ONLY_COST,
+    },
+    {
+      attempt: 'a retried attempt stalls after output',
+      model: () => overloadedThenStalled(RETRY_AT_ONCE_MS, OPEN_TEXT),
+      calls: 2,
+      lastOutputAtMs: RETRY_AT_ONCE_MS,
+      cost: askReservationCost(ASK_MAX_OUTPUT_TOKENS),
+    },
+    {
+      attempt: 'a retried attempt stalls before output',
+      model: () => overloadedThenStalled(RETRY_AT_ONCE_MS, []),
+      calls: 2,
+      lastOutputAtMs: 0,
+      cost: INPUT_ONLY_COST,
+    },
+  ])('aborts the model call when the watchdog fires and $attempt', async (scenario) => {
+    const model = scenario.model();
+    const { res } = await askUntilJustBeforeTheWatchdog(model, scenario.lastOutputAtMs);
+    const signal = model.doStreamCalls.at(-1)?.abortSignal;
+    expect(model.doStreamCalls).toHaveLength(scenario.calls);
+    expect(signal?.aborted).toBe(false);
+
+    await vi.advanceTimersByTimeAsync(1);
+
+    expect(signal?.aborted).toBe(true);
+    expect((await settledInteraction(res)).status).toBe('errored');
+    expect(await monthSpend()).toBe(scenario.cost);
+  });
+
+  it('starts no further attempt when the watchdog fires during a retry delay', async () => {
+    const model = overloadedThenStalled(RETRY_AFTER_THE_WATCHDOG_MS, OPEN_TEXT);
+    const { res } = await askUntilJustBeforeTheWatchdog(model);
+
+    await vi.advanceTimersByTimeAsync(RETRY_AFTER_THE_WATCHDOG_MS);
+
+    expect(model.doStreamCalls).toHaveLength(1);
+    expect(model.doStreamCalls[0]?.abortSignal?.aborted).toBe(true);
+    expect((await settledInteraction(res)).status).toBe('errored');
+    expect(await monthSpend()).toBe(INPUT_ONLY_COST);
+  });
+
+  it('keeps the reservation when the provider reported an error before output and then stalled', async () => {
+    const model = stallsAfter([{ type: 'error', error: new Error('rejected mid-stream') }]);
+    const { res } = await askUntilJustBeforeTheWatchdog(model);
+
+    await vi.advanceTimersByTimeAsync(1);
+
+    expect(model.doStreamCalls[0]?.abortSignal?.aborted).toBe(true);
+    await settledInteraction(res);
+    expect(await monthSpend()).toBe(askReservationCost(ASK_MAX_OUTPUT_TOKENS));
+  });
+
+  it('aborts the model call once the usage wait expires after the output guard ends the answer', async () => {
+    const model = stallsAfter(textChunks(PARTIAL_DELTA, LEAK_MARKERS[0] ?? '').slice(0, -1));
+    upstream.current = model;
+    const { POST } = await import('@/app/api/ask/route');
+    const res = await POST(makeRequest());
+
+    await res.text();
+    await vi.advanceTimersByTimeAsync(USAGE_WAIT_MS);
+
+    expect(model.doStreamCalls[0]?.abortSignal?.aborted).toBe(true);
+    expect((await settledInteraction(res)).status).toBe('errored');
+    expect(await monthSpend()).toBe(askReservationCost(ASK_MAX_OUTPUT_TOKENS));
   });
 });
 

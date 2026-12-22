@@ -31,6 +31,8 @@ export const USAGE_TIMED_OUT = Symbol('usage-timeout');
 
 const CLIENT_GONE = Symbol('client-gone');
 
+const ANSWER_ENDED = new DOMException('the answer ended before the model call', 'AbortError');
+
 const SENTINEL_BYTES = 16;
 
 const HEX_RADIX = 16;
@@ -206,10 +208,18 @@ export function createAnswerSource(context: AskContext, state: RunState) {
   const deadline = AbortSignal.timeout(REQUEST_TIMEOUT_MS);
   const result = requestAnswer(context, state, AbortSignal.any([deadline, upstream.signal]));
 
-  const usageOrTimeout = Promise.resolve(result.usage).catch((): typeof USAGE_TIMED_OUT => {
-    state.usageRejected = true;
-    return USAGE_TIMED_OUT;
-  });
+  const usageOrTimeout = Promise.resolve(result.usage).catch(
+    (error: unknown): typeof USAGE_TIMED_OUT => {
+      if (error !== ANSWER_ENDED) state.usageRejected = true;
+      return USAGE_TIMED_OUT;
+    },
+  );
+
+  const abortModelCall = (): void => upstream.abort(ANSWER_ENDED);
+  const endUnfinishedModelCall = (): void => {
+    if (state.guardAbort === null) abortModelCall();
+    else withinDeadline(usageOrTimeout).then(abortModelCall, abortModelCall);
+  };
 
   let notifyClientGone: () => void = () => undefined;
   const clientGoneSignal = new Promise<typeof CLIENT_GONE>((resolve) => {
@@ -236,6 +246,7 @@ export function createAnswerSource(context: AskContext, state: RunState) {
         }),
         release(): void {
           Promise.resolve(iterator.return?.()).catch(() => undefined);
+          if (state.modelCall.finishReason === null) endUnfinishedModelCall();
         },
       };
     },
