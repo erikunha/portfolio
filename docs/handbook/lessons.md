@@ -215,7 +215,7 @@ The prompt for a manual or agent review that applies these rules to a diff is `d
     pinned `@playwright/test`; a job that needs a tool the image lacks (Lighthouse's system Chrome)
     stays on the runner. Check: `__tests__/meta/ci-browser-install.test.ts` and
     `scripts/__tests__/ci-workflow.test.ts`.
-62. Retired: enforced by `pnpm lint:css-tokens`, which fails a class in `app/css/*.css` that equals a
+62. Retired: enforced by `pnpm lint:css-tokens`, which fails a class in a scanned stylesheet that equals a
     generated utility name (`scripts/__tests__/lint-css-tokens-class-collision.test.ts`).
 63. Retired: enforced by `pnpm check:test-integrity`, which fails an awaited `new Promise` holding
     `setTimeout` with a numeric literal delay. A real wait needs `behavioral-test-allow: <reason>`.

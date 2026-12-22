@@ -3,7 +3,7 @@
 @import "../../features/home/career/ui/career.css";
 @import "../../features/home/mixer/ui/mixer.css";
 @import "../../components/TerminalChromeBar/TerminalChromeBar.css";
-@import "./components-contact.css";
+@import "../../features/contact/ui/contact.css";
 @import "./components-shell.css";
 @import "../../features/home/mixer/ui/mixer-controls.css";
 @import "../../features/home/guitar/ui/guitar.css";

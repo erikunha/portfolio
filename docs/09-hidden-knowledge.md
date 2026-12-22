@@ -12,7 +12,7 @@
   The same file parses `brand.ts`, the home link name that the brand icon in every header carries.
 - **No raw hex outside `app/css/theme.css`.** Use `var(--color-*)`.
   Enforced by `lint:css-tokens`, which also rejects literal z-index values and hand-written focus rings (`--z-*`, `--focus-ring`).
-  Complex CSS patterns become named classes in an `app/css/components-*.css` partial under `@layer components`; everything else is a Tailwind utility.
+  Complex CSS patterns become named classes under `@layer components`, in the stylesheet beside their owner or in a shared `app/css/components-*.css` partial; everything else is a Tailwind utility.
 - **Per-keystroke, per-pixel and per-frame updates must not re-render React.** Mutate `textContent`, `style` or `setAttribute` directly, or coalesce with `requestAnimationFrame`.
 - **`AGENTS.md` stays under its line budget and `CLAUDE.md` stays a thin import** (`check:harness-size`). New procedural rules go to a skill or a `.claude/rules/*` path-scoped file, not into `AGENTS.md`.
 - **pnpm only.** Dependencies are pinned, never `latest`.

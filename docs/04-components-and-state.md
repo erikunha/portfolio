@@ -140,7 +140,7 @@ The docs also provide the client `CopyButton` under `app/(en)/design-system/_com
 Import order in `app/globals.css`, on every route: `tailwindcss`, `theme.css`, `base.css`, `features/motion/ui/CRTOverlay/CRTOverlay.css`, `animations.css`, the component stylesheets (each beside its feature or component, imported in cascade order), `print.css` and `forced-colors.css`. The first line declares the layer order `theme, base, components, utilities, overrides`.
 The home route (`/`, `/pt`) also loads `app/css/home.css`, imported by `SiteHome`, after it: the home section partials (hottest takes, projects, career, mixer, contact, shell, mixer controls, guitar, footer, hero, about) in their cascade order.
 Every other route ships without those partials.
-Three stylesheets also style other routes, so they stay global: `features/chrome/ui/ToTopButton/ToTopButton.css` (the to-top button on every route), `components-eq.css` (the EQ strip the design-system demos render) and `design-system/components/Panel/Panel.css` (the panel frame and its narrow header, imported by `globals.css`).
+Three stylesheets also style other routes, so they stay global: `features/chrome/ui/ToTopButton/ToTopButton.css` (the to-top button on every route), `features/home/guitar/ui/eq.css` (the EQ strip the design-system demos render) and `design-system/components/Panel/Panel.css` (the panel frame and its narrow header, imported by `globals.css`).
 Those `@import` lines are the only record of the cascade order.
 `__tests__/helpers/components-css.ts` derives the partial order from them, and `__tests__/home-css-entry.test.ts` holds that no partial ships from both entries.
 `__tests__/css-layer-order.test.ts` holds the layer order.

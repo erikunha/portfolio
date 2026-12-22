@@ -260,12 +260,12 @@ A review runs against the pull request before the merge, with every blocking fin
 
 ## 12. Design system
 
-**Rule.** Brand tokens are authored in `app/css/theme.css` under `@theme {}`; a token one component owns sits in that component's `components-*.css` partial.
+**Rule.** Brand tokens are authored in `app/css/theme.css` under `@theme {}`; a token one component owns sits in that component's stylesheet.
 Tailwind's scale handles spacing, typography and duration.
 Z-index, focus rings, letter spacing and media-query widths are named tokens in `theme.css` (`--z-*`, `--focus-ring`, `--tracking-*`, `--viewport-*`).
 The token reference page is `app/(en)/design-system/tokens/page.mdx`; its tables render from `theme.css` through `TokenTable`, so a page never copies a value.
 Every primitive lives under `design-system/components/<Name>/` with `.tsx`, `.test.tsx` and `index.ts`, a section in `app/(en)/design-system/components/page.mdx` and its own page under `app/(en)/design-system/primitives/` with a props table.
-Components use Tailwind utilities directly; patterns utilities cannot express become named classes in `app/css/components-*.css`.
+Components use Tailwind utilities directly; patterns utilities cannot express become named classes in the stylesheet beside their owner, or in `app/css/components-*.css` when several owners share it.
 
 **How it is held.** `scripts/gates/contrast-check.ts` audits semantic pairs against WCAG AA.
 `pnpm lint:css-tokens` rejects raw color functions, literal z-index and hand-written focus rings outside `theme.css`.

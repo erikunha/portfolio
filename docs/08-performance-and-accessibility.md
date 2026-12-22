@@ -48,7 +48,7 @@ No section reads the request, so the CLS risk is a placeholder that is taller or
 - **Per-section fallback choice.** The DAW mixer renders both variants with no fallback and CSS shows one; Measured retains its metric loading placeholders, which the prerender swaps inside the same document.
 - **Section order** is the DOM order at every width: no CSS `order` reorders a section, because keyboard and screen reader order follow the DOM (WCAG 2.4.3).
   `check:section-order` fails on any `order` declaration in a `#sec-*` rule, and `tests/e2e/layout/section-visual-order.spec.ts` compares the rendered top-to-bottom order with the DOM order at 320, 390, 768 and 1280px.
-  The same script also fails when a `#sec-*` selector in `app/css` matches an id no source renders, so a deleted section cannot leave dead rules behind.
+  The same script also fails when a `#sec-*` selector in a shipped stylesheet matches an id no source renders, so a deleted section cannot leave dead rules behind.
 
 ## Live performance, self-reported
 

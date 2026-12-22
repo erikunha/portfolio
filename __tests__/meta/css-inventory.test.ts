@@ -6,7 +6,7 @@ import { listStylesheets, STYLESHEET_ENTRIES } from '@/scripts/lib/css-files';
 const ROOT = path.resolve(__dirname, '../..');
 
 const STYLESHEET_COUNT = 43;
-const APP_CSS_COUNT = 16;
+const APP_CSS_COUNT = 12;
 const DESIGN_SYSTEM_CSS_COUNT = 6;
 
 describe('stylesheet inventory', () => {

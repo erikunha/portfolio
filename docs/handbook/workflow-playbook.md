@@ -80,7 +80,7 @@ Each runbook lists its entry point, steps and output. Most add whether AI takes 
   1. Look at desktop (1280x720) and mobile (375x812) in a real browser before touching tests.
   2. If baselines are affected, regenerate them in the same PR. The `visual-baseline-regen` skill holds the procedure.
   3. Use no raw hex or color function (`rgb()`, `hsl()`, `oklch()`, `color()`), no literal z-index and no hand-written focus ring outside `theme.css`.
-     `pnpm lint:css-tokens` holds this in `verify` and CI for the `app/css` stylesheets and `*-tokens.ts` files.
+     `pnpm lint:css-tokens` holds this in `verify` and CI for the shipped stylesheets and `*-tokens.ts` files.
      `scripts/gates/lint-css-tokens.allowlist.json` lists the exceptions, each with a file, a literal, a count and a reason.
 - **Output:** a PR with regenerated Playwright baselines if needed.
 

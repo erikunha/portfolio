@@ -2,7 +2,8 @@
 paths:
   - "components/**"
   - "design-system/**"
-  - "app/css/**"
+  - "app/**/*.css"
+  - "features/**/*.css"
   - "**/*.client.tsx"
 ---
 
@@ -24,8 +25,8 @@ Path-scoped: loads only when working on these files. The gates are `check-client
 ## CSS
 
 - Tokens are `@theme` custom properties in `app/css/theme.css`; no raw hex in components.
-- Complex patterns are named classes in `@layer components`, in the `app/css/components-*.css`
-  partials. No CSS modules.
+- Complex patterns are named classes in `@layer components`, in the stylesheet beside their owner,
+  or in an `app/css/components-*.css` partial when several owners share them. No CSS modules.
 - Tailwind v4 ignores a utility whose token does not exist and says nothing, so check that the
   class resolves in the rendered page.
 - A new interactive element needs a keyboard path, a visible focus state and a 44px target.
