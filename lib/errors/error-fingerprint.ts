@@ -1,5 +1,6 @@
 import 'server-only';
 import { createHash } from 'node:crypto';
+import { STACK_FRAME_PATTERN } from '@/lib/log/report-origin';
 
 export interface FingerprintInput {
   message: string;
@@ -22,9 +23,8 @@ const FILE_HASH_PATTERN = new RegExp(
   'gi',
 );
 const WHITESPACE_PATTERN = /\s+/g;
-const FRAME_PATTERN = /^\s*at\s|@/;
 const URL_PATTERN = /https?:\/\/[^\s)]+/g;
-const LOCATION_SUFFIX_PATTERN = /(?::\d+)+$/;
+const LOCATION_SUFFIX_PATTERN = /(?::\d+){1,2}$/;
 
 function normalizeMessage(message: string): string {
   return message
@@ -50,7 +50,7 @@ function topFrames(stack: string | undefined): string[] {
   if (!stack) return [];
   return stack
     .split(FIELD_SEPARATOR)
-    .filter((line) => FRAME_PATTERN.test(line))
+    .filter((line) => STACK_FRAME_PATTERN.test(line))
     .slice(0, STACK_FRAME_COUNT)
     .map(normalizeFrame);
 }

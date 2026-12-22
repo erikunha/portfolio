@@ -1,6 +1,7 @@
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { NextRequest } from 'next/server';
+import type { LoggerOptions } from 'pino';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { fakeRedisModule, sharedFakeRedis as redis } from '@/tests/support/fake-redis';
 import type { LogSpy } from '@/tests/support/log';
@@ -73,6 +74,64 @@ describe('lib/log/log.ts foundation', () => {
     expect(emitted.msg).toBe('edge error');
     consoleSpy.mockRestore();
     vi.unstubAllEnvs();
+  });
+});
+
+async function loadNodeLog(nodeEnv: string | undefined) {
+  const lines: string[] = [];
+  const transports: unknown[] = [];
+  vi.resetModules();
+  vi.stubEnv('NODE_ENV', nodeEnv);
+  vi.doMock('pino', async () => {
+    const { default: pino } = await vi.importActual<typeof import('pino')>('pino');
+    const capture = ({ transport, ...options }: LoggerOptions) => {
+      transports.push(transport);
+      return pino(options, { write: (line: string) => void lines.push(line) });
+    };
+    return { default: Object.assign(capture, { stdSerializers: pino.stdSerializers }) };
+  });
+  const { log } = await import('@/lib/log/log');
+  const records = () => lines.map((line) => JSON.parse(line) as Record<string, unknown>);
+  return { log, records, transports };
+}
+
+describe('log records on the Node runtime', () => {
+  afterEach(() => {
+    vi.doUnmock('pino');
+  });
+
+  it.each([
+    ['info', 30],
+    ['warn', 40],
+    ['error', 50],
+  ] as const)('writes %s with its message, context and environment', async (method, level) => {
+    const { log, records } = await loadNodeLog('production');
+    log[method]('with context', { requestId: 'rid', err: new Error('kv down') });
+    log[method]('without context');
+
+    expect(records()).toEqual([
+      expect.objectContaining({
+        level,
+        msg: 'with context',
+        env: 'production',
+        requestId: 'rid',
+        err: expect.objectContaining({ message: 'kv down' }),
+      }),
+      expect.objectContaining({ level, msg: 'without context', env: 'production' }),
+    ]);
+  });
+
+  it('labels a record unknown when the environment is not set', async () => {
+    const { log, records } = await loadNodeLog(undefined);
+    log.info('event');
+    expect(records()).toEqual([expect.objectContaining({ env: 'unknown' })]);
+  });
+
+  it('prettifies output in development only', async () => {
+    expect((await loadNodeLog('development')).transports).toEqual([
+      expect.objectContaining({ target: 'pino-pretty' }),
+    ]);
+    expect((await loadNodeLog('production')).transports).toEqual([undefined]);
   });
 });
 

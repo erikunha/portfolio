@@ -191,6 +191,21 @@ describe('GET /api/error-digest', () => {
     expect(send).not.toHaveBeenCalled();
   });
 
+  it.each([
+    ['the records cannot be read', 'redis', 503, 'storage_unavailable', 'storage'],
+    ['the mail is refused', 'mail', 502, 'mail_failed', 'mail'],
+  ])('names the failed part when %s', async (_name, part, status, code, word) => {
+    await seed('r1', FP_A, 'm');
+    if (part === 'redis') redis.failWith(new Error('kv down'));
+    else send.mockResolvedValueOnce({ data: null, error: { message: 'resend down' } });
+    const res = await run();
+    expect(res.status).toBe(status);
+    expect(await res.json()).toMatchObject({
+      ok: false,
+      error: { code, message: expect.stringContaining(word) },
+    });
+  });
+
   it('is registered as one daily cron in vercel.json, after the UTC day it digests has ended', () => {
     const config = JSON.parse(readFileSync(join(process.cwd(), 'vercel.json'), 'utf8')) as {
       crons: { path: string; schedule: string }[];

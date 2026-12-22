@@ -6,6 +6,7 @@ vi.mock('@/lib/redis/redis', async () =>
 );
 
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { askLogDatesInTtl } from '@/features/ask/server/interaction-log';
 import { askRequest } from '@/features/ask/testing/ask-route';
 
 const TARGET = '11111111-2222-4333-8444-555555555555';
@@ -53,5 +54,20 @@ describe('/api/log/forget on a large conversation', () => {
     expect(deleted).toContain(INDEX_KEY);
     expect(deleted).toContain(`contact:msg:${TARGET}`);
     expect(new Set(deleted).size).toBe(deleted.length);
+  });
+
+  it('sends no empty delete when the keys fill the calls exactly', async () => {
+    const total = 200;
+    const indexAndContactKeys = 2;
+    const members = total - askLogDatesInTtl(NOW).length - indexAndContactKeys;
+    await redis.del(INDEX_KEY);
+    for (let i = 0; i < members; i += 1) await redis.sadd(INDEX_KEY, member(i));
+    redis.clearCalls();
+
+    expect((await forget()).status).toBe(200);
+
+    const sizes = redis.callsOf('del').map((call) => call.args.length);
+    expect(sizes.reduce((sum, size) => sum + size, 0)).toBe(total);
+    expect(sizes).not.toContain(0);
   });
 });

@@ -11,6 +11,7 @@ import { askRequest } from '@/features/ask/testing/ask-route';
 const TARGET = '11111111-2222-4333-8444-555555555555';
 const CONVERSATION = '6f1d2c3b-4a5e-4f60-8a7b-9c0d1e2f3a4b';
 const INDEX_KEY = `ask:conv:${CONVERSATION}`;
+const LATER_TURN = '22222222-3333-4444-8555-666666666666';
 const NOW = new Date('2026-11-13T12:00:00.000Z');
 
 const ROW_KEY = `ask:log:2026-11-13:${TARGET}`;
@@ -54,6 +55,17 @@ describe('forget then persist for the same request', () => {
     expect(res.status).toBe(200);
     expect(await redis.exists(ROW_KEY, INDEX_KEY)).toBe(0);
     expect(await redis.smembers(INDEX_KEY)).toEqual([]);
+  });
+
+  it('keeps no later turn of a forgotten conversation that is written afterwards', async () => {
+    const { POST } = await import('@/app/api/log/forget/route');
+    const { persistAskInteraction } = await import('@/features/ask/server/interaction-log');
+    await persistAskInteraction(interaction(CONVERSATION));
+
+    await POST(askRequest({ requestId: TARGET }, { url: 'http://localhost/api/log/forget' }));
+    await persistAskInteraction({ ...interaction(CONVERSATION), requestId: LATER_TURN });
+
+    expect(await redis.exists(`ask:log:2026-11-13:${LATER_TURN}`, INDEX_KEY)).toBe(0);
   });
 
   it('still persists a request nobody forgot', async () => {

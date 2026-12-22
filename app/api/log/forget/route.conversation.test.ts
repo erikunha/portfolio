@@ -134,6 +134,51 @@ describe('/api/log/forget deletes the whole conversation of the id it is given',
     }
   });
 
+  it.each([
+    ['a conversation', CONVERSATION, true, 3],
+    ['no conversation', undefined, false, 1],
+  ])('records what it deleted for a request with %s', async (_name, id, conversation, deleted) => {
+    await redis.set(TARGET_KEY, record(id));
+    if (conversation) {
+      await redis.set(SIBLING_KEY, record(id));
+      await redis.sadd(INDEX_KEY, TARGET_KEY, SIBLING_KEY);
+    }
+    await forget(TARGET);
+    expect(logs.info).toHaveBeenCalledWith(expect.stringContaining('forget'), {
+      requestId: expect.any(String),
+      targetRequestId: TARGET,
+      deleted,
+      conversation,
+    });
+  });
+
+  it('names the id that still needs deleting when the delete fails', async () => {
+    redis.failCommand('del', new Error('Upstash down'));
+    const res = await forget(TARGET);
+    expect(res.status).toBe(503);
+    expect(await res.json()).toMatchObject({
+      ok: false,
+      error: { code: 'storage_unavailable', message: expect.stringContaining('storage') },
+    });
+    expect(logs.error).toHaveBeenCalledWith(expect.stringContaining('forget'), {
+      requestId: expect.any(String),
+      targetRequestId: TARGET,
+      err: expect.any(Error),
+    });
+  });
+
+  it('still deletes, and reports it, when the tombstone cannot be written', async () => {
+    await redis.set(TARGET_KEY, record());
+    redis.failCommand('set', new Error('Upstash down'));
+    const res = await forget(TARGET);
+    expect(res.status).toBe(200);
+    expect(deletedKeys()).toContain(TARGET_KEY);
+    expect(logs.error).toHaveBeenCalledWith(expect.stringContaining('tombstone'), {
+      requestId: expect.any(String),
+      err: expect.any(Error),
+    });
+  });
+
   it('keeps the smoke uuid path free of any store call', async () => {
     const res = await forget('00000000-0000-4000-8000-000000000000');
     expect(res.status).toBe(200);

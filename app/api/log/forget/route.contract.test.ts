@@ -63,7 +63,7 @@ describe('/api/log/forget contract against a fake repository', () => {
     const res = await forget(SMOKE_TARGET);
 
     expect(res.status).toBe(STATUS_OK);
-    expect(await res.json()).toMatchObject({ ok: true });
+    expect(await res.json()).toEqual({ ok: true, requestId: res.headers.get('x-request-id') });
     expect(repositoryCalls()).toBe(0);
   });
 
@@ -76,7 +76,10 @@ describe('/api/log/forget contract against a fake repository', () => {
 
     expect(res.status).toBe(STATUS_TOO_MANY);
     expect(res.headers.get('Retry-After')).toBe(String(WAIT_SECONDS));
-    expect(await res.json()).toMatchObject({ ok: false, error: { code: 'rate_limited' } });
+    expect(await res.json()).toMatchObject({
+      ok: false,
+      error: { code: 'rate_limited', message: expect.stringContaining('forget') },
+    });
     expect(repositoryCalls()).toBe(0);
   });
 
