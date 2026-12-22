@@ -110,13 +110,13 @@
       },
       "suspicious": {
         "noConsole": {
-          "level": "warn",
+          "level": "error",
           "options": {
             "allow": ["log", "info", "warn", "error"]
           }
         },
         "noExplicitAny": "error",
-        "noEmptyBlockStatements": "warn",
+        "noEmptyBlockStatements": "error",
         "noImportCycles": "error",
         "noLeakedRender": "error",
         "noLoopFunc": "error",
@@ -180,6 +180,52 @@
       "includes": ["**/*.md", "**/*.mdx", "**/*.yml", "**/*.yaml"],
       "formatter": {
         "enabled": false
+      }
+    },
+    {
+      "includes": [
+        "app/**",
+        "components/**",
+        "content/**",
+        "design-system/**",
+        "evals/**",
+        "features/**",
+        "lib/**",
+        "scripts/**",
+        "!**/__tests__/**",
+        "!**/tests/**",
+        "!**/*.test.*",
+        "!**/*.spec.*",
+        "!**/*.e2e.*"
+      ],
+      "linter": {
+        "rules": {
+          "complexity": {
+            "noExcessiveCognitiveComplexity": {
+              "level": "error",
+              "options": {
+                "maxAllowedComplexity": 15
+              }
+            },
+            "useMaxParams": {
+              "level": "error",
+              "options": {
+                "max": 4
+              }
+            }
+          },
+          "performance": {
+            "noReExportAll": "error"
+          },
+          "style": {
+            "noMagicNumbers": "error",
+            "noNegationElse": "error",
+            "noNonNullAssertion": "error"
+          },
+          "suspicious": {
+            "noShadow": "error"
+          }
+        }
       }
     },
     {

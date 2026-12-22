@@ -68,9 +68,9 @@ function LatestDetails({
 }) {
   const { copy } = linksContent;
   const publishedAgo =
-    fetchedAt !== null
-      ? formatRelative(new Date(latest.publishedAt), locale, new Date(fetchedAt))
-      : null;
+    fetchedAt === null
+      ? null
+      : formatRelative(new Date(latest.publishedAt), locale, new Date(fetchedAt));
   const description = latest.description ?? '';
 
   return (

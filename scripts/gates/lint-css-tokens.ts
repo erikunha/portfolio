@@ -239,7 +239,7 @@ function stripComments(source: string): string {
     .replace(/^\s*\/\/.*$/gm, (m) => ' '.repeat(m.length));
 }
 
-function scan(source: string, pattern: RegExp): ColorHit[] {
+function scanPattern(source: string, pattern: RegExp): ColorHit[] {
   const out: ColorHit[] = [];
   stripComments(source)
     .split('\n')
@@ -252,19 +252,19 @@ function scan(source: string, pattern: RegExp): ColorHit[] {
 }
 
 export function findAlphaUtilities(source: string): ColorHit[] {
-  return scan(source, ALPHA_UTILITY);
+  return scanPattern(source, ALPHA_UTILITY);
 }
 
 export function findArbitraryPxSizes(source: string): ColorHit[] {
-  return scan(source, ARBITRARY_PX_SIZE);
+  return scanPattern(source, ARBITRARY_PX_SIZE);
 }
 
 export function findLegacyVarUtilities(source: string): ColorHit[] {
-  return scan(source, LEGACY_VAR_UTILITY);
+  return scanPattern(source, LEGACY_VAR_UTILITY);
 }
 
 export function findInlineColorMix(source: string): ColorHit[] {
-  return scan(source, COLOR_MIX_CALL);
+  return scanPattern(source, COLOR_MIX_CALL);
 }
 
 export function findNonPropertyColorMix(css: string): ColorHit[] {
@@ -307,19 +307,21 @@ export function findRawCssPx(css: string): ColorHit[] {
 }
 
 export function findRawHex(css: string): HexHit[] {
-  return scan(css, HEX).map(({ line, literal }) => ({ line, hex: literal }));
+  return scanPattern(css, HEX).map(({ line, literal }) => ({ line, hex: literal }));
 }
 
 export function findRawColorFunctions(css: string): ColorHit[] {
-  return scan(css, COLOR_FUNCTION);
+  return scanPattern(css, COLOR_FUNCTION);
 }
 
 export function findRawColors(source: string): ColorHit[] {
-  return [...scan(source, HEX), ...scan(source, COLOR_FUNCTION)].sort((a, b) => a.line - b.line);
+  return [...scanPattern(source, HEX), ...scanPattern(source, COLOR_FUNCTION)].sort(
+    (a, b) => a.line - b.line,
+  );
 }
 
 export function findRawTsxColors(source: string): ColorHit[] {
-  return [...findRawColors(source), ...scan(source, TAILWIND_BLACK_WHITE)].sort(
+  return [...findRawColors(source), ...scanPattern(source, TAILWIND_BLACK_WHITE)].sort(
     (a, b) => a.line - b.line,
   );
 }

@@ -214,14 +214,14 @@ export function run({
       [{ from: probeDir, to: SCRATCH_PROBES }],
       (scratchDir) => runner(join(scratchDir, SCRATCH_PROBES)),
     );
-    if (!outcome.ok) {
-      err(`${TAG} INFRA: ${outcome.reason}`);
-      code = EXIT_INFRA;
-    } else {
+    if (outcome.ok) {
       const decision = decideExit(classifyProbes(outcome.json.results ?? [], manifest));
       if (decision.code === EXIT_OK) log(`${TAG} OK: ${decision.message}`);
       else err(`${TAG} ${decision.level}: ${decision.message}`);
       code = decision.code;
+    } else {
+      err(`${TAG} INFRA: ${outcome.reason}`);
+      code = EXIT_INFRA;
     }
   } catch (e) {
     err(`${TAG} INFRA: ${e instanceof Error ? e.message : String(e)}`);

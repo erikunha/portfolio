@@ -548,13 +548,13 @@ export const LINUX_STAGE_PREFIX = 'linux-e2e-';
 
 function linuxSpecs(scope: LinuxScope, project: string, ctx: StageContext): string[] {
   if (scope === 'all') return isComponentProject(project) ? [] : [PAGE_SPECS];
-  const gate = isComponentProject(project) ? LINUX_GATE_COMPONENT_SPECS : LINUX_GATE_SPECS;
-  if (scope === 'gate') return [...gate];
+  const gateSpecs = isComponentProject(project) ? LINUX_GATE_COMPONENT_SPECS : LINUX_GATE_SPECS;
+  if (scope === 'gate') return [...gateSpecs];
   const changed =
     ctx.listing === true
       ? [CHANGED_PLACEHOLDER]
       : changedSpecs({ root: ctx.root, base: ctx.base, project });
-  return mergeSpecs(gate, changed);
+  return mergeSpecs(gateSpecs, changed);
 }
 
 const CONTAINER_ORIGIN = 'http://127.0.0.1:3000';

@@ -46,11 +46,11 @@ export function useCopyFeedback({
       setStatus(COPY_STATUS.Pending);
       let outcome: CopyStatus;
       try {
-        if (typeof navigator.clipboard?.writeText !== 'function') {
-          outcome = COPY_STATUS.Unavailable;
-        } else {
+        if (typeof navigator.clipboard?.writeText === 'function') {
           await navigator.clipboard.writeText(text);
           outcome = COPY_STATUS.Copied;
+        } else {
+          outcome = COPY_STATUS.Unavailable;
         }
       } catch {
         outcome = COPY_STATUS.Failed;

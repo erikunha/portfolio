@@ -26,20 +26,28 @@ Sources: Martin (Clean Code), labs42io (clean-code-typescript), Ousterhout (A Ph
 
 **Depth and size do not conflict.** Depth is about a module's interface: a module hides a decision behind a small interface. Size is about the functions inside it: short, one job each. A split that only forwards a call is not a split, and review rejects it.
 
-**Limits.** Held at error, with no suppression, by the end of the refactor:
+**Limits.**
 
-- cognitive complexity at most 15 (`noExcessiveCognitiveComplexity`),
-- at most 4 parameters (`useMaxParams`),
-- a function line limit (`noExcessiveLinesPerFunction`), one value for logic and one for components, both taken from the measured distribution after the refactors.
+- Cognitive complexity at most 15 (`noExcessiveCognitiveComplexity`): error.
+- At most 4 parameters (`useMaxParams`): error.
+- A function line limit of 50 (`noExcessiveLinesPerFunction`), one value for logic and components: a ratchet count, not an error.
 
-`content/` data builders are data and are scoped out by path.
+The end state for every limit is an error with no suppression. Cognitive complexity and parameters are there. The line limit is not: the functions over it are in the shell and contact client files, and the decision log records why they stay (2026-12-21 and 2026-12-22). `content/` is linted like the other folders.
 
-While the work runs, committed counts replace warnings. A count may only fall.
+While a rule is not met, a committed count in `scripts/gates/ratchet.json` replaces a warning. A count may only fall.
+
+**Production code** here means `app/`, `components/`, `content/`, `design-system/`, `evals/`, `features/`, `lib/` and `scripts/`, without `__tests__/`, `tests/` and `*.test.*`, `*.spec.*` and `*.e2e.*` files. Tool configs and other files at the repository root are outside it.
 
 **Rules held at error.**
 
-- Biome: `noFloatingPromises`, `noMisusedPromises`, `useThrowOnlyError`, `noParameterAssign`, `noEnum`, `useDefaultParameterLast`, `noReExportAll`, `noNonNullAssertion`, `noEmptyBlockStatements`, `noConsole`, `noVoid`, `noShadow`, `noNegationElse` and `noMagicNumbers` in production code, scripts included.
-- Nursery rules are not adopted, because their names and behaviour can change.
+- In production code: `noExcessiveCognitiveComplexity`, `useMaxParams`, `noMagicNumbers`, `noShadow`, `noNegationElse`, `noReExportAll` and `noNonNullAssertion`. Outside production code `noNonNullAssertion` is a warning, which `--error-on-warnings` still fails.
+- In every linted file, tests included: `noFloatingPromises`, `noMisusedPromises`, `useThrowOnlyError`, `noParameterAssign`, `noEnum`, `useDefaultParameterLast`, `noEmptyBlockStatements` and `noConsole`. `noConsole` allows `log`, `info`, `warn` and `error`. A `noEmptyBlockStatements` site that is right as written carries a `biome-ignore` with its reason.
+
+**Ratchet counts, not errors.** `noExcessiveLinesPerFunction` and `noVoid`, counted over production code. The `void` operators that remain mark promises nobody awaits on purpose (2026-12-21).
+
+**Other rules.**
+
+- Nursery rules are not adopted, because their names and behaviour can change. The exceptions are `noFloatingPromises`, `noMisusedPromises` and `noTailwindRawColors`, which are errors.
 - Bare source: a gate fails any comment that is not a machine directive (`biome-ignore`, `behavioral-test-allow`, `@ts-*`, shebang, triple-slash). It uses the TypeScript scanner, so a `//` inside a string or a URL does not match. A comment that records a decision moves to a decision record or a failure message.
 - No magic values: a named constant, enum-like union or interface for every unexplained literal. Specification data, such as the QR tables, lives in named constant tables, one name per table. A name that restates the number (`const TWO_THOUSAND = 2000`) is rejected in review. Tests are exempt.
 - No dead code: a dead-code gate reports no unused file, export or dependency. An export used only by a test is dead and goes with that test.
@@ -69,9 +77,10 @@ The strongest objection: forced splits make shallow functions. The check is a me
 ## Enforced by
 
 - Existing: `pnpm check` runs Biome with `--error-on-warnings`, and `noImportCycles` is at error.
-- To be enforced in M3: the zero-hit Biome rules at error, the comment gate with a seeded comment, the starting counts for literals, limits and promises, and the `@/` alias rule.
-- To be enforced in M8: the dead-code gate, the counts at zero in each owned path, the promise and catch handling, and a test per changed site where the dependency throws.
-- To be enforced in M17: cognitive complexity, parameters and line limits at error with no suppression.
+- `biome.json` sets the rules above to error, and `__tests__/ci/biome-rules.test.ts` fails when one stops being an error.
+- `pnpm check:ratchet` holds the counts for `noExcessiveLinesPerFunction` and `noVoid`. It also counts `noExcessiveCognitiveComplexity`, `useMaxParams` and `noMagicNumbers`, all at zero.
+- `pnpm check:comments` holds the comment gate, `pnpm check:dead-code` the dead-code gate, and `noRestrictedImports` in `biome.json` the `@/` alias rule.
+- Review holds the promise and catch handling that no rule covers.
 
 ## Reversibility
 

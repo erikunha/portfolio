@@ -65,8 +65,8 @@ export async function GET(req: NextRequest): Promise<Response> {
         extraHeaders: { 'Cache-Control': 'no-store', 'Retry-After': RETRY_AFTER_SECONDS },
       });
     }
-  } catch (err) {
-    log.warn('status rate-limit unavailable, allowing request', { err });
+  } catch (error) {
+    log.warn('status rate-limit unavailable, allowing request', { err: error });
   }
 
   let psiLastRun: string | null = null;

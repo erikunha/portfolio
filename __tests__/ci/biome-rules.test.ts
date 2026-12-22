@@ -11,7 +11,112 @@ const ERROR_SEVERITY = 'error';
 
 type Fixture = { rule: string; file: string; source: string };
 
+const PRODUCTION_ROOTS = [
+  'app',
+  'components',
+  'content',
+  'design-system',
+  'evals',
+  'features',
+  'lib',
+  'scripts',
+];
+const COGNITIVE_LIMIT = 15;
+const PARAMETER_LIMIT = 4;
+
+function branching(complexity: number): string {
+  const branches = Array.from({ length: complexity }, () => '  if (flag) return flag;\n').join('');
+  return `export function branch(flag: boolean): boolean {\n${branches}  return flag;\n}\n`;
+}
+
+function parameterised(count: number): string {
+  const names = Array.from({ length: count }, (_, index) => `p${index}`);
+  const parameters = names.map((name) => `${name}: string`).join(', ');
+  return `export function join(${parameters}): string[] {\n  return [${names.join(', ')}];\n}\n`;
+}
+
+const PRODUCTION_VIOLATIONS: Fixture[] = [
+  {
+    rule: 'complexity/noExcessiveCognitiveComplexity',
+    file: 'cognitive.ts',
+    source: branching(COGNITIVE_LIMIT + 1),
+  },
+  {
+    rule: 'complexity/useMaxParams',
+    file: 'max-params.ts',
+    source: parameterised(PARAMETER_LIMIT + 1),
+  },
+  {
+    rule: 'style/noMagicNumbers',
+    file: 'magic-number.ts',
+    source: 'export const scale = (n: number): number => n * 37;\n',
+  },
+  {
+    rule: 'suspicious/noShadow',
+    file: 'shadow.ts',
+    source:
+      "const label = 'a';\nexport function inner(): string {\n  const label = 'b';\n  return label;\n}\nexport const outer = label;\n",
+  },
+  {
+    rule: 'style/noNegationElse',
+    file: 'negation-else.ts',
+    source: "export const pick = (on: boolean): string => (!on ? 'a' : 'b');\n",
+  },
+  {
+    rule: 'performance/noReExportAll',
+    file: 're-export-all.ts',
+    source: "export * from './source';\n",
+  },
+];
+
+const AT_LIMIT: Fixture[] = [
+  {
+    rule: 'complexity/noExcessiveCognitiveComplexity',
+    file: 'lib/at-limit/cognitive.ts',
+    source: branching(COGNITIVE_LIMIT),
+  },
+  {
+    rule: 'complexity/useMaxParams',
+    file: 'lib/at-limit/max-params.ts',
+    source: parameterised(PARAMETER_LIMIT),
+  },
+];
+
+const TEST_PATHS: ((stem: string) => string)[] = [
+  (stem) => `lib/exempt/${stem}${'.test.ts'}`,
+  (stem) => `components/exempt/${stem}${'.spec.ts'}`,
+  (stem) => `design-system/exempt/${stem}${'.e2e.ts'}`,
+  (stem) => `scripts/__tests__/${stem}.ts`,
+  (stem) => `features/tests/${stem}.ts`,
+];
+
+const EXEMPT: Fixture[] = TEST_PATHS.flatMap((path) =>
+  PRODUCTION_VIOLATIONS.map(({ rule, file, source }) => ({
+    rule,
+    file: path(file.replace(/\.ts$/, '')),
+    source,
+  })),
+);
+
 const FIXTURES: Fixture[] = [
+  ...PRODUCTION_VIOLATIONS.flatMap(({ rule, file, source }) =>
+    PRODUCTION_ROOTS.map((root) => ({ rule, file: `${root}/limits/${file}`, source })),
+  ),
+  ...PRODUCTION_ROOTS.map((root) => ({
+    rule: 'style/noNonNullAssertion',
+    file: `${root}/limits/non-null.ts`,
+    source: 'export const size = (value?: string): number => value!.length;\n',
+  })),
+  {
+    rule: 'suspicious/noEmptyBlockStatements',
+    file: 'empty-block.ts',
+    source: 'export function noop(): void {}\n',
+  },
+  {
+    rule: 'suspicious/noConsole',
+    file: 'console-debug.ts',
+    source: "console.debug('x');\n",
+  },
   {
     rule: 'suspicious/noLoopFunc',
     file: 'loop-func.ts',
@@ -212,11 +317,11 @@ describe('biome.json lint rules', () => {
     writeFileSync(join(scratch, 'biome.json'), JSON.stringify(config));
     copyFileSync(join(ROOT, 'package.json'), join(scratch, 'package.json'));
     const cleanFixtures = CLEAN_ENV_READ_FILES.map((file) => ({ file, source: ENV_READ }));
-    for (const { file, source } of [...FIXTURES, ...cleanFixtures]) {
+    for (const { file, source } of [...FIXTURES, ...AT_LIMIT, ...EXEMPT, ...cleanFixtures]) {
       mkdirSync(dirname(join(scratch, file)), { recursive: true });
       writeFileSync(join(scratch, file), source);
     }
-    const run = spawnSync(BIOME_BIN, ['lint', '--reporter=json', '.'], {
+    const run = spawnSync(BIOME_BIN, ['lint', '--reporter=json', '--max-diagnostics=none', '.'], {
       cwd: scratch,
       encoding: 'utf8',
     });
@@ -227,7 +332,7 @@ describe('biome.json lint rules', () => {
     rmSync(scratch, { recursive: true, force: true });
   });
 
-  it.each(FIXTURES)('$rule fails the build on a minimal violation', ({ rule, file }) => {
+  it.each(FIXTURES)('$rule fails the build on a minimal violation in $file', ({ rule, file }) => {
     const hits = diagnostics.filter((d) => d.category === `lint/${rule}` && fileOf(d) === file);
     expect(
       hits,
@@ -237,6 +342,11 @@ describe('biome.json lint rules', () => {
       hits.every((d) => d.severity === ERROR_SEVERITY),
       `${rule} must be an error in biome.json: a warning does not fail \`pnpm check\``,
     ).toBe(true);
+  });
+
+  it.each([...AT_LIMIT, ...EXEMPT])('$rule leaves $file alone', ({ rule, file }) => {
+    const hits = diagnostics.filter((d) => d.category === `lint/${rule}` && fileOf(d) === file);
+    expect(hits).toHaveLength(0);
   });
 
   it.each(CLEAN_ENV_READ_FILES)('style/noProcessEnv leaves %s alone', (file) => {

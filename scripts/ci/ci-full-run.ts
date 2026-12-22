@@ -268,8 +268,8 @@ function installCleanup(): void {
   if (cleanupInstalled) return;
   cleanupInstalled = true;
   process.on('exit', exitCleanup);
-  for (const [signal, number] of SIGNALS) {
-    process.on(signal, () => process.exit(SIGNAL_EXIT_BASE + number));
+  for (const [signalName, number] of SIGNALS) {
+    process.on(signalName, () => process.exit(SIGNAL_EXIT_BASE + number));
   }
 }
 

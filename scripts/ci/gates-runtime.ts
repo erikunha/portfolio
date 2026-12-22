@@ -46,14 +46,14 @@ function terminate(child: ChildProcess): void {
 
 function cleanup() {
   for (const child of gateChildren.splice(0)) {
-    if (child.pid != null) {
+    if (child.pid == null) {
+      terminate(child);
+    } else {
       try {
         process.kill(-child.pid, 'SIGTERM');
       } catch {
         terminate(child);
       }
-    } else {
-      terminate(child);
     }
   }
   if (server) {

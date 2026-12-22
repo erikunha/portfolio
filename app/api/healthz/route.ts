@@ -24,8 +24,8 @@ export async function GET(req: NextRequest): Promise<Response> {
         extraHeaders: { 'Cache-Control': 'no-store', 'Retry-After': RETRY_AFTER_SECONDS },
       });
     }
-  } catch (err) {
-    log.warn('healthz rate-limit unavailable, allowing request', { err });
+  } catch (error) {
+    log.warn('healthz rate-limit unavailable, allowing request', { err: error });
   }
 
   let status: 'ok' | 'degraded' = 'ok';

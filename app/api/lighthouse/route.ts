@@ -23,9 +23,9 @@ export async function GET(req: NextRequest): Promise<Response> {
         extraHeaders: { 'Cache-Control': 'no-store' },
       });
     }
-  } catch (err) {
-    unstable_rethrow(err);
-    log.warn('lighthouse rate-limit unavailable, allowing request', { err });
+  } catch (error) {
+    unstable_rethrow(error);
+    log.warn('lighthouse rate-limit unavailable, allowing request', { err: error });
   }
 
   try {

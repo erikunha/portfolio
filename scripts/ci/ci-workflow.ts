@@ -223,7 +223,7 @@ interface MatrixShape {
 
 function matrixShape(id: string, matrix: Record<string, unknown> | undefined): MatrixShape {
   if (matrix === undefined) return { projects: [], shards: {} };
-  const axes = Object.keys(matrix).filter((axis) => axis !== MATRIX_INCLUDE);
+  const axes = Object.keys(matrix).filter((key) => key !== MATRIX_INCLUDE);
   const axis = axes[0] ?? MATRIX_AXIS;
   const listed = matrix[axis];
   const include = matrix[MATRIX_INCLUDE] ?? [];

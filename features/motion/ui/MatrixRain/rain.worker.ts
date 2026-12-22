@@ -57,7 +57,7 @@ function createRainWorkerHost(scope: FrameScope, reply: (message: RainWorkerRepl
     raf = scope.requestAnimationFrame(frame);
   }
 
-  return function handle(message: RainWorkerMessage) {
+  return function dispatch(message: RainWorkerMessage) {
     if (message.type === 'init') {
       state = initState(message, reply) ?? state;
       return;

@@ -141,7 +141,7 @@ function findAllowlistProblem(parsed: PlainObject): Verdict | undefined {
   if (containerProblem) return containerProblem;
   const allowlists: unknown[] = [
     ...((parsed.allowlists as unknown[] | undefined) ?? []),
-    ...(parsed.allowlist !== undefined ? [parsed.allowlist] : []),
+    ...(parsed.allowlist === undefined ? [] : [parsed.allowlist]),
   ];
   for (const entry of allowlists) {
     const problem = findAllowlistEntryProblem(entry);
