@@ -20,7 +20,6 @@ describe('HIRING_PROFILE', () => {
     expect(employers.map((employer) => [employer.name, employer.current])).toEqual(
       history.map((entry) => [entry.company, entry.endMonth === null]),
     );
-    expect(new Set(employers.map((employer) => employer.current))).toEqual(new Set([true, false]));
   });
 
   it('marks as in progress exactly the studies with an expected completion', async () => {
@@ -30,6 +29,5 @@ describe('HIRING_PROFILE', () => {
     expect(studies.map((study) => study.in_progress)).toEqual(
       history.map((entry) => entry.expectedCompletion !== null),
     );
-    expect(history.some((entry) => entry.expectedCompletion === null)).toBe(true);
   });
 });

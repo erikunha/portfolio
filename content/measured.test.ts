@@ -64,6 +64,12 @@ describe('measured content', () => {
       expect(accepts(note)).toBe(true);
       expect(accepts(note.replace('{strategy}', ''))).toBe(false);
       expect(accepts(note.replace('{time}', ''))).toBe(false);
+      expect(
+        MeasuredStatesSchema.safeParse({
+          ...measuredStates[locale],
+          perfPartial: { ...perfPartial, short: perfPartial.short.replace('{strategy}', '') },
+        }).success,
+      ).toBe(false);
     },
   );
 });

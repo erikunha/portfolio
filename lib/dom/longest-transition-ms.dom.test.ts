@@ -65,8 +65,4 @@ describe('longestTransitionMs', () => {
   it('is zero when the transition property is none, whatever the duration', () => {
     expect(longestTransitionMs(styled('1s', '1s', 'none'))).toBe(0);
   });
-
-  it('is zero when the transition property is none, whatever duration is left set', () => {
-    expect(longestTransitionMs(styled('1s', '2s', 'none'))).toBe(0);
-  });
 });

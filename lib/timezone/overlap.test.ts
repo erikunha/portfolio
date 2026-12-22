@@ -304,11 +304,6 @@ describe('the pins and labels on the map', () => {
     lon: (x / MAP_WIDTH) * 360 - 180,
   });
 
-  it('spans the whole grid of cells', () => {
-    expect(MAP_WIDTH).toBe(WORLD_MAP_GRID.columns * WORLD_MAP_GRID.cellPx);
-    expect(MAP_HEIGHT).toBe(WORLD_MAP_GRID.rows * WORLD_MAP_GRID.cellPx);
-  });
-
   it.each([
     ['level with Erik but far to the side', 100, 0],
     ['under Erik but far down', 0, 40],

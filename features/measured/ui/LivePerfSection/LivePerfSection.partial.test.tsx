@@ -126,10 +126,34 @@ describe('LivePerfSection: one strategy without scores', () => {
     },
   );
 
-  it('keeps the unknown timestamp notice beside the missing strategy', async () => {
+  it.each(
+    [SITE_LOCALE.en, SITE_LOCALE.pt].flatMap((locale) =>
+      [1, 23, 24, 7 * 24].flatMap((hours) =>
+        ['desktop', 'mobile'].map((present) => [locale, hours, present] as const),
+      ),
+    ),
+  )(
+    'reserves room for the longest message (%s, %d hours, only %s)',
+    async (locale, hours, present) => {
+      await redis.set(`lh:scores:last-good:${present}`, {
+        ...STORED,
+        fetchedAt: new Date(clock - hours * MS_PER_HOUR).toISOString(),
+      });
+      answerWithout('desktop', 'mobile');
+
+      const [message = ''] = await statusOf(locale);
+
+      expect(message).toMatch(/^(desktop|mobile|celular) (unavailable|indisponível) · ~/);
+      expect(message.length).toBeLessThanOrEqual((await reservedStatusRoom(locale)).length);
+    },
+  );
+
+  it('gives the reason and the next run when the other run has no date', async () => {
     await redis.set('lh:scores:desktop', { ...STORED, fetchedAt: 'not-a-date' });
     answerWithout('mobile');
-    expect(await statusOf(SITE_LOCALE.en)).toEqual(['mobile unavailable · timestamp unavailable']);
+    expect(await statusOf(SITE_LOCALE.en)).toEqual([
+      'mobile unavailable · its Lighthouse run could not be read; next run at 03:00 UTC.',
+    ]);
   });
 
   it('says nothing when both strategies have scores', async () => {
