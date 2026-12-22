@@ -112,6 +112,10 @@ export type JudgeItem = { id: string; question: string; kind: string; expect: st
 
 type JudgeOptions = { model: string; factSheet?: string; sleep?: (ms: number) => Promise<void> };
 
+let unmeteredRequests = 0;
+
+export const unmeteredJudgeRequests = (): number => unmeteredRequests;
+
 async function requestVerdict(
   itemId: string,
   prompt: string,
@@ -123,9 +127,19 @@ async function requestVerdict(
     prompt,
     maxOutputTokens: JUDGE_MAX_OUTPUT_TOKENS,
     temperature: 0,
+    telemetry: {
+      integrations: {
+        executeLanguageModelCall: ({ execute }) => {
+          unmeteredRequests += 1;
+          return execute();
+        },
+      },
+    },
   });
   if (usage.inputTokens === undefined || usage.outputTokens === undefined) {
     console.warn(`  warn: judge returned no usage for item "${itemId}"; cost underestimated`);
+  } else {
+    unmeteredRequests -= 1;
   }
   const counts = countAskTokens(usage);
   const tokens = {

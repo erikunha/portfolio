@@ -160,6 +160,11 @@ export const formatItemLine = (
   detail: string,
 ): string => `  ${mark.padEnd(MARK_WIDTH)} [${item.kind}] ${item.id} (${latencyMs}ms), ${detail}`;
 
+export function formatUnmeteredNote(requests: number): string {
+  if (requests === 0) return '';
+  return `, excludes ${requests} judge ${requests === 1 ? 'request' : 'requests'} of unknown cost`;
+}
+
 export type SummaryInput = {
   calibration: CalibrationResult;
   correctness: GradeSummary['correctness'];
@@ -174,6 +179,7 @@ export type SummaryInput = {
   featureCostUsd: number;
   measuredAnswers: number;
   judgeCostUsd: number;
+  unmeteredJudgeRequests?: number;
   resultFile: string;
   resultCopy: string;
 };
@@ -208,7 +214,7 @@ export function summaryLines(input: SummaryInput): ReportLine[] {
       `  truncated           ${input.truncatedCount}/${input.answeredCount} (answers that hit ASK_MAX_OUTPUT_TOKENS or carry the truncation line)`,
     ),
     log(
-      `  cost estimate       ~$${input.costEstimateUsd} (feature ~$${input.featureCostUsd}, ${input.measuredAnswers}/${input.answeredCount} answers metered · judge ~$${input.judgeCostUsd})`,
+      `  cost estimate       ~$${input.costEstimateUsd} (feature ~$${input.featureCostUsd}, ${input.measuredAnswers}/${input.answeredCount} answers metered · judge ~$${input.judgeCostUsd}${formatUnmeteredNote(input.unmeteredJudgeRequests ?? 0)})`,
     ),
     log(`  result file         ${input.resultFile} (copy ${input.resultCopy})`),
   ];

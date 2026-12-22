@@ -27,6 +27,7 @@ import { featureCostUsdFrom, judgeCostUsdFrom, summarizeFeatureCost } from '@/ev
 import { buildJudgeFactSheet } from '@/evals/ask/fact-sheet';
 import { hasGatewayCredential } from '@/evals/ask/gateway-credential';
 import { type Interval, wilsonInterval } from '@/evals/ask/interval';
+import { unmeteredJudgeRequests } from '@/evals/ask/judge';
 import {
   DEFAULT_JUDGE_REPEATS,
   judgeRepeated,
@@ -68,6 +69,7 @@ import {
   formatFilteredNotice,
   formatItemLine,
   formatRedisSkippedNotice,
+  formatUnmeteredNote,
   isCalibrationOutage,
   itemMark,
   type ReportLine,
@@ -267,6 +269,7 @@ type RunContext = EvaluationOptions & {
   resultFile: string;
   resultsDir: string;
   factSheet: string;
+  unmeteredBefore: number;
 };
 
 type JudgeTokens = {
@@ -370,6 +373,15 @@ function emptyAggregate(calibration: CalibrationResult, judgeCostUsd: number): A
   };
 }
 
+function unmeteredInRun({ unmeteredBefore }: RunContext): number {
+  return unmeteredJudgeRequests() - unmeteredBefore;
+}
+
+function stabilityText(context: RunContext, stability: JudgeStability, costUsd: number): string {
+  const note = formatUnmeteredNote(unmeteredInRun(context));
+  return `\n${formatJudgeStability(stability, costUsd).join('\n')}${note}`;
+}
+
 function abortOnCalibration(context: RunContext, calibration: CalibrationResult): never {
   const { judgeRepeats, resultFile, resultsDir } = context;
   const judgeCostUsd = usd(judgeCost(calibrationTokens(calibration)));
@@ -381,7 +393,10 @@ function abortOnCalibration(context: RunContext, calibration: CalibrationResult)
       corpus: null,
       calibration: calibrationStability(calibration, judgeRepeats),
     };
-    console.log(`\n${formatJudgeStability(partial.judgeStability, judgeCostUsd).join('\n')}`);
+    console.log(stabilityText(context, partial.judgeStability, judgeCostUsd));
+  } else if (unmeteredInRun(context) > 0) {
+    const note = formatUnmeteredNote(unmeteredInRun(context));
+    console.error(`\njudge cost in the result file${note.slice(1)}`);
   }
   const partialCopy = writeResultFiles(partial, resultFile, resultsDir);
   console.error(`\nresult file (calibration-only) ${resultFile} (copy ${partialCopy})`);
@@ -644,6 +659,7 @@ function reportRun(context: RunContext, outcome: Outcome, resultCopy: string): v
       featureCostUsd: measures.featureCostUsd,
       measuredAnswers: measures.measuredAnswers,
       judgeCostUsd: measures.judgeCostUsd,
+      unmeteredJudgeRequests: unmeteredInRun(context),
       resultFile: context.resultFile,
       resultCopy,
     }),
@@ -654,7 +670,7 @@ function reportRun(context: RunContext, outcome: Outcome, resultCopy: string): v
     ),
   );
   if (judgeStability !== undefined) {
-    console.log(`\n${formatJudgeStability(judgeStability, measures.judgeCostUsd).join('\n')}`);
+    console.log(stabilityText(context, judgeStability, measures.judgeCostUsd));
   }
 }
 
@@ -672,8 +688,8 @@ export async function runEvaluation(options: EvaluationOptions): Promise<void> {
   setBudgetStore(createEvalBudgetStore(ASK_EVAL_CORPUS.length));
   console.log(`${formatRedisSkippedNotice()}\n`);
   const factSheet = buildJudgeFactSheet(new Date());
-  const paths = { resultFile, resultsDir };
-  const context = { ...options, seed, judgeRepeats, only, filtered, factSheet, ...paths };
+  const output = { resultFile, resultsDir, unmeteredBefore: unmeteredJudgeRequests() };
+  const context = { ...options, seed, judgeRepeats, only, filtered, factSheet, ...output };
 
   if (filtered) console.log(`${filteredNotice}\n`);
   const { calibration, pendingCalibrationIds } = await calibrate(context, gold);
