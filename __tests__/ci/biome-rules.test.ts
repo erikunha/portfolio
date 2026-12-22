@@ -207,6 +207,7 @@ describe('biome.json lint rules', () => {
     scratch = mkdtempSync(join(tmpdir(), SCRATCH_PREFIX));
     const config = JSON.parse(readFileSync(join(ROOT, 'biome.json'), 'utf8'));
     config.vcs = { enabled: false };
+    delete config.plugins;
     config.files = { ignoreUnknown: true, includes: ['**'] };
     writeFileSync(join(scratch, 'biome.json'), JSON.stringify(config));
     copyFileSync(join(ROOT, 'package.json'), join(scratch, 'package.json'));

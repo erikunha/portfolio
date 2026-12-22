@@ -58,6 +58,7 @@ function countingConfig(root: string): string {
   const config = JSON.parse(readFileSync(join(root, 'biome.json'), 'utf8'));
   config.vcs = { enabled: false };
   config.assist = { enabled: false };
+  delete config.plugins;
   config.linter ??= {};
   config.linter.rules ??= {};
   const rules = config.linter.rules as Rules;

@@ -68,6 +68,7 @@ describe('biome treats warnings as failures', () => {
         const {
           vcs: _vcs,
           formatter: _formatter,
+          plugins: _plugins,
           ...rest
         } = JSON.parse(readFileSync(join(ROOT, 'biome.json'), 'utf8'));
         writeFileSync(

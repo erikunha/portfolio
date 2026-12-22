@@ -32,6 +32,7 @@ function lintTree(extra: Record<string, string>): Map<string, string[]> {
   try {
     const config = JSON.parse(readFileSync(join(ROOT, 'biome.json'), 'utf8'));
     config.vcs = { enabled: false };
+    delete config.plugins;
     writeFileSync(join(dir, 'biome.json'), JSON.stringify(config));
     cpSync(FIXTURES, dir, { recursive: true });
     for (const [rel, body] of Object.entries(extra)) {

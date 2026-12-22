@@ -5,6 +5,19 @@
     "clientKind": "git",
     "useIgnoreFile": true
   },
+  "plugins": [
+    {
+      "path": "./scripts/boundaries/biome-plugin.mjs",
+      "includes": [
+        "app/**",
+        "components/**",
+        "content/**",
+        "design-system/**",
+        "features/**",
+        "lib/**"
+      ]
+    }
+  ],
   "files": {
     "ignoreUnknown": true,
     "includes": [

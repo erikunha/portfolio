@@ -5,7 +5,8 @@
     "lib/mdx/{remark-gfm-wrapper,remark-preview-source,remark-table-caption}.mjs!",
     "scripts/eval/empty-module.ts",
     "scripts/e2e/webkit-stall-probe.mjs",
-    "content/_validate-client-content.ts!"
+    "content/_validate-client-content.ts!",
+    "scripts/boundaries/biome-plugin.mjs!"
   ],
   "project": [
     "**/*.{ts,tsx,js,mjs,cjs,mdx}!",
@@ -25,5 +26,5 @@
     "config": ["stryker.config.mjs", "scripts/gates/stryker-canary.config.mjs"]
   },
   "tailwind": false,
-  "ignoreDependencies": ["tailwindcss"]
+  "ignoreDependencies": ["tailwindcss", "@biomejs/runtime"]
 }

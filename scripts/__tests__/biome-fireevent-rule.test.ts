@@ -12,6 +12,7 @@ function lint(name: string, library: string, extension: string) {
   const cwd = mkdtempSync(join(tmpdir(), 'biome-input-'));
   const config = JSON.parse(readFileSync('biome.json', 'utf8'));
   config.vcs = { enabled: false };
+  delete config.plugins;
   const file = `example.test.${extension}`;
   const configFile = join(cwd, 'biome.json');
   writeFileSync(configFile, JSON.stringify(config));
