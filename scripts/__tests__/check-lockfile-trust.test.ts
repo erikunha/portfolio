@@ -320,6 +320,21 @@ describe('what could not be checked is never passed', {
 });
 
 describe('which entries it reads', { timeout: SUBPROCESS_TEST_TIMEOUT_MS }, () => {
+  it.each([
+    ['another integrity', { integrity: 'sha512-other' }, EXIT.trusted, 1],
+    ['a tarball URL', { ...INTEGRITY, tarball: 'https://example.test/k.tgz' }, EXIT.unchecked, 0],
+  ])(
+    'reads a known version again when it now resolves to %s',
+    async (_label, resolution, code, requests) => {
+      write('pnpm-lock.yaml', lockfile(['kept@1.0.0', resolution]));
+      const served = registry(packument('kept', ['1.0.0', '2026-01-01T00:00:00Z', 'none']));
+      const result = await check(served.fetch);
+      expect(result.text).toContain('1 entries');
+      expect(result.code).toBe(code);
+      expect(served.urls).toHaveLength(requests);
+    },
+  );
+
   it('makes no request when the lockfile has no new entry', async () => {
     const served = registry();
     const { code, text } = await check(served.fetch);

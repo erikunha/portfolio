@@ -39,11 +39,11 @@ interface Finding {
   verdict: Verdict | { status: 'excluded' };
 }
 
-function baseEntryKeys(root: string, requested: string | undefined): Set<string> {
+function baseResolutions(root: string, requested: string | undefined): Map<string, string> {
   const ref = requested ?? gitText(['merge-base', 'HEAD', DEFAULT_UPSTREAM], { cwd: root });
   const text = showAtRef(ref, LOCKFILE, { cwd: root });
   if (text === null) throw new Error(`${LOCKFILE} cannot be read at the base ${ref}`);
-  return new Set(lockfileEntries(text).map((entry) => entry.key));
+  return new Map(lockfileEntries(text).map((entry) => [entry.key, entry.resolution]));
 }
 
 function selectEntries({ root, argv }: CheckOptions): LockfileEntry[] {
@@ -53,8 +53,8 @@ function selectEntries({ root, argv }: CheckOptions): LockfileEntry[] {
   });
   const entries = lockfileEntries(readFileSync(join(root, LOCKFILE), 'utf8'));
   if (values.all) return entries;
-  const known = baseEntryKeys(root, values.base);
-  return entries.filter((entry) => !known.has(entry.key));
+  const known = baseResolutions(root, values.base);
+  return entries.filter((entry) => known.get(entry.key) !== entry.resolution);
 }
 
 async function judgePackage(

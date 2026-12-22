@@ -24,6 +24,7 @@ export interface LockfileEntry {
   name: string;
   version: string;
   fromRegistry: boolean;
+  resolution: string;
 }
 
 interface ExclusionRule {
@@ -70,7 +71,13 @@ function readEntry(key: string, value: unknown): LockfileEntry {
     typeof resolution.integrity === 'string' &&
     resolution.tarball === undefined &&
     resolution.type === undefined;
-  return { key, name: key.slice(0, separator), version, fromRegistry };
+  return {
+    key,
+    name: key.slice(0, separator),
+    version,
+    fromRegistry,
+    resolution: JSON.stringify(resolution),
+  };
 }
 
 export function lockfileEntries(text: string): LockfileEntry[] {
