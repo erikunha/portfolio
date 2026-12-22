@@ -1,6 +1,7 @@
 import { WIDTH } from '@/tests/e2e/_helpers/geometry';
 import { contentCutBySections } from '@/tests/e2e/_helpers/section-clip';
 import { gotoSettled } from '@/tests/e2e/_helpers/streamed';
+import { mountDeferredIslands } from '@/tests/e2e/_helpers/surfaces';
 import { expect, type Page, test } from '@/tests/e2e/_helpers/test';
 
 const LOCALES = [
@@ -126,5 +127,22 @@ test.describe('deferred module estimates', () => {
         expect(drift, `${drift.length} readings out of bounds`).toEqual([]);
       });
     }
+
+    test(`${locale.name}: no section cuts its content once the time zone panel is mounted`, {
+      tag: '@cross-browser',
+    }, async ({ page }) => {
+      await page.setViewportSize({ width: WIDTH.PHONE_NARROW, height: VIEWPORT_HEIGHT });
+      await gotoSettled(page, locale.path);
+      await mountDeferredIslands(page);
+
+      const cuts: string[] = [];
+      for (const width of CLIP_CHECK_WIDTHS) {
+        await page.setViewportSize({ width, height: VIEWPORT_HEIGHT });
+        const clipped = await contentCutBySections(page);
+        expect(clipped.sections, `sections that clip at ${width}px`).toBeGreaterThan(0);
+        cuts.push(...clipped.cuts.map((cut) => `${width}px ${cut}`));
+      }
+      expect(cuts, 'text or controls cut by the clip of their section').toEqual([]);
+    });
   }
 });

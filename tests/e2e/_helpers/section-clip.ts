@@ -20,7 +20,6 @@ export function contentCutBySections(page: Page): Promise<{ sections: number; cu
         for (let node: Element | null = element; node && node !== section; ) {
           const style = getComputedStyle(node);
           if (
-            node.getAttribute('aria-hidden') === 'true' ||
             style.animationName !== 'none' ||
             style.clipPath === 'inset(50%)' ||
             node.getAnimations().length > 0
@@ -75,8 +74,9 @@ export function contentCutBySections(page: Page): Promise<{ sections: number; cu
         }
         return found;
       };
+      const scrolls = (element: Element) => /auto|scroll/.test(getComputedStyle(element).overflowX);
       const sections = [...document.querySelectorAll<HTMLElement>('main section')].filter(
-        (section) => section.getClientRects().length > 0 && clips(section),
+        (section) => section.getClientRects().length > 0 && clips(section) && !scrolls(section),
       );
       const inline = sections.map((section) => section.style.contentVisibility);
       const cuts = new Set<string>();

@@ -115,7 +115,16 @@ export function horizontalOverflow(page: Page, tolerancePx = 0): Promise<string[
           ...[...element.classList].map((name) => `.${name}`),
         ].join('');
       const contains = (style: CSSStyleDeclaration) =>
-        style.transform !== 'none' ||
+        [
+          style.transform,
+          style.translate,
+          style.rotate,
+          style.scale,
+          style.filter,
+          style.perspective,
+          style.backdropFilter,
+        ].some((value) => value !== undefined && value !== '' && value !== 'none') ||
+        /transform|translate|rotate|scale|filter|perspective/.test(style.willChange) ||
         /paint|layout|strict|content/.test(style.contain) ||
         style.contentVisibility === 'auto';
       const clips = (style: CSSStyleDeclaration) =>
