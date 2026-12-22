@@ -23,6 +23,7 @@ const SPECULATION_RULES_PATH = '/speculation-rules.json';
 const SPECULATION_RULES_CONTENT_TYPE = 'application/speculationrules+json';
 const SPECULATION_RULES_MAX_AGE_SECONDS = 3600;
 const PAGE_ROUTES_SOURCE = '/((?!api/|_next/)[^.]*)';
+const BUILD_ASSETS_SOURCE = '/_next/static/:path*';
 
 const REPORTING_DIRECTIVES: readonly string[] = [
   `report-to ${CSP_REPORT_GROUP}`,
@@ -91,6 +92,10 @@ const nextConfig: NextConfig = {
         { key: 'Content-Type', value: SPECULATION_RULES_CONTENT_TYPE },
         { key: 'Cache-Control', value: `public, max-age=${SPECULATION_RULES_MAX_AGE_SECONDS}` },
       ],
+    },
+    {
+      source: BUILD_ASSETS_SOURCE,
+      headers: [{ key: 'Cross-Origin-Resource-Policy', value: 'same-origin' }],
     },
     {
       source: '/(.*)',

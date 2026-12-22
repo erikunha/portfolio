@@ -13,6 +13,22 @@ if (process.argv[1] === configPath && !existsSync(MODULES_DIRECTORY)) {
   symlinkSync(checkoutModules, MODULES_DIRECTORY, 'junction');
 }
 
+export const CONSTANT_ONLY_MODULES = [
+  'features/ask/server/model.ts',
+  'features/ask/wire/failure-reason.ts',
+  'features/ask/wire/limits.ts',
+  'features/ask/wire/pricing.ts',
+  'features/ask/wire/result-key.ts',
+  'features/ask/wire/types.ts',
+  'features/measured/server/measured-cache-tags.ts',
+  'lib/dom/breakpoint.ts',
+  'lib/dom/events.ts',
+  'lib/http/google-api.ts',
+  'lib/http/http-status.ts',
+  'lib/rate-limit/forget-limits.ts',
+  'lib/redis/redis-env.ts',
+];
+
 export default {
   packageManager: 'pnpm',
   testRunner: 'vitest',
@@ -39,6 +55,7 @@ export default {
     '!evals/ask/report.ts',
     '!evals/ask/corpus.ts',
     '!evals/ask/calibration-corpus.ts',
+    ...CONSTANT_ONLY_MODULES.map((file) => `!${file}`),
     '!**/*.test.*',
     '!**/*.spec.*',
     '!**/index.ts',

@@ -26,7 +26,7 @@ export function defineHandler<TSchema extends ZodTypeAny>(
    On `!success` it answers `429` with `Retry-After` in whole seconds (rounded up, at least 1) from the limiter's `reset`, or no header when the limiter returns no usable reset.
    The shell turns the header into a countdown and shows no duration without it.
 3. Parse `req.json()`. A throw answers `400 invalid_json`.
-4. Validate with `schema.safeParse(raw)`. A failure answers `400 validation_failed` with `issues`.
+4. Validate with `schema.safeParse(raw)`. A failure answers `400 validation_failed` with `issues`, each only a field `path` and a `code`.
 5. Call `handler(ctx)` with the `ipHash` from step 1. The context carries no raw IP.
 
 **Envelope.** Success is `{ ok: true, requestId, data? }`. Error is `{ ok: false, requestId, error: { code, message, issues? } }`. Every response carries `X-Request-Id`.
@@ -257,6 +257,7 @@ It adds to the `ask:guard:{date}:{kind}` counter (`features/ask/server/guard-cou
   `tests/e2e/contracts/csp-report-only-delivery.spec.ts` forces a `connect-src` violation, and `tests/e2e/contracts/csp-inline-surface.spec.ts` walks every route and sees none for the three inline directives.
 - **Static headers.** COOP `same-origin`, `X-Frame-Options: DENY`, `X-Content-Type-Options: nosniff`, `Referrer-Policy: strict-origin-when-cross-origin`, `Permissions-Policy` (camera, microphone, geolocation, payment, usb, serial and browsing-topics off) and HSTS (`max-age=63072000; includeSubDomains`, no preload token).
   They sit in the same `headers()` rule as the CSP.
+  A second rule sends `Cross-Origin-Resource-Policy: same-origin` on `/_next/static` only, so public files, the OG image and `/api/erik.json` stay embeddable.
 - **Kill switch `ASK_ENABLED`.** The first check in `preflightAsk`. The route serves only for `true` (trimmed, any case) or an unset or blank value; every other value answers 503, and an unknown value logs one warning. See [10](./10-findings-and-debt.md#the-kill-switch-accepts-one-on-value) for the values. `LANGFUSE_ENABLED` follows the same rule for its own switch: it is on only for the exact string `'true'`.
 - **IP hashing (`lib/server/ip-hash.ts`).** `SHA-256(ip + salt)[:16]`.
   The salt is `DEPLOY_SALT` when set, else an auto-generated 32-byte base64 value in prod (`meta:deploy-salt`, SETNX), and the literal `'portfolio'` only outside prod.

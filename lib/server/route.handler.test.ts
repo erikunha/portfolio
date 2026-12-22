@@ -178,7 +178,7 @@ describe('lib/server/route: defineHandler', () => {
     expect(body.error.code).toBe('invalid_json');
   });
 
-  it('returns 400 validation_failed with zod issues when schema rejects', async () => {
+  it('returns 400 validation_failed naming only the field path and code of each issue', async () => {
     const { defineHandler, ok } = await import('@/lib/server/route');
     const POST = defineHandler({
       schema: TestSchema,
@@ -197,8 +197,10 @@ describe('lib/server/route: defineHandler', () => {
       error: { code: string; issues: unknown };
     };
     expect(body.error.code).toBe('validation_failed');
-    expect(Array.isArray(body.error.issues)).toBe(true);
-    expect((body.error.issues as unknown[]).length).toBeGreaterThan(0);
+    expect(body.error.issues).toEqual([
+      { path: ['name'], code: 'too_small' },
+      { path: ['count'], code: 'too_small' },
+    ]);
   });
 
   it('passes ipHash to handler context only after rate-limit + parse + validate pass', async () => {

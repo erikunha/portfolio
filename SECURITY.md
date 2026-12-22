@@ -34,7 +34,7 @@ CI enforces most of these on every change.
   `Content-Security-Policy-Report-Only` holds `connect-src 'self'`, `script-src-attr 'none'`, `style-src-elem 'self'`, `style-src-attr 'unsafe-inline'` and the reporting directives.
   It measures whether the analytics hosts can leave the `connect-src` allowlist and whether inline handler attributes and `<style>` elements can be refused, without duplicating reports.
   The enforced policy still allows inline script elements and style attributes, and `'unsafe-inline'` stays on `script-src`.
-- **Other headers**: `Permissions-Policy` denies camera, microphone, geolocation, payment, USB, serial and topics. HSTS sets two years with subdomains and carries no preload token.
+- **Other headers**: `Permissions-Policy` denies camera, microphone, geolocation, payment, USB, serial and topics. HSTS sets two years with subdomains and carries no preload token. Build assets under `/_next/static` carry `Cross-Origin-Resource-Policy: same-origin`.
 - **API boundary**: rate limiting and Zod validation run before any handler logic. Every request through the shared wrappers logs one event with no IP, body or query string.
 - **Privacy**: stored ask and contact records hold no IP hash. The hash is a short-lived rate-limit and duplicate-question key, and the ask preflight also writes it to the request log as `ipHash`.
 - **Field vitals**: `/api/vitals` stores LCP, INP and CLS timings per route class, locale, device class and release in a weekly Redis list with a 21-day TTL.

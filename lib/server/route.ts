@@ -274,7 +274,7 @@ async function handle<TSchema extends ZodTypeAny>(
       status: HTTP_STATUS.badRequest,
       code: 'validation_failed',
       message: 'request validation failed',
-      issues: parsed.error.issues,
+      issues: parsed.error.issues.map(({ path, code }) => ({ path, code })),
     });
   }
 
