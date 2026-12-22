@@ -2,7 +2,11 @@ import { cacheLife, cacheTag } from 'next/cache';
 import { type ReactNode, Suspense } from 'react';
 import { ExternalLink } from '@/components/ExternalLink';
 import { measured as measuredContent, measuredStates, metricTimestamp } from '@/content/measured';
-import { STALE_AGE_TOKEN, STALE_TIME_TOKEN } from '@/content/measured-states.schema';
+import {
+  PERF_STRATEGY_TOKEN,
+  STALE_AGE_TOKEN,
+  STALE_TIME_TOKEN,
+} from '@/content/measured-states.schema';
 import type { SiteLocale } from '@/content/site-locale';
 import {
   getScores,
@@ -97,6 +101,11 @@ function staleNote(locale: SiteLocale, fetchedAt: string): string {
 const unavailableNote = (locale: SiteLocale) =>
   measuredStates[locale].perfUnavailable.note.replace(STALE_TIME_TOKEN, refreshTimeUtc());
 
+const partialNote = (locale: SiteLocale, strategy: string) =>
+  measuredStates[locale].perfPartial.note
+    .replace(PERF_STRATEGY_TOKEN, strategy)
+    .replace(STALE_TIME_TOKEN, refreshTimeUtc());
+
 const staleReserve = (locale: SiteLocale) => {
   const { perfStale } = measuredStates[locale];
   return perfStale.note
@@ -132,10 +141,14 @@ export async function PerfData({ locale }: { locale: SiteLocale }) {
 
 type Measured = (typeof measuredContent)[SiteLocale];
 
+const missingStrategyLabel = (psi: Measured['psi'], scores: ScoresByStrategy | null) =>
+  psi.strategies.find((strategy) => !isAvailable(scores?.[strategy.key]))?.label;
+
 function perfStatusMessage(
   measured: Measured,
   state: {
     unavailable: boolean;
+    missingStrategy: string | undefined;
     staleSince: string | null;
     locale: SiteLocale;
     showTimestamp: boolean;
@@ -143,8 +156,13 @@ function perfStatusMessage(
   },
 ) {
   if (state.unavailable) return unavailableNote(state.locale);
-  if (state.staleSince) return staleNote(state.locale, state.staleSince);
-  return state.showTimestamp && !state.timestamp.valid ? measured.unknownTimestamp : null;
+  const age = state.staleSince ? staleNote(state.locale, state.staleSince) : null;
+  const undated = state.showTimestamp && !state.timestamp.valid ? measured.unknownTimestamp : null;
+  const freshness = age ?? undated;
+  if (!state.missingStrategy) return freshness;
+  return [partialNote(state.locale, state.missingStrategy), freshness]
+    .filter(Boolean)
+    .join(MEASURED_FIELD_SEPARATOR);
 }
 
 const LOAD_BAR_CELLS = 12;
@@ -240,6 +258,7 @@ function PerfBody({ locale, scores }: { locale: SiteLocale; scores: ScoresByStra
     LIGHTHOUSE_TTL_S * format.millisecondsPerSecond,
     locale,
   );
+  const missingStrategy = missingStrategyLabel(psi, scores);
   const showTimestamp = available.length > 0;
   const lastGood = available.filter((entry) => entry.stale);
   const staleSince = lastGood.length > 0 ? oldestFetchedAt(lastGood) : null;
@@ -292,6 +311,7 @@ function PerfBody({ locale, scores }: { locale: SiteLocale; scores: ScoresByStra
       <MeasuredStatus
         message={perfStatusMessage(measured, {
           unavailable,
+          missingStrategy,
           staleSince,
           locale,
           showTimestamp,

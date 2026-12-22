@@ -129,6 +129,11 @@ const measuredStatesFor = (locale: SiteLocale): MeasuredStates => {
         ? 'indisponível · não foi possível ler a medição do Lighthouse. O site funciona; próxima medição às {time} UTC.'
         : 'unavailable · the Lighthouse run could not be read. The site works; next run at {time} UTC.',
     },
+    perfPartial: {
+      note: pt
+        ? '{strategy} indisponível · não foi possível ler a medição do Lighthouse; próxima às {time} UTC.'
+        : '{strategy} unavailable · its Lighthouse run could not be read; next run at {time} UTC.',
+    },
     perfLoading: {
       label: pt ? 'MEDIDO · LIGHTHOUSE' : 'MEASURED · LIGHTHOUSE',
       fetching: pt

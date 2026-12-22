@@ -135,7 +135,9 @@ describe('LivePerfSection: fetch-error fallback', () => {
     const html = await renderPerfData();
     expect(valuesOf(html)).toEqual(['99 / -', '100 / -', '95 / -', '100 / -']);
     const doc = new DOMParser().parseFromString(html, 'text/html');
-    expect(queriesOf(doc).queryAllByRole('status')).toHaveLength(0);
+    expect(queriesOf(doc).getByRole('status').textContent).toMatch(
+      /^mobile unavailable .*could not be read; next run at \d{2}:\d{2} UTC\.$/i,
+    );
     expect(queriesOf(doc).getByRole('time').getAttribute('datetime')).toBe(REAL_SCORES.fetchedAt);
   });
 });

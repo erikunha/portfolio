@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { measured } from './measured';
+import { measured, measuredStates } from './measured';
+import { MeasuredStatesSchema } from './measured-states.schema';
 import { SITE_LOCALE, type SiteLocale } from './site-locale';
 
 const p95Label = (locale: SiteLocale) =>
@@ -48,4 +49,18 @@ describe('measured content', () => {
     expect(measured[SITE_LOCALE.en].psi.strategies[1]?.label).toBe('mobile');
     expect(measured[SITE_LOCALE.pt].psi.strategies[1]?.label).toBe('celular');
   });
+
+  it.each([SITE_LOCALE.en, SITE_LOCALE.pt])(
+    'refuses a half-missing note that names no strategy or no time (%s)',
+    (locale) => {
+      const { note } = measuredStates[locale].perfPartial;
+      const accepts = (text: string) =>
+        MeasuredStatesSchema.safeParse({ ...measuredStates[locale], perfPartial: { note: text } })
+          .success;
+
+      expect(accepts(note)).toBe(true);
+      expect(accepts(note.replace('{strategy}', ''))).toBe(false);
+      expect(accepts(note.replace('{time}', ''))).toBe(false);
+    },
+  );
 });
