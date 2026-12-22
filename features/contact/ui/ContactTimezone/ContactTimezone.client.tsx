@@ -22,7 +22,6 @@ import { useNow, usePanelActive } from './useClock.client';
 import { ZoneCombobox } from './ZoneCombobox';
 
 type TimezoneCopy = ContactContent['timezone'];
-type Overlap = ReturnType<typeof computeOverlap>;
 const ROW_KEYS = ['erik', 'you', 'both'] as const;
 const HOURS = Array.from({ length: HOURS_PER_DAY }, (_, hour) => hour);
 
@@ -49,78 +48,17 @@ function ClockPair({ copy, active, zone }: { copy: TimezoneCopy; active: boolean
   );
 }
 
-function describeSlot(copy: TimezoneCopy, slot: Overlap['bestSlot'], zone: string) {
-  if (!slot) return null;
-  const template = slot.you === slot.erik ? copy.propose.sameZoneLine : copy.propose.line;
-  return fillCopy(template, { you: slot.you, city: zoneCity(zone), erik: slot.erik });
-}
+export function ContactTimezone({ copy }: { copy: TimezoneCopy }) {
+  const rootRef = useRef<HTMLDivElement>(null);
+  const active = usePanelActive(rootRef);
+  const clockNow = useNow(active, MS_PER_MINUTE);
+  const [autoZone] = useState(detectTimeZone);
+  const [zone, setZone] = useState(autoZone);
+  const { announce, region: announcerRegion } = useAnnouncer({ 'data-testid': 'ctz-announce' });
 
-function renderStatus(
-  copy: TimezoneCopy,
-  availability: ReturnType<typeof erikAvailability>,
-  active: boolean,
-  zone: string,
-) {
-  return (
-    <div className="ctz-status" data-online={availability.online} data-testid="ctz-status">
-      <p className="ctz-banner">
-        <StatusDot className="ctz-dot" blink={availability.online} />
-        {availability.online
-          ? copy.status.online
-          : fillCopy(copy.status.offHours, { hours: availability.hoursUntilBack })}
-      </p>
-      <ClockPair copy={copy} active={active} zone={zone} />
-    </div>
-  );
-}
+  const minute = Math.floor(clockNow.getTime() / MS_PER_MINUTE);
+  const at = useMemo(() => new Date(minute * MS_PER_MINUTE), [minute]);
 
-function renderZoneRows(copy: TimezoneCopy, overlap: Overlap) {
-  return (
-    <div className="ctz-rows" aria-hidden="true" data-testid="ctz-rows">
-      {ROW_KEYS.map((row) => (
-        <div className="ctz-row" data-row={row} data-testid={`ctz-row-${row}`} key={row}>
-          <span className="ctz-row-label">{copy.rows[row]}</span>
-          <div className="ctz-cells">
-            {HOURS.map((hour) => (
-              <span
-                className="ctz-cell"
-                data-testid="ctz-cell"
-                data-on={overlap.cells[row][hour]}
-                data-now={hour === overlap.currentHour ? '' : undefined}
-                key={hour}
-              />
-            ))}
-          </div>
-        </div>
-      ))}
-      <div className="ctz-axis" data-testid="ctz-axis">
-        {copy.axis.map((label) => (
-          <span key={label}>{label}</span>
-        ))}
-      </div>
-    </div>
-  );
-}
-
-function renderOverlapLine(copy: TimezoneCopy, overlap: Overlap, phrase: string) {
-  return (
-    <p className="ctz-overlap" data-testid="ctz-overlap">
-      {overlap.window ? (
-        <>
-          <strong className="ctz-overlap-hours">
-            {fillCopy(copy.overlap.summary, { hours: phrase })}
-          </strong>
-          {copy.overlap.separator}
-          {fillCopy(copy.overlap.range, overlap.window)}
-        </>
-      ) : (
-        copy.overlap.none
-      )}
-    </p>
-  );
-}
-
-function useZoneFigures(zone: string, at: Date) {
   const land = useMemo(
     () =>
       buildLandPaths(
@@ -134,29 +72,30 @@ function useZoneFigures(zone: string, at: Date) {
   const overlap = useMemo(() => computeOverlap(zone, at), [zone, at]);
   const place = useMemo(() => zonePlace(zone, at), [zone, at]);
   const layout = useMemo(() => layoutPins(place), [place]);
-  return { land, availability, overlap, place, layout };
-}
-
-export function ContactTimezone({ copy }: { copy: TimezoneCopy }) {
-  const rootRef = useRef<HTMLDivElement>(null);
-  const active = usePanelActive(rootRef);
-  const clockNow = useNow(active, MS_PER_MINUTE);
-  const [autoZone] = useState(detectTimeZone);
-  const [zone, setZone] = useState(autoZone);
-  const { announce, region: announcerRegion } = useAnnouncer({ 'data-testid': 'ctz-announce' });
-
-  const minute = Math.floor(clockNow.getTime() / MS_PER_MINUTE);
-  const at = useMemo(() => new Date(minute * MS_PER_MINUTE), [minute]);
-
-  const { land, availability, overlap, place, layout } = useZoneFigures(zone, at);
 
   const erikTime = formatClock(ERIK_TIME_ZONE, at, false);
   const youTime = formatClock(zone, at, false);
   const overlapPhrase = contactHoursPhrase(copy.hours, overlap.hours);
+  const slot = overlap.bestSlot;
+  const slotLine = slot
+    ? fillCopy(slot.you === slot.erik ? copy.propose.sameZoneLine : copy.propose.line, {
+        you: slot.you,
+        city: zoneCity(zone),
+        erik: slot.erik,
+      })
+    : null;
 
   return (
     <div className="ctz" ref={rootRef} data-testid="contact-timezone">
-      {renderStatus(copy, availability, active, zone)}
+      <div className="ctz-status" data-online={availability.online} data-testid="ctz-status">
+        <p className="ctz-banner">
+          <StatusDot className="ctz-dot" blink={availability.online} />
+          {availability.online
+            ? copy.status.online
+            : fillCopy(copy.status.offHours, { hours: availability.hoursUntilBack })}
+        </p>
+        <ClockPair copy={copy} active={active} zone={zone} />
+      </div>
 
       <ContactTimezoneMap
         paths={land}
@@ -204,16 +143,45 @@ export function ContactTimezone({ copy }: { copy: TimezoneCopy }) {
         />
       </div>
 
-      {renderZoneRows(copy, overlap)}
+      <div className="ctz-rows" aria-hidden="true" data-testid="ctz-rows">
+        {ROW_KEYS.map((row) => (
+          <div className="ctz-row" data-row={row} data-testid={`ctz-row-${row}`} key={row}>
+            <span className="ctz-row-label">{copy.rows[row]}</span>
+            <div className="ctz-cells">
+              {HOURS.map((hour) => (
+                <span
+                  className="ctz-cell"
+                  data-testid="ctz-cell"
+                  data-on={overlap.cells[row][hour]}
+                  data-now={hour === overlap.currentHour ? '' : undefined}
+                  key={hour}
+                />
+              ))}
+            </div>
+          </div>
+        ))}
+        <div className="ctz-axis" data-testid="ctz-axis">
+          {copy.axis.map((label) => (
+            <span key={label}>{label}</span>
+          ))}
+        </div>
+      </div>
 
-      <ProposeSlot
-        key={zone}
-        copy={copy}
-        slot={overlap.bestSlot}
-        slotLine={describeSlot(copy, overlap.bestSlot, zone)}
-      />
+      <ProposeSlot key={zone} copy={copy} slot={overlap.bestSlot} slotLine={slotLine} />
 
-      {renderOverlapLine(copy, overlap, overlapPhrase)}
+      <p className="ctz-overlap" data-testid="ctz-overlap">
+        {overlap.window ? (
+          <>
+            <strong className="ctz-overlap-hours">
+              {fillCopy(copy.overlap.summary, { hours: overlapPhrase })}
+            </strong>
+            {copy.overlap.separator}
+            {fillCopy(copy.overlap.range, overlap.window)}
+          </>
+        ) : (
+          copy.overlap.none
+        )}
+      </p>
 
       {announcerRegion}
     </div>

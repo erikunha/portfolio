@@ -9,7 +9,7 @@ import {
   contactFieldError,
 } from '@/content/contact-rules';
 import { localeOfPath } from '@/content/site-locale';
-import { HTTP_STATUS } from '@/lib/http/http-status';
+import { HTTP_ACCEPTED } from '@/lib/http/http-status';
 import { postJson } from '@/lib/http/post-json';
 import { REQUEST_ID_HEADER, SITE_LOCALE_HEADER } from '@/lib/http/stream-protocol';
 import { addRef } from '@/lib/state/request-refs.client';
@@ -75,7 +75,7 @@ function responseAction(
   ref: string,
 ): ContactSubmitAction {
   const code = data?.error?.code;
-  const accepted = response.status === HTTP_STATUS.accepted;
+  const accepted = response.status === HTTP_ACCEPTED;
   if (accepted && code === CONTACT_DELIVERY_CODE.QUEUED) return { type: 'queued' };
   if (accepted || !response.ok || data?.ok !== true) {
     const known = typeof code === 'string' ? code : undefined;

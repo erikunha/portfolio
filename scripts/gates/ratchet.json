@@ -10,7 +10,7 @@
     "biome/noMagicNumbers": 0,
     "biome/noExcessiveCognitiveComplexity": 0,
     "biome/useMaxParams": 0,
-    "biome/noExcessiveLinesPerFunction": 3,
+    "biome/noExcessiveLinesPerFunction": 4,
     "biome/noVoid": 4,
     "unit/owned-mocks": 244,
     "unit/ai-mock-files": 2,

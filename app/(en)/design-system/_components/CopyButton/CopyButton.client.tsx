@@ -1,8 +1,7 @@
 'use client';
 import type { ButtonHTMLAttributes } from 'react';
-import { copyFeedback } from '@/content/copy-button';
+import { copyFeedbackEn } from '@/content/copy-button';
 import type { CopyFeedback } from '@/content/schemas';
-import { SITE_LOCALE } from '@/content/site-locale';
 import { cn } from '@/lib/class-names/cn';
 import {
   COPY_STATUS,
@@ -10,13 +9,12 @@ import {
   useCopyFeedback,
 } from '@/lib/hooks/use-copy-feedback.client';
 
-const COPY_FEEDBACK = copyFeedback[SITE_LOCALE.en];
 const FEEDBACK_BY_STATUS: Record<CopyStatus, CopyFeedback> = {
-  [COPY_STATUS.Idle]: COPY_FEEDBACK.idle,
-  [COPY_STATUS.Pending]: COPY_FEEDBACK.idle,
-  [COPY_STATUS.Copied]: COPY_FEEDBACK.success,
-  [COPY_STATUS.Failed]: COPY_FEEDBACK.failure,
-  [COPY_STATUS.Unavailable]: COPY_FEEDBACK.unavailable,
+  [COPY_STATUS.Idle]: copyFeedbackEn.idle,
+  [COPY_STATUS.Pending]: copyFeedbackEn.idle,
+  [COPY_STATUS.Copied]: copyFeedbackEn.success,
+  [COPY_STATUS.Failed]: copyFeedbackEn.failure,
+  [COPY_STATUS.Unavailable]: copyFeedbackEn.unavailable,
 };
 
 type CopyButtonProps = Omit<ButtonHTMLAttributes<HTMLButtonElement>, 'children'> & { text: string };

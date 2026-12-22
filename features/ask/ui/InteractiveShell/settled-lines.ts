@@ -1,6 +1,10 @@
 import type { ShellStates } from '@/content/shell-states.schema';
 import { fillShellState, ShellLineKind, type ShellUi } from '@/content/shell-ui';
-import { HTTP_STATUS } from '@/lib/http/http-status';
+import {
+  HTTP_INTERNAL_SERVER_ERROR,
+  HTTP_PAYLOAD_TOO_LARGE,
+  HTTP_TOO_MANY_REQUESTS,
+} from '@/lib/http/http-status';
 import { parseRetryAfter } from '@/lib/http/stream-protocol';
 import { formatRemaining, type Line } from './transcript';
 
@@ -71,8 +75,7 @@ export function failureForResponse({
   states,
   ui,
 }: ResponseFailureInput): { message: string; detail: FailureDetail } {
-  const retryAfter =
-    status === HTTP_STATUS.tooManyRequests ? parseRetryAfter(retryAfterHeader) : null;
+  const retryAfter = status === HTTP_TOO_MANY_REQUESTS ? parseRetryAfter(retryAfterHeader) : null;
   if (retryAfter) {
     const left = formatRemaining(retryAfter, states);
     return {
@@ -81,12 +84,12 @@ export function failureForResponse({
     };
   }
   const message =
-    errorDetail || (status === HTTP_STATUS.payloadTooLarge ? ui.requestTooLarge : ui.serverError);
+    errorDetail || (status === HTTP_PAYLOAD_TOO_LARGE ? ui.requestTooLarge : ui.serverError);
   return {
-    message: status === HTTP_STATUS.tooManyRequests ? `${message}. ${ui.localAvailable}` : message,
+    message: status === HTTP_TOO_MANY_REQUESTS ? `${message}. ${ui.localAvailable}` : message,
     detail: {
       prefix: `${states.stderrCommand} ${status}`,
-      hint: status >= HTTP_STATUS.internalServerError,
+      hint: status >= HTTP_INTERNAL_SERVER_ERROR,
     },
   };
 }

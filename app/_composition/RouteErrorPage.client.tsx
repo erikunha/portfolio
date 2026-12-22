@@ -2,7 +2,7 @@
 
 import { usePathname } from 'next/navigation';
 import { SiteShell } from '@/app/_composition/SiteShell';
-import { errorsClientContent as errorsContent } from '@/content/errors-client';
+import { serverErrorContent } from '@/content/server-error-detail';
 import { localeOfPath } from '@/content/site-locale';
 import {
   type RouteErrorProps,
@@ -12,14 +12,13 @@ import {
 
 export function RouteErrorPage({ error, retry }: RouteErrorProps) {
   const locale = localeOfPath(usePathname());
-  const content = errorsContent[locale];
   const stamps = useErrorReport('[RouteError]', error);
 
   return (
     <SiteShell locale={locale}>
       <ServerErrorMain
         retry={retry}
-        content={content.serverError}
+        content={serverErrorContent[locale]}
         stamps={stamps}
         digest={error.digest}
       />

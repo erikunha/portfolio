@@ -2,8 +2,10 @@
 
 import {
   type Dispatch,
+  type HTMLAttributes,
   type KeyboardEvent,
   type MouseEvent,
+  type ReactNode,
   useEffect,
   useId,
   useLayoutEffect,
@@ -39,35 +41,19 @@ import { revealShell } from './reveal-shell';
 import { ShellEmail } from './ShellEmail';
 import { ShellKey } from './shell-keys';
 
-const MESSAGE_TONE = { Danger: 'danger', Warning: 'warning' } as const;
-const MESSAGE_ROLE = { Status: 'status', Alert: 'alert' } as const;
-const MESSAGE_CLASS = { Message: 'shell-receipt-message', Body: 'shell-receipt-body' } as const;
+const MESSAGE_CLASS = 'shell-receipt-message';
+const CONFIRM_CLASS = 'shell-receipt-body';
 
-function renderMessage({
-  id,
-  text,
-  tone,
-  role,
-  className = MESSAGE_CLASS.Message,
-}: {
-  id: string;
-  text: string;
-  tone?: (typeof MESSAGE_TONE)[keyof typeof MESSAGE_TONE];
-  role?: (typeof MESSAGE_ROLE)[keyof typeof MESSAGE_ROLE];
-  className?: string;
-}) {
-  return (
-    <span
-      id={id}
-      className={className}
-      data-tone={tone}
-      data-testid="shell-receipt-message"
-      role={role}
-    >
-      {text}
-    </span>
-  );
-}
+type MessageProps = Pick<
+  HTMLAttributes<HTMLSpanElement> & { 'data-tone'?: 'danger' | 'warning' },
+  'id' | 'children' | 'className' | 'role' | 'data-tone'
+>;
+
+const renderMessage = (props: MessageProps) => (
+  <span className={MESSAGE_CLASS} data-testid="shell-receipt-message" {...props} />
+);
+
+const renderHint = (children: ReactNode) => <span className="shell-receipt-hint">{children}</span>;
 
 function waitLabel(until: number, now: number, states: ShellStates): string {
   return `${Math.max(1, Math.ceil((until - now) / MS_PER_MINUTE))} ${states.minutesUnit}`;
@@ -259,9 +245,9 @@ function renderFeedback({
       <>
         {renderMessage({
           id: messageId,
-          text: pendingText,
-          tone: MESSAGE_TONE.Danger,
-          role: MESSAGE_ROLE.Status,
+          children: pendingText,
+          'data-tone': 'danger',
+          role: 'status',
         })}
         <span className="shell-receipt-progress" aria-hidden="true">
           <span />
@@ -273,18 +259,13 @@ function renderFeedback({
     const [text, hint] = errorCopy(view.kind, ui);
     return (
       <>
-        {renderMessage({
-          id: messageId,
-          text,
-          tone: MESSAGE_TONE.Danger,
-          role: MESSAGE_ROLE.Alert,
-        })}
-        {hint === undefined ? (
-          <span className="shell-receipt-hint">
-            {ui.forgetEmailPrefix} <ShellEmail ui={ui} />
-          </span>
-        ) : (
-          <span className="shell-receipt-hint">{hint}</span>
+        {renderMessage({ id: messageId, children: text, 'data-tone': 'danger', role: 'alert' })}
+        {renderHint(
+          hint ?? (
+            <>
+              {ui.forgetEmailPrefix} <ShellEmail ui={ui} />
+            </>
+          ),
         )}
       </>
     );
@@ -294,18 +275,18 @@ function renderFeedback({
       <>
         {renderMessage({
           id: messageId,
-          text: fillShellState(ui.forgetWaitNotice, { left: waitLeft }),
-          tone: MESSAGE_TONE.Warning,
+          children: fillShellState(ui.forgetWaitNotice, { left: waitLeft }),
+          'data-tone': 'warning',
         })}
-        <span className="shell-receipt-hint">{ui.forgetWaitHint}</span>
+        {renderHint(ui.forgetWaitHint)}
       </>
     );
   }
   if (copyStatus === COPY_STATUS.Failed || copyStatus === COPY_STATUS.Unavailable) {
     return renderMessage({
       id: messageId,
-      text: ui.copyFailedAnnouncement,
-      tone: MESSAGE_TONE.Warning,
+      children: ui.copyFailedAnnouncement,
+      'data-tone': 'warning',
     });
   }
   return null;
@@ -422,8 +403,8 @@ export function ConversationReceipt(props: ReceiptProps) {
           </strong>
           {renderMessage({
             id: messageId,
-            text: counted(ui.forgetConfirmOne, ui.forgetConfirmMany),
-            className: MESSAGE_CLASS.Body,
+            children: counted(ui.forgetConfirmOne, ui.forgetConfirmMany),
+            className: CONFIRM_CLASS,
           })}
         </>
       ) : (

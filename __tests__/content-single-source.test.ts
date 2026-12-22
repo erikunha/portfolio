@@ -30,6 +30,7 @@ import {
 import { projectPresentation } from '@/content/projects';
 import { SECTION_REGISTRY } from '@/content/section-registry';
 import { personSchema } from '@/content/seo';
+import { serverErrorContent } from '@/content/server-error-detail';
 import SHELL_RESPONSES from '@/content/shell-commands';
 import { shellUi } from '@/content/shell-ui';
 import { SITE_LOCALE, type SiteLocale } from '@/content/site-locale';
@@ -240,6 +241,7 @@ describe('one source per fact', () => {
         ...collectHrefs(footerContent[locale]),
         ...collectHrefs(errorsContent[locale]),
         ...collectHrefs(errorsClientContent[locale]),
+        ...collectHrefs(serverErrorContent[locale]),
       ];
       const anchors = hrefs.flatMap((href) =>
         [...href.matchAll(SECTION_FRAGMENT)].map((m) => m[1]),
