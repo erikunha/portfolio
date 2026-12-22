@@ -28,20 +28,21 @@ const FULL_PAIR = {
   UPSTASH_REDIS_REST_TOKEN: 'tok',
 };
 
-describe('publishing was requested, so a missing or failed publish must fail the run', () => {
-  const saved = { ...process.env };
+function stubFullPair(): void {
+  for (const [name, value] of Object.entries(FULL_PAIR)) vi.stubEnv(name, value);
+}
 
+describe('publishing was requested, so a missing or failed publish must fail the run', () => {
   beforeEach(() => {
     request.mockReset();
     request.mockResolvedValue({ result: 'OK' });
-    for (const name of REDIS_ENV_NAMES) delete process.env[name];
-    delete process.env[EVAL_PUBLISH_ENV];
+    for (const name of REDIS_ENV_NAMES) vi.stubEnv(name, undefined);
+    vi.stubEnv(EVAL_PUBLISH_ENV, undefined);
     vi.spyOn(Redis, 'fromEnv').mockReturnValue(client);
     getRedis = vi.spyOn(redis, 'getRedis');
   });
 
   afterEach(() => {
-    process.env = { ...saved };
     vi.restoreAllMocks();
   });
 
@@ -83,7 +84,7 @@ describe('publishing was requested, so a missing or failed publish must fail the
   });
 
   it('turns a publish without credentials into an error instead of a silent skip', async () => {
-    process.env[EVAL_PUBLISH_ENV] = EVAL_PUBLISH_VALUE;
+    vi.stubEnv(EVAL_PUBLISH_ENV, EVAL_PUBLISH_VALUE);
     const result = await publishAggregate('ask:eval:latest', { a: 1 });
     expect(result.published).toBe(false);
     expect(result.error).toContain('credentials');
@@ -92,7 +93,7 @@ describe('publishing was requested, so a missing or failed publish must fail the
   });
 
   it('keeps an unrequested publish a quiet skip', async () => {
-    Object.assign(process.env, FULL_PAIR);
+    stubFullPair();
     const result = await publishAggregate('ask:eval:latest', { a: 1 });
     expect(result.error).toBeUndefined();
     expect(publishOutcomeError(result)).toBeNull();
@@ -101,16 +102,16 @@ describe('publishing was requested, so a missing or failed publish must fail the
   });
 
   it('reports a failed Redis write as an outcome error', async () => {
-    process.env[EVAL_PUBLISH_ENV] = EVAL_PUBLISH_VALUE;
-    Object.assign(process.env, FULL_PAIR);
+    vi.stubEnv(EVAL_PUBLISH_ENV, EVAL_PUBLISH_VALUE);
+    stubFullPair();
     request.mockRejectedValueOnce(new Error('redis down'));
     const result = await publishAggregate('ask:eval:latest', { a: 1 });
     expect(publishOutcomeError(result)).toContain('redis down');
   });
 
   it('reports nothing for a publish that landed', async () => {
-    process.env[EVAL_PUBLISH_ENV] = EVAL_PUBLISH_VALUE;
-    Object.assign(process.env, FULL_PAIR);
+    vi.stubEnv(EVAL_PUBLISH_ENV, EVAL_PUBLISH_VALUE);
+    stubFullPair();
     expect(publishOutcomeError(await publishAggregate('ask:eval:latest', { a: 1 }))).toBeNull();
     expect(request).toHaveBeenCalledTimes(1);
     expect(request).toHaveBeenCalledWith(

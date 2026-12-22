@@ -105,6 +105,7 @@ const SHARD_OPTION = SHARD === undefined ? {} : { shard: SHARD };
 
 const PROPERTY_SETUP = './tests/mocks/fast-check-setup.ts';
 export const LEAK_GUARD_SETUP = './tests/mocks/leak-guard-setup.ts';
+export const MODULE_RESET_SETUP = './tests/mocks/module-reset-setup.ts';
 
 export const REDIS_TESTS = '**/*.redis.test.ts';
 
