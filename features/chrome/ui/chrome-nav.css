@@ -137,6 +137,15 @@
     letter-spacing: var(--tracking-md);
   }
 
+  .menu-motion,
+  .menu-close {
+    color: var(--color-accent);
+    background: transparent;
+    border: var(--border-width) solid var(--color-border-strong);
+    border-radius: var(--radius-none);
+    cursor: pointer;
+  }
+
   .menu-motion {
     display: flex;
     align-items: center;
@@ -338,12 +347,6 @@
     transform: scaleX(var(--posf, 0));
   }
 
-  @media print {
-    .pos-line {
-      display: none;
-    }
-  }
-
   @media (width < theme(--viewport-lg)) {
     .pos-line {
       top: 0;
@@ -432,12 +435,6 @@
     flex: 1 1 10rem;
     min-width: 0;
     overflow-wrap: anywhere;
-  }
-
-  @media print {
-    .offline-notice {
-      display: none;
-    }
   }
 
   .desktop-topbar {

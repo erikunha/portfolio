@@ -15,7 +15,7 @@ describe('KbdKey', () => {
   it('applies sm size padding', () => {
     const { container } = render(<KbdKey size="sm">Tab</KbdKey>);
     expect(screen.getByText('Tab')).toBe(container.firstElementChild);
-    expect(screen.getByText('Tab')).toHaveClass('px-1');
+    expect(screen.getByText('Tab')).toHaveClass('kbd-key-sm');
   });
   it('passes consumer attributes through and merges className', () => {
     render(

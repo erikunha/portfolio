@@ -34,15 +34,6 @@
     }
   }
 
-  .mixer-skip-link {
-    display: inline-flex;
-    align-items: center;
-    min-height: var(--spacing-target);
-    border: var(--border-width) solid var(--color-accent);
-    background: var(--color-surface);
-    color: var(--color-text);
-  }
-
   .mixer-skip-link:focus-visible {
     outline-offset: var(--focus-ring-offset-inset);
   }

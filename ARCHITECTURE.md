@@ -306,7 +306,7 @@ README.md                             # repo onboarding
   A stylesheet reads a role through `var(--color-surface)`, a class string through `bg-(color:--color-surface)`.
   A site names the role it plays, never the primitive.
   The design-system token tables render from `theme.css` (`app/(en)/design-system/_lib/theme-tokens.ts`); a page states only a token's usage, never its value.
-- `pnpm lint:css-tokens` holds the token rules (raw colors, literal `z-index`, raw px lengths, unused `@theme` properties, utility duplicates). `pnpm check:css-ownership` and `scripts/gates/contrast-check.ts` hold hero selector ownership and role-pair contrast.
+- `pnpm lint:css-tokens` holds the token rules (raw colors, literal `z-index`, raw px lengths, unused `@theme` properties, utility duplicates). `pnpm check:css-ownership` and `scripts/gates/contrast-check.ts` hold single-owner CSS selectors (hero selectors in `hero.css`) and role-pair contrast.
 
 ---
 

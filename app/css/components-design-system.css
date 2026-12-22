@@ -393,6 +393,14 @@
     display: inline-flex;
     align-items: center;
     min-height: var(--spacing-target-compact);
+    color: var(--color-signal-400);
+    border: var(--border-width) solid var(--color-border);
+  }
+
+  .component-nav-link:hover,
+  .component-nav-link:focus-visible {
+    color: var(--color-accent);
+    border-color: var(--color-accent);
   }
 
   @media (pointer: coarse) {

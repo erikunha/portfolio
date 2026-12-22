@@ -12,8 +12,8 @@ const KEYFRAMES = /keyframes$/;
 
 const PRIMITIVES = [
   { name: 'Button', classNames: ['.btn'] },
-  { name: 'KbdKey', classNames: ['.kbd-key'] },
-  { name: 'Badge', classNames: ['.badge-dot'] },
+  { name: 'KbdKey', classNames: ['.kbd-key', '.kbd-key-sm'] },
+  { name: 'Badge', classNames: ['.badge', '.badge-sm', '.badge-dot'] },
   { name: 'NavItem', classNames: ['.nav-item'] },
   { name: 'BrandIcon', classNames: ['.brand-icon'] },
   { name: 'Panel', classNames: ['.panel', '.panel-head', '.panel-title', '.panel-marker'] },

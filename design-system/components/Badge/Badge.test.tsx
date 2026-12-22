@@ -19,7 +19,7 @@ describe('Badge', () => {
   });
   it('applies sm size padding and font size', () => {
     const { container } = render(<Badge size="sm">Small</Badge>);
-    expect(container.firstElementChild?.classList.contains('px-2')).toBe(true);
+    expect(container.firstElementChild?.classList.contains('badge-sm')).toBe(true);
   });
   it('does not apply dot animation class to root span when variant=dot', () => {
     const { container } = render(<Badge variant="dot">Active</Badge>);
@@ -41,8 +41,7 @@ describe('Badge', () => {
   it('gives each size its own padding without a competing base padding', () => {
     const { container: small } = render(<Badge size="sm">Small</Badge>);
     const { container: medium } = render(<Badge size="md">Medium</Badge>);
-    expect(small.firstElementChild?.classList.contains('px-inset')).toBe(false);
-    expect(medium.firstElementChild?.classList.contains('px-inset')).toBe(true);
-    expect(medium.firstElementChild?.classList.contains('px-2')).toBe(false);
+    expect(small.firstElementChild?.className).toBe('badge badge-sm');
+    expect(medium.firstElementChild?.className).toBe('badge');
   });
 });

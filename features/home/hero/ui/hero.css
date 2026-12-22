@@ -285,10 +285,6 @@
       margin-bottom: 0;
     }
 
-    .hero-stats {
-      margin-top: var(--spacing-1);
-    }
-
     .hero-actions {
       margin-top: var(--spacing-1);
     }
@@ -338,6 +334,9 @@
 
     .hero-terminal .hero-boot-desktop {
       position: absolute;
+      top: var(--spacing-8);
+      bottom: var(--spacing-8);
+      justify-content: space-between;
       min-height: auto;
       padding: 0;
     }
@@ -356,14 +355,6 @@
   @media (width < theme(--viewport-hero-actions)) {
     .hero-actions {
       grid-template-columns: minmax(0, 1fr);
-    }
-  }
-
-  @media (min-width: theme(--viewport-lg)) {
-    .hero-terminal .hero-boot-desktop {
-      top: var(--spacing-8);
-      bottom: var(--spacing-8);
-      justify-content: space-between;
     }
   }
 
@@ -387,6 +378,7 @@
       font-size: var(--text-3xl);
     }
     .hero-stats {
+      margin-top: var(--spacing-1);
       grid-template-columns: repeat(2, minmax(0, 1fr));
     }
     .hero-stats > div:nth-child(2) {

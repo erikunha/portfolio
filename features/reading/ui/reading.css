@@ -1,5 +1,6 @@
 @layer components {
   .reading-view {
+    page: reading;
     position: relative;
     z-index: var(--z-content);
     min-height: 100vh;
@@ -354,11 +355,6 @@
     .reading-actions,
     .reading-actions-inline .reading-cta {
       display: none;
-    }
-
-    .reading-view .page-container.page-main {
-      max-width: none;
-      padding: 0;
     }
 
     .reading-rows li {
