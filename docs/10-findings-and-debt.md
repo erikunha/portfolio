@@ -107,8 +107,15 @@ WebKit desktop at 1x CPU has read 224 ms and 232 ms of event duration in hosted 
 In the attempt that read 224 ms, the slowest key reached its frame in 130 ms.
 The longer event was therefore one the key probe does not time, such as a key release, or time spent after the frame callback.
 A third reading, exactly 200 ms, was the release of Escape, with 1 ms of processing, in a hosted job that ran about 1.31 times slower than earlier ones.
-The cause is not proven: a slow runner and a busy second worker both fit. WebKit may have no long task observer.
+The cause is not proven: a slow runner and a busy second worker both fit, and in 60 local runs the second worker cost more. WebKit may have no long task observer.
 The summary now names the slowest event, its input delay, its processing time and the time the spec asked for its last frames.
+
+## The drawer exit spec once saw no slide
+
+`tests/e2e/journeys/drawer-dialog.spec.ts` once read a slide of 0 ms on hosted WebKit desktop at phone size, and passed on retry.
+Either the drawer closed without its exit transition, or the sampler did not see it.
+The cause is unknown: with the main thread held for 600 ms after the key, and with eight frames of 350 ms each, macOS WebKit passed every repeat.
+The spec now looks for the transition when the drawer starts to leave, not only on a timer, and a failure prints the positions and state changes it saw.
 
 ## The crashed island spec saw a late reload once
 

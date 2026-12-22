@@ -61,6 +61,29 @@ async function armExitSampler(page: Page, seek: boolean): Promise<void> {
           const start = performance.now();
           const [firstDuration = ''] = getComputedStyle(drawer).transitionDuration.split(',');
           capture.durationMs = Number.parseFloat(firstDuration) * msPerSecond;
+          let stepped = false;
+          const stepOnce = () => {
+            const slide = drawer
+              .getAnimations()
+              .find(
+                (animation) =>
+                  animation instanceof CSSTransition && animation.transitionProperty === property,
+              );
+            if (!stepSlide || !slide || !drawer.open || stepped) return;
+            stepped = true;
+            const duration = Number(slide.effect?.getComputedTiming().duration);
+            capture.slideDurationMs = duration;
+            const resumeAt = slide.currentTime;
+            slide.pause();
+            for (const fraction of progress) {
+              slide.currentTime = duration * fraction;
+              capture.frames.push({ x: readX(), open: drawer.open, seeked: true });
+            }
+            slide.currentTime = duration;
+            capture.slideEnd = readX();
+            slide.currentTime = resumeAt;
+            slide.play();
+          };
           new MutationObserver(() => {
             capture.marks.push({
               at: performance.now(),
@@ -69,33 +92,13 @@ async function armExitSampler(page: Page, seek: boolean): Promise<void> {
               exiting: drawer.hasAttribute('data-exiting'),
               released: !drawer.classList.contains('is-open'),
             });
+            if (drawer.hasAttribute('data-exiting')) stepOnce();
           }).observe(drawer, {
             attributes: true,
             attributeFilter: ['open', 'data-exiting', 'class'],
           });
-          let stepped = false;
           const timer = setInterval(() => {
-            const slide = drawer
-              .getAnimations()
-              .find(
-                (animation) =>
-                  animation instanceof CSSTransition && animation.transitionProperty === property,
-              );
-            if (stepSlide && slide && drawer.open && !stepped) {
-              stepped = true;
-              const duration = Number(slide.effect?.getComputedTiming().duration);
-              capture.slideDurationMs = duration;
-              const resumeAt = slide.currentTime;
-              slide.pause();
-              for (const fraction of progress) {
-                slide.currentTime = duration * fraction;
-                capture.frames.push({ x: readX(), open: drawer.open, seeked: true });
-              }
-              slide.currentTime = duration;
-              capture.slideEnd = readX();
-              slide.currentTime = resumeAt;
-              slide.play();
-            }
+            stepOnce();
             capture.frames.push({ x: readX(), open: drawer.open, seeked: false });
             if (!drawer.open || performance.now() - start >= capMs) {
               clearInterval(timer);
@@ -144,6 +147,11 @@ function slideFrames({ frames, panelWidth }: ExitCapture, seeked = false): ExitF
   return frames.filter(
     ({ x, open, seeked: tagged }) => tagged === seeked && open && x < 0 && x > -panelWidth,
   );
+}
+
+function whatWasSeen({ frames, marks }: ExitCapture): string {
+  const positions = [...new Set(frames.map(({ x }) => Math.round(x)))];
+  return JSON.stringify({ frames: frames.length, positions, marks });
 }
 
 function exitWindow({ marks }: ExitCapture): {
@@ -240,7 +248,7 @@ for (const { name, viewport } of [
       ).toBeGreaterThanOrEqual(MIN_SLIDE_DURATION_MS);
       expect(
         capture.slideDurationMs,
-        'the seeked transition itself is long enough to be seen',
+        `the seeked transition itself is long enough to be seen; the sampler saw ${whatWasSeen(capture)}`,
       ).toBeGreaterThanOrEqual(MIN_SLIDE_DURATION_MS);
       const seekedFrames = capture.frames.filter(({ seeked }) => seeked);
       expect(seekedFrames, 'one frame is read at every seeked progress').toHaveLength(
