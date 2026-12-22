@@ -4,7 +4,7 @@
 
 ## Prerequisites
 
-- Use `.nvmrc` for the local Node version. `package.json` accepts `^22.22.2 || ^24.15.0 || >=26.0.0`, requires pnpm 10+, and pins the package manager to `pnpm@10.34.9`.
+- Use `.nvmrc` for the local Node version. `package.json` accepts `^22.22.2 || ^24.15.0 || >=26.0.0`, requires pnpm 10+, and pins the package manager to `pnpm@10.34.10`.
 - Install: `pnpm install` (CI uses `--frozen-lockfile`).
   One lifecycle script runs with it: `prepare` installs the Husky hooks through `scripts/install/prepare-hooks.ts`, skipped when `CI`, `VERCEL` or `NODE_ENV=production` is set. pnpm also applies `patches/next@16.5.0.patch`, which empties Next's two legacy polyfill bundles.
   Left in place they push `bundle-check` past its cap and trip the Lighthouse legacy JavaScript insight.

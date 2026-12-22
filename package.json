@@ -7,7 +7,7 @@
     "node": "^22.22.2 || ^24.15.0 || >=26.0.0",
     "pnpm": ">=10.0.0"
   },
-  "packageManager": "pnpm@10.34.9",
+  "packageManager": "pnpm@10.34.10",
   "scripts": {
     "baseline:capture": "tsx scripts/baseline/capture.ts",
     "baseline:compare": "tsx scripts/baseline/compare.ts",
