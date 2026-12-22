@@ -53,24 +53,24 @@ M1, M2, M3 and M6 can run in parallel. After M5, M7 and M9 to M12 can run in par
 
 ## Execution queue
 
-M0 through M6 have landed on the integration branch. Check their acceptance boxes against the evidence before final sign-off. M7 is in progress. Start each batch from the verified integration tip. Run focused checks as each part lands locally. For M7 through M17, review the combined diff at the end of each milestone, run the full local gates and fix failures before one push per milestone. M7 closes at PZ. Recheck affected results after each fix. Keep the hooks active. Track remaining cross-suite checks under M17.
+The work of M0 through M16 is on `refactor/whole-codebase-final`, and M17 is in progress. A box that stays open is not proven yet. Recheck affected results after each fix. Keep the hooks active. Track remaining cross-suite checks under M17.
 
 ### Documentation in every refactor batch
 
 Include a `docs(refactor)` update in the same commit as the change. Update the queue row, the acceptance checks it satisfies and the next verification. Keep affected guides, decisions, diagrams and screenshots in sync. In the pull request checklist, link the changed documents and identify any evidence still missing. Reviewers check these links and the documented behaviour before merge.
 
-### Pending work
+### Repair queue
 
-Resolve outstanding work in order. Keep each repair independently reversible. Preserve the current page and navigation contracts outside the cases described here.
+The repair queue is closed. All functional browser jobs and unit shards of pull request #562 passed at `e1799fd5`. The visual job for `chromium` failed on that commit, and `4609a1d5` updates its component captures.
 
-| ID | State and owner | Next check | Acceptance |
-| --- | --- | --- | --- |
-| Q0 | Implemented, CI maintainer | Run `scripts/__tests__/ci-full-run.test.ts` under coverage. The child can time out before it writes a PID file. | The parent observes one live child without waiting for a file. The stage reports a timeout and the same PID exits. The production deadline stays unchanged. |
-| Q1 | Implemented, browser test maintainer | Run `tests/e2e/contracts/streamed-settle.spec.ts` with the M9 browser checks. Run the [Linux checks](../07-workflows.md) on both WebKit component profiles. Check each site map width independently. The footer counter must observe the hero before scrolling at desktop scale, even from the mobile project. Release the early swaps, then register the last swap. | Navigation waits for the last swap. If it never runs, the test confirms that the early heading is visible and the stream assertion reports one pending boundary. |
-| Q2 | Implemented, runtime maintainer | Run `tests/e2e/journeys/offline-chunk-recovery.spec.ts` and the chunk recovery tests in `lib/errors/`. Fail the contact script offline, then reconnect. | The loaded document survives and the reload timestamp is untouched. The same error object remains ineligible after reconnection. A fresh failure can reload once per ten minutes. Verify storage and reload calls in Vitest and the visible page in all four browser profiles. |
-| M7 | In progress, test maintainer | Repeat safe-zone measurements in Chromium and Linux WebKit. Recheck both Linux WebKit page projects. | Meet every M7 criterion before starting M8. |
+| ID | Repair | Evidence |
+| --- | --- | --- |
+| Q0 | The timeout test observes the child in the parent registry, not through a PID file. The production deadline is unchanged. | #559, and the unit shards |
+| Q1 | `gotoSettled` waits for the last streamed boundary, and the Linux footer checks wait for the layout they measure. | #560: 20 repeats on Chromium and on Linux WebKit |
+| Q2 | A failed chunk load recovers without a second reload of the same error. | `offline-chunk-recovery.spec.ts` in the functional browser jobs, and `lib/errors` in the unit shards |
+| M7 | The behavioural unit suite is in. Its quality bar and checklist box stays open under M7. | The ticked M7 boxes, and the safe-zone spec in the functional browser jobs |
 
-For each repair, reproduce the failure on the integration tip and keep the failing case as a regression test. Run the M9 repetitions for changed browser specs. Revert the individual commit to roll back a repair. After M7, follow the milestone map in numerical order and check dependencies before starting each row. The owner decides on paid runs and publication.
+For each later repair, reproduce the failure and keep the failing case as a regression test. Run the M9 repetitions for changed browser specs. Revert the individual commit to roll back a repair. The owner decides on paid runs and publication.
 
 ## M0. Baseline and decisions
 
@@ -140,8 +140,8 @@ Outcome: the tree of 0001 exists.
 - [ ] The domains move in order: links, ask with `evals/ask`, measured, errors, motion, chrome, home, reading.
 - [x] The composition root and shared components move.
 - [x] Every client file ends in `.client.ts(x)`.
-- [ ] Stylesheets sit beside their feature, and the compiled CSS is byte-equal.
-- [ ] Browser specs are grouped into `journeys`, `layout` and `contracts`, and the per-project totals are equal.
+- [x] Stylesheets sit beside their feature, and the compiled CSS is byte-equal. The compiled CSS files had the same md5 before and after the move (#553), and `e9b6232d` moved the last single-owner sheets with identical bytes. The partials left in `app/css` with several owners are [recorded](../decisions/2026-12.md#2026-12-22-5991).
+- [x] Browser specs are grouped into `journeys`, `layout` and `contracts`, and the per-project totals are equal. `playwright test --list` gave 7199 tests in 199 files before and after (#554). CI runs 50146421200 and 50151257926, one on each side of the move, ran equal totals per project.
 - [x] Tests sit beside the feature they describe, and the test count is equal.
 - [ ] Every commit is classified as move. The paid-eval trigger closure lists the same files under new paths. `pnpm ci:full --linux` passes.
 
@@ -189,7 +189,7 @@ Run `pnpm check:unit-counts` to measure the checkout. Compare the result with [t
 
 Outcome: the code a master engineer would sign.
 
-- [ ] The magic-number and parameter counts are zero. The remaining long functions (4) and deliberate `void` operators (4) are only in the shell and contact client files, and their ratchet ceilings only fall.
+- [ ] The magic-number and parameter counts are zero. The remaining long functions (4) and deliberate `void` operators (4) are only in the shell and contact client files, and their ratchet ceilings only fall. `pnpm check:ratchet` holds the counts in [ratchet.json](../../scripts/gates/ratchet.json). One long function is in the shell and three are in the contact timezone files. The four `void` operators are in the shell. The box stays open because the long-function ceiling rose once, from 3 to 4, in `970c6014`, because a split cost bytes against the client cap.
 - [x] The dead-code gate reports nothing.
 - [x] `createAskStream` is three units and the ask wire transcript is byte-equal.
 - [x] `app/api/error-digest/route.ts` is a thin adapter.
@@ -265,7 +265,7 @@ Outcome: each performance spike is adopted with numbers or closed with numbers.
 
 - [x] Before and after numbers are in each commit body.
 - [x] Every budget is inside its cap.
-- [ ] Each user-visible change follows the protocol of 0008.
+- [x] Each user-visible change follows the protocol of 0008. The milestone made none: `a41de282` and `970c6014` move no visual baseline, and the [page transition was not adopted](../decisions/2026-12.md#2026-12-22-cb86).
 
 ## M16. Upgrades
 
@@ -349,7 +349,7 @@ Only work that this series cannot contain.
 | Enforcing a hash-based `script-src` | the policy as Report-Only | enforcement needs at least 7 days of production reports |
 | HSTS `preload` | nothing | it needs the owner's inventory of every subdomain and a submission outside the repo |
 | Attestation of the shipped build | the current job, unchanged | the owner must create a deploy token and turn off the Git integration build, and verification exists only after a production deploy |
-| Slim CI on pushes to `main`, and the merge queue | the `merge_group` trigger | both need a repository ruleset that only an admin can set |
+| Slim CI on pushes to `main`, and the merge queue | nothing: there is no merge queue, and no workflow has a `merge_group` trigger | both need a repository ruleset that only an admin can set. A queue also needs every required check to report on `merge_group`: a trigger in `ci.yml` and `ai-eval.yml`, a `merge_group` entry in the event list of `ci-gate`, and base and head commits for the jobs that read them from `github.event.pull_request` |
 | Production cache hit rate | the log field | the data exists only in production logs |
 | Delivery of traces to Langfuse | spans proven against an in-memory exporter | delivery can be seen only after a deploy with the owner's keys |
 | Removing `cacheComponents` and `partialPrefetching` from the config | the measurement | the options disappear only with Next 17, which is not released |

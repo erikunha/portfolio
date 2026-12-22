@@ -22,9 +22,20 @@ The stack lines of `AGENTS.md` are the lock. A change to one of them needs a new
 - A major bump of a locked package is a decision, not a chore: it needs its own record, a measured result and a revert path.
 - The lockfile is the source of truth. CI installs with `--frozen-lockfile`.
 
+## Before TypeScript 7
+
+`@stryker-mutator/core` 10.1.1 reads `tsconfig.json` through the TypeScript JS API when it builds its sandbox. 10.2.0 does not. All of these must hold in the change that moves to TypeScript 7.
+
+- The three `@stryker-mutator` packages are at 10.2.0 or later. 10.2.0 clears `minimumReleaseAge` in `pnpm-workspace.yaml` on 2026-12-25.
+- Every script and test that parses source gets the compiler API from `@typescript/typescript6`, because TypeScript 7 has no JS API. The package has its entry in `dependency-vetting.json`.
+- `pnpm typecheck` runs `tsc`, and `@typescript/native-preview` is removed.
+- `experimental.useTypeScriptCli` stays on, its Next.js default, so `next build` type checks through `tsc`.
+- `__tests__/meta/stryker-typescript-api.test.ts` goes, and the documents that name the 6.x hold are updated.
+- `pnpm typecheck`, the tests, the build and a mutation run pass.
+
 ## Revisit triggers
 
-- Stryker ships a TS 7 compatible instrumenter. Lift the TypeScript hold.
+- The conditions above can be met. Lift the TypeScript hold.
 - Biome cannot express a rule that a boundary or a gate needs and a GritQL plugin cannot either.
 - Next.js drops the App Router model this site renders with.
 

@@ -124,4 +124,10 @@ The cause is unknown.
 The spec tests the checker itself and runs on Chromium only.
 `tests/e2e/contracts/design-system-route-reads.spec.ts` runs the same checker on every design-system route in all four browser projects.
 
+## The phone mixer spec failed once on Linux WebKit
+
+`tests/e2e/layout/mixer-mobile.spec.ts` failed once on Linux WebKit mobile and passed on the repeat.
+No assertion, trace or hosted CI log of the failure is recorded.
+The cause is unknown.
+
 For component boundaries, read [04-components-and-state.md](./04-components-and-state.md). For active checks and commands, read [07-workflows.md](./07-workflows.md).
