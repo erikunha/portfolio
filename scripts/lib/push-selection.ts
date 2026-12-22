@@ -25,7 +25,7 @@ export interface SpecLists {
   reading: readonly string[];
 }
 
-export interface SelectedRun {
+interface SelectedRun {
   mode: 'selected';
   files: string[];
   total: number;
