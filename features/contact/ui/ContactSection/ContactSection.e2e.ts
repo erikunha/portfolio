@@ -151,19 +151,23 @@ test.describe('ContactSection', () => {
     const shell = page.locator('.contact-shell:not(.contact-loading)').first();
     await expect(panel).toBeVisible();
     await expect(shell).toBeVisible();
-    const borderOf = (locator: typeof panel) =>
-      locator.evaluate((element) => getComputedStyle(element).borderTopColor);
-    const panelBorder = await borderOf(panel);
-    expect(panelBorder).not.toBe('rgba(0, 0, 0, 0)');
-    expect(await borderOf(shell)).toBe(panelBorder);
-    const dividerOf = (selector: string) =>
-      page
-        .locator(selector)
-        .first()
-        .evaluate((element) => getComputedStyle(element).borderBottomColor);
-    expect(await dividerOf('.contact-chrome')).toBe(
-      await dividerOf('.contact-timezone .panel-head'),
-    );
+    const colors = await page.evaluate(() => {
+      const styleOf = (selector: string) => {
+        const element = document.querySelector(selector);
+        if (!element) throw new Error(`${selector} is not in the page`);
+        return getComputedStyle(element);
+      };
+      return {
+        panel: styleOf('.contact-timezone').borderTopColor,
+        shell: styleOf('.contact-shell:not(.contact-loading)').borderTopColor,
+        panelDivider: styleOf('.contact-timezone .panel-head').borderBottomColor,
+        shellDivider: styleOf('.contact-chrome').borderBottomColor,
+      };
+    });
+    expect(colors.panel).toMatch(/^rgba?\(/);
+    expect(colors.panel).not.toBe('rgba(0, 0, 0, 0)');
+    expect(colors.shell).toBe(colors.panel);
+    expect(colors.shellDivider).toBe(colors.panelDivider);
   });
 
   test('the blocks stack form, channels, facts, panel at 390', async ({ page }) => {
