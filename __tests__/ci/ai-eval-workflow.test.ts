@@ -515,14 +515,20 @@ describe.concurrent('ai-eval.yml decision on the markers', {
     ['labeled', 'bug'],
   ];
 
-  it('runs when the ai-eval label is added, without reading a marker, even after a pass', async () => {
-    const result = await runStep('decide', env('labeled', LABEL), {
-      caches: [ran('100', T1), pass('100', T2)],
-    });
+  it('runs when the ai-eval label is added and the content has no run yet', async () => {
+    const result = await runStep('decide', env('labeled', LABEL), { caches: [] });
     expect(result.status).toBe(0);
     expect(result.outputs.run).toBe('true');
-    expect(result.calls).toEqual([]);
-    expect(result.log).toContain('label was added');
+  });
+
+  it('pays once when a pull request opens with the label, because the label event reads the pass', async () => {
+    const opened = await runStep('decide', env('opened', ''), { caches: [] });
+    const labeled = await runStep('decide', env('labeled', LABEL), {
+      caches: [ran('100', T1), pass('100', T2)],
+    });
+    expect([opened.outputs.run, labeled.outputs.run]).toEqual(['true', 'false']);
+    expect(labeled.status).toBe(0);
+    expect(labeled.log).toContain('passed');
   });
 
   it('runs when the ai-eval label is added after a failure, so a re-label reruns', async () => {

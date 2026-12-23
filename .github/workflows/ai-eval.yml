@@ -22,11 +22,11 @@ jobs:
   # every pull request event; a run that has nothing to evaluate finishes with
   # success and logs why. The paid eval runs only for an open, same-repository
   # pull request that carries the ai-eval label and whose diff touches the LLM
-  # path. Adding the label always runs it. Any other event runs it only when
-  # the LLM content hash has no run yet, passes when the last run of the hash
-  # passed, and fails without paying when the last run failed. A Dependabot
-  # triggered event reads the same markers but never pays: it fails when the
-  # last run of the hash failed and passes otherwise. Every API read fails
+  # path. It runs when the LLM content hash has no run yet and passes without
+  # paying when the last run of the hash passed, whatever the event. When the
+  # last run failed, adding the label runs it again and any other event fails
+  # without paying. A Dependabot triggered event reads the same markers but
+  # never pays: it fails when the last run of the hash failed and passes otherwise. Every API read fails
   # closed: an error or an unknown answer fails the job. The label is never
   # removed.
   ai-eval:
@@ -147,11 +147,6 @@ jobs:
           [[ "$CONTENT_HASH" =~ ^[0-9a-f]{64}$ ]] || fail "the LLM content hash '$CONTENT_HASH' is malformed"
           [[ "$REF" =~ ^refs/pull/[0-9]+/merge$ ]] || fail "the ref '$REF' is not a pull request merge ref"
           case "$DEPENDABOT" in true | false) ;; *) fail "the Dependabot answer '$DEPENDABOT' is unknown" ;; esac
-          if [ "$DEPENDABOT" = "false" ] && [ "$ACTION" = "labeled" ] && [ "$ADDED_LABEL" = "ai-eval" ]; then
-            echo "AI Eval runs: the ai-eval label was added, so LLM content $CONTENT_HASH is evaluated whatever earlier runs found"
-            echo "run=true" >> "$GITHUB_OUTPUT"
-            exit 0
-          fi
           ran_prefix="ai-eval-ran-$CONTENT_HASH-"
           if ! listing=$(gh api -X GET "repos/$REPO/actions/caches" -f key="$ran_prefix" -f ref="$REF" -F per_page=100 --jq '"\(.total_count) \(.actions_caches | length)", (.actions_caches | sort_by(.created_at) | reverse | .[].key)'); then
             fail "could not list the eval markers of LLM content $CONTENT_HASH"
@@ -180,6 +175,11 @@ jobs:
             fail "could not read the pass marker of LLM content $CONTENT_HASH"
           fi
           [[ "$hits" =~ ^[0-9]+$ ]] || fail "unexpected pass marker answer '$hits' for LLM content $CONTENT_HASH"
+          if [ "$hits" -eq 0 ] && [ "$DEPENDABOT" = "false" ] && [ "$ACTION" = "labeled" ] && [ "$ADDED_LABEL" = "ai-eval" ]; then
+            echo "AI Eval runs: the ai-eval label was added and the last eval of LLM content $CONTENT_HASH failed"
+            echo "run=true" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
           if [ "$hits" -eq 0 ]; then
             echo "::error::LLM content $CONTENT_HASH last failed; push a fix or re-add the label to rerun"
             exit 1

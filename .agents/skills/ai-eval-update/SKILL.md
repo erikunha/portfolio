@@ -15,12 +15,12 @@ maintenance details.
 - The CI run is OPT-IN and runs once per LLM content. `.github/workflows/ai-eval.yml` has one job,
   `AI Eval`, a required status check that reports on every pull request. It pays only for an open,
   same-repository pull request that carries the `ai-eval` label (read live through the API) and
-  whose diff touches the LLM path; every other case passes with a logged reason. Adding the label
-  always runs the eval and the check reports that run. A push, a reopen, an edit or another label runs it
-  only when the hash of the LLM content (`AI_PATHS` files at the head commit plus the `ai`
-  and `@ai-sdk/*` versions) has no run on the pull request yet. When the last run of
-  that hash passed, the check passes without paying; when it failed, the check fails without paying
-  with `LLM content <hash> last failed; push a fix or re-add the label to rerun`. The label stays
+  whose diff touches the LLM path; every other case passes with a logged reason. Any event,
+  adding the label included, runs it only when the hash of the LLM content (`AI_PATHS` files at
+  the head commit plus the `ai` and `@ai-sdk/*` versions) has no run on the pull request yet. When
+  the last run of that hash passed, the check passes without paying. When it failed, adding the
+  label runs it again, and any other event fails without paying with
+  `LLM content <hash> last failed; push a fix or re-add the label to rerun`. The label stays
   on and the workflow never removes it. The standing coverage is the weekly `ask-eval` workflow on
   `main`, which can also be dispatched by hand on any branch.
 
@@ -185,5 +185,6 @@ repeat 1 only, so the default meaning is unchanged; the other repeats only measu
 
 If a push edits the eval inputs, add the `ai-eval` label to the pull request so the workflow runs
 it; while the label is on, a later push reruns it only if it changes the LLM content. To rerun
-unchanged content, after a failure or a timeout, remove the label and add it again. Confirm the
+unchanged content after a failure or a timeout, remove the label and add it again. To repeat a run
+that passed, dispatch the `ask-eval` workflow on the branch. Confirm the
 `AI Eval` check passes before merge.
