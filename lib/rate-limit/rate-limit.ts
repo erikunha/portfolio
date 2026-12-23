@@ -6,6 +6,7 @@ import { createFallbackLimiter } from '@/lib/server/fallback-limit';
 import type { RateLimitIdentifier } from '@/lib/server/rate-limit-key';
 
 type LimitResult = { success: boolean; reset?: number };
+type Decide = (identifier: RateLimitIdentifier) => Promise<LimitResult & { reason?: string }>;
 
 export interface ClientRateLimiter {
   limit(identifier: RateLimitIdentifier): Promise<LimitResult>;
@@ -28,6 +29,7 @@ const ERROR_LOG_GLOBAL_KEY = 'global';
 const VITALS_DAILY_CAP = 20_000;
 const VITALS_IP_DAILY_CAP = 40;
 const VITALS_GLOBAL_KEY = 'global';
+const CONTACT_DAILY_CAP = 10;
 const VITALS_AUTOMATED_DAILY_CAP = 5_000;
 const VITALS_AUTOMATED_IP_DAILY_CAP = 40;
 const FALLBACK_MAX_KEYS = 5_000;
@@ -61,6 +63,12 @@ const LIMITERS = {
   },
   ask: { algorithm: 'slidingWindow', limit: 8, window: '1 h', prefix: 'rl:ask' },
   contact: { algorithm: 'slidingWindow', limit: 3, window: '10 m', prefix: 'rl:contact' },
+  contactDaily: {
+    algorithm: 'fixedWindow',
+    limit: CONTACT_DAILY_CAP,
+    window: '24 h',
+    prefix: 'rl:contact:day',
+  },
   mcp: { algorithm: 'slidingWindow', limit: 60, window: '1 m', prefix: 'rl:mcp' },
   healthz: { algorithm: 'slidingWindow', limit: 120, window: '1 m', prefix: 'rl:healthz' },
   lighthouse: { algorithm: 'slidingWindow', limit: 30, window: '1 m', prefix: 'rl:lighthouse' },
@@ -114,34 +122,53 @@ function errorName(err: unknown): string {
   return err instanceof Error ? err.name : typeof err;
 }
 
-function withFallback(name: 'ask' | 'contact'): () => ClientRateLimiter {
+function inMemory(name: 'ask' | 'contact' | 'contactDaily'): Decide {
   const { limit, window } = LIMITERS[name];
-  const fallback = createFallbackLimiter({
+  const limiter = createFallbackLimiter({
     limit,
     windowMs: windowMs(window),
     maxKeys: FALLBACK_MAX_KEYS,
     now: () => Date.now(),
   });
+  return (identifier) => limiter.limit(identifier);
+}
+
+function inTurn(first: Decide, second: Decide | undefined): Decide {
+  if (!second) return first;
+  return async (identifier) => {
+    const result = await first(identifier);
+    return result.success && result.reason !== 'timeout' ? second(identifier) : result;
+  };
+}
+
+function withFallback(name: 'ask' | 'contact', daily?: 'contactDaily'): () => ClientRateLimiter {
+  const fallback = inTurn(inMemory(name), daily && inMemory(daily));
   const decideAlone = (identifier: RateLimitIdentifier, cause: string): Promise<LimitResult> => {
     log.error('rate-limit shared store unavailable, using in-memory fallback', {
       limiter: name,
       cause,
     });
-    return fallback.limit(identifier);
+    return fallback(identifier);
   };
-  const guard = (shared: ReturnType<typeof limiterFor>): ClientRateLimiter => ({
-    ...shared,
-    async limit(identifier) {
-      try {
-        const result = await shared.limit(identifier);
-        if (result.reason !== 'timeout') return result;
-      } catch (err) {
-        if (isRedisNotConfigured(err)) throw err;
-        return decideAlone(identifier, errorName(err));
-      }
-      return decideAlone(identifier, 'timeout');
-    },
-  });
+  const guard = (shared: ReturnType<typeof limiterFor>): ClientRateLimiter => {
+    const decide = inTurn(
+      (identifier) => shared.limit(identifier),
+      daily && ((identifier) => limiterFor(daily).limit(identifier)),
+    );
+    return {
+      ...shared,
+      async limit(identifier) {
+        try {
+          const result = await decide(identifier);
+          if (result.reason !== 'timeout') return result;
+        } catch (err) {
+          if (isRedisNotConfigured(err)) throw err;
+          return decideAlone(identifier, errorName(err));
+        }
+        return decideAlone(identifier, 'timeout');
+      },
+    };
+  };
   let guarded: ClientRateLimiter | undefined;
   return () => {
     try {
@@ -156,7 +183,7 @@ function withFallback(name: 'ask' | 'contact'): () => ClientRateLimiter {
 
 export const getAskLimit = withFallback('ask');
 
-export const getContactLimit = withFallback('contact');
+export const getContactLimit = withFallback('contact', 'contactDaily');
 
 export function getMcpLimit(): ClientRateLimiter {
   return limiterFor('mcp');

@@ -10,7 +10,7 @@ Every outcome that is not keep is a proposal.
 
 ### How the files are found
 
-Run from the repository root. It prints 218, which is the number of rows below.
+Run from the repository root. It prints 219, which is the number of rows below.
 
 ```sh
 git grep -lE "readFile|readdir|globSync|ls-files|existsSync|listTrackedFiles|trackedFiles|process\.cwd\(\)|import\.meta\.(dirname|url)|__dirname|helpers/(components-css|css-rules|stylesheets|production-sources|e2e-spec-sources|modules|tailwind)|scripts/lib/(css-files|e2e-specs|git)|gates/manifest|lighthouserc|from .(\.\./)+[^ ]*\.(json|ya?ml)" -- '__tests__/meta/*.test.*' '__tests__/ci/*.test.*' 'scripts/__tests__/*.test.*' ':(glob)__tests__/*.test.*' '__tests__/api/*.test.*' ':(exclude)__tests__/api/error-day-index.test.ts' '__tests__/css/*.test.*' 'app/(en)/design-system/_components/ds-labelled-table-css.test.ts' 'app/(en)/design-system/design-system-prop-tables.test.ts' 'app/(en)/design-system/design-system-route-coverage.test.ts' 'app/_composition/browser-rum.test.ts' 'app/_composition/content-visibility.test.ts' 'app/api/mcp/mcp-route-location.test.ts' 'design-system/design-system-content-agnostic.test.ts' 'design-system/ds-dead-css.test.ts' 'features/chrome/nav-chrome-offsets.test.ts' 'features/motion/type-reveal-hydration.test.ts' 'features/motion/ui/CRTOverlay/crt-governor-css.test.ts' 'features/reading/reading-views.test.tsx' 'scripts/gates/contrast-check-var.test.ts' 'scripts/gates/contrast-sage-border.test.ts' 'scripts/gates/css-token-boundary.test.ts' 'scripts/gates/lint-css-tokens.test.ts' \
@@ -78,12 +78,12 @@ scripts/__tests__/verify-static-first.test.ts
 
 | Outcome | Files |
 | --- | --- |
-| keep | 206 |
+| keep | 207 |
 | move to a tool | 6 |
 | rewrite to an effect | 1 |
 | remove | 1 |
 | remove (case) | 4 |
-| total | 218 |
+| total | 219 |
 
 `remove (case)` means that only the named cases repeat a gate and the rest of the file stays.
 When unsure, the outcome is keep.
@@ -155,6 +155,7 @@ Commit `ce37cc7d` removed three test files and moved two.
 | `__tests__/ci/performance-legs.test.ts` | the performance job is two legs and an aggregator: has one job per leg and keeps the performance identifier as the aggregator | keep | this test, run by `test:coverage` | not needed |
 | `__tests__/ci/semgrep-ci-current-report.test.ts` | ci.yml semgrep uploads only the report of this run: skips the semgrep upload when the baseline step never ran | keep | this test, run by `test:coverage` | not needed |
 | `__tests__/ci/semgrep-ci-job.test.ts` | ci.yml semgrep job invariants: defines a semgrep job | keep | this test, run by `test:coverage` | not needed |
+| `__tests__/ci/smoke-failure-issue.test.ts` | smoke.yml issue: a failed or degraded smoke run opens one issue, updates it and closes it on the next clean run | keep | this test, run by `test:coverage` | not needed |
 | `__tests__/ci/smoke-indexnow-workflow.test.ts` | smoke.yml IndexNow job: exists beside the smoke job and keeps the deployment_status trigger | keep | this test, run by `test:coverage` | not needed |
 | `__tests__/ci/smoke-not-found-step.test.ts` | smoke.yml not-found step: finds the step | keep | this test, run by `test:coverage` | not needed |
 | `__tests__/ci/unit-shards.test.ts` | the unit suite runs as shards that a merge job joins: splits the suite across at least two runners and lets a failing leg report beside the others | keep | this test, run by `test:coverage` | not needed |
