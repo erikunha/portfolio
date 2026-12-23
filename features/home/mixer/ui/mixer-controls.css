@@ -106,13 +106,14 @@
     margin: 1px;
     border: var(--border-width) solid var(--color-accent);
     border-radius: 50%;
-    background: color-mix(in oklab, var(--color-surface) 70%, transparent);
+    --mx-dial-fill: color-mix(in oklab, var(--color-surface) 70%, transparent);
+    background: var(--mx-dial-fill);
     cursor: ns-resize;
   }
 
   .knob-container .mx-dial::after {
     top: 5%;
-    width: 2px;
+    width: 0.125rem;
     height: 45%;
     box-shadow: none;
     transform-origin: 50% 100%;
