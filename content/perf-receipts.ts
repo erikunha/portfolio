@@ -8,8 +8,8 @@ const platformReceipts = (pt: boolean): z.input<typeof PerfReceiptSchema>[] => [
     delta: '-95%',
     company: '@ VENTURUS',
     note: pt
-      ? 'tempo de resposta do backend 95% menor. Dados modelados no PostgreSQL, queries reescritas e índices, sem cache.'
-      : 'backend response time cut by 95%. Data modelled in PostgreSQL, rewritten queries and indexes, no cache.',
+      ? 'tempo de resposta do backend 95% menor. Causa achada no MongoDB; dados migrados para PostgreSQL, com queries reescritas e índices.'
+      : 'backend response time cut by 95%. Traced to MongoDB, then migrated to PostgreSQL with rewritten queries and indexes.',
     project: true,
     displayValue: '40s → <2s',
     before: 40,
