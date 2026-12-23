@@ -3,7 +3,7 @@
 import {
   type Dispatch,
   Fragment,
-  type ReactNode,
+  type ReactElement,
   type RefObject,
   type SetStateAction,
   useCallback,
@@ -285,11 +285,11 @@ function renderSubmitRow(copy: ContactContent, submission: Submission) {
 export function ContactForm({
   copy,
   chrome,
-  privacy,
+  privacyNotice,
 }: {
   copy: ContactContent;
   chrome: TerminalChrome;
-  privacy?: ReactNode;
+  privacyNotice: ReactElement;
 }) {
   const messageStore = useMessageStore();
   const [values, setTyped] = useContactValues(messageStore);
@@ -350,7 +350,7 @@ export function ContactForm({
         <p className="contact-required">{copy.form.requiredNote}</p>
         {renderFields({ copy, values, submission, formId, onChange: change })}
         {renderSubmitRow(copy, submission)}
-        <p className="contact-privacy">{privacy}</p>
+        <p className="contact-privacy">{privacyNotice}</p>
       </form>
     </ContactShell>
   );

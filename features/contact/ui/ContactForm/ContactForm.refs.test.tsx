@@ -1,10 +1,10 @@
 import { within } from '@testing-library/react';
 import { createElement } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { contactFormProps } from '@/__tests__/helpers/contact-form';
 import { flushMicrotasks, type MountedClient, mountClient } from '@/__tests__/helpers/render';
 import { contactCopy } from '@/content/contact-copy';
 import { SITE_LOCALE, type SiteLocale } from '@/content/site-locale';
-import { contactChrome } from '@/content/terminal-chrome';
 import { listRefs, removeRef } from '@/lib/state/request-refs.client';
 import { ContactForm } from './ContactForm.client';
 import { fillValidForm } from './ContactForm.setup';
@@ -18,9 +18,7 @@ describe('contact request refs', () => {
 
   async function submit(reply: () => Promise<Response>, locale: SiteLocale = SITE_LOCALE.en) {
     vi.stubGlobal('fetch', vi.fn(reply));
-    mounted = await mountClient(
-      createElement(ContactForm, { copy: contactCopy[locale], chrome: contactChrome[locale] }),
-    );
+    mounted = await mountClient(createElement(ContactForm, contactFormProps(locale)));
     const container = mounted.container;
     const user = await fillValidForm(container);
     await user.click(

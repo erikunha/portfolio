@@ -137,7 +137,9 @@ export function ContactSection({ locale, defer }: { locale: SiteLocale; defer?: 
                 copy={contactContent[locale]}
                 chrome={contactChrome[locale]}
                 loadingLabel={contactContent[locale].section.loadingLabel}
-                privacy={<ContactPrivacyNotice notice={contactContent[locale].form.privacy} />}
+                privacyNotice={
+                  <ContactPrivacyNotice notice={contactContent[locale].form.privacy} />
+                }
               />
             </ErrorBoundary>
             <noscript>

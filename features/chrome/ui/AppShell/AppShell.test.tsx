@@ -1,5 +1,6 @@
 import { render, screen } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { siteNavChrome } from '@/content/navigation';
 import { SITE_LOCALE } from '@/content/site-locale';
 import { AppShell } from './AppShell.client';
 
@@ -41,7 +42,7 @@ describe('AppShell when the decorative overlay slot throws', () => {
     render(
       <AppShell
         brand={null}
-        chrome={{} as never}
+        chrome={siteNavChrome(SITE_LOCALE.en)}
         locale={SITE_LOCALE.en}
         overlay={<ThrowingOverlay />}
         skipLabel="skip"

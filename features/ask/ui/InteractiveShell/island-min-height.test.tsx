@@ -5,7 +5,10 @@ import tailwindcss from '@tailwindcss/postcss';
 import { render, screen } from '@testing-library/react';
 import postcss from 'postcss';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { contactFormProps } from '@/__tests__/helpers/contact-form';
+import { shellUi } from '@/content/shell-ui';
 import { SITE_LOCALE } from '@/content/site-locale';
+import { shellChrome } from '@/content/terminal-chrome';
 import { InteractiveShellLazy } from '@/features/ask/ui/InteractiveShell/InteractiveShellLazy.client';
 import { ContactFormLazy } from '@/features/contact/ui/ContactForm/ContactFormLazy.client';
 
@@ -51,14 +54,7 @@ afterEach(() => {
 
 describe('the shell and contact islands reserve one shared height', () => {
   it('points the contact form box at the shared property', async () => {
-    render(
-      <ContactFormLazy
-        privacy={null}
-        copy={{} as never}
-        chrome={{} as never}
-        loadingLabel="loading"
-      />,
-    );
+    render(<ContactFormLazy {...contactFormProps(SITE_LOCALE.en)} loadingLabel="loading" />);
     const alert = await screen.findByRole('alert');
     expect(alert.style.getPropertyValue(MIN_HEIGHT_VAR)).toBe(ISLAND_MIN_HEIGHT_REFERENCE);
   });
@@ -67,8 +63,8 @@ describe('the shell and contact islands reserve one shared height', () => {
     render(
       <InteractiveShellLazy
         locale={SITE_LOCALE.en}
-        ui={{} as never}
-        chrome={{} as never}
+        ui={shellUi[SITE_LOCALE.en]}
+        chrome={shellChrome[SITE_LOCALE.en]}
         loadingLabel="loading"
       />,
     );

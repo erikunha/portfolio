@@ -3,12 +3,11 @@ import path from 'node:path';
 import { within } from '@testing-library/react';
 import { createElement } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { contactFormProps } from '@/__tests__/helpers/contact-form';
 import { flushMicrotasks, type MountedClient, mountClient } from '@/__tests__/helpers/render';
 import { contactCopy } from '@/content/contact-copy';
 import { SITE_LOCALE } from '@/content/site-locale';
-import { contactChrome } from '@/content/terminal-chrome';
 import { setupUser } from '@/tests/support/user';
-import { ContactPrivacyNotice } from '../ContactPrivacyNotice';
 import { ContactForm } from './ContactForm.client';
 import { fillValidForm, setup } from './ContactForm.setup';
 
@@ -24,15 +23,7 @@ describe('ContactForm accessibility', () => {
   });
 
   async function renderForm(): Promise<HTMLElement> {
-    mounted = await mountClient(
-      createElement(ContactForm, {
-        copy: contactCopy[SITE_LOCALE.en],
-        chrome: contactChrome[SITE_LOCALE.en],
-        privacy: createElement(ContactPrivacyNotice, {
-          notice: contactCopy[SITE_LOCALE.en].form.privacy,
-        }),
-      }),
-    );
+    mounted = await mountClient(createElement(ContactForm, contactFormProps(SITE_LOCALE.en)));
     return mounted.container;
   }
 
@@ -147,12 +138,7 @@ describe('contact form error region', () => {
       ),
     );
 
-    mounted = await mountClient(
-      createElement(ContactForm, {
-        copy: contactCopy[SITE_LOCALE.en],
-        chrome: contactChrome[SITE_LOCALE.en],
-      }),
-    );
+    mounted = await mountClient(createElement(ContactForm, contactFormProps(SITE_LOCALE.en)));
     const { container } = mounted;
 
     const form = within(container);

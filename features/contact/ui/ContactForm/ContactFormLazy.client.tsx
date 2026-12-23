@@ -1,6 +1,6 @@
 'use client';
 
-import { lazy, type ReactNode } from 'react';
+import { lazy, type ReactElement } from 'react';
 import { LazyIsland } from '@/components/LazyIsland';
 import type { ContactContent } from '@/content/contact';
 import type { TerminalChrome } from '@/content/schemas';
@@ -9,7 +9,7 @@ export type ContactFormProps = {
   copy: ContactContent;
   chrome: TerminalChrome;
   loadingLabel: string;
-  privacy: ReactNode;
+  privacyNotice: ReactElement;
 };
 
 export const CONTACT_FORM_MIN_HEIGHT = 'var(--island-min-height)';
