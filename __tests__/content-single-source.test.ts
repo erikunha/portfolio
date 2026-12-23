@@ -76,7 +76,7 @@ describe('derived strings render exactly what they rendered before', () => {
     expect(HIRING_PROFILE.receipts).toEqual({
       tx_volume_per_year: '40M+',
       revenue_platform: '€1.197B group revenue (Betsson)',
-      mau_peak: '8M+ (Grupo SBF)',
+      mau_peak: '10M+ (Grupo SBF)',
       a11y_score: '~100/100',
       perf_delta_js: '-33%',
       perf_delta_css: '-98%',

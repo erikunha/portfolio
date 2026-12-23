@@ -56,7 +56,7 @@ export const FULL_STACK_LINES: readonly string[] = [
   '',
   '- Raylu: Fastify and TypeORM changes on PostgreSQL, a hand-written migration with a rehearsed',
   "  backfill and tested rollback, and an EXISTS-subquery team filter that took one owner's",
-  '  matches from 14 to the correct 75',
+  '  matches from 14 to the correct 74',
   '- Venturus: reporting API cut from about 40s to under 2s by moving its data from MongoDB to',
   '  PostgreSQL through a Node.js ETL pipeline, with rewritten queries and indexes',
   '- MB Labs: Node.js and Express API on MS SQL Server, idempotent webhook ingestion on the',
@@ -75,7 +75,7 @@ export const IMPACT_LINES: readonly string[] = [
   '- -32% page load reduction (Nike Brazil / Centauro)',
   '- +10% conversion rate via 20+ A/B experiments (Nike Brazil)',
   '- €1.197B group revenue cashier platform (Betsson Group, 31.1M customers, 40M+ transactions/yr)',
-  '- 8M+ monthly active users (Nike Brazil + Centauro)',
+  '- 10M+ monthly users (Nike Brazil + Centauro)',
   '- 24.2M digital clients, 1.2M businesses (Itaú Unibanco business insurance)',
   '- 14 → 75 matches for one owner after an EXISTS-subquery fix (Raylu, PostgreSQL)',
 ];
@@ -114,7 +114,7 @@ export const SKILLS_LINES: readonly string[] = [
 
 export const INDUSTRIES_LINES: readonly string[] = [
   '- Payments / Regulated Markets: PCI-DSS, 15+ jurisdictions, €1.197B group revenue',
-  '- E-commerce: 8M+ MAU, multi-brand, LATAM',
+  '- E-commerce: 10M+ monthly users, multi-brand, LATAM',
   '- Banking / Fintech: 24.2M digital clients, business insurance',
   '- Private markets: AI deal origination for funds holding $500B+ in assets',
   '- Equipment maintenance: equipment maintenance platform, specialist scheduling, field visits',

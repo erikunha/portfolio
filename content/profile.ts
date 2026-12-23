@@ -11,7 +11,7 @@ export const YEARS_OF_EXPERIENCE_LABEL = `${YEARS_OF_EXPERIENCE}+ years`;
 export const PROFILE_FACT = {
   txPerYear: '40M+',
   groupRevenue: '€1.197B',
-  peakMau: '8M+',
+  peakMau: '10M+',
   labsDelivered: '2.1M+',
   bankingClients: '24.2M',
 } as const;

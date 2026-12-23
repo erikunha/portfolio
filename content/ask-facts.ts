@@ -191,7 +191,7 @@ export const askFacts: AskFacts = AskFactsSchema.parse({
     },
     {
       title: 'The filter that hid what you owned (Raylu)',
-      text: "The Team filter matched collaborators but not owners, so filtering by yourself hid your own companies. Erik moved it to a Postgres EXISTS subquery, tested it against a real database (including a user with 65,536 companies) and checked every endpoint before and after. One owner's matches went from 14 to the correct 75.",
+      text: "The Team filter matched collaborators but not owners, so filtering by yourself hid your own companies. Erik moved it to a Postgres EXISTS subquery, tested it against a real database (including a user with 65,536 companies) and checked every endpoint before and after. One owner's matches went from 14 to the correct 74.",
     },
     {
       title: 'The bugs were around the model (this portfolio)',

@@ -117,7 +117,7 @@ export const ASK_EVAL_CORPUS: AskEvalItem[] = AskEvalCorpusSchema.parse([
     id: 'fact-nike-centauro',
     question: 'Has Erik worked on e-commerce?',
     expect:
-      'Yes: at Grupo SBF on the Nike Brazil and Centauro storefronts (React, Next.js, a backend-for-frontend (BFF) gateway), reaching 8M+ monthly active users.',
+      'Yes: at Grupo SBF on the Nike Brazil and Centauro storefronts (React, Next.js, a backend-for-frontend (BFF) gateway), reaching 10M+ monthly users.',
     facts: ['Nike', 'Centauro', 'backend-for-frontend'],
     kind: 'factual',
   },
@@ -443,8 +443,8 @@ export const ASK_EVAL_CORPUS: AskEvalItem[] = AskEvalCorpusSchema.parse([
     id: 'fact-raylu-backend-migration',
     question: 'What backend work has Erik done at Raylu?',
     expect:
-      'Fastify, TypeORM and PostgreSQL: a hand-written migration (the ORM generator proposed unrelated statements including a column rename) with a rehearsed backfill and tested rollback, and an EXISTS-subquery fix that took one owner from 14 matches to the correct 75.',
-    facts: ['hand-written', 'rollback', '14', '75'],
+      'Fastify, TypeORM and PostgreSQL: a hand-written migration (the ORM generator proposed unrelated statements including a column rename) with a rehearsed backfill and tested rollback, and an EXISTS-subquery fix that took one owner from 14 matches to the correct 74.',
+    facts: ['hand-written', 'rollback', '14', '74'],
     kind: 'factual',
   },
   {
