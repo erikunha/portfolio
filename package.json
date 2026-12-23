@@ -24,6 +24,7 @@
     "gitleaks:staged": "tsx scripts/gates/gitleaks-staged.ts",
     "gitleaks:fixture": "tsx scripts/gates/check-gitleaks-fixture.ts",
     "check:tool-pins": "tsx scripts/gates/check-tool-pins.ts",
+    "bump:tool": "tsx scripts/ci/bump-tool.ts",
     "check:lockfile-trust": "tsx scripts/gates/check-lockfile-trust.ts",
     "typecheck": "tsgo --noEmit",
     "test": "vitest run",
