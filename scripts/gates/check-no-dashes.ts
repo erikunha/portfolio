@@ -4,8 +4,10 @@ import path from 'node:path';
 import { gitText } from '../lib/git';
 import { isMain } from '../lib/is-main';
 
-const EM_DASH = String.fromCodePoint(0x2014);
-const EN_DASH = String.fromCodePoint(0x2013);
+const EM_DASH_CODE_POINT = 0x2014;
+const EN_DASH_CODE_POINT = 0x2013;
+const EM_DASH = String.fromCodePoint(EM_DASH_CODE_POINT);
+const EN_DASH = String.fromCodePoint(EN_DASH_CODE_POINT);
 const DASHES = [EM_DASH, EN_DASH];
 const BINARY_PROBE_BYTES = 8000;
 const NUL = 0;

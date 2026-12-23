@@ -15,6 +15,7 @@ import {
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { gitText } from '../lib/git';
+import { type HeavyLockClaim, LOCK_FILE_ENV, LOCK_HOLDER_ENV } from '../lib/machine-lock';
 import {
   DEFAULT_LINUX_SCOPE,
   DOCKER,
@@ -36,7 +37,7 @@ import {
 import { type Workflow, workflowEnvFor } from './ci-workflow';
 import { ephemeralPort } from './free-port';
 
-export type Verdict = 'passed' | 'failed' | 'not-run';
+type Verdict = 'passed' | 'failed' | 'not-run';
 
 export interface StageResult {
   id: string;
@@ -54,8 +55,10 @@ export interface RunnerOptions {
   only?: readonly string[] | undefined;
   keepGoing: boolean;
   server: ServerSpec;
+  claim?: HeavyLockClaim;
   workflow?: Workflow;
   stageTimeoutMs?: number;
+  killGraceMs?: number;
   readyTimeoutMs?: number;
   log: (line: string) => void;
 }
@@ -77,15 +80,19 @@ const MS_PER_SECOND = 1000;
 const SECONDS_PER_MINUTE = 60;
 const FAILED = 1;
 const SIGNAL_EXIT_BASE = 128;
+const SIGTERM_NUMBER = 15;
 const SIGNALS: [NodeJS.Signals, number][] = [
   ['SIGHUP', 1],
   ['SIGINT', 2],
-  ['SIGTERM', 15],
+  ['SIGTERM', SIGTERM_NUMBER],
 ];
+const READY_TIMEOUT_SECONDS = 90;
+const KILL_GRACE_SECONDS = 5;
+const REQUEST_TIMEOUT_SECONDS = 5;
 const STAGE_TIMEOUT_MS = 2 * 60 * 60 * MS_PER_SECOND;
-const READY_TIMEOUT_MS = 90 * MS_PER_SECOND;
+const READY_TIMEOUT_MS = READY_TIMEOUT_SECONDS * MS_PER_SECOND;
 const READY_POLL_MS = 250;
-const KILL_GRACE_MS = 5 * MS_PER_SECOND;
+const KILL_GRACE_MS = KILL_GRACE_SECONDS * MS_PER_SECOND;
 const STOP_POLL_MS = 25;
 const LOCAL_ENV_FILE = /^\.env(\..+)?\.local$/;
 const ENV_KEY_LINE = /^\s*(?:export\s+)?([A-Za-z_][A-Za-z0-9_.-]*)\s*=/;
@@ -96,7 +103,7 @@ const ERROR_EXCERPT_LINES = 20;
 const MAX_ANCESTRY = 64;
 const INIT_PID = 1;
 const MIN_PID = 1;
-const REQUEST_TIMEOUT_MS = 5 * MS_PER_SECOND;
+const REQUEST_TIMEOUT_MS = REQUEST_TIMEOUT_SECONDS * MS_PER_SECOND;
 const MIN_REQUEST_TIMEOUT_MS = 1;
 const STAMP_FILE = '.next/.ci-full-stamp.json';
 const BUILD_ID_FILE = '.next/BUILD_ID';
@@ -122,13 +129,15 @@ const ALLOWED_ENV_NAMES = [
   'NO_COLOR',
   'COREPACK_HOME',
   'PNPM_HOME',
+  LOCK_FILE_ENV,
+  LOCK_HOLDER_ENV,
 ];
 const ALLOWED_ENV_PREFIXES = ['LC_', 'XDG_', 'PLAYWRIGHT_'];
 const DOCKER_CLIENT_ENV_NAMES = ['DOCKER_HOST', 'DOCKER_CONTEXT', 'DOCKER_CONFIG'];
 const RUNNER_ENV = { CI: 'true' };
 
-const active = new Set<ChildProcess>();
-const pendingContainers = new Set<ContainerSpec>();
+export const activeChildren = new Set<ChildProcess>();
+export const pendingContainers = new Set<ContainerSpec>();
 let cleanupInstalled = false;
 
 const isAllowedEnvName = (name: string, file: string | undefined): boolean =>
@@ -150,10 +159,7 @@ export function allowedEnv(
 export const isRunning = (child: ChildProcess): boolean =>
   child.exitCode === null && child.signalCode === null;
 
-export const activeGroupIds = (): number[] =>
-  [...active].flatMap((child) => (child.pid === undefined ? [] : [child.pid]));
-
-export function tail(text: string, lines: number): string {
+function tail(text: string, lines: number): string {
   return text.split('\n').slice(-lines).join('\n');
 }
 
@@ -167,7 +173,7 @@ function parentMap(): Map<number, number> {
   return parents;
 }
 
-export function descendantPids(root: number): number[] {
+function descendantPids(root: number): number[] {
   const parents = parentMap();
   const found = new Set<number>();
   let grew = true;
@@ -193,7 +199,7 @@ function groupMembers(group: number): number[] {
     );
 }
 
-export const groupAlive = (child: ChildProcess | null): boolean =>
+const groupAlive = (child: ChildProcess | null): boolean =>
   child?.pid !== undefined && (isRunning(child) || groupMembers(child.pid).length > 0);
 
 function signal(pid: number, signalName: NodeJS.Signals): void {
@@ -228,7 +234,7 @@ export function killGroup(
   }
 }
 
-export async function terminateGroup(
+async function terminateGroup(
   child: ChildProcess | null,
   graceMs: number = KILL_GRACE_MS,
 ): Promise<void> {
@@ -244,17 +250,14 @@ export async function terminateGroup(
 }
 
 export function killAllChildren(): void {
-  for (const child of active) killGroup(child, 'SIGKILL');
-  active.clear();
+  for (const child of activeChildren) killGroup(child, 'SIGKILL');
+  activeChildren.clear();
 }
 
 export function sweepPendingContainers(): void {
   for (const container of pendingContainers) sweepContainers(container.label);
   pendingContainers.clear();
 }
-
-export const pendingContainerNames = (): string[] =>
-  [...pendingContainers].map((container) => container.name);
 
 function exitCleanup(): void {
   killAllChildren();
@@ -265,8 +268,8 @@ function installCleanup(): void {
   if (cleanupInstalled) return;
   cleanupInstalled = true;
   process.on('exit', exitCleanup);
-  for (const [signal, number] of SIGNALS) {
-    process.on(signal, () => process.exit(SIGNAL_EXIT_BASE + number));
+  for (const [signalName, number] of SIGNALS) {
+    process.on(signalName, () => process.exit(SIGNAL_EXIT_BASE + number));
   }
 }
 
@@ -311,9 +314,9 @@ export function startTracked(
     detached: true,
   });
   if (logFd !== undefined) closeSync(logFd);
-  active.add(child);
-  child.on('close', () => active.delete(child));
-  child.on('error', () => active.delete(child));
+  activeChildren.add(child);
+  child.on('close', () => activeChildren.delete(child));
+  child.on('error', () => activeChildren.delete(child));
   return child;
 }
 
@@ -503,10 +506,10 @@ function verifyBuild(root: string): void {
 
 const sleep = (ms: number) => new Promise((resolveWait) => setTimeout(resolveWait, ms));
 
-async function stopServer(server: ChildProcess | null): Promise<void> {
+async function stopServer(server: ChildProcess | null, graceMs?: number): Promise<void> {
   if (server === null) return;
-  await terminateGroup(server);
-  active.delete(server);
+  await terminateGroup(server, graceMs);
+  activeChildren.delete(server);
 }
 
 interface ChildOutcome {
@@ -515,19 +518,25 @@ interface ChildOutcome {
   error?: string;
 }
 
-function runChild(
-  command: StageCommand,
-  root: string,
-  blank: Record<string, string>,
-  workflow: Record<string, string>,
-  timeoutMs: number,
-): Promise<ChildOutcome> {
+interface StageRun {
+  options: RunnerOptions;
+  workDir: string;
+  blank: Record<string, string>;
+  workflow: Record<string, string>;
+}
+
+interface StageResources {
+  server: ChildProcess | null;
+  container?: ContainerSpec | undefined;
+}
+
+function runChild(command: StageCommand, run: StageRun): Promise<ChildOutcome> {
   return new Promise((resolveOutcome) => {
     const child = startTracked(command.file, command.args, {
-      cwd: root,
+      cwd: run.options.root,
       env: command.env ?? {},
-      workflow,
-      blank,
+      workflow: run.workflow,
+      blank: run.blank,
       unset: command.unset,
       stdio: 'inherit',
     });
@@ -535,8 +544,8 @@ function runChild(
     let termination: Promise<void> | undefined;
     const timer = setTimeout(() => {
       timedOut = true;
-      termination = terminateGroup(child);
-    }, timeoutMs);
+      termination = terminateGroup(child, run.options.killGraceMs);
+    }, run.options.stageTimeoutMs ?? STAGE_TIMEOUT_MS);
     child.on('error', (error) => {
       clearTimeout(timer);
       resolveOutcome({ code: FAILED, timedOut: false, error: error.message });
@@ -545,20 +554,100 @@ function runChild(
       clearTimeout(timer);
       const settle = () => resolveOutcome({ code: code ?? FAILED, timedOut });
       if (termination === undefined) settle();
-      else void termination.then(settle);
+      else {
+        termination.then(settle, (error: unknown) => {
+          throw error;
+        });
+      }
     });
   });
 }
 
 const elapsed = (started: number): number => (Date.now() - started) / MS_PER_SECOND;
 
-async function runStage(
+const errorMessage = (error: unknown): string =>
+  error instanceof Error ? error.message : String(error);
+
+async function startStageServer(
   stage: Stage,
-  options: RunnerOptions,
-  workDir: string,
-  blank: Record<string, string>,
-  workflow: Record<string, string>,
-): Promise<StageResult> {
+  base: StageContext,
+  run: StageRun,
+  resources: StageResources,
+): Promise<StageContext> {
+  const { options, workDir, blank, workflow } = run;
+  const port = await ephemeralPort();
+  const ctx = { ...base, port, origin: `http://localhost:${port}` };
+  const logPath = join(workDir, `server-${stage.id}.log`);
+  const { command, portEnv } = options.server;
+  const server = startTracked(command.file, command.args, {
+    cwd: options.root,
+    env: { ...command.env, [portEnv]: String(port) },
+    workflow,
+    blank,
+    stdio: { log: logPath },
+  });
+  resources.server = server;
+  try {
+    await waitForOwnServer({
+      url: ctx.origin,
+      port,
+      child: server,
+      timeoutMs: options.readyTimeoutMs ?? READY_TIMEOUT_MS,
+      pollMs: READY_POLL_MS,
+      logPath,
+    });
+  } catch (error) {
+    throw new Error(`the server did not become ready: ${errorMessage(error)}`);
+  }
+  return ctx;
+}
+
+function outcomeProblem(outcome: ChildOutcome): string | undefined {
+  if (outcome.timedOut) return 'timed out and was killed';
+  if (outcome.error !== undefined) return outcome.error;
+  return outcome.code === 0 ? undefined : `exit code ${outcome.code}`;
+}
+
+async function executeStage(
+  stage: Stage,
+  run: StageRun,
+  resources: StageResources,
+): Promise<string | undefined> {
+  const { options, workDir, blank, workflow } = run;
+  let ctx: StageContext = {
+    root: options.root,
+    base: options.base,
+    port: null,
+    origin: null,
+    workDir,
+    workflowEnv: workflow,
+    blank,
+  };
+  if (stage.server === true) {
+    verifyBuild(options.root);
+    if (!stage.containerServer) ctx = await startStageServer(stage, ctx, run, resources);
+  }
+  stage.prepare?.(ctx);
+  const command = stage.command(ctx);
+  resources.container = command.container;
+  if (command.container !== undefined) pendingContainers.add(command.container);
+  const problem = outcomeProblem(await runChild(command, run));
+  if (problem !== undefined || stage.produces !== 'build') return problem;
+  return writeBuildStamp(options.root);
+}
+
+async function releaseResources(
+  { server, container }: StageResources,
+  graceMs?: number,
+): Promise<void> {
+  await stopServer(server, graceMs);
+  if (container !== undefined) {
+    removeContainer(container.name);
+    pendingContainers.delete(container);
+  }
+}
+
+async function runStage(stage: Stage, run: StageRun): Promise<StageResult> {
   const started = Date.now();
   const result = (verdict: Verdict, note: string): StageResult => ({
     id: stage.id,
@@ -567,75 +656,14 @@ async function runStage(
     seconds: elapsed(started),
     note,
   });
-  let server: ChildProcess | null = null;
-  let container: ContainerSpec | undefined;
+  const resources: StageResources = { server: null };
   try {
-    let ctx: StageContext = {
-      root: options.root,
-      base: options.base,
-      port: null,
-      origin: null,
-      workDir,
-      workflowEnv: workflow,
-    };
-    if (stage.server === true) {
-      try {
-        verifyBuild(options.root);
-      } catch (error) {
-        return result('failed', error instanceof Error ? error.message : String(error));
-      }
-      const port = await ephemeralPort();
-      ctx = { ...ctx, port, origin: `http://localhost:${port}` };
-      const logPath = join(workDir, `server-${stage.id}.log`);
-      const { command, portEnv } = options.server;
-      server = startTracked(command.file, command.args, {
-        cwd: options.root,
-        env: { ...command.env, [portEnv]: String(port) },
-        workflow,
-        blank,
-        stdio: { log: logPath },
-      });
-      try {
-        await waitForOwnServer({
-          url: ctx.origin ?? '',
-          port,
-          child: server,
-          timeoutMs: options.readyTimeoutMs ?? READY_TIMEOUT_MS,
-          pollMs: READY_POLL_MS,
-          logPath,
-        });
-      } catch (error) {
-        const message = error instanceof Error ? error.message : String(error);
-        return result('failed', `the server did not become ready: ${message}`);
-      }
-    }
-    stage.prepare?.(ctx);
-    const command = stage.command(ctx);
-    container = command.container;
-    if (container !== undefined) pendingContainers.add(container);
-    const outcome = await runChild(
-      command,
-      options.root,
-      blank,
-      workflow,
-      options.stageTimeoutMs ?? STAGE_TIMEOUT_MS,
-    );
-    if (outcome.timedOut) return result('failed', 'timed out and was killed');
-    if (outcome.error !== undefined) return result('failed', outcome.error);
-    if (outcome.code !== 0) return result('failed', `exit code ${outcome.code}`);
-    if (stage.produces === 'build') {
-      const problem = writeBuildStamp(options.root);
-      if (problem !== undefined) return result('failed', problem);
-    }
-    return result('passed', '');
+    const problem = await executeStage(stage, run, resources);
+    return problem === undefined ? result('passed', '') : result('failed', problem);
   } catch (error) {
-    return result('failed', error instanceof Error ? error.message : String(error));
+    return result('failed', errorMessage(error));
   } finally {
-    await stopServer(server);
-    if (container !== undefined) {
-      removeContainer(container.name);
-      pendingContainers.delete(container);
-    }
+    await releaseResources(resources, run.options.killGraceMs);
   }
 }
 
@@ -657,6 +685,40 @@ function notSelected(stage: Stage, options: RunnerOptions): boolean {
   return options.only !== undefined && !options.only.includes(stage.id);
 }
 
+function skipReason(
+  stage: Stage,
+  options: RunnerOptions,
+  workDir: string,
+  progress: { beforeFrom: boolean; firstFailure: string | undefined },
+): string | undefined {
+  if (progress.beforeFrom) return `before --from ${options.from}`;
+  if (notSelected(stage, options)) return 'not selected by --only';
+  if (progress.firstFailure !== undefined && !options.keepGoing) {
+    return `after the failure of ${progress.firstFailure}`;
+  }
+  if (stage.requires !== undefined && !hasBinary(stage.requires)) {
+    return `${stage.requires} is not installed`;
+  }
+  return unavailableReason(stage, options, workDir);
+}
+
+function stageWorkflowEnv(stage: Stage, options: RunnerOptions): Record<string, string> {
+  if (options.workflow === undefined) return {};
+  const { env, notReproduced } = workflowEnvFor(options.workflow, stage.jobs);
+  if (notReproduced.length > 0) {
+    options.log(`not-reproduced workflow env for ${stage.id}: ${notReproduced.join(', ')}`);
+  }
+  return env;
+}
+
+const skipped = (stage: Stage, note: string): StageResult => ({
+  id: stage.id,
+  title: stage.title,
+  verdict: 'not-run',
+  seconds: 0,
+  note,
+});
+
 export async function runStages(options: RunnerOptions): Promise<StageResult[]> {
   const { stages } = options;
   const fromIndex =
@@ -668,40 +730,21 @@ export async function runStages(options: RunnerOptions): Promise<StageResult[]> 
   const blank = localEnvBlanks(options.root);
   const results: StageResult[] = [];
   let firstFailure: string | undefined;
-  const skipped = (stage: Stage, note: string): StageResult => ({
-    id: stage.id,
-    title: stage.title,
-    verdict: 'not-run',
-    seconds: 0,
-    note,
-  });
   for (const [index, stage] of stages.entries()) {
-    if (index < fromIndex) {
-      results.push(skipped(stage, `before --from ${options.from}`));
-    } else if (notSelected(stage, options)) {
-      results.push(skipped(stage, 'not selected by --only'));
-    } else if (firstFailure !== undefined && !options.keepGoing) {
-      results.push(skipped(stage, `after the failure of ${firstFailure}`));
-    } else if (stage.requires !== undefined && !hasBinary(stage.requires)) {
-      results.push(skipped(stage, `${stage.requires} is not installed`));
-    } else {
-      const unavailable = unavailableReason(stage, options, workDir);
-      if (unavailable !== undefined) {
-        results.push(skipped(stage, unavailable));
-      } else {
-        options.log(`stage ${index + 1}/${stages.length}: ${stage.id}`);
-        const { env, notReproduced } =
-          options.workflow === undefined
-            ? { env: {}, notReproduced: [] }
-            : workflowEnvFor(options.workflow, stage.jobs);
-        if (notReproduced.length > 0) {
-          options.log(`not-reproduced workflow env for ${stage.id}: ${notReproduced.join(', ')}`);
-        }
-        const result = await runStage(stage, options, workDir, blank, env);
-        results.push(result);
-        if (result.verdict === 'failed') firstFailure ??= stage.id;
-      }
+    const reason = skipReason(stage, options, workDir, {
+      beforeFrom: index < fromIndex,
+      firstFailure,
+    });
+    const claimed = reason === undefined && options.claim ? await options.claim(stage.id) : reason;
+    if (claimed !== undefined) {
+      results.push(skipped(stage, claimed));
+      continue;
     }
+    options.log(`stage ${index + 1}/${stages.length}: ${stage.id}`);
+    const workflow = stageWorkflowEnv(stage, options);
+    const result = await runStage(stage, { options, workDir, blank, workflow });
+    results.push(result);
+    if (result.verdict === 'failed') firstFailure ??= stage.id;
   }
   if (results.every((result) => result.verdict === 'passed')) {
     rmSync(workDir, { recursive: true, force: true });
@@ -761,6 +804,47 @@ function linuxScope(flag: string): LinuxScope {
   return known;
 }
 
+function flagValue(argv: readonly string[], index: number, flag: string): string {
+  const next = argv[index + 1];
+  if (next === undefined || next.startsWith('--')) throw new Error(`${flag} needs a value`);
+  return next;
+}
+
+const VALUE_FLAGS = new Map<string, (args: Args, value: () => string) => void>([
+  [
+    '--base',
+    (args, value) => {
+      args.base = value();
+    },
+  ],
+  [
+    '--from',
+    (args, value) => {
+      args.from = value();
+    },
+  ],
+  [
+    ONLY_FLAG,
+    (args, value) => {
+      if (args.only !== undefined) throw new Error(`${ONLY_FLAG} given twice`);
+      args.only = value().split(',');
+    },
+  ],
+]);
+
+function setLinux(args: Args, flag: string): void {
+  if (args.linux !== undefined) throw new Error(`${LINUX_FLAG} given twice`);
+  args.linux = flag === LINUX_FLAG ? DEFAULT_LINUX_SCOPE : linuxScope(flag);
+}
+
+function assertKnownStages(args: Args, stageIds: readonly string[]): void {
+  for (const id of [args.from, ...(args.only ?? [])]) {
+    if (id !== undefined && !stageIds.includes(id)) {
+      throw new Error(`unknown stage ${id}; stages: ${stageIds.join(', ')}`);
+    }
+  }
+}
+
 export function parseArgs(argv: readonly string[], stageIds: readonly string[]): Args {
   const args: Args = {
     base: DEFAULT_BASE,
@@ -770,29 +854,17 @@ export function parseArgs(argv: readonly string[], stageIds: readonly string[]):
     keepGoing: false,
     list: false,
   };
-  const value = (index: number, flag: string): string => {
-    const next = argv[index + 1];
-    if (next === undefined || next.startsWith('--')) throw new Error(`${flag} needs a value`);
-    return next;
-  };
   for (let index = 0; index < argv.length; index++) {
-    const flag = argv[index];
-    if (flag === '--keep-going') args.keepGoing = true;
+    const flag = argv[index] as string;
+    const assign = VALUE_FLAGS.get(flag);
+    if (assign !== undefined) {
+      assign(args, () => flagValue(argv, index, flag));
+      index++;
+    } else if (flag === '--keep-going') args.keepGoing = true;
     else if (flag === '--list') args.list = true;
-    else if (flag === '--base') args.base = value(index++, flag);
-    else if (flag === '--from') args.from = value(index++, flag);
-    else if (flag === ONLY_FLAG) {
-      if (args.only !== undefined) throw new Error(`${ONLY_FLAG} given twice`);
-      args.only = value(index++, flag).split(',');
-    } else if (flag === LINUX_FLAG || flag?.startsWith(LINUX_FLAG_PREFIX)) {
-      if (args.linux !== undefined) throw new Error(`${LINUX_FLAG} given twice`);
-      args.linux = flag === LINUX_FLAG ? DEFAULT_LINUX_SCOPE : linuxScope(flag);
-    } else throw new Error(`unknown argument ${flag}`);
+    else if (flag === LINUX_FLAG || flag.startsWith(LINUX_FLAG_PREFIX)) setLinux(args, flag);
+    else throw new Error(`unknown argument ${flag}`);
   }
-  for (const id of [args.from, ...(args.only ?? [])]) {
-    if (id !== undefined && !stageIds.includes(id)) {
-      throw new Error(`unknown stage ${id}; stages: ${stageIds.join(', ')}`);
-    }
-  }
+  assertKnownStages(args, stageIds);
   return args;
 }

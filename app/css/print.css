@@ -63,7 +63,8 @@
     }
 
     .reading-view .page-container.page-main {
-      padding-block-start: 0;
+      max-width: none;
+      padding: 0;
     }
 
     .skip-to-content,

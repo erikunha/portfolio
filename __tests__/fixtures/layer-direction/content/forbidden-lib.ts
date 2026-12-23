@@ -1,1 +1,1 @@
-import '@/lib/cn';
+import '@/lib/class-names/cn';

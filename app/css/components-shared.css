@@ -68,15 +68,6 @@
     text-decoration-thickness: calc(var(--border-width) * 2);
   }
 
-  .menu-motion,
-  .menu-close {
-    color: var(--color-accent);
-    background: transparent;
-    border: var(--border-width) solid var(--color-border-strong);
-    border-radius: var(--radius-none);
-    cursor: pointer;
-  }
-
   .btn.copy-btn {
     --leading: inherit;
     padding-inline: var(--spacing-3);

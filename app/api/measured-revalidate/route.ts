@@ -1,9 +1,12 @@
 import { revalidateTag } from 'next/cache';
 import type { NextRequest } from 'next/server';
 import { z } from 'zod';
-import { HTTP_STATUS } from '@/lib/http-status';
-import { log } from '@/lib/log';
-import { ASK_METRICS_CACHE_TAG, PSI_SCORES_CACHE_TAG } from '@/lib/measured-cache-tags';
+import {
+  ASK_METRICS_CACHE_TAG,
+  PSI_SCORES_CACHE_TAG,
+} from '@/features/measured/server/measured-cache-tags';
+import { HTTP_STATUS } from '@/lib/http/http-status';
+import { log } from '@/lib/log/log';
 import { requireCron } from '@/lib/server/cron-auth';
 import { err, ok } from '@/lib/server/route';
 
@@ -17,8 +20,6 @@ const TARGET_TAGS = {
 
 const targetSchema = z.enum(['ask', 'psi', 'all']);
 
-// Expires the cached Measured data of the static home so the next visit re-reads Redis. It reads
-// nothing and writes nothing: the owner runs `psi-refresh` or the ask eval first, then this.
 export async function POST(req: NextRequest): Promise<Response> {
   const denied = requireCron(req);
   if (denied) return denied;

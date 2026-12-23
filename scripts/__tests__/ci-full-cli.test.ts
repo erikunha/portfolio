@@ -10,11 +10,19 @@ const pkg = JSON.parse(readFileSync(join(process.cwd(), 'package.json'), 'utf8')
   scripts: Record<string, string>;
 };
 
-const run = (args: string[]) =>
-  spawnSync('pnpm', ['exec', 'tsx', 'scripts/ci/ci-full.ts', ...args], {
+const spawnCli = (args: string[]) =>
+  spawnSync(process.execPath, ['--import', 'tsx', 'scripts/ci/ci-full.ts', ...args], {
     cwd: process.cwd(),
     encoding: 'utf8',
   });
+
+const runs = new Map<string, ReturnType<typeof spawnCli>>();
+const run = (args: string[]) => {
+  const key = args.join(' ');
+  const result = runs.get(key) ?? spawnCli(args);
+  runs.set(key, result);
+  return result;
+};
 
 describe('ci:full command line', { timeout: CLI_TIMEOUT_MS }, () => {
   it('is what the package script runs', () => {

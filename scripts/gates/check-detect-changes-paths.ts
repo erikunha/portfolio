@@ -5,6 +5,7 @@ import {
   APP_PATHS,
   CONTACT_PATHS,
   IGNORED_PATHS,
+  isClassified,
   UI_PATHS,
 } from '../ci/detect-changes-paths.ts';
 import { gitText } from '../lib/git.ts';
@@ -15,8 +16,6 @@ const TRAILING_GLOB_DIRECTORY = /\/\*\*$/;
 const TRAILING_SLASH = /\/$/;
 const GLOB_TAIL = /\*.*$/;
 const GLOB_CHARACTER = '*';
-const PATH_SEPARATOR = '/';
-const GATE_SCOPED_DIRECTORIES: readonly string[] = ['scripts/', '.github/actions/'];
 const GATE_ERROR_EXIT = 2;
 const NUL = '\0';
 const LOG_PREFIX = '[detect-changes-paths]';
@@ -62,25 +61,8 @@ export function assertResolves(spec: string, deps: FsDeps = {}): Verdict {
   return existsSync(base) ? { ok: true } : { ok: false, reason: `${kind} path does not exist` };
 }
 
-function coversFile(spec: string, file: string): boolean {
-  const { kind, base } = classifyPathspec(spec);
-  if (kind === 'exclude') return false;
-  if (kind === 'glob') return file.startsWith(base.replace(GLOB_TAIL, ''));
-  return base.endsWith(PATH_SEPARATOR) ? file.startsWith(base) : file === base;
-}
-
-export function isGateScoped(file: string): boolean {
-  return (
-    !file.includes(PATH_SEPARATOR) ||
-    GATE_SCOPED_DIRECTORIES.some((directory) => file.startsWith(directory))
-  );
-}
-
 export function unclassifiedFiles(files: readonly string[]): string[] {
-  const specs = [...AI_PATHS, ...APP_PATHS, ...UI_PATHS, ...CONTACT_PATHS, ...IGNORED_PATHS];
-  return files.filter(
-    (file) => isGateScoped(file) && !specs.some((spec) => coversFile(spec, file)),
-  );
+  return files.filter((file) => !isClassified(file));
 }
 
 function trackedFilesNulSeparated(): string[] {
@@ -110,7 +92,7 @@ function main(): void {
   const unclassified = unclassifiedFiles(trackedFilesNulSeparated());
   if (unclassified.length > 0) {
     console.error(
-      `${LOG_PREFIX} UNCLASSIFIED file(s): a tracked root, scripts or .github/actions file is in no filter and no ignore list, so a PR touching only it skips every gated job. Add it to APP_PATHS/UI_PATHS/AI_PATHS/CONTACT_PATHS or IGNORED_PATHS:`,
+      `${LOG_PREFIX} UNCLASSIFIED file(s): no detect-changes selector matches them and they are not in the needs-no-job group, so a PR touching one runs every gated job. In scripts/ci/detect-changes-paths.ts, add each to the selector of every job that reads it (APP_MANUAL_PATHS, UI_MANUAL_PATHS, AI_MANUAL_PATHS, CONTACT_MANUAL_PATHS). Only after checking that no gated job reads it, add it to IGNORED_PATHS or NO_JOB_PATTERNS:`,
     );
     for (const f of unclassified) console.error(`  x ${f}`);
     process.exit(GATE_ERROR_EXIT);

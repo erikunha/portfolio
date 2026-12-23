@@ -7,7 +7,7 @@ export const CRASH_SURFACE = {
 
 export type CrashSurface = (typeof CRASH_SURFACE)[keyof typeof CRASH_SURFACE];
 
-export const INJECTED_CRASH_MESSAGE = 'e2e injected crash';
+const INJECTED_CRASH_MESSAGE = 'e2e injected crash';
 
 /**
  * Makes one browser API throw once, from an effect React cannot recover from,

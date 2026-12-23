@@ -1,6 +1,6 @@
-export const CHANGELOG_KINDS = ['Added', 'Changed', 'Fixed'] as const;
+const CHANGELOG_KINDS = ['Added', 'Changed', 'Fixed'] as const;
 export type ChangelogKind = (typeof CHANGELOG_KINDS)[number];
-export type ChangelogEntry = { kind: ChangelogKind; description: string; breaking: boolean };
+type ChangelogEntry = { kind: ChangelogKind; description: string; breaking: boolean };
 export type ChangelogGroups = Map<string, ChangelogEntry[]>;
 
 const COMMIT_TYPE_KIND: Readonly<Record<string, ChangelogKind>> = {
@@ -43,6 +43,25 @@ const KIND_HEADING = /^### (Added|Changed|Fixed)\s*$/;
 const LEGACY_ENTRY_LINE = /^- \*\*(\w+)(!)?:\*\* (.+)$/;
 const ENTRY_LINE = /^- (.+)$/;
 
+function parseEntryLine(line: string, sectionKind: ChangelogKind): ChangelogEntry | null {
+  const legacy = line.match(LEGACY_ENTRY_LINE);
+  if (legacy?.[1] && legacy[3]) {
+    return {
+      kind: commitTypeToKind(legacy[1]),
+      description: legacy[3],
+      breaking: legacy[2] === '!',
+    };
+  }
+  const text = line.match(ENTRY_LINE)?.[1];
+  if (!text) return null;
+  const breaking = text.startsWith(BREAKING_PREFIX);
+  return {
+    kind: sectionKind,
+    description: breaking ? text.slice(BREAKING_PREFIX.length) : text,
+    breaking,
+  };
+}
+
 export function parseChangelogGroups(mdx: string): ChangelogGroups {
   const groups: ChangelogGroups = new Map();
   let currentDate: string | null = null;
@@ -61,24 +80,8 @@ export function parseChangelogGroups(mdx: string): ChangelogGroups {
       currentKind = kind[1] as ChangelogKind;
       continue;
     }
-    const legacy = line.match(LEGACY_ENTRY_LINE);
-    if (legacy?.[1] && legacy[3]) {
-      groups.get(currentDate)?.push({
-        kind: commitTypeToKind(legacy[1]),
-        description: legacy[3],
-        breaking: legacy[2] === '!',
-      });
-      continue;
-    }
-    const entry = line.match(ENTRY_LINE);
-    if (entry?.[1]) {
-      const breaking = entry[1].startsWith(BREAKING_PREFIX);
-      groups.get(currentDate)?.push({
-        kind: currentKind,
-        description: breaking ? entry[1].slice(BREAKING_PREFIX.length) : entry[1],
-        breaking,
-      });
-    }
+    const entry = parseEntryLine(line, currentKind);
+    if (entry) groups.get(currentDate)?.push(entry);
   }
   for (const [date, entries] of groups) {
     if (entries.length === 0) groups.delete(date);
@@ -95,11 +98,10 @@ export function mergeChangelogGroups(
     ...entry,
     description: humanizeDescription(entry.description),
   });
-  for (const [date, entries] of existing) merged.set(date, entries.map(clean));
-  for (const [date, entries] of fromGit) {
+  const entryKey = (e: ChangelogEntry) => `${e.kind}:${e.breaking}:${e.description}`;
+  for (const [date, entries] of [...existing, ...fromGit]) {
     const target = merged.get(date) ?? [];
-    if (!merged.has(date)) merged.set(date, target);
-    const entryKey = (e: ChangelogEntry) => `${e.kind}:${e.breaking}:${e.description}`;
+    merged.set(date, target);
     const seen = new Set(target.map(entryKey));
     for (const entry of entries.map(clean)) {
       const key = entryKey(entry);
@@ -133,7 +135,7 @@ export function renderChangelogGroups(groups: ChangelogGroups): string {
     .join('\n\n');
 }
 
-export function renderChangelogToc(groups: ChangelogGroups): string {
+function renderChangelogToc(groups: ChangelogGroups): string {
   const items = sortedDates(groups).map((date) => `{id:'${date}',label:'${date}'}`);
   return `<OnThisPage items={[${items.join(',')}]} />`;
 }

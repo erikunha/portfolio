@@ -1,1 +1,0 @@
-export { LazyIsland } from './LazyIsland';

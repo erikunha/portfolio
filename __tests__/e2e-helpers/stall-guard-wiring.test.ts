@@ -5,7 +5,7 @@ import {
   createStallGuard,
   NAVIGATION_STALL_WINDOW_MS,
   WEBKIT_COOP_STALL_ANNOTATION,
-} from '../../tests/e2e/_helpers/navigation-stall';
+} from '@/tests/e2e/_helpers/navigation-stall';
 
 const TARGET = '/links/en';
 const DOCUMENT_URL = 'http://localhost:3000/links/en';

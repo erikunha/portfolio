@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import * as askRoute from './ask-route';
+import * as askRoute from '@/features/ask/testing/ask-route';
 import { drain, logModule, rateLimitModule, resendModule, streamTextResult } from './modules';
 
 const DEFAULT_TEXT = 'ok';

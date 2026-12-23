@@ -3,21 +3,21 @@ import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { inheritedEnvWithIsolatedGit } from '../../__tests__/helpers/hermetic-git';
+import { inheritedEnvWithIsolatedGit } from '@/__tests__/helpers/hermetic-git';
 import { aiEvalHash, aiEvalInputFiles } from '../ci/ai-eval-hash.ts';
 
 const SUBPROCESS_TEST_TIMEOUT_MS = 60_000;
-const PATHSPECS = ['lib/ask/', 'components/client/InteractiveShell/', '__tests__/ask/'];
-const TEST_FILE = /(?:^|\/)__tests__\/|\.(?:test|spec|e2e)\.tsx?$/;
+const PATHSPECS = ['features/ask/'];
+const TEST_FILE = /(?:^|\/)(?:__tests__|testing)\/|\.(?:test|spec|e2e)\.tsx?$/;
 
 const BASE = {
-  'lib/ask/model.ts': 'export const MODEL = "a";\n',
-  'lib/ask/model.test.ts': 'test("a", () => {});\n',
-  'lib/ask/__tests__/fixture.ts': 'export const FIXTURE = 1;\n',
-  'components/client/InteractiveShell/useAskStream.ts': 'export {};\n',
-  'components/client/InteractiveShell/Shell.test.tsx': 'test("a", () => {});\n',
-  'components/client/InteractiveShell/Shell.e2e.ts': 'test("a", () => {});\n',
-  '__tests__/ask/ask-route.test.ts': 'test("a", () => {});\n',
+  'features/ask/server/model.ts': 'export const MODEL = "a";\n',
+  'features/ask/server/model.test.ts': 'test("a", () => {});\n',
+  'features/ask/server/__tests__/fixture.ts': 'export const FIXTURE = 1;\n',
+  'features/ask/ui/InteractiveShell/useAskStream.client.ts': 'export {};\n',
+  'features/ask/ui/InteractiveShell/Shell.test.tsx': 'test("a", () => {});\n',
+  'features/ask/ui/InteractiveShell/Shell.e2e.ts': 'test("a", () => {});\n',
+  'features/ask/testing/ask-route.ts': 'export const HELPER = 1;\n',
 };
 
 function inRepository(
@@ -44,12 +44,12 @@ describe('the eval hash ignores test files, which cannot change model output', {
   timeout: SUBPROCESS_TEST_TIMEOUT_MS,
 }, () => {
   it.each([
-    'lib/ask/model.test.ts',
-    'lib/ask/__tests__/fixture.ts',
-    'components/client/InteractiveShell/Shell.test.tsx',
-    'components/client/InteractiveShell/Shell.e2e.ts',
-    '__tests__/ask/ask-route.test.ts',
-    'lib/ask/new-case.test.ts',
+    'features/ask/server/model.test.ts',
+    'features/ask/server/__tests__/fixture.ts',
+    'features/ask/ui/InteractiveShell/Shell.test.tsx',
+    'features/ask/ui/InteractiveShell/Shell.e2e.ts',
+    'features/ask/testing/ask-route.ts',
+    'features/ask/server/new-case.test.ts',
   ])('keeps the hash when only %s changes', (path) => {
     inRepository((change, hash) => {
       const before = hash();
@@ -58,20 +58,20 @@ describe('the eval hash ignores test files, which cannot change model output', {
     });
   });
 
-  it.each(['lib/ask/model.ts', 'components/client/InteractiveShell/useAskStream.ts'])(
-    'still changes the hash when the source %s changes',
-    (path) => {
-      inRepository((change, hash) => {
-        const before = hash();
-        change(path, 'export const CHANGED = true;\n');
-        expect(hash()).not.toBe(before);
-      });
-    },
-  );
+  it.each([
+    'features/ask/server/model.ts',
+    'features/ask/ui/InteractiveShell/useAskStream.client.ts',
+  ])('still changes the hash when the source %s changes', (path) => {
+    inRepository((change, hash) => {
+      const before = hash();
+      change(path, 'export const CHANGED = true;\n');
+      expect(hash()).not.toBe(before);
+    });
+  });
 
   it('lists no test file among the inputs of the real repository', () => {
     const files = aiEvalInputFiles({ root: process.cwd() });
     expect(files.filter((file) => TEST_FILE.test(file))).toEqual([]);
-    expect(files).toEqual(expect.arrayContaining(['lib/ask/model.ts']));
+    expect(files).toEqual(expect.arrayContaining(['features/ask/server/model.ts']));
   });
 });

@@ -2,7 +2,7 @@ import { spawnSync } from 'node:child_process';
 import { existsSync, mkdtempSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import strykerConfig from '../../stryker.config.mjs';
+import strykerConfig from '@/stryker.config.mjs';
 import { isMain } from '../lib/is-main.ts';
 import { CANARY_FILE, CANARY_REPORT_ENV } from './stryker-canary.config.mjs';
 
@@ -42,8 +42,9 @@ export interface RunnerOutcome {
 }
 
 const KILLED = 'Killed';
+const SURVIVED = 'Survived';
 const DETECTED = new Set([KILLED, 'Timeout']);
-const SCOREABLE = new Set(['Killed', 'Timeout', 'Survived', 'NoCoverage']);
+const SCOREABLE = new Set([...DETECTED, SURVIVED, 'NoCoverage']);
 const PERCENT = 100;
 const SCORE_DIGITS = 1;
 const CANARY_CONFIG = 'scripts/gates/stryker-canary.config.mjs';
@@ -59,16 +60,36 @@ const DRY_RUN_ARGS = [
 ];
 const DRY_RUN_FAILURE_MARKER = 'One or more tests failed in the initial test run:';
 const DRY_RUN_SUCCESS_MARKER = 'Initial test run succeeded.';
-const ANSI_ESCAPE = new RegExp(`${String.fromCharCode(27)}\\[[0-9;]*m`, 'g');
+const ESCAPE_CHAR_CODE = 27;
+const ANSI_ESCAPE = new RegExp(`${String.fromCharCode(ESCAPE_CHAR_CODE)}\\[[0-9;]*m`, 'g');
 const DRY_RUN_FAILURE_LINES = 40;
 const STRYKER_LOG_LINE = /^\d{2}:\d{2}:\d{2} \(\d+\) /;
 const EXIT_OK = 0;
 const EXIT_BLIND = 1;
 const EXIT_INFRA = 2;
-const BYTES_PER_MIB = 1024 * 1024;
-const STRYKER_MAX_BUFFER_BYTES = 64 * BYTES_PER_MIB;
+const BYTES_PER_KIB = 1024;
+const BYTES_PER_MIB = BYTES_PER_KIB * BYTES_PER_KIB;
+const STRYKER_MAX_BUFFER_MIB = 64;
+const STRYKER_MAX_BUFFER_BYTES = STRYKER_MAX_BUFFER_MIB * BYTES_PER_MIB;
 const OUTPUT_TAIL_CHARS = 600;
 const ARGV_OFFSET = 2;
+
+export function testExecutionFailure(mutants: readonly MutationReportMutant[]): string | null {
+  const blind = mutants.filter(
+    (m) => m.status === SURVIVED && (m.coveredBy?.length ?? 0) > 0 && m.testsCompleted === 0,
+  );
+  return blind.length > 0
+    ? `${blind.length} covered mutant(s) survived without a single test running: the runner filtered every test out, so survival proves nothing`
+    : null;
+}
+
+export function scoreOf(report: MutationReport | undefined): number | null {
+  const scoreable = Object.values(report?.files ?? {})
+    .flatMap((file) => file.mutants ?? [])
+    .filter((m) => SCOREABLE.has(m.status));
+  if (scoreable.length === 0) return null;
+  return (scoreable.filter((m) => DETECTED.has(m.status)).length / scoreable.length) * PERCENT;
+}
 
 export function assessReport(
   report: MutationReport | undefined,
@@ -82,15 +103,8 @@ export function assessReport(
       reason: 'the report has zero scoreable mutants: the runner executed nothing',
     };
   }
-  const blind = scoreable.filter(
-    (m) => m.status === 'Survived' && (m.coveredBy?.length ?? 0) > 0 && m.testsCompleted === 0,
-  );
-  if (blind.length > 0) {
-    return {
-      ok: false,
-      reason: `${blind.length} covered mutant(s) survived without a single test running: the runner filtered every test out, so survival proves nothing`,
-    };
-  }
+  const executionFailure = testExecutionFailure(scoreable);
+  if (executionFailure) return { ok: false, reason: executionFailure };
   const killed = scoreable.filter((m) => DETECTED.has(m.status)).length;
   if (killed === 0) {
     return {

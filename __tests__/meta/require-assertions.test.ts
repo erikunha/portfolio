@@ -3,7 +3,7 @@ import { mkdtempSync, readFileSync, symlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { EXPECT_OPTIONS } from '../../vitest.config';
+import { EXPECT_OPTIONS } from '@/vitest.config';
 
 const SUBPROCESS_TEST_TIMEOUT_MS = 120_000;
 const repoRoot = process.cwd();

@@ -1,6 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { NOT_RUN, STAGES, serviceDriftProblems } from '../ci/ci-full-stages';
+import { serviceDriftProblems } from '@/__tests__/helpers/ci-parity';
+import { NOT_RUN, STAGES } from '../ci/ci-full-stages';
 import { parseWorkflow } from '../ci/ci-workflow';
 
 const ci = parseWorkflow(readFileSync(`${process.cwd()}/.github/workflows/ci.yml`, 'utf8'));

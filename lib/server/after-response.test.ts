@@ -1,7 +1,7 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { type LogSpy, spyOnLog } from '@/tests/support/log';
 
 const afterMock = vi.hoisted(() => vi.fn());
-const logError = vi.hoisted(() => vi.fn());
 
 const registeredTask = (): Promise<void> => {
   const [task] = afterMock.mock.calls[0] as [() => Promise<void>];
@@ -9,14 +9,17 @@ const registeredTask = (): Promise<void> => {
 };
 
 vi.mock('next/server', () => ({ after: afterMock }));
-vi.mock('@/lib/log', async () =>
-  (await import('@/__tests__/helpers/modules')).logModule({ error: logError }),
-);
 
 describe('afterResponse', () => {
+  let logs: LogSpy;
+
   beforeEach(() => {
     afterMock.mockReset();
-    logError.mockClear();
+    logs = spyOnLog();
+  });
+
+  afterEach(() => {
+    logs.restore();
   });
 
   it('hands the task to after() instead of running it inline', async () => {
@@ -50,6 +53,6 @@ describe('afterResponse', () => {
     });
 
     await registeredTask();
-    expect(logError).toHaveBeenCalledWith('after-response task failed', expect.anything());
+    expect(logs.error).toHaveBeenCalledWith('after-response task failed', expect.anything());
   });
 });

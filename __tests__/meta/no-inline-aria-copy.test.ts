@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { productionSources } from '../helpers/production-sources';
 
-const SCANNED_ROOTS = ['components'];
+const SCANNED_ROOTS = ['components', 'features', 'app/_composition'];
 const ACCESSIBLE_TEXT_ATTRIBUTE =
   /\b(aria-label|aria-valuetext|aria-description|aria-roledescription|alt|title)=(?:"([^"]*)"|\{`([^`]*)`\}|\{'([^']*)'\})/g;
 const TEMPLATE_EXPRESSION = /\$\{[^}]*\}/g;

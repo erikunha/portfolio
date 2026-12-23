@@ -1,16 +1,15 @@
 #!/usr/bin/env tsx
 import { readFileSync, statSync } from 'node:fs';
+import { createRequire } from 'node:module';
 import { dirname, join, relative, resolve, sep } from 'node:path';
-import ts from 'typescript';
+import type TypeScript from 'typescript';
 import { isMain } from '../lib/is-main';
 import { listFiles } from '../lib/walk';
 
+const ts = createRequire(import.meta.url)('typescript') as typeof TypeScript;
+
 export type ViolationKind =
-  | 'fixed-wait'
-  | 'focused'
-  | 'no-assertion'
-  | 'skip-without-reason'
-  | 'source-grep';
+  'fixed-wait' | 'focused' | 'no-assertion' | 'skip-without-reason' | 'source-grep';
 export type Violation = { file: string; line: number; kind: ViolationKind };
 export type ScanResult = { files: number; violations: Violation[] };
 
@@ -81,7 +80,8 @@ const TEST_DIRS = new Set(['__tests__', 'tests']);
 const ANY_SCRIPT = /\.[cm]?[jt]sx?$/;
 const TYPE_DECL = /\.d\.ts$/;
 const SOURCE_HINT = /readFileSync|readFile\(/;
-const TARGETS_APP_SOURCE = /['"`](?:[^'"`]*\/)?(app|components|lib|scripts)(\/|['"`])/;
+const TARGETS_APP_SOURCE =
+  /['"`](?:[^'"`]*\/)?(app|components|lib|scripts|features|evals)(\/|['"`])/;
 const ALLOW_TAG = /behavioral-test-allow:/;
 const COMMENT_LINE = /^\s*(\/\/|\*|\/\*)/;
 const IMPORT_LINE = /^\s*import\b/;
@@ -115,9 +115,11 @@ const PROMISE_NAME = 'Promise';
 const TIMER_DELAY_INDEX = 1;
 const NODE_KEY_SEPARATOR = '\0';
 
-type FunctionLike = ts.ArrowFunction | ts.FunctionExpression | ts.FunctionDeclaration;
+type FunctionLike =
+  TypeScript.ArrowFunction | TypeScript.FunctionExpression | TypeScript.FunctionDeclaration;
+type NameSet = Pick<ReadonlySet<string>, 'has'>;
 
-function isFunctionLike(node: ts.Node | undefined): node is FunctionLike {
+function isFunctionLike(node: TypeScript.Node | undefined): node is FunctionLike {
   return (
     node !== undefined &&
     (ts.isArrowFunction(node) || ts.isFunctionExpression(node) || ts.isFunctionDeclaration(node))
@@ -125,13 +127,13 @@ function isFunctionLike(node: ts.Node | undefined): node is FunctionLike {
 }
 
 type TransparentWrapper =
-  | ts.AsExpression
-  | ts.NonNullExpression
-  | ts.ParenthesizedExpression
-  | ts.SatisfiesExpression
-  | ts.TypeAssertion;
+  | TypeScript.AsExpression
+  | TypeScript.NonNullExpression
+  | TypeScript.ParenthesizedExpression
+  | TypeScript.SatisfiesExpression
+  | TypeScript.TypeAssertion;
 
-function isTransparentWrapper(node: ts.Node): node is TransparentWrapper {
+function isTransparentWrapper(node: TypeScript.Node): node is TransparentWrapper {
   return (
     ts.isAsExpression(node) ||
     ts.isNonNullExpression(node) ||
@@ -141,7 +143,7 @@ function isTransparentWrapper(node: ts.Node): node is TransparentWrapper {
   );
 }
 
-function memberChain(expression: ts.Expression): string[] {
+function memberChain(expression: TypeScript.Expression): string[] {
   if (ts.isIdentifier(expression)) return [expression.text];
   if (ts.isPropertyAccessExpression(expression)) {
     return [...memberChain(expression.expression), expression.name.text];
@@ -173,7 +175,7 @@ function isAssertionCall(chain: string[]): boolean {
   );
 }
 
-function isNumericTimerCall(call: ts.CallExpression): boolean {
+function isNumericTimerCall(call: TypeScript.CallExpression): boolean {
   const chain = memberChain(call.expression);
   const [first] = chain;
   const isTimer =
@@ -186,7 +188,7 @@ function isNumericTimerCall(call: ts.CallExpression): boolean {
   return isTimer && delay !== undefined && ts.isNumericLiteral(delay);
 }
 
-function isFixedWait(node: ts.AwaitExpression): boolean {
+function isFixedWait(node: TypeScript.AwaitExpression): boolean {
   const awaited = node.expression;
   if (!ts.isNewExpression(awaited)) return false;
   if (!ts.isIdentifier(awaited.expression) || awaited.expression.text !== PROMISE_NAME)
@@ -194,9 +196,9 @@ function isFixedWait(node: ts.AwaitExpression): boolean {
   return collectCalls(awaited).some(isNumericTimerCall);
 }
 
-function collectCalls(node: ts.Node): ts.CallExpression[] {
-  const calls: ts.CallExpression[] = [];
-  const visit = (child: ts.Node) => {
+function collectCalls(node: TypeScript.Node): TypeScript.CallExpression[] {
+  const calls: TypeScript.CallExpression[] = [];
+  const visit = (child: TypeScript.Node) => {
     if (ts.isCallExpression(child)) calls.push(child);
     ts.forEachChild(child, visit);
   };
@@ -204,40 +206,32 @@ function collectCalls(node: ts.Node): ts.CallExpression[] {
   return calls;
 }
 
-function boundFunctionName(node: ts.Node): string | undefined {
-  if (ts.isFunctionDeclaration(node)) return node.name?.text;
+function boundFunctionIdentifier(node: TypeScript.Node): TypeScript.Identifier | undefined {
+  if (ts.isFunctionDeclaration(node)) return node.name;
   if (
     ts.isVariableDeclaration(node) &&
     ts.isIdentifier(node.name) &&
     node.initializer !== undefined &&
     isFunctionLike(node.initializer)
   ) {
-    return node.name.text;
+    return node.name;
   }
   return undefined;
 }
 
-function isBoundFunctionName(identifier: ts.Identifier): boolean {
-  const { parent } = identifier;
-  return (
-    (ts.isFunctionDeclaration(parent) && parent.name === identifier) ||
-    (ts.isVariableDeclaration(parent) &&
-      parent.name === identifier &&
-      parent.initializer !== undefined &&
-      isFunctionLike(parent.initializer))
-  );
-}
-
-function collectLiveCalls(root: ts.Node): ts.CallExpression[] {
+function collectLiveCalls(root: TypeScript.Node): TypeScript.CallExpression[] {
   const referenced = new Set<string>();
-  const markReferences = (node: ts.Node) => {
-    if (ts.isIdentifier(node) && !isBoundFunctionName(node)) referenced.add(node.text);
-    ts.forEachChild(node, markReferences);
+  const markReferences = (node: TypeScript.Node) => {
+    if (ts.isIdentifier(node)) referenced.add(node.text);
+    const binding = boundFunctionIdentifier(node);
+    ts.forEachChild(node, (child) => {
+      if (child !== binding) markReferences(child);
+    });
   };
   markReferences(root);
-  const calls: ts.CallExpression[] = [];
-  const visit = (node: ts.Node) => {
-    const bound = boundFunctionName(node);
+  const calls: TypeScript.CallExpression[] = [];
+  const visit = (node: TypeScript.Node) => {
+    const bound = boundFunctionIdentifier(node)?.text;
     if (bound !== undefined && !referenced.has(bound)) return;
     if (ts.isCallExpression(node)) calls.push(node);
     ts.forEachChild(node, visit);
@@ -247,9 +241,9 @@ function collectLiveCalls(root: ts.Node): ts.CallExpression[] {
   return calls;
 }
 
-function collectLocalFunctions(sourceFile: ts.SourceFile): Map<string, FunctionLike> {
+function collectLocalFunctions(sourceFile: TypeScript.SourceFile): Map<string, FunctionLike> {
   const functions = new Map<string, FunctionLike>();
-  const visit = (node: ts.Node) => {
+  const visit = (node: TypeScript.Node) => {
     if (ts.isFunctionDeclaration(node) && node.name !== undefined) {
       functions.set(node.name.text, node);
     }
@@ -266,32 +260,27 @@ function collectLocalFunctions(sourceFile: ts.SourceFile): Map<string, FunctionL
   return functions;
 }
 
-function findAssertingHelpers(
-  functions: Map<string, FunctionLike>,
-  imported: ReadonlySet<string>,
-): Set<string> {
-  const asserting = new Set<string>(imported);
+function findAssertingHelpers(functions: Map<string, FunctionLike>, imported: NameSet): NameSet {
+  const asserting = new Set<string>();
+  const known: NameSet = { has: (name) => asserting.has(name) || imported.has(name) };
   let grew = true;
   while (grew) {
     grew = false;
     for (const [name, fn] of functions) {
       if (asserting.has(name)) continue;
-      if (containsAssertion(fn, asserting)) {
+      if (containsAssertion(fn, known)) {
         asserting.add(name);
         grew = true;
       }
     }
   }
-  return asserting;
+  return known;
 }
 
-function containsAssertion(node: ts.Node, assertingHelpers: Set<string>): boolean {
-  return collectLiveCalls(node).some((call) => {
-    const chain = memberChain(call.expression);
-    if (isAssertionCall(chain)) return true;
-    const [callee] = chain;
-    return callee !== undefined && assertingHelpers.has(callee);
-  });
+function containsAssertion(node: TypeScript.Node, assertingHelpers: NameSet): boolean {
+  const chains = collectLiveCalls(node).map((call) => memberChain(call.expression));
+  if (chains.some(isAssertionCall)) return true;
+  return chains.some(([callee]) => callee !== undefined && assertingHelpers.has(callee));
 }
 
 type Declaration = { isSuite: boolean; modifiers: string[] };
@@ -308,7 +297,7 @@ function describeDeclaration(chain: string[]): Declaration | undefined {
   return { isSuite, modifiers };
 }
 
-function isTitleAndBodyForm(call: ts.CallExpression): boolean {
+function isTitleAndBodyForm(call: TypeScript.CallExpression): boolean {
   const [first] = call.arguments;
   const last = call.arguments[call.arguments.length - 1];
   if (call.arguments.length < MIN_TITLE_AND_BODY_ARGUMENTS) return false;
@@ -322,16 +311,16 @@ function isTitleAndBodyForm(call: ts.CallExpression): boolean {
 }
 
 function resolveBody(
-  call: ts.CallExpression,
+  call: TypeScript.CallExpression,
   functions: Map<string, FunctionLike>,
-): ts.Node | undefined {
+): TypeScript.Node | undefined {
   const last = call.arguments[call.arguments.length - 1];
   if (isFunctionLike(last)) return last;
   if (last !== undefined && ts.isIdentifier(last)) return functions.get(last.text);
   return undefined;
 }
 
-function hasReason(call: ts.CallExpression): boolean {
+function hasReason(call: TypeScript.CallExpression): boolean {
   const reason = call.arguments[REASON_ARGUMENT_INDEX];
   if (reason === undefined) return false;
   if (ts.isStringLiteral(reason) || ts.isNoSubstitutionTemplateLiteral(reason)) {
@@ -340,14 +329,18 @@ function hasReason(call: ts.CallExpression): boolean {
   return true;
 }
 
-function parse(source: string, file: string): ts.SourceFile {
-  return ts.createSourceFile(file, source, ts.ScriptTarget.Latest, true);
+function parse(source: string, file: string): TypeScript.SourceFile {
+  const options = {
+    languageVersion: ts.ScriptTarget.Latest,
+    jsDocParsingMode: ts.JSDocParsingMode.ParseNone,
+  };
+  return ts.createSourceFile(file, source, options);
 }
 
 export function findViolations(
   source: string,
   file: string,
-  importedAssertingHelpers: ReadonlySet<string> = new Set(),
+  importedAssertingHelpers: NameSet = new Set(),
 ): Violation[] {
   return [
     ...inspectSourceFile(parse(source, file), file, importedAssertingHelpers),
@@ -356,21 +349,21 @@ export function findViolations(
 }
 
 function inspectSourceFile(
-  sourceFile: ts.SourceFile,
+  sourceFile: TypeScript.SourceFile,
   file: string,
-  importedAssertingHelpers: ReadonlySet<string>,
+  importedAssertingHelpers: NameSet,
+  functions = collectLocalFunctions(sourceFile),
 ): Violation[] {
-  const functions = collectLocalFunctions(sourceFile);
   const assertingHelpers = findAssertingHelpers(functions, importedAssertingHelpers);
   const found = new Map<string, Violation>();
 
-  const report = (node: ts.Node, kind: ViolationKind) => {
+  const report = (node: TypeScript.Node, kind: ViolationKind) => {
     const start = node.getStart(sourceFile);
     const { line } = sourceFile.getLineAndCharacterOfPosition(start);
     found.set(`${kind}:${start}`, { file, line: line + 1, kind });
   };
 
-  const inspect = (call: ts.CallExpression) => {
+  const inspect = (call: TypeScript.CallExpression) => {
     const declaration = describeDeclaration(memberChain(call.expression));
     if (declaration === undefined) return;
     const { isSuite, modifiers } = declaration;
@@ -386,7 +379,7 @@ function inspectSourceFile(
   };
 
   const lines = sourceFile.text.split('\n');
-  const visit = (node: ts.Node) => {
+  const visit = (node: TypeScript.Node) => {
     if (ts.isCallExpression(node)) inspect(node);
     if (ts.isAwaitExpression(node) && isFixedWait(node)) {
       const { line } = sourceFile.getLineAndCharacterOfPosition(node.getStart(sourceFile));
@@ -482,7 +475,7 @@ function findSourceGrepViolations(source: string, file: string): Violation[] {
 
 function isFile(path: string): boolean {
   try {
-    return statSync(path).isFile();
+    return statSync(path, { throwIfNoEntry: false })?.isFile() === true;
   } catch {
     return false;
   }
@@ -505,7 +498,7 @@ function resolveModule(root: string, fromFile: string, specifier: string): strin
 type ImportBinding = { target: string; imported: string };
 type ExportEntry = { local: string } | ImportBinding;
 type ModuleInfo = {
-  sourceFile: ts.SourceFile;
+  sourceFile: TypeScript.SourceFile;
   functions: Map<string, FunctionLike>;
   imports: Map<string, ImportBinding>;
   exports: Map<string, ExportEntry>;
@@ -514,174 +507,231 @@ type ModuleInfo = {
 type HelperRef = { key: string; file: string; fn: FunctionLike };
 type HelperNode = { direct: boolean; deps: HelperRef[] };
 
-function hasDefaultModifier(node: ts.FunctionDeclaration): boolean {
+function hasDefaultModifier(node: TypeScript.FunctionDeclaration): boolean {
   return ts.getModifiers(node)?.some((m) => m.kind === ts.SyntaxKind.DefaultKeyword) ?? false;
+}
+
+type TargetOf = (specifier: TypeScript.Expression | undefined) => string | undefined;
+
+function recordImport(
+  info: ModuleInfo,
+  statement: TypeScript.ImportDeclaration,
+  targetOf: TargetOf,
+): void {
+  const target = targetOf(statement.moduleSpecifier);
+  const clause = statement.importClause;
+  if (target === undefined || clause === undefined) return;
+  if (clause.name !== undefined) {
+    info.imports.set(clause.name.text, { target, imported: DEFAULT_EXPORT });
+  }
+  const named = clause.namedBindings;
+  if (named === undefined || !ts.isNamedImports(named)) return;
+  for (const element of named.elements) {
+    info.imports.set(element.name.text, {
+      target,
+      imported: (element.propertyName ?? element.name).text,
+    });
+  }
+}
+
+function recordExportDeclaration(
+  info: ModuleInfo,
+  statement: TypeScript.ExportDeclaration,
+  targetOf: TargetOf,
+): void {
+  const target = targetOf(statement.moduleSpecifier);
+  const clause = statement.exportClause;
+  if (clause === undefined) {
+    if (target !== undefined) info.stars.push(target);
+    return;
+  }
+  if (!ts.isNamedExports(clause)) return;
+  for (const element of clause.elements) {
+    const name = (element.propertyName ?? element.name).text;
+    if (statement.moduleSpecifier === undefined) {
+      info.exports.set(element.name.text, { local: name });
+    } else if (target !== undefined) {
+      info.exports.set(element.name.text, { target, imported: name });
+    }
+  }
+}
+
+function recordDefaultExpression(info: ModuleInfo, expression: TypeScript.Expression): void {
+  if (isFunctionLike(expression)) info.functions.set(DEFAULT_EXPORT, expression);
+  else if (ts.isIdentifier(expression)) {
+    info.exports.set(DEFAULT_EXPORT, { local: expression.text });
+  }
+}
+
+function recordDefaultFunction(info: ModuleInfo, statement: TypeScript.FunctionDeclaration): void {
+  if (statement.name === undefined) info.functions.set(DEFAULT_EXPORT, statement);
+  else info.exports.set(DEFAULT_EXPORT, { local: statement.name.text });
 }
 
 function readModule(root: string, file: string): ModuleInfo {
   const sourceFile = parse(readFileSync(file, 'utf8'), file);
-  const functions = collectLocalFunctions(sourceFile);
-  const imports = new Map<string, ImportBinding>();
-  const exports = new Map<string, ExportEntry>();
-  const stars: string[] = [];
-  const targetOf = (specifier: ts.Expression | undefined) =>
+  const info: ModuleInfo = {
+    sourceFile,
+    functions: collectLocalFunctions(sourceFile),
+    imports: new Map(),
+    exports: new Map(),
+    stars: [],
+  };
+  const targetOf: TargetOf = (specifier) =>
     specifier !== undefined && ts.isStringLiteral(specifier)
       ? resolveModule(root, file, specifier.text)
       : undefined;
 
   for (const statement of sourceFile.statements) {
-    if (ts.isImportDeclaration(statement)) {
-      const target = targetOf(statement.moduleSpecifier);
-      const clause = statement.importClause;
-      if (target === undefined || clause === undefined) continue;
-      if (clause.name !== undefined) {
-        imports.set(clause.name.text, { target, imported: DEFAULT_EXPORT });
-      }
-      const named = clause.namedBindings;
-      if (named === undefined || !ts.isNamedImports(named)) continue;
-      for (const element of named.elements) {
-        imports.set(element.name.text, {
-          target,
-          imported: (element.propertyName ?? element.name).text,
-        });
-      }
-    } else if (ts.isExportDeclaration(statement)) {
-      const target = targetOf(statement.moduleSpecifier);
-      const clause = statement.exportClause;
-      if (clause === undefined) {
-        if (target !== undefined) stars.push(target);
-        continue;
-      }
-      if (!ts.isNamedExports(clause)) continue;
-      for (const element of clause.elements) {
-        const name = (element.propertyName ?? element.name).text;
-        if (statement.moduleSpecifier === undefined) {
-          exports.set(element.name.text, { local: name });
-        } else if (target !== undefined) {
-          exports.set(element.name.text, { target, imported: name });
-        }
-      }
-    } else if (ts.isExportAssignment(statement) && !statement.isExportEquals) {
-      const { expression } = statement;
-      if (isFunctionLike(expression)) functions.set(DEFAULT_EXPORT, expression);
-      else if (ts.isIdentifier(expression)) exports.set(DEFAULT_EXPORT, { local: expression.text });
+    if (ts.isImportDeclaration(statement)) recordImport(info, statement, targetOf);
+    else if (ts.isExportDeclaration(statement)) recordExportDeclaration(info, statement, targetOf);
+    else if (ts.isExportAssignment(statement) && !statement.isExportEquals) {
+      recordDefaultExpression(info, statement.expression);
     } else if (ts.isFunctionDeclaration(statement) && hasDefaultModifier(statement)) {
-      if (statement.name === undefined) functions.set(DEFAULT_EXPORT, statement);
-      else exports.set(DEFAULT_EXPORT, { local: statement.name.text });
+      recordDefaultFunction(info, statement);
     }
   }
-  return { sourceFile, functions, imports, exports, stars };
+  return info;
+}
+
+interface ResolverState {
+  root: string;
+  modules: Map<string, ModuleInfo>;
+  nodes: Map<string, HelperNode>;
+  verdicts: Map<string, boolean>;
+}
+
+function moduleOf(state: ResolverState, file: string): ModuleInfo {
+  const cached = state.modules.get(file);
+  if (cached !== undefined) return cached;
+  const module = readModule(state.root, file);
+  state.modules.set(file, module);
+  return module;
+}
+
+function functionRef(state: ResolverState, file: string, name: string): HelperRef[] {
+  const fn = moduleOf(state, file).functions.get(name);
+  return fn === undefined ? [] : [{ key: `${file}${NODE_KEY_SEPARATOR}${name}`, file, fn }];
+}
+
+function resolveLocal(
+  state: ResolverState,
+  file: string,
+  name: string,
+  seen: Set<string>,
+): HelperRef[] {
+  const local = functionRef(state, file, name);
+  if (local.length > 0) return local;
+  const binding = moduleOf(state, file).imports.get(name);
+  return binding === undefined ? [] : resolveExport(state, binding.target, binding.imported, seen);
+}
+
+function resolveExport(
+  state: ResolverState,
+  file: string,
+  name: string,
+  seen: Set<string>,
+): HelperRef[] {
+  const visit = `${file}${NODE_KEY_SEPARATOR}${name}`;
+  if (seen.has(visit)) return [];
+  seen.add(visit);
+  const module = moduleOf(state, file);
+  const entry = module.exports.get(name);
+  if (entry !== undefined) {
+    return 'target' in entry
+      ? resolveExport(state, entry.target, entry.imported, seen)
+      : resolveLocal(state, file, entry.local, seen);
+  }
+  const direct = functionRef(state, file, name);
+  if (direct.length > 0 || name === DEFAULT_EXPORT) return direct;
+  return module.stars.flatMap((star) => resolveExport(state, star, name, seen));
+}
+
+function nodeOf(state: ResolverState, ref: HelperRef): HelperNode {
+  const cached = state.nodes.get(ref.key);
+  if (cached !== undefined) return cached;
+  const chains = collectLiveCalls(ref.fn).map((call) => memberChain(call.expression));
+  const direct = chains.some(isAssertionCall);
+  const deps = new Map<string, HelperRef>();
+  for (const [callee] of direct ? [] : chains) {
+    if (callee === undefined) continue;
+    for (const dep of resolveLocal(state, ref.file, callee, new Set())) deps.set(dep.key, dep);
+  }
+  const node = { direct, deps: [...deps.values()] };
+  state.nodes.set(ref.key, node);
+  return node;
+}
+
+function collectReachable(state: ResolverState, ref: HelperRef): Map<string, HelperNode> {
+  const reachable = new Map<string, HelperNode>();
+  const pending = [ref];
+  for (let next = pending.pop(); next !== undefined; next = pending.pop()) {
+    if (reachable.has(next.key) || state.verdicts.has(next.key)) continue;
+    const node = nodeOf(state, next);
+    reachable.set(next.key, node);
+    pending.push(...node.deps);
+  }
+  return reachable;
+}
+
+function assertingKeys(state: ResolverState, reachable: Map<string, HelperNode>): Set<string> {
+  const asserting = new Set<string>();
+  for (const [key, node] of reachable) if (node.direct) asserting.add(key);
+  const isKnown = (dep: HelperRef) =>
+    asserting.has(dep.key) || state.verdicts.get(dep.key) === true;
+  let grew = true;
+  while (grew) {
+    grew = false;
+    for (const [key, node] of reachable) {
+      if (asserting.has(key) || !node.deps.some(isKnown)) continue;
+      asserting.add(key);
+      grew = true;
+    }
+  }
+  return asserting;
+}
+
+function isAsserting(state: ResolverState, ref: HelperRef): boolean {
+  const known = state.verdicts.get(ref.key);
+  if (known !== undefined) return known;
+  const reachable = collectReachable(state, ref);
+  const asserting = assertingKeys(state, reachable);
+  for (const key of reachable.keys()) state.verdicts.set(key, asserting.has(key));
+  return asserting.has(ref.key);
 }
 
 function createImportedHelperResolver(root: string) {
-  const modules = new Map<string, ModuleInfo>();
-  const nodes = new Map<string, HelperNode>();
-  const verdicts = new Map<string, boolean>();
+  const state: ResolverState = { root, modules: new Map(), nodes: new Map(), verdicts: new Map() };
 
-  const moduleOf = (file: string): ModuleInfo => {
-    const cached = modules.get(file);
-    if (cached !== undefined) return cached;
-    const module = readModule(root, file);
-    modules.set(file, module);
-    return module;
+  const isAssertingImport = (binding: ImportBinding): boolean =>
+    resolveExport(state, binding.target, binding.imported, new Set()).some((ref) =>
+      isAsserting(state, ref),
+    );
+  const importedAssertingBindings = ({ imports }: ModuleInfo): NameSet => ({
+    has: (local) => {
+      const binding = imports.get(local);
+      return binding !== undefined && isAssertingImport(binding);
+    },
+  });
+
+  return {
+    testModuleOf: (file: string) => state.modules.get(file) ?? readModule(root, file),
+    importedAssertingBindings,
   };
-
-  const functionRef = (file: string, name: string): HelperRef[] => {
-    const fn = moduleOf(file).functions.get(name);
-    return fn === undefined ? [] : [{ key: `${file}${NODE_KEY_SEPARATOR}${name}`, file, fn }];
-  };
-
-  const resolveLocal = (file: string, name: string, seen: Set<string>): HelperRef[] => {
-    const local = functionRef(file, name);
-    if (local.length > 0) return local;
-    const binding = moduleOf(file).imports.get(name);
-    return binding === undefined ? [] : resolveExport(binding.target, binding.imported, seen);
-  };
-
-  const resolveExport = (file: string, name: string, seen: Set<string>): HelperRef[] => {
-    const visit = `${file}${NODE_KEY_SEPARATOR}${name}`;
-    if (seen.has(visit)) return [];
-    seen.add(visit);
-    const module = moduleOf(file);
-    const entry = module.exports.get(name);
-    if (entry !== undefined) {
-      return 'target' in entry
-        ? resolveExport(entry.target, entry.imported, seen)
-        : resolveLocal(file, entry.local, seen);
-    }
-    const direct = functionRef(file, name);
-    if (direct.length > 0 || name === DEFAULT_EXPORT) return direct;
-    return module.stars.flatMap((star) => resolveExport(star, name, seen));
-  };
-
-  const nodeOf = (ref: HelperRef): HelperNode => {
-    const cached = nodes.get(ref.key);
-    if (cached !== undefined) return cached;
-    const deps = new Map<string, HelperRef>();
-    let direct = false;
-    for (const call of collectLiveCalls(ref.fn)) {
-      const chain = memberChain(call.expression);
-      if (isAssertionCall(chain)) direct = true;
-      const [callee] = chain;
-      if (callee === undefined) continue;
-      for (const dep of resolveLocal(ref.file, callee, new Set())) deps.set(dep.key, dep);
-    }
-    const node = { direct, deps: [...deps.values()] };
-    nodes.set(ref.key, node);
-    return node;
-  };
-
-  const isAsserting = (ref: HelperRef): boolean => {
-    const known = verdicts.get(ref.key);
-    if (known !== undefined) return known;
-    const reachable = new Map<string, HelperNode>();
-    const pending = [ref];
-    for (let next = pending.pop(); next !== undefined; next = pending.pop()) {
-      if (reachable.has(next.key) || verdicts.has(next.key)) continue;
-      const node = nodeOf(next);
-      reachable.set(next.key, node);
-      pending.push(...node.deps);
-    }
-    const asserting = new Set<string>();
-    for (const [key, node] of reachable) if (node.direct) asserting.add(key);
-    let grew = true;
-    while (grew) {
-      grew = false;
-      for (const [key, node] of reachable) {
-        if (asserting.has(key)) continue;
-        if (node.deps.some((dep) => asserting.has(dep.key) || verdicts.get(dep.key) === true)) {
-          asserting.add(key);
-          grew = true;
-        }
-      }
-    }
-    for (const key of reachable.keys()) verdicts.set(key, asserting.has(key));
-    return asserting.has(ref.key);
-  };
-
-  const importedAssertingBindings = (file: string): Set<string> => {
-    const bindings = new Set<string>();
-    for (const [local, binding] of moduleOf(file).imports) {
-      if (resolveExport(binding.target, binding.imported, new Set()).some(isAsserting)) {
-        bindings.add(local);
-      }
-    }
-    return bindings;
-  };
-
-  return { sourceFileOf: (file: string) => moduleOf(file).sourceFile, importedAssertingBindings };
 }
 
 export function scanRoot(root: string): ScanResult {
   const files = collectTestFiles(root).sort();
   const resolver = createImportedHelperResolver(root);
-  const violations = files.flatMap((full) =>
-    inspectSourceFile(
-      resolver.sourceFileOf(full),
+  const violations = files.flatMap((full) => {
+    const module = resolver.testModuleOf(full);
+    return inspectSourceFile(
+      module.sourceFile,
       relative(root, full),
-      resolver.importedAssertingBindings(full),
-    ),
-  );
+      resolver.importedAssertingBindings(module),
+      module.functions,
+    );
+  });
   const sourceGrep = collectTestCodeFiles(root).flatMap((full) =>
     findSourceGrepViolations(readFileSync(full, 'utf8'), relative(root, full)),
   );

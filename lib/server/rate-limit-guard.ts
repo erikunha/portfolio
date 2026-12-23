@@ -1,13 +1,13 @@
 import 'server-only';
 
 import { unstable_rethrow } from 'next/navigation';
-import { HTTP_STATUS } from '@/lib/http-status';
-import { log } from '@/lib/log';
-import { describeError } from '@/lib/log-error';
-import type { ClientRateLimiter } from '@/lib/rate-limit';
+import { HTTP_STATUS } from '@/lib/http/http-status';
+import { RETRY_AFTER_HEADER, retryAfterSeconds } from '@/lib/http/stream-protocol';
+import { log } from '@/lib/log/log';
+import { describeError } from '@/lib/log/log-error';
+import type { ClientRateLimiter } from '@/lib/rate-limit/rate-limit';
 import { clientRateLimitKey } from '@/lib/server/rate-limit-key';
 import { err, type RequestEventState, withRequestEvent } from '@/lib/server/route';
-import { RETRY_AFTER_HEADER, retryAfterSeconds } from '@/lib/stream-protocol';
 
 export function withRateLimit<TReq extends Request>(
   handler: (req: TReq) => Promise<Response>,

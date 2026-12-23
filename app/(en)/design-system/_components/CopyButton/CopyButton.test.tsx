@@ -1,12 +1,16 @@
-import { act, fireEvent, render, screen } from '@testing-library/react';
+import { render, screen, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { setupUser } from '@/tests/support/user';
 import { CopyButton } from './CopyButton.client';
 
 describe('CopyButton', () => {
   let writeText: ReturnType<typeof vi.fn>;
+  let user: ReturnType<typeof setupUser>;
 
   beforeEach(() => {
     vi.useFakeTimers();
+    vi.stubGlobal('jest', { advanceTimersByTime: vi.advanceTimersByTime });
+    user = setupUser();
     writeText = vi.fn().mockResolvedValue(undefined);
     vi.stubGlobal('navigator', { clipboard: { writeText } });
   });
@@ -17,9 +21,7 @@ describe('CopyButton', () => {
   });
 
   async function copy(name = 'COPY') {
-    await act(async () => {
-      fireEvent.click(screen.getByRole('button', { name }));
-    });
+    await user.click(screen.getByRole('button', { name }));
   }
 
   it('mounts an empty live region before copying and announces success', async () => {
@@ -29,7 +31,7 @@ describe('CopyButton', () => {
     expect(status.getAttribute('aria-live')).toBe('polite');
     expect(status.getAttribute('aria-atomic')).toBe('true');
     await copy();
-    expect(screen.getByRole('button', { name: 'COPIED' })).toBeDefined();
+    expect(await screen.findByRole('button', { name: 'COPIED' })).toBeVisible();
     expect(status.textContent).toBe('Copied to clipboard.');
     expect(writeText).toHaveBeenCalledWith('npm install react');
   });
@@ -37,8 +39,11 @@ describe('CopyButton', () => {
   it('resets success after 1500ms', async () => {
     render(<CopyButton text="npm install react" />);
     await copy();
-    await act(async () => vi.advanceTimersByTime(1500));
-    expect(screen.getByRole('button', { name: 'COPY' })).toBeDefined();
+    await screen.findByRole('button', { name: 'COPIED' });
+    await waitFor(() => expect(screen.getByRole('button', { name: 'COPY' })).toBeVisible(), {
+      interval: 1500,
+      timeout: 1501,
+    });
     expect(screen.getByRole('status').textContent).toBe('');
   });
 
@@ -48,12 +53,12 @@ describe('CopyButton', () => {
       writeText.mockRejectedValueOnce(error);
       render(<CopyButton text="npm install react" />);
       await copy();
-      expect(screen.getByRole('button', { name: 'COPY FAILED' })).toBeDefined();
+      expect(await screen.findByRole('button', { name: 'COPY FAILED' })).toBeVisible();
       expect(screen.getByRole('status').textContent).toBe(
         'Copy failed. Select and copy the text manually.',
       );
       await copy('COPY FAILED');
-      expect(screen.getByRole('button', { name: 'COPIED' })).toBeDefined();
+      expect(await screen.findByRole('button', { name: 'COPIED' })).toBeVisible();
       expect(screen.getByRole('status').textContent).toBe('Copied to clipboard.');
     },
   );
@@ -62,7 +67,7 @@ describe('CopyButton', () => {
     vi.stubGlobal('navigator', { clipboard });
     render(<CopyButton text="npm install react" />);
     await copy();
-    expect(screen.getByRole('button', { name: 'COPY UNAVAILABLE' })).toBeDefined();
+    expect(await screen.findByRole('button', { name: 'COPY UNAVAILABLE' })).toBeVisible();
     expect(screen.getByRole('status').textContent).toBe(
       'Clipboard unavailable. Select and copy the text manually.',
     );
@@ -84,15 +89,22 @@ describe('CopyButton', () => {
     render(<CopyButton text="npm install react" />);
     await copy();
     writeText.mockRejectedValueOnce(new Error('Write failed'));
+    await screen.findByRole('button', { name: 'COPIED' });
     await copy('COPIED');
-    await act(async () => vi.advanceTimersByTime(1500));
-    expect(screen.getByRole('button', { name: 'COPY FAILED' })).toBeDefined();
+    await screen.findByRole('button', { name: 'COPY FAILED' });
+    const deadline = Date.now() + 1500;
+    await waitFor(() => expect(Date.now()).toBeGreaterThanOrEqual(deadline), {
+      interval: 1500,
+      timeout: 1501,
+    });
+    expect(await screen.findByRole('button', { name: 'COPY FAILED' })).toBeVisible();
     expect(screen.getByRole('status').textContent).toContain('Copy failed.');
   });
 
   it('ignores overlapping writes and clears feedback while retrying', async () => {
     render(<CopyButton text="npm install react" />);
     await copy();
+    await screen.findByRole('button', { name: 'COPIED' });
     let finish: (() => void) | undefined;
     writeText.mockImplementationOnce(
       () =>
@@ -104,8 +116,10 @@ describe('CopyButton', () => {
     expect(screen.getByRole('status').textContent).toBe('');
     await copy();
     expect(writeText).toHaveBeenCalledTimes(2);
-    await act(async () => finish?.());
-    expect(screen.getByRole('status').textContent).toBe('Copied to clipboard.');
+    finish?.();
+    await waitFor(() =>
+      expect(screen.getByRole('status')).toHaveTextContent('Copied to clipboard.'),
+    );
   });
 
   it('keeps each instance feedback independent', async () => {
@@ -115,9 +129,8 @@ describe('CopyButton', () => {
         <CopyButton text="second" />
       </>,
     );
-    await act(async () =>
-      fireEvent.click(screen.getAllByRole('button', { name: 'COPY' })[0] as HTMLElement),
-    );
+    await user.click(screen.getAllByRole('button', { name: 'COPY' })[0] as HTMLElement);
+    await screen.findByRole('button', { name: 'COPIED' });
     expect(screen.getAllByRole('status').map((status) => status.textContent)).toEqual([
       'Copied to clipboard.',
       '',
@@ -154,6 +167,7 @@ describe('CopyButton', () => {
   it('cleans up its feedback timer when unmounted', async () => {
     const { unmount } = render(<CopyButton text="sample" />);
     await copy();
+    await screen.findByRole('button', { name: 'COPIED' });
     unmount();
     expect(vi.getTimerCount()).toBe(0);
   });
@@ -169,7 +183,8 @@ describe('CopyButton', () => {
     const { unmount } = render(<CopyButton text="sample" />);
     await copy();
     unmount();
-    await act(async () => finish?.());
+    finish?.();
+    await Promise.resolve();
     expect(vi.getTimerCount()).toBe(0);
   });
 });

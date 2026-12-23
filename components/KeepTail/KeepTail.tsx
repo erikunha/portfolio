@@ -1,4 +1,4 @@
-import { splitPeriods, splitTail } from '@/lib/keep-tail';
+import { splitPeriods, splitTail } from '@/lib/format/keep-tail';
 
 const SPACE = ' ';
 

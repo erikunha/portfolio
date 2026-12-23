@@ -1,6 +1,7 @@
 import { createMcpHandler } from 'mcp-handler';
+import { askOnce } from '@/features/ask/server/ask-once';
 import { registerAgentTools } from '@/lib/agent/mcp-tools';
-import { getMcpLimit } from '@/lib/rate-limit';
+import { getMcpLimit } from '@/lib/rate-limit/rate-limit';
 import { withBodyLimit } from '@/lib/server/body-limit';
 import { withRateLimit } from '@/lib/server/rate-limit-guard';
 
@@ -12,7 +13,7 @@ const MCP_MAX_SUBSCRIPTIONS = 0;
 
 const handler = createMcpHandler(
   (server) => {
-    registerAgentTools(server);
+    registerAgentTools(server, askOnce);
   },
   {
     maxSubscriptions: MCP_MAX_SUBSCRIPTIONS,

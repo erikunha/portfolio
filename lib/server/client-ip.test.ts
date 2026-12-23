@@ -61,6 +61,19 @@ describe('getClientIp', () => {
     expect(getClientIp(forwarded('::FFFF:203.0.113.7'))).toBe('203.0.113.7');
   });
 
+  it.each([
+    ['::2:3:4:5:6:198.51.100.100', '0:2:3:4::/64'],
+    ['0:2:3:4:5:6:c633:6464', '0:2:3:4::/64'],
+    ['::2:3:4:5:6:7:8', '0:2:3:4::/64'],
+    ['2001::3:4:5:6:7:8', '2001:0:3:4::/64'],
+  ])('puts every spelling of %s in the bucket of its full form', (address, bucket) => {
+    expect(getClientIp(forwarded(address))).toBe(bucket);
+  });
+
+  it('does not read an IPv4-translated address as the IPv4 address at its end', () => {
+    expect(getClientIp(forwarded('::ffff:0:192.0.2.1'))).toBe('0:0:0:0::/64');
+  });
+
   it('reads the dotted tail of an IPv6 address as two groups', () => {
     expect(getClientIp(forwarded('64:ff9b::198.51.100.1'))).toBe('64:ff9b:0:0::/64');
   });

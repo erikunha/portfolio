@@ -61,17 +61,38 @@ const MOVED: readonly Moved[] = [
   ],
 ];
 
-const INTERNAL = new Set(['SectionTextSchema']);
+const DOMAIN_ONLY = new Set([
+  'CompanyUrlSchema',
+  'EQ_DEFAULT_PEAK_Q',
+  'EQ_MAX_BAR_COUNT',
+  'EQ_MIN_BAR_COUNT',
+  'EqBandSchema',
+  'EqSpectrumSchema',
+  'ErrorsClientContentSchema',
+  'LinksChannelSchema',
+  'LinksCopySchema',
+  'LinksPillSchema',
+  'LinksPlaylistSchema',
+  'LinksProfileSchema',
+  'LinksUpcomingSchema',
+  'LocalizedTextSchema',
+  'SectionTextSchema',
+  'ShellResponseSchema',
+]);
 
 describe.each(MOVED)('%s', (_name, moved, names) => {
   it('exports exactly the moved names', () => {
     expect(Object.keys(moved).sort()).toEqual([...names].sort());
   });
 
-  it.each(names.filter((name) => !INTERNAL.has(name)))(
+  it.each(names.filter((name) => !DOMAIN_ONLY.has(name)))(
     'barrel re-exports %s as the same value',
     (name) => {
       expect((barrel as Record<string, unknown>)[name]).toBe(moved[name]);
     },
   );
+
+  it('leaves out of the barrel every name no production file reads through it', () => {
+    expect(names.filter((name) => DOMAIN_ONLY.has(name) && name in barrel)).toEqual([]);
+  });
 });

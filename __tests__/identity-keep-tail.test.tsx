@@ -4,9 +4,9 @@ import CvPageEn from '@/app/(en)/cv/page';
 import SummaryPageEn from '@/app/(en)/summary/page';
 import CvPagePt from '@/app/(pt)/pt/cv/page';
 import SummaryPagePt from '@/app/(pt)/pt/summary/page';
-import { About } from '@/components/sections/About';
 import { aboutContent } from '@/content/about';
 import { SITE_LOCALE } from '@/content/site-locale';
+import { About } from '@/features/home/about/ui/About';
 
 const TAIL_WORDS = 2;
 const SHORT_TAIL_MAX_CHARS = 8;

@@ -8,7 +8,7 @@ const COMMAND_INPUT = 'input[name="command"]';
 
 export async function renderShell(locale: SiteLocale = SITE_LOCALE.en): Promise<MountedClient> {
   const { InteractiveShell } = await import(
-    '@/components/client/InteractiveShell/InteractiveShell'
+    '@/features/ask/ui/InteractiveShell/InteractiveShell.client'
   );
   return mountClient(
     createElement(InteractiveShell, {

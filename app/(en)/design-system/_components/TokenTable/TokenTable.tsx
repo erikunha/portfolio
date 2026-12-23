@@ -5,7 +5,7 @@ import {
   type ThemeToken,
   type ThemeTokenScope,
   tokensWithPrefix,
-} from '../../_lib/theme-tokens';
+} from '@/app/(en)/design-system/_lib/theme-tokens';
 import { LabelledTable } from '../LabelledTable';
 
 const TOKEN_HEADER = 'Token';

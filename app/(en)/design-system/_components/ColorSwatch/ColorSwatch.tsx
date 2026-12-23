@@ -1,4 +1,4 @@
-import { getThemeColors } from '../../_lib/theme-tokens';
+import { getThemeColors } from '@/app/(en)/design-system/_lib/theme-tokens';
 
 type Props = { token: string; usage?: string };
 
@@ -20,7 +20,9 @@ export function ColorSwatch({ token, usage }: Props) {
           --color-{token}
         </code>
         <span className="text-xs font-mono text-(color:--color-text)">{resolved}</span>
-        {usage ? <span className="text-xs font-mono text-text-secondary">{usage}</span> : null}
+        {usage ? (
+          <span className="text-xs font-mono text-(color:--color-text-secondary)">{usage}</span>
+        ) : null}
       </div>
     </div>
   );

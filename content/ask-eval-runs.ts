@@ -45,12 +45,6 @@ export const COST_PER_ANSWER_AFTER: AskCostPerAnswer = {
   basis: 'measured',
 };
 
-export const COST_PER_ANSWER_LATEST: AskCostPerAnswer = {
-  runId: LATEST_CI_EVAL_RUN.runId,
-  usd: 0.00033,
-  basis: 'measured',
-};
-
 const COST_DECIMAL_COMMA = /\./;
 const COST_SIGNIFICANT_DIGITS = 1;
 const ABOUT: Record<SiteLocale, string> = {

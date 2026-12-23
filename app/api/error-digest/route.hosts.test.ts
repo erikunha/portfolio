@@ -1,12 +1,13 @@
 import { NextRequest } from 'next/server';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { sharedFakeRedis as redis } from '@/tests/support/fake-redis';
+import { spyOnLog } from '@/tests/support/log';
 
 const SECRET = 'cron-secret-for-tests';
 const RUN_AT = '2026-11-18T05:00:00.000Z';
 const DIGEST_DAY = '2026-11-17';
 const FP_A = 'a'.repeat(16);
 const TOKEN = 'query-token-must-not-leak';
-const store = new Map<string, unknown>();
 const send = vi.fn(
   async (): Promise<{ data: { id: string } | null; error: { message: string } | null }> => ({
     data: { id: 'mail-id' },
@@ -14,18 +15,15 @@ const send = vi.fn(
   }),
 );
 
-vi.mock('@/lib/redis', () => ({
-  getRedis: () => ({
-    sscan: async () => ['0', [`r1:${FP_A}`]],
-    mget: async (...keys: string[]) => keys.map((key) => store.get(key) ?? null),
-    pipeline: () => ({ set: vi.fn().mockReturnThis(), exec: vi.fn(async () => []) }),
-  }),
-}));
+vi.mock('@/lib/redis/redis', async () =>
+  (await import('@/tests/support/fake-redis')).fakeRedisModule(),
+);
 vi.mock('resend', async () => (await import('@/__tests__/helpers/modules')).resendModule(send));
-vi.mock('@/lib/log', async () => (await import('@/__tests__/helpers/modules')).logModule());
+let logSpy: ReturnType<typeof spyOnLog>;
 
 async function mailTextFor(message: string): Promise<string> {
-  store.set(`err:r1:${DIGEST_DAY}:${FP_A}`, { message, level: 'error' });
+  await redis.sadd(`errday:${DIGEST_DAY}`, `r1:${FP_A}`);
+  await redis.set(`err:r1:${DIGEST_DAY}:${FP_A}`, { message, level: 'error' });
   const { GET } = await import('@/app/api/error-digest/route');
   await GET(
     new NextRequest('http://localhost/api/error-digest', {
@@ -37,10 +35,11 @@ async function mailTextFor(message: string): Promise<string> {
 }
 
 describe('GET /api/error-digest mail text with bare domains', () => {
-  beforeEach(() => {
-    vi.resetModules();
+  beforeEach(async () => {
     vi.clearAllMocks();
-    store.clear();
+    redis.recover();
+    await redis.flushall();
+    logSpy = spyOnLog();
     vi.useFakeTimers({ toFake: ['Date'] });
     vi.setSystemTime(new Date(RUN_AT));
     vi.stubEnv('CRON_SECRET', SECRET);
@@ -48,6 +47,7 @@ describe('GET /api/error-digest mail text with bare domains', () => {
   });
 
   afterEach(() => {
+    logSpy.restore();
     vi.useRealTimers();
     vi.unstubAllEnvs();
   });

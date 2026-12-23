@@ -12,6 +12,7 @@ import {
   SERVER_INFO_META_KEY,
 } from '@modelcontextprotocol/server';
 import { describe, expect, it, vi } from 'vitest';
+import { askOnce } from '@/features/ask/server/ask-once';
 import { registerAgentTools } from '@/lib/agent/mcp-tools';
 import { HIRING_PROFILE } from '@/lib/hiring-profile';
 
@@ -24,15 +25,15 @@ vi.mock('@/app/api/ask/route', () => ({
       }),
   ),
 }));
-vi.mock('@/lib/ask/stream', async () =>
-  (await import('../helpers/ask-route')).streamModuleFromRoute(),
+vi.mock('@/features/ask/server/stream', async () =>
+  (await import('@/features/ask/testing/ask-route')).streamModuleFromRoute(),
 );
 
 const AGENT_JSON_PATH = path.resolve(__dirname, '../../public/.well-known/agent.json');
 
 async function connectTestClient(): Promise<Client> {
   const server = new McpServer({ name: 'test', version: '0.0.0' });
-  registerAgentTools(server);
+  registerAgentTools(server, askOnce);
 
   const [clientTransport, serverTransport] = InMemoryTransport.createLinkedPair();
   const client = new Client({ name: 'test-client', version: '0.0.0' });

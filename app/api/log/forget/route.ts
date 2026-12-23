@@ -1,5 +1,4 @@
 import { z } from 'zod';
-
 import {
   askConversationKey,
   askLogDatesInTtl,
@@ -7,12 +6,12 @@ import {
   isAskLogKey,
   markForgotten,
   storedConversationId,
-} from '@/lib/ask/interaction-log';
-import { contactMessageKey, removePendingContact } from '@/lib/contact/outbox';
-import { HTTP_STATUS } from '@/lib/http-status';
-import { log } from '@/lib/log';
-import { getForgetLimit } from '@/lib/rate-limit';
-import { getRedis } from '@/lib/redis';
+} from '@/features/ask/server/interaction-log';
+import { contactMessageKey, removePendingContact } from '@/features/contact/server/outbox';
+import { HTTP_STATUS } from '@/lib/http/http-status';
+import { log } from '@/lib/log/log';
+import { getForgetLimit } from '@/lib/rate-limit/rate-limit';
+import { getRedis } from '@/lib/redis/redis';
 import { defineHandler, err, ok } from '@/lib/server/route';
 
 const ForgetPayload = z.object({

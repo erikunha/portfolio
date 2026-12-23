@@ -292,16 +292,16 @@ Components use Tailwind duration and easing utilities, plus named CSS animations
 The MOTION switch is the single control. A first visit starts with motion on, even
 when the operating system asks for reduced motion. Switching it off sets
 `body[data-motion="reduce"]`, and every reduction is keyed to that attribute in
-`app/css/animations.css`, `crt.css`, `components-*.css` and component logic. Check
+`app/css/animations.css`, the stylesheets beside their features and component logic. Check
 the affected animation rather than assuming one global rule disables all motion.
 
 Three custom variants in `app/css/theme.css` spell the selector, and nothing else may:
 `motion-off` (switch off), `motion-on` (switch on) and `reveal-motion-on` (switch on and the
 type reveal ready). A utility reads `motion-off:animate-none`; a stylesheet writes `@variant motion-off { ... }`.
 
-Module headers (`components/responsive/Module`) reveal text in character steps as they enter
+Module headers (`components/Module`) reveal text in character steps as they enter
 the viewport, driven by scroll position (`animation-timeline: view()` in
-`components-scroll-type.css`). Their caret blinks four times and then stays solid. The MOTION
+`features/motion/ui/TypeReveal/TypeReveal.css`). Their caret blinks four times and then stays solid. The MOTION
 switch disables this effect. Browsers without scroll-driven animation support show static headers.
 
 Elements marked `data-type-reveal` (panel titles with `reveal`, reading-view headings, footer
@@ -379,11 +379,11 @@ rather than reusing another's. `theme.css` keeps the tokens several components r
 
 | Prefix | Stylesheet | Owner | Examples |
 |---|---|---|---|
-| `--eq-*` | `components-eq.css` | the EQ curve and spectrum ([EqSpectrumStrip](/design-system/components#eq-spectrum-strip)) | plot and axis heights, bar gaps, curve stroke, level steps |
-| `--guitar-*` | `components-guitar.css` | the guitar module | column template, photo filters and ratio, arrow size |
-| `--mixer-*` | `components-mixer.css` | the DAW mixer | chip width, chain rows, transport gap |
-| `--links-thumb-*` | `components-links.css` | the `/links` cover frame ([Cover frame](/design-system/components#cover-frame)) | contrast, brightness, tint, reveal duration |
-| `--receipt-*` | `components-projects.css` | the project receipts list | metric, value and company column widths |
-| `--spacing-opinions-*`, `--measure-opinions-*` | `components-hottest-takes.css` | the opinions list | list marker width, body measure |
-| `--stroke-width-*` | `components-career.css` | the career log icons | icon stroke width |
+| `--eq-*` | `eq.css` | the EQ curve and spectrum ([EqSpectrumStrip](/design-system/components#eq-spectrum-strip)) | plot and axis heights, bar gaps, curve stroke, level steps |
+| `--guitar-*` | `features/home/guitar/ui/guitar.css` | the guitar module | column template, photo filters and ratio, arrow size |
+| `--mixer-*` | `features/home/mixer/ui/mixer.css` | the DAW mixer | chip width, chain rows, transport gap |
+| `--links-thumb-*` | `features/links/ui/links.css` | the `/links` cover frame ([Cover frame](/design-system/components#cover-frame)) | contrast, brightness, tint, reveal duration |
+| `--receipt-*` | `features/home/projects/ui/projects.css` | the project receipts list | metric, value and company column widths |
+| `--spacing-opinions-*`, `--measure-opinions-*` | `features/home/takes/ui/takes.css` | the opinions list | list marker width, body measure |
+| `--stroke-width-*` | `features/home/career/ui/career.css` | the career log icons | icon stroke width |
 | `--type-reveal-*` | `animations.css` | the type reveal | character duration, caret size and blinks |

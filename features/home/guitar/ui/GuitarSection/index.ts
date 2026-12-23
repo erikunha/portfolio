@@ -1,0 +1,1 @@
+export { GuitarSection } from './GuitarSection';

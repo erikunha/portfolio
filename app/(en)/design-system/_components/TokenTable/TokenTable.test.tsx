@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { render, screen, within } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
-import { getThemeTokens } from '../../_lib/theme-tokens';
+import { getThemeTokens } from '@/app/(en)/design-system/_lib/theme-tokens';
 import { ResponsiveTokenTable, RoleTable, TokenTable, ViewportTable } from './TokenTable';
 
 const cellsOf = (row: HTMLElement) =>
@@ -57,7 +57,9 @@ describe('TokenTable', () => {
 describe('captions', () => {
   it('names the table region by its caption so two token tables on a page stay distinct', () => {
     render(<TokenTable caption="Spacing tokens" names={['spacing-1']} />);
-    expect(screen.getByLabelText('Spacing tokens table with columns Token, Value')).toBeTruthy();
+    expect(
+      screen.getByRole('region', { name: 'Spacing tokens table with columns Token, Value' }),
+    ).toBeVisible();
   });
 });
 

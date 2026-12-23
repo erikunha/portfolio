@@ -1,0 +1,434 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { MS_PER_MINUTE, MS_PER_SECOND } from '@/lib/time/time';
+import {
+  CONTACT_MAX_RETRY_AGE_MS,
+  CONTACT_MAX_RETRY_ATTEMPTS,
+  CONTACT_OUTBOX_MAX,
+  type ContactMessage,
+} from './outbox';
+import { type RetryDeps, retryPendingContacts } from './retry';
+import { type SubmitDeps, type SubmitInput, submitContact } from './submit';
+
+export type ContactStore = Pick<
+  SubmitDeps,
+  'saveMessage' | 'discardUnlessPending' | 'enqueue' | 'isQueued'
+> &
+  Pick<
+    RetryDeps,
+    | 'getPendingIds'
+    | 'getMessage'
+    | 'getAttempts'
+    | 'incrementAttempts'
+    | 'releaseAttempt'
+    | 'removePending'
+  >;
+
+interface ContactStorageHarness {
+  store: ContactStore;
+  forgetMessage: (msgId: string) => Promise<void>;
+  seedOutbox: (count: number) => Promise<void>;
+  close: () => Promise<void>;
+}
+
+type OpenHarness = () => Promise<ContactStorageHarness>;
+
+const T0 = Date.parse('2026-10-24T02:00:00.000Z');
+const RECEIVED_AT = new Date(T0).toISOString();
+const START_DEADLINE_MS = 40_000;
+const MSG_ID = 'message-id';
+const OTHER_ID = 'other-id';
+const REQUEST_ID = 'contract-run';
+
+const payload = (receivedAt = RECEIVED_AT): ContactMessage => ({
+  name: 'Visitor',
+  email: 'visitor@example.com',
+  message: 'Hello',
+  receivedAt,
+});
+
+const input = (msgId: string): SubmitInput => ({
+  msgId,
+  requestId: REQUEST_ID,
+  name: 'Visitor',
+  email: 'visitor@example.com',
+  message: 'Hello',
+});
+
+const noLog = () => ({ warn: vi.fn(), error: vi.fn() });
+
+interface Scenario {
+  harness: ContactStorageHarness;
+  store: ContactStore;
+  clock: number;
+}
+
+const submit = (scenario: Scenario, msgId: string, deliver: boolean, at = scenario.clock) =>
+  submitContact(input(msgId), {
+    saveMessage: scenario.store.saveMessage,
+    discardUnlessPending: scenario.store.discardUnlessPending,
+    enqueue: scenario.store.enqueue,
+    isQueued: scenario.store.isQueued,
+    deliver: vi.fn(async () => deliver),
+    now: () => at,
+    log: noLog(),
+  });
+
+const retry = (
+  scenario: Scenario,
+  deliver: RetryDeps['deliver'],
+  overrides: Partial<RetryDeps> = {},
+) =>
+  retryPendingContacts(() => scenario.clock, {
+    requestId: REQUEST_ID,
+    getPendingIds: scenario.store.getPendingIds,
+    getMessage: scenario.store.getMessage,
+    getAttempts: scenario.store.getAttempts,
+    incrementAttempts: scenario.store.incrementAttempts,
+    releaseAttempt: scenario.store.releaseAttempt,
+    removePending: scenario.store.removePending,
+    deliver,
+    log: noLog(),
+    ...overrides,
+  });
+
+const delivering = (result: boolean) => vi.fn(async () => result);
+
+async function queue(scenario: Scenario, msgId: string, receivedAt = RECEIVED_AT) {
+  await scenario.store.saveMessage(msgId, payload(receivedAt));
+  return scenario.store.enqueue(msgId, receivedAt);
+}
+
+function describeStorage(scenario: Scenario): void {
+  describe('storage', () => {
+    it('reads a saved message back unchanged and answers null for an unknown id', async () => {
+      await scenario.store.saveMessage(MSG_ID, payload());
+
+      expect(await scenario.store.getMessage(MSG_ID)).toEqual(payload());
+      expect(await scenario.store.getMessage(OTHER_ID)).toBeNull();
+    });
+
+    it('keeps a saved message out of the outbox until it is enqueued', async () => {
+      await scenario.store.saveMessage(MSG_ID, payload());
+
+      expect(await scenario.store.isQueued(MSG_ID)).toBe(false);
+      expect(await scenario.store.getPendingIds()).toEqual([]);
+    });
+  });
+}
+
+function describeAdmission(scenario: Scenario): void {
+  describe('admission', () => {
+    it('admits a stored message with a zero attempt counter', async () => {
+      expect(await queue(scenario, MSG_ID)).toBe(true);
+
+      expect(await scenario.store.isQueued(MSG_ID)).toBe(true);
+      expect(await scenario.store.getPendingIds()).toEqual([MSG_ID]);
+      expect(await scenario.store.getAttempts(MSG_ID)).toBe(0);
+    });
+
+    it('accepts an id that is already pending and keeps its attempts', async () => {
+      await queue(scenario, MSG_ID);
+      await scenario.store.incrementAttempts(MSG_ID);
+
+      expect(await scenario.store.enqueue(MSG_ID, new Date(T0 + MS_PER_MINUTE).toISOString())).toBe(
+        true,
+      );
+      expect(await scenario.store.getPendingIds()).toEqual([MSG_ID]);
+      expect(await scenario.store.getAttempts(MSG_ID)).toBe(1);
+    });
+
+    it('refuses an id whose message is not stored and leaves nothing pending', async () => {
+      await expect(scenario.store.enqueue(MSG_ID, RECEIVED_AT)).rejects.toThrow(
+        'message is not stored',
+      );
+
+      expect(await scenario.store.isQueued(MSG_ID)).toBe(false);
+      expect(await scenario.store.getAttempts(MSG_ID)).toBe(0);
+    });
+
+    it('refuses a receivedAt that is not a date and leaves nothing pending', async () => {
+      await scenario.store.saveMessage(MSG_ID, payload());
+
+      await expect(scenario.store.enqueue(MSG_ID, 'not a date')).rejects.toThrow(RangeError);
+      expect(await scenario.store.isQueued(MSG_ID)).toBe(false);
+    });
+
+    it('answers false for a new id once the outbox holds its cap, and still accepts a pending id', async () => {
+      await scenario.harness.seedOutbox(CONTACT_OUTBOX_MAX);
+
+      expect(await queue(scenario, OTHER_ID)).toBe(false);
+      expect(await scenario.store.isQueued(OTHER_ID)).toBe(false);
+      expect(await scenario.store.getPendingIds()).toHaveLength(CONTACT_OUTBOX_MAX);
+      expect(await scenario.store.enqueue('seeded-0', RECEIVED_AT)).toBe(true);
+      expect(await scenario.store.getPendingIds()).toHaveLength(CONTACT_OUTBOX_MAX);
+    });
+
+    it('lists pending ids oldest receivedAt first', async () => {
+      await queue(scenario, 'newest', new Date(T0 + 2 * MS_PER_MINUTE).toISOString());
+      await queue(scenario, 'oldest', new Date(T0).toISOString());
+      await queue(scenario, 'middle', new Date(T0 + MS_PER_MINUTE).toISOString());
+
+      expect(await scenario.store.getPendingIds()).toEqual(['oldest', 'middle', 'newest']);
+    });
+  });
+}
+
+function describeAttemptCounter(scenario: Scenario): void {
+  describe('attempt counter', () => {
+    it('counts up from zero for an id with no counter', async () => {
+      expect(await scenario.store.getAttempts(MSG_ID)).toBe(0);
+      expect(await scenario.store.incrementAttempts(MSG_ID)).toBe(1);
+      expect(await scenario.store.incrementAttempts(MSG_ID)).toBe(2);
+      expect(await scenario.store.getAttempts(MSG_ID)).toBe(2);
+    });
+
+    it('releases a reservation only while the counter still equals the reserved value', async () => {
+      await scenario.store.incrementAttempts(MSG_ID);
+      const reserved = await scenario.store.incrementAttempts(MSG_ID);
+
+      expect(await scenario.store.releaseAttempt(MSG_ID, reserved + 1)).toBe(false);
+      expect(await scenario.store.getAttempts(MSG_ID)).toBe(reserved);
+      expect(await scenario.store.releaseAttempt(MSG_ID, reserved)).toBe(true);
+      expect(await scenario.store.getAttempts(MSG_ID)).toBe(reserved - 1);
+      expect(await scenario.store.releaseAttempt(MSG_ID, reserved)).toBe(false);
+      expect(await scenario.store.getAttempts(MSG_ID)).toBe(reserved - 1);
+    });
+
+    it('answers false and creates no counter when it releases an id that has none', async () => {
+      expect(await scenario.store.releaseAttempt(OTHER_ID, 1)).toBe(false);
+      expect(await scenario.store.getAttempts(OTHER_ID)).toBe(0);
+    });
+
+    it('removes pending membership and the counter but keeps the message', async () => {
+      await queue(scenario, MSG_ID);
+      await scenario.store.incrementAttempts(MSG_ID);
+
+      await scenario.store.removePending(MSG_ID);
+
+      expect(await scenario.store.isQueued(MSG_ID)).toBe(false);
+      expect(await scenario.store.getPendingIds()).toEqual([]);
+      expect(await scenario.store.getAttempts(MSG_ID)).toBe(0);
+      expect(await scenario.store.getMessage(MSG_ID)).toEqual(payload());
+    });
+  });
+}
+
+function describeCleanup(scenario: Scenario): void {
+  describe('cleanup after an ambiguous submit', () => {
+    it('keeps the message of a pending id and reports it pending', async () => {
+      await queue(scenario, MSG_ID);
+
+      expect(await scenario.store.discardUnlessPending(MSG_ID)).toBe('pending');
+      expect(await scenario.store.getMessage(MSG_ID)).toEqual(payload());
+    });
+
+    it('discards the message of an id that is not pending', async () => {
+      await scenario.store.saveMessage(MSG_ID, payload());
+
+      expect(await scenario.store.discardUnlessPending(MSG_ID)).toBe('discarded');
+      expect(await scenario.store.getMessage(MSG_ID)).toBeNull();
+    });
+
+    it('refuses an admission that lands after the cleanup discarded the message', async () => {
+      await scenario.store.saveMessage(MSG_ID, payload());
+      await scenario.store.discardUnlessPending(MSG_ID);
+
+      await expect(scenario.store.enqueue(MSG_ID, RECEIVED_AT)).rejects.toThrow(
+        'message is not stored',
+      );
+      expect(await scenario.store.getPendingIds()).toEqual([]);
+    });
+  });
+}
+
+function describeSubmit(scenario: Scenario): void {
+  describe('submit', () => {
+    it('stores a delivered message and never queues it', async () => {
+      expect(await submit(scenario, MSG_ID, true)).toBe('sent');
+
+      expect(await scenario.store.getMessage(MSG_ID)).toEqual(payload());
+      expect(await scenario.store.isQueued(MSG_ID)).toBe(false);
+    });
+
+    it('queues a message whose delivery failed with a zero attempt counter', async () => {
+      expect(await submit(scenario, MSG_ID, false)).toBe('queued');
+
+      expect(await scenario.store.getMessage(MSG_ID)).toEqual(payload());
+      expect(await scenario.store.getPendingIds()).toEqual([MSG_ID]);
+      expect(await scenario.store.getAttempts(MSG_ID)).toBe(0);
+    });
+
+    it('discards the message and reports outbox_failed when delivery failed and the outbox is full', async () => {
+      await scenario.harness.seedOutbox(CONTACT_OUTBOX_MAX);
+
+      expect(await submit(scenario, MSG_ID, false)).toBe('outbox_failed');
+
+      expect(await scenario.store.getMessage(MSG_ID)).toBeNull();
+      expect(await scenario.store.isQueued(MSG_ID)).toBe(false);
+      expect(await scenario.store.getPendingIds()).toHaveLength(CONTACT_OUTBOX_MAX);
+    });
+  });
+}
+
+function itDeliversAndCounts(scenario: Scenario): void {
+  it('delivers a queued message, then removes it and its counter and keeps the message', async () => {
+    await submit(scenario, MSG_ID, false);
+    const deliver = delivering(true);
+
+    expect(await retry(scenario, deliver)).toEqual({
+      sent: 1,
+      failed: 0,
+      expired: 0,
+      exhausted: 0,
+    });
+
+    expect(deliver).toHaveBeenCalledExactlyOnceWith(MSG_ID, payload(), REQUEST_ID);
+    expect(await scenario.store.getPendingIds()).toEqual([]);
+    expect(await scenario.store.getAttempts(MSG_ID)).toBe(0);
+    expect(await scenario.store.getMessage(MSG_ID)).toEqual(payload());
+  });
+
+  it('keeps a message pending with one attempt counted when delivery fails', async () => {
+    await submit(scenario, MSG_ID, false);
+
+    expect(await retry(scenario, delivering(false))).toEqual({
+      sent: 0,
+      failed: 1,
+      expired: 0,
+      exhausted: 0,
+    });
+
+    expect(await scenario.store.getPendingIds()).toEqual([MSG_ID]);
+    expect(await scenario.store.getAttempts(MSG_ID)).toBe(1);
+  });
+
+  it('delivers on a later run after an earlier run failed', async () => {
+    await submit(scenario, MSG_ID, false);
+    await retry(scenario, delivering(false));
+    scenario.clock += MS_PER_MINUTE;
+
+    expect(await retry(scenario, delivering(true))).toEqual({
+      sent: 1,
+      failed: 0,
+      expired: 0,
+      exhausted: 0,
+    });
+    expect(await scenario.store.getPendingIds()).toEqual([]);
+  });
+}
+
+function itDropsFromTheOutbox(scenario: Scenario): void {
+  it('drops a message as exhausted once it failed the maximum number of attempts', async () => {
+    await submit(scenario, MSG_ID, false);
+    for (let run = 0; run < CONTACT_MAX_RETRY_ATTEMPTS; run++) {
+      expect((await retry(scenario, delivering(false))).failed).toBe(1);
+    }
+    const deliver = delivering(true);
+
+    expect(await retry(scenario, deliver)).toEqual({
+      sent: 0,
+      failed: 0,
+      expired: 0,
+      exhausted: 1,
+    });
+
+    expect(deliver).not.toHaveBeenCalled();
+    expect(await scenario.store.getPendingIds()).toEqual([]);
+    expect(await scenario.store.getAttempts(MSG_ID)).toBe(0);
+  });
+
+  it('drops a message older than the retry window without delivering it', async () => {
+    await submit(scenario, MSG_ID, false);
+    scenario.clock += CONTACT_MAX_RETRY_AGE_MS;
+    const deliver = delivering(true);
+
+    expect(await retry(scenario, deliver)).toEqual({
+      sent: 0,
+      failed: 0,
+      expired: 1,
+      exhausted: 0,
+    });
+
+    expect(deliver).not.toHaveBeenCalled();
+    expect(await scenario.store.getPendingIds()).toEqual([]);
+  });
+
+  it('drops a pending id whose message is gone as expired', async () => {
+    await submit(scenario, MSG_ID, false);
+    await scenario.harness.forgetMessage(MSG_ID);
+    const deliver = delivering(true);
+
+    expect(await retry(scenario, deliver)).toEqual({
+      sent: 0,
+      failed: 0,
+      expired: 1,
+      exhausted: 0,
+    });
+
+    expect(deliver).not.toHaveBeenCalled();
+    expect(await scenario.store.getPendingIds()).toEqual([]);
+  });
+}
+
+function itOrdersAndDefers(scenario: Scenario): void {
+  it('delivers pending messages oldest first', async () => {
+    await submit(scenario, OTHER_ID, false, T0 + MS_PER_SECOND);
+    await submit(scenario, MSG_ID, false, T0);
+    const order: string[] = [];
+
+    const counts = await retry(
+      scenario,
+      vi.fn(async (msgId: string) => {
+        order.push(msgId);
+        return true;
+      }),
+    );
+
+    expect(counts.sent).toBe(2);
+    expect(order).toEqual([MSG_ID, OTHER_ID]);
+  });
+
+  it('releases the reserved attempt and keeps the message pending when the start deadline passes after the reservation', async () => {
+    await submit(scenario, MSG_ID, false);
+    const deliver = delivering(true);
+
+    const counts = await retry(scenario, deliver, {
+      incrementAttempts: async (msgId) => {
+        const reserved = await scenario.store.incrementAttempts(msgId);
+        scenario.clock += START_DEADLINE_MS;
+        return reserved;
+      },
+    });
+
+    expect(counts).toEqual({ sent: 0, failed: 0, expired: 0, exhausted: 0 });
+    expect(deliver).not.toHaveBeenCalled();
+    expect(await scenario.store.getPendingIds()).toEqual([MSG_ID]);
+    expect(await scenario.store.getAttempts(MSG_ID)).toBe(0);
+  });
+}
+
+export function describeContactStorageContract(label: string, open: OpenHarness): void {
+  describe(`contact submit and retry on ${label}`, () => {
+    const scenario = { clock: T0 } as Scenario;
+
+    beforeEach(async () => {
+      scenario.harness = await open();
+      scenario.store = scenario.harness.store;
+      scenario.clock = T0;
+    });
+    afterEach(async () => {
+      await scenario.harness.close();
+    });
+
+    describeStorage(scenario);
+    describeAdmission(scenario);
+    describeAttemptCounter(scenario);
+    describeCleanup(scenario);
+    describeSubmit(scenario);
+    describe('retry', () => {
+      itDeliversAndCounts(scenario);
+      itDropsFromTheOutbox(scenario);
+      itOrdersAndDefers(scenario);
+    });
+  });
+}

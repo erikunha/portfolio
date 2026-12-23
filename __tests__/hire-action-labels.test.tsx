@@ -4,16 +4,17 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import CvPage from '@/app/(en)/cv/page';
 import SummaryPage from '@/app/(en)/summary/page';
-import { Dock } from '@/components/responsive/Dock/Dock.client';
-import {
-  SectionNavigation,
-  SectionNavigationProvider,
-} from '@/components/responsive/SectionNavigation';
-import { Hero } from '@/components/sections/Hero/Hero';
 import { DOCK_HIRE_LABEL, HIRE_SHORT_LABEL } from '@/content/nav';
 import { siteNavChrome } from '@/content/navigation';
 import { SITE_LOCALE, type SiteLocale } from '@/content/site-locale';
 import { social } from '@/content/social';
+import { Dock } from '@/features/chrome/ui/Dock/Dock.client';
+import {
+  SectionNavigation,
+  SectionNavigationProvider,
+} from '@/features/chrome/ui/SectionNavigation';
+import { Hero } from '@/features/home/hero/ui/Hero/Hero';
+import { installIntersectionObserver } from '@/tests/support/intersection-observer';
 import { type MountedClient, mountClient } from './helpers/render';
 import { isHiddenAtWidth } from './helpers/tailwind-visibility';
 
@@ -25,13 +26,6 @@ const RAIL_LABEL = 'LinkedIn';
 const ACCESSIBLE_NAME = 'Hire on LinkedIn (opens in a new tab)';
 const ARROW_GLYPH = '↗';
 const HIRE_HREF = social.linkedin;
-
-class FakeObserver {
-  observe = vi.fn();
-  unobserve = vi.fn();
-  disconnect = vi.fn();
-  takeRecords = () => [];
-}
 
 function parse(markup: string): Document {
   return new DOMParser().parseFromString(markup, 'text/html');
@@ -64,7 +58,7 @@ describe('the LinkedIn hire action reads the same on every surface', () => {
   let mounted: MountedClient | undefined;
 
   beforeEach(() => {
-    vi.stubGlobal('IntersectionObserver', FakeObserver);
+    installIntersectionObserver();
   });
 
   afterEach(() => {
@@ -85,7 +79,7 @@ describe('the LinkedIn hire action reads the same on every surface', () => {
 
   it('keeps the topbar action short, like the dock, and gives it the shared accessible name', async () => {
     const { DesktopTopbar } = await import(
-      '@/components/responsive/DesktopTopbar/DesktopTopbar.client'
+      '@/features/chrome/ui/DesktopTopbar/DesktopTopbar.client'
     );
     mounted = await mountClient(
       createElement(

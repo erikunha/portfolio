@@ -112,7 +112,7 @@ describe('the Vitest config for one leg of a sharded run', () => {
   async function loadConfig(shard: string) {
     vi.stubEnv(SHARD_ENV, shard);
     vi.resetModules();
-    const { default: config } = await import('../../vitest.config');
+    const { default: config } = await import('@/vitest.config');
     return config.test;
   }
 

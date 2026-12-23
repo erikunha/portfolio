@@ -5,7 +5,7 @@ import { listFiles } from '../lib/walk.ts';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
 
-const SHELL_DIR = 'components/client/InteractiveShell';
+const SHELL_DIR = 'features/ask/ui/InteractiveShell';
 const SOURCE_FILE = /\.(ts|tsx)$/;
 const TEST_FILE = /\.(test|e2e)\.(ts|tsx)$/;
 const FAILURE_EXIT_CODE = 1;

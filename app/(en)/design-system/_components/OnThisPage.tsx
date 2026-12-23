@@ -1,4 +1,4 @@
-export type OnThisPageItem = { id: string; label: string };
+type OnThisPageItem = { id: string; label: string };
 
 type OnThisPageProps = { items: readonly OnThisPageItem[] };
 

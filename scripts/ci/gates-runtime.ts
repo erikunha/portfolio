@@ -10,6 +10,13 @@ const SKIP_BUILD = process.argv.includes('--skip-build');
 const PORT = await resolveServerPort();
 const BASE_URL = `http://localhost:${PORT}`;
 
+const SIGINT_EXIT_CODE = 130;
+const SIGTERM_EXIT_CODE = 143;
+const MS_PER_SECOND = 1000;
+const WALL_CLOCK_LIMIT_SECONDS = 300;
+const LABEL_COLUMN_WIDTH = 35;
+const TAG_COLUMN_WIDTH = 12;
+
 const C = {
   reset: '\x1b[0m',
   bold: '\x1b[1m',
@@ -39,14 +46,14 @@ function terminate(child: ChildProcess): void {
 
 function cleanup() {
   for (const child of gateChildren.splice(0)) {
-    if (child.pid != null) {
+    if (child.pid == null) {
+      terminate(child);
+    } else {
       try {
         process.kill(-child.pid, 'SIGTERM');
       } catch {
         terminate(child);
       }
-    } else {
-      terminate(child);
     }
   }
   if (server) {
@@ -58,11 +65,11 @@ function cleanup() {
 process.on('exit', cleanup);
 process.on('SIGINT', () => {
   cleanup();
-  process.exit(130);
+  process.exit(SIGINT_EXIT_CODE);
 });
 process.on('SIGTERM', () => {
   cleanup();
-  process.exit(143);
+  process.exit(SIGTERM_EXIT_CODE);
 });
 
 function run(
@@ -84,13 +91,15 @@ interface GateResult {
   output: string;
 }
 
-function spawnGate(
-  label: string,
-  isAdvisory: boolean,
-  file: string,
-  args: string[],
-  env?: Record<string, string | undefined>,
-): Promise<GateResult> {
+interface Gate {
+  label: string;
+  isAdvisory: boolean;
+  file: string;
+  args: string[];
+  env?: Record<string, string | undefined>;
+}
+
+function spawnGate({ label, isAdvisory, file, args, env }: Gate): Promise<GateResult> {
   const start = Date.now();
   return new Promise((resolve) => {
     const chunks: Buffer[] = [];
@@ -166,54 +175,73 @@ run('Wait for server', 'npx', ['--yes', 'wait-on', BASE_URL, '--timeout', '30000
 
 step('Running post-build gates in parallel');
 
-const lhciDesktopPromise = spawnGate('Lighthouse CI, desktop', true, 'pnpm', [
-  'exec',
-  'lhci',
-  'autorun',
-  `--collect.url=${BASE_URL}`,
-  '--upload.target=filesystem',
-  '--upload.outputDir=.lhci-local/desktop',
-]);
-const lhciMobilePromise = lhciDesktopPromise.then(() =>
-  spawnGate('Lighthouse CI, mobile', true, 'pnpm', [
+const lhciDesktopPromise = spawnGate({
+  label: 'Lighthouse CI, desktop',
+  isAdvisory: true,
+  file: 'pnpm',
+  args: [
     'exec',
     'lhci',
     'autorun',
-    '--config=lighthouserc.mobile.json',
     `--collect.url=${BASE_URL}`,
     '--upload.target=filesystem',
-    '--upload.outputDir=.lhci-local/mobile',
-  ]),
+    '--upload.outputDir=.lhci-local/desktop',
+  ],
+});
+const lhciMobilePromise = lhciDesktopPromise.then(() =>
+  spawnGate({
+    label: 'Lighthouse CI, mobile',
+    isAdvisory: true,
+    file: 'pnpm',
+    args: [
+      'exec',
+      'lhci',
+      'autorun',
+      '--config=lighthouserc.mobile.json',
+      `--collect.url=${BASE_URL}`,
+      '--upload.target=filesystem',
+      '--upload.outputDir=.lhci-local/mobile',
+    ],
+  }),
 );
 
 const gatePromises = [
   lhciDesktopPromise,
   lhciMobilePromise,
-  spawnGate(
-    'axe-core a11y scan',
-    false,
-    'pnpm',
-    ['playwright', 'test', 'tests/a11y', '--project=chromium', '--output=.playwright-results/axe'],
-    { E2E_BASE_URL: BASE_URL },
-  ),
-  spawnGate(
-    'E2E functional, chromium',
-    false,
-    'pnpm',
-    [
+  spawnGate({
+    label: 'axe-core a11y scan',
+    isAdvisory: false,
+    file: 'pnpm',
+    args: [
+      'playwright',
+      'test',
+      'tests/a11y',
+      '--project=chromium',
+      '--output=.playwright-results/axe',
+    ],
+    env: { E2E_BASE_URL: BASE_URL },
+  }),
+  spawnGate({
+    label: 'E2E functional, chromium',
+    isAdvisory: false,
+    file: 'pnpm',
+    args: [
       'playwright',
       'test',
       '--project=chromium',
-      'tests/e2e/cross-cutting.spec.ts',
-      'tests/e2e/observability-smoke.spec.ts',
+      'tests/e2e/journeys/cross-cutting.spec.ts',
+      'tests/e2e/contracts/observability-smoke.spec.ts',
       '--output=.playwright-results/e2e',
     ],
-    { E2E_BASE_URL: BASE_URL },
-  ),
+    env: { E2E_BASE_URL: BASE_URL },
+  }),
 ];
 
 const timeoutPromise = new Promise<never>((_, reject) =>
-  setTimeout(() => reject(new Error('gates:runtime exceeded 300s wall-clock limit')), 300_000),
+  setTimeout(
+    () => reject(new Error(`gates:runtime exceeded ${WALL_CLOCK_LIMIT_SECONDS}s wall-clock limit`)),
+    WALL_CLOCK_LIMIT_SECONDS * MS_PER_SECOND,
+  ),
 );
 
 let results: PromiseSettledResult<GateResult>[];
@@ -250,7 +278,9 @@ for (const r of results) {
   const { label, advisory: isAdvisory, passed, durationMs } = r.value;
   const icon = passed ? `${C.green}  ✓` : `${C.red}  ✗`;
   const tag = isAdvisory ? '(advisory)' : '(blocking)';
-  log(`${icon}${C.reset} ${label.padEnd(35)} ${tag.padEnd(12)} ${(durationMs / 1000).toFixed(1)}s`);
+  log(
+    `${icon}${C.reset} ${label.padEnd(LABEL_COLUMN_WIDTH)} ${tag.padEnd(TAG_COLUMN_WIDTH)} ${(durationMs / MS_PER_SECOND).toFixed(1)}s`,
+  );
   if (!passed) {
     if (isAdvisory) {
       advisoryFailed = true;

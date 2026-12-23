@@ -37,7 +37,8 @@ function noMatchMediaQueryList(query: string): MediaQueryList {
   };
 }
 
-beforeEach(() => {
+beforeEach(({ onTestFinished }) => {
+  onTestFinished(() => cleanup());
   if (typeof window === 'undefined') return;
   Object.defineProperty(window, 'matchMedia', {
     configurable: true,

@@ -1,1 +1,0 @@
-export { HeroSystemFailure } from './HeroSystemFailure';

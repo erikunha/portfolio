@@ -55,6 +55,40 @@ const NavigationCopySchema = z.object({
   backToTopLabel: NavTextSchema,
 });
 
+type NavigationDraft = {
+  groups: readonly z.infer<typeof NavGroupSchema>[];
+  dock: readonly z.infer<typeof DockControlSchema>[];
+};
+
+function dockKeyIssues({ groups, dock }: NavigationDraft): string[] {
+  const dockKeys = dock.map(({ key }) => key);
+  const issues: string[] = [];
+  if (new Set(dockKeys).size !== dockKeys.length) issues.push('Dock control keys must be unique');
+  if (!dockKeys.includes(MENU_DOCK_KEY)) issues.push('The dock needs a menu control');
+  for (const { dock: key } of groups) {
+    if (!dockKeys.includes(key)) issues.push(`Group points at missing dock control "${key}"`);
+  }
+  return issues;
+}
+
+function sectionIssues({ groups, dock }: NavigationDraft, sectionIds: readonly string[]): string[] {
+  const issues: string[] = [];
+  const grouped = groups.flatMap(({ sectionIds: members }) => members);
+  if (grouped.join('|') !== sectionIds.join('|')) {
+    issues.push(
+      'Navigation groups must list every registry section exactly once, in registry order',
+    );
+  }
+  return issues.concat(
+    dockKeyIssues({ groups, dock }),
+    dock.flatMap(({ sectionId }) =>
+      sectionId && !sectionIds.includes(sectionId)
+        ? [`Dock targets unknown section "${sectionId}"`]
+        : [],
+    ),
+  );
+}
+
 export function createNavigationSchema(sectionIds: readonly string[]) {
   return z
     .object({
@@ -63,34 +97,9 @@ export function createNavigationSchema(sectionIds: readonly string[]) {
       dock: z.array(DockControlSchema).min(MIN_NAV_ITEMS).readonly(),
       siteLinks: z.array(SiteLinkSchema).readonly(),
     })
-    .superRefine(({ groups, dock }, ctx) => {
-      const grouped = groups.flatMap(({ sectionIds: members }) => members);
-      if (grouped.join('|') !== sectionIds.join('|')) {
-        ctx.addIssue({
-          code: 'custom',
-          message:
-            'Navigation groups must list every registry section exactly once, in registry order',
-        });
-      }
-      const dockKeys = dock.map(({ key }) => key);
-      if (new Set(dockKeys).size !== dockKeys.length) {
-        ctx.addIssue({ code: 'custom', message: 'Dock control keys must be unique' });
-      }
-      if (!dockKeys.includes(MENU_DOCK_KEY)) {
-        ctx.addIssue({ code: 'custom', message: 'The dock needs a menu control' });
-      }
-      for (const { dock: key } of groups) {
-        if (!dockKeys.includes(key)) {
-          ctx.addIssue({
-            code: 'custom',
-            message: `Group points at missing dock control "${key}"`,
-          });
-        }
-      }
-      for (const { sectionId } of dock) {
-        if (sectionId && !sectionIds.includes(sectionId)) {
-          ctx.addIssue({ code: 'custom', message: `Dock targets unknown section "${sectionId}"` });
-        }
+    .superRefine((navigation, ctx) => {
+      for (const message of sectionIssues(navigation, sectionIds)) {
+        ctx.addIssue({ code: 'custom', message });
       }
     });
 }

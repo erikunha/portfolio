@@ -3,7 +3,7 @@ import {
   stubVitalsBeacon,
   VITALS_BEACON_ROUTE,
   VITALS_STUB_STATUS,
-} from '../../tests/e2e/_helpers/vitals-stub';
+} from '@/tests/e2e/_helpers/vitals-stub';
 
 describe('stubVitalsBeacon', () => {
   it('answers every /api/vitals request with 204 so e2e pages never spend the vitals rate limit', async () => {

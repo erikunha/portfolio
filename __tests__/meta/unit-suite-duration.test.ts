@@ -5,7 +5,7 @@ import { join } from 'node:path';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { TestModule } from 'vitest/node';
 import { parse as parseYaml } from 'yaml';
-import { FileBudgetReporter, SLOWEST_RUNNER_RATIO, SUITE_WARN_MS } from '../../vitest.config';
+import { FileBudgetReporter, SLOWEST_RUNNER_RATIO, SUITE_WARN_MS } from '@/vitest.config';
 
 const SUBPROCESS_TEST_TIMEOUT_MS = 120_000;
 const SECOND_MS = 1000;

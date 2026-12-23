@@ -1,13 +1,13 @@
 import type { Instrumentation } from 'next';
-import { log } from '@/lib/log';
-import { describeError } from '@/lib/log-error';
+import { log } from '@/lib/log/log';
+import { describeError } from '@/lib/log/log-error';
 
 const QUERY_SEPARATOR = '?';
 const REQUEST_ERROR_LOG_MESSAGE = 'request.error';
 
 export async function register(): Promise<void> {
   if (process.env.NEXT_RUNTIME !== 'edge') {
-    const { registerLangfuseProcessor } = await import('@/lib/telemetry/langfuse');
+    const { registerLangfuseProcessor } = await import('@/features/ask/server/langfuse');
     await registerLangfuseProcessor();
   }
 }

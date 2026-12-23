@@ -1,7 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { KNOWN_ZONES } from '@/content/world-map';
 import {
-  describeZone,
   detectTimeZone,
   ERIK_TIME_ZONE,
   FALLBACK_TIME_ZONE,
@@ -262,13 +261,10 @@ describe('filterZones', () => {
   });
 });
 
-describe('describeZone', () => {
+describe('zone label and UTC offset', () => {
   it('pairs the label with the UTC offset at the instant', () => {
-    expect(describeZone('Asia/Kolkata', JANUARY)).toEqual({
-      zone: 'Asia/Kolkata',
-      label: 'Kolkata, India',
-      offset: 'UTC+5:30',
-    });
-    expect(describeZone('America/New_York', JULY).offset).toBe('UTC-4');
+    expect(zoneLabel('Asia/Kolkata')).toBe('Kolkata, India');
+    expect(formatUtcOffset(zoneOffsetMinutes('Asia/Kolkata', JANUARY))).toBe('UTC+5:30');
+    expect(formatUtcOffset(zoneOffsetMinutes('America/New_York', JULY))).toBe('UTC-4');
   });
 });

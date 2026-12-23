@@ -1,5 +1,8 @@
-import { HTTP_STATUS } from '@/lib/http-status';
-import { log } from '@/lib/log';
+import { countExcludedLoad, storeVitals } from '@/features/measured/server/store';
+import { toVitalRecords } from '@/features/measured/wire/records';
+import { VITALS_MAX_BODY_BYTES, VitalsBeacon } from '@/features/measured/wire/schema';
+import { HTTP_STATUS } from '@/lib/http/http-status';
+import { log } from '@/lib/log/log';
 import {
   type ClientRateLimiter,
   type GlobalRateLimiter,
@@ -8,13 +11,10 @@ import {
   getVitalsDailyLimit,
   getVitalsIpDailyLimit,
   getVitalsLimit,
-} from '@/lib/rate-limit';
-import { getRedis, hasRedisCredentials } from '@/lib/redis';
+} from '@/lib/rate-limit/rate-limit';
+import { getRedis, hasRedisCredentials } from '@/lib/redis/redis';
 import type { RateLimitIdentifier } from '@/lib/server/rate-limit-key';
 import { defineHandler, err, ok } from '@/lib/server/route';
-import { toVitalRecords } from '@/lib/vitals/records';
-import { VITALS_MAX_BODY_BYTES, VitalsBeacon } from '@/lib/vitals/schema';
-import { countExcludedLoad, storeVitals } from '@/lib/vitals/store';
 
 interface DailyCaps {
   perIp: () => ClientRateLimiter;
@@ -61,6 +61,7 @@ async function underDailyCaps(
 }
 
 export const POST = defineHandler({
+  acceptsBeacons: true,
   schema: VitalsBeacon,
   maxBodyBytes: VITALS_MAX_BODY_BYTES,
   rateLimit: getVitalsLimit,

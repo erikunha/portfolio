@@ -42,7 +42,6 @@ export const ErrorsContentSchema = z.object({
 });
 export type ErrorsContent = z.infer<typeof ErrorsContentSchema>;
 export const ErrorsClientContentSchema = ErrorsContentSchema.pick({
-  serverError: true,
   componentUnavailable: true,
   componentExplanation: true,
   reloadLabel: true,

@@ -6,7 +6,9 @@ const IPV6_PREFIX_GROUPS = 4;
 const IPV6_HEX_RADIX = 16;
 const IPV4_MAPPED_PREFIX = '::ffff:';
 const IPV4_OCTET_BITS = 8;
-const CLIENT_IP_HEADERS = ['x-vercel-forwarded-for', 'x-real-ip', 'x-forwarded-for'] as const;
+const PLATFORM_HEADER = 'x-vercel-forwarded-for';
+const DEPLOYED_HEADERS = [PLATFORM_HEADER] as const;
+const LOCAL_HEADERS = [PLATFORM_HEADER, 'x-real-ip', 'x-forwarded-for'] as const;
 const IP_KIND = { invalid: 0, v4: 4 } as const;
 
 function ipv4ToGroups(ipv4: string): string[] {
@@ -46,8 +48,14 @@ function firstEntry(value: string | null): string {
   return value?.split(',')[0]?.trim() ?? '';
 }
 
+function clientIpHeaders(): readonly string[] {
+  // biome-ignore lint/style/noProcessEnv: VERCEL is set by the platform and NODE_ENV by Next; neither is configuration the env schema owns
+  const deployed = process.env.VERCEL === '1' || process.env.NODE_ENV === 'production';
+  return deployed ? DEPLOYED_HEADERS : LOCAL_HEADERS;
+}
+
 export function getClientIp(req: { headers: Headers }): string {
-  for (const header of CLIENT_IP_HEADERS) {
+  for (const header of clientIpHeaders()) {
     const candidate = firstEntry(req.headers.get(header));
     if (isIP(candidate) !== IP_KIND.invalid) return rateLimitBucket(candidate);
   }

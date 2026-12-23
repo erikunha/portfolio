@@ -2,7 +2,9 @@
 paths:
   - "components/**"
   - "design-system/**"
-  - "app/css/**"
+  - "app/**/*.css"
+  - "features/**/*.css"
+  - "features/**/*.tsx"
   - "**/*.client.tsx"
 ---
 
@@ -24,10 +26,10 @@ Path-scoped: loads only when working on these files. The gates are `check-client
 ## CSS
 
 - Tokens are `@theme` custom properties in `app/css/theme.css`; no raw hex in components.
-- Complex patterns are named classes in `@layer components`, in the `app/css/components-*.css`
-  partials. No CSS modules.
+- Complex patterns are named classes in `@layer components`, in the stylesheet beside their owner,
+  or in an `app/css/components-*.css` partial when several owners share them. No CSS modules.
 - Tailwind v4 ignores a utility whose token does not exist and says nothing, so check that the
   class resolves in the rendered page.
 - A new interactive element needs a keyboard path, a visible focus state and a 44px target.
-- Client files: `'use client'` modules under `app/`, `components/` and `lib/` are named `*.client.ts(x)` or live
-  in a `client/` directory. `pnpm check:client-naming` does not scan `design-system/`.
+- Client files: `'use client'` modules are named `*.client.ts(x)` or live in a `client/` directory, except Next's `error.tsx` and `global-error.tsx`.
+  `pnpm check:client-naming` holds this.

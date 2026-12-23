@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import {
   DEFAULT_CONTROL_STYLES,
   DEFAULT_DECORATIVE_STYLES,
-} from '../../tests/e2e/_helpers/forced-colors-default-styles';
+} from '@/tests/e2e/_helpers/forced-colors-default-styles';
 
 const CONTROL_STYLES_SNAPSHOT: Record<string, Record<string, string>> = {
   '/ .menu-trigger': {

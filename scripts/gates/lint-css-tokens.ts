@@ -2,6 +2,7 @@
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import postcss from 'postcss';
+import { listStylesheets, STYLESHEET_ENTRIES } from '../lib/css-files';
 import { isMain } from '../lib/is-main';
 import { listFiles } from '../lib/walk';
 
@@ -15,11 +16,14 @@ const Z_TOKEN_DECLARATION = /--z-[\w-]+\s*:\s*[^;}\n]+/g;
 const Z_TOKEN_REFERENCE = /^var\(--z-[\w-]+\)$/;
 const Z_UTILITY = /(?<![\w-])-?z-(?:\[(?!var\(--z-)[^\]]*\]|\d+|auto)(?![\w-])/g;
 const Z_INLINE_STYLE = /\bzIndex:[ \t]*(?![ \t])(?!['"`]var\(--z-[\w-]+\)['"`])[^,}\n]+/g;
+const LEGACY_VAR_UTILITY =
+  /(?<![\w-])-?(?:[a-z][a-z\d]*-)+\[(?:[a-z-]+:)?var\(--(?:[^()[\]\s'"`]|\((?:[^()\s'"`]|\([^()\s'"`]*\))*\))*\)\](?!:)/g;
 const FOCUS_SELECTOR = /:focus(?:-visible|-within)?\b/;
 const FOCUS_VISIBLE_SELECTOR = /:focus-visible\b/;
 const FOCUS_RING_VALUE = 'var(--focus-ring)';
 const FOCUS_OFFSET_VALUES = new Set(['var(--focus-ring-offset)', 'var(--focus-ring-offset-inset)']);
 const NO_OUTLINE = 'none';
+const GATE_ERROR_EXIT_CODE = 2;
 const FORCED_COLORS_SHEET = 'forced-colors.css';
 const THEME_SHEET = 'theme.css';
 const CSS_DIRECTORY = 'app/css';
@@ -30,7 +34,7 @@ const SOURCE_FILE = /\.tsx?$/;
 const TSX_SKIPPED = /\.(?:test|e2e)\.tsx?$/;
 const TOKEN_FILE = /-tokens\.ts$/;
 const TEST_FILE = /\.test\.tsx?$/;
-const TOKEN_ROOTS = ['app', 'components', 'content', 'design-system', 'lib'];
+const TOKEN_ROOTS = ['app', 'components', 'content', 'design-system', 'evals', 'features', 'lib'];
 const SKIPPED_DIRS = new Set(['node_modules', '.next']);
 const ALLOWLIST_PATH = 'scripts/gates/lint-css-tokens.allowlist.json';
 const CONSUMER_FILE = /\.(?:css|tsx?|mdx)$/;
@@ -235,7 +239,7 @@ function stripComments(source: string): string {
     .replace(/^\s*\/\/.*$/gm, (m) => ' '.repeat(m.length));
 }
 
-function scan(source: string, pattern: RegExp): ColorHit[] {
+function scanPattern(source: string, pattern: RegExp): ColorHit[] {
   const out: ColorHit[] = [];
   stripComments(source)
     .split('\n')
@@ -248,15 +252,19 @@ function scan(source: string, pattern: RegExp): ColorHit[] {
 }
 
 export function findAlphaUtilities(source: string): ColorHit[] {
-  return scan(source, ALPHA_UTILITY);
+  return scanPattern(source, ALPHA_UTILITY);
 }
 
 export function findArbitraryPxSizes(source: string): ColorHit[] {
-  return scan(source, ARBITRARY_PX_SIZE);
+  return scanPattern(source, ARBITRARY_PX_SIZE);
+}
+
+export function findLegacyVarUtilities(source: string): ColorHit[] {
+  return scanPattern(source, LEGACY_VAR_UTILITY);
 }
 
 export function findInlineColorMix(source: string): ColorHit[] {
-  return scan(source, COLOR_MIX_CALL);
+  return scanPattern(source, COLOR_MIX_CALL);
 }
 
 export function findNonPropertyColorMix(css: string): ColorHit[] {
@@ -299,46 +307,48 @@ export function findRawCssPx(css: string): ColorHit[] {
 }
 
 export function findRawHex(css: string): HexHit[] {
-  return scan(css, HEX).map(({ line, literal }) => ({ line, hex: literal }));
+  return scanPattern(css, HEX).map(({ line, literal }) => ({ line, hex: literal }));
 }
 
 export function findRawColorFunctions(css: string): ColorHit[] {
-  return scan(css, COLOR_FUNCTION);
+  return scanPattern(css, COLOR_FUNCTION);
 }
 
 export function findRawColors(source: string): ColorHit[] {
-  return [...scan(source, HEX), ...scan(source, COLOR_FUNCTION)].sort((a, b) => a.line - b.line);
-}
-
-export function findRawTsxColors(source: string): ColorHit[] {
-  return [...findRawColors(source), ...scan(source, TAILWIND_BLACK_WHITE)].sort(
+  return [...scanPattern(source, HEX), ...scanPattern(source, COLOR_FUNCTION)].sort(
     (a, b) => a.line - b.line,
   );
 }
 
+export function findRawTsxColors(source: string): ColorHit[] {
+  return [...findRawColors(source), ...scanPattern(source, TAILWIND_BLACK_WHITE)].sort(
+    (a, b) => a.line - b.line,
+  );
+}
+
+function cssZIndexLiterals(line: string): string[] {
+  const literals: string[] = [];
+  for (const match of line.matchAll(Z_INDEX_DECLARATION)) {
+    const value = (match[1] ?? '').trim();
+    if (!Z_TOKEN_REFERENCE.test(value) && value !== 'auto') literals.push(match[0].trim());
+  }
+  for (const match of line.matchAll(Z_TOKEN_DECLARATION)) literals.push(match[0].trim());
+  return literals;
+}
+
+function tsxZIndexLiterals(line: string): string[] {
+  const literals: string[] = [];
+  for (const match of line.matchAll(Z_UTILITY)) literals.push(match[0]);
+  for (const match of line.matchAll(Z_INLINE_STYLE)) literals.push(match[0].trim());
+  return literals;
+}
+
 export function findRawZIndex(source: string, language: 'css' | 'tsx'): ColorHit[] {
-  const code = stripComments(source);
-  const hits: ColorHit[] = [];
-  const lines = code.split('\n');
-  lines.forEach((line, i) => {
-    if (language === 'css') {
-      for (const match of line.matchAll(Z_INDEX_DECLARATION)) {
-        const value = (match[1] ?? '').trim();
-        if (!Z_TOKEN_REFERENCE.test(value) && value !== 'auto') {
-          hits.push({ line: i + 1, literal: match[0].trim() });
-        }
-      }
-      for (const match of line.matchAll(Z_TOKEN_DECLARATION)) {
-        hits.push({ line: i + 1, literal: match[0].trim() });
-      }
-    } else {
-      for (const match of line.matchAll(Z_UTILITY)) hits.push({ line: i + 1, literal: match[0] });
-      for (const match of line.matchAll(Z_INLINE_STYLE)) {
-        hits.push({ line: i + 1, literal: match[0].trim() });
-      }
-    }
-  });
-  return hits.sort((a, b) => a.line - b.line);
+  const literalsOf = language === 'css' ? cssZIndexLiterals : tsxZIndexLiterals;
+  return stripComments(source)
+    .split('\n')
+    .flatMap((line, i) => literalsOf(line).map((literal) => ({ line: i + 1, literal })))
+    .sort((a, b) => a.line - b.line);
 }
 
 export function findRawFocusRing(css: string): ColorHit[] {
@@ -429,6 +439,7 @@ export interface RepoScan {
   primitives: RawColorHit[];
   ordinals: RawColorHit[];
   tints: RawColorHit[];
+  legacyVars: RawColorHit[];
   collisions: CollisionHit[];
 }
 
@@ -524,21 +535,29 @@ function memoizeByTheme<T>(compute: (themeCss: string) => T): (themeCss: string)
 const tokenUtilities = memoizeByTheme(computeTokenUtilities);
 const rolePrimitivesOf = memoizeByTheme(computeRolePrimitives);
 
+function addTokenUtilities(
+  byPrefixAndValue: Map<string, string>,
+  property: string,
+  value: string,
+): void {
+  const body = property.slice(CUSTOM_PROPERTY.length);
+  const dash = body.indexOf('-');
+  if (dash < 0 || body.includes(SUBPROPERTY_SEPARATOR)) return;
+  const namespace = body.slice(0, dash);
+  if (!TOKEN_EQUAL_NAMESPACES.includes(namespace)) return;
+  const name = body.slice(dash + 1);
+  for (const prefix of NAMESPACE_UTILITIES[namespace] ?? []) {
+    const key = `${prefix}\u0000${normalizeValue(value)}`;
+    if (!byPrefixAndValue.has(key)) byPrefixAndValue.set(key, `${prefix}-${name}`);
+  }
+}
+
 function computeTokenUtilities(themeCss: string): Map<string, string> {
   const byPrefixAndValue = new Map<string, string>();
   postcss.parse(themeCss).walkAtRules(THEME_AT_RULE, (rule) => {
     rule.each((node) => {
       if (node.type !== 'decl' || !node.prop.startsWith(CUSTOM_PROPERTY)) return;
-      const body = node.prop.slice(CUSTOM_PROPERTY.length);
-      const dash = body.indexOf('-');
-      if (dash < 0 || body.includes(SUBPROPERTY_SEPARATOR)) return;
-      const namespace = body.slice(0, dash);
-      if (!TOKEN_EQUAL_NAMESPACES.includes(namespace)) return;
-      const name = body.slice(dash + 1);
-      for (const prefix of NAMESPACE_UTILITIES[namespace] ?? []) {
-        const key = `${prefix}\u0000${normalizeValue(node.value)}`;
-        if (!byPrefixAndValue.has(key)) byPrefixAndValue.set(key, `${prefix}-${name}`);
-      }
+      addTokenUtilities(byPrefixAndValue, node.prop, node.value);
     });
   });
   return byPrefixAndValue;
@@ -696,24 +715,87 @@ export function findComponentCss(root: string): string[] {
     : [];
 }
 
-export function scanRepo(root: string, cssFiles: string[]): RepoScan {
+export function findImportedCss(root: string): string[] {
+  const entries = STYLESHEET_ENTRIES.filter((entry) => existsSync(join(root, entry)));
+  if (entries.length === 0) return [];
+  const theme = `${CSS_DIRECTORY}/${THEME_SHEET}`;
+  return listStylesheets(root, entries).filter((file) => file !== theme);
+}
+
+type ReadFile = (file: string) => string;
+
+interface ScanTargets {
+  cssTargets: string[];
+  colorTargets: string[];
+  tsxFiles: string[];
+  sourceFiles: string[];
+  consumerFiles: string[];
+  themePath: string;
+  themeCss: string;
+}
+
+function cachedReader(root: string): ReadFile {
   const cache = new Map<string, string>();
-  const read = (file: string): string => {
+  return (file) => {
     const cached = cache.get(file);
     if (cached !== undefined) return cached;
     const text = readFileSync(join(root, file), 'utf8');
     cache.set(file, text);
     return text;
   };
+}
+
+function findScanTargets(root: string, cssFiles: string[], read: ReadFile): ScanTargets {
   const tsxFiles = findTsxFiles(root);
   const sourceFiles = findSourceFiles(root);
   const consumerFiles = findConsumerFiles(root);
-  const tag = (file: string, hits: ColorHit[]): RawColorHit[] =>
-    hits.map((hit) => ({ ...hit, file }));
-  const cssTargets = [...cssFiles.map((f) => `app/css/${f}`), ...findComponentCss(root)];
+  const cssTargets = [
+    ...new Set([
+      ...cssFiles.map((f) => `app/css/${f}`),
+      ...findComponentCss(root),
+      ...findImportedCss(root),
+    ]),
+  ];
   const colorTargets = [...cssTargets, ...findTokenFiles(root)];
   const themePath = `app/css/${THEME_SHEET}`;
   const themeCss = existsSync(join(root, themePath)) ? read(themePath) : '';
+  return { cssTargets, colorTargets, tsxFiles, sourceFiles, consumerFiles, themePath, themeCss };
+}
+
+function tag(file: string, hits: ColorHit[]): RawColorHit[] {
+  return hits.map((hit) => ({ ...hit, file }));
+}
+
+function tokenEqualHits({ tsxFiles, themeCss }: ScanTargets, read: ReadFile): RawColorHit[] {
+  return tsxFiles.flatMap((file) =>
+    findTokenEqualArbitraryValues(themeCss, read(file)).map((hit) => ({
+      file,
+      line: hit.line,
+      literal: `${hit.literal} (use ${hit.utility})`,
+    })),
+  );
+}
+
+function tintHits(
+  { cssTargets, sourceFiles, themePath, themeCss }: ScanTargets,
+  read: ReadFile,
+): RawColorHit[] {
+  return [
+    ...[...cssTargets, ...(themeCss ? [themePath] : [])].flatMap((file) =>
+      tag(file, findNonPropertyColorMix(read(file))),
+    ),
+    ...sourceFiles.flatMap((file) => [
+      ...tag(file, findAlphaUtilities(read(file))),
+      ...tag(file, findInlineColorMix(read(file))),
+    ]),
+  ];
+}
+
+export function scanRepo(root: string, cssFiles: string[]): RepoScan {
+  const read = cachedReader(root);
+  const targets = findScanTargets(root, cssFiles, read);
+  const { cssTargets, colorTargets, tsxFiles, sourceFiles, consumerFiles } = targets;
+  const { themePath, themeCss } = targets;
   const sheets = cssTargets.map((file) => ({ file, css: read(file) }));
   return {
     collisions: findUtilityClassCollisions(
@@ -732,34 +814,23 @@ export function scanRepo(root: string, cssFiles: string[]): RepoScan {
     focus: cssTargets
       .filter((file) => !file.endsWith(FORCED_COLORS_SHEET))
       .flatMap((file) => tag(file, findRawFocusRing(read(file)))),
-    tokenEqual: tsxFiles.flatMap((file) =>
-      findTokenEqualArbitraryValues(themeCss, read(file)).map((hit) => ({
-        file,
-        line: hit.line,
-        literal: `${hit.literal} (use ${hit.utility})`,
-      })),
-    ),
+    tokenEqual: tokenEqualHits(targets, read),
     pxSizes: sourceFiles.flatMap((file) => tag(file, findArbitraryPxSizes(read(file)))),
     primitives: consumerFiles
       .filter((file) => file !== themePath)
       .flatMap((file) => tag(file, findPrimitiveColorUses(themeCss, read(file)))),
     ordinals: consumerFiles.flatMap((file) => tag(file, findOrdinalPaletteNames(read(file)))),
-    tints: [
-      ...[...cssTargets, ...(themeCss ? [themePath] : [])].flatMap((file) =>
-        tag(file, findNonPropertyColorMix(read(file))),
-      ),
-      ...sourceFiles.flatMap((file) => [
-        ...tag(file, findAlphaUtilities(read(file))),
-        ...tag(file, findInlineColorMix(read(file))),
-      ]),
-    ],
+    tints: tintHits(targets, read),
+    legacyVars: sourceFiles.flatMap((file) => tag(file, findLegacyVarUtilities(read(file)))),
   };
 }
 
 export function readThemeSheets(root: string): string {
-  const cssDir = join(root, CSS_DIRECTORY);
-  const sheets = [THEME_SHEET, ...listScannedCss(root).sort()];
-  return sheets.map((sheet) => readFileSync(join(cssDir, sheet), 'utf8')).join('\n');
+  const appSheets = [THEME_SHEET, ...listScannedCss(root).sort()].map(
+    (sheet) => `${CSS_DIRECTORY}/${sheet}`,
+  );
+  const sheets = [...new Set([...appSheets, ...findImportedCss(root)])];
+  return sheets.map((sheet) => readFileSync(join(root, sheet), 'utf8')).join('\n');
 }
 
 export function listScannedCss(root: string): string[] {
@@ -777,18 +848,128 @@ function report(label: string, hint: string, hits: RawColorHit[]): boolean {
   return true;
 }
 
-function main(): void {
-  const root = process.cwd();
-  const dirExists = existsSync(join(root, 'app/css'));
-  const files = listScannedCss(root);
+interface RuleFindings {
+  scan: RepoScan;
+  violations: RawColorHit[];
+  pxViolations: RawColorHit[];
+}
 
-  const scannable = assertScannable(dirExists, files);
+interface RuleReport {
+  label: string;
+  hint: string;
+  hits: (findings: RuleFindings) => RawColorHit[];
+}
+
+const RULE_REPORTS: readonly RuleReport[] = [
+  {
+    label: `raw color literal(s) outside theme.css and ${ALLOWLIST_PATH}`,
+    hint: 'Brand colors live in app/css/theme.css; reference them via var(--color-...).',
+    hits: ({ violations }) => violations,
+  },
+  {
+    label: 'z-index value(s) outside the --z-* scale',
+    hint: 'The stacking scale lives in app/css/theme.css (--z-*); reference it via var(--z-...) or z-(--z-...).',
+    hits: ({ scan }) => scan.zIndex,
+  },
+  {
+    label: 'focus ring declaration(s) that bypass the shared ring',
+    hint: 'A focus rule uses outline: var(--focus-ring) with outline-offset: var(--focus-ring-offset) (or -inset), on :focus-visible only.',
+    hits: ({ scan }) => scan.focus,
+  },
+  {
+    label: 'arbitrary value(s) that equal an @theme token',
+    hint: 'Use the token utility named on each line instead of the arbitrary value.',
+    hits: ({ scan }) => scan.tokenEqual,
+  },
+  {
+    label: 'arbitrary px size(s) in a class string',
+    hint: 'Name the size in the spacing micro-scale in app/css/theme.css (--spacing-*) and use its utility; do not write [Npx].',
+    hits: ({ pxViolations }) => pxViolations,
+  },
+  {
+    label: 'raw px length(s) in a stylesheet',
+    hint: 'Use a token or a rem step: var(--border-width) for a border or outline width, the --spacing-* micro-scale for a small size, rem for drawn geometry. Only 0px and a 1px hairline offset stay px.',
+    hits: ({ scan }) => scan.cssPx,
+  },
+  {
+    label: 'primitive color use(s) outside theme.css',
+    hint: 'Name the role the site means (the one shown on each line) and read it as var(--color-role) or X-(color:--color-role).',
+    hits: ({ scan }) => scan.primitives,
+  },
+  {
+    label: 'ordinal palette name(s) that the hue names replaced',
+    hint: 'The palette is five hue ramps: signal, carbon, sage, gold and coral. Use the name shown on each line.',
+    hits: ({ scan }) => scan.ordinals,
+  },
+  {
+    label: 'tint(s) not held in a named custom property',
+    hint: 'A tint is one color-mix(..., transparent) in a custom property (a role tint in theme.css, or a property in the rule or @theme). Read it as bg-(color:--name) or var(--name); no /NN alpha utility, no color-mix in a class string or a non-custom property.',
+    hits: ({ scan }) => scan.tints,
+  },
+  {
+    label: 'legacy var() bracket utility(ies)',
+    hint: 'Tailwind v4 reads a lone variable in parentheses: px-(--name), bg-(color:--name), text-(length:--name,fallback).',
+    hits: ({ scan }) => scan.legacyVars,
+  },
+  {
+    label: 'component class(es) that equal a Tailwind utility generated from an @theme token',
+    hint: 'Tailwind emits a utility for every token, and it overrides the component class. Rename the class, or the token, so no <utility>-<token name> is a class in app/css.',
+    hits: ({ scan }) => scan.collisions.map((hit) => ({ ...hit, literal: `.${hit.literal}` })),
+  },
+];
+
+function assertGateCanRun(root: string, files: string[]): void {
+  const scannable = assertScannable(existsSync(join(root, 'app/css')), files);
   if (!scannable.ok) {
     console.error(
       `[css-tokens] GATE ERROR: ${scannable.reason}; the token-boundary gate cannot run. Refusing to pass vacuously.`,
     );
-    process.exit(2);
+    process.exit(GATE_ERROR_EXIT_CODE);
   }
+
+  try {
+    listStylesheets(root);
+  } catch (error) {
+    console.error(
+      `[css-tokens] GATE ERROR: ${error instanceof Error ? error.message : String(error)}; the import graph from the stylesheet entries cannot be followed. Refusing to pass vacuously.`,
+    );
+    process.exit(GATE_ERROR_EXIT_CODE);
+  }
+}
+
+function reportRules(findings: RuleFindings): boolean {
+  let failed = false;
+  for (const { label, hint, hits } of RULE_REPORTS) {
+    failed = report(label, hint, hits(findings)) || failed;
+  }
+  return failed;
+}
+
+function reportUnusedTokens(root: string): boolean {
+  const unused = findUnusedThemeTokens(
+    readThemeSheets(root),
+    findConsumerFiles(root).map((file) => readFileSync(join(root, file), 'utf8')),
+  );
+  if (unused.length === 0) return false;
+  console.error(`[css-tokens] ${unused.length} @theme token(s) with no consumer:`);
+  for (const token of unused) console.error(`  ✗ ${token}`);
+  console.error('Delete the token, or reference it from CSS, TSX, TS or MDX.');
+  return true;
+}
+
+function reportStaleEntries(stale: ReturnType<typeof applyAllowlist>['stale']): boolean {
+  if (stale.length === 0) return false;
+  console.error(`[css-tokens] ${stale.length} stale allowlist entr(ies) in ${ALLOWLIST_PATH}:`);
+  for (const e of stale)
+    console.error(`  ✗ ${e.file}: ${e.literal} (x${e.count}) no longer matches`);
+  console.error('Delete the entry; the exception it recorded is gone.');
+  return true;
+}
+
+function main(): void {
+  const root = process.cwd();
+  const files = listScannedCss(root);
+  assertGateCanRun(root, files);
 
   const scan = scanRepo(root, files);
   const { violations: allowed, stale } = applyAllowlist(
@@ -799,85 +980,12 @@ function main(): void {
   const violations = allowed.filter((hit) => !pxSizes.has(hit));
   const pxViolations = allowed.filter((hit) => pxSizes.has(hit));
 
-  let failed = report(
-    `raw color literal(s) outside theme.css and ${ALLOWLIST_PATH}`,
-    'Brand colors live in app/css/theme.css; reference them via var(--color-...).',
-    violations,
-  );
-  failed =
-    report(
-      'z-index value(s) outside the --z-* scale',
-      'The stacking scale lives in app/css/theme.css (--z-*); reference it via var(--z-...) or z-(--z-...).',
-      scan.zIndex,
-    ) || failed;
-  failed =
-    report(
-      'focus ring declaration(s) that bypass the shared ring',
-      'A focus rule uses outline: var(--focus-ring) with outline-offset: var(--focus-ring-offset) (or -inset), on :focus-visible only.',
-      scan.focus,
-    ) || failed;
-  failed =
-    report(
-      'arbitrary value(s) that equal an @theme token',
-      'Use the token utility named on each line instead of the arbitrary value.',
-      scan.tokenEqual,
-    ) || failed;
-  failed =
-    report(
-      'arbitrary px size(s) in a class string',
-      'Name the size in the spacing micro-scale in app/css/theme.css (--spacing-*) and use its utility; do not write [Npx].',
-      pxViolations,
-    ) || failed;
-  failed =
-    report(
-      'raw px length(s) in a stylesheet',
-      'Use a token or a rem step: var(--border-width) for a border or outline width, the --spacing-* micro-scale for a small size, rem for drawn geometry. Only 0px and a 1px hairline offset stay px.',
-      scan.cssPx,
-    ) || failed;
-  failed =
-    report(
-      'primitive color use(s) outside theme.css',
-      'Name the role the site means (the one shown on each line) and read it as var(--color-role) or X-(color:--color-role).',
-      scan.primitives,
-    ) || failed;
-  failed =
-    report(
-      'ordinal palette name(s) that the hue names replaced',
-      'The palette is five hue ramps: signal, carbon, sage, gold and coral. Use the name shown on each line.',
-      scan.ordinals,
-    ) || failed;
-  failed =
-    report(
-      'tint(s) not held in a named custom property',
-      'A tint is one color-mix(..., transparent) in a custom property (a role tint in theme.css, or a property in the rule or @theme). Read it as bg-(color:--name) or var(--name); no /NN alpha utility, no color-mix in a class string or a non-custom property.',
-      scan.tints,
-    ) || failed;
-  failed =
-    report(
-      'component class(es) that equal a Tailwind utility generated from an @theme token',
-      'Tailwind emits a utility for every token, and it overrides the component class. Rename the class, or the token, so no <utility>-<token name> is a class in app/css.',
-      scan.collisions.map((hit) => ({ ...hit, literal: `.${hit.literal}` })),
-    ) || failed;
-  const unused = findUnusedThemeTokens(
-    readThemeSheets(root),
-    findConsumerFiles(root).map((file) => readFileSync(join(root, file), 'utf8')),
-  );
-  if (unused.length > 0) {
-    failed = true;
-    console.error(`[css-tokens] ${unused.length} @theme token(s) with no consumer:`);
-    for (const token of unused) console.error(`  ✗ ${token}`);
-    console.error('Delete the token, or reference it from CSS, TSX, TS or MDX.');
-  }
-  if (stale.length > 0) {
-    failed = true;
-    console.error(`[css-tokens] ${stale.length} stale allowlist entr(ies) in ${ALLOWLIST_PATH}:`);
-    for (const e of stale)
-      console.error(`  ✗ ${e.file}: ${e.literal} (x${e.count}) no longer matches`);
-    console.error('Delete the entry; the exception it recorded is gone.');
-  }
-  if (failed) process.exit(1);
+  const rulesFailed = reportRules({ scan, violations, pxViolations });
+  const tokensUnused = reportUnusedTokens(root);
+  const entriesStale = reportStaleEntries(stale);
+  if (rulesFailed || tokensUnused || entriesStale) process.exit(1);
   console.log(
-    '[css-tokens] no raw color literals, z-index values or focus rings outside their tokens, no primitive colors where a role exists, no ordinal palette names, every tint held in a named custom property, no arbitrary values that equal a token, no arbitrary px sizes in class strings, no raw px lengths in a stylesheet, no component class that equals a token utility, and no unused @theme tokens.',
+    '[css-tokens] no raw color literals, z-index values or focus rings outside their tokens, no primitive colors where a role exists, no ordinal palette names, every tint held in a named custom property, no arbitrary values that equal a token, no arbitrary px sizes in class strings, no raw px lengths in a stylesheet, no legacy var() bracket utilities, no component class that equals a token utility, and no unused @theme tokens.',
   );
 }
 

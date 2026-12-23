@@ -39,17 +39,6 @@
     background: var(--color-accent);
   }
 
-  .component-nav-link {
-    color: var(--color-signal-400);
-    border: var(--border-width) solid var(--color-border);
-  }
-
-  .component-nav-link:hover,
-  .component-nav-link:focus-visible {
-    color: var(--color-accent);
-    border-color: var(--color-accent);
-  }
-
   .mx-static-meter {
     display: flex;
     gap: 1px;

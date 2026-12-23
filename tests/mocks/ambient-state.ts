@@ -1,6 +1,7 @@
 import { vi } from 'vitest';
 
 export interface AmbientState {
+  envObject: NodeJS.ProcessEnv;
   env: Record<string, string | undefined>;
   globals: Map<string, unknown>;
   fakeTimers: boolean;
@@ -22,6 +23,7 @@ function dataProperties(target: object): Map<string, unknown> {
 
 export function captureAmbientState(): AmbientState {
   return {
+    envObject: process.env,
     env: { ...process.env },
     globals: dataProperties(globalThis),
     fakeTimers: vi.isFakeTimers(),
@@ -33,6 +35,7 @@ export function diffAmbientState(
   after: AmbientState = captureAmbientState(),
 ): string[] {
   const leaks: string[] = [];
+  if (before.envObject !== after.envObject) leaks.push('process.env replaced');
   for (const name of new Set([...Object.keys(before.env), ...Object.keys(after.env)])) {
     if (before.env[name] !== after.env[name]) leaks.push(`process.env.${name}`);
   }
@@ -45,6 +48,7 @@ export function diffAmbientState(
 }
 
 export function restoreAmbientState(before: AmbientState): void {
+  if (process.env !== before.envObject) process.env = before.envObject;
   for (const name of Object.keys(process.env)) {
     if (!(name in before.env)) delete process.env[name];
   }

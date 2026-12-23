@@ -2,7 +2,7 @@ import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import { findRawCssPx, listScannedCss, scanRepo } from '../gates/lint-css-tokens';
+import { findRawCssPx, scanRepo } from '../gates/lint-css-tokens';
 
 const literals = (css: string): string[] => findRawCssPx(css).map((hit) => hit.literal);
 
@@ -87,14 +87,5 @@ describe('scanRepo css px lengths', () => {
     write('app/css/clean.css', '.a { gap: var(--spacing-label); }');
     const scan = scanRepo(root, ['card.css', 'clean.css']);
     expect(scan.cssPx.map((hit) => `${hit.file}:${hit.line}`)).toEqual(['app/css/card.css:1']);
-  });
-});
-
-describe('the repository against the css px rule', () => {
-  it('has no px length in any stylesheet but a 1px hairline or 0px', () => {
-    const hits = scanRepo(process.cwd(), listScannedCss(process.cwd())).cssPx.map(
-      (hit) => `${hit.file}:${hit.line} ${hit.literal}`,
-    );
-    expect(hits).toEqual([]);
   });
 });

@@ -130,12 +130,12 @@ function checkPlaywright({ playwrightBrowsers }: Probes): CheckResult {
   };
 }
 
-function checkHooks({ hooksPath, hooksDirReady }: Probes): CheckResult {
+function checkHooks({ hooksPath, hooksDirReady: hooksReady }: Probes): CheckResult {
   const fix = 'run pnpm exec husky (or pnpm install) in this checkout';
   if (hooksPath?.startsWith(HOOKS_DIRECTORY) !== true) {
     return { name: 'hooks', status: 'fail', detail: 'git hooks are not installed', fix };
   }
-  if (hooksDirReady === false) {
+  if (hooksReady === false) {
     return {
       name: 'hooks',
       status: 'fail',

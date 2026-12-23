@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { isInjectionAttempt } from '@/lib/ask/injection';
+import { ANSWER_WORD_CEILING, ASK_EVAL_CORPUS, DEEP_DIVE_WORD_CEILING } from '@/evals/ask/corpus';
+import { isInjectionAttempt } from '@/features/ask/server/injection';
+import { SYSTEM_TEXT } from '@/features/ask/server/system-prompt';
 import {
   ASK_ANSWER_WORDS,
   ASK_DEEP_DIVE_WORDS,
@@ -7,9 +9,7 @@ import {
   ASK_FIRST_ANSWER_MIN_WORDS,
   ASK_MAX_LINKS,
   ASK_MAX_QUESTION_CHARS,
-} from '@/lib/ask/limits';
-import { SYSTEM_TEXT } from '@/lib/ask/system-prompt';
-import { ANSWER_WORD_CEILING, ASK_EVAL_CORPUS, DEEP_DIVE_WORD_CEILING } from './ask-eval-corpus';
+} from '@/features/ask/wire/limits';
 import { askFacts } from './ask-facts';
 import { projects } from './projects';
 import { READING_PATHS } from './reading-paths';

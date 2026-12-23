@@ -1,5 +1,5 @@
 import { expect, type Locator, type Page } from '@playwright/test';
-import { MOBILE_BREAKPOINT_PX } from '@/lib/breakpoint';
+import { MOBILE_BREAKPOINT_PX } from '@/lib/dom/breakpoint';
 
 const BOX_POLL_MS = 50;
 const BOX_TIMEOUT_MS = 5_000;
@@ -101,9 +101,99 @@ export const VIEWPORTS = {
   A4_PRINT: { width: WIDTH.A4_PRINT, height: 1123 },
 } as const;
 
-export function horizontalOverflow(page: Page): Promise<number> {
+const OFFENDER_LIMIT = 5;
+
+export function horizontalOverflow(page: Page, tolerancePx = 0): Promise<string[]> {
   return page.evaluate(
-    () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
+    ([tolerance, limit]) => {
+      const html = document.documentElement;
+      const roots: Element[] = [html, document.body];
+      const describe = (element: Element) =>
+        [
+          element.localName,
+          element.id ? `#${element.id}` : '',
+          ...[...element.classList].map((name) => `.${name}`),
+        ].join('');
+      const contains = (style: CSSStyleDeclaration) =>
+        [
+          style.transform,
+          style.translate,
+          style.rotate,
+          style.scale,
+          style.filter,
+          style.perspective,
+          style.backdropFilter,
+        ].some((value) => value !== undefined && value !== '' && value !== 'none') ||
+        /transform|translate|rotate|scale|filter|perspective/.test(style.willChange) ||
+        /paint|layout|strict|content/.test(style.contain) ||
+        style.contentVisibility === 'auto';
+      const clips = (style: CSSStyleDeclaration) =>
+        style.overflowX !== 'visible' ||
+        /paint|strict|content/.test(style.contain) ||
+        style.contentVisibility === 'auto';
+      const shownRight = (element: Element, right: number) => {
+        let position = getComputedStyle(element).position;
+        let shown = right;
+        let parent = element.parentElement;
+        while (parent && !roots.includes(parent)) {
+          const style = getComputedStyle(parent);
+          const skipped =
+            !contains(style) &&
+            (position === 'fixed' || (position === 'absolute' && style.position === 'static'));
+          if (!skipped) {
+            if (clips(style)) shown = Math.min(shown, parent.getBoundingClientRect().right);
+            position = style.position;
+          }
+          parent = parent.parentElement;
+        }
+        return position === 'fixed' ? 0 : shown;
+      };
+      const reach = (element: Element) => {
+        if (element.getClientRects().length === 0) return 0;
+        const box = element.getBoundingClientRect();
+        const textRights = [...element.childNodes]
+          .filter((node) => node.nodeType === Node.TEXT_NODE)
+          .flatMap((node) => {
+            const range = document.createRange();
+            range.selectNodeContents(node);
+            return [...range.getClientRects()].map((rect) => rect.right);
+          });
+        const own = clips(getComputedStyle(element))
+          ? box.right
+          : Math.max(box.right, ...textRights);
+        return shownRight(element, own);
+      };
+      const rootStyles = [html, document.body].map((root) => ({
+        root,
+        bare: !root.hasAttribute('style'),
+        value: root.style.getPropertyValue('overflow-x'),
+        priority: root.style.getPropertyPriority('overflow-x'),
+      }));
+      try {
+        for (const { root } of rootStyles) {
+          root.style.setProperty('overflow-x', 'visible', 'important');
+        }
+        const width = html.clientWidth;
+        const excess = html.scrollWidth - width;
+        if (excess <= tolerance) return [];
+        const widest = [...document.body.querySelectorAll('*')]
+          .map((element) => ({ element, right: reach(element) }))
+          .filter(({ right }) => right > width + tolerance)
+          .sort((a, b) => b.right - a.right)
+          .slice(0, limit)
+          .map(({ element, right }) => {
+            const parent = element.parentElement ? describe(element.parentElement) : '';
+            return `${parent} > ${describe(element)} right=${Math.round(right)}`;
+          });
+        return [`the page scrolls ${excess}px past its ${width}px width`, ...widest];
+      } finally {
+        for (const { root, bare, value, priority } of rootStyles) {
+          root.style.setProperty('overflow-x', value, priority);
+          if (bare) root.removeAttribute('style');
+        }
+      }
+    },
+    [tolerancePx, OFFENDER_LIMIT] as const,
   );
 }
 
@@ -135,17 +225,34 @@ export async function boxOf(
   return box;
 }
 
+export const FRAME_DEADLINE_MS = 10_000;
 const DEFAULT_SETTLE_FRAMES = 2;
 
-export function settleFrames(page: Page, frames = DEFAULT_SETTLE_FRAMES): Promise<void> {
+export function settleFrames(
+  page: Page,
+  frames = DEFAULT_SETTLE_FRAMES,
+  waitName = 'settleFrames',
+): Promise<void> {
   return page.evaluate(
-    (count) =>
-      new Promise<void>((resolve) => {
+    ([count, name, deadlineMs]) =>
+      new Promise<void>((resolve, reject) => {
+        const deadline = setTimeout(() => {
+          reject(
+            new Error(`${name}: ${count} animation frame(s) did not arrive within ${deadlineMs}ms`),
+          );
+        }, deadlineMs);
         const tick = (remaining: number) =>
-          requestAnimationFrame(() => (remaining <= 1 ? resolve() : tick(remaining - 1)));
+          requestAnimationFrame(() => {
+            if (remaining > 1) {
+              tick(remaining - 1);
+              return;
+            }
+            clearTimeout(deadline);
+            resolve();
+          });
         tick(count);
       }),
-    frames,
+    [frames, waitName, FRAME_DEADLINE_MS] as const,
   );
 }
 
@@ -156,7 +263,7 @@ type Reading = 'top' | 'href';
 
 function waitForStableReading(page: Page, selector: string, reading: Reading): Promise<void> {
   return page.evaluate(
-    ([target, kind, frames, timeout]) =>
+    ([target, kind, frames, timeout, frameDeadlineMs]) =>
       new Promise<void>((resolve, reject) => {
         const deadline = performance.now() + Number(timeout);
         const read = () => {
@@ -170,17 +277,29 @@ function waitForStableReading(page: Page, selector: string, reading: Reading): P
         };
         let last = read();
         let steady = 0;
+        let watchdog: ReturnType<typeof setTimeout>;
+        const nextStep = () => {
+          watchdog = setTimeout(() => {
+            reject(
+              new Error(
+                `stable ${kind} of ${target}: no animation frame arrived within ${frameDeadlineMs}ms`,
+              ),
+            );
+          }, Number(frameDeadlineMs));
+          requestAnimationFrame(step);
+        };
         const step = () => {
+          clearTimeout(watchdog);
           const now = read();
           steady = now === last && now !== null ? steady + 1 : 0;
           last = now;
           if (steady >= Number(frames)) resolve();
           else if (performance.now() > deadline) reject(new Error(`${target} kept changing`));
-          else requestAnimationFrame(step);
+          else nextStep();
         };
-        requestAnimationFrame(step);
+        nextStep();
       }),
-    [selector, reading, STABLE_FRAMES, STABLE_TIMEOUT_MS] as const,
+    [selector, reading, STABLE_FRAMES, STABLE_TIMEOUT_MS, FRAME_DEADLINE_MS] as const,
   );
 }
 

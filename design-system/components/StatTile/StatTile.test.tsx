@@ -16,7 +16,7 @@ describe('StatTile', () => {
   it('uses semantic secondary text without reducing label opacity', () => {
     render(<StatTile value="99%" label="uptime" />);
     const term = screen.getByRole('term');
-    expect(term.classList.contains('text-text-secondary')).toBe(true);
+    expect(term.classList.contains('text-(color:--color-text-secondary)')).toBe(true);
     expect([...term.classList].some((name) => name.startsWith('opacity-'))).toBe(false);
   });
   it('passes consumer attributes to each independent description list', () => {
@@ -32,7 +32,8 @@ describe('StatTile', () => {
         <StatTile value="1s" label="latency" id="latency" aria-label="Response time" />
       </>,
     );
-    const lists = container.querySelectorAll('dl');
+    const lists = [screen.getByLabelText('Availability'), screen.getByLabelText('Response time')];
+    expect([...container.querySelectorAll('dl')]).toEqual(lists);
     expect(lists[0]?.id).toBe('uptime');
     expect(lists[0]?.getAttribute('aria-label')).toBe('Availability');
     expect(lists[0]?.classList.contains('consumer')).toBe(true);
@@ -40,20 +41,20 @@ describe('StatTile', () => {
     expect(lists[1]?.getAttribute('aria-label')).toBe('Response time');
   });
   it('applies compact font size override when variant=compact', () => {
-    const { container } = render(<StatTile value="1" label="x" variant="compact" />);
-    const dd = container.querySelector('dd');
+    render(<StatTile value="1" label="x" variant="compact" />);
+    const dd = screen.getByRole('definition');
     expect(dd?.classList.contains('text-xs')).toBe(true);
     expect(dd?.classList.contains('text-2xl')).toBe(false);
   });
   it('default variant keeps the hero scale (text-base): production Hero consumes it', () => {
-    const { container } = render(<StatTile value="1" label="x" />);
-    const dd = container.querySelector('dd');
+    render(<StatTile value="1" label="x" />);
+    const dd = screen.getByRole('definition');
     expect(dd?.classList.contains('text-base')).toBe(true);
     expect(dd?.classList.contains('text-2xl')).toBe(false);
   });
   it('display variant renders the value at the app stat-strip scale (text-2xl)', () => {
-    const { container } = render(<StatTile value="1" label="x" variant="display" />);
-    const dd = container.querySelector('dd');
+    render(<StatTile value="1" label="x" variant="display" />);
+    const dd = screen.getByRole('definition');
     expect(dd?.classList.contains('text-2xl')).toBe(true);
     expect(dd?.classList.contains('max-md:text-base')).toBe(true);
   });

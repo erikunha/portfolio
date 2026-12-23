@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { ASK_EVAL_CALIBRATION } from './ask-eval-calibration';
+import { ASK_EVAL_CALIBRATION } from '@/evals/ask/calibration-corpus';
 
 const COPY_FILES = ['content/projects.ts', 'content/shell-commands.ts'];
 const COUNT_CLAIM = /(\d+) (?:human-labelled cases|casos rotulados por humano)/g;

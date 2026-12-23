@@ -20,15 +20,15 @@ import { WORK_SCOPE } from './work-scope';
 const codeTokens = [
   {
     text: '// retry an RxJS stream with exponential backoff + jitter,',
-    className: 'text-text-secondary italic',
+    className: 'text-(color:--color-text-secondary) italic',
   },
   { text: '\n', className: '' },
   {
     text: "// used in the cashier's deposit polling loop; signals",
-    className: 'text-text-secondary italic',
+    className: 'text-(color:--color-text-secondary) italic',
   },
   { text: '\n', className: '' },
-  { text: '// abort on permanent 4xx.', className: 'text-text-secondary italic' },
+  { text: '// abort on permanent 4xx.', className: 'text-(color:--color-text-secondary) italic' },
   { text: '\n', className: '' },
   { text: 'type', className: 'text-(color:--color-accent) font-bold' },
   { text: ' ', className: '' },
@@ -120,6 +120,189 @@ const receiptValue = (locale: SiteLocale, metric: string): string => {
   return displayValue;
 };
 
+const STACK_GROUPS: readonly { label: Record<SiteLocale, string>; items: string[] }[] = [
+  {
+    label: { en: 'AI/LLM', pt: 'IA/LLM' },
+    items: [
+      'LLM SYSTEMS',
+      'EVALS',
+      'AGENTS',
+      'RAG',
+      'MCP',
+      'AI SDK',
+      'AI GATEWAY',
+      'OPENTELEMETRY',
+    ],
+  },
+  {
+    label: { en: 'AGENTIC', pt: 'AGÊNTICO' },
+    items: ['TEMPORAL', 'LANGCHAIN', 'LANGGRAPH', 'LANGSMITH', 'LANGFUSE'],
+  },
+  {
+    label: { en: 'LANGUAGES', pt: 'LINGUAGENS' },
+    items: ['TYPESCRIPT', 'JAVASCRIPT', 'PYTHON', 'NODE.JS', 'HTML', 'CSS', 'SCSS', 'BASH'],
+  },
+  {
+    label: { en: 'FRONTEND', pt: 'FRONTEND' },
+    items: [
+      'REACT',
+      'NEXT.JS',
+      'TANSTACK',
+      'REDUX TOOLKIT',
+      'REDUX',
+      'REACT NATIVE',
+      'ELECTRON',
+      'VUE.JS',
+      'ANGULAR',
+      'NGRX',
+      'RXJS',
+      'NX',
+      'ANGULAR ELEMENTS',
+      'PRIMENG',
+    ],
+  },
+  {
+    label: { en: 'UI_KIT', pt: 'KIT_UI' },
+    items: ['TAILWIND', 'RADIX', 'STYLED-COMPONENTS', 'STORYBOOK'],
+  },
+  {
+    label: { en: 'WEB_PLATFORM', pt: 'PLATAFORMA_WEB' },
+    items: [
+      'SSR',
+      'SSG',
+      'ISR',
+      'WEB COMPONENTS',
+      'STENCIL',
+      'MICRO-FRONTENDS',
+      'CORE WEB VITALS',
+      'WCAG',
+      'I18N',
+      'PWA',
+      'WEBPACK',
+      'TECHNICAL SEO',
+    ],
+  },
+  {
+    label: { en: 'BACKEND', pt: 'BACKEND' },
+    items: [
+      'FASTIFY',
+      'EXPRESS',
+      'REST',
+      'JSON:API',
+      'BFF',
+      'WEBHOOKS',
+      'WEBSOCKET',
+      'JWT',
+      'NEXTAUTH',
+      'ZOD',
+      'FCM',
+      'RESEND',
+    ],
+  },
+  {
+    label: { en: 'DATA', pt: 'DADOS' },
+    items: ['POSTGRES', 'MONGO', 'REDIS', 'MS SQL SERVER', 'TYPEORM', 'SEQUELIZE'],
+  },
+  {
+    label: { en: 'QUALITY', pt: 'QUALIDADE' },
+    items: [
+      'JEST',
+      'VITEST',
+      'PLAYWRIGHT',
+      'RTL',
+      'MSW',
+      'WIREMOCK',
+      'AXE',
+      'LIGHTHOUSE CI',
+      'CHROMATIC',
+      'ARGOS',
+      'STRYKER',
+      'ESLINT',
+      'BIOME',
+      'KARMA',
+      'JASMINE',
+      'DETOX',
+      'SPECTRON',
+      'SINON',
+    ],
+  },
+  {
+    label: { en: 'CLOUD', pt: 'NUVEM' },
+    items: ['AWS', 'S3', 'CLOUDFRONT', 'EC2', 'RDS', 'DOCKER', 'NGINX', 'VERCEL'],
+  },
+  {
+    label: { en: 'CI_CD', pt: 'CI_CD' },
+    items: [
+      'GITHUB ACTIONS',
+      'JENKINS',
+      'PNPM',
+      'HUSKY',
+      'COMMITLINT',
+      'GITLEAKS',
+      'SEMGREP',
+      'CODEQL',
+      'SENTRY',
+      'SSH',
+    ],
+  },
+];
+
+const principlesFor = (locale: SiteLocale): AboutContent['whoami']['principles'] => {
+  const pt = locale === SITE_LOCALE.pt;
+  return [
+    pt
+      ? '- Avaliar antes de lançar: juiz LLM calibrado contra rótulos humanos, resistência a jailbreak travada em CI.'
+      : '- Evals before shipping: an LLM judge calibrated against human labels, jailbreak resistance gated in CI.',
+    pt
+      ? `- Performance em primeiro lugar: LCP, INP, CLS e tamanho de bundle em orçamentos de produção. Em uma rota da Raylu, CLS ${receiptValue(locale, 'CLS')} e LCP ${receiptValue(locale, 'LCP')}.`
+      : `- Performance-first: LCP, INP, CLS and bundle size in production budgets. On one Raylu route, CLS ${receiptValue(locale, 'CLS')} and LCP ${receiptValue(locale, 'LCP')}.`,
+    pt
+      ? '- IA no trabalho: o agente rascunha; testes, tipos, lint e build conferem primeiro, depois um revisor que não escreveu a mudança.'
+      : '- AI at work: the agent drafts; tests, types, lint and build check it first, then a reviewer who did not write the change.',
+    pt
+      ? '- Caminho de erro primeiro: cada desenho nomeia a falha que o sistema impede, como idempotência por id de mensagem, rollback testado, detector de vazamento em janela deslizante.'
+      : '- Error path first: each design names the failure the system prevents, such as idempotency on a message id, a tested rollback, a leak detector over a sliding window.',
+  ];
+};
+
+const nowPanelFor = (locale: SiteLocale): AboutContent['now'] => {
+  const pt = locale === SITE_LOCALE.pt;
+  return {
+    title: 'CAT ~/.NOW',
+    rows: [
+      {
+        k: pt ? 'Atualmente' : 'Currently',
+        v: pt
+          ? 'construindo o fluxo de trabalho do investidor na Raylu, de Fastify e PostgreSQL até Next.js · originação de negócios com IA'
+          : 'building the investor workflow at Raylu, from Fastify and PostgreSQL to Next.js · AI deal origination',
+        company: { name: 'Raylu', url: 'https://raylu.ai' },
+      },
+      {
+        k: pt ? 'Lendo' : 'Reading',
+        v: 'AI Engineering · Chip Huyen; LangGraph, LangSmith, Langfuse',
+      },
+      {
+        k: pt ? 'Construindo' : 'Building',
+        v: pt
+          ? 'este portfólio. você está olhando para ele.'
+          : 'this portfolio. you are looking at it.',
+      },
+      { k: pt ? 'Atualizado' : 'Updated', v: '2026-12-08' },
+    ],
+  };
+};
+
+const codeSampleFor = (locale: SiteLocale): AboutContent['code'] => {
+  return {
+    title: '$ cat src/lib/with-retry.ts',
+    repoLabel: 'github',
+    repoGlyph: '↗',
+    repoHref: social.github,
+    repoNewTabNote: companyLinkCopy[locale].disclosure,
+    tokens: codeTokens,
+  };
+};
+
 const aboutFor = (locale: SiteLocale): AboutContent => {
   const pt = locale === SITE_LOCALE.pt;
   const presentation = profilePresentation[locale];
@@ -133,20 +316,7 @@ const aboutFor = (locale: SiteLocale): AboutContent => {
         ? `${PROFILE_TITLE_PT} com mais de ${YEARS_OF_EXPERIENCE} anos de software em produção, hoje construindo sistemas com LLM e as avaliações que decidem se eles vão para produção. Na Raylu, reconstruiu as quatro principais telas de listagem em que os investidores trabalham, em Next.js, React e TypeScript com TanStack Table e Query, sobre Fastify, TypeORM e PostgreSQL, para mais de ${FUNDS_SERVED} fundos com US$ ${ASSETS_UNDER_MANAGEMENT_BILLIONS}B+ em ativos. Antes, a plataforma de cashier por onde passam ${PROFILE_FACT.txPerYear} transações por ano na Betsson e storefronts para ${PROFILE_FACT.peakMau} de usuários mensais na Nike Brasil e na Centauro.`
         : `${PROFILE_TITLE} with ${YEARS_OF_EXPERIENCE}+ years of production software, now building LLM systems and the evals that decide whether they ship. At Raylu, ${RAYLU_SCREENS_CLAIM}, for ${FUNDS_PHRASE}. Before that, the cashier platform behind ${PROFILE_FACT.txPerYear} transactions a year at Betsson and storefronts for ${PROFILE_FACT.peakMau} monthly users at Nike Brazil and Centauro.`,
       principlesTitle: pt ? '## Princípios de operação' : '## Operating Principles',
-      principles: [
-        pt
-          ? '- Avaliar antes de lançar: juiz LLM calibrado contra rótulos humanos, resistência a jailbreak travada em CI.'
-          : '- Evals before shipping: an LLM judge calibrated against human labels, jailbreak resistance gated in CI.',
-        pt
-          ? `- Performance em primeiro lugar: LCP, INP, CLS e tamanho de bundle em orçamentos de produção. Em uma rota da Raylu, CLS ${receiptValue(locale, 'CLS')} e LCP ${receiptValue(locale, 'LCP')}.`
-          : `- Performance-first: LCP, INP, CLS and bundle size in production budgets. On one Raylu route, CLS ${receiptValue(locale, 'CLS')} and LCP ${receiptValue(locale, 'LCP')}.`,
-        pt
-          ? '- IA no trabalho: o agente rascunha; testes, tipos, lint e build conferem primeiro, depois um revisor que não escreveu a mudança.'
-          : '- AI at work: the agent drafts; tests, types, lint and build check it first, then a reviewer who did not write the change.',
-        pt
-          ? '- Caminho de erro primeiro: cada desenho nomeia a falha que o sistema impede, como idempotência por id de mensagem, rollback testado, detector de vazamento em janela deslizante.'
-          : '- Error path first: each design names the failure the system prevents, such as idempotency on a message id, a tested rollback, a leak detector over a sliding window.',
-      ],
+      principles: principlesFor(locale),
       statusTitle: pt ? '## Status atual' : '## Current Status',
       statusPrefix: pt ? 'Atuando em nível ' : 'Working as a ',
       role: pt ? 'Sênior' : 'Senior',
@@ -166,29 +336,7 @@ const aboutFor = (locale: SiteLocale): AboutContent => {
       ],
       gutterLines: 64,
     },
-    now: {
-      title: 'CAT ~/.NOW',
-      rows: [
-        {
-          k: pt ? 'Atualmente' : 'Currently',
-          v: pt
-            ? 'construindo o fluxo de trabalho do investidor na Raylu, de Fastify e PostgreSQL até Next.js · originação de negócios com IA'
-            : 'building the investor workflow at Raylu, from Fastify and PostgreSQL to Next.js · AI deal origination',
-          company: { name: 'Raylu', url: 'https://raylu.ai' },
-        },
-        {
-          k: pt ? 'Lendo' : 'Reading',
-          v: 'AI Engineering · Chip Huyen; LangGraph, LangSmith, Langfuse',
-        },
-        {
-          k: pt ? 'Construindo' : 'Building',
-          v: pt
-            ? 'este portfólio. você está olhando para ele.'
-            : 'this portfolio. you are looking at it.',
-        },
-        { k: pt ? 'Atualizado' : 'Updated', v: '2026-12-08' },
-      ],
-    },
+    now: nowPanelFor(locale),
     responsibilities: {
       title: 'LS -LA ~/RESPONSIBILITIES',
       command: pt
@@ -197,141 +345,9 @@ const aboutFor = (locale: SiteLocale): AboutContent => {
     },
     stack: {
       title: 'NPM LIST --GLOBAL',
-      groups: [
-        {
-          label: pt ? 'IA/LLM' : 'AI/LLM',
-          items: [
-            'LLM SYSTEMS',
-            'EVALS',
-            'AGENTS',
-            'RAG',
-            'MCP',
-            'AI SDK',
-            'AI GATEWAY',
-            'OPENTELEMETRY',
-          ],
-        },
-        {
-          label: pt ? 'AGÊNTICO' : 'AGENTIC',
-          items: ['TEMPORAL', 'LANGCHAIN', 'LANGGRAPH', 'LANGSMITH', 'LANGFUSE'],
-        },
-        {
-          label: pt ? 'LINGUAGENS' : 'LANGUAGES',
-          items: ['TYPESCRIPT', 'JAVASCRIPT', 'PYTHON', 'NODE.JS', 'HTML', 'CSS', 'SCSS', 'BASH'],
-        },
-        {
-          label: 'FRONTEND',
-          items: [
-            'REACT',
-            'NEXT.JS',
-            'TANSTACK',
-            'REDUX TOOLKIT',
-            'REDUX',
-            'REACT NATIVE',
-            'ELECTRON',
-            'VUE.JS',
-            'ANGULAR',
-            'NGRX',
-            'RXJS',
-            'NX',
-            'ANGULAR ELEMENTS',
-            'PRIMENG',
-          ],
-        },
-        {
-          label: pt ? 'KIT_UI' : 'UI_KIT',
-          items: ['TAILWIND', 'RADIX', 'STYLED-COMPONENTS', 'STORYBOOK'],
-        },
-        {
-          label: pt ? 'PLATAFORMA_WEB' : 'WEB_PLATFORM',
-          items: [
-            'SSR',
-            'SSG',
-            'ISR',
-            'WEB COMPONENTS',
-            'STENCIL',
-            'MICRO-FRONTENDS',
-            'CORE WEB VITALS',
-            'WCAG',
-            'I18N',
-            'PWA',
-            'WEBPACK',
-            'TECHNICAL SEO',
-          ],
-        },
-        {
-          label: 'BACKEND',
-          items: [
-            'FASTIFY',
-            'EXPRESS',
-            'REST',
-            'JSON:API',
-            'BFF',
-            'WEBHOOKS',
-            'WEBSOCKET',
-            'JWT',
-            'NEXTAUTH',
-            'ZOD',
-            'FCM',
-            'RESEND',
-          ],
-        },
-        {
-          label: pt ? 'DADOS' : 'DATA',
-          items: ['POSTGRES', 'MONGO', 'REDIS', 'MS SQL SERVER', 'TYPEORM', 'SEQUELIZE'],
-        },
-        {
-          label: pt ? 'QUALIDADE' : 'QUALITY',
-          items: [
-            'JEST',
-            'VITEST',
-            'PLAYWRIGHT',
-            'RTL',
-            'MSW',
-            'WIREMOCK',
-            'AXE',
-            'LIGHTHOUSE CI',
-            'CHROMATIC',
-            'ARGOS',
-            'STRYKER',
-            'ESLINT',
-            'BIOME',
-            'KARMA',
-            'JASMINE',
-            'DETOX',
-            'SPECTRON',
-            'SINON',
-          ],
-        },
-        {
-          label: pt ? 'NUVEM' : 'CLOUD',
-          items: ['AWS', 'S3', 'CLOUDFRONT', 'EC2', 'RDS', 'DOCKER', 'NGINX', 'VERCEL'],
-        },
-        {
-          label: 'CI_CD',
-          items: [
-            'GITHUB ACTIONS',
-            'JENKINS',
-            'PNPM',
-            'HUSKY',
-            'COMMITLINT',
-            'GITLEAKS',
-            'SEMGREP',
-            'CODEQL',
-            'SENTRY',
-            'SSH',
-          ],
-        },
-      ],
+      groups: STACK_GROUPS.map(({ label, items }) => ({ label: label[locale], items })),
     },
-    code: {
-      title: '$ cat src/lib/with-retry.ts',
-      repoLabel: 'github',
-      repoGlyph: '↗',
-      repoHref: social.github,
-      repoNewTabNote: companyLinkCopy[locale].disclosure,
-      tokens: codeTokens,
-    },
+    code: codeSampleFor(locale),
   });
 };
 

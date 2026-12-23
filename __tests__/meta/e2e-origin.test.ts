@@ -3,7 +3,7 @@ import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 
 const ROOT_DIR = process.cwd();
-const SCAN_ROOTS = ['tests', 'components', 'app', 'design-system'];
+const SCAN_ROOTS = ['tests', 'components', 'features', 'app', 'design-system'];
 const SPEC_FILE = /\.(spec|e2e)\.[cm]?[jt]sx?$/;
 const HARDCODED_ORIGIN = /localhost:3000/;
 const SKIP_DIRS = new Set(['node_modules', '.next', 'test-results', 'playwright-report']);

@@ -1,14 +1,20 @@
 import { z } from 'zod';
 
+const MAX_PLUGIN_STRENGTH = 5;
+const KNOB_SWEEP_DEG = 150;
+const MAX_CHANNEL_PLUGINS = 5;
+const PERCENT_MAX = 100;
+const CHANNEL_COUNT = 3;
+
 const DawMixerPluginSchema = z.object({
   name: z.string().min(1),
   active: z.boolean(),
-  strength: z.number().int().min(0).max(5),
+  strength: z.number().int().min(0).max(MAX_PLUGIN_STRENGTH),
 });
 
 const DawMixerKnobSchema = z.object({
   label: z.string().min(1),
-  angleDeg: z.number().min(-150).max(150),
+  angleDeg: z.number().min(-KNOB_SWEEP_DEG).max(KNOB_SWEEP_DEG),
 });
 
 const DawMixerChannelSchema = z.object({
@@ -17,9 +23,9 @@ const DawMixerChannelSchema = z.object({
   desktopName: z.string().optional(),
   desc: z.string().min(1),
   focused: z.boolean().optional(),
-  plugins: z.array(DawMixerPluginSchema).min(1).max(5),
-  faderPct: z.number().min(0).max(100),
-  meterPct: z.number().min(0).max(100),
+  plugins: z.array(DawMixerPluginSchema).min(1).max(MAX_CHANNEL_PLUGINS),
+  faderPct: z.number().min(0).max(PERCENT_MAX),
+  meterPct: z.number().min(0).max(PERCENT_MAX),
   meterClipping: z.boolean().optional(),
   knob1: DawMixerKnobSchema,
   knob2: DawMixerKnobSchema,
@@ -37,7 +43,7 @@ export const DawMixerSchema = z.object({
   transportTime: z.string().min(1),
   channels: z
     .array(DawMixerChannelSchema)
-    .length(3)
+    .length(CHANNEL_COUNT)
     .refine((chs) => chs[chs.length - 1]?.id === 'MASTER', {
       message: 'Last channel must be MASTER',
     }),
@@ -83,4 +89,3 @@ export const DawMixerCopySchema = z.object({
 export type DawMixer = z.infer<typeof DawMixerSchema>;
 export type DawMixerCopy = z.infer<typeof DawMixerCopySchema>;
 export type DawMixerChannel = z.infer<typeof DawMixerChannelSchema>;
-export type DawMixerPlugin = z.infer<typeof DawMixerPluginSchema>;

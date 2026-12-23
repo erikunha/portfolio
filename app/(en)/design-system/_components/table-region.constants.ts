@@ -1,8 +1,8 @@
-export const TABLE_REGION_LABEL_FALLBACK = 'Table';
-export const TABLE_REGION_COLUMN_SEPARATOR = ', ';
-export const TABLE_REGION_COLUMN_PREFIX = 'Table with columns ';
-export const TABLE_REGION_CAPTION_COLUMN_PREFIX = ' table with columns ';
-export const TABLE_REGION_CAPTION_TABLE_SUFFIX = ' table';
+const TABLE_REGION_LABEL_FALLBACK = 'Table';
+const TABLE_REGION_COLUMN_SEPARATOR = ', ';
+const TABLE_REGION_COLUMN_PREFIX = 'Table with columns ';
+const TABLE_REGION_CAPTION_COLUMN_PREFIX = ' table with columns ';
+const TABLE_REGION_CAPTION_TABLE_SUFFIX = ' table';
 
 export function tableRegionAriaLabel(columns: string[], caption?: string): string {
   const columnList = columns.join(TABLE_REGION_COLUMN_SEPARATOR);

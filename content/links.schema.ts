@@ -99,9 +99,6 @@ export const LinksContentSchema = z.object({
   }),
 });
 
-export type LinksProfile = z.infer<typeof LinksProfileSchema>;
-export type LinksChannel = z.infer<typeof LinksChannelSchema>;
 export type LinksPlaylist = z.infer<typeof LinksPlaylistSchema>;
 export type LinksPill = z.infer<typeof LinksPillSchema>;
-export type LinksCopy = z.infer<typeof LinksCopySchema>;
 export type LinksContent = z.infer<typeof LinksContentSchema>;

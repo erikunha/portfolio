@@ -1,0 +1,112 @@
+import '@/__tests__/helpers/InteractiveShell.setup';
+import { within } from '@testing-library/react';
+import { act } from 'react';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { fire, flushFrames, flushMicrotasks, type MountedClient } from '@/__tests__/helpers/render';
+import { askQuestion, renderShell as mountShell } from '@/__tests__/helpers/shell';
+import { shellUi } from '@/content/shell-ui';
+import { SITE_LOCALE } from '@/content/site-locale';
+
+const ui = shellUi[SITE_LOCALE.en];
+const LIVE_REGION = '[role="log"], [aria-live], [aria-busy="true"]';
+
+describe('the shell stop control stays outside the live region', () => {
+  let mounted: MountedClient;
+
+  beforeEach(() => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(() => new Promise<Response>(() => undefined)),
+    );
+  });
+
+  afterEach(() => {
+    mounted?.unmount();
+    vi.restoreAllMocks();
+    vi.unstubAllGlobals();
+  });
+
+  async function renderShell(): Promise<HTMLElement> {
+    mounted = await mountShell();
+    return mounted.container;
+  }
+
+  function input(container: HTMLElement): HTMLInputElement {
+    return within(container).getByRole<HTMLInputElement>('textbox', { name: ui.inputLabel });
+  }
+
+  function stopControl(container: HTMLElement): HTMLButtonElement | null {
+    return container.querySelector<HTMLButtonElement>(`button[aria-label="${ui.stopLabel}"]`);
+  }
+
+  async function ask(container: HTMLElement, question: string): Promise<void> {
+    input(container);
+    await askQuestion(container, question, 0);
+  }
+
+  it('is not a descendant of the log, of any live region or of a busy subtree', async () => {
+    const container = await renderShell();
+    await ask(container, 'question in flight');
+    const stop = within(container).getByRole<HTMLButtonElement>('button', { name: ui.stopLabel });
+    expect(stop, 'the stop control is shown while the answer is busy').not.toBeNull();
+    expect(stop?.closest(LIVE_REGION), 'a live region would announce the button').toBeNull();
+    expect(stop?.closest('[aria-hidden="true"]')).toBeNull();
+    expect(stop?.closest('.shell-form')).toBeNull();
+  });
+
+  it('sits beside the log inside the same panel, ahead of the input row', async () => {
+    const container = await renderShell();
+    await ask(container, 'question in flight');
+    const stop = within(container).getByRole<HTMLButtonElement>('button', { name: ui.stopLabel });
+    const log = within(container).getByRole('log', { name: ui.outputLabel });
+    const form = container.querySelector('.shell-form') as HTMLElement;
+    const panel = container.querySelector('.interactive-shell') as HTMLElement;
+    expect(panel.contains(stop)).toBe(true);
+    const wrap = log.closest('.shell-feed-wrap');
+    expect(wrap, 'the log has a wrapper the stop pill can share').not.toBeNull();
+    expect(stop.closest('.shell-feed-wrap')).toBe(wrap);
+    expect(
+      stop.compareDocumentPosition(form) & Node.DOCUMENT_POSITION_FOLLOWING,
+      'the stop control comes before the input row',
+    ).toBeTruthy();
+  });
+
+  it('returns focus to the input when STOP is activated without ever taking focus', async () => {
+    const container = await renderShell();
+    await ask(container, 'question to stop');
+    const stop = within(container).getByRole<HTMLButtonElement>('button', { name: ui.stopLabel });
+    act(() => (document.activeElement as HTMLElement | null)?.blur());
+    expect(document.activeElement).toBe(document.body);
+    await act(async () => {
+      stop.click();
+    });
+    expect(stopControl(container)).toBeNull();
+    expect(document.activeElement).toBe(input(container));
+  });
+
+  it('keeps focus on the log when the reader put it there as the answer settled', async () => {
+    const container = await renderShell();
+    await ask(container, 'question to escape');
+    const log = within(container).getByRole('log', { name: ui.outputLabel });
+    act(() => log.focus());
+    await act(async () => {
+      fire(log, new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+    });
+    expect(document.activeElement).toBe(log);
+  });
+
+  it('leaves focus alone when it sat on another control as the answer settled', async () => {
+    const container = await renderShell();
+    await ask(container, 'question to escape');
+    const other = container.querySelector<HTMLElement>('.shell-toolbar button, .shell-toolbar a');
+    expect(other, 'the toolbar offers a focusable control').not.toBeNull();
+    act(() => other?.focus());
+    await act(async () => {
+      fire(other, new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+    });
+    await flushMicrotasks();
+    await flushFrames();
+    expect(stopControl(container)).toBeNull();
+    expect(document.activeElement).toBe(other);
+  });
+});

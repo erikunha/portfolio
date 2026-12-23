@@ -1,10 +1,10 @@
-import { readdirSync, readFileSync } from 'node:fs';
+import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import postcss from 'postcss';
 import { describe, expect, it } from 'vitest';
+import { readStylesheets } from '@/__tests__/helpers/stylesheets';
 
 const ROOT = path.resolve(__dirname, '../..');
-const PARTIAL_DIR = path.join(ROOT, 'app/css');
 const COMPONENT_DIR = path.join(ROOT, 'design-system/components');
 const OVERRIDE_LAYER_SHEETS = new Set(['forced-colors.css', 'print.css']);
 const CLASS_TOKEN = /\.[\w-]+/g;
@@ -12,8 +12,8 @@ const KEYFRAMES = /keyframes$/;
 
 const PRIMITIVES = [
   { name: 'Button', classNames: ['.btn'] },
-  { name: 'KbdKey', classNames: ['.kbd-key'] },
-  { name: 'Badge', classNames: ['.badge-dot'] },
+  { name: 'KbdKey', classNames: ['.kbd-key', '.kbd-key-sm'] },
+  { name: 'Badge', classNames: ['.badge', '.badge-sm', '.badge-dot'] },
   { name: 'NavItem', classNames: ['.nav-item'] },
   { name: 'BrandIcon', classNames: ['.brand-icon'] },
   { name: 'Panel', classNames: ['.panel', '.panel-head', '.panel-title', '.panel-marker'] },
@@ -40,9 +40,14 @@ function onlyStylesPrimitive(selector: string, classNames: string[]): boolean {
   return classes.length > 0 && classes.every((token) => classNames.includes(token));
 }
 
-const partials = readdirSync(PARTIAL_DIR)
-  .filter((file) => file.endsWith('.css') && !OVERRIDE_LAYER_SHEETS.has(file))
-  .sort();
+const DESIGN_SYSTEM_PREFIX = 'design-system/';
+
+const partials = readStylesheets(ROOT)
+  .map(({ file }) => file)
+  .filter(
+    (file) =>
+      !file.startsWith(DESIGN_SYSTEM_PREFIX) && !OVERRIDE_LAYER_SHEETS.has(path.basename(file)),
+  );
 
 describe.each(PRIMITIVES)('$name stylesheet colocation', ({ name, classNames }) => {
   const ownFile = path.join(COMPONENT_DIR, name, `${name}.css`);
@@ -59,8 +64,8 @@ describe.each(PRIMITIVES)('$name stylesheet colocation', ({ name, classNames }) 
     expect(foreign).toEqual([]);
   });
 
-  it.each(partials)('leaves no rule in app/css/%s that styles only the primitive', (partial) => {
-    const stray = selectorsOf(path.join(PARTIAL_DIR, partial)).filter((selector) =>
+  it.each(partials)('leaves no rule in %s that styles only the primitive', (partial) => {
+    const stray = selectorsOf(path.join(ROOT, partial)).filter((selector) =>
       onlyStylesPrimitive(selector, classNames),
     );
     expect(stray).toEqual([]);

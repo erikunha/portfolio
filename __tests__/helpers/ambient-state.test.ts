@@ -3,8 +3,8 @@ import {
   captureAmbientState,
   diffAmbientState,
   restoreAmbientState,
-} from '../../tests/mocks/ambient-state';
-import { guardAmbientState } from '../../tests/mocks/leak-guard';
+} from '@/tests/mocks/ambient-state';
+import { guardAmbientState } from '@/tests/mocks/leak-guard';
 
 const PROBE = 'AMBIENT_STATE_PROBE';
 const EXISTING = 'AMBIENT_STATE_EXISTING';

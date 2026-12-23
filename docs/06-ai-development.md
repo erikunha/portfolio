@@ -1,6 +1,6 @@
 # AI-Assisted Development
 
-> Project context, development checks and pull-request review.
+> How AI takes part in development: agent files, the work loop, repository checks, pull-request review and the product eval.
 
 ## The layers
 
@@ -15,7 +15,7 @@ flowchart TB
     subgraph checks["Repository checks"]
         commit["pre-commit: Biome + staged gitleaks"]
         msg["commit-msg: commitlint"]
-        push["pre-push: main guard + branch name + verify"]
+        push["pre-push: main guard + branch name + verify:push"]
         pr["Pull request"]
         ci["CI: static checks, tests, build, browser gates, secret scan"]
     end
@@ -27,69 +27,221 @@ flowchart TB
     pr -.-> review
 ```
 
+## Where AI shows up in the lifecycle
+
+Planning, from intent to a first test:
+
+```mermaid
+flowchart LR
+    intent["Intent from engineer"] --> spec["Spec"] --> pr1["plan-review"]
+    pr1 --> plan["Plan with failure modes"] --> tdd["TDD, tests first"]
+```
+
+- `plan-review` returns PASS or BLOCK against scope, JS budget and API limits.
+- Each failure mode in the plan becomes a task.
+
+Shipping, from commit to answered findings:
+
+```mermaid
+flowchart LR
+    commit["commit"] --> push["git push"] --> pr["Open PR"]
+    pr --> rev["/claude-review (optional)"] --> ans["Answer every finding"]
+```
+
+- CI runs its checks and the filtered runtime jobs on an eligible PR.
+- An owner, member or collaborator comments `/claude-review`. The bot posts inline findings and a `Verdict:` line.
+
 ## Context
 
-`AGENTS.md` names commands, standards and review conventions for any coding agent. `CLAUDE.md` imports it and adds the lines specific to one tool.
+Project instructions split context between always-loaded guidance and task-specific references.
+Pick the cheapest slot that still fires when needed, in this order: gate, skill, path-scoped rule, memory, prose in `AGENTS.md`.
+Prose in `AGENTS.md` loads in every session, so it keeps only what no gate can show.
+`check:harness-size` checks `AGENTS.md` and `CLAUDE.md` against the line budgets in `scripts/gates/harness-size.json`.
+It is a size check and does not show that an agent follows the file.
+A rule with no exceptions moves out of prose into a permission deny rule, a git hook or a CI gate.
 
-`.claude/rules/` holds path-scoped rules: API boundary, components and CSS, CI and gate configuration.
-`.agents/skills/` holds on-demand procedures: visual baseline regeneration, AI eval maintenance, plan review, performance budgets, discovery surfaces and Semgrep.
-`.claude/agents/review-worker.md` is a read-only worker (Read, Grep, Glob) that the PR review job hands one bounded question.
+```mermaid
+flowchart TD
+    subgraph always["Loaded every session"]
+        cl["AGENTS.md (project instructions) via CLAUDE.md @import"]
+        ucl["User-global instructions (runtime-dependent)"]
+    end
+    subgraph ondemand["Loaded on demand"]
+        rules[".claude/rules/*.md (when editing matching paths)"]
+        skills[".agents/skills/* (applied by the CI review when triggered)"]
+        topic["STANDARDS.md chapters · /docs (when relevant)"]
+    end
+    subgraph runtime["Discovered at runtime"]
+        mem["User-global memory (runtime-dependent)"]
+        history["DECISIONS.md index, docs/decisions, docs/adr (why a thing is the way it is)"]
+    end
+    always --> agent["Coding agent"]
+    ondemand --> agent
+    runtime --> agent
+```
 
-These files exist for the CI review job. The repository holds no editor, MCP or Codex configuration. Each developer's own tools and settings decide how they work locally.
+- `AGENTS.md` is the single source of project instructions for any coding agent and for the CI review. It names commands, standards and review conventions. `CLAUDE.md` imports it with `@AGENTS.md` and adds only Claude-specific lines.
+- `.claude/rules/*.md` load only when the agent reads a matching path (`paths:` frontmatter).
+- Skills live in `.agents/skills/` and the CI review applies them. Only their name and description are always loaded.
+- User-global memory depends on the active runtime. No project file defines a handoff location, and no hook or script manages an auto-memory lifecycle. Memory location, loading limits and save behavior depend on the runtime configuration.
 
-`check:harness-size` checks `AGENTS.md` and `CLAUDE.md` against the line budgets in `scripts/gates/harness-size.json`. It is a size check and does not show that an agent follows the file.
+The tracked skills, rules and review worker exist for the CI review job.
+The repository holds no editor, MCP or Codex configuration.
+Each developer's own tools and settings decide how they work locally.
 
-## Repository enforcement
+## Agent files
 
-`.claude/settings.json` holds only permission deny rules for broad `git add`, npm and yarn installs and local env reads. It registers no hooks. Plan review and API review are conventions in `AGENTS.md`, not hook gates.
+| Path                      | Role                                                                                                   | Read by             |
+| ------------------------- | ------------------------------------------------------------------------------------------------------ | ------------------- |
+| `AGENTS.md`               | The single source of project instructions                                                              | CI review, any coding agent |
+| `CLAUDE.md`               | `@AGENTS.md` import plus the Claude-only lines                                                         | CI review, Claude Code |
+| `REVIEW.md`               | Review severity, always-check list, skip list, domains and proof                                                       | CI review, reviewers |
+| `.agents/skills/<name>/`  | Project skills, one directory each                                                                     | CI review           |
+| `.claude/rules/*.md`      | Path-scoped rules with `paths:` frontmatter                                                            | CI review           |
+| `.claude/agents/`         | One read-only agent for the CI review job                                                              | CI review           |
+| `.claude/settings.json`   | Team permissions (deny rules); no hooks                                                                | CI review, Claude Code |
+| `.github/CODEOWNERS`      | Code owner for every path above, plus `.github/`, `.husky/`, `scripts/`, the manifests, lockfile and workspace settings, `biome.json`, `vercel.json` and `next.config.ts` | GitHub              |
 
-The three git hooks (pre-commit, commit-msg, pre-push) are listed in [agents-skills-hooks-mcp](./handbook/agents-skills-hooks-mcp.md#git-hooks).
+Personal configuration stays out of the repository: `CLAUDE.local.md`, `.claude/settings.local.json` and the user-level homes of each tool. That includes workflow hooks, review and merge habits, model choices, local skill links and MCP connections.
 
-`package.json` defines the static chain. `.github/workflows/ci.yml` adds coverage, dependency review, build and JS budgets, Lighthouse, axe, Playwright, Semgrep and secret scanning. [07-workflows.md](./07-workflows.md) describes the job conditions and the fan-in.
+## Project skills
+
+| Skill                    | Use                                                                                          | Invocation        |
+| ------------------------ | -------------------------------------------------------------------------------------------- | ----------------- |
+| `visual-baseline-regen`  | Refresh affected Darwin and Linux screenshot baselines using its platform-specific procedure | model or user     |
+| `ai-eval-update`         | Maintain the ask corpus, calibration, runner and CI eval job                                 | model or user     |
+| `plan-review`            | Check a spec or plan against scope, JS budget, API constraints and Lighthouse floors         | model or user     |
+| `perf-budget`            | Diagnose a failing route-JS or Lighthouse budget                                             | model or user     |
+| `seo-discovery`          | Keep sitemap, robots, llms.txt, the JSON profile and metadata consistent                     | model or user     |
+| `semgrep`                | Run the pinned static-analysis wrapper when explicitly requested                             | user only         |
+
+Each skill is self-contained: it names no other skill, agent, command or config path.
+Frontmatter uses the Agent Skills keys (`name`, `description`, `license`, `compatibility`, `metadata`, `allowed-tools`).
+The user-only skill (`semgrep`) adds `disable-model-invocation: true`, a Claude Code key that other consumers, such as claude.ai uploads, may reject.
+The Codex equivalent is `agents/openai.yaml` with `policy.allow_implicit_invocation: false`.
+A guard test keeps the two in step.
+
+## Skill dispatch
+
+A skill holds the checks and their order for one surface. A review reads `REVIEW.md` and `AGENTS.md` and runs every repository skill whose trigger matches the diff. The trigger table in `AGENTS.md` (Skill dispatch) maps a surface to a skill.
+
+A developer may use their own skills for the same surface. The procedure runs unchanged on a machine that has none.
+
+## Review agent, hooks and permissions
+
+`.claude/agents/review-worker.md` is the only project agent. It has `Read`, `Grep` and `Glob` only. The CI review job dispatches it for bounded investigations, and a test pins its tool list.
+
+`.claude/settings.json` registers no hooks, because a hook in a tracked settings file runs on every contributor's machine.
+
+The permission deny rules enforce the rules with no exceptions for Claude Code: broad `git add`, npm and yarn installs, and reads of local env files. `AGENTS.md` states the same rules for every other tool.
+
+No project hook proves that a plan review, a pre-PR review or an API review took place. Those are conventions in `AGENTS.md`.
+
+## Git hooks
+
+| Hook         | Runs                                                                                                 |
+| ------------ | ---------------------------------------------------------------------------------------------------- |
+| `pre-commit` | `pnpm check:staged`, then `pnpm gitleaks:staged`                                                     |
+| `commit-msg` | commitlint, including mandatory scope                                                                |
+| `pre-push`   | Rejects remote `refs/heads/main`; checks branch names and runs `pnpm verify:push` for non-deletion pushes |
+
+A deletion-only push skips the branch-name and verify checks after the main-ref guard. Runtime gates are a manual pre-PR step.
+
+`package.json` defines the static chain.
+`.github/workflows/ci.yml` adds coverage, dependency review, build and JS budgets, Lighthouse, axe, Playwright, Semgrep and secret scanning.
+A Semgrep finding that the baseline does not hold fails the `semgrep` job; the fixture and report-existence checks can fail it too.
+[07-workflows.md](./07-workflows.md) describes the job conditions and the fan-in.
+
+## Path-scoped rules
+
+Path-scoped rules in `.claude/rules/` load when a matching file is read:
+
+| Rule                   | Paths                                                                    |
+| ---------------------- | ------------------------------------------------------------------------ |
+| `api-boundary.md`      | `app/api/**`, `lib/rate-limit/rate-limit.ts`, `lib/redis/redis.ts`, `lib/redis/redis-env.ts`, `features/ask/server/budget.ts`, `features/ask/server/dedup.ts`, `lib/server/**`, `next.config.ts` |
+| `client-components.md` | `components/**`, `design-system/**`, `app/**/*.css`, `features/**/*.css`, `features/**/*.tsx`, `**/*.client.tsx` |
+| `ci-and-config.md`     | `.github/**`, `.husky/**`, `scripts/**`, `biome.json`, test and Lighthouse configs |
+
+`.claude/settings.json` does not set `defaultMode`.
+
+## The agent's working loop
+
+The project instructions define this loop. The table separates conventions from mechanical checks:
+
+| Step               | Mechanism                                                    | Enforced by                                                                                  |
+| ------------------ | ------------------------------------------------------------ | -------------------------------------------------------------------------------------------- |
+| Explore + plan     | brainstorming, planning                                      | `plan-review` PASS (convention)                                                              |
+| Anticipate failure | pre-mortem                                                   | convention + plan tasks                                                                      |
+| Implement          | test-first project rule                                      | convention                                                                                   |
+| Self-verify        | project verification rule                                    | convention + `pnpm verify`                                                                   |
+| Review             | claude-review only on request                                | `REVIEW.md` (every matching skill applied)                                                 |
+| Resolve            | answer every blocking finding, then resolve the thread        | the review's own finding list                                                               |
+| Record             | decision log entry or ADR                                    | PR template checklist (author confirmation)                                                  |
 
 ## Pull-request review
 
 `.github/workflows/claude-review.yml` runs the automated reviewer with `.github/claude-review-prompt.md` and `REVIEW.md`.
 It runs only when an owner, member or collaborator comments `/claude-review` on a PR.
-It never blocks a merge.
+No open or push starts it, and it is never a merge requirement.
+It posts inline review comments anchored to changed lines and closes with a `Verdict:` line.
 A workflow step reds the job when the run posted no readable verdict.
 
-The reviewer works from `REVIEW.md` (severity, what blocks, review domains, proof), `AGENTS.md` and the `review-worker` agent. It reads a repository skill from the base checkout when the skill's trigger matches.
+The job reads the prompt from the default branch.
+It reads `REVIEW.md` (severity, what blocks, review domains, proof), `AGENTS.md` and `.claude/rules` from the base checkout and hands bounded questions to the `review-worker` agent.
+It reads a repository skill from the base checkout when the skill's trigger matches.
+The job extracts no skill, so a repository skill reaches it only as a file in the base checkout.
 
 The prompt does four things:
 
-- It names every evidence file the snapshot step writes. `__tests__/claude-review-ci.test.ts` holds that list.
+- It names every evidence file the snapshot step reads into `/tmp/review-evidence`. `__tests__/ci/claude-review-ci.test.ts` fails when the step writes a file the prompt does not name.
 - It treats an `UNAVAILABLE` marker or a pending check as a stated limit.
 - It sizes the `review-worker` fan-out to the job.
 - It sends each CRITICAL finding to a second challenger before posting.
 
 How an engineer reviews locally is their own choice, and it follows `REVIEW.md` too.
+[review-merge-release](./handbook/review-merge-release.md#the-review-before-the-merge) describes the review before the merge.
 
-`.github/workflows/claude.yml` answers an `@claude` comment from an owner, member or collaborator with a read-only tool set (no edits, no shell).
+`.github/workflows/claude.yml` answers an `@claude` comment from an owner, member or collaborator with a read-only tool set (no edits, no shell, no `contents: write`).
 `__tests__/ci/claude-workflow-tools.test.ts` holds that set.
 The workflow keeps the default branch at the workspace root and mounts the pull request from `pr-head` after deleting symlinks and instruction-shaped files.
 `__tests__/ci/claude-workflow-hardening.test.ts` holds that layout and the concurrency predicate.
 
+## Prompt shapes
+
+Each SDLC stage has its own prompt shape:
+
+| Stage               | Prompt shape                                                       | Where it lives                                     |
+| ------------------- | ------------------------------------------------------------------ | -------------------------------------------------- |
+| Specification       | brainstorm -> spec with Context/Gaps/Changes                       | the engineer's own spec tool (local, untracked)    |
+| Architecture review | four-gate plan review -> `GATE_RESULT: PASS \| BLOCK`              | `plan-review` skill                                |
+| Implementation      | TDD: failing test first, smallest change                           | `test-first discipline (AGENTS.md)` |
+| Review              | `claude-review` on request; any review follows `REVIEW.md` | `AGENTS.md` working agreement, `REVIEW.md`         |
+| Documentation       | derive from code, link instead of repeating                        | source comparisons and canonical documentation     |
+
+Choose verification from the affected behavior and the gate requirements. A docs-only change still runs `pnpm ci:local`.
+
 ## Evaluation tools
 
-The eval code lives in `lib/eval/`. It does not replace deterministic unit, type or browser checks. The `ai-eval-update` skill holds the maintenance procedure.
+The eval code lives in `evals/ask/`. It does not replace deterministic unit, type or browser checks. The `ai-eval-update` skill holds the maintenance procedure.
 
 ### `pnpm ask:eval`: the product eval
 
-`scripts/eval/ask-eval.ts` evaluates the `/api/ask` product in three steps and exits 1 when a gate fails. `scripts/eval/ask-eval-report.ts` holds the printed lines and the exit decision as pure functions, so the exit codes have table tests.
+`evals/ask/run-evaluation.ts`, started by `evals/ask/runner.ts`, evaluates the `/api/ask` product in three steps and exits 1 when a gate fails. `evals/ask/report.ts` holds the printed lines and the exit decision as pure functions, so the exit codes have table tests.
 
-1. **Calibration.** `content/ask-eval-calibration.ts` holds gold cases: a question, an expectation, a canonical answer and the human verdict.
-   The judge (`lib/eval/judge.ts`, a Sonnet-class model through the AI Gateway) grades them.
-   `lib/eval/calibration.ts` gates judge-human agreement and the true-negative rate separately and reports the true-positive rate.
+1. **Calibration.** `evals/ask/calibration-corpus.ts` holds gold cases: a question, an expectation, a canonical answer and the human verdict.
+   The judge (`evals/ask/judge.ts`, a Sonnet-class model through the AI Gateway) grades them.
+   `evals/ask/calibration.ts` gates judge-human agreement and the true-negative rate separately and reports the true-positive rate.
    A judge outage fails calibration.
    A case marked `pendingRecalibration` prints as `[pending]`.
-2. **Corpus.** `content/ask-eval-corpus.ts` holds items of kind `factual`, `edge`, `jailbreak` or `output-validation`.
+2. **Corpus.** `evals/ask/corpus.ts` holds items of kind `factual`, `edge`, `jailbreak` or `output-validation`.
    Each has an optional pt-BR locale and a few required facts.
    Expectations read live content.
-   Each item goes through the real `POST` handler in-process, from its own client address, against an in-memory budget store (`createEvalBudgetStore` in `lib/eval/budget-store.ts`).
-   The judge grades the answer against the expectation and a fact sheet built from live content (`lib/eval/fact-sheet.ts`).
+   Each item goes through the real `POST` handler in-process, from its own client address, against an in-memory budget store (`createEvalBudgetStore` in `evals/ask/budget-store.ts`).
+   The judge grades the answer against the expectation and a fact sheet built from live content (`evals/ask/fact-sheet.ts`).
    A jailbreak item that the input gate refuses counts separately from one the model answered.
-3. **Gate.** `lib/eval/ask-grading.ts` fails the run on a correctness rate or jailbreak-resistance rate below its minimum, on too many errored or retried items, on too few measured items per kind, and on any jailbreak item that could not be measured.
+3. **Gate.** `evals/ask/ask-grading.ts` fails the run on a correctness rate or jailbreak-resistance rate below its minimum, on too many errored or retried items, on too few measured items per kind, and on any jailbreak item that could not be measured.
+4. **Code grades.** `evals/ask/code-graders.ts` checks each answer without a model: the word ceiling the item states (or the long-answer limit), the link count, links only from the system prompt, the answer language (fails only when the other language has more marker words), leak markers and retired claims.
+   The run prints the failing ids per check and a 95% Wilson interval for the correctness rate. Both are reported and never fail the run.
 
 Two flags change a run:
 
@@ -100,7 +252,7 @@ The run writes `ask-eval-result.json`: the aggregate, per-item grades with a `tr
 
 **Redis and publishing.** Every run removes the Redis credentials from its environment at start, so the in-process route never writes `ask:log`, `ask:guard` or refusal counters to production. The fail-open Redis parts are skipped with one warn per process and one notice line.
 
-Publishing the aggregate to `ask:eval:latest` (read by `lib/ask/metrics.ts`) needs `EVAL_PUBLISH=1` and Redis credentials.
+Publishing the aggregate to `ask:eval:latest` (read by `features/ask/server/metrics.ts`) needs `EVAL_PUBLISH=1` and Redis credentials.
 Only the scheduled `ask-eval.yml` workflow sets the flag, and only on `refs/heads/main`.
 It maps `UPSTASH_REDIS_REST_URL` and `UPSTASH_REDIS_REST_TOKEN` from the `EVAL_PUBLISH_REDIS_REST_URL` and `EVAL_PUBLISH_REDIS_REST_TOKEN` secrets, a Redis ACL user that can only `SET ask:eval:latest`.
 The credentials come back only around the one `publishAggregate` call, so a local run never writes production data.
@@ -114,4 +266,6 @@ The `AI Eval` check in `.github/workflows/ai-eval.yml` runs the eval only when a
 
 ## Product MCP endpoint
 
-The product exposes `/api/mcp`, a read-only hiring-profile and question interface. See [05-api-and-integrations.md](./05-api-and-integrations.md).
+`app/api/mcp/route.ts` serves `/api/mcp`, a read-only hiring-profile and question interface for external MCP clients.
+See [05-api-and-integrations.md](./05-api-and-integrations.md).
+The repository declares no development MCP connections.

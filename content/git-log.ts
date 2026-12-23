@@ -14,9 +14,9 @@ import { CV_LINK_LABEL, READING_PATHS } from './reading-paths';
 import { CareerCopySchema, type GitCommit, GitCommitSchema, type WorkMode } from './schemas';
 import { localizedPath, SITE_LOCALE, type SiteLocale } from './site-locale';
 
-const gitLogFor = (locale: SiteLocale): GitCommit[] => {
+const latestRoles = (locale: SiteLocale) => {
   const pt = locale === SITE_LOCALE.pt;
-  const entries = [
+  return [
     {
       hash: 'b2e6a19f4c8d3057e1a9b6c2d8f40e73a5c1908d',
       deco: '(HEAD -> main, tag: v8.0)',
@@ -57,6 +57,12 @@ const gitLogFor = (locale: SiteLocale): GitCommit[] => {
           : `wanted regulated multi-market scale; worked on a PCI-DSS payment platform that handles ${PROFILE_FACT.txPerYear} tx/yr across 15+ jurisdictions, for a group with 31.1M customers.`,
       ],
     },
+  ];
+};
+
+const midCareerRoles = (locale: SiteLocale) => {
+  const pt = locale === SITE_LOCALE.pt;
+  return [
     {
       hash: '4a9e1d886b3f2c7e0a8d5b9c1e6f4a2b3d7e8c01',
       deco: '(tag: v6.0)',
@@ -96,6 +102,12 @@ const gitLogFor = (locale: SiteLocale): GitCommit[] => {
           : `Next.js storefronts for Nike Brazil and Centauro (${PROFILE_FACT.peakMau} MAU); lifted conversion ~10% through 20+ A/B experiments and cut page load -32%; mentored four junior engineers; R$7.9B gross revenue, R$2.5B digital.`,
       ],
     },
+  ];
+};
+
+const enterpriseRoles = (locale: SiteLocale) => {
+  const pt = locale === SITE_LOCALE.pt;
+  return [
     {
       hash: '3d4e8c1a5b9f2c7e6d3a8b1c4e5f9d2a7b6c0e8d',
       deco: '(tag: v4.0)',
@@ -136,6 +148,12 @@ const gitLogFor = (locale: SiteLocale): GitCommit[] => {
           : `first regulated / banking work; Angular Elements micro-frontends for Itaú's business insurance (${PROFILE_FACT.bankingClients} digital clients).`,
       ],
     },
+  ];
+};
+
+const earliestRoles = (locale: SiteLocale) => {
+  const pt = locale === SITE_LOCALE.pt;
+  return [
     {
       hash: '9c8b7a6e5d4f3c2b1a0e9d8c7b6a5e4f3d2c1b0a',
       deco: '(tag: v2.0)',
@@ -177,6 +195,15 @@ const gitLogFor = (locale: SiteLocale): GitCommit[] => {
       ],
       isRoot: true,
     },
+  ];
+};
+
+const gitLogFor = (locale: SiteLocale): GitCommit[] => {
+  const entries = [
+    ...latestRoles(locale),
+    ...midCareerRoles(locale),
+    ...enterpriseRoles(locale),
+    ...earliestRoles(locale),
   ];
   return GitCommitSchema.array().parse(
     entries.map((entry) => ({ ...entry, ...experienceDetail[locale][entry.branch] })),

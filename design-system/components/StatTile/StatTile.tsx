@@ -1,5 +1,5 @@
 import type { HTMLAttributes } from 'react';
-import { cn } from '@/lib/cn';
+import { cn } from '@/lib/class-names/cn';
 
 export type StatTileProps = HTMLAttributes<HTMLDListElement> & {
   value: string;
@@ -17,12 +17,9 @@ export function StatTile({ value, label, variant = 'default', className, ...rest
   return (
     <dl
       {...rest}
-      className={cn(
-        'stat-tile flex flex-col py-chip px-[var(--stat-tile-pad-x,10px)] m-0',
-        className,
-      )}
+      className={cn('stat-tile flex flex-col py-chip px-(--stat-tile-pad-x,10px) m-0', className)}
     >
-      <dt className="stat-tile-label text-text-secondary text-[length:var(--stat-tile-label-size,var(--text-xs))] tracking-[var(--stat-tile-tracking,0.08em)] font-mono leading-ratio-1-3">
+      <dt className="stat-tile-label text-(color:--color-text-secondary) text-(length:--stat-tile-label-size,var(--text-xs)) tracking-(--stat-tile-tracking,0.08em) font-mono leading-ratio-1-3">
         {label}
       </dt>
       <dd

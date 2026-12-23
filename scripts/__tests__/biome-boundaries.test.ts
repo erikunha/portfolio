@@ -1,0 +1,119 @@
+import { execFileSync, spawnSync } from 'node:child_process';
+import { copyFileSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { dirname, join } from 'node:path';
+import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { hermeticEnv } from '@/__tests__/helpers/hermetic-git';
+
+const BIOME_BIN = join(process.cwd(), 'node_modules', '.bin', 'biome');
+const PLUGIN = 'scripts/boundaries/biome-plugin.mjs';
+const SUBPROCESS_TEST_TIMEOUT_MS = 60_000;
+
+const BROKEN = [
+  ['kernel-up', 'lib/deep/a.ts', "import type { A } from '../../components/A';"],
+  ['components-up', 'components/a.ts', "const a = require('@/app/page');"],
+  ['components-up', 'components/b.ts', "export type A = import('@/features/x/a').A;"],
+  ['cross-feature', 'features/one/a.ts', "import { a } from '../two/a';"],
+  ['cross-feature', 'features/one/b.ts', 'export const a = () => import(`@/features/two/a`);'],
+  ['server-react', 'features/one/server/a.ts', "import { cache } from 'react';"],
+  ['ai-seam', 'lib/b.ts', "export * from 'ai';"],
+  ['kernel-up', 'lib/c.ts', "export * as ui from '@/components/A';"],
+  ['kernel-up', 'content/a.ts', "import { a } from '@/features/one/a';"],
+  ['kernel-up', 'design-system/a.ts', "import { a } from '../components/a';"],
+  ['ai-seam', 'app/a.ts', "import { generateText } from 'ai';"],
+] as const;
+
+const ALLOWED = [
+  ['lib/ok.ts', "import { a } from './deep/a';"],
+  ['components/ok.ts', "import { a } from '@/lib/ok';"],
+  ['features/one/ok.ts', "import { a } from './a';"],
+  ['features/one/ui/ok.ts', "import { cache } from 'react';"],
+  ['features/ask/server/ok.ts', "import { generateText } from 'ai';"],
+  ['lib/ok.test.ts', "import { a } from '@/app/page';"],
+] as const;
+
+const STAGED_ARGS = (
+  JSON.parse(readFileSync('package.json', 'utf8')).scripts['check:staged'] as string
+)
+  .split(' ')
+  .slice(1);
+
+interface Diagnostic {
+  category: string;
+  message: string;
+  location: { path: string | { file?: string } };
+}
+
+const fileOf = ({ location: { path } }: Diagnostic): string =>
+  typeof path === 'string' ? path : (path.file ?? '');
+
+function write(dir: string, file: string, text: string): void {
+  mkdirSync(dirname(join(dir, file)), { recursive: true });
+  writeFileSync(join(dir, file), text);
+}
+
+function boundaryDiagnostics(cwd: string, args: string[]): Diagnostic[] {
+  const run = spawnSync(BIOME_BIN, [...args, '--reporter=json', '--max-diagnostics=500'], {
+    cwd,
+    env: hermeticEnv(),
+    encoding: 'utf8',
+  });
+  const { diagnostics } = JSON.parse(run.stdout) as { diagnostics: Diagnostic[] };
+  return diagnostics.filter((d) => d.category === 'plugin');
+}
+
+describe('biome import boundary plugin', { timeout: SUBPROCESS_TEST_TIMEOUT_MS }, () => {
+  let scratch = '';
+  let linted: Diagnostic[] = [];
+  let staged: Diagnostic[] = [];
+
+  beforeAll(() => {
+    scratch = mkdtempSync(join(tmpdir(), 'biome-boundaries-'));
+    const { vcs, plugins } = JSON.parse(readFileSync('biome.json', 'utf8'));
+    write(scratch, 'biome.json', JSON.stringify({ vcs, plugins }));
+    mkdirSync(dirname(join(scratch, PLUGIN)), { recursive: true });
+    copyFileSync(PLUGIN, join(scratch, PLUGIN));
+    const sources = [...BROKEN.map(([, file, source]) => [file, source] as const), ...ALLOWED];
+    for (const [file, source] of sources) write(scratch, file, `${source}\n`);
+    for (const args of [
+      ['init', '-q'],
+      ['add', '-A'],
+    ]) {
+      execFileSync('git', args, { cwd: scratch, env: hermeticEnv() });
+    }
+    linted = boundaryDiagnostics(scratch, ['lint', '--only=plugin', '.']);
+    staged = boundaryDiagnostics(scratch, STAGED_ARGS);
+  }, SUBPROCESS_TEST_TIMEOUT_MS);
+
+  afterAll(() => {
+    rmSync(scratch, { recursive: true, force: true });
+  });
+
+  const messagesFor = (diagnostics: Diagnostic[], file: string) =>
+    diagnostics.filter((d) => fileOf(d) === file).map((d) => d.message);
+
+  it.each(BROKEN)('reports %s in %s', (rule, file) => {
+    expect(messagesFor(linted, file)).toEqual([expect.stringContaining(`boundaries/${rule}:`)]);
+  });
+
+  it.each(BROKEN)('reports %s in %s when the commit hook checks staged files', (rule, file) => {
+    expect(messagesFor(staged, file)).toEqual([expect.stringContaining(`boundaries/${rule}:`)]);
+  });
+
+  it.each(ALLOWED)('leaves %s alone', (file) => {
+    expect([...messagesFor(linted, file), ...messagesFor(staged, file)]).toEqual([]);
+  });
+
+  it('reports a file it cannot place under the project root instead of skipping it', () => {
+    const outside = mkdtempSync(join(scratch, 'outside-'));
+    const plugin = join('elsewhere', PLUGIN);
+    mkdirSync(dirname(join(outside, plugin)), { recursive: true });
+    copyFileSync(PLUGIN, join(outside, plugin));
+    write(outside, 'biome.json', JSON.stringify({ plugins: [`./${plugin}`] }));
+    write(outside, 'lib/a.ts', "import { a } from '../app/page';\n");
+    const found = boundaryDiagnostics(outside, ['lint', '--only=plugin', 'lib/a.ts']);
+    expect(found.map((d) => d.message)).toEqual([
+      expect.stringContaining('boundaries/outside-root:'),
+    ]);
+  });
+});

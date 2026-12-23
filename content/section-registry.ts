@@ -105,8 +105,6 @@ export const SECTION_REGISTRY = ORDERED_SECTIONS;
 
 export type SectionRegistryEntry = (typeof SECTION_REGISTRY)[number];
 export type SectionId = SectionRegistryEntry['id'];
-export type LocalizedLabel = Record<SiteLocale, string>;
-
 export const localizedSectionLabel = (locale: SiteLocale, id: SectionId): string =>
   SECTION_NAV.find((section) => section.id === id)?.label[locale] ?? id;
 

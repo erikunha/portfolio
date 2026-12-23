@@ -5,7 +5,7 @@ import path from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
 
 const SUBPROCESS_TEST_TIMEOUT_MS = 60_000;
-const SHELL_DIR = 'components/client/InteractiveShell';
+const SHELL_DIR = 'features/ask/ui/InteractiveShell';
 const PLACEHOLDER = `${SHELL_DIR}/AnimatedPlaceholder.client.tsx`;
 
 const SCRIPT = path.resolve('scripts/gates/check-shell-dom-writes.ts');

@@ -16,6 +16,102 @@ const sectionLink = (locale: SiteLocale, id: SectionId, href = `${SECTION_HREF_P
   href,
 });
 
+const sessionLabelsFor = (locale: SiteLocale) => {
+  const pt = locale === SITE_LOCALE.pt;
+  return {
+    user: pt ? 'usuário' : 'user',
+    uptime: pt ? 'tempo de sessão' : 'uptime',
+    depth: pt ? 'profundidade do scroll' : 'scroll depth',
+    seen: pt ? 'seções vistas' : 'sections seen',
+    commands: pt ? 'comandos executados' : 'commands run',
+  };
+};
+
+const footerConnections = () => {
+  return [
+    {
+      protocol: 'tcp',
+      state: 'ESTABLISHED',
+      href: social.github,
+      label: social.githubLabel,
+      external: true,
+    },
+    {
+      protocol: 'tcp',
+      state: 'LISTEN',
+      href: social.linkedin,
+      label: social.linkedinLabel,
+      external: true,
+    },
+    {
+      protocol: 'tcp',
+      state: 'ESTABLISHED',
+      href: social.site,
+      label: social.siteLabel,
+      external: true,
+    },
+    {
+      protocol: 'tcp',
+      state: 'ESTABLISHED',
+      href: '/design-system',
+      label: '~/design_system',
+      external: false,
+    },
+  ];
+};
+
+const siteMapGroupsFor = (locale: SiteLocale) => {
+  const pt = locale === SITE_LOCALE.pt;
+  return [
+    {
+      directory: './whoami/',
+      links: [
+        sectionLink(locale, SECTION_ID.home, HOME_HREF),
+        sectionLink(locale, SECTION_ID.about),
+      ],
+    },
+    {
+      directory: './work/',
+      links: [sectionLink(locale, SECTION_ID.projects), sectionLink(locale, SECTION_ID.career)],
+    },
+    {
+      directory: './measured/',
+      links: [sectionLink(locale, SECTION_ID.shell), sectionLink(locale, SECTION_ID.measured)],
+    },
+    {
+      directory: './off_hours/',
+      links: [sectionLink(locale, SECTION_ID.opinions), sectionLink(locale, SECTION_ID.guitar)],
+    },
+    {
+      directory: './contact/',
+      links: [sectionLink(locale, SECTION_ID.contact)],
+    },
+    {
+      directory: './pages/',
+      links: [
+        { label: pt ? 'RESUMO_30S' : '30S_SUMMARY', href: localizedPath(locale, '/summary') },
+        { label: 'DESIGN_SYSTEM', href: '/design-system' },
+        { label: 'LINK_IN_BIO', href: LINKS_PATH[locale] },
+        { label: pt ? 'VER_CV' : 'VIEW_CV', href: localizedPath(locale, '/cv') },
+      ],
+    },
+  ];
+};
+
+const rebootCopyFor = (locale: SiteLocale) => {
+  const pt = locale === SITE_LOCALE.pt;
+  return {
+    label: pt ? 'pressione R para reiniciar, voltar ao topo' : 'press R to reboot, back to top',
+    before: pt ? 'pressione' : 'press',
+    key: 'R',
+    after: pt ? 'para reiniciar' : 'to reboot',
+    touch: pt ? 'reiniciar, voltar ao topo' : 'reboot, back to top',
+    announcement: pt
+      ? 'Sessão reiniciada. De volta ao topo; sua sessão está preservada.'
+      : 'Session rebooted. Back at the top; your session is preserved.',
+  };
+};
+
 const footerContentFor = (locale: SiteLocale) => {
   const pt = locale === SITE_LOCALE.pt;
   return FooterContentSchema.parse({
@@ -23,13 +119,7 @@ const footerContentFor = (locale: SiteLocale) => {
     prompt: SHELL_PROMPT,
     shutdownCommand: 'shutdown -h now',
     sessionTitle: pt ? 'RELATÓRIO_DE_SESSÃO' : 'SESSION_REPORT',
-    sessionLabels: {
-      user: pt ? 'usuário' : 'user',
-      uptime: pt ? 'tempo de sessão' : 'uptime',
-      depth: pt ? 'profundidade do scroll' : 'scroll depth',
-      seen: pt ? 'seções vistas' : 'sections seen',
-      commands: pt ? 'comandos executados' : 'commands run',
-    },
+    sessionLabels: sessionLabelsFor(locale),
     user: SHELL_USER,
     netstatTitle: 'NETSTAT -AN',
     externalGlyph: EXTERNAL_LINK_GLYPH,
@@ -38,86 +128,15 @@ const footerContentFor = (locale: SiteLocale) => {
       state: pt ? 'Estado' : 'State',
       endpoint: pt ? 'Destino' : 'Endpoint',
     },
-    connections: [
-      {
-        protocol: 'tcp',
-        state: 'ESTABLISHED',
-        href: social.github,
-        label: social.githubLabel,
-        external: true,
-      },
-      {
-        protocol: 'tcp',
-        state: 'LISTEN',
-        href: social.linkedin,
-        label: social.linkedinLabel,
-        external: true,
-      },
-      {
-        protocol: 'tcp',
-        state: 'ESTABLISHED',
-        href: social.site,
-        label: social.siteLabel,
-        external: true,
-      },
-      {
-        protocol: 'tcp',
-        state: 'ESTABLISHED',
-        href: '/design-system',
-        label: '~/design_system',
-        external: false,
-      },
-    ],
+    connections: footerConnections(),
     treeTitle: 'LS -R ~/',
     treeOpenDirectory: './work/',
     treeLabel: pt ? 'Mapa do site' : 'Site map',
     fileCount: { one: pt ? 'arquivo' : 'file', other: pt ? 'arquivos' : 'files' },
-    groups: [
-      {
-        directory: './whoami/',
-        links: [
-          sectionLink(locale, SECTION_ID.home, HOME_HREF),
-          sectionLink(locale, SECTION_ID.about),
-        ],
-      },
-      {
-        directory: './work/',
-        links: [sectionLink(locale, SECTION_ID.projects), sectionLink(locale, SECTION_ID.career)],
-      },
-      {
-        directory: './measured/',
-        links: [sectionLink(locale, SECTION_ID.shell), sectionLink(locale, SECTION_ID.measured)],
-      },
-      {
-        directory: './off_hours/',
-        links: [sectionLink(locale, SECTION_ID.opinions), sectionLink(locale, SECTION_ID.guitar)],
-      },
-      {
-        directory: './contact/',
-        links: [sectionLink(locale, SECTION_ID.contact)],
-      },
-      {
-        directory: './pages/',
-        links: [
-          { label: pt ? 'RESUMO_30S' : '30S_SUMMARY', href: localizedPath(locale, '/summary') },
-          { label: 'DESIGN_SYSTEM', href: '/design-system' },
-          { label: 'LINK_IN_BIO', href: LINKS_PATH[locale] },
-          { label: pt ? 'VER_CV' : 'VIEW_CV', href: localizedPath(locale, '/cv') },
-        ],
-      },
-    ],
+    groups: siteMapGroupsFor(locale),
     halted: pt ? '[SISTEMA ENCERRADO]' : '[SYSTEM HALTED]',
     haltedAt: pt ? 'ENCERRADO ÀS' : 'HALTED AT',
-    reboot: {
-      label: pt ? 'pressione R para reiniciar, voltar ao topo' : 'press R to reboot, back to top',
-      before: pt ? 'pressione' : 'press',
-      key: 'R',
-      after: pt ? 'para reiniciar' : 'to reboot',
-      touch: pt ? 'reiniciar, voltar ao topo' : 'reboot, back to top',
-      announcement: pt
-        ? 'Sessão reiniciada. De volta ao topo; sua sessão está preservada.'
-        : 'Session rebooted. Back at the top; your session is preserved.',
-    },
+    reboot: rebootCopyFor(locale),
     receipt: {
       label: pt ? 'última requisição registrada' : 'last request recorded',
     },

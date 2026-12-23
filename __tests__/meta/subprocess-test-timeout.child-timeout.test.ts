@@ -6,7 +6,7 @@ import { listFiles } from '@/scripts/lib/walk';
 
 const SUBPROCESS_TEST_TIMEOUT_MS = 60_000;
 
-const ROOTS = ['__tests__', 'scripts/__tests__', 'lib', 'components'];
+const ROOTS = ['__tests__', 'scripts/__tests__', 'lib', 'components', 'features'];
 const SKIP_DIRS: ReadonlySet<string> = new Set(['node_modules', 'fixtures']);
 const TEST_FILE = /\.test\.(ts|tsx|mjs)$/;
 const CHILD_PROCESS_MODULES = new Set(['node:child_process', 'child_process']);

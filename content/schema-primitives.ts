@@ -8,7 +8,6 @@ export const LocalizedTextSchema = z.object({
   pt: z.string().min(1),
   en: z.string().min(1),
 });
-export type LocalizedText = z.infer<typeof LocalizedTextSchema>;
 
 export const SectionTextSchema = z
   .string()

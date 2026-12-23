@@ -1,0 +1,98 @@
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { dirname, join } from 'node:path';
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { boundaryCounts, boundaryEdges, renderEdges } from '../boundaries/report';
+
+let root = '';
+
+function write(file: string, body: string): void {
+  mkdirSync(dirname(join(root, file)), { recursive: true });
+  writeFileSync(join(root, file), body);
+}
+
+beforeEach(() => {
+  root = mkdtempSync(join(tmpdir(), 'boundaries-'));
+});
+
+afterEach(() => {
+  rmSync(root, { recursive: true, force: true });
+});
+
+describe('the boundary report', () => {
+  it('names each edge that breaks the target layout, by rule', () => {
+    write('lib/up.ts', "import { b } from '@/components/b';\nexport const a = b;\n");
+    write('lib/ok.ts', "import { c } from '@/content/c';\nexport const ok = c;\n");
+    write('content/c.ts', 'export const c = 1;\n');
+    write('components/b.ts', "import '../app/page';\nexport const b = 1;\n");
+    write('app/page.ts', "import { b } from '@/components/b';\nexport default b;\n");
+    write(
+      'features/ask/ui/panel.tsx',
+      "import { e } from '@/features/contact/model/e';\nexport const p = e;\n",
+    );
+    write(
+      'features/contact/model/e.ts',
+      "import { useState } from 'react';\nexport const e = useState;\n",
+    );
+    write(
+      'features/contact/server/send.ts',
+      "import { streamText } from 'ai';\nexport const s = streamText;\n",
+    );
+    write(
+      'features/ask/server/stream.ts',
+      "import { streamText } from 'ai';\nexport const s = streamText;\n",
+    );
+    write('lib/up.test.ts', "import { b } from '@/components/b';\nexport const t = b;\n");
+
+    expect(boundaryEdges(root)).toEqual([
+      { rule: 'components-up', from: 'components/b.ts', to: 'app/page.ts' },
+      {
+        rule: 'cross-feature',
+        from: 'features/ask/ui/panel.tsx',
+        to: 'features/contact/model/e.ts',
+      },
+      { rule: 'server-react', from: 'features/contact/model/e.ts', to: 'react' },
+      { rule: 'ai-seam', from: 'features/contact/server/send.ts', to: 'ai' },
+      { rule: 'kernel-up', from: 'lib/up.ts', to: 'components/b.ts' },
+    ]);
+  });
+
+  it.each(["export * as ui from '@/components/b';", "export type * as ui from '@/components/b';"])(
+    'names the edge of a namespace re-export: %s',
+    (source) => {
+      write('components/b.ts', 'export const b = 1;\n');
+      write('lib/up.ts', `${source}\n`);
+
+      expect(boundaryEdges(root)).toEqual([
+        { rule: 'kernel-up', from: 'lib/up.ts', to: 'components/b.ts' },
+      ]);
+    },
+  );
+
+  it('counts every rule, zero included, under the ratchet prefix', () => {
+    write('lib/up.ts', "import { b } from '@/components/b';\nexport const a = b;\n");
+    write('components/b.ts', 'export const b = 1;\n');
+
+    expect(boundaryCounts(boundaryEdges(root))).toEqual({
+      'boundaries/kernel-up': 1,
+      'boundaries/components-up': 0,
+      'boundaries/cross-feature': 0,
+      'boundaries/server-react': 0,
+      'boundaries/ai-seam': 0,
+    });
+  });
+
+  it('lists the edges under their rule with a total', () => {
+    expect(renderEdges([{ rule: 'ai-seam', from: 'lib/x.ts', to: 'ai' }])).toBe(
+      [
+        'kernel-up: 0',
+        'components-up: 0',
+        'cross-feature: 0',
+        'server-react: 0',
+        'ai-seam: 1',
+        '  lib/x.ts -> ai',
+        'total: 1',
+      ].join('\n'),
+    );
+  });
+});

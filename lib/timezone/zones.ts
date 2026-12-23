@@ -1,5 +1,5 @@
 import { KNOWN_ZONES } from '@/content/world-map';
-import { MINUTES_PER_HOUR, MS_PER_MINUTE, pad2 } from '../time';
+import { MINUTES_PER_HOUR, MS_PER_MINUTE, pad2 } from '../time/time';
 
 export const ERIK_TIME_ZONE = 'America/Sao_Paulo';
 export const FALLBACK_TIME_ZONE = 'UTC';
@@ -19,7 +19,6 @@ const UTC_OFFSET_MINUTE_JOINER = ':';
 
 export type WallClockTime = { hour: number; minute: number; second: number };
 export type ZonePlace = { name: string; code: string; lat: number; lon: number };
-export type ZoneDescription = { zone: string; label: string; offset: string };
 export type ZoneFilterResult = { zones: string[]; total: number };
 
 type Geo = (typeof KNOWN_ZONES)[string];
@@ -197,12 +196,4 @@ export function filterZones(
     ...matching.filter((zone) => curatedZone(zone) === null),
   ];
   return { zones: curatedFirst.slice(0, limit), total: matching.length };
-}
-
-export function describeZone(timeZone: string, at: Date): ZoneDescription {
-  return {
-    zone: timeZone,
-    label: zoneLabel(timeZone),
-    offset: formatUtcOffset(zoneOffsetMinutes(timeZone, at)),
-  };
 }

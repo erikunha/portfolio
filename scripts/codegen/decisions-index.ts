@@ -1,49 +1,87 @@
 #!/usr/bin/env tsx
-import { readFileSync, writeFileSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { isMain } from '../lib/is-main';
+import {
+  ARCHIVE_DIR,
+  ARCHIVE_FILE,
+  type ArchiveEntry,
+  parseArchive,
+  unreadRecords,
+  withAnchors,
+} from './decisions-archive';
+import { REGENERATE_COMMAND } from './regenerate';
 
 const ROOT = join(import.meta.dirname, '../..');
-const DECISIONS_PATH = join(ROOT, 'DECISIONS.md');
+const INDEX_FILE = 'DECISIONS.md';
+const CLOSED_MONTHS_FILE = `${ARCHIVE_DIR}/closed-months.md`;
+const ADR_DIR = 'docs/adr';
 const COMMAND = 'pnpm decisions:index';
 const CHECK_FLAG = '--check';
 const LINE_BREAK = '\n';
 const FAILURE_EXIT_CODE = 1;
-const MAX_TITLE_LENGTH = 110;
-const MAX_REVERSIBILITY_LENGTH = 70;
+const MAX_TITLE_LENGTH = 30;
 const ELLIPSIS = '...';
-const DEFAULT_AREA = 'general';
-const UNSTATED = 'unstated';
+const MAX_INDEX_BYTES = 60_000;
+const BYTES_PER_KIB = 1024;
+const MAX_ADR_KIB = 6;
+const MAX_ADR_BYTES = MAX_ADR_KIB * BYTES_PER_KIB;
+const FIRST_SIZED_ADR = 9;
+const MAX_LISTED_PROBLEMS = 10;
+const DATE_TAIL_LENGTH = 5;
+const ID_START = 11;
 
-export const INDEX_START = '<!-- decisions-index:start -->';
-export const INDEX_END = '<!-- decisions-index:end -->';
+const ADR_FILE = /^(\d{4})-.+\.md$/;
+const ADR_TITLE = /^# \d{4}\. (.+)$/m;
+const ADR_STATUS = /^Status: (.+)$/m;
+const ADR_LOCKS = /^Locks: (.+)$/m;
+const ADR_REJECTS = /^Rejects: (.+)$/m;
+const ADR_LOG = /^Log: (.+)$/m;
+const LOG_LINK = /\[([^\]]+)\]\(\.\.\/decisions\/(\d{4}-\d{2})\.md#([^)]+)\)/g;
+const SECTION = /^## (.+)$/gm;
+const REVISIT_SECTIONS = ['Revisit triggers', 'Reversibility'];
+const REQUIRED_SECTIONS = ['Context', 'Decision', 'Consequences', 'Enforced by'];
+const ACCEPTED = /^Accepted/;
 
-const ENTRY_START = /^- \*\*(\d{4}-\d{2}-\d{2})\*\*(?:\s*[·:-]\s*|\s+)/;
-const HEADING = /^## (.*)$/;
-const HEADING_DATE_PREFIX = /^\d{4}-\d{2}-\d{2}[:,]\s*/;
 const BOLD_LEAD = /^\*\*(.+?)\*\*/;
+const BODY_AFTER_DATE = /^- \*\*\d{4}-\d{2}-\d{2}(?:\*\*|[^*]*\*\*)(?:\s*[·:-]\s*|\s+)/;
 const SENTENCE_END = /[.!?](?:\s|$)/;
 const TRAILING_PERIOD = /\.$/;
+const LEADING_ARTICLE = /^(?:The|A|An) /;
+const MARKUP = /[`*]/g;
+const WHITESPACE = /\s+/g;
 const SUPERSEDED_MARKER_OPEN = /(?<![`\p{L}\p{N}])Superseded/u.source;
 const PARTLY_SUPERSEDED = new RegExp(`${SUPERSEDED_MARKER_OPEN} in part`, 'u');
 const SUPERSEDED = new RegExp(
   `${SUPERSEDED_MARKER_OPEN}(?: \\(| \\d{4}-| by | the same day| below|:)`,
   'u',
 );
-const REVERSIBLE_NOTE = '_Reversib';
-const NOTE_DELIMITER = /^Reversib[a-z ()]*?[:.;,]\s*/;
-const CLAUSE_END = /;|\.(?:\s|$)/;
-const TRAILING_UNDERSCORES = /_+\s*$/;
-const INTRO_END = /^[^#\n][^\n]*\n\n(?=- )/m;
 
 export type DecisionStatus = 'active' | 'superseded' | 'partly superseded';
 
-export interface DecisionEntry {
+export interface IndexEntry {
   date: string;
-  area: string;
+  month: string;
+  anchor: string;
   title: string;
   status: DecisionStatus;
-  reversibility: string;
+}
+
+export interface AdrRecord {
+  number: string;
+  file: string;
+  title: string;
+  status: string;
+  locks: string[];
+  rejects: string[];
+  log: { label: string; month: string; anchor: string }[];
+  sections: string[];
+  bytes: number;
+}
+
+export interface ArchiveFile {
+  month: string;
+  markdown: string;
 }
 
 function truncate(text: string, limit: number): string {
@@ -51,112 +89,332 @@ function truncate(text: string, limit: number): string {
   return `${text.slice(0, limit - ELLIPSIS.length).trimEnd()}${ELLIPSIS}`;
 }
 
-function stripIndex(markdown: string): string {
-  const start = markdown.indexOf(INDEX_START);
-  const end = markdown.indexOf(INDEX_END);
-  if (start === -1 || end === -1 || end < start) return markdown;
-  return markdown.slice(0, start) + markdown.slice(end + INDEX_END.length);
-}
-
-function titleOf(text: string): string {
+export function titleOf(text: string): string {
   const bold = BOLD_LEAD.exec(text);
   const raw = bold?.[1] ?? text.slice(0, text.search(SENTENCE_END) + 1 || text.length);
-  return truncate(raw.trim().replace(TRAILING_PERIOD, ''), MAX_TITLE_LENGTH);
+  const plain = raw.replace(MARKUP, '').replace(WHITESPACE, ' ').trim();
+  const trimmed = plain.replace(TRAILING_PERIOD, '').replace(LEADING_ARTICLE, '');
+  return truncate(`${trimmed.charAt(0).toUpperCase()}${trimmed.slice(1)}`, MAX_TITLE_LENGTH);
 }
 
-function statusOf(text: string): DecisionStatus {
+export function statusOf(text: string): DecisionStatus {
   if (PARTLY_SUPERSEDED.test(text)) return 'partly superseded';
   return SUPERSEDED.test(text) ? 'superseded' : 'active';
 }
 
-function reversibilityOf(text: string): string {
-  const at = text.lastIndexOf(REVERSIBLE_NOTE);
-  if (at === -1) return UNSTATED;
-  const note = text
-    .slice(at + 1)
-    .replace(TRAILING_UNDERSCORES, '')
-    .replace(NOTE_DELIMITER, '');
-  const clauseEnd = note.search(CLAUSE_END);
-  const clause = clauseEnd === -1 ? note : note.slice(0, clauseEnd);
-  return truncate(clause.trim() || UNSTATED, MAX_REVERSIBILITY_LENGTH);
+export function toIndexEntry(entry: ArchiveEntry): IndexEntry {
+  const body = entry.text.replace(BODY_AFTER_DATE, '').split(LINE_BREAK).join(' ');
+  return {
+    date: entry.date,
+    month: entry.month,
+    anchor: entry.expectedAnchor,
+    title: titleOf(body),
+    status: statusOf(entry.text),
+  };
 }
 
-export function parseDecisions(markdown: string): DecisionEntry[] {
-  const entries: DecisionEntry[] = [];
-  let area = DEFAULT_AREA;
-  let pending: { date: string; lines: string[]; area: string } | undefined;
-  const flush = () => {
-    if (pending === undefined) return;
-    const text = pending.lines.join(' ').trim();
-    entries.push({
-      date: pending.date,
-      area: pending.area,
-      title: titleOf(text),
-      status: statusOf(text),
-      reversibility: reversibilityOf(text),
-    });
-    pending = undefined;
+export function parseDecisions(markdown: string): IndexEntry[] {
+  return parseArchive(markdown).map(toIndexEntry);
+}
+
+function listOf(markdown: string, pattern: RegExp): string[] {
+  const line = pattern.exec(markdown)?.[1];
+  if (line === undefined) return [];
+  return line
+    .split(';')
+    .map((item) => item.trim().replace(TRAILING_PERIOD, ''))
+    .filter((item) => item !== '');
+}
+
+export function parseAdr(file: string, markdown: string): AdrRecord {
+  const logLine = ADR_LOG.exec(markdown)?.[1] ?? '';
+  return {
+    number: ADR_FILE.exec(file)?.[1] ?? '',
+    file,
+    title: ADR_TITLE.exec(markdown)?.[1] ?? file,
+    status: ADR_STATUS.exec(markdown)?.[1] ?? '',
+    locks: listOf(markdown, ADR_LOCKS),
+    rejects: listOf(markdown, ADR_REJECTS),
+    log: [...logLine.matchAll(LOG_LINK)].map((match) => ({
+      label: match[1] ?? '',
+      month: match[2] ?? '',
+      anchor: match[3] ?? '',
+    })),
+    sections: [...markdown.matchAll(SECTION)].map((match) => match[1] ?? ''),
+    bytes: Buffer.byteLength(markdown),
   };
-  for (const line of stripIndex(markdown).split(LINE_BREAK)) {
-    const heading = HEADING.exec(line);
-    const start = ENTRY_START.exec(line);
-    if (heading !== null) {
-      flush();
-      area = (heading[1] ?? '').replace(HEADING_DATE_PREFIX, '').trim() || DEFAULT_AREA;
-    } else if (start !== null) {
-      flush();
-      pending = { date: start[1] ?? '', lines: [line.slice(start[0].length)], area };
-    } else if (pending !== undefined) {
-      pending.lines.push(line.trim());
+}
+
+function archivePath(month: string): string {
+  return `${ARCHIVE_DIR}/${month}.md`;
+}
+
+function adrPath(adr: AdrRecord): string {
+  return `${ADR_DIR}/${adr.file}`;
+}
+
+function entriesOf(archives: readonly ArchiveFile[]): IndexEntry[] {
+  return archives.flatMap((archive) => parseDecisions(archive.markdown));
+}
+
+function entryRow(entry: IndexEntry): string {
+  const mark = entry.status === 'active' ? '' : `(${entry.status}) `;
+  const id = entry.anchor.slice(ID_START);
+  return `- ${entry.date.slice(DATE_TAIL_LENGTH)} ${id} ${mark}${entry.title}`;
+}
+
+function byDateDescending(entries: readonly IndexEntry[]): IndexEntry[] {
+  return [...entries].sort((a, b) => b.date.localeCompare(a.date));
+}
+
+function newestFirst(archives: readonly ArchiveFile[]): ArchiveFile[] {
+  return [...archives].sort((a, b) => b.month.localeCompare(a.month));
+}
+
+function monthSection(archive: ArchiveFile, link: string): string[] {
+  const entries = byDateDescending(parseDecisions(archive.markdown));
+  return [
+    `### ${archive.month}: ${entries.length} entries, [archive](${link})`,
+    '',
+    ...entries.map(entryRow),
+    '',
+  ];
+}
+
+function closedMonthRow(archive: ArchiveFile): string {
+  const count = parseDecisions(archive.markdown).length;
+  return `- ${archive.month}: ${count} entries, [archive](${archivePath(archive.month)}), titles in [closed months](${CLOSED_MONTHS_FILE})`;
+}
+
+function monthSections(archives: readonly ArchiveFile[]): string[] {
+  const [open, ...closed] = newestFirst(archives);
+  if (open === undefined) return [];
+  return [
+    ...monthSection(open, archivePath(open.month)),
+    ...(closed.length === 0 ? [] : ['### Closed months', '', ...closed.map(closedMonthRow)]),
+  ];
+}
+
+export function renderClosedMonths(archives: readonly ArchiveFile[]): string {
+  return [
+    '# Closed months',
+    '',
+    `Generated by \`${COMMAND}\`; do not edit by hand. Titles of every decision before the month \`${INDEX_FILE}\` lists. A row is \`MM-DD id title\`, and its archive anchor is \`#YYYY-MM-DD-id\`.`,
+    '',
+    ...newestFirst(archives)
+      .slice(1)
+      .flatMap((archive) => monthSection(archive, `${archive.month}.md`)),
+  ]
+    .join(LINE_BREAK)
+    .trimEnd()
+    .concat(LINE_BREAK);
+}
+
+function acceptedAdrs(adrs: readonly AdrRecord[]): AdrRecord[] {
+  return adrs.filter((adr) => ACCEPTED.test(adr.status));
+}
+
+function standingItems(adrs: readonly AdrRecord[], pick: (adr: AdrRecord) => string[]): string[] {
+  return acceptedAdrs(adrs).flatMap((adr) => {
+    const items = pick(adr);
+    return items.length === 0 ? [] : [`- [${adr.number}](${adrPath(adr)}): ${items.join('; ')}`];
+  });
+}
+
+function adrRow(adr: AdrRecord): string {
+  return `- [${adr.number}](${adrPath(adr)}) ${adr.title}. ${adr.status}.`;
+}
+
+export function renderIndex(archives: readonly ArchiveFile[], adrs: readonly AdrRecord[]): string {
+  const total = entriesOf(archives).length;
+  return [
+    '# DECISIONS',
+    '',
+    `Generated by \`${COMMAND}\`; do not edit by hand. This file is the index of the decision log: ${total} dated entries in monthly archives (\`${ARCHIVE_DIR}/YYYY-MM.md\`, wording never edited) and the numbered ADRs in \`${ADR_DIR}/\`.`,
+    '',
+    'Was it rejected? Scan "Locked and rejected", open the ADR it names, then the log entries the ADR links. Find a smaller decision of this month in "Entries by month" and an older one in the closed months file: a row is `MM-DD id title`, and its archive anchor is `#YYYY-MM-DD-id` in that month file.',
+    '',
+    'Add a decision as one bullet at the top of the month file, starting with its date and ending with a reversibility note, then run the command above. A standing decision that a gate, a stack lock or a rejection depends on is an ADR (`docs/adr/TEMPLATE.md`).',
+    '',
+    '## Locked and rejected',
+    '',
+    'Each line holds until a newer ADR supersedes its record.',
+    '',
+    '### Locked',
+    '',
+    ...standingItems(adrs, (adr) => adr.locks),
+    '',
+    '### Rejected',
+    '',
+    ...standingItems(adrs, (adr) => adr.rejects),
+    '',
+    '## Standing decisions (ADRs)',
+    '',
+    ...adrs.map(adrRow),
+    '',
+    '## Entries by month',
+    '',
+    ...monthSections(archives),
+  ]
+    .join(LINE_BREAK)
+    .trimEnd()
+    .concat(LINE_BREAK);
+}
+
+function adrProblems(adr: AdrRecord, archives: readonly ArchiveFile[]): string[] {
+  const where = adrPath(adr);
+  const found: string[] = [];
+  const missing = REQUIRED_SECTIONS.filter((name) => !adr.sections.includes(name));
+  for (const name of missing) found.push(`${where}: no "## ${name}" section`);
+  if (!REVISIT_SECTIONS.some((name) => adr.sections.includes(name))) {
+    found.push(`${where}: no "## Revisit triggers" section`);
+  }
+  if (adr.status === '') found.push(`${where}: no "Status:" line`);
+  if (Number(adr.number) >= FIRST_SIZED_ADR && adr.bytes > MAX_ADR_BYTES) {
+    found.push(`${where}: ${adr.bytes} bytes, over the ${MAX_ADR_BYTES} byte record limit`);
+  }
+  for (const link of adr.log) {
+    const archive = archives.find((candidate) => candidate.month === link.month);
+    const anchors = archive === undefined ? [] : parseDecisions(archive.markdown);
+    if (!anchors.some((entry) => entry.anchor === link.anchor)) {
+      found.push(`${where}: log link ${link.month}.md#${link.anchor} names no archive entry`);
     }
   }
-  flush();
-  return entries;
+  return found;
 }
 
-function cell(text: string): string {
-  return text.replaceAll('|', '\\|');
-}
-
-export function renderIndex(entries: readonly DecisionEntry[]): string {
-  const rows = entries.map(
-    (entry) =>
-      `| ${entry.date} | ${cell(entry.area)} | ${cell(entry.title)} | ${entry.status} | ${cell(entry.reversibility)} |`,
-  );
+function archiveProblems(archive: ArchiveFile): string[] {
+  const where = archivePath(archive.month);
+  const entries = parseArchive(archive.markdown);
+  const misplaced = entries.filter((entry) => entry.month !== archive.month);
+  const stale = entries.filter((entry) => entry.anchor !== entry.expectedAnchor);
   return [
-    INDEX_START,
-    `Index of every dated bullet below. Generated by \`${COMMAND}\`; do not edit by hand.`,
-    '',
-    '| Date | Area | Decision | Status | Reversible |',
-    '| --- | --- | --- | --- | --- |',
-    ...rows,
-    INDEX_END,
-    '',
-  ].join(LINE_BREAK);
+    ...unreadRecords(archive.markdown).map(
+      (record) =>
+        `${where}:${record.line}: not read as a record: ${record.text}; write it as \`- **YYYY-MM-DD** · **Title.**\``,
+    ),
+    ...misplaced.map(
+      (entry) => `${where}:${entry.line}: dated ${entry.date}, belongs in its own month`,
+    ),
+    ...stale.map(
+      (entry) =>
+        `${where}:${entry.line}: no anchor for ${entry.date}; run \`${REGENERATE_COMMAND}\``,
+    ),
+  ];
 }
 
-export function applyIndex(markdown: string): string {
-  const entries = parseDecisions(markdown);
-  const block = renderIndex(entries);
-  const start = markdown.indexOf(INDEX_START);
-  const end = markdown.indexOf(INDEX_END);
-  if (start !== -1 && end > start) {
-    return markdown.slice(0, start) + block + markdown.slice(end + INDEX_END.length + 1);
+function duplicateProblems(entries: readonly IndexEntry[]): string[] {
+  const seen = new Set<string>();
+  const found: string[] = [];
+  for (const entry of entries) {
+    if (seen.has(entry.anchor)) found.push(`two entries share the anchor ${entry.anchor}`);
+    seen.add(entry.anchor);
   }
-  const intro = INTRO_END.exec(markdown);
-  const at = intro === null ? markdown.length : intro.index + intro[0].length;
-  return `${markdown.slice(0, at)}${block}${LINE_BREAK}${markdown.slice(at)}`;
+  return found;
+}
+
+interface IndexFiles {
+  index: string;
+  closedMonths: string;
+}
+
+function renderFiles(archives: readonly ArchiveFile[], adrs: readonly AdrRecord[]): IndexFiles {
+  return { index: renderIndex(archives, adrs), closedMonths: renderClosedMonths(archives) };
+}
+
+function indexProblems(
+  archives: readonly ArchiveFile[],
+  expected: IndexFiles,
+  current: IndexFiles,
+): string[] {
+  const found: string[] = [];
+  const rows = new Set(`${current.index}${LINE_BREAK}${current.closedMonths}`.split(LINE_BREAK));
+  const missing = entriesOf(archives).filter((entry) => !rows.has(entryRow(entry)));
+  for (const entry of missing.slice(0, MAX_LISTED_PROBLEMS)) {
+    found.push(`${INDEX_FILE}: entry ${entry.anchor} (${entry.title}) is missing from the index`);
+  }
+  if (missing.length > MAX_LISTED_PROBLEMS) {
+    found.push(`${INDEX_FILE}: ${missing.length - MAX_LISTED_PROBLEMS} more entries are missing`);
+  }
+  if (found.length > 0) return found;
+  if (current.index !== expected.index) found.push(`${INDEX_FILE}: index is stale`);
+  if (current.closedMonths !== expected.closedMonths) {
+    found.push(`${CLOSED_MONTHS_FILE}: closed months are stale`);
+  }
+  return found;
+}
+
+export function findProblems(
+  archives: readonly ArchiveFile[],
+  adrs: readonly AdrRecord[],
+  current: IndexFiles | undefined,
+): string[] {
+  const expected = renderFiles(archives, adrs);
+  const found = [
+    ...archives.flatMap(archiveProblems),
+    ...duplicateProblems(entriesOf(archives)),
+    ...adrs.flatMap((adr) => adrProblems(adr, archives)),
+  ];
+  const bytes = Buffer.byteLength(expected.index);
+  if (bytes > MAX_INDEX_BYTES) {
+    found.push(`${INDEX_FILE}: ${bytes} bytes, over the ${MAX_INDEX_BYTES} byte limit`);
+  }
+  if (current !== undefined) found.push(...indexProblems(archives, expected, current));
+  return found;
+}
+
+function readArchives(root: string): ArchiveFile[] {
+  const dir = join(root, ARCHIVE_DIR);
+  return readdirSync(dir)
+    .flatMap((name) => {
+      const month = ARCHIVE_FILE.exec(name)?.[1];
+      if (month === undefined) return [];
+      return [{ month, markdown: readFileSync(join(dir, name), 'utf8') }];
+    })
+    .sort((a, b) => a.month.localeCompare(b.month));
+}
+
+function readAdrs(root: string): AdrRecord[] {
+  const dir = join(root, ADR_DIR);
+  return readdirSync(dir)
+    .filter((name) => ADR_FILE.test(name))
+    .sort()
+    .map((name) => parseAdr(name, readFileSync(join(dir, name), 'utf8')));
+}
+
+function report(problems: readonly string[]): never {
+  for (const problem of problems) console.error(problem);
+  console.error(`Fix the entries above, then run \`${REGENERATE_COMMAND}\` and commit the result.`);
+  process.exit(FAILURE_EXIT_CODE);
+}
+
+function check(root: string): void {
+  const closedPath = join(root, CLOSED_MONTHS_FILE);
+  const problems = findProblems(readArchives(root), readAdrs(root), {
+    index: readFileSync(join(root, INDEX_FILE), 'utf8'),
+    closedMonths: existsSync(closedPath) ? readFileSync(closedPath, 'utf8') : '',
+  });
+  if (problems.length > 0) report(problems);
+}
+
+function write(root: string): void {
+  const anchored = readArchives(root).map((archive) => ({
+    month: archive.month,
+    markdown: withAnchors(archive.markdown),
+  }));
+  for (const archive of anchored) {
+    writeFileSync(join(root, archivePath(archive.month)), archive.markdown);
+  }
+  const adrs = readAdrs(root);
+  const files = renderFiles(anchored, adrs);
+  writeFileSync(join(root, INDEX_FILE), files.index);
+  writeFileSync(join(root, CLOSED_MONTHS_FILE), files.closedMonths);
+  const problems = findProblems(anchored, adrs, undefined);
+  if (problems.length > 0) report(problems);
 }
 
 if (isMain(import.meta.url)) {
-  const current = readFileSync(DECISIONS_PATH, 'utf8');
-  const next = applyIndex(current);
-  if (process.argv.includes(CHECK_FLAG)) {
-    if (next !== current) {
-      console.error(`DECISIONS.md index is stale: run \`${COMMAND}\` and commit DECISIONS.md`);
-      process.exit(FAILURE_EXIT_CODE);
-    }
-  } else {
-    writeFileSync(DECISIONS_PATH, next);
-  }
+  if (!existsSync(join(ROOT, ARCHIVE_DIR))) report([`${ARCHIVE_DIR} does not exist`]);
+  if (process.argv.includes(CHECK_FLAG)) check(ROOT);
+  else write(ROOT);
 }

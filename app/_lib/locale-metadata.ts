@@ -1,11 +1,6 @@
 import type { Metadata } from 'next';
 import { buildPageMetadata } from '@/app/_lib/build-metadata';
-import {
-  localizedPath,
-  SITE_HTML_LANG,
-  SITE_OG_LOCALE,
-  type SiteLocale,
-} from '@/content/site-locale';
+import { localizedPath, SITE_OG_LOCALE, type SiteLocale } from '@/content/site-locale';
 import { social } from '@/content/social';
 
 export function localizedPageMetadata({
@@ -33,5 +28,3 @@ export function localizedPageMetadata({
     hreflang: { path },
   });
 }
-
-export { localizedPath, SITE_HTML_LANG };

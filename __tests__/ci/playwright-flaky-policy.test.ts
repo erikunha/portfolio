@@ -4,7 +4,7 @@ const CONFIG_IMPORT_TIMEOUT_MS = 30_000;
 
 async function loadConfig() {
   vi.resetModules();
-  return (await import('../../playwright.config')).default;
+  return (await import('@/playwright.config')).default;
 }
 
 afterEach(() => {

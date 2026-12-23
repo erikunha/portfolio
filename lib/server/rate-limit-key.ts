@@ -1,7 +1,7 @@
 import 'server-only';
 
-import { hashIp } from '@/lib/ip-hash';
 import { getClientIp } from '@/lib/server/client-ip';
+import { hashIp } from '@/lib/server/ip-hash';
 
 declare const rateLimitIdentifierBrand: unique symbol;
 

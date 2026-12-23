@@ -1,6 +1,6 @@
 import type { Metadata } from 'next';
+import { SiteHome } from '@/app/_composition/SiteHome';
 import { localizedPageMetadata } from '@/app/_lib/locale-metadata';
-import { SiteHome } from '@/components/SiteHome';
 import { profilePresentation } from '@/content/profile';
 import { SITE_LOCALE } from '@/content/site-locale';
 

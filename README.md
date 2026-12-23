@@ -24,7 +24,7 @@ A Next.js 16 application on Vercel (Fluid Compute): an RSC-first homepage of ter
 ---
 
 Lighthouse CI gates the category scores and the timings on the 26 routes the Lighthouse config lists, the axe scan fails CI, and the client-chunk and per-route first-load JS budgets are gates in the `build` job.
-`ARCHITECTURE.md` describes the system; `DECISIONS.md` records decisions and reversibility notes.
+`ARCHITECTURE.md` describes the system; `DECISIONS.md` indexes the decision log (`docs/decisions/`) and the numbered records in `docs/adr/`.
 
 The AI feature is a streaming `ask` endpoint (Vercel AI Gateway + Anthropic Haiku 5.5, prompt-cached, rate-limited, budget-capped) with a correctness eval suite and a visible metrics panel. Agent-readiness surfaces include `/.well-known/agent.json` and a minimal MCP server.
 
@@ -47,8 +47,8 @@ The English and pt-BR routes live in two route groups, each with its own root la
 | Design system (`/design-system`)        | 11 components (all server-compatible), docs CopyButton helper, `@theme` tokens and live docs                                               |
 | Biome                                   | Lint + format in a single Rust binary                                                                                                                     |
 | Vitest + Playwright                     | Unit (80% lines, 70% branches) + E2E across eight Playwright projects + axe-core a11y CI suite + Argos visual diffs                                    |
-| Lighthouse CI                           | LCP, TBT, CLS and the category scores gated on the 26 routes the Lighthouse config lists (performance ≥95 desktop / ≥90 mobile, accessibility and SEO = 100, best practices ≥95); INP checked in the browser tests |
-| Stryker                                 | Weekly mutation testing; a canary run in CI proves the runner still kills mutants                                                                         |
+| Lighthouse CI                           | LCP, TBT, CLS and the category scores gated on the 26 routes the Lighthouse config lists (performance ≥95 desktop / ≥90 mobile, accessibility and SEO = 100, best practices ≥95); INP gated by the lab guard in `tests/inp` (p98 per control under 200ms at 4x CPU) |
+| Stryker                                 | Mutation testing, weekly and on the changed files of a pull request; a canary run in CI proves the runner still kills mutants                                                                         |
 | pnpm 10+ / Node `^22.22.2 \|\| ^24.15.0 \|\| >=26.0.0` | Strict dependency resolution, content-addressed store                                                                                                     |
 
 ---
@@ -69,7 +69,7 @@ pnpm test:e2e                 # Playwright E2E + a11y
 pnpm build                    # production build
 pnpm check                    # Biome lint + format check
 pnpm typecheck                # TypeScript strict check
-pnpm ci:local                 # the verify chain CI runs first
+pnpm ci:local                 # static gates and unit tests
 ```
 
 | Command                                                      | Purpose                                                                                   |
@@ -116,7 +116,7 @@ The `links-en` test in `tests/visual/visual.spec.ts` fails with "the build did n
 | -------------------------------------- | ----------------------------------------------------------------------- |
 | [`ARCHITECTURE.md`](./ARCHITECTURE.md) | System design: rendering model, ask and contact flows, observability, security, CI |
 | [`STANDARDS.md`](./STANDARDS.md)       | Engineering rules, 12 chapters, each with an enforcement mechanism |
-| [`DECISIONS.md`](./DECISIONS.md)       | Decision log with reversal notes                            |
+| [`DECISIONS.md`](./DECISIONS.md)       | Generated index of the decision log, locked and rejected list first |
 | [`AGENTS.md`](./AGENTS.md)             | Instructions for coding agents working in this repository (`CLAUDE.md` imports it) |
 | [`REVIEW.md`](./REVIEW.md)             | What a review reports and what it skips                                 |
 | [`CONTRIBUTING.md`](./CONTRIBUTING.md) | Branch names, commit format and the pull request flow                   |

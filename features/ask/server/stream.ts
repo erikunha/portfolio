@@ -1,0 +1,84 @@
+import { askErrors } from '@/content/ask-errors';
+import { abandonReservation } from '@/features/ask/server/budget';
+import { type AskContext, askError, preflightAsk } from '@/features/ask/server/preflight';
+import { createAnswerSource, type RunState } from '@/features/ask/server/stream-answer';
+import { encodeAnswerStream } from '@/features/ask/server/stream-encoding';
+import { settleAskStream } from '@/features/ask/server/stream-settlement';
+import { HTTP_STATUS } from '@/lib/http/http-status';
+import { log } from '@/lib/log/log';
+import { describeError } from '@/lib/log/log-error';
+import { afterResponse } from '@/lib/server/after-response';
+
+export type AskStream = {
+  readable: ReadableStream<Uint8Array>;
+  settle: () => Promise<void>;
+};
+
+export type AskStart =
+  | { ok: false; response: Response }
+  | { ok: true; requestId: string; readable: ReadableStream<Uint8Array> };
+
+export function createAskStream(context: AskContext): AskStream {
+  const state: RunState = {
+    modelCall: {
+      startedAt: performance.now(),
+      firstTextAt: null,
+      endedAt: null,
+      finishReason: null,
+    },
+    upstreamFailed: false,
+    usageRejected: false,
+    clientGone: false,
+    firstChunkSeen: false,
+    status: 'completed',
+    failureReason: null,
+    truncated: false,
+    answerText: '',
+    guardAbort: null,
+  };
+
+  const source = createAnswerSource(context, state);
+  const { readable, ended } = encodeAnswerStream({
+    source,
+    state,
+    requestId: context.requestId,
+    locale: context.answerLocale,
+  });
+
+  const settle = (): Promise<void> =>
+    settleAskStream({
+      context,
+      state,
+      usageOrTimeout: source.usageOrTimeout,
+      streamEnded: ended,
+    });
+
+  return { readable, settle };
+}
+
+async function openStream(context: AskContext): Promise<AskStream | Response> {
+  try {
+    return createAskStream(context);
+  } catch (startErr) {
+    log.error('ask stream could not start', {
+      requestId: context.requestId,
+      error: describeError(startErr),
+    });
+    await abandonReservation(context);
+    return askError(
+      context.requestId,
+      askErrors[context.answerLocale].interrupted,
+      HTTP_STATUS.internalServerError,
+    );
+  }
+}
+
+export async function startAsk(req: Request): Promise<AskStart> {
+  const preflight = await preflightAsk(req);
+  if (!preflight.ok) return preflight;
+
+  const stream = await openStream(preflight.context);
+  if (stream instanceof Response) return { ok: false, response: stream };
+  afterResponse(stream.settle);
+  return { ok: true, requestId: preflight.context.requestId, readable: stream.readable };
+}

@@ -4,13 +4,16 @@ import { createRequire } from 'node:module';
 import { basename, join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { parse as parseYaml } from 'yaml';
-import limits from '../../scripts/gates/harness-size.json';
+import limits from '@/scripts/gates/harness-size.json';
 
 const SUBPROCESS_TEST_TIMEOUT_MS = 60_000;
 
 const ROOT = process.cwd();
 const SELF = '__tests__/meta/ai-config.test.ts';
 const HISTORY_FILES = new Set(['DECISIONS.md', 'pnpm-lock.yaml']);
+const HISTORY_DIRECTORY = 'docs/decisions/';
+const isHistory = (file: string): boolean =>
+  HISTORY_FILES.has(file) || file.startsWith(HISTORY_DIRECTORY);
 const SKILLS_CANONICAL = '.agents/skills';
 const AGENTS_DIR = '.claude/agents';
 const COMMANDS_DIR = '.claude/commands';
@@ -116,7 +119,7 @@ const ownerOf = (file: string): string | null => {
 describe('AI configuration guard', { timeout: SUBPROCESS_TEST_TIMEOUT_MS }, () => {
   it('names no harness, provider-routing or local-machine term in any tracked file', () => {
     const offenders = tracked()
-      .filter((file) => file !== SELF && !HISTORY_FILES.has(file))
+      .filter((file) => file !== SELF && !isHistory(file))
       .flatMap((file) => {
         const text = readText(file);
         if (text === null) return [];
@@ -131,7 +134,7 @@ describe('AI configuration guard', { timeout: SUBPROCESS_TEST_TIMEOUT_MS }, () =
 
   it('keeps retired skill and agent names out of every tracked file', () => {
     const offenders = tracked()
-      .filter((file) => file !== SELF && !HISTORY_FILES.has(file))
+      .filter((file) => file !== SELF && !isHistory(file))
       .flatMap((file) => {
         const text = readText(file);
         if (text === null) return [];

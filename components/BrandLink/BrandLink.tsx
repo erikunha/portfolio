@@ -1,7 +1,7 @@
 import { brandByLocale } from '@/content/brand';
 import type { SiteLocale } from '@/content/site-locale';
 import { BrandIcon } from '@/design-system/components/BrandIcon';
-import { joinClassNames } from '@/lib/join-class-names';
+import { joinClassNames } from '@/lib/class-names/join-class-names';
 
 export function BrandLink({ locale, className }: { locale: SiteLocale; className?: string }) {
   const brand = brandByLocale[locale];

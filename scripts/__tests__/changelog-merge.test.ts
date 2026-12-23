@@ -104,6 +104,18 @@ describe('mergeChangelogGroups', () => {
   });
 });
 
+describe('mergeChangelogGroups removes a repeated entry', () => {
+  it('keeps one copy of an entry the page holds twice, with no git commit behind it', () => {
+    const existing = parseChangelogGroups(
+      '## 2026-05-30\n\n### Fixed\n\n- Same entry\n- Same entry\n- Other entry\n',
+    );
+    expect(mergeChangelogGroups(existing, new Map()).get('2026-05-30')).toEqual([
+      { kind: 'Fixed', description: 'Same entry', breaking: false },
+      { kind: 'Fixed', description: 'Other entry', breaking: false },
+    ]);
+  });
+});
+
 describe('breaking changes survive the parse/render round-trip', () => {
   it('renders a breaking entry with the ! marker', () => {
     const groups = new Map([
@@ -292,7 +304,7 @@ describe('the committed changelog page', () => {
     );
     expect(
       renderChangelogPage(mergeChangelogGroups(parseChangelogGroups(page), new Map())),
-      'run pnpm changelog:sync; the page is generated, never hand-edited',
+      'run pnpm regenerate; the page is generated, never hand-edited',
     ).toBe(page);
     expect(page).not.toMatch(/\*\*(feat|fix|docs|refactor|test|perf)!?:\*\*/);
     expect(page).not.toMatch(/\(#\d+\)/);
@@ -304,6 +316,6 @@ describe('the committed changelog page', () => {
       join(process.cwd(), 'app/(en)/design-system/changelog/page.mdx'),
       'utf8',
     );
-    expect(page, 'run pnpm changelog:sync; the generator rewrites dashes').not.toMatch(DASHES);
+    expect(page, 'run pnpm regenerate; the generator rewrites dashes').not.toMatch(DASHES);
   });
 });

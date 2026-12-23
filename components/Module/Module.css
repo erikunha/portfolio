@@ -1,0 +1,158 @@
+@layer components {
+  .module-deferred {
+    --module-estimate: 32.5rem;
+    content-visibility: auto;
+    contain-intrinsic-size: auto var(--module-estimate);
+  }
+
+  #sec-git-log {
+    --module-estimate: 200rem;
+
+    @media (min-width: 21.25rem) {
+      --module-estimate: 193.125rem;
+    }
+
+    @media (min-width: 21.875rem) {
+      --module-estimate: 187.5rem;
+    }
+
+    @media (min-width: theme(--viewport-narrow)) {
+      --module-estimate: 178.75rem;
+    }
+
+    @media (min-width: 23.75rem) {
+      --module-estimate: 171.25rem;
+    }
+
+    @media (min-width: 26.25rem) {
+      --module-estimate: 153.75rem;
+    }
+
+    @media (min-width: 30.625rem) {
+      --module-estimate: 139.375rem;
+    }
+
+    @media (min-width: 35rem) {
+      --module-estimate: 128.125rem;
+    }
+
+    @media (min-width: theme(--viewport-links-qr)) {
+      --module-estimate: 123.125rem;
+    }
+
+    @media (min-width: 45.625rem) {
+      --module-estimate: 109.375rem;
+    }
+  }
+
+  #sec-hottest-takes {
+    --module-estimate: 238.75rem;
+
+    @media (min-width: 21.25rem) {
+      --module-estimate: 226.25rem;
+    }
+
+    @media (min-width: 23.125rem) {
+      --module-estimate: 196.875rem;
+    }
+
+    @media (min-width: 25.625rem) {
+      --module-estimate: 175rem;
+    }
+
+    @media (min-width: 28.75rem) {
+      --module-estimate: 162.5rem;
+    }
+
+    @media (min-width: 32.5rem) {
+      --module-estimate: 143.75rem;
+    }
+
+    @media (min-width: 36.25rem) {
+      --module-estimate: 132.5rem;
+    }
+
+    @media (min-width: 40.625rem) {
+      --module-estimate: 121.25rem;
+    }
+
+    @media (min-width: 45.625rem) {
+      --module-estimate: 106.25rem;
+    }
+
+    @media (min-width: theme(--viewport-md)) {
+      --module-estimate: 127.5rem;
+    }
+
+    @media (min-width: 50.625rem) {
+      --module-estimate: 116.25rem;
+    }
+
+    @media (min-width: 56.875rem) {
+      --module-estimate: 106.25rem;
+    }
+
+    @media (min-width: 65.625rem) {
+      --module-estimate: 92.5rem;
+    }
+  }
+
+  #sec-guitar {
+    --module-estimate: 199.375rem;
+
+    @media (pointer: coarse) {
+      --module-estimate: 230rem;
+    }
+
+    @media (min-width: theme(--viewport-md)) {
+      --module-estimate: 91.875rem;
+    }
+
+    @media (min-width: theme(--viewport-xl)) {
+      --module-estimate: 73.75rem;
+    }
+  }
+
+  #sec-contact {
+    --module-estimate: 170.625rem;
+
+    @media (min-width: theme(--viewport-narrow)) {
+      --module-estimate: 164.375rem;
+    }
+
+    @media (min-width: theme(--viewport-phone)) {
+      --module-estimate: 153.125rem;
+    }
+
+    @media (min-width: theme(--viewport-md)) {
+      --module-estimate: 125rem;
+    }
+
+    @media (min-width: theme(--viewport-lg)) {
+      --module-estimate: 66.875rem;
+    }
+  }
+
+  .module-body-content {
+    padding: var(--spacing-panel);
+    color: var(--color-text);
+    background: var(--color-surface);
+  }
+
+  @media (min-width: theme(--viewport-md)) {
+    .module-body-content {
+      padding: var(--spacing-panel-wide);
+      border: var(--border-width) solid var(--color-border-strong);
+    }
+  }
+
+  .module-body-content[data-variant="green"] {
+    background: var(--color-surface);
+  }
+
+  #sec-projects > .module-body-content,
+  #sec-live-metrics > .module-body-content {
+    padding: var(--spacing-4);
+    background: var(--color-surface);
+  }
+}

@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 
 describe('BrandSchema', () => {
   it('accepts the shipped brand', async () => {
@@ -24,12 +24,16 @@ describe('BrandSchema', () => {
 });
 
 describe('build-time content gate', () => {
-  beforeEach(() => {
+  afterEach(() => {
+    vi.doUnmock('./brand');
+    vi.doUnmock('./world-map');
     vi.resetModules();
   });
 
   it('rejects a brand with an empty accessible name in any locale', async () => {
+    const actual = await vi.importActual<typeof import('./brand')>('./brand');
     vi.doMock('./brand', () => ({
+      ...actual,
       brandByLocale: {
         en: { homeHref: '/', accessibleName: 'erikunha.dev, home' },
         pt: { homeHref: '/', accessibleName: '' },
@@ -39,10 +43,11 @@ describe('build-time content gate', () => {
     await expect(
       import('./_validate-client-content'),
       'the build gate must parse brand: it is read by client components, so content/brand.ts carries no runtime parse of its own and an unparsed schema fails open',
-    ).rejects.toThrow();
+    ).rejects.toMatchObject({
+      issues: expect.arrayContaining([expect.objectContaining({ path: ['accessibleName'] })]),
+    });
   });
   it('rejects a world map whose land grid has the wrong row count', async () => {
-    vi.doUnmock('./terminal-chrome');
     const actual = await vi.importActual<typeof import('./world-map')>('./world-map');
     vi.doMock('./world-map', () => ({
       ...actual,
@@ -52,6 +57,8 @@ describe('build-time content gate', () => {
     await expect(
       import('./_validate-client-content'),
       'the build gate must parse worldMap: content/world-map.ts is imported by the client island, so it carries no runtime parse of its own and an unparsed schema fails open',
-    ).rejects.toThrow();
+    ).rejects.toMatchObject({
+      issues: expect.arrayContaining([expect.objectContaining({ path: ['land'] })]),
+    });
   });
 });

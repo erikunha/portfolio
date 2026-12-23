@@ -1,11 +1,11 @@
 import type { BrowserContext, Page } from '@playwright/test';
-import { MOTION_CHOICE, MOTION_STORAGE_KEY } from '@/lib/motion-change';
+import { MOTION_CHOICE, MOTION_STORAGE_KEY } from '@/lib/motion/motion-change';
 
 export { MOTION_CHOICE, MOTION_STORAGE_KEY };
 
-export type MotionChoice = (typeof MOTION_CHOICE)[keyof typeof MOTION_CHOICE];
+type MotionChoice = (typeof MOTION_CHOICE)[keyof typeof MOTION_CHOICE];
 
-export async function seedMotionChoice(
+async function seedMotionChoice(
   target: Page | BrowserContext,
   choice: MotionChoice,
 ): Promise<void> {

@@ -2,14 +2,19 @@ import { readdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { parseArgs } from 'node:util';
 import { gzipBytes } from '../lib/gzip-size';
+import { measureServerTraces } from './server-trace';
 
 const DEFAULT_MAX_CLIENT_KB = '220';
 const CHUNKS_DIR = '.next/static/chunks';
 const TOP_CHUNK_COUNT = 5;
 const BYTES_PER_KB = 1024;
 const KB_COLUMN_WIDTH = 7;
-const KB_DECIMALS = 1;
+const SIZE_DECIMALS = 1;
 const READ_FAILURE_EXIT_CODE = 2;
+const SERVER_DIR = '.next/server';
+const ROUTE_TRACE_PREFIX = 'app/';
+const MAX_SERVER_TRACE_BYTES = 6_000_000;
+const BYTES_PER_MB = 1_000_000;
 
 interface ChunkSize {
   name: string;
@@ -26,7 +31,8 @@ const MAX_CLIENT_KB = Number(values['max-client-kb']);
 const MAX_CLIENT_BYTES = MAX_CLIENT_KB * BYTES_PER_KB;
 
 const formatBytes = (bytes: number): string => `${bytes.toLocaleString('en-US')} B`;
-const formatKb = (bytes: number): string => (bytes / BYTES_PER_KB).toFixed(KB_DECIMALS);
+const formatKb = (bytes: number): string => (bytes / BYTES_PER_KB).toFixed(SIZE_DECIMALS);
+const formatMb = (bytes: number): string => (bytes / BYTES_PER_MB).toFixed(SIZE_DECIMALS);
 
 let failed = false;
 
@@ -55,6 +61,31 @@ try {
 } catch (e) {
   console.error(
     'Could not read chunks dir, did the build run?',
+    e instanceof Error ? e.message : String(e),
+  );
+  process.exit(READ_FAILURE_EXIT_CODE);
+}
+
+try {
+  const traces = measureServerTraces(SERVER_DIR);
+  const [largest] = traces;
+  if (!largest || !traces.some(({ route }) => route.startsWith(ROUTE_TRACE_PREFIX))) {
+    console.error(`No route trace under ${SERVER_DIR}/${ROUTE_TRACE_PREFIX}, did the build run?`);
+    process.exit(READ_FAILURE_EXIT_CODE);
+  }
+  const ok = largest.bytes <= MAX_SERVER_TRACE_BYTES;
+  console.log(
+    `\n${ok ? 'OK  ' : 'FAIL'}  largest server trace ${largest.route}: ${formatBytes(largest.bytes)} (${formatMb(largest.bytes)}MB) in ${largest.files} files / ${formatBytes(MAX_SERVER_TRACE_BYTES)} (${formatMb(MAX_SERVER_TRACE_BYTES)}MB), ${traces.length} traces read`,
+  );
+  if (!ok) {
+    failed = true;
+    console.log(
+      '      A path computed at run time makes Next trace whole folders. Check new readFileSync and readdirSync calls, and mark a computed root with /* turbopackIgnore: true */.',
+    );
+  }
+} catch (e) {
+  console.error(
+    'Could not read server traces, did the build run?',
     e instanceof Error ? e.message : String(e),
   );
   process.exit(READ_FAILURE_EXIT_CODE);

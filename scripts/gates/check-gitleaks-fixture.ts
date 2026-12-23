@@ -73,22 +73,7 @@ const isPlainObject = (value: unknown): value is PlainObject =>
 const firstUnknownKey = (obj: PlainObject, allowed: Set<string>): string | undefined =>
   Object.keys(obj).find((key) => !allowed.has(key));
 
-export function assertConfigShape(
-  config: string,
-  hasIgnoreFile: boolean,
-  allowComments: string[],
-): Verdict {
-  let parsed: PlainObject;
-  try {
-    parsed = parseToml(config);
-  } catch (error) {
-    const detail = error instanceof TomlError ? error.message : String(error);
-    return {
-      ok: false,
-      reason: `the gitleaks config is not parseable TOML (${detail}). An unreadable config is not a well-shaped one, so this fails closed -- unlike the text-regex check it replaced, which matched none of its patterns on garbage and reported it as clean.`,
-    };
-  }
-
+function findConfigShapeProblem(parsed: PlainObject): Verdict | undefined {
   const unknownTop = firstUnknownKey(parsed, ALLOWED_TOP_LEVEL);
   if (unknownTop !== undefined) {
     return {
@@ -112,7 +97,10 @@ export function assertConfigShape(
       reason: `[extend] has an unrecognized key \`${unknownExtend}\`. Only \`useDefault\` is permitted: \`path\`/\`url\` layer in an external config whose disabling this gate never reads, and \`disabledRules\` silently drops rule classes the probe cannot see.`,
     };
   }
+  return undefined;
+}
 
+function findAllowlistContainerProblem(parsed: PlainObject): Verdict | undefined {
   if (parsed.allowlists !== undefined && !Array.isArray(parsed.allowlists)) {
     return {
       ok: false,
@@ -123,31 +111,46 @@ export function assertConfigShape(
   if (parsed.allowlist !== undefined && !isPlainObject(parsed.allowlist)) {
     return { ok: false, reason: '`allowlist` is present but is not a single [allowlist] table.' };
   }
-  const allowlists: unknown[] = [
-    ...((parsed.allowlists as unknown[] | undefined) ?? []),
-    ...(parsed.allowlist !== undefined ? [parsed.allowlist] : []),
-  ];
-  for (const entry of allowlists) {
-    if (!isPlainObject(entry)) {
-      return { ok: false, reason: 'a gitleaks allowlist entry is not a table.' };
-    }
-    const unknownAllow = firstUnknownKey(entry, ALLOWED_ALLOWLIST);
-    if (unknownAllow !== undefined) {
+  return undefined;
+}
+
+function findAllowlistEntryProblem(entry: unknown): Verdict | undefined {
+  if (!isPlainObject(entry)) {
+    return { ok: false, reason: 'a gitleaks allowlist entry is not a table.' };
+  }
+  const unknownAllow = firstUnknownKey(entry, ALLOWED_ALLOWLIST);
+  if (unknownAllow !== undefined) {
+    return {
+      ok: false,
+      reason: `a gitleaks allowlist uses \`${unknownAllow}\`, which is not one of ${[...ALLOWED_ALLOWLIST].join(', ')}. The dangerous allowlist keys all land here: \`paths\` exempts a file from EVERY rule (a permanent secret-laundering path), \`stopwords\` drops findings by surrounding text, \`commits\` exempts commit SHAs, \`regexTarget\` widens what the regex matches. Allowlist the VALUE with \`regexes\` instead.`,
+    };
+  }
+  for (const [key, value] of Object.entries(entry)) {
+    if (!ALLOWLIST_KEY_TYPES[key]?.(value)) {
       return {
         ok: false,
-        reason: `a gitleaks allowlist uses \`${unknownAllow}\`, which is not one of ${[...ALLOWED_ALLOWLIST].join(', ')}. The dangerous allowlist keys all land here: \`paths\` exempts a file from EVERY rule (a permanent secret-laundering path), \`stopwords\` drops findings by surrounding text, \`commits\` exempts commit SHAs, \`regexTarget\` widens what the regex matches. Allowlist the VALUE with \`regexes\` instead.`,
+        reason: `the gitleaks allowlist key \`${key}\` has the wrong value type. Value types are validated so a dangerous key cannot hide nested under an allowed one (e.g. \`condition = { paths }\`).`,
       };
     }
-    for (const [key, value] of Object.entries(entry)) {
-      if (!ALLOWLIST_KEY_TYPES[key]?.(value)) {
-        return {
-          ok: false,
-          reason: `the gitleaks allowlist key \`${key}\` has the wrong value type. Value types are validated so a dangerous key cannot hide nested under an allowed one (e.g. \`condition = { paths }\`).`,
-        };
-      }
-    }
   }
+  return undefined;
+}
 
+function findAllowlistProblem(parsed: PlainObject): Verdict | undefined {
+  const containerProblem = findAllowlistContainerProblem(parsed);
+  if (containerProblem) return containerProblem;
+  const allowlists: unknown[] = [
+    ...((parsed.allowlists as unknown[] | undefined) ?? []),
+    ...(parsed.allowlist === undefined ? [] : [parsed.allowlist]),
+  ];
+  for (const entry of allowlists) {
+    const problem = findAllowlistEntryProblem(entry);
+    if (problem) return problem;
+  }
+  return undefined;
+}
+
+function findBypassProblem(hasIgnoreFile: boolean, allowComments: string[]): Verdict | undefined {
   if (hasIgnoreFile) {
     return {
       ok: false,
@@ -161,7 +164,30 @@ export function assertConfigShape(
       reason: `"gitleaks:allow" appears in ${allowComments.join(', ')}. That comment makes gitleaks skip the line, with no record of why and nothing gating it. It is the cheapest way to make this whole gate lie. Allowlist the value in .gitleaks.toml instead.`,
     };
   }
-  return { ok: true };
+  return undefined;
+}
+
+export function assertConfigShape(
+  config: string,
+  hasIgnoreFile: boolean,
+  allowComments: string[],
+): Verdict {
+  let parsed: PlainObject;
+  try {
+    parsed = parseToml(config);
+  } catch (error) {
+    const detail = error instanceof TomlError ? error.message : String(error);
+    return {
+      ok: false,
+      reason: `the gitleaks config is not parseable TOML (${detail}). An unreadable config is not a well-shaped one, so this fails closed -- unlike the text-regex check it replaced, which matched none of its patterns on garbage and reported it as clean.`,
+    };
+  }
+
+  return (
+    findConfigShapeProblem(parsed) ??
+    findAllowlistProblem(parsed) ??
+    findBypassProblem(hasIgnoreFile, allowComments) ?? { ok: true }
+  );
 }
 
 export function assertExpectedFindings(findings: GitleaksFinding[]): Verdict {

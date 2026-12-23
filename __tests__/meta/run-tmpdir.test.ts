@@ -3,7 +3,7 @@ import { existsSync, mkdtempSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { basename, dirname, join, sep } from 'node:path';
 import { describe, expect, it, vi } from 'vitest';
-import setupRunTmpdir, { RUN_TMPDIR_PREFIX } from '../../tests/global-tmpdir';
+import setupRunTmpdir, { RUN_TMPDIR_PREFIX } from '@/tests/global-tmpdir';
 
 const SUBPROCESS_TEST_TIMEOUT_MS = 60_000;
 

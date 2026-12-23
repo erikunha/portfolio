@@ -54,71 +54,91 @@ const WORD_SEPARATOR = '_';
 const pageTitleWith = (presentation: { title: string }, page: string) =>
   [profile.displayName, page, presentation.title].join(TITLE_SEPARATOR);
 
-const readingViewsFor = (locale: SiteLocale): ReadingViews => {
+const sharedViewFor = (locale: SiteLocale): ReadingViews['shared'] => {
+  const pt = locale === SITE_LOCALE.pt;
+  return {
+    hire: {
+      label: NAV_VOCABULARY[locale].hire,
+      ariaLabel: HIRE_ACCESSIBLE_NAME[locale],
+      href: social.linkedin,
+    },
+    newTabHint: pt ? '(abre em uma nova guia)' : '(opens in a new tab)',
+    ogImage: { path: '/og.png', width: 1200, height: 630 },
+  };
+};
+
+const cvHeadingsFor = (locale: SiteLocale): ReadingViews['cv']['headings'] => {
+  const pt = locale === SITE_LOCALE.pt;
+  return {
+    summary: pt ? 'Resumo' : 'Summary',
+    experience: pt ? 'Experiência' : 'Experience',
+    skills: pt ? 'Habilidades' : 'Skills',
+    certifications: pt ? 'Certificações' : 'Certifications',
+    community: pt ? 'Comunidade' : 'Community',
+    education: pt ? 'Formação' : 'Education',
+    contact: pt ? 'Contato' : 'Contact',
+  };
+};
+
+const cvViewFor = (locale: SiteLocale): ReadingViews['cv'] => {
   const pt = locale === SITE_LOCALE.pt;
   const presentation = profilePresentation[locale];
+  return {
+    path: localizedPath(locale, READING_PATHS.cv),
+    title: pageTitleWith(presentation, pt ? 'Currículo' : 'CV'),
+    description: pt
+      ? `${profile.displayName}, ${presentation.title}. Currículo legível e imprimível.`
+      : `${profile.displayName}, ${profile.title}. Readable, printable CV.`,
+    summaryLinkLabel: NAV_VOCABULARY[locale].summary,
+    pdf: {
+      href: pt ? '/erik-cunha-cv-pt.pdf' : '/erik-cunha-cv.pdf',
+      label: pt ? 'BAIXAR CURRÍCULO (PDF)' : 'DOWNLOAD CV (PDF)',
+    },
+    headings: cvHeadingsFor(locale),
+    credentialLabels: {
+      ANGULAR_DEVELOPER: pt ? 'Desenvolvedor Angular' : 'Angular Developer',
+      ENGLISH: pt ? 'Inglês' : 'English',
+      INTL_DEGREE: pt ? 'Diploma internacional' : 'International degree',
+    },
+    credentialBadges: {
+      ANGULAR_DEVELOPER: pt ? 'Certificado' : 'Certified',
+      ENGLISH: 'IELTS General Training',
+      INTL_DEGREE: pt ? 'Verificado pela WES' : 'WES verified',
+    },
+  };
+};
+
+const summaryViewFor = (locale: SiteLocale): ReadingViews['summary'] => {
+  const pt = locale === SITE_LOCALE.pt;
+  const presentation = profilePresentation[locale];
+  return {
+    path: localizedPath(locale, READING_PATHS.summary),
+    title: pageTitleWith(presentation, pt ? 'Resumo de 30s' : '30s summary'),
+    description: pt
+      ? `${profile.displayName}, ${presentation.title}. Números, projetos, stack e contato em uma tela.`
+      : `${profile.displayName}, ${profile.title}. Stats, projects, stack and contact on one screen.`,
+    cvLinkLabel: pt ? 'VER_CV' : 'VIEW_CV',
+    statsLabel: pt ? 'Números-chave' : 'Key numbers',
+    experienceLabel: pt ? 'mais de 8 anos' : '8+ years',
+    projectNames: projects[locale].slice(0, SUMMARY_PROJECT_COUNT).map((project) => project.name),
+    stack: { core: profileStack.core, ai: profileStack.ai },
+    stackLabels: {
+      core: pt ? 'Stack principal' : 'Core stack',
+      ai: pt ? 'Stack de IA' : 'AI stack',
+    },
+    headings: {
+      projects: pt ? 'Projetos' : 'Projects',
+      stack: pt ? 'Stack' : 'Tech stack',
+      contact: pt ? 'Contato' : 'Contact',
+    },
+  };
+};
+
+const readingViewsFor = (locale: SiteLocale): ReadingViews => {
   return ReadingViewsSchema.parse({
-    shared: {
-      hire: {
-        label: NAV_VOCABULARY[locale].hire,
-        ariaLabel: HIRE_ACCESSIBLE_NAME[locale],
-        href: social.linkedin,
-      },
-      newTabHint: pt ? '(abre em uma nova guia)' : '(opens in a new tab)',
-      ogImage: { path: '/og.png', width: 1200, height: 630 },
-    },
-    cv: {
-      path: localizedPath(locale, READING_PATHS.cv),
-      title: pageTitleWith(presentation, pt ? 'Currículo' : 'CV'),
-      description: pt
-        ? `${profile.displayName}, ${presentation.title}. Currículo legível e imprimível.`
-        : `${profile.displayName}, ${profile.title}. Readable, printable CV.`,
-      summaryLinkLabel: NAV_VOCABULARY[locale].summary,
-      pdf: {
-        href: pt ? '/erik-cunha-cv-pt.pdf' : '/erik-cunha-cv.pdf',
-        label: pt ? 'BAIXAR CURRÍCULO (PDF)' : 'DOWNLOAD CV (PDF)',
-      },
-      headings: {
-        summary: pt ? 'Resumo' : 'Summary',
-        experience: pt ? 'Experiência' : 'Experience',
-        skills: pt ? 'Habilidades' : 'Skills',
-        certifications: pt ? 'Certificações' : 'Certifications',
-        community: pt ? 'Comunidade' : 'Community',
-        education: pt ? 'Formação' : 'Education',
-        contact: pt ? 'Contato' : 'Contact',
-      },
-      credentialLabels: {
-        ANGULAR_DEVELOPER: pt ? 'Desenvolvedor Angular' : 'Angular Developer',
-        ENGLISH: pt ? 'Inglês' : 'English',
-        INTL_DEGREE: pt ? 'Diploma internacional' : 'International degree',
-      },
-      credentialBadges: {
-        ANGULAR_DEVELOPER: pt ? 'Certificado' : 'Certified',
-        ENGLISH: 'IELTS General Training',
-        INTL_DEGREE: pt ? 'Verificado pela WES' : 'WES verified',
-      },
-    },
-    summary: {
-      path: localizedPath(locale, READING_PATHS.summary),
-      title: pageTitleWith(presentation, pt ? 'Resumo de 30s' : '30s summary'),
-      description: pt
-        ? `${profile.displayName}, ${presentation.title}. Números, projetos, stack e contato em uma tela.`
-        : `${profile.displayName}, ${profile.title}. Stats, projects, stack and contact on one screen.`,
-      cvLinkLabel: pt ? 'VER_CV' : 'VIEW_CV',
-      statsLabel: pt ? 'Números-chave' : 'Key numbers',
-      experienceLabel: pt ? 'mais de 8 anos' : '8+ years',
-      projectNames: projects[locale].slice(0, SUMMARY_PROJECT_COUNT).map((project) => project.name),
-      stack: { core: profileStack.core, ai: profileStack.ai },
-      stackLabels: {
-        core: pt ? 'Stack principal' : 'Core stack',
-        ai: pt ? 'Stack de IA' : 'AI stack',
-      },
-      headings: {
-        projects: pt ? 'Projetos' : 'Projects',
-        stack: pt ? 'Stack' : 'Tech stack',
-        contact: pt ? 'Contato' : 'Contact',
-      },
-    },
+    shared: sharedViewFor(locale),
+    cv: cvViewFor(locale),
+    summary: summaryViewFor(locale),
   });
 };
 
@@ -525,8 +545,6 @@ export const cvJsonLdByLocale: Record<SiteLocale, ReturnType<typeof cvJsonLdFor>
   [SITE_LOCALE.en]: cvJsonLdFor(SITE_LOCALE.en),
   [SITE_LOCALE.pt]: cvJsonLdFor(SITE_LOCALE.pt),
 };
-
-export const cvJsonLd = cvJsonLdByLocale[SITE_LOCALE.en];
 
 export const homeJsonLdByLocale: Record<SiteLocale, ProfilePageJsonLdNode> = {
   [SITE_LOCALE.en]: homeJsonLdFor(SITE_LOCALE.en),

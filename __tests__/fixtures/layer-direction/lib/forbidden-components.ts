@@ -1,1 +1,1 @@
-import '@/components/sections/Hero';
+import '@/components/Module';

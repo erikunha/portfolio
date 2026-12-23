@@ -13,7 +13,7 @@ from fontTools.varLib.instancer import instantiateVariableFont
 REPO_ROOT = Path(__file__).resolve().parents[2]
 FONT_DIR = REPO_ROOT / "public" / "fonts"
 CONTENT_DIR = REPO_ROOT / "content"
-CSS_DIR = REPO_ROOT / "app" / "css"
+CSS_ROOTS = ("app", "features", "components", "design-system")
 
 UPSTREAM_VERSION = "2.304"
 UPSTREAM_ARCHIVE = (
@@ -103,7 +103,7 @@ def copy_texts() -> list[tuple[str, str]]:
 
 def generated_texts() -> list[tuple[str, str]]:
     texts = []
-    for path in sorted(CSS_DIR.glob(STYLESHEET_GLOB)):
+    for path in sorted(p for root in CSS_ROOTS for p in (REPO_ROOT / root).rglob(STYLESHEET_GLOB)):
         css = CSS_COMMENT.sub("", path.read_text(encoding="utf-8"))
         values = CONTENT_DECLARATION.findall(css) + CUSTOM_PROPERTY.findall(css)
         for value in values:

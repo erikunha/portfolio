@@ -17,7 +17,7 @@ const ABSENT_LOCK = 'null';
 const OUTPUT_KEY = 'hash';
 const EXIT_FAILURE = 1;
 const LOG_PREFIX = '[ai-eval-hash]';
-const TEST_FILE = /(?:^|\/)__tests__\/|\.(?:test|spec|e2e)\.tsx?$/;
+const TEST_FILE = /(?:^|\/)(?:__tests__|testing)\/|\.(?:test|spec|e2e)\.tsx?$/;
 
 export const AI_EVAL_HASH_PATHSPECS: readonly string[] = AI_PATHS;
 

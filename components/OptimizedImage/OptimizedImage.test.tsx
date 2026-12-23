@@ -1,4 +1,4 @@
-import { render } from '@testing-library/react';
+import { render, screen } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 const preload = vi.hoisted(() => vi.fn());
@@ -19,10 +19,8 @@ describe('OptimizedImage', () => {
   });
 
   it('serves a sized image through the optimizer with a width ladder and lazy loading', () => {
-    const { container } = render(
-      <OptimizedImage src={LOCAL_SRC} alt="stage" width={450} height={450} sizes="320px" />,
-    );
-    const img = container.querySelector('img');
+    render(<OptimizedImage src={LOCAL_SRC} alt="stage" width={450} height={450} sizes="320px" />);
+    const img = screen.getByRole<HTMLImageElement>('img', { name: 'stage' });
     expect(
       img?.getAttribute('srcset'),
       'the optimizer ladder is what keeps the photo small',
@@ -37,10 +35,9 @@ describe('OptimizedImage', () => {
   });
 
   it('keeps the class name and fills the positioned parent in fill mode', () => {
-    const { container } = render(
-      <OptimizedImage src={REMOTE_SRC} alt="" fill sizes="64px" className="object-cover" />,
-    );
-    const img = container.querySelector('img');
+    render(<OptimizedImage src={REMOTE_SRC} alt="" fill sizes="64px" className="object-cover" />);
+    const img = screen.getByAltText<HTMLImageElement>('');
+    expect(img.tagName).toBe('IMG');
     expect(img?.className).toBe('object-cover');
     expect(img?.style.position, 'fill mode must pin the image to its positioned parent').toBe(
       'absolute',
@@ -55,10 +52,9 @@ describe('OptimizedImage', () => {
   });
 
   it('loads a priority image eagerly and preloads the same source set it renders', () => {
-    const { container } = render(
-      <OptimizedImage src={LOCAL_SRC} alt="" width={56} height={56} sizes="56px" priority />,
-    );
-    const img = container.querySelector('img');
+    render(<OptimizedImage src={LOCAL_SRC} alt="" width={56} height={56} sizes="56px" priority />);
+    const img = screen.getByAltText<HTMLImageElement>('');
+    expect(img.tagName).toBe('IMG');
     expect(img?.getAttribute('loading')).toBeNull();
     expect(preload).toHaveBeenCalledTimes(1);
     const [href, options] = preload.mock.calls[0] ?? [];

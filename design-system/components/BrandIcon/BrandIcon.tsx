@@ -1,5 +1,5 @@
 import type { ComponentPropsWithoutRef } from 'react';
-import { joinClassNames } from '@/lib/join-class-names';
+import { joinClassNames } from '@/lib/class-names/join-class-names';
 import { BRAND_ICON_CROP, BRAND_ICON_PATH, BRAND_ICON_VIEWBOX } from './brand-icon-path';
 
 export type BrandIconProps = Omit<ComponentPropsWithoutRef<'svg'>, 'children'> & {

@@ -2,7 +2,7 @@ export const SITE_LOCALE = { en: 'en', pt: 'pt' } as const;
 
 export type SiteLocale = (typeof SITE_LOCALE)[keyof typeof SITE_LOCALE];
 
-export const SITE_LOCALES: readonly SiteLocale[] = Object.values(SITE_LOCALE);
+export const SITE_LOCALES: readonly SiteLocale[] = [SITE_LOCALE.en, SITE_LOCALE.pt];
 
 export const DEFAULT_SITE_LOCALE: SiteLocale = SITE_LOCALE.en;
 
@@ -30,7 +30,7 @@ export function localeOfPath(pathname: string | null): SiteLocale {
   return SITE_LOCALE.en;
 }
 
-export const HREFLANG_X_DEFAULT = 'x-default';
+const HREFLANG_X_DEFAULT = 'x-default';
 
 export function localeAlternates(
   path: string,

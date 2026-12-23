@@ -38,6 +38,8 @@ function writeChunk(name: string, gzipTarget: number, body = bodyWithGzipBytes(g
 beforeEach(() => {
   dir = mkdtempSync(join(tmpdir(), 'bundle-size-'));
   mkdirSync(join(dir, CHUNK_DIR_REL), { recursive: true });
+  mkdirSync(join(dir, '.next/server/app'), { recursive: true });
+  writeFileSync(join(dir, '.next/server/app/page.js.nft.json'), '{"files":[]}');
 });
 afterEach(() => {
   rmSync(dir, { recursive: true, force: true });

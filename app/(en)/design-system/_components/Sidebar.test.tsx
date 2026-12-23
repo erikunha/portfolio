@@ -1,6 +1,5 @@
-import { createElement } from 'react';
+import { render, screen, within } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { type MountedClient, mountClient } from '@/__tests__/helpers/render';
 
 const pathnameState = vi.hoisted(() => ({ current: '/design-system' }));
 
@@ -15,23 +14,17 @@ afterEach(() => {
 });
 
 describe('DsDrawerNav', () => {
-  let mounted: MountedClient;
-
-  afterEach(() => {
-    mounted?.unmount();
-  });
-
-  it('is a named navigation inside the one site menu', async () => {
-    mounted = await mountClient(createElement(DsDrawerNav));
-    const nav = mounted.container.querySelector('nav') as HTMLElement;
+  it('is a named navigation inside the one site menu', () => {
+    render(<DsDrawerNav />);
+    const nav = screen.getByRole('navigation', {
+      name: 'Design system menu',
+    });
     expect(nav.getAttribute('aria-label')).toBe('Design system menu');
   });
 
-  it('lists every design-system page without repeating the home link', async () => {
-    mounted = await mountClient(createElement(DsDrawerNav));
-    const labels = Array.from(mounted.container.querySelectorAll('a')).map(
-      (link) => link.textContent,
-    );
+  it('lists every design-system page without repeating the home link', () => {
+    render(<DsDrawerNav />);
+    const labels = screen.getAllByRole('link').map((link) => link.textContent);
     expect(labels).toContain('OVERVIEW');
     expect(labels).toContain('TOKENS');
     expect(labels).toContain('COMPONENTS');
@@ -39,29 +32,22 @@ describe('DsDrawerNav', () => {
     expect(labels).not.toContain('HOME');
   });
 
-  it('marks the current page', async () => {
+  it('marks the current page', () => {
     pathnameState.current = '/design-system/tokens';
-    mounted = await mountClient(createElement(DsDrawerNav));
-    const current = Array.from(mounted.container.querySelectorAll('a')).find(
-      (link) => link.textContent === 'TOKENS',
-    );
-    expect(current?.getAttribute('aria-current')).toBe('page');
+    render(<DsDrawerNav />);
+    const current = screen.getByRole('link', { name: 'TOKENS' });
+    expect(current).toHaveAttribute('aria-current', 'page');
   });
 });
 
 describe('Sidebar rail', () => {
-  let mounted: MountedClient;
-
-  afterEach(() => {
-    mounted?.unmount();
-  });
-
-  it('renders the design-system navigation with the home link and page groups', async () => {
-    mounted = await mountClient(createElement(Sidebar));
-    const nav = mounted.container.querySelector('nav.ds-sidebar') as HTMLElement;
-    expect(nav).not.toBeNull();
+  it('renders the design-system navigation with the home link and page groups', () => {
+    render(<Sidebar />);
+    const nav = screen.getByRole('navigation', { name: 'Design system' });
     expect(nav.getAttribute('aria-label')).toBe('Design system');
-    const labels = Array.from(nav.querySelectorAll('a')).map((link) => link.textContent);
+    const labels = within(nav)
+      .getAllByRole('link')
+      .map((link) => link.textContent);
     expect(labels).toContain('HOME');
     expect(labels).toContain('OVERVIEW');
     expect(labels).toContain('TOKENS');
@@ -69,45 +55,34 @@ describe('Sidebar rail', () => {
     expect(labels).toContain('BUTTON');
   });
 
-  it('marks the link of the current page with aria-current', async () => {
+  it('marks the link of the current page with aria-current', () => {
     pathnameState.current = '/design-system/tokens';
-    mounted = await mountClient(createElement(Sidebar));
-    const nav = mounted.container.querySelector('nav.ds-sidebar') as HTMLElement;
-    const current = Array.from(nav.querySelectorAll('a')).find(
-      (link) => link.textContent === 'TOKENS',
-    );
-    expect(current?.getAttribute('aria-current')).toBe('page');
-    const overview = Array.from(nav.querySelectorAll('a')).find(
-      (link) => link.textContent === 'OVERVIEW',
-    );
-    expect(overview?.hasAttribute('aria-current')).toBe(false);
+    render(<Sidebar />);
+    const nav = screen.getByRole('navigation', { name: 'Design system' });
+    const current = within(nav).getByRole('link', { name: 'TOKENS' });
+    expect(current).toHaveAttribute('aria-current', 'page');
+    const overview = within(nav).getByRole('link', { name: 'OVERVIEW' });
+    expect(overview).not.toHaveAttribute('aria-current');
   });
 });
 
 describe('PagerNav', () => {
-  let mounted: MountedClient;
-
-  afterEach(() => {
-    mounted?.unmount();
-  });
-
-  it('renders the pager for a page in the documentation chain', async () => {
+  it('renders the pager for a page in the documentation chain', () => {
     pathnameState.current = '/design-system/tokens';
-    mounted = await mountClient(createElement(PagerNav));
-    const pager = mounted.container.querySelector('nav.pager') as HTMLElement;
-    expect(pager).not.toBeNull();
+    render(<PagerNav />);
+    const pager = screen.getByRole('navigation', { name: 'Pagination' });
     expect(pager.getAttribute('aria-label')).toBe('Pagination');
   });
 
-  it('renders nothing for a route outside the documentation chain', async () => {
+  it('renders nothing for a route outside the documentation chain', () => {
     pathnameState.current = '/design-system/primitives/button';
-    mounted = await mountClient(createElement(PagerNav));
-    expect(mounted.container.firstChild).toBeNull();
+    const { container } = render(<PagerNav />);
+    expect(container).toBeEmptyDOMElement();
   });
 
-  it('renders the pager on the overview route', async () => {
+  it('renders the pager on the overview route', () => {
     pathnameState.current = '/design-system';
-    mounted = await mountClient(createElement(PagerNav));
-    expect(mounted.container.querySelector('nav.pager')).not.toBeNull();
+    render(<PagerNav />);
+    expect(screen.queryByRole('navigation', { name: 'Pagination' })).not.toBeNull();
   });
 });

@@ -3,7 +3,7 @@ import {
   MAX_STALL_RECOVERIES_PER_RUN,
   type StallRecoveryRecord,
   summarizeStallRecoveries,
-} from '../../tests/e2e/_helpers/stall-recovery-reporter';
+} from '@/tests/e2e/_helpers/stall-recovery-reporter';
 
 function record(testId: string, change: Partial<StallRecoveryRecord> = {}): StallRecoveryRecord {
   return {

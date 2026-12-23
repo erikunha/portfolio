@@ -8,12 +8,14 @@ export const SCAN_PATHS: readonly string[] = [
   'app',
   'lib',
   'components',
+  'features',
+  'evals',
   'scripts',
   'instrumentation.ts',
   'next.config.ts',
   '.github/workflows',
 ];
-export const REGISTRY_CONFIGS: readonly string[] = [
+const REGISTRY_CONFIGS: readonly string[] = [
   'p/typescript',
   'p/react',
   'p/nextjs',
@@ -21,8 +23,10 @@ export const REGISTRY_CONFIGS: readonly string[] = [
 ];
 
 const DEFAULT_SEMGREP_BIN = 'semgrep';
-const BYTES_PER_MIB = 1024 * 1024;
-const JSON_MAX_BUFFER_BYTES = 64 * BYTES_PER_MIB;
+const BYTES_PER_KIB = 1024;
+const BYTES_PER_MIB = BYTES_PER_KIB * BYTES_PER_KIB;
+const JSON_MAX_BUFFER_MIB = 64;
+const JSON_MAX_BUFFER_BYTES = JSON_MAX_BUFFER_MIB * BYTES_PER_MIB;
 const STDERR_EXCERPT_CHARS = 400;
 const SCAN_ERROR_SUMMARY_LIMIT = 3;
 const PATH_SEPARATOR = '/';
@@ -33,12 +37,12 @@ export interface SemgrepResult {
   check_id?: string | undefined;
 }
 
-export interface SemgrepScanError {
+interface SemgrepScanError {
   message?: string;
   type?: string;
 }
 
-export interface SemgrepJson {
+interface SemgrepJson {
   results?: SemgrepResult[];
   errors?: SemgrepScanError[];
 }

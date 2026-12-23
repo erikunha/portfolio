@@ -1,18 +1,18 @@
 import { contactContent } from '@/content/contact';
 import { CONTACT_DELIVERY_CODE, CONTACT_ERROR_CODE } from '@/content/contact-rules';
 import { SITE_LOCALES, type SiteLocale } from '@/content/site-locale';
-import { sendContactMessage } from '@/lib/contact/delivery';
+import { ContactSchema, isHoneypotTripped } from '@/features/contact/model/validation';
+import { sendContactMessage } from '@/features/contact/server/delivery';
 import {
   discardContactMessageUnlessPending,
   enqueueContact,
   isContactPending,
   saveContactMessage,
-} from '@/lib/contact/outbox';
-import { submitContact } from '@/lib/contact/submit';
-import { ContactSchema, isHoneypotTripped } from '@/lib/contact/validation';
-import { HTTP_STATUS } from '@/lib/http-status';
-import { log } from '@/lib/log';
-import { getContactLimit } from '@/lib/rate-limit';
+} from '@/features/contact/server/outbox';
+import { submitContact } from '@/features/contact/server/submit';
+import { HTTP_STATUS } from '@/lib/http/http-status';
+import { log } from '@/lib/log/log';
+import { getContactLimit } from '@/lib/rate-limit/rate-limit';
 import { localeFromRequest } from '@/lib/server/request-locale';
 import { defineHandler, err, ok } from '@/lib/server/route';
 

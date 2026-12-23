@@ -21,7 +21,7 @@ export const ALL_ROUTES: readonly DesignSystemRoute[] = DS_NAV_GROUPS.flatMap((g
 
 export type PassiveRead = (page: Page, route: DesignSystemRoute) => Promise<string[]>;
 
-export const readHeadingAndTree: PassiveRead = async (page, { path, heading }) => {
+const readHeadingAndTree: PassiveRead = async (page, { path, heading }) => {
   const problems: string[] = [];
   const title = page.getByRole('heading', { name: heading, exact: true, level: 1 });
   if (!(await title.isVisible()))
@@ -38,7 +38,7 @@ export const readHeadingAndTree: PassiveRead = async (page, { path, heading }) =
   return problems;
 };
 
-export const readCurrentAndToc: PassiveRead = async (page, { path }) => {
+const readCurrentAndToc: PassiveRead = async (page, { path }) => {
   const problems: string[] = [];
   const current = await page
     .locator(`#${DS_NAV_ID} a[aria-current="page"]`)
@@ -56,12 +56,12 @@ export const readCurrentAndToc: PassiveRead = async (page, { path }) => {
   return problems;
 };
 
-export const readTocTargets: PassiveRead = async (page, { path }) => {
+const readTocTargets: PassiveRead = async (page, { path }) => {
   const found = await tocTargetProblems(page, path);
   return found.length === 0 ? [] : [`on-this-page targets: ${describeTocProblems(found)}`];
 };
 
-export const readUniqueIds: PassiveRead = async (page, { path }) => {
+const readUniqueIds: PassiveRead = async (page, { path }) => {
   const duplicates = await page.evaluate(() => {
     const seen = new Map<string, number>();
     for (const node of document.querySelectorAll('[id]')) {

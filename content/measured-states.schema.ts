@@ -5,6 +5,7 @@ const text = z.string().min(1);
 export const ERROR_SECONDS_TOKEN = '{seconds}';
 export const STALE_AGE_TOKEN = '{age}';
 export const STALE_TIME_TOKEN = '{time}';
+export const PERF_STRATEGY_TOKEN = '{strategy}';
 
 export const MeasuredStatesSchema = z.object({
   askError: z.object({
@@ -21,6 +22,12 @@ export const MeasuredStatesSchema = z.object({
   }),
   perfUnavailable: z.object({
     note: text.refine((value) => value.includes(STALE_TIME_TOKEN)),
+  }),
+  perfPartial: z.object({
+    note: text.refine(
+      (value) => value.includes(PERF_STRATEGY_TOKEN) && value.includes(STALE_TIME_TOKEN),
+    ),
+    short: text.refine((value) => value.includes(PERF_STRATEGY_TOKEN)),
   }),
   perfLoading: z.object({
     label: text,

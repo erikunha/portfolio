@@ -3,16 +3,15 @@ import path from 'node:path';
 import { brotliDecompressSync } from 'node:zlib';
 import ts from 'typescript';
 import { describe, expect, it } from 'vitest';
+import { readStylesheets } from '../helpers/stylesheets';
 
 const SUBPROCESS_TEST_TIMEOUT_MS = 60_000;
 
 const REPO_ROOT = path.resolve(__dirname, '..', '..');
 const FONT_DIR = path.join(REPO_ROOT, 'public', 'fonts');
 const CONTENT_DIR = path.join(REPO_ROOT, 'content');
-const CSS_DIR = path.join(REPO_ROOT, 'app', 'css');
 const TEXT_FACES = ['jetbrains-mono-400.woff2', 'jetbrains-mono-700.woff2'];
 const COPY_FILE = /(?<!\.test)\.ts$/;
-const STYLESHEET = /\.css$/;
 
 const WOFF2_SIGNATURE = 'wOF2';
 const WOFF2_SIGNATURE_BYTES = 4;
@@ -269,12 +268,8 @@ describe('the self-hosted text faces draw every glyph the site writes', () => {
   );
 
   it('covers the text CSS content values generate', () => {
-    const texts = filesOf(CSS_DIR, STYLESHEET).flatMap((file) =>
-      // behavioral-test-allow: generated content exists only in the stylesheet; the browser guard in tests/e2e/glyph-coverage.spec.ts sees it rendered, this names the declaration
-      generatedText(readFileSync(file, 'utf8')).map((text) => ({
-        source: path.relative(REPO_ROOT, file),
-        text,
-      })),
+    const texts = readStylesheets(REPO_ROOT).flatMap(({ file, source }) =>
+      generatedText(source).map((text) => ({ source: file, text })),
     );
     const uncovered = uncoveredGlyphs(texts, textFaces());
     expect(texts, 'the scan must reach the generated content').not.toEqual([]);

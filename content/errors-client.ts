@@ -1,5 +1,4 @@
 import type { ErrorsClientContent } from './schemas';
-import { serverErrorContent } from './server-error-detail';
 import { SITE_LOCALE, type SiteLocale } from './site-locale';
 
 const errorsClientContentFor = (locale: SiteLocale): ErrorsClientContent => {
@@ -10,7 +9,6 @@ const errorsClientContentFor = (locale: SiteLocale): ErrorsClientContent => {
       ? 'O resto da página segue funcionando. Recarregar costuma resolver.'
       : 'The rest of the page keeps working. Reloading usually fixes it.',
     reloadLabel: pt ? '[ RECARREGAR ]' : '[ RELOAD ]',
-    serverError: serverErrorContent[locale],
   };
 };
 

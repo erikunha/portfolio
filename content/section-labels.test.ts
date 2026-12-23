@@ -55,34 +55,32 @@ describe('SECTION_LABELS', () => {
   });
 
   it('labels cover exactly the Module and native section IDs (fail-closed)', () => {
-    const dir = join(process.cwd(), 'components/sections');
+    const dirs = ['features/home', 'features/contact/ui', 'app/_composition'].map((root) =>
+      join(process.cwd(), root),
+    );
     const ids = new Set<string>();
-    for (const entry of readdirSync(dir)) {
-      const sectionDir = join(dir, entry);
-      let files: string[] = [];
-      try {
-        files = readdirSync(sectionDir).filter(
-          (f) => f.endsWith('.tsx') && !f.endsWith('.test.tsx'),
-        );
-      } catch {
-        continue;
-      }
-      for (const file of files) {
-        // behavioral-test-allow: enumerates Module and native section IDs to prove label coverage
-        const src = readFileSync(join(sectionDir, file), 'utf8');
-        const namedIds = new Map(
-          Array.from(src.matchAll(/const\s+(\w+)\s*=\s*['"](sec-[^'"]+)['"]/g), (match) => [
-            match[1],
-            match[2],
-          ]),
-        );
-        for (const m of src.matchAll(
-          /<(?:Module|section)\b[\s\S]*?\bid=(?:"(sec-[^"]+)"|\{(\w+)\})/g,
-        )) {
-          const id = m[1] ?? namedIds.get(m[2]);
-          expect(id, `unresolved section id in ${file}`).toBeDefined();
-          if (id) ids.add(id);
-        }
+    const sources = dirs.flatMap((dir) =>
+      readdirSync(dir, { recursive: true })
+        .filter(
+          (entry): entry is string =>
+            typeof entry === 'string' && entry.endsWith('.tsx') && !entry.endsWith('.test.tsx'),
+        )
+        .map((entry) => join(dir, entry)),
+    );
+    for (const file of sources) {
+      const src = readFileSync(file, 'utf8');
+      const namedIds = new Map(
+        Array.from(src.matchAll(/const\s+(\w+)\s*=\s*['"](sec-[^'"]+)['"]/g), (match) => [
+          match[1],
+          match[2],
+        ]),
+      );
+      for (const m of src.matchAll(
+        /<(?:Module|section)\b[\s\S]*?\bid=(?:"(sec-[^"]+)"|\{(\w+)\})/g,
+      )) {
+        const id = m[1] ?? namedIds.get(m[2]);
+        expect(id, `unresolved section id in ${file}`).toBeDefined();
+        if (id) ids.add(id);
       }
     }
     expect(ids.has('sec-guitar'), 'guitar module must retain label coverage').toBe(true);

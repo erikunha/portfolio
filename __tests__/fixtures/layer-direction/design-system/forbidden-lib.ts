@@ -1,1 +1,1 @@
-import '@/lib/ask/budget';
+import '@/features/ask/server/budget';

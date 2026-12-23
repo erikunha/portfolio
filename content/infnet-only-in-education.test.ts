@@ -3,8 +3,9 @@ import { join, relative } from 'node:path';
 import { describe, expect, it } from 'vitest';
 
 const ROOT = join(import.meta.dirname, '..');
-const SOURCE_DIRECTORIES = ['content', 'lib'];
+const SOURCE_DIRECTORIES = ['content', 'features', 'lib'];
 const DOCS_DIRECTORY = 'docs';
+const HISTORY_DIRECTORY = 'docs/decisions/';
 const ALLOWED_SOURCE = 'content/education.ts';
 const SOURCE_FILE = /\.(?:ts|tsx)$/;
 const TEST_FILE = /\.(?:test|spec)\.(?:ts|tsx)$/;
@@ -39,6 +40,7 @@ describe('the MBA course appears only in the education section', () => {
     const docs = filesUnder(join(ROOT, DOCS_DIRECTORY), (file) => MARKDOWN_FILE.test(file));
     const offenders = [...docs, join(ROOT, ROOT_README)]
       .map((path) => relative(ROOT, path))
+      .filter((path) => !path.startsWith(HISTORY_DIRECTORY))
       .filter((path) => mentionsCourse(join(ROOT, path)));
     expect(offenders).toEqual([]);
   });

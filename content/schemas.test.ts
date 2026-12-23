@@ -129,14 +129,14 @@ describe('GuitarPresentationSchema', () => {
       { ariaLabel: { ...guitarEqSpectrumFixture.ariaLabel, highpass: 'high-pass' } },
     ],
   ])('rejects an EQ spectrum with %s', async (_, override) => {
-    const { EqSpectrumSchema } = await import('./schemas');
+    const { EqSpectrumSchema } = await import('./eq.schema');
     expect(EqSpectrumSchema.safeParse({ ...guitarEqSpectrumFixture, ...override }).success).toBe(
       false,
     );
   });
 
   it('defaults a peak band quality factor', async () => {
-    const { EqSpectrumSchema } = await import('./schemas');
+    const { EqSpectrumSchema } = await import('./eq.schema');
     const parsed = EqSpectrumSchema.parse({
       ...guitarEqSpectrumFixture,
       bands: [{ kind: 'peak', freqHz: 400, gainDb: -3 }],
@@ -455,9 +455,7 @@ describe('canonical profile and education', () => {
     const schemas = await import('./schemas');
     const { profile } = await import('./profile');
     const { aboutContent } = await import('./about');
-    const { cvDocument, summaryDocument, cvJsonLd, cvJsonLdByLocale } = await import(
-      './reading-views'
-    );
+    const { cvDocument, summaryDocument, cvJsonLdByLocale } = await import('./reading-views');
     type Check = { safeParse: (value: unknown) => { success: boolean } };
     const unsafe = ['javascript:alert(1)', 'http://raylu.ai', 'raylu.ai', ''];
     const cases: [string, Check, unknown, (url: string) => unknown][] = [
@@ -511,12 +509,12 @@ describe('canonical profile and education', () => {
       [
         'CvJsonLdSchema.mainEntity.worksFor.url',
         schemas.CvJsonLdSchema,
-        cvJsonLd,
+        cvJsonLdByLocale.en,
         (url) => ({
-          ...cvJsonLd,
+          ...cvJsonLdByLocale.en,
           mainEntity: {
-            ...cvJsonLd.mainEntity,
-            worksFor: { ...cvJsonLd.mainEntity.worksFor, url },
+            ...cvJsonLdByLocale.en.mainEntity,
+            worksFor: { ...cvJsonLdByLocale.en.mainEntity.worksFor, url },
           },
         }),
       ],

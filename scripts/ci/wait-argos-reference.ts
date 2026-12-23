@@ -22,8 +22,10 @@ interface JobInfo {
 
 export const VISUAL_JOB_PREFIX = 'e2e-visual-chromium';
 export const CI_WORKFLOW_FILE = 'ci.yml';
+const MS_PER_MINUTE = 60_000;
+const WAIT_DEADLINE_MINUTES = 20;
 export const POLL_INTERVAL_MS = 20_000;
-export const WAIT_DEADLINE_MS = 20 * 60_000;
+export const WAIT_DEADLINE_MS = WAIT_DEADLINE_MINUTES * MS_PER_MINUTE;
 const COMPLETED = 'completed';
 const PUSH_EVENT = 'push';
 const USER_AGENT = 'erikunha-portfolio-argos-reference';

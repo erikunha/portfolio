@@ -189,9 +189,9 @@ describe('main with a report path', () => {
 });
 
 describe('mutation workflow wiring', () => {
-  it('weekly mutation.yml judges the report with the same assessor', () => {
+  it('weekly mutation.yml judges the merged report with the guard that reuses the same assessor', () => {
     expect(read('.github/workflows/mutation.yml')).toContain(
-      'pnpm exec tsx scripts/gates/check-mutation-kills.ts mutation-report.json',
+      'pnpm exec tsx scripts/gates/check-mutation-weekly.ts',
     );
   });
 

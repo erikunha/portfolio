@@ -5,7 +5,7 @@ import * as sectionRegistry from '@/content/section-registry';
 import * as siteLocale from '@/content/site-locale';
 import { productionSources } from '../helpers/production-sources';
 
-const PRODUCTION_ROOTS = ['app', 'components', 'content', 'design-system', 'lib'];
+const PRODUCTION_ROOTS = ['app', 'components', 'features', 'content', 'design-system', 'lib'];
 const DECLARATION_COUNT = 1;
 const SOURCES = productionSources(PRODUCTION_ROOTS);
 

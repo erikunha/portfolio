@@ -5,7 +5,7 @@ import { perfReceipts } from '@/content/perf-receipts';
 import { projects } from '@/content/projects';
 import { PerfReceiptSchema } from '@/content/schemas';
 import { SITE_LOCALE } from '@/content/site-locale';
-import { SYSTEM_TEXT } from '@/lib/ask/system-prompt';
+import { SYSTEM_TEXT } from '@/features/ask/server/system-prompt';
 import { HIRING_PROFILE } from '@/lib/hiring-profile';
 import { isPublishedSurface, readContentSurfaces } from './helpers/content-surfaces';
 
@@ -72,7 +72,7 @@ let layoutMetadataText = '';
 const METRIC_SURFACES = (): Array<[string, string]> => [
   ...contentSurfaces,
   ['lib/hiring-profile.ts (served at /api/erik.json)', JSON.stringify(HIRING_PROFILE)],
-  ['lib/ask/system-prompt.ts (what the AI answers with)', SYSTEM_TEXT],
+  ['features/ask/server/system-prompt.ts (what the AI answers with)', SYSTEM_TEXT],
   ['public/llms.txt', read('public/llms.txt')],
   ['public/.well-known/agent.json', read('public/.well-known/agent.json')],
   ['scripts/codegen/generate-og-image.ts (social preview card)', ogImageScript],
@@ -137,7 +137,7 @@ describe('performance metrics agree with the authoritative receipts', () => {
 
     expect(
       misjudged,
-      'isInfraModule must be tested against the BASENAME, never the path readdirSync returns. Matched against the full relative path, `_.+` greedily eats the directory separator: "_drafts/projects.ts", real published content under an underscore-prefixed DIRECTORY, is then silently EXCLUDED from the sweep (a fail-open, the exact class this file exists to close), while genuine nested infra like "sub/_helper.ts" is swept. It is wrong in both directions at once. The bare "_drafts" and "README.md" rows are the directory entry and the non-TS file that readdirSync also returns; dropping the extension check admits them and the sweep then tries to read a directory. Both gates go through ONE reader (readContentSurfaces in __tests__/helpers/content-surfaces.ts), which applies isPublishedSurface, built from the shared basename primitives in scripts/lib/content-basename.ts (isTypeScriptModule, isTestModule, isSchemaModule, isInfraModule), when it was duplicated per file, adding an exclusion to one copy diverged the two sweeps with both tables still green.',
+      'isInfraModule must be tested against the BASENAME, never the path readdirSync returns. Matched against the full relative path, `_.+` greedily eats the directory separator: "_drafts/projects.ts", real published content under an underscore-prefixed DIRECTORY, is then silently EXCLUDED from the sweep (a fail-open, the exact class this file exists to close), while genuine nested infra like "sub/_helper.ts" is swept. It is wrong in both directions at once. The bare "_drafts" and "README.md" rows are the directory entry and the non-TS file that readdirSync also returns; dropping the extension check admits them and the sweep then tries to read a directory. Both gates go through ONE reader (readContentSurfaces in __tests__/helpers/content-surfaces.ts), which applies isPublishedSurface, built from the shared basename primitives in scripts/lib/content-basename.ts (isTypeScriptModule, isTestModule, isSchemaModule) plus the local isInfraModule, when it was duplicated per file, adding an exclusion to one copy diverged the two sweeps with both tables still green.',
     ).toEqual([]);
   });
 

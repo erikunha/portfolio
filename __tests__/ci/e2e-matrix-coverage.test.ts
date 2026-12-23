@@ -1,8 +1,12 @@
-import { execFileSync } from 'node:child_process';
-import { readdirSync, readFileSync } from 'node:fs';
+import { execFile } from 'node:child_process';
+import { readFileSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
+import { promisify } from 'node:util';
 import { describe, expect, it } from 'vitest';
-import config from '../../playwright.config';
-import { parseWorkflow } from '../../scripts/ci/ci-workflow';
+import { E2E_SPEC_FLOOR } from '@/__tests__/helpers/e2e-specs';
+import config from '@/playwright.config';
+import { parseWorkflow } from '@/scripts/ci/ci-workflow';
+import { readE2eSpecs } from '../helpers/e2e-spec-sources';
 
 const ci = readFileSync(`${process.cwd()}/.github/workflows/ci.yml`, 'utf8');
 const job = ci.slice(ci.indexOf('\n  e2e-functional:'));
@@ -10,8 +14,9 @@ const e2e = parseWorkflow(ci).jobs['e2e-functional'];
 const matrix = e2e?.matrixProjects ?? [];
 
 const SHARDED_PROJECTS: Record<string, string[]> = {
-  'webkit-desktop': ['1/2', '2/2'],
-  'webkit-mobile': ['1/2', '2/2'],
+  chromium: ['1/2', '2/2'],
+  'webkit-desktop': ['1/3', '2/3', '3/3'],
+  'webkit-mobile': ['1/3', '2/3', '3/3'],
 };
 
 const UNGATED_PROJECTS: readonly string[] = [];
@@ -33,6 +38,14 @@ describe('ci.yml e2e-functional matrix', () => {
     ).toEqual(SHARDED_PROJECTS);
   });
 
+  it('declares every project and shard index exactly once', () => {
+    expect(new Set(matrix).size).toBe(matrix.length);
+    for (const [project, shards] of Object.entries(e2e?.matrixShards ?? {})) {
+      const complete = shards.map((_, index) => `${index + 1}/${shards.length}`);
+      expect(shards, project).toEqual(complete);
+    }
+  });
+
   it('passes the shard to the page-project step and nowhere else', () => {
     // biome-ignore lint/suspicious/noTemplateCurlyInString: the workflow expression is the literal text under test
     expect(job).toContain("--shard=${{ matrix.shard || '1/1' }} tests/e2e/");
@@ -45,60 +58,88 @@ describe('ci.yml e2e-functional matrix', () => {
       'name: playwright-report-${{ matrix.project }}-${{ strategy.job-index }}',
     );
   });
-
-  it('gates exactly one test step per matrix project', () => {
-    expect(job.length, 'e2e-functional job missing from ci.yml').toBeGreaterThan(0);
-    const nonComponents =
-      job.match(/if: \$\{\{ !endsWith\(matrix\.project, '-components'\) \}\}/g)?.length ?? 0;
-    const components = job.split("if: endsWith(matrix.project, '-components')").length - 1;
-    expect(
-      { nonComponents, components },
-      'a dropped or inverted step condition runs a matrix project tests twice or never',
-    ).toEqual({ nonComponents: 1, components: 1 });
-  });
 });
 
 const CROSS_BROWSER_TAG = '@cross-browser';
-const E2E_DIRECTORY = `${process.cwd()}/tests/e2e`;
-const LIST_TIMEOUT_MS = 120_000;
+const SUBPROCESS_TEST_TIMEOUT_MS = 120_000;
 const LIST_BUFFER_BYTES = 256 * 1024 * 1024;
 const WEBKIT_PROJECTS = ['webkit-desktop', 'webkit-mobile'];
 const PAGE_PROJECTS = ['chromium', 'chromium-mobile', ...WEBKIT_PROJECTS];
 
 interface ListedSpec {
+  title: string;
+  titlePath: string[];
   file: string;
+  line: number;
+  column: number;
+  tags: string[];
   tests: Array<{ projectName: string }>;
 }
 
 interface ListedSuite {
+  title: string;
   specs?: ListedSpec[];
   suites?: ListedSuite[];
 }
 
-function collectSpecs(suite: ListedSuite, into: ListedSpec[]): ListedSpec[] {
-  into.push(...(suite.specs ?? []));
-  for (const child of suite.suites ?? []) collectSpecs(child, into);
-  return into;
+function collectSpecs(suite: ListedSuite, parents: string[] = []): ListedSpec[] {
+  const path = [...parents, suite.title];
+  return [
+    ...(suite.specs ?? []).map((spec) => ({ ...spec, titlePath: [...path, spec.title] })),
+    ...(suite.suites ?? []).flatMap((child) => collectSpecs(child, path)),
+  ];
 }
 
-function listTestsPerFile(): Map<string, Map<string, number>> {
-  const output = execFileSync('pnpm', ['exec', 'playwright', 'test', '--list', '--reporter=json'], {
+const PLAYWRIGHT_CLI = fileURLToPath(
+  new URL('cli.js', import.meta.resolve('playwright/package.json')),
+);
+const LIST_ARGS = ['test', '--list', '--reporter=json'];
+const run = promisify(execFile);
+
+function listPlaywright(args: string[], env: Record<string, string>) {
+  return run(process.execPath, [PLAYWRIGHT_CLI, ...LIST_ARGS, ...args], {
     cwd: process.cwd(),
     encoding: 'utf8',
+    env: { ...process.env, ...env },
     maxBuffer: LIST_BUFFER_BYTES,
-    stdio: ['ignore', 'pipe', 'ignore'],
-    timeout: LIST_TIMEOUT_MS,
+    timeout: SUBPROCESS_TEST_TIMEOUT_MS,
   });
-  const report = JSON.parse(output) as { suites: ListedSuite[] };
+}
+
+async function listSpecs(
+  args: string[] = [],
+  env: Record<string, string> = {},
+): Promise<ListedSpec[]> {
+  const { stdout } = await listPlaywright(args, env);
+  const report = JSON.parse(stdout) as { suites: ListedSuite[] };
+  return report.suites.flatMap((suite) => collectSpecs(suite));
+}
+
+let unfilteredList: Promise<ListedSpec[]> | undefined;
+
+function listEverySpec(): Promise<ListedSpec[]> {
+  unfilteredList ??= listSpecs();
+  return unfilteredList;
+}
+
+async function listWholeProject(project: string): Promise<ListedSpec[]> {
+  const directory = project.endsWith('-components')
+    ? ''
+    : PAGE_SPEC_DIRECTORY.slice(TEST_DIRECTORY.length);
+  return (await listEverySpec())
+    .filter((spec) => spec.file.startsWith(directory))
+    .map((spec) => ({ ...spec, tests: spec.tests.filter((test) => test.projectName === project) }))
+    .filter((spec) => spec.tests.length > 0);
+}
+
+async function listTestsPerFile(): Promise<Map<string, Map<string, number>>> {
   const perFile = new Map<string, Map<string, number>>();
-  for (const suite of report.suites) {
-    for (const spec of collectSpecs(suite, [])) {
-      const perProject = perFile.get(spec.file) ?? new Map<string, number>();
-      for (const test of spec.tests) {
-        perProject.set(test.projectName, (perProject.get(test.projectName) ?? 0) + 1);
-      }
-      perFile.set(spec.file, perProject);
+  for (const spec of await listEverySpec()) {
+    const perProject = perFile.get(spec.file) ?? new Map<string, number>();
+    for (const test of spec.tests) {
+      perProject.set(test.projectName, (perProject.get(test.projectName) ?? 0) + 1);
     }
+    perFile.set(spec.file, perProject);
   }
   return perFile;
 }
@@ -133,15 +174,15 @@ describe('cross-browser spec selection', () => {
 
   it(
     'runs every test of a spec that carries the tag on every webkit project, and nothing else',
-    () => {
-      const perFile = listTestsPerFile();
+    async () => {
+      const perFile = await listTestsPerFile();
+      const specs = readE2eSpecs();
+      expect(
+        specs.length,
+        'the scan found fewer specs than tests/e2e holds, so it checks fewer and passes',
+      ).toBeGreaterThanOrEqual(E2E_SPEC_FLOOR);
       const tagged = new Set(
-        readdirSync(E2E_DIRECTORY)
-          .filter((entry) => entry.endsWith('.spec.ts'))
-          .filter((entry) =>
-            readFileSync(`${E2E_DIRECTORY}/${entry}`, 'utf8').includes(CROSS_BROWSER_TAG),
-          )
-          .map((entry) => `e2e/${entry}`),
+        specs.filter(({ source }) => source.includes(CROSS_BROWSER_TAG)).map(({ key }) => key),
       );
       const offenders: string[] = [];
       for (const [file, perProject] of perFile) {
@@ -163,6 +204,186 @@ describe('cross-browser spec selection', () => {
       ).toEqual([]);
       expect(tagged.size, 'no spec carries the tag, so webkit runs nothing').toBeGreaterThan(0);
     },
-    LIST_TIMEOUT_MS,
+    SUBPROCESS_TEST_TIMEOUT_MS,
   );
+});
+
+const SHARD_WEIGHTS_VARIABLE = 'PWTEST_SHARD_WEIGHTS';
+const CHROMIUM_SHARD_WEIGHTS = '46:54';
+const WEBKIT_SHARD_WEIGHTS = '28:40:32';
+const SHARD_WEIGHTS: Record<string, string> = {
+  chromium: CHROMIUM_SHARD_WEIGHTS,
+  'webkit-desktop': WEBKIT_SHARD_WEIGHTS,
+  'webkit-mobile': WEBKIT_SHARD_WEIGHTS,
+};
+const TEST_DIRECTORY = 'tests/';
+const PAGE_SPEC_DIRECTORY = `${TEST_DIRECTORY}e2e/`;
+const shardArgs = (project: string, shard: string) => [
+  `--project=${project}`,
+  `--shard=${shard}`,
+  PAGE_SPEC_DIRECTORY,
+];
+
+describe('weighted page shards', () => {
+  it('gives every sharded project one weight per shard, and no other job any', () => {
+    const steps = (e2e?.steps ?? []).filter((step) => step.run?.includes('--shard='));
+    expect(steps.map((step) => step.env[SHARD_WEIGHTS_VARIABLE])).toEqual([
+      `\${{ startsWith(matrix.project, 'webkit-') && '${WEBKIT_SHARD_WEIGHTS}' || matrix.project == 'chromium' && '${CHROMIUM_SHARD_WEIGHTS}' || '' }}`,
+    ]);
+    expect(job.split(SHARD_WEIGHTS_VARIABLE)).toHaveLength(2);
+    expect(Object.keys(SHARD_WEIGHTS).sort()).toEqual(Object.keys(SHARDED_PROJECTS).sort());
+    for (const [project, shards] of Object.entries(SHARDED_PROJECTS)) {
+      expect(SHARD_WEIGHTS[project]?.split(':'), project).toHaveLength(shards.length);
+    }
+  });
+
+  it('uses a runner that still reads the weights variable', {
+    timeout: SUBPROCESS_TEST_TIMEOUT_MS,
+  }, async () => {
+    const mismatched = listPlaywright(shardArgs('webkit-desktop', '1/3'), {
+      [SHARD_WEIGHTS_VARIABLE]: '1:1',
+    });
+    await expect(
+      mismatched.catch(({ stdout, stderr }) => Promise.reject(new Error(`${stdout}${stderr}`))),
+      `the runner ignores ${SHARD_WEIGHTS_VARIABLE}, so ci.yml balances nothing`,
+    ).rejects.toThrow('number of weights must match');
+  });
+});
+
+const TIMED_TAG = '@timing';
+const TIMED_GREP = `--grep=${TIMED_TAG}`;
+const ONE_WORKER = '--workers=1';
+const PLAYWRIGHT_RUN = 'pnpm playwright test ';
+const TIMED_TESTS_PER_FILE: Record<string, number> = {
+  'e2e/journeys/cross-cutting.spec.ts': 3,
+  'e2e/journeys/shell-stream-responsiveness.spec.ts': 2,
+};
+const INP_SPEC = 'inp/inp.spec.ts';
+
+interface Leg {
+  project: string;
+  shard: string;
+}
+
+const isComponentLeg = ({ project }: Leg): boolean => project.endsWith('-components');
+
+// biome-ignore lint/suspicious/noTemplateCurlyInString: the workflow expression is the literal text under test
+const PAGE_STEP_IF = "${{ !endsWith(matrix.project, '-components') }}";
+const COMPONENT_STEP_IF = "endsWith(matrix.project, '-components')";
+const TIMED_STEP_IF =
+  // biome-ignore lint/suspicious/noTemplateCurlyInString: the workflow expression is the literal text under test
+  "${{ !cancelled() && steps.server.outcome == 'success' && !endsWith(matrix.project, '-components') && startsWith(matrix.shard || '1/1', '1/') }}";
+
+// biome-ignore lint/suspicious/noTemplateCurlyInString: the workflow expression is the literal text under test
+const MATRIX_PROJECT_EXPRESSION = '${{ matrix.project }}';
+// biome-ignore lint/suspicious/noTemplateCurlyInString: the workflow expression is the literal text under test
+const MATRIX_SHARD_EXPRESSION = "${{ matrix.shard || '1/1' }}";
+
+const STEP_SELECTS: Record<string, (leg: Leg) => boolean> = {
+  [PAGE_STEP_IF]: (leg) => !isComponentLeg(leg),
+  [COMPONENT_STEP_IF]: isComponentLeg,
+  [TIMED_STEP_IF]: (leg) => !isComponentLeg(leg) && leg.shard.startsWith('1/'),
+};
+
+const testSteps = (e2e?.steps ?? []).filter((step) => step.run?.startsWith(PLAYWRIGHT_RUN));
+
+function selects(condition: string | undefined, leg: Leg): boolean {
+  const predicate = STEP_SELECTS[condition ?? ''];
+  if (predicate === undefined) {
+    throw new Error(`no known meaning for the step condition ${condition}: add it to STEP_SELECTS`);
+  }
+  return predicate(leg);
+}
+
+function invocations(project: string): { args: string[]; env: Record<string, string> }[] {
+  const shards = e2e?.matrixShards[project] ?? ['1/1'];
+  return shards.flatMap((shard) =>
+    testSteps
+      .filter((step) => selects(step.if, { project, shard }))
+      .map((step) => ({
+        args: (step.run ?? '')
+          .slice(PLAYWRIGHT_RUN.length)
+          .replace(MATRIX_PROJECT_EXPRESSION, project)
+          .replace(MATRIX_SHARD_EXPRESSION, shard)
+          .split(' '),
+        env:
+          step.env[SHARD_WEIGHTS_VARIABLE] === undefined
+            ? {}
+            : { [SHARD_WEIGHTS_VARIABLE]: SHARD_WEIGHTS[project] ?? '' },
+      })),
+  );
+}
+
+const sortedTests = (specs: ListedSpec[]): string[] =>
+  specs
+    .flatMap(({ tests, titlePath, line, column }) =>
+      tests.map(({ projectName }) => JSON.stringify([projectName, ...titlePath, line, column])),
+    )
+    .sort();
+
+describe('timed specs', () => {
+  it('tags exactly the named wall-clock tests, on the page projects only', {
+    timeout: SUBPROCESS_TEST_TIMEOUT_MS,
+  }, async () => {
+    const tagged = await listSpecs([TIMED_GREP]);
+    const counts: Record<string, Record<string, number>> = {};
+    for (const spec of tagged) {
+      for (const { projectName } of spec.tests) {
+        const perFile = counts[projectName] ?? {};
+        counts[projectName] = perFile;
+        perFile[spec.file] = (perFile[spec.file] ?? 0) + 1;
+      }
+    }
+    expect(counts).toEqual(
+      Object.fromEntries(PAGE_PROJECTS.map((project) => [project, TIMED_TESTS_PER_FILE])),
+    );
+  });
+
+  it.each(matrix)(
+    'runs every test of %s exactly once across the ci.yml steps, the timed ones with one worker',
+    { timeout: SUBPROCESS_TEST_TIMEOUT_MS },
+    async (project) => {
+      const [whole, ...runs] = await Promise.all([
+        listWholeProject(project),
+        ...invocations(project).map(async ({ args, env }) => ({
+          args,
+          specs: await listSpecs(args, env),
+        })),
+      ]);
+      const listed = runs as { args: string[]; specs: ListedSpec[] }[];
+      const expected = sortedTests(whole as ListedSpec[]);
+      expect(expected.length).toBeGreaterThan(0);
+      for (const run of listed) expect(run.specs.length, run.args.join(' ')).toBeGreaterThan(0);
+      expect(
+        sortedTests(listed.flatMap((run) => run.specs)),
+        'a test that no step selects never runs, and one that two select runs twice',
+      ).toEqual(expected);
+      expect(
+        listed
+          .filter((run) => !run.args.includes(ONE_WORKER))
+          .flatMap((run) => run.specs)
+          .filter((spec) => spec.tags.includes(TIMED_TAG.slice(1)))
+          .map((spec) => spec.file),
+        'a timed test shares its runner with another worker',
+      ).toEqual([]);
+    },
+  );
+
+  it('runs the sharded page step before the timed one, so it never depends on it', () => {
+    const order = testSteps.map((step) => step.if);
+    expect(order.indexOf(PAGE_STEP_IF)).toBeGreaterThanOrEqual(0);
+    expect(order.indexOf(TIMED_STEP_IF)).toBeGreaterThan(order.indexOf(PAGE_STEP_IF));
+    expect(order).toHaveLength(Object.keys(STEP_SELECTS).length);
+  });
+
+  it('keeps the lab INP guard one file on one project, so its own step is one worker', {
+    timeout: SUBPROCESS_TEST_TIMEOUT_MS,
+  }, async () => {
+    const specs = await listSpecs(['tests/inp']);
+    expect(config.fullyParallel).toBe(false);
+    expect([...new Set(specs.map((spec) => spec.file))]).toEqual([INP_SPEC]);
+    expect([...new Set(specs.flatMap((spec) => spec.tests.map((t) => t.projectName)))]).toEqual([
+      'chromium',
+    ]);
+  });
 });

@@ -1,36 +1,34 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { settleTestBodies, trackTestBody } from './settled-it';
-
-const BODY_MS = 30;
-const STUCK_MS = 1_000;
-
-const later = <T>(value: T, fail = false) =>
-  new Promise<T>((resolve, reject) =>
-    setTimeout(() => (fail ? reject(new Error('body failed')) : resolve(value)), BODY_MS),
-  );
 
 describe('settleTestBodies', () => {
   it('waits for a tracked body that is still running', async () => {
-    let finished = false;
-    void trackTestBody(async () => {
-      await later(null);
-      finished = true;
-    })();
-    expect(finished).toBe(false);
-    await settleTestBodies();
-    expect(finished).toBe(true);
+    const body = Promise.withResolvers<void>();
+    const finished = vi.fn();
+    const running = trackTestBody(() => body.promise)();
+    const drained = settleTestBodies().then(finished);
+    await Promise.resolve();
+    expect(finished).not.toHaveBeenCalled();
+    body.resolve();
+    await Promise.all([running, drained]);
+    expect(finished).toHaveBeenCalledOnce();
   });
 
   it('settles when a tracked body rejects, without rethrowing', async () => {
-    const failing = trackTestBody(() => later(null, true))();
-    failing.catch(() => undefined);
-    await expect(settleTestBodies()).resolves.toBeUndefined();
+    const body = Promise.withResolvers<void>();
+    const failing = trackTestBody(() => body.promise)();
+    const drained = settleTestBodies();
+    body.reject(new Error('body failed'));
+    await expect(failing).rejects.toThrow('body failed');
+    await expect(drained).resolves.toBeUndefined();
   });
 
   it('forgets a body once it settles', async () => {
-    await trackTestBody(() => later('done'))();
-    const stuck = new Promise<string>((resolve) => setTimeout(() => resolve('waited'), STUCK_MS));
-    const first = await Promise.race([settleTestBodies().then(() => 'settled'), stuck]);
-    expect(first).toBe('settled');
+    const done = trackTestBody(() => Promise.resolve('done'))();
+    await done;
+    const next = vi.spyOn(done, 'then');
+    await settleTestBodies();
+    expect(next).not.toHaveBeenCalled();
+    next.mockRestore();
   });
 });

@@ -27,7 +27,7 @@ export function ogImage(alt: string) {
 }
 
 export const PERSON_ID = `${social.site}/#person`;
-export const WEBSITE_ID = `${social.site}/#website`;
+const WEBSITE_ID = `${social.site}/#website`;
 
 export const PERSON_SAME_AS: readonly string[] = [
   social.linkedin,

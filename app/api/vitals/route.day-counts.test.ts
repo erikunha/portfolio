@@ -1,53 +1,21 @@
 import { NextRequest } from 'next/server';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import * as redisModule from '@/lib/redis/redis';
+import { hashIp } from '@/lib/server/ip-hash';
+import { isoWeek, utcDay } from '@/lib/time/time';
+import { sharedFakeRedis as redis } from '@/tests/support/fake-redis';
+import { spyOnLog } from '@/tests/support/log';
 
-type Command = [op: string, ...args: unknown[]];
-
-const commands: Command[] = [];
-const exec = vi.fn();
-const minuteLimit = vi.fn();
-const ipDailyLimit = vi.fn();
-const dailyLimit = vi.fn();
-const automatedIpDailyLimit = vi.fn();
-const automatedDailyLimit = vi.fn();
-const hasCredentials = vi.fn(() => true);
-
-function chain() {
-  const tx = new Proxy(
-    {},
-    {
-      get: (_target, op: string) =>
-        op === 'exec'
-          ? () => exec()
-          : (...args: unknown[]) => {
-              commands.push([op, ...args]);
-              return tx;
-            },
-    },
-  );
-  return tx;
-}
-
-vi.mock('@/lib/redis', () => ({
-  getRedis: vi.fn(() => ({ multi: chain })),
-  hasRedisCredentials: () => hasCredentials(),
-}));
-vi.mock('@/lib/server/client-ip', () => ({ getClientIp: vi.fn(() => '203.0.113.7') }));
-vi.mock('@/lib/ip-hash', () => ({ hashIp: vi.fn(async () => 'hashed-ip') }));
-vi.mock('@/lib/rate-limit', async () =>
-  (await import('@/__tests__/helpers/ask-route')).rateLimitModule({
-    getVitalsLimit: vi.fn(() => ({ limit: minuteLimit })),
-    getVitalsIpDailyLimit: vi.fn(() => ({ limit: ipDailyLimit })),
-    getVitalsDailyLimit: vi.fn(() => ({ limit: dailyLimit })),
-    getVitalsAutomatedIpDailyLimit: vi.fn(() => ({ limit: automatedIpDailyLimit })),
-    getVitalsAutomatedDailyLimit: vi.fn(() => ({ limit: automatedDailyLimit })),
-  }),
+vi.mock('@/lib/redis/redis', async () =>
+  (await import('@/tests/support/fake-redis')).fakeRedisModule(),
 );
-vi.mock('@/lib/log', () => ({
-  log: { info: vi.fn(), error: vi.fn(), warn: vi.fn(), debug: vi.fn() },
-}));
 
-const DAY_KEY = /^vitals:day:\d{4}-\d{2}-\d{2}$/;
+const IP = '203.0.113.7';
+const dayKey = () => `vitals:day:${utcDay(new Date())}`;
+const weekKey = () => `vitals:${isoWeek(new Date())}`;
+const dailyKey = (prefix: string, subject: string) =>
+  `rl:vitals:${prefix}:${subject}:${Math.floor(Date.now() / 86_400_000)}`;
+let nextTime = Date.parse('2026-12-01T12:00:00Z');
 const TTL_S = 21 * 24 * 3600;
 const AUTOMATED = { automated: true };
 const MEASURED = {
@@ -61,7 +29,7 @@ function post(body: unknown) {
   return new NextRequest('http://localhost/api/vitals', {
     method: 'POST',
     body: JSON.stringify(body),
-    headers: { 'Content-Type': 'application/json' },
+    headers: { 'Content-Type': 'application/json', 'x-forwarded-for': IP },
   });
 }
 
@@ -70,70 +38,59 @@ async function call(body: unknown) {
   return POST(post(body));
 }
 
-const ops = (name: string) => commands.filter(([op]) => op === name);
-
 describe('POST /api/vitals counts kept and excluded loads per day', () => {
-  beforeEach(() => {
-    vi.resetModules();
-    commands.length = 0;
-    for (const spy of [
-      exec,
-      minuteLimit,
-      ipDailyLimit,
-      dailyLimit,
-      automatedIpDailyLimit,
-      automatedDailyLimit,
-    ]) {
-      spy.mockReset();
-    }
-    minuteLimit.mockResolvedValue({ success: true });
-    ipDailyLimit.mockResolvedValue({ success: true });
-    dailyLimit.mockResolvedValue({ success: true });
-    automatedIpDailyLimit.mockResolvedValue({ success: true });
-    automatedDailyLimit.mockResolvedValue({ success: true });
-    exec.mockResolvedValue([]);
-    hasCredentials.mockReturnValue(true);
+  beforeEach(async () => {
+    redis.recover();
+    await redis.flushall();
+    redis.clearCalls();
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(new Date(nextTime));
+    nextTime += 2 * 86_400_000;
+    spyOnLog();
+  });
+
+  afterEach(() => {
+    vi.restoreAllMocks();
+    vi.useRealTimers();
   });
 
   it('increments the excluded counter of the day for a count-only automated beacon and stores no record', async () => {
     const res = await call(AUTOMATED);
 
     expect(res.status).toBe(200);
-    expect(ops('lpush')).toEqual([]);
-    const [incr] = ops('hincrby');
-    expect(incr).toEqual(['hincrby', expect.stringMatching(DAY_KEY), 'excluded', 1]);
-    expect(ops('expire')).toContainEqual(['expire', incr?.[1], TTL_S]);
+    expect(await redis.lrange(weekKey(), 0, -1)).toEqual([]);
+    expect(await redis.hget(dayKey(), 'excluded')).toBe(1);
+    expect(await redis.ttl(dayKey())).toBe(TTL_S);
   });
 
   it('increments the kept counter of the day beside the records of a measured beacon', async () => {
     await call(MEASURED);
 
-    expect(ops('lpush')).toHaveLength(1);
-    const [incr] = ops('hincrby');
-    expect(incr).toEqual(['hincrby', expect.stringMatching(DAY_KEY), 'kept', 1]);
-    expect(ops('expire')).toContainEqual(['expire', incr?.[1], TTL_S]);
+    expect(await redis.lrange(weekKey(), 0, -1)).toHaveLength(1);
+    expect(await redis.hget(dayKey(), 'kept')).toBe(1);
+    expect(await redis.ttl(dayKey())).toBe(TTL_S);
   });
 
   it.each([
-    ['automated per-IP daily', () => automatedIpDailyLimit.mockResolvedValue({ success: false })],
-    ['automated global daily', () => automatedDailyLimit.mockResolvedValue({ success: false })],
+    ['automated per-IP daily', async () => redis.set(dailyKey('auto:ipday', await hashIp(IP)), 40)],
+    ['automated global daily', () => redis.set(dailyKey('auto:day', 'global'), 5000)],
   ])('counts nothing past the %s cap', async (_label, trip) => {
-    trip();
+    await trip();
 
     const res = await call(AUTOMATED);
 
     expect(res.status).toBe(200);
-    expect(commands).toEqual([]);
+    expect(await redis.exists(dayKey(), weekKey())).toBe(0);
   });
 
   it('answers ok and counts nothing without Redis credentials', async () => {
-    hasCredentials.mockReturnValue(false);
+    vi.spyOn(redisModule, 'hasRedisCredentials').mockReturnValue(false);
 
     const res = await call(AUTOMATED);
 
     expect(res.status).toBe(200);
-    expect(commands).toEqual([]);
-    expect(automatedIpDailyLimit).not.toHaveBeenCalled();
+    expect(await redis.exists(dayKey(), weekKey())).toBe(0);
+    expect(await redis.get(dailyKey('auto:ipday', await hashIp(IP)))).toBeNull();
   });
 
   it.each([
@@ -144,6 +101,6 @@ describe('POST /api/vitals counts kept and excluded loads per day', () => {
     const res = await call(body);
 
     expect(res.status).toBe(400);
-    expect(commands).toEqual([]);
+    expect(await redis.exists(dayKey(), weekKey())).toBe(0);
   });
 });

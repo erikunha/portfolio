@@ -1,4 +1,4 @@
-import { MS_PER_SECOND } from '@/lib/time';
+import { MS_PER_SECOND } from '@/lib/time/time';
 
 const MS_SUFFIX = 'ms';
 const LIST_SEPARATOR = ',';

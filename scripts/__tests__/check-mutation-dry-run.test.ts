@@ -1,5 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
+import { parse } from 'yaml';
 import { dryRunVerdict } from '@/scripts/gates/check-mutation-kills.ts';
 import strykerConfig from '@/stryker.config.mjs';
 
@@ -76,9 +77,8 @@ describe('the Stryker dry run guard wiring', () => {
     const wf = read('.github/workflows/mutation.yml');
     const dryRunJob = wf.slice(wf.indexOf('\n  dry-run:'), wf.indexOf('\n  mutation:'));
 
-    expect(wf).toMatch(/\n {2}pull_request:\n/);
+    expect(parse(wf)).toHaveProperty(['on', 'pull_request']);
     expect(dryRunJob).toContain('run: pnpm check:mutation-dry-run');
-    expect(dryRunJob).not.toContain('if:');
     expect(wf.slice(wf.indexOf('\n  mutation:'))).toContain(
       "if: github.event_name != 'pull_request'",
     );

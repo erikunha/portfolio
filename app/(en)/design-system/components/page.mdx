@@ -9,8 +9,8 @@ export const metadata = dsPageMetadata({
 
 import { OptimizedImage } from '@/components/OptimizedImage';
 import { CompanyLink } from '@/components/CompanyLink';
-import { MenuTrigger } from '@/components/responsive/SectionNavigation';
-import { EqSpectrumStrip } from '@/components/sections/GuitarSection/EqSpectrumStrip';
+import { MenuTrigger } from '@/features/chrome/ui/SectionNavigation';
+import { EqSpectrumStrip } from '@/features/home/guitar/ui/GuitarSection/EqSpectrumStrip';
 import { guitarPresentation } from '@/content/guitar-rig';
 import { SITE_LOCALE } from '@/content/site-locale';
 import { Field } from '@/design-system/components/Field';
@@ -140,7 +140,7 @@ Titled frame with a marker, action and landmark naming. [Props and notes](/desig
 
 <h2 id="shell-and-module-patterns">Shell and module patterns</h2>
 
-These pieces live in `components/`, not in `design-system/components`. They are documented here because pages outside the home page reuse them.
+These pieces live in `components/` and in the `ui` folder of their feature under `features/`, not in `design-system/components`. They are documented here because pages outside the home page reuse them.
 
 ### MenuTrigger
 

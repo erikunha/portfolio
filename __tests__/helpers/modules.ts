@@ -1,6 +1,6 @@
 import { vi } from 'vitest';
 
-export { logModule, rateLimitModule } from './ask-route';
+export { logModule, rateLimitModule } from '@/features/ask/testing/ask-route';
 
 const DEFAULT_STREAM_TEXT = 'ok';
 const DEFAULT_STREAM_USAGE = { inputTokens: 10, outputTokens: 1 };

@@ -1,6 +1,6 @@
 # API & Integrations
 
-> The BFF layer: the `defineHandler` contract, every API route, the external integrations and the security surface. Request sequence diagrams are in [03](./03-rendering-and-data-flow.md).
+> The BFF layer: the `defineHandler` contract, every API route, the external integrations and the security surface. Request sequence diagrams are in [01](./01-architecture.md#routing-tree).
 
 ## The `defineHandler` envelope (`lib/server/route.ts`)
 
@@ -10,23 +10,23 @@ The shared API contract. Contact, error logging and log erasure use it. Streamin
 export function defineHandler<TSchema extends ZodTypeAny>(
   opts: DefineHandlerOpts<TSchema>,
 ): (req: NextRequest) => Promise<Response>;
-// opts: { schema, rateLimit, rateLimitErrorMessage?, handler }
-// ctx passed to handler: { body, ip, ipHash, requestId, req }
+// opts: { schema, rateLimit, maxBodyBytes, rateLimitErrorMessage?, acceptsBeacons?, handler }
+// ctx passed to handler: { body, ipHash, requestId, req }
 ```
 
 **Pipeline order.** The order is the security property.
 1. `requestId = crypto.randomUUID()`.
    A request whose `Sec-Fetch-Site` is neither `same-origin` nor `none` is refused with `403 forbidden_origin` before anything else runs (`isCrossSiteRequest` in `lib/server/fetch-metadata.ts`).
-   The routes parse any body as JSON, so a cross-site `text/plain` form post would otherwise spend a visitor's rate limit and write records.
-   A request with no `Sec-Fetch-Site` header (curl, server calls) passes.
+   Contact, ask and `/api/log/forget` answer 415 to a body that is not `application/json`, after the rate limit and before reading it, because a cross-site `text/plain` post skips the browser preflight. `/api/log` and `/api/vitals` receive beacons, so they set `acceptsBeacons` and keep only the `Sec-Fetch-Site` check.
+   When that header is absent, an `Origin` whose host is not the request `Host` is refused the same way (`isForeignRequest`). A request with neither header (curl, server calls) passes.
    Then `ipHash = clientRateLimitKey(req)`, the salted hash of the `getClientIp` bucket.
    If the salt cannot be resolved, the request ends with `503 storage_unavailable` before the limiter or the body read.
 2. Rate limit before the body parse: `rateLimit().limit(ipHash)`.
-   On a Redis throw the handler logs and fails open.
+   On a throw from the limiter the handler logs and fails open. For contact, a shared limiter that throws or times out does not reach the handler: `lib/rate-limit/rate-limit.ts` applies the same limit in memory, per server instance, so it is not a global quota ([ADR 0025](./adr/0025-rate-limit-fallback.md)). Missing Redis credentials still fail open.
    On `!success` it answers `429` with `Retry-After` in whole seconds (rounded up, at least 1) from the limiter's `reset`, or no header when the limiter returns no usable reset.
    The shell turns the header into a countdown and shows no duration without it.
-3. Parse `req.json()`. A throw answers `400 invalid_json`.
-4. Validate with `schema.safeParse(raw)`. A failure answers `400 validation_failed` with `issues`.
+3. Read the body up to `maxBodyBytes`, then parse it as JSON. A parse error answers `400 invalid_json`.
+4. Validate with `schema.safeParse(raw)`. A failure answers `400 validation_failed` with `issues`, each only a field `path` and a `code`.
 5. Call `handler(ctx)` with the `ipHash` from step 1. The context carries no raw IP.
 
 **Envelope.** Success is `{ ok: true, requestId, data? }`. Error is `{ ok: false, requestId, error: { code, message, issues? } }`. Every response carries `X-Request-Id`.
@@ -36,10 +36,12 @@ export function defineHandler<TSchema extends ZodTypeAny>(
 The GET and cron routes (`/api/healthz`, `/api/lighthouse`, `/api/psi-refresh`, `/api/contact-retry`) return their 429 and 401 failures in this envelope.
 Their success bodies stay bare JSON.
 `/api/ask` answers its pre-stream failures as `{ error: string }`, which `useAskStream` and the MCP `ask_erik` tool parse.
+A body it cannot read, such as one over the cap, uses the shared envelope.
 
 `/api/psi-refresh` also stores the lab metric breakdown per strategy in `lh:metrics:<strategy>` (FCP, LCP, TBT, CLS, Speed Index, the LCP element selector and `fetchedAt`, with `null` for a missing audit).
 It has the same 25-hour lifetime as the scores.
 The route returns it as `metrics: { desktop, mobile }` beside `desktop`, `mobile` and `durationMs`.
+An answer with any of the four category scores missing or null counts as a failed read: nothing is stored, and pages keep the last good scores marked stale, or show them as unavailable when there are none.
 
 Contact delivery also uses `202 { ok: false, requestId, error: { code: 'queued', message } }`.
 The message is saved under `contact:msg:<requestId>` for retry, but Resend has not accepted delivery.
@@ -56,7 +58,7 @@ A `200` carries the `requestId`, the same id stored as the message key and print
 
 | Route                | Method     | Built on                        | What it does                                                                        | Auth/secret                  | Failure mode                                                                                                                                                                                                             |
 | -------------------- | ---------- | ------------------------------- | ----------------------------------------------------------------------------------- | ---------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `/api/ask`           | POST       | bespoke (streaming)             | LLM "ask Erik", `text/plain` stream                                                 | AI Gateway key/OIDC; Upstash | rate-limit and dedup fail-open (429 carries `Retry-After`); mid-stream errors → `STREAM_ERR_SENTINEL`; 30s/15s/1s timeouts; budget fail-closed                                                                           |
+| `/api/ask`           | POST       | bespoke (streaming)             | LLM "ask Erik", `text/plain` stream                                                 | AI Gateway key/OIDC; Upstash | dedup fail-open; rate limit falls back to a per-instance count on outage (429 carries `Retry-After`); mid-stream errors → `STREAM_ERR_SENTINEL`; 30s/15s/1s timeouts; budget fail-closed                                                                           |
 | `/api/contact`       | POST       | `defineHandler`                 | contact form → KV (90-day audit) → Resend                                           | `RESEND_API_KEY`             | honeypot → fake 200 with jitter; KV failure → 502 `storage_unavailable`; accepted → 200; provider error or 10s timeout → outbox and 202 `queued`; full outbox (200 pending) or an outbox write whose id is confirmed absent → stored message deleted and 502 `delivery_unavailable`; unreadable outbox → message kept and 502 `delivery_unavailable` |
 | `/api/contact-retry` | GET (cron) | bespoke                         | retries pending contact messages, oldest first                                      | **`CRON_SECRET`** Bearer     | 401 for missing/wrong secret; counts in `data`; twice daily, `0 4 * * *` and `0 16 * * *`; up to 3 retries while under 24 hours old; each drop is logged with its reason                                                                                    |
 | `/api/healthz`       | GET        | bespoke                         | liveness probe: SHA; function up and Redis reachable | none                         | 200 ok, **503 degraded** when Redis does not answer a ping; `no-store` |
@@ -66,7 +68,7 @@ A `200` carries the `requestId`, the same id stored as the message key and print
 | `/api/measured-revalidate` | POST | bespoke | expires the Measured cache tags so the static home re-reads Redis: `target=ask` (`measured:ask-eval`), `psi` (`measured:psi-scores`) or `all`; reads and writes no Redis | **`CRON_SECRET`** Bearer | 401 on a missing or wrong secret; 400 for a missing, repeated or other `target`; `revalidateTag(tag, 'max')`, so no view waits; called by `ask-eval.yml` and `measured-refresh.yml`, no cron entry |
 | `/api/csp-report`    | POST       | none                            | CSP violation sink                                                                  | per-IP sliding window, 60 a minute (`rl:csp-report`) | reads at most 4096 bytes of `application/csp-report` or `application/reports+json`; logs one `csp violation` warning per report (directive, blocked host, document path, disposition), at most 10 per request; drops browser-extension sources; answers 204; 400 for another content type, 413 past the cap |
 | `/api/erik.json`     | GET        | exempt                          | machine-readable hiring profile                                                     | none                         | `Cache-Control: public, max-age=86400, stale-while-revalidate=3600`                                                                                                                                                                                    |
-| `/api/lighthouse`    | GET        | bespoke                         | stored PSI metrics                                                                  | `PSI_API_KEY` (in lib)       | per-IP rate limit (429, fail-open); falls back to all-zero `LIGHTHOUSE_FALLBACK`                                                                                                                                         |
+| `/api/lighthouse`    | GET        | bespoke                         | stored PSI metrics                                                                  | `PSI_API_KEY` (server side)  | per-IP rate limit (429, fail-open); a cache miss calls PSI, then serves the last good score (kept 7 days) or the all-zero `LIGHTHOUSE_FALLBACK`                                                                                                                                         |
 | `/api/log`           | POST       | `defineHandler`                 | client error capture → KV (7d TTL, stack cut to 4096 chars); one record per fingerprint, latest report in `errlast:*`, day index in `errday:*`, repeats counted in `errn:*`, an untagged report marked in `erruntag:*`; an invalid `release`, digest or motion is dropped, not refused                         | none                         | record write fail → 503; repeat-counter fail → 200 with a warning log; **no IP stored** (forget-exempt)                                                                                                                                                                          |
 | `/api/vitals`        | POST       | `defineHandler`                 | field LCP, INP and CLS attribution from `navigator.sendBeacon` → weekly capped list `vitals:<yyyy>-W<ww>` (21d TTL, newest 6,000); the first beacon of a page view (`firstOfView: true`) also counts `kept` in `vitals:day:<yyyy-mm-dd>`; a strict `{"automated":true}` body counts `excluded` there under its own daily caps (`rl:vitals:auto:*`) | none                         | body cap 2048 bytes; tags and landmarks reduced to an allow list; release a 7 to 40 char hex SHA; no Redis credentials → ok with no log; past a daily cap the route answers ok and drops the record; write failure → 503; no IP, user agent, timestamp or URL stored |
 | `/api/log/forget`    | POST       | `defineHandler`                 | GDPR/LGPD erasure by `requestId`: the ask log row and every row of its conversation (`ask:conv:<id>`), `contact:msg:<id>` and its outbox entry | none                         | deletes across 91 day-partitions (the 90-day TTL plus today), 100 keys per `DEL`; a lookup failure answers 503 and deletes nothing; a 10-minute `ask:forgotten:<id>` tombstone makes a later ask log write delete its own row; never returns a count |
@@ -76,9 +78,10 @@ A `200` carries the `requestId`, the same id stored as the message key and print
 `data.releaseFailed` appears only when releasing a reserved attempt at the start deadline failed.
 That failure is logged as `contact retry release failed` and never counted in `failed`.
 
-Routes answer with the codes in `HTTP_STATUS` (`lib/http-status.ts`) and read the page language from the `x-site-locale` header (`SITE_LOCALE_HEADER` in `lib/stream-protocol.ts`) through `localeFromRequest` (`lib/server/request-locale.ts`). An unknown value falls back to English.
+Routes answer with the codes in `HTTP_STATUS` (`lib/http/http-status.ts`) and read the page language from the `x-site-locale` header (`SITE_LOCALE_HEADER` in `lib/http/stream-protocol.ts`) through `localeFromRequest` (`lib/server/request-locale.ts`). An unknown value falls back to English.
 
-Every body-reading POST route reads its body only after the cross-site check and the rate limiter admit the request.
+Every body-reading POST route reads its body only after the rate limiter admits the request.
+The `defineHandler` routes and `/api/ask` also run the cross-site check first.
 It reads through `readBoundedBody` (`lib/server/read-body.ts`) and answers `413 payload_too_large` past its cap.
 `defineHandler` takes the cap as `maxBodyBytes`, `/api/ask` reads inside its handler, and `/api/mcp` wraps `withBodyLimit` inside `withRateLimit`.
 
@@ -114,9 +117,9 @@ The limit fits the largest tool argument: a 500-character `ask_erik` question wi
 A size rejection uses the shared error envelope with `payload_too_large`, HTTP 413 and `X-Request-Id`.
 A body stream that fails before it is fully read returns `invalid_body`, HTTP 400.
 
-## Rate limits & spend budget (`lib/rate-limit.ts`, `lib/ask/budget.ts`)
+## Rate limits & spend budget (`lib/rate-limit/rate-limit.ts`, `features/ask/server/budget.ts`)
 
-`lib/rate-limit.ts` holds the limiter types and one table of limiters (limit, window and prefix per name), read through fifteen named getters. Each limiter is a lazy singleton over `getRedis()` from `lib/redis.ts`. The module imports nothing from `lib/ask`.
+`lib/rate-limit/rate-limit.ts` holds the limiter types and one table of limiters (limit, window and prefix per name), read through fifteen named getters. Each limiter is a lazy singleton over `getRedis()` from `lib/redis/redis.ts`. The module imports nothing from `features/ask`.
 
 The limiters:
 
@@ -138,7 +141,7 @@ The limiters:
 | `rl:vitals:auto:ipday` | 40 / 1d fixed, per client | `/api/vitals` automated load counts only (checked before the shared automated cap) |
 | `rl:forget`     | 21 / 1h                     | `/api/log/forget` (one tab's full id list plus one slot of headroom) |
 
-`getClientIp` (`lib/server/client-ip.ts`) reads `x-vercel-forwarded-for`, then `x-real-ip`, then the first `x-forwarded-for` entry, then falls back to `'unknown'`.
+`getClientIp` (`lib/server/client-ip.ts`) reads only `x-vercel-forwarded-for` on a deployment (`VERCEL=1` or a production `NODE_ENV`). Elsewhere it reads `x-vercel-forwarded-for`, then `x-real-ip`, then the first `x-forwarded-for` entry. With no valid address it returns `'unknown'`.
 Clients with no valid address share one hashed rate-limit bucket by design.
 It skips a candidate that is not an IPv4 or IPv6 literal.
 An IPv4 address stays as is.
@@ -151,9 +154,9 @@ The shared `/api/log` daily cap keeps its one fixed key inside `getErrorLogDaily
 
 **Spend budget.** `MONTHLY_BUDGET_USD = 3`, held as nano-USD under `ask:spend:{yyyy-mm}` (32-day window). A daily slice of one twentieth ($0.15) sits under `ask:spend:day:{yyyy-mm-dd}` (2-day window), so one client cannot spend the month in a few days.
 
-- **Reserve.** `reserveBudget(maxOutput)` (`lib/ask/budget.ts`) adds the reservation to both keys in one pipeline.
+- **Reserve.** `reserveBudget(maxOutput)` (`features/ask/server/budget.ts`) adds the reservation to both keys in one pipeline.
   The reservation is `askReservationCost`: `ASK_RESERVED_INPUT_TOKENS` priced as a cache write (the dearest input class) plus the 512-token output cap priced as output.
-  The input share is a worst case: `lib/ask/input-reservation.ts` takes the system prompt length plus the 500-character question cap at three characters per token, plus 300 tokens of request framing.
+  The input share is a worst case: `features/ask/server/input-reservation.ts` takes the system prompt length plus the 500-character question cap at three characters per token, plus 300 tokens of request framing.
   The call rejects if either key is over budget or Redis fails, and warns at 80%.
 - **Refuse.** A refusal carries a `reason`, and every one answers 503 before any model call.
   `month` says answers are paused for the month.
@@ -162,12 +165,12 @@ The shared `/api/log` daily cap keeps its one fixed key inside `getErrorLogDaily
   A refused ask writes no `ask:log` row.
   It leaves an `ask refused` log line and adds to `ask:refused:{yyyy-mm-dd}:{status}`.
 - **Settle.** One `AskReservation` record (the reserved amount, both keys, the IP hash and the question) ends in `settleReservation(reservation, usage | 'none')` or `abandonReservation(reservation)`.
-  `settleReservation` prices the metered usage with `askBudgetCost` (`lib/ask/usage.ts`, rates from `lib/ask/pricing.ts`: uncached input at the input rate, cache reads at 0.1x, cache writes at 1.25x, output at the output rate).
+  `settleReservation` prices the metered usage with `askBudgetCost` (`features/ask/server/usage.ts`, rates from `features/ask/wire/pricing.ts`: uncached input at the input rate, cache reads at 0.1x, cache writes at 1.25x, output at the output rate).
   It refunds the unused reservation on both keys from an `after()` callback, so the refund survives the end of the response.
   A stream that ends before its first token keeps the input tokens charged and refunds the output share.
 - **Abandon.** `abandonReservation` refunds the reservation and releases the identical-question lock. The route calls it when the stream cannot start.
 
-`checkIdenticalQuestion(ipHash, q)` (`lib/ask/dedup.ts`) is a 60s `SET NX EX` dedup and fails open, like rate limiting.
+`checkIdenticalQuestion(ipHash, q)` (`features/ask/server/dedup.ts`) is a 60s `SET NX EX` dedup and fails open.
 `releaseIdenticalQuestion` deletes the key when a budget refusal, a stream that could not start or an error before the first chunk left the visitor without an answer.
 A stream that errors before its first chunk releases the lock before it reads usage.
 Preflight releases the lock after a refused reservation, which `reserveBudget` has already refunded.
@@ -178,10 +181,10 @@ Preflight releases the lock after a refused reservation, which `reserveBudget` h
 flowchart LR
     routes["app/api/** handlers"] --> defh["defineHandler / lib"]
     defh --> redis[("Upstash Redis<br/>rl:* · ask:spend:* · ask:log:* · err:* · errlast:* · erruntag:* · errday:* · errn:* · errseen:* · contact:msg:* · contact:outbox* · vitals:* · meta:* · lh:scores:* · lh:metrics:* · ask:eval:latest")]
-    ask["/api/ask pipeline (lib/ask)"] --> gw["Vercel AI Gateway<br/>anthropic/claude-haiku-5.5<br/>ephemeral prompt cache"]
+    ask["/api/ask pipeline (features/ask)"] --> gw["Vercel AI Gateway<br/>anthropic/claude-haiku-5.5<br/>ephemeral prompt cache"]
     ask --> redis
     mcp["/api/mcp (mcp-handler)"] -->|"ask_erik: askOnce, in process"| ask
-    linkpages["/links · /links/en"] --> links["lib/links/feed.ts: cached feed"]
+    linkpages["/links · /links/en"] --> links["features/links/server/feed.ts: cached feed"]
     links --> youtube["YouTube uploads playlist paging via Data API; RSS fallback"]
     contact["/api/contact"] --> resend["Resend (contact + cron alerts)"]
     contact --> redis
@@ -193,40 +196,40 @@ flowchart LR
     psicron --> redis
     psicron --> resend
     instr["instrumentation.ts"] -.flag-gated.-> lf["Langfuse (OTel)"]
-    layout["components/RootShell.tsx"] -.VERCEL=1.-> rum["Vercel Analytics + Speed Insights"]
+    layout["app/_composition/RootShell.tsx"] -.VERCEL=1.-> rum["Vercel Analytics + Speed Insights"]
 ```
 
 | Service                                          | Env vars                                                                                             | Role                                                                                                                                                                                        | Failure mode                                                                                                                                                                                                                                                                                                                                                                                                            |
 | ------------------------------------------------ | ---------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | **Vercel AI Gateway** (`ai` SDK v7 `streamText`) | `AI_GATEWAY_API_KEY` or Vercel OIDC | `/api/ask` LLM; model string `anthropic/claude-haiku-5.5`; ephemeral cache via `providerOptions.anthropic.cacheControl` on `instructions`; `maxOutputTokens=512`; telemetry records no inputs or outputs | errors throw from `textStream` and become the sentinel; layered timeouts |
-| **Upstash Redis**                                | `UPSTASH_REDIS_REST_URL/TOKEN` or `KV_REST_API_URL/TOKEN` (`Redis.fromEnv()`, `hasRedisCredentials`) | stateful keys: rate limits, budgets, logs, contact audit and outbox, PSI freshness, LH cache                                                                                                | rate limiting and dedup fail open; budget reservation fails closed with 503; contact audit/outbox writes fail closed with 502                                                                                                                                                                                                                                                                                           |
-| **Resend**                                       | `RESEND_API_KEY`                                                                                     | contact delivery shared by submission and retry via `lib/contact/delivery.ts`; an alert email when a PSI strategy fails three runs in a row (`meta:psi-consec-failures:{strategy}`); the daily client error digest                                                                                      | contact errors, missing key and 10s timeout → 202 `queued` after outbox persistence; only acceptance returns 200                                                                                                                                                                                                                                                                                                        |
+| **Upstash Redis**                                | `UPSTASH_REDIS_REST_URL/TOKEN` or `KV_REST_API_URL/TOKEN` (`Redis.fromEnv()`, `hasRedisCredentials`) | stateful keys: rate limits, budgets, logs, contact audit and outbox, PSI freshness, LH cache                                                                                                | rate limiting and dedup fail open (contact and ask limits fall back to a per-instance count on outage); budget reservation fails closed with 503; contact audit/outbox writes fail closed with 502                                                                                                                                                                                                                                                                                           |
+| **Resend**                                       | `RESEND_API_KEY`                                                                                     | contact delivery shared by submission and retry via `features/contact/server/delivery.ts`; an alert email when a PSI strategy fails three runs in a row (`meta:psi-consec-failures:{strategy}`); the daily client error digest                                                                                      | contact errors, missing key and 10s timeout → 202 `queued` after outbox persistence; only acceptance returns 200                                                                                                                                                                                                                                                                                                        |
 | **YouTube RSS / Data API** | optional `YOUTUBE_API_KEY` | cached latest videos (Shorts excluded), history and channel statistics for both link pages | With a key, the uploads playlist is paged (up to four pages of 50) until six regular videos are collected, then the RSS feed when the API cannot be read. Without a key the feed is the newest 15 RSS entries, so a Shorts-heavy channel can leave a short history. Shorts are dropped by their `/shorts/` URL and, with a key, by a duration of 180 seconds or less. A failed enrichment keeps the listed videos |
 | **Google PSI**                                   | `PSI_API_KEY`                                                                                        | live Lighthouse scores for the perf section                                                                                                                                                 | 8s req timeout → fallback; 45s cron timeout                                                                                                                                                                                                                                                                                                                                                                             |
 | **Langfuse** | `LANGFUSE_ENABLED` (exact `'true'`) + keys | flag-gated AI trace exporter (`@vercel/otel` tracer provider plus `LegacyOpenTelemetry` from `@ai-sdk/otel`, no message bodies) | inert unless `=== 'true'`; heavy imports sit behind dynamic `import()` |
 | **Vercel Cron**                                  | `CRON_SECRET` Bearer                                                                                 | daily PSI refresh at 03:00 UTC, contact retry at 04:00 and 16:00 UTC and the error digest at 05:00 UTC                                                                                                                               | 401 on missing/wrong secret; contact retries at most 3 times while under 24 hours old                                                                                                                                                                                                                                                                                                                                              |
 | **Vercel Analytics/Speed Insights**              | none                                                                                                 | web vitals                                                                                                                                                                                  | client SDK; gated on `VERCEL=1`                                                                                                                                                                                                                                                                                                                                                                                         |
 
-## The AI subsystem (`lib/ask/**`)
+## The AI subsystem (`features/ask/**`)
 
 | File                | Purpose                                                                                                                                                                                        |
 | ------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `preflight.ts`      | `preflightAsk`, in this order: kill switch, cross-site check, client key, rate limit, bounded body read, parse (question, `locale`, optional `conversationId`, a UUID or 400), injection gate, duplicate check, budget reservation. It returns the rejection `Response` or an `AskContext`. Error copy comes from `content/ask-errors.ts` in the page locale |
-| `stream.ts`         | `createAskStream`: the model call, the pump loop with its watchdog and guard, budget settlement and the log write. `app/api/ask/route.ts` only composes the two |
+| `preflight.ts`      | `preflightAsk`, in this order: kill switch, cross-site and origin check, client key, rate limit, content type, bounded body read, parse (question, `locale`, optional `conversationId`, a UUID or 400), injection gate, duplicate check, budget reservation. It returns the rejection `Response` or an `AskContext`. Error copy comes from `content/ask-errors.ts` in the page locale |
+| `stream.ts`         | `createAskStream` and `startAsk`. The stream is split over `stream-answer.ts` (model call, deadline and watchdog), `stream-encoding.ts` (wire bytes) and `stream-settlement.ts` (budget settlement, log write, metrics) |
 | `word-hold.ts`      | `createWordHold`: holds the trailing word so a capped or guard-aborted answer ends on a whole word before the notice |
 | `model.ts`          | `ASK_MODEL` single source of truth (route + eval import it)                                                                                                                                    |
 | `limits.ts`         | `ASK_MAX_QUESTION_CHARS` (500), `ASK_MAX_OUTPUT_TOKENS` (512) and the answer length targets the prompt states                                                                                         |
 | `input-reservation.ts` | `ASK_RESERVED_INPUT_TOKENS` (the worst-case input estimate used for the budget reservation) and `askReservationCost` (its worst-case price in budget units)                                                              |
 | `system-prompt.ts`  | composes `SYSTEM_TEXT` from a hand-written narrative and live `content/*` data. Most facts come from `content/ask-facts.ts`, formatted by `ask-fact-format.ts` and `employment-format.ts`. The education and certification lines come from `education-format.ts`, which `lib/hiring-profile.ts` also uses. Exports `PROMPT_VERSION = sha256(SYSTEM_TEXT)[:12]` |
 | `prompt-version.ts` | sync `sha256Hex` (works in both the Node route and the tsx eval)                                                                                                                               |
-| `cache-eligibility.ts` | lower bound on a prompt's token count. `lib/ask/cache-eligibility.test.ts` uses it to hold `SYSTEM_TEXT` above the 512-token minimum prefix that Haiku 5.5 caches. Below it the `cacheControl` marker is silently ignored |
+| `__tests__/helpers/cache-eligibility.ts` | lower bound on a prompt's token count. `__tests__/helpers/cache-eligibility.test.ts` uses it to hold `SYSTEM_TEXT` above the 512-token minimum prefix that Haiku 5.5 caches. Below it the `cacheControl` marker is silently ignored |
 | `injection.ts`      | `isInjectionAttempt` input reject (role tokens, ChatML delimiters, "ignore instructions"; quoted mentions pass); ReDoS-safe |
 | `output-guard.ts`   | Layer 1 streaming guard (per-chunk leak and runaway scan, abort to sentinel, safe across chunk seams) and Layer 2 post-hoc audit. Both fail open |
 | `usage.ts`          | `countAskTokens` turns the SDK usage into billed input, cache read, cache write and output counts; `emitAskUsage` and `onAskUsage` let the eval harness meter a run in-process                  |
-| `redact-pii.ts`     | `redactPii` replaces email addresses and phone numbers with placeholders before `lib/ask/interaction-log.ts` stores a question or answer (cut to 500 and 1000 characters; 90-day TTL)                       |
+| `redact-pii.ts`     | `redactPii` replaces email addresses, phone numbers and CPF numbers with placeholders before `features/ask/server/interaction-log.ts` stores a question or answer (cut to 500 and 1000 characters; 90-day TTL)                       |
 | `guard-count.ts`, `refusal-count.ts` | per-day Redis counters `ask:guard:{date}:{kind}` and `ask:refused:{date}:{status}` (32-day TTL), both through `incrementDailyCounter` in `daily-counter.ts`, so guard findings and refusals are readable without grepping logs                  |
 
-`lib/ask/metrics.ts` reads `ask:eval:latest` for the Measured section. [06](./06-ai-development.md#evaluation-tools) covers the eval that writes it.
+`features/ask/server/metrics.ts` reads `ask:eval:latest` for the Measured section. [06](./06-ai-development.md#evaluation-tools) covers the eval that writes it.
 
 Defenses for `/api/ask`:
 
@@ -237,7 +240,7 @@ The egress guards are monitoring, not a guarantee.
 They catch verbatim and whitespace-reflowed prompt echoes, and a paraphrased or translated leak passes both layers.
 The prompt-side controls own paraphrase leakage.
 A Layer-1 abort is recorded as a finding in the persisted verdict.
-It adds to the `ask:guard:{date}:{kind}` counter (`lib/ask/guard-count.ts`), as does every Layer-2 finding.
+It adds to the `ask:guard:{date}:{kind}` counter (`features/ask/server/guard-count.ts`), as does every Layer-2 finding.
 
 ## Security surface
 
@@ -248,17 +251,18 @@ It adds to the `ask:guard:{date}:{kind}` counter (`lib/ask/guard-count.ts`), as 
   `connect-src` allows Vercel vitals and excludes `api.anthropic.com`, since AI calls are server-side only.
 - **Reporting-Endpoints.** The header names the same sink as a relative URL (`csp-endpoint="/api/csp-report"`), so a preview reports to its own sink.
   Chromium registers the endpoint only on HTTPS pages and uploads reports only when the origin holds the background-sync permission.
-  `tests/e2e/csp-report-delivery.spec.ts` grants it on a local HTTPS front.
+  `tests/e2e/contracts/csp-report-delivery.spec.ts` grants it on a local HTTPS front.
 - **Report-only probe.** `Content-Security-Policy-Report-Only` is `connect-src 'self'`, `script-src-attr 'none'`, `style-src-elem 'self'`, `style-src-attr 'unsafe-inline'` and the two reporting directives.
   `disposition: report` with `effectiveDirective: connect-src` means a request went to a host the probe would refuse, such as the Vercel analytics hosts.
   `disposition: report` with `script-src-attr` means an inline event-handler attribute, and with `style-src-elem` an inline `<style>` element; the enforced policy allows both today and phase 2 would block them.
   `style-src-attr` is in the probe at the enforced value, so it is expected to stay silent.
   Every other directive reports only with `disposition: enforce`.
-  `tests/e2e/csp-report-only-delivery.spec.ts` forces a `connect-src` violation, and `tests/e2e/csp-inline-surface.spec.ts` walks every route and sees none for the three inline directives.
+  `tests/e2e/contracts/csp-report-only-delivery.spec.ts` forces a `connect-src` violation, and `tests/e2e/contracts/csp-inline-surface.spec.ts` walks every route and sees none for the three inline directives.
 - **Static headers.** COOP `same-origin`, `X-Frame-Options: DENY`, `X-Content-Type-Options: nosniff`, `Referrer-Policy: strict-origin-when-cross-origin`, `Permissions-Policy` (camera, microphone, geolocation, payment, usb, serial and browsing-topics off) and HSTS (`max-age=63072000; includeSubDomains`, no preload token).
   They sit in the same `headers()` rule as the CSP.
+  A second rule sends `Cross-Origin-Resource-Policy: same-origin` on `/_next/static` only, so public files, the OG image and `/api/erik.json` stay embeddable.
 - **Kill switch `ASK_ENABLED`.** The first check in `preflightAsk`. The route serves only for `true` (trimmed, any case) or an unset or blank value; every other value answers 503, and an unknown value logs one warning. See [10](./10-findings-and-debt.md#the-kill-switch-accepts-one-on-value) for the values. `LANGFUSE_ENABLED` follows the same rule for its own switch: it is on only for the exact string `'true'`.
-- **IP hashing (`lib/ip-hash.ts`).** `SHA-256(ip + salt)[:16]`.
+- **IP hashing (`lib/server/ip-hash.ts`).** `SHA-256(ip + salt)[:16]`.
   The salt is `DEPLOY_SALT` when set, else an auto-generated 32-byte base64 value in prod (`meta:deploy-salt`, SETNX), and the literal `'portfolio'` only outside prod.
   The hash is the rate-limit and duplicate-question key and is never stored in a record, so a salt change restarts every limiter window.
-- **API review.** `.claude/rules/api-boundary.md` is the guidance for API, rate-limit and header edits. No hook blocks a push on a review. The hard gates are the API behavioral tests, `pnpm lint:semgrep` and CodeQL.
+- **API review.** `.claude/rules/api-boundary.md` is the guidance for API, rate-limit and header edits. No hook blocks a push on a review. The hard gates are the API behavioral tests and the Semgrep findings baseline. CodeQL findings block nothing.

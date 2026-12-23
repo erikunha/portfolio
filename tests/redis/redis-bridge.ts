@@ -17,7 +17,7 @@ export class RespError extends Error {}
 
 export type RespReply = string | number | null | RespError | RespReply[];
 
-export interface RedisTarget {
+interface RedisTarget {
   host: string;
   port: number;
   username: string;
@@ -25,7 +25,7 @@ export interface RedisTarget {
   database: string;
 }
 
-export function parseRedisTestUrl(raw: string): RedisTarget {
+function parseRedisTestUrl(raw: string): RedisTarget {
   const url = new URL(raw);
   if (url.protocol !== REDIS_PROTOCOL) {
     throw new Error(`${REDIS_TEST_URL_ENV} must use redis://, got ${url.protocol}`);

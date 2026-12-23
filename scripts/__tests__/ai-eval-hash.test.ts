@@ -3,14 +3,14 @@ import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'nod
 import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { inheritedEnvWithIsolatedGit } from '../../__tests__/helpers/hermetic-git';
+import { inheritedEnvWithIsolatedGit } from '@/__tests__/helpers/hermetic-git';
 import { AI_EVAL_HASH_PATHSPECS, aiEvalHash, aiEvalInputFiles } from '../ci/ai-eval-hash.ts';
 import { AI_PATHS } from '../ci/detect-changes-paths.ts';
 import { trackedFiles } from '../lib/git.ts';
 
 const SUBPROCESS_TEST_TIMEOUT_MS = 60_000;
 const SHA256_HEX = /^[0-9a-f]{64}$/;
-const TEST_FILE = /(?:^|\/)__tests__\/|\.(?:test|spec|e2e)\.tsx?$/;
+const TEST_FILE = /(?:^|\/)(?:__tests__|testing)\/|\.(?:test|spec|e2e)\.tsx?$/;
 
 function lock(entries: Record<string, string>): string {
   const packages = Object.entries(entries)
@@ -31,9 +31,9 @@ describe('the eval hash inputs on the real repository', () => {
     );
     expect(files).toEqual(
       expect.arrayContaining([
-        'scripts/eval/ask-eval.ts',
-        'content/ask-eval-corpus.ts',
-        'lib/ask/model.ts',
+        'evals/ask/runner.ts',
+        'evals/ask/corpus.ts',
+        'features/ask/server/model.ts',
         '.github/workflows/ai-eval.yml',
       ]),
     );
@@ -43,7 +43,7 @@ describe('the eval hash inputs on the real repository', () => {
 });
 
 describe('aiEvalHash', { timeout: SUBPROCESS_TEST_TIMEOUT_MS }, () => {
-  const pathspecs = ['lib/ask/', 'scripts/eval/ask-eval.ts'];
+  const pathspecs = ['features/ask/', 'evals/ask/runner.ts'];
 
   function inRepository(
     files: Record<string, string>,
@@ -67,8 +67,8 @@ describe('aiEvalHash', { timeout: SUBPROCESS_TEST_TIMEOUT_MS }, () => {
   }
 
   const base = {
-    'lib/ask/model.ts': 'export const MODEL = "a";\n',
-    'scripts/eval/ask-eval.ts': 'export {};\n',
+    'features/ask/server/model.ts': 'export const MODEL = "a";\n',
+    'evals/ask/runner.ts': 'export {};\n',
     'app/page.tsx': 'export default null;\n',
     'pnpm-lock.yaml': lock({ ai: '7.0.164', react: '19.2.0' }),
   };
@@ -89,7 +89,7 @@ describe('aiEvalHash', { timeout: SUBPROCESS_TEST_TIMEOUT_MS }, () => {
   it('changes when a file under an ai pathspec changes', () => {
     inRepository(base, (dir, hash) => {
       const before = hash();
-      change(dir, 'lib/ask/model.ts', 'export const MODEL = "b";\n');
+      change(dir, 'features/ask/server/model.ts', 'export const MODEL = "b";\n');
       expect(hash()).not.toBe(before);
     });
   });
@@ -97,7 +97,7 @@ describe('aiEvalHash', { timeout: SUBPROCESS_TEST_TIMEOUT_MS }, () => {
   it('changes when a new file appears under an ai pathspec', () => {
     inRepository(base, (dir, hash) => {
       const before = hash();
-      change(dir, 'lib/ask/extra.ts', 'export {};\n');
+      change(dir, 'features/ask/server/extra.ts', 'export {};\n');
       expect(hash()).not.toBe(before);
     });
   });

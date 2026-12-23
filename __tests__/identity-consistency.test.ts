@@ -1,10 +1,8 @@
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { beforeAll, describe, expect, it, vi } from 'vitest';
-import { ASK_EVAL_CORPUS } from '@/content/ask-eval-corpus';
 import { askFacts } from '@/content/ask-facts';
 import { communityEvent, communityRoleSentence } from '@/content/community';
-import { contactLanguages } from '@/content/contact';
 import { contactCopy } from '@/content/contact-copy';
 import { education } from '@/content/education';
 import { experienceDetail } from '@/content/experience-detail';
@@ -13,12 +11,7 @@ import { gitLog } from '@/content/git-log';
 import { heroTagline } from '@/content/hero';
 import { TIKTOK_URL, YOUTUBE_CHANNEL_URL } from '@/content/links';
 import { perfReceipts } from '@/content/perf-receipts';
-import {
-  profile,
-  profileLanguageLine,
-  profilePresentation,
-  profileWorkingLanguageLine,
-} from '@/content/profile';
+import { profile, profileLanguageLine, profilePresentation } from '@/content/profile';
 import { projects } from '@/content/projects';
 import { cvDocument, readingViews, summaryDocument } from '@/content/reading-views';
 import { PerfReceiptSchema, ProjectSchema } from '@/content/schemas';
@@ -26,7 +19,8 @@ import { personSchema } from '@/content/seo';
 import { SITE_LOCALE } from '@/content/site-locale';
 import { social } from '@/content/social';
 import { unknowns } from '@/content/unknowns';
-import { SYSTEM_TEXT } from '@/lib/ask/system-prompt';
+import { ASK_EVAL_CORPUS } from '@/evals/ask/corpus';
+import { SYSTEM_TEXT } from '@/features/ask/server/system-prompt';
 import { HIRING_PROFILE } from '@/lib/hiring-profile';
 import { readContentSurfaces } from './helpers/content-surfaces';
 
@@ -177,9 +171,9 @@ describe('identity is consistent across every gated surface', () => {
       'fr:A2',
     ]);
     expect(profileLanguageLine).toBe('PT-BR native · EN C1 · ES B1 · FR A2');
-    expect(profileWorkingLanguageLine).toBe('PT-BR native · EN C1');
+    expect(profilePresentation[SITE_LOCALE.en].workingLanguageLine).toBe('PT-BR native · EN C1');
     expect(
-      contactLanguages,
+      profilePresentation[SITE_LOCALE.en].languagesLine,
       'the contact section and the CV must render the same language line, or the two surfaces drift apart',
     ).toBe(cvDocument[SITE_LOCALE.en].languages);
   });
@@ -245,7 +239,7 @@ describe('identity is consistent across every gated surface', () => {
       ['app/(en)/layout.tsx (metadata.title)', String(JSON.parse(layoutMetadataText).title)],
       ['public/llms.txt', llmsTxt],
       ['lib/hiring-profile.ts', JSON.stringify(HIRING_PROFILE)],
-      ['lib/ask/system-prompt.ts', SYSTEM_TEXT],
+      ['features/ask/server/system-prompt.ts', SYSTEM_TEXT],
       ['public/.well-known/agent.json', read('public/.well-known/agent.json')],
       ['scripts/codegen/generate-og-image.ts (social preview card)', ogImageScript],
     ];
@@ -262,7 +256,7 @@ describe('identity is consistent across every gated surface', () => {
       ...contentSurfaces,
       ['app/(en)/layout.tsx (og + twitter + alt + description)', layoutMetadataText],
       ['lib/hiring-profile.ts (served at /api/erik.json)', JSON.stringify(HIRING_PROFILE)],
-      ['lib/ask/system-prompt.ts', SYSTEM_TEXT],
+      ['features/ask/server/system-prompt.ts', SYSTEM_TEXT],
       ['public/llms.txt', llmsTxt],
       ['public/.well-known/agent.json', read('public/.well-known/agent.json')],
       ['scripts/codegen/generate-og-image.ts (social preview card)', ogImageScript],
@@ -290,9 +284,9 @@ describe('identity is consistent across every gated surface', () => {
     const surfaces: Array<[string, string]> = [
       ...contentSurfaces,
       ['lib/hiring-profile.ts', JSON.stringify(HIRING_PROFILE)],
-      ['lib/ask/system-prompt.ts', SYSTEM_TEXT],
+      ['features/ask/server/system-prompt.ts', SYSTEM_TEXT],
       ['public/llms.txt', llmsTxt],
-      ['content/ask-eval-corpus.ts', JSON.stringify(ASK_EVAL_CORPUS)],
+      ['evals/ask/corpus.ts', JSON.stringify(ASK_EVAL_CORPUS)],
     ];
     const stale = surfaces.filter(([, text]) => /\bTorc\b/.test(text)).map(([s]) => s);
     expect(
@@ -321,7 +315,7 @@ describe('terminal redesign canonical facts', () => {
     const surfaces: Array<[string, string]> = [
       ...contentSurfaces,
       ['lib/hiring-profile.ts', JSON.stringify(HIRING_PROFILE)],
-      ['lib/ask/system-prompt.ts', SYSTEM_TEXT],
+      ['features/ask/server/system-prompt.ts', SYSTEM_TEXT],
       ['public/llms.txt', llmsTxt],
       ['public/.well-known/agent.json', read('public/.well-known/agent.json')],
       ['app/(en)/layout.tsx (metadata)', layoutMetadataText],
@@ -341,9 +335,9 @@ describe('terminal redesign canonical facts', () => {
 
   it('describes Raylu as the resume does: an AI deal origination platform for private markets', () => {
     const surfaces: Array<[string, string]> = [
-      ['lib/ask/system-prompt.ts', SYSTEM_TEXT],
+      ['features/ask/server/system-prompt.ts', SYSTEM_TEXT],
       ['public/llms.txt', llmsTxt],
-      ['content/ask-eval-corpus.ts', JSON.stringify(ASK_EVAL_CORPUS)],
+      ['evals/ask/corpus.ts', JSON.stringify(ASK_EVAL_CORPUS)],
     ];
     const missing = surfaces
       .filter(([, text]) => !/deal[- ]origination/i.test(text))

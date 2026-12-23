@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { isExpectedConsoleError } from '../../tests/e2e/_helpers/console-errors';
+import { isExpectedConsoleError } from '@/tests/e2e/_helpers/console-errors';
 
 const DENIAL = 'Prefetch request denied: URL must be secure (HTTPS)';
 
