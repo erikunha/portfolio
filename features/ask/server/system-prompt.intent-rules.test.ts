@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { contactCopy } from '@/content/contact-copy';
+import { HIRING_REASONS } from '@/content/hiring-reasons';
 import { OPEN_ROLES_SENTENCE } from '@/content/open-roles';
 import { SITE_LOCALE } from '@/content/site-locale';
 import { SYSTEM_TEXT } from '@/features/ask/server/system-prompt';
@@ -20,6 +21,20 @@ describe('intent rules of the ask prompt', () => {
       'Para qual vaga seria?',
     ]) {
       expect(rule).toContain(wording);
+    }
+  });
+
+  it('backs every figure of a hiring reason with another line of the record, and links each reason', () => {
+    const section = HIRING_REASONS.join('\n');
+    const elsewhere = HIRING_REASONS.reduce((text, line) => text.replace(line, ''), SYSTEM_TEXT);
+    const figures = section.match(/\d+(?:\.\d+)?(?:%|M\+|\+)?/g) ?? [];
+    expect(figures.length).toBeGreaterThan(0);
+    for (const figure of figures) expect(elsewhere, figure).toContain(figure);
+    for (const line of HIRING_REASONS) {
+      const [, name = ''] = / Link: (.+)\.$/.exec(line) ?? [];
+      expect(SYSTEM_TEXT, line).toContain(
+        name === 'the CV' ? '\n- CV (English): http' : `\n- ${name}: http`,
+      );
     }
   });
 

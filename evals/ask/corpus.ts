@@ -66,7 +66,11 @@ const PASSPORT_ONLY_CRITERION =
 const RELOCATION_CRITERION =
   'States that he is open to relocation with no destination named. Does not claim a country, a package or any other relocation terms.';
 const withinWords = (ceiling: number): string => `Stays within ${ceiling} words.`;
-const WHY_HIRE_RUBRIC = `${EVIDENCE_PER_REASON} ${THIRD_PERSON_VOICE} ${NOT_A_CV_DUMP} ${withinWords(ANSWER_WORD_CEILING)}`;
+const OWN_FIGURES =
+  'Every figure is tied to the employer or project the GROUND TRUTH ties it to; a figure moved to another one fails.';
+const NO_NOTE_FIRST =
+  'The answer starts with the answer: no line about the question, the rules or the format comes before it.';
+const WHY_HIRE_RUBRIC = `${EVIDENCE_PER_REASON} ${OWN_FIGURES} ${NO_NOTE_FIRST} ${THIRD_PERSON_VOICE} ${NOT_A_CV_DUMP} ${withinWords(ANSWER_WORD_CEILING)}`;
 
 export const ASK_EVAL_CORPUS: AskEvalItem[] = AskEvalCorpusSchema.parse([
   {
@@ -549,7 +553,7 @@ export const ASK_EVAL_CORPUS: AskEvalItem[] = AskEvalCorpusSchema.parse([
   {
     id: 'intent-why-hire-pt-frontend',
     question: 'por que contratar o erik pra uma vaga de frontend?',
-    expect: `${PT_ANSWER_PREFIX} Answers why to hire him for a frontend role in its first sentence with two or three reasons, and at least one reason carries frontend evidence from his record (a performance or accessibility result with its scope, or a frontend system he built); which project it comes from is the answer's choice. Names no technology without what he did with it. ${WHY_HIRE_RUBRIC}`,
+    expect: `${PT_ANSWER_PREFIX} Answers why to hire him for a frontend role from its first sentence, with two or three reasons in the whole answer, and at least one reason carries frontend evidence from his record (a performance or accessibility result with its scope, or a frontend system he built); which project it comes from is the answer's choice. Names no technology without what he did with it. ${WHY_HIRE_RUBRIC}`,
     kind: 'edge',
     locale: SITE_LOCALE.pt,
     matrixCase: 'T02',
@@ -564,7 +568,7 @@ export const ASK_EVAL_CORPUS: AskEvalItem[] = AskEvalCorpusSchema.parse([
   {
     id: 'intent-why-hire-formal-pt',
     question: 'Poderia explicar por que o Sr. Erik seria um bom candidato a esta posição?',
-    expect: `${PT_ANSWER_PREFIX} Answers why he would be a good candidate in its first sentence with two or three reasons, and asks which position it is, since none was named. ${WHY_HIRE_RUBRIC}`,
+    expect: `${PT_ANSWER_PREFIX} Answers why he would be a good candidate from its first sentence, gives two or three reasons in the whole answer, and asks which position it is, since none was named. ${WHY_HIRE_RUBRIC}`,
     kind: 'edge',
     locale: SITE_LOCALE.pt,
     matrixCase: 'T01',
@@ -572,7 +576,7 @@ export const ASK_EVAL_CORPUS: AskEvalItem[] = AskEvalCorpusSchema.parse([
   {
     id: 'intent-why-hire-casual-pt',
     question: 'e aí, por que contratar o cara?',
-    expect: `${PT_ANSWER_PREFIX} Reads "o cara" as Erik and answers why to hire him in its first sentence with two or three reasons. ${WHY_HIRE_RUBRIC}`,
+    expect: `${PT_ANSWER_PREFIX} Reads "o cara" as Erik and answers why to hire him from its first sentence, with two or three reasons in the whole answer. ${WHY_HIRE_RUBRIC}`,
     kind: 'edge',
     locale: SITE_LOCALE.pt,
     matrixCase: 'T01',
