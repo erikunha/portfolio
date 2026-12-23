@@ -6,10 +6,13 @@
       "Bash(git add --all:*)",
       "Bash(npm install:*)",
       "Bash(npm i:*)",
+      "Bash(npm ci:*)",
+      "Bash(npm add:*)",
       "Bash(yarn:*)",
       "Read(./.env)",
       "Read(./.env.local)",
       "Read(./.env.*.local)"
-    ]
+    ],
+    "ask": ["Bash(gh pr merge:*)"]
   }
 }

@@ -55,13 +55,13 @@ Two good first PRs:
    If the copy appears in the ask prompt or its eval corpus, run `pnpm ask:eval` ([06](./06-ai-development.md)).
 2. **Add a design-system component variant.** Follow `Foo/Foo.tsx` plus `Foo/index.ts`, co-locate a test, document it (`check:component-docs`) and check it in `pnpm dev`.
 
-Commit with a conventional scope (`feat(content): ...`). Run `pnpm ci:local` and `pnpm gates:runtime`. `pnpm ci:full` runs every CI check in sequence ([07](./07-workflows.md)). Take the change all the way:
+Commit with a conventional scope (`feat(content): ...`). What to run and show before the change is finished: [Done means verified](../AGENTS.md#done-means-verified). Take the change all the way:
 
 ```mermaid
 flowchart LR
     tdd["write a failing behavior test"] --> edit["implement"] --> commit["commit with a scope"]
     commit --> push["push (passes pre-push)"]
-    push --> pr["ci:full; non-docs gates:runtime; open PR"]
+    push --> pr["finish list; open PR"]
     pr --> conv["review the pull request"] --> ready["findings answered + Argos approved"] --> merge["squash-merge by the owner"]
     merge --> deploy["deploy; document architectural decisions with the change"]
 ```
@@ -74,7 +74,7 @@ For a change to a path that `.claude/rules/api-boundary.md` lists, follow that r
 
 1. Scope every commit: `type(scope): subject`, with the feature area as the scope. commitlint rejects a commit without one.
 2. Branch as `<type>/<description>`. The pre-push hook enforces it. Never commit on `main`.
-3. Review your diff before opening the PR. The pre-push hook checks the branch and runs `pnpm verify:push`. The claude-review workflow reviews the PR only when an owner, member or collaborator comments `/claude-review`.
+3. Meet [Done means verified](../AGENTS.md#done-means-verified) before you call a change finished. The claude-review workflow reviews the PR only when an owner, member or collaborator comments `/claude-review`.
 4. Fix a red gate by fixing the property. Do not disable the gate.
 5. Record decisions in `docs/decisions/` with a reversibility note, and standing ones as ADRs in `docs/adr/`.
 

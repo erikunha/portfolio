@@ -37,9 +37,9 @@ See `ARCHITECTURE.md` for the system design, `STANDARDS.md` for the engineering 
 - **Commits:** Conventional Commits with a required scope: `type(scope): description`. The scope is the feature area (`hero`, `contact`, `ci`, `design-system`), not a technical category. The description starts lowercase. commitlint enforces this and caps the subject line at 100 characters.
 - **Stage narrowly:** `git add <files>` or `git add -u`. Do not use `git add .` or `-A`.
 
-## Local gates (run before you push)
+## Local gates
 
-Git hooks run on their own. Run the checks yourself before you push:
+Git hooks run on their own. These are the commands you can run yourself:
 
 | Command                 | What it checks                                                  |
 | ----------------------- | --------------------------------------------------------------- |
@@ -60,19 +60,14 @@ Pre-commit runs Biome and a staged `gitleaks` scan. commit-msg runs commitlint. 
 
 Performance, accessibility (WCAG 2.2 AA) and security apply to every change.
 CI enforces the performance budgets and the Lighthouse thresholds in `lighthouserc.json` and `lighthouserc.mobile.json`.
-Do not disable a gate to merge.
-If a gate fails, fix the cause, or open an issue explaining why the gate is wrong.
+If you cannot fix a failing gate, open an issue that explains why the gate is wrong.
 
 ## Opening a pull request
 
 1. Keep PRs small.
-2. Run `pnpm ci:full`. For a docs-only change `pnpm ci:local` is enough. Heavy local runs queue on one machine lock ([details](./docs/07-workflows.md#one-heavy-run-at-a-time)).
-3. Fill in every section of the PR template. Do not write a body from scratch.
-4. Evidence what the PR claims. Paste command output. Attach before and after screenshots or a recording for UI changes. Note bundle-size and Core Web Vitals deltas for performance work. Link the CI run or Vercel preview.
-5. A visual change requires regenerated visual-regression baselines before the PR is opened (darwin locally, linux from the CI dispatch).
-6. CI must be green, the Argos visual check approved, and a review has run against the pull request before merge.
-   Answer every blocking review finding (`REVIEW.md` lists what blocks).
-   The `claude-review` job runs only when an owner, member or collaborator comments `/claude-review`, and it never blocks a merge.
+2. Meet every item of [Done means verified](AGENTS.md#done-means-verified). It says what to run and show before the PR opens and before it merges.
+3. Heavy local runs queue on one machine lock ([details](./docs/07-workflows.md#one-heavy-run-at-a-time)).
+4. The `claude-review` job runs only when an owner, member or collaborator comments `/claude-review`, and it never blocks a merge.
 
 ## Reporting bugs and requesting features
 
