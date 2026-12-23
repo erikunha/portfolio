@@ -12,7 +12,7 @@ import {
 import { tmpdir } from 'node:os';
 import { delimiter, dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterAll, describe, expect, it, vi } from 'vitest';
 import { main as partMain } from '@/scripts/gates/mutation-changed-part.ts';
 import { main as planMain } from '@/scripts/gates/mutation-changed-plan.ts';
 import { type PlannedPart, splitSource } from '@/scripts/gates/mutation-changed-split.ts';
@@ -21,11 +21,13 @@ import { nativeMutationReportWriter } from './fixtures/native-mutation-report.ts
 const SUBPROCESS_TEST_TIMEOUT_MS = 60_000;
 const script = (name: string) => fileURLToPath(new URL(`../gates/${name}`, import.meta.url));
 const tsconfig = fileURLToPath(new URL('../../tsconfig.json', import.meta.url));
-const tsx = import.meta.resolve('tsx');
+const tsx = import.meta.resolve('tsx/esm');
 const source = 'export const sum = (a: number, b: number) => a + b;';
 const strong = 'lib/strong.ts';
 const weak = 'lib/weak.ts';
 const dirs: string[] = [];
+const compileCache = mkdtempSync(join(tmpdir(), 'mutation-part-compile-'));
+const publishedIn = (output: string) => output.match(/^report-directory=(.+)$/m)?.[1];
 
 const runner = `#!${process.execPath}
 const { readFileSync, writeFileSync } = require('node:fs');
@@ -99,6 +101,7 @@ function workspace() {
             PATH: `${bin}${delimiter}${process.env.PATH}`,
             TMPDIR: temp,
             TSX_DISABLE_CACHE: '1',
+            NODE_COMPILE_CACHE: compileCache,
             GITHUB_STEP_SUMMARY: summaryPath,
             GITHUB_OUTPUT: outputPath,
             ...env,
@@ -117,7 +120,7 @@ function workspace() {
             stderr,
             summary: readFileSync(summaryPath, 'utf8'),
             output,
-            published: output.match(/^report-directory=(.+)$/m)?.[1],
+            published: publishedIn(output),
           });
         },
       );
@@ -150,14 +153,17 @@ function workspace() {
         summaryPath,
         outputPath,
       });
+      const output = readFileSync(outputPath, 'utf8');
       return {
         code,
         stdout: stdout.join('\n'),
         stderr: stderr.join('\n'),
-        output: readFileSync(outputPath, 'utf8'),
+        output,
+        published: publishedIn(output),
       };
     } finally {
       process.chdir(origin);
+      vi.unstubAllEnvs();
     }
   };
   const callPart = (env: Record<string, string>) =>
@@ -221,12 +227,16 @@ function commitChange(cwd: string, put: (path: string, content: string) => void)
   };
 }
 
-afterEach(() => {
-  for (const directory of dirs.splice(0)) rmSync(directory, { recursive: true, force: true });
+afterAll(() => {
+  for (const directory of [...dirs, compileCache]) {
+    rmSync(directory, { recursive: true, force: true });
+  }
 });
 
 describe('one part of the changed files', { timeout: SUBPROCESS_TEST_TIMEOUT_MS }, () => {
-  it('delivers only its receipt and two reports, and leaves the threshold to the verdict', async () => {
+  it.concurrent('delivers only its receipt and two reports, and leaves the threshold to the verdict', async ({
+    expect,
+  }) => {
     const { put, run } = workspace();
     put(weak, source);
 
@@ -244,7 +254,9 @@ describe('one part of the changed files', { timeout: SUBPROCESS_TEST_TIMEOUT_MS 
     ]);
   });
 
-  it('delivers nothing when Stryker is stopped before it finishes', async () => {
+  it.concurrent('delivers nothing when Stryker is stopped before it finishes', async ({
+    expect,
+  }) => {
     const { put, run, temp } = workspace();
     put(weak, source);
 
@@ -303,21 +315,23 @@ describe('the split run against the run on one machine', {
     { statuses: ['Killed', 'Killed'], code: 0 },
     { statuses: ['Killed', 'Survived'], code: 1 },
   ])('gives exit $code to both', async ({ statuses, code }) => {
-    const { root, cwd, put, run } = workspace();
+    const { root, cwd, put, run, callPart } = workspace();
     const outcomes = { [strong]: ['Killed', 'Killed'], [weak]: statuses };
     const files = [strong, weak];
     const base = commitChange(cwd, put)({ [strong]: source, [weak]: source });
     const env = { MUTATION_OUTCOMES: JSON.stringify(outcomes) };
 
-    const single = await run('check-mutation-changed.ts', ['--base', base], env);
-    const plan = await run('mutation-changed-plan.ts', ['--base', base]);
+    const [single, plan] = await Promise.all([
+      run('check-mutation-changed.ts', ['--base', base], env),
+      run('mutation-changed-plan.ts', ['--base', base]),
+    ]);
     const matrix: { file: string }[] = JSON.parse(
       plan.output.match(/^parts=(.+)$/m)?.[1] ?? 'null',
     );
     const selected = matrix.map(({ file }) => file);
     const parts = join(root, 'parts');
     for (const [index, file] of selected.entries()) {
-      const part = await run('mutation-changed-part.ts', [], partEnv(index, file, outcomes));
+      const part = await callPart(partEnv(index, file, outcomes));
       download(part.published, parts);
     }
     const split = await run('mutation-changed-verdict.ts', ['--parts', parts], {
@@ -334,12 +348,12 @@ describe('the split run against the run on one machine', {
   });
 
   it('turns red and names the part whose run was stopped', async () => {
-    const { root, put, run } = workspace();
+    const { root, put, run, callPart } = workspace();
     for (const file of [strong, weak]) put(file, source);
     const outcomes = { [strong]: ['Killed', 'Killed'], [weak]: ['Killed', 'Killed'] };
     const parts = join(root, 'parts');
-    const delivered = await run('mutation-changed-part.ts', [], partEnv(0, strong, outcomes));
-    const stopped = await run('mutation-changed-part.ts', [], {
+    const delivered = await callPart(partEnv(0, strong, outcomes));
+    const stopped = await callPart({
       ...partEnv(1, weak, outcomes),
       MUTATION_KILL_SIGNAL: 'SIGKILL',
     });
