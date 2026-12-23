@@ -351,5 +351,4 @@ Only work that this series cannot contain.
 | Attestation of the shipped build | the current job, unchanged | the owner must create a deploy token and turn off the Git integration build, and verification exists only after a production deploy |
 | Slim CI on pushes to `main`, and the merge queue | nothing: there is no merge queue, and no workflow has a `merge_group` trigger | both need a repository ruleset that only an admin can set. A queue also needs every required check to report on `merge_group`: a trigger in `ci.yml` and `ai-eval.yml`, a `merge_group` entry in the event list of `ci-gate`, and base and head commits for the jobs that read them from `github.event.pull_request` |
 | Production cache hit rate | the log field | the data exists only in production logs |
-| Delivery of traces to Langfuse | spans proven against an in-memory exporter | delivery can be seen only after a deploy with the owner's keys |
 | Removing `cacheComponents` and `partialPrefetching` from the config | the measurement | the options disappear only with Next 17, which is not released |

@@ -1,8 +1,4 @@
 {
-  "@ai-sdk/otel": {
-    "purpose": "OpenTelemetry integration for the AI SDK, registered in features/ask/server/langfuse.ts",
-    "license": "Apache-2.0"
-  },
   "@argos-ci/playwright": {
     "purpose": "uploads Playwright visual-regression screenshots to Argos",
     "license": "MIT"
@@ -119,10 +115,6 @@
     "purpose": "Vercel Web Analytics, mounted in app/_composition/RootShell.tsx",
     "license": "MIT"
   },
-  "@vercel/otel": {
-    "purpose": "OpenTelemetry registration in features/ask/server/langfuse.ts",
-    "license": "MIT"
-  },
   "@vercel/speed-insights": {
     "purpose": "Vercel Speed Insights, mounted in app/_composition/RootShell.tsx",
     "license": "Apache-2.0"
@@ -157,10 +149,6 @@
   },
   "jsdom": {
     "purpose": "DOM environment for Vitest component tests",
-    "license": "MIT"
-  },
-  "langfuse-vercel": {
-    "purpose": "Langfuse span exporter for LLM tracing in features/ask/server/langfuse.ts",
     "license": "MIT"
   },
   "mcp-handler": {
