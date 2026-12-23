@@ -200,10 +200,9 @@ Run `pnpm decisions:index` in the same commit.
 
 - **Trigger:** a squash-merge to `main` deploys through Vercel.
 - **Verification:** `smoke.yml` runs on `deployment_status == success && Production`.
-  It checks the canonical `/api/healthz`, `/api/status` freshness, the 7 security headers, the apex to www promotion followed to its final 200, and `/api/ask` and `/api/contact` liveness.
+  It checks the canonical `/api/healthz`, that the canonical host serves the deployed commit, `/api/status` freshness, the 7 security headers, the apex to www promotion followed to its final 200, and `/api/ask` and `/api/contact` liveness.
   It skips the artifact probe for a protected `*.vercel.app` deployment without its bypass secret.
-  A canonical healthz 503 attempts a Resend alert when `RESEND_API_KEY` and the `ALERT_EMAIL` repository secret are both set.
-  Delivery errors are warnings.
+  A failed check, a healthz 503 or stale data opens the issue "Production smoke test found a problem"; the next clean run closes it.
 - **Cron:** `vercel.json` runs `/api/psi-refresh` daily (`0 3 * * *`), `/api/contact-retry` twice a day (`0 4 * * *` and `0 16 * * *`) and `/api/error-digest` daily (`0 5 * * *`).
 
 ## Rollback
