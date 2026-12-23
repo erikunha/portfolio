@@ -105,6 +105,8 @@ The list above is checked against `SCROLL_REGION_LABELS` by `features/home/about
 
 Both Lighthouse configs collect `/`, `/pt`, `/cv`, `/summary`, `/links`, `/links/en` and every listed design-system route.
 Every URL uses its config's shared assertions, which also include time to interactive (2500ms desktop, 4500ms mobile).
+Each URL is collected three times per config, and each assertion judges the median of its three values (`aggregationMethod: median`), so one slow or fast run does not decide it.
+`__tests__/meta/lighthouse-aggregation.test.ts` fails when the run count or the aggregation changes.
 The INP assertion is disabled in both configs, because navigation-mode Lighthouse loads a page and never interacts with it, so it has nothing to time.
 `__tests__/meta/lighthouse-budgets.test.ts` fails when an assertion is lowered, warned or turned off, keeps the two INP audits off, and pins the lab guard below to the web-vitals threshold and to a mobile CPU slowdown of at least 4x.
 
