@@ -32,7 +32,7 @@ const PASSTHROUGH_EXIT = 7;
 const CONTENDERS = 3;
 
 const dirs: string[] = [];
-const children: ChildProcess[] = [];
+const children: { child: ChildProcess; closed: Promise<number | null> }[] = [];
 const survivors: number[] = [];
 
 function scratchDir(): string {
@@ -56,7 +56,6 @@ function contend(env: NodeJS.ProcessEnv, ...args: string[]) {
     env,
     stdio: ['pipe', 'pipe', 'pipe'],
   });
-  children.push(child);
   const changes = new EventEmitter();
   let text = '';
   const collect = (chunk: Buffer): void => {
@@ -66,6 +65,7 @@ function contend(env: NodeJS.ProcessEnv, ...args: string[]) {
   child.stdout.on('data', collect);
   child.stderr.on('data', collect);
   const closed = new Promise<number | null>((resolve) => child.on('close', resolve));
+  children.push({ child, closed });
 
   const seen = (pattern: RegExp): Promise<RegExpExecArray> =>
     new Promise((resolve, reject) => {
@@ -111,9 +111,11 @@ const alive = (pid: number): boolean => {
   }
 };
 
-afterEach(() => {
-  for (const child of children.splice(0)) child.kill('SIGKILL');
+afterEach(async () => {
+  const started = children.splice(0);
+  for (const { child } of started) child.kill('SIGKILL');
   for (const pid of survivors.splice(0).filter(alive)) process.kill(pid, 'SIGKILL');
+  await Promise.all(started.map(({ closed }) => closed));
   for (const dir of dirs.splice(0)) rmSync(dir, { recursive: true, force: true });
 });
 

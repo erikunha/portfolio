@@ -36,7 +36,7 @@ Every route except the global error page wraps its content in `SiteShell` (in `a
 
 | Route group | Routes | Frame |
 | --- | --- | --- |
-| Home | `/`, `/pt` | `SiteHome`: `Hero`, `About`, `ShellSection`, `AiMetricsSection` (Measured), `ProjectsSection`, `GitLogSection` (Career), `HottestTakesSection`, `GuitarSection` (with the DAW mixer), `ContactSection`, then `Footer`; the section order, ids and labels come from `content/section-registry.ts` |
+| Home | `/`, `/pt` | `SiteHome`: `Hero`, `ShellSection`, `About`, `ContactSection`, `AiMetricsSection` (Measured), `ProjectsSection`, `GitLogSection` (Career), `HottestTakesSection`, `GuitarSection` (with the DAW mixer), then `Footer`; the section ids and labels come from `content/section-registry.ts` |
 | Reading views | `/cv`, `/summary`, `/pt/cv`, `/pt/summary` | `ReadingShell` (`PageMain` inside `.reading-view`), filled by `CvPage` or `SummaryPage` |
 | Links | `/links` (Portuguese), `/links/en` | `LinksPage` with the cached YouTube feed behind `Suspense` |
 | Design system | `/design-system/**` | MDX pages under `app/(en)/design-system/` with their own layout and sidebar |
@@ -208,7 +208,9 @@ Islands use one of two rendering rules, to protect INP:
   A dedicated span displays the text, but the state belongs to `InteractiveShell`.
 - **Mutate the DOM directly (no per-frame React state):** the Hero boot loop (`HeroBootAnimation` → `features/home/hero/ui/HeroBootAnimation/boot-animation.ts`, timing in `features/home/hero/model/boot-timing.ts`) and `RoleTyper` use `node.textContent =` typewriter mutation with `setTimeout`, never per-character `useState`.
   The DAW faders/knobs/VU meters update `style`/`setAttribute`/`className` directly on drag.
-  `FaderDbIsland` and `VuMeter` hold no React state at all.
+  `useLiveMeter` moves the filled squares of the desktop and the phone meter at random between two squares and the channel level, through `className`.
+  It runs only in the viewport and with the MOTION switch on, and it holds for 1.5 seconds after a visitor sets the level. The slider value stays the channel level.
+  The knob, the fader and the meter hold no React state: input writes the value to the DOM, and the knob needle is the CSS dial of the phone mixer, turned by `--mx-knob-angle`.
 
 Keep animation and drag updates off per-character React state. Streaming text is the exception: `InteractiveShell` coalesces React state updates with requestAnimationFrame. See its behavioral tests.
 

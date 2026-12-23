@@ -1,16 +1,16 @@
 'use client';
 
 import { useRef } from 'react';
+import {
+  METER_HOLD_STEPS,
+  MeterSquares,
+  paintMeter,
+  useLiveMeter,
+} from '@/features/home/mixer/ui/DawMixer/LiveMeter/useLiveMeter.client';
 import { useDragSlider } from '@/features/home/mixer/ui/DawMixer/useDragSlider.client';
 import { PERCENT_RANGE, percentAlong } from '@/lib/dom/slider';
-import { MeterSegment, meterSegmentState } from '@/lib/format/meter';
 
 const KEY_STEP_PCT = 5;
-const SEGMENT_CLASS = {
-  [MeterSegment.Red]: 'vuSegRed',
-  [MeterSegment.Filled]: 'vuSegFilled',
-  [MeterSegment.Empty]: 'vuSegEmpty',
-} as const;
 
 interface VuMeterProps {
   segments: number;
@@ -28,30 +28,25 @@ export function VuMeter({
   label,
 }: VuMeterProps) {
   const containerRef = useRef<HTMLDivElement>(null);
-  const segmentRefs = useRef<(HTMLSpanElement | null)[]>([]);
-  const liveLevel = useRef(initialLevel);
-
-  const getSegmentClass = (index: number, level: number) =>
-    SEGMENT_CLASS[meterSegmentState(index, level, segments, clipping)];
+  const meter = { pct: initialLevel, segments, clipping };
+  const { level, holdSteps } = useLiveMeter(containerRef, meter);
 
   const applyLevel = (newLevel: number) => {
-    liveLevel.current = newLevel;
+    level.current = newLevel;
+    holdSteps.current = METER_HOLD_STEPS;
     const el = containerRef.current;
     if (el) {
+      paintMeter(el, { ...meter, pct: newLevel });
       el.setAttribute('aria-valuenow', String(newLevel));
       el.setAttribute('aria-valuetext', `${newLevel}%`);
     }
-    segmentRefs.current.forEach((seg, i) => {
-      if (seg) seg.className = getSegmentClass(i, newLevel);
-    });
   };
 
   const handlers = useDragSlider({
-    read: () => liveLevel.current,
+    read: () => level.current,
     apply: applyLevel,
     valueAt: (event) => percentAlong(containerRef.current, event.clientX),
     applyOnDown: true,
-    settleOn: 'live',
     keys: { ...PERCENT_RANGE, step: KEY_STEP_PCT },
   });
 
@@ -68,14 +63,7 @@ export function VuMeter({
       className="vu-meter"
       {...handlers}
     >
-      {Array.from({ length: segments }, (_, i) => {
-        const cls = getSegmentClass(i, initialLevel);
-        const setRef = (el: HTMLSpanElement | null) => {
-          segmentRefs.current[i] = el;
-        };
-        // biome-ignore lint/suspicious/noArrayIndexKey: a fixed-length row of identical spans that never reorders, so the index is their only identity
-        return <span key={i} ref={setRef} className={cls} />;
-      })}
+      <MeterSquares {...meter} />
     </div>
   );
 }

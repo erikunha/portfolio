@@ -44,7 +44,6 @@ const REMOVED_GROUPS = [
 const GROUP_ORDER: Record<(typeof LOCALES)[number], string[]> = {
   en: [
     'AI/LLM',
-    'AGENTIC',
     'LANGUAGES',
     'FRONTEND',
     'UI_KIT',
@@ -57,7 +56,6 @@ const GROUP_ORDER: Record<(typeof LOCALES)[number], string[]> = {
   ],
   pt: [
     'IA/LLM',
-    'AGÊNTICO',
     'LINGUAGENS',
     'FRONTEND',
     'KIT_UI',
@@ -69,8 +67,6 @@ const GROUP_ORDER: Record<(typeof LOCALES)[number], string[]> = {
     'CI_CD',
   ],
 };
-
-const AGENTIC_ITEMS = ['TEMPORAL', 'LANGCHAIN', 'LANGGRAPH', 'LANGSMITH', 'LANGFUSE'];
 
 const SAME_IN_BOTH_LANGUAGES = new Set(['FRONTEND', 'BACKEND', 'CI_CD']);
 
@@ -99,17 +95,47 @@ describe.each(LOCALES)('about stack groups (%s)', (locale) => {
     expect(groups.map((group) => group.label)).toEqual(GROUP_ORDER[locale]);
   });
 
-  it('holds the Angular stack in FRONTEND and Stencil with the web platform', () => {
-    const frontend = groups.find((group) => group.items.includes('REACT'));
-    expect(frontend?.items).toEqual(
-      expect.arrayContaining(['ANGULAR', 'NGRX', 'RXJS', 'NX', 'ANGULAR ELEMENTS', 'PRIMENG']),
-    );
-    const platform = groups.find((group) => group.items.includes('SSR'));
-    expect(platform?.items).toEqual(expect.arrayContaining(['STENCIL', 'MICRO-FRONTENDS']));
+  it('lists the frontend frameworks, with Ionic beside the other cross-platform ones', () => {
+    expect(groups.find((group) => group.items.includes('REACT'))?.items).toEqual([
+      'REACT',
+      'NEXT.JS',
+      'TANSTACK',
+      'REDUX',
+      'REACT NATIVE',
+      'IONIC',
+      'ELECTRON',
+      'VUE.JS',
+      'ANGULAR',
+      'NGRX',
+      'RXJS',
+    ]);
   });
 
-  it('lists WEBSOCKET with the backend', () => {
-    expect(groups.find((group) => group.items.includes('FASTIFY'))?.items).toContain('WEBSOCKET');
+  it('lists Nx, Stencil and micro-frontends with the web platform', () => {
+    const platform = groups.find((group) => group.items.includes('SSR'));
+    expect(platform?.items).toEqual(expect.arrayContaining(['STENCIL', 'MICRO-FRONTENDS', 'NX']));
+  });
+
+  it('lists the ORMs with the backend and only the databases with the data group', () => {
+    expect(groups.find((group) => group.items.includes('FASTIFY'))?.items).toEqual([
+      'FASTIFY',
+      'EXPRESS',
+      'REST',
+      'JSON:API',
+      'WEBHOOKS',
+      'WEBSOCKET',
+      'JWT',
+      'TYPEORM',
+      'SEQUELIZE',
+      'FCM',
+      'RESEND',
+    ]);
+    expect(groups.find((group) => group.items.includes('POSTGRES'))?.items).toEqual([
+      'POSTGRES',
+      'MONGO',
+      'REDIS',
+      'MS SQL SERVER',
+    ]);
   });
 
   it('lists the languages, the frameworks that once sat in EARLIER and the AI/LLM chips', () => {
@@ -126,22 +152,18 @@ describe.each(LOCALES)('about stack groups (%s)', (locale) => {
     ]);
     expect(byItem('REACT NATIVE')?.items).toContain('REACT');
     expect(byItem('KARMA')?.items).toContain('PLAYWRIGHT');
-    expect(byItem('ZOD')?.items).toContain('FASTIFY');
-    expect(byItem('LLM SYSTEMS')?.items).toEqual([
-      'LLM SYSTEMS',
+    expect(byItem('EVALS')?.items).toEqual([
       'EVALS',
       'AGENTS',
       'RAG',
       'MCP',
-      'AI SDK',
-      'AI GATEWAY',
+      'TEMPORAL',
+      'LANGCHAIN',
+      'LANGGRAPH',
+      'LANGSMITH',
+      'LANGFUSE',
       'OPENTELEMETRY',
     ]);
-  });
-
-  it('lists the agent tooling in one group, in order', () => {
-    const agentic = groups.find((group) => group.items.includes('TEMPORAL'));
-    expect(agentic?.items).toEqual(AGENTIC_ITEMS);
   });
 
   it('keeps Storybook with the UI kit, not in a tooling bucket', () => {

@@ -31,7 +31,7 @@ async function mountKnob(initialAngle: number) {
   );
   unmount = mounted.unmount;
   const slider = getByRole(mounted.container, 'slider', { name: 'CH 01 GAIN' });
-  const dial = slider.querySelector('svg') as SVGElement;
+  const dial = slider.firstElementChild as HTMLElement;
   dial.getBoundingClientRect = () =>
     ({ top: DIAL_TOP, bottom: DIAL_TOP + DIAL_SIZE, height: DIAL_SIZE }) as DOMRect;
   return slider;

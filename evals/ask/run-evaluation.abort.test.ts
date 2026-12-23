@@ -34,12 +34,15 @@ function judgeCost(repeats: number): number {
   return Number((((inputUnits * 3 + OUTPUT_TOKENS * 15) / 1_000_000) * total * repeats).toFixed(4));
 }
 
+const [UNCONFIRMED_CASE] = ASK_EVAL_CALIBRATION;
+
 describe('evaluation calibration abort', () => {
   const originalCwd = process.cwd();
   const originalArgv = process.argv;
   let outDir: string;
 
   beforeEach(() => {
+    if (UNCONFIRMED_CASE) UNCONFIRMED_CASE.pendingRecalibration = true;
     vi.useFakeTimers({ toFake: ['Date'] });
     vi.setSystemTime(FIXED_TIME);
     outDir = realpathSync(mkdtempSync(path.join(tmpdir(), 'ask-eval-abort-')));
@@ -53,6 +56,7 @@ describe('evaluation calibration abort', () => {
   });
 
   afterEach(() => {
+    delete UNCONFIRMED_CASE?.pendingRecalibration;
     process.chdir(originalCwd);
     process.argv = originalArgv;
     vi.useRealTimers();
