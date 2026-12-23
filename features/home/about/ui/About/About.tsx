@@ -271,10 +271,10 @@ export function About({ locale }: { locale: SiteLocale }) {
       <div className="module-body-content">
         <div className="about-stack">
           <WhoAmIPanel c={c} />
-          <StackPanel c={c} />
           <NowPanel c={c} locale={locale} />
           <ResponsibilitiesPanel c={c} locale={locale} />
           <CodePanel c={c} locale={locale} />
+          <StackPanel c={c} />
         </div>
       </div>
     </section>

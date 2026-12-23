@@ -5,7 +5,8 @@ description: Diagnose and fix a failing or shrinking performance budget in this 
 
 # Performance budget
 
-The budgets are enforced by `pnpm route-js-check`, `pnpm bundle-check`, `lighthouserc.json`,
+The budgets are enforced by `pnpm route-js-check`, `pnpm bundle-check`,
+`pnpm gates:critical-bytes`, `pnpm gates:flight-payload`, `lighthouserc.json`,
 `lighthouserc.mobile.json` and browser tests. The Lighthouse INP audit is off; INP is held by
 the lab guard `tests/inp/inp.spec.ts` (Chromium, `pnpm playwright test tests/inp` against a
 production build). `__tests__/meta/lighthouse-budgets.test.ts`
@@ -20,6 +21,13 @@ fails when a Lighthouse assertion is lowered, warned or turned off. Fix the meas
   that two chunks both carry counts twice, and an empty chunk directory fails with exit 2. It cannot
   see one route growing while another shrinks, so a green `bundle-check` says nothing about a
   per-route regression.
+- `pnpm bundle-check` also holds the server function size: the largest route trace
+  (`.next/server/**/*.nft.json`) stays under `MAX_SERVER_TRACE_BYTES` in
+  `scripts/gates/check-bundle-size.ts`. A path computed at run time makes Next trace whole folders.
+- `pnpm gates:critical-bytes` (after `pnpm build`) holds each prerendered route's document and
+  render-blocking CSS round trips against `scripts/gates/critical-bytes.budget.json`.
+- `pnpm gates:flight-payload` (after `pnpm build`) holds the inlined RSC payload of the routes in
+  `scripts/gates/flight-payload.budget.json`.
 - When the total sits at the cap, list the modules two chunks share before cutting features: a
   small helper that lands in one route family's chunk but not the other's splits a shared group
   into two chunks. Give the group modules the same imports (the shell joins class names with

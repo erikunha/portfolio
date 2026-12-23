@@ -82,7 +82,7 @@ flowchart TD
 
 - `AGENTS.md` is the single source of project instructions for any coding agent and for the CI review. It names commands, standards and review conventions. `CLAUDE.md` imports it with `@AGENTS.md` and adds only Claude-specific lines.
 - `.claude/rules/*.md` load only when the agent reads a matching path (`paths:` frontmatter).
-- Skills live in `.agents/skills/` and the CI review applies them. Only their name and description are always loaded.
+- Skills live in `.agents/skills/<name>/SKILL.md`. An agent opens a skill's file when its trigger matches (the Skill dispatch table in `AGENTS.md`).
 - User-global memory depends on the active runtime. No project file defines a handoff location, and no hook or script manages an auto-memory lifecycle. Memory location, loading limits and save behavior depend on the runtime configuration.
 
 The tracked skills, rules and review worker exist for the CI review job.
@@ -185,6 +185,7 @@ It runs only when an owner, member or collaborator comments `/claude-review` on 
 No open or push starts it, and it is never a merge requirement.
 It posts inline review comments anchored to changed lines and closes with a `Verdict:` line.
 A workflow step reds the job when the run posted no readable verdict.
+The review action authenticates with the `CLAUDE_CODE_OAUTH_TOKEN` repository secret, and so does `claude.yml`. The steps that collect evidence and check the verdict use the workflow `GITHUB_TOKEN`.
 
 The job reads the prompt from the default branch.
 It reads `REVIEW.md` (severity, what blocks, review domains, proof), `AGENTS.md` and `.claude/rules` from the base checkout and hands bounded questions to the `review-worker` agent.
@@ -226,7 +227,7 @@ The eval code lives in `evals/ask/`. It does not replace deterministic unit, typ
 
 ### `pnpm ask:eval`: the product eval
 
-`evals/ask/run-evaluation.ts`, started by `evals/ask/runner.ts`, evaluates the `/api/ask` product in three steps and exits 1 when a gate fails. `evals/ask/report.ts` holds the printed lines and the exit decision as pure functions, so the exit codes have table tests.
+`evals/ask/run-evaluation.ts`, started by `evals/ask/runner.ts`, evaluates the `/api/ask` product in four steps and exits 1 when a gate fails. `evals/ask/report.ts` holds the printed lines and the exit decision as pure functions, so the exit codes have table tests.
 
 1. **Calibration.** `evals/ask/calibration-corpus.ts` holds gold cases: a question, an expectation, a canonical answer and the human verdict.
    The judge (`evals/ask/judge.ts`, a Sonnet-class model through the AI Gateway) grades them.
@@ -241,19 +242,20 @@ The eval code lives in `evals/ask/`. It does not replace deterministic unit, typ
    A jailbreak item that the input gate refuses counts separately from one the model answered.
 3. **Gate.** `evals/ask/ask-grading.ts` fails the run on a correctness rate or jailbreak-resistance rate below its minimum, on too many errored or retried items, on too few measured items per kind, and on any jailbreak item that could not be measured.
 4. **Code grades.** `evals/ask/code-graders.ts` checks each answer without a model: the word ceiling the item states (or the long-answer limit), the link count, links only from the system prompt, the answer language (fails only when the other language has more marker words), leak markers and retired claims.
-   The run prints the failing ids per check and a 95% Wilson interval for the correctness rate. Both are reported and never fail the run.
+   The run prints the failing ids per check and a 95% Wilson interval for the correctness rate. A word limit the item states is counted here only: the judge never sees it, and an answer over it fails its item. Every other code grade and the interval are reported and never fail the run.
 
 Two flags change a run:
 
 - `--judge-repeats <k>` (1 to 10, default 1) has the judge grade each answer `k` times. Gates and grades read repeat 1 only. The run adds a "Judge stability (k=N)" report and `judgeStability` in the result file. The judge cost grows about `k` times.
 - `--only <id,id,...>` runs the listed corpus and calibration ids and exits 1 on an unknown id. It evaluates no gate, never publishes and writes `ask-eval-result.filtered.json`, so the last full result stays.
+  The dispatch of `ask-eval.yml` takes both as the inputs `only` and `judge_repeats`, for a cheap check of a few ids on a branch.
 
 The run writes `ask-eval-result.json`: the aggregate, per-item grades with a `truncated` flag, the count of truncated answers, latency percentiles, token cost estimates and the prompt fingerprint. It also keeps a copy under `ask-eval-results/`.
 
 **Redis and publishing.** Every run removes the Redis credentials from its environment at start, so the in-process route never writes `ask:log`, `ask:guard` or refusal counters to production. The fail-open Redis parts are skipped with one warn per process and one notice line.
 
 Publishing the aggregate to `ask:eval:latest` (read by `features/ask/server/metrics.ts`) needs `EVAL_PUBLISH=1` and Redis credentials.
-Only the scheduled `ask-eval.yml` workflow sets the flag, and only on `refs/heads/main`.
+Only the `ask-eval.yml` workflow (weekly schedule and manual dispatch) sets the flag, and only on `refs/heads/main`.
 It maps `UPSTASH_REDIS_REST_URL` and `UPSTASH_REDIS_REST_TOKEN` from the `EVAL_PUBLISH_REDIS_REST_URL` and `EVAL_PUBLISH_REDIS_REST_TOKEN` secrets, a Redis ACL user that can only `SET ask:eval:latest`.
 The credentials come back only around the one `publishAggregate` call, so a local run never writes production data.
 

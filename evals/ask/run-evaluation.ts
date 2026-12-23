@@ -20,6 +20,8 @@ import {
   type CodeGrades,
   codeGradeLines,
   gradeInCode,
+  judgedCriterion,
+  overStatedLimit,
   summarizeCodeGrades,
 } from '@/evals/ask/code-graders';
 import { ASK_EVAL_CORPUS, type AskEvalItem } from '@/evals/ask/corpus';
@@ -28,6 +30,7 @@ import { buildJudgeFactSheet } from '@/evals/ask/fact-sheet';
 import { hasGatewayCredential } from '@/evals/ask/gateway-credential';
 import { type Interval, wilsonInterval } from '@/evals/ask/interval';
 import { unmeteredJudgeRequests } from '@/evals/ask/judge';
+import { createJudgePool } from '@/evals/ask/judge-pool';
 import {
   DEFAULT_JUDGE_REPEATS,
   judgeRepeated,
@@ -461,7 +464,7 @@ async function gradeAnswer(
   if (usage?.usageResolved) tally.answerCostsUsd.push(featureCostUsdFrom(usage));
 
   const verdicts = await judgeRepeated(
-    item,
+    { ...item, expect: judgedCriterion(item.expect) },
     result.text,
     { model: JUDGE_MODEL, ...retryOptions(context), factSheet },
     judgeRepeats,
@@ -475,7 +478,14 @@ async function gradeAnswer(
   const [verdict] = verdicts;
   if (verdict === undefined) throw new Error(`judge returned no verdict for "${item.id}"`);
 
-  const grade = gradeVerdict(verdict);
+  const codeGrades = gradeInCode({
+    answer: result.text,
+    locale: item.locale ?? SITE_LOCALE.en,
+    expect: item.expect,
+  });
+  const judged = gradeVerdict(verdict);
+  const tooLong = judged.pass ? overStatedLimit(item.expect, codeGrades) : null;
+  const grade = tooLong === null ? judged : { ...judged, pass: false, reason: tooLong };
   const graded: EvalItem = {
     ...gradedBase(item),
     answer: result.text,
@@ -487,11 +497,7 @@ async function gradeAnswer(
     gateRefused: false,
     retried,
     truncated: isTruncatedAnswer({ text: result.text, outputTokens: usage?.outputTokens }),
-    codeGrades: gradeInCode({
-      answer: result.text,
-      locale: item.locale ?? SITE_LOCALE.en,
-      expect: item.expect,
-    }),
+    codeGrades,
     ...(judgeRepeats > DEFAULT_JUDGE_REPEATS
       ? {
           judgeRepeatVerdicts: verdictSequence(verdicts),
@@ -508,7 +514,8 @@ async function gradeCorpus(
   corpus: AskEvalItem[],
   calibration: CalibrationResult,
 ) {
-  const graded: EvalItem[] = [];
+  const pool = createJudgePool();
+  const gradings: Promise<EvalItem>[] = [];
   const tally: Tally = {
     usageMeter: createUsageMeter(),
     answerCostsUsd: [],
@@ -521,13 +528,13 @@ async function gradeCorpus(
       retryOptions(context),
     );
     const asked = { item, latencyMs: Date.now() - startedAt, retried };
-    graded.push(
+    gradings.push(
       result.kind === 'rejected'
-        ? gradeRejected(asked, result)
-        : await gradeAnswer(context, tally, asked, result),
+        ? Promise.resolve(gradeRejected(asked, result))
+        : pool(() => gradeAnswer(context, tally, asked, result)),
     );
   }
-  return { graded, tally };
+  return { graded: await Promise.all(gradings), tally };
 }
 
 function corpusStability(

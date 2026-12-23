@@ -28,11 +28,11 @@ describe('Hero identity and static actions', () => {
       expect(name?.getAttribute('role') ?? 'heading').toBe('heading');
       const title = hero.querySelector('.hero-stack');
       expect(title?.textContent).toBe(
-        'Senior Software Engineer · 8+ years · TypeScript, Python, Node.js, PostgreSQL, MongoDB, React, Next.js, Angular, AWS · LLM Systems, Evals, Agents, RAG, LangChain, LangGraph, LangSmith, Langfuse, MCP',
+        'Applied AI Engineer · 8+ years · TypeScript, Python, Node.js, PostgreSQL, MongoDB, React, Next.js, Angular, AWS · LLM Systems, Evals, Agents, RAG, LangChain, LangGraph, LangSmith',
       );
       expect(title?.closest('[aria-hidden="true"], [aria-live], [role="status"]')).toBeNull();
       expect(hero.textContent).toContain(
-        'TypeScript, Python, Node.js, PostgreSQL, MongoDB, React, Next.js, Angular, AWS · LLM Systems, Evals, Agents, RAG, LangChain, LangGraph, LangSmith, Langfuse, MCP',
+        'TypeScript, Python, Node.js, PostgreSQL, MongoDB, React, Next.js, Angular, AWS · LLM Systems, Evals, Agents, RAG, LangChain, LangGraph, LangSmith',
       );
       expect(hero.textContent).toContain('Brazil');
       expect(hero.textContent).toContain('UTC-3 · open to relocation');
@@ -113,7 +113,7 @@ describe('Hero identity and static actions', () => {
       ).toEqual([
         'page load (LCP) on a data-platform migration, 2.5 s to 1.3 s',
         'e-commerce conversion, 20+ A/B tests',
-        'reporting API, PostgreSQL tuning, −95%',
+        'backend response time, −95%',
         'LLM judge agreement with humans, 39 cases',
       ]);
     }

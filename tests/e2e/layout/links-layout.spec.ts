@@ -1,4 +1,5 @@
 import { linksContent } from '@/content/links';
+import { profile } from '@/content/profile';
 import { SITE_LOCALE, type SiteLocale } from '@/content/site-locale';
 import { boxOf, horizontalOverflow, VIEWPORTS, WIDTH } from '@/tests/e2e/_helpers/geometry';
 import { gotoSettled } from '@/tests/e2e/_helpers/streamed';
@@ -214,7 +215,7 @@ for (const path of ['/links', '/links/en']) {
       await gotoSettled(page, path);
 
       const stack = page.locator('.links-identity-meta dd').nth(1);
-      await expect(stack).toContainText('Langfuse');
+      for (const item of profile.aiLine.split(', ')) await expect(stack).toContainText(item);
       const fits = await stack.evaluate(
         (el) => el.scrollWidth <= el.clientWidth + 1 && el.getBoundingClientRect().height > 0,
       );

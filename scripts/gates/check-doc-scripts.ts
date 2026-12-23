@@ -1,11 +1,13 @@
-import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
+import { existsSync, lstatSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 
 const ROOT_ARG_INDEX = 2;
 const FAILURE_EXIT_CODE = 1;
 const SKIPPED_FILES = new Set(['DECISIONS.md']);
 const SKIPPED_DIRS = new Set(['node_modules', '.git', '.next', 'coverage']);
-const SKIPPED_PATHS = new Set(['docs/decisions']);
+const SKIPPED_PATHS = new Set(['docs/decisions', '.claude/worktrees']);
+const AGENT_DIRS = new Set(['.agents', '.claude']);
+const SCANNED_ROOT_DIRS = new Set(['docs', 'app', ...AGENT_DIRS]);
 const PNPM_BUILTINS = new Set([
   'add',
   'audit',
@@ -37,14 +39,20 @@ const COMMAND = /(?:`|^[ \t]*(?:\$ )?)pnpm (?:run )?([a-z][\w:-]*)/gm;
 const root = resolve(process.argv[ROOT_ARG_INDEX] ?? process.cwd());
 
 function childDepth(name: string, depth: number): number | undefined {
-  if (depth === 0) return name === 'docs' || name === 'app' ? 1 : undefined;
+  if (depth === 0) return SCANNED_ROOT_DIRS.has(name) ? 1 : undefined;
   return SKIPPED_DIRS.has(name) ? undefined : depth + 1;
+}
+
+function isPersonalLink(path: string): boolean {
+  const [top = ''] = path.slice(root.length + 1).split('/');
+  return AGENT_DIRS.has(top) && lstatSync(path).isSymbolicLink();
 }
 
 function markdownFiles(dir: string, depth: number): string[] {
   const found: string[] = [];
   for (const name of readdirSync(dir)) {
     const path = join(dir, name);
+    if (isPersonalLink(path)) continue;
     if (statSync(path).isDirectory()) {
       if (SKIPPED_PATHS.has(path.slice(root.length + 1))) continue;
       const next = childDepth(name, depth);

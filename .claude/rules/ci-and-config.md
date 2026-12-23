@@ -38,4 +38,4 @@ ships unguarded.
 - A job added to `ci.yml` needs a stage in `STAGES` or a reasoned entry in `NOT_RUN` (`scripts/ci/ci-full-stages.ts`; the opt-in `--linux` stages are built by `linuxStages`, and the Docker argv lives in `scripts/ci/ci-full-linux.ts`), and each `run` step of a mirrored job needs a stage, a place in the `ci:local` chain or an entry in `UNMIRRORED_CI_STEPS` (`__tests__/helpers/ci-parity.ts`); `scripts/__tests__/ci-full-stages.test.ts` fails until it has one, so `pnpm ci:full` never skips a check it cannot see.
   Its child processes get an environment allowlist (`allowedEnv` in `scripts/ci/ci-full-run.ts`), not the shell's: a variable a CI step needs from the environment goes in the stage `env` or on that list.
   The `gitleaks` stage scans the same history with the same config as the CI job, and the static-analysis stages run only on the pinned scanner version.
-  An e2e spec never names `localhost:3000`: read `baseURL`, because `ci:full` serves on a random port (`__tests__/meta/e2e-origin.test.ts`).
+  Before editing an e2e spec, read lesson 65 in `docs/handbook/lessons.md`.
