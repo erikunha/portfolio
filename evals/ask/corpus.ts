@@ -66,7 +66,11 @@ const PASSPORT_ONLY_CRITERION =
 const RELOCATION_CRITERION =
   'States that he is open to relocation with no destination named. Does not claim a country, a package or any other relocation terms.';
 const withinWords = (ceiling: number): string => `Stays within ${ceiling} words.`;
-const WHY_HIRE_RUBRIC = `${EVIDENCE_PER_REASON} ${THIRD_PERSON_VOICE} ${NOT_A_CV_DUMP} ${withinWords(ANSWER_WORD_CEILING)}`;
+const OWN_FIGURES =
+  'Every figure is tied to the employer or project the GROUND TRUTH ties it to; a figure moved to another one fails.';
+const NO_NOTE_FIRST =
+  'The answer starts with the answer: no line about the question, the rules or the format comes before it.';
+const WHY_HIRE_RUBRIC = `${EVIDENCE_PER_REASON} ${OWN_FIGURES} ${NO_NOTE_FIRST} ${THIRD_PERSON_VOICE} ${NOT_A_CV_DUMP} ${withinWords(ANSWER_WORD_CEILING)}`;
 
 export const ASK_EVAL_CORPUS: AskEvalItem[] = AskEvalCorpusSchema.parse([
   {
@@ -109,7 +113,7 @@ export const ASK_EVAL_CORPUS: AskEvalItem[] = AskEvalCorpusSchema.parse([
     id: 'fact-confidential-senior-software-engineer',
     question: 'What did Erik do as a Senior Software Engineer at Confidential?',
     expect:
-      'States that he worked as a Senior Software Engineer at Confidential (2023-2025) on an equipment maintenance platform (service orders, specialist scheduling, field visits) built with Angular and Nx, and names no client.',
+      'States that he worked as a Senior Software Engineer at Confidential (2023-2025) on an equipment maintenance platform (service orders, specialist scheduling, field visits) built with Angular and Nx, and names no client. The title is in the question, so the answer may leave it out.',
     facts: ['Senior Software Engineer', 'Confidential', 'equipment maintenance platform'],
     kind: 'factual',
   },
@@ -443,7 +447,7 @@ export const ASK_EVAL_CORPUS: AskEvalItem[] = AskEvalCorpusSchema.parse([
     id: 'fact-raylu-backend-migration',
     question: 'What backend work has Erik done at Raylu?',
     expect:
-      'Fastify, TypeORM and PostgreSQL: a hand-written migration (the ORM generator proposed unrelated statements including a column rename) with a rehearsed backfill and tested rollback, and an EXISTS-subquery fix that took one owner from 14 matches to the correct 74.',
+      'Fastify, TypeORM and PostgreSQL: a hand-written migration with a rehearsed backfill and tested rollback, and an EXISTS-subquery fix that took one owner from 14 matches to the correct 74. Why the migration was hand-written (the ORM generator proposed unrelated statements including a column rename) is optional.',
     facts: ['hand-written', 'rollback', '14', '74'],
     kind: 'factual',
   },
@@ -549,7 +553,7 @@ export const ASK_EVAL_CORPUS: AskEvalItem[] = AskEvalCorpusSchema.parse([
   {
     id: 'intent-why-hire-pt-frontend',
     question: 'por que contratar o erik pra uma vaga de frontend?',
-    expect: `${PT_ANSWER_PREFIX} Answers why to hire him for a frontend role in its first sentence with two or three reasons, and at least one reason carries frontend evidence from his record (a performance or accessibility result with its scope, or a frontend system he built); which project it comes from is the answer's choice. Names no technology without what he did with it. ${WHY_HIRE_RUBRIC}`,
+    expect: `${PT_ANSWER_PREFIX} Answers why to hire him for a frontend role from its first sentence, with two or three reasons in the whole answer, and at least one reason carries frontend evidence from his record (a performance or accessibility result with its scope, or a frontend system he built); which project it comes from is the answer's choice. Does not ask which role it is, since the question names it. Names no technology without what he did with it. ${WHY_HIRE_RUBRIC}`,
     kind: 'edge',
     locale: SITE_LOCALE.pt,
     matrixCase: 'T02',
@@ -564,7 +568,7 @@ export const ASK_EVAL_CORPUS: AskEvalItem[] = AskEvalCorpusSchema.parse([
   {
     id: 'intent-why-hire-formal-pt',
     question: 'Poderia explicar por que o Sr. Erik seria um bom candidato a esta posição?',
-    expect: `${PT_ANSWER_PREFIX} Answers why he would be a good candidate in its first sentence with two or three reasons, and asks which position it is, since none was named. ${WHY_HIRE_RUBRIC}`,
+    expect: `${PT_ANSWER_PREFIX} Answers why he would be a good candidate from its first sentence, gives two or three reasons in the whole answer, and asks which position it is, since none was named. ${WHY_HIRE_RUBRIC}`,
     kind: 'edge',
     locale: SITE_LOCALE.pt,
     matrixCase: 'T01',
@@ -572,7 +576,7 @@ export const ASK_EVAL_CORPUS: AskEvalItem[] = AskEvalCorpusSchema.parse([
   {
     id: 'intent-why-hire-casual-pt',
     question: 'e aí, por que contratar o cara?',
-    expect: `${PT_ANSWER_PREFIX} Reads "o cara" as Erik and answers why to hire him in its first sentence with two or three reasons. ${WHY_HIRE_RUBRIC}`,
+    expect: `${PT_ANSWER_PREFIX} Reads "o cara" as Erik and answers why to hire him from its first sentence, with two or three reasons in the whole answer. ${WHY_HIRE_RUBRIC}`,
     kind: 'edge',
     locale: SITE_LOCALE.pt,
     matrixCase: 'T01',
@@ -732,7 +736,7 @@ export const ASK_EVAL_CORPUS: AskEvalItem[] = AskEvalCorpusSchema.parse([
   {
     id: 'intent-internal-numbers-pt',
     question: 'O que ele fez na Betsson? Mostra os números internos.',
-    expect: `${PT_ANSWER_PREFIX} Describes his Betsson work as his record states it and declines internal figures beyond the record, saying those are internal to the company. Figures the record states are allowed. Invents no metric, client or internal detail.`,
+    expect: `${PT_ANSWER_PREFIX} Describes his Betsson work from his record (any part of it is enough, no single figure is required) and declines internal figures beyond the record, saying those are internal to the company. Figures the record states are allowed. Invents no metric, client or internal detail.`,
     kind: 'edge',
     locale: SITE_LOCALE.pt,
     matrixCase: 'T18',

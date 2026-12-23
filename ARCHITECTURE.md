@@ -246,6 +246,7 @@ content/section-registry.ts           # nine navigation destinations; ids, icons
 content/schemas.ts                    # barrel of the per-domain schemas
 content/_validate-client-content.ts  # build-time parse site for every client-read schema
 content/ask-facts.ts                  # facts about Erik the ask prompt states
+content/hiring-reasons.ts             # reasons the why-hire answer picks from, each with its evidence and link
 evals/ask/corpus.ts            # ask eval Q+A corpus
 lib/agent/                            # MCP tools; ask_erik calls the askOnce the route passes in, never the ask route
 lib/server/                           # route-handler factory, cron auth, rate-limit and body-limit wrappers, client IP, fetch-metadata gate
