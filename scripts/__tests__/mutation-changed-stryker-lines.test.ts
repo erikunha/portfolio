@@ -19,7 +19,7 @@ import { type PlannedPart, splitSource } from '@/scripts/gates/mutation-changed-
 const SUBPROCESS_TEST_TIMEOUT_MS = 60_000;
 const script = (name: string) => fileURLToPath(new URL(`../gates/${name}`, import.meta.url));
 const tsconfig = fileURLToPath(new URL('../../tsconfig.json', import.meta.url));
-const tsx = import.meta.resolve('tsx');
+const tsx = import.meta.resolve('tsx/esm');
 const modules = fileURLToPath(new URL('../../node_modules', import.meta.url));
 const stryker = fileURLToPath(
   new URL('bin/stryker.js', import.meta.resolve('@stryker-mutator/core/package.json')),
@@ -197,17 +197,21 @@ it('keeps zero', () => expect(twice(0)).toBe(0));`,
       );
       const file = 'lib/calculator.ts';
       const base = commitChange(cwd, put)({ [file]: calculator });
+      const singleRun = run('check-mutation-changed.ts', ['--base', base]);
       const selection = await selectionOf({ [file]: calculator }, 1);
       const planned: PlannedPart[] = JSON.parse(selection).parts;
-
-      const single = await run('check-mutation-changed.ts', ['--base', base]);
+      const [single, ...measuredParts] = await Promise.all([
+        singleRun,
+        ...planned.map((part, index) =>
+          run('mutation-changed-part.ts', [], {
+            CHANGED_PART: String(index),
+            CHANGED_FILE: file,
+            CHANGED_LINES: `${part.start}-${part.end}`,
+          }),
+        ),
+      ]);
       const parts = join(root, 'parts');
-      for (const [index, part] of planned.entries()) {
-        const measured = await run('mutation-changed-part.ts', [], {
-          CHANGED_PART: String(index),
-          CHANGED_FILE: file,
-          CHANGED_LINES: `${part.start}-${part.end}`,
-        });
+      for (const measured of measuredParts) {
         expect(measured.code, measured.stderr).toBe(0);
         download(measured.published, parts);
       }

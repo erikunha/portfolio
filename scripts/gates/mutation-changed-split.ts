@@ -1,6 +1,7 @@
 import { createHash } from 'node:crypto';
+import { createRequire } from 'node:module';
 import { resolve } from 'node:path';
-import ts from 'typescript';
+import type TypeScript from 'typescript';
 import { type LineRange, SOURCE_LINE_BREAK, withinLines } from './check-mutation-changed.ts';
 
 export type { LineRange };
@@ -33,6 +34,8 @@ interface InstrumenterModule {
 }
 
 export const MUTANTS_PER_PART = 180;
+
+const TYPESCRIPT_MODULE = 'typescript';
 
 const INSTRUMENTER = new URL(
   '../instrumenter/dist/src/index.js',
@@ -72,6 +75,7 @@ export async function instrumentedMutants(
 }
 
 function statementLines(file: string, content: string): LineRange[] {
+  const ts = createRequire(import.meta.url)(TYPESCRIPT_MODULE) as typeof TypeScript;
   const source = ts.createSourceFile(file, content, ts.ScriptTarget.Latest, false);
   const lineOf = (position: number) =>
     source.getLineAndCharacterOfPosition(position).line + FIRST_LINE;
