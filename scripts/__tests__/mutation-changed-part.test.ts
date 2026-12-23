@@ -327,6 +327,7 @@ describe('the split run against the run on one machine', {
     });
 
     expect(selected).toEqual(files);
+    for (const file of files) expect(plan.stdout).toContain(`one job for ${file}`);
     expect(single.code, single.stderr).toBe(code);
     expect(split.code, split.stderr).toBe(code);
     expect(split.summary).toBe(single.summary);
