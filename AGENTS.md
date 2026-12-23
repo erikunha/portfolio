@@ -86,7 +86,7 @@ A review of a diff follows `REVIEW.md` and runs every matching repository skill.
 - Commits are `type(scope): subject` with a feature-area scope. One logical unit per commit. No `Co-Authored-By` or attribution lines.
 - Stage with `git add <file>` or `git add -u`, never `git add .`, `-A` or `--all`.
 - Never commit secrets or credential files. `.env.example` is the only environment file the repository tracks.
-- Never push to `main` directly; land through a PR. Only an emergency revert uses `--no-verify`.
+- Never push to `main` directly; land through a PR, a revert included. The ruleset refuses a direct push.
 - `refactor/whole-codebase-final` follows [ADR 0024](docs/adr/0024-refactor-delivery.md). Report checkpoints as partial until M17.
 - Any other feature too big for one PR gets an integration branch `feat/<feature>` with sub-PRs from `feat/<feature>-<part>`. The final PR to `main` notes it was reviewed incrementally.
 - A pull request into `main` is reviewed, its Argos visual check approved and squash-merged by a human (the owner) in the browser. An agent prepares it (CI green, up to date with `main`) and never merges it. An agent may merge into a non-`main` integration branch once CI is green, Argos is approved, the base is contained and every blocking review finding is answered.
