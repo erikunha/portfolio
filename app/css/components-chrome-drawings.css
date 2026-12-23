@@ -60,6 +60,11 @@
   .mx-static-seg-empty {
     background: var(--color-accent);
     opacity: 0.22;
+    transition: opacity 0.4s ease-out;
+
+    @variant motion-off {
+      transition: none;
+    }
   }
 
   .mx-static-fader-thumb {

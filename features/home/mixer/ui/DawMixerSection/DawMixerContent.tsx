@@ -9,41 +9,10 @@ import {
 import type { DawMixer, DawMixerChannel } from '@/content/schemas';
 import type { SiteLocale } from '@/content/site-locale';
 import { pctToDb } from '@/features/home/mixer/ui/DawMixer/FaderIsland/pct-to-db';
+import { PhoneMeter } from '@/features/home/mixer/ui/DawMixer/PhoneMeter/PhoneMeter.client';
 import { cn } from '@/lib/class-names/cn';
-import { MeterSegment, meterSegmentState } from '@/lib/format/meter';
 import { DawMixerDesktop } from './DawMixerDesktop';
 import { FaderBar, ParsedText, SessionSummary, StrengthDots } from './DawMixerShared';
-
-const STATIC_SEGMENT_CLASS = {
-  [MeterSegment.Red]: 'meter-alert mx-static-seg-alert',
-  [MeterSegment.Filled]: 'meter-fill mx-static-seg-filled',
-  [MeterSegment.Empty]: 'meter-dim mx-static-seg-empty',
-} as const;
-
-function StaticMeter({
-  pct,
-  segments,
-  clipping,
-}: {
-  pct: number;
-  segments: number;
-  clipping: boolean;
-}) {
-  return (
-    <div className="mx-static-meter" aria-hidden="true">
-      {Array.from({ length: segments }, (_, i) => {
-        const cls = cn(
-          'flex-1 h-full',
-          STATIC_SEGMENT_CLASS[meterSegmentState(i, pct, segments, clipping)],
-        );
-        return (
-          // biome-ignore lint/suspicious/noArrayIndexKey: a fixed-length row of identical spans that never reorders, so the index is their only identity
-          <span key={i} className={cls} />
-        );
-      })}
-    </div>
-  );
-}
 
 function StaticFader({ pct }: { pct: number }) {
   return (
@@ -246,7 +215,7 @@ function ChannelMobile({ ch, copy }: { ch: DawMixerChannel; copy: DawMixerCopy }
         <ParsedText text={ch.desc} />
       </div>
       <div className="flex flex-col gap-2">
-        <StaticMeter
+        <PhoneMeter
           pct={ch.meterPct}
           segments={METER_SEGMENTS}
           clipping={ch.meterClipping ?? false}

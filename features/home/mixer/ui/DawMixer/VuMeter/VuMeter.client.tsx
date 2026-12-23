@@ -1,9 +1,10 @@
 'use client';
 
 import { useRef } from 'react';
+import { useLiveMeter } from '@/features/home/mixer/ui/DawMixer/LiveMeter/useLiveMeter.client';
 import { useDragSlider } from '@/features/home/mixer/ui/DawMixer/useDragSlider.client';
 import { PERCENT_RANGE, percentAlong } from '@/lib/dom/slider';
-import { MeterSegment, meterSegmentState } from '@/lib/format/meter';
+import { MeterSegment } from '@/lib/format/meter';
 
 const KEY_STEP_PCT = 5;
 const SEGMENT_CLASS = {
@@ -28,26 +29,25 @@ export function VuMeter({
   label,
 }: VuMeterProps) {
   const containerRef = useRef<HTMLDivElement>(null);
-  const segmentRefs = useRef<(HTMLSpanElement | null)[]>([]);
-  const liveLevel = useRef(initialLevel);
-
-  const getSegmentClass = (index: number, level: number) =>
-    SEGMENT_CLASS[meterSegmentState(index, level, segments, clipping)];
+  const { segmentNodes, readLevel, setLevel } = useLiveMeter({
+    containerRef,
+    segments,
+    initialLevel,
+    clipping,
+    segmentClass: SEGMENT_CLASS,
+  });
 
   const applyLevel = (newLevel: number) => {
-    liveLevel.current = newLevel;
+    setLevel(newLevel);
     const el = containerRef.current;
     if (el) {
       el.setAttribute('aria-valuenow', String(newLevel));
       el.setAttribute('aria-valuetext', `${newLevel}%`);
     }
-    segmentRefs.current.forEach((seg, i) => {
-      if (seg) seg.className = getSegmentClass(i, newLevel);
-    });
   };
 
   const handlers = useDragSlider({
-    read: () => liveLevel.current,
+    read: readLevel,
     apply: applyLevel,
     valueAt: (event) => percentAlong(containerRef.current, event.clientX),
     applyOnDown: true,
@@ -68,14 +68,7 @@ export function VuMeter({
       className="vu-meter"
       {...handlers}
     >
-      {Array.from({ length: segments }, (_, i) => {
-        const cls = getSegmentClass(i, initialLevel);
-        const setRef = (el: HTMLSpanElement | null) => {
-          segmentRefs.current[i] = el;
-        };
-        // biome-ignore lint/suspicious/noArrayIndexKey: a fixed-length row of identical spans that never reorders, so the index is their only identity
-        return <span key={i} ref={setRef} className={cls} />;
-      })}
+      {segmentNodes}
     </div>
   );
 }

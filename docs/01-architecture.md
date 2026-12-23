@@ -232,11 +232,11 @@ Each group's `[...missing]/page.tsx` renders `features/errors/ui/ErrorPages/Miss
 It holds the nine in one keyed table and derives the ids, icons, screen reader labels and navigation order from it; a section's order is its position in the table.
 `content/section-labels.ts` exposes those labels and adds the scroll region labels; each module header shows its section label as a visible name beside the icon.
 
-The JSX order in `app/_composition/SiteHome.tsx` is Hero, About, Shell, Measured, Projects, GitLog, HottestTakes (with Unknowns nested inside), Guitar (the guitar rig with the DAW mixer below it) and Contact.
+The JSX order in `app/_composition/SiteHome.tsx` is Hero, Shell, About, Contact, Measured, Projects, GitLog, HottestTakes (with Unknowns nested inside) and Guitar (the guitar rig with the DAW mixer below it).
 Footer follows `PageMain` as its sibling.
 No CSS `order` reorders a top-level section, so the page reads in this order at every width; the navigation order in the registry is independent of it.
 
-About contains Whoami, Now, Responsibilities, Stack and retry-code panels.
+About contains the Whoami, Now, Responsibilities, retry-code and Stack panels, in that order, so Contact follows the stack list.
 Responsibilities and retry code are named keyboard scroll regions inside About.
 Projects contains its receipts.
 Career contains certification, education and community tag groups.

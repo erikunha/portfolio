@@ -26,10 +26,10 @@ describe('About r106 composition', () => {
       }),
     ).toEqual([
       '# Whoami',
-      'NPM LIST --GLOBAL',
       'CAT ~/.NOW',
       'LS -LA ~/RESPONSIBILITIES',
       '$ cat src/lib/with-retry.ts',
+      'NPM LIST --GLOBAL',
     ]);
     expect(screen.getByRole('heading', { level: 2, name: /About/ })).toBeTruthy();
   });

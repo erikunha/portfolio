@@ -77,6 +77,11 @@
     background: var(--color-accent);
     height: 100%;
     opacity: 0.55;
+    transition: opacity 0.4s ease-out;
+
+    @variant motion-off {
+      transition: none;
+    }
   }
 
   .vuSegRed {
