@@ -39,6 +39,7 @@ scripts/__tests__/check-dep-pinning.test.ts
 scripts/__tests__/check-dependency-vetting.test.ts
 scripts/__tests__/check-detect-changes-paths.test.ts
 scripts/__tests__/check-detect-changes-paths-unknown.test.ts
+scripts/__tests__/check-doc-scripts.agent-files.test.ts
 scripts/__tests__/check-doc-scripts.test.ts
 scripts/__tests__/check-lockfile-trust.test.ts
 scripts/__tests__/check-mutation-changed-integrity.test.ts

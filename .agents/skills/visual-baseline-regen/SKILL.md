@@ -23,14 +23,21 @@ DEPLOY_SALT=test pnpm start --hostname 127.0.0.1
 
 `DEPLOY_SALT=test` keeps the production salt lookup away from Upstash Redis (see `lib/server/ip-hash.ts`).
 
-From a second terminal run the command for each affected spec.
+From a second terminal run the comparison for each affected spec. It lists the captures that moved.
 
 ```sh
-pnpm test:e2e --project=chromium --project=chromium-mobile tests/visual/visual.spec.ts --update-snapshots=all
-pnpm test:e2e --project=chromium tests/e2e/layout/design-system-components.spec.ts --update-snapshots=all
+pnpm test:e2e --project=chromium --project=chromium-mobile tests/visual/visual.spec.ts
+pnpm test:e2e --project=chromium tests/e2e/layout/design-system-components.spec.ts
 ```
 
-Open every changed `*-darwin.png`. A shared layout change can move several captures. Inspect each difference and correct unintended changes before committing. Run the normal comparison against the reviewed images by repeating the relevant command without `--update-snapshots=all`. Commit the capture code and reviewed Darwin images on the feature branch.
+Regenerate one capture at a time: `-g` takes the test title of the capture you changed. An unfiltered `--update-snapshots=all` also rewrites captures you did not change.
+
+```sh
+pnpm test:e2e --project=chromium --project=chromium-mobile tests/visual/visual.spec.ts -g '<capture title>' --update-snapshots=all
+pnpm test:e2e --project=chromium tests/e2e/layout/design-system-components.spec.ts -g '<capture title>' --update-snapshots=all
+```
+
+Open every changed `*-darwin.png`. A shared layout change can move several captures. Inspect each difference and correct unintended changes before committing. Run the comparison commands again against the reviewed images. Commit the capture code and reviewed Darwin images on the feature branch.
 
 ## 2. Publish the revision for Linux capture
 
