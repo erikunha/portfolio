@@ -295,6 +295,7 @@ GitHub treats a skipped required check as satisfied.
 `quality-fast`, `typecheck`, `test` and `build` always run, so a docs-only PR still builds and passes the bundle, route-JS, critical-bytes and flight payload gates.
 A matrix job skipped at job level reports one unsuffixed check, so matrix-named required contexts (`e2e-functional (chromium-mobile)`) would hang on path-skipped PRs.
 Required checks therefore point at always-reporting contexts, and the `ci-gate` fan-in below enforces the conditional jobs.
+The ruleset of `main` requires `quality-fast`, `typecheck`, `test`, `build`, `detect-changes`, `ci-gate`, `AI Eval` and `CodeQL`, on a branch that is up to date, and accepts only a squash merge.
 
 Each job is described below. Every always-run job and every job the run requires must succeed for `ci-gate`; any other job may succeed or skip.
 
@@ -330,7 +331,7 @@ Other workflows (none is in `ci-gate`):
 
 | Workflow | Trigger | What it does |
 | --- | --- | --- |
-| `codeql.yml` | push and PR to `main`, Mondays 03:00 UTC, manual | CodeQL analysis of JavaScript and TypeScript with `.github/codeql/codeql-config.yml` |
+| `codeql.yml` | push and PR to `main`, Mondays 03:00 UTC, manual | CodeQL analysis of JavaScript and TypeScript with `.github/codeql/codeql-config.yml`. Its `CodeQL` check is required on `main`; the workflow has no path filter, so the check always reports |
 | `mutation.yml` | Sundays 04:00 UTC, manual, and pull requests that change files outside Markdown and `docs/` | A pull request runs the Stryker dry run and scores changed files against its base SHA. A manual `changed` run scores against `origin/main`. The schedule and a manual `full` run execute the dry run and 16 shard jobs, each mutating its own files, then `mutation-score` merges the shard reports, fails the run when it ended without a score (see Weekly mutation score) and writes the score to its summary. |
 | `ai-eval.yml` | pull request opened, synchronize, reopened, labeled, edited | One job, `AI Eval`, with no job-level `if`; the owner makes it a required status check, because GitHub reports a job skipped by its `if` as a success. It passes with a logged reason for a fork, a pull request that is not open or lacks the `ai-eval` label (both read live through the API, `pull-requests: read`), and a diff that does not touch the LLM path (`detect-changes`). Otherwise it hashes the head commit's LLM content (`scripts/ci/ai-eval-hash.ts`, test files left out, so a test-only edit keeps the hash) and reads the markers of the pull request ref through the cache API (`actions: read`). Adding the label always runs `pnpm ask:eval` and reports that run. Any other event runs it when the hash has no run, passes without paying when the last run of the hash passed, and fails without paying with `LLM content <hash> last failed; push a fix or re-add the label to rerun` when it failed. Each run saves `ai-eval-ran-<hash>-<run>-<attempt>` and confirms it before paying, and `ai-eval-pass-<hash>-<run>-<attempt>` after a pass. An event Dependabot triggered (`github.actor`, never the pull request author; its run cannot read the secret, and a person's push or label on a Dependabot pull request is evaluated) reads the same markers and never pays: it fails when the last run of the hash failed and passes otherwise. Every API read fails closed, a Dependabot token that cannot list the caches included. It never publishes to Redis and never removes the label |
 | `ask-eval.yml` | Mondays 05:00 UTC, manual | `pnpm ask:eval`, so `ask:eval:latest` stays fresh for the Measured section. On `main` only, it sets `EVAL_PUBLISH=1` and maps the `EVAL_PUBLISH_REDIS_REST_URL` and `EVAL_PUBLISH_REDIS_REST_TOKEN` secrets (a Redis ACL user that can only `SET` `ask:eval:latest`) onto `UPSTASH_REDIS_REST_URL` and `UPSTASH_REDIS_REST_TOKEN`. A first step fails the run when either is empty, and the script exits 1 when the credentials are missing, the URL is not an http(s) address or the Redis write fails. A dispatch from another branch grades without publishing. A step after the eval records, as the job output `publish_attempted`, that the eval ran on `main` with publishing on, whatever its result: the script publishes before it grades, so a gate failure still leaves a published result. The second job `revalidate-home` (`needs: ask-eval`, `if: !cancelled()`, the eval job not skipped and the output `true`, not `success()`) then posts `POST /api/measured-revalidate?target=ask` with the `CRON_SECRET` bearer so the home shows the new metrics at once, also after a gate failure. That job has no checkout, no install and no third-party action, a read-only token, and is the only one that holds `CRON_SECRET`; without the secret it prints a notice and skips, and a failed call is a warning, never a failed eval |
@@ -339,7 +340,7 @@ Other workflows (none is in `ci-gate`):
 | `rollback-rehearsal.yml` | Mondays 06:00 UTC, manual | weekly rollback rehearsal, below |
 | `lockfile-resolution-probe.yml` | Mondays 08:00 UTC, manual | resolves every dependency range without a lockfile and keeps one open issue while `ERR_PNPM_NO_MATURE_MATCHING_VERSION` blocks it |
 | `high-risk-label.yml` | PR opened, synchronized, reopened | review-focus label, below |
-| `smoke.yml` | a successful `Production` deployment status | post-deploy checks: artifact `/api/healthz`, canonical `/api/healthz`, canonical `/api/status` freshness, 7 security headers, apex to www, `/api/ask` and `/api/contact` liveness; emails an alert through Resend on a healthz 503 or a stale status. The `indexnow` job runs after a green smoke job: `scripts/ci/indexnow-ping.ts` checks the public key file, reads the live sitemap and POSTs the URLs whose `lastmod` is within 7 days to `https://api.indexnow.org/indexnow`. It uses no secret, targets only `www.erikunha.dev`, logs a warning on any failure and never fails the run |
+| `smoke.yml` | a successful `Production` deployment status | post-deploy checks: artifact `/api/healthz`, canonical `/api/healthz`, the deployed commit on the canonical host, canonical `/api/status` freshness, 7 security headers, apex to www, `/api/ask` and `/api/contact` liveness; the `report` job opens one issue, "Production smoke test found a problem", when a check fails or finds a healthz 503 or stale data, comments on it while the problem lasts and closes it on the next clean run. The issue holds the commit, the check and the run link, never a response body. The `indexnow` job runs after a green smoke job: `scripts/ci/indexnow-ping.ts` checks the public key file, reads the live sitemap and POSTs the URLs whose `lastmod` is within 7 days to `https://api.indexnow.org/indexnow`. It uses no secret, targets only `www.erikunha.dev`, logs a warning on any failure and never fails the run |
 | `claude-review.yml` | a `/claude-review` PR comment from an owner, member or collaborator | pull-request review, never a merge requirement |
 | `claude.yml` | an `@claude` comment from an owner, member or collaborator | read-only assistant |
 
@@ -400,9 +401,9 @@ Otherwise the owner creates it once with `gh label create high-risk --color B602
 ### Weekly rollback rehearsal
 
 `rollback-rehearsal.yml` runs Mondays 06:00 UTC and on manual dispatch.
-It checks that the slow rollback path (`git revert HEAD`) still produces a tree that installs, typechecks, passes its tests and builds.
+It checks that `git revert HEAD` still produces a tree that installs, typechecks, passes its tests and builds.
 It is read-only toward production: it never pushes, never calls Vercel and holds no Vercel token.
-The fast path (`vercel promote`) is a platform action and is not rehearsed.
+`vercel rollback` and `vercel promote` are platform actions and are not rehearsed.
 
 A revert conflict or any failed step fails the `rehearse` job.
 The `report` job then opens one issue titled "Rollback rehearsal failed", or comments on the open one, and only that job holds `issues: write`.
@@ -423,9 +424,9 @@ Large features use an **integration branch + sub-PRs** (`feat/<feature>` ← `fe
 
 - **Platform:** Vercel (Fluid Compute, Node runtime) end-to-end. Push to `main` (via PR) deploys.
 - **Cron:** schedules are in `vercel.json`.
-- **Post-deploy:** `smoke.yml` verifies the production deployment (healthz, status freshness, headers, liveness) and emails on a healthz 503 or a stale status; its `indexnow` job then tells IndexNow which sitemap URLs changed (never fails the run).
-- **Emergency rollback:** fast = `vercel promote <previous-url>` (30s, no code); slow = `git revert HEAD && git push --no-verify` (the `--no-verify` is the documented escape hatch for the main-push guard). Verify with `curl -sL https://www.erikunha.dev/api/healthz | jq .sha`.
-- **Rollback rehearsal:** `rollback-rehearsal.yml` proves the slow path still works. See "Weekly rollback rehearsal" under CI/CD.
+- **Post-deploy:** `smoke.yml` verifies the production deployment (healthz, deployed commit, status freshness, headers, liveness) and keeps one issue open while a check fails or finds degraded data; its `indexnow` job then tells IndexNow which sitemap URLs changed (never fails the run).
+- **Emergency rollback:** `vercel rollback <previous-url>` restores the site, a revert pull request fixes `main`, and `vercel promote <new-url>` turns the automatic promotion back on. The steps are under "Rollback" in [`review-merge-release.md`](handbook/review-merge-release.md#rollback).
+- **Rollback rehearsal:** `rollback-rehearsal.yml` proves that the latest commit can be reverted. See "Weekly rollback rehearsal" under CI/CD.
 
 ## Dependency hygiene
 

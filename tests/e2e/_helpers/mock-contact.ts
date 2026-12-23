@@ -42,7 +42,7 @@ const FAILURES: Record<
   },
   'rate-limit': {
     status: HTTP.tooManyRequests,
-    error: { code: 'rate_limited', message: 'too many requests, try again in 10 minutes' },
+    error: { code: 'rate_limited', message: 'too many requests, try again later' },
   },
   'storage-unavailable': {
     status: HTTP.badGateway,
