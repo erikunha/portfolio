@@ -119,9 +119,9 @@ export const askFacts: AskFacts = AskFactsSchema.parse({
     },
     {
       decision:
-        'Rewrite the queries and add PostgreSQL indexes behind a 40-second reporting API (Venturus)',
+        'Move the reporting data from MongoDB to PostgreSQL, with rewritten queries and indexes, behind a 40-second reporting API (Venturus)',
       rejected: 'caching a slow read',
-      because: 'the cause was how the ORM queried the data',
+      because: 'the cause was how the data was stored and queried in MongoDB',
     },
     {
       decision:
@@ -163,7 +163,7 @@ export const askFacts: AskFacts = AskFactsSchema.parse({
     },
     {
       title: 'From 40 seconds to under 2 (Venturus)',
-      text: 'A customs-compliance reporting API took about 40 seconds. Erik traced it to how the ORM queried the data, rewrote the queries and added PostgreSQL indexes instead of caching a slow read, and other endpoints went from 2 seconds to 200 ms. He also migrated document-heavy data from MongoDB to PostgreSQL with a Node.js ETL, validated by matching row counts and running the main reports on both databases, with MongoDB kept read-only as the rollback path.',
+      text: 'A customs-compliance reporting API took about 40 seconds. Erik traced it to how the data was queried in MongoDB, moved the reporting data to PostgreSQL with rewritten queries and indexes instead of caching a slow read, and other endpoints went from 2 seconds to 200 ms. The migration ran on a Node.js ETL, validated by matching row counts and running the main reports on both databases, with MongoDB kept read-only as the rollback path.',
     },
     {
       title: 'Idempotent webhooks (MB Labs)',
@@ -191,7 +191,7 @@ export const askFacts: AskFacts = AskFactsSchema.parse({
     },
     {
       title: 'The filter that hid what you owned (Raylu)',
-      text: "The Team filter matched collaborators but not owners, so filtering by yourself hid your own companies. Erik moved it to a Postgres EXISTS subquery, tested it against a real database (including a user with 65,536 companies) and checked every endpoint before and after. One owner's matches went from 14 to the correct 75.",
+      text: "The Team filter matched collaborators but not owners, so filtering by yourself hid your own companies. Erik moved it to a Postgres EXISTS subquery, tested it against a real database (including a user with 65,536 companies) and checked every endpoint before and after. One owner's matches went from 14 to the correct 74.",
     },
     {
       title: 'The bugs were around the model (this portfolio)',
@@ -215,6 +215,7 @@ export const askFacts: AskFacts = AskFactsSchema.parse({
     'Self-reported model confidence is a model signal, not a calibrated one.',
   ],
   calibration: [
+    'Erik is an applied AI engineer, not an ML researcher: he builds with models and does not train them or do research',
     'No production RAG or vector search: RAG, embeddings and FAISS exist only in personal projects (LedgerLens), not in production. His shipped AI work is the eval harness and the governed endpoint, grounded on facts placed in the prompt, not a vector index.',
     'Python is used for LangChain agents, FAISS RAG and evals in LedgerLens and vault-of-loci; employer backends were Node.js on Express or Fastify, never NestJS.',
     'AWS: delivery pipelines to S3 and CloudFront and a hand-configured EC2, RDS and NGINX app. Not a multi-account fleet at scale.',

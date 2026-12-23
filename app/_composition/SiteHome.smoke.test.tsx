@@ -63,10 +63,10 @@ describe('About', () => {
       ),
     ).toEqual([
       aboutContent[SITE_LOCALE.en].whoami.title,
-      aboutContent[SITE_LOCALE.en].stack.title,
       aboutContent[SITE_LOCALE.en].now.title,
       aboutContent[SITE_LOCALE.en].responsibilities.title,
       aboutContent[SITE_LOCALE.en].code.title,
+      aboutContent[SITE_LOCALE.en].stack.title,
     ]);
     expect(container.querySelector('#sec-now, #sec-npm-stack, #sec-responsibilities')).toBeNull();
     expect(container.querySelector('[data-role-pill]')?.getAttribute('aria-hidden')).toBe('true');
@@ -89,6 +89,17 @@ describe('Home page', () => {
       'text/html',
     );
     expect(doc.querySelectorAll('h1')).toHaveLength(1);
+  });
+
+  it('opens with the shell, then About, then Contact', async () => {
+    installMatchMedia(false);
+    const page = document.createElement('div');
+    page.innerHTML = renderToStaticMarkup(createElement(Home));
+    const ids = within(page)
+      .getAllByRole('region')
+      .map(({ id }) => id)
+      .filter((id) => id.startsWith('sec-'));
+    expect(ids.slice(0, 3)).toEqual(['sec-shell', 'sec-readme', 'sec-contact']);
   });
 
   it('resolves every in-page topbar link to a rendered section id', async () => {

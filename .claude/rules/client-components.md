@@ -18,7 +18,7 @@ Path-scoped: loads only when working on these files. The gates are `check-client
 1. Which attributes does the consumer control (`id`, `className`, `aria-*`)? Pass them through,
    never override them.
 2. Any `outline: none` on `:focus` must be `:focus-visible`.
-3. `querySelector` returns `null`, not `undefined`: assert with `.not.toBeNull()`.
+3. Testing a query for an element: follow lesson 66 in `docs/handbook/lessons.md`.
 4. Can the component render twice? A hardcoded `id` breaks the second instance.
 5. A directory under `design-system/components/` needs a `## <Name>` heading in
    `app/(en)/design-system/components/page.mdx` (`pnpm check:component-docs`).

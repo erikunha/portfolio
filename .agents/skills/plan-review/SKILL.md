@@ -10,11 +10,9 @@ the specific item. Read current values from the code; do not trust a number quot
 
 ## Gate 1: scope
 
-Does any item appear in the out-of-scope list in AGENTS.md, or in the locked and rejected list of the DECISIONS.md index (it names the ADR) as a rejected
-pattern (GraphQL, Cloudflare Workers, multi-region deploy, Sentry by default, CAPTCHA on the contact
-form, per-section routes, a state management library, MDX as a content engine, a CMS, CSS modules,
-CSS-in-JS)? If yes, BLOCK and cite the entry. If the index lists it as rejected, the plan must say what
-changed since.
+Does any item appear in the out-of-scope list in AGENTS.md, or under "Rejected" in the "Locked and
+rejected" section of the DECISIONS.md index (each line names its ADR)? Read both lists from those
+files. If yes, BLOCK and cite the entry, unless the plan says what changed since.
 
 ## Gate 2: client JS
 

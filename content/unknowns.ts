@@ -62,12 +62,6 @@ const notSpecializingFor = (
         : 'shipped react native + electron to 5 OSes once. that was enough.',
     },
     {
-      claim: pt ? 'treinamento / pesquisa de modelos de ML' : 'ML model training / research',
-      context: pt
-        ? 'consumidor de IA aplicada, não pesquisador. os agentes são a camada que eu domino.'
-        : 'applied-AI consumer, not researcher. the agents are the layer i own.',
-    },
-    {
       claim: pt ? 'correr atrás das guerras de framework' : 'chasing the framework wars',
       context: pt
         ? 'entreguei o mesmo padrão de arquitetura em 4 sintaxes diferentes. a sintaxe nunca foi a parte difícil.'

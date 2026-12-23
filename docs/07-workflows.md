@@ -473,6 +473,15 @@ Run it again after a pnpm upgrade changes the rule.
 
 Fix a failing surface at its cause. Do not lower the release age, widen a range, add a license to the allow list without review, or drop an audit level to get a green run.
 
+### Updating dependencies
+
+1. Bump with `pnpm up`, naming the packages. Dependabot opens no pull request, so the owner does this. Leave `zod` and `typescript` out of `pnpm up --latest`: both are held.
+2. `pnpm check:dep-pinning` wants a `^` range by default and a `~` range for the packages in `TILDE_REQUIRED` (`scripts/gates/check-dep-pinning.ts`). `pnpm.overrides` entries need a `^` or `~` range too.
+3. A new direct dependency needs a `purpose` and a `license` in `dependency-vetting.json`, and the license must equal the installed one. A package with an install script goes in `pnpm.onlyBuiltDependencies` or `pnpm.ignoredBuiltDependencies`. A removed dependency loses its entry.
+4. Run `pnpm install --frozen-lockfile` after the change (lesson 30 in `docs/handbook/lessons.md`).
+5. A Next bump also needs its patch regenerated (see Prerequisites).
+6. Run `pnpm check:dep-pinning`, `pnpm check:dependency-vetting`, `pnpm check:lockfile-trust` and `pnpm audit --audit-level=moderate`.
+
 ## Refresh the Measured data now
 
 The home is static and serves the Measured data from cache, so a Redis write alone does not change the page. The daily cron (`/api/psi-refresh` at 03:00 UTC) refreshes Lighthouse/PSI. To refresh at any moment:

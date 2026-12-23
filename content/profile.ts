@@ -11,7 +11,7 @@ export const YEARS_OF_EXPERIENCE_LABEL = `${YEARS_OF_EXPERIENCE}+ years`;
 export const PROFILE_FACT = {
   txPerYear: '40M+',
   groupRevenue: '€1.197B',
-  peakMau: '8M+',
+  peakMau: '10M+',
   labsDelivered: '2.1M+',
   bankingClients: '24.2M',
 } as const;
@@ -40,9 +40,9 @@ const profileFields = ProfileSchema.parse({
   displayName: 'Erik Cunha',
   title: PROFILE_TITLE,
   stackLine: 'TypeScript, Python, Node.js, PostgreSQL, MongoDB, React, Next.js, Angular, AWS',
-  aiLine: 'LLM Systems, Evals, Agents, RAG, LangChain, LangGraph, LangSmith, Langfuse, MCP',
+  aiLine: 'LLM Systems, Evals, Agents, RAG, LangChain, LangGraph, LangSmith',
   country: 'Brazil',
-  city: 'Paulínia',
+  city: 'São Paulo',
   timezone: 'UTC-3',
   availability: `open to relocation${FACT_SEPARATOR}any timezone overlap`,
   currentEmployer: {

@@ -4,17 +4,17 @@
 > fintech and e-commerce, from Node.js and PostgreSQL backends to React, Next.js and Angular
 > frontends. Builds LLM systems and the evaluation that decides whether they are safe to ship.
 > Brazil · UTC-3 · open to relocation · any timezone overlap. Currently at Raylu: AI deal
-> origination · private markets. TypeScript, Python, Node.js, PostgreSQL, MongoDB, React, Next.js, Angular, AWS · LLM Systems, Evals, Agents, RAG, LangChain, LangGraph, LangSmith, Langfuse, MCP.
+> origination · private markets. TypeScript, Python, Node.js, PostgreSQL, MongoDB, React, Next.js, Angular, AWS · LLM Systems, Evals, Agents, RAG, LangChain, LangGraph, LangSmith.
 > Investor workflow screens for 50+ funds holding $500B+ in assets.
 
 ## Availability
 
 - Status: open to relocation · any timezone overlap
-- Location: Paulínia, Brazil (UTC-3)
+- Location: São Paulo, Brazil (UTC-3)
 - Current role: working remotely for Raylu (New York, US)
 - Work scope: open to any arrangement: remote worldwide, hybrid or on-site
 - Target role: Senior Software Engineer
-- Open to roles: Senior, Full-Stack Engineer, AI Engineer, Applied AI Engineer, AI Product Engineer and Founding Engineer
+- Open to roles: Full-Stack Engineer, AI Engineer, Applied AI Engineer, Forward Deployed Engineer, AI Product Engineer and Founding Engineer
 - Focus: GenAI, AI-native products, LLM systems and agents (evals, RAG, MCP)
 - Contact: erikhenriquealvescunha@gmail.com | +5519997049125
 
@@ -74,10 +74,9 @@ Backend and data work behind the frontends:
 
 - Raylu: Fastify and TypeORM changes on PostgreSQL, a hand-written migration with a rehearsed
   backfill and tested rollback, and an EXISTS-subquery team filter that took one owner's
-  matches from 14 to the correct 75
-- Venturus: reporting API on Express and PostgreSQL cut from about 40s to under 2s by
-  rewriting the ORM queries and adding indexes, plus a MongoDB to PostgreSQL migration through
-  a Node.js ETL pipeline
+  matches from 14 to the correct 74
+- Venturus: reporting API cut from about 40s to under 2s by moving its data from MongoDB to
+  PostgreSQL through a Node.js ETL pipeline, with rewritten queries and indexes
 - MB Labs: Node.js and Express API on MS SQL Server, idempotent webhook ingestion on the
   message id, and a push dispatcher with retry and backpressure per channel (Firebase Cloud
   Messaging and Facebook Workplace)
@@ -94,9 +93,9 @@ Backend and data work behind the frontends:
 - -32% page load reduction (Nike Brazil / Centauro)
 - +10% conversion rate via 20+ A/B experiments (Nike Brazil)
 - €1.197B group revenue cashier platform (Betsson Group, 31.1M customers, 40M+ transactions/yr)
-- 8M+ monthly active users (Nike Brazil + Centauro)
+- 10M+ monthly users (Nike Brazil + Centauro)
 - 24.2M digital clients, 1.2M businesses (Itaú Unibanco business insurance)
-- 14 → 75 matches for one owner after an EXISTS-subquery fix (Raylu, PostgreSQL)
+- 14 → 74 matches for one owner after an EXISTS-subquery fix (Raylu, PostgreSQL)
 
 ## Technical Skills
 
@@ -146,7 +145,7 @@ Performance & A11y: Core Web Vitals · WCAG 2.2 AA · ARIA · Lighthouse CI
 ## Industries
 
 - Payments / Regulated Markets: PCI-DSS, 15+ jurisdictions, €1.197B group revenue
-- E-commerce: 8M+ MAU, multi-brand, LATAM
+- E-commerce: 10M+ monthly users, multi-brand, LATAM
 - Banking / Fintech: 24.2M digital clients, business insurance
 - Private markets: AI deal origination for funds holding $500B+ in assets
 - Equipment maintenance: equipment maintenance platform, specialist scheduling, field visits

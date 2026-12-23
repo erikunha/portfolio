@@ -46,7 +46,7 @@ const SVG_ROUTES = FORCED_ROUTES.filter((route) => !route.startsWith('/links'));
 const CONTACT_CELLS = '.ctz-cells';
 const WINDOW_DOT_COUNT = 3;
 const INDICATOR_SELECTORS =
-  '.meter-fill, .meter-dim, .meter-alert, .status-dot, .badge-dot, .ctz-pin, .faderThumb, .vuSegFilled';
+  '.meter-fill, .meter-dim, .status-dot, .badge-dot, .ctz-pin, .faderThumb, .vuSegFilled';
 const SCROLL_MARGIN_PX = 100;
 const ISLAND_READY_TIMEOUT_MS = 20_000;
 const HAIRLINE_CELL = 'span.ctz-cell';

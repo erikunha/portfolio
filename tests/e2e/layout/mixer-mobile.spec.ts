@@ -36,8 +36,7 @@ test('the DAW mixer shares the guitar module and has no section of its own', {
   const order = await page.evaluate(() =>
     Array.from(document.querySelectorAll('main section[id]')).map((el) => el.id),
   );
-  expect(order.indexOf('sec-guitar')).toBeGreaterThanOrEqual(0);
-  expect(order[order.indexOf('sec-guitar') + 1]).toBe('sec-contact');
+  expect(order[order.indexOf('sec-guitar') - 1]).toBe('sec-hottest-takes');
 });
 
 for (const width of CORE_WIDTHS) {
