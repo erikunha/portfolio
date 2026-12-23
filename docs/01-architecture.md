@@ -398,7 +398,7 @@ sequenceDiagram
     F->>H: POST /api/contact { name, email, message, field_company }
     H->>H: isForeignRequest (403 forbidden_origin)
     H->>H: clientRateLimitKey(req)  (503 if the salt is unreadable)
-    H->>H: getContactLimit().limit(ipHash)  (3/10m, BEFORE the body is read, per-instance fallback on outage)
+    H->>H: getContactLimit().limit(ipHash)  (3/10m and 10/24h, BEFORE the body is read, per-instance fallback on outage)
     H->>H: content type must be application/json (415)
     H->>H: readBoundedBody (16 KiB, 413 payload_too_large)
     H->>H: JSON.parse (400 invalid_json)

@@ -186,12 +186,7 @@ describe('contact form delivery states', () => {
 
   it.each([
     [SITE_LOCALE.en, 400, 'validation_failed', 'error: could not send right now. Your text'],
-    [
-      SITE_LOCALE.en,
-      429,
-      'rate_limited',
-      'error: too many requests, try again in 10 minutes. Your',
-    ],
+    [SITE_LOCALE.en, 429, 'rate_limited', 'error: too many requests, try again later. Your'],
     [SITE_LOCALE.en, 502, 'storage_unavailable', 'error: could not save your message. Your text'],
     [SITE_LOCALE.pt, 502, 'storage_unavailable', 'erro: não foi possível salvar sua mensagem. Seu'],
     [SITE_LOCALE.en, 503, 'storage_unavailable', 'error: could not save your message. Your text'],
@@ -215,7 +210,7 @@ describe('contact form delivery states', () => {
       SITE_LOCALE.pt,
       429,
       'rate_limited',
-      'erro: muitas requisições, tente novamente em 10 minutos. Seu',
+      'erro: muitas requisições, tente novamente mais tarde. Seu',
     ],
   ])(
     'shows localized copy for the error code, never the server message (%s %s)',
