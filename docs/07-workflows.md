@@ -265,6 +265,7 @@ Every key named in a `.env*.local` file (names only) is blanked, so the app cann
 - **Visual regression:** `tests/visual/visual.spec.ts` captures the hero above the fold (desktop only), the contact section, the shell idle and mid-stream, the hottest-takes section and the footer, plus the route pages `/cv`, `/summary`, `/links/en` and the `/pt` hero, on `chromium` and `chromium-mobile`.
   Baselines live in `tests/visual/visual.spec.ts-snapshots/`, one `darwin` and one `linux` file per capture.
   `argosScreenshot` sends each section capture (not the four route pages) to Argos through `captureForArgos`, which applies the baseline's volatile mask, CSS pixel scale and decorative-canvas stylesheet.
+  Each of these captures starts on a whole pixel (`tests/e2e/_helpers/pixel-align.ts`), so a section above that changes height does not mark the sections below it as changed.
   On a pull request the job first waits, up to 20 minutes, for the visual jobs of the `main` run at the merge base (`scripts/ci/wait-argos-reference.ts`), because Argos compares a build against the build of the merge base.
   `tests/e2e/layout/design-system-components.spec.ts` runs in the same job on `chromium` with `E2E_DS_COMPONENTS_VISUAL` set (`playwright.config.ts` ignores it in CI otherwise, so `e2e-functional` does not compare pixels), and keeps one `darwin` and one `linux` baseline per component in `tests/e2e/layout/design-system-components.spec.ts-snapshots/`.
   In CI a missing baseline fails the test instead of being written.

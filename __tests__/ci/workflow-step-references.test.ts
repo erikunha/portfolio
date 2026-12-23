@@ -50,7 +50,7 @@ function toleratedFailures(text: string): string[] {
   ]);
 }
 
-const files = readdirSync(WORKFLOWS).filter((file) => file.endsWith('.yml'));
+const files = readdirSync(WORKFLOWS).filter((file) => /\.ya?ml$/.test(file));
 const read = (file: string) => readFileSync(join(WORKFLOWS, file), 'utf8');
 
 function edited(file: string, from: string, to: string): string {
@@ -100,8 +100,11 @@ describe('the failures a workflow tolerates', () => {
   });
 });
 
-const SECRET_REFERENCE = /\bsecrets\.([A-Za-z_]\w*)/g;
-const UNNAMED_SECRET = /\bsecrets:\s*inherit\b|\bsecrets\s*\[|toJSON\(\s*secrets\s*\)/i;
+const SECRET_REFERENCE = /\bsecrets\.([A-Za-z_]\w*)/gi;
+const UNNAMED_SECRET =
+  /\bsecrets:\s*['"]?inherit\b|\bsecrets\s*\[|\bsecrets\.\*|toJSON\(\s*secrets\s*\)/i;
+
+const PULL_REQUEST_EVENT = /^(pull_request|issue_comment)/;
 
 const eventsOf = (on: unknown): string[] => {
   if (typeof on === 'string') return [on];
@@ -116,9 +119,7 @@ const secretsIn = (text: string): string[] => [
 function secretsOfPullRequests(sources: [string, string][]): Record<string, string[]> {
   const found = sources
     .filter(([, text]) =>
-      eventsOf((parse(text) as { on: unknown }).on).some((event) =>
-        event.startsWith('pull_request'),
-      ),
+      eventsOf((parse(text) as { on: unknown }).on).some((event) => PULL_REQUEST_EVENT.test(event)),
     )
     .map(([file, text]): [string, string[]] => [file, secretsIn(text).sort()]);
   return Object.fromEntries(found.filter(([, names]) => names.length > 0));
@@ -132,6 +133,7 @@ describe('the secrets a pull request workflow reads', () => {
     ).toEqual({
       'ai-eval.yml': ['AI_GATEWAY_API_KEY_BUILD'],
       'ci.yml': ['ARGOS_TOKEN', 'GITHUB_TOKEN'],
+      'claude-review.yml': ['CLAUDE_CODE_OAUTH_TOKEN', 'GITHUB_TOKEN'],
       'claude.yml': ['CLAUDE_CODE_OAUTH_TOKEN'],
       'high-risk-label.yml': ['GITHUB_TOKEN'],
     });
@@ -146,6 +148,15 @@ describe('the secrets a pull request workflow reads', () => {
     );
 
     expect(secretsOfPullRequests([['ci.yml', text]])['ci.yml']).toContain('REDIS_TOKEN');
+  });
+
+  it.each([
+    ["on: pull_request\njobs: { a: { secrets: 'inherit' } }", 'not named'],
+    [`on: pull_request\nenv: { A: "\${{ toJSON(secrets.*) }}" }`, 'not named'],
+    [`on: pull_request\nenv: { A: "\${{ SECRETS.REDIS_TOKEN }}" }`, 'REDIS_TOKEN'],
+    [`on: issue_comment\nenv: { A: "\${{ secrets.REDIS_TOKEN }}" }`, 'REDIS_TOKEN'],
+  ])('would name the secret in %j', (text, name) => {
+    expect(secretsOfPullRequests([['new.yaml', text]])['new.yaml']).toEqual([name]);
   });
 
   it.each(['on: pull_request', 'on: [push, pull_request]', 'on:\n  pull_request_target:'])(
