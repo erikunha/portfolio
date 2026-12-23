@@ -1,8 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import { aboutContent } from './about';
 import { education } from './education';
+import { experienceDetail } from './experience-detail';
 import { gitLog } from './git-log';
-import { FUNDS_SERVED, PROFILE_FACT, profile } from './profile';
+import { perfReceipts } from './perf-receipts';
+import { profile } from './profile';
 import { personSchema } from './seo';
 import { SITE_LOCALE } from './site-locale';
 
@@ -30,26 +32,27 @@ describe('career facts the ask prompt and structured data rely on', () => {
   });
 });
 
-describe('the About intro quotes the scale the git log states', () => {
-  const entryBody = (locale: keyof typeof aboutContent, company: string) =>
-    gitLog[locale].find((entry) => entry.company.startsWith(company))?.body.join(' ') ?? '';
+describe('the About intro states results that a career highlight also states', () => {
+  const RESULTS: Record<keyof typeof aboutContent, readonly string[]> = {
+    en: ['about 32%', 'about 10%', 'about 52%', 'about 33%', 'about 45 seconds'],
+    pt: ['cerca de 32%', 'cerca de 10%', 'cerca de 52%', 'cerca de 33%', 'cerca de 45 segundos'],
+  };
+
+  it.each(Object.values(SITE_LOCALE))('backs every %s figure', (locale) => {
+    const { intro } = aboutContent[locale].whoami;
+    const career = JSON.stringify(experienceDetail[locale]);
+    for (const figure of RESULTS[locale]) {
+      expect(intro, `the ${locale} intro lost ${figure}`).toContain(figure);
+      expect(career, `no ${locale} career highlight states ${figure}`).toContain(figure);
+    }
+  });
 
   it.each(Object.values(SITE_LOCALE))(
-    'uses only %s figures that a career entry also states',
+    'takes the %s 95%% from the API latency receipt',
     (locale) => {
-      const { intro } = aboutContent[locale].whoami;
-      const figures: [string, string][] = [
-        [profile.currentEmployer.name, `${FUNDS_SERVED}`],
-        ['Betsson', PROFILE_FACT.txPerYear],
-        ['Grupo SBF', PROFILE_FACT.peakMau],
-      ];
-      for (const [company, figure] of figures) {
-        expect(intro, `the ${locale} intro lost ${figure}`).toContain(figure);
-        expect(
-          entryBody(locale, company),
-          `the ${locale} intro quotes ${figure} but the ${company} entry does not state it`,
-        ).toContain(figure);
-      }
+      const receipt = perfReceipts[locale].find(({ metric }) => metric === 'API_LATENCY');
+      expect(receipt?.delta).toBe('-95%');
+      expect(aboutContent[locale].whoami.intro).toContain('95%');
     },
   );
 });

@@ -6,7 +6,7 @@ import { About } from './About';
 
 describe('About single column', () => {
   for (const locale of Object.values(SITE_LOCALE)) {
-    it(`${locale}: every panel is a direct child of one stack, whoami first and the stack list second`, () => {
+    it(`${locale}: every panel is a direct child of one stack, whoami first and the stack list last`, () => {
       const { container } = render(<About locale={locale} />);
       const stacks = container.querySelectorAll('.about-stack');
       expect(stacks).toHaveLength(1);
@@ -15,7 +15,7 @@ describe('About single column', () => {
       expect(children.every((child) => child.classList.contains('panel'))).toBe(true);
       expect(children).toHaveLength(5);
       expect(children[0]?.querySelector('.ab-prose')).not.toBeNull();
-      expect(children[1]?.classList.contains('ab-stack')).toBe(true);
+      expect(children[4]?.classList.contains('ab-stack')).toBe(true);
       const content = aboutContent[locale];
       const about = screen.getByRole('region', { name: content.title });
       expect(
@@ -23,7 +23,7 @@ describe('About single column', () => {
       ).toBe(children[0]);
       expect(
         within(about).getByRole('heading', { name: content.stack.title }).closest('.panel'),
-      ).toBe(children[1]);
+      ).toBe(children[4]);
     });
   }
 });

@@ -28,9 +28,9 @@ test.describe('hero desktop layout', { tag: '@cross-browser' }, () => {
         const heroBox = document
           .querySelector('[data-testid="hero-desktop"]')
           ?.getBoundingClientRect();
-        const aboutSection = document.querySelector('#sec-readme');
-        const about = aboutSection?.getBoundingClientRect();
-        const next = aboutSection?.nextElementSibling?.getBoundingClientRect();
+        const firstSection = document.querySelector('#sec-shell');
+        const first = firstSection?.getBoundingClientRect();
+        const next = firstSection?.nextElementSibling?.getBoundingClientRect();
         const probe = document.createElement('div');
         probe.style.position = 'absolute';
         probe.style.visibility = 'hidden';
@@ -42,8 +42,8 @@ test.describe('hero desktop layout', { tag: '@cross-browser' }, () => {
           barBottom: bar?.bottom ?? 0,
           heroTop: heroBox?.top ?? 0,
           heroBottom: heroBox?.bottom ?? 0,
-          aboutTop: about?.top ?? 0,
-          aboutBottom: about?.bottom ?? 0,
+          firstTop: first?.top ?? 0,
+          firstBottom: first?.bottom ?? 0,
           nextTop: next?.top ?? 0,
           pageTop,
         };
@@ -53,8 +53,8 @@ test.describe('hero desktop layout', { tag: '@cross-browser' }, () => {
         geometry.heroTop - geometry.barBottom,
         'the hero must clear the fixed topbar by the section spacing',
       ).toBeGreaterThanOrEqual(geometry.pageTop);
-      const heroGap = geometry.aboutTop - geometry.heroBottom;
-      const sectionGap = geometry.nextTop - geometry.aboutBottom;
+      const heroGap = geometry.firstTop - geometry.heroBottom;
+      const sectionGap = geometry.nextTop - geometry.firstBottom;
       expect(
         Math.abs(heroGap - sectionGap),
         'the hero-to-section gap must match the gap between the other sections',

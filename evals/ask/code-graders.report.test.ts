@@ -25,7 +25,7 @@ describe('runEvaluation code grades and interval', () => {
     vi.restoreAllMocks();
   });
 
-  it('records and prints both, and a failed code grade leaves the verdict as the judge gave it', async () => {
+  it('records and prints both, and of the failed code grades only a stated word limit changes the verdict', async () => {
     const ids = ['fact-ai-direction', 'fact-pt-current-employer', 'intent-why-hire-en'];
     process.argv = [...originalArgv.slice(0, 2), '--only', ids.join(',')];
     const log = vi.spyOn(console, 'log').mockImplementation(() => undefined);
@@ -54,19 +54,21 @@ describe('runEvaluation code grades and interval', () => {
       readFileSync(path.join(outDir, 'ask-eval-result.filtered.json'), 'utf8'),
     );
     expect(result.correctness).toEqual({
-      passed: 2,
+      passed: 1,
       total: 3,
-      rate: 0.6667,
-      interval95: { low: 0.2077, high: 0.9385 },
+      rate: 0.3333,
+      interval95: { low: 0.0615, high: 0.7923 },
     });
     expect(result.items).toMatchObject([
       { id: ids[0], pass: false, codeGrades: { failed: [] } },
       { id: ids[1], pass: true, codeGrades: { failed: ['language'] } },
-      { id: ids[2], pass: true, codeGrades: { failed: ['wordCeiling'] } },
+      { id: ids[2], pass: false, codeGrades: { failed: ['wordCeiling'] } },
     ]);
     const printed = log.mock.calls.map((args) => String(args[0])).join('\n');
-    expect(printed).toContain('correctness 95% CI  20.8% to 93.8% (Wilson, 3 measured)');
-    expect(printed).toContain('code grades         1/3 pass every check (reported, not gating)');
+    expect(printed).toContain('correctness 95% CI  6.2% to 79.2% (Wilson, 3 measured)');
+    expect(printed).toContain(
+      'code grades         1/3 pass every check (only a word limit the item states can fail it)',
+    );
     expect(printed).toContain(`language          1 failed (${ids[1]})`);
     expect(printed).toContain('linkCount         0 failed\n');
   });

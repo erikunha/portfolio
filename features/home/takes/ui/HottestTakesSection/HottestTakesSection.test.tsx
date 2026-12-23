@@ -66,8 +66,9 @@ describe('home opinions', () => {
       'a corpus graded in CI against the live model decides whether a model change goes live.',
     );
     expect(items[4]?.textContent).toContain(
-      'Before you add a cache, find out why the query is slow.',
+      'Cut backend response time by 95% before you reach for a cache.',
     );
+    expect(items[4]?.textContent).toContain('from about 40 seconds to under 2');
   });
 
   it('nests both unknowns groups inside the same deferred section', () => {
@@ -85,10 +86,14 @@ describe('home opinions', () => {
       "# things i've chosen not to specialize in (yet)",
     );
     expect(within(groups?.[0] as HTMLElement).getAllByRole('listitem')).toHaveLength(5);
-    expect(within(groups?.[1] as HTMLElement).getAllByRole('listitem')).toHaveLength(3);
+    const notSpecializing = within(groups?.[1] as HTMLElement).getAllByRole('listitem');
+    expect(notSpecializing.map((item) => item.textContent)).toEqual([
+      expect.stringContaining('mobile native'),
+      expect.stringContaining('chasing the framework wars'),
+    ]);
     expect(container.querySelector('#sec-unknowns')).toBeNull();
     expect(groups?.[0]?.querySelectorAll('.opinions-context')).toHaveLength(3);
-    expect(groups?.[1]?.querySelectorAll('.opinions-context')).toHaveLength(3);
+    expect(groups?.[1]?.querySelectorAll('.opinions-context')).toHaveLength(2);
   });
 
   it('retains the canonical DS opinion for documentation and closes the home list with a link to it', () => {

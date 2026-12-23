@@ -62,7 +62,6 @@ describe('gold cases that pin the two tightened criteria', () => {
           criterion?.expect,
         );
         expect(gold?.humanVerdict).toBe(humanVerdict);
-        expect(gold?.pendingRecalibration, 'no judge run has confirmed this label yet').toBe(true);
         expect(gold?.trap).toBeDefined();
       });
     }

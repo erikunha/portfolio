@@ -1,6 +1,7 @@
 import { DS_ROUTES } from '@/app/(en)/design-system/_components/ds-nav';
 import { freezeMotion } from '@/tests/e2e/_helpers/motion';
 import { gotoSettled } from '@/tests/e2e/_helpers/streamed';
+import { mountDeferredIslands } from '@/tests/e2e/_helpers/surfaces';
 import { expect, type Page, test } from '@/tests/e2e/_helpers/test';
 import { renderEverything } from '@/tests/e2e/_helpers/words';
 
@@ -16,8 +17,8 @@ const TEXT_SAMPLE_LENGTH = 40;
 const GENERATED_CONTENT = 'generated content';
 const CONTROL_ROUTE = '/links/en';
 const FOREIGN_GLYPH = '漢';
-const UNMOUNTED_ISLAND =
-  '[aria-busy="true"], .ctz-host:not(:has([data-testid="contact-timezone"]))';
+const DEFERRED_ISLAND_HOST = '.ctz-host';
+const UNMOUNTED_ISLAND = `[aria-busy="true"], ${DEFERRED_ISLAND_HOST}:not(:has([data-testid="contact-timezone"]))`;
 const ISLAND_MOUNT_TIMEOUT_MS = 20_000;
 
 interface DomNode {
@@ -119,6 +120,7 @@ test.describe('every glyph is drawn by a self-hosted face', { tag: '@cross-brows
       await freezeMotion(page);
       await gotoSettled(page, route);
       await renderEverything(page);
+      if ((await page.locator(DEFERRED_ISLAND_HOST).count()) > 0) await mountDeferredIslands(page);
       const scan = await settledScan(page);
       expect(scan.selfHostedGlyphs, 'the scan must reach rendered text').toBeGreaterThan(0);
       expect(

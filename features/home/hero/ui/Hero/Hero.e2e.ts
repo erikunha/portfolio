@@ -1,5 +1,6 @@
 import { heroAvailability, heroContent } from '@/content/hero';
 import { profile } from '@/content/profile';
+import { HEADLINE_TITLE } from '@/content/profile-title';
 import { SITE_LOCALE } from '@/content/site-locale';
 import {
   CORE_LAPTOP_WIDTHS,
@@ -31,7 +32,7 @@ for (const viewport of viewports) {
       await expect(
         hero.getByRole('heading', { level: 1, name: profile.displayName }),
       ).toBeVisible();
-      await expect(hero.getByText(profile.title, { exact: false })).toBeVisible();
+      await expect(hero.getByText(HEADLINE_TITLE, { exact: false })).toBeVisible();
       const hire = hero.getByRole('link', {
         name: heroContent[SITE_LOCALE.en].hire.accessibleLabel,
       });

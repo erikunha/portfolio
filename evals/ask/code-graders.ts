@@ -18,7 +18,14 @@ export type CodeGradeSummary = {
   failed: Record<CodeCheck, string[]>;
 };
 
-const STATED_CEILING = /Stays within (\d+) words/;
+const STATED_CEILING = /\s*Stays within (\d+) words\./;
+
+export const judgedCriterion = (expect: string): string => expect.replace(STATED_CEILING, '');
+
+export function overStatedLimit(expect: string, grades: CodeGrades): string | null {
+  if (!STATED_CEILING.test(expect) || !grades.failed.includes('wordCeiling')) return null;
+  return `${grades.words} words, over the limit of ${grades.wordCeiling}`;
+}
 
 const LINK =
   /(?:https?:\/\/|www\.)[^\s()<>[\]"'`|]+|\b(?:[a-z0-9-]+\.)+(?:com|dev|io|net|org|app|ai|br|me)\/[^\s()<>[\]"'`|]*/gi;
@@ -121,7 +128,7 @@ export function codeGradeLines(
 ): string[] {
   return [
     `  ${'correctness 95% CI'.padEnd(LABEL_WIDTH)}${percent(interval.low)} to ${percent(interval.high)} (Wilson, ${correctness.total} measured)`,
-    `  ${'code grades'.padEnd(LABEL_WIDTH)}${summary.passed}/${summary.graded} pass every check (reported, not gating)`,
+    `  ${'code grades'.padEnd(LABEL_WIDTH)}${summary.passed}/${summary.graded} pass every check (only a word limit the item states can fail it)`,
     ...Object.entries(summary.failed).map(
       ([check, ids]) =>
         `    ${check.padEnd(CHECK_WIDTH)}${ids.length} failed${ids.length > 0 ? ` (${ids.join(', ')})` : ''}`,

@@ -33,8 +33,8 @@ const latestRoles = (locale: SiteLocale) => {
       domain: profilePresentation[locale].employerContext,
       body: [
         pt
-          ? `buscava escala de produto AI-native; reconstruiu as quatro principais telas de listagem em que os investidores trabalham, em Next.js, React e TypeScript com TanStack Table e Query, sobre Fastify, TypeORM e PostgreSQL, para mais de ${FUNDS_SERVED} fundos com US$ ${ASSETS_UNDER_MANAGEMENT_BILLIONS}B+ em ativos; uma correção de filtro levou as correspondências de um proprietário de 14 para os 75 corretos.`
-          : `wanted AI-native product scale; ${RAYLU_SCREENS_CLAIM}, for ${FUNDS_PHRASE}; one filter fix took an owner's matches from 14 to the correct 75.`,
+          ? `buscava escala de produto AI-native; reconstruiu as quatro principais telas de listagem em que os investidores trabalham, em Next.js, React e TypeScript com TanStack Table e Query, sobre Fastify, TypeORM e PostgreSQL, para mais de ${FUNDS_SERVED} fundos com US$ ${ASSETS_UNDER_MANAGEMENT_BILLIONS}B+ em ativos; uma correção de filtro levou as correspondências de um proprietário de 14 para os 74 corretos.`
+          : `wanted AI-native product scale; ${RAYLU_SCREENS_CLAIM}, for ${FUNDS_PHRASE}; one filter fix took an owner's matches from 14 to the correct 74.`,
       ],
     },
     {
@@ -98,8 +98,8 @@ const midCareerRoles = (locale: SiteLocale) => {
       domain: pt ? 'e-commerce de varejo esportivo' : 'sports retail e-commerce',
       body: [
         pt
-          ? `storefronts Next.js para Nike Brasil e Centauro (${PROFILE_FACT.peakMau} MAU); elevou a conversão em ~10% com mais de 20 experimentos A/B e cortou o carregamento da página em -32%; mentorou quatro desenvolvedores juniores; R$ 7,9B de receita bruta, R$ 2,5B digital.`
-          : `Next.js storefronts for Nike Brazil and Centauro (${PROFILE_FACT.peakMau} MAU); lifted conversion ~10% through 20+ A/B experiments and cut page load -32%; mentored four junior engineers; R$7.9B gross revenue, R$2.5B digital.`,
+          ? `storefronts Next.js para Nike Brasil e Centauro (${PROFILE_FACT.peakMau} usuários mensais); elevou a conversão em ~10% com mais de 20 experimentos A/B e cortou o carregamento da página em -32%; mentorou quatro desenvolvedores juniores; R$ 7,9B de receita bruta, R$ 2,5B digital.`
+          : `Next.js storefronts for Nike Brazil and Centauro (${PROFILE_FACT.peakMau} monthly users); lifted conversion ~10% through 20+ A/B experiments and cut page load -32%; mentored four junior engineers; R$7.9B gross revenue, R$2.5B digital.`,
       ],
     },
   ];

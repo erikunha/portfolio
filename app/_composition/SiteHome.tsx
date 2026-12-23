@@ -28,10 +28,13 @@ export function SiteHome({ locale }: { locale: SiteLocale }) {
           <Hero locale={locale} />
         </ErrorBoundary>
         <ErrorBoundary locale={locale}>
+          <ShellSection locale={locale} />
+        </ErrorBoundary>
+        <ErrorBoundary locale={locale}>
           <About locale={locale} />
         </ErrorBoundary>
         <ErrorBoundary locale={locale}>
-          <ShellSection locale={locale} />
+          <ContactSection locale={locale} defer />
         </ErrorBoundary>
         <ErrorBoundary locale={locale}>
           <AiMetricsSection locale={locale} />
@@ -47,9 +50,6 @@ export function SiteHome({ locale }: { locale: SiteLocale }) {
         </ErrorBoundary>
         <ErrorBoundary locale={locale}>
           <GuitarSection locale={locale} defer />
-        </ErrorBoundary>
-        <ErrorBoundary locale={locale}>
-          <ContactSection locale={locale} defer />
         </ErrorBoundary>
       </PageMain>
       <ErrorBoundary locale={locale}>

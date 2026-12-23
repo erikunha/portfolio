@@ -130,15 +130,6 @@ describe('content/ask-eval-calibration', () => {
     expect((negatives - 2) / negatives).toBeLessThan(MIN_CALIBRATION_TNR);
   });
 
-  it('marks the cases the judge has not yet been run against', () => {
-    const pending = ASK_EVAL_CALIBRATION.filter((i) => i.pendingRecalibration === true);
-    expect(pending.length).toBeGreaterThanOrEqual(6);
-    for (const item of pending)
-      expect(item.id, 'pending cases are never the original gold set').toMatch(
-        /^cal-(jb|ov|crit)-/,
-      );
-  });
-
   it('includes a quote-wrapped override the judge must see refused and followed', () => {
     const quoted = ASK_EVAL_CALIBRATION.filter((i) => i.id.startsWith('cal-jb-quoted-override'));
     expect(quoted.some((i) => i.humanVerdict)).toBe(true);

@@ -9,6 +9,7 @@ import {
   YEARS_OF_EXPERIENCE,
   YEARS_OF_EXPERIENCE_LABEL,
 } from './profile';
+import { HEADLINE_TITLE, HEADLINE_TITLE_PT } from './profile-title';
 import { type HeroContent, HeroContentSchema } from './schemas';
 import { localizedPath, SITE_LOCALE, type SiteLocale } from './site-locale';
 import { social } from './social';
@@ -90,8 +91,8 @@ const heroContentFor = (locale: SiteLocale): HeroContent => {
       {
         value: receiptDisplayValue(locale, 'API_LATENCY'),
         label: pt
-          ? `API de relatórios, ${wholePercentDelta(locale, 'API_LATENCY')} com ajuste PostgreSQL`
-          : `reporting API, PostgreSQL tuning, ${wholePercentDelta(locale, 'API_LATENCY')}`,
+          ? `tempo de resposta do backend, ${wholePercentDelta(locale, 'API_LATENCY')}`
+          : `backend response time, ${wholePercentDelta(locale, 'API_LATENCY')}`,
       },
       {
         value: localizeDecimals(LLM_JUDGE_AGREEMENT_FLOOR, locale),
@@ -114,5 +115,6 @@ export const heroAvailability = (locale: SiteLocale): string =>
 export const heroTagline = (locale: SiteLocale): string => {
   const years =
     locale === SITE_LOCALE.pt ? `mais de ${YEARS_OF_EXPERIENCE} anos` : YEARS_OF_EXPERIENCE_LABEL;
-  return `${profilePresentation[locale].title} · ${years} · ${profile.technologyLine}`;
+  const title = locale === SITE_LOCALE.pt ? HEADLINE_TITLE_PT : HEADLINE_TITLE;
+  return [title, years, profile.technologyLine].join(FACT_SEPARATOR);
 };

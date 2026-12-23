@@ -1,4 +1,5 @@
 import { isJudgeError } from '@/evals/ask/judge';
+import { createJudgePool } from '@/evals/ask/judge-pool';
 import {
   DEFAULT_JUDGE_REPEATS,
   judgeRepeated,
@@ -117,8 +118,9 @@ export async function runCalibration(
     judgeCacheWriteTokens: 0,
   };
 
-  for (const item of goldSet) {
-    const { entry, verdicts } = await judgeCase(item, opts);
+  const pool = createJudgePool();
+  const judged = await Promise.all(goldSet.map((item) => pool(() => judgeCase(item, opts))));
+  for (const { entry, verdicts } of judged) {
     for (const call of verdicts) {
       tokens.judgeInputTokens += call.inputTokens;
       tokens.judgeOutputTokens += call.outputTokens;

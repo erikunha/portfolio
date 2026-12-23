@@ -147,7 +147,7 @@ describe('CV reading view', () => {
 
   it('states the resume location in the header and publishes no phone number', () => {
     const header = host.querySelector('.reading-meta');
-    expect(header?.textContent).toBe('Paulínia, Brazil');
+    expect(header?.textContent).toBe('São Paulo, Brazil');
     expect(host.textContent).not.toMatch(/\+\d[\d\s()-]{6,}\d/);
   });
 

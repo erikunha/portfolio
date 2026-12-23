@@ -1,6 +1,7 @@
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { beforeAll, describe, expect, it, vi } from 'vitest';
+import { aboutContent } from '@/content/about';
 import { askFacts } from '@/content/ask-facts';
 import { communityEvent, communityRoleSentence } from '@/content/community';
 import { contactCopy } from '@/content/contact-copy';
@@ -234,7 +235,6 @@ describe('identity is consistent across every gated surface', () => {
 
   it('every title surface states the canonical title', () => {
     const surfaces: Array<[string, string]> = [
-      ['content/hero.ts (heroTagline)', heroTagline(SITE_LOCALE.en)],
       ['content/seo.ts (jobTitle)', personSchema.jobTitle],
       ['app/(en)/layout.tsx (metadata.title)', String(JSON.parse(layoutMetadataText).title)],
       ['public/llms.txt', llmsTxt],
@@ -277,7 +277,17 @@ describe('identity is consistent across every gated surface', () => {
     expect(profilePresentation[SITE_LOCALE.pt].title).toBe(CANONICAL_TITLE_PT);
     expect(profilePresentation[SITE_LOCALE.en].title).toBe(CANONICAL_TITLE);
     expect(cvDocument[SITE_LOCALE.pt].role).toBe(CANONICAL_TITLE_PT);
-    expect(heroTagline(SITE_LOCALE.pt)).toContain(CANONICAL_TITLE_PT);
+  });
+
+  it('leads the hero line and the About intro with the headline title', () => {
+    expect(heroTagline(SITE_LOCALE.en)).toMatch(/^Applied AI Engineer · /);
+    expect(heroTagline(SITE_LOCALE.pt)).toMatch(/^Engenheiro de IA Aplicada · /);
+    expect(aboutContent[SITE_LOCALE.en].whoami.intro).toMatch(
+      /^Applied AI Engineer with 8\+ years/,
+    );
+    expect(aboutContent[SITE_LOCALE.pt].whoami.intro).toMatch(
+      /^Engenheiro de IA Aplicada com mais de 8 anos/,
+    );
   });
 
   it('names no intermediary for the current role, which the resume gives as a direct role', () => {
@@ -385,7 +395,7 @@ describe('terminal redesign canonical facts', () => {
         fact,
       );
     }
-    expect(personSchema.address.addressLocality).toBe('Paulínia');
+    expect(personSchema.address.addressLocality).toBe('São Paulo');
   });
 
   it('uses the canonical title in page and social metadata', () => {

@@ -5,7 +5,7 @@ import { SITE_LOCALE } from './site-locale';
 
 const RESUME_NUMBERS = {
   [SITE_LOCALE.en]: [
-    '14 to the correct 75',
+    '14 to the correct 74',
     'down to 1 on every route, from 55 on the worst',
     '0.166 to zero',
     '2,544 to 1,308 ms',
@@ -25,7 +25,7 @@ const RESUME_NUMBERS = {
     'eight production builds',
     'about 16M monthly users',
     '800+ stores',
-    '8M+ monthly users',
+    '10M+ monthly users',
     'R$2.5B',
     'R$7.9B',
     '20+ Google Optimize 360',
@@ -36,7 +36,7 @@ const RESUME_NUMBERS = {
     '$8M Series A',
   ],
   [SITE_LOCALE.pt]: [
-    'de 14 para os 75 corretos',
+    'de 14 para os 74 corretos',
     'reduzidas a 1 em todas as rotas, de 55 na pior',
     'de 0,166 para zero',
     'de 2.544 para 1.308 ms',
@@ -56,7 +56,7 @@ const RESUME_NUMBERS = {
     'oito builds de produção',
     'cerca de 16M de usuários mensais',
     'mais de 800 lojas',
-    '8M+ usuários',
+    '10M+ usuários',
     'R$ 2,5B',
     'R$ 7,9B',
     'mais de 20 experimentos A/B no Google Optimize 360',

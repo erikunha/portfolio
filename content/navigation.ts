@@ -76,7 +76,7 @@ const navigationCopyFor = (locale: SiteLocale): NavigationCopy => {
     navLabel: pt ? 'Seções da página' : 'Page sections',
     title: '~/index',
     openMenu: pt ? 'Abrir menu' : 'Open menu',
-    closeDrawer: pt ? '[ X ] FECHAR' : '[ X ] CLOSE',
+    closeDrawer: pt ? 'Fechar menu' : 'Close menu',
     dockLabel: pt ? 'principal' : 'primary',
     motionOn: 'ON',
     motionOff: 'OFF',

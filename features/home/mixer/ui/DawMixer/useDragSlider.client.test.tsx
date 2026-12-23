@@ -1,6 +1,6 @@
 import { getByRole } from '@testing-library/react';
 import { createElement } from 'react';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it } from 'vitest';
 import { fire, type MountedClient, mountClient } from '@/__tests__/helpers/render';
 import { type DragSliderConfig, useDragSlider } from './useDragSlider.client';
 
@@ -15,7 +15,6 @@ function Slider(props: Harness) {
     },
     valueAt: (event) => event.clientX,
     applyOnDown: true,
-    settleOn: 'live',
     keys: { min: 0, max: 100, step: 5 },
     ...overrides,
   });
@@ -52,48 +51,31 @@ describe('useDragSlider', () => {
     expect(live.value).toBe(60);
   });
 
-  it('restores the pre-drag value and commits it when the gesture is cancelled', async () => {
+  it('restores the pre-drag value when the gesture is cancelled', async () => {
     const live = { value: 10 };
-    const commit = vi.fn();
-    const el = await mount({ live, commit });
+    const el = await mount({ live });
     fire(el, pointer('pointerdown', 40));
     fire(el, pointer('pointermove', 90));
     fire(el, pointer('pointercancel', 90));
     expect(live.value).toBe(10);
-    expect(commit).toHaveBeenCalledWith(10);
   });
 
   it('ignores moves and cancels when no drag is active', async () => {
     const live = { value: 10 };
-    const commit = vi.fn();
-    const el = await mount({ live, commit });
+    const el = await mount({ live });
     fire(el, pointer('pointermove', 70));
     fire(el, pointer('pointercancel', 70));
     fire(el, pointer('pointerup', 70));
     expect(live.value).toBe(10);
-    expect(commit).not.toHaveBeenCalled();
   });
 
-  it('commits the live value on release when it settles on the live value', async () => {
+  it('applies the release point', async () => {
     const live = { value: 10 };
-    const commit = vi.fn();
-    const el = await mount({ live, commit, settleOn: 'live' });
-    fire(el, pointer('pointerdown', 40));
-    fire(el, pointer('pointermove', 60));
-    fire(el, pointer('pointerup', 80));
-    expect(live.value).toBe(60);
-    expect(commit).toHaveBeenCalledWith(60);
-  });
-
-  it('applies and commits the release point when it settles on the pointer', async () => {
-    const live = { value: 10 };
-    const commit = vi.fn();
-    const el = await mount({ live, commit, settleOn: 'pointer' });
+    const el = await mount({ live });
     fire(el, pointer('pointerdown', 40));
     fire(el, pointer('pointermove', 60));
     fire(el, pointer('pointerup', 80));
     expect(live.value).toBe(80);
-    expect(commit).toHaveBeenCalledWith(80);
   });
 
   it('does not move the value on press when applyOnDown is false', async () => {
@@ -105,11 +87,9 @@ describe('useDragSlider', () => {
 
   it('steps by key, normalizes, and ignores keys during a drag', async () => {
     const live = { value: 10 };
-    const commit = vi.fn();
-    const el = await mount({ live, commit, normalizeKey: (value) => Math.round(value / 10) * 10 });
+    const el = await mount({ live, normalizeKey: (value) => Math.round(value / 10) * 10 });
     fire(el, new KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true, cancelable: true }));
     expect(live.value).toBe(20);
-    expect(commit).toHaveBeenLastCalledWith(20);
     fire(el, pointer('pointerdown', 50));
     fire(el, new KeyboardEvent('keydown', { key: 'End', bubbles: true, cancelable: true }));
     expect(live.value).toBe(50);

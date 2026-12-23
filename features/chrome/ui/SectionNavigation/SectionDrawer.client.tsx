@@ -218,6 +218,8 @@ function DrawerSiteLinks() {
   );
 }
 
+const CLOSE_GLYPH = '[ X ]';
+
 export function SectionNavigation({ extra }: { extra?: ReactNode }) {
   const { store, closeDrawer, settleDrawer, copy } = useSectionNavigation();
   const drawerOpen = useDrawerOpen();
@@ -257,9 +259,10 @@ export function SectionNavigation({ extra }: { extra?: ReactNode }) {
             ref={closeRef}
             type="button"
             className="menu-close"
+            aria-label={copy.closeDrawer}
             onClick={() => closeDrawer(true)}
           >
-            {copy.closeDrawer}
+            <span aria-hidden="true">{CLOSE_GLYPH}</span>
           </button>
         </div>
         <DrawerMotionControl />

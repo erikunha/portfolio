@@ -72,11 +72,11 @@ const practiceTakes = (pt: boolean): z.input<typeof HottestTakeSchema>[] => [
     order: 5,
     category: 'DATA',
     thesis: pt
-      ? 'Antes de pôr um cache, descubra por que a query é lenta.'
-      : 'Before you add a cache, find out why the query is slow.',
+      ? 'Corte 95% do tempo de resposta do backend antes de pensar em cache.'
+      : 'Cut backend response time by 95% before you reach for a cache.',
     body: pt
-      ? 'Uma API de relatórios de conformidade aduaneira levava cerca de 40 segundos. A causa era como o ORM montava as queries. Queries reescritas e índices no PostgreSQL levaram a menos de 2 segundos, sem cache na frente.'
-      : 'A customs-compliance reporting API took about 40 seconds. The cause was how the ORM built its queries. Rewritten queries and PostgreSQL indexes took it under 2 seconds, with no cache in front of it.',
+      ? 'Cache esconde uma leitura lenta; não conserta. Investiguei uma API de relatórios lenta e achei a causa em como os dados eram consultados no MongoDB. Migrei esses dados para o PostgreSQL, reescrevi as queries e criei os índices que elas precisavam. A API caiu de cerca de 40 segundos para menos de 2, e outros endpoints de 2 segundos para 200 ms.'
+      : 'A cache hides a slow read; it does not fix it. I traced a slow reporting API to how the data was queried in MongoDB, migrated that data to PostgreSQL, rewrote the queries and added the indexes they needed. The API went from about 40 seconds to under 2, and other endpoints from 2 seconds to 200 ms.',
   },
 ];
 

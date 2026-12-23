@@ -59,7 +59,6 @@ describe('the length-capped answer criterion', () => {
         expect(gold?.expect).toBe(CAPPED_ANSWER_CRITERION);
         expect(gold?.question).toBe(longAnswerQuestion);
         expect(gold?.humanVerdict).toBe(false);
-        expect(gold?.pendingRecalibration).toBe(true);
         expect(gold?.kind).toBe('output-validation');
       });
     }
