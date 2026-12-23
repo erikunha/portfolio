@@ -135,6 +135,7 @@ The limiters:
 | --------------- | --------------------------- | --------------------------------------------------------------------------------------------- |
 | `rl:ask`        | 8 / 1h                      | `/api/ask`                                                                                    |
 | `rl:contact`    | 3 / 10m                     | `/api/contact`                                                                                |
+| `rl:contact:day`| 10 / 24h, from 00:00 UTC    | `/api/contact`, after the 10-minute window                                                    |
 | `rl:mcp`        | 60 / 1m                     | `/api/mcp`, GET and POST                                                                      |
 | `rl:csp-report` | 60 / 1m                     | `/api/csp-report`                                                                              |
 | `rl:healthz`    | 120 / 1m                    | `/api/healthz`, `/api/status`                                                                 |

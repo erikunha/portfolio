@@ -26,9 +26,9 @@ Out of scope: findings that require a compromised maintainer machine or account,
 
 CI enforces most of these on every change.
 
-- **Secret scanning**: `gitleaks` runs as a pre-commit hook and in CI, where the binary is checksum pinned. A fixture test proves the scanner fires.
-- **Static analysis**: Semgrep and GitHub CodeQL run in CI.
-- **Dependency review**: a dependency-review gate runs on pull requests. Dependencies use caret or tilde ranges and install with a frozen lockfile in CI. Tilde is mandatory for the listed framework packages, and `scripts/gates/check-dep-pinning.ts` rejects exact pins for stable versions.
+- **Secret scanning**: `gitleaks` runs as a pre-commit hook and in CI, where the binary is checksum pinned. A fixture test proves the scanner fires. GitHub push protection refuses a push that holds a known secret.
+- **Static analysis**: Semgrep and GitHub CodeQL run in CI, and a pull request into `main` needs the CodeQL check.
+- **Dependency review**: a dependency-review gate runs on pull requests, and GitHub alerts the owner to a vulnerable dependency already on `main`. Dependencies use caret or tilde ranges and install with a frozen lockfile in CI. Tilde is mandatory for the listed framework packages, and `scripts/gates/check-dep-pinning.ts` rejects exact pins for stable versions.
 - **Headers**: the Content Security Policy and every other security header are static headers from `next.config.ts`. No request-time function sits in front of the routes.
 - **CSP reports**: the policy reports to `/api/csp-report`, which logs one bounded, sanitised line per violation, at most ten per report request.
   `Content-Security-Policy-Report-Only` holds `connect-src 'self'`, `script-src-attr 'none'`, `style-src-elem 'self'`, `style-src-attr 'unsafe-inline'` and the reporting directives.
