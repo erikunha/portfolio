@@ -47,24 +47,7 @@
     --mx-static-meter-fill: color-mix(in oklab, var(--color-surface) 70%, transparent);
     border: var(--border-width) solid var(--color-signal-quiet);
     background: var(--mx-static-meter-fill);
-  }
-
-  .mx-static-seg-alert {
-    background: var(--color-coral-300);
-  }
-
-  .mx-static-seg-filled {
-    background: var(--color-accent);
-  }
-
-  .mx-static-seg-empty {
-    background: var(--color-accent);
-    opacity: 0.22;
-    transition: opacity 0.4s ease-out;
-
-    @variant motion-off {
-      transition: none;
-    }
+    --meter-dim: 0.22;
   }
 
   .mx-static-fader-thumb {

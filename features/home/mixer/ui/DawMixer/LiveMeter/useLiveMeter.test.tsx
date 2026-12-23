@@ -2,7 +2,6 @@ import { screen } from '@testing-library/react';
 import { act } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { type MountedClient, mountClient } from '@/__tests__/helpers/render';
-import { PhoneMeter } from '@/features/home/mixer/ui/DawMixer/PhoneMeter/PhoneMeter.client';
 import { VuMeter } from '@/features/home/mixer/ui/DawMixer/VuMeter/VuMeter.client';
 import { applyMotion } from '@/lib/motion/motion';
 import {
@@ -10,7 +9,7 @@ import {
   installIntersectionObserver,
 } from '@/tests/support/intersection-observer';
 import { METER_STEP_MS } from './meter-walk';
-import { METER_HOLD_MS } from './useLiveMeter.client';
+import { METER_HOLD_STEPS, PhoneMeter } from './useLiveMeter.client';
 
 const SEGMENTS = 12;
 const LEVEL_PCT = 75;
@@ -94,6 +93,7 @@ describe('the live meter', () => {
     await enterView(meter);
     await advance(3);
     await act(async () => applyMotion(false, false));
+    await advance(1);
     expect(filled()).toBe(FILLED_AT_LEVEL);
     await advance(4);
     expect(filled()).toBe(FILLED_AT_LEVEL);
@@ -110,7 +110,7 @@ describe('the live meter', () => {
       meter.dispatchEvent(new KeyboardEvent('keydown', { key: 'End', bubbles: true }));
     });
     expect(filled()).toBe(SEGMENTS);
-    await advance(Math.floor(METER_HOLD_MS / METER_STEP_MS) - 1);
+    await advance(METER_HOLD_STEPS);
     expect(filled()).toBe(SEGMENTS);
     await advance(5);
     expect(filled()).toBeLessThan(SEGMENTS);
@@ -123,9 +123,9 @@ describe('the live meter', () => {
     );
     const meter = mounted.container.firstElementChild as HTMLElement;
     expect(meter.getAttribute('aria-hidden')).toBe('true');
-    expect(litSquares(meter, 'meter-fill')).toBe(FILLED_AT_LEVEL);
+    expect(litSquares(meter, 'vuSegFilled')).toBe(FILLED_AT_LEVEL);
     await enterView(meter);
     await advance(3);
-    expect(litSquares(meter, 'meter-fill')).toBe(FILLED_AT_LEVEL - 3);
+    expect(litSquares(meter, 'vuSegFilled')).toBe(FILLED_AT_LEVEL - 3);
   });
 });

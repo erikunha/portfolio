@@ -9,7 +9,7 @@ import {
 import type { DawMixer, DawMixerChannel } from '@/content/schemas';
 import type { SiteLocale } from '@/content/site-locale';
 import { pctToDb } from '@/features/home/mixer/ui/DawMixer/FaderIsland/pct-to-db';
-import { PhoneMeter } from '@/features/home/mixer/ui/DawMixer/PhoneMeter/PhoneMeter.client';
+import { PhoneMeter } from '@/features/home/mixer/ui/DawMixer/LiveMeter/useLiveMeter.client';
 import { cn } from '@/lib/class-names/cn';
 import { DawMixerDesktop } from './DawMixerDesktop';
 import { FaderBar, ParsedText, SessionSummary, StrengthDots } from './DawMixerShared';

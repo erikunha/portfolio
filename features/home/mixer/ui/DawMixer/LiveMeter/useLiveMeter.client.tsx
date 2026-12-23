@@ -1,108 +1,86 @@
 'use client';
 
-import { type ReactNode, type RefObject, useCallback, useEffect, useMemo, useRef } from 'react';
-import { type MeterSegmentState, meterSegmentState } from '@/lib/format/meter';
-import { useInView } from '@/lib/hooks/use-in-view.client';
-import { motionInEffect } from '@/lib/motion/motion';
-import { subscribeMotion } from '@/lib/motion/motion-change';
-import { createMeterWalk } from './meter-walk';
+import { type RefObject, useEffect, useRef } from 'react';
+import { observeInView } from '@/lib/dom/in-view';
+import { MeterSegment, meterSegmentState } from '@/lib/format/meter';
+import { MOTION_BODY_STATE } from '@/lib/motion/motion-change';
+import { METER_STEP_MS, nextFilledCount, pickMeterTarget } from './meter-walk';
 
-export const METER_HOLD_MS = 1500;
+export const METER_HOLD_STEPS = 16;
 const FULL_PERCENT = 100;
+const SEGMENT_CLASS = {
+  [MeterSegment.Red]: 'vuSegRed',
+  [MeterSegment.Filled]: 'vuSegFilled',
+  [MeterSegment.Empty]: 'vuSegEmpty',
+} as const;
 
-export interface LiveMeterConfig {
-  containerRef: RefObject<HTMLElement | null>;
+interface MeterProps {
+  pct: number;
   segments: number;
-  initialLevel: number;
   clipping: boolean;
-  segmentClass: Readonly<Record<MeterSegmentState, string>>;
 }
 
-export interface LiveMeter {
-  segmentNodes: ReactNode;
-  readLevel: () => number;
-  setLevel: (level: number) => void;
+const classAt = (index: number, pct: number, segments: number, clipping: boolean) =>
+  SEGMENT_CLASS[meterSegmentState(index, pct, segments, clipping)];
+
+export function paintMeter(container: HTMLElement, { pct, segments, clipping }: MeterProps) {
+  [...container.children].forEach((square, index) => {
+    square.className = classAt(index, pct, segments, clipping);
+  });
 }
 
-interface MeterWalkRefs {
-  containerRef: RefObject<HTMLElement | null>;
-  segments: number;
-  level: RefObject<number>;
-  heldUntil: RefObject<number>;
-  paint: (pct: number) => void;
+export function MeterSquares({ pct, segments, clipping }: MeterProps) {
+  return Array.from({ length: segments }, (_, index) => (
+    // biome-ignore lint/suspicious/noArrayIndexKey: a fixed-length row of identical spans that never reorders, so the index is their only identity
+    <span key={index} className={classAt(index, pct, segments, clipping)} />
+  ));
 }
 
-function useMeterWalk({ containerRef, segments, level, heldUntil, paint }: MeterWalkRefs): void {
-  const inView = useInView(containerRef);
+export function useLiveMeter(
+  containerRef: RefObject<HTMLElement | null>,
+  { pct, segments, clipping }: MeterProps,
+) {
+  const level = useRef(pct);
+  const holdSteps = useRef(0);
 
   useEffect(() => {
-    if (!inView) return undefined;
-    const walk = createMeterWalk({
-      ceiling: () => Math.round((level.current / FULL_PERCENT) * segments),
-      held: () => performance.now() < heldUntil.current,
-      paint: (filled) => paint((filled / segments) * FULL_PERCENT),
-    });
-    if (motionInEffect()) walk.start();
-    const unsubscribe = subscribeMotion((on) => {
-      if (on) {
-        walk.start();
-        return;
+    const container = containerRef.current;
+    if (!container) return undefined;
+    let timer: ReturnType<typeof setInterval> | undefined;
+    const top = () => Math.round((level.current / FULL_PERCENT) * segments);
+    let filled = top();
+    let target = filled;
+
+    const step = () => {
+      const ceiling = top();
+      if (holdSteps.current-- > 0 || document.body.dataset.motion === MOTION_BODY_STATE.reduce) {
+        filled = ceiling;
+        target = ceiling;
+      } else {
+        if (filled === target) target = pickMeterTarget(ceiling, Math.random());
+        filled = nextFilledCount(filled, target);
       }
-      walk.stop();
-      paint(level.current);
+      paintMeter(container, { pct: (filled / segments) * FULL_PERCENT, segments, clipping });
+    };
+    const stopObserving = observeInView(container, (entries) => {
+      clearInterval(timer);
+      if (entries.at(-1)?.isIntersecting) timer = setInterval(step, METER_STEP_MS);
     });
     return () => {
-      unsubscribe();
-      walk.stop();
+      stopObserving();
+      clearInterval(timer);
     };
-  }, [inView, segments, level, heldUntil, paint]);
+  }, [containerRef, segments, clipping]);
+
+  return { level, holdSteps };
 }
 
-export function useLiveMeter({
-  containerRef,
-  segments,
-  initialLevel,
-  clipping,
-  segmentClass,
-}: LiveMeterConfig): LiveMeter {
-  const segmentRefs = useRef<(HTMLSpanElement | null)[]>([]);
-  const level = useRef(initialLevel);
-  const heldUntil = useRef(0);
-
-  const paint = useCallback(
-    (pct: number) => {
-      segmentRefs.current.forEach((segment, index) => {
-        if (segment)
-          segment.className = segmentClass[meterSegmentState(index, pct, segments, clipping)];
-      });
-    },
-    [segments, clipping, segmentClass],
+export function PhoneMeter(props: MeterProps) {
+  const containerRef = useRef<HTMLDivElement>(null);
+  useLiveMeter(containerRef, props);
+  return (
+    <div ref={containerRef} className="mx-static-meter" aria-hidden="true">
+      <MeterSquares {...props} />
+    </div>
   );
-
-  useMeterWalk({ containerRef, segments, level, heldUntil, paint });
-
-  const segmentNodes = useMemo(
-    () =>
-      Array.from({ length: segments }, (_, index) => (
-        <span
-          // biome-ignore lint/suspicious/noArrayIndexKey: a fixed-length row of identical spans that never reorders, so the index is their only identity
-          key={index}
-          ref={(element) => {
-            segmentRefs.current[index] = element;
-          }}
-          className={segmentClass[meterSegmentState(index, initialLevel, segments, clipping)]}
-        />
-      )),
-    [segments, initialLevel, clipping, segmentClass],
-  );
-
-  return {
-    segmentNodes,
-    readLevel: () => level.current,
-    setLevel: (next) => {
-      level.current = next;
-      heldUntil.current = performance.now() + METER_HOLD_MS;
-      paint(next);
-    },
-  };
 }

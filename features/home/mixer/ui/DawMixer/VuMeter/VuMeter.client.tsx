@@ -1,17 +1,16 @@
 'use client';
 
 import { useRef } from 'react';
-import { useLiveMeter } from '@/features/home/mixer/ui/DawMixer/LiveMeter/useLiveMeter.client';
+import {
+  METER_HOLD_STEPS,
+  MeterSquares,
+  paintMeter,
+  useLiveMeter,
+} from '@/features/home/mixer/ui/DawMixer/LiveMeter/useLiveMeter.client';
 import { useDragSlider } from '@/features/home/mixer/ui/DawMixer/useDragSlider.client';
 import { PERCENT_RANGE, percentAlong } from '@/lib/dom/slider';
-import { MeterSegment } from '@/lib/format/meter';
 
 const KEY_STEP_PCT = 5;
-const SEGMENT_CLASS = {
-  [MeterSegment.Red]: 'vuSegRed',
-  [MeterSegment.Filled]: 'vuSegFilled',
-  [MeterSegment.Empty]: 'vuSegEmpty',
-} as const;
 
 interface VuMeterProps {
   segments: number;
@@ -29,29 +28,25 @@ export function VuMeter({
   label,
 }: VuMeterProps) {
   const containerRef = useRef<HTMLDivElement>(null);
-  const { segmentNodes, readLevel, setLevel } = useLiveMeter({
-    containerRef,
-    segments,
-    initialLevel,
-    clipping,
-    segmentClass: SEGMENT_CLASS,
-  });
+  const meter = { pct: initialLevel, segments, clipping };
+  const { level, holdSteps } = useLiveMeter(containerRef, meter);
 
   const applyLevel = (newLevel: number) => {
-    setLevel(newLevel);
+    level.current = newLevel;
+    holdSteps.current = METER_HOLD_STEPS;
     const el = containerRef.current;
     if (el) {
+      paintMeter(el, { ...meter, pct: newLevel });
       el.setAttribute('aria-valuenow', String(newLevel));
       el.setAttribute('aria-valuetext', `${newLevel}%`);
     }
   };
 
   const handlers = useDragSlider({
-    read: readLevel,
+    read: () => level.current,
     apply: applyLevel,
     valueAt: (event) => percentAlong(containerRef.current, event.clientX),
     applyOnDown: true,
-    settleOn: 'live',
     keys: { ...PERCENT_RANGE, step: KEY_STEP_PCT },
   });
 
@@ -68,7 +63,7 @@ export function VuMeter({
       className="vu-meter"
       {...handlers}
     >
-      {segmentNodes}
+      <MeterSquares {...meter} />
     </div>
   );
 }

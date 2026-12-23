@@ -10,10 +10,8 @@ interface DragOrigin {
 export interface DragSliderConfig {
   read: () => number;
   apply: (value: number) => void;
-  commit?: (value: number) => void;
   valueAt: (event: PointerEvent<HTMLDivElement>, origin: DragOrigin) => number | null;
   applyOnDown: boolean;
-  settleOn: 'pointer' | 'live';
   keys: { min: number; max: number; step: number };
   normalizeKey?: (value: number) => number;
 }
@@ -33,7 +31,6 @@ export function useDragSlider(config: DragSliderConfig): DragSliderHandlers {
   const follow = (event: PointerEvent<HTMLDivElement>) => {
     const next = config.valueAt(event, origin.current);
     if (next !== null) config.apply(next);
-    return next;
   };
 
   const onPointerDown = (event: PointerEvent<HTMLDivElement>) => {
@@ -53,15 +50,13 @@ export function useDragSlider(config: DragSliderConfig): DragSliderHandlers {
   const onPointerUp = (event: PointerEvent<HTMLDivElement>) => {
     if (!dragging.current) return;
     dragging.current = false;
-    const next = config.settleOn === 'live' ? config.read() : follow(event);
-    if (next !== null) config.commit?.(next);
+    follow(event);
   };
 
   const onPointerCancel = () => {
     if (!dragging.current) return;
     dragging.current = false;
     config.apply(origin.current.value);
-    config.commit?.(origin.current.value);
   };
 
   const onKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
@@ -69,9 +64,7 @@ export function useDragSlider(config: DragSliderConfig): DragSliderHandlers {
     const next = sliderValueForKey(event.key, { value: config.read(), ...config.keys });
     if (next === null) return;
     event.preventDefault();
-    const settled = config.normalizeKey ? config.normalizeKey(next) : next;
-    config.apply(settled);
-    config.commit?.(settled);
+    config.apply(config.normalizeKey ? config.normalizeKey(next) : next);
   };
 
   return { onPointerDown, onPointerMove, onPointerUp, onPointerCancel, onKeyDown };

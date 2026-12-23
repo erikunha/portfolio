@@ -210,6 +210,7 @@ Islands use one of two rendering rules, to protect INP:
   The DAW faders/knobs/VU meters update `style`/`setAttribute`/`className` directly on drag.
   `useLiveMeter` moves the filled squares of the desktop and the phone meter at random between two squares and the channel level, through `className`.
   It runs only in the viewport and with the MOTION switch on, and it holds for 1.5 seconds after a visitor sets the level. The slider value stays the channel level.
+  The knob, the fader and the meter hold no React state: input writes the value to the DOM, and the knob needle is the CSS dial of the phone mixer, turned by `--mx-knob-angle`.
 
 Keep animation and drag updates off per-character React state. Streaming text is the exception: `InteractiveShell` coalesces React state updates with requestAnimationFrame. See its behavioral tests.
 

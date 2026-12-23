@@ -1,6 +1,6 @@
 'use client';
 
-import { useRef, useState } from 'react';
+import { useRef } from 'react';
 import { useDragSlider } from '@/features/home/mixer/ui/DawMixer/useDragSlider.client';
 import { PERCENT_RANGE, percentAlong } from '@/lib/dom/slider';
 
@@ -21,7 +21,6 @@ export function FaderIsland({
   onPctChange,
   onAriaValueText,
 }: FaderProps) {
-  const [pct, setPct] = useState(initialPct);
   const trackRef = useRef<HTMLDivElement>(null);
   const thumbRef = useRef<HTMLDivElement>(null);
   const livePct = useRef(initialPct);
@@ -44,10 +43,8 @@ export function FaderIsland({
   const handlers = useDragSlider({
     read: () => livePct.current,
     apply: applyPct,
-    commit: setPct,
     valueAt: (event) => percentAlong(trackRef.current, event.clientX),
     applyOnDown: true,
-    settleOn: 'pointer',
     keys: { ...PERCENT_RANGE, step: KEY_STEP_PCT },
   });
 
@@ -56,10 +53,10 @@ export function FaderIsland({
       ref={trackRef}
       role="slider"
       aria-label={`${channelName} ${label}`}
-      aria-valuenow={pct}
+      aria-valuenow={initialPct}
       aria-valuemin={0}
       aria-valuemax={100}
-      aria-valuetext={onAriaValueText ? onAriaValueText(pct) : `${pct}%`}
+      aria-valuetext={onAriaValueText ? onAriaValueText(initialPct) : `${initialPct}%`}
       tabIndex={0}
       className="fader-track"
       {...handlers}
@@ -67,7 +64,7 @@ export function FaderIsland({
       <div
         ref={thumbRef}
         className="faderThumb"
-        style={{ left: `calc(${pct}% - var(--fader-thumb-w) / 2)` }}
+        style={{ left: `calc(${initialPct}% - var(--fader-thumb-w) / 2)` }}
         aria-hidden="true"
       />
     </div>
