@@ -226,7 +226,7 @@ The eval code lives in `evals/ask/`. It does not replace deterministic unit, typ
 
 ### `pnpm ask:eval`: the product eval
 
-`evals/ask/runner.ts` evaluates the `/api/ask` product in three steps and exits 1 when a gate fails. `evals/ask/report.ts` holds the printed lines and the exit decision as pure functions, so the exit codes have table tests.
+`evals/ask/run-evaluation.ts`, started by `evals/ask/runner.ts`, evaluates the `/api/ask` product in three steps and exits 1 when a gate fails. `evals/ask/report.ts` holds the printed lines and the exit decision as pure functions, so the exit codes have table tests.
 
 1. **Calibration.** `evals/ask/calibration-corpus.ts` holds gold cases: a question, an expectation, a canonical answer and the human verdict.
    The judge (`evals/ask/judge.ts`, a Sonnet-class model through the AI Gateway) grades them.

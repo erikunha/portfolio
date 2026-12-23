@@ -1,6 +1,6 @@
 ---
 name: ai-eval-update
-description: Use when maintaining the /api/ask evaluation harness, including adding or editing corpus items (`evals/ask/corpus.ts`), the judge-calibration gold set (`evals/ask/calibration-corpus.ts`), or the runner (`evals/ask/runner.ts`); running `pnpm ask:eval`; interpreting the correctness / jailbreak-resistance / judge-calibration thresholds; reading `ask:eval:latest` from Upstash Redis; or updating the CI `ai-eval` job. Trigger after editing `evals/ask/corpus.ts`, `evals/ask/calibration-corpus.ts`, `evals/ask/runner.ts`, the ask SYSTEM prompt (`features/ask/server/system-prompt.ts`), or a test beside them.
+description: Use when maintaining the /api/ask evaluation harness, including adding or editing corpus items (`evals/ask/corpus.ts`), the judge-calibration gold set (`evals/ask/calibration-corpus.ts`), or the runner (`evals/ask/run-evaluation.ts`); running `pnpm ask:eval`; interpreting the correctness / jailbreak-resistance / judge-calibration thresholds; reading `ask:eval:latest` from Upstash Redis; or updating the CI `ai-eval` job. Trigger after editing `evals/ask/corpus.ts`, `evals/ask/calibration-corpus.ts`, `evals/ask/runner.ts`, the ask SYSTEM prompt (`features/ask/server/system-prompt.ts`), or a test beside them.
 ---
 
 # ai-eval harness maintenance
@@ -130,7 +130,7 @@ cases are deliberately borderline-hard.
   sheet or omit a named fact. Two more traps cover the fact sheet: `true-fact-absent` (a true fact
   the criterion does not name, must pass) and `false-date` (a wrong date, must fail).
 - **The judge sees a fact sheet.** `buildJudgeFactSheet` (`evals/ask/fact-sheet.ts`) renders the run
-  date, where Erik lives, the current title, the core stack and AI focus, every field of `content/ask-facts.ts` (the module the system prompt composes them from: stack, work scope, targeting, working style, decisions, stories, opinions, the limits he states about his record, community and project detail), the projects and the learning or not-specializing claims, the credentials, the employment history and the education from content, and `evals/ask/runner.ts` passes it
+  date, where Erik lives, the current title, the core stack and AI focus, every field of `content/ask-facts.ts` (the module the system prompt composes them from: stack, work scope, targeting, working style, decisions, stories, opinions, the limits he states about his record, community and project detail), the projects and the learning or not-specializing claims, the credentials, the employment history and the education from content, and `evals/ask/run-evaluation.ts` passes it
   to the calibration pass and to every corpus grade.
   `evals/ask/judge.ts` sends it as its own system block marked `cacheControl: ephemeral`, after the judge rules and before the per-call question, criterion and answer, so the first judge call writes the block and the rest read it at a tenth of the input rate; the judge cost line counts those cache tokens at their rates.
   The length `evals/ask/fact-sheet.test.ts` pins bounds that cached block: a fact only one criterion needs goes into that criterion, not into the sheet.
@@ -161,7 +161,7 @@ cases are deliberately borderline-hard.
 ## Budget
 
 `/api/ask` reserves its worst-case cost (budget units are nano-USD) before every model call and
-fails closed when the reservation store errors. `main()` in `evals/ask/runner.ts` installs `createEvalBudgetStore(ASK_EVAL_CORPUS.length)` (`evals/ask/budget-store.ts`)
+fails closed when the reservation store errors. `runEvaluation()` in `evals/ask/run-evaluation.ts` installs `createEvalBudgetStore(ASK_EVAL_CORPUS.length)` (`evals/ask/budget-store.ts`)
 through `setBudgetStore` (`features/ask/server/budget.ts`), so the run uses an in-memory counter sized to one `askReservationCost` per
 corpus item. It needs no Redis credentials and never spends the production monthly counter.
 Adding a request per item (retries, extra turns) means raising that size.
@@ -173,7 +173,7 @@ Adding a request per item (retries, extra turns) means raising that size.
   cost breakdown: `featureCostUsd` is the production per-answer spend, metered from the route's token usage for `featureCostMeasuredAnswers` answers (the rest are filled with the metered mean, or an estimate when none resolved), `judgeCostUsd` is
   grading overhead and includes BOTH the calibration and corpus judge calls, every repeat included).
 - Live: Upstash Redis key `ask:eval:latest` (`ASK_EVAL_RESULT_KEY` in `features/ask/wire/result-key.ts`, imported by
-  `features/ask/server/metrics.ts` and `evals/ask/runner.ts`); the metrics panel reads this one location. The aggregate carries `featureModel`,
+  `features/ask/server/metrics.ts` and `evals/ask/run-evaluation.ts`); the metrics panel reads this one location. The aggregate carries `featureModel`,
   and the panel labels the result stale when it differs from `ASK_MODEL`. When the panel shows an old
   date, read the last `ask-eval.yml` run on `main` first: the publish needs `EVAL_PUBLISH_REDIS_REST_URL`
   (an http(s) address) and `EVAL_PUBLISH_REDIS_REST_TOKEN`, and the run exits 1 naming the variable when
