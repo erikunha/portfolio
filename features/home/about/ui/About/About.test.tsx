@@ -132,7 +132,6 @@ describe('About r106 composition', () => {
     render(<About locale={SITE_LOCALE.en} />);
     for (const group of [
       'AI/LLM',
-      'AGENTIC',
       'BACKEND',
       'LANGUAGES',
       'FRONTEND',
@@ -145,8 +144,8 @@ describe('About r106 composition', () => {
     ]) {
       expect(screen.getAllByText(group).length).toBeGreaterThan(0);
     }
-    expect(screen.getByText('LLM SYSTEMS')).toBeTruthy();
-    expect(screen.getByText('AI SDK')).toBeTruthy();
+    expect(screen.getByText('EVALS')).toBeTruthy();
+    expect(screen.getByText('LANGGRAPH')).toBeTruthy();
     expect(screen.getByText('FASTIFY')).toBeTruthy();
     expect(screen.getByText('STORYBOOK')).toBeTruthy();
     expect(screen.getByText('TANSTACK')).toBeTruthy();
