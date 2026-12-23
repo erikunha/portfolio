@@ -12,7 +12,7 @@ A Next.js 16 application on Vercel (Fluid Compute): an RSC-first homepage of ter
   <img alt="TypeScript strict" src="https://img.shields.io/badge/TypeScript-strict-3178C6?logo=typescript&logoColor=white" />
   <img alt="Vercel" src="https://img.shields.io/badge/Vercel-Fluid_Compute-000?logo=vercel&logoColor=white" />
   <img alt="pnpm 10" src="https://img.shields.io/badge/pnpm-10+-F69220?logo=pnpm&logoColor=white" />
-  <img alt="Node 22.22.2+, 24.15+ or 26+" src="https://img.shields.io/badge/Node-22.22.2%2B%20%7C%2024.15%2B%20%7C%2026%2B-417E38?logo=nodedotjs&logoColor=white" />
+  <img alt="Node 26" src="https://img.shields.io/badge/Node-26-417E38?logo=nodedotjs&logoColor=white" />
   <img alt="Biome" src="https://img.shields.io/badge/Biome-lint%20%2B%20format-60A5FA?logo=biome&logoColor=white" />
   <img alt="Vitest" src="https://img.shields.io/badge/Vitest-unit-6E9F18?logo=vitest&logoColor=white" />
   <img alt="Playwright" src="https://img.shields.io/badge/Playwright-E2E%20%2B%20a11y-2EAD33?logo=playwright&logoColor=white" />
@@ -49,7 +49,7 @@ The English and pt-BR routes live in two route groups, each with its own root la
 | Vitest + Playwright                     | Unit (80% lines, 70% branches) + E2E across eight Playwright projects + axe-core a11y CI suite + Argos visual diffs                                    |
 | Lighthouse CI                           | LCP, TBT, CLS and the category scores gated on the 26 routes the Lighthouse config lists (performance ≥95 desktop / ≥90 mobile, accessibility and SEO = 100, best practices ≥95); INP gated by the lab guard in `tests/inp` (p98 per control under 200ms at 4x CPU) |
 | Stryker                                 | Mutation testing, weekly and on the changed files of a pull request; a canary run in CI proves the runner still kills mutants                                                                         |
-| pnpm 10+ / Node `^22.22.2 \|\| ^24.15.0 \|\| >=26.0.0` | Strict dependency resolution, content-addressed store                                                                                                     |
+| pnpm 10+ / Node 26                                        | Strict dependency resolution, content-addressed store                                                                                                     |
 
 ---
 
