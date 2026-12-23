@@ -222,6 +222,11 @@ The prompt for a manual or agent review that applies these rules to a diff is `d
 64. Retired: enforced by `__tests__/meta/e2e-navigation-guard.test.ts` and
     `__tests__/e2e-helpers/navigation-stall.test.ts` (a spec imports `test` from
     `tests/e2e/_helpers/test.ts` and passes its own browser through `guardBrowser`).
+65. An e2e spec never names `localhost:3000`. It reads `baseURL`, because `pnpm ci:full` serves on a
+    random port. Check: `__tests__/meta/e2e-origin.test.ts`.
+66. `querySelector` returns `null`, not `undefined`, when nothing matches, so a test asserts presence
+    with `.not.toBeNull()`. An assertion that the result is defined passes with the element missing.
+    Check: read the assertion on every `querySelector` result in the test.
 
 ## Pre-push judgement list
 
