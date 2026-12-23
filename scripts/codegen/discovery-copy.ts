@@ -77,7 +77,7 @@ export const IMPACT_LINES: readonly string[] = [
   '- €1.197B group revenue cashier platform (Betsson Group, 31.1M customers, 40M+ transactions/yr)',
   '- 10M+ monthly users (Nike Brazil + Centauro)',
   '- 24.2M digital clients, 1.2M businesses (Itaú Unibanco business insurance)',
-  '- 14 → 75 matches for one owner after an EXISTS-subquery fix (Raylu, PostgreSQL)',
+  '- 14 → 74 matches for one owner after an EXISTS-subquery fix (Raylu, PostgreSQL)',
 ];
 
 export const SKILLS_LINES: readonly string[] = [
