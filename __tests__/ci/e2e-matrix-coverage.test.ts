@@ -1,8 +1,10 @@
 import { execFile } from 'node:child_process';
 import { readFileSync } from 'node:fs';
+import { availableParallelism } from 'node:os';
+import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { promisify } from 'node:util';
-import { describe, expect, it } from 'vitest';
+import { beforeAll, describe, expect, it } from 'vitest';
 import { E2E_SPEC_FLOOR } from '@/__tests__/helpers/e2e-specs';
 import config from '@/playwright.config';
 import { parseWorkflow } from '@/scripts/ci/ci-workflow';
@@ -92,16 +94,27 @@ const PLAYWRIGHT_CLI = fileURLToPath(
   new URL('cli.js', import.meta.resolve('playwright/package.json')),
 );
 const LIST_ARGS = ['test', '--list', '--reporter=json'];
+const TRANSFORM_CACHE_VARIABLE = 'PLAYWRIGHT_TRANSFORM_CACHE_DIR';
+const TRANSFORM_CACHE_DIRECTORY = join(process.cwd(), 'node_modules/.cache/e2e-matrix-coverage');
 const run = promisify(execFile);
 
-function listPlaywright(args: string[], env: Record<string, string>) {
+function startListing(args: string[], env: Record<string, string>) {
   return run(process.execPath, [PLAYWRIGHT_CLI, ...LIST_ARGS, ...args], {
     cwd: process.cwd(),
     encoding: 'utf8',
-    env: { ...process.env, ...env },
+    env: { ...process.env, [TRANSFORM_CACHE_VARIABLE]: TRANSFORM_CACHE_DIRECTORY, ...env },
     maxBuffer: LIST_BUFFER_BYTES,
     timeout: SUBPROCESS_TEST_TIMEOUT_MS,
   });
+}
+
+const listings = new Map<string, ReturnType<typeof startListing>>();
+
+function listPlaywright(args: string[], env: Record<string, string>) {
+  const key = JSON.stringify([args, env]);
+  const listing = listings.get(key) ?? startListing(args, env);
+  listings.set(key, listing);
+  return listing;
 }
 
 async function listSpecs(
@@ -221,6 +234,8 @@ const shardArgs = (project: string, shard: string) => [
   `--shard=${shard}`,
   PAGE_SPEC_DIRECTORY,
 ];
+const listWithMismatchedWeights = () =>
+  listPlaywright(shardArgs('webkit-desktop', '1/3'), { [SHARD_WEIGHTS_VARIABLE]: '1:1' });
 
 describe('weighted page shards', () => {
   it('gives every sharded project one weight per shard, and no other job any', () => {
@@ -238,9 +253,7 @@ describe('weighted page shards', () => {
   it('uses a runner that still reads the weights variable', {
     timeout: SUBPROCESS_TEST_TIMEOUT_MS,
   }, async () => {
-    const mismatched = listPlaywright(shardArgs('webkit-desktop', '1/3'), {
-      [SHARD_WEIGHTS_VARIABLE]: '1:1',
-    });
+    const mismatched = listWithMismatchedWeights();
     await expect(
       mismatched.catch(({ stdout, stderr }) => Promise.reject(new Error(`${stdout}${stderr}`))),
       `the runner ignores ${SHARD_WEIGHTS_VARIABLE}, so ci.yml balances nothing`,
@@ -257,6 +270,7 @@ const TIMED_TESTS_PER_FILE: Record<string, number> = {
   'e2e/journeys/shell-stream-responsiveness.spec.ts': 2,
 };
 const INP_SPEC = 'inp/inp.spec.ts';
+const INP_DIRECTORY = `${TEST_DIRECTORY}inp`;
 
 interface Leg {
   project: string;
@@ -319,6 +333,30 @@ const sortedTests = (specs: ListedSpec[]): string[] =>
     )
     .sort();
 
+async function prefetchListings(): Promise<void> {
+  await listEverySpec();
+  const queue: (() => Promise<unknown>)[] = [
+    () => listSpecs([TIMED_GREP]),
+    () => listSpecs([INP_DIRECTORY]),
+    listWithMismatchedWeights,
+    ...matrix.flatMap((project) =>
+      invocations(project).map(
+        ({ args, env }) =>
+          () =>
+            listSpecs(args, env),
+      ),
+    ),
+  ];
+  const drain = async (): Promise<void> => {
+    for (let next = queue.shift(); next; next = queue.shift()) await Promise.allSettled([next()]);
+  };
+  await Promise.all(Array.from({ length: availableParallelism() }, drain));
+}
+
+beforeAll(async () => {
+  await Promise.allSettled([prefetchListings()]);
+}, SUBPROCESS_TEST_TIMEOUT_MS);
+
 describe('timed specs', () => {
   it('tags exactly the named wall-clock tests, on the page projects only', {
     timeout: SUBPROCESS_TEST_TIMEOUT_MS,
@@ -377,7 +415,7 @@ describe('timed specs', () => {
   it('keeps the lab INP guard one file on one project, so its own step is one worker', {
     timeout: SUBPROCESS_TEST_TIMEOUT_MS,
   }, async () => {
-    const specs = await listSpecs(['tests/inp']);
+    const specs = await listSpecs([INP_DIRECTORY]);
     expect(config.fullyParallel).toBe(false);
     expect([...new Set(specs.map((spec) => spec.file))]).toEqual([INP_SPEC]);
     expect([...new Set(specs.flatMap((spec) => spec.tests.map((t) => t.projectName)))]).toEqual([

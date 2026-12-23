@@ -424,7 +424,8 @@ The contact form requires JavaScript: it sends with a client `fetch` to `POST /a
     ↓ POST /api/contact
 [cross-site gate: Sec-Fetch-Site,
  or Origin against Host without it] → 403 forbidden_origin
-[rate limit: 3 / IP / 10min]       → 429
+[rate limit: 3 / IP / 10min,
+ 10 / IP / 24h]                   → 429
 [content type: JSON only]          → 415
 [bounded body read: 16 KiB]        → 413 payload_too_large
 [Zod validation in defineHandler]
@@ -469,7 +470,7 @@ The form and the panel share a message store (`createMessageStore`, one instance
 
 ### Anti-spam
 
-- Rate limit per IP (3 per 10 minutes) and a message length from 10 through 2000 characters.
+- Rate limit per IP (3 per 10 minutes, and 10 per 24 hours in a fixed window that ends at 00:00 UTC) and a message length from 10 through 2000 characters.
 - No CAPTCHA.
 - Honeypot field `field_company`, hidden off-screen with `aria-hidden="true"`, `tabindex="-1"` and `autocomplete="off"`. After schema validation `isHoneypotTripped()` checks the body; if filled, the route logs, waits 50 to 150 ms and returns `{ ok: true, requestId }` without touching KV or Resend.
 
@@ -634,7 +635,7 @@ Every other workflow is separate from `ci.yml` and outside `ci-gate`:
 | Workflow                        | Trigger                                              | What it does                                                                                                   |
 | ------------------------------- | ---------------------------------------------------- | -------------------------------------------------------------------------------------------------------------- |
 | `codeql.yml`                    | push and PR to `main`, weekly                        | CodeQL analysis                                                                                                |
-| `smoke.yml`                     | successful Production deployment                     | Probes `/api/healthz` on the deployment and the canonical host and reads `/api/status` (`stale: true` warns and alerts). A second job, `indexnow`, pings IndexNow |
+| `smoke.yml`                     | successful Production deployment                     | Probes `/api/healthz` on the deployment and the canonical host, checks that the canonical host serves the deployed commit and reads `/api/status`. The `indexnow` job pings IndexNow; the `report` job opens, updates or closes one issue |
 | `mutation.yml`                  | weekly, manual, pull requests with changes outside Markdown and `docs/` | Stryker scores changed sources on pull requests and manual `changed` runs. Weekly and manual `full` runs mutate the configured sources (`stryker.config.mjs`) in 16 shards and judge the merged score. Both use `thresholds.break` from `stryker.config.mjs`. |
 | `ai-eval.yml`                   | pull request                                         | The `AI Eval` required check                                                                                   |
 | `ask-eval.yml`                  | weekly                                               | `pnpm ask:eval` with publishing on, from `main` only, so the Measured block cannot go stale                     |
