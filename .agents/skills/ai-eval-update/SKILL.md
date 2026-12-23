@@ -19,8 +19,8 @@ only the `ask-eval.yml` workflow (weekly schedule and manual dispatch) does.
   same-repository pull request that carries the `ai-eval` label (read live through the API) and
   whose diff touches the LLM path; every other case passes with a logged reason. Adding the label
   always runs the eval and the check reports that run. A push, a reopen, an edit or another label runs it
-  only when the hash of the LLM content (`AI_PATHS` files at the head commit plus the `ai`,
-  `@ai-sdk/*` and `langfuse*` versions) has no run on the pull request yet. When the last run of
+  only when the hash of the LLM content (`AI_PATHS` files at the head commit plus the `ai`
+  and `@ai-sdk/*` versions) has no run on the pull request yet. When the last run of
   that hash passed, the check passes without paying; when it failed, the check fails without paying
   with `LLM content <hash> last failed; push a fix or re-add the label to rerun`. The label stays
   on and the workflow never removes it. The standing coverage is the weekly `ask-eval` workflow on

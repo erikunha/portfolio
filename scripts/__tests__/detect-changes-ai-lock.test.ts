@@ -23,21 +23,14 @@ function lock(entries: Record<string, string>): string {
 }
 
 describe('aiDependencyVersions', () => {
-  it('lists ai, @ai-sdk/* and langfuse* with their resolved versions, sorted', () => {
+  it('lists ai and @ai-sdk/* with their resolved versions, sorted', () => {
     const text = lock({
       zod: '4.6.7',
       ai: '7.0.164',
       '@ai-sdk/gateway': '4.0.137',
-      'langfuse-vercel': '3.39.2',
-      '@langfuse/core': '4.0.0',
       react: '19.2.0',
     });
-    expect(aiDependencyVersions(text)).toEqual([
-      '@ai-sdk/gateway@4.0.137',
-      '@langfuse/core@4.0.0',
-      'ai@7.0.164',
-      'langfuse-vercel@3.39.2',
-    ]);
+    expect(aiDependencyVersions(text)).toEqual(['@ai-sdk/gateway@4.0.137', 'ai@7.0.164']);
   });
 
   it('ignores packages that merely contain the letters ai', () => {

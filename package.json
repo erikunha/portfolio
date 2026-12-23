@@ -133,7 +133,6 @@
     }
   },
   "dependencies": {
-    "@ai-sdk/otel": "^1.0.196",
     "@mdx-js/loader": "^3.1.1",
     "@mdx-js/react": "^3.1.1",
     "@modelcontextprotocol/server": "^2.5.0",
@@ -141,11 +140,9 @@
     "@upstash/ratelimit": "^2.2.4",
     "@upstash/redis": "^1.41.1",
     "@vercel/analytics": "^2.0.1",
-    "@vercel/otel": "^2.3.0",
     "@vercel/speed-insights": "^2.1.1",
     "ai": "^7.1.5",
     "clsx": "^2.1.1",
-    "langfuse-vercel": "^3.39.2",
     "mcp-handler": "^2.5.0",
     "next": "~16.5.2",
     "pino": "^10.4.0",
