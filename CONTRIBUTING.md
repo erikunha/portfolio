@@ -6,7 +6,7 @@ By participating you agree to the [Code of Conduct](./CODE_OF_CONDUCT.md).
 
 ## Prerequisites
 
-- Node `^22.22.2 || ^24.15.0 || >=26.0.0`. `.nvmrc` pins the exact version.
+- Node 26. `.nvmrc` pins the exact version.
 - pnpm 10 or later. Do not use npm or yarn.
 - `gitleaks` on your PATH for the pre-commit secret scan (`brew install gitleaks`).
 - The Biome editor extension, which `.vscode/extensions.json` recommends.

@@ -11,6 +11,7 @@ import {
 import { retryPendingContacts } from '@/features/contact/server/retry';
 import { log } from '@/lib/log/log';
 import { requireCron } from '@/lib/server/cron-auth';
+import { JOB, recordJobRun } from '@/lib/server/job-runs';
 import { ok } from '@/lib/server/route';
 
 export const maxDuration = 60;
@@ -31,6 +32,7 @@ export async function GET(req: NextRequest): Promise<Response> {
     deliver: sendContactMessage,
     log,
   });
+  await recordJobRun(JOB.contactRetry);
 
   return ok({ requestId, data: counts });
 }

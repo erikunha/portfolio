@@ -1,4 +1,9 @@
-import { CONTACT_MAX_RETRY_ATTEMPTS, type ContactMessage, isContactRetryExpired } from './outbox';
+import {
+  CONTACT_GAVE_UP,
+  CONTACT_MAX_RETRY_ATTEMPTS,
+  type ContactMessage,
+  isContactRetryExpired,
+} from './outbox';
 
 const DROP_REASON = { expired: 'expired', exhausted: 'exhausted' } as const;
 type DropReason = (typeof DROP_REASON)[keyof typeof DROP_REASON];
@@ -26,7 +31,7 @@ export interface RetryDeps {
   getAttempts: (msgId: string) => Promise<number>;
   incrementAttempts: (msgId: string) => Promise<number>;
   releaseAttempt: (msgId: string, reserved: number) => Promise<boolean>;
-  removePending: (msgId: string) => Promise<void>;
+  removePending: (msgId: string, outcome?: typeof CONTACT_GAVE_UP) => Promise<void>;
   deliver: (msgId: string, message: ContactMessage, requestId: string) => Promise<boolean>;
   log: {
     warn: (message: string, fields: Record<string, unknown>) => void;
@@ -41,12 +46,21 @@ interface RetryRun {
   counts: RetryCounts;
 }
 
-async function dropContact(run: RetryRun, msgId: string, reason: DropReason): Promise<Step> {
+function recordDrop(run: RetryRun, msgId: string, reason: DropReason): Step {
   const { requestId, log } = run.deps;
-  await run.deps.removePending(msgId);
   run.counts[reason]++;
   log.warn('contact retry dropped', { requestId, msgId, reason });
   return STEP.done;
+}
+
+async function giveUp(run: RetryRun, msgId: string, reason: DropReason): Promise<Step> {
+  await run.deps.removePending(msgId, CONTACT_GAVE_UP);
+  return recordDrop(run, msgId, reason);
+}
+
+async function dropOrphan(run: RetryRun, msgId: string): Promise<Step> {
+  await run.deps.removePending(msgId);
+  return recordDrop(run, msgId, DROP_REASON.expired);
 }
 
 const deadlineReached = (run: RetryRun) => run.now() - run.startedAt >= RETRY_START_DEADLINE_MS;
@@ -68,7 +82,7 @@ async function holdBack(
   reserved?: number,
 ): Promise<Step | null> {
   if (isContactRetryExpired(Date.parse(message.receivedAt), run.now())) {
-    return dropContact(run, msgId, DROP_REASON.expired);
+    return giveUp(run, msgId, DROP_REASON.expired);
   }
   if (!deadlineReached(run)) return null;
   if (reserved !== undefined) await releaseReservation(run, msgId, reserved);
@@ -78,17 +92,17 @@ async function holdBack(
 async function retryOne(run: RetryRun, msgId: string): Promise<Step> {
   const { deps, counts } = run;
   const message = await deps.getMessage(msgId);
-  if (!message) return dropContact(run, msgId, DROP_REASON.expired);
+  if (!message) return dropOrphan(run, msgId);
   const beforeRead = await holdBack(run, msgId, message);
   if (beforeRead) return beforeRead;
   if ((await deps.getAttempts(msgId)) >= CONTACT_MAX_RETRY_ATTEMPTS) {
-    return dropContact(run, msgId, DROP_REASON.exhausted);
+    return giveUp(run, msgId, DROP_REASON.exhausted);
   }
   const beforeReserve = await holdBack(run, msgId, message);
   if (beforeReserve) return beforeReserve;
   const reserved = await deps.incrementAttempts(msgId);
   if (reserved > CONTACT_MAX_RETRY_ATTEMPTS) {
-    return dropContact(run, msgId, DROP_REASON.exhausted);
+    return giveUp(run, msgId, DROP_REASON.exhausted);
   }
   const beforeSend = await holdBack(run, msgId, message, reserved);
   if (beforeSend) return beforeSend;

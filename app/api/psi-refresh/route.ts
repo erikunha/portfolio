@@ -13,6 +13,7 @@ import { log } from '@/lib/log/log';
 import { sendMail } from '@/lib/mail/mail';
 import { getRedis } from '@/lib/redis/redis';
 import { requireCron } from '@/lib/server/cron-auth';
+import { JOB, recordJobRun } from '@/lib/server/job-runs';
 
 const PSI_CONSEC_KEY = (s: Strategy) => `meta:psi-consec-failures:${s}`;
 const PSI_CONSEC_TTL_S = 604_800;
@@ -146,6 +147,7 @@ export async function GET(req: NextRequest): Promise<Response> {
   const overThreshold = await recordStreaks(results);
   if (overThreshold.length > 0) await sendStreakAlert(overThreshold);
   if (anySucceeded) await publishRefresh();
+  if (!anyFailed) await recordJobRun(JOB.psiRefresh);
 
   log.info('psi-refresh completed', { durationMs: result.durationMs, anyFailed });
   return Response.json(result, {

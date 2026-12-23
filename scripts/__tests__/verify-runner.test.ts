@@ -43,6 +43,8 @@ const ADDED_SINCE: readonly string[] = [
   'pnpm check:baseline-docs',
   'pnpm check:ratchet',
   'pnpm check:comments',
+  'pnpm check:discovery',
+  'pnpm check:lastmod',
 ];
 const TICK_MS = 5;
 
