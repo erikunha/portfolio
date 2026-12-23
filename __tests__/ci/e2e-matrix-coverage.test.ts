@@ -70,8 +70,6 @@ interface ListedSpec {
   title: string;
   titlePath: string[];
   file: string;
-  line: number;
-  column: number;
   tags: string[];
   tests: Array<{ projectName: string }>;
 }
@@ -316,8 +314,8 @@ function invocations(project: string): { args: string[]; env: Record<string, str
 
 const sortedTests = (specs: ListedSpec[]): string[] =>
   specs
-    .flatMap(({ tests, titlePath, line, column }) =>
-      tests.map(({ projectName }) => JSON.stringify([projectName, ...titlePath, line, column])),
+    .flatMap(({ tests, titlePath }) =>
+      tests.map(({ projectName }) => JSON.stringify([projectName, ...titlePath])),
     )
     .sort();
 
