@@ -12,17 +12,18 @@ maintenance details.
 - Feature model: `anthropic/claude-haiku-5.5` (`features/ask/server/model.ts`), default sampling, thinking disabled. Judge model: `anthropic/claude-sonnet-4-6` at temperature 0.
 - Requires `AI_GATEWAY_API_KEY` or `VERCEL_OIDC_TOKEN`. When the job runs in CI, a missing credential is a hard
   failure; locally the run skips with exit 0.
-- The CI run is OPT-IN and runs once per LLM content. `.github/workflows/ai-eval.yml` has one job,
-  `AI Eval`, a required status check that reports on every pull request. It pays only for an open,
-  same-repository pull request that carries the `ai-eval` label (read live through the API) and
-  whose diff touches the LLM path; every other case passes with a logged reason. Any event,
-  adding the label included, runs it only when the hash of the LLM content (`AI_PATHS` files at
-  the head commit plus the `ai` and `@ai-sdk/*` versions) has no run on the pull request yet. When
-  the last run of that hash passed, the check passes without paying. When it failed, adding the
-  label runs it again, and any other event fails without paying with
-  `LLM content <hash> last failed; push a fix or re-add the label to rerun`. The label stays
-  on and the workflow never removes it. The standing coverage is the weekly `ask-eval` workflow on
-  `main`, which can also be dispatched by hand on any branch.
+- The paid CI run is OPT-IN. `.github/workflows/ai-eval.yml` has one job, `AI Eval`, a required
+  status check that reports on every pull request. A fork, a closed pull request and a diff that
+  does not touch the LLM path pass with a logged reason, and so does an LLM content hash equal to
+  the one of the merge base, such as for a test edit. Any other pull request passes only when
+  the last run of its LLM content hash (`AI_PATHS` files at the head commit plus the `ai` and
+  `@ai-sdk/*` versions, test files left out) passed on that pull request, with or without the
+  label. Without that pass, adding the `ai-eval` label runs the paid eval (about US$1), and every
+  other event fails without paying with
+  `LLM content <hash> <was never evaluated on this pull request | last failed>; add the ai-eval label (remove it first if it is already on) to evaluate it, about US$1`.
+  A pull request created with the label also sends a `labeled` event, and that event pays once.
+  A Dependabot event never pays. The workflow never removes the label. The standing coverage is
+  the weekly `ask-eval` workflow on `main`, which can also be dispatched by hand on any branch.
 
 ## Run it
 
@@ -183,8 +184,9 @@ repeat 1 only, so the default meaning is unchanged; the other repeats only measu
 
 ## After corpus changes
 
-If a push edits the eval inputs, add the `ai-eval` label to the pull request so the workflow runs
-it; while the label is on, a later push reruns it only if it changes the LLM content. To rerun
-unchanged content after a failure or a timeout, remove the label and add it again. To repeat a run
-that passed, dispatch the `ask-eval` workflow on the branch. Confirm the
+If a pull request edits the eval inputs, `AI Eval` fails until the content passes. Add the
+`ai-eval` label after the pull request exists: the run for opening it never pays. A push that
+changes the LLM content, or a failed or timed out run, needs the label removed and added again.
+Re-running a label run in the Actions tab pays again while the content has no pass.
+To repeat a run that passed, dispatch the `ask-eval` workflow on the branch. Confirm the
 `AI Eval` check passes before merge.

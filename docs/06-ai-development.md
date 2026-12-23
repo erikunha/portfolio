@@ -19,7 +19,7 @@ flowchart TB
         pr["Pull request"]
         ci["CI: static checks, tests, build, browser gates, secret scan"]
     end
-    evalwf["ai-eval.yml: paid AI Eval<br/>runs on the ai-eval label"]
+    evalwf["ai-eval.yml: required AI Eval<br/>pays when the ai-eval label is added"]
     review["claude-review.yml: PR review<br/>runs on a /claude-review comment"]
     ctx -. guides work .-> checks
     commit --> msg --> push --> pr --> ci
@@ -264,7 +264,18 @@ The message names the variable and never prints the value.
 A failed Redis write exits 1 after the result file is written, so a stale `ask:eval:latest` cannot pass as a green run.
 The Measured panel labels `ASK_EVAL.JSON` stale when the published `featureModel` is not the current `ASK_MODEL`, is absent, or the run is older than a week.
 
-The `AI Eval` check in `.github/workflows/ai-eval.yml` runs the eval only when an open pull request carries the `ai-eval` label and its diff touches the LLM path. It never publishes. Without a gateway credential the run exits 0 locally ("skipped") and exits 1 in CI.
+`AI Eval` in `.github/workflows/ai-eval.yml` is a required check. It never publishes.
+It covers an open pull request from this repository whose diff touches the LLM path:
+
+- The check passes without paying when the LLM content hash equals the one of the merge base, such as for a test edit.
+- It passes when the last run of the hash passed on the pull request, with or without the label.
+- Without that pass, adding the `ai-eval` label runs the paid eval, about US$1.
+- Every other event without that pass fails and pays nothing. The error names the hash, says whether it was never evaluated or last failed, and says to add the label.
+
+A pull request created with the label also sends a `labeled` event, and that event pays once.
+A push that changes the content needs the label removed and added again. A Dependabot event never pays.
+A fork, a closed pull request and a diff outside the LLM path pass with a logged reason.
+Without a gateway credential the eval exits 0 locally ("skipped") and exits 1 in CI.
 
 ## Product MCP endpoint
 
