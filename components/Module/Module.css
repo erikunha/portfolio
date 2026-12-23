@@ -13,7 +13,7 @@
     }
 
     @media (min-width: 21.875rem) {
-      --module-estimate: 187.5rem;
+      --module-estimate: 189.375rem;
     }
 
     @media (min-width: theme(--viewport-narrow)) {
@@ -25,7 +25,7 @@
     }
 
     @media (min-width: 26.25rem) {
-      --module-estimate: 153.75rem;
+      --module-estimate: 155.625rem;
     }
 
     @media (min-width: 30.625rem) {
@@ -81,19 +81,19 @@
     }
 
     @media (min-width: theme(--viewport-md)) {
-      --module-estimate: 127.5rem;
+      --module-estimate: 135.625rem;
     }
 
     @media (min-width: 50.625rem) {
-      --module-estimate: 116.25rem;
+      --module-estimate: 123.125rem;
     }
 
     @media (min-width: 56.875rem) {
-      --module-estimate: 106.25rem;
+      --module-estimate: 111.875rem;
     }
 
     @media (min-width: 65.625rem) {
-      --module-estimate: 92.5rem;
+      --module-estimate: 96.25rem;
     }
   }
 
