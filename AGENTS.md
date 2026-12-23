@@ -85,7 +85,7 @@ Before merging, also:
 - Rendering: React Server Components with static generation, client islands by exception (`STANDARDS.md` chapter 1, `docs/adr/0013-rendering-model.md`).
 - Look and motion: `STANDARDS.md` chapter 7, `docs/adr/0019-look-motion-and-content.md`. Do not remove existing motion.
 - Copy lives in `content/*.ts` in English and pt-BR, never inline in JSX. A change to a section lands in every variant of it (`ARCHITECTURE.md` section 5).
-- Out of scope unless asked: locales beyond pt-BR and EN, light theme, blog or MDX engine, analytics beyond Vercel Web Analytics, Speed Insights and the field vitals at `/api/vitals`, auth, accounts, comments, a CMS.
+- Out of scope unless asked: locales beyond pt-BR and EN, light theme, blog or MDX engine, analytics beyond Vercel Web Analytics and the field vitals at `/api/vitals`, auth, accounts, comments, a CMS.
 - Rejected (`docs/adr/0018-scope-and-rejected-technologies.md`): GraphQL, Cloudflare Workers, multi-region deploy, Sentry by default, CAPTCHA on the contact form, per-section routes, a state management library.
 - No magic values: name every unexplained literal. Tests are exempt.
 - No comments in source. The only ones are machine directives (`biome-ignore`, `behavioral-test-allow`, `turbopackIgnore`, `@ts-*`, shebangs, triple-slash). A `biome-ignore` reason says why the rule is wrong here.

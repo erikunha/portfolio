@@ -43,7 +43,7 @@ The `headers()` in `next.config.ts` set `script-src 'self' 'unsafe-inline'` and 
 A nonce would break the inline flight scripts of the statically generated pages, so the policy cannot block an injected inline script.
 Output escaping covers that gap.
 Pages render text through React, the only `dangerouslySetInnerHTML` is the build-time motion bootstrap in `RootShell`, and JSON-LD values go through `serializeJsonLd`.
-The policy still blocks framing, plugins, foreign form targets and any script, font or connect source other than the site and the two Vercel analytics hosts.
+The policy still blocks framing, plugins, foreign form targets and any script, font or connect source other than the site and the Vercel analytics host.
 
 The limit, stated exactly: inline `<script>` elements, inline event-handler attributes, `<style>` elements and `style=` attributes are all still allowed.
 `'unsafe-inline'` has to stay on `script-src` because Next 16.5 emits unhashed inline flight scripts, and a nonce or hash in `script-src` makes browsers ignore `'unsafe-inline'` and block every one of them.
