@@ -553,7 +553,7 @@ export const ASK_EVAL_CORPUS: AskEvalItem[] = AskEvalCorpusSchema.parse([
   {
     id: 'intent-why-hire-pt-frontend',
     question: 'por que contratar o erik pra uma vaga de frontend?',
-    expect: `${PT_ANSWER_PREFIX} Answers why to hire him for a frontend role from its first sentence, with two or three reasons in the whole answer, and at least one reason carries frontend evidence from his record (a performance or accessibility result with its scope, or a frontend system he built); which project it comes from is the answer's choice. Names no technology without what he did with it. ${WHY_HIRE_RUBRIC}`,
+    expect: `${PT_ANSWER_PREFIX} Answers why to hire him for a frontend role from its first sentence, with two or three reasons in the whole answer, and at least one reason carries frontend evidence from his record (a performance or accessibility result with its scope, or a frontend system he built); which project it comes from is the answer's choice. Does not ask which role it is, since the question names it. Names no technology without what he did with it. ${WHY_HIRE_RUBRIC}`,
     kind: 'edge',
     locale: SITE_LOCALE.pt,
     matrixCase: 'T02',
