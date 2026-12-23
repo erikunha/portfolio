@@ -56,7 +56,7 @@ describe.each(SITE_LOCALES)('retention periods stated to a visitor (%s)', (local
   });
 
   it('states in the contact notice the period of a stored message', () => {
-    expect(periodsIn(locale, contactCopy[locale].form.privacy)).toEqual([
+    expect(periodsIn(locale, contactCopy[locale].form.privacy.text)).toEqual([
       days(CONTACT_MESSAGE_TTL_SECONDS),
     ]);
   });
@@ -68,10 +68,15 @@ describe.each(SITE_LOCALES)('retention periods stated to a visitor (%s)', (local
 
 describe('the approved short notices', () => {
   it('words the contact notice as approved', () => {
-    expect(contactCopy[SITE_LOCALE.en].form.privacy).toBe(
+    const sentence = (locale: SiteLocale) => {
+      const { text, linkLabel, end } = contactCopy[locale].form.privacy;
+      return `${text}${linkLabel}${end}`;
+    };
+    expect(sentence(SITE_LOCALE.en)).toBe(
       'Your message is stored for 90 days (Upstash) and reaches my email through Resend, where it stays without a limit. Your IP becomes a code and is not saved with it. Details in Privacy.',
     );
-    expect(contactCopy[SITE_LOCALE.pt].form.privacy).toBe(
+    expect(contactCopy[SITE_LOCALE.pt].form.privacy.href).toBe('/pt/privacy');
+    expect(sentence(SITE_LOCALE.pt)).toBe(
       'Sua mensagem fica salva por 90 dias (Upstash) e chega ao meu email pela Resend, onde fica sem prazo. Seu IP vira um código e não é salvo com ela. Detalhes em Privacidade.',
     );
   });

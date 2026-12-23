@@ -51,7 +51,14 @@ afterEach(() => {
 
 describe('the shell and contact islands reserve one shared height', () => {
   it('points the contact form box at the shared property', async () => {
-    render(<ContactFormLazy copy={{} as never} chrome={{} as never} loadingLabel="loading" />);
+    render(
+      <ContactFormLazy
+        privacy={null}
+        copy={{} as never}
+        chrome={{} as never}
+        loadingLabel="loading"
+      />,
+    );
     const alert = await screen.findByRole('alert');
     expect(alert.style.getPropertyValue(MIN_HEIGHT_VAR)).toBe(ISLAND_MIN_HEIGHT_REFERENCE);
   });

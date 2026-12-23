@@ -10,7 +10,7 @@ Instructions for any coding agent working in this repository. Read it first and 
 
 ## Project
 
-**erikunha.dev**: personal portfolio with a Matrix/brutalist terminal aesthetic. The homepage composes terminal-module sections plus a footer. `/summary`, `/cv`, `/links`, `/links/en`, the `/pt` twins and `/design-system/*` are separate routes.
+**erikunha.dev**: personal portfolio with a Matrix/brutalist terminal aesthetic. The homepage composes terminal-module sections plus a footer. `/summary`, `/cv`, `/privacy`, `/links`, `/links/en`, the `/pt` twins and `/design-system/*` are separate routes.
 
 Performance, WCAG 2.2 AA and security apply to every change, not as later phases.
 Cross-cutting concerns beat local optimization, and "it is only one consumer" is not a YAGNI argument here.

@@ -35,7 +35,14 @@ afterEach(() => {
 
 describe('a crashed island keeps the box its loading state reserved', () => {
   it('keeps the contact form height', async () => {
-    render(<ContactFormLazy copy={{} as never} chrome={{} as never} loadingLabel="loading" />);
+    render(
+      <ContactFormLazy
+        privacy={null}
+        copy={{} as never}
+        chrome={{} as never}
+        loadingLabel="loading"
+      />,
+    );
     const alert = await screen.findByRole('alert');
     expect(alert.style.getPropertyValue(MIN_HEIGHT_VAR)).toBe(CONTACT_FORM_MIN_HEIGHT);
   });

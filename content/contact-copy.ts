@@ -1,6 +1,6 @@
 import { companyLinkCopy } from './company-link';
 import type { ContactContent } from './contact-types';
-import { SITE_LOCALE, type SiteLocale } from './site-locale';
+import { localizedPath, SITE_LOCALE, type SiteLocale } from './site-locale';
 import { EMAIL_ADDRESS, LINKEDIN_URL } from './social-urls';
 import { WORK_SCOPE } from './work-scope';
 
@@ -209,9 +209,14 @@ const contactRecoveryFor = (locale: SiteLocale) => {
     mailtoSubject: pt ? '[ref {ref}] contato' : '[ref {ref}] contact',
     mailtoBody: pt ? 'ref: {ref}\n\n{text}' : 'ref: {ref}\n\n{text}',
     counterSeparator: '/',
-    privacy: pt
-      ? 'Sua mensagem fica salva por 90 dias (Upstash) e chega ao meu email pela Resend, onde fica sem prazo. Seu IP vira um código e não é salvo com ela. Detalhes em Privacidade.'
-      : 'Your message is stored for 90 days (Upstash) and reaches my email through Resend, where it stays without a limit. Your IP becomes a code and is not saved with it. Details in Privacy.',
+    privacy: {
+      text: pt
+        ? 'Sua mensagem fica salva por 90 dias (Upstash) e chega ao meu email pela Resend, onde fica sem prazo. Seu IP vira um código e não é salvo com ela. Detalhes em '
+        : 'Your message is stored for 90 days (Upstash) and reaches my email through Resend, where it stays without a limit. Your IP becomes a code and is not saved with it. Details in ',
+      linkLabel: pt ? 'Privacidade' : 'Privacy',
+      href: localizedPath(locale, '/privacy'),
+      end: '.',
+    },
     fieldLabels: {
       name: pt ? 'nome' : 'name',
       email: 'email',

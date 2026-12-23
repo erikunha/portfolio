@@ -8,6 +8,7 @@ import { contactCopy } from '@/content/contact-copy';
 import { SITE_LOCALE } from '@/content/site-locale';
 import { contactChrome } from '@/content/terminal-chrome';
 import { setupUser } from '@/tests/support/user';
+import { ContactPrivacyNotice } from '../ContactPrivacyNotice';
 import { ContactForm } from './ContactForm.client';
 import { fillValidForm, setup } from './ContactForm.setup';
 
@@ -27,6 +28,9 @@ describe('ContactForm accessibility', () => {
       createElement(ContactForm, {
         copy: contactCopy[SITE_LOCALE.en],
         chrome: contactChrome[SITE_LOCALE.en],
+        privacy: createElement(ContactPrivacyNotice, {
+          notice: contactCopy[SITE_LOCALE.en].form.privacy,
+        }),
       }),
     );
     return mounted.container;
@@ -77,8 +81,9 @@ describe('ContactForm accessibility', () => {
 
   it('states how long a message is kept, where the email copy lives, and that the IP becomes a code', async () => {
     const container = await renderForm();
-    const privacy = within(container).getByText(contactCopy[SITE_LOCALE.en].form.privacy);
-    expect(privacy.textContent).toBe(
+    const link = within(container).getByRole('link', { name: 'Privacy' });
+    expect(link.getAttribute('href')).toBe('/privacy');
+    expect(link.closest('p')?.textContent).toBe(
       'Your message is stored for 90 days (Upstash) and reaches my email through Resend, where it stays without a limit. Your IP becomes a code and is not saved with it. Details in Privacy.',
     );
   });

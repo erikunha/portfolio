@@ -9,9 +9,14 @@ const sectionId = (key: string) => `privacy-${key}`;
 
 function renderPart(part: PrivacyPart) {
   if (typeof part === 'string') return part;
-  if ('code' in part) return <code key={part.code}>{part.code}</code>;
+  if ('code' in part)
+    return (
+      <code key={part.code} className="text-(color:--color-accent)">
+        {part.code}
+      </code>
+    );
   return (
-    <a key={part.email} href={`mailto:${part.email}`}>
+    <a key={part.email} className="underline" href={`mailto:${part.email}`}>
       <BreakAfter chars={BREAK_AFTER.email}>{part.email}</BreakAfter>
     </a>
   );
