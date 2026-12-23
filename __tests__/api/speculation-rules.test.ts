@@ -11,11 +11,13 @@ const PAGE_ROUTES = [
   '/',
   '/cv',
   '/summary',
+  '/privacy',
   '/links',
   '/links/en',
   '/pt',
   '/pt/cv',
   '/pt/summary',
+  '/pt/privacy',
   '/design-system',
   '/design-system/tokens',
 ];

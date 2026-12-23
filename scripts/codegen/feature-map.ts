@@ -42,8 +42,14 @@ const FEATURES: readonly Feature[] = [
   },
   {
     name: 'reading',
-    purpose: 'The summary and CV pages and their shared reading components.',
-    prefixes: ['features/reading/', 'app/(en)/summary/', 'app/(en)/cv/', 'app/(pt)/pt/'],
+    purpose: 'The summary, CV and privacy pages and their shared reading components.',
+    prefixes: [
+      'features/reading/',
+      'app/(en)/summary/',
+      'app/(en)/cv/',
+      'app/(en)/privacy/',
+      'app/(pt)/pt/',
+    ],
   },
   {
     name: 'design system',

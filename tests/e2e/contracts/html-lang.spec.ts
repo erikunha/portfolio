@@ -9,6 +9,7 @@ const ROUTES: ReadonlyArray<{ path: string; locale: SiteLocale; status: number }
   { path: '/', locale: SITE_LOCALE.en, status: 200 },
   { path: '/cv', locale: SITE_LOCALE.en, status: 200 },
   { path: '/summary', locale: SITE_LOCALE.en, status: 200 },
+  { path: '/privacy', locale: SITE_LOCALE.en, status: 200 },
   { path: '/design-system', locale: SITE_LOCALE.en, status: 200 },
   { path: '/design-system/primitives/button', locale: SITE_LOCALE.en, status: 200 },
   { path: '/links/en', locale: SITE_LOCALE.en, status: 200 },
@@ -16,6 +17,7 @@ const ROUTES: ReadonlyArray<{ path: string; locale: SiteLocale; status: number }
   { path: '/pt', locale: SITE_LOCALE.pt, status: 200 },
   { path: '/pt/cv', locale: SITE_LOCALE.pt, status: 200 },
   { path: '/pt/summary', locale: SITE_LOCALE.pt, status: 200 },
+  { path: '/pt/privacy', locale: SITE_LOCALE.pt, status: 200 },
   { path: '/links', locale: SITE_LOCALE.pt, status: 200 },
   { path: '/pt/pagina-que-nao-existe', locale: SITE_LOCALE.pt, status: NOT_FOUND_STATUS },
 ];

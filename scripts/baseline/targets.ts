@@ -5,6 +5,8 @@ export const HTML_ROUTES: readonly string[] = [
   '/pt/cv',
   '/summary',
   '/pt/summary',
+  '/privacy',
+  '/pt/privacy',
   '/links',
   '/links/en',
   '/design-system',

@@ -1,0 +1,115 @@
+import { describe, expect, it } from 'vitest';
+import sitemap from '@/app/sitemap';
+import { ASK_KV_TTL_S } from '@/features/ask/server/interaction-log';
+import { CONTACT_MESSAGE_TTL_SECONDS } from '@/features/contact/server/outbox';
+import { VITALS_TTL_S } from '@/features/measured/server/store';
+import { ERR_KV_TTL_S } from '@/lib/errors/error-report-retention';
+import { contactCopy } from './contact-copy';
+import { footerContent } from './footer';
+import { privacyContent } from './privacy';
+import { shellUi } from './shell-ui';
+import {
+  headerLanguageSwitchPaths,
+  SITE_LOCALE,
+  SITE_LOCALES,
+  type SiteLocale,
+} from './site-locale';
+import { social } from './social';
+
+const SECONDS_PER_DAY = 86_400;
+const DAY_WORD: Record<SiteLocale, string> = {
+  [SITE_LOCALE.en]: 'days',
+  [SITE_LOCALE.pt]: 'dias',
+};
+
+const days = (seconds: number) => seconds / SECONDS_PER_DAY;
+
+const periodsIn = (locale: SiteLocale, text: string) =>
+  [...text.matchAll(new RegExp(`(\\d+) ${DAY_WORD[locale]}`, 'g'))].map((match) =>
+    Number(match[1]),
+  );
+
+function pagePeriods(locale: SiteLocale): Record<string, number[]> {
+  const content = privacyContent[locale];
+  const blocks = [
+    { id: 'intro', text: content.intro },
+    ...content.sections.map((section) => ({
+      id: section.id,
+      text: section.body.map((part) => (typeof part === 'string' ? part : '')).join(''),
+    })),
+  ];
+  return Object.fromEntries(
+    blocks
+      .map(({ id, text }) => [id, periodsIn(locale, text)] as const)
+      .filter(([, periods]) => periods.length > 0),
+  );
+}
+
+describe.each(SITE_LOCALES)('retention periods stated to a visitor (%s)', (locale) => {
+  it('states on the page the periods the code applies, and no other period', () => {
+    expect(pagePeriods(locale)).toEqual({
+      contact: [days(CONTACT_MESSAGE_TTL_SECONDS)],
+      assistant: [days(ASK_KV_TTL_S)],
+      errors: [days(ERR_KV_TTL_S)],
+      speed: [days(VITALS_TTL_S)],
+    });
+  });
+
+  it('states in the contact notice the period of a stored message', () => {
+    expect(periodsIn(locale, contactCopy[locale].form.privacy)).toEqual([
+      days(CONTACT_MESSAGE_TTL_SECONDS),
+    ]);
+  });
+
+  it('states in the assistant notice the period of a stored question', () => {
+    expect(periodsIn(locale, shellUi[locale].privacy)).toEqual([days(ASK_KV_TTL_S)]);
+  });
+});
+
+describe('the approved short notices', () => {
+  it('words the contact notice as approved', () => {
+    expect(contactCopy[SITE_LOCALE.en].form.privacy).toBe(
+      'Your message is stored for 90 days (Upstash) and reaches my email through Resend, where it stays without a limit. Your IP becomes a code and is not saved with it. Details in Privacy.',
+    );
+    expect(contactCopy[SITE_LOCALE.pt].form.privacy).toBe(
+      'Sua mensagem fica salva por 90 dias (Upstash) e chega ao meu email pela Resend, onde fica sem prazo. Seu IP vira um código e não é salvo com ela. Detalhes em Privacidade.',
+    );
+  });
+
+  it('opens the assistant notice with the approved sentences', () => {
+    expect(shellUi[SITE_LOCALE.en].privacy).toMatch(
+      /^Question and answer are stored for 90 days\. The question goes to Anthropic's model\. /,
+    );
+    expect(shellUi[SITE_LOCALE.pt].privacy).toMatch(
+      /^Pergunta e resposta ficam 90 dias\. A pergunta vai para o modelo da Anthropic\. /,
+    );
+  });
+});
+
+describe('how a visitor reaches the privacy page', () => {
+  it.each([
+    [SITE_LOCALE.en, 'PRIVACY', '/privacy'],
+    [SITE_LOCALE.pt, 'PRIVACIDADE', '/pt/privacy'],
+  ] as const)('links it from the %s footer', (locale, label, href) => {
+    const links = footerContent[locale].groups.flatMap((group) => group.links);
+    expect(links).toContainEqual({ label, href });
+  });
+
+  it('lists both addresses in the sitemap as alternates of each other', () => {
+    const entries = sitemap();
+    const languages = {
+      'pt-BR': `${social.site}/pt/privacy`,
+      'en-US': `${social.site}/privacy`,
+      'x-default': `${social.site}/privacy`,
+    };
+    for (const url of [`${social.site}/privacy`, `${social.site}/pt/privacy`]) {
+      expect(entries.find((entry) => entry.url === url)?.alternates?.languages, url).toEqual(
+        languages,
+      );
+    }
+  });
+
+  it.each(['/privacy', '/pt/privacy'])('pairs the two languages in the header of %s', (path) => {
+    expect(headerLanguageSwitchPaths(path)).toEqual({ en: '/privacy', pt: '/pt/privacy' });
+  });
+});

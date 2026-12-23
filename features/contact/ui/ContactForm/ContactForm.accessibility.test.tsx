@@ -75,11 +75,11 @@ describe('ContactForm accessibility', () => {
     expect(container.querySelectorAll('[aria-live]')).toHaveLength(0);
   });
 
-  it('states how long a message is kept, where the email copy lives, and that the IP is hashed', async () => {
+  it('states how long a message is kept, where the email copy lives, and that the IP becomes a code', async () => {
     const container = await renderForm();
     const privacy = within(container).getByText(contactCopy[SITE_LOCALE.en].form.privacy);
     expect(privacy.textContent).toBe(
-      "Your message is stored 90 days so Erik can reply, then deleted. The copy emailed to him stays in his inbox and the email provider's logs, without that limit. Your IP is hashed before it becomes a rate-limit key, and the hash is not stored with your message. Not shared with anyone else.",
+      'Your message is stored for 90 days (Upstash) and reaches my email through Resend, where it stays without a limit. Your IP becomes a code and is not saved with it. Details in Privacy.',
     );
   });
 
