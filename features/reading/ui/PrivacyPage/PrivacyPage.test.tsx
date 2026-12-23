@@ -1,0 +1,155 @@
+import { within } from '@testing-library/react';
+import { renderToStaticMarkup } from 'react-dom/server';
+import { beforeAll, describe, expect, it } from 'vitest';
+import PrivacyRoute, { metadata } from '@/app/(en)/privacy/page';
+import PtPrivacyRoute, { metadata as ptMetadata } from '@/app/(pt)/pt/privacy/page';
+import { SITE_LOCALE } from '@/content/site-locale';
+import { social } from '@/content/social';
+
+const EMAIL = 'erikhenriquealvescunha@gmail.com';
+
+const APPROVED = [
+  {
+    locale: SITE_LOCALE.en,
+    Route: PrivacyRoute,
+    metadata,
+    path: '/privacy',
+    title: 'Erik Cunha · Privacy · Senior Software Engineer',
+    heading: 'Privacy',
+    intro:
+      'This site is mine, Erik Cunha. It has no accounts, no cookies and no ads. Here is what it keeps about you, and for how long.',
+    sections: [
+      [
+        'Contact form',
+        'Your name, email and message stay in the database (Upstash) for 90 days so I can reply. Resend delivers a copy to my email. That copy has no time limit: it stays in my inbox until I delete it.',
+      ],
+      [
+        'Questions to the assistant',
+        "Your question and the answer stay in the same database for 90 days. Before saving them, the site shortens long text and removes the emails, phone numbers and ID numbers it recognizes. To get an answer, your question goes as you wrote it, through the Vercel AI Gateway, to Anthropic's model. Please leave personal data out of it.",
+      ],
+      [
+        'Errors',
+        'When a page breaks, your browser sends the error, the page address, the screen width and the browser version. These stay for 7 days. A summary may reach my email.',
+      ],
+      [
+        'Speed measurements',
+        'The site keeps the load times of each visit for 21 days, with the page, the language, the measured element and whether it was a phone or a computer, and nothing that says who visited. Vercel, which hosts the site, also counts visits and measures speed.',
+      ],
+      [
+        'Your internet address (IP)',
+        'It becomes a code before it is used to limit abuse. The site does not store the address, and the code is not kept with your message or question.',
+      ],
+      [
+        'In your browser',
+        'It holds your motion choice, the open conversation with the assistant and whether you followed the channel link. Clearing the site data removes all of it.',
+      ],
+      [
+        'Who receives it',
+        "Vercel (hosting), Upstash (database), Resend (email) and Anthropic (the assistant's model). Each keeps its own logs for its own period. I do not sell your data or pass it to anyone else.",
+      ],
+      [
+        'How to delete it',
+        `In the terminal on the home page, privacy lists the questions of this session and privacy forget --all deletes them. To delete a contact message, or to ask anything, write to ${EMAIL}.`,
+      ],
+    ],
+  },
+  {
+    locale: SITE_LOCALE.pt,
+    Route: PtPrivacyRoute,
+    metadata: ptMetadata,
+    path: '/pt/privacy',
+    title: 'Erik Cunha · Privacidade · Engenheiro de Software Sênior',
+    heading: 'Privacidade',
+    intro:
+      'Este site é meu, Erik Cunha. Não há conta, cookie nem anúncio. Aqui está o que ele guarda sobre você e por quanto tempo.',
+    sections: [
+      [
+        'Formulário de contato',
+        'Seu nome, seu email e sua mensagem ficam 90 dias no banco de dados (Upstash), para eu poder responder. A Resend entrega uma cópia no meu email. Essa cópia não tem prazo: fica na minha caixa de entrada até eu apagar.',
+      ],
+      [
+        'Perguntas ao assistente',
+        'Sua pergunta e a resposta ficam 90 dias no mesmo banco. Antes de guardar, o site corta textos longos e tira emails, telefones e números de documento que reconhece. Para responder, a pergunta vai como você escreveu, pelo AI Gateway da Vercel, para o modelo da Anthropic. Não escreva dados pessoais ali.',
+      ],
+      [
+        'Erros',
+        'Se uma página quebra, o navegador envia o erro, o endereço da página, a largura da tela e a versão do navegador. Isso fica 7 dias. Um resumo pode chegar ao meu email.',
+      ],
+      [
+        'Medidas de velocidade',
+        'O site guarda por 21 dias o tempo de carregamento de cada visita, com a página, o idioma, o elemento medido e se era celular ou computador, sem dizer quem visitou. A Vercel, que hospeda o site, também conta visitas e mede velocidade.',
+      ],
+      [
+        'Seu endereço de internet (IP)',
+        'Vira um código antes de ser usado para limitar abuso. O site não guarda o endereço, e o código não fica junto da mensagem nem da pergunta.',
+      ],
+      [
+        'No seu navegador',
+        'Ficam a escolha de animação, a conversa aberta com o assistente e a marca de inscrição no canal. Você apaga tudo limpando os dados do site.',
+      ],
+      [
+        'Quem recebe',
+        'Vercel (hospedagem), Upstash (banco de dados), Resend (email) e Anthropic (modelo do assistente). Cada uma guarda os próprios registros pelo prazo dela. Não vendo nem passo seus dados a mais ninguém.',
+      ],
+      [
+        'Como apagar',
+        `No terminal da página inicial, privacy lista as perguntas da sessão e privacy forget --all apaga todas. Para apagar uma mensagem de contato ou perguntar qualquer coisa, escreva para ${EMAIL}.`,
+      ],
+    ],
+  },
+] as const;
+
+function hostOf(Route: () => React.ReactElement) {
+  const host = document.createElement('div');
+  host.innerHTML = renderToStaticMarkup(Route());
+  return host;
+}
+
+describe.each(APPROVED)('the privacy page ($locale)', (page) => {
+  const host = hostOf(page.Route);
+  const main = within(within(host).getByRole('main'));
+
+  beforeAll(() => {
+    document.body.replaceChildren(host);
+  });
+
+  it('has one h1 and the approved introduction under it', () => {
+    const headings = main.getAllByRole('heading', { level: 1 });
+    expect(headings.map((node) => node.textContent)).toEqual([page.heading]);
+    expect(headings[0]?.nextElementSibling?.textContent).toBe(page.intro);
+  });
+
+  it('shows every approved section, in order and word for word', () => {
+    const shown = main
+      .getAllByRole('heading', { level: 2 })
+      .map((node) => [node.textContent, node.nextElementSibling?.textContent]);
+    expect(shown).toEqual(page.sections);
+  });
+
+  it('labels each section with its own heading', () => {
+    for (const [heading, text] of page.sections) {
+      expect(main.getByRole('region', { name: heading }).textContent).toBe(`${heading}${text}`);
+    }
+  });
+
+  it('sets the terminal commands as code', () => {
+    expect(main.getAllByRole('code').map((node) => node.textContent)).toEqual([
+      'privacy',
+      'privacy forget --all',
+    ]);
+  });
+
+  it('links the email address', () => {
+    expect(main.getByRole('link', { name: EMAIL }).getAttribute('href')).toBe(`mailto:${EMAIL}`);
+  });
+
+  it('names its own canonical address and both languages', () => {
+    expect(page.metadata.alternates?.canonical).toBe(`${social.site}${page.path}`);
+    expect(page.metadata.alternates?.languages).toMatchObject({
+      'pt-BR': `${social.site}/pt/privacy`,
+      'en-US': `${social.site}/privacy`,
+    });
+    expect(page.metadata.title).toBe(page.title);
+    expect(page.metadata.description).toBe(page.intro);
+  });
+});

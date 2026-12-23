@@ -29,6 +29,7 @@ function renderShellLoading() {
 function renderContactLoading() {
   render(
     <ContactFormLazy
+      privacy={null}
       copy={contactContent[SITE_LOCALE.en]}
       chrome={contactChrome[SITE_LOCALE.en]}
       loadingLabel={contactContent[SITE_LOCALE.en].section.loadingLabel}

@@ -64,7 +64,7 @@ The Lighthouse thresholds and the axe scan are gates in the `performance-desktop
 │       ▼                                                     │
 │   Vercel Edge Network (global CDN)                          │
 │       ├── / and /pt (prerendered)                           │
-│       ├── /summary, /cv, /links, /design-system/* (static)  │
+│       ├── /summary, /cv, /privacy, /links, /design-system/*  │
 │       ├── /api/ask        (Fluid Compute, streaming)        │
 │       ├── /api/contact, /api/log, /api/log/forget,          │
 │       │   /api/vitals, /api/csp-report (Node POST sinks)    │
@@ -98,7 +98,7 @@ Section bodies are React Server Components, statically generated at build time. 
   `/` and `/pt` build as static pages, a view costs no Redis read, and a failure baked at build or revalidation is retried within minutes (`cacheLife('days')` after a good read, `cacheLife('minutes')` after a failed or missing one).
 - `ErrorBoundary` wraps each section and the footer independently.
 - No route reads the request to pick a variant. Components that differ by device (the DAW mixer) render both variants into the document and CSS shows one.
-- `/`, `/pt`, `/cv`, `/summary`, `/pt/cv`, `/pt/summary`, `/links`, `/links/en` and the `/design-system` layout export `ensureStatic = 'navigation'`, so the build fails if one reads `connection()`, `cookies()`, `headers()` or uncached data.
+- `/`, `/pt`, `/cv`, `/summary`, `/privacy`, `/pt/cv`, `/pt/summary`, `/pt/privacy`, `/links`, `/links/en` and the `/design-system` layout export `ensureStatic = 'navigation'`, so the build fails if one reads `connection()`, `cookies()`, `headers()` or uncached data.
   `__tests__/meta/ensure-static-routes.test.ts` lists the guarded files.
 - `ContactForm` and `InteractiveShell` adopt text typed before they hydrate. The shell form carries a React `action`, so an Enter pressed before hydration is replayed once after it.
 
@@ -132,7 +132,7 @@ Rules for islands:
 
 `SiteShell` is the one way to build `AppShell`.
 It takes the locale and derives the brand link, nav chrome and skip label.
-`app/_composition` composes it: `SiteHome`, the design-system layout, the `/links`, `/cv` and `/summary` routes, `SiteNotFound` and `RouteErrorPage` wrap their content in it, and the feature pages (`LinksPage`, `ReadingShell`, `NotFoundPage`) render content only. Every page carries the same topbar or status bar, dock, single site menu, position line and CRT overlay.
+`app/_composition` composes it: `SiteHome`, the design-system layout, the `/links`, `/cv`, `/summary` and `/privacy` routes, `SiteNotFound` and `RouteErrorPage` wrap their content in it, and the feature pages (`LinksPage`, `ReadingShell`, `NotFoundPage`) render content only. Every page carries the same topbar or status bar, dock, single site menu, position line and CRT overlay.
 
 - The section menu is a modal `<dialog>` opened with `showModal()`: the rest of the page is inert, Escape and a backdrop click close it, and closing returns focus to the opener (or the first rendered menu trigger).
 - The language switch shows on every page. Where a page has no twin (design system, 404) the other language links to its home.
@@ -201,6 +201,7 @@ app/_composition/ShellSection/       # shell section, composes the ask shell
 app/_composition/AiMetricsSection/   # measured ask tiles, reads the ask metrics
 app/(en)/summary/page.tsx            # one-screen reading view
 app/(en)/cv/page.tsx                 # full CV reading view and print control
+app/(en)/privacy/page.tsx            # what the site keeps about a visitor, and for how long
 features/reading/ui/                  # reading-view shell, sections, actions and page bodies
 app/(pt)/links/page.tsx              # pt-BR links page
 app/(en)/links/en/page.tsx           # English links page
@@ -270,7 +271,7 @@ app/css/base.css                      # base layer: resets, focus-visible, skip-
 app/css/print.css                     # print overrides
 app/globals.css                       # entry: layer order, then theme, base and component partials
 app/css/home.css                      # home-only entry imported by SiteHome
-app/css/reading.css                   # entry of the /cv and /summary pages, both locales
+app/css/reading.css                   # entry of the /cv, /summary and /privacy pages, both locales
 app/css/links.css                     # entry of the /links pages and the design-system layout
 app/css/design-system.css             # entry of the design-system layout
 
@@ -694,8 +695,8 @@ Hosting, provider plan limits and billing alerts are configured outside this rep
 | Route                                                                        | Implementation                                                                                                                 |
 | ---------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------ |
 | `/`                                                                          | `app/(en)/page.tsx` renders `app/_composition/SiteHome.tsx`, the terminal homepage                                                    |
-| `/summary`, `/cv`                                                            | RSC reading views, wrapped in `SiteShell` by the route; print hides the shell                                                                     |
-| `/pt`, `/pt/cv`, `/pt/summary`                                               | pt-BR twins of the home page and the reading views, in the `app/(pt)` root layout                                              |
+| `/summary`, `/cv`, `/privacy`                                                | RSC reading views, wrapped in `SiteShell` by the route; print hides the shell                                                                     |
+| `/pt`, `/pt/cv`, `/pt/summary`, `/pt/privacy`                                | pt-BR twins of the home page and the reading views, in the `app/(pt)` root layout                                              |
 | `/links`, `/links/en`                                                        | Localized link pages: `/links` in the `app/(pt)` root layout, `/links/en` in `app/(en)`                                        |
 | `/design-system/*`                                                           | MDX documentation: tokens, components, enforcement, changelog, foundations and primitives, all listed in `ds-nav.ts`            |
 | `/api/ask`                                                                   | Streaming POST handler                                                                                                         |
