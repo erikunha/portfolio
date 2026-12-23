@@ -76,26 +76,25 @@ describe('the About panel answers the recruiter screen in both languages', () =>
   const FIRST_DETAIL = 0;
 
   it.each(Object.values(SITE_LOCALE))(
-    'opens the %s intro with the years, the current scale and the earlier employers',
+    'opens the %s intro with the years, the storefront scale and the headline results',
     (locale) => {
       const { intro } = aboutContent[locale].whoami;
       for (const fact of [
         String(YEARS_OF_EXPERIENCE),
-        'Raylu',
-        'Betsson',
         'Centauro',
-        PROFILE_FACT.txPerYear,
         PROFILE_FACT.peakMau,
-        '500B+',
+        '95%',
+        '52%',
+        '10%',
       ]) {
         expect(intro, `the ${locale} About intro drops "${fact}"`).toContain(fact);
       }
     },
   );
 
-  it('writes the pt intro dollar amount as US$ and keeps it in Portuguese', () => {
+  it('keeps the pt intro in Portuguese', () => {
     const { intro } = aboutContent[PT].whoami;
-    expect(intro).toContain('US$ 500B+');
+    expect(intro).toContain('anos de software em produção');
     expect(intro).not.toBe(aboutContent[EN].whoami.intro);
   });
 

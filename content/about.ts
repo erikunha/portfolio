@@ -1,15 +1,7 @@
 import { companyLinkCopy } from './company-link';
 import { OPEN_ROLES_SENTENCE } from './open-roles';
 import { perfReceipts } from './perf-receipts';
-import {
-  ASSETS_UNDER_MANAGEMENT_BILLIONS,
-  FUNDS_PHRASE,
-  FUNDS_SERVED,
-  PROFILE_FACT,
-  profile,
-  profilePresentation,
-  YEARS_OF_EXPERIENCE,
-} from './profile';
+import { PROFILE_FACT, profile, profilePresentation, YEARS_OF_EXPERIENCE } from './profile';
 import { HEADLINE_TITLE, HEADLINE_TITLE_PT } from './profile-title';
 import { type AboutContent, AboutContentSchema } from './schemas';
 import { SITE_LOCALE, type SiteLocale } from './site-locale';
@@ -307,8 +299,8 @@ const aboutFor = (locale: SiteLocale): AboutContent => {
     whoami: {
       title: '# Whoami',
       intro: pt
-        ? `${HEADLINE_TITLE_PT} com mais de ${YEARS_OF_EXPERIENCE} anos de software em produção. Cortou em 95% o tempo de resposta de uma API de relatórios, em cerca de 52% o tempo até a interação de uma plataforma de manutenção de equipamentos e em cerca de 32% o carregamento de página na Nike Brasil e na Centauro (${PROFILE_FACT.peakMau} de usuários mensais), onde mais de 20 experimentos A/B aumentaram a conversão em cerca de 10%. Construiu a plataforma de cashier por onde passam ${PROFILE_FACT.txPerYear} transações por ano na Betsson e reconstruiu as quatro principais telas de listagem da Raylu, para mais de ${FUNDS_SERVED} fundos com US$ ${ASSETS_UNDER_MANAGEMENT_BILLIONS}B+ em ativos.`
-        : `${HEADLINE_TITLE} with ${YEARS_OF_EXPERIENCE}+ years of production software. Cut a reporting API's response time by 95%, an equipment maintenance platform's time to interactive by about 52%, and page load by about 32% at Nike Brazil and Centauro (${PROFILE_FACT.peakMau} monthly users), where 20+ A/B experiments lifted conversion about 10%. Built the cashier platform behind ${PROFILE_FACT.txPerYear} transactions a year at Betsson, and rebuilt the four main list screens at Raylu for ${FUNDS_PHRASE}.`,
+        ? `${HEADLINE_TITLE_PT} com mais de ${YEARS_OF_EXPERIENCE} anos de software em produção. Cortou em 95% o tempo de resposta de uma API de relatórios e em cerca de 32% o carregamento de página na Nike Brasil e na Centauro (${PROFILE_FACT.peakMau} de usuários mensais), onde mais de 20 experimentos A/B aumentaram a conversão em cerca de 10%. Em uma plataforma de manutenção de equipamentos, cortou em cerca de 52% o tempo até a interação, em cerca de 33% o bundle de JavaScript e reduziu as atualizações em produção de cerca de 5 minutos para cerca de 45 segundos.`
+        : `${HEADLINE_TITLE} with ${YEARS_OF_EXPERIENCE}+ years of production software. Cut a reporting API's response time by 95%, and page load by about 32% at Nike Brazil and Centauro (${PROFILE_FACT.peakMau} monthly users), where 20+ A/B experiments lifted conversion about 10%. On an equipment maintenance platform, cut time to interactive by about 52%, the JavaScript bundle by about 33%, and production updates from about 5 minutes to about 45 seconds.`,
       principlesTitle: pt ? '## Princípios de operação' : '## Operating Principles',
       principles: principlesFor(locale),
       statusTitle: pt ? '## Status atual' : '## Current Status',
