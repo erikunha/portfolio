@@ -29,7 +29,7 @@
         "http://localhost:3000/design-system/primitives/terminal-panel",
         "http://localhost:3000/design-system/primitives/window-chrome"
       ],
-      "numberOfRuns": 2,
+      "numberOfRuns": 3,
       "settings": {
         "emulatedFormFactor": "mobile",
         "throttlingMethod": "simulate",
@@ -45,6 +45,7 @@
     },
     "assert": {
       "preset": "lighthouse:no-pwa",
+      "aggregationMethod": "median",
       "assertions": {
         "categories:performance": ["error", { "minScore": 0.9 }],
         "categories:accessibility": ["error", { "minScore": 1.0 }],
