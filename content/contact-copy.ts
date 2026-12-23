@@ -258,8 +258,8 @@ const contactErrorsFor = (locale: SiteLocale): ContactContent['errors'] => {
       ? 'este formulário só funciona no próprio site'
       : 'this form only works on the site itself',
     rateLimited: pt
-      ? 'muitas requisições, tente novamente em 10 minutos'
-      : 'too many requests, try again in 10 minutes',
+      ? 'muitas requisições, tente novamente mais tarde'
+      : 'too many requests, try again later',
     requestFailed: pt ? 'não foi possível enviar agora' : 'could not send right now',
   };
 };
