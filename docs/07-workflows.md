@@ -401,9 +401,9 @@ Otherwise the owner creates it once with `gh label create high-risk --color B602
 ### Weekly rollback rehearsal
 
 `rollback-rehearsal.yml` runs Mondays 06:00 UTC and on manual dispatch.
-It checks that the slow rollback path (`git revert HEAD`) still produces a tree that installs, typechecks, passes its tests and builds.
+It checks that `git revert HEAD` still produces a tree that installs, typechecks, passes its tests and builds.
 It is read-only toward production: it never pushes, never calls Vercel and holds no Vercel token.
-The fast path (`vercel promote`) is a platform action and is not rehearsed.
+`vercel rollback` and `vercel promote` are platform actions and are not rehearsed.
 
 A revert conflict or any failed step fails the `rehearse` job.
 The `report` job then opens one issue titled "Rollback rehearsal failed", or comments on the open one, and only that job holds `issues: write`.
@@ -425,8 +425,8 @@ Large features use an **integration branch + sub-PRs** (`feat/<feature>` ← `fe
 - **Platform:** Vercel (Fluid Compute, Node runtime) end-to-end. Push to `main` (via PR) deploys.
 - **Cron:** schedules are in `vercel.json`.
 - **Post-deploy:** `smoke.yml` verifies the production deployment (healthz, deployed commit, status freshness, headers, liveness) and keeps one issue open while a check fails or finds degraded data; its `indexnow` job then tells IndexNow which sitemap URLs changed (never fails the run).
-- **Emergency rollback:** fast = `vercel promote <previous-url>` (30s, no code); slow = `git revert HEAD && git push --no-verify` (the `--no-verify` is the documented escape hatch for the main-push guard). Verify with `curl -sL https://www.erikunha.dev/api/healthz | jq .sha`.
-- **Rollback rehearsal:** `rollback-rehearsal.yml` proves the slow path still works. See "Weekly rollback rehearsal" under CI/CD.
+- **Emergency rollback:** `vercel rollback <previous-url>` restores the site, a revert pull request fixes `main`, and `vercel promote <new-url>` turns the automatic promotion back on. The steps are under "Rollback" in [`review-merge-release.md`](handbook/review-merge-release.md#rollback).
+- **Rollback rehearsal:** `rollback-rehearsal.yml` proves that the latest commit can be reverted. See "Weekly rollback rehearsal" under CI/CD.
 
 ## Dependency hygiene
 
