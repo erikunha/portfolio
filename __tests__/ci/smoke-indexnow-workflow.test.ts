@@ -26,7 +26,7 @@ const jobText = (): string => JSON.stringify(indexnow);
 
 describe('smoke.yml IndexNow job', () => {
   it('exists beside the smoke job and keeps the deployment_status trigger', () => {
-    expect(Object.keys(workflow.jobs)).toEqual(['smoke', 'indexnow']);
+    expect(Object.keys(workflow.jobs)).toEqual(['smoke', 'indexnow', 'report']);
     expect(workflow.on).toEqual({ deployment_status: null });
   });
 

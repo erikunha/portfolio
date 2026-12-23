@@ -200,25 +200,28 @@ Run `pnpm decisions:index` in the same commit.
 
 - **Trigger:** a squash-merge to `main` deploys through Vercel.
 - **Verification:** `smoke.yml` runs on `deployment_status == success && Production`.
-  It checks the canonical `/api/healthz`, `/api/status` freshness, the 7 security headers, the apex to www promotion followed to its final 200, and `/api/ask` and `/api/contact` liveness.
+  It checks the canonical `/api/healthz`, that the canonical host serves the deployed commit, `/api/status` freshness, the 7 security headers, the apex to www promotion followed to its final 200, and `/api/ask` and `/api/contact` liveness.
   It skips the artifact probe for a protected `*.vercel.app` deployment without its bypass secret.
-  A canonical healthz 503 attempts a Resend alert when `RESEND_API_KEY` and the `ALERT_EMAIL` repository secret are both set.
-  Delivery errors are warnings.
+  A failed check, a healthz 503 or stale data opens the issue "Production smoke test found a problem"; the next clean run closes it.
 - **Cron:** `vercel.json` runs `/api/psi-refresh` daily (`0 3 * * *`), `/api/contact-retry` twice a day (`0 4 * * *` and `0 16 * * *`) and `/api/error-digest` daily (`0 5 * * *`).
 
 ## Rollback
 
 ```mermaid
 flowchart LR
-    incident["bad deploy"] --> fast["FAST: vercel promote #lt;previous-url#gt;"]
-    incident --> slow["CODE REVERT: git revert HEAD && git push --no-verify"]
-    fast --> verify["curl -sL https://www.erikunha.dev/api/healthz | jq .sha"]
-    slow --> verify
+    incident["bad deploy"] --> back["1. vercel rollback #lt;previous-url#gt;"]
+    back --> revert["2. revert PR, CI, squash-merge"]
+    revert --> promote["3. vercel promote #lt;new-url#gt;"]
+    promote --> verify["healthz sha is the new commit"]
 ```
 
-Fast rollback is `vercel ls`, then `vercel promote <url>`, with no code change. Slow rollback is a revert. `--no-verify` is the documented escape hatch for the main-push guard. The revert goes through CI after it lands and has no PR.
+1. **Restore the site.** `vercel ls --prod`, then `vercel rollback <previous-url>`. It needs no code change. The Hobby plan reaches only the production deployment right before the current one.
+2. **Remove the bad commit from `main`.** Open a pull request with `git revert <sha>`, wait for CI and squash-merge it. A direct push does not work: the ruleset of `main` refuses it for everyone, administrators included, and `--no-verify` skips only the local hook.
+3. **Let new merges go live again.** A rollback turns off the automatic promotion, so the merged revert is built and not served. Run `vercel promote <url of that deployment>`. Until then the smoke run fails on "The canonical host serves the deployed commit" and keeps its issue open.
 
-`rollback-rehearsal.yml` rehearses the slow path every week: it reverts the latest commit on `main` in the runner only, then runs install, typecheck, tests and build on the reverted tree. It pushes nothing and never touches Vercel. A failure opens or updates the issue "Rollback rehearsal failed".
+After steps 1 and 3, check the commit with `curl -sL https://www.erikunha.dev/api/healthz | jq .sha`.
+
+`rollback-rehearsal.yml` rehearses step 2 every week: it reverts the latest commit on `main` in the runner only, then runs install, typecheck, tests and build on the reverted tree. It pushes nothing and never touches Vercel. A failure opens or updates the issue "Rollback rehearsal failed".
 
 ## Scheduled and auxiliary workflows
 
@@ -232,7 +235,7 @@ None of these gates a PR (`ci-gate` waits only on the jobs in `ci.yml`). Job-lev
 | `mutation.yml`                   | Sunday 04:00 UTC, the first of each month 04:00 UTC, manual, pull requests with changes outside Markdown and `docs/` | Pull requests run Stryker's initial test suite and score changed files against the PR base. A manual `changed` run scores against `origin/main`. Scheduled and manual `full` runs mutate in 16 shards and fail without a merged score or under `thresholds.break`. |
 | `tool-pins.yml`                  | Monday 05:00 UTC, manual                        | `pnpm check:tool-pins`: fails when the pinned gitleaks or Semgrep version is behind the latest     |
 | `lockfile-resolution-probe.yml`  | Monday 08:00 UTC, manual                        | Resolves every range without a lockfile and keeps one issue open while the release-age window blocks it |
-| `rollback-rehearsal.yml`         | Monday 06:00 UTC, manual                        | Rehearses the slow rollback described under Rollback                                                         |
+| `rollback-rehearsal.yml`         | Monday 06:00 UTC, manual                        | Rehearses the revert described under Rollback                                                                 |
 | `high-risk-label.yml`            | Pull request events                             | Adds or removes the `high-risk` label                                                               |
 | `smoke.yml`                      | Successful production deployment                | Post-deploy checks described under Release                                                          |
 

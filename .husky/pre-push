@@ -9,7 +9,7 @@ while IFS=' ' read -r local_ref local_sha remote_ref _remote_sha; do
     echo ""
     echo "BLOCKED: direct push to main (remote ref: $remote_ref)."
     echo "  All changes must go through a feature branch and PR."
-    echo "  Emergency code rollback only: git push --no-verify"
+    echo "  Production is broken? Follow Rollback in docs/handbook/review-merge-release.md."
     echo ""
     exit 1
   fi
@@ -26,7 +26,7 @@ if [ "$saw_refspec" = "0" ] && [ "$branch" = "main" ]; then
   echo ""
   echo "BLOCKED: pushing from local main with no refspec on stdin."
   echo "  All changes must go through a feature branch and PR."
-  echo "  Emergency code rollback only: git push --no-verify"
+  echo "  Production is broken? Follow Rollback in docs/handbook/review-merge-release.md."
   echo ""
   exit 1
 fi
