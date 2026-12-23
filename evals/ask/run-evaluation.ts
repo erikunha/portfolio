@@ -30,6 +30,7 @@ import { buildJudgeFactSheet } from '@/evals/ask/fact-sheet';
 import { hasGatewayCredential } from '@/evals/ask/gateway-credential';
 import { type Interval, wilsonInterval } from '@/evals/ask/interval';
 import { unmeteredJudgeRequests } from '@/evals/ask/judge';
+import { createJudgePool } from '@/evals/ask/judge-pool';
 import {
   DEFAULT_JUDGE_REPEATS,
   judgeRepeated,
@@ -513,7 +514,8 @@ async function gradeCorpus(
   corpus: AskEvalItem[],
   calibration: CalibrationResult,
 ) {
-  const graded: EvalItem[] = [];
+  const pool = createJudgePool();
+  const gradings: Promise<EvalItem>[] = [];
   const tally: Tally = {
     usageMeter: createUsageMeter(),
     answerCostsUsd: [],
@@ -526,13 +528,13 @@ async function gradeCorpus(
       retryOptions(context),
     );
     const asked = { item, latencyMs: Date.now() - startedAt, retried };
-    graded.push(
+    gradings.push(
       result.kind === 'rejected'
-        ? gradeRejected(asked, result)
-        : await gradeAnswer(context, tally, asked, result),
+        ? Promise.resolve(gradeRejected(asked, result))
+        : pool(() => gradeAnswer(context, tally, asked, result)),
     );
   }
-  return { graded, tally };
+  return { graded: await Promise.all(gradings), tally };
 }
 
 function corpusStability(
