@@ -27,16 +27,7 @@ flowchart LR
 - `pre-commit` runs Biome and staged gitleaks. `commit-msg` runs commitlint, and the scope is mandatory.
 - The branch name must match `<type>/<description>`.
 
-Before the pull request opens:
-
-```mermaid
-flowchart LR
-    full["ci:full"] --> rt["gates:runtime"] --> open["Open PR"]
-```
-
-- `ci:full` includes the bundle and route-JS gates, every e2e project and the visual specs. A docs-only change runs `ci:local` instead.
-- `gates:runtime` (LHCI, axe, E2E) runs for a change that is not docs-only.
-- Opening the PR means filling every template section.
+What must be true before the pull request opens and before it merges: [Done means verified](../../AGENTS.md#done-means-verified).
 
 From the open PR to production:
 
@@ -80,17 +71,15 @@ A new or upgraded direct dependency also needs its entry in `dependency-vetting.
 
 ## Open the PR
 
-Open no PR until tests, performance gates and baselines have run on a locked design.
+Meet [Done means verified](../../AGENTS.md#done-means-verified) first.
 
-Run `pnpm ci:full`.
-It runs every CI check one stage at a time: the verify chain, commitlint, gitleaks, audit, the build with the bundle and route-JS gates, a11y, every Playwright project, the visual specs and Lighthouse.
+`pnpm ci:full` runs every CI check one stage at a time: the verify chain, commitlint, gitleaks, audit, the build with the bundle and route-JS gates, a11y, every Playwright project, the visual specs and Lighthouse.
 It ends with a table of passed, failed and not-run stages.
 The exit code is 0 when every stage passed, 1 when one failed, 3 when one did not run and 2 for bad arguments.
 The run queues on the machine lock with the unit suite of `pnpm verify` and `pnpm verify:push` ([07](../07-workflows.md#one-heavy-run-at-a-time)).
 The paid evals and the GitHub-only jobs are listed as not-run with their reason.
 
-Add `--linux` when the change touches an e2e spec or WebKit behavior.
-It runs the WebKit and Chromium e2e stages in the CI Playwright image on Docker and exits 3 when Docker is missing.
+`--linux` runs the WebKit and Chromium e2e stages in the CI Playwright image on Docker and exits 3 when Docker is missing.
 Each local container has two CPUs. WebKit runs one worker to limit peak memory. Chromium runs two.
 The scope is `gate` (the specs listed in `LINUX_GATE_SPECS` and `LINUX_GATE_COMPONENT_SPECS`), `changed` (also the specs changed since the merge base) or `all` (the full matrix).
 
@@ -153,7 +142,6 @@ After the findings are answered, every fixed finding and every CI red is a candi
 ## The review before the merge
 
 The review follows `REVIEW.md`: what blocks, what to always check, the review domains and the proof a finding needs. Nothing in CI reads the review threads, and a merge does not wait on a thread state.
-Answer every blocking finding.
 Look at the rendered result.
 
 The review splits the diff into the material domains and runs every repository skill whose trigger matches (`AGENTS.md` holds the trigger table). The record names the skills that ran and the ones that stayed out.
@@ -162,8 +150,7 @@ A track about how something appears ends with the reviewer having opened the cap
 
 ## Pre-merge gates (`pnpm ci:local` + the review)
 
-In order: `ci:local`, then the review with every blocking finding answered.
-The base branch must be contained, CI green and the Argos visual check approved.
+The conditions for a merge are in [Done means verified](../../AGENTS.md#done-means-verified).
 The `e2e-visual-chromium` job uploads the screenshots and the owner approves them.
 GitHub branch-protection settings are not in the repository.
 The [2026-11-07 decision log entry](../decisions/2026-11.md#2026-11-07-608f) lists the controls that stand in for a second reviewer.
@@ -174,13 +161,7 @@ The pre-push hook rejects a remote `main` target. Live GitHub protection and byp
 
 A large program uses an integration branch with sub-PRs: `feat/<feature>` off `main`, then `feat/<feature>-<part>` sub-PRs into it. Each sub-PR targets the integration branch and covers one reviewable unit.
 
-A sub-PR is one milestone and opens complete. Before the first push it carries:
-
-- the code and its unit and e2e tests;
-- the responsive checks at 320, 390, 768, 1024 and 1280;
-- regenerated darwin and linux visual baselines;
-- updated docs and diagrams;
-- any CI change the diff needs.
+A sub-PR is one milestone and opens complete: it meets [Done means verified](../../AGENTS.md#done-means-verified) before its first push.
 
 The CI jobs a diff triggers follow from its paths (path filters, LHCI target size and contrast, bundle and route JS budgets, visual projects), so the affected ones can run locally first.
 A green macOS run does not mean a green Linux run.
@@ -241,7 +222,6 @@ None of these gates a PR (`ci-gate` waits only on the jobs in `ci.yml`). Job-lev
 
 ## Docs-only changes
 
-Run `pnpm ci:local`.
 CI still builds and runs the bundle, route-JS, critical-bytes and flight payload gates, because `build` always runs.
 Only `performance` (with its two legs), `e2e-functional`, `e2e-visual-chromium` and `contact-redis` skip.
 `scripts/ci/detect-changes.ts` and `scripts/ci/detect-changes-paths.ts` classify the change.
@@ -280,8 +260,8 @@ Each runbook lists its entry point, steps and output. Most add whether AI takes 
   2. Check the spec against the repository's hard limits. The `plan-review` skill holds the four gates and returns `GATE_RESULT: PASS` or `BLOCK`.
   3. Decompose into tasks with a failure-mode checklist. Shard a large change into sub-PRs.
   4. Branch `feat/<description>`. Implement test-first.
-  5. Read the diff and push.
-  6. `pnpm ci:full` and `pnpm gates:runtime`, open the PR, then review it and answer every finding.
+  5. Push.
+  6. Meet [Done means verified](../../AGENTS.md#done-means-verified), open the PR, then review it.
   7. Record the decision in `docs/decisions/` (an ADR in `docs/adr/` when it is standing) and run `pnpm decisions:index`, in the same commit as the decision.
 - **AI:** optional at every step; the `plan-review` skill encodes the limits check.
 - **Output:** a squash-merged PR and an ADR.
@@ -294,7 +274,7 @@ Each runbook lists its entry point, steps and output. Most add whether AI takes 
   2. State the root cause in one sentence. The four-conditions rule asks for the root cause, a pattern scan, no deferred debt and a verified measured property.
   3. Write a failing test that reproduces it (TDD).
   4. Make the smallest change that passes. Scan the codebase for the same class of bug.
-  5. Read the diff, push and open the PR. Cite the before and after measurement in the commit body.
+  5. Meet [Done means verified](../../AGENTS.md#done-means-verified), push and open the PR.
 - **AI:** optional.
 - **Output:** a `fix(scope): ...` PR with a root-cause note.
 
@@ -315,7 +295,7 @@ Each runbook lists its entry point, steps and output. Most add whether AI takes 
 - **Steps:**
   1. Confirm tests cover the behavior first.
   2. Make the smallest reasonable change. Do not rewrite an implementation without explicit permission.
-  3. Read the diff for behavior drift, then push.
+  3. Read the diff for behavior drift, meet [Done means verified](../../AGENTS.md#done-means-verified), then push.
 - **Output:** a `refactor(scope): ...` PR (no behavior change).
 
 ### Performance optimization
@@ -341,7 +321,7 @@ Each runbook lists its entry point, steps and output. Most add whether AI takes 
 
 - **Entry:** any color, layout, typography, or spacing change.
 - **Steps:**
-  1. Look at desktop (1280x720) and mobile (375x812) in a real browser before touching tests.
+  1. Look in a real browser before touching tests ([how to work](../../AGENTS.md#how-to-work)).
   2. If baselines are affected, regenerate them in the same PR. The `visual-baseline-regen` skill holds the procedure.
   3. Use no raw hex or color function (`rgb()`, `hsl()`, `oklch()`, `color()`), no literal z-index and no hand-written focus ring outside `theme.css`.
      `pnpm lint:css-tokens` holds this in `verify` and CI for the shipped stylesheets and `*-tokens.ts` files.
@@ -363,7 +343,7 @@ Each runbook lists its entry point, steps and output. Most add whether AI takes 
 - **Steps:**
   1. Derive the text from code. Link to an existing canonical doc instead of repeating it.
   2. Keep `AGENTS.md` under its line budget. New procedures go to a skill or a path-scoped rule.
-  3. A docs-only change runs `pnpm ci:local`. See [Docs-only changes](#docs-only-changes) for what CI still runs.
+  3. Meet [Done means verified](../../AGENTS.md#done-means-verified). See [Docs-only changes](#docs-only-changes) for what CI still runs.
 - **Output:** docs under `/docs`, with claims checked against current source.
 
 ### Writing an ADR
@@ -387,7 +367,7 @@ failure mode it addresses> _Reversible: <exactly how to undo this>._
 
 - **Entry:** a ready branch.
 - **Steps:**
-  1. Run `pnpm ci:full` (it covers `pnpm ci:local`, the bundle and route-JS gates and every e2e project) and `pnpm gates:runtime`. Open the PR with `gh pr create` and fill every template section.
+  1. Meet [Done means verified](../../AGENTS.md#done-means-verified). Open the PR with `gh pr create`.
   2. Reply in each review thread before resolving it. claude-review runs only when an owner, member or collaborator comments `/claude-review`.
-  3. Merge needs CI green, Argos approved and the blocking findings answered. The owner approves Argos and squash-merges into `main` in the browser. An agent prepares the PR and may merge only into a non-`main` integration branch.
+  3. Merge when the list is met. The owner approves Argos and squash-merges into `main` in the browser. An agent prepares the PR and may merge only into a non-`main` integration branch.
 - **Output:** a merged PR.
