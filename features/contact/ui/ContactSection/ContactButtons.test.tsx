@@ -3,6 +3,7 @@ import type { AtRule, Container, Document, Root, Rule } from 'postcss';
 import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
+import { contactFormProps } from '@/__tests__/helpers/contact-form';
 import {
   compiledSiteStylesheet,
   declValue,
@@ -11,7 +12,6 @@ import {
 import { mountClient } from '@/__tests__/helpers/render';
 import { contactCopy } from '@/content/contact-copy';
 import { SITE_LOCALE } from '@/content/site-locale';
-import { contactChrome } from '@/content/terminal-chrome';
 import { ContactForm } from '@/features/contact/ui/ContactForm/ContactForm.client';
 import { ProposeSlot } from '@/features/contact/ui/ContactTimezone/ProposeSlot.client';
 import { ContactSection } from './ContactSection';
@@ -74,9 +74,7 @@ describe('contact buttons markup', () => {
   });
 
   it('renders the send control as a primary .btn', async () => {
-    const mounted = await mountClient(
-      createElement(ContactForm, { copy, chrome: contactChrome[SITE_LOCALE.en] }),
-    );
+    const mounted = await mountClient(createElement(ContactForm, contactFormProps(SITE_LOCALE.en)));
     const send = within(mounted.container).getByRole('button', { name: copy.form.submit });
     expect(send?.classList.contains('btn')).toBe(true);
     expect(send?.getAttribute('data-variant')).toBe('primary');

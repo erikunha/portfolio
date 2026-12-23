@@ -19,7 +19,7 @@ describe('toVitalRecords', () => {
     const { toVitalRecords } = await records();
     const routeOf = (path: string) => toVitalRecords(payload({ path }))[0]?.route;
 
-    for (const route of ['summary', 'cv', 'links', 'design-system']) {
+    for (const route of ['summary', 'cv', 'links', 'design-system', 'privacy']) {
       expect([routeOf(`/${route}`), routeOf(`/pt/${route}`)]).toEqual([route, route]);
     }
     expect([routeOf('/'), routeOf('/pt'), routeOf('/pt/')]).toEqual(['home', 'home', 'home']);

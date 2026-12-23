@@ -27,6 +27,8 @@ function routeModules(): Array<[string, () => Promise<{ default: () => ReactElem
     ['app/(en)/summary/page', () => import('@/app/(en)/summary/page')],
     ['app/(pt)/pt/cv/page', () => import('@/app/(pt)/pt/cv/page')],
     ['app/(pt)/pt/summary/page', () => import('@/app/(pt)/pt/summary/page')],
+    ['app/(en)/privacy/page', () => import('@/app/(en)/privacy/page')],
+    ['app/(pt)/pt/privacy/page', () => import('@/app/(pt)/pt/privacy/page')],
   ];
 }
 
@@ -121,6 +123,8 @@ describe('every static page hands its own route to the shell', {
       ['pt cv', () => import('@/app/(pt)/pt/cv/page'), readingViews[pt].cv.path],
       ['en summary', () => import('@/app/(en)/summary/page'), readingViews[en].summary.path],
       ['pt summary', () => import('@/app/(pt)/pt/summary/page'), readingViews[pt].summary.path],
+      ['en privacy', () => import('@/app/(en)/privacy/page'), '/privacy'],
+      ['pt privacy', () => import('@/app/(pt)/pt/privacy/page'), '/pt/privacy'],
     ];
     for (const [name, load, route] of cases) {
       const { default: Route } = await load();

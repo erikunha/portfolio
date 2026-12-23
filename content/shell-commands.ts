@@ -31,7 +31,6 @@ const SHELL_RESPONSES: ShellResponse[] = [
       'mcp servers: get_profile and ask_erik',
       'guardrails: injection gate, streaming leak detector, redis spend budget that fails closed, kill switch',
       'rag: faiss policy search with query rewriting (ledgerlens, personal project, not production)',
-      'tracing: langfuse over opentelemetry, behind an env flag',
       'backend: node.js, python, fastify, express, typeorm, postgresql, mongodb: hand-written migration, filter fix 14 → 74 matches (raylu); express api 40s → <2s (venturus)',
       'apis: rest, json:api, bff gateway (sbf), websocket stomp/sockjs notifications (confidential), webhooks, firebase cloud messaging, sequelize (mb labs), jwt, pug (venturus), nextauth (sbf)',
       'frontend: react, next.js, typescript, javascript: table engine at 94.7% line coverage (raylu); angular, rxjs, ngrx, stencil: cashier at 40M+ tx/yr (betsson)',

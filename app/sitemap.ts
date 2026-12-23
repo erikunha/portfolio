@@ -5,12 +5,26 @@ import { lastModifiedOf } from '@/app/_lib/route-last-modified';
 import { DS_ROUTES } from '@/app/(en)/design-system/_components/ds-nav';
 import { social } from '@/content/social';
 
+const PRIVACY_ROUTES = ['/privacy', '/pt/privacy'];
+const PRIVACY_PRIORITY = 0.3;
+
 function sitemapUrl(path: string): string {
   return path === '/' ? social.site : absoluteUrl(path);
 }
 
 function languageLinks(input: HreflangInput): Record<string, string> {
   return absoluteLanguages(input, sitemapUrl);
+}
+
+function privacyEntries(): MetadataRoute.Sitemap {
+  const alternates = { languages: languageLinks({ path: '/privacy' }) };
+  return PRIVACY_ROUTES.map((route) => ({
+    url: sitemapUrl(route),
+    lastModified: lastModifiedOf(route),
+    changeFrequency: 'yearly',
+    priority: PRIVACY_PRIORITY,
+    alternates,
+  }));
 }
 
 export default function sitemap(): MetadataRoute.Sitemap {
@@ -59,6 +73,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
       priority: 0.8,
       alternates: { languages: languageLinks({ path: '/summary' }) },
     },
+    ...privacyEntries(),
     {
       url: `${base}/links`,
       lastModified: lastModifiedOf('/links'),

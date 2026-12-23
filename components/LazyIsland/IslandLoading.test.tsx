@@ -2,11 +2,12 @@ import { render, screen } from '@testing-library/react';
 import { parse } from 'postcss';
 import { describe, expect, it, vi } from 'vitest';
 import { readComponentsCss } from '@/__tests__/helpers/components-css';
+import { contactFormProps } from '@/__tests__/helpers/contact-form';
 import { declValue, rulesInMedia, rulesWithSelector } from '@/__tests__/helpers/css-rules';
 import { contactContent } from '@/content/contact';
 import { shellLoadingLabel, shellUi } from '@/content/shell-ui';
 import { SITE_LOCALE } from '@/content/site-locale';
-import { contactChrome, shellChrome } from '@/content/terminal-chrome';
+import { shellChrome } from '@/content/terminal-chrome';
 import { InteractiveShellLazy } from '@/features/ask/ui/InteractiveShell/InteractiveShellLazy.client';
 import { ContactFormLazy } from '@/features/contact/ui/ContactForm/ContactFormLazy.client';
 
@@ -29,8 +30,7 @@ function renderShellLoading() {
 function renderContactLoading() {
   render(
     <ContactFormLazy
-      copy={contactContent[SITE_LOCALE.en]}
-      chrome={contactChrome[SITE_LOCALE.en]}
+      {...contactFormProps(SITE_LOCALE.en)}
       loadingLabel={contactContent[SITE_LOCALE.en].section.loadingLabel}
     />,
   );

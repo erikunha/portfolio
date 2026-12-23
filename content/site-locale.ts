@@ -55,16 +55,13 @@ export function localeAlternates(
   };
 }
 
-const LANGUAGE_PAIRS: Record<string, Record<SiteLocale, string>> = {
-  '/': { [SITE_LOCALE.en]: '/', [SITE_LOCALE.pt]: '/pt' },
-  '/cv': { [SITE_LOCALE.en]: '/cv', [SITE_LOCALE.pt]: '/pt/cv' },
-  '/summary': { [SITE_LOCALE.en]: '/summary', [SITE_LOCALE.pt]: '/pt/summary' },
-  '/pt': { [SITE_LOCALE.en]: '/', [SITE_LOCALE.pt]: '/pt' },
-  '/pt/cv': { [SITE_LOCALE.en]: '/cv', [SITE_LOCALE.pt]: '/pt/cv' },
-  '/pt/summary': { [SITE_LOCALE.en]: '/summary', [SITE_LOCALE.pt]: '/pt/summary' },
-  '/links': { [SITE_LOCALE.en]: '/links/en', [SITE_LOCALE.pt]: '/links' },
-  '/links/en': { [SITE_LOCALE.en]: '/links/en', [SITE_LOCALE.pt]: '/links' },
-};
+const LANGUAGE_PAIRS: readonly Record<SiteLocale, string>[] = [
+  { [SITE_LOCALE.en]: '/', [SITE_LOCALE.pt]: '/pt' },
+  { [SITE_LOCALE.en]: '/cv', [SITE_LOCALE.pt]: '/pt/cv' },
+  { [SITE_LOCALE.en]: '/summary', [SITE_LOCALE.pt]: '/pt/summary' },
+  { [SITE_LOCALE.en]: '/privacy', [SITE_LOCALE.pt]: '/pt/privacy' },
+  { [SITE_LOCALE.en]: '/links/en', [SITE_LOCALE.pt]: '/links' },
+];
 
 export const LANGUAGE_SWITCH_NAME: Record<SiteLocale, string> = {
   [SITE_LOCALE.en]: 'English',
@@ -97,5 +94,9 @@ export function withSectionHash(
 }
 
 export function languageSwitchPaths(pathname: string): Record<SiteLocale, string> | null {
-  return LANGUAGE_PAIRS[pathname] ?? null;
+  return (
+    LANGUAGE_PAIRS.find(
+      (pair) => pair[SITE_LOCALE.en] === pathname || pair[SITE_LOCALE.pt] === pathname,
+    ) ?? null
+  );
 }

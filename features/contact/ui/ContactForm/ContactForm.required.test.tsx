@@ -1,10 +1,10 @@
 import { within } from '@testing-library/react';
 import { createElement } from 'react';
 import { afterEach, describe, expect, it } from 'vitest';
+import { contactFormProps } from '@/__tests__/helpers/contact-form';
 import { type MountedClient, mountClient } from '@/__tests__/helpers/render';
 import { contactCopy } from '@/content/contact-copy';
 import { SITE_LOCALE } from '@/content/site-locale';
-import { contactChrome } from '@/content/terminal-chrome';
 import { ContactForm } from './ContactForm.client';
 
 let mounted: MountedClient | undefined;
@@ -19,9 +19,7 @@ describe.each(Object.values(SITE_LOCALE))(
   (locale) => {
     it('tells the visitor, before the first field, that every field is required (WCAG 3.3.2)', async () => {
       const copy = contactCopy[locale];
-      mounted = await mountClient(
-        createElement(ContactForm, { copy, chrome: contactChrome[locale] }),
-      );
+      mounted = await mountClient(createElement(ContactForm, contactFormProps(locale)));
       const form = within(mounted.container);
       const note = form.getByText(copy.form.requiredNote);
       const fields = form.getAllByRole('textbox');

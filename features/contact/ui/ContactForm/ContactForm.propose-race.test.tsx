@@ -1,8 +1,8 @@
 import { act, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { contactFormProps } from '@/__tests__/helpers/contact-form';
 import { contactCopy } from '@/content/contact-copy';
 import { SITE_LOCALE } from '@/content/site-locale';
-import { contactChrome } from '@/content/terminal-chrome';
 import { setupUser } from '@/tests/support/user';
 import { ContactIslandProvider } from '../ContactIsland/ContactIslandProvider.client';
 import { ProposeSlot } from '../ContactTimezone/ProposeSlot.client';
@@ -46,7 +46,7 @@ function mountPair() {
   return render(
     <ContactIslandProvider>
       <ProposeSlot copy={copy.timezone} slot={SLOT} slotLine={LINE} />
-      <ContactForm copy={copy} chrome={contactChrome[SITE_LOCALE.en]} />
+      <ContactForm {...contactFormProps(SITE_LOCALE.en)} />
     </ContactIslandProvider>,
   );
 }
@@ -171,7 +171,7 @@ describe('the send lock when the form goes away mid-send', () => {
   it('is released when the form unmounts before the request settles', async () => {
     const user = setupUser();
     const wire = barrier();
-    const { unmount } = render(<ContactForm copy={copy} chrome={contactChrome[SITE_LOCALE.en]} />);
+    const { unmount } = render(<ContactForm {...contactFormProps(SITE_LOCALE.en)} />);
     await fillAndSend(user);
     await waitFor(() => expect(wire.calls()).toBe(1));
     expect(messageStore.isSending()).toBe(true);

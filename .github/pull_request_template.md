@@ -17,9 +17,10 @@
 
 ## Test plan
 
-<!-- Paste the command output, link the CI run or Vercel preview, attach screenshots. -->
+<!-- What must be true: "Done means verified" in AGENTS.md. -->
 
-- [ ] `pnpm ci:local` passes
+- [ ] `pnpm typecheck && pnpm test --run && pnpm build` pass
+- [ ] `pnpm ci:full` passes (docs-only: `pnpm ci:local`)
 - [ ] `pnpm bundle-check`, `pnpm route-js-check` and `pnpm gates:runtime` pass (skip for docs-only changes)
 - [ ] New behaviour covered by tests
 - [ ] Evidence attached where it applies (output / screenshots / before and after / benchmark)
@@ -29,7 +30,7 @@
 <!-- Delete if no UI changes. Attach BEFORE / AFTER screenshots or a short recording. -->
 
 - [ ] Before / after screenshots (or recording) attached
-- [ ] Desktop (1280×720) + Mobile (375×812) checked in a browser
+- [ ] Checked in a browser at 320, 375, 390, 412, 768, 1024 and 1280 wide
 - [ ] Visual-regression baselines regenerated (if a section captured by `tests/visual/visual.spec.ts` or `tests/e2e/layout/design-system-components.spec.ts` changed)
 - [ ] No visual regressions introduced
 

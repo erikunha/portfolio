@@ -10,7 +10,7 @@ Instructions for any coding agent working in this repository. Read it first and 
 
 ## Project
 
-**erikunha.dev**: personal portfolio with a Matrix/brutalist terminal aesthetic. The homepage composes terminal-module sections plus a footer. `/summary`, `/cv`, `/links`, `/links/en`, the `/pt` twins and `/design-system/*` are separate routes.
+**erikunha.dev**: personal portfolio with a Matrix/brutalist terminal aesthetic. The homepage composes terminal-module sections plus a footer. `/summary`, `/cv`, `/privacy`, `/links`, `/links/en`, the `/pt` twins and `/design-system/*` are separate routes.
 
 Performance, WCAG 2.2 AA and security apply to every change, not as later phases.
 Cross-cutting concerns beat local optimization, and "it is only one consumer" is not a YAGNI argument here.
@@ -35,14 +35,39 @@ Every other command and flag: `docs/07-workflows.md`.
 
 ## Done means verified
 
-- Before claiming done, fixed or passing, run `pnpm typecheck && pnpm test --run && pnpm build`, read the output and cite it. "Should pass" is not evidence.
-- Before opening a PR run `pnpm ci:full`, never its stages in parallel. A docs-only change needs only `pnpm ci:local`. A change to an e2e spec or to what a WebKit spec exercises (layout, focus, motion, a drawer or dialog) also needs `pnpm ci:full --linux`, because macOS WebKit passes specs that Linux WebKit fails. CI stays the authoritative gate.
+This is the one list of what must be true before a change is called finished. Other files point here.
+
+Before claiming done, fixed or passing:
+
+- Run `pnpm typecheck && pnpm test --run && pnpm build`, read the output and cite it. "Should pass" is not evidence.
+- New behavior is covered by unit tests, and by e2e tests for what a visitor can see or do.
 - After fixing a finding, re-run the checks that cover the affected files.
+- Docs, diagrams and screenshots that describe the change are updated, and a search for each renamed or removed symbol, path and literal finds no stale hit.
+- A decision the change makes is recorded in `docs/decisions/` (a standing or architecture one in `docs/adr/`) with how to undo it, and `pnpm decisions:index` has run, in the same commit.
+
+Before opening a PR, or pushing a sub-PR for the first time, also:
+
+- Run `pnpm ci:full`, never its stages in parallel. A docs-only change needs only `pnpm ci:local`. A change to an e2e spec or to what a WebKit spec exercises (layout, focus, motion, a drawer or dialog) also needs `pnpm ci:full --linux`, because macOS WebKit passes specs that Linux WebKit fails. CI stays the authoritative gate.
+- Run `pnpm gates:runtime`, unless the change is docs-only.
+- A UI change is read in a real browser at 320, 375, 390, 412, 768, 1024 and 1280 wide ([method](docs/handbook/review-merge-release.md#the-responsive-critique-pass)).
+- A visual change has regenerated baselines: darwin locally, linux from the CI dispatch.
+- The design is locked, and any CI change the diff needs is in it.
+- Read the whole diff against `origin/main` and fix what you find.
+- Fill every section of the PR template, every statement true about the diff, with evidence for each claim: command output, the CI run or preview link, before and after captures for UI, bundle-size and Core Web Vitals deltas for performance.
+
+Before merging, also:
+
+- The base branch is contained, CI is green and the Argos visual check is approved.
+- A review following `REVIEW.md` has run on the PR, and every finding is answered in its thread.
+- A fixed finding or CI red that can repeat has a new rule in `docs/handbook/lessons.md`, in the same PR.
+
+## How to work
+
 - A gate measures a real property. Fix the property, never the gate: no audit set to `"off"`, lowered threshold, ignore-list entry, disabled gate, or code wrapped to hide it from the checker. The one acceptable gate edit corrects an assertion that fires on the ideal state. Escalate a gate you cannot fix in scope with root cause, options and the minimum change. Never merge it suppressed.
 - A fix needs: the root cause in one sentence before code; the same pattern searched across the codebase; no deferred debt (inherent limits go in the decision log); the measured property re-checked, with before and after in the commit body.
-- Tests come first for new files, functions and scripts: write the failing test, watch it fail, make it pass. More testing rules: `STANDARDS.md` chapter 4.
+- Test first for behavior: for a new function, script or behavior, write the failing test, watch it fail, make it pass. More testing rules: `STANDARDS.md` chapter 4.
+- Look first for appearance: for the layout and look of a section or component, implement it, look at `pnpm dev` at 1280x720 and 375x812 in a real browser, fix what looks wrong, then write or change the tests and baselines that pin the look.
 - While fixing a defect, never edit an existing test to make it pass: add a new test file for the regression and change the source. If an existing test is wrong, say why in the change that edits it.
-- After implementing a section or component, look at `pnpm dev` at 1280x720 and 375x812 in a real browser before writing or changing tests. Fix what looks wrong first.
 
 ## Stack (locked)
 
@@ -51,10 +76,11 @@ Every other command and flag: `docs/07-workflows.md`.
 - Vercel (Fluid Compute, Node runtime), Upstash Redis (rate limit, KV log), Resend (contact mail).
 - `/api/ask`: AI SDK v7 (`streamText`) through the Vercel AI Gateway, model `anthropic/claude-haiku-5.5` from `features/ask/server/model.ts`, thinking disabled, no sampling parameters, ephemeral prompt cache via `providerOptions.anthropic.cacheControl` on the system `instructions`. Needs `AI_GATEWAY_API_KEY` (OIDC on Vercel).
 - Tests: Vitest, Playwright, axe-core, Lighthouse CI, Stryker (weekly, and changed files in a pull request).
-- pnpm only, never npm or yarn. CI installs with `--frozen-lockfile`. Bump with `pnpm up --latest`, except `zod` (`~`-pinned) and `typescript` (6.x), and check that `--latest` did not rewrite either.
+- pnpm only, never npm or yarn. CI installs with `--frozen-lockfile`. Dependencies take `^` ranges, the packages in `TILDE_REQUIRED` (`scripts/gates/check-dep-pinning.ts`) take `~`, and only a prerelease build takes an exact version. Bump with `pnpm up --latest`, except `zod` and `typescript` (6.x), and check that `--latest` did not turn a `~` into a `^`.
 
 ## Rules by topic
 
+- Path rules: `.claude/rules/*.md`. The `paths:` list at the top of each file says what it covers. Whatever agent you are, read every matching one before editing.
 - Budgets: `ARCHITECTURE.md` section 3 (JS numbers, framework floor) and `docs/08-performance-and-accessibility.md` (Lighthouse, lab INP). Never disable a gate to merge.
 - Rendering: React Server Components with static generation, client islands by exception (`STANDARDS.md` chapter 1, `docs/adr/0013-rendering-model.md`).
 - Look and motion: `STANDARDS.md` chapter 7, `docs/adr/0019-look-motion-and-content.md`. Do not remove existing motion.
@@ -86,10 +112,11 @@ A review of a diff follows `REVIEW.md` and runs every matching repository skill.
 - Commits are `type(scope): subject` with a feature-area scope. One logical unit per commit. No `Co-Authored-By` or attribution lines.
 - Stage with `git add <file>` or `git add -u`, never `git add .`, `-A` or `--all`.
 - Never commit secrets or credential files. `.env.example` is the only environment file the repository tracks.
+- Never read `.env`, `.env.local` or `.env.*.local`. `.env.example` lists the variables.
 - Never push to `main` directly; land through a PR, a revert included. The ruleset refuses a direct push.
 - `refactor/whole-codebase-final` follows [ADR 0024](docs/adr/0024-refactor-delivery.md). Report checkpoints as partial until M17.
 - Any other feature too big for one PR gets an integration branch `feat/<feature>` with sub-PRs from `feat/<feature>-<part>`. The final PR to `main` notes it was reviewed incrementally.
-- A pull request into `main` is reviewed, its Argos visual check approved and squash-merged by a human (the owner) in the browser. An agent prepares it (CI green, up to date with `main`) and never merges it. An agent may merge into a non-`main` integration branch once CI is green, Argos is approved, the base is contained and every blocking review finding is answered.
+- A pull request into `main` is reviewed, its Argos visual check approved and squash-merged by a human (the owner) in the browser. An agent prepares it (CI green, up to date with `main`) and never merges it. An agent may merge into a non-`main` integration branch once CI is green, Argos is approved, the base is contained and every review finding is answered.
 - Opening, reviewing, releasing and rolling back: `CONTRIBUTING.md` and `docs/handbook/review-merge-release.md`.
 
 <!-- BEGIN:nextjs-agent-rules -->

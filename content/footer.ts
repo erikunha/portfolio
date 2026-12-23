@@ -93,6 +93,7 @@ const siteMapGroupsFor = (locale: SiteLocale) => {
         { label: 'DESIGN_SYSTEM', href: '/design-system' },
         { label: 'LINK_IN_BIO', href: LINKS_PATH[locale] },
         { label: pt ? 'VER_CV' : 'VIEW_CV', href: localizedPath(locale, '/cv') },
+        { label: pt ? 'PRIVACIDADE' : 'PRIVACY', href: localizedPath(locale, '/privacy') },
       ],
     },
   ];

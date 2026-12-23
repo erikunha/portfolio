@@ -8,6 +8,8 @@ const GUARDED_ROUTE_FILES = [
   'app/(pt)/pt/cv/page.tsx',
   'app/(en)/summary/page.tsx',
   'app/(pt)/pt/summary/page.tsx',
+  'app/(en)/privacy/page.tsx',
+  'app/(pt)/pt/privacy/page.tsx',
   'app/(pt)/links/page.tsx',
   'app/(en)/links/en/page.tsx',
   'app/(en)/design-system/layout.tsx',

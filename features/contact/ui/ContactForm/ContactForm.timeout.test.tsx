@@ -1,8 +1,8 @@
 import { cleanup, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { contactFormProps } from '@/__tests__/helpers/contact-form';
 import { contactCopy } from '@/content/contact-copy';
 import { SITE_LOCALE } from '@/content/site-locale';
-import { contactChrome } from '@/content/terminal-chrome';
 import { setupUser } from '@/tests/support/user';
 import { ContactForm } from './ContactForm.client';
 import { messageStore } from './messageStore';
@@ -39,7 +39,7 @@ describe('contact requests give up on a stalled connection', () => {
     );
     const user = setupUser();
     const copy = contactCopy[LOCALE];
-    render(<ContactForm copy={copy} chrome={contactChrome[LOCALE]} />);
+    render(<ContactForm {...contactFormProps(LOCALE)} />);
     const name = screen.getByRole('textbox', { name: copy.form.nameLabel });
     await user.type(name, 'Ada');
     await user.type(screen.getByRole('textbox', { name: copy.form.emailLabel }), 'ada@example.com');

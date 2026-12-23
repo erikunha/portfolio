@@ -53,6 +53,7 @@ describe('Footer server output', () => {
       { label: 'DESIGN_SYSTEM', href: '/design-system' },
       { label: 'LINK_IN_BIO', href: '/links/en' },
       { label: 'VIEW_CV', href: '/cv' },
+      { label: 'PRIVACY', href: '/privacy' },
       { label: 'github.com/erikunha', href: 'https://github.com/erikunha' },
       { label: 'linkedin.com/in/erikunha', href: 'https://www.linkedin.com/in/erikunha/' },
       { label: 'erikunha.dev', href: 'https://www.erikunha.dev' },
@@ -145,7 +146,7 @@ describe('Footer server output', () => {
       './measured/2 files',
       './off_hours/2 files',
       './contact/1 file',
-      './pages/4 files',
+      './pages/5 files',
     ]);
     const columnLinks = [...host.querySelectorAll('.sm-groups a')].map((a) =>
       a.getAttribute('href'),
@@ -154,7 +155,7 @@ describe('Footer server output', () => {
     expect(foldLinks).toEqual(columnLinks);
   });
 
-  it('lists the four page destinations under ./pages/', () => {
+  it('lists the five page destinations under ./pages/', () => {
     const host = serverFooter();
     const pages = [...host.querySelectorAll('.sm-groups > li')].find(
       (group) => group.querySelector('.sm-dir')?.textContent === './pages/',
@@ -168,6 +169,7 @@ describe('Footer server output', () => {
       ['DESIGN_SYSTEM', '/design-system'],
       ['LINK_IN_BIO', '/links/en'],
       ['VIEW_CV', '/cv'],
+      ['PRIVACY', '/privacy'],
     ]);
   });
 

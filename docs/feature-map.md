@@ -52,13 +52,14 @@ The links pages in English and Portuguese.
 
 ## reading
 
-The summary and CV pages and their shared reading components.
+The summary, CV and privacy pages and their shared reading components.
 
 | Path prefix |
 | --- |
 | `features/reading/` |
 | `app/(en)/summary/` |
 | `app/(en)/cv/` |
+| `app/(en)/privacy/` |
 | `app/(pt)/pt/` |
 
 ## design system

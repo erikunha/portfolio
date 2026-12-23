@@ -95,11 +95,19 @@
     "documentRounds": 1,
     "cssRounds": 0
   },
+  "/privacy": {
+    "documentRounds": 1,
+    "cssRounds": 0
+  },
   "/pt": {
     "documentRounds": 2,
     "cssRounds": 0
   },
   "/pt/cv": {
+    "documentRounds": 1,
+    "cssRounds": 0
+  },
+  "/pt/privacy": {
     "documentRounds": 1,
     "cssRounds": 0
   },

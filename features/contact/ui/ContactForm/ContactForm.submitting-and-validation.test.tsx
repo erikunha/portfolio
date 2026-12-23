@@ -1,10 +1,10 @@
 import { render, screen, waitFor, within } from '@testing-library/react';
 import { act, createElement } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { contactFormProps } from '@/__tests__/helpers/contact-form';
 import { flushMicrotasks, type MountedClient, mountClient } from '@/__tests__/helpers/render';
 import { contactCopy } from '@/content/contact-copy';
 import { SITE_LOCALE } from '@/content/site-locale';
-import { contactChrome } from '@/content/terminal-chrome';
 import { setupUser } from '@/tests/support/user';
 import { ContactForm } from './ContactForm.client';
 import { fillValidForm, setup } from './ContactForm.setup';
@@ -36,12 +36,7 @@ describe('contact form: submitting state', () => {
       ),
     );
 
-    mounted = await mountClient(
-      createElement(ContactForm, {
-        copy: contactCopy[SITE_LOCALE.en],
-        chrome: contactChrome[SITE_LOCALE.en],
-      }),
-    );
+    mounted = await mountClient(createElement(ContactForm, contactFormProps(SITE_LOCALE.en)));
     const { container } = mounted;
 
     const form = container.querySelector<HTMLFormElement>('form');
@@ -81,9 +76,7 @@ describe.each(Object.values(SITE_LOCALE))('contact form status line (%s)', (loca
   });
 
   async function renderForm() {
-    mounted = await mountClient(
-      createElement(ContactForm, { copy: contactCopy[locale], chrome: contactChrome[locale] }),
-    );
+    mounted = await mountClient(createElement(ContactForm, contactFormProps(locale)));
     return mounted.container;
   }
 
@@ -136,9 +129,7 @@ describe('contact validation and retention', () => {
   it('focuses a linked summary, wires inline errors, and corrects them as inputs change', async () => {
     const fetchMock = vi.fn();
     vi.stubGlobal('fetch', fetchMock);
-    const { container } = render(
-      <ContactForm copy={contactCopy[SITE_LOCALE.en]} chrome={contactChrome[SITE_LOCALE.en]} />,
-    );
+    const { container } = render(<ContactForm {...contactFormProps(SITE_LOCALE.en)} />);
     const user = setupUser();
     await user.click(submitButton());
     const summary = screen.getByRole('alert');
@@ -170,9 +161,7 @@ describe('contact validation and retention', () => {
   });
 
   it('counts message characters and keeps the counter described alongside a validation error', async () => {
-    render(
-      <ContactForm copy={contactCopy[SITE_LOCALE.en]} chrome={contactChrome[SITE_LOCALE.en]} />,
-    );
+    render(<ContactForm {...contactFormProps(SITE_LOCALE.en)} />);
     const message = screen.getByRole('textbox', { name: '$ message:' }) as HTMLTextAreaElement;
     const user = setupUser();
     await user.type(message, 'short');
@@ -195,9 +184,7 @@ describe('contact validation and retention', () => {
         'fetch',
         vi.fn(async () => Response.json({ ok: true })),
       );
-      const { container } = render(
-        <ContactForm copy={contactCopy[SITE_LOCALE.en]} chrome={contactChrome[SITE_LOCALE.en]} />,
-      );
+      const { container } = render(<ContactForm {...contactFormProps(SITE_LOCALE.en)} />);
       const user = await fillValidForm(container);
       const nameInput = screen.getByRole('textbox', { name: '$ name:' }) as HTMLInputElement;
       await user.clear(nameInput);
@@ -218,9 +205,7 @@ describe('contact validation and retention', () => {
 
   it('rejects whitespace-only names and values beyond API limits without sending', async () => {
     vi.stubGlobal('fetch', vi.fn());
-    const { container } = render(
-      <ContactForm copy={contactCopy[SITE_LOCALE.en]} chrome={contactChrome[SITE_LOCALE.en]} />,
-    );
+    const { container } = render(<ContactForm {...contactFormProps(SITE_LOCALE.en)} />);
     const user = await fillValidForm(container);
     const name = screen.getByRole('textbox', { name: '$ name:' }) as HTMLInputElement;
     for (const value of ['   ', 'A'.repeat(121)]) {
@@ -241,9 +226,7 @@ describe('contact validation and retention', () => {
         'fetch',
         vi.fn(async () => Response.json({ ok: true })),
       );
-      const { container } = render(
-        <ContactForm copy={contactCopy[SITE_LOCALE.en]} chrome={contactChrome[SITE_LOCALE.en]} />,
-      );
+      const { container } = render(<ContactForm {...contactFormProps(SITE_LOCALE.en)} />);
       const user = await fillValidForm(container);
       const input = screen.getByRole('textbox', { name: '$ message:' }) as HTMLTextAreaElement;
       await user.clear(input);
@@ -260,9 +243,7 @@ describe('contact validation and retention', () => {
     'rejects messages outside the trimmed API limits (%#)',
     async (message) => {
       vi.stubGlobal('fetch', vi.fn());
-      const { container } = render(
-        <ContactForm copy={contactCopy[SITE_LOCALE.en]} chrome={contactChrome[SITE_LOCALE.en]} />,
-      );
+      const { container } = render(<ContactForm {...contactFormProps(SITE_LOCALE.en)} />);
       const user = await fillValidForm(container);
       const input = screen.getByRole('textbox', { name: '$ message:' }) as HTMLTextAreaElement;
       await user.clear(input);
@@ -280,9 +261,7 @@ describe('contact validation and retention', () => {
     'rejects invalid email before sending (%s)',
     async (email) => {
       vi.stubGlobal('fetch', vi.fn());
-      const { container } = render(
-        <ContactForm copy={contactCopy[SITE_LOCALE.en]} chrome={contactChrome[SITE_LOCALE.en]} />,
-      );
+      const { container } = render(<ContactForm {...contactFormProps(SITE_LOCALE.en)} />);
       const user = await fillValidForm(container);
       const input = screen.getByRole('textbox', { name: '$ email:' }) as HTMLInputElement;
       await user.clear(input);
@@ -310,9 +289,7 @@ describe('contact validation and retention', () => {
         )
         .mockResolvedValueOnce(Response.json({ ok: true })),
     );
-    const { container } = render(
-      <ContactForm copy={contactCopy[SITE_LOCALE.en]} chrome={contactChrome[SITE_LOCALE.en]} />,
-    );
+    const { container } = render(<ContactForm {...contactFormProps(SITE_LOCALE.en)} />);
     const user = await fillValidForm(container);
     await user.click(submitButton());
     const alert = await screen.findByRole('alert');
@@ -339,8 +316,8 @@ describe('contact validation and retention', () => {
   it('gives separate forms unique field and description targets', () => {
     const { container } = render(
       <>
-        <ContactForm copy={contactCopy[SITE_LOCALE.en]} chrome={contactChrome[SITE_LOCALE.en]} />
-        <ContactForm copy={contactCopy[SITE_LOCALE.en]} chrome={contactChrome[SITE_LOCALE.en]} />
+        <ContactForm {...contactFormProps(SITE_LOCALE.en)} />
+        <ContactForm {...contactFormProps(SITE_LOCALE.en)} />
       </>,
     );
     const ids = [...container.querySelectorAll('[id]')].map((node) => node.id);

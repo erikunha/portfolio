@@ -2,10 +2,9 @@ import { render, screen, within } from '@testing-library/react';
 import { act } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { z } from 'zod';
+import { contactFormProps } from '@/__tests__/helpers/contact-form';
 import { flushMicrotasks } from '@/__tests__/helpers/render';
-import { contactCopy } from '@/content/contact-copy';
 import { SITE_LOCALE } from '@/content/site-locale';
-import { contactChrome } from '@/content/terminal-chrome';
 import { setupUser } from '@/tests/support/user';
 import { ContactForm } from './ContactForm.client';
 import { fillValidForm, setup } from './ContactForm.setup';
@@ -33,9 +32,7 @@ describe('contact cross-review fixes', () => {
   afterEach(() => vi.unstubAllGlobals());
 
   it('counts the trimmed message length the validator and the API use', async () => {
-    render(
-      <ContactForm copy={contactCopy[SITE_LOCALE.en]} chrome={contactChrome[SITE_LOCALE.en]} />,
-    );
+    render(<ContactForm {...contactFormProps(SITE_LOCALE.en)} />);
     const user = setupUser();
     await user.type(screen.getByRole('textbox', { name: '$ message:' }), '   aaaa   ');
     expect(screen.getByText('4/2000')).toBeVisible();
@@ -54,9 +51,7 @@ describe('contact cross-review fixes', () => {
   ])('client email check agrees with the server schema for %s', async (email) => {
     const fetchMock = vi.fn(async () => Response.json({ ok: true }));
     vi.stubGlobal('fetch', fetchMock);
-    render(
-      <ContactForm copy={contactCopy[SITE_LOCALE.en]} chrome={contactChrome[SITE_LOCALE.en]} />,
-    );
+    render(<ContactForm {...contactFormProps(SITE_LOCALE.en)} />);
     const user = setupUser();
     await user.type(screen.getByRole('textbox', { name: /name:/i }), 'Ada');
     await user.type(screen.getByRole('textbox', { name: /email:/i }), email);
@@ -71,9 +66,7 @@ describe('contact cross-review fixes', () => {
   });
 
   it('names the focused error summary through its heading', async () => {
-    render(
-      <ContactForm copy={contactCopy[SITE_LOCALE.en]} chrome={contactChrome[SITE_LOCALE.en]} />,
-    );
+    render(<ContactForm {...contactFormProps(SITE_LOCALE.en)} />);
     const user = setupUser();
     await user.click(screen.getByRole('button', { name: 'EXECUTE_SEND' }));
     const summary = screen.getByRole('alert');
@@ -84,9 +77,7 @@ describe('contact cross-review fixes', () => {
   });
 
   it('summarises the invalid fields on one line with a link per field', async () => {
-    render(
-      <ContactForm copy={contactCopy[SITE_LOCALE.en]} chrome={contactChrome[SITE_LOCALE.en]} />,
-    );
+    render(<ContactForm {...contactFormProps(SITE_LOCALE.en)} />);
     const user = setupUser();
     await user.click(screen.getByRole('button', { name: 'EXECUTE_SEND' }));
     const summary = screen.getByRole('alert');
@@ -108,9 +99,7 @@ describe('contact cross-review fixes', () => {
       'fetch',
       vi.fn(async () => Response.json({ ok: false, error: { message: 'boom' } }, { status: 500 })),
     );
-    const { container } = render(
-      <ContactForm copy={contactCopy[SITE_LOCALE.en]} chrome={contactChrome[SITE_LOCALE.en]} />,
-    );
+    const { container } = render(<ContactForm {...contactFormProps(SITE_LOCALE.en)} />);
     const user = await fillValidForm(container);
     await user.click(screen.getByRole('button', { name: 'EXECUTE_SEND' }));
     await flushMicrotasks();
@@ -123,9 +112,7 @@ describe('contact cross-review fixes', () => {
   it('sends one request when the busy submit button is clicked repeatedly', async () => {
     const fetchMock = vi.fn(() => new Promise<Response>(vi.fn()));
     vi.stubGlobal('fetch', fetchMock);
-    const { container } = render(
-      <ContactForm copy={contactCopy[SITE_LOCALE.en]} chrome={contactChrome[SITE_LOCALE.en]} />,
-    );
+    const { container } = render(<ContactForm {...contactFormProps(SITE_LOCALE.en)} />);
     const user = await fillValidForm(container);
     await user.click(screen.getByRole('button', { name: 'EXECUTE_SEND' }));
     const busyButton = screen.getByRole('button', { name: 'SENDING...' });
@@ -139,9 +126,7 @@ describe('contact form message store', () => {
   afterEach(() => vi.unstubAllGlobals());
 
   it('shows a line appended from outside the form in the message field', async () => {
-    render(
-      <ContactForm copy={contactCopy[SITE_LOCALE.en]} chrome={contactChrome[SITE_LOCALE.en]} />,
-    );
+    render(<ContactForm {...contactFormProps(SITE_LOCALE.en)} />);
     const message = screen.getByRole('textbox', { name: '$ message:' }) as HTMLTextAreaElement;
     await setupUser().type(message, 'Hello Erik');
 
@@ -156,17 +141,13 @@ describe('contact form message store', () => {
   it('keeps a line appended before the form mounted', () => {
     messageStore.append('Proposed call: 13:30');
 
-    render(
-      <ContactForm copy={contactCopy[SITE_LOCALE.en]} chrome={contactChrome[SITE_LOCALE.en]} />,
-    );
+    render(<ContactForm {...contactFormProps(SITE_LOCALE.en)} />);
 
     expect(screen.getByRole('textbox', { name: '$ message:' })).toHaveValue('Proposed call: 13:30');
   });
 
   it('writes typing back to the store so an append never drops typed text', async () => {
-    render(
-      <ContactForm copy={contactCopy[SITE_LOCALE.en]} chrome={contactChrome[SITE_LOCALE.en]} />,
-    );
+    render(<ContactForm {...contactFormProps(SITE_LOCALE.en)} />);
     await setupUser().type(screen.getByRole('textbox', { name: '$ message:' }), 'typed text');
 
     expect(messageStore.getSnapshot()).toBe('typed text');
@@ -175,9 +156,7 @@ describe('contact form message store', () => {
   it('sends the appended line with the submitted message', async () => {
     const fetchMock = vi.fn(async () => Response.json({ ok: true }));
     vi.stubGlobal('fetch', fetchMock);
-    const { container } = render(
-      <ContactForm copy={contactCopy[SITE_LOCALE.en]} chrome={contactChrome[SITE_LOCALE.en]} />,
-    );
+    const { container } = render(<ContactForm {...contactFormProps(SITE_LOCALE.en)} />);
     const user = await fillValidForm(container);
     act(() => {
       messageStore.append('Proposed call: 13:30');
@@ -193,9 +172,7 @@ describe('contact form message store', () => {
   });
 
   it('clears the message error when an appended line makes the message valid', async () => {
-    render(
-      <ContactForm copy={contactCopy[SITE_LOCALE.en]} chrome={contactChrome[SITE_LOCALE.en]} />,
-    );
+    render(<ContactForm {...contactFormProps(SITE_LOCALE.en)} />);
     const user = setupUser();
     await user.click(screen.getByRole('button', { name: 'EXECUTE_SEND' }));
     const message = screen.getByRole('textbox', { name: '$ message:' });
@@ -209,9 +186,7 @@ describe('contact form message store', () => {
   });
 
   it('tells the store which field holds the message while the field is on screen', () => {
-    const { unmount } = render(
-      <ContactForm copy={contactCopy[SITE_LOCALE.en]} chrome={contactChrome[SITE_LOCALE.en]} />,
-    );
+    const { unmount } = render(<ContactForm {...contactFormProps(SITE_LOCALE.en)} />);
     const message = screen.getByRole('textbox', { name: '$ message:' });
 
     expect(messageStore.getFieldId()).toBe(message.id);
@@ -225,9 +200,7 @@ describe('contact form message store', () => {
       'fetch',
       vi.fn(async () => Response.json({ ok: true })),
     );
-    const { container } = render(
-      <ContactForm copy={contactCopy[SITE_LOCALE.en]} chrome={contactChrome[SITE_LOCALE.en]} />,
-    );
+    const { container } = render(<ContactForm {...contactFormProps(SITE_LOCALE.en)} />);
     expect(messageStore.getFieldId()).not.toBeNull();
     const user = await fillValidForm(container);
 
@@ -248,9 +221,7 @@ describe('contact form message store', () => {
         'fetch',
         vi.fn(async () => reply),
       );
-      const first = render(
-        <ContactForm copy={contactCopy[SITE_LOCALE.en]} chrome={contactChrome[SITE_LOCALE.en]} />,
-      );
+      const first = render(<ContactForm {...contactFormProps(SITE_LOCALE.en)} />);
       const user = await fillValidForm(first.container);
       expect(messageStore.getSnapshot()).not.toBe('');
 
@@ -259,9 +230,7 @@ describe('contact form message store', () => {
 
       expect(messageStore.getSnapshot(), 'the sent text must not outlive the send').toBe('');
       first.unmount();
-      render(
-        <ContactForm copy={contactCopy[SITE_LOCALE.en]} chrome={contactChrome[SITE_LOCALE.en]} />,
-      );
+      render(<ContactForm {...contactFormProps(SITE_LOCALE.en)} />);
       expect(screen.getByRole('textbox', { name: '$ message:' })).toHaveValue('');
     },
   );

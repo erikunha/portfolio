@@ -10,7 +10,7 @@ import {
 } from './detect-changes-paths.ts';
 
 const PULL_REQUEST_EVENT = 'pull_request';
-const AI_DEPENDENCY_NAME = /^(ai|@ai-sdk\/.+|langfuse.*|@langfuse\/.+)$/;
+const AI_DEPENDENCY_NAME = /^(ai|@ai-sdk\/.+)$/;
 const LOCK_PACKAGE_KEY = /^ {2}'?((?:@[^/@\s']+\/)?[^@\s'/][^@\s']*)@([^\s'(:]+)[^']*'?:$/;
 const LEADING_NON_DIGITS = /^\D+/;
 const DECIMAL_RADIX = 10;

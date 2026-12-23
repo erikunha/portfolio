@@ -277,7 +277,7 @@ test.describe('Footer', () => {
         expect(columns).toBe(expectedColumns[width]);
       }
       const links = await tree.getByRole('link').all();
-      expect(links.length, 'the visible links are one layout, never both').toBe(phone ? 2 : 13);
+      expect(links.length, 'the visible links are one layout, never both').toBe(phone ? 2 : 14);
       for (const link of links) {
         await expect(link).toHaveCSS('font-size', `${scale.body}px`);
         await expect(link).toHaveCSS('color', 'rgb(230, 255, 230)');
@@ -329,7 +329,7 @@ test.describe('Footer', () => {
       /\.\/measured\/\s*2 files/,
       /\.\/off_hours\/\s*2 files/,
       /\.\/contact\/\s*1 file/,
-      /\.\/pages\/\s*4 files/,
+      /\.\/pages\/\s*5 files/,
     ]);
     await expect(tree.getByRole('link')).toHaveText(['Projects', 'Career']);
     await heads.filter({ hasText: './pages/' }).click();
@@ -338,6 +338,7 @@ test.describe('Footer', () => {
       'DESIGN_SYSTEM',
       'LINK_IN_BIO',
       'VIEW_CV',
+      'PRIVACY',
     ]);
     await heads.filter({ hasText: './pages/' }).press('Enter');
     await expect(tree.getByRole('link')).toHaveCount(0);
@@ -465,7 +466,7 @@ test.describe('Footer', () => {
             checked += 1;
           }
         }
-        expect(checked).toBe(13);
+        expect(checked).toBe(14);
       },
     );
   });

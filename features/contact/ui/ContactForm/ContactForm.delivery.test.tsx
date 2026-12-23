@@ -1,11 +1,11 @@
 import { within } from '@testing-library/react';
 import { createElement } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { contactFormProps } from '@/__tests__/helpers/contact-form';
 import { flushMicrotasks, type MountedClient, mountClient } from '@/__tests__/helpers/render';
 import { contactCopy } from '@/content/contact-copy';
 import { linksContent } from '@/content/links';
 import { SITE_LOCALE, type SiteLocale } from '@/content/site-locale';
-import { contactChrome } from '@/content/terminal-chrome';
 import { setupUser } from '@/tests/support/user';
 import { ContactForm } from './ContactForm.client';
 import { fillValidForm, setup } from './ContactForm.setup';
@@ -29,12 +29,7 @@ describe('contact form delivery states', () => {
       'fetch',
       vi.fn(async () => Response.json(body, { status })),
     );
-    mounted = await mountClient(
-      createElement(ContactForm, {
-        copy: contactCopy[locale],
-        chrome: contactChrome[locale],
-      }),
-    );
+    mounted = await mountClient(createElement(ContactForm, contactFormProps(locale)));
     const container = mounted.container;
     const user = await fillValidForm(container);
     await user.click(

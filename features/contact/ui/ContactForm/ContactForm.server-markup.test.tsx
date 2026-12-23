@@ -1,20 +1,14 @@
 import { createElement } from 'react';
 import { renderToString } from 'react-dom/server';
 import { describe, expect, it, vi } from 'vitest';
-import { contactCopy } from '@/content/contact-copy';
+import { contactFormProps } from '@/__tests__/helpers/contact-form';
 import { SITE_LOCALE } from '@/content/site-locale';
-import { contactChrome } from '@/content/terminal-chrome';
 import { ContactForm } from './ContactForm.client';
 
 vi.mock('next/navigation', () => ({ usePathname: () => '/' }));
 
 function serverForm() {
-  const html = renderToString(
-    createElement(ContactForm, {
-      copy: contactCopy[SITE_LOCALE.en],
-      chrome: contactChrome[SITE_LOCALE.en],
-    }),
-  );
+  const html = renderToString(createElement(ContactForm, contactFormProps(SITE_LOCALE.en)));
   const host = document.createElement('div');
   host.innerHTML = html;
   return host.querySelector('form') as HTMLFormElement;

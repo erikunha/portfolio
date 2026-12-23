@@ -130,7 +130,12 @@ export const ContactContentSchema = z.object({
     mailtoSubject: z.string().min(1),
     mailtoBody: z.string().min(1),
     counterSeparator: z.string().min(1),
-    privacy: z.string().min(1),
+    privacy: z.object({
+      text: z.string().min(1),
+      linkLabel: z.string().min(1),
+      href: z.string().startsWith('/'),
+      end: z.string().min(1),
+    }),
     fieldLabels: z.object({
       name: z.string().min(1),
       email: z.string().min(1),

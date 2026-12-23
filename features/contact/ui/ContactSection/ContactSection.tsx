@@ -16,6 +16,7 @@ import { Panel } from '@/design-system';
 import { ContactFormLazy } from '@/features/contact/ui/ContactForm';
 import { ContactCopyButton } from '@/features/contact/ui/ContactForm/ContactCopyButton.client';
 import { ContactIslandProvider } from '@/features/contact/ui/ContactIsland/ContactIslandProvider.client';
+import { ContactPrivacyNotice } from '@/features/contact/ui/ContactPrivacyNotice';
 import { ContactTimezoneLazy, ContactTimezoneStatic } from '@/features/contact/ui/ContactTimezone';
 
 function EmailChannel({ locale }: { locale: SiteLocale }) {
@@ -136,6 +137,9 @@ export function ContactSection({ locale, defer }: { locale: SiteLocale; defer?: 
                 copy={contactContent[locale]}
                 chrome={contactChrome[locale]}
                 loadingLabel={contactContent[locale].section.loadingLabel}
+                privacyNotice={
+                  <ContactPrivacyNotice notice={contactContent[locale].form.privacy} />
+                }
               />
             </ErrorBoundary>
             <noscript>

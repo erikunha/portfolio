@@ -189,22 +189,9 @@ Check: `pnpm typecheck` plus the schema test that covers the boundary.
 
 ## Before you push
 
-Ordered by how often the finding was missed.
-1. Grep the repo for every symbol, path and literal you changed, and fix each remaining hit in the same PR.
-2. Grep the docs for every count and list you wrote, and confirm each one against the code.
-3. Prove every guard fails closed: delete the input it reads and confirm the gate still fails.
-4. Make every test fail when you break the behaviour it claims to cover.
-5. Write the PR body last, then check every sentence in it against the diff.
-6. Extract every literal you typed twice into one named constant.
-7. Confirm every deleted component left no test, icon, export or style rule behind.
-8. Check the accessible name and the native attributes on every element you touched.
-9. Confirm every new content field has a reader in the same change.
-10. Check every changed file against the file type rules above.
-11. Update the ADR with the PR number and the way to undo it, in the same change as the code.
-12. Run `pnpm ci:full` (it covers `pnpm ci:local`, the bundle and route-JS gates and every e2e project).
-13. Run `pnpm gates:runtime` and regenerate the visual baselines if the change touched layout or colour.
-14. Fill the whole PR template, and make every box true about the diff.
-15. Re-read `git diff origin/main...HEAD` end to end and fix what you find.
+Check every changed file against the rules above for its type. Then meet [Done means verified](../../AGENTS.md#done-means-verified).
+
+---
 
 ## Conventions outside a STANDARDS.md chapter
 

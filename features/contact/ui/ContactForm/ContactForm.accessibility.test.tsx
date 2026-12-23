@@ -3,10 +3,10 @@ import path from 'node:path';
 import { within } from '@testing-library/react';
 import { createElement } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { contactFormProps } from '@/__tests__/helpers/contact-form';
 import { flushMicrotasks, type MountedClient, mountClient } from '@/__tests__/helpers/render';
 import { contactCopy } from '@/content/contact-copy';
 import { SITE_LOCALE } from '@/content/site-locale';
-import { contactChrome } from '@/content/terminal-chrome';
 import { setupUser } from '@/tests/support/user';
 import { ContactForm } from './ContactForm.client';
 import { fillValidForm, setup } from './ContactForm.setup';
@@ -23,12 +23,7 @@ describe('ContactForm accessibility', () => {
   });
 
   async function renderForm(): Promise<HTMLElement> {
-    mounted = await mountClient(
-      createElement(ContactForm, {
-        copy: contactCopy[SITE_LOCALE.en],
-        chrome: contactChrome[SITE_LOCALE.en],
-      }),
-    );
+    mounted = await mountClient(createElement(ContactForm, contactFormProps(SITE_LOCALE.en)));
     return mounted.container;
   }
 
@@ -75,11 +70,12 @@ describe('ContactForm accessibility', () => {
     expect(container.querySelectorAll('[aria-live]')).toHaveLength(0);
   });
 
-  it('states how long a message is kept, where the email copy lives, and that the IP is hashed', async () => {
+  it('states how long a message is kept, where the email copy lives, and that the IP becomes a code', async () => {
     const container = await renderForm();
-    const privacy = within(container).getByText(contactCopy[SITE_LOCALE.en].form.privacy);
-    expect(privacy.textContent).toBe(
-      "Your message is stored 90 days so Erik can reply, then deleted. The copy emailed to him stays in his inbox and the email provider's logs, without that limit. Your IP is hashed before it becomes a rate-limit key, and the hash is not stored with your message. Not shared with anyone else.",
+    const link = within(container).getByRole('link', { name: 'Privacy' });
+    expect(link.getAttribute('href')).toBe('/privacy');
+    expect(link.closest('p')?.textContent).toBe(
+      'Your message is stored for 90 days (Upstash) and reaches my email through Resend, where it stays without a limit. Your IP becomes a code and is not saved with it. Details in Privacy.',
     );
   });
 
@@ -142,12 +138,7 @@ describe('contact form error region', () => {
       ),
     );
 
-    mounted = await mountClient(
-      createElement(ContactForm, {
-        copy: contactCopy[SITE_LOCALE.en],
-        chrome: contactChrome[SITE_LOCALE.en],
-      }),
-    );
+    mounted = await mountClient(createElement(ContactForm, contactFormProps(SITE_LOCALE.en)));
     const { container } = mounted;
 
     const form = within(container);

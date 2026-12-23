@@ -1,10 +1,10 @@
 import { within } from '@testing-library/react';
 import { createElement } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { contactFormProps } from '@/__tests__/helpers/contact-form';
 import { hydrateClient, type MountedClient } from '@/__tests__/helpers/render';
 import { contactCopy } from '@/content/contact-copy';
 import { SITE_LOCALE } from '@/content/site-locale';
-import { contactChrome } from '@/content/terminal-chrome';
 import { ContactForm } from './ContactForm.client';
 import { messageStore } from './messageStore';
 
@@ -28,10 +28,7 @@ describe('ContactForm hydrating over markup the visitor already typed into', () 
 
   it('adopts the text in the server-rendered fields into its state', async () => {
     mounted = await hydrateClient(
-      createElement(ContactForm, {
-        copy: contactCopy[SITE_LOCALE.en],
-        chrome: contactChrome[SITE_LOCALE.en],
-      }),
+      createElement(ContactForm, contactFormProps(SITE_LOCALE.en)),
       (container) => {
         field(container, copy.form.nameLabel).value = TYPED.name;
         field(container, copy.form.emailLabel).value = TYPED.email;
@@ -52,10 +49,7 @@ describe('ContactForm hydrating over markup the visitor already typed into', () 
 
   it('leaves empty fields empty', async () => {
     mounted = await hydrateClient(
-      createElement(ContactForm, {
-        copy: contactCopy[SITE_LOCALE.en],
-        chrome: contactChrome[SITE_LOCALE.en],
-      }),
+      createElement(ContactForm, contactFormProps(SITE_LOCALE.en)),
       () => undefined,
     );
 

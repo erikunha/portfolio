@@ -1,9 +1,9 @@
 import { act, render, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { contactFormProps } from '@/__tests__/helpers/contact-form';
 import { contactCopy } from '@/content/contact-copy';
 import { linksContent } from '@/content/links';
 import { SITE_LOCALE } from '@/content/site-locale';
-import { contactChrome } from '@/content/terminal-chrome';
 import {
   CLIENT_VECTORS,
   type ClientVector,
@@ -59,7 +59,7 @@ describe.each(Object.values(SITE_LOCALE))('contact form protocol results (%s)', 
     const user = setupUser();
     const fetchMock = vi.fn(async () => responseFor(vector));
     vi.stubGlobal('fetch', fetchMock);
-    render(<ContactForm copy={copy} chrome={contactChrome[locale]} />);
+    render(<ContactForm {...contactFormProps(locale)} />);
     const { name, email, message } = fields();
     await user.type(name, SYNTHETIC_VISITOR.name);
     await user.type(email, SYNTHETIC_VISITOR.email);

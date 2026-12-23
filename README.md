@@ -28,7 +28,7 @@ Lighthouse CI gates the category scores and the timings on the 26 routes the Lig
 
 The AI feature is a streaming `ask` endpoint (Vercel AI Gateway + Anthropic Haiku 5.5, prompt-cached, rate-limited, budget-capped) with a correctness eval suite and a visible metrics panel. Agent-readiness surfaces include `/.well-known/agent.json` and a minimal MCP server.
 
-The terminal homepage is complemented by `/summary`, `/cv`, `/links` (pt-BR), `/links/en`, the pt-BR twins `/pt`, `/pt/cv` and `/pt/summary`, and 20 `/design-system` documentation pages (overview, tokens, components, enforcement, changelog, three foundations and twelve primitives).
+The terminal homepage is complemented by `/summary`, `/cv`, `/privacy`, `/links` (pt-BR), `/links/en`, the pt-BR twins `/pt`, `/pt/cv`, `/pt/summary` and `/pt/privacy`, and 20 `/design-system` documentation pages (overview, tokens, components, enforcement, changelog, three foundations and twelve primitives).
 Every page, the 404 pages and the route error pages included, renders through one shell: the same topbar, site menu, dock and position line.
 The English and pt-BR routes live in two route groups, each with its own root layout and `<html lang>`.
 

@@ -2,6 +2,7 @@ import { z } from 'zod';
 
 import { localeOfPath, SITE_HTML_LANG } from '@/content/site-locale';
 import { errorFingerprint } from '@/lib/errors/error-fingerprint';
+import { ERR_KV_TTL_S } from '@/lib/errors/error-report-retention';
 import { HTTP_STATUS } from '@/lib/http/http-status';
 import { log } from '@/lib/log/log';
 import { reportOrigin } from '@/lib/log/report-origin';
@@ -29,8 +30,6 @@ const SECONDS_PER_DAY = HOURS_PER_DAY * SECONDS_PER_HOUR;
 const ERR_CAP_TTL_DAYS = 2;
 const ERR_CAP_TTL_S = ERR_CAP_TTL_DAYS * SECONDS_PER_DAY;
 const KEY_SEPARATOR = ':';
-const ERR_KV_TTL_DAYS = 7;
-const ERR_KV_TTL_S = ERR_KV_TTL_DAYS * SECONDS_PER_DAY;
 const MAX_STORED_STACK_CHARS = 4096;
 const MAX_MESSAGE_LENGTH = 2000;
 const MAX_STACK_LENGTH = 16000;

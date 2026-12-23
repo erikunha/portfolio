@@ -122,6 +122,18 @@ for (const path of ['/', '/pt']) {
   });
 }
 
+for (const path of ['/privacy', '/pt/privacy']) {
+  test(`${path} has no sideways scroll at 320`, { tag: '@cross-browser' }, async ({ page }) => {
+    await page.setViewportSize(VIEWPORTS.PHONE_NARROW);
+    await gotoSettled(page, path);
+    await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
+    const overflow = await page.evaluate(
+      () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
+    );
+    expect(overflow).toBeLessThanOrEqual(0);
+  });
+}
+
 test('the contact submit button spans its row below 768 and keeps its size at 1280', {
   tag: '@cross-browser',
 }, async ({ page }) => {

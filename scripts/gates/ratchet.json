@@ -12,7 +12,7 @@
     "biome/useMaxParams": 0,
     "biome/noExcessiveLinesPerFunction": 4,
     "biome/noVoid": 4,
-    "unit/owned-mocks": 244,
+    "unit/owned-mocks": 243,
     "unit/ai-mock-files": 2,
     "unit/local-fakes": 0,
     "unit/fireevent-files": 0,
@@ -20,7 +20,7 @@
     "unit/query-lines": 665,
     "unit/test-id-lines": 140,
     "unit/class-assertion-lines": 9,
-    "unit/reset-modules-files": 70
+    "unit/reset-modules-files": 68
   },
   "gates": [
     "typecheck",
