@@ -169,12 +169,11 @@
       stroke: currentColor;
     }
 
-    .knob-container circle {
-      fill: Canvas;
-      stroke: currentColor;
+    .knob-container .mx-dial {
+      background: Canvas;
+      border-color: currentColor;
     }
 
-    .knob-container line,
     .eq-curve path,
     .ctz-land-lit,
     .ctz-route {
@@ -231,10 +230,6 @@
       outline: var(--forced-hairline) dotted ButtonText;
       outline-offset: calc(-1 * var(--forced-hairline));
       opacity: 1;
-    }
-
-    .meter-alert {
-      background: CanvasText;
     }
 
     .status-battery::after {

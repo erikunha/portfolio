@@ -1,6 +1,6 @@
 'use client';
 
-import { useCallback, useRef } from 'react';
+import { useRef } from 'react';
 import { FaderIsland } from './FaderIsland.client';
 import { pctToDb } from './pct-to-db';
 
@@ -25,16 +25,13 @@ export function FaderDbIsland({
 }: FaderDbProps) {
   const dbRef = useRef<HTMLSpanElement>(null);
 
-  const handlePctChange = useCallback((newPct: number) => {
+  const handlePctChange = (newPct: number) => {
     if (dbRef.current) {
       dbRef.current.textContent = pctToDb(newPct);
     }
-  }, []);
+  };
 
-  const handleAriaValueText = useCallback(
-    (pct: number) => `${pctToDb(pct)} ${decibelUnit}`,
-    [decibelUnit],
-  );
+  const handleAriaValueText = (pct: number) => `${pctToDb(pct)} ${decibelUnit}`;
 
   return (
     <>
