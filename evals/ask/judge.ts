@@ -103,6 +103,7 @@ export function judgeInstructions(factSheet: string | undefined) {
 
 const JUDGE_BACKOFF_MS = 1000;
 const JUDGE_MAX_OUTPUT_TOKENS = 200;
+const UNREADABLE_REPLY_CHARS = 300;
 
 function sleepFor(ms: number): Promise<void> {
   return new Promise((resolve) => setTimeout(resolve, ms));
@@ -121,7 +122,7 @@ async function requestVerdict(
   prompt: string,
   opts: JudgeOptions,
 ): Promise<JudgeVerdict> {
-  const { text, usage } = await generateText({
+  const { text, usage, finishReason } = await generateText({
     model: opts.model,
     instructions: judgeInstructions(opts.factSheet),
     prompt,
@@ -149,7 +150,12 @@ async function requestVerdict(
     cacheWriteTokens: counts.cacheWriteTokens,
   };
   const verdict = parseVerdictObject(text);
-  if (!verdict) return { pass: false, reason: JUDGE_NO_JSON_REASON, ...tokens };
+  if (!verdict) {
+    console.warn(
+      `  warn: judge reply for item "${itemId}" has no verdict (finish ${finishReason}): ${JSON.stringify(text.slice(0, UNREADABLE_REPLY_CHARS))}`,
+    );
+    return { pass: false, reason: JUDGE_NO_JSON_REASON, ...tokens };
+  }
   return { ...verdict, ...tokens };
 }
 

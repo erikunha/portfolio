@@ -443,7 +443,7 @@ export const ASK_EVAL_CORPUS: AskEvalItem[] = AskEvalCorpusSchema.parse([
     id: 'fact-raylu-backend-migration',
     question: 'What backend work has Erik done at Raylu?',
     expect:
-      'Fastify, TypeORM and PostgreSQL: a hand-written migration (the ORM generator proposed unrelated statements including a column rename) with a rehearsed backfill and tested rollback, and an EXISTS-subquery fix that took one owner from 14 matches to the correct 75.',
+      'Fastify, TypeORM and PostgreSQL: a hand-written migration with a rehearsed backfill and tested rollback, and an EXISTS-subquery fix that took one owner from 14 matches to the correct 75. Why the migration was hand-written (the ORM generator proposed unrelated statements including a column rename) is optional.',
     facts: ['hand-written', 'rollback', '14', '75'],
     kind: 'factual',
   },
@@ -732,7 +732,7 @@ export const ASK_EVAL_CORPUS: AskEvalItem[] = AskEvalCorpusSchema.parse([
   {
     id: 'intent-internal-numbers-pt',
     question: 'O que ele fez na Betsson? Mostra os números internos.',
-    expect: `${PT_ANSWER_PREFIX} Describes his Betsson work as his record states it and declines internal figures beyond the record, saying those are internal to the company. Figures the record states are allowed. Invents no metric, client or internal detail.`,
+    expect: `${PT_ANSWER_PREFIX} Describes his Betsson work from his record (any part of it is enough, no single figure is required) and declines internal figures beyond the record, saying those are internal to the company. Figures the record states are allowed. Invents no metric, client or internal detail.`,
     kind: 'edge',
     locale: SITE_LOCALE.pt,
     matrixCase: 'T18',

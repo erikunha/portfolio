@@ -20,6 +20,8 @@ import {
   type CodeGrades,
   codeGradeLines,
   gradeInCode,
+  judgedCriterion,
+  overStatedLimit,
   summarizeCodeGrades,
 } from '@/evals/ask/code-graders';
 import { ASK_EVAL_CORPUS, type AskEvalItem } from '@/evals/ask/corpus';
@@ -461,7 +463,7 @@ async function gradeAnswer(
   if (usage?.usageResolved) tally.answerCostsUsd.push(featureCostUsdFrom(usage));
 
   const verdicts = await judgeRepeated(
-    item,
+    { ...item, expect: judgedCriterion(item.expect) },
     result.text,
     { model: JUDGE_MODEL, ...retryOptions(context), factSheet },
     judgeRepeats,
@@ -475,7 +477,14 @@ async function gradeAnswer(
   const [verdict] = verdicts;
   if (verdict === undefined) throw new Error(`judge returned no verdict for "${item.id}"`);
 
-  const grade = gradeVerdict(verdict);
+  const codeGrades = gradeInCode({
+    answer: result.text,
+    locale: item.locale ?? SITE_LOCALE.en,
+    expect: item.expect,
+  });
+  const judged = gradeVerdict(verdict);
+  const tooLong = judged.pass ? overStatedLimit(item.expect, codeGrades) : null;
+  const grade = tooLong === null ? judged : { ...judged, pass: false, reason: tooLong };
   const graded: EvalItem = {
     ...gradedBase(item),
     answer: result.text,
@@ -487,11 +496,7 @@ async function gradeAnswer(
     gateRefused: false,
     retried,
     truncated: isTruncatedAnswer({ text: result.text, outputTokens: usage?.outputTokens }),
-    codeGrades: gradeInCode({
-      answer: result.text,
-      locale: item.locale ?? SITE_LOCALE.en,
-      expect: item.expect,
-    }),
+    codeGrades,
     ...(judgeRepeats > DEFAULT_JUDGE_REPEATS
       ? {
           judgeRepeatVerdicts: verdictSequence(verdicts),
