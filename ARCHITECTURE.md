@@ -168,7 +168,7 @@ Internal links are plain `<a>` elements.
 There is no `proxy.ts`, so a speculative request reaches no rate limiter.
 
 A prerendered document runs its scripts before the visitor sees it, so every load-time effect waits for activation through `lib/dom/prerender.client.ts` (`afterActivation`, `AfterActivation`, `activationStartMs`).
-That covers Vercel Analytics and Speed Insights (no pageview for a page nobody opened), the hero boot, the typers and the footer counters.
+That covers Vercel Analytics (no pageview for a page nobody opened), the hero boot, the typers and the footer counters.
 `__tests__/api/speculation-rules.test.ts` pins the rule shape; `tests/e2e/contracts/speculation-prefetch.spec.ts` proves the request in Chromium (Playwright's DevTools session makes Chrome prefetch instead of prerender, so activation is held by the `*.prerender.test.tsx` and `lib/dom/prerender.client.test.ts` suites).
 
 ### Performance budgets in code
@@ -188,7 +188,7 @@ Every path below is verified to exist by `scripts/gates/check-doc-drift.ts` (a C
 
 <!-- doc-drift:start -->
 ```
-app/_composition/RootShell.tsx             # shared by both root layouts: fonts, JSON-LD, metadata, motion bootstrap, Vercel RUM
+app/_composition/RootShell.tsx             # shared by both root layouts: fonts, JSON-LD, metadata, motion bootstrap, analytics
 app/(en)/layout.tsx                  # root layout of the English routes
 app/(pt)/layout.tsx                  # root layout of the pt-BR routes
 app/(en)/page.tsx                    # English home route
@@ -488,7 +488,7 @@ A change fails to merge if it regresses past a budget.
 `.github/workflows/ci.yml` defines build and runtime checks (see section 12).
 `.github/workflows/high-risk-label.yml` labels a pull request `high-risk` when it changes a file listed in `scripts/ci/high-risk-paths.ts`; the label directs review and blocks nothing.
 
-Vercel Speed Insights collects real-user Core Web Vitals when `VERCEL=1`. No alert job reads them.
+`VitalsReporter` collects real-user Core Web Vitals (section 9). No alert job reads them.
 
 `scripts/ci/wait-argos-reference.ts` and `scripts/gates/check-tool-pins.ts` share one GitHub client, `createGithubClient` (`scripts/lib/github-client.ts`), which sends its token only to hosts in `tokenHosts` (default `api.github.com`).
 
@@ -498,14 +498,14 @@ Vercel Speed Insights collects real-user Core Web Vitals when `VERCEL=1`. No ale
 
 ### Real-user telemetry
 
-- Vercel Web Analytics and Speed Insights mount in `app/_composition/RootShell.tsx` only when `VERCEL=1`.
+- Vercel Web Analytics mounts in `app/_composition/RootShell.tsx` only when `VERCEL=1`.
 - **Field vitals.** `VitalsReporter` calls `startVitalsReporting` (`features/measured/ui/report.client.ts`) after `load` and idle.
   It keeps the first LCP, INP and CLS report with attribution and sends one `navigator.sendBeacon` to `POST /api/vitals` when the page hides.
   In an automated browser (`navigator.webdriver` or a Lighthouse or headless user agent) it sends only a count beacon, because those tools enlarge the viewport and report a deep section as a late LCP.
   The route (`defineHandler`, 2,048 byte cap) validates with `features/measured/wire/schema.ts`, which reduces every tag and landmark to an allow list.
   No IP, hash, user agent, timestamp, query or URL is stored.
 - Records are stored one Redis list per ISO week (`vitals:<yyyy>-W<ww>`, newest 6,000, 21-day TTL). `pnpm vitals:report [--week] [--release] [--route] [--json]` prints counts, p75 and rating shares per metric, route, device and release; it needs the Upstash REST variables.
-- The CSP allows `https://vitals.vercel-insights.com` and `https://va.vercel-scripts.com`, no wildcard.
+- The CSP allows `https://va.vercel-scripts.com`, no wildcard.
 
 ### Server logging
 
@@ -549,7 +549,7 @@ Vercel Speed Insights collects real-user Core Web Vitals when `VERCEL=1`. No ale
 
 ### Inspection
 
-Vercel dashboard (Analytics and Speed Insights), Vercel runtime logs (the `log.*` JSON lines, filterable by `requestId`, `level`, `route`, `outcome`) and the Upstash console (`SMEMBERS errday:<yyyy-mm-dd>`, `SCAN ask:log:*`, `LRANGE vitals:<yyyy>-W<ww> 0 -1`). There are no client dashboards.
+Vercel dashboard (Analytics), Vercel runtime logs (the `log.*` JSON lines, filterable by `requestId`, `level`, `route`, `outcome`) and the Upstash console (`SMEMBERS errday:<yyyy-mm-dd>`, `SCAN ask:log:*`, `LRANGE vitals:<yyyy>-W<ww> 0 -1`). There are no client dashboards.
 
 ### Alerting
 
@@ -619,9 +619,9 @@ The workflow runs on PRs, pushes to `main` and manual dispatch. It is not one se
   `e2e-functional` runs the eight Playwright projects (chromium and webkit, desktop and mobile, each with a components project); the webkit projects and chromium-mobile select tests by the `@cross-browser` tag, and chromium-mobile also by `@mobile-visual`.
   The e2e jobs run in the `mcr.microsoft.com/playwright` image the lockfile pins (`__tests__/meta/ci-browser-install.test.ts`).
 - `ai-eval.yml` holds one job, `AI Eval`, a required status check with no job-level `if`, so it reports on every pull request.
-  It succeeds with a logged reason for a fork, a PR without the `ai-eval` label, and a diff that does not touch the LLM path (`scripts/ci/detect-changes.ts`).
-  Otherwise it hashes the LLM content (`scripts/ci/ai-eval-hash.ts`) and runs `pnpm ask:eval` once per hash, tracking the result with cache markers of the PR ref.
-  A hash whose last run failed fails without paying.
+  It succeeds with a logged reason for a fork, a closed PR and a diff that does not touch the LLM path (`scripts/ci/detect-changes.ts`).
+  Otherwise it hashes the LLM content (`scripts/ci/ai-eval-hash.ts`) and passes when the hash equals the one of the merge base or when the last run of that hash passed, tracked with cache markers of the PR ref.
+  Without that pass, adding the `ai-eval` label runs `pnpm ask:eval`, and every other event fails without paying.
   An event Dependabot triggered never pays.
   Every API read fails closed.
   `__tests__/ci/ai-eval-workflow.test.ts` holds the shape.
@@ -676,7 +676,7 @@ Hosting, provider plan limits and billing alerts are configured outside this rep
 
 ## 14. Security
 
-- CSP `connect-src 'self' https://vitals.vercel-insights.com https://va.vercel-scripts.com`. The browser calls only same-origin `/api/ask`, and the model call goes from the server to the AI Gateway, so no provider host is in the CSP.
+- CSP `connect-src 'self' https://va.vercel-scripts.com`. The browser calls only same-origin `/api/ask`, and the model call goes from the server to the AI Gateway, so no provider host is in the CSP.
 - `next.config.ts` sets every security header statically. There is no per-request function in front of the app. [docs/05](docs/05-api-and-integrations.md#security-surface) lists the headers and the report-only probe.
 - `script-src` keeps `'unsafe-inline'`, because the CSP is static and `/` is prerendered. `docs/adr/0016-content-security-policy.md` holds the reasons and revisit triggers.
   Inline script elements and style attributes stay allowed. The report-only probe tests `script-src-attr 'none'` and `style-src-elem 'self'` for a later phase.
