@@ -12,7 +12,6 @@
       "Read(./.env)",
       "Read(./.env.local)",
       "Read(./.env.*.local)"
-    ],
-    "ask": ["Bash(gh pr merge:*)"]
+    ]
   }
 }
