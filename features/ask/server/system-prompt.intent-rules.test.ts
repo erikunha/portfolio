@@ -11,6 +11,18 @@ function intentRule(opening: string): string {
 }
 
 describe('intent rules of the ask prompt', () => {
+  it('gives the why-hire answer its opening and its role question in both languages', () => {
+    const rule = intentRule('Why hire him');
+    for (const wording of [
+      "Erik's strongest case is",
+      'O argumento mais forte do Erik é',
+      'Which role are you hiring for?',
+      'Para qual vaga seria?',
+    ]) {
+      expect(rule).toContain(wording);
+    }
+  });
+
   it('has the skills answer name the frontend stack and applied AI', () => {
     const rule = intentRule('His strongest skills');
     for (const name of ['React', 'Next.js', 'TypeScript', 'applied AI engineering']) {
