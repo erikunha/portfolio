@@ -522,6 +522,8 @@ gh run watch                                         # follow the run
 | CLS / visual regression    | regenerate Argos baselines via the `visual-baseline-regen` skill                         |
 | Client error in prod       | it was POSTed to `/api/log` (`err:{release}:{date}:{fingerprint}`, 7-day TTL; repeats of one fingerprint only bump `errn:{release}:{date}:{fingerprint}`) by `error-bridge.client.ts`  |
 | Contact message stuck      | `contact:outbox` holds ids waiting for the `/api/contact-retry` cron (04:00 and 16:00 UTC); a 202 `queued` response put it there |
+| Contact message given up   | `contactGiveUps` in `/api/status` is above 0: the retry stopped after 24 hours or its last attempt. The ids are in `contact:outbox:gave-up`, and each message stays at `contact:msg:<id>` for its 90 days |
+| Scheduled job stopped      | `jobs` in `/api/status` has `overdue: true`, or `null` when no run was ever recorded; check the cron runs in the Vercel dashboard |
 | A gated job skipped on a PR | `detect-changes` found no path in its list; read `scripts/ci/detect-changes-paths.ts` |
 | `ask:eval` red in CI       | the gate failure code printed by the run (`evals/ask/ask-grading.ts`); the artifact `ask-eval-result` holds every graded item |
 
