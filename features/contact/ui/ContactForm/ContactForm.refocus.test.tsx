@@ -1,10 +1,10 @@
 import { within } from '@testing-library/react';
 import { createElement } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { contactFormProps } from '@/__tests__/helpers/contact-form';
 import { flushMicrotasks, type MountedClient, mountClient } from '@/__tests__/helpers/render';
 import { contactCopy } from '@/content/contact-copy';
 import { SITE_LOCALE } from '@/content/site-locale';
-import { contactChrome } from '@/content/terminal-chrome';
 import { setupUser } from '@/tests/support/user';
 import { ContactForm } from './ContactForm.client';
 import { fillValidForm } from './ContactForm.setup';
@@ -23,9 +23,7 @@ afterEach(() => {
 });
 
 async function open() {
-  mounted = await mountClient(
-    createElement(ContactForm, { copy: contactCopy[LOCALE], chrome: contactChrome[LOCALE] }),
-  );
+  mounted = await mountClient(createElement(ContactForm, contactFormProps(LOCALE)));
   const { container } = mounted;
   const form = within(container);
   const copy = contactCopy[LOCALE].form;

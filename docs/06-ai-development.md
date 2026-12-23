@@ -175,7 +175,7 @@ The project instructions define this loop. The table separates conventions from 
 | Implement          | test-first project rule                                      | convention                                                                                   |
 | Self-verify        | project verification rule                                    | convention + `pnpm verify`                                                                   |
 | Review             | claude-review only on request                                | `REVIEW.md` (every matching skill applied)                                                 |
-| Resolve            | answer every blocking finding, then resolve the thread        | the review's own finding list                                                               |
+| Resolve            | answer every finding, then resolve the thread        | the review's own finding list                                                               |
 | Record             | decision log entry or ADR                                    | PR template checklist (author confirmation)                                                  |
 
 ## Pull-request review
@@ -219,7 +219,7 @@ Each SDLC stage has its own prompt shape:
 | Review              | `claude-review` on request; any review follows `REVIEW.md` | `AGENTS.md` working agreement, `REVIEW.md`         |
 | Documentation       | derive from code, link instead of repeating                        | source comparisons and canonical documentation     |
 
-Choose verification from the affected behavior and the gate requirements. A docs-only change still runs `pnpm ci:local`.
+Choose verification from the affected behavior and the gate requirements. What must be true before a change is finished is in `AGENTS.md`, "Done means verified".
 
 ## Evaluation tools
 

@@ -6,7 +6,13 @@ const DEVICE = { mobile: 'mobile', desktop: 'desktop' } as const;
 type Device = (typeof DEVICE)[keyof typeof DEVICE];
 
 const ROUTE_HOME = 'home';
-const ROUTE_SEGMENTS: ReadonlySet<string> = new Set(['summary', 'cv', 'links', 'design-system']);
+const ROUTE_SEGMENTS: ReadonlySet<string> = new Set([
+  'summary',
+  'cv',
+  'links',
+  'design-system',
+  'privacy',
+]);
 const LOCALE_PREFIX_PATTERN = /^\/pt(?=\/|$)/;
 const MOBILE_MAX_VIEWPORT_WIDTH = 767;
 const UNKNOWN_RELEASE = 'unknown';

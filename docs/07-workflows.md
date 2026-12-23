@@ -88,7 +88,7 @@ The full suite runs, as `pnpm test:coverage`, when any of these holds:
 
 A selected run checks no coverage threshold, because a threshold cannot apply to a partial run, and it does not replace `pnpm ci:full`. CI runs the whole suite on every pull request. The selection assumes the remote tip already passed.
 
-`pnpm ci:local` == `pnpm verify`. `pnpm ci` == `verify + build + bundle-check + route-js-check`. Before opening a PR, run `pnpm ci:full`, which includes all of them.
+`pnpm ci:local` == `pnpm verify`. `pnpm ci` == `verify + build + bundle-check + route-js-check`. `pnpm ci:full` includes all of them.
 
 The static steps above also run in `quality-fast`, except `typecheck`, which has its own job; each prints its own failure message. The budget gates (`bundle-check`, `route-js-check`, `gates:critical-bytes`, `gates:flight-payload`) need a build.
 

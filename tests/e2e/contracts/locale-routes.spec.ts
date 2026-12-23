@@ -14,6 +14,11 @@ const PAIRS = [
     pt: '/pt/summary',
     enTitle: /Erik Cunha · 30s summary · Senior Software Engineer/,
   },
+  {
+    en: '/privacy',
+    pt: '/pt/privacy',
+    enTitle: /Erik Cunha · Privacy · Senior Software Engineer/,
+  },
 ];
 
 const WIDTHS = [
