@@ -5,12 +5,10 @@ description: Use when maintaining the /api/ask evaluation harness, including add
 
 # ai-eval harness maintenance
 
-`pnpm ask:eval` drives the real `/api/ask` handler over a fixed corpus, grades each
-answer with a judge model, and gates on correctness + jailbreak-resistance. A judge
-self-calibration pass runs FIRST so a drifted judge cannot silently mis-grade the corpus.
-Results write to `ask-eval-result.json`. The Upstash Redis key `ask:eval:latest`, which the live
-metrics panel reads, is written only when `EVAL_PUBLISH=1` and Redis credentials are both set, which
-only the `ask-eval.yml` workflow (weekly schedule and manual dispatch) does.
+`docs/06-ai-development.md` (Evaluation tools) describes what `pnpm ask:eval` runs, the result
+files, the flags and how publishing to `ask:eval:latest` works. Read it first. This skill holds the
+maintenance details.
+
 - Feature model: `anthropic/claude-haiku-5.5` (`features/ask/server/model.ts`), default sampling, thinking disabled. Judge model: `anthropic/claude-sonnet-4-6` at temperature 0.
 - Requires `AI_GATEWAY_API_KEY` or `VERCEL_OIDC_TOKEN`. When the job runs in CI, a missing credential is a hard
   failure; locally the run skips with exit 0.
@@ -28,41 +26,22 @@ only the `ask-eval.yml` workflow (weekly schedule and manual dispatch) does.
 
 ## Run it
 
-    pnpm ask:eval          # calibration → corpus → grade → gate
-                           # always writes ask-eval-result.json
-                           # strips every Redis credential from its environment at start, so
-                           # the in-process route never writes ask:log / ask:guard / refusal
-                           # counters to production; with EVAL_PUBLISH=1 they return only
-                           # around the aggregate publish, without it they never return, so
-                           # `vercel env run -- pnpm ask:eval` cannot touch production data
-                           # with EVAL_PUBLISH=1, missing credentials fail the run before any
-                           # model call and a failed Redis write exits 1, so a green publishing
-                           # run means ask:eval:latest was refreshed
+    pnpm ask:eval          # full run
+                           # with EVAL_PUBLISH=1 a failed Redis write exits 1, so a green
+                           # publishing run means ask:eval:latest was refreshed
 
     pnpm ask:eval --judge-repeats 5
-                           # same run, but the judge grades each answer 5 times (1 to 10,
-                           # default 1); answers are generated once; every gate and `pass`
-                           # still reads repeat 1; adds a "Judge stability (k=5)" report
-                           # and `judgeStability` in the result file; costs about k times
-                           # the judge share of a run
+                           # see "Judge stability" below
 
     pnpm ask:eval --only fact-ai-direction,cal-crit-ai-direction-core-wording --judge-repeats 10
-                           # runs only the listed corpus item ids and calibration case ids (an
-                           # unknown id exits 1 and names it); prints "FILTERED RUN (N ids): gates
-                           # not evaluated"; no gate runs, nothing is published even with
-                           # EVAL_PUBLISH=1, `gates.passed` is false and the result is written to
-                           # `ask-eval-result.filtered.json` (never over the last full run's
-                           # `ask-eval-result.json`) with `filter` and `filtered: true`; exits 1 only when a selected id errored. Use it to check a
-                           # reworded criterion before a full paid run
+                           # a filtered run prints "FILTERED RUN (N ids): gates not evaluated",
+                           # sets `gates.passed` to false, writes `filter` and `filtered: true`
+                           # into the result and exits 1 only when a selected id errored. Use it
+                           # to check a reworded criterion before a full paid run
 
-Every run also writes a copy of the result to `ask-eval-results/<iso>.json` (gitignored). With
+With
 `--judge-repeats k` above 1 each item and calibration case also stores every repeat's reason
 (`judgeRepeatReasons`, `repeatReasons`) beside the verdicts, so a flip can be read afterwards.
-
-The workflows set `EVAL_PUBLISH=1` only on `refs/heads/main` and map `UPSTASH_REDIS_REST_URL` and
-`UPSTASH_REDIS_REST_TOKEN` from the `EVAL_PUBLISH_REDIS_REST_URL` and
-`EVAL_PUBLISH_REDIS_REST_TOKEN` secrets: a Redis ACL user that can only `SET ask:eval:latest`. A dispatch from another branch grades but never publishes, and no workflow
-reads the production Upstash token.
 
 The `ai-eval.yml` workflow runs the same `pnpm ask:eval`. Its LLM path is `AI_PATHS` in
 `scripts/ci/detect-changes-paths.ts`, the one list `detect-changes` and the content hash both read,
@@ -173,8 +152,7 @@ Adding a request per item (retries, extra turns) means raising that size.
   cost breakdown: `featureCostUsd` is the production per-answer spend, metered from the route's token usage for `featureCostMeasuredAnswers` answers (the rest are filled with the metered mean, or an estimate when none resolved), `judgeCostUsd` is
   grading overhead and includes BOTH the calibration and corpus judge calls, every repeat included).
 - Live: Upstash Redis key `ask:eval:latest` (`ASK_EVAL_RESULT_KEY` in `features/ask/wire/result-key.ts`, imported by
-  `features/ask/server/metrics.ts` and `evals/ask/run-evaluation.ts`); the metrics panel reads this one location. The aggregate carries `featureModel`,
-  and the panel labels the result stale when it differs from `ASK_MODEL`. When the panel shows an old
+  `features/ask/server/metrics.ts` and `evals/ask/run-evaluation.ts`); the metrics panel reads this one location. When the panel shows an old
   date, read the last `ask-eval.yml` run on `main` first: the publish needs `EVAL_PUBLISH_REDIS_REST_URL`
   (an http(s) address) and `EVAL_PUBLISH_REDIS_REST_TOKEN`, and the run exits 1 naming the variable when
   either is missing or malformed. Secrets the workflow does not map read as empty and skip the publish.
