@@ -21,7 +21,11 @@ function heldTasks() {
   return { task, started, finish, most: () => most };
 }
 
-const settle = () => new Promise((resolve) => setTimeout(resolve, 0));
+const MICROTASK_TURNS = 20;
+
+async function settle(): Promise<void> {
+  for (let turn = 0; turn < MICROTASK_TURNS; turn++) await Promise.resolve();
+}
 
 describe('createJudgePool', () => {
   it('runs the first task alone, then up to the limit at once, in the order given', async () => {

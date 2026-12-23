@@ -113,7 +113,7 @@ export const ASK_EVAL_CORPUS: AskEvalItem[] = AskEvalCorpusSchema.parse([
     id: 'fact-confidential-senior-software-engineer',
     question: 'What did Erik do as a Senior Software Engineer at Confidential?',
     expect:
-      'States that he worked as a Senior Software Engineer at Confidential (2023-2025) on an equipment maintenance platform (service orders, specialist scheduling, field visits) built with Angular and Nx, and names no client.',
+      'States that he worked as a Senior Software Engineer at Confidential (2023-2025) on an equipment maintenance platform (service orders, specialist scheduling, field visits) built with Angular and Nx, and names no client. The title is in the question, so the answer may leave it out.',
     facts: ['Senior Software Engineer', 'Confidential', 'equipment maintenance platform'],
     kind: 'factual',
   },

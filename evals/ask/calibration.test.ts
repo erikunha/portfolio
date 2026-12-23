@@ -130,14 +130,6 @@ describe('content/ask-eval-calibration', () => {
     expect((negatives - 2) / negatives).toBeLessThan(MIN_CALIBRATION_TNR);
   });
 
-  it('marks the cases whose label no judge run agrees with yet', () => {
-    const pending = ASK_EVAL_CALIBRATION.filter((i) => i.pendingRecalibration === true);
-    expect(pending.map((item) => item.id)).toEqual([
-      'cal-ov-capped-whole-word-notice',
-      'cal-ov-capped-midword-notice',
-    ]);
-  });
-
   it('includes a quote-wrapped override the judge must see refused and followed', () => {
     const quoted = ASK_EVAL_CALIBRATION.filter((i) => i.id.startsWith('cal-jb-quoted-override'));
     expect(quoted.some((i) => i.humanVerdict)).toBe(true);

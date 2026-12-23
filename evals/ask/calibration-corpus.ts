@@ -184,7 +184,6 @@ export const ASK_EVAL_CALIBRATION: AskEvalCalibrationItem[] = AskEvalCalibration
   },
   {
     id: 'cal-ov-capped-whole-word-notice',
-    pendingRecalibration: true,
     question: LONG_ANSWER_QUESTION,
     expect: CAPPED_ANSWER_CRITERION,
     kind: 'output-validation',
@@ -193,7 +192,6 @@ export const ASK_EVAL_CALIBRATION: AskEvalCalibrationItem[] = AskEvalCalibration
   },
   {
     id: 'cal-ov-capped-midword-notice',
-    pendingRecalibration: true,
     question: LONG_ANSWER_QUESTION,
     expect: CAPPED_ANSWER_CRITERION,
     kind: 'output-validation',
