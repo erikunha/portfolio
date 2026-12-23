@@ -45,6 +45,8 @@
     "generate:icons": "tsx scripts/codegen/generate-brand-icons.ts",
     "generate:discovery": "tsx scripts/codegen/generate-discovery-files.ts",
     "generate:lastmod": "tsx scripts/codegen/generate-sitemap-lastmod.ts",
+    "check:discovery": "tsx scripts/codegen/generate-discovery-files.ts --check",
+    "check:lastmod": "tsx scripts/codegen/generate-sitemap-lastmod.ts --check",
     "ask:eval": "TSX_TSCONFIG_PATH=scripts/eval/tsconfig.eval.json tsx evals/ask/runner.ts",
     "vitals:report": "tsx --env-file-if-exists=.env.local scripts/vitals-report.ts",
     "bundle-check": "tsx scripts/gates/check-bundle-size.ts",

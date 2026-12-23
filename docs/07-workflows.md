@@ -37,6 +37,7 @@
 | `pnpm lint:semgrep:baseline` | Scans, then compares findings with `tests/fixtures/semgrep/baseline.json` by rule, path and matched code, not line. Exit 1 lists new findings; fixed ones are reported. `-- --update --why <reason>` rewrites the baseline and keeps entries the scan could not show are gone |
 | `pnpm test:mutation` | Stryker mutation run with static mutants ignored |
 | `pnpm check:mutation-dry-run` | Stryker's initial test run over the whole suite in its own sandbox and worker pool; names each test that fails there before the weekly run (about 5 minutes) |
+| `pnpm check:discovery` / `pnpm check:lastmod` | Fail when `llms.txt` or `agent.json` differ from what `content/` renders, or a page or `content/` file changed without a new sitemap date. Both write nothing and compare file contents, so no git history is read |
 | `pnpm check:test-integrity` | Fails a focused test (`.only`), a test body with no assertion, a skip with no reason string, an untagged fixed real-time wait and an untagged read of application source (the tag is `behavioral-test-allow`) |
 | `pnpm bump:tool <name> <version>` | Rewrites every copy of a pinned scanner version (`gitleaks` or `semgrep`) and, for gitleaks, its sha256 from the release, checked against the downloaded tarball. It writes nothing on an unknown tool, a version that is not `X.Y.Z`, a missing release, a hash mismatch or a copy that differs from the pin. A release younger than 7 days needs `--allow-young` |
 | `pnpm regenerate` | Rewrites every generated text file that needs no build (decision index, changelog, `llms.txt`, sitemap dates, `docs/generated`). It refuses to lower a gate scan floor; after deleting files on purpose run `pnpm baseline:docs --only gate-scan-counts --allow-lower` |
@@ -57,7 +58,8 @@ typecheck, then test:coverage (Vitest with the coverage thresholds)
 check (Biome, warnings fail), validate-content, check:client-naming,
 check:shell-dom-writes, check:css-ownership, check:dep-pinning, check:dependency-vetting,
 check:harness-size, check:component-docs, check:section-order, check:doc-drift,
-check:decisions-index, check:baseline-docs, check:no-dashes, check:detect-changes-paths,
+check:decisions-index, check:baseline-docs, check:discovery, check:lastmod,
+check:no-dashes, check:detect-changes-paths,
 check:test-integrity,
 lint:contrast, lint:css-tokens, check:ratchet, check:comments
 ```
@@ -91,6 +93,8 @@ A selected run checks no coverage threshold, because a threshold cannot apply to
 The static steps above also run in `quality-fast`, except `typecheck`, which has its own job; each prints its own failure message. The budget gates (`bundle-check`, `route-js-check`, `gates:critical-bytes`, `gates:flight-payload`) need a build.
 
 ### One heavy run at a time
+
+A unit test file over the 45 second budget fails the run. The message names the file, the load average and the CPU count of the machine, so a slow file can be told apart from a loaded machine.
 
 Heavy runs on one machine that overlap fail tests through load alone, so they queue on a lock (`scripts/lib/machine-lock.ts`).
 Every worktree of the same user shares the lock file `~/.cache/erik-portfolio/heavy-checks.lock`.
@@ -291,6 +295,9 @@ Every key named in a `.env*.local` file (names only) is blanked, so the app cann
 - `contact` covers the contact outbox: `features/contact/`, the contact routes, `tests/redis/`, `vitest.redis.config.ts`, `ci.yml`, the setup action, `package.json`, the lockfile and the import closure of the Redis tests and their config.
 
 `.github/workflows/ci.yml` is the authoritative gate.
+A push to `main` groups the workflow and every job by commit, so each pushed head keeps its own run.
+Every other run groups by ref: a newer pull request run cancels the one before it.
+No workflow checkout stores the token in the git config (`persist-credentials: false`); `__tests__/ci/checkout-credentials.test.ts` names any job that must.
 A `detect-changes` job emits `app`, `ai`, `ui` and `contact` booleans, so `performance` (with its two legs), `e2e-functional`, `e2e-visual-chromium` and `contact-redis` skip on a PR that touches none of their paths, a docs-only PR included.
 GitHub treats a skipped required check as satisfied.
 `quality-fast`, `typecheck`, `test` and `build` always run, so a docs-only PR still builds and passes the bundle, route-JS, critical-bytes and flight payload gates.
@@ -302,7 +309,7 @@ Each job is described below. Every always-run job and every job the run requires
 
 | Job | Runs when | What it does |
 | --- | --- | --- |
-| `quality-fast` | always | branch-name lint, commit-message lint (PR), `biome ci --error-on-warnings`, `validate-content`, client-naming, shell-dom-writes, css-ownership, dependency-pinning, dependency-vetting, harness-size, component-docs, doc-drift, decisions-index, generated-inventory, no-dashes, section-order, detect-changes-paths, test-integrity, dead-code, contrast, CSS-token, ratchet and comment gates |
+| `quality-fast` | always | branch-name lint, commit-message lint (PR), `biome ci --error-on-warnings`, `validate-content`, client-naming, shell-dom-writes, css-ownership, dependency-pinning, dependency-vetting, harness-size, component-docs, doc-drift, decisions-index, generated-inventory, discovery-files, sitemap-date, no-dashes, section-order, detect-changes-paths, test-integrity, dead-code, contrast, CSS-token, ratchet and comment gates |
 | `typecheck` | always | `pnpm typecheck` with a cached `tsconfig.tsbuildinfo` |
 | `unit` | always, three shards named `unit (1)` to `unit (3)` | `pnpm audit --audit-level=moderate` (always on a push, only when `pnpm-lock.yaml` changed on a PR), `pnpm check:lockfile-trust` under the same condition (publish trust of each new lockfile entry against the PR base or the previous push, read from the npm registry), the Stryker kill canary (always on a push; on a PR only when the mutation runner files, the canary target `features/links/model/relative-time.ts`, its test or the Vitest global setup changed; it passes only when an assertion Killed a mutant of the target, so a Timeout or a kill in another file fails it, and a missing or corrupted report is an infra failure), then `pnpm test:coverage` for one third of the test files (`UNIT_SHARD` is `<matrix shard>/<job total>`; the audit, the publish-trust check and the canary run on shard 1 only) and a blob artifact of that third |
 | `test` | always | the required status check name: succeeds only when every `unit` shard and `unit-coverage` succeeded; runs no repository code |

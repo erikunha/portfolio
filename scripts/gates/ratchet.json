@@ -38,6 +38,8 @@
     "check:doc-drift",
     "check:decisions-index",
     "check:baseline-docs",
+    "check:discovery",
+    "check:lastmod",
     "check:no-dashes",
     "check:detect-changes-paths",
     "check:test-integrity",
