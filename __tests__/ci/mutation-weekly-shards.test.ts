@@ -1,5 +1,5 @@
 import { readFileSync } from 'node:fs';
-import { describe, expect, it } from 'vitest';
+import { beforeAll, describe, expect, it, vi } from 'vitest';
 import { parse } from 'yaml';
 
 interface WorkflowStep {
@@ -27,6 +27,8 @@ const { jobs } = parse(readFileSync('.github/workflows/mutation.yml', 'utf8')) a
 const shardJob = jobs.mutation as WorkflowJob;
 const scoreJob = jobs['mutation-score'] as WorkflowJob;
 const GITHUB_JOB_LIMIT_MINUTES = 360;
+const SHARD_CONFIG_URL = new URL('../../scripts/gates/stryker-shard.config.mjs', import.meta.url)
+  .href;
 
 function step(job: WorkflowJob, predicate: (step: WorkflowStep) => boolean): WorkflowStep {
   const found = job.steps.find(predicate);
@@ -35,6 +37,13 @@ function step(job: WorkflowJob, predicate: (step: WorkflowStep) => boolean): Wor
 }
 
 describe('weekly mutation shards', () => {
+  let shardConfig: { incremental?: boolean };
+
+  beforeAll(async () => {
+    vi.stubEnv('STRYKER_SHARD_FILES', '["lib/a.ts"]');
+    ({ default: shardConfig } = await import(SHARD_CONFIG_URL));
+  });
+
   it('runs every shard index from 0 to the declared count minus one', () => {
     const count = Number(shardJob.env?.SHARD_COUNT);
     expect(shardJob.strategy?.matrix.shard).toEqual(Array.from({ length: count }, (_, i) => i));
@@ -58,21 +67,12 @@ describe('weekly mutation shards', () => {
     expect(run.env?.STRYKER_SHARD_FILES).toContain('steps.files.outputs');
   });
 
-  it('saves the incremental file even when the shard fails or is cancelled', () => {
-    const save = step(
-      shardJob,
-      (candidate) => candidate.uses?.startsWith('actions/cache/save@') === true,
-    );
-    expect(save.if).toBe('always()');
-    expect(save.with?.key).toContain('matrix.shard');
-  });
-
-  it('restores the newest incremental file of the same shard', () => {
-    const restore = step(
-      shardJob,
-      (candidate) => candidate.uses?.startsWith('actions/cache/restore@') === true,
-    );
-    expect(restore.with?.['restore-keys']).toContain('matrix.shard');
+  it('measures every mutant: Stryker reads no earlier result and the job restores none', () => {
+    expect(
+      shardConfig.incremental,
+      'Stryker also reports the files an earlier run held, so a file that moved to another shard is in two reports',
+    ).toBe(false);
+    expect(shardJob.steps.filter(({ uses }) => uses?.startsWith('actions/cache'))).toEqual([]);
   });
 
   it('uploads its report even when the run failed, and fails when there is none', () => {

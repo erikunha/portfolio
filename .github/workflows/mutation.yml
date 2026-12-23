@@ -3,7 +3,6 @@ name: Mutation Testing
 on:
   schedule:
     - cron: "0 4 * * 0" # Weekly Sunday 04:00 UTC
-    - cron: "0 4 1 * *" # Monthly, with no reused result
   workflow_dispatch:
     inputs:
       scope:
@@ -57,14 +56,6 @@ jobs:
 
       - uses: ./.github/actions/setup
 
-      - name: Restore the incremental file of this shard
-        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
-        with:
-          path: .stryker-incremental.json
-          key: stryker-incremental-shard-${{ matrix.shard }}-${{ github.run_id }}
-          restore-keys: |
-            stryker-incremental-shard-${{ matrix.shard }}-
-
       - name: Select the files of this shard
         id: files
         env:
@@ -74,15 +65,7 @@ jobs:
       - name: Run mutation tests on the shard
         env:
           STRYKER_SHARD_FILES: ${{ steps.files.outputs.list }}
-          FORCE_FLAG: ${{ (github.event.schedule == '0 4 1 * *' || github.event_name == 'workflow_dispatch') && '--force' || '' }}
-        run: pnpm exec stryker run scripts/gates/stryker-shard.config.mjs ${FORCE_FLAG:+"$FORCE_FLAG"}
-
-      - name: Save the incremental file of this shard
-        if: always()
-        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
-        with:
-          path: .stryker-incremental.json
-          key: stryker-incremental-shard-${{ matrix.shard }}-${{ github.run_id }}
+        run: pnpm exec stryker run scripts/gates/stryker-shard.config.mjs
 
       - name: Upload the shard report
         if: always()

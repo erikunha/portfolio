@@ -16,6 +16,7 @@ export default {
       symbol === COMMA ? COMMA_WITHOUT_BRACE_EXPANSION : `[${symbol}]`,
     ),
   ),
+  incremental: false,
   thresholds: { ...base.thresholds, break: null },
   reporters: ['clear-text', 'json'],
 };

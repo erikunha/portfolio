@@ -337,8 +337,8 @@ These need the owner because they spend money, need a console or a judgement onl
 - [ ] Merge the final pull request into `main` in the browser, by squash with the Argos check approved, or choose a merge commit to keep the milestone history on `main`.
 - [ ] Approve about four paid `pnpm ask:eval` runs (base, after the ask split, after the graders, after the `ai` upgrade) and the `ai-eval` label on the pull request.
 - [ ] Decide whether to ship merged milestones to `main` early if the revisit trigger of 0008 fires.
-- [ ] Console and credential actions: an AI Gateway budget on the key that serves `/api/ask`; a firewall rule in front of `/api/ask` if wanted; a read-only Redis credential for the log sample; confirmation that each `*_BUILD` secret is minimum scope; one run of `pnpm vitals:report`; the Argos approval.
-- [ ] Label the new gold-set negatives for the ask calibration.
+- [ ] Console and credential actions: a firewall rule in front of `/api/ask` if wanted; a read-only Redis credential for the log sample; removal of the `UPSTASH_REDIS_REST_*_BUILD` repository secrets, which no workflow reads; one run of `pnpm vitals:report`; the Argos approval.
+- [x] Label the new gold-set cases for the ask calibration: the owner confirmed the 15 cases marked `pendingRecalibration` on 2026-12-22. The mark goes when a judge run agrees with them.
 
 ## Deferred, with the exact reason
 

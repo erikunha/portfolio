@@ -75,7 +75,7 @@ A touch tablet or a phone in landscape at 768px or wider gets the desktop table.
 ## The Measured blocks can be a day old
 
 `AiMetricsData` and `PerfData` are read while the page renders and kept for a day after a good read.
-A new ask eval appears when the `revalidate-home` job of `ask-eval.yml` calls `POST /api/measured-revalidate` after it publishes on `main`, or at the next revalidation if that call fails (`evals/ask/runner.ts` itself writes Redis and calls nothing); the PSI cron marks its tag stale, served at once while it refreshes.
+A new ask eval appears when the `revalidate-home` job of `ask-eval.yml` calls `POST /api/measured-revalidate` after it publishes on `main`, or at the next revalidation if that call fails (`evals/ask/run-evaluation.ts` itself writes Redis and calls nothing); the PSI cron marks its tag stale, served at once while it refreshes.
 The ask stale label and the Lighthouse stale age are computed when the page renders, so they can lag by up to a day.
 The ask error box has no retry link.
 The minutes cache life retries a failed read.
@@ -107,8 +107,17 @@ WebKit desktop at 1x CPU has read 224 ms and 232 ms of event duration in hosted 
 In the attempt that read 224 ms, the slowest key reached its frame in 130 ms.
 The longer event was therefore one the key probe does not time, such as a key release, or time spent after the frame callback.
 A third reading, exactly 200 ms, was the release of Escape, with 1 ms of processing, in a hosted job that ran about 1.31 times slower than earlier ones.
-The cause is not proven: a slow runner and a busy second worker both fit, and in 60 local runs the second worker cost more. WebKit may have no long task observer.
+The cause is not proven: a slow runner and a busy second worker both fit, and in 60 runs of a local container a second spec cost more than having one processor. WebKit may have no long task observer.
 The summary now names the slowest event, its input delay, its processing time and the time the spec asked for its last frames.
+
+## The mutation score reads low for constants made while a file loads
+
+Stryker turns a mutant on after the test file has imported its module, so a regular expression at the top of a file keeps its original value in the tests that import it statically.
+Such a mutant counts as survived when another test happens to import the module while it runs.
+In the full run of 2026-12-22 this put `redact-pii.ts` at 51%, `error-fingerprint.ts` at 44% and `report-origin.ts` at 53%; without these mutants the whole run scores 90.9% and not 86.6%.
+Twenty of the 95 survivors of that kind in `redact-pii.ts` were planted by hand, and its unit tests caught 19.
+The pull request job judges each changed file against the floor of 65, so a change to one of these files can turn it red with no weak test behind it.
+Reloading the module in each test would fix the reading, and the ratchet on `vi.resetModules` refuses it.
 
 ## The drawer exit spec once saw no slide
 
