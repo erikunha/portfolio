@@ -13,6 +13,8 @@ The terminal page has nine navigation entries in one keyed table, `SECTIONS` in 
 
 `/summary` and `/cv` reuse professional content through `content/reading-views.ts`. The summary stack rows come from `profileStack.core` and `profileStack.ai`. The CV skills are `{ label, items }` groups, one `dl` row per category. `/links` and `/links/en` share localized link content.
 
+`/privacy` and `/pt/privacy` render `content/privacy.ts`: what the site keeps about a visitor, for how long, who receives it and how to delete it. The footer and the sitemap link both. `content/privacy.test.ts` compares each stated period, in the page and in the two short notices, with the constant the code applies.
+
 ## Localization
 
 Every user-facing string is typed content keyed by locale. `content/site-locale.ts` is the one source of:
@@ -38,7 +40,7 @@ The eval corpus carries `locale: 'pt'` items so that path is graded.
 flowchart LR
     rec["Recruiter"] -->|reads| page["/ (the page)"]
     eng["Engineer peer"] -->|reads + inspects| page
-    rec -->|reads or prints| reading["/summary · /cv"]
+    rec -->|reads or prints| reading["/summary · /cv · /privacy"]
     visitor -->|opens| links["/links · /links/en"]
     eng -->|reads| ds["/design-system/*"]
     eng -->|reads| docs["GitHub: ARCHITECTURE/STANDARDS/DECISIONS"]

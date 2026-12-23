@@ -1,9 +1,9 @@
 import { act, render, screen, within } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { contactFormProps } from '@/__tests__/helpers/contact-form';
 import { flushMicrotasks } from '@/__tests__/helpers/render';
 import { contactCopy } from '@/content/contact-copy';
 import { SITE_LOCALE } from '@/content/site-locale';
-import { contactChrome } from '@/content/terminal-chrome';
 import { setupUser } from '@/tests/support/user';
 import { ContactForm } from '../ContactForm/ContactForm.client';
 import { fillValidForm } from '../ContactForm/ContactForm.setup';
@@ -20,7 +20,7 @@ function Pair({ label }: { label: string }) {
   return (
     <section aria-label={label}>
       <ContactIslandProvider>
-        <ContactForm copy={copy} chrome={contactChrome[SITE_LOCALE.en]} />
+        <ContactForm {...contactFormProps(SITE_LOCALE.en)} />
         <ProposeSlot copy={copy.timezone} slot={SLOT} slotLine={LINE} />
       </ContactIslandProvider>
     </section>

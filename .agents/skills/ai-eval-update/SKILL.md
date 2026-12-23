@@ -16,10 +16,11 @@ maintenance details.
   `AI Eval`, a required status check that reports on every pull request. It pays only for an open,
   same-repository pull request that carries the `ai-eval` label (read live through the API) and
   whose diff touches the LLM path; every other case passes with a logged reason. Any event,
-  adding the label included, runs it only when the hash of the LLM content (`AI_PATHS` files at the head commit plus the `ai`,
-  `@ai-sdk/*` and `langfuse*` versions) has no run on the pull request yet. When the last run of
-  that hash passed, the check passes without paying. When it failed, adding the label runs it again,
-  and any other event fails without paying with `LLM content <hash> last failed; push a fix or re-add the label to rerun`. The label stays
+  adding the label included, runs it only when the hash of the LLM content (`AI_PATHS` files at
+  the head commit plus the `ai` and `@ai-sdk/*` versions) has no run on the pull request yet. When
+  the last run of that hash passed, the check passes without paying. When it failed, adding the
+  label runs it again, and any other event fails without paying with
+  `LLM content <hash> last failed; push a fix or re-add the label to rerun`. The label stays
   on and the workflow never removes it. The standing coverage is the weekly `ask-eval` workflow on
   `main`, which can also be dispatched by hand on any branch.
 

@@ -1,10 +1,10 @@
 import { render, screen, within } from '@testing-library/react';
 import { createElement } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { contactFormProps } from '@/__tests__/helpers/contact-form';
 import { flushMicrotasks, type MountedClient, mountClient } from '@/__tests__/helpers/render';
 import { contactCopy } from '@/content/contact-copy';
 import { SITE_LOCALE } from '@/content/site-locale';
-import { contactChrome } from '@/content/terminal-chrome';
 import { SITE_LOCALE_HEADER } from '@/lib/http/stream-protocol';
 import { setupUser } from '@/tests/support/user';
 import { ContactForm } from './ContactForm.client';
@@ -28,12 +28,7 @@ describe('contact form locale header and server message', () => {
     page.pathname = pathname;
     const fetchMock = vi.fn(async () => response);
     vi.stubGlobal('fetch', fetchMock);
-    mounted = await mountClient(
-      createElement(ContactForm, {
-        copy: contactCopy[SITE_LOCALE.pt],
-        chrome: contactChrome[SITE_LOCALE.pt],
-      }),
-    );
+    mounted = await mountClient(createElement(ContactForm, contactFormProps(SITE_LOCALE.pt)));
     const user = await fillValidForm(mounted.container);
     await user.click(
       within(mounted.container).getByRole('button', {
@@ -84,9 +79,7 @@ describe.each(Object.values(SITE_LOCALE))('contact form submitting lock (%s)', (
       'fetch',
       vi.fn(() => new Promise<Response>(() => undefined)),
     );
-    mounted = await mountClient(
-      createElement(ContactForm, { copy, chrome: contactChrome[locale] }),
-    );
+    mounted = await mountClient(createElement(ContactForm, contactFormProps(locale)));
     const { container } = mounted;
     const user = await fillValidForm(container);
     await user.click(within(container).getByRole('button', { name: copy.form.submit }));
@@ -126,9 +119,7 @@ describe.each(Object.values(SITE_LOCALE))('contact form submitting lock (%s)', (
       'fetch',
       vi.fn(async () => Response.json({ ok: false }, { status: 500 })),
     );
-    mounted = await mountClient(
-      createElement(ContactForm, { copy, chrome: contactChrome[locale] }),
-    );
+    mounted = await mountClient(createElement(ContactForm, contactFormProps(locale)));
     const { container } = mounted;
     const user = await fillValidForm(container);
     await user.click(within(container).getByRole('button', { name: copy.form.submit }));
@@ -158,7 +149,7 @@ describe.each([
 
   async function submitWithEmail(email: string) {
     vi.stubGlobal('fetch', vi.fn());
-    const { container } = render(<ContactForm copy={copy} chrome={contactChrome[locale]} />);
+    const { container } = render(<ContactForm {...contactFormProps(locale)} />);
     const user = await fillValidForm(container);
     const input = screen.getByRole<HTMLInputElement>('textbox', { name: copy.form.emailLabel });
     await user.clear(input);
@@ -172,7 +163,7 @@ describe.each([
   });
 
   it('opens the summary with a bang and the count, in the page language', async () => {
-    render(<ContactForm copy={copy} chrome={contactChrome[locale]} />);
+    render(<ContactForm {...contactFormProps(locale)} />);
     const user = setupUser();
     await user.click(screen.getByRole('button', { name: copy.form.submit }));
 
@@ -226,7 +217,7 @@ describe.each([
 
   it('tells a short message how many characters it has and needs, and keeps the text', async () => {
     vi.stubGlobal('fetch', vi.fn());
-    const { container } = render(<ContactForm copy={copy} chrome={contactChrome[locale]} />);
+    const { container } = render(<ContactForm {...contactFormProps(locale)} />);
     const user = await fillValidForm(container);
     const message = screen.getByRole<HTMLTextAreaElement>('textbox', {
       name: copy.form.messageLabel,
@@ -245,7 +236,7 @@ describe.each([
 
   it('asks for a name when it is blank and caps a long one', async () => {
     vi.stubGlobal('fetch', vi.fn());
-    const { container } = render(<ContactForm copy={copy} chrome={contactChrome[locale]} />);
+    const { container } = render(<ContactForm {...contactFormProps(locale)} />);
     const user = await fillValidForm(container);
     const name = screen.getByRole<HTMLInputElement>('textbox', { name: copy.form.nameLabel });
     await user.clear(name);
