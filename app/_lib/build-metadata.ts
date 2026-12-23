@@ -33,9 +33,7 @@ export function absoluteLanguages(
   );
 }
 
-// Lives here, not in the root layout: root metadata also reaches not-found
-// pages, where Next adds noindex and a second index tag would contradict it.
-export const INDEXABLE_ROBOTS: NonNullable<Metadata['robots']> = {
+const INDEXABLE_ROBOTS: NonNullable<Metadata['robots']> = {
   index: true,
   follow: true,
   googleBot: { index: true, follow: true, 'max-image-preview': 'large' },

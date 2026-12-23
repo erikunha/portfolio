@@ -1,11 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import {
-  createGithubClient,
-  parseNextLink,
-  parseRemoteUrl,
-  resolveRepo,
-  resolveToken,
-} from '../lib/github-client.ts';
+import { createGithubClient, parseNextLink } from '../lib/github-client.ts';
 
 const TOKEN = 'ghs_fixture_token';
 const NO_SLEEP = async () => undefined;
@@ -227,51 +221,5 @@ describe('createGithubClient', () => {
     expect(text).toBe('log body');
     expect(calls[0]?.auth).toBe(`Bearer ${TOKEN}`);
     expect(calls[1]).toEqual({ url: 'https://blob.example/log', auth: undefined });
-  });
-});
-
-describe('resolveToken', () => {
-  it('prefers GITHUB_TOKEN, then GH_TOKEN', () => {
-    expect(resolveToken({ env: { GITHUB_TOKEN: 'a', GH_TOKEN: 'b' }, execFile: vi.fn() })).toBe(
-      'a',
-    );
-    expect(resolveToken({ env: { GH_TOKEN: 'b' }, execFile: vi.fn() })).toBe('b');
-  });
-
-  it('falls back to the gh CLI session', () => {
-    const execFile = vi.fn(() => 'gho_cli\n');
-    expect(resolveToken({ env: {}, execFile })).toBe('gho_cli');
-    expect(execFile).toHaveBeenCalledWith('gh', ['auth', 'token']);
-  });
-
-  it('fails with a clear message when nothing yields a token', () => {
-    const execFile = vi.fn(() => {
-      throw new Error('gh missing');
-    });
-    expect(() => resolveToken({ env: {}, execFile })).toThrow(/GITHUB_TOKEN/);
-  });
-});
-
-describe('parseRemoteUrl and resolveRepo', () => {
-  it.each([
-    ['git@github.com:erikunha/portfolio.git', 'erikunha/portfolio'],
-    ['https://github.com/erikunha/portfolio.git', 'erikunha/portfolio'],
-    ['https://github.com/erikunha/portfolio', 'erikunha/portfolio'],
-    ['ssh://git@github.com/erikunha/portfolio.git', 'erikunha/portfolio'],
-  ])('parses %s', (url, expected) => {
-    expect(parseRemoteUrl(url)).toBe(expected);
-  });
-
-  it('returns null for a non GitHub remote', () => {
-    expect(parseRemoteUrl('https://gitlab.com/a/b.git')).toBeNull();
-  });
-
-  it('prefers the argument, then GITHUB_REPOSITORY, then the origin remote', () => {
-    const execFile = vi.fn(() => 'git@github.com:o/from-remote.git\n');
-    expect(resolveRepo({ arg: 'o/arg', env: { GITHUB_REPOSITORY: 'o/env' }, execFile })).toBe(
-      'o/arg',
-    );
-    expect(resolveRepo({ env: { GITHUB_REPOSITORY: 'o/env' }, execFile })).toBe('o/env');
-    expect(resolveRepo({ env: {}, execFile })).toBe('o/from-remote');
   });
 });

@@ -1,0 +1,427 @@
+@layer components {
+  .hero-desktop {
+    display: flex;
+  }
+
+  .hero-mobile {
+    display: block;
+  }
+
+  @media (width < theme(--viewport-md)) {
+    .hero-desktop {
+      display: none;
+    }
+    .hero-mobile {
+      display: block;
+    }
+  }
+
+  @media (min-width: theme(--viewport-md)) {
+    .hero-mobile {
+      display: none;
+    }
+  }
+
+  .hero-boot-desktop {
+    position: absolute;
+    left: var(--spacing-6);
+    right: var(--spacing-6);
+    top: var(--spacing-6);
+    bottom: var(--spacing-6);
+    z-index: var(--z-local-above);
+    color: var(--color-text);
+    font-size: var(--text-sm);
+    --leading: 1.7;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+    justify-content: flex-end;
+    text-shadow:
+      0 0 var(--spacing-1) var(--color-surface),
+      0 0 var(--spacing-2) var(--color-surface);
+  }
+
+  .hero-boot-slot {
+    display: block;
+    visibility: hidden;
+  }
+
+  .hero-boot-mobile {
+    color: var(--color-text);
+    font-size: var(--text-min);
+    --leading: 1.55;
+
+    height: auto;
+    overflow: hidden;
+    margin: 0 0 var(--spacing-2);
+  }
+
+  .hero-shake {
+    transform: translate(var(--spacing-hair), calc(var(--spacing-hair) * -1));
+  }
+
+  .hero-shake2 {
+    transform: translate(calc(var(--spacing-hair) * -1), 1px);
+  }
+
+  .hero-boot-line {
+    display: block;
+  }
+
+  .hero-boot-ok {
+    color: var(--color-accent);
+  }
+
+  .hero-boot-enc {
+    color: var(--color-accent);
+    font-weight: 700;
+    text-shadow:
+      0 0 var(--spacing-pip) var(--color-signal-glow-60),
+      0 0 var(--spacing-1) var(--color-surface);
+  }
+
+  .hero-boot-welcome {
+    color: var(--color-text);
+    font-weight: 700;
+  }
+
+  .hero-boot-prompt {
+    color: var(--color-signal-400);
+  }
+
+  .hero-boot-cmd {
+    color: var(--color-text);
+  }
+
+  .hero-boot-matrix-prefix {
+    color: var(--color-signal-400);
+    margin-right: var(--spacing-1);
+  }
+
+  .hero-boot-matrix-out {
+    color: var(--color-accent);
+    text-shadow:
+      0 0 var(--spacing-2) var(--color-signal-glow-40),
+      0 0 var(--spacing-1) var(--color-surface);
+  }
+
+  #main-content > h1:focus-visible ~ section [data-testid="hero-name"] {
+    outline: var(--focus-ring);
+    outline-offset: var(--focus-ring-offset);
+  }
+
+  @media print {
+    .hero-sysfail {
+      display: none;
+    }
+  }
+
+  .hero-sysfail {
+    position: fixed;
+    left: 50%;
+    top: 50%;
+    transform: translate(-50%, -50%);
+    z-index: var(--z-sysfail);
+    display: block;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 400ms ease-out;
+  }
+
+  .hero-sysfail-on {
+    opacity: 1;
+    transition: opacity 200ms ease-in;
+  }
+
+  /* biome-ignore lint/suspicious/noDuplicateSelectors: `@variant motion-off` and `@variant motion-on` resolve to a `body` ancestor selector, so this rule has a different selector than the earlier one with the same class */
+  .hero-sysfail {
+    @variant motion-off {
+      transition: none;
+    }
+  }
+
+  .hero-frame {
+    position: relative;
+    border: var(--border-width) solid var(--color-border-strong);
+    background: var(--color-surface);
+    overflow: hidden;
+    margin-bottom: var(--space-section);
+  }
+
+  .hero-terminal {
+    position: relative;
+    flex: var(--phi-pair-flex-minor);
+    min-width: 0;
+    overflow: hidden;
+  }
+
+  .hero-bio {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    justify-content: flex-end;
+    gap: calc(var(--spacing-2) + var(--spacing-1) / 2);
+    padding: var(--spacing-8) var(--spacing-6);
+    border-right: var(--border-width) dashed var(--color-border-strong);
+  }
+
+  .hero-identity {
+    margin: 0 0 var(--spacing-1);
+    color: var(--color-accent);
+    font-family: var(--font-display);
+    font-size: var(--text-4xl);
+    font-weight: 900;
+    --leading: 1.2;
+  }
+
+  .hero-stack {
+    --hero-stack-leading-compact: 1.35;
+    margin: 0 0 var(--spacing-2);
+    color: var(--color-text);
+    font-size: var(--text-sm);
+    --leading: 1.55;
+    text-wrap: balance;
+  }
+
+  .hero-context {
+    --hero-context-gap: 3ch;
+    display: flex;
+    flex-wrap: wrap;
+    column-gap: var(--hero-context-gap);
+    row-gap: calc(var(--spacing-1) * 1.5);
+    margin: 0 0 calc(var(--spacing-3) + var(--spacing-1) / 2);
+    color: var(--color-text-secondary);
+    font-size: var(--text-sm);
+    letter-spacing: var(--tracking-lg);
+    clip-path: inset(-0.5em -100vw -0.5em 0);
+  }
+
+  .hero-context-fact {
+    position: relative;
+    display: flex;
+    column-gap: var(--hero-context-gap);
+  }
+
+  .hero-context-item {
+    position: relative;
+    white-space: nowrap;
+  }
+
+  .hero-context-fact:not(:first-child)::before,
+  .hero-context-item:not(:first-child)::before {
+    content: var(--separator-glyph) / "";
+    position: absolute;
+    left: calc(var(--hero-context-gap) / -2);
+    transform: translateX(-50%);
+  }
+
+  .hero-context b {
+    color: var(--color-accent);
+  }
+
+  .hero-context .hero-location {
+    background: var(--color-accent);
+    color: var(--color-on-accent);
+    padding-inline: calc(var(--spacing-1) * 1.5);
+  }
+
+  .hero-stats {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    border: var(--border-width) solid var(--color-border-strong);
+    margin-top: var(--spacing-3);
+  }
+
+  .hero-stats > div:not(:last-child) {
+    border-right: var(--border-width) solid var(--color-border-strong);
+  }
+
+  .hero-stats .stat-tile-value {
+    white-space: nowrap;
+  }
+
+  .hero-stats .stat-tile-label {
+    overflow-wrap: normal;
+  }
+
+  @media (width < theme(--viewport-narrow)) {
+    .hero-stats {
+      --stat-tile-pad-x: var(--spacing-1);
+      --stat-tile-tracking: var(--tracking-xs);
+    }
+  }
+
+  .hero-actions {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: var(--spacing-2);
+    margin-top: var(--spacing-3);
+    text-shadow: none;
+  }
+
+  .hero-actions > a:first-child {
+    grid-column: 1 / -1;
+  }
+
+  /* biome-ignore lint/style/noDescendingSpecificity: the earlier `.hero-actions > a:first-child` rule sets `grid-column`, which this rule does not set, so the order cannot change the cascade */
+  .hero-actions > a {
+    white-space: nowrap;
+  }
+
+  .hero-mobile-content {
+    position: relative;
+    padding: var(--spacing-4) var(--spacing-4) calc(var(--spacing-4) + var(--spacing-1) / 2);
+  }
+
+  @media (width < theme(--viewport-md)) {
+    .hero-stack {
+      --leading: var(--hero-stack-leading-compact);
+    }
+
+    .hero-context {
+      flex-direction: column;
+      row-gap: calc(var(--spacing-1) / 2);
+      margin-bottom: 0;
+    }
+
+    .hero-actions {
+      margin-top: var(--spacing-1);
+    }
+
+    .hero-context-fact {
+      flex-wrap: wrap;
+    }
+
+    .hero-context-item {
+      white-space: normal;
+    }
+  }
+
+  @media (min-width: theme(--viewport-md)) {
+    .hero-desktop {
+      flex-direction: column;
+    }
+
+    .hero-terminal {
+      flex: 0 0 auto;
+      width: 100%;
+    }
+
+    .hero-terminal .hero-boot-desktop {
+      --hero-boot-lines: 11;
+      position: static;
+      min-height: calc(var(--hero-boot-lines) * 1lh + var(--spacing-4) * 2);
+      padding: var(--spacing-4) var(--spacing-6);
+    }
+
+    .hero-bio {
+      flex: 0 0 auto;
+      border-right: 0;
+      border-bottom: var(--border-width) dashed var(--color-border-strong);
+    }
+  }
+
+  @media (min-width: theme(--viewport-lg)) {
+    .hero-desktop {
+      flex-direction: row;
+    }
+
+    .hero-terminal {
+      flex: var(--phi-pair-flex-minor);
+      width: auto;
+    }
+
+    .hero-terminal .hero-boot-desktop {
+      position: absolute;
+      top: var(--spacing-8);
+      bottom: var(--spacing-8);
+      justify-content: space-between;
+      min-height: auto;
+      padding: 0;
+    }
+
+    .hero-bio {
+      flex: 1;
+      border-right: var(--border-width) dashed var(--color-border-strong);
+      border-bottom: 0;
+    }
+
+    .hero-actions {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+  }
+
+  @media (width < theme(--viewport-hero-actions)) {
+    .hero-actions {
+      grid-template-columns: minmax(0, 1fr);
+    }
+  }
+
+  @media (width < theme(--viewport-hero-stats)) {
+    .hero-bio .hero-stats {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+    .hero-bio .hero-stats > div:nth-child(2) {
+      border-right: 0;
+    }
+    .hero-bio .hero-stats > div:nth-child(-n + 2) {
+      border-bottom: var(--border-width) solid var(--color-border-strong);
+    }
+  }
+
+  @media (width < theme(--viewport-md)) {
+    .hero-identity {
+      margin-top: var(--spacing-1);
+      padding-top: var(--spacing-3);
+      border-top: var(--border-width) dashed var(--color-signal-quiet);
+      font-size: var(--text-3xl);
+    }
+    .hero-stats {
+      margin-top: var(--spacing-1);
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+    .hero-stats > div:nth-child(2) {
+      border-right: 0;
+    }
+    .hero-stats > div:nth-child(-n + 2) {
+      border-bottom: var(--border-width) solid var(--color-border-strong);
+    }
+  }
+
+  @media (width < theme(--viewport-hero-compact)) {
+    .hero-mobile .hero-boot-mobile {
+      display: none;
+      min-height: 0;
+    }
+    .hero-mobile .hero-identity {
+      margin-top: 0;
+      padding-top: 0;
+      border-top: 0;
+    }
+    .hero-context {
+      font-size: var(--text-xs);
+      --leading: 1.5;
+      letter-spacing: var(--tracking-xs);
+      row-gap: 0;
+      margin-bottom: var(--spacing-2);
+    }
+    .hero-stack {
+      margin-bottom: calc(var(--spacing-1) * 1.5);
+    }
+    .hero-mobile-content {
+      padding-bottom: calc(var(--spacing-3) + var(--spacing-1) / 2);
+    }
+  }
+
+  @media (forced-colors: active) {
+    .hero-context .hero-location {
+      text-decoration-line: underline;
+      text-underline-offset: var(--spacing-1);
+    }
+
+    .hero-boot-ok {
+      font-weight: 700;
+    }
+  }
+}

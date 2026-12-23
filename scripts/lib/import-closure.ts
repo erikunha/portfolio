@@ -13,7 +13,7 @@ function isFile(path: string): boolean {
   return existsSync(path) && statSync(path).isFile();
 }
 
-function resolveSpecifier(specifier: string, importer: string, root: string): string | null {
+export function resolveSpecifier(specifier: string, importer: string, root: string): string | null {
   let base: string;
   if (specifier.startsWith(ALIAS_PREFIX)) {
     base = specifier.slice(ALIAS_PREFIX.length);

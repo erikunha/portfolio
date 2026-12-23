@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it, vi } from 'vitest';
 import { parse } from 'yaml';
-import { installBrowsers } from '../../scripts/ci/install-playwright-browsers.ts';
+import { installBrowsers } from '@/scripts/ci/install-playwright-browsers.ts';
 
 interface Step {
   id?: string;

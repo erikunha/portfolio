@@ -1,12 +1,12 @@
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
+import { YEARS_OF_EXPERIENCE_LABEL } from '@/content/profile';
+import { projects } from '@/content/projects';
+import { SITE_LOCALE } from '@/content/site-locale';
+import { E2E_PROJECT_COUNT } from '@/playwright.config';
 import { listFiles } from '@/scripts/lib/walk';
-import { YEARS_OF_EXPERIENCE_LABEL } from '../../content/profile';
-import { projects } from '../../content/projects';
-import { SITE_LOCALE } from '../../content/site-locale';
-import { E2E_PROJECT_COUNT } from '../../playwright.config';
-import { COVERAGE_THRESHOLDS } from '../../vitest.config';
+import { COVERAGE_THRESHOLDS } from '@/vitest.config';
 
 // Why this gate exists. The README is the first document a hiring reviewer
 // opens, and it carries numbers: how many E2E projects, how many design-system
@@ -16,7 +16,7 @@ import { COVERAGE_THRESHOLDS } from '../../vitest.config';
 // matrix runs nine, and the reader has no way to tell.
 //
 // The design-system counts were already held this way
-// (__tests__/design-system-doc-counts.test.ts). This file holds the rest of
+// (__tests__/meta/design-system-doc-counts.test.ts). This file holds the rest of
 // the README's numbers, so "the documentation states what the code does" is
 // a property with a gate behind it instead of a habit.
 

@@ -14,7 +14,7 @@ describe('Preview', () => {
       </Preview>,
     );
     const container = screen.getByTestId('ds-preview');
-    expect(container.contains(screen.getByRole('button', { name: 'Live demo' }))).toBe(true);
+    expect(container).toContainElement(screen.getByRole('button', { name: 'Live demo' }));
   });
 
   it('puts the id on the container so the page can link to it', () => {
@@ -23,7 +23,7 @@ describe('Preview', () => {
         <span>demo</span>
       </Preview>,
     );
-    expect(screen.getByTestId('ds-preview').id).toBe(PREVIEW_ID);
+    expect(screen.getByTestId('ds-preview')).toHaveAttribute('id', PREVIEW_ID);
   });
 
   it('shows no source block without a source', () => {
@@ -42,9 +42,9 @@ describe('Preview', () => {
         <span>demo</span>
       </Preview>,
     );
-    expect(screen.getByText(PREVIEW_SOURCE_LABEL)).not.toBeNull();
+    expect(screen.getByText(PREVIEW_SOURCE_LABEL)).toBeVisible();
     const region = screen.getByRole('group', { name: `${PREVIEW_ID} source code` });
-    expect(region.getAttribute('tabindex')).toBe('0');
+    expect(region).toHaveAttribute('tabindex', '0');
     expect(region.textContent).toBe(SOURCE);
   });
 
@@ -54,6 +54,6 @@ describe('Preview', () => {
         <span>demo</span>
       </Preview>,
     );
-    expect(screen.getByRole('group', { name: PREVIEW_SOURCE_ARIA_LABEL_FALLBACK })).not.toBeNull();
+    expect(screen.getByRole('group', { name: PREVIEW_SOURCE_ARIA_LABEL_FALLBACK })).toBeVisible();
   });
 });

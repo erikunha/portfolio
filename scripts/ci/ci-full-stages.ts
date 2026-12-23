@@ -9,7 +9,9 @@ import {
   writeFileSync,
 } from 'node:fs';
 import { delimiter, join } from 'node:path';
+import { GATES, gateCommand, gatesFor } from '../gates/manifest';
 import {
+  CONTAINER_SCRIPT,
   changedSpecs,
   containerEnv,
   containerLabel,
@@ -28,8 +30,6 @@ import {
   readLockfile,
   readPnpmVersion,
 } from './ci-full-linux';
-import type { Workflow } from './ci-workflow';
-import { verifyLeaves } from './verify';
 
 export interface StageContext {
   root: string;
@@ -38,6 +38,7 @@ export interface StageContext {
   origin: string | null;
   workDir: string;
   workflowEnv?: Record<string, string>;
+  blank?: Record<string, string>;
   listing?: boolean;
 }
 
@@ -61,6 +62,7 @@ export interface Stage {
   mirrors: readonly string[];
   steps: readonly string[];
   server?: boolean;
+  containerServer?: boolean;
   requires?: string;
   unavailable?: (ctx: StageContext) => string | undefined;
   services?: readonly string[];
@@ -91,12 +93,17 @@ const PLAYWRIGHT_CI_ENV = { CI: 'true' };
 const LOCAL_ORIGIN = /^http:\/\/localhost:3000/;
 const COMPONENTS_SUFFIX = '-components';
 const PAGE_SPECS = 'tests/e2e/';
-const VISUAL_SPEC = 'tests/visual/visual.spec.ts';
-const A11Y_SPECS = 'tests/a11y';
+const TIMED_TAG = '@timing';
+const TIMED_WORKERS = 1;
+const TIMED_RESULTS_SUBDIRECTORY = 'timing';
+const RESULTS_DIRECTORY = 'test-results';
+const UNTIMED_ONLY = `--grep-invert=${TIMED_TAG}`;
+const OUTPUT_FLAG = '--output=';
+const NO_TESTS_ALLOWED = '--pass-with-no-tests';
+const PLAYWRIGHT_TEST = 'pnpm playwright test';
+const CONTAINER_PLAYWRIGHT_RUN = `exec ${PLAYWRIGHT_TEST} "$@"`;
 const PERFORMANCE_DESKTOP_JOB = 'performance-desktop';
 const PERFORMANCE_MOBILE_JOB = 'performance-mobile';
-const DESIGN_SYSTEM_SPEC = 'tests/e2e/design-system-components.spec.ts';
-const GITLEAKS_FIXTURE_SCRIPT = 'scripts/gates/check-gitleaks-fixture.ts';
 const GITLEAKS_HISTORY = '--full-history HEAD';
 const SEMGREP_FIXTURE_SCRIPT = 'scripts/gates/check-semgrep-fixture.ts';
 const SEMGREP_FP_SCRIPT = 'scripts/gates/measure-semgrep-fp.ts';
@@ -112,9 +119,6 @@ const SEMGREP_BIN_VARIABLE = 'SEMGREP_BIN';
 const SEMGREP_PACKAGE = 'semgrep';
 const UVX = 'uvx';
 const PIPX = 'pipx';
-const COMPOUND = '&&';
-const PNPM_PREFIX = 'pnpm ';
-const VERIFY_RUNNER = 'tsx scripts/ci/verify.ts';
 
 export const SERVER: ServerSpec = {
   command: { file: 'pnpm', args: ['start'], env: { ...CI_BUILD_ENV } },
@@ -168,7 +172,7 @@ export function hasBinary(name: string): boolean {
   });
 }
 
-export type SemgrepRunner = 'installed' | typeof UVX | typeof PIPX;
+type SemgrepRunner = 'installed' | typeof UVX | typeof PIPX;
 
 export interface SemgrepPlan {
   runner?: SemgrepRunner;
@@ -215,10 +219,10 @@ export function semgrepWrapperScript(runner: typeof UVX | typeof PIPX, pinned: s
 export const semgrepStage = (
   id: string,
   title: string,
-  script: string,
+  invocation: string | readonly string[],
   probe: SemgrepProbe = defaultSemgrepProbe,
-  scriptArgs: readonly string[] = [],
 ): Stage => {
+  const args = [invocation].flat();
   const planFor = (ctx: StageContext): SemgrepPlan =>
     semgrepPlan(probe.installed(), probe.pinned(ctx.root), probe.has);
   const wrapperPath = (ctx: StageContext): string => join(ctx.workDir, SEMGREP_WRAPPER);
@@ -226,7 +230,7 @@ export const semgrepStage = (
     id,
     title,
     jobs: ['semgrep'],
-    mirrors: [commandText({ file: 'node', args: [script, ...scriptArgs] })],
+    mirrors: [commandText({ file: 'node', args })],
     steps: [],
     unavailable: (ctx) => planFor(ctx).problem,
     prepare: (ctx) => {
@@ -238,7 +242,7 @@ export const semgrepStage = (
     },
     command: (ctx) => ({
       file: 'node',
-      args: [script, ...scriptArgs],
+      args: [...args],
       ...(existsSync(wrapperPath(ctx))
         ? { env: { [SEMGREP_BIN_VARIABLE]: wrapperPath(ctx) } }
         : {}),
@@ -249,22 +253,32 @@ export const semgrepStage = (
 export const commandText = (command: StageCommand): string =>
   [command.file, ...command.args].join(' ');
 
+const COMMAND_SEPARATOR = ' ';
+
 const plain = (
   id: string,
   title: string,
   jobs: readonly string[],
-  file: string,
-  args: string[],
+  { line, extra = {} }: { line: string; extra?: Partial<Stage> },
+): Stage => {
+  const [file = '', ...args] = line.split(COMMAND_SEPARATOR);
+  return {
+    id,
+    title,
+    jobs,
+    mirrors: extra.mirrors ?? [line],
+    steps: [],
+    command: () => ({ file, args }),
+    ...extra,
+  };
+};
+
+const gate = (
+  id: string,
+  title: string,
+  jobs: readonly string[],
   extra: Partial<Stage> = {},
-): Stage => ({
-  id,
-  title,
-  jobs,
-  mirrors: extra.mirrors ?? [commandText({ file, args })],
-  steps: [],
-  command: () => ({ file, args }),
-  ...extra,
-});
+): Stage => plain(id, title, jobs, { line: gateCommand(id), extra });
 
 const playwrightEnv = (ctx: StageContext): Record<string, string> => ({
   ...PLAYWRIGHT_CI_ENV,
@@ -275,10 +289,10 @@ const playwright = (
   id: string,
   title: string,
   jobs: readonly string[],
-  mirror: string,
   env: (ctx: StageContext) => Record<string, string> = playwrightEnv,
 ): Stage => {
-  const [file = '', ...args] = mirror.split(' ');
+  const mirror = gateCommand(id);
+  const [file = '', ...args] = mirror.split(COMMAND_SEPARATOR);
   return {
     id,
     title,
@@ -311,17 +325,43 @@ const e2eMirror = (project: string): string =>
     ? `pnpm playwright test --project=${project}`
     : `pnpm playwright test --project=${project} ${PAGE_SPECS}`;
 
-const lighthouse = (
-  id: string,
-  title: string,
-  job: string,
-  configFile: string,
-  mirror: string,
-): Stage => ({
+const timedOnly = (resultsDirectory: string): string[] => [
+  `--grep=${TIMED_TAG}`,
+  `--workers=${TIMED_WORKERS}`,
+  `${OUTPUT_FLAG}${resultsDirectory}/${TIMED_RESULTS_SUBDIRECTORY}`,
+];
+
+const splitByTiming = (untimed: readonly string[], timed: readonly string[]): string =>
+  [
+    '{ status=0',
+    `${PLAYWRIGHT_TEST} "$@" ${[UNTIMED_ONLY, ...untimed].join(COMMAND_SEPARATOR)} || status=$?`,
+    `${PLAYWRIGHT_TEST} "$@" ${timed.join(COMMAND_SEPARATOR)} || status=$?`,
+    'exit "$status"; }',
+  ].join('; ');
+
+const e2eStage = (project: string): Stage => {
+  const stage = playwright(`e2e-${project}`, `Functional e2e on ${project}`, ['e2e-functional']);
+  if (isComponentProject(project)) return stage;
+  const selection = `--project=${project}`;
+  const mirrored = (flags: readonly string[]): string =>
+    [PLAYWRIGHT_TEST, selection, ...flags, PAGE_SPECS].join(COMMAND_SEPARATOR);
+  const script = splitByTiming([`--workers=${WORKERS}`], timedOnly(RESULTS_DIRECTORY));
+  return {
+    ...stage,
+    mirrors: [...stage.mirrors, mirrored([UNTIMED_ONLY]), mirrored(timedOnly(RESULTS_DIRECTORY))],
+    command: (ctx) => ({
+      file: 'sh',
+      args: ['-c', script, 'sh', selection, PAGE_SPECS],
+      env: playwrightEnv(ctx),
+    }),
+  };
+};
+
+const lighthouse = (id: string, title: string, job: string, configFile: string): Stage => ({
   id,
   title,
   jobs: [job],
-  mirrors: [mirror],
+  mirrors: [gateCommand(id)],
   steps: [],
   server: true,
   prepare: (ctx) => {
@@ -355,13 +395,13 @@ export function lighthouseConfig<T extends LighthouseConfig>(
   return copy;
 }
 
-export const REDIS_IMAGE = 'redis:7-alpine';
-export const REDIS_PORT = '6379';
+const REDIS_IMAGE = 'redis:7-alpine';
+const REDIS_PORT = '6379';
 const REDIS_READY_TRIES = 15;
 const REDIS_LOOPBACK = '127.0.0.1';
 const CONTACT_REDIS_ID = 'contact-redis';
 
-export const REDIS_STAGE_SCRIPT = [
+const REDIS_STAGE_SCRIPT = [
   'name="$1"; label="$2"; image="$3"; port="$4"; tries="$5"; host="$6"',
   'docker run --detach --name "$name" --label "$label" --publish "$host::$port" "$image" >/dev/null',
   'n=0',
@@ -399,10 +439,14 @@ const contactRedis = (runId: number = process.pid): Stage => ({
   }),
 });
 
-export const STAGES: readonly Stage[] = [
-  plain('ci-local', 'Verify chain (pnpm ci:local)', ['quality-fast', 'typecheck', 'unit'], 'pnpm', [
-    'ci:local',
-  ]),
+const CI_LOCAL_STAGE = plain(
+  'ci-local',
+  'Verify chain (pnpm ci:local)',
+  ['quality-fast', 'typecheck', 'unit'],
+  { line: 'pnpm ci:local' },
+);
+
+const GATE_STAGES: readonly Stage[] = [
   {
     id: 'commitlint',
     title: 'Commit messages',
@@ -414,14 +458,9 @@ export const STAGES: readonly Stage[] = [
       args: ['exec', 'commitlint', '--from', ctx.base, '--to', 'HEAD', '--verbose'],
     }),
   },
-  plain(
-    'gitleaks-selftest',
-    'Gitleaks fires on its fixture',
-    ['gitleaks'],
-    'pnpm',
-    ['exec', 'tsx', GITLEAKS_FIXTURE_SCRIPT],
-    { requires: 'gitleaks' },
-  ),
+  gate('gitleaks-selftest', 'Gitleaks fires on its fixture', ['gitleaks'], {
+    requires: 'gitleaks',
+  }),
   {
     id: 'gitleaks',
     title: 'Secret scan of the full history',
@@ -442,119 +481,92 @@ export const STAGES: readonly Stage[] = [
       ],
     }),
   },
-  plain('audit', 'Dependency vulnerability audit', ['unit'], 'pnpm', [
-    'audit',
-    '--audit-level=moderate',
-  ]),
-  plain('tool-pins', 'Scanner pins are current', [], 'pnpm', ['check:tool-pins']),
-  plain('mutation-canary', 'Mutation runner canary', ['unit'], 'pnpm', [
-    'exec',
-    'tsx',
-    'scripts/gates/check-mutation-kills.ts',
-    '--canary',
-  ]),
+  gate('audit', 'Dependency vulnerability audit', ['unit']),
+  gate('dead-code', 'No unused file, export or dependency', ['quality-fast']),
+  gate('lockfile-trust', 'Lockfile publish trust', ['unit'], {
+    steps: ['Lockfile publish-trust check'],
+  }),
+  gate('tool-pins', 'Scanner pins are current', []),
+  gate('mutation-canary', 'Mutation runner canary', ['unit']),
   semgrepStage(
     'semgrep-selftest',
     'Semgrep vendored rules fire on the fixture',
     SEMGREP_FIXTURE_SCRIPT,
   ),
   semgrepStage('semgrep-fp-baseline', 'Semgrep false-positive baseline', SEMGREP_FP_SCRIPT),
-  semgrepStage(
-    'semgrep-baseline',
-    'Semgrep findings match the baseline',
+  semgrepStage('semgrep-baseline', 'Semgrep findings match the baseline', [
     SEMGREP_BASELINE_SCRIPT,
-    defaultSemgrepProbe,
-    SEMGREP_BASELINE_ARGS,
-  ),
+    ...SEMGREP_BASELINE_ARGS,
+  ]),
   {
-    ...plain('build', 'Production build', ['build'], 'pnpm', ['build']),
+    ...gate('build', 'Production build', ['build']),
     produces: 'build',
     command: () => ({ file: 'pnpm', args: ['build'], env: { ...CI_BUILD_ENV } }),
   },
-  plain('bundle-check', 'Bundle size gate', ['build'], 'pnpm', [
-    'exec',
-    'tsx',
-    'scripts/gates/check-bundle-size.ts',
-    '--max-client-kb=220',
-  ]),
-  plain('route-js-check', 'Per-route JS budget gate', ['build'], 'pnpm', [
-    'exec',
-    'tsx',
-    'scripts/gates/check-route-js.ts',
-  ]),
-  plain('critical-bytes', 'Critical-path bytes gate', ['build'], 'pnpm', [
-    'exec',
-    'tsx',
-    'scripts/gates/critical-bytes.ts',
-  ]),
-  plain('flight-payload', 'Flight payload gate', ['build'], 'pnpm', [
-    'exec',
-    'tsx',
-    'scripts/gates/flight-payload.ts',
-  ]),
+  gate('bundle-check', 'Bundle size gate', ['build']),
+  gate('route-js-check', 'Per-route JS budget gate', ['build']),
+  gate('critical-bytes', 'Critical-path bytes gate', ['build']),
+  gate('flight-payload', 'Flight payload gate', ['build']),
+  gate('check:route-table', 'Route table matches the build', ['build']),
   contactRedis(),
-  playwright(
-    'a11y',
-    'Accessibility scan (tests/a11y)',
-    [PERFORMANCE_MOBILE_JOB],
-    `pnpm playwright test ${A11Y_SPECS}`,
-  ),
-  ...E2E_PROJECTS.map((project) =>
-    playwright(
-      `e2e-${project}`,
-      `Functional e2e on ${project}`,
-      ['e2e-functional'],
-      e2eMirror(project),
-    ),
-  ),
+  playwright('a11y', 'Accessibility scan (tests/a11y)', [PERFORMANCE_MOBILE_JOB]),
+  playwright('inp', 'Lab INP guard (tests/inp)', [PERFORMANCE_MOBILE_JOB]),
+  ...E2E_PROJECTS.map(e2eStage),
   ...['chromium', 'chromium-mobile'].map((project) =>
-    playwright(
-      `visual-${project}`,
-      `Visual regression on ${project}`,
-      ['e2e-visual-chromium'],
-      `pnpm playwright test --project=${project} ${VISUAL_SPEC}`,
-    ),
+    playwright(`visual-${project}`, `Visual regression on ${project}`, ['e2e-visual-chromium']),
   ),
   withoutCi({
     ...playwright(
-      'design-system-components',
-      'Design-system components spec on chromium (macOS baselines)',
+      'local-components-spec',
+      'Design-system components spec on chromium (local baselines, no CI switch)',
       [],
-      `pnpm playwright test --project=chromium ${DESIGN_SYSTEM_SPEC}`,
       (ctx) => ({ E2E_BASE_URL: ctx.origin ?? '' }),
     ),
     mirrors: [],
   }),
-  lighthouse(
-    'lhci-desktop',
-    'Lighthouse desktop',
-    PERFORMANCE_DESKTOP_JOB,
-    'lighthouserc.json',
-    'pnpm lhci',
-  ),
+  lighthouse('lhci-desktop', 'Lighthouse desktop', PERFORMANCE_DESKTOP_JOB, 'lighthouserc.json'),
   lighthouse(
     'lhci-mobile',
     'Lighthouse mobile',
     PERFORMANCE_MOBILE_JOB,
     'lighthouserc.mobile.json',
-    'pnpm lhci:mobile',
   ),
 ];
 
+export function inManifestOrder(
+  stages: readonly Stage[],
+  gates: readonly { id: string }[] = gatesFor('ci-full', GATES),
+): Stage[] {
+  const byId = new Map(stages.map((stage) => [stage.id, stage]));
+  const unlisted = stages.filter((stage) => !gates.some((entry) => entry.id === stage.id));
+  if (unlisted.length > 0) {
+    throw new Error(
+      `stages missing from the gate manifest: ${unlisted.map((s) => s.id).join(', ')}`,
+    );
+  }
+  return gates.map((entry) => {
+    const stage = byId.get(entry.id);
+    if (stage === undefined) throw new Error(`gate ${entry.id} has no ci:full stage`);
+    return stage;
+  });
+}
+
+export const STAGES: readonly Stage[] = [CI_LOCAL_STAGE, ...inManifestOrder(GATE_STAGES)];
+
 export const LINUX_GATE_SPECS: readonly string[] = [
-  'tests/e2e/drawer-exit-interactive.spec.ts',
-  'tests/e2e/drawer-dialog.spec.ts',
-  'tests/e2e/drawer-dock-narrow.spec.ts',
-  'tests/e2e/motion-switch.spec.ts',
-  'tests/e2e/section-navigation.spec.ts',
-  'tests/e2e/streamed-settle.spec.ts',
+  'tests/e2e/journeys/drawer-exit-interactive.spec.ts',
+  'tests/e2e/journeys/drawer-dialog.spec.ts',
+  'tests/e2e/layout/drawer-dock-narrow.spec.ts',
+  'tests/e2e/journeys/motion-switch.spec.ts',
+  'tests/e2e/journeys/section-navigation.spec.ts',
+  'tests/e2e/contracts/streamed-settle.spec.ts',
 ];
 
 export const LINUX_GATE_COMPONENT_SPECS: readonly string[] = [
-  'components/sections/Hero/Hero.e2e.ts',
-  'components/sections/Footer/Footer.e2e.ts',
-  'components/client/ContactForm/ContactForm.e2e.ts',
-  'components/sections/ContactSection/ContactSection.e2e.ts',
+  'features/home/hero/ui/Hero/Hero.e2e.ts',
+  'features/home/footer/ui/Footer.e2e.ts',
+  'features/contact/ui/ContactForm/ContactForm.e2e.ts',
+  'features/contact/ui/ContactSection/ContactSection.e2e.ts',
 ];
 
 export const LINUX_PROJECTS = [
@@ -565,22 +577,42 @@ export const LINUX_PROJECTS = [
   'chromium',
 ];
 
-export const LINUX_ALL_ONLY_PROJECTS = [
+const LINUX_ALL_ONLY_PROJECTS = [
   'chromium-mobile',
   'chromium-components',
   'chromium-mobile-components',
 ];
 
-export const CHANGED_PLACEHOLDER = '<specs-changed-since-the-merge-base>';
+const CHANGED_PLACEHOLDER = '<specs-changed-since-the-merge-base>';
 export const LINUX_STAGE_PREFIX = 'linux-e2e-';
 
 function linuxSpecs(scope: LinuxScope, project: string, ctx: StageContext): string[] {
   if (scope === 'all') return isComponentProject(project) ? [] : [PAGE_SPECS];
-  const gate = isComponentProject(project) ? LINUX_GATE_COMPONENT_SPECS : LINUX_GATE_SPECS;
-  if (scope === 'gate') return [...gate];
+  const gateSpecs = isComponentProject(project) ? LINUX_GATE_COMPONENT_SPECS : LINUX_GATE_SPECS;
+  if (scope === 'gate') return [...gateSpecs];
   const changed =
-    ctx.listing === true ? [CHANGED_PLACEHOLDER] : changedSpecs(ctx.root, ctx.base, project);
-  return mergeSpecs(gate, changed);
+    ctx.listing === true
+      ? [CHANGED_PLACEHOLDER]
+      : changedSpecs({ root: ctx.root, base: ctx.base, project });
+  return mergeSpecs(gateSpecs, changed);
+}
+
+const CONTAINER_ORIGIN = 'http://127.0.0.1:3000';
+
+function splitInContainer(command: StageCommand, scope: LinuxScope): StageCommand {
+  const output = command.args.find((arg) => arg.startsWith(OUTPUT_FLAG));
+  if (output === undefined || !CONTAINER_SCRIPT.endsWith(CONTAINER_PLAYWRIGHT_RUN)) {
+    throw new Error('the container command no longer has the shape the timed split rewrites');
+  }
+  const timed = [
+    ...timedOnly(output.slice(OUTPUT_FLAG.length)),
+    ...(scope === 'all' ? [] : [NO_TESTS_ALLOWED]),
+  ];
+  const script = CONTAINER_SCRIPT.replace(CONTAINER_PLAYWRIGHT_RUN, () => splitByTiming([], timed));
+  return {
+    ...command,
+    args: command.args.map((arg) => (arg === CONTAINER_SCRIPT ? script : arg)),
+  };
 }
 
 function linuxStage(scope: LinuxScope, project: string, runId: number): Stage {
@@ -595,14 +627,15 @@ function linuxStage(scope: LinuxScope, project: string, runId: number): Stage {
     mirrors: [e2eMirror(project)],
     steps: [],
     server: true,
+    containerServer: true,
     requires: 'docker',
     unavailable: (ctx) => dockerProblem(image(ctx)),
     prepare: (ctx) => {
       mkdirSync(join(ctx.workDir, LINUX_RESULTS_DIR, id), { recursive: true });
       pruneStaleVolumes(volume(ctx));
     },
-    command: (ctx) =>
-      dockerStageCommand({
+    command: (ctx) => {
+      const command = dockerStageCommand({
         root: ctx.root,
         workDir: ctx.workDir,
         stageId: id,
@@ -610,10 +643,15 @@ function linuxStage(scope: LinuxScope, project: string, runId: number): Stage {
         image: image(ctx),
         volume: volume(ctx),
         runId,
-        origin: ctx.origin ?? '',
-        env: containerEnv(ctx.workflowEnv ?? {}, readPnpmVersion(ctx.root)),
+        origin: ctx.origin ?? CONTAINER_ORIGIN,
+        env: containerEnv(
+          { ...ctx.workflowEnv, ...ctx.blank, ...CI_BUILD_ENV },
+          readPnpmVersion(ctx.root),
+        ),
         specs: linuxSpecs(scope, project, ctx),
-      }),
+      });
+      return isComponentProject(project) ? command : splitInContainer(command, scope);
+    },
   };
 }
 
@@ -621,8 +659,6 @@ export const linuxStages = (scope: LinuxScope, runId: number = process.pid): rea
   (scope === 'all' ? [...LINUX_PROJECTS, ...LINUX_ALL_ONLY_PROJECTS] : LINUX_PROJECTS).map(
     (project) => linuxStage(scope, project, runId),
   );
-
-export const LINUX_STAGES: readonly Stage[] = linuxStages('gate');
 
 export const LINUX_NOT_RUN: Exclusion = {
   id: 'linux e2e',
@@ -684,114 +720,3 @@ export const NOT_RUN: readonly Exclusion[] = [
     reason: 'signs the build with GitHub OIDC on main only',
   },
 ];
-
-const containerPort = (port: string): string => port.split(':').at(-1) ?? port;
-
-export function serviceDriftProblems(
-  workflow: Workflow,
-  notRun: readonly Exclusion[] = NOT_RUN,
-  stages: readonly Stage[] = STAGES,
-): string[] {
-  return Object.values(workflow.jobs).flatMap((job) => {
-    const services = Object.entries(job.services);
-    if (services.length === 0) return [];
-    const started = stages.find(
-      (candidate) => candidate.services !== undefined && candidate.jobs.includes(job.id),
-    );
-    if (started?.services !== undefined) {
-      const known = started.services;
-      return services.flatMap(([name, service]) =>
-        [service.image, ...service.ports.map(containerPort)]
-          .filter((value) => !known.includes(value))
-          .map(
-            (value) =>
-              `${job.id} service ${name} uses ${value} but the stage ${started.id} does not start it`,
-          ),
-      );
-    }
-    const declared = notRun.find((entry) => entry.job === job.id);
-    if (declared === undefined) {
-      return [
-        `${job.id} starts services (${services.map(([name]) => name).join(', ')}) that ci:full neither runs nor declares not-run`,
-      ];
-    }
-    return services.flatMap(([name, service]) =>
-      [service.image, ...service.ports]
-        .filter((value) => !declared.reason.includes(value))
-        .map(
-          (value) =>
-            `${job.id} service ${name} uses ${value} but the not-run reason of ${declared.id} does not name it`,
-        ),
-    );
-  });
-}
-
-export const UNMIRRORED_CI_STEPS: ReadonlyMap<string, string> = new Map([
-  ['Install', 'the local checkout already has its dependencies installed'],
-  ['Check if pnpm-lock.yaml changed', 'ci:full runs the audit whatever changed'],
-  ['Check if the mutation runner surface changed', 'ci:full runs the canary whatever changed'],
-  ['Download gitleaks release tarball', 'the local gitleaks is the one installed on this machine'],
-  [
-    'Install gitleaks (checksum-verified, exact-pinned)',
-    'the local gitleaks is the one installed on this machine',
-  ],
-  ['Fail on findings', 'the gitleaks stage fails on any non-zero exit of the scan'],
-  [
-    'Install Semgrep (exact-pinned) and resolve its path',
-    'the semgrep stages compare the installed version with the pin and report a difference as not-run',
-  ],
-  [
-    'Assert Semgrep produced a report',
-    'the semgrep-baseline stage fails when the scan did not run',
-  ],
-  ['Write the build provenance manifest', 'only the attestation on main reads it'],
-  ['Runner image version', 'names the GitHub runner image for the browser cache key'],
-  ['Playwright version', 'names the Playwright release for the apt cache key'],
-  [
-    'Prepare apt cache directory',
-    'a local machine installs browser dependencies through its own package manager',
-  ],
-  ['Install Playwright Chromium (for axe-core scan)', 'browsers are installed once per machine'],
-  ['Start preview server', 'the runner starts a fresh server for each stage that serves'],
-  ['Wait for server', 'the runner waits for the server it started before each stage'],
-  ['Wait for the Argos reference of the merge base', 'needs a pull request and the Argos token'],
-  ['Regenerate visual baselines (workflow_dispatch only)', 'runs only on a manual dispatch'],
-]);
-
-const SUPERSEDED_BY: Record<string, string> = {
-  'pnpm check': 'pnpm biome ci --error-on-warnings .',
-  'pnpm test': 'pnpm test:coverage',
-};
-
-export const QUALITY_FAST_CI_ONLY_STEPS: ReadonlyMap<string, string> = new Map([
-  ['Install', 'the local checkout already has its dependencies installed'],
-  ['Lint branch name', 'the pre-push hook enforces the branch name before the push leaves'],
-  ['Lint commit messages', 'the commit-msg hook runs commitlint on every local commit'],
-]);
-
-export function chainLeaves(scripts: Record<string, string>, name: string): string[] {
-  const body = scripts[name] ?? '';
-  if (body.trim() === VERIFY_RUNNER) return verifyLeaves();
-  return body
-    .split(COMPOUND)
-    .map((part) => part.trim())
-    .flatMap((part) => {
-      const target = part.startsWith(PNPM_PREFIX) ? part.slice(PNPM_PREFIX.length) : undefined;
-      const nested = target === undefined ? undefined : scripts[target];
-      return target !== undefined &&
-        (nested?.includes(COMPOUND) || nested?.trim() === VERIFY_RUNNER)
-        ? chainLeaves(scripts, target)
-        : [part];
-    });
-}
-
-export function coveredByCi(
-  leaf: string,
-  ciCommands: string[],
-  scripts: Record<string, string>,
-): boolean {
-  const target = leaf.startsWith(PNPM_PREFIX) ? leaf.slice(PNPM_PREFIX.length) : undefined;
-  const spelled = target === undefined ? undefined : scripts[target];
-  const accepted = new Set([leaf, spelled, SUPERSEDED_BY[leaf]].filter((v) => v !== undefined));
-  return ciCommands.some((command) => accepted.has(command.trim()));
-}

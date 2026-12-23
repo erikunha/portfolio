@@ -1,7 +1,8 @@
-import { readdirSync, readFileSync } from 'node:fs';
+import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { listFiles } from '@/scripts/lib/walk';
+import { readStylesheets } from '../helpers/stylesheets';
 
 // Why this gate exists. The site rounds every line box to whole pixels
 // (`round(nearest, 1em * var(--leading), 1px)` in the base layer), because a
@@ -27,14 +28,10 @@ const REPO_ROOT = path.resolve(__dirname, '..', '..');
 const read = (relativePath: string): string =>
   readFileSync(path.join(REPO_ROOT, relativePath), 'utf-8');
 
-const SOURCE_ROOTS = ['components', 'design-system', 'app', 'lib', 'content'];
+const SOURCE_ROOTS = ['components', 'features', 'design-system', 'app', 'lib', 'content'];
 
-const cssFiles = (): string[] => {
-  const dir = path.join(REPO_ROOT, 'app', 'css');
-  return readdirSync(dir)
-    .filter((name) => name.endsWith('.css'))
-    .map((name) => path.join(dir, name));
-};
+const cssFiles = (): string[] =>
+  readStylesheets(REPO_ROOT).map(({ file }) => path.join(REPO_ROOT, file));
 
 const SKIP_DIRS: ReadonlySet<string> = new Set(['node_modules', '.next']);
 

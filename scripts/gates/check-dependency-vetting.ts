@@ -83,51 +83,67 @@ export function directDependencies(manifest: Manifest): string[] {
   return [...new Set(DEPENDENCY_BLOCKS.flatMap((block) => Object.keys(manifest[block] ?? {})))];
 }
 
-export function findViolations({ manifest, vetting, installed }: VettingInput): string[] {
+interface DependencyRecord {
+  name: string;
+  entry: VettingInput['vetting'][string] | undefined;
+  pkg: InstalledPackage | undefined;
+}
+
+function entryViolations({ name, entry }: DependencyRecord): string[] {
   const violations: string[] = [];
-  const direct = directDependencies(manifest);
-  const allowedToBuild = new Set(manifest.pnpm?.onlyBuiltDependencies ?? []);
-  const ignoredToBuild = new Set(manifest.pnpm?.ignoredBuiltDependencies ?? []);
+  if (!nonEmptyString(entry?.purpose)) violations.push(`${name}: entry has no purpose`);
+  if (!nonEmptyString(entry?.license)) violations.push(`${name}: entry records no license`);
+  return violations;
+}
 
-  for (const name of Object.keys(vetting)) {
-    if (!direct.includes(name)) {
-      violations.push(`${name}: has an entry but is not a direct dependency in ${MANIFEST_FILE}`);
-    }
+function licenseViolations({ name, entry }: DependencyRecord, pkg: InstalledPackage): string[] {
+  const recorded = nonEmptyString(entry?.license);
+  if (pkg.license === null) return [`${name}: installed package declares no license`];
+  if (recorded && pkg.license !== recorded) {
+    return [
+      `${name}: installed license "${pkg.license}" differs from recorded "${recorded}"; re-vet it`,
+    ];
   }
+  return [];
+}
 
-  for (const name of direct) {
-    const entry = vetting[name];
-    if (!entry) {
-      violations.push(`${name}: direct dependency has no entry in ${VETTING_FILE}`);
-      continue;
-    }
-    if (!nonEmptyString(entry.purpose)) {
-      violations.push(`${name}: entry has no purpose`);
-    }
-    const recorded = nonEmptyString(entry.license);
-    if (!recorded) {
-      violations.push(`${name}: entry records no license`);
-    }
-
-    const pkg = installed[name];
-    if (!pkg) {
-      violations.push(`${name}: not installed, so its license and install scripts cannot be read`);
-      continue;
-    }
-    if (pkg.license === null) {
-      violations.push(`${name}: installed package declares no license`);
-    } else if (recorded && pkg.license !== recorded) {
-      violations.push(
-        `${name}: installed license "${pkg.license}" differs from recorded "${recorded}"; re-vet it`,
-      );
-    }
-    if (pkg.installScripts.length > 0 && !allowedToBuild.has(name) && !ignoredToBuild.has(name)) {
-      violations.push(
-        `${name}: runs ${pkg.installScripts.join(', ')} but is in neither pnpm.onlyBuiltDependencies nor pnpm.ignoredBuiltDependencies`,
-      );
-    }
+function dependencyViolations(
+  record: DependencyRecord,
+  decidedToBuild: ReadonlySet<string>,
+): string[] {
+  const { name, entry, pkg } = record;
+  if (!entry) return [`${name}: direct dependency has no entry in ${VETTING_FILE}`];
+  const violations = entryViolations(record);
+  if (!pkg) {
+    violations.push(`${name}: not installed, so its license and install scripts cannot be read`);
+    return violations;
+  }
+  violations.push(...licenseViolations(record, pkg));
+  if (pkg.installScripts.length > 0 && !decidedToBuild.has(name)) {
+    violations.push(
+      `${name}: runs ${pkg.installScripts.join(', ')} but is in neither pnpm.onlyBuiltDependencies nor pnpm.ignoredBuiltDependencies`,
+    );
   }
   return violations;
+}
+
+export function findViolations({ manifest, vetting, installed }: VettingInput): string[] {
+  const direct = directDependencies(manifest);
+  const decidedToBuild = new Set([
+    ...(manifest.pnpm?.onlyBuiltDependencies ?? []),
+    ...(manifest.pnpm?.ignoredBuiltDependencies ?? []),
+  ]);
+
+  const orphans = Object.keys(vetting)
+    .filter((name) => !direct.includes(name))
+    .map((name) => `${name}: has an entry but is not a direct dependency in ${MANIFEST_FILE}`);
+
+  return [
+    ...orphans,
+    ...direct.flatMap((name) =>
+      dependencyViolations({ name, entry: vetting[name], pkg: installed[name] }, decidedToBuild),
+    ),
+  ];
 }
 
 function gateError(reason: string): never {

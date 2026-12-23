@@ -1,11 +1,11 @@
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { ASK_EVAL_CORPUS } from '@/content/ask-eval-corpus';
 import { projects } from '@/content/projects';
-import { cvJsonLd } from '@/content/reading-views';
+import { cvJsonLdByLocale } from '@/content/reading-views';
 import { personSchema } from '@/content/seo';
-import { SYSTEM_TEXT } from '@/lib/ask/system-prompt';
+import { ASK_EVAL_CORPUS } from '@/evals/ask/corpus';
+import { SYSTEM_TEXT } from '@/features/ask/server/system-prompt';
 
 const RETIRED = /clean architecture/i;
 // behavioral-test-allow: llms.txt is a static public asset, the published text is the property under test
@@ -17,7 +17,7 @@ describe('retired claims stay out of every published surface', () => {
       projects: JSON.stringify(projects),
       seo: JSON.stringify(personSchema),
       corpus: JSON.stringify(ASK_EVAL_CORPUS),
-      cvJsonLd: JSON.stringify(cvJsonLd),
+      cvJsonLd: JSON.stringify(cvJsonLdByLocale.en),
       askSystemPrompt: SYSTEM_TEXT,
       llmsTxt,
     };

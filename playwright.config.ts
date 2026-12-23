@@ -15,6 +15,11 @@ export function nestedWorktreeIgnore(rootDir: string): RegExp {
 
 const NESTED_WORKTREES = nestedWorktreeIgnore(import.meta.dirname);
 
+const DESIGN_SYSTEM_COMPONENTS_SPEC = /design-system-components\.spec\.ts/;
+const DESIGN_SYSTEM_COMPONENTS_VISUAL = 'E2E_DS_COMPONENTS_VISUAL';
+const IGNORE_DESIGN_SYSTEM_COMPONENTS =
+  Boolean(process.env.CI) && !process.env[DESIGN_SYSTEM_COMPONENTS_VISUAL];
+
 const BROWSER_PROFILES: Array<Required<Pick<Project, 'name' | 'use'>>> = [
   {
     name: 'chromium',
@@ -35,7 +40,7 @@ const BROWSER_PROFILES: Array<Required<Pick<Project, 'name' | 'use'>>> = [
 ];
 
 const PAGE_PROJECT_OPTIONS: Record<string, Partial<Project>> = {
-  chromium: { testIgnore: process.env.CI ? /design-system-components\.spec\.ts/ : [] },
+  chromium: { testIgnore: IGNORE_DESIGN_SYSTEM_COMPONENTS ? DESIGN_SYSTEM_COMPONENTS_SPEC : [] },
   'chromium-mobile': { grep: CROSS_BROWSER_AND_VISUAL_GREP },
   'webkit-desktop': { grep: CROSS_BROWSER_GREP },
   'webkit-mobile': { grep: CROSS_BROWSER_GREP },
@@ -43,7 +48,7 @@ const PAGE_PROJECT_OPTIONS: Record<string, Partial<Project>> = {
 
 const COMPONENT_PROJECT_OPTIONS: Partial<Project> = {
   testDir: '.',
-  testMatch: /\/(components|design-system\/components|app)\/.*\.e2e\.ts$/,
+  testMatch: /\/(components|design-system\/components|features|app)\/.*\.e2e\.ts$/,
 };
 
 const PROJECT_DEFINITIONS: Project[] = [
@@ -65,8 +70,6 @@ const PROJECTS: Project[] = PROJECT_DEFINITIONS.map((project) => ({
   testIgnore: [...ignoreList(project.testIgnore), NESTED_WORKTREES],
 }));
 
-// The count the README states, exported so the documentation and the matrix
-// cannot drift apart: a ninth project added here has to be counted there.
 export const E2E_PROJECT_COUNT = PROJECTS.length;
 
 export default defineConfig({

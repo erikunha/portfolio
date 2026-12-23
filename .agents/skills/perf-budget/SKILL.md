@@ -6,8 +6,9 @@ description: Diagnose and fix a failing or shrinking performance budget in this 
 # Performance budget
 
 The budgets are enforced by `pnpm route-js-check`, `pnpm bundle-check`, `lighthouserc.json`,
-`lighthouserc.mobile.json` and browser tests. The Lighthouse INP audit is off; the only INP guard is
-the shell input keystroke check in `tests/e2e/cross-cutting.spec.ts` (Chromium). `__tests__/lighthouse-budgets.test.ts`
+`lighthouserc.mobile.json` and browser tests. The Lighthouse INP audit is off; INP is held by
+the lab guard `tests/inp/inp.spec.ts` (Chromium, `pnpm playwright test tests/inp` against a
+production build). `__tests__/meta/lighthouse-budgets.test.ts`
 fails when a Lighthouse assertion is lowered, warned or turned off. Fix the measured property. Never raise a threshold, drop an audit or hide code from a checker.
 
 ## Which gate speaks
@@ -22,7 +23,7 @@ fails when a Lighthouse assertion is lowered, warned or turned off. Fix the meas
 - When the total sits at the cap, list the modules two chunks share before cutting features: a
   small helper that lands in one route family's chunk but not the other's splits a shared group
   into two chunks. Give the group modules the same imports (the shell joins class names with
-  `lib/join-class-names`, not `cn`) so one copy remains.
+  `lib/class-names/join-class-names`, not `cn`) so one copy remains.
 - If `route-js-check` reports a route lighter than the framework floor, the floor is stale. Build a
   bare hello-world app on the current Next and React, take its shared first-load JS, and move the
   floor and the cap together. Do not lower the floor to whatever passes.
@@ -42,7 +43,7 @@ fails when a Lighthouse assertion is lowered, warned or turned off. Fix the meas
 - Static sections ship zero JS. A client file is named `*.client.tsx` and justifies its weight
   against the app-owned headroom.
 - The hero boot loop mutates `useRef.textContent`. Moving it to per-keystroke state breaks INP.
-- Vercel Speed Insights and Web Analytics are the only third-party analytics. Do not add another script. The first-party field vitals reporter (`lib/vitals/`, read with `pnpm vitals:report`) loads after idle and is how a perf change is measured in the field.
+- Vercel Speed Insights and Web Analytics are the only third-party analytics. Do not add another script. The first-party field vitals reporter (`features/measured/wire/`, read with `pnpm vitals:report`) loads after idle and is how a perf change is measured in the field.
 
 ## Running the gates together
 

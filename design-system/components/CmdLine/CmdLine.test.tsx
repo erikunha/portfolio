@@ -5,18 +5,18 @@ import { CmdLine } from './CmdLine';
 describe('CmdLine', () => {
   it('renders user, prompt, and command', () => {
     render(<CmdLine user="erik@portfolio" command="ls -la" />);
-    expect(screen.getByText(/erik@portfolio/)).toBeDefined();
-    expect(screen.getByText(':~$')).toBeDefined();
-    expect(screen.getByText('ls -la')).toBeDefined();
+    expect(screen.getByText(/erik@portfolio/)).toBeVisible();
+    expect(screen.getByText(':~$')).toBeVisible();
+    expect(screen.getByText('ls -la')).toBeVisible();
   });
   it('renders custom user and prompt', () => {
     render(<CmdLine user="root@box" prompt="#" command="whoami" />);
-    expect(screen.getByText(/root@box/)).toBeDefined();
-    expect(screen.getByText('#')).toBeDefined();
+    expect(screen.getByText(/root@box/)).toBeVisible();
+    expect(screen.getByText('#')).toBeVisible();
   });
   it('renders output slot when output provided', () => {
     render(<CmdLine user="root@box" command="echo hi" output={<span>hi</span>} />);
-    expect(screen.getByText('hi')).toBeDefined();
+    expect(screen.getByText('hi')).toBeVisible();
   });
   it('does not render output wrapper when output is undefined', () => {
     const { container } = render(<CmdLine user="root@box" command="ls" />);
@@ -33,7 +33,8 @@ describe('CmdLine', () => {
         data-testid="cmd"
       />,
     );
-    const root = container.firstElementChild as HTMLElement;
+    const root = screen.getByLabelText('shell');
+    expect(root).toBe(container.firstElementChild);
     expect(root.id).toBe('cmd-1');
     expect(root.getAttribute('aria-label')).toBe('shell');
     expect(root.getAttribute('data-testid')).toBe('cmd');

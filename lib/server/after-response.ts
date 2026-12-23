@@ -1,7 +1,7 @@
 import 'server-only';
 import { after } from 'next/server';
-import { log } from '@/lib/log';
-import { describeError } from '@/lib/log-error';
+import { log } from '@/lib/log/log';
+import { describeError } from '@/lib/log/log-error';
 
 function runGuarded(task: () => Promise<void>): Promise<void> {
   return task().catch((taskErr: unknown) => {
@@ -9,10 +9,14 @@ function runGuarded(task: () => Promise<void>): Promise<void> {
   });
 }
 
+function rethrow(err: unknown): never {
+  throw err;
+}
+
 export function afterResponse(task: () => Promise<void>): void {
   try {
     after(() => runGuarded(task));
   } catch {
-    void runGuarded(task);
+    runGuarded(task).catch(rethrow);
   }
 }

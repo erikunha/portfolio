@@ -8,6 +8,9 @@ const APP_DIR = path.resolve(__dirname, '../../app');
 const ENTRIES = {
   globals: path.join(APP_DIR, 'globals.css'),
   home: path.join(APP_DIR, 'css/home.css'),
+  reading: path.join(APP_DIR, 'css/reading.css'),
+  links: path.join(APP_DIR, 'css/links.css'),
+  designSystem: path.join(APP_DIR, 'css/design-system.css'),
 } as const;
 const IS_OPEN = ':is(';
 
@@ -34,13 +37,12 @@ export function compiledStylesheet(entry: StylesheetEntry): Promise<Root> {
 }
 
 export function compiledSiteStylesheet(): Promise<Root> {
-  site ??= Promise.all([compiledStylesheet('globals'), compiledStylesheet('home')]).then(
-    ([globals, home]) => {
-      const root = postcss.root();
-      root.append(globals.clone().nodes, home.clone().nodes);
-      return root;
-    },
-  );
+  const names = Object.keys(ENTRIES) as StylesheetEntry[];
+  site ??= Promise.all(names.map(compiledStylesheet)).then((sheets) => {
+    const root = postcss.root();
+    for (const sheet of sheets) root.append(sheet.clone().nodes);
+    return root;
+  });
   return site;
 }
 

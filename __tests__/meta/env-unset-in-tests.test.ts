@@ -3,7 +3,7 @@ import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { listFiles } from '@/scripts/lib/walk';
 
-const ROOTS = ['__tests__', 'scripts/__tests__', 'lib', 'components', 'app'];
+const ROOTS = ['__tests__', 'scripts/__tests__', 'lib', 'components', 'features', 'app'];
 const SKIP_DIRS: ReadonlySet<string> = new Set(['node_modules', 'fixtures']);
 const TEST_FILE = /\.test\.(ts|tsx|mjs)$/;
 const ENV_SET_TO_UNDEFINED = /process\.env(\.[A-Za-z_][A-Za-z0-9_]*|\[[^\]]+\])\s*=\s*undefined\b/;
@@ -46,7 +46,7 @@ describe('tests that unset an environment variable', () => {
   it('use delete, never an assignment of undefined', () => {
     expect(
       offenders(),
-      'process.env coerces every value to a string, so `= undefined` leaves the variable set to "undefined" and the code under test takes the configured path (a real network call in __tests__/redis-singleton.test.ts); use `delete process.env.NAME` or vi.stubEnv',
+      'process.env coerces every value to a string, so `= undefined` leaves the variable set to "undefined" and the code under test takes the configured path (a real network call in features/measured/server/lighthouse-scores.redis-singleton.test.ts); use `delete process.env.NAME` or vi.stubEnv',
     ).toEqual([]);
   });
 });

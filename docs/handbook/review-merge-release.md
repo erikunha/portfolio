@@ -1,6 +1,18 @@
-# Review, Merge & Release
+# Development, Review and Release
 
-> The gate chain from commit to production, code review, review threads, release and rollback. The CI job graph is in [`/docs/07-workflows`](../07-workflows.md). This page covers the process and its order.
+> How a change flows from requirement to production: the steps, the gates, code review, release, rollback and the runbooks. Git hooks and CI enforce checks. Project instructions add procedural review steps. The CI job graph is in [`/docs/07-workflows`](../07-workflows.md).
+
+## The lifecycle at a glance
+
+Planning, up to the first line of code:
+
+```mermaid
+flowchart LR
+    idea["Idea"] --> brainstorm["Brainstorm"] --> spec["Spec (local)"]
+    spec --> agate{"plan-review PASS?"}
+    agate -->|no| spec
+    agate -->|yes| plan["Plan"] --> branch["Feature branch"] --> tdd["TDD"]
+```
 
 ## The full gate chain (commit -> production)
 
@@ -39,6 +51,52 @@ flowchart LR
 
 - The review uses every matching skill and reads the rendered result.
 - The owner squash-merges in the browser. `smoke.yml` then checks healthz, status freshness, headers and liveness.
+
+## Before the first commit
+
+1. **Brainstorm.** Agree the intent, requirements and chosen approach, with failure modes considered up front.
+2. **Spec.** Write the requirements and acceptance criteria. Specs stay local and untracked (`.gitignore`). The tool that writes a spec is the engineer's choice.
+3. **Plan gate.** The `plan-review` skill runs its four-gate protocol against the spec and must return `GATE_RESULT: PASS`. This is a convention, not a hook.
+4. **Plan.** Decompose the requirements into independently verifiable tasks. Large changes use an integration branch and focused sub-PRs, as `AGENTS.md` describes.
+5. **Branch and TDD.** Branch as `<type>/<description>` (`.husky/pre-push` enforces it). Write the test first, then the code. One logical unit per commit.
+
+## Commit
+
+- `pre-commit` runs `pnpm check:staged` (Biome on the staged files) and staged gitleaks.
+- `commit-msg` runs commitlint.
+  The scope is mandatory (`scope-empty: [2, 'never']`) and drawn from an open set (`scope-enum: [0]`).
+  The subject must not be sentence-case, start-case, PascalCase or upper-case.
+  Scopes are feature areas (`ci`, `dx`, `observability`, `healthz`, `ppr`, `arch`), not technical categories.
+
+## Push
+
+Read the diff before you push. For a non-deletion push, `.husky/pre-push` checks the main target and the branch name, then runs `pnpm verify:push`. A deletion-only push skips the name and verify checks after the main-target guard.
+
+The verify chain includes `pnpm check:test-integrity` (`scripts/gates/check-test-integrity.ts`, also a `quality-fast` step in CI).
+It fails a focused test, a test body with no assertion, a skip without a reason string, an untagged fixed real-time wait and an untagged read of application source. The tag is `behavioral-test-allow`, with a reason.
+A call to a helper that asserts counts as an assertion, whether the helper is local, imported or reached through a re-export.
+
+A new or upgraded direct dependency also needs its entry in `dependency-vetting.json` (purpose, license), because `pnpm verify` runs `check:dependency-vetting`.
+
+## Open the PR
+
+Open no PR until tests, performance gates and baselines have run on a locked design.
+
+Run `pnpm ci:full`.
+It runs every CI check one stage at a time: the verify chain, commitlint, gitleaks, audit, the build with the bundle and route-JS gates, a11y, every Playwright project, the visual specs and Lighthouse.
+It ends with a table of passed, failed and not-run stages.
+The exit code is 0 when every stage passed, 1 when one failed, 3 when one did not run and 2 for bad arguments.
+The run queues on the machine lock with the unit suite of `pnpm verify` and `pnpm verify:push` ([07](../07-workflows.md#one-heavy-run-at-a-time)).
+The paid evals and the GitHub-only jobs are listed as not-run with their reason.
+
+Add `--linux` when the change touches an e2e spec or WebKit behavior.
+It runs the WebKit and Chromium e2e stages in the CI Playwright image on Docker and exits 3 when Docker is missing.
+Each local container has two CPUs. WebKit runs one worker to limit peak memory. Chromium runs two.
+The scope is `gate` (the specs listed in `LINUX_GATE_SPECS` and `LINUX_GATE_COMPONENT_SPECS`), `changed` (also the specs changed since the merge base) or `all` (the full matrix).
+
+`pnpm gates:runtime` is the quick single-project run: build and server, then axe, two Chromium e2e specs and advisory LHCI on the home URL (desktop, then mobile) in parallel. A docs-only change skips the bundle, route-JS and runtime gates.
+
+Then `gh pr create` fills the PR template. Every section must be non-empty. The author and the reviewer check that, and no gate does.
 
 ## Code review
 
@@ -88,13 +146,15 @@ It is not applied to fork or Dependabot PRs, whose token is read-only.
 
 ### Answering findings
 
-Reply in the thread before resolving it. Put every comment in a review thread, because `reviewThreads` cannot see an unanchored timeline comment.
+Reply in the thread before resolving it. Every PR comment is a review thread on a file and line, never a timeline comment, because `reviewThreads` cannot see one. Reply in the existing thread, or create one with `commit_id`, `path` and `line`.
 
 After the findings are answered, every fixed finding and every CI red is a candidate rule. If the mistake can repeat, append a numbered rule with the check that proves it to [`lessons.md`](./lessons.md) in the same PR.
 
 ## The review before the merge
 
 The review follows `REVIEW.md`: what blocks, what to always check, the review domains and the proof a finding needs. Nothing in CI reads the review threads, and a merge does not wait on a thread state.
+Answer every blocking finding.
+Look at the rendered result.
 
 The review splits the diff into the material domains and runs every repository skill whose trigger matches (`AGENTS.md` holds the trigger table). The record names the skills that ran and the ones that stayed out.
 
@@ -106,7 +166,7 @@ In order: `ci:local`, then the review with every blocking finding answered.
 The base branch must be contained, CI green and the Argos visual check approved.
 The `e2e-visual-chromium` job uploads the screenshots and the owner approves them.
 GitHub branch-protection settings are not in the repository.
-`DECISIONS.md` lists the controls that stand in for a second reviewer.
+The [2026-11-07 decision log entry](../decisions/2026-11.md#2026-11-07-608f) lists the controls that stand in for a second reviewer.
 
 The pre-push hook rejects a remote `main` target. Live GitHub protection and bypass permissions are not in the repository.
 
@@ -126,6 +186,16 @@ The CI jobs a diff triggers follow from its paths (path filters, LHCI target siz
 A green macOS run does not mean a green Linux run.
 Run the affected specs in the Playwright Linux image (`mcr.microsoft.com/playwright:v<installed version>-noble`) against the local build.
 
+## Deploy, smoke and the decision log
+
+Vercel deploys on merge to `main`.
+`attest-build` in `ci.yml` attests the build artifact on `main` only.
+The `smoke.yml` workflow verifies the production deployment, as [Release](#release) lists.
+
+Record a decision as a bullet with a reversibility note in the `docs/decisions/` month file of its date, and a standing one as an ADR in `docs/adr/`, in the commit that makes it.
+Run `pnpm decisions:index` in the same commit.
+[Writing an ADR](#writing-an-adr) gives the format.
+
 ## Release
 
 - **Trigger:** a squash-merge to `main` deploys through Vercel.
@@ -142,11 +212,11 @@ Run the affected specs in the Playwright Linux image (`mcr.microsoft.com/playwri
 flowchart LR
     incident["bad deploy"] --> fast["FAST: vercel promote #lt;previous-url#gt;"]
     incident --> slow["CODE REVERT: git revert HEAD && git push --no-verify"]
-    fast --> verify["curl /api/healthz | jq .sha"]
+    fast --> verify["curl -sL https://www.erikunha.dev/api/healthz | jq .sha"]
     slow --> verify
 ```
 
-Fast rollback is a Vercel promote with no code change. Slow rollback is a revert. `--no-verify` is the documented escape hatch for the main-push guard. The revert goes through CI after it lands and has no PR.
+Fast rollback is `vercel ls`, then `vercel promote <url>`, with no code change. Slow rollback is a revert. `--no-verify` is the documented escape hatch for the main-push guard. The revert goes through CI after it lands and has no PR.
 
 `rollback-rehearsal.yml` rehearses the slow path every week: it reverts the latest commit on `main` in the runner only, then runs install, typecheck, tests and build on the reverted tree. It pushes nothing and never touches Vercel. A failure opens or updates the issue "Rollback rehearsal failed".
 
@@ -157,11 +227,12 @@ None of these gates a PR (`ci-gate` waits only on the jobs in `ci.yml`). Job-lev
 | Workflow                         | Trigger                                         | What it does                                                                                       |
 | -------------------------------- | ----------------------------------------------- | -------------------------------------------------------------------------------------------------- |
 | `ask-eval.yml`                   | Monday 05:00 UTC, manual                        | Runs `pnpm ask:eval`. On `main` it republishes the stored result that the site's AI metrics read |
+| `measured-refresh.yml`           | Manual                                          | Refreshes the Measured data: PSI, ask eval or both                                                  |
 | `codeql.yml`                     | Push and PR to `main`, Monday 03:00 UTC, manual | CodeQL analysis of the JavaScript and TypeScript sources, reported to code scanning                 |
-| `mutation.yml`                   | Sunday 04:00 UTC, manual                        | Stryker mutation run; fails on no report, a blind runner, or a score under the `thresholds.break` floor |
+| `mutation.yml`                   | Sunday 04:00 UTC, the first of each month 04:00 UTC, manual, pull requests with changes outside Markdown and `docs/` | Pull requests run Stryker's initial test suite and score changed files against the PR base. A manual `changed` run scores against `origin/main`. Scheduled and manual `full` runs mutate in 16 shards and fail without a merged score or under `thresholds.break`. |
 | `tool-pins.yml`                  | Monday 05:00 UTC, manual                        | `pnpm check:tool-pins`: fails when the pinned gitleaks or Semgrep version is behind the latest     |
 | `lockfile-resolution-probe.yml`  | Monday 08:00 UTC, manual                        | Resolves every range without a lockfile and keeps one issue open while the release-age window blocks it |
-| `rollback-rehearsal.yml`         | Monday 06:00 UTC, manual                        | Rehearses the slow rollback described above                                                         |
+| `rollback-rehearsal.yml`         | Monday 06:00 UTC, manual                        | Rehearses the slow rollback described under Rollback                                                         |
 | `high-risk-label.yml`            | Pull request events                             | Adds or removes the `high-risk` label                                                               |
 | `smoke.yml`                      | Successful production deployment                | Post-deploy checks described under Release                                                          |
 
@@ -169,7 +240,151 @@ None of these gates a PR (`ci-gate` waits only on the jobs in `ci.yml`). Job-lev
 
 Run `pnpm ci:local`.
 CI still builds and runs the bundle, route-JS, critical-bytes and flight payload gates, because `build` always runs.
-Only `performance` (with its two legs), `e2e-functional` and `e2e-visual-chromium` skip.
+Only `performance` (with its two legs), `e2e-functional`, `e2e-visual-chromium` and `contact-redis` skip.
 `scripts/ci/detect-changes.ts` and `scripts/ci/detect-changes-paths.ts` classify the change.
 MDX under `app/` counts as app surface.
 The paid eval is a separate workflow.
+
+## The responsive critique pass
+
+A UI change is read at every width before its PR opens. Each section gets a critique pass, the findings are fixed, and the fixes land in one PR.
+
+**Widths.** 320, 375, 390, 412, 768, 1024 and 1280. The narrow widths catch a label or target that no longer fits. 768 catches a layout that breaks only in the middle. 1280 is the desktop reference.
+
+**Lenses.** Read every section through five lenses:
+
+| Lens                     | The question it asks                                             |
+| ------------------------ | ---------------------------------------------------------------- |
+| Information architecture | Is the content in an order a reader can follow?                  |
+| Responsive layout        | Does the layout hold at each width above?                        |
+| Accessibility            | Can every control be reached, named and operated?                |
+| Heuristics               | Does the surface show what happened and what to do next?         |
+| Copy                     | Does the wording say what the reader needs, in the fewest words? |
+
+**Captures.** A section capture hides the fixed chrome. `stripVolatileChrome` in `tests/e2e/_helpers/mask-volatile.ts` is the list of chrome hidden before a capture; add any new fixed or sticky bar to it.
+
+A finding that changes behavior is a decision and lands in the decision log (`docs/decisions/`). A finding that touches a CI-gated baseline follows the `visual-baseline-regen` skill.
+
+## Runbooks
+
+Each runbook lists its entry point, steps and output. Most add whether AI takes part. The spine is the same: spec and plan for non-trivial work, test-first implementation, gates, PR, review, merge.
+
+### Creating a feature
+
+- **Entry:** an idea or requirement.
+- **Steps:**
+  1. Write down the intent, requirements and acceptance criteria. Specs stay local and untracked; the tool that writes them is the engineer's choice.
+  2. Check the spec against the repository's hard limits. The `plan-review` skill holds the four gates and returns `GATE_RESULT: PASS` or `BLOCK`.
+  3. Decompose into tasks with a failure-mode checklist. Shard a large change into sub-PRs.
+  4. Branch `feat/<description>`. Implement test-first.
+  5. Read the diff and push.
+  6. `pnpm ci:full` and `pnpm gates:runtime`, open the PR, then review it and answer every finding.
+  7. Record the decision in `docs/decisions/` (an ADR in `docs/adr/` when it is standing) and run `pnpm decisions:index`, in the same commit as the decision.
+- **AI:** optional at every step; the `plan-review` skill encodes the limits check.
+- **Output:** a squash-merged PR and an ADR.
+
+### Fixing a bug
+
+- **Entry:** a reproducible defect or a failing gate.
+- **Steps:**
+  1. Reproduce the defect before proposing any fix.
+  2. State the root cause in one sentence. The four-conditions rule asks for the root cause, a pattern scan, no deferred debt and a verified measured property.
+  3. Write a failing test that reproduces it (TDD).
+  4. Make the smallest change that passes. Scan the codebase for the same class of bug.
+  5. Read the diff, push and open the PR. Cite the before and after measurement in the commit body.
+- **AI:** optional.
+- **Output:** a `fix(scope): ...` PR with a root-cause note.
+
+### Architecture change
+
+- **Entry:** a structural decision (a new abstraction, a dependency, a layer).
+- **Steps:**
+  1. Weigh cost, reversibility and second-order effects.
+  2. Write a spec and check it against the hard limits with the `plan-review` skill.
+  3. Plan, implement, review.
+  4. Record the ADR in `docs/adr/`. An architecture change always gets one.
+- **AI:** the `plan-review` skill.
+- **Output:** an ADR + the implementing PR(s).
+
+### Refactoring
+
+- **Entry:** code that is structurally poor but behavior-correct.
+- **Steps:**
+  1. Confirm tests cover the behavior first.
+  2. Make the smallest reasonable change. Do not rewrite an implementation without explicit permission.
+  3. Read the diff for behavior drift, then push.
+- **Output:** a `refactor(scope): ...` PR (no behavior change).
+
+### Performance optimization
+
+- **Entry:** a budget at risk (LCP/INP/CLS/TBT) or an LHCI failure.
+- **Steps:**
+  1. Measure first (a browser performance trace, or `gates:runtime` LHCI).
+  2. Identify the bottleneck and form one hypothesis.
+  3. Apply the smallest change and re-measure.
+  4. Use the `perf-budget` skill when a perf gate regressed. Regenerate visual baselines if rendering changed.
+- **Output:** a `perf(scope): ...` PR with before and after numbers. See [`/docs/08`](../08-performance-and-accessibility.md).
+
+### Accessibility audit
+
+- **Entry:** a new interactive/semantic element, or an axe failure.
+- **Steps:**
+  1. Run a browser accessibility audit or the axe gate (`tests/a11y/axe.spec.ts`).
+  2. Fix to WCAG 2.2 AA. The axe gate stays at zero violations and Lighthouse a11y at 100.
+  3. Add a behavioral a11y test for the component.
+- **Output:** an a11y-clean PR. See [`/docs/08`](../08-performance-and-accessibility.md).
+
+### Visual / CSS change
+
+- **Entry:** any color, layout, typography, or spacing change.
+- **Steps:**
+  1. Look at desktop (1280x720) and mobile (375x812) in a real browser before touching tests.
+  2. If baselines are affected, regenerate them in the same PR. The `visual-baseline-regen` skill holds the procedure.
+  3. Use no raw hex or color function (`rgb()`, `hsl()`, `oklch()`, `color()`), no literal z-index and no hand-written focus ring outside `theme.css`.
+     `pnpm lint:css-tokens` holds this in `verify` and CI for the shipped stylesheets and `*-tokens.ts` files.
+     `scripts/gates/lint-css-tokens.allowlist.json` lists the exceptions, each with a file, a literal, a count and a reason.
+- **Output:** a PR with regenerated Playwright baselines if needed.
+
+### Touching the `/api/ask` feature
+
+- **Entry:** a change to the ask route, prompt, guards, or eval.
+- **Steps:**
+  1. A change to a path that `.claude/rules/api-boundary.md` lists needs a second read of the diff for the abuse paths each closes. No hook checks this.
+  2. If the prompt or corpus changed, run `pnpm ask:eval` (the `ai-eval-update` skill). Calibration, then the corpus, must clear their thresholds.
+  3. Read that rule for the matching paths. It is guidance, and `AGENTS.md` holds the rules.
+- **Output:** a PR with green API behavioural tests and a green eval.
+
+### Documentation
+
+- **Entry:** a doc need (this handbook, a guide, an ADR).
+- **Steps:**
+  1. Derive the text from code. Link to an existing canonical doc instead of repeating it.
+  2. Keep `AGENTS.md` under its line budget. New procedures go to a skill or a path-scoped rule.
+  3. A docs-only change runs `pnpm ci:local`. See [Docs-only changes](#docs-only-changes) for what CI still runs.
+- **Output:** docs under `/docs`, with claims checked against current source.
+
+### Writing an ADR
+
+- **Entry:** any non-obvious or architectural decision.
+- **Format (the convention):**
+
+```
+**YYYY-MM-DD** · **Decision title.** <mechanism: what changed, why, the
+failure mode it addresses> _Reversible: <exactly how to undo this>._
+```
+
+- **Rules:**
+  - Every entry ends with how to undo it.
+  - Failed attempts stay in the log as "Falsified first attempt: ..." entries.
+  - Cite evidence where it exists: PR numbers and external doc URLs. Cite a branch SHA only while it resolves on `main`.
+  - New entries go at the top, one bullet per decision, starting with its date. Older entries may sit under a dated heading.
+- **Output:** a dated bullet at the top of its `docs/decisions/` month file.
+
+### Opening and converging a PR
+
+- **Entry:** a ready branch.
+- **Steps:**
+  1. Run `pnpm ci:full` (it covers `pnpm ci:local`, the bundle and route-JS gates and every e2e project) and `pnpm gates:runtime`. Open the PR with `gh pr create` and fill every template section.
+  2. Reply in each review thread before resolving it. claude-review runs only when an owner, member or collaborator comments `/claude-review`.
+  3. Merge needs CI green, Argos approved and the blocking findings answered. The owner approves Argos and squash-merges into `main` in the browser. An agent prepares the PR and may merge only into a non-`main` integration branch.
+- **Output:** a merged PR.

@@ -4,13 +4,8 @@ import { type ContactMock, type ContactMockState, installContactMock } from './m
 import { installLogMock, type LogMockState } from './mock-log';
 
 export { MOCK_ASK_ANSWER } from './mock-ask';
-export { type ChunkedAsk, installChunkedAsk } from './mock-chunked-ask';
-export {
-  type ContactMock,
-  type ContactMockState,
-  installContactMock,
-  UUID_V4,
-} from './mock-contact';
+export { installChunkedAsk } from './mock-chunked-ask';
+export { UUID_V4 } from './mock-contact';
 export { FORGET_RETRY_AFTER_S, type ForgetMock, fulfillForget } from './mock-log';
 
 export type MockState = AskMockState &

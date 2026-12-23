@@ -17,7 +17,6 @@ import {
   dockerRunArgs,
   dockerStageCommand,
   escapeSpec,
-  forgetPulledImages,
   keepsSpec,
   type ListOutcome,
   linuxImage,
@@ -28,6 +27,7 @@ import {
   playwrightVersion,
   pnpmVersion,
   pruneStaleVolumes,
+  pulledImages,
   readPnpmVersion,
   removeContainer,
   staleVolumes,
@@ -55,7 +55,7 @@ const OPTIONS: DockerRunOptions = {
   runId: RUN_ID,
   origin: ORIGIN,
   env: containerEnv({ APT_CACHE_DIR: '/var/cache/ci-apt' }, '10.1.2'),
-  specs: ['tests/e2e/drawer-dialog.spec.ts', 'app/(en)/x/Y.e2e.ts'],
+  specs: ['tests/e2e/journeys/drawer-dialog.spec.ts', 'app/(en)/x/Y.e2e.ts'],
 };
 
 const argv = (extra: Partial<DockerRunOptions> = {}): string[] =>
@@ -109,7 +109,10 @@ describe('docker argv', () => {
     expect(mounts).toContain('ci-full-pnpm-store:/pnpm');
     expect(mounts).toContain('/work/.next');
     expect(mounts).toContain(`/tmp/ci-full-x/linux-results/${OPTIONS.stageId}:/results`);
-    expect(mounts.filter((mount) => mount.endsWith(':ro'))).toEqual(['/repo:/work:ro']);
+    expect(mounts.filter((mount) => mount.endsWith(':ro'))).toEqual([
+      '/repo:/work:ro',
+      '/repo/.next:/build:ro',
+    ]);
   });
 
   it('keys the node_modules volume by the lockfile content', () => {
@@ -135,17 +138,22 @@ describe('docker argv', () => {
     ]);
   });
 
-  it('names the container and labels it by run, and reaches the host by its alias', () => {
+  it('names the container and labels it by run, without a host gateway', () => {
     const args = argv();
     expect(args).toContain(`--name=ci-full-${RUN_ID}-linux-e2e-webkit-desktop`);
     expect(args).toContain(`--label=ci-full.run=${RUN_ID}`);
-    expect(args).toContain('--add-host=host.docker.internal:host-gateway');
+    expect(args).not.toContain('--add-host=host.docker.internal:host-gateway');
     expect(containerName(RUN_ID, 'x')).toBe(`ci-full-${RUN_ID}-x`);
     expect(containerLabel(RUN_ID)).toBe(`ci-full.run=${RUN_ID}`);
   });
 
-  it('forwards localhost to the host, installs from the lockfile without scripts, then runs playwright', () => {
-    expect(CONTAINER_SCRIPT).toContain('host.docker.internal');
+  it('installs from the lockfile and waits for the local server before running playwright', () => {
+    expect(CONTAINER_SCRIPT.indexOf('pnpm start')).toBeGreaterThan(
+      CONTAINER_SCRIPT.indexOf('pnpm install'),
+    );
+    expect(CONTAINER_SCRIPT.indexOf('pnpm exec wait-on')).toBeGreaterThan(
+      CONTAINER_SCRIPT.indexOf('pnpm start'),
+    );
     expect(CONTAINER_SCRIPT).toContain('npm install --global');
     expect(CONTAINER_SCRIPT).toContain('pnpm install --frozen-lockfile --ignore-scripts');
     expect(CONTAINER_SCRIPT.indexOf('npm install --global')).toBeLessThan(
@@ -155,24 +163,35 @@ describe('docker argv', () => {
   });
 
   it(
-    'is a script the shell parses, with the forwarder in the background',
+    'is a script the shell parses, with the local server in the background',
     () => {
       const parsed = spawnSync('sh', ['-n'], { input: CONTAINER_SCRIPT, encoding: 'utf8' });
       expect(parsed.stderr).toBe('');
       expect(parsed.status).toBe(0);
-      expect(CONTAINER_SCRIPT.startsWith("(node -e '")).toBe(true);
+      expect(CONTAINER_SCRIPT).toContain('(pnpm start -H 127.0.0.1');
     },
     SUBPROCESS_TEST_TIMEOUT_MS,
   );
+
+  it.each([
+    ['webkit-desktop', 1],
+    ['webkit-mobile', 1],
+    ['webkit-desktop-components', 1],
+    ['webkit-mobile-components', 1],
+    ['chromium', 2],
+    ['chromium-mobile', 2],
+  ] as const)('budgets Linux browser workers for %s', (project, workers) => {
+    expect(argv({ project })).toContain(`--workers=${workers}`);
+  });
 
   it('hands the project, the workers and the specs to playwright as arguments, specs escaped', () => {
     const args = argv();
     const tail = args.slice(args.indexOf('sh', args.indexOf('-c')) + 1);
     expect(tail.slice(0, 4)).toEqual([
       '--project=webkit-desktop',
-      '--workers=2',
+      '--workers=1',
       '--output=/results',
-      'tests/e2e/drawer-dialog\\.spec\\.ts',
+      'tests/e2e/journeys/drawer-dialog\\.spec\\.ts',
     ]);
     expect(tail).toContain('app/\\(en\\)/x/Y\\.e2e\\.ts');
   });
@@ -204,7 +223,7 @@ describe('changed specs', () => {
     JSON.stringify({ config: { rootDir }, suites: files.map((file) => ({ file })) });
   const cleanExit = (stdout: string): ListOutcome => ({ status: 0, stdout, stderr: '' });
 
-  beforeEach(() => forgetPulledImages());
+  beforeEach(() => pulledImages.clear());
 
   it('resolves the paths against the config root and drops visual and accessibility specs', () => {
     const output = listing(
@@ -225,13 +244,19 @@ describe('changed specs', () => {
 
   it('asks playwright for the specs changed since the merge base, on the project, in CI mode', () => {
     const seen: { args: string[]; env: Record<string, string> }[] = [];
-    const specs = changedSpecs(ROOT, 'HEAD', 'webkit-mobile', (args, _cwd, env) => {
-      seen.push({ args, env });
-      return cleanExit(
-        listing(['e2e/drawer-dialog.spec.ts', 'visual/visual.spec.ts'], join(ROOT, 'tests')),
-      );
-    });
-    expect(specs).toEqual(['tests/e2e/drawer-dialog.spec.ts']);
+    const specs = changedSpecs(
+      { root: ROOT, base: 'HEAD', project: 'webkit-mobile' },
+      (args, _cwd, env) => {
+        seen.push({ args, env });
+        return cleanExit(
+          listing(
+            ['e2e/journeys/drawer-dialog.spec.ts', 'visual/visual.spec.ts'],
+            join(ROOT, 'tests'),
+          ),
+        );
+      },
+    );
+    expect(specs).toEqual(['tests/e2e/journeys/drawer-dialog.spec.ts']);
     expect(seen[0]?.args).toEqual([
       'test',
       expect.stringMatching(/^--only-changed=[0-9a-f]{40}$/),
@@ -246,15 +271,25 @@ describe('changed specs', () => {
     const empty = JSON.stringify({ config: { rootDir: ROOT }, suites: [], errors: [] });
     const notes: string[] = [];
     const note = (line: string): void => void notes.push(line);
-    expect(changedSpecs(ROOT, 'HEAD', 'empty-json', () => cleanExit(empty), note)).toEqual([]);
     expect(
-      changedSpecs(ROOT, 'HEAD', 'empty-text', () => cleanExit('No tests found\n'), note),
+      changedSpecs(
+        { root: ROOT, base: 'HEAD', project: 'empty-json' },
+        () => cleanExit(empty),
+        note,
+      ),
+    ).toEqual([]);
+    expect(
+      changedSpecs(
+        { root: ROOT, base: 'HEAD', project: 'empty-text' },
+        () => cleanExit('No tests found\n'),
+        note,
+      ),
     ).toEqual([]);
     expect(notes).toHaveLength(2);
     expect(notes[0]).toContain('empty-json');
     expect(notes[0]).toContain('0 changed specs');
     const two = listing(['e2e/a.spec.ts', 'e2e/b.spec.ts'], join(ROOT, 'tests'));
-    changedSpecs(ROOT, 'HEAD', 'two-specs', () => cleanExit(two), note);
+    changedSpecs({ root: ROOT, base: 'HEAD', project: 'two-specs' }, () => cleanExit(two), note);
     expect(notes[2]).toContain('two-specs');
     expect(notes[2]).toContain('2 changed specs');
   });
@@ -335,7 +370,8 @@ describe('changed specs', () => {
     ],
   ])('fails the stage, naming the cause, when the listing %s', (name, outcome, message) => {
     const project = `failing-${name.replaceAll(' ', '-')}`;
-    const run = () => changedSpecs(ROOT, 'HEAD', project, () => ({ ...cleanExit(''), ...outcome }));
+    const run = () =>
+      changedSpecs({ root: ROOT, base: 'HEAD', project }, () => ({ ...cleanExit(''), ...outcome }));
     expect(run).toThrow(message);
     expect(run).toThrow(project);
   });
@@ -348,13 +384,19 @@ describe('changed specs', () => {
         ? { ...cleanExit(''), status: 1, stderr: 'first run failed' }
         : cleanExit(listing(['e2e/a.spec.ts'], join(ROOT, 'tests')));
     };
-    expect(() => changedSpecs(ROOT, 'HEAD', 'flaky', flaky)).toThrow('first run failed');
-    expect(changedSpecs(ROOT, 'HEAD', 'flaky', flaky)).toEqual(['tests/e2e/a.spec.ts']);
+    expect(() => changedSpecs({ root: ROOT, base: 'HEAD', project: 'flaky' }, flaky)).toThrow(
+      'first run failed',
+    );
+    expect(changedSpecs({ root: ROOT, base: 'HEAD', project: 'flaky' }, flaky)).toEqual([
+      'tests/e2e/a.spec.ts',
+    ]);
   });
 
   it('refuses a base git does not know', () => {
     expect(() =>
-      changedSpecs(ROOT, 'refs/heads/no-such-base', 'chromium', () => cleanExit('')),
+      changedSpecs({ root: ROOT, base: 'refs/heads/no-such-base', project: 'chromium' }, () =>
+        cleanExit(''),
+      ),
     ).toThrow('merge-base');
   });
 
@@ -381,7 +423,7 @@ describe('docker availability', () => {
     return { run, calls, options };
   };
 
-  beforeEach(() => forgetPulledImages());
+  beforeEach(() => pulledImages.clear());
 
   it('reports a daemon that is down without trying to pull', () => {
     const { run, calls } = stub(['info']);
@@ -393,7 +435,7 @@ describe('docker availability', () => {
     const present = stub([]);
     expect(dockerProblem(IMAGE, present.run)).toBeUndefined();
     expect(present.calls.some((call) => call[0] === 'pull')).toBe(false);
-    forgetPulledImages();
+    pulledImages.clear();
     const missing = stub(['image inspect']);
     expect(dockerProblem(IMAGE, missing.run)).toBeUndefined();
     expect(missing.calls.filter((call) => call[0] === 'pull')).toEqual([['pull', IMAGE]]);

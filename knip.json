@@ -1,0 +1,30 @@
+{
+  "$schema": "./node_modules/knip/schema.json",
+  "entry": [
+    "{app,components,features,design-system}/**/*.e2e.ts",
+    "lib/mdx/{remark-gfm-wrapper,remark-preview-source,remark-table-caption}.mjs!",
+    "scripts/eval/empty-module.ts",
+    "scripts/e2e/webkit-stall-probe.mjs",
+    "content/_validate-client-content.ts!",
+    "scripts/boundaries/biome-plugin.mjs!"
+  ],
+  "project": [
+    "**/*.{ts,tsx,js,mjs,cjs,mdx}!",
+    "!**/*.{test,spec,e2e}.{ts,tsx}!",
+    "!**/__tests__/**!",
+    "!tests/**!",
+    "!scripts/**/*.d.mts!"
+  ],
+  "ignore": [
+    "__tests__/fixtures/**",
+    "tests/fixtures/**",
+    "scripts/__tests__/fixtures/**",
+    "**/*.d.mts"
+  ],
+  "ignoreBinaries": ["semgrep", "openssl"],
+  "stryker": {
+    "config": ["stryker.config.mjs", "scripts/gates/stryker-canary.config.mjs"]
+  },
+  "tailwind": false,
+  "ignoreDependencies": ["tailwindcss", "@biomejs/runtime"]
+}

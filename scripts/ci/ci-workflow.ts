@@ -2,12 +2,12 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { parse } from 'yaml';
 
-export interface RunDefaults {
+interface RunDefaults {
   shell?: string;
   workingDirectory?: string;
 }
 
-export interface WorkflowStep {
+interface WorkflowStep {
   id?: string;
   name?: string;
   if?: string;
@@ -19,16 +19,16 @@ export interface WorkflowStep {
   env: Record<string, string>;
 }
 
-export interface JobContainer {
+interface JobContainer {
   image: string;
   options?: string;
 }
 
-export interface JobService extends JobContainer {
+interface JobService extends JobContainer {
   ports: string[];
 }
 
-export interface WorkflowJob {
+interface WorkflowJob {
   id: string;
   container?: JobContainer;
   services: Record<string, JobService>;
@@ -49,7 +49,7 @@ export interface Workflow {
   defaults: RunDefaults;
 }
 
-export class UnsupportedWorkflowError extends Error {}
+class UnsupportedWorkflowError extends Error {}
 
 export interface StageWorkflowEnv {
   env: Record<string, string>;
@@ -223,7 +223,7 @@ interface MatrixShape {
 
 function matrixShape(id: string, matrix: Record<string, unknown> | undefined): MatrixShape {
   if (matrix === undefined) return { projects: [], shards: {} };
-  const axes = Object.keys(matrix).filter((axis) => axis !== MATRIX_INCLUDE);
+  const axes = Object.keys(matrix).filter((key) => key !== MATRIX_INCLUDE);
   const axis = axes[0] ?? MATRIX_AXIS;
   const listed = matrix[axis];
   const include = matrix[MATRIX_INCLUDE] ?? [];
@@ -233,14 +233,20 @@ function matrixShape(id: string, matrix: Record<string, unknown> | undefined): M
       `job ${id}: only a matrix with a single "${MATRIX_AXIS}" list and optional "${MATRIX_INCLUDE}" entries, or a single "${MATRIX_SHARD}" list alone, is supported (found ${Object.keys(matrix).join(', ')})`,
     );
   }
-  // A shard list splits one command across runners; it names no Playwright project.
   if (shardsOnly) return { projects: [], shards: {} };
   if (!Array.isArray(include)) {
     throw new UnsupportedWorkflowError(`job ${id}: matrix "${MATRIX_INCLUDE}" must be a list`);
   }
-  const projects = listed.map(String);
+  return withIncludedShards(id, listed.map(String), include as Record<string, unknown>[]);
+}
+
+function withIncludedShards(
+  id: string,
+  projects: string[],
+  include: readonly Record<string, unknown>[],
+): MatrixShape {
   const shards: Record<string, string[]> = {};
-  for (const entry of include as Record<string, unknown>[]) {
+  for (const entry of include) {
     const unknown = Object.keys(entry ?? {}).filter((key) => !MATRIX_INCLUDE_KEYS.includes(key));
     const project = entry?.[MATRIX_AXIS];
     const shard = entry?.[MATRIX_SHARD];

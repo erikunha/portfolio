@@ -3,7 +3,12 @@ import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { chainLeaves, coveredByCi, QUALITY_FAST_CI_ONLY_STEPS } from '../ci/ci-full-stages';
+import {
+  chainLeaves,
+  coveredByCi,
+  QUALITY_FAST_CI_ONLY_STEPS,
+} from '@/__tests__/helpers/ci-parity';
+import { DOC_NAMES } from '../baseline/docs';
 import { parseWorkflow } from '../ci/ci-workflow';
 import { prepareHooks } from '../install/prepare-hooks';
 
@@ -50,6 +55,20 @@ describe('quality-fast steps are reproduced by the local verify chain', () => {
     expect(steps.map((s) => s.run?.trim())).toContain('pnpm check:decisions-index');
   });
 
+  it('checks every generated inventory: two in verify and quality-fast, the route table after the build', () => {
+    const inventories = 'pnpm check:baseline-docs';
+    const routeTable = 'pnpm check:route-table';
+    expect(chainLeaves(pkg.scripts, 'ci:local')).toContain(inventories);
+    expect(steps.map((s) => s.run?.trim())).toContain(inventories);
+    const build = (workflow.jobs.build?.steps ?? []).map((s) => s.run?.trim());
+    expect(build.indexOf('pnpm build')).toBeGreaterThan(-1);
+    expect(build.indexOf(routeTable)).toBeGreaterThan(build.indexOf('pnpm build'));
+    const checked = ['check:baseline-docs', 'check:route-table'].flatMap(
+      (name) => /--check --only (\S+)$/.exec(pkg.scripts[name] ?? '')?.[1]?.split(',') ?? [],
+    );
+    expect(checked.sort()).toEqual([...DOC_NAMES].sort());
+  });
+
   it('runs the coverage threshold in verify', () => {
     expect(chainLeaves(pkg.scripts, 'ci:local')).toContain('pnpm test:coverage');
   });
@@ -64,6 +83,7 @@ describe('biome treats warnings as failures', () => {
         const {
           vcs: _vcs,
           formatter: _formatter,
+          plugins: _plugins,
           ...rest
         } = JSON.parse(readFileSync(join(ROOT, 'biome.json'), 'utf8'));
         writeFileSync(

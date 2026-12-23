@@ -13,6 +13,12 @@ type Version = readonly [number, number, number];
 interface Lockfile {
   overrides?: Record<string, string>;
   packages?: Record<string, unknown>;
+  snapshots?: Record<string, Snapshot>;
+}
+
+interface Snapshot {
+  dependencies?: Record<string, string>;
+  optionalDependencies?: Record<string, string>;
 }
 
 interface PackageJson {
@@ -75,6 +81,24 @@ function deadOverrides(
     .map(([selector]) => selector);
 }
 
+function parentOverridesWithoutEdge(
+  overrides: Record<string, string>,
+  snapshots: Record<string, Snapshot>,
+): string[] {
+  return Object.keys(overrides).filter((selector) => {
+    const parents = selector.split(PARENT_SEPARATOR).slice(0, -1);
+    const parent = parents.at(-1);
+    if (parent === undefined) return false;
+    const parentName = splitNameAndVersion(parent).name;
+    const child = overrideTarget(selector);
+    return !Object.entries(snapshots).some(
+      ([key, { dependencies, optionalDependencies }]) =>
+        splitNameAndVersion(key).name === parentName &&
+        child in { ...dependencies, ...optionalDependencies },
+    );
+  });
+}
+
 describe('pnpm.overrides', () => {
   const pkg = JSON.parse(readFileSync('package.json', 'utf8')) as PackageJson;
   const lock = parse(readFileSync('pnpm-lock.yaml', 'utf8')) as Lockfile;
@@ -111,6 +135,32 @@ describe('pnpm.overrides', () => {
     expect(
       deadOverrides(overrides, resolvedVersions(lock)),
       'these overrides resolve to nothing in pnpm-lock.yaml; remove them and run pnpm install --lockfile-only',
+    ).toEqual([]);
+  });
+
+  it('flags a parent selector whose parent is absent or no longer depends on the child', () => {
+    const snapshots = {
+      'chromium-bidi@1.0.0(devtools-protocol@0.0.1)': { dependencies: { zod: '4.6.7' } },
+      'glob@14.0.8': { dependencies: { minipass: '7.0.0' } },
+      'minimatch@11.0.13': {},
+    };
+    expect(
+      parentOverridesWithoutEdge(
+        {
+          'chromium-bidi>zod': '^4.6.7',
+          'glob>minimatch': '^11.0.8',
+          'rimraf>minimatch': '^11.0.8',
+          minimatch: '^11.0.8',
+        },
+        snapshots,
+      ),
+    ).toEqual(['glob>minimatch', 'rimraf>minimatch']);
+  });
+
+  it('scopes an override to a parent only while that parent depends on the package', () => {
+    expect(
+      parentOverridesWithoutEdge(overrides, lock.snapshots ?? {}),
+      'the parent in these selectors no longer depends on the package; remove them and run pnpm install --lockfile-only',
     ).toEqual([]);
   });
 });

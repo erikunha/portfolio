@@ -8,7 +8,7 @@ import {
   childEnv,
   killAllChildren,
   parseArgs,
-  pendingContainerNames,
+  pendingContainers,
   runStages,
   type StageResult,
   sweepPendingContainers,
@@ -61,6 +61,9 @@ afterEach(() => {
   killAllChildren();
   for (const dir of dirs.splice(0)) rmSync(dir, { recursive: true, force: true });
 });
+
+const pendingContainerNames = (): string[] =>
+  [...pendingContainers].map((container) => container.name);
 
 describe('docker environment', () => {
   const SHELL = {

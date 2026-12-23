@@ -1,15 +1,17 @@
 import { spawnSync } from 'node:child_process';
-import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { isMain } from '../lib/is-main.ts';
 import { configArgs, SCAN_PATHS, semgrepBin } from '../lib/semgrep.ts';
 import {
   type Baseline,
+  type BaselineEntry,
   type BaselineScanResult,
   buildBaseline,
   compareToBaseline,
   formatReport,
+  normalizePath,
   parseBaseline,
   type SourceReader,
   serializeBaseline,
@@ -21,11 +23,14 @@ export const BASELINE_FILE = 'tests/fixtures/semgrep/baseline.json';
 const TAG = '[check-semgrep-baseline]';
 const SCRATCH_PREFIX = 'semgrep-baseline-';
 const JSON_OUTPUT = 'semgrep.json';
-const BYTES_PER_MIB = 1024 * 1024;
-const STDOUT_MAX_BUFFER_BYTES = 64 * BYTES_PER_MIB;
+const BYTES_PER_KIB = 1024;
+const BYTES_PER_MIB = BYTES_PER_KIB * BYTES_PER_KIB;
+const STDOUT_MAX_BUFFER_MIB = 64;
+const STDOUT_MAX_BUFFER_BYTES = STDOUT_MAX_BUFFER_MIB * BYTES_PER_MIB;
 const STDERR_EXCERPT_CHARS = 400;
 const SCAN_ERROR_SUMMARY_LIMIT = 3;
 const ERROR_LEVEL = 'error';
+const ARGUMENT_SEPARATOR = '--';
 const EXIT_OK = 0;
 const EXIT_NEW_FINDINGS = 1;
 const EXIT_INFRA = 2;
@@ -34,12 +39,14 @@ interface ScanError {
   level?: string;
   type?: string;
   message?: string;
+  path?: string;
 }
 
 export interface ScanReport {
   results?: BaselineScanResult[];
   errors?: ScanError[];
   paths?: { scanned?: string[] };
+  skipped_rules?: unknown[];
 }
 
 export type ScanOutcome = { ok: true; json: ScanReport } | { ok: false; reason: string };
@@ -64,6 +71,12 @@ export interface RunOptions {
   annotate?: boolean;
 }
 
+const VALUE_FLAGS: ReadonlyMap<string, 'sarif' | 'baseline' | 'why'> = new Map([
+  ['--sarif', 'sarif'],
+  ['--baseline', 'baseline'],
+  ['--why', 'why'],
+]);
+
 export function parseArgs(argv: string[]): Args {
   const args: Args = {
     sarif: null,
@@ -74,14 +87,13 @@ export function parseArgs(argv: string[]): Args {
   };
   for (let i = 0; i < argv.length; i++) {
     const arg = argv[i] as string;
-    if (arg === '--sarif' || arg === '--baseline' || arg === '--why') {
+    const valueKey = VALUE_FLAGS.get(arg);
+    if (valueKey !== undefined) {
       const value = argv[++i];
-      if (!value) throw new Error(`${arg} requires an argument`);
-      if (arg === '--sarif') args.sarif = value;
-      else if (arg === '--baseline') args.baseline = value;
-      else args.why = value;
+      if (!value?.trim()) throw new Error(`${arg} requires an argument`);
+      args[valueKey] = value;
     } else if (arg === '--update') args.update = true;
-    else args.paths.push(arg);
+    else if (arg !== ARGUMENT_SEPARATOR) args.paths.push(arg);
   }
   if (args.paths.length === 0) args.paths = [...SCAN_PATHS];
   return args;
@@ -139,7 +151,7 @@ export function runScan(args: Args): ScanOutcome {
       ],
       {
         encoding: 'utf8',
-        stdio: ['ignore', 'inherit', 'pipe'],
+        stdio: ['ignore', 'ignore', 'pipe'],
         maxBuffer: STDOUT_MAX_BUFFER_BYTES,
       },
     );
@@ -166,8 +178,64 @@ function unscannedNote(report: ScanReport): string | undefined {
   return `${timeouts} analysis timeout(s) in this scan, so a finding that is missing may be unscanned and not fixed; the count moves between runs`;
 }
 
+function unprovenRetirement(report: ScanReport): (entry: BaselineEntry) => boolean {
+  const errors = report.errors ?? [];
+  const blind =
+    (report.skipped_rules ?? []).length > 0 || errors.some((error) => error.path === undefined);
+  const failed = new Set(errors.map((error) => normalizePath(error.path ?? '')));
+  const scanned = new Set((report.paths?.scanned ?? []).map(normalizePath));
+  return (entry) => {
+    const path = normalizePath(entry.path);
+    return blind || failed.has(path) || (!scanned.has(path) && existsSync(path));
+  };
+}
+
 function escapeAnnotation(value: string): string {
   return value.replace(/%/g, '%25').replace(/\r/g, '%0D').replace(/\n/g, '%0A');
+}
+
+interface Update {
+  args: Args;
+  baseline: Baseline;
+  findings: ReturnType<typeof toFindings>;
+  comparison: ReturnType<typeof compareToBaseline>;
+  scanReport: ScanReport;
+}
+
+type UpdateOutput = Required<Pick<RunOptions, 'writeText' | 'log' | 'err'>>;
+
+function updateBaseline(
+  { args, baseline, findings, comparison, scanReport }: Update,
+  { writeText, log, err }: UpdateOutput,
+): number {
+  if (comparison.added.length > 0 && !args.why) {
+    err(
+      `${TAG} --update adds ${comparison.added.length} finding(s); pass --why "<reason it is accepted>"`,
+    );
+    return EXIT_INFRA;
+  }
+  const next = buildBaseline(baseline, findings, args.why, unprovenRetirement(scanReport));
+  const unverified = next.findings.length - findings.length;
+  writeText(args.baseline, serializeBaseline(next));
+  log(
+    `${TAG} wrote ${args.baseline}: ${findings.length} finding(s), ${comparison.added.length} added, ${comparison.removed.length - unverified} removed, ${unverified} kept unverified`,
+  );
+  return EXIT_OK;
+}
+
+function reportNewFindings(
+  added: Update['comparison']['added'],
+  report: string,
+  annotate: boolean,
+  err: (message: string) => void,
+): void {
+  err(`${TAG} NEW FINDINGS\n${report}`);
+  if (!annotate) return;
+  for (const finding of added) {
+    err(
+      `::error file=${finding.path},line=${finding.line ?? 1},title=New Semgrep finding::${escapeAnnotation(finding.rule)}`,
+    );
+  }
 }
 
 export function run({
@@ -184,6 +252,7 @@ export function run({
   let code: number = EXIT_OK;
   try {
     const args = parseArgs(argv);
+    if (args.sarif !== null) rmSync(args.sarif, { force: true });
     const baseline: Baseline = parseBaseline(readText(args.baseline));
     const outcome = scan(args);
     if (!outcome.ok) {
@@ -193,33 +262,16 @@ export function run({
     }
     const findings = toFindings(outcome.json.results ?? [], readSource);
     const comparison = compareToBaseline(baseline.findings, findings);
-    const report = formatReport(comparison, unscannedNote(outcome.json));
+    const report = formatReport(comparison, unscannedNote(outcome.json), !annotate);
 
     if (args.update) {
-      if (comparison.added.length > 0 && !args.why) {
-        err(
-          `${TAG} --update adds ${comparison.added.length} finding(s); pass --why "<reason it is accepted>"`,
-        );
-        exit(EXIT_INFRA);
-        return;
-      }
-      writeText(args.baseline, serializeBaseline(buildBaseline(baseline, findings, args.why)));
-      log(
-        `${TAG} wrote ${args.baseline}: ${findings.length} finding(s), ${comparison.added.length} added, ${comparison.removed.length} removed`,
-      );
-      exit(EXIT_OK);
+      const update = { args, baseline, findings, comparison, scanReport: outcome.json };
+      exit(updateBaseline(update, { writeText, log, err }));
       return;
     }
 
     if (comparison.added.length > 0) {
-      err(`${TAG} NEW FINDINGS\n${report}`);
-      if (annotate) {
-        for (const finding of comparison.added) {
-          err(
-            `::error file=${finding.path},line=${finding.line ?? 1},title=New Semgrep finding::${escapeAnnotation(finding.rule)}`,
-          );
-        }
-      }
+      reportNewFindings(comparison.added, report, annotate, err);
       code = EXIT_NEW_FINDINGS;
     } else {
       if (report !== '') log(`${TAG}\n${report}`);

@@ -12,40 +12,55 @@ A personal portfolio.
 
 ## How to use these docs
 
-Read in order to onboard. Jump by topic after that.
+Start with [11-onboarding.md](./11-onboarding.md) to learn the code and ship through the gates.
+Jump by topic after that.
 
-| #   | Doc                                                                       | Covers                                                                                                            |
-| --- | ------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------- |
-| -   | [README.md](./README.md) (this file)                                      | Index, summary, repo map                                                                                |
-| 01  | [architecture.md](./01-architecture.md)                                   | High-level architecture, repo structure, layers, dependency graph                                                 |
-| 02  | [domain.md](./02-domain.md)                                               | What the product is, users, the content-as-domain model, entities                                                 |
-| 03  | [rendering-and-data-flow.md](./03-rendering-and-data-flow.md)             | Routing tree, RSC/PPR rendering pipeline, end-to-end data flows + sequence diagrams                               |
-| 04  | [components-and-state.md](./04-components-and-state.md)                   | Component hierarchy, sections, design system, state ownership                                                     |
-| 05  | [api-and-integrations.md](./05-api-and-integrations.md)                   | `defineHandler`, API routes, external integrations, security surface                                              |
-| 06  | [ai-development.md](./06-ai-development.md)                               | How AI participates in development: AGENTS.md, hooks, skills, rules, MCP, the review/verification/learning system |
-| 07  | [workflows.md](./07-workflows.md)                                         | Local dev, build, testing, CI/CD, releases, debugging                                                             |
-| 08  | [performance-and-accessibility.md](./08-performance-and-accessibility.md) | Perf budgets + techniques, a11y architecture                                                                      |
-| 09  | [hidden-knowledge.md](./09-hidden-knowledge.md)                           | Tribal knowledge, surprising behaviors, conventions                                                               |
-| 10  | [findings-and-debt.md](./10-findings-and-debt.md)                         | Constraints and known limits of the implementation                                                                |
-| 11  | [onboarding.md](./11-onboarding.md)                                       | Onboarding path for new contributors                                                                              |
+| Doc | Read it to |
+| --- | ---------- |
+| [01-architecture.md](./01-architecture.md) | Understand the layers, repo structure, routes, rendering pipeline and data flows |
+| [02-domain.md](./02-domain.md) | Understand the product, its users and the content model |
+| [04-components-and-state.md](./04-components-and-state.md) | Work on components, sections, the design system or state |
+| [05-api-and-integrations.md](./05-api-and-integrations.md) | Work on `defineHandler`, API routes, integrations or the security surface |
+| [06-ai-development.md](./06-ai-development.md) | See how AI takes part: agent files, git hooks, pull-request review and the product eval |
+| [07-workflows.md](./07-workflows.md) | Run, build, test, release and debug, and check the dependency guards |
+| [08-performance-and-accessibility.md](./08-performance-and-accessibility.md) | Keep the performance budgets and the accessibility contract |
+| [10-findings-and-debt.md](./10-findings-and-debt.md) | Know the constraints and known limits |
+| [11-onboarding.md](./11-onboarding.md) | Join the project, and learn the conventions and surprising behaviors |
+| [handbook/review-merge-release.md](./handbook/review-merge-release.md) | Take a change from idea to production: gates, review, release, rollback and runbooks |
+| [handbook/review-standard.md](./handbook/review-standard.md) | Review a diff by hand, and see what the checks enforce |
+| [handbook/lessons.md](./handbook/lessons.md) | Read the numbered rules from review findings and CI reds |
+| [policy-test-ledger.md](./policy-test-ledger.md) | Triage tests that read files, overlapping browser tests and `@cross-browser` tags |
 
 ### Canonical docs at the repo root
 
 - `ARCHITECTURE.md`: the system design (requirements, rendering model, the ask and contact flows, observability, security and CI).
 - `STANDARDS.md`: 12 chapters of engineering rules, each naming its enforcement mechanism.
-- `DECISIONS.md`: the ADR log, with reversibility notes.
-- `AGENTS.md` (imported by `CLAUDE.md`), `.claude/rules/*.md` and `.agents/skills/`: the AI-agent instructions (see doc 06).
+- `DECISIONS.md`: the generated index of the decision log (`docs/decisions/`, with reversibility notes) and of the numbered records in `docs/adr/`.
+- `AGENTS.md` (imported by `CLAUDE.md`), `.claude/rules/*.md` and `.agents/skills/`: the AI-agent instructions (see [06](./06-ai-development.md)).
 - `REVIEW.md`: what a review reports and what it skips.
 - `CONTRIBUTING.md`: branch, commit and pull request flow.
-- `docs/handbook/`: lessons, review and release flow, and the engineering standards ([handbook/README.md](./handbook/README.md)).
+
+## Documentation standards
+
+1. Derive docs from code. Cite the code and link to a canonical doc instead of copying it. Where a doc and the code disagree, the code wins and the doc is a bug.
+2. Use Mermaid for any flow, hierarchy or sequence.
+3. `AGENTS.md` and `CLAUDE.md` stay under the line budgets in `scripts/gates/harness-size.json` (`check:harness-size`). Procedures move to skills or path-scoped rules. [06](./06-ai-development.md#context) gives the slot order for a new instruction.
+4. The `ARCHITECTURE.md` tree must match disk. `check:doc-drift` checks that tree and that every `pnpm` script a doc names exists. It does not validate other claims.
+5. The design-system changelog is generated by `pnpm changelog:sync` from git history.
+6. An architectural change needs an ADR. The PR template asks the author to confirm it, and no automated check does.
+
+Specs stay local under `specs/` (gitignored) with Context, Gaps, Changes and Status.
+A spec is the approved "what and why" with the gaps to close.
+A plan decomposes it into tasks and, for large work, focused sub-PRs.
+Neither is evidence that a tracked check ran.
 
 ## Summary
 
-- Pages are server components and static by default. `components/SiteHome.tsx` composes 9 section components and a footer. Client islands are the exception (`ARCHITECTURE.md` section 3).
+- Pages are server components and static by default. `app/_composition/SiteHome.tsx` composes 9 section components and a footer. Client islands are the exception (`ARCHITECTURE.md` section 3).
 - `content/*.ts` modules supply section data. Zod schemas parse them, and `pnpm validate-content` checks the set.
-- The API layer is a BFF. A `defineHandler` envelope runs the stages in a fixed order: cross-site check, rate limit, bounded read, parse, validate, handle. `/api/ask` is a bespoke streaming handler. State lives in Upstash Redis.
+- The API layer is a BFF. A `defineHandler` envelope runs the stages in a fixed order: cross-site check, rate limit, content type, bounded read, parse, validate, handle. `/api/ask` is a bespoke streaming handler. State lives in Upstash Redis.
 - State is minimal: one React context for section navigation, no state-management library and no URL state.
-  External stores (`useSyncExternalStore` over `createListeners` in `lib/listeners.ts`) hold the rest.
+  External stores (`useSyncExternalStore` over `createListeners` in `lib/state/listeners.ts`) hold the rest.
   Motion preference lives in `body[data-motion]` and persists under the `erik.motion` localStorage key.
   Islands coordinate through window `CustomEvent`s.
 - Git hooks and a CI chain enforce the standards: lint, types, content schemas, bundle size, performance, accessibility and security.
@@ -58,21 +73,24 @@ portfolio/
 │   ├── (en)/             English routes and their root layout (html lang en-US); page.tsx is the composition root (RSC)
 │   │   └── design-system/   MDX pages (overview, tokens, components, enforcement, changelog, foundations/*, primitives/*)
 │   ├── (pt)/             pt-BR routes and their root layout (html lang pt-BR)
+│   ├── _composition/     composition root: SiteShell, SiteHome, SiteNotFound, RootShell, route error pages, sections that join features
 │   ├── _lib/             shared page-metadata builders (canonical, alternates, Open Graph)
 │   ├── api/              route handlers (ask, contact, healthz, status, psi-refresh, mcp, ...)
-│   └── css/              Tailwind v4 entry + @theme tokens + base/crt/animations/print/forced-colors + components-*.css layers
-├── components/           sections/ (RSC sections and nested content) · client/ (islands) · responsive/ (chrome) · links/ (/links page) · reading/ (/cv and /summary) · ErrorPages/ · SiteShell · AppShell · ErrorBoundary · RootShell (fonts, JSON-LD, motion bootstrap, Vercel RUM shared by both root layouts)
+│   └── css/              Tailwind v4 entry + @theme tokens + base/animations/print/forced-colors + shared components-*.css layers
+├── components/           shared UI kernel: LazyIsland · ErrorBoundary · Module · TerminalChromeBar · OptimizedImage · links and small text helpers
+├── features/             one folder per feature (ask, chrome, contact, errors, home, links, measured, motion, reading), each split into ui/ · server/ · model/ · wire/
 ├── design-system/        reusable primitives (Badge, Button, CmdLine, Field, ...)
-├── content/              typed content modules (English and pt-BR) + central Zod schema registry + eval corpus
-├── lib/                  BFF/server core: env, server/ (defineHandler, body limits, cron auth), rate-limit, ask/*, eval/*, links/*, telemetry, integrations
+├── content/              typed content modules (English and pt-BR) + central Zod schema registry
+├── lib/                  shared server and client kernel: env, server/ (defineHandler, body limits, cron auth), rate-limit, errors, format, telemetry, integrations
+├── evals/                product evals (ask/: runner, judge, calibration, corpus)
 ├── next.config.ts        cacheComponents, static security headers, MDX pipeline
 ├── scripts/             gate/tooling scripts (validate-content, check-*, ask-eval, ci-full, ...)
 ├── __tests__/           Vitest suites that hold repo-wide invariants (docs counts, content parity, API behavior, meta checks)
-├── tests/               Playwright e2e, a11y (axe), visual regression, shared mocks
+├── tests/               Playwright e2e, a11y (axe), lab INP, visual regression, shared mocks
 ├── .agents/             project skills the CI review applies
 ├── .claude/             agent configuration the CI review reads: path-scoped rules, the read-only review agent, permissions baseline
 ├── .husky/              pre-commit, commit-msg and pre-push hooks
-├── .github/workflows/   ci.yml plus CodeQL, mutation, post-deploy smoke, ask-eval, rollback-rehearsal, tool-pins, lockfile-resolution-probe, high-risk-label, claude and claude-review
+├── .github/workflows/   ci.yml plus CodeQL, mutation, post-deploy smoke, ai-eval, ask-eval, measured-refresh, rollback-rehearsal, tool-pins, lockfile-resolution-probe, high-risk-label, claude and claude-review
 └── ARCHITECTURE.md · STANDARDS.md · DECISIONS.md · AGENTS.md · REVIEW.md   (canonical root docs)
 ```
 

@@ -9,64 +9,60 @@ export const LINUX_SCOPES = ['gate', 'changed', 'all'] as const;
 export type LinuxScope = (typeof LINUX_SCOPES)[number];
 export const DEFAULT_LINUX_SCOPE: LinuxScope = 'changed';
 
-export const PLAYWRIGHT_IMAGE = 'mcr.microsoft.com/playwright';
-export const PLAYWRIGHT_IMAGE_SUFFIX = 'noble';
-export const NODE_MODULES_VOLUME_PREFIX = 'ci-full-nm-';
-export const PNPM_VOLUME = 'ci-full-pnpm-store';
-export const CONTAINER_LABEL_KEY = 'ci-full.run';
-export const CONTAINER_NAME_PREFIX = 'ci-full-';
-export const HOST_ALIAS = 'host.docker.internal';
-export const CONTAINER_WORKDIR = '/work';
-export const CONTAINER_PNPM_HOME = '/pnpm';
-export const CONTAINER_RESULTS = '/results';
+const PLAYWRIGHT_IMAGE = 'mcr.microsoft.com/playwright';
+const PLAYWRIGHT_IMAGE_SUFFIX = 'noble';
+const NODE_MODULES_VOLUME_PREFIX = 'ci-full-nm-';
+const PNPM_VOLUME = 'ci-full-pnpm-store';
+const CONTAINER_LABEL_KEY = 'ci-full.run';
+const CONTAINER_NAME_PREFIX = 'ci-full-';
+const CONTAINER_BUILD = '/build';
+const SERVER_READY_MS = 30_000;
+const CONTAINER_WORKDIR = '/work';
+const CONTAINER_PNPM_HOME = '/pnpm';
+const CONTAINER_RESULTS = '/results';
 export const CONTAINER_CPUS = 2;
-export const CONTAINER_WORKERS = 2;
+const CHROMIUM_WORKERS = 2;
+const WEBKIT_WORKERS = 1;
+const WEBKIT_PREFIX = 'webkit-';
 
 export const LINUX_RESULTS_DIR = 'linux-results';
 const LOCKFILE = 'pnpm-lock.yaml';
 const PACKAGE_FILE = 'package.json';
 const PNPM_VERSION_ENV = 'PNPM_VERSION';
+const CONTAINER_RENDERER_THREADS = '1';
 const PACKAGE_MANAGER = /"packageManager":\s*"pnpm@(\d+\.\d+\.\d+)/;
 const LOCKFILE_HASH_LENGTH = 12;
 const HASH = 'sha256';
 const PLAYWRIGHT_LOCK_ENTRY = /^ {2}'@playwright\/test@(\d+\.\d+\.\d+)':/m;
 const REGEX_SPECIALS = /[.*+?^${}()|[\]\\]/g;
 const SPEC_ROOT_PAGES = 'tests/e2e/';
-const SPEC_EXCLUDED_ROOTS = ['tests/visual/', 'tests/a11y/'];
+const SPEC_EXCLUDED_ROOTS = ['tests/visual/', 'tests/a11y/', 'tests/inp/'];
 const COMPONENTS_SUFFIX = '-components';
 export const DOCKER = 'docker';
 const DOCKER_OK = 0;
-const PLAYWRIGHT_LIST_BUFFER_BYTES = 256 * 1024 * 1024;
-const PLAYWRIGHT_LIST_TIMEOUT_MS = 120_000;
-export const DOCKER_PULL_TIMEOUT_MS = 20 * 60 * 1000;
-const ERROR_LINE = /error/i;
+const BYTES_PER_KIB = 1024;
+const BYTES_PER_MIB = BYTES_PER_KIB * BYTES_PER_KIB;
+const PLAYWRIGHT_LIST_BUFFER_MIB = 256;
+const PLAYWRIGHT_LIST_BUFFER_BYTES = PLAYWRIGHT_LIST_BUFFER_MIB * BYTES_PER_MIB;
 const MS_PER_SECOND = 1000;
 const MS_PER_MINUTE = 60 * MS_PER_SECOND;
+const DOCKER_PULL_TIMEOUT_MINUTES = 20;
+const PLAYWRIGHT_LIST_TIMEOUT_MS = 120_000;
+export const DOCKER_PULL_TIMEOUT_MS = DOCKER_PULL_TIMEOUT_MINUTES * MS_PER_MINUTE;
+const ERROR_LINE = /error/i;
 const TIMEOUT_CODE = 'ETIMEDOUT';
-const BYTES_PER_MIB = 1024 * 1024;
 const LISTING_UNPARSEABLE = 'printed no parseable JSON listing';
 const NO_TESTS_FOUND = /no tests found/i;
-
-const FORWARDER_SOURCE = [
-  'const net = require("net");',
-  'const origin = new URL(process.env.E2E_BASE_URL);',
-  'const port = Number(origin.port);',
-  'net.createServer((client) => {',
-  `const upstream = net.connect(port, "${HOST_ALIAS}");`,
-  'client.pipe(upstream);',
-  'upstream.pipe(client);',
-  'client.on("error", () => upstream.destroy());',
-  'upstream.on("error", () => client.destroy());',
-  '}).listen(port);',
-].join(' ');
 
 const PNPM_PREFIX = `${CONTAINER_PNPM_HOME}/pnpm-$${PNPM_VERSION_ENV}`;
 
 export const CONTAINER_SCRIPT = [
-  `(node -e '${FORWARDER_SOURCE}' &)`,
   `export PATH="${PNPM_PREFIX}/bin:$PATH"`,
   `{ [ -x "${PNPM_PREFIX}/bin/pnpm" ] || npm install --global --prefix "${PNPM_PREFIX}" "pnpm@$${PNPM_VERSION_ENV}"; }`,
   'pnpm install --frozen-lockfile --ignore-scripts',
+  `find ${CONTAINER_BUILD} -mindepth 1 -maxdepth 1 ! -name cache -exec cp -a -t .next/ {} +`,
+  `(pnpm start -H 127.0.0.1 -p "\${E2E_BASE_URL##*:}" >/tmp/next.log 2>&1 &)`,
+  `{ pnpm exec wait-on "$E2E_BASE_URL" --timeout ${SERVER_READY_MS} || { cat /tmp/next.log; exit 1; }; }`,
   'exec pnpm playwright test "$@"',
 ].join(' && ');
 
@@ -109,6 +105,7 @@ export const escapeSpec = (spec: string): string => spec.replace(REGEX_SPECIALS,
 export const isComponentProject = (project: string): boolean => project.endsWith(COMPONENTS_SUFFIX);
 
 export function dockerRunArgs(options: DockerRunOptions): string[] {
+  const workers = options.project.startsWith(WEBKIT_PREFIX) ? WEBKIT_WORKERS : CHROMIUM_WORKERS;
   const name = containerName(options.runId, options.stageId);
   const env = Object.entries({ ...options.env, E2E_BASE_URL: options.origin }).flatMap(
     ([key, value]) => ['-e', `${key}=${value}`],
@@ -121,7 +118,6 @@ export function dockerRunArgs(options: DockerRunOptions): string[] {
     `--cpus=${CONTAINER_CPUS}`,
     `--name=${name}`,
     `--label=${containerLabel(options.runId)}`,
-    `--add-host=${HOST_ALIAS}:host-gateway`,
     ...env,
     '-v',
     `${options.root}:${CONTAINER_WORKDIR}:ro`,
@@ -129,6 +125,8 @@ export function dockerRunArgs(options: DockerRunOptions): string[] {
     `${options.volume}:${CONTAINER_WORKDIR}/node_modules`,
     '-v',
     `${PNPM_VOLUME}:${CONTAINER_PNPM_HOME}`,
+    '-v',
+    `${options.root}/.next:${CONTAINER_BUILD}:ro`,
     '-v',
     `${CONTAINER_WORKDIR}/.next`,
     '-v',
@@ -141,7 +139,7 @@ export function dockerRunArgs(options: DockerRunOptions): string[] {
     CONTAINER_SCRIPT,
     'sh',
     `--project=${options.project}`,
-    `--workers=${CONTAINER_WORKERS}`,
+    `--workers=${workers}`,
     `--output=${CONTAINER_RESULTS}`,
     ...options.specs.map(escapeSpec),
   ];
@@ -174,6 +172,7 @@ export const containerEnv = (
   CI: 'true',
   ...workflowEnv,
   [PNPM_VERSION_ENV]: pnpm,
+  LP_NUM_THREADS: CONTAINER_RENDERER_THREADS,
   npm_config_store_dir: `${CONTAINER_PNPM_HOME}/store`,
 });
 
@@ -181,7 +180,7 @@ export function readLockfile(root: string): string {
   return readFileSync(join(root, LOCKFILE), 'utf8');
 }
 
-export interface PlaywrightListing {
+interface PlaywrightListing {
   config: { rootDir: string };
   suites: { file: string }[];
   errors?: { message?: string }[];
@@ -286,10 +285,14 @@ const noteChanged = (line: string): void => {
   process.stderr.write(`[ci-full] ${line}\n`);
 };
 
+interface ChangedSpecsTarget {
+  root: string;
+  base: string;
+  project: string;
+}
+
 export function changedSpecs(
-  root: string,
-  base: string,
-  project: string,
+  { root, base, project }: ChangedSpecsTarget,
   list: ListRunner = runPlaywrightList,
   note: (line: string) => void = noteChanged,
 ): string[] {
@@ -341,7 +344,7 @@ export const dockerRun: DockerRun = (args, options = {}) => {
   return { status: run.status, stdout: run.stdout ?? '', timedOut: code === TIMEOUT_CODE };
 };
 
-const pulled = new Map<string, string | undefined>();
+export const pulledImages = new Map<string, string | undefined>();
 
 function pullProblem(image: string, run: DockerRun): string | undefined {
   const pull = run(['pull', image], { timeoutMs: DOCKER_PULL_TIMEOUT_MS, stream: true });
@@ -354,15 +357,11 @@ function pullProblem(image: string, run: DockerRun): string | undefined {
 
 export function dockerProblem(image: string, run: DockerRun = dockerRun): string | undefined {
   if (run(['info']).status !== DOCKER_OK) return 'the Docker daemon is not running';
-  if (pulled.has(image)) return pulled.get(image);
+  if (pulledImages.has(image)) return pulledImages.get(image);
   const problem =
     run(['image', 'inspect', image]).status === DOCKER_OK ? undefined : pullProblem(image, run);
-  pulled.set(image, problem);
+  pulledImages.set(image, problem);
   return problem;
-}
-
-export function forgetPulledImages(): void {
-  pulled.clear();
 }
 
 export function staleVolumes(listed: string, current: string): string[] {

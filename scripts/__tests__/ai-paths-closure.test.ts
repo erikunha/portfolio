@@ -2,11 +2,14 @@ import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { AI_PATHS } from '../ci/detect-changes-paths.ts';
 
+const ASK_DIRECTORIES = ['features/ask/server', 'features/ask/wire'];
 const ROOTS = [
   'app/api/ask/route.ts',
-  ...readdirSync('lib/ask')
-    .filter((f) => f.endsWith('.ts') && !f.endsWith('.test.ts'))
-    .map((f) => `lib/ask/${f}`),
+  ...ASK_DIRECTORIES.flatMap((directory) =>
+    readdirSync(directory)
+      .filter((f) => f.endsWith('.ts') && !f.endsWith('.test.ts'))
+      .map((f) => `${directory}/${f}`),
+  ),
 ];
 
 function resolveAlias(spec: string): string | null {

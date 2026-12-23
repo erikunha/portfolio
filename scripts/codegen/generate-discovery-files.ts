@@ -1,21 +1,21 @@
 #!/usr/bin/env tsx
 import { readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { communityEvent } from '../../content/community';
-import { education } from '../../content/education';
-import { gitLog } from '../../content/git-log';
-import { OPEN_ROLES_SENTENCE } from '../../content/open-roles';
+import { communityEvent } from '@/content/community';
+import { education } from '@/content/education';
+import { gitLog } from '@/content/git-log';
+import { OPEN_ROLES_SENTENCE } from '@/content/open-roles';
 import {
   FUNDS_PHRASE,
   profile,
   profilePresentation,
   YEARS_OF_EXPERIENCE_LABEL,
-} from '../../content/profile';
-import { SITE_LOCALE } from '../../content/site-locale';
-import { social } from '../../content/social';
-import { PHONE_NUMBER } from '../../content/social-urls';
-import { WORK_SCOPE } from '../../content/work-scope';
-import { ASK_MAX_QUESTION_CHARS } from '../../lib/ask/limits';
+} from '@/content/profile';
+import { SITE_LOCALE } from '@/content/site-locale';
+import { social } from '@/content/social';
+import { PHONE_NUMBER } from '@/content/social-urls';
+import { WORK_SCOPE } from '@/content/work-scope';
+import { ASK_MAX_QUESTION_CHARS } from '@/features/ask/wire/limits';
 import { isMain } from '../lib/is-main';
 import {
   AI_ENGINEERING_LINES,
@@ -39,11 +39,11 @@ import {
   SKILLS_LINES,
   SUMMARY_LEAD_LINES,
 } from './discovery-copy';
+import { REGENERATE_COMMAND } from './regenerate';
 
 export const LLMS_TXT_PATH = 'public/llms.txt';
 export const AGENT_MANIFEST_PATH = 'public/.well-known/agent.json';
 
-const COMMAND = 'pnpm generate:discovery';
 const CHECK_FLAG = '--check';
 const LINE_BREAK = '\n';
 const SECTION_BREAK = '\n\n';
@@ -359,7 +359,9 @@ if (isMain(import.meta.url)) {
   if (process.argv.includes(CHECK_FLAG)) {
     const stale = findStaleDiscoveryFiles((path) => readFileSync(join(root, path), 'utf8'));
     if (stale.length > 0) {
-      console.error(`${stale.join(', ')} stale: run \`${COMMAND}\` and commit the result`);
+      console.error(
+        `${stale.join(', ')} stale: run \`${REGENERATE_COMMAND}\` and commit the result`,
+      );
       process.exit(FAILURE_EXIT_CODE);
     }
   } else {

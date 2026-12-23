@@ -9,7 +9,7 @@ import {
   BRAND_ICON_PATH,
   BRAND_ICON_SOURCE_SIZE,
   BRAND_ICON_SOURCE_VIEWBOX,
-} from '../../design-system/components/BrandIcon/brand-icon-path';
+} from '@/design-system/components/BrandIcon/brand-icon-path';
 
 const SIGNAL_GREEN = '#00FF41';
 const BACKGROUND = '#000000';
@@ -23,9 +23,17 @@ const PNG_OUTPUTS = [
   { file: 'public/android-chrome-192x192.png', size: 192 },
   { file: 'public/android-chrome-512x512.png', size: 512 },
 ] as const;
-const ICO_SIZES = [16, 32] as const;
+const SMALL_FAVICON_PX = 16;
+const LARGE_FAVICON_PX = 32;
+const ICO_SIZES = [SMALL_FAVICON_PX, LARGE_FAVICON_PX] as const;
 const ICO_HEADER_BYTES = 6;
 const ICO_ENTRY_BYTES = 16;
+const ICO_COUNT_OFFSET = 4;
+const ICO_ENTRY_PLANES_OFFSET = 4;
+const ICO_ENTRY_DEPTH_OFFSET = 6;
+const ICO_ENTRY_LENGTH_OFFSET = 8;
+const ICO_ENTRY_DATA_OFFSET = 12;
+const ICO_BITS_PER_PIXEL = 32;
 
 function iconSvg(): string {
   const half = BRAND_ICON_SOURCE_SIZE / 2;
@@ -36,16 +44,16 @@ function buildIco(images: { size: number; png: Buffer }[]): Buffer {
   const header = Buffer.alloc(ICO_HEADER_BYTES);
   header.writeUInt16LE(0, 0);
   header.writeUInt16LE(1, 2);
-  header.writeUInt16LE(images.length, 4);
+  header.writeUInt16LE(images.length, ICO_COUNT_OFFSET);
   let offset = ICO_HEADER_BYTES + ICO_ENTRY_BYTES * images.length;
   const entries = images.map(({ size, png }) => {
     const entry = Buffer.alloc(ICO_ENTRY_BYTES);
     entry.writeUInt8(size, 0);
     entry.writeUInt8(size, 1);
-    entry.writeUInt16LE(1, 4);
-    entry.writeUInt16LE(32, 6);
-    entry.writeUInt32LE(png.length, 8);
-    entry.writeUInt32LE(offset, 12);
+    entry.writeUInt16LE(1, ICO_ENTRY_PLANES_OFFSET);
+    entry.writeUInt16LE(ICO_BITS_PER_PIXEL, ICO_ENTRY_DEPTH_OFFSET);
+    entry.writeUInt32LE(png.length, ICO_ENTRY_LENGTH_OFFSET);
+    entry.writeUInt32LE(offset, ICO_ENTRY_DATA_OFFSET);
     offset += png.length;
     return entry;
   });

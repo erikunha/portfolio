@@ -1,6 +1,6 @@
 import { SITE_LOCALE, type SiteLocale } from './site-locale';
 
-export const OPEN_ROLES: Record<SiteLocale, readonly string[]> = {
+const OPEN_ROLES: Record<SiteLocale, readonly string[]> = {
   [SITE_LOCALE.en]: [
     'Senior',
     'Full-Stack Engineer',

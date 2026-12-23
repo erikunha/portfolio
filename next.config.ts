@@ -1,13 +1,14 @@
 import createMDX from '@next/mdx';
 import type { NextConfig } from 'next';
 import { commitSha } from './lib/env-build';
+import { localPlugin } from './lib/mdx/local-plugins';
 
 const withMDX = createMDX({
   options: {
     remarkPlugins: [
-      [`${process.cwd()}/lib/mdx/remark-gfm-wrapper.mjs`, {}],
-      [`${process.cwd()}/lib/mdx/remark-preview-source.mjs`, {}],
-      [`${process.cwd()}/lib/mdx/remark-table-caption.mjs`, {}],
+      localPlugin(`${process.cwd()}/lib/mdx/remark-gfm-wrapper.mjs`),
+      localPlugin(`${process.cwd()}/lib/mdx/remark-preview-source.mjs`),
+      localPlugin(`${process.cwd()}/lib/mdx/remark-table-caption.mjs`),
     ],
     rehypePlugins: [['rehype-pretty-code', { theme: 'github-dark-dimmed' }]],
   },
@@ -23,6 +24,7 @@ const SPECULATION_RULES_PATH = '/speculation-rules.json';
 const SPECULATION_RULES_CONTENT_TYPE = 'application/speculationrules+json';
 const SPECULATION_RULES_MAX_AGE_SECONDS = 3600;
 const PAGE_ROUTES_SOURCE = '/((?!api/|_next/)[^.]*)';
+const BUILD_ASSETS_SOURCE = '/_next/static/:path*';
 
 const REPORTING_DIRECTIVES: readonly string[] = [
   `report-to ${CSP_REPORT_GROUP}`,
@@ -47,7 +49,7 @@ function contentSecurityPolicy(options: { connectSources: readonly string[] }): 
     "frame-ancestors 'none'",
     "frame-src 'none'",
     "object-src 'none'",
-    "base-uri 'self'",
+    "base-uri 'none'",
     "form-action 'self'",
     "worker-src 'self'",
     ...REPORTING_DIRECTIVES,
@@ -91,6 +93,10 @@ const nextConfig: NextConfig = {
         { key: 'Content-Type', value: SPECULATION_RULES_CONTENT_TYPE },
         { key: 'Cache-Control', value: `public, max-age=${SPECULATION_RULES_MAX_AGE_SECONDS}` },
       ],
+    },
+    {
+      source: BUILD_ASSETS_SOURCE,
+      headers: [{ key: 'Cross-Origin-Resource-Policy', value: 'same-origin' }],
     },
     {
       source: '/(.*)',

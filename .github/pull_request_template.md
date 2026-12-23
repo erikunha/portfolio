@@ -30,7 +30,7 @@
 
 - [ ] Before / after screenshots (or recording) attached
 - [ ] Desktop (1280×720) + Mobile (375×812) checked in a browser
-- [ ] Visual-regression baselines regenerated (if a section captured by `tests/visual/visual.spec.ts` or `tests/e2e/design-system-components.spec.ts` changed)
+- [ ] Visual-regression baselines regenerated (if a section captured by `tests/visual/visual.spec.ts` or `tests/e2e/layout/design-system-components.spec.ts` changed)
 - [ ] No visual regressions introduced
 
 ## Checklist
@@ -43,4 +43,4 @@
 - [ ] Security impact considered (no secrets, input validated, rate limits intact)
 - [ ] Docs, diagrams and screenshots that describe the change are updated
 - [ ] Reversible: a rollback path exists (revert SHA, or an ADR reversibility note)
-- [ ] ADR added to `DECISIONS.md` if this changes architecture
+- [ ] ADR added to `docs/adr/` and `pnpm decisions:index` run, if this changes architecture

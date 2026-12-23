@@ -10,23 +10,25 @@ import {
   writeFileSync,
 } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { delimiter, join } from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
-import config from '../../playwright.config';
 import {
   chainLeaves,
-  commandText,
   coveredByCi,
+  QUALITY_FAST_CI_ONLY_STEPS,
+  UNMIRRORED_CI_STEPS,
+} from '@/__tests__/helpers/ci-parity';
+import config from '@/playwright.config';
+import {
+  commandText,
   DEFAULT_BASE,
   LINUX_GATE_COMPONENT_SPECS,
   LINUX_GATE_SPECS,
   LINUX_NOT_RUN,
   LINUX_PROJECTS,
-  LINUX_STAGES,
   lighthouseConfig,
   linuxStages,
   NOT_RUN,
-  QUALITY_FAST_CI_ONLY_STEPS,
   SERVER,
   type SemgrepProbe,
   STAGES,
@@ -35,12 +37,12 @@ import {
   semgrepPlan,
   semgrepStage,
   semgrepWrapperScript,
-  UNMIRRORED_CI_STEPS,
   WORKERS,
 } from '../ci/ci-full-stages';
 import { parseWorkflow } from '../ci/ci-workflow';
 
 const ROOT = process.cwd();
+const LINUX_STAGES = linuxStages('gate');
 const ci = parseWorkflow(readFileSync(join(ROOT, '.github/workflows/ci.yml'), 'utf8'));
 const pkg = JSON.parse(readFileSync(join(ROOT, 'package.json'), 'utf8')) as {
   scripts: Record<string, string>;
@@ -160,6 +162,9 @@ describe('every ci.yml run step has a counterpart', () => {
     return run.includes('tests/e2e/') ? !components : components;
   };
 
+  const ciLines = (candidate: Stage): readonly string[] =>
+    candidate.mirrors.length > 1 ? candidate.mirrors.slice(1) : candidate.mirrors;
+
   const expandedE2e = (job: string): string[] => {
     const matrix = ci.jobs[job]?.matrixProjects ?? [];
     return ciRuns(job)
@@ -201,8 +206,10 @@ describe('every ci.yml run step has a counterpart', () => {
 
   it('runs every Playwright project of the functional matrix exactly as ci.yml does', () => {
     const expected = expandedE2e('e2e-functional');
-    expect(expected.length).toBe(ci.jobs['e2e-functional']?.matrixProjects.length);
-    const have = STAGES.flatMap((candidate) => candidate.mirrors).filter(
+    const matrix = ci.jobs['e2e-functional']?.matrixProjects ?? [];
+    const pageProjects = matrix.filter((project) => !project.endsWith(ES_COMPONENTS_SUFFIX));
+    expect(expected.length).toBe(matrix.length + pageProjects.length);
+    const have = STAGES.flatMap(ciLines).filter(
       (text) => text.includes('--project=') && !text.includes('tests/visual/'),
     );
     expect([...expected].sort()).toEqual([...have].sort());
@@ -244,6 +251,103 @@ describe('every ci.yml run step has a counterpart', () => {
       expect(mirrors.has(run ?? ''), `${job}/${name}: ${run}`).toBe(true);
     }
   });
+});
+
+const FAKE_PNPM = [
+  '#!/bin/sh',
+  'printf "%s\\n" "$*" >> "$CALL_LOG"',
+  'case " $* " in *" $FAIL_ON "*) exit 1 ;; esac',
+].join('\n');
+const FAKE_PNPM_MODE = 0o755;
+const NEVER = 'no-argument-matches-this';
+const SPLIT_TEST_TIMEOUT_MS = 30_000;
+const TIMED = '--grep=@timing';
+const UNTIMED = '--grep-invert=@timing';
+
+function playwrightCalls(args: string[], failOn = NEVER): { status: number; calls: string[][] } {
+  const dir = mkdtempSync(join(tmpdir(), 'ci-full-split-'));
+  try {
+    writeFileSync(join(dir, 'pnpm'), FAKE_PNPM, { mode: FAKE_PNPM_MODE });
+    const log = join(dir, 'calls');
+    const { status } = spawnSync('sh', args, {
+      cwd: dir,
+      env: {
+        ...process.env,
+        PATH: `${dir}${delimiter}${process.env.PATH}`,
+        CALL_LOG: log,
+        FAIL_ON: failOn,
+      },
+    });
+    const calls = readFileSync(log, 'utf8')
+      .trim()
+      .split('\n')
+      .map((line) => line.split(' '));
+    return { status: status ?? -1, calls };
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+}
+
+const pageStages = (candidates: readonly Stage[], prefix: string): Stage[] =>
+  candidates.filter(
+    (candidate) => candidate.id.startsWith(prefix) && !candidate.id.endsWith(ES_COMPONENTS_SUFFIX),
+  );
+
+describe('timed specs run alone in ci:full', { timeout: SPLIT_TEST_TIMEOUT_MS }, () => {
+  const macPageStages = pageStages(STAGES, 'e2e-');
+  const shellArgs = (candidate: Stage): string[] => {
+    const command = candidate.command(CTX);
+    expect(command.file, candidate.id).toBe('sh');
+    return command.args;
+  };
+  const flags = (line: string): string[] => line.split(' ').slice(1).sort();
+
+  it('runs each page project twice, the ci.yml steps in the ci.yml order', () => {
+    expect(macPageStages).toHaveLength(4);
+    for (const candidate of macPageStages) {
+      const { status, calls } = playwrightCalls(shellArgs(candidate));
+      const [, parallel = '', timed = ''] = candidate.mirrors;
+      expect(status, candidate.id).toBe(0);
+      expect(calls.map((call) => [...call].sort())).toEqual([
+        [...flags(parallel), `--workers=${WORKERS}`].sort(),
+        flags(timed),
+      ]);
+      expect(calls[0]).toContain(UNTIMED);
+      expect(calls[1]).toEqual(expect.arrayContaining([TIMED, '--workers=1']));
+    }
+  });
+
+  it.each([UNTIMED, TIMED])('runs both and fails the stage when the %s run fails', (failing) => {
+    const [candidate] = macPageStages;
+    const { status, calls } = playwrightCalls(shellArgs(candidate as Stage), failing);
+    expect(calls).toHaveLength(2);
+    expect(status).not.toBe(0);
+  });
+
+  it.each(['gate', 'all'] as const)(
+    'splits every linux page stage the same way inside its container in the %s scope',
+    (scope) => {
+      const linux = pageStages(linuxStages(scope, 1), 'linux-e2e-');
+      expect(linux.length).toBeGreaterThan(0);
+      for (const candidate of linux) {
+        const { args } = candidate.command(CTX);
+        const script = args.indexOf('-c') + 1;
+        const tail = args[script]?.slice(args[script]?.indexOf('{ status=0')) ?? '';
+        const { calls } = playwrightCalls(['-c', tail, ...args.slice(script + 1)]);
+        const [parallel = [], timed = []] = calls;
+        const id = candidate.id;
+        expect(calls, id).toHaveLength(2);
+        expect(parallel, id).toContain(UNTIMED);
+        expect(timed, id).toContain(TIMED);
+        expect(timed.filter((arg) => arg.startsWith('--workers=')).at(-1)).toBe('--workers=1');
+        expect(timed.filter((arg) => arg.startsWith('--output=')).at(-1)).toBe(
+          '--output=/results/timing',
+        );
+        expect(timed.includes('--pass-with-no-tests'), id).toBe(scope !== 'all');
+        expect(parallel, id).not.toContain('--pass-with-no-tests');
+      }
+    },
+  );
 });
 
 describe('stage commands', () => {
@@ -295,12 +399,14 @@ describe('stage commands', () => {
     expect(SERVER.portEnv).toBe('PORT');
   });
 
-  it('runs each functional Playwright project alone, two workers, on the origin it was given', () => {
+  it('runs each functional Playwright project alone, on the origin it was given', () => {
     const functional = STAGES.filter((candidate) => candidate.id.startsWith('e2e-'));
     expect(functional.length).toBe(ci.jobs['e2e-functional']?.matrixProjects.length);
     for (const candidate of functional) {
       const command = candidate.command(CTX);
-      expect(commandText(command)).toBe(`${candidate.mirrors[0]} --workers=${WORKERS}`);
+      if (candidate.id.endsWith(ES_COMPONENTS_SUFFIX)) {
+        expect(commandText(command)).toBe(`${candidate.mirrors[0]} --workers=${WORKERS}`);
+      }
       expect(command.env).toMatchObject({ CI: 'true', E2E_BASE_URL: CTX.origin });
       expect(candidate.server).toBe(true);
     }
@@ -313,7 +419,7 @@ describe('stage commands', () => {
     for (const project of ['chromium', 'chromium-mobile']) {
       const visual = stage(`visual-${project}`);
       expect(commandText(visual.command(CTX))).toBe(
-        `pnpm playwright test --project=${project} tests/visual/visual.spec.ts --workers=${WORKERS}`,
+        `pnpm playwright test --project=${project} tests/visual/visual.spec.ts tests/e2e/layout/design-system-components.spec.ts --workers=${WORKERS}`,
       );
       expect(visual.command(CTX).env?.ARGOS_TOKEN).toBeUndefined();
       expect(visual.server).toBe(true);
@@ -321,12 +427,12 @@ describe('stage commands', () => {
   });
 
   it('runs the design-system components spec on chromium without the CI switch that ignores it', () => {
-    const spec = stage('design-system-components');
+    const spec = stage('local-components-spec');
     const command = spec.command(CTX);
-    expect(commandText(command)).toContain('tests/e2e/design-system-components.spec.ts');
+    expect(commandText(command)).toContain('tests/e2e/layout/design-system-components.spec.ts');
     expect(commandText(command)).toContain('--project=chromium');
     expect(command.env?.CI).toBeUndefined();
-    expect(existsSync(join(ROOT, 'tests/e2e/design-system-components.spec.ts'))).toBe(true);
+    expect(existsSync(join(ROOT, 'tests/e2e/layout/design-system-components.spec.ts'))).toBe(true);
     expect(spec.jobs).toEqual([]);
   });
 
@@ -467,10 +573,29 @@ describe('linux stages', () => {
     }
   });
 
-  it('runs each stage with the same worker count as the macOS stages, on the port it was given', () => {
+  it('gives the container a private build, loopback origin and isolated server settings', () => {
+    for (const candidate of LINUX_STAGES) {
+      const args = candidate.command({
+        ...CTX,
+        origin: null,
+        port: null,
+        workflowEnv: { LOCAL_TEST: 'workflow' },
+        blank: { LOCAL_TEST: '', DEPLOY_SALT: '' },
+      }).args;
+      expect(args).toContain(`${ROOT}/.next:/build:ro`);
+      expect(args).toContain('E2E_BASE_URL=http://127.0.0.1:3000');
+      expect(args).toContain('LOCAL_TEST=');
+      expect(args).toContain('DEPLOY_SALT=ci-build-salt');
+      expect(args).toContain('E2E_LINKS_FEED_FIXTURE=tests/e2e/fixtures/links-feed.json');
+      expect(candidate.containerServer).toBe(true);
+    }
+  });
+
+  it('runs Linux WebKit serially and Chromium with two workers on the supplied port', () => {
     for (const candidate of LINUX_STAGES) {
       const text = commandText(candidate.command(CTX));
-      expect(text).toContain(`--workers=${WORKERS}`);
+      const workers = candidate.id.startsWith('linux-e2e-webkit-') ? 1 : WORKERS;
+      expect(text).toContain(`--workers=${workers}`);
       expect(text).toContain(`-e E2E_BASE_URL=${CTX.origin}`);
     }
   });
@@ -480,8 +605,8 @@ describe('linux stages', () => {
       expect(existsSync(join(ROOT, spec)), spec).toBe(true);
     }
     expect(LINUX_GATE_SPECS.every((spec) => spec.startsWith(PAGE_SPEC_ROOT))).toBe(true);
-    expect(LINUX_GATE_SPECS).toContain('tests/e2e/drawer-dialog.spec.ts');
-    expect(LINUX_GATE_SPECS).toContain('tests/e2e/drawer-exit-interactive.spec.ts');
+    expect(LINUX_GATE_SPECS).toContain('tests/e2e/journeys/drawer-dialog.spec.ts');
+    expect(LINUX_GATE_SPECS).toContain('tests/e2e/journeys/drawer-exit-interactive.spec.ts');
   });
 
   it('puts no visual or accessibility spec in any scope', () => {
@@ -496,7 +621,8 @@ describe('linux stages', () => {
 
   it('runs the gate set on the page projects and the component gate on the component projects', () => {
     const page = commandText(LINUX_STAGES[0]?.command(CTX) ?? { file: '', args: [] });
-    const component = commandText(LINUX_STAGES[2]?.command(CTX) ?? { file: '', args: [] });
+    const args = LINUX_STAGES[2]?.command(CTX).args ?? [];
+    const component = args.slice(args.lastIndexOf('sh') + 1).join(' ');
     for (const spec of LINUX_GATE_SPECS) expect(page).toContain(spec.replaceAll('.', '\\.'));
     for (const spec of LINUX_GATE_COMPONENT_SPECS) {
       expect(component).toContain(spec.replaceAll('.', '\\.'));
@@ -508,7 +634,7 @@ describe('linux stages', () => {
     const all = linuxStages('all', 1);
     const page = commandText(all[0]?.command(CTX) ?? { file: '', args: [] });
     const component = commandText(all[2]?.command(CTX) ?? { file: '', args: [] });
-    expect(page.endsWith('--project=webkit-desktop --workers=2 --output=/results tests/e2e/')).toBe(
+    expect(page.endsWith('--project=webkit-desktop --workers=1 --output=/results tests/e2e/')).toBe(
       true,
     );
     for (const spec of LINUX_GATE_SPECS) expect(page).not.toContain(spec.replaceAll('.', '\\.'));

@@ -17,12 +17,15 @@ const GATE = 'ci-gate';
 const LIGHTHOUSE_DESKTOP = 'pnpm lhci';
 const LIGHTHOUSE_MOBILE = 'pnpm lhci:mobile';
 const AXE = 'pnpm playwright test tests/a11y';
-const PROFILE_COMMANDS = [LIGHTHOUSE_DESKTOP, LIGHTHOUSE_MOBILE, AXE];
+const LAB_INP = 'pnpm playwright test tests/inp';
+const PROFILE_COMMANDS = [LIGHTHOUSE_DESKTOP, LIGHTHOUSE_MOBILE, AXE, LAB_INP];
 const STATUS_SUFFIX_VARIABLE = 'LHCI_GITHUB_STATUS_CONTEXT_SUFFIX';
 const UPLOAD_ACTION = 'actions/upload-artifact@';
 const DOWNLOAD_ACTION = 'actions/download-artifact@';
 const SETUP_ACTION = './.github/actions/setup';
 const SERVER_STEP = 'Start preview server';
+const PART_VARIABLE = 'matrix.shard';
+const ONCE_COMMANDS = [AXE, LAB_INP];
 
 interface Step {
   name?: string;
@@ -35,6 +38,7 @@ interface Step {
 }
 
 interface Job {
+  strategy?: { 'fail-fast'?: boolean; matrix?: { shard?: string[] } };
   if?: string;
   needs?: string[] | string;
   permissions?: Record<string, string>;
@@ -76,6 +80,7 @@ function topologyViolations(wf: Workflow): string[] {
     [LIGHTHOUSE_DESKTOP, [DESKTOP_LEG]],
     [LIGHTHOUSE_MOBILE, [MOBILE_LEG]],
     [AXE, [MOBILE_LEG]],
+    [LAB_INP, [MOBILE_LEG]],
   ];
   for (const [command, jobs] of expected) {
     const have = owners(wf, command);
@@ -86,6 +91,9 @@ function topologyViolations(wf: Workflow): string[] {
   const mobileRuns = runsOf(mobile);
   if (mobileRuns.indexOf(LIGHTHOUSE_MOBILE) > mobileRuns.indexOf(AXE)) {
     violations.push('the mobile leg runs axe before Lighthouse mobile');
+  }
+  if (mobileRuns.indexOf(LAB_INP) < mobileRuns.indexOf(LIGHTHOUSE_MOBILE)) {
+    violations.push('the mobile leg runs the lab INP guard before Lighthouse mobile');
   }
   for (const id of LEGS) {
     const job = wf.jobs[id] as Job;
@@ -126,6 +134,27 @@ function topologyViolations(wf: Workflow): string[] {
   const groups = LEGS.map((id) => wf.jobs[id]?.concurrency?.group ?? '');
   if (groups.some((group) => group === '') || new Set(groups).size !== LEGS.length) {
     violations.push('the legs share a concurrency group, so one would cancel the other');
+  }
+  for (const id of LEGS) {
+    const job = wf.jobs[id] as Job;
+    if (!job.concurrency?.group.includes(PART_VARIABLE)) {
+      violations.push(`${id} parts share a concurrency group, so one would cancel the other`);
+    }
+    if (job.strategy?.['fail-fast'] !== false) {
+      violations.push(`${id} stops one part when the other fails`);
+    }
+  }
+  const parts = mobile.strategy?.matrix?.shard ?? [];
+  for (const command of ONCE_COMMANDS) {
+    const condition = stepsOf(mobile).find((step) => step.run?.trim() === command)?.if;
+    const running = parts.filter((part) => condition === `matrix.shard == '${part}'`);
+    if (running.length !== 1) violations.push(`${command} does not run in exactly one part`);
+  }
+  const conditions = ONCE_COMMANDS.map(
+    (command) => stepsOf(mobile).find((step) => step.run?.trim() === command)?.if,
+  );
+  if (new Set(conditions).size !== ONCE_COMMANDS.length) {
+    violations.push('axe and the lab INP guard run in the same part, which unbalances the parts');
   }
   const server = (job: Job) => stepsOf(job).find((step) => step.name === SERVER_STEP);
   if (JSON.stringify(server(desktop)?.env) !== JSON.stringify(server(mobile)?.env)) {
@@ -204,16 +233,18 @@ describe('the performance job is two legs and an aggregator', () => {
     expect(needsOf(workflow.jobs[AGGREGATOR])).toEqual(expect.arrayContaining(LEGS));
   });
 
-  it('runs each profile command in exactly one leg, mobile Lighthouse before axe', () => {
-    expect(PROFILE_COMMANDS.length).toBe(3);
+  it('runs each profile command in exactly one leg, mobile Lighthouse before axe and the lab INP guard', () => {
+    expect(PROFILE_COMMANDS.length).toBe(4);
     for (const command of PROFILE_COMMANDS)
       expect(owners(workflow, command), command).toHaveLength(1);
     expect(owners(workflow, LIGHTHOUSE_DESKTOP)).toEqual([DESKTOP_LEG]);
     expect(owners(workflow, LIGHTHOUSE_MOBILE)).toEqual([MOBILE_LEG]);
     expect(owners(workflow, AXE)).toEqual([MOBILE_LEG]);
+    expect(owners(workflow, LAB_INP)).toEqual([MOBILE_LEG]);
     const mobileRuns = runsOf(workflow.jobs[MOBILE_LEG]);
     expect(mobileRuns.indexOf(LIGHTHOUSE_MOBILE)).toBeGreaterThan(-1);
     expect(mobileRuns.indexOf(AXE)).toBeGreaterThan(mobileRuns.indexOf(LIGHTHOUSE_MOBILE));
+    expect(mobileRuns.indexOf(LAB_INP)).toBeGreaterThan(mobileRuns.indexOf(LIGHTHOUSE_MOBILE));
   });
 
   it('gives the legs the same revision, runner, build artifact, setup and server environment', () => {
@@ -273,6 +304,21 @@ describe('the performance job is two legs and an aggregator', () => {
       expect(topologyViolations(wf).join('\n')).toContain('axe before');
     });
 
+    it('flags the lab INP guard when no leg runs it', () => {
+      const wf = clone();
+      const mobile = wf.jobs[MOBILE_LEG] as Job;
+      mobile.steps = stepsOf(mobile).filter((step) => step.run?.trim() !== LAB_INP);
+      expect(topologyViolations(wf).join('\n')).toContain(LAB_INP);
+    });
+
+    it('flags the lab INP guard when it cannot fail its leg', () => {
+      const wf = clone();
+      const mobile = wf.jobs[MOBILE_LEG] as Job;
+      for (const step of stepsOf(mobile))
+        if (step.run?.trim() === LAB_INP) step['continue-on-error'] = true;
+      expect(topologyViolations(wf).join('\n')).toContain('cannot fail');
+    });
+
     it('flags a step that cannot fail its leg', () => {
       const wf = clone();
       const mobile = wf.jobs[MOBILE_LEG] as Job;
@@ -321,6 +367,37 @@ describe('the performance job is two legs and an aggregator', () => {
       const desktop = wf.jobs[DESKTOP_LEG] as Job;
       desktop.permissions = { ...desktop.permissions, 'pull-requests': 'write' };
       expect(topologyViolations(wf).join('\n')).toContain('permissions');
+    });
+
+    it('flags parts of one leg that share a concurrency group', () => {
+      const wf = clone();
+      const desktop = wf.jobs[DESKTOP_LEG] as Job;
+      desktop.concurrency = { group: 'perf-desktop', 'cancel-in-progress': true };
+      expect(topologyViolations(wf).join('\n')).toContain('parts share a concurrency group');
+    });
+
+    it('flags a leg whose parts fail fast', () => {
+      const wf = clone();
+      const desktop = wf.jobs[DESKTOP_LEG] as Job;
+      desktop.strategy = { ...desktop.strategy, 'fail-fast': true };
+      expect(topologyViolations(wf).join('\n')).toContain('stops one part');
+    });
+
+    it.each(['', "matrix.shard == '3/2'"])('flags a scan conditioned on %s', (condition) => {
+      const wf = clone();
+      const mobile = wf.jobs[MOBILE_LEG] as Job;
+      for (const step of stepsOf(mobile)) if (step.run?.trim() === AXE) step.if = condition;
+      expect(topologyViolations(wf).join('\n')).toContain('exactly one part');
+    });
+
+    it('flags axe and the lab INP guard when one part runs both', () => {
+      const wf = clone();
+      const mobile = wf.jobs[MOBILE_LEG] as Job;
+      const scan = stepsOf(mobile).find((step) => step.run?.trim() === AXE);
+      const scanCondition = scan?.if ?? '';
+      expect(scanCondition).not.toBe('');
+      for (const step of stepsOf(mobile)) if (step.run?.trim() === LAB_INP) step.if = scanCondition;
+      expect(topologyViolations(wf).join('\n')).toContain('same part');
     });
 
     it('flags an aggregator that does not need a leg', () => {
@@ -383,6 +460,7 @@ describe.concurrent('a profile that fails reaches the ci-gate verdict', {
     ['desktop Lighthouse', LIGHTHOUSE_DESKTOP, DESKTOP_LEG],
     ['mobile Lighthouse', LIGHTHOUSE_MOBILE, MOBILE_LEG],
     ['axe', AXE, MOBILE_LEG],
+    ['the lab INP guard', LAB_INP, MOBILE_LEG],
   ])('blocks the push when %s fails, naming the leg that runs it', (_name, command, leg) => {
     const results = resultsWhenFailing(workflow, command);
     expect(results[leg]).toBe('failure');

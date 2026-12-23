@@ -19,12 +19,12 @@ describe('isHighRisk', () => {
   it.each([
     'app/api/ask/route.ts',
     'app/api/contact/route.ts',
-    'lib/rate-limit.ts',
+    'lib/rate-limit/rate-limit.ts',
     'lib/env.ts',
     'lib/server/read-body.ts',
-    'lib/ask/system-prompt.ts',
-    'lib/ask/injection.ts',
-    'lib/ask/output-guard.ts',
+    'features/ask/server/system-prompt.ts',
+    'features/ask/server/injection.ts',
+    'features/ask/server/output-guard.ts',
     'lib/agent/mcp-tools.ts',
     '.github/workflows/ci.yml',
     '.github/workflows/high-risk-label.yml',
@@ -46,7 +46,7 @@ describe('isHighRisk', () => {
     'content/profile.ts',
     'docs/07-workflows.md',
     'README.md',
-    'lib/time.ts',
+    'lib/time/time.ts',
     'tests/e2e/contact.spec.ts',
     '__tests__/contact-route.test.ts',
     '.github/pull_request_template.md',
@@ -70,7 +70,7 @@ describe('isHighRisk', () => {
 
   it('does not match a directory that only shares a name prefix with a listed directory', () => {
     expect(isHighRisk(['app/api-docs/page.tsx'])).toBe(false);
-    expect(isHighRisk(['lib/asking/x.ts'])).toBe(false);
+    expect(isHighRisk(['features/ask/servers/x.ts'])).toBe(false);
   });
 
   it('does not match a listed file name nested under another directory', () => {
@@ -112,11 +112,17 @@ describe('the path list', () => {
 
   it('lists the surfaces CLAUDE.md and the API boundary rules name as high-risk', () => {
     expect(HIGH_RISK_PREFIXES).toEqual(
-      expect.arrayContaining(['app/api/', '.github/workflows/', 'lib/server/', 'lib/ask/']),
+      expect.arrayContaining([
+        'app/api/',
+        '.github/workflows/',
+        'lib/server/',
+        'features/ask/server/',
+        'features/ask/wire/',
+      ]),
     );
     expect(HIGH_RISK_FILES).toEqual(
       expect.arrayContaining([
-        'lib/rate-limit.ts',
+        'lib/rate-limit/rate-limit.ts',
         'lib/env.ts',
         'next.config.ts',
         'package.json',

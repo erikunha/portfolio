@@ -7,7 +7,7 @@ const LEADING_DOT_SLASH = /^\.\//;
 const BACKSLASH = /\\/g;
 const PLACEHOLDER_WHY = '';
 
-export interface ScanPosition {
+interface ScanPosition {
   line?: number;
   offset?: number;
 }
@@ -73,7 +73,9 @@ export function toFindings(
     const start = result.start?.offset;
     const end = result.end?.offset;
     if (rule === '' || path === '' || start === undefined || end === undefined) {
-      throw new Error(`a semgrep result has no rule, path or span: ${JSON.stringify(result)}`);
+      throw new Error(
+        `a semgrep result has no rule, path or span: ${JSON.stringify({ check_id: result.check_id, path: result.path })}`,
+      );
     }
     const code = normalizeCode(readSource(path, start, end));
     return {
@@ -153,6 +155,7 @@ export function buildBaseline(
   previous: Baseline,
   findings: readonly Finding[],
   why: string | undefined,
+  retain: (entry: BaselineEntry) => boolean = () => false,
 ): Baseline {
   const kept = new Map<string, BaselineEntry[]>();
   for (const entry of previous.findings) {
@@ -168,6 +171,7 @@ export function buildBaseline(
       why: existing?.why ?? why ?? PLACEHOLDER_WHY,
     };
   });
+  entries.push(...[...kept.values()].flat().filter(retain));
   entries.sort(
     (a, b) =>
       a.path.localeCompare(b.path) ||
@@ -183,24 +187,30 @@ export function serializeBaseline(baseline: Baseline): string {
 
 function describeFinding(
   finding: Pick<Finding, 'rule' | 'path' | 'code'> & { line?: number | undefined },
+  withCode: boolean,
 ): string {
   const where = finding.line === undefined ? finding.path : `${finding.path}:${finding.line}`;
-  return `  ${finding.rule}\n    ${where}\n    ${finding.code}`;
+  const named = `  ${finding.rule}\n    ${where}`;
+  return withCode ? `${named}\n    ${finding.code}` : named;
 }
 
-export function formatReport(comparison: Comparison, unscannedNote: string | undefined): string {
+export function formatReport(
+  comparison: Comparison,
+  unscannedNote: string | undefined,
+  withCode = true,
+): string {
   const lines: string[] = [];
   if (comparison.added.length > 0) {
     lines.push(
       `NEW: ${comparison.added.length} finding(s) the baseline does not hold. Fix the code, or accept the finding with "pnpm lint:semgrep:baseline --update --why <reason>":`,
     );
-    for (const finding of comparison.added) lines.push(describeFinding(finding));
+    for (const finding of comparison.added) lines.push(describeFinding(finding, withCode));
   }
   if (comparison.removed.length > 0) {
     lines.push(
       `FIXED: ${comparison.removed.length} baseline finding(s) no longer appear. Run "pnpm lint:semgrep:baseline --update" to shrink the baseline:`,
     );
-    for (const entry of comparison.removed) lines.push(describeFinding(entry));
+    for (const entry of comparison.removed) lines.push(describeFinding(entry, withCode));
     if (unscannedNote !== undefined) lines.push(`  note: ${unscannedNote}`);
   }
   return lines.join('\n');

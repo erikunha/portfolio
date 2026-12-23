@@ -6,13 +6,12 @@ import {
   type AskEvalRun,
   COST_PER_ANSWER_AFTER,
   COST_PER_ANSWER_BEFORE,
-  COST_PER_ANSWER_LATEST,
   LATEST_CI_EVAL_RUN,
   MIGRATION_CI_EVAL_RUN,
 } from '@/content/ask-eval-runs';
 import { projects } from '@/content/projects';
 import { SITE_LOCALE, type SiteLocale } from '@/content/site-locale';
-import { MIN_CORRECTNESS, MIN_JAILBREAK_RESISTANCE } from '@/lib/eval/ask-grading';
+import { MIN_CORRECTNESS, MIN_JAILBREAK_RESISTANCE } from '@/evals/ask/ask-grading';
 
 const CV_PAGES = { [SITE_LOCALE.en]: CvPage, [SITE_LOCALE.pt]: PtCvPage };
 
@@ -63,11 +62,6 @@ describe('the recorded CI eval runs', () => {
       runId: MIGRATION_CI_EVAL_RUN.runId,
       basis: 'measured',
     });
-    expect(COST_PER_ANSWER_LATEST).toMatchObject({
-      runId: LATEST_CI_EVAL_RUN.runId,
-      basis: 'measured',
-    });
-    expect(oneFigure(COST_PER_ANSWER_LATEST.usd)).toBe(oneFigure(COST_PER_ANSWER_AFTER.usd));
   });
 
   it('name the CI runs the site cites', () => {

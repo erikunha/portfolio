@@ -1,5 +1,5 @@
 import type { WorldMap } from '@/content/schemas';
-import { HOURS_PER_DAY } from '../time';
+import { HOURS_PER_DAY } from '../time/time';
 import { DEGREES_PER_HOUR } from './zones';
 
 export const DOT_PX = 4;
@@ -14,6 +14,8 @@ export type LandPaths = { lit: string; dim: string };
 
 const mod = (value: number, modulus: number) => ((value % modulus) + modulus) % modulus;
 
+const COLUMN_CENTER_OFFSET = 0.5;
+
 export function buildLandPaths(
   land: readonly string[],
   grid: WorldMap['grid'],
@@ -22,7 +24,7 @@ export function buildLandPaths(
   const { cellPx, degreesPerColumn, columns } = grid;
   const litColumns = Array.from({ length: columns }, (_, column) => {
     if (utcHour === null) return false;
-    const longitude = -HALF_CIRCLE_DEGREES + (column + 0.5) * degreesPerColumn;
+    const longitude = -HALF_CIRCLE_DEGREES + (column + COLUMN_CENTER_OFFSET) * degreesPerColumn;
     const solarHour = mod(utcHour + longitude / DEGREES_PER_HOUR, HOURS_PER_DAY);
     return solarHour >= LIT_FROM_HOUR && solarHour < LIT_UNTIL_HOUR;
   });

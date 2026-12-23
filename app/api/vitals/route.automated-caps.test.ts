@@ -1,67 +1,23 @@
 import { NextRequest } from 'next/server';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { hashIp } from '@/lib/server/ip-hash';
+import { isoWeek, utcDay } from '@/lib/time/time';
+import { sharedFakeRedis as redis } from '@/tests/support/fake-redis';
+import { spyOnLog } from '@/tests/support/log';
 
-const HUMAN_DAILY_CAP = 3;
-const AUTOMATED_DAILY_CAP = 2;
-const AUTOMATED_BURST = 6;
-
-type Command = [op: string, ...args: unknown[]];
-const commands: Command[] = [];
-
-function chain() {
-  const tx = new Proxy(
-    {},
-    {
-      get: (_target, op: string) =>
-        op === 'exec'
-          ? async () => []
-          : (...args: unknown[]) => {
-              commands.push([op, ...args]);
-              return tx;
-            },
-    },
-  );
-  return tx;
-}
-
-function dailyCounter(cap: number) {
-  let used = 0;
-  return {
-    reset: () => {
-      used = 0;
-    },
-    limiter: {
-      limit: vi.fn(async () => {
-        used += 1;
-        return { success: used <= cap };
-      }),
-    },
-  };
-}
-
-const humanIpDaily = dailyCounter(HUMAN_DAILY_CAP);
-const humanDaily = dailyCounter(HUMAN_DAILY_CAP);
-const automatedIpDaily = dailyCounter(AUTOMATED_DAILY_CAP);
-const automatedDaily = dailyCounter(AUTOMATED_DAILY_CAP);
-
-vi.mock('@/lib/redis', () => ({
-  getRedis: vi.fn(() => ({ multi: chain })),
-  hasRedisCredentials: () => true,
-}));
-vi.mock('@/lib/server/client-ip', () => ({ getClientIp: vi.fn(() => '203.0.113.7') }));
-vi.mock('@/lib/ip-hash', () => ({ hashIp: vi.fn(async () => 'hashed-ip') }));
-vi.mock('@/lib/rate-limit', async () =>
-  (await import('@/__tests__/helpers/ask-route')).rateLimitModule({
-    getVitalsLimit: vi.fn(() => ({ limit: vi.fn(async () => ({ success: true })) })),
-    getVitalsIpDailyLimit: vi.fn(() => humanIpDaily.limiter),
-    getVitalsDailyLimit: vi.fn(() => humanDaily.limiter),
-    getVitalsAutomatedIpDailyLimit: vi.fn(() => automatedIpDaily.limiter),
-    getVitalsAutomatedDailyLimit: vi.fn(() => automatedDaily.limiter),
-  }),
+vi.mock('@/lib/redis/redis', async () =>
+  (await import('@/tests/support/fake-redis')).fakeRedisModule(),
 );
-vi.mock('@/lib/log', () => ({
-  log: { info: vi.fn(), error: vi.fn(), warn: vi.fn(), debug: vi.fn() },
-}));
+
+const IP = '203.0.113.7';
+const dayKey = () => `vitals:day:${utcDay(new Date())}`;
+const weekKey = () => `vitals:${isoWeek(new Date())}`;
+const dailyKey = (prefix: string, subject: string) =>
+  `rl:vitals:${prefix}:${subject}:${Math.floor(Date.now() / 86_400_000)}`;
+let nextTime = Date.parse('2026-12-01T12:00:00Z');
+
+const AUTOMATED_DAILY_CAP = 40;
+const AUTOMATED_BURST = 6;
 
 const MEASURED = { path: '/', vw: 1280, metrics: [{ name: 'CLS', value: 0.01 }] };
 
@@ -71,40 +27,46 @@ async function call(body: unknown) {
     new NextRequest('http://localhost/api/vitals', {
       method: 'POST',
       body: JSON.stringify(body),
-      headers: { 'Content-Type': 'application/json' },
+      headers: { 'Content-Type': 'application/json', 'x-forwarded-for': IP },
     }),
   );
 }
 
-const ops = (name: string) => commands.filter(([op]) => op === name);
-
 describe('automated load counts have their own daily caps', () => {
-  beforeEach(() => {
-    vi.resetModules();
-    commands.length = 0;
-    for (const counter of [humanIpDaily, humanDaily, automatedIpDaily, automatedDaily]) {
-      counter.reset();
-    }
+  beforeEach(async () => {
+    redis.recover();
+    await redis.flushall();
+    redis.clearCalls();
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(new Date(nextTime));
+    nextTime += 2 * 86_400_000;
+    spyOnLog();
+  });
+
+  afterEach(() => {
+    vi.restoreAllMocks();
+    vi.useRealTimers();
   });
 
   it('stores a human beacon from the same address after automated loads exhausted their cap', async () => {
+    await redis.set(dailyKey('auto:ipday', await hashIp(IP)), AUTOMATED_DAILY_CAP - 2);
     for (let load = 0; load < AUTOMATED_BURST; load += 1) {
       expect((await call({ automated: true })).status).toBe(200);
     }
-    expect(ops('hincrby')).toHaveLength(AUTOMATED_DAILY_CAP);
+    expect(await redis.hget(dayKey(), 'excluded')).toBe(2);
 
     const res = await call(MEASURED);
 
     expect(res.status).toBe(200);
-    expect(ops('lpush')).toHaveLength(1);
+    expect(await redis.lrange(weekKey(), 0, -1)).toHaveLength(1);
   });
 
   it('spends no human daily budget on an automated load', async () => {
     await call({ automated: true });
-
-    expect(humanIpDaily.limiter.limit).not.toHaveBeenCalled();
-    expect(humanDaily.limiter.limit).not.toHaveBeenCalled();
-    expect(automatedIpDaily.limiter.limit).toHaveBeenCalledWith('hashed-ip');
-    expect(automatedDaily.limiter.limit).toHaveBeenCalledTimes(1);
+    const ipHash = await hashIp(IP);
+    expect(await redis.get(dailyKey('ipday', ipHash))).toBeNull();
+    expect(await redis.get(dailyKey('day', 'global'))).toBeNull();
+    expect(await redis.get(dailyKey('auto:ipday', ipHash))).toBe(1);
+    expect(await redis.get(dailyKey('auto:day', 'global'))).toBe(1);
   });
 });

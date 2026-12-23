@@ -5,23 +5,18 @@ import { parseArgs } from 'node:util';
 import { brotliCompressSync, constants } from 'node:zlib';
 import { isMain } from '../lib/is-main';
 
-// Mobile Lighthouse FCP on a throttled link is paid in network round trips, not in bytes. Measured
-// on production (Lighthouse 13.8 default mobile simulation):
-//   FCP ~= 758 ms + 150 ms per extra document round + 150 ms per render-blocking stylesheet round.
-// A document moves up a round each time its brotli size crosses a cliff; a stylesheet moves up a
-// round per 30.6 KB. The gate is deterministic: it computes rounds from the build's own bytes and
-// fails when a route needs more rounds than its committed budget. Bytes below the cliff are free.
-
 const BYTES_PER_KB = 1000;
-// 14.6 KB is ten 1460-byte segments (the initial congestion window), 43.8 KB is thirty.
-const DOCUMENT_CLIFFS_KB: readonly number[] = [14.6, 43.8, 74.4];
+const FIRST_ROUND_CLIFF_KB = 14.6;
+const SECOND_ROUND_CLIFF_KB = 43.8;
+const THIRD_ROUND_CLIFF_KB = 74.4;
+const DOCUMENT_CLIFFS_KB: readonly number[] = [
+  FIRST_ROUND_CLIFF_KB,
+  SECOND_ROUND_CLIFF_KB,
+  THIRD_ROUND_CLIFF_KB,
+];
 const STYLESHEET_ROUND_KB = 30.6;
-const DOCUMENT_CLIFFS_BYTES = DOCUMENT_CLIFFS_KB.map((kb) => kb * BYTES_PER_KB);
+const DOCUMENT_CLIFFS_BYTES = DOCUMENT_CLIFFS_KB.map((cliffKb) => cliffKb * BYTES_PER_KB);
 const STYLESHEET_ROUND_BYTES = STYLESHEET_ROUND_KB * BYTES_PER_KB;
-// Quality 3 reproduces the production edge sizes: `/` 63,236 B served against 63,233 B here, `/pt`
-// 64,837 against 64,833, sheets 16,796 and 25,890 B against the same. Quality 2 reads about 3% high
-// and quality 4 about 6% low; quality 11 would read 20 to 30% small and hand out headroom the edge
-// does not have.
 const SERVED_BROTLI_QUALITY = 3;
 
 const KB_DECIMALS = 1;
@@ -78,8 +73,6 @@ export const cssHeadroomBytes = (sheetBytes: readonly number[]): number | null =
 const ATTRIBUTE = /([a-zA-Z][\w:-]*)(?:\s*=\s*(?:"([^"]*)"|'([^']*)'))?/g;
 const LINK_TAG = /<link\b([^>]*)>/gi;
 
-// Hrefs of the stylesheets that hold first paint: a link with rel=stylesheet that is neither
-// disabled nor print-only. Document order, each href once.
 export function renderBlockingStylesheets(html: string): string[] {
   const hrefs: string[] = [];
   for (const [, attributes = ''] of html.matchAll(LINK_TAG)) {
@@ -138,8 +131,6 @@ const fail = (message: string, code = MISSING_INPUT_EXIT_CODE): never => {
   process.exit(code);
 };
 
-// Prerendered pages only. `_not-found`, `_global-error` and the `[...missing]` catch-alls are never
-// served as a route a visitor lands on.
 const isRoutePage = (rel: string): boolean =>
   rel.endsWith('.html') &&
   !rel.split('/').some((part) => part.startsWith('_') || part.includes('['));
@@ -204,8 +195,6 @@ function measure(nextDir: string): RouteReading[] {
   });
 }
 
-// A partially prerendered route streams more document after the static shell, at request time.
-// The prerendered HTML is then a lower bound on what the visitor downloads.
 function isPartiallyPrerendered(metaFile: string): boolean {
   try {
     const meta = JSON.parse(readFileSync(metaFile, 'utf8')) as { postponed?: unknown };

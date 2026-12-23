@@ -1,6 +1,13 @@
-import { describe, expect, it } from 'vitest';
+import { beforeEach, describe, expect, it } from 'vitest';
 import { WORLD_MAP_GRID, WORLD_MAP_LAND } from '@/content/world-map';
-import { buildLandPaths, DOT_GAP_PX, DOT_PX } from './land-paths';
+
+let buildLandPaths: typeof import('./land-paths')['buildLandPaths'];
+let DOT_GAP_PX: typeof import('./land-paths')['DOT_GAP_PX'];
+let DOT_PX: typeof import('./land-paths')['DOT_PX'];
+
+beforeEach(async () => {
+  ({ buildLandPaths, DOT_GAP_PX, DOT_PX } = await import('./land-paths'));
+});
 
 const LAND_CELLS = WORLD_MAP_LAND.join('').replaceAll('0', '').length;
 const MIDNIGHT = 0;
@@ -82,5 +89,17 @@ describe('buildLandPaths', () => {
     const first = buildLandPaths(WORLD_MAP_LAND, WORLD_MAP_GRID, 13.25);
 
     expect(buildLandPaths(WORLD_MAP_LAND, WORLD_MAP_GRID, 13.25)).toEqual(first);
+  });
+});
+
+describe('the lit band', () => {
+  it('lights the cells whose solar time runs from 9 up to 18, leaving the gap on each side', () => {
+    const grid = { ...WORLD_MAP_GRID, columns: 24, degreesPerColumn: 15, cellPx: 6 };
+    const noCorrection = 11.5;
+
+    expect(buildLandPaths(['1'.repeat(grid.columns)], grid, noCorrection)).toEqual({
+      lit: 'M55 3h52',
+      dim: 'M1 3h52M109 3h34',
+    });
   });
 });

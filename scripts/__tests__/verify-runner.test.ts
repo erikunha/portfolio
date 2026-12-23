@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { chainLeaves } from '../ci/ci-full-stages';
+import { chainLeaves } from '@/__tests__/helpers/ci-parity';
 import {
   DEFAULT_CONCURRENCY,
   exitCodeFor,
@@ -38,7 +38,12 @@ const PRIOR_CHAIN: readonly string[] = [
   'pnpm lint:css-tokens',
   'pnpm test:coverage',
 ];
-const ADDED_SINCE: readonly string[] = ['pnpm check:decisions-index'];
+const ADDED_SINCE: readonly string[] = [
+  'pnpm check:decisions-index',
+  'pnpm check:baseline-docs',
+  'pnpm check:ratchet',
+  'pnpm check:comments',
+];
 const TICK_MS = 5;
 
 const step = (id: string, needs: readonly string[] = []): VerifyStep => ({

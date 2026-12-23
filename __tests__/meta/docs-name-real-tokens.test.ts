@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { getThemeColors } from '../../app/(en)/design-system/_lib/theme-tokens';
+import { getThemeColors } from '@/app/(en)/design-system/_lib/theme-tokens';
 import { componentsCssFiles } from '../helpers/components-css';
 
 const DOCS = [
@@ -15,13 +15,9 @@ const DOCS = [
   'app/(en)/design-system/enforcement/page.mdx',
 ];
 
-const STYLESHEETS = [
-  'app/css/theme.css',
-  'app/css/base.css',
-  ...componentsCssFiles().map((f) => `app/css/${f}`),
-];
+const STYLESHEETS = ['app/css/theme.css', 'app/css/base.css', ...componentsCssFiles()];
 
-const FONT_SOURCE = 'components/RootShell.tsx';
+const FONT_SOURCE = 'app/_composition/RootShell.tsx';
 
 const NAMESPACED_TOKEN_IN_BACKTICKS = /`(--(?:color|font)-[\w-]+)`/g;
 

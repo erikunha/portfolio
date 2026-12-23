@@ -1,6 +1,6 @@
 {
   "@ai-sdk/otel": {
-    "purpose": "OpenTelemetry integration for the AI SDK, registered in lib/telemetry/langfuse.ts",
+    "purpose": "OpenTelemetry integration for the AI SDK, registered in features/ask/server/langfuse.ts",
     "license": "Apache-2.0"
   },
   "@argos-ci/playwright": {
@@ -21,6 +21,10 @@
   },
   "@commitlint/config-conventional": {
     "purpose": "conventional-commits ruleset loaded by commitlint.config.ts",
+    "license": "MIT"
+  },
+  "@fast-check/vitest": {
+    "purpose": "run generated test cases with Vitest",
     "license": "MIT"
   },
   "@lhci/cli": {
@@ -49,6 +53,10 @@
   },
   "@playwright/test": {
     "purpose": "end-to-end and visual test runner",
+    "license": "Apache-2.0"
+  },
+  "@stryker-mutator/api": {
+    "purpose": "connects the changed-file mutation reporter to Stryker's file inputs and test plan",
     "license": "Apache-2.0"
   },
   "@stryker-mutator/core": {
@@ -100,7 +108,7 @@
     "license": "Apache-2.0"
   },
   "@upstash/ratelimit": {
-    "purpose": "rate limiting in lib/rate-limit.ts",
+    "purpose": "rate limiting in lib/rate-limit/rate-limit.ts",
     "license": "MIT"
   },
   "@upstash/redis": {
@@ -108,19 +116,19 @@
     "license": "MIT"
   },
   "@vercel/analytics": {
-    "purpose": "Vercel Web Analytics, mounted in components/RootShell.tsx",
+    "purpose": "Vercel Web Analytics, mounted in app/_composition/RootShell.tsx",
     "license": "MIT"
   },
   "@vercel/otel": {
-    "purpose": "OpenTelemetry registration in lib/telemetry/langfuse.ts",
+    "purpose": "OpenTelemetry registration in features/ask/server/langfuse.ts",
     "license": "MIT"
   },
   "@vercel/speed-insights": {
-    "purpose": "Vercel Speed Insights, mounted in components/RootShell.tsx",
+    "purpose": "Vercel Speed Insights, mounted in app/_composition/RootShell.tsx",
     "license": "Apache-2.0"
   },
   "web-vitals": {
-    "purpose": "field LCP, INP and CLS attribution, loaded after idle by lib/vitals/report.client.ts",
+    "purpose": "field LCP, INP and CLS attribution, loaded after idle by features/measured/ui/report.client.ts",
     "license": "Apache-2.0"
   },
   "@vitest/coverage-v8": {
@@ -132,11 +140,15 @@
     "license": "MIT"
   },
   "ai": {
-    "purpose": "AI SDK streamText for the /api/ask route (lib/ask/stream.ts)",
+    "purpose": "AI SDK streamText for the /api/ask route (features/ask/server/stream.ts)",
     "license": "Apache-2.0"
   },
   "clsx": {
-    "purpose": "class-name joiner in lib/cn.ts",
+    "purpose": "class-name joiner in lib/class-names/cn.ts",
+    "license": "MIT"
+  },
+  "fast-check": {
+    "purpose": "generate inputs and shrink failing examples for unit tests",
     "license": "MIT"
   },
   "husky": {
@@ -148,23 +160,27 @@
     "license": "MIT"
   },
   "langfuse-vercel": {
-    "purpose": "Langfuse span exporter for LLM tracing in lib/telemetry/langfuse.ts",
+    "purpose": "Langfuse span exporter for LLM tracing in features/ask/server/langfuse.ts",
     "license": "MIT"
   },
   "mcp-handler": {
     "purpose": "serves the MCP endpoint at app/api/mcp/route.ts",
     "license": "Apache-2.0"
   },
+  "minimatch": {
+    "purpose": "matches changed source paths against the Stryker mutation globs",
+    "license": "BlueOak-1.0.0"
+  },
   "next": {
     "purpose": "application framework (App Router)",
     "license": "MIT"
   },
   "pino": {
-    "purpose": "structured logger in lib/log.ts",
+    "purpose": "structured logger in lib/log/log.ts",
     "license": "MIT"
   },
   "pino-pretty": {
-    "purpose": "human-readable log output for local development (lib/log.ts)",
+    "purpose": "human-readable log output for local development (lib/log/log.ts)",
     "license": "MIT"
   },
   "playwright": {
@@ -234,5 +250,9 @@
   "zod": {
     "purpose": "schema validation for API inputs and content",
     "license": "MIT"
+  },
+  "knip": {
+    "purpose": "dead code gate: unused files, exports and dependencies",
+    "license": "ISC"
   }
 }

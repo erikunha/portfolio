@@ -1,10 +1,10 @@
 #!/usr/bin/env tsx
 
-import { getRedis, hasRedisCredentials } from '@/lib/redis';
-import { formatVitals, summarizeVitals } from '@/lib/vitals/aggregate';
-import { formatDayCounts, readDayCounts } from '@/lib/vitals/day-counts';
-import { parseReportArgs } from '@/lib/vitals/report-args';
-import { vitalsKey, weekCapWarning } from '@/lib/vitals/store';
+import { readWeekRecords, weekCapWarning } from '@/features/measured/server/store';
+import { formatVitals, summarizeVitals } from '@/features/measured/wire/aggregate';
+import { formatDayCounts, readDayCounts } from '@/features/measured/wire/day-counts';
+import { parseReportArgs } from '@/features/measured/wire/report-args';
+import { getRedis, hasRedisCredentials } from '@/lib/redis/redis';
 
 const EXIT_BAD_ARGUMENTS = 2;
 const EXIT_NO_CREDENTIALS = 3;
@@ -27,7 +27,7 @@ async function main(): Promise<void> {
   }
   const { week, release, route, json } = parsed.args;
   const redis = getRedis();
-  const raw = await redis.lrange(vitalsKey(week), 0, -1);
+  const raw = await readWeekRecords(redis, week);
   const days = await readDayCounts(redis, week);
   const capWarning = weekCapWarning(raw.length);
   if (capWarning !== undefined) console.error(capWarning);

@@ -4,35 +4,35 @@
 
 ## Component taxonomy
 
-Seven directories, seven roles. The directory tells you the layer:
+The directory tells you the layer:
 
 | Directory                     | Role                            | Ships JS?                                 | Example                                                            |
 | ----------------------------- | ------------------------------- | ----------------------------------------- | ------------------------------------------------------------------ |
-| `components/sections/**`      | Page sections and nested groups | RSC, with client descendants where needed | `About`, `ProjectsSection`                                         |
-| `components/client/**`        | Interactive islands             | Yes                                       | `InteractiveShell`, `ContactForm`, `ContactTimezone`, `DawMixer/*` |
-| `components/responsive/**`    | Viewport chrome                 | Yes (except `Module`)                     | `MatrixRain`, `Dock`, `CRTOverlay`                                 |
+| `features/home/**/ui`          | Home sections and nested groups | RSC, with client descendants where needed | `About`, `ProjectsSection`                                         |
+| `features/*/ui/**`            | Interactive islands (`*.client.tsx`) | Yes                                  | `InteractiveShell`, `ContactForm`, `ContactTimezone`, `DawMixer/*` |
+| `features/chrome/ui/**`       | Viewport chrome                 | Yes                                       | `AppShell`, `Dock`, `SectionNavigation`                            |
+| `features/motion/ui/**`       | Ambient motion islands          | Yes                                       | `MatrixRain`, `CRTOverlay`, `GlobalMotion`                         |
 | `design-system/components/**` | Reusable primitives             | Mostly No (RSC)                           | `Badge`, `Button`, `TerminalPanel`                                 |
-| `components/links/**`         | The `/links` and `/links/en` page, one folder per component, with its own `client/` islands | RSC, with `client/` islands    | `LinksPage`, `IdentityCard`, `TaglineTyper`, `NavProgress`         |
-| `components/reading/**`       | The `/cv` and `/summary` reading views, one folder per component | No                                | `ReadingShell`, `CvPage`, `SummaryPage`, `ReadingSection`          |
-| `components/ErrorPages/**`    | Route error, global error and not-found pages | Mixed (`*.client.tsx` for error boundaries) | `NotFoundPage`, `MissingRoute`, `RouteErrorPage`, `GlobalErrorPage` |
+| `features/links/ui/**`        | The `/links` and `/links/en` page, one folder per component, with its own `client/` islands | RSC, with `client/` islands    | `LinksPage`, `IdentityCard`, `TaglineTyper`, `NavProgress`         |
+| `features/reading/ui/**`       | The `/cv` and `/summary` reading views, one folder per component | No                                | `ReadingShell`, `CvPage`, `SummaryPage`, `ReadingSection`          |
+| `features/errors/ui/ErrorPages/**` | Route error, global error and not-found pages | Mixed (`*.client.tsx` for error boundaries) | `NotFoundPage`, `MissingRoute`, `RouteErrorPage`, `GlobalErrorPage` |
 
-Loose components in `components/` serve more than one layer:
+`app/_composition/**` composes the pages from the features (`RootShell`, the shared body of both root layouts, `SiteShell`, `SiteHome`).
 
-- `RootShell` (the shared body of both root layouts), `SiteShell`, `SiteHome`, `AppShell`, `PageMain` and `ErrorBoundary`.
-- `NoscriptBar`, `LocaleSwitch`, `BrandLink`, `BreakAfter`, `CommandText`, `KeepTail`, `HeroStats`, `StatusDot`, `Icons`, `OptimizedImage`, `CompanyLink` and `ExternalLink`.
+The folders in `components/` serve more than one feature: `BrandLink`, `BreakAfter`, `CompanyLink`, `ErrorBoundary`, `ExternalLink`, `Icons`, `KeepTail`, `LazyIsland`, `Module`, `NoscriptBar`, `OptimizedImage`, `PageMain`, `StatusDot` and `TerminalChromeBar`.
 
 `scripts/gates/check-client-naming.ts` accepts `*.client.tsx`/`*.client.ts`, files inside a `/client/` directory, and App Router error convention files.
 Inspect the client directive and imports when tracing a boundary.
 Components commonly use a `Foo/` directory and `index.ts` barrel.
 Vitest tests use `*.test.tsx`; component Playwright specs use `*.e2e.ts`.
-`*Lazy` files are code-split wrappers: `ContactFormLazy`, `InteractiveShellLazy` and `ContactTimezoneLazy` use `React.lazy` through `LazyIsland`, and `MatrixRainLazy` in `responsive/MatrixRain/` uses `next/dynamic` with `ssr: false` (consumed by `GlobalMotion` from the root layout).
+`*Lazy` files are code-split wrappers: `ContactFormLazy`, `InteractiveShellLazy` and `ContactTimezoneLazy` use `React.lazy` through `LazyIsland`, and `MatrixRainLazy` in `features/motion/ui/MatrixRain/` uses `next/dynamic` with `ssr: false` (consumed by `GlobalMotion` from the root layout).
 
-The naming gate scans `app`, `components` and `lib`; `/client/` is an explicit directory-based exception.
+The naming gate scans `app`, `components`, `features`, `lib` and `design-system`; `/client/` is an explicit directory-based exception.
 
 ### Page frames
 
 Two root layouts exist and neither shares a parent: `app/(en)/layout.tsx` and `app/(pt)/layout.tsx` both render `RootShell` for their locale and set `<html lang>` (`en-US` or `pt-BR`).
-Every page frame except the global error page wraps its content in `SiteShell`, which supplies `AppShell` (the chrome) for that locale and route; the design-system layout also passes its section list to the drawer through `drawerExtra`.
+Every route except the global error page wraps its content in `SiteShell` (in `app/_composition`; feature pages render content only), which supplies `AppShell` (the chrome) for that locale and route; the design-system layout also passes its section list to the drawer through `drawerExtra`.
 
 | Route group | Routes | Frame |
 | --- | --- | --- |
@@ -100,7 +100,7 @@ Focus always lands on a control the visitor can see.
 
 ### The `Module` wrapper
 
-`components/responsive/Module/Module.tsx` (RSC) wraps terminal modules.
+`components/Module/Module.tsx` (RSC) wraps terminal modules.
 Hero, About, Career and Footer render separately.
 It renders a `<section id tabIndex={-1} aria-labelledby>` containing a non-interactive `<header>` with an `<h2>`; there is no collapse affordance on any viewport.
 The `<h2>` reads the section name, the icon and the typed command; every module passes `name`.
@@ -136,13 +136,25 @@ The docs also provide the client `CopyButton` under `app/(en)/design-system/_com
 
 ## CSS / token architecture
 
-Import order in `app/globals.css`, on every route: `tailwindcss`, `theme.css`, `base.css`, `crt.css`, `animations.css`, the `components-*.css` partials (flat, imported in cascade order), `print.css` and `forced-colors.css`. The first line declares the layer order `theme, base, components, utilities, overrides`.
+Import order in `app/globals.css`, on every route: `tailwindcss`, `theme.css`, `base.css`, `features/motion/ui/CRTOverlay/CRTOverlay.css`, `animations.css`, the component stylesheets (each beside its feature or component, imported in cascade order), `print.css` and `forced-colors.css`. The first line declares the layer order `theme, base, components, utilities, overrides`.
 The home route (`/`, `/pt`) also loads `app/css/home.css`, imported by `SiteHome`, after it: the home section partials (hottest takes, projects, career, mixer, contact, shell, mixer controls, guitar, footer, hero, about) in their cascade order.
 Every other route ships without those partials.
-Three stylesheets also style other routes, so they stay global: `components-to-top.css` (the to-top button on every route), `components-eq.css` (the EQ strip the design-system demos render) and `design-system/components/Panel/Panel.css` (the panel frame and its narrow header, imported by `globals.css`).
+Three stylesheets also style other routes, so they stay global: `features/chrome/ui/ToTopButton/ToTopButton.css` (the to-top button on every route), `features/home/guitar/ui/eq.css` (the EQ strip the design-system demos render) and `design-system/components/Panel/Panel.css` (the panel frame and its narrow header, imported by `globals.css`).
+
+Three more entries serve one page group each, loaded after `app/globals.css`:
+
+- `app/css/reading.css` holds the reading partial. The `/cv` and `/summary` pages of both locales import it.
+- `app/css/links.css` holds the three links partials. Both `/links` pages import it. The design-system layout imports it too, because the components page renders the `links-thumb` cover frame.
+- `app/css/design-system.css` holds the design-system docs partials. The design-system layout imports it after `links.css`, so the docs rules still win a tie.
+
+A route entry ends with `@reference "../globals.css"`, so `theme()` and the motion variants resolve in it.
+Its rules sit in the `components` layer, so the `utilities` and `overrides` layers of `globals.css` still outrank them.
+A rule in a route entry comes after every `components` rule of `globals.css`, so it wins a tie of specificity there.
+
 Those `@import` lines are the only record of the cascade order.
-`__tests__/helpers/components-css.ts` derives the partial order from them, and `__tests__/home-css-entry.test.ts` holds that no partial ships from both entries.
-`__tests__/css-layer-order.test.ts` holds the layer order.
+`__tests__/helpers/components-css.ts` derives the partial order from them, and `__tests__/css/home-css-entry.test.ts` holds that no partial ships from both `globals.css` and `home.css`.
+`__tests__/css/route-css-entries.test.ts` holds what each route entry ships, which pages import it and that each custom property it reads is defined.
+`__tests__/css/css-layer-order.test.ts` holds the layer order.
 Tailwind v4 via the single `@tailwindcss/postcss` plugin.
 No CSS modules, no Style Dictionary.
 
@@ -150,9 +162,9 @@ No CSS modules, no Style Dictionary.
 | ------------------ | ------------ | ---------------------------------------------------------------------------------------------------------------------------------- |
 | `theme.css`        | `@theme`     | The token system (below)                                                                                                           |
 | `base.css`         | `base`       | resets, focus-visible rings, skip-link, `.sr-only` |
-| `crt.css`          | `components` | the CRT layer classes, MOTION-off disables and the `html[data-crt-level]` pause rule |
+| `CRTOverlay.css`   | `components` | the CRT layer classes, MOTION-off disables and the `html[data-crt-level]` pause rule |
 | `animations.css`   | -            | section keyframes |
-| `components-*.css` | `components` | named layout and effect classes, one partial per surface |
+| component stylesheets | `components` | named layout and effect classes, one partial per surface, each beside its feature or component |
 | `components-utilities.css` | `utilities` | shared utility classes and the `leading-ratio-*` `@utility` blocks |
 | `print.css`        | `overrides`  | one `@media print` block: ink-on-paper palette, hidden chrome, CRT layers and rain |
 | `forced-colors.css` | `overrides` | one `@media (forced-colors: active)` block: hides decorative layers and gives state-carrying controls system-color borders |
@@ -162,22 +174,22 @@ No CSS modules, no Style Dictionary.
 The state model has four mechanisms:
 
 1. **React contexts.** `SectionNavigationProvider` (`useSectionNavigation`) holds stable actions, copy and chrome. The current section, drawer and motion live in a store read with `useSyncExternalStore`. Consumers: `SectionNavigation`, `DesktopTopbar`, `Dock`, `MobileTitleBar`, `ToTopButton`.
-2. **DOM as motion state.** `lib/motion.ts` keeps the choice in `body[data-motion]` and `localStorage('erik.motion')` and broadcasts a `motionchange` CustomEvent:
+2. **DOM as motion state.** `lib/motion/motion.ts` keeps the choice in `body[data-motion]` and `localStorage('erik.motion')` and broadcasts a `motionchange` CustomEvent:
 
 ```mermaid
 flowchart LR
-    writers["MOTION switches"] --> motion["lib/motion.ts"] --> subs["motion subscribers"]
+    writers["MOTION switches"] --> motion["lib/motion/motion.ts"] --> subs["motion subscribers"]
 ```
 
    - Writers: the `DesktopTopbar` MOTION toggle (xl tier) and the `SectionNavigation` drawer row (every width).
-   - Subscribers through `lib/motion-change.ts`: `MatrixRain`, `RoleTyper`, `TypeReveal`, `HeroBootAnimation`. The `InteractiveShell` placeholder reads it on mount.
-3. **Window CustomEvent bus** (`lib/events.ts`): `motionchange`, `shell-cmd-run`, `hero:sysfail:show|hide`, `sysfail:start|end`.
+   - Subscribers through `lib/motion/motion-change.ts`: `MatrixRain`, `RoleTyper`, `TypeReveal`, `HeroBootAnimation`. The `InteractiveShell` placeholder reads it on mount.
+3. **Window CustomEvent bus** (`lib/dom/events.ts`): `motionchange`, `shell-cmd-run`, `hero:sysfail:show|hide`, `sysfail:start|end`.
 4. **Per-island local state.** Each island owns its `useState` and `useRef`. One exception: the `ContactForm` and the `ContactTimezone` slot of one contact section share a `messageStore` instance that `ContactIslandProvider` creates per mount.
 
 There is no state-management library and no URL or `searchParams` state.
 Three islands use `useReducer` for state that several handlers change:
 
-- `InteractiveShell`: the transcript, through `transcriptReducer` in `components/client/InteractiveShell/transcript.ts`.
+- `InteractiveShell`: the transcript, through `transcriptReducer` in `features/ask/ui/InteractiveShell/transcript.ts`.
 - `ConversationReceipt`: `receiptViewReducer` in `receipt-view.ts`.
 - `ContactForm`: `contactSubmitReducer` in `contact-submit-state.ts`.
 Every router read is `usePathname()`. Readers: the design-system `Sidebar.client.tsx`, `DesktopTopbar` (marks the current page), `LanguageSwitch` (the twin route of each language) and the global `TypeReveal` (mounted on every route by `GlobalMotion`). The error pages, `LazyIsland` and `useContactSubmit` read the page locale from the path.
@@ -194,11 +206,11 @@ Islands use one of two rendering rules, to protect INP:
   The streamed `/api/ask` answer lands in an isolated `streamingText` state flushed once per `requestAnimationFrame`.
   This is the one place per-token updates go through React, and coalescing limits component state updates to animation frames.
   A dedicated span displays the text, but the state belongs to `InteractiveShell`.
-- **Mutate the DOM directly (no per-frame React state):** the Hero boot loop (`HeroBootAnimation` → `lib/boot-animation.ts`, timing in `lib/boot-timing.ts`) and `RoleTyper` use `node.textContent =` typewriter mutation with `setTimeout`, never per-character `useState`.
+- **Mutate the DOM directly (no per-frame React state):** the Hero boot loop (`HeroBootAnimation` → `features/home/hero/ui/HeroBootAnimation/boot-animation.ts`, timing in `features/home/hero/model/boot-timing.ts`) and `RoleTyper` use `node.textContent =` typewriter mutation with `setTimeout`, never per-character `useState`.
   The DAW faders/knobs/VU meters update `style`/`setAttribute`/`className` directly on drag.
   `FaderDbIsland` and `VuMeter` hold no React state at all.
 
-Keep animation and drag updates off per-character React state. Streaming text is the exception: `InteractiveShell` coalesces React state updates with requestAnimationFrame. See its behavioral tests and doc 09.
+Keep animation and drag updates off per-character React state. Streaming text is the exception: `InteractiveShell` coalesces React state updates with requestAnimationFrame. See its behavioral tests.
 
-Other islands hold ordinary local state. `ContactForm` and `ContactTimezone` share one message store per contact section (`ContactIslandProvider`); this tab's request ids and ask conversation live in `sessionStorage` (`lib/request-refs.client.ts`, `lib/ask/conversation.client.ts`).
+Other islands hold ordinary local state. `ContactForm` and `ContactTimezone` share one message store per contact section (`ContactIslandProvider`); this tab's request ids and ask conversation live in `sessionStorage` (`lib/state/request-refs.client.ts`, `features/ask/ui/conversation.client.ts`).
 

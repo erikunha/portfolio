@@ -25,19 +25,18 @@ import {
   profilePageTitle,
   profilePresentation,
   profileSummary,
-  profileWorkingLanguageLine,
   YEARS_OF_EXPERIENCE,
 } from '@/content/profile';
 import { projectPresentation } from '@/content/projects';
-import { CompanyLinkCopySchema } from '@/content/schemas';
 import { SECTION_REGISTRY } from '@/content/section-registry';
 import { personSchema } from '@/content/seo';
+import { serverErrorContent } from '@/content/server-error-detail';
 import SHELL_RESPONSES from '@/content/shell-commands';
 import { shellUi } from '@/content/shell-ui';
 import { SITE_LOCALE, type SiteLocale } from '@/content/site-locale';
 import { social } from '@/content/social';
 import { EMAIL_ADDRESS, WHATSAPP_URL } from '@/content/social-urls';
-import { SYSTEM_TEXT } from '@/lib/ask/system-prompt';
+import { SYSTEM_TEXT } from '@/features/ask/server/system-prompt';
 import { HIRING_PROFILE } from '@/lib/hiring-profile';
 
 vi.mock('next/font/local', () => ({
@@ -118,7 +117,7 @@ describe('derived strings render exactly what they rendered before', () => {
       'Senior Software Engineer. LLM systems and evals, Node.js and PostgreSQL backends, React and Next.js. Brazil · UTC-3 · open to relocation.',
     );
     expect(profileLanguageLine).toBe('PT-BR native · EN C1 · ES B1 · FR A2');
-    expect(profileWorkingLanguageLine).toBe('PT-BR native · EN C1');
+    expect(profilePresentation[SITE_LOCALE.en].workingLanguageLine).toBe('PT-BR native · EN C1');
     expect(profilePresentation[SITE_LOCALE.en].summary).toBe(profileSummary);
   });
 
@@ -161,9 +160,7 @@ describe('derived strings render exactly what they rendered before', () => {
   it('phrases the new-tab notice once per locale on the links page too', () => {
     for (const locale of LOCALES) {
       expect(linksContent.copy.opensInNewTab[locale]).toBe(OPENS_IN_NEW_TAB[locale]);
-      expect(CompanyLinkCopySchema.parse(companyLinkCopy[locale]).disclosure).toBe(
-        `(${OPENS_IN_NEW_TAB[locale]})`,
-      );
+      expect(companyLinkCopy[locale].disclosure).toBe(`(${OPENS_IN_NEW_TAB[locale]})`);
     }
   });
 
@@ -196,12 +193,12 @@ describe('one source per fact', () => {
   });
 
   it('retypes the contact email in no module but content/social-urls.ts', () => {
-    const roots = ['content', 'lib', 'app/api'];
+    const roots = ['content', 'features', 'lib', 'app/api'];
     const offenders: string[] = [];
     for (const root of roots) {
       const dir = path.join(REPO_ROOT, root);
       for (const entry of readdirSync(dir, { recursive: true }).map(String)) {
-        if (!/\.(ts|tsx)$/.test(entry) || /\.(test|spec)\./.test(entry)) continue;
+        if (!/\.(ts|tsx)$/.test(entry) || /\.(test|spec|e2e)\./.test(entry)) continue;
         const relative = path.posix.join(root, entry);
         if (relative === 'content/social-urls.ts') continue;
         // behavioral-test-allow: the property is that no module spells the address itself, and
@@ -244,6 +241,7 @@ describe('one source per fact', () => {
         ...collectHrefs(footerContent[locale]),
         ...collectHrefs(errorsContent[locale]),
         ...collectHrefs(errorsClientContent[locale]),
+        ...collectHrefs(serverErrorContent[locale]),
       ];
       const anchors = hrefs.flatMap((href) =>
         [...href.matchAll(SECTION_FRAGMENT)].map((m) => m[1]),

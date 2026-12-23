@@ -119,21 +119,21 @@ describe('AI_PATHS computed from the ask import closure', () => {
 
   it('roots the closure at the ask route and the eval runner', () => {
     expect(AI_ROOTS).toEqual(
-      expect.arrayContaining(['app/api/ask/route.ts', 'scripts/eval/ask-eval.ts']),
+      expect.arrayContaining(['app/api/ask/route.ts', 'evals/ask/runner.ts']),
     );
   });
 
   it.each([
     'app/api/ask/route.ts',
-    'lib/ask/system-prompt.ts',
-    'lib/eval/judge.ts',
-    'lib/log-error.ts',
-    'lib/time.ts',
+    'features/ask/server/system-prompt.ts',
+    'evals/ask/judge.ts',
+    'lib/log/log-error.ts',
+    'lib/time/time.ts',
     'content/brand.ts',
     'content/community.ts',
     'content/open-roles.ts',
     'content/schemas.ts',
-    'scripts/eval/ask-eval.ts',
+    'evals/ask/runner.ts',
   ])('arms the ai jobs for %s', (file) => {
     expect(armedBy(file)).toBe(true);
   });
@@ -154,7 +154,7 @@ describe('AI_PATHS computed from the ask import closure', () => {
 
   it('keeps the non-import entries the walk cannot see', () => {
     expect(AI_MANUAL_PATHS).toEqual(
-      expect.arrayContaining(['.github/workflows/ai-eval.yml', '__tests__/ask/']),
+      expect.arrayContaining(['.github/workflows/ai-eval.yml', 'features/ask/']),
     );
   });
 

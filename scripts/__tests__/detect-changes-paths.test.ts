@@ -3,7 +3,7 @@ import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { inheritedEnvWithIsolatedGit } from '../../__tests__/helpers/hermetic-git';
+import { inheritedEnvWithIsolatedGit } from '@/__tests__/helpers/hermetic-git';
 import { computeCategories } from '../ci/detect-changes.ts';
 import { AI_PATHS, APP_PATHS, UI_PATHS } from '../ci/detect-changes-paths.ts';
 
@@ -17,11 +17,11 @@ describe('detect-changes manifest', () => {
   });
 
   it('keeps the load-bearing anchor pathspecs (guards against a truncated copy)', () => {
-    expect(AI_PATHS).toContain('lib/eval/');
-    expect(AI_PATHS).toContain('__tests__/ask/');
+    expect(AI_PATHS).toContain('evals/ask/');
+    expect(AI_PATHS).toContain('features/ask/');
     expect(APP_PATHS).toContain('.github/workflows/');
     expect(APP_PATHS).toContain('package.json');
-    expect(UI_PATHS).toContain(':(exclude)lib/eval/**');
+    expect(UI_PATHS).toContain(':(exclude)evals/**');
   });
 
   it('arms the browser jobs when only a Playwright spec or baseline changes', () => {
@@ -58,6 +58,8 @@ describe('detect-changes manifest', () => {
     '.github/workflows/ci.yml',
     'scripts/ci/install-playwright-browsers.ts',
     'scripts/ci/wait-argos-reference.ts',
+    'instrumentation.ts',
+    'tests/support/user.ts',
   ])('arms ui for %s, which the visual job runs', (path) => {
     expect(UI_PATHS).toContain(path);
   });

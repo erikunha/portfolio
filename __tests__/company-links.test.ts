@@ -3,10 +3,10 @@ import path from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { gitLog } from '@/content/git-log';
 import { profile } from '@/content/profile';
-import { cvJsonLd } from '@/content/reading-views';
+import { cvJsonLdByLocale } from '@/content/reading-views';
 import { personSchema } from '@/content/seo';
 import { SITE_LOCALE } from '@/content/site-locale';
-import { SYSTEM_TEXT } from '@/lib/ask/system-prompt';
+import { SYSTEM_TEXT } from '@/features/ask/server/system-prompt';
 import { HIRING_PROFILE } from '@/lib/hiring-profile';
 
 const llmsTxt = readFileSync(path.resolve(__dirname, '../public/llms.txt'), 'utf-8');
@@ -26,7 +26,7 @@ describe('every machine-readable surface links employers to their company site',
 
   it('publishes the current employer URL in the Person and ProfilePage JSON-LD', () => {
     expect(personSchema.worksFor.url).toBe(profile.currentEmployer.url);
-    expect(cvJsonLd.mainEntity.worksFor).toEqual({
+    expect(cvJsonLdByLocale.en.mainEntity.worksFor).toEqual({
       '@type': 'Organization',
       name: profile.currentEmployer.name,
       url: profile.currentEmployer.url,

@@ -1,0 +1,41 @@
+{
+  "name": "chromium-bidi",
+  "versions": {
+    "10.4.0": {
+      "dist": {
+        "attestations": {
+          "provenance": {
+            "predicateType": "https://slsa.dev/provenance/v1"
+          }
+        }
+      },
+      "_npmUser": {
+        "trustedPublisher": {
+          "id": "github"
+        }
+      }
+    },
+    "17.0.2": {
+      "dist": {
+        "attestations": {
+          "provenance": {
+            "predicateType": "https://slsa.dev/provenance/v1"
+          }
+        }
+      },
+      "_npmUser": {
+        "trustedPublisher": {
+          "id": "github"
+        }
+      }
+    },
+    "157.0.8090-0": {
+      "dist": {}
+    }
+  },
+  "time": {
+    "10.4.0": "2025-10-15T16:04:57.125Z",
+    "17.0.2": "2026-07-06T13:03:36.630Z",
+    "157.0.8090-0": "2026-10-07T04:35:10.934Z"
+  }
+}

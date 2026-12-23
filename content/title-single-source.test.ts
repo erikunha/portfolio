@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { ASK_EVAL_CORPUS } from './ask-eval-corpus';
+import { ASK_EVAL_CORPUS } from '@/evals/ask/corpus';
 import { NOW_CURRENTLY, WHOIS_TITLE } from './now-currently';
 import { profile } from './profile';
 

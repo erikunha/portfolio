@@ -1,17 +1,30 @@
-import { describe, expect, it } from 'vitest';
+import { beforeEach, describe, expect, it } from 'vitest';
 import { KNOWN_ZONES, WORLD_MAP_GRID } from '@/content/world-map';
-import {
-  computeOverlap,
-  erikAvailability,
-  formatMinutesOfDay,
-  layoutPins,
-  MAP_HEIGHT,
-  MAP_LABEL_HEIGHT,
-  MAP_LABEL_WIDTH,
-  MAP_WIDTH,
-  projectToMap,
-} from './overlap';
 import { ERIK_TIME_ZONE } from './zones';
+
+let computeOverlap: typeof import('./overlap')['computeOverlap'];
+let erikAvailability: typeof import('./overlap')['erikAvailability'];
+let formatMinutesOfDay: typeof import('./overlap')['formatMinutesOfDay'];
+let layoutPins: typeof import('./overlap')['layoutPins'];
+let MAP_HEIGHT: typeof import('./overlap')['MAP_HEIGHT'];
+let MAP_LABEL_HEIGHT: typeof import('./overlap')['MAP_LABEL_HEIGHT'];
+let MAP_LABEL_WIDTH: typeof import('./overlap')['MAP_LABEL_WIDTH'];
+let MAP_WIDTH: typeof import('./overlap')['MAP_WIDTH'];
+let projectToMap: typeof import('./overlap')['projectToMap'];
+
+beforeEach(async () => {
+  ({
+    computeOverlap,
+    erikAvailability,
+    formatMinutesOfDay,
+    layoutPins,
+    MAP_HEIGHT,
+    MAP_LABEL_HEIGHT,
+    MAP_LABEL_WIDTH,
+    MAP_WIDTH,
+    projectToMap,
+  } = await import('./overlap'));
+});
 
 const JANUARY = new Date('2026-01-15T12:00:00Z');
 const JULY = new Date('2026-07-15T12:00:00Z');
@@ -279,5 +292,47 @@ describe('layoutPins', () => {
         expect(label.y, `${zone} label y`).toBeLessThanOrEqual(MAP_HEIGHT);
       }
     }
+  });
+});
+
+describe('the pins and labels on the map', () => {
+  const erikAt = () => layoutPins({ lat: 0, lon: 0 }).erik;
+  const coordinates = (x: number, y: number) => ({
+    lat:
+      WORLD_MAP_GRID.topLatitude -
+      (y / MAP_HEIGHT) * (WORLD_MAP_GRID.topLatitude - WORLD_MAP_GRID.bottomLatitude),
+    lon: (x / MAP_WIDTH) * 360 - 180,
+  });
+
+  it.each([
+    ['level with Erik but far to the side', 100, 0],
+    ['under Erik but far down', 0, 40],
+  ])('leaves a visitor %s where they are', (_, dx, dy) => {
+    const erik = erikAt();
+    const layout = layoutPins(coordinates(erik.x + dx, erik.y + dy));
+
+    expect(layout.nudged).toBe(false);
+    expect(layout.visitor.x).toBeCloseTo(erik.x + dx);
+    expect(layout.visitor.y).toBeCloseTo(erik.y + dy);
+  });
+
+  it('arcs the route above the higher pin, half way between the two', () => {
+    const erik = erikAt();
+    const { route, visitor } = layoutPins(coordinates(erik.x + 200, erik.y - 80));
+    const [fromX, fromY, viaX, viaY, toX, toY] = (route?.match(/-?[\d.]+/g) ?? []).map(Number);
+
+    expect([fromX, fromY]).toEqual([expect.closeTo(erik.x, 1), expect.closeTo(erik.y, 1)]);
+    expect([toX, toY]).toEqual([expect.closeTo(visitor.x, 1), expect.closeTo(visitor.y, 1)]);
+    expect(viaX).toBeCloseTo((erik.x + visitor.x) / 2, 1);
+    expect(viaY).toBeCloseTo(visitor.y - 50, 1);
+  });
+
+  it('keeps a label for the far south east corner wholly inside the map', () => {
+    const { visitorLabel } = layoutPins({ lat: -90, lon: 180 });
+
+    expect(visitorLabel.x + MAP_LABEL_WIDTH).toBeLessThan(MAP_WIDTH);
+    expect(visitorLabel.y + MAP_LABEL_HEIGHT).toBeLessThan(MAP_HEIGHT);
+    expect(visitorLabel.x + MAP_LABEL_WIDTH).toBeGreaterThan(MAP_WIDTH - MAP_LABEL_HEIGHT);
+    expect(visitorLabel.y + MAP_LABEL_HEIGHT).toBeGreaterThan(MAP_HEIGHT - MAP_LABEL_HEIGHT);
   });
 });

@@ -1,6 +1,12 @@
+import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { trackedFiles } from '../../scripts/lib/git';
+import { trackedFiles } from '@/scripts/lib/git';
+import {
+  capturedStems,
+  componentBaselineGaps,
+  trackedComponentBaselineGaps,
+} from '../helpers/component-baseline-inventory';
 import {
   type ListedSuite,
   type Listing,
@@ -14,7 +20,7 @@ const SNAPSHOT_PNG = /^(.+)-snapshots\/(.+)-([a-z]+)\.png$/;
 const SNAPSHOT_DIRECTORY = '-snapshots/';
 const RUNNER_ENV_BY_PLATFORM: Record<string, Record<string, string | undefined>> = {
   darwin: { CI: undefined },
-  linux: { CI: '1' },
+  linux: { CI: '1', E2E_DS_COMPONENTS_VISUAL: '1' },
 };
 
 type Matrix = Map<string, Set<string>>;
@@ -94,5 +100,64 @@ describe('tracked screenshot baselines', { timeout: SUBPROCESS_TEST_TIMEOUT_MS }
       orphanBaselines(snapshots, matrixByPlatform, ROOT),
       'no Playwright project runs these baselines, so no gate reads them; git rm them or fix the project grep',
     ).toEqual([]);
+  });
+});
+
+const COMPONENTS_SPEC = 'tests/e2e/layout/design-system-components.spec.ts';
+const TEST_DECLARATION = /^\s*test\('/gm;
+
+describe('componentBaselineGaps', () => {
+  const spec = 'tests/a.spec.ts';
+  const dir = `${spec}${SNAPSHOT_DIRECTORY}`;
+  const hostedEnv = { GITHUB_ACTIONS: 'true' };
+  const both = [`${dir}button-chromium-darwin.png`, `${dir}button-chromium-linux.png`];
+
+  it('accepts a capture that has its darwin and linux baselines', () => {
+    expect(componentBaselineGaps(spec, ['button'], both, hostedEnv)).toEqual({
+      missing: [],
+      stray: [],
+    });
+  });
+
+  it('names the linux twin a capture lacks', () => {
+    expect(componentBaselineGaps(spec, ['button'], [both[0] ?? ''], hostedEnv)).toEqual({
+      missing: [`${dir}button-chromium-linux.png`],
+      stray: [],
+    });
+  });
+
+  it('names the darwin twin a capture lacks', () => {
+    expect(componentBaselineGaps(spec, ['button'], [both[1] ?? ''], hostedEnv)).toEqual({
+      missing: [`${dir}button-chromium-darwin.png`],
+      stray: [],
+    });
+  });
+
+  it('names a baseline whose capture left the spec', () => {
+    expect(componentBaselineGaps(spec, [], both, hostedEnv)).toEqual({ missing: [], stray: both });
+  });
+});
+
+describe('capturedStems', () => {
+  it('reads the screenshot name of every capture call', () => {
+    const source = "await snapshotLocator(page, page.locator('#a'), 'a-variants.png');";
+    expect(capturedStems(source)).toEqual(['a-variants']);
+  });
+});
+
+describe('design-system component baselines', { timeout: SUBPROCESS_TEST_TIMEOUT_MS }, () => {
+  const source = readFileSync(resolve(ROOT, COMPONENTS_SPEC), 'utf8');
+  const stems = capturedStems(source);
+
+  it('reads one capture per test of the spec', () => {
+    expect(stems.length).toBeGreaterThan(0);
+    expect(stems).toHaveLength([...source.matchAll(TEST_DECLARATION)].length);
+  });
+
+  it('each capture has the tracked baselines required in this environment', () => {
+    expect(
+      trackedComponentBaselineGaps(COMPONENTS_SPEC, stems, process.env, ROOT),
+      'a baseline is missing or has no capture: regenerate darwin with --update-snapshots and linux with the update_visual_baselines dispatch (artifact ds-components-baselines-chromium)',
+    ).toEqual({ missing: [], stray: [] });
   });
 });

@@ -1,0 +1,21 @@
+@layer components {
+  .contact-chrome,
+  .shell-chrome {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--spacing-2);
+    padding: var(--spacing-2) var(--spacing-4);
+  }
+
+  .contact-chrome {
+    border-bottom: var(--border-width) solid var(--color-signal-quiet);
+    color: var(--color-text-secondary);
+    font-size: var(--text-xs);
+  }
+
+  .shell-chrome {
+    border-bottom: var(--border-width) solid var(--color-border-strong);
+    color: var(--color-signal-400);
+  }
+}

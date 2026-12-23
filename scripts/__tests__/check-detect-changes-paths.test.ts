@@ -5,7 +5,6 @@ import {
   assertResolves,
   classifyPathspec,
   globMatches,
-  isGateScoped,
   unclassifiedFiles,
 } from '../gates/check-detect-changes-paths.ts';
 
@@ -13,11 +12,11 @@ const SUBPROCESS_TEST_TIMEOUT_MS = 60_000;
 
 describe('classifyPathspec', () => {
   it('classifies literal, glob, and exclude pathspecs with the right base', () => {
-    expect(classifyPathspec('lib/ask/')).toEqual({ kind: 'literal', base: 'lib/ask/' });
+    expect(classifyPathspec('features/ask/')).toEqual({ kind: 'literal', base: 'features/ask/' });
     expect(classifyPathspec('__tests__/ask-*')).toEqual({ kind: 'glob', base: '__tests__/ask-*' });
-    expect(classifyPathspec(':(exclude)lib/eval/**')).toEqual({
+    expect(classifyPathspec(':(exclude)evals/**')).toEqual({
       kind: 'exclude',
-      base: 'lib/eval',
+      base: 'evals',
     });
     expect(classifyPathspec(':(exclude)lib/env.test.ts')).toEqual({
       kind: 'exclude',
@@ -43,7 +42,7 @@ describe('globMatches', () => {
 
 describe('assertResolves', () => {
   it('passes a literal whose path exists', () => {
-    expect(assertResolves('lib/ask/', { existsSync: () => true })).toEqual({ ok: true });
+    expect(assertResolves('features/ask/', { existsSync: () => true })).toEqual({ ok: true });
   });
   it('fails a literal whose path is missing (the orphaned-filter case)', () => {
     const v = assertResolves('lib/moved/', { existsSync: () => false });
@@ -59,7 +58,7 @@ describe('assertResolves', () => {
     expect(v.ok === false && v.reason).toContain('glob');
   });
   it('fails a stale exclude whose base is gone', () => {
-    const v = assertResolves(':(exclude)lib/eval/**', { existsSync: () => false });
+    const v = assertResolves(':(exclude)evals/**', { existsSync: () => false });
     expect(v.ok).toBe(false);
     expect(v.ok === false && v.reason).toContain('exclude');
   });
@@ -73,8 +72,7 @@ describe('unclassifiedFiles (fail closed for new root and scripts files)', () =>
     ]);
   });
 
-  it('ignores files outside the root and scripts scope', () => {
-    expect(isGateScoped('docs/readme.md')).toBe(false);
+  it('accepts a document that needs no job', () => {
     expect(unclassifiedFiles(['docs/readme.md'])).toEqual([]);
   });
 
@@ -91,7 +89,7 @@ describe('unclassifiedFiles (fail closed for new root and scripts files)', () =>
   });
 
   it(
-    'classifies every git-tracked root and scripts file',
+    'classifies every git-tracked file',
     () => {
       const tracked = execFileSync('git', ['ls-files', '-z'], { encoding: 'utf8' })
         .split('\0')

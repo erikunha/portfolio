@@ -48,11 +48,6 @@
     padding: var(--spacing-2) var(--spacing-4);
   }
 
-  .shell-chrome {
-    border-bottom: var(--border-width) solid var(--color-border-strong);
-    color: var(--color-signal-400);
-  }
-
   .shell-chrome-tag {
     margin-left: auto;
   }

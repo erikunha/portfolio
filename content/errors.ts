@@ -3,12 +3,14 @@ import { errorsClientContent } from './errors-client';
 import { LINKS_PATH } from './links.constants';
 import type { ErrorsContent } from './schemas';
 import { localizedSectionLabel, SECTION_ID, sectionPath } from './section-registry';
+import { serverErrorContent } from './server-error-detail';
 import { localizedPath, SITE_LOCALE, type SiteLocale } from './site-locale';
 
 const errorsContentFor = (locale: SiteLocale): ErrorsContent => {
   const pt = locale === SITE_LOCALE.pt;
   return {
     ...errorsClientContent[locale],
+    serverError: serverErrorContent[locale],
     notFound: {
       metaTitle: '404 · erikunha.dev',
       code: '404',

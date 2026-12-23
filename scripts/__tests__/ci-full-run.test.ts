@@ -7,7 +7,7 @@ import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
-  activeGroupIds,
+  activeChildren,
   allowedEnv,
   checkStamp,
   envKeyNames,
@@ -158,6 +158,9 @@ const verdicts = (results: StageResult[]) =>
 const pidsOf = (file: string): number[] =>
   existsSync(file) ? readFileSync(file, 'utf8').split('\n').filter(Boolean).map(Number) : [];
 
+const activeGroupIds = (): number[] =>
+  [...activeChildren].flatMap((child) => (child.pid === undefined ? [] : [child.pid]));
+
 describe('runStages order and failure', { timeout: SUBPROCESS_TEST_TIMEOUT_MS }, () => {
   it('runs one stage at a time, never overlapping the next', async () => {
     const root = repo();
@@ -280,23 +283,23 @@ describe('runStages order and failure', { timeout: SUBPROCESS_TEST_TIMEOUT_MS },
 
   it('kills a stage that outlives its time limit and fails it', async () => {
     const root = repo();
-    const pidFile = side(root, 'sleeper');
-    const [result] = await runStages({
+    expect(activeGroupIds()).toEqual([]);
+    const running = runStages({
       ...OPTIONS,
       stageTimeoutMs: 400,
       root,
       base: 'HEAD',
       server: serverSpec(side(root, 'pids')),
-      stages: [
-        stage(
-          'slow',
-          `require('fs').writeFileSync(${JSON.stringify(pidFile)}, String(process.pid)); setTimeout(() => {}, 60000)`,
-        ),
-      ],
+      stages: [stage('slow', 'setTimeout(() => {}, 60000)')],
     });
+    const groups = activeGroupIds();
+    expect(groups).toHaveLength(1);
+    const [pid] = groups;
+    expect.assert(pid !== undefined);
+    expect(alive(pid)).toBe(true);
+    const [result] = await running;
     expect(result?.verdict).toBe('failed');
     expect(result?.note).toContain('timed out');
-    const pid = Number(readFileSync(pidFile, 'utf8'));
     expect(await waitUntil(() => !alive(pid), 3000)).toBe(true);
   });
 
@@ -399,6 +402,20 @@ describe('runStages environment', { timeout: SUBPROCESS_TEST_TIMEOUT_MS }, () =>
 });
 
 describe('runStages server', { timeout: SUBPROCESS_TEST_TIMEOUT_MS }, () => {
+  it('checks the build for a container server without starting a host process', async () => {
+    const root = repo();
+    const pids = side(root, 'pids');
+    const linux = stage('linux', 'process.exit(0)', { server: true, containerServer: true });
+    const run = (stages: Stage[]) =>
+      runStages({ ...OPTIONS, root, base: 'HEAD', server: serverSpec(pids), stages });
+    expect(verdicts(await run([linux]))).toEqual({ linux: 'failed' });
+    expect(verdicts(await run([buildStage(), linux]))).toEqual({
+      build: 'passed',
+      linux: 'passed',
+    });
+    expect(existsSync(pids)).toBe(false);
+  });
+
   it('serves each server stage on its own port and stops the server by pid afterwards', async () => {
     const root = repo();
     const pids = side(root, 'pids');

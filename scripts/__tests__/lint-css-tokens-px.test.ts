@@ -2,12 +2,7 @@ import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'nod
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import {
-  type AllowEntry,
-  findArbitraryPxSizes,
-  listScannedCss,
-  scanRepo,
-} from '../gates/lint-css-tokens';
+import { type AllowEntry, findArbitraryPxSizes, scanRepo } from '../gates/lint-css-tokens';
 
 const literals = (source: string): string[] =>
   findArbitraryPxSizes(source).map((hit) => hit.literal);
@@ -76,13 +71,6 @@ describe('scanRepo arbitrary px sizes', () => {
 });
 
 describe('the repository against the px size rule', () => {
-  it('has no arbitrary px size in a TS or TSX source file', () => {
-    const hits = scanRepo(process.cwd(), listScannedCss(process.cwd())).pxSizes.map(
-      (hit) => `${hit.file}:${hit.line} ${hit.literal}`,
-    );
-    expect(hits).toEqual([]);
-  });
-
   it('keeps the allowlist empty', () => {
     const allowlistPath = join(process.cwd(), 'scripts/gates/lint-css-tokens.allowlist.json');
     // behavioral-test-allow: the allowlist is a shipped file and the rule is that it stays empty

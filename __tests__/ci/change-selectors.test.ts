@@ -15,9 +15,9 @@ const DETECT_CHANGES = resolve(ROOT, 'scripts/ci/detect-changes.ts');
 const SETUP_ACTION = '.github/actions/setup/action.yml';
 const REDIS_PROJECT_CONFIG = 'vitest.redis.config.ts';
 const CONTACT_SURFACE = [
-  'lib/contact/outbox.ts',
-  'lib/contact/outbox.redis.test.ts',
-  'lib/redis.ts',
+  'features/contact/server/outbox.ts',
+  'features/contact/server/outbox.redis.test.ts',
+  'lib/redis/redis.ts',
   'tests/redis/redis-bridge.ts',
   REDIS_PROJECT_CONFIG,
   'vitest.config.ts',

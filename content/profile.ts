@@ -99,8 +99,6 @@ export const profile: Profile = {
   technologyLine: [profileFields.stackLine, profileFields.aiLine].join(FACT_SEPARATOR),
 };
 
-export const META_DESCRIPTION_MAX_LENGTH = 160;
-
 const META_FOCUS: Record<SiteLocale, string> = {
   [SITE_LOCALE.en]: 'LLM systems and evals, Node.js and PostgreSQL backends, React and Next.js',
   [SITE_LOCALE.pt]: 'Sistemas com LLM, avaliações, Node.js e PostgreSQL, React e Next.js',
@@ -181,7 +179,6 @@ export const formatLanguages = (languages: typeof profile.languages) =>
   languages.map((language) => `${language.label} (${language.level})`).join(FACT_SEPARATOR);
 
 export const profileLanguageLine = englishPresentation.languageLevelsLine;
-export const profileWorkingLanguageLine = englishPresentation.workingLanguageLine;
 export const profileSummary = englishPresentation.summary;
 export const profilePageTitle = englishPresentation.pageTitle;
 export const profileMetaDescription = englishPresentation.metaDescription;

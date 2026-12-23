@@ -1,9 +1,17 @@
 import { NextRequest } from 'next/server';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { createErrorStore } from '@/__tests__/helpers/error-store';
+import { errorFingerprint } from '@/lib/errors/error-fingerprint';
+import { sharedFakeRedis as redis } from '@/tests/support/fake-redis';
+import { spyOnLog } from '@/tests/support/log';
+
+vi.mock('@/lib/redis/redis', async () =>
+  (await import('@/tests/support/fake-redis')).fakeRedisModule(),
+);
 
 const DAY = '2026-12-03';
 const AT = `${DAY}T12:00:00.000Z`;
+const REGULAR_DAY = '2026-12-04';
+const DAILY_CAP = 500;
 const DAY_SECONDS = 86_400;
 const IAB_STACK = [
   'Error: Error invoking postMessage: Java object is gone',
@@ -12,9 +20,6 @@ const IAB_STACK = [
 const OWN_STACK = 'Error: x\n    at https://www.erikunha.dev/_next/static/chunks/a.js:1:2';
 const BING_UA = 'Mozilla/5.0 (compatible; bingbot/2.0; +http://www.bing.com/bingbot.htm)';
 const PHONE_UA = 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X)';
-
-const store = createErrorStore();
-const dailyLimit = vi.fn();
 
 async function report(
   message: string,
@@ -31,47 +36,43 @@ async function report(
   );
 }
 
-const storedRecords = (): Record<string, unknown>[] =>
-  [...store.values.entries()]
-    .filter(([key]) => key.startsWith('err:'))
-    .map(([, value]) => JSON.parse(String(value)) as Record<string, unknown>);
+async function storedRecords(day = REGULAR_DAY): Promise<unknown[]> {
+  const members = await redis.smembers(`errday:${day}`);
+  return Promise.all(
+    members.map((member) => {
+      const [release, fingerprint] = String(member).split(':');
+      return redis.get(`err:${release}:${day}:${fingerprint}`);
+    }),
+  );
+}
 
 describe('/api/log report origin tag and cap marker', () => {
-  beforeEach(() => {
-    vi.resetModules();
-    store.reset();
-    dailyLimit.mockReset();
-    dailyLimit.mockResolvedValue({ success: true });
+  beforeEach(async () => {
+    redis.recover();
+    await redis.flushall();
     vi.useFakeTimers({ toFake: ['Date'] });
-    vi.setSystemTime(new Date(AT));
-    vi.doMock('@/lib/redis', () => ({ getRedis: () => store.redis() }));
-    vi.doMock('@/lib/server/client-ip', () => ({ getClientIp: () => '127.0.0.1' }));
-    vi.doMock('@/lib/rate-limit', () => ({
-      getErrorLogLimit: () => ({ limit: async () => ({ success: true }) }),
-      getErrorLogDailyLimit: () => ({ limit: dailyLimit }),
-      getErrorLogIpDailyLimit: () => ({ limit: async () => ({ success: true }) }),
-    }));
-    vi.doMock('@/lib/ip-hash', () => ({ hashIp: async () => 'hashed-ip-test' }));
-    vi.doMock('@/lib/log', async () => (await import('@/__tests__/helpers/modules')).logModule());
+    vi.setSystemTime(new Date(`${REGULAR_DAY}T12:00:00.000Z`));
+    spyOnLog();
   });
 
   afterEach(() => {
+    vi.restoreAllMocks();
     vi.useRealTimers();
   });
 
   it('stores a foreign stack report with origin foreign', async () => {
     expect((await report('postMessage gone', IAB_STACK, PHONE_UA)).status).toBe(200);
-    expect(storedRecords()).toEqual([expect.objectContaining({ origin: 'foreign' })]);
+    expect(await storedRecords()).toEqual([expect.objectContaining({ origin: 'foreign' })]);
   });
 
   it('stores a crawler report with origin crawler', async () => {
     await report('chunk failed', OWN_STACK, BING_UA);
-    expect(storedRecords()).toEqual([expect.objectContaining({ origin: 'crawler' })]);
+    expect(await storedRecords()).toEqual([expect.objectContaining({ origin: 'crawler' })]);
   });
 
   it('stores an ordinary report with no origin', async () => {
     await report('real failure', OWN_STACK, PHONE_UA);
-    const [record] = storedRecords();
+    const [record] = await storedRecords();
     expect(record).toBeDefined();
     expect(record).not.toHaveProperty('origin');
   });
@@ -90,21 +91,29 @@ describe('/api/log report origin tag and cap marker', () => {
         headers: { 'Content-Type': 'application/json', 'user-agent': PHONE_UA },
       }),
     );
-    expect(storedRecords()[0]).not.toHaveProperty('origin');
+    expect((await storedRecords())[0]).not.toHaveProperty('origin');
   });
 
   it('records the cap under one UTC day key with a two day TTL and stores nothing', async () => {
-    dailyLimit.mockResolvedValue({ success: false });
+    vi.setSystemTime(new Date(AT));
+    const bucket = Math.floor(Date.now() / (DAY_SECONDS * 1000));
+    await redis.set(`rl:errlog:day:global:${bucket}`, DAILY_CAP);
     const res = await report('flood', OWN_STACK, PHONE_UA);
-    await report('flood 2', OWN_STACK, PHONE_UA);
+    const second = await report('flood 2', OWN_STACK, PHONE_UA);
     expect(res.status).toBe(200);
-    expect(storedRecords()).toEqual([]);
-    expect([...store.values.keys()].filter((key) => key.includes(DAY))).toEqual([`errcap:${DAY}`]);
-    expect(store.ttls.get(`errcap:${DAY}`)).toBe(DAY_SECONDS * 2);
+    expect(second.status).toBe(200);
+    expect(await storedRecords(DAY)).toEqual([]);
+    for (const message of ['flood', 'flood 2']) {
+      const fingerprint = errorFingerprint({ message, stack: OWN_STACK });
+      expect(await redis.get(`err:r1:${DAY}:${fingerprint}`)).toBeNull();
+    }
+    expect(await redis.get(`errcap:${DAY}`)).toBe(2);
+    expect(await redis.ttl(`errcap:${DAY}`)).toBe(DAY_SECONDS * 2);
   });
 
   it('records no cap marker while the cap holds', async () => {
-    await report('fine', OWN_STACK, PHONE_UA);
-    expect(store.values.has(`errcap:${DAY}`)).toBe(false);
+    expect((await report('fine', OWN_STACK, PHONE_UA)).status).toBe(200);
+    expect(await storedRecords()).toHaveLength(1);
+    expect(await redis.get(`errcap:${REGULAR_DAY}`)).toBeNull();
   });
 });

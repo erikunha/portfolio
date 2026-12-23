@@ -67,7 +67,18 @@ async function compare(
   const actual = await capture();
   const update = test.info().config.updateSnapshots;
 
-  if (update === 'all' || update === 'changed' || !existsSync(path)) {
+  if (update === 'all' || update === 'changed') {
+    mkdirSync(dirname(path), { recursive: true });
+    writeFileSync(path, actual);
+    return;
+  }
+
+  if (!existsSync(path)) {
+    if (process.env.CI) {
+      throw new Error(
+        `no baseline at ${path}: CI compares against a committed baseline and never writes one, so regenerate it with the update_visual_baselines dispatch`,
+      );
+    }
     mkdirSync(dirname(path), { recursive: true });
     writeFileSync(path, actual);
     return;
@@ -111,12 +122,6 @@ async function compare(
       ? 'the render carries no ink to compare'
       : `${(loudestInkBand.ratio * 100).toFixed(2)}% of the strip at y=${loudestInkBand.top} carries different ink, so the wording there changed`,
   ).toBeLessThanOrEqual(VISUAL_INK_BAND_FLOOR);
-}
-
-export async function snapshot(page: Page, name: string): Promise<void> {
-  await revealDeferredContent(page);
-  const options = await captureOptions(page);
-  await compare(page, () => page.screenshot(options), name);
 }
 
 /**

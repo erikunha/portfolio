@@ -1,11 +1,17 @@
 import { ERIK_PIN, WORLD_MAP_GRID } from '@/content/world-map';
-import { HOURS_PER_DAY, MINUTES_PER_DAY, MINUTES_PER_HOUR, MS_PER_MINUTE, pad2 } from '../time';
+import {
+  HOURS_PER_DAY,
+  MINUTES_PER_DAY,
+  MINUTES_PER_HOUR,
+  MS_PER_MINUTE,
+  pad2,
+} from '../time/time';
 import { ERIK_TIME_ZONE, zoneOffsetMinutes } from './zones';
 
-export const ERIK_WORK_START_HOUR = 10;
-export const ERIK_WORK_END_HOUR = 18;
-export const VISITOR_WORK_START_HOUR = 9;
-export const VISITOR_WORK_END_HOUR = 18;
+const ERIK_WORK_START_HOUR = 10;
+const ERIK_WORK_END_HOUR = 18;
+const VISITOR_WORK_START_HOUR = 9;
+const VISITOR_WORK_END_HOUR = 18;
 
 const ERIK_WORK_START_MINUTE = ERIK_WORK_START_HOUR * MINUTES_PER_HOUR;
 const ERIK_WORK_END_MINUTE = ERIK_WORK_END_HOUR * MINUTES_PER_HOUR;
@@ -37,9 +43,9 @@ const ERIK_LABEL_OFFSET = { x: 10, y: 8 } as const;
 const VISITOR_LABEL_OFFSET = { x: 10, y: -44 } as const;
 const NEAR_VISITOR_LABEL_OFFSET = { x: -118, y: -46 } as const;
 
-export type OverlapWindow = { start: string; end: string };
-export type OverlapRows = { erik: boolean[]; you: boolean[]; both: boolean[] };
-export type BestSlot = { you: string; erik: string };
+type OverlapWindow = { start: string; end: string };
+type OverlapRows = { erik: boolean[]; you: boolean[]; both: boolean[] };
+type BestSlot = { you: string; erik: string };
 export type Overlap = {
   minutes: number;
   hours: number;

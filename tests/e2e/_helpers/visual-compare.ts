@@ -55,7 +55,7 @@ const CHANNEL_TOLERANCE = 16;
 /** The share of the brightest value a pixel needs to count as ink. */
 const INK_THRESHOLD = 0.35;
 
-export interface VisualBand {
+interface VisualBand {
   /** Where the strip starts, in pixels from the top. */
   top: number;
   /** The share of the strip that differs. */

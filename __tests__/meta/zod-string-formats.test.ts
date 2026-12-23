@@ -4,7 +4,15 @@ import { SocialSchema } from '@/content/schemas';
 import { HIRING_PROFILE, HiringProfileSchema } from '@/lib/hiring-profile';
 import { productionSources } from '../helpers/production-sources';
 
-const SCANNED_ROOTS = ['app', 'components', 'content', 'design-system', 'lib', 'scripts'];
+const SCANNED_ROOTS = [
+  'app',
+  'components',
+  'features',
+  'content',
+  'design-system',
+  'lib',
+  'scripts',
+];
 const CHAIN_ARGS = String.raw`\((?:[^()]|\([^()]*\))*\)`;
 const DEPRECATED_STRING_FORMAT = new RegExp(
   String.raw`\bz\s*\.string\(\)(?:\s*\.\w+${CHAIN_ARGS})*?\s*\.(url|email|uuid)\(`,

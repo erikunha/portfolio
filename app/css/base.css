@@ -299,12 +299,19 @@
       padding-bottom: var(--page-bottom-chrome);
     }
   }
-
-  .reading-view {
-    page: reading;
-  }
 }
 
 @page reading {
   margin: 11mm;
+}
+
+@layer components {
+  .mixer-skip-link {
+    display: inline-flex;
+    align-items: center;
+    min-height: var(--spacing-target);
+    border: var(--border-width) solid var(--color-accent);
+    background: var(--color-surface);
+    color: var(--color-text);
+  }
 }

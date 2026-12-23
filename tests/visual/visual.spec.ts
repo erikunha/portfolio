@@ -1,5 +1,5 @@
-import { shellUi } from '../../content/shell-ui';
-import { SITE_LOCALE } from '../../content/site-locale';
+import { shellUi } from '@/content/shell-ui';
+import { SITE_LOCALE } from '@/content/site-locale';
 import { captureForArgos } from '../e2e/_helpers/argos-capture';
 import { expect, test } from '../e2e/_helpers/fixtures';
 import { VIEWPORTS } from '../e2e/_helpers/geometry';
@@ -7,6 +7,7 @@ import { waitForHydration } from '../e2e/_helpers/hydration';
 import { waitForImagesDecoded } from '../e2e/_helpers/images';
 import { expectLinksFeedFixture } from '../e2e/_helpers/links-feed-fixture';
 import { stripVolatileChrome } from '../e2e/_helpers/mask-volatile';
+import { withWholePixelTop } from '../e2e/_helpers/pixel-align';
 import {
   fitViewportToLocator,
   revealDeferredContent,
@@ -47,7 +48,9 @@ test.describe('visual regression', { tag: '@mobile-visual' }, () => {
     await stripVolatileChrome(mockedPage);
     if (process.env.ARGOS_TOKEN) {
       await revealDeferredContent(mockedPage);
-      await captureForArgos(mockedPage, 'hero-above-fold', heroSection);
+      await withWholePixelTop(mockedPage, heroSection, () =>
+        captureForArgos(mockedPage, 'hero-above-fold', heroSection),
+      );
     }
     await snapshotLocator(mockedPage, heroSection, 'hero-above-fold.png');
   });
@@ -77,7 +80,9 @@ test.describe('visual regression', { tag: '@mobile-visual' }, () => {
       await stripVolatileChrome(mockedPage);
       if (process.env.ARGOS_TOKEN) {
         await revealDeferredContent(mockedPage);
-        await captureForArgos(mockedPage, 'contact-section', contactSection);
+        await withWholePixelTop(mockedPage, contactSection, () =>
+          captureForArgos(mockedPage, 'contact-section', contactSection),
+        );
       }
       await snapshotLocator(mockedPage, contactSection, 'contact-section.png');
     });
@@ -105,7 +110,9 @@ test.describe('visual regression', { tag: '@mobile-visual' }, () => {
     await stripVolatileChrome(mockedPage);
     if (process.env.ARGOS_TOKEN) {
       await revealDeferredContent(mockedPage);
-      await captureForArgos(mockedPage, 'shell-idle', shellSection);
+      await withWholePixelTop(mockedPage, shellSection, () =>
+        captureForArgos(mockedPage, 'shell-idle', shellSection),
+      );
     }
     await snapshotLocator(mockedPage, shellSection, 'shell-idle.png');
   });
@@ -162,7 +169,9 @@ test.describe('visual regression', { tag: '@mobile-visual' }, () => {
           el.removeAttribute('aria-busy');
         }
       });
-      await captureForArgos(mockedPage, 'shell-mid-stream', shellSection);
+      await withWholePixelTop(mockedPage, shellSection, () =>
+        captureForArgos(mockedPage, 'shell-mid-stream', shellSection),
+      );
     }
     await snapshotLocator(mockedPage, shellSection, 'shell-mid-stream.png');
   });
@@ -177,7 +186,9 @@ test.describe('visual regression', { tag: '@mobile-visual' }, () => {
     await stripVolatileChrome(mockedPage);
     if (process.env.ARGOS_TOKEN) {
       await revealDeferredContent(mockedPage);
-      await captureForArgos(mockedPage, 'hottest-takes-section', hottest);
+      await withWholePixelTop(mockedPage, hottest, () =>
+        captureForArgos(mockedPage, 'hottest-takes-section', hottest),
+      );
     }
     await snapshotLocator(mockedPage, hottest, 'hottest-takes-section.png');
   });
@@ -194,7 +205,9 @@ test.describe('visual regression', { tag: '@mobile-visual' }, () => {
     await stripVolatileChrome(mockedPage);
     if (process.env.ARGOS_TOKEN) {
       await revealDeferredContent(mockedPage);
-      await captureForArgos(mockedPage, 'footer', footer);
+      await withWholePixelTop(mockedPage, footer, () =>
+        captureForArgos(mockedPage, 'footer', footer),
+      );
     }
     await snapshotLocator(mockedPage, footer, 'footer.png');
   });

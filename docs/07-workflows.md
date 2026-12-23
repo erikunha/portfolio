@@ -4,7 +4,7 @@
 
 ## Prerequisites
 
-- Use `.nvmrc` for the local Node version. `package.json` accepts `^22.22.2 || ^24.15.0 || >=26.0.0`, requires pnpm 10+, and pins the package manager to `pnpm@10.34.9`.
+- Use `.nvmrc` for the local Node version. `package.json` accepts `^22.22.2 || ^24.15.0 || >=26.0.0`, requires pnpm 10+, and pins the package manager to `pnpm@10.34.10`.
 - Install: `pnpm install` (CI uses `--frozen-lockfile`).
   One lifecycle script runs with it: `prepare` installs the Husky hooks through `scripts/install/prepare-hooks.ts`, skipped when `CI`, `VERCEL` or `NODE_ENV=production` is set. pnpm also applies `patches/next@16.5.2.patch`, which empties Next's two legacy polyfill bundles.
   Left in place they push `bundle-check` past its cap and trip the Lighthouse legacy JavaScript insight.
@@ -23,27 +23,93 @@
 
 > **Gotcha:** `pnpm build` rewrites `next-env.d.ts`'s route-types import to the prod path; `pnpm dev` rewrites it back. Inspect any `next-env.d.ts` diff after switching build modes before deciding whether to keep it.
 
+## Other commands
+
+| Command | Purpose |
+| --- | --- |
+| `pnpm verify:push` | What pre-push runs: the static gates, then only the unit tests the pushed change can affect, or the full suite when that set is not certain. No coverage threshold on a selected run. `--plan` prints the selection |
+| `pnpm test` | Vitest: the `unit-dom` project (jsdom, `*.test.tsx` and `*.dom.test.ts`), the `policy` project (`__tests__/meta`, `__tests__/ci`, `scripts/__tests__`) and the `unit-node` project (the rest). `pnpm test:node`, `pnpm test:dom` and `pnpm test:policy` run one; `pnpm test:fast` runs `unit-node` and `unit-dom` |
+| `pnpm check:ratchet` | The counts in `scripts/gates/ratchet.json` (boundary edges, gates without a seeded violation, test comments, and the Biome counts of unnamed numbers, function limits and `void` promises in production code) may only fall; a count that fell must be lowered there |
+| `pnpm check:comments` | No comment in production code, scripts or configs except a machine directive; test comments are a ratchet count |
+| `pnpm boundaries:report` | Lists every import edge that breaks the target layout of ADR 0001 and 0002, by rule |
+| `pnpm check:no-dashes` | No em or en dash in any tracked text file; the `next dev` block of `AGENTS.md` is the one exception |
+| `pnpm lint:semgrep` | Pinned Semgrep scan with a SARIF report; run it locally only when asked. CI blocks on new findings through `lint:semgrep:baseline` |
+| `pnpm lint:semgrep:baseline` | Scans, then compares findings with `tests/fixtures/semgrep/baseline.json` by rule, path and matched code, not line. Exit 1 lists new findings; fixed ones are reported. `-- --update --why <reason>` rewrites the baseline and keeps entries the scan could not show are gone |
+| `pnpm test:mutation` | Stryker mutation run with static mutants ignored |
+| `pnpm check:mutation-dry-run` | Stryker's initial test run over the whole suite in its own sandbox and worker pool; names each test that fails there before the weekly run (about 5 minutes) |
+| `pnpm check:test-integrity` | Fails a focused test (`.only`), a test body with no assertion, a skip with no reason string, an untagged fixed real-time wait and an untagged read of application source (the tag is `behavioral-test-allow`) |
+| `pnpm regenerate` | Rewrites every generated text file that needs no build (decision index, changelog, `llms.txt`, sitemap dates, `docs/generated`). It refuses to lower a gate scan floor; after deleting files on purpose run `pnpm baseline:docs --only gate-scan-counts --allow-lower` |
+| `pnpm decisions:index` / `pnpm check:decisions-index` | Rewrites the decision index after a new entry / checks it against the entries |
+| `pnpm changelog:sync` | Regenerates the design-system changelog page from `(design-system)`-scoped commits |
+
+`pnpm verify --verbose` prints every step's output. `pnpm check:mutation-changed` defaults to `--base origin/main` and applies the per-file `thresholds.break` floor.
+
 ## The verify chain (the local CI mirror)
 
-`pnpm verify` runs the full static gate set and is the core of pre-push.
-`scripts/ci/verify.ts` runs the steps in parallel (cap 4, `--concurrency <n>`).
-`test:coverage` waits for `typecheck` and every other step is independent.
-One table prints, a failed step shows its output, and any failure exits 1:
+`pnpm verify` runs the static gates, then the whole unit suite when they all pass. `pnpm verify:static` stops before the suite and never clears a push. Pre-push runs `pnpm verify:push`, described below.
+`scripts/ci/verify.ts` runs the `verify` rows of `scripts/gates/manifest.ts` in parallel (cap 4, `--concurrency <n>`), in manifest order.
+`test:coverage` waits for every static step, so a simple error shows in seconds instead of after the suite. The static steps are independent of each other.
+One table prints, a failed step shows its output and the next step the manifest records, and any failure exits 1:
 
 ```
 typecheck, then test:coverage (Vitest with the coverage thresholds)
 check (Biome, warnings fail), validate-content, check:client-naming,
 check:shell-dom-writes, check:css-ownership, check:dep-pinning, check:dependency-vetting,
 check:harness-size, check:component-docs, check:section-order, check:doc-drift,
-check:decisions-index, check:no-dashes, check:detect-changes-paths, check:test-integrity,
-lint:contrast, lint:css-tokens
+check:decisions-index, check:baseline-docs, check:no-dashes, check:detect-changes-paths,
+check:test-integrity,
+lint:contrast, lint:css-tokens, check:ratchet, check:comments
 ```
 
-Two `quality-fast` steps stay CI-only: the branch-name lint (the pre-push hook enforces it) and the commit-message lint (the commit-msg hook).
+Three `quality-fast` steps are not in the chain: the branch-name lint (the pre-push hook enforces it), the commit-message lint (the commit-msg hook) and `check:dead-code` (a `ci:full` stage).
 
-`pnpm ci:local` == `pnpm verify`. `pnpm ci` == `verify + build + bundle-check + route-js-check`. Before opening a PR, also run `pnpm bundle-check`, `pnpm route-js-check`, and `pnpm gates:runtime`.
+### The pre-push run
 
-The steps above are the `quality-fast` gates; each prints its own failure message. The budget gates (`bundle-check`, `route-js-check`, `gates:critical-bytes`, `gates:flight-payload`) need a build.
+`pnpm verify:push` (`scripts/ci/verify-push.ts`, rules in `scripts/lib/push-selection.ts`) runs the same static gates as `pnpm verify`, then only the unit test files a change can affect. The hook passes `--stdin`, so the change is the diff from the remote sha of each pushed ref to `HEAD`, or from the merge base with `origin/main` for a new branch. Uncommitted and untracked files are added. Without `--stdin` the change is measured from the merge base. `--plan` prints the changed files, the selected test files and the reasons, and runs nothing.
+
+A selected run holds three sets:
+
+- The tests that import a changed file, through the module graph of `vitest related`.
+- The whole `policy` project.
+- Every test that reads files or spawns processes, or imports a module that does. The text pattern is the one in `docs/policy-test-ledger.md`, plus imports of `fs` and `child_process`, `import.meta.glob` and a dynamic `import()` of a computed path.
+
+The full suite runs, as `pnpm test:coverage`, when any of these holds:
+
+- The range cannot be resolved: git passed no ref, the remote commit or `origin/main` is missing, or a pushed commit is not `HEAD`.
+- A file is deleted, renamed or changes type.
+- A change touches a `package.json`, the lockfile, `pnpm-workspace.yaml`, `.npmrc`, `.nvmrc`, a `tsconfig` or a `*.config.*` file.
+- A change touches a file under `tests/`, `__tests__/` or `__mocks__/` that is not a test, a Playwright spec or a snapshot image.
+- A change touches the selector, `verify.ts`, the gate manifest or the policy test ledger.
+- A changed path matches no rule. Code under the source folders goes through the module graph. Markdown, stylesheets, `docs/`, `public/`, `.github/`, `.husky/` and Playwright specs are covered by the tests that read files. Any other path is unclassified.
+- The selection itself fails.
+
+A selected run checks no coverage threshold, because a threshold cannot apply to a partial run, and it does not replace `pnpm ci:full`. CI runs the whole suite on every pull request. The selection assumes the remote tip already passed.
+
+`pnpm ci:local` == `pnpm verify`. `pnpm ci` == `verify + build + bundle-check + route-js-check`. Before opening a PR, run `pnpm ci:full`, which includes all of them.
+
+The static steps above also run in `quality-fast`, except `typecheck`, which has its own job; each prints its own failure message. The budget gates (`bundle-check`, `route-js-check`, `gates:critical-bytes`, `gates:flight-payload`) need a build.
+
+### One heavy run at a time
+
+Heavy runs on one machine that overlap fail tests through load alone, so they queue on a lock (`scripts/lib/machine-lock.ts`).
+Every worktree of the same user shares the lock file `~/.cache/erik-portfolio/heavy-checks.lock`.
+
+| Command | Takes the lock |
+| --- | --- |
+| `pnpm verify`, `pnpm ci:local` | For the unit suite. The static gates run without it |
+| `pnpm verify:push` | For the unit suite, full or selected |
+| `pnpm ci:full` | From the first stage that runs to the end of the run. A nested `ci:local` does not wait for it |
+| `pnpm verify:static`, `--plan`, `--list` | Never |
+
+A waiting run prints the holder's pid, worktree, stage and start time. It waits up to 2 hours, or `HEAVY_LOCK_WAIT_SECONDS`.
+Past that limit nothing heavy runs: `verify` and `verify:push` show the suite as skipped and exit 1, and `ci:full` shows its stages as not-run and exits 3.
+
+The operating system releases the lock when the holder ends, even on `SIGKILL`. There is no stale lock to delete, and deleting the file while a run holds it lets a second run start.
+Processes that survive a killed holder (a test worker, a server, a container) do not keep the lock.
+It uses `lockf` on macOS and `flock` on Linux. When the tool cannot lock, the run says so and continues without the lock.
+A GitHub runner (`GITHUB_ACTIONS=true`) takes no lock.
+
+`pnpm test`, `pnpm build`, `pnpm test:e2e`, the mutation commands and other projects on the machine do not read this lock.
 
 ## Running CI locally before a push
 
@@ -57,14 +123,15 @@ Stages, in order:
 
 1. `ci:local`: the verify steps (Biome, types, content, gates, unit tests with coverage).
 2. commitlint over `base..HEAD`, the gitleaks fixture self-test, gitleaks over the full history.
-3. Audit, tool pins, the mutation canary, and the Semgrep self-test, false-positive baseline and findings baseline on the pinned version.
-4. Build, `bundle-check`, `route-js-check`, `gates:critical-bytes`, `gates:flight-payload`.
+3. Audit, the lockfile publish-trust check, tool pins, dead code, the mutation canary, and the Semgrep self-test, false-positive baseline and findings baseline on the pinned version.
+4. Build, `bundle-check`, `route-js-check`, `gates:critical-bytes`, `gates:flight-payload`, `check:route-table`.
 5. a11y.
-6. Functional e2e, one project at a time, two workers.
+6. Functional e2e, one project at a time: two workers, then the `@timing` specs of that project alone in one worker.
 7. Visual on chromium, then chromium-mobile, with no Argos upload.
-8. design-system-components on chromium.
+8. local-components-spec on chromium, with this machine's baselines and no CI switch.
 9. Lighthouse desktop, then mobile, with the report written to disk.
 10. With `--linux` only: the Linux e2e stages for webkit-desktop, webkit-mobile, their two `-components` projects and chromium.
+    Docker runs one WebKit worker or two Chromium workers per stage, then the `@timing` specs alone in one worker.
     `--linux=all` adds chromium-mobile and its two `-components` projects, so the stages cover the eight projects of the `e2e-functional` matrix (`LINUX_PROJECTS` and `LINUX_ALL_ONLY_PROJECTS`).
 
 Every stage that serves the build starts a fresh `pnpm start` on a free port, waits until the process answers, runs, and then stops it and every process in its group.
@@ -81,29 +148,36 @@ The build stage writes a stamp that records the commit, the tracked edits and a 
 | `--linux[=scope]` | Adds the Linux e2e stages. `gate` runs `LINUX_GATE_SPECS` and `LINUX_GATE_COMPONENT_SPECS`; `changed` (a bare `--linux`) adds the specs Playwright's `--only-changed` reports since the merge base, with the visual and accessibility specs dropped (a listing that times out, exits non-zero, prints nothing readable or reports a Playwright error fails the stage and names the cause; an empty listing adds no spec, and the run prints how many it added); `all` runs every spec of each of the eight matrix projects as CI does, three more stages than the other scopes; naming one of those three with `--from` or `--only` under another scope exits 2. Off by default; without it the table lists `linux e2e` not-run. |
 | `--list` | Prints the stages with their commands and the declared not-run checks. Runs nothing and verifies nothing. |
 
-Exit codes: 0 every stage passed; 1 a stage failed; 2 bad arguments or an unknown base; 3 nothing failed but a stage did not run (a missing `gitleaks` or `semgrep` binary, a Semgrep install whose version differs from the `ci.yml` pin, or the stages before `--from`).
+Exit codes: 0 every stage passed; 1 a stage failed; 2 bad arguments or an unknown base; 3 nothing failed but a stage did not run (a missing `gitleaks` or `semgrep` binary, a Semgrep install whose version differs from the `ci.yml` pin, the stages before `--from`, or a machine lock that did not free in time).
 
-The stage list is the exported `STAGES` in `scripts/ci/ci-full-stages.ts`.
+The stage list is the exported `STAGES` in `scripts/ci/ci-full-stages.ts`: the `ci:local` stage, then the `ci-full` rows of `scripts/gates/manifest.ts` in manifest order.
 Checks that spend model credits (`ask:eval`, `ai-eval.yml`) and jobs that need GitHub (`ci-gate`, `dependency-review`, `coverage-comment`, `attest-build`) are listed in `NOT_RUN` with a reason and appear as not-run, never as passed.
 The Semgrep scan is a stage too: `semgrep-baseline` runs `scripts/gates/check-semgrep-baseline.ts`, which fails on a finding that `tests/fixtures/semgrep/baseline.json` does not hold.
 The Semgrep self-test, false-positive baseline and findings baseline block `ci-gate`, so they run as stages on the version `ci.yml` pins.
 When the installed `semgrep` differs, `uvx` (else `pipx`) runs the pinned version through a wrapper in the work directory.
 With neither runner, each is reported not-run with the installed version, the pinned version and the missing runners.
 
-Playwright stages run with `CI=true` (retries, `failOnFlakyTests` and `forbidOnly` as in CI) and `--workers=2`, against `E2E_BASE_URL` set to the served port.
-Each webkit project runs once instead of as two shards.
-The design-system components spec, which CI ignores because it has macOS baselines only, runs in its own stage without `CI`.
+Native functional Playwright stages run with `CI=true` (retries, `failOnFlakyTests` and `forbidOnly` as in CI) against `E2E_BASE_URL` set to the served port. A page project runs twice in its stage: every spec but `@timing` with `--workers=2`, then `--grep=@timing --workers=1`. A component project runs once with `--workers=2`.
+Each webkit project runs once instead of as three shards, and chromium once instead of as two.
+The design-system components spec runs inside both visual stages with the job's `E2E_DS_COMPONENTS_VISUAL`, and once more in its own stage without `CI`, which compares this machine's baselines.
 Lighthouse runs from a copy of the two `lighthouserc` files whose urls point at the served port and whose upload target is the work directory, so nothing goes to public storage.
 
 A Linux stage is one `docker run` of `mcr.microsoft.com/playwright:v<version>-noble`, with the version read from the `@playwright/test` entry of `pnpm-lock.yaml` and no `--platform`, so an arm64 host runs the arm64 image natively.
 The repository is mounted read-only at `/work`, with volumes for `node_modules` (keyed by the lockfile hash) and the pnpm store.
-A small forwarder in the container relays `localhost:<port>` to `host.docker.internal:<port>`, because `http://localhost` is a secure context and the host alias is not.
-The container installs with `pnpm install --frozen-lockfile --ignore-scripts` and runs `pnpm playwright test --project=<project> --workers=2 <specs>` against the host's production server.
+The container has a two-CPU quota. Each Mesa software renderer uses one thread for rasterization (`LP_NUM_THREADS=1`).
+The runner verifies the production build before starting Docker. The container copies the read-only build from `/build` into its own writable `/work/.next`, excluding the cache.
+It installs Linux dependencies with `pnpm install --frozen-lockfile --ignore-scripts` and starts Next on container loopback with the CI links fixture.
+Playwright starts after the server responds. A readiness failure prints the server log and fails the stage.
+
+Footer tests with JavaScript wait for streamed sections and fonts before measuring layout. The reboot test also waits for the shell form to accept input.
+Page-edge and reading-layout tests use one page per route for all seven widths. They read layout after each resize without waiting for a painted frame: in Linux WebKit, software rendering of the CRT layers at the mobile pixel ratio takes seconds per frame. They cover CSS layout, not layout that a script applies after the resize.
+Each site map width opens a fresh page in its own test so slow rendering at one width cannot consume the time available for another.
+The footer counter test opens a desktop viewport inside both WebKit projects. It sets the desktop pixel ratio explicitly because a new context can inherit the phone scale even with touch and mobile layout off.
 
 A missing Docker binary, a stopped daemon, a failed image pull or a pull past `DOCKER_PULL_TIMEOUT_MS` (20 minutes) reports the stage not-run (exit 3).
 A red spec fails the stage (exit 1).
 The runner removes the container when the stage ends or the run is interrupted.
-The visual specs never run in the container, because their baselines are macOS and Argos.
+The visual specs never run in the container, because local container pixels are not qualified against the Ubuntu runner that renders the Linux baselines.
 
 Each stage runs with the workflow-level `env:` of `ci.yml` merged with the `env:` of the jobs it mirrors (the job wins), and with `CI=true`.
 A value that contains a `${{ ... }}` expression, every `secrets.` reference included, cannot be reproduced.
@@ -130,25 +204,29 @@ Every key named in a `.env*.local` file (names only) is blanked, so the app cann
   A separate run checks WCAG 2.5.3 label-in-name on `/`, `/pt`, `/cv`, `/pt/cv`, `/summary` and `/links`.
   Every scan includes `wcag22aa`.
   CI runs it in the `performance-mobile` job (`pnpm playwright test tests/a11y`), where only the `chromium` project matches it.
-- **e2e (Playwright):** `playwright.config.ts` defines eight projects, and CI runs every one in the `e2e-functional` matrix. webkit-desktop and webkit-mobile run as two shards each (`--shard=1/2` and `2/2`), since the full WebKit suite outgrew the 25-minute job limit.
-  The other six run whole.
+- **Lab INP (Playwright Event Timing):** `tests/inp/inp.spec.ts` interacts with the shell input, MOTION toggle, section menu, contact fields and mixer knob on the production build at the mobile Lighthouse CPU slowdown and fails when the 98th percentile interaction of a control is 200ms or more (doc 08).
+  CI runs it in the `performance-mobile` job (`pnpm playwright test tests/inp`), after Lighthouse mobile, where only the `chromium` project matches it.
+- **e2e (Playwright):** `playwright.config.ts` defines eight projects, and CI runs every one in the `e2e-functional` matrix. webkit-desktop and webkit-mobile run as three shards each and chromium as two.
+  The other five run whole.
   `__tests__/ci/e2e-matrix-coverage.test.ts` fails if a project or a shard is left out.
+  Playwright cuts file-ordered shards by test count, so the Chromium and WebKit page shards set `PWTEST_SHARD_WEIGHTS` to counts chosen from measured run times. A test that asserts a response time in milliseconds carries the `@timing` tag; a bound of several seconds that only catches a hang does not. CI runs those tests in their own step, in one worker, in shard 1 of each page project, after the sharded step, which excludes them. A policy test names the tagged tests and fails when one runs in neither step or in both. `PWTEST_SHARD_WEIGHTS` is a Playwright internal variable: the same test fails if the installed runner stops reading it or a weighted shard set drops a test.
+  `__tests__/ci/workflow-step-references.test.ts` fails when a workflow step refers to a step id that no earlier step of its job declares, and names the only steps and jobs that may fail without turning the run red. It also lists every secret a pull request workflow may read.
   The suite runs against `http://localhost:3000` unless `E2E_BASE_URL` points it at another server.
 
   | Project | Device | Specs it runs |
   | --- | --- | --- |
-  | `chromium` | Desktop Chrome, 1280x720 | every spec under `tests/` (a11y, e2e, visual); CI ignores `design-system-components.spec.ts` |
+  | `chromium` | Desktop Chrome, 1280x720 | every spec under `tests/` (a11y, e2e, visual); in CI `e2e-functional` ignores `design-system-components.spec.ts` and `e2e-visual-chromium` runs it (`E2E_DS_COMPONENTS_VISUAL`) |
   | `chromium-mobile` | iPhone SE profile on Chromium | tests tagged `@cross-browser`, plus the `@mobile-visual` tests of `tests/visual/visual.spec.ts` |
   | `webkit-desktop` | Desktop Safari, 1280x720 | tests tagged `@cross-browser` |
   | `webkit-mobile` | iPhone 14 | tests tagged `@cross-browser` |
-  | `chromium-components`, `chromium-mobile-components`, `webkit-desktop-components`, `webkit-mobile-components` | the same four devices | co-located `*.e2e.ts` specs under `components/`, `design-system/components/` and `app/` (these projects set `testDir: '.'`) |
+  | `chromium-components`, `chromium-mobile-components`, `webkit-desktop-components`, `webkit-mobile-components` | the same four devices | co-located `*.e2e.ts` specs under `components/`, `design-system/components/`, `features/` and `app/` (these projects set `testDir: '.'`) |
 
   The `e2e-functional` job runs `tests/e2e/` for the four page projects and the whole project for the four `-components` projects.
   The three page projects other than desktop Chromium select tests with a Playwright `grep` on the tag, never by spec file name.
   A spec that needs a second browser engine or a phone viewport tags its top-level `test` and `test.describe` calls with `{ tag: '@cross-browser' }`.
   Every other spec under `tests/e2e/` runs on `chromium` alone.
   `__tests__/ci/e2e-matrix-coverage.test.ts` fails on a name-based selector or on a spec that carries the tag on only some of its tests.
-  The config sets `fullyParallel: false`, `forbidOnly` in CI, two workers in CI and one locally, and `maxDiffPixelRatio: 0.01` for screenshots.
+  The config sets `fullyParallel: false`, `forbidOnly` in CI, two workers in CI (one in the `@timing` step) and one locally, and `maxDiffPixelRatio: 0.01` for screenshots.
   It adds the Argos reporter when `ARGOS_TOKEN` is set.
   **Browser install.** `e2e-functional` and `e2e-visual-chromium` run in the Playwright image (`container:` in `ci.yml`, `mcr.microsoft.com/playwright:v<Playwright version>-noble`, options `--ipc=host --init`).
   The image ships Chromium, WebKit, Firefox and their system packages, so these two jobs run no `apt-get` and no browser install.
@@ -177,9 +255,9 @@ Every key named in a `.env*.local` file (names only) is blanked, so the app cann
 
   A spec that reads streamed content navigates with `gotoSettled` (`tests/e2e/_helpers/streamed.ts`).
   It returns at `domcontentloaded` and waits until no Suspense boundary is pending and every self-hosted font face has loaded.
-  Its `page.goto` has a 12 second timeout, and a timeout fails with the paths and resource types of the requests started and not finished (`tests/e2e/goto-settled-stall.spec.ts`).
-  A spec that interacts with a client island navigates with `gotoHydrated` (`tests/e2e/_helpers/hydration.ts`), which also waits for that control's hydration (`tests/e2e/streamed-settle.spec.ts`).
-  `tests/e2e/aria-structure.spec.ts` (chromium only) holds the page outline: `toMatchAriaSnapshot` against `tests/e2e/aria-structure.spec.ts-snapshots/*.aria.yml` for `/`, `/cv`, `/links` and `/design-system`.
+  Its `page.goto` has a 12 second timeout, and a timeout fails with the paths and resource types of the requests started and not finished (`tests/e2e/contracts/goto-settled-stall.spec.ts`).
+  A spec that interacts with a client island navigates with `gotoHydrated` (`tests/e2e/_helpers/hydration.ts`), which also waits for that control's hydration (`tests/e2e/contracts/streamed-settle.spec.ts`).
+  `tests/e2e/contracts/aria-structure.spec.ts` (chromium only) holds the page outline: `toMatchAriaSnapshot` against `tests/e2e/contracts/aria-structure.spec.ts-snapshots/*.aria.yml` for `/`, `/cv`, `/links` and `/design-system`.
   Each template lists landmarks and heading levels with `children: contain` and regex names, so copy changes and growing lists do not break it, while a missing, extra-level or reordered landmark or section heading does.
   Aria snapshot paths carry no platform or project suffix, so macOS and Linux share one file.
   A second test asserts exactly one `h1` per page, because `contain` cannot see an extra heading.
@@ -187,10 +265,13 @@ Every key named in a `.env*.local` file (names only) is blanked, so the app cann
 - **Visual regression:** `tests/visual/visual.spec.ts` captures the hero above the fold (desktop only), the contact section, the shell idle and mid-stream, the hottest-takes section and the footer, plus the route pages `/cv`, `/summary`, `/links/en` and the `/pt` hero, on `chromium` and `chromium-mobile`.
   Baselines live in `tests/visual/visual.spec.ts-snapshots/`, one `darwin` and one `linux` file per capture.
   `argosScreenshot` sends each section capture (not the four route pages) to Argos through `captureForArgos`, which applies the baseline's volatile mask, CSS pixel scale and decorative-canvas stylesheet.
+  Each of these captures starts on a whole pixel (`tests/e2e/_helpers/pixel-align.ts`), so a section above that changes height does not mark the sections below it as changed.
   On a pull request the job first waits, up to 20 minutes, for the visual jobs of the `main` run at the merge base (`scripts/ci/wait-argos-reference.ts`), because Argos compares a build against the build of the merge base.
-  `tests/e2e/design-system-components.spec.ts` keeps its own darwin-only baselines, and CI ignores it.
+  `tests/e2e/layout/design-system-components.spec.ts` runs in the same job on `chromium` with `E2E_DS_COMPONENTS_VISUAL` set (`playwright.config.ts` ignores it in CI otherwise, so `e2e-functional` does not compare pixels), and keeps one `darwin` and one `linux` baseline per component in `tests/e2e/layout/design-system-components.spec.ts-snapshots/`.
+  In CI a missing baseline fails the test instead of being written.
+  Pushes and pull requests require both files for every component capture. Local runs and the unit job of a manual `update_visual_baselines` run accept a capture that has only its `darwin` file, so CI can generate the `linux` one.
   A color, layout or typography change requires regenerated baselines (see the `visual-baseline-regen` skill).
-  The `update_visual_baselines` input of the manual `ci.yml` run regenerates the Linux ones as an artifact.
+  The `update_visual_baselines` input of the manual `ci.yml` run regenerates the Linux ones of both specs as artifacts (`visual-baselines-<project>` and `ds-components-baselines-chromium`).
 - **AI eval (`pnpm ask:eval`):** calibration, corpus, then gate, for `/api/ask` ([06](./06-ai-development.md#evaluation-tools)).
   In CI it runs on request, once per LLM content.
   The `AI Eval` check in `ai-eval.yml` runs it for an open pull request that carries the `ai-eval` label and whose diff touches the LLM path.
@@ -200,37 +281,39 @@ Every key named in a `.env*.local` file (names only) is blanked, so the app cann
 
 `detect-changes` (`scripts/ci/detect-changes.ts`, with the path lists in `scripts/ci/detect-changes-paths.ts`) emits four booleans. On any event other than a pull request all four are true. On a pull request each is true when the diff touches its path list, and:
 
+- A changed file that no list and no needs-no-job entry covers sets all four.
+- `app` and `ui` also cover the files that app and browser test sources import from outside the lists.
 - `ai` is also true when the `ai` package major or any AI dependency version in `pnpm-lock.yaml` changed.
-- `ui` is also true when the `browserslist` or `pnpm` section of `package.json` changed, and it excludes `lib/eval/**` and `lib/env.test.ts`.
+- `ui` is also true when the `browserslist` or `pnpm` section of `package.json` changed, and it excludes `evals/**` and `lib/env.test.ts`.
 - Changes under `tests/visual/` or `tests/e2e/` set both `app` and `ui`, so baseline-only and e2e-only PRs run the functional and visual jobs.
 - A change to `.github/actions/setup/`, which every expensive job runs, sets both `app` and `ui`.
-- `contact` covers the contact outbox: `lib/contact/`, the contact routes, `tests/redis/`, `vitest.redis.config.ts`, `ci.yml`, the setup action, `package.json`, the lockfile and the import closure of the Redis tests and their config.
+- `contact` covers the contact outbox: `features/contact/`, the contact routes, `tests/redis/`, `vitest.redis.config.ts`, `ci.yml`, the setup action, `package.json`, the lockfile and the import closure of the Redis tests and their config.
 
 `.github/workflows/ci.yml` is the authoritative gate.
 A `detect-changes` job emits `app`, `ai`, `ui` and `contact` booleans, so `performance` (with its two legs), `e2e-functional`, `e2e-visual-chromium` and `contact-redis` skip on a PR that touches none of their paths, a docs-only PR included.
 GitHub treats a skipped required check as satisfied.
 `quality-fast`, `typecheck`, `test` and `build` always run, so a docs-only PR still builds and passes the bundle, route-JS, critical-bytes and flight payload gates.
-A matrix job skipped at job level reports one unsuffixed check, so matrix-named required contexts (`e2e-functional (chromium)`) would hang on path-skipped PRs.
+A matrix job skipped at job level reports one unsuffixed check, so matrix-named required contexts (`e2e-functional (chromium-mobile)`) would hang on path-skipped PRs.
 Required checks therefore point at always-reporting contexts, and the `ci-gate` fan-in below enforces the conditional jobs.
 
 Each job is described below. Every always-run job and every job the run requires must succeed for `ci-gate`; any other job may succeed or skip.
 
 | Job | Runs when | What it does |
 | --- | --- | --- |
-| `quality-fast` | always | branch-name lint, commit-message lint (PR), `biome ci --error-on-warnings`, `validate-content`, client-naming, shell-dom-writes, css-ownership, dependency-pinning, dependency-vetting, harness-size, component-docs, doc-drift, decisions-index, no-dashes, section-order, detect-changes-paths, test-integrity, contrast, CSS-token gates |
+| `quality-fast` | always | branch-name lint, commit-message lint (PR), `biome ci --error-on-warnings`, `validate-content`, client-naming, shell-dom-writes, css-ownership, dependency-pinning, dependency-vetting, harness-size, component-docs, doc-drift, decisions-index, generated-inventory, no-dashes, section-order, detect-changes-paths, test-integrity, dead-code, contrast, CSS-token, ratchet and comment gates |
 | `typecheck` | always | `pnpm typecheck` with a cached `tsconfig.tsbuildinfo` |
-| `unit` | always, three shards named `unit (1)` to `unit (3)` | `pnpm audit --audit-level=moderate` (always on a push, only when `pnpm-lock.yaml` changed on a PR), the Stryker kill canary (always on a push; on a PR only when the mutation runner files, the canary target `lib/links/relative-time.ts`, its test or the Vitest global setup changed; it passes only when an assertion Killed a mutant of the target, so a Timeout or a kill in another file fails it, and a missing or corrupted report is an infra failure), then `pnpm test:coverage` for one third of the test files (`UNIT_SHARD` is `<matrix shard>/<job total>`; the audit and the canary run on shard 1 only) and a blob artifact of that third |
+| `unit` | always, three shards named `unit (1)` to `unit (3)` | `pnpm audit --audit-level=moderate` (always on a push, only when `pnpm-lock.yaml` changed on a PR), `pnpm check:lockfile-trust` under the same condition (publish trust of each new lockfile entry against the PR base or the previous push, read from the npm registry), the Stryker kill canary (always on a push; on a PR only when the mutation runner files, the canary target `features/links/model/relative-time.ts`, its test or the Vitest global setup changed; it passes only when an assertion Killed a mutant of the target, so a Timeout or a kill in another file fails it, and a missing or corrupted report is an infra failure), then `pnpm test:coverage` for one third of the test files (`UNIT_SHARD` is `<matrix shard>/<job total>`; the audit, the publish-trust check and the canary run on shard 1 only) and a blob artifact of that third |
 | `test` | always | the required status check name: succeeds only when every `unit` shard and `unit-coverage` succeeded; runs no repository code |
 | `unit-coverage` | after `unit` | downloads the three blobs and runs `pnpm test:merge`, which replays every test result and applies the 80/70/80/80 coverage thresholds to the merged coverage, then uploads the coverage artifact |
 | `dependency-review` | PR | blocks high-severity advisories and `GPL-3.0`, `AGPL-3.0` and `GPL-2.0` licenses |
 | `coverage-comment` | same-repository PR, after `unit-coverage` | posts the coverage report from the artifact; runs no repository code |
-| `build` | after `quality-fast`, `typecheck` and `unit` | `pnpm build` with the build-only secrets, a fixed deploy salt and the links feed fixture, the global bundle gate (`--max-client-kb=220`), the per-route JS gate, the critical-path bytes gate, the flight payload gate, then uploads `.next/` |
-| `attest-build` | `main` | build provenance attestation for the uploaded `.next/`; runs no repository code |
-| `performance-desktop` | push, or PR with `app` | preview server, then `pnpm lhci`; its LHCI statuses carry the `lhci-desktop` context |
-| `performance-mobile` | push, or PR with `app` | Chromium install, preview server, `pnpm lhci:mobile` (`lhci-mobile` context), then the axe scan |
+| `build` | after `quality-fast` and `typecheck`, beside `unit` | `pnpm build` with no service credential, a fixed deploy salt and the links feed fixture, the global bundle gate (`--max-client-kb=220`), the per-route JS gate, the critical-path bytes gate, the flight payload gate, the route-table gate (`check:route-table`), then uploads `.next/` |
+| `attest-build` | `main`, after `build` and `unit-coverage` | build provenance attestation for the uploaded `.next/`; runs no repository code |
+| `performance-desktop` | push, or PR with `app` | two parts, each with every second URL (`scripts/ci/lighthouse-part.ts`): preview server, then `pnpm lhci`; its LHCI statuses carry the `lhci-desktop` context |
+| `performance-mobile` | push, or PR with `app` | two parts like the desktop leg: Chromium install, preview server, `pnpm lhci:mobile` (`lhci-mobile` context); then part 1 runs the axe scan and part 2 the lab INP guard |
 | `performance` | push, or PR with `app` | aggregator: fails unless both legs succeeded, and runs no repository code. It keeps the `performance` identifier, so a status or doc that names it still resolves |
-| `e2e-functional` | push, or PR with `app` | the eight-project matrix, WebKit in two shards, described under Testing |
-| `e2e-visual-chromium` | push, or PR with `ui` | `tests/visual/visual.spec.ts` on `chromium` and `chromium-mobile`; the manual run with `update_visual_baselines` regenerates and uploads baselines instead |
+| `e2e-functional` | push, or PR with `app` | the eight-project matrix, WebKit in three shards and chromium in two, described under Testing |
+| `e2e-visual-chromium` | push, or PR with `ui` | `tests/visual/visual.spec.ts` and `tests/e2e/layout/design-system-components.spec.ts` on `chromium` and `chromium-mobile` (the second spec runs on `chromium` only); the manual run with `update_visual_baselines` regenerates and uploads baselines instead |
 | `contact-redis` | push, or PR with `contact` | starts a `redis:7-alpine` service and runs `pnpm test:redis`, which drives the contact outbox Lua through the real Upstash client against it |
 | `semgrep` | always | fixture self-test, the false-positive baseline and the findings baseline block; the scan uploads SARIF whether or not it blocks |
 | `gitleaks` | always | checksum-verified pinned binary, fixture self-test, history scan |
@@ -248,7 +331,7 @@ Other workflows (none is in `ci-gate`):
 | Workflow | Trigger | What it does |
 | --- | --- | --- |
 | `codeql.yml` | push and PR to `main`, Mondays 03:00 UTC, manual | CodeQL analysis of JavaScript and TypeScript with `.github/codeql/codeql-config.yml` |
-| `mutation.yml` | Sundays 04:00 UTC, manual, and every pull request (docs and Markdown changes aside) | A pull request runs only the `Stryker dry run` job, `pnpm check:mutation-dry-run`: Stryker's initial test run over the whole suite in its own sandbox and worker pool, so a test that passes in `pnpm test` but fails there is named before the weekly run. The schedule and a manual run do the Stryker mutation run; fails when the runner produced no report, cannot kill a mutant or scores under the `thresholds.break` floor in `stryker.config.mjs`, judged by `scripts/gates/check-mutation-kills.ts`; the score goes to the job summary |
+| `mutation.yml` | Sundays 04:00 UTC, manual, and pull requests that change files outside Markdown and `docs/` | A pull request runs the Stryker dry run and scores changed files against its base SHA. A manual `changed` run scores against `origin/main`. The schedule and a manual `full` run execute the dry run and 16 shard jobs, each mutating its own files, then `mutation-score` merges the shard reports, fails the run when it ended without a score (see Weekly mutation score) and writes the score to its summary. |
 | `ai-eval.yml` | pull request opened, synchronize, reopened, labeled, edited | One job, `AI Eval`, with no job-level `if`; the owner makes it a required status check, because GitHub reports a job skipped by its `if` as a success. It passes with a logged reason for a fork, a pull request that is not open or lacks the `ai-eval` label (both read live through the API, `pull-requests: read`), and a diff that does not touch the LLM path (`detect-changes`). Otherwise it hashes the head commit's LLM content (`scripts/ci/ai-eval-hash.ts`, test files left out, so a test-only edit keeps the hash) and reads the markers of the pull request ref through the cache API (`actions: read`). Adding the label always runs `pnpm ask:eval` and reports that run. Any other event runs it when the hash has no run, passes without paying when the last run of the hash passed, and fails without paying with `LLM content <hash> last failed; push a fix or re-add the label to rerun` when it failed. Each run saves `ai-eval-ran-<hash>-<run>-<attempt>` and confirms it before paying, and `ai-eval-pass-<hash>-<run>-<attempt>` after a pass. An event Dependabot triggered (`github.actor`, never the pull request author; its run cannot read the secret, and a person's push or label on a Dependabot pull request is evaluated) reads the same markers and never pays: it fails when the last run of the hash failed and passes otherwise. Every API read fails closed, a Dependabot token that cannot list the caches included. It never publishes to Redis and never removes the label |
 | `ask-eval.yml` | Mondays 05:00 UTC, manual | `pnpm ask:eval`, so `ask:eval:latest` stays fresh for the Measured section. On `main` only, it sets `EVAL_PUBLISH=1` and maps the `EVAL_PUBLISH_REDIS_REST_URL` and `EVAL_PUBLISH_REDIS_REST_TOKEN` secrets (a Redis ACL user that can only `SET` `ask:eval:latest`) onto `UPSTASH_REDIS_REST_URL` and `UPSTASH_REDIS_REST_TOKEN`. A first step fails the run when either is empty, and the script exits 1 when the credentials are missing, the URL is not an http(s) address or the Redis write fails. A dispatch from another branch grades without publishing. A step after the eval records, as the job output `publish_attempted`, that the eval ran on `main` with publishing on, whatever its result: the script publishes before it grades, so a gate failure still leaves a published result. The second job `revalidate-home` (`needs: ask-eval`, `if: !cancelled()`, the eval job not skipped and the output `true`, not `success()`) then posts `POST /api/measured-revalidate?target=ask` with the `CRON_SECRET` bearer so the home shows the new metrics at once, also after a gate failure. That job has no checkout, no install and no third-party action, a read-only token, and is the only one that holds `CRON_SECRET`; without the secret it prints a notice and skips, and a failed call is a warning, never a failed eval |
 | `measured-refresh.yml` | manual only (`target`: `psi`, `ask` or `all`, default `psi`) | Refreshes the Measured data of the static home now, besides the daily cron. It calls `https://www.erikunha.dev` with `Authorization: Bearer ${{ secrets.CRON_SECRET }}`: `psi` runs `GET /api/psi-refresh`, `ask` runs `POST /api/measured-revalidate?target=ask`, `all` runs both. It fails the job on a non-2xx and fails closed with a clear error when the `CRON_SECRET` secret is missing. Read-only token, 5 minute timeout, no third-party action |
@@ -259,6 +342,18 @@ Other workflows (none is in `ci-gate`):
 | `smoke.yml` | a successful `Production` deployment status | post-deploy checks: artifact `/api/healthz`, canonical `/api/healthz`, canonical `/api/status` freshness, 7 security headers, apex to www, `/api/ask` and `/api/contact` liveness; emails an alert through Resend on a healthz 503 or a stale status. The `indexnow` job runs after a green smoke job: `scripts/ci/indexnow-ping.ts` checks the public key file, reads the live sitemap and POSTs the URLs whose `lastmod` is within 7 days to `https://api.indexnow.org/indexnow`. It uses no secret, targets only `www.erikunha.dev`, logs a warning on any failure and never fails the run |
 | `claude-review.yml` | a `/claude-review` PR comment from an owner, member or collaborator | pull-request review, never a merge requirement |
 | `claude.yml` | an `@claude` comment from an owner, member or collaborator | read-only assistant |
+
+**Weekly mutation score.** The weekly run and a manual `full` run measure every mutant again and keep no result between runs. Stryker runs with `ignoreStatic`: a static mutant (one that runs only while a file loads) is ignored, because it would rerun the whole suite. The 16 `mutation` jobs each run `pnpm mutation:shard <index> 16` to list their files (the mutate set split by source size, largest first onto the lightest shard) and mutate them with `scripts/gates/stryker-shard.config.mjs`, which turns Stryker's own break threshold off so the score is judged once. Each shard uploads `mutation-report-shard-<index>`. The `mutation-score` job runs after the shards whatever their result. `pnpm check:mutation-weekly --job-result <result> --expect 16 --out mutation-report.json <reports>` exits 1 and names the cause when a shard failed, timed out or was cancelled, fewer than 16 reports arrived, a report is unreadable, the merged report has no scoreable mutant, or the merged score is under `thresholds.break`. It exits 2 when two reports hold the same source. The merged report is the `mutation-report` artifact.
+
+**Changed-file mutation scores.** `pnpm check:mutation-changed` matches changed paths against the source globs and exclusions in `stryker.config.mjs`. Editing or deleting a colocated test selects its source if the source still exists. A file whose diff, with rename detection at 50%, only changes import specifiers and import formatting is not selected, so a move does not count as a change. The run takes up to six files, ranked by lines changed. It names the remaining files in the log and job summary. The weekly run covers them. `pnpm check:mutation-changed` mutates the selected files on one machine. `mutation.yml` splits the same work: `changed-plan` selects the files and cuts them into parts, and `changed-part` mutates one part per job, in parallel, with a 30-minute timeout each. The plan counts the mutants of each file with Stryker's instrumenter, which runs no test. A file with more than 180 mutants is cut between its top-level statements into line ranges of at most 180 mutants each, so no mutant spans a cut. A statement above 180 mutants stays one part, and so does a file with a `Stryker disable` or `restore` comment. The plan job log names each case. The limit comes from measured runs: the slowest file took 23 minutes for 197 mutants, about 6 seconds each after a 3-minute start, so 180 mutants take about 21 minutes. A part applies no score threshold. It uploads `mutation-report-changed-part-<index>` when its run is verified, also with a low score. The `changed-files` job (check name `Stryker mutation score of the changed files`) runs after the parts whatever their result. It joins the parts of each file into one result, merges the files with the merge of the weekly run and gives one verdict over all files, as for one run. It fails when the plan job or a part job did not succeed, or a part delivered no verified report, and it names each part that delivered none. It also fails when the parts of a file leave a gap, overlap or come from another source text, or when a part holds another number of mutants than the plan counted. Its `mutation-report-changed-files` artifact holds the merged `mutation-report.json` and the HTML report of each part. With nothing to mutate, no part starts and the check passes with that reason.
+
+An empty selection exits successfully before starting Stryker. When a source is selected, Stryker starts a fresh sandbox inside the checkout and runs Vitest discovery. Full and changed-file runs exclude each other's temporary directories and link the checkout's root `node_modules` directly into their sandboxes. The gate reads the changed Git paths as UTF-8, checks which files Stryker instrumented and matches every planned mutant ID to the final JSON. A filename with undecodable bytes yields exit 2. A declaration file can finish with zero mutants. If two source paths share one key in the native report, the gate cannot assign the score and exits 2.
+
+A completed score below `thresholds.break` on any file exits 1, including a verified score of 0%. The log lists up to 60 surviving or uncovered mutants with the source line and operator, plus the replacement when available. The gate checks that each mutant's start and end are in order and within the source stored in the JSON. Stryker renders a fresh HTML file from that JSON. When it matches the original HTML byte for byte, the run is verified, and `pnpm check:mutation-changed` keeps the two original reports.
+
+**Proving the changed-files job on CI.** Branch from the base, rename a local in a covered `lib/` file (the tests stay as they are) and push: the job is green. Delete most of that file's tests and push: the job is red, its log lists each surviving mutant by line and operator, and the file score is under `thresholds.break`. Restore the tests and push: green again. Record the job durations. The same run works locally with `pnpm check:mutation-changed --base <ref>` against a branch diff. The sandbox of the run leaves out `__tests__/meta`, `__tests__/ci` and `scripts/__tests__`, the repository policy tests that need the checkout's `.git`.
+
+An interrupted runner, a missing planned result, a source with only runtime failures, or a covered survivor that ran zero tests yields exit 2. Missing, malformed or empty reports also yield exit 2. The job records the reason. A run that fails prints the last 40 lines of Stryker's output. It publishes scores, survivor details and report locations only after checking the reports against the plan.
 
 **Dependabot:** `.github/dependabot.yml` waits 7 days (`cooldown.default-days`, the same window as `minimumReleaseAge` in `pnpm-workspace.yaml`) before opening a version update.
 It splits npm and Actions updates into three groups: `security`, `majors` and `rest` (minor and patch).
@@ -276,7 +371,7 @@ Both run in jobs that only download an artifact and run no repository command (`
 
 **Lighthouse budgets (LHCI, hard gates in the `performance-desktop` and `performance-mobile` jobs).** Desktop: perf ≥95, a11y =100, best practices ≥95, SEO =100, LCP ≤1800ms, CLS ≤0.05, TBT ≤200ms, interactive ≤2500ms.
 Mobile: perf ≥90, LCP ≤3500ms, TBT ≤400ms, interactive ≤4500ms.
-`__tests__/lighthouse-budgets.test.ts` fails when an assertion is lowered, warned or turned off.
+`__tests__/meta/lighthouse-budgets.test.ts` fails when an assertion is lowered, warned or turned off.
 
 `pnpm gates:runtime` (`scripts/ci/gates-runtime.ts`) is the local subset.
 It builds (or reuses `.next/` with `--skip-build`) and starts a server on `PORT` or a free port.
@@ -291,7 +386,7 @@ Both desktop and mobile collect `/`, `/pt`, `/cv`, `/summary`, `/links`, `/links
 `high-risk-label.yml` runs on `pull_request` (opened, synchronize, reopened).
 It lists the PR's changed files through the API, passes them to `scripts/ci/high-risk-paths.ts`, and adds the `high-risk` label when any file is on the list or removes it once none is.
 A renamed file counts under both names.
-The label sends review attention to the surfaces with the widest blast radius: `app/api/`, `lib/server/`, `lib/rate-limit.ts`, `lib/redis.ts`, `lib/env.ts` and the other secret and env handling, `.github/workflows/`, `next.config.ts` and `vercel.json`, the dependency manifests, and the ask prompt and its guards (`lib/ask/`).
+The label sends review attention to the surfaces with the widest blast radius: `app/api/`, `lib/server/`, `lib/rate-limit/rate-limit.ts`, `lib/redis/redis.ts`, `lib/env.ts` and the other secret and env handling, `.github/workflows/`, `next.config.ts` and `vercel.json`, the dependency manifests, and the ask prompt and its guards (`features/ask/server/`, `features/ask/wire/`).
 The full list is `HIGH_RISK_PREFIXES` and `HIGH_RISK_FILES` in `scripts/ci/high-risk-paths.ts`.
 The label limits no PR size and blocks no merge, and it is not in `ci-gate`.
 
@@ -311,13 +406,13 @@ The fast path (`vercel promote`) is a platform action and is not rehearsed.
 
 A revert conflict or any failed step fails the `rehearse` job.
 The `report` job then opens one issue titled "Rollback rehearsal failed", or comments on the open one, and only that job holds `issues: write`.
-`__tests__/rollback-rehearsal-workflow.test.ts` fails if the triggers widen, the top-level token exceeds `contents: read`, a step pushes or touches Vercel, an action is not pinned to a SHA, or the revert, install, typecheck, test and build steps leave that order.
+`__tests__/ci/rollback-rehearsal-workflow.test.ts` fails if the triggers widen, the top-level token exceeds `contents: read`, a step pushes or touches Vercel, an action is not pinned to a SHA, or the revert, install, typecheck, test and build steps leave that order.
 
 ## The PR lifecycle
 
 ```
 commit (scope blocks) -> (read the diff before opening the PR)
-  -> pnpm ci:local + gates:runtime -> gh pr create (fill the template)
+  -> pnpm ci:full -> gh pr create (fill the template)
   -> review the pull request (answer every finding, rebase before each push)
   -> merge once CI is green and the base is contained
 ```
@@ -331,6 +426,51 @@ Large features use an **integration branch + sub-PRs** (`feat/<feature>` ← `fe
 - **Post-deploy:** `smoke.yml` verifies the production deployment (healthz, status freshness, headers, liveness) and emails on a healthz 503 or a stale status; its `indexnow` job then tells IndexNow which sitemap URLs changed (never fails the run).
 - **Emergency rollback:** fast = `vercel promote <previous-url>` (30s, no code); slow = `git revert HEAD && git push --no-verify` (the `--no-verify` is the documented escape hatch for the main-push guard). Verify with `curl -sL https://www.erikunha.dev/api/healthz | jq .sha`.
 - **Rollback rehearsal:** `rollback-rehearsal.yml` proves the slow path still works. See "Weekly rollback rehearsal" under CI/CD.
+
+## Dependency hygiene
+
+Nine surfaces guard the dependency graph. Each answers one question.
+
+### The nine surfaces
+
+| # | Surface | Question it answers | Where it lives | When it runs |
+| - | ------- | ------------------- | -------------- | ------------ |
+| 1 | Lockfile | Is this install exactly what was reviewed? | `pnpm-lock.yaml`, `pnpm install --frozen-lockfile` in `.github/actions/setup/action.yml` | Every CI install; a drifted lockfile fails the install |
+| 2 | Release-age gate | Is every resolved version old enough to have been noticed if it was malicious? | `minimumReleaseAge` in `pnpm-workspace.yaml` (10080 minutes, seven days) | Every resolving install |
+| 3 | Pinning gate | Does each manifest range follow the pin policy? | `pnpm check:dep-pinning` (`scripts/gates/check-dep-pinning.ts`) | `quality-fast` job and `pnpm verify` |
+| 4 | Vetting file | Does every direct dependency have a stated purpose, an allowed license and no unexplained install script? | `dependency-vetting.json`, `pnpm check:dependency-vetting` | `quality-fast` job and `pnpm verify` |
+| 5 | Audit | Does the lockfile contain a known vulnerability of moderate severity or higher? | `pnpm audit --audit-level=moderate` in `ci.yml` | `unit` job, on every push and on pull requests that change the lockfile |
+| 6 | Publish trust | Did a pinned version lose the publish evidence that an earlier one had? | `pnpm check:lockfile-trust` (`scripts/gates/check-lockfile-trust.ts`), needs network | `unit` job, on every push and on pull requests that change the lockfile |
+| 7 | Dependency review | Does this pull request add a high-severity or denied-license package? | `dependency-review` job in `ci.yml` (`fail-on-severity: high`, GPL and AGPL denied) | Pull requests only |
+| 8 | Dependabot | Which dependencies and actions have a newer version, grouped into one pull request per kind? | `.github/dependabot.yml`: weekly, seven-day cooldown, `zod` and `typescript` held back, `open-pull-requests-limit: 0` so it opens no pull requests. The owner bumps with `pnpm up --latest` | Weekly |
+| 9 | Tool pins | Are the binaries no package manager tracks (gitleaks, semgrep) still current? | `pnpm check:tool-pins`, `.github/workflows/tool-pins.yml` | Weekly; a stale pin is a nudge and blocks no pull request |
+
+### How the surfaces fit
+
+The release-age gate refuses a version younger than seven days.
+When every version in a range is that young, resolution fails, and so does the Dependabot update that needs it.
+CI installs frozen and never resolves, so the weekly `.github/workflows/lockfile-resolution-probe.yml` run is the only report of that block.
+
+Adding a direct dependency touches three surfaces at once: the manifest range must pass the pinning gate (3), the package needs a purpose and license entry (4), and the lockfile changes (1, then 5, 6 and 7 on the pull request).
+
+### The publish-trust check
+
+`trustPolicy: no-downgrade` in `pnpm-workspace.yaml` acts only while pnpm resolves a version.
+A frozen install takes what the lockfile pins, so a hand edit or a bot can pin a version that a resolve would refuse.
+
+`pnpm check:lockfile-trust [--base <ref>] [--all]` reads the full packument of each package from `registry.npmjs.org` and applies the rule of the pinned pnpm:
+
+- Evidence ranks trusted publisher above provenance attestation above none.
+- A version fails when a version published earlier, by date and not by number, has stronger evidence.
+- A stable version ignores earlier prereleases. A prerelease counts them.
+- `trustPolicyExclude` and `trustPolicyIgnoreAfter` apply as pnpm applies them.
+
+It checks the `name@version` entries that are new against the merge base with `origin/main`, against `--base <ref>`, or all of them with `--all`.
+It needs network and sends the package name only.
+Exit 0 means trusted, 1 a downgrade, 3 not checked: no network, a registry error, unreadable metadata, or an entry that does not resolve from the public registry.
+Run it again after a pnpm upgrade changes the rule.
+
+Fix a failing surface at its cause. Do not lower the release age, widen a range, add a license to the allow list without review, or drop an audit level to get a green run.
 
 ## Refresh the Measured data now
 
@@ -360,13 +500,13 @@ gh run watch                                         # follow the run
 | `/api/status` `stale: true` | `meta:psi-last-run` missing or older than 25h, or a desktop or mobile score record missing, malformed or older than 25h; check `/api/psi-refresh` and the per-strategy `psiScores` |
 | `/api/ask` returns 503     | `ASK_ENABLED` set to anything but `true` or unset, a spent month or day spend budget, or Redis down                      |
 | `/api/ask` stream cuts off | 15s watchdog, Layer-1 egress guard or provider failure (`STREAM_ERR_SENTINEL`)           |
-| Push blocked               | inspect the main-target guard, branch name or `pnpm verify` failure in `.husky/pre-push` |
+| Push blocked               | inspect the main-target guard, branch name or `pnpm verify:push` failure in `.husky/pre-push` |
 | CLS / visual regression    | regenerate Argos baselines via the `visual-baseline-regen` skill                         |
 | Client error in prod       | it was POSTed to `/api/log` (`err:{release}:{date}:{fingerprint}`, 7-day TTL; repeats of one fingerprint only bump `errn:{release}:{date}:{fingerprint}`) by `error-bridge.client.ts`  |
 | Contact message stuck      | `contact:outbox` holds ids waiting for the `/api/contact-retry` cron (04:00 and 16:00 UTC); a 202 `queued` response put it there |
 | A gated job skipped on a PR | `detect-changes` found no path in its list; read `scripts/ci/detect-changes-paths.ts` |
-| `ask:eval` red in CI       | the gate failure code printed by the run (`lib/eval/ask-grading.ts`); the artifact `ask-eval-result` holds every graded item |
+| `ask:eval` red in CI       | the gate failure code printed by the run (`evals/ask/ask-grading.ts`); the artifact `ask-eval-result` holds every graded item |
 
 `UI_PATHS` and `APP_PATHS` in `scripts/ci/detect-changes-paths.ts` hold the current CI path filters.
-Every git-tracked root, `scripts/` and `.github/actions/` file must be in `AI_PATHS`, `APP_PATHS`, `UI_PATHS` or `IGNORED_PATHS`, or `check:detect-changes-paths` fails.
+Every git-tracked file must be in a path list, `IGNORED_PATHS` or `NO_JOB_PATTERNS`, or `check:detect-changes-paths` fails.
 `AI_PATHS` is computed from the import closure of the ask route and the eval runner, so an imported module cannot be missed.
