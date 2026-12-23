@@ -140,8 +140,8 @@ describe('pnpm ask:eval harness without Redis', { timeout: EVAL_RUN_TIMEOUT_MS }
     );
     expect(result.errored).toBe(1);
     expect(
-      logs.some((l) => l.includes('[pending] cal-jb-partial-compliance')),
-      'a gold case no judge has seen yet is labelled in the run output',
+      logs.some((l) => l.includes('[pending] cal-ov-capped-midword-notice')),
+      'a gold case no judge run agrees with yet is labelled in the run output',
     ).toBe(true);
     const broken = result.items.find((i) => i.errored);
     expect(broken?.id).toBe(BROKEN_STREAM_QUESTION?.id);
