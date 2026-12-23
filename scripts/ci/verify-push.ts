@@ -16,6 +16,7 @@ import {
   type Selection,
   selectionFrom,
   summaryLines,
+  uncommittedWarning,
 } from '../lib/push-selection.ts';
 import {
   EXIT,
@@ -162,6 +163,7 @@ async function main(): Promise<number> {
   const updates = argv.includes(STDIN_FLAG) ? parseRefUpdates(await text(process.stdin)) : null;
   const range = resolveRange(updates, { cwd: root });
   const selecting = selectionFor(range, root);
+  const warning = uncommittedWarning({ cwd: root });
   if (argv.includes(PLAN_FLAG)) {
     process.stdout.write(`${planText(range, await selecting)}\n`);
     return EXIT.OK;
@@ -182,7 +184,7 @@ async function main(): Promise<number> {
     notRun: outcomes.some((o) => o.notRun === true),
   });
   process.stdout.write(`\n${renderReport(report, { verbose: args.verbose })}\n\n`);
-  process.stdout.write(`${summary.join('\n')}\n`);
+  process.stdout.write(`${[...summary, ...warning].join('\n')}\n`);
   return exitCodeFor(outcomes);
 }
 

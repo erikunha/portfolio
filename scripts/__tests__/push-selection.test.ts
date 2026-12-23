@@ -13,6 +13,7 @@ import {
   resolveRange,
   selectionFrom,
   summaryLines,
+  uncommittedWarning,
 } from '../lib/push-selection';
 
 const ZERO_SHA = '0'.repeat(40);
@@ -205,6 +206,29 @@ describe('resolveRange', () => {
         'lib/b.ts',
         'lib/new.ts',
       ]);
+    },
+    SUBPROCESS_TEST_TIMEOUT_MS,
+  );
+
+  it(
+    'names every file the tests read that the push does not carry',
+    () => {
+      commit({ 'lib/a.ts': 'a', 'lib/b.ts': 'b' });
+      write('lib/b.ts', 'edited');
+      write('lib/new.ts', 'new');
+      const warning = uncommittedWarning({ cwd: repo }).join('\n');
+      expect(warning).toContain('2 uncommitted files');
+      expect(warning).toContain('lib/b.ts');
+      expect(warning).toContain('lib/new.ts');
+    },
+    SUBPROCESS_TEST_TIMEOUT_MS,
+  );
+
+  it(
+    'says nothing when every file is committed',
+    () => {
+      commit({ 'lib/a.ts': 'a' });
+      expect(uncommittedWarning({ cwd: repo })).toEqual([]);
     },
     SUBPROCESS_TEST_TIMEOUT_MS,
   );

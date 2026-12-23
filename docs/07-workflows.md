@@ -68,7 +68,7 @@ Three `quality-fast` steps are not in the chain: the branch-name lint (the pre-p
 
 ### The pre-push run
 
-`pnpm verify:push` (`scripts/ci/verify-push.ts`, rules in `scripts/lib/push-selection.ts`) runs the same static gates as `pnpm verify`, then only the unit test files a change can affect. The hook passes `--stdin`, so the change is the diff from the remote sha of each pushed ref to `HEAD`, or from the merge base with `origin/main` for a new branch. Uncommitted and untracked files are added. Without `--stdin` the change is measured from the merge base. `--plan` prints the changed files, the selected test files and the reasons, and runs nothing.
+`pnpm verify:push` (`scripts/ci/verify-push.ts`, rules in `scripts/lib/push-selection.ts`) runs the same static gates as `pnpm verify`, then only the unit test files a change can affect. The hook passes `--stdin`, so the change is the diff from the remote sha of each pushed ref to `HEAD`, or from the merge base with `origin/main` for a new branch. Uncommitted and untracked files are added, and the summary names them, because the checks read the working tree and the push does not carry it. Without `--stdin` the change is measured from the merge base. `--plan` prints the changed files, the selected test files and the reasons, and runs nothing.
 
 A selected run holds three sets:
 
