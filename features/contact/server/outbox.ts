@@ -5,8 +5,9 @@ import { HOURS_PER_DAY, MS_PER_HOUR, SECONDS_PER_HOUR } from '@/lib/time/time';
 
 const OUTBOX_KEY = 'contact:outbox';
 const ATTEMPTS_KEY = 'contact:outbox:attempts';
-const FIRST_PENDING_INDEX = 0;
-const LAST_PENDING_INDEX = -1;
+const GAVE_UP_KEY = 'contact:outbox:gave-up';
+const FIRST_INDEX = 0;
+const LAST_INDEX = -1;
 const INITIAL_ATTEMPTS = 0;
 const ATTEMPT_INCREMENT = 1;
 
@@ -62,6 +63,7 @@ export const CONTACT_MAX_RETRY_ATTEMPTS = 3;
 const RESEND_IDEMPOTENCY_WINDOW_MS = HOURS_PER_DAY * MS_PER_HOUR;
 export const CONTACT_MAX_RETRY_AGE_MS = RESEND_IDEMPOTENCY_WINDOW_MS;
 export const CONTACT_OUTBOX_MAX = 200;
+export const CONTACT_GAVE_UP = 'gave-up';
 
 export function isContactRetryExpired(receivedAtMs: number, nowMs: number): boolean {
   const age = nowMs - receivedAtMs;
@@ -116,7 +118,7 @@ export async function isContactPending(msgId: string): Promise<boolean> {
 }
 
 export function getPendingContactIds(): Promise<string[]> {
-  return getRedis().zrange<string[]>(OUTBOX_KEY, FIRST_PENDING_INDEX, LAST_PENDING_INDEX);
+  return getRedis().zrange<string[]>(OUTBOX_KEY, FIRST_INDEX, LAST_INDEX);
 }
 
 export function getContactMessage(msgId: string): Promise<ContactMessage | null> {
@@ -140,9 +142,23 @@ export async function releaseContactAttempt(msgId: string, reserved: number): Pr
   return reply === RELEASE_REPLY.released;
 }
 
-export async function removePendingContact(msgId: string): Promise<void> {
+export async function removePendingContact(
+  msgId: string,
+  outcome?: typeof CONTACT_GAVE_UP,
+): Promise<void> {
   const transaction = getRedis().multi();
   transaction.zrem(OUTBOX_KEY, msgId);
   transaction.hdel(ATTEMPTS_KEY, msgId);
+  if (outcome === CONTACT_GAVE_UP) {
+    transaction.zadd(GAVE_UP_KEY, { score: Date.now(), member: msgId });
+    transaction.expire(GAVE_UP_KEY, CONTACT_MESSAGE_TTL_SECONDS);
+  } else {
+    transaction.zrem(GAVE_UP_KEY, msgId);
+  }
   await transaction.exec();
+}
+
+export async function countContactGiveUps(): Promise<number> {
+  const gaveUp = await getRedis().zrange<string[]>(GAVE_UP_KEY, FIRST_INDEX, LAST_INDEX);
+  return gaveUp.length;
 }

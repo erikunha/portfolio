@@ -6,14 +6,36 @@ const SEMVER = /^v?(\d+)\.(\d+)\.(\d+)/;
 const USER_AGENT = 'erikunha-portfolio-pin-check';
 const ACCEPT_JSON = 'application/json';
 const CI_YAML = '.github/workflows/ci.yml';
+const SEMGREP_WRAPPER = 'scripts/gates/run-semgrep.ts';
+const SEMGREP_SKILL = '.agents/skills/semgrep/SKILL.md';
+const SEMGREP_JOB_TEST = '__tests__/ci/semgrep-ci-job.test.ts';
+const SEMGREP_REQUIREMENT = /(?<=semgrep==)\d+\.\d+\.\d+/g;
 const LINE_BREAKS = /[\r\n]+/g;
 
 export type Version = [number, number, number];
+
+export interface PinCopy {
+  file: string;
+  pattern: RegExp;
+  escaped?: boolean;
+}
+
+export type PinSource =
+  | {
+      registry: 'github';
+      repository: string;
+      artifact: (version: string) => string;
+      checksumsSuffix: string;
+      hash: PinCopy;
+    }
+  | { registry: 'pypi'; project: string };
 
 export interface Pin {
   name: string;
   file: string;
   pattern: RegExp;
+  copies: PinCopy[];
+  source: PinSource;
   latest: () => Promise<string>;
   bumpHint: string;
 }
@@ -80,15 +102,31 @@ export const PINS: Pin[] = [
     name: 'gitleaks',
     file: CI_YAML,
     pattern: /GITLEAKS_VERSION:\s*(\d+\.\d+\.\d+)/,
+    copies: [{ file: CI_YAML, pattern: /(?<=GITLEAKS_VERSION:\s*)\d+\.\d+\.\d+/g }],
+    source: {
+      registry: 'github',
+      repository: 'gitleaks/gitleaks',
+      artifact: (version) => `gitleaks_${version}_linux_x64.tar.gz`,
+      checksumsSuffix: 'checksums.txt',
+      hash: { file: CI_YAML, pattern: /(?<=GITLEAKS_SHA256:\s*)[0-9a-f]{64}/g },
+    },
     latest: latestGitleaks,
-    bumpHint: `bump GITLEAKS_VERSION in ${CI_YAML} and GITLEAKS_SHA256 with it (the sha256 of gitleaks_<version>_linux_x64.tar.gz in the release's checksums.txt; a mismatch fails the install step)`,
+    bumpHint: 'run `pnpm bump:tool gitleaks <version>`',
   },
   {
     name: 'semgrep',
     file: CI_YAML,
     pattern: /semgrep==(\d+\.\d+\.\d+)/,
+    copies: [
+      { file: CI_YAML, pattern: SEMGREP_REQUIREMENT },
+      { file: SEMGREP_WRAPPER, pattern: SEMGREP_REQUIREMENT },
+      { file: SEMGREP_SKILL, pattern: SEMGREP_REQUIREMENT },
+      { file: SEMGREP_SKILL, pattern: /(?<=Semgrep is pinned to `)\d+\.\d+\.\d+/g },
+      { file: SEMGREP_JOB_TEST, pattern: /(?<=semgrep==)\d+\\\.\d+\\\.\d+/g, escaped: true },
+    ],
+    source: { registry: 'pypi', project: 'semgrep' },
     latest: latestSemgrep,
-    bumpHint: `bump the \`semgrep==\` pin in ${CI_YAML}`,
+    bumpHint: 'run `pnpm bump:tool semgrep <version>`',
   },
 ];
 

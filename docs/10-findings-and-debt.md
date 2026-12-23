@@ -114,10 +114,19 @@ The summary now names the slowest event, its input delay, its processing time an
 
 Stryker turns a mutant on after the test file has imported its module, so a regular expression at the top of a file keeps its original value in the tests that import it statically.
 Such a mutant counts as survived when another test happens to import the module while it runs.
-In the full run of 2026-12-22 this put `redact-pii.ts` at 51%, `error-fingerprint.ts` at 44% and `report-origin.ts` at 53%; without these mutants the whole run scores 90.9% and not 86.6%.
-Twenty of the 95 survivors of that kind in `redact-pii.ts` were planted by hand, and its unit tests caught 19.
-The pull request job judges each changed file against the floor of 65, so a change to one of these files can turn it red with no weak test behind it.
-Reloading the module in each test would fix the reading, and the ratchet on `vi.resetModules` refuses it.
+A `*.load.test.ts` file fixes the reading for one module: its single test loads the module with `await import` and walks the whole table, and the file never imports that module statically.
+On 2026-12-23, local runs of the pull request part job, limited to related tests, scored these four files:
+
+| File | Before | With its load test |
+| --- | --- | --- |
+| `features/ask/server/redact-pii.ts` | 50.6% | 91.8% |
+| `lib/errors/error-fingerprint.ts` | 44.1% | 96.6% |
+| `lib/log/report-origin.ts` | 52.8% | 97.2% |
+| `lib/hiring-profile.ts` | 19.5% | 99.2% |
+
+The `redact-pii.ts` runs were also limited to its own tests and two route tests.
+Another file with such constants and no load test can still read low, and turn the pull request job red with no weak test behind it.
+The full run has not been repeated since the load tests were added.
 
 ## The drawer exit spec once saw no slide
 

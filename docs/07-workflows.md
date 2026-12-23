@@ -4,7 +4,7 @@
 
 ## Prerequisites
 
-- Use `.nvmrc` for the local Node version. `package.json` accepts `^22.22.2 || ^24.15.0 || >=26.0.0`, requires pnpm 10+, and pins the package manager to `pnpm@10.34.10`.
+- Use `.nvmrc` for the local Node version. `package.json` accepts only that major, which is also what Vercel builds and runs with, requires pnpm 10+, and pins the package manager to `pnpm@10.34.10`.
 - Install: `pnpm install` (CI uses `--frozen-lockfile`).
   One lifecycle script runs with it: `prepare` installs the Husky hooks through `scripts/install/prepare-hooks.ts`, skipped when `CI`, `VERCEL` or `NODE_ENV=production` is set. pnpm also applies `patches/next@16.5.2.patch`, which empties Next's two legacy polyfill bundles.
   Left in place they push `bundle-check` past its cap and trip the Lighthouse legacy JavaScript insight.
@@ -37,7 +37,9 @@
 | `pnpm lint:semgrep:baseline` | Scans, then compares findings with `tests/fixtures/semgrep/baseline.json` by rule, path and matched code, not line. Exit 1 lists new findings; fixed ones are reported. `-- --update --why <reason>` rewrites the baseline and keeps entries the scan could not show are gone |
 | `pnpm test:mutation` | Stryker mutation run with static mutants ignored |
 | `pnpm check:mutation-dry-run` | Stryker's initial test run over the whole suite in its own sandbox and worker pool; names each test that fails there before the weekly run (about 5 minutes) |
+| `pnpm check:discovery` / `pnpm check:lastmod` | Fail when `llms.txt` or `agent.json` differ from what `content/` renders, or a page or `content/` file changed without a new sitemap date. Both write nothing and compare file contents, so no git history is read |
 | `pnpm check:test-integrity` | Fails a focused test (`.only`), a test body with no assertion, a skip with no reason string, an untagged fixed real-time wait and an untagged read of application source (the tag is `behavioral-test-allow`) |
+| `pnpm bump:tool <name> <version>` | Rewrites every copy of a pinned scanner version (`gitleaks` or `semgrep`) and, for gitleaks, its sha256 from the release, checked against the downloaded tarball. It writes nothing on an unknown tool, a version that is not `X.Y.Z`, a missing release, a hash mismatch or a copy that differs from the pin. A release younger than 7 days needs `--allow-young` |
 | `pnpm regenerate` | Rewrites every generated text file that needs no build (decision index, changelog, `llms.txt`, sitemap dates, `docs/generated`). It refuses to lower a gate scan floor; after deleting files on purpose run `pnpm baseline:docs --only gate-scan-counts --allow-lower` |
 | `pnpm decisions:index` / `pnpm check:decisions-index` | Rewrites the decision index after a new entry / checks it against the entries |
 | `pnpm changelog:sync` | Regenerates the design-system changelog page from `(design-system)`-scoped commits |
@@ -56,7 +58,8 @@ typecheck, then test:coverage (Vitest with the coverage thresholds)
 check (Biome, warnings fail), validate-content, check:client-naming,
 check:shell-dom-writes, check:css-ownership, check:dep-pinning, check:dependency-vetting,
 check:harness-size, check:component-docs, check:section-order, check:doc-drift,
-check:decisions-index, check:baseline-docs, check:no-dashes, check:detect-changes-paths,
+check:decisions-index, check:baseline-docs, check:discovery, check:lastmod,
+check:no-dashes, check:detect-changes-paths,
 check:test-integrity,
 lint:contrast, lint:css-tokens, check:ratchet, check:comments
 ```
@@ -90,6 +93,8 @@ A selected run checks no coverage threshold, because a threshold cannot apply to
 The static steps above also run in `quality-fast`, except `typecheck`, which has its own job; each prints its own failure message. The budget gates (`bundle-check`, `route-js-check`, `gates:critical-bytes`, `gates:flight-payload`) need a build.
 
 ### One heavy run at a time
+
+A unit test file over the 45 second budget fails the run. The message names the file, the load average and the CPU count of the machine, so a slow file can be told apart from a loaded machine.
 
 Heavy runs on one machine that overlap fail tests through load alone, so they queue on a lock (`scripts/lib/machine-lock.ts`).
 Every worktree of the same user shares the lock file `~/.cache/erik-portfolio/heavy-checks.lock`.
@@ -290,6 +295,9 @@ Every key named in a `.env*.local` file (names only) is blanked, so the app cann
 - `contact` covers the contact outbox: `features/contact/`, the contact routes, `tests/redis/`, `vitest.redis.config.ts`, `ci.yml`, the setup action, `package.json`, the lockfile and the import closure of the Redis tests and their config.
 
 `.github/workflows/ci.yml` is the authoritative gate.
+A push to `main` groups the workflow and every job by commit, so each pushed head keeps its own run.
+Every other run groups by ref: a newer pull request run cancels the one before it.
+No workflow checkout stores the token in the git config (`persist-credentials: false`); `__tests__/ci/checkout-credentials.test.ts` names any job that must.
 A `detect-changes` job emits `app`, `ai`, `ui` and `contact` booleans, so `performance` (with its two legs), `e2e-functional`, `e2e-visual-chromium` and `contact-redis` skip on a PR that touches none of their paths, a docs-only PR included.
 GitHub treats a skipped required check as satisfied.
 `quality-fast`, `typecheck`, `test` and `build` always run, so a docs-only PR still builds and passes the bundle, route-JS, critical-bytes and flight payload gates.
@@ -301,7 +309,7 @@ Each job is described below. Every always-run job and every job the run requires
 
 | Job | Runs when | What it does |
 | --- | --- | --- |
-| `quality-fast` | always | branch-name lint, commit-message lint (PR), `biome ci --error-on-warnings`, `validate-content`, client-naming, shell-dom-writes, css-ownership, dependency-pinning, dependency-vetting, harness-size, component-docs, doc-drift, decisions-index, generated-inventory, no-dashes, section-order, detect-changes-paths, test-integrity, dead-code, contrast, CSS-token, ratchet and comment gates |
+| `quality-fast` | always | branch-name lint, commit-message lint (PR), `biome ci --error-on-warnings`, `validate-content`, client-naming, shell-dom-writes, css-ownership, dependency-pinning, dependency-vetting, harness-size, component-docs, doc-drift, decisions-index, generated-inventory, discovery-files, sitemap-date, no-dashes, section-order, detect-changes-paths, test-integrity, dead-code, contrast, CSS-token, ratchet and comment gates |
 | `typecheck` | always | `pnpm typecheck` with a cached `tsconfig.tsbuildinfo` |
 | `unit` | always, three shards named `unit (1)` to `unit (3)` | `pnpm audit --audit-level=moderate` (always on a push, only when `pnpm-lock.yaml` changed on a PR), `pnpm check:lockfile-trust` under the same condition (publish trust of each new lockfile entry against the PR base or the previous push, read from the npm registry), the Stryker kill canary (always on a push; on a PR only when the mutation runner files, the canary target `features/links/model/relative-time.ts`, its test or the Vitest global setup changed; it passes only when an assertion Killed a mutant of the target, so a Timeout or a kill in another file fails it, and a missing or corrupted report is an infra failure), then `pnpm test:coverage` for one third of the test files (`UNIT_SHARD` is `<matrix shard>/<job total>`; the audit, the publish-trust check and the canary run on shard 1 only) and a blob artifact of that third |
 | `test` | always | the required status check name: succeeds only when every `unit` shard and `unit-coverage` succeeded; runs no repository code |
@@ -336,7 +344,7 @@ Other workflows (none is in `ci-gate`):
 | `ai-eval.yml` | pull request opened, synchronize, reopened, labeled, edited | One job, `AI Eval`, with no job-level `if`; the owner makes it a required status check, because GitHub reports a job skipped by its `if` as a success. It passes with a logged reason for a fork, a pull request that is not open or lacks the `ai-eval` label (both read live through the API, `pull-requests: read`), and a diff that does not touch the LLM path (`detect-changes`). Otherwise it hashes the head commit's LLM content (`scripts/ci/ai-eval-hash.ts`, test files left out, so a test-only edit keeps the hash) and reads the markers of the pull request ref through the cache API (`actions: read`). Adding the label always runs `pnpm ask:eval` and reports that run. Any other event runs it when the hash has no run, passes without paying when the last run of the hash passed, and fails without paying with `LLM content <hash> last failed; push a fix or re-add the label to rerun` when it failed. Each run saves `ai-eval-ran-<hash>-<run>-<attempt>` and confirms it before paying, and `ai-eval-pass-<hash>-<run>-<attempt>` after a pass. An event Dependabot triggered (`github.actor`, never the pull request author; its run cannot read the secret, and a person's push or label on a Dependabot pull request is evaluated) reads the same markers and never pays: it fails when the last run of the hash failed and passes otherwise. Every API read fails closed, a Dependabot token that cannot list the caches included. It never publishes to Redis and never removes the label |
 | `ask-eval.yml` | Mondays 05:00 UTC, manual | `pnpm ask:eval`, so `ask:eval:latest` stays fresh for the Measured section. On `main` only, it sets `EVAL_PUBLISH=1` and maps the `EVAL_PUBLISH_REDIS_REST_URL` and `EVAL_PUBLISH_REDIS_REST_TOKEN` secrets (a Redis ACL user that can only `SET` `ask:eval:latest`) onto `UPSTASH_REDIS_REST_URL` and `UPSTASH_REDIS_REST_TOKEN`. A first step fails the run when either is empty, and the script exits 1 when the credentials are missing, the URL is not an http(s) address or the Redis write fails. A dispatch from another branch grades without publishing. A step after the eval records, as the job output `publish_attempted`, that the eval ran on `main` with publishing on, whatever its result: the script publishes before it grades, so a gate failure still leaves a published result. The second job `revalidate-home` (`needs: ask-eval`, `if: !cancelled()`, the eval job not skipped and the output `true`, not `success()`) then posts `POST /api/measured-revalidate?target=ask` with the `CRON_SECRET` bearer so the home shows the new metrics at once, also after a gate failure. That job has no checkout, no install and no third-party action, a read-only token, and is the only one that holds `CRON_SECRET`; without the secret it prints a notice and skips, and a failed call is a warning, never a failed eval |
 | `measured-refresh.yml` | manual only (`target`: `psi`, `ask` or `all`, default `psi`) | Refreshes the Measured data of the static home now, besides the daily cron. It calls `https://www.erikunha.dev` with `Authorization: Bearer ${{ secrets.CRON_SECRET }}`: `psi` runs `GET /api/psi-refresh`, `ask` runs `POST /api/measured-revalidate?target=ask`, `all` runs both. It fails the job on a non-2xx and fails closed with a clear error when the `CRON_SECRET` secret is missing. Read-only token, 5 minute timeout, no third-party action |
-| `tool-pins.yml` | Mondays 05:00 UTC, manual | `scripts/gates/check-tool-pins.ts` fails when the pinned gitleaks or semgrep version is behind upstream; a nudge, not a merge stop |
+| `tool-pins.yml` | Mondays 05:00 UTC, manual | `scripts/gates/check-tool-pins.ts` fails when the pinned gitleaks or semgrep version is behind upstream; `pnpm bump:tool <name> <version>` moves the pin; a nudge, not a merge stop |
 | `rollback-rehearsal.yml` | Mondays 06:00 UTC, manual | weekly rollback rehearsal, below |
 | `lockfile-resolution-probe.yml` | Mondays 08:00 UTC, manual | resolves every dependency range without a lockfile and keeps one open issue while `ERR_PNPM_NO_MATURE_MATCHING_VERSION` blocks it |
 | `high-risk-label.yml` | PR opened, synchronized, reopened | review-focus label, below |
@@ -514,6 +522,8 @@ gh run watch                                         # follow the run
 | CLS / visual regression    | regenerate Argos baselines via the `visual-baseline-regen` skill                         |
 | Client error in prod       | it was POSTed to `/api/log` (`err:{release}:{date}:{fingerprint}`, 7-day TTL; repeats of one fingerprint only bump `errn:{release}:{date}:{fingerprint}`) by `error-bridge.client.ts`  |
 | Contact message stuck      | `contact:outbox` holds ids waiting for the `/api/contact-retry` cron (04:00 and 16:00 UTC); a 202 `queued` response put it there |
+| Contact message given up   | `contactGiveUps` in `/api/status` is above 0: the retry stopped after 24 hours or its last attempt. The ids are in `contact:outbox:gave-up`, and each message stays at `contact:msg:<id>` for its 90 days |
+| Scheduled job stopped      | `jobs` in `/api/status` has `overdue: true`, or `null` when no run was ever recorded; check the cron runs in the Vercel dashboard |
 | A gated job skipped on a PR | `detect-changes` found no path in its list; read `scripts/ci/detect-changes-paths.ts` |
 | `ask:eval` red in CI       | the gate failure code printed by the run (`evals/ask/ask-grading.ts`); the artifact `ask-eval-result` holds every graded item |
 

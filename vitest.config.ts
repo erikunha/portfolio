@@ -1,3 +1,4 @@
+import { cpus, loadavg } from 'node:os';
 import path from 'node:path';
 import { defineConfig } from 'vitest/config';
 import type { Reporter, TestModule } from 'vitest/node';
@@ -5,6 +6,7 @@ import type { Reporter, TestModule } from 'vitest/node';
 const ISO_DATE_LENGTH = 10;
 const SECOND_MS = 1000;
 const FAILED_EXIT_CODE = 1;
+const LOAD_DIGITS = 2;
 
 export const UNIT_FILE_BUDGET_MS = 45 * SECOND_MS;
 const IN_FLIGHT_POLL_MS = 15 * SECOND_MS;
@@ -20,6 +22,11 @@ export const COVERAGE_THRESHOLDS = {
 
 function seconds(ms: number): string {
   return (ms / SECOND_MS).toFixed(1);
+}
+
+function machineLoad(): string {
+  const averages = loadavg().map((average) => average.toFixed(LOAD_DIGITS));
+  return `load average ${averages.join(' ')} on ${cpus().length} CPUs`;
 }
 
 interface FileBudgetOptions {
@@ -60,7 +67,7 @@ export class FileBudgetReporter implements Reporter {
       environmentSetupDuration + prepareDuration + collectDuration + setupDuration + duration;
     if (total <= this.options.budgetMs) return;
     this.late.push(
-      `${module.relativeModuleId} took ${Math.round(total)}ms, over the ${this.options.budgetMs}ms per-file budget`,
+      `${module.relativeModuleId} took ${Math.round(total)}ms, over the ${this.options.budgetMs}ms per-file budget (${machineLoad()})`,
     );
   }
 
@@ -86,7 +93,7 @@ export class FileBudgetReporter implements Reporter {
       if (now - since <= this.options.budgetMs || this.named.has(id)) continue;
       this.named.add(id);
       process.stderr.write(
-        `${name} still running after ${now - since}ms, over the ${this.options.budgetMs}ms per-file budget\n`,
+        `${name} still running after ${now - since}ms, over the ${this.options.budgetMs}ms per-file budget (${machineLoad()})\n`,
       );
     }
   }
