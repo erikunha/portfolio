@@ -1,10 +1,12 @@
 import { connection, type NextRequest } from 'next/server';
+import { countContactGiveUps } from '@/features/contact/server/outbox';
 import { lighthouseScoresKey, type Strategy } from '@/features/measured/server/lighthouse-scores';
 import { commitSha } from '@/lib/env-build';
 import { HTTP_STATUS } from '@/lib/http/http-status';
 import { log } from '@/lib/log/log';
 import { getHealthzLimit } from '@/lib/rate-limit/rate-limit';
 import { getRedis } from '@/lib/redis/redis';
+import { jobStatuses, readJobRuns } from '@/lib/server/job-runs';
 import { clientRateLimitKey } from '@/lib/server/rate-limit-key';
 import { err } from '@/lib/server/route';
 import { MS_PER_HOUR } from '@/lib/time/time';
@@ -13,7 +15,7 @@ const RETRY_AFTER_SECONDS = '60';
 const PSI_LAST_RUN_KEY = 'meta:psi-last-run';
 const PSI_STALE_HOURS = 25;
 const PSI_STALE_MS = PSI_STALE_HOURS * MS_PER_HOUR;
-const PSI_CACHE_TTL_MS = 5_000;
+const STATUS_CACHE_TTL_MS = 5_000;
 const PSI_STRATEGIES: readonly Strategy[] = ['desktop', 'mobile'];
 const PSI_SCORE_FIELDS = ['performance', 'accessibility', 'bestPractices', 'seo'] as const;
 
@@ -25,7 +27,7 @@ const NO_SCORES: StoredScores = { desktop: null, mobile: null };
 let _psiCache: (PsiRead & { cachedAt: number }) | null = null;
 
 async function readPsi(now: number): Promise<PsiRead> {
-  if (_psiCache && now - _psiCache.cachedAt < PSI_CACHE_TTL_MS) return _psiCache;
+  if (_psiCache && now - _psiCache.cachedAt < STATUS_CACHE_TTL_MS) return _psiCache;
   const [psiLastRun, entries] = await Promise.all([
     getRedis().get<string>(PSI_LAST_RUN_KEY),
     Promise.all(
@@ -39,6 +41,31 @@ async function readPsi(now: number): Promise<PsiRead> {
   for (const [strategy, value] of entries) scores[strategy] = value;
   _psiCache = { psiLastRun, scores, cachedAt: now };
   return _psiCache;
+}
+
+type Signals = {
+  runs: Awaited<ReturnType<typeof readJobRuns>> | null;
+  contactGiveUps: number | null;
+};
+
+let _signalsCache: (Signals & { cachedAt: number }) | null = null;
+
+function readOrNull<T>(read: Promise<T>): Promise<T | null> {
+  return read.catch((error: unknown) => {
+    log.warn('status signal unavailable', { err: error });
+    return null;
+  });
+}
+
+async function readSignals(now: number): Promise<Signals> {
+  if (_signalsCache && now - _signalsCache.cachedAt < STATUS_CACHE_TTL_MS) return _signalsCache;
+  const [runs, contactGiveUps] = await Promise.all([
+    readOrNull(readJobRuns()),
+    readOrNull(countContactGiveUps()),
+  ]);
+  const signals = { runs, contactGiveUps };
+  if (runs !== null && contactGiveUps !== null) _signalsCache = { ...signals, cachedAt: now };
+  return signals;
 }
 
 function isUsableScore(value: unknown, now: number): boolean {
@@ -71,12 +98,14 @@ export async function GET(req: NextRequest): Promise<Response> {
 
   let psiLastRun: string | null = null;
   let scores = NO_SCORES;
+  const signalsRead = readSignals(Date.now());
   try {
     ({ psiLastRun, scores } = await readPsi(Date.now()));
   } catch {
     psiLastRun = null;
     scores = NO_SCORES;
   }
+  const { runs, contactGiveUps } = await signalsRead;
 
   const now = Date.now();
   const lastRunMs = psiLastRun ? new Date(psiLastRun).getTime() : Number.NaN;
@@ -88,8 +117,10 @@ export async function GET(req: NextRequest): Promise<Response> {
   const stale =
     psiAgeMs === null || psiAgeMs > PSI_STALE_MS || !psiScores.desktop || !psiScores.mobile;
 
+  const jobs = runs === null ? null : jobStatuses(runs, now);
+
   return Response.json(
-    { sha, stale, psiLastRun, psiAgeMs, psiScores },
+    { sha, stale, psiLastRun, psiAgeMs, psiScores, jobs, contactGiveUps },
     { status: HTTP_STATUS.ok, headers: { 'Cache-Control': 'no-store' } },
   );
 }
