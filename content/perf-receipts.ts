@@ -8,8 +8,8 @@ const platformReceipts = (pt: boolean): z.input<typeof PerfReceiptSchema>[] => [
     delta: '-95%',
     company: '@ VENTURUS',
     note: pt
-      ? 'API de relatórios em uma plataforma de cliente. Reescrita de query + índices PostgreSQL.'
-      : 'reporting API at a client platform. Query rewrite + PostgreSQL indexes.',
+      ? 'tempo de resposta do backend 95% menor. Dados modelados no PostgreSQL, queries reescritas e índices, sem cache.'
+      : 'backend response time cut by 95%. Data modelled in PostgreSQL, rewritten queries and indexes, no cache.',
     project: true,
     displayValue: '40s → <2s',
     before: 40,

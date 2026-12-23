@@ -4,17 +4,17 @@
 > fintech and e-commerce, from Node.js and PostgreSQL backends to React, Next.js and Angular
 > frontends. Builds LLM systems and the evaluation that decides whether they are safe to ship.
 > Brazil · UTC-3 · open to relocation · any timezone overlap. Currently at Raylu: AI deal
-> origination · private markets. TypeScript, Python, Node.js, PostgreSQL, MongoDB, React, Next.js, Angular, AWS · LLM Systems, Evals, Agents, RAG, LangChain, LangGraph, LangSmith, Langfuse, MCP.
+> origination · private markets. TypeScript, Python, Node.js, PostgreSQL, MongoDB, React, Next.js, Angular, AWS · LLM Systems, Evals, Agents, RAG, LangChain, LangGraph, LangSmith.
 > Investor workflow screens for 50+ funds holding $500B+ in assets.
 
 ## Availability
 
 - Status: open to relocation · any timezone overlap
-- Location: Paulínia, Brazil (UTC-3)
+- Location: São Paulo, Brazil (UTC-3)
 - Current role: working remotely for Raylu (New York, US)
 - Work scope: open to any arrangement: remote worldwide, hybrid or on-site
 - Target role: Senior Software Engineer
-- Open to roles: Senior, Full-Stack Engineer, AI Engineer, Applied AI Engineer, AI Product Engineer and Founding Engineer
+- Open to roles: Full-Stack Engineer, AI Engineer, Applied AI Engineer, Forward Deployed Engineer, AI Product Engineer and Founding Engineer
 - Focus: GenAI, AI-native products, LLM systems and agents (evals, RAG, MCP)
 - Contact: erikhenriquealvescunha@gmail.com | +5519997049125
 

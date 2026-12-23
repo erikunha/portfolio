@@ -25,7 +25,7 @@ describe('pt copy states the same facts in Portuguese', () => {
 
   it('shows the pt CV header country in Portuguese', () => {
     expect(cvDocument[PT].location, 'the /pt/cv header says Brasil, not Brazil').toBe(
-      'Paulínia, Brasil',
+      'São Paulo, Brasil',
     );
   });
 

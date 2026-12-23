@@ -8,10 +8,9 @@ import {
   PROFILE_FACT,
   profile,
   profilePresentation,
-  RAYLU_SCREENS_CLAIM,
   YEARS_OF_EXPERIENCE,
 } from './profile';
-import { PROFILE_TITLE, PROFILE_TITLE_PT } from './profile-title';
+import { HEADLINE_TITLE, HEADLINE_TITLE_PT } from './profile-title';
 import { type AboutContent, AboutContentSchema } from './schemas';
 import { SITE_LOCALE, type SiteLocale } from './site-locale';
 import { social } from './social';
@@ -308,8 +307,8 @@ const aboutFor = (locale: SiteLocale): AboutContent => {
     whoami: {
       title: '# Whoami',
       intro: pt
-        ? `${PROFILE_TITLE_PT} com mais de ${YEARS_OF_EXPERIENCE} anos de software em produção, hoje construindo sistemas com LLM e as avaliações que decidem se eles vão para produção. Na Raylu, reconstruiu as quatro principais telas de listagem em que os investidores trabalham, em Next.js, React e TypeScript com TanStack Table e Query, sobre Fastify, TypeORM e PostgreSQL, para mais de ${FUNDS_SERVED} fundos com US$ ${ASSETS_UNDER_MANAGEMENT_BILLIONS}B+ em ativos. Antes, a plataforma de cashier por onde passam ${PROFILE_FACT.txPerYear} transações por ano na Betsson e storefronts para ${PROFILE_FACT.peakMau} de usuários mensais na Nike Brasil e na Centauro.`
-        : `${PROFILE_TITLE} with ${YEARS_OF_EXPERIENCE}+ years of production software, now building LLM systems and the evals that decide whether they ship. At Raylu, ${RAYLU_SCREENS_CLAIM}, for ${FUNDS_PHRASE}. Before that, the cashier platform behind ${PROFILE_FACT.txPerYear} transactions a year at Betsson and storefronts for ${PROFILE_FACT.peakMau} monthly users at Nike Brazil and Centauro.`,
+        ? `${HEADLINE_TITLE_PT} com mais de ${YEARS_OF_EXPERIENCE} anos de software em produção. Cortou em 95% o tempo de resposta de uma API de relatórios, em cerca de 52% o tempo até a interação de uma plataforma de manutenção de equipamentos e em cerca de 32% o carregamento de página na Nike Brasil e na Centauro (${PROFILE_FACT.peakMau} de usuários mensais), onde mais de 20 experimentos A/B aumentaram a conversão em cerca de 10%. Construiu a plataforma de cashier por onde passam ${PROFILE_FACT.txPerYear} transações por ano na Betsson e reconstruiu as quatro principais telas de listagem da Raylu, para mais de ${FUNDS_SERVED} fundos com US$ ${ASSETS_UNDER_MANAGEMENT_BILLIONS}B+ em ativos.`
+        : `${HEADLINE_TITLE} with ${YEARS_OF_EXPERIENCE}+ years of production software. Cut a reporting API's response time by 95%, an equipment maintenance platform's time to interactive by about 52%, and page load by about 32% at Nike Brazil and Centauro (${PROFILE_FACT.peakMau} monthly users), where 20+ A/B experiments lifted conversion about 10%. Built the cashier platform behind ${PROFILE_FACT.txPerYear} transactions a year at Betsson, and rebuilt the four main list screens at Raylu for ${FUNDS_PHRASE}.`,
       principlesTitle: pt ? '## Princípios de operação' : '## Operating Principles',
       principles: principlesFor(locale),
       statusTitle: pt ? '## Status atual' : '## Current Status',

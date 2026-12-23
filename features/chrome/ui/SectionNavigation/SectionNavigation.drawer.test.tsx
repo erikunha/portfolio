@@ -63,7 +63,9 @@ describe('SectionNavigation', () => {
       const user = setupUser();
       render(<Page />);
       const trigger = await open(user);
-      await user.click(screen.getByRole('button', { name: '[ X ] CLOSE' }));
+      const closeControl = screen.getByRole('button', { name: 'Close menu' });
+      expect(closeControl.textContent).toBe('[ X ]');
+      await user.click(closeControl);
       expect(panel().classList.contains('is-open')).toBe(false);
       expect(screen.queryByRole('dialog', { name: 'Section menu' })).toBeNull();
       expect(document.activeElement).toBe(trigger);
@@ -78,7 +80,7 @@ describe('SectionNavigation', () => {
       const user = setupUser();
       render(<Page />);
       await open(user);
-      const close = screen.getByRole('button', { name: '[ X ] CLOSE' });
+      const close = screen.getByRole('button', { name: 'Close menu' });
       const controls = panel().querySelectorAll<HTMLElement>('a[href], button');
       const last = controls[controls.length - 1] as HTMLElement;
       last.focus();
