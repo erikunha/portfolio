@@ -29,19 +29,19 @@ const APPROVED = [
       ],
       [
         'Errors',
-        'When a page breaks, your browser sends the error, the page address, the screen width and the browser version. These stay for 7 days. A summary may reach my email.',
+        'When a page breaks, your browser sends the error, the page address, the screen width, the browser version, the site version and your motion choice. These stay for 7 days. A summary may reach my email.',
       ],
       [
         'Speed measurements',
-        'The site keeps the load times of each visit for 21 days, with the page, the language, the measured element and whether it was a phone or a computer, and nothing that says who visited. Vercel, which hosts the site, also counts visits and measures speed.',
+        'The site keeps the load times of each visit for up to 28 days, with the page, the language, the measured element and whether it was a phone or a computer, and nothing that says who visited. Vercel, which hosts the site, also counts visits and measures speed.',
       ],
       [
         'Your internet address (IP)',
-        'It becomes a code before it is used to limit abuse. The site does not store the address, and the code is not kept with your message or question.',
+        'It becomes a code before it is used to limit abuse. The site does not store the address, and the code is not kept with the text of your message or question. For 60 seconds it stays with a mark of the question, to stop repeats.',
       ],
       [
         'In your browser',
-        'It holds your motion choice, the open conversation with the assistant and whether you followed the channel link. Clearing the site data removes all of it.',
+        'It holds your motion choice, the open conversation with the assistant, the numbers of your last 20 requests, the time of the last reload after an error and whether you followed the channel link. Clearing the site data removes all of it.',
       ],
       [
         'Who receives it',
@@ -49,7 +49,7 @@ const APPROVED = [
       ],
       [
         'How to delete it',
-        `In the terminal on the home page, privacy lists the questions of this session and privacy forget --all deletes them. To delete a contact message, or to ask anything, write to ${EMAIL}.`,
+        `In the terminal on the home page, privacy lists the numbers of your latest requests and privacy forget --all deletes their questions and answers. To delete a contact message, or to ask anything, write to ${EMAIL}.`,
       ],
     ],
   },
@@ -73,19 +73,19 @@ const APPROVED = [
       ],
       [
         'Erros',
-        'Se uma página quebra, o navegador envia o erro, o endereço da página, a largura da tela e a versão do navegador. Isso fica 7 dias. Um resumo pode chegar ao meu email.',
+        'Se uma página quebra, o navegador envia o erro, o endereço da página, a largura da tela, a versão do navegador, a versão do site e a escolha de animação. Isso fica 7 dias. Um resumo pode chegar ao meu email.',
       ],
       [
         'Medidas de velocidade',
-        'O site guarda por 21 dias o tempo de carregamento de cada visita, com a página, o idioma, o elemento medido e se era celular ou computador, sem dizer quem visitou. A Vercel, que hospeda o site, também conta visitas e mede velocidade.',
+        'O site guarda por até 28 dias o tempo de carregamento de cada visita, com a página, o idioma, o elemento medido e se era celular ou computador, sem dizer quem visitou. A Vercel, que hospeda o site, também conta visitas e mede velocidade.',
       ],
       [
         'Seu endereço de internet (IP)',
-        'Vira um código antes de ser usado para limitar abuso. O site não guarda o endereço, e o código não fica junto da mensagem nem da pergunta.',
+        'Vira um código antes de ser usado para limitar abuso. O site não guarda o endereço, e o código não fica com o texto da mensagem nem da pergunta. Por 60 segundos, ele fica com uma marca da pergunta, para barrar repetição.',
       ],
       [
         'No seu navegador',
-        'Ficam a escolha de animação, a conversa aberta com o assistente e a marca de inscrição no canal. Você apaga tudo limpando os dados do site.',
+        'Ficam a escolha de animação, a conversa aberta com o assistente, os números dos seus últimos 20 pedidos, a hora da última recarga por erro e a marca de inscrição no canal. Você apaga tudo limpando os dados do site.',
       ],
       [
         'Quem recebe',
@@ -93,7 +93,7 @@ const APPROVED = [
       ],
       [
         'Como apagar',
-        `No terminal da página inicial, privacy lista as perguntas da sessão e privacy forget --all apaga todas. Para apagar uma mensagem de contato ou perguntar qualquer coisa, escreva para ${EMAIL}.`,
+        `No terminal da página inicial, privacy lista os números dos seus últimos pedidos e privacy forget --all apaga as perguntas e respostas deles. Para apagar uma mensagem de contato ou perguntar qualquer coisa, escreva para ${EMAIL}.`,
       ],
     ],
   },

@@ -17,6 +17,7 @@ import {
 import { social } from './social';
 
 const SECONDS_PER_DAY = 86_400;
+const DAYS_IN_A_WEEK_LIST = 7;
 const DAY_WORD: Record<SiteLocale, string> = {
   [SITE_LOCALE.en]: 'days',
   [SITE_LOCALE.pt]: 'dias',
@@ -51,7 +52,7 @@ describe.each(SITE_LOCALES)('retention periods stated to a visitor (%s)', (local
       contact: [days(CONTACT_MESSAGE_TTL_SECONDS)],
       assistant: [days(ASK_KV_TTL_S)],
       errors: [days(ERR_KV_TTL_S)],
-      speed: [days(VITALS_TTL_S)],
+      speed: [days(VITALS_TTL_S) + DAYS_IN_A_WEEK_LIST],
     });
   });
 
