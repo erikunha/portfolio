@@ -14,7 +14,7 @@ Small product and copy decisions stay as one bullet in the month file of `docs/d
 | [0007](./0007-quality-bar.md) | Quality decides when quality and delivery speed conflict | Accepted |
 | [0008](./0008-milestones-and-integration-branch.md) | The refactor ships as ordered milestones on an integration branch | Superseded in part by [0024](./0024-refactor-delivery.md) and [0026](./0026-built-state-of-the-first-records.md) |
 | [0009](./0009-decision-log-layout.md) | The decision log is monthly archives and one generated index | Accepted |
-| [0010](./0010-stack-lock.md) | The stack is locked | Accepted |
+| [0010](./0010-stack-lock.md) | The stack is locked | Superseded by [0027](./0027-stack-lock-typescript-7.md) |
 | [0011](./0011-hosting-and-services.md) | Hosting and third-party services are Vercel, Upstash, Resend and the AI Gateway | Accepted |
 | [0012](./0012-ask-endpoint-model-and-cost.md) | The ask endpoint has one model, a cost cap and a kill switch that fails safe | Superseded in part by [0026](./0026-built-state-of-the-first-records.md) |
 | [0013](./0013-rendering-model.md) | Pages are static server components, and client islands are the exception | Accepted |
@@ -31,3 +31,4 @@ Small product and copy decisions stay as one bullet in the month file of `docs/d
 | [0024](./0024-refactor-delivery.md) | Direct refactor commits and one final pull request | Accepted |
 | [0025](./0025-rate-limit-fallback.md) | Contact and ask keep a limit when the shared limiter is down | Accepted |
 | [0026](./0026-built-state-of-the-first-records.md) | The code decides where the first records and the build differ | Accepted |
+| [0027](./0027-stack-lock-typescript-7.md) | The stack is locked, with TypeScript 7 as the compiler | Accepted |

@@ -40,7 +40,7 @@ The English and pt-BR routes live in two route groups, each with its own root la
 | --------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Next.js 16 (App Router)                 | RSC-first static generation with selective client islands                                                                                                 |
 | React 19                                | Server components + streaming hydration                                                                                                                   |
-| TypeScript strict                       | `noUncheckedIndexedAccess`, `exactOptionalPropertyTypes`; `pnpm typecheck` runs the native compiler preview (`tsgo`)                                      |
+| TypeScript strict                       | `noUncheckedIndexedAccess`, `exactOptionalPropertyTypes`; `pnpm typecheck` runs `tsc` from TypeScript 7                                                   |
 | Vercel AI Gateway + Anthropic Haiku 5.5 | Streaming `/api/ask` with prompt caching and cost tracking                                                                                                |
 | Upstash Redis                           | Rate limiting, budget cap, KV interaction log                                                                                                             |
 | Tailwind v4 (via PostCSS)               | Utility-first styling; shared design tokens authored in `app/css/theme.css` under `@theme {}`. No CSS Modules, no Style Dictionary, no build-time token pipeline |

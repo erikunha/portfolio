@@ -76,7 +76,7 @@ Before merging, also:
 - Vercel (Fluid Compute, Node runtime), Upstash Redis (rate limit, KV log), Resend (contact mail).
 - `/api/ask`: AI SDK v7 (`streamText`) through the Vercel AI Gateway, model `anthropic/claude-haiku-5.5` from `features/ask/server/model.ts`, thinking disabled, no sampling parameters, ephemeral prompt cache via `providerOptions.anthropic.cacheControl` on the system `instructions`. Needs `AI_GATEWAY_API_KEY` (OIDC on Vercel).
 - Tests: Vitest, Playwright, axe-core, Lighthouse CI, Stryker (weekly, and changed files in a pull request).
-- pnpm only, never npm or yarn. CI installs with `--frozen-lockfile`. Dependencies take `^` ranges, the packages in `TILDE_REQUIRED` (`scripts/gates/check-dep-pinning.ts`) take `~`, and only a prerelease build takes an exact version. Bump with `pnpm up --latest`, except `zod` and `typescript` (6.x), and check that `--latest` did not turn a `~` into a `^`.
+- pnpm only, never npm or yarn. CI installs with `--frozen-lockfile`. Dependencies take `^` ranges, the packages in `TILDE_REQUIRED` (`scripts/gates/check-dep-pinning.ts`) take `~`, and only a prerelease build takes an exact version. Bump with `pnpm up --latest`, except `zod`, and check that `--latest` did not turn a `~` into a `^`.
 
 ## Rules by topic
 

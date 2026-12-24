@@ -112,7 +112,7 @@ No `__tests__` folder lives under `lib/`, `components/`, `content/`, `evals/`, `
 Never `latest`, `*` or a bare dist-tag. A prerelease is pinned exactly.
 `next` takes a tilde range because `patches/next@<version>.patch` is keyed to one Next version.
 `zod` is `~`-pinned (patch updates only: its minor bumps break type inference).
-`typescript` stays on 6.x because Stryker needs the TypeScript JS API that TS7 removed. A script or test that parses source imports that API from `@typescript/typescript6`.
+`typescript` is 7.x, which has no JS API. A script or test that parses source imports the compiler API from `@typescript/typescript6`.
 The lockfile is the source of truth; CI installs with `--frozen-lockfile`.
 
 **How it is held.**

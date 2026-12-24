@@ -114,7 +114,7 @@ The contact flow, its retry and its failure modes are in `ARCHITECTURE.md` secti
 ## Build system
 
 - **Bundler:** Turbopack (Next 16). MDX compiled via `@next/mdx`, with local remark wrapper paths and the `rehype-pretty-code` package configured as string-tuples.
-- **Type check:** `pnpm typecheck` runs `tsgo` (the native TypeScript compiler preview); `typescript` itself stays on 6.x for the mutation runner.
+- **Type check:** `pnpm typecheck` runs `tsc` from TypeScript 7. The gates that parse source use the compiler API of `@typescript/typescript6`.
 - **Install-time patch:** `patches/next@<version>.patch` (registered in `package.json` `pnpm.patchedDependencies`) replaces Next's two legacy polyfill bundles with a one-line comment on every install.
   The `browserslist` floor (Chrome 93, Safari 15.4) never needs them.
   `scripts/__tests__/next-polyfill-patch.test.ts` fails when the patch no longer matches the installed Next.
