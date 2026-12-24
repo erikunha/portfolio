@@ -538,7 +538,8 @@ A change fails to merge if it regresses past a budget.
 - `lib/errors/error-bridge.client.ts` registers `error` and `unhandledrejection` listeners as an import side effect and POSTs each capture to `/api/log` with level, message, stack, url, release (the commit SHA, the value `/api/healthz` reports), motion state, viewport width and the Next digest.
   Repeats within 100 ms are deduplicated, sending is capped at 200 reports per window, and it backs off after a failure.
 - The window error bridge, error boundaries and Next error pages share `lib/errors/chunk-load-recovery.client.ts`.
-  When the browser reports that it is offline, a failed chunk leaves the document and recovery timestamp intact.
+  The reload waits 4 s: Safari aborts a chunk still in flight when the visitor opens another page, and an immediate reload would cancel that navigation.
+  When the browser reports that it is offline, at the failure or at the reload, a failed chunk leaves the document and recovery timestamp intact.
   After reconnection, a fresh failure can reload the tab once per ten minutes if session storage is available.
 - `app/api/log/route.ts` validates with zod and stores the record in Upstash KV under `err:{release}:{yyyy-mm-dd}:{fingerprint}` with a 7-day TTL and the stack cut to 4096 characters.
   The fingerprint (`lib/errors/error-fingerprint.ts`) hashes the normalized message and the first three stack frames, so a deploy does not change it.

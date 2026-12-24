@@ -130,6 +130,7 @@ test.describe('crashed island', { tag: '@cross-browser' }, () => {
     await expect
       .poll(() => documentLoads, {
         message: 'a chunk that fails to load reloads the page once before the fallback stays',
+        timeout: ISLAND_LOAD_TIMEOUT_MS,
       })
       .toBe(DOCUMENT_LOADS_WITH_ONE_RECOVERY);
     expect(

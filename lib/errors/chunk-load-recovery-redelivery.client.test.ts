@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import {
+  CHUNK_RECOVERY_DELAY_MS,
   CHUNK_RECOVERY_STORAGE_KEY,
   CHUNK_RECOVERY_WINDOW_MS,
   recoverFromChunkLoadError,
@@ -16,6 +17,11 @@ const stamps = new Map<string, string>();
 const setItem = vi.fn((key: string, value: string) => {
   stamps.set(key, value);
 });
+
+function failAndWait(error: unknown): void {
+  recoverFromChunkLoadError(error);
+  vi.advanceTimersByTime(CHUNK_RECOVERY_DELAY_MS);
+}
 
 beforeEach(() => {
   navigator.onLine = false;
@@ -38,30 +44,31 @@ afterEach(() => {
 
 it('keeps a previously offline chunk error from reloading after reconnect', () => {
   const error = new Error(CHUNK_MESSAGE);
-  expect(recoverFromChunkLoadError(error)).toBe(false);
+  failAndWait(error);
 
   navigator.onLine = true;
   vi.setSystemTime(RECONNECT_TIME);
-  const recovered = recoverFromChunkLoadError(error);
+  failAndWait(error);
 
   expect(reload).not.toHaveBeenCalled();
   expect(setItem).not.toHaveBeenCalled();
-  expect(recovered).toBe(false);
 });
 
 it('recovers a distinct online chunk error with the same message', () => {
   const offlineError = new Error(CHUNK_MESSAGE);
-  recoverFromChunkLoadError(offlineError);
+  failAndWait(offlineError);
 
   navigator.onLine = true;
   vi.setSystemTime(RECONNECT_TIME);
-  recoverFromChunkLoadError(offlineError);
+  failAndWait(offlineError);
 
   vi.setSystemTime(ONLINE_FAILURE_TIME);
-  expect(recoverFromChunkLoadError(new Error(CHUNK_MESSAGE))).toBe(true);
+  failAndWait(new Error(CHUNK_MESSAGE));
 
   vi.setSystemTime(ONLINE_FAILURE_TIME + CHUNK_RECOVERY_WINDOW_MS - 1);
-  expect(recoverFromChunkLoadError(new Error(CHUNK_MESSAGE))).toBe(false);
+  failAndWait(new Error(CHUNK_MESSAGE));
   expect(reload).toHaveBeenCalledTimes(1);
-  expect(setItem.mock.calls).toEqual([[CHUNK_RECOVERY_STORAGE_KEY, String(ONLINE_FAILURE_TIME)]]);
+  expect(setItem.mock.calls).toEqual([
+    [CHUNK_RECOVERY_STORAGE_KEY, String(ONLINE_FAILURE_TIME + CHUNK_RECOVERY_DELAY_MS)],
+  ]);
 });
