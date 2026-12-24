@@ -28,7 +28,7 @@ describe('Hero identity and static actions', () => {
       expect(name?.getAttribute('role') ?? 'heading').toBe('heading');
       const title = hero.querySelector('.hero-stack');
       expect(title?.textContent).toBe(
-        'Applied AI Engineer · 8+ years · TypeScript, Python, Node.js, PostgreSQL, MongoDB, React, Next.js, Angular, AWS · LLM Systems, Evals, Agents, RAG, LangChain, LangGraph, LangSmith',
+        'AI Engineer · 8+ years · TypeScript, Python, Node.js, PostgreSQL, MongoDB, React, Next.js, Angular, AWS · LLM Systems, Evals, Agents, RAG, LangChain, LangGraph, LangSmith',
       );
       expect(title?.closest('[aria-hidden="true"], [aria-live], [role="status"]')).toBeNull();
       expect(hero.textContent).toContain(

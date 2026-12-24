@@ -161,7 +161,7 @@ test.describe('/links link-in-bio', { tag: '@cross-browser' }, () => {
   test('types the tagline, and holds the full first phrase under reduced motion', async ({
     page,
   }) => {
-    const title = 'Engenheiro de Software Sênior';
+    const title = 'Engenheiro de IA';
     const identity = page.locator('.links-identity-box');
 
     await page.clock.install();
@@ -195,7 +195,7 @@ test.describe('/links link-in-bio', { tag: '@cross-browser' }, () => {
 
   test('renders the English title on the English route', async ({ page }) => {
     await page.goto('/links/en');
-    await expect(page.locator('.links-identity-box')).toContainText('Senior Software Engineer');
+    await expect(page.locator('.links-identity-box')).toContainText('AI Engineer');
   });
 
   test('loads both locales with every feed thumbnail rendered and zero console errors: a thumbnail host the image allowlist rejects 400s in /_next/image and fails errors-in-console', async ({

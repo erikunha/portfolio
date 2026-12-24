@@ -5,6 +5,8 @@ import path from 'node:path';
 import type { Browser } from 'playwright';
 import { chromium } from 'playwright';
 
+import { profileStack } from '@/content/profile';
+import { HEADLINE_TITLE } from '@/content/profile-title';
 import {
   BRAND_ICON_CROP,
   BRAND_ICON_PATH,
@@ -16,6 +18,8 @@ const BRAND_HEIGHT_PX = Math.round(
   (BRAND_WIDTH_PX * BRAND_ICON_CROP.height) / BRAND_ICON_CROP.width,
 );
 
+const SUBTITLE_BREAK = 4;
+
 const fontsDir = path.resolve(process.cwd(), 'public/fonts');
 
 function fontBase64(file: string): string {
@@ -25,6 +29,13 @@ function fontBase64(file: string): string {
 function buildHtml(): string {
   const mono400 = fontBase64('jetbrains-mono-400.woff2');
   const mono700 = fontBase64('jetbrains-mono-700.woff2');
+  const subtitles = [
+    profileStack.ai.slice(0, SUBTITLE_BREAK),
+    profileStack.ai.slice(SUBTITLE_BREAK),
+  ]
+    .map((items) => `<div class="subtitle">${items.join(' &bull; ')}</div>`)
+    .join('\n    ');
+  const tags = profileStack.core.map((item) => `<span class="tag">${item}</span>`).join('\n    ');
 
   return `<!DOCTYPE html>
 <html>
@@ -140,17 +151,11 @@ function buildHtml(): string {
   <div class="top">
     <div class="domain">erikunha.dev</div>
     <div class="name">ERIK CUNHA</div>
-    <div class="title">Senior Software Engineer</div>
-    <div class="subtitle">Agents &bull; MCP &bull; LLM-as-Judge &bull; Evals &bull; RAG</div>
-    <div class="subtitle" style="margin-top:4px;">Production LLM Systems &bull; Evals in CI &bull; AI-native Products</div>
+    <div class="title">${HEADLINE_TITLE}</div>
+    ${subtitles}
   </div>
   <div class="stack">
-    <span class="tag">React</span>
-    <span class="tag">Next.js</span>
-    <span class="tag">TypeScript</span>
-    <span class="tag">PostgreSQL</span>
-    <span class="tag">Node.js</span>
-    <span class="tag">AWS</span>
+    ${tags}
   </div>
 </div>
 </body>

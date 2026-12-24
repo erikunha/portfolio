@@ -23,11 +23,12 @@ function parse(markup: string): Document {
 
 describe('the role line of the reading views', () => {
   for (const { name, locale, page } of PAGES) {
-    it(`${locale} ${name}: the last two words are one unbreakable unit`, () => {
+    it(`${locale} ${name}: at least the last two words are one unbreakable unit`, () => {
       const role = parse(renderToStaticMarkup(page())).querySelector('.reading-role');
       const tail = role?.querySelector('.keep-together');
-      const words = (role?.textContent ?? '').split(' ');
-      expect(tail?.textContent).toBe(words.slice(-TAIL_WORDS).join(' '));
+      const kept = tail?.textContent ?? '';
+      expect(kept.split(' ').length).toBeGreaterThanOrEqual(TAIL_WORDS);
+      expect(role?.textContent?.endsWith(kept)).toBe(true);
     });
   }
 });

@@ -29,6 +29,7 @@ import {
   type RunOptions,
   renderReport,
   runSteps,
+  STARTING_ENV,
   type StepOutcome,
   SUITE_STEP_ID,
   spawnCaptured,
@@ -101,10 +102,13 @@ async function selectionFor(range: Range, root: string): Promise<Selection> {
   }
 }
 
-function runSelected(files: readonly string[]): Promise<ExecResult> {
-  const env = { ...process.env };
+export function runSelected(
+  files: readonly string[],
+  run: readonly string[] = SELECTED_RUN,
+): Promise<ExecResult> {
+  const env = { ...STARTING_ENV };
   delete env[SHARD_ENV];
-  return spawnCaptured('pnpm', [...SELECTED_RUN, ...files], env);
+  return spawnCaptured('pnpm', [...run, ...files], env);
 }
 
 const suiteStep = (): VerifyStep[] =>
