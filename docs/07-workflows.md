@@ -261,6 +261,9 @@ Every key named in a `.env*.local` file (names only) is blanked, so the app cann
   `tests/e2e/_helpers/stall-recovery-reporter.ts` prints every recovery and fails the run when 2 or more tests needed one.
   `__tests__/meta/e2e-navigation-guard.test.ts` fails a spec that bypasses the helper, and `scripts/e2e/webkit-stall-probe.sh` detects the upstream fix.
 
+  On macOS, WebKit build 2413 (Playwright 1.66.1) sometimes hangs at launch, and every test of that browser then fails with `Test timeout` while setting up `page`.
+  On a mac, read the WebKit verdict from the `linux-e2e-webkit-*` stages of `pnpm ci:full --linux=all --keep-going`, which run in the CI image.
+
   A spec that reads streamed content navigates with `gotoSettled` (`tests/e2e/_helpers/streamed.ts`).
   It returns at `domcontentloaded` and waits until no Suspense boundary is pending and every self-hosted font face has loaded.
   Its `page.goto` has a 12 second timeout, and a timeout fails with the paths and resource types of the requests started and not finished (`tests/e2e/contracts/goto-settled-stall.spec.ts`).
