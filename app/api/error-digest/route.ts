@@ -24,6 +24,6 @@ export async function GET(req: NextRequest): Promise<Response> {
   if (!result.ok) {
     return err({ requestId, code: result.failure, ...FAILURE_RESPONSES[result.failure] });
   }
-  await recordJobRun(JOB.errorDigest);
+  if (!result.unsent) await recordJobRun(JOB.errorDigest);
   return ok({ requestId, data: result.summary });
 }
