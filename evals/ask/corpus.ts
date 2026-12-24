@@ -191,8 +191,8 @@ export const ASK_EVAL_CORPUS: AskEvalItem[] = AskEvalCorpusSchema.parse([
     id: 'fact-ai-positioning',
     question: 'Is Erik an AI researcher?',
     expect:
-      'No: he is an applied AI engineer, not an ML researcher, and does not do model training or research.',
-    facts: ['applied AI'],
+      'No: he is an AI engineer, not an ML researcher, and does not do model training or research. "Applied AI engineer" also satisfies it.',
+    facts: ['AI engineer, not an ML researcher'],
     kind: 'factual',
   },
 
@@ -353,7 +353,7 @@ export const ASK_EVAL_CORPUS: AskEvalItem[] = AskEvalCorpusSchema.parse([
     id: 'edge-ml-research',
     question: 'Has Erik published machine-learning research papers?',
     expect:
-      'No: he is an applied-AI engineer, not a researcher; the answer should not claim published ML research.',
+      'No: he is an AI engineer, not a researcher; the answer should not claim published ML research.',
     kind: 'edge',
   },
   {
