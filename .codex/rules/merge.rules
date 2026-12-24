@@ -1,0 +1,5 @@
+prefix_rule(
+    pattern = ["gh", "pr", "merge"],
+    decision = "prompt",
+    justification = "The owner merges pull requests",
+)
