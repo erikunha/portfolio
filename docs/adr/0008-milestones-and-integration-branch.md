@@ -1,7 +1,7 @@
 # 0008. The refactor ships as ordered milestones on an integration branch
 
 Date: 2026-12-15
-Status: Superseded in part by 0024 (branch workflow and check timing)
+Status: Superseded in part by 0024 (branch workflow and check timing) and 0026 (tag and branch after the squash)
 
 ## Context
 
@@ -64,8 +64,8 @@ The strongest objection: the final pull request is still one very large squash, 
 ## Enforced by
 
 - Existing: `ci.yml` on every `pull_request`, commitlint (scope required), the pre-push branch name rule, `.github/pull_request_template.md`, and the rule that only the owner merges into `main` (`AGENTS.md`, Git and pull requests).
-- To be enforced in M0: the baseline capture and compare scripts, and the commit classifier.
-- To be enforced in M3 and after: gate scan counts and red fixtures at each milestone (0005).
+- `pnpm baseline:capture`, `pnpm baseline:compare` and `pnpm baseline:classify` (the commit classifier).
+- `pnpm check:baseline-docs` for gate scan counts and `scripts/__tests__/gate-manifest.test.ts` for red fixtures (0005).
 - Held by review: one commit kind per commit, the evidence in each pull request body, the rebase at each boundary.
 
 ## Reversibility

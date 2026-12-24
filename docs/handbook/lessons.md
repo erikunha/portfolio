@@ -14,15 +14,15 @@ The prompt for a manual or agent review that applies these rules to a diff is `d
    that is not reachable from this PR's head. Check: `git merge-base --is-ancestor <sha> HEAD`.
 2. A commit body cites only SHAs reachable from the branch it lands on. Describe off-branch facts
    in words. Check: the same `merge-base --is-ancestor` test for every SHA in the body.
-3. Run CI locally before pushing: `pnpm ci:full` runs every CI check in sequence against a production build. A change to a WebKit spec
+3. Run CI locally before pushing: `pnpm ci:full` runs the CI checks in sequence against a production build and lists the ones it does not run. A change to a WebKit spec
    or to what one exercises also runs `pnpm ci:full --linux` (lesson 57). Scope page-wide assertions
    (`locator('canvas')`, counts over `document`) to the element they guard. Check: the specs pass on the production build.
 4. A layout, spacing, type or color change regenerates the darwin baselines of
    `tests/visual/visual.spec.ts` and `tests/e2e/layout/design-system-components.spec.ts` in the same
    change, and every regenerated PNG is read before it is committed. Linux baselines of both specs come from the
-   CI dispatch (`update_visual_baselines`). Check: `git status tests/visual` lists the PNGs.
-5. `--update-snapshots` keeps a baseline whose diff is under `maxDiffPixelRatio`, so a small fix can
-   survive the regen unchanged. Force it only for the subject you changed:
+   CI dispatch (`update_visual_baselines`). Check: `git status tests/visual tests/e2e/layout` lists the PNGs.
+5. `--update-snapshots` writes every capture it runs, inside the tolerance or not, so an unfiltered
+   run rewrites PNGs you did not change. Limit it to the subject you changed:
    `--update-snapshots=all -g <subject>`. Check: open the regenerated PNG and confirm the fix is in it.
 6. The decision log (`docs/decisions/YYYY-MM.md`): every entry is one bullet that starts with its date, goes at the top of its month file and names how to undo it.
    An entry that cites its landing PR cites the PR number. Check: read the entry as a stranger who must revert it.
@@ -40,7 +40,7 @@ The prompt for a manual or agent review that applies these rules to a diff is `d
 13. When a file's role changes, update every doc that describes it in the same change.
     Check: grep the docs for the file path.
 14. Retired: enforced by `pnpm check:no-dashes`, which fails an em or en dash in any tracked text
-    file.
+    file, outside the generated Next.js block of `AGENTS.md`.
 15. Any error you meet, in the code or in the tooling, is yours to investigate: reproduce it,
     find the cause, fix the cause, add the test and report the cause in one line. Outside your
     scope means you say so with the evidence.
@@ -58,8 +58,9 @@ The prompt for a manual or agent review that applies these rules to a diff is `d
 21. A descendant that must follow its container's hidden state uses `visibility: inherit`, because
     `visibility: visible` on a child overrides an ancestor's `visibility: hidden`. Check: the
     computed visibility of the child under a hidden ancestor is `hidden`.
-22. A screenshot helper hides only `position: fixed` chrome. Hiding `sticky` too removes
-    in-flow content. Check: the captured section matches its visual baseline.
+22. A screenshot helper hides chrome with `visibility: hidden`, so a `sticky` bar keeps its room.
+    `display: none` on an in-flow bar moves the content below it. Check: the captured section
+    matches its visual baseline.
 23. After a squash merge of a sub-PR that a later branch was based on, sync that branch in two
     merges: first the sub-PR's final head SHA, then the base. Add/add conflicts where the base file
     equals that head resolve to ours.
@@ -73,7 +74,7 @@ The prompt for a manual or agent review that applies these rules to a diff is `d
     the section has no `[aria-busy="true"]`, because the DOM holds both the fallback and a hidden
     staged copy until React swaps the boundary.
 27. A test that sets motion state clicks the MOTION toggle after `waitForHydration`. Writing
-    `body.dataset.motion` before hydration is reset by the navigation store.
+    `body.dataset.motion` before hydration is reset by the section navigation provider.
     With motion on, wait for the visible hero dialog to show two distinct nonempty strings.
     The desktop loop can hold a complete phrase for two seconds.
     A window that asserts no mutations must be longer than that hold.
@@ -127,7 +128,7 @@ The prompt for a manual or agent review that applies these rules to a diff is `d
     Resume length is a content decision; do not tighten the ceiling to today's page count.
     Check: `tests/e2e/layout/reading-shell.spec.ts`.
 41. A commit made with `--no-verify` skips commitlint, and CI's quality-fast job runs it on every
-    commit in the push. Check: commit through the hooks, or run
+    commit of a pull request. Check: commit through the hooks, or run
     `pnpm exec commitlint --from origin/<base>` before pushing.
 42. A leading ratio scales with the reader's font size and a length does not. When a rule gives
     every element its own line-height, descendants stop inheriting, and the ratio has to be carried

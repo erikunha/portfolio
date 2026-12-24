@@ -6,9 +6,6 @@ import { SITE_LOCALE } from '@/content/site-locale';
 vi.mock('@vercel/analytics/next', () => ({
   Analytics: () => null,
 }));
-vi.mock('@vercel/speed-insights/next', () => ({
-  SpeedInsights: () => null,
-}));
 
 vi.mock('next/font/local', () => ({
   default: () => ({ variable: 'mock-font', className: 'mock-font', style: {} }),
@@ -33,12 +30,12 @@ function componentNames(node: unknown, acc: string[] = []): string[] {
   return acc;
 }
 
-describe('browser RUM (Vercel Analytics + Speed Insights)', () => {
+describe('browser telemetry (Vercel Web Analytics and field vitals)', () => {
   afterEach(() => {
     vi.unstubAllEnvs();
   });
 
-  it('declares @vercel/analytics and @vercel/speed-insights as runtime deps', () => {
+  it('declares @vercel/analytics as a runtime dep', () => {
     // behavioral-test-allow: reads package.json to assert installed deps, not source structure
     const pkg = JSON.parse(
       readFileSync(path.resolve(__dirname, '../../package.json'), 'utf-8'),
@@ -46,25 +43,22 @@ describe('browser RUM (Vercel Analytics + Speed Insights)', () => {
       dependencies?: Record<string, string>;
     };
     expect(pkg.dependencies?.['@vercel/analytics']).toBeDefined();
-    expect(pkg.dependencies?.['@vercel/speed-insights']).toBeDefined();
   });
 
-  it('mounts Analytics + SpeedInsights when VERCEL=1', async () => {
+  it('mounts Analytics when VERCEL=1', async () => {
     vi.stubEnv('VERCEL', '1');
     const { RootShell } = await import('@/app/_composition/RootShell');
     const tree = RootShell({ locale: SITE_LOCALE.en, children: null });
     const names = componentNames(tree);
     expect(names).toContain('Analytics');
-    expect(names).toContain('SpeedInsights');
   });
 
-  it('omits the RUM components when VERCEL is unset', async () => {
+  it('omits Analytics when VERCEL is unset', async () => {
     vi.stubEnv('VERCEL', '');
     const { RootShell } = await import('@/app/_composition/RootShell');
     const tree = RootShell({ locale: SITE_LOCALE.en, children: null });
     const names = componentNames(tree);
     expect(names).not.toContain('Analytics');
-    expect(names).not.toContain('SpeedInsights');
   });
 
   it('mounts the first-party vitals reporter with or without VERCEL', async () => {
@@ -77,14 +71,13 @@ describe('browser RUM (Vercel Analytics + Speed Insights)', () => {
     }
   });
 
-  it('CSP connect-src allows the two Vercel ingest origins', async () => {
+  it('CSP connect-src allows this site and the Vercel analytics host only', async () => {
     const { default: config } = await import('@/next.config');
     const rules = (await config.headers?.()) ?? [];
     const csp =
       rules.flatMap((rule) => rule.headers).find(({ key }) => key === 'Content-Security-Policy')
         ?.value ?? '';
     const connectSrc = csp.split(';').find((d) => d.trim().startsWith('connect-src')) ?? '';
-    expect(connectSrc).toContain('https://vitals.vercel-insights.com');
-    expect(connectSrc).toContain('https://va.vercel-scripts.com');
+    expect(connectSrc.trim()).toBe("connect-src 'self' https://va.vercel-scripts.com");
   });
 });

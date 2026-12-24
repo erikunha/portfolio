@@ -20,7 +20,8 @@ Path-scoped: loads only when working on these files. The gates are `check-client
 2. Any `outline: none` on `:focus` must be `:focus-visible`.
 3. Testing a query for an element: follow lesson 66 in `docs/handbook/lessons.md`.
 4. Can the component render twice? A hardcoded `id` breaks the second instance.
-5. A directory under `design-system/components/` needs a `## <Name>` heading in
+5. A directory under `design-system/components/` needs a page with a props table at
+   `app/(en)/design-system/primitives/<slug>/page.mdx` and a link to it from
    `app/(en)/design-system/components/page.mdx` (`pnpm check:component-docs`).
 
 ## CSS

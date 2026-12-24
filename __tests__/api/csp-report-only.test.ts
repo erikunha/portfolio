@@ -5,7 +5,7 @@ const PROBE_HEADER = 'content-security-policy-report-only';
 const REPORTING_HEADER = 'reporting-endpoints';
 const EVERY_PATH_SOURCE = '/(.*)';
 const CONNECT_SRC = 'connect-src';
-const VERCEL_HOSTS = ['vitals.vercel-insights.com', 'va.vercel-scripts.com'];
+const VERCEL_HOSTS = ['va.vercel-scripts.com'];
 const REPORT_DIRECTIVES = ['report-to csp-endpoint', 'report-uri /api/csp-report'];
 const INLINE_PROBE_DIRECTIVES = [
   "script-src-attr 'none'",
@@ -125,10 +125,8 @@ describe('Content-Security-Policy-Report-Only probe', () => {
     },
   );
 
-  it('leaves the enforced connect-src unchanged', async () => {
+  it('keeps the enforced connect-src to this site and one Vercel host', async () => {
     const { enforced } = await loadPair();
-    expect(directives(enforced)).toContain(
-      "connect-src 'self' https://vitals.vercel-insights.com https://va.vercel-scripts.com",
-    );
+    expect(directives(enforced)).toContain("connect-src 'self' https://va.vercel-scripts.com");
   });
 });

@@ -37,7 +37,7 @@ A bordered frame on a `carbon-950` surface with a faint top glow and a 2px corne
 
 <h2 id="reveal">Reveal coupling</h2>
 
-`reveal` only sets `data-type-reveal` on the heading and `suppressHydrationWarning`, because the heading text is rewritten after hydration. The scroll typing itself comes from the app-wide `TypeReveal` island mounted by `GlobalMotion` in the root layout, which observes every `[data-type-reveal]` element. Without that island the attribute has no effect.
+`reveal` only sets `data-type-reveal` on the heading and `suppressHydrationWarning`, because the island writes a class and a style on the heading. The scroll typing itself comes from the app-wide `TypeReveal` island mounted by `GlobalMotion` in the root layout, which observes every `[data-type-reveal]` element. Without that island the attribute has no effect.
 
 <h2 id="styling">Styling</h2>
 

@@ -1,6 +1,6 @@
 # REVIEW.md
 
-What a reviewer reports on a diff in this repository. The CI review reads this file from the base
+What a reviewer reports on a diff in this repository. The CI review reads this file from the default
 branch; a human or agent review of a diff follows it too.
 
 ## Severity
@@ -44,10 +44,11 @@ commit and a statement of what breaks, and when, is dropped.
   reshaped to evade a checker.
 - A fix without the test that fails before it and passes after it.
 - API handlers: order is cross-site check, rate limit, content type, bounded read, parse, validate, handle; env is read only
-  through `lib/env.ts`; the `/api/ask` budget fails closed while rate limits fail open.
+  through `lib/env.ts` and `lib/env-build.ts`; the `/api/ask` budget fails closed while rate limits
+  fail open, and `ask` and `contact` fall back to an in-memory limit.
 - User-visible copy lives in `content/*.ts` in English and pt-BR, and every variant of a changed
   section (mobile, tablet, noscript, MOTION off, print, design-system demos) moved with it.
-- Motion stays off while the MOTION switch is off (`body[data-motion="reduce"]`). No rule keys off the operating system preference.
+- Motion stays off while the MOTION switch is off (`body[data-motion="reduce"]`). Only the no-script fallback in `app/css/animations.css` reads the operating system preference.
 - A change to the ask system prompt, its facts (`content/ask-facts.ts`) or the eval corpus without a passing `pnpm ask:eval`.
 - A decision with no bullet in the `docs/decisions/` month file, or a change whose docs and diagrams were not updated.
 - A changed screenshot baseline under `tests/**-snapshots/` that shows clipped, overlapping or
@@ -81,8 +82,8 @@ posting a finding that came from a worker.
 | Content and schema      | Is the copy in `content/*.ts`, validated, in both locales? Do identity and metric claims agree across home, CV, `llms.txt`, `agent.json` and the ask prompt? Does client-reachable content stay zod-free? |
 | Design and responsive   | Does the render match the approved design at 390 and 1280? Overflow, clipping or unreachable controls at 320, 390, 768, 1024 and 1280?            |
 | Design-system pages     | Do `/design-system/**` pages and component docs still describe the component? Did a design-system baseline (darwin and linux) move? |
-| Tokens and CSS          | Raw hex, a token class that does not exist (Tailwind v4 fails silently), `outline: none` on `:focus`, radius above 2px, text under 13px from 768px up. |
-| Motion                  | Is every animation off under `body[data-motion="reduce"]`, with no rule reading the operating system preference? Are CRT effects decorative only? |
+| Tokens and CSS          | Raw hex, a token class that does not exist (Tailwind v4 fails silently), `outline: none` on `:focus`, radius above 2px, text under 13px (`--text-min`). |
+| Motion                  | Is every animation off under `body[data-motion="reduce"]`, with only the no-script fallback reading the operating system preference? Are CRT effects decorative only? |
 | Accessibility           | Names, roles, focus order, 44px targets, live regions, dialog trap and focus return, single-key shortcuts scoped to focus (WCAG 2.1.4).           |
 | Tests                   | Which defect fails each new test? Do assertions observe behavior, not source text? Is the layer right?                                            |
 | API boundary            | Order of cross-site check, rate limit, content type, bounded read, parse, validate, handle; envelope shape matches every client reader; honest status codes.                      |

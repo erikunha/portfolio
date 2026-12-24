@@ -227,6 +227,15 @@ export function selectionFrom({ all, policy, changed, reading }: SpecLists): Sel
 
 const plural = (count: number, noun: string): string => `${count} ${noun}${count === 1 ? '' : 's'}`;
 
+export function uncommittedWarning(repo: Repo): string[] {
+  const paths = uncommittedChanges(repo).map((file) => file.path);
+  if (paths.length === 0) return [];
+  return [
+    `Warning: ${plural(paths.length, 'uncommitted file')}. The checks read the working tree, and the push does not carry:`,
+    ...paths.map((path) => `  ${path}`),
+  ];
+}
+
 export function summaryLines(
   selection: Selection,
   run: { changedFiles: number; suiteRan: boolean; notRun?: boolean },

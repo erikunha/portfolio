@@ -1,7 +1,7 @@
 # 0006. Functions are small, modules are deep, and a style rule exists only when a tool holds it
 
 Date: 2026-12-15
-Status: Accepted
+Status: Superseded in part by 0026 (allowed directives)
 
 ## Context
 
@@ -79,7 +79,7 @@ The strongest objection: forced splits make shallow functions. The check is a me
 - Existing: `pnpm check` runs Biome with `--error-on-warnings`, and `noImportCycles` is at error.
 - `biome.json` sets the rules above to error, and `__tests__/ci/biome-rules.test.ts` fails when one stops being an error.
 - `pnpm check:ratchet` holds the counts for `noExcessiveLinesPerFunction` and `noVoid`. It also counts `noExcessiveCognitiveComplexity`, `useMaxParams` and `noMagicNumbers`, all at zero.
-- `pnpm check:comments` holds the comment gate, `pnpm check:dead-code` the dead-code gate, and `noRestrictedImports` in `biome.json` the `@/` alias rule.
+- `pnpm check:comments` holds the comment gate outside test files, `pnpm check:ratchet` holds the count of comments in tests, `pnpm check:dead-code` the dead-code gate, and `noRestrictedImports` in `biome.json` the `@/` alias rule.
 - Review holds the promise and catch handling that no rule covers.
 
 ## Reversibility

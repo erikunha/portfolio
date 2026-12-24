@@ -10,6 +10,7 @@ By participating you agree to the [Code of Conduct](./CODE_OF_CONDUCT.md).
 - pnpm 10 or later. Do not use npm or yarn.
 - `gitleaks` on your PATH for the pre-commit secret scan (`brew install gitleaks`).
 - The Biome editor extension, which `.vscode/extensions.json` recommends.
+- Playwright's Chromium and WebKit for the e2e runs (`pnpm exec playwright install chromium webkit`).
 
 ```bash
 pnpm install
@@ -20,14 +21,14 @@ pnpm dev                     # http://localhost:3000
 
 A new `git worktree` has no git hooks until `pnpm exec husky` or `pnpm install` runs in it, so its commits skip the pre-commit secret scan. `pnpm run doctor` fails with that fix when the checkout has no executable `pre-commit`.
 
-Without service credentials `/api/ask` rejects budget reservation, `/api/contact` cannot save messages and `/api/lighthouse` returns unavailable scores. `.env.example` lists every variable; `lib/env.ts` is the only reader.
+Without service credentials `/api/ask` rejects budget reservation, `/api/contact` cannot save messages and `/api/lighthouse` returns unavailable scores. `.env.example` lists every variable. Biome's `noProcessEnv` rule refuses a direct `process.env` read in API routes and `lib/`, apart from `lib/env.ts`, `lib/env-build.ts` and lines that state why.
 
 ## Project shape
 
 - Next.js 16 App Router, React 19, strict TypeScript, Tailwind v4, Biome.
-- Pages render as React Server Components or static HTML. A `'use client'` file is named `*.client.ts(x)` or lives under a `client/` directory (`pnpm check:client-naming`).
+- Pages render as React Server Components or static HTML. A `'use client'` file is named `*.client.ts(x)` or lives under a `client/` directory, except Next's error files (`pnpm check:client-naming`).
 - Content lives in `content/*.ts` as typed modules that Zod validates at build time, in English and pt-BR (the `/pt` routes). Put user-facing copy there, never inline in `.tsx`.
-- Design tokens are CSS custom properties in `app/css/theme.css`. No raw hex outside that file.
+- Shared design tokens are CSS custom properties in `app/css/theme.css`; a stylesheet beside its owner can hold its own in a `@theme` block. No raw hex outside `theme.css`.
 
 See `ARCHITECTURE.md` for the system design, `STANDARDS.md` for the engineering rules and their gates, and `DECISIONS.md` for the index of the decision log (check its locked and rejected list before proposing).
 
@@ -49,14 +50,14 @@ Git hooks run on their own. These are the commands you can run yourself:
 | `pnpm test`             | Vitest unit tests                                               |
 | `pnpm test:e2e`         | Playwright: a11y scan, contact/ask journeys, visual regression  |
 | `pnpm ci:local`         | The static gates, then the unit suite with coverage             |
-| `pnpm ci:full`          | Every check CI runs, in sequence, ending with a table of passed, failed and not-run |
+| `pnpm ci:full`          | The CI checks, in sequence, ending with a table of passed, failed and not-run |
 | `pnpm ci:full --linux`  | The same, plus the WebKit and Chromium e2e stages in the CI Playwright image on Docker (`=gate`, `=changed` or `=all`) |
 | `pnpm bundle-check`     | Bundle-size gate (needs a build)                                |
 | `pnpm route-js-check`   | Per-route first-load JS gate (needs a build)                    |
 | `pnpm lhci`             | Lighthouse CI (`pnpm lhci:mobile` for the mobile profile)       |
 | `pnpm gates:runtime`    | Build, server, Lighthouse, axe and Chromium e2e in one run      |
 
-Pre-commit runs Biome and a staged `gitleaks` scan. commit-msg runs commitlint. Pre-push checks the branch name and runs `pnpm verify:push`: the static gates and the unit tests the push can affect.
+Pre-commit runs Biome and a staged `gitleaks` scan. commit-msg runs commitlint. Pre-push refuses a push to `main`, checks the branch name and runs `pnpm verify:push`: the static gates and the unit tests the push can affect. It warns about uncommitted files.
 
 Performance, accessibility (WCAG 2.2 AA) and security apply to every change.
 CI enforces the performance budgets and the Lighthouse thresholds in `lighthouserc.json` and `lighthouserc.mobile.json`.
@@ -68,6 +69,7 @@ If you cannot fix a failing gate, open an issue that explains why the gate is wr
 2. Meet every item of [Done means verified](AGENTS.md#done-means-verified). It says what to run and show before the PR opens and before it merges.
 3. Heavy local runs queue on one machine lock ([details](./docs/07-workflows.md#one-heavy-run-at-a-time)).
 4. The `claude-review` job runs only when an owner, member or collaborator comments `/claude-review`, and it never blocks a merge.
+5. A change to the model-facing content fails the `AI Eval` check until the `ai-eval` label pays for a passing eval. A pull request from a fork passes without one.
 
 ## Reporting bugs and requesting features
 

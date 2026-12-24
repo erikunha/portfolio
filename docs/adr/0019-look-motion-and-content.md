@@ -29,3 +29,4 @@ The effects (scanlines, mask, grain, beam, flicker, phosphor shadow) stay at dia
 - `pnpm lint:css-tokens` and `pnpm lint:contrast` hold the roles.
 - `lib/motion/motion-bootstrap.dom.test.ts` holds the motion bootstrap.
 - `pnpm validate-content` holds the copy files.
+- `__tests__/css/motion-single-switch.test.ts` holds the one MOTION switch.

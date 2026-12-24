@@ -143,7 +143,6 @@
     "@upstash/ratelimit": "^2.2.4",
     "@upstash/redis": "^1.41.1",
     "@vercel/analytics": "^2.0.1",
-    "@vercel/speed-insights": "^2.1.1",
     "ai": "^7.1.5",
     "clsx": "^2.1.1",
     "mcp-handler": "^2.5.0",

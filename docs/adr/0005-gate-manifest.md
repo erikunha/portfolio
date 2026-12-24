@@ -1,7 +1,7 @@
 # 0005. Every gate is registered once in a manifest, with a seeded violation
 
 Date: 2026-12-15
-Status: Accepted
+Status: Superseded in part by 0026 (row fields and the single process)
 
 ## Context
 
@@ -55,9 +55,9 @@ The strongest objection: the manifest is one more file to keep right. It is read
 ## Enforced by
 
 - Existing: `ci-verify-parity.test.ts`, `ci-full-stages.test.ts`, `__tests__/meta/lighthouse-budgets.test.ts` (fails when a Lighthouse assertion is lowered, warned or turned off) and `pnpm ci:full --list`.
-- To be enforced in M0: gate scan counts captured on the base commit.
-- To be enforced in M3: the manifest, the committed id list that fails when an id is removed, and the ratchet file.
-- To be enforced in M11: the merged supply-chain gate, the one-process static chain, and the manifest property sentence for every row.
+- `pnpm check:baseline-docs` holds the gate scan counts.
+- `scripts/gates/manifest.ts` is the manifest. `scripts/__tests__/gate-manifest.test.ts` fails when an id leaves it without a `retired` entry that names a record. `scripts/gates/ratchet.json` holds the id list, the `retired` entries and the ratchet counts.
+- No tool holds a merged supply-chain gate, a one-process static chain or a property sentence for every row.
 
 ## Reversibility
 

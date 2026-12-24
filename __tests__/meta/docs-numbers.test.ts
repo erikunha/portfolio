@@ -111,6 +111,14 @@ describe('meta: the README states the numbers the code holds', () => {
     ).toContain(`${COVERAGE_THRESHOLDS.lines}% lines, ${COVERAGE_THRESHOLDS.branches}% branches`);
   });
 
+  it('the coverage comment of a pull request shows the limit of each metric', () => {
+    const comment = readFileSync('.github/workflows/ci.yml', 'utf8');
+    for (const [metric, limit] of Object.entries(COVERAGE_THRESHOLDS)) {
+      const name = metric.charAt(0).toUpperCase() + metric.slice(1);
+      expect(comment).toContain(`| ${name} | \${pct(t.${metric})} | ${limit}% |`);
+    }
+  });
+
   it('states the Lighthouse category thresholds the configs assert', () => {
     const desktop = lighthouseAssertions('lighthouserc.json');
     const mobile = lighthouseAssertions('lighthouserc.mobile.json');

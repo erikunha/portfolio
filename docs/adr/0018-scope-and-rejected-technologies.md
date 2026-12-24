@@ -2,7 +2,7 @@
 
 Date: 2026-12-15
 Status: Accepted
-Locks: content is typed TypeScript in `content/*.ts`, validated by Zod at build time, in English and pt-BR; analytics are Vercel Web Analytics, Speed Insights and the first-party field vitals at `/api/vitals`; error reporting is the `/api/log` endpoint on Upstash
+Locks: content is typed TypeScript in `content/*.ts`, validated by Zod at build time, in English and pt-BR; analytics are Vercel Web Analytics and the first-party field vitals at `/api/vitals`; error reporting is the `/api/log` endpoint on Upstash
 Rejects: GraphQL; Cloudflare Workers; multi-region deploy; Sentry by default; CAPTCHA on the contact form; per-section routes; a state management library; a CMS; a blog or MDX content engine; a light theme; locales beyond pt-BR and EN; auth, accounts and comments
 Log: [2026-05-13 no CAPTCHA](../decisions/2026-05.md#2026-05-13-3c77), [2026-05-13 single page composition](../decisions/2026-05.md#2026-05-13-0abb), [2026-05-13 no CMS](../decisions/2026-05.md#2026-05-13-0bda), [2026-05-18 /api/log over Sentry](../decisions/2026-05.md#2026-05-18-1021), [2026-05-23 three rejections narrowed](../decisions/2026-05.md#2026-05-23-bfcc), [2026-08-30 bilingual in scope](../decisions/2026-08.md#2026-08-30-c455), [2026-11-24 field vitals](../decisions/2026-11.md#2026-11-24-a787)
 

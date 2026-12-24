@@ -1,7 +1,7 @@
 # 0001. Code is organised in feature folders around a small shared kernel
 
 Date: 2026-12-15
-Status: Accepted
+Status: Superseded in part by 0026 (client file marker folder, MCP and stylesheet paths)
 
 ## Context
 
@@ -71,10 +71,10 @@ Strongest objection to the chosen shape: many tests read files by path, many spa
 
 ## Enforced by
 
-- `pnpm check:client-naming` fails a misnamed client file. It covers `app`, `components`, `features`, `lib` and `design-system`.
-- `__tests__/meta/test-placement.test.ts` holds test placement. It is rewritten to the new placement in M5.
-- Gate scan counts, the route table, the compiled-CSS compare and the per-route JS gate (`pnpm route-js-check`) guard each move. The comparison script ships in M0 and runs at the end of each milestone.
-- The tree itself, boundary rules and the single-owner CSS rule are to be enforced in M3 (boundary report), M5 (moves) and M10 (CSS ownership gate). See 0002.
+- `pnpm check:client-naming` fails a misnamed client file. It covers `app`, `components`, `evals`, `features`, `lib` and `design-system`.
+- `__tests__/meta/test-placement.test.ts` holds test placement.
+- Gate scan counts (`pnpm check:baseline-docs`), the route table (`pnpm check:route-table`), the per-route JS gate (`pnpm route-js-check`) and the compiled-CSS compare (`pnpm baseline:compare`) guard each move.
+- `pnpm check:ratchet` holds the boundary counts at zero and `pnpm check:css-ownership` holds one owning stylesheet per selector. No tool holds the tree itself. See 0002.
 
 ## Reversibility
 

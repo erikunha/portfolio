@@ -44,7 +44,10 @@ const LABEL = 'ai-eval';
 const HASH = 'a'.repeat(64);
 const OTHER_HASH = 'b'.repeat(64);
 const REF = 'refs/pull/7/merge';
-const FAILED_MESSAGE = `LLM content ${HASH} last failed; push a fix or re-add the label to rerun`;
+const HOW_TO_EVALUATE =
+  'add the ai-eval label (remove it first if it is already on) to evaluate it, about US$1';
+const NEVER_MESSAGE = `::error::LLM content ${HASH} was never evaluated on this pull request; ${HOW_TO_EVALUATE}`;
+const FAILED_MESSAGE = `::error::LLM content ${HASH} last failed; ${HOW_TO_EVALUATE}`;
 const expression = (body: string): string => ['${{', body, '}}'].join(' ');
 
 const text = readFileSync(join(process.cwd(), '.github', 'workflows', 'ai-eval.yml'), 'utf8');
@@ -271,9 +274,10 @@ describe('ai-eval.yml step wiring', () => {
     for (const step of [checkout, setupNode, byId('changes'), byId('llm')]) {
       expect(ifOf(step)).toBe("steps.pr.outputs.continue == 'true'");
     }
-    for (const step of [byId('hash'), byId('decide')]) {
+    for (const step of [byId('hash'), byId('base')]) {
       expect(ifOf(step)).toBe("steps.llm.outputs.continue == 'true'");
     }
+    expect(ifOf(byId('decide'))).toBe("steps.base.outputs.continue == 'true'");
     for (const step of [startedWrite, startedSave, byId('started'), setup, byId('eval')]) {
       expect(ifOf(step)).toBe("steps.decide.outputs.run == 'true'");
     }
@@ -332,7 +336,8 @@ describe('ai-eval.yml step wiring', () => {
     expect(text).not.toMatch(/actions\/cache@/);
   });
 
-  it('reads the state and labels through the API and the event action and added label from the event', () => {
+  it('reads the open state through the API and the event action and added label from the event', () => {
+    expect(scriptOf('pr')).not.toContain('labels');
     expect(text).not.toContain('github.event.pull_request.labels');
     expect(text).not.toContain('github.event.pull_request.state');
     expect(text).not.toContain('github.event.pull_request.merged');
@@ -358,6 +363,7 @@ describe('ai-eval.yml step wiring', () => {
       SOURCE: expression('steps.source.outputs.continue'),
       LIVE: expression('steps.pr.outputs.continue'),
       LLM: expression('steps.llm.outputs.continue'),
+      CONTENT: expression('steps.base.outputs.continue'),
       RUN: expression('steps.decide.outputs.run'),
       EVAL: expression('steps.eval.outcome'),
     });
@@ -417,26 +423,23 @@ describe.concurrent('ai-eval.yml skip paths', { timeout: SUBPROCESS_TEST_TIMEOUT
     pull: { state, merged, labels: labels.map((name) => ({ name })) },
   });
 
-  it('reads the pull request live and continues when it is open and labelled', async () => {
-    const result = await runStep('pr', prEnv, pull('open', false, ['bug', LABEL]));
-    expect(result.status).toBe(0);
-    expect(result.outputs.continue).toBe('true');
-    expect(result.calls).toEqual([expect.stringMatching(/^api repos\/o\/r\/pulls\/7 --jq /)]);
-  });
+  it.each([[[]], [['bug']], [['bug', LABEL]]])(
+    'reads the pull request live and continues when it is open, whatever its labels (%j)',
+    async (labels) => {
+      const result = await runStep('pr', prEnv, pull('open', false, labels));
+      expect(result.status).toBe(0);
+      expect(result.outputs.continue).toBe('true');
+      expect(result.calls).toEqual([expect.stringMatching(/^api repos\/o\/r\/pulls\/7 --jq /)]);
+    },
+  );
 
-  it.each([
-    ['closed', false, [LABEL], /is closed/],
-    ['closed', true, [LABEL], /is closed/],
-    ['open', false, ['bug'], /does not carry the ai-eval label/],
-    ['open', false, [], /does not carry the ai-eval label/],
-    ['open', false, ['ai-eval-extra', 'not-ai-eval'], /does not carry the ai-eval label/],
-  ])(
-    'skips a %s pull request (merged %s, labels %j) with success',
-    async (state, merged, labels, reason) => {
-      const result = await runStep('pr', prEnv, pull(state, merged, labels));
+  it.each([false, true])(
+    'skips a closed pull request (merged %s) with success and a logged reason',
+    async (merged) => {
+      const result = await runStep('pr', prEnv, pull('closed', merged, [LABEL]));
       expect(result.status).toBe(0);
       expect(result.outputs.continue).toBe('false');
-      expect(result.log).toMatch(reason);
+      expect(result.log).toMatch(/AI Eval skipped: pull request #7 is closed/);
     },
   );
 
@@ -456,18 +459,14 @@ describe.concurrent('ai-eval.yml fails closed on every read', {
 
   it.each([
     ['the API call fails', { failPaths: ['/pulls/7'] }],
-    ['the labels are missing', { pull: { state: 'open', merged: false } }],
-    ['the state is missing', { pull: { merged: false, labels: [{ name: LABEL }] } }],
-    [
-      'the state is unknown',
-      { pull: { state: 'draft', merged: false, labels: [{ name: LABEL }] } },
-    ],
-    ['merged is missing', { pull: { state: 'open', labels: [{ name: LABEL }] } }],
-    ['an open pull request is merged', { pull: { state: 'open', merged: true, labels: [] } }],
+    ['the state is missing', { pull: { merged: false } }],
+    ['the state is unknown', { pull: { state: 'draft', merged: false } }],
+    ['merged is missing', { pull: { state: 'open' } }],
+    ['an open pull request is merged', { pull: { state: 'open', merged: true } }],
     ['the body is not an object', { pull: 'oops' }],
-    ['the answer has no label field', { answer: 'open false\n' }],
-    ['the label answer is unknown', { answer: 'open false maybe\n' }],
-    ['the answer has an extra field', { answer: 'open false true extra\n' }],
+    ['the answer has no merged field', { answer: 'open\n' }],
+    ['the merged answer is unknown', { answer: 'open maybe\n' }],
+    ['the answer has an extra field', { answer: 'open false extra\n' }],
     ['the answer is empty', { answer: '' }],
   ])('fails the pull request read when %s', async (_name, fixture) => {
     const result = await runStep('pr', prEnv, fixture as Fixture);
@@ -511,9 +510,13 @@ describe.concurrent('ai-eval.yml decision on the markers', {
   const NON_LABEL_EVENTS: [string, string][] = [
     ['opened', ''],
     ['synchronize', ''],
+    ['synchronize', LABEL],
     ['reopened', ''],
+    ['edited', ''],
     ['labeled', 'bug'],
+    ['labeled', 'ai-eval-extra'],
   ];
+  const ALL_EVENTS: [string, string][] = [...NON_LABEL_EVENTS, ['labeled', LABEL]];
 
   it('runs when the ai-eval label is added and the content has no run yet', async () => {
     const result = await runStep('decide', env('labeled', LABEL), { caches: [] });
@@ -521,14 +524,19 @@ describe.concurrent('ai-eval.yml decision on the markers', {
     expect(result.outputs.run).toBe('true');
   });
 
-  it('pays once when a pull request opens with the label, because the label event reads the pass', async () => {
+  it('does not pay when a pull request opens, and pays on the label event that follows, once', async () => {
     const opened = await runStep('decide', env('opened', ''), { caches: [] });
-    const labeled = await runStep('decide', env('labeled', LABEL), {
+    const labeled = await runStep('decide', env('labeled', LABEL), { caches: [] });
+    const again = await runStep('decide', env('labeled', LABEL), {
       caches: [ran('100', T1), pass('100', T2)],
     });
-    expect([opened.outputs.run, labeled.outputs.run]).toEqual(['true', 'false']);
-    expect(labeled.status).toBe(0);
-    expect(labeled.log).toContain('passed');
+    expect([opened.outputs.run, labeled.outputs.run, again.outputs.run]).toEqual([
+      'unevaluated',
+      'true',
+      'false',
+    ]);
+    expect([opened.status, labeled.status, again.status]).toEqual([1, 0, 0]);
+    expect(again.log).toContain('passed');
   });
 
   it('runs when the ai-eval label is added after a failure, so a re-label reruns', async () => {
@@ -537,7 +545,7 @@ describe.concurrent('ai-eval.yml decision on the markers', {
   });
 
   it.each(NON_LABEL_EVENTS)(
-    'runs on %s (label %j) when the hash has no run yet',
+    'fails %s (label %j) without paying when the hash has no run yet',
     async (action, label) => {
       const result = await runStep('decide', env(action, label), {
         caches: [
@@ -546,13 +554,13 @@ describe.concurrent('ai-eval.yml decision on the markers', {
           ran('91', T1, HASH, 'refs/pull/8/merge'),
         ],
       });
-      expect(result.status).toBe(0);
-      expect(result.outputs.run).toBe('true');
-      expect(result.log).toContain(`LLM content ${HASH} has no eval run`);
+      expect(result.status).toBe(1);
+      expect(result.outputs.run).toBe('unevaluated');
+      expect(result.log).toContain(NEVER_MESSAGE);
     },
   );
 
-  it.each(NON_LABEL_EVENTS)(
+  it.each(ALL_EVENTS)(
     'skips %s (label %j) with success when the last run passed',
     async (action, label) => {
       const result = await runStep('decide', env(action, label), {
@@ -571,8 +579,8 @@ describe.concurrent('ai-eval.yml decision on the markers', {
     async (action, label) => {
       const result = await runStep('decide', env(action, label), { caches: [ran('100', T1)] });
       expect(result.status).toBe(1);
-      expect(result.outputs.run).toBeUndefined();
-      expect(result.log).toContain(`::error::${FAILED_MESSAGE}`);
+      expect(result.outputs.run).toBe('unevaluated');
+      expect(result.log).toContain(FAILED_MESSAGE);
     },
   );
 
@@ -689,8 +697,8 @@ describe.concurrent('ai-eval.yml decision on a Dependabot-triggered event', {
     async (action, label) => {
       const result = await runStep('decide', env(action, label), { caches: [ran('100', T1)] });
       expect(result.status).toBe(1);
-      expect(result.outputs.run).toBeUndefined();
-      expect(result.log).toContain(`::error::${FAILED_MESSAGE}`);
+      expect(result.outputs.run).toBe('unevaluated');
+      expect(result.log).toContain(FAILED_MESSAGE);
     },
   );
 
@@ -717,12 +725,12 @@ describe.concurrent('ai-eval.yml decision on a Dependabot-triggered event', {
   );
 
   it.each(EVENTS)(
-    'skips %s (label %j) with success and never pays when the hash has no run',
+    'fails %s (label %j) without paying when the hash has no run',
     async (action, label) => {
       const result = await runStep('decide', env(action, label), { caches: [] });
-      expect(result.status).toBe(0);
-      expect(result.outputs.run).toBe('false');
-      expect(result.log).toMatch(/has no eval run, and a Dependabot-triggered run never pays/);
+      expect(result.status).toBe(1);
+      expect(result.outputs.run).toBe('unevaluated');
+      expect(result.log).toContain(NEVER_MESSAGE);
     },
   );
 
@@ -760,6 +768,7 @@ describe.concurrent('ai-eval.yml decision on a Dependabot-triggered event', {
       );
       expect(result.status).toBe(1);
       expect(result.outputs.run).toBeUndefined();
+      expect(result.log).toContain('the Dependabot answer');
     },
   );
 
@@ -773,6 +782,95 @@ describe.concurrent('ai-eval.yml decision on a Dependabot-triggered event', {
     for (const [index, result] of results.entries()) {
       expect(result.outputs.run, `${cases[index]?.action} ${cases[index]?.label}`).not.toBe('true');
     }
+  });
+});
+
+describe.concurrent('ai-eval.yml compares the LLM content with the merge base', {
+  timeout: SUBPROCESS_TEST_TIMEOUT_MS,
+}, () => {
+  const PROMPT = 'features/ask/server/prompt.ts';
+  const PROMPT_TEST = 'features/ask/server/prompt.test.ts';
+  const hashScript = join(process.cwd(), 'scripts', 'ci', 'ai-eval-hash.ts');
+
+  async function compare(
+    change: Record<string, string>,
+    broken: Record<string, string> = {},
+  ): Promise<Result> {
+    const dir = mkdtempSync(join(tmpdir(), 'ai-eval-base-'));
+    const repo = join(dir, 'repo');
+    const temp = join(dir, 'temp');
+    const output = join(dir, 'gh_output');
+    const env = {
+      NODE_ENV: 'test' as const,
+      PATH: process.env.PATH,
+      GIT_CONFIG_GLOBAL: '/dev/null',
+      GIT_CONFIG_NOSYSTEM: '1',
+    };
+    const inRepo = async (script: string): Promise<string> => {
+      const result = await runBash(script, repo, env);
+      expect(result.status, result.output).toBe(0);
+      return result.output.trim();
+    };
+    const commit =
+      'git add . && git -c user.name=t -c user.email=t@example.com commit -qm "$RANDOM" && git rev-parse HEAD';
+    try {
+      mkdirSync(join(repo, 'features/ask/server'), { recursive: true });
+      mkdirSync(temp);
+      writeFileSync(join(repo, PROMPT), 'base prompt');
+      writeFileSync(join(repo, PROMPT_TEST), 'base test');
+      const fork = await inRepo(`git init -q -b main && ${commit}`);
+      await inRepo('git checkout -q -b topic');
+      for (const [file, body] of Object.entries(change)) writeFileSync(join(repo, file), body);
+      const head = await inRepo(commit);
+      const hashed = await inRepo(`node "${hashScript}"`);
+      await inRepo('git checkout -q main');
+      writeFileSync(join(repo, PROMPT), 'main moved on');
+      const base = await inRepo(commit);
+      await inRepo('git checkout -q topic');
+      expect(fork).toMatch(/^[0-9a-f]{40}$/);
+      const result = await runBash(scriptOf('base'), repo, {
+        ...env,
+        GITHUB_OUTPUT: output,
+        GITHUB_WORKSPACE: process.cwd(),
+        RUNNER_TEMP: temp,
+        BASE_SHA: base,
+        HEAD_SHA: head,
+        CONTENT_HASH: hashed.slice(-HASH.length),
+        ...broken,
+      });
+      const written = existsSync(output) ? readFileSync(output, 'utf8').trim() : '';
+      return {
+        status: result.status ?? -1,
+        log: result.output,
+        outputs: written ? { continue: written.replace('continue=', '') } : {},
+        calls: [],
+      };
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  }
+
+  it('passes a test-only edit without an eval, also after the base branch moved', async () => {
+    const result = await compare({ [PROMPT_TEST]: 'new test' });
+    expect(result.status, result.log).toBe(0);
+    expect(result.outputs.continue).toBe('false');
+    expect(result.log).toMatch(/AI Eval skipped: LLM content [0-9a-f]{64} is the same/);
+  });
+
+  it('goes on to the markers when the prompt changed', async () => {
+    const result = await compare({ [PROMPT]: 'new prompt' });
+    expect(result.status, result.log).toBe(0);
+    expect(result.outputs.continue).toBe('true');
+  });
+
+  it.each([
+    ['the merge base is unknown', { BASE_SHA: '0'.repeat(40) }],
+    ['the hash script does not run', { GITHUB_WORKSPACE: '/nonexistent' }],
+  ])('fails closed when %s', async (_name, broken) => {
+    const result = await compare({ [PROMPT_TEST]: 'new test' }, broken);
+    expect(result.status).toBe(1);
+    expect(result.outputs.continue).toBeUndefined();
+    expect(result.log).toContain('AI Eval fails closed');
   });
 });
 
@@ -803,12 +901,20 @@ describe.concurrent('ai-eval.yml confirms the started marker before paying', {
 });
 
 describe.concurrent('ai-eval.yml verdict', { timeout: SUBPROCESS_TEST_TIMEOUT_MS }, () => {
-  const all = { SOURCE: 'true', LIVE: 'true', LLM: 'true', RUN: 'true', EVAL: 'success' };
+  const all = {
+    SOURCE: 'true',
+    LIVE: 'true',
+    LLM: 'true',
+    CONTENT: 'true',
+    RUN: 'true',
+    EVAL: 'success',
+  };
 
   it.each([
     ['a fork or Dependabot skip', { SOURCE: 'false', LIVE: '', LLM: '', RUN: '', EVAL: '' }],
-    ['a closed or unlabelled skip', { LIVE: 'false', LLM: '', RUN: '', EVAL: '' }],
-    ['a diff off the LLM path', { LLM: 'false', RUN: '', EVAL: '' }],
+    ['a closed pull request skip', { LIVE: 'false', LLM: '', RUN: '', EVAL: '' }],
+    ['a diff off the LLM path', { LLM: 'false', CONTENT: '', RUN: '', EVAL: '' }],
+    ['LLM content equal to the merge base', { CONTENT: 'false', RUN: '', EVAL: '' }],
     ['a last run that passed', { RUN: 'false', EVAL: 'skipped' }],
     ['an eval that passed', {}],
   ])('reports success for %s', async (_name, change) => {
@@ -823,10 +929,17 @@ describe.concurrent('ai-eval.yml verdict', { timeout: SUBPROCESS_TEST_TIMEOUT_MS
     ['a source step that gave no answer', { SOURCE: '' }],
     ['a pull request read that failed', { LIVE: '' }],
     ['a change detection that failed', { LLM: '' }],
+    ['a merge base comparison that failed', { CONTENT: '', RUN: '', EVAL: '' }],
     ['a guard with an unknown answer', { LIVE: 'yes' }],
   ])('reports failure for %s', async (_name, change) => {
     const result = await runStep('verdict', { ...all, ...change });
     expect(result.status).toBe(1);
     expect(result.log).toContain('AI Eval fails closed');
+  });
+
+  it('reports content without a passing eval once, and points to the decision step', async () => {
+    const result = await runStep('verdict', { ...all, RUN: 'unevaluated', EVAL: 'skipped' });
+    expect(result.status).toBe(1);
+    expect(result.log.trim()).toBe('AI Eval failed without paying: see the marker decision step');
   });
 });

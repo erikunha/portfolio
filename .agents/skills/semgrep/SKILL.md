@@ -63,5 +63,5 @@ If Semgrep is not installed, the wrapper exits 2 with an install hint; defer to 
 - The scan reports no findings on this codebase, so the baseline is empty and the false-positive
   rate has an empty denominator. The vendored taint rule's one measured false positive (a constant
   `exec` command, which its source pattern cannot tell apart from an interpolated one) is a third of
-  what it produces. `pnpm lint:semgrep:fp-baseline` measures that over the probe set and fails when
+  what the vendored rules produce on the probes. `pnpm lint:semgrep:fp-baseline` measures that over the probe set and fails when
   the rules move away from the recorded behaviour.

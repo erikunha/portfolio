@@ -364,9 +364,9 @@ jobs:
               '| Metric | Coverage | Threshold |',
               '|---|---|---|',
               `| Lines | ${pct(t.lines)} | 80% |`,
-              `| Functions | ${pct(t.functions)} | -- |`,
-              `| Branches | ${pct(t.branches)} | -- |`,
-              `| Statements | ${pct(t.statements)} | -- |`,
+              `| Functions | ${pct(t.functions)} | 80% |`,
+              `| Branches | ${pct(t.branches)} | 70% |`,
+              `| Statements | ${pct(t.statements)} | 80% |`,
             ].join('\n');
             try {
               const { data: comments } = await github.rest.issues.listComments({

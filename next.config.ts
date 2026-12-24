@@ -31,10 +31,7 @@ const REPORTING_DIRECTIVES: readonly string[] = [
   `report-uri ${CSP_REPORT_PATH}`,
 ];
 
-const VERCEL_CONNECT_SOURCES: readonly string[] = [
-  'https://vitals.vercel-insights.com',
-  'https://va.vercel-scripts.com',
-];
+const VERCEL_CONNECT_SOURCES: readonly string[] = ['https://va.vercel-scripts.com'];
 
 function contentSecurityPolicy(options: { connectSources: readonly string[] }): string {
   const directives: readonly string[] = [

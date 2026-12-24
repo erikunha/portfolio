@@ -8,17 +8,10 @@ import { AfterActivation, afterActivation } from './prerender.client';
 const PRERENDERING_CHANGE = 'prerenderingchange';
 const CHILD_TEXT = 'gated-child';
 const analyticsMounts = vi.fn();
-const speedInsightsMounts = vi.fn();
 
 vi.mock('@vercel/analytics/next', () => ({
   Analytics: () => {
     analyticsMounts();
-    return null;
-  },
-}));
-vi.mock('@vercel/speed-insights/next', () => ({
-  SpeedInsights: () => {
-    speedInsightsMounts();
     return null;
   },
 }));
@@ -41,7 +34,6 @@ function activate() {
 beforeEach(() => {
   vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true);
   analyticsMounts.mockClear();
-  speedInsightsMounts.mockClear();
 });
 
 afterEach(() => {
@@ -112,24 +104,21 @@ describe('RootShell browser analytics', () => {
     vi.stubEnv('VERCEL', '1');
   });
 
-  it('mounts Vercel Analytics and Speed Insights on an ordinary load', async () => {
+  it('mounts Vercel Analytics on an ordinary load', async () => {
     await mountShellBody();
     expect(analyticsMounts).toHaveBeenCalled();
-    expect(speedInsightsMounts).toHaveBeenCalled();
   });
 
-  it('mounts neither while the page is prerendered, so no pageview is counted', async () => {
+  it('mounts no analytics while the page is prerendered, so no pageview is counted', async () => {
     setPrerendering(true);
     await mountShellBody();
     expect(analyticsMounts).not.toHaveBeenCalled();
-    expect(speedInsightsMounts).not.toHaveBeenCalled();
   });
 
-  it('mounts both on activation', async () => {
+  it('mounts it on activation', async () => {
     setPrerendering(true);
     await mountShellBody();
     activate();
     expect(analyticsMounts).toHaveBeenCalled();
-    expect(speedInsightsMounts).toHaveBeenCalled();
   });
 });

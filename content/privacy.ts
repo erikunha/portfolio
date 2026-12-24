@@ -54,7 +54,7 @@ const sectionsFor: Record<SiteLocale, PrivacyContent['sections']> = {
       id: 'speed',
       heading: 'Speed measurements',
       body: [
-        `The site keeps the load times of each visit for up to ${RETENTION_DAYS.speedRecord} days, with the page, the language, the measured element and whether it was a phone or a computer, and nothing that says who visited. Vercel, which hosts the site, also counts visits and measures speed.`,
+        `The site keeps the load times of each visit for up to ${RETENTION_DAYS.speedRecord} days, with the page, the language, the measured element and whether it was a phone or a computer, and nothing that says who visited. Vercel, which hosts the site, also counts visits.`,
       ],
     },
     {
@@ -118,7 +118,7 @@ const sectionsFor: Record<SiteLocale, PrivacyContent['sections']> = {
       id: 'speed',
       heading: 'Medidas de velocidade',
       body: [
-        `O site guarda por até ${RETENTION_DAYS.speedRecord} dias o tempo de carregamento de cada visita, com a página, o idioma, o elemento medido e se era celular ou computador, sem dizer quem visitou. A Vercel, que hospeda o site, também conta visitas e mede velocidade.`,
+        `O site guarda por até ${RETENTION_DAYS.speedRecord} dias o tempo de carregamento de cada visita, com a página, o idioma, o elemento medido e se era celular ou computador, sem dizer quem visitou. A Vercel, que hospeda o site, também conta visitas.`,
       ],
     },
     {

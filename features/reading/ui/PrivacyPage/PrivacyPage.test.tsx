@@ -33,7 +33,7 @@ const APPROVED = [
       ],
       [
         'Speed measurements',
-        'The site keeps the load times of each visit for up to 28 days, with the page, the language, the measured element and whether it was a phone or a computer, and nothing that says who visited. Vercel, which hosts the site, also counts visits and measures speed.',
+        'The site keeps the load times of each visit for up to 28 days, with the page, the language, the measured element and whether it was a phone or a computer, and nothing that says who visited. Vercel, which hosts the site, also counts visits.',
       ],
       [
         'Your internet address (IP)',
@@ -77,7 +77,7 @@ const APPROVED = [
       ],
       [
         'Medidas de velocidade',
-        'O site guarda por até 28 dias o tempo de carregamento de cada visita, com a página, o idioma, o elemento medido e se era celular ou computador, sem dizer quem visitou. A Vercel, que hospeda o site, também conta visitas e mede velocidade.',
+        'O site guarda por até 28 dias o tempo de carregamento de cada visita, com a página, o idioma, o elemento medido e se era celular ou computador, sem dizer quem visitou. A Vercel, que hospeda o site, também conta visitas.',
       ],
       [
         'Seu endereço de internet (IP)',

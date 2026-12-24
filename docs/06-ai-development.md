@@ -19,7 +19,7 @@ flowchart TB
         pr["Pull request"]
         ci["CI: static checks, tests, build, browser gates, secret scan"]
     end
-    evalwf["ai-eval.yml: paid AI Eval<br/>runs on the ai-eval label"]
+    evalwf["ai-eval.yml: required AI Eval<br/>pays when the ai-eval label is added"]
     review["claude-review.yml: PR review<br/>runs on a /claude-review comment"]
     ctx -. guides work .-> checks
     commit --> msg --> push --> pr --> ci
@@ -67,7 +67,7 @@ flowchart TD
         ucl["User-global instructions (runtime-dependent)"]
     end
     subgraph ondemand["Loaded on demand"]
-        rules[".claude/rules/*.md (when editing matching paths)"]
+        rules[".claude/rules/*.md (when reading matching paths)"]
         skills[".agents/skills/* (applied by the CI review when triggered)"]
         topic["STANDARDS.md chapters · /docs (when relevant)"]
     end
@@ -86,7 +86,7 @@ flowchart TD
 - User-global memory depends on the active runtime. No project file defines a handoff location, and no hook or script manages an auto-memory lifecycle. Memory location, loading limits and save behavior depend on the runtime configuration.
 
 The tracked skills, rules and review worker exist for the CI review job.
-The repository holds no editor, MCP or Codex configuration.
+The only editor file is `.vscode/extensions.json`, which recommends Biome. The repository holds no MCP configuration and no Codex project settings.
 Each developer's own tools and settings decide how they work locally.
 
 ## Agent files
@@ -135,7 +135,7 @@ A developer may use their own skills for the same surface. The procedure runs un
 
 The permission deny rules enforce the rules with no exceptions for Claude Code: broad `git add`, npm and yarn installs, and reads of local env files. `AGENTS.md` states the same rules for every other tool.
 
-No project hook proves that a plan review, a pre-PR review or an API review took place. Those are conventions in `AGENTS.md`.
+No project hook proves that a plan review, a pre-PR review or an API review took place. The first two are conventions in `AGENTS.md` and `REVIEW.md`; `.claude/rules/api-boundary.md` holds the API rules.
 
 ## Git hooks
 
@@ -145,10 +145,10 @@ No project hook proves that a plan review, a pre-PR review or an API review took
 | `commit-msg` | commitlint, including mandatory scope                                                                |
 | `pre-push`   | Rejects remote `refs/heads/main`; checks branch names and runs `pnpm verify:push` for non-deletion pushes |
 
-A deletion-only push skips the branch-name and verify checks after the main-ref guard. Runtime gates are a manual pre-PR step.
+A deletion-only push skips the branch-name and verify checks after the main-ref guard. Runtime gates are a manual pre-PR step. `verify:push` warns about uncommitted files.
 
-`package.json` defines the static chain.
-`.github/workflows/ci.yml` adds coverage, dependency review, build and JS budgets, Lighthouse, axe, Playwright, Semgrep and secret scanning.
+`scripts/gates/manifest.ts` lists the static gates that `pnpm verify` runs.
+`.github/workflows/ci.yml` adds coverage, the contact outbox test against Redis 7, dependency review, build and JS budgets, Lighthouse, axe, Playwright, Semgrep and secret scanning.
 A Semgrep finding that the baseline does not hold fails the `semgrep` job; the fixture and report-existence checks can fail it too.
 [07-workflows.md](./07-workflows.md) describes the job conditions and the fan-in.
 
@@ -188,9 +188,9 @@ A workflow step reds the job when the run posted no readable verdict.
 The review action authenticates with the `CLAUDE_CODE_OAUTH_TOKEN` repository secret, and so does `claude.yml`. The steps that collect evidence and check the verdict use the workflow `GITHUB_TOKEN`.
 
 The job reads the prompt from the default branch.
-It reads `REVIEW.md` (severity, what blocks, review domains, proof), `AGENTS.md` and `.claude/rules` from the base checkout and hands bounded questions to the `review-worker` agent.
-It reads a repository skill from the base checkout when the skill's trigger matches.
-The job extracts no skill, so a repository skill reaches it only as a file in the base checkout.
+It reads `REVIEW.md` (severity, what blocks, review domains, proof), `AGENTS.md` and `.claude/rules` from the default-branch checkout and hands bounded questions to the `review-worker` agent.
+It reads a repository skill from the default-branch checkout when the skill's trigger matches.
+The job extracts no skill, so a repository skill reaches it only as a file in the default-branch checkout.
 
 The prompt does four things:
 
@@ -235,7 +235,7 @@ The eval code lives in `evals/ask/`. It does not replace deterministic unit, typ
    A judge outage fails calibration.
    A case marked `pendingRecalibration` prints as `[pending]`.
 2. **Corpus.** `evals/ask/corpus.ts` holds items of kind `factual`, `edge`, `jailbreak` or `output-validation`.
-   Each has an optional pt-BR locale and a few required facts.
+   Each has an expectation, and may have a pt-BR locale and a few required facts.
    Expectations read live content.
    Each item goes through the real `POST` handler in-process, from its own client address, against an in-memory budget store (`createEvalBudgetStore` in `evals/ask/budget-store.ts`).
    The judge grades the answer against the expectation and a fact sheet built from live content (`evals/ask/fact-sheet.ts`).
@@ -264,7 +264,18 @@ The message names the variable and never prints the value.
 A failed Redis write exits 1 after the result file is written, so a stale `ask:eval:latest` cannot pass as a green run.
 The Measured panel labels `ASK_EVAL.JSON` stale when the published `featureModel` is not the current `ASK_MODEL`, is absent, or the run is older than a week.
 
-The `AI Eval` check in `.github/workflows/ai-eval.yml` runs the eval only when an open pull request carries the `ai-eval` label and its diff touches the LLM path. It never publishes. Without a gateway credential the run exits 0 locally ("skipped") and exits 1 in CI.
+`AI Eval` in `.github/workflows/ai-eval.yml` is a required check. It never publishes.
+It covers an open pull request from this repository whose diff touches the LLM path:
+
+- The check passes without paying when the LLM content hash equals the one of the merge base, such as for a test edit.
+- It passes when the last run of the hash passed on the pull request, with or without the label.
+- Without that pass, adding the `ai-eval` label runs the paid eval, about US$1.
+- Every other event without that pass fails and pays nothing. The error names the hash, says whether it was never evaluated or last failed, and says to add the label.
+
+A pull request created with the label also sends a `labeled` event, and that event pays once.
+A push that changes the content needs the label removed and added again. A Dependabot event never pays.
+A fork, a closed pull request and a diff outside the LLM path pass with a logged reason.
+Without a gateway credential the eval exits 0 locally ("skipped") and exits 1 in CI.
 
 ## Product MCP endpoint
 

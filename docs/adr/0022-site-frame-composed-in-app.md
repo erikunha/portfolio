@@ -1,7 +1,7 @@
 # 0022. The site frame is composed in app, and features export shell-less pages
 
 Date: 2026-12-17
-Status: Accepted
+Status: Superseded in part by 0026 (path of the chrome)
 Locks: `SiteShell` lives in `app/_composition` and is the one builder of `AppShell`; a feature page renders content and never the site frame; the chrome in `components` takes UI from another folder only through a slot
 Rejects: a feature importing the site chrome; `AppShell` importing `CRTOverlay` itself
 Log: [2026-12-17 site frame composed in app](../decisions/2026-12.md#2026-12-17-f170), [2026-11-07 one SiteShell](../decisions/2026-11.md#2026-11-07-9298)

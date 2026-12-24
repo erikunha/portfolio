@@ -1,7 +1,7 @@
 # 0003. Tests are tiered by what they touch, and doubles sit only at the system edge
 
 Date: 2026-12-15
-Status: Accepted
+Status: Superseded in part by 0026 (Playwright projects and retries)
 
 ## Context
 
@@ -71,10 +71,11 @@ The strongest objection to no ratio: browser tests can grow unchecked. The two c
 ## Enforced by
 
 - Existing: `expect.requireAssertions` and `unstubEnvs` in `vitest.config.ts`, `pnpm check:test-integrity` (focused tests, empty bodies, skips without a reason), `__tests__/meta/vitest-projects.test.ts`, `__tests__/meta/dom-ts-tests.test.ts`, `__tests__/meta/test-placement.test.ts`, `pnpm check:mutation-dry-run`, and the coverage thresholds.
-- To be enforced in M3: the three Vitest projects and the `.dom.test.ts` rename, the shared fakes and the fake Redis contract test.
-- To be enforced in M7: the `fireEvent` restriction, the counts of owned mocks, own fakes, structure-coupled queries and real waits, and a seeded break per component folder that fails a migrated test.
-- To be enforced in M9: no `waitForTimeout`, the one-retry config, the `page`, `visual` and `a11y` projects, and a repeat run for changed specs.
-- To be enforced in M12: the policy ledger and the `policy` project holding every file that reads the repo or spawns a process.
+- `__tests__/meta/vitest-projects.test.ts` holds the three Vitest projects. `__tests__/support/fake-redis.redis.test.ts` runs the fake Redis contract in the `contact-redis` job.
+- `biome.json` refuses a `fireEvent` import in tests, and `pnpm check:ratchet` holds the counts of owned mocks, own fakes, structure-coupled queries and real waits.
+- `__tests__/meta/e2e-waits.test.ts` holds `waitForTimeout` to its listed files, and `__tests__/ci/playwright-flaky-policy.test.ts` fails a CI run that passes only on a retry.
+- `__tests__/meta/policy-test-ledger.test.ts` holds the policy ledger.
+- No tool holds the shared fakes, a single retry, the `page`, `visual` and `a11y` project split, a repeat run for changed specs, or every file that reads the repo being in the `policy` project.
 
 ## Reversibility
 

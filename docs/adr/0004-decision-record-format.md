@@ -48,7 +48,8 @@ The strongest objection: two homes can drift. The index reads both from one gene
 ## Enforced by
 
 - Existing: `pnpm check:decisions-index` (the index of `DECISIONS.md` is current), `pnpm check:no-dashes` and `pnpm check:doc-drift`.
-- To be enforced in M6: the generator reads the monthly files and the ADRs, the index size limit, a check that every dated bullet of the old log appears unedited in a monthly file, an ADR template check on `docs/adr/`, and a failure when an entry is missing from the index.
+- `pnpm check:decisions-index` also reads the monthly files and the ADRs, and fails on a missing entry, an index over 60 KB and a record without its sections.
+- `scripts/__tests__/decisions-archive.test.ts` fails when a dated bullet of the old log is missing or edited.
 
 ## Reversibility
 

@@ -115,10 +115,6 @@
     "purpose": "Vercel Web Analytics, mounted in app/_composition/RootShell.tsx",
     "license": "MIT"
   },
-  "@vercel/speed-insights": {
-    "purpose": "Vercel Speed Insights, mounted in app/_composition/RootShell.tsx",
-    "license": "Apache-2.0"
-  },
   "web-vitals": {
     "purpose": "field LCP, INP and CLS attribution, loaded after idle by features/measured/ui/report.client.ts",
     "license": "Apache-2.0"
