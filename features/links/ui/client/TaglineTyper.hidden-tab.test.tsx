@@ -12,7 +12,7 @@ function setTabHidden(hidden: boolean) {
 
 function renderTyping() {
   const { container } = render(<TaglineTyper phrases={PHRASES} />);
-  const visible = container.querySelector('[aria-hidden="true"]');
+  const visible = container.firstElementChild;
   vi.advanceTimersByTime(210);
   expect(visible?.textContent).toBe('Seni');
   return visible;
