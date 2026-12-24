@@ -2,11 +2,11 @@
 import { readFileSync, statSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { dirname, join, relative, resolve, sep } from 'node:path';
-import type TypeScript from 'typescript';
+import type TypeScript from '@typescript/typescript6';
 import { isMain } from '../lib/is-main';
 import { listFiles } from '../lib/walk';
 
-const ts = createRequire(import.meta.url)('typescript') as typeof TypeScript;
+const ts = createRequire(import.meta.url)('@typescript/typescript6') as typeof TypeScript;
 
 export type ViolationKind =
   'fixed-wait' | 'focused' | 'no-assertion' | 'skip-without-reason' | 'source-grep';

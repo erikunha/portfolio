@@ -1,6 +1,6 @@
 import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import ts from 'typescript';
+import ts from '@typescript/typescript6';
 import { resolveSpecifier } from '../lib/import-closure.ts';
 import { isMain } from '../lib/is-main.ts';
 import { listFiles } from '../lib/walk.ts';

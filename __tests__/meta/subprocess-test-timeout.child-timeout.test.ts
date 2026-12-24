@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import ts from 'typescript';
+import ts from '@typescript/typescript6';
 import { describe, expect, it } from 'vitest';
 import { listFiles } from '@/scripts/lib/walk';
 
@@ -13,7 +13,7 @@ const CHILD_PROCESS_MODULES = new Set(['node:child_process', 'child_process']);
 const SPAWN_APIS = new Set(['execFileSync', 'execSync', 'spawnSync', 'spawn', 'execFile', 'exec']);
 const GIT_MODULE = /(^|\/)scripts\/lib\/git$/;
 const WALK_CALLS = new Set(['readdirSync', 'listFiles', 'globSync']);
-const AST_MODULE = 'typescript';
+const AST_MODULE = '@typescript/typescript6';
 const TEST_ROOTS = new Set(['it', 'test']);
 const SUITE_MEMBER = 'describe';
 const SUITE_ROOT = 'describe';
@@ -222,7 +222,7 @@ describe('a vitest timeout, not a child timeout, bounds a test that spawns or sc
   it('flags a test that lists tracked files, or walks and parses a directory, through a helper', () => {
     const git = `${GIT_IMPORT}const all = () => trackedFiles();\nit('scans', () => { all(); });`;
     expect(uncoveredHeavyTests('a.test.ts', git)).toEqual(['a.test.ts:3']);
-    const scan = `import ts from 'typescript';\nfunction all() { return readdirSync('tests').map((f) => ts.createSourceFile(f, '', 99)); }\nit('walks', () => { all(); });`;
+    const scan = `import ts from '@typescript/typescript6';\nfunction all() { return readdirSync('tests').map((f) => ts.createSourceFile(f, '', 99)); }\nit('walks', () => { all(); });`;
     expect(uncoveredHeavyTests('a.test.ts', scan)).toEqual(['a.test.ts:3']);
     const walkOnly =
       "function all() { return readdirSync('tests'); }\nit('walks', () => { all(); });";

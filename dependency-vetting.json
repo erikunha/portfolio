@@ -103,6 +103,10 @@
     "purpose": "tsgo, the native TypeScript compiler behind pnpm typecheck",
     "license": "Apache-2.0"
   },
+  "@typescript/typescript6": {
+    "purpose": "the TypeScript compiler API for the gates and tests that parse source; TypeScript 7 has none",
+    "license": "Apache-2.0"
+  },
   "@upstash/ratelimit": {
     "purpose": "rate limiting in lib/rate-limit/rate-limit.ts",
     "license": "MIT"
