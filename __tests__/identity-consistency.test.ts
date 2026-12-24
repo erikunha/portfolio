@@ -13,6 +13,7 @@ import { heroTagline } from '@/content/hero';
 import { TIKTOK_URL, YOUTUBE_CHANNEL_URL } from '@/content/links';
 import { perfReceipts } from '@/content/perf-receipts';
 import { profile, profileLanguageLine, profilePresentation } from '@/content/profile';
+import { HEADLINE_TITLE, HEADLINE_TITLE_PT } from '@/content/profile-title';
 import { projects } from '@/content/projects';
 import { cvDocument, readingViews, summaryDocument } from '@/content/reading-views';
 import { PerfReceiptSchema, ProjectSchema } from '@/content/schemas';
@@ -236,12 +237,10 @@ describe('identity is consistent across every gated surface', () => {
   it('every title surface states the canonical title', () => {
     const surfaces: Array<[string, string]> = [
       ['content/seo.ts (jobTitle)', personSchema.jobTitle],
-      ['app/(en)/layout.tsx (metadata.title)', String(JSON.parse(layoutMetadataText).title)],
       ['public/llms.txt', llmsTxt],
       ['lib/hiring-profile.ts', JSON.stringify(HIRING_PROFILE)],
       ['features/ask/server/system-prompt.ts', SYSTEM_TEXT],
       ['public/.well-known/agent.json', read('public/.well-known/agent.json')],
-      ['scripts/codegen/generate-og-image.ts (social preview card)', ogImageScript],
     ];
     const drifted = surfaces.filter(([, text]) => !text.includes(CANONICAL_TITLE)).map(([s]) => s);
 
@@ -398,7 +397,7 @@ describe('terminal redesign canonical facts', () => {
     expect(personSchema.address.addressLocality).toBe('São Paulo');
   });
 
-  it('uses the canonical title in page and social metadata', () => {
+  it('leads the page and social metadata of the home with the headline title', () => {
     const metadata = JSON.parse(layoutMetadataText);
     for (const text of [
       metadata.title,
@@ -409,8 +408,10 @@ describe('terminal redesign canonical facts', () => {
       metadata.twitter.title,
       metadata.twitter.description,
     ]) {
-      expect(text).toContain(CANONICAL_TITLE);
+      expect(text).toContain(HEADLINE_TITLE);
     }
+    expect(profilePresentation[SITE_LOCALE.pt].pageTitle).toContain(HEADLINE_TITLE_PT);
+    expect(profilePresentation[SITE_LOCALE.pt].metaDescription).toContain(HEADLINE_TITLE_PT);
   });
 
   it('keeps eight employers with exact titles, month ranges and locations, and no education', () => {

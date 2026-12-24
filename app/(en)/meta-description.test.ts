@@ -12,8 +12,8 @@ describe('homepage meta description', () => {
     expect(desc.length).toBeGreaterThan(0);
   });
 
-  it('retains the identity-gated substring', async () => {
+  it('leads with the headline title', async () => {
     const { metadata } = await import('@/app/(en)/layout');
-    expect(String(metadata.description)).toContain('Senior Software Engineer');
+    expect(String(metadata.description)).toContain('Applied AI Engineer');
   });
 });
