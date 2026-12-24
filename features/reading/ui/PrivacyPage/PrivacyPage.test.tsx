@@ -14,7 +14,7 @@ const APPROVED = [
     Route: PrivacyRoute,
     metadata,
     path: '/privacy',
-    title: 'Erik Cunha · Privacy · Senior Software Engineer',
+    title: 'Erik Cunha · Privacy · AI Engineer',
     heading: 'Privacy',
     intro:
       'This site is mine, Erik Cunha. It has no accounts, no cookies and no ads. Here is what it keeps about you, and for how long.',
@@ -58,7 +58,7 @@ const APPROVED = [
     Route: PtPrivacyRoute,
     metadata: ptMetadata,
     path: '/pt/privacy',
-    title: 'Erik Cunha · Privacidade · Engenheiro de Software Sênior',
+    title: 'Erik Cunha · Privacidade · Engenheiro de IA',
     heading: 'Privacidade',
     intro:
       'Este site é meu, Erik Cunha. Não há conta, cookie nem anúncio. Aqui está o que ele guarda sobre você e por quanto tempo.',

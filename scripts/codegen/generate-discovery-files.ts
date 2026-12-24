@@ -68,6 +68,7 @@ export interface DiscoverySource {
   fullName: string;
   displayName: string;
   title: string;
+  headline: string;
   yearsLabel: string;
   country: string;
   city: string;
@@ -123,6 +124,7 @@ export function buildDiscoverySource(): DiscoverySource {
     fullName: profile.fullName,
     displayName: profile.displayName,
     title: presentation.title,
+    headline: presentation.headline,
     yearsLabel: YEARS_OF_EXPERIENCE_LABEL,
     country: presentation.country,
     city: profile.city,
@@ -182,9 +184,9 @@ const headerSection = (source: DiscoverySource): string => {
   const last = wrapped.length - 1;
   wrapped[last] = `${wrapped[last]} ${source.technologyLine}.`;
   return [
-    `# ${source.displayName}${FACT_SEPARATOR}${source.title}`,
+    `# ${source.displayName}${FACT_SEPARATOR}${source.headline}`,
     '',
-    `${QUOTE_PREFIX}${source.title}. ${source.yearsLabel} ${leadFirst}`,
+    `${QUOTE_PREFIX}${source.headline}. ${source.yearsLabel} ${leadFirst}`,
     `${QUOTE_PREFIX}${leadSecond}`,
     ...wrapped,
     `${QUOTE_PREFIX}Investor workflow screens for ${source.fundsPhrase}.`,
@@ -199,7 +201,7 @@ const availabilitySection = (source: DiscoverySource): string =>
     `- Location: ${source.city}, ${source.country} (${source.timezone})`,
     `- Current role: ${CURRENT_ROLE_PREFIX} ${source.employerName} (${source.employerLocation})`,
     `- Work scope: ${source.workScope}`,
-    `- Target role: ${source.title}`,
+    `- Current title: ${source.title}`,
     `- Open to roles: ${source.openRoles}`,
     `- Focus: ${AVAILABILITY_FOCUS}`,
     `- Contact: ${source.email} | ${source.phone}`,
