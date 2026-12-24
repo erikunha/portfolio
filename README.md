@@ -1,6 +1,6 @@
 # erikunha.dev
 
-**Erik Cunha, Senior Software Engineer.** 8+ years of production software across AI-native SaaS, fintech, payments and e-commerce, and open to Full-Stack Engineer, AI Engineer, Applied AI Engineer, Forward Deployed Engineer, AI Product Engineer and Founding Engineer roles.
+**Erik Cunha, AI Engineer.** 8+ years of production software across AI-native SaaS, fintech, payments and e-commerce, and open to Full-Stack Engineer, AI Engineer, Applied AI Engineer, Forward Deployed Engineer, AI Product Engineer and Founding Engineer roles.
 
 A Next.js 16 application on Vercel (Fluid Compute): an RSC-first homepage of terminal-module sections plus a footer, with client islands by exception, a streaming LLM endpoint, a durable contact form, and CI gates for performance, accessibility and bundle size.
 
@@ -40,7 +40,7 @@ The English and pt-BR routes live in two route groups, each with its own root la
 | --------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Next.js 16 (App Router)                 | RSC-first static generation with selective client islands                                                                                                 |
 | React 19                                | Server components + streaming hydration                                                                                                                   |
-| TypeScript strict                       | `noUncheckedIndexedAccess`, `exactOptionalPropertyTypes`; `pnpm typecheck` runs the native compiler preview (`tsgo`)                                      |
+| TypeScript strict                       | `noUncheckedIndexedAccess`, `exactOptionalPropertyTypes`; `pnpm typecheck` runs `tsc` from TypeScript 7                                                   |
 | Vercel AI Gateway + Anthropic Haiku 5.5 | Streaming `/api/ask` with prompt caching and cost tracking                                                                                                |
 | Upstash Redis                           | Rate limiting, budget cap, KV interaction log                                                                                                             |
 | Tailwind v4 (via PostCSS)               | Utility-first styling; shared design tokens authored in `app/css/theme.css` under `@theme {}`. No CSS Modules, no Style Dictionary, no build-time token pipeline |

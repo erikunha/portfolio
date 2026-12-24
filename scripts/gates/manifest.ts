@@ -32,7 +32,7 @@ export const GATES: readonly Gate[] = [
     tier: 'fast',
     blocking: true,
     adr: CODE_ADR,
-    remediation: 'Fix the type error tsgo names; never widen a type to any.',
+    remediation: 'Fix the type error tsc names; never widen a type to any.',
     fixtureGap: 'the compiler is the gate; a committed type error would fail every build',
   },
   {

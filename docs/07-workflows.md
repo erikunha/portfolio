@@ -19,7 +19,7 @@
 | `pnpm build`                    | production build (PPR)                               |
 | `pnpm start`                    | serve the production build                           |
 | `pnpm check` / `pnpm check:fix` | Biome lint + format                                  |
-| `pnpm typecheck`                | `tsgo --noEmit` (strict, TypeScript native compiler) |
+| `pnpm typecheck`                | `tsc --noEmit` (strict, TypeScript 7)                |
 
 > **Gotcha:** `pnpm build` rewrites `next-env.d.ts`'s route-types import to the prod path; `pnpm dev` rewrites it back. Inspect any `next-env.d.ts` diff after switching build modes before deciding whether to keep it.
 
@@ -260,6 +260,9 @@ Every key named in a `.env*.local` file (names only) is blanked, so the app cann
   On WebKit, a goto still on `about:blank` 5 seconds in, with its document request started and unanswered, navigates once more and records a `webkit-coop-navigation-stall` annotation, once per test.
   `tests/e2e/_helpers/stall-recovery-reporter.ts` prints every recovery and fails the run when 2 or more tests needed one.
   `__tests__/meta/e2e-navigation-guard.test.ts` fails a spec that bypasses the helper, and `scripts/e2e/webkit-stall-probe.sh` detects the upstream fix.
+
+  On macOS, WebKit build 2413 (Playwright 1.66.1) sometimes hangs at launch, and every test of that browser then fails with `Test timeout` while setting up `page`.
+  On a mac, read the WebKit verdict from the `linux-e2e-webkit-*` stages of `pnpm ci:full --linux=all --keep-going`, which run in the CI image.
 
   A spec that reads streamed content navigates with `gotoSettled` (`tests/e2e/_helpers/streamed.ts`).
   It returns at `domcontentloaded` and waits until no Suspense boundary is pending and every self-hosted font face has loaded.

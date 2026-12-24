@@ -18,12 +18,12 @@ export const linksContent: LinksContent = LinksContentSchema.parse({
     avatar: '/images/erik-avatar.jpg',
     taglines: {
       pt: [
-        profilePresentation[SITE_LOCALE.pt].title,
+        profilePresentation[SITE_LOCALE.pt].headline,
         'AI Engineering na prática',
         'Carreira internacional para devs',
       ],
       en: [
-        profilePresentation[SITE_LOCALE.en].title,
+        profilePresentation[SITE_LOCALE.en].headline,
         'AI engineering, hands-on',
         'Going global as a dev',
       ],
@@ -151,8 +151,8 @@ export const linksContent: LinksContent = LinksContentSchema.parse({
       en: 'Erik Cunha · AI engineering and going global as a dev',
     },
     description: {
-      pt: 'Engenheiro de Software Sênior, no Brasil e remoto. Um vídeo novo toda semana no canal Erik na Gringa.',
-      en: `${profile.title}, Brazil-based and remote. A new video every week on the Erik na Gringa channel.`,
+      pt: `${profilePresentation[SITE_LOCALE.pt].headline}, no Brasil e remoto. Um vídeo novo toda semana no canal Erik na Gringa.`,
+      en: `${profilePresentation[SITE_LOCALE.en].headline}, Brazil-based and remote. A new video every week on the Erik na Gringa channel.`,
     },
   },
 });

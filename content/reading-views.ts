@@ -51,8 +51,8 @@ const HOME_PATH = '/';
 const SUMMARY_PROJECT_COUNT = 3;
 const WORD_SEPARATOR = '_';
 
-const pageTitleWith = (presentation: { title: string }, page: string) =>
-  [profile.displayName, page, presentation.title].join(TITLE_SEPARATOR);
+const pageTitleWith = (role: string, page: string) =>
+  [profile.displayName, page, role].join(TITLE_SEPARATOR);
 
 const sharedViewFor = (locale: SiteLocale): ReadingViews['shared'] => {
   const pt = locale === SITE_LOCALE.pt;
@@ -85,7 +85,7 @@ const cvViewFor = (locale: SiteLocale): ReadingViews['cv'] => {
   const presentation = profilePresentation[locale];
   return {
     path: localizedPath(locale, READING_PATHS.cv),
-    title: pageTitleWith(presentation, pt ? 'Currículo' : 'CV'),
+    title: pageTitleWith(presentation.title, pt ? 'Currículo' : 'CV'),
     description: pt
       ? `${profile.displayName}, ${presentation.title}. Currículo legível e imprimível.`
       : `${profile.displayName}, ${profile.title}. Readable, printable CV.`,
@@ -113,10 +113,10 @@ const summaryViewFor = (locale: SiteLocale): ReadingViews['summary'] => {
   const presentation = profilePresentation[locale];
   return {
     path: localizedPath(locale, READING_PATHS.summary),
-    title: pageTitleWith(presentation, pt ? 'Resumo de 30s' : '30s summary'),
+    title: pageTitleWith(presentation.headline, pt ? 'Resumo de 30s' : '30s summary'),
     description: pt
-      ? `${profile.displayName}, ${presentation.title}. Números, projetos, stack e contato em uma tela.`
-      : `${profile.displayName}, ${profile.title}. Stats, projects, stack and contact on one screen.`,
+      ? `${profile.displayName}, ${presentation.headline}. Números, projetos, stack e contato em uma tela.`
+      : `${profile.displayName}, ${presentation.headline}. Stats, projects, stack and contact on one screen.`,
     cvLinkLabel: pt ? 'VER_CV' : 'VIEW_CV',
     statsLabel: pt ? 'Números-chave' : 'Key numbers',
     experienceLabel: pt ? 'mais de 8 anos' : '8+ years',
@@ -477,7 +477,7 @@ const summaryDocumentFor = (locale: SiteLocale) => {
   });
   return SummaryDocumentSchema.parse({
     name: profile.displayName,
-    tagline: profilePresentation[locale].title,
+    tagline: profilePresentation[locale].headline,
     technologyLine: profile.technologyLine,
     context: [
       profilePresentation[locale].location,

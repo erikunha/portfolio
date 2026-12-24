@@ -160,7 +160,7 @@ const sectionsFor: Record<SiteLocale, PrivacyContent['sections']> = {
 
 const privacyContentFor = (locale: SiteLocale): PrivacyContent =>
   PrivacyContentSchema.parse({
-    title: [profile.displayName, headingFor[locale], profilePresentation[locale].title].join(
+    title: [profile.displayName, headingFor[locale], profilePresentation[locale].headline].join(
       TITLE_SEPARATOR,
     ),
     description: introFor[locale],

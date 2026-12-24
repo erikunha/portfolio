@@ -8,7 +8,12 @@ import { SiteHome } from '@/app/_composition/SiteHome';
 import ledger from '@/app/_lib/sitemap-lastmod.json';
 import CvPage from '@/app/(en)/cv/page';
 import PtCvPage from '@/app/(pt)/pt/cv/page';
-import { PROFILE_TITLE, PROFILE_TITLE_PT } from '@/content/profile-title';
+import {
+  HEADLINE_TITLE,
+  HEADLINE_TITLE_PT,
+  PROFILE_TITLE,
+  PROFILE_TITLE_PT,
+} from '@/content/profile-title';
 import { readingViews } from '@/content/reading-views';
 import { PERSON_ID } from '@/content/seo';
 import { SITE_HTML_LANG, SITE_LOCALE, type SiteLocale } from '@/content/site-locale';
@@ -17,6 +22,8 @@ import { ProfilePageJsonLd } from '@/features/reading/ui/ProfilePageJsonLd';
 
 const MAX_TITLE_LENGTH = 60;
 const JSON_LD_SCRIPT = /<script type="application\/ld\+json">(.*?)<\/script>/gs;
+
+const ISO_DATE_TIME_WITH_ZONE = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:Z|[+-]\d{2}:\d{2})$/;
 
 const ledgerDay = (route: string): string | undefined =>
   (ledger as Record<string, { lastModified: string }>)[route]?.lastModified;
@@ -35,11 +42,11 @@ const homeProfilePage = (locale: SiteLocale) => {
 const TITLES = {
   [SITE_LOCALE.en]: {
     cv: `Erik Cunha · CV · ${PROFILE_TITLE}`,
-    summary: `Erik Cunha · 30s summary · ${PROFILE_TITLE}`,
+    summary: `Erik Cunha · 30s summary · ${HEADLINE_TITLE}`,
   },
   [SITE_LOCALE.pt]: {
     cv: `Erik Cunha · Currículo · ${PROFILE_TITLE_PT}`,
-    summary: `Erik Cunha · Resumo de 30s · ${PROFILE_TITLE_PT}`,
+    summary: `Erik Cunha · Resumo de 30s · ${HEADLINE_TITLE_PT}`,
   },
 };
 
@@ -66,7 +73,8 @@ describe('ProfilePage JSON-LD on the CV pages', () => {
     it(`dates ${route} from the sitemap lastmod ledger and points at the Person (${locale})`, () => {
       const data = profilePageOf(renderToStaticMarkup(page()));
       expect(ledgerDay(route)).toMatch(/^\d{4}-\d{2}-\d{2}$/);
-      expect(data.dateModified).toBe(ledgerDay(route));
+      expect(data.dateModified).toMatch(ISO_DATE_TIME_WITH_ZONE);
+      expect(data.dateModified).toBe(`${ledgerDay(route)}T00:00:00Z`);
       expect(data.url).toBe(`${social.site}${route}`);
       expect(data.name).toBe(TITLES[locale].cv);
       expect(data.mainEntity['@id']).toBe(PERSON_ID);
@@ -85,7 +93,8 @@ describe('ProfilePage JSON-LD on the home pages', () => {
       expect(data['@context']).toBe('https://schema.org');
       expect(data.url).toBe(url);
       expect(data.inLanguage).toBe(SITE_HTML_LANG[locale]);
-      expect(data.dateModified).toBe(ledgerDay(route));
+      expect(data.dateModified).toMatch(ISO_DATE_TIME_WITH_ZONE);
+      expect(data.dateModified).toBe(`${ledgerDay(route)}T00:00:00Z`);
       expect(data.mainEntity['@type']).toBe('Person');
       expect(data.mainEntity['@id']).toBe(PERSON_ID);
     });

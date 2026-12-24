@@ -1,6 +1,11 @@
 import { FACT_SEPARATOR } from './fact-separator';
 import { perfReceipts } from './perf-receipts';
-import { PROFILE_TITLE, PROFILE_TITLE_PT } from './profile-title';
+import {
+  HEADLINE_TITLE,
+  HEADLINE_TITLE_PT,
+  PROFILE_TITLE,
+  PROFILE_TITLE_PT,
+} from './profile-title';
 import { ContextFactsSchema, type Profile, ProfileSchema } from './schemas';
 import { SITE_LOCALE, type SiteLocale } from './site-locale';
 import { social } from './social';
@@ -100,8 +105,8 @@ export const profile: Profile = {
 };
 
 const META_FOCUS: Record<SiteLocale, string> = {
-  [SITE_LOCALE.en]: 'LLM systems and evals, Node.js and PostgreSQL backends, React and Next.js',
-  [SITE_LOCALE.pt]: 'Sistemas com LLM, avaliações, Node.js e PostgreSQL, React e Next.js',
+  [SITE_LOCALE.en]: `${YEARS_OF_EXPERIENCE_LABEL} of production software. LLM systems, evals, agents, RAG. TypeScript, Python, Node.js, React`,
+  [SITE_LOCALE.pt]: `mais de ${YEARS_OF_EXPERIENCE} anos em produção. LLM, avaliações, agentes, RAG. TypeScript, Python, Node.js, React`,
 };
 
 const LOGISTICS_PT = `aberto a relocação${FACT_SEPARATOR}qualquer sobreposição de fuso`;
@@ -110,6 +115,7 @@ const WORKING_LANGUAGE_LEVELS: readonly string[] = ['native', 'C2', 'C1'];
 
 export type ProfilePresentation = {
   title: string;
+  headline: string;
   country: string;
   availability: string;
   employerContextFacts: readonly string[];
@@ -127,6 +133,7 @@ export type ProfilePresentation = {
 const presentation = (locale: SiteLocale): ProfilePresentation => {
   const pt = locale === SITE_LOCALE.pt;
   const title = pt ? PROFILE_TITLE_PT : profile.title;
+  const headline = pt ? HEADLINE_TITLE_PT : HEADLINE_TITLE;
   const country = pt ? 'Brasil' : profile.country;
   const availability = pt ? LOGISTICS_PT : profile.availability;
   const employerContextFacts = pt
@@ -148,9 +155,10 @@ const presentation = (locale: SiteLocale): ProfilePresentation => {
   const location = `${country} · ${profile.timezone} · ${availability}`;
   const tagline = `${title} · ${profile.technologyLine}`;
   const summary = `${title}. ${location}. ${profile.currentEmployer.name}: ${employerContext}.`;
-  const metaDescription = `${title}. ${META_FOCUS[locale]}. ${country}${FACT_SEPARATOR}${profile.timezone}${FACT_SEPARATOR}${availability.split(FACT_SEPARATOR)[0]}.`;
+  const metaDescription = `${headline}, ${META_FOCUS[locale]}. ${country}${FACT_SEPARATOR}${profile.timezone}${FACT_SEPARATOR}${availability.split(FACT_SEPARATOR)[0]}.`;
   return {
     title,
+    headline,
     country,
     availability,
     employerContextFacts,
@@ -161,7 +169,7 @@ const presentation = (locale: SiteLocale): ProfilePresentation => {
     location,
     tagline,
     summary,
-    pageTitle: `${profile.displayName} · ${title}`,
+    pageTitle: `${profile.displayName} · ${headline}`,
     metaDescription,
   };
 };
