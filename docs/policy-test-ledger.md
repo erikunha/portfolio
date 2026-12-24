@@ -31,7 +31,6 @@ scripts/__tests__/mutation-changed-verdict.test.ts
 __tests__/api/api-failure-envelope.test.ts
 __tests__/meta/run-tmpdir.test.ts
 __tests__/api/persisted-records-no-iphash.test.ts
-__tests__/meta/stryker-typescript-api.test.ts
 scripts/__tests__/baseline-artifact.test.ts
 scripts/__tests__/check-bundle-size.test.ts
 scripts/__tests__/check-dead-code.test.ts

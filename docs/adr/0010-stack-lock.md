@@ -1,7 +1,7 @@
 # 0010. The stack is locked
 
 Date: 2026-12-15
-Status: Accepted
+Status: Superseded by 0027
 Locks: Next.js 16 App Router; React 19; TypeScript strict; Biome for lint and format; pnpm only, installed with the frozen lockfile; TypeScript held at 6.x; zod held at its patch range; Vitest and Playwright as the test runners
 Log: [2026-05-13 stack locked](../decisions/2026-05.md#2026-05-13-cfbc), [2026-07-12 TypeScript back for Stryker](../decisions/2026-07.md#2026-07-12-f81b), [2026-11-06 ranges not exact pins](../decisions/2026-11.md#2026-11-06-6121)
 
