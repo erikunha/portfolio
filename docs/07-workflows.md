@@ -19,7 +19,7 @@
 | `pnpm build`                    | production build (PPR)                               |
 | `pnpm start`                    | serve the production build                           |
 | `pnpm check` / `pnpm check:fix` | Biome lint + format                                  |
-| `pnpm typecheck`                | `tsgo --noEmit` (strict, TypeScript native compiler) |
+| `pnpm typecheck`                | `tsc --noEmit` (strict, TypeScript 7)                |
 
 > **Gotcha:** `pnpm build` rewrites `next-env.d.ts`'s route-types import to the prod path; `pnpm dev` rewrites it back. Inspect any `next-env.d.ts` diff after switching build modes before deciding whether to keep it.
 
