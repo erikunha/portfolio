@@ -1,5 +1,8 @@
 minimumReleaseAge: 10080
 minimumReleaseAgeExclude:
+  - '@playwright/test@1.66.1'
+  - playwright@1.66.1
+  - playwright-core@1.66.1
   - 'typescript@7.1.2'
   - '@typescript/typescript-aix-ppc64@7.1.2'
   - '@typescript/typescript-linux-arm@7.1.2'
