@@ -52,14 +52,15 @@ describe('discovery files follow content', () => {
 
   it('carries the title, contact, phone and open roles of the source', () => {
     const text = renderLlmsTxt(source);
-    expect(text).toContain(`# ${source.displayName} · ${source.title}`);
+    expect(text).toContain(`# ${source.displayName} · ${source.headline}`);
+    expect(text).toContain(`- Current title: ${source.title}`);
     expect(text).toContain(`- Contact: ${source.email} | ${source.phone}`);
     expect(text).toContain(`- Open to roles: ${source.openRoles}`);
     expect(text).toContain(`(${source.linkedinUrl})`);
   });
 
   it('changes the output when a derived fact changes', () => {
-    const changed = renderLlmsTxt({ ...source, title: 'Staff Engineer' });
+    const changed = renderLlmsTxt({ ...source, headline: 'Staff Engineer' });
     expect(changed).toContain('# Erik Cunha · Staff Engineer');
     expect(changed).not.toBe(renderLlmsTxt(source));
   });
