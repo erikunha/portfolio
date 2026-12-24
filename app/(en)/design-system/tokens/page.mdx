@@ -295,7 +295,7 @@ when the operating system asks for reduced motion. Switching it off sets
 `body[data-motion="reduce"]`, and every reduction is keyed to that attribute in
 `app/css/animations.css`, the stylesheets beside their features and component logic. Check
 the affected animation rather than assuming one global rule disables all motion. With scripting
-off, a `prefers-reduced-motion` query in `animations.css` stops animations and transitions.
+off, a query on the operating system setting in `animations.css` stops animations and transitions.
 
 Three custom variants in `app/css/theme.css` spell the selector, and nothing else may:
 `motion-off` (switch off), `motion-on` (switch on) and `reveal-motion-on` (switch on and the
