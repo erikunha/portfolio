@@ -75,9 +75,10 @@ describe('smoke.yml new deployment step', { timeout: SUBPROCESS_TEST_TIMEOUT_MS 
     expect(calls.at(-1)).toContain(`${DEPLOYMENT}/api/healthz`);
   });
 
-  it('masks the token before anything else is printed', async () => {
+  it('never writes the token to the log', async () => {
     const { output } = await probe();
-    expect(output.split('\n')[0]).toBe(`::add-mask::${TOKEN}`);
+    expect(output).toContain('Artifact health check status');
+    expect(output).not.toContain(TOKEN);
   });
 
   it.each(['401', '302', '500'])('fails when the new deployment answers %s', async (httpCode) => {
