@@ -18,6 +18,8 @@ import { ProfilePageJsonLd } from '@/features/reading/ui/ProfilePageJsonLd';
 const MAX_TITLE_LENGTH = 60;
 const JSON_LD_SCRIPT = /<script type="application\/ld\+json">(.*?)<\/script>/gs;
 
+const ISO_DATE_TIME_WITH_ZONE = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:Z|[+-]\d{2}:\d{2})$/;
+
 const ledgerDay = (route: string): string | undefined =>
   (ledger as Record<string, { lastModified: string }>)[route]?.lastModified;
 
@@ -66,7 +68,8 @@ describe('ProfilePage JSON-LD on the CV pages', () => {
     it(`dates ${route} from the sitemap lastmod ledger and points at the Person (${locale})`, () => {
       const data = profilePageOf(renderToStaticMarkup(page()));
       expect(ledgerDay(route)).toMatch(/^\d{4}-\d{2}-\d{2}$/);
-      expect(data.dateModified).toBe(ledgerDay(route));
+      expect(data.dateModified).toMatch(ISO_DATE_TIME_WITH_ZONE);
+      expect(data.dateModified).toBe(`${ledgerDay(route)}T00:00:00Z`);
       expect(data.url).toBe(`${social.site}${route}`);
       expect(data.name).toBe(TITLES[locale].cv);
       expect(data.mainEntity['@id']).toBe(PERSON_ID);
@@ -85,7 +88,8 @@ describe('ProfilePage JSON-LD on the home pages', () => {
       expect(data['@context']).toBe('https://schema.org');
       expect(data.url).toBe(url);
       expect(data.inLanguage).toBe(SITE_HTML_LANG[locale]);
-      expect(data.dateModified).toBe(ledgerDay(route));
+      expect(data.dateModified).toMatch(ISO_DATE_TIME_WITH_ZONE);
+      expect(data.dateModified).toBe(`${ledgerDay(route)}T00:00:00Z`);
       expect(data.mainEntity['@type']).toBe('Person');
       expect(data.mainEntity['@id']).toBe(PERSON_ID);
     });
