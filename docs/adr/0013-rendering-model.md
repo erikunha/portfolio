@@ -33,3 +33,4 @@ Static sections ship zero JavaScript, and that is what holds the performance bud
 - `pnpm check:shell-dom-writes` for imperative DOM writes in the shell.
 - `features/home/hero/ui/HeroBootAnimation/HeroBootAnimation.test.tsx` for the ref based loop.
 - `pnpm build` fails a static route that reads the request.
+- `__tests__/meta/ensure-static-routes.test.ts` holds the `ensureStatic` export on its listed routes.

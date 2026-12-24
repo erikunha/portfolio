@@ -2,7 +2,7 @@
 
 > A path through the application, its source and its checks, then the conventions and surprising behaviors.
 
-Work flows from spec to plan check, plan, test-first implementation, the gate chain, squash-merge and ADR.
+Work flows from spec to plan check, plan, test-first implementation, the gate chain and squash-merge. A decision is recorded in the commit that makes it.
 Git hooks and CI enforce checks.
 Which AI tools you use, if any, and how you review before a PR are your own choice.
 
@@ -42,7 +42,7 @@ Read [Hidden knowledge](#hidden-knowledge) below. Four conventions matter most d
 
 Then run `pnpm verify` once and read what each gate checks ([07](./07-workflows.md)).
 
-Your first push runs `.husky/pre-push`: it blocks a direct push to `main`, requires a `<type>/<description>` branch name, and runs `pnpm verify:push` (the static gates and the unit tests the push can affect).
+Your first push runs `.husky/pre-push`: it blocks a direct push to `main`, requires a `<type>/<description>` branch name, and runs `pnpm verify:push` (the static gates and the unit tests the push can affect), which warns about uncommitted files.
 There is no project review-stamp check.
 
 ## Day 3: make a first change
@@ -82,7 +82,7 @@ For a change to a path that `.claude/rules/api-boundary.md` lists, follow that r
 
 | Question                         | Source                                                                                    |
 | -------------------------------- | ----------------------------------------------------------------------------------------- |
-| Why is this like this?           | `DECISIONS.md` (the index: locked and rejected first, then every entry by month)           |
+| Why is this like this?           | `DECISIONS.md` (locked and rejected, ADRs, the latest month; older titles in `docs/decisions/closed-months.md`) |
 | What is the rule here?           | `STANDARDS.md` chapter + the enforcing gate                                               |
 | How do I do X workflow?          | [the runbooks](./handbook/review-merge-release.md#runbooks)                                            |
 | What does this gate want?        | run it and read its output                                                                |
@@ -96,6 +96,7 @@ For a change to a path that `.claude/rules/api-boundary.md` lists, follow that r
 | Push blocked on main | push a feature branch and open a PR                     |
 | Invalid branch name  | use a permitted `<type>/<description>` prefix           |
 | commit rejected      | check the scope is present and the type is conventional |
+| `AI Eval` fails      | add the `ai-eval` label to pay for the eval (remove it first if it is already on) |
 
 ## Working independently
 
@@ -148,11 +149,11 @@ One author owns the repository, so ownership here means subsystem boundary:
 ### Surprising behaviors
 
 - **Every security header is static.** The CSP and `Reporting-Endpoints` come from `headers()` in `next.config.ts`, beside COOP, HSTS and the rest. There is no `proxy.ts`, so no per-request function sits in front of every route.
-- **A report-only CSP probes the next tightenings.** `Content-Security-Policy-Report-Only` is `connect-src 'self'`, `script-src-attr 'none'`, `style-src-elem 'self'` and `style-src-attr 'unsafe-inline'` plus the reporting directives, so it tests whether the two Vercel hosts can leave `connect-src` and whether inline event handlers and injected `<style>` elements can be refused.
+- **A report-only CSP probes the next tightenings.** `Content-Security-Policy-Report-Only` is `connect-src 'self'`, `script-src-attr 'none'`, `style-src-elem 'self'` and `style-src-attr 'unsafe-inline'` plus the reporting directives, so it tests whether the Vercel analytics host can leave `connect-src` and whether inline event handlers and injected `<style>` elements can be refused.
   It carries no `require-trusted-types-for`: the framework's chunk loader assigns a string to `script.src`, which logs a console error in WebKit and an inspector issue in Chromium.
-  Reading the sink: `disposition: report` is a violation of one of the probe directives; `disposition: enforce` covers every directive of the enforced policy; a script, style or image violation never appears twice.
-- **`font-src` carries the `data:` scheme, and only `font-src`.** The platform inlines a font as a data: URI when it cannot load it from its own CDN, and a refused data: font costs Best Practices points.
-  A font cannot execute script, so the relaxation stops at fonts: `script-src` still refuses a data: script, and `tests/e2e/contracts/csp.spec.ts` holds both halves of that at once.
+  Reading the sink: `disposition: report` is a violation of one of the probe directives; `disposition: enforce` covers every directive of the enforced policy; a script or image violation appears once, and a connection or stylesheet from another origin appears under both.
+- **`font-src` carries the `data:` scheme.** The platform inlines a font as a data: URI when it cannot load it from its own CDN, and a refused data: font costs Best Practices points.
+  A font cannot execute script, and `script-src` still refuses a data: script, and `tests/e2e/contracts/csp.spec.ts` holds both halves of that at once.
 - **`/api/ask` streaming is plain `text/plain` over a raw `ReadableStream`** - not SSE, and the AI SDK is server-side only.
   The wire protocol uses a NUL-prefixed `\x00ERR:` sentinel (`lib/http/stream-protocol.ts`) to carry mid-stream errors inside the text channel.
   The AI SDK does not throw on a provider failure: `onError` fires and `textStream` ends empty, so the route turns that into the sentinel itself.
@@ -165,14 +166,14 @@ One author owns the repository, so ownership here means subsystem boundary:
   The contact and ask limits are the exception: a shared limiter that throws, or resolves with `reason: "timeout"` (`@upstash/ratelimit` reports that as success), hands the decision to a per-instance in-memory limit and logs at error. Instances count alone, so it is not a global quota. Missing Redis credentials still fail open ([ADR 0025](./adr/0025-rate-limit-fallback.md)).
   A fail-open Redis path logs at error only when Redis is configured: "not configured" (`isRedisNotConfigured`) is one warn per process, and a real Redis error stays at error level.
   Ask budget reservation (monthly and daily) fails closed with 503. Contact audit and outbox persistence fail closed with 502.
-- **The spend budget fails closed.** A Redis error during reservation rejects the request. If `/api/ask` cannot resolve token usage, it keeps the reservation.
-- **`ASK_ENABLED` turns on only for `true`.** `/api/ask` serves for `true` (trimmed, any case) or an unset value and answers 503 for every other value, with one warning for an unknown one; [10](./10-findings-and-debt.md#the-kill-switch-accepts-one-on-value) lists the values.
+- **The spend budget fails closed.** A Redis error during reservation rejects the request. If `/api/ask` cannot resolve token usage, it keeps the reservation, with two exceptions: an upstream failure before any output releases it, and a run that ends before the first token is billed the reserved input tokens only.
+- **`ASK_ENABLED` turns on only for `true`.** `/api/ask` serves for `true` (trimmed, any case) or an unset or blank value and answers 503 for every other value, with one warning for an unknown one; [10](./10-findings-and-debt.md#the-kill-switch-accepts-one-on-value) lists the values.
 - **`next-env.d.ts` flips on a local prod build** (dev path ↔ prod path). Inspect that diff before deciding whether it belongs in the change.
 - **The MCP `ask_erik` tool limits and de-duplicates per caller.** It runs the `/api/ask` pipeline in-process (`askOnce` in `features/ask/server/ask-once.ts`) with a synthetic `Request` and copies `x-vercel-forwarded-for`, `x-forwarded-for` and `x-real-ip` from the MCP request (`ctx.http.req`), so `getClientIp` (`lib/server/client-ip.ts`) sees the caller.
   A request the transport delivers without those headers (an in-memory transport) falls back to `'unknown'` and shares one hashed rate-limit bucket by design.
   Failures set `isError`; the result carries the request id in `_meta.requestId` and in a second text block, for `/api/log/forget`.
 - **There is no root `app/layout.tsx`.** The site has two root layouts, `app/(en)/layout.tsx` and `app/(pt)/layout.tsx`, each setting `<html lang>` and rendering `RootShell`.
-  Routes under `(pt)` are `/pt/**` and `/links`; routes under `(en)` are `/`, `/cv`, `/summary`, `/links/en` and `/design-system/**`.
+  Routes under `(pt)` are `/pt/**` and `/links`; routes under `(en)` are `/`, `/cv`, `/summary`, `/privacy`, `/links/en` and `/design-system/**`.
   So `/links` is the Portuguese page and `/links/en` the English one.
 - **Static routes declare `ensureStatic = 'navigation'`.** The export makes Next fail the build if the route reads `connection()`, `cookies()`, `headers()` or uncached data. `__tests__/meta/ensure-static-routes.test.ts` holds the list of routes.
 - **No section reads the user agent.** Layout differences are CSS. The DAW mixer ships both variants ([10](./10-findings-and-debt.md#the-mixer-ships-both-variants-to-every-visitor)). The Measured reads are `use cache` components ([10](./10-findings-and-debt.md#the-measured-blocks-can-be-a-day-old)).
@@ -189,7 +190,7 @@ One author owns the repository, so ownership here means subsystem boundary:
 | `*Lazy.{tsx,client.tsx}`       | dynamic-import wrapper                                               |
 | `DawMixerDesktop.tsx` and `*Mobile` parts | the two mixer layouts, both rendered and one shown by CSS |
 | `_components/` `_lib/`         | route-private (underscore = not public API)                          |
-| `sec-*` (id)                   | section or nested anchor; nested anchors may be exempt from ordering |
+| `sec-*` (id)                   | section or nested anchor; `content/section-registry.ts` lists only sections |
 | `*.e2e.ts` / `*.test.tsx`      | Playwright / Vitest, co-located                                      |
 | `lib/**/*.client.ts(x)`        | client-side lib code (`lib/hooks`, `lib/dom`, `lib/errors`, `lib/state`) |
 
@@ -197,7 +198,7 @@ One author owns the repository, so ownership here means subsystem boundary:
 
 - `/api/erik.json` does not use the `defineHandler` envelope. It is a machine-readable document, so it returns raw JSON with long cache headers.
 - `lib/class-names/cn.ts` uses `clsx`, not `tailwind-merge`, for the bundle budget. No two utilities in one component may set the same property, and `design-system/design-system-class-conflicts.test.tsx` holds that.
-- The DS docs `theme-tokens.ts` and the `scripts/gates/contrast-check.ts` gate parse `theme.css` with the same regex, so they read the same declarations. Compare both when you change the parser.
+- The `scripts/gates/contrast-check.ts` gate imports `parseThemeColors` from the DS docs `theme-tokens.ts`, so both read the same colour declarations. A parser change reaches the gate.
 
 ### Where is X
 
@@ -217,7 +218,7 @@ One author owns the repository, so ownership here means subsystem boundary:
 | the YouTube feed           | `features/links/server/feed.ts`                           |
 | which CI jobs a change runs | `scripts/ci/detect-changes-paths.ts`                        |
 | CSP / security headers     | `next.config.ts` `headers()`                              |
-| design tokens              | `app/css/theme.css` (`@theme`)                            |
+| shared design tokens       | `app/css/theme.css` (`@theme`)                            |
 | motion state               | `lib/motion/motion.ts` + `body[data-motion]` (not React)         |
 | cross-island events        | `lib/dom/events.ts` (window CustomEvents)                     |
 | why a decision was made    | `DECISIONS.md` index, then `docs/decisions/` or `docs/adr/` |

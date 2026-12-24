@@ -19,8 +19,8 @@ A file move or an extraction (relocating code or a symbol into a new module, eve
 `git mv`) needs a consumer scan across two surfaces before the plan is written:
 
 1. Code callers: `grep -r 'OldPath' --include='*.ts' --include='*.tsx'`.
-2. The surface that hard-codes paths: `.github/workflows/**` (the `detect-changes` path filters
-   above all), `.husky/**`, `scripts/**`, and any allowlist, pathspec or glob.
+2. The surface that hard-codes paths: `scripts/ci/detect-changes-paths.ts` (the `detect-changes`
+   path lists above all), `.github/workflows/**`, `.husky/**`, `scripts/**`, and any allowlist, pathspec or glob.
 
 Update every match, test files included, and fix stale path comments in moved files. A path filter
 left pointing at the old location fails open: the gate reads "unchanged", skips, and a regression

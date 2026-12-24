@@ -29,7 +29,7 @@ The component renders the `btn` class, `data-variant` and `data-size`, plus any 
 
 `primary` fills with the accent and draws an accent border. `secondary` is transparent with the strong border and tints on hover. In forced colors the primary variant keeps a double border.
 
-Controls inside client islands render raw markup with `btn` and `data-variant` instead of `Button`. `quiet` is the variant of the contact copy control: transparent, secondary text, the hairline border, no hover glow, and the label turns accent on hover.
+Controls inside client islands render raw markup with `btn` and `data-variant` instead of `Button`. `quiet` is the variant of the copy controls: transparent, secondary text, the hairline border, no hover glow, and the label turns accent on hover. `toggle` is the variant of the mixer buttons: transparent with a faint border, and filled with an accent border and glow when `aria-pressed="true"`.
 
 <Preview id="button-variants">
   <Button variant="primary" as="a" href="#variants">EXEC_HIRE</Button>
@@ -44,7 +44,7 @@ Controls inside client islands render raw markup with `btn` and `data-variant` i
   <Button size="lg" as="a" href="#sizes">LG</Button>
 </Preview>
 
-The small size is the one that steps down: it is 36px tall (`--spacing-target-pointer`) on a fine pointer and keeps the 44px minimum height on touch. Medium buttons have a 44px minimum height, and large buttons have a 52px minimum height, at every pointer. The width is 44px in every size, at every pointer.
+The small size is the one that steps down: it is 36px tall (`--spacing-target-pointer`) on a fine pointer and keeps the 44px minimum height on touch. Medium buttons have a 44px minimum height, and large buttons have a 52px minimum height, at every pointer. The minimum width is 44px in every size, at every pointer.
 
 <h2 id="disabled">Disabled</h2>
 

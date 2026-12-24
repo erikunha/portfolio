@@ -10,7 +10,7 @@ Every outcome that is not keep is a proposal.
 
 ### How the files are found
 
-Run from the repository root. It prints 224, which is the number of rows below.
+Run from the repository root. It prints 225, which is the number of rows below.
 
 ```sh
 git grep -lE "readFile|readdir|globSync|ls-files|existsSync|listTrackedFiles|trackedFiles|process\.cwd\(\)|import\.meta\.(dirname|url)|__dirname|helpers/(components-css|css-rules|stylesheets|production-sources|e2e-spec-sources|modules|tailwind)|scripts/lib/(css-files|e2e-specs|git)|gates/manifest|lighthouserc|from .(\.\./)+[^ ]*\.(json|ya?ml)" -- '__tests__/meta/*.test.*' '__tests__/ci/*.test.*' 'scripts/__tests__/*.test.*' ':(glob)__tests__/*.test.*' '__tests__/api/*.test.*' ':(exclude)__tests__/api/error-day-index.test.ts' '__tests__/css/*.test.*' 'app/(en)/design-system/_components/ds-labelled-table-css.test.ts' 'app/(en)/design-system/design-system-prop-tables.test.ts' 'app/(en)/design-system/design-system-route-coverage.test.ts' 'app/_composition/browser-rum.test.ts' 'app/_composition/content-visibility.test.ts' 'app/api/mcp/mcp-route-location.test.ts' 'design-system/design-system-content-agnostic.test.ts' 'design-system/ds-dead-css.test.ts' 'features/chrome/nav-chrome-offsets.test.ts' 'features/motion/type-reveal-hydration.test.ts' 'features/motion/ui/CRTOverlay/crt-governor-css.test.ts' 'features/reading/reading-views.test.tsx' 'scripts/gates/contrast-check-var.test.ts' 'scripts/gates/contrast-sage-border.test.ts' 'scripts/gates/css-token-boundary.test.ts' 'scripts/gates/lint-css-tokens.test.ts' \
@@ -79,16 +79,16 @@ scripts/__tests__/verify-static-first.test.ts
 
 | Outcome | Files |
 | --- | --- |
-| keep | 212 |
+| keep | 213 |
 | move to a tool | 6 |
 | rewrite to an effect | 1 |
 | remove | 1 |
 | remove (case) | 4 |
-| total | 224 |
+| total | 225 |
 
 `remove (case)` means that only the named cases repeat a gate and the rest of the file stays.
 When unsure, the outcome is keep.
-Keep rows were classified from titles and read calls, and their property text is the first describe and case title of the file.
+Keep rows were classified from titles and read calls, and their property text is the first describe and case title of the file, or a summary of its cases.
 No seeded violation was run: each one below is the command that should show it.
 A case in a file that the gate manifest names as a fixture can go only if the rest of the file still proves that gate.
 
@@ -99,7 +99,6 @@ Commit `ce37cc7d` removed three test files and moved two.
 | Earlier file | What holds its behaviour now |
 | --- | --- |
 | `__tests__/meta/budget-mock-factory.test.ts` | `__tests__/meta/owned-module-mocks.test.ts`, "keeps the unit suite on real modules". It refuses any mock of `features/ask/server/budget`, so a new export reaches every test. |
-| `__tests__/meta/node-version.test.ts` | one Node major: `engines`, `.nvmrc` and `@types/node` agree | keep | this test, run by `test:coverage` | not needed |
 | `__tests__/meta/rate-limit-mock-helper.test.ts` | the same case, which refuses any mock of `lib/rate-limit/rate-limit`. |
 | `__tests__/meta/home-ask-metrics-empty-cache.test.ts` | `app/_composition/AiMetricsSection/AiMetricsSection.empty-cache.test.ts`, the same two cases over the real metrics read and a fake Redis. |
 | `__tests__/meta/home-measured-cache.test.ts` | moved to `features/measured/ui/home-measured-cache.test.ts`. |
@@ -109,6 +108,7 @@ Commit `ce37cc7d` removed three test files and moved two.
 
 | File | Property held | Outcome | Holds it afterwards | Seeded violation |
 | --- | --- | --- | --- | --- |
+| `__tests__/meta/node-version.test.ts` | one Node major: `engines`, `.nvmrc` and `@types/node` agree | keep | this test, run by `test:coverage` | not needed |
 | `__tests__/api/next-config-headers.test.ts` | next.config headers: build assets under /_next/static carry the same-origin resource policy and public files do not | keep | this test, run by `test:coverage` | not needed |
 | `__tests__/ci/mutation-static-config.test.ts` | Stryker configuration: every module excluded as constant-only holds no function and no branch | keep | this test, run by `test:coverage` | not needed |
 | `__tests__/meta/e2e-stability.test.ts` | browser tests never repeat until they pass, and each frame wait carries its own deadline | keep | this test, run by `test:coverage` | not needed |
@@ -120,7 +120,7 @@ Commit `ce37cc7d` removed three test files and moved two.
 | `__tests__/meta/audit-ignore-scope.test.ts` | audit gate ignores nothing: has no ignored advisories, so every finding reds pnpm audit | keep | this test, run by `test:coverage` | not needed |
 | `__tests__/branch-coverage-gaps.test.tsx` | LivePerfSection: PerfBody with real scores (non-fallback branches): renders score values (not dashes) when getScores returns real data | keep | this test, run by `test:coverage` | not needed |
 | `__tests__/brand-assets.test.ts` | brand icon assets: each is each px square | keep | this test, run by `test:coverage` | not needed |
-| `app/_composition/browser-rum.test.ts` | browser RUM (Vercel Analytics + Speed Insights): declares @vercel/analytics and @vercel/speed-insights as runtime deps | keep | this test, run by `test:coverage` | not needed |
+| `app/_composition/browser-rum.test.ts` | browser telemetry (Vercel Web Analytics and field vitals): declares @vercel/analytics as a runtime dep | keep | this test, run by `test:coverage` | not needed |
 | `__tests__/css/built-css-media-floor.test.ts` | the compiled stylesheet and the browserslist floor: emits no media condition with a not inside parentheses, which Safari before 16.4 drops | keep | this test, run by `test:coverage` | not needed |
 | `__tests__/ci/ai-eval-ci-gate.test.ts` | ci.yml holds no ai-eval logic: the AI Eval required check stands on its own: has no ai-eval job and ci-gate does not wait for one | keep | this test, run by `test:coverage` | not needed |
 | `__tests__/ci/ai-eval-workflow.test.ts` | ai-eval.yml is one always-reporting check: fires on every pull request event that changes the head, the label or the base, and on nothing else | keep | this test, run by `test:coverage` | not needed |
@@ -162,6 +162,7 @@ Commit `ce37cc7d` removed three test files and moved two.
 | `__tests__/ci/semgrep-ci-job.test.ts` | ci.yml semgrep job invariants: defines a semgrep job | keep | this test, run by `test:coverage` | not needed |
 | `__tests__/ci/smoke-failure-issue.test.ts` | smoke.yml issue: a failed or degraded smoke run opens one issue, updates it and closes it on the next clean run | keep | this test, run by `test:coverage` | not needed |
 | `__tests__/ci/smoke-indexnow-workflow.test.ts` | smoke.yml IndexNow job: exists beside the smoke job and keeps the deployment_status trigger | keep | this test, run by `test:coverage` | not needed |
+| `__tests__/ci/smoke-artifact-step.test.ts` | smoke.yml new deployment step: reads the health of the new deployment with a token of this run | keep | this test, run by `test:coverage` | not needed |
 | `__tests__/ci/smoke-not-found-step.test.ts` | smoke.yml not-found step: finds the step | keep | this test, run by `test:coverage` | not needed |
 | `__tests__/ci/unit-shards.test.ts` | the unit suite runs as shards that a merge job joins: splits the suite across at least two runners and lets a failing leg report beside the others | keep | this test, run by `test:coverage` | not needed |
 | `__tests__/ci/visual-baseline-artifact.test.ts` | ci.yml regenerated visual baselines artifact: uploads only the running project linux baselines, so artifacts never carry stale copies of another project | keep | this test, run by `test:coverage` | not needed |
@@ -207,7 +208,7 @@ Commit `ce37cc7d` removed three test files and moved two.
 | `__tests__/meta/ci-browser-install.test.ts` | ci.yml keeps the browser cache small and per browser: finds every job that installs browsers | keep | this test, run by `test:coverage` | not needed |
 | `__tests__/meta/component-baseline-regeneration.test.ts` | design-system baseline regeneration: requires the tracked Linux twin on every ordinary hosted run | keep | this test, run by `test:coverage` | not needed |
 | `__tests__/meta/coverage-parseable.test.ts` | coverage never selects a compiled document page: leaves MDX and Markdown pages out, which the coverage parser rejects as JavaScript | keep | this test, run by `test:coverage` | not needed |
-| `__tests__/meta/css-inventory.test.ts` | stylesheet inventory: lists every stylesheet the two entries ship, none fewer | keep | this test, run by `test:coverage` | not needed |
+| `__tests__/meta/css-inventory.test.ts` | stylesheet inventory: lists every stylesheet the entries ship, none fewer | keep | this test, run by `test:coverage` | not needed |
 | `__tests__/meta/css-readers-use-lister.test.ts` | stylesheet and spec readers list through the import graph and recursion: each asks the shared lister | keep | this test, run by `test:coverage` | not needed |
 | `__tests__/meta/css-tokens.test.ts` | meta: every custom property the stylesheet reads is defined: resolves every var() to a token the stylesheet defines | keep | this test, run by `test:coverage` | not needed |
 | `__tests__/meta/dead-exports.test.ts` | exports of the shared vocabulary modules have a production reader: each: every runtime export is read by production code | keep | this test, run by `test:coverage` | not needed |
@@ -237,7 +238,7 @@ Commit `ce37cc7d` removed three test files and moved two.
 | `__tests__/meta/pnpm-overrides-live.test.ts` | pnpm.overrides: flags an override whose package is absent and one whose range nothing resolves to | keep | this test, run by `test:coverage` | not needed |
 | `__tests__/meta/pre-commit-hook.test.ts` | .husky/pre-commit: lints staged files and scans staged secrets | keep | this test, run by `test:coverage` | not needed |
 | `__tests__/meta/pre-push-hook.test.ts` | .husky/pre-push: hands every pushed ref line to the selector | keep | this test, run by `test:coverage` | not needed |
-| `__tests__/meta/require-assertions.test.ts` | fixture: asserts directly | keep | this test, run by `test:coverage` | not needed |
+| `__tests__/meta/require-assertions.test.ts` | the runtime assertion requirement: is switched on for every project of the unit suite | keep | this test, run by `test:coverage` | not needed |
 | `__tests__/meta/route-method-policy.test.ts` | route method policy: every route under app exports exactly the methods the policy names | keep | this test, run by `test:coverage` | not needed |
 | `__tests__/meta/snapshot-orphans.test.ts` | orphanBaselines: keeps a baseline whose spec runs on the project it names | keep | this test, run by `test:coverage` | not needed |
 | `__tests__/meta/source-root-coverage.test.ts` | every folder that holds tracked source is scanned by Semgrep, coverage, the source-text gate, Stryker, the strict lint overrides and the high-risk label | keep | this test, run by `test:coverage` | not needed |
@@ -246,7 +247,7 @@ Commit `ce37cc7d` removed three test files and moved two.
 | `__tests__/meta/test-placement.test.ts` | misplacedTests: reports each rule violation and no clean path | keep | this test, run by `test:coverage` | not needed |
 | `__tests__/meta/time-constants.test.ts` | Time unit constants live in lib/time/time.ts only. | move to a tool | `check` (GritQL rule) | after the move, declare a milliseconds per second constant in a component; `pnpm check` fails |
 | `__tests__/meta/unit-query-folders.test.ts` | keeps query limits independent across folders | keep | this test, run by `test:coverage` | not needed |
-| `__tests__/meta/unit-suite-duration.test.ts` | the unit suite stays inside its CI budget: imports slowly | keep | this test, run by `test:coverage` | not needed |
+| `__tests__/meta/unit-suite-duration.test.ts` | the unit suite stays inside its CI budget: runs a test that touches no DOM in the node environment, so it pays no jsdom start | keep | this test, run by `test:coverage` | not needed |
 | `__tests__/meta/validate-content-coverage.test.ts` | validate-content covers every content module: includes the _-prefixed build-time aggregator | keep | this test, run by `test:coverage` | not needed |
 | `__tests__/meta/vitest-projects.test.ts` | parseVitestListing: groups the listed files by project | keep | this test, run by `test:coverage` | not needed |
 | `__tests__/meta/zod-string-formats.test.ts` | Zod 4 top-level string formats keep the acceptance of the deprecated chains: z.url() accepts and rejects exactly what z.string().url() did | keep | this test, run by `test:coverage` | not needed |
@@ -315,7 +316,7 @@ Commit `ce37cc7d` removed three test files and moved two.
 | `scripts/__tests__/indexnow-ping.test.ts` | protocol constants: uses the shared IndexNow endpoint and the production host only | keep | this test, run by `test:coverage` | not needed |
 | `scripts/__tests__/install-playwright-browsers.test.ts` | configureApt: makes apt wait for a held dpkg lock and retry a stalled download on a Linux CI runner | keep | this test, run by `test:coverage` | not needed |
 | `scripts/__tests__/lighthouse-part.test.ts` | the Lighthouse parts of each: declares each part once | keep | this test, run by `test:coverage` | not needed |
-| `scripts/__tests__/lint-css-tokens-class-collision.test.ts` | No component class collides with a theme utility. | keep | itself | a planted `.text-accent` rule did not fail `pnpm lint:css-tokens` |
+| `scripts/__tests__/lint-css-tokens-class-collision.test.ts` | No component class collides with a theme utility. | keep | itself and `lint:css-tokens` | add a `.text-accent` rule that sets a property to a sheet in app/css; `pnpm lint:css-tokens` fails |
 | `scripts/__tests__/lint-css-tokens-legacy-var.test.ts` | No shipped source writes a lone variable in brackets. | keep | itself and `lint:css-tokens` | the seven old uses failed both the test and the command |
 | `scripts/__tests__/lint-css-tokens-px.test.ts` | the repository against the px size rule: keeps the allowlist empty | keep | this test, run by `test:coverage` | not needed |
 | `scripts/__tests__/main-module-guard.test.ts` | script entry guards: resolve symlinks before comparing argv[1] with import.meta.url | keep | this test, run by `test:coverage` | not needed |

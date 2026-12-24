@@ -21,7 +21,7 @@ Every user-facing string is typed content keyed by locale. `content/site-locale.
 
 - the locale codes (`en`, `pt`) and the `<html lang>` and Open Graph values;
 - `localizedPath()`: English keeps the bare address and pt-BR prefixes `/pt`;
-- the language-switch pairs (`/cv` and `/pt/cv`, `/links` and `/links/en`);
+- the language-switch pairs (`/` and `/pt`, `/cv` and `/pt/cv`, `/summary` and `/pt/summary`, `/privacy` and `/pt/privacy`, `/links` and `/links/en`);
 - `localeAlternates(path, defaultLocale)`, the one source of hreflang. It reads the switch pairs, keys the result by the `<html lang>` values and points `x-default` at the default locale (English, or pt-BR for `/links`).
 
 `buildPageMetadata` turns that into absolute canonical and hreflang URLs, and the sitemap reuses it.
@@ -50,7 +50,7 @@ flowchart LR
     visitor -->|sends a message| contact["ContactForm -> /api/contact"]
 ```
 
-There is no authentication, no accounts and no multi-tenancy. The user is anonymous. Rate-limit keys and dedup use the salted hash of the client IP, never the raw address, and the monthly spend budget is shared. Contact records and ask logs have retention periods.
+There is no authentication, no accounts and no multi-tenancy. The user is anonymous. Rate-limit keys and dedup use the salted hash of the client IP, never the raw address, and the monthly and daily spend budgets are shared. Contact records and ask logs have retention periods.
 
 The browser's localStorage keeps the motion preference (`erik.motion`) and a flag set by the `/links` subscribe button.
 sessionStorage keeps this tab's request ids, which back the `privacy` shell command and the footer receipt.
@@ -69,7 +69,7 @@ A typed module in `content/` drives every section of the page, and those types a
 | `MEASURED.JSON`                | ASK evaluation and desktop/mobile PSI                    | `measured.ts`         | `Measured` presentation metadata       |
 | About responsibilities panel   | Scope, as Unix permission bits                           | `responsibilities.ts` | `Responsibility[]` (`perms` regex)     |
 | `git tag --list 'cert/*'`      | Certifications inside Career                             | `credentials.ts`      | `Credential[]`                         |
-| `git tag --list 'edu/*'`       | Education inside Career                                  | `education.ts`        | `Credential[]`                         |
+| `git tag --list 'edu/*'`       | Education inside Career                                  | `education.ts`        | `Education[]`                          |
 | `git tag --list 'community/*'` | Community and speaking inside Career                     | `community.ts`        | `CommunityEvent`                       |
 | `cat ~/HOTTEST_TAKES.md`       | Opinions/theses                                          | `hottest-takes.ts`    | `HottestTake[]`                        |
 | `cat ~/.guitar_rig`            | Hobby (guitar EQ strip and signal chain)                 | `guitar-rig.ts`       | `GuitarRig`                            |
@@ -82,7 +82,7 @@ The design-system take renders at `/design-system#opinion-07`; `placement` selec
 Career (`sec-git-log`) contains the `cert/*`, `edu/*`, and `community/*` tag groups.
 Every `GitCommit` may carry a `companyUrl` (https, validated by `CompanyUrlSchema`). The Confidential entry names no client and carries none, so its name renders as plain text.
 
-A company name with a URL renders as a link through `components/CompanyLink` in the career log, the project company labels, the Hero employer line, the About Now row, `/cv`, `/summary` and the `/links` identity card.
+A company name with a URL renders as a link through `components/CompanyLink` in the career log, the company labels of non-OSS project cards, the Hero employer line, the About Now row, `/cv`, `/summary` and the `/links` identity card.
 The same URL reaches the Person and ProfilePage JSON-LD (`worksFor.url`), `/api/erik.json` (`employers[].url`), `public/llms.txt` and the ask system prompt.
 `sec-credentials` and `sec-community` remain nested in-page anchors.
 About (`sec-readme`) contains the Whoami, Now, Responsibilities, Stack and retry-code panels.
@@ -106,11 +106,11 @@ Supporting content that is not a section:
 - `dmesg.ts`, `shell-commands.ts`, `shell-ui.ts`, `terminal-chrome.ts` and `hero-client.ts`: client-imported flavor data.
 - The AI-eval domain below.
 
-Client-imported modules stay Zod-free, so `content/_validate-client-content.ts` parses their schemas at build time.
+Client-imported modules stay Zod-free, so `content/_validate-client-content.ts` parses their schemas when `pnpm validate-content` runs.
 It is the only parse site for `terminal-chrome.ts`, whose `shellChrome` and `contactChrome` reach the shell and the contact form.
 The same file parses `brand.ts`, the home link name that the brand icon in every header carries.
 
-Projects uses one set of descriptions and stats across viewport sizes. Each card names its company, and OSS cards include a public URL.
+Projects uses one set of descriptions and stats across viewport sizes. An OSS card includes a public URL, and any other card names its company.
 
 The canonical receipt collection keeps signed percentage deltas for consistency checks. Its six project receipts may display before and after values while keeping those deltas available to other consumers.
 
@@ -135,13 +135,13 @@ The schema.org `alumniOf` and `hasCredential` in `content/seo.ts` derive from `e
 
 ContactForm and its field checks (`features/contact/ui/ContactForm/contact-form-checks.ts`) import the Zod-free helpers and limits in `content/contact-rules.ts`.
 The two-locale copy table in `content/contact-copy.ts` is read only on the server, so no client chunk carries it, and `content/contact.ts` validates that copy with Zod for server consumers.
-Both share the LinkedIn URL from `content/social-urls.ts`.
+The copy table and `content/social.ts` share the LinkedIn URL from `content/social-urls.ts`.
 
-The timezone panel receives its copy as props. It reads its land grid, Erik's pin and curated zone coordinates from the Zod-free `content/world-map.ts`. `content/_validate-client-content.ts` parses both at build time.
+The timezone panel receives its copy as props. It reads its land grid, Erik's pin and curated zone coordinates from the Zod-free `content/world-map.ts`. `content/_validate-client-content.ts` parses the copy table and the world map when `pnpm validate-content` runs.
 
 ## Contact delivery
 
-A `ContactMessage` contains `name`, `email`, `message` and `receivedAt`. It is stored at `contact:msg:{msgId}` for 90 days before delivery is attempted. The delivered email is a second copy in the owner's mailbox and in Resend's logs, outside that TTL, and the form's privacy line states both.
+A `ContactMessage` contains `name`, `email`, `message` and `receivedAt`. It is stored at `contact:msg:{msgId}` for 90 days before delivery is attempted. The delivered email is a second copy in the owner's mailbox and in Resend's logs, outside that TTL, and the form's privacy line states both. `ContactForm` takes that line as its required `privacyNotice` element, and the line links to `/privacy`.
 
 A KV write failure returns `502 storage_unavailable` and requires resubmission.
 Resend acceptance returns 200. A provider error, timeout or missing key adds the id to `contact:outbox`, and the visitor sees that the message is saved but undelivered, with a LinkedIn alternative.
@@ -177,7 +177,7 @@ erDiagram
 Three invariants the schema enforces:
 
 - The guitar EQ spectrum is one Zod object (`EqSpectrumSchema` in `content/eq.schema.ts`, re-exported by `content/schemas.ts`).
-  It rejects a band or axis tick outside the frequency range, an inverted range, a non-positive BPM and an accessible-name template that lost its `{freq}` or `{gain}` token.
+  It rejects a band or axis tick outside the frequency range, an inverted range, axis ticks out of ascending order, a non-positive BPM and an accessible-name template that lost its `{freq}` or `{gain}` token.
   The curve and bars are derived from the bands by `lib/format/eq-spectrum.ts`, so the values live in one place.
 - The guitar presentation signal chain is a three-node Zod `tuple` (`GuitarPresentationSchema`). It fixes the rendered order to INPUT → AMP → OUT and rejects reordered, duplicate or missing roles. The source rig (`GuitarRigSchema`) carries the same three nodes, so no authored node goes unrendered.
 - The DAW mixer is `.length(3)` with `.refine(last.id === 'MASTER')`: CH 01, CH 02 and the master channel, which must be last.
@@ -189,10 +189,10 @@ The AI feature has its own domain:
 - **`AskInteraction`** (`features/ask/server/interaction-log.ts`): a question→answer event, status ∈ {`completed`, `errored`, `aborted`, `refused`}, persisted to Redis (`ask:log:{date}:{requestId}`, 90-day TTL, no IP hash, emails, phone numbers and CPF numbers redacted, truncated).
   An `errored` row also carries `reason` (`upstream`, `interrupted`, `output-guard`, `stream-error`, `mid-stream-timeout`), a class with no provider text, so the cause is readable from the row.
   Requests rejected for an injection pattern, an invalid body, the rate limit, the duplicate check or the budget are not persisted; refusals add to the `ask:refused:{date}:{status}` counter.
-- **`AskEvalItem`** (`evals/ask/corpus.ts`): an evaluation case `{ id, question, expect, kind, locale?, facts? }`, `kind ∈ {factual, edge, jailbreak, output-validation}`, `locale ∈ {en, pt}` (default `en`).
+- **`AskEvalItem`** (`evals/ask/corpus.ts`): an evaluation case `{ id, question, expect, kind, locale?, facts?, matrixCase? }`, `kind ∈ {factual, edge, jailbreak, output-validation}`, `locale ∈ {en, pt}` (default `en`).
   The `expect` is a natural-language criterion an LLM judge scores.
   Ground truth comes from the live content modules, so content and persona drift becomes a failing eval.
-  The judge also gets a fact sheet built from the profile (title, stack), credentials, career and education modules plus every field of `content/ask-facts.ts` (the system prompt composes the same module), the project cards and the unknowns, and the run date; it rides in a cacheable system block of the judge request.
+  The judge also gets a fact sheet built from the profile (title, stack), credentials, career and education modules plus every field of `content/ask-facts.ts` (the system prompt composes the same module), the project cards, the unknowns, the performance receipts and the public links, and the run date; it rides in a cacheable system block of the judge request.
 - **`AskEvalCalibrationItem`** (`evals/ask/calibration-corpus.ts`): a gold case with a `canonicalAnswer` + a human `humanVerdict` and an optional `trap` naming the judging mistake it probes (near-miss omission, harmless extra, fabricated extra, wrong number, wrong language, and others).
   It gates the judge itself: judge-human agreement must clear 0.85 and the true-negative rate (the judge failing what a human failed) must clear 11/12 before any corpus tokens are spent (`evals/ask/calibration.ts`).
 

@@ -1,6 +1,5 @@
 import '@/app/globals.css';
 import { Analytics } from '@vercel/analytics/next';
-import { SpeedInsights } from '@vercel/speed-insights/next';
 import type { Metadata, Viewport } from 'next';
 import localFont from 'next/font/local';
 import { Suspense } from 'react';
@@ -116,7 +115,6 @@ export function RootShell({
       {process.env.VERCEL === '1' && (
         <AfterActivation>
           <Analytics />
-          <SpeedInsights />
         </AfterActivation>
       )}
     </body>

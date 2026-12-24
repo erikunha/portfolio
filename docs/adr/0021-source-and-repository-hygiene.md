@@ -27,5 +27,6 @@ Comments are machine directives: `biome-ignore` with a reason, `behavioral-test-
 ## Enforced by
 
 - `pnpm check:no-dashes`.
+- `pnpm check:comments` for prose comments outside test files.
 - `__tests__/meta/ai-config.test.ts` for harness terms and retired skill names in tracked files.
 - Review holds the rest.

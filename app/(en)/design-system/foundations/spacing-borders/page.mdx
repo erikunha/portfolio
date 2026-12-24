@@ -39,7 +39,7 @@ Spacing and border tokens live in `app/css/theme.css`.
 
 <h2 id="phi">Golden-ratio spacing</h2>
 
-Page rhythm steps through one set of tokens, each the previous times `--phi`. Gaps, padding, heading margins and the two-column splits on the guitar module, `/links` and the design system all read them.
+Page rhythm steps through one set of tokens, each the previous times `--phi`. Gaps, padding, heading margins and the two-column splits on `/links`, the reading views and the footer all read them.
 
 <TokenTable
   caption="Golden ratio tokens"
@@ -74,7 +74,7 @@ Page rhythm steps through one set of tokens, each the previous times `--phi`. Ga
   </div>
 </Preview>
 
-Whole-page type does not use phi: a phi step from the small-text floor jumps twice in a row, too coarse for dense monospace text. Pairs split major to minor from 1024px and stack below it; on a phone every level is one centered column.
+Whole-page type does not use phi: a phi step from the small-text floor jumps twice in a row, too coarse for dense monospace text. Pairs split major to minor on wide layouts and stack below them; on a phone every level is one centered column.
 
 <h2 id="micro">Micro-scale</h2>
 
@@ -116,7 +116,7 @@ The `--spacing-target` tokens set control sizes.
   names={['spacing-target','spacing-target-compact','spacing-target-pointer']}
   valueHeader="Size"
   usage={{
-    'spacing-target': 'The minimum width and height of every control',
+    'spacing-target': 'The minimum width and height of a control on touch',
     'spacing-target-compact': 'Dense, non-primary controls',
     'spacing-target-pointer': 'Row height of the section menu from 1024px with a fine pointer, and the height of the small button on a fine pointer',
   }}
@@ -161,7 +161,7 @@ A browser without CSS `round()` keeps the ratio, which is the render it has toda
   }}
 />
 
-The ceiling is the control-radius token, not a claim that nothing round exists: the DAW mixer's knobs are circular (`rounded-full`), and the traffic-light dots in `WindowChrome` are round dots rather than a radius token.
+The ceiling is the control-radius token, not a claim that nothing round exists: the DAW mixer's knobs are circular (`border-radius: 50%`), and the traffic-light dots in `WindowChrome` are round dots rather than a radius token.
 
 <h2 id="focus">Focus</h2>
 

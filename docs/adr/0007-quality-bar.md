@@ -52,9 +52,9 @@ The strongest objection: mutation runs cost hours. The per-pull-request job runs
 ## Enforced by
 
 - Existing: `pnpm check` (Q1, Q10), `pnpm check:no-dashes` (Q10), `pnpm check:test-integrity` (Q8 in part), `pnpm check:mutation-dry-run`, and the 65 break threshold in `stryker.config.mjs` (Q3 floor).
-- To be enforced in M2: the per-pull-request mutation job for changed logic files (Q3).
-- To be enforced in M3: the comment gate, the magic-number rule and the limit counts (Q2, Q10).
-- To be enforced in M8: the dead-code gate (Q6).
+- The changed-files job of `.github/workflows/mutation.yml` fails when changed logic scores under the 65 break threshold (Q3). Review holds the base score and the 80 floor.
+- `pnpm check:comments`, `noMagicNumbers` in `biome.json` and `pnpm check:ratchet` (Q2, Q10).
+- `pnpm check:dead-code` (Q6).
 - Held by review against `REVIEW.md` at every milestone: Q4, Q5, Q7, Q8 and Q9, with the output in the pull request.
 
 ## Reversibility

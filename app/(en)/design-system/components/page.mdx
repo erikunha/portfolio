@@ -21,7 +21,7 @@ import { WindowChrome } from '@/design-system/components/WindowChrome/WindowChro
 
 <OnThisPage items={[{id:'button',label:'Button'},{id:'field',label:'Field'},{id:'badge',label:'Badge'},{id:'terminal-panel',label:'TerminalPanel'},{id:'brand-icon',label:'BrandIcon'},{id:'window-chrome',label:'WindowChrome'},{id:'stat-tile',label:'StatTile'},{id:'cmd-line',label:'CmdLine'},{id:'kbd-key',label:'KbdKey'},{id:'nav-item',label:'NavItem'},{id:'copybutton',label:'CopyButton'},{id:'panel',label:'Panel'},{id:'shell-and-module-patterns',label:'Shell and module patterns'},{id:'composition-patterns',label:'Composition Patterns'}]} />
 
-The `design-system/components` directory contains eleven components. None has a client directive. The docs also provide a client `CopyButton` helper from `app/(en)/design-system/_components`. Server-compatible components ship client JavaScript when imported through a client boundary. Each primitive has one page with its props table, examples and accessibility notes. This page indexes them and shows each one live.
+The `design-system/components` directory contains eleven components. None has a client directive. The docs also provide a client `CopyButton` helper from `app/(en)/design-system/_components`. Server-compatible components ship client JavaScript when imported through a client boundary. Each primitive has one page with its props table, examples and accessibility notes. This page indexes them and shows each one live, except NavItem.
 
 <ComponentNav />
 
@@ -150,7 +150,7 @@ The one control that opens the site menu. It is an icon-only 44px square button 
   <MenuTrigger />
 </Preview>
 
-**Accessibility:** The name comes from `aria-label`, because the icon carries no text. Focus returns to the trigger when the menu closes.
+**Accessibility:** The name comes from `aria-label`, because the icon carries no text. Focus returns to the trigger when the menu closes, unless a section jump closes it.
 
 <h3 id="position-line">Position line</h3>
 
@@ -160,6 +160,8 @@ Scroll progress is one decorative element, hidden from assistive technology with
 |---|---|---|
 | From 1024px | 2px horizontal line | Across the top |
 | Below 1024px | 2px vertical line | Left edge |
+
+Below 1024px the top edge of the dock draws a second 2px line from the same `--posf`.
 
 The line does not print and carries no number: no readout of the position appears in any control name.
 
@@ -191,7 +193,7 @@ The `links-thumb` class frames a video cover. The frame is always 16:9 and the `
 
 ### CompanyLink
 
-An external link to a company named in the text. It always opens in a new tab with `rel="noopener noreferrer"` and announces the new tab to screen readers in the page language (`(opens in a new tab)` or `(abre em uma nova guia)`, chosen by the required `locale` prop). When a page already announces the behaviour once, pass `describedBy` to point at that note instead.
+An external link to a company named in the text. It always opens in a new tab with `rel="noopener noreferrer"` and announces the new tab to screen readers in the page language (`opens in a new tab` or `abre em uma nova guia`, chosen by the required `locale` prop). When a page already announces the behaviour once, pass `describedBy` to point at that note instead.
 
 <Preview id="company-link">
   <CompanyLink href="https://www.erikunha.dev" locale={SITE_LOCALE.en}>erikunha.dev</CompanyLink>

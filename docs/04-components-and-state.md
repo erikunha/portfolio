@@ -14,20 +14,20 @@ The directory tells you the layer:
 | `features/motion/ui/**`       | Ambient motion islands          | Yes                                       | `MatrixRain`, `CRTOverlay`, `GlobalMotion`                         |
 | `design-system/components/**` | Reusable primitives             | Mostly No (RSC)                           | `Badge`, `Button`, `TerminalPanel`                                 |
 | `features/links/ui/**`        | The `/links` and `/links/en` page, one folder per component, with its own `client/` islands | RSC, with `client/` islands    | `LinksPage`, `IdentityCard`, `TaglineTyper`, `NavProgress`         |
-| `features/reading/ui/**`       | The `/cv` and `/summary` reading views, one folder per component | No                                | `ReadingShell`, `CvPage`, `SummaryPage`, `ReadingSection`          |
-| `features/errors/ui/ErrorPages/**` | Route error, global error and not-found pages | Mixed (`*.client.tsx` for error boundaries) | `NotFoundPage`, `MissingRoute`, `RouteErrorPage`, `GlobalErrorPage` |
+| `features/reading/ui/**`       | The `/cv`, `/summary` and `/privacy` reading views, one folder per component | No                    | `ReadingShell`, `CvPage`, `SummaryPage`, `PrivacyPage`, `ReadingSection` |
+| `features/errors/ui/ErrorPages/**` | Route error, global error and not-found pages | Mixed (`*.client.tsx` for error boundaries) | `NotFoundPage`, `MissingRoute`, `ServerErrorMain`, `GlobalErrorPage` |
 
-`app/_composition/**` composes the pages from the features (`RootShell`, the shared body of both root layouts, `SiteShell`, `SiteHome`).
+`app/_composition/**` composes the pages from the features (`RootShell`, the shared body of both root layouts, `SiteShell`, `SiteHome`, `RouteErrorPage`).
 
 The folders in `components/` serve more than one feature: `BrandLink`, `BreakAfter`, `CompanyLink`, `ErrorBoundary`, `ExternalLink`, `Icons`, `KeepTail`, `LazyIsland`, `Module`, `NoscriptBar`, `OptimizedImage`, `PageMain`, `StatusDot` and `TerminalChromeBar`.
 
 `scripts/gates/check-client-naming.ts` accepts `*.client.tsx`/`*.client.ts`, files inside a `/client/` directory, and App Router error convention files.
 Inspect the client directive and imports when tracing a boundary.
 Components commonly use a `Foo/` directory and `index.ts` barrel.
-Vitest tests use `*.test.tsx`; component Playwright specs use `*.e2e.ts`.
+Vitest tests use `*.test.ts(x)`; component Playwright specs use `*.e2e.ts`.
 `*Lazy` files are code-split wrappers: `ContactFormLazy`, `InteractiveShellLazy` and `ContactTimezoneLazy` use `React.lazy` through `LazyIsland`, and `MatrixRainLazy` in `features/motion/ui/MatrixRain/` uses `next/dynamic` with `ssr: false` (consumed by `GlobalMotion` from the root layout).
 
-The naming gate scans `app`, `components`, `features`, `lib` and `design-system`; `/client/` is an explicit directory-based exception.
+The naming gate scans `app`, `components`, `evals`, `features`, `lib` and `design-system`; `/client/` is an explicit directory-based exception.
 
 ### Page frames
 
@@ -37,7 +37,7 @@ Every route except the global error page wraps its content in `SiteShell` (in `a
 | Route group | Routes | Frame |
 | --- | --- | --- |
 | Home | `/`, `/pt` | `SiteHome`: `Hero`, `ShellSection`, `About`, `ContactSection`, `AiMetricsSection` (Measured), `ProjectsSection`, `GitLogSection` (Career), `HottestTakesSection`, `GuitarSection` (with the DAW mixer), then `Footer`; the section ids and labels come from `content/section-registry.ts` |
-| Reading views | `/cv`, `/summary`, `/pt/cv`, `/pt/summary` | `ReadingShell` (`PageMain` inside `.reading-view`), filled by `CvPage` or `SummaryPage` |
+| Reading views | `/cv`, `/summary`, `/privacy`, `/pt/cv`, `/pt/summary`, `/pt/privacy` | `ReadingShell` (`PageMain` inside `.reading-view`), filled by `CvPage`, `SummaryPage` or `PrivacyPage` |
 | Links | `/links` (Portuguese), `/links/en` | `LinksPage` with the cached YouTube feed behind `Suspense` |
 | Design system | `/design-system/**` | MDX pages under `app/(en)/design-system/` with their own layout and sidebar |
 | Errors | unmatched paths, route errors, global errors | the `[...missing]` catch-alls call `notFound()` inside `MissingRoute`; `error.tsx` and `global-error.tsx` render `RouteError` and `GlobalErrorPage`, which read the locale from the path |
@@ -70,7 +70,7 @@ flowchart LR
     root --> vitals["VitalsReporter"]
 ```
 
-- The chrome is `CRTOverlay` (6 layers), `DesktopTopbar`, `StatusBar`, `MobileTitleBar`, `Dock` and `ToTopButton`.
+- The chrome is `CRTOverlay` (6 layers), `DesktopTopbar`, `StatusBar`, `MobileTitleBar`, `Dock`, `ToTopButton` and `OfflineNotice`.
 - `GlobalMotion` is mounted by `RootShell` in both root layouts and runs `MatrixRainLazy` (client only) and `TypeReveal`. `VitalsReporter` is mounted beside it and renders nothing.
 
 The sections inside the error boundary:
@@ -86,7 +86,7 @@ flowchart LR
 
 - `Module` wraps a section with its CSS typing header.
 - Primitives: `Badge`, `Button`, `CmdLine`, `NavItem`, `Panel`, `StatTile`, `TerminalPanel`, `WindowChrome`, `KbdKey`, `BrandIcon`, `Field`.
-- Islands: `InteractiveShell`, `ContactForm`, `ContactTimezone`, the `DawMixer` controls (`Fader`, `Knob`, `Vu`, `Rms`), `HeroBoot`, `RoleTyper`.
+- Islands: `InteractiveShell`, `ContactForm`, `ContactTimezone`, the `DawMixer` controls (`Fader`, `Knob`, `Vu`, `Rms`), `HeroBootAnimation`, `RoleTyper`.
 - Career owns its section and header. About owns its section and hosts the `RoleTyper` island; its responsibilities and retry code are named keyboard scroll regions.
 
 ### The section drawer
@@ -110,7 +110,7 @@ The `defer` prop still drives `content-visibility` deferral via `data-cv-defer`/
 It derives the registry labels and adds the scroll region labels.
 
 Module headers use CSS scroll-driven typing with a stepped text reveal and caret.
-The caret blinks four times, then stays solid.
+The caret follows the scroll position and fades out as the text completes.
 Unsupported browsers and the MOTION switch off show static text.
 The text remains in the DOM and accessibility tree; no client JavaScript is added.
 `html` and `body` use `overflow-x: clip` so the view timeline follows page scrolling.
@@ -137,13 +137,13 @@ The docs also provide the client `CopyButton` under `app/(en)/design-system/_com
 ## CSS / token architecture
 
 Import order in `app/globals.css`, on every route: `tailwindcss`, `theme.css`, `base.css`, `features/motion/ui/CRTOverlay/CRTOverlay.css`, `animations.css`, the component stylesheets (each beside its feature or component, imported in cascade order), `print.css` and `forced-colors.css`. The first line declares the layer order `theme, base, components, utilities, overrides`.
-The home route (`/`, `/pt`) also loads `app/css/home.css`, imported by `SiteHome`, after it: the home section partials (hottest takes, projects, career, mixer, contact, shell, mixer controls, guitar, footer, hero, about) in their cascade order.
+The home route (`/`, `/pt`) also loads `app/css/home.css`, imported by `SiteHome`, after it: the home section partials (hottest takes, projects, career, mixer, terminal chrome bar, contact, shell, mixer controls, guitar, footer, hero, about) in their cascade order.
 Every other route ships without those partials.
 Three stylesheets also style other routes, so they stay global: `features/chrome/ui/ToTopButton/ToTopButton.css` (the to-top button on every route), `features/home/guitar/ui/eq.css` (the EQ strip the design-system demos render) and `design-system/components/Panel/Panel.css` (the panel frame and its narrow header, imported by `globals.css`).
 
 Three more entries serve one page group each, loaded after `app/globals.css`:
 
-- `app/css/reading.css` holds the reading partial. The `/cv` and `/summary` pages of both locales import it.
+- `app/css/reading.css` holds the reading partial. The `/cv`, `/summary` and `/privacy` pages of both locales import it.
 - `app/css/links.css` holds the three links partials. Both `/links` pages import it. The design-system layout imports it too, because the components page renders the `links-thumb` cover frame.
 - `app/css/design-system.css` holds the design-system docs partials. The design-system layout imports it after `links.css`, so the docs rules still win a tie.
 
@@ -163,7 +163,7 @@ No CSS modules, no Style Dictionary.
 | `theme.css`        | `@theme`     | The token system (below)                                                                                                           |
 | `base.css`         | `base`       | resets, focus-visible rings, skip-link, `.sr-only` |
 | `CRTOverlay.css`   | `components` | the CRT layer classes, MOTION-off disables and the `html[data-crt-level]` pause rule |
-| `animations.css`   | -            | section keyframes |
+| `animations.css`   | `base`, `components` | section keyframes and the `data-type-reveal` rules |
 | component stylesheets | `components` | named layout and effect classes, one partial per surface, each beside its feature or component |
 | `components-utilities.css` | `utilities` | shared utility classes and the `leading-ratio-*` `@utility` blocks |
 | `print.css`        | `overrides`  | one `@media print` block: ink-on-paper palette, hidden chrome, CRT layers and rain |
@@ -182,8 +182,8 @@ flowchart LR
 ```
 
    - Writers: the `DesktopTopbar` MOTION toggle (xl tier) and the `SectionNavigation` drawer row (every width).
-   - Subscribers through `lib/motion/motion-change.ts`: `MatrixRain`, `RoleTyper`, `TypeReveal`, `HeroBootAnimation`. The `InteractiveShell` placeholder reads it on mount.
-3. **Window CustomEvent bus** (`lib/dom/events.ts`): `motionchange`, `shell-cmd-run`, `hero:sysfail:show|hide`, `sysfail:start|end`.
+   - Subscribers through `lib/motion/motion-change.ts`: `MatrixRain`, the CRT frame governor, `RoleTyper`, `TypeReveal`, `HeroBootAnimation`, `TaglineTyper` and the `InteractiveShell` placeholder (`AnimatedPlaceholder`).
+3. **Window CustomEvent bus** (`lib/dom/events.ts`, with `motionchange` in `lib/motion/motion-change.ts`): `motionchange`, `shell-cmd-run`, `hero:sysfail:show|hide`, `sysfail:start|end`.
 4. **Per-island local state.** Each island owns its `useState` and `useRef`. One exception: the `ContactForm` and the `ContactTimezone` slot of one contact section share a `messageStore` instance that `ContactIslandProvider` creates per mount.
 
 There is no state-management library and no URL or `searchParams` state.
@@ -193,7 +193,7 @@ Three islands use `useReducer` for state that several handlers change:
 - `ConversationReceipt`: `receiptViewReducer` in `receipt-view.ts`.
 - `ContactForm`: `contactSubmitReducer` in `contact-submit-state.ts`.
 Every router read is `usePathname()`. Readers: the design-system `Sidebar.client.tsx`, `DesktopTopbar` (marks the current page), `LanguageSwitch` (the twin route of each language) and the global `TypeReveal` (mounted on every route by `GlobalMotion`). The error pages, `LazyIsland` and `useContactSubmit` read the page locale from the path.
-Section navigation shares state through `SectionNavigationProvider`. Its context value (actions, copy, chrome, locale and the store) never changes after the first render. The current section, the drawer and the motion state live in a small external store that `useCurrentSection`, `useDrawerOpen` and `useMotionOn` read with `useSyncExternalStore`. The server snapshot is the initial state.
+Section navigation shares state through `SectionNavigationProvider`. Its context value (actions, copy, chrome, locale, route and the store) never changes after the first render. The current section, the drawer and the motion state live in a small external store that `useCurrentSection`, `useDrawerOpen` and `useMotionOn` read with `useSyncExternalStore`. The server snapshot is the initial state.
 The viewport is read with `useBreakpoint`, a `useSyncExternalStore` hook over `matchMedia` whose server snapshot is desktop. It has no provider. A context value that changes after hydration forces every dehydrated Suspense boundary below it, the lazy shell and the contact form included, to discard their server DOM and client-render.
 The same rule is why the navigation provider keeps scroll, drawer and motion state out of its context value; text typed into the server-rendered fields before an island hydrates stays in the kept DOM, and the island adopts it into its state on mount.
 Other cross-island coordination uses window `CustomEvent`s.
@@ -209,7 +209,7 @@ Islands use one of two rendering rules, to protect INP:
 - **Mutate the DOM directly (no per-frame React state):** the Hero boot loop (`HeroBootAnimation` → `features/home/hero/ui/HeroBootAnimation/boot-animation.ts`, timing in `features/home/hero/model/boot-timing.ts`) and `RoleTyper` use `node.textContent =` typewriter mutation with `setTimeout`, never per-character `useState`.
   The DAW faders/knobs/VU meters update `style`/`setAttribute`/`className` directly on drag.
   `useLiveMeter` moves the filled squares of the desktop and the phone meter at random between two squares and the channel level, through `className`.
-  It runs only in the viewport and with the MOTION switch on, and it holds for 1.5 seconds after a visitor sets the level. The slider value stays the channel level.
+  It runs only in the viewport and with the MOTION switch on, and it holds for about 1.5 seconds after a visitor sets the level. The slider value stays the channel level.
   The knob, the fader and the meter hold no React state: input writes the value to the DOM, and the knob needle is the CSS dial of the phone mixer, turned by `--mx-knob-angle`.
 
 Keep animation and drag updates off per-character React state. Streaming text is the exception: `InteractiveShell` coalesces React state updates with requestAnimationFrame. See its behavioral tests.

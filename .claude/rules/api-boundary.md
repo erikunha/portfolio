@@ -14,13 +14,13 @@ paths:
 
 # API & server boundary rules
 
-Path-scoped: loads only when working on API/server files. `STANDARDS.md` Ch.2 (API and server boundary) and Ch.9 (Security and privacy) hold the rules. The merge-blocking check on this surface is the behavioral test suite (the required `test` job). This file is guidance, not enforcement.
+Path-scoped: loads only when working on API/server files. `STANDARDS.md` Ch.2 (API and server boundary) and Ch.9 (Security and privacy) hold the rules. The merge-blocking checks on this surface are the behavioral test suite (the required `test` job) and Semgrep. This file is guidance, not enforcement.
 
 ## Handler contract
 
 - Route handlers go through `defineHandler`, which enforces the response
   envelope and the fixed order: **cross-site check → rate limit → content type →
-  bounded body read → parse → validate → handle** (`maxBodyBytes` is required). Do not reorder; the order is
+  bounded body read → parse → validate → handle** (`maxBodyBytes` is required; a handler with `acceptsBeacons` skips the content type check). Do not reorder; the order is
   a security property (reject before reading or parsing untrusted input). A
   route outside `defineHandler` reads through `readBoundedBody` after its own
   limiter, and defers settlement or logging to `afterResponse`, never to work
@@ -29,9 +29,10 @@ Path-scoped: loads only when working on API/server files. `STANDARDS.md` Ch.2 (A
   (deploy metadata such as the commit SHA). Never read `process.env.*` directly
   in a handler: Biome's `noProcessEnv` fails `app/api/**` and every non-test file under
   `lib/` except the two env modules; a read that must stay carries a `biome-ignore` reason.
-- Rate limiting is Upstash sliding-window via `lib/rate-limit/rate-limit.ts` (the table of
+- Rate limiting is Upstash sliding-window, with fixed windows for the daily caps, via `lib/rate-limit/rate-limit.ts` (the table of
   limiters and their getters; it imports nothing from `features/ask`) and is
-  **fail-open** (Redis down must not 500 the user). Keep that property. The
+  **fail-open** (Redis down must not 500 the user); `ask` and `contact` fall back to an
+  in-memory limit (`docs/adr/0025-rate-limit-fallback.md`). Keep that property. The
   `/api/ask` budget reservation is the exception: it fails closed with 503.
 - `lib/redis/redis.ts` holds the one Redis client and its credential check;
   `features/ask/server/budget.ts` holds the monthly and daily spend budget and the
@@ -52,7 +53,7 @@ Path-scoped: loads only when working on API/server files. `STANDARDS.md` Ch.2 (A
 - The behavioral tests and Semgrep block a merge on this surface: CI fails on a finding that
   `tests/fixtures/semgrep/baseline.json` does not hold. CodeQL findings block nothing. Editing `app/api/**`, `lib/rate-limit/rate-limit.ts`, `lib/redis/redis.ts`, `features/ask/server/budget.ts`, `features/ask/server/dedup.ts` or `next.config.ts` means
   re-reading the diff for the abuse paths each of them closes.
-- Every response header, the CSP and `Reporting-Endpoints` included, comes from the
+- Every security header, the CSP and `Reporting-Endpoints` included, comes from the
   static `headers()` in **`next.config.ts`**; there is no `proxy.ts`, so a header never
   depends on a per-request function. `__tests__/api/proxy-csp.test.ts` holds the CSP posture,
   `tests/e2e/contracts/csp-report-delivery.spec.ts` the delivery of a violation report;

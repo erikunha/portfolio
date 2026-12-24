@@ -1,7 +1,7 @@
 # 0012. The ask endpoint has one model, a cost cap and a kill switch that fails safe
 
 Date: 2026-12-15
-Status: Accepted
+Status: Superseded in part by 0026 (budget when Redis is down)
 Locks: `/api/ask` runs `anthropic/claude-haiku-5.5` through the AI Gateway with thinking disabled and no sampling parameters; the system instructions carry the ephemeral prompt cache; a monthly token budget caps spend; `ASK_ENABLED` serves only for `true` or an unset or blank value
 Log: [2026-05-13 monthly hard cap](../decisions/2026-05.md#2026-05-13-60f2), [2026-05-18 kill switch as an env var](../decisions/2026-05.md#2026-05-18-8fe3), [2026-07-17 budget is 3,000,000 tokens](../decisions/2026-07.md#2026-07-17-6ce2), [2026-11-12 Haiku 5.5](../decisions/2026-11.md#2026-11-12-281c), [2026-12-13 kill switch fails safe](../decisions/2026-12.md#2026-12-13-8766)
 
@@ -32,3 +32,4 @@ The endpoint spends money per visitor question. The first record set a hard mont
 
 - `features/ask/server/preflight.test.ts` and `features/ask/server/budget.test.ts`.
 - `pnpm ask:eval` for the model and the prompt.
+- The `AI Eval` check (`.github/workflows/ai-eval.yml`) for a pull request that changes the LLM path.

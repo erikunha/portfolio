@@ -25,6 +25,6 @@ These four services are the production dependencies of the site. A new SaaS vend
 
 ## Enforced by
 
-- `style/noProcessEnv` in Biome keeps `process.env` inside `lib/env.ts` and `lib/env-build.ts`.
+- `style/noProcessEnv` in Biome fails a `process.env` read in the files its `biome.json` override lists (API routes, `lib`, the logic folders of features, `evals`). `lib/env.ts`, `lib/env-build.ts` and a `biome-ignore` with its reason are the exceptions.
 - `pnpm check:dependency-vetting` reports a new direct dependency with no entry.
 - Review holds the choice of vendor; no gate does.

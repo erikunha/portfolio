@@ -12,7 +12,7 @@ The log records global CSS locked on 2026-05-18 with CSS modules rejected, then 
 
 ## Decision
 
-Style goes through Tailwind v4 utilities and the partial stylesheets under `app/css/`. A component reads a role through the typed custom property form, for example `bg-(color:--color-surface)`. One owner holds each rule. A token read by one component sits in an `@theme` block at the top of that component's stylesheet.
+Style goes through Tailwind v4 utilities and partial stylesheets, under `app/css/` or beside the code they style. A component reads a role through the typed custom property form, for example `bg-(color:--color-surface)`. One owner holds each rule. A token read by one component sits in an `@theme` block at the top of that component's stylesheet.
 
 ## Consequences
 

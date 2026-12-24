@@ -41,7 +41,7 @@ flowchart LR
 ```
 
 - The review uses every matching skill and reads the rendered result.
-- The owner squash-merges in the browser. `smoke.yml` then checks healthz, status freshness, headers and liveness.
+- The owner squash-merges in the browser. `smoke.yml` then checks healthz, the deployed commit, status freshness, headers, liveness and the 404 pages.
 
 ## Before the first commit
 
@@ -73,7 +73,7 @@ A new or upgraded direct dependency also needs its entry in `dependency-vetting.
 
 Meet [Done means verified](../../AGENTS.md#done-means-verified) first.
 
-`pnpm ci:full` runs every CI check one stage at a time: the verify chain, commitlint, gitleaks, audit, the build with the bundle and route-JS gates, a11y, every Playwright project, the visual specs and Lighthouse.
+`pnpm ci:full` runs the CI checks one stage at a time and lists the ones it does not run: the verify chain, commitlint, gitleaks, audit, Semgrep, the build with the bundle and route-JS gates, the contact Redis tests, a11y, lab INP, every Playwright project, the visual specs and Lighthouse.
 It ends with a table of passed, failed and not-run stages.
 The exit code is 0 when every stage passed, 1 when one failed, 3 when one did not run and 2 for bad arguments.
 The run queues on the machine lock with the unit suite of `pnpm verify` and `pnpm verify:push` ([07](../07-workflows.md#one-heavy-run-at-a-time)).
@@ -181,8 +181,8 @@ Run `pnpm decisions:index` in the same commit.
 
 - **Trigger:** a squash-merge to `main` deploys through Vercel.
 - **Verification:** `smoke.yml` runs on `deployment_status == success && Production`.
-  It checks the canonical `/api/healthz`, that the canonical host serves the deployed commit, `/api/status` freshness, the 7 security headers, the apex to www promotion followed to its final 200, and `/api/ask` and `/api/contact` liveness.
-  It skips the artifact probe for a protected `*.vercel.app` deployment without its bypass secret.
+  It checks the canonical `/api/healthz`, that the canonical host serves the deployed commit, `/api/status` freshness, the 7 security headers, the apex to www promotion followed to its final 200, `/api/ask` and `/api/contact` liveness, and that unknown paths answer a 404 that is not indexed.
+  It also probes `/api/healthz` on the new deployment address, which is protected, with a GitHub identity token, so no secret is stored.
   A failed check, a healthz 503 or stale data opens the issue "Production smoke test found a problem"; the next clean run closes it.
 - **Cron:** `vercel.json` runs `/api/psi-refresh` daily (`0 3 * * *`), `/api/contact-retry` twice a day (`0 4 * * *` and `0 16 * * *`) and `/api/error-digest` daily (`0 5 * * *`).
 
@@ -196,7 +196,7 @@ flowchart LR
     promote --> verify["healthz sha is the new commit"]
 ```
 
-1. **Restore the site.** `vercel ls --prod`, then `vercel rollback <previous-url>`. It needs no code change. The Hobby plan reaches only the production deployment right before the current one.
+1. **Restore the site.** `vercel ls --prod`, then `vercel rollback <previous-url>`. It needs no code change and no build, so traffic moves in under a minute. The Hobby plan reaches only the production deployment right before the current one.
 2. **Remove the bad commit from `main`.** Open a pull request with `git revert <sha>`, wait for CI and squash-merge it. A direct push does not work: the ruleset of `main` refuses it for everyone, administrators included, and `--no-verify` skips only the local hook.
 3. **Let new merges go live again.** A rollback turns off the automatic promotion, so the merged revert is built and not served. Run `vercel promote <url of that deployment>`. Until then the smoke run fails on "The canonical host serves the deployed commit" and keeps its issue open.
 
@@ -206,19 +206,22 @@ After steps 1 and 3, check the commit with `curl -sL https://www.erikunha.dev/ap
 
 ## Scheduled and auxiliary workflows
 
-None of these gates a PR (`ci-gate` waits only on the jobs in `ci.yml`). Job-level detail is in [`/docs/07-workflows`](../07-workflows.md).
+`ci-gate` waits only on the jobs in `ci.yml`. Of the workflows below, the ruleset of `main` requires the checks of `ai-eval.yml` (`AI Eval`) and `codeql.yml` (`CodeQL`); no other one gates a PR. Job-level detail is in [`/docs/07-workflows`](../07-workflows.md).
 
 | Workflow                         | Trigger                                         | What it does                                                                                       |
 | -------------------------------- | ----------------------------------------------- | -------------------------------------------------------------------------------------------------- |
+| `ai-eval.yml`                    | Pull request opened, synchronize, reopened, labeled, edited | The required `AI Eval` check. It pays for an eval only when the `ai-eval` label is added and the changed LLM content has no passing run |
 | `ask-eval.yml`                   | Monday 05:00 UTC, manual                        | Runs `pnpm ask:eval`. On `main` it republishes the stored result that the site's AI metrics read |
 | `measured-refresh.yml`           | Manual                                          | Refreshes the Measured data: PSI, ask eval or both                                                  |
 | `codeql.yml`                     | Push and PR to `main`, Monday 03:00 UTC, manual | CodeQL analysis of the JavaScript and TypeScript sources, reported to code scanning                 |
-| `mutation.yml`                   | Sunday 04:00 UTC, the first of each month 04:00 UTC, manual, pull requests with changes outside Markdown and `docs/` | Pull requests run Stryker's initial test suite and score changed files against the PR base. A manual `changed` run scores against `origin/main`. Scheduled and manual `full` runs mutate in 16 shards and fail without a merged score or under `thresholds.break`. |
+| `mutation.yml`                   | Sunday 04:00 UTC, manual, pull requests with changes outside Markdown and `docs/` | Pull requests run Stryker's initial test suite and score changed files against the PR base. A manual `changed` run scores against `origin/main`. Scheduled and manual `full` runs mutate in 16 shards and fail without a merged score or under `thresholds.break`. |
 | `tool-pins.yml`                  | Monday 05:00 UTC, manual                        | `pnpm check:tool-pins`: fails when the pinned gitleaks or Semgrep version is behind the latest     |
 | `lockfile-resolution-probe.yml`  | Monday 08:00 UTC, manual                        | Resolves every range without a lockfile and keeps one issue open while the release-age window blocks it |
 | `rollback-rehearsal.yml`         | Monday 06:00 UTC, manual                        | Rehearses the revert described under Rollback                                                                 |
-| `high-risk-label.yml`            | Pull request events                             | Adds or removes the `high-risk` label                                                               |
+| `high-risk-label.yml`            | Pull request opened, synchronize, reopened      | Adds or removes the `high-risk` label                                                               |
 | `smoke.yml`                      | Successful production deployment                | Post-deploy checks described under Release                                                          |
+| `claude-review.yml`              | A `/claude-review` PR comment                   | Pull request review, never a merge requirement                                                      |
+| `claude.yml`                     | An `@claude` comment                            | Assistant with no shell and no edit tools                                                           |
 
 ## Docs-only changes
 
@@ -252,6 +255,16 @@ A finding that changes behavior is a decision and lands in the decision log (`do
 
 Each runbook lists its entry point, steps and output. Most add whether AI takes part. The spine is the same: spec and plan for non-trivial work, test-first implementation, gates, PR, review, merge.
 
+### Watching production
+
+- **Entry:** an email alert from the external monitor, UptimeRobot on the free plan.
+- **What it watches:** `/api/healthz` every 5 minutes. Every hour it reads `/api/status` and alerts when the text `"overdue":true` is present or `"contactGiveUps":0` is absent.
+- **Steps:**
+  1. For `/api/healthz`, check Upstash first: a 503 means Redis did not answer the ping.
+  2. For `"overdue":true`, find the job in `jobs` and read its cron runs in the Vercel dashboard.
+  3. For a missing `"contactGiveUps":0`, read the value: a number above 0 means messages were given up, `null` means the count could not be read.
+- **Output:** the cause, found with the [Debugging](../07-workflows.md#debugging) table.
+
 ### Creating a feature
 
 - **Entry:** an idea or requirement.
@@ -264,7 +277,7 @@ Each runbook lists its entry point, steps and output. Most add whether AI takes 
   6. Meet [Done means verified](../../AGENTS.md#done-means-verified), open the PR, then review it.
   7. Record the decision in `docs/decisions/` (an ADR in `docs/adr/` when it is standing) and run `pnpm decisions:index`, in the same commit as the decision.
 - **AI:** optional at every step; the `plan-review` skill encodes the limits check.
-- **Output:** a squash-merged PR and an ADR.
+- **Output:** a squash-merged PR and a decision record.
 
 ### Fixing a bug
 
@@ -348,8 +361,8 @@ Each runbook lists its entry point, steps and output. Most add whether AI takes 
 
 ### Writing an ADR
 
-- **Entry:** any non-obvious or architectural decision.
-- **Format (the convention):**
+- **Entry:** any non-obvious or architectural decision. A standing or architecture decision is an ADR in `docs/adr/`, written from `docs/adr/TEMPLATE.md`; any other is a log bullet.
+- **Format of a bullet (the convention):**
 
 ```
 **YYYY-MM-DD** · **Decision title.** <mechanism: what changed, why, the
@@ -361,7 +374,7 @@ failure mode it addresses> _Reversible: <exactly how to undo this>._
   - Failed attempts stay in the log as "Falsified first attempt: ..." entries.
   - Cite evidence where it exists: PR numbers and external doc URLs. Cite a branch SHA only while it resolves on `main`.
   - New entries go at the top, one bullet per decision, starting with its date. Older entries may sit under a dated heading.
-- **Output:** a dated bullet at the top of its `docs/decisions/` month file.
+- **Output:** an ADR in `docs/adr/`, or a dated bullet at the top of its `docs/decisions/` month file.
 
 ### Opening and converging a PR
 

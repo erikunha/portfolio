@@ -27,7 +27,7 @@ If a request conflicts with a budget or gate, say so before complying.
 | `pnpm typecheck` | TypeScript strict check |
 | `pnpm verify:static` | Static gates only, in seconds. Run after each edit. It does not clear a push |
 | `pnpm ci:local` (alias `pnpm verify`) | Static gates, then tests with coverage |
-| `pnpm ci:full [--linux]` | Every CI check, one stage at a time |
+| `pnpm ci:full [--linux]` | Every CI check that runs locally, one stage at a time |
 | `pnpm regenerate` | Rewrites generated text files. Run before a commit and after a conflict in one |
 | `pnpm check:mutation-changed` | Mutation score of changed source files |
 
@@ -85,7 +85,7 @@ Before merging, also:
 - Rendering: React Server Components with static generation, client islands by exception (`STANDARDS.md` chapter 1, `docs/adr/0013-rendering-model.md`).
 - Look and motion: `STANDARDS.md` chapter 7, `docs/adr/0019-look-motion-and-content.md`. Do not remove existing motion.
 - Copy lives in `content/*.ts` in English and pt-BR, never inline in JSX. A change to a section lands in every variant of it (`ARCHITECTURE.md` section 5).
-- Out of scope unless asked: locales beyond pt-BR and EN, light theme, blog or MDX engine, analytics beyond Vercel Web Analytics, Speed Insights and the field vitals at `/api/vitals`, auth, accounts, comments, a CMS.
+- Out of scope unless asked: locales beyond pt-BR and EN, light theme, blog or MDX engine, analytics beyond Vercel Web Analytics and the field vitals at `/api/vitals`, auth, accounts, comments, a CMS.
 - Rejected (`docs/adr/0018-scope-and-rejected-technologies.md`): GraphQL, Cloudflare Workers, multi-region deploy, Sentry by default, CAPTCHA on the contact form, per-section routes, a state management library.
 - No magic values: name every unexplained literal. Tests are exempt.
 - No comments in source. The only ones are machine directives (`biome-ignore`, `behavioral-test-allow`, `turbopackIgnore`, `@ts-*`, shebangs, triple-slash). A `biome-ignore` reason says why the rule is wrong here.
@@ -114,8 +114,7 @@ A review of a diff follows `REVIEW.md` and runs every matching repository skill.
 - Never commit secrets or credential files. `.env.example` is the only environment file the repository tracks.
 - Never read `.env`, `.env.local` or `.env.*.local`. `.env.example` lists the variables.
 - Never push to `main` directly; land through a PR, a revert included. The ruleset refuses a direct push.
-- `refactor/whole-codebase-final` follows [ADR 0024](docs/adr/0024-refactor-delivery.md). Report checkpoints as partial until M17.
-- Any other feature too big for one PR gets an integration branch `feat/<feature>` with sub-PRs from `feat/<feature>-<part>`. The final PR to `main` notes it was reviewed incrementally.
+- A feature too big for one PR gets an integration branch `feat/<feature>` with sub-PRs from `feat/<feature>-<part>`. The final PR to `main` notes it was reviewed incrementally.
 - A pull request into `main` is reviewed, its Argos visual check approved and squash-merged by a human (the owner) in the browser. An agent prepares it (CI green, up to date with `main`) and never merges it. An agent may merge into a non-`main` integration branch once CI is green, Argos is approved, the base is contained and every review finding is answered.
 - Opening, reviewing, releasing and rolling back: `CONTRIBUTING.md` and `docs/handbook/review-merge-release.md`.
 
