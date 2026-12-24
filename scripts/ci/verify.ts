@@ -47,6 +47,7 @@ export const STATIC_ONLY_NOTICE =
   'Static checks only: the unit suite was not run, so this result does not clear a push.';
 export const EXIT = { OK: 0, FAILED: 1, USAGE: 2 } as const;
 
+export const STARTING_ENV: Readonly<NodeJS.ProcessEnv> = { ...process.env };
 const PNPM = 'pnpm';
 const COMMAND_SEPARATOR = ' ';
 const CONCURRENCY_ENV = 'VERIFY_CONCURRENCY';
@@ -235,7 +236,7 @@ export function parseVerifyArgs(
 export function spawnCaptured(
   file: string,
   args: readonly string[],
-  env: NodeJS.ProcessEnv = process.env,
+  env: Readonly<NodeJS.ProcessEnv> = STARTING_ENV,
 ): Promise<ExecResult> {
   return new Promise((resolve, reject) => {
     const child = spawn(file, args, { stdio: ['ignore', 'pipe', 'pipe'], env });
