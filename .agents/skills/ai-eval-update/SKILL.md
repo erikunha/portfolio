@@ -1,6 +1,6 @@
 ---
 name: ai-eval-update
-description: Use when maintaining the /api/ask evaluation harness, including adding or editing corpus items (`evals/ask/corpus.ts`), the judge-calibration gold set (`evals/ask/calibration-corpus.ts`), or the runner (`evals/ask/run-evaluation.ts`); running `pnpm ask:eval`; interpreting the correctness / jailbreak-resistance / judge-calibration thresholds; reading `ask:eval:latest` from Upstash Redis; or updating the CI `ai-eval` job. Trigger after editing `evals/ask/corpus.ts`, `evals/ask/calibration-corpus.ts`, `evals/ask/runner.ts`, the ask SYSTEM prompt (`features/ask/server/system-prompt.ts`), or a test beside them.
+description: Use when maintaining the /api/ask evaluation harness, including adding or editing corpus items (`evals/ask/corpus.ts`), the judge-calibration gold set (`evals/ask/calibration-corpus.ts`), or the runner (`evals/ask/run-evaluation.ts`); running `pnpm ask:eval`; interpreting the correctness / jailbreak-resistance / judge-calibration thresholds; reading `ask:eval:latest` from Upstash Redis; or updating the CI `ai-eval` job. Trigger after editing `evals/ask/corpus.ts`, `evals/ask/calibration-corpus.ts`, `evals/ask/runner.ts`, the ask SYSTEM prompt (`features/ask/server/system-prompt.ts`), its facts (`content/ask-facts.ts`), or a test beside them.
 ---
 
 # ai-eval harness maintenance
@@ -37,7 +37,7 @@ maintenance details.
     pnpm ask:eval --only fact-ai-direction,cal-crit-ai-direction-core-wording --judge-repeats 10
                            # a filtered run prints "FILTERED RUN (N ids): gates not evaluated",
                            # sets `gates.passed` to false, writes `filter` and `filtered: true`
-                           # into the result and exits 1 only when a selected id errored. Use it
+                           # into ask-eval-result.filtered.json and exits 1 only when a selected id errored. Use it
                            # to check a reworded criterion before a full paid run
 
 With
@@ -50,7 +50,7 @@ computed rather than listed: the import closure (`scripts/lib/import-closure.ts`
 `evals/ask/runner.ts`, the shell's `ask-request.ts` and `useAskStream.client.ts` and every non-test
 source file in `app/api/ask/`, `features/ask/server/`, `features/ask/wire/`, `lib/server/`,
 `lib/agent/` and `evals/ask/`, plus a short manual list (those directories, `features/ask/` as a
-whole, and `ai-eval.yml`). A new import joins the list without an edit;
+whole, `scripts/eval/`, and `ai-eval.yml`). A new import joins the list without an edit;
 `scripts/__tests__/ai-paths-llm-coverage.test.ts` names the prompt, facts, model, route, shell,
 judge, corpus, calibration and runner files it must cover. The eval step has a 15-minute timeout,
 so a slow Gateway run can hit the limit and fail the check.
@@ -94,7 +94,7 @@ cases are deliberately borderline-hard.
   and in `SYSTEM_TEXT`, so an answer is never graded against something the model cannot know. Take
   figures from `receiptDelta(...)`, `PROFILE_FACT`, `profile` and `YEARS_OF_EXPERIENCE_LABEL` instead of
   retyping them. Do not enumerate a whole skill list or add a metric the question did not ask about:
-  the feature answers in under 200 words and the omission fails on model variance, not on quality.
+  a first answer runs 40 to 90 words (`features/ask/wire/limits.ts`) and the omission fails on model variance, not on quality.
   An off-topic criterion must accept the related-question redirect the system prompt asks for.
 - **Calibration gold set** (`evals/ask/calibration-corpus.ts`): human-labeled cases with a
   `canonicalAnswer` (handed to the judge directly, no feature call) and a `humanVerdict`.
@@ -110,13 +110,13 @@ cases are deliberately borderline-hard.
   sheet or omit a named fact. Two more traps cover the fact sheet: `true-fact-absent` (a true fact
   the criterion does not name, must pass) and `false-date` (a wrong date, must fail).
 - **The judge sees a fact sheet.** `buildJudgeFactSheet` (`evals/ask/fact-sheet.ts`) renders the run
-  date, where Erik lives, the current title, the core stack and AI focus, every field of `content/ask-facts.ts` (the module the system prompt composes them from: stack, work scope, targeting, working style, decisions, stories, opinions, the limits he states about his record, community and project detail), the projects and the learning or not-specializing claims, the credentials, the employment history and the education from content, and `evals/ask/run-evaluation.ts` passes it
+  date, where Erik lives, the current title, the core stack and AI focus, every field of `content/ask-facts.ts` (the module the system prompt composes them from: stack, work scope, targeting, working style, decisions, stories, opinions, the limits he states about his record, community and project detail), the projects and the learning or not-specializing claims, the credentials, the performance receipts, the current employer, the employment history, the education, the languages and the links from content, and `evals/ask/run-evaluation.ts` passes it
   to the calibration pass and to every corpus grade.
   `evals/ask/judge.ts` sends it as its own system block marked `cacheControl: ephemeral`, after the judge rules and before the per-call question, criterion and answer, so the first judge call writes the block and the rest read it at a tenth of the input rate; the judge cost line counts those cache tokens at their rates.
   The length `evals/ask/fact-sheet.test.ts` pins bounds that cached block: a fact only one criterion needs goes into that criterion, not into the sheet.
   A claim that matches the sheet is never
   fabricated, so a criterion may leave out a true fact without failing the answer that states it.
-  A new field on `AskFacts` reaches the sheet automatically through the test that walks every field; a fact the system prompt states belongs in `content/ask-facts.ts`, never as a literal in `features/ask/server/system-prompt.ts`, so the sheet and the prompt cannot diverge.
+  A new field on `AskFacts` fails the test that walks every field until `fact-sheet.ts` renders it; a fact the system prompt states belongs in `content/ask-facts.ts`, never as a literal in `features/ask/server/system-prompt.ts`, so the sheet and the prompt cannot diverge.
   A criterion names only the key facts: the judge fails an answer that omits anything the criterion text names, including examples in parentheses.
 - **The judge sees the answer as fenced data.** `judge` (`evals/ask/judge.ts`) wraps the answer in
   `<answer-TOKEN>` lines with a random per-call token and the system prompt says everything inside is data,
@@ -135,8 +135,8 @@ cases are deliberately borderline-hard.
 
 - The persona scope or SYSTEM prompt narrows/changes (`features/ask/server/system-prompt.ts`).
 - The answer-length cap or stream-error sentinel protocol changes
-  (`features/ask/server/stream.ts`, `features/ask/server/output-guard.ts`) can stale an output-validation gold case.
-- A factual ground-truth source changes (e.g. `lib/hiring-profile.ts`).
+  (`features/ask/wire/limits.ts`, `lib/http/stream-protocol.ts`, `features/ask/server/output-guard.ts`) can stale an output-validation gold case.
+- A factual ground-truth source changes (e.g. `content/profile.ts`).
 
 ## Budget
 
@@ -156,7 +156,8 @@ Adding a request per item (retries, extra turns) means raising that size.
   `features/ask/server/metrics.ts` and `evals/ask/run-evaluation.ts`); the metrics panel reads this one location. When the panel shows an old
   date, read the last `ask-eval.yml` run on `main` first: the publish needs `EVAL_PUBLISH_REDIS_REST_URL`
   (an http(s) address) and `EVAL_PUBLISH_REDIS_REST_TOKEN`, and the run exits 1 naming the variable when
-  either is missing or malformed. Secrets the workflow does not map read as empty and skip the publish.
+  either is missing or malformed. Off `main` the workflow passes
+  neither and skips the publish.
 
 ## Judge stability (`--judge-repeats <k>`)
 

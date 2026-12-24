@@ -19,7 +19,7 @@ The single `DECISIONS.md` held 1,078 dated bullets in 1.6 MB, with lines up to 1
 
 ## Consequences
 
-- Answering "was X rejected?" costs the index (about 15 KB, 60 KB at most) plus one record (under 6 KB), not 1.6 MB.
+- Answering "was X rejected?" costs the index (at most 60 KB) plus one record (under 6 KB), not 1.6 MB.
 - The index shows a title cut to 30 characters and no per-row link, because a link on each of 1,078 rows alone would pass 44 KB. The locked and rejected list and the ADR rows link the records, and each record links its archive entries.
 - The index file is the only entry point that stays at the repository root, so `AGENTS.md` and every doc keep pointing at `DECISIONS.md`.
 - The month file of 2026-11 is 0.8 MB. A reader opens it by anchor, never whole.

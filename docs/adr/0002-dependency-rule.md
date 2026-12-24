@@ -1,7 +1,7 @@
 # 0002. Dependencies point one way, and a tool enforces the direction
 
 Date: 2026-12-15
-Status: Accepted
+Status: Superseded in part by 0026 (`server-only`, documentation imports and the report script)
 
 ## Context
 
@@ -57,9 +57,9 @@ The strongest objection: Biome overrides cannot express every graph rule. The fa
 ## Enforced by
 
 - Existing: Biome `noImportCycles` and the `noRestrictedImports` overrides in `biome.json` (`pnpm check`), and `__tests__/meta/layer-direction.test.ts`, which fails when an override stops firing.
-- To be enforced in M3: the boundary report with its committed count, the `@/` alias rule for deep relative imports, and a `server-only` import in every `server/` module.
-- To be enforced in M5: the client suffix on every client file and a generated client-boundary inventory with a `--check` mode.
-- To be enforced in M17: the boundary rules as Biome overrides at error, with the count at zero.
+- `pnpm check:ratchet` holds the boundary report counts at zero, `scripts/boundaries/biome-plugin.mjs` reports the same imports at error in `pnpm check`, and `noRestrictedImports` in `biome.json` holds the `@/` alias rule.
+- `pnpm check:client-naming` holds the client suffix or a `client/` directory, and `pnpm check:baseline-docs` checks the generated client-boundary inventory.
+- No tool holds a `server-only` import in every `server/` module.
 
 ## Reversibility
 

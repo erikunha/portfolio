@@ -27,7 +27,7 @@ If a request conflicts with a budget or gate, say so before complying.
 | `pnpm typecheck` | TypeScript strict check |
 | `pnpm verify:static` | Static gates only, in seconds. Run after each edit. It does not clear a push |
 | `pnpm ci:local` (alias `pnpm verify`) | Static gates, then tests with coverage |
-| `pnpm ci:full [--linux]` | Every CI check, one stage at a time |
+| `pnpm ci:full [--linux]` | Every CI check that runs locally, one stage at a time |
 | `pnpm regenerate` | Rewrites generated text files. Run before a commit and after a conflict in one |
 | `pnpm check:mutation-changed` | Mutation score of changed source files |
 
@@ -114,8 +114,7 @@ A review of a diff follows `REVIEW.md` and runs every matching repository skill.
 - Never commit secrets or credential files. `.env.example` is the only environment file the repository tracks.
 - Never read `.env`, `.env.local` or `.env.*.local`. `.env.example` lists the variables.
 - Never push to `main` directly; land through a PR, a revert included. The ruleset refuses a direct push.
-- `refactor/whole-codebase-final` follows [ADR 0024](docs/adr/0024-refactor-delivery.md). Report checkpoints as partial until M17.
-- Any other feature too big for one PR gets an integration branch `feat/<feature>` with sub-PRs from `feat/<feature>-<part>`. The final PR to `main` notes it was reviewed incrementally.
+- A feature too big for one PR gets an integration branch `feat/<feature>` with sub-PRs from `feat/<feature>-<part>`. The final PR to `main` notes it was reviewed incrementally.
 - A pull request into `main` is reviewed, its Argos visual check approved and squash-merged by a human (the owner) in the browser. An agent prepares it (CI green, up to date with `main`) and never merges it. An agent may merge into a non-`main` integration branch once CI is green, Argos is approved, the base is contained and every review finding is answered.
 - Opening, reviewing, releasing and rolling back: `CONTRIBUTING.md` and `docs/handbook/review-merge-release.md`.
 

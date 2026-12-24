@@ -19,13 +19,13 @@ Check: after the diff, grep the repo for the old symbol name and the old path an
 Before writing: after editing a node, read the prose sentence that summarises that graph.
 Check: read the doc top to bottom once. Diagrams and the sentence below them drift apart silently.
 
-**Rule 4. An ADR entry states one decision, starts with its date, and names how to undo it.**
+**Rule 4. A decision log entry states one decision, starts with its date, and names how to undo it.**
 Before writing: cite a PR number rather than a branch SHA, because the squash merge removes the branch commits from `main` and a branch SHA stops resolving.
 Check: read the bullet and ask whether a stranger could undo it from the text alone.
 
 **Rule 5. Source code carries machine directives only.**
 A short comment that says why the next line is correct is a decision and belongs in the decision log (`docs/decisions/`) or in a test failure message. A comment that narrates what the code does is banned.
-Check: `pnpm check` (Biome) plus a read of your own diff for comment blocks longer than one line.
+Check: `pnpm check:comments`.
 
 ---
 
@@ -101,7 +101,7 @@ Check: `pnpm test:e2e` after any layout change (the axe scan and the visual base
 
 **Rule 18. A value used in two places lives in one named place.**
 Before writing: when you type a URL, a number, a label or a token twice, extract it to a constant on the first repetition.
-Check: `pnpm check` plus a grep for the literal across `app/`, `components/`, `content/` and `lib/`.
+Check: `pnpm check` plus a grep for the literal across `app/`, `components/`, `content/`, `design-system/`, `features/` and `lib/`.
 
 **Rule 19. A client island that is deleted leaves its test, its icon and its export behind.**
 Before writing: when you delete a component, delete its test, its styles, its icon and its entry in every list that enumerates islands.
@@ -109,7 +109,7 @@ Check: grep the deleted component name across the repo. Zero hits outside `docs/
 
 **Rule 20. A component must not reimplement a hook that already exists.**
 Before writing: check the shared hooks before writing a media query listener or a timer.
-Check: `pnpm check:client-naming` and a grep for the hook name in `components/`.
+Check: grep for the hook name in `lib/hooks/`, `components/` and `features/`.
 
 ---
 
@@ -137,7 +137,7 @@ Check: `pnpm validate-content` and a read of the rendered section.
 
 **Rule 24. Every token comes from the theme, and every class has a consumer.**
 Before writing: use the existing token names, and check that a new class name is actually used by a component.
-Check: `pnpm lint:contrast` and a grep for each new class selector.
+Check: `pnpm lint:css-tokens` and `__tests__/css/css-referenced-classes.test.ts`.
 
 **Rule 25. A specificity fix that relies on equal specificity is a fix that will break.**
 Before writing: when you override a rule, make the override unambiguous by construction, not by ordering luck.
@@ -199,7 +199,7 @@ Root `STANDARDS.md` holds the standards and the gate behind each.
 
 - **Naming.** `Foo/Foo.tsx` plus `Foo/index.ts` per component; `*.client.tsx`/`*.client.ts` or a `client` directory for client code; `*Lazy` for dynamic-import wrappers; `*Desktop/*Mobile` for dual-variant RSC; `_components`/`_lib` for route-private; `sec-*` ids for sections.
   See [Hidden knowledge](../11-onboarding.md#hidden-knowledge) for the full map.
-- **Commit hygiene.** Conventional Commits with a mandatory feature-area scope; commit in scope blocks (one logical unit per commit); `(design-system)` commits regenerate the changelog.
+- **Commit hygiene.** Conventional Commits with a mandatory feature-area scope; commit in scope blocks (one logical unit per commit); `(design-system)` commits regenerate the changelog (`pnpm changelog:sync`).
 - **The four-conditions rule for any fix.** State the root cause, scan for the pattern, defer no debt and verify the measured property with a before and after.
 - **Smallest reasonable change.** Do not rewrite a working implementation without explicit permission. Do not change unrelated code in the same commit.
 - **Reversibility.** Every architectural decision gets an ADR with a "how to undo" note.
@@ -224,8 +224,8 @@ Repository checks versus workflow conventions.
 | Push safety       | `.husky/pre-push` checks the remote main ref, branch name and `pnpm verify:push`                             | Runtime browser gates are a manual pre-PR step                          |
 | Documentation     | `check:doc-drift` checks the `ARCHITECTURE.md` tree and the `pnpm` scripts docs name; component-docs checks pages                        | Neither validates every prose claim                                     |
 | Review            | `REVIEW.md` defines what a review reports; `claude-review` applies it on request                      | Nothing forces the review to run; the merge decision stays with the owner |
-| Product AI        | `ask:eval` runs calibration and corpus checks                                                            | `ai-eval.yml` fails a pull request on the LLM path until its content hash passed, and pays only when the `ai-eval` label is added |
-| Security analysis | gitleaks blocks on secrets; Semgrep blocks on findings the baseline does not hold and uploads them | The registry packs are mutable, so a pack update can raise a finding on old code |
+| Product AI        | `ask:eval` runs calibration and corpus checks                                                            | `ai-eval.yml` fails a same-repository pull request that changes LLM content until its content hash passed, and pays only when the `ai-eval` label is added |
+| Security analysis | gitleaks blocks on secrets; Semgrep blocks on findings the baseline does not hold and uploads them; CodeQL scans in `codeql.yml` | The registry packs are mutable, so a pack update can raise a finding on old code |
 
 ### Known limits
 
@@ -239,11 +239,11 @@ No project hook requires a plan-review PASS or a completed local review. `AGENTS
 
 #### A3: Client naming has explicit exceptions
 
-`scripts/gates/check-client-naming.ts` scans `app`, `components`, `features`, `lib` and `design-system`. It accepts `*.client.tsx`, `*.client.ts`, files under a `client` directory and Next error boundaries.
+`scripts/gates/check-client-naming.ts` scans `app`, `components`, `evals`, `features`, `lib` and `design-system`. It accepts `*.client.tsx`, `*.client.ts`, files under a `client` directory and Next error boundaries.
 
 #### A4: Browser checks depend on path classification
 
-CI uses `scripts/ci/detect-changes.ts` to decide whether app, UI and AI jobs run. A new source location must be added to the filters. `check:detect-changes-paths` checks filter paths and cannot infer every semantic dependency.
+CI uses `scripts/ci/detect-changes.ts` to decide whether the app, UI and contact jobs run, and `ai-eval.yml` uses it for the LLM path. A new source location must be added to the filters. `check:detect-changes-paths` checks filter paths and cannot infer every semantic dependency.
 
 These limits come from the source. They say nothing about current GitHub protection settings or deployed service health.
 

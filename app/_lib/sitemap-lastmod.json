@@ -8,20 +8,20 @@
     "lastModified": "2026-12-22"
   },
   "/design-system/components": {
-    "hash": "39400b8858f0f315",
-    "lastModified": "2026-12-22"
+    "hash": "6fd46c91e7c08c51",
+    "lastModified": "2026-12-24"
   },
   "/design-system/enforcement": {
-    "hash": "77a543775d91056d",
-    "lastModified": "2026-12-22"
+    "hash": "658c8dd3b0633457",
+    "lastModified": "2026-12-24"
   },
   "/design-system/foundations/colors": {
-    "hash": "56ed75b9d96b72e4",
-    "lastModified": "2026-12-12"
+    "hash": "77510a145d19e941",
+    "lastModified": "2026-12-24"
   },
   "/design-system/foundations/spacing-borders": {
-    "hash": "da1933e54cfd5b17",
-    "lastModified": "2026-12-12"
+    "hash": "f4f648518af3b36c",
+    "lastModified": "2026-12-24"
   },
   "/design-system/foundations/typography": {
     "hash": "18e3dc658dbe288d",
@@ -40,8 +40,8 @@
     "lastModified": "2026-12-22"
   },
   "/design-system/primitives/button": {
-    "hash": "763180ebb932132f",
-    "lastModified": "2026-12-12"
+    "hash": "97d5297405b86b82",
+    "lastModified": "2026-12-24"
   },
   "/design-system/primitives/cmd-line": {
     "hash": "7c7069b3fc3ee253",
@@ -64,24 +64,24 @@
     "lastModified": "2026-12-12"
   },
   "/design-system/primitives/panel": {
-    "hash": "b390a732a4600048",
-    "lastModified": "2026-12-12"
+    "hash": "7da0611f45d79278",
+    "lastModified": "2026-12-24"
   },
   "/design-system/primitives/stat-tile": {
-    "hash": "4fe2ad4008b7e42c",
-    "lastModified": "2026-12-12"
+    "hash": "a379d55edbd250f3",
+    "lastModified": "2026-12-24"
   },
   "/design-system/primitives/terminal-panel": {
     "hash": "175ef0f1b4b71903",
     "lastModified": "2026-12-12"
   },
   "/design-system/primitives/window-chrome": {
-    "hash": "d2076732bf4c3dc8",
-    "lastModified": "2026-12-12"
+    "hash": "5801bcfb831cde22",
+    "lastModified": "2026-12-24"
   },
   "/design-system/tokens": {
-    "hash": "80472d22cc74bf3c",
-    "lastModified": "2026-12-22"
+    "hash": "13202322798a1332",
+    "lastModified": "2026-12-24"
   },
   "/links/en": {
     "hash": "4aed778b8e95ed47",

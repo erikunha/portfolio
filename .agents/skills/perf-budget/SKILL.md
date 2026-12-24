@@ -38,7 +38,7 @@ fails when a Lighthouse assertion is lowered, warned or turned off. Fix the meas
 
 ## Finding the cost
 
-1. Run `pnpm build && node scripts/gates/check-route-js.ts` on the base branch and on the change; compare
+1. Run `pnpm build && pnpm route-js-check` on the base branch and on the change; compare
    per-route totals, not the global sum.
 2. Open the failing route's chunk list in `.next/diagnostics/route-bundle-stats.json` and find the
    chunk that grew. Trace which import brought it: a `*.client.tsx` file, a barrel export, a
@@ -48,10 +48,10 @@ fails when a Lighthouse assertion is lowered, warned or turned off. Fix the meas
 
 ## Rules that decide the fix
 
-- Static sections ship zero JS. A client file is named `*.client.tsx` and justifies its weight
-  against the app-owned headroom.
+- Static sections ship zero JS. A client file is named `*.client.ts(x)` or lives in a `client/`
+  directory, and justifies its weight against the app-owned headroom.
 - The hero boot loop mutates `useRef.textContent`. Moving it to per-keystroke state breaks INP.
-- Vercel Web Analytics is the only third-party analytics. Do not add another script. The first-party field vitals reporter (`features/measured/wire/`, read with `pnpm vitals:report`) loads after idle and is how a perf change is measured in the field.
+- Vercel Web Analytics is the only third-party analytics. Do not add another script. The first-party field vitals reporter (`features/measured/ui/report.client.ts`, read with `pnpm vitals:report`) loads after idle and is how a perf change is measured in the field.
 
 ## Running the gates together
 

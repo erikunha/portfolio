@@ -6,8 +6,8 @@
 
 `/api/ask` runs its own pipeline (`features/ask/server/preflight.ts`, then `features/ask/server/stream.ts`) so it can return a plain-text stream.
 It reuses the cross-site check, the bounded body reader and the hashed client key.
-It calls the rate limiter, parses and validates by itself, and answers pre-stream failures as `{ error: string }` instead of the `{ ok, requestId, error }` envelope.
-`defineHandler` runs the same stages for contact and log operations.
+It calls the rate limiter, parses and validates by itself, and answers pre-stream failures as `{ error: string }` instead of the `{ ok, requestId, error }` envelope. A body the bounded reader refuses is the exception and gets the envelope.
+`defineHandler` runs the same stages for contact, log and vitals operations.
 Several other routes also use bespoke handlers, including cron, health, profile and MCP endpoints.
 
 Changes to request validation or rate-limit behavior need comparison across the applicable handlers. A change to `defineHandler` does not reach the ask route.
@@ -42,8 +42,8 @@ The cost is that one noisy caller in those contexts throttles the others.
 The `headers()` in `next.config.ts` set `script-src 'self' 'unsafe-inline'` and `style-src 'self' 'unsafe-inline'`.
 A nonce would break the inline flight scripts of the statically generated pages, so the policy cannot block an injected inline script.
 Output escaping covers that gap.
-Pages render text through React, the only `dangerouslySetInnerHTML` is the build-time motion bootstrap in `RootShell`, and JSON-LD values go through `serializeJsonLd`.
-The policy still blocks framing, plugins, foreign form targets and any script, font or connect source other than the site and the Vercel analytics host.
+Pages render text through React, the only `dangerouslySetInnerHTML` is the build-time scroll and motion bootstrap in `RootShell`, and JSON-LD values go through `serializeJsonLd`.
+The policy still blocks framing, plugins, foreign form targets, any script source other than the site, any font source other than the site and `data:`, and any connect source other than the site and the Vercel analytics host.
 
 The limit, stated exactly: inline `<script>` elements, inline event-handler attributes, `<style>` elements and `style=` attributes are all still allowed.
 `'unsafe-inline'` has to stay on `script-src` because Next 16.5 emits unhashed inline flight scripts, and a nonce or hash in `script-src` makes browsers ignore `'unsafe-inline'` and block every one of them.
@@ -82,12 +82,12 @@ The minutes cache life retries a failed read.
 
 ## Review and quality checks differ in how they run
 
-Git hooks and CI run deterministic checks on every change. `claude-review.yml` runs only on a `/claude-review` comment from an owner, member or collaborator, and it is never a merge requirement. Nothing in CI reads the review threads. Plan review and API review are conventions in `AGENTS.md`.
+Git hooks and CI run deterministic checks on every change. `claude-review.yml` runs only on a `/claude-review` comment from an owner, member or collaborator, and it is never a merge requirement. Nothing in CI reads the review threads. Plan review is a convention in `AGENTS.md`, and API review follows `.claude/rules/api-boundary.md`.
 
 The mutation and AI evaluation workflows run on different schedules.
 
 - Pull requests that change files outside Markdown and `docs/` run Stryker's initial test suite and score the selected changed sources. A manual `changed` run uses `origin/main` as its base. Weekly and manual `full` runs mutate the configured sources in 16 shards, and a guard fails the run that ends without a merged score or under `thresholds.break`. The separate CI canary requires a test assertion to kill a mutant in its target file. The Stryker score counts both kills and timeouts.
-- The paid eval lives in `ai-eval.yml`, not `ci.yml`. See [06](./06-ai-development.md#evaluation-tools). The weekly `ask-eval.yml` workflow runs the eval on `main`.
+- The paid eval lives in `ai-eval.yml`, not `ci.yml`. See [06](./06-ai-development.md#evaluation-tools). It pays only when the `ai-eval` label is added. The weekly `ask-eval.yml` workflow runs the eval on `main`.
 
 ## Performance and visual coverage differs by surface
 
@@ -108,7 +108,7 @@ In the attempt that read 224 ms, the slowest key reached its frame in 130 ms.
 The longer event was therefore one the key probe does not time, such as a key release, or time spent after the frame callback.
 A third reading, exactly 200 ms, was the release of Escape, with 1 ms of processing, in a hosted job that ran about 1.31 times slower than earlier ones.
 The cause is not proven: a slow runner and a busy second worker both fit, and in 60 runs of a local container a second spec cost more than having one processor. WebKit may have no long task observer.
-The summary now names the slowest event, its input delay, its processing time and the time the spec asked for its last frames.
+The summary names the slowest event, its input delay, its processing time and the time the spec asked for its last frames.
 
 ## The mutation score reads low for constants made while a file loads
 
@@ -133,7 +133,7 @@ The full run has not been repeated since the load tests were added.
 `tests/e2e/journeys/drawer-dialog.spec.ts` once read a slide of 0 ms on hosted WebKit desktop at phone size, and passed on retry.
 Either the drawer closed without its exit transition, or the sampler did not see it.
 The cause is unknown: with the main thread held for 600 ms after the key, and with eight frames of 350 ms each, macOS WebKit passed every repeat.
-The spec now looks for the transition when the drawer starts to leave, not only on a timer, and a failure prints the positions and state changes it saw.
+The spec looks for the transition when the drawer starts to leave, not only on a timer, and a failure prints the positions and state changes it saw.
 
 ## The crashed island spec saw a late reload once
 
@@ -141,7 +141,7 @@ The spec now looks for the transition when the drawer starts to leave, not only 
 The page snapshot showed a session uptime of zero with the scroll position already restored, after a wait of 5 s.
 That reads as a reload that happened after the spec had scrolled, although the app reloads once for a failed chunk.
 The cause is unknown.
-The spec now fails if its second document load left no recovery stamp, and it attaches the time of each document request.
+The spec fails if its second document load left no recovery stamp, and it attaches the time of each document request.
 
 ## The table of contents checker has an unexplained WebKit failure
 

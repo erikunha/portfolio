@@ -43,8 +43,10 @@ The English and pt-BR routes live in two route groups, each with its own root la
 | TypeScript strict                       | `noUncheckedIndexedAccess`, `exactOptionalPropertyTypes`; `pnpm typecheck` runs the native compiler preview (`tsgo`)                                      |
 | Vercel AI Gateway + Anthropic Haiku 5.5 | Streaming `/api/ask` with prompt caching and cost tracking                                                                                                |
 | Upstash Redis                           | Rate limiting, budget cap, KV interaction log                                                                                                             |
-| Tailwind v4 (via PostCSS)               | Utility-first styling; design tokens authored in `app/css/theme.css` under `@theme {}`. No CSS Modules, no Style Dictionary, no build-time token pipeline |
+| Tailwind v4 (via PostCSS)               | Utility-first styling; shared design tokens authored in `app/css/theme.css` under `@theme {}`. No CSS Modules, no Style Dictionary, no build-time token pipeline |
 | Design system (`/design-system`)        | 11 components (all server-compatible), docs CopyButton helper, `@theme` tokens and live docs                                               |
+| Resend                                  | Contact and alert mail                                                                                                                                    |
+| Vercel Web Analytics + `/api/vitals`    | Page views and field LCP, INP and CLS                                                                                                                     |
 | Biome                                   | Lint + format in a single Rust binary                                                                                                                     |
 | Vitest + Playwright                     | Unit (80% lines, 70% branches) + E2E across eight Playwright projects + axe-core a11y CI suite + Argos visual diffs                                    |
 | Lighthouse CI                           | LCP, TBT, CLS and the category scores gated on the 26 routes the Lighthouse config lists (performance ≥95 desktop / ≥90 mobile, accessibility and SEO = 100, best practices ≥95); INP gated by the lab guard in `tests/inp` (p98 per control under 200ms at 4x CPU) |
@@ -75,7 +77,7 @@ pnpm ci:local                 # static gates and unit tests
 | Command                                                      | Purpose                                                                                   |
 | ------------------------------------------------------------ | ----------------------------------------------------------------------------------------- |
 | `pnpm validate-content`                                      | Zod validation of every `content/*.ts` module                                             |
-| `pnpm ci:full`                                               | Every check CI runs, one stage at a time (`--linux` adds the Linux e2e stages in Docker)  |
+| `pnpm ci:full`                                               | The CI checks, one stage at a time; it lists those it does not run (`--linux` adds the Linux e2e stages in Docker)  |
 | `pnpm bundle-check` / `pnpm route-js-check`                  | Global client-chunk sum / per-route first-load JS gate (both need a build)                |
 | `pnpm lhci` / `pnpm lhci:mobile`                             | Lighthouse CI against a running production server (desktop / mobile)                      |
 | `pnpm gates:runtime [--skip-build]`                          | Build, start a server, advisory Lighthouse, blocking axe and Chromium e2e                 |

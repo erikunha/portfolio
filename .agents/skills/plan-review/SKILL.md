@@ -25,8 +25,8 @@ the headroom with no app change. BLOCK when the plan gives no budget argument.
 
 Does the plan touch `app/api/**`, `lib/rate-limit/rate-limit.ts` (the limiters), `lib/redis/redis.ts` (the Redis client), `features/ask/server/budget.ts` (the spend budget), `features/ask/server/dedup.ts` (the identical-question lock) or `next.config.ts` (the headers)? Then it must keep:
 
-- the handler order `defineHandler` enforces (cross-site check, rate limit, content type, bounded read, parse, validate, handle), with env read only through `lib/env.ts`;
-- the `/api/ask` spend budget failing closed while the rate limits fail open;
+- the handler order `defineHandler` enforces (cross-site check, rate limit, content type, bounded read, parse, validate, handle), with env read only through `lib/env.ts` and `lib/env-build.ts`;
+- the `/api/ask` spend budget failing closed while the rate limits fail open, with an in-memory limit for `ask` and `contact`;
 - the ephemeral prompt cache (`providerOptions.anthropic.cacheControl`) on the system `instructions` and the single model constant in `features/ask/server/model.ts`;
 - the `ASK_ENABLED` kill switch checked first in `features/ask/server/preflight.ts`, before rate limiting and token reservation, serving only for `true` or an unset value and answering 503 for any other value;
 - the CSP, `Reporting-Endpoints` and the other static security headers, which all come from `headers()` in `next.config.ts`.

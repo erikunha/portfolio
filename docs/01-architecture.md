@@ -23,7 +23,7 @@ Stored messages stay queued when delivery fails.
 flowchart LR
     edge["Edge<br/>next.config.ts"] --> pres["Presentation<br/>features · components · design-system"]
     pres --> content["Content<br/>content/*.ts · Zod schemas"]
-    pres -->|"/api/* fetch"| bff["BFF<br/>app/api · lib"]
+    pres -->|"/api/* fetch"| bff["BFF<br/>app/api · features/*/server · lib"]
     bff --> ext[("External services")]
 ```
 
@@ -31,15 +31,15 @@ flowchart LR
 | --- | --- |
 | Edge | `next.config.ts` sets every security header (CSP, reporting endpoints, COOP, HSTS and the rest) as a static header, plus PPR and MDX. |
 | Presentation | `app/_composition/SiteHome.tsx` is the composition root. `features/home/**/ui` holds the RSC sections; `app/_composition/ShellSection` and `app/_composition/AiMetricsSection` compose features, so they live beside `SiteHome.tsx`; client islands live in `client/` directories and `.client.ts(x)` files; `design-system/**` holds reusable primitives. |
-| Content | `content/*.ts` typed modules, the Zod registry `content/schemas.ts`, and the build-time parse site `content/_validate-client-content.ts`. |
-| BFF | `app/api/**` route handlers, the `defineHandler` envelope in `lib/server/route.ts`, and the server core in `lib/` (rate limit, Redis, env, ask, contact, mail). Server sections also read `lib` directly for measured data. |
+| Content | `content/*.ts` typed modules, the Zod registry `content/schemas.ts`, and `content/_validate-client-content.ts`, the parse site for client-imported content. |
+| BFF | `app/api/**` route handlers, the `defineHandler` envelope in `lib/server/route.ts`, and the shared server core in `lib/` (rate limit, Redis, env, mail). The ask, contact, links, measured and error-digest server code is in `features/*/server`. Server sections also read `lib` directly for measured data. |
 | External services | Upstash Redis, Vercel AI Gateway, Resend, Google PageSpeed Insights and the YouTube Data API (through `features/links/server/feed.ts`). |
 
 **Layer ownership boundaries (who may import whom):**
 - `content/*` holds typed data, schemas and shared presentation metadata. Server sections and client islands import different modules to control browser dependencies.
 - `design-system/*` primitives use React and shared class utilities. Components import them through the public barrel or an internal module such as `Field`.
-- `lib/**` is the server/BFF core. `lib/**/*.client.tsx` and a few browser utilities are the exception (client-side), clearly suffixed.
-- `app/api/*` handlers depend on `lib`. The MCP adapter in `lib/agent/mcp-tools.ts` imports only `lib`: `app/api/mcp/route.ts` passes it `askOnce` (`features/ask/server/ask-once.ts`), `ask_erik` calls it, and it drives the shared `startAsk` (`features/ask/server/stream.ts`) in process.
+- `lib/**` is the server/BFF core. `lib/**/*.client.ts(x)` and browser helpers such as `lib/dom/` and `lib/motion/` are the exception (client-side).
+- `app/api/*` handlers depend on `lib` and on `features/*/server`. The MCP adapter in `lib/agent/mcp-tools.ts` imports only `lib`: `app/api/mcp/route.ts` passes it `askOnce` (`features/ask/server/ask-once.ts`), `ask_erik` calls it, and it drives the shared `startAsk` (`features/ask/server/stream.ts`) in process.
 - Biome `noRestrictedImports` overrides enforce the direction: `lib` imports neither `app` nor `components`, `content` imports only `content` and `zod`, `design-system` imports only `@/lib/class-names/cn`, `@/lib/class-names/join-class-names` and itself. Test files are excluded.
 - A Biome plugin (`scripts/boundaries/biome-plugin.mjs`) reports an import that breaks the layout of ADR 0001 and 0002 as an error, in the editor, on commit and in `pnpm check`.
 
@@ -63,7 +63,7 @@ flowchart LR
 - The main client islands are `InteractiveShell`, `ContactForm`, `ContactTimezone` and the `DawMixer*` controls, beside the shell chrome, the hero animations, `GlobalMotion` and the footer counters (the full list is in `ARCHITECTURE.md` section 3).
 - Motion state lives on the DOM; the animated islands read it through `lib/motion/motion.ts`.
 - `InteractiveShell` and `GlobalMotion` read the breakpoint through `useBreakpoint`, a `matchMedia` subscription with no context.
-- `content/_validate-client-content.ts` imports and parses every content module against the Zod schemas re-exported by `content/schemas.ts` and `contact.ts` at build time.
+- `pnpm validate-content` imports every content module, so each module-level Zod parse runs. `content/_validate-client-content.ts` parses the content that client islands import without Zod.
 
 The API paths, one flow per diagram.
 
@@ -107,7 +107,7 @@ flowchart LR
     digest --> mail
 ```
 
-The main dependency direction is `app → {features, components} → {content, design-system}` and `app/api → lib`.
+The main dependency direction is `app → {features, components} → {content, design-system}` and `app/api → {features/*/server, lib}`.
 
 The contact flow, its retry and its failure modes are in `ARCHITECTURE.md` section 7.
 
@@ -136,7 +136,7 @@ The contact flow, its retry and its failure modes are in `ARCHITECTURE.md` secti
 | `features/ask/server/budget.ts`                       | The monthly and daily spend budget and the reservation record that settle or abandon it                                      |
 | `features/ask/server/dedup.ts`                        | The identical-question lock: `checkIdenticalQuestion`, `releaseIdenticalQuestion`                                            |
 | `features/ask/server/system-prompt.ts`                | How the AI persona imports shared content                                                                                    |
-| `content/schemas.ts`                      | Barrel over the per-domain `*.schema.ts` files and `schema-primitives.ts`; consumers import from it                          |
+| `content/schemas.ts`                      | Defines the section schemas and re-exports the per-domain `*.schema.ts` files; consumers import from it                     |
 | `content/site-locale.ts`                  | Locale codes, `<html lang>` values, localized paths and the hreflang alternates every page and the sitemap derive from       |
 | `content/section-registry.ts`             | The nine home navigation destinations in one keyed table (`SECTIONS`): ids, labels, icons and order derive from it           |
 | `components/Module/Module.tsx` | RSC wrapper for terminal modules; Hero, About, Career and Footer render separately                                           |
@@ -158,6 +158,7 @@ flowchart TD
     layoutPt --> homePt["/pt -> app/_composition/SiteHome.tsx (RSC, SSG+PPR)"]
     layout --> cv["/cv -> app/(en)/cv/page.tsx"]
     layout --> summary["/summary -> app/(en)/summary/page.tsx"]
+    layout --> privacy["/privacy -> app/(en)/privacy/page.tsx"]
     layout --> linksEn["/links/en -> localized RSC + cached YouTube feed"]
     layout --> errors["error.tsx -> route error recovery"]
     layout --> nf["unmatched address (404) -> app/(en)/[...missing]/not-found.tsx"]
@@ -191,7 +192,7 @@ The pt-BR group mirrors the English one.
 ```mermaid
 flowchart TD
     layoutPt["app/(pt)/layout.tsx · html lang pt-BR"]
-    layoutPt --> ptReading["/pt/cv · /pt/summary -> app/(pt)/pt/"]
+    layoutPt --> ptReading["/pt/cv · /pt/summary · /pt/privacy -> app/(pt)/pt/"]
     layoutPt --> linksPt["/links -> localized RSC + cached YouTube feed"]
     layoutPt --> errorsPt["error.tsx -> route error recovery"]
     layoutPt --> nfPt["unmatched /pt address (404) -> app/(pt)/pt/[...missing]/not-found.tsx"]
@@ -205,7 +206,7 @@ flowchart LR
     api1["POST /api/ask (streaming)"]
     api2["POST /api/contact (defineHandler)"]
     api3["GET /api/healthz"]
-    api13["GET /api/status (PSI freshness)"]
+    api13["GET /api/status (PSI freshness, job runs, contact give-ups)"]
     api4["GET /api/psi-refresh (cron)"]
     api5["POST /api/csp-report"]
     api6["GET /api/erik.json"]
@@ -218,7 +219,7 @@ flowchart LR
     end
 ```
 
-The user-facing routes are `/`, `/summary`, `/cv`, `/links`, `/links/en` and the pt-BR twins `/pt`, `/pt/cv` and `/pt/summary`, alongside the design-system pages listed in `ds-nav.ts`, metadata routes and the API cluster.
+The user-facing routes are `/`, `/summary`, `/cv`, `/privacy`, `/links`, `/links/en` and the pt-BR twins `/pt`, `/pt/cv`, `/pt/summary` and `/pt/privacy`, alongside the design-system pages listed in `ds-nav.ts`, metadata routes and the API cluster.
 `app/sitemap.ts` lists every page with its language alternates and a `lastmod` read from the committed ledger `app/_lib/sitemap-lastmod.json` (`pnpm generate:lastmod`); `robots.txt`, `llms.txt`, `.well-known/agent.json`, `.well-known/security.txt` and `og.png` are static files in `public/`.
 Home sections use the client `ErrorBoundary` component; its default fallback is a bordered box that keeps the island's `minHeight` (`--eb-min-height`), and decorative islands (CRT overlay, Matrix rain) pass `fallback={null}` and render nothing.
 The English and pt-BR routes live in two route groups, `app/(en)` and `app/(pt)`, each with its own root layout that sets `<html lang>` and renders `app/_composition/RootShell.tsx`.
@@ -263,7 +264,7 @@ flowchart LR
    - Matrix Rain loads through `next/dynamic` with `ssr: false`;
    - the footer islands mount directly.
 
-Routes that must stay static: `/`, `/pt`, `/cv`, `/summary`, `/links`, `/links/en`, `/pt/cv`, `/pt/summary` and the `/design-system` layout export `ensureStatic = 'navigation'`.
+Routes that must stay static: `/`, `/pt`, `/cv`, `/summary`, `/privacy`, `/links`, `/links/en`, `/pt/cv`, `/pt/summary`, `/pt/privacy` and the `/design-system` layout export `ensureStatic = 'navigation'`.
 Next then fails the build if the route reads `connection()`, `cookies()`, `headers()` or uncached data, so request-time rendering cannot return unseen.
 `__tests__/meta/ensure-static-routes.test.ts` lists the guarded files.
 
@@ -289,7 +290,7 @@ The content layer is build-time: static copy is already in the prerendered outpu
 Measured reads live data through `features/ask/server/metrics.ts` and `features/measured/server/lighthouse-scores.ts`.
 PSI uses its Redis cache and may fetch PageSpeed Insights when the cache is missing.
 Those reads run while the page renders, at build and at each revalidation, never per view.
-`POST /api/measured-revalidate` (the `CRON_SECRET` bearer) expires the `measured:ask-eval` or `measured:psi-scores` tag on demand, so a finished eval shows without waiting for the daily revalidation; it reads and writes no Redis.
+`POST /api/measured-revalidate` (the `CRON_SECRET` bearer) marks the `measured:ask-eval` or `measured:psi-scores` tag stale on demand, so a finished eval shows without waiting for the daily revalidation; it reads and writes no Redis.
 Projects does not read the user agent or wait on live data.
 
 ## End-to-end data flow #2 - `/api/ask` (the streaming AI feature)
@@ -313,7 +314,7 @@ sequenceDiagram
     R->>RL: getAskLimit().limit(ipHash)  (8/h, per-instance fallback on outage, 429 + Retry-After)
     R->>R: content type must be application/json (415)
     R->>R: readBoundedBody (8 KiB, 413 payload_too_large)
-    R->>R: parse + validate (question and locale - trim, model sees <=500 chars)
+    R->>R: parse + validate (question, locale, conversationId - trim, model sees <=500 chars)
     R->>R: isInjectionAttempt reject (400)
 ```
 
@@ -351,6 +352,8 @@ sequenceDiagram
             R-->>U: append STREAM_ERR_SENTINEL with the interrupted message
         else finishReason content-filter (model refusal)
             R-->>U: append STREAM_ERR_SENTINEL with REFUSAL_PREFIX and the refused message
+        else finishReason length (output cap)
+            R-->>U: append the truncation notice
         else clean
             R-->>U: enqueue chunk
         end
@@ -381,6 +384,7 @@ A reader that cancels mid-answer (tab closed, navigation) aborts the upstream ca
 The shell client gives up after 15s with no token (idle timer, re-armed on every chunk) and offers a retry.
 The contact form and the shell's forget actions post through `lib/http/post-json.ts`, which aborts after 20s (body read included); the abort lands in the generic failed-send alert and the fields unlock.
 If usage cannot be resolved, the spend budget keeps the reservation.
+Two cases differ: an upstream failure with no output and no usage gives it all back, and an answer that ends before the first token keeps only the input share.
 If Redis fails during the reservation, `/api/ask` returns 503 rather than answer without a spend cap.
 The rate limiters and dedup fail open, except the contact and ask limiters: when the shared one throws or times out, each server instance enforces the same limit in memory. That bounds abuse during an outage and is not a global quota ([ADR 0025](./adr/0025-rate-limit-fallback.md)).
 
@@ -470,6 +474,6 @@ flowchart LR
     e["Edge"] --> n["next.config.ts static headers<br/>CSP + Reporting-Endpoints · COOP · XFO · HSTS · nosniff"]
     n --> route{route type}
     route -->|page| ppr["prerendered document from the CDN"]
-    route -->|api| handler["defineHandler or bespoke streaming handler"]
+    route -->|api| handler["defineHandler or the route's own handler"]
     handler --> failopen["rate limits fail open, contact and ask keep a per-instance limit; ask budget reservation fails closed<br/>defineHandler responses carry X-Request-Id"]
 ```
