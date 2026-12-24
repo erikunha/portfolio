@@ -196,7 +196,7 @@ flowchart LR
     promote --> verify["healthz sha is the new commit"]
 ```
 
-1. **Restore the site.** `vercel ls --prod`, then `vercel rollback <previous-url>`. It needs no code change. The Hobby plan reaches only the production deployment right before the current one.
+1. **Restore the site.** `vercel ls --prod`, then `vercel rollback <previous-url>`. It needs no code change and no build, so traffic moves in under a minute. The Hobby plan reaches only the production deployment right before the current one.
 2. **Remove the bad commit from `main`.** Open a pull request with `git revert <sha>`, wait for CI and squash-merge it. A direct push does not work: the ruleset of `main` refuses it for everyone, administrators included, and `--no-verify` skips only the local hook.
 3. **Let new merges go live again.** A rollback turns off the automatic promotion, so the merged revert is built and not served. Run `vercel promote <url of that deployment>`. Until then the smoke run fails on "The canonical host serves the deployed commit" and keeps its issue open.
 

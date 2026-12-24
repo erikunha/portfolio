@@ -411,7 +411,7 @@ Otherwise the owner creates it once with `gh label create high-risk --color B602
 `rollback-rehearsal.yml` runs Mondays 06:00 UTC and on manual dispatch.
 It checks that `git revert HEAD` still produces a tree that installs, typechecks, passes its tests and builds.
 It is read-only toward production: it never pushes, never calls Vercel and holds no Vercel token.
-`vercel rollback` and `vercel promote` are platform actions and are not rehearsed.
+`vercel rollback` and `vercel promote` change production, so no workflow runs them; a person rehearses them by hand.
 
 A revert conflict or any failed step fails the `rehearse` job.
 The `report` job then opens one issue titled "Rollback rehearsal failed", or comments on the open one, and only that job holds `issues: write`.
