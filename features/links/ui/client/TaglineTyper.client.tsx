@@ -5,6 +5,8 @@ import { afterActivation } from '@/lib/dom/prerender.client';
 import { splitTail } from '@/lib/format/keep-tail';
 import { readMotion } from '@/lib/motion/motion';
 import { subscribeMotion } from '@/lib/motion/motion-change';
+import { pauseWhileHidden } from '@/lib/motion/pause-when-hidden';
+import { createPauseControl } from '@/lib/motion/typewriter';
 
 const TYPE_MS = 70;
 const HOLD_MS = 1_540;
@@ -70,10 +72,21 @@ function animate(lead: HTMLElement, tail: HTMLElement, phrases: readonly string[
   const steps = createTypingSteps(lead, tail, phrases);
   let cancelled = false;
   let activated = false;
+  let parked = false;
   let timerId: ReturnType<typeof setTimeout> | undefined;
+
+  const pauses = createPauseControl((paused) => {
+    if (paused || !parked) return;
+    parked = false;
+    tick();
+  });
 
   function tick() {
     if (cancelled) return;
+    if (pauses.isPaused()) {
+      parked = true;
+      return;
+    }
     const delay = steps.next();
     timerId = setTimeout(tick, delay);
   }
@@ -89,6 +102,8 @@ function animate(lead: HTMLElement, tail: HTMLElement, phrases: readonly string[
     activated = true;
     if (readMotion()) start();
   });
+
+  const unwatch = pauseWhileHidden(lead, pauses);
 
   const unsubscribe = subscribeMotion((on) => {
     clearTimeout(timerId);
@@ -106,6 +121,7 @@ function animate(lead: HTMLElement, tail: HTMLElement, phrases: readonly string[
     cancelActivation();
     clearTimeout(timerId);
     unsubscribe();
+    unwatch();
   };
 }
 

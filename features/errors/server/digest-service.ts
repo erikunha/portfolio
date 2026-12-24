@@ -22,7 +22,7 @@ interface DigestSummary {
 export type DigestFailure = 'storage_unavailable' | 'mail_failed';
 
 export type DigestResult =
-  { ok: true; summary: DigestSummary } | { ok: false; failure: DigestFailure };
+  { ok: true; summary: DigestSummary; unsent?: true } | { ok: false; failure: DigestFailure };
 
 type Delivery = 'sent' | 'skipped' | 'failed';
 
@@ -95,7 +95,7 @@ export async function runErrorDigest(requestId: string): Promise<DigestResult> {
   if (flaggedCount > 0 || read.capReached) {
     const delivery = await deliverDigest(day, read, requestId);
     if (delivery === 'failed') return { ok: false, failure: 'mail_failed' };
-    if (delivery === 'skipped') return { ok: true, summary };
+    if (delivery === 'skipped') return { ok: true, summary, unsent: true };
     summary.mailed = true;
   }
 

@@ -44,7 +44,7 @@ Levers:
 - **Lazy islands.** The shell and contact form are `React.lazy` islands rendered on the server, so the chunk only hydrates markup already in the HTML. `pnpm gates:flight-payload` caps the props they carry.
 - **MatrixRain** caps at 22fps, starts on idle and draws in a worker through `OffscreenCanvas` where the browser supports it.
   The frame governor (`features/motion/ui/CRTOverlay/frame-governor.ts`) lowers the CRT effects on a device that cannot draw them (`html[data-crt-level]`).
-  The hero boot dialog and the shell placeholder typing pause while the tab is hidden or they are off screen.
+  The hero boot dialog, the shell placeholder and the links tagline typing pause while the tab is hidden or they are off screen.
 
 ## Layout techniques that support CLS
 

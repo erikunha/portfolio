@@ -1,7 +1,7 @@
 import { createHash } from 'node:crypto';
 import { createRequire } from 'node:module';
 import { resolve } from 'node:path';
-import type TypeScript from 'typescript';
+import type TypeScript from '@typescript/typescript6';
 import { type LineRange, SOURCE_LINE_BREAK, withinLines } from './check-mutation-changed.ts';
 
 export type { LineRange };
@@ -35,7 +35,7 @@ interface InstrumenterModule {
 
 export const MUTANTS_PER_PART = 180;
 
-const TYPESCRIPT_MODULE = 'typescript';
+const TYPESCRIPT_MODULE = '@typescript/typescript6';
 
 const INSTRUMENTER = new URL(
   '../instrumenter/dist/src/index.js',

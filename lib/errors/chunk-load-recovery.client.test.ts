@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
+  CHUNK_RECOVERY_DELAY_MS,
   CHUNK_RECOVERY_STORAGE_KEY,
   CHUNK_RECOVERY_WINDOW_MS,
   isChunkLoadError,
@@ -15,6 +16,11 @@ function chunkError(message = TURBOPACK_MESSAGE): Error {
   const error = new Error(message);
   error.name = 'ChunkLoadError';
   return error;
+}
+
+function failAndWait(error: unknown): void {
+  recoverFromChunkLoadError(error);
+  vi.advanceTimersByTime(CHUNK_RECOVERY_DELAY_MS);
 }
 
 function memoryStorage(initial: Record<string, string> = {}) {
@@ -68,39 +74,41 @@ describe('recoverFromChunkLoadError', () => {
   });
 
   it('reloads once and stamps the guard on the first chunk failure', () => {
-    expect(recoverFromChunkLoadError(chunkError())).toBe(true);
+    failAndWait(chunkError());
     expect(reload).toHaveBeenCalledTimes(1);
-    expect(storage.store.get(CHUNK_RECOVERY_STORAGE_KEY)).toBe(String(NOW));
+    expect(storage.store.get(CHUNK_RECOVERY_STORAGE_KEY)).toBe(
+      String(NOW + CHUNK_RECOVERY_DELAY_MS),
+    );
   });
 
   it('does not reload a second time inside the window', () => {
-    recoverFromChunkLoadError(chunkError());
+    failAndWait(chunkError());
     vi.setSystemTime(NOW + CHUNK_RECOVERY_WINDOW_MS - 1);
-    expect(recoverFromChunkLoadError(chunkError())).toBe(false);
+    failAndWait(chunkError());
     expect(reload).toHaveBeenCalledTimes(1);
   });
 
   it('reloads again once the window has passed', () => {
-    recoverFromChunkLoadError(chunkError());
+    failAndWait(chunkError());
     vi.setSystemTime(NOW + CHUNK_RECOVERY_WINDOW_MS);
-    expect(recoverFromChunkLoadError(chunkError())).toBe(true);
+    failAndWait(chunkError());
     expect(reload).toHaveBeenCalledTimes(2);
   });
 
   it('treats a stamp from the future as spent', () => {
     storage.setItem(CHUNK_RECOVERY_STORAGE_KEY, String(NOW + CHUNK_RECOVERY_WINDOW_MS * 10));
-    expect(recoverFromChunkLoadError(chunkError())).toBe(false);
+    failAndWait(chunkError());
     expect(reload).not.toHaveBeenCalled();
   });
 
   it('ignores a stamp that is not a number', () => {
     storage.setItem(CHUNK_RECOVERY_STORAGE_KEY, 'garbage');
-    expect(recoverFromChunkLoadError(chunkError())).toBe(true);
+    failAndWait(chunkError());
     expect(reload).toHaveBeenCalledTimes(1);
   });
 
   it('leaves any other error alone', () => {
-    expect(recoverFromChunkLoadError(new TypeError('x is not a function'))).toBe(false);
+    failAndWait(new TypeError('x is not a function'));
     expect(reload).not.toHaveBeenCalled();
     expect(storage.store.size).toBe(0);
   });
@@ -115,7 +123,7 @@ describe('recoverFromChunkLoadError', () => {
       },
       location: { reload },
     });
-    expect(recoverFromChunkLoadError(chunkError())).toBe(false);
+    failAndWait(chunkError());
     expect(reload).not.toHaveBeenCalled();
   });
 
@@ -129,7 +137,7 @@ describe('recoverFromChunkLoadError', () => {
       },
       location: { reload },
     });
-    expect(recoverFromChunkLoadError(chunkError())).toBe(false);
+    failAndWait(chunkError());
     expect(reload).not.toHaveBeenCalled();
   });
 });

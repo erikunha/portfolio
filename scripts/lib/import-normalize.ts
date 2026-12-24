@@ -1,5 +1,5 @@
 import { createRequire } from 'node:module';
-import type TypeScript from 'typescript';
+import type TypeScript from '@typescript/typescript6';
 
 export type PathMove = readonly [from: string, to: string];
 
@@ -13,7 +13,7 @@ interface Canonical {
   body: string[];
 }
 
-const TYPESCRIPT_MODULE = 'typescript';
+const TYPESCRIPT_MODULE = '@typescript/typescript6';
 const DEFAULT_FILE_NAME = 'file.ts';
 const CODE_PATH = /\.[cm]?[jt]sx?$/;
 const SOURCE_EXTENSION = /\.(?:tsx?|mts|cts|mjs|cjs|jsx?)$/;

@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
-import ts from 'typescript';
+import ts from '@typescript/typescript6';
 import { trackedFiles } from '../lib/git.ts';
 import { isMain } from '../lib/is-main.ts';
 

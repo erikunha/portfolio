@@ -1,6 +1,9 @@
 import { render } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { CHUNK_RECOVERY_STORAGE_KEY } from '@/lib/errors/chunk-load-recovery.client';
+import {
+  CHUNK_RECOVERY_DELAY_MS,
+  CHUNK_RECOVERY_STORAGE_KEY,
+} from '@/lib/errors/chunk-load-recovery.client';
 import { useErrorReport } from './ErrorPages.client';
 
 vi.mock('next/navigation', () => ({ usePathname: () => '/' }));
@@ -26,11 +29,13 @@ describe('route and global error pages recover from a chunk load error', () => {
   const fetchSpy = vi.fn(async () => new Response(null, { status: HTTP_NO_CONTENT }));
 
   beforeEach(() => {
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
     window.sessionStorage.clear();
     vi.stubGlobal('fetch', fetchSpy);
     vi.stubGlobal('location', { ...window.location, reload });
   });
   afterEach(() => {
+    vi.useRealTimers();
     reload.mockReset();
     fetchSpy.mockClear();
     vi.unstubAllGlobals();
@@ -38,6 +43,7 @@ describe('route and global error pages recover from a chunk load error', () => {
 
   it('reports the chunk error and then reloads once', () => {
     render(<Reporter error={chunkError()} />);
+    vi.advanceTimersByTime(CHUNK_RECOVERY_DELAY_MS);
     expect(fetchSpy).toHaveBeenCalled();
     expect(reload).toHaveBeenCalledTimes(1);
     const [firstPost] = fetchSpy.mock.invocationCallOrder;
@@ -48,11 +54,13 @@ describe('route and global error pages recover from a chunk load error', () => {
   it('does not reload when the guard is already spent', () => {
     window.sessionStorage.setItem(CHUNK_RECOVERY_STORAGE_KEY, String(Date.now()));
     render(<Reporter error={chunkError()} />);
+    vi.advanceTimersByTime(CHUNK_RECOVERY_DELAY_MS);
     expect(reload).not.toHaveBeenCalled();
   });
 
   it('does not reload for an error that is not a chunk load failure', () => {
     render(<Reporter error={new Error('boom')} />);
+    vi.advanceTimersByTime(CHUNK_RECOVERY_DELAY_MS);
     expect(reload).not.toHaveBeenCalled();
   });
 });

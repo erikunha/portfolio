@@ -2,7 +2,7 @@ import { execFileSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { join } from 'node:path';
-import type TypeScript from 'typescript';
+import type TypeScript from '@typescript/typescript6';
 import { isMain } from '../lib/is-main.ts';
 
 const BYTES_PER_KIB = 1024;
@@ -10,7 +10,7 @@ const BYTES_PER_MIB = BYTES_PER_KIB * BYTES_PER_KIB;
 const GIT_BUFFER_MIB = 64;
 const GIT_BUFFER = GIT_BUFFER_MIB * BYTES_PER_MIB;
 
-const ts = createRequire(import.meta.url)('typescript') as typeof TypeScript;
+const ts = createRequire(import.meta.url)('@typescript/typescript6') as typeof TypeScript;
 
 export interface ProseComment {
   readonly file: string;

@@ -1,5 +1,6 @@
 import { afterEach, expect, it, vi } from 'vitest';
 import {
+  CHUNK_RECOVERY_DELAY_MS,
   CHUNK_RECOVERY_STORAGE_KEY,
   recoverFromChunkLoadError,
 } from '@/lib/errors/chunk-load-recovery.client';
@@ -27,21 +28,24 @@ it('keeps the loaded document and preserves recovery for a later online chunk fa
   vi.setSystemTime(now);
   vi.stubGlobal('window', browser);
 
-  const firstOfflineAttempt = recoverFromChunkLoadError(new Error('Loading chunk 187 failed.'));
-  const secondOfflineAttempt = recoverFromChunkLoadError(new Error('Loading chunk 44391 failed.'));
+  recoverFromChunkLoadError(new Error('Loading chunk 187 failed.'));
+  recoverFromChunkLoadError(new Error('Loading chunk 44391 failed.'));
+  vi.advanceTimersByTime(CHUNK_RECOVERY_DELAY_MS);
 
   expect(reload).not.toHaveBeenCalled();
   expect(storage.has(CHUNK_RECOVERY_STORAGE_KEY)).toBe(false);
-  expect([firstOfflineAttempt, secondOfflineAttempt]).toEqual([false, false]);
 
   navigator.onLine = true;
   browser.dispatchEvent(new Event('online'));
+  vi.advanceTimersByTime(CHUNK_RECOVERY_DELAY_MS);
 
   expect(reload).not.toHaveBeenCalled();
   expect(storage.has(CHUNK_RECOVERY_STORAGE_KEY)).toBe(false);
 
-  expect(recoverFromChunkLoadError(new Error('Loading chunk 508 failed.'))).toBe(true);
-  expect(storage.get(CHUNK_RECOVERY_STORAGE_KEY)).toBe(String(now));
-  expect(recoverFromChunkLoadError(new Error('Loading chunk 617 failed.'))).toBe(false);
+  vi.setSystemTime(now);
+  recoverFromChunkLoadError(new Error('Loading chunk 508 failed.'));
+  recoverFromChunkLoadError(new Error('Loading chunk 617 failed.'));
+  vi.advanceTimersByTime(CHUNK_RECOVERY_DELAY_MS);
+  expect(storage.get(CHUNK_RECOVERY_STORAGE_KEY)).toBe(String(now + CHUNK_RECOVERY_DELAY_MS));
   expect(reload).toHaveBeenCalledTimes(1);
 });

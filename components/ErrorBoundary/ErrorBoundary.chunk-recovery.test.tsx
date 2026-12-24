@@ -2,7 +2,10 @@ import { act, render, screen } from '@testing-library/react';
 import { lazy } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { LazyIsland } from '@/components/LazyIsland';
-import { CHUNK_RECOVERY_STORAGE_KEY } from '@/lib/errors/chunk-load-recovery.client';
+import {
+  CHUNK_RECOVERY_DELAY_MS,
+  CHUNK_RECOVERY_STORAGE_KEY,
+} from '@/lib/errors/chunk-load-recovery.client';
 import { ErrorBoundary } from './ErrorBoundary.client';
 
 vi.mock('next/navigation', () => ({ usePathname: () => '/' }));
@@ -30,12 +33,14 @@ describe('chunk load recovery', () => {
   const fetchSpy = vi.fn(async () => new Response(null, { status: HTTP_NO_CONTENT }));
 
   beforeEach(() => {
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
     window.sessionStorage.clear();
     vi.stubGlobal('fetch', fetchSpy);
     vi.stubGlobal('location', { ...window.location, reload });
     vi.spyOn(console, 'error').mockImplementation(() => undefined);
   });
   afterEach(() => {
+    vi.useRealTimers();
     reload.mockReset();
     fetchSpy.mockClear();
     vi.unstubAllGlobals();
@@ -48,6 +53,7 @@ describe('chunk load recovery', () => {
         <CrashWith error={chunkError()} />
       </ErrorBoundary>,
     );
+    vi.advanceTimersByTime(CHUNK_RECOVERY_DELAY_MS);
     expect(reload).toHaveBeenCalledTimes(1);
     expect(posted(fetchSpy).some((body) => body.includes(CHUNK_MESSAGE))).toBe(true);
   });
@@ -59,6 +65,7 @@ describe('chunk load recovery', () => {
         <CrashWith error={chunkError()} />
       </ErrorBoundary>,
     );
+    vi.advanceTimersByTime(CHUNK_RECOVERY_DELAY_MS);
     expect(reload).not.toHaveBeenCalled();
     expect(screen.getByRole('alert')).toBeTruthy();
     expect(posted(fetchSpy).some((body) => body.includes(CHUNK_MESSAGE))).toBe(true);
@@ -70,6 +77,7 @@ describe('chunk load recovery', () => {
         <CrashWith error={new Error('island crash')} />
       </ErrorBoundary>,
     );
+    vi.advanceTimersByTime(CHUNK_RECOVERY_DELAY_MS);
     expect(reload).not.toHaveBeenCalled();
   });
 
@@ -82,9 +90,8 @@ describe('chunk load recovery', () => {
         </LazyIsland>,
       );
     });
-    await vi.waitFor(() => {
-      expect(reload).toHaveBeenCalledTimes(1);
-    });
+    vi.advanceTimersByTime(CHUNK_RECOVERY_DELAY_MS);
+    expect(reload).toHaveBeenCalledTimes(1);
   });
 
   it.each([
@@ -98,6 +105,7 @@ describe('chunk load recovery', () => {
         error,
       }),
     );
+    vi.advanceTimersByTime(CHUNK_RECOVERY_DELAY_MS);
     expect(reload).toHaveBeenCalledTimes(1);
     await vi.waitFor(() => {
       expect(posted(fetchSpy).some((body) => body.includes(CHUNK_MESSAGE))).toBe(true);
@@ -107,6 +115,7 @@ describe('chunk load recovery', () => {
   it('reloads when a chunk load rejection is unhandled', async () => {
     await import('@/lib/errors/error-bridge.client');
     window.dispatchEvent(Object.assign(new Event('unhandledrejection'), { reason: chunkError() }));
+    vi.advanceTimersByTime(CHUNK_RECOVERY_DELAY_MS);
     expect(reload).toHaveBeenCalledTimes(1);
   });
 
@@ -117,6 +126,7 @@ describe('chunk load recovery', () => {
     );
     window.sessionStorage.setItem(CHUNK_RECOVERY_STORAGE_KEY, String(Date.now()));
     window.dispatchEvent(Object.assign(new Event('unhandledrejection'), { reason: chunkError() }));
+    vi.advanceTimersByTime(CHUNK_RECOVERY_DELAY_MS);
     expect(reload).not.toHaveBeenCalled();
   });
 });
