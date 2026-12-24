@@ -292,13 +292,11 @@ describe('identity is consistent across every gated surface', () => {
   });
 
   it('leads the hero line and the About intro with the headline title', () => {
-    expect(heroTagline(SITE_LOCALE.en)).toMatch(/^Applied AI Engineer · /);
-    expect(heroTagline(SITE_LOCALE.pt)).toMatch(/^Engenheiro de IA Aplicada · /);
-    expect(aboutContent[SITE_LOCALE.en].whoami.intro).toMatch(
-      /^Applied AI Engineer with 8\+ years/,
-    );
+    expect(heroTagline(SITE_LOCALE.en)).toMatch(/^AI Engineer · /);
+    expect(heroTagline(SITE_LOCALE.pt)).toMatch(/^Engenheiro de IA · /);
+    expect(aboutContent[SITE_LOCALE.en].whoami.intro).toMatch(/^AI Engineer with 8\+ years/);
     expect(aboutContent[SITE_LOCALE.pt].whoami.intro).toMatch(
-      /^Engenheiro de IA Aplicada com mais de 8 anos/,
+      /^Engenheiro de IA com mais de 8 anos/,
     );
   });
 

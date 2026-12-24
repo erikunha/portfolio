@@ -112,15 +112,13 @@ describe('derived strings render exactly what they rendered before', () => {
       'Senior Software Engineer. Brazil · UTC-3 · open to relocation · any timezone overlap. Raylu: AI deal origination · private markets.',
     );
     expect(profileLocation).toBe('Brazil · UTC-3 · open to relocation · any timezone overlap');
-    expect(profilePageTitle).toBe('Erik Cunha · Applied AI Engineer');
+    expect(profilePageTitle).toBe('Erik Cunha · AI Engineer');
     expect(profileMetaDescription).toBe(
-      'Applied AI Engineer, 8+ years of production software. LLM systems, evals, agents, RAG. TypeScript, Python, Node.js, React. Brazil · UTC-3 · open to relocation.',
+      'AI Engineer, 8+ years of production software. LLM systems, evals, agents, RAG. TypeScript, Python, Node.js, React. Brazil · UTC-3 · open to relocation.',
     );
-    expect(profilePresentation[SITE_LOCALE.pt].pageTitle).toBe(
-      'Erik Cunha · Engenheiro de IA Aplicada',
-    );
+    expect(profilePresentation[SITE_LOCALE.pt].pageTitle).toBe('Erik Cunha · Engenheiro de IA');
     expect(profilePresentation[SITE_LOCALE.pt].metaDescription).toBe(
-      'Engenheiro de IA Aplicada, mais de 8 anos em produção. LLM, avaliações, agentes, RAG. TypeScript, Python, Node.js, React. Brasil · UTC-3 · aberto a relocação.',
+      'Engenheiro de IA, mais de 8 anos em produção. LLM, avaliações, agentes, RAG. TypeScript, Python, Node.js, React. Brasil · UTC-3 · aberto a relocação.',
     );
     expect(profileLanguageLine).toBe('PT-BR native · EN C1 · ES B1 · FR A2');
     expect(profilePresentation[SITE_LOCALE.en].workingLanguageLine).toBe('PT-BR native · EN C1');

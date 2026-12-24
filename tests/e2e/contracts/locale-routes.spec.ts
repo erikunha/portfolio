@@ -7,17 +7,17 @@ import { expect, test } from '@/tests/e2e/_helpers/test';
 // names itself canonical, alternates join the pair, and the switch is a link
 // carrying aria-current, never a toggle.
 const PAIRS = [
-  { en: '/', pt: '/pt', enTitle: /Erik Cunha · Applied AI Engineer/ },
+  { en: '/', pt: '/pt', enTitle: /Erik Cunha · AI Engineer/ },
   { en: '/cv', pt: '/pt/cv', enTitle: /Erik Cunha · CV · Senior Software Engineer/ },
   {
     en: '/summary',
     pt: '/pt/summary',
-    enTitle: /Erik Cunha · 30s summary · Applied AI Engineer/,
+    enTitle: /Erik Cunha · 30s summary · AI Engineer/,
   },
   {
     en: '/privacy',
     pt: '/pt/privacy',
-    enTitle: /Erik Cunha · Privacy · Applied AI Engineer/,
+    enTitle: /Erik Cunha · Privacy · AI Engineer/,
   },
 ];
 

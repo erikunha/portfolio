@@ -14,6 +14,6 @@ describe('homepage meta description', () => {
 
   it('leads with the headline title', async () => {
     const { metadata } = await import('@/app/(en)/layout');
-    expect(String(metadata.description)).toContain('Applied AI Engineer');
+    expect(String(metadata.description)).toMatch(/^AI Engineer, /);
   });
 });
