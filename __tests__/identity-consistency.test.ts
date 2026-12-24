@@ -10,7 +10,7 @@ import { experienceDetail } from '@/content/experience-detail';
 import { footerContent } from '@/content/footer';
 import { gitLog } from '@/content/git-log';
 import { heroTagline } from '@/content/hero';
-import { TIKTOK_URL, YOUTUBE_CHANNEL_URL } from '@/content/links';
+import { linksContent, TIKTOK_URL, YOUTUBE_CHANNEL_URL } from '@/content/links';
 import { perfReceipts } from '@/content/perf-receipts';
 import { profile, profileLanguageLine, profilePresentation } from '@/content/profile';
 import { HEADLINE_TITLE, HEADLINE_TITLE_PT } from '@/content/profile-title';
@@ -276,6 +276,19 @@ describe('identity is consistent across every gated surface', () => {
     expect(profilePresentation[SITE_LOCALE.pt].title).toBe(CANONICAL_TITLE_PT);
     expect(profilePresentation[SITE_LOCALE.en].title).toBe(CANONICAL_TITLE);
     expect(cvDocument[SITE_LOCALE.pt].role).toBe(CANONICAL_TITLE_PT);
+  });
+
+  it('shows the headline title on the summary and links pages, on screen and in their tags', () => {
+    for (const [locale, headline] of [
+      [SITE_LOCALE.en, HEADLINE_TITLE],
+      [SITE_LOCALE.pt, HEADLINE_TITLE_PT],
+    ] as const) {
+      expect(summaryDocument[locale].tagline).toBe(headline);
+      expect(readingViews[locale].summary.title).toContain(headline);
+      expect(readingViews[locale].summary.description).toContain(headline);
+      expect(linksContent.profile.taglines[locale][0]).toBe(headline);
+      expect(linksContent.meta.description[locale]).toContain(headline);
+    }
   });
 
   it('leads the hero line and the About intro with the headline title', () => {

@@ -12,7 +12,7 @@ const PAIRS = [
   {
     en: '/summary',
     pt: '/pt/summary',
-    enTitle: /Erik Cunha · 30s summary · Senior Software Engineer/,
+    enTitle: /Erik Cunha · 30s summary · Applied AI Engineer/,
   },
   {
     en: '/privacy',

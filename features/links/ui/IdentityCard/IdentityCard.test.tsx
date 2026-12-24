@@ -65,9 +65,9 @@ describe('IdentityCard', () => {
 
   it('puts the full first tagline in the server HTML, so typing is only an enhancement', () => {
     const html = renderToString(<IdentityCard locale={SITE_LOCALE.en} />);
-    expect(html).toContain('Senior Software Engineer');
+    expect(html).toContain('Applied AI Engineer');
     const pt = renderToString(<IdentityCard locale={SITE_LOCALE.pt} />);
-    expect(pt).toContain('Engenheiro de Software Sênior');
+    expect(pt).toContain('Engenheiro de IA Aplicada');
   });
 
   it('shows the first tagline at once when the MOTION switch is off', () => {
@@ -76,7 +76,7 @@ describe('IdentityCard', () => {
     const { container } = render(<IdentityCard locale={SITE_LOCALE.en} />);
     vi.advanceTimersByTime(5_000);
     const typed = container.querySelector('.tagline-live [aria-hidden="true"]:not(.boot-cursor)');
-    expect(typed?.textContent).toBe('Senior Software Engineer');
+    expect(typed?.textContent).toBe('Applied AI Engineer');
     vi.useRealTimers();
     localStorage.removeItem('erik.motion');
   });
