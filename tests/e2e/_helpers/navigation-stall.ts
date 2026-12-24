@@ -4,7 +4,7 @@ export const WEBKIT_COOP_STALL_ANNOTATION = 'webkit-coop-navigation-stall';
 export const STALL_PRONE_BROWSER = 'webkit';
 export const HEALTHY_COOP_SWAP_GAP_MAX_MS = 4_976;
 export const NAVIGATION_STALL_WINDOW_MS = 5_000;
-export const VALIDATED_PLAYWRIGHT_VERSION = '1.65.2';
+export const VALIDATED_PLAYWRIGHT_VERSION = '1.66.1';
 const BLANK_PAGE_URL = 'about:blank';
 const STALL_WINDOW_ELAPSED = Symbol('stall window elapsed');
 
