@@ -18,7 +18,7 @@ Build with the same links feed that CI uses. Start the production server and wai
 
 ```sh
 E2E_LINKS_FEED_FIXTURE=tests/e2e/fixtures/links-feed.json pnpm build
-DEPLOY_SALT=test pnpm start --hostname 127.0.0.1
+E2E_LINKS_FEED_FIXTURE=tests/e2e/fixtures/links-feed.json DEPLOY_SALT=test pnpm start --hostname 127.0.0.1
 ```
 
 `DEPLOY_SALT=test` keeps the production salt lookup away from Upstash Redis (see `lib/server/ip-hash.ts`).

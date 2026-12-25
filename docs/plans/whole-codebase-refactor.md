@@ -18,7 +18,7 @@ The decisions live in the records of [docs/adr](../adr/README.md). This file hol
 
 ## How a milestone is accepted
 
-Review each batch against its milestone criteria. At M17, run the combined checks below, fix failures and link the results and milestone commits in the single pull request to `main`.
+Each batch was reviewed against its milestone criteria. M17 asked for the combined checks below, with the results and milestone commits linked in the single pull request to `main`. A box that stays open is not proven.
 
 - [x] The combined branch passes `pnpm typecheck`, `pnpm test --run` and `pnpm build`.
 - [ ] The no-behaviour-change checklist of 0008 shows no difference against the baseline, except the differences a behaviour or upgrade commit lists.
@@ -57,7 +57,7 @@ The work of M0 through M17 is in `main`. A box that stays open is not proven.
 
 ### Documentation in every refactor batch
 
-Include a `docs(refactor)` update in the same commit as the change. Update the queue row, the acceptance checks it satisfies and the next verification. Keep affected guides, decisions, diagrams and screenshots in sync. In the pull request checklist, link the changed documents and identify any evidence still missing. Reviewers check these links and the documented behaviour before merge.
+While the series was open, each batch carried its `docs(refactor)` update in the same commit as the change. The update covered the queue row, the acceptance checks, the next verification and the affected guides, decisions, diagrams and screenshots.
 
 ### Repair queue
 
@@ -70,7 +70,7 @@ The repair queue is closed. All functional browser jobs and unit shards of pull 
 | Q2 | A failed chunk load recovers without a second reload of the same error. | `offline-chunk-recovery.spec.ts` in the functional browser jobs, and `lib/errors` in the unit shards |
 | M7 | The behavioural unit suite is in. Its quality bar and checklist box stays open under M7. | The ticked M7 boxes, and the safe-zone spec in the functional browser jobs |
 
-For each later repair, reproduce the failure and keep the failing case as a regression test. Run the M9 repetitions for changed browser specs. Revert the individual commit to roll back a repair. The owner decides on paid runs and publication.
+While the queue was open, each repair reproduced the failure, kept the failing case as a regression test and ran the M9 repetitions for changed browser specs.
 
 ## M0. Baseline and decisions
 
@@ -121,7 +121,7 @@ Outcome: every gate is registered with a seeded violation, tests run in three ti
 
 ## M4. Pilot move
 
-Run this milestone serially.
+This milestone was planned to run serially.
 
 Outcome: `lib/` is a grouped kernel and contact is one folder. The pilot checkpoint of 0001 is passed.
 
@@ -133,7 +133,7 @@ Outcome: `lib/` is a grouped kernel and contact is one folder. The pilot checkpo
 
 ## M5. All domains moved
 
-Run this milestone serially.
+This milestone was planned to run serially.
 
 Outcome: the tree of 0001 exists.
 
@@ -168,9 +168,9 @@ Outcome: tests fail for useful reasons and survive refactors. This comes before 
 
 ### M7 work order
 
-Run `pnpm check:unit-counts` to measure the checkout. Compare the result with [the committed ceilings](../../scripts/gates/ratchet.json) using `pnpm check:ratchet`. Lower each ceiling with the batch that reduces it.
+M7 is in `main`. `pnpm check:unit-counts` measures a checkout, and `pnpm check:ratchet` compares it with [the committed ceilings](../../scripts/gates/ratchet.json). The table records the scope of each part.
 
-| Part | Scope and next proof |
+| Part | Scope and proof |
 | --- | --- |
 | P0 | Shared test helpers and counters are integrated. Exercise the shared Redis fake against the real Redis contract when adding a command. |
 | P1 | The real SDK tests cover startup rejection, interrupted streams, timeouts and unavailable usage. Check both Redis balances for cached and partial answers, the deferred write order, localized errors and lock release before the first token. Check the gateway model, deadline and prompt cache marker at the HTTP boundary. Exercise log redaction before and during streaming. Keep SDK interception for the instructions contract and unresolved or rejected finish reasons. Check upstream cancellation on disconnect, unread rate-limited bodies, lock isolation when hashing fails, and retries after budget refusal. Verify preflight against stored limiter counters and the monthly spending cap. Check Haiku sampling and thinking options in the serialized Gateway request. Check single-answer settlement and duplicate lock release against shared Redis state. Wait for persistence before clearing balances between cases. Check privacy through preflight and inspect stream spans with an intercepted Gateway response. |
@@ -269,7 +269,7 @@ Outcome: each performance spike is adopted with numbers or closed with numbers.
 
 ## M16. Upgrades
 
-Run this milestone serially.
+This milestone was planned to run serially.
 
 Outcome: dependencies are current, each step attributable.
 
@@ -279,7 +279,7 @@ Outcome: dependencies are current, each step attributable.
 
 ## M17. Enforce and close
 
-Run this milestone serially.
+This milestone was planned to run serially.
 
 Outcome: the rules are Biome errors, the docs describe the new repo, and the final pull request is open with its evidence.
 
@@ -336,7 +336,7 @@ These need the owner because they spend money, need a console or a judgement onl
 
 - [x] Merge the final pull request into `main`. It is the squash commit `f3e1b8d4`.
 - [ ] Approve about four paid `pnpm ask:eval` runs (base, after the ask split, after the graders, after the `ai` upgrade) and the `ai-eval` label on the pull request.
-- [ ] Decide whether to ship merged milestones to `main` early if the revisit trigger of 0008 fires.
+- [x] The series reached `main` as one squash commit, `f3e1b8d4`, so no decision on shipping milestones early is left.
 - [ ] Console and credential actions: a firewall rule in front of `/api/ask` if wanted; a read-only Redis credential for the log sample; removal of the `UPSTASH_REDIS_REST_*_BUILD` repository secrets, which no workflow reads; one run of `pnpm vitals:report`; the Argos approval.
 - [x] Label the new gold-set cases for the ask calibration: the owner confirmed the 15 cases marked `pendingRecalibration` on 2026-12-22. The mark goes when a judge run agrees with them.
 

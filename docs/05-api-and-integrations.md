@@ -274,4 +274,4 @@ It adds to the `ask:guard:{date}:{kind}` counter (`features/ask/server/guard-cou
 - **IP hashing (`lib/server/ip-hash.ts`).** `SHA-256(ip + salt)[:16]`.
   The salt is `DEPLOY_SALT` when set, else an auto-generated 32-byte base64 value in prod (`meta:deploy-salt`, SETNX), and the literal `'portfolio'` only outside prod.
   The hash is the rate-limit and duplicate-question key and is never stored in a record, so a salt change restarts every limiter window.
-- **API review.** `.claude/rules/api-boundary.md` is the guidance for API, rate-limit and header edits. No hook blocks a push on a review. The hard gates are the API behavioral tests and the Semgrep findings baseline. CodeQL findings block nothing.
+- **API review.** `.claude/rules/api-boundary.md` is the guidance for API, rate-limit and header edits. No hook blocks a push on a review. The hard gates are the API behavioral tests and the Semgrep findings baseline. The `CodeQL` check is required on `main`.

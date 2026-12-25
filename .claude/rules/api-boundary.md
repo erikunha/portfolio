@@ -51,7 +51,7 @@ Path-scoped: loads only when working on API/server files. `STANDARDS.md` Ch.2 (A
 ## Security surface
 
 - The behavioral tests and Semgrep block a merge on this surface: CI fails on a finding that
-  `tests/fixtures/semgrep/baseline.json` does not hold. CodeQL findings block nothing. Editing `app/api/**`, `lib/rate-limit/rate-limit.ts`, `lib/redis/redis.ts`, `features/ask/server/budget.ts`, `features/ask/server/dedup.ts` or `next.config.ts` means
+  `tests/fixtures/semgrep/baseline.json` does not hold. The `CodeQL` check is required on `main`. Editing `app/api/**`, `lib/rate-limit/rate-limit.ts`, `lib/redis/redis.ts`, `features/ask/server/budget.ts`, `features/ask/server/dedup.ts` or `next.config.ts` means
   re-reading the diff for the abuse paths each of them closes.
 - Every security header, the CSP and `Reporting-Endpoints` included, comes from the
   static `headers()` in **`next.config.ts`**; there is no `proxy.ts`, so a header never
