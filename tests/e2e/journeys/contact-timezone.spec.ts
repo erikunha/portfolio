@@ -3,6 +3,11 @@ import { horizontalOverflow as pageOverflowOf, WIDTH } from '@/tests/e2e/_helper
 import { expect, type Page, test } from '@/tests/e2e/_helpers/test';
 
 const FIXED_NOW = new Date('2026-11-02T15:00:00Z');
+const CHRISTMAS_NOON = new Date('2026-12-25T15:00:00Z');
+const DAY_OFF_READINGS = [
+  { path: '/', reading: 'OFF HOURS · back in ~70h, message anyway' },
+  { path: '/pt', reading: 'FORA DO HORÁRIO · volta em ~70h, envie mesmo assim' },
+] as const;
 const VIEWPORTS = [
   { name: '320', width: WIDTH.PHONE_NARROW, height: 700 },
   { name: '390', width: WIDTH.PHONE, height: 844 },
@@ -46,8 +51,8 @@ function watch(page: Page): Findings {
   return findings;
 }
 
-async function openPanel(page: Page) {
-  await page.goto('/');
+async function openPanel(page: Page, path = '/') {
+  await page.goto(path);
   await page.evaluate(
     (margin) =>
       window.scrollTo(
@@ -73,6 +78,19 @@ async function horizontalOverflow(page: Page) {
   });
   return { pageOverflow: await pageOverflowOf(page), ...panelEdges };
 }
+
+test.describe('contact timezone panel on a day off', () => {
+  for (const { path, reading } of DAY_OFF_READINGS) {
+    test(`reads off hours at noon on Christmas at ${path}`, async ({ page }) => {
+      await page.clock.setFixedTime(CHRISTMAS_NOON);
+
+      const panel = await openPanel(page, path);
+
+      await expect(panel.getByTestId('ctz-status')).toContainText(reading);
+      await expect(panel.getByTestId('ctz-status')).toHaveAttribute('data-online', 'false');
+    });
+  }
+});
 
 test.describe('contact timezone panel, visitor in Berlin', { tag: '@cross-browser' }, () => {
   test.use({ timezoneId: 'Europe/Berlin', locale: 'en-US' });

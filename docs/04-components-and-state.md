@@ -182,7 +182,7 @@ flowchart LR
 ```
 
    - Writers: the `DesktopTopbar` MOTION toggle (xl tier) and the `SectionNavigation` drawer row (every width).
-   - Subscribers through `lib/motion/motion-change.ts`: `MatrixRain`, the CRT frame governor, `RoleTyper`, `TypeReveal`, `HeroBootAnimation`, `TaglineTyper` and the `InteractiveShell` placeholder (`AnimatedPlaceholder`).
+   - Subscribers through `lib/motion/motion-change.ts`: `MatrixRain`, the CRT frame governor, `RoleTyper`, `TypeReveal`, `HeroBootAnimation`, `TaglineTyper` and the `InteractiveShell` placeholder (`AnimatedPlaceholder`). The typed shell answer reads the switch on every frame.
 3. **Window CustomEvent bus** (`lib/dom/events.ts`, with `motionchange` in `lib/motion/motion-change.ts`): `motionchange`, `shell-cmd-run`, `hero:sysfail:show|hide`, `sysfail:start|end`.
 4. **Per-island local state.** Each island owns its `useState` and `useRef`. One exception: the `ContactForm` and the `ContactTimezone` slot of one contact section share a `messageStore` instance that `ContactIslandProvider` creates per mount.
 
@@ -202,17 +202,17 @@ For example, `InteractiveShell` dispatches `shell-cmd-run` and the `Footer.clien
 ### Per-island state, and the two rendering disciplines
 
 Islands use one of two rendering rules, to protect INP:
-- **Render through React (rAF-coalesced state):** `InteractiveShell`.
-  The streamed `/api/ask` answer lands in an isolated `streamingText` state flushed once per `requestAnimationFrame`.
-  This is the one place per-token updates go through React, and coalescing limits component state updates to animation frames.
-  A dedicated span displays the text, but the state belongs to `InteractiveShell`.
+- **Render through React (one small component per animation frame):** `InteractiveShell`.
+  The streamed `/api/ask` answer goes to a store outside React (`typed-answer.ts`), and `TypedAnswerLine` reads it with `useSyncExternalStore`, at most once per `requestAnimationFrame`.
+  `typist.ts` sets the rhythm: letters come at an uneven pace, a pause follows a clause or a sentence, and each new letter shows as a green symbol before it resolves. A long backlog speeds the typing up.
+  When the stream ends, the whole answer enters the log at once for assistive technology, visually hidden (`data-held`) while the `aria-hidden` typed copy catches up. Escape, the next command or focus on a held line shows it whole. With MOTION off or in a hidden tab the answer is never held.
 - **Mutate the DOM directly (no per-frame React state):** the Hero boot loop (`HeroBootAnimation` → `features/home/hero/ui/HeroBootAnimation/boot-animation.ts`, timing in `features/home/hero/model/boot-timing.ts`) and `RoleTyper` use `node.textContent =` typewriter mutation with `setTimeout`, never per-character `useState`.
   The DAW faders/knobs/VU meters update `style`/`setAttribute`/`className` directly on drag.
   `useLiveMeter` moves the filled squares of the desktop and the phone meter at random between two squares and the channel level, through `className`.
   It runs only in the viewport and with the MOTION switch on, and it holds for about 1.5 seconds after a visitor sets the level. The slider value stays the channel level.
   The knob, the fader and the meter hold no React state: input writes the value to the DOM, and the knob needle is the CSS dial of the phone mixer, turned by `--mx-knob-angle`.
 
-Keep animation and drag updates off per-character React state. Streaming text is the exception: `InteractiveShell` coalesces React state updates with requestAnimationFrame. See its behavioral tests.
+Keep animation and drag updates off per-character React state. The typed shell answer is the exception: `TypedAnswerLine` renders once per animation frame, on its own, while the rest of `InteractiveShell` stays still. See its behavioral tests.
 
 Other islands hold ordinary local state. `ContactForm` and `ContactTimezone` share one message store per contact section (`ContactIslandProvider`); this tab's request ids and ask conversation live in `sessionStorage` (`lib/state/request-refs.client.ts`, `features/ask/ui/conversation.client.ts`).
 

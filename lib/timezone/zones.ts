@@ -1,5 +1,5 @@
 import { KNOWN_ZONES } from '@/content/world-map';
-import { MINUTES_PER_HOUR, MS_PER_MINUTE, pad2 } from '../time/time';
+import { MINUTES_PER_HOUR, MS_PER_MINUTE, pad2, utcClock } from '../time/time';
 
 export const ERIK_TIME_ZONE = 'America/Sao_Paulo';
 export const FALLBACK_TIME_ZONE = 'UTC';
@@ -9,7 +9,6 @@ export const DEGREES_PER_HOUR = 15;
 const FALLBACK_LATITUDE = 20;
 const MAX_FALLBACK_LONGITUDE = 170;
 const PLACE_CODE_LENGTH = 3;
-const CLOCK_SEPARATOR = ':';
 const UTC_PREFIX = 'UTC';
 const ZONE_PATH_SEPARATOR = '/';
 const ZONE_WORD_SEPARATOR = '_';
@@ -17,7 +16,6 @@ const ZONE_WORD_JOINER = ' ';
 const LABEL_JOINER = ', ';
 const UTC_OFFSET_MINUTE_JOINER = ':';
 
-export type WallClockTime = { hour: number; minute: number; second: number };
 export type ZonePlace = { name: string; code: string; lat: number; lon: number };
 export type ZoneFilterResult = { zones: string[]; total: number };
 
@@ -45,29 +43,17 @@ function wallClockFormatter(timeZone: string): Intl.DateTimeFormat {
   return created;
 }
 
-function wallClock(timeZone: string, at: Date) {
+export function zoneOffsetMinutes(timeZone: string, at: Date): number {
   const parts = wallClockFormatter(timeZone).formatToParts(at);
   const read = (type: Intl.DateTimeFormatPartTypes) =>
     Number(parts.find((part) => part.type === type)?.value);
-  return {
-    year: read('year'),
-    month: read('month'),
-    day: read('day'),
-    hour: read('hour'),
-    minute: read('minute'),
-    second: read('second'),
-  };
-}
-
-export function zoneOffsetMinutes(timeZone: string, at: Date): number {
-  const clock = wallClock(timeZone, at);
   const wallAsUtc = Date.UTC(
-    clock.year,
-    clock.month - 1,
-    clock.day,
-    clock.hour,
-    clock.minute,
-    clock.second,
+    read('year'),
+    read('month') - 1,
+    read('day'),
+    read('hour'),
+    read('minute'),
+    read('second'),
   );
   return Math.round((wallAsUtc - at.getTime()) / MS_PER_MINUTE);
 }
@@ -81,15 +67,12 @@ export function formatUtcOffset(offsetMinutes: number): string {
   return `${UTC_PREFIX}${sign}${hours}${minutePart}`;
 }
 
-export function localTime(timeZone: string, at: Date): WallClockTime {
-  const { hour, minute, second } = wallClock(timeZone, at);
-  return { hour, minute, second };
+export function wallTime(timeZone: string, at: Date): Date {
+  return new Date(at.getTime() + zoneOffsetMinutes(timeZone, at) * MS_PER_MINUTE);
 }
 
 export function formatClock(timeZone: string, at: Date, withSeconds: boolean): string {
-  const { hour, minute, second } = localTime(timeZone, at);
-  const fields = withSeconds ? [hour, minute, second] : [hour, minute];
-  return fields.map(pad2).join(CLOCK_SEPARATOR);
+  return utcClock(wallTime(timeZone, at), withSeconds);
 }
 
 function curatedLookup(): Map<string, CuratedZone> {

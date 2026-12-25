@@ -12,7 +12,7 @@ import {
 import { submitContact } from '@/features/contact/server/submit';
 import { HTTP_STATUS } from '@/lib/http/http-status';
 import { log } from '@/lib/log/log';
-import { getContactLimit } from '@/lib/rate-limit/rate-limit';
+import { getContactLimit, getUnstoredSendAllowance } from '@/lib/rate-limit/rate-limit';
 import { localeFromRequest } from '@/lib/server/request-locale';
 import { defineHandler, err, ok } from '@/lib/server/route';
 
@@ -48,6 +48,7 @@ const handleContact = defineHandler({
         isQueued: isContactPending,
         deliver: sendContactMessage,
         now: Date.now,
+        allowUnstoredSend: async () => (await getUnstoredSendAllowance().limit()).success,
         log,
       },
     );

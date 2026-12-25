@@ -70,6 +70,7 @@ const submit = (scenario: Scenario, msgId: string, deliver: boolean, at = scenar
     isQueued: scenario.store.isQueued,
     deliver: vi.fn(async () => deliver),
     now: () => at,
+    allowUnstoredSend: vi.fn(async () => true),
     log: noLog(),
   });
 

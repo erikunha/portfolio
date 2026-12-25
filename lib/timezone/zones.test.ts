@@ -7,8 +7,8 @@ import {
   filterZones,
   formatClock,
   formatUtcOffset,
-  localTime,
   supportedZones,
+  wallTime,
   zoneLabel,
   zoneOffsetMinutes,
   zonePlace,
@@ -83,18 +83,22 @@ describe('formatUtcOffset', () => {
   });
 });
 
-describe('localTime and formatClock', () => {
+describe('wallTime and formatClock', () => {
   it('gives hour 0 at local midnight, never 24', () => {
     const saoPauloMidnight = new Date('2026-01-15T03:00:00Z');
     const tokyoMidnight = new Date('2026-01-14T15:00:00Z');
 
     expect(
-      localTime(ERIK_TIME_ZONE, saoPauloMidnight).hour,
+      formatClock(ERIK_TIME_ZONE, saoPauloMidnight, false),
       'a 12-hour-clock-off format returns 24 at midnight in some engines; the clock must use the h23 cycle',
-    ).toBe(0);
-    expect(localTime('Asia/Tokyo', tokyoMidnight).hour).toBe(0);
-    expect(formatClock(ERIK_TIME_ZONE, saoPauloMidnight, false)).toBe('00:00');
+    ).toBe('00:00');
     expect(formatClock('Asia/Tokyo', tokyoMidnight, false)).toBe('00:00');
+  });
+
+  it('moves the date with the clock when the zone is on another day', () => {
+    const sundayInSaoPaulo = wallTime(ERIK_TIME_ZONE, new Date('2026-01-19T01:00:00Z'));
+
+    expect(sundayInSaoPaulo.toISOString()).toBe('2026-01-18T22:00:00.000Z');
   });
 
   it('formats seconds only when asked', () => {
@@ -105,7 +109,7 @@ describe('localTime and formatClock', () => {
   });
 
   it('reads the half-hour zone wall clock', () => {
-    expect(localTime('Asia/Kolkata', JANUARY)).toEqual({ hour: 17, minute: 30, second: 0 });
+    expect(formatClock('Asia/Kolkata', JANUARY, true)).toBe('17:30:00');
   });
 });
 
