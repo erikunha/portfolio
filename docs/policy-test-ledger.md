@@ -10,7 +10,7 @@ Every outcome that is not keep is a proposal.
 
 ### How the files are found
 
-Run from the repository root. It prints 226, which is the number of rows below.
+Run from the repository root. It prints 227, which is the number of rows below.
 
 ```sh
 git grep -lE "readFile|readdir|globSync|ls-files|existsSync|listTrackedFiles|trackedFiles|process\.cwd\(\)|import\.meta\.(dirname|url)|__dirname|helpers/(components-css|css-rules|stylesheets|production-sources|e2e-spec-sources|modules|tailwind)|scripts/lib/(css-files|e2e-specs|git)|gates/manifest|lighthouserc|from .(\.\./)+[^ ]*\.(json|ya?ml)" -- '__tests__/meta/*.test.*' '__tests__/ci/*.test.*' 'scripts/__tests__/*.test.*' ':(glob)__tests__/*.test.*' '__tests__/api/*.test.*' ':(exclude)__tests__/api/error-day-index.test.ts' '__tests__/css/*.test.*' 'app/(en)/design-system/_components/ds-labelled-table-css.test.ts' 'app/(en)/design-system/design-system-prop-tables.test.ts' 'app/(en)/design-system/design-system-route-coverage.test.ts' 'app/_composition/browser-rum.test.ts' 'app/_composition/content-visibility.test.ts' 'app/api/mcp/mcp-route-location.test.ts' 'design-system/design-system-content-agnostic.test.ts' 'design-system/ds-dead-css.test.ts' 'features/chrome/nav-chrome-offsets.test.ts' 'features/motion/type-reveal-hydration.test.ts' 'features/motion/ui/CRTOverlay/crt-governor-css.test.ts' 'features/reading/reading-views.test.tsx' 'scripts/gates/contrast-check-var.test.ts' 'scripts/gates/contrast-sage-border.test.ts' 'scripts/gates/css-token-boundary.test.ts' 'scripts/gates/lint-css-tokens.test.ts' \
@@ -78,12 +78,12 @@ scripts/__tests__/verify-static-first.test.ts
 
 | Outcome | Files |
 | --- | --- |
-| keep | 214 |
+| keep | 215 |
 | move to a tool | 6 |
 | rewrite to an effect | 1 |
 | remove | 1 |
 | remove (case) | 4 |
-| total | 226 |
+| total | 227 |
 
 `remove (case)` means that only the named cases repeat a gate and the rest of the file stays.
 When unsure, the outcome is keep.
@@ -315,6 +315,7 @@ Commit `ce37cc7d` removed three test files and moved two.
 | `scripts/__tests__/import-closure.test.ts` | importClosure: returns the roots and every module they reach, sorted and without duplicates | keep | this test, run by `test:coverage` | not needed |
 | `scripts/__tests__/indexnow-ping.test.ts` | protocol constants: uses the shared IndexNow endpoint and the production host only | keep | this test, run by `test:coverage` | not needed |
 | `scripts/__tests__/install-playwright-browsers.test.ts` | configureApt: makes apt wait for a held dpkg lock and retry a stalled download on a Linux CI runner | keep | this test, run by `test:coverage` | not needed |
+| `scripts/__tests__/lighthouse-ci.test.ts` | lighthouse-ci: fails on the first low score, with no second measurement | keep | this test, run by `test:coverage` | not needed |
 | `scripts/__tests__/lighthouse-part.test.ts` | the Lighthouse parts of each: declares each part once | keep | this test, run by `test:coverage` | not needed |
 | `scripts/__tests__/lint-css-tokens-class-collision.test.ts` | No component class collides with a theme utility. | keep | itself and `lint:css-tokens` | add a `.text-accent` rule that sets a property to a sheet in app/css; `pnpm lint:css-tokens` fails |
 | `scripts/__tests__/lint-css-tokens-legacy-var.test.ts` | No shipped source writes a lone variable in brackets. | keep | itself and `lint:css-tokens` | the seven old uses failed both the test and the command |
