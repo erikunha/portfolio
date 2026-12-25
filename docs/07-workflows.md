@@ -8,7 +8,7 @@
 - Install: `pnpm install` (CI uses `--frozen-lockfile`).
   One lifecycle script runs with it: `prepare` installs the Husky hooks through `scripts/install/prepare-hooks.ts`, skipped when `CI`, `VERCEL` or `NODE_ENV=production` is set. pnpm also applies `patches/next@16.5.2.patch`, which empties Next's two legacy polyfill bundles.
   Left in place they push `bundle-check` past its cap and trip the Lighthouse legacy JavaScript insight.
-  A Next bump needs the patch regenerated with `pnpm patch next@<version>` and `pnpm patch-commit`, and `scripts/__tests__/next-polyfill-patch.test.ts` fails until it is.
+  A Next bump follows [Upgrading Next](#upgrading-next); `scripts/__tests__/next-polyfill-patch.test.ts` fails until the patch matches the installed version.
 - A full local run needs the env vars in `.env.example` (Upstash, AI Gateway, Resend, PSI). The public pages have fallbacks for missing services. Ask budget reservation and contact storage need Redis and fail closed without it. See doc 05 for each failure mode.
 
 ## Local development
@@ -498,8 +498,25 @@ Fix a failing surface at its cause. Do not lower the release age, widen a range,
 2. `pnpm check:dep-pinning` wants a `^` range by default and a `~` range for the packages in `TILDE_REQUIRED` (`scripts/gates/check-dep-pinning.ts`). `pnpm.overrides` entries need a `^` or `~` range too.
 3. A new direct dependency needs a `purpose` and a `license` in `dependency-vetting.json`, and the license must equal the installed one. A package with an install script goes in `pnpm.onlyBuiltDependencies` or `pnpm.ignoredBuiltDependencies`. A removed dependency loses its entry.
 4. Run `pnpm install --frozen-lockfile` after the change (lesson 30 in `docs/handbook/lessons.md`).
-5. A Next bump also needs its patch regenerated (see Prerequisites).
+5. A Next bump follows [Upgrading Next](#upgrading-next).
 6. Run `pnpm check:dep-pinning`, `pnpm check:dependency-vetting`, `pnpm check:lockfile-trust` and `pnpm audit --audit-level=moderate`.
+
+### Upgrading Next
+
+Do the steps in order, in one pull request. Do not run `next upgrade`, `next upgrade --agent` or the `upgrade` and `agents-md` codemods: they choose versions by their own rules or rewrite files that tests hold.
+
+1. **Age.** Read the publish date with `npm view next time --json`. The release must be at least 7 days old (`minimumReleaseAge` in `pnpm-workspace.yaml`). Only a security fix may come earlier: add the exact versions to `minimumReleaseAgeExclude` with a removal date and record why in `docs/decisions/` ([ADR 0020](adr/0020-dependency-intake.md)). No date, no upgrade.
+2. **Baseline.** Note the client total and the per-route table that the `build` job printed on the last `main` run.
+3. **Drop the old patch.** Delete the `next@<old>` entry of `pnpm.patchedDependencies` in `package.json` and its file in `patches/`. With the old entry in place pnpm stops with `ERR_PNPM_UNUSED_PATCH`.
+4. **Bump.** `pnpm up next@~<new> @next/mdx@~<new>`. Keep the `~` ranges. Bump `react`, `react-dom` and their types only when the version guide asks. Prove with `pnpm check:dep-pinning`.
+5. **Read the new docs.** In `node_modules/next/dist/docs/app/guides/upgrading/`, read `codemods.md` and the `version-N.md` of every major crossed, including its browser and Node requirements. Run only the codemods that apply, at the target version: `pnpm dlx @next/codemod@<new> <codemod> <path>`, once for each folder that holds affected code. A codemod that reports `0 ok` may have the wrong path: check the file count. Review the diff.
+6. **Patch again.** `pnpm patch next@<new>`, empty `dist/build/polyfills/polyfill-module.js` and `dist/build/polyfills/polyfill-nomodule.js` in the folder it prints, then `pnpm patch-commit <folder>`. Prove with `pnpm test scripts/__tests__/next-polyfill-patch.test.ts`. The browser floor does not change with the bump.
+7. **Agent block.** Run `pnpm test __tests__/meta/ai-config.test.ts`. If it fails on the Next.js rules, delete the `nextjs-agent-rules` block of `AGENTS.md`, run `node -e "require('next/dist/server/lib/generate-agent-files').writeAgentFiles(process.cwd())"` and review the diff.
+8. **Flags.** Check `next.config.ts` against the new docs: `cacheComponents`, `partialPrefetching`, `experimental.agentFeedback` and `experimental.turbopackMinifyBeforeChunking`. Next 17 removes `partialPrefetching`; a route that needs the old behaviour takes `export const prefetch = 'force-disabled'` (entry of 2026-11-14 in `docs/decisions/2026-11.md`). Check the `ensureStatic` and `unstable_rethrow` uses in `app/` the same way. Prove with `pnpm test __tests__/next-config-flags.test.ts __tests__/next-config-prefetch.test.ts`.
+9. **Measure.** Run `pnpm typecheck`, `pnpm check` and `pnpm test`, then `pnpm build && pnpm bundle-check && pnpm route-js-check` and compare with step 2. Build and measure once more with the minification flag inverted, and keep the smaller result. If `route-js-check` says `FRAMEWORK_FLOOR_KB` is stale, measure it again and change it together with `MAX_ROUTE_TOTAL_KB` ([ADR 0014](adr/0014-performance-budgets.md)). A budget does not go up without a new record. `pnpm check:route-table` and `pnpm check:baseline-docs` fail on stale generated files: run `pnpm baseline:docs` and review. Read the CSP guide of the new version for the trigger of [ADR 0016](adr/0016-content-security-policy.md) (SRI that covers inline scripts).
+10. **Roll back.** Revert the pull request: it restores the range, the lockfile, the patch and its key, `AGENTS.md` and the config together. Then run `pnpm install --frozen-lockfile`.
+
+The pull request checks cover route shapes, client boundaries, the CSP and navigation.
 
 ## Refresh the Measured data now
 
