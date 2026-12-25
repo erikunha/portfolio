@@ -41,11 +41,11 @@ afterEach(() => {
 });
 
 describe('/api/contact honeypot', () => {
-  it('processes the submission normally when field_company is empty', async () => {
+  it('processes the submission normally when hp_check is empty', async () => {
     resendSendMock.mockResolvedValueOnce({ error: null });
 
     const { POST } = await import('@/app/api/contact/route');
-    const res = await POST(makeRequest({ ...VALID_BODY, field_company: '' }));
+    const res = await POST(makeRequest({ ...VALID_BODY, hp_check: '' }));
 
     expect(res.status).toBe(200);
     expect(redis.callsOf('set')).toHaveLength(1);
@@ -58,14 +58,44 @@ describe('/api/contact honeypot', () => {
     expect(resendSendMock).toHaveBeenCalledOnce();
   });
 
-  it('also trips when field_company is whitespace-only (defensive)', async () => {
+  it('answers 400 rejected to a filled honeypot without storing or sending', async () => {
+    const { POST } = await import('@/app/api/contact/route');
+    const res = await POST(makeRequest({ ...VALID_BODY, hp_check: 'Acme' }));
+    const body = (await res.json()) as { ok: boolean; requestId: string; error: { code: string } };
+
+    expect(res.status).toBe(400);
+    expect(body.ok).toBe(false);
+    expect(body.error.code).toBe('rejected');
+    expect(res.headers.get('x-request-id')).toBe(body.requestId);
+    expect(redis.callsOf('set')).toHaveLength(0);
+    expect(resendSendMock).not.toHaveBeenCalled();
+  });
+
+  it('ignores a filled field_company from an older page and delivers the message', async () => {
+    resendSendMock.mockResolvedValueOnce({ error: null });
+
+    const { POST } = await import('@/app/api/contact/route');
+    const res = await POST(makeRequest({ ...VALID_BODY, field_company: 'Acme' }));
+    const body = (await res.json()) as { ok: boolean; requestId: string };
+
+    expect(res.status).toBe(200);
+    expect(body.ok).toBe(true);
+    const { getContactMessage } = await import('@/features/contact/server/outbox');
+    expect(await getContactMessage(body.requestId)).toEqual({
+      ...VALID_BODY,
+      receivedAt: expect.any(String),
+    });
+    expect(resendSendMock).toHaveBeenCalledOnce();
+  });
+
+  it('trips on visible text only, never on whitespace or a missing value', async () => {
     const { isHoneypotTripped } = await import('@/features/contact/model/validation');
-    expect(isHoneypotTripped({ field_company: '   ' })).toBe(false);
-    expect(isHoneypotTripped({ field_company: '\t\n' })).toBe(false);
-    expect(isHoneypotTripped({ field_company: 'x' })).toBe(true);
+    expect(isHoneypotTripped({ hp_check: '   ' })).toBe(false);
+    expect(isHoneypotTripped({ hp_check: '\t\n' })).toBe(false);
+    expect(isHoneypotTripped({ hp_check: 'x' })).toBe(true);
     expect(isHoneypotTripped({})).toBe(false);
-    expect(isHoneypotTripped({ field_company: undefined })).toBe(false);
-    expect(isHoneypotTripped({ field_company: 0 as unknown })).toBe(false);
+    expect(isHoneypotTripped({ hp_check: undefined })).toBe(false);
+    expect(isHoneypotTripped({ hp_check: 0 as unknown })).toBe(false);
   });
 });
 

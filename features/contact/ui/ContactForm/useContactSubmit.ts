@@ -35,7 +35,7 @@ export const CONTACT_STATUS = {
 type ContactStatus = (typeof CONTACT_STATUS)[keyof typeof CONTACT_STATUS];
 
 export const CONTACT_FIELDS = Object.values(CONTACT_FIELD);
-export const CONTACT_HONEYPOT_FIELD = 'field_company';
+export const CONTACT_HONEYPOT_FIELD = 'hp_check';
 
 const CONTACT_ENDPOINT = '/api/contact';
 const REQUEST_TIMEOUT_MS = 20_000;

@@ -16,9 +16,6 @@ import { getContactLimit } from '@/lib/rate-limit/rate-limit';
 import { localeFromRequest } from '@/lib/server/request-locale';
 import { defineHandler, err, ok } from '@/lib/server/route';
 
-const HONEYPOT_JITTER_MIN_MS = 50;
-const HONEYPOT_JITTER_MAX_MS = 150;
-
 const MAX_CONTACT_BODY_BYTES = 16_384;
 
 const handleContact = defineHandler({
@@ -31,12 +28,13 @@ const handleContact = defineHandler({
   async handler({ body, requestId, req }) {
     const copy = contactContent[localeFromRequest(req)];
     if (isHoneypotTripped(body)) {
-      log.info('contact honeypot tripped', { requestId });
-      const jitterMs =
-        HONEYPOT_JITTER_MIN_MS +
-        Math.floor(Math.random() * (HONEYPOT_JITTER_MAX_MS - HONEYPOT_JITTER_MIN_MS));
-      await new Promise((r) => setTimeout(r, jitterMs));
-      return ok({ requestId });
+      log.warn('contact honeypot tripped', { requestId });
+      return err({
+        requestId,
+        status: HTTP_STATUS.badRequest,
+        code: 'rejected',
+        message: 'request rejected',
+      });
     }
 
     const { name, email, message } = body;

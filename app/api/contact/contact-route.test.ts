@@ -75,25 +75,22 @@ afterEach(() => {
 });
 
 describe('contact delivery outcome', () => {
-  it('keeps the honeypot fake success and jitter without saving or sending', async () => {
+  it('rejects a filled honeypot without delay, saving or sending', async () => {
     vi.useFakeTimers();
     const { POST } = await import('@/app/api/contact/route');
-    const entered = Promise.withResolvers<void>();
-    logger.info.mockImplementation((message) => {
-      if (message === 'contact honeypot tripped') entered.resolve();
+    const res = await POST(request({ ...validBody, hp_check: 'bot' }));
+    const body = (await res.json()) as { requestId: string };
+
+    expect(res.status).toBe(400);
+    expect(body).toEqual({
+      ok: false,
+      requestId: expect.any(String),
+      error: { code: 'rejected', message: 'request rejected' },
     });
-    let settled = false;
-    const pending = POST(request({ ...validBody, field_company: 'bot' })).then((res) => {
-      settled = true;
-      return res;
+    expect(res.headers.get('x-request-id')).toBe(body.requestId);
+    expect(logger.warn).toHaveBeenCalledWith('contact honeypot tripped', {
+      requestId: body.requestId,
     });
-    await entered.promise;
-    await vi.advanceTimersByTimeAsync(49);
-    expect(settled).toBe(false);
-    await vi.advanceTimersByTimeAsync(101);
-    const res = await pending;
-    expect(res.status).toBe(200);
-    expect(await res.json()).toMatchObject({ ok: true, requestId: expect.any(String) });
     expect(messageWrites()).toHaveLength(0);
     expect(send).not.toHaveBeenCalled();
     expect(outboxWrites()).toHaveLength(0);

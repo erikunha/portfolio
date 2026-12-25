@@ -11,7 +11,6 @@ const ID = '3b241101-e2bb-4255-8caf-4136c566a962';
 
 const PROTOCOL: ReadonlyArray<readonly [ContactMockState, number, boolean, string | undefined]> = [
   ['happy', 200, true, undefined],
-  ['honeypot', 200, true, undefined],
   ['queued', 202, false, 'queued'],
   ['validation-error', 400, false, 'validation_failed'],
   ['rate-limit', 429, false, 'rate_limited'],

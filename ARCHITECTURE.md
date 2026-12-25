@@ -443,7 +443,7 @@ The contact form requires JavaScript: it sends with a client `fetch` to `POST /a
 [content type: JSON only]          → 415
 [bounded body read: 16 KiB]        → 413 payload_too_large
 [Zod validation in defineHandler] → 400 validation_failed
-[honeypot check]                   → silent 200 if filled
+[honeypot check]                   → 400 rejected if filled
 [write to Upstash KV: contact:msg:{uuid}]   durable first
 [Resend send, 10s timeout]
     ├── accepted: 200 ok + requestId
@@ -488,7 +488,7 @@ The form and the panel share a message store (`createMessageStore`, one instance
 
 - Rate limit per IP (3 per 10 minutes, and 10 per 24 hours in a fixed window that ends at 00:00 UTC) and a message length from 10 through 2000 characters.
 - No CAPTCHA.
-- Honeypot field `field_company`, hidden off-screen with `aria-hidden="true"`, `tabindex="-1"` and `autocomplete="off"`. After schema validation `isHoneypotTripped()` checks the body; if filled, the route logs, waits 50 to 150 ms and returns `{ ok: true, requestId }` without touching KV or Resend.
+- Honeypot field `hp_check`, hidden with `display: none` so browser autofill skips it, with `aria-hidden="true"`, `tabindex="-1"` and `autocomplete="off"`. After schema validation `isHoneypotTripped()` checks the body; if filled, the route logs a warning and answers 400 `rejected` without touching KV or Resend, and the form keeps the text and offers the email address.
 
 ### Accessibility
 

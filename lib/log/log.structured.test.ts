@@ -195,11 +195,11 @@ describe('route integration: structured logging through the facade', () => {
         name: 'Real Name',
         email: 'real@example.com',
         message: 'A perfectly long-enough legitimate message',
-        field_company: 'bot-filled',
+        hp_check: 'bot-filled',
       }),
     );
 
-    expect(logs.info).toHaveBeenCalledWith(
+    expect(logs.warn).toHaveBeenCalledWith(
       expect.stringMatching(/honeypot/i),
       expect.objectContaining({ requestId: expect.any(String) }),
     );
