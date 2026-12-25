@@ -120,6 +120,15 @@ A GitHub runner (`GITHUB_ACTIONS=true`) takes no lock.
 
 ## Running CI locally before a push
 
+Run the commands in this order. [Done means verified](../AGENTS.md#done-means-verified) says which ones a change needs.
+
+1. While editing: `pnpm verify:static`.
+2. At commit: the hook runs Biome and gitleaks.
+3. At push: the hook runs `pnpm verify:push`.
+4. Before opening the pull request: `pnpm ci:full`. A change to docs only needs `pnpm ci:local`, which does not build.
+
+When `pnpm ci:full` ran on the same revision, cite that run instead.
+
 `pnpm ci:full` (`scripts/ci/ci-full.ts`) runs the checks CI runs, on this machine, one stage at a time.
 Nothing runs in parallel.
 By default it uses the host's Node, browsers and fonts, and only the `contact-redis` stage needs Docker.

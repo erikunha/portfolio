@@ -42,6 +42,12 @@ describe('lockfile-resolution-probe workflow', () => {
     expect(runs).toMatch(/--ignore-scripts/);
   });
 
+  it('relaxes peer and unused-patch failures, which only a lockfile-free resolve raises', () => {
+    const probe = steps.find((s) => s.run?.includes('--lockfile-only'))?.run ?? '';
+    expect(probe).toContain('--config.strict-peer-dependencies=false');
+    expect(probe).toContain('--config.allow-unused-patches=true');
+  });
+
   it('reports on the release-age error by name', () => {
     expect(runs).toContain(MATURE_ERROR);
   });

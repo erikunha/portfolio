@@ -10,7 +10,7 @@ Every outcome that is not keep is a proposal.
 
 ### How the files are found
 
-Run from the repository root. It prints 227, which is the number of rows below.
+Run from the repository root. It prints 230, which is the number of rows below.
 
 ```sh
 git grep -lE "readFile|readdir|globSync|ls-files|existsSync|listTrackedFiles|trackedFiles|process\.cwd\(\)|import\.meta\.(dirname|url)|__dirname|helpers/(components-css|css-rules|stylesheets|production-sources|e2e-spec-sources|modules|tailwind)|scripts/lib/(css-files|e2e-specs|git)|gates/manifest|lighthouserc|from .(\.\./)+[^ ]*\.(json|ya?ml)" -- '__tests__/meta/*.test.*' '__tests__/ci/*.test.*' 'scripts/__tests__/*.test.*' ':(glob)__tests__/*.test.*' '__tests__/api/*.test.*' ':(exclude)__tests__/api/error-day-index.test.ts' '__tests__/css/*.test.*' 'app/(en)/design-system/_components/ds-labelled-table-css.test.ts' 'app/(en)/design-system/design-system-prop-tables.test.ts' 'app/(en)/design-system/design-system-route-coverage.test.ts' 'app/_composition/browser-rum.test.ts' 'app/_composition/content-visibility.test.ts' 'app/api/mcp/mcp-route-location.test.ts' 'design-system/design-system-content-agnostic.test.ts' 'design-system/ds-dead-css.test.ts' 'features/chrome/nav-chrome-offsets.test.ts' 'features/motion/type-reveal-hydration.test.ts' 'features/motion/ui/CRTOverlay/crt-governor-css.test.ts' 'features/reading/reading-views.test.tsx' 'scripts/gates/contrast-check-var.test.ts' 'scripts/gates/contrast-sage-border.test.ts' 'scripts/gates/css-token-boundary.test.ts' 'scripts/gates/lint-css-tokens.test.ts' \
@@ -78,12 +78,12 @@ scripts/__tests__/verify-static-first.test.ts
 
 | Outcome | Files |
 | --- | --- |
-| keep | 215 |
+| keep | 218 |
 | move to a tool | 6 |
 | rewrite to an effect | 1 |
 | remove | 1 |
 | remove (case) | 4 |
-| total | 227 |
+| total | 230 |
 
 `remove (case)` means that only the named cases repeat a gate and the rest of the file stays.
 When unsure, the outcome is keep.
@@ -102,6 +102,7 @@ Commit `ce37cc7d` removed three test files and moved two.
 | `__tests__/meta/home-ask-metrics-empty-cache.test.ts` | `app/_composition/AiMetricsSection/AiMetricsSection.empty-cache.test.ts`, the same two cases over the real metrics read and a fake Redis. |
 | `__tests__/meta/home-measured-cache.test.ts` | moved to `features/measured/ui/home-measured-cache.test.ts`. |
 | `scripts/__tests__/ask-eval-report.test.ts` | moved to `evals/ask/report.test.ts`. |
+| `scripts/__tests__/lhci-seed.test.ts` | a saved report over budget: fails lhci assert on each budget it breaks | keep | this test, run by `test:coverage` | not needed |
 
 ### Ledger
 
@@ -155,6 +156,7 @@ Commit `ce37cc7d` removed three test files and moved two.
 | `__tests__/ci/lockfile-trust-step.test.ts` | The lockfile publish-trust step of the unit job: full history, the base it compares with and when it runs | keep | this test, run by `test:coverage` | not needed |
 | `__tests__/ci/measured-refresh-workflow.test.ts` | measured-refresh.yml: trigger and token: runs only on dispatch, with a psi, ask, all choice that defaults to psi | keep | this test, run by `test:coverage` | not needed |
 | `__tests__/ci/mutation-dispatch-scope.test.ts` | mutation job selection: runs only the changed-files job on a manual changed dispatch | keep | this test, run by `test:coverage` | not needed |
+| `__tests__/ci/mutation-schedule-alert.test.ts` | the alert for a scheduled mutation run without a score: runs only for the schedule event, after all three jobs, even when they fail | keep | this test, run by `test:coverage` | not needed |
 | `__tests__/ci/mutation-weekly-shards.test.ts` | weekly mutation shards: runs every shard index from 0 to the declared count minus one | keep | this test, run by `test:coverage` | not needed |
 | `__tests__/ci/performance-legs.test.ts` | the performance job is two legs and an aggregator: has one job per leg and keeps the performance identifier as the aggregator | keep | this test, run by `test:coverage` | not needed |
 | `__tests__/ci/semgrep-ci-current-report.test.ts` | ci.yml semgrep uploads only the report of this run: skips the semgrep upload when the baseline step never ran | keep | this test, run by `test:coverage` | not needed |
@@ -246,6 +248,7 @@ Commit `ce37cc7d` removed three test files and moved two.
 | `__tests__/meta/subprocess-test-timeout.test.ts` | tests that start a node or tsx process: declare a timeout, because a cold tsx start under a loaded machine passes the 5 s default | keep | this test, run by `test:coverage` | not needed |
 | `__tests__/meta/test-placement.test.ts` | misplacedTests: reports each rule violation and no clean path | keep | this test, run by `test:coverage` | not needed |
 | `__tests__/meta/time-constants.test.ts` | Time unit constants live in lib/time/time.ts only. | move to a tool | `check` (GritQL rule) | after the move, declare a milliseconds per second constant in a component; `pnpm check` fails |
+| `__tests__/meta/typecheck-seed.test.ts` | the repository tsconfig: reports one violation for each of the three seeded flags | keep | this test, run by `test:coverage` | not needed |
 | `__tests__/meta/unit-query-folders.test.ts` | keeps query limits independent across folders | keep | this test, run by `test:coverage` | not needed |
 | `__tests__/meta/unit-suite-duration.test.ts` | the unit suite stays inside its CI budget: runs a test that touches no DOM in the node environment, so it pays no jsdom start | keep | this test, run by `test:coverage` | not needed |
 | `__tests__/meta/validate-content-coverage.test.ts` | validate-content covers every content module: includes the _-prefixed build-time aggregator | keep | this test, run by `test:coverage` | not needed |
