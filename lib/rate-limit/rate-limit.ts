@@ -2,10 +2,10 @@ import { type Duration, Ratelimit } from '@upstash/ratelimit';
 import { log } from '@/lib/log/log';
 import { FORGET_WINDOW, FORGET_WINDOW_REQUESTS } from '@/lib/rate-limit/forget-limits';
 import { getRedis, isRedisNotConfigured } from '@/lib/redis/redis';
-import { createFallbackLimiter } from '@/lib/server/fallback-limit';
+import { createFallbackLimiter, createRefusalMemory } from '@/lib/server/fallback-limit';
 import type { RateLimitIdentifier } from '@/lib/server/rate-limit-key';
 
-type LimitResult = { success: boolean; reset?: number; reason?: string };
+export type LimitResult = { success: boolean; reset?: number; reason?: string; repeat?: true };
 type Decide = (identifier: RateLimitIdentifier) => Promise<LimitResult>;
 
 export interface ClientRateLimiter {
@@ -161,6 +161,13 @@ function inTurn(first: Decide, second: Decide | undefined): Decide {
   };
 }
 
+function repeatMarker(): (decide: Decide) => ClientRateLimiter {
+  const mark = createRefusalMemory({ maxKeys: FALLBACK_MAX_KEYS, now: () => Date.now() });
+  return (decide) => ({
+    limit: async (identifier) => mark(identifier, await decide(identifier)),
+  });
+}
+
 function withFallback(
   name: 'ask' | 'contact',
   daily?: 'askDaily' | 'contactDaily',
@@ -173,24 +180,23 @@ function withFallback(
     });
     return fallback(identifier);
   };
+  const marked = repeatMarker();
   const guard = (shared: ReturnType<typeof limiterFor>): ClientRateLimiter => {
     const decide = inTurn(
       (identifier) => shared.limit(identifier),
       daily && ((identifier) => limiterFor(daily).limit(identifier)),
     );
-    return {
-      ...shared,
-      async limit(identifier) {
-        try {
-          const result = await decide(identifier);
-          if (result.reason !== 'timeout') return result;
-        } catch (err) {
-          if (isRedisNotConfigured(err)) throw err;
-          return decideAlone(identifier, errorName(err));
-        }
-        return decideAlone(identifier, 'timeout');
-      },
-    };
+    const guarded = marked(async (identifier) => {
+      try {
+        const result = await decide(identifier);
+        if (result.reason !== 'timeout') return result;
+      } catch (err) {
+        if (isRedisNotConfigured(err)) throw err;
+        return decideAlone(identifier, errorName(err));
+      }
+      return decideAlone(identifier, 'timeout');
+    });
+    return { ...shared, ...guarded };
   };
   let guarded: ClientRateLimiter | undefined;
   return () => {
@@ -199,7 +205,7 @@ function withFallback(
       return guarded;
     } catch (err) {
       if (isRedisNotConfigured(err)) throw err;
-      return { limit: (identifier) => decideAlone(identifier, errorName(err)) };
+      return marked((identifier) => decideAlone(identifier, errorName(err)));
     }
   };
 }

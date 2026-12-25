@@ -10,7 +10,7 @@ Every rate limit failed open. A Redis outage removed the limit on the two routes
 
 ## Decision
 
-This narrows the STANDARDS.md line "Fail-open versus fail-closed is a choice per control: rate limiting and identical-question dedup fail open". When the shared contact or ask limiter throws or times out, `lib/rate-limit/rate-limit.ts` asks a module-level in-memory sliding window with the same limit and window, holding 5000 callers at most. Missing Redis credentials still fail open, so development, end-to-end tests and evals run without a limit. Each fallback logs one error line with the limiter and the cause, and no address or key. The other limiters and dedup are unchanged.
+This narrows the STANDARDS.md line "Fail-open versus fail-closed is a choice per control: rate limiting and identical-question dedup fail open". When the shared contact or ask limiter throws or times out, `lib/rate-limit/rate-limit.ts` asks a module-level in-memory sliding window with the same limit and window, holding 5000 callers at most. Missing Redis credentials still fail open, so development, end-to-end tests and evals run without a limit. The ask daily limit is a fixed window from 00:00 UTC in the shared store and 24 rolling hours in memory. Each fallback logs one error line with the limiter and the cause, and no address or key. A refusal after the first one for a caller is marked `repeat` until the reset the first one reported, whether the shared or the memory limiter answered, so the ask route writes one refusal counter for it. That memory is per instance and holds 5000 callers at most. The other limiters and dedup are unchanged.
 
 ## Alternatives
 

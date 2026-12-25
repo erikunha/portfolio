@@ -150,6 +150,18 @@ describe.each(LIMITED)('$name limiter', ({ name, getter, limit, windowMs, timeou
     expect((await limiter.limit(CALLER)).success).toBe(false);
   });
 
+  it('marks a repeat when the store client cannot be built', async () => {
+    const { Redis } = await import('@upstash/redis');
+    vi.spyOn(Redis, 'fromEnv').mockImplementation(() => {
+      throw new TypeError('Invalid URL');
+    });
+    for (let request = 0; request <= limit; request += 1) {
+      await (await limiterOf(getter)).limit(CALLER);
+    }
+
+    expect((await (await limiterOf(getter)).limit(CALLER)).repeat).toBe(true);
+  });
+
   it('keeps the shared decision while the store answers', async () => {
     const bucket = Math.floor(Date.now() / windowMs);
     await redis.set(`rl:${name}:${CALLER}:${bucket}`, limit);
@@ -194,6 +206,55 @@ describe('repeated refusal', () => {
     expect(first.reason).toBeUndefined();
     expect(second).toMatchObject({ success: false, reason: 'cacheBlock' });
     expect(redis.calls).toEqual([]);
+  });
+});
+
+describe.each(LIMITED)('$name refusals in one window', ({ name, getter, limit, windowMs }) => {
+  async function exhaust() {
+    const limiter = await limiterOf(getter);
+    for (let request = 0; request < limit; request += 1) await limiter.limit(CALLER);
+    return limiter;
+  }
+
+  it('marks every refusal after the first as a repeat while the store is down', async () => {
+    redis.failCommand('eval', new Error('store unavailable'));
+    const limiter = await exhaust();
+
+    const first = await limiter.limit(CALLER);
+    const second = await limiter.limit(CALLER);
+    const third = await limiter.limit(CALLER);
+
+    expect(first.success).toBe(false);
+    expect(first.repeat).toBeUndefined();
+    expect([second.repeat, third.repeat]).toEqual([true, true]);
+  });
+
+  it('marks a repeat when the store goes down after it refused the caller', async () => {
+    const bucket = Math.floor(Date.now() / windowMs);
+    await redis.set(`rl:${name}:${CALLER}:${bucket}`, limit);
+    const limiter = await limiterOf(getter);
+    const shared = await limiter.limit(CALLER);
+    redis.failCommand('eval', new Error('store unavailable'));
+    for (let request = 0; request < limit; request += 1) await limiter.limit(CALLER);
+
+    const fallback = await limiter.limit(CALLER);
+
+    expect(shared.success).toBe(false);
+    expect(shared.repeat).toBeUndefined();
+    expect(fallback).toMatchObject({ success: false, repeat: true });
+  });
+
+  it('counts a refusal as new once the window of the last one has ended', async () => {
+    redis.failCommand('eval', new Error('store unavailable'));
+    const limiter = await exhaust();
+    await limiter.limit(CALLER);
+    vi.advanceTimersByTime(windowMs);
+    for (let request = 0; request < limit; request += 1) await limiter.limit(CALLER);
+
+    const next = await limiter.limit(CALLER);
+
+    expect(next.success).toBe(false);
+    expect(next.repeat).toBeUndefined();
   });
 });
 

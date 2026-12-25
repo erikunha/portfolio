@@ -28,7 +28,7 @@ It skips a value that is not an IP address and falls back to `unknown`.
 `clientRateLimitKey` hashes it like any address, so every request with no valid header shares one salted identifier and one allowance per limiter.
 On Vercel the platform headers are always set, so production clients never reach the fallback.
 The cases that do are local development and an MCP request delivered over an in-memory transport.
-There `ask_erik` shares the `rl:ask` allowance of eight requests per hour and the same spend budget.
+There `ask_erik` shares the ask allowance of eight requests per hour and 20 per UTC day (`rl:ask`, `rl:ask:day`), and the same spend budget.
 
 The sharing is kept because nothing tells such clients apart.
 A bucket per request would let a caller who leaves out or garbles the headers skip every limiter, with only the spend budget left as a bound.

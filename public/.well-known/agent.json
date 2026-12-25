@@ -42,7 +42,8 @@
         "scope": "per-ip",
         "daily": {
           "requests": 20,
-          "window": "24h"
+          "window": "24h",
+          "resetsAt": "00:00 UTC"
         }
       }
     }

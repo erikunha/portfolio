@@ -32,7 +32,6 @@ const OFF_KEYWORDS: ReadonlySet<string> = new Set(['false', '0', 'off', 'no', 'd
 const MAX_ASK_BODY_BYTES = 8_192;
 
 const UNHASHED_IP_LABEL = 'unhashed';
-const LOCAL_CACHE_REFUSAL = 'cacheBlock';
 
 const BUDGET_REFUSALS: Record<
   BudgetRefusalReason,
@@ -86,12 +85,12 @@ const NOT_LIMITED = { limited: false } as const;
 async function checkRateLimit(identifier: RateLimitIdentifier | null): Promise<AskRateDecision> {
   if (identifier === null) return NOT_LIMITED;
   try {
-    const { success, reset, reason } = await getAskLimit().limit(identifier);
+    const { success, reset, repeat } = await getAskLimit().limit(identifier);
     if (success) return NOT_LIMITED;
     return {
       limited: true,
       retryAfter: retryAfterSeconds(reset, Date.now()),
-      repeat: reason === LOCAL_CACHE_REFUSAL,
+      repeat: repeat === true,
     };
   } catch (limitErr) {
     if (isRedisNotConfigured(limitErr)) noteRedisSkipped();

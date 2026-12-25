@@ -379,7 +379,8 @@ Checks run in this order (`features/ask/server/preflight.ts`): kill switch, cros
 
 ### Rate limiting and dedup
 
-- 8 questions per IP per rolling hour (Upstash sliding window).
+- 8 questions per IP per rolling hour (Upstash sliding window) and 20 per UTC day (fixed window from 00:00 UTC). The day is asked only after the hour accepts.
+  A client's refusals are counted once until the reported reset, whichever limiter answered. The others are still answered 429 and logged.
   Every client limiter is keyed by the salted SHA-256 IP hash from `clientRateLimitKey` (`lib/server/rate-limit-key.ts`); IPv6 is bucketed by `/64` before hashing.
   Limiters take a branded `RateLimitIdentifier`, so a raw IP fails the type check.
 - The same question (SHA-256) from the same IP hash within 60 seconds returns 429. A visitor whose hash could not be computed takes no lock.

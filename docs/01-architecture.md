@@ -312,7 +312,7 @@ sequenceDiagram
     R->>R: ASK_ENABLED kill-switch (503 unless true or unset)
     R->>R: isForeignRequest: Sec-Fetch-Site not same-origin or none, or a foreign Origin (403)
     R->>R: clientRateLimitKey(req)  (salted hash of the IP bucket)
-    R->>RL: getAskLimit().limit(ipHash)  (8/h, per-instance fallback on outage, 429 + Retry-After)
+    R->>RL: getAskLimit().limit(ipHash)  (8/h and 20/UTC day, per-instance fallback on outage, 429 + Retry-After)
     R->>R: content type must be application/json (415)
     R->>R: readBoundedBody (8 KiB, 413 payload_too_large)
     R->>R: parse + validate (question, locale, conversationId - trim, model sees <=500 chars)

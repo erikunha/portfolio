@@ -99,7 +99,7 @@ describe('limiter table', () => {
     expect(constructed.map((opts) => opts.prefix)).toEqual(['rl:errlog:day']);
   });
 
-  it('keeps the ask daily cap at 20 per 24 hours under its own prefix', async () => {
+  it('keeps the ask daily cap at 20 per 24 hour fixed window under its own prefix', async () => {
     const { getAskLimit } = await import('@/lib/rate-limit/rate-limit');
 
     await getAskLimit().limit('hashed-caller' as RateLimitIdentifier);
