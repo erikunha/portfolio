@@ -1,5 +1,6 @@
 {
   "permissions": {
+    "ask": ["Bash(gh pr merge:*)", "mcp__github__merge_pull_request"],
     "deny": [
       "Bash(git add .:*)",
       "Bash(git add -A:*)",

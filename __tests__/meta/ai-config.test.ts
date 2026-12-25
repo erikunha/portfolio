@@ -38,7 +38,14 @@ const REQUIRED_DENY_RULES = [
   'Bash(git add --all:*)',
   'Read(./.env)',
 ];
-const OWNED_AI_PATHS = ['/AGENTS.md', '/CLAUDE.md', '/REVIEW.md', '/.claude/', '/.agents/'];
+const OWNED_AI_PATHS = [
+  '/AGENTS.md',
+  '/CLAUDE.md',
+  '/REVIEW.md',
+  '/.claude/',
+  '/.agents/',
+  '/.codex/',
+];
 
 const HARNESS_TERMS =
   /claude-skills|cross-runtime|model-delegate|routing-(?:reviewer|validator|challenger|implementer|tdd|architect)|ROUTING-CONTRACT|hindsight|ai-dev-runtime|\/Users\/|~\/Desktop|MiMo/i;

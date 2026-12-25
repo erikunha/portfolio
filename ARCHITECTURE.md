@@ -683,6 +683,7 @@ Rollback is `vercel rollback <previous-url>`, then a revert pull request on `mai
 
 `AGENTS.md` is the one instruction file for coding agents, and `CLAUDE.md` imports it.
 `.claude/settings.json` holds the deny rules behind the zero-exception rules in `AGENTS.md`, with no hooks and no `defaultMode`.
+It also asks before a merge, and `.codex/rules/merge.rules` does the same for Codex.
 The `review-worker` agent serves the CI review job; the skills and rules serve that job and local sessions.
 [docs/06](docs/06-ai-development.md#agent-files) lists them.
 
