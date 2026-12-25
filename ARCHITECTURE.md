@@ -202,7 +202,7 @@ app/_composition/SiteHome.tsx        # section composition and footer
 app/_composition/ShellSection/       # shell section, composes the ask shell
 app/_composition/AiMetricsSection/   # measured ask tiles, reads the ask metrics
 app/(en)/summary/page.tsx            # one-screen reading view
-app/(en)/cv/page.tsx                 # full CV reading view and print control
+app/(en)/cv/page.tsx                 # full CV reading view and PDF download
 app/(en)/privacy/page.tsx            # what the site keeps about a visitor, and for how long
 app/(pt)/pt/cv/page.tsx              # pt-BR reading view; summary and privacy sit beside it
 features/reading/ui/                  # reading-view shell, sections, actions and page bodies
