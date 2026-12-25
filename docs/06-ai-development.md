@@ -86,7 +86,7 @@ flowchart TD
 - User-global memory depends on the active runtime. No project file defines a handoff location, and no hook or script manages an auto-memory lifecycle. Memory location, loading limits and save behavior depend on the runtime configuration.
 
 The tracked skills, rules and review worker exist for the CI review job.
-The only editor file is `.vscode/extensions.json`, which recommends Biome. The repository holds no MCP configuration and no Codex project settings.
+The only editor file is `.vscode/extensions.json`, which recommends Biome. The repository holds no MCP configuration, and one Codex file, the merge rule.
 Each developer's own tools and settings decide how they work locally.
 
 ## Agent files
@@ -99,7 +99,8 @@ Each developer's own tools and settings decide how they work locally.
 | `.agents/skills/<name>/`  | Project skills, one directory each                                                                     | CI review           |
 | `.claude/rules/*.md`      | Path-scoped rules with `paths:` frontmatter                                                            | CI review           |
 | `.claude/agents/`         | One read-only agent for the CI review job                                                              | CI review           |
-| `.claude/settings.json`   | Team permissions (deny rules); no hooks                                                                | CI review, Claude Code |
+| `.claude/settings.json`   | Team permissions (deny rules, and a prompt before a merge); no hooks                                   | CI review, Claude Code |
+| `.codex/rules/merge.rules` | A prompt before `gh pr merge`                                                                         | Codex, in a trusted project |
 | `.github/CODEOWNERS`      | Code owner for every path above, plus `.github/`, `.husky/`, `scripts/`, the manifests, lockfile and workspace settings, `biome.json`, `vercel.json` and `next.config.ts` | GitHub              |
 
 Personal configuration stays out of the repository: `CLAUDE.local.md`, `.claude/settings.local.json` and the user-level homes of each tool. That includes workflow hooks, review and merge habits, model choices, local skill links and MCP connections.
@@ -134,6 +135,8 @@ A developer may use their own skills for the same surface. The procedure runs un
 `.claude/settings.json` registers no hooks, because a hook in a tracked settings file runs on every contributor's machine.
 
 The permission deny rules enforce the rules with no exceptions for Claude Code: broad `git add`, npm and yarn installs, and reads of local env files. `AGENTS.md` states the same rules for every other tool.
+
+The owner merges into `main`, so an agent stops before a merge. `.claude/settings.json` makes Claude Code ask before `gh pr merge` and the GitHub merge tool. `.codex/rules/merge.rules` makes Codex ask before `gh pr merge`, once the project is trusted; with approvals set to `never` the command is refused. A merge through `gh api` or another tool is outside both rules, and `AGENTS.md` forbids it.
 
 No project hook proves that a plan review, a pre-PR review or an API review took place. The first two are conventions in `AGENTS.md` and `REVIEW.md`; `.claude/rules/api-boundary.md` holds the API rules.
 

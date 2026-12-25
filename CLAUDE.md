@@ -8,5 +8,5 @@
 - The `review-worker` agent is read-only (Read, Grep, Glob) and exists for the CI review job.
 - Personal settings belong in `CLAUDE.local.md` and `.claude/settings.local.json` (both gitignored).
 - `.claude/settings.json` denies broad `git add`, npm and yarn installs and reads of local env files,
-  so those rules in AGENTS.md have no exceptions here. It registers no hooks: workflow hooks belong
+  so those rules in AGENTS.md have no exceptions here. It asks before a pull request merge. It registers no hooks: workflow hooks belong
   in each engineer's own settings.

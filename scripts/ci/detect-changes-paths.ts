@@ -205,6 +205,7 @@ export const UI_PATHS: readonly string[] = [
 export const IGNORED_PATHS: readonly string[] = [
   '.agents/skills/semgrep/agents/openai.yaml',
   '.claude/settings.json',
+  '.codex/rules/merge.rules',
   '.github/CODEOWNERS',
   '.github/claude-review-prompt.md',
   '.github/codeql/codeql-config.yml',
