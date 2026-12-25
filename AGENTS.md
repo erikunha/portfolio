@@ -1,12 +1,6 @@
 # AGENTS.md
 
-Instructions for any coding agent working in this repository. Read it first and follow every file it names:
-
-- `STANDARDS.md`: engineering rules by chapter.
-- `ARCHITECTURE.md`: system design. Read it before proposing infrastructure changes.
-- `DECISIONS.md`: index of the decision log (`docs/decisions/`, standing decisions in `docs/adr/`). Check its locked and rejected list before proposing anything.
-- `REVIEW.md`: what a review reports, blocks and skips.
-- `docs/handbook/lessons.md`: numbered rules from review findings and CI reds.
+Instructions for any coding agent working in this repository. This file is always read. Everything else is read when [Read when](#read-when) says so.
 
 ## Project
 
@@ -15,6 +9,21 @@ Instructions for any coding agent working in this repository. Read it first and 
 Performance, WCAG 2.2 AA and security apply to every change, not as later phases.
 Cross-cutting concerns beat local optimization, and "it is only one consumer" is not a YAGNI argument here.
 If a request conflicts with a budget or gate, say so before complying.
+
+## Read when
+
+| Before you | Read |
+| --- | --- |
+| edit any file | every `.claude/rules/*.md` whose `paths:` list matches it, whatever agent you are |
+| change code, content, styles, tests, dependencies or docs | the `STANDARDS.md` chapter for each subject: 1 rendering, imports and where code goes, 2 API boundary, 3 performance, 4 testing, 5 dependencies, 6 content and types, 7 CSS, 8 accessibility, 9 security and privacy, 10 docs and decisions, 11 developer tooling, 12 design system |
+| change anything | the task index at the top of `docs/handbook/lessons.md`, then the lessons in each group that matches |
+| add or move a route, island, store, cache, section or infrastructure | the `ARCHITECTURE.md` section it touches (3 for islands and budgets, 5 for the variants of a section) |
+| propose a technology or reverse a choice | the locked and rejected lists in `DECISIONS.md` |
+| touch a JavaScript, Lighthouse or INP budget | `ARCHITECTURE.md` section 3 and `docs/08-performance-and-accessibility.md` |
+| open, review or merge a pull request | `REVIEW.md`, `CONTRIBUTING.md`, `docs/handbook/review-merge-release.md` |
+| review a diff by hand | `docs/handbook/review-standard.md` |
+
+Search `docs/decisions/`, `docs/plans/` and `docs/policy-test-ledger.md`. Read one whole only when it is the task.
 
 ## Commands
 
@@ -39,7 +48,7 @@ This is the one list of what must be true before a change is called finished. Ot
 
 Before claiming done, fixed or passing:
 
-- Run `pnpm typecheck && pnpm test --run && pnpm build`, read the output and cite it. "Should pass" is not evidence.
+- Run `pnpm typecheck && pnpm test --run && pnpm build`, read the output and cite it. When `pnpm ci:full` ran on the same revision, cite that run instead. "Should pass" is not evidence.
 - New behavior is covered by unit tests, and by e2e tests for what a visitor can see or do.
 - After fixing a finding, re-run the checks that cover the affected files.
 - Docs, diagrams and screenshots that describe the change are updated, and a search for each renamed or removed symbol, path and literal finds no stale hit.
@@ -65,9 +74,11 @@ Before merging, also:
 
 - A gate measures a real property. Fix the property, never the gate: no audit set to `"off"`, lowered threshold, ignore-list entry, disabled gate, or code wrapped to hide it from the checker. The one acceptable gate edit corrects an assertion that fires on the ideal state. Escalate a gate you cannot fix in scope with root cause, options and the minimum change. Never merge it suppressed.
 - A fix needs: the root cause in one sentence before code; the same pattern searched across the codebase; no deferred debt (inherent limits go in the decision log); the measured property re-checked, with before and after in the commit body.
-- Test first for behavior: for a new function, script or behavior, write the failing test, watch it fail, make it pass. More testing rules: `STANDARDS.md` chapter 4.
+- Test first for behavior: for a new function, script or behavior, write the failing test, watch it fail, make it pass. More testing rules: `.claude/rules/tests.md` and `STANDARDS.md` chapter 4.
 - Look first for appearance: for the layout and look of a section or component, implement it, look at `pnpm dev` at 1280x720 and 375x812 in a real browser, fix what looks wrong, then write or change the tests and baselines that pin the look.
 - While fixing a defect, never edit an existing test to make it pass: add a new test file for the regression and change the source. If an existing test is wrong, say why in the change that edits it.
+- Every error you meet is yours to investigate: fix the cause, or say with evidence why it is out of scope.
+- Stop only the process group you started, never a server by its port. Never run `git checkout`, `restore`, `reset` or `clean` on a tree another writer shares.
 
 ## Stack (locked)
 
@@ -80,17 +91,12 @@ Before merging, also:
 
 ## Rules by topic
 
-- Path rules: `.claude/rules/*.md`. The `paths:` list at the top of each file says what it covers. Whatever agent you are, read every matching one before editing.
-- Budgets: `ARCHITECTURE.md` section 3 (JS numbers, framework floor) and `docs/08-performance-and-accessibility.md` (Lighthouse, lab INP). Never disable a gate to merge.
-- Rendering: React Server Components with static generation, client islands by exception (`STANDARDS.md` chapter 1, `docs/adr/0013-rendering-model.md`).
-- Look and motion: `STANDARDS.md` chapter 7, `docs/adr/0019-look-motion-and-content.md`. Do not remove existing motion.
-- Copy lives in `content/*.ts` in English and pt-BR, never inline in JSX. A change to a section lands in every variant of it (`ARCHITECTURE.md` section 5).
+- Look and motion: do not remove existing motion.
+- Copy lives in `content/*.ts` in English and pt-BR, never inline in JSX. A change to a section lands in every variant of it.
 - Out of scope unless asked: locales beyond pt-BR and EN, light theme, blog or MDX engine, analytics beyond Vercel Web Analytics and the field vitals at `/api/vitals`, auth, accounts, comments, a CMS.
-- Rejected (`docs/adr/0018-scope-and-rejected-technologies.md`): GraphQL, Cloudflare Workers, multi-region deploy, Sentry by default, CAPTCHA on the contact form, per-section routes, a state management library.
 - No magic values: name every unexplained literal. Tests are exempt.
-- No comments in source. The only ones are machine directives (`biome-ignore`, `behavioral-test-allow`, `turbopackIgnore`, `@ts-*`, shebangs, triple-slash). A `biome-ignore` reason says why the rule is wrong here.
-- No em or en dashes anywhere.
-- Writing comments, docs and decisions: `STANDARDS.md` chapter 10.
+- A `biome-ignore` reason says why the rule is wrong here.
+- No em or en dashes in commit messages or pull request text. `check:no-dashes` holds the tracked files.
 
 ## Skill dispatch
 

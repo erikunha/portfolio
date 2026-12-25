@@ -34,7 +34,7 @@ See `ARCHITECTURE.md` for the system design, `STANDARDS.md` for the engineering 
 
 ## Branch and commit conventions
 
-- **Branch names:** `<type>/<description>`, e.g. `feat/contact-form`, `fix/hero-lcp`, `docs/readme`. Valid types: `feat`, `fix`, `chore`, `docs`, `refactor`, `perf`, `test`, `build`, `ci`, `style`, `revert`, `dependabot`, `design-system`. The pre-push hook enforces them.
+- **Branch names:** `<type>/<description>`, e.g. `feat/contact-form`, `fix/hero-lcp`, `perf/font-preload`. Valid types: `feat`, `fix`, `chore`, `docs`, `refactor`, `perf`, `test`, `build`, `ci`, `style`, `revert`, `dependabot`, `design-system`. The pre-push hook enforces them.
 - **Commits:** Conventional Commits with a required scope: `type(scope): description`. The scope is the feature area (`hero`, `contact`, `ci`, `design-system`), not a technical category. The description starts lowercase. commitlint enforces this and caps the subject line at 100 characters.
 - **Stage narrowly:** `git add <files>` or `git add -u`. Do not use `git add .` or `-A`.
 

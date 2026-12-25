@@ -22,7 +22,7 @@ const LOCAL_SKILL_PREFIX = 'speckit-';
 const SKILL_NAME = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 const SKILL_NAME_MAX = 64;
 const SKILL_DESCRIPTION_MAX = 1024;
-const AGENTS_MD_MAX_BYTES = 32 * 1024;
+const AGENTS_MD_MAX_BYTES = 12_000;
 const SPEC_FRONTMATTER_KEYS = new Set([
   'name',
   'description',
@@ -266,6 +266,26 @@ describe('AI configuration guard', { timeout: SUBPROCESS_TEST_TIMEOUT_MS }, () =
       `CLAUDE.md is ${claudeLines} lines; the budget is ${limits['CLAUDE.md'].maxLines}`,
     ).toBeLessThanOrEqual(limits['CLAUDE.md'].maxLines);
     expect(claude.split('\n').find((line) => line.trim() !== '')).toBe('@AGENTS.md');
+  });
+
+  it('lists every active lesson in a group of the index by task', () => {
+    const lessons = readFileSync(join(ROOT, 'docs/handbook/lessons.md'), 'utf8');
+    const section = (title: string): string =>
+      lessons.split(`\n## ${title}\n`)[1]?.split('\n## ')[0] ?? '';
+    const active = [...section('Rules').matchAll(/^(\d+)\. (?!Retired:)/gm)].map((match) =>
+      Number(match[1]),
+    );
+    const indexed = new Set(
+      section('Index by task')
+        .split('\n')
+        .flatMap((line) => line.split('|')[2]?.match(/\d+/g) ?? [])
+        .map(Number),
+    );
+    expect(active.length, 'no numbered lesson found under "## Rules"').toBeGreaterThan(0);
+    expect(
+      active.filter((lesson) => !indexed.has(lesson)),
+      'A lesson outside the index is never read. Add its number to a row of "## Index by task".',
+    ).toEqual([]);
   });
 
   it('commits no personal Claude Code files', () => {

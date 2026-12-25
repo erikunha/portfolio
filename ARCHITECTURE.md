@@ -622,7 +622,7 @@ WCAG 2.2 AA at minimum. axe-core runs in CI and fails on any violation.
 - `pnpm verify` (alias `pnpm ci:local`, `scripts/ci/verify.ts`) runs the steps of CI's `quality-fast` and `typecheck` jobs in parallel (cap 4, `--concurrency <n>`): Biome, TypeScript strict, content validation, the static gates (the dead-code gate runs only in `ci:full` and CI), then unit tests with coverage thresholds. One table prints. The unit tests take a lock that every worktree of the user shares.
 - `pnpm ci:full` runs every check CI runs, one stage at a time (`scripts/ci/ci-full.ts`) under the same machine lock, and ends with a table of passed, failed and not-run stages. A check it cannot reproduce is listed as not-run. [review-merge-release](docs/handbook/review-merge-release.md#open-the-pr) lists the exit codes.
 - `pnpm run doctor` checks a contributor's machine and changes nothing.
-- `DECISIONS.md` (at most 60 KB) is generated from `docs/decisions/YYYY-MM.md` and `docs/adr/`; `pnpm decisions:index` rewrites it and `pnpm check:decisions-index` fails on a missing entry, a stale anchor, an ADR link to no entry or a stale index.
+- `DECISIONS.md` (at most 60 KB) is generated from `docs/decisions/<YYYY-MM>.md` and `docs/adr/`; `pnpm decisions:index` rewrites it and `pnpm check:decisions-index` fails on a missing entry, a stale anchor, an ADR link to no entry or a stale index.
 - End-to-end specs wait for a committed hydration, not a started one: `waitForHydration` (through `gotoHydrated` and `openSectionMenu`). The rule is `docs/handbook/lessons.md` rule 31.
 
 ### CI jobs (GitHub Actions)
