@@ -72,7 +72,7 @@ A performance change follows published Core Web Vitals guidance, is measured bef
 Render the component and inspect the DOM, call the handler and inspect the response, trigger the side effect and assert it happened.
 Reading application source with `readFileSync` to make a structural assertion is banned, except with a `// behavioral-test-allow: <reason>` tag where the file itself is the artifact under test (a config or manifest read, a built CSS asset whose effect jsdom cannot evaluate).
 Every API route, kill switch and interactive client component has a behavioral test.
-No test is deleted without a behavioral replacement.
+A test assertion is removed only under the pruning rule of [ADR 0030](docs/adr/0030-test-removal-rule.md). Any other removal needs a named behavioral replacement.
 A test of a change asserts the new state (the new item, value, layout or behaviour), never that the previous state is gone. Absence is asserted only when absence is the required behaviour (no secret in a response, no JobPosting in the JSON-LD, a gate refusing bad input).
 A claim of the form "held by X" is honest only after you break the property and watch X fail.
 
