@@ -39,7 +39,11 @@
       "rateLimit": {
         "requests": 8,
         "window": "1h",
-        "scope": "per-ip"
+        "scope": "per-ip",
+        "daily": {
+          "requests": 20,
+          "window": "24h"
+        }
       }
     }
   ],

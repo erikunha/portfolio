@@ -218,7 +218,7 @@ export const MANIFEST_ASK = {
   outputContentType: 'text/plain',
   outputDescription:
     'A streamed plain-text answer. On a mid-stream upstream failure the body ends with a NUL-byte sentinel (\\u0000ERR:<message>).',
-  rateLimit: { requests: 8, window: '1h', scope: 'per-ip' },
+  rateLimit: { requests: 8, window: '1h', scope: 'per-ip', daily: { requests: 20, window: '24h' } },
 } as const;
 
 export const MANIFEST_PROFILES = [

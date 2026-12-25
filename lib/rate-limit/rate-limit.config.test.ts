@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import type { RateLimitIdentifier } from '@/lib/server/rate-limit-key';
 
 const slidingWindow = vi.hoisted(() =>
   vi.fn((limit: number, window: string) => ({ algorithm: 'slidingWindow', limit, window })),
@@ -96,6 +97,15 @@ describe('limiter table', () => {
     const { getErrorLogDailyLimit } = await import('@/lib/rate-limit/rate-limit');
     getErrorLogDailyLimit();
     expect(constructed.map((opts) => opts.prefix)).toEqual(['rl:errlog:day']);
+  });
+
+  it('keeps the ask daily cap at 20 per 24 hours under its own prefix', async () => {
+    const { getAskLimit } = await import('@/lib/rate-limit/rate-limit');
+
+    await getAskLimit().limit('hashed-caller' as RateLimitIdentifier);
+
+    expect(fixedWindow).toHaveBeenCalledWith(20, '24 h');
+    expect(constructed.map((opts) => opts.prefix)).toEqual(['rl:ask', 'rl:ask:day']);
   });
 
   it('shares no prefix between two limiters', async () => {

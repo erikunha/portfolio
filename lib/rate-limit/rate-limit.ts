@@ -5,8 +5,8 @@ import { getRedis, isRedisNotConfigured } from '@/lib/redis/redis';
 import { createFallbackLimiter } from '@/lib/server/fallback-limit';
 import type { RateLimitIdentifier } from '@/lib/server/rate-limit-key';
 
-type LimitResult = { success: boolean; reset?: number };
-type Decide = (identifier: RateLimitIdentifier) => Promise<LimitResult & { reason?: string }>;
+type LimitResult = { success: boolean; reset?: number; reason?: string };
+type Decide = (identifier: RateLimitIdentifier) => Promise<LimitResult>;
 
 export interface ClientRateLimiter {
   limit(identifier: RateLimitIdentifier): Promise<LimitResult>;
@@ -30,6 +30,7 @@ const ERROR_LOG_GLOBAL_KEY = 'global';
 const VITALS_DAILY_CAP = 20_000;
 const VITALS_IP_DAILY_CAP = 40;
 const VITALS_GLOBAL_KEY = 'global';
+const ASK_DAILY_CAP = 20;
 const CONTACT_DAILY_CAP = 10;
 const CONTACT_TIMEOUT_MS = 1_000;
 const UNSTORED_SEND_CAP = 20;
@@ -67,6 +68,12 @@ const LIMITERS = {
     prefix: 'rl:vitals:auto:ipday',
   },
   ask: { algorithm: 'slidingWindow', limit: 8, window: '1 h', prefix: 'rl:ask' },
+  askDaily: {
+    algorithm: 'fixedWindow',
+    limit: ASK_DAILY_CAP,
+    window: '24 h',
+    prefix: 'rl:ask:day',
+  },
   contact: {
     algorithm: 'slidingWindow',
     limit: 3,
@@ -135,7 +142,7 @@ function errorName(err: unknown): string {
   return err instanceof Error ? err.name : typeof err;
 }
 
-function inMemory(name: 'ask' | 'contact' | 'contactDaily'): Decide {
+function inMemory(name: 'ask' | 'askDaily' | 'contact' | 'contactDaily'): Decide {
   const { limit, window } = LIMITERS[name];
   const limiter = createFallbackLimiter({
     limit,
@@ -154,7 +161,10 @@ function inTurn(first: Decide, second: Decide | undefined): Decide {
   };
 }
 
-function withFallback(name: 'ask' | 'contact', daily?: 'contactDaily'): () => ClientRateLimiter {
+function withFallback(
+  name: 'ask' | 'contact',
+  daily?: 'askDaily' | 'contactDaily',
+): () => ClientRateLimiter {
   const fallback = inTurn(inMemory(name), daily && inMemory(daily));
   const decideAlone = (identifier: RateLimitIdentifier, cause: string): Promise<LimitResult> => {
     log.error('rate-limit shared store unavailable, using in-memory fallback', {
@@ -194,7 +204,7 @@ function withFallback(name: 'ask' | 'contact', daily?: 'contactDaily'): () => Cl
   };
 }
 
-export const getAskLimit = withFallback('ask');
+export const getAskLimit = withFallback('ask', 'askDaily');
 
 export const getContactLimit = withFallback('contact', 'contactDaily');
 

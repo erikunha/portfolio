@@ -178,6 +178,25 @@ describe.each(LIMITED)('$name limiter', ({ name, getter, limit, windowMs, timeou
   });
 });
 
+describe('repeated refusal', () => {
+  const HOUR_MS = 3_600_000;
+  const ASK_LIMIT = 8;
+
+  it('is answered by the local cache, with no store command', async () => {
+    await redis.set(`rl:ask:${CALLER}:${Math.floor(Date.now() / HOUR_MS)}`, ASK_LIMIT);
+    const limiter = await limiterOf('getAskLimit');
+    const first = await limiter.limit(CALLER);
+    redis.clearCalls();
+
+    const second = await limiter.limit(CALLER);
+
+    expect(first.success).toBe(false);
+    expect(first.reason).toBeUndefined();
+    expect(second).toMatchObject({ success: false, reason: 'cacheBlock' });
+    expect(redis.calls).toEqual([]);
+  });
+});
+
 describe('unstored send allowance', () => {
   const CAP = 20;
   const DAY_MS = 86_400_000;

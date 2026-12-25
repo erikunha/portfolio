@@ -102,7 +102,7 @@ describe('/api/ask kill switch: behavioral (PR 7, replaces source-grep)', () => 
     const { POST } = await import('@/app/api/ask/route');
     const res = await POST(makeRequest());
     expect(res.status).toBe(200);
-    expect(rateLimitMock).toHaveBeenCalledOnce();
+    expect(rateLimitMock).toHaveBeenCalledTimes(2);
 
     const reader = res.body?.getReader();
     if (reader) {
