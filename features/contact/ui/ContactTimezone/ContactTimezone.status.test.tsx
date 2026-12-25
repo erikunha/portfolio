@@ -1,8 +1,11 @@
-import { act, within } from '@testing-library/react';
+import { act, render, within } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
+import { contactCopy } from '@/content/contact-copy';
 import { contactHoursPhrase, fillCopy } from '@/content/contact-rules';
+import { SITE_LOCALE } from '@/content/site-locale';
 import { setupUser } from '@/tests/support/user';
 import {
+  ContactTimezone,
   copy,
   HOURS_PER_ROW,
   input,
@@ -30,6 +33,27 @@ describe('ContactTimezone status and clocks', () => {
       fillCopy(copy.status.offHours, { hours: 15 }),
     );
     expect(testId('ctz-status').getAttribute('data-online')).toBe('false');
+  });
+
+  it.each([
+    ['a Saturday', '2026-01-17T15:00:00Z', 46],
+    ['Christmas', '2026-12-25T15:00:00Z', 70],
+    ['New Year', '2027-01-01T15:00:00Z', 70],
+  ])('reads OFF HOURS at noon on %s', (_name, iso, hours) => {
+    renderAt(new Date(iso));
+
+    expect(testId('ctz-status').textContent).toContain(fillCopy(copy.status.offHours, { hours }));
+    expect(testId('ctz-status').getAttribute('data-online')).toBe('false');
+  });
+
+  it('tells a visitor of the Portuguese page that Christmas is off hours', () => {
+    vi.setSystemTime(new Date('2026-12-25T15:00:00Z'));
+
+    render(<ContactTimezone copy={contactCopy[SITE_LOCALE.pt].timezone} />);
+
+    expect(testId('ctz-status').textContent).toContain(
+      'FORA DO HORÁRIO · volta em ~70h, envie mesmo assim',
+    );
   });
 
   it('shows both clocks with seconds, one per zone', () => {

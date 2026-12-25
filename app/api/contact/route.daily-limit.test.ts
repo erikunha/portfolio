@@ -15,7 +15,7 @@ const SECOND_MS = 1000;
 const DAY_START = new Date('2026-12-12T00:00:00.000Z').getTime();
 const DAY_END = DAY_START + DAY_MS;
 const START = DAY_START + HOUR_MS;
-const SHARED_TIMEOUT_MS = 5_000;
+const CONTACT_TIMEOUT_MS = 1_000;
 const DAILY_PREFIX = 'rl:contact:day:';
 const SCRIPT_COMMANDS = ['evalsha', 'eval'] as const;
 const send = vi.fn();
@@ -149,7 +149,7 @@ const OUTAGES = [
   {
     outage: 'the store times out',
     break: () => breakStore((command) => redis.hangCommand(command)),
-    waitMs: SHARED_TIMEOUT_MS,
+    waitMs: CONTACT_TIMEOUT_MS,
     cause: 'timeout',
   },
   {
@@ -161,7 +161,7 @@ const OUTAGES = [
   {
     outage: 'only the daily counter times out',
     break: () => breakDailyCounter(() => new Promise<never>(() => undefined)),
-    waitMs: SHARED_TIMEOUT_MS,
+    waitMs: CONTACT_TIMEOUT_MS,
     cause: 'timeout',
   },
 ] as const;
@@ -198,6 +198,21 @@ describe('contact daily limit during an outage', () => {
       'rate-limit shared store unavailable, using in-memory fallback',
       { limiter: 'contact', cause: outage.cause },
     );
+  });
+
+  it('gives up on a silent daily counter after one second', async () => {
+    breakDailyCounter(() => new Promise<never>(() => undefined));
+    const limiter = await contactLimit();
+    let decided = false;
+    void limiter.limit(caller).then(() => {
+      decided = true;
+    });
+
+    await vi.advanceTimersByTimeAsync(CONTACT_TIMEOUT_MS - 1);
+    expect(decided).toBe(false);
+    await vi.advanceTimersByTimeAsync(1);
+
+    expect(decided).toBe(true);
   });
 
   it('does not count a message the 10 minute window refused', async () => {
