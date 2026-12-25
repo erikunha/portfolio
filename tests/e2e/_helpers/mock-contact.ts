@@ -4,7 +4,6 @@ export const UUID_V4 = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-
 
 export type ContactMockState =
   | 'happy'
-  | 'honeypot'
   | 'queued'
   | 'validation-error'
   | 'rate-limit'
@@ -29,7 +28,7 @@ export type ContactReply = {
 const HTTP = { ok: 200, accepted: 202, badRequest: 400, tooManyRequests: 429, badGateway: 502 };
 
 const FAILURES: Record<
-  Exclude<ContactMockState, 'happy' | 'honeypot'>,
+  Exclude<ContactMockState, 'happy'>,
   { status: number; error: ContactErrorBody }
 > = {
   queued: {
@@ -60,7 +59,7 @@ const FAILURES: Record<
 
 export function contactReply(state: ContactMockState, requestId: string): ContactReply {
   const headers = { 'X-Request-Id': requestId };
-  if (state === 'happy' || state === 'honeypot') {
+  if (state === 'happy') {
     return { status: HTTP.ok, headers, body: { ok: true, requestId } };
   }
   const { status, error } = FAILURES[state];

@@ -101,15 +101,15 @@ describe('useContactSubmit', () => {
       expect(listRefs()).toContain(REF);
       const [url, init] = fetchMock.mock.calls[0] as unknown as [string, RequestInit];
       expect(url).toBe('/api/contact');
-      expect(JSON.parse(String(init.body))).toEqual({ ...VALID, field_company: '' });
+      expect(JSON.parse(String(init.body))).toEqual({ ...VALID, hp_check: '' });
     });
 
-    it('sends the honeypot value as field_company', async () => {
+    it('sends the honeypot value as hp_check', async () => {
       const fetchMock = reply({ ok: true, requestId: REF });
       const hook = mount(VALID, 'Acme');
       await send(hook);
       const [, init] = fetchMock.mock.calls[0] as unknown as [string, RequestInit];
-      expect(JSON.parse(String(init.body)).field_company).toBe('Acme');
+      expect(JSON.parse(String(init.body)).hp_check).toBe('Acme');
     });
 
     it('falls back to the response header when the body has no request id', async () => {
