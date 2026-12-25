@@ -8,6 +8,11 @@ const REPO_ROOT = path.resolve(__dirname, '..', '..');
 const ROOT_DOCS = ['AGENTS.md', 'README.md', 'ARCHITECTURE.md', 'STANDARDS.md', 'REVIEW.md'];
 const DOCS_DIR = 'docs';
 const HISTORY_DIR = 'docs/decisions/';
+const PUBLISHED_COPY = [
+  'content/projects.ts',
+  'scripts/codegen/discovery-copy.ts',
+  'public/llms.txt',
+];
 const MODEL_ID_PATTERN = /anthropic\/claude-(?:haiku|sonnet|opus)-\d+(?:[.-]\d+)*/g;
 const MODEL_NAME_PATTERN = /\b(?:Haiku|Sonnet|Opus) \d+(?:\.\d+)?\b/g;
 const FAMILY_AND_VERSION = /^anthropic\/claude-(haiku|sonnet|opus)-(\d+(?:[.-]\d+)*)$/;
@@ -27,6 +32,14 @@ function staleMentions(text: string, askModel: string): string[] {
   ];
 }
 
+function stalePerFile(paths: readonly string[]): string[] {
+  return paths.flatMap((relativePath) =>
+    staleMentions(readFileSync(path.join(REPO_ROOT, relativePath), 'utf-8'), ASK_MODEL).map(
+      (found) => `${relativePath}: ${found}`,
+    ),
+  );
+}
+
 function docPaths(): string[] {
   const nested = listFiles(path.join(REPO_ROOT, DOCS_DIR), { include: /\.md$/ })
     .map((rel) => path.join(DOCS_DIR, rel))
@@ -44,11 +57,10 @@ describe('docs name the ask model from features/ask/server/model.ts', () => {
   });
 
   it('finds no stale model id or name in any doc', () => {
-    const stale = docPaths().flatMap((relativePath) =>
-      staleMentions(readFileSync(path.join(REPO_ROOT, relativePath), 'utf-8'), ASK_MODEL).map(
-        (found) => `${relativePath}: ${found}`,
-      ),
-    );
-    expect(stale).toEqual([]);
+    expect(stalePerFile(docPaths())).toEqual([]);
+  });
+
+  it('finds no stale model id or name in the published copy', () => {
+    expect(stalePerFile(PUBLISHED_COPY)).toEqual([]);
   });
 });

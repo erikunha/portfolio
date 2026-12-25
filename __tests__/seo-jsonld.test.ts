@@ -3,6 +3,7 @@ import { join } from 'node:path';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { buildPageMetadata } from '@/app/_lib/build-metadata';
 import { linksContent, TIKTOK_URL, YOUTUBE_CHANNEL_URL } from '@/content/links';
+import { receiptDelta } from '@/content/profile';
 import { cvDocument, cvJsonLdByLocale } from '@/content/reading-views';
 import { OG_IMAGE_PATH, PERSON_ID, personSchema, websiteNode } from '@/content/seo';
 import { SITE_HTML_LANG, SITE_LOCALE, SITE_OG_LOCALE } from '@/content/site-locale';
@@ -181,7 +182,7 @@ describe('llms.txt impact lines', () => {
     const { heroContent } = await import('@/content/hero');
     const stat = heroContent[SITE_LOCALE.en].stats.find((entry) => entry.label.includes('(LCP)'));
     expect(stat?.value).toBe('−49%');
-    expect(read('public/llms.txt')).toContain('- -49% LCP');
+    expect(read('public/llms.txt')).toContain(`- ${receiptDelta('LCP')} LCP`);
   });
 
   it('carries the hero conversion receipt', async () => {
