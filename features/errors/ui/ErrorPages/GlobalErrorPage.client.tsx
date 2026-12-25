@@ -1,7 +1,7 @@
 'use client';
 
 import { usePathname } from 'next/navigation';
-import { lazy, Suspense } from 'react';
+import { useEffect } from 'react';
 import { PageMain } from '@/components/PageMain';
 import { type ServerErrorCore, serverErrorCore } from '@/content/server-error-core';
 import { localeOfPath, SITE_HTML_LANG } from '@/content/site-locale';
@@ -14,13 +14,19 @@ const FALLBACK_MONO_FONT = 'ui-monospace, SFMono-Regular, Menlo, Consolas, monos
 function StaticServerError({
   content,
   retry,
-}: Pick<RouteErrorProps, 'retry'> & { content: ServerErrorCore }) {
+  digest,
+}: Pick<RouteErrorProps, 'retry'> & { content: ServerErrorCore; digest?: string | undefined }) {
   return (
     <PageMain className={ERROR_MAIN_CLASS}>
       <ErrorHeading>{content.code}</ErrorHeading>
       <div className="err-log" role="alert">
         <p className="err-text">{content.message}</p>
       </div>
+      {digest ? (
+        <p className="err-ref">
+          <code>{digest}</code>
+        </p>
+      ) : null}
       <div className="err-actions">
         <button type="button" className="btn" data-variant="primary" onClick={retry}>
           {content.retryLabel}
@@ -33,26 +39,19 @@ function StaticServerError({
   );
 }
 
-function StaticServerErrorBody({ retry }: RouteErrorProps) {
-  const locale = localeOfPath(usePathname());
-  return <StaticServerError content={serverErrorCore[locale]} retry={retry} />;
-}
-
-const GlobalErrorBody = lazy(() =>
-  import('./GlobalErrorBody.client')
-    .then((mod) => ({ default: mod.GlobalErrorBody }))
-    .catch(() => ({ default: StaticServerErrorBody })),
-);
-
 export function GlobalErrorPage({ error, retry }: RouteErrorProps) {
   const locale = localeOfPath(usePathname());
+
+  useEffect(() => {
+    import('@/lib/errors/report-global-error.client')
+      .then(({ reportGlobalError }) => reportGlobalError(error))
+      .catch(() => undefined);
+  }, [error]);
 
   return (
     <html lang={SITE_HTML_LANG[locale]}>
       <body style={{ fontFamily: FALLBACK_MONO_FONT }}>
-        <Suspense fallback={<StaticServerError content={serverErrorCore[locale]} retry={retry} />}>
-          <GlobalErrorBody error={error} retry={retry} />
-        </Suspense>
+        <StaticServerError content={serverErrorCore[locale]} retry={retry} digest={error.digest} />
       </body>
     </html>
   );

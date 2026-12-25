@@ -181,6 +181,11 @@
     overflow-wrap: anywhere;
   }
 
+  .err-ref-status {
+    flex-basis: 100%;
+    overflow-wrap: anywhere;
+  }
+
   .eb-fallback {
     display: flex;
     flex-direction: column;

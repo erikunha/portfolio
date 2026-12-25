@@ -4,6 +4,7 @@ import {
   CHUNK_RECOVERY_DELAY_MS,
   CHUNK_RECOVERY_STORAGE_KEY,
 } from '@/lib/errors/chunk-load-recovery.client';
+import { reportGlobalError } from '@/lib/errors/report-global-error.client';
 import { useErrorReport } from './ErrorPages.client';
 
 vi.mock('next/navigation', () => ({ usePathname: () => '/' }));
@@ -62,5 +63,12 @@ describe('route and global error pages recover from a chunk load error', () => {
     render(<Reporter error={new Error('boom')} />);
     vi.advanceTimersByTime(CHUNK_RECOVERY_DELAY_MS);
     expect(reload).not.toHaveBeenCalled();
+  });
+
+  it('reports and reloads once from the global error reporter', () => {
+    reportGlobalError(chunkError());
+    vi.advanceTimersByTime(CHUNK_RECOVERY_DELAY_MS);
+    expect(fetchSpy).toHaveBeenCalledTimes(1);
+    expect(reload).toHaveBeenCalledTimes(1);
   });
 });
