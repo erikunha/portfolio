@@ -3,8 +3,6 @@ import {
   buildRouteTable,
   type PrerenderManifest,
   renderRouteTableDoc,
-  renderRouteTableText,
-  stablePrerenderJson,
 } from '../baseline/route-table';
 
 const APP_PATHS = {
@@ -65,15 +63,6 @@ describe('buildRouteTable', () => {
   });
 });
 
-describe('renderRouteTableText', () => {
-  it('writes one tab separated line per route', () => {
-    const text = renderRouteTableText(buildRouteTable(APP_PATHS, PRERENDER));
-    expect(text.split('\n')).toContain('/\tpage\tpartial\t60\t3600');
-    expect(text.split('\n')).toContain('/api/healthz\troute\tdynamic\t-\t-');
-    expect(text.endsWith('\n')).toBe(true);
-  });
-});
-
 describe('renderRouteTableDoc', () => {
   const doc = renderRouteTableDoc(buildRouteTable(APP_PATHS, PRERENDER));
 
@@ -118,39 +107,5 @@ describe('renderRouteTableDoc', () => {
 
   it('is deterministic', () => {
     expect(renderRouteTableDoc(buildRouteTable(APP_PATHS, PRERENDER))).toBe(doc);
-  });
-});
-
-describe('stablePrerenderJson', () => {
-  const manifest = {
-    version: 4,
-    routes: {
-      '/': { renderingMode: 'PARTIALLY_STATIC', htmlSize: 464314, dataRoute: '/index.rsc' },
-    },
-    dynamicRoutes: { '/[...missing]': { htmlSize: 22791, routeRegex: '^/(.+?)$' } },
-    notFoundRoutes: [],
-    preview: { previewModeId: 'random', previewModeSigningKey: 'random' },
-  };
-
-  it('drops the sizes and the preview keys, which change with every build', () => {
-    const text = stablePrerenderJson(manifest);
-    expect(text).not.toContain('htmlSize');
-    expect(text).not.toContain('previewMode');
-    expect(text).not.toContain('random');
-  });
-
-  it('keeps the routes, their render mode and their data routes', () => {
-    const parsed = JSON.parse(stablePrerenderJson(manifest));
-    expect(parsed.routes['/']).toEqual({
-      renderingMode: 'PARTIALLY_STATIC',
-      dataRoute: '/index.rsc',
-    });
-    expect(parsed.dynamicRoutes['/[...missing]']).toEqual({ routeRegex: '^/(.+?)$' });
-  });
-
-  it('is the same text for two builds that differ only in sizes', () => {
-    const rebuilt = JSON.parse(JSON.stringify(manifest));
-    rebuilt.routes['/'].htmlSize = 1;
-    expect(stablePrerenderJson(rebuilt)).toBe(stablePrerenderJson(manifest));
   });
 });

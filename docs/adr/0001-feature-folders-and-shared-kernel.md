@@ -1,7 +1,7 @@
 # 0001. Code is organised in feature folders around a small shared kernel
 
 Date: 2026-12-15
-Status: Superseded in part by 0026 (client file marker folder, MCP and stylesheet paths)
+Status: Superseded in part by 0026 (client file marker folder, MCP and stylesheet paths) and 0029 (the compiled-CSS compare guard)
 
 ## Context
 
