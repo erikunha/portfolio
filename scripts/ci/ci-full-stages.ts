@@ -371,7 +371,7 @@ const lighthouse = (id: string, title: string, job: string, configFile: string):
   },
   command: (ctx) => ({
     file: 'pnpm',
-    args: ['exec', 'lhci', 'autorun', `--config=${join(ctx.workDir, configFile)}`],
+    args: ['lhci', `--config=${join(ctx.workDir, configFile)}`],
   }),
 });
 
