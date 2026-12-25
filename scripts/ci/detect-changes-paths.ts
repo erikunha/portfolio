@@ -115,6 +115,7 @@ const APP_MANUAL_PATHS: readonly string[] = [
   'scripts/gates/flight-payload.budget.json',
   'scripts/ci/gates-runtime.ts',
   'scripts/ci/install-playwright-browsers.ts',
+  'scripts/ci/lighthouse-ci.ts',
   'scripts/ci/lighthouse-part.ts',
   'scripts/ci/wait-argos-reference.ts',
   'patches/',
@@ -155,6 +156,7 @@ const BROWSER_ROOTS: readonly string[] = [
   ...VISUAL_ROOTS,
   'tests/inp/',
   'tests/a11y/',
+  'scripts/ci/lighthouse-ci.ts',
   'scripts/ci/lighthouse-part.ts',
 ];
 

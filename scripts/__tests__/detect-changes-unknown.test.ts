@@ -107,6 +107,7 @@ describe('detect-changes on paths no selector matches', {
   });
 
   it.each<[string, Partial<typeof EVERY_JOB>]>([
+    ['scripts/ci/lighthouse-ci.ts', { app: 'true', ui: 'false' }],
     ['scripts/ci/lighthouse-part.ts', { app: 'true', ui: 'false' }],
     ['scripts/lib/is-main.ts', { app: 'true' }],
     ['scripts/lib/github-client.ts', { app: 'true', ui: 'true' }],
