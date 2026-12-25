@@ -112,7 +112,7 @@ describe('messageOf', () => {
 
 describe('digestSubject', () => {
   it('counts the fingerprints it lists', () => {
-    expect(format.digestSubject(DAY, 3)).toContain(`3 client error fingerprints for ${DAY}`);
+    expect(format.digestSubject(DAY, 3)).toContain(`3 error fingerprints for ${DAY}`);
   });
 
   it('announces the report cap when it lists none', () => {
@@ -148,6 +148,32 @@ describe('digestText', () => {
       Array.from({ length: 25 }, (_unused, rank) => `f${size - rank}`),
     );
     expect(body.slice(25)).toEqual(overflow);
+  });
+
+  it('lists a server fingerprint in its own block ahead of 30 noisier client ones', () => {
+    const noisy = Array.from({ length: 30 }, (_unused, index) => total(`f${index}`, 100));
+
+    const lines = format.digestText(DAY, [...noisy, total('srv-a1', 1)], NO_EXTRAS).split('\n');
+
+    expect(lines.slice(0, 5)).toEqual([
+      `Server error fingerprints for ${DAY} (UTC).`,
+      '',
+      'srv-a1  1x  new  [r1]  boom',
+      '',
+      expect.stringContaining(`Client error fingerprints for ${DAY}`),
+    ]);
+    expect(lines.slice(6)).toHaveLength(26);
+    expect(lines.at(-1)).toBe('and 5 more fingerprints');
+  });
+
+  it('gives the server block 25 lines of its own', () => {
+    const server = Array.from({ length: 27 }, (_unused, index) => total(`srv-${index}`, 1));
+
+    const lines = format.digestText(DAY, [...server, total('f1', 4)], NO_EXTRAS).split('\n');
+
+    expect(lines.filter((line) => line.startsWith('srv-'))).toHaveLength(25);
+    expect(lines).toContain('and 2 more fingerprints');
+    expect(lines).toContain('f1  4x  new  [r1]  boom');
   });
 
   it('explains after the list what was left out of it and why it may be partial', () => {

@@ -27,6 +27,10 @@ type LimiterSpec = {
 const ERROR_LOG_DAILY_CAP = 500;
 const ERROR_LOG_IP_DAILY_CAP = 50;
 const ERROR_LOG_GLOBAL_KEY = 'global';
+const ERROR_SERVER_DAILY_CAP = 100;
+const CSP_COUNT_DAILY_CAP = 500;
+const ERROR_SERVER_GLOBAL_KEY = 'global';
+const CSP_COUNT_GLOBAL_KEY = 'global';
 const VITALS_DAILY_CAP = 20_000;
 const VITALS_IP_DAILY_CAP = 40;
 const VITALS_GLOBAL_KEY = 'global';
@@ -93,6 +97,18 @@ const LIMITERS = {
   lighthouse: { algorithm: 'slidingWindow', limit: 30, window: '1 m', prefix: 'rl:lighthouse' },
   cspReport: { algorithm: 'slidingWindow', limit: 60, window: '1 m', prefix: 'rl:csp-report' },
   errorLog: { algorithm: 'slidingWindow', limit: 10, window: '1 m', prefix: 'rl:errlog' },
+  errorServerDaily: {
+    algorithm: 'fixedWindow',
+    limit: ERROR_SERVER_DAILY_CAP,
+    window: '1 d',
+    prefix: 'rl:errsrv:day',
+  },
+  cspCountDaily: {
+    algorithm: 'fixedWindow',
+    limit: CSP_COUNT_DAILY_CAP,
+    window: '1 d',
+    prefix: 'rl:csp-report:day',
+  },
   errorLogDaily: {
     algorithm: 'fixedWindow',
     limit: ERROR_LOG_DAILY_CAP,
@@ -247,6 +263,26 @@ export function getCspReportLimit(): ClientRateLimiter {
 
 export function getErrorLogLimit(): ClientRateLimiter {
   return limiterFor('errorLog');
+}
+
+let _errorServerDailyLimit: GlobalRateLimiter | undefined;
+
+export function getErrorServerDailyLimit(): GlobalRateLimiter {
+  if (!_errorServerDailyLimit) {
+    const shared = limiterFor('errorServerDaily');
+    _errorServerDailyLimit = { limit: () => shared.limit(ERROR_SERVER_GLOBAL_KEY) };
+  }
+  return _errorServerDailyLimit;
+}
+
+let _cspCountDailyLimit: GlobalRateLimiter | undefined;
+
+export function getCspCountDailyLimit(): GlobalRateLimiter {
+  if (!_cspCountDailyLimit) {
+    const shared = limiterFor('cspCountDaily');
+    _cspCountDailyLimit = { limit: () => shared.limit(CSP_COUNT_GLOBAL_KEY) };
+  }
+  return _cspCountDailyLimit;
 }
 
 let _errorLogDailyLimit: GlobalRateLimiter | undefined;

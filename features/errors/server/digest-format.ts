@@ -1,4 +1,5 @@
 import type { FingerprintTotal } from './digest-store';
+import { SERVER_FINGERPRINT_PREFIX } from './error-store';
 
 export const OVER_THRESHOLD_COUNT = 20;
 
@@ -85,8 +86,19 @@ interface DigestExtras {
 
 export function digestSubject(day: string, flaggedCount: number): string {
   return flaggedCount > 0
-    ? `[portfolio] ${flaggedCount} client error fingerprints for ${day}`
-    : `[portfolio] client error report cap reached for ${day}`;
+    ? `[portfolio] ${flaggedCount} error fingerprints for ${day}`
+    : `[portfolio] error report cap reached for ${day}`;
+}
+
+function listedLines(totals: readonly FingerprintTotal[]): string[] {
+  const sorted = [...totals].sort((a, b) => b.count - a.count);
+  const lines = sorted.slice(0, MAX_LISTED_FINGERPRINTS).map((total) => {
+    const reason = total.isNew ? 'new' : `over ${OVER_THRESHOLD_COUNT}`;
+    const releases = [...total.releases].sort().join(',');
+    return `${total.fingerprint}  ${total.count}x  ${reason}  [${releases}]  ${total.message}`;
+  });
+  const hidden = sorted.length - lines.length;
+  return hidden > 0 ? [...lines, `and ${hidden} more fingerprints`] : lines;
 }
 
 export function digestText(
@@ -94,14 +106,12 @@ export function digestText(
   flagged: readonly FingerprintTotal[],
   { taggedCount, capReached, truncatedAfterPages }: DigestExtras,
 ): string {
-  const sorted = [...flagged].sort((a, b) => b.count - a.count);
-  const lines = sorted.slice(0, MAX_LISTED_FINGERPRINTS).map((total) => {
-    const reason = total.isNew ? 'new' : `over ${OVER_THRESHOLD_COUNT}`;
-    const releases = [...total.releases].sort().join(',');
-    return `${total.fingerprint}  ${total.count}x  ${reason}  [${releases}]  ${total.message}`;
-  });
-  const hidden = sorted.length - lines.length;
-  const more = hidden > 0 ? [`and ${hidden} more fingerprints`] : [];
+  const fromServer = ({ fingerprint }: FingerprintTotal) =>
+    fingerprint.startsWith(SERVER_FINGERPRINT_PREFIX);
+  const serverLines = listedLines(flagged.filter(fromServer));
+  const server = serverLines.length
+    ? [`Server error fingerprints for ${day} (UTC).`, '', ...serverLines, '']
+    : [];
   const partial =
     truncatedAfterPages === undefined
       ? []
@@ -119,10 +129,10 @@ export function digestText(
       ]
     : [];
   return [
+    ...server,
     `Client error fingerprints for ${day} (UTC) that are new or reached ${OVER_THRESHOLD_COUNT} reports.`,
     '',
-    ...lines,
-    ...more,
+    ...listedLines(flagged.filter((total) => !fromServer(total))),
     ...tagged,
     ...cap,
     ...partial,
