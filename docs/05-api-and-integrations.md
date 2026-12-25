@@ -54,7 +54,7 @@ The `/api/contact-retry` cron retries it while it is under 24 hours old, the Res
 `CONTACT_MAX_RETRY_ATTEMPTS` caps the count.
 [`ARCHITECTURE.md`](../ARCHITECTURE.md) describes the retry.
 
-`ContactForm` shows the 202 as saved with delivery pending and offers LinkedIn for a faster reply.
+`ContactForm` shows the 202 as saved with the send not confirmed and offers LinkedIn for a faster reply.
 It never shows a server `error.message`.
 It maps `error.code` to locale copy (`contactErrorMessage` in `content/contact-rules.ts`).
 A `200` carries the `requestId`, the same id stored as the message key and printed as `Ref:` in the email.

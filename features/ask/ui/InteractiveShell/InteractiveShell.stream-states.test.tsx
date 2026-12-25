@@ -170,7 +170,7 @@ describe('InteractiveShell stream states', () => {
       const headline = visible(container).querySelector('strong');
       expect(headline?.textContent).toBe('! slow down: 38 min until the next question');
       expect(bar(container)).toBe('.'.repeat(20));
-      expect(visible(container).textContent).toContain('help, cat stack.md and whoami still work.');
+      expect(visible(container).textContent).toContain('help, contact and whoami still work.');
       expect(container.querySelector('[data-kind="error"]')).toBeNull();
       expect(within(container).queryByTestId('shell-receipt')).toBeNull();
       expect(
@@ -283,9 +283,7 @@ describe('InteractiveShell stream states', () => {
       });
       const error = container.querySelector('[data-kind="error"]');
       expect(error?.querySelector('strong')?.textContent).toBe('ask: timeout');
-      expect(error?.textContent).toContain(
-        'the model went quiet for 15s. The partial answer above is kept.',
-      );
+      expect(error?.textContent).toContain('the model went quiet for 15s.');
     });
 
     it('keeps the partial answer above the timeout line', async () => {
@@ -330,12 +328,27 @@ describe('InteractiveShell stream states', () => {
         await vi.advanceTimersByTimeAsync(IDLE_MS);
       });
       const error = container.querySelector('[data-kind="error"]');
-      expect(error?.textContent).toContain(
-        'o modelo ficou em silêncio por 15s. A resposta parcial acima foi mantida.',
-      );
+      expect(error?.textContent).toContain('o modelo ficou em silêncio por 15s.');
       expect(
         within(container).getByRole('button', { name: 'Tentar de novo a última pergunta' }),
       ).toHaveTextContent('[ TENTAR DE NOVO ]');
+    });
+  });
+
+  describe('a response with no body', () => {
+    it.each([
+      [SITE_LOCALE.en, 'no answer came back'],
+      [SITE_LOCALE.pt, 'a resposta não chegou'],
+    ])('says so in plain words (%s)', async (locale, sentence) => {
+      vi.stubGlobal(
+        'fetch',
+        vi.fn(async () => new Response(null)),
+      );
+      const container = await renderShell(locale);
+      await submitQuestion(container, 'a question');
+      await flushMicrotasks();
+      await flushFrames();
+      expect(container.textContent).toContain(sentence);
     });
   });
 

@@ -4,11 +4,11 @@ import { SITE_LOCALE, type SiteLocale } from './site-locale';
 export const offlineNotice: Record<SiteLocale, OfflineNotice> = {
   [SITE_LOCALE.en]: {
     badge: '○ NO SIGNAL',
-    message: 'you are offline · forms will wait, pages already open still work',
+    message: 'you are offline · pages already open still work; sending needs a connection',
   },
   [SITE_LOCALE.pt]: {
     badge: '○ SEM SINAL',
     message:
-      'você está offline · os formulários esperam, as páginas já abertas continuam funcionando',
+      'você está offline · as páginas já abertas continuam funcionando; para enviar, é preciso ter internet',
   },
 };
