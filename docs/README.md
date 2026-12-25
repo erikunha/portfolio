@@ -79,7 +79,7 @@ Neither is evidence that a tracked check ran.
 ```
 portfolio/
 ├── app/                  Next.js App Router: routes, layouts, API handlers, design-system MDX
-│   ├── (en)/             English routes and their root layout (html lang en-US); page.tsx is the composition root (RSC)
+│   ├── (en)/             English routes and their root layout (html lang en-US); page.tsx renders SiteHome, the composition root
 │   │   └── design-system/   MDX pages (overview, tokens, components, enforcement, changelog, foundations/*, primitives/*)
 │   ├── (pt)/             pt-BR routes and their root layout (html lang pt-BR)
 │   ├── _composition/     composition root: SiteShell, SiteHome, SiteNotFound, RootShell, route error pages, sections that join features
