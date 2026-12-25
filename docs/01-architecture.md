@@ -349,15 +349,16 @@ sequenceDiagram
         R->>G: Layer-1 egress scan (leak markers / 4000-char runaway)
         alt leak/runaway
             G-->>R: abort -> append STREAM_ERR_SENTINEL
-        else provider failure, interrupted finish or 30s deadline
-            R-->>U: append STREAM_ERR_SENTINEL with the interrupted message
-        else finishReason content-filter (model refusal)
-            R-->>U: append STREAM_ERR_SENTINEL with REFUSAL_PREFIX and the refused message
-        else finishReason length (output cap)
-            R-->>U: append the truncation notice
         else clean
             R-->>U: enqueue chunk
         end
+    end
+    alt provider failure, watchdog, interrupted finish or 30s deadline
+        R-->>U: append STREAM_ERR_SENTINEL with the interrupted message
+    else finishReason content-filter (model refusal)
+        R-->>U: append STREAM_ERR_SENTINEL with REFUSAL_PREFIX and the refused message
+    else finishReason length (output cap)
+        R-->>U: append the truncation notice
     end
 ```
 
@@ -372,7 +373,7 @@ sequenceDiagram
     U->>U: parseStreamChunk per chunk, the typed line reads it once per frame
     R->>KV: after(): settleReservation refunds the unused part
     R->>KV: after(): Layer-2 audit, ask-log write (redact, then cut), ask:conv:{id} index, guard counters
-    U->>U: finalize() -> commit answer (or error line) into history
+    U->>U: turn.finish() commits the answer (or error line) into the transcript
 ```
 
 **Client-side rendering.** The streamed text goes to a store outside React and is typed out letter by letter. `TypedAnswerLine` renders it at most once per animation frame (`requestAnimationFrame`), and the rest of the shell does not render again.
