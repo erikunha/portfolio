@@ -385,7 +385,7 @@ Checks run in this order (`features/ask/server/preflight.ts`): kill switch, cros
   Limiters take a branded `RateLimitIdentifier`, so a raw IP fails the type check.
 - The same question (SHA-256) from the same IP hash within 60 seconds returns 429. A visitor whose hash could not be computed takes no lock.
   Dedup fails open on a Redis error.
-  The lock is released when the visitor got no answer (budget refusal, model call that could not start, stream that errored before its first chunk).
+  The lock is released when the visitor got no whole answer: a budget refusal, a model call that could not start, a provider error or timeout at any point, or a visitor who left. The release does not wait for the answer to be settled or stored. The lock stays after a complete, truncated, refused or withheld answer.
 
 ### Budget enforcement
 
