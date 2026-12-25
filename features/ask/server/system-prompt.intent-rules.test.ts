@@ -18,12 +18,17 @@ describe('intent rules of the ask prompt', () => {
     for (const wording of [
       "Erik's strongest case is",
       'O argumento mais forte do Erik é',
-      'Which role are you hiring for?',
-      'Para qual vaga seria?',
+      'Ask again and name the role.',
+      'Pergunte de novo citando a vaga.',
       'never asks which role it is',
     ]) {
       expect(rule).toContain(wording);
     }
+  });
+
+  it('asks for no reply it cannot read', () => {
+    expect(SYSTEM_TEXT).not.toContain('Ask at most one question back');
+    expect(SYSTEM_TEXT).toContain('This wins over the short-fragment rule.');
   });
 
   it.each([SITE_LOCALE.en, SITE_LOCALE.pt])(
