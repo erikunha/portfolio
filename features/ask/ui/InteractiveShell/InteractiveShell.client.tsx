@@ -33,13 +33,14 @@ import { ShellLine, StopElapsed } from './ShellLines.client';
 import { ShellToolbar } from './ShellToolbar.client';
 import { historyStepFor, isCompositionEnter, parseShellInput, ShellInputKind } from './shell-input';
 import { ShellKey } from './shell-keys';
+import { TypedAnswerLine } from './TypedAnswerLine.client';
 import { type Line, TranscriptAction, transcriptReducer } from './transcript';
 import { useAskStream } from './useAskStream.client';
 import { useCommandHistory } from './useCommandHistory.client';
 import { usePrivacyCommands } from './usePrivacyCommands.client';
 
 const COMMAND_FIELD = 'command';
-const STREAM_CARET = '█';
+const HELD_LINE = '[data-held]';
 const ANNOUNCER_REGION_ATTRIBUTES = { 'aria-live': 'polite', 'aria-atomic': true } as const;
 
 type Prompt = ReturnType<typeof usePrompt>;
@@ -101,17 +102,19 @@ function usePrompt() {
   };
 }
 
-function useFeed(history: Line[], streamingText: string | null) {
+function useFeed(history: Line[]) {
   const ref = useRef<HTMLDivElement>(null);
   const followRef = useRef(true);
   const revealedRef = useRef(history);
 
-  // biome-ignore lint/correctness/useExhaustiveDependencies: the effect reads only the stable feed ref, and a change in history or streamingText is the signal to scroll it to the end
-  useEffect(() => {
+  const keepEndInView = () => {
     if (ref.current && followRef.current) {
       ref.current.scrollTop = ref.current.scrollHeight;
     }
-  }, [history, streamingText]);
+  };
+
+  // biome-ignore lint/correctness/useExhaustiveDependencies: the effect reads only the stable feed ref, and a change in history is the signal to scroll it to the end
+  useEffect(keepEndInView, [history]);
 
   useEffect(() => {
     if (revealedRef.current === history) return;
@@ -121,6 +124,7 @@ function useFeed(history: Line[], streamingText: string | null) {
 
   return {
     ref,
+    keepEndInView,
     follow: () => {
       followRef.current = true;
     },
@@ -146,6 +150,7 @@ function createCommandRunner(
     }
     const parsed = parseShellInput(raw);
     if (parsed.kind === ShellInputKind.Empty) return;
+    stream.showWholeAnswer();
     const { command } = parsed;
     if (parsed.kind === ShellInputKind.Question && forgetInFlight()) {
       announce(ui.forgetting);
@@ -238,22 +243,6 @@ function renderForm(
   );
 }
 
-function renderStreamingLine(ui: ShellUi, text: string) {
-  return (
-    <span
-      className="shell-line shell-line-output"
-      data-kind={ShellLineKind.Output}
-      aria-hidden="true"
-    >
-      <span className="shell-ai-label">{ui.aiLabel}: </span>
-      {text}
-      <span className="shell-caret" aria-hidden="true">
-        {STREAM_CARET}
-      </span>
-    </span>
-  );
-}
-
 function renderStopPill(ui: ShellUi, ref: RefObject<HTMLButtonElement | null>, onStop: () => void) {
   return (
     <button
@@ -333,7 +322,7 @@ export function InteractiveShell({
     focusInput: prompt.focus,
     onConversationForgotten,
   });
-  const feed = useFeed(history, stream.streamingText);
+  const feed = useFeed(history);
   const runCommand = createCommandRunner(ui, prompt, stream, {
     announce,
     runPrivacy,
@@ -356,11 +345,16 @@ export function InteractiveShell({
     // biome-ignore lint/a11y/noStaticElementInteractions: Escape bubbles from the focusable controls inside; the wrapper has no role, and scoping the stop key here keeps it out of a global keydown listener
     <div
       className="interactive-shell"
+      onFocus={({ target }) => {
+        if (target.closest(HELD_LINE)) stream.showWholeAnswer();
+      }}
       onKeyDown={(event) => {
         const { key, nativeEvent } = event;
-        if (key !== ShellKey.Escape || nativeEvent.isComposing || !stream.isActive()) return;
+        if (key !== ShellKey.Escape || nativeEvent.isComposing) return;
+        if (stream.isActive()) stream.stop();
+        else if (stream.typedFrom === null) return;
+        else stream.showWholeAnswer();
         event.preventDefault();
-        stream.stop();
       }}
     >
       <TerminalChromeBar chrome={chrome} className="shell-chrome" tagClassName="shell-chrome-tag" />
@@ -381,6 +375,7 @@ export function InteractiveShell({
               <ShellLine
                 key={line.id}
                 line={line}
+                held={stream.typedFrom !== null && line.id >= stream.typedFrom}
                 ui={ui}
                 states={states}
                 isMobile={isMobile}
@@ -390,7 +385,9 @@ export function InteractiveShell({
                 onConversationForgotten={onConversationForgotten}
               />
             ))}
-            {stream.streamingText !== null && renderStreamingLine(ui, stream.streamingText)}
+            {stream.typedFrom === null ? null : (
+              <TypedAnswerLine answer={stream.answer} ui={ui} onGrow={feed.keepEndInView} />
+            )}
           </div>
           {stream.busy
             ? renderStopPill(ui, stopRef, () => {

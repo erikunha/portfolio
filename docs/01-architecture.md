@@ -368,13 +368,13 @@ sequenceDiagram
     participant R as /api/ask (preflight, stream)
     participant KV as Upstash Redis
 
-    U->>U: parseStreamChunk per chunk, rAF-coalesced setStreamingText
+    U->>U: parseStreamChunk per chunk, the typed line reads it once per frame
     R->>KV: after(): settleReservation refunds the unused part
     R->>KV: after(): Layer-2 audit, ask-log write (redact, then cut), ask:conv:{id} index, guard counters
     U->>U: finalize() -> commit answer (or error line) into history
 ```
 
-**Client-side rendering.** The streamed text lands in an isolated `streamingText` state and is flushed at most once per animation frame (`requestAnimationFrame`), so chunks within one frame share a state update.
+**Client-side rendering.** The streamed text goes to a store outside React and is typed out letter by letter. `TypedAnswerLine` renders it at most once per animation frame (`requestAnimationFrame`), and the rest of the shell does not render again.
 Each chunk is parsed once; the frame callback and the stop path reuse that result.
 The state lives in `useAskStream` and is read by `InteractiveShell`, whose component renders again when it changes; the text is displayed in a dedicated span.
 The Hero boot loop does the opposite and mutates `textContent` directly with no React state (see doc 04).
