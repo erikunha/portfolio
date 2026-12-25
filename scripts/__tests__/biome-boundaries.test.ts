@@ -21,6 +21,10 @@ const BROKEN = [
   ['kernel-up', 'content/a.ts', "import { a } from '@/features/one/a';"],
   ['kernel-up', 'design-system/a.ts', "import { a } from '../components/a';"],
   ['ai-seam', 'app/a.ts', "import { generateText } from 'ai';"],
+  ['features-up', 'features/one/up-alias.ts', "import { a } from '@/app/_lib/a';"],
+  ['features-up', 'features/one/up-reexport.ts', "export { a } from '@/app/_lib/a';"],
+  ['features-up', 'features/one/up-relative.ts', "import { a } from '../../app/_lib/a';"],
+  ['features-up', 'features/one/up-type.ts', "import type { A } from '@/app/_lib/a';"],
 ] as const;
 
 const ALLOWED = [
@@ -30,6 +34,7 @@ const ALLOWED = [
   ['features/one/ui/ok.ts', "import { cache } from 'react';"],
   ['features/ask/server/ok.ts', "import { generateText } from 'ai';"],
   ['lib/ok.test.ts', "import { a } from '@/app/page';"],
+  ['app/ok.ts', "import { a } from '@/features/one/a';"],
 ] as const;
 
 const STAGED_ARGS = (

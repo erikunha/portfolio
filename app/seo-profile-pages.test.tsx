@@ -5,7 +5,6 @@ import { describe, expect, it, vi } from 'vitest';
 vi.mock('next/navigation', () => ({ usePathname: () => '/' }));
 
 import { SiteHome } from '@/app/_composition/SiteHome';
-import ledger from '@/app/_lib/sitemap-lastmod.json';
 import CvPage from '@/app/(en)/cv/page';
 import PtCvPage from '@/app/(pt)/pt/cv/page';
 import {
@@ -19,6 +18,7 @@ import { PERSON_ID } from '@/content/seo';
 import { SITE_HTML_LANG, SITE_LOCALE, type SiteLocale } from '@/content/site-locale';
 import { social } from '@/content/social';
 import { ProfilePageJsonLd } from '@/features/reading/ui/ProfilePageJsonLd';
+import ledger from '@/lib/discovery/sitemap-lastmod.json';
 
 const MAX_TITLE_LENGTH = 60;
 const JSON_LD_SCRIPT = /<script type="application\/ld\+json">(.*?)<\/script>/gs;
