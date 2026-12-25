@@ -19,7 +19,6 @@ export function TypedAnswerLine({ answer, ui, onGrow }: TypedAnswerLineProps) {
     <span
       className="shell-line shell-line-output"
       data-kind={ShellLineKind.Output}
-      data-testid="shell-typed-answer"
       aria-hidden="true"
     >
       <span className="shell-ai-label">{ui.aiLabel}: </span>

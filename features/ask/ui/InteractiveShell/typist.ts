@@ -21,7 +21,7 @@ const CLAUSE_END = /[,;:]/;
 
 const Noise = { rhythm: 1, decode: 2, glyph: 3 } as const;
 
-export type TypedLetter = { at: number; letter: string; glyph: string | null };
+type TypedLetter = { at: number; letter: string; glyph: string | null };
 export type TypedFrame = { text: string; decoding: readonly TypedLetter[] };
 
 export const EMPTY_FRAME: TypedFrame = { text: '', decoding: [] };

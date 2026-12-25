@@ -10,7 +10,7 @@ import { installMatchMedia } from '@/tests/support/match-media';
 
 const MODULE_WARMUP_TIMEOUT_MS = 30_000;
 const ANSWER = 'Erik tests before he ships. The site runs an evaluation on every prompt change.';
-const TYPED = 'shell-typed-answer';
+const CARET = '█';
 const PART_WAY_MS = 400;
 const ALL_TYPED_MS = 8_000;
 const ui = shellUi[SITE_LOCALE.en];
@@ -40,10 +40,9 @@ describe('InteractiveShell typed answer', () => {
 
   const advance = (ms: number) => act(async () => vi.advanceTimersByTimeAsync(ms));
   const shell = () => within(mounted.container);
+  const typedLine = () => shell().queryByText(CARET)?.parentElement ?? null;
   const typedLetters = () =>
-    (shell().queryByTestId(TYPED)?.textContent ?? '')
-      .replace(`${ui.aiLabel}: `, '')
-      .replace('█', '');
+    (typedLine()?.textContent ?? '').replace(`${ui.aiLabel}: `, '').replace(CARET, '');
   const answerLine = () => shell().getByText(ANSWER, { exact: false, selector: '.shell-line' });
 
   async function ask(question = 'how do you test?') {
@@ -69,14 +68,14 @@ describe('InteractiveShell typed answer', () => {
     await advance(PART_WAY_MS);
     expect(typedLetters().length).toBeGreaterThan(early.length);
     await advance(ALL_TYPED_MS);
-    expect(shell().queryByTestId(TYPED)).toBeNull();
+    expect(typedLine()).toBeNull();
     expect(answerLine()).not.toHaveAttribute('data-held');
   });
 
   it('gives assistive tech the whole answer at once while the letters are typed', async () => {
     await ask();
     await advance(PART_WAY_MS);
-    expect(shell().getByTestId(TYPED)).toHaveAttribute('aria-hidden', 'true');
+    expect(typedLine()).toHaveAttribute('aria-hidden', 'true');
     expect(answerLine()).toHaveAttribute('data-held', 'true');
     expect(answerLine().closest('[aria-hidden="true"]')).toBeNull();
     expect(shell().getByRole('log')).toHaveAttribute('aria-busy', 'false');
@@ -92,7 +91,7 @@ describe('InteractiveShell typed answer', () => {
         new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true }),
       );
     });
-    expect(shell().queryByTestId(TYPED)).toBeNull();
+    expect(typedLine()).toBeNull();
     expect(answerLine()).not.toHaveAttribute('data-held');
   });
 
@@ -102,14 +101,14 @@ describe('InteractiveShell typed answer', () => {
     expect(answerLine()).toHaveAttribute('data-held', 'true');
     await typeCommand(mounted.container, 'help');
     await submitCommand(mounted.container);
-    expect(shell().queryByTestId(TYPED)).toBeNull();
+    expect(typedLine()).toBeNull();
     expect(answerLine()).not.toHaveAttribute('data-held');
   });
 
   it('shows the whole answer at once with motion off', async () => {
     document.body.dataset.motion = MOTION_BODY_STATE.reduce;
     await ask();
-    expect(shell().queryByTestId(TYPED)).toBeNull();
+    expect(typedLine()).toBeNull();
     expect(answerLine()).not.toHaveAttribute('data-held');
   });
 
@@ -117,7 +116,7 @@ describe('InteractiveShell typed answer', () => {
     vi.spyOn(document, 'hidden', 'get').mockReturnValue(true);
     await ask();
     await flushMicrotasksSafely();
-    expect(shell().queryByTestId(TYPED)).toBeNull();
+    expect(typedLine()).toBeNull();
     expect(answerLine()).not.toHaveAttribute('data-held');
   });
 
