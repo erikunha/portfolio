@@ -112,6 +112,24 @@ export function CvPage({ locale }: { locale: SiteLocale }) {
             ))}
           </ReadingSection>
 
+          <ReadingSection id={sectionId('projects')} heading={document_.projects.heading}>
+            <dl className="reading-skills">
+              {document_.projects.entries.map((project) => (
+                <div key={project.name} className="reading-skill">
+                  <dt>
+                    <ExternalLink href={project.href}>
+                      {project.name}
+                      <span className="sr-only"> {shared.newTabHint}</span>
+                    </ExternalLink>
+                  </dt>
+                  <dd>
+                    <KeepTail>{project.text}</KeepTail>
+                  </dd>
+                </div>
+              ))}
+            </dl>
+          </ReadingSection>
+
           <ReadingSection id={sectionId('education')} heading={cv.headings.education}>
             <Rows rows={document_.education} />
           </ReadingSection>

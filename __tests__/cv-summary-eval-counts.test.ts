@@ -86,11 +86,11 @@ describe('the recorded CI eval runs', () => {
 
 describe('the rendered CV states exactly the recorded CI eval figures', () => {
   for (const locale of [SITE_LOCALE.en, SITE_LOCALE.pt]) {
-    it(`states the migration run and the latest run on the CV, in order (${locale})`, () => {
+    it(`states the latest run with its date, then the migration run (${locale})`, () => {
       const text = textOf(CV_PAGES[locale]);
       expect(countPairs(text, locale)).toEqual([
-        ...recorded(MIGRATION_CI_EVAL_RUN),
         ...recorded(LATEST_CI_EVAL_RUN),
+        ...recorded(MIGRATION_CI_EVAL_RUN),
       ]);
       expect(text).toContain(`(${LATEST_CI_EVAL_RUN.date})`);
     });
