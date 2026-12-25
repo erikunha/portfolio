@@ -8,7 +8,7 @@ import { ERIK_PIN, WORLD_MAP_GRID, WORLD_MAP_LAND } from '@/content/world-map';
 import { useAnnouncer } from '@/lib/hooks/use-announcer.client';
 import { HOURS_PER_DAY, MINUTES_PER_HOUR, MS_PER_MINUTE, MS_PER_SECOND } from '@/lib/time/time';
 import { buildLandPaths } from '@/lib/timezone/land-paths';
-import { computeOverlap, erikAvailability, layoutPins, projectToMap } from '@/lib/timezone/overlap';
+import { computeOverlap, erikAvailability, layoutPins } from '@/lib/timezone/overlap';
 import {
   detectTimeZone,
   ERIK_TIME_ZONE,
@@ -68,10 +68,10 @@ export function ContactTimezone({ copy }: { copy: TimezoneCopy }) {
       ),
     [at],
   );
-  const availability = useMemo(() => erikAvailability(at), [at]);
-  const overlap = useMemo(() => computeOverlap(zone, at), [zone, at]);
-  const place = useMemo(() => zonePlace(zone, at), [zone, at]);
-  const layout = useMemo(() => layoutPins(place), [place]);
+  const availability = erikAvailability(at);
+  const overlap = computeOverlap(zone, at);
+  const place = zonePlace(zone, at);
+  const layout = layoutPins(place);
 
   const erikTime = formatClock(ERIK_TIME_ZONE, at, false);
   const youTime = formatClock(zone, at, false);
@@ -99,7 +99,7 @@ export function ContactTimezone({ copy }: { copy: TimezoneCopy }) {
 
       <ContactTimezoneMap
         paths={land}
-        erikPin={projectToMap(ERIK_PIN.lat, ERIK_PIN.lon)}
+        erikPin={layout.erik}
         live={{
           ariaLabel: fillCopy(copy.map.ariaLabel, {
             erikPlace: copy.map.erikPlace,

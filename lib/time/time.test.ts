@@ -9,6 +9,7 @@ import {
   pad2,
   SECONDS_PER_HOUR,
   SECONDS_PER_MINUTE,
+  utcClock,
 } from './time';
 
 describe('time constants', () => {
@@ -32,5 +33,14 @@ describe('pad2', () => {
     ['5', '05'],
   ])('formats %i as %s', (value, expected) => {
     expect(pad2(value)).toBe(expected);
+  });
+});
+
+describe('utcClock', () => {
+  const at = new Date('2026-01-05T07:08:09.500Z');
+
+  it('reads hours and minutes, and seconds only when asked', () => {
+    expect(utcClock(at)).toBe('07:08');
+    expect(utcClock(at, true)).toBe('07:08:09');
   });
 });

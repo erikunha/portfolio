@@ -3,10 +3,12 @@ import {
   HOURS_PER_DAY,
   MINUTES_PER_DAY,
   MINUTES_PER_HOUR,
+  MS_PER_HOUR,
   MS_PER_MINUTE,
-  pad2,
+  utcClock,
+  utcDay,
 } from '../time/time';
-import { ERIK_TIME_ZONE, zoneOffsetMinutes } from './zones';
+import { ERIK_TIME_ZONE, wallTime, zoneOffsetMinutes } from './zones';
 
 const ERIK_WORK_START_HOUR = 10;
 const ERIK_WORK_END_HOUR = 18;
@@ -19,7 +21,12 @@ const VISITOR_WORK_START_MINUTE = VISITOR_WORK_START_HOUR * MINUTES_PER_HOUR;
 const VISITOR_WORK_END_MINUTE = VISITOR_WORK_END_HOUR * MINUTES_PER_HOUR;
 const HALF_HOUR_MINUTES = MINUTES_PER_HOUR / 2;
 const DAY_SHIFTS = [-MINUTES_PER_DAY, 0, MINUTES_PER_DAY] as const;
-const CLOCK_SEPARATOR = ':';
+const SUNDAY = 0;
+const SATURDAY = 6;
+const WEEKEND_DAYS = [SUNDAY, SATURDAY];
+const CHRISTMAS = '12-25';
+const NEW_YEAR = '01-01';
+const HOLIDAYS = [CHRISTMAS, NEW_YEAR];
 
 const FULL_CIRCLE_DEGREES = 360;
 const PIN_NUDGE_DISTANCE = 30;
@@ -59,9 +66,7 @@ export type MapPoint = { x: number; y: number };
 export type PinLayout = {
   erik: MapPoint;
   visitor: MapPoint;
-  nudged: boolean;
   near: boolean;
-  showRoute: boolean;
   route: string | null;
   erikLabel: MapPoint;
   visitorLabel: MapPoint;
@@ -73,13 +78,10 @@ const isErikWorking = (minuteOfDay: number) =>
   minuteOfDay >= ERIK_WORK_START_MINUTE && minuteOfDay < ERIK_WORK_END_MINUTE;
 const isVisitorWorking = (minuteOfDay: number) =>
   minuteOfDay >= VISITOR_WORK_START_MINUTE && minuteOfDay < VISITOR_WORK_END_MINUTE;
-const utcMinuteOfDay = (at: Date) => mod(Math.floor(at.getTime() / MS_PER_MINUTE), MINUTES_PER_DAY);
 const roundCoordinate = (value: number) => Number(value.toFixed(COORDINATE_DECIMALS));
 
 export function formatMinutesOfDay(minutes: number): string {
-  const wrapped = mod(minutes, MINUTES_PER_DAY);
-  const hours = Math.floor(wrapped / MINUTES_PER_HOUR);
-  return [hours, wrapped % MINUTES_PER_HOUR].map(pad2).join(CLOCK_SEPARATOR);
+  return utcClock(new Date(minutes * MS_PER_MINUTE));
 }
 
 export function computeOverlap(visitorZone: string, at: Date): Overlap {
@@ -114,10 +116,7 @@ export function computeOverlap(visitorZone: string, at: Date): Overlap {
         ? { start: formatMinutesOfDay(start), end: formatMinutesOfDay(start + minutes) }
         : null,
     cells,
-    currentHour: Math.floor(
-      mod(utcMinuteOfDay(at) + zoneOffsetMinutes(visitorZone, at), MINUTES_PER_DAY) /
-        MINUTES_PER_HOUR,
-    ),
+    currentHour: wallTime(visitorZone, at).getUTCHours(),
     bestSlot:
       minutes > 0 && slotMinute < start + minutes
         ? { you: formatMinutesOfDay(slotMinute), erik: formatMinutesOfDay(slotMinute - shift) }
@@ -125,15 +124,19 @@ export function computeOverlap(visitorZone: string, at: Date): Overlap {
   };
 }
 
+function isErikAvailable(local: Date): boolean {
+  return (
+    !HOLIDAYS.some((holiday) => utcDay(local).endsWith(holiday)) &&
+    !WEEKEND_DAYS.includes(local.getUTCDay()) &&
+    isErikWorking(local.getUTCHours() * MINUTES_PER_HOUR)
+  );
+}
+
 export function erikAvailability(at: Date): ErikAvailability {
-  const local = mod(utcMinuteOfDay(at) + zoneOffsetMinutes(ERIK_TIME_ZONE, at), MINUTES_PER_DAY);
-  const online = isErikWorking(local);
-  return {
-    online,
-    hoursUntilBack: online
-      ? 0
-      : Math.ceil(mod(ERIK_WORK_START_MINUTE - local, MINUTES_PER_DAY) / MINUTES_PER_HOUR),
-  };
+  const local = wallTime(ERIK_TIME_ZONE, at).getTime();
+  let hoursUntilBack = 0;
+  while (!isErikAvailable(new Date(local + hoursUntilBack * MS_PER_HOUR))) hoursUntilBack++;
+  return { online: hoursUntilBack === 0, hoursUntilBack };
 }
 
 export function projectToMap(lat: number, lon: number): MapPoint {
@@ -162,9 +165,7 @@ export function layoutPins(visitor: { lat: number; lon: number }): PinLayout {
   return {
     erik,
     visitor: pin,
-    nudged,
     near,
-    showRoute: !nudged,
     route,
     erikLabel: {
       x: Math.min(erik.x + ERIK_LABEL_OFFSET.x, LABEL_MAX_X),
