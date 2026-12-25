@@ -7,6 +7,10 @@ import { expect, type Page, test } from '@/tests/e2e/_helpers/test';
 
 const DESKTOP = { width: WIDTH.DESKTOP, height: 800 };
 const PHONE = VIEWPORTS.PHONE;
+const HEADERS = [
+  { viewport: DESKTOP, selector: '.desktop-topbar' },
+  { viewport: PHONE, selector: '.mobile-title-bar' },
+];
 const CENTER_TOLERANCE_PX = 1;
 const CV_PRINT_REGRESSION_CEILING = 10;
 const MAX_PRINT_PAGES = {
@@ -90,10 +94,9 @@ test.describe('reading views share the home header', { tag: '@cross-browser' }, 
       await expect(page.getByRole('navigation', { name: /primary|principal/ })).toBeVisible();
     });
 
-    test(`${path} header pixels match the home header`, async ({ page }) => {
-      for (const viewport of [DESKTOP, PHONE]) {
+    for (const { viewport, selector } of HEADERS) {
+      test(`${path} header pixels match the home header at ${viewport.width}`, async ({ page }) => {
         await page.setViewportSize(viewport);
-        const selector = viewport === DESKTOP ? '.desktop-topbar' : '.mobile-title-bar';
         const capture = async (url: string) => {
           await gotoSettled(page, url);
           const bar = page.locator(selector);
@@ -103,8 +106,8 @@ test.describe('reading views share the home header', { tag: '@cross-browser' }, 
         const expected = await capture(home);
         const actual = await capture(path);
         expect(actual.equals(expected), `${selector} at ${viewport.width}`).toBe(true);
-      }
-    });
+      });
+    }
 
     test(`${path} has one h1, one main, one skip link and one banner`, async ({ page }) => {
       await gotoSettled(page, path);
