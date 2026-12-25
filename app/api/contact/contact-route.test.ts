@@ -134,6 +134,15 @@ describe('contact delivery outcome', () => {
     expect(send).toHaveBeenCalledTimes(20);
   });
 
+  it('mails a pasted name with a line break as one line', async () => {
+    const { POST } = await import('@/app/api/contact/route');
+    const res = await POST(request({ ...validBody, name: 'Ana\r\nMaria' }));
+    expect(res.status).toBe(200);
+    const subject = String(send.mock.calls[0]?.[0].subject);
+    expect(subject.endsWith('Ana Maria')).toBe(true);
+    expect(subject).not.toMatch(/[\r\n]/);
+  });
+
   it('reports 200 with requestId only after Resend accepts', async () => {
     const { POST } = await import('@/app/api/contact/route');
     const res = await POST(request());

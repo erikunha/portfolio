@@ -3,6 +3,7 @@ import type { ContactContent } from './contact-types';
 export const CONTACT_LIMITS = {
   nameMin: 1,
   nameMax: 120,
+  emailMax: 254,
   messageMin: 10,
   messageMax: 2_000,
 } as const;

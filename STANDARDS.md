@@ -284,3 +284,69 @@ Components use Tailwind utilities directly; patterns utilities cannot express be
 `pnpm check:component-docs` fails when a primitive lacks a primitives page with a props table or a link from the components page.
 Primitive visual baselines live in `tests/e2e/layout/design-system-components.spec.ts`; the `e2e-visual-chromium` job compares them on Ubuntu against `linux` baselines that the `update_visual_baselines` dispatch regenerates, and `__tests__/meta/snapshot-orphans.test.ts` checks the pair. Pushes and pull requests require both files for every component capture. Local runs and the unit job of a manual `update_visual_baselines` run accept a capture that has only its `darwin` file, so CI can generate the `linux` one.
 An architecture review of a spec touching the design system runs before the plan is written (convention; no gate).
+
+---
+
+## 13. TypeScript and code shape
+
+**Rule.** The rules below hold for new and changed code. Old code changes when a defect, a measured gain or a change cost asks for it, not to match this chapter.
+
+**Function size.** Cognitive complexity stays at 15 or less and a function takes 4 parameters or less. Extract only when the name says more than the body. A long linear JSX tree stays whole.
+Good: `preflightAsk` in `features/ask/server/preflight.ts` shows the order of the gates on one screen.
+Bad: the `Turn` object of `useAskStream.client.ts` is passed between functions that each change it.
+Held by Biome for the limits, by review for extraction.
+
+**Names.** A name says the intent in whole words, a constant carries its unit, and one name does not mean two things in neighbouring modules.
+Good: `queueForRetry` in `features/contact/server/submit.ts`.
+Bad: `trackedFiles` means "files git tracks" in `scripts/lib/git.ts` and "files a page reaches" in `scripts/lib/sitemap-lastmod.ts`.
+Held by review.
+
+**Duplication.** One source for one piece of knowledge: a limit, a pattern, a key. Code that looks alike and changes for different reasons stays duplicated.
+Good: `useDragSlider` serves the fader, the knob and the meter of the mixer.
+Bad: an e-mail length limit declared only in the server schema, so the form accepted an address the API refused.
+Held by a parity test for the contact rules, by review elsewhere.
+
+**Impossible states.** Fields that cannot hold together become a discriminated union.
+Good: `ContactSubmitAction` in `contact-submit-state.ts`.
+Bad: `FailureDetail` in `settled-lines.ts` accepts `retryAfter` together with `retry`, and `retry` is then ignored.
+Held by review.
+
+**Boundaries.** Visitor input is `unknown` until the server checks it. The client shares constants with the server and ships no schema library. An outside response is checked when a wrong payload has no clear error path.
+Good: `parseQuestion` in `preflight.ts` reads the body as `const rawBody: unknown`.
+Bad: `fetchJson<T>` in `features/links/server/feed.ts` asserts the type of an outside response.
+Held by the contact tests, by review elsewhere.
+
+**Errors.** An expected outcome of the domain is a union. A broken invariant or an infrastructure failure throws. A `catch` that drops the cause needs a safe default. Where money is spent, fail closed.
+Good: `submitContact` in `features/contact/server/submit.ts` answers `sent`, `queued`, `storage_failed` or `outbox_failed`.
+Bad: a bare `catch {` in `useAskStream.client.ts` turns every defect into the same message.
+Held by review and by the storage failure tests.
+
+**Casts.** No `any`, no `as never`, no `!`. `as unknown as` only in test code and where the compiler cannot express the proof. `as T` on outside JSON counts as unchecked.
+Good: annotate `unknown` and narrow, as `parseQuestion` does.
+Bad: `postJson` in `lib/http/post-json.ts` returns `as T | null` with a `T` the caller picks.
+Held by Biome for `any` and `!`, by review for `as`.
+
+**Absence.** `null` means "looked and found nothing". `undefined` is an optional field. A new type uses no empty string or zero as a mark of absence.
+Good: `fetchText` in `features/links/server/feed.ts` returns `string | null`.
+Bad: `ref: ''` means "no reference" in `useContactSubmit.ts`.
+Held by review; `exactOptionalPropertyTypes` holds the optional fields.
+
+**Constants.** A number with meaning has a name with its unit. A fact both sides share lives in one module.
+Good: `STATUS_CACHE_TTL_MS` in `app/api/status/route.ts`.
+Bad: the key `meta:psi-last-run` is typed in the route that writes it and in the route that reads it.
+Held by Biome `noMagicNumbers` for numbers, by review for the single source.
+
+**Why.** Source carries no comments. The reason for an invariant goes into the name of a test, or into a record in `docs/adr/`. A change to an invariant that no test names adds that test in the same pull request.
+Good: the test "answers queued and keeps the message when a stale read missed an id the cleanup finds pending".
+Bad: the test "aborts the model call once the usage wait expires after the output guard ends the answer" says what happens and not why the code waits.
+Held by `pnpm check:comments` for the comments, by review for the test name.
+
+**Module size.** No line limit per file. Split a file when fixes keep landing in it or it changes for two reasons. A good module has a small door.
+Good: `preflight.ts` hides the sequence of gates behind `preflightAsk`.
+Bad: a split made only to reach a line count. `scripts/gates/lint-css-tokens.ts` is long and stays whole until a change asks for it.
+Held by review.
+
+**What did not run is not a success.** Code that could not measure, read, send or understand a value does not answer success. It fails, or falls to the closed state and warns. This covers gates, jobs, configuration keys and outside responses. Where the project chose to fail open (rate limit and dedup, chapter 2), the choice is recorded and it warns.
+Good: `app/api/error-digest/route.ts` records the job run only with `if (!result.unsent)`.
+Bad: the same route recorded the run even when the mail was not sent.
+Held by a test of the "did not run" case.

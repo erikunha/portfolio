@@ -15,7 +15,10 @@ export const FIELD_CHECKS: Record<ContactField, (value: string) => boolean> = {
     const length = value.trim().length;
     return length >= CONTACT_LIMITS.nameMin && length <= CONTACT_LIMITS.nameMax;
   },
-  [CONTACT_FIELD.EMAIL]: (value) => CONTACT_EMAIL_PATTERN.test(value.trim()),
+  [CONTACT_FIELD.EMAIL]: (value) => {
+    const email = value.trim();
+    return email.length <= CONTACT_LIMITS.emailMax && CONTACT_EMAIL_PATTERN.test(email);
+  },
   [CONTACT_FIELD.MESSAGE]: (value) => {
     const length = value.trim().length;
     return length >= CONTACT_LIMITS.messageMin && length <= CONTACT_LIMITS.messageMax;
