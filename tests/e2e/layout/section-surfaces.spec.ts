@@ -9,8 +9,8 @@ const SECTION_IDS = [
   'sec-live-metrics',
   'sec-projects',
   'sec-git-log',
-  'sec-hottest-takes',
   'sec-guitar',
+  'sec-hottest-takes',
   'sec-contact',
   'shutdown',
 ] as const;

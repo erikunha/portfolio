@@ -10,7 +10,7 @@ The decision log is the monthly archive in `docs/decisions/`, the standing decis
 
 ### Functional
 
-- Static composition of terminal-module sections: Hero, About, Projects (with performance receipts), Career, Opinions, Guitar and mixer, Contact, plus the interactive shell, the Measured module and the footer.
+- Static composition of terminal-module sections: Hero, About, Projects (with performance receipts), Career, Guitar and mixer, Opinions, Contact, plus the interactive shell, the Measured module and the footer.
   `app/_composition/SiteHome.tsx` holds the order; `content/section-registry.ts` holds the nine navigation destinations.
 - Bilingual: English at the bare address, pt-BR under `/pt` (`/links` is the pt-BR links page, `/links/en` the English one). The address alone picks the language; there is no negotiation and no middleware.
 - Interactive shell with an `ask` command that streams an answer from the model, plus built-in commands (`help`, `whois` or `whoami`, each also with `--recursive`, `cat stack.md`, `cat ~/.now`, `contact`, `privacy`, `clear`).

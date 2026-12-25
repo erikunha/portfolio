@@ -36,7 +36,7 @@ Every route except the global error page wraps its content in `SiteShell` (in `a
 
 | Route group | Routes | Frame |
 | --- | --- | --- |
-| Home | `/`, `/pt` | `SiteHome`: `Hero`, `ShellSection`, `About`, `ContactSection`, `AiMetricsSection` (Measured), `ProjectsSection`, `GitLogSection` (Career), `HottestTakesSection`, `GuitarSection` (with the DAW mixer), then `Footer`; the section ids and labels come from `content/section-registry.ts` |
+| Home | `/`, `/pt` | `SiteHome`: `Hero`, `ShellSection`, `About`, `ContactSection`, `AiMetricsSection` (Measured), `ProjectsSection`, `GitLogSection` (Career), `GuitarSection` (with the DAW mixer), `HottestTakesSection`, then `Footer`; the section ids and labels come from `content/section-registry.ts` |
 | Reading views | `/cv`, `/summary`, `/privacy`, `/pt/cv`, `/pt/summary`, `/pt/privacy` | `ReadingShell` (`PageMain` inside `.reading-view`), filled by `CvPage`, `SummaryPage` or `PrivacyPage` |
 | Links | `/links` (Portuguese), `/links/en` | `LinksPage` with the cached YouTube feed behind `Suspense` |
 | Design system | `/design-system/**` | MDX pages under `app/(en)/design-system/` with their own layout and sidebar |

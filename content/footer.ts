@@ -80,7 +80,7 @@ const siteMapGroupsFor = (locale: SiteLocale) => {
     },
     {
       directory: './off_hours/',
-      links: [sectionLink(locale, SECTION_ID.opinions), sectionLink(locale, SECTION_ID.guitar)],
+      links: [sectionLink(locale, SECTION_ID.guitar), sectionLink(locale, SECTION_ID.opinions)],
     },
     {
       directory: './contact/',
