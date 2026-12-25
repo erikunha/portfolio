@@ -170,8 +170,8 @@ const earliestRoles = (locale: SiteLocale) => {
       domain: pt ? 'P&D aplicado' : 'applied R&D',
       body: [
         pt
-          ? 'reduziu uma API de relatórios de 40s para <2s com a migração de MongoDB para PostgreSQL, por uma pipeline ETL em Node.js.'
-          : 'cut a reporting API from 40s to <2s by migrating MongoDB to PostgreSQL through a Node.js ETL pipeline.',
+          ? 'reduziu a resposta de uma API de 40s para <2s com a migração de MongoDB para PostgreSQL, por uma pipeline ETL em Node.js.'
+          : 'cut an API from 40s to <2s by migrating MongoDB to PostgreSQL through a Node.js ETL pipeline.',
       ],
     },
     {

@@ -91,8 +91,8 @@ const heroContentFor = (locale: SiteLocale): HeroContent => {
       {
         value: receiptDisplayValue(locale, 'API_LATENCY'),
         label: pt
-          ? `tempo de resposta de uma API de relatórios, ${wholePercentDelta(locale, 'API_LATENCY')}`
-          : `reporting API response time, ${wholePercentDelta(locale, 'API_LATENCY')}`,
+          ? `tempo de resposta da API, ${wholePercentDelta(locale, 'API_LATENCY')}`
+          : `API response time, ${wholePercentDelta(locale, 'API_LATENCY')}`,
       },
       {
         value: localizeDecimals(LLM_JUDGE_AGREEMENT_FLOOR, locale),

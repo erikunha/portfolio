@@ -107,7 +107,7 @@ const cvCopyEn: CvCopy = {
     },
     'career/venturus': {
       bullets: [
-        'Cut the response time of a customs-compliance reporting API from about 40s to under 2s by moving its data from MongoDB to PostgreSQL, and of other endpoints from 2s to 200ms',
+        'Cut the API response time of a customs-compliance platform from about 40s to under 2s by moving its data from MongoDB to PostgreSQL, and of other endpoints from 2s to 200ms',
         'Built that platform end to end: Angular frontend, Express REST API and PostgreSQL',
         'Migrated document-heavy workloads from MongoDB to relational tables through a Node.js ETL pipeline that validated each record',
       ],
@@ -120,7 +120,7 @@ const cvCopyEn: CvCopy = {
       ],
     },
   },
-  projectsHeading: 'Projects and open source',
+  projectsHeading: 'Projects',
   projects: [
     {
       project: 'ERIKUNHA.DEV',
@@ -296,7 +296,7 @@ const cvCopyPt: CvCopy = {
     },
     'career/venturus': {
       bullets: [
-        'Reduzi a resposta da API de relatórios de uma plataforma aduaneira de cerca de 40s para menos de 2s, movendo os dados do MongoDB para PostgreSQL, e outros endpoints de 2s para 200ms',
+        'Reduzi a resposta da API de uma plataforma aduaneira de cerca de 40s para menos de 2s, movendo os dados do MongoDB para PostgreSQL, e outros endpoints de 2s para 200ms',
         'Construí essa plataforma de ponta a ponta: frontend Angular, API REST em Express e PostgreSQL',
         'Migrei cargas com muitos documentos do MongoDB para tabelas relacionais com uma pipeline ETL em Node.js que validava cada registro',
       ],
@@ -309,7 +309,7 @@ const cvCopyPt: CvCopy = {
       ],
     },
   },
-  projectsHeading: 'Projetos e open source',
+  projectsHeading: 'Projetos',
   projects: [
     {
       project: 'ERIKUNHA.DEV',

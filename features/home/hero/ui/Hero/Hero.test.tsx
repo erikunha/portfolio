@@ -113,7 +113,7 @@ describe('Hero identity and static actions', () => {
       ).toEqual([
         'page load (LCP) on a data-platform migration, 2.5 s to 1.3 s',
         'e-commerce conversion, 20+ A/B tests',
-        'reporting API response time, −95%',
+        'API response time, −95%',
         'minimum LLM judge agreement with humans, 39 cases',
       ]);
     }
