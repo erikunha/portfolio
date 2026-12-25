@@ -13,7 +13,7 @@ const copy = contactCopy[SITE_LOCALE.en];
 const SLOT = { you: '14:00', erik: '10:00' };
 const LINE = 'Would a call at 14:00 work for you?';
 const TYPED = { name: 'Ada', email: 'ada@example.com', message: 'A platform engineering role.' };
-const SENT_FIELDS = { ...TYPED, field_company: '' };
+const SENT_FIELDS = { ...TYPED, hp_check: '' };
 const STORAGE_FAILURE = {
   status: 502,
   body: { ok: false, requestId: 'a-request', error: { code: 'storage_unavailable', message: 'x' } },
@@ -23,7 +23,7 @@ interface Posted {
   name: string;
   email: string;
   message: string;
-  field_company: string;
+  hp_check: string;
 }
 
 function barrier() {

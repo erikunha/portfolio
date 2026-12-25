@@ -399,7 +399,7 @@ sequenceDiagram
     participant F as ContactForm (client)
     participant H as defineHandler (lib/server/route.ts)
 
-    F->>H: POST /api/contact { name, email, message, field_company }
+    F->>H: POST /api/contact { name, email, message, hp_check }
     H->>H: isForeignRequest (403 forbidden_origin)
     H->>H: clientRateLimitKey(req)  (503 if the salt is unreadable)
     H->>H: getContactLimit().limit(ipHash)  (3/10m and 10/24h, BEFORE the body is read, per-instance fallback on outage)
@@ -407,7 +407,7 @@ sequenceDiagram
     H->>H: readBoundedBody (16 KiB, 413 payload_too_large)
     H->>H: JSON.parse (400 invalid_json)
     H->>H: ContactSchema.safeParse (400 validation_failed)
-    H->>H: honeypot field_company? -> jittered fake-200
+    H->>H: honeypot hp_check filled? (400 rejected)
 ```
 
 Then the durability-first write and the delivery attempt:

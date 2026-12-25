@@ -120,12 +120,7 @@
   }
 
   .contact-honeypot {
-    position: absolute;
-    width: var(--border-width);
-    height: var(--border-width);
-    clip-path: inset(50%);
-    overflow: hidden;
-    pointer-events: none;
+    display: none;
   }
 
   .contact-count,
