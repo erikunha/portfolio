@@ -374,7 +374,7 @@ An interrupted runner, a missing planned result, a source with only runtime fail
 
 **Dependabot:** `.github/dependabot.yml` waits 7 days (`cooldown.default-days`, the same window as `minimumReleaseAge` in `pnpm-workspace.yaml`) before opening a version update.
 It splits npm and Actions updates into three groups: `security`, `majors` and `rest` (minor and patch).
-The npm ecosystem also has two peer-locked groups listed first, `ai-sdk` (`ai` and `@ai-sdk/*`) and `vitest` (`vitest` and `@vitest/*`). npm updates ignore `zod` major and minor bumps and `typescript` major bumps, the two holds in `AGENTS.md`.
+The npm ecosystem also has two peer-locked groups listed first, `ai-sdk` (`ai` and `@ai-sdk/*`) and `vitest` (`vitest` and `@vitest/*`). npm updates ignore `zod` major and minor bumps, the hold in `AGENTS.md`.
 `__tests__/ci/dependabot-config.test.ts` fails a cooldown shorter than the pnpm window.
 Both ecosystems set `open-pull-requests-limit: 0`, so Dependabot opens no version update pull requests.
 The owner bumps with `pnpm up --latest`.
@@ -462,7 +462,7 @@ Nine surfaces guard the dependency graph. Each answers one question.
 | 5 | Audit | Does the lockfile contain a known vulnerability of moderate severity or higher? | `pnpm audit --audit-level=moderate` in `ci.yml` | `unit` job, on every push and on pull requests that change the lockfile |
 | 6 | Publish trust | Did a pinned version lose the publish evidence that an earlier one had? | `pnpm check:lockfile-trust` (`scripts/gates/check-lockfile-trust.ts`), needs network | `unit` job, on every push and on pull requests that change the lockfile |
 | 7 | Dependency review | Does this pull request add a high-severity or denied-license package? | `dependency-review` job in `ci.yml` (`fail-on-severity: high`, GPL and AGPL denied) | Pull requests only |
-| 8 | Dependabot | Which dependencies and actions have a newer version, grouped into one pull request per kind? | `.github/dependabot.yml`: weekly, seven-day cooldown, `zod` and `typescript` held back, `open-pull-requests-limit: 0` so it opens no pull requests. The owner bumps with `pnpm up --latest` | Weekly |
+| 8 | Dependabot | Which dependencies and actions have a newer version, grouped into one pull request per kind? | `.github/dependabot.yml`: weekly, seven-day cooldown, `zod` held back, `open-pull-requests-limit: 0` so it opens no pull requests. The owner bumps with `pnpm up --latest` | Weekly |
 | 9 | Tool pins | Are the binaries no package manager tracks (gitleaks, semgrep) still current? | `pnpm check:tool-pins`, `.github/workflows/tool-pins.yml` | Weekly; a stale pin is a nudge and blocks no pull request |
 
 ### How the surfaces fit
@@ -494,7 +494,7 @@ Fix a failing surface at its cause. Do not lower the release age, widen a range,
 
 ### Updating dependencies
 
-1. Bump with `pnpm up`, naming the packages. Dependabot opens no pull request, so the owner does this. Leave `zod` and `typescript` out of `pnpm up --latest`: both are held.
+1. Bump with `pnpm up`, naming the packages. Dependabot opens no pull request, so the owner does this. Leave `zod` out of `pnpm up --latest`: it is held.
 2. `pnpm check:dep-pinning` wants a `^` range by default and a `~` range for the packages in `TILDE_REQUIRED` (`scripts/gates/check-dep-pinning.ts`). `pnpm.overrides` entries need a `^` or `~` range too.
 3. A new direct dependency needs a `purpose` and a `license` in `dependency-vetting.json`, and the license must equal the installed one. A package with an install script goes in `pnpm.onlyBuiltDependencies` or `pnpm.ignoredBuiltDependencies`. A removed dependency loses its entry.
 4. Run `pnpm install --frozen-lockfile` after the change (lesson 30 in `docs/handbook/lessons.md`).
