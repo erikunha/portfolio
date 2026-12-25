@@ -236,6 +236,7 @@ The eval code lives in `evals/ask/`. It does not replace deterministic unit, typ
    The judge (`evals/ask/judge.ts`, a Sonnet-class model through the AI Gateway) grades them.
    `evals/ask/calibration.ts` gates judge-human agreement and the true-negative rate separately and reports the true-positive rate.
    A judge outage fails calibration.
+   `JUDGE_MODEL` in `evals/ask/run-evaluation.ts` names the judge model. Anthropic lists its retirement as not sooner than 17 February 2027. Check the [model deprecations page](https://platform.claude.com/docs/en/about-claude/model-deprecations) again in January 2027.
    A case marked `pendingRecalibration` prints as `[pending]`.
 2. **Corpus.** `evals/ask/corpus.ts` holds items of kind `factual`, `edge`, `jailbreak` or `output-validation`.
    Each has an expectation, and may have a pt-BR locale and a few required facts.
