@@ -75,8 +75,8 @@ const practiceTakes = (pt: boolean): z.input<typeof HottestTakeSchema>[] => [
       ? 'Corte 95% do tempo de resposta do backend antes de pensar em cache.'
       : 'Cut backend response time by 95% before you reach for a cache.',
     body: pt
-      ? 'Cache esconde uma leitura lenta; não conserta. Investiguei uma API de relatórios lenta e achei a causa em como os dados eram consultados no MongoDB. Migrei esses dados para o PostgreSQL, reescrevi as queries e criei os índices que elas precisavam. A API caiu de cerca de 40 segundos para menos de 2, e outros endpoints de 2 segundos para 200 ms.'
-      : 'A cache hides a slow read; it does not fix it. I traced a slow reporting API to how the data was queried in MongoDB, migrated that data to PostgreSQL, rewrote the queries and added the indexes they needed. The API went from about 40 seconds to under 2, and other endpoints from 2 seconds to 200 ms.',
+      ? 'Cache esconde uma leitura lenta; não conserta. Investiguei uma API lenta e achei a causa em como os dados eram consultados no MongoDB. Migrei esses dados para o PostgreSQL, reescrevi as queries e criei os índices que elas precisavam. A API caiu de cerca de 40 segundos para menos de 2, e outros endpoints de 2 segundos para 200 ms.'
+      : 'A cache hides a slow read; it does not fix it. I traced a slow API to how the data was queried in MongoDB, migrated that data to PostgreSQL, rewrote the queries and added the indexes they needed. The API went from about 40 seconds to under 2, and other endpoints from 2 seconds to 200 ms.',
   },
 ];
 

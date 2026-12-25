@@ -2,7 +2,11 @@ import { readdirSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { education } from '@/content/education';
-import { RAYLU_FRONTEND_SCOPE, RAYLU_SCREENS_CLAIM } from '@/content/profile';
+import {
+  RAYLU_FRONTEND_SCOPE,
+  RAYLU_SCREENS_CLAIM,
+  RAYLU_SCREENS_CLAIM_PT,
+} from '@/content/profile';
 import { cvDocument } from '@/content/reading-views';
 import { SITE_LOCALE } from '@/content/site-locale';
 import { ASK_EVAL_CALIBRATION } from '@/evals/ask/calibration-corpus';
@@ -11,6 +15,16 @@ import { SYSTEM_TEXT } from '@/features/ask/server/system-prompt';
 
 const ROOT = path.resolve(__dirname, '../../..');
 const CURRENT_ROLE_SECTION = /## Current role[\s\S]*?(?=\n## )/;
+const RAYLU_SCREENS = {
+  [SITE_LOCALE.en]: {
+    claim: RAYLU_SCREENS_CLAIM,
+    scope: 'the four main list screens investors work in',
+  },
+  [SITE_LOCALE.pt]: {
+    claim: RAYLU_SCREENS_CLAIM_PT,
+    scope: 'as quatro principais telas de listagem em que os investidores trabalham',
+  },
+};
 const WHOLE_PLATFORM_GUARD = 'Do NOT widen this to whole-platform ownership';
 const RETIRED_RAYLU_SCOPE = [
   'second engineer',
@@ -71,10 +85,14 @@ describe('the ask prompt states the Raylu scope the CV states', () => {
   });
 
   it('claims the Raylu work the CV summary claims, and nothing wider', () => {
-    expect(
-      cvDocument[SITE_LOCALE.en].summary,
-      'the CV summary no longer states the Raylu claim: update RAYLU_SCREENS_CLAIM and the prompt together',
-    ).toContain(RAYLU_SCREENS_CLAIM);
+    for (const locale of Object.values(SITE_LOCALE)) {
+      const { claim, scope } = RAYLU_SCREENS[locale];
+      expect(
+        cvDocument[locale].summary,
+        `the ${locale} CV summary no longer states the Raylu scope: update the claim in content/profile.ts and the prompt together`,
+      ).toContain(scope);
+      expect(claim).toContain(scope);
+    }
     expect(
       currentRole,
       'the Current role section must state the claim the CV summary makes, or the ask answer contradicts /cv',

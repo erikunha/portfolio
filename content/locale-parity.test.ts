@@ -4,7 +4,13 @@ import { dawMixerCopy } from './daw-mixer';
 import { gitLog } from './git-log';
 import { heroContent } from './hero';
 import { perfReceipts } from './perf-receipts';
-import { PROFILE_FACT, profile, profilePresentation, YEARS_OF_EXPERIENCE } from './profile';
+import {
+  ASSETS_UNDER_MANAGEMENT_BILLIONS,
+  FUNDS_SERVED,
+  profile,
+  profilePresentation,
+  YEARS_OF_EXPERIENCE,
+} from './profile';
 import { projects } from './projects';
 import { cvDocument, summaryDocument } from './reading-views';
 import { SITE_LOCALE } from './site-locale';
@@ -56,7 +62,7 @@ describe('pt copy states the same facts in Portuguese', () => {
 
   it('keeps the equipment platform detail in the pt CV, as the en CV does', () => {
     const entry = cvDocument[PT].experience.find((item) => item.company === 'Confidential');
-    expect(entry?.bullets.join(' '), 'the pt CV drops the service-orders detail').toContain(
+    expect(entry?.context, 'the pt CV drops the service-orders detail').toContain(
       'ordens de serviço',
     );
   });
@@ -76,16 +82,17 @@ describe('the About panel answers the recruiter screen in both languages', () =>
   const FIRST_DETAIL = 0;
 
   it.each(Object.values(SITE_LOCALE))(
-    'opens the %s intro with the years, the storefront scale and the headline results',
+    'opens the %s intro with the years and the scale of the last two employers, as the resume summary does',
     (locale) => {
       const { intro } = aboutContent[locale].whoami;
       for (const fact of [
         String(YEARS_OF_EXPERIENCE),
-        'Centauro',
-        PROFILE_FACT.peakMau,
-        '95%',
-        '52%',
-        '10%',
+        'Raylu',
+        String(FUNDS_SERVED),
+        String(ASSETS_UNDER_MANAGEMENT_BILLIONS),
+        'Betsson',
+        '40M',
+        '15',
       ]) {
         expect(intro, `the ${locale} About intro drops "${fact}"`).toContain(fact);
       }

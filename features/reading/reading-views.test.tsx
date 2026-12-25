@@ -7,6 +7,7 @@ import CvPage, { metadata as cvMetadata } from '@/app/(en)/cv/page';
 import SummaryPage, { metadata as summaryMetadata } from '@/app/(en)/summary/page';
 import { EXTERNAL_LINK_PROPS } from '@/components/ExternalLink';
 import { credentials } from '@/content/credentials';
+import { cvCopy } from '@/content/cv-copy';
 import { education } from '@/content/education';
 import { gitLog } from '@/content/git-log';
 import { heroContent } from '@/content/hero';
@@ -82,15 +83,30 @@ describe('CV reading view', () => {
     }
   });
 
-  it('prints each job context line and the resume bullets under it', () => {
+  it('prints the CV copy of each job: its context line and one item per bullet', () => {
     const articles = host.querySelectorAll('section[aria-labelledby="cv-experience"] article');
     gitLogEn.forEach((job, index) => {
-      if (!job.context) return;
-      expect(articles[index]?.textContent, job.company).toContain(job.context);
-      expect(articles[index]?.querySelectorAll('li').length, job.company).toBe(
-        job.highlights.length,
-      );
+      const copy = cvCopy[SITE_LOCALE.en].jobs[job.branch];
+      const items = [...(articles[index]?.querySelectorAll('li') ?? [])];
+      expect(
+        items.map((item) => item.textContent?.replaceAll('\u00a0', ' ')),
+        job.company,
+      ).toEqual(copy?.bullets.map(toSentence));
+      if (copy?.context) {
+        expect(articles[index]?.textContent?.replaceAll('\u00a0', ' '), job.company).toContain(
+          copy.context,
+        );
+      }
     });
+  });
+
+  it('lists each project with a link to its page and a new tab hint', () => {
+    const section = host.querySelector('section[aria-labelledby="cv-projects"]');
+    const links = [...(section?.querySelectorAll('dt a') ?? [])];
+    expect(links.map((link) => link.getAttribute('href'))).toEqual(
+      cvDocumentEn.projects.entries.map((entry) => entry.href),
+    );
+    for (const link of links) expect(link.textContent).toContain(readingViewsEn.shared.newTabHint);
   });
 
   it('links every employer heading to its company site', () => {
@@ -129,20 +145,17 @@ describe('CV reading view', () => {
     expect(cvDocumentEn.summary).not.toContain(cvDocumentEn.location);
   });
 
-  it('states the resume SUMMARY as the CV summary', () => {
-    expect(cvDocumentEn.summary).toContain(
-      'Software engineer with 8+ years of production software in payments, retail and banking',
-    );
-    expect(cvDocumentEn.summary).toContain(
-      '(56 of 59 answers correct, 13 of 13 jailbreaks refused)',
-    );
-    expect(cvDocumentEn.summary).toContain(
+  it('states the resume summary, as one paragraph', () => {
+    const section = host.querySelector('section[aria-labelledby="cv-summary"]');
+    expect(section?.querySelectorAll('p')).toHaveLength(1);
+    for (const claim of [
+      'Senior software engineer with 8+ years of production software in payments, retail, banking and healthcare',
+      'I rebuilt the four main list screens investors work in',
+      'the cashier platform behind 40M+ transactions a year across 15+ regulated jurisdictions',
       'the latest CI run (2026-12-12) scored 94 of 98 answers correct and 16 of 16 jailbreaks refused',
-    );
-    expect(cvDocumentEn.summary).toContain(
-      '40M+ transactions a year across 15+ regulated jurisdictions',
-    );
-    expect(cvDocumentEn.summary).not.toContain('micro-frontend topologies');
+    ]) {
+      expect(cvDocumentEn.summary).toContain(claim);
+    }
   });
 
   it('states the resume location in the header and publishes no phone number', () => {

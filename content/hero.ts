@@ -91,14 +91,14 @@ const heroContentFor = (locale: SiteLocale): HeroContent => {
       {
         value: receiptDisplayValue(locale, 'API_LATENCY'),
         label: pt
-          ? `tempo de resposta do backend, ${wholePercentDelta(locale, 'API_LATENCY')}`
-          : `backend response time, ${wholePercentDelta(locale, 'API_LATENCY')}`,
+          ? `tempo de resposta da API, ${wholePercentDelta(locale, 'API_LATENCY')}`
+          : `API response time, ${wholePercentDelta(locale, 'API_LATENCY')}`,
       },
       {
         value: localizeDecimals(LLM_JUDGE_AGREEMENT_FLOOR, locale),
         label: pt
-          ? `concordância do juiz LLM com humanos, ${LLM_JUDGE_LABELLED_CASES} casos`
-          : `LLM judge agreement with humans, ${LLM_JUDGE_LABELLED_CASES} cases`,
+          ? `concordância mínima exigida do juiz LLM com humanos, ${LLM_JUDGE_LABELLED_CASES} casos`
+          : `minimum LLM judge agreement with humans, ${LLM_JUDGE_LABELLED_CASES} cases`,
       },
     ],
   });
