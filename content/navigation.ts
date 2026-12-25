@@ -112,7 +112,7 @@ const navGroupsFor = (locale: SiteLocale): Navigation['groups'] => {
       id: 'off-hours',
       title: pt ? 'HOBBIES' : 'OFF_HOURS',
       dock: 'menu',
-      sectionIds: [SECTION_ID.opinions, SECTION_ID.guitar],
+      sectionIds: [SECTION_ID.guitar, SECTION_ID.opinions],
     },
     {
       id: 'contact',
