@@ -265,6 +265,11 @@ Each runbook lists its entry point, steps and output. Most add whether AI takes 
   3. For a missing `"contactGiveUps":0`, read the value: a number above 0 means messages were given up, `null` means the count could not be read.
 - **Output:** the cause, found with the [Debugging](../07-workflows.md#debugging) table.
 
+An **alert** is a message that arrives on its own and asks for action the same day. Only UptimeRobot alerts: the
+site is down, a cron job is late or a contact message was given up. The **error digest** is a report, read within a
+day. It is mailed by `/api/error-digest` once a day and lists new or repeated client errors and server errors in
+separate blocks. The maintainer is the only recipient of both.
+
 ### Creating a feature
 
 - **Entry:** an idea or requirement.

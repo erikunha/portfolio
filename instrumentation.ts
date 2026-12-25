@@ -10,6 +10,25 @@ function digestOf(error: unknown): string | undefined {
   return String(error.digest);
 }
 
+async function recordForDigest(error: unknown, routePath: string): Promise<void> {
+  try {
+    const { getErrorServerDailyLimit } = await import('@/lib/rate-limit/rate-limit');
+    const { success } = await getErrorServerDailyLimit().limit();
+    if (!success) return;
+    const { serverErrorReport, storeErrorReport } = await import(
+      '@/features/errors/server/error-store'
+    );
+    const errId = crypto.randomUUID();
+    await storeErrorReport(serverErrorReport(error, routePath, digestOf(error)), {
+      source: 'server',
+      errId,
+      requestId: errId,
+    });
+  } catch (storeErr) {
+    log.warn('server error record failed', { err: storeErr });
+  }
+}
+
 export const onRequestError: Instrumentation.onRequestError = async (error, request, context) => {
   await log.error(REQUEST_ERROR_LOG_MESSAGE, {
     digest: digestOf(error),
@@ -21,4 +40,5 @@ export const onRequestError: Instrumentation.onRequestError = async (error, requ
     routeType: context.routeType,
     renderSource: context.renderSource,
   });
+  await recordForDigest(error, context.routePath);
 };

@@ -36,6 +36,17 @@ function streamFailureMessage(errorMessage: string, ui: ShellUi): string {
     : errorMessage;
 }
 
+const connectionMessage = (ui: ShellUi) => (navigator.onLine ? ui.networkError : ui.offline);
+
+function failTurn(turn: Turn, ui: ShellUi, response: Response | undefined, error: unknown) {
+  if (!response) {
+    turn.finish(connectionMessage(ui), true);
+    return;
+  }
+  globalThis.reportError?.(error);
+  turn.finish(ui.serverError, true);
+}
+
 type AskStreamOptions = {
   locale: SiteLocale;
   ui: ShellUi;
@@ -213,7 +224,10 @@ async function readAnswer(
   const decoder = createStreamDecoder();
   let accumulated = '';
   while (!turn.done) {
-    const { done, value } = await reader.read();
+    const { done, value } = await reader.read().catch(() => {
+      turn.finish(connectionMessage(options.ui), true);
+      return { done: true as const, value: undefined };
+    });
     if (turn.done) return;
     turn.keepAlive();
     accumulated += done ? decoder.decode() : decoder.decode(value, { stream: true });
@@ -240,8 +254,9 @@ async function runTurn(
   const request = createAskRequest({ question, locale, conversationId });
   const turn = openTurn(options, screen, command, request);
   let reader: ReadableStreamDefaultReader<Uint8Array> | undefined;
+  let response: Response | undefined;
   try {
-    const response = await request.send();
+    response = await request.send();
     if (turn.done || request.aborted) {
       response.body?.cancel().catch(() => undefined);
       return;
@@ -254,8 +269,8 @@ async function runTurn(
     reader = request.openReader(response);
     if (reader) await readAnswer(reader, options, screen, turn);
     else turn.finish(ui.bodyUnavailable, true);
-  } catch {
-    turn.finish(navigator.onLine ? ui.networkError : ui.offline, true);
+  } catch (error) {
+    failTurn(turn, ui, response, error);
   } finally {
     reader?.releaseLock();
   }
