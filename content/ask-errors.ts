@@ -23,8 +23,8 @@ const askErrorsFor = (locale: SiteLocale): AskErrors => {
       ? `temporariamente indisponível: escreva para ${social.email}`
       : `temporarily unavailable: email ${social.email} directly`,
     rateLimited: pt
-      ? 'limite de perguntas atingido: tente de novo em uma hora'
-      : 'rate limit exceeded: try again in an hour',
+      ? `limite de perguntas atingido: tente de novo mais tarde ou escreva para ${social.email}`
+      : `question limit reached: try again later or email ${social.email}`,
     questionRequired: pt ? 'a pergunta é obrigatória' : 'question is required',
     invalidBody: pt ? 'corpo da requisição inválido' : 'invalid request body',
     injection: pt
