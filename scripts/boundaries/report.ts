@@ -6,7 +6,7 @@ import { isMain } from '../lib/is-main.ts';
 import { listFiles } from '../lib/walk.ts';
 
 export type BoundaryRule =
-  'kernel-up' | 'components-up' | 'cross-feature' | 'server-react' | 'ai-seam';
+  'kernel-up' | 'components-up' | 'features-up' | 'cross-feature' | 'server-react' | 'ai-seam';
 
 export interface BoundaryEdge {
   readonly rule: BoundaryRule;
@@ -17,6 +17,7 @@ export interface BoundaryEdge {
 export const BOUNDARY_RULES: readonly BoundaryRule[] = [
   'kernel-up',
   'components-up',
+  'features-up',
   'cross-feature',
   'server-react',
   'ai-seam',
@@ -62,6 +63,7 @@ function layerRulesBroken(file: string, target: string): BoundaryRule[] {
   const targetLayer = top(target);
   if (KERNEL.has(layer) && ABOVE_KERNEL.has(targetLayer)) broken.push('kernel-up');
   if (layer === 'components' && ABOVE_COMPONENTS.has(targetLayer)) broken.push('components-up');
+  if (layer === FEATURES && targetLayer === 'app') broken.push('features-up');
   const own = featureOf(file);
   const other = featureOf(target);
   if (own !== undefined && other !== undefined && own !== other) broken.push('cross-feature');
@@ -90,7 +92,7 @@ const NAMESPACE_EXPORT = /\bexport\s+(?:type\s+)?\*\s*as\b/;
 
 const shipped = (file: string): boolean => SOURCE.test(file) && !NOT_SHIPPED.test(file);
 
-function importedSpecifiers(file: string, text: string): string[] {
+export function importedSpecifiers(file: string, text: string): string[] {
   const listed = ts.preProcessFile(text, true, true).importedFiles.map((entry) => entry.fileName);
   if (!NAMESPACE_EXPORT.test(text)) return listed;
   const { statements } = ts.createSourceFile(file, text, ts.ScriptTarget.Latest);

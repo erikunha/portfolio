@@ -1,4 +1,4 @@
-import ledger from '@/app/_lib/sitemap-lastmod.json';
+import ledger from '@/lib/discovery/sitemap-lastmod.json';
 
 const lastModifiedByRoute: Readonly<Record<string, { lastModified: string }>> = ledger;
 

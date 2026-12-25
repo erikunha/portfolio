@@ -5,8 +5,8 @@ Small product and copy decisions stay as one bullet in the month file of `docs/d
 
 | No. | Decision | Status |
 | --- | --- | --- |
-| [0001](./0001-feature-folders-and-shared-kernel.md) | Code is organised in feature folders around a small shared kernel | Superseded in part by [0026](./0026-built-state-of-the-first-records.md) and [0029](./0029-retire-baseline-compare.md) |
-| [0002](./0002-dependency-rule.md) | Dependencies point one way, and a tool enforces the direction | Superseded in part by [0026](./0026-built-state-of-the-first-records.md) |
+| [0001](./0001-feature-folders-and-shared-kernel.md) | Code is organised in feature folders around a small shared kernel | Superseded in part by [0026](./0026-built-state-of-the-first-records.md), [0028](./0028-module-boundaries.md) and [0029](./0029-retire-baseline-compare.md) |
+| [0002](./0002-dependency-rule.md) | Dependencies point one way, and a tool enforces the direction | Superseded in part by [0026](./0026-built-state-of-the-first-records.md) and [0028](./0028-module-boundaries.md) |
 | [0003](./0003-test-tiers-and-test-doubles.md) | Tests are tiered by what they touch, and doubles sit only at the system edge | Superseded in part by [0026](./0026-built-state-of-the-first-records.md) |
 | [0004](./0004-decision-record-format.md) | One decision, one immutable record, superseded by link | Superseded in part by [0009](./0009-decision-log-layout.md) |
 | [0005](./0005-gate-manifest.md) | Every gate is registered once in a manifest, with a seeded violation | Superseded in part by [0026](./0026-built-state-of-the-first-records.md) |
@@ -30,6 +30,7 @@ Small product and copy decisions stay as one bullet in the month file of `docs/d
 | [0023](./0023-refactor-batches.md) | A milestone can span independently verified pull requests | Superseded by [0024](./0024-refactor-delivery.md) |
 | [0024](./0024-refactor-delivery.md) | Direct refactor commits and one final pull request | Accepted |
 | [0025](./0025-rate-limit-fallback.md) | Contact and ask keep a limit when the shared limiter is down | Accepted |
-| [0026](./0026-built-state-of-the-first-records.md) | The code decides where the first records and the build differ | Accepted |
+| [0026](./0026-built-state-of-the-first-records.md) | The code decides where the first records and the build differ | Superseded in part by [0028](./0028-module-boundaries.md) |
 | [0027](./0027-stack-lock-typescript-7.md) | The stack is locked, with TypeScript 7 as the compiler | Accepted |
+| [0028](./0028-module-boundaries.md) | Features never import app, and client files never reach server folders | Accepted |
 | [0029](./0029-retire-baseline-compare.md) | The baseline compare tool is retired | Accepted |
