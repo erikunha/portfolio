@@ -119,7 +119,7 @@ export const askFacts: AskFacts = AskFactsSchema.parse({
     },
     {
       decision:
-        'Move the reporting data from MongoDB to PostgreSQL, with rewritten queries and indexes, behind a 40-second reporting API (Venturus)',
+        'Move the data from MongoDB to PostgreSQL, with rewritten queries and indexes, behind a 40-second API (Venturus)',
       rejected: 'caching a slow read',
       because: 'the cause was how the data was stored and queried in MongoDB',
     },
@@ -163,7 +163,7 @@ export const askFacts: AskFacts = AskFactsSchema.parse({
     },
     {
       title: 'From 40 seconds to under 2 (Venturus)',
-      text: 'A customs-compliance reporting API took about 40 seconds. Erik traced it to how the data was queried in MongoDB, moved the reporting data to PostgreSQL with rewritten queries and indexes instead of caching a slow read, and other endpoints went from 2 seconds to 200 ms. The migration ran on a Node.js ETL, validated by matching row counts and running the main reports on both databases, with MongoDB kept read-only as the rollback path.',
+      text: 'A customs-compliance API took about 40 seconds. Erik traced it to how the data was queried in MongoDB, moved the data to PostgreSQL with rewritten queries and indexes instead of caching a slow read, and other endpoints went from 2 seconds to 200 ms. The migration ran on a Node.js ETL, validated by matching row counts and running the main reports on both databases, with MongoDB kept read-only as the rollback path.',
     },
     {
       title: 'Idempotent webhooks (MB Labs)',

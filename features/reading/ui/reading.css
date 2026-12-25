@@ -99,7 +99,7 @@
   }
 
   @media (pointer: coarse) {
-    .reading-entry h3 a {
+    :is(.reading-entry h3, .reading-skill dt) a {
       display: inline-flex;
       align-items: center;
       min-height: var(--spacing-target);

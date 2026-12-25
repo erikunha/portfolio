@@ -1,7 +1,15 @@
 import { companyLinkCopy } from './company-link';
 import { OPEN_ROLES_SENTENCE } from './open-roles';
 import { perfReceipts } from './perf-receipts';
-import { PROFILE_FACT, profile, profilePresentation, YEARS_OF_EXPERIENCE } from './profile';
+import {
+  ASSETS_UNDER_MANAGEMENT_BILLIONS,
+  FUNDS_PHRASE,
+  FUNDS_SERVED,
+  PROFILE_FACT,
+  profile,
+  profilePresentation,
+  YEARS_OF_EXPERIENCE,
+} from './profile';
 import { HEADLINE_TITLE, HEADLINE_TITLE_PT } from './profile-title';
 import { type AboutContent, AboutContentSchema } from './schemas';
 import { SITE_LOCALE, type SiteLocale } from './site-locale';
@@ -299,8 +307,8 @@ const aboutFor = (locale: SiteLocale): AboutContent => {
     whoami: {
       title: '# Whoami',
       intro: pt
-        ? `${HEADLINE_TITLE_PT} com mais de ${YEARS_OF_EXPERIENCE} anos de software em produção. Cortou em 95% o tempo de resposta de uma API de relatórios e em cerca de 32% o carregamento de página na Nike Brasil e na Centauro (${PROFILE_FACT.peakMau} de usuários mensais), onde mais de 20 experimentos A/B aumentaram a conversão em cerca de 10%. Em uma plataforma de manutenção de equipamentos, cortou em cerca de 52% o tempo até a interação, em cerca de 33% o bundle de JavaScript e reduziu as atualizações em produção de cerca de 5 minutos para cerca de 45 segundos.`
-        : `${HEADLINE_TITLE} with ${YEARS_OF_EXPERIENCE}+ years of production software. Cut a reporting API's response time by 95%, and page load by about 32% at Nike Brazil and Centauro (${PROFILE_FACT.peakMau} monthly users), where 20+ A/B experiments lifted conversion about 10%. On an equipment maintenance platform, cut time to interactive by about 52%, the JavaScript bundle by about 33%, and production updates from about 5 minutes to about 45 seconds.`,
+        ? `${HEADLINE_TITLE_PT} com mais de ${YEARS_OF_EXPERIENCE} anos de software em produção em pagamentos, varejo, bancos e saúde, hoje construindo sistemas com LLMs e as avaliações que decidem se eles vão para produção. Na Raylu, plataforma de originação de deals com IA usada por mais de ${FUNDS_SERVED} fundos com mais de US$ ${ASSETS_UNDER_MANAGEMENT_BILLIONS} bilhões em ativos, reconstruiu as quatro principais telas de listagem em que os investidores trabalham. Na Betsson, construiu a plataforma de caixa por onde passam mais de ${PROFILE_FACT.txPerYear.replace('+', '')} de transações por ano em mais de 15 jurisdições reguladas.`
+        : `${HEADLINE_TITLE} with ${YEARS_OF_EXPERIENCE}+ years of production software in payments, retail, banking and healthcare, now building LLM systems and the evals that decide whether they ship. At Raylu, an AI deal origination platform used by ${FUNDS_PHRASE}, rebuilt the four main list screens investors work in. At Betsson, built the cashier platform behind ${PROFILE_FACT.txPerYear} transactions a year across 15+ regulated jurisdictions.`,
       principlesTitle: pt ? '## Princípios de operação' : '## Operating Principles',
       principles: principlesFor(locale),
       statusTitle: pt ? '## Status atual' : '## Current Status',

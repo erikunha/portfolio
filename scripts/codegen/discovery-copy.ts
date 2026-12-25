@@ -57,7 +57,7 @@ export const FULL_STACK_LINES: readonly string[] = [
   '- Raylu: Fastify and TypeORM changes on PostgreSQL, a hand-written migration with a rehearsed',
   "  backfill and tested rollback, and an EXISTS-subquery team filter that took one owner's",
   '  matches from 14 to the correct 74',
-  '- Venturus: reporting API cut from about 40s to under 2s by moving its data from MongoDB to',
+  '- Venturus: API cut from about 40s to under 2s by moving its data from MongoDB to',
   '  PostgreSQL through a Node.js ETL pipeline, with rewritten queries and indexes',
   '- MB Labs: Node.js and Express API on MS SQL Server, idempotent webhook ingestion on the',
   '  message id, and a push dispatcher with retry and backpressure per channel (Firebase Cloud',
@@ -67,7 +67,7 @@ export const FULL_STACK_LINES: readonly string[] = [
 ];
 
 export const IMPACT_LINES: readonly string[] = [
-  '- -95% API latency: reporting endpoints from ~40s → <2s (query + indexing)',
+  '- -95% API latency: from ~40s → <2s (query + indexing)',
   '- -98% CSS bundle reduction (Confidential)',
   '- -52% Time to Interactive improvement (Confidential)',
   '- -33% JavaScript bundle reduction (Confidential)',

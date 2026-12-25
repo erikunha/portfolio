@@ -171,10 +171,10 @@ describe('lib/ask/system-prompt', () => {
       expect(narrative).toMatch(/only answer questions about Erik/i);
     });
 
-    it('carries the -32% page-load receipt in the Grupo SBF employment line', () => {
+    it('carries the 32% page-load receipt in the Grupo SBF employment line', () => {
       const sbfLine = narrative.split('\n').find((line) => line.startsWith('- Grupo SBF'));
       expect(sbfLine, 'Grupo SBF employment line missing from narrative').toBeDefined();
-      expect(sbfLine).toContain('-32%');
+      expect(sbfLine).toContain('page load ~32%');
       expect(sbfLine).toContain('10%');
     });
   });

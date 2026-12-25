@@ -157,7 +157,7 @@ describe('derived strings render exactly what they rendered before', () => {
     );
     expect(gitLog[SITE_LOCALE.en][0]?.body.join(' ')).toContain(FUNDS_PHRASE);
     expect(gitLog[SITE_LOCALE.pt][0]?.body.join(' ')).toContain(
-      'mais de 50 fundos com US$ 500B+ em ativos',
+      'mais de 50 fundos com mais de US$ 500 bilhões em ativos',
     );
   });
 

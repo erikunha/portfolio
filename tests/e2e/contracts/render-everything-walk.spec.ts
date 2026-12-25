@@ -3,6 +3,7 @@ import { renderEverything } from '@/tests/e2e/_helpers/words';
 
 const RETURN_BUDGET_MS = 10_000;
 const STEP_LIMIT = 5;
+const SHORT_TIMER_MS = 1_000;
 const GROWTH_INTERVAL_MS = 5;
 const SECTION_HEIGHT = '1500px';
 const STILL_GROWING = /still growing after 5 scroll steps/;
@@ -55,6 +56,45 @@ test.describe('renderEverything walks content that arrives while it scrolls', {
       await page.evaluate(() => [...(window as unknown as { seen: string[] }).seen].sort()),
       'the region that loads when the end is reached is part of the page the word checks read',
     ).toEqual(['end', 'first', 'late', 'late-end', 'second']);
+  });
+
+  test('a frame slower than every short timer still counts what it brings into view', async ({
+    page,
+  }) => {
+    await show(
+      page,
+      `<style>section { height: ${SECTION_HEIGHT}; } .edge { height: 1px; }</style>
+      <main><section>first</section><div class="edge"></div></main>
+      <script>
+        window.lateSeen = false;
+        const late = document.createElement('section');
+        const observer = new IntersectionObserver((entries) => {
+          for (const entry of entries) {
+            if (!entry.isIntersecting) continue;
+            if (entry.target === late) window.lateSeen = true;
+            else document.querySelector('main').append(late);
+          }
+        });
+        observer.observe(document.querySelector('.edge'));
+        observer.observe(late);
+      </script>`,
+    );
+    await page.evaluate((shortTimerMs) => {
+      const realTimeout = window.setTimeout.bind(window);
+      window.requestAnimationFrame = () => 0;
+      window.setTimeout = ((run: () => void, delay = 0) => {
+        if (delay > shortTimerMs) return realTimeout(run, delay);
+        queueMicrotask(run);
+        return 0;
+      }) as typeof window.setTimeout;
+    }, SHORT_TIMER_MS);
+
+    await renderEverything(page);
+
+    expect(
+      await page.evaluate(() => (window as unknown as { lateSeen: boolean }).lateSeen),
+      'the walk moves on when the browser reports what is in view, not when a timer runs out',
+    ).toBe(true);
   });
 
   test('no frame is painted while the page is walked, and painting returns after', async ({

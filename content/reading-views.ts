@@ -1,31 +1,12 @@
 import { z } from 'zod';
-import {
-  askCostRange,
-  askEvalFigures,
-  askEvalScored,
-  LATEST_CI_EVAL_RUN,
-  MIGRATION_CI_EVAL_RUN,
-} from './ask-eval-runs';
 import { communityEvent } from './community';
 import { credentials } from './credentials';
+import { cvCopy } from './cv-copy';
 import { education } from './education';
 import { gitLog, workModeLabel } from './git-log';
 import { heroContent } from './hero';
 import { HIRE_ACCESSIBLE_NAME, NAV_VOCABULARY } from './nav';
-import {
-  ASSETS_UNDER_MANAGEMENT_BILLIONS,
-  FUNDS_PHRASE,
-  FUNDS_SERVED,
-  formatLanguages,
-  PROFILE_FACT,
-  profile,
-  profilePresentation,
-  profileStack,
-  RAYLU_SCREENS_CLAIM,
-  RAYLU_SCREENS_CLAIM_PT,
-  YEARS_OF_EXPERIENCE,
-  YEARS_OF_EXPERIENCE_LABEL,
-} from './profile';
+import { formatLanguages, profile, profilePresentation, profileStack } from './profile';
 import { projects } from './projects';
 import { READING_PATHS } from './reading-paths';
 import {
@@ -44,7 +25,6 @@ export { READING_PATHS };
 const SITE_ORIGIN_PATTERN = /^(https?:\/\/)www\./;
 const PROTOCOL_PATTERN = /^https?:\/\//;
 const TERMINAL_PUNCTUATION_PATTERN = /[.!?]$/;
-const FRAGMENT_SEPARATOR_PATTERN = /;\s+/;
 const STACK_SEPARATOR = ' · ';
 const TITLE_SEPARATOR = ' · ';
 const HOME_PATH = '/';
@@ -170,239 +150,31 @@ const badgeOf = (locale: SiteLocale, key: string): string => {
   return badge;
 };
 
-const RESUME_SUMMARY: Record<SiteLocale, string> = {
-  [SITE_LOCALE.en]: `Software engineer with ${YEARS_OF_EXPERIENCE_LABEL} of production software in payments, retail and banking, from Node.js, Python, PostgreSQL and MongoDB backends to Next.js and Angular frontends, now building LLM systems and the evals that decide whether they ship. At Raylu, an AI deal origination platform used by ${FUNDS_PHRASE}, I ${RAYLU_SCREENS_CLAIM}; one filter fix took an owner's matches from 14 to the correct 74. At Betsson I built the cashier platform behind ${PROFILE_FACT.txPerYear} transactions a year across 15+ regulated jurisdictions, with recovery paths for failed steps. On my own site, a live LLM endpoint moved to a newer model only after its CI eval passed (${askEvalFigures(SITE_LOCALE.en, MIGRATION_CI_EVAL_RUN)}), which cut the cost per answer from ${askCostRange(SITE_LOCALE.en)}; the latest CI run (${LATEST_CI_EVAL_RUN.date}) ${askEvalScored(SITE_LOCALE.en, LATEST_CI_EVAL_RUN)}.`,
-  [SITE_LOCALE.pt]: `Engenheiro de software com mais de ${YEARS_OF_EXPERIENCE} anos de software em produção em pagamentos, varejo e bancos, de backends em Node.js, Python, PostgreSQL e MongoDB a frontends em Next.js e Angular, hoje construindo sistemas com LLMs e as avaliações que decidem se eles vão para produção. Na Raylu, plataforma de originação de negócios com IA usada por mais de ${FUNDS_SERVED} fundos com US$ ${ASSETS_UNDER_MANAGEMENT_BILLIONS}B+ em ativos, ${RAYLU_SCREENS_CLAIM_PT}; uma correção de filtro levou as correspondências de um proprietário de 14 para os 74 corretos. Na Betsson, construí a plataforma de cashier por onde passam ${PROFILE_FACT.txPerYear} transações por ano em mais de 15 jurisdições reguladas, com caminhos de recuperação para etapas que falham. No meu próprio site, um endpoint de LLM no ar só migrou para um modelo mais novo depois que a avaliação no CI passou (${askEvalFigures(SITE_LOCALE.pt, MIGRATION_CI_EVAL_RUN)}), o que levou o custo por resposta de ${askCostRange(SITE_LOCALE.pt)}; a rodada de CI mais recente (${LATEST_CI_EVAL_RUN.date}) ${askEvalScored(SITE_LOCALE.pt, LATEST_CI_EVAL_RUN)}.`,
+const PageCvDocumentSchema = CvDocumentSchema.extend({
+  projects: z.object({
+    heading: z.string().min(1),
+    entries: z
+      .array(z.object({ name: z.string().min(1), href: z.url(), text: z.string().min(1) }))
+      .min(1),
+  }),
+});
+
+const projectUrl = (locale: SiteLocale, name: string): string => {
+  const url = projects[locale].find((entry) => entry.name === name)?.url;
+  if (!url) throw new Error(`reading views: no link for CV project "${name}"`);
+  return url;
 };
 
-type CvSkillGroup = { label: string; items: string[] };
-
-const CV_SKILLS: Record<SiteLocale, CvSkillGroup[]> = {
-  [SITE_LOCALE.en]: [
-    {
-      label: 'LLM Systems & Evaluation',
-      items: [
-        'eval harness design',
-        'corpora graded on end state',
-        'LLM-as-judge calibrated against human labels with an agreement floor',
-        'failure taxonomies',
-        'spend budgets reserved before each model call',
-        'model migration gated on evals',
-        'tracing (Langfuse, OpenTelemetry)',
-        'Vercel AI SDK and AI Gateway',
-        'LangChain, LangGraph and LangSmith',
-        'structured output validation with Zod',
-      ],
-    },
-    {
-      label: 'Agents & Guardrails',
-      items: [
-        'agent and sub-agent orchestration',
-        'tool-surface design',
-        'Model Context Protocol (MCP) servers',
-        'prompt-injection defense at the request boundary',
-        'streaming leak detection',
-        'kill switches',
-        'policy guards that fail closed',
-      ],
-    },
-    {
-      label: 'Backend & Data',
-      items: [
-        'Python',
-        'Node.js',
-        'Express',
-        'Fastify',
-        'REST APIs',
-        'JSON:API',
-        'webhooks',
-        'backend-for-frontend layers',
-        'PostgreSQL',
-        'TypeORM',
-        'MongoDB',
-        'Redis',
-        'MS SQL Server',
-        'query optimization',
-        'ETL pipelines',
-        'WebSocket streaming (STOMP/SockJS)',
-      ],
-    },
-    {
-      label: 'Product Engineering',
-      items: [
-        'TypeScript',
-        'JavaScript (ES6+)',
-        'React',
-        'Next.js',
-        'TanStack Table and Query',
-        'Plate',
-        'Tailwind CSS',
-        'Radix UI',
-        'styled-components',
-        'design systems',
-        'micro-frontends',
-        'Angular (RxJS, NgRx)',
-        'Redux Toolkit',
-        'Web Components (StencilJS)',
-        'Vue.js',
-        'React Native',
-        'Electron',
-      ],
-    },
-    {
-      label: 'Web Platform & Accessibility',
-      items: [
-        'SSR, SSG and ISR',
-        'rendering and state architecture',
-        'async state machines with RxJS and NgRx',
-        'URL-synchronized and versioned view state',
-        'grid virtualization',
-        'Core Web Vitals (LCP, INP, CLS)',
-        'WCAG 2.2 AA and WAI-ARIA',
-        'i18n',
-        'technical SEO',
-      ],
-    },
-    {
-      label: 'Platform, Delivery & Quality',
-      items: [
-        'Docker',
-        'NGINX',
-        'AWS (S3, CloudFront, EC2, RDS)',
-        'Vercel',
-        'GitHub Actions',
-        'Jenkins',
-        'Nx monorepos',
-        'Sentry',
-        'Playwright',
-        'Vitest',
-        'Jest',
-        'React Testing Library',
-        'Storybook',
-        'Chromatic',
-        'MSW',
-        'WireMock',
-        'mutation testing (Stryker)',
-        'Husky',
-        'ESLint',
-      ],
-    },
-  ],
-  [SITE_LOCALE.pt]: [
-    {
-      label: 'Sistemas LLM e Avaliação',
-      items: [
-        'desenho de harness de avaliação',
-        'corpora avaliados pelo estado final',
-        'LLM-as-judge calibrado contra rótulos humanos com piso de concordância',
-        'taxonomias de falha',
-        'orçamentos de gasto reservados antes de cada chamada ao modelo',
-        'migração de modelo condicionada a avaliações',
-        'tracing (Langfuse, OpenTelemetry)',
-        'Vercel AI SDK e AI Gateway',
-        'LangChain, LangGraph e LangSmith',
-        'validação de saída estruturada com Zod',
-      ],
-    },
-    {
-      label: 'Agentes e Guardrails',
-      items: [
-        'orquestração de agentes e sub-agentes',
-        'desenho da superfície de ferramentas',
-        'servidores Model Context Protocol (MCP)',
-        'defesa contra prompt injection na borda da requisição',
-        'detecção de vazamento em streaming',
-        'kill switches',
-        'políticas de guarda que falham fechadas',
-      ],
-    },
-    {
-      label: 'Backend e Dados',
-      items: [
-        'Python',
-        'Node.js',
-        'Express',
-        'Fastify',
-        'REST APIs',
-        'JSON:API',
-        'webhooks',
-        'camadas backend-for-frontend',
-        'PostgreSQL',
-        'TypeORM',
-        'MongoDB',
-        'Redis',
-        'MS SQL Server',
-        'otimização de queries',
-        'pipelines ETL',
-        'streaming WebSocket (STOMP/SockJS)',
-      ],
-    },
-    {
-      label: 'Engenharia de Produto',
-      items: [
-        'TypeScript',
-        'JavaScript (ES6+)',
-        'React',
-        'Next.js',
-        'TanStack Table e Query',
-        'Plate',
-        'Tailwind CSS',
-        'Radix UI',
-        'styled-components',
-        'design systems',
-        'micro-frontends',
-        'Angular (RxJS, NgRx)',
-        'Redux Toolkit',
-        'Web Components (StencilJS)',
-        'Vue.js',
-        'React Native',
-        'Electron',
-      ],
-    },
-    {
-      label: 'Plataforma Web e Acessibilidade',
-      items: [
-        'SSR, SSG e ISR',
-        'arquitetura de renderização e de estado',
-        'máquinas de estado assíncronas com RxJS e NgRx',
-        'estado de visão sincronizado com a URL e versionado',
-        'virtualização de grids',
-        'Core Web Vitals (LCP, INP, CLS)',
-        'WCAG 2.2 AA e WAI-ARIA',
-        'i18n',
-        'SEO técnico',
-      ],
-    },
-    {
-      label: 'Plataforma, Entrega e Qualidade',
-      items: [
-        'Docker',
-        'NGINX',
-        'AWS (S3, CloudFront, EC2, RDS)',
-        'Vercel',
-        'GitHub Actions',
-        'Jenkins',
-        'monorepos Nx',
-        'Sentry',
-        'Playwright',
-        'Vitest',
-        'Jest',
-        'React Testing Library',
-        'Storybook',
-        'Chromatic',
-        'MSW',
-        'WireMock',
-        'mutation testing (Stryker)',
-        'Husky',
-        'ESLint',
-      ],
-    },
-  ],
+const jobCopyOf = (locale: SiteLocale, branch: string) => {
+  const copy = cvCopy[locale].jobs[branch];
+  if (!copy) throw new Error(`reading views: no CV copy for career entry "${branch}"`);
+  return copy;
 };
 
 const cvDocumentFor = (locale: SiteLocale) => {
   const event = communityEvent[locale];
-  return CvDocumentSchema.parse({
+  const copy = cvCopy[locale];
+  return PageCvDocumentSchema.parse({
     name: profile.displayName,
     role: profilePresentation[locale].title,
     location: `${profile.city}, ${profilePresentation[locale].country}`,
@@ -412,7 +184,7 @@ const cvDocumentFor = (locale: SiteLocale) => {
       { label: 'LinkedIn', href: social.linkedin, external: true },
       { label: 'GitHub', href: social.github, external: true },
     ],
-    summary: RESUME_SUMMARY[locale],
+    summary: copy.summary,
     experience: gitLog[locale].map((entry) => ({
       key: entry.hash,
       company: entry.company,
@@ -422,15 +194,18 @@ const cvDocumentFor = (locale: SiteLocale) => {
         `${entry.location} (${workModeLabel(locale, entry.workMode)})`,
         entry.date,
       ].join(STACK_SEPARATOR),
-      context: entry.context,
-      bullets: (entry.highlights.length > 0
-        ? entry.highlights
-        : entry.body
-            .flatMap((line) => line.split(FRAGMENT_SEPARATOR_PATTERN))
-            .filter((fragment) => fragment.trim().length > 0)
-      ).map(toSentence),
+      context: jobCopyOf(locale, entry.branch).context,
+      bullets: jobCopyOf(locale, entry.branch).bullets.map(toSentence),
     })),
-    skills: CV_SKILLS[locale],
+    projects: {
+      heading: copy.projectsHeading,
+      entries: copy.projects.map((entry) => ({
+        name: entry.name,
+        href: projectUrl(locale, entry.project),
+        text: entry.text,
+      })),
+    },
+    skills: copy.skills,
     certifications: credentials.map((entry) => ({
       key: entry.label,
       label: labelOf(locale, entry.label),

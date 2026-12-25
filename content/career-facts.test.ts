@@ -3,7 +3,6 @@ import { aboutContent } from './about';
 import { education } from './education';
 import { experienceDetail } from './experience-detail';
 import { gitLog } from './git-log';
-import { perfReceipts } from './perf-receipts';
 import { profile } from './profile';
 import { personSchema } from './seo';
 import { SITE_LOCALE } from './site-locale';
@@ -34,8 +33,8 @@ describe('career facts the ask prompt and structured data rely on', () => {
 
 describe('the About intro states results that a career highlight also states', () => {
   const RESULTS: Record<keyof typeof aboutContent, readonly string[]> = {
-    en: ['about 32%', 'about 10%', 'about 52%', 'about 33%', 'about 45 seconds'],
-    pt: ['cerca de 32%', 'cerca de 10%', 'cerca de 52%', 'cerca de 33%', 'cerca de 45 segundos'],
+    en: ['40M+', '15+ regulated jurisdictions', '50+', '$500B+'],
+    pt: ['40M', 'mais de 15 jurisdições reguladas', 'mais de 50', '500'],
   };
 
   it.each(Object.values(SITE_LOCALE))('backs every %s figure', (locale) => {
@@ -46,13 +45,4 @@ describe('the About intro states results that a career highlight also states', (
       expect(career, `no ${locale} career highlight states ${figure}`).toContain(figure);
     }
   });
-
-  it.each(Object.values(SITE_LOCALE))(
-    'takes the %s 95%% from the API latency receipt',
-    (locale) => {
-      const receipt = perfReceipts[locale].find(({ metric }) => metric === 'API_LATENCY');
-      expect(receipt?.delta).toBe('-95%');
-      expect(aboutContent[locale].whoami.intro).toContain('95%');
-    },
-  );
 });

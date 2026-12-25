@@ -33,8 +33,8 @@ const latestRoles = (locale: SiteLocale) => {
       domain: profilePresentation[locale].employerContext,
       body: [
         pt
-          ? `buscava escala de produto AI-native; reconstruiu as quatro principais telas de listagem em que os investidores trabalham, em Next.js, React e TypeScript com TanStack Table e Query, sobre Fastify, TypeORM e PostgreSQL, para mais de ${FUNDS_SERVED} fundos com US$ ${ASSETS_UNDER_MANAGEMENT_BILLIONS}B+ em ativos; uma correção de filtro levou as correspondências de um proprietário de 14 para os 74 corretos.`
-          : `wanted AI-native product scale; ${RAYLU_SCREENS_CLAIM}, for ${FUNDS_PHRASE}; one filter fix took an owner's matches from 14 to the correct 74.`,
+          ? `reconstruiu as quatro principais telas de listagem em que os investidores trabalham, em Next.js, React e TypeScript com TanStack Table e Query, sobre Fastify, TypeORM e PostgreSQL, para mais de ${FUNDS_SERVED} fundos com mais de US$ ${ASSETS_UNDER_MANAGEMENT_BILLIONS} bilhões em ativos; uma correção de filtro levou as correspondências de um owner de 14 para os 74 corretos.`
+          : `${RAYLU_SCREENS_CLAIM}, for ${FUNDS_PHRASE}; one filter fix took an owner's matches from 14 to the correct 74.`,
       ],
     },
     {
@@ -53,8 +53,8 @@ const latestRoles = (locale: SiteLocale) => {
       domain: pt ? 'jogos online e pagamentos' : 'online gaming and payments',
       body: [
         pt
-          ? `buscava escala regulada em múltiplos mercados; trabalhou em uma plataforma de pagamentos PCI-DSS que processa ${PROFILE_FACT.txPerYear} transações/ano em mais de 15 jurisdições, em um grupo com 31,1M de clientes.`
-          : `wanted regulated multi-market scale; worked on a PCI-DSS payment platform that handles ${PROFILE_FACT.txPerYear} tx/yr across 15+ jurisdictions, for a group with 31.1M customers.`,
+          ? `construiu a plataforma de caixa por onde passam ${PROFILE_FACT.txPerYear} transações por ano em mais de 15 jurisdições reguladas, sob auditoria PCI-DSS, em um grupo com 31,1M de clientes.`
+          : `built the cashier platform behind ${PROFILE_FACT.txPerYear} transactions a year across 15+ regulated jurisdictions, under PCI-DSS audit, for a group with 31.1M customers.`,
       ],
     },
   ];
@@ -78,8 +78,8 @@ const midCareerRoles = (locale: SiteLocale) => {
       domain: pt ? 'manutenção de equipamentos' : 'equipment maintenance',
       body: [
         pt
-          ? 'reconstruiu uma plataforma de manutenção de equipamentos: ordens de serviço, agendamento de especialistas, visitas de campo; Angular 17 para 19.'
-          : 'rebuilt an equipment maintenance platform: service orders, specialist scheduling, field visits; Angular 17 to 19.',
+          ? 'reconstruiu uma plataforma de manutenção de equipamentos em Angular: time to interactive ~52% menor, bundle ~33% menor, atualização em produção de ~5 min para ~45 s.'
+          : 'rebuilt an equipment maintenance platform on Angular: time to interactive down ~52%, bundle down ~33%, production updates from ~5 min to ~45 s.',
       ],
     },
     {
@@ -98,8 +98,8 @@ const midCareerRoles = (locale: SiteLocale) => {
       domain: pt ? 'e-commerce de varejo esportivo' : 'sports retail e-commerce',
       body: [
         pt
-          ? `storefronts Next.js para Nike Brasil e Centauro (${PROFILE_FACT.peakMau} usuários mensais); elevou a conversão em ~10% com mais de 20 experimentos A/B e cortou o carregamento da página em -32%; mentorou quatro desenvolvedores juniores; R$ 7,9B de receita bruta, R$ 2,5B digital.`
-          : `Next.js storefronts for Nike Brazil and Centauro (${PROFILE_FACT.peakMau} monthly users); lifted conversion ~10% through 20+ A/B experiments and cut page load -32%; mentored four junior engineers; R$7.9B gross revenue, R$2.5B digital.`,
+          ? `elevou a conversão em ~10% com mais de 20 experimentos A/B e reduziu o carregamento em ~32% nas lojas virtuais da Nike Brasil e da Centauro (${PROFILE_FACT.peakMau} usuários mensais, R$ 2,5B de receita digital em 2022); mentorou quatro engenheiros juniores.`
+          : `lifted conversion ~10% through 20+ A/B experiments and cut page load ~32% on the Nike Brazil and Centauro storefronts (${PROFILE_FACT.peakMau} monthly users, R$2.5B digital revenue in 2022); mentored four junior engineers.`,
       ],
     },
   ];
@@ -124,8 +124,8 @@ const enterpriseRoles = (locale: SiteLocale) => {
       domain: pt ? 'software enterprise em nuvem' : 'enterprise cloud software',
       body: [
         pt
-          ? `portal do laboratório VMware Pathfinder em Angular 11; efeitos NgRx, Reactive Forms, ${localizeDecimals(PROFILE_FACT.labsDelivered, locale)} labs.`
-          : `VMware Pathfinder lab portal on Angular 11; NgRx effects, Reactive Forms, ${PROFILE_FACT.labsDelivered} labs.`,
+          ? `construiu em Angular 11 e NgRx o portal VMware Pathfinder, por trás de ${localizeDecimals(PROFILE_FACT.labsDelivered, locale)} de labs de produto ao vivo.`
+          : `built the VMware Pathfinder portal behind ${PROFILE_FACT.labsDelivered} live product labs, on Angular 11 and NgRx.`,
       ],
     },
     {
@@ -144,8 +144,8 @@ const enterpriseRoles = (locale: SiteLocale) => {
       domain: pt ? 'seguros empresariais' : 'business insurance',
       body: [
         pt
-          ? 'primeiro trabalho regulado / bancário; micro-frontends com Angular Elements para o seguro empresarial do Itaú (24,2M clientes digitais).'
-          : `first regulated / banking work; Angular Elements micro-frontends for Itaú's business insurance (${PROFILE_FACT.bankingClients} digital clients).`,
+          ? 'construiu micro-frontends com Angular Elements para substituir a contratação legada de seguro empresarial do Itaú (24,2M de clientes digitais).'
+          : `built Angular Elements micro-frontends to replace Itaú's legacy business insurance application (${PROFILE_FACT.bankingClients} digital clients).`,
       ],
     },
   ];
@@ -170,8 +170,8 @@ const earliestRoles = (locale: SiteLocale) => {
       domain: pt ? 'P&D aplicado' : 'applied R&D',
       body: [
         pt
-          ? 'começou no backend; API de relatórios de 40s para <2s; migração MongoDB para PostgreSQL com pipeline ETL em Node.js.'
-          : 'cut teeth on backend; reporting API 40s → <2s; MongoDB → PostgreSQL migration with a Node.js ETL pipeline.',
+          ? 'reduziu a resposta de uma API de 40s para <2s com a migração de MongoDB para PostgreSQL, por uma pipeline ETL em Node.js.'
+          : 'cut an API from 40s to <2s by migrating MongoDB to PostgreSQL through a Node.js ETL pipeline.',
       ],
     },
     {

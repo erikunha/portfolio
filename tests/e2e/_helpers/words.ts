@@ -12,6 +12,7 @@ export const ORPHAN_MAX_CHARS = 5;
 const MAX_SCROLL_STEPS = 400;
 const UNPAINT_RULE = '*, *::before, *::after { visibility: hidden !important; }';
 const FRAME_WAIT_MS = 100;
+const VIEW_REPORT_LIMIT_MS = 10_000;
 const SETTLE_FRAMES = 2;
 const ALLOWED_BREAK_AFTER = '_/.@';
 const REQUIRED_REGIONS = 1;
@@ -26,12 +27,29 @@ export async function renderEverything(page: Page, maxSteps = MAX_SCROLL_STEPS):
   const removeUnpaint = await injectCss(page, UNPAINT_RULE);
   try {
     await page.evaluate(
-      async ([frameWaitMs, stepLimit]) => {
+      async ([frameWaitMs, stepLimit, reportLimitMs]) => {
         const nextFrame = () =>
           new Promise<void>((resolve) => {
             requestAnimationFrame(() => resolve());
             setTimeout(resolve, Number(frameWaitMs));
           });
+        const viewReported = () =>
+          new Promise<void>((resolve, reject) => {
+            const observer = new IntersectionObserver(() => {
+              clearTimeout(limit);
+              observer.disconnect();
+              resolve();
+            });
+            const limit = setTimeout(() => {
+              observer.disconnect();
+              reject(new Error(`the browser reported no view change in ${reportLimitMs}ms`));
+            }, Number(reportLimitMs));
+            observer.observe(document.documentElement);
+          });
+        const everyObserverReported = async () => {
+          await viewReported();
+          await viewReported();
+        };
         const step = Math.max(1, window.innerHeight);
         let steps = 0;
         for (let y = 0; y <= document.documentElement.scrollHeight; y += step) {
@@ -42,7 +60,7 @@ export async function renderEverything(page: Page, maxSteps = MAX_SCROLL_STEPS):
           }
           window.scrollTo(0, y);
           steps += 1;
-          await nextFrame();
+          await everyObserverReported();
         }
         const backAtTop = new Promise<void>((resolve) => {
           if (window.scrollY === 0) {
@@ -56,7 +74,7 @@ export async function renderEverything(page: Page, maxSteps = MAX_SCROLL_STEPS):
         await backAtTop;
         await nextFrame();
       },
-      [FRAME_WAIT_MS, maxSteps] as const,
+      [FRAME_WAIT_MS, maxSteps, VIEW_REPORT_LIMIT_MS] as const,
     );
   } finally {
     await removeUnpaint();
