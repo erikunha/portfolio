@@ -1,6 +1,6 @@
-import { lastModifiedOf } from '@/app/_lib/route-last-modified';
 import type { ProfilePageJsonLdNode } from '@/content/reading-views';
 import { serializeJsonLd } from '@/lib/discovery/json-ld';
+import { lastModifiedOf } from '@/lib/discovery/route-last-modified';
 
 const JSON_LD_TYPE = 'application/ld+json';
 const START_OF_DAY_UTC = 'T00:00:00Z';

@@ -3,6 +3,7 @@
     "gate-fixture-gaps": 19,
     "boundaries/kernel-up": 0,
     "boundaries/components-up": 0,
+    "boundaries/features-up": 0,
     "boundaries/cross-feature": 0,
     "boundaries/server-react": 0,
     "boundaries/ai-seam": 0,
