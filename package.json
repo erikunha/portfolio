@@ -58,7 +58,7 @@
     "check:component-docs": "tsx scripts/gates/check-component-docs-coverage.ts",
     "check:harness-size": "tsx scripts/gates/check-harness-size.ts",
     "check:section-order": "tsx scripts/gates/check-section-order.ts",
-    "check:doc-drift": "tsx scripts/gates/check-doc-drift.ts && tsx scripts/gates/check-doc-scripts.ts",
+    "check:doc-drift": "tsx scripts/gates/check-doc-drift.ts && tsx scripts/gates/check-doc-scripts.ts && tsx scripts/gates/check-doc-paths.ts",
     "check:no-dashes": "tsx scripts/gates/check-no-dashes.ts",
     "check:detect-changes-paths": "tsx scripts/gates/check-detect-changes-paths.ts",
     "check:test-integrity": "tsx scripts/gates/check-test-integrity.ts",
@@ -90,6 +90,8 @@
     "check:mutation-dry-run": "tsx scripts/gates/check-mutation-kills.ts --dry-run",
     "check:mutation-changed": "tsx scripts/gates/check-mutation-changed.ts",
     "check:mutation-weekly": "tsx scripts/gates/check-mutation-weekly.ts",
+    "mutants:compare": "tsx scripts/gates/compare-mutants.ts",
+    "faults:run": "tsx scripts/gates/seeded-faults.ts",
     "mutation:shard": "tsx scripts/gates/mutation-shard.ts",
     "check:dead-code": "tsx scripts/gates/check-dead-code.ts"
   },

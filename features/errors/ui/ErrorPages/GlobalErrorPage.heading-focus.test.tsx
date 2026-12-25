@@ -32,6 +32,10 @@ describe('the last-resort error page after a root crash', () => {
     expect(heading.getAttribute('tabindex')).toBe(NOT_TABBABLE);
 
     await waitFor(() => expect(heading.isConnected).toBe(false));
-    expect(document.activeElement).toBe(screen.getByRole('heading', { level: 1, name: copy.code }));
+    await waitFor(() =>
+      expect(document.activeElement).toBe(
+        screen.getByRole('heading', { level: 1, name: copy.code }),
+      ),
+    );
   });
 });

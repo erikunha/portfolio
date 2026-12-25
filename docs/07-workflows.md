@@ -8,7 +8,7 @@
 - Install: `pnpm install` (CI uses `--frozen-lockfile`).
   One lifecycle script runs with it: `prepare` installs the Husky hooks through `scripts/install/prepare-hooks.ts`, skipped when `CI`, `VERCEL` or `NODE_ENV=production` is set. pnpm also applies `patches/next@16.5.2.patch`, which empties Next's two legacy polyfill bundles.
   Left in place they push `bundle-check` past its cap and trip the Lighthouse legacy JavaScript insight.
-  A Next bump needs the patch regenerated with `pnpm patch next@<version>` and `pnpm patch-commit`, and `scripts/__tests__/next-polyfill-patch.test.ts` fails until it is.
+  A Next bump follows [Upgrading Next](#upgrading-next); `scripts/__tests__/next-polyfill-patch.test.ts` fails until the patch matches the installed version.
 - A full local run needs the env vars in `.env.example` (Upstash, AI Gateway, Resend, PSI). The public pages have fallbacks for missing services. Ask budget reservation and contact storage need Redis and fail closed without it. See doc 05 for each failure mode.
 
 ## Local development
@@ -37,6 +37,8 @@
 | `pnpm lint:semgrep:baseline` | Scans, then compares findings with `tests/fixtures/semgrep/baseline.json` by rule, path and matched code, not line. Exit 1 lists new findings; fixed ones are reported. `-- --update --why <reason>` rewrites the baseline and keeps entries the scan could not show are gone |
 | `pnpm test:mutation` | Stryker mutation run with static mutants ignored |
 | `pnpm check:mutation-dry-run` | Stryker's initial test run over the whole suite in its own sandbox and worker pool; names each test that fails there before the weekly run (about 5 minutes) |
+| `pnpm mutants:compare` | Compares two Stryker reports and fails when a mutant caught before a test change survives after it |
+| `pnpm faults:run` | Puts each fault of a list into the source, runs the related tests, restores the file, and fails when no test catches it. Needs a clean tree |
 | `pnpm check:discovery` / `pnpm check:lastmod` | Fail when `llms.txt` or `agent.json` differ from what `content/` renders, or a page or `content/` file changed without a new sitemap date. Both write nothing and compare file contents, so no git history is read |
 | `pnpm check:test-integrity` | Fails a focused test (`.only`), a test body with no assertion, a skip with no reason string, an untagged fixed real-time wait and an untagged read of application source (the tag is `behavioral-test-allow`) |
 | `pnpm bump:tool <name> <version>` | Rewrites every copy of a pinned scanner version (`gitleaks` or `semgrep`) and, for gitleaks, its sha256 from the release, checked against the downloaded tarball. It writes nothing on an unknown tool, a version that is not `X.Y.Z`, a missing release, a hash mismatch or a copy that differs from the pin. A release younger than 7 days needs `--allow-young` |
@@ -383,7 +385,7 @@ An interrupted runner, a missing planned result, a source with only runtime fail
 
 **Dependabot:** `.github/dependabot.yml` waits 7 days (`cooldown.default-days`, the same window as `minimumReleaseAge` in `pnpm-workspace.yaml`) before opening a version update.
 It splits npm and Actions updates into three groups: `security`, `majors` and `rest` (minor and patch).
-The npm ecosystem also has two peer-locked groups listed first, `ai-sdk` (`ai` and `@ai-sdk/*`) and `vitest` (`vitest` and `@vitest/*`). npm updates ignore `zod` major and minor bumps and `typescript` major bumps, the two holds in `AGENTS.md`.
+The npm ecosystem also has two peer-locked groups listed first, `ai-sdk` (`ai` and `@ai-sdk/*`) and `vitest` (`vitest` and `@vitest/*`). npm updates ignore `zod` major and minor bumps, the hold in `AGENTS.md`.
 `__tests__/ci/dependabot-config.test.ts` fails a cooldown shorter than the pnpm window.
 Both ecosystems set `open-pull-requests-limit: 0`, so Dependabot opens no version update pull requests.
 The owner bumps with `pnpm up --latest`.
@@ -471,7 +473,7 @@ Nine surfaces guard the dependency graph. Each answers one question.
 | 5 | Audit | Does the lockfile contain a known vulnerability of moderate severity or higher? | `pnpm audit --audit-level=moderate` in `ci.yml` | `unit` job, on every push and on pull requests that change the lockfile |
 | 6 | Publish trust | Did a pinned version lose the publish evidence that an earlier one had? | `pnpm check:lockfile-trust` (`scripts/gates/check-lockfile-trust.ts`), needs network | `unit` job, on every push and on pull requests that change the lockfile |
 | 7 | Dependency review | Does this pull request add a high-severity or denied-license package? | `dependency-review` job in `ci.yml` (`fail-on-severity: high`, GPL and AGPL denied) | Pull requests only |
-| 8 | Dependabot | Which dependencies and actions have a newer version, grouped into one pull request per kind? | `.github/dependabot.yml`: weekly, seven-day cooldown, `zod` and `typescript` held back, `open-pull-requests-limit: 0` so it opens no pull requests. The owner bumps with `pnpm up --latest` | Weekly |
+| 8 | Dependabot | Which dependencies and actions have a newer version, grouped into one pull request per kind? | `.github/dependabot.yml`: weekly, seven-day cooldown, `zod` held back, `open-pull-requests-limit: 0` so it opens no pull requests. The owner bumps with `pnpm up --latest` | Weekly |
 | 9 | Tool pins | Are the binaries no package manager tracks (gitleaks, semgrep) still current? | `pnpm check:tool-pins`, `.github/workflows/tool-pins.yml` | Weekly; a stale pin is a nudge and blocks no pull request |
 
 ### How the surfaces fit
@@ -503,12 +505,29 @@ Fix a failing surface at its cause. Do not lower the release age, widen a range,
 
 ### Updating dependencies
 
-1. Bump with `pnpm up`, naming the packages. Dependabot opens no pull request, so the owner does this. Leave `zod` and `typescript` out of `pnpm up --latest`: both are held.
+1. Bump with `pnpm up`, naming the packages. Dependabot opens no pull request, so the owner does this. Leave `zod` out of `pnpm up --latest`: it is held.
 2. `pnpm check:dep-pinning` wants a `^` range by default and a `~` range for the packages in `TILDE_REQUIRED` (`scripts/gates/check-dep-pinning.ts`). `pnpm.overrides` entries need a `^` or `~` range too.
 3. A new direct dependency needs a `purpose` and a `license` in `dependency-vetting.json`, and the license must equal the installed one. A package with an install script goes in `pnpm.onlyBuiltDependencies` or `pnpm.ignoredBuiltDependencies`. A removed dependency loses its entry.
 4. Run `pnpm install --frozen-lockfile` after the change (lesson 30 in `docs/handbook/lessons.md`).
-5. A Next bump also needs its patch regenerated (see Prerequisites).
+5. A Next bump follows [Upgrading Next](#upgrading-next).
 6. Run `pnpm check:dep-pinning`, `pnpm check:dependency-vetting`, `pnpm check:lockfile-trust` and `pnpm audit --audit-level=moderate`.
+
+### Upgrading Next
+
+Do the steps in order, in one pull request. Do not run `next upgrade`, `next upgrade --agent` or the `upgrade` and `agents-md` codemods: they choose versions by their own rules or rewrite files that tests hold.
+
+1. **Age.** Read the publish date with `npm view next time --json`. The release must be at least 7 days old (`minimumReleaseAge` in `pnpm-workspace.yaml`). Only a security fix may come earlier: add the exact versions to `minimumReleaseAgeExclude` with a removal date and record why in `docs/decisions/` ([ADR 0020](adr/0020-dependency-intake.md)). No date, no upgrade.
+2. **Baseline.** Note the client total and the per-route table that the `build` job printed on the last `main` run.
+3. **Drop the old patch.** Delete the `next@<old>` entry of `pnpm.patchedDependencies` in `package.json` and its file in `patches/`. With the old entry in place pnpm stops with `ERR_PNPM_UNUSED_PATCH`.
+4. **Bump.** `pnpm up next@~<new> @next/mdx@~<new>`. Keep the `~` ranges. Bump `react`, `react-dom` and their types only when the version guide asks. Prove with `pnpm check:dep-pinning`.
+5. **Read the new docs.** In `node_modules/next/dist/docs/app/guides/upgrading/`, read `codemods.md` and the `version-N.md` of every major crossed, including its browser and Node requirements. Run only the codemods that apply, at the target version: `pnpm dlx @next/codemod@<new> <codemod> <path>`, once for each folder that holds affected code. A codemod that reports `0 ok` may have the wrong path: check the file count. Review the diff.
+6. **Patch again.** `pnpm patch next@<new>`, empty `dist/build/polyfills/polyfill-module.js` and `dist/build/polyfills/polyfill-nomodule.js` in the folder it prints, then `pnpm patch-commit <folder>`. Prove with `pnpm test scripts/__tests__/next-polyfill-patch.test.ts`. The browser floor does not change with the bump.
+7. **Agent block.** Run `pnpm test __tests__/meta/ai-config.test.ts`. If it fails on the Next.js rules, delete the `nextjs-agent-rules` block of `AGENTS.md`, run `node -e "require('next/dist/server/lib/generate-agent-files').writeAgentFiles(process.cwd())"` and review the diff.
+8. **Flags.** Check `next.config.ts` against the new docs: `cacheComponents`, `partialPrefetching`, `experimental.agentFeedback` and `experimental.turbopackMinifyBeforeChunking`. Next 17 removes `partialPrefetching`; a route that needs the old behaviour takes `export const prefetch = 'force-disabled'` (entry of 2026-11-14 in `docs/decisions/2026-11.md`). Check the `ensureStatic` and `unstable_rethrow` uses in `app/` the same way. Prove with `pnpm test __tests__/next-config-flags.test.ts __tests__/next-config-prefetch.test.ts`.
+9. **Measure.** Run `pnpm typecheck`, `pnpm check` and `pnpm test`, then `pnpm build && pnpm bundle-check && pnpm route-js-check` and compare with step 2. Build and measure once more with the minification flag inverted, and keep the smaller result. If `route-js-check` says `FRAMEWORK_FLOOR_KB` is stale, measure it again and change it together with `MAX_ROUTE_TOTAL_KB` ([ADR 0014](adr/0014-performance-budgets.md)). A budget does not go up without a new record. `pnpm check:route-table` and `pnpm check:baseline-docs` fail on stale generated files: run `pnpm baseline:docs` and review. Read the CSP guide of the new version for the trigger of [ADR 0016](adr/0016-content-security-policy.md) (SRI that covers inline scripts).
+10. **Roll back.** Revert the pull request: it restores the range, the lockfile, the patch and its key, `AGENTS.md` and the config together. Then run `pnpm install --frozen-lockfile`.
+
+The pull request checks cover route shapes, client boundaries, the CSP and navigation.
 
 ## Refresh the Measured data now
 
@@ -542,7 +561,7 @@ gh run watch                                         # follow the run
 | CLS / visual regression    | regenerate the visual baselines via the `visual-baseline-regen` skill                         |
 | Client error in prod       | it was POSTed to `/api/log` (`err:{release}:{date}:{fingerprint}`, 7-day TTL; repeats of one fingerprint keep that first record, replace `errlast:{release}:{date}:{fingerprint}` and bump `errn:{release}:{date}:{fingerprint}`) by `error-bridge.client.ts`  |
 | Contact message stuck      | `contact:outbox` holds ids waiting for the `/api/contact-retry` cron (04:00 and 16:00 UTC); a 202 `queued` response put it there |
-| Contact message given up   | `contactGiveUps` in `/api/status` is above 0: the retry stopped after 24 hours or its last attempt. The ids are in `contact:outbox:gave-up`, and each message stays at `contact:msg:<id>` for its 90 days |
+| Contact message given up   | `contactGiveUps` in `/api/status` is above 0: the retry stopped after 24 hours or its last attempt. The ids are in `contact:outbox:gave-up`, and each message stays at `contact:msg:<id>` for its 90 days. Answer the person, then clear the id with the [runbook](./handbook/review-merge-release.md#clearing-a-given-up-contact-message) |
 | Scheduled job stopped      | `jobs` in `/api/status` has `overdue: true`, or `null` when no run was ever recorded; check the cron runs in the Vercel dashboard. For `error-digest` also check `RESEND_API_KEY`: a digest it cannot mail records no run |
 | A gated job skipped on a PR | `detect-changes` found no path in its list; read `scripts/ci/detect-changes-paths.ts` |
 | `ask:eval` red in CI       | the gate failure code printed by the run (`evals/ask/ask-grading.ts`); the artifact `ask-eval-result` (`ask-eval-result-scheduled` from `ask-eval.yml`) holds every graded item |

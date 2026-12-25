@@ -54,6 +54,12 @@ flowchart LR
 ## Context
 
 Project instructions split context between always-loaded guidance and task-specific references.
+A rule reaches the agent in one of three ways:
+
+- Always: `AGENTS.md`, which `CLAUDE.md` imports.
+- By path: a `.claude/rules/*.md` file whose `paths:` list matches the file being read, the test rules included.
+- By task: the Read when table in `AGENTS.md` names the `STANDARDS.md` chapter, the lesson groups in the index of `docs/handbook/lessons.md`, the `ARCHITECTURE.md` section, the lists in `DECISIONS.md` and the pull request documents.
+
 Pick the cheapest slot that still fires when needed, in this order: gate, skill, path-scoped rule, memory, prose in `AGENTS.md`.
 Prose in `AGENTS.md` loads in every session, so it keeps only what no gate can show.
 `check:harness-size` checks `AGENTS.md` and `CLAUDE.md` against the line budgets in `scripts/gates/harness-size.json`.
@@ -80,7 +86,7 @@ flowchart TD
     runtime --> agent
 ```
 
-- `AGENTS.md` is the single source of project instructions for any coding agent and for the CI review. It names commands, standards and review conventions. `CLAUDE.md` imports it with `@AGENTS.md` and adds only Claude-specific lines.
+- `AGENTS.md` is the single source of project instructions for any coding agent and for the CI review. It names commands, review conventions and, in its Read when table, what to read for a task. `CLAUDE.md` imports it with `@AGENTS.md` and adds only Claude-specific lines.
 - `.claude/rules/*.md` load only when the agent reads a matching path (`paths:` frontmatter).
 - Skills live in `.agents/skills/<name>/SKILL.md`. An agent opens a skill's file when its trigger matches (the Skill dispatch table in `AGENTS.md`).
 - User-global memory depends on the active runtime. No project file defines a handoff location, and no hook or script manages an auto-memory lifecycle. Memory location, loading limits and save behavior depend on the runtime configuration.
@@ -236,6 +242,7 @@ The eval code lives in `evals/ask/`. It does not replace deterministic unit, typ
    The judge (`evals/ask/judge.ts`, a Sonnet-class model through the AI Gateway) grades them.
    `evals/ask/calibration.ts` gates judge-human agreement and the true-negative rate separately and reports the true-positive rate.
    A judge outage fails calibration.
+   `JUDGE_MODEL` in `evals/ask/run-evaluation.ts` names the judge model. Anthropic lists its retirement as not sooner than 17 February 2027. Check the [model deprecations page](https://platform.claude.com/docs/en/about-claude/model-deprecations) again in January 2027.
    A case marked `pendingRecalibration` prints as `[pending]`.
 2. **Corpus.** `evals/ask/corpus.ts` holds items of kind `factual`, `edge`, `jailbreak` or `output-validation`.
    Each has an expectation, and may have a pt-BR locale and a few required facts.

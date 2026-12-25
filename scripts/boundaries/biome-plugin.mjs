@@ -59,6 +59,7 @@ function brokenBy(file, specifier) {
   if (layer === 'components' && ABOVE_COMPONENTS.includes(targetLayer)) {
     broken.push('components-up');
   }
+  if (layer === 'features' && targetLayer === 'app') broken.push('features-up');
   if (
     layer === 'features' &&
     targetLayer === 'features' &&

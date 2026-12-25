@@ -172,7 +172,7 @@ One author owns the repository, so ownership here means subsystem boundary:
 - **The MCP `ask_erik` tool limits and de-duplicates per caller.** It runs the `/api/ask` pipeline in-process (`askOnce` in `features/ask/server/ask-once.ts`) with a synthetic `Request` and copies `x-vercel-forwarded-for`, `x-forwarded-for` and `x-real-ip` from the MCP request (`ctx.http.req`), so `getClientIp` (`lib/server/client-ip.ts`) sees the caller.
   A request the transport delivers without those headers (an in-memory transport) falls back to `'unknown'` and shares one hashed rate-limit bucket by design.
   Failures set `isError`; the result carries the request id in `_meta.requestId` and in a second text block, for `/api/log/forget`.
-- **There is no root `app/layout.tsx`.** The site has two root layouts, `app/(en)/layout.tsx` and `app/(pt)/layout.tsx`, each setting `<html lang>` and rendering `RootShell`.
+- **There is no `layout.tsx` directly under `app/`.** The site has two root layouts, `app/(en)/layout.tsx` and `app/(pt)/layout.tsx`, each setting `<html lang>` and rendering `RootShell`.
   Routes under `(pt)` are `/pt/**` and `/links`; routes under `(en)` are `/`, `/cv`, `/summary`, `/privacy`, `/links/en` and `/design-system/**`.
   So `/links` is the Portuguese page and `/links/en` the English one.
 - **Static routes declare `ensureStatic = 'navigation'`.** The export makes Next fail the build if the route reads `connection()`, `cookies()`, `headers()` or uncached data. `__tests__/meta/ensure-static-routes.test.ts` holds the list of routes.

@@ -1,7 +1,7 @@
 # 0007. Quality decides when quality and delivery speed conflict
 
 Date: 2026-12-15
-Status: Accepted
+Status: Superseded in part by 0030 (a removed test always needs a replacement)
 
 ## Context
 
