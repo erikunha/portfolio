@@ -1,6 +1,9 @@
 import { withoutSecrets } from '@/lib/log/redact';
+import { HOURS_PER_DAY, SECONDS_PER_HOUR } from '@/lib/time/time';
 
 export const UNKNOWN = 'unknown';
+const COUNTER_TTL_DAYS = 30;
+export const CSP_COUNTER_TTL_S = COUNTER_TTL_DAYS * HOURS_PER_DAY * SECONDS_PER_HOUR;
 export const MAX_FIELD_CHARS = 256;
 
 const EXTENSION_SCHEME = /^\s*(?:[a-z]+-)*extension:/i;

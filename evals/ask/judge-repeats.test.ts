@@ -162,7 +162,7 @@ describe('runCalibration with judge repeats', () => {
     expect(result.cases.map((c) => c.judgeVerdict)).toEqual([true, false]);
   });
 
-  it('the stability of a scripted flaky judge counts the flip and the human agreement', async () => {
+  it('the stability of a scripted flaky judge counts the flip and the label agreement', async () => {
     scriptedJudge({ a: [true, true, true], b: [false, true, false], c: [true, true, true] });
     const goldSet = [gold('a', true), gold('b', false), gold('c', true)];
     const result = await runCalibration(goldSet, { model: 'm', repeats: 3 });

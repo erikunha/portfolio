@@ -27,19 +27,19 @@ const APPROVED = [
       ],
       [
         'Questions to the assistant',
-        "Your question and the answer stay in the same database for 90 days. Before saving them, the site shortens long text and removes the emails, phone numbers and ID numbers it recognizes. To get an answer, your question goes as you wrote it, through the Vercel AI Gateway, to Anthropic's model. Please leave personal data out of it.",
+        "Your question and the answer stay in the same database for 90 days. Before saving them, the site removes the passwords, tokens, keys, emails, phone numbers and ID numbers it recognizes, and then shortens long text. To get an answer, your question goes as you wrote it, through the Vercel AI Gateway, to Anthropic's model. Please leave personal data out of it.",
       ],
       [
         'Errors',
-        'When a page breaks, your browser sends the error, the page address, the screen width, the browser version, the site version and your motion choice. These stay for 7 days. A summary may reach my email.',
+        'When a page breaks, your browser sends the error, the page address, the screen width, the browser version, the site version and your motion choice. These stay for 7 days. A summary may reach my email. When your browser blocks something on a page for safety, it reports it. The server log records the rule, the blocked host and the page path, and daily counts stay for 30 days.',
       ],
       [
         'Speed measurements',
-        'The site keeps the load times of each visit for up to 28 days, with the page, the language, the measured element and whether it was a phone or a computer, and nothing that says who visited. Vercel, which hosts the site, also counts visits.',
+        'The site keeps speed measurements of each visit for up to 28 days: how fast the page loads, responds and holds still, and the time of each step. With them go the page, the language, the measured element, whether it was a phone or a computer, the site version, how the page was opened, whether it was still loading and whether you made a click, a tap or a key press. Nothing in them says who visited. Vercel, which hosts the site, also counts visits.',
       ],
       [
         'Your internet address (IP)',
-        'It becomes a code before it is used to limit abuse. The site does not store the address, and the code is not kept with the text of your message or question. A counter that limits abuse keeps the code for up to 24 hours. For 60 seconds it also stays with a mark of the question, to stop repeats.',
+        'It becomes a code before it is used to limit abuse. The site does not store the address, and the code is not kept with the text of your message or question. A counter that limits abuse keeps the code for up to 24 hours. For 60 seconds it also stays with a mark of the question and the number of the request, to stop repeats. If the site turns a question away before it reaches the assistant, the server log records the code.',
       ],
       [
         'In your browser',
@@ -51,7 +51,7 @@ const APPROVED = [
       ],
       [
         'How to delete it',
-        `In the terminal on the home page, privacy lists the numbers of your latest requests and privacy forget --all deletes their questions and answers. To delete a contact message, or to ask anything, write to ${EMAIL}.`,
+        `In the terminal on the home page, privacy lists the numbers of your latest requests and privacy forget --all deletes their questions and answers. It also deletes the contact messages among them and cancels one that still waits to be sent. A copy already in my inbox stays. To delete it, or to ask anything, write to ${EMAIL}.`,
       ],
     ],
   },
@@ -71,19 +71,19 @@ const APPROVED = [
       ],
       [
         'Perguntas ao assistente',
-        'Sua pergunta e a resposta ficam 90 dias no mesmo banco. Antes de guardar, o site corta textos longos e tira emails, telefones e números de documento que reconhece. Para responder, a pergunta vai como você escreveu, pelo AI Gateway da Vercel, para o modelo da Anthropic. Não escreva dados pessoais ali.',
+        'Sua pergunta e a resposta ficam 90 dias no mesmo banco. Antes de guardar, o site tira senhas, tokens, chaves, emails, telefones e números de documento que reconhece e depois corta textos longos. Para responder, a pergunta vai como você escreveu, pelo AI Gateway da Vercel, para o modelo da Anthropic. Não escreva dados pessoais ali.',
       ],
       [
         'Erros',
-        'Se uma página quebra, o navegador envia o erro, o endereço da página, a largura da tela, a versão do navegador, a versão do site e a escolha de animação. Isso fica 7 dias. Um resumo pode chegar ao meu email.',
+        'Se uma página quebra, o navegador envia o erro, o endereço da página, a largura da tela, a versão do navegador, a versão do site e a escolha de animação. Isso fica 7 dias. Um resumo pode chegar ao meu email. Se o navegador bloqueia algo numa página por segurança, ele avisa. O registro do servidor anota a regra, o domínio bloqueado e o caminho da página, e as contagens por dia ficam 30 dias.',
       ],
       [
         'Medidas de velocidade',
-        'O site guarda por até 28 dias o tempo de carregamento de cada visita, com a página, o idioma, o elemento medido e se era celular ou computador, sem dizer quem visitou. A Vercel, que hospeda o site, também conta visitas.',
+        'O site guarda por até 28 dias medidas de velocidade de cada visita: quanto a página demora a carregar e a responder, quanto ela se mexe e o tempo de cada etapa. Junto vão a página, o idioma, o elemento medido, se era celular ou computador, a versão do site, como a página foi aberta, se ela ainda estava carregando e se houve um clique, um toque ou uma tecla. Nada disso diz quem visitou. A Vercel, que hospeda o site, também conta visitas.',
       ],
       [
         'Seu endereço de internet (IP)',
-        'Vira um código antes de ser usado para limitar abuso. O site não guarda o endereço, e o código não fica com o texto da mensagem nem da pergunta. Um contador que limita abuso guarda o código por até 24 horas. Por 60 segundos, ele também fica com uma marca da pergunta, para barrar repetição.',
+        'Vira um código antes de ser usado para limitar abuso. O site não guarda o endereço, e o código não fica com o texto da mensagem nem da pergunta. Um contador que limita abuso guarda o código por até 24 horas. Por 60 segundos, ele também fica com uma marca da pergunta e o número do pedido, para barrar repetição. Se o site barra uma pergunta antes de ela chegar ao assistente, o registro do servidor anota o código.',
       ],
       [
         'No seu navegador',
@@ -95,7 +95,7 @@ const APPROVED = [
       ],
       [
         'Como apagar',
-        `No terminal da página inicial, privacy lista os números dos seus últimos pedidos e privacy forget --all apaga as perguntas e respostas deles. Para apagar uma mensagem de contato ou perguntar qualquer coisa, escreva para ${EMAIL}.`,
+        `No terminal da página inicial, privacy lista os números dos seus últimos pedidos e privacy forget --all apaga as perguntas e respostas deles. Apaga também as mensagens de contato entre eles e cancela a que ainda espera envio. A cópia que já chegou ao meu email continua lá. Para apagar essa cópia, ou para perguntar qualquer coisa, escreva para ${EMAIL}.`,
       ],
     ],
   },

@@ -1,6 +1,6 @@
 {
   "/cv": {
-    "hash": "9a9466fb40397463",
+    "hash": "d63a51acb57ccbcb",
     "lastModified": "2026-12-26"
   },
   "/design-system/changelog": {
@@ -36,7 +36,7 @@
     "lastModified": "2026-12-12"
   },
   "/design-system/primitives/brand-icon": {
-    "hash": "11c633a29f93a713",
+    "hash": "09b344a3f47d21fb",
     "lastModified": "2026-12-26"
   },
   "/design-system/primitives/button": {
@@ -84,39 +84,39 @@
     "lastModified": "2026-12-26"
   },
   "/links/en": {
-    "hash": "bd70afbe5d49c8ae",
+    "hash": "3583b25b55eea5ac",
     "lastModified": "2026-12-26"
   },
   "/": {
-    "hash": "3f5bf87f3f284029",
+    "hash": "c438a3bb9c663d38",
     "lastModified": "2026-12-26"
   },
   "/privacy": {
-    "hash": "6bc8eb9875b7808b",
+    "hash": "5c124c756dd8777e",
     "lastModified": "2026-12-26"
   },
   "/summary": {
-    "hash": "838bb5eb0241af78",
+    "hash": "e99baaadf3581f29",
     "lastModified": "2026-12-26"
   },
   "/links": {
-    "hash": "2b60de377a93d69a",
+    "hash": "c148b802b9f5b715",
     "lastModified": "2026-12-26"
   },
   "/pt/cv": {
-    "hash": "630a759e9e5ebcca",
+    "hash": "08ba5ea8b7f477d2",
     "lastModified": "2026-12-26"
   },
   "/pt": {
-    "hash": "95a03381aacfc8f2",
+    "hash": "b05c0ce5a7d97bc5",
     "lastModified": "2026-12-26"
   },
   "/pt/privacy": {
-    "hash": "4fa17f523eb3434c",
+    "hash": "ff3653ab2c47ff55",
     "lastModified": "2026-12-26"
   },
   "/pt/summary": {
-    "hash": "e058aae5bea302be",
+    "hash": "37d17e6bcf10c732",
     "lastModified": "2026-12-26"
   }
 }

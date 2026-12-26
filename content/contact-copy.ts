@@ -9,7 +9,6 @@ const REPLY_WINDOW: Record<SiteLocale, string> = {
   [SITE_LOCALE.en]: 'within 2 working days',
   [SITE_LOCALE.pt]: 'em até 2 dias úteis',
 };
-const RETRY_WINDOW_HOURS = 24;
 const ERIK_PLACE = 'São Paulo';
 
 const noticesFor = (locale: SiteLocale) => {
@@ -26,8 +25,8 @@ const noticesFor = (locale: SiteLocale) => {
     queued: {
       title: pt ? '~ salvo, envio não confirmado' : '~ saved, send not confirmed',
       message: pt
-        ? `Mensagem salva. O site tenta enviar de novo por até ${RETRY_WINDOW_HOURS} horas.`
-        : `Message saved. The site tries to send it again for up to ${RETRY_WINDOW_HOURS} hours.`,
+        ? 'Mensagem salva. O site vai tentar enviar de novo.'
+        : 'Message saved. The site will try to send it again.',
       fasterLabel: pt ? 'Mais rápido:' : 'Faster:',
       linkLabel: pt ? 'mensagem no LinkedIn' : 'message on LinkedIn',
       linkGlyph: '↗',

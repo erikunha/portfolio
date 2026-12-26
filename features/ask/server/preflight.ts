@@ -243,11 +243,7 @@ async function admitQuestion(
 
 async function identifyCaller(req: Request, requestId: string): Promise<Caller> {
   const rateLimitKey = await clientRateLimitKey(req);
-  log.info('ask request received', {
-    requestId,
-    ipHash: rateLimitKey,
-    promptVersion: PROMPT_VERSION,
-  });
+  log.info('ask request received', { requestId, promptVersion: PROMPT_VERSION });
   return { requestId, rateLimitKey };
 }
 

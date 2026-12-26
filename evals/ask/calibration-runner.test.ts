@@ -44,7 +44,7 @@ describe('lib/eval/calibration runCalibration', () => {
     expect(CALIBRATION_ERROR_FRACTION_LIMIT).toBe(0.5);
   });
 
-  it('agreement = agreed/total and passes when judge matches every human label', async () => {
+  it('agreement = agreed/total and passes when judge matches every label', async () => {
     const goldSet = [gold('a', true), gold('b', false), gold('c', true), gold('d', false)];
     mockJudge
       .mockResolvedValueOnce(verdict(true))

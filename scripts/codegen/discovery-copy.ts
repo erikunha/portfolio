@@ -88,7 +88,7 @@ export const IMPACT_LINES: readonly string[] = [
 
 export const SKILLS_LINES: readonly string[] = [
   'LLM systems & evaluation: Eval harness design · Corpora graded on end state ·',
-  'LLM-as-judge calibrated against human labels with an agreement floor · Failure taxonomies ·',
+  'LLM-as-judge calibrated against labelled cases with an agreement floor · Failure taxonomies ·',
   'Spend budgets reserved before each model call · Model migration gated on evals ·',
   'Tracing (Langfuse, OpenTelemetry) ·',
   'Vercel AI SDK · LangChain · LangGraph · LangSmith · FAISS · Structured output validation with Zod',

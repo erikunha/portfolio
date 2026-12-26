@@ -12,7 +12,7 @@ export const metadata = dsPageMetadata({
 
 <OnThisPage items={[{id:'props',label:'Props'},{id:'sizes',label:'Sizes'},{id:'colour',label:'Colour and glow'},{id:'accessibility',label:'Accessibility'}]} />
 
-Source: `design-system/components/BrandIcon/BrandIcon.tsx`, styled by `design-system/components/BrandIcon/BrandIcon.css`. React Server Component, zero client JavaScript. It is not exported by the `@/design-system` barrel; import it from `@/design-system/components/BrandIcon`. `app/_composition/SiteShell` mounts it through `components/BrandLink`, so every page header (home, links, reading views, error pages and the design system) renders it.
+Source: `design-system/components/BrandIcon/BrandIcon.tsx`, styled by `design-system/components/BrandIcon/BrandIcon.css`. React Server Component, zero client JavaScript. It is not exported by the `@/design-system` barrel; import it from `@/design-system/components/BrandIcon`. `app/_composition/SiteShell` mounts it through `components/BrandLink`, so every page header it builds (home, links, reading views, the not-found and route error pages and the design system) renders it. The global error screen does not use `SiteShell` and has no brand icon.
 
 <h2 id="props">Props</h2>
 

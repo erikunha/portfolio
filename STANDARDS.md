@@ -306,7 +306,7 @@ Held by the contact tests, by review elsewhere.
 
 **Errors.** An expected outcome of the domain is a union. A broken invariant or an infrastructure failure throws. A `catch` that drops the cause needs a safe default. Where money is spent, fail closed.
 Good: `submitContact` in `features/contact/server/submit.ts` answers `sent`, `queued`, `storage_failed` or `outbox_failed`.
-Bad: a bare `catch {` in `useAskStream.client.ts` turns every defect into the same message.
+Bad: a bare `catch {` that turns every defect into the same message.
 Held by review and by the storage failure tests.
 
 **Casts.** No `any`, no `as never`, no `!`. `as unknown as` only in test code and where the compiler cannot express the proof. `as T` on outside JSON counts as unchecked.
