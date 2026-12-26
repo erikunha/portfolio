@@ -134,11 +134,10 @@ function useFeed(history: Line[], typedFrom: number | null) {
     },
     onScroll: (event: UIEvent<HTMLDivElement>) => {
       const feed = event.currentTarget;
-      const lineHeight = Number.parseFloat(getComputedStyle(feed).lineHeight);
       const gap = feed.scrollHeight - feed.scrollTop - feed.clientHeight;
       const moved = feed.scrollTop - topRef.current;
       topRef.current = feed.scrollTop;
-      if (moved > 0) followRef.current = gap <= lineHeight;
+      if (moved > 0) followRef.current ||= gap <= SUBPIXEL_PX;
       else if (moved < 0) followRef.current &&= gap < SUBPIXEL_PX;
     },
   };

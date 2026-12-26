@@ -16,11 +16,12 @@ const CARET = '█';
 const PART_WAY_MS = 400;
 const ALL_TYPED_MS = 8_000;
 const FRAME_MS = 20;
-const LINE_PX = 20;
 const VIEW_PX = 100;
 const TALL_VIEW_PX = 140;
 const START_PX = 300;
 const DRAG_PX = 8;
+const ZOOM_ERROR_PX = 1;
+const BEYOND_ZOOM_ERROR_PX = 2;
 const GROWTH_PX = 60;
 const ui = shellUi[SITE_LOCALE.en];
 
@@ -105,7 +106,6 @@ describe('InteractiveShell typed answer that is followed, hidden or asked again'
     const feed = log();
     let top = 0;
     const end = () => size.content - size.view;
-    feed.style.lineHeight = `${LINE_PX}px`;
     Object.defineProperties(feed, {
       scrollHeight: { configurable: true, get: () => size.content },
       clientHeight: { configurable: true, get: () => size.view },
@@ -133,7 +133,6 @@ describe('InteractiveShell typed answer that is followed, hidden or asked again'
     await push('Erik tests before he ships. ');
     await advance(PART_WAY_MS);
     expect(measured.feed.scrollTop).toBe(measured.end());
-    measured.scrolled();
     const grow = async () => {
       measured.size.content += GROWTH_PX;
       await push('One more sentence about the evaluations. ');
@@ -161,6 +160,34 @@ describe('InteractiveShell typed answer that is followed, hidden or asked again'
     expect(feed.scrollTop).toBe(end());
   });
 
+  it.each([BEYOND_ZOOM_ERROR_PX, DRAG_PX - 1])(
+    'stays where a return down stops %i px above the end',
+    async (short) => {
+      const { feed, end, scrollBy, grow } = await followedAnswer();
+      scrollBy(-DRAG_PX);
+      scrollBy(DRAG_PX - short);
+      const left = end() - short;
+      await grow();
+      expect(feed.scrollTop).toBe(left);
+    },
+  );
+
+  it('follows again after a return that a fractional zoom leaves one pixel short', async () => {
+    const { feed, end, scrollBy, grow } = await followedAnswer();
+    scrollBy(-DRAG_PX);
+    scrollBy(DRAG_PX - ZOOM_ERROR_PX);
+    await grow();
+    expect(feed.scrollTop).toBe(end());
+  });
+
+  it('keeps following through a scroll down that lands while the end has moved away', async () => {
+    const { feed, size, end, scrollBy, grow } = await followedAnswer();
+    size.content += GROWTH_PX;
+    scrollBy(DRAG_PX);
+    await grow();
+    expect(feed.scrollTop).toBe(end());
+  });
+
   it('keeps following when a taller feed moves the scroll position up', async () => {
     const { feed, size, end, scrolled, grow } = await followedAnswer();
     size.view = TALL_VIEW_PX;
@@ -177,12 +204,27 @@ describe('InteractiveShell typed answer that is followed, hidden or asked again'
     expect(feed.scrollTop).toBe(end());
   });
 
+  it('holds a drag up when the answer grows before the scroll of the code is reported', async () => {
+    const { feed, size, scrollBy, grow } = await followedAnswer();
+    const left = feed.scrollTop - DRAG_PX;
+    size.content += GROWTH_PX;
+    scrollBy(-DRAG_PX);
+    await grow();
+    expect(feed.scrollTop).toBe(left);
+  });
+
   it('shows the whole answer after the shell is hidden and shown again', async () => {
     await mount();
     await ask(ANSWER);
     await advance(PART_WAY_MS);
     expect(typedLine()).not.toBeNull();
-    await hideAndShow();
+    await show('hidden');
+    const frames = vi.spyOn(window, 'requestAnimationFrame');
+    await advance(PART_WAY_MS);
+    expect(frames).not.toHaveBeenCalled();
+    frames.mockRestore();
+    await show('visible');
+    await advance(FRAME_MS);
     expect(typedLine()).toBeNull();
     expect(
       shell().getByText(ANSWER, { exact: false, selector: '.shell-line' }),
@@ -202,6 +244,11 @@ describe('InteractiveShell typed answer that is followed, hidden or asked again'
     expect(log()).toHaveTextContent(ui.stoppedPartial);
     expect(shell().queryByRole('button', { name: ui.stopLabel })).toBeNull();
     expect(log()).toHaveAttribute('aria-busy', 'false');
+    await ask(SECOND_ANSWER);
+    await advance(ALL_TYPED_MS);
+    expect(
+      shell().getByText(SECOND_ANSWER, { exact: false, selector: '.shell-line' }),
+    ).toBeInTheDocument();
   });
 
   it('types a second answer from its first letter', async () => {
