@@ -97,9 +97,9 @@ function usePrompt() {
       if (!editedRef.current) setValue((current) => current || command);
     },
     focus: () => ref.current?.focus({ preventScroll: true }),
-    reset: () => {
+    reset: (sent: string) => {
       editedRef.current = false;
-      setValue('');
+      setValue((current) => (current === sent ? '' : current));
     },
   };
 }
@@ -168,7 +168,7 @@ function createCommandRunner(
     prompt.commands.record(command);
     window.dispatchEvent(new CustomEvent(SHELL_COMMAND_EVENT));
     print({ kind: ShellLineKind.Prompt, text: `${ui.prompt} ${command}` });
-    prompt.reset();
+    prompt.reset(raw);
     if (parsed.kind === ShellInputKind.Privacy) {
       void actions.runPrivacy(parsed.privacy);
       return;
@@ -342,7 +342,8 @@ export function InteractiveShell({
   });
 
   function activateToolbarCommand(command: string) {
-    if (command === ShellCommand.Clear || stream.busy) {
+    const holdsDraft = prompt.value !== '' && !ui.commands.includes(prompt.value);
+    if (command === ShellCommand.Clear || stream.busy || holdsDraft) {
       runCommand(command);
       return;
     }
