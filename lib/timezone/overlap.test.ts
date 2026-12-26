@@ -240,7 +240,7 @@ describe('projectToMap', () => {
     const { x, y } = projectToMap(-23.5, -46.6);
 
     expect(x).toBeCloseTo(200.1, 5);
-    expect(y).toBeCloseTo(152.25, 5);
+    expect(y).toBeCloseTo(161.25, 5);
   });
 
   it('clamps coordinates outside the grid into the map', () => {
@@ -267,11 +267,17 @@ describe('layoutPins', () => {
     const layout = layoutPins(berlin);
 
     expect(layout.near).toBe(false);
-    expect(layout.route).toMatch(/^M200\.1 152\.25 Q\S+ \S+ 290\.1 38\.25$/);
+    expect(layout.route).toMatch(/^M200\.1 161\.25 Q\S+ \S+ 290\.1 47\.25$/);
     expect(layout.erikLabel.x).toBeCloseTo(210.1, 5);
-    expect(layout.erikLabel.y).toBeCloseTo(160.25, 5);
+    expect(layout.erikLabel.y).toBeCloseTo(169.25, 5);
     expect(layout.visitorLabel.x).toBeCloseTo(300.1, 5);
-    expect(layout.visitorLabel.y).toBe(2);
+    expect(layout.visitorLabel.y).toBeCloseTo(3.25, 5);
+  });
+
+  it('keeps the label of a visitor in the far north under the top edge', () => {
+    const tromso = { lat: 69.6, lon: 18.9 };
+
+    expect(layoutPins(tromso).visitorLabel.y).toBe(2);
   });
 
   it('offsets the visitor pin and draws no route when the visitor is at Erik', () => {
