@@ -8,6 +8,7 @@ const REAL_WAIT_TIMEOUT_MS = 10_000;
 
 export const UNIT_COUNT_IDS = [
   'unit/owned-mocks',
+  'unit/redis-mocks-without-fake',
   'unit/ai-mock-files',
   'unit/local-fakes',
   'unit/fireevent-files',
@@ -31,6 +32,8 @@ const MOCK_CALL = /^vi\s*\.\s*(?:mock|doMock)$/;
 const MOCK_CANDIDATE = /\b(?:mock|doMock)\b/;
 const OWNED_MODULE = /^(?:@\/|\.)/;
 const AI_MODULE = 'ai';
+const REDIS_MODULE = '@/lib/redis/redis';
+const FAKE_REDIS_FACTORY = 'fakeRedisModule';
 const GLOBAL_STUB =
   /\bstubGlobal\s*\(\s*['"`](?:IntersectionObserver|ResizeObserver|Worker|matchMedia)['"`]\s*,\s*(?!undefined\b)\S/;
 const GLOBAL_ASSIGN =
@@ -61,10 +64,19 @@ const REPO_WIDE_QUERY_FILES: ReadonlySet<string> = new Set([
   'content/section-registry.dom.test.ts',
 ]);
 
-export function mockSpecifiers(file: string, text: string): string[] {
+function callsFakeRedis(node: ts.Node): boolean {
+  if (ts.isCallExpression(node)) {
+    const target = node.expression;
+    const name = ts.isPropertyAccessExpression(target) ? target.name : target;
+    if (ts.isIdentifier(name) && name.text === FAKE_REDIS_FACTORY) return true;
+  }
+  return ts.forEachChild(node, (child) => callsFakeRedis(child) || undefined) ?? false;
+}
+
+function mockCalls(file: string, text: string): { specifier: string; buildsFakeRedis: boolean }[] {
   if (!MOCK_CANDIDATE.test(text)) return [];
   const source = ts.createSourceFile(file, text, ts.ScriptTarget.Latest);
-  const modules: string[] = [];
+  const calls: { specifier: string; buildsFakeRedis: boolean }[] = [];
   function visit(node: ts.Node): void {
     if (ts.isCallExpression(node) && MOCK_CALL.test(node.expression.getText(source))) {
       const first = node.arguments[0];
@@ -72,12 +84,18 @@ export function mockSpecifiers(file: string, text: string): string[] {
         first && ts.isCallExpression(first) && first.expression.kind === ts.SyntaxKind.ImportKeyword
           ? first.arguments[0]
           : first;
-      if (id && ts.isStringLiteralLike(id)) modules.push(id.text);
+      const factory = node.arguments[1];
+      if (id && ts.isStringLiteralLike(id))
+        calls.push({ specifier: id.text, buildsFakeRedis: !!factory && callsFakeRedis(factory) });
     }
     ts.forEachChild(node, visit);
   }
   visit(source);
-  return modules;
+  return calls;
+}
+
+export function mockSpecifiers(file: string, text: string): string[] {
+  return mockCalls(file, text).map(({ specifier }) => specifier);
 }
 
 function slow(value: ts.Node | undefined): boolean {
@@ -135,7 +153,8 @@ function hasLocalFake(text: string): boolean {
 
 function addFileCounts(counts: Record<UnitCountId, number>, file: string, text: string): void {
   const policy = POLICY_FILE.test(file);
-  const modules = mockSpecifiers(file, text);
+  const mocks = mockCalls(file, text);
+  const modules = mocks.map(({ specifier }) => specifier);
   const flags: [UnitCountId, boolean][] = [
     ['unit/ai-mock-files', modules.includes(AI_MODULE)],
     ['unit/local-fakes', !SUPPORT_DIR.test(file) && hasLocalFake(text)],
@@ -144,7 +163,12 @@ function addFileCounts(counts: Record<UnitCountId, number>, file: string, text: 
     ['unit/reset-modules-files', RESET_MODULES.test(text)],
   ];
   for (const [id, hit] of flags) if (hit) counts[id] += 1;
-  counts['unit/owned-mocks'] += modules.filter((id) => OWNED_MODULE.test(id)).length;
+  counts['unit/owned-mocks'] += modules.filter(
+    (id) => OWNED_MODULE.test(id) && id !== REDIS_MODULE,
+  ).length;
+  counts['unit/redis-mocks-without-fake'] += mocks.filter(
+    ({ specifier, buildsFakeRedis }) => specifier === REDIS_MODULE && !buildsFakeRedis,
+  ).length;
   addQueries(counts, file, text);
 }
 

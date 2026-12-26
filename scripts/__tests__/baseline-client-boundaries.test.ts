@@ -1,10 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import {
-  hasDirective,
-  hasServerOnlyImport,
-  inventoryLines,
-  renderClientBoundaries,
-} from '../baseline/client-boundaries';
+import { hasDirective, renderClientBoundaries } from '../baseline/client-boundaries';
 
 describe('hasDirective', () => {
   it('finds the directive as the first statement, in either quote', () => {
@@ -47,18 +42,6 @@ describe('hasDirective', () => {
   });
 });
 
-describe('hasServerOnlyImport', () => {
-  it('detects the side-effect import in either quote', () => {
-    expect(hasServerOnlyImport("import 'server-only';\nexport const a = 1;")).toBe(true);
-    expect(hasServerOnlyImport('import "server-only"\n')).toBe(true);
-  });
-
-  it('ignores a mention that is not an import statement', () => {
-    expect(hasServerOnlyImport("const note = 'server-only';")).toBe(false);
-    expect(hasServerOnlyImport('')).toBe(false);
-  });
-});
-
 describe('renderClientBoundaries', () => {
   const paths = [
     'components/client/Shell/Shell.client.tsx',
@@ -92,19 +75,5 @@ describe('renderClientBoundaries', () => {
     const doc = renderClientBoundaries(paths);
     expect(doc).toContain('| `app` | 1 |');
     expect(doc).toContain('| `components` | 2 |');
-  });
-});
-
-describe('inventoryLines', () => {
-  it('writes one sorted line per file with its content hash', () => {
-    const text = inventoryLines([
-      { path: 'b.tsx', sha256: 'bbb' },
-      { path: 'a.tsx', sha256: 'aaa' },
-    ]);
-    expect(text).toBe('a.tsx\taaa\nb.tsx\tbbb\n');
-  });
-
-  it('is empty text for an empty list', () => {
-    expect(inventoryLines([])).toBe('');
   });
 });

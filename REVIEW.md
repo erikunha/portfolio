@@ -43,8 +43,9 @@ commit and a statement of what breaks, and when, is dropped.
 - A weakened gate: a lowered threshold, an ignore-list entry, an audit set to `"off"`, code
   reshaped to evade a checker.
 - A fix without the test that fails before it and passes after it.
-- API handlers: order is cross-site check, rate limit, content type, bounded read, parse, validate, handle; env is read only
-  through `lib/env.ts` and `lib/env-build.ts`; the `/api/ask` budget fails closed while rate limits
+- API handlers: order is cross-site check, rate limit, content type, bounded read, parse, validate, handle; env comes from
+  `lib/env.ts` and `lib/env-build.ts`, and where `biome.json` sets `noProcessEnv` a direct read
+  carries a `biome-ignore` with its reason; the `/api/ask` budget fails closed while rate limits
   fail open, and `ask` and `contact` fall back to an in-memory limit.
 - User-visible copy lives in `content/*.ts` in English and pt-BR, and every variant of a changed
   section (mobile, tablet, noscript, MOTION off, print, design-system demos) moved with it.

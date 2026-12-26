@@ -1,8 +1,6 @@
 import base from '../../stryker.config.mjs';
+import { literalGlob } from './literal-glob.mjs';
 
-const GLOB_METACHARACTER = /[()[\]{}*?,]/g;
-const COMMA = ',';
-const COMMA_WITHOUT_BRACE_EXPANSION = '[^\u0000-+--\u{10ffff}]';
 const selected = process.env.STRYKER_SHARD_FILES;
 
 if (!selected) {
@@ -11,11 +9,7 @@ if (!selected) {
 
 export default {
   ...base,
-  mutate: JSON.parse(selected).map((file) =>
-    file.replace(GLOB_METACHARACTER, (symbol) =>
-      symbol === COMMA ? COMMA_WITHOUT_BRACE_EXPANSION : `[${symbol}]`,
-    ),
-  ),
+  mutate: JSON.parse(selected).map(literalGlob),
   incremental: false,
   thresholds: { ...base.thresholds, break: null },
   reporters: ['clear-text', 'json'],
