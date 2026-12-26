@@ -181,6 +181,14 @@
     overflow-wrap: anywhere;
   }
 
+  .err-ref a {
+    display: inline-flex;
+    align-items: center;
+    min-height: var(--spacing-target);
+    color: var(--color-text);
+    text-decoration: underline;
+  }
+
   .err-ref-status {
     flex-basis: 100%;
     overflow-wrap: anywhere;

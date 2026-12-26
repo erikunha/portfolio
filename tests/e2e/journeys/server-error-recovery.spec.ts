@@ -1,5 +1,6 @@
 import { serverErrorCore } from '@/content/server-error-core';
 import { SITE_HTML_LANG, SITE_LOCALE, type SiteLocale } from '@/content/site-locale';
+import { EMAIL_ADDRESS } from '@/content/social-urls';
 import { horizontalOverflow, VIEWPORTS } from '@/tests/e2e/_helpers/geometry';
 import { CRASH_SURFACE, type CrashSurface, crashOnce } from '@/tests/e2e/_helpers/injected-crash';
 import { installMockBackend } from '@/tests/e2e/_helpers/mock-backend';
@@ -12,6 +13,7 @@ const WIDTHS = [VIEWPORTS.PHONE_NARROW, VIEWPORTS.PHONE] as const;
 const RECOVERED_MARKER = '[data-testid="hero-name"]';
 const SHELL_CHROME = '.app-content';
 const SETTLED_ROUTE_ERROR_BODY = '.err-log-boot';
+const MIN_TARGET_PX = 24;
 
 async function openCrashed(page: Page, surface: CrashSurface, path: string): Promise<void> {
   await installMockBackend(page, { log: 'accept' });
@@ -37,6 +39,27 @@ for (const surface of SURFACES) {
           'href',
           core.home.href,
         );
+      });
+
+      test('offers the site email, after retry and home, on a full-size target', async ({
+        page,
+      }) => {
+        await openCrashed(page, surface, HOME_PATHS[locale]);
+        await expect(page.getByRole('heading', { level: 1, name: core.code })).toBeVisible();
+        const email = page.getByRole('main').getByRole('link', { name: EMAIL_ADDRESS });
+        await expect(email).toHaveAttribute('href', `mailto:${EMAIL_ADDRESS}`);
+
+        const follows = await email.evaluate((link) => {
+          const actions = [...document.querySelectorAll('main .err-actions > *')];
+          return actions.every(
+            (action) => action.compareDocumentPosition(link) & Node.DOCUMENT_POSITION_FOLLOWING,
+          );
+        });
+        expect(follows, 'the email comes after retry and home in the tab order').toBe(true);
+
+        const box = await email.boundingBox();
+        expect(box?.width).toBeGreaterThanOrEqual(MIN_TARGET_PX);
+        expect(box?.height).toBeGreaterThanOrEqual(MIN_TARGET_PX);
       });
 
       test(`renders inside ${surface === CRASH_SURFACE.route ? 'the page shell' : 'its own document'} in ${SITE_HTML_LANG[locale]}`, async ({
