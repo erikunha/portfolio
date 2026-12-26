@@ -1,18 +1,51 @@
 import { readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
-import { dirname, join } from 'node:path';
+import { dirname, join, relative } from 'node:path';
+import {
+  strykerValidationSchema,
+  strykerPlugins as vitestPlugins,
+} from '@stryker-mutator/vitest-runner';
 import type TypeScript from '@typescript/typescript6';
 import { gitText } from '../lib/git.ts';
 import type { LineRange } from './check-mutation-changed.ts';
-import { runsOnlyAtLoad } from './mutation-changed-split.ts';
 
 const TEST_FILES = ['*.test.ts', '*.test.tsx'];
 const POLICY_TESTS = /^(?:__tests__\/(?:meta|ci)|scripts\/__tests__)\//;
 const ROOT_ALIAS = '@/';
 const RESOLVED_SUFFIXES = ['', '.ts', '.tsx', '/index.ts'];
+const MUTANT_SWITCH = /^stry(?:MutAct|Cov)_/;
+const STATIC_ACTIVATION = 'static';
 
-function testFilesImporting(file: string): string[] {
-  const ts = createRequire(import.meta.url)('@typescript/typescript6') as typeof TypeScript;
+type Hits = Record<string, number>;
+
+interface DryRunResult {
+  tests?: { id: string; fileName?: string }[];
+  mutantCoverage?: { static: Hits; perTest: Record<string, Hits> };
+}
+
+interface MutantRunOptions {
+  activeMutant: { id: string };
+  sandboxFileName: string;
+  mutantActivation: string;
+}
+
+interface Runner {
+  dryRun(options: { files?: string[] }): Promise<DryRunResult>;
+  mutantRun(options: MutantRunOptions): Promise<unknown>;
+}
+
+interface RunnerPlugin {
+  kind: string;
+  name: string;
+  factory: ((injector: unknown) => Runner) & { inject?: readonly string[] };
+}
+
+function typescript(): typeof TypeScript {
+  return createRequire(import.meta.url)('@typescript/typescript6') as typeof TypeScript;
+}
+
+function importersOf(file: string, tests: readonly string[]): string[] {
+  const ts = typescript();
   const imports = (test: string) =>
     ts.preProcessFile(readFileSync(test, 'utf8'), true, true).importedFiles.some(({ fileName }) => {
       let target: string;
@@ -21,15 +54,97 @@ function testFilesImporting(file: string): string[] {
       else return false;
       return RESOLVED_SUFFIXES.some((suffix) => `${target}${suffix}` === file);
     });
-  return gitText(['ls-files', '-z', '--', ...TEST_FILES])
-    .split('\0')
-    .filter((test) => test !== '' && !POLICY_TESTS.test(test) && imports(test));
+  return tests.filter((test) => test !== '' && !POLICY_TESTS.test(test) && imports(test));
 }
+
+function loadTimeMutantIds(path: string): Set<string> {
+  const ts = typescript();
+  const source = ts.createSourceFile(
+    path,
+    readFileSync(path, 'utf8'),
+    ts.ScriptTarget.Latest,
+    false,
+  );
+  const ids = new Set<string>();
+  const visit = (node: TypeScript.Node): void => {
+    if (ts.isFunctionLike(node) || ts.isClassLike(node)) return;
+    if (
+      ts.isCallExpression(node) &&
+      ts.isIdentifier(node.expression) &&
+      MUTANT_SWITCH.test(node.expression.text)
+    ) {
+      for (const argument of node.arguments) {
+        if (ts.isStringLiteral(argument)) ids.add(argument.text);
+      }
+    }
+    ts.forEachChild(node, visit);
+  };
+  visit(source);
+  return ids;
+}
+
+type Coverage = NonNullable<DryRunResult['mutantCoverage']>;
+
+function moveToJudges(
+  id: string,
+  { static: atLoad, perTest }: Coverage,
+  judges: readonly string[],
+) {
+  const covered = Object.values(perTest);
+  const hits = covered.reduce((sum, ofTest) => sum + (ofTest[id] ?? 0), 0);
+  if (hits === 0 && atLoad[id] === undefined) return;
+  for (const ofTest of covered) Reflect.deleteProperty(ofTest, id);
+  for (const judge of judges) perTest[judge] = { ...perTest[judge], [id]: hits || 1 };
+}
+
+function assignImporters({ tests = [], mutantCoverage }: DryRunResult, files: readonly string[]) {
+  if (!mutantCoverage) return;
+  const testFile = ({ fileName }: { fileName?: string }) =>
+    fileName ? relative(process.cwd(), fileName) : '';
+  const testFiles = [...new Set(tests.map(testFile))];
+  for (const file of files) {
+    const importers = new Set(importersOf(relative(process.cwd(), file), testFiles));
+    const judges = tests.filter((test) => importers.has(testFile(test))).map(({ id }) => id);
+    if (judges.length === 0) continue;
+    for (const id of loadTimeMutantIds(file)) moveToJudges(id, mutantCoverage, judges);
+  }
+}
+
+const [vitest] = vitestPlugins as unknown as [RunnerPlugin];
+
+function loadTimeRunner(injector: unknown): Runner {
+  const runner = vitest.factory(injector);
+  const dryRun = runner.dryRun.bind(runner);
+  const mutantRun = runner.mutantRun.bind(runner);
+  const loadTime = new Map<string, Set<string>>();
+  runner.dryRun = async (options) => {
+    const result = await dryRun(options);
+    assignImporters(result, options.files ?? []);
+    return result;
+  };
+  runner.mutantRun = (options) => {
+    const file = options.sandboxFileName;
+    const ids = loadTime.get(file) ?? loadTimeMutantIds(file);
+    loadTime.set(file, ids);
+    return mutantRun(
+      ids.has(options.activeMutant.id)
+        ? { ...options, mutantActivation: STATIC_ACTIVATION }
+        : options,
+    );
+  };
+  return runner;
+}
+loadTimeRunner.inject = vitest.factory.inject;
+
+export const strykerPlugins = [{ kind: vitest.kind, name: vitest.name, factory: loadTimeRunner }];
+export { strykerValidationSchema };
 
 export async function loadTimeTests(
   file: string,
   content: string,
   range: LineRange,
 ): Promise<string[]> {
-  return (await runsOnlyAtLoad(file, content, range)) ? testFilesImporting(file) : [];
+  const { runsOnlyAtLoad } = await import('./mutation-changed-split.ts');
+  if (!(await runsOnlyAtLoad(file, content, range))) return [];
+  return importersOf(file, gitText(['ls-files', '-z', '--', ...TEST_FILES]).split('\0'));
 }

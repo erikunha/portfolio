@@ -27,6 +27,7 @@ scripts/__tests__/baseline-docs.test.ts
 scripts/__tests__/blind-fixtures.test.ts
 scripts/__tests__/check-doc-drift.paths.test.ts
 scripts/__tests__/check-mutation-changed-stryker-output.test.ts
+scripts/__tests__/mutation-changed-local-load-time.test.ts
 scripts/__tests__/mutation-changed-part.test.ts
 scripts/__tests__/mutation-changed-stryker-lines.test.ts
 scripts/__tests__/mutation-changed-verdict.test.ts
