@@ -9,6 +9,7 @@ import {
   ServerErrorMain,
   useErrorReport,
 } from '@/features/errors/ui/ErrorPages/ErrorPages.client';
+import { readText } from '@/lib/errors/read-thrown';
 
 export function RouteErrorPage({ error, retry }: RouteErrorProps) {
   const locale = localeOfPath(usePathname());
@@ -20,7 +21,7 @@ export function RouteErrorPage({ error, retry }: RouteErrorProps) {
         retry={retry}
         content={serverErrorContent[locale]}
         stamps={stamps}
-        digest={error?.digest}
+        digest={readText(error, 'digest')}
       />
     </SiteShell>
   );

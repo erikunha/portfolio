@@ -3,8 +3,10 @@ import { z } from 'zod';
 import { localeOfPath, SITE_HTML_LANG } from '@/content/site-locale';
 import { errorFingerprint } from '@/lib/errors/error-fingerprint';
 import { ERR_KV_TTL_S } from '@/lib/errors/error-report-retention';
+import { MAX_MESSAGE_LENGTH, MAX_STACK_LENGTH } from '@/lib/errors/report-limits';
 import { HTTP_STATUS } from '@/lib/http/http-status';
 import { log } from '@/lib/log/log';
+import { withoutSecrets } from '@/lib/log/redact';
 import { reportOrigin } from '@/lib/log/report-origin';
 import {
   getErrorLogDailyLimit,
@@ -31,8 +33,6 @@ const ERR_CAP_TTL_DAYS = 2;
 const ERR_CAP_TTL_S = ERR_CAP_TTL_DAYS * SECONDS_PER_DAY;
 const KEY_SEPARATOR = ':';
 const MAX_STORED_STACK_CHARS = 4096;
-const MAX_MESSAGE_LENGTH = 2000;
-const MAX_STACK_LENGTH = 16000;
 const MAX_URL_LENGTH = 2000;
 const MAX_TS_LENGTH = 64;
 const MAX_RELEASE_LENGTH = 40;
@@ -54,6 +54,15 @@ const ErrorPayload = z.object({
   vw: z.number().int().min(0).max(MAX_VIEWPORT_WIDTH).optional(),
   digest: z.string().max(MAX_DIGEST_LENGTH).optional().catch(undefined),
 });
+
+function redacted(report: ErrorReport): ErrorReport {
+  return {
+    ...report,
+    message: withoutSecrets(report.message),
+    ...(report.stack === undefined ? {} : { stack: withoutSecrets(report.stack) }),
+    ...(report.url === undefined ? {} : { url: withoutSecrets(report.url) }),
+  };
+}
 
 function languageOfUrl(url: string | undefined): string | undefined {
   if (!url) return undefined;
@@ -177,7 +186,7 @@ const handleLog = defineHandler({
 
     const errId = crypto.randomUUID();
     const userAgent = req.headers.get('user-agent')?.slice(0, MAX_USER_AGENT_CHARS);
-    const entry = entryOf(body, userAgent, errId);
+    const entry = entryOf(redacted(body), userAgent, errId);
 
     let written: Awaited<ReturnType<typeof writeEntry>>;
     try {

@@ -6,6 +6,7 @@ import { PageMain } from '@/components/PageMain';
 import { type ServerErrorCore, serverErrorCore } from '@/content/server-error-core';
 import { localeOfPath, SITE_HTML_LANG } from '@/content/site-locale';
 import { recoverFromChunkLoadError } from '@/lib/errors/chunk-load-recovery.client';
+import { attempt, readText } from '@/lib/errors/read-thrown';
 import { ErrorEmail } from './ErrorEmail';
 import { ErrorHeading } from './ErrorHeading.client';
 import type { RouteErrorProps } from './ErrorPages.client';
@@ -46,7 +47,7 @@ export function GlobalErrorPage({ error, retry }: RouteErrorProps) {
   const locale = localeOfPath(usePathname());
 
   useEffect(() => {
-    recoverFromChunkLoadError(error);
+    attempt(() => recoverFromChunkLoadError(error));
     import('@/lib/errors/report-global-error.client')
       .then(({ reportGlobalError }) => reportGlobalError(error))
       .catch(() => undefined);
@@ -55,7 +56,11 @@ export function GlobalErrorPage({ error, retry }: RouteErrorProps) {
   return (
     <html lang={SITE_HTML_LANG[locale]}>
       <body style={{ fontFamily: FALLBACK_MONO_FONT }}>
-        <StaticServerError content={serverErrorCore[locale]} retry={retry} digest={error?.digest} />
+        <StaticServerError
+          content={serverErrorCore[locale]}
+          retry={retry}
+          digest={readText(error, 'digest')}
+        />
       </body>
     </html>
   );

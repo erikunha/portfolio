@@ -13,7 +13,7 @@ const WIDTHS = [VIEWPORTS.PHONE_NARROW, VIEWPORTS.PHONE] as const;
 const RECOVERED_MARKER = '[data-testid="hero-name"]';
 const SHELL_CHROME = '.app-content';
 const SETTLED_ROUTE_ERROR_BODY = '.err-log-boot';
-const MIN_TARGET_PX = 24;
+const MIN_TARGET_PX = 44;
 
 async function openCrashed(page: Page, surface: CrashSurface, path: string): Promise<void> {
   await installMockBackend(page, { log: 'accept' });
