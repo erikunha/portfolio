@@ -277,7 +277,7 @@ The Measured panel labels `ASK_EVAL.JSON` stale when the published `featureModel
 `AI Eval` in `.github/workflows/ai-eval.yml` is a required check. It never publishes.
 It covers an open pull request from this repository whose diff touches the LLM path:
 
-- The check passes without paying when the LLM content hash equals the one of the merge base, such as for a test edit.
+- The check passes without paying when the LLM content hash equals the one of the merge base, such as for a test edit or an edit of a page the eval never loads. [07](./07-workflows.md) lists what the hash covers.
 - It passes when the last run of the hash passed on the pull request, with or without the label.
 - Without that pass, adding the `ai-eval` label runs the paid eval, about US$1.
 - Every other event without that pass fails and pays nothing. The error names the hash, says whether it was never evaluated or last failed, and says to add the label.

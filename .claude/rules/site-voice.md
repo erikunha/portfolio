@@ -23,4 +23,4 @@ Every visitor-facing string has an EN and a PT value: same fact, number and acti
 | plain name of what failed | override, response body, role tokens |
 | number with scope | passionate, seamless, cutting-edge, robust |
 
-Retired sentences live in `__tests__/helpers/retired-claims.ts`; add one there when a claim is withdrawn.
+Retired sentences live in `evals/ask/retired-claims.ts`; add one there when a claim is withdrawn.

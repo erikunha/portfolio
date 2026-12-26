@@ -1,4 +1,4 @@
-import type { CopyFeedback, CopyFeedbackState } from './schemas';
+import type { CopyFeedback, CopyFeedbackState } from './footer.schema';
 import { SITE_LOCALE, type SiteLocale } from './site-locale';
 
 type CopyFeedbackByState = Record<CopyFeedbackState, CopyFeedback>;

@@ -1,6 +1,13 @@
 import { z } from 'zod';
 import { communityEvent } from './community';
 import { credentials } from './credentials';
+import {
+  CvDocumentSchema,
+  CvJsonLdSchema,
+  type ReadingViews,
+  ReadingViewsSchema,
+  SummaryDocumentSchema,
+} from './cv.schema';
 import { cvCopy } from './cv-copy';
 import { education } from './education';
 import { gitLog, workModeLabel } from './git-log';
@@ -16,13 +23,6 @@ import {
 } from './profile';
 import { projects } from './projects';
 import { READING_PATHS } from './reading-paths';
-import {
-  CvDocumentSchema,
-  CvJsonLdSchema,
-  type ReadingViews,
-  ReadingViewsSchema,
-  SummaryDocumentSchema,
-} from './schemas';
 import { OG_IMAGE_PATH, PERSON_ID, PERSON_SAME_AS } from './seo';
 import { localizedPath, SITE_HTML_LANG, SITE_LOCALE, type SiteLocale } from './site-locale';
 import { social } from './social';

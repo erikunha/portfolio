@@ -22,7 +22,7 @@ jobs:
   # every pull request event. A fork, a closed pull request and a diff that
   # does not touch the LLM path pass with a logged reason, and so does a diff
   # on that path whose content hash equals the one of the merge base, such as
-  # a test edit. Any other pull request passes only when the last run of its
+  # a test edit or an edit of a page the eval never loads. Any other pull request passes only when the last run of its
   # LLM content hash passed, whatever the event and the labels. Without that
   # pass, adding the ai-eval label runs the paid eval, and every other event
   # fails without paying and says to add the label. A pull request created
@@ -120,8 +120,10 @@ jobs:
         id: hash
         if: steps.llm.outputs.continue == 'true'
         run: node scripts/ci/ai-eval-hash.ts
-      # The script of the head commit hashes both trees, so one file list and
-      # one digest rule apply to the two sides.
+      # The script of the head commit hashes both trees, so one selection rule
+      # and one digest rule apply to the two sides. Each tree gives its own
+      # list: what its eval runner imports, plus the settings of the run. A merge
+      # base without the runner counts as other content; a head without it fails.
       - name: Skip LLM content equal to the merge base
         id: base
         if: steps.llm.outputs.continue == 'true'
@@ -135,7 +137,7 @@ jobs:
           answer="$RUNNER_TEMP/ai-eval-base-output"
           merge_base=$(git merge-base "$BASE_SHA" "$HEAD_SHA") || fail "no merge base of $BASE_SHA and $HEAD_SHA"
           git worktree add --quiet --detach "$tree" "$merge_base" || fail "could not check out the merge base $merge_base"
-          (cd "$tree" && GITHUB_OUTPUT="$answer" node "$GITHUB_WORKSPACE/scripts/ci/ai-eval-hash.ts") || fail "could not hash the LLM content of the merge base $merge_base"
+          (cd "$tree" && GITHUB_OUTPUT="$answer" node "$GITHUB_WORKSPACE/scripts/ci/ai-eval-hash.ts" --merge-base) || fail "could not hash the LLM content of the merge base $merge_base"
           base_hash=$(sed -n 's/^hash=//p' "$answer")
           [[ "$base_hash" =~ ^[0-9a-f]{64}$ ]] || fail "the LLM content hash '$base_hash' of the merge base is malformed"
           if [ "$base_hash" = "$CONTENT_HASH" ]; then

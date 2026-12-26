@@ -1,4 +1,4 @@
-import type { WorldMap } from './schemas';
+import type { WorldMap } from './world-map.schema';
 
 const SAO_PAULO_LATITUDE = -23.5;
 const SAO_PAULO_LONGITUDE = -46.6;

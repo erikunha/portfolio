@@ -231,7 +231,7 @@ const validThreeChannels = [
 
 describe('DawMixerSchema', () => {
   it('accepts a valid 3-channel config with MASTER last', async () => {
-    const { DawMixerSchema } = await import('./schemas');
+    const { DawMixerSchema } = await import('./daw-mixer.schema');
     expect(() =>
       DawMixerSchema.parse({
         sessionName: 'TEST.ALS',
@@ -245,7 +245,7 @@ describe('DawMixerSchema', () => {
   });
 
   it('rejects fewer than 3 channels', async () => {
-    const { DawMixerSchema } = await import('./schemas');
+    const { DawMixerSchema } = await import('./daw-mixer.schema');
     expect(() =>
       DawMixerSchema.parse({
         sessionName: 'TEST.ALS',
@@ -259,7 +259,7 @@ describe('DawMixerSchema', () => {
   });
 
   it('rejects 3 channels when last is not MASTER', async () => {
-    const { DawMixerSchema } = await import('./schemas');
+    const { DawMixerSchema } = await import('./daw-mixer.schema');
     const noMaster = validThreeChannels.map((c) => ({
       ...c,
       id: c.id === 'MASTER' ? 'CH 03' : c.id,
@@ -453,7 +453,10 @@ describe('canonical profile and education', () => {
   });
 
   it('rejects a non-https company URL at every schema that carries one', async () => {
-    const schemas = await import('./schemas');
+    const schemas = {
+      ...(await import('./schemas')),
+      ...(await import('./cv.schema')),
+    };
     const { profile } = await import('./profile');
     const { aboutContent } = await import('./about');
     const { cvDocument, summaryDocument, cvJsonLdByLocale } = await import('./reading-views');
@@ -544,7 +547,8 @@ describe('canonical profile and education', () => {
 
 describe('FooterContentSchema and shutdown content', () => {
   it('validates the shipped footer and every decorative shutdown line', async () => {
-    const { FooterContentSchema, DmesgLineSchema } = await import('./schemas');
+    const { FooterContentSchema } = await import('./footer.schema');
+    const { DmesgLineSchema } = await import('./schemas');
     const { footerContent } = await import('./footer');
     const { dmesgLines } = await import('./dmesg');
     expect(FooterContentSchema.safeParse(footerContent[EN]).success).toBe(true);
@@ -552,7 +556,7 @@ describe('FooterContentSchema and shutdown content', () => {
   });
 
   it('rejects missing groups, empty labels, unsafe links and unknown connection states', async () => {
-    const { FooterContentSchema } = await import('./schemas');
+    const { FooterContentSchema } = await import('./footer.schema');
     const { footerContent } = await import('./footer');
     const invalid = [
       { ...footerContent[EN], groups: [] },

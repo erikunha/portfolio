@@ -1,6 +1,6 @@
 import type { ReactElement } from 'react';
 import { type DawMixerCopy, PLUGIN_STRENGTH_STEPS } from '@/content/daw-mixer';
-import type { DawMixer } from '@/content/schemas';
+import type { DawMixer } from '@/content/daw-mixer.schema';
 import { cn } from '@/lib/class-names/cn';
 
 export function ParsedText({ text }: { text: string }) {
