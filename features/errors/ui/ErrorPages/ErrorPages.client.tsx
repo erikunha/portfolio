@@ -7,6 +7,7 @@ import { Button } from '@/design-system/components/Button';
 import { recoverFromChunkLoadError } from '@/lib/errors/chunk-load-recovery.client';
 import { reportClientError } from '@/lib/errors/report-client-error.client';
 import { COPY_STATUS, useCopyFeedback } from '@/lib/hooks/use-copy-feedback.client';
+import { ErrorEmail } from './ErrorEmail';
 import { ErrorHeading } from './ErrorHeading.client';
 import { ERROR_MAIN_CLASS } from './error-main';
 
@@ -109,6 +110,7 @@ export function ServerErrorMain({
           {content.home.label}
         </Button>
       </div>
+      <ErrorEmail />
       {digest ? <ErrorReference digest={digest} content={content} /> : null}
     </PageMain>
   );

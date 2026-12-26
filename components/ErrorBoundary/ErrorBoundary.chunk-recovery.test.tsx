@@ -87,6 +87,27 @@ describe('chunk load recovery', () => {
     expect(posted(fetchSpy).some((body) => body.includes(CHUNK_MESSAGE))).toBe(true);
   });
 
+  it.each([
+    [
+      'throws on read',
+      Object.defineProperty(new Error(), 'message', {
+        get: () => {
+          throw new Error('hostile');
+        },
+      }),
+    ],
+    ['is a symbol', Object.assign(new Error(), { message: Symbol('hostile') })],
+  ])('keeps the fallback for an error whose message %s', async (_label, error) => {
+    render(
+      <ErrorBoundary>
+        <CrashWith error={error} />
+      </ErrorBoundary>,
+    );
+    await vi.advanceTimersByTimeAsync(0);
+    expect(screen.getByRole('alert')).toBeTruthy();
+    expect(reload).not.toHaveBeenCalled();
+  });
+
   it('does not reload for an ordinary render error', async () => {
     render(
       <ErrorBoundary>

@@ -1,8 +1,8 @@
-import { render } from '@testing-library/react';
+import { act, render } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { CHUNK_RECOVERY_STORAGE_KEY } from '@/lib/errors/chunk-load-recovery.client';
-import { reportGlobalError } from '@/lib/errors/report-global-error.client';
 import { useErrorReport } from './ErrorPages.client';
+import { GlobalErrorPage } from './GlobalErrorPage.client';
 
 vi.mock('next/navigation', () => ({ usePathname: () => '/' }));
 
@@ -72,8 +72,9 @@ describe('route and global error pages recover from a chunk load error', () => {
     expect(reload).not.toHaveBeenCalled();
   });
 
-  it('reports and reloads once from the global error reporter', async () => {
-    reportGlobalError(chunkError());
+  it('reports and reloads once from the global error screen', async () => {
+    render(<GlobalErrorPage error={chunkError()} retry={vi.fn()} />, { container: document });
+    await act(() => vi.dynamicImportSettled());
     await vi.advanceTimersByTimeAsync(0);
     expect(reportsSent()).toBe(1);
     expect(reload).toHaveBeenCalledTimes(1);

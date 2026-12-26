@@ -19,7 +19,23 @@ describe('GlobalErrorPage when the reporter chunk cannot load', () => {
     vi.stubGlobal('fetch', vi.fn().mockResolvedValue(new Response(null, { status: 204 })));
   });
   afterEach(() => {
+    vi.useRealTimers();
+    window.sessionStorage.clear();
     vi.unstubAllGlobals();
+  });
+
+  it('still reloads once for a stale chunk', async () => {
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue(new Response(null, { status: 404 })));
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+    const reload = vi.fn();
+    vi.stubGlobal('location', { ...window.location, reload });
+    const error = new Error(
+      'Failed to load chunk /_next/static/immutable/chunks/3pjezcwcinob5.js from module 44391',
+    );
+    error.name = 'ChunkLoadError';
+    render(<GlobalErrorPage error={error} retry={vi.fn()} />, { container: document });
+    await vi.advanceTimersByTimeAsync(0);
+    expect(reload).toHaveBeenCalledTimes(1);
   });
 
   it('keeps the message, the reference, a working retry and a way home', async () => {

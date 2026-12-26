@@ -1,3 +1,4 @@
+import { attempt } from '@/lib/errors/read-thrown';
 import { MS_PER_MINUTE } from '@/lib/time/time';
 
 export const CHUNK_RECOVERY_STORAGE_KEY = 'chunk-recovery-at';
@@ -48,8 +49,9 @@ async function reloadIfGone(address: string): Promise<void> {
 }
 
 export function recoverFromChunkLoadError(error: unknown): void {
-  const message = error instanceof Error ? error.message : error;
-  if (typeof message !== 'string') return;
-  const address = FAILED_CHUNK_PATTERN.exec(message)?.[1];
+  const address = attempt(() => {
+    const message = error instanceof Error ? error.message : error;
+    return typeof message === 'string' ? FAILED_CHUNK_PATTERN.exec(message)?.[1] : undefined;
+  });
   if (address) reloadIfGone(address).catch(() => undefined);
 }

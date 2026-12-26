@@ -1,13 +1,15 @@
 'use client';
 
-import { recoverFromChunkLoadError } from '@/lib/errors/chunk-load-recovery.client';
 import { reportClientError } from '@/lib/errors/report-client-error.client';
 
-const reportedErrors = new WeakSet<Error>();
+const reportedObjects = new WeakSet<object>();
+const reportedPrimitives = new Set<unknown>();
 
-export function reportGlobalError(error: Error): void {
-  if (reportedErrors.has(error)) return;
-  reportedErrors.add(error);
-  reportClientError('[GlobalError]', error);
-  recoverFromChunkLoadError(error);
+export function reportGlobalError(thrown: unknown): void {
+  const isObject = Object(thrown) === thrown;
+  const seen = isObject ? reportedObjects.has(thrown as object) : reportedPrimitives.has(thrown);
+  if (seen) return;
+  if (isObject) reportedObjects.add(thrown as object);
+  else reportedPrimitives.add(thrown);
+  reportClientError('[GlobalError]', thrown);
 }

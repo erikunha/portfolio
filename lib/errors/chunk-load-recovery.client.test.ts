@@ -108,6 +108,15 @@ describe('recoverFromChunkLoadError', () => {
     expect(asked()).toEqual([`${ORIGIN}${CHUNK_PATH}`]);
   });
 
+  it('takes a revoked proxy without throwing', async () => {
+    const { proxy, revoke } = Proxy.revocable({}, {});
+    revoke();
+
+    await fail(proxy);
+
+    expect(server).not.toHaveBeenCalled();
+  });
+
   it.each([404, 410])('reloads once and stamps the guard on a %i answer', async (status) => {
     answer(status);
 
