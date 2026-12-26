@@ -35,6 +35,8 @@ describe('ContactForm accessibility', () => {
     const message = form.getByRole('textbox', { name: /message:/i });
     const user = setupUser();
 
+    expect(email).toHaveAttribute('autocomplete', 'email');
+
     for (const field of [name, email, message]) {
       expect(field.tabIndex).toBeGreaterThanOrEqual(0);
       await user.tab();
@@ -47,6 +49,7 @@ describe('ContactForm accessibility', () => {
     const honeypot = within(container).getByTestId('contact-honeypot');
     expect(honeypot?.getAttribute('tabindex')).toBe('-1');
     expect(honeypot?.getAttribute('aria-hidden')).toBe('true');
+    expect(honeypot).toHaveAttribute('autocomplete', 'off');
   });
 
   it('uses a real submit button so Enter/Space activate it without JS', async () => {
