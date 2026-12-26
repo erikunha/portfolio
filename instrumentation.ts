@@ -12,6 +12,7 @@ function digestOf(error: unknown): string | undefined {
 }
 
 async function recordForDigest(error: unknown, routePath: string): Promise<void> {
+  if (process.env.NEXT_RUNTIME === 'edge') return;
   try {
     const { getErrorServerDailyLimit } = await import('@/lib/rate-limit/rate-limit');
     const day = utcDay(new Date());

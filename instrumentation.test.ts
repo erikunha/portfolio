@@ -182,6 +182,17 @@ describe('onRequestError and the daily digest', () => {
     expect((await readDigestDay(day)).totals).toHaveLength(1);
   });
 
+  it('logs the error and stores nothing on the Edge runtime, which cannot fingerprint it', async () => {
+    vi.stubEnv('NEXT_RUNTIME', 'edge');
+    redis.clearCalls();
+    const onRequestError = await loadHook();
+
+    await onRequestError(defect(), request, context);
+
+    expect(logs.error).toHaveBeenCalledOnce();
+    expect(redis.calls).toEqual([]);
+  });
+
   it('stores nothing once the server cap of the day is spent', async () => {
     await spend(getErrorServerDailyLimit(), SERVER_DAILY_CAP);
     const onRequestError = await loadHook();
