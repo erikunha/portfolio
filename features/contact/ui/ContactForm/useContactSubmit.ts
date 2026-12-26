@@ -102,7 +102,10 @@ function useContactDelivery(copy: ContactContent, dispatch: Dispatch<ContactSubm
   const pageLocale = localeOfPath(usePathname());
   const messageStore = useMessageStore();
   const pendingRef = useRef(false);
-  useEffect(() => () => messageStore.setSending(false), [messageStore]);
+  useEffect(() => {
+    messageStore.setSending(pendingRef.current);
+    return () => messageStore.setSending(false);
+  }, [messageStore]);
 
   return async (values: Record<ContactField, string>, honeypot: string) => {
     if (pendingRef.current) return;
