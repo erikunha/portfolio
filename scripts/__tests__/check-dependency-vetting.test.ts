@@ -3,6 +3,7 @@ import { mkdirSync, mkdtempSync, symlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { describe, expect, it } from 'vitest';
+import { runGate } from '@/__tests__/helpers/gate-command';
 import {
   findViolations,
   type InstalledPackage,
@@ -128,7 +129,7 @@ describe('findViolations', () => {
   });
 
   it.each(['preinstall', 'install', 'postinstall'])(
-    'fails a %s script on a package outside pnpm.onlyBuiltDependencies',
+    'fails a %s script on a package outside allowBuilds',
     (script) => {
       const violations = findViolations(
         input({
@@ -141,16 +142,16 @@ describe('findViolations', () => {
       expect(violations).toHaveLength(1);
       expect(violations[0]).toMatch(/clsx/);
       expect(violations[0]).toContain(script);
-      expect(violations[0]).toMatch(/onlyBuiltDependencies/);
+      expect(violations[0]).toMatch(/allowBuilds/);
     },
   );
 
-  it('allows an install script on a package listed in pnpm.onlyBuiltDependencies', () => {
+  it('allows an install script on a package allowed in allowBuilds', () => {
     const base = input();
     expect(
       findViolations({
         ...base,
-        manifest: { ...base.manifest, pnpm: { onlyBuiltDependencies: ['clsx'] } },
+        allowBuilds: { clsx: true },
         installed: {
           clsx: { license: 'MIT', installScripts: ['postinstall'] },
           vitest: CLEAN_INSTALL,
@@ -159,12 +160,25 @@ describe('findViolations', () => {
     ).toEqual([]);
   });
 
-  it('allows an install script on a package listed in pnpm.ignoredBuiltDependencies', () => {
+  it('treats an allowBuilds entry that is not a boolean as undecided', () => {
+    const violations = findViolations(
+      input({
+        allowBuilds: { clsx: 'set this to true or false' },
+        installed: {
+          clsx: { license: 'MIT', installScripts: ['postinstall'] },
+          vitest: CLEAN_INSTALL,
+        },
+      }),
+    );
+    expect(violations).toEqual([expect.stringMatching(/clsx.*allowBuilds/)]);
+  });
+
+  it('allows an install script on a package refused in allowBuilds', () => {
     const base = input();
     expect(
       findViolations({
         ...base,
-        manifest: { ...base.manifest, pnpm: { ignoredBuiltDependencies: ['clsx'] } },
+        allowBuilds: { clsx: false },
         installed: {
           clsx: { license: 'MIT', installScripts: ['postinstall'] },
           vitest: CLEAN_INSTALL,
@@ -215,6 +229,7 @@ describe('normalizeLicense', () => {
 });
 
 interface Fixture {
+  workspace?: string;
   manifest?: object;
   vetting?: object | string | null;
   installed?: Record<string, object>;
@@ -222,7 +237,7 @@ interface Fixture {
   invokeVia?: 'direct' | 'symlink' | 'extensionless';
 }
 
-function runOn(fixture: Fixture): { code: number; out: string } {
+function seedTree(fixture: Fixture): string {
   const dir = mkdtempSync(join(tmpdir(), 'depvet-'));
   const write = (rel: string, body: string) => {
     const file = join(dir, rel);
@@ -230,6 +245,7 @@ function runOn(fixture: Fixture): { code: number; out: string } {
     writeFileSync(file, body);
   };
   write('package.json', JSON.stringify(fixture.manifest ?? {}));
+  if (fixture.workspace !== undefined) write('pnpm-workspace.yaml', fixture.workspace);
   if (fixture.vetting !== null) {
     write(
       'dependency-vetting.json',
@@ -242,6 +258,11 @@ function runOn(fixture: Fixture): { code: number; out: string } {
   for (const [name, files] of Object.entries(fixture.installedFiles ?? {})) {
     for (const file of files) write(join('node_modules', name, file), '');
   }
+  return dir;
+}
+
+function runOn(fixture: Fixture): { code: number; out: string } {
+  const dir = seedTree(fixture);
   let script = SCRIPT;
   if (fixture.invokeVia === 'symlink') {
     script = join(dir, 'linked-check.ts');
@@ -305,9 +326,10 @@ describe('check-dependency-vetting (process)', { timeout: SUBPROCESS_TEST_TIMEOU
     expect(r.code).toBe(0);
   });
 
-  it('allows an install script once the package is listed in pnpm.onlyBuiltDependencies', () => {
+  it('allows an install script once the package is allowed in allowBuilds', () => {
     const r = runOn({
-      manifest: { ...CLSX_MANIFEST, pnpm: { onlyBuiltDependencies: ['clsx'] } },
+      manifest: CLSX_MANIFEST,
+      workspace: 'allowBuilds:\n  clsx: true\n',
       vetting: CLSX_VETTING,
       installed: { clsx: { name: 'clsx', license: 'MIT', scripts: { postinstall: 'node x.js' } } },
     });
@@ -325,9 +347,10 @@ describe('check-dependency-vetting (process)', { timeout: SUBPROCESS_TEST_TIMEOU
     expect(r.out).toMatch(/clsx.*install/);
   });
 
-  it('allows an implicit node-gyp install once the package is in pnpm.onlyBuiltDependencies', () => {
+  it('allows an implicit node-gyp install once the package is in allowBuilds', () => {
     const r = runOn({
-      manifest: { ...CLSX_MANIFEST, pnpm: { onlyBuiltDependencies: ['clsx'] } },
+      manifest: CLSX_MANIFEST,
+      workspace: 'allowBuilds:\n  clsx: true\n',
       vetting: CLSX_VETTING,
       installed: { clsx: { name: 'clsx', license: 'MIT' } },
       installedFiles: { clsx: ['binding.gyp'] },
@@ -394,5 +417,29 @@ describe('check-dependency-vetting (process)', { timeout: SUBPROCESS_TEST_TIMEOU
     const r = runOn({ manifest: CLSX_MANIFEST, vetting: '{not json' });
     expect(r.code).toBe(2);
     expect(r.out).toContain('dependency-vetting.json');
+  });
+});
+
+describe('the command the dependency vetting gate runs', {
+  timeout: SUBPROCESS_TEST_TIMEOUT_MS,
+}, () => {
+  const gate = (vetting: object) =>
+    runGate('check:dependency-vetting', {
+      cwd: seedTree({
+        manifest: CLSX_MANIFEST,
+        vetting,
+        installed: { clsx: { name: 'clsx', license: 'MIT' } },
+      }),
+    });
+
+  it('exits 1 on a dependency nobody vetted', () => {
+    const { status, output } = gate({});
+
+    expect(status).toBe(1);
+    expect(output).toContain('clsx');
+  });
+
+  it('exits 0 on a vetted tree', () => {
+    expect(gate(CLSX_VETTING).status).toBe(0);
   });
 });

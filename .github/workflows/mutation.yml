@@ -148,6 +148,40 @@ jobs:
             echo "## Stryker Mutation Score: no score, the run ended without a report" >> "$GITHUB_STEP_SUMMARY"
           fi
 
+  report-scheduled-failure:
+    name: Report a scheduled mutation run without a score
+    needs: [dry-run, mutation, mutation-score]
+    if: always() && github.event_name == 'schedule'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      issues: write
+
+    steps:
+      - name: Open, update or close the issue
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GH_REPO: ${{ github.repository }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+          DRY_RUN: ${{ needs.dry-run.result }}
+          MUTATION: ${{ needs.mutation.result }}
+          SCORE: ${{ needs.mutation-score.result }}
+          ISSUE_TITLE: Scheduled mutation run has no score
+        run: |
+          set -euo pipefail
+          number=$(gh issue list --state open --search "\"$ISSUE_TITLE\" in:title" --json number,title \
+            --jq "map(select(.title == \"$ISSUE_TITLE\")) | .[0].number // empty")
+          results="dry-run=$DRY_RUN, mutation=$MUTATION, score=$SCORE. Run: $RUN_URL"
+          if [ "$DRY_RUN" = success ] && [ "$MUTATION" = success ] && [ "$SCORE" = success ]; then
+            if [ -n "$number" ]; then
+              gh issue close "$number" --comment "The scheduled run has a score again. $results"
+            fi
+          elif [ -n "$number" ]; then
+            gh issue comment "$number" --body "Still failing: $results"
+          else
+            gh issue create --title "$ISSUE_TITLE" --body "$results"
+          fi
+
   changed-plan:
     name: Stryker changed files to mutate
     if: github.event_name == 'pull_request' || inputs.scope == 'changed'

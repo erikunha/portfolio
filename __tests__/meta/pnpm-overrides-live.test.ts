@@ -1,6 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { parse } from 'yaml';
+import { readPnpmSettings } from '@/scripts/lib/pnpm-settings';
 
 const PARENT_SEPARATOR = /(?<!@)>/;
 const VERSION_SEPARATOR = '@';
@@ -12,6 +13,7 @@ type Version = readonly [number, number, number];
 
 interface Lockfile {
   overrides?: Record<string, string>;
+  patchedDependencies?: Record<string, unknown>;
   packages?: Record<string, unknown>;
   snapshots?: Record<string, Snapshot>;
 }
@@ -19,10 +21,6 @@ interface Lockfile {
 interface Snapshot {
   dependencies?: Record<string, string>;
   optionalDependencies?: Record<string, string>;
-}
-
-interface PackageJson {
-  pnpm?: { overrides?: Record<string, string> };
 }
 
 function splitNameAndVersion(spec: string): { name: string; version: string } {
@@ -99,10 +97,15 @@ function parentOverridesWithoutEdge(
   });
 }
 
-describe('pnpm.overrides', () => {
-  const pkg = JSON.parse(readFileSync('package.json', 'utf8')) as PackageJson;
+describe('pnpm overrides', () => {
+  const pkg = JSON.parse(readFileSync('package.json', 'utf8')) as { pnpm?: unknown };
   const lock = parse(readFileSync('pnpm-lock.yaml', 'utf8')) as Lockfile;
-  const overrides = pkg.pnpm?.overrides ?? {};
+  const settings = readPnpmSettings('.');
+  const overrides = settings.overrides ?? {};
+
+  it('keeps every pnpm setting out of package.json, which pnpm 11 does not read', () => {
+    expect(pkg.pnpm).toBeUndefined();
+  });
 
   it('flags an override whose package is absent and one whose range nothing resolves to', () => {
     const resolved = new Map<string, Version[]>([['body-parser', [[1, 20, 9]]]]);
@@ -129,6 +132,12 @@ describe('pnpm.overrides', () => {
 
   it('matches the overrides the lockfile was resolved with', () => {
     expect(lock.overrides ?? {}).toEqual(overrides);
+  });
+
+  it('matches the patches the lockfile was resolved with', () => {
+    expect(Object.keys(lock.patchedDependencies ?? {})).toEqual(
+      Object.keys(settings.patchedDependencies ?? {}),
+    );
   });
 
   it('pins only packages the lockfile resolves inside the override range', () => {

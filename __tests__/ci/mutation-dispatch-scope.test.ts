@@ -101,7 +101,12 @@ describe('mutation job selection', () => {
   });
 
   it('runs the dry run and full mutation jobs on the weekly schedule', () => {
-    expect(selectedJobs('schedule')).toEqual(['dry-run', 'mutation', 'mutation-score']);
+    expect(selectedJobs('schedule')).toEqual([
+      'dry-run',
+      'mutation',
+      'mutation-score',
+      'report-scheduled-failure',
+    ]);
   });
 
   it('runs the dry run and full mutation jobs on a manual full dispatch', () => {

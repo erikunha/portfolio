@@ -2,7 +2,7 @@ import { inject, vi } from 'vitest';
 import { redisCommand, redisCommands, upstashRestBridge } from '@/tests/redis/redis-bridge';
 import { type ContactStore, describeContactStorageContract } from './contact-store.contract';
 
-const url = new URL('/1', inject('redisTestUrl')).href;
+const url = inject('redisTestUrl');
 
 const FAKE_UPSTASH_URL = 'https://contact-store-redis.upstash.invalid';
 const OUTBOX_KEY = 'contact:outbox';

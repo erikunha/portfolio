@@ -43,7 +43,7 @@
 | `pnpm check:test-integrity` | Fails a focused test (`.only`), a test body with no assertion, a skip with no reason string, an untagged fixed real-time wait and an untagged read of application source (the tag is `behavioral-test-allow`) |
 | `pnpm bump:tool <name> <version>` | Rewrites every copy of a pinned scanner version (`gitleaks` or `semgrep`) and, for gitleaks, its sha256 from the release, checked against the downloaded tarball. It writes nothing on an unknown tool, a version that is not `X.Y.Z`, a missing release, a hash mismatch or a copy that differs from the pin. A release younger than 7 days needs `--allow-young` |
 | `pnpm regenerate` | Rewrites every generated file that needs no build (decision index, changelog, the discovery files and the title line of `README.md`, sitemap dates, `docs/generated`, `docs/feature-map.md`, and `public/og.png` when its inputs changed, which needs the Playwright Chromium). It does not rewrite the resume PDFs. It refuses to lower a gate scan floor; after deleting files on purpose run `pnpm baseline:docs --only gate-scan-counts --allow-lower` |
-| `pnpm decisions:index` / `pnpm check:decisions-index` | Rewrites the decision index after a new entry / checks it against the entries |
+| `pnpm decisions:index` / `pnpm check:decisions-index` | Rewrites the decision index after a new entry / checks it against the entries, and fails when a record of the merge base is gone without a line in `docs/decisions/removed.md` (CI names the base in `DECISIONS_BASE`; locally it is `origin/main`) |
 | `pnpm changelog:sync` | Regenerates the design-system changelog page from `(design-system)`-scoped commits |
 | `pnpm run doctor` | Read-only check of the local setup (Node, pnpm, gitleaks, hooks, browsers and more); names a fix for each failed check |
 | `pnpm vitals:report` | Reads the stored field vitals from Redis and prints a summary (`--week`, `--release`, `--route`, `--json`) |
@@ -89,6 +89,26 @@ check:no-dashes, check:detect-changes-paths,
 check:test-integrity,
 lint:contrast, lint:css-tokens, check:ratchet, check:comments
 ```
+
+Every manifest row carries either a `fixture`, a test file that shows the gate can fail, or a `fixtureGap`, the reason there is none.
+`scripts/__tests__/gate-manifest.test.ts` fails a fixture that no unit, Redis or browser suite runs, and `check:ratchet` holds the number of gaps.
+The gaps left are `build` and the four component browser projects.
+
+A fixture goes through what the gate runs.
+For a command gate it spawns that command on a temporary tree with a violation and expects the failing exit code; `__tests__/helpers/gate-command.ts` reads the command from the manifest and `package.json`.
+For a browser gate it calls the helper the specs call.
+`pnpm gates:blind` proves it for the command gates.
+In a scratch copy of the working tree it replaces one command with `true` and requires the fixture of that row to fail.
+It blinds each `&&` part of the `package.json` script, or the manifest command when the row has no script.
+It counts a row as proved only when the test report of its fixture holds a failed assertion.
+It runs on request and in no CI job, and needs `REDIS_TEST_URL` for the `contact-redis` row.
+It exits 1 when a fixture stays green, and 2 when a run could not be measured, with the last lines of that run.
+It leaves out a row with a `fixtureGap` and a row whose fixture is a browser spec.
+Three limits remain.
+No runner executes the `gitleaks` row, because `ci.yml` and `ci:full` spell their own arguments.
+Its seed proves only that the command written in that row starts `gitleaks` with those arguments and passes its exit code on; the self test proves detection.
+The page browser projects seed the word helpers only.
+The visual comparison seed runs in the `chromium` project only.
 
 Three `quality-fast` steps are not in the chain: the branch-name lint (the pre-push hook enforces it), the commit-message lint (the commit-msg hook) and `check:dead-code` (a `ci:full` stage).
 
@@ -143,6 +163,15 @@ A GitHub runner (`GITHUB_ACTIONS=true`) takes no lock.
 `pnpm test`, `pnpm build`, `pnpm test:e2e`, the mutation commands and other projects on the machine do not read this lock.
 
 ## Running CI locally before a push
+
+Run the commands in this order. [Done means verified](../AGENTS.md#done-means-verified) says which ones a change needs.
+
+1. While editing: `pnpm verify:static`.
+2. At commit: the hook runs Biome and gitleaks.
+3. At push: the hook runs `pnpm verify:push`.
+4. Before opening the pull request: `pnpm ci:full`. A change to docs only needs `pnpm ci:local`, which does not build.
+
+When `pnpm ci:full` ran on the same revision, cite that run instead.
 
 `pnpm ci:full` (`scripts/ci/ci-full.ts`) runs the checks CI runs, on this machine, one stage at a time.
 Nothing runs in parallel.
@@ -226,8 +255,11 @@ Every key named in a `.env*.local` file (names only) is blanked, so the app cann
 - **Unit (Vitest):** behavioral assertions only; `pnpm check:test-integrity` bans `readFileSync`-style source-grep tests. Run `pnpm test` / `pnpm test:coverage` / `pnpm test:watch`.
 - **Redis (Vitest project `redis`):** `*.redis.test.ts` files run only through `pnpm test:redis`, never in `pnpm test`.
   They need a disposable Redis 7: `docker run -d --rm -p 6379:6379 redis:7-alpine`, then `REDIS_TEST_URL=redis://127.0.0.1:6379 pnpm test:redis`.
+  Each run takes a database of that server for itself, starting at the one in the URL, so two runs do not erase each other's data.
   Without the variable the run fails with a blocker message.
   A URL that is not loopback is refused, because the project flushes the database.
+  Its files share one database and run one at a time. `VITEST_MAX_WORKERS` and `--maxWorkers` do not change that.
+  The Stryker configuration removes `VITEST_MAX_WORKERS`, because each Stryker test runner needs one Vitest worker. Use `--concurrency` to set how many runners run.
   For effect-driven focus, await the focus assertion with `waitFor`; finding the element only establishes that it rendered.
 - **a11y (axe-core):** `tests/a11y/axe.spec.ts` is a zero-violation gate over every design-system route, `/links`, `/links/en`, the six reading views (CV, summary and privacy in both languages) and the home in both languages.
   Design-system routes, reading views and the home are also scanned at 390px.
@@ -319,7 +351,7 @@ Every key named in a `.env*.local` file (names only) is blanked, so the app cann
 - A changed file that no list and no needs-no-job entry covers sets all four.
 - `app` and `ui` also cover the files that app and browser test sources import from outside the lists.
 - `ai` is also true when the `ai` package major or any AI dependency version in `pnpm-lock.yaml` changed.
-- `ui` is also true when the `browserslist` or `pnpm` section of `package.json` changed, and it excludes `evals/**` and `lib/env.test.ts`.
+- `ui` is also true when the `browserslist` of `package.json`, or the `overrides`, `patchedDependencies` or `allowBuilds` of `pnpm-workspace.yaml`, changed, and it excludes `evals/**` and `lib/env.test.ts`.
 - Changes under `tests/visual/` or `tests/e2e/` set both `app` and `ui`, so baseline-only and e2e-only PRs run the functional and visual jobs.
 - A change to `.github/actions/setup/`, which every expensive job runs, sets both `app` and `ui`.
 - `contact` covers the contact outbox: `features/contact/server/`, `features/contact/model/`, the contact routes, `tests/redis/`, `vitest.redis.config.ts`, `ci.yml`, the setup action, `package.json`, the lockfile and the import closure of the Redis tests and their config.
@@ -519,8 +551,8 @@ Fix a failing surface at its cause. Do not lower the release age, widen a range,
 ### Updating dependencies
 
 1. Bump with `pnpm up`, naming the packages. Dependabot opens no pull request, so the owner does this. Leave `zod` out of `pnpm up --latest`: it is held.
-2. `pnpm check:dep-pinning` wants a `^` range by default and a `~` range for the packages in `TILDE_REQUIRED` (`scripts/gates/check-dep-pinning.ts`). `pnpm.overrides` entries need a `^` or `~` range too.
-3. A new direct dependency needs a `purpose` and a `license` in `dependency-vetting.json`, and the license must equal the installed one. A package with an install script goes in `pnpm.onlyBuiltDependencies` or `pnpm.ignoredBuiltDependencies`. A removed dependency loses its entry.
+2. `pnpm check:dep-pinning` wants a `^` range by default and a `~` range for the packages in `TILDE_REQUIRED` (`scripts/gates/check-dep-pinning.ts`). The `overrides` entries of `pnpm-workspace.yaml` need a `^` or `~` range too.
+3. A new direct dependency needs a `purpose` and a `license` in `dependency-vetting.json`, and the license must equal the installed one. A package with an install script gets `true` (run it) or `false` (refuse it) under `allowBuilds` in `pnpm-workspace.yaml`. A removed dependency loses its entry.
 4. Run `pnpm install --frozen-lockfile` after the change (lesson 30 in `docs/handbook/lessons.md`).
 5. A Next bump follows [Upgrading Next](#upgrading-next).
 6. Run `pnpm check:dep-pinning`, `pnpm check:dependency-vetting`, `pnpm check:lockfile-trust` and `pnpm audit --audit-level=moderate`.
@@ -531,7 +563,7 @@ Do the steps in order, in one pull request. Do not run `next upgrade`, `next upg
 
 1. **Age.** Read the publish date with `npm view next time --json`. The release must be at least 7 days old (`minimumReleaseAge` in `pnpm-workspace.yaml`). Only a security fix may come earlier: add the exact versions to `minimumReleaseAgeExclude` with a removal date and record why in `docs/decisions/` ([ADR 0020](adr/0020-dependency-intake.md)). No date, no upgrade.
 2. **Baseline.** Note the client total and the per-route table that the `build` job printed on the last `main` run.
-3. **Drop the old patch.** Delete the `next@<old>` entry of `pnpm.patchedDependencies` in `package.json` and its file in `patches/`. With the old entry in place pnpm stops with `ERR_PNPM_UNUSED_PATCH`.
+3. **Drop the old patch.** Delete the `next@<old>` entry of `patchedDependencies` in `pnpm-workspace.yaml` and its file in `patches/`. With the old entry in place pnpm stops with `ERR_PNPM_UNUSED_PATCH`.
 4. **Bump.** `pnpm up next@~<new> @next/mdx@~<new>`. Keep the `~` ranges. Bump `react`, `react-dom` and their types only when the version guide asks. Prove with `pnpm check:dep-pinning`.
 5. **Read the new docs.** In `node_modules/next/dist/docs/app/guides/upgrading/`, read `codemods.md` and the `version-N.md` of every major crossed, including its browser and Node requirements. Run only the codemods that apply, at the target version: `pnpm dlx @next/codemod@<new> <codemod> <path>`, once for each folder that holds affected code. A codemod that reports `0 ok` may have the wrong path: check the file count. Review the diff.
 6. **Patch again.** `pnpm patch next@<new>`, empty `dist/build/polyfills/polyfill-module.js` and `dist/build/polyfills/polyfill-nomodule.js` in the folder it prints, then `pnpm patch-commit <folder>`. Prove with `pnpm test scripts/__tests__/next-polyfill-patch.test.ts`. The browser floor does not change with the bump.

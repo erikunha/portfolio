@@ -14,6 +14,11 @@ import {
 const SNAPSHOT_TIMEOUT_MS = 30_000;
 const SUBPIXEL_PX = 1;
 
+interface SnapshotOptions {
+  maxDiffRatio?: number;
+  baseline?: string;
+}
+
 export async function revealDeferredContent(page: Page): Promise<void> {
   await page.evaluate(() => {
     for (const el of document.querySelectorAll('[data-cv-defer]')) {
@@ -61,9 +66,9 @@ async function compare(
   page: Page,
   capture: () => Promise<Buffer>,
   name: string,
-  options?: { maxDiffRatio?: number },
+  options?: SnapshotOptions,
 ): Promise<void> {
-  const path = baselinePath(name);
+  const path = options?.baseline ?? baselinePath(name);
   const actual = await capture();
   const update = test.info().config.updateSnapshots;
 
@@ -84,9 +89,17 @@ async function compare(
     return;
   }
 
-  const expected = readFileSync(path);
+  await expectSameRender(page, actual, readFileSync(path), name, options?.maxDiffRatio);
+}
+
+async function expectSameRender(
+  page: Page,
+  actual: Buffer,
+  expected: Buffer,
+  name: string,
+  limit = VISUAL_NOISE_FLOOR,
+): Promise<void> {
   const comparison = await compareVisual(page, actual, expected);
-  const limit = options?.maxDiffRatio ?? VISUAL_NOISE_FLOOR;
   const { width, height } = comparison.sizeDelta;
   const ratio = comparison.ratio;
   const loudestInkBand = comparison.inkBands[0];
@@ -162,7 +175,7 @@ export async function snapshotLocator(
   page: Page,
   locator: Locator,
   name: string,
-  options?: { maxDiffRatio?: number },
+  options?: SnapshotOptions,
 ): Promise<void> {
   await revealDeferredContent(page);
   const captureOptionsForLocator = await captureOptions(page);

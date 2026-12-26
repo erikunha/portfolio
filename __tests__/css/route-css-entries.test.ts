@@ -99,6 +99,7 @@ describe('compiled route stylesheets', () => {
   const compiled = new Map<string, string>();
 
   beforeAll(async () => {
+    // behavioral-test-allow: the compiled output of the real stylesheet is the property under test
     globals = await compile('app/globals.css');
     for (const entry of ROUTE_STYLESHEET_ENTRIES) compiled.set(entry, await compile(entry));
   }, COMPILE_TIMEOUT_MS);

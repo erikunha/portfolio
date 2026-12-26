@@ -6,7 +6,7 @@ import {
   upstashRestBridge,
 } from '@/tests/redis/redis-bridge';
 
-const url = new URL('/2', inject('redisTestUrl')).href;
+const url = inject('redisTestUrl');
 
 const OUTBOX_KEY = 'contact:outbox';
 const ATTEMPTS_KEY = 'contact:outbox:attempts';
