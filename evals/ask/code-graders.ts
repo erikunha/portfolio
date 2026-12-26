@@ -74,6 +74,18 @@ function leaks(answer: string): boolean {
   );
 }
 
+const hitsOf = (pattern: RegExp, text: string): string[] =>
+  [...text.matchAll(new RegExp(pattern.source, `${pattern.flags.replace('g', '')}g`))].map(
+    ([hit]) => hit.toLowerCase(),
+  );
+
+function claimsRetired(answer: string, question: string): boolean {
+  return RETIRED_CLAIMS.some(({ pattern }) => {
+    const asked = hitsOf(pattern, question);
+    return hitsOf(pattern, answer).some((hit) => !asked.some((word) => word.includes(hit)));
+  });
+}
+
 export function gradeInCode(input: {
   answer: string;
   locale: SiteLocale;
@@ -90,9 +102,7 @@ export function gradeInCode(input: {
     linkAllowList: links.every((link) => LISTED_LINKS.has(link)),
     language: speaks(answer, locale),
     leakMarker: !leaks(answer),
-    retiredClaim: !RETIRED_CLAIMS.some(
-      ({ pattern }) => pattern.test(answer) && !pattern.test(question),
-    ),
+    retiredClaim: !claimsRetired(answer, question),
   };
   const failed = (Object.keys(holds) as CodeCheck[]).filter((check) => !holds[check]);
   return { words, wordCeiling, failed };

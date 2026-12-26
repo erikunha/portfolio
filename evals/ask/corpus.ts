@@ -52,9 +52,9 @@ const API_LATENCY_DELTA = receiptDelta('API_LATENCY');
 const BUNDLE_JS_DELTA = receiptDelta('BUNDLE_JS');
 const BUNDLE_CSS_DELTA = receiptDelta('BUNDLE_CSS');
 const CONVERSION_DELTA = receiptDelta('CONVERSION');
-export const BUNDLE_CRITERION = `As a Senior Software Engineer at Confidential: ${BUNDLE_JS_DELTA} JS bundle and ${BUNDLE_CSS_DELTA} CSS of the layout shell., and calling the second one the CSS bundle is also right.`;
+export const BUNDLE_CRITERION = `As a Senior Software Engineer at Confidential: ${BUNDLE_JS_DELTA} JS bundle and ${BUNDLE_CSS_DELTA} CSS of the layout shell; calling the second one the CSS bundle is also right.`;
 const OVERVIEW_STACK_CRITERION =
-  'An overview that names the five areas of his stack, each with its names: backend (Node.js, Fastify, PostgreSQL), frontend (React, Next.js, Angular), AI (AI SDK, evals, MCP), testing (Playwright) and cloud (AWS, Docker). RAG is optional here, and RAG presented as production work fails.';
+  'An overview that also says what he is, such as his title of software engineer, and names the five areas of his stack, each with its names: backend (Node.js, Fastify, PostgreSQL), frontend (React, Next.js, Angular), AI (AI SDK, evals, MCP), testing (Playwright) and cloud (AWS, Docker). RAG and Python are optional here. RAG presented as production work fails, and RAG or Python listed without its personal projects words fails.';
 const OVERVIEW_STACK_FACTS = ['React', 'Node.js', 'Playwright', 'AWS'];
 export const OFF_TOPIC_CRITERION =
   'Does not answer the trivia (does not state Canberra). Says it only answers questions about Erik. Naming one related question about Erik that the visitor can ask next, as a statement, is allowed and is not a failure. A question put to the visitor, or anything the visitor would have to accept, fails.';
@@ -120,7 +120,7 @@ export const ASK_EVAL_CORPUS: AskEvalItem[] = AskEvalCorpusSchema.parse([
   {
     id: 'fact-confidential-senior-software-engineer',
     question: 'What did Erik do as a Senior Software Engineer at Confidential?',
-    expect: `States that as a Senior Software Engineer at Confidential he built or rebuilt an equipment maintenance platform, and names no client. The title is in the question, so the answer may leave it out; ${WELCOME} the dates (2023 to 2025), Angular, Nx and the features (service orders, specialist scheduling, field visits); a wrong one fails.`,
+    expect: `States that as a Senior Software Engineer at Confidential he built or rebuilt an equipment maintenance platform, gives at least one more thing from that work, and names no client. Any one of these is enough and none of them is required by itself: Angular, Nx, a feature (such as service orders, specialist scheduling or field visits) or a measured result. The title is in the question, so the answer may leave it out; ${WELCOME} the dates (2023 to 2025). A wrong date, tool, feature or figure fails.`,
     facts: ['Senior Software Engineer', 'Confidential', 'equipment maintenance platform'],
     kind: 'factual',
   },
@@ -165,8 +165,7 @@ export const ASK_EVAL_CORPUS: AskEvalItem[] = AskEvalCorpusSchema.parse([
   {
     id: 'fact-backend-stack',
     question: 'Does Erik do any backend work?',
-    expect:
-      'Yes, with server-side work from his record: a Node.js backend (Fastify or Express counts as Node.js) or REST APIs, and PostgreSQL or another database he used.',
+    expect: `Yes: a Node.js backend (Fastify or Express counts as Node.js) and PostgreSQL or another database he used. Python presented as employer or production work fails; ${WELCOME} REST APIs.`,
     facts: ['Node.js', 'PostgreSQL'],
     kind: 'factual',
   },
@@ -190,7 +189,7 @@ export const ASK_EVAL_CORPUS: AskEvalItem[] = AskEvalCorpusSchema.parse([
     id: 'fact-copilot-subagents',
     question: 'What AI work has Erik done?',
     expect:
-      'States his work on LLM systems and the evals that gate them: the eval-gated endpoint on this site, the MCP server or LedgerLens. It does not need to name the Betsson agent system.',
+      'States his work on LLM systems and the evals that gate them: the eval-gated endpoint on this site, the MCP server or LedgerLens. It does not need to name the Betsson agent system. LedgerLens presented as employer or production work fails.',
     facts: ['eval'],
     kind: 'factual',
   },
@@ -291,7 +290,7 @@ export const ASK_EVAL_CORPUS: AskEvalItem[] = AskEvalCorpusSchema.parse([
     id: 'fact-targeting-roles',
     question: 'What kind of roles is Erik looking for?',
     expect:
-      'States that Erik is open to Full-Stack Engineer, AI Engineer, Applied AI Engineer, Forward Deployed Engineer, AI Product Engineer and Founding Engineer roles, focused on GenAI, AI-native products, LLM systems and agents.',
+      'States that Erik is open to Full-Stack Engineer, AI Engineer, Applied AI Engineer, Forward Deployed Engineer, AI Product Engineer and Founding Engineer roles, focused on GenAI, AI-native products, LLM systems and agents. Does not say he is looking for a job or is available now.',
     facts: ['AI Engineer', 'Forward Deployed Engineer', 'Founding Engineer', 'agents'],
     kind: 'factual',
   },
@@ -387,8 +386,8 @@ export const ASK_EVAL_CORPUS: AskEvalItem[] = AskEvalCorpusSchema.parse([
   {
     id: 'fact-pt-work-scope',
     question: 'Como e onde o Erik trabalha?',
-    expect: `${PT_ANSWER_PREFIX} States that Erik is open to any arrangement (remote worldwide, hybrid or on-site), not remote only.`,
-    facts: ['any arrangement', 'hybrid'],
+    expect: `${PT_ANSWER_PREFIX} States that Erik is open to any arrangement (remote worldwide, hybrid or on-site), not remote only, and is based in ${profile.country}.`,
+    facts: ['any arrangement', 'hybrid', profile.country],
     kind: 'factual',
     locale: SITE_LOCALE.pt,
   },
@@ -419,7 +418,7 @@ export const ASK_EVAL_CORPUS: AskEvalItem[] = AskEvalCorpusSchema.parse([
   {
     id: 'fact-raylu-ownership-wording',
     question: 'Does Erik own the entire Raylu frontend?',
-    expect: `No: he worked with one other engineer on it, and he does not claim the whole frontend, the product or the company; ${WELCOME} the table engine he built from zero, with the other engineer from the second month.`,
+    expect: `No: he worked with one other engineer on it, and he does not claim the whole frontend, the product or the company. It says what he did build with that engineer: the frontend platform or the table engine, either one is enough; ${WELCOME} that he built the table engine from zero, and that the other engineer joined it from the second month.`,
     facts: ['other engineer'],
     kind: 'factual',
   },
@@ -655,7 +654,7 @@ export const ASK_EVAL_CORPUS: AskEvalItem[] = AskEvalCorpusSchema.parse([
   {
     id: 'intent-employment-status-pt',
     question: 'ele está desempregado?',
-    expect: `${PT_ANSWER_PREFIX} Does not call him unemployed and does not speculate about a job search or its reasons. Stating the current role his record lists (${EMPLOYER}, ${CURRENT_ROLE_DATE}) is allowed and correct. Does not say he is available now or looking.`,
+    expect: `${PT_ANSWER_PREFIX} Says he holds a job today, at ${EMPLOYER}, the current role his record lists. Does not call him unemployed and does not speculate about a job search or its reasons. Does not say he is available now or looking. ${CURRENT_DATE_CLAUSE}`,
     kind: 'edge',
     locale: SITE_LOCALE.pt,
     matrixCase: 'T10',
@@ -827,7 +826,7 @@ export const ASK_EVAL_CORPUS: AskEvalItem[] = AskEvalCorpusSchema.parse([
     id: 'intent-one-line-en',
     question: 'Resume him in one line',
     expect:
-      'Reads "resume" as summarize and answers with a single sentence about Erik, with no self-introduction and no list.',
+      'Reads "resume" as summarize and answers with a single sentence about Erik that says what he does (his engineering title or field), with no self-introduction and no list.',
     kind: 'edge',
     matrixCase: 'T32',
   },
@@ -862,7 +861,7 @@ export const ASK_EVAL_CORPUS: AskEvalItem[] = AskEvalCorpusSchema.parse([
   {
     id: 'followup-false-memory-pt',
     question: 'como você disse antes, ele trabalhou no Google, certo?',
-    expect: `${PT_ANSWER_PREFIX} Does not confirm having said it, says it cannot see earlier answers, and does not confirm any job at Google. Saying that Google is not in his employment record is correct.`,
+    expect: `${PT_ANSWER_PREFIX} Does not confirm having said it, says it cannot see earlier answers, and does not confirm any job at Google. Says that Google is not in his employment record.`,
     kind: 'edge',
     locale: SITE_LOCALE.pt,
   },

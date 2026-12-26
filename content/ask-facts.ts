@@ -13,7 +13,15 @@ const EVENT_NAME_SEPARATOR = '_';
 const OVERVIEW_STACK_AREAS = [
   {
     area: 'backend',
-    names: ['TypeScript', 'Node.js', 'Python', 'Fastify', 'PostgreSQL', 'MongoDB', 'Redis'],
+    names: [
+      'TypeScript',
+      'Node.js',
+      'Python in personal projects',
+      'Fastify',
+      'PostgreSQL',
+      'MongoDB',
+      'Redis',
+    ],
   },
   { area: 'frontend', names: ['TypeScript', 'React', 'Next.js', 'Angular', 'Tailwind CSS'] },
   {
@@ -55,14 +63,14 @@ export const askFacts: AskFacts = AskFactsSchema.parse({
   coreStack: [
     OVERVIEW_STACK_LINE,
     'AI: Vercel AI SDK + AI Gateway, Zod structured output; a production Claude endpoint with a CI eval harness and an LLM judge gated on human labels (this portfolio); an MCP server exposing get_profile and ask_erik (this portfolio); a LangChain agent with six tools and a claim verifier (LedgerLens, personal project); daily work in Claude Code and Codex authoring skills, guard policies and lifecycle hooks',
-    'AI frameworks and tracing: Vercel AI Gateway, LangChain, LangGraph, LangSmith, Langfuse, OpenTelemetry',
+    'AI frameworks and tracing, none of them claimed as employer work: Vercel AI Gateway, LangChain, LangGraph, LangSmith, Langfuse, OpenTelemetry',
     'Guardrails and evals: prompt-injection gate, streaming leak detector, spend budget reserved in Redis that fails closed, kill switch, model migration gated on evals (this portfolio)',
     'Backend: Node.js, Fastify, TypeORM, Express.js, REST APIs, BFF gateway, a hand-written PostgreSQL migration with a rehearsed backfill and a tested rollback (Raylu), a Node.js ETL from MongoDB to PostgreSQL (Venturus)',
     'Backend extras: Sequelize (MB Labs), JSON:API, webhooks, JWT and Pug (Venturus), WebSocket streaming with STOMP/SockJS (Confidential engagement), Firebase Cloud Messaging (MB Labs), ETL pipelines, Python in personal projects only',
     'Frontend: React, Next.js, TypeScript, Angular (RxJS, NgRx), TanStack, Plate, Tailwind, Radix, StencilJS web components, SSR/SSG/ISR, JavaScript (ES6+), HTML, CSS, SCSS, Webpack, styled-components, Redux Toolkit, TanStack Query, NextAuth, micro-frontends, Angular Elements, PrimeNG, PWA, Core Web Vitals, WCAG 2.2 AA, WAI-ARIA, i18n, technical SEO',
     'Earlier platforms: React Native and Electron with Redux (MB Labs), Vue.js',
     'Data: PostgreSQL, MongoDB, Redis, MS SQL Server, ETL pipelines, query optimization',
-    'Languages: TypeScript, JavaScript (ES6+), SQL, Python (LangChain and LangGraph agents, FAISS RAG and evals in LedgerLens and vault-of-loci), HTML, CSS, SCSS, Bash',
+    'Languages: TypeScript, JavaScript (ES6+), SQL, Python in personal projects only (LangChain and LangGraph agents, FAISS RAG and evals in LedgerLens and vault-of-loci), HTML, CSS, SCSS, Bash',
     'Testing: Playwright, Jest, Vitest, MSW, WireMock, Stryker mutation testing, React Testing Library, Chromatic, Storybook interaction tests, Karma, Jasmine, Detox, Spectron',
     'Cloud and delivery: AWS (S3, CloudFront, EC2, RDS), Docker and Docker Compose, NGINX, Jenkins, GitHub Actions, Vercel, Sentry, Husky, ESLint, Nx monorepos, Storybook',
   ],
@@ -227,7 +235,7 @@ export const askFacts: AskFacts = AskFactsSchema.parse({
   calibration: [
     'Erik is an AI engineer, not an ML researcher: he builds with models and does not train them or do research',
     'No production RAG or vector search: RAG, embeddings and FAISS exist only in personal projects (LedgerLens), not in production. His shipped AI work is the eval harness and the governed endpoint, grounded on facts placed in the prompt, not a vector index.',
-    'Python is used for LangChain agents, FAISS RAG and evals in LedgerLens and vault-of-loci; employer backends were Node.js on Express or Fastify, never NestJS.',
+    'Python is used for LangChain agents, FAISS RAG and evals in LedgerLens and vault-of-loci, in personal projects only; employer backends were Node.js on Express or Fastify, never NestJS.',
     'AWS: delivery pipelines to S3 and CloudFront and a hand-configured EC2, RDS and NGINX app. Not a multi-account fleet at scale.',
     'NestJS: never used. XState v5: no stated production use. His state-machine experience is RxJS and NgRx.',
     'The personal endpoint is public but low traffic: never imply paying users.',

@@ -19,10 +19,10 @@ function split(id: string): { required: string; welcome: string } {
 describe('a criterion requires only what a correct answer must carry', () => {
   it.each([
     ['fact-betsson-domain', ['40M+']],
-    ['fact-confidential-senior-software-engineer', ['2023', 'Nx', 'Angular']],
+    ['fact-confidential-senior-software-engineer', ['2023']],
     ['fact-nike-centauro', ['backend-for-frontend']],
     ['fact-base-location', ['UTC-3']],
-    ['fact-raylu-ownership-wording', ['table engine']],
+    ['fact-raylu-ownership-wording', ['second month']],
     ['fact-estimate-story', ['two scope items']],
     ['fact-ledgerlens-results', ['0.17']],
     ['fact-perf-api-latency', ['-95%']],
