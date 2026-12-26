@@ -142,7 +142,7 @@ function ChannelHeadingMobile({ ch, copy }: { ch: DawMixerChannel; copy: DawMixe
       </span>
       <span
         className={cn(
-          'text-sm font-bold tracking-xs leading-ratio-1-15 min-w-0 overflow-hidden text-ellipsis whitespace-nowrap',
+          'text-sm font-bold tracking-xs leading-ratio-1-15 min-w-0 wrap-break-word',
           ch.focused || isMaster ? 'text-(color:--color-accent)' : 'text-(color:--color-text)',
         )}
       >

@@ -272,7 +272,7 @@ It adds to the `ask:guard:{date}:{kind}` counter (`features/ask/server/guard-cou
   `style-src-attr` is in the probe at the enforced value, so it is expected to stay silent.
   Every other directive reports only with `disposition: enforce`.
   `tests/e2e/contracts/csp-report-only-delivery.spec.ts` forces a `connect-src` violation, and `tests/e2e/contracts/csp-inline-surface.spec.ts` walks every route and sees none for the three inline directives.
-- **Static headers.** COOP `same-origin`, `X-Frame-Options: DENY`, `X-Content-Type-Options: nosniff`, `Referrer-Policy: strict-origin-when-cross-origin`, `Permissions-Policy` (camera, microphone, geolocation, payment, usb, serial and browsing-topics off) and HSTS (`max-age=63072000; includeSubDomains`, no preload token).
+- **Static headers.** COOP `same-origin`, `X-Frame-Options: DENY`, `X-Content-Type-Options: nosniff`, `Referrer-Policy: strict-origin-when-cross-origin`, `Permissions-Policy` (camera, microphone, geolocation, payment, usb, serial off) and HSTS (`max-age=63072000; includeSubDomains`, no preload token).
   They sit in the same `headers()` rule as the CSP.
   A second rule sends `Cross-Origin-Resource-Policy: same-origin` on `/_next/static` only, so public files, the OG image and `/api/erik.json` stay embeddable.
 - **Kill switch `ASK_ENABLED`.** The first check in `preflightAsk`. The route serves only for `true` (trimmed, any case) or an unset or blank value; every other value answers 503, and an unknown value logs one warning. See [10](./10-findings-and-debt.md#the-kill-switch-accepts-one-on-value) for the values.

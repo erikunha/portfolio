@@ -22,9 +22,16 @@ test.describe('main controls with motion off', () => {
   });
 
   test.describe('on a desktop', () => {
-    test.use({ viewport: VIEWPORTS.DESKTOP, permissions: ['clipboard-read', 'clipboard-write'] });
+    test.use({ viewport: VIEWPORTS.DESKTOP });
 
-    test('section link, copy, terminal, language and MOTION all act', async ({ page }) => {
+    test('section link, copy, terminal, language and MOTION all act', async ({
+      page,
+      context,
+      browserName,
+    }) => {
+      if (browserName === 'chromium') {
+        await context.grantPermissions(['clipboard-read', 'clipboard-write']);
+      }
       const body = page.locator('body');
       await gotoHydrated(page, '/', MOTION_TOPBAR_TOGGLE);
       await expect(body).toHaveAttribute('data-motion', 'reduce');

@@ -16,7 +16,7 @@ async function changedRows(page: Page, link: Locator, act: () => Promise<void>):
   const typed = await link.locator('[data-type-reveal]').boundingBox();
   if (!clip || !typed) throw new Error('the typed link has no box');
   const shoot = async () =>
-    (await page.screenshot({ clip, animations: 'disabled' })).toString('base64');
+    (await page.screenshot({ clip, animations: 'disabled', scale: 'css' })).toString('base64');
 
   await page.mouse.move(0, 0);
   const before = await shoot();
@@ -67,9 +67,10 @@ const CUES = [
   {
     cue: 'keyboard focus',
     show: async (page: Page, link: Locator) => {
+      const webkit = page.context().browser()?.browserType().name() === 'webkit';
       await link.focus();
-      await page.keyboard.press('Shift+Tab');
-      await page.keyboard.press('Tab');
+      await page.keyboard.press(webkit ? 'Alt+Shift+Tab' : 'Shift+Tab');
+      await page.keyboard.press(webkit ? 'Alt+Tab' : 'Tab');
       await expect(link).toBeFocused();
     },
   },

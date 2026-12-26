@@ -1,3 +1,4 @@
+import { DS_NAV_GROUPS } from '@/app/(en)/design-system/_components/ds-nav';
 import { SITE_LOCALE } from '@/content/site-locale';
 import {
   horizontalOverflow,
@@ -7,6 +8,7 @@ import {
 import { MENU_TRIGGER } from '@/tests/e2e/_helpers/hydration';
 import { injectCss, TEXT_SPACING_STYLE } from '@/tests/e2e/_helpers/inject-css';
 import { installMockBackend } from '@/tests/e2e/_helpers/mock-backend';
+import { freezeMotion } from '@/tests/e2e/_helpers/motion';
 import { PUBLIC_ROUTES } from '@/tests/e2e/_helpers/routes';
 import { askShell, openShell } from '@/tests/e2e/_helpers/shell';
 import { gotoSettled } from '@/tests/e2e/_helpers/streamed';
@@ -16,6 +18,7 @@ import { renderEverything } from '@/tests/e2e/_helpers/words';
 const ZOOM_VIEWPORTS = [VIEWPORTS.ZOOM_200_SMALL, VIEWPORTS.ZOOM_200];
 const SWEPT_ROUTES = Object.values(PUBLIC_ROUTES).flat();
 const CONTROL_ROUTE = PUBLIC_ROUTES.home[0];
+const DESIGN_SYSTEM_ROUTES = DS_NAV_GROUPS.flatMap(({ links }) => links.map(({ href }) => href));
 const MAX_TAB_STOPS = 300;
 const REPORTED_TEXT_CHARS = 40;
 const WIDE_BLOCK_CSS = 'main::after { content: ""; display: block; width: 2000px; height: 1px; }';
@@ -38,6 +41,10 @@ const CUT_ON_PURPOSE = [
   {
     selector: '.career-graph, .career-graph-gap',
     reason: 'a drawn branch line, longer than any row and cut at the row height',
+  },
+  {
+    selector: 'body:not([data-motion="reduce"]) .links-ticker-track',
+    reason: 'a moving ticker; with MOTION off it wraps, which its own test reads',
   },
   {
     selector: '.links-watch-desc',
@@ -258,9 +265,9 @@ test('the cut text check reports text behind an ellipsis', async ({ page }) => {
 });
 
 for (const { path, locale } of ANSWERED_HOMES) {
-  test(`${path} cuts no text at 320 with text spacing once a question is answered`, async ({
-    page,
-  }) => {
+  test(`${path} cuts no text at 320 with text spacing once a question is answered`, {
+    tag: '@cross-browser',
+  }, async ({ page }) => {
     await page.setViewportSize(VIEWPORTS.PHONE_NARROW);
     await installMockBackend(page, { ask: 'happy', locale });
     await openShell(page, path);
@@ -272,6 +279,33 @@ for (const { path, locale } of ANSWERED_HOMES) {
     expect(await cutText(page)).toEqual([]);
   });
 }
+
+for (const path of PUBLIC_ROUTES.links) {
+  test(`${path} shows the whole ticker at 320 with text spacing and motion off`, async ({
+    page,
+  }) => {
+    await page.setViewportSize(VIEWPORTS.PHONE_NARROW);
+    await freezeMotion(page);
+    await gotoSettled(page, path);
+    await expect(page.locator('body')).toHaveAttribute('data-motion', 'reduce');
+    await injectCss(page, TEXT_SPACING_STYLE);
+    await renderEverything(page);
+
+    expect(await cutText(page)).toEqual([]);
+  });
+}
+
+test('no design system page cuts text at 320 with text spacing', async ({ page }) => {
+  test.slow();
+  await page.setViewportSize(VIEWPORTS.PHONE_NARROW);
+  for (const route of DESIGN_SYSTEM_ROUTES) {
+    await gotoSettled(page, route);
+    await injectCss(page, TEXT_SPACING_STYLE);
+    await renderEverything(page);
+
+    expect.soft(await cutText(page), route).toEqual([]);
+  }
+});
 
 for (const route of SWEPT_ROUTES) {
   test(`${route} fits 320 with WCAG 1.4.12 text spacing and stays usable at 200% zoom`, async ({

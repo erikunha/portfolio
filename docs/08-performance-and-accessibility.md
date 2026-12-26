@@ -127,7 +127,7 @@ Accepted gaps:
 
 - The route error screen above 390 uses the same page container as the pages proved above.
 - The global error has no address. Its jsdom tests prove content, focus and controls, not layout.
-- The design system is an internal reference. Zoom and text spacing skip it, and the motion sweep covers only its `Badge` page. Known defect: at 320 with text spacing, one long code identifier on `/design-system/enforcement` is cut at the right edge.
+- The design system is an internal reference. Zoom skips it, the text spacing check reads only cut text on the pages its navigation lists, at 320, and the motion sweep covers only its `Badge` page.
 - `/pt` and `/links/en` share components and style sheets with the pages that prove the focus ring.
 - Reading pages use the same global focus ring as the pages that prove it.
 - A 404 page puts focus on its heading, so its focus ring walk does not reach the top bar. The other pages prove the same top bar.
