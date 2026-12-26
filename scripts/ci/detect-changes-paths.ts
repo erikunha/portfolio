@@ -278,6 +278,7 @@ export const IGNORED_PATHS: readonly string[] = [
   'scripts/gates/compare-mutants.ts',
   'scripts/gates/literal-glob.mjs',
   'scripts/gates/seeded-faults.ts',
+  'scripts/gates/mutation-changed-load-time.ts',
   'scripts/gates/mutation-changed-part.ts',
   'scripts/gates/mutation-changed-plan.ts',
   'scripts/gates/mutation-changed-split.ts',
