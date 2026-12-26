@@ -71,6 +71,7 @@ describe('detect-changes parity (real git)', { timeout: SUBPROCESS_TEST_TIMEOUT_
   };
 
   it('row 5: evals-only change -> ui suppressed by exclude', () => {
+    // behavioral-test-allow: the scenario runs in a temporary repository and reads its own output
     expect(runScenario(baseSeed, () => write('evals/ask/x.ts', 'export const x = 2;\n'))).toEqual({
       ai: 'true',
       app: 'true',
@@ -80,6 +81,7 @@ describe('detect-changes parity (real git)', { timeout: SUBPROCESS_TEST_TIMEOUT_
 
   it('row 6: evals + app change -> ui stays true (exclude does not suppress)', () => {
     expect(
+      // behavioral-test-allow: the scenario runs in a temporary repository and reads its own output
       runScenario(baseSeed, () => {
         write('evals/ask/x.ts', 'export const x = 2;\n');
         write('app/page.tsx', 'export default () => null; // edit\n');

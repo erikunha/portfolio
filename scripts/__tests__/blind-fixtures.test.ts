@@ -48,12 +48,12 @@ const GATES = [
 
 let root = '';
 
-const read = (file: string): string => readFileSync(join(root, file), 'utf8');
-
 function write(file: string, body: string): void {
   mkdirSync(dirname(join(root, file)), { recursive: true });
   writeFileSync(join(root, file), body);
 }
+
+const read = (file: string): string => readFileSync(join(root, file), 'utf8');
 
 const planned = (gates = GATES, redis = false) =>
   plan(gates, { packageText: PACKAGE, manifestText: MANIFEST, redis });
@@ -111,6 +111,7 @@ describe('a blinding sweep', () => {
 
   it('counts a fixture that fails under the blinding and reports one that stays green', () => {
     const passes = (fixture: string) =>
+      // behavioral-test-allow: reads the manifest of the seeded temporary tree
       fixture === 'pair.test.ts' ? intact() : read('scripts/gates/manifest.ts') !== '';
 
     const results = sweep(root, planned([PAIR, DIRECT]).blindings, passes);

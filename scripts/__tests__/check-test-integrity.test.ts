@@ -664,6 +664,68 @@ describe('source-grep reads', () => {
   });
 });
 
+describe('where the body of a reader helper ends', () => {
+  const READ = 'const read = (p: string) => readFileSync(p);';
+
+  it.each([
+    [
+      'a write helper before a read helper',
+      `function write(p: string) {\n  writeFileSync(p, '');\n}\n${READ}`,
+      ['read'],
+    ],
+    [
+      'an arrow with an expression body before a read',
+      "const write = (p: string) => writeFileSync(p, '');\nconst raw = readFileSync('a');",
+      [],
+    ],
+    [
+      'a helper with nested braces before a read',
+      `function write(o: string[]) {\n  if (o) {\n    for (const k of o) {\n      writeFileSync(k, '');\n    }\n  }\n}\n${READ}`,
+      ['read'],
+    ],
+    [
+      'a read inside nested braces',
+      'function load(o: string[]) {\n  if (o) {\n    return o.map((k) => { return readFileSync(k); });\n  }\n}',
+      ['load'],
+    ],
+    [
+      'an opening brace inside a string',
+      "const write = () => {\n  writeFileSync('a', '{');\n};\nconst raw = readFileSync('b');",
+      [],
+    ],
+    [
+      'a closing brace inside a string, ahead of the read',
+      "function load() {\n  const brace = '}';\n  return readFileSync(brace);\n}",
+      ['load'],
+    ],
+    [
+      'a closing brace inside a template, ahead of the read',
+      'function load() {\n  const brace = `}}}`;\n  return readFileSync(brace);\n}',
+      ['load'],
+    ],
+    [
+      'a helper that only writes the name of a read',
+      "const write = () => writeFileSync('a', 'readFileSync(x)');",
+      [],
+    ],
+    [
+      'a read far down a long body',
+      `function load(p: string) {\n${'  use(p);\n'.repeat(80)}  return readFileSync(p);\n}`,
+      ['load'],
+    ],
+  ])('%s', (_case, source, expected) => {
+    expect(readerAliasesIn(source)).toEqual(expected);
+  });
+
+  it('does not take a call to a write helper for a read of the source', () => {
+    const source = unmask(
+      `function write(p: string) {\n  writeFileSync(p, '');\n}\n${READ}\nwrite('@app/page.tsx');\n`,
+    );
+
+    expect(findViolations(source, 'a.test.ts')).toEqual([]);
+  });
+});
+
 describe('scanRoot source-grep scope', () => {
   const roots: string[] = [];
 

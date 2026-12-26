@@ -88,21 +88,10 @@ const IMPORT_LINE = /^\s*import\b/;
 const CALL_LOOKAHEAD_LINES = 3;
 const STRING_LITERAL = /(['"`])(?:\\.|(?!\1).)*?\1/g;
 const LINE_COMMENT = /\/\/.*$/;
-const READER_BODY = 300;
-const BINDING = '(?:const|let|var)\\s+([A-Za-z_$][\\w$]*)\\s*(?::(?:[^=;\\n]|=>)*)?=\\s*';
-const NAMESPACE = '(?:[A-Za-z_$][\\w$]*\\.)*';
-const ARROW_READER = new RegExp(
-  `${BINDING}(?:async\\s+)?(?:\\([^)]*\\)|[A-Za-z_$][\\w$]*)\\s*=>[\\s\\S]{0,${READER_BODY}}?(?:readFileSync|readFile\\()`,
-  'g',
-);
-const FUNCTION_READER = new RegExp(
-  `${BINDING}(?:async\\s+)?function\\b[^{]*\\{[\\s\\S]{0,${READER_BODY}}?(?:readFileSync|readFile\\()|function\\s+([A-Za-z_$][\\w$]*)\\s*\\([^)]*\\)[\\s\\S]{0,${READER_BODY}}?(?:readFileSync|readFile\\()`,
-  'g',
-);
-const BOUND_READER = new RegExp(
-  `${BINDING}(?:promisify\\(\\s*)?${NAMESPACE}(?:readFileSync|readFile)\\b\\s*(?![\\w$(])`,
-  'g',
-);
+const SYNC_READ = 'readFileSync';
+const ASYNC_READ = 'readFile';
+const PROMISIFY = 'promisify';
+const UNNAMED_SOURCE = 'source.test.ts';
 const MODULE_EXTENSIONS = ['.ts', '.tsx', '.mts', '.mjs', '.js'];
 const ALIAS_PREFIX = '@/';
 const RELATIVE_PREFIX = '.';
@@ -437,23 +426,53 @@ function isAllowTagged(lines: string[], index: number): boolean {
 
 const escapeForRegExp = (name: string) => name.replace(/[$\\^*+?.()|[\]{}]/g, '\\$&');
 
-export function readerAliasesIn(source: string): string[] {
-  const names = new Set<string>();
-  for (const pattern of [ARROW_READER, FUNCTION_READER, BOUND_READER]) {
-    pattern.lastIndex = 0;
-    for (;;) {
-      const match = pattern.exec(source);
-      if (match === null) break;
-      pattern.lastIndex = match.index + 1;
-      const name = match[1] ?? match[2];
-      if (name !== undefined) names.add(name);
-    }
+function readsAFile(node: TypeScript.Node): boolean {
+  if (ts.isIdentifier(node) && node.text === SYNC_READ) return true;
+  if (ts.isCallExpression(node) && memberChain(node.expression).at(-1) === ASYNC_READ) return true;
+  return ts.forEachChild(node, (child) => readsAFile(child) || undefined) ?? false;
+}
+
+function isReadReference(node: TypeScript.Expression): boolean {
+  if (isTransparentWrapper(node)) return isReadReference(node.expression);
+  if (ts.isCallExpression(node)) {
+    const [target] = node.arguments;
+    const promisified = memberChain(node.expression).at(-1) === PROMISIFY;
+    return promisified && target !== undefined && isReadReference(target);
   }
+  if (!ts.isIdentifier(node) && !ts.isPropertyAccessExpression(node)) return false;
+  const last = memberChain(node).at(-1);
+  return last === SYNC_READ || last === ASYNC_READ;
+}
+
+function isReaderValue(node: TypeScript.Expression): boolean {
+  if (isTransparentWrapper(node)) return isReaderValue(node.expression);
+  return isFunctionLike(node) ? readsAFile(node) : isReadReference(node);
+}
+
+function readerNameOf(node: TypeScript.Node): string | undefined {
+  if (ts.isVariableDeclaration(node)) {
+    const { name, initializer } = node;
+    const bound = ts.isIdentifier(name) && initializer !== undefined;
+    return bound && isReaderValue(initializer) ? name.text : undefined;
+  }
+  if (!ts.isFunctionDeclaration(node) && !ts.isFunctionExpression(node)) return undefined;
+  return node.name !== undefined && readsAFile(node) ? node.name.text : undefined;
+}
+
+export function readerAliasesIn(source: string, file = UNNAMED_SOURCE): string[] {
+  if (!source.includes(ASYNC_READ)) return [];
+  const names = new Set<string>();
+  const visit = (node: TypeScript.Node): void => {
+    const name = readerNameOf(node);
+    if (name !== undefined) names.add(name);
+    ts.forEachChild(node, visit);
+  };
+  visit(parse(source, file));
   return [...names];
 }
 
-function readHintFor(source: string): RegExp {
-  const aliases = readerAliasesIn(source);
+function readHintFor(source: string, file: string): RegExp {
+  const aliases = readerAliasesIn(source, file);
   if (aliases.length === 0) return SOURCE_HINT;
   const alternation = aliases.map(escapeForRegExp).join('|');
   return new RegExp(`${SOURCE_HINT.source}|(?<![\\w$])(?:${alternation})\\(`);
@@ -461,7 +480,7 @@ function readHintFor(source: string): RegExp {
 
 function findSourceGrepViolations(source: string, file: string): Violation[] {
   const lines = source.split('\n');
-  const sourceHint = readHintFor(source);
+  const sourceHint = readHintFor(source, file);
   const found: Violation[] = [];
   lines.forEach((line, i) => {
     if (!sourceHint.test(line)) return;
