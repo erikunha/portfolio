@@ -3,7 +3,7 @@ import type { FingerprintTotal } from './digest-store';
 
 const DAY = '2026-11-17';
 const UNAVAILABLE = '(message unavailable)';
-const NO_EXTRAS = { taggedCount: 0, capReached: false, truncatedAfterPages: undefined };
+const NO_EXTRAS = { taggedCount: 0, cappedSources: [], truncatedAfterPages: undefined };
 
 function total(
   fingerprint: string,
@@ -179,14 +179,35 @@ describe('digestText', () => {
   it('explains after the list what was left out of it and why it may be partial', () => {
     const text = format.digestText(DAY, [total('f1', 4)], {
       taggedCount: 3,
-      capReached: true,
+      cappedSources: ['client'],
       truncatedAfterPages: 50,
     });
     expect(text.split('\n').slice(3)).toEqual([
       expect.stringContaining('3 fingerprints from foreign stacks or crawlers'),
-      expect.stringContaining(`cap was reached on ${DAY}`),
+      expect.stringContaining(`cap for client errors was reached on ${DAY}`),
       '',
       expect.stringContaining('after 50 pages'),
+    ]);
+  });
+});
+
+describe('digestText report caps', () => {
+  const capLines = (cappedSources: readonly ('client' | 'server')[]) =>
+    format
+      .digestText(DAY, [], { ...NO_EXTRAS, cappedSources })
+      .split('\n')
+      .filter((line) => line.includes('daily report cap'));
+
+  it('names the server cap without blaming the client one', () => {
+    expect(capLines(['server'])).toEqual([
+      expect.stringContaining(`cap for server errors was reached on ${DAY}`),
+    ]);
+  });
+
+  it('gives each reached cap its own line', () => {
+    expect(capLines(['client', 'server'])).toEqual([
+      expect.stringContaining('for client errors'),
+      expect.stringContaining('for server errors'),
     ]);
   });
 });

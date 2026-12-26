@@ -110,6 +110,7 @@ describe('onRequestError', () => {
 describe('onRequestError and the daily digest', () => {
   const CLIENT_DAILY_CAP = 500;
   const SERVER_DAILY_CAP = 100;
+  const CAP_MARKER_TTL_S = 172_800;
   let logs: LogSpy;
   let dayOfMonth = 1;
   let day = '';
@@ -143,7 +144,7 @@ describe('onRequestError and the daily digest', () => {
     const { totals } = await readDigestDay(day);
     const mail = digestText(day, totals, {
       taggedCount: 0,
-      capReached: false,
+      cappedSources: [],
       truncatedAfterPages: undefined,
     });
     expect(mail).toContain(`[server] TypeError ${context.routePath}`);
@@ -177,6 +178,34 @@ describe('onRequestError and the daily digest', () => {
     expect((await readDigestDay(day)).totals).toEqual([]);
   });
 
+  it('warns and marks the server cap when the spent cap drops a record', async () => {
+    await spend(getErrorServerDailyLimit(), SERVER_DAILY_CAP);
+    const onRequestError = await loadHook();
+
+    await onRequestError(defect(), request, context);
+
+    expect(logs.warn).toHaveBeenCalledWith('server error daily cap reached, dropping record', {
+      routePath: context.routePath,
+    });
+    expect(await redis.get(`errcapsrv:${day}`)).toBe(1);
+    expect(await redis.ttl(`errcapsrv:${day}`)).toBe(CAP_MARKER_TTL_S);
+    expect(await redis.get(`errcap:${day}`)).toBeNull();
+  });
+
+  it('only warns when the cap marker cannot be written', async () => {
+    await spend(getErrorServerDailyLimit(), SERVER_DAILY_CAP);
+    redis.failCommand('incr', new Error('store down'));
+    const onRequestError = await loadHook();
+
+    await expect(onRequestError(defect(), request, context)).resolves.toBeUndefined();
+
+    expect(logs.warn).toHaveBeenCalledWith('error-log cap marker failed', {
+      requestId: expect.any(String),
+      err: expect.any(Error),
+    });
+    expect(logs.warn).not.toHaveBeenCalledWith('server error record failed', expect.anything());
+  });
+
   it.each([
     ['the limiter', () => redis.failCommand('eval', new Error('limiter down'))],
     ['the store', () => redis.failCommand('set', new Error('store down'))],
@@ -191,5 +220,61 @@ describe('onRequestError and the daily digest', () => {
     });
     redis.recover();
     expect((await readDigestDay(day)).totals).toEqual([]);
+  });
+});
+
+describe('onRequestError and a slow store', () => {
+  const REQUEST_CONTEXT = Symbol.for('@next/request-context');
+  let logs: LogSpy;
+
+  beforeEach(() => {
+    logs = spyOnLog();
+  });
+
+  afterEach(() => {
+    Reflect.deleteProperty(globalThis, REQUEST_CONTEXT);
+    vi.restoreAllMocks();
+    logs.restore();
+  });
+
+  async function startAgainstSlowStore() {
+    const { promise: gate, resolve: release } = Promise.withResolvers<void>();
+    const limit = vi.spyOn(getErrorServerDailyLimit(), 'limit').mockImplementation(async () => {
+      await gate;
+      throw new Error('limiter down');
+    });
+    const onRequestError = await loadHook();
+    const state = { resolved: false };
+    const hook = onRequestError(new Error('x'), request, context).then(() => {
+      state.resolved = true;
+    });
+    await vi.waitFor(() => expect(limit).toHaveBeenCalled());
+    await new Promise((resolve) => setImmediate(resolve));
+    return { hook, state, release };
+  }
+
+  it('does not delay the response where the platform keeps the function alive', async () => {
+    const kept: Promise<unknown>[] = [];
+    const waitUntil = (promise: Promise<unknown>) => {
+      kept.push(promise);
+    };
+    Object.assign(globalThis, { [REQUEST_CONTEXT]: { get: () => ({ waitUntil }) } });
+
+    const { state, release } = await startAgainstSlowStore();
+
+    expect(state.resolved).toBe(true);
+    expect(kept).toHaveLength(1);
+    release();
+    await kept[0];
+    expect(logs.warn.mock.calls).toEqual([['server error record failed', expect.anything()]]);
+  });
+
+  it('waits for the write when nothing can keep the function alive', async () => {
+    const { hook, state, release } = await startAgainstSlowStore();
+
+    expect(state.resolved).toBe(false);
+    release();
+    await hook;
+    expect(logs.warn.mock.calls).toEqual([['server error record failed', expect.anything()]]);
   });
 });

@@ -1,6 +1,6 @@
 import { z } from 'zod';
 
-import { storeErrorReport } from '@/features/errors/server/error-store';
+import { markCapReached, storeErrorReport } from '@/features/errors/server/error-store';
 import { HTTP_STATUS } from '@/lib/http/http-status';
 import { log } from '@/lib/log/log';
 import {
@@ -8,19 +8,12 @@ import {
   getErrorLogIpDailyLimit,
   getErrorLogLimit,
 } from '@/lib/rate-limit/rate-limit';
-import { getRedis } from '@/lib/redis/redis';
 import type { RateLimitIdentifier } from '@/lib/server/rate-limit-key';
 import { defineHandler, err, ok } from '@/lib/server/route';
-import { HOURS_PER_DAY, SECONDS_PER_HOUR, utcDay } from '@/lib/time/time';
 
 const SMOKE_PREFIX = '[smoke]';
 const MAX_LOG_BODY_BYTES = 32_768;
 
-const ERR_CAP_KEY_PREFIX = 'errcap';
-const SECONDS_PER_DAY = HOURS_PER_DAY * SECONDS_PER_HOUR;
-const ERR_CAP_TTL_DAYS = 2;
-const ERR_CAP_TTL_S = ERR_CAP_TTL_DAYS * SECONDS_PER_DAY;
-const KEY_SEPARATOR = ':';
 const MAX_MESSAGE_LENGTH = 2000;
 const MAX_STACK_LENGTH = 16000;
 const MAX_URL_LENGTH = 2000;
@@ -44,15 +37,6 @@ const ErrorPayload = z.object({
   digest: z.string().max(MAX_DIGEST_LENGTH).optional().catch(undefined),
 });
 
-async function markCapReached(day: string, requestId: string): Promise<void> {
-  const capKey = `${ERR_CAP_KEY_PREFIX}${KEY_SEPARATOR}${day}`;
-  try {
-    await getRedis().multi().incr(capKey).expire(capKey, ERR_CAP_TTL_S).exec();
-  } catch (markErr) {
-    log.warn('error-log cap marker failed', { requestId, err: markErr });
-  }
-}
-
 async function isOverIpDailyCap(ipHash: RateLimitIdentifier, requestId: string): Promise<boolean> {
   try {
     const { success: underIpDailyCap } = await getErrorLogIpDailyLimit().limit(ipHash);
@@ -74,7 +58,7 @@ async function isOverSharedDailyCap(requestId: string): Promise<boolean> {
     const { success: underDailyCap } = await getErrorLogDailyLimit().limit();
     if (!underDailyCap) {
       log.warn('error-log daily cap reached, dropping record', { requestId });
-      await markCapReached(utcDay(new Date()), requestId);
+      await markCapReached('client', requestId);
       return true;
     }
   } catch (capErr) {

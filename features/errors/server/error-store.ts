@@ -7,7 +7,7 @@ import { log } from '@/lib/log/log';
 import { describeError } from '@/lib/log/log-error';
 import { reportOrigin } from '@/lib/log/report-origin';
 import { getRedis } from '@/lib/redis/redis';
-import { utcDay } from '@/lib/time/time';
+import { HOURS_PER_DAY, SECONDS_PER_HOUR, utcDay } from '@/lib/time/time';
 
 export const SERVER_FINGERPRINT_PREFIX = 'srv-';
 
@@ -16,6 +16,8 @@ const ERR_COUNT_KEY_PREFIX = 'errn';
 const ERR_LATEST_KEY_PREFIX = 'errlast';
 const ERR_UNTAGGED_KEY_PREFIX = 'erruntag';
 const UNTAGGED_MARKER = 1;
+const ERR_CAP_TTL_DAYS = 2;
+const ERR_CAP_TTL_S = ERR_CAP_TTL_DAYS * HOURS_PER_DAY * SECONDS_PER_HOUR;
 const ERR_DAY_INDEX_KEY_PREFIX = 'errday';
 const KEY_SEPARATOR = ':';
 const MAX_STORED_STACK_CHARS = 4096;
@@ -40,7 +42,25 @@ export type ErrorReport = {
   digest?: string | undefined;
 };
 
-type ErrorSource = 'client' | 'server';
+export type ErrorSource = 'client' | 'server';
+
+const ERR_CAP_KEY_PREFIXES: Record<ErrorSource, string> = {
+  client: 'errcap',
+  server: 'errcapsrv',
+};
+
+export function errorCapKey(source: ErrorSource, day: string): string {
+  return `${ERR_CAP_KEY_PREFIXES[source]}${KEY_SEPARATOR}${day}`;
+}
+
+export async function markCapReached(source: ErrorSource, requestId: string): Promise<void> {
+  const capKey = errorCapKey(source, utcDay(new Date()));
+  try {
+    await getRedis().multi().incr(capKey).expire(capKey, ERR_CAP_TTL_S).exec();
+  } catch (markErr) {
+    log.warn('error-log cap marker failed', { requestId, err: markErr });
+  }
+}
 
 type ReportMeta = {
   source: ErrorSource;

@@ -14,11 +14,15 @@ async function recordForDigest(error: unknown, routePath: string): Promise<void>
   try {
     const { getErrorServerDailyLimit } = await import('@/lib/rate-limit/rate-limit');
     const { success } = await getErrorServerDailyLimit().limit();
-    if (!success) return;
-    const { serverErrorReport, storeErrorReport } = await import(
+    const { markCapReached, serverErrorReport, storeErrorReport } = await import(
       '@/features/errors/server/error-store'
     );
     const errId = crypto.randomUUID();
+    if (!success) {
+      log.warn('server error daily cap reached, dropping record', { routePath });
+      await markCapReached('server', errId);
+      return;
+    }
     await storeErrorReport(serverErrorReport(error, routePath, digestOf(error)), {
       source: 'server',
       errId,
@@ -40,5 +44,6 @@ export const onRequestError: Instrumentation.onRequestError = async (error, requ
     routeType: context.routeType,
     renderSource: context.renderSource,
   });
-  await recordForDigest(error, context.routePath);
+  const { afterResponse } = await import('@/lib/server/after-response');
+  await afterResponse(() => recordForDigest(error, context.routePath))?.unattached;
 };

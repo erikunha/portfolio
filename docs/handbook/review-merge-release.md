@@ -268,7 +268,8 @@ Each runbook lists its entry point, steps and output. Most add whether AI takes 
 An **alert** is a message that arrives on its own and asks for action the same day. Only UptimeRobot alerts: the
 site is down, a cron job is late or a contact message was given up. The **error digest** is a report, read within a
 day. It is mailed by `/api/error-digest` once a day and lists new or repeated client errors and server errors in
-separate blocks. The maintainer is the only recipient of both.
+separate blocks. When a daily report cap is reached, client or server, the drop is logged and the digest says which
+cap it was, even with nothing else to report. The maintainer is the only recipient of both.
 
 ### Creating a feature
 

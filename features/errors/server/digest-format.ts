@@ -1,11 +1,15 @@
 import type { FingerprintTotal } from './digest-store';
-import { SERVER_FINGERPRINT_PREFIX } from './error-store';
+import { type ErrorSource, SERVER_FINGERPRINT_PREFIX } from './error-store';
 
 export const OVER_THRESHOLD_COUNT = 20;
 
 const MAX_LISTED_FINGERPRINTS = 25;
 const MAX_MESSAGE_CHARS = 160;
 const UNKNOWN_MESSAGE = '(message unavailable)';
+const DROPPED_BY_CAP: Record<ErrorSource, string> = {
+  client: 'client reports',
+  server: 'server errors',
+};
 const URL_PLACEHOLDER = '<url>';
 const WHITESPACE_PATTERN = /\s+/g;
 const URL_PATTERN = /\b[a-z][a-z0-9+.-]*:\/\/\S+/gi;
@@ -80,7 +84,7 @@ export function messageOf(record: unknown): string {
 
 interface DigestExtras {
   taggedCount: number;
-  capReached: boolean;
+  cappedSources: readonly ErrorSource[];
   truncatedAfterPages: number | undefined;
 }
 
@@ -104,7 +108,7 @@ function listedLines(totals: readonly FingerprintTotal[]): string[] {
 export function digestText(
   day: string,
   flagged: readonly FingerprintTotal[],
-  { taggedCount, capReached, truncatedAfterPages }: DigestExtras,
+  { taggedCount, cappedSources, truncatedAfterPages }: DigestExtras,
 ): string {
   const fromServer = ({ fingerprint }: FingerprintTotal) =>
     fingerprint.startsWith(SERVER_FINGERPRINT_PREFIX);
@@ -123,18 +127,17 @@ export function digestText(
     taggedCount > 0
       ? [`${taggedCount} fingerprints from foreign stacks or crawlers were not listed.`]
       : [];
-  const cap = capReached
-    ? [
-        `The daily report cap was reached on ${day} (UTC), so later reports that day were dropped and this list may miss real errors.`,
-      ]
-    : [];
+  const caps = cappedSources.map(
+    (source) =>
+      `The daily report cap for ${source} errors was reached on ${day} (UTC), so later ${DROPPED_BY_CAP[source]} that day were dropped and this list may miss real errors.`,
+  );
   return [
     ...server,
     `Client error fingerprints for ${day} (UTC) that are new or reached ${OVER_THRESHOLD_COUNT} reports.`,
     '',
     ...listedLines(flagged.filter((total) => !fromServer(total))),
     ...tagged,
-    ...cap,
+    ...caps,
     ...partial,
   ].join('\n');
 }
