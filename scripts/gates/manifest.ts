@@ -411,7 +411,7 @@ export const GATES: readonly Gate[] = [
     blocking: true,
     adr: MANIFEST_ADR,
     remediation:
-      'Give lib/dom/process-shim.cjs the property the named chunk reads, then allow that read in scripts/gates/process-shim-reads.ts.',
+      'Give lib/dom/process-shim.cjs what the named chunk reads and allow it in scripts/gates/process-shim-reads.ts; with no shim or reader, match the gate to the built chunk.',
     fixture: 'scripts/__tests__/check-process-shim.test.ts',
   },
   {

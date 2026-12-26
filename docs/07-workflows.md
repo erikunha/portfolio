@@ -92,7 +92,7 @@ A selected run checks no coverage threshold, because a threshold cannot apply to
 
 `pnpm ci:local` == `pnpm verify`. `pnpm run ci` == `verify + build + bundle-check + route-js-check`; type `run`, because pnpm reads `pnpm ci` as its own command. `pnpm ci:full` includes all of them.
 
-The static steps above also run in `quality-fast`, except `typecheck`, which has its own job; each prints its own failure message. The budget gates (`bundle-check`, `route-js-check`, `gates:critical-bytes`, `gates:flight-payload`) need a build. So does `scripts/gates/check-process-shim.ts`: it parses every client chunk, finds the `process` shim and the modules that load it, and fails on a read other than `env` or `emit`, on the object passed on, and on a build with no shim or no reader.
+The static steps above also run in `quality-fast`, except `typecheck`, which has its own job; each prints its own failure message. The budget gates (`bundle-check`, `route-js-check`, `gates:critical-bytes`, `gates:flight-payload`) need a build. So does `scripts/gates/check-process-shim.ts`: it parses every client chunk, finds the `process` shim and the modules that load it, and fails on a read other than `env` or an `emit` behind a `typeof` test, on the object passed on, and on a build with no shim or no reader.
 
 ### One heavy run at a time
 
