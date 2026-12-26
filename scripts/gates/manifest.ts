@@ -297,7 +297,7 @@ export const GATES: readonly Gate[] = [
   {
     id: 'gitleaks',
     command:
-      'gitleaks git . --no-banner --redact --config .gitleaks.toml --log-opts=--full-history HEAD',
+      'gitleaks git . --no-banner --redact --config .gitleaks.toml --log-opts="--full-history HEAD"',
     runner: 'ci-full',
     tier: 'fast',
     blocking: true,

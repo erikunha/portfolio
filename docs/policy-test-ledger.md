@@ -24,6 +24,7 @@ This was judged from their read calls and titles, not from a full read.
 
 <!-- excluded -->
 scripts/__tests__/baseline-docs.test.ts
+scripts/__tests__/blind-fixtures.test.ts
 scripts/__tests__/check-doc-drift.paths.test.ts
 scripts/__tests__/check-mutation-changed-stryker-output.test.ts
 scripts/__tests__/mutation-changed-part.test.ts

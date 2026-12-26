@@ -75,10 +75,13 @@ The gaps left are `build` and the four component browser projects.
 A fixture goes through what the gate runs.
 For a command gate it spawns that command on a temporary tree with a violation and expects the failing exit code; `__tests__/helpers/gate-command.ts` reads the command from the manifest and `package.json`.
 For a browser gate it calls the helper the specs call.
-The manifest cannot check this, because a field that names the command could only be matched as text.
-The proof is to make the gate do nothing and see its fixture fail.
+`pnpm gates:blind` proves it for the command gates.
+In a scratch copy of the working tree it replaces one command with `true` and requires the fixture of that row to fail.
+It blinds each `&&` part of the `package.json` script, or the manifest command when the row has no script.
+It runs on request and in no CI job, exits 1 when a fixture stays green, and needs `REDIS_TEST_URL` for the `contact-redis` row.
+It leaves out a row with a `fixtureGap` and a row whose fixture is a browser spec.
 Three limits remain.
-The `gitleaks` scan has no seed: its row points at the self test.
+The `gitleaks` seed proves the command line with a stand-in scanner, and the self test proves detection.
 The page browser projects seed the word helpers only.
 The visual comparison seed runs in the `chromium` project only.
 

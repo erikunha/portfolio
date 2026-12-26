@@ -19,6 +19,7 @@ export interface GateRunOptions {
   args?: readonly string[];
   env?: Record<string, string>;
   binaries?: string;
+  inTree?: boolean;
 }
 
 function packageScript(name: string): string {
@@ -35,13 +36,13 @@ const fromRepository = (line: string): string =>
 
 export const scriptLine = (name: string): string => fromRepository(packageScript(name));
 
-export function gateLine(id: string): string {
+function declaredLine(id: string): string {
   const command = gateCommand(id);
   const name = PACKAGE_SCRIPT.exec(command)?.[1];
-  return name === undefined
-    ? fromRepository(command.replace(PNPM_EXEC, ''))
-    : fromRepository(packageScript(name));
+  return name === undefined ? command.replace(PNPM_EXEC, '') : packageScript(name);
 }
+
+export const gateLine = (id: string): string => fromRepository(declaredLine(id));
 
 export function gateEnv({ env = {}, binaries }: Omit<GateRunOptions, 'cwd'>): NodeJS.ProcessEnv {
   const path = [binaries, join(ROOT, 'node_modules', '.bin'), process.env.PATH]
@@ -66,7 +67,8 @@ export function runLine(line: string, options: GateRunOptions) {
   return { status, output: `${stdout}${stderr}` };
 }
 
-export const runGate = (id: string, options: GateRunOptions) => runLine(gateLine(id), options);
+export const runGate = (id: string, options: GateRunOptions) =>
+  runLine(options.inTree ? declaredLine(id) : gateLine(id), options);
 
 export function fakeBinary(directory: string, name: string, body: string): string {
   const path = join(directory, name);

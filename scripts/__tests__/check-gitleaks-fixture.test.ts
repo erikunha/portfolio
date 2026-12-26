@@ -360,3 +360,38 @@ process.exitCode = found.length > 0 ? ${LEAKS_FOUND} : ${NO_LEAKS};
     expect(status, output).toBe(0);
   });
 });
+
+describe('the command the gitleaks gate runs', { timeout: SUBPROCESS_TEST_TIMEOUT_MS }, () => {
+  function scan(status: number) {
+    const root = mkdtempSync(join(tmpdir(), 'gitleaks-scan-'));
+    fakeBinary(
+      root,
+      'gitleaks',
+      `process.stdout.write(JSON.stringify(process.argv.slice(2)));
+process.exitCode = ${status};
+`,
+    );
+    const result = runGate('gitleaks', { cwd: root, binaries: root });
+    rmSync(root, { recursive: true, force: true });
+    return result;
+  }
+
+  it('exits 1 when the scanner finds a secret in the history it was given', () => {
+    const { status, output } = scan(LEAKS_FOUND);
+
+    expect(status).toBe(LEAKS_FOUND);
+    expect(JSON.parse(output)).toEqual([
+      'git',
+      '.',
+      '--no-banner',
+      '--redact',
+      '--config',
+      '.gitleaks.toml',
+      '--log-opts=--full-history HEAD',
+    ]);
+  });
+
+  it('exits 0 when the scanner finds nothing', () => {
+    expect(scan(NO_LEAKS).status).toBe(NO_LEAKS);
+  });
+});

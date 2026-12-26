@@ -52,6 +52,20 @@ describe('validate-content', { timeout: SUBPROCESS_TEST_TIMEOUT_MS }, () => {
     }
   });
 
+  it('passes valid content and fails a broken module through the gate command', () => {
+    const gate = () =>
+      runGate('validate-content', {
+        cwd: sandbox,
+        inTree: true,
+        env: { TSX_TSCONFIG_PATH: join(sandbox, 'tsconfig.json') },
+      });
+    expect(gate().status).toBe(0);
+    writeContent('broken.ts', '42');
+    const { status, output } = gate();
+    expect(status).toBe(1);
+    expect(output).toContain('broken.ts');
+  });
+
   it('passes a folder where every module satisfies its schema', () => {
     expect(validateContent().status).toBe(0);
   });

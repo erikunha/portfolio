@@ -3,6 +3,7 @@ import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
+import { runGate } from '@/__tests__/helpers/gate-command';
 import { findViolations, readerAliasesIn, scanRoot } from '../gates/check-test-integrity';
 
 const SUBPROCESS_TEST_TIMEOUT_MS = 60_000;
@@ -788,5 +789,28 @@ describe('fixed real-time waits', () => {
     } finally {
       rmSync(root, { recursive: true, force: true });
     }
+  });
+});
+
+describe('the command the test integrity gate runs', {
+  timeout: SUBPROCESS_TEST_TIMEOUT_MS,
+}, () => {
+  function gate(source: string) {
+    const root = mkdtempSync(join(tmpdir(), 'test-integrity-gate-'));
+    writeFileSync(join(root, 'a.test.ts'), source);
+    const result = runGate('check:test-integrity', { cwd: root });
+    rmSync(root, { recursive: true, force: true });
+    return result;
+  }
+
+  it('exits 1 on a test that asserts nothing', () => {
+    const { status, output } = gate("it('a', () => {});\n");
+
+    expect(status).toBe(1);
+    expect(output).toContain('no-assertion');
+  });
+
+  it('exits 0 on a test that asserts', () => {
+    expect(gate("it('a', () => { expect(1).toBe(1); });\n").status).toBe(0);
   });
 });

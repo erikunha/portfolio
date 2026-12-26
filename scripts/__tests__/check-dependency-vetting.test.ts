@@ -3,6 +3,7 @@ import { mkdirSync, mkdtempSync, symlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { describe, expect, it } from 'vitest';
+import { runGate } from '@/__tests__/helpers/gate-command';
 import {
   findViolations,
   type InstalledPackage,
@@ -236,7 +237,7 @@ interface Fixture {
   invokeVia?: 'direct' | 'symlink' | 'extensionless';
 }
 
-function runOn(fixture: Fixture): { code: number; out: string } {
+function seedTree(fixture: Fixture): string {
   const dir = mkdtempSync(join(tmpdir(), 'depvet-'));
   const write = (rel: string, body: string) => {
     const file = join(dir, rel);
@@ -257,6 +258,11 @@ function runOn(fixture: Fixture): { code: number; out: string } {
   for (const [name, files] of Object.entries(fixture.installedFiles ?? {})) {
     for (const file of files) write(join('node_modules', name, file), '');
   }
+  return dir;
+}
+
+function runOn(fixture: Fixture): { code: number; out: string } {
+  const dir = seedTree(fixture);
   let script = SCRIPT;
   if (fixture.invokeVia === 'symlink') {
     script = join(dir, 'linked-check.ts');
@@ -411,5 +417,29 @@ describe('check-dependency-vetting (process)', { timeout: SUBPROCESS_TEST_TIMEOU
     const r = runOn({ manifest: CLSX_MANIFEST, vetting: '{not json' });
     expect(r.code).toBe(2);
     expect(r.out).toContain('dependency-vetting.json');
+  });
+});
+
+describe('the command the dependency vetting gate runs', {
+  timeout: SUBPROCESS_TEST_TIMEOUT_MS,
+}, () => {
+  const gate = (vetting: object) =>
+    runGate('check:dependency-vetting', {
+      cwd: seedTree({
+        manifest: CLSX_MANIFEST,
+        vetting,
+        installed: { clsx: { name: 'clsx', license: 'MIT' } },
+      }),
+    });
+
+  it('exits 1 on a dependency nobody vetted', () => {
+    const { status, output } = gate({});
+
+    expect(status).toBe(1);
+    expect(output).toContain('clsx');
+  });
+
+  it('exits 0 on a vetted tree', () => {
+    expect(gate(CLSX_VETTING).status).toBe(0);
   });
 });

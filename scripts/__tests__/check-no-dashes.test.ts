@@ -3,6 +3,7 @@ import { mkdtempSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
+import { runGate } from '@/__tests__/helpers/gate-command';
 
 const SUBPROCESS_TEST_TIMEOUT_MS = 60_000;
 const SCRIPT = join(process.cwd(), 'scripts/gates/check-no-dashes.ts');
@@ -17,7 +18,7 @@ function git(dir: string, args: string[]): void {
   execFileSync('git', args, { cwd: dir, stdio: 'ignore' });
 }
 
-function runOn(files: Fixture, untracked: Fixture = {}): { code: number; out: string } {
+function repository(files: Fixture, untracked: Fixture = {}): string {
   const dir = mkdtempSync(join(tmpdir(), 'nodashes-'));
   git(dir, ['init', '-q']);
   for (const [name, body] of Object.entries(files)) {
@@ -25,6 +26,11 @@ function runOn(files: Fixture, untracked: Fixture = {}): { code: number; out: st
     git(dir, ['add', name]);
   }
   for (const [name, body] of Object.entries(untracked)) writeFileSync(join(dir, name), body);
+  return dir;
+}
+
+function runOn(files: Fixture, untracked: Fixture = {}): { code: number; out: string } {
+  const dir = repository(files, untracked);
   try {
     const out = execFileSync(TSX, [SCRIPT, dir], { encoding: 'utf8' });
     return { code: 0, out };
@@ -75,5 +81,20 @@ describe('check-no-dashes', { timeout: SUBPROCESS_TEST_TIMEOUT_MS }, () => {
     const r = runOn({ 'OTHER.md': `${GENERATED_HEADING}\n\nx ${EM_DASH} y\n` });
     expect(r.code).toBe(1);
     expect(r.out).toContain('OTHER.md:3');
+  });
+});
+
+describe('the command the dash gate runs', { timeout: SUBPROCESS_TEST_TIMEOUT_MS }, () => {
+  const gate = (body: string) => runGate('check:no-dashes', { cwd: repository({ 'a.md': body }) });
+
+  it('exits 1 on an em dash', () => {
+    const { status, output } = gate(`one ${EM_DASH} two\n`);
+
+    expect(status).toBe(1);
+    expect(output).toContain('a.md:1');
+  });
+
+  it('exits 0 on a tree without one', () => {
+    expect(gate('one, two\n').status).toBe(0);
   });
 });

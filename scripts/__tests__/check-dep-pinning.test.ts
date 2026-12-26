@@ -3,6 +3,7 @@ import { mkdtempSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
+import { runGate } from '@/__tests__/helpers/gate-command';
 
 const SUBPROCESS_TEST_TIMEOUT_MS = 60_000;
 
@@ -113,5 +114,26 @@ describe('check-dep-pinning', { timeout: SUBPROCESS_TEST_TIMEOUT_MS }, () => {
     const r = runOn({}, `overrides:\n  ${line}\n`);
     expect(r.code).toBe(1);
     expect(r.out).toContain('overrides.lodash');
+  });
+});
+
+describe('the command the dependency pinning gate runs', {
+  timeout: SUBPROCESS_TEST_TIMEOUT_MS,
+}, () => {
+  function gate(range: string) {
+    const dir = mkdtempSync(join(tmpdir(), 'deppin-gate-'));
+    writeFileSync(join(dir, 'package.json'), JSON.stringify({ dependencies: { lodash: range } }));
+    return runGate('check:dep-pinning', { cwd: dir });
+  }
+
+  it('exits 1 on a floating range', () => {
+    const { status, output } = gate('latest');
+
+    expect(status).toBe(1);
+    expect(output).toContain('dependencies.lodash');
+  });
+
+  it('exits 0 on a major-locked range', () => {
+    expect(gate('^4.17.21').status).toBe(0);
   });
 });
