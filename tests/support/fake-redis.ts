@@ -18,7 +18,7 @@ const DEFAULT_SSCAN_COUNT = 10;
 const SSCAN_DONE = '0';
 const SLIDING_EXPIRY_SLACK_MS = 1000;
 const ADMISSION_REPLY = { full: 0, admitted: 1, alreadyPending: 2, messageMissing: 3 } as const;
-const RELEASE_REPLY = { kept: 0, released: 1 } as const;
+const ENTRY_REPLY = { changed: 0, applied: 1 } as const;
 const DISCARD_REPLY = { pending: 0, discarded: 1 } as const;
 
 class SortedSet {
@@ -355,9 +355,11 @@ export class FakeRedis implements RedisCommands {
       return this.slidingWindowLimit;
     }
     if (script.includes('contact outbox admission: score and cap')) return this.outboxAdmit;
-    if (script.includes("redis.call('HINCRBY', KEYS[1], ARGV[1], -tonumber(ARGV[3]))")) {
-      return this.outboxRelease;
+    if (script.includes("redis.call('HINCRBY', KEYS[2], ARGV[1], ARGV[3])")) {
+      return this.outboxFailure;
     }
+    if (script.includes("redis.call('ZADD', KEYS[3], ARGV[3], ARGV[1])")) return this.outboxGiveUp;
+    if (script.includes("redis.call('EXISTS', KEYS[4])")) return this.outboxOrphan;
     if (script.includes("redis.call('DEL', KEYS[2])") && script.includes('ZSCORE')) {
       return this.outboxDiscard;
     }
@@ -397,20 +399,51 @@ export class FakeRedis implements RedisCommands {
     }
     if (this.live(message) === undefined) return ADMISSION_REPLY.messageMissing;
     const pending = this.peekZset(outbox);
-    if (pending?.scores.has(id)) return ADMISSION_REPLY.alreadyPending;
+    const previous = pending?.scores.get(id);
+    if (previous !== undefined) {
+      this.hashSet(attempts, { [id]: initial });
+      this.zsetAdd(outbox, [{ score: Math.max(score, previous + 1), member: id }]);
+      return ADMISSION_REPLY.alreadyPending;
+    }
     if ((pending?.scores.size ?? 0) >= cap) return ADMISSION_REPLY.full;
     this.hashSet(attempts, { [id]: initial });
     this.zsetAdd(outbox, [{ score, member: id }]);
     return ADMISSION_REPLY.admitted;
   };
 
-  private readonly outboxRelease: ScriptRun = ([attempts = ''], args) => {
-    const [field = '', expected, amount] = args.map(String);
-    const raw = this.peekHash(attempts)?.get(field);
-    const current = raw === undefined ? Number.NaN : Number(raw);
-    if (Number.isNaN(current) || current !== Number(expected)) return RELEASE_REPLY.kept;
-    this.hashAdd(attempts, field, -Number(amount));
-    return RELEASE_REPLY.released;
+  private readonly outboxFailure: ScriptRun = ([outbox = '', attempts = ''], args) => {
+    const [id = '', queuedAt, amount] = args.map(String);
+    if (!this.isUnchanged(outbox, id, queuedAt)) return ENTRY_REPLY.changed;
+    this.hashAdd(attempts, id, Number(amount));
+    return ENTRY_REPLY.applied;
+  };
+
+  private readonly outboxGiveUp: ScriptRun = ([outbox = '', attempts = '', gaveUp = ''], args) => {
+    const [id = '', queuedAt, now, floor, ttlSeconds] = args.map(String);
+    if (!this.isUnchanged(outbox, id, queuedAt)) return ENTRY_REPLY.changed;
+    this.dropEntry(outbox, attempts, id);
+    const stale = [...(this.peekZset(gaveUp)?.scores ?? [])].filter(
+      ([, score]) => score <= Number(floor),
+    );
+    this.zsetRemove(
+      gaveUp,
+      stale.map(([member]) => member),
+    );
+    this.zsetAdd(gaveUp, [{ score: Number(now), member: id }]);
+    this.expireInMs(gaveUp, Number(ttlSeconds) * MS_PER_SECOND);
+    return ENTRY_REPLY.applied;
+  };
+
+  private readonly outboxOrphan: ScriptRun = (
+    [outbox = '', attempts = '', gaveUp = '', message = ''],
+    args,
+  ) => {
+    const [id = '', queuedAt] = args.map(String);
+    if (!this.isUnchanged(outbox, id, queuedAt)) return ENTRY_REPLY.changed;
+    if (this.live(message) !== undefined) return ENTRY_REPLY.changed;
+    this.dropEntry(outbox, attempts, id);
+    this.zsetRemove(gaveUp, [id]);
+    return ENTRY_REPLY.applied;
   };
 
   private readonly outboxDiscard: ScriptRun = ([outbox = '', message = '', gaveUp = ''], args) => {
@@ -419,6 +452,17 @@ export class FakeRedis implements RedisCommands {
     if (!this.peekZset(gaveUp)?.scores.has(id)) this.entries.delete(message);
     return DISCARD_REPLY.discarded;
   };
+
+  private isUnchanged(outbox: string, id: string, queuedAt: string | undefined): boolean {
+    return this.peekZset(outbox)?.scores.get(id) === Number(queuedAt);
+  }
+
+  private dropEntry(outbox: string, attempts: string, id: string): void {
+    this.zsetRemove(outbox, [id]);
+    const hash = this.peekHash(attempts);
+    hash?.delete(id);
+    if (hash?.size === 0) this.entries.delete(attempts);
+  }
 
   private effectiveLimit(dynamicLimitKey: string | undefined, fallback: number): number {
     if (dynamicLimitKey === undefined || dynamicLimitKey === '') return fallback;

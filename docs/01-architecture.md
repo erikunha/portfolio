@@ -405,11 +405,11 @@ sequenceDiagram
     H->>H: clientRateLimitKey(req)<br/>never fails, an instance salt after 500 ms without the shared one
     H->>H: getContactLimit().limit(ipHash)  (3/10m and 10/24h, 1s each)<br/>BEFORE the body is read, per-instance fallback on outage
     H->>H: content type must be application/json (415)
-    H->>H: readBoundedBody (16 KiB, 413 payload_too_large)
+    H->>H: readBoundedBody (16 KiB, 413 payload_too_large)<br/>400 invalid_body when the body is not in after 5s
     H->>H: JSON.parse (400 invalid_json)
     H->>H: ContactSchema.safeParse (400 validation_failed)
     H->>H: honeypot hp_check filled? (400 rejected)
-    H->>H: contactMessageId(name, email, message)<br/>the same message gets the same id
+    H->>H: contactMessageId(name, email, message)<br/>keyed digest, the same message gets the same id
 ```
 
 Then the durability-first write and the delivery attempt:
@@ -421,14 +421,17 @@ sequenceDiagram
     participant KV as Upstash Redis
     participant RS as Resend
 
-    H->>KV: write contact:msg:id (durability-first, 2s deadline)<br/>a second send within 24h keeps the first record
-    alt write not confirmed and 20 such sends spent in this instance
+    H->>KV: write contact:msg:id (durability-first, 2s deadline)<br/>a second send of the same message overwrites the record
+    alt no time left to send
+        H->>H: queue the message (next diagram)
+    else write not confirmed and 20 such sends spent in this instance
         H-->>F: 502 storage_unavailable
     else write confirmed, or one more such send allowed
         H->>RS: send with Idempotency-Key contact:id<br/>10s, or what the 18s budget leaves
         alt Resend accepts
+            H->>KV: drop a pending entry and a give-up mark (1s, best effort)
             H-->>F: 200 { ok: true, requestId: id }
-        else error, timeout, missing key or no time left
+        else error, timeout or missing key
             H->>H: queue the message (next diagram)
         end
     end
@@ -443,13 +446,16 @@ sequenceDiagram
     participant KV as Upstash Redis
 
     Note over H,KV: all queue steps share a 3s deadline
-    H->>KV: enqueue id by receivedAt, attempts = 0<br/>refused when the record is not stored
-    alt queued or already pending
+    H->>KV: admit the id, scored by this arrival, failed sends = 0<br/>refused when the record is not stored
+    opt that write threw
+        H->>KV: renew the entry, only if it is already pending
+    end
+    alt admitted or renewed
         H-->>F: 202 { ok: false, requestId: id, error: { code: queued, message } }
         F->>F: show saved, delivery pending + LinkedIn link
-    else queue state unknown or deadline
+    else both writes threw, or the deadline passed
         H-->>F: 502
-    else outbox full or id confirmed absent
+    else outbox full or id confirmed not pending
         H->>KV: discard the record unless pending or given up
         alt id now pending
             H-->>F: 202 queued

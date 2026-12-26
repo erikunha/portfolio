@@ -11,7 +11,11 @@ import {
   type ServerVector,
   SYNTHETIC_VISITOR,
 } from '@/tests/support/contact-contract-vectors';
-import { fakeRedisModule, sharedFakeRedis as redis } from '@/tests/support/fake-redis';
+import {
+  fakeRedisModule,
+  type RedisCall,
+  sharedFakeRedis as redis,
+} from '@/tests/support/fake-redis';
 
 const send = vi.fn();
 
@@ -20,6 +24,7 @@ const ATTEMPTS_KEY = 'contact:outbox:attempts';
 const MESSAGE_TTL_SECONDS = 7_776_000;
 const NOW = new Date('2026-12-12T10:00:00.000Z');
 const CLIENT_IP = '192.0.2.1';
+const REQUEUE_CAP = '0';
 
 vi.mock('@/lib/redis/redis', () => fakeRedisModule(redis));
 vi.mock('resend', async () => (await import('@/__tests__/helpers/modules')).resendModule(send));
@@ -56,7 +61,6 @@ async function arrange(upstream: ServerVector['upstream']) {
         redis.failCommand('eval', new Error('redis down'));
       }
     }
-    if (upstream.confirm === 'unreadable') redis.failCommand('zscore', new Error('redis down'));
     if (upstream.discard === 'throws') {
       const evaluate = redis.eval.bind(redis);
       vi.spyOn(redis, 'eval').mockImplementation(async (...args) => {
@@ -101,15 +105,17 @@ const isOutboxScript = (keys: unknown, admission: boolean) => {
 };
 
 const outboxEvaluations = (admission: boolean) =>
-  redis.callsOf('eval').filter(({ args }) => isOutboxScript(args[1], admission)).length;
+  redis.callsOf('eval').filter(({ args }) => isOutboxScript(args[1], admission));
+
+const isRequeue = ({ args }: RedisCall) => (args[2] as string[])[2] === REQUEUE_CAP;
 
 const callsMade = () => ({
   save: redis.callsOf('set').filter(({ args }) => String(args[0]).startsWith('contact:msg:'))
     .length,
   send: send.mock.calls.length,
-  admission: outboxEvaluations(true),
-  confirm: redis.callsOf('zscore').length,
-  discard: outboxEvaluations(false),
+  admission: outboxEvaluations(true).filter((call) => !isRequeue(call)).length,
+  confirm: outboxEvaluations(true).filter(isRequeue).length,
+  discard: outboxEvaluations(false).length,
 });
 
 describe('the /api/contact protocol, one independent result per vector', () => {
@@ -153,7 +159,8 @@ describe('the /api/contact protocol, one independent result per vector', () => {
       expect(await redis.get(`contact:msg:${id}`)).toEqual(
         retained ? { ...SYNTHETIC_VISITOR, receivedAt: NOW.toISOString() } : null,
       );
-      expect(await redis.zscore(OUTBOX_KEY, id)).toBe(vector.status === 202 ? NOW.getTime() : null);
+      const queuedAt = NOW.getTime() + (vector.upstream.confirm === 'pending' ? 1 : 0);
+      expect(await redis.zscore(OUTBOX_KEY, id)).toBe(vector.status === 202 ? queuedAt : null);
     });
   });
 
@@ -170,7 +177,7 @@ describe('the /api/contact protocol, one independent result per vector', () => {
       ...SYNTHETIC_VISITOR,
       receivedAt: NOW.toISOString(),
     });
-    expect(options).toEqual({ ex: MESSAGE_TTL_SECONDS, nx: true });
+    expect(options).toEqual({ ex: MESSAGE_TTL_SECONDS });
     expect(await redis.get(String(key))).toEqual({
       ...SYNTHETIC_VISITOR,
       receivedAt: NOW.toISOString(),

@@ -26,12 +26,14 @@ describeContactStorageContract('a real Redis 7', async () => {
     saveMessage: outbox.saveContactMessage,
     discardUnlessPending: outbox.discardContactMessageUnlessPending,
     enqueue: outbox.enqueueContact,
-    isQueued: outbox.isContactPending,
+    requeueIfPending: outbox.requeuePendingContact,
     getPendingIds: outbox.getPendingContactIds,
     getMessage: outbox.getContactMessage,
-    getAttempts: outbox.getContactAttempts,
-    incrementAttempts: outbox.incrementContactAttempts,
-    releaseAttempt: outbox.releaseContactAttempt,
+    getQueuedAt: outbox.getContactQueuedAt,
+    getFailures: outbox.getContactFailures,
+    recordFailure: outbox.recordContactFailure,
+    giveUp: outbox.giveUpContact,
+    dropOrphan: outbox.dropOrphanContact,
     removePending: outbox.removePendingContact,
   };
   return {

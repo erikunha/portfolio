@@ -28,20 +28,20 @@ function receivedAgo(ms: number): string {
 }
 
 async function runRetry(receivedAt: string): Promise<{ sent: number; expired: number }> {
-  const { saveContactMessage, enqueueContact, isContactPending } = await import(
-    '@/features/contact/server/outbox'
-  );
+  const { saveContactMessage, enqueueContact, getContactQueuedAt, recordContactFailure } =
+    await import('@/features/contact/server/outbox');
   const id = 'message-id';
   await saveContactMessage(id, { ...stored, receivedAt });
   expect(await enqueueContact(id, receivedAt)).toBe(true);
-  expect(await isContactPending(id)).toBe(true);
+  expect(await getContactQueuedAt(id)).not.toBeNull();
+  expect(await recordContactFailure(id, Date.parse(receivedAt))).toBe(true);
   const { GET } = await import('@/app/api/contact-retry/route');
   const res = await GET(
     new NextRequest('http://localhost/api/contact-retry', {
       headers: { authorization: `Bearer ${TEST_CRON_SECRET}` },
     }),
   );
-  expect(await isContactPending(id)).toBe(false);
+  expect(await getContactQueuedAt(id)).toBeNull();
   return (await res.json()).data;
 }
 
@@ -63,7 +63,7 @@ describe('contact retry stays inside the provider idempotency window', () => {
     vi.unstubAllEnvs();
   });
 
-  it('does not resend a message once the idempotency key could have expired', async () => {
+  it('does not resend a message that already failed once the idempotency key could have expired', async () => {
     const data = await runRetry(receivedAgo(RESEND_IDEMPOTENCY_WINDOW_MS + 1));
 
     expect(

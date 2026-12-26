@@ -1,8 +1,13 @@
 import 'server-only';
 
-import { createHash } from 'node:crypto';
+import { createHmac, hkdfSync, randomUUID } from 'node:crypto';
+
+import { env } from '@/lib/env';
 
 const ID_DOMAIN = 'contact-message';
+const ID_KEY_LABEL = 'contact-message-id';
+const ID_KEY_BYTES = 32;
+const DIGEST = 'sha256';
 const UUID_BYTES = 16;
 const VERSION_BYTE = 6;
 const VERSION_KEPT_BITS = 0x0f;
@@ -12,8 +17,23 @@ const VARIANT_KEPT_BITS = 0x3f;
 const VARIANT_RFC = 0x80;
 const UUID_GROUPS = /^(.{8})(.{4})(.{4})(.{4})(.{12})$/;
 
-export function contactMessageId(name: string, email: string, message: string): string {
-  const bytes = createHash('sha256')
+function resendKey(): string | undefined {
+  try {
+    return env.RESEND_API_KEY;
+  } catch {
+    return undefined;
+  }
+}
+
+export function contactMessageId(
+  name: string,
+  email: string,
+  message: string,
+  secret = resendKey(),
+): string {
+  if (!secret) return randomUUID();
+  const key = Buffer.from(hkdfSync(DIGEST, secret, '', ID_KEY_LABEL, ID_KEY_BYTES));
+  const bytes = createHmac(DIGEST, key)
     .update(JSON.stringify([ID_DOMAIN, name, email, message]))
     .digest()
     .subarray(0, UUID_BYTES);

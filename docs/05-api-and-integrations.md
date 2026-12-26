@@ -31,6 +31,8 @@ export function defineHandler<TSchema extends ZodTypeAny>(
 
 **Envelope.** Success is `{ ok: true, requestId, data? }`. Error is `{ ok: false, requestId, error: { code, message, issues? } }`. Every response carries `X-Request-Id`.
 
+`readBoundedBody` waits at most 5 seconds for the whole body, on every route that uses it. Past that the answer is `400 invalid_body`.
+
 `ApiErrorCode` is one of `rate_limited`, `invalid_json`, `invalid_body`, `validation_failed`, `forbidden_origin`, `unauthorized` and `storage_unavailable`. `withBodyLimit` also returns `payload_too_large` (HTTP 413) in the same envelope.
 
 The GET and cron routes (`/api/healthz`, `/api/status`, `/api/lighthouse`, `/api/psi-refresh`, `/api/contact-retry`, `/api/error-digest`) and `/api/measured-revalidate` return their 429 and 401 failures in this envelope.
@@ -43,7 +45,7 @@ It has the same 25-hour lifetime as the scores.
 The route returns it as `metrics: { desktop, mobile }` beside `desktop`, `mobile` and `durationMs`.
 An answer with any of the four category scores missing or null counts as a failed read: nothing is stored, and pages keep the last good scores marked stale, or show them as unavailable when there are none.
 
-`/api/contact` answers under a message id, not the request id: a UUID derived from the SHA-256 of the cleaned name, email and message (`features/contact/server/message-id.ts`).
+`/api/contact` answers under a message id, not the request id: a UUID from an HMAC-SHA-256 of the cleaned name, email and message, with a key derived from `RESEND_API_KEY` (`features/contact/server/message-id.ts`). With no key it is a random UUID.
 It is the response `requestId`, the `X-Request-Id` header, the record key, the Resend idempotency key and the `Ref:` line of the email.
 The same message sent again is the same message: it has one stored record, and Resend sends it once within its 24 hour window.
 Refusals made before that id exists (403, 415, 413, 400, 429) carry a random request id.
@@ -56,8 +58,8 @@ The request has one budget of 18 seconds from arrival: the send gets 10 seconds 
 
 Contact delivery also uses `202 { ok: false, requestId, error: { code: 'queued', message } }`.
 The message is saved under `contact:msg:<messageId>` for retry, but Resend has not accepted delivery.
-The `/api/contact-retry` cron retries it while it is under 24 hours old, the Resend idempotency window.
-`CONTACT_MAX_RETRY_ATTEMPTS` caps the count.
+The `/api/contact-retry` cron sends it at least once, however late the run.
+After a failed send it keeps trying while the latest `queued` answer is under 24 hours old, the Resend idempotency window, and `CONTACT_MAX_RETRY_ATTEMPTS` caps the failed sends.
 [`ARCHITECTURE.md`](../ARCHITECTURE.md) describes the retry.
 
 `ContactForm` shows the 202 as saved with delivery pending and offers LinkedIn for a faster reply.
@@ -70,8 +72,8 @@ A `200` carries the `requestId`, the same id stored as the message key and print
 | Route                | Method     | Built on                        | What it does                                                                        | Auth/secret                  | Failure mode                                                                                                                                                                                                             |
 | -------------------- | ---------- | ------------------------------- | ----------------------------------------------------------------------------------- | ---------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | `/api/ask`           | POST       | bespoke (streaming)             | LLM "ask Erik", `text/plain` stream                                                 | AI Gateway key/OIDC; Upstash | 429 past 8 an hour per client; the redacted exchange is kept 90 days in `ask:log:*`; dedup fail-open; rate limit falls back to a per-instance count on outage (429 carries `Retry-After`); mid-stream errors → `STREAM_ERR_SENTINEL`; 30s/15s/1s timeouts; budget fail-closed                                                                           |
-| `/api/contact`       | POST       | `defineHandler`                 | contact form → KV (90-day audit) → Resend                                           | `RESEND_API_KEY`             | 429 past 3 per 10 minutes or 10 per day per client; filled `hp_check` honeypot → 400 `rejected`; KV failure or 2s deadline → sent without a copy (200), or 502 `storage_unavailable` when that send fails or 20 were made in 24h by the instance; accepted → 200; provider error or 10s timeout → outbox and 202 `queued`; full outbox (200 pending) or an outbox write whose id is confirmed absent → stored message deleted and 502 `delivery_unavailable`; unreadable outbox or queue steps past 3s → message kept and 502 `delivery_unavailable` |
-| `/api/contact-retry` | GET (cron) | bespoke                         | retries pending contact messages, oldest first                                      | **`CRON_SECRET`** Bearer     | 401 for missing/wrong secret; counts in `data`; twice daily, `0 4 * * *` and `0 16 * * *`; up to 3 retries while under 24 hours old; each drop is logged with its reason; a give-up (past 24 hours or out of attempts) shows in `/api/status`; a finished run is recorded                                                                                    |
+| `/api/contact`       | POST       | `defineHandler`                 | contact form → KV (90-day audit) → Resend                                           | `RESEND_API_KEY`             | 429 past 3 per 10 minutes or 10 per day per client; body not in after 5s → 400 `invalid_body`; filled `hp_check` honeypot → 400 `rejected`; KV failure or 2s deadline → sent without a copy (200), or 502 `storage_unavailable` when that send fails or 20 were made in 24h by the instance; accepted → 200; provider error or 10s timeout → outbox and 202 `queued`; full outbox (200 pending) or an outbox write whose id is confirmed absent → stored message deleted and 502 `delivery_unavailable`; unreadable outbox or queue steps past 3s → message kept and 502 `delivery_unavailable` |
+| `/api/contact-retry` | GET (cron) | bespoke                         | retries pending contact messages, oldest first                                      | **`CRON_SECRET`** Bearer     | 401 for missing/wrong secret; counts in `data`; twice daily, `0 4 * * *` and `0 16 * * *`; every queued message is sent at least once; after a failed send, up to 3 failures while under 24 hours old; each drop is logged with its reason; a give-up (past 24 hours or out of attempts) shows in `/api/status`; a finished run is recorded                                                                                    |
 | `/api/healthz`       | GET        | bespoke                         | liveness probe: SHA; function up and Redis reachable | none                         | 200 ok, **503 degraded** when Redis does not answer a ping; 429 past 120 a minute per client (fail-open, `Retry-After: 60`); `no-store` |
 | `/api/status`        | GET        | bespoke                         | freshness: SHA, PSI age, `stale` flag, scheduled jobs, contact give-ups | none                         | 200, or 429 past the 120 a minute limit it shares with `/api/healthz`; `stale` true when `meta:psi-last-run` is missing, invalid or older than 25h, when `lh:scores:desktop` or `lh:scores:mobile` is missing, malformed or older than 25h, or when Redis fails; `psiScores` has one boolean per strategy; `jobs` and `contactGiveUps` as described below the table; `no-store` |
 | `/api/error-digest`  | GET (cron) | bespoke                         | daily digest of the previous UTC day's client and server error fingerprints (`errday:<day>` index, `err:*`, `errlast:*`, `errn:*`, `erruntag:*`) | **`CRON_SECRET`** Bearer     | 401 on bad secret; mails fingerprints that are new (no `errseen:<fp>`) or at 20+ reports; leaves out fingerprints tagged `origin` foreign or crawler in every release, and counts them in one line; server fingerprints (`srv-`) get their own block, and each block lists at most 25; adds one line for each daily cap that was reached, naming it: `errcap:<day>` for the global client report cap, `errcapsrv:<day>` for the server error cap; URLs and bare hosts become `<url>`; 503 when the index read fails; 502 when the mail fails (markers stay unset); a truncated index read mails what it found, flags it and sets no markers; a run that leaves nothing unsent is recorded; error records live 7 days and `errseen:*` markers 30; with something to mail and no `RESEND_API_KEY` it answers 200 with `mailed: false`, sets no markers and is not recorded, so `/api/status` shows the job late; `0 5 * * *` |
@@ -94,8 +96,6 @@ Any value above 0 is the signal, and the response carries no message data.
 `jobs` or `contactGiveUps` is `null` when Redis cannot be read.
 
 `/api/contact-retry` returns `{ ok: true, requestId, data: { sent, failed, expired, exhausted } }` with a matching `X-Request-Id` header.
-`data.releaseFailed` appears only when releasing a reserved attempt at the start deadline failed.
-That failure is logged as `contact retry release failed` and never counted in `failed`.
 
 Routes answer with the codes in `HTTP_STATUS` (`lib/http/http-status.ts`). The ask and contact routes read the page language from the `x-site-locale` header (`SITE_LOCALE_HEADER` in `lib/http/stream-protocol.ts`) through `localeFromRequest` (`lib/server/request-locale.ts`). An unknown value falls back to English.
 

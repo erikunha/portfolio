@@ -18,7 +18,8 @@ const LATER_RECEIVED_AT = '2026-10-24T03:00:00.000Z';
 const RECEIVED_AT_SCORE = String(Date.parse(RECEIVED_AT));
 const INITIAL_ATTEMPTS = '0';
 const SEEDED_ATTEMPTS = '1';
-const RESERVED_ATTEMPTS = 2;
+const SEEDED_FAILURES = '2';
+const GAVE_UP_KEY = 'contact:outbox:gave-up';
 const PARALLEL_WRITERS = 20;
 const SLOTS_LEFT = 2;
 const EVAL_FIXED_ARGS = 3;
@@ -136,22 +137,44 @@ describe('contact outbox scripts on a real Redis 7', () => {
       { outbox: 'holds only that id', others: 0 },
       { outbox: 'is full', others: OUTBOX_CAP - 1 },
     ])(
-      'accepts a repeated pending id and keeps its score and attempts when the outbox $outbox',
+      'accepts a repeated pending id, moves it to the new time and starts its failure count again when the outbox $outbox',
       async ({ others }) => {
         await seedPending(others);
         await storeMessage(PENDING_ID);
         await redisCommands(url, [
           ['ZADD', OUTBOX_KEY, RECEIVED_AT_SCORE, PENDING_ID],
-          ['HSET', ATTEMPTS_KEY, PENDING_ID, String(RESERVED_ATTEMPTS)],
+          ['HSET', ATTEMPTS_KEY, PENDING_ID, SEEDED_FAILURES],
         ]);
         const { enqueueContact } = await outbox();
 
         expect(await enqueueContact(PENDING_ID, LATER_RECEIVED_AT)).toBe(true);
-        expect(await scoreOf(PENDING_ID)).toBe(RECEIVED_AT_SCORE);
-        expect(await attemptsOf(PENDING_ID)).toBe(String(RESERVED_ATTEMPTS));
+        expect(await scoreOf(PENDING_ID)).toBe(String(Date.parse(LATER_RECEIVED_AT)));
+        expect(await attemptsOf(PENDING_ID)).toBe(INITIAL_ATTEMPTS);
         expect(await pendingCount()).toBe(others + 1);
       },
     );
+
+    it('moves the score of a repeat forward even when its time is not later', async () => {
+      await storeMessage(PENDING_ID);
+      const { enqueueContact } = await outbox();
+      await enqueueContact(PENDING_ID, LATER_RECEIVED_AT);
+
+      await enqueueContact(PENDING_ID, RECEIVED_AT);
+
+      expect(await scoreOf(PENDING_ID)).toBe(String(Date.parse(LATER_RECEIVED_AT) + 1));
+    });
+
+    it('requeues only an id that is already pending', async () => {
+      await storeMessage(PENDING_ID);
+      await storeMessage(LOST_ID);
+      const { enqueueContact, requeuePendingContact } = await outbox();
+      await enqueueContact(PENDING_ID, RECEIVED_AT);
+
+      expect(await requeuePendingContact(PENDING_ID, LATER_RECEIVED_AT)).toBe(true);
+      expect(await requeuePendingContact(LOST_ID, LATER_RECEIVED_AT)).toBe(false);
+      expect(await scoreOf(PENDING_ID)).toBe(String(Date.parse(LATER_RECEIVED_AT)));
+      expect(await scoreOf(LOST_ID)).toBeNull();
+    });
 
     it.each([
       { arg: 'score', index: SCORE_ARG },
@@ -188,7 +211,7 @@ describe('contact outbox scripts on a real Redis 7', () => {
     it('refuses an id that is already pending when its message is gone and leaves its entry as it was', async () => {
       await redisCommands(url, [
         ['ZADD', OUTBOX_KEY, RECEIVED_AT_SCORE, PENDING_ID],
-        ['HSET', ATTEMPTS_KEY, PENDING_ID, String(RESERVED_ATTEMPTS)],
+        ['HSET', ATTEMPTS_KEY, PENDING_ID, SEEDED_FAILURES],
       ]);
       const { enqueueContact } = await outbox();
 
@@ -196,7 +219,7 @@ describe('contact outbox scripts on a real Redis 7', () => {
         'message is not stored',
       );
       expect(await scoreOf(PENDING_ID)).toBe(RECEIVED_AT_SCORE);
-      expect(await attemptsOf(PENDING_ID)).toBe(String(RESERVED_ATTEMPTS));
+      expect(await attemptsOf(PENDING_ID)).toBe(SEEDED_FAILURES);
       expect(await pendingCount()).toBe(1);
     });
 
@@ -211,24 +234,56 @@ describe('contact outbox scripts on a real Redis 7', () => {
     });
   });
 
-  describe('release of a reserved attempt', () => {
-    it('decrements only while the counter still equals the reserved value', async () => {
-      await redisCommand(url, 'HSET', ATTEMPTS_KEY, PENDING_ID, String(RESERVED_ATTEMPTS));
-      const { releaseContactAttempt } = await outbox();
+  describe('changes to an entry that the job has read', () => {
+    const readScore = Number(RECEIVED_AT_SCORE);
 
-      expect(await releaseContactAttempt(PENDING_ID, RESERVED_ATTEMPTS + 1)).toBe(false);
-      expect(await attemptsOf(PENDING_ID)).toBe(String(RESERVED_ATTEMPTS));
-      expect(await releaseContactAttempt(PENDING_ID, RESERVED_ATTEMPTS)).toBe(true);
-      expect(await attemptsOf(PENDING_ID)).toBe(String(RESERVED_ATTEMPTS - 1));
-      expect(await releaseContactAttempt(PENDING_ID, RESERVED_ATTEMPTS)).toBe(false);
-      expect(await attemptsOf(PENDING_ID)).toBe(String(RESERVED_ATTEMPTS - 1));
+    async function seedEntry(withMessage = true) {
+      if (withMessage) await storeMessage(PENDING_ID);
+      await redisCommands(url, [
+        ['ZADD', OUTBOX_KEY, RECEIVED_AT_SCORE, PENDING_ID],
+        ['HSET', ATTEMPTS_KEY, PENDING_ID, SEEDED_FAILURES],
+      ]);
+    }
+
+    const gaveUpScore = () => redisCommand(url, 'ZSCORE', GAVE_UP_KEY, PENDING_ID);
+
+    it('counts a failure only while the entry still has the score that was read', async () => {
+      await seedEntry();
+      const { recordContactFailure } = await outbox();
+
+      expect(await recordContactFailure(PENDING_ID, readScore + 1)).toBe(false);
+      expect(await attemptsOf(PENDING_ID)).toBe(SEEDED_FAILURES);
+      expect(await recordContactFailure(PENDING_ID, readScore)).toBe(true);
+      expect(await attemptsOf(PENDING_ID)).toBe(String(Number(SEEDED_FAILURES) + 1));
+      expect(await recordContactFailure(LOST_ID, readScore)).toBe(false);
+      expect(await attemptsOf(LOST_ID)).toBeNull();
     });
 
-    it('creates no counter for an id that has none', async () => {
-      const { releaseContactAttempt } = await outbox();
+    it('gives up only on an unchanged entry and keeps the record of the give up', async () => {
+      await seedEntry();
+      const { giveUpContact } = await outbox();
 
-      expect(await releaseContactAttempt(LOST_ID, RESERVED_ATTEMPTS)).toBe(false);
-      expect(await attemptsOf(LOST_ID)).toBeNull();
+      expect(await giveUpContact(PENDING_ID, readScore + 1)).toBe(false);
+      expect(await scoreOf(PENDING_ID)).toBe(RECEIVED_AT_SCORE);
+      expect(await gaveUpScore()).toBeNull();
+      expect(await giveUpContact(PENDING_ID, readScore)).toBe(true);
+      expect(await scoreOf(PENDING_ID)).toBeNull();
+      expect(await attemptsOf(PENDING_ID)).toBeNull();
+      expect(await gaveUpScore()).not.toBeNull();
+      expect(await messageExists(PENDING_ID)).toBe(true);
+    });
+
+    it('drops an orphan only while its message is still missing and the entry unchanged', async () => {
+      await seedEntry();
+      const { dropOrphanContact } = await outbox();
+
+      expect(await dropOrphanContact(PENDING_ID, readScore)).toBe(false);
+      await redisCommand(url, 'DEL', messageKey(PENDING_ID));
+      expect(await dropOrphanContact(PENDING_ID, readScore + 1)).toBe(false);
+      expect(await scoreOf(PENDING_ID)).toBe(RECEIVED_AT_SCORE);
+      expect(await dropOrphanContact(PENDING_ID, readScore)).toBe(true);
+      expect(await scoreOf(PENDING_ID)).toBeNull();
+      expect(await attemptsOf(PENDING_ID)).toBeNull();
     });
   });
 

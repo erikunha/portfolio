@@ -157,7 +157,7 @@ describe('contact delivery outcome', () => {
       ...validBody,
       receivedAt: expect.any(String),
     });
-    expect(options).toEqual({ ex: 7_776_000, nx: true });
+    expect(options).toEqual({ ex: 7_776_000 });
     expect(await redis.get(String(key))).toMatchObject(validBody);
     expect(send).toHaveBeenCalledOnce();
     expect(outboxWrites()).toHaveLength(0);

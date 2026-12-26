@@ -7,7 +7,8 @@ import { contactMessageId } from '@/features/contact/server/message-id';
 import {
   discardContactMessageUnlessPending,
   enqueueContact,
-  isContactPending,
+  removePendingContact,
+  requeuePendingContact,
   saveContactMessage,
 } from '@/features/contact/server/outbox';
 import {
@@ -87,7 +88,8 @@ const handleContact = defineHandler({
         saveMessage: saveContactMessage,
         discardUnlessPending: discardContactMessageUnlessPending,
         enqueue: enqueueContact,
-        isQueued: isContactPending,
+        requeueIfPending: requeuePendingContact,
+        clearPending: removePendingContact,
         deliver: sendContactMessage,
         now: Date.now,
         allowUnstoredSend: async () => (await getUnstoredSendAllowance().limit()).success,

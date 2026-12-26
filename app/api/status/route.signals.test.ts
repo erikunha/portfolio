@@ -87,6 +87,7 @@ async function queueMessage(ageMs: number): Promise<void> {
   const receivedAt = new Date(Date.now() - ageMs).toISOString();
   await redis.set(MESSAGE_KEY, JSON.stringify({ ...SENDER, receivedAt }));
   await redis.zadd(OUTBOX, { score: Date.parse(receivedAt), member: MSG_ID });
+  await redis.hset('contact:outbox:attempts', { [MSG_ID]: 1 });
 }
 
 const advanceHours = (hours: number) => vi.setSystemTime(Date.now() + hours * HOUR_MS);

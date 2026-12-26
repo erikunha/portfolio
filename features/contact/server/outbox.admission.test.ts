@@ -198,27 +198,52 @@ describe('contact outbox admission over the Upstash REST transport', () => {
     expect(server.units()).toEqual([]);
   });
 
-  it('confirms a pending id by its outbox score', async () => {
+  it('reads when a pending id was queued from its outbox score', async () => {
     server.pending.set('message-id', Date.parse(RECEIVED_AT));
-    const { isContactPending } = await import('./outbox');
+    const { getContactQueuedAt } = await import('./outbox');
 
-    expect(await isContactPending('message-id')).toBe(true);
-    expect(await isContactPending('other-id')).toBe(false);
+    expect(await getContactQueuedAt('message-id')).toBe(Date.parse(RECEIVED_AT));
+    expect(await getContactQueuedAt('other-id')).toBeNull();
     expect(server.units()).toEqual([
       [['zscore', OUTBOX_KEY, 'message-id']],
       [['zscore', OUTBOX_KEY, 'other-id']],
     ]);
   });
 
-  it('releases a reserved attempt through one compare-and-decrement unit keyed by the reserved count', async () => {
+  it('counts a failure through one unit that checks the score it was given', async () => {
     server.replyToEval({ result: 1 }, { result: 0 });
-    const { releaseContactAttempt } = await import('./outbox');
+    const { recordContactFailure } = await import('./outbox');
+    const unit = [
+      ['eval', expect.any(String), 2, OUTBOX_KEY, ATTEMPTS_KEY, 'message-id', '7', '1'],
+    ];
 
-    expect(await releaseContactAttempt('message-id', 2)).toBe(true);
-    expect(await releaseContactAttempt('message-id', 2)).toBe(false);
-    expect(server.units()).toEqual([
-      [['eval', expect.any(String), 1, ATTEMPTS_KEY, 'message-id', '2', '1']],
-      [['eval', expect.any(String), 1, ATTEMPTS_KEY, 'message-id', '2', '1']],
-    ]);
+    expect(await recordContactFailure('message-id', 7)).toBe(true);
+    expect(await recordContactFailure('message-id', 7)).toBe(false);
+    expect(server.units()).toEqual([unit, unit]);
+  });
+
+  it('rejects an entry change reply it cannot read', async () => {
+    server.replyToEval({ result: 'OK' });
+    const { recordContactFailure } = await import('./outbox');
+
+    await expect(recordContactFailure('message-id', 7)).rejects.toThrow('unknown reply');
+  });
+
+  it.each([
+    { reply: REPLY_ALREADY_PENDING, requeued: true },
+    { reply: REPLY_FULL, requeued: false },
+    { reply: REPLY_MESSAGE_MISSING, requeued: false },
+  ])('reads the admission reply $reply as requeued $requeued', async ({ reply, requeued }) => {
+    server.replyToEval({ result: reply });
+    const { requeuePendingContact } = await import('./outbox');
+
+    expect(await requeuePendingContact('message-id', RECEIVED_AT)).toBe(requeued);
+  });
+
+  it('rejects a requeue reply that would mean a new admission', async () => {
+    server.replyToEval({ result: REPLY_ADMITTED });
+    const { requeuePendingContact } = await import('./outbox');
+
+    await expect(requeuePendingContact('message-id', RECEIVED_AT)).rejects.toThrow('unknown reply');
   });
 });

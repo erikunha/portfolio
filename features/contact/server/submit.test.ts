@@ -28,7 +28,8 @@ function makeDeps(overrides: Partial<SubmitDeps> = {}): SubmitDeps {
     saveMessage: vi.fn().mockResolvedValue(undefined),
     discardUnlessPending: vi.fn().mockResolvedValue(CONTACT_DISCARD.discarded),
     enqueue: vi.fn().mockResolvedValue(true),
-    isQueued: vi.fn().mockResolvedValue(false),
+    requeueIfPending: vi.fn().mockResolvedValue(false),
+    clearPending: vi.fn().mockResolvedValue(undefined),
     deliver: vi.fn().mockResolvedValue(true),
     now: () => NOW_MS,
     allowUnstoredSend: vi.fn().mockResolvedValue(true),
@@ -106,6 +107,18 @@ describe('submitContact', () => {
     expect(deps.allowUnstoredSend).not.toHaveBeenCalled();
   });
 
+  it('spends no allowance when the request has no time left to send', async () => {
+    const deps = makeDeps({
+      saveMessage: vi.fn().mockRejectedValue(new Error('kv down')),
+      enqueue: vi.fn().mockRejectedValue(new Error('the message is not stored')),
+    });
+    expect(await submitContact({ ...input, deadlineMs: NOW_MS + 3_000 }, deps)).toBe(
+      'storage_failed',
+    );
+    expect(deps.allowUnstoredSend).not.toHaveBeenCalled();
+    expect(deps.deliver).not.toHaveBeenCalled();
+  });
+
   it('queues the message for retry when delivery fails', async () => {
     const deps = makeDeps({ deliver: vi.fn().mockResolvedValue(false) });
     expect(await submitContact(input, deps)).toBe('queued');
@@ -170,7 +183,10 @@ const HUNG_QUEUE_STEPS: { step: string; deps: Partial<SubmitDeps> }[] = [
   { step: 'joining the outbox', deps: { enqueue: vi.fn(silent) } },
   {
     step: 'checking the outbox',
-    deps: { enqueue: vi.fn().mockRejectedValue(new Error('lost')), isQueued: vi.fn(silent) },
+    deps: {
+      enqueue: vi.fn().mockRejectedValue(new Error('lost')),
+      requeueIfPending: vi.fn(silent),
+    },
   },
   {
     step: 'discarding the message',

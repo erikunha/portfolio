@@ -30,7 +30,10 @@ function failedDeliveryStore() {
       pending.add(msgId);
       return true;
     },
-    isQueued: async (msgId) => pending.has(msgId),
+    requeueIfPending: async (msgId) => pending.has(msgId),
+    clearPending: async (msgId) => {
+      pending.delete(msgId);
+    },
     deliver: async () => false,
     now: () => NOW_MS,
     allowUnstoredSend: async () => true,
@@ -81,7 +84,7 @@ describe('submitContact after an outbox write with an unknown outcome', () => {
         store.pending.add(msgId);
         throw new Error('response lost after the write');
       },
-      isQueued: async () => {
+      requeueIfPending: async () => {
         throw new Error('redis down');
       },
     };

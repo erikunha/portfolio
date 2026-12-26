@@ -1,7 +1,8 @@
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { readBoundedBody } from './read-body';
 
 const LIMIT = 16;
+const BODY_DEADLINE_MS = 5_000;
 const enc = new TextEncoder();
 
 function streamOf(chunks: string[]): ReadableStream<Uint8Array> {
@@ -14,6 +15,10 @@ function streamOf(chunks: string[]): ReadableStream<Uint8Array> {
 }
 
 describe('readBoundedBody', () => {
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
   it('returns the bytes of a body within the limit', async () => {
     const result = await readBoundedBody(
       { headers: new Headers(), body: streamOf(['{"a":', '1}']) },
@@ -61,5 +66,29 @@ describe('readBoundedBody', () => {
   it('returns null bytes for a request with no body', async () => {
     const result = await readBoundedBody({ headers: new Headers(), body: null }, LIMIT);
     expect(result).toEqual({ ok: true, bytes: null });
+  });
+
+  it('stops reading a body that does not arrive in time and cancels the stream', async () => {
+    vi.useFakeTimers();
+    let cancelled = false;
+    const body = new ReadableStream<Uint8Array>({
+      start(controller) {
+        controller.enqueue(enc.encode('{'));
+      },
+      cancel() {
+        cancelled = true;
+      },
+    });
+    let result: unknown;
+    void readBoundedBody({ headers: new Headers(), body }, LIMIT).then((value) => {
+      result = value;
+    });
+
+    await vi.advanceTimersByTimeAsync(BODY_DEADLINE_MS - 1);
+    expect(result).toBeUndefined();
+    await vi.advanceTimersByTimeAsync(1);
+
+    expect(result).toMatchObject({ ok: false, status: 400, code: 'invalid_body' });
+    expect(cancelled).toBe(true);
   });
 });

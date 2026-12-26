@@ -29,17 +29,18 @@ describe('contact message persistence', () => {
     expect(redis.callsOf('set')).toEqual([
       {
         command: 'set',
-        args: ['contact:msg:msg-1', JSON.stringify(payload), { ex: NINETY_DAYS_SECONDS, nx: true }],
+        args: ['contact:msg:msg-1', JSON.stringify(payload), { ex: NINETY_DAYS_SECONDS }],
       },
     ]);
   });
 
   it('forgets an id the retry gave up on once its message has expired', async () => {
-    const { CONTACT_GAVE_UP, countContactGiveUps, removePendingContact } = await import('./outbox');
+    const { countContactGiveUps, giveUpContact } = await import('./outbox');
+    await redis.zadd('contact:outbox', { score: 1, member: 'old' }, { score: 1, member: 'new' });
     vi.setSystemTime(0);
-    await removePendingContact('old', CONTACT_GAVE_UP);
+    await giveUpContact('old', 1);
     vi.setSystemTime(NINETY_DAYS_SECONDS * 1_000);
-    await removePendingContact('new', CONTACT_GAVE_UP);
+    await giveUpContact('new', 1);
 
     expect(await countContactGiveUps()).toBe(1);
   });
