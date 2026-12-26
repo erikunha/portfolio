@@ -189,7 +189,7 @@ Accepted gaps:
 
 ## Verification scope
 
-Both Lighthouse configs collect `/`, `/pt`, `/cv`, `/summary`, `/links`, `/links/en` and every listed design-system route.
+Both Lighthouse configs collect `/`, `/cv`, `/summary`, `/privacy`, their `/pt` twins, `/links`, `/links/en` and every design-system page.
 Every URL uses its config's shared assertions, which also include time to interactive (2500ms desktop, 4500ms mobile).
 Each URL is collected three times per config, and each assertion judges the median of its three values (`aggregationMethod: median`), so one slow or fast run does not decide it.
 `__tests__/meta/lighthouse-aggregation.test.ts` fails when the run count or the aggregation changes.

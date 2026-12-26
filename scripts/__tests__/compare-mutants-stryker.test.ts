@@ -1,8 +1,8 @@
 import { execFileSync } from 'node:child_process';
-import { mkdirSync, mkdtempSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
+import { cpSync, mkdirSync, mkdtempSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
-import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
+import { afterAll, beforeAll, describe, it } from 'vitest';
 import { hermeticEnv } from '@/__tests__/helpers/hermetic-git';
 import { main } from '@/scripts/gates/compare-mutants';
 
@@ -21,17 +21,22 @@ const FILES = {
   'price.test.js': testFile(STRICT),
 };
 
-let root = '';
+let sandbox = '';
+let seed = '';
+const inheritedConcurrency = process.env.STRYKER_COMPARE_CONCURRENCY;
 
 const git = (...args: string[]): void => {
-  execFileSync('git', args, { cwd: root, env: hermeticEnv() });
+  execFileSync('git', args, { cwd: seed, env: hermeticEnv() });
 };
 
 beforeAll(() => {
-  root = mkdtempSync(join(tmpdir(), 'compare-mutants-stryker-'));
-  for (const [file, body] of Object.entries(FILES)) writeFileSync(join(root, file), body);
-  mkdirSync(join(root, '.stryker-tmp'));
-  symlinkSync(resolve('node_modules'), join(root, 'node_modules'), 'junction');
+  process.env.STRYKER_COMPARE_CONCURRENCY = '1';
+  sandbox = mkdtempSync(join(tmpdir(), 'compare-mutants-stryker-'));
+  seed = join(sandbox, 'seed');
+  mkdirSync(seed);
+  for (const [file, body] of Object.entries(FILES)) writeFileSync(join(seed, file), body);
+  mkdirSync(join(seed, '.stryker-tmp'));
+  symlinkSync(resolve('node_modules'), join(seed, 'node_modules'), 'junction');
   git('init', '-q');
   git('add', '-A');
   git(
@@ -49,10 +54,15 @@ beforeAll(() => {
   );
 });
 
-afterAll(() => rmSync(root, { recursive: true, force: true }));
+afterAll(() => {
+  if (inheritedConcurrency === undefined) delete process.env.STRYKER_COMPARE_CONCURRENCY;
+  else process.env.STRYKER_COMPARE_CONCURRENCY = inheritedConcurrency;
+  rmSync(sandbox, { recursive: true, force: true });
+});
 
 async function compared(body: string) {
-  vi.stubEnv('STRYKER_COMPARE_CONCURRENCY', '1');
+  const root = mkdtempSync(join(sandbox, 'probe-'));
+  cpSync(seed, root, { recursive: true });
   writeFileSync(join(root, 'price.test.js'), body);
   writeFileSync(join(root, '.stryker-tmp/scope.txt'), 'price.js\n');
   const lines: string[] = [];
@@ -64,15 +74,18 @@ async function compared(body: string) {
   return { code, lines: lines.join('\n') };
 }
 
-describe('mutants compared with Stryker itself', { timeout: SUBPROCESS_TEST_TIMEOUT_MS }, () => {
-  it('holds when a named test still fails on every mutant', async () => {
+describe('mutants compared with Stryker itself', {
+  concurrent: true,
+  timeout: SUBPROCESS_TEST_TIMEOUT_MS,
+}, () => {
+  it('holds when a named test still fails on every mutant', async ({ expect }) => {
     expect(await compared(testFile(`describe('price', () => { ${STRICT} });`))).toEqual({
       code: 0,
       lines: 'held: 2 detected mutants still detected (2 mutants)',
     });
   });
 
-  it.each([
+  it.for<[string, string]>([
     [
       'a hook outside the tests failed',
       testFile(
@@ -91,7 +104,7 @@ describe('mutants compared with Stryker itself', { timeout: SUBPROCESS_TEST_TIME
         '});',
       ),
     ],
-  ])('does not hold when %s', async (_case, body) => {
+  ])('does not hold when %s', async ([, body], { expect }) => {
     const { code, lines } = await compared(body);
     expect(code).toBe(2);
     expect(lines).toContain('incomparable: not-measured: ');

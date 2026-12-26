@@ -2,6 +2,7 @@ import { readFileSync } from 'node:fs';
 import { join, relative, resolve } from 'node:path';
 import { text } from 'node:stream/consumers';
 import { createVitest } from 'vitest/node';
+import { runRemembering, stoppedOnFailure } from '../lib/failure-record.ts';
 import { isMain } from '../lib/is-main.ts';
 import { createHeavyLock } from '../lib/machine-lock.ts';
 import {
@@ -29,10 +30,9 @@ import {
   type RunOptions,
   renderReport,
   runSteps,
-  STARTING_ENV,
+  runTestFiles,
   type StepOutcome,
   SUITE_STEP_ID,
-  spawnCaptured,
   stepsFor,
   VERIFY_STEPS,
   type VerifyStep,
@@ -43,15 +43,20 @@ const PLAN_FLAG = '--plan';
 const STATIC_FLAG = '--static';
 const HELP_FLAG = '--help';
 const POLICY_PROJECT = 'policy';
-const SHARD_ENV = 'UNIT_SHARD';
 const SELECTED_RUN = ['exec', 'vitest', 'run'];
+const STOPPED_NOTICE = 'The rest did not run, because what failed before still fails.';
 
-const HELP = `pnpm verify:push [${STDIN_FLAG}] [${PLAN_FLAG}] [--concurrency <n>] [--verbose]
+const HELP = `pnpm verify:push [${STDIN_FLAG}] [${PLAN_FLAG}] [--fresh] [--concurrency <n>] [--verbose]
 
 Runs every static gate, then only the unit test files a change can affect. The change is
 the commits since the remote sha of each pre-push ref line (${STDIN_FLAG}), or since the merge
 base with origin/main, plus uncommitted files. It runs the full suite when that set is
 not certain. ${PLAN_FLAG} prints the selection and runs nothing.
+
+After a red run, the failed steps and test files run first, before any other step, and the
+run stops if they still fail. A static step whose result depends on file content alone and
+that passed on an identical tree is reported as reused. The other steps and the unit tests
+for the change are never reused. --fresh ignores the record and runs everything.
 
 A selected run does not check coverage and does not replace pnpm ci:full.
 The unit tests take the machine lock pnpm verify takes; a wait past its limit leaves them not run.
@@ -106,9 +111,7 @@ export function runSelected(
   files: readonly string[],
   run: readonly string[] = SELECTED_RUN,
 ): Promise<ExecResult> {
-  const env = { ...STARTING_ENV };
-  delete env[SHARD_ENV];
-  return spawnCaptured('pnpm', [...run, ...files], env);
+  return runTestFiles(files, run);
 }
 
 const suiteStep = (): VerifyStep[] =>
@@ -139,9 +142,12 @@ function planText(range: Range, selection: Selection): string {
   ].join('\n');
 }
 
+const isSelectedSuite = ({ id, verdict, files }: StepOutcome): boolean =>
+  id === SUITE_STEP_ID && files === undefined && verdict !== 'reused';
+
 function pushExecutor(selecting: Promise<Selection>): RunOptions['execute'] {
   return lockedSuite('verify:push', createHeavyLock(), async (step) => {
-    if (step.id !== SUITE_STEP_ID) return executeStep(step);
+    if (step.id !== SUITE_STEP_ID || step.files !== undefined) return executeStep(step);
     const selection = await selecting;
     process.stderr.write(`[verify:push] running ${suiteCommand(selection)}\n`);
     return runSuite(selection);
@@ -173,8 +179,12 @@ async function main(): Promise<number> {
     return EXIT.OK;
   }
   const labelled = async (outcome: StepOutcome): Promise<StepOutcome> =>
-    outcome.id === SUITE_STEP_ID ? { ...outcome, command: suiteCommand(await selecting) } : outcome;
-  const outcomes = await runSteps([...stepsFor({ staticOnly: true }), ...suiteStep()], {
+    isSelectedSuite(outcome) ? { ...outcome, command: suiteCommand(await selecting) } : outcome;
+  const outcomes = await runRemembering([...stepsFor({ staticOnly: true }), ...suiteStep()], {
+    root,
+    fresh: args.fresh === true,
+    wholeAlways: SUITE_STEP_ID,
+    run: runSteps,
     concurrency: args.concurrency,
     execute: pushExecutor(selecting),
     onFinish: (outcome) => {
@@ -182,11 +192,13 @@ async function main(): Promise<number> {
     },
   });
   const report = await Promise.all(outcomes.map(labelled));
-  const summary = summaryLines(await selecting, {
+  const stopped = stoppedOnFailure(outcomes);
+  const lines = summaryLines(await selecting, {
     changedFiles: range.kind === 'changes' ? range.files.length : 0,
-    suiteRan: outcomes.some((o) => o.id === SUITE_STEP_ID && o.verdict !== 'skipped'),
+    suiteRan: stopped || outcomes.some((o) => isSelectedSuite(o) && o.verdict !== 'skipped'),
     notRun: outcomes.some((o) => o.notRun === true),
   });
+  const summary = stopped ? [...lines, STOPPED_NOTICE] : lines;
   process.stdout.write(`\n${renderReport(report, { verbose: args.verbose })}\n\n`);
   process.stdout.write(`${[...summary, ...warning].join('\n')}\n`);
   return exitCodeFor(outcomes);

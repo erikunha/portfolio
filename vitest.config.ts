@@ -112,6 +112,7 @@ const SHARD_OPTION = SHARD === undefined ? {} : { shard: SHARD };
 
 const PROPERTY_SETUP = './tests/mocks/fast-check-setup.ts';
 export const LEAK_GUARD_SETUP = './tests/mocks/leak-guard-setup.ts';
+const DIGEST_SETUP = './tests/mocks/on-thread-digest-setup.ts';
 
 export const REDIS_TESTS = '**/*.redis.test.ts';
 
@@ -170,7 +171,7 @@ export default defineConfig({
         test: {
           name: 'unit-node',
           environment: 'node',
-          setupFiles: [PROPERTY_SETUP, LEAK_GUARD_SETUP],
+          setupFiles: [PROPERTY_SETUP, DIGEST_SETUP, LEAK_GUARD_SETUP],
           include: ['**/*.test.{ts,mjs}'],
           exclude: [...EXCLUDED, DOM_TS_TEST, ...POLICY_TESTS],
         },

@@ -281,7 +281,8 @@ const isComponentLeg = ({ project }: Leg): boolean => project.endsWith('-compone
 
 // biome-ignore lint/suspicious/noTemplateCurlyInString: the workflow expression is the literal text under test
 const PAGE_STEP_IF = "${{ !endsWith(matrix.project, '-components') }}";
-const COMPONENT_STEP_IF = "endsWith(matrix.project, '-components')";
+const COMPONENT_STEP_IF =
+  "endsWith(matrix.project, '-components') && !fromJSON(needs.detect-changes.outputs.reused || '{}')[matrix.project]";
 const TIMED_STEP_IF =
   // biome-ignore lint/suspicious/noTemplateCurlyInString: the workflow expression is the literal text under test
   "${{ !cancelled() && steps.server.outcome == 'success' && !endsWith(matrix.project, '-components') && startsWith(matrix.shard || '1/1', '1/') }}";
