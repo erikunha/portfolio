@@ -1,7 +1,7 @@
 'use client';
 import type { ButtonHTMLAttributes } from 'react';
 import { copyFeedbackEn } from '@/content/copy-button';
-import type { CopyFeedback } from '@/content/schemas';
+import type { CopyFeedback } from '@/content/footer.schema';
 import { cn } from '@/lib/class-names/cn';
 import {
   COPY_STATUS,

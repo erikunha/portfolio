@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
+import { CvDocumentSchema } from './cv.schema';
 import { cvDocument } from './reading-views';
-import { CvDocumentSchema } from './schemas';
 import { SITE_LOCALE, SITE_LOCALES } from './site-locale';
 
 const MAX_ITEM_CHARS = 160;

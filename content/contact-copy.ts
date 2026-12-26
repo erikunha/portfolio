@@ -1,6 +1,6 @@
 import { companyLinkCopy } from './company-link';
 import type { ContactContent } from './contact-types';
-import { reloadLossNotice } from './errors-client';
+import { reloadLossNotice } from './reload-loss-notice';
 import { localizedPath, SITE_LOCALE, type SiteLocale } from './site-locale';
 import { EMAIL_ADDRESS, LINKEDIN_URL } from './social-urls';
 import { WORK_SCOPE } from './work-scope';

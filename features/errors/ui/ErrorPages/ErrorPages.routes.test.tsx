@@ -5,7 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { RouteErrorPage } from '@/app/_composition/RouteErrorPage.client';
 import NotFound, { metadata } from '@/app/(en)/[...missing]/not-found';
 import { errorsContent } from '@/content/errors';
-import { ErrorsContentSchema } from '@/content/schemas';
+import { ErrorsContentSchema } from '@/content/errors.schema';
 import { SITE_LOCALE } from '@/content/site-locale';
 import { EMAIL_ADDRESS } from '@/content/social-urls';
 import { ellipsizeRef } from '@/features/errors/ui/ErrorPages/ErrorPages.client';

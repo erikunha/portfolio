@@ -1,5 +1,6 @@
 import { SHELL_PROMPT } from './brand';
-import type { ShellUi } from './schemas';
+import { SHELL_LIMITS } from './shell-limits';
+import type { ShellUi } from './shell-ui.schema';
 
 export type { ShellUi };
 
@@ -32,16 +33,7 @@ export const ShellLineKind = {
   RateLimit: 'ratelimit',
 } as const;
 
-export const SHELL_LIMITS = {
-  logEntries: 50,
-  commandHistory: 50,
-  confirmArmMs: 500,
-  requestTimeoutMs: 15_000,
-  placeholderTypeMs: 60,
-  placeholderHoldMs: 1800,
-  placeholderBackMs: 30,
-  placeholderPauseMs: 300,
-} as const;
+export { SHELL_LIMITS };
 
 export const SHELL_STATE_TOKEN = {
   seconds: '{seconds}',
