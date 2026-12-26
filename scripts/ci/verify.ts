@@ -1,6 +1,7 @@
 import { spawn } from 'node:child_process';
 import { performance } from 'node:perf_hooks';
 import { gatesFor } from '../gates/manifest.ts';
+import { runRemembering } from '../lib/failure-record.ts';
 import { isMain } from '../lib/is-main.ts';
 import { createHeavyLock, type HeavyLockClaim } from '../lib/machine-lock.ts';
 
@@ -9,9 +10,11 @@ export interface VerifyStep {
   command: string;
   needs: readonly string[];
   remediation?: string;
+  files?: readonly string[];
+  contentOnly?: boolean;
 }
 
-export type Verdict = 'passed' | 'failed' | 'skipped';
+export type Verdict = 'passed' | 'failed' | 'skipped' | 'reused';
 
 export interface StepOutcome {
   id: string;
@@ -21,6 +24,7 @@ export interface StepOutcome {
   output: string;
   remediation?: string;
   notRun?: boolean;
+  files?: readonly string[];
 }
 
 export interface ExecResult {
@@ -39,6 +43,7 @@ export interface VerifyArgs {
   concurrency: number;
   verbose: boolean;
   staticOnly?: boolean;
+  fresh?: boolean;
 }
 
 export const DEFAULT_CONCURRENCY = 4;
@@ -55,6 +60,9 @@ const CONCURRENCY_FLAG = '--concurrency';
 const VERBOSE_FLAG = '--verbose';
 const STATIC_FLAG = '--static';
 const HELP_FLAG = '--help';
+const FRESH_FLAG = '--fresh';
+const RERUN_ARGS = ['exec', 'vitest', 'run'];
+const SHARD_ENV = 'UNIT_SHARD';
 const MS_PER_SECOND = 1000;
 const DURATION_DIGITS = 1;
 const VERDICT_WIDTH = 7;
@@ -65,7 +73,13 @@ const isSuite = ({ id }: { id: string }): boolean => id === SUITE_STEP_ID;
 
 const STATIC_STEPS: readonly VerifyStep[] = gatesFor('verify')
   .filter((gate) => !isSuite(gate))
-  .map(({ id, command, needs = [], remediation }) => ({ id, command, needs, remediation }));
+  .map(({ id, command, needs = [], remediation, contentOnly = false }) => ({
+    id,
+    command,
+    needs,
+    remediation,
+    contentOnly,
+  }));
 
 const SUITE_STEPS: readonly VerifyStep[] = gatesFor('verify')
   .filter(isSuite)
@@ -114,6 +128,7 @@ async function attempt(entry: VerifyStep, execute: RunOptions['execute']): Promi
   return {
     id: entry.id,
     command: entry.command,
+    ...(entry.files === undefined ? {} : { files: entry.files }),
     verdict: result.notRun ? 'skipped' : ran,
     seconds: elapsedSeconds(startedAt),
     output: result.output,
@@ -177,7 +192,8 @@ export async function runSteps(
 }
 
 export function exitCodeFor(outcomes: readonly StepOutcome[]): number {
-  return outcomes.every((outcome) => outcome.verdict === 'passed') ? EXIT.OK : EXIT.FAILED;
+  const green = outcomes.every(({ verdict }) => verdict === 'passed' || verdict === 'reused');
+  return green ? EXIT.OK : EXIT.FAILED;
 }
 
 const formatSeconds = (seconds: number): string => `${seconds.toFixed(DURATION_DIGITS)}s`;
@@ -205,7 +221,8 @@ export function renderReport(
   );
   const count = (verdict: Verdict): number =>
     outcomes.filter((outcome) => outcome.verdict === verdict).length;
-  const summary = `${count('passed')} passed, ${count('failed')} failed, ${count('skipped')} skipped`;
+  const reused = count('reused') > 0 ? `, ${count('reused')} reused` : '';
+  const summary = `${count('passed')} passed, ${count('failed')} failed, ${count('skipped')} skipped${reused}`;
   const ranStatic = outcomes.some((outcome) => STATIC_STEPS.some(({ id }) => id === outcome.id));
   const notice = ranStatic && !outcomes.some(isSuite) ? [STATIC_ONLY_NOTICE] : [];
   return [...sections, [...rows, '', summary, ...notice].join('\n')].join('\n\n');
@@ -218,10 +235,12 @@ export function parseVerifyArgs(
   let concurrency = env[CONCURRENCY_ENV] ?? String(DEFAULT_CONCURRENCY);
   let verbose = false;
   let staticOnly = false;
+  let fresh = false;
   for (let index = 0; index < argv.length; index += 1) {
     const flag = argv[index];
     if (flag === VERBOSE_FLAG) verbose = true;
     else if (flag === STATIC_FLAG) staticOnly = true;
+    else if (flag === FRESH_FLAG) fresh = true;
     else if (flag === CONCURRENCY_FLAG) {
       index += 1;
       concurrency = argv[index] ?? '';
@@ -230,7 +249,12 @@ export function parseVerifyArgs(
   if (!POSITIVE_INTEGER.test(concurrency)) {
     throw new Error(`${CONCURRENCY_FLAG} needs a positive integer, got "${concurrency}"`);
   }
-  return { concurrency: Number(concurrency), verbose, ...(staticOnly ? { staticOnly } : {}) };
+  return {
+    concurrency: Number(concurrency),
+    verbose,
+    ...(staticOnly ? { staticOnly } : {}),
+    ...(fresh ? { fresh } : {}),
+  };
 }
 
 export function spawnCaptured(
@@ -250,7 +274,17 @@ export function spawnCaptured(
   });
 }
 
+export function runTestFiles(
+  files: readonly string[],
+  run: readonly string[] = RERUN_ARGS,
+): Promise<ExecResult> {
+  const env = { ...STARTING_ENV };
+  delete env[SHARD_ENV];
+  return spawnCaptured(PNPM, [...run, ...files], env);
+}
+
 export function executeStep(entry: VerifyStep): Promise<ExecResult> {
+  if (entry.files !== undefined) return runTestFiles(entry.files);
   const [file = PNPM, ...args] = entry.command.split(COMMAND_SEPARATOR);
   return spawnCaptured(file, args);
 }
@@ -271,11 +305,16 @@ export function progressLine(outcome: StepOutcome): string {
   return `[verify] ${outcome.verdict} ${formatSeconds(outcome.seconds)} ${outcome.command}\n`;
 }
 
-const HELP = `pnpm verify [--static] [--concurrency <n>] [--verbose]
+const HELP = `pnpm verify [--static] [--fresh] [--concurrency <n>] [--verbose]
 
 Runs the static gates in parallel, then the unit tests with coverage, and prints one table.
-The unit tests start only when every static gate passes. --static stops before them and
+The unit tests start only when every static gate passes, except that a failed unit run is
+tried again first. --static stops before them and
 does not clear a push. A failed gate prints its next step.
+After a red run, the failed steps and test files run first, before any other step, and the
+run stops if they still fail. A static step whose result depends on file content alone and
+that passed on an identical tree is reported as reused. The other steps and the unit tests
+with coverage are never reused. --fresh ignores the record and runs everything.
 A step that waits on a failed step is skipped. Output of a passing step is hidden unless
 --verbose is set. VERIFY_CONCURRENCY sets the default (${DEFAULT_CONCURRENCY}).
 The unit tests take a lock that every worktree of this user shares, so two heavy runs queue.
@@ -297,7 +336,11 @@ async function main(): Promise<number> {
     process.stderr.write(`verify: ${error instanceof Error ? error.message : String(error)}\n`);
     return EXIT.USAGE;
   }
-  const outcomes = await runSteps(stepsFor(args), {
+  const outcomes = await runRemembering(stepsFor(args), {
+    root: process.cwd(),
+    fresh: args.fresh === true,
+    wholeAlways: SUITE_STEP_ID,
+    run: runSteps,
     concurrency: args.concurrency,
     execute: lockedSuite('verify', createHeavyLock(), executeStep),
     onFinish: (outcome) => process.stderr.write(progressLine(outcome)),
