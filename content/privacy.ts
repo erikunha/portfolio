@@ -61,7 +61,7 @@ const sectionsFor: Record<SiteLocale, PrivacyContent['sections']> = {
       id: 'ip',
       heading: 'Your internet address (IP)',
       body: [
-        'It becomes a code before it is used to limit abuse. The site does not store the address, and the code is not kept with the text of your message or question. For 60 seconds it stays with a mark of the question, to stop repeats.',
+        'It becomes a code before it is used to limit abuse. The site does not store the address, and the code is not kept with the text of your message or question. A counter that limits abuse keeps the code for up to 24 hours. For 60 seconds it also stays with a mark of the question, to stop repeats.',
       ],
     },
     {
@@ -125,7 +125,7 @@ const sectionsFor: Record<SiteLocale, PrivacyContent['sections']> = {
       id: 'ip',
       heading: 'Seu endereço de internet (IP)',
       body: [
-        'Vira um código antes de ser usado para limitar abuso. O site não guarda o endereço, e o código não fica com o texto da mensagem nem da pergunta. Por 60 segundos, ele fica com uma marca da pergunta, para barrar repetição.',
+        'Vira um código antes de ser usado para limitar abuso. O site não guarda o endereço, e o código não fica com o texto da mensagem nem da pergunta. Um contador que limita abuso guarda o código por até 24 horas. Por 60 segundos, ele também fica com uma marca da pergunta, para barrar repetição.',
       ],
     },
     {

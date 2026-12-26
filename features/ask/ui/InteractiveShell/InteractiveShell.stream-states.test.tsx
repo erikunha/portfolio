@@ -168,7 +168,7 @@ describe('InteractiveShell stream states', () => {
     it('turns Retry-After into a visible countdown that keeps the local commands in reach', async () => {
       const container = await askLimited(String(TOTAL_SECONDS));
       const headline = visible(container).querySelector('strong');
-      expect(headline?.textContent).toBe('! slow down: 38 min until the next question');
+      expect(headline?.textContent).toBe('! question limit reached: wait 38 min');
       expect(bar(container)).toBe('.'.repeat(20));
       expect(visible(container).textContent).toContain('help, contact and whoami still work.');
       expect(container.querySelector('[data-kind="error"]')).toBeNull();
@@ -184,7 +184,7 @@ describe('InteractiveShell stream states', () => {
         await vi.advanceTimersByTimeAsync((TOTAL_SECONDS / 2) * 1000);
       });
       expect(visible(container).querySelector('strong')?.textContent).toBe(
-        '! slow down: 19 min until the next question',
+        '! question limit reached: wait 19 min',
       );
       expect(bar(container)).toBe(`${'#'.repeat(10)}${'.'.repeat(10)}`);
     });
@@ -192,7 +192,7 @@ describe('InteractiveShell stream states', () => {
     it('counts the last minute in seconds and says when asking works again', async () => {
       const container = await askLimited('45');
       expect(visible(container).querySelector('strong')?.textContent).toBe(
-        '! slow down: 45 s until the next question',
+        '! question limit reached: wait 45 s',
       );
       await act(async () => {
         await vi.advanceTimersByTimeAsync(45_000);
@@ -206,9 +206,9 @@ describe('InteractiveShell stream states', () => {
     it('announces the wait once and keeps the ticking text out of assistive tech', async () => {
       const container = await askLimited(String(TOTAL_SECONDS));
       const announced = within(container).getByRole('status').textContent;
-      expect(announced).toContain('! slow down: 38 min until the next question');
+      expect(announced).toContain('! question limit reached: wait 38 min');
       const staticText = container.querySelector('[data-kind="ratelimit"] .sr-only')?.textContent;
-      expect(staticText).toContain('! slow down: 38 min until the next question');
+      expect(staticText).toContain('! question limit reached: wait 38 min');
       await act(async () => {
         await vi.advanceTimersByTimeAsync(600_000);
       });
@@ -223,7 +223,7 @@ describe('InteractiveShell stream states', () => {
     it('speaks Portuguese', async () => {
       const container = await askLimited(String(TOTAL_SECONDS), SITE_LOCALE.pt);
       expect(visible(container).querySelector('strong')?.textContent).toBe(
-        '! vá com calma: 38 min até a próxima pergunta',
+        '! limite de perguntas atingido: espere 38 min',
       );
     });
 

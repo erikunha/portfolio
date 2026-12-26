@@ -152,13 +152,13 @@ describe('contact form delivery states', () => {
     [
       SITE_LOCALE.en,
       '~ saved, send not confirmed',
-      'Message saved. No automatic retries after 24 hours.',
+      contactCopy[SITE_LOCALE.en].queued.message,
       'Faster: message on LinkedIn ↗',
     ],
     [
       SITE_LOCALE.pt,
       '~ salvo, envio não confirmado',
-      'Mensagem salva. Não há reenvio automático depois de 24 horas.',
+      contactCopy[SITE_LOCALE.pt].queued.message,
       'Mais rápido: mensagem no LinkedIn ↗',
     ],
   ])(

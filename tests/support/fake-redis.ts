@@ -341,6 +341,7 @@ export class FakeRedis implements RedisCommands {
 
   private scriptFor(script: string): ScriptRun | undefined {
     if (/redis\.call\("INCRBY", key, incrementBy\)/.test(script)) return this.fixedWindowLimit;
+    if (/local value = redis\.call\('GET', key\)/.test(script)) return this.fixedWindowRemaining;
     if (/percentageInCurrent/.test(script) && /redis\.call\("INCRBY", currentKey/.test(script)) {
       return this.slidingWindowLimit;
     }
@@ -361,6 +362,11 @@ export class FakeRedis implements RedisCommands {
     const used = this.add(key ?? '', incrementBy ?? 1);
     if (used === incrementBy) this.expireInMs(key ?? '', windowMs ?? 0);
     return [used, effectiveLimit];
+  };
+
+  private readonly fixedWindowRemaining: ScriptRun = ([key = '', dynamicLimitKey], args) => {
+    const effectiveLimit = this.effectiveLimit(dynamicLimitKey, Number(args[0] ?? 0));
+    return [effectiveLimit - this.counter(key), effectiveLimit];
   };
 
   private readonly slidingWindowLimit: ScriptRun = (keys, args) => {

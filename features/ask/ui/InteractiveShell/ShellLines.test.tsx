@@ -65,12 +65,12 @@ describe('shell line parts', () => {
     const announcement = within(mounted.container).getByText('wait please');
     expect(announcement.textContent).toBe('wait please');
     expect(announcement).toHaveClass('sr-only');
-    expect(visible()?.textContent).toContain('! slow down: 3 s until the next question');
+    expect(visible()?.textContent).toContain('! question limit reached: wait 3 s');
     expect(within(visible() as HTMLElement).getByText(/^\[[.#]+\]$/).textContent).toBe(
       `[${'.'.repeat(20)}]`,
     );
     await advance(MS_PER_SECOND);
-    expect(visible()?.textContent).toContain('2 s until');
+    expect(visible()?.textContent).toContain('wait 2 s');
     await advance(MS_PER_SECOND * 2);
     expect(within(visible() as HTMLElement).getByText(states.rateLimitReady).textContent).toBe(
       states.rateLimitReady,
@@ -85,7 +85,7 @@ describe('shell line parts', () => {
     mounted = await mountClient(
       createElement(RateLimitCountdown, { seconds: 90, announcement: 'wait', states }),
     );
-    expect(within(mounted.container).getByText(/! slow down:/).textContent).toContain(
+    expect(within(mounted.container).getByText(/! question limit reached:/).textContent).toContain(
       `2 ${states.minutesUnit}`,
     );
   });
@@ -141,7 +141,9 @@ describe('ShellLine', () => {
       text: 'wait',
       retryAfter: 5,
     });
-    expect(within(withWait).getByText(/! slow down:/)).toHaveClass('shell-ratelimit-headline');
+    expect(within(withWait).getByText(/! question limit reached:/)).toHaveClass(
+      'shell-ratelimit-headline',
+    );
     mounted?.unmount();
     const withoutWait = await renderLine({
       id: 4,

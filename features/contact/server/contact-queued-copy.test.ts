@@ -9,11 +9,11 @@ const WINDOW_HOURS = CONTACT_MAX_RETRY_AGE_MS / MS_PER_HOUR;
 const QUEUED = {
   [SITE_LOCALE.en]: {
     title: '~ saved, send not confirmed',
-    message: `Message saved. No automatic retries after ${WINDOW_HOURS} hours.`,
+    message: `Message saved. The site tries to send it again for up to ${WINDOW_HOURS} hours.`,
   },
   [SITE_LOCALE.pt]: {
     title: '~ salvo, envio não confirmado',
-    message: `Mensagem salva. Não há reenvio automático depois de ${WINDOW_HOURS} horas.`,
+    message: `Mensagem salva. O site tenta enviar de novo por até ${WINDOW_HOURS} horas.`,
   },
 };
 

@@ -30,4 +30,12 @@ describe('HIRING_PROFILE', () => {
       history.map((entry) => entry.expectedCompletion !== null),
     );
   });
+
+  it('lists RAG only as personal project work, beside the other LLM names', async () => {
+    const { domains, stack_primary, stack_secondary } = await load();
+    const everything = [...stack_primary, ...stack_secondary, ...domains];
+
+    expect(everything.filter((name) => name.includes('RAG'))).toEqual(['RAG (personal projects)']);
+    expect(domains.indexOf('RAG (personal projects)')).toBe(domains.indexOf('agents') + 1);
+  });
 });
