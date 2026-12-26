@@ -1,5 +1,6 @@
 import { companyLinkCopy } from './company-link';
 import type { ContactContent } from './contact-types';
+import { reloadLossNotice } from './errors-client';
 import { localizedPath, SITE_LOCALE, type SiteLocale } from './site-locale';
 import { EMAIL_ADDRESS, LINKEDIN_URL } from './social-urls';
 import { WORK_SCOPE } from './work-scope';
@@ -79,9 +80,11 @@ const timezoneStillFor = (locale: SiteLocale) => {
       : `erik works 10:00 to 18:00, ${ERIK_PLACE} time`,
     failed: pt ? 'O relógio ao vivo não carregou.' : 'The live clock did not load.',
     retry: pt ? '[ TENTAR O RELÓGIO DE NOVO ]' : '[ RETRY LIVE CLOCK ]',
-    stale: pt
-      ? 'O relógio ao vivo precisa que a página seja carregada de novo. O texto digitado não será mantido.'
-      : 'The live clock needs the page loaded again. Text you typed will not be kept.',
+    stale: `${
+      pt
+        ? 'O relógio ao vivo precisa que a página seja carregada de novo.'
+        : 'The live clock needs the page loaded again.'
+    } ${reloadLossNotice[locale]}`,
     reload: pt ? '[ CARREGAR A PÁGINA DE NOVO ]' : '[ LOAD THE PAGE AGAIN ]',
     loaded: pt ? 'O relógio ao vivo carregou.' : 'The live clock loaded.',
   };

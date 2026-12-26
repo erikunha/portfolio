@@ -461,7 +461,7 @@ sequenceDiagram
     end
     alt admitted or renewed
         H-->>F: 202 { ok: false, requestId: id, error: { code: queued, message } }
-        F->>F: show saved, delivery pending + LinkedIn link
+        F->>F: show saved, send not confirmed + LinkedIn link
     else both writes threw, or the deadline passed
         H-->>F: 502
     else outbox full or id confirmed not pending

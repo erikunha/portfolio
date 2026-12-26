@@ -13,6 +13,7 @@ const FAILED_CHUNK_PATTERN =
 const PROBE_TIMEOUT_MS = 5_000;
 const HTTP_NOT_FOUND = 404;
 const HTTP_GONE = 410;
+const WORK_ON_SCREEN = '.shell-line-prompt,.contact-success,.ctz[data-picked]';
 
 let leaving = false;
 let asks = 0;
@@ -35,7 +36,8 @@ function claimRecovery(now: number): boolean {
   }
 }
 
-function holdsTypedText(): boolean {
+function holdsReaderWork(): boolean {
+  if (window.document.querySelectorAll(WORK_ON_SCREEN).length > 0) return true;
   const fields = window.document.querySelectorAll<HTMLInputElement>(
     'input:not([type=hidden],[type=checkbox],[type=radio]),textarea',
   );
@@ -51,7 +53,7 @@ async function reloadIfGone(address: string, onStays?: () => void, asked?: boole
   });
   const gone = status === HTTP_NOT_FOUND || status === HTTP_GONE;
   if (!gone || leaving) return;
-  const mayReload = !asked && asks === asksBefore && !holdsTypedText();
+  const mayReload = !asked && asks === asksBefore && !holdsReaderWork();
   if (mayReload && claimRecovery(Date.now())) window.location.reload();
   else onStays?.();
 }
