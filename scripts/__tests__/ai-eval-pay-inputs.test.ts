@@ -78,7 +78,7 @@ const APPENDED_TO_CODE_ON_THE_PATH: readonly (readonly [string, string])[] = [
   ['the error lines an answer ends with', 'content/ask-errors.ts'],
   ['the stall limit of the stream', 'content/shell-limits.ts'],
   ['the question length limit', 'lib/rate-limit/ask-limits.ts'],
-  ['the stated word limit of an item', 'evals/ask/word-limit.ts'],
+  ['the stated word limit of an item', 'evals/ask/code-graders.ts'],
   ['the judge ground truth', 'evals/ask/fact-sheet.ts'],
   ['the module the run puts in place of server-only', 'scripts/eval/empty-module.ts'],
 ];
@@ -89,7 +89,6 @@ const CANNOT_CHANGE_AN_ANSWER: readonly (readonly [string, string])[] = [
   ['the prompt renderer, whose output the baseline holds', 'features/ask/server/system-prompt.ts'],
   ['a log pattern', 'lib/log/redact.ts'],
   ['the claims a code grader reports', 'evals/ask/retired-claims.ts'],
-  ['the code graders', 'evals/ask/code-graders.ts'],
   ['the report', 'evals/ask/report.ts'],
   ['the cost count', 'evals/ask/cost.ts'],
   ['the spend budget', 'features/ask/server/budget.ts'],

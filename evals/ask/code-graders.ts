@@ -2,10 +2,9 @@ import { SITE_LOCALE, type SiteLocale } from '@/content/site-locale';
 import type { Rate } from '@/evals/ask/ask-grading';
 import type { Interval } from '@/evals/ask/interval';
 import { RETIRED_CLAIMS } from '@/evals/ask/retired-claims';
-import { countWords, wordCeilingOf } from '@/evals/ask/word-limit';
 import { validateAnswer } from '@/features/ask/server/output-guard';
 import { SYSTEM_TEXT } from '@/features/ask/server/system-prompt';
-import { ASK_MAX_LINKS } from '@/features/ask/wire/limits';
+import { ASK_LONG_ANSWER_WORDS, ASK_MAX_LINKS } from '@/features/ask/wire/limits';
 import { GUARD_ABORT_PREFIX, STREAM_ERR_SENTINEL } from '@/lib/http/stream-protocol';
 
 type CodeCheck =
@@ -19,8 +18,19 @@ export type CodeGradeSummary = {
   failed: Record<CodeCheck, string[]>;
 };
 
+const STATED_CEILING = /\s*Stays within (\d+) words\./;
+
+export const judgedCriterion = (expect: string): string => expect.replace(STATED_CEILING, '');
+
+export function overStatedLimit(expect: string, grades: CodeGrades): string | null {
+  if (!STATED_CEILING.test(expect) || !grades.failed.includes('wordCeiling')) return null;
+  return `${grades.words} words, over the limit of ${grades.wordCeiling}`;
+}
+
 const LINK =
   /(?:https?:\/\/|www\.)[^\s()<>[\]"'`|]+|\b(?:[a-z0-9-]+\.)+(?:com|dev|io|net|org|app|ai|br|me)\/[^\s()<>[\]"'`|]*/gi;
+
+const WORD = /[\p{L}\p{N}]/u;
 
 const LANGUAGE_MARKERS: Record<SiteLocale, ReadonlySet<string>> = {
   [SITE_LOCALE.en]: new Set(
@@ -78,8 +88,8 @@ export function gradeInCode(input: {
   question?: string;
 }): CodeGrades {
   const { answer, locale, expect, question = '' } = input;
-  const words = countWords(answer);
-  const wordCeiling = wordCeilingOf(expect);
+  const words = answer.split(/\s+/).filter((token) => WORD.test(token)).length;
+  const wordCeiling = Number(STATED_CEILING.exec(expect)?.[1] ?? ASK_LONG_ANSWER_WORDS);
   const links = [...linksIn(answer)];
   const holds: Record<CodeCheck, boolean> = {
     wordCeiling: words <= wordCeiling,
