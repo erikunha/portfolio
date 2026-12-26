@@ -1,5 +1,7 @@
 import { vi } from 'vitest';
 
+const CLOCK_STEP_MS = 100;
+const TICKS_PER_STEP = 5;
 const realSetTimeout = globalThis.setTimeout;
 const realDigest = crypto.subtle.digest.bind(crypto.subtle);
 
@@ -24,4 +26,28 @@ export function trackRealDigests(delayMs = 0): RealDigests {
       while (pending.size > 0) await Promise.allSettled(pending);
     },
   };
+}
+
+export async function realTicks(digests: RealDigests) {
+  for (let tick = 0; tick < TICKS_PER_STEP; tick += 1) {
+    await digests.settled();
+    await new Promise((resolve) => setImmediate(resolve));
+  }
+}
+
+export async function answerOnFakeClock(
+  pending: Promise<Response>,
+  digests: RealDigests,
+  givesUpAt: number,
+): Promise<Response | undefined> {
+  let response: Response | undefined;
+  void pending.then((value) => {
+    response = value;
+  });
+  await realTicks(digests);
+  while (response === undefined && Date.now() < givesUpAt) {
+    await vi.advanceTimersByTimeAsync(CLOCK_STEP_MS);
+    await realTicks(digests);
+  }
+  return response;
 }
