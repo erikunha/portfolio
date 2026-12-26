@@ -10,6 +10,7 @@ import {
 } from '@/lib/rate-limit/rate-limit';
 import type { RateLimitIdentifier } from '@/lib/server/rate-limit-key';
 import { defineHandler, err, ok } from '@/lib/server/route';
+import { utcDay } from '@/lib/time/time';
 
 const SMOKE_PREFIX = '[smoke]';
 const MAX_LOG_BODY_BYTES = 32_768;
@@ -53,12 +54,12 @@ async function isOverIpDailyCap(ipHash: RateLimitIdentifier, requestId: string):
   return false;
 }
 
-async function isOverSharedDailyCap(requestId: string): Promise<boolean> {
+async function isOverSharedDailyCap(day: string, requestId: string): Promise<boolean> {
   try {
     const { success: underDailyCap } = await getErrorLogDailyLimit().limit();
     if (!underDailyCap) {
       log.warn('error-log daily cap reached, dropping record', { requestId });
-      await markCapReached('client', requestId);
+      await markCapReached('client', day, requestId);
       return true;
     }
   } catch (capErr) {
@@ -78,12 +79,13 @@ const handleLog = defineHandler({
       return ok({ requestId });
     }
     if (await isOverIpDailyCap(ipHash, requestId)) return ok({ requestId });
-    if (await isOverSharedDailyCap(requestId)) return ok({ requestId });
+    const day = utcDay(new Date());
+    if (await isOverSharedDailyCap(day, requestId)) return ok({ requestId });
 
     const errId = crypto.randomUUID();
     const userAgent = req.headers.get('user-agent')?.slice(0, MAX_USER_AGENT_CHARS);
     try {
-      await storeErrorReport(body, { source: 'client', errId, requestId, userAgent });
+      await storeErrorReport(body, { source: 'client', errId, requestId, day, userAgent });
     } catch (kvErr) {
       log.error('error-log KV write failed', { requestId, errId, err: kvErr });
       return err({

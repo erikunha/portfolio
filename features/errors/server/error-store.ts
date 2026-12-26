@@ -7,7 +7,7 @@ import { log } from '@/lib/log/log';
 import { describeError } from '@/lib/log/log-error';
 import { reportOrigin } from '@/lib/log/report-origin';
 import { getRedis } from '@/lib/redis/redis';
-import { HOURS_PER_DAY, SECONDS_PER_HOUR, utcDay } from '@/lib/time/time';
+import { HOURS_PER_DAY, SECONDS_PER_HOUR } from '@/lib/time/time';
 
 export const SERVER_FINGERPRINT_PREFIX = 'srv-';
 
@@ -53,11 +53,20 @@ export function errorCapKey(source: ErrorSource, day: string): string {
   return `${ERR_CAP_KEY_PREFIXES[source]}${KEY_SEPARATOR}${day}`;
 }
 
-export async function markCapReached(source: ErrorSource, requestId: string): Promise<void> {
-  const capKey = errorCapKey(source, utcDay(new Date()));
+const markedCapKeys = new Set<string>();
+
+export async function markCapReached(
+  source: ErrorSource,
+  day: string,
+  requestId: string,
+): Promise<void> {
+  const capKey = errorCapKey(source, day);
+  if (markedCapKeys.has(capKey)) return;
+  markedCapKeys.add(capKey);
   try {
     await getRedis().multi().incr(capKey).expire(capKey, ERR_CAP_TTL_S).exec();
   } catch (markErr) {
+    markedCapKeys.delete(capKey);
     log.warn('error-log cap marker failed', { requestId, err: markErr });
   }
 }
@@ -66,6 +75,7 @@ type ReportMeta = {
   source: ErrorSource;
   errId: string;
   requestId: string;
+  day: string;
   userAgent?: string | undefined;
 };
 
@@ -88,12 +98,11 @@ function clientContext(report: ErrorReport, userAgent: string | undefined) {
   };
 }
 
-function entryOf(report: ErrorReport, { source, errId, userAgent }: ReportMeta) {
-  const today = utcDay(new Date());
+function entryOf(report: ErrorReport, { source, errId, day, userAgent }: ReportMeta) {
   const release = report.release ?? UNKNOWN_RELEASE;
   const fromServer = source === 'server';
   const fingerprint = `${fromServer ? SERVER_FINGERPRINT_PREFIX : ''}${errorFingerprint(report)}`;
-  const keyTail = [release, today, fingerprint].join(KEY_SEPARATOR);
+  const keyTail = [release, day, fingerprint].join(KEY_SEPARATOR);
   const context = fromServer ? {} : clientContext(report, userAgent);
 
   return {
@@ -101,7 +110,7 @@ function entryOf(report: ErrorReport, { source, errId, userAgent }: ReportMeta) 
     countKey: `${ERR_COUNT_KEY_PREFIX}${KEY_SEPARATOR}${keyTail}`,
     latestKey: `${ERR_LATEST_KEY_PREFIX}${KEY_SEPARATOR}${keyTail}`,
     untaggedKey: `${ERR_UNTAGGED_KEY_PREFIX}${KEY_SEPARATOR}${keyTail}`,
-    dayIndexKey: `${ERR_DAY_INDEX_KEY_PREFIX}${KEY_SEPARATOR}${today}`,
+    dayIndexKey: `${ERR_DAY_INDEX_KEY_PREFIX}${KEY_SEPARATOR}${day}`,
     dayIndexMember: [release, fingerprint].join(KEY_SEPARATOR),
     untagged: !('origin' in context),
     record: {

@@ -4,7 +4,7 @@ import { errorFingerprint } from '@/lib/errors/error-fingerprint';
 import { sharedFakeRedis as redis } from '@/tests/support/fake-redis';
 import { spyOnLog } from '@/tests/support/log';
 import { readDigestDay } from './digest-store';
-import { serverErrorReport, storeErrorReport } from './error-store';
+import { markCapReached, serverErrorReport, storeErrorReport } from './error-store';
 
 vi.mock('@upstash/redis', async () => {
   const { sharedFakeRedis } = await import('@/tests/support/fake-redis');
@@ -46,6 +46,7 @@ const storeServer = (error: unknown, digest?: string) =>
     source: 'server',
     errId: 'e1',
     requestId: 'e1',
+    day: DAY,
   });
 
 beforeEach(async () => {
@@ -169,5 +170,51 @@ describe('storeErrorReport', () => {
     redis.failWith(new Error('redis down'));
 
     await expect(storeServer(exampleError())).rejects.toThrow('redis down');
+  });
+});
+
+describe('markCapReached', () => {
+  const at = (day: string) => vi.setSystemTime(new Date(`${day}T12:00:00.000Z`));
+  const drop = (day: string) => markCapReached('server', day, 'e1');
+
+  beforeEach(() => {
+    redis.clearCalls();
+  });
+
+  it('writes the marker once for five drops of one day, per source', async () => {
+    const day = '2026-12-10';
+    at(day);
+
+    await Promise.all([1, 2, 3, 4, 5].map(() => drop(day)));
+    await markCapReached('client', day, 'e1');
+
+    expect(redis.callsOf('incr').map(({ args }) => args[0])).toEqual([
+      `errcapsrv:${day}`,
+      `errcap:${day}`,
+    ]);
+  });
+
+  it('tries a failed write again on the next drop, then stops', async () => {
+    const day = '2026-12-11';
+    at(day);
+    redis.failCommand('incr', new Error('store down'));
+    await drop(day);
+    redis.recover();
+
+    await drop(day);
+    await drop(day);
+
+    expect(await redis.get(`errcapsrv:${day}`)).toBe(1);
+  });
+
+  it('marks again on a new day', async () => {
+    const [first, second] = ['2026-12-12', '2026-12-13'];
+    for (const day of [first, first, second, second]) {
+      at(day);
+      await drop(day);
+    }
+
+    expect(await redis.get(`errcapsrv:${first}`)).toBe(1);
+    expect(await redis.get(`errcapsrv:${second}`)).toBe(1);
   });
 });

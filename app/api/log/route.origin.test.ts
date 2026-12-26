@@ -107,7 +107,7 @@ describe('/api/log report origin tag and cap marker', () => {
       const fingerprint = errorFingerprint({ message, stack: OWN_STACK });
       expect(await redis.get(`err:r1:${DAY}:${fingerprint}`)).toBeNull();
     }
-    expect(await redis.get(`errcap:${DAY}`)).toBe(2);
+    expect(await redis.get(`errcap:${DAY}`)).toBe(1);
     expect(await redis.ttl(`errcap:${DAY}`)).toBe(DAY_SECONDS * 2);
   });
 

@@ -131,9 +131,22 @@ describe('onRequestError and the daily digest', () => {
   });
 
   afterEach(() => {
+    vi.restoreAllMocks();
     logs.restore();
     vi.useRealTimers();
   });
+
+  const passMidnightInLimiter = () => {
+    const limiter = getErrorServerDailyLimit();
+    const judge = limiter.limit.bind(limiter);
+    vi.setSystemTime(new Date(`${day}T23:59:59.900Z`));
+    vi.spyOn(limiter, 'limit').mockImplementation(async () => {
+      const verdict = await judge();
+      vi.setSystemTime(Date.now() + 200);
+      return verdict;
+    });
+  };
+  const nextDay = () => new Date(Date.parse(day) + 86_400_000).toISOString().slice(0, 10);
 
   it('lists the error in the digest with the client cap spent and without its message', async () => {
     await spend(getErrorLogDailyLimit(), CLIENT_DAILY_CAP);
@@ -190,6 +203,38 @@ describe('onRequestError and the daily digest', () => {
     expect(await redis.get(`errcapsrv:${day}`)).toBe(1);
     expect(await redis.ttl(`errcapsrv:${day}`)).toBe(CAP_MARKER_TTL_S);
     expect(await redis.get(`errcap:${day}`)).toBeNull();
+  });
+
+  it('marks the server cap once for five dropped errors', async () => {
+    await spend(getErrorServerDailyLimit(), SERVER_DAILY_CAP);
+    const onRequestError = await loadHook();
+
+    for (let dropped = 0; dropped < 5; dropped += 1) {
+      await onRequestError(defect(), request, context);
+    }
+
+    expect(await redis.get(`errcapsrv:${day}`)).toBe(1);
+  });
+
+  it('marks the day the limiter judged when midnight passes before the marker', async () => {
+    await spend(getErrorServerDailyLimit(), SERVER_DAILY_CAP);
+    passMidnightInLimiter();
+    const onRequestError = await loadHook();
+
+    await onRequestError(defect(), request, context);
+
+    expect(await redis.get(`errcapsrv:${day}`)).toBe(1);
+    expect(await redis.get(`errcapsrv:${nextDay()}`)).toBeNull();
+  });
+
+  it('files the record under the day the limiter judged when midnight passes', async () => {
+    passMidnightInLimiter();
+    const onRequestError = await loadHook();
+
+    await onRequestError(defect(), request, context);
+
+    expect((await readDigestDay(day)).totals).toHaveLength(1);
+    expect((await readDigestDay(nextDay())).totals).toEqual([]);
   });
 
   it('only warns when the cap marker cannot be written', async () => {

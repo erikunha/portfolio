@@ -173,7 +173,10 @@ The shared daily caps of `/api/log`, `/api/vitals`, server errors and the CSP co
 name, the stack frames, the route path, the release and the digest. It never holds the message, the query string, a
 header, an address or a user agent. Its fingerprint starts with `srv-`, which `/api/log` cannot produce, it carries
 no `origin`, and it spends only `rl:errsrv:day`. Past that cap the record is dropped, the drop is logged and
-`errcapsrv:<day>` is counted for two days, so the digest names the server cap.
+`errcapsrv:<day>` is kept for two days, so the digest names the server cap.
+Each instance writes a cap marker, `errcap:<day>` or `errcapsrv:<day>`, once per day, and tries again on the next
+drop if the write fails.
+Each report takes its UTC day once, before the shared cap is checked, and files the record and the marker under it.
 The hook stores the record through `afterResponse` (`lib/server/after-response.ts`). Inside a request scope the write
 runs in `after()`. Outside one, as for a route handler error, the platform's `waitUntil` keeps the function alive.
 With neither, the hook waits for the write.
