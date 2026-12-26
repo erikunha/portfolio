@@ -2,7 +2,7 @@ import { getAllByRole, getAllByText, getByRole } from '@testing-library/dom';
 import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
-import { heroContent } from '@/content/hero';
+import { heroContent, heroTagline } from '@/content/hero';
 import { profile } from '@/content/profile';
 import { SITE_LOCALE } from '@/content/site-locale';
 import { Hero } from './Hero';
@@ -21,15 +21,16 @@ describe('Hero identity and static actions', () => {
     for (const hero of doc.querySelectorAll(
       '[data-testid="hero-desktop"], [data-testid="hero-mobile"]',
     )) {
-      const name = getByRole(hero as HTMLElement, 'heading', { name: 'Erik Cunha', level: 1 });
-      expect(name?.textContent).toBe('Erik Cunha');
+      const name = getByRole(hero as HTMLElement, 'heading', {
+        name: profile.displayName,
+        level: 1,
+      });
+      expect(name?.textContent).toBe(profile.displayName);
       expect(name?.hasAttribute('aria-hidden')).toBe(false);
       expect(name?.classList.contains('sr-only')).toBe(false);
       expect(name?.getAttribute('role') ?? 'heading').toBe('heading');
       const title = hero.querySelector('.hero-stack');
-      expect(title?.textContent).toBe(
-        'AI Engineer · 8+ years · TypeScript, Python, Node.js, PostgreSQL, MongoDB, React, Next.js, Angular, AWS · LLM Systems, Evals, Agents, RAG, LangChain, LangGraph, LangSmith',
-      );
+      expect(title?.textContent).toBe(heroTagline(SITE_LOCALE.en));
       expect(title?.closest('[aria-hidden="true"], [aria-live], [role="status"]')).toBeNull();
       expect(hero.textContent).toContain(
         'TypeScript, Python, Node.js, PostgreSQL, MongoDB, React, Next.js, Angular, AWS · LLM Systems, Evals, Agents, RAG, LangChain, LangGraph, LangSmith',
@@ -42,7 +43,7 @@ describe('Hero identity and static actions', () => {
       expect(hero.textContent).toContain('private markets');
       expect(hero.textContent).toContain('LANG: PT-BR native · EN C1');
     }
-    expect(getAllByRole(doc, 'heading', { name: 'Erik Cunha', level: 1 })).toHaveLength(2);
+    expect(getAllByRole(doc, 'heading', { name: profile.displayName, level: 1 })).toHaveLength(2);
     expect(doc.querySelector('h1.sr-only')).toBeNull();
   });
 
@@ -65,7 +66,7 @@ describe('Hero identity and static actions', () => {
   it('keeps exactly one h1 in the DOM and a level-1 heading in each variant', () => {
     const doc = getDOM();
     expect(doc.querySelectorAll('h1')).toHaveLength(1);
-    const names = getAllByRole(doc, 'heading', { name: 'Erik Cunha' });
+    const names = getAllByRole(doc, 'heading', { name: profile.displayName });
     expect(names).toHaveLength(2);
     for (const name of names) {
       const level = name.tagName === 'H1' ? '1' : name.getAttribute('aria-level');
