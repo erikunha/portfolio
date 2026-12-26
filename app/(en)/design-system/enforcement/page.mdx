@@ -58,10 +58,10 @@ directories have no CSS Modules.
 | Dependency pinning | `pnpm check:dep-pinning` |
 | Dependency vetting (purpose, license, install scripts) | `pnpm check:dependency-vetting` |
 | Test integrity (no focused test, assertion-less body or unexplained skip) | `pnpm check:test-integrity` |
-| Doc drift (paths marked in `ARCHITECTURE.md` exist, and every `pnpm` script a doc names exists) | `pnpm check:doc-drift` |
-| Section order (rendered section ids match the registry) | `pnpm check:section-order` |
+| Doc drift (the `ARCHITECTURE.md` tree matches disk, and every repository path and `pnpm` script a doc names exists) | `pnpm check:doc-drift` |
+| Section order (no CSS `order` on a `#sec-*` rule, and no `#sec-*` rule for an id no source renders) | `pnpm check:section-order` |
 | Change-filter paths (no orphaned CI path filter) | `pnpm check:detect-changes-paths` |
-| Static analysis (CI fails on a finding the baseline does not hold) | `pnpm lint:semgrep` |
+| Static analysis (CI fails on a finding the baseline does not hold) | `pnpm lint:semgrep`, then `pnpm lint:semgrep:baseline` |
 | Secret scan | `pnpm gitleaks:staged` before commit; the `gitleaks` CI job |
 | Global chunk size (220KB gzip) | `pnpm bundle-check` |
 | Per-route first-load JS (165.4KB gzip) | `pnpm route-js-check` |
