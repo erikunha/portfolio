@@ -57,8 +57,9 @@ Whether it pays is the content hash (`scripts/ci/ai-eval-hash.ts`). A module new
 imports counts as shaping the answer until `scripts/ci/ai-eval-inputs.ts` lists it, and
 `scripts/__tests__/ai-eval-pay-inputs.test.ts` fails until then. List it as unable to change an
 answer only when it can neither change what the model receives, the text of the answer nor the
-verdict. A content file the eval questions or the fact sheet read may be held by the prompt
-baseline only while `evals/ask/ground-truth-in-prompt.test.ts` finds every value in the prompt.
+verdict, and give each of its exports a reason in `scripts/__tests__/ai-eval-not-hashed.test.ts`.
+A content file may be held by the prompt baseline only while every field the judge reads from it
+is one the prompt renders (`evals/ask/ground-truth-in-prompt.test.ts`).
 
 The eval step has a 15-minute timeout,
 so a slow Gateway run can hit the limit and fail the check.

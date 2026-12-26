@@ -356,7 +356,7 @@ Every key named in a `.env*.local` file (names only) is blanked, so the app cann
   Code is read as files: what `evals/ask/runner.ts` imports, minus the files `scripts/ci/ai-eval-inputs.ts` lists as held by the baseline or as unable to change an answer.
   A file on no list counts as shaping the answer, and `scripts/__tests__/ai-eval-pay-inputs.test.ts` fails until it is listed.
   The `ask:eval` scripts, the resolved `ai` and `@ai-sdk/*` versions and `scripts/eval/empty-module.ts` complete it.
-  The workflow, `.nvmrc`, `tsconfig.json`, contact and page text, log patterns, budget, report and publishing code are left to the unit tests.
+  The workflow, `.nvmrc`, `tsconfig.json`, contact and page text, log patterns, budget and publishing code are left to the unit tests.
   `scripts/__tests__/ai-eval-unseen-inputs.test.ts` fails when the eval starts to read a file, compute an import or load a new package.
   The `AI Eval` check in `ai-eval.yml` runs it when the `ai-eval` label is added to an open pull request whose LLM content changed and has no passing run.
   The weekly `ask-eval.yml` workflow runs it on `main`.

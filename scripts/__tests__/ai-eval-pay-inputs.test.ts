@@ -2,6 +2,7 @@ import { execFileSync } from 'node:child_process';
 import { copyFileSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
+import ts from '@typescript/typescript6';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { inheritedEnvWithIsolatedGit } from '@/__tests__/helpers/hermetic-git';
 import { aiEvalHash, aiEvalInputFiles } from '../ci/ai-eval-hash.ts';
@@ -11,13 +12,36 @@ import {
   AI_EVAL_PROMPT_BASELINE,
 } from '../ci/ai-eval-inputs.ts';
 import { AI_PATHS } from '../ci/detect-changes-paths.ts';
-import { importClosure } from '../lib/import-closure.ts';
+import { importClosure, resolveSpecifier } from '../lib/import-closure.ts';
 
 const SUBPROCESS_TEST_TIMEOUT_MS = 60_000;
 const APPENDED = '\nexport const SCRATCH_EDIT = 1;\n';
 const REPOSITORY = process.cwd();
 const { shapesTheAnswer, decidesTheVerdict, heldByThePromptBaseline, cannotChangeAnAnswer } =
   AI_EVAL_CLASSIFICATION;
+
+const VALIDATES_AND_WRITES_NO_VALUE: readonly string[] = [
+  'content/schema-primitives.ts',
+  'content/schemas.ts',
+];
+
+const carriesValues = (statement: ts.Statement): boolean =>
+  ts.isImportDeclaration(statement)
+    ? !statement.importClause?.isTypeOnly
+    : ts.isExportDeclaration(statement) && !statement.isTypeOnly;
+
+function valueImports(file: string): string[] {
+  const text = readFileSync(join(REPOSITORY, file), 'utf8');
+  return ts
+    .createSourceFile(file, text, ts.ScriptTarget.Latest)
+    .statements.filter(carriesValues)
+    .flatMap((statement) => {
+      const { moduleSpecifier } = statement as ts.ImportDeclaration;
+      if (!moduleSpecifier) return [];
+      const specifier = (moduleSpecifier as ts.StringLiteral).text;
+      return resolveSpecifier(specifier, file, REPOSITORY) ?? [];
+    });
+}
 
 type Edit = readonly [string, string, string | RegExp, string];
 
@@ -80,6 +104,13 @@ const APPENDED_TO_CODE_ON_THE_PATH: readonly (readonly [string, string])[] = [
   ['the question length limit', 'lib/rate-limit/ask-limits.ts'],
   ['the stated word limit of an item', 'evals/ask/code-graders.ts'],
   ['the judge ground truth', 'evals/ask/fact-sheet.ts'],
+  ['the verdict and exit rules of the run', 'evals/ask/report.ts'],
+  ['the choice between a retry and a grade', 'evals/ask/ask-retry.ts'],
+  ['the run selection, which can drop every gate', 'evals/ask/only-filter.ts'],
+  ['the reader of the question bytes', 'lib/server/read-body.ts'],
+  ['a judge fact the prompt does not state, the city', 'content/profile.ts'],
+  ['a judge fact the prompt does not state, the titles', 'content/profile-title.ts'],
+  ['a judge fact the prompt does not state, the contact address', 'content/social-urls.ts'],
   ['the module the run puts in place of server-only', 'scripts/eval/empty-module.ts'],
 ];
 
@@ -89,8 +120,8 @@ const CANNOT_CHANGE_AN_ANSWER: readonly (readonly [string, string])[] = [
   ['the prompt renderer, whose output the baseline holds', 'features/ask/server/system-prompt.ts'],
   ['a log pattern', 'lib/log/redact.ts'],
   ['the claims a code grader reports', 'evals/ask/retired-claims.ts'],
-  ['the report', 'evals/ask/report.ts'],
   ['the cost count', 'evals/ask/cost.ts'],
+  ['the date formats their own tests pin', 'lib/time/time.ts'],
   ['the spend budget', 'features/ask/server/budget.ts'],
   ['the rate limiter', 'lib/rate-limit/rate-limit.ts'],
   ['the Redis client', 'lib/redis/redis.ts'],
@@ -234,7 +265,7 @@ describe('the classification of what the eval runner imports', () => {
     expect(listed.filter((file) => !inputs.includes(file))).toEqual([]);
   });
 
-  it('lets only the judge ground truth and the eval questions read content the baseline holds', () => {
+  it('lets only the judge ground truth and the eval questions read content files the baseline holds', () => {
     const comparedWithThePrompt = [
       'evals/ask/calibration-corpus.ts',
       'evals/ask/corpus.ts',
@@ -244,9 +275,12 @@ describe('the classification of what the eval runner imports', () => {
       'lib/format/employment-format.ts',
     ];
     const readers = aiEvalInputFiles({ root: REPOSITORY }).filter((file) =>
-      [...readFileSync(join(REPOSITORY, file), 'utf8').matchAll(/from '@\/(content\/[\w.-]+)'/g)]
-        .map(([, module]) => `${module}.ts`)
-        .some((module) => (heldByThePromptBaseline as readonly string[]).includes(module)),
+      valueImports(file).some(
+        (module) =>
+          module.startsWith('content/') &&
+          (heldByThePromptBaseline as readonly string[]).includes(module) &&
+          !VALIDATES_AND_WRITES_NO_VALUE.includes(module),
+      ),
     );
     expect(
       readers.filter((file) => !comparedWithThePrompt.includes(file)),
