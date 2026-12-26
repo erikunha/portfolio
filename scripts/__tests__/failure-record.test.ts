@@ -1,7 +1,9 @@
-import { execFileSync, spawnSync } from 'node:child_process';
+import { execFileSync, spawn, spawnSync } from 'node:child_process';
+import { once } from 'node:events';
 import { chmodSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { dirname, join } from 'node:path';
+import { delimiter, dirname, join } from 'node:path';
+import { text } from 'node:stream/consumers';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import {
   exitCodeFor,
@@ -435,53 +437,59 @@ describe('a record that cannot be trusted', { timeout: SUBPROCESS_TEST_TIMEOUT_M
   });
 });
 
-describe('the commands', { timeout: SUBPROCESS_TEST_TIMEOUT_MS }, () => {
-  const SUITE_SCRIPT = `node -e "require('fs').appendFileSync('log','suite\\n'); if (require('fs').existsSync('red')) { console.log(' FAIL  |unit-node| a.test.ts > x'); process.exit(1) }"`;
+describe('the commands', { timeout: SUBPROCESS_TEST_TIMEOUT_MS, concurrent: true }, () => {
+  const PNPM = `#!/bin/sh
+fail() { echo " FAIL  |unit-node| a.test.ts > x"; exit 1; }
+[ "$1" = "run" ] && shift
+case "$1" in
+  exec) shift 2; echo "$@" >> log; [ -f red ] && fail; exit 0 ;;
+  ${SUITE_STEP_ID}) echo suite >> log; [ -f red ] && fail; exit 0 ;;
+esac
+grep -q "\\"$1\\":" package.json
+`;
 
   function project(): string {
-    const scripts = Object.fromEntries(
-      VERIFY_STEPS.map(({ id }) => [id, id === SUITE_STEP_ID ? SUITE_SCRIPT : 'node -e ""']),
-    );
+    const scripts = Object.fromEntries(VERIFY_STEPS.map(({ id }) => [id, 'true']));
     const root = repository({
       'package.json': JSON.stringify({ name: 'fixture', private: true, scripts }),
-      'pnpm-workspace.yaml': 'verifyDepsBeforeRun: false\n',
-      '.gitignore': 'log\nred\nnode_modules\nlock\n',
+      '.gitignore': 'log\nred\nbin\nlock\n',
       'docs/policy-test-ledger.md': '',
     });
-    write(
-      root,
-      'node_modules/.bin/vitest',
-      '#!/bin/sh\necho "$@" >> log\nif [ -f red ]; then echo " FAIL  |unit-node| a.test.ts > x"; exit 1; fi\n',
-    );
-    chmodSync(join(root, 'node_modules/.bin/vitest'), 0o755);
+    write(root, 'bin/pnpm', PNPM);
+    chmodSync(join(root, 'bin/pnpm'), 0o755);
     return root;
   }
 
-  function command(root: string, script: string, ...flags: string[]) {
+  async function command(root: string, script: string, ...flags: string[]) {
     rmSync(join(root, 'log'), { force: true });
-    const run = spawnSync(
+    const env = {
+      ...process.env,
+      HEAVY_LOCK_FILE: join(root, 'lock'),
+      PATH: `${join(root, 'bin')}${delimiter}${process.env.PATH}`,
+    };
+    const child = spawn(
       process.execPath,
       ['--import', import.meta.resolve('tsx'), join(REPO, 'scripts/ci', script), ...flags],
-      { cwd: root, encoding: 'utf8', env: { ...process.env, HEAVY_LOCK_FILE: join(root, 'lock') } },
+      { cwd: root, env, stdio: ['ignore', 'pipe', 'inherit'] },
     );
-    const log = spawnSync('cat', ['log'], { cwd: root, encoding: 'utf8' }).stdout;
-    return { code: run.status, out: run.stdout, ran: log.trim().split('\n') };
+    const [out, [code]] = await Promise.all([text(child.stdout), once(child, 'close')]);
+    return { code, out, ran: readFileSync(join(root, 'log'), 'utf8').trim().split('\n') };
   }
 
-  it.each(['verify.ts', 'verify-push.ts'])(
+  it.for(['verify.ts', 'verify-push.ts'])(
     '%s runs the failed file first, stops while it fails, and --fresh runs everything',
-    (script) => {
+    async (script, { expect }) => {
       const root = project();
       write(root, 'red', '');
-      expect(command(root, script).ran).toEqual(['suite']);
-      const again = command(root, script);
+      expect((await command(root, script)).ran).toEqual(['suite']);
+      const again = await command(root, script);
       expect(again.ran).toEqual(['run a.test.ts']);
       expect(again.code).toBe(1);
       expect(again.out).toContain('reused');
       expect(again.out).not.toContain('a static gate failed first');
-      expect(command(root, script, '--fresh').out).not.toContain('reused');
+      expect((await command(root, script, '--fresh')).out).not.toContain('reused');
       rmSync(join(root, 'red'));
-      const fixed = command(root, script);
+      const fixed = await command(root, script);
       expect(fixed.ran).toEqual(['run a.test.ts', 'suite']);
       expect(fixed.code).toBe(0);
     },
