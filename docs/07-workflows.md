@@ -68,6 +68,10 @@ check:test-integrity,
 lint:contrast, lint:css-tokens, check:ratchet, check:comments
 ```
 
+Every manifest row carries either a `fixture`, a test file that shows the gate can fail, or a `fixtureGap`, the reason there is none.
+`scripts/__tests__/gate-manifest.test.ts` fails a fixture that no unit, Redis or browser suite runs, and `check:ratchet` holds the number of gaps.
+The gaps left are `build` and the four component browser projects.
+
 Three `quality-fast` steps are not in the chain: the branch-name lint (the pre-push hook enforces it), the commit-message lint (the commit-msg hook) and `check:dead-code` (a `ci:full` stage).
 
 ### The pre-push run

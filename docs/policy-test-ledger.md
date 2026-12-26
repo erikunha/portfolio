@@ -10,7 +10,7 @@ Every outcome that is not keep is a proposal.
 
 ### How the files are found
 
-Run from the repository root. It prints 231, which is the number of rows below.
+Run from the repository root. It prints 233, which is the number of rows below.
 
 ```sh
 git grep -lE "readFile|readdir|globSync|ls-files|existsSync|listTrackedFiles|trackedFiles|process\.cwd\(\)|import\.meta\.(dirname|url)|__dirname|helpers/(components-css|css-rules|stylesheets|production-sources|e2e-spec-sources|modules|tailwind)|scripts/lib/(css-files|e2e-specs|git)|gates/manifest|lighthouserc|from .(\.\./)+[^ ]*\.(json|ya?ml)" -- '__tests__/meta/*.test.*' '__tests__/ci/*.test.*' 'scripts/__tests__/*.test.*' ':(glob)__tests__/*.test.*' '__tests__/api/*.test.*' ':(exclude)__tests__/api/error-day-index.test.ts' '__tests__/css/*.test.*' 'app/(en)/design-system/_components/ds-labelled-table-css.test.ts' 'app/(en)/design-system/design-system-prop-tables.test.ts' 'app/(en)/design-system/design-system-route-coverage.test.ts' 'app/_composition/browser-rum.test.ts' 'app/_composition/content-visibility.test.ts' 'app/api/mcp/mcp-route-location.test.ts' 'design-system/design-system-content-agnostic.test.ts' 'design-system/ds-dead-css.test.ts' 'features/chrome/nav-chrome-offsets.test.ts' 'features/motion/type-reveal-hydration.test.ts' 'features/motion/ui/CRTOverlay/crt-governor-css.test.ts' 'features/reading/reading-views.test.tsx' 'scripts/gates/contrast-check-var.test.ts' 'scripts/gates/contrast-sage-border.test.ts' 'scripts/gates/css-token-boundary.test.ts' 'scripts/gates/lint-css-tokens.test.ts' \
@@ -80,12 +80,12 @@ scripts/__tests__/verify-static-first.test.ts
 
 | Outcome | Files |
 | --- | --- |
-| keep | 219 |
+| keep | 221 |
 | move to a tool | 6 |
 | rewrite to an effect | 1 |
 | remove | 1 |
 | remove (case) | 4 |
-| total | 231 |
+| total | 233 |
 
 `remove (case)` means that only the named cases repeat a gate and the rest of the file stays.
 When unsure, the outcome is keep.
@@ -315,6 +315,8 @@ Commit `ce37cc7d` removed three test files and moved two.
 | `scripts/__tests__/decisions-index.test.ts` | One case: the committed DECISIONS.md is the generated index. The size, bullet count and parser cases stay. | remove (case) | `check:decisions-index` | edit one line of DECISIONS.md by hand; `pnpm check:decisions-index` fails |
 | `scripts/__tests__/feature-map.test.ts` | renderFeatureMap: lists each feature with its path prefixes and no file counts, so adding a file needs no regeneration | keep | this test, run by `test:coverage` | not needed |
 | `scripts/__tests__/gate-manifest.test.ts` | the gate manifest: names every gate once | keep | this test, run by `test:coverage` | not needed |
+| `scripts/__tests__/audit-seed.test.ts` | the audit gate: fails on a moderate advisory the registry reports | keep | this test, run by `test:coverage` | not needed |
+| `scripts/__tests__/contact-redis-seed.redis.test.ts` | the contact Redis gate: fails when the admission script loses its cap | keep | this test, run by `contact-redis` | not needed |
 | `scripts/__tests__/generate-discovery-files.test.ts` | discovery files generator: renders llms.txt byte-identical to the committed file | keep | this test, run by `test:coverage` | not needed |
 | `scripts/__tests__/generate-sitemap-lastmod.test.ts` | sitemap lastmod ledger: matches the files each route renders, so no content changed without a new date | keep | this test, run by `test:coverage` | not needed |
 | `scripts/__tests__/high-risk-paths.test.ts` | isHighRisk: does not flag each | keep | this test, run by `test:coverage` | not needed |

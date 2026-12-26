@@ -20,9 +20,12 @@ const TESTS_ADR = 'docs/adr/0003-test-tiers-and-test-doubles.md';
 const CODE_ADR = 'docs/adr/0006-function-limits-and-code-quality-rules.md';
 const DECISIONS_ADR = 'docs/adr/0004-decision-record-format.md';
 
-const BROWSER_GAP = 'a browser stage has no seeded spec yet; section 4 item 10 asks for one';
-const BUILD_GAP = 'needs a seeded production build; section 4 item 10 asks for one';
-const NETWORK_GAP = 'reads a live advisory or registry service that a fixture cannot seed';
+const E2E_SEED = 'tests/e2e/contracts/word-scope.spec.ts';
+const VISUAL_SEED = 'tests/e2e/layout/visual-compare.spec.ts';
+const LHCI_SEED = 'scripts/__tests__/lhci-seed.test.ts';
+const COMPONENT_GAP = 'its project runs only *.e2e.ts files and none of them seeds a violation';
+const BUILD_GAP =
+  'a failing proof needs a second production build of a broken copy of the app, and no suite runs one';
 
 export const GATES: readonly Gate[] = [
   {
@@ -33,7 +36,7 @@ export const GATES: readonly Gate[] = [
     blocking: true,
     adr: CODE_ADR,
     remediation: 'Fix the type error tsc names; never widen a type to any.',
-    fixtureGap: 'the compiler is the gate; a committed type error would fail every build',
+    fixture: '__tests__/meta/typecheck-seed.test.ts',
   },
   {
     id: 'test:coverage',
@@ -309,7 +312,7 @@ export const GATES: readonly Gate[] = [
     blocking: true,
     adr: MANIFEST_ADR,
     remediation: 'Upgrade or override the vulnerable package.',
-    fixtureGap: NETWORK_GAP,
+    fixture: 'scripts/__tests__/audit-seed.test.ts',
   },
   {
     id: 'lockfile-trust',
@@ -451,7 +454,7 @@ export const GATES: readonly Gate[] = [
     blocking: true,
     adr: TESTS_ADR,
     remediation: 'Fix the outbox script the Redis 7 test names.',
-    fixtureGap: 'the Redis tests are the check; they have no seeded break',
+    fixture: 'scripts/__tests__/contact-redis-seed.redis.test.ts',
   },
   {
     id: 'a11y',
@@ -461,7 +464,7 @@ export const GATES: readonly Gate[] = [
     blocking: true,
     adr: TESTS_ADR,
     remediation: 'Fix the axe violation on the named route.',
-    fixtureGap: BROWSER_GAP,
+    fixture: 'tests/a11y/axe.seed.spec.ts',
   },
   {
     id: 'inp',
@@ -471,7 +474,7 @@ export const GATES: readonly Gate[] = [
     blocking: true,
     adr: TESTS_ADR,
     remediation: 'Cut the main-thread work of the control the guard names.',
-    fixtureGap: BROWSER_GAP,
+    fixture: 'tests/inp/inp.spec.ts',
   },
   ...[
     'chromium',
@@ -493,7 +496,7 @@ export const GATES: readonly Gate[] = [
       blocking: true,
       adr: TESTS_ADR,
       remediation: 'Fix the journey or layout the failing spec names.',
-      fixtureGap: BROWSER_GAP,
+      ...(project.endsWith('-components') ? { fixtureGap: COMPONENT_GAP } : { fixture: E2E_SEED }),
     }),
   ),
   ...['chromium', 'chromium-mobile'].map(
@@ -505,7 +508,7 @@ export const GATES: readonly Gate[] = [
       blocking: true,
       adr: TESTS_ADR,
       remediation: 'Fix the pixel change, or regenerate the baseline with visual-baseline-regen.',
-      fixtureGap: BROWSER_GAP,
+      fixture: VISUAL_SEED,
     }),
   ),
   {
@@ -517,7 +520,7 @@ export const GATES: readonly Gate[] = [
     blocking: false,
     adr: TESTS_ADR,
     remediation: 'Fix the component change, or regenerate its darwin baseline.',
-    fixtureGap: BROWSER_GAP,
+    fixture: VISUAL_SEED,
   },
   {
     id: 'lhci-desktop',
@@ -527,7 +530,7 @@ export const GATES: readonly Gate[] = [
     blocking: true,
     adr: MANIFEST_ADR,
     remediation: 'Fix the Lighthouse assertion; never lower it.',
-    fixtureGap: BROWSER_GAP,
+    fixture: LHCI_SEED,
   },
   {
     id: 'lhci-mobile',
@@ -537,7 +540,7 @@ export const GATES: readonly Gate[] = [
     blocking: true,
     adr: MANIFEST_ADR,
     remediation: 'Fix the Lighthouse assertion; never lower it.',
-    fixtureGap: BROWSER_GAP,
+    fixture: LHCI_SEED,
   },
 ];
 
