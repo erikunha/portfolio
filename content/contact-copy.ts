@@ -255,17 +255,21 @@ const contactErrorsFor = (locale: SiteLocale): ContactContent['errors'] => {
         ? 'use no máximo {max} caracteres, você tem {count}'
         : 'use at most {max} characters, you have {count}',
     },
-    storageUnavailable: pt ? 'não foi possível salvar sua mensagem' : 'could not save your message',
+    storageUnavailable: pt
+      ? 'não foi possível confirmar que sua mensagem foi salva ou enviada'
+      : 'could not confirm that your message was saved or sent',
     retryUnavailable: pt
-      ? 'sua mensagem ainda não pôde ser entregue'
-      : 'your message could not be delivered yet',
+      ? 'não foi possível confirmar a entrega da sua mensagem'
+      : 'could not confirm that your message was delivered',
     forbiddenOrigin: pt
       ? 'este formulário só funciona no próprio site'
       : 'this form only works on the site itself',
     rateLimited: pt
       ? 'muitas requisições, tente novamente mais tarde'
       : 'too many requests, try again later',
-    requestFailed: pt ? 'não foi possível enviar agora' : 'could not send right now',
+    requestFailed: pt
+      ? 'não foi possível confirmar o envio da sua mensagem'
+      : 'could not confirm that your message was sent',
   };
 };
 

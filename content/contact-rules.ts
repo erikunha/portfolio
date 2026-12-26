@@ -1,3 +1,4 @@
+import { fillCopy } from './contact-phrases';
 import type { ContactContent } from './contact-types';
 
 export const CONTACT_LIMITS = {
@@ -19,6 +20,12 @@ export const CONTACT_FIELD = {
 
 export type ContactField = (typeof CONTACT_FIELD)[keyof typeof CONTACT_FIELD];
 
+const LINE_BREAKING_RUN = /[\p{Cc}\p{Zl}\p{Zp}]+/gu;
+
+export function cleanContactName(value: string): string {
+  return value.replace(LINE_BREAKING_RUN, ' ').trim();
+}
+
 const FIELD_ERROR_PREFIX = '> ';
 const EMAIL_AT = '@';
 const EMAIL_DOMAIN_PATTERN = /\.[A-Za-z]{2,}$/;
@@ -35,29 +42,6 @@ export const CONTACT_ERROR_CODE = {
 export function contactErrorSummary(copy: ContactContent, count: number): string {
   const { one, many } = copy.form.errorSummary;
   return count === 1 ? one : many.replace('{count}', String(count));
-}
-
-const PLACEHOLDER_PATTERN = /\{(\w+)\}/g;
-const HOURS_DECIMALS = 2;
-const SINGULAR_HOURS = 1;
-
-export function fillCopy(
-  template: string,
-  values: Readonly<Record<string, string | number>>,
-): string {
-  return template.replace(PLACEHOLDER_PATTERN, (token, key: string) => {
-    const value = values[key];
-    return value === undefined ? token : String(value);
-  });
-}
-
-export function contactHoursPhrase(
-  hoursCopy: { one: string; other: string },
-  hours: number,
-): string {
-  return fillCopy(hours === SINGULAR_HOURS ? hoursCopy.one : hoursCopy.other, {
-    count: Number(hours.toFixed(HOURS_DECIMALS)),
-  });
 }
 
 export function contactErrorMessage(copy: ContactContent, code: string | undefined): string {
@@ -101,7 +85,7 @@ function messageErrorText({ errors }: ContactContent, count: number): string {
 }
 
 function fieldErrorText(copy: ContactContent, field: ContactField, trimmed: string): string {
-  if (field === CONTACT_FIELD.NAME) return nameErrorText(copy, trimmed.length);
+  if (field === CONTACT_FIELD.NAME) return nameErrorText(copy, cleanContactName(trimmed).length);
   if (field === CONTACT_FIELD.EMAIL) return emailErrorText(copy, trimmed);
   return messageErrorText(copy, trimmed.length);
 }

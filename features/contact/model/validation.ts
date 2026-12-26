@@ -2,15 +2,12 @@ import 'server-only';
 
 import { z } from 'zod';
 
-import { CONTACT_EMAIL_PATTERN, CONTACT_LIMITS } from '@/content/contact-rules';
-
-const LINE_BREAKING_RUN = /[\p{Cc}\p{Zl}\p{Zp}]+/gu;
+import { CONTACT_EMAIL_PATTERN, CONTACT_LIMITS, cleanContactName } from '@/content/contact-rules';
 
 export const ContactSchema = z.object({
   name: z
     .string()
-    .overwrite((value) => value.replace(LINE_BREAKING_RUN, ' '))
-    .trim()
+    .overwrite(cleanContactName)
     .min(CONTACT_LIMITS.nameMin)
     .max(CONTACT_LIMITS.nameMax),
   email: z.string().trim().max(CONTACT_LIMITS.emailMax).regex(CONTACT_EMAIL_PATTERN),

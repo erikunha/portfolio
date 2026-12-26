@@ -18,7 +18,14 @@ function ask() {
   return askRequest({ question: QUESTION }, { headers: { 'x-vercel-forwarded-for': VISITOR } });
 }
 
-describe('ask context identity for visitors whose IP hash is unavailable', () => {
+function sharedHash() {
+  return createHash('sha256')
+    .update(VISITOR + SALT)
+    .digest('hex')
+    .slice(0, 16);
+}
+
+describe('ask context identity while the shared salt cannot be read', () => {
   beforeEach(async () => {
     vi.resetModules();
     vi.stubEnv('NODE_ENV', 'production');
@@ -37,14 +44,17 @@ describe('ask context identity for visitors whose IP hash is unavailable', () =>
     vi.unstubAllEnvs();
   });
 
-  it('carries a null identity in the context of an unhashed visitor', async () => {
+  it('carries an instance hash in the context', async () => {
     redis.failCommand('get', new Error('salt unavailable'));
     const { preflightAsk } = await import('@/features/ask/server/preflight');
 
     const result = await preflightAsk(ask());
 
     expect(result.ok).toBe(true);
-    if (result.ok) expect(result.context.ipHash).toBeNull();
+    if (result.ok) {
+      expect(result.context.ipHash).toMatch(/^[0-9a-f]{16}$/);
+      expect(result.context.ipHash).not.toBe(sharedHash());
+    }
   });
 
   it('carries the hash in the context of a hashed visitor', async () => {
@@ -54,26 +64,23 @@ describe('ask context identity for visitors whose IP hash is unavailable', () =>
 
     expect(result.ok).toBe(true);
     if (result.ok) {
-      expect(result.context.ipHash).toBe(
-        createHash('sha256')
-          .update(VISITOR + SALT)
-          .digest('hex')
-          .slice(0, 16),
-      );
+      expect(result.context.ipHash).toBe(sharedHash());
     }
   });
 
-  it('issues no DEL when an unhashed visitor reservation is abandoned', async () => {
+  it('releases its lock and its budget when the reservation is abandoned', async () => {
     redis.failCommand('get', new Error('salt unavailable'));
     const { preflightAsk } = await import('@/features/ask/server/preflight');
     const { abandonReservation } = await import('@/features/ask/server/budget');
 
     const result = await preflightAsk(ask());
     if (!result.ok) throw new Error('preflight refused');
+    redis.recover();
     await abandonReservation(result.context);
 
-    expect(redis.callsOf('del')).toEqual([]);
-    redis.recover();
+    expect(redis.callsOf('del').map(({ args }) => args[0])).toEqual([
+      expect.stringContaining(`ask:dedup:${result.context.ipHash}:`),
+    ]);
     expect(await redis.get(result.context.budgetKey)).toBe(0);
     expect(await redis.get(result.context.dailyKey)).toBe(0);
   });

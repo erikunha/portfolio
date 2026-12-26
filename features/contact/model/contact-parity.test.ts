@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
-import { CONTACT_FIELD, type ContactField } from '@/content/contact-rules';
+import { contactContent } from '@/content/contact';
+import { CONTACT_FIELD, type ContactField, contactFieldError } from '@/content/contact-rules';
 import { ContactSchema } from '@/features/contact/model/validation';
 import { FIELD_CHECKS } from '@/features/contact/ui/ContactForm/contact-form-checks';
 
@@ -18,6 +19,9 @@ const CASES: readonly (readonly [ContactField, string, string, boolean])[] = [
   [NAME, 'accents and an apostrophe', "Zoë O'Brien-Çelik", true],
   [NAME, 'a carriage return', 'Visitor\rBcc: x', true],
   [NAME, 'a unicode line separator', 'Visitor\u2028x', true],
+  [NAME, 'only a control character that trim keeps', '\u0001', false],
+  [NAME, 'halves joined by two tabs that fit once cleaned', `${a(59)}\t\t${a(60)}`, true],
+  [NAME, 'halves joined by two tabs that stay too long', `${a(60)}\t\t${a(60)}`, false],
   [EMAIL, 'a plain address', 'visitor@example.com', true],
   [EMAIL, 'an address inside spaces', ' visitor@example.com ', true],
   [EMAIL, 'no domain', 'visitor@', false],
@@ -30,6 +34,14 @@ const CASES: readonly (readonly [ContactField, string, string, boolean])[] = [
   [MESSAGE, '9 characters after spaces', `   ${a(9)}`, false],
   [MESSAGE, 'two lines', 'line one\nline two', true],
 ];
+
+describe('the name error on the form', () => {
+  it('asks for a name when only a control character was typed', () => {
+    expect(contactFieldError(contactContent.en, NAME, '\u0001')).toBe(
+      `> ${contactContent.en.errors.name.required}`,
+    );
+  });
+});
 
 describe('contact rules on the form and on the server', () => {
   it.each(CASES)('agree on %s with %s', (field, _label, value, accepted) => {

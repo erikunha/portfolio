@@ -118,7 +118,7 @@ describe('contact delivery outcome', () => {
       error: { code: 'storage_unavailable', message: contactContent.en.errors.storageUnavailable },
     });
     expect(send).toHaveBeenCalledOnce();
-    expect(outboxWrites()).toHaveLength(0);
+    expect(await redis.zrange('contact:outbox', 0, -1)).toEqual([]);
     expect(JSON.stringify(logger.error.mock.calls)).not.toContain(validBody.email);
   });
 
@@ -157,7 +157,7 @@ describe('contact delivery outcome', () => {
       ...validBody,
       receivedAt: expect.any(String),
     });
-    expect(options).toEqual({ ex: 7_776_000 });
+    expect(options).toEqual({ ex: 7_776_000, nx: true });
     expect(await redis.get(String(key))).toMatchObject(validBody);
     expect(send).toHaveBeenCalledOnce();
     expect(outboxWrites()).toHaveLength(0);

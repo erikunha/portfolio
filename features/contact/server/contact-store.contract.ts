@@ -52,6 +52,7 @@ const input = (msgId: string): SubmitInput => ({
   name: 'Visitor',
   email: 'visitor@example.com',
   message: 'Hello',
+  deadlineMs: Number.MAX_SAFE_INTEGER,
 });
 
 const noLog = () => ({ warn: vi.fn(), error: vi.fn() });
@@ -228,6 +229,30 @@ function describeCleanup(scenario: Scenario): void {
 
       expect(await scenario.store.discardUnlessPending(MSG_ID)).toBe('discarded');
       expect(await scenario.store.getMessage(MSG_ID)).toBeNull();
+    });
+
+    it('never discards the only copy of a message the retry gave up on', async () => {
+      await queue(scenario, MSG_ID);
+      await scenario.store.removePending(MSG_ID, 'gave-up');
+
+      expect(await scenario.store.discardUnlessPending(MSG_ID)).toBe('discarded');
+      expect(await scenario.store.getMessage(MSG_ID)).toEqual(payload());
+    });
+
+    it('keeps the first arrival time when the same id is saved inside the retry window', async () => {
+      await scenario.store.saveMessage(MSG_ID, payload());
+      const later = new Date(T0 + CONTACT_MAX_RETRY_AGE_MS - 1).toISOString();
+      await scenario.store.saveMessage(MSG_ID, payload(later));
+
+      expect(await scenario.store.getMessage(MSG_ID)).toEqual(payload());
+    });
+
+    it('takes the new arrival time once the retry window has passed', async () => {
+      await scenario.store.saveMessage(MSG_ID, payload());
+      const later = new Date(T0 + CONTACT_MAX_RETRY_AGE_MS).toISOString();
+      await scenario.store.saveMessage(MSG_ID, payload(later));
+
+      expect(await scenario.store.getMessage(MSG_ID)).toEqual(payload(later));
     });
 
     it('refuses an admission that lands after the cleanup discarded the message', async () => {

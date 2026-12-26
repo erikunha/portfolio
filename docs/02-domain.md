@@ -134,6 +134,7 @@ Edit the content or the copy file, never the generated files.
 The schema.org `alumniOf` and `hasCredential` in `content/seo.ts` derive from `education` and `credentials`. `isCompletedEducation` leaves out education still in progress, and `isSchemaCredential` leaves out credentials without schema.org data.
 
 ContactForm and its field checks (`features/contact/ui/ContactForm/contact-form-checks.ts`) import the Zod-free helpers and limits in `content/contact-rules.ts`.
+`content/contact-phrases.ts` holds the placeholder filling that the timezone panel shares, so the panel's chunk carries none of the form rules.
 The two-locale copy table in `content/contact-copy.ts` is read only on the server, so no client chunk carries it, and `content/contact.ts` validates that copy with Zod for server consumers.
 The copy table and `content/social.ts` share the LinkedIn URL from `content/social-urls.ts`.
 
@@ -143,7 +144,9 @@ The timezone panel receives its copy as props. It reads its land grid, Erik's pi
 
 A `ContactMessage` contains `name`, `email`, `message` and `receivedAt`. It is stored at `contact:msg:{msgId}` for up to 90 days, and the write comes before the delivery attempt. The delivered email is a second copy in the owner's mailbox and in Resend's logs, outside that TTL, and the form's privacy line states both. `ContactForm` takes that line as its required `privacyNotice` element, and the line links to `/privacy`.
 
-A KV write failure, or a write slower than 2 seconds, sends the message with no stored copy. `502 storage_unavailable` answers only when that send also fails or the server instance has made 20 such sends in 24 hours.
+A KV write failure, or a write slower than 2 seconds, still sends the message. A write that lands late leaves the usual stored record. `502 storage_unavailable` answers when the send fails and the message cannot be queued, or the server instance has made 20 such sends in 24 hours.
+
+The message id is derived from the cleaned name, email and message, so the same message sent again keeps one record and one delivery inside Resend's 24 hour idempotency window. The receipt's reference is that id.
 Resend acceptance returns 200. A provider error, timeout or missing key adds the id to `contact:outbox`, and the visitor sees that the message is saved but undelivered, with a LinkedIn alternative.
 Every other failure shows copy from the page's locale, chosen by the response's `error.code`.
 

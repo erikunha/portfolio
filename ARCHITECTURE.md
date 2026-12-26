@@ -42,7 +42,7 @@ The Lighthouse thresholds are gates in the `performance-desktop` and `performanc
 ### Constraints
 
 - Single author, no editorial workflow.
-- Rate-limit and duplicate-question keys use a salted IP hash. No ask or contact record holds the hash or a raw client IP.
+- Rate-limit and duplicate-question keys use a salted IP hash, with a per-instance salt while the shared one cannot be read. No ask or contact record holds the hash or a raw client IP.
 - Sustained 1k to 10k visits a month with occasional 50k a day bursts.
 - Content works without JavaScript. Client islands add the shell, hero animation, form, navigation, motion controls, mixer interactions and session counters.
 - `ask` cost has a hard cap.
@@ -447,25 +447,42 @@ The contact form requires JavaScript: it sends with a client `fetch` to `POST /a
 [bounded body read: 16 KiB]        → 413 payload_too_large
 [Zod validation in defineHandler] → 400 validation_failed
 [honeypot check]                   → 400 rejected if filled
-[write to Upstash KV: contact:msg:{uuid}, 2s]   durable first
-    └── error or deadline: Resend send with no stored copy
-          ├── accepted: 200 ok + requestId
-          └── failed, or 20 such sends spent: 502 storage_unavailable
-[Resend send, 10s timeout]
-    ├── accepted: 200 ok + requestId
-    └── error, timeout or missing key: enqueue in the outbox, 3s for all queue steps
-          ├── saved or pending: 202 queued + requestId
-          ├── full or confirmed absent: stored record deleted, 502 delivery_unavailable
-          └── queue state unknown or deadline: record kept, 502 delivery_unavailable
+[message id from name, email, message]
+[write to Upstash KV: contact:msg:{id}, 2s]     durable first
+    └── error or deadline: the write counts as unconfirmed
+          └── 20 sends on an unconfirmed write spent: 502 storage_unavailable
+[Resend send, 10s or what the 18s budget leaves]
+    ├── accepted: 200 ok + id
+    └── error, timeout, missing key or no time left: enqueue in the outbox, 3s for all queue steps
+          ├── saved or pending: 202 queued + id
+          └── anything else: 502
+                ├── write confirmed: delivery_unavailable
+                └── write unconfirmed: storage_unavailable
 ```
 
+Outcomes by step. "Late" means the step lands after its limit, so the request treats it as failed while the store or Resend may still apply it.
+
+| Save | Send | Queue | Visitor reads | What is true afterwards |
+| --- | --- | --- | --- | --- |
+| ok | ok | not run | delivered | Record kept, one email. |
+| ok | failed or unknown | ok, or already pending | saved, delivery pending | The cron sends under the same key, so an email Resend had accepted is not sent twice. |
+| ok | failed or unknown | full or confirmed absent | delivery not confirmed | Record deleted, unless the cron had given up on it. |
+| ok | failed or unknown | failed, late or unreadable | delivery not confirmed | A late queue write still sends through the cron. Sending again is the same message. |
+| failed or late | ok | not run | delivered | A late write leaves the record. |
+| failed or late | failed or unknown | ok (the write had landed) | saved, delivery pending | Same as a confirmed save. |
+| failed or late | failed or unknown | anything else | not confirmed saved or sent | A write that lands later leaves one record that only a new send or the 90 day TTL touches. |
+| failed or late | allowance spent | not run | not confirmed saved or sent | No email. |
+| any | the browser got no answer | any | not confirmed sent | Sending again is the same message. |
+
 - KV is written before Resend. If Resend is down, the message stays in KV and enters the outbox; the form reports saved but undelivered and links to LinkedIn.
-- If the write fails or misses its 2 second deadline, the message is still sent, with no stored copy and no outbox entry.
+- `contactMessageId` (`features/contact/server/message-id.ts`) derives a UUID from the SHA-256 of the cleaned name, email and message.
+  It names the record, the outbox entry, the Resend idempotency key, the `Ref:` line and the reference the visitor gets, so the same message sent again is the same message.
+  A second send keeps the first record and its arrival time while the retry window is open, so the cron never sends after Resend has forgotten the key.
+  Resend deduplicates for 24 hours; the same message sent later is delivered again.
+- A save that fails or misses its 2 second deadline does not stop the send, and leaves no promise about a stored copy.
   Each server instance makes at most 20 such sends in 24 hours (`getUnstoredSendAllowance`, in memory), so it is not a global cap.
-  `502 storage_unavailable` answers only when that send also fails or the allowance is spent.
-  A write that lands after its deadline leaves a copy outside the outbox, which the cron never sends.
-- The route answers within 17 seconds when Redis is slow or silent: 1 for each rate-limit counter, 2 for the write, 10 for the send and 3 for the queue steps. The client gives up at 20.
-  A queue step that lands after its deadline can still send later through the cron, so a visitor who sends again can deliver the message twice.
+- The request has one budget of 18 seconds from arrival (`CONTACT_REQUEST_BUDGET_MS`), and the browser gives up at 20.
+  The limiters, the salt read and the upload spend it first. The save keeps its own 2 seconds, the send gets what is left after reserving 3 for the queue, up to 10, and the queue keeps its 3.
 - The form words each failure from its page-language copy keyed by `error.code`, never from `error.message`, and always offers the email address and keeps the text.
 - `submitContact` (`features/contact/server/submit.ts`) runs the save, delivery and outbox steps with injected dependencies.
   `features/contact/server/outbox.ts` owns the record writes.
@@ -483,10 +500,10 @@ The contact form requires JavaScript: it sends with a client `fetch` to `POST /a
 The cron drops entries 24 hours old (the window in which Resend honors the idempotency key) and entries at 3 attempts.
 The loop stops starting sends 40 seconds in.
 Each message consumes one attempt before it sends, and the window and deadline are rechecked immediately before the send.
-Removal never deletes `contact:msg:{uuid}`, which keeps a 90-day TTL.
-An entry the cron gives up on goes to `contact:outbox:gave-up`, which `/api/status` counts as `contactGiveUps`.
+Removal never deletes `contact:msg:{id}`, which keeps a 90-day TTL.
+An entry the cron gives up on goes to `contact:outbox:gave-up`, which `/api/status` counts as `contactGiveUps`; entries older than 90 days are trimmed when a new one is added.
 
-Contact logs carry only `requestId` and `msgId`, never provider errors, addresses or bodies. Delivery goes through `features/contact/server/delivery.ts` and `sendMail` with a message-id idempotency key.
+Contact logs carry `requestId`, `msgId`, the outcome and a provider error's name and status, never addresses or bodies. Delivery goes through `features/contact/server/delivery.ts` and `sendMail` with a message-id idempotency key.
 
 ### Timezone panel
 

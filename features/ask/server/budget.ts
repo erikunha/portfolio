@@ -176,7 +176,7 @@ export type AskReservation = {
   reserved: number;
   budgetKey: string;
   dailyKey: string;
-  ipHash: string | null;
+  ipHash: string;
   question: string;
 };
 

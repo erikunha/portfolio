@@ -271,6 +271,16 @@ export class FakeRedis implements RedisCommands {
     return this.zsetRemove(key, members.map(serialize));
   }
 
+  async zremrangebyscore(key: string, min: number, max: number): Promise<number> {
+    await this.enter('zremrangebyscore', [key, min, max]);
+    const scores = this.peekZset(key)?.scores ?? new Map<string, number>();
+    const inRange = [...scores].filter(([, score]) => score >= min && score <= max);
+    return this.zsetRemove(
+      key,
+      inRange.map(([member]) => member),
+    );
+  }
+
   async zscore(key: string, member: unknown): Promise<number | null> {
     await this.enter('zscore', [key, member]);
     return this.peekZset(key)?.scores.get(serialize(member)) ?? null;
@@ -403,10 +413,10 @@ export class FakeRedis implements RedisCommands {
     return RELEASE_REPLY.released;
   };
 
-  private readonly outboxDiscard: ScriptRun = ([outbox = '', message = ''], args) => {
+  private readonly outboxDiscard: ScriptRun = ([outbox = '', message = '', gaveUp = ''], args) => {
     const [id = ''] = args.map(String);
     if (this.peekZset(outbox)?.scores.has(id)) return DISCARD_REPLY.pending;
-    this.entries.delete(message);
+    if (!this.peekZset(gaveUp)?.scores.has(id)) this.entries.delete(message);
     return DISCARD_REPLY.discarded;
   };
 
@@ -589,6 +599,10 @@ export class FakePipeline implements RedisPipelineCommands {
 
   zrem(key: string, ...members: unknown[]): this {
     return this.push(() => this.redis.zrem(key, ...members));
+  }
+
+  zremrangebyscore(key: string, min: number, max: number): this {
+    return this.push(() => this.redis.zremrangebyscore(key, min, max));
   }
 
   lpush(key: string, ...values: unknown[]): this {

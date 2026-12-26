@@ -1,17 +1,29 @@
 import 'server-only';
 
 import { env } from '@/lib/env';
+import { withTimeout } from '@/lib/http/with-timeout';
+import { log } from '@/lib/log/log';
 import { getRedis } from '@/lib/redis/redis';
 
 const IP_HASH_HEX_CHARS = 16;
 
 const SALT_KEY = 'meta:deploy-salt';
 const SALT_BYTES = 32;
+const SHARED_SALT_WAIT_MS = 500;
+const SHARED_SALT_RETRY_PAUSE_MS = 30_000;
 
-let resolvedSalt: string | null = null;
-let resolvePromise: Promise<string> | null = null;
+let sharedSalt: string | null = null;
+let instanceSalt: string | null = null;
+let pendingRead: Promise<void> | null = null;
+let nextReadAt = 0;
 
-async function resolveSalt(): Promise<string> {
+function randomSalt(): string {
+  const bytes = new Uint8Array(SALT_BYTES);
+  crypto.getRandomValues(bytes);
+  return Buffer.from(bytes).toString('base64');
+}
+
+async function readSharedSalt(): Promise<string> {
   const envSalt = env.DEPLOY_SALT;
   if (envSalt) return envSalt;
 
@@ -27,9 +39,7 @@ async function resolveSalt(): Promise<string> {
     return existing;
   }
 
-  const bytes = new Uint8Array(SALT_BYTES);
-  crypto.getRandomValues(bytes);
-  const generated = Buffer.from(bytes).toString('base64');
+  const generated = randomSalt();
 
   const setResult = await redis.set(SALT_KEY, generated, { nx: true });
   if (setResult === 'OK') return generated;
@@ -43,21 +53,41 @@ async function resolveSalt(): Promise<string> {
   );
 }
 
-export async function hashIp(ip: string): Promise<string> {
-  if (!resolvedSalt) {
-    if (!resolvePromise) {
-      resolvePromise = resolveSalt()
-        .then((salt) => {
-          resolvedSalt = salt;
-          return salt;
-        })
-        .catch((err: unknown) => {
-          resolvePromise = null;
-          throw err;
-        });
-    }
-    await resolvePromise;
+function refreshSharedSalt(): Promise<void> {
+  pendingRead ??= readSharedSalt()
+    .then((salt) => {
+      sharedSalt = salt;
+    })
+    .catch((err: unknown) => {
+      nextReadAt = Date.now() + SHARED_SALT_RETRY_PAUSE_MS;
+      log.warn('shared ip salt read failed', { err });
+    })
+    .finally(() => {
+      pendingRead = null;
+    });
+  return pendingRead;
+}
+
+function fallbackSalt(): string {
+  if (instanceSalt === null) {
+    instanceSalt = randomSalt();
+    log.warn('hashing ip addresses with an instance salt', {});
   }
-  const bytes = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(ip + resolvedSalt));
+  return instanceSalt;
+}
+
+async function currentSalt(): Promise<string> {
+  if (sharedSalt === null && Date.now() >= nextReadAt) {
+    const read = refreshSharedSalt();
+    if (instanceSalt === null) {
+      await withTimeout(() => read, SHARED_SALT_WAIT_MS).catch(() => undefined);
+    }
+  }
+  return sharedSalt ?? fallbackSalt();
+}
+
+export async function hashIp(ip: string): Promise<string> {
+  const salt = await currentSalt();
+  const bytes = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(ip + salt));
   return Buffer.from(bytes).toString('hex').slice(0, IP_HASH_HEX_CHARS);
 }

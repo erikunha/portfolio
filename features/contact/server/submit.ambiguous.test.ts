@@ -11,6 +11,7 @@ const input: SubmitInput = {
   name: 'Visitor',
   email: 'visitor@example.com',
   message: 'Hello',
+  deadlineMs: Number.MAX_SAFE_INTEGER,
 };
 
 function failedDeliveryStore() {

@@ -3,7 +3,7 @@
 import { useMemo, useRef, useState } from 'react';
 import { StatusDot } from '@/components/StatusDot';
 import type { ContactContent } from '@/content/contact';
-import { contactHoursPhrase, fillCopy } from '@/content/contact-rules';
+import { contactHoursPhrase, fillCopy } from '@/content/contact-phrases';
 import { ERIK_PIN, WORLD_MAP_GRID, WORLD_MAP_LAND } from '@/content/world-map';
 import { useAnnouncer } from '@/lib/hooks/use-announcer.client';
 import { HOURS_PER_DAY, MINUTES_PER_HOUR, MS_PER_MINUTE, MS_PER_SECOND } from '@/lib/time/time';

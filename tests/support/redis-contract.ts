@@ -25,6 +25,7 @@ export interface RedisPipelineCommands {
   expire(key: string, seconds: number, option?: ExpireOption): unknown;
   set(key: string, value: unknown, options?: SetOptions): unknown;
   zrem(key: string, ...members: unknown[]): unknown;
+  zremrangebyscore(key: string, min: number, max: number): unknown;
   hdel(key: string, ...fields: string[]): unknown;
   lpush(key: string, ...values: unknown[]): unknown;
   ltrim(key: string, start: number, stop: number): unknown;
@@ -58,6 +59,7 @@ export interface RedisCommands {
   ): Promise<[number | string, unknown[]]>;
   zadd(key: string, first: ScoreMember, ...rest: ScoreMember[]): Promise<number | null>;
   zrem(key: string, ...members: unknown[]): Promise<number>;
+  zremrangebyscore(key: string, min: number, max: number): Promise<number>;
   zscore(key: string, member: unknown): Promise<number | null>;
   zrange(key: string, start: number, stop: number): Promise<unknown[]>;
   lpush(key: string, ...values: unknown[]): Promise<number>;
@@ -216,6 +218,13 @@ export function describeRedisContract(name: string, connect: () => Promise<Redis
       expect(await redis.zrem('z', 'b')).toBe(1);
       expect(await redis.zrem('z', 'b')).toBe(0);
       expect(await redis.exists('z')).toBe(0);
+    });
+
+    it('removes the sorted set members whose score is in a range', async () => {
+      await redis.zadd('z', { score: 1, member: 'a' }, { score: 2, member: 'b' });
+      expect(await redis.zremrangebyscore('z', 0, 1)).toBe(1);
+      expect(await redis.zrange('z', 0, -1)).toEqual(['b']);
+      expect(await redis.zremrangebyscore('none', 0, 1)).toBe(0);
     });
 
     it('pushes to the head of a list, reads ranges and trims', async () => {

@@ -1,6 +1,6 @@
 import { act, screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
-import { fillCopy } from '@/content/contact-rules';
+import { fillCopy } from '@/content/contact-phrases';
 import {
   copy,
   MAP_NAME_PATTERN,

@@ -11,7 +11,7 @@ export function defineHandler<TSchema extends ZodTypeAny>(
   opts: DefineHandlerOpts<TSchema>,
 ): (req: NextRequest) => Promise<Response>;
 // opts: { schema, rateLimit, maxBodyBytes, rateLimitErrorMessage?, acceptsBeacons?, handler }
-// ctx passed to handler: { body, ipHash, requestId, req }
+// ctx passed to handler: { body, ipHash, receivedAtMs, requestId, req }
 ```
 
 **Pipeline order.** The order is the security property.
@@ -20,14 +20,14 @@ export function defineHandler<TSchema extends ZodTypeAny>(
    Contact, ask and `/api/log/forget` answer 415 to a body that is not `application/json`, after the rate limit and before reading it, because a cross-site `text/plain` post skips the browser preflight. `/api/log` and `/api/vitals` receive beacons, so they set `acceptsBeacons` and keep only the `Sec-Fetch-Site` check.
    When that header is absent, an `Origin` whose host is not the request `Host` is refused the same way (`isForeignRequest`). A request with neither header (curl, server calls) passes.
    Then `ipHash = clientRateLimitKey(req)`, the salted hash of the `getClientIp` bucket.
-   If the salt cannot be resolved, the request ends with `503 storage_unavailable` before the limiter or the body read.
+   Hashing never fails a request: without the shared salt in time it uses an instance salt (see the security surface).
 2. Rate limit before the body parse: `rateLimit().limit(ipHash)`.
    On a throw from the limiter the handler logs and fails open. For contact, a shared limiter that throws or times out (1 second for each of its two counters) does not reach the handler: `lib/rate-limit/rate-limit.ts` applies the same limit in memory, per server instance, so it is not a global quota ([ADR 0025](./adr/0025-rate-limit-fallback.md)). Missing Redis credentials still fail open.
    On `!success` it answers `429` with `Retry-After` in whole seconds (rounded up, at least 1) from the limiter's `reset`, or no header when the limiter returns no usable reset.
    The shell turns the header into a countdown. Without it an answer line shows no duration, and the receipt's erase control waits 60 seconds.
 3. Read the body up to `maxBodyBytes`, then parse it as JSON. A parse error answers `400 invalid_json`.
 4. Validate with `schema.safeParse(raw)`. A failure answers `400 validation_failed` with `issues`, each only a field `path` and a `code`.
-5. Call `handler(ctx)` with the `ipHash` from step 1. The context carries no raw IP.
+5. Call `handler(ctx)` with the `ipHash` from step 1 and `receivedAtMs`, the time the request arrived. The context carries no raw IP.
 
 **Envelope.** Success is `{ ok: true, requestId, data? }`. Error is `{ ok: false, requestId, error: { code, message, issues? } }`. Every response carries `X-Request-Id`.
 
@@ -43,13 +43,19 @@ It has the same 25-hour lifetime as the scores.
 The route returns it as `metrics: { desktop, mobile }` beside `desktop`, `mobile` and `durationMs`.
 An answer with any of the four category scores missing or null counts as a failed read: nothing is stored, and pages keep the last good scores marked stale, or show them as unavailable when there are none.
 
-When the store fails or misses its 2 second deadline, `/api/contact` sends the message with no stored copy and answers `200` if Resend accepts it.
-Each server instance makes at most 20 such sends in 24 hours; past that, or when the send fails, it answers `502 storage_unavailable`.
+`/api/contact` answers under a message id, not the request id: a UUID derived from the SHA-256 of the cleaned name, email and message (`features/contact/server/message-id.ts`).
+It is the response `requestId`, the `X-Request-Id` header, the record key, the Resend idempotency key and the `Ref:` line of the email.
+The same message sent again is the same message: it has one stored record, and Resend sends it once within its 24 hour window.
+Refusals made before that id exists (403, 415, 413, 400, 429) carry a random request id.
+
+When the store fails or misses its 2 second deadline, `/api/contact` still sends the message and answers `200` if Resend accepts it.
+Each server instance makes at most 20 such sends in 24 hours.
+If the send fails, the queue steps run anyway and answer `202 queued` when the write had landed late, else `502 storage_unavailable`.
 The queue steps after a failed send share a 3 second deadline; past it the answer is `502 delivery_unavailable`.
-With the two rate-limit counters and the 10 second send, the route answers within 17 seconds.
+The request has one budget of 18 seconds from arrival: the send gets 10 seconds or what is left after reserving 3 for the queue, whichever is less, and is skipped when nothing is left.
 
 Contact delivery also uses `202 { ok: false, requestId, error: { code: 'queued', message } }`.
-The message is saved under `contact:msg:<requestId>` for retry, but Resend has not accepted delivery.
+The message is saved under `contact:msg:<messageId>` for retry, but Resend has not accepted delivery.
 The `/api/contact-retry` cron retries it while it is under 24 hours old, the Resend idempotency window.
 `CONTACT_MAX_RETRY_ATTEMPTS` caps the count.
 [`ARCHITECTURE.md`](../ARCHITECTURE.md) describes the retry.
@@ -278,5 +284,7 @@ It adds to the `ask:guard:{date}:{kind}` counter (`features/ask/server/guard-cou
 - **Kill switch `ASK_ENABLED`.** The first check in `preflightAsk`. The route serves only for `true` (trimmed, any case) or an unset or blank value; every other value answers 503, and an unknown value logs one warning. See [10](./10-findings-and-debt.md#the-kill-switch-accepts-one-on-value) for the values.
 - **IP hashing (`lib/server/ip-hash.ts`).** `SHA-256(ip + salt)[:16]`.
   The salt is `DEPLOY_SALT` when set, else an auto-generated 32-byte base64 value in prod (`meta:deploy-salt`, SETNX), and the literal `'portfolio'` only outside prod.
+  A request waits at most 500 ms for the shared salt. Past that, or when the read fails, the instance draws a random salt that stays in its memory and retries the shared one after 30 seconds.
+  Under an instance salt the same address gets a different key on each instance, so shared limits and ask deduplication are per instance until the shared salt is read, and counters start again when it is.
   The hash is the rate-limit and duplicate-question key and is never stored in a record, so a salt change restarts every limiter window.
 - **API review.** `.claude/rules/api-boundary.md` is the guidance for API, rate-limit and header edits. No hook blocks a push on a review. The hard gates are the API behavioral tests and the Semgrep findings baseline. CodeQL findings block nothing.
