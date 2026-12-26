@@ -84,15 +84,23 @@ function responseAction(
   return { type: 'delivered', receipt: ref ? { ref, at: new Date() } : null };
 }
 
+const rejection = (copy: ContactContent): ContactSubmitAction => ({
+  type: 'rejected',
+  message: contactErrorMessage(copy, undefined),
+  ref: '',
+});
+
 async function postContact(
   copy: ContactContent,
   body: Record<string, string>,
   pageLocale: string,
 ): Promise<[ContactSubmitAction, string]> {
-  const { response, data } = await postJson<ContactResponse>(CONTACT_ENDPOINT, body, {
+  const result = await postJson<ContactResponse>(CONTACT_ENDPOINT, body, {
     headers: { [SITE_LOCALE_HEADER]: pageLocale },
     timeoutMs: REQUEST_TIMEOUT_MS,
-  });
+  }).catch(() => null);
+  if (!result) return [rejection(copy), ''];
+  const { response, data } = result;
   const ref =
     typeof data?.requestId === 'string' && data.requestId
       ? data.requestId
@@ -116,13 +124,14 @@ function useContactDelivery(copy: ContactContent, dispatch: Dispatch<ContactSubm
     try {
       const body = { ...values, [CONTACT_HONEYPOT_FIELD]: honeypot };
       const [action, ref] = await postContact(copy, body, pageLocale);
+      dispatch(action);
       if (action.type !== 'rejected') {
         messageStore.reset();
         if (ref) addRef(ref);
       }
-      dispatch(action);
-    } catch {
-      dispatch({ type: 'rejected', message: contactErrorMessage(copy, undefined), ref: '' });
+    } catch (error) {
+      globalThis.reportError?.(error);
+      dispatch(rejection(copy));
     } finally {
       pendingRef.current = false;
       messageStore.setSending(false);

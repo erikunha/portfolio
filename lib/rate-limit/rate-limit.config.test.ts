@@ -98,12 +98,33 @@ describe('limiter table', () => {
     expect(constructed.map((opts) => opts.prefix)).toEqual(['rl:errlog:day']);
   });
 
+  it.each([
+    ['getErrorServerDailyLimit', 100, 'rl:errsrv:day'],
+    ['getCspCountDailyLimit', 500, 'rl:csp-report:day'],
+  ] as const)(
+    '%s keeps one fixed daily window under one global key and its own prefix',
+    async (getter, limit, prefix) => {
+      const rateLimit = await import('@/lib/rate-limit/rate-limit');
+      const limiter = rateLimit[getter]();
+      expect(limiter).toBe(rateLimit[getter]());
+      expect(fixedWindow).toHaveBeenCalledWith(limit, '1 d');
+      expect(constructed.map((opts) => opts.prefix)).toEqual([prefix]);
+      await limiter.limit();
+      expect(limitCall).toHaveBeenCalledWith('global');
+    },
+  );
+
   it('shares no prefix between two limiters', async () => {
     const rateLimit = await import('@/lib/rate-limit/rate-limit');
     for (const [getter] of EXPECTED) rateLimit[getter]();
-    rateLimit.getErrorLogDailyLimit();
+    const global = [
+      rateLimit.getErrorLogDailyLimit,
+      rateLimit.getErrorServerDailyLimit,
+      rateLimit.getCspCountDailyLimit,
+    ];
+    for (const getter of global) getter();
     const prefixes = constructed.map((opts) => opts.prefix);
-    expect(prefixes).toHaveLength(EXPECTED.length + 1);
+    expect(prefixes).toHaveLength(EXPECTED.length + global.length);
     expect(new Set(prefixes).size).toBe(prefixes.length);
   });
 });
