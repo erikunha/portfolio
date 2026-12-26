@@ -393,8 +393,8 @@ Each job is described below. Every always-run job and every job the run requires
 | `coverage-comment` | same-repository PR, after `unit-coverage` | posts the coverage report from the artifact; runs no repository code |
 | `build` | after `quality-fast` and `typecheck`, beside `unit` | `pnpm build` with no service credential, a fixed deploy salt and the links feed fixture, the global bundle gate (`--max-client-kb=220`), the per-route JS gate, the critical-path bytes gate, the flight payload gate, the route-table gate (`check:route-table`), then uploads `.next/` |
 | `attest-build` | `main`, after `build` and `unit-coverage` | build provenance attestation for the uploaded `.next/`; runs no repository code |
-| `performance-desktop` | push, or PR with `app` | two parts, each with every second URL (`scripts/ci/lighthouse-part.ts`): preview server, then `pnpm lhci`; its LHCI statuses carry the `lhci-desktop` context |
-| `performance-mobile` | push, or PR with `app` | two parts like the desktop leg: Chromium install, preview server, `pnpm lhci:mobile` (`lhci-mobile` context); then part 1 runs the axe scan and part 2 the lab INP guard |
+| `performance-desktop` | push, or PR with `app` | two parts, each with every second URL (`scripts/ci/lighthouse-part.ts`): preview server, then `pnpm lhci` |
+| `performance-mobile` | push, or PR with `app` | two parts like the desktop leg: Chromium install, preview server, `pnpm lhci:mobile`; then part 1 runs the axe scan and part 2 the lab INP guard |
 | `performance` | push, or PR with `app` | aggregator: fails unless both legs succeeded, and runs no repository code. It keeps the `performance` identifier, so a status or doc that names it still resolves |
 | `e2e-functional` | push, or PR with `app` | the eight-project matrix, WebKit in three shards and chromium in two, described under Testing |
 | `e2e-visual-chromium` | push, or PR with `ui` | `tests/visual/visual.spec.ts` and `tests/e2e/layout/design-system-components.spec.ts` on `chromium` and `chromium-mobile` (the second spec runs on `chromium` only); the manual run with `update_visual_baselines` regenerates and uploads baselines instead |
@@ -418,7 +418,7 @@ Other workflows (none is in `ci-gate`):
 | --- | --- | --- |
 | `codeql.yml` | push and PR to `main`, Mondays 03:00 UTC, manual | The `analyze` job runs CodeQL analysis of JavaScript and TypeScript with `.github/codeql/codeql-config.yml`. Its `CodeQL` check is required on `main`; the workflow has no path filter, so the check always reports |
 | `mutation.yml` | Sundays 04:00 UTC, manual, and pull requests that change files outside Markdown and `docs/` | A pull request runs the Stryker dry run and scores changed files against its base SHA. A manual `changed` run scores against `origin/main`. The schedule and a manual `full` run execute the dry run and 16 shard jobs, each mutating its own files, then `mutation-score` merges the shard reports, fails the run when it ended without a score (see Weekly mutation score) and writes the score to its summary. |
-| `ai-eval.yml` | pull request opened, synchronize, reopened, labeled, edited | One job, `AI Eval`, with no job-level `if`; the owner makes it a required status check, because GitHub reports a job skipped by its `if` as a success. It passes with a logged reason for a fork, a pull request that is not open (read live through the API, `pull-requests: read`), a diff that does not touch the LLM path (`detect-changes`), and LLM content equal to the merge base. The content is the hash of the head commit's LLM files (`scripts/ci/ai-eval-hash.ts`, test files left out). For other content it reads the markers of the pull request ref through the cache API (`actions: read`). It passes without paying when the last run of the hash passed, whatever the event and the labels. Without that pass, adding the `ai-eval` label runs `pnpm ask:eval`, and any other event fails without paying with `LLM content <hash> <was never evaluated on this pull request \| last failed>; add the ai-eval label (remove it first if it is already on) to evaluate it, about US$1`. Each paying run saves `ai-eval-ran-<hash>-<run>-<attempt>` and confirms it before paying, and `ai-eval-pass-<hash>-<run>-<attempt>` after a pass. An event Dependabot triggered (`github.actor`, never the pull request author; its run cannot read the secret, and a person's push or label on a Dependabot pull request is evaluated) reads the same markers and never pays: it passes only when the last run of the hash passed. Every API read fails closed, a Dependabot token that cannot list the caches included. It never publishes to Redis and never removes the label |
+| `ai-eval.yml` | pull request opened, synchronize, reopened, labeled, edited | Reports the required context `AI Eval`; [how it reports](#how-ai-eval-reports) is below. The `ai-eval` job has no job-level `if`, because GitHub reports a job skipped by its `if` as a success. It passes with a logged reason for a fork, a pull request that is not open (read live through the API, `pull-requests: read`), a diff that does not touch the LLM path (`detect-changes`), and LLM content equal to the merge base. The content is the hash of the head commit's LLM files (`scripts/ci/ai-eval-hash.ts`, test files left out). For other content it reads the markers of the pull request ref through the cache API (`actions: read`). It passes without paying when the last run of the hash passed, whatever the event and the labels. Without that pass, adding the `ai-eval` label runs `pnpm ask:eval`. Any other event pays nothing: content that was never evaluated waits, and content whose last eval did not pass fails. The log says `LLM content <hash> <was never evaluated on this pull request \| last failed>; add the ai-eval label (remove it first if it is already on) to evaluate it, about US$1`. Each paying run saves `ai-eval-ran-<hash>-<run>-<attempt>` and confirms it before paying, and `ai-eval-pass-<hash>-<run>-<attempt>` after a pass. An event Dependabot triggered (`github.actor`, never the pull request author; its run cannot read the secret, and a person's push or label on a Dependabot pull request is evaluated) reads the same markers and never pays: it passes only when the last run of the hash passed. Every API read fails closed, a Dependabot token that cannot list the caches included. It never publishes to Redis and never removes the label |
 | `ask-eval.yml` | Mondays 05:00 UTC, manual (inputs `only`, `judge_repeats`) | `pnpm ask:eval`, so `ask:eval:latest` stays fresh for the Measured section. A dispatch with `only` ids runs those ids alone, with no gate and no publishing. On `main` only, it sets `EVAL_PUBLISH=1` and maps the `EVAL_PUBLISH_REDIS_REST_URL` and `EVAL_PUBLISH_REDIS_REST_TOKEN` secrets (a Redis ACL user that can only `SET` `ask:eval:latest`) onto `UPSTASH_REDIS_REST_URL` and `UPSTASH_REDIS_REST_TOKEN`. A first step fails the run when either is empty, and the script exits 1 when the credentials are missing, the URL is not an http(s) address or the Redis write fails. A dispatch from another branch grades without publishing. A step after the eval records, as the job output `publish_attempted`, that the eval ran on `main` with publishing on, whatever its result: the script publishes before it grades, so a gate failure still leaves a published result. The second job `revalidate-home` (`needs: ask-eval`, `if: !cancelled()`, the eval job not skipped and the output `true`, not `success()`) then posts `POST /api/measured-revalidate?target=ask` with the `CRON_SECRET` bearer so the home shows the new metrics at once, also after a gate failure. That job has no checkout, no install and no third-party action, a read-only token, and is the only job of this workflow that holds `CRON_SECRET`; without the secret it prints a notice and skips, and a failed call is a warning, never a failed eval |
 | `measured-refresh.yml` | manual only (`target`: `psi`, `ask` or `all`, default `psi`) | Refreshes the Measured data of the static home now, besides the daily cron. It calls `https://www.erikunha.dev` with `Authorization: Bearer ${{ secrets.CRON_SECRET }}`: `psi` runs `GET /api/psi-refresh`, `ask` runs `POST /api/measured-revalidate?target=ask`, `all` runs `GET /api/psi-refresh` and then `POST /api/measured-revalidate?target=all`. It fails the job on a non-2xx and fails closed with a clear error when the `CRON_SECRET` secret is missing. Read-only token, 5 minute timeout, no third-party action |
 | `tool-pins.yml` | Mondays 05:00 UTC, manual | `scripts/gates/check-tool-pins.ts` fails when the pinned gitleaks or semgrep version is behind upstream; `pnpm bump:tool <name> <version>` moves the pin; a nudge, not a merge stop |
@@ -453,8 +453,8 @@ The rest of the file shapes version updates, so it acts only if the limit is rai
 Both run in jobs that only download an artifact and run no repository command (`__tests__/ci/ci-privilege-split.test.ts`).
 `semgrep` takes `security-events: write` to upload SARIF.
 `claude-review` takes `pull-requests: write`, `issues: read`, `checks: read`, `statuses: read`, `id-token: write` and `actions: read`.
-In `ci.yml`, `detect-changes` also takes `actions: read` and `pull-requests: read`, `quality-fast` `pull-requests: read`, `dependency-review` `pull-requests: write`, the two Lighthouse legs `statuses: write` and `e2e-visual-chromium` `actions: read`; `test` and `performance` take no scope (`{}`).
-`codeql.yml` takes `security-events: write` and `actions: read`, `ai-eval.yml` `actions: read` and `pull-requests: read`, `claude.yml` `id-token: write`, `pull-requests: write`, `issues: write` and `actions: read`, and `high-risk-label.yml` `pull-requests: write`.
+In `ci.yml`, `detect-changes` also takes `actions: read` and `pull-requests: read`, `quality-fast` `pull-requests: read`, `dependency-review` `pull-requests: write` and `e2e-visual-chromium` `actions: read`; `test` and `performance` take no scope (`{}`).
+`codeql.yml` takes `security-events: write` and `actions: read`, `ai-eval.yml` `actions: read` and `pull-requests: read` on the deciding job and `statuses: write` and `pull-requests: read` on its two status jobs, `claude.yml` `id-token: write`, `pull-requests: write`, `issues: write` and `actions: read`, and `high-risk-label.yml` `pull-requests: write`.
 `lockfile-resolution-probe.yml` and the `report` jobs of `smoke.yml` and `rollback-rehearsal.yml` take `issues: write`. In `smoke.yml`, the `smoke` job takes `id-token: write` and `indexnow` `contents: read`.
 `__tests__/ci/workflow-permissions.test.ts` fails a workflow with no top-level block or a broader one.
 
@@ -499,7 +499,6 @@ Every step runs when:
 - browser test code computes an import, or a helper that no spec imports changed;
 - you choose "Re-run all jobs". "Re-run failed jobs" keeps the first plan.
 
-A reused Lighthouse step posts no commit status.
 Renaming one of these jobs or steps loses the record, so the step runs.
 
 ### High-risk label
@@ -528,6 +527,39 @@ It is read-only toward production: it never pushes, never calls Vercel and holds
 A revert conflict or any failed step fails the `rehearse` job.
 The `report` job then opens one issue titled "Rollback rehearsal failed", or comments on the open one, and only that job holds `issues: write`.
 `__tests__/ci/rollback-rehearsal-workflow.test.ts` fails if the triggers widen, the top-level token exceeds `contents: read`, a step pushes or touches Vercel, an action is not pinned to a SHA, or the revert, install, typecheck, test and build steps leave that order.
+
+### How AI Eval reports
+
+The ruleset of `main` requires the context `AI Eval` from any source. On a pull request from this repository into `main` it is a commit status on the head commit:
+
+| State | Text on the pull request | When |
+| --- | --- | --- |
+| pending | `Checking this commit` | `status-start`, at once, before anything is decided |
+| pending | `Waiting: add the ai-eval label (remove it first if on) to run it, about US$1` | the content was never evaluated |
+| pending | `Running: the ai-eval label was on at opening, so its paid run follows` | the run for opening a pull request that was created with the label |
+| pending | `Waiting: another open pull request to main has this commit. ...` | the pass is of this pull request only |
+| pending | `Waiting: ... Re-run all jobs.` or `Cancelled before a verdict. ...` | the pull request could not be read, was closed during the check, or the deciding job was cancelled |
+| success | `Passed: ...` or `Not needed: ...` | a passing eval, or a logged skip |
+| failure | `Failed: ...` | the eval did not pass, its last run did not pass, a step broke or there is no verdict |
+
+A status belongs to a commit, and a verdict belongs to one pull request.
+So each status job reads the pull request just before it posts, and posts only while it is open on that commit with `main` as its base.
+When another open pull request from this repository into `main` has the same head commit, `status-result` posts a passing eval as pending.
+A skip is true for all of them, so it stays success.
+Closing one of them sends no event, so the one left stays waiting until a new run: re-run all jobs of its last `AI Eval` run, edit its title, or push a commit.
+Re-running a run that the `ai-eval` label started pays again while the content has no pass.
+`status-result` posts success only when the `ai-eval` job succeeded and named a passing verdict from a fixed list.
+A pending status blocks the merge without a failure.
+
+Only the `ai-eval` job waits in the per pull request queue, so a new event marks the commit pending at once.
+When neither status job can write, `status-guard` fails a check run named `AI Eval`, and the commit stays blocked until a new commit.
+The status jobs hold `statuses: write` and run no checkout, action or pull request code, and no other job of any workflow may write a status or a check run (`__tests__/ci/workflow-permissions.test.ts`).
+A Dependabot run gets that scope from the `permissions` key.
+
+A fork gets a read-only token, so it cannot post a status.
+There the `ai-eval` job takes the check-run name `AI Eval`, on a pull request into `main` only; everywhere else it is named `AI Eval steps` and is not required.
+GitHub requires both when a check run and a status share a required name ([troubleshooting required status checks](https://docs.github.com/en/pull-requests/collaborating-with-pull-requests/collaborating-on-repositories-with-code-quality-features/troubleshooting-required-status-checks)).
+So a head commit that already holds an `AI Eval` check run with a failure stays blocked until a new commit.
 
 ## The PR lifecycle
 

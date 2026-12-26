@@ -69,7 +69,7 @@ If you cannot fix a failing gate, open an issue that explains why the gate is wr
 2. Meet every item of [Done means verified](AGENTS.md#done-means-verified). It says what to run and show before the PR opens and before it merges.
 3. Heavy local runs queue on one machine lock ([details](./docs/07-workflows.md#one-heavy-run-at-a-time)).
 4. The `claude-review` job runs only when an owner, member or collaborator comments `/claude-review`, and it never blocks a merge.
-5. A change to the model-facing content fails the `AI Eval` check until the `ai-eval` label pays for a passing eval. A pull request from a fork passes without one.
+5. A change to the model-facing content leaves `AI Eval` pending, which blocks the merge, until the `ai-eval` label pays for a passing eval. A pull request from a fork passes without one.
 
 ## Reporting bugs and requesting features
 

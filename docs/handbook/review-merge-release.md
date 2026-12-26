@@ -207,11 +207,11 @@ After steps 1 and 3, check the commit with `curl -sL https://www.erikunha.dev/ap
 
 ## Scheduled and auxiliary workflows
 
-`ci-gate` waits only on the jobs in `ci.yml`. Of the workflows below, the ruleset of `main` requires the checks of `ai-eval.yml` (`AI Eval`) and `codeql.yml` (`CodeQL`); no other one gates a PR. Job-level detail is in [`/docs/07-workflows`](../07-workflows.md).
+`ci-gate` waits only on the jobs in `ci.yml`. Of the workflows below, the ruleset of `main` requires the `AI Eval` context of `ai-eval.yml` and the `CodeQL` check of `codeql.yml`; no other one gates a PR. Job-level detail is in [`/docs/07-workflows`](../07-workflows.md).
 
 | Workflow                         | Trigger                                         | What it does                                                                                       |
 | -------------------------------- | ----------------------------------------------- | -------------------------------------------------------------------------------------------------- |
-| `ai-eval.yml`                    | Pull request opened, synchronize, reopened, labeled, edited | The required `AI Eval` check. It pays for an eval only when the `ai-eval` label is added and the changed LLM content has no passing run |
+| `ai-eval.yml`                    | Pull request opened, synchronize, reopened, labeled, edited | Reports the required `AI Eval`. Pending while it waits for the `ai-eval` label, red only for a failure. It pays only when the label is added and the changed LLM content has no passing run |
 | `ask-eval.yml`                   | Monday 05:00 UTC, manual                        | Runs `pnpm ask:eval`. On `main` it republishes the stored result that the site's AI metrics read |
 | `measured-refresh.yml`           | Manual                                          | Refreshes the Measured data: PSI, ask eval or both                                                  |
 | `codeql.yml`                     | Push and PR to `main`, Monday 03:00 UTC, manual | CodeQL analysis of the JavaScript and TypeScript sources, reported to code scanning                 |

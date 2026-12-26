@@ -57,4 +57,18 @@ describe('workflow token permissions', () => {
       'OpenSSF Scorecard Token-Permissions: write or extra scopes at the top level reach every job in the workflow. Keep the top level at `contents: read` and move each additional scope to the single job that needs it.',
     ).toBe(false);
   });
+
+  it('lets only the AI Eval status jobs write a commit status or a check run', () => {
+    const writers = workflows.flatMap(({ file, workflow }) =>
+      Object.entries(workflow.jobs)
+        .filter(([, job]) => {
+          const grant = job.permissions ?? workflow.permissions;
+          return (
+            typeof grant === 'string' || grant?.statuses === 'write' || grant?.checks === 'write'
+          );
+        })
+        .map(([id]) => `${file} ${id}`),
+    );
+    expect(writers).toEqual(['ai-eval.yml status-start', 'ai-eval.yml status-result']);
+  });
 });

@@ -29,6 +29,8 @@ interface Job {
   if?: string;
   needs?: string | string[];
   permissions?: Record<string, string>;
+  concurrency?: { group?: string; 'cancel-in-progress'?: boolean };
+  outputs?: Record<string, string>;
   steps?: Step[];
 }
 
@@ -46,15 +48,24 @@ const OTHER_HASH = 'b'.repeat(64);
 const REF = 'refs/pull/7/merge';
 const HOW_TO_EVALUATE =
   'add the ai-eval label (remove it first if it is already on) to evaluate it, about US$1';
-const NEVER_MESSAGE = `::error::LLM content ${HASH} was never evaluated on this pull request; ${HOW_TO_EVALUATE}`;
+const NEVER_MESSAGE = `::notice::LLM content ${HASH} was never evaluated on this pull request; ${HOW_TO_EVALUATE}`;
 const FAILED_MESSAGE = `::error::LLM content ${HASH} last failed; ${HOW_TO_EVALUATE}`;
+const HEAD_SHA = 'c'.repeat(40);
+const RUN_URL = 'https://github.com/o/r/actions/runs/500';
+const STATUS_CONTEXT = 'AI Eval';
+const STATUS_DESCRIPTION_LIMIT = 140;
+const FORK_TEST = 'github.event.pull_request.head.repo.full_name';
+const SAME_REPOSITORY = `${FORK_TEST} == github.repository && github.event.pull_request.base.ref == 'main'`;
+const UNWRITTEN =
+  "needs.status-start.outputs.written != 'true' && needs.status-result.outputs.written != 'true'";
 const expression = (body: string): string => ['${{', body, '}}'].join(' ');
 
 const text = readFileSync(join(process.cwd(), '.github', 'workflows', 'ai-eval.yml'), 'utf8');
 const workflow = parse(text) as Workflow;
 const job = workflow.jobs['ai-eval'];
 const steps = job?.steps ?? [];
-const byId = (id: string): Step | undefined => steps.find((step) => step.id === id);
+const allSteps = Object.values(workflow.jobs).flatMap((each) => each.steps ?? []);
+const byId = (id: string): Step | undefined => allSteps.find((step) => step.id === id);
 const scriptOf = (id: string): string => byId(id)?.run ?? '';
 
 interface Cache {
@@ -65,6 +76,7 @@ interface Cache {
 
 interface Fixture {
   pull?: unknown;
+  open?: unknown[];
   caches?: Cache[];
   cachesBody?: unknown;
   failPaths?: string[];
@@ -72,10 +84,9 @@ interface Fixture {
   answer?: string;
 }
 
-// A fake gh that models only the two documented REST reads the job makes:
-// GET /repos/{owner}/{repo}/pulls/{number} and GET /repos/{owner}/{repo}/actions/caches,
-// whose key parameter is an explicit key or a prefix and whose ref parameter
-// narrows to one ref. --jq runs through jq, as gh does through its built-in jq.
+// A fake gh for the documented REST calls only: GET pulls/{number}, GET actions/caches (key is a
+// key or a prefix, ref narrows to one ref) and POST statuses/{sha}, which it records. --jq runs
+// through jq, as gh does through its built-in jq.
 const FAKE_GH = `#!/usr/bin/env node
 const fs = require('node:fs');
 const { spawnSync } = require('node:child_process');
@@ -88,7 +99,8 @@ let method = 'GET';
 const fields = {};
 for (let i = 1; i < args.length; i += 1) {
   const arg = args[i];
-  if (arg === '-X') method = args[(i += 1)];
+  if (arg === '--paginate') continue;
+  else if (arg === '-X') method = args[(i += 1)];
   else if (arg === '-f' || arg === '-F') {
     const [name, ...value] = args[(i += 1)].split('=');
     fields[name] = value.join('=');
@@ -100,8 +112,15 @@ const failing = (fixture.failPaths || []).some((p) => path.endsWith(p))
   || (fixture.failKeys || []).some((k) => (fields.key || '').startsWith(k));
 if (failing) { process.stderr.write('HTTP 502: Bad Gateway\\n'); process.exit(1); }
 if (fixture.answer !== undefined) { process.stdout.write(fixture.answer); process.exit(0); }
+if (/^repos\\/[^/]+\\/[^/]+\\/statuses\\/[0-9a-f]{40}$/.test(path) && method === 'POST') {
+  fs.appendFileSync(process.env.STUB_CALLS + '.posts', JSON.stringify({ path, ...fields }) + '\\n');
+  process.stdout.write('{}');
+  process.exit(0);
+}
 let body;
-if (/^repos\\/[^/]+\\/[^/]+\\/pulls\\/\\d+$/.test(path) && method === 'GET') {
+if (/^repos\\/[^/]+\\/[^/]+\\/pulls\\?state=open&base=main&per_page=100$/.test(path) && method === 'GET') {
+  body = fixture.open || [];
+} else if (/^repos\\/[^/]+\\/[^/]+\\/pulls\\/\\d+$/.test(path) && method === 'GET') {
   body = fixture.pull;
 } else if (/^repos\\/[^/]+\\/[^/]+\\/actions\\/caches$/.test(path) && method === 'GET') {
   const all = (fixture.caches || []).filter(
@@ -127,6 +146,7 @@ interface Result {
   log: string;
   outputs: Record<string, string>;
   calls: string[];
+  posts?: Record<string, string>[];
 }
 
 // The fake binaries are the same for every case, so they are written once per file.
@@ -196,13 +216,19 @@ async function runStep(
           .map((line) => [line.slice(0, line.indexOf('=')), line.slice(line.indexOf('=') + 1)]),
       ),
       calls: readFileSync(calls, 'utf8').split('\n').filter(Boolean),
+      posts: existsSync(`${calls}.posts`)
+        ? readFileSync(`${calls}.posts`, 'utf8')
+            .split('\n')
+            .filter(Boolean)
+            .map((line) => JSON.parse(line) as Record<string, string>)
+        : [],
     };
   } finally {
     rmSync(dir, { recursive: true, force: true });
   }
 }
 
-describe('ai-eval.yml is one always-reporting check', () => {
+describe('ai-eval.yml reports the AI Eval required check', () => {
   it('fires on every pull request event that changes the head, the label or the base, and on nothing else', () => {
     expect(Object.keys(workflow.on ?? {})).toEqual(['pull_request']);
     expect(workflow.on?.pull_request?.types).toEqual([
@@ -214,33 +240,114 @@ describe('ai-eval.yml is one always-reporting check', () => {
     ]);
   });
 
-  it('has a single job named AI Eval, the required-check context, with no job-level if', () => {
-    expect(Object.keys(workflow.jobs)).toEqual(['ai-eval']);
-    expect(job?.name).toBe('AI Eval');
+  it('runs one deciding job on every event, with no condition that could skip it', () => {
+    expect(Object.keys(workflow.jobs)).toEqual([
+      'status-start',
+      'ai-eval',
+      'status-result',
+      'status-guard',
+    ]);
     expect(job).not.toHaveProperty('if');
     expect(job).not.toHaveProperty('needs');
     expect(job).not.toHaveProperty('continue-on-error');
   });
 
-  it('holds read scopes only: contents, the cache listing and the pull request read', () => {
+  it('names a check run AI Eval only for a fork into main, whose token cannot post a status', () => {
+    expect(job?.name).toBe(
+      expression(
+        `${FORK_TEST} != github.repository && github.event.pull_request.base.ref == 'main' && 'AI Eval' || 'AI Eval steps'`,
+      ),
+    );
+    for (const id of ['status-start', 'status-result']) {
+      const name = workflow.jobs[id]?.name ?? '';
+      expect(name, id).toMatch(/^AI Eval status /);
+      expect(name, id).not.toContain('${{');
+    }
+  });
+
+  it('fails a check run named AI Eval when neither status job could write, and never passes one', {
+    timeout: SUBPROCESS_TEST_TIMEOUT_MS,
+  }, async () => {
+    const guard = workflow.jobs['status-guard'];
+    expect(guard?.needs).toEqual(['status-start', 'status-result']);
+    expect(guard?.if).toBe(`always() && ${SAME_REPOSITORY} && ${UNWRITTEN}`);
+    expect(guard?.name).toBe(expression(`${UNWRITTEN} && 'AI Eval' || 'AI Eval guard'`));
+    expect(guard?.permissions).toEqual({});
+    const result = await runStep('guard', {});
+    expect(result.status).toBe(1);
+    expect(result.log).toContain('AI Eval fails closed');
+    expect(result.calls).toEqual([]);
+    for (const [id, step] of [
+      ['status-start', 'pending'],
+      ['status-result', 'report'],
+    ] as const) {
+      expect(workflow.jobs[id]?.outputs).toEqual({
+        written: expression(`steps.${step}.outputs.written`),
+      });
+    }
+  });
+
+  it('posts the status on same-repository pull requests only, pending first and the result last', () => {
+    const start = workflow.jobs['status-start'];
+    const result = workflow.jobs['status-result'];
+    expect(start?.if).toBe(SAME_REPOSITORY);
+    expect(start).not.toHaveProperty('needs');
+    expect(result?.if).toBe(`always() && ${SAME_REPOSITORY}`);
+    expect(result?.needs).toEqual(['status-start', 'ai-eval']);
+    expect(job?.outputs).toEqual({ verdict: expression('steps.verdict.outputs.verdict') });
+    expect(byId('report')?.env).toMatchObject({
+      RESULT: expression('needs.ai-eval.result'),
+      VERDICT: expression('needs.ai-eval.outputs.verdict'),
+      HEAD_SHA: expression('github.event.pull_request.head.sha'),
+    });
+    expect(byId('pending')?.env).toMatchObject({
+      HEAD_SHA: expression('github.event.pull_request.head.sha'),
+    });
+  });
+
+  it('gives the deciding job read scopes only, and the status jobs the status write only', () => {
     expect(workflow.permissions).toEqual({ contents: 'read' });
     expect(job?.permissions).toEqual({
       contents: 'read',
       actions: 'read',
       'pull-requests': 'read',
     });
-    expect(text).not.toMatch(/:\s*write\b/);
+    for (const id of ['status-start', 'status-result']) {
+      expect(workflow.jobs[id]?.permissions, id).toEqual({
+        statuses: 'write',
+        'pull-requests': 'read',
+      });
+    }
   });
 
-  it('runs one event of a pull request at a time and never cancels a running paid eval', () => {
-    expect(workflow.concurrency).toEqual({
+  it('gives no write permission to a job that checks out, installs or runs pull request code', () => {
+    const writers = Object.entries(workflow.jobs).filter(([, each]) =>
+      Object.values(each.permissions ?? {}).includes('write'),
+    );
+    expect(writers.map(([id]) => id)).toEqual(['status-start', 'status-result']);
+    for (const [id, each] of writers) {
+      for (const step of each.steps ?? []) {
+        expect(step, id).not.toHaveProperty('uses');
+        expect(step.run, id).not.toMatch(/\b(node|pnpm|npm|npx|bash|sh|source)\b|\.\//);
+        expect(JSON.stringify(step), id).not.toContain('secrets.');
+      }
+    }
+  });
+
+  it('queues only the deciding job, so the pending status of a new event never waits', () => {
+    expect(workflow).not.toHaveProperty('concurrency');
+    expect(job?.concurrency).toEqual({
       group: `ai-eval-${expression('github.event.pull_request.number')}`,
       'cancel-in-progress': false,
     });
+    for (const id of ['status-start', 'status-result', 'status-guard']) {
+      expect(workflow.jobs[id], id).not.toHaveProperty('concurrency');
+    }
+    expect(workflow.jobs['status-start']).not.toHaveProperty('needs');
   });
 
   it('passes every event value to a script through env, never into the script body', () => {
-    for (const step of steps) expect(step.run ?? '', step.name).not.toContain('${{');
+    for (const step of allSteps) expect(step.run ?? '', step.name).not.toContain('${{');
   });
 
   it('never edits a label and never re-runs another workflow', () => {
@@ -338,7 +445,7 @@ describe('ai-eval.yml step wiring', () => {
 
   it('reads the open state through the API and the event action and added label from the event', () => {
     expect(scriptOf('pr')).not.toContain('labels');
-    expect(text).not.toContain('github.event.pull_request.labels');
+    expect(JSON.stringify(job)).not.toContain('pull_request.labels');
     expect(text).not.toContain('github.event.pull_request.state');
     expect(text).not.toContain('github.event.pull_request.merged');
     expect(byId('decide')?.env).toMatchObject({
@@ -531,11 +638,11 @@ describe.concurrent('ai-eval.yml decision on the markers', {
       caches: [ran('100', T1), pass('100', T2)],
     });
     expect([opened.outputs.run, labeled.outputs.run, again.outputs.run]).toEqual([
-      'unevaluated',
+      'waiting',
       'true',
       'false',
     ]);
-    expect([opened.status, labeled.status, again.status]).toEqual([1, 0, 0]);
+    expect([opened.status, labeled.status, again.status]).toEqual([0, 0, 0]);
     expect(again.log).toContain('passed');
   });
 
@@ -545,7 +652,7 @@ describe.concurrent('ai-eval.yml decision on the markers', {
   });
 
   it.each(NON_LABEL_EVENTS)(
-    'fails %s (label %j) without paying when the hash has no run yet',
+    'waits on %s (label %j) without paying or failing when the hash has no run yet',
     async (action, label) => {
       const result = await runStep('decide', env(action, label), {
         caches: [
@@ -554,8 +661,8 @@ describe.concurrent('ai-eval.yml decision on the markers', {
           ran('91', T1, HASH, 'refs/pull/8/merge'),
         ],
       });
-      expect(result.status).toBe(1);
-      expect(result.outputs.run).toBe('unevaluated');
+      expect(result.status).toBe(0);
+      expect(result.outputs.run).toBe('waiting');
       expect(result.log).toContain(NEVER_MESSAGE);
     },
   );
@@ -579,7 +686,7 @@ describe.concurrent('ai-eval.yml decision on the markers', {
     async (action, label) => {
       const result = await runStep('decide', env(action, label), { caches: [ran('100', T1)] });
       expect(result.status).toBe(1);
-      expect(result.outputs.run).toBe('unevaluated');
+      expect(result.outputs.run).toBe('failed-before');
       expect(result.log).toContain(FAILED_MESSAGE);
     },
   );
@@ -697,7 +804,7 @@ describe.concurrent('ai-eval.yml decision on a Dependabot-triggered event', {
     async (action, label) => {
       const result = await runStep('decide', env(action, label), { caches: [ran('100', T1)] });
       expect(result.status).toBe(1);
-      expect(result.outputs.run).toBe('unevaluated');
+      expect(result.outputs.run).toBe('failed-before');
       expect(result.log).toContain(FAILED_MESSAGE);
     },
   );
@@ -728,8 +835,8 @@ describe.concurrent('ai-eval.yml decision on a Dependabot-triggered event', {
     'fails %s (label %j) without paying when the hash has no run',
     async (action, label) => {
       const result = await runStep('decide', env(action, label), { caches: [] });
-      expect(result.status).toBe(1);
-      expect(result.outputs.run).toBe('unevaluated');
+      expect(result.status).toBe(0);
+      expect(result.outputs.run).toBe('waiting');
       expect(result.log).toContain(NEVER_MESSAGE);
     },
   );
@@ -922,35 +1029,367 @@ describe.concurrent('ai-eval.yml verdict', { timeout: SUBPROCESS_TEST_TIMEOUT_MS
   };
 
   it.each([
-    ['a fork or Dependabot skip', { SOURCE: 'false', LIVE: '', LLM: '', RUN: '', EVAL: '' }],
-    ['a closed pull request skip', { LIVE: 'false', LLM: '', RUN: '', EVAL: '' }],
-    ['a diff off the LLM path', { LLM: 'false', CONTENT: '', RUN: '', EVAL: '' }],
-    ['LLM content equal to the merge base', { CONTENT: 'false', RUN: '', EVAL: '' }],
-    ['a last run that passed', { RUN: 'false', EVAL: 'skipped' }],
-    ['an eval that passed', {}],
-  ])('reports success for %s', async (_name, change) => {
-    expect((await runStep('verdict', { ...all, ...change })).status).toBe(0);
+    ['a fork skip', { SOURCE: 'false', LIVE: '', LLM: '', RUN: '', EVAL: '' }, undefined],
+    ['a closed pull request skip', { LIVE: 'false', LLM: '', RUN: '', EVAL: '' }, 'closed'],
+    ['a diff off the LLM path', { LLM: 'false', CONTENT: '', RUN: '', EVAL: '' }, 'untouched'],
+    ['LLM content equal to the merge base', { CONTENT: 'false', RUN: '', EVAL: '' }, 'unchanged'],
+    ['a last run that passed', { RUN: 'false', EVAL: 'skipped' }, 'passed-before'],
+    ['an eval that passed', {}, 'passed'],
+    ['content waiting for its label', { RUN: 'waiting', EVAL: 'skipped' }, 'waiting'],
+  ])('ends without a failure for %s and names the verdict', async (_name, change, verdict) => {
+    const result = await runStep('verdict', { ...all, ...change });
+    expect(result.status).toBe(0);
+    expect(result.outputs.verdict).toBe(verdict);
   });
 
   it.each([
-    ['an eval that failed', { EVAL: 'failure' }],
-    ['an eval that was cancelled', { EVAL: 'cancelled' }],
-    ['an eval that never ran', { EVAL: 'skipped' }],
+    ['an eval that failed', { EVAL: 'failure' }, 'eval-failed'],
+    ['an eval that was cancelled', { EVAL: 'cancelled' }, 'eval-failed'],
+    ['an eval that never ran', { EVAL: 'skipped' }, 'eval-failed'],
+    ['content whose last eval failed', { RUN: 'failed-before', EVAL: 'skipped' }, 'failed-before'],
+  ])('reports failure for %s and names the verdict', async (_name, change, verdict) => {
+    const result = await runStep('verdict', { ...all, ...change });
+    expect(result.status).toBe(1);
+    expect(result.outputs.verdict).toBe(verdict);
+  });
+
+  it.each([
     ['a decision that failed', { RUN: '', EVAL: '' }],
     ['a source step that gave no answer', { SOURCE: '' }],
     ['a pull request read that failed', { LIVE: '' }],
     ['a change detection that failed', { LLM: '' }],
     ['a merge base comparison that failed', { CONTENT: '', RUN: '', EVAL: '' }],
     ['a guard with an unknown answer', { LIVE: 'yes' }],
-  ])('reports failure for %s', async (_name, change) => {
+  ])('fails closed with no verdict for %s', async (_name, change) => {
     const result = await runStep('verdict', { ...all, ...change });
     expect(result.status).toBe(1);
+    expect(result.outputs.verdict).toBeUndefined();
+    expect(result.log).toContain('AI Eval fails closed');
+  });
+});
+
+const statusEnv = { GH_TOKEN: 't', REPO: 'o/r', PR_NUMBER: '7', HEAD_SHA, RUN_URL };
+const PASSING_VERDICTS = ['passed', 'passed-before', 'untouched', 'unchanged'];
+const ALL_VERDICTS = [
+  ...PASSING_VERDICTS,
+  'closed',
+  'waiting',
+  'failed-before',
+  'eval-failed',
+  '',
+  'success',
+  'bogus',
+];
+const JOB_RESULTS = ['success', 'failure', 'cancelled', 'skipped', ''];
+const ANOTHER =
+  'Waiting: another open pull request to main has this commit. Close it, then re-run all jobs';
+
+const livePull = (state = 'open', base = 'main', sha = HEAD_SHA) => ({
+  state,
+  base: { ref: base },
+  head: { sha },
+});
+const openPull = (number: number, sha = HEAD_SHA, repo = 'o/r') => ({
+  number,
+  head: { sha, repo: { full_name: repo } },
+});
+const live: Fixture = { pull: livePull(), open: [openPull(7)] };
+
+const report = async (
+  RESULT: string,
+  VERDICT: string,
+  fixture: Fixture = live,
+): Promise<Record<string, string>> => {
+  const result = await runStep('report', { ...statusEnv, RESULT, VERDICT }, fixture);
+  expect(result.status, result.log).toBe(0);
+  expect(result.outputs.written).toBe('true');
+  expect(result.posts).toHaveLength(1);
+  return result.posts?.[0] ?? {};
+};
+
+const bothJobs = ['pending', 'report'] as const;
+const passing = { ...statusEnv, RESULT: 'success', VERDICT: 'passed' };
+
+describe.concurrent('ai-eval.yml posts the AI Eval commit status', {
+  timeout: SUBPROCESS_TEST_TIMEOUT_MS,
+}, () => {
+  it('marks the head commit pending before anything is decided', async () => {
+    const result = await runStep('pending', statusEnv, live);
+    expect(result.status, result.log).toBe(0);
+    expect(result.outputs.written).toBe('true');
+    expect(result.posts).toEqual([
+      {
+        path: `repos/o/r/statuses/${HEAD_SHA}`,
+        state: 'pending',
+        context: STATUS_CONTEXT,
+        description: 'Checking this commit',
+        target_url: RUN_URL,
+      },
+    ]);
+  });
+
+  it('says on the pull request how to run a waiting eval, as pending', async () => {
+    expect(await report('success', 'waiting')).toEqual({
+      path: `repos/o/r/statuses/${HEAD_SHA}`,
+      state: 'pending',
+      context: STATUS_CONTEXT,
+      description: 'Waiting: add the ai-eval label (remove it first if on) to run it, about US$1',
+      target_url: RUN_URL,
+    });
+  });
+
+  it('says a run is coming when the pull request opened with the label on, still pending', async () => {
+    expect(byId('report')?.env?.LABELLED_AT_OPEN).toBe(
+      expression(
+        "github.event.action == 'opened' && contains(github.event.pull_request.labels.*.name, 'ai-eval')",
+      ),
+    );
+    const posted = await Promise.all(
+      ['true', 'false'].map((LABELLED_AT_OPEN) =>
+        runStep('report', { ...passing, VERDICT: 'waiting', LABELLED_AT_OPEN }, live),
+      ),
+    );
+    expect(
+      posted.map((result) => [result.posts?.[0]?.state, result.posts?.[0]?.description]),
+    ).toEqual([
+      ['pending', 'Running: the ai-eval label was on at opening, so its paid run follows'],
+      ['pending', 'Waiting: add the ai-eval label (remove it first if on) to run it, about US$1'],
+    ]);
+  });
+
+  it('posts success only for a job that succeeded with a passing verdict', async () => {
+    const cases = JOB_RESULTS.flatMap((result) =>
+      ALL_VERDICTS.map((verdict) => ({ result, verdict })),
+    );
+    const posted = await Promise.all(cases.map(({ result, verdict }) => report(result, verdict)));
+    for (const [index, post] of posted.entries()) {
+      const { result, verdict } = cases[index] ?? { result: '', verdict: '' };
+      const passes = result === 'success' && PASSING_VERDICTS.includes(verdict);
+      expect(post.state === 'success', `${result} ${verdict} ${post.state}`).toBe(passes);
+      expect(post.context).toBe(STATUS_CONTEXT);
+      expect((post.description ?? '').length).toBeGreaterThan(0);
+      expect((post.description ?? '').length).toBeLessThanOrEqual(STATUS_DESCRIPTION_LIMIT);
+    }
+  });
+
+  it.each([
+    ['failure', 'eval-failed', /did not pass/],
+    ['failure', 'failed-before', /last eval .* did not pass.*ai-eval.*US\$1/],
+    ['failure', '', /step broke/],
+    ['failure', 'waiting', /step broke/],
+    ['skipped', '', /step broke/],
+    ['success', 'bogus', /no verdict/],
+    ['success', '', /no verdict/],
+  ])('posts a failure for a %s job with verdict %j', async (result, verdict, text) => {
+    const post = await report(result, verdict);
+    expect(post.state).toBe('failure');
+    expect(post.description).toMatch(text);
+  });
+
+  it.each(ALL_VERDICTS)('leaves a cancelled run pending, never green (%j)', async (verdict) => {
+    const post = await report('cancelled', verdict);
+    expect(post.state).toBe('pending');
+    expect(post.description).toMatch(/Cancelled/);
+  });
+
+  const elsewhere: [string, Fixture][] = [
+    ['closed', { pull: livePull('closed') }],
+    ['into another base', { pull: livePull('open', 'release') }],
+    ['on another head by now', { pull: livePull('open', 'main', 'd'.repeat(40)) }],
+  ];
+
+  it.each(
+    bothJobs.flatMap((id) => elsewhere.map(([name, fixture]) => [id, name, fixture] as const)),
+  )('posts nothing from %s for a pull request %s', async (id, _name, fixture) => {
+    const result = await runStep(id, passing, fixture);
+    expect(result.status, result.log).toBe(0);
+    expect(result.posts).toEqual([]);
+    expect(result.outputs.written).toBe('true');
+  });
+
+  const unreadable: [string, Fixture][] = [
+    ['the read fails', { failPaths: ['/pulls/7'] }],
+    ['the state is unknown', { pull: livePull('draft') }],
+    ['the head is missing', { pull: { state: 'open', base: { ref: 'main' } } }],
+  ];
+
+  it.each(unreadable)('posts pending before the decision when %s', async (_name, fixture) => {
+    const result = await runStep('pending', statusEnv, fixture);
+    expect(result.status, result.log).toBe(0);
+    expect(result.posts?.map((post) => post.state)).toEqual(['pending']);
+  });
+
+  it.each(unreadable)('ends red and pending, never green, when %s', async (_name, fixture) => {
+    const result = await runStep('report', passing, fixture);
+    expect(result.status).toBe(1);
+    expect(result.posts?.map((post) => post.state)).toEqual(['pending']);
     expect(result.log).toContain('AI Eval fails closed');
   });
 
-  it('reports content without a passing eval once, and points to the decision step', async () => {
-    const result = await runStep('verdict', { ...all, RUN: 'unevaluated', EVAL: 'skipped' });
+  it.each(['passed', 'passed-before'])(
+    'stays waiting on %s while another open pull request to main has the commit',
+    async (verdict) => {
+      const post = await report('success', verdict, {
+        pull: livePull(),
+        open: [openPull(7), openPull(8)],
+      });
+      expect([post.state, post.description]).toEqual(['pending', ANOTHER]);
+    },
+  );
+
+  it.each(['untouched', 'unchanged'])(
+    'posts success on %s, which holds for every pull request from this commit to main',
+    async (verdict) => {
+      const post = await report('success', verdict, {
+        pull: livePull(),
+        open: [openPull(7), openPull(8)],
+      });
+      expect(post.state).toBe('success');
+    },
+  );
+
+  it('does not count a pull request on another commit, or one from a fork, which passes anyway', async () => {
+    const post = await report('success', 'passed', {
+      pull: livePull(),
+      open: [openPull(7), openPull(8, 'd'.repeat(40)), openPull(9, HEAD_SHA, 'fork/r')],
+    });
+    expect(post.state).toBe('success');
+  });
+
+  it.each([
+    ['the list cannot be read', { pull: livePull(), failPaths: ['per_page=100'] }],
+    ['the list does not hold this pull request', { pull: livePull(), open: [openPull(8)] }],
+  ])('ends red and pending when %s', async (_name, fixture) => {
+    const result = await runStep('report', passing, fixture);
     expect(result.status).toBe(1);
-    expect(result.log.trim()).toBe('AI Eval failed without paying: see the marker decision step');
+    expect(result.posts?.map((post) => post.state)).toEqual(['pending']);
+  });
+
+  it.each(bothJobs)(
+    'fails the %s step after three refused posts and reports nothing as written',
+    async (id) => {
+      const result = await runStep(id, passing, {
+        ...live,
+        failPaths: [`/statuses/${HEAD_SHA}`],
+      });
+      expect(result.status).toBe(1);
+      expect(result.outputs.written).toBeUndefined();
+      expect(result.posts).toEqual([]);
+      expect(result.calls.filter((call) => call.includes('/statuses/'))).toHaveLength(3);
+      expect(result.log).toContain('AI Eval fails closed');
+    },
+  );
+});
+
+describe.concurrent('ai-eval.yml keeps the status of a shared commit true', {
+  timeout: SUBPROCESS_TEST_TIMEOUT_MS,
+}, () => {
+  async function lastState(events: [string, Record<string, string>, Fixture][]): Promise<string> {
+    let last = '';
+    for (const [id, env, fixture] of events) {
+      const result = await runStep(id, { ...statusEnv, ...env }, fixture);
+      last = result.posts?.at(-1)?.state ?? last;
+    }
+    return last;
+  }
+
+  it('leaves a waiting pull request pending when a closed one with the same commit is labelled', async () => {
+    const b: Fixture = { pull: livePull(), open: [openPull(7)] };
+    expect(
+      await lastState([
+        ['pending', {}, b],
+        ['report', { RESULT: 'success', VERDICT: 'waiting' }, b],
+        ['pending', {}, { pull: livePull('closed') }],
+        ['report', { RESULT: 'success', VERDICT: 'closed' }, { pull: livePull('closed') }],
+      ]),
+    ).toBe('pending');
+  });
+
+  it('leaves a waiting pull request pending when one into another base skips the same commit', async () => {
+    const a: Fixture = { pull: livePull(), open: [openPull(7)] };
+    const other: Fixture = { pull: livePull('open', 'release') };
+    expect(
+      await lastState([
+        ['pending', {}, a],
+        ['report', { RESULT: 'success', VERDICT: 'waiting' }, a],
+        ['pending', {}, other],
+        ['report', { RESULT: 'success', VERDICT: 'untouched' }, other],
+      ]),
+    ).toBe('pending');
+  });
+});
+
+describe.concurrent('ai-eval.yml from the markers to the status', {
+  timeout: SUBPROCESS_TEST_TIMEOUT_MS,
+}, () => {
+  const ran: Cache = { key: `ai-eval-ran-${HASH}-100-1`, ref: REF, created_at: '1' };
+  const pass: Cache = { key: `ai-eval-pass-${HASH}-100-1`, ref: REF, created_at: '1' };
+
+  async function chain(
+    fixture: Fixture,
+    { action = 'synchronize', label = '', dependabot = 'false', evalOutcome = 'skipped' } = {},
+  ): Promise<{ red: boolean; state: string | undefined }> {
+    const decide = await runStep(
+      'decide',
+      {
+        GH_TOKEN: 't',
+        REPO: 'o/r',
+        REF,
+        ACTION: action,
+        ADDED_LABEL: label,
+        DEPENDABOT: dependabot,
+        CONTENT_HASH: HASH,
+      },
+      fixture,
+    );
+    const verdict = await runStep('verdict', {
+      SOURCE: 'true',
+      LIVE: 'true',
+      LLM: 'true',
+      CONTENT: 'true',
+      RUN: decide.outputs.run ?? '',
+      EVAL: evalOutcome,
+    });
+    const red = decide.status !== 0 || verdict.status !== 0 || evalOutcome === 'failure';
+    const post = await report(red ? 'failure' : 'success', verdict.outputs.verdict ?? '');
+    return { red, state: post.state };
+  }
+
+  it.each([
+    ['content never evaluated', { caches: [] }, {}, { red: false, state: 'pending' }],
+    [
+      'content never evaluated, on a Dependabot event',
+      { caches: [] },
+      { dependabot: 'true' },
+      { red: false, state: 'pending' },
+    ],
+    [
+      'another label added',
+      { caches: [] },
+      { action: 'labeled', label: 'bug' },
+      { red: false, state: 'pending' },
+    ],
+    ['a last eval that failed', { caches: [ran] }, {}, { red: true, state: 'failure' }],
+    ['a last eval that passed', { caches: [ran, pass] }, {}, { red: false, state: 'success' }],
+    [
+      'the label and a passing eval',
+      { caches: [] },
+      { action: 'labeled', label: LABEL, evalOutcome: 'success' },
+      { red: false, state: 'success' },
+    ],
+    [
+      'the label and a failing eval',
+      { caches: [] },
+      { action: 'labeled', label: LABEL, evalOutcome: 'failure' },
+      { red: true, state: 'failure' },
+    ],
+    [
+      'a marker listing that fails',
+      { failKeys: ['ai-eval-ran-'] },
+      {},
+      { red: true, state: 'failure' },
+    ],
+  ])('ends %s as expected', async (_name, fixture, options, expected) => {
+    expect(await chain(fixture as Fixture, options)).toEqual(expected);
   });
 });
