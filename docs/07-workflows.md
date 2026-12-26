@@ -140,7 +140,7 @@ The static steps above also run in `quality-fast`, except `typecheck`, which has
 
 ### One heavy run at a time
 
-A unit test file over the 45 second budget fails the run. The message names the file, the load average and the CPU count of the machine, so a slow file can be told apart from a loaded machine.
+A unit test file over the 45 second budget fails the run. The message names the file, the load average and the CPU count of the machine, so a slow file can be told apart from a loaded machine. The time counted is wall time, waits for child processes included. A file whose cases each start processes runs those cases concurrently, each in its own directory.
 
 Heavy runs on one machine that overlap fail tests through load alone, so they queue on a lock (`scripts/lib/machine-lock.ts`).
 Every worktree of the same user shares the lock file `~/.cache/erik-portfolio/heavy-checks.lock`.
