@@ -74,9 +74,16 @@ Anything else is `Timeout`, `RuntimeError`, `CompileError`, `Ignored`, `Pending`
 
 ## The verify chain (the local CI mirror)
 
-`pnpm verify` runs the static gates, then the whole unit suite when they all pass. `pnpm verify:static` stops before the suite and never clears a push. Pre-push runs `pnpm verify:push`, described below.
+`pnpm verify` runs the static gates, then the whole unit suite when they all pass, except as the next paragraph says. `pnpm verify:static` stops before the suite and never clears a push. Pre-push runs `pnpm verify:push`, described below.
+After a red run, the next `pnpm verify` or `pnpm verify:push` in the same worktree runs the failed steps first. A failed unit run is narrowed to the test files it named, including a file over the 45 second budget.
+If they still fail, the run stops: every other step shows as skipped, or as `reused` where the rule below applies. Once they pass, everything else runs. A refused machine lock is not a failure: the static steps run, the suite shows the lock reason, and the earlier failure stays recorded.
+A static step that passed on an identical tree does not run again only when its manifest row declares `contentOnly`, which says its result depends on file content alone: it shows as `reused`, with the time and commit of the run that passed it. A new gate has no declaration, so it always runs until someone adds one. `typecheck` (reads `.next/types`), `check:client-naming` (reads an environment variable), `check:decisions-index` (reads `HEAD`, the `origin/main` merge base and `DECISIONS_BASE`) and the unit tests are never reused. A step loses its saved pass when it starts and saves a failure when it ends, so after an interrupted run a step that started and did not finish runs again, while a step that never started keeps its earlier pass for the tree that pass was saved on.
+`pnpm verify --fresh` and `pnpm verify:push --fresh` ignore the record and run everything.
+The record is `verify-record.json` at the path `git rev-parse --git-path verify-record.json` prints, one for each worktree. A record that is missing, unreadable, from another version or older than 72 hours gives a full run.
+An identical tree has the same content in every tracked and new file, the same index file list, the same Node version and the same installed packages (`node_modules/.pnpm/lock.yaml`). No pass is saved when a tracked or new file was written during the run, even if its content was put back. Two limits: a file created and removed during a run is not seen, and ignored files are not compared, so use `--fresh` after you change one that a check reads.
+
 `scripts/ci/verify.ts` runs the `verify` rows of `scripts/gates/manifest.ts` in parallel (cap 4, `--concurrency <n>`), in manifest order.
-`test:coverage` waits for every static step, so a simple error shows in seconds instead of after the suite. The static steps are independent of each other.
+`test:coverage` waits for every static step, so a simple error shows in seconds instead of after the suite. The one exception is a unit run that failed last time: it is tried again first, beside any static step that also failed. The static steps are independent of each other.
 One table prints, a failed step shows its output and the next step the manifest records, and any failure exits 1:
 
 ```
