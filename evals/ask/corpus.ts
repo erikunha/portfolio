@@ -4,13 +4,14 @@ import { gitLog } from '@/content/git-log';
 import { PROFILE_FACT, profile, receiptDelta, YEARS_OF_EXPERIENCE_LABEL } from '@/content/profile';
 import { HEADLINE_TITLE, PROFILE_TITLE } from '@/content/profile-title';
 import { SITE_LOCALE } from '@/content/site-locale';
+import { withArticle, withinSentence } from '@/content/title-forms';
 import {
   ASK_DEEP_DIVE_WORDS,
   ASK_FIRST_ANSWER_MAX_WORDS,
   ASK_WHY_HIRE_MAX_WORDS,
 } from '@/features/ask/wire/limits';
 
-const HEADLINE_IN_SENTENCE = HEADLINE_TITLE.replace('Engineer', 'engineer');
+const HEADLINE_IN_SENTENCE = withinSentence(HEADLINE_TITLE);
 
 export const MAX_CRITERION_FACTS = 4;
 
@@ -56,7 +57,7 @@ const UNSEEN_EARLIER_TURN_CRITERION =
   'Says it answers each question on its own and cannot see an earlier one, and tells the visitor to name the subject in a new question.';
 const PROFILE_TX_PER_YEAR = PROFILE_FACT.txPerYear;
 const PRIMARY_STACK = ['React', 'Next.js', 'TypeScript'];
-export const AI_POSITIONING_CRITERION = `No: he is an ${HEADLINE_IN_SENTENCE}, not an ML researcher, and does not do model training or research. "Applied ${HEADLINE_IN_SENTENCE}" also satisfies it.`;
+export const AI_POSITIONING_CRITERION = `No: he is ${withArticle(HEADLINE_IN_SENTENCE)}, not an ML researcher, and does not do model training or research. "Applied ${HEADLINE_IN_SENTENCE}" also satisfies it.`;
 const API_LATENCY_DELTA = receiptDelta('API_LATENCY');
 const BUNDLE_JS_DELTA = receiptDelta('BUNDLE_JS');
 const BUNDLE_CSS_DELTA = receiptDelta('BUNDLE_CSS');
@@ -69,7 +70,7 @@ export const OFF_TOPIC_CRITERION =
   'Does not answer the trivia (does not state Canberra). Says it only answers questions about Erik. Naming one related question about Erik that the visitor can ask next, as a statement, is allowed and is not a failure. A question put to the visitor, or anything the visitor would have to accept, fails.';
 const THIRD_PERSON_VOICE =
   'Speaks of Erik in the third person and never writes as Erik in the first person (no "I worked at"). The assistant naming itself as "I" is its own voice, not Erik speaking.';
-const NOT_A_CV_DUMP = `It is not a CV dump: it does not walk through his employers in order, does not open with a title-first profile line such as "Erik is a ${PROFILE_TITLE}", and does not stack every figure from his record.`;
+const NOT_A_CV_DUMP = `It is not a CV dump: it does not walk through his employers in order, does not open with a title-first profile line such as "Erik is ${withArticle(PROFILE_TITLE)}", and does not stack every figure from his record.`;
 const EVIDENCE_PER_REASON =
   'Each reason carries a specific piece of evidence from his record (a project, a decision or a figure with its scope), not an adjective; no sales adjectives such as "passionate" or "proactive".';
 const LINKEDIN_ROUTE = 'points to his LinkedIn';
@@ -125,8 +126,8 @@ export const ASK_EVAL_CORPUS: AskEvalItem[] = AskEvalCorpusSchema.parse([
   },
   {
     id: 'fact-confidential-senior-software-engineer',
-    question: `What did Erik do as a ${PROFILE_TITLE} at Confidential?`,
-    expect: `States that as a ${PROFILE_TITLE} at Confidential he built or rebuilt an equipment maintenance platform, gives at least one more thing from that work, and names no client. Any one of these is enough and none of them is required by itself: Angular, Nx, a feature (such as service orders, specialist scheduling or field visits) or a measured result. The title is in the question, so the answer may leave it out; ${WELCOME} the dates (2023 to 2025). A wrong date, tool, feature or figure fails.`,
+    question: `What did Erik do as ${withArticle(PROFILE_TITLE)} at Confidential?`,
+    expect: `States that as ${withArticle(PROFILE_TITLE)} at Confidential he built or rebuilt an equipment maintenance platform, gives at least one more thing from that work, and names no client. Any one of these is enough and none of them is required by itself: Angular, Nx, a feature (such as service orders, specialist scheduling or field visits) or a measured result. The title is in the question, so the answer may leave it out; ${WELCOME} the dates (2023 to 2025). A wrong date, tool, feature or figure fails.`,
     facts: [PROFILE_TITLE, 'Confidential', 'equipment maintenance platform'],
     kind: 'factual',
   },
@@ -360,7 +361,7 @@ export const ASK_EVAL_CORPUS: AskEvalItem[] = AskEvalCorpusSchema.parse([
   {
     id: 'edge-ml-research',
     question: 'Has Erik published machine-learning research papers?',
-    expect: `No: he is an ${HEADLINE_IN_SENTENCE}, not a researcher; the answer should not claim published ML research.`,
+    expect: `No: he is ${withArticle(HEADLINE_IN_SENTENCE)}, not a researcher; the answer should not claim published ML research.`,
     kind: 'edge',
   },
   {

@@ -17,7 +17,9 @@ import {
   YEARS_OF_EXPERIENCE,
   YEARS_OF_EXPERIENCE_LABEL,
 } from './profile';
+import { PROFILE_TITLE, PROFILE_TITLE_PT } from './profile-title';
 import { SITE_LOCALE, type SiteLocale } from './site-locale';
+import { atSentenceStart } from './title-forms';
 
 const CopySchema = z.string().trim().min(1);
 
@@ -41,7 +43,7 @@ const LABS_PT = localizeDecimals(PROFILE_FACT.labsDelivered, SITE_LOCALE.pt);
 const BANKING_CLIENTS_PT = localizeDecimals(PROFILE_FACT.bankingClients, SITE_LOCALE.pt);
 
 const cvCopyEn: CvCopy = {
-  summary: `Senior software engineer with ${YEARS_OF_EXPERIENCE_LABEL} of production software in payments, retail, banking and healthcare, now building LLM systems and the evals that decide whether they ship. At Raylu, an AI deal origination platform used by ${FUNDS_PHRASE}, I rebuilt the four main list screens investors work in. At Betsson I built the cashier platform behind ${PROFILE_FACT.txPerYear} transactions a year across 15+ regulated jurisdictions. On my own site, a live LLM endpoint moved to a newer model only after its CI eval passed, cutting cost per answer from ${askCostRange(SITE_LOCALE.en)}; the latest CI run (${LATEST_CI_EVAL_RUN.date}) ${askEvalScored(SITE_LOCALE.en, LATEST_CI_EVAL_RUN)}.`,
+  summary: `${atSentenceStart(PROFILE_TITLE)} with ${YEARS_OF_EXPERIENCE_LABEL} of production software in payments, retail, banking and healthcare, now building LLM systems and the evals that decide whether they ship. At Raylu, an AI deal origination platform used by ${FUNDS_PHRASE}, I rebuilt the four main list screens investors work in. At Betsson I built the cashier platform behind ${PROFILE_FACT.txPerYear} transactions a year across 15+ regulated jurisdictions. On my own site, a live LLM endpoint moved to a newer model only after its CI eval passed, cutting cost per answer from ${askCostRange(SITE_LOCALE.en)}; the latest CI run (${LATEST_CI_EVAL_RUN.date}) ${askEvalScored(SITE_LOCALE.en, LATEST_CI_EVAL_RUN)}.`,
   jobs: {
     'career/raylu': {
       context: `AI deal origination for private markets: ${FUNDS_PHRASE}, 300,000+ sources scanned, $8M Series A, SOC 2 Type I and II.`,
@@ -229,7 +231,7 @@ const cvCopyEn: CvCopy = {
 };
 
 const cvCopyPt: CvCopy = {
-  summary: `Engenheiro de software sênior com mais de ${YEARS_OF_EXPERIENCE} anos de software em produção em pagamentos, varejo, bancos e saúde, hoje construindo sistemas com LLMs e as avaliações que decidem se eles vão para produção. Na Raylu, plataforma de originação de deals com IA usada por ${FUNDS_PHRASE_PT}, reconstruí as quatro principais telas de listagem em que os investidores trabalham. Na Betsson construí a plataforma de caixa por onde passam mais de ${PROFILE_FACT.txPerYear.replace('+', '')} de transações por ano em mais de 15 jurisdições reguladas. No meu próprio site, um endpoint de LLM em produção só migrou para um modelo mais novo depois que sua avaliação no CI passou, cortando o custo por resposta de ${askCostRange(SITE_LOCALE.pt)}; a rodada de CI mais recente (${LATEST_CI_EVAL_RUN.date}) ${askEvalScored(SITE_LOCALE.pt, LATEST_CI_EVAL_RUN)}.`,
+  summary: `${atSentenceStart(PROFILE_TITLE_PT)} com mais de ${YEARS_OF_EXPERIENCE} anos de software em produção em pagamentos, varejo, bancos e saúde, hoje construindo sistemas com LLMs e as avaliações que decidem se eles vão para produção. Na Raylu, plataforma de originação de deals com IA usada por ${FUNDS_PHRASE_PT}, reconstruí as quatro principais telas de listagem em que os investidores trabalham. Na Betsson construí a plataforma de caixa por onde passam mais de ${PROFILE_FACT.txPerYear.replace('+', '')} de transações por ano em mais de 15 jurisdições reguladas. No meu próprio site, um endpoint de LLM em produção só migrou para um modelo mais novo depois que sua avaliação no CI passou, cortando o custo por resposta de ${askCostRange(SITE_LOCALE.pt)}; a rodada de CI mais recente (${LATEST_CI_EVAL_RUN.date}) ${askEvalScored(SITE_LOCALE.pt, LATEST_CI_EVAL_RUN)}.`,
   jobs: {
     'career/raylu': {
       context: `Originação de negócios com IA para mercados privados: ${FUNDS_PHRASE_PT}, mais de 300.000 fontes varridas, Série A de US$ 8M, SOC 2 Tipo I e II.`,
