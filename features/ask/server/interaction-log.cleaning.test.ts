@@ -67,6 +67,8 @@ describe('the ask log removes what the application logs remove', () => {
     ['ligue 11 99999-9999', 'ligue [redacted-phone]'],
     ['cpf 123.456.789-09', 'cpf [redacted-id]'],
     ['US line 415-555-2671', 'US line [redacted-phone]'],
+    ['password=11 99999-9999ramal', 'password=<token>ramal'],
+    ['password=11 9 99999999ramal', 'password=<token>ramal'],
     [
       `password=${VALUE}, mail jane.doe@example.com, 11999999999`,
       'password=<token>, mail [redacted-email], [redacted-phone]',

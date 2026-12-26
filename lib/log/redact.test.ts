@@ -2,7 +2,13 @@ import { performance } from 'node:perf_hooks';
 import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 import { MAX_STACK_LENGTH } from '@/lib/errors/report-limits';
-import { withoutCutTail, withoutSecrets, withoutUrlQueries } from '@/lib/log/redact';
+import {
+  MAX_CLEANED_CHARS,
+  withoutCredentials,
+  withoutCutTail,
+  withoutSecrets,
+  withoutUrlQueries,
+} from '@/lib/log/redact';
 
 const FRAME = '    at onClick@https://www.erikunha.dev/_next/static/chunks/a1b2c3.js:1:2';
 const JWT = [`eyJ${'h'.repeat(17)}`, 'p'.repeat(14), 's'.repeat(14)].join('.');
@@ -20,6 +26,12 @@ const GOOGLE_KEY = `AIza${'Sy1234567890'.repeat(3).slice(0, 35)}`;
 const LONG_PHRASE = 'correct horse '.repeat(30);
 const escapedJson = (name: string, value: string) =>
   JSON.stringify(JSON.stringify({ [name]: value, next: 1 }));
+const deeperJson = (name: string, value: string) =>
+  JSON.stringify(JSON.stringify(escapedJson(name, value)));
+const TRAILING = ['abc', VALUE].join('\\"');
+const QUOTED_SECRET = `correct ${VALUE}`;
+const BEYOND_LIMIT_CHARS = 6_000_000;
+const CUT_MARK_CHARS = 16;
 
 const REMOVED: readonly (readonly [string, string])[] = [
   ['no user jane.doe+x@example.co.uk', 'no user <email>'],
@@ -104,7 +116,7 @@ const REMOVED: readonly (readonly [string, string])[] = [
   ['senha: 9876 5432 1098 recusada', 'senha: <token> recusada'],
   ['password=98 76 54.', 'password=<token>'],
   ['pwd=9876-5432 - 1098, again', 'pwd=<token>, again'],
-  ['password=9876 5432abc', 'password=<token> 5432abc'],
+  ['password=9876 5432abc', 'password=<token>abc'],
   [escapedJson('password', VALUE), escapedJson('password', '<token>')],
   [escapedJson('password', `correct ${VALUE} staple`), escapedJson('password', '<token>')],
   [escapedJson('password', `a"b ${VALUE}`), escapedJson('password', '<token>')],
@@ -127,8 +139,30 @@ const REMOVED: readonly (readonly [string, string])[] = [
   ['password: passkeys4ever', 'password: <token>'],
   ['whatsapp_11999999999 sent', 'whatsapp_<phone> sent'],
   ['fone-11-99999-9999', 'fone-<phone>'],
-  ['ramal_11 3333-4444_fim', 'ramal_<phone>_fim'],
-  ['11999999999-whatsapp', '<phone>-whatsapp'],
+  ['Whatsapp-11999999999', 'Whatsapp-<phone>'],
+  ['my_phone_11 3333-4444', 'my_phone_<phone>'],
+  [`password="C:\\dir\\" and senha="${QUOTED_SECRET}"`, 'password="<token>"<token>"'],
+  [`password="abc and senha="${QUOTED_SECRET}"`, 'password="<token>"<token>"'],
+  [`password="C:\\dir\\" pwd='${QUOTED_SECRET}' end`, 'password="<token>'],
+  [`password="C:\\dir\\" and token=${VALUE}`, 'password="<token>'],
+  [`password=${TRAILING}`, 'password=<token>'],
+  [`password=abc\\" rejected`, 'password=<token>" rejected'],
+  [deeperJson('password', `correct ${VALUE}`), deeperJson('password', '<token>')],
+  [deeperJson('token', VALUE), deeperJson('token', '<token>')],
+  [`password="pin pwd='abcd" ${VALUE}' end`, 'password="<token>\' end'],
+  [`password="a pwd='${VALUE}' ${VALUE}" end`, 'password="<token>" end'],
+  [`password=password="${QUOTED_SECRET}" end`, 'password=<token>"<token>" end'],
+  [`senha= password: "${QUOTED_SECRET}"`, 'senha= <token> "<token>"'],
+  [`token= password= ${VALUE}`, 'token= <token> <token>'],
+  [`senha\\":\\"secret\n: ${VALUE}`, 'senha\\":\\"<token>\n: <token>'],
+  [`password=${VALUE} 2024 30`, 'password=<token> 2024 30'],
+  ['password="open quote\nnext line stays', 'password="<token>\nnext line stays'],
+  ['senha=9876, 5432 1098', 'senha=<token>'],
+  ['senha=9876\t5432\t1098', 'senha=<token>'],
+  ['senha=#9876 5432 1098', 'senha=<token>'],
+  ['senha=9876/5432 1098', 'senha=<token>'],
+  ['senha=1234 in 2024', 'senha=<token> in 2024'],
+  [`token=${VALUE} 2024 30`, 'token=<token> 2024 30'],
 ];
 
 const KEPT: readonly string[] = [
@@ -197,6 +231,15 @@ const KEPT: readonly string[] = [
   'Bearer token-based auth?',
   'the npm_config_registry_url variable',
   'AKIA and glpat- are key prefixes, like npm_ and AIza',
+  'password="" was sent',
+  'job-11999999999 failed',
+  'order_91234-5678',
+  'queue-12-3000-4000',
+  'ramal_11 3333-4444_fim',
+  'hotel-11999999999',
+  '11999999999-whatsapp',
+  'failed to load chunk-91952-1862.js',
+  'at /_next/static/chunks/91952-1862.js:1:2',
 ];
 
 const HOSTILE_UNITS: readonly string[] = [
@@ -243,6 +286,9 @@ const HOSTILE_UNITS: readonly string[] = [
   '+1 1 ',
   'password: ',
   'password=1 ',
+  'password=password=',
+  'password= ',
+  'token: secret: ',
   'password=1 - (',
   'password="\\"',
   '\\"password\\":\\"',
@@ -396,6 +442,7 @@ describe('withoutCutTail', () => {
     ['senha=9876 5432 10', 'senha=9876 5432 <cut>'],
     ['whatsapp_11 91234 567', 'whatsapp_<cut>'],
     ['fone-11 91234 567', 'fone-<cut>'],
+    ['queue-12 91234 567', 'queue-12 91234 <cut>'],
     ['took 2.11 9999 5', 'took 2.11 9999 <cut>'],
     ['{"kind":"RangeError","detail":"xxxx', '{"kind":"RangeError","detail":"<cut>'],
     ['RangeError:yyyy', 'RangeError:<cut>'],
@@ -431,4 +478,40 @@ describe('cleaning hostile input of the largest report size', () => {
       expect(performance.now() - startedAt).toBeLessThan(HOSTILE_BUDGET_MS);
     },
   );
+});
+
+describe('text longer than a cleaner reads', () => {
+  it.each([
+    ['password="', 'a'],
+    ['password=', 'a'],
+    ['password=1', ' 1'],
+    ['Bearer ', 'a'],
+    ['authorization: ', 'a'],
+    ['sk-1', 'a'],
+    ['AIza', 'a'],
+    ['?key=', 'a'],
+    ['code=', 'a1'],
+    ['', '1.'],
+  ])('never throws and keeps nothing past the limit for %j then %j', (lead, unit) => {
+    const text = `${lead}${unit.repeat(BEYOND_LIMIT_CHARS / unit.length)} tail-marker`;
+
+    for (const clean of [withoutSecrets, withoutCredentials, withoutUrlQueries]) {
+      const cleaned = clean(text);
+
+      expect(cleaned.length).toBeLessThanOrEqual(MAX_CLEANED_CHARS + CUT_MARK_CHARS);
+      expect(cleaned).not.toContain('tail-marker');
+    }
+  });
+
+  it('leaves no part of a secret that the limit falls inside', () => {
+    const lead = 'a '.repeat(MAX_CLEANED_CHARS / 2 - 6);
+
+    expect(withoutSecrets(`${lead}password=${VALUE}`)).toBe(`${lead}password=<cut>`);
+  });
+
+  it('removes the whole of a quoted password longer than the limit', () => {
+    const text = `password="${'correct horse '.repeat(BEYOND_LIMIT_CHARS / 10)}" tail-marker`;
+
+    expect(withoutSecrets(text)).toBe('password="<token>');
+  });
 });
