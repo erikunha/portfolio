@@ -38,6 +38,12 @@ describe('stryker static mutants', () => {
   });
 });
 
+describe('stryker sandbox sources', () => {
+  it('keeps every file it does not mutate byte for byte, so tests that hash sources hold there', () => {
+    expect(strykerConfig.disableTypeChecks).toBe(false);
+  });
+});
+
 describe('constant-only modules left out of the mutate set', () => {
   it('excludes each one from mutation', () => {
     expect(strykerConfig.mutate).toEqual(
