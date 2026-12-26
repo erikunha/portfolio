@@ -79,6 +79,10 @@
     margin-inline-end: calc(-1 * var(--spacing-panel));
   }
 
+  .career-command [data-type-reveal] {
+    display: inline-block;
+  }
+
   .career-command span:first-child {
     color: var(--color-accent);
   }

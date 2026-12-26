@@ -30,6 +30,7 @@ import { useAnnouncer } from '@/lib/hooks/use-announcer.client';
 import { useBreakpoint } from '@/lib/hooks/use-breakpoint.client';
 import { AnimatedPlaceholder, StaticPlaceholder } from './AnimatedPlaceholder.client';
 import { revealShell, SHELL_LIVE_PROPS } from './reveal-shell';
+import { ShellEmail } from './ShellEmail';
 import { ShellLine, StopElapsed } from './ShellLines.client';
 import { ShellToolbar } from './ShellToolbar.client';
 import { historyStepFor, isCompositionEnter, parseShellInput, ShellInputKind } from './shell-input';
@@ -267,7 +268,7 @@ function renderPrivacyNotice(ui: ShellUi) {
       <p>
         {ui.privacy}{' '}
         <span className="shell-privacy-email">
-          <a href={ui.emailHref}>{ui.email}</a>.
+          <ShellEmail ui={ui} />.
         </span>
       </p>
       <p>

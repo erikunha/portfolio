@@ -20,14 +20,14 @@ function typedLineRules() {
   });
 }
 
-describe('typed lines', () => {
+describe('CSS rules whose selector names [data-type-reveal]', () => {
   const rules = typedLineRules();
 
-  it('finds the rules that style a typed line', () => {
+  it('exist', () => {
     expect(rules).not.toEqual([]);
   });
 
-  it('can all wrap, so a line wider than its screen never scrolls the page sideways', () => {
+  it('declare no nowrap or pre in a wrapping property', () => {
     const unwrappable = rules.filter(({ wrapping }) =>
       wrapping.some((value) => UNWRAPPABLE.includes(value)),
     );

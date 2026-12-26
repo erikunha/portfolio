@@ -157,10 +157,6 @@
     max-inline-size: 100%;
   }
 
-  :where(span[data-type-reveal]) {
-    display: inline-block;
-  }
-
   @media screen {
     /* biome-ignore-start lint/suspicious/noDuplicateSelectors: @variant reveal-motion-on prefixes the selector with ancestors, so these are not duplicates of the base rules */
     [data-type-reveal] {
