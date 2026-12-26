@@ -2,10 +2,7 @@ import { act, render, screen } from '@testing-library/react';
 import { lazy } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { LazyIsland } from '@/components/LazyIsland';
-import {
-  CHUNK_RECOVERY_DELAY_MS,
-  CHUNK_RECOVERY_STORAGE_KEY,
-} from '@/lib/errors/chunk-load-recovery.client';
+import { CHUNK_RECOVERY_STORAGE_KEY } from '@/lib/errors/chunk-load-recovery.client';
 import { ErrorBoundary } from './ErrorBoundary.client';
 
 vi.mock('next/navigation', () => ({ usePathname: () => '/' }));
@@ -13,6 +10,8 @@ vi.mock('next/navigation', () => ({ usePathname: () => '/' }));
 const CHUNK_MESSAGE =
   'Failed to load chunk /_next/static/immutable/chunks/3pjezcwcinob5.js from module 44391';
 const HTTP_NO_CONTENT = 204;
+const HTTP_OK = 200;
+const HTTP_NOT_FOUND = 404;
 
 function chunkError(): Error {
   const error = new Error(CHUNK_MESSAGE);
@@ -30,9 +29,14 @@ function posted(fetchSpy: ReturnType<typeof vi.fn>): string[] {
 
 describe('chunk load recovery', () => {
   const reload = vi.fn();
-  const fetchSpy = vi.fn(async () => new Response(null, { status: HTTP_NO_CONTENT }));
+  let chunkStatus = HTTP_NOT_FOUND;
+  const fetchSpy = vi.fn(
+    async (_input: unknown, init?: RequestInit) =>
+      new Response(null, { status: init?.method === 'HEAD' ? chunkStatus : HTTP_NO_CONTENT }),
+  );
 
   beforeEach(() => {
+    chunkStatus = HTTP_NOT_FOUND;
     vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
     window.sessionStorage.clear();
     vi.stubGlobal('fetch', fetchSpy);
@@ -47,37 +51,49 @@ describe('chunk load recovery', () => {
     vi.restoreAllMocks();
   });
 
-  it('reloads once when the boundary catches a chunk load error and still reports it', () => {
+  it('reloads once when the boundary catches a chunk load error and still reports it', async () => {
     render(
       <ErrorBoundary>
         <CrashWith error={chunkError()} />
       </ErrorBoundary>,
     );
-    vi.advanceTimersByTime(CHUNK_RECOVERY_DELAY_MS);
+    await vi.advanceTimersByTimeAsync(0);
     expect(reload).toHaveBeenCalledTimes(1);
     expect(posted(fetchSpy).some((body) => body.includes(CHUNK_MESSAGE))).toBe(true);
   });
 
-  it('shows the fallback and does not reload again once the guard is spent', () => {
+  it('shows a reload button and keeps the document while the server still has the chunk', async () => {
+    chunkStatus = HTTP_OK;
+    render(
+      <ErrorBoundary>
+        <CrashWith error={chunkError()} />
+      </ErrorBoundary>,
+    );
+    await vi.advanceTimersByTimeAsync(0);
+    expect(reload).not.toHaveBeenCalled();
+    expect(screen.getByRole('button', { name: '[ RELOAD ]' })).toBeTruthy();
+  });
+
+  it('shows the fallback and does not reload again once the guard is spent', async () => {
     window.sessionStorage.setItem(CHUNK_RECOVERY_STORAGE_KEY, String(Date.now()));
     render(
       <ErrorBoundary>
         <CrashWith error={chunkError()} />
       </ErrorBoundary>,
     );
-    vi.advanceTimersByTime(CHUNK_RECOVERY_DELAY_MS);
+    await vi.advanceTimersByTimeAsync(0);
     expect(reload).not.toHaveBeenCalled();
     expect(screen.getByRole('alert')).toBeTruthy();
     expect(posted(fetchSpy).some((body) => body.includes(CHUNK_MESSAGE))).toBe(true);
   });
 
-  it('does not reload for an ordinary render error', () => {
+  it('does not reload for an ordinary render error', async () => {
     render(
       <ErrorBoundary>
         <CrashWith error={new Error('island crash')} />
       </ErrorBoundary>,
     );
-    vi.advanceTimersByTime(CHUNK_RECOVERY_DELAY_MS);
+    await vi.advanceTimersByTimeAsync(0);
     expect(reload).not.toHaveBeenCalled();
   });
 
@@ -90,7 +106,7 @@ describe('chunk load recovery', () => {
         </LazyIsland>,
       );
     });
-    vi.advanceTimersByTime(CHUNK_RECOVERY_DELAY_MS);
+    await vi.advanceTimersByTimeAsync(0);
     expect(reload).toHaveBeenCalledTimes(1);
   });
 
@@ -105,7 +121,7 @@ describe('chunk load recovery', () => {
         error,
       }),
     );
-    vi.advanceTimersByTime(CHUNK_RECOVERY_DELAY_MS);
+    await vi.advanceTimersByTimeAsync(0);
     expect(reload).toHaveBeenCalledTimes(1);
     await vi.waitFor(() => {
       expect(posted(fetchSpy).some((body) => body.includes(CHUNK_MESSAGE))).toBe(true);
@@ -115,7 +131,7 @@ describe('chunk load recovery', () => {
   it('reloads when a chunk load rejection is unhandled', async () => {
     await import('@/lib/errors/error-bridge.client');
     window.dispatchEvent(Object.assign(new Event('unhandledrejection'), { reason: chunkError() }));
-    vi.advanceTimersByTime(CHUNK_RECOVERY_DELAY_MS);
+    await vi.advanceTimersByTimeAsync(0);
     expect(reload).toHaveBeenCalledTimes(1);
   });
 
@@ -126,7 +142,7 @@ describe('chunk load recovery', () => {
     );
     window.sessionStorage.setItem(CHUNK_RECOVERY_STORAGE_KEY, String(Date.now()));
     window.dispatchEvent(Object.assign(new Event('unhandledrejection'), { reason: chunkError() }));
-    vi.advanceTimersByTime(CHUNK_RECOVERY_DELAY_MS);
+    await vi.advanceTimersByTimeAsync(0);
     expect(reload).not.toHaveBeenCalled();
   });
 });

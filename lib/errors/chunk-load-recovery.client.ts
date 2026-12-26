@@ -2,29 +2,11 @@ import { MS_PER_MINUTE } from '@/lib/time/time';
 
 export const CHUNK_RECOVERY_STORAGE_KEY = 'chunk-recovery-at';
 export const CHUNK_RECOVERY_WINDOW_MS = 10 * MS_PER_MINUTE;
-export const CHUNK_RECOVERY_DELAY_MS = 4_000;
 
-const CHUNK_ERROR_PATTERN =
-  /ChunkLoadError|Failed to load chunk|Loading (?:CSS )?chunk [^\s]+ failed/;
-
-const offlineChunkErrors = new WeakSet<Error>();
-
-function describeError(error: unknown): string {
-  if (typeof error === 'string') return error;
-  if (error instanceof Error) return `${error.name} ${error.message}`;
-  return '';
-}
-
-export function isChunkLoadError(error: unknown): boolean {
-  return CHUNK_ERROR_PATTERN.test(describeError(error));
-}
-
-function failedOffline(error: unknown): boolean {
-  if (error instanceof Error && offlineChunkErrors.has(error)) return true;
-  if (window.navigator?.onLine !== false) return false;
-  if (error instanceof Error) offlineChunkErrors.add(error);
-  return true;
-}
+const FAILED_CHUNK_PATTERN = /Failed to load chunk (\/_next\/static\/\S+)/;
+const BUILD_ASSET_PATH = '/_next/static/';
+const HTTP_NOT_FOUND = 404;
+const HTTP_GONE = 410;
 
 function claimRecovery(now: number): boolean {
   try {
@@ -37,9 +19,19 @@ function claimRecovery(now: number): boolean {
   }
 }
 
+async function reloadIfGone(address: string): Promise<void> {
+  const { location } = window;
+  const url = new URL(address, location.origin);
+  if (!url.pathname.startsWith(BUILD_ASSET_PATH)) return;
+  const { status } = await fetch(url, { method: 'HEAD', cache: 'no-store' });
+  if ((status === HTTP_NOT_FOUND || status === HTTP_GONE) && claimRecovery(Date.now())) {
+    location.reload();
+  }
+}
+
 export function recoverFromChunkLoadError(error: unknown): void {
-  if (!isChunkLoadError(error) || failedOffline(error)) return;
-  setTimeout(() => {
-    if (!failedOffline(error) && claimRecovery(Date.now())) window.location.reload();
-  }, CHUNK_RECOVERY_DELAY_MS);
+  const message = error instanceof Error ? error.message : error;
+  if (typeof message !== 'string') return;
+  const address = FAILED_CHUNK_PATTERN.exec(message)?.[1];
+  if (address) reloadIfGone(address).catch(() => undefined);
 }
