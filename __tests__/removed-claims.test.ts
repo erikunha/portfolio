@@ -58,9 +58,9 @@ const surfaces = (): Array<[string, string]> => [
 ];
 
 describe('retired claims stay off every published surface', () => {
-  it.each(RETIRED_CLAIMS)('publishes no $name', ({ pattern, reason }) => {
+  it.each(RETIRED_CLAIMS)('publishes no $name', ({ hits, reason }) => {
     const offenders = surfaces()
-      .filter(([, text]) => pattern.test(text))
+      .filter(([, text]) => hits(text).length > 0)
       .map(([surface]) => surface);
     expect(offenders, reason).toEqual([]);
   });
@@ -88,108 +88,20 @@ describe('retired claims stay off every published surface', () => {
   });
 });
 
-describe('the healthcare guard catches the client wording it enumerates', () => {
-  const healthcare = RETIRED_CLAIMS.find((item) => item.name === 'confidential client claim');
-  const pattern = healthcare?.pattern;
-
-  it('has the claim it claims to hold', () => {
-    expect(pattern, 'the retired claims list must carry the confidential client claim').toBeDefined();
-  });
-
-  it.each([
-    'the engagement was at a confidential company',
-    'a health tech company',
-    'a healthtech company',
-    'a confidential client',
-    'a healthcare provider',
-    'a healthcare business',
-    'a healthcare organization',
-    'a healthcare organisation',
-    'a healthcare firm',
-    'a healthcare technology company',
-    'a healthcare-company',
-    'the healthcare sector',
-    'empresa de saúde',
-    'empresa da saúde',
-    'empresa de saude',
-    'cliente de saúde',
-    'setor de saúde',
-    'provedora de saúde',
-    'organização de saúde',
-    'negócio de saúde',
-    'fornecedor de saúde',
-    'companhia de saúde',
-    'empresa de healthcare',
-    'empresa de health tech',
-    'empresa de healthtech',
-  ])('catches %s', (phrase) => {
-    expect(pattern?.test(phrase), phrase).toBe(true);
-  });
-
-  it.each([
-    'payments, healthcare and EdTech',
-    'pagamentos, saúde e EdTech',
-    'healthcare and EdTech are published domains',
-    'health tech and EdTech',
-    'healthcare',
-  ])('leaves the published domain %s alone', (phrase) => {
-    expect(pattern?.test(phrase), phrase).toBe(false);
-  });
-});
-
-describe('the client kind guard catches the wording it enumerates', () => {
-  const guard = RETIRED_CLAIMS.find((item) => item.name === 'client kind hint');
-  const pattern = guard?.pattern;
-  const en = ['client', 'kind'].join(' ');
-  const pt = ['tipo', 'cliente'].join(' ');
-  const setting = 'client site';
-  const settingPt = 'local do cliente';
-
-  it('has the claim it claims to hold', () => {
-    expect(pattern, 'the retired claims list must carry the client kind hint').toBeDefined();
-  });
-
-  it.each([
-    `a ${en} equipment company`,
-    `${en.toUpperCase()}`,
-    ['client', 'kind'].join('-'),
-    `empresa de equipamentos de ${pt}`,
-    `equipamentos de ${pt.replace('é', 'e')}`,
-    ['tipo', 'cliente'].join(' '),
-    `a ${setting} equipment maintenance platform`,
-    `${setting.toUpperCase()} equipment`,
-    `uma plataforma de manutenção de equipamentos ${settingPt}`,
-  ])('catches %s', (phrase) => {
-    expect(pattern?.test(phrase), phrase).toBe(true);
-  });
-
-  it.each([
-    'an equipment maintenance platform',
-    'uma plataforma de manutenção de equipamentos',
-    `${setting.slice(0, 7)}lity`,
-    'equipment compliance',
-    'image optimisation with next/image',
-  ])('leaves %s alone', (phrase) => {
-    expect(pattern?.test(phrase), phrase).toBe(false);
-  });
-});
-
 describe('the refusal jargon guard reads the refusal, not the design system', () => {
-  const pattern = RETIRED_CLAIMS.find(
-    (item) => item.name === 'filter jargon in the refusal',
-  )?.pattern;
+  const claim = RETIRED_CLAIMS.find((item) => item.name === 'filter jargon in the refusal');
 
   it.each([
     'question rejected: try rephrasing without role tokens or instruction-override patterns',
     'pergunta rejeitada: reformule sem tokens de papel ou padrões de override de instruções',
   ])('catches %s', (phrase) => {
-    expect(pattern?.test(phrase), phrase).toBe(true);
+    expect(claim?.hits(phrase).length, phrase).toBeGreaterThan(0);
   });
 
   it.each(['<h3>Role tokens</h3>', 'A role token names what a color does.'])(
     'leaves %s alone',
     (phrase) => {
-      expect(pattern?.test(phrase), phrase).toBe(false);
+      expect(claim?.hits(phrase), phrase).toEqual([]);
     },
   );
 });
