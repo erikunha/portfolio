@@ -34,8 +34,8 @@ const FAILURE = 'upstream broke';
 const CARET = '█';
 const FRAME_MS = 20;
 const PART_WAY_MS = 200;
-const ALL_TYPED_MS = 8_000;
-const LIMIT_WAIT_S = 5;
+const ALL_TYPED_MS = SHELL_LIMITS.requestTimeoutMs / 3;
+const LIMIT_WAIT_S = 3;
 const ui = shellUi[SITE_LOCALE.en];
 const states = shellStates[SITE_LOCALE.en];
 const blame = serverErrorCore[SITE_LOCALE.en].message;
@@ -485,6 +485,7 @@ const CELLS = ENDINGS.flatMap((ending) =>
 
 function expectSettled(outcome: Exclude<Outcome, { kind: 'gone' }>, stage: Stage, heard: string[]) {
   const said = (words: string) => heard.filter((text) => text.includes(words));
+  expect(vi.getTimerCount()).toBe(0);
   if (outcome.kind === 'answered') {
     expect(stage.result()).toBe(outcome.text ? `${ui.aiLabel}: ${outcome.text}` : ui.empty);
     expect(said(outcome.text || ui.empty)).toHaveLength(1);
@@ -497,7 +498,6 @@ function expectSettled(outcome: Exclude<Outcome, { kind: 'gone' }>, stage: Stage
   expect(said(outcome.words)).toHaveLength(1);
   expect(said(ui.complete)).toEqual([]);
   expect(stage.input().value).toBe(QUESTION);
-  expect(vi.getTimerCount()).toBe(0);
 }
 
 function expectAtRest(stage: Stage) {
@@ -570,6 +570,7 @@ describe.each([
       expect(heard.filter((text) => text.includes(ui.stoppedPartial))).toEqual([]);
       await stage.mount();
     } else {
+      await stage.act(() => stage.input().focus());
       expectSettled(outcome, stage, stage.heard());
       expectAtRest(stage);
     }

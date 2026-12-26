@@ -331,6 +331,7 @@ export function InteractiveShell({
     onConversationForgotten,
   });
   const feed = useFeed(history, stream.typedFrom);
+  const newestLimit = history.findLast((line) => line.kind === ShellLineKind.RateLimit);
   const runCommand = createCommandRunner(ui, prompt, stream, {
     announce,
     runPrivacy,
@@ -390,6 +391,7 @@ export function InteractiveShell({
                 states={states}
                 isMobile={isMobile}
                 announce={announce}
+                onReady={line === newestLimit ? announce : undefined}
                 onRetry={runCommand}
                 busy={stream.busy}
                 onConversationForgotten={onConversationForgotten}

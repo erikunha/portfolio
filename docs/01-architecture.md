@@ -385,6 +385,7 @@ A cut connection arrives as a read error, so the protocol has no end marker.
 A shell that React hides aborts the request at once and writes the stopped result when it is shown again. An unmounted shell aborts and writes nothing.
 A defect while the result is written replaces it with the defect line. A defect after that leaves the written result alone and is only reported.
 A defect while React renders the shell is not one of these endings: the error boundary around the shell replaces the whole shell with its fallback and a reload button.
+When the newest question limit ends, the shell says so once through its status region. A wait that ended while the shell was hidden is not announced.
 
 **Server timeouts.** 30s whole-request `AbortSignal`, 15s mid-stream watchdog, 1s usage-resolve.
 A reader that cancels mid-answer (tab closed, navigation) aborts the upstream call and still runs settlement and the ask-log write from `after()`, with status `aborted`; before the first token the output share of the reservation is refunded.

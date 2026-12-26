@@ -2,7 +2,7 @@ import { within } from '@testing-library/react';
 import { act, createElement } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { type MountedClient, mountClient } from '@/__tests__/helpers/render';
-import { ShellLineKind, shellStates, shellUi } from '@/content/shell-ui';
+import { fillShellState, ShellLineKind, shellStates, shellUi } from '@/content/shell-ui';
 import { SITE_LOCALE } from '@/content/site-locale';
 import { LineText, RateLimitCountdown, ShellLine, ThinkingLine } from './ShellLines.client';
 import type { Line } from './transcript';
@@ -84,6 +84,40 @@ describe('shell line parts', () => {
       `[${'#'.repeat(20)}]`,
     );
     expect(visible()?.textContent).toContain(states.localCommands);
+  });
+
+  it('RateLimitCountdown never shows more than the wait when the clock is set back', async () => {
+    const seconds = 90;
+    mounted = await mountClient(
+      createElement(RateLimitCountdown, {
+        seconds,
+        retryAt: Date.now() + seconds * MS_PER_SECOND,
+        announcement: 'wait',
+        states,
+      }),
+    );
+    vi.setSystemTime(Date.now() - 60 * 60 * MS_PER_SECOND);
+    await advance(MS_PER_SECOND);
+    const shown = within(mounted.container);
+    expect(shown.getByText(/! slow down:/).textContent).toBe(
+      fillShellState(states.slowDown, { left: `2 ${states.minutesUnit}` }),
+    );
+    expect(shown.getByText(/^\[[.#]+\]$/).textContent).toBe(`[${'.'.repeat(20)}]`);
+  });
+
+  it('RateLimitCountdown says nothing for a wait that is already over', async () => {
+    const announce = vi.fn();
+    mounted = await mountClient(
+      createElement(RateLimitCountdown, {
+        seconds: 3,
+        retryAt: Date.now() - MS_PER_SECOND,
+        announcement: 'wait',
+        states,
+        onReady: announce,
+      }),
+    );
+    await advance(MS_PER_SECOND * 5);
+    expect(announce).not.toHaveBeenCalled();
   });
 
   it('RateLimitCountdown shows minutes for waits of a minute or more', async () => {
