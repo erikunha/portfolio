@@ -386,23 +386,26 @@ async function reachFailedPanel(page: Page, path: string): Promise<Locator> {
 for (const { path, locale } of LOCALE_PATHS) {
   const copy = contactCopy[locale].timezone;
 
-  for (const width of NARROW_WIDTHS) {
-    test(`says the live clock did not load at ${width}px on ${path}`, {
-      tag: '@cross-browser',
-    }, async ({ page }) => {
-      await page.setViewportSize({ width, height: DESKTOP.height });
-      const section = await reachFailedPanel(page, path);
+  test(`says the live clock did not load at every width on ${path}`, {
+    tag: '@cross-browser',
+  }, async ({ page }) => {
+    await page.setViewportSize({ width: NARROW_WIDTHS[0], height: DESKTOP.height });
+    const section = await reachFailedPanel(page, path);
 
-      await expect(section.getByRole('alert')).toHaveText(copy.failed);
-      await expect(section.getByText(copy.erikHours)).toBeVisible();
-      await expect(section.getByText(UNKNOWN_TIME).filter({ visible: true })).toHaveCount(0);
-      await expect(section.locator('.ctz-map')).toBeVisible();
+    for (const width of NARROW_WIDTHS) {
+      await page.setViewportSize({ width, height: DESKTOP.height });
+      await scrollToClockPanel(page);
+      const at = `at ${width}px`;
+      await expect(section.getByRole('alert'), at).toHaveText(copy.failed);
+      await expect(section.getByText(copy.erikHours), at).toBeVisible();
+      await expect(section.getByText(UNKNOWN_TIME).filter({ visible: true }), at).toHaveCount(0);
+      await expect(section.locator('.ctz-map'), at).toBeVisible();
       const retry = section.getByRole('button', { name: copy.retry });
-      expect((await retry.boundingBox())?.height).toBeGreaterThanOrEqual(TAP_TARGET_PX);
-      expect(await pageOverflowOf(page)).toEqual([]);
-      await drainRoutes(page);
-    });
-  }
+      expect((await retry.boundingBox())?.height, at).toBeGreaterThanOrEqual(TAP_TARGET_PX);
+      expect(await pageOverflowOf(page), at).toEqual([]);
+    }
+    await drainRoutes(page);
+  });
 }
 
 test('loads the live clock from the keyboard and keeps the typed message', {
