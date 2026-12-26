@@ -10,18 +10,24 @@ export function LazyIsland({
   failed,
   locale,
   minHeight,
+  stale,
+  asked,
   children,
 }: {
   loading: ReactNode;
   failed?: ReactNode;
   locale?: SiteLocale;
   minHeight?: string;
+  stale?: ReactNode;
+  asked?: boolean | undefined;
   children: ReactNode;
 }) {
   const pathLocale = localeOfPath(usePathname());
   return (
     <ErrorBoundary
       fallback={failed}
+      stale={stale}
+      asked={asked}
       locale={locale ?? pathLocale}
       {...(minHeight ? { minHeight } : {})}
     >

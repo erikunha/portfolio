@@ -1,9 +1,9 @@
 import { render, screen, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import '@/instrumentation-client';
 import { serverErrorCore } from '@/content/server-error-core';
 import { SITE_LOCALE } from '@/content/site-locale';
 import { GlobalErrorPage } from '@/features/errors/ui/ErrorPages/GlobalErrorPage.client';
-import { CHUNK_RECOVERY_DELAY_MS } from '@/lib/errors/chunk-load-recovery.client';
 import { setupUser } from '@/tests/support/user';
 
 const reporterLoads = vi.hoisted(() => vi.fn());
@@ -25,7 +25,8 @@ describe('GlobalErrorPage when the reporter chunk cannot load', () => {
     vi.unstubAllGlobals();
   });
 
-  it('still reloads once for a stale chunk', () => {
+  it('still reloads once for a stale chunk', async () => {
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue(new Response(null, { status: 404 })));
     vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
     const reload = vi.fn();
     vi.stubGlobal('location', { ...window.location, reload });
@@ -34,7 +35,7 @@ describe('GlobalErrorPage when the reporter chunk cannot load', () => {
     );
     error.name = 'ChunkLoadError';
     render(<GlobalErrorPage error={error} retry={vi.fn()} />, { container: document });
-    vi.advanceTimersByTime(CHUNK_RECOVERY_DELAY_MS);
+    await vi.advanceTimersByTimeAsync(0);
     expect(reload).toHaveBeenCalledTimes(1);
   });
 
