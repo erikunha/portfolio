@@ -13,7 +13,8 @@ const execFileAsync = promisify(execFile);
 const PLAYWRIGHT_ARGUMENT = /^[\w./-]+$/;
 const PAGE_JOB_NAME = /^e2e-functional \(([\w-]+)(?:, (\d+\/\d+))?\)$/;
 const PASSED = 'success';
-const DECIDING: ReadonlySet<string> = new Set([PASSED, 'failure']);
+const FAILED = 'failure';
+const DECIDING: ReadonlySet<string> = new Set([PASSED, FAILED]);
 
 export const PAGE_STEPS = {
   main: 'Run functional e2e (tests/e2e specs)',
@@ -89,44 +90,78 @@ interface Attempt {
   completed: number;
 }
 
+const isDeciding = (conclusion: string | null): boolean => DECIDING.has(conclusion ?? '');
+
+function jobsOfProject(run: RecordedRun, project: string) {
+  return [...run.jobs]
+    .sort((a, b) => a.completed - b.completed)
+    .flatMap(({ name, base, completed, steps }) => {
+      const [, found, shard = null] = PAGE_JOB_NAME.exec(name) ?? [];
+      if (found !== project) return [];
+      const conclusionOf = (step: string): string | null =>
+        steps.find((candidate) => candidate.name === step)?.conclusion ?? null;
+      return [{ shard, base, completed, conclusionOf }];
+    });
+}
+
 function attemptOf(run: RecordedRun, job: PageJob): Attempt | null {
   const shards = new Map<string | null, Shard>();
   let moved = false;
   let base = '';
   let completed = 0;
-  for (const recorded of [...run.jobs].sort((a, b) => a.completed - b.completed)) {
-    const [, project, shard = null] = PAGE_JOB_NAME.exec(recorded.name) ?? [];
-    if (project !== job.project) continue;
-    const conclusionOf = (name: string): string | null =>
-      recorded.steps.find((step) => step.name === name)?.conclusion ?? null;
-    const main = conclusionOf(PAGE_STEPS.main);
-    const timed = conclusionOf(PAGE_STEPS.timed);
-    if (![main, timed].some((conclusion) => DECIDING.has(conclusion ?? ''))) continue;
-    moved ||= !job.shards.includes(shard);
-    shards.set(shard, { main, timed, completed: recorded.completed });
+  for (const recorded of jobsOfProject(run, job.project)) {
+    const main = recorded.conclusionOf(PAGE_STEPS.main);
+    const timed = recorded.conclusionOf(PAGE_STEPS.timed);
+    if (![main, timed].some(isDeciding)) continue;
+    moved ||= !job.shards.includes(recorded.shard);
+    shards.set(recorded.shard, { main, timed, completed: recorded.completed });
     base = recorded.base;
     completed = recorded.completed;
   }
   return shards.size === 0 ? null : { run, base, shards, moved, completed };
 }
 
-function unprovenQueries(attempt: Attempt, job: PageJob, tree: string): ShardQuery[] {
+function lastSelectedFailure(runs: readonly RecordedRun[], job: PageJob): number {
+  const failures = runs.flatMap((run) => {
+    const latest = new Map<string | null, number>();
+    for (const recorded of jobsOfProject(run, job.project)) {
+      const conclusions = [PAGE_STEPS.selected, PAGE_STEPS.selectedTimed].map(
+        recorded.conclusionOf,
+      );
+      if (!conclusions.some(isDeciding)) continue;
+      latest.set(recorded.shard, conclusions.includes(FAILED) ? recorded.completed : 0);
+    }
+    return [...latest.values()];
+  });
+  return Math.max(0, ...failures);
+}
+
+function shardQueries(
+  attempt: Attempt,
+  job: PageJob,
+  tree: string,
+  owes: (conclusion: string | null) => boolean,
+): ShardQuery[] {
   const query = { tree, project: job.project, weights: job.weights };
   return job.shards.flatMap((shard, index) => {
     const verdict = attempt.shards.get(shard);
     const queries: ShardQuery[] = [];
-    if (verdict?.main !== PASSED) queries.push({ ...query, shard, timed: false });
-    if (index === 0 && verdict?.timed !== PASSED) {
+    if (owes(verdict?.main ?? null)) queries.push({ ...query, shard, timed: false });
+    if (index === 0 && owes(verdict?.timed ?? null)) {
       queries.push({ ...query, shard: null, timed: true });
     }
     return queries;
   });
 }
 
+const notPassed = (conclusion: string | null): boolean => conclusion !== PASSED;
+const hasFailed = (conclusion: string | null): boolean => conclusion === FAILED;
+
 interface Baseline {
   attempt: Attempt;
   tree: string;
   reach: Extract<PageReach, { specs: string[] }>;
+  owed: ShardQuery[];
 }
 
 function baselineOf(request: PageRequest, job: PageJob): Baseline | { reason: string } {
@@ -134,20 +169,21 @@ function baselineOf(request: PageRequest, job: PageJob): Baseline | { reason: st
     .flatMap((run) => attemptOf(run, job) ?? [])
     .sort((a, b) => b.completed - a.completed);
   let reason = 'no recorded run to compare with';
+  const owed: ShardQuery[] = [];
   for (const attempt of attempts) {
     if (attempt.moved) return { reason: 'the record used another shard layout' };
     const { comparable, tree } = request.treeOf(attempt.run, attempt.base);
-    if (!comparable) continue;
-    if (tree === null) {
+    if (!comparable || tree === null) {
       const failed = [...attempt.shards.values()].some(
-        ({ main, timed }) => main === 'failure' || timed === 'failure',
+        ({ main, timed }) => hasFailed(main) || hasFailed(timed),
       );
       if (failed) return { reason: 'a later failure is on a commit that cannot be read' };
       continue;
     }
     const reach = request.checkout.pageReach(tree);
-    if ('specs' in reach) return { attempt, tree, reach };
+    if ('specs' in reach) return { attempt, tree, reach, owed };
     reason = reach.everything;
+    owed.push(...shardQueries(attempt, job, tree, hasFailed));
   }
   return { reason };
 }
@@ -157,8 +193,11 @@ async function planProject(request: PageRequest, job: PageJob): Promise<ProjectP
   const every = (reason: string): ProjectPlan => ({ project, kind: 'every', reason });
   const baseline = baselineOf(request, job);
   if ('reason' in baseline) return every(baseline.reason);
-  const { attempt, tree, reach } = baseline;
-  const queries = unprovenQueries(attempt, job, tree);
+  const { attempt, tree, reach, owed } = baseline;
+  if (lastSelectedFailure(request.runs, job) > attempt.completed) {
+    return every('a later selected run failed, and which files it ran is not recorded');
+  }
+  const queries = [...shardQueries(attempt, job, tree, notPassed), ...owed];
   const { list } = request;
   if (queries.length > 0 && list === null) return { project, kind: 'unlisted' };
   const known = new Set(request.checkout.pageSpecs);

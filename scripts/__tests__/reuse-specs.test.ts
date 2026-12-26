@@ -406,6 +406,16 @@ describe('page spec selection', { timeout: TIMEOUT_MS }, () => {
     expectEverything(await plan(scenario));
   });
 
+  it('says why each project runs when nothing at all is reused', async () => {
+    const result = await plan({ second: { 'app/page.ts': 'export const page = 3;\n' } });
+
+    for (const project of PROJECTS) {
+      expect(result.summary).toContain(
+        `${project} runs every spec file: app/page.ts can reach every page spec`,
+      );
+    }
+  });
+
   it('runs a project whole when the record used another shard layout', async () => {
     const result = await plan({
       second: {},
@@ -497,6 +507,69 @@ function workflowPageJobs(labels: Record<string, string>) {
       steps: [PAGE_STEPS.main, PAGE_STEPS.timed].map((name) => ({ name, conclusion: 'success' })),
     }));
 }
+
+const asSelected = (step: string): string =>
+  step === PAGE_STEPS.main ? PAGE_STEPS.selected : PAGE_STEPS.selectedTimed;
+
+async function afterARemovedDoc(later: Partial<Run>, shards: Record<string, string[]> = {}) {
+  const repo = repository();
+  const first = repo.commit({ 'app/page.ts': 'export const page = 2;\n' });
+  const second = repo.commit({ 'docs/extra.md': 'extra\n' });
+  const head = repo.commit({ 'docs/extra.md': null });
+  repo.checkoutMerge(repo.main, head);
+  const { list, asked } = lister(shards);
+  const result = await planReuse({
+    root: repo.root,
+    env: environment(head),
+    now: NOW,
+    get: api([
+      { head: first, base: repo.main, hoursAgo: 2 },
+      { head: second, base: repo.main, hoursAgo: 1, ...later },
+    ]),
+    list,
+  });
+  return { ...result, asked, first };
+}
+
+describe('a failure newer than the record used', { timeout: TIMEOUT_MS }, () => {
+  it('runs the specs of a newer failed shard whose tree cannot be reused', async () => {
+    const result = await afterARemovedDoc(failed('chromium', '2/2'), {
+      'chromium 2/2': [SPEC_D],
+    });
+
+    expect(result.pages.chromium).toBe(SPEC_D);
+    expect(result.asked.map(({ project, shard }) => `${project} ${shard}`)).toEqual([
+      'chromium 2/2',
+    ]);
+    expect(result.skip['webkit-mobile']).toBe(true);
+  });
+
+  it('runs a project whole when a newer selected run failed', async () => {
+    const result = await afterARemovedDoc({
+      ...failed('chromium', '2/2'),
+      stepNames: asSelected,
+    });
+
+    expect(result.pages.chromium).toBeUndefined();
+    expect(result.skip.chromium).toBeUndefined();
+    expect(result.summary).toContain('chromium runs every spec file: a later selected run failed');
+    expect(result.skip['webkit-mobile']).toBe(true);
+  });
+
+  it('keeps the older record when the newer selected run passed', async () => {
+    const result = await afterARemovedDoc({ stepNames: asSelected });
+
+    expect(result.notes.chromium).toContain(`reused from ${result.first.slice(0, 8)}`);
+    expect(result.skip.chromium).toBe(true);
+  });
+
+  it('runs a project whole when a newer failure has a base the branch does not hold', async () => {
+    const result = await afterARemovedDoc({ ...failed('chromium', '2/2'), base: 'f'.repeat(40) });
+
+    expect(result.pages.chromium).toBeUndefined();
+    expect(result.skip.chromium).toBeUndefined();
+  });
+});
 
 describe('the record the planner writes and reads back', { timeout: TIMEOUT_MS }, () => {
   it('selects from a run that reused nothing, after an app change', async () => {

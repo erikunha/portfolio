@@ -524,7 +524,11 @@ A project runs every spec file, besides the cases above, when:
 - an app file, a fixture, a config or the lockfile changed;
 - any file was deleted or renamed;
 - the record used another shard layout;
+- a selected run newer than the record failed, because which files it ran is not recorded;
+- a newer failure is on a commit that cannot be read;
 - a shard cannot be listed, or the selection already holds every spec file.
+
+The file and input rules judge one record. When the newest record cannot be used, an older one may be, and the shards that failed in the newer one are listed on its tree and run too.
 
 Listing needs the dependencies, so `detect-changes` installs them and plans a second time only when a shard did not pass.
 The install and the second plan each have one minute. If either fails or runs out, the first plan stands, and each project that needed a listing runs every spec file.

@@ -309,7 +309,9 @@ export async function planReuse(request: PlanRequest): Promise<Plan> {
     );
     const { pages, notes, install, reusing, running } = pageOutputs(projects, runs);
     if (lines.length === 0 && reusing.length === 0) {
-      return { ...nothing('no earlier pass had the same inputs', base), install };
+      const reason = 'no earlier pass had the same inputs';
+      const summary = summaryOf([`every step runs: ${reason}`, ...running]);
+      return { ...nothing(reason, base), install, summary };
     }
     return {
       ...planFor(base, reused, projects),
