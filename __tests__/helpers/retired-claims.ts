@@ -25,6 +25,12 @@ export const RETIRED_CLAIMS: RetiredClaim[] = [
       'the forward deployed engineering role is published with no client name and no figure that identifies one, in any derived form (CANON_MEDICAL labels, canon-medical branch keys, slugs and anchors); only "canonical" is allowed',
   },
   {
+    name: 'error report sent',
+    pattern: /report sent|relat[óo]rio enviado/i,
+    reason:
+      'the error page posts its report without waiting for the answer and may drop it, so no surface may say the report was sent',
+  },
+  {
     name: 'work permit or relocation',
     pattern:
       /\bvisas?\b|\bsponsor(?:ship)?\b|(?<!\bopen to )relocat|(?<!\baberto a )realoca|patroc[ií]nio de visto|work_auth/i,

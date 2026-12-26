@@ -1,4 +1,5 @@
 import { serverErrorCore } from '@/content/server-error-core';
+import { serverErrorContent } from '@/content/server-error-detail';
 import { SITE_LOCALE, type SiteLocale } from '@/content/site-locale';
 import { CRASH_SURFACE, crashOnce } from '@/tests/e2e/_helpers/injected-crash';
 import { installMockBackend } from '@/tests/e2e/_helpers/mock-backend';
@@ -32,5 +33,13 @@ for (const locale of Object.values(SITE_LOCALE)) {
       await expect(page).toHaveTitle(HOME_TITLE);
     });
 
+    test('the route error page does not claim a report it cannot confirm', async ({ page }) => {
+      await installMockBackend(page, { log: 'accept' });
+      await page.route('**/api/log', (route) => route.abort('failed'));
+      await crashOnce(page, CRASH_SURFACE.route);
+      await page.goto(HOME_PATHS[locale]);
+
+      await expect(page.getByText(serverErrorContent[locale].bootReport)).toBeVisible();
+    });
   });
 }
