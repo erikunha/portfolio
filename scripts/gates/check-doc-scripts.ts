@@ -8,6 +8,8 @@ const SKIPPED_DIRS = new Set(['node_modules', '.git', '.next', 'coverage']);
 const SKIPPED_PATHS = new Set(['docs/decisions', '.claude/worktrees']);
 const AGENT_DIRS = new Set(['.agents', '.claude']);
 const SCANNED_ROOT_DIRS = new Set(['docs', 'app', ...AGENT_DIRS]);
+const RECORDS_DIR = 'docs/adr/';
+const RETIRED_IN_RECORDS = new Set(['baseline:capture', 'baseline:classify', 'baseline:compare']);
 const PNPM_BUILTINS = new Set([
   'add',
   'audit',
@@ -79,8 +81,10 @@ for (const file of markdownFiles(root, 0)) {
   for (const match of readFileSync(file, 'utf8').matchAll(COMMAND)) {
     const name = match[1] ?? '';
     checked += 1;
-    if (!scripts.has(name) && !PNPM_BUILTINS.has(name)) {
-      stale.push(`${file.slice(root.length + 1)}: pnpm ${name}`);
+    const relative = file.slice(root.length + 1);
+    const retired = relative.startsWith(RECORDS_DIR) && RETIRED_IN_RECORDS.has(name);
+    if (!retired && !scripts.has(name) && !PNPM_BUILTINS.has(name)) {
+      stale.push(`${relative}: pnpm ${name}`);
     }
   }
 }

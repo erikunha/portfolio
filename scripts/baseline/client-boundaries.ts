@@ -1,10 +1,4 @@
-export interface InventoryEntry {
-  path: string;
-  sha256: string;
-}
-
 export const USE_CLIENT = 'use client';
-export const USE_SERVER = 'use server';
 
 const LINE_BREAK = '\n';
 const BYTE_ORDER_MARK = '﻿';
@@ -14,7 +8,6 @@ const STATEMENT_END = ';';
 const LINE_COMMENT_OPEN = '//';
 const BLOCK_COMMENT_OPEN = '/*';
 const BLOCK_COMMENT_CLOSE = '*/';
-const SERVER_ONLY_IMPORT = /^\s*import\s+(['"])server-only\1\s*;?\s*$/m;
 const HORIZONTAL_SPACE = /[ \t]/;
 const WHITESPACE = /\s/;
 const PATH_SEPARATOR = '/';
@@ -61,10 +54,6 @@ export function hasDirective(source: string, directive: string): boolean {
   return false;
 }
 
-export function hasServerOnlyImport(source: string): boolean {
-  return SERVER_ONLY_IMPORT.test(source);
-}
-
 function topLevel(path: string): string {
   const cut = path.indexOf(PATH_SEPARATOR);
   return cut === NOT_FOUND ? path : path.slice(0, cut);
@@ -96,11 +85,4 @@ export function renderClientBoundaries(paths: readonly string[]): string {
     ...sorted.map((path) => `- \`${path}\``),
     '',
   ].join(LINE_BREAK);
-}
-
-export function inventoryLines(entries: readonly InventoryEntry[]): string {
-  return [...entries]
-    .sort((a, b) => (a.path < b.path ? -1 : 1))
-    .map(({ path, sha256 }) => `${path}\t${sha256}${LINE_BREAK}`)
-    .join('');
 }

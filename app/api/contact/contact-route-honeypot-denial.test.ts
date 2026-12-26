@@ -1,14 +1,14 @@
 import { NextRequest } from 'next/server';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-const { redis, redisModule } = await vi.hoisted(async () => {
+const { redis, fakeRedisModule } = await vi.hoisted(async () => {
   const { sharedFakeRedis, fakeRedisModule } = await import('@/tests/support/fake-redis');
-  return { redis: sharedFakeRedis, redisModule: fakeRedisModule() };
+  return { redis: sharedFakeRedis, fakeRedisModule };
 });
 
 const resendSendMock = vi.fn();
 
-vi.mock('@/lib/redis/redis', () => redisModule);
+vi.mock('@/lib/redis/redis', () => fakeRedisModule());
 vi.mock('resend', async () =>
   (await import('@/__tests__/helpers/modules')).resendModule(resendSendMock),
 );

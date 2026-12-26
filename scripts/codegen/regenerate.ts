@@ -12,11 +12,12 @@ export const DERIVED_STEPS: readonly DerivedStep[] = [
   { command: 'changelog:sync', writes: 'the design-system changelog page' },
   { command: 'docs:feature-map', writes: 'docs/feature-map.md' },
   { command: 'generate:discovery', writes: 'public/llms.txt and its siblings' },
-  { command: 'generate:lastmod', writes: 'app/_lib/sitemap-lastmod.json' },
+  { command: 'generate:lastmod', writes: 'lib/discovery/sitemap-lastmod.json' },
   {
     command: 'baseline:docs --only client-boundaries,gate-scan-counts',
     writes: 'docs/generated',
   },
+  { command: 'generate:og', writes: 'public/og.png, only when its inputs changed' },
 ];
 
 export const REGENERATE_COMMAND = 'pnpm regenerate';

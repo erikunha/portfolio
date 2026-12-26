@@ -30,6 +30,8 @@ import {
 
 afterEach(cleanupFixtures);
 
+const LITERAL_GLOB = 'literal-glob.mjs';
+
 it('isolates overlapping Stryker sandboxes inside the repository', {
   timeout: 45_000,
 }, async () => {
@@ -103,6 +105,7 @@ it('isolates full and changed sandboxes in both directions', {
     mkdirSync(configs, { recursive: true });
     copyFileSync(baseConfig, join(project.cwd, basename(baseConfig)));
     copyFileSync(changedConfig, join(configs, basename(changedConfig)));
+    copyFileSync(join(dirname(changedConfig), LITERAL_GLOB), join(configs, LITERAL_GLOB));
     const fixtureModules = join(project.cwd, 'node_modules');
     unlinkSync(fixtureModules);
     mkdirSync(fixtureModules);

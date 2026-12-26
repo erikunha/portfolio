@@ -1,11 +1,22 @@
-import { readdirSync } from 'node:fs';
+import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { parseArgs } from 'node:util';
+import {
+  CHUNKS_DIR,
+  type ChunkSize,
+  chunkReferences,
+  partitionClientChunks,
+  type RouteChunks,
+} from '../lib/client-partition';
 import { gzipBytes } from '../lib/gzip-size';
 import { measureServerTraces } from './server-trace';
 
 const DEFAULT_MAX_CLIENT_KB = '220';
-const CHUNKS_DIR = '.next/static/chunks';
+const ROUTE_MANIFEST = '.next/diagnostics/route-bundle-stats.json';
+const HOME_ROUTES = ['/', '/pt'];
+const GROUP_INDENT_WIDTH = 6;
+const GROUP_LABEL_WIDTH = 19;
+const GROUP_BYTES_WIDTH = 7;
 const TOP_CHUNK_COUNT = 5;
 const BYTES_PER_KB = 1024;
 const KB_COLUMN_WIDTH = 7;
@@ -15,11 +26,6 @@ const SERVER_DIR = '.next/server';
 const ROUTE_TRACE_PREFIX = 'app/';
 const MAX_SERVER_TRACE_BYTES = 6_000_000;
 const BYTES_PER_MB = 1_000_000;
-
-interface ChunkSize {
-  name: string;
-  bytes: number;
-}
 
 const { values } = parseArgs({
   options: {
@@ -33,6 +39,32 @@ const MAX_CLIENT_BYTES = MAX_CLIENT_KB * BYTES_PER_KB;
 const formatBytes = (bytes: number): string => `${bytes.toLocaleString('en-US')} B`;
 const formatKb = (bytes: number): string => (bytes / BYTES_PER_KB).toFixed(SIZE_DECIMALS);
 const formatMb = (bytes: number): string => (bytes / BYTES_PER_MB).toFixed(SIZE_DECIMALS);
+
+function readRouteManifest(): RouteChunks[] {
+  const manifest: unknown = JSON.parse(readFileSync(ROUTE_MANIFEST, 'utf8'));
+  if (!Array.isArray(manifest)) throw new Error(`${ROUTE_MANIFEST} is not a list of routes`);
+  return manifest;
+}
+
+function printGroups(chunks: readonly ChunkSize[]): void {
+  const partition = partitionClientChunks({
+    chunks,
+    routes: readRouteManifest(),
+    homeRoutes: HOME_ROUTES,
+    referencesOf: (name) => chunkReferences(readFileSync(join(CHUNKS_DIR, name), 'utf8')),
+  });
+  const groups = [
+    ['home first load', partition.homeFirstLoad],
+    ['home on demand', partition.homeOnDemand],
+    ['outside home', partition.outsideHome],
+  ] as const;
+  for (const [label, group] of groups) {
+    const bytes = group.reduce((sum, chunk) => sum + chunk.bytes, 0);
+    console.log(
+      `${' '.repeat(GROUP_INDENT_WIDTH)}${label.padEnd(GROUP_LABEL_WIDTH)}${bytes.toLocaleString('en-US').padStart(GROUP_BYTES_WIDTH)} B  (${group.length} chunks)`,
+    );
+  }
+}
 
 let failed = false;
 
@@ -54,6 +86,15 @@ try {
     `${ok ? 'OK  ' : 'FAIL'}  client chunks total ${formatBytes(totalBytes)} (${formatKb(totalBytes)}KB) / ${formatBytes(MAX_CLIENT_BYTES)} (${MAX_CLIENT_KB}KB)`,
   );
   if (!ok) failed = true;
+  try {
+    printGroups(sizes);
+  } catch (e) {
+    console.error(
+      `Could not group the chunks by the route manifest ${ROUTE_MANIFEST}, did the build run?`,
+      e instanceof Error ? e.message : String(e),
+    );
+    process.exit(READ_FAILURE_EXIT_CODE);
+  }
   console.log(`\nLargest ${TOP_CHUNK_COUNT} chunks (gzip)`);
   for (const { name, bytes } of sizes.sort((a, b) => b.bytes - a.bytes).slice(0, TOP_CHUNK_COUNT)) {
     console.log(`  ${formatKb(bytes).padStart(KB_COLUMN_WIDTH)}KB  ${name}`);

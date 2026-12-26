@@ -34,7 +34,12 @@ function writeTrace(route: string, sizes: Record<string, number>): void {
 
 beforeEach(() => {
   dir = mkdtempSync(join(tmpdir(), 'server-trace-'));
-  place('.next/static/chunks/a.js', 'export {};');
+  const chunk = '.next/static/chunks/a.js';
+  place(chunk, 'export {};');
+  place(
+    '.next/diagnostics/route-bundle-stats.json',
+    JSON.stringify(['/', '/pt'].map((route) => ({ route, firstLoadChunkPaths: [chunk] }))),
+  );
 });
 afterEach(() => {
   rmSync(dir, { recursive: true, force: true });

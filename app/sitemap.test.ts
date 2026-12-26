@@ -37,7 +37,7 @@ describe('sitemap()', () => {
 
   it('dates every URL from the ledger of the files that render it', async () => {
     const { default: sitemap } = await import('@/app/sitemap');
-    const { default: ledger } = await import('@/app/_lib/sitemap-lastmod.json');
+    const { default: ledger } = await import('@/lib/discovery/sitemap-lastmod.json');
     const dates = Object.fromEntries(
       Object.entries(ledger).map(([route, entry]) => [
         route === '/' ? social.site : `${social.site}${route}`,

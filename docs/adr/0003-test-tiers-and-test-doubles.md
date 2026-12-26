@@ -1,7 +1,7 @@
 # 0003. Tests are tiered by what they touch, and doubles sit only at the system edge
 
 Date: 2026-12-15
-Status: Superseded in part by 0026 (Playwright projects and retries)
+Status: Superseded in part by 0026 (Playwright projects and retries) and 0030 (the ledger entry for a removed test)
 
 ## Context
 

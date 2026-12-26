@@ -13,7 +13,7 @@ import {
   scanCountRegressions,
   unreadableScanCounts,
 } from './gate-scopes';
-import { repoFiles, scanBoundaries } from './repo-scan';
+import { clientFiles, repoFiles } from './repo-scan';
 import { buildRouteTable, renderRouteTableDoc } from './route-table';
 
 export const DOC_NAMES = ['route-table', 'client-boundaries', 'gate-scan-counts'] as const;
@@ -71,8 +71,7 @@ function render(name: DocName, root: string): string {
     return renderRouteTableDoc(buildRouteTable(build.appPaths, build.prerender));
   }
   if (name === 'client-boundaries') {
-    const { client } = scanBoundaries(root, repoFiles(root));
-    return renderClientBoundaries(client.map((entry) => entry.path));
+    return renderClientBoundaries(clientFiles(root, repoFiles(root)));
   }
   return renderScanCounts(countGateScopes(repoFiles(root, { untracked: false })));
 }
