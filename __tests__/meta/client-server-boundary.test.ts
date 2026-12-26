@@ -3,15 +3,14 @@ import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
 import { hasDirective, USE_CLIENT } from '@/scripts/baseline/client-boundaries';
-import { importedSpecifiers } from '@/scripts/boundaries/report';
 import { resolveSpecifier } from '@/scripts/lib/import-closure';
+import { importedSpecifiers } from '@/scripts/lib/imported-specifiers';
 import { listFiles } from '@/scripts/lib/walk';
 
 const SHIPPED_ROOTS = ['app', 'components', 'content', 'design-system', 'features', 'lib'];
 const SKIP_DIRS: ReadonlySet<string> = new Set(['node_modules', '__tests__', 'testing']);
-const SOURCE_FILE = /\.tsx?$/;
-const NOT_SHIPPED = /\.(?:test|spec|e2e)\.tsx?$|\.d\.ts$/;
-const BARE_DIRECTORY = /^\.{1,2}$/;
+const SOURCE_FILE = /\.[cm]?[jt]sx?$/;
+const NOT_SHIPPED = /\.(?:test|spec|e2e)\.[cm]?[jt]sx?$|\.d\.[cm]?ts$/;
 const SERVER_SEGMENT = 'server';
 const CHAIN_SEPARATOR = ' -> ';
 
@@ -29,10 +28,9 @@ function shippedSources(root: string): string[] {
 }
 
 function importsOf(root: string, file: string): string[] {
-  return importedSpecifiers(file, readSource(root, file)).flatMap((specifier) => {
-    const explicit = BARE_DIRECTORY.test(specifier) ? `${specifier}/index` : specifier;
-    return resolveSpecifier(explicit, file, root) ?? [];
-  });
+  return importedSpecifiers(file, readSource(root, file)).flatMap(
+    (specifier) => resolveSpecifier(specifier, file, root) ?? [],
+  );
 }
 
 const inServerFolder = (file: string): boolean =>
@@ -119,6 +117,39 @@ describe('the client to server scanner', () => {
       'features/a/ui/c.client.ts -> features/a/server/t.ts',
       'features/a/ui/d.client.ts -> features/a/server/z.ts',
       'features/a/ui/e.client.ts -> features/a/server/n.ts',
+    ]);
+  });
+
+  it('follows a lazy import written after a backtick in JSX text or in a regex', () => {
+    const root = seed({
+      'features/a/ui/g.client.tsx': client(
+        "export const A = () => <p>press ` to open</p>;\nexport const l = () => import('../server/g');",
+      ),
+      'features/a/ui/h.client.ts': client(
+        "export const tick = /`/g;\nexport const l = () => import('../server/h');",
+      ),
+      'features/a/server/g.ts': SERVER_MODULE,
+      'features/a/server/h.ts': SERVER_MODULE,
+    });
+
+    expect(serverReachedByClient(root).chains).toEqual([
+      'features/a/ui/g.client.tsx -> features/a/server/g.ts',
+      'features/a/ui/h.client.ts -> features/a/server/h.ts',
+    ]);
+  });
+
+  it('follows a module script and a .js specifier that names a source', () => {
+    const root = seed({
+      'features/a/ui/i.client.ts': client("import { v } from './helper.mjs';"),
+      'features/a/ui/helper.mjs': "export * from '../server/m';\n",
+      'features/a/ui/j.client.js': client("import { v } from '../server/j.js';"),
+      'features/a/server/m.ts': SERVER_MODULE,
+      'features/a/server/j.ts': SERVER_MODULE,
+    });
+
+    expect(serverReachedByClient(root).chains).toEqual([
+      'features/a/ui/i.client.ts -> features/a/ui/helper.mjs -> features/a/server/m.ts',
+      'features/a/ui/j.client.js -> features/a/server/j.ts',
     ]);
   });
 

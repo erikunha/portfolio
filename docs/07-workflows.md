@@ -37,6 +37,8 @@
 | `pnpm lint:semgrep:baseline` | Scans, then compares findings with `tests/fixtures/semgrep/baseline.json` by rule, path and matched code, not line. Exit 1 lists new findings; fixed ones are reported. `-- --update --why <reason>` rewrites the baseline and keeps entries the scan could not show are gone |
 | `pnpm test:mutation` | Stryker mutation run with static mutants ignored |
 | `pnpm check:mutation-dry-run` | Stryker's initial test run over the whole suite in its own sandbox and worker pool; names each test that fails there before the weekly run (about 5 minutes) |
+| `pnpm mutants:compare <base> <scope.txt>` | Runs Stryker on the tests of `<base>` and on those of the working tree, reusing no result. A held result is measured a second time after. `STRYKER_COMPARE_CONCURRENCY` sets how many test processes it starts. Exits 1 when a mutant killed before survives after, and 2 when any mutant was not measured or no test file differs from `<base>`. `scope <coverage-summary.json>` lists a scope |
+| `pnpm faults:run <list> <scope> <result>` | Puts each fault of a list into the source, runs the related tests and restores the file. A missed fault is recorded, not a failure; a fault it could not measure exits 2 and writes no result. `compare <before> <after>` exits 1 when a caught fault is no longer caught, and 2 when `<after>` was not made on the current tree or no test file differs between the two runs. The faulted files must have no uncommitted change; other files may |
 | `pnpm check:discovery` / `pnpm check:lastmod` | Fail when `llms.txt`, `agent.json`, `ard.json` or the title line of `README.md` differ from what `content/` renders, or a page or `content/` file changed without a new sitemap date. Both write nothing and compare file contents, so no git history is read |
 | `pnpm check:test-integrity` | Fails a focused test (`.only`), a test body with no assertion, a skip with no reason string, an untagged fixed real-time wait and an untagged read of application source (the tag is `behavioral-test-allow`) |
 | `pnpm bump:tool <name> <version>` | Rewrites every copy of a pinned scanner version (`gitleaks` or `semgrep`) and, for gitleaks, its sha256 from the release, checked against the downloaded tarball. It writes nothing on an unknown tool, a version that is not `X.Y.Z`, a missing release, a hash mismatch or a copy that differs from the pin. A release younger than 7 days needs `--allow-young` |
@@ -45,6 +47,28 @@
 | `pnpm changelog:sync` | Regenerates the design-system changelog page from `(design-system)`-scoped commits |
 | `pnpm run doctor` | Read-only check of the local setup (Node, pnpm, gitleaks, hooks, browsers and more); names a fix for each failed check |
 | `pnpm vitals:report` | Reads the stored field vitals from Redis and prints a summary (`--week`, `--release`, `--route`, `--json`) |
+
+### Measured
+
+A fault or a mutant is caught only when a named test failed because of it in a run that finished cleanly. A timeout, a crash, a worker that did not start, an error outside a test, a missing report and a status the tool does not know are not measured. Then both commands exit 2 and never say `held`.
+
+An error outside a test includes a `beforeAll` that fails inside a `describe` and a rejection that nothing handles. The Vitest runner of Stryker reports such a run as a kill, so `mutants:compare` runs Stryker with `scripts/gates/stryker-measured-runner.ts`, which reads the errors from Vitest and marks the kill as not measured.
+
+A flaky failure must not count. `faults:run` runs each caught fault twice and requires the same failed tests both times. `mutants:compare` requires every mutant to stay detected in a second run of the working tree before it says `held`.
+
+The run before must come before the change. Both commands refuse when no test file differs, a test file being one under `__tests__/` or `tests/`, or named `*.test.*`, `*.spec.*`, `*.e2e.*` or `*.contract.*`.
+
+Two things no command checks: that nothing was removed before the first run, and that the scope names every production file the changed tests run. A verdict of `held` is worth only as much as those two.
+
+An endless synchronous loop never reaches a test timeout, so `faults:run` also limits each test run on the wall clock. The run without a fault has 10 minutes. Each faulted run has 5 times what that run took, and at least 120 seconds. At the limit the tool stops the run and its child processes, restores the file and reports the fault as not measured. `mutants:compare` relies on the timeouts of Stryker.
+
+| Mutant before | after `Killed` | after `Survived` or `NoCoverage` | after anything else |
+| --- | --- | --- | --- |
+| `Killed` | held | lost, exit 1 | exit 2 |
+| `Survived` or `NoCoverage` | held | held | exit 2 |
+| anything else | exit 2 | exit 2 | exit 2 |
+
+Anything else is `Timeout`, `RuntimeError`, `CompileError`, `Ignored`, `Pending`, a new status, a `Killed` with no named test or by a Vitest timeout, and a `Survived` that ran no test. The comparison runs static mutants too. A fault result records its run and a hash of every file git sees, so `compare` refuses one run given twice and an `<after>` from another tree. Two limits stay: a flaky failure counts as caught, and Stryker does not report an error thrown beside a failed test.
 
 `pnpm verify --verbose` prints every step's output. `pnpm check:mutation-changed` defaults to `--base origin/main` and applies the per-file `thresholds.break` floor.
 
@@ -550,7 +574,7 @@ gh run watch                                         # follow the run
 | CLS / visual regression    | regenerate the visual baselines via the `visual-baseline-regen` skill                         |
 | Client error in prod       | it was POSTed to `/api/log` (`err:{release}:{date}:{fingerprint}`, 7-day TTL; repeats of one fingerprint keep that first record, replace `errlast:{release}:{date}:{fingerprint}` and bump `errn:{release}:{date}:{fingerprint}`) by `error-bridge.client.ts`  |
 | Contact message stuck      | `contact:outbox` holds ids waiting for the `/api/contact-retry` cron (04:00 and 16:00 UTC); a 202 `queued` response put it there |
-| Contact message given up   | `contactGiveUps` in `/api/status` is above 0: the retry stopped after 24 hours or its last attempt. The ids are in `contact:outbox:gave-up`, and each message stays at `contact:msg:<id>` for its 90 days |
+| Contact message given up   | `contactGiveUps` in `/api/status` is above 0: the retry stopped after 24 hours or its last attempt. The ids are in `contact:outbox:gave-up`, and each message stays at `contact:msg:<id>` for its 90 days. Answer the person, then clear the id with the [runbook](./handbook/review-merge-release.md#clearing-a-given-up-contact-message) |
 | Scheduled job stopped      | `jobs` in `/api/status` has `overdue: true`, or `null` when no run was ever recorded; check the cron runs in the Vercel dashboard. For `error-digest` also check `RESEND_API_KEY`: a digest it cannot mail records no run |
 | A gated job skipped on a PR | `detect-changes` found no path in its list; read `scripts/ci/detect-changes-paths.ts` |
 | `ask:eval` red in CI       | the gate failure code printed by the run (`evals/ask/ask-grading.ts`); the artifact `ask-eval-result` (`ask-eval-result-scheduled` from `ask-eval.yml`) holds every graded item |

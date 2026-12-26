@@ -258,18 +258,82 @@ Each runbook lists its entry point, steps and output. Most add whether AI takes 
 ### Watching production
 
 - **Entry:** an email alert from the external monitor, UptimeRobot on the free plan.
-- **What it watches:** `/api/healthz` every 5 minutes. Every hour it reads `/api/status` and alerts when the text `"overdue":true` is present or `"contactGiveUps":0` is absent.
+- **What it watches:** three monitors, each alerting by email.
+  One checks `/api/healthz` every 5 minutes.
+  A keyword monitor reads `/api/status` every hour and alerts when `"contactGiveUps":0` is absent.
+  A second keyword monitor reads it every hour and alerts when `"overdue":true` is present.
 - **Steps:**
   1. For `/api/healthz`, check Upstash first: a 503 means Redis did not answer the ping.
   2. For `"overdue":true`, find the job in `jobs` and read its cron runs in the Vercel dashboard.
-  3. For a missing `"contactGiveUps":0`, read the value: a number above 0 means messages were given up, `null` means the count could not be read.
+  3. For a missing `"contactGiveUps":0`, read the value: a number above 0 means messages were given up, so follow [Clearing a given-up contact message](#clearing-a-given-up-contact-message). `null` means the count could not be read.
 - **Output:** the cause, found with the [Debugging](../07-workflows.md#debugging) table.
 
-An **alert** is a message that arrives on its own and asks for action the same day. Only UptimeRobot alerts: the
-site is down, a cron job is late or a contact message was given up. The **error digest** is a report, read within a
+An **alert** is a message that arrives on its own and asks for action the same day. UptimeRobot alerts when the
+site is down, a cron job is late or a contact message was given up. The smoke workflow opens an issue when a
+production deployment fails its check. The **error digest** is a report, read within a
 day. It is mailed by `/api/error-digest` once a day and lists new or repeated client errors and server errors in
 separate blocks. When a daily report cap is reached, client or server, the drop is logged and the digest says which
 cap it was, even with nothing else to report. The maintainer is the only recipient of both.
+
+#### Clearing a given-up contact message
+
+Run these in the Upstash console, one id at a time.
+
+1. `ZRANGE contact:outbox:gave-up 0 -1` lists the ids.
+2. `GET contact:msg:<id>` reads the message. An empty answer means the text expired.
+3. Answer the person first. If the mail bounces, look for the address under Suppressions in the Resend dashboard.
+4. `ZREM contact:outbox:gave-up <id>` clears the id. Clear it also when the text expired.
+
+Then `curl -s https://www.erikunha.dev/api/status` must show `"contactGiveUps":0`.
+
+#### Proving the alerts
+
+Run these after a change to a monitor, the status route or the smoke workflow.
+
+- **Down alert.** Add a temporary monitor on a page that does not exist, with the same alert contact.
+  Good: the down email arrives within a few minutes.
+  Delete the monitor.
+- **Contact counter.** In the Upstash console run `ZADD contact:outbox:gave-up 1 alert-test`.
+  Good: `/api/status` shows `"contactGiveUps":1`.
+  Leave the id until the next hourly run to prove the email too.
+  Then run `ZREM contact:outbox:gave-up alert-test`. Good: the value returns to 0.
+- **Failed deploy.** Record a simulated production deployment with an address the smoke workflow refuses, from a terminal where `gh` has write access:
+
+  ```bash
+  SHA=$(curl -s https://www.erikunha.dev/api/healthz | jq -r .sha)
+  ID=$(jq -n --arg ref "$SHA" '{ref:$ref,environment:"Production",auto_merge:false,required_contexts:[],description:"smoke alert proof"}' \
+    | gh api -X POST 'repos/{owner}/{repo}/deployments' --input - --jq .id)
+  gh api -X POST "repos/{owner}/{repo}/deployments/$ID/statuses" -f state=success \
+    -f target_url=https://smoke-proof.invalid -F auto_inactive=false
+  ```
+
+  Good: the issue "Production smoke test found a problem" opens with `artifact-healthz` and its email arrives.
+  Read the production commit again. If it changed, record a new deployment for it.
+  Then send the healthy status, which must close the issue:
+
+  ```bash
+  gh api -X POST "repos/{owner}/{repo}/deployments/$ID/statuses" -f state=success \
+    -f target_url=https://www.erikunha.dev -F auto_inactive=false
+  ```
+
+- **Error digest.** In the Vercel project, under Cron Jobs, run `/api/error-digest`.
+  It mails only when the previous UTC day has a new or repeated error, or a report cap was reached.
+  Good: the Resend email list shows the latest digest as Delivered.
+- **Contact email.** Send a message through the contact form. In Gmail, open "Show original".
+  Good: the message arrives and SPF, DKIM and DMARC pass.
+
+#### Checks made in the service dashboards
+
+No gate reads these. Check them by hand.
+
+| Control | How to check | Good |
+| --- | --- | --- |
+| DMARC | `dig +short TXT _dmarc.erikunha.dev` | `"v=DMARC1; p=none;"` |
+| Mail suppression | Resend dashboard, Suppressions | The address that receives contact messages is not listed |
+| Sign-in | Security settings of the GitHub and Vercel accounts | Two-step sign-in is on |
+| Domain | Registrar dashboard | The registration is current and renews before it ends |
+| Redis usage | Upstash console, database usage | Monthly commands are well under the plan limit. The free plan showed no usage alert setting, so read it by hand |
+| Edge rate limit | Vercel dashboard, Firewall, the rule on `/api/` | The rule is enabled and records its matches. It blocks only when its action is set to rate limit, and then answers 429 |
 
 ### Creating a feature
 

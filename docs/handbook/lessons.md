@@ -1,12 +1,26 @@
 # Lessons
 
 Numbered rules learned from review findings and CI reds on this repository. Every contributor,
-human or agent, reads this file before a change and follows every rule. Each rule names the
-check that proves it was followed. A new rule is appended when a finding or a red build reveals
+human or agent, reads the index by task before a change, then reads and follows the lessons in
+each group that matches. Each rule names the check that proves it was followed. A new rule is appended when a finding or a red build reveals
 a mistake that can repeat. Rules are never renumbered; a retired rule keeps its number and says
-why it was retired.
+why it was retired. A new rule also gets its number in a group of the index.
 
 The prompt for a manual or agent review that applies these rules to a diff is `docs/handbook/review-standard.md` (the claude-review bot uses `.github/claude-review-prompt.md`).
+
+## Index by task
+
+| When the change involves | Lessons |
+| --- | --- |
+| anything | 7, 15, 17, 44 |
+| a push (also read the pre-push judgement list) | 3, 18, 20, 41, 57 |
+| a commit, a pull request or a review | 1, 2, 11, 12, 16, 23, 52 |
+| docs or decisions | 6, 10, 13, 24, 25 |
+| something a visitor can see | 4, 5, 39 |
+| CSS, a component or UI behaviour | 8, 19, 21, 29, 37, 42, 49, 50 |
+| a browser test or a capture | 22, 26, 27, 28, 31, 32, 33, 34, 35, 36, 38, 40, 54, 56, 58, 59, 65 |
+| a unit or policy test | 9, 47, 48, 55, 66 |
+| CI, gates, scripts or dependencies | 30, 51, 53, 60, 61 |
 
 ## Rules
 
@@ -24,7 +38,7 @@ The prompt for a manual or agent review that applies these rules to a diff is `d
 5. `--update-snapshots` writes every capture it runs, inside the tolerance or not, so an unfiltered
    run rewrites PNGs you did not change. Limit it to the subject you changed:
    `--update-snapshots=all -g <subject>`. Check: open the regenerated PNG and confirm the fix is in it.
-6. The decision log (`docs/decisions/YYYY-MM.md`): every entry is one bullet that starts with its date, goes at the top of its month file and names how to undo it.
+6. The decision log (`docs/decisions/<YYYY-MM>.md`): every entry is one bullet that starts with its date, goes at the top of its month file and names how to undo it.
    An entry that cites its landing PR cites the PR number. Check: read the entry as a stranger who must revert it.
 7. Format before finishing: `pnpm check:fix`, then `pnpm check` reports no errors. Never call a
    lint error pre-existing without showing it on the base branch.

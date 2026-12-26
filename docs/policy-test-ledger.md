@@ -24,6 +24,7 @@ This was judged from their read calls and titles, not from a full read.
 
 <!-- excluded -->
 scripts/__tests__/baseline-docs.test.ts
+scripts/__tests__/check-doc-drift.paths.test.ts
 scripts/__tests__/check-mutation-changed-stryker-output.test.ts
 scripts/__tests__/mutation-changed-part.test.ts
 scripts/__tests__/mutation-changed-stryker-lines.test.ts
@@ -69,6 +70,10 @@ scripts/__tests__/flight-payload.test.ts
 scripts/__tests__/gate-negative-controls.test.ts
 scripts/__tests__/git-lib.test.ts
 scripts/__tests__/is-main.test.ts
+scripts/__tests__/seeded-faults-stop.test.ts
+scripts/__tests__/seeded-faults-vitest.test.ts
+scripts/__tests__/seeded-faults.test.ts
+scripts/__tests__/compare-mutants.test.ts
 scripts/__tests__/semgrep-lib.test.ts
 scripts/__tests__/server-trace.test.ts
 scripts/__tests__/sitemap-lastmod.test.ts
@@ -345,7 +350,7 @@ Commit `ce37cc7d` removed three test files and moved two.
 
 Some tests read the file system instead of exercising behavior.
 They open a source, config, workflow or CSS file and assert on its text or on a list of files.
-STANDARDS.md chapter 4 allows this only where the file itself is the artifact under test, and it requires a `behavioral-test-allow` tag.
+`.claude/rules/tests.md` allows this only where the file itself is the artifact under test, and it requires a `behavioral-test-allow` tag.
 This page sorts those tests by what they check and says where each check belongs long term.
 
 ### Finding them
