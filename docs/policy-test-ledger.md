@@ -10,7 +10,7 @@ Every outcome that is not keep is a proposal.
 
 ### How the files are found
 
-Run from the repository root. It prints 227, which is the number of rows below.
+Run from the repository root. It prints 229, which is the number of rows below.
 
 ```sh
 git grep -lE "readFile|readdir|globSync|ls-files|existsSync|listTrackedFiles|trackedFiles|process\.cwd\(\)|import\.meta\.(dirname|url)|__dirname|helpers/(components-css|css-rules|stylesheets|production-sources|e2e-spec-sources|modules|tailwind)|scripts/lib/(css-files|e2e-specs|git)|gates/manifest|lighthouserc|from .(\.\./)+[^ ]*\.(json|ya?ml)" -- '__tests__/meta/*.test.*' '__tests__/ci/*.test.*' 'scripts/__tests__/*.test.*' ':(glob)__tests__/*.test.*' '__tests__/api/*.test.*' ':(exclude)__tests__/api/error-day-index.test.ts' '__tests__/css/*.test.*' 'app/(en)/design-system/_components/ds-labelled-table-css.test.ts' 'app/(en)/design-system/design-system-prop-tables.test.ts' 'app/(en)/design-system/design-system-route-coverage.test.ts' 'app/_composition/browser-rum.test.ts' 'app/_composition/content-visibility.test.ts' 'app/api/mcp/mcp-route-location.test.ts' 'design-system/design-system-content-agnostic.test.ts' 'design-system/ds-dead-css.test.ts' 'features/chrome/nav-chrome-offsets.test.ts' 'features/motion/type-reveal-hydration.test.ts' 'features/motion/ui/CRTOverlay/crt-governor-css.test.ts' 'features/reading/reading-views.test.tsx' 'scripts/gates/contrast-check-var.test.ts' 'scripts/gates/contrast-sage-border.test.ts' 'scripts/gates/css-token-boundary.test.ts' 'scripts/gates/lint-css-tokens.test.ts' \
@@ -79,12 +79,12 @@ scripts/__tests__/verify-static-first.test.ts
 
 | Outcome | Files |
 | --- | --- |
-| keep | 215 |
+| keep | 217 |
 | move to a tool | 6 |
 | rewrite to an effect | 1 |
 | remove | 1 |
 | remove (case) | 4 |
-| total | 227 |
+| total | 229 |
 
 `remove (case)` means that only the named cases repeat a gate and the rest of the file stays.
 When unsure, the outcome is keep.
@@ -228,6 +228,7 @@ Commit `ce37cc7d` removed three test files and moved two.
 | `__tests__/meta/env-unset-in-tests.test.ts` | Tests unset an environment variable with delete. | move to a tool | `check` (GritQL rule) | after the move, assign `process.env.X = undefined` in a test; `pnpm check` fails |
 | `__tests__/meta/event-names.test.ts` | window event names have one definition: exports a constant for every event the app dispatches or listens for | keep | this test, run by `test:coverage` | not needed |
 | `__tests__/meta/git-history-max-buffer.test.ts` | whole-history git reads: set maxBuffer, because rev-list --all outgrows the 1 MiB spawnSync default | keep | this test, run by `test:coverage` | not needed |
+| `__tests__/meta/git-listing-tests.test.ts` | tests that list the files of the repository live in the folders that a mutation run leaves out | keep | this test, run by `test:coverage` | not needed |
 | `__tests__/meta/gitignore-env-files.test.ts` | meta: the .gitignore ignores every env and credential path: each is ignored | keep | this test, run by `test:coverage` | not needed |
 | `__tests__/meta/gitignore-worktree-symlinks.test.ts` | meta: .gitignore covers the paths the agent-worktree harness symlinks: each is ignored when materialised as a symlink | keep | this test, run by `test:coverage` | not needed |
 | `__tests__/meta/glyph-coverage.test.ts` | the checks that read the faces and the stylesheets: reports a glyph the faces lack and accepts the ones they hold | keep | this test, run by `test:coverage` | not needed |
@@ -245,6 +246,7 @@ Commit `ce37cc7d` removed three test files and moved two.
 | `__tests__/meta/source-root-coverage.test.ts` | every folder that holds tracked source is scanned by Semgrep, coverage, the source-text gate, Stryker, the strict lint overrides and the high-risk label | keep | this test, run by `test:coverage` | not needed |
 | `__tests__/meta/subprocess-test-timeout.child-timeout.test.ts` | a vitest timeout, not a child timeout, bounds a test that spawns or scans: flags a spawning test whose only timeout is the child option | keep | this test, run by `test:coverage` | not needed |
 | `__tests__/meta/subprocess-test-timeout.test.ts` | tests that start a node or tsx process: declare a timeout, because a cold tsx start under a loaded machine passes the 5 s default | keep | this test, run by `test:coverage` | not needed |
+| `__tests__/meta/tailwind-sources.test.ts` | every published file is inside a source that Tailwind reads, and no class name of a test reaches the CSS | keep | this test, run by `test:coverage` | not needed |
 | `__tests__/meta/test-placement.test.ts` | misplacedTests: reports each rule violation and no clean path | keep | this test, run by `test:coverage` | not needed |
 | `__tests__/meta/time-constants.test.ts` | Time unit constants live in lib/time/time.ts only. | move to a tool | `check` (GritQL rule) | after the move, declare a milliseconds per second constant in a component; `pnpm check` fails |
 | `__tests__/meta/unit-query-folders.test.ts` | keeps query limits independent across folders | keep | this test, run by `test:coverage` | not needed |
