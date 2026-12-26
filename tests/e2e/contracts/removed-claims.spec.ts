@@ -7,8 +7,8 @@ test.describe('retired claims stay out of every rendered route', () => {
       const response = await request.get(route);
       expect(response.status(), `${route} must render`).toBe(200);
       const body = await response.text();
-      for (const { name, pattern, reason } of RETIRED_CLAIMS) {
-        expect(body, `${route}: ${name}. ${reason}`).not.toMatch(pattern);
+      for (const { name, hits, reason } of RETIRED_CLAIMS) {
+        expect(hits(body).length, `${route}: ${name}. ${reason}`).toBe(0);
       }
     });
   }

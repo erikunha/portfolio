@@ -1,22 +1,16 @@
+import { spawnSync } from 'node:child_process';
+import { createHash } from 'node:crypto';
 import { describe, expect, it } from 'vitest';
+import { type Phrase, RETIRED_CLAIMS, withheldHits, wordDigest } from './retired-claims';
 
 type Sentences = { caught: string[]; allowed: string[] };
 
-const client = 'Confidential';
-const imaging = 'client-kind';
-const setting = 'client site';
-const settingStem = ['client', '-site'].join('');
+const WITHHELD = ['withheld client description', 'withheld client name'];
 
 const CASES: Record<string, Sentences> = {
-  'client name': {
-    caught: [
-      `the ${client} engagement`,
-      `${client.toUpperCase()}_KIND`,
-      `${client.toLowerCase()}-kind`,
-      `o projeto na ${client}`,
-      'a contract worth 1',
-    ],
-    allowed: ['a canonical URL', 'uma URL canonical'],
+  'figure in an unpublished currency': {
+    caught: ['a contract worth \u00a51', 'a budget of \u00a35', 'a \u20a99 fee'],
+    allowed: ['$5 a month', 'R$ 10', '\u20ac1.197B group revenue', 'five percent'],
   },
   'work permit or relocation': {
     caught: [
@@ -86,82 +80,6 @@ const CASES: Record<string, Sentences> = {
       'the first remote deploy',
       'NEU/USB adapters',
       'the REU, the USB port',
-    ],
-  },
-  'confidential client claim': {
-    caught: [
-      'a healthcare technology company',
-      'a healthcare business',
-      'a healthcare provider',
-      'a confidential client',
-      'a healthcare sector',
-      'a healthcare organization',
-      'provedora de saúde',
-      'companhia de saúde',
-      'fornecedor de saúde',
-      'a confidential company',
-      'two confidential companies',
-      'a confidential company',
-      'a health-tech firm',
-      'confidential clients',
-      'healthcare sectors',
-      'a healthcare vertical',
-      'healthcare verticals',
-      'a healthcare engagement',
-      'healthcare engagements',
-      'healthcare providers',
-      'healthcare businesses',
-      'healthcare organizations',
-      'healthcare firms',
-      'empresa de saúde',
-      'empresas  de  saude',
-      'cliente da saúde',
-      'clientes do health tech',
-      'setor de health care',
-      'setores de saúde',
-      'provedoras de saúde',
-      'organização de saúde',
-      'organizacao de saude',
-      'organizações de saúde',
-      'negocio de saúde',
-      'negócios de saúde',
-      'fornecedores de healthtech',
-      'companhias de saúde',
-    ],
-    allowed: [
-      'healthcare and EdTech',
-      'health tech. The client kept the platform',
-      'health tech\nclient work',
-      '<b>healthcare</b> company',
-      'healthcare appears in the list of published domains, and the company is unnamed',
-      'the confidential companions app',
-      'empresa de pagamentos e saúde',
-      'saúde e EdTech',
-    ],
-  },
-  'client kind hint': {
-    caught: [
-      setting.toUpperCase(),
-      `client ${imaging}`,
-      `client  ${imaging}`,
-      `client-${imaging}`,
-      'client kind',
-      'client kind',
-      ['tipo', 'cliente'].join(' '),
-      ['tipo', 'cliente'].join(' '),
-      ['tipo  ', 'cliente'].join(''),
-      `a ${setting} platform`,
-      `two ${setting}s`,
-      `${settingStem}is`,
-      `ambiente ${settingStem}lar`,
-      `equipamentos ${settingStem}lares`,
-    ],
-    allowed: [
-      'medical leave',
-      'a wide imagination',
-      'imagem do produto',
-      `the ${setting}ity industry`,
-      `o${setting}`,
     ],
   },
   'removed employer': {
@@ -297,10 +215,9 @@ const CASES: Record<string, Sentences> = {
   },
 };
 
-const verdictsOf = async () => {
-  const { RETIRED_CLAIMS } = await import('./retired-claims');
-  const catches = (name: string, sentence: string): boolean | undefined =>
-    RETIRED_CLAIMS.find((claim) => claim.name === name)?.pattern.test(sentence);
+const verdictsOf = () => {
+  const catches = (name: string, sentence: string): boolean =>
+    (RETIRED_CLAIMS.find((claim) => claim.name === name)?.hits(sentence).length ?? 0) > 0;
   const cases = Object.entries(CASES);
   return {
     names: RETIRED_CLAIMS.map(({ name }) => name).sort(),
@@ -315,12 +232,152 @@ const verdictsOf = async () => {
 };
 
 describe('the retired claims', () => {
-  it('catch each retired sentence, let the true ones through and each say why', async () => {
-    expect(await verdictsOf()).toEqual({
-      names: Object.keys(CASES).sort(),
+  it('catch each retired sentence, let the true ones through and each say why', () => {
+    expect(verdictsOf()).toEqual({
+      names: [...Object.keys(CASES), ...WITHHELD].sort(),
       withoutReason: [],
       missed: [],
       wronglyCaught: [],
     });
+  });
+});
+
+const of = (...words: string[]): string[] => words.map(wordDigest);
+
+const MATCHERS: Record<string, { phrase: Phrase } & Sentences> = {
+  'a whole word': {
+    phrase: { slots: [{ at: 'whole', oneOf: of('vorlat', 'vorlats') }] },
+    caught: [
+      'a vorlat here',
+      'VORLATS',
+      'the_vorlat_key',
+      'vorlat-key',
+      'theVorlatKey',
+      'VorlatKey',
+      '\u00e9vorlat',
+      'v\u00f3rlat',
+    ],
+    allowed: ['ovorlat', 'vorlatity', 'vorla t', 'vorlat2'],
+  },
+  'a word inside a longer one, unless it starts an allowed word': {
+    phrase: {
+      slots: [{ at: 'inside', oneOf: of('vorlat'), unless: of('vorlatine') }],
+      accents: 'kept',
+    },
+    caught: ['xvorlatx', 'VORLAT_KEY', 'vorlatin', 'vorlatinvorlat'],
+    allowed: ['a vorlatine URL', 'xvorlatines', 'v\u00f3rlat', 'vor lat'],
+  },
+  'two words joined by any separator': {
+    phrase: {
+      slots: [
+        { at: 'end', oneOf: of('quimbar') },
+        { at: 'start', oneOf: of('flendo'), follows: 'joined' },
+      ],
+    },
+    caught: [
+      'quimbar flendo',
+      'quimbar  flendo',
+      'quimbar\nflendo',
+      'quimbar-flendo',
+      'quimbar_flendo',
+      'quimbarFlendo',
+      'QUIMBAR FLENDOS',
+      'xquimbar fl\u00e9ndox',
+    ],
+    allowed: [
+      'quimbarflendo',
+      'quimbar. flendo',
+      'quimbar, flendo',
+      'quimbar the flendo',
+      'quimbars flendo',
+      'quimbar oflendo',
+      'flendo quimbar',
+    ],
+  },
+  'a word followed closely by another in the same sentence': {
+    phrase: {
+      slots: [
+        { at: 'inside', oneOf: of('quimbar') },
+        { at: 'whole', oneOf: of('flendo'), follows: 'near' },
+      ],
+    },
+    caught: [
+      'quimbar flendo',
+      'quimbars big flendo',
+      'quimbar_flendo',
+      'quimbarFlendo',
+      `quimbar ${'z'.repeat(23)} flendo`,
+    ],
+    allowed: [
+      `quimbar ${'z'.repeat(24)} flendo`,
+      'quimbar. A flendo',
+      'quimbar\nflendo',
+      '<b>quimbar</b> flendo',
+      'quimbar >flendo',
+      'quimbar flendos',
+      'quimbarflendo',
+    ],
+  },
+  'three words in a row': {
+    phrase: {
+      slots: [
+        { at: 'end', oneOf: of('quimbar') },
+        { at: 'whole', oneOf: of('ze'), follows: 'joined' },
+        { at: 'start', oneOf: of('flendo'), follows: 'joined' },
+      ],
+    },
+    caught: ['quimbar ze flendo', 'xquimbar ze flendos'],
+    allowed: ['quimbar zen flendo', 'quimbar flendo', 'ze flendo'],
+  },
+};
+
+describe('a withheld phrase is matched by digests', () => {
+  it.each(Object.entries(MATCHERS))('matches %s', (_, { phrase, caught, allowed }) => {
+    const found = (sentence: string) => withheldHits([phrase], sentence).length > 0;
+    expect({
+      missed: caught.filter((sentence) => !found(sentence)),
+      wronglyCaught: allowed.filter(found),
+    }).toEqual({ missed: [], wronglyCaught: [] });
+  });
+
+  it('returns each stretch of text it matched once, in lower case', () => {
+    const phrases: Phrase[] = [
+      { slots: [{ at: 'inside', oneOf: of('vorlat') }] },
+      {
+        slots: [
+          { at: 'end', oneOf: of('quimbar') },
+          { at: 'start', oneOf: of('flendo'), follows: 'joined' },
+        ],
+      },
+    ];
+    expect(withheldHits(phrases, 'A VorlatKey, a Quimbar-Flendos, vorlat.')).toEqual([
+      'vorlat',
+      'quimbar-flendo',
+      'vorlat',
+    ]);
+  });
+});
+
+const HELPER = 'scripts/codegen/hash-word.ts';
+
+const hashWord = (args: string[], input: string) =>
+  spawnSync(process.execPath, ['--import', 'tsx', HELPER, ...args], { input, encoding: 'utf8' });
+
+const digestOf = (word: string): string =>
+  createHash('sha256').update(`retired-claim:${word}`).digest('hex');
+
+describe('the digest helper', () => {
+  it('turns each word typed on its input into the digest the matcher reads', () => {
+    const run = hashWord([], 'V\u00f3rlat\nquimbar flendo\n');
+    expect({ status: run.status, lines: run.stdout.trim().split('\n') }).toEqual({
+      status: 0,
+      lines: [digestOf('vorlat'), digestOf('quimbar'), digestOf('flendo')],
+    });
+  });
+
+  it('refuses a word given as an argument, which a shell would keep in its history', () => {
+    const run = hashWord(['vorlat'], '');
+    expect({ status: run.status, stdout: run.stdout }).toEqual({ status: 1, stdout: '' });
+    expect(run.stderr).toContain('standard input');
   });
 });
