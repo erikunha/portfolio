@@ -350,15 +350,16 @@ sequenceDiagram
         R->>G: Layer-1 egress scan (leak markers / 4000-char runaway)
         alt leak/runaway
             G-->>R: abort -> append STREAM_ERR_SENTINEL
-        else provider failure, interrupted finish or 30s deadline
-            R-->>U: append STREAM_ERR_SENTINEL with the interrupted message
-        else finishReason content-filter (model refusal)
-            R-->>U: append STREAM_ERR_SENTINEL with REFUSAL_PREFIX and the refused message
-        else finishReason length (output cap)
-            R-->>U: append the truncation notice
         else clean
             R-->>U: enqueue chunk
         end
+    end
+    alt provider failure, watchdog, interrupted finish or 30s deadline
+        R-->>U: append STREAM_ERR_SENTINEL with the interrupted message
+    else finishReason content-filter (model refusal)
+        R-->>U: append STREAM_ERR_SENTINEL with REFUSAL_PREFIX and the refused message
+    else finishReason length (output cap)
+        R-->>U: append the truncation notice
     end
 ```
 
@@ -370,7 +371,7 @@ sequenceDiagram
     participant R as /api/ask (preflight, stream)
     participant KV as Upstash Redis
 
-    U->>U: parseStreamChunk per chunk, the typed line reads it once per frame
+    U->>U: parseStreamChunk per chunk,<br/>the typed line reads it<br/>once per frame
     R->>KV: after(): settleReservation refunds the unused part
     R->>KV: after(): Layer-2 audit, ask-log write (redact, then cut), ask:conv:{id} index, guard counters
     U->>U: publishTurn() writes the answer, or the line that says why it ended, into history

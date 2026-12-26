@@ -682,7 +682,7 @@ The workflow runs on PRs, pushes to `main` and manual dispatch. It is not one se
   The dependency-vetting gate holds every direct dependency to a recorded purpose and license in `dependency-vetting.json`.
   `unit` runs in three shards. `unit-coverage` merges them and checks the coverage thresholds, and `test` is the required check name for the shards and the merge.
   Shard 1 also runs `pnpm audit`, the lockfile trust check and the Stryker canary; on a pull request each runs only when its inputs change.
-- A new push to a pull request cancels its running CI. Runs on `main` and manual runs are never cancelled.
+- A new push to a pull request cancels its running CI. Runs on `main` are never cancelled, and neither is a manual run in progress.
 - `build` requires `quality-fast` and `typecheck` and runs beside `unit`; `ci-gate` still requires every unit shard. It builds Next, gates client chunks, per-route first-load JS, critical-path bytes, flight payload and the committed route table, then uploads `.next`. `attest-build` (main only) attests provenance and `coverage-comment` posts coverage; neither runs repository code.
 - `performance-desktop`, `performance-mobile`, `e2e-functional` and `e2e-visual-chromium` require `build` and `detect-changes`.
   Performance and functional jobs use the `app` filter, visuals use `ui`.
