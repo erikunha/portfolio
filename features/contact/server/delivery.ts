@@ -33,6 +33,7 @@ export async function sendContactMessage(
   msgId: string,
   message: ContactMessage,
   requestId: string,
+  timeoutMs: number = RESEND_TIMEOUT_MS,
 ): Promise<boolean> {
   try {
     if (!env.RESEND_API_KEY) {
@@ -46,7 +47,7 @@ export async function sendContactMessage(
       subject: `${CONTACT_SUBJECT_PREFIX} ${message.name}`,
       text: `From: ${message.name} <${message.email}>\nRef: ${msgId}\n\n${message.message}`,
       idempotencyKey: `contact:${msgId}`,
-      timeoutMs: RESEND_TIMEOUT_MS,
+      timeoutMs,
     });
     if (error) {
       log.error(LOG_REJECTED, { requestId, msgId, ...errorDetail(error) });

@@ -17,6 +17,8 @@ const LIMITER_DEADLINE_MS = 1_000;
 const SAVE_DEADLINE_MS = 2_000;
 const RESEND_DEADLINE_MS = 10_000;
 const QUEUE_DEADLINE_MS = 3_000;
+const SLOW_UPLOAD_MS = 2_000;
+const REQUEST_BUDGET_MS = 18_000;
 
 const send = vi.fn();
 let POST: (req: NextRequest) => Promise<Response>;
@@ -27,17 +29,34 @@ vi.mock('@upstash/redis', async () => {
 });
 vi.mock('resend', async () => (await import('@/__tests__/helpers/modules')).resendModule(send));
 
-function post() {
+const VISITOR_BODY = JSON.stringify({
+  name: 'Visitor',
+  email: 'visitor@example.com',
+  message: 'A private contact message.',
+});
+
+function post(body: BodyInit = VISITOR_BODY) {
   return POST(
     new NextRequest('http://localhost/api/contact', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', 'x-forwarded-for': '192.0.2.1' },
-      body: JSON.stringify({
-        name: 'Visitor',
-        email: 'visitor@example.com',
-        message: 'A private contact message.',
-      }),
+      body,
+      duplex: 'half',
     }),
+  );
+}
+
+function slowUpload(): ReadableStream<Uint8Array> {
+  return new ReadableStream(
+    {
+      pull(controller) {
+        setTimeout(() => {
+          controller.enqueue(new TextEncoder().encode(VISITOR_BODY));
+          controller.close();
+        }, SLOW_UPLOAD_MS);
+      },
+    },
+    { highWaterMark: 0 },
   );
 }
 
@@ -84,7 +103,7 @@ afterEach(() => {
 });
 
 describe('POST /api/contact time budget', () => {
-  it('still tries the email and answers in 13 seconds when the store says nothing', async () => {
+  it('still tries the email and answers in 16 seconds when the store says nothing', async () => {
     redis.hangCommand('eval');
     redis.hangCommand('set');
     send.mockImplementation(stalledUntilAborted);
@@ -95,7 +114,7 @@ describe('POST /api/contact time budget', () => {
     expect(outcome).toEqual({
       status: 502,
       code: 'storage_unavailable',
-      elapsedMs: LIMITER_DEADLINE_MS + SAVE_DEADLINE_MS + RESEND_DEADLINE_MS,
+      elapsedMs: LIMITER_DEADLINE_MS + SAVE_DEADLINE_MS + RESEND_DEADLINE_MS + QUEUE_DEADLINE_MS,
     });
   });
 
@@ -114,5 +133,20 @@ describe('POST /api/contact time budget', () => {
       code: 'delivery_unavailable',
       elapsedMs: 2 * SLOW_COUNTER_MS + SLOW_WRITE_MS + RESEND_DEADLINE_MS + QUEUE_DEADLINE_MS,
     });
+  });
+
+  it('keeps one budget for the whole request when the upload is slow too', async () => {
+    redis.delayCommand('eval', SLOW_COUNTER_MS);
+    redis.delayCommand('set', SLOW_WRITE_MS);
+    send.mockImplementation((payload: unknown, options?: { signal?: AbortSignal }) => {
+      redis.hangCommand('eval');
+      return stalledUntilAborted(payload, options);
+    });
+
+    const outcome = await answer(post(slowUpload()));
+
+    expect(send).toHaveBeenCalledOnce();
+    expect(outcome).toMatchObject({ status: 502, code: 'delivery_unavailable' });
+    expect(outcome.elapsedMs).toBeLessThanOrEqual(REQUEST_BUDGET_MS);
   });
 });

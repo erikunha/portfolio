@@ -31,8 +31,6 @@ const OFF_KEYWORDS: ReadonlySet<string> = new Set(['false', '0', 'off', 'no', 'd
 
 const MAX_ASK_BODY_BYTES = 8_192;
 
-const UNHASHED_IP_LABEL = 'unhashed';
-
 const BUDGET_REFUSALS: Record<
   BudgetRefusalReason,
   { status: AskRefusalStatus; message: keyof AskErrors }
@@ -44,7 +42,7 @@ const BUDGET_REFUSALS: Record<
 
 export type AskContext = {
   requestId: string;
-  ipHash: string | null;
+  ipHash: string;
   startedAt: number;
   question: string;
   fullQuestion: string;
@@ -80,9 +78,8 @@ function reject(response: Response): PreflightResult {
 const NOT_LIMITED = { limited: false, retryAfter: null } as const;
 
 async function checkRateLimit(
-  identifier: RateLimitIdentifier | null,
+  identifier: RateLimitIdentifier,
 ): Promise<{ limited: boolean; retryAfter: number | null }> {
-  if (identifier === null) return NOT_LIMITED;
   try {
     const { success, reset } = await getAskLimit().limit(identifier);
     if (success) return NOT_LIMITED;
@@ -158,12 +155,11 @@ function checkEntryGate(req: Request, requestId: string, pageLocale: SiteLocale)
 
 type Caller = {
   requestId: string;
-  rateLimitKey: RateLimitIdentifier | null;
-  loggedIdentity: string;
+  rateLimitKey: RateLimitIdentifier;
 };
 
-function recordRefusal({ requestId, loggedIdentity }: Caller, status: AskRefusalStatus): void {
-  log.info('ask refused', { requestId, ipHash: loggedIdentity, status });
+function recordRefusal({ requestId, rateLimitKey }: Caller, status: AskRefusalStatus): void {
+  log.info('ask refused', { requestId, ipHash: rateLimitKey, status });
   afterResponse(() => countAskRefusal(status));
 }
 
@@ -183,11 +179,11 @@ function rateLimited(
 }
 
 function rejectUnparsed(
-  { requestId, loggedIdentity }: Caller,
+  { requestId, rateLimitKey }: Caller,
   reason: 'question required' | 'invalid body',
   pageLocale: SiteLocale,
 ): PreflightResult {
-  log.info(`ask rejected: ${reason}`, { requestId, ipHash: loggedIdentity });
+  log.info(`ask rejected: ${reason}`, { requestId, ipHash: rateLimitKey });
   const message =
     reason === 'question required'
       ? askErrors[pageLocale].questionRequired
@@ -203,9 +199,9 @@ async function admitQuestion(
   | { ok: false; response: Response }
   | { ok: true; reserved: number; budgetKey: string; dailyKey: string }
 > {
-  const { requestId, loggedIdentity, rateLimitKey } = caller;
+  const { requestId, rateLimitKey } = caller;
   if (isInjectionAttempt(question)) {
-    log.info('ask rejected: prompt-injection pattern', { requestId, ipHash: loggedIdentity });
+    log.info('ask rejected: prompt-injection pattern', { requestId, ipHash: rateLimitKey });
     const message = askErrors[answerLocale].injection;
     return { ok: false, response: askError(requestId, message, HTTP_STATUS.badRequest) };
   }
@@ -230,20 +226,13 @@ async function admitQuestion(
 }
 
 async function identifyCaller(req: Request, requestId: string): Promise<Caller> {
-  const rateLimitKey = await clientRateLimitKey(req).catch((hashErr: unknown) => {
-    log.error('ask ip hash unavailable, continuing unhashed', {
-      requestId,
-      error: describeError(hashErr),
-    });
-    return null;
-  });
-  const loggedIdentity = rateLimitKey ?? UNHASHED_IP_LABEL;
+  const rateLimitKey = await clientRateLimitKey(req);
   log.info('ask request received', {
     requestId,
-    ipHash: loggedIdentity,
+    ipHash: rateLimitKey,
     promptVersion: PROMPT_VERSION,
   });
-  return { requestId, rateLimitKey, loggedIdentity };
+  return { requestId, rateLimitKey };
 }
 
 export async function preflightAsk(req: Request): Promise<PreflightResult> {

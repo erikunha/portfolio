@@ -4,7 +4,8 @@ export const SYNTHETIC_VISITOR = {
   message: 'A synthetic contact message for the contract.',
 } as const;
 
-export const UUID_V4 = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/;
+export const REQUEST_UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/;
+export const MESSAGE_UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-8[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/;
 
 export const UNEXPECTED_SERVER_TEXT = 'SERVER-TEXT-THE-UI-MUST-NOT-SHOW';
 
@@ -97,7 +98,7 @@ export const SERVER_VECTORS: readonly ServerVector[] = [
     ok: false,
     code: 'storage_unavailable',
     message: ['errors', 'storageUnavailable'],
-    calls: calls(1, 1, 0, 0, 0),
+    calls: calls(1, 1, 1, 1, 1),
   },
   {
     id: 'delivery_unavailable-outbox-full',

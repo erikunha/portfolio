@@ -9,6 +9,7 @@ export interface SubmitInput {
   name: string;
   email: string;
   message: string;
+  deadlineMs: number;
 }
 
 export interface SubmitDeps {
@@ -16,7 +17,12 @@ export interface SubmitDeps {
   discardUnlessPending: (msgId: string) => Promise<ContactDiscard>;
   enqueue: (msgId: string, receivedAt: string) => Promise<boolean>;
   isQueued: (msgId: string) => Promise<boolean>;
-  deliver: (msgId: string, payload: ContactMessage, requestId: string) => Promise<boolean>;
+  deliver: (
+    msgId: string,
+    payload: ContactMessage,
+    requestId: string,
+    timeoutMs: number,
+  ) => Promise<boolean>;
   now: () => number;
   allowUnstoredSend: () => Promise<boolean>;
   log: {
@@ -25,7 +31,9 @@ export interface SubmitDeps {
   };
 }
 
+export const CONTACT_REQUEST_BUDGET_MS = 18_000;
 const SAVE_DEADLINE_MS = 2_000;
+const SEND_DEADLINE_MS = 10_000;
 const QUEUE_DEADLINE_MS = 3_000;
 
 const QUEUE_STATE = { queued: 'queued', absent: 'absent', unknown: 'unknown' } as const;
@@ -70,16 +78,31 @@ async function queueOrDiscard(
   return 'outbox_failed';
 }
 
-async function sendWithoutStorage(
-  msgId: string,
+async function sendInTime(
+  input: SubmitInput,
   payload: ContactMessage,
+  deps: SubmitDeps,
+): Promise<boolean> {
+  const { msgId, requestId, deadlineMs } = input;
+  const timeoutMs = Math.min(SEND_DEADLINE_MS, deadlineMs - deps.now() - QUEUE_DEADLINE_MS);
+  return timeoutMs > 0 && deps.deliver(msgId, payload, requestId, timeoutMs);
+}
+
+async function queueWithinDeadline(
+  msgId: string,
   requestId: string,
+  receivedAt: string,
   deps: SubmitDeps,
 ): Promise<SubmitOutcome> {
-  if (!(await deps.allowUnstoredSend())) return 'storage_failed';
-  if (!(await deps.deliver(msgId, payload, requestId))) return 'storage_failed';
-  deps.log.warn('contact sent without storage', { requestId, msgId });
-  return 'sent';
+  try {
+    return await withTimeout(
+      () => queueOrDiscard(msgId, requestId, receivedAt, deps),
+      QUEUE_DEADLINE_MS,
+    );
+  } catch {
+    deps.log.error('contact outbox deadline reached', { requestId, msgId });
+    return 'outbox_failed';
+  }
 }
 
 export async function submitContact(input: SubmitInput, deps: SubmitDeps): Promise<SubmitOutcome> {
@@ -91,22 +114,20 @@ export async function submitContact(input: SubmitInput, deps: SubmitDeps): Promi
     receivedAt: new Date(deps.now()).toISOString(),
   };
 
+  let stored = true;
   try {
     await withTimeout(() => deps.saveMessage(msgId, payload), SAVE_DEADLINE_MS);
   } catch {
+    stored = false;
     deps.log.error('KV write failed', { requestId, msgId });
-    return sendWithoutStorage(msgId, payload, requestId, deps);
   }
 
-  if (await deps.deliver(msgId, payload, requestId)) return 'sent';
-
-  try {
-    return await withTimeout(
-      () => queueOrDiscard(msgId, requestId, payload.receivedAt, deps),
-      QUEUE_DEADLINE_MS,
-    );
-  } catch {
-    deps.log.error('contact outbox deadline reached', { requestId, msgId });
-    return 'outbox_failed';
+  if (!stored && !(await deps.allowUnstoredSend())) return 'storage_failed';
+  if (await sendInTime(input, payload, deps)) {
+    if (!stored) deps.log.warn('contact sent without storage', { requestId, msgId });
+    return 'sent';
   }
+
+  const outcome = await queueWithinDeadline(msgId, requestId, payload.receivedAt, deps);
+  return stored || outcome === 'queued' ? outcome : 'storage_failed';
 }

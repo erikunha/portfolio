@@ -2,29 +2,7 @@ import { render, screen } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 import { Module } from './Module';
 
-describe('Module srLabel', () => {
-  it('renders the srLabel as an sr-only span inside the h2 when provided', () => {
-    render(
-      <Module id="sec-x" header="LS -LA ./X" srLabel="Projects">
-        <div />
-      </Module>,
-    );
-    const h2 = screen.getByRole('heading', { level: 2, name: 'Projects' });
-    const sr = h2?.querySelector('span.sr-only');
-    expect(sr?.textContent).toBe('Projects');
-  });
-
-  it('omits the sr-only span when no srLabel is given', () => {
-    render(
-      <Module id="sec-y" header="LS -LA ./Y">
-        <div />
-      </Module>,
-    );
-    expect(
-      screen.getByRole('heading', { level: 2, name: /LS -LA \.\/Y/ }).querySelector('span.sr-only'),
-    ).toBeNull();
-  });
-
+describe('Module command language', () => {
   it('keeps the command out of the heading name and tags it English when a localized name is given', () => {
     render(
       <Module id="sec-z" header="SUDO CONTACT --INIT" mobileHeader="SUDO CONTACT" name="CONTATO">

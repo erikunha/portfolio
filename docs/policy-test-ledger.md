@@ -10,7 +10,7 @@ Every outcome that is not keep is a proposal.
 
 ### How the files are found
 
-Run from the repository root. It prints 227, which is the number of rows below.
+Run from the repository root. It prints 228, which is the number of rows below.
 
 ```sh
 git grep -lE "readFile|readdir|globSync|ls-files|existsSync|listTrackedFiles|trackedFiles|process\.cwd\(\)|import\.meta\.(dirname|url)|__dirname|helpers/(components-css|css-rules|stylesheets|production-sources|e2e-spec-sources|modules|tailwind)|scripts/lib/(css-files|e2e-specs|git)|gates/manifest|lighthouserc|from .(\.\./)+[^ ]*\.(json|ya?ml)" -- '__tests__/meta/*.test.*' '__tests__/ci/*.test.*' 'scripts/__tests__/*.test.*' ':(glob)__tests__/*.test.*' '__tests__/api/*.test.*' ':(exclude)__tests__/api/error-day-index.test.ts' '__tests__/css/*.test.*' 'app/(en)/design-system/_components/ds-labelled-table-css.test.ts' 'app/(en)/design-system/design-system-prop-tables.test.ts' 'app/(en)/design-system/design-system-route-coverage.test.ts' 'app/_composition/browser-rum.test.ts' 'app/_composition/content-visibility.test.ts' 'app/api/mcp/mcp-route-location.test.ts' 'design-system/design-system-content-agnostic.test.ts' 'design-system/ds-dead-css.test.ts' 'features/chrome/nav-chrome-offsets.test.ts' 'features/motion/type-reveal-hydration.test.ts' 'features/motion/ui/CRTOverlay/crt-governor-css.test.ts' 'features/reading/reading-views.test.tsx' 'scripts/gates/contrast-check-var.test.ts' 'scripts/gates/contrast-sage-border.test.ts' 'scripts/gates/css-token-boundary.test.ts' 'scripts/gates/lint-css-tokens.test.ts' \
@@ -78,12 +78,12 @@ scripts/__tests__/verify-static-first.test.ts
 
 | Outcome | Files |
 | --- | --- |
-| keep | 215 |
+| keep | 216 |
 | move to a tool | 6 |
 | rewrite to an effect | 1 |
 | remove | 1 |
 | remove (case) | 4 |
-| total | 227 |
+| total | 228 |
 
 `remove (case)` means that only the named cases repeat a gate and the rest of the file stays.
 When unsure, the outcome is keep.
@@ -170,6 +170,7 @@ Commit `ce37cc7d` removed three test files and moved two.
 | `__tests__/ci/workflow-step-references.test.ts` | workflow steps: refer only to an earlier step of their job, and only named ones may fail without failing it; pull request workflows read only the listed secrets | keep | this test, run by `test:coverage` | not needed |
 | `__tests__/ci/claude-review-ci.test.ts` | CI reviewer runs on trusted instructions and no repository skill: grants the reviewer exactly the read-only tool set | keep | this test, run by `test:coverage` | not needed |
 | `__tests__/meta/client-closure-no-zod.test.ts` | client closure scanner: names the full chain from a client file to zod through relative and alias imports | keep | this test, run by `test:coverage` | not needed |
+| `__tests__/meta/client-server-boundary.test.ts` | the client to server scanner: names the chain from a client file to a server module, direct and through a helper | keep | this test, run by `test:coverage` | not needed |
 | `__tests__/company-links.test.ts` | every machine-readable surface links employers to their company site: keeps profile.currentEmployer on the first career entry, name and URL | keep | this test, run by `test:coverage` | not needed |
 | `__tests__/css/compiled-is-pseudo-element.test.ts` | compiled stylesheet: never puts a pseudo-element inside :is() or :where() in each | keep | this test, run by `test:coverage` | not needed |
 | `__tests__/content-single-source.test.ts` | derived strings render exactly what they rendered before: keeps the hiring profile years, stack and receipts | keep | this test, run by `test:coverage` | not needed |

@@ -221,7 +221,7 @@ flowchart LR
 ```
 
 The user-facing routes are `/`, `/summary`, `/cv`, `/privacy`, `/links`, `/links/en` and the pt-BR twins `/pt`, `/pt/cv`, `/pt/summary` and `/pt/privacy`, alongside the design-system pages listed in `ds-nav.ts`, metadata routes and the API cluster.
-`app/sitemap.ts` lists every page with its language alternates and a `lastmod` read from the committed ledger `app/_lib/sitemap-lastmod.json` (`pnpm generate:lastmod`); `robots.txt`, `llms.txt`, `.well-known/agent.json`, `.well-known/security.txt` and `og.png` are static files in `public/`.
+`app/sitemap.ts` lists every page with its language alternates and a `lastmod` read from the committed ledger `lib/discovery/sitemap-lastmod.json` (`pnpm generate:lastmod`); `robots.txt`, `llms.txt`, `.well-known/agent.json`, `.well-known/security.txt` and `og.png` are static files in `public/`.
 Home sections use the client `ErrorBoundary` component; its default fallback is a bordered box that keeps the island's `minHeight` (`--eb-min-height`), and decorative islands (CRT overlay, Matrix rain) pass `fallback={null}` and render nothing.
 The English and pt-BR routes live in two route groups, `app/(en)` and `app/(pt)`, each with its own root layout that sets `<html lang>` and renders `app/_composition/RootShell.tsx`.
 A navigation between the groups, such as the language switch, is a full document load.
@@ -393,7 +393,7 @@ The rate limiters and dedup fail open, except the contact and ask limiters: when
 
 The sequence runs in three parts, with the same participants throughout.
 
-First the intake: the cross-site check, the rate limit, the content type, the bounded body, the schema and the honeypot - all before any work is done:
+First the intake: the cross-site check, the rate limit, the content type, the bounded body, the schema, the honeypot and the message id - all before any work is done:
 
 ```mermaid
 sequenceDiagram
@@ -402,13 +402,14 @@ sequenceDiagram
 
     F->>H: POST /api/contact { name, email, message, hp_check }
     H->>H: isForeignRequest (403 forbidden_origin)
-    H->>H: clientRateLimitKey(req)  (503 if the salt is unreadable)
+    H->>H: clientRateLimitKey(req)<br/>never fails, an instance salt after 500 ms without the shared one
     H->>H: getContactLimit().limit(ipHash)  (3/10m and 10/24h, 1s each)<br/>BEFORE the body is read, per-instance fallback on outage
     H->>H: content type must be application/json (415)
     H->>H: readBoundedBody (16 KiB, 413 payload_too_large)
     H->>H: JSON.parse (400 invalid_json)
     H->>H: ContactSchema.safeParse (400 validation_failed)
     H->>H: honeypot hp_check filled? (400 rejected)
+    H->>H: contactMessageId(name, email, message)<br/>the same message gets the same id
 ```
 
 Then the durability-first write and the delivery attempt:
@@ -420,27 +421,20 @@ sequenceDiagram
     participant KV as Upstash Redis
     participant RS as Resend
 
-    H->>KV: write contact:msg:* (durability-first, 2s deadline)
-    alt KV fails or misses the deadline
-        alt allowance left (20 in 24h per instance)
-            H->>RS: sendContactMessage, no stored copy (10s race)
-            alt Resend accepts
-                H-->>F: 200 { ok: true, requestId }
-            else Resend fails
-                H-->>F: 502 storage_unavailable
-            end
-        else allowance spent
-            H-->>F: 502 storage_unavailable
-        end
-    else KV ok
-        H->>RS: sendContactMessage (10s race)
+    H->>KV: write contact:msg:id (durability-first, 2s deadline)<br/>a second send within 24h keeps the first record
+    alt write not confirmed and 20 such sends spent in this instance
+        H-->>F: 502 storage_unavailable
+    else write confirmed, or one more such send allowed
+        H->>RS: send with Idempotency-Key contact:id<br/>10s, or what the 18s budget leaves
         alt Resend accepts
-            H-->>F: 200 { ok: true, requestId }
+            H-->>F: 200 { ok: true, requestId: id }
+        else error, timeout, missing key or no time left
+            H->>H: queue the message (next diagram)
         end
     end
 ```
 
-And the other branch of the delivery attempt - Resend errors, times out or the key is missing, so the message goes to the outbox:
+And the other branch of the delivery attempt - the send did not succeed, so the message goes to the outbox, whether or not the write was confirmed:
 
 ```mermaid
 sequenceDiagram
@@ -448,23 +442,22 @@ sequenceDiagram
     participant H as defineHandler (lib/server/route.ts)
     participant KV as Upstash Redis
 
-    alt Resend error, timeout or missing key
-        Note over H,KV: all queue steps share a 3s deadline, past it 502 delivery_unavailable
-        H->>KV: enqueue id by receivedAt, attempts = 0
-        alt outbox saved
-            H-->>F: 202 { ok: false, requestId, error: { code: queued, message } }
-            F->>F: show saved, not delivered yet + LinkedIn link
-        else queue state unknown
-            H-->>F: 502 delivery_unavailable
-        else outbox full or id confirmed absent
-            H->>KV: discard message only if still absent from queue
-            alt id now pending
-                H-->>F: 202 queued
-            else discarded or cleanup failed
-                H-->>F: 502 delivery_unavailable
-            end
+    Note over H,KV: all queue steps share a 3s deadline
+    H->>KV: enqueue id by receivedAt, attempts = 0<br/>refused when the record is not stored
+    alt queued or already pending
+        H-->>F: 202 { ok: false, requestId: id, error: { code: queued, message } }
+        F->>F: show saved, delivery pending + LinkedIn link
+    else queue state unknown or deadline
+        H-->>F: 502
+    else outbox full or id confirmed absent
+        H->>KV: discard the record unless pending or given up
+        alt id now pending
+            H-->>F: 202 queued
+        else discarded or cleanup failed
+            H-->>F: 502
         end
     end
+    Note over F,H: the 502 is delivery_unavailable after a confirmed write,<br/>storage_unavailable otherwise
 ```
 
 The ordering is a security property.

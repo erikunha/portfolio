@@ -1,6 +1,6 @@
 import { render, screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
-import { fillCopy } from '@/content/fill-copy';
+import { fillCopy } from '@/content/contact-phrases';
 import { setupUser } from '@/tests/support/user';
 import {
   ContactTimezone,

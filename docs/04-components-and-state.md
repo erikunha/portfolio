@@ -104,7 +104,7 @@ Focus always lands on a control the visitor can see.
 Hero, About, Career and Footer render separately.
 It renders a `<section id tabIndex={-1} aria-labelledby>` containing a non-interactive `<header>` with an `<h2>`; there is no collapse affordance on any viewport.
 The `<h2>` reads the section name, the icon and the typed command; every module passes `name`.
-Props: `id`, `header`, `mobileHeader?`, `srLabel?`, `name?`, `icon?`, `defer?`, `variant?: 'green'`.
+Props: `id`, `header`, `mobileHeader?`, `name?`, `icon?`, `defer?`, `variant?: 'green'`.
 The `defer` prop still drives `content-visibility` deferral via `data-cv-defer`/`module-deferred`.
 `content/section-labels.ts` supplies readable labels.
 It derives the registry labels and adds the scroll region labels.

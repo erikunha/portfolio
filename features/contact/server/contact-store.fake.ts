@@ -1,5 +1,11 @@
 import type { ContactStore } from './contact-store.contract';
-import { CONTACT_DISCARD, CONTACT_OUTBOX_MAX, type ContactMessage } from './outbox';
+import {
+  CONTACT_DISCARD,
+  CONTACT_GAVE_UP,
+  CONTACT_OUTBOX_MAX,
+  type ContactMessage,
+  isContactRetryExpired,
+} from './outbox';
 
 const INITIAL_ATTEMPTS = 0;
 const ATTEMPT_INCREMENT = 1;
@@ -11,15 +17,26 @@ export interface FakeContactStore {
   forgetMessage: (msgId: string) => void;
 }
 
+function keepFirstArrival(
+  messages: Map<string, string>,
+  msgId: string,
+  payload: ContactMessage,
+): void {
+  const raw = messages.get(msgId);
+  const stored = raw === undefined ? null : (JSON.parse(raw) as ContactMessage);
+  const now = Date.parse(payload.receivedAt);
+  if (stored && !isContactRetryExpired(Date.parse(stored.receivedAt), now)) return;
+  messages.set(msgId, JSON.stringify(payload));
+}
+
 export function createFakeContactStore(): FakeContactStore {
   const messages = new Map<string, string>();
   const scores = new Map<string, number>();
   const attempts = new Map<string, number>();
+  const givenUp = new Set<string>();
 
   const store: ContactStore = {
-    saveMessage: async (msgId, payload) => {
-      messages.set(msgId, JSON.stringify(payload));
-    },
+    saveMessage: async (msgId, payload) => keepFirstArrival(messages, msgId, payload),
     getMessage: async (msgId) => {
       const raw = messages.get(msgId);
       return raw === undefined ? null : (JSON.parse(raw) as ContactMessage);
@@ -37,7 +54,7 @@ export function createFakeContactStore(): FakeContactStore {
     isQueued: async (msgId) => scores.has(msgId),
     discardUnlessPending: async (msgId) => {
       if (scores.has(msgId)) return CONTACT_DISCARD.pending;
-      messages.delete(msgId);
+      if (!givenUp.has(msgId)) messages.delete(msgId);
       return CONTACT_DISCARD.discarded;
     },
     getPendingIds: async () =>
@@ -55,9 +72,11 @@ export function createFakeContactStore(): FakeContactStore {
       attempts.set(msgId, reserved - ATTEMPT_INCREMENT);
       return true;
     },
-    removePending: async (msgId) => {
+    removePending: async (msgId, outcome) => {
       scores.delete(msgId);
       attempts.delete(msgId);
+      if (outcome === CONTACT_GAVE_UP) givenUp.add(msgId);
+      else givenUp.delete(msgId);
     },
   };
 

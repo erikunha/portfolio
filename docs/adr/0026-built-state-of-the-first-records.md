@@ -1,7 +1,7 @@
 # 0026. The code decides where the first records and the build differ
 
 Date: 2026-12-23
-Status: Accepted
+Status: Superseded in part by 0028 (how client code is kept out of `server/` folders)
 Locks: the ask budget refuses the call when Redis is down; the site frame and the chrome live in `app/_composition` and `features/chrome`; Dependabot opens no version pull request
 
 ## Context

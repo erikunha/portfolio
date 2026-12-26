@@ -89,7 +89,7 @@ for (const locale of Object.values(SITE_LOCALE)) {
       expect(posts.count(), 'one failed send and one delivered resend').toBe(2);
     });
 
-    test('a 502 delivery_unavailable says the message could not be delivered yet, keeps the text and leaves submit usable', async ({
+    test('a 502 delivery_unavailable says delivery could not be confirmed, keeps the text and leaves submit usable', async ({
       page,
     }) => {
       const state: MockState = { contact: 'delivery-unavailable', log: 'accept' };

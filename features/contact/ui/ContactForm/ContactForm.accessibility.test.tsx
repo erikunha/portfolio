@@ -113,7 +113,7 @@ describe('ContactForm accessibility', () => {
     );
 
     const alert = form.getByRole('alert');
-    expect(alert.textContent).toContain('could not send right now');
+    expect(alert.textContent).toContain('could not confirm that your message was sent');
   });
 });
 
@@ -149,7 +149,7 @@ describe('contact form error region', () => {
     await flushMicrotasks();
 
     const alert = form.getByRole('alert');
-    expect(alert.textContent).toContain('could not send right now');
+    expect(alert.textContent).toContain('could not confirm that your message was sent');
   });
 });
 

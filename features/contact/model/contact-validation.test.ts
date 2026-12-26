@@ -10,12 +10,20 @@ const valid = {
 
 describe('ContactSchema header safety', () => {
   it.each([
-    ['carriage return', 'Visitor\rBcc: victim@example.com'],
-    ['line feed', 'Visitor\nBcc: victim@example.com'],
-    ['null byte', 'Visitor\u0000'],
-    ['unicode line separator', 'Visitor Bcc: victim@example.com'],
-  ])('rejects a name with a %s because it becomes the email subject', (_label, name) => {
-    expect(ContactSchema.safeParse({ ...valid, name }).success).toBe(false);
+    ['carriage return', 'Visitor\rBcc: victim@example.com', 'Visitor Bcc: victim@example.com'],
+    ['line feed', 'Visitor\nBcc: victim@example.com', 'Visitor Bcc: victim@example.com'],
+    ['tab', 'Ana\tMaria', 'Ana Maria'],
+    ['null byte', 'Visitor\u0000', 'Visitor'],
+    ['unicode line separator', 'Visitor\u2028Bcc: x', 'Visitor Bcc: x'],
+  ])(
+    'turns a name with a %s into one line because it becomes the email subject',
+    (_label, name, clean) => {
+      expect(ContactSchema.parse({ ...valid, name }).name).toBe(clean);
+    },
+  );
+
+  it('rejects a name made only of line breaks', () => {
+    expect(ContactSchema.safeParse({ ...valid, name: '\r\n\t' }).success).toBe(false);
   });
 
   it('keeps accepting ordinary names with accents, spaces and apostrophes', () => {

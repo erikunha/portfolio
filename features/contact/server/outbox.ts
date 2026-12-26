@@ -52,13 +52,16 @@ const DISCARD_SCRIPT = `
 if redis.call('ZSCORE', KEYS[1], ARGV[1]) then
   return ${DISCARD_REPLY.pending}
 end
-redis.call('DEL', KEYS[2])
+if not redis.call('ZSCORE', KEYS[3], ARGV[1]) then
+  redis.call('DEL', KEYS[2])
+end
 return ${DISCARD_REPLY.discarded}
 `;
 
 const MESSAGE_RETENTION_DAYS = 90;
 export const CONTACT_MESSAGE_TTL_SECONDS =
   SECONDS_PER_HOUR * HOURS_PER_DAY * MESSAGE_RETENTION_DAYS;
+const MESSAGE_RETENTION_MS = MS_PER_HOUR * HOURS_PER_DAY * MESSAGE_RETENTION_DAYS;
 export const CONTACT_MAX_RETRY_ATTEMPTS = 3;
 const RESEND_IDEMPOTENCY_WINDOW_MS = HOURS_PER_DAY * MS_PER_HOUR;
 export const CONTACT_MAX_RETRY_AGE_MS = RESEND_IDEMPOTENCY_WINDOW_MS;
@@ -80,9 +83,14 @@ export interface ContactMessage {
 export const contactMessageKey = (msgId: string) => `contact:msg:${msgId}`;
 
 export async function saveContactMessage(msgId: string, payload: ContactMessage): Promise<void> {
-  await getRedis().set(contactMessageKey(msgId), JSON.stringify(payload), {
-    ex: CONTACT_MESSAGE_TTL_SECONDS,
-  });
+  const key = contactMessageKey(msgId);
+  const value = JSON.stringify(payload);
+  const ex = CONTACT_MESSAGE_TTL_SECONDS;
+  if ((await getRedis().set(key, value, { ex, nx: true })) !== null) return;
+  const stored = await getContactMessage(msgId);
+  const now = Date.parse(payload.receivedAt);
+  if (stored && !isContactRetryExpired(Date.parse(stored.receivedAt), now)) return;
+  await getRedis().set(key, value, { ex });
 }
 
 export const CONTACT_DISCARD = { pending: 'pending', discarded: 'discarded' } as const;
@@ -91,7 +99,7 @@ export type ContactDiscard = (typeof CONTACT_DISCARD)[keyof typeof CONTACT_DISCA
 export async function discardContactMessageUnlessPending(msgId: string): Promise<ContactDiscard> {
   const reply = await getRedis().eval<string[], unknown>(
     DISCARD_SCRIPT,
-    [OUTBOX_KEY, contactMessageKey(msgId)],
+    [OUTBOX_KEY, contactMessageKey(msgId), GAVE_UP_KEY],
     [msgId],
   );
   if (reply === DISCARD_REPLY.pending) return CONTACT_DISCARD.pending;
@@ -150,7 +158,9 @@ export async function removePendingContact(
   transaction.zrem(OUTBOX_KEY, msgId);
   transaction.hdel(ATTEMPTS_KEY, msgId);
   if (outcome === CONTACT_GAVE_UP) {
-    transaction.zadd(GAVE_UP_KEY, { score: Date.now(), member: msgId });
+    const now = Date.now();
+    transaction.zremrangebyscore(GAVE_UP_KEY, FIRST_INDEX, now - MESSAGE_RETENTION_MS);
+    transaction.zadd(GAVE_UP_KEY, { score: now, member: msgId });
     transaction.expire(GAVE_UP_KEY, CONTACT_MESSAGE_TTL_SECONDS);
   } else {
     transaction.zrem(GAVE_UP_KEY, msgId);

@@ -249,7 +249,15 @@ describe('contact outbox scripts on a real Redis 7', () => {
       expect(await discardContactMessageUnlessPending(LOST_ID)).toBe('discarded');
       expect(await messageExists(LOST_ID)).toBe(false);
       expect(bridge.sent()).toEqual([
-        ['eval', expect.any(String), '2', OUTBOX_KEY, messageKey(LOST_ID), LOST_ID],
+        [
+          'eval',
+          expect.any(String),
+          '3',
+          OUTBOX_KEY,
+          messageKey(LOST_ID),
+          'contact:outbox:gave-up',
+          LOST_ID,
+        ],
       ]);
     });
 

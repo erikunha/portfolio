@@ -69,6 +69,15 @@ describe('the boundary report', () => {
     },
   );
 
+  it('names a feature that imports app', () => {
+    write('app/_lib/a.ts', 'export const a = 1;\n');
+    write('features/one/c.ts', "import { a } from '@/app/_lib/a';\nexport const c = a;\n");
+
+    expect(boundaryEdges(root)).toEqual([
+      { rule: 'features-up', from: 'features/one/c.ts', to: 'app/_lib/a.ts' },
+    ]);
+  });
+
   it('counts every rule, zero included, under the ratchet prefix', () => {
     write('lib/up.ts', "import { b } from '@/components/b';\nexport const a = b;\n");
     write('components/b.ts', 'export const b = 1;\n');
@@ -76,6 +85,7 @@ describe('the boundary report', () => {
     expect(boundaryCounts(boundaryEdges(root))).toEqual({
       'boundaries/kernel-up': 1,
       'boundaries/components-up': 0,
+      'boundaries/features-up': 0,
       'boundaries/cross-feature': 0,
       'boundaries/server-react': 0,
       'boundaries/ai-seam': 0,
@@ -87,6 +97,7 @@ describe('the boundary report', () => {
       [
         'kernel-up: 0',
         'components-up: 0',
+        'features-up: 0',
         'cross-feature: 0',
         'server-react: 0',
         'ai-seam: 1',

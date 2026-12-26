@@ -29,9 +29,19 @@ describe('contact message persistence', () => {
     expect(redis.callsOf('set')).toEqual([
       {
         command: 'set',
-        args: ['contact:msg:msg-1', JSON.stringify(payload), { ex: NINETY_DAYS_SECONDS }],
+        args: ['contact:msg:msg-1', JSON.stringify(payload), { ex: NINETY_DAYS_SECONDS, nx: true }],
       },
     ]);
+  });
+
+  it('forgets an id the retry gave up on once its message has expired', async () => {
+    const { CONTACT_GAVE_UP, countContactGiveUps, removePendingContact } = await import('./outbox');
+    vi.setSystemTime(0);
+    await removePendingContact('old', CONTACT_GAVE_UP);
+    vi.setSystemTime(NINETY_DAYS_SECONDS * 1_000);
+    await removePendingContact('new', CONTACT_GAVE_UP);
+
+    expect(await countContactGiveUps()).toBe(1);
   });
 
   it('propagates storage errors from save', async () => {
