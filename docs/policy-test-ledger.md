@@ -10,7 +10,7 @@ Every outcome that is not keep is a proposal.
 
 ### How the files are found
 
-Run from the repository root. It prints 232, which is the number of rows below.
+Run from the repository root. It prints 241, which is the number of rows below.
 
 ```sh
 git grep -lE "readFile|readdir|globSync|ls-files|existsSync|listTrackedFiles|trackedFiles|process\.cwd\(\)|import\.meta\.(dirname|url)|__dirname|helpers/(components-css|css-rules|stylesheets|production-sources|e2e-spec-sources|modules|tailwind)|scripts/lib/(css-files|e2e-specs|git)|gates/manifest|lighthouserc|from .(\.\./)+[^ ]*\.(json|ya?ml)" -- '__tests__/meta/*.test.*' '__tests__/ci/*.test.*' 'scripts/__tests__/*.test.*' ':(glob)__tests__/*.test.*' '__tests__/api/*.test.*' ':(exclude)__tests__/api/error-day-index.test.ts' '__tests__/css/*.test.*' 'app/(en)/design-system/_components/ds-labelled-table-css.test.ts' 'app/(en)/design-system/design-system-prop-tables.test.ts' 'app/(en)/design-system/design-system-route-coverage.test.ts' 'app/_composition/browser-rum.test.ts' 'app/_composition/content-visibility.test.ts' 'app/api/mcp/mcp-route-location.test.ts' 'design-system/design-system-content-agnostic.test.ts' 'design-system/ds-dead-css.test.ts' 'features/chrome/nav-chrome-offsets.test.ts' 'features/motion/type-reveal-hydration.test.ts' 'features/motion/ui/CRTOverlay/crt-governor-css.test.ts' 'features/reading/reading-views.test.tsx' 'scripts/gates/contrast-check-var.test.ts' 'scripts/gates/contrast-sage-border.test.ts' 'scripts/gates/css-token-boundary.test.ts' 'scripts/gates/lint-css-tokens.test.ts' \
@@ -24,6 +24,7 @@ This was judged from their read calls and titles, not from a full read.
 
 <!-- excluded -->
 scripts/__tests__/baseline-docs.test.ts
+scripts/__tests__/blind-fixtures.test.ts
 scripts/__tests__/check-doc-drift.paths.test.ts
 scripts/__tests__/check-mutation-changed-stryker-output.test.ts
 scripts/__tests__/mutation-changed-part.test.ts
@@ -84,12 +85,12 @@ scripts/__tests__/verify-static-first.test.ts
 
 | Outcome | Files |
 | --- | --- |
-| keep | 220 |
+| keep | 229 |
 | move to a tool | 6 |
 | rewrite to an effect | 1 |
 | remove | 1 |
 | remove (case) | 4 |
-| total | 232 |
+| total | 241 |
 
 `remove (case)` means that only the named cases repeat a gate and the rest of the file stays.
 When unsure, the outcome is keep.
@@ -108,6 +109,7 @@ Commit `ce37cc7d` removed three test files and moved two.
 | `__tests__/meta/home-ask-metrics-empty-cache.test.ts` | `app/_composition/AiMetricsSection/AiMetricsSection.empty-cache.test.ts`, the same two cases over the real metrics read and a fake Redis. |
 | `__tests__/meta/home-measured-cache.test.ts` | moved to `features/measured/ui/home-measured-cache.test.ts`. |
 | `scripts/__tests__/ask-eval-report.test.ts` | moved to `evals/ask/report.test.ts`. |
+| `scripts/__tests__/lhci-seed.test.ts` | a saved report over budget: each lhci gate command exits 1 on each budget it breaks | keep | this test, run by `test:coverage` | not needed |
 
 ### Ledger
 
@@ -161,6 +163,7 @@ Commit `ce37cc7d` removed three test files and moved two.
 | `__tests__/ci/lockfile-trust-step.test.ts` | The lockfile publish-trust step of the unit job: full history, the base it compares with and when it runs | keep | this test, run by `test:coverage` | not needed |
 | `__tests__/ci/measured-refresh-workflow.test.ts` | measured-refresh.yml: trigger and token: runs only on dispatch, with a psi, ask, all choice that defaults to psi | keep | this test, run by `test:coverage` | not needed |
 | `__tests__/ci/mutation-dispatch-scope.test.ts` | mutation job selection: runs only the changed-files job on a manual changed dispatch | keep | this test, run by `test:coverage` | not needed |
+| `__tests__/ci/mutation-schedule-alert.test.ts` | the alert for a scheduled mutation run without a score: runs only for the schedule event, after all three jobs, even when they fail | keep | this test, run by `test:coverage` | not needed |
 | `__tests__/ci/mutation-weekly-shards.test.ts` | weekly mutation shards: runs every shard index from 0 to the declared count minus one | keep | this test, run by `test:coverage` | not needed |
 | `__tests__/ci/performance-legs.test.ts` | the performance job is two legs and an aggregator: has one job per leg and keeps the performance identifier as the aggregator | keep | this test, run by `test:coverage` | not needed |
 | `__tests__/ci/semgrep-ci-current-report.test.ts` | ci.yml semgrep uploads only the report of this run: skips the semgrep upload when the baseline step never ran | keep | this test, run by `test:coverage` | not needed |
@@ -207,6 +210,7 @@ Commit `ce37cc7d` removed three test files and moved two.
 | `__tests__/meta/lighthouse-aggregation.test.ts` | the each Lighthouse verdict: collects three runs and judges their median, with no assertion choosing another way | keep | this test, run by `test:coverage` | not needed |
 | `__tests__/meta/lighthouse-budgets.test.ts` | each Lighthouse budget: keeps each an error at or above each | keep | this test, run by `test:coverage` | not needed |
 | `scripts/gates/lint-css-tokens.test.ts` | findRawHex: flags a 3-digit hex literal with its line number | keep | this test, run by `test:coverage` | not needed |
+| `scripts/__tests__/lint-css-tokens-fails-on-raw-color.test.ts` | the command lint:css-tokens runs: exits 0 on a copy of this tree, and 1 once it holds a raw color | keep | this test, run by `test:coverage` | not needed |
 | `app/api/mcp/mcp-route-location.test.ts` | MCP route location: serves MCP from the fixed /api/mcp route and has no catch-all dynamic segment under /api | keep | this test, run by `test:coverage` | not needed |
 | `__tests__/meta/agent-merge-lock.test.ts` | agent merge lock: makes Claude Code ask the owner before each merge route | keep | this test, run by `test:coverage` | not needed |
 | `__tests__/meta/ai-config.test.ts` | AI configuration guard: names no harness, provider-routing or local-machine term in any tracked file | keep | this test, run by `test:coverage` | not needed |
@@ -243,7 +247,7 @@ Commit `ce37cc7d` removed three test files and moved two.
 | `__tests__/meta/no-inline-aria-copy.test.ts` | accessible names carry no inlined copy: takes every aria-label, aria-valuetext, alt and title word from content, not from the component | keep | this test, run by `test:coverage` | not needed |
 | `__tests__/meta/no-real-waits.test.ts` | unit wait policy: holds real sleeps and extended timeouts at zero through the blocking ratchet gate | keep | this test, run by `test:coverage` | not needed |
 | `__tests__/meta/owned-module-mocks.test.ts` | unit tests exercise owned logic: requires the real each even with a shared factory | keep | this test, run by `test:coverage` | not needed |
-| `__tests__/meta/pnpm-overrides-live.test.ts` | pnpm.overrides: flags an override whose package is absent and one whose range nothing resolves to | keep | this test, run by `test:coverage` | not needed |
+| `__tests__/meta/pnpm-overrides-live.test.ts` | pnpm overrides: flags an override whose package is absent and one whose range nothing resolves to | keep | this test, run by `test:coverage` | not needed |
 | `__tests__/meta/pre-commit-hook.test.ts` | .husky/pre-commit: lints staged files and scans staged secrets | keep | this test, run by `test:coverage` | not needed |
 | `__tests__/meta/pre-push-hook.test.ts` | .husky/pre-push: hands every pushed ref line to the selector | keep | this test, run by `test:coverage` | not needed |
 | `__tests__/meta/require-assertions.test.ts` | the runtime assertion requirement: is switched on for every project of the unit suite | keep | this test, run by `test:coverage` | not needed |
@@ -255,6 +259,7 @@ Commit `ce37cc7d` removed three test files and moved two.
 | `__tests__/meta/tailwind-sources.test.ts` | every published file is inside a source that Tailwind reads, and no class name of a test reaches the CSS | keep | this test, run by `test:coverage` | not needed |
 | `__tests__/meta/test-placement.test.ts` | misplacedTests: reports each rule violation and no clean path | keep | this test, run by `test:coverage` | not needed |
 | `__tests__/meta/time-constants.test.ts` | Time unit constants live in lib/time/time.ts only. | move to a tool | `check` (GritQL rule) | after the move, declare a milliseconds per second constant in a component; `pnpm check` fails |
+| `__tests__/meta/typecheck-seed.test.ts` | the repository tsconfig: reports one violation for each of the three seeded flags | keep | this test, run by `test:coverage` | not needed |
 | `__tests__/meta/unit-query-folders.test.ts` | keeps query limits independent across folders | keep | this test, run by `test:coverage` | not needed |
 | `__tests__/meta/unit-suite-duration.test.ts` | the unit suite stays inside its CI budget: runs a test that touches no DOM in the node environment, so it pays no jsdom start | keep | this test, run by `test:coverage` | not needed |
 | `__tests__/meta/validate-content-coverage.test.ts` | validate-content covers every content module: includes the _-prefixed build-time aggregator | keep | this test, run by `test:coverage` | not needed |
@@ -316,8 +321,12 @@ Commit `ce37cc7d` removed three test files and moved two.
 | `scripts/__tests__/ci-workflow.test.ts` | parseWorkflow on the real ci.yml: reads jobs, needs, matrix projects, job outputs and step ids | keep | this test, run by `test:coverage` | not needed |
 | `scripts/__tests__/decisions-archive.test.ts` | anchors: puts one anchor line before each dated bullet and keeps the bullet bytes | keep | this test, run by `test:coverage` | not needed |
 | `scripts/__tests__/decisions-index.test.ts` | One case: the committed DECISIONS.md is the generated index. The size, bullet count and parser cases stay. | remove (case) | `check:decisions-index` | edit one line of DECISIONS.md by hand; `pnpm check:decisions-index` fails |
+| `scripts/__tests__/decisions-presence.test.ts` | a record of the merge base that is gone is refused, in temporary and shallow repositories; ci.yml hands the step its base commit | keep | this test, run by `test:coverage` | not needed |
+| `scripts/__tests__/detect-changes-settings.test.ts` | the settings reader without a YAML parser agrees with one, or throws, on the committed pnpm-workspace.yaml and on generated files | keep | this test, run by `test:coverage` | not needed |
 | `scripts/__tests__/feature-map.test.ts` | renderFeatureMap: lists each feature with its path prefixes and no file counts, so adding a file needs no regeneration | keep | this test, run by `test:coverage` | not needed |
 | `scripts/__tests__/gate-manifest.test.ts` | the gate manifest: names every gate once | keep | this test, run by `test:coverage` | not needed |
+| `scripts/__tests__/audit-seed.test.ts` | the audit gate: fails on a moderate advisory the registry reports | keep | this test, run by `test:coverage` | not needed |
+| `scripts/__tests__/contact-redis-seed.redis.test.ts` | the contact Redis gate: fails when the admission script loses its cap | keep | this test, run by `contact-redis` | not needed |
 | `scripts/__tests__/generate-discovery-files.test.ts` | discovery files generator: renders llms.txt byte-identical to the committed file | keep | this test, run by `test:coverage` | not needed |
 | `scripts/__tests__/generate-sitemap-lastmod.test.ts` | sitemap lastmod ledger: matches the files each route renders, so no content changed without a new date | keep | this test, run by `test:coverage` | not needed |
 | `scripts/__tests__/high-risk-paths.test.ts` | isHighRisk: does not flag each | keep | this test, run by `test:coverage` | not needed |
@@ -342,6 +351,7 @@ Commit `ce37cc7d` removed three test files and moved two.
 | `scripts/__tests__/semgrep-baseline.test.ts` | the fingerprint: ignores whitespace and a leading ./ and keeps rule, path and code apart | keep | this test, run by `test:coverage` | not needed |
 | `scripts/__tests__/semgrep-fixtures.test.ts` | The semgrep fixtures hold their sinks, the vendored rules exist and the real scan ignores the fixtures. | remove | `semgrep-selftest`; `semgrep-baseline` for the ignore line | empty the rules list in .semgrep/secrets.yml; `node scripts/gates/check-semgrep-fixture.ts` fails. For the ignore line, drop it and run the semgrep scan then `node scripts/gates/check-semgrep-baseline.ts --sarif semgrep.sarif` |
 | `scripts/__tests__/semgrep-fp-baseline.test.ts` | semgrep false-positive baseline: declares a probe for every file in the probe set | keep | this test, run by `test:coverage` | not needed |
+| `scripts/__tests__/single-worker-suites.test.ts` | a suite that needs one worker keeps it when `VITEST_MAX_WORKERS` asks for more | keep | this test, run by `test:coverage` | not needed |
 | `scripts/__tests__/title-rehearsal.test.ts` | title source: a new title reaches every generated output, in a temporary copy | keep | this test, run by `test:coverage` | not needed |
 | `scripts/__tests__/verify-runner.test.ts` | the verify step list: runs the same gates as the chain it replaced, plus the DECISIONS index gate | keep | this test, run by `test:coverage` | not needed |
 | `scripts/__tests__/visual-links-feed-precondition.test.ts` | the links-en baseline depends on the links feed fixture: names the same fixture in the helper, ci.yml and ci:full, and the file exists | keep | this test, run by `test:coverage` | not needed |

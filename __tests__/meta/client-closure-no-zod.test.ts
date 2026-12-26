@@ -154,6 +154,7 @@ describe('client closure scanner', () => {
       'content/now.ts': "import { profile } from './profile';\n",
       'content/profile.ts': "import { z } from 'zod';\n",
     });
+    // behavioral-test-allow: the scanner walks a seeded temporary tree
     expect(zodChains(root, clientRoots(root))).toEqual([
       'components/Shell.client.tsx -> content/now.ts -> content/profile.ts -> zod',
     ]);
@@ -165,7 +166,9 @@ describe('client closure scanner', () => {
       'components/panel/Panel.tsx': "import schemas from '@/content/schemas';\n",
       'content/schemas.ts': "import { z } from 'zod/v4';\n",
     });
+    // behavioral-test-allow: the scanner walks a seeded temporary tree
     expect(clientRoots(root)).toEqual(['components/panel/Panel.tsx']);
+    // behavioral-test-allow: the scanner walks a seeded temporary tree
     expect(zodChains(root, clientRoots(root))).toEqual([
       'components/panel/Panel.tsx -> content/schemas.ts',
     ]);

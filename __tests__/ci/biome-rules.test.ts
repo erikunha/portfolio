@@ -3,6 +3,9 @@ import { copyFileSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSy
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { runGate } from '@/__tests__/helpers/gate-command';
+
+const SUBPROCESS_TEST_TIMEOUT_MS = 60_000;
 
 const ROOT = process.cwd();
 const BIOME_BIN = join(ROOT, 'node_modules', '.bin', 'biome');
@@ -354,5 +357,37 @@ describe('biome.json lint rules', () => {
       (d) => d.category === 'lint/style/noProcessEnv' && fileOf(d) === file,
     );
     expect(hits).toHaveLength(0);
+  });
+});
+
+describe('the command pnpm check runs', { timeout: SUBPROCESS_TEST_TIMEOUT_MS }, () => {
+  function check(source: string) {
+    const dir = mkdtempSync(join(tmpdir(), SCRATCH_PREFIX));
+    const config = JSON.parse(readFileSync(join(ROOT, 'biome.json'), 'utf8'));
+    config.vcs = { enabled: false };
+    delete config.plugins;
+    config.files = { includes: ['**/*.ts'] };
+    config.json = { formatter: { enabled: false } };
+    writeFileSync(join(dir, 'biome.json'), JSON.stringify(config));
+    writeFileSync(join(dir, 'seeded.ts'), source);
+    const result = runGate('check', { cwd: dir });
+    rmSync(dir, { recursive: true, force: true });
+    return result;
+  }
+
+  it('exits 0 on a clean file', () => {
+    const { status, output } = check('export const value = 1;\n');
+
+    expect(status, output).toBe(0);
+  });
+
+  it.each([
+    ['lint/suspicious/noExplicitAny', 'export const value = (input: any) => input;\n'],
+    ['lint/style/noNonNullAssertion', 'export const value = (input?: string) => input!.length;\n'],
+  ])('exits 1 on %s', (rule, source) => {
+    const { status, output } = check(source);
+
+    expect(output).toContain(rule);
+    expect(status).toBe(1);
   });
 });

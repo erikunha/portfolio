@@ -3,6 +3,7 @@ import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
+import { runGate } from '@/__tests__/helpers/gate-command';
 import { findViolations, readerAliasesIn, scanRoot } from '../gates/check-test-integrity';
 
 const SUBPROCESS_TEST_TIMEOUT_MS = 60_000;
@@ -663,6 +664,104 @@ describe('source-grep reads', () => {
   });
 });
 
+describe('where the body of a reader helper ends', () => {
+  const READ = 'const read = (p: string) => readFileSync(p);';
+
+  it.each([
+    [
+      'a write helper before a read helper',
+      `function write(p: string) {\n  writeFileSync(p, '');\n}\n${READ}`,
+      ['read'],
+    ],
+    [
+      'an arrow with an expression body before a read',
+      "const write = (p: string) => writeFileSync(p, '');\nconst raw = readFileSync('a');",
+      [],
+    ],
+    [
+      'a helper with nested braces before a read',
+      `function write(o: string[]) {\n  if (o) {\n    for (const k of o) {\n      writeFileSync(k, '');\n    }\n  }\n}\n${READ}`,
+      ['read'],
+    ],
+    [
+      'a read inside nested braces',
+      'function load(o: string[]) {\n  if (o) {\n    return o.map((k) => { return readFileSync(k); });\n  }\n}',
+      ['load'],
+    ],
+    [
+      'an opening brace inside a string',
+      "const write = () => {\n  writeFileSync('a', '{');\n};\nconst raw = readFileSync('b');",
+      [],
+    ],
+    [
+      'a closing brace inside a string, ahead of the read',
+      "function load() {\n  const brace = '}';\n  return readFileSync(brace);\n}",
+      ['load'],
+    ],
+    [
+      'a closing brace inside a template, ahead of the read',
+      'function load() {\n  const brace = `}}}`;\n  return readFileSync(brace);\n}',
+      ['load'],
+    ],
+    [
+      'a helper that only writes the name of a read',
+      "const write = () => writeFileSync('a', 'readFileSync(x)');",
+      [],
+    ],
+    [
+      'a read far down a long body',
+      `function load(p: string) {\n${'  use(p);\n'.repeat(80)}  return readFileSync(p);\n}`,
+      ['load'],
+    ],
+  ])('%s', (_case, source, expected) => {
+    expect(readerAliasesIn(source)).toEqual(expected);
+  });
+
+  it('does not take a call to a write helper for a read of the source', () => {
+    const source = unmask(
+      `function write(p: string) {\n  writeFileSync(p, '');\n}\n${READ}\nwrite('@app/page.tsx');\n`,
+    );
+
+    expect(findViolations(source, 'a.test.ts')).toEqual([]);
+  });
+});
+
+describe('a helper that reads through another helper', () => {
+  const READ = 'const read = (p: string) => readFileSync(p);';
+  const sorted = (source: string) => [...readerAliasesIn(source)].sort();
+
+  it.each([
+    ['declared later', `function doc(n: string) {\n  return read(n);\n}\n${READ}`, ['doc', 'read']],
+    ['declared earlier', `${READ}\nconst doc = (n: string) => read(n);`, ['doc', 'read']],
+    [
+      'through a chain declared in reverse',
+      `const page = () => doc('a');\nconst doc = (n: string) => read(n);\n${READ}`,
+      ['doc', 'page', 'read'],
+    ],
+    [
+      'by passing the reader on',
+      `const all = (names: string[]) => names.map(read);\n${READ}`,
+      ['all', 'read'],
+    ],
+    ['not for a result binding', `${READ}\nconst text = read('a');`, ['read']],
+    [
+      'not for a helper that only writes',
+      `${READ}\nconst write = (p: string) => save(p);`,
+      ['read'],
+    ],
+  ])('%s', (_case, source, expected) => {
+    expect(sorted(source)).toEqual(expected);
+  });
+
+  it('flags a path handed to a helper whose reader is declared below it', () => {
+    const source = unmask(`const doc = (p: string) => read(p);\n${READ}\ndoc('@app/page.tsx');\n`);
+
+    expect(findViolations(source, 'a.test.ts')).toEqual([
+      expect.objectContaining({ line: 3, kind: 'source-grep' }),
+    ]);
+  });
+});
+
 describe('scanRoot source-grep scope', () => {
   const roots: string[] = [];
 
@@ -788,5 +887,28 @@ describe('fixed real-time waits', () => {
     } finally {
       rmSync(root, { recursive: true, force: true });
     }
+  });
+});
+
+describe('the command the test integrity gate runs', {
+  timeout: SUBPROCESS_TEST_TIMEOUT_MS,
+}, () => {
+  function gate(source: string) {
+    const root = mkdtempSync(join(tmpdir(), 'test-integrity-gate-'));
+    writeFileSync(join(root, 'a.test.ts'), source);
+    const result = runGate('check:test-integrity', { cwd: root });
+    rmSync(root, { recursive: true, force: true });
+    return result;
+  }
+
+  it('exits 1 on a test that asserts nothing', () => {
+    const { status, output } = gate("it('a', () => {});\n");
+
+    expect(status).toBe(1);
+    expect(output).toContain('no-assertion');
+  });
+
+  it('exits 0 on a test that asserts', () => {
+    expect(gate("it('a', () => { expect(1).toBe(1); });\n").status).toBe(0);
   });
 });

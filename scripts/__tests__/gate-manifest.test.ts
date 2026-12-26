@@ -1,7 +1,10 @@
-import { existsSync } from 'node:fs';
-import { join } from 'node:path';
+import { existsSync, readFileSync } from 'node:fs';
+import { join, matchesGlob } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { lockProblems } from '@/__tests__/helpers/ratchet-lock';
+import playwright from '@/playwright.config';
+import unit from '@/vitest.config';
+import redis from '@/vitest.redis.config';
 import { inManifestOrder, STAGES, type Stage } from '../ci/ci-full-stages';
 import { VERIFY_STEPS } from '../ci/verify';
 import { fixtureGaps, GATES, type Gate, gateCommand, gatesFor } from '../gates/manifest';
@@ -93,6 +96,69 @@ describe('the gate manifest', () => {
 
   it('refuses a command lookup for an id it does not list', () => {
     expect(() => gateCommand('no-such-gate')).toThrow(/no-such-gate/);
+  });
+});
+
+interface VitestSelection {
+  include?: string[];
+  exclude?: string[];
+}
+
+const VITEST_PROJECTS = [...(unit.test?.projects ?? []), redis].map(
+  (project) => (project as { test: VitestSelection }).test,
+);
+const PLAYWRIGHT_COMMAND = 'pnpm playwright test ';
+const PLAYWRIGHT_SPEC = '.spec.ts';
+const PROJECT_FLAG = '--project=';
+
+const browserRuns = GATES.filter((entry) => entry.command.startsWith(PLAYWRIGHT_COMMAND)).map(
+  (entry) => {
+    const args = entry.command.slice(PLAYWRIGHT_COMMAND.length).split(' ');
+    return {
+      id: entry.id,
+      paths: args.filter((arg) => !arg.startsWith('-')).map((path) => path.replace(/\/$/, '')),
+      project: args.find((arg) => arg.startsWith(PROJECT_FLAG))?.slice(PROJECT_FLAG.length),
+    };
+  },
+);
+
+const selects = (paths: readonly string[], file: string): boolean =>
+  file.endsWith(PLAYWRIGHT_SPEC) &&
+  paths.some((path) => file === path || file.startsWith(`${path}/`));
+
+function isRunBySomeSuite(file: string): boolean {
+  const matches = (globs: readonly string[] = []) => globs.some((glob) => matchesGlob(file, glob));
+  return (
+    VITEST_PROJECTS.some((project) => matches(project.include) && !matches(project.exclude)) ||
+    browserRuns.some((run) => selects(run.paths, file))
+  );
+}
+
+describe('a gate fixture', () => {
+  const fixtures = GATES.flatMap((entry) =>
+    'fixture' in entry ? [{ id: entry.id, fixture: entry.fixture }] : [],
+  );
+
+  it('is a file that a unit, Redis or browser suite runs', () => {
+    expect(fixtures.filter((entry) => !isRunBySomeSuite(entry.fixture))).toEqual([]);
+  });
+
+  it.each([
+    'scripts/__tests__/fixtures/lhr-over-budget.json',
+    'tests/e2e/_helpers/words.ts',
+    'features/home/hero/ui/Hero/Hero.spec.ts',
+  ])('is not %s, which no suite runs', (file) => {
+    expect(isRunBySomeSuite(file)).toBe(false);
+  });
+
+  it('carries the tag a tag-filtered browser project needs to run it', () => {
+    const skipped = fixtures.filter(({ id, fixture }) => {
+      const run = browserRuns.find((candidate) => candidate.id === id);
+      if (run === undefined || !selects(run.paths, fixture)) return false;
+      const grep = playwright.projects?.find((project) => project.name === run.project)?.grep;
+      return grep instanceof RegExp && !grep.test(readFileSync(join(ROOT, fixture), 'utf8'));
+    });
+    expect(skipped).toEqual([]);
   });
 });
 

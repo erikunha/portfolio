@@ -1,6 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { canonicalJSON, computeCategories } from '@/scripts/ci/detect-changes.ts';
+import { parse, stringify } from 'yaml';
+import { computeCategories, renderProjection } from '@/scripts/ci/detect-changes.ts';
 import { AI_PATHS, AI_ROOTS, APP_PATHS, UI_PATHS } from '@/scripts/ci/detect-changes-paths.ts';
 
 describe('detect-changes-paths manifest: `ui` filter (visual / Argos gate)', () => {
@@ -53,31 +54,41 @@ describe('detect-changes-paths manifest: `ai` filter (ask-eval calibration/corpu
   });
 });
 
-function renderProjection(pkg: Record<string, unknown>): string {
-  return canonicalJSON({ browserslist: pkg.browserslist ?? null, pnpm: pkg.pnpm ?? null });
-}
-
-describe('ui re-arm: {browserslist, pnpm} projection discrimination', () => {
-  const pkg = JSON.parse(readFileSync(`${process.cwd()}/package.json`, 'utf8'));
-  const base = renderProjection(pkg);
+describe('ui re-arm: browserslist and pnpm settings projection', () => {
+  const pkgText = readFileSync(`${process.cwd()}/package.json`, 'utf8');
+  const settingsText = readFileSync(`${process.cwd()}/pnpm-workspace.yaml`, 'utf8');
+  const pkg = JSON.parse(pkgText);
+  const base = renderProjection(pkgText, settingsText);
   const browserslist = pkg.browserslist as string[];
+  const settings = parse(settingsText) as Record<string, Record<string, unknown>>;
+
+  const projectionWith = (block: string, key: string) =>
+    renderProjection(
+      pkgText,
+      stringify({ ...settings, [block]: { ...settings[block], [key]: 'a-new-value' } }),
+    );
 
   it('detects a browserslist array-ELEMENT edit (the case a line-grep misses)', () => {
     const edited = structuredClone(pkg);
     edited.browserslist = [`${browserslist[0]} `, ...browserslist.slice(1)];
-    expect(renderProjection(edited)).not.toBe(base);
+    expect(renderProjection(JSON.stringify(edited), settingsText)).not.toBe(base);
   });
 
-  it('detects a pnpm.overrides edit', () => {
-    const edited = structuredClone(pkg);
-    const pnpm = pkg.pnpm as { overrides?: Record<string, string> };
-    edited.pnpm = { ...pnpm, overrides: { ...pnpm.overrides, 'a-new-pin': '>=1.0.0' } };
-    expect(renderProjection(edited)).not.toBe(base);
+  it.each(['overrides', 'patchedDependencies', 'allowBuilds'])('detects a %s edit', (block) => {
+    expect(projectionWith(block, 'a-new-entry')).not.toBe(
+      renderProjection(pkgText, stringify(settings)),
+    );
+  });
+
+  it('reads every override and patch of the settings file', () => {
+    for (const key of Object.keys({ ...settings.overrides, ...settings.patchedDependencies })) {
+      expect(base).toContain(key);
+    }
   });
 
   it('ignores a scripts-only edit (no spurious visual run)', () => {
     const edited = structuredClone(pkg);
     edited.scripts = { ...(pkg.scripts as object), 'x:probe': 'echo hi' };
-    expect(renderProjection(edited)).toBe(base);
+    expect(renderProjection(JSON.stringify(edited), settingsText)).toBe(base);
   });
 });

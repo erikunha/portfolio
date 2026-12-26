@@ -4,6 +4,7 @@ import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { runGate } from '@/__tests__/helpers/gate-command';
 import {
   compareToBudget,
   cssHeadroomBytes,
@@ -214,6 +215,20 @@ describe('critical-bytes.ts', { timeout: SUBPROCESS_TEST_TIMEOUT_MS }, () => {
     const res = run();
     expect(res.status).toBe(1);
     expect(res.stderr).toMatch(/^\/ .*stylesheet/m);
+  });
+
+  it('passes a small page and fails a grown one through the gate command', () => {
+    const gate = () =>
+      runGate('critical-bytes', {
+        cwd: process.cwd(),
+        args: ['--next-dir', nextDir, '--budget', budgetFile],
+      });
+    sheet('g.css', 1_000);
+    page('index', ['g.css'], 1_000);
+    writeBudget({ '/': { documentRounds: 0, cssRounds: 0 } });
+    expect(gate().status).toBe(0);
+    sheet('g.css', CSS_CLIFF + 500);
+    expect(gate().status).toBe(1);
   });
 
   it('fails when a document grows across a cliff', () => {

@@ -1,5 +1,8 @@
-import { readFileSync } from 'node:fs';
+import { cpSync, mkdtempSync, readFileSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
+import { fakeBinary, runGate } from '@/__tests__/helpers/gate-command';
 import type { Probe } from '../gates/measure-semgrep-fp.ts';
 import {
   classifyProbes,
@@ -7,6 +10,8 @@ import {
   EXPECTED_KNOWN_FALSE_POSITIVES,
   loadManifest,
 } from '../gates/measure-semgrep-fp.ts';
+
+const SUBPROCESS_TEST_TIMEOUT_MS = 60_000;
 
 const manifest = loadManifest();
 
@@ -140,5 +145,39 @@ describe('semgrep false-positive baseline', () => {
     const decision = decideExit(classifyProbes(results, manifest));
     expect(decision.code).toBe(0);
     expect(decision.message).toContain('precision=66.7%');
+  });
+});
+
+describe('the command the semgrep false positive gate runs', {
+  timeout: SUBPROCESS_TEST_TIMEOUT_MS,
+}, () => {
+  const { probes } = manifest;
+  const asDeclared = probes.filter((probe) => probe.expect === 'finding');
+
+  function measure(firing: typeof probes) {
+    const root = mkdtempSync(join(tmpdir(), 'semgrep-fp-command-'));
+    cpSync('tests/fixtures/semgrep', join(root, 'tests/fixtures/semgrep'), { recursive: true });
+    const results = firing.map((probe) => ({ path: probe.file, check_id: probe.rule }));
+    const scanner = fakeBinary(
+      root,
+      'semgrep',
+      `process.stdout.write(${JSON.stringify(JSON.stringify({ results }))});\n`,
+    );
+    const result = runGate('semgrep-fp-baseline', { cwd: root, env: { SEMGREP_BIN: scanner } });
+    rmSync(root, { recursive: true, force: true });
+    return result;
+  }
+
+  it('exits 1 when a probe declared quiet fires', () => {
+    const { status, output } = measure(probes);
+
+    expect(output).toContain('FALSE POSITIVE');
+    expect(status).toBe(1);
+  });
+
+  it('exits 0 when every probe behaves as declared', () => {
+    const { status, output } = measure(asDeclared);
+
+    expect(status, output).toBe(0);
   });
 });

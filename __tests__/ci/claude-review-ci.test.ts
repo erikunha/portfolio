@@ -418,6 +418,7 @@ esac
     const result = run({ checksExit: 0, filesApiFails: true });
     expect(result.status).toBe(0);
     expect(result.read('diff.patch')).toBe('+line\n');
+    // behavioral-test-allow: the read is an artifact the step wrote in a temporary folder
     expect(result.read('files.txt')).toBe('app/page.tsx\n');
   });
 

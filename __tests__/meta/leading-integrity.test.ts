@@ -124,6 +124,7 @@ describe('meta: the line box is rounded, and nothing bypasses it', () => {
   });
 
   it('keeps the rounding itself in place', () => {
+    // behavioral-test-allow: the stylesheet text is the property under test
     const base = read('app/css/base.css');
 
     expect(
@@ -140,6 +141,7 @@ describe('meta: the line box is rounded, and nothing bypasses it', () => {
   });
 
   it('keeps the Tailwind text sizes on rounded boxes too', () => {
+    // behavioral-test-allow: the stylesheet text is the property under test
     const theme = read('app/css/theme.css');
 
     for (const size of ['xs', 'sm', 'base', 'lg', 'xl', '2xl', '3xl', '4xl', '5xl', '7xl']) {
@@ -160,6 +162,7 @@ describe('meta: the line box is rounded, and nothing bypasses it', () => {
     // travel as `--leading` too. Without this the descendant of a `text-xs`
     // element would take the site's 1.55 instead of the size's 1.333, and the
     // leading would change: a rendering fix dressed as a typography change.
+    // behavioral-test-allow: the stylesheet text is the property under test
     const theme = read('app/css/theme.css');
     const paired = new Set(
       [...theme.matchAll(/--text-([a-z0-9]+)--line-height:\s*round\(/g)].map(
@@ -182,6 +185,7 @@ describe('meta: the line box is rounded, and nothing bypasses it', () => {
     }
     expect(used.size, 'the site uses no font-size utility at all').toBeGreaterThan(0);
 
+    // behavioral-test-allow: the stylesheet text is the property under test
     const utilities = read('app/css/components-utilities.css');
     const offenders: string[] = [];
 

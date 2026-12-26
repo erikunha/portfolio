@@ -1,5 +1,13 @@
+import { execFileSync } from 'node:child_process';
+import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
+import { runGate } from '@/__tests__/helpers/gate-command';
+import { inheritedEnvWithIsolatedGit } from '@/__tests__/helpers/hermetic-git';
 import { proseComments, scannedSources } from '../gates/check-comments';
+
+const SUBPROCESS_TEST_TIMEOUT_MS = 60_000;
 
 const slot = (code: string): string => `\${${code}}`;
 const lines = (file: string, text: string): number[] =>
@@ -120,5 +128,25 @@ describe('the files the comment gate scans', () => {
         'components/B/B.e2e.ts',
       ],
     });
+  });
+});
+
+describe('the command check:comments runs', { timeout: SUBPROCESS_TEST_TIMEOUT_MS }, () => {
+  it('exits 1 and names a prose comment in a tracked source, and 0 without one', () => {
+    const root = mkdtempSync(join(tmpdir(), 'comment-gate-'));
+    const git = (...args: string[]) =>
+      execFileSync('git', args, { cwd: root, env: inheritedEnvWithIsolatedGit() });
+    const check = () => runGate('check:comments', { cwd: root });
+    git('init', '-q');
+    writeFileSync(join(root, 'a.ts'), 'export const a = 1;\n');
+    git('add', '-A');
+    const clean = check();
+    writeFileSync(join(root, 'a.ts'), 'export const a = 1; // the answer\n');
+    const seeded = check();
+    rmSync(root, { recursive: true, force: true });
+
+    expect(clean.status, clean.output).toBe(0);
+    expect(seeded.output).toContain('a.ts:1 // the answer');
+    expect(seeded.status).toBe(1);
   });
 });

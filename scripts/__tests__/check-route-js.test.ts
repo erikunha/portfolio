@@ -4,6 +4,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { gzipSync } from 'node:zlib';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { runGate } from '@/__tests__/helpers/gate-command';
 
 const SUBPROCESS_TEST_TIMEOUT_MS = 60_000;
 
@@ -77,6 +78,16 @@ describe('check-route-js.ts', { timeout: SUBPROCESS_TEST_TIMEOUT_MS }, () => {
     expect(res.status).toBe(0);
     expect(res.stdout).toContain('132.6 KB gzipped');
     expect(res.stdout).toContain('under 165.4 KB total (32.8 KB of app-owned headroom');
+  });
+
+  it('passes a light route and fails a heavy one through the gate command', () => {
+    const framework = writeChunk('framework.js', 132);
+    writeManifest([{ route: '/', firstLoadChunkPaths: [framework, writeChunk('app.js', 10)] }]);
+    expect(runGate('route-js-check', { cwd: dir }).status).toBe(0);
+    writeManifest([{ route: '/', firstLoadChunkPaths: [framework, writeChunk('heavy.js', 50)] }]);
+    const { status, output } = runGate('route-js-check', { cwd: dir });
+    expect(status).toBe(1);
+    expect(output).toContain('over the');
   });
 
   it('fails a SINGLE route that busts the budget: the intersection definition reported 0.0 KB and OK here', () => {

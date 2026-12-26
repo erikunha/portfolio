@@ -7,6 +7,7 @@ const workspace = parse(readFileSync(join(process.cwd(), 'pnpm-workspace.yaml'),
   trustPolicy?: string;
   trustPolicyExclude?: string[];
   strictDepBuilds?: boolean;
+  allowBuilds?: Record<string, unknown>;
 };
 
 describe('pnpm supply-chain settings', () => {
@@ -20,5 +21,13 @@ describe('pnpm supply-chain settings', () => {
 
   it('fails an install on a dependency build script nobody reviewed', () => {
     expect(workspace.strictDepBuilds).toBe(true);
+  });
+
+  it('allows a build script only for the reviewed packages, under the key pnpm 10 and 11 read', () => {
+    expect(workspace.allowBuilds).toEqual({
+      '@biomejs/biome': true,
+      esbuild: true,
+      sharp: true,
+    });
   });
 });
