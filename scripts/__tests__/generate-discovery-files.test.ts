@@ -139,6 +139,12 @@ describe('the README title line', () => {
     expect(findStaleDiscoveryFiles(retired)).toEqual([README_PATH]);
   });
 
+  it('stops the generator when a sentence was added to the bold line', () => {
+    const { displayName, headline } = buildDiscoverySource();
+    const edited = `**${displayName}, ${headline}. Based in Brazil.** Prose.\n`;
+    expect(() => renderReadme(edited, buildDiscoverySource())).toThrow('Based in Brazil');
+  });
+
   it('stops the generator when the line it rewrites is gone', () => {
     expect(() => renderReadme('# erikunha.dev\n', buildDiscoverySource())).toThrow(README_PATH);
   });

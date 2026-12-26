@@ -61,6 +61,7 @@ const CURRENT_ROLE_PREFIX = 'working remotely for';
 const QUOTE_MARK = '>';
 const COMMUNITY_ROLE_PREFIX = ': ';
 const TITLE_CLOSE = '.**';
+const SENTENCE_BREAK = '. ';
 const REPO_ROOT = join(import.meta.dirname, '../..');
 
 export interface ExperienceRow {
@@ -374,9 +375,12 @@ export function renderReadme(current: string, source: DiscoverySource): string {
     .split(LINE_BREAK)
     .map((line) => {
       const end = line.indexOf(TITLE_CLOSE, opening.length);
-      return line.startsWith(opening) && end !== -1
-        ? `${opening}${source.headline}${line.slice(end)}`
-        : line;
+      if (!line.startsWith(opening) || end === -1) return line;
+      const written = line.slice(opening.length, end);
+      if (written.includes(SENTENCE_BREAK)) {
+        throw new Error(`${README_PATH}: only the title goes in bold, move "${written}" out of it`);
+      }
+      return `${opening}${source.headline}${line.slice(end)}`;
     })
     .join(LINE_BREAK);
   if (!titled.includes(`${opening}${source.headline}${TITLE_CLOSE}`)) {

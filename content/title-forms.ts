@@ -1,14 +1,15 @@
 const WORD_SEPARATOR = ' ';
-const ACRONYM_MIN_LENGTH = 2;
+const CAPITAL_AFTER_START = /^.+\p{Lu}/u;
+const LETTER_BY_LETTER = /^\p{Lu}+$/u;
 const VOWEL_START = /^[aeiou]/i;
+const LETTER_NAME_WITH_VOWEL_SOUND = /^[AEFHILMNORSX]/;
 
-const isAcronym = (word: string): boolean =>
-  word.length >= ACRONYM_MIN_LENGTH && word === word.toUpperCase();
+const keepsItsCapitals = (word: string): boolean => CAPITAL_AFTER_START.test(word);
 
 export function withinSentence(title: string): string {
   return title
     .split(WORD_SEPARATOR)
-    .map((word) => (isAcronym(word) ? word : word.toLowerCase()))
+    .map((word) => (keepsItsCapitals(word) ? word : word.toLowerCase()))
     .join(WORD_SEPARATOR);
 }
 
@@ -18,5 +19,9 @@ export function atSentenceStart(title: string): string {
 }
 
 export function withArticle(phrase: string): string {
-  return `${VOWEL_START.test(phrase) ? 'an' : 'a'} ${phrase}`;
+  const [first = ''] = phrase.split(WORD_SEPARATOR);
+  const vowelSound = LETTER_BY_LETTER.test(first)
+    ? LETTER_NAME_WITH_VOWEL_SOUND.test(first)
+    : VOWEL_START.test(first);
+  return `${vowelSound ? 'an' : 'a'} ${phrase}`;
 }
