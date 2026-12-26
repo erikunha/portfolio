@@ -1,19 +1,44 @@
 'use client';
 
-import { useEffect, useSyncExternalStore } from 'react';
+import { useLayoutEffect, useRef } from 'react';
 import { ShellLineKind, type ShellUi } from '@/content/shell-ui';
 import type { TypedAnswer } from './typed-answer';
+import type { TypedLetter } from './typist';
 
 const STREAM_CARET = '█';
 
 type TypedAnswerLineProps = { answer: TypedAnswer; ui: ShellUi; onGrow: () => void };
 
-export function TypedAnswerLine({ answer, ui, onGrow }: TypedAnswerLineProps) {
-  const { text, decoding } = useSyncExternalStore(answer.subscribe, answer.frame, answer.frame);
-  const length = text.length + decoding.length;
+function drawLetter({ letter, glyph }: TypedLetter): Node | string {
+  if (!glyph) return letter;
+  const span = document.createElement('span');
+  span.className = 'shell-decoding';
+  span.dataset.glyph = glyph;
+  span.textContent = letter;
+  return span;
+}
 
-  // biome-ignore lint/correctness/useExhaustiveDependencies: the typed length is the signal to keep the end of the feed in view
-  useEffect(onGrow, [length]);
+export function TypedAnswerLine({ answer, ui, onGrow }: TypedAnswerLineProps) {
+  const bodyRef = useRef<HTMLSpanElement>(null);
+
+  // biome-ignore lint/correctness/useExhaustiveDependencies: a new subscription would replace the text already drawn and drop a selection in it, and onGrow only reads a stable ref
+  useLayoutEffect(() => {
+    const body = bodyRef.current as HTMLSpanElement;
+    const caret = body.nextSibling as Element;
+    const resolved = new Text();
+    const decodingTail = document.createElement('span');
+    body.replaceChildren(resolved, decodingTail);
+    let drawn = 0;
+    return answer.watch(({ text, decoding }) => {
+      resolved.appendData(text.slice(resolved.length));
+      decodingTail.replaceChildren(...decoding.map(drawLetter));
+      const length = text.length + decoding.length;
+      if (length === drawn) return;
+      drawn = length;
+      caret.replaceWith(caret);
+      onGrow();
+    });
+  }, [answer]);
 
   return (
     <span
@@ -22,17 +47,8 @@ export function TypedAnswerLine({ answer, ui, onGrow }: TypedAnswerLineProps) {
       aria-hidden="true"
     >
       <span className="shell-ai-label">{ui.aiLabel}: </span>
-      {text}
-      {decoding.map(({ at, letter, glyph }) =>
-        glyph ? (
-          <span key={at} className="shell-decoding" data-glyph={glyph}>
-            {letter}
-          </span>
-        ) : (
-          letter
-        ),
-      )}
-      <span key={`caret-${length}`} className="shell-caret" aria-hidden="true">
+      <span ref={bodyRef} />
+      <span className="shell-caret" aria-hidden="true">
         {STREAM_CARET}
       </span>
     </span>

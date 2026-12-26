@@ -1,7 +1,7 @@
 {
   "/cv": {
-    "hash": "4dbe618fe4d4c8e8",
-    "lastModified": "2026-12-25"
+    "hash": "5003ba9f5cd42dbf",
+    "lastModified": "2026-12-26"
   },
   "/design-system/changelog": {
     "hash": "b3ee30071784583d",
@@ -88,7 +88,7 @@
     "lastModified": "2026-12-25"
   },
   "/": {
-    "hash": "1516e163862b2ef4",
+    "hash": "888ca6d540f9f2b1",
     "lastModified": "2026-12-26"
   },
   "/privacy": {
@@ -96,19 +96,19 @@
     "lastModified": "2026-12-25"
   },
   "/summary": {
-    "hash": "b1862e53519a1e52",
-    "lastModified": "2026-12-25"
+    "hash": "21e6dc6440a7ace5",
+    "lastModified": "2026-12-26"
   },
   "/links": {
     "hash": "4fbe564f5c1661cd",
     "lastModified": "2026-12-25"
   },
   "/pt/cv": {
-    "hash": "38c66b849280e9fc",
-    "lastModified": "2026-12-25"
+    "hash": "e4ccd147a20966e8",
+    "lastModified": "2026-12-26"
   },
   "/pt": {
-    "hash": "721026d02458ba71",
+    "hash": "7d24c35fd1954aad",
     "lastModified": "2026-12-26"
   },
   "/pt/privacy": {
@@ -116,7 +116,7 @@
     "lastModified": "2026-12-25"
   },
   "/pt/summary": {
-    "hash": "82602f38d0c4ed91",
-    "lastModified": "2026-12-25"
+    "hash": "8a9db058cc34b7d9",
+    "lastModified": "2026-12-26"
   }
 }

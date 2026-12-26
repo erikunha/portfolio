@@ -53,6 +53,7 @@
   }
 
   .shell-feed {
+    position: relative;
     box-sizing: border-box;
     padding: var(--spacing-4);
     block-size: calc(5 * var(--spacing-target));
@@ -152,6 +153,8 @@
     overflow: hidden;
     clip-path: inset(50%);
     white-space: nowrap;
+    -webkit-user-select: none;
+    user-select: none;
   }
 
   .shell-decoding {

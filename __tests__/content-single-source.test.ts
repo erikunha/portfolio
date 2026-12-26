@@ -26,8 +26,10 @@ import {
   profilePresentation,
   profileSummary,
   YEARS_OF_EXPERIENCE,
+  YEARS_OF_EXPERIENCE_LABEL,
 } from '@/content/profile';
 import { projectPresentation } from '@/content/projects';
+import { readingViews } from '@/content/reading-views';
 import { SECTION_REGISTRY } from '@/content/section-registry';
 import { personSchema } from '@/content/seo';
 import { serverErrorContent } from '@/content/server-error-detail';
@@ -335,4 +337,29 @@ describe('one source per fact', () => {
       'the hiring profile must publish every open role as a machine-readable token',
     ).toEqual(expect.arrayContaining([...OPEN_ROLE_TOKENS]));
   });
+});
+
+describe('facts the reading views and the About panel take from the profile', () => {
+  const source = (file: string) => readFileSync(path.join(REPO_ROOT, file), 'utf8');
+
+  it('states the /summary years from the years constant in both languages', () => {
+    expect(readingViews[SITE_LOCALE.en].summary.experienceLabel).toBe(YEARS_OF_EXPERIENCE_LABEL);
+    expect(readingViews[SITE_LOCALE.pt].summary.experienceLabel).toBe(
+      `mais de ${YEARS_OF_EXPERIENCE} anos`,
+    );
+    expect(source('content/reading-views.ts')).not.toMatch(/\d\+ years|mais de \d+ anos/);
+  });
+
+  it.each(LOCALES)(
+    'names the current employer on the About panel from the profile (%s)',
+    (locale) => {
+      const companies = aboutContent[locale].now.rows.flatMap((row) =>
+        'company' in row && row.company ? [row.company] : [],
+      );
+      expect(companies).toEqual([
+        { name: profile.currentEmployer.name, url: profile.currentEmployer.url },
+      ]);
+      expect(source('content/about.ts')).not.toContain(profile.currentEmployer.url);
+    },
+  );
 });

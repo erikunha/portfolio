@@ -1,6 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
+import { receiptDelta } from '@/content/profile';
 import {
   AGENT_MANIFEST_PATH,
   buildDiscoverySource,
@@ -111,4 +112,13 @@ describe('discovery files follow content', () => {
     ) as typeof manifest;
     expect(moved.endpoints[0]?.url.startsWith('https://example.test/')).toBe(true);
   });
+});
+
+describe('llms.txt states the receipt numbers', () => {
+  it.each(['API_LATENCY', 'BUNDLE_CSS', 'TTI', 'BUNDLE_JS', 'LCP', 'PAGE_LOAD', 'CONVERSION'])(
+    'states the %s change the receipts publish',
+    (metric) => {
+      expect(renderLlmsTxt(buildDiscoverySource())).toContain(`\n- ${receiptDelta(metric)} `);
+    },
+  );
 });

@@ -180,7 +180,10 @@ function openTurn(
   });
   options.announce(ui.thinking);
   screen.activeRequest.current = {
-    stop: () => turn.finish({ type: 'stop' }),
+    stop: () => {
+      end();
+      publishTurn(options, screen, turn, { type: 'stop' });
+    },
     dispose: end,
   };
   turn.keepAlive();
@@ -285,14 +288,14 @@ export function useAskStream(options: AskStreamOptions) {
 
   const screen: Screen = { setView, answer, activeRequest };
 
-  useEffect(
-    () => () => {
+  useEffect(() => {
+    activeRequest.current?.stop();
+    return () => {
       activeRequest.current?.dispose();
-      activeRequest.current = null;
       answer.reset();
-    },
-    [answer],
-  );
+      setView(IDLE);
+    };
+  }, [answer]);
 
   return {
     busy: view.phase === 'waiting' || view.phase === 'streaming',

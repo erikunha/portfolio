@@ -1,3 +1,6 @@
+import { privacyContent } from '@/content/privacy';
+import { profile, profilePageTitle } from '@/content/profile';
+import { readingViews } from '@/content/reading-views';
 import { SITE_HTML_LANG, SITE_LOCALE } from '@/content/site-locale';
 import { WIDTH } from '@/tests/e2e/_helpers/geometry';
 import { expect, test } from '@/tests/e2e/_helpers/test';
@@ -7,17 +10,17 @@ import { expect, test } from '@/tests/e2e/_helpers/test';
 // names itself canonical, alternates join the pair, and the switch is a link
 // carrying aria-current, never a toggle.
 const PAIRS = [
-  { en: '/', pt: '/pt', enTitle: /Erik Cunha · AI Engineer/ },
-  { en: '/cv', pt: '/pt/cv', enTitle: /Erik Cunha · CV · Senior Software Engineer/ },
+  { en: '/', pt: '/pt', enTitle: profilePageTitle },
+  { en: '/cv', pt: '/pt/cv', enTitle: readingViews[SITE_LOCALE.en].cv.title },
   {
     en: '/summary',
     pt: '/pt/summary',
-    enTitle: /Erik Cunha · 30s summary · AI Engineer/,
+    enTitle: readingViews[SITE_LOCALE.en].summary.title,
   },
   {
     en: '/privacy',
     pt: '/pt/privacy',
-    enTitle: /Erik Cunha · Privacy · AI Engineer/,
+    enTitle: privacyContent[SITE_LOCALE.en].title,
   },
 ];
 
@@ -112,7 +115,7 @@ test.describe('a Portuguese browser asking for the bare address', () => {
 test('/pt hero renders Portuguese copy', async ({ page }) => {
   await page.goto('/pt');
   await expect(page.locator('[data-testid="hero-desktop"] [data-testid="hero-name"]')).toHaveText(
-    'Erik Cunha',
+    profile.displayName,
   );
   const context = page.locator('[data-testid="hero-desktop"] .hero-context');
   await expect(context).toContainText('LOCAL:');

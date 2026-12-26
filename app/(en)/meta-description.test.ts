@@ -1,4 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
+import { HEADLINE_TITLE } from '@/content/profile-title';
 
 vi.mock('next/font/local', () => ({
   default: () => ({ variable: '--font-mock', className: 'mock' }),
@@ -14,6 +15,6 @@ describe('homepage meta description', () => {
 
   it('leads with the headline title', async () => {
     const { metadata } = await import('@/app/(en)/layout');
-    expect(String(metadata.description)).toMatch(/^AI Engineer, /);
+    expect(String(metadata.description)).toMatch(new RegExp(`^${HEADLINE_TITLE}, `));
   });
 });
