@@ -1,5 +1,11 @@
+import { MS_PER_SECOND } from '@/lib/time/time';
 import type { ContactStore } from './contact-store.contract';
-import { CONTACT_DISCARD, CONTACT_OUTBOX_MAX, type ContactMessage } from './outbox';
+import {
+  CONTACT_DISCARD,
+  CONTACT_MESSAGE_TTL_SECONDS,
+  CONTACT_OUTBOX_MAX,
+  type ContactMessage,
+} from './outbox';
 
 const NO_FAILURES = 0;
 const FAILURE_INCREMENT = 1;
@@ -21,7 +27,7 @@ interface State {
   messages: Map<string, string>;
   scores: Map<string, number>;
   failures: Map<string, number>;
-  givenUp: Set<string>;
+  givenUp: Map<string, number>;
 }
 
 function requeue({ messages, scores, failures }: State, msgId: string, score: number): boolean {
@@ -55,7 +61,7 @@ function submitSide(state: State): SubmitSide {
     },
     requeueIfPending: async (msgId, queuedAt) => requeue(state, msgId, Date.parse(queuedAt)),
     discardUnlessPending: async (msgId) => {
-      if (scores.has(msgId)) return CONTACT_DISCARD.pending;
+      if (scores.has(msgId) && messages.has(msgId)) return CONTACT_DISCARD.pending;
       if (!givenUp.has(msgId)) messages.delete(msgId);
       return CONTACT_DISCARD.discarded;
     },
@@ -84,7 +90,7 @@ function retrySide(state: State): RetrySide {
     giveUp: async (msgId, queuedAt) => {
       if (!unchanged(msgId, queuedAt)) return false;
       drop(state, msgId);
-      givenUp.add(msgId);
+      givenUp.set(msgId, Date.now());
       return true;
     },
     dropOrphan: async (msgId, queuedAt) => {
@@ -97,6 +103,13 @@ function retrySide(state: State): RetrySide {
       drop(state, msgId);
       givenUp.delete(msgId);
     },
+    countGiveUps: async () => {
+      const oldest = Date.now() - CONTACT_MESSAGE_TTL_SECONDS * MS_PER_SECOND;
+      for (const [msgId, givenUpAt] of givenUp) {
+        if (givenUpAt <= oldest) givenUp.delete(msgId);
+      }
+      return givenUp.size;
+    },
   };
 }
 
@@ -105,7 +118,7 @@ export function createFakeContactStore(): FakeContactStore {
     messages: new Map(),
     scores: new Map(),
     failures: new Map(),
-    givenUp: new Set(),
+    givenUp: new Map(),
   };
   return {
     store: { ...submitSide(state), ...retrySide(state) },

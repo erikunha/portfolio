@@ -335,6 +335,15 @@ No gate reads these. Check them by hand.
 | Redis usage | Upstash console, database usage | Monthly commands are well under the plan limit. The free plan showed no usage alert setting, so read it by hand |
 | Edge rate limit | Vercel dashboard, Firewall, the rule on `/api/` | The rule is enabled and records its matches. It blocks only when its action is set to rate limit, and then answers 429 |
 
+### Changing the Resend key
+
+- **Entry:** a leaked or revoked `RESEND_API_KEY`, or a planned change.
+- **Steps:**
+  1. Set the new key in the Vercel production environment and deploy again.
+  2. Expect this: contact message ids are derived from the key, so a missing or changed key gives the same text another id. A visitor who sends a pending message again can then cause two mails.
+  3. Do nothing for queued messages. They keep their id and are still sent, and `/api/log/forget` still erases by the reference the visitor holds.
+- **Output:** the app sends mail with the new key.
+
 ### Creating a feature
 
 - **Entry:** an idea or requirement.

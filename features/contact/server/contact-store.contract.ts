@@ -3,6 +3,7 @@ import { MS_PER_MINUTE, MS_PER_SECOND } from '@/lib/time/time';
 import {
   CONTACT_MAX_RETRY_AGE_MS,
   CONTACT_MAX_RETRY_ATTEMPTS,
+  CONTACT_MESSAGE_TTL_SECONDS,
   CONTACT_OUTBOX_MAX,
   type ContactMessage,
 } from './outbox';
@@ -23,7 +24,7 @@ export type ContactStore = Pick<
     | 'giveUp'
     | 'dropOrphan'
     | 'removePending'
-  >;
+  > & { countGiveUps: () => Promise<number> };
 
 interface ContactStorageHarness {
   store: ContactStore;
@@ -66,17 +67,27 @@ interface Scenario {
   clock: number;
 }
 
+const submitDeps = (scenario: Scenario, deliver: boolean, at: number): SubmitDeps => ({
+  saveMessage: scenario.store.saveMessage,
+  discardUnlessPending: scenario.store.discardUnlessPending,
+  enqueue: scenario.store.enqueue,
+  requeueIfPending: scenario.store.requeueIfPending,
+  clearPending: scenario.store.removePending,
+  deliver: vi.fn(async () => deliver),
+  now: () => at,
+  allowUnstoredSend: vi.fn(async () => true),
+  log: noLog(),
+});
+
 const submit = (scenario: Scenario, msgId: string, deliver: boolean, at = scenario.clock) =>
+  submitContact(input(msgId), submitDeps(scenario, deliver, at));
+
+const submitWithNoSaveAndNoSend = (scenario: Scenario, msgId: string) =>
   submitContact(input(msgId), {
-    saveMessage: scenario.store.saveMessage,
-    discardUnlessPending: scenario.store.discardUnlessPending,
-    enqueue: scenario.store.enqueue,
-    requeueIfPending: scenario.store.requeueIfPending,
-    clearPending: scenario.store.removePending,
-    deliver: vi.fn(async () => deliver),
-    now: () => at,
-    allowUnstoredSend: vi.fn(async () => true),
-    log: noLog(),
+    ...submitDeps(scenario, false, scenario.clock),
+    saveMessage: async () => {
+      throw new Error('store write failed');
+    },
   });
 
 const retry = (
@@ -316,6 +327,45 @@ function describeSubmit(scenario: Scenario): void {
   });
 }
 
+function describeLostRecord(scenario: Scenario): void {
+  describe('a pending id whose record was deleted and whose entry stayed', () => {
+    beforeEach(async () => {
+      await queue(scenario, MSG_ID);
+      await scenario.harness.forgetMessage(MSG_ID);
+    });
+
+    it('is not reported pending by the cleanup', async () => {
+      expect(await scenario.store.discardUnlessPending(MSG_ID)).toBe('discarded');
+    });
+
+    it('is not answered as queued when the repeat can be neither stored nor sent', async () => {
+      expect(await submitWithNoSaveAndNoSend(scenario, MSG_ID)).toBe('storage_failed');
+      expect(await scenario.store.getMessage(MSG_ID)).toBeNull();
+    });
+  });
+}
+
+function describeGiveUpMarks(scenario: Scenario): void {
+  describe('give-up marks', () => {
+    it('counts a mark only while it is younger than 90 days, and removes it after that', async () => {
+      const retentionMs = CONTACT_MESSAGE_TTL_SECONDS * MS_PER_SECOND;
+      vi.useFakeTimers({ toFake: ['Date'], now: T0 });
+      await queue(scenario, MSG_ID);
+      await scenario.store.giveUp(MSG_ID, T0);
+      vi.setSystemTime(T0 + 1);
+      await queue(scenario, OTHER_ID);
+      await scenario.store.giveUp(OTHER_ID, T0);
+
+      vi.setSystemTime(T0 + retentionMs - 1);
+      expect(await scenario.store.countGiveUps()).toBe(2);
+      vi.setSystemTime(T0 + retentionMs);
+      expect(await scenario.store.countGiveUps()).toBe(1);
+      vi.setSystemTime(T0);
+      expect(await scenario.store.countGiveUps()).toBe(1);
+    });
+  });
+}
+
 function itDeliversAndCounts(scenario: Scenario): void {
   it('delivers a queued message, then removes it and its counter and keeps the message', async () => {
     await submit(scenario, MSG_ID, false);
@@ -471,6 +521,7 @@ export function describeContactStorageContract(label: string, open: OpenHarness)
       scenario.clock = T0;
     });
     afterEach(async () => {
+      vi.useRealTimers();
       await scenario.harness.close();
     });
 
@@ -480,6 +531,8 @@ export function describeContactStorageContract(label: string, open: OpenHarness)
     describeEntryChanges(scenario);
     describeCleanup(scenario);
     describeSubmit(scenario);
+    describeLostRecord(scenario);
+    describeGiveUpMarks(scenario);
     describe('retry', () => {
       itDeliversAndCounts(scenario);
       itDropsFromTheOutbox(scenario);

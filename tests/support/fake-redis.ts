@@ -464,7 +464,8 @@ export class FakeRedis implements RedisCommands {
 
   private readonly outboxDiscard: ScriptRun = ([outbox = '', message = '', gaveUp = ''], args) => {
     const [id = ''] = args.map(String);
-    if (this.peekZset(outbox)?.scores.has(id)) return DISCARD_REPLY.pending;
+    const pending = this.peekZset(outbox)?.scores.has(id) === true;
+    if (pending && this.live(message) !== undefined) return DISCARD_REPLY.pending;
     if (!this.peekZset(gaveUp)?.scores.has(id)) this.entries.delete(message);
     return DISCARD_REPLY.discarded;
   };

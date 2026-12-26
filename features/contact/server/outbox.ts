@@ -11,6 +11,7 @@ const LAST_INDEX = -1;
 const NO_FAILURES = 0;
 const FAILURE_INCREMENT = 1;
 const CAP_FOR_REQUEUE = 0;
+const OLDEST_SCORE = 0;
 
 const ADMISSION_REPLY = { full: 0, admitted: 1, alreadyPending: 2, messageMissing: 3 } as const;
 const ENTRY_REPLY = { changed: 0, applied: 1 } as const;
@@ -81,7 +82,7 @@ return ${ENTRY_REPLY.applied}
 `;
 
 const DISCARD_SCRIPT = `
-if redis.call('ZSCORE', KEYS[1], ARGV[1]) then
+if redis.call('ZSCORE', KEYS[1], ARGV[1]) and redis.call('EXISTS', KEYS[2]) == 1 then
   return ${DISCARD_REPLY.pending}
 end
 if not redis.call('ZSCORE', KEYS[3], ARGV[1]) then
@@ -221,6 +222,8 @@ export async function removePendingContact(msgId: string): Promise<void> {
 }
 
 export async function countContactGiveUps(): Promise<number> {
-  const gaveUp = await getRedis().zrange<string[]>(GAVE_UP_KEY, FIRST_INDEX, LAST_INDEX);
+  const redis = getRedis();
+  await redis.zremrangebyscore(GAVE_UP_KEY, OLDEST_SCORE, Date.now() - MESSAGE_RETENTION_MS);
+  const gaveUp = await redis.zrange<string[]>(GAVE_UP_KEY, FIRST_INDEX, LAST_INDEX);
   return gaveUp.length;
 }

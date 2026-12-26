@@ -91,7 +91,7 @@ A `200` carries the `requestId`, the same id stored as the message key and print
 A job is overdue when its last success is older than the gap between its scheduled runs (24, 12 and 24 hours) plus 2 hours of grace.
 A job with no record has `null` in both fields: unknown, not healthy.
 The record `meta:job-run:<job>` lives 30 days, and a failed write is logged without failing the job.
-`contactGiveUps` counts the messages the retry gave up on: ids in `contact:outbox:gave-up`, kept 90 days from the latest give-up and dropped by erasure.
+`contactGiveUps` counts the messages the retry gave up on: ids in `contact:outbox:gave-up`, each counted for 90 days from its give-up, then removed, and dropped by erasure.
 Any value above 0 is the signal, and the response carries no message data.
 `jobs` or `contactGiveUps` is `null` when Redis cannot be read.
 
