@@ -32,8 +32,8 @@ const AI_SEAM = 'features/ask/server/';
 const PURE_SEGMENTS = new Set(['server', 'model', 'wire']);
 const REACT_PACKAGES = /^react(?:-dom)?(?:\/|$)/;
 const AI_PACKAGES = /^(?:ai|@ai-sdk\/[^/]+)(?:\/|$)/;
-const SOURCE = /\.(?:ts|tsx|mts|cts)$/;
-const NOT_SHIPPED = /\.(?:test|spec|e2e)\.[cm]?tsx?$|\.d\.ts$/;
+const SOURCE = /\.(?:ts|tsx|mts|cts|js|jsx|mjs|cjs)$/;
+const NOT_SHIPPED = /\.(?:test|spec|e2e)\.[cm]?[jt]sx?$|\.d\.[cm]?ts$/;
 const SKIP_DIRS: ReadonlySet<string> = new Set(['node_modules', '__tests__', 'testing']);
 const PATH_SEPARATOR = '/';
 

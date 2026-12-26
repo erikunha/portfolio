@@ -28,7 +28,7 @@ The shipped graph points one way.
 
 No module reached from a `'use client'` file is in a `server/` folder. A type import counts. A type that both sides use lives in `model/` or `wire/`.
 
-The boundary report and the client to server test read imports from the parsed syntax tree. Every check normalises a path before it judges it. An `@/` path with an empty, `.` or `..` segment is a lint error, so a rule that matches the text sees one spelling.
+The boundary report and the client to server test read imports from the parsed syntax tree. The plugin, the report and that test resolve a path before they judge it. `noRestrictedImports` matches the text, so an empty, `.` or `..` segment in an `@/` path, or after the first climb of a relative one, is a lint error: those rules see one spelling. A final `/` is allowed.
 
 This record replaces these details and nothing else.
 
@@ -50,7 +50,7 @@ The strongest objection: the test counts `import type`, which the compiler erase
 
 The lastmod ledger and its reader live in `lib/discovery`. The `features` to `app` rule has two implementations to edit, the plugin and the report. The decision index lists locks only from records marked `Accepted`, so the `Locks:` line above repeats the three of 0026.
 
-No tool sees `import()` with a template substitution or a concatenation, `require.resolve` or `new URL`. Review holds the design system exception, the `index.ts` rules, the package limit of `content` and where new code goes.
+Brackets, `as`, `satisfies`, `!` and a type assertion around a loader or its path are read through. No tool sees a path built from a template substitution, a concatenation or a condition, a loader under another name (`(0, require)`, an alias, `module.require`, `createRequire`), `require.resolve` or `new URL`. Review holds the design system exception, the `index.ts` rules, the package limit of `content` and where new code goes.
 
 ## Revisit triggers
 

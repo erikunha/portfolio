@@ -10,7 +10,9 @@ import {
 } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, posix, relative, resolve } from 'node:path';
+import { setImmediate as nextTurn, setTimeout as sleep } from 'node:timers/promises';
 import { fileURLToPath } from 'node:url';
+import { stripVTControlCharacters } from 'node:util';
 import { z } from 'zod';
 import { gitText } from '../lib/git.ts';
 import { isMain } from '../lib/is-main.ts';
@@ -22,7 +24,23 @@ import {
   SOURCE_LINE_BREAK,
 } from './check-mutation-changed.ts';
 
-export type MutationReport = z.infer<typeof mutationReportSchema>;
+const fileSchema = mutationReportSchema.shape.files.valueType;
+const mutantSchema = fileSchema.shape.mutants.element.extend({
+  killedBy: z.array(z.string()).optional(),
+  statusReason: z.string().optional(),
+});
+const reportSchema = mutationReportSchema.extend({
+  files: z.record(z.string(), fileSchema.extend({ mutants: z.array(mutantSchema) })),
+  testFiles: z
+    .record(
+      z.string(),
+      z.object({ tests: z.array(z.object({ id: z.string(), name: z.string().min(1) })) }),
+    )
+    .optional(),
+});
+
+export type MutationReport = z.infer<typeof reportSchema>;
+type Mutant = z.infer<typeof mutantSchema>;
 
 type IncomparableReason =
   | 'no-mutants'
@@ -30,12 +48,18 @@ type IncomparableReason =
   | 'mutant-set-differs'
   | 'file-outside-scope'
   | 'unmeasured-file'
+  | 'not-measured'
   | 'nothing-detected';
 
 export type Comparison =
   | { kind: 'held'; detected: number; mutants: number }
   | { kind: 'lost'; mutants: readonly string[] }
-  | { kind: 'incomparable'; reason: IncomparableReason; detail: string };
+  | {
+      kind: 'incomparable';
+      reason: IncomparableReason;
+      detail: string;
+      lines?: readonly string[];
+    };
 
 interface MutantGroup {
   file: string;
@@ -65,8 +89,9 @@ interface MainOptions {
   err?: (line: string) => void;
 }
 
-const DETECTED: ReadonlySet<string> = new Set(['Killed', 'Timeout']);
-const MEASURED: ReadonlySet<string> = new Set([...DETECTED, 'Survived', 'NoCoverage']);
+const DETECTED: ReadonlySet<string> = new Set(['Killed']);
+const UNDETECTED: ReadonlySet<string> = new Set(['Survived', 'NoCoverage']);
+const VITEST_TIMEOUT = /^(?:Test|Hook) timed out in \d+ms/;
 const EXIT_LOST = 1;
 const ARGV_OFFSET = 2;
 const SCOPE_COMMAND = 'scope';
@@ -100,11 +125,32 @@ function incomparable(reason: IncomparableReason, detail: string): Comparison {
   return { kind: 'incomparable', reason, detail };
 }
 
+function killedStatus({ killedBy, statusReason }: Mutant, tests: ReadonlySet<string>): string {
+  if (!killedBy?.some((id) => tests.has(id))) return 'Killed with no named test';
+  if (statusReason === undefined) return 'Killed with no reason';
+  return VITEST_TIMEOUT.test(stripVTControlCharacters(statusReason))
+    ? 'Killed by a timeout'
+    : 'Killed';
+}
+
+function evidencedStatus(mutant: Mutant, tests: ReadonlySet<string>): string {
+  if (mutant.status === 'Killed') return killedStatus(mutant, tests);
+  if (mutant.status === 'Survived' && !mutant.testsCompleted) return 'Survived with no test run';
+  return mutant.status;
+}
+
+const isMeasured = (status: string): boolean => DETECTED.has(status) || UNDETECTED.has(status);
+
 function groupMutants(report: MutationReport): Groups {
+  const tests = new Set(
+    Object.values(report.testFiles ?? {}).flatMap((file) => file.tests.map(({ id }) => id)),
+  );
   const groups = new Map<string, MutantGroup>();
   for (const [file, { mutants }] of Object.entries(report.files)) {
-    for (const { mutatorName, location, replacement = '', status } of mutants) {
+    for (const mutant of mutants) {
+      const { mutatorName, location, replacement = '' } = mutant;
       const { start, end } = location;
+      const status = evidencedStatus(mutant, tests);
       const position = [start.line, start.column, end.line, end.column];
       const key = JSON.stringify([file, mutatorName, position, replacement]);
       const found = groups.get(key);
@@ -183,8 +229,8 @@ function lostMutants(before: Groups, after: Groups): string[] {
   return [...before].flatMap(([key, group]) => {
     const current = after.get(key)?.statuses ?? [];
     const was = detectedIn(group.statuses);
-    const missed = current.filter((status) => !DETECTED.has(status));
-    const count = Math.max(0, was.length - detectedIn(current).length);
+    const missed = current.filter((status) => UNDETECTED.has(status));
+    const count = Math.min(missed.length, Math.max(0, was.length - detectedIn(current).length));
     const preview = group.replacement
       .split(SOURCE_LINE_BREAK)
       .join(' ')
@@ -196,9 +242,12 @@ function lostMutants(before: Groups, after: Groups): string[] {
 }
 
 function unproven([name, report]: Runs[number], scope: readonly string[]): Comparison | null {
-  const unmeasured = scope.filter(
-    (file) => !report.files[file]?.mutants.some(({ status }) => MEASURED.has(status)),
+  const measured = new Set(
+    [...groupMutants(report).values()]
+      .filter((group) => group.statuses.some(isMeasured))
+      .map((group) => group.file),
   );
+  const unmeasured = scope.filter((file) => !measured.has(file));
   if (unmeasured.length > 0)
     return incomparable(
       'unmeasured-file',
@@ -211,6 +260,26 @@ function unproven([name, report]: Runs[number], scope: readonly string[]): Compa
         'nothing-detected',
         `the ${name} run detected no mutant, so there is nothing to hold`,
       );
+}
+
+function notMeasured(
+  runs: readonly (readonly ['before' | 'after', Groups])[],
+  lost: readonly string[],
+): Comparison | null {
+  const lines = runs.flatMap(([name, groups]) =>
+    [...groups.values()].flatMap((group) =>
+      group.statuses
+        .filter((status) => !isMeasured(status))
+        .map((status) => `${named(group)} ${name} ${status}`),
+    ),
+  );
+  if (lines.length === 0) return null;
+  return {
+    kind: 'incomparable',
+    reason: 'not-measured',
+    detail: `${lines.length} mutant result(s) not measured: take their files out of the scope and prove them with faults:run`,
+    lines: [...lines, ...lost.map((line) => `lost ${line}`)],
+  };
 }
 
 export function compareReports(
@@ -230,6 +299,14 @@ export function compareReports(
   const failure = differentSet(old, current) ?? unproven(['before', before], scope);
   if (failure) return failure;
   const lost = lostMutants(old, current);
+  const unmeasured = notMeasured(
+    [
+      ['before', old],
+      ['after', current],
+    ],
+    lost,
+  );
+  if (unmeasured) return unmeasured;
   if (lost.length > 0) return { kind: 'lost', mutants: lost };
   const statuses = [...old.values()].flatMap((group) => group.statuses);
   return { kind: 'held', detected: detectedIn(statuses).length, mutants: statuses.length };
@@ -267,6 +344,7 @@ function listScope(summaryPath: string, { cwd, log }: Required<MainOptions>): nu
 function announce(result: Comparison, { log, err }: Required<MainOptions>): number {
   if (result.kind === 'incomparable') {
     err(`incomparable: ${result.reason}: ${result.detail}`);
+    for (const line of result.lines ?? []) err(`  ${line}`);
     return EXIT_INFRA;
   }
   if (result.kind === 'lost') {
@@ -325,19 +403,31 @@ function readScope(path: string, cwd: string): string[] {
   return files;
 }
 
+function removeCheckout(directory: string, temporary: string, cwd: string): void {
+  rmSync(temporary, { recursive: true, force: true });
+  const listed = gitText(['worktree', 'list', '--porcelain'], { cwd }).split('\n');
+  if (listed.includes(`worktree ${directory}`))
+    gitText(['worktree', 'remove', '--force', '--force', directory], { cwd });
+}
+
+async function stopIfInterrupted(interrupted: AbortSignal): Promise<void> {
+  await sleep(0);
+  await nextTurn();
+  if (interrupted.aborted) throw new Error('interrupted');
+}
+
 async function withCheckout<T>(
   commit: string,
-  cwd: string,
+  { cwd, interrupted }: { cwd: string; interrupted: AbortSignal },
   use: (directory: string, temporary: string) => Promise<T>,
 ): Promise<T> {
   const temporary = mkdtempSync(join(realpathSync(tmpdir()), 'compare-mutants-'));
   const directory = join(temporary, 'before');
   const modules = join(directory, MODULES_DIRECTORY);
   let linked = false;
-  let added = false;
   try {
     gitText(['worktree', 'add', '--detach', directory, commit], { cwd });
-    added = true;
+    await stopIfInterrupted(interrupted);
     if (existsSync(join(cwd, MODULES_DIRECTORY))) {
       symlinkSync(realpathSync(join(cwd, MODULES_DIRECTORY)), modules, 'junction');
       linked = true;
@@ -345,8 +435,7 @@ async function withCheckout<T>(
     return await use(directory, temporary);
   } finally {
     if (linked) unlinkSync(modules);
-    if (added) gitText(['worktree', 'remove', '--force', directory], { cwd });
-    rmSync(temporary, { recursive: true, force: true });
+    removeCheckout(directory, temporary, cwd);
   }
 }
 
@@ -367,7 +456,7 @@ function requireSameSources(
 async function measure(request: MutantRun, run: RunMutants): Promise<MutationReport> {
   await run(request);
   if (request.interrupted.aborted) throw new Error('interrupted');
-  return parseInput(request.report, 'report', mutationReportSchema);
+  return parseInput(request.report, 'report', reportSchema);
 }
 
 async function interruptible<T>(work: (interrupted: AbortSignal) => Promise<T>): Promise<T> {
@@ -389,8 +478,8 @@ async function compareWithBase(
   const { cwd, run } = options;
   const files = readScope(resolve(cwd, scopePath), cwd);
   const commit = resolveBase(ref, cwd);
-  return withCheckout(commit, cwd, (checkout, temporary) =>
-    interruptible(async (interrupted) => {
+  return interruptible((interrupted) =>
+    withCheckout(commit, { cwd, interrupted }, async (checkout, temporary) => {
       requireSameSources(files, ref, checkout, cwd);
       const shared = { files, interrupted };
       const before = await measure(
@@ -401,7 +490,8 @@ async function compareWithBase(
       const early =
         withoutMutants(runs) ??
         outsideScope(runs, new Set(files)) ??
-        unproven(['before', before], files);
+        unproven(['before', before], files) ??
+        notMeasured([['before', groupMutants(before)]], []);
       if (early) return announce(early, options);
       const after = await measure(
         { ...shared, dir: cwd, report: join(temporary, 'after.json') },

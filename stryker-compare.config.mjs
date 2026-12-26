@@ -14,6 +14,7 @@ export default {
   mutate: JSON.parse(selected).map(literalGlob),
   incremental: false,
   force: true,
+  ignoreStatic: false,
   thresholds: { ...base.thresholds, break: null },
   reporters: ['progress-append-only', 'json'],
   jsonReporter: { fileName: report },

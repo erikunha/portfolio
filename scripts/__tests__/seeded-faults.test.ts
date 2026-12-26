@@ -10,8 +10,10 @@ import {
 } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { delimiter, dirname, join, resolve } from 'node:path';
+import fc from 'fast-check';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { main, type RunOutcome } from '@/scripts/gates/seeded-faults';
+import { judge, main, type RunOutcome } from '@/scripts/gates/seeded-faults';
+import { treeFingerprint } from '@/scripts/lib/tree-fingerprint';
 
 const SUBPROCESS_TEST_TIMEOUT_MS = 60_000;
 const MARKER_WAIT_MS = 30_000;
@@ -83,8 +85,57 @@ const resultPath = (): string => join(root, 'result.json');
 const readResult = (): unknown => JSON.parse(readFileSync(resultPath(), 'utf8'));
 const scopeFile = (): string => write('scope.txt', `${FILE}\n`);
 
-const passes: RunOutcome = { status: 0, output: '' };
-const fails: RunOutcome = { status: 1, output: '' };
+interface Problem {
+  name: string;
+  message: string;
+}
+
+interface TestEntry {
+  name: string;
+  state: string;
+  errors: Problem[];
+}
+
+interface ModuleEntry {
+  file: string;
+  state: string;
+  errors: Problem[];
+  tests: TestEntry[];
+}
+
+interface Report {
+  reason: string;
+  unhandled: Problem[];
+  modules: ModuleEntry[];
+}
+
+const problem = (message: string, name = 'Error'): Problem => ({ name, message });
+
+const testEntry = (state: string, errors: Problem[] = []): TestEntry => ({
+  name: `a > ${state}`,
+  state,
+  errors,
+});
+
+const passing = testEntry('passed');
+const failing = testEntry('failed', [problem('expected x', 'AssertionError')]);
+
+function reportOf(
+  tests: TestEntry[],
+  over: Partial<Report> & { errors?: Problem[]; state?: string } = {},
+): Report {
+  const failed = tests.some((entry) => entry.state === 'failed');
+  const { errors = [], state = failed ? 'failed' : 'passed', ...rest } = over;
+  return {
+    reason: failed ? 'failed' : 'passed',
+    unhandled: [],
+    modules: [{ file: 'src/a.test.ts', state, errors, tests }],
+    ...rest,
+  };
+}
+
+const passes: RunOutcome = { status: 0, output: '', report: reportOf([passing]) };
+const fails: RunOutcome = { status: 1, output: '', report: reportOf([passing, failing]) };
 
 function runner(faulted: (content: string) => RunOutcome, baseline = passes) {
   return vi.fn(async (_targets: readonly string[]) => {
@@ -109,6 +160,8 @@ const outcomes = (name: string, record: Record<string, string>, scope = [FILE]):
   write(
     name,
     JSON.stringify({
+      run: name,
+      tree: treeFingerprint(repo, []),
       scope,
       faults: Object.fromEntries(
         Object.entries(record).map(([id, verdict]) => [id, { hash: `hash-of-${id}`, verdict }]),
@@ -117,6 +170,8 @@ const outcomes = (name: string, record: Record<string, string>, scope = [FILE]):
   );
 
 const recorded = (record: Record<string, string>): unknown => ({
+  run: expect.any(String),
+  tree: expect.any(String),
   scope: [FILE],
   faults: Object.fromEntries(
     Object.entries(record).map(([id, verdict]) => [id, { hash: expect.any(String), verdict }]),
@@ -144,7 +199,7 @@ describe('seeded faults run', { timeout: SUBPROCESS_TEST_TIMEOUT_MS }, () => {
     expect(await execute([fault()], run)).toBe(0);
     expect(readResult()).toEqual(recorded({ F1: 'caught' }));
     expect(out).toEqual(['ran: 1 faults, 1 caught, 0 missed:']);
-    expect(run.mock.calls.map(([targets]) => targets)).toEqual([[FILE], [FILE]]);
+    expect(run.mock.calls.map(([targets]) => targets)).toEqual([[FILE], [FILE], [FILE]]);
     expect(source()).toBe(SOURCE);
   });
 
@@ -239,7 +294,9 @@ describe('seeded faults run', { timeout: SUBPROCESS_TEST_TIMEOUT_MS }, () => {
       output: 'No test files found, exiting with code 1\n',
     }));
     expect(await execute([fault()], run)).toBe(2);
-    expect(errors).toEqual(['seeded-faults: F1: no test ran, run again']);
+    expect(errors).toEqual([
+      'seeded-faults: F1: not measured, no test report (exit 1): No test files found, exiting with code 1, run again',
+    ]);
     expect(source()).toBe(SOURCE);
   });
 
@@ -250,19 +307,140 @@ describe('seeded faults run', { timeout: SUBPROCESS_TEST_TIMEOUT_MS }, () => {
     expect(run).toHaveBeenCalledTimes(1);
   });
 
+  const exit = (status: number | null, report?: unknown): RunOutcome => ({
+    status,
+    output: '',
+    report,
+  });
+  const unhandled = (message: string): Report =>
+    reportOf([passing], { unhandled: [problem(message)] });
+
   it.each([
-    ['Error: Test timed out in 30000ms.', 'timeout'],
-    ['Error: Hook timed out in 10000ms.', 'timeout'],
-    ['Error: Worker exited unexpectedly', 'worker crash'],
-  ])('reports a timeout instead of caught on %s', async (output, reason) => {
+    ['an exit code with no report', exit(1), 'no test report (exit 1)'],
+    ['a report that is not one', exit(1, { reason: 'failed' }), 'no test report (exit 1)'],
+    [
+      'a passing report and a budget exit',
+      exit(1, reportOf([passing])),
+      'exit 1 with no failed test',
+    ],
+    [
+      'a worker that exited',
+      exit(1, unhandled('Worker exited unexpectedly')),
+      'unhandled error: Worker exited unexpectedly',
+    ],
+    [
+      'a worker that did not start',
+      exit(1, unhandled('[vitest-pool]: Failed to start forks worker for test files a.')),
+      'unhandled error: [vitest-pool]: Failed to start forks worker for test files a.',
+    ],
+    [
+      'a worker that started too late',
+      exit(1, unhandled('[vitest-pool]: Timeout starting forks runner.')),
+      'unhandled error: [vitest-pool]: Timeout starting forks runner.',
+    ],
+    [
+      'a worker that emitted an error',
+      exit(1, unhandled('[vitest-pool]: Worker forks emitted error.')),
+      'unhandled error: [vitest-pool]: Worker forks emitted error.',
+    ],
+    [
+      'an unhandled error beside a failed test',
+      exit(1, reportOf([failing], { unhandled: [problem('loose')] })),
+      'unhandled error: loose',
+    ],
+    [
+      'a test timeout',
+      exit(1, reportOf([testEntry('failed', [problem('slow', 'TestTimeoutError')])])),
+      'timeout in a > failed',
+    ],
+    [
+      'a hook timeout beside a failed test',
+      exit(1, reportOf([failing, testEntry('failed', [problem('slow', 'HookTimeoutError')])])),
+      'timeout in a > failed',
+    ],
+    [
+      'an error outside a test',
+      exit(1, reportOf([failing], { errors: [problem('cannot load')] })),
+      'error outside a test in src/a.test.ts: cannot load',
+    ],
+    [
+      'a file that failed with no failed test',
+      exit(1, reportOf([passing], { state: 'failed', reason: 'failed' })),
+      'src/a.test.ts failed with no failed test',
+    ],
+    [
+      'a file that did not finish',
+      exit(1, reportOf([failing], { state: 'queued' })),
+      'src/a.test.ts did not finish',
+    ],
+    [
+      'a test that did not finish',
+      exit(1, reportOf([failing, testEntry('pending')])),
+      'a > pending did not finish',
+    ],
+    [
+      'a failed test with no error',
+      exit(1, reportOf([testEntry('failed')])),
+      'a > failed failed with no error',
+    ],
+    [
+      'an interrupted run',
+      exit(1, reportOf([failing], { reason: 'interrupted' })),
+      'the run ended as interrupted',
+    ],
+    ['a failed test and a clean exit', exit(0, reportOf([failing])), 'exit 0 with a failed test'],
+    ['only skipped tests', exit(0, reportOf([testEntry('skipped')])), 'no test ran'],
+    ['no test module', exit(0, reportOf([], { modules: [] })), 'no test ran'],
+  ] as const)('is not caught after %s', async (_case, outcome, why) => {
     expect(
       await execute(
         [fault()],
-        runner(() => ({ status: 1, output })),
+        runner(() => outcome),
       ),
     ).toBe(2);
-    expect(errors).toEqual([`seeded-faults: F1: ${reason}, run again`]);
+    expect(errors).toEqual([`seeded-faults: F1: not measured, ${why}, run again`]);
     expect(source()).toBe(SOURCE);
+    expect(existsSync(resultPath())).toBe(false);
+  });
+
+  it('runs every fault and names each one it could not measure', async () => {
+    const second = fault({ id: 'F2', old: "second = 'x'", new: "second = ''" });
+    const run = runner((content) => exit(1, unhandled(content.includes("first = ''") ? 'a' : 'b')));
+    expect(await execute([fault(), second], run)).toBe(2);
+    expect(errors).toEqual([
+      'seeded-faults: F1: not measured, unhandled error: a, run again\nF2: not measured, unhandled error: b, run again',
+    ]);
+    expect(existsSync(resultPath())).toBe(false);
+  });
+
+  it('refuses a baseline that was not measured', async () => {
+    const run = runner(() => fails, exit(1, unhandled('loose')));
+    expect(await execute([fault()], run)).toBe(2);
+    expect(errors).toEqual([
+      'seeded-faults: baseline: not measured, unhandled error: loose, run again',
+    ]);
+    expect(run).toHaveBeenCalledTimes(1);
+  });
+
+  it('keeps no result when the tests fail after the faults are gone', async () => {
+    let clean = 0;
+    const run = vi.fn(async (_targets: readonly string[]) => {
+      if (source() !== SOURCE) return fails;
+      clean += 1;
+      return clean === 1 ? passes : fails;
+    });
+    expect(await execute([fault()], run)).toBe(2);
+    expect(errors).toEqual(['seeded-faults: tests fail without any fault']);
+    expect(existsSync(resultPath())).toBe(false);
+  });
+
+  it('keeps no result when the tree changed during the run', async () => {
+    const run = runner(() => {
+      write('repo/src/a.test.ts', 'export {};\n');
+      return fails;
+    });
+    expect(await execute([fault()], run)).toBe(2);
+    expect(errors).toEqual(['seeded-faults: the tree changed during the run, run again']);
     expect(existsSync(resultPath())).toBe(false);
   });
 
@@ -334,6 +512,75 @@ describe('seeded faults run', { timeout: SUBPROCESS_TEST_TIMEOUT_MS }, () => {
   );
 });
 
+describe('judge', () => {
+  const mostly = <T>(usual: fc.Arbitrary<T>, rare: fc.Arbitrary<T>) =>
+    fc.oneof({ weight: 12, arbitrary: usual }, { weight: 1, arbitrary: rare });
+  const name = fc.constantFrom('Error', 'AssertionError', 'TestTimeoutError', 'HookTimeoutError');
+  const problems = fc.array(
+    name.map((kind) => problem('m', kind)),
+    { minLength: 1, maxLength: 2 },
+  );
+  const none = fc.constant<Problem[]>([]);
+  const oddState = fc.constantFrom('pending', 'queued', 'other');
+  const anyTest = fc.record({
+    name: fc.constant('t'),
+    state: mostly(fc.constantFrom('passed', 'failed', 'skipped'), oddState),
+    errors: fc.oneof(none, problems),
+  });
+  const anyModule = fc.record({
+    file: fc.constant('f'),
+    state: mostly(fc.constantFrom('passed', 'failed'), oddState),
+    errors: mostly(none, problems),
+    tests: fc.array(anyTest, { maxLength: 3 }),
+  });
+  const anyReport = fc.option(
+    fc.record({
+      reason: mostly(fc.constantFrom('passed', 'failed'), fc.constantFrom('interrupted', 'other')),
+      unhandled: mostly(none, problems),
+      modules: fc.array(anyModule, { maxLength: 2 }),
+    }),
+    { nil: undefined, freq: 12 },
+  );
+  const anyOutcome = fc.record({
+    status: mostly(fc.constantFrom(0, 1), fc.constantFrom(2, 137, null)),
+    signal: mostly(fc.constant(null), fc.constant('SIGKILL' as const)),
+    output: fc.constant(''),
+    report: anyReport,
+  });
+
+  it('calls a run caught or missed only when it finished cleanly', () => {
+    const seen = new Set<string>();
+    fc.assert(
+      fc.property(anyOutcome, ({ status, signal, output, report }) => {
+        const { kind } = judge({ status, signal, output, report });
+        seen.add(kind);
+        if (kind === 'not-measured') return;
+        const modules = report?.modules ?? [];
+        const tests = modules.flatMap((entry) => entry.tests);
+        expect(signal).toBeNull();
+        expect(report?.unhandled).toEqual([]);
+        expect(modules.flatMap((entry) => entry.errors)).toEqual([]);
+        expect(
+          modules.every((entry) => ['passed', 'failed', 'skipped'].includes(entry.state)),
+        ).toBe(true);
+        expect(tests.every((entry) => ['passed', 'failed', 'skipped'].includes(entry.state))).toBe(
+          true,
+        );
+        expect(
+          tests.flatMap((entry) => entry.errors).filter((error) => /Timeout/.test(error.name)),
+        ).toEqual([]);
+        const failed = tests.filter((entry) => entry.state === 'failed');
+        expect(status).toBe(kind === 'failed' ? 1 : 0);
+        expect(failed.length > 0).toBe(kind === 'failed');
+        expect(failed.every((entry) => entry.errors.length > 0)).toBe(true);
+        expect(tests.some((entry) => entry.state !== 'skipped')).toBe(true);
+      }),
+      { numRuns: 5000 },
+    );
+    expect([...seen].sort()).toEqual(['failed', 'not-measured', 'passed']);
+  });
+});
+
 describe('seeded faults compare', { timeout: SUBPROCESS_TEST_TIMEOUT_MS }, () => {
   const compare = (before: string, after: string): Promise<number> =>
     faults(['compare', before, after]);
@@ -379,6 +626,39 @@ describe('seeded faults compare', { timeout: SUBPROCESS_TEST_TIMEOUT_MS }, () =>
     return path;
   };
 
+  it('refuses a result compared with itself', async () => {
+    const before = await ran('before.json', [fault()]);
+    errors = [];
+    expect(await compare(before, before)).toBe(2);
+    expect(errors).toEqual(['seeded-faults: both results come from one run']);
+  });
+
+  it('refuses an after result made before the tree changed', async () => {
+    const before = await ran('before.json', [fault()]);
+    const after = await ran('after.json', [fault()]);
+    write('repo/src/a.test.ts', 'export {};\n');
+    errors = [];
+    expect(await compare(before, after)).toBe(2);
+    expect(errors).toEqual([
+      'seeded-faults: the result after was not made on this tree, run it again',
+    ]);
+  });
+
+  it('holds when only the tests changed between the runs, committed or not', async () => {
+    const before = await ran('before.json', [fault()]);
+    write('repo/src/a.test.ts', 'export {};\n');
+    const after = await ran('after.json', [fault()]);
+    git('add', '-A');
+    commit('tests');
+    expect(await compare(before, after)).toBe(0);
+  });
+
+  it('holds when the results are written inside the tree', async () => {
+    const before = await ran('repo/before.json', [fault()]);
+    const after = await ran('repo/after.json', [fault()]);
+    expect(await compare(before, after)).toBe(0);
+  });
+
   it('refuses a fault edited between the runs under the same id', async () => {
     const before = await ran('before.json', [fault()]);
     const after = await ran('after.json', [fault({ new: "first = 'y'" })]);
@@ -419,9 +699,13 @@ describe('seeded faults compare', { timeout: SUBPROCESS_TEST_TIMEOUT_MS }, () =>
     ['no outcome', '{"scope": ["src/a.ts"], "faults": {}}'],
     [
       'an unknown outcome',
-      '{"scope": ["src/a.ts"], "faults": {"F1": {"hash": "h", "verdict": "maybe"}}}',
+      '{"run": "r", "tree": "t", "scope": ["src/a.ts"], "faults": {"F1": {"hash": "h", "verdict": "maybe"}}}',
     ],
-    ['no hash', '{"scope": ["src/a.ts"], "faults": {"F1": "caught"}}'],
+    ['no hash', '{"run": "r", "tree": "t", "scope": ["src/a.ts"], "faults": {"F1": "caught"}}'],
+    [
+      'no tree',
+      '{"run": "r", "scope": ["src/a.ts"], "faults": {"F1": {"hash": "h", "verdict": "caught"}}}',
+    ],
     ['broken JSON', '{"faults":'],
   ])('refuses a result with %s', async (_case, body) => {
     const good = outcomes('good.json', { F1: 'caught' });
@@ -448,6 +732,7 @@ describe('seeded faults command', { timeout: SUBPROCESS_TEST_TIMEOUT_MS }, () =>
         '#!/bin/sh',
         `printf '%s\\n' "$*" >> '${calls}'`,
         `if grep -q "first = ''" ${FILE}; then : > '${marker}'; ${onFault}; fi`,
+        `printf '%s' '${JSON.stringify(passes.report)}' > "$SEEDED_FAULTS_REPORT"`,
         'exit 0',
         '',
       ].join('\n'),
@@ -473,10 +758,12 @@ describe('seeded faults command', { timeout: SUBPROCESS_TEST_TIMEOUT_MS }, () =>
   }
 
   it('runs the related tests and fails a run that finds none', async () => {
-    const { closed, calls } = command('exit 1');
+    const { closed, calls } = command(
+      `printf '%s' '${JSON.stringify(fails.report)}' > "$SEEDED_FAULTS_REPORT"; exit 1`,
+    );
     expect(await closed).toMatchObject({ code: 0, stdout: 'ran: 1 faults, 1 caught, 0 missed:\n' });
-    const call = `exec vitest related --run --testTimeout=30000 --passWithNoTests=false ${FILE}`;
-    expect(readFileSync(calls, 'utf8')).toBe(`${call}\n${call}\n`);
+    const call = `exec vitest related --run --testTimeout=30000 --passWithNoTests=false --reporter=${SCRIPT} ${FILE}`;
+    expect(readFileSync(calls, 'utf8')).toBe(`${call}\n${call}\n${call}\n`);
     expect(source()).toBe(SOURCE);
   });
 
@@ -487,7 +774,9 @@ describe('seeded faults command', { timeout: SUBPROCESS_TEST_TIMEOUT_MS }, () =>
     const { closed } = command(onFault);
     const result = await closed;
     expect(result.code).toBe(2);
-    expect(result.stderr).toContain(`seeded-faults: F1: test run stopped by ${reason}, run again`);
+    expect(result.stderr).toContain(
+      `seeded-faults: F1: not measured, test run stopped by ${reason}, run again`,
+    );
     expect(source()).toBe(SOURCE);
     expect(existsSync(resultPath())).toBe(false);
   });

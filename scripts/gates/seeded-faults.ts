@@ -1,17 +1,22 @@
 import { spawn } from 'node:child_process';
-import { createHash } from 'node:crypto';
-import { existsSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
-import { resolve } from 'node:path';
+import { createHash, randomUUID } from 'node:crypto';
+import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join, resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { stripVTControlCharacters } from 'node:util';
 import ts from '@typescript/typescript6';
+import type { TestModule } from 'vitest/node';
 import { z } from 'zod';
 import { gitText } from '../lib/git.ts';
 import { isMain } from '../lib/is-main.ts';
+import { treeFingerprint } from '../lib/tree-fingerprint.ts';
 
 export interface RunOutcome {
   status: number | null;
   output: string;
   signal?: NodeJS.Signals | null;
+  report?: unknown;
 }
 
 type RunTests = (targets: readonly string[], interrupted: AbortSignal) => Promise<RunOutcome>;
@@ -31,12 +36,11 @@ const ARGV_OFFSET = 2;
 const RUN_ARGS = 3;
 const COMPARE_ARGS = 3;
 const COMPARE_COMMAND = 'compare';
-const TIMEOUT_OUTPUT = /(?:Test|Hook) timed out/;
-const WORKER_CRASH_OUTPUT = /Worker exited unexpectedly/;
-const NO_TEST_OUTPUT = /No test files found/;
 const SCRIPT_FILE = /\.[cm]?[jt]sx?$/;
 const JSON_FILE = /\.json$/;
 const STOP_SIGNALS = ['SIGINT', 'SIGTERM', 'SIGHUP'] as const;
+const FAULT_REPORT_ENV = 'SEEDED_FAULTS_REPORT';
+const REPORTER = fileURLToPath(import.meta.url);
 const VITEST_RELATED = [
   'exec',
   'vitest',
@@ -44,10 +48,16 @@ const VITEST_RELATED = [
   '--run',
   '--testTimeout=30000',
   '--passWithNoTests=false',
+  `--reporter=${REPORTER}`,
 ];
+const TIMEOUT_ERRORS: ReadonlySet<string> = new Set(['TestTimeoutError', 'HookTimeoutError']);
+const FINISHED_STATES: ReadonlySet<string> = new Set(['passed', 'failed', 'skipped']);
+const RUN_REASONS: ReadonlySet<string> = new Set(['passed', 'failed']);
+const PASSED = 'passed';
+const FAILED = 'failed';
+const EXIT_TESTS_FAILED = 1;
 const CAUGHT = 'caught';
 const MISSED = 'missed';
-type Verdict = typeof CAUGHT | typeof MISSED;
 const USAGE =
   'usage: seeded-faults <list.json> <scope.txt> <result.json> | seeded-faults compare <before.json> <after.json>';
 
@@ -73,9 +83,31 @@ const listSchema = z.object({
 const outcomeSchema = z.object({ hash: z.string().min(1), verdict: z.enum([CAUGHT, MISSED]) });
 
 const resultSchema = z.object({
+  run: z.string().min(1),
+  tree: z.string().min(1),
   scope: z.array(z.string()).min(1),
   faults: z.record(z.string(), outcomeSchema).refine((faults) => Object.keys(faults).length > 0),
 });
+
+const problemsSchema = z.array(z.object({ name: z.string(), message: z.string() }));
+const testSchema = z.object({ name: z.string(), state: z.string(), errors: problemsSchema });
+const moduleSchema = z.object({
+  file: z.string(),
+  state: z.string(),
+  errors: problemsSchema,
+  tests: z.array(testSchema),
+});
+const runReportSchema = z.object({
+  reason: z.string(),
+  unhandled: problemsSchema,
+  modules: z.array(moduleSchema),
+});
+
+type RunReport = z.infer<typeof runReportSchema>;
+type TestModuleReport = z.infer<typeof moduleSchema>;
+
+export type Measurement =
+  { kind: 'passed' } | { kind: 'failed' } | { kind: 'not-measured'; why: string };
 
 type Fault = z.infer<typeof faultSchema>;
 type Outcomes = z.infer<typeof resultSchema>['faults'];
@@ -178,13 +210,63 @@ function killGroup(leader: number): void {
   }
 }
 
+interface ReportedError {
+  name?: string;
+  message?: string;
+}
+
+function problems(errors: readonly ReportedError[] = []): RunReport['unhandled'] {
+  return errors.map(({ name = 'Error', message = '' }) => ({ name, message }));
+}
+
+function moduleReport(module: TestModule): TestModuleReport {
+  const suiteErrors = [...module.children.allSuites()].flatMap((suite) => suite.errors());
+  return {
+    file: module.relativeModuleId,
+    state: module.state(),
+    errors: problems([...module.errors(), ...suiteErrors]),
+    tests: [...module.children.allTests()].map((test) => {
+      const { state, errors } = test.result();
+      return { name: test.fullName, state, errors: problems(errors) };
+    }),
+  };
+}
+
+export default class FaultReporter {
+  onTestRunEnd(
+    modules: readonly TestModule[],
+    unhandled: readonly ReportedError[],
+    reason: string,
+  ): void {
+    const path = process.env[FAULT_REPORT_ENV];
+    if (!path) return;
+    const report: RunReport = {
+      reason,
+      unhandled: problems(unhandled),
+      modules: modules.map(moduleReport),
+    };
+    writeFileSync(path, JSON.stringify(report));
+  }
+}
+
+function reportIn(path: string): unknown {
+  try {
+    return JSON.parse(readFileSync(path, 'utf8'));
+  } catch {
+    return undefined;
+  }
+}
+
 function vitestRelated(cwd: string): RunTests {
   return (targets, interrupted) =>
     new Promise((done, fail) => {
+      const temporary = mkdtempSync(join(tmpdir(), 'seeded-faults-run-'));
+      const path = join(temporary, 'report.json');
       const child = spawn('pnpm', [...VITEST_RELATED, ...targets], {
         cwd,
         detached: true,
         stdio: ['ignore', 'pipe', 'pipe'],
+        env: { ...process.env, [FAULT_REPORT_ENV]: path },
       });
       const chunks: Buffer[] = [];
       const stop = (): void => {
@@ -196,20 +278,63 @@ function vitestRelated(cwd: string): RunTests {
       child.on('error', fail);
       child.on('close', (status, signal) => {
         interrupted.removeEventListener('abort', stop);
-        done({ status, signal, output: Buffer.concat(chunks).toString('utf8') });
+        const report = reportIn(path);
+        rmSync(temporary, { recursive: true, force: true });
+        done({ status, signal, report, output: Buffer.concat(chunks).toString('utf8') });
       });
     });
 }
 
-function verdict(id: string, { status, signal, output }: RunOutcome): Verdict {
-  const text = stripVTControlCharacters(output);
-  if (TIMEOUT_OUTPUT.test(text)) throw new Error(`${id}: timeout, run again`);
-  if (WORKER_CRASH_OUTPUT.test(text)) throw new Error(`${id}: worker crash, run again`);
-  if (NO_TEST_OUTPUT.test(text)) throw new Error(`${id}: no test ran, run again`);
-  if (status === null || status > FIRST_SIGNAL_EXIT_CODE)
-    throw new Error(`${id}: test run stopped by ${signal ?? `exit ${status}`}, run again`);
-  return status === EXIT_OK ? MISSED : CAUGHT;
+const firstLine = (text: string): string => text.split('\n', 1)[0] ?? '';
+
+const lastLine = (output: string): string =>
+  stripVTControlCharacters(output).trim().split('\n').at(-1) ?? '';
+
+const notMeasured = (why: string): Measurement => ({ kind: 'not-measured', why });
+
+function unfinished({ file, state, errors, tests }: TestModuleReport): string | null {
+  const [error] = errors;
+  if (error) return `error outside a test in ${file}: ${firstLine(error.message)}`;
+  const timedOut = tests.find((test) => test.errors.some(({ name }) => TIMEOUT_ERRORS.has(name)));
+  if (timedOut) return `timeout in ${timedOut.name}`;
+  if (!FINISHED_STATES.has(state)) return `${file} did not finish`;
+  const open = tests.find((test) => !FINISHED_STATES.has(test.state));
+  if (open) return `${open.name} did not finish`;
+  const silent = tests.find((test) => test.state === FAILED && test.errors.length === 0);
+  if (silent) return `${silent.name} failed with no error`;
+  if (state === FAILED && !tests.some((test) => test.state === FAILED))
+    return `${file} failed with no failed test`;
+  return null;
 }
+
+function judgeReport(status: number, { reason, unhandled, modules }: RunReport): Measurement {
+  if (!RUN_REASONS.has(reason)) return notMeasured(`the run ended as ${reason}`);
+  const [loose] = unhandled;
+  if (loose) return notMeasured(`unhandled error: ${firstLine(loose.message)}`);
+  const broken = modules.map(unfinished).find((why) => why !== null);
+  if (broken) return notMeasured(broken);
+  const tests = modules.flatMap((module) => module.tests);
+  if (tests.some((test) => test.state === FAILED))
+    return status === EXIT_TESTS_FAILED
+      ? { kind: FAILED }
+      : notMeasured(`exit ${status} with a failed test`);
+  if (!tests.some((test) => test.state === PASSED)) return notMeasured('no test ran');
+  return status === EXIT_OK && reason === PASSED
+    ? { kind: PASSED }
+    : notMeasured(`exit ${status} with no failed test`);
+}
+
+export function judge({ status, signal, output, report }: RunOutcome): Measurement {
+  if (status === null || signal || status > FIRST_SIGNAL_EXIT_CODE)
+    return notMeasured(`test run stopped by ${signal ?? `exit ${status}`}`);
+  const parsed = runReportSchema.safeParse(report);
+  if (parsed.success) return judgeReport(status, parsed.data);
+  const said = lastLine(output);
+  return notMeasured(`no test report (exit ${status})${said && `: ${said}`}`);
+}
+
+const unmeasured = (label: string, why: string): string =>
+  `${label}: not measured, ${why}, run again`;
 
 async function runSeeded(seed: Seed, { scope, run, interrupted }: Session): Promise<RunOutcome> {
   const restore = (): void => writeFileSync(seed.path, seed.original);
@@ -223,17 +348,30 @@ async function runSeeded(seed: Seed, { scope, run, interrupted }: Session): Prom
   }
 }
 
-async function outcomesOf(seeds: readonly Seed[], session: Session): Promise<Outcomes> {
-  const { scope, run, interrupted } = session;
-  const baseline = await run(scope, interrupted);
+async function requireGreen({ scope, run, interrupted }: Session): Promise<void> {
+  const outcome = await run(scope, interrupted);
   if (interrupted.aborted) throw new Error('interrupted');
-  if (baseline.status !== EXIT_OK) throw new Error('tests fail without any fault');
+  const measurement = judge(outcome);
+  if (measurement.kind === 'not-measured') throw new Error(unmeasured('baseline', measurement.why));
+  if (measurement.kind === FAILED) throw new Error('tests fail without any fault');
+}
+
+async function outcomesOf(seeds: readonly Seed[], session: Session): Promise<Outcomes> {
+  await requireGreen(session);
   const outcomes: Outcomes = {};
+  const unknown: string[] = [];
   for (const seed of seeds) {
     const outcome = await runSeeded(seed, session);
-    if (interrupted.aborted) throw new Error(`interrupted, restored ${seed.file}`);
-    outcomes[seed.id] = { hash: seed.hash, verdict: verdict(seed.id, outcome) };
+    if (session.interrupted.aborted) throw new Error(`interrupted, restored ${seed.file}`);
+    const measurement = judge(outcome);
+    if (measurement.kind === 'not-measured') unknown.push(unmeasured(seed.id, measurement.why));
+    else {
+      const verdict = measurement.kind === FAILED ? CAUGHT : MISSED;
+      outcomes[seed.id] = { hash: seed.hash, verdict };
+    }
   }
+  if (unknown.length > 0) throw new Error(unknown.join('\n'));
+  await requireGreen(session);
   return outcomes;
 }
 
@@ -263,8 +401,13 @@ async function runList(
   }
   const { faults } = readJson(cwd, listPath, listSchema);
   const scope = readScope(cwd, scopePath);
-  const outcomes = await interruptible(prepare(cwd, faults), scope, run);
-  writeFileSync(result, `${JSON.stringify({ scope, faults: outcomes }, null, 2)}\n`);
+  const seeds = prepare(cwd, faults);
+  const tree = treeFingerprint(cwd, [result]);
+  const outcomes = await interruptible(seeds, scope, run);
+  if (treeFingerprint(cwd, [result]) !== tree)
+    throw new Error('the tree changed during the run, run again');
+  const written = { run: randomUUID(), tree, scope, faults: outcomes };
+  writeFileSync(result, `${JSON.stringify(written, null, 2)}\n`);
   const ids = Object.keys(outcomes);
   const missed = ids.filter((id) => outcomes[id]?.verdict === MISSED);
   log(
@@ -293,6 +436,9 @@ function compareResults(
   const changed = ids.filter((id) => before[id]?.hash !== after[id]?.hash);
   if (changed.length > 0) throw new Error(`fault changed between the runs: ${changed.join(', ')}`);
   if (!sameScope(first.scope, second.scope)) throw new Error('scopes differ');
+  if (first.run === second.run) throw new Error('both results come from one run');
+  if (second.tree !== treeFingerprint(cwd, [afterPath]))
+    throw new Error('the result after was not made on this tree, run it again');
   const caught = ids.filter((id) => before[id]?.verdict === CAUGHT);
   if (caught.length === 0)
     throw new Error('the run before caught no fault, so there is nothing to hold');

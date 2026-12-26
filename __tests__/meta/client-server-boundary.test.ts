@@ -9,8 +9,8 @@ import { listFiles } from '@/scripts/lib/walk';
 
 const SHIPPED_ROOTS = ['app', 'components', 'content', 'design-system', 'features', 'lib'];
 const SKIP_DIRS: ReadonlySet<string> = new Set(['node_modules', '__tests__', 'testing']);
-const SOURCE_FILE = /\.tsx?$/;
-const NOT_SHIPPED = /\.(?:test|spec|e2e)\.tsx?$|\.d\.ts$/;
+const SOURCE_FILE = /\.[cm]?[jt]sx?$/;
+const NOT_SHIPPED = /\.(?:test|spec|e2e)\.[cm]?[jt]sx?$|\.d\.[cm]?ts$/;
 const SERVER_SEGMENT = 'server';
 const CHAIN_SEPARATOR = ' -> ';
 
@@ -135,6 +135,21 @@ describe('the client to server scanner', () => {
     expect(serverReachedByClient(root).chains).toEqual([
       'features/a/ui/g.client.tsx -> features/a/server/g.ts',
       'features/a/ui/h.client.ts -> features/a/server/h.ts',
+    ]);
+  });
+
+  it('follows a module script and a .js specifier that names a source', () => {
+    const root = seed({
+      'features/a/ui/i.client.ts': client("import { v } from './helper.mjs';"),
+      'features/a/ui/helper.mjs': "export * from '../server/m';\n",
+      'features/a/ui/j.client.js': client("import { v } from '../server/j.js';"),
+      'features/a/server/m.ts': SERVER_MODULE,
+      'features/a/server/j.ts': SERVER_MODULE,
+    });
+
+    expect(serverReachedByClient(root).chains).toEqual([
+      'features/a/ui/i.client.ts -> features/a/ui/helper.mjs -> features/a/server/m.ts',
+      'features/a/ui/j.client.js -> features/a/server/j.ts',
     ]);
   });
 

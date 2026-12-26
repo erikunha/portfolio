@@ -40,7 +40,7 @@ Assertions in `waitFor` stay; a lone `await findBy*` is none. A case left withou
 
 **Merge** then, losing none: cases differing only in data become `it.each`; files of a unit merge only with equal `vi.mock`, `vi.doMock` and `resetModules`.
 
-**Accept** a batch if `mutants:compare <base> <scope>` and `faults:run compare` say `held`. `<base>` precedes the removals; the scope is the module and each production file the changed tests run. It reruns Stryker: reuse misses changed helpers. A file where no mutant runs gets only faults; a run may miss some, not all. List faults from production code before classifying, and only add: one edit per rendered text, contract attribute, unused-return call, hidden value and read `data-*` or class. Stryker skips JSX text, attributes and load-only code. A step 4-7 removal naming what no fault touches adds it to both runs.
+**Accept** a batch if `mutants:compare <base> <scope>` and `faults:run compare` say `held`: [all was measured](../07-workflows.md#measured). `<base>` precedes the removals; the scope is the module and each production file the changed tests run. A file with no mutant run, or one unmeasured, gets only faults; a run may miss some, not all. List faults from production code before classifying, and only add: one edit per rendered text, contract attribute, unused-return call, hidden value and read `data-*` or class. Stryker skips JSX text and attributes. A step 4-7 removal naming what no fault touches adds it to both runs.
 
 **Numbers.** Coverage finds untested code, survivors weak assertions. The score is no target; no threshold changes.
 

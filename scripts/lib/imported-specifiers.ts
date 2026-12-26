@@ -2,11 +2,37 @@ import ts from '@typescript/typescript6';
 
 const REQUIRE = 'require';
 
-function textOf(node: ts.Node | undefined): string[] {
-  return node !== undefined && ts.isStringLiteralLike(node) ? [node.text] : [];
+function wraps(
+  node: ts.Node,
+): node is
+  | ts.ParenthesizedExpression
+  | ts.AsExpression
+  | ts.SatisfiesExpression
+  | ts.NonNullExpression
+  | ts.TypeAssertion
+  | ts.ExpressionWithTypeArguments {
+  return (
+    ts.isParenthesizedExpression(node) ||
+    ts.isAsExpression(node) ||
+    ts.isSatisfiesExpression(node) ||
+    ts.isNonNullExpression(node) ||
+    ts.isTypeAssertionExpression(node) ||
+    ts.isExpressionWithTypeArguments(node)
+  );
 }
 
-function loadsModule({ expression }: ts.CallExpression): boolean {
+function unwrapped(node: ts.Node): ts.Node {
+  return wraps(node) ? unwrapped(node.expression) : node;
+}
+
+function textOf(node: ts.Node | undefined): string[] {
+  if (node === undefined) return [];
+  const inner = unwrapped(node);
+  return ts.isStringLiteralLike(inner) ? [inner.text] : [];
+}
+
+function loadsModule(call: ts.CallExpression): boolean {
+  const expression = unwrapped(call.expression);
   return (
     expression.kind === ts.SyntaxKind.ImportKeyword ||
     (ts.isIdentifier(expression) && expression.text === REQUIRE)

@@ -25,6 +25,20 @@ const BROKEN = [
   ['features-up', 'features/one/up-reexport.ts', "export { a } from '@/app/_lib/a';"],
   ['features-up', 'features/one/up-relative.ts', "import { a } from '../../app/_lib/a';"],
   ['features-up', 'features/one/up-type.ts', "import type { A } from '@/app/_lib/a';"],
+  ['components-up', 'components/paren.ts', "const a = import(('@/app/page'));"],
+  ['components-up', 'components/as.ts', "const a = import('@/app/page' as string);"],
+  ['components-up', 'components/satisfies.ts', "const a = import('@/app/page' satisfies string);"],
+  ['components-up', 'components/non-null.ts', "const a = import('@/app/page'!);"],
+  ['components-up', 'components/assertion.ts', "const a = import(<string>'@/app/page');"],
+  ['components-up', 'components/require-paren.ts', "const a = (require)('@/app/page');"],
+  ['components-up', 'components/require-non-null.ts', "const a = require!('@/app/page');"],
+  [
+    'components-up',
+    'components/require-as.ts',
+    "const a = ((require as NodeRequire))(('@/app/page' as const));",
+  ],
+  ['kernel-up', 'lib/plugin.mjs', "import { a } from '../components/a.js';"],
+  ['kernel-up', 'lib/plugin.js', "export * from '@/components/a';"],
 ] as const;
 
 const ALLOWED = [
@@ -35,18 +49,28 @@ const ALLOWED = [
   ['features/ask/server/ok.ts', "import { generateText } from 'ai';"],
   ['lib/ok.test.ts', "import { a } from '@/app/page';"],
   ['app/ok.ts', "import { a } from '@/features/one/a';"],
+  ['lib/deep/parent.ts', "import { a } from '..';"],
+  ['lib/deep/two.ts', "import { a } from '../../lib/ok';"],
+  ['lib/deep/own.ts', "import { a } from '.';"],
+  ['lib/deep/dotted.ts', "import { a } from './a.config';"],
+  ['lib/deep/slash.test.ts', "import { a } from './';"],
 ] as const;
 
 const MISSPELLED = [
   ['features/one/up-dots.ts', "import { a } from '@/components/../app/_lib/a';", 'features-up'],
   ['features/one/up-slash.ts', "import { a } from '@//app/_lib/a';", 'features-up'],
   ['components/dynamic-slash.ts', "export const a = () => import('@//app/page');", 'components-up'],
+  ['features/one/up-dot-relative.ts', "import { a } from './../../app/_lib/a';", 'features-up'],
+  ['features/one/up-back.ts', "import { a } from '../../lib/../app/_lib/a';", 'features-up'],
+  ['features/one/up-double.ts', "import { a } from '..//..//app/_lib/a';", 'features-up'],
 ] as const;
 
 const MISSPELLED_UNSHIPPED = [
   ['lib/dot.test.ts', "import { a } from '@/lib/./ok';"],
   ['lib/mock.test.ts', "vi.mock('@//lib/ok');"],
   ['lib/actual.test.ts', "const a = await vi.importActual('@/lib/deep/../ok');"],
+  ['lib/dot-relative.test.ts', "vi.mock('./../lib/ok');"],
+  ['lib/inner-dot.test.ts', "import { a } from './deep/./a';"],
 ] as const;
 
 const STAGED_ARGS = (
@@ -125,15 +149,15 @@ describe('biome import boundary plugin', { timeout: SUBPROCESS_TEST_TIMEOUT_MS }
   it.each(MISSPELLED)('reports the spelling and the edge of %s', (file, _source, rule) => {
     for (const found of [linted, staged]) {
       expect(messagesFor(found, file).sort()).toEqual([
-        expect.stringContaining('boundaries/alias-spelling:'),
         expect.stringContaining(`boundaries/${rule}:`),
+        expect.stringContaining('boundaries/path-spelling:'),
       ]);
     }
   });
 
   it.each(MISSPELLED_UNSHIPPED)('reports the spelling of %s in an unshipped file', (file) => {
     expect(messagesFor(linted, file)).toEqual([
-      expect.stringContaining('boundaries/alias-spelling:'),
+      expect.stringContaining('boundaries/path-spelling:'),
     ]);
   });
 

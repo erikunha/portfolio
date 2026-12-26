@@ -1,8 +1,18 @@
-import { execFileSync, spawnSync } from 'node:child_process';
-import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { execFileSync, spawn, spawnSync } from 'node:child_process';
+import {
+  chmodSync,
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  readdirSync,
+  readFileSync,
+  rmSync,
+  writeFileSync,
+} from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
+import fc from 'fast-check';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { hermeticEnv } from '@/__tests__/helpers/hermetic-git';
 import {
@@ -24,10 +34,18 @@ const USAGE =
 
 type Mutant = MutationReport['files'][string]['mutants'][number];
 
+const TEST_ID = 't1';
+
+const EVIDENCE: Record<string, Partial<Mutant>> = {
+  Killed: { killedBy: [TEST_ID], statusReason: 'expected 1 to be 2', testsCompleted: 1 },
+  Survived: { testsCompleted: 1 },
+};
+
 function mutant(status: string, over: Partial<Mutant> = {}): Mutant {
   return {
     id: '1',
     status,
+    ...EVIDENCE[status],
     mutatorName: 'ConditionalExpression',
     replacement: 'false',
     location: { start: { line: 1, column: 33 }, end: { line: 1, column: 38 } },
@@ -44,6 +62,7 @@ function report(files: Record<string, Mutant[]>, source = SOURCE): MutationRepor
   return {
     schemaVersion: '1.0',
     thresholds: { high: 80, low: 60 },
+    testFiles: { 'features/a/a.test.ts': { tests: [{ id: TEST_ID, name: 'a > holds' }] } },
     files: Object.fromEntries(
       Object.entries(files).map(([file, mutants]) => [
         file,
@@ -86,7 +105,7 @@ afterEach(() => {
 describe('compareReports', () => {
   it('holds when every detected mutant stays detected', () => {
     const both = report({
-      [FILE]: [mutant('Killed'), mutant('Timeout', { location: at(2) })],
+      [FILE]: [mutant('Killed'), mutant('Killed', { location: at(2) })],
     });
     expect(compareReports(both, both, [FILE])).toEqual({
       kind: 'held',
@@ -116,22 +135,139 @@ describe('compareReports', () => {
     expect(result.kind).toBe('lost');
   });
 
-  it('reports a killed mutant that became ignored', () => {
+  const STATUSES = [
+    'Killed',
+    'Survived',
+    'NoCoverage',
+    'Timeout',
+    'RuntimeError',
+    'CompileError',
+    'Ignored',
+    'Pending',
+    'SomethingNew',
+  ] as const;
+  const NOT_MEASURED_AFTER = {
+    Timeout: 'not-measured',
+    RuntimeError: 'not-measured',
+    CompileError: 'not-measured',
+    Ignored: 'not-measured',
+    Pending: 'not-measured',
+    SomethingNew: 'not-measured',
+  } as const;
+  const ALL_NOT_MEASURED = {
+    Killed: 'not-measured',
+    Survived: 'not-measured',
+    NoCoverage: 'not-measured',
+    ...NOT_MEASURED_AFTER,
+  } as const;
+  const DETECTED_BEFORE = {
+    Killed: 'held',
+    Survived: 'lost',
+    NoCoverage: 'lost',
+    ...NOT_MEASURED_AFTER,
+  } as const;
+  const UNDETECTED_BEFORE = {
+    Killed: 'held',
+    Survived: 'held',
+    NoCoverage: 'held',
+    ...NOT_MEASURED_AFTER,
+  } as const;
+  const TABLE: Record<
+    (typeof STATUSES)[number],
+    Record<(typeof STATUSES)[number], 'held' | 'lost' | 'not-measured'>
+  > = {
+    Killed: DETECTED_BEFORE,
+    Survived: UNDETECTED_BEFORE,
+    NoCoverage: UNDETECTED_BEFORE,
+    Timeout: ALL_NOT_MEASURED,
+    RuntimeError: ALL_NOT_MEASURED,
+    CompileError: ALL_NOT_MEASURED,
+    Ignored: ALL_NOT_MEASURED,
+    Pending: ALL_NOT_MEASURED,
+    SomethingNew: ALL_NOT_MEASURED,
+  };
+
+  const anchor = () => mutant('Killed', { location: at(9) });
+  const verdictOf = (old: Mutant, current: Mutant): string => {
     const result = compareReports(
-      report({ [FILE]: [mutant('Killed')] }),
-      report({ [FILE]: [mutant('Ignored')] }),
+      report({ [FILE]: [anchor(), old] }),
+      report({ [FILE]: [anchor(), current] }),
       [FILE],
     );
-    expect(result.kind).toBe('lost');
+    return result.kind === 'incomparable' ? result.reason : result.kind;
+  };
+
+  it.each(STATUSES.flatMap((old) => STATUSES.map((current) => [old, current] as const)))(
+    'judges %s before and %s after by the table',
+    (old, current) => {
+      expect(verdictOf(mutant(old), mutant(current))).toBe(TABLE[old][current]);
+    },
+  );
+
+  it.each([
+    ['Killed with no test', mutant('Killed', { killedBy: [] })],
+    ['Killed by no listed test', mutant('Killed', { killedBy: ['gone'] })],
+    ['Killed with no reason', mutant('Killed', { statusReason: undefined })],
+    [
+      'Killed by a test timeout',
+      mutant('Killed', { statusReason: 'Test timed out in 5000ms.\nIf this is a long test' }),
+    ],
+    [
+      'Killed by a hook timeout',
+      mutant('Killed', { statusReason: '\u001b[31mHook timed out in 10000ms.' }),
+    ],
+    ['Survived with no test run', mutant('Survived', { testsCompleted: 0 })],
+    ['Survived with no test count', mutant('Survived', { testsCompleted: undefined })],
+  ])('does not measure a mutant that is %s, on either side', (_case, odd) => {
+    for (const other of [mutant('Killed'), mutant('Survived')]) {
+      expect(verdictOf(odd, other)).toBe('not-measured');
+      expect(verdictOf(other, odd)).toBe('not-measured');
+    }
   });
 
-  it('counts a timeout as detected', () => {
+  it('holds only when every mutant of both runs was measured', () => {
+    const measured = new Set(['Killed', 'Survived', 'NoCoverage']);
+    const status = fc.oneof(
+      { weight: 6, arbitrary: fc.constantFrom('Killed', 'Survived', 'NoCoverage') },
+      { weight: 1, arbitrary: fc.constantFrom(...STATUSES) },
+      { weight: 1, arbitrary: fc.string({ minLength: 1 }) },
+    );
+    const side = fc.array(status, { minLength: 3, maxLength: 3 });
+    const seen = new Set<string>();
+    const reportOf = (statuses: readonly string[]) =>
+      report({
+        [FILE]: [anchor(), ...statuses.map((value, line) => mutant(value, { location: at(line) }))],
+      });
+    fc.assert(
+      fc.property(side, side, (old, current) => {
+        const result = compareReports(reportOf(old), reportOf(current), [FILE]);
+        seen.add(result.kind);
+        const all = [...old, ...current].every((value) => measured.has(value));
+        expect(result.kind === 'incomparable').toBe(!all);
+        const dropped = old.some((value, line) => value === 'Killed' && current[line] !== 'Killed');
+        expect(result.kind === 'held').toBe(all && !dropped);
+      }),
+      { numRuns: 2000 },
+    );
+    expect([...seen].sort()).toEqual(['held', 'incomparable', 'lost']);
+  });
+
+  it('names the lost and the unmeasured mutants together', () => {
     const result = compareReports(
-      report({ [FILE]: [mutant('Timeout')] }),
-      report({ [FILE]: [mutant('Killed')] }),
+      report({ [FILE]: [mutant('Killed'), mutant('RuntimeError', { location: at(2) })] }),
+      report({ [FILE]: [mutant('Survived'), mutant('Survived', { location: at(2) })] }),
       [FILE],
     );
-    expect(result.kind).toBe('held');
+    expect(result).toEqual({
+      kind: 'incomparable',
+      reason: 'not-measured',
+      detail:
+        '1 mutant result(s) not measured: take their files out of the scope and prove them with faults:run',
+      lines: [
+        'features/a/a.ts:2:1 ConditionalExpression before RuntimeError',
+        'lost features/a/a.ts:1:33 ConditionalExpression Killed -> Survived false',
+      ],
+    });
   });
 
   it('ignores renumbered ids', () => {
@@ -246,6 +382,7 @@ describe('the compare configuration', () => {
       mutate: ['app/[[]slug[]]/a.ts'],
       jsonReporter: { fileName: '/tmp/report.json' },
       tempDirName: '.stryker-tmp/compare',
+      ignoreStatic: false,
     });
     expect(config.reporters).toContain('json');
     expect(config.thresholds.break).toBeNull();
@@ -361,6 +498,52 @@ describe('compare-mutants command', { timeout: SUBPROCESS_TEST_TIMEOUT_MS }, () 
     expect(runMutants).toHaveBeenCalledTimes(1);
     expect(out).toEqual([]);
   });
+
+  const SIGNAL_WAIT_MS = 30_000;
+  const SIGNAL_POLL_MS = 50;
+
+  it.each([
+    ['SIGINT', 'group', 30],
+    ['SIGTERM', 'group', 30],
+    ['SIGTERM', 'process', 3],
+    ['SIGHUP', 'group', 30],
+  ] as const)(
+    'leaves no worktree after %s to the %s while git adds it',
+    async (signal, target, seconds) => {
+      const marker = join(root, 'adding');
+      const hook = write(
+        '.git/hooks/post-checkout',
+        `#!/bin/sh\n: > '${marker}'\nexec sleep ${seconds}\n`,
+      );
+      chmodSync(hook, 0o755);
+      const temporary = join(root, 'tmp');
+      mkdirSync(temporary);
+      const loader = pathToFileURL(resolve('node_modules/tsx/dist/loader.mjs')).href;
+      const child = spawn(
+        process.execPath,
+        ['--import', loader, resolve(SCRIPT), 'HEAD', write('scope.txt', `${FILE}\n`)],
+        {
+          cwd: root,
+          detached: true,
+          env: hermeticEnv({ TMPDIR: temporary, TSX_TSCONFIG_PATH: resolve('tsconfig.json') }),
+        },
+      );
+      let stderr = '';
+      child.stderr.on('data', (chunk) => {
+        stderr += chunk;
+      });
+      const closed = new Promise<number | null>((done) => child.on('close', (code) => done(code)));
+      await vi.waitFor(() => expect(existsSync(marker)).toBe(true), {
+        timeout: SIGNAL_WAIT_MS,
+        interval: SIGNAL_POLL_MS,
+      });
+      process.kill(target === 'group' ? -Number(child.pid) : Number(child.pid), signal);
+      expect(await closed).toBe(2);
+      expect(stderr).toContain('compare-mutants: ');
+      expect(git('worktree', 'list').trim().split('\n')).toHaveLength(1);
+      expect(readdirSync(temporary).filter((name) => name.startsWith('compare-'))).toEqual([]);
+    },
+  );
 
   it('removes the base copy when a run fails', async () => {
     const runMutants = vi.fn(async () => {
