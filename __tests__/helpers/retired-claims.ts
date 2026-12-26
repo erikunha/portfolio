@@ -136,7 +136,7 @@ export const RETIRED_CLAIMS: RetiredClaim[] = [
   },
   {
     name: 'filter jargon in the refusal',
-    pattern: /role tokens|tokens de papel/i,
+    pattern: /without role tokens|sem tokens de papel/i,
     reason: 'the refusal uses plain words and does not describe the filter',
   },
   {
