@@ -40,7 +40,7 @@ Every route except the global error page wraps its content in `SiteShell` (in `a
 | Reading views | `/cv`, `/summary`, `/privacy`, `/pt/cv`, `/pt/summary`, `/pt/privacy` | `ReadingShell` (`PageMain` inside `.reading-view`), filled by `CvPage`, `SummaryPage` or `PrivacyPage` |
 | Links | `/links` (Portuguese), `/links/en` | `LinksPage` with the cached YouTube feed behind `Suspense` |
 | Design system | `/design-system/**` | MDX pages under `app/(en)/design-system/` with their own layout and sidebar |
-| Errors | unmatched paths, route errors, global errors | the `[...missing]` catch-alls call `notFound()` inside `MissingRoute`; `error.tsx` and `global-error.tsx` render `RouteError` and `GlobalErrorPage`, which read the locale from the path |
+| Errors | unmatched paths, route errors, global errors | the `[...missing]` catch-alls call `notFound()` inside `MissingRoute`; `error.tsx` and `global-error.tsx` render `RouteError` and `GlobalErrorPage`, which read the locale from the path. Both screens show the site email as a `mailto:` link (`ErrorEmail`) under the two buttons |
 
 ## Component hierarchy
 

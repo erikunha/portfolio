@@ -7,6 +7,7 @@ import NotFound, { metadata } from '@/app/(en)/[...missing]/not-found';
 import { errorsContent } from '@/content/errors';
 import { ErrorsContentSchema } from '@/content/schemas';
 import { SITE_LOCALE } from '@/content/site-locale';
+import { EMAIL_ADDRESS } from '@/content/social-urls';
 import { ellipsizeRef } from '@/features/errors/ui/ErrorPages/ErrorPages.client';
 import { GlobalErrorPage } from '@/features/errors/ui/ErrorPages/GlobalErrorPage.client';
 import { setupUser } from '@/tests/support/user';
@@ -265,6 +266,14 @@ describe('GlobalErrorPage', () => {
     vi.unstubAllGlobals();
   });
 
+  it.each([null, undefined, 'boom', 42])('still renders when %s is thrown', (thrown) => {
+    render(<GlobalErrorPage error={thrown as unknown as Error} retry={vi.fn()} />, {
+      container: document,
+    });
+    const copy = errorsContent[SITE_LOCALE.en].serverError;
+    expect(screen.getByRole('button', { name: copy.retryLabel })).toBeTruthy();
+  });
+
   it('shows the whole digest as text in the reference block', () => {
     render(<GlobalErrorPage error={makeError(LONG_DIGEST)} retry={vi.fn()} />, {
       container: document,
@@ -274,12 +283,12 @@ describe('GlobalErrorPage', () => {
     expect(code.parentElement?.getAttribute('class')).toBe('err-ref');
   });
 
-  it('ends the page at the two ways out when there is no digest', async () => {
+  it('ends the page at the ways out when there is no digest', async () => {
     render(<GlobalErrorPage error={makeError()} retry={vi.fn()} />, { container: document });
     await act(() => vi.dynamicImportSettled());
     const copy = errorsContent[SITE_LOCALE.en].serverError;
     expect(screen.getByRole('main').textContent).toBe(
-      `${copy.code}${copy.message}${copy.retryLabel}${copy.home.label}`,
+      `${copy.code}${copy.message}${copy.retryLabel}${copy.home.label}email ${EMAIL_ADDRESS}`,
     );
   });
 

@@ -3,6 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { serverErrorCore } from '@/content/server-error-core';
 import { SITE_LOCALE } from '@/content/site-locale';
 import { GlobalErrorPage } from '@/features/errors/ui/ErrorPages/GlobalErrorPage.client';
+import { CHUNK_RECOVERY_DELAY_MS } from '@/lib/errors/chunk-load-recovery.client';
 import { setupUser } from '@/tests/support/user';
 
 const reporterLoads = vi.hoisted(() => vi.fn());
@@ -19,7 +20,22 @@ describe('GlobalErrorPage when the reporter chunk cannot load', () => {
     vi.stubGlobal('fetch', vi.fn().mockResolvedValue(new Response(null, { status: 204 })));
   });
   afterEach(() => {
+    vi.useRealTimers();
+    window.sessionStorage.clear();
     vi.unstubAllGlobals();
+  });
+
+  it('still reloads once for a stale chunk', () => {
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+    const reload = vi.fn();
+    vi.stubGlobal('location', { ...window.location, reload });
+    const error = new Error(
+      'Failed to load chunk /_next/static/immutable/chunks/3pjezcwcinob5.js from module 44391',
+    );
+    error.name = 'ChunkLoadError';
+    render(<GlobalErrorPage error={error} retry={vi.fn()} />, { container: document });
+    vi.advanceTimersByTime(CHUNK_RECOVERY_DELAY_MS);
+    expect(reload).toHaveBeenCalledTimes(1);
   });
 
   it('keeps the message, the reference, a working retry and a way home', async () => {
