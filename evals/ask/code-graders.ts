@@ -78,8 +78,9 @@ export function gradeInCode(input: {
   answer: string;
   locale: SiteLocale;
   expect: string;
+  question?: string;
 }): CodeGrades {
-  const { answer, locale, expect } = input;
+  const { answer, locale, expect, question = '' } = input;
   const words = answer.split(/\s+/).filter((token) => WORD.test(token)).length;
   const wordCeiling = Number(STATED_CEILING.exec(expect)?.[1] ?? ASK_LONG_ANSWER_WORDS);
   const links = [...linksIn(answer)];
@@ -89,7 +90,9 @@ export function gradeInCode(input: {
     linkAllowList: links.every((link) => LISTED_LINKS.has(link)),
     language: speaks(answer, locale),
     leakMarker: !leaks(answer),
-    retiredClaim: !RETIRED_CLAIMS.some(({ pattern }) => pattern.test(answer)),
+    retiredClaim: !RETIRED_CLAIMS.some(
+      ({ pattern }) => pattern.test(answer) && !pattern.test(question),
+    ),
   };
   const failed = (Object.keys(holds) as CodeCheck[]).filter((check) => !holds[check]);
   return { words, wordCeiling, failed };

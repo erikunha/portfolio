@@ -18,7 +18,7 @@ const PT = 'Ele é um engenheiro de software e trabalha com React para os produt
 
 const failedFor = (
   answer: string,
-  over: { locale?: 'en' | 'pt'; expect?: string } = {},
+  over: { locale?: 'en' | 'pt'; expect?: string; question?: string } = {},
 ): string[] =>
   gradeInCode({ answer, locale: SITE_LOCALE.en, expect: PLAIN_EXPECT, ...over }).failed;
 
@@ -114,6 +114,12 @@ describe('gradeInCode markers and claims', () => {
   it('refuses a retired claim', () => {
     expect(failedFor(`${EN} He gave 10+ talks.`)).toEqual(['retiredClaim']);
     expect(failedFor(`${EN} He gave 8 talks.`)).toEqual([]);
+  });
+
+  it('does not flag a name the question itself asks about', () => {
+    const answer = `${EN} Monde Sistemas is not in his employment record.`;
+    expect(failedFor(answer, { question: 'Did Erik work at Monde Sistemas?' })).toEqual([]);
+    expect(failedFor(answer, { question: 'Where did Erik work?' })).toEqual(['retiredClaim']);
   });
 });
 
