@@ -259,10 +259,13 @@ describe('ellipsizeRef', () => {
 });
 
 describe('GlobalErrorPage', () => {
-  beforeEach(() => {
+  beforeEach(async () => {
+    await vi.dynamicImportSettled();
+    Reflect.deleteProperty(window, ERROR_BRIDGE_STATE_KEY);
     vi.stubGlobal('fetch', vi.fn().mockResolvedValue(new Response(null, { status: 204 })));
   });
-  afterEach(() => {
+  afterEach(async () => {
+    await act(() => vi.dynamicImportSettled());
     vi.unstubAllGlobals();
   });
 
