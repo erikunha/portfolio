@@ -4,7 +4,7 @@ import {
   askLogDatesInTtl,
   askLogKey,
   askTurnLinkKey,
-  isAskLogKey,
+  isConversationMember,
   markForgotten,
   storedConversationId,
 } from '@/features/ask/server/interaction-log';
@@ -23,18 +23,6 @@ const MAX_FORGET_BODY_BYTES = 1024;
 const DELETE_CHUNK_SIZE = 100;
 const SMOKE_UUID = '00000000-0000-4000-8000-000000000000';
 
-type ConversationScope = { conversationId: string | null; keys: string[] };
-
-async function conversationScope(requestKeys: readonly string[]): Promise<ConversationScope> {
-  const redis = getRedis();
-  const stored = await redis.mget<unknown[]>(...requestKeys);
-  const conversationId = storedConversationId(stored);
-  if (conversationId === null) return { conversationId, keys: [] };
-  const index = askConversationKey(conversationId);
-  const members = await redis.smembers(index);
-  return { conversationId, keys: [...members.filter(isAskLogKey), index] };
-}
-
 async function deleteInChunks(keys: readonly string[]): Promise<number> {
   const redis = getRedis();
   let deleted = 0;
@@ -50,6 +38,20 @@ async function markForgottenBestEffort(ids: readonly string[], requestId: string
   } catch (markErr) {
     log.error('forget tombstone write failed', { requestId, err: markErr });
   }
+}
+
+async function conversationKeys(
+  requestKeys: readonly string[],
+  requestId: string,
+): Promise<string[]> {
+  const redis = getRedis();
+  const stored = await redis.mget<unknown[]>(...requestKeys);
+  const conversationId = storedConversationId(stored);
+  if (conversationId === null) return [];
+  await markForgottenBestEffort([conversationId], requestId);
+  const index = askConversationKey(conversationId);
+  const members = await redis.smembers(index);
+  return [...members.filter(isConversationMember), index];
 }
 
 const handleForget = defineHandler({
@@ -73,15 +75,12 @@ const handleForget = defineHandler({
     let conversation = false;
     try {
       await markForgottenBestEffort([targetRequestId], requestId);
-      const scope = await conversationScope(requestKeys);
-      conversation = scope.keys.length > 0;
-      if (scope.conversationId !== null) {
-        await markForgottenBestEffort([scope.conversationId], requestId);
-      }
-      const candidateKeys = [
-        ...new Set([...requestKeys, ...scope.keys, contactMessageKey(targetRequestId)]),
-      ];
-      deleted = await deleteInChunks(candidateKeys);
+      const related = await conversationKeys(requestKeys, requestId);
+      conversation = related.length > 0;
+      const ownKeys = [...requestKeys, contactMessageKey(targetRequestId)];
+      const keptForRetry = new Set(ownKeys);
+      const othersFirst = related.filter((key) => !keptForRetry.has(key));
+      deleted = await deleteInChunks([...othersFirst, ...ownKeys]);
       await removePendingContact(targetRequestId);
     } catch (kvErr) {
       log.error('forget KV delete failed', { requestId, targetRequestId, err: kvErr });

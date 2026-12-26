@@ -609,8 +609,10 @@ A change fails to merge if it regresses past a budget.
   `withoutCredentials` (`lib/log/redact.ts`) removes passwords, tokens and keys from both texts, then `features/ask/server/redact-pii.ts` replaces email addresses, phone numbers and CPF numbers, before they are cut.
 - A request rejected by the injection guard or refused by the rate limit, dedup or budget writes no row; it leaves a log line and, for refusals, a per-day counter (`ask:refused:{yyyy-mm-dd}:{status}`).
 - The shell sends a per-tab `conversationId` (a UUID kept in `sessionStorage`, replaced after a forget) with each request. A logged answer stores it and joins the set `ask:conv:{conversationId}`. The id is never logged or shown.
-- An admitted question that carries a conversation id also writes `ask:conv-of:{requestId}` with that id, before the answer starts, with the 90 day TTL. A request number whose record was never written, or is still being written, then reaches its conversation.
-- `app/api/log/forget/route.ts` accepts `POST {requestId}` and idempotently deletes the matching record in every day partition a live record can carry, and, when the record or the `ask:conv-of` link has a conversation id, the whole conversation and the link.
+- An admitted question that carries a conversation id also writes `ask:conv-of:{requestId}` with that id and adds that key to the set, before the answer starts, with the 90 day TTL. A request number whose record was never written, or is still being written, then reaches its conversation.
+- `app/api/log/forget/route.ts` accepts `POST {requestId}` and idempotently deletes the matching record in every day partition a live record can carry, and, when the record or the `ask:conv-of` link has a conversation id, the whole conversation with every link of it.
+  It marks the conversation before it reads the set, and it deletes the other turns first, then the set, then the keys of the request itself, so a retry after a failed delete still finds the conversation.
+  The writer reads the marks after its write and deletes what it wrote. A turn stays only when that read or delete fails, the instance dies between the two calls, or the mark write failed.
   It also deletes the contact message under that request id and removes it from the outbox.
   A failed read answers 503 and deletes nothing.
   The limiter is 21 per IP per hour (20 ids per tab plus one).

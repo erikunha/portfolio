@@ -31,7 +31,7 @@ const FIRST_START_MS = Date.parse('2026-12-23T04:00:00.000Z');
 const HOUR_MS = 3_600_000;
 const BETWEEN_TESTS_MS = 1000 * HOUR_MS;
 const MSG_ID = 'b7c1d2e3-0000-4000-8000-000000000001';
-const MESSAGE_KEY = `contact:msg:${MSG_ID}`;
+const NEXT_MSG_ID = 'b7c1d2e3-0000-4000-8000-000000000002';
 const OUTBOX = 'contact:outbox';
 const SENDER = {
   name: 'Ada Visitor',
@@ -83,11 +83,11 @@ async function readStatus(): Promise<{ body: Signals; text: string }> {
   return { body: JSON.parse(text) as Signals, text };
 }
 
-async function queueMessage(ageMs: number): Promise<void> {
+async function queueMessage(ageMs: number, msgId = MSG_ID): Promise<void> {
   const receivedAt = new Date(Date.now() - ageMs).toISOString();
-  await redis.set(MESSAGE_KEY, JSON.stringify({ ...SENDER, receivedAt }));
-  await redis.zadd(OUTBOX, { score: Date.parse(receivedAt), member: MSG_ID });
-  await redis.hset('contact:outbox:attempts', { [MSG_ID]: 1 });
+  await redis.set(`contact:msg:${msgId}`, JSON.stringify({ ...SENDER, receivedAt }));
+  await redis.zadd(OUTBOX, { score: Date.parse(receivedAt), member: msgId });
+  await redis.hset('contact:outbox:attempts', { [msgId]: 1 });
 }
 
 const advanceHours = (hours: number) => vi.setSystemTime(Date.now() + hours * HOUR_MS);
@@ -251,6 +251,21 @@ describe('GET /api/status contact give-ups', () => {
 
     expect(body.contactGiveUps).toBe(1);
     expect(send).not.toHaveBeenCalled();
+  });
+
+  it('answers 0 once the owner clears the list, then 1 for the next message given up', async () => {
+    await queueMessage(25 * HOUR_MS);
+    await runJob('contact-retry');
+    expect((await readStatus()).body.contactGiveUps).toBe(1);
+
+    await redis.zrem('contact:outbox:gave-up', MSG_ID);
+    advanceHours(1);
+    expect((await readStatus()).body.contactGiveUps).toBe(0);
+
+    await queueMessage(25 * HOUR_MS, NEXT_MSG_ID);
+    await runJob('contact-retry');
+    advanceHours(1);
+    expect((await readStatus()).body.contactGiveUps).toBe(1);
   });
 
   it('raises a signal when the retry gives up after its last attempt', async () => {
