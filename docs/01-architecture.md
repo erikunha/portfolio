@@ -370,10 +370,10 @@ sequenceDiagram
     participant R as /api/ask (preflight, stream)
     participant KV as Upstash Redis
 
-    U->>U: parseStreamChunk per chunk, the typed line reads it once per frame
+    U->>U: parseStreamChunk per chunk,<br/>the typed line reads it<br/>once per frame
     R->>KV: after(): settleReservation refunds the unused part
     R->>KV: after(): Layer-2 audit, ask-log write (redact, then cut), ask:conv:{id} index, guard counters
-    U->>U: turn.finish() commits the answer (or error line) into the transcript
+    U->>U: turn.finish() commits<br/>the answer (or error line)<br/>into the transcript
 ```
 
 **Client-side rendering.** The streamed text goes to a store outside React and is typed out letter by letter. `TypedAnswerLine` renders it at most once per animation frame (`requestAnimationFrame`), and the rest of the shell does not render again.
