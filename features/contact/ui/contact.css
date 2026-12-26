@@ -536,90 +536,90 @@
   }
 
   .contact-timezone[data-locale="en"] {
-    --ctz-host-min: 57.3rem;
+    --ctz-host-min: 57.5rem;
   }
 
   .contact-timezone[data-locale="pt"] {
-    --ctz-host-min: 59.4rem;
+    --ctz-host-min: 59.6rem;
   }
 
   @media (min-width: theme(--viewport-narrow)) {
     .contact-timezone[data-locale="en"] {
-      --ctz-host-min: 56.05rem;
+      --ctz-host-min: 56.3rem;
     }
 
     .contact-timezone[data-locale="pt"] {
-      --ctz-host-min: 57.8rem;
+      --ctz-host-min: 58rem;
     }
   }
 
   @media (min-width: theme(--viewport-phone)) {
     .contact-timezone[data-locale="en"] {
-      --ctz-host-min: 55.1rem;
+      --ctz-host-min: 55.4rem;
     }
 
     .contact-timezone[data-locale="pt"] {
-      --ctz-host-min: 56.4rem;
+      --ctz-host-min: 56.7rem;
     }
   }
 
   @media (min-width: 32rem) {
     .contact-timezone[data-locale="en"] {
-      --ctz-host-min: 50.8rem;
+      --ctz-host-min: 51.2rem;
     }
 
     .contact-timezone[data-locale="pt"] {
-      --ctz-host-min: 50.8rem;
+      --ctz-host-min: 51.2rem;
     }
   }
 
   @media (min-width: 40rem) {
     .contact-timezone[data-locale="en"] {
-      --ctz-host-min: 53.8rem;
+      --ctz-host-min: 54.3rem;
     }
 
     .contact-timezone[data-locale="pt"] {
-      --ctz-host-min: 53.8rem;
+      --ctz-host-min: 54.3rem;
     }
   }
 
   @media (min-width: theme(--viewport-md)) {
     .contact-timezone[data-locale="en"] {
-      --ctz-host-min: 53.2rem;
+      --ctz-host-min: 53.5rem;
     }
 
     .contact-timezone[data-locale="pt"] {
-      --ctz-host-min: 53.2rem;
+      --ctz-host-min: 53.5rem;
     }
   }
 
   @media (min-width: theme(--viewport-split)) {
     .contact-timezone[data-locale="en"] {
-      --ctz-host-min: 51.95rem;
+      --ctz-host-min: 52.3rem;
     }
 
     .contact-timezone[data-locale="pt"] {
-      --ctz-host-min: 51.95rem;
+      --ctz-host-min: 52.3rem;
     }
   }
 
   @media (min-width: theme(--viewport-lg)) {
     .contact-timezone[data-locale="en"] {
-      --ctz-host-min: 53.35rem;
+      --ctz-host-min: 53.6rem;
     }
 
     .contact-timezone[data-locale="pt"] {
-      --ctz-host-min: 56.5rem;
+      --ctz-host-min: 56.75rem;
     }
   }
 
   @media (min-width: theme(--viewport-xl)) {
     .contact-timezone[data-locale="en"] {
-      --ctz-host-min: 50.85rem;
+      --ctz-host-min: 51rem;
     }
 
     .contact-timezone[data-locale="pt"] {
-      --ctz-host-min: 53.45rem;
+      --ctz-host-min: 53.7rem;
     }
   }
 
