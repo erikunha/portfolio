@@ -4,8 +4,11 @@ import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { inheritedEnvWithIsolatedGit } from '@/__tests__/helpers/hermetic-git';
+import { trackedFiles } from '../lib/git';
 
 const SUBPROCESS_TEST_TIMEOUT_MS = 60_000;
+
+const REDIS_SUITES = trackedFiles(['*.redis.test.ts'], { cwd: process.cwd() });
 
 const runner = resolve(process.cwd(), 'scripts/ci/detect-changes.ts');
 
@@ -112,6 +115,48 @@ describe('detect-changes parity (real git)', { timeout: SUBPROCESS_TEST_TIMEOUT_
         write('pnpm-workspace.yaml', 'minimumReleaseAge: 2\noverrides:\n  zod: ^4.4.0\n'),
       ),
     ).toEqual({ ai: 'false', app: 'true', ui: 'false' });
+  });
+
+  const redisJobStarts = (seed: () => void, mutate: () => void): boolean => {
+    runScenario(seed, mutate);
+    return readFileSync(join(repo, 'gh_output'), 'utf8').includes('contact=true\n');
+  };
+
+  it('finds the Redis suites by their file names', () => {
+    expect(REDIS_SUITES).toContain('scripts/__tests__/contact-redis-seed.redis.test.ts');
+  });
+
+  it.each(REDIS_SUITES)('an edit of the Redis suite %s alone starts the Redis job', (suite) => {
+    const seed = () => {
+      baseSeed();
+      write(suite, 'export const x = 1;\n');
+    };
+    expect(redisJobStarts(seed, () => write(suite, 'export const x = 2;\n'))).toBe(true);
+  });
+
+  it('a change of allowBuilds in pnpm-workspace.yaml starts the Redis job', () => {
+    const seed = () => {
+      baseSeed();
+      write('pnpm-workspace.yaml', 'allowBuilds:\n  esbuild: true\n');
+    };
+    expect(
+      redisJobStarts(seed, () => write('pnpm-workspace.yaml', 'allowBuilds:\n  esbuild: false\n')),
+    ).toBe(true);
+  });
+
+  it('an edit that no Redis suite depends on leaves the Redis job off', () => {
+    expect(redisJobStarts(baseSeed, () => write('README.md', 'hello\n'))).toBe(false);
+  });
+
+  it('a settings key in a form the reader does not read fails the run, with no selection', () => {
+    const seed = () => {
+      baseSeed();
+      write('pnpm-workspace.yaml', 'overrides:\n  zod: ^4.4.0\n');
+    };
+    expect(() =>
+      runScenario(seed, () => write('pnpm-workspace.yaml', '"overrides":\n  zod: ^4.4.3\n')),
+    ).toThrow('pnpm-workspace.yaml line 1');
+    expect(readFileSync(join(repo, 'gh_output'), 'utf8')).toBe('');
   });
 
   it('row 9: package.json absent at BASE (added) -> null fallback, no throw', () => {

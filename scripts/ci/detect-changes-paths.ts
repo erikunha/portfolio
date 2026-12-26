@@ -1,4 +1,5 @@
 import { join } from 'node:path';
+import { trackedFiles } from '../lib/git.ts';
 import { importClosure } from '../lib/import-closure.ts';
 import { listFiles } from '../lib/walk.ts';
 
@@ -59,8 +60,7 @@ export const AI_PATHS: readonly string[] = [
 ];
 
 const CONTACT_REDIS_CONFIG = 'vitest.redis.config.ts';
-const CONTACT_REDIS_TEST_DIRECTORIES = ['lib/', 'features/'];
-const CONTACT_REDIS_TEST = /\.redis\.test\.ts$/;
+const REDIS_SUITE_PATHSPEC = '*.redis.test.ts';
 
 const CONTACT_MANUAL_PATHS: readonly string[] = [
   'features/contact/server/',
@@ -74,15 +74,12 @@ const CONTACT_MANUAL_PATHS: readonly string[] = [
   '.github/actions/setup/',
   'package.json',
   'pnpm-lock.yaml',
+  'pnpm-workspace.yaml',
 ];
 
 const CONTACT_ROOTS: readonly string[] = [
   CONTACT_REDIS_CONFIG,
-  ...CONTACT_REDIS_TEST_DIRECTORIES.flatMap((directory) =>
-    listFiles(join(REPOSITORY_ROOT, directory), { include: CONTACT_REDIS_TEST }).map(
-      (file) => `${directory}${file}`,
-    ),
-  ),
+  ...trackedFiles([REDIS_SUITE_PATHSPEC], { cwd: REPOSITORY_ROOT }),
 ];
 
 export const CONTACT_PATHS: readonly string[] = [
@@ -300,9 +297,11 @@ export const IGNORED_PATHS: readonly string[] = [
   'scripts/gates/lint-css-tokens-wildcard-reset.test.ts',
   'scripts/ci/detect-changes-paths.ts',
   'scripts/ci/detect-changes.ts',
+  'scripts/ci/pnpm-settings-lines.ts',
   'scripts/ci/doctor.ts',
   'scripts/codegen/changelog-merge.ts',
   'scripts/codegen/decisions-archive.ts',
+  'scripts/codegen/decisions-presence.ts',
   'scripts/codegen/regenerate.ts',
   'scripts/codegen/decisions-index.ts',
   'scripts/codegen/discovery-copy.ts',

@@ -10,6 +10,7 @@ import {
   unreadRecords,
   withAnchors,
 } from './decisions-archive';
+import { BASE_VARIABLE, presenceProblems } from './decisions-presence';
 import { REGENERATE_COMMAND } from './regenerate';
 
 const ROOT = join(import.meta.dirname, '../..');
@@ -388,12 +389,18 @@ function report(problems: readonly string[]): never {
   process.exit(FAILURE_EXIT_CODE);
 }
 
-function check(root: string): void {
+export function checkProblems(root: string, base: string | undefined): string[] {
   const closedPath = join(root, CLOSED_MONTHS_FILE);
-  const problems = findProblems(readArchives(root), readAdrs(root), {
-    index: readFileSync(join(root, INDEX_FILE), 'utf8'),
+  const indexPath = join(root, INDEX_FILE);
+  const stale = findProblems(readArchives(root), readAdrs(root), {
+    index: existsSync(indexPath) ? readFileSync(indexPath, 'utf8') : '',
     closedMonths: existsSync(closedPath) ? readFileSync(closedPath, 'utf8') : '',
   });
+  return [...presenceProblems(root, base), ...stale];
+}
+
+function check(root: string): void {
+  const problems = checkProblems(root, process.env[BASE_VARIABLE]);
   if (problems.length > 0) report(problems);
 }
 

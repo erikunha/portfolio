@@ -38,34 +38,38 @@ const TILDE_REQUIRED: ReadonlySet<string> = new Set([
 const manifestPath = process.argv[MANIFEST_ARG_INDEX] ?? DEFAULT_MANIFEST_PATH;
 const manifest = JSON.parse(readFileSync(manifestPath, 'utf8')) as PackageManifest;
 
+function versionProblem(raw: unknown): string | undefined {
+  if (typeof raw !== 'string') return `${JSON.stringify(raw)} is not a version written as text`;
+  const spec = raw.trim();
+  if (PRERELEASE_EXACT.test(spec)) return undefined;
+  if (BANNED.test(spec)) return `"${raw}" is unbounded`;
+  return RANGED.test(spec) ? undefined : `"${raw}" is not a ^ or ~ range`;
+}
+
+function dependencyProblem(name: string, raw: unknown): string | undefined {
+  if (typeof raw === 'string') {
+    const spec = raw.trim();
+    if (LOCAL_SPEC_PREFIXES.some((prefix) => spec.startsWith(prefix))) return undefined;
+    if (TILDE_REQUIRED.has(name) && RANGED.test(spec) && !spec.startsWith(TILDE)) {
+      return `"${raw}" must be a ~ range (its minors break this repo)`;
+    }
+  }
+  return versionProblem(raw);
+}
+
 const violations: string[] = [];
+function report(where: string, problem: string | undefined): void {
+  if (problem !== undefined) violations.push(`  ${where}: ${problem}`);
+}
+
 for (const block of DEPENDENCY_BLOCKS) {
   for (const [name, raw] of Object.entries(manifest[block] ?? {})) {
-    if (typeof raw !== 'string') continue;
-    const spec = raw.trim();
-    if (LOCAL_SPEC_PREFIXES.some((prefix) => spec.startsWith(prefix))) continue;
-    if (PRERELEASE_EXACT.test(spec)) continue;
-    if (BANNED.test(spec)) {
-      violations.push(`  ${block}.${name}: "${raw}" is unbounded`);
-    } else if (!RANGED.test(spec)) {
-      violations.push(`  ${block}.${name}: "${raw}" is not a ^ or ~ range`);
-    } else if (TILDE_REQUIRED.has(name) && !spec.startsWith(TILDE)) {
-      violations.push(
-        `  ${block}.${name}: "${raw}" must be a ~ range (its minors break this repo)`,
-      );
-    }
+    report(`${block}.${name}`, dependencyProblem(name, raw));
   }
 }
 
 for (const [name, raw] of Object.entries(readPnpmSettings(dirname(manifestPath)).overrides ?? {})) {
-  if (typeof raw !== 'string') continue;
-  const spec = raw.trim();
-  if (PRERELEASE_EXACT.test(spec)) continue;
-  if (BANNED.test(spec)) {
-    violations.push(`  overrides.${name}: "${raw}" is unbounded`);
-  } else if (!RANGED.test(spec)) {
-    violations.push(`  overrides.${name}: "${raw}" is not a ^ or ~ range`);
-  }
+  report(`overrides.${name}`, versionProblem(raw));
 }
 
 if (violations.length === 0) {

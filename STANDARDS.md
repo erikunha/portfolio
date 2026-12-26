@@ -206,7 +206,7 @@ The model budget cap fails closed.
 **Rule.** Every file, function and numeric budget named in `ARCHITECTURE.md` is verifiable against the live code; a claim that no longer matches is a defect.
 A doc states what the system does now, never when or in which change it arrived.
 Docs, diagrams and screenshots that describe a change are updated in the same commit.
-Each decision is one bullet in the month file of its date under `docs/decisions/`; it goes at the top of the file, starts with its date and carries a one-line reversibility note. `DECISIONS.md` is generated from those files and `docs/adr/` by `pnpm decisions:index`, and `pnpm check:decisions-index` fails on a missing entry. A decision that a gate, a stack lock or a rejection depends on is an ADR in `docs/adr/`.
+Each decision is one bullet in the month file of its date under `docs/decisions/`; it goes at the top of the file, starts with its date and carries a one-line reversibility note. `DECISIONS.md` is generated from those files and `docs/adr/` by `pnpm decisions:index`, and `pnpm check:decisions-index` fails on a missing entry. A decision that a gate, a stack lock or a rejection depends on is an ADR in `docs/adr/`. The same check fails when a bullet or section heading that is on the merge base is gone; a change that retitles, replaces or removes one on purpose adds the line `- <anchor>: <why>` to `docs/decisions/removed.md`.
 An entry that cites a PR cites its number, because the repo squash-merges and SHAs do not survive.
 Historical dated entries keep their wording.
 A state that never reached `main` (a feature added and dropped on the same branch) is deleted from the docs and the log before merge, not superseded.

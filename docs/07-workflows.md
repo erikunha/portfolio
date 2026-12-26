@@ -43,7 +43,7 @@
 | `pnpm check:test-integrity` | Fails a focused test (`.only`), a test body with no assertion, a skip with no reason string, an untagged fixed real-time wait and an untagged read of application source (the tag is `behavioral-test-allow`) |
 | `pnpm bump:tool <name> <version>` | Rewrites every copy of a pinned scanner version (`gitleaks` or `semgrep`) and, for gitleaks, its sha256 from the release, checked against the downloaded tarball. It writes nothing on an unknown tool, a version that is not `X.Y.Z`, a missing release, a hash mismatch or a copy that differs from the pin. A release younger than 7 days needs `--allow-young` |
 | `pnpm regenerate` | Rewrites every generated text file that needs no build (decision index, changelog, `llms.txt`, sitemap dates, `docs/generated`, `docs/feature-map.md`). It refuses to lower a gate scan floor; after deleting files on purpose run `pnpm baseline:docs --only gate-scan-counts --allow-lower` |
-| `pnpm decisions:index` / `pnpm check:decisions-index` | Rewrites the decision index after a new entry / checks it against the entries |
+| `pnpm decisions:index` / `pnpm check:decisions-index` | Rewrites the decision index after a new entry / checks it against the entries, and fails when a record of the merge base is gone without a line in `docs/decisions/removed.md` (CI names the base in `DECISIONS_BASE`; locally it is `origin/main`) |
 | `pnpm changelog:sync` | Regenerates the design-system changelog page from `(design-system)`-scoped commits |
 | `pnpm run doctor` | Read-only check of the local setup (Node, pnpm, gitleaks, hooks, browsers and more); names a fix for each failed check |
 | `pnpm vitals:report` | Reads the stored field vitals from Redis and prints a summary (`--week`, `--release`, `--route`, `--json`) |
@@ -217,6 +217,7 @@ Every key named in a `.env*.local` file (names only) is blanked, so the app cann
 - **Unit (Vitest):** behavioral assertions only; `pnpm check:test-integrity` bans `readFileSync`-style source-grep tests. Run `pnpm test` / `pnpm test:coverage` / `pnpm test:watch`.
 - **Redis (Vitest project `redis`):** `*.redis.test.ts` files run only through `pnpm test:redis`, never in `pnpm test`.
   They need a disposable Redis 7: `docker run -d --rm -p 6379:6379 redis:7-alpine`, then `REDIS_TEST_URL=redis://127.0.0.1:6379 pnpm test:redis`.
+  Each run takes a database of that server for itself, starting at the one in the URL, so two runs do not erase each other's data.
   Without the variable the run fails with a blocker message.
   A URL that is not loopback is refused, because the project flushes the database.
   Its files share one database and run one at a time. `VITEST_MAX_WORKERS` and `--maxWorkers` do not change that.

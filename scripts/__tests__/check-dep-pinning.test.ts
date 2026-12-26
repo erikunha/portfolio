@@ -96,4 +96,22 @@ describe('check-dep-pinning', { timeout: SUBPROCESS_TEST_TIMEOUT_MS }, () => {
     );
     expect(r.code).toBe(0);
   });
+
+  it.each([
+    ['a number', 4],
+    ['a boolean', true],
+    ['no value', null],
+    ['an object', { version: '^4.0.0' }],
+    ['an empty text', ''],
+  ])('fails when a dependency is %s', (_form, value) => {
+    const r = runOn({ dependencies: { lodash: value } });
+    expect(r.code).toBe(1);
+    expect(r.out).toContain('dependencies.lodash');
+  });
+
+  it.each(['lodash: 4', 'lodash:', "lodash: ''"])('fails when an override reads %s', (line) => {
+    const r = runOn({}, `overrides:\n  ${line}\n`);
+    expect(r.code).toBe(1);
+    expect(r.out).toContain('overrides.lodash');
+  });
 });

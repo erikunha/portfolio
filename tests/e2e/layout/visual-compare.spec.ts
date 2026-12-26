@@ -1,3 +1,4 @@
+import { expectSameRender } from '@/tests/e2e/_helpers/snapshot';
 import { expect, type Page, test } from '@/tests/e2e/_helpers/test';
 import {
   compareVisual,
@@ -66,6 +67,35 @@ async function render(page: Page, options: RenderOptions): Promise<Buffer> {
 }
 
 const BASELINE: RenderOptions = { shiftY: 0, offsetY: 0, changed: false, heightDelta: 0 };
+
+async function judge(page: Page, change: Partial<RenderOptions>): Promise<void> {
+  const expected = await render(page, BASELINE);
+  const actual = await render(page, { ...BASELINE, ...change });
+  await expectSameRender(page, actual, expected, 'seeded-render.png');
+}
+
+test.describe('the step that decides whether a snapshot passes', () => {
+  test('accepts the same render, and one that moved by a pixel', async ({ page }) => {
+    await judge(page, {});
+    await judge(page, { shiftY: -1 });
+  });
+
+  test('refuses a wording that changed', async ({ page }) => {
+    await expect(judge(page, { changed: true })).rejects.toThrow('the wording there changed');
+  });
+
+  test('refuses a layout that moved', async ({ page }) => {
+    await expect(judge(page, { offsetY: 40 })).rejects.toThrow(
+      'of the pixels differ after lining the render up',
+    );
+  });
+
+  test('refuses a render that grew past the tolerance', async ({ page }) => {
+    await expect(judge(page, { heightDelta: 9 })).rejects.toThrow(
+      'the render height differs from the baseline by 9px',
+    );
+  });
+});
 
 test.describe('visual comparison', () => {
   test('the same render matches itself', async ({ page }) => {

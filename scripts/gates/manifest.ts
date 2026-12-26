@@ -166,8 +166,9 @@ export const GATES: readonly Gate[] = [
     tier: 'fast',
     blocking: true,
     adr: DECISIONS_ADR,
-    remediation: 'Run pnpm regenerate and commit the result.',
-    fixture: 'scripts/__tests__/decisions-index.test.ts',
+    remediation:
+      'Run pnpm regenerate and commit the result. A record of the merge base that is gone is restored, or declared in docs/decisions/removed.md.',
+    fixture: 'scripts/__tests__/decisions-presence.test.ts',
   },
   {
     id: 'check:baseline-docs',

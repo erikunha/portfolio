@@ -8,6 +8,7 @@ import {
   isClassified,
   UI_PATHS,
 } from './detect-changes-paths.ts';
+import { settingsBlocks } from './pnpm-settings-lines.ts';
 
 const PULL_REQUEST_EVENT = 'pull_request';
 const AI_DEPENDENCY_NAME = /^(ai|@ai-sdk\/.+)$/;
@@ -22,9 +23,6 @@ const ABSENT_SLICE = 'null';
 const PACKAGE_JSON = 'package.json';
 const PNPM_SETTINGS = 'pnpm-workspace.yaml';
 const RENDER_SETTING_KEYS = ['overrides', 'patchedDependencies', 'allowBuilds'] as const;
-const TOP_LEVEL_LINE = /^[^\s#]/;
-const BLANK_OR_COMMENT_LINE = /^\s*(#.*)?$/;
-const AI_OVERRIDE_LINE = /^\s+(?:'ai'|"ai"|ai):\s*['"]?([^'"\s#]+)/;
 const LOCKFILE = 'pnpm-lock.yaml';
 const LOG_PREFIX = '[detect-changes]';
 
@@ -95,28 +93,16 @@ interface PackageJsonShape {
   browserslist?: unknown;
 }
 
-function settingsBlock(text: string, key: string): string[] {
-  const lines = text.split(LINE_BREAK);
-  const start = lines.findIndex((line) => line.startsWith(`${key}:`));
-  if (start === -1) return [];
-  const rest = lines.slice(start + 1);
-  const end = rest.findIndex((line) => TOP_LEVEL_LINE.test(line));
-  const body = end === -1 ? rest : rest.slice(0, end);
-  return [lines[start] ?? '', ...body.filter((line) => !BLANK_OR_COMMENT_LINE.test(line))];
-}
-
 function aiOverride(settingsText: string): string | undefined {
-  for (const line of settingsBlock(settingsText, 'overrides')) {
-    const spec = AI_OVERRIDE_LINE.exec(line)?.[1];
-    if (spec !== undefined) return spec;
-  }
-  return undefined;
+  const [overrides] = settingsBlocks(settingsText, ['overrides']);
+  return overrides?.entries.get('ai');
 }
 
 export function aiMajor(pkgJsonString: string, settingsText = ''): number | null {
+  const override = aiOverride(settingsText);
   try {
     const pkg = JSON.parse(pkgJsonString) as PackageJsonShape | null;
-    const spec = aiOverride(settingsText) ?? pkg?.dependencies?.ai ?? pkg?.devDependencies?.ai;
+    const spec = override ?? pkg?.dependencies?.ai ?? pkg?.devDependencies?.ai;
     if (typeof spec !== 'string') return null;
     const major = Number.parseInt(spec.replace(LEADING_NON_DIGITS, ''), DECIMAL_RADIX);
     return Number.isNaN(major) ? null : major;
@@ -138,18 +124,23 @@ function unclassifiedChanges(base: string, head: string): string[] {
 
 export function renderProjection(pkgText: string, settingsText: string): string {
   const pkg = JSON.parse(pkgText) as PackageJsonShape;
-  const settings = RENDER_SETTING_KEYS.map((key) => settingsBlock(settingsText, key));
+  const settings = settingsBlocks(settingsText, RENDER_SETTING_KEYS).map((block) => block.lines);
   return canonicalJSON({ browserslist: pkg.browserslist ?? null, settings });
+}
+
+function isJson(text: string): boolean {
+  try {
+    JSON.parse(text);
+    return true;
+  } catch {
+    return false;
+  }
 }
 
 function renderSlice(ref: string): string {
   const text = showAtRef(ref, PACKAGE_JSON);
-  if (text === null) return ABSENT_SLICE;
-  try {
-    return renderProjection(text, showAtRef(ref, PNPM_SETTINGS) ?? '');
-  } catch {
-    return ABSENT_SLICE;
-  }
+  if (text === null || !isJson(text)) return ABSENT_SLICE;
+  return renderProjection(text, showAtRef(ref, PNPM_SETTINGS) ?? '');
 }
 
 function aiMajorAtRef(ref: string): number | null {

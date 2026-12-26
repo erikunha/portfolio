@@ -84,9 +84,17 @@ async function compare(
     return;
   }
 
-  const expected = readFileSync(path);
+  await expectSameRender(page, actual, readFileSync(path), name, options?.maxDiffRatio);
+}
+
+export async function expectSameRender(
+  page: Page,
+  actual: Buffer,
+  expected: Buffer,
+  name: string,
+  limit = VISUAL_NOISE_FLOOR,
+): Promise<void> {
   const comparison = await compareVisual(page, actual, expected);
-  const limit = options?.maxDiffRatio ?? VISUAL_NOISE_FLOOR;
   const { width, height } = comparison.sizeDelta;
   const ratio = comparison.ratio;
   const loudestInkBand = comparison.inkBands[0];
