@@ -162,7 +162,10 @@ function openTurn(
   });
   options.announce(ui.thinking);
   screen.activeRequest.current = {
-    stop: () => interrupt(turn.text ? ui.stoppedPartial : ui.stoppedBefore),
+    stop: () => {
+      turn.done = false;
+      interrupt(turn.text ? ui.stoppedPartial : ui.stoppedBefore);
+    },
     dispose: () => {
       turn.done = true;
       watchdog.stop();
@@ -269,14 +272,14 @@ export function useAskStream(options: AskStreamOptions) {
 
   const screen: Screen = { setBusy, setTypedFrom, answer, activeRequest };
 
-  useEffect(
-    () => () => {
+  useEffect(() => {
+    activeRequest.current?.stop();
+    return () => {
       activeRequest.current?.dispose();
-      activeRequest.current = null;
       answer.reset();
-    },
-    [answer],
-  );
+      setTypedFrom(null);
+    };
+  }, [answer]);
 
   return {
     busy,
