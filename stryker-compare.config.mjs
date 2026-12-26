@@ -1,0 +1,23 @@
+import { literalGlob } from './scripts/gates/literal-glob.mjs';
+import base from './stryker.config.mjs';
+
+const selected = process.env.STRYKER_COMPARE_FILES;
+const report = process.env.STRYKER_COMPARE_REPORT;
+const sandbox = process.env.STRYKER_COMPARE_SANDBOX;
+
+if (!selected || !report || !sandbox) {
+  throw new Error('Run this configuration with mutants:compare.');
+}
+
+export default {
+  ...base,
+  mutate: JSON.parse(selected).map(literalGlob),
+  incremental: false,
+  force: true,
+  thresholds: { ...base.thresholds, break: null },
+  reporters: ['progress-append-only', 'json'],
+  jsonReporter: { fileName: report },
+  tempDirName: sandbox,
+  cleanTempDir: 'always',
+  ignorePatterns: [...base.ignorePatterns, base.jsonReporter.fileName, base.htmlReporter.fileName],
+};

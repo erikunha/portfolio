@@ -28,6 +28,8 @@ The shipped graph points one way.
 
 No module reached from a `'use client'` file is in a `server/` folder. A type import counts. A type that both sides use lives in `model/` or `wire/`.
 
+The boundary report and the client to server test read imports from the parsed syntax tree. Every check normalises a path before it judges it. An `@/` path with an empty, `.` or `..` segment is a lint error, so a rule that matches the text sees one spelling.
+
 This record replaces these details and nothing else.
 
 - **0001 and 0002, composition.** `app/_composition` composes pages, and a route under `app/api` may also call more than one feature.
@@ -48,7 +50,7 @@ The strongest objection: the test counts `import type`, which the compiler erase
 
 The lastmod ledger and its reader live in `lib/discovery`. The `features` to `app` rule has two implementations to edit, the plugin and the report. The decision index lists locks only from records marked `Accepted`, so the `Locks:` line above repeats the three of 0026.
 
-No tool sees `import()` with a template substitution, `require.resolve` or `new URL`. Review holds the design system exception, the `index.ts` rules, the package limit of `content` and where new code goes.
+No tool sees `import()` with a template substitution or a concatenation, `require.resolve` or `new URL`. Review holds the design system exception, the `index.ts` rules, the package limit of `content` and where new code goes.
 
 ## Revisit triggers
 

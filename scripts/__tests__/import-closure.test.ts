@@ -1,9 +1,10 @@
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { AI_MANUAL_PATHS, AI_PATHS, AI_ROOTS } from '../ci/detect-changes-paths.ts';
 import { importClosure } from '../lib/import-closure.ts';
+import { importedSpecifiers } from '../lib/imported-specifiers.ts';
 
 let fixtureRoot = '';
 
@@ -34,6 +35,21 @@ describe('importClosure', () => {
       'lib/c.ts',
       'route.ts',
     ]);
+  });
+
+  it.each(['@/components/../app/_lib/a', '@//app/_lib/a'])(
+    'resolves %s to the module it names',
+    (specifier) => {
+      write('route.ts', `import { a } from '${specifier}';\n`);
+      write('app/_lib/a.ts', 'export const a = 1;\n');
+      expect(importClosure(['route.ts'], fixtureRoot)).toEqual(['app/_lib/a.ts', 'route.ts']);
+    },
+  );
+
+  it('follows a lazy import written after a backtick in a regex', () => {
+    write('route.ts', 'export const tick = /`/g;\nexport const l = () => import(`./late`);\n');
+    write('late.ts', 'export const late = 1;\n');
+    expect(importClosure(['route.ts'], fixtureRoot)).toEqual(['late.ts', 'route.ts']);
   });
 
   it('adds a module that a transitive import newly reaches (negative control)', () => {
@@ -161,4 +177,22 @@ describe('AI_PATHS computed from the ask import closure', () => {
   it('lists no pathspec twice', () => {
     expect(AI_PATHS.filter((path, index) => AI_PATHS.indexOf(path) !== index)).toEqual([]);
   });
+});
+
+describe('the scripts CI runs before any install', () => {
+  const NEEDS_NO_INSTALL = /^(?:node:|\.{1,2}\/)/;
+
+  it.each(['scripts/ci/detect-changes.ts', 'scripts/ci/ai-eval-hash.ts'])(
+    '%s reaches no package and no alias',
+    (entry) => {
+      const reached = importClosure([entry], process.cwd()).flatMap((file) =>
+        // behavioral-test-allow: the import graph of the sources is the input under test
+        importedSpecifiers(file, readFileSync(file, 'utf8'))
+          .filter((specifier) => !NEEDS_NO_INSTALL.test(specifier))
+          .map((specifier) => `${file} -> ${specifier}`),
+      );
+
+      expect(reached).toEqual([]);
+    },
+  );
 });

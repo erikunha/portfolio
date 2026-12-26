@@ -37,6 +37,18 @@ const ALLOWED = [
   ['app/ok.ts', "import { a } from '@/features/one/a';"],
 ] as const;
 
+const MISSPELLED = [
+  ['features/one/up-dots.ts', "import { a } from '@/components/../app/_lib/a';", 'features-up'],
+  ['features/one/up-slash.ts', "import { a } from '@//app/_lib/a';", 'features-up'],
+  ['components/dynamic-slash.ts', "export const a = () => import('@//app/page');", 'components-up'],
+] as const;
+
+const MISSPELLED_UNSHIPPED = [
+  ['lib/dot.test.ts', "import { a } from '@/lib/./ok';"],
+  ['lib/mock.test.ts', "vi.mock('@//lib/ok');"],
+  ['lib/actual.test.ts', "const a = await vi.importActual('@/lib/deep/../ok');"],
+] as const;
+
 const STAGED_ARGS = (
   JSON.parse(readFileSync('package.json', 'utf8')).scripts['check:staged'] as string
 )
@@ -78,7 +90,12 @@ describe('biome import boundary plugin', { timeout: SUBPROCESS_TEST_TIMEOUT_MS }
     write(scratch, 'biome.json', JSON.stringify({ vcs, plugins }));
     mkdirSync(dirname(join(scratch, PLUGIN)), { recursive: true });
     copyFileSync(PLUGIN, join(scratch, PLUGIN));
-    const sources = [...BROKEN.map(([, file, source]) => [file, source] as const), ...ALLOWED];
+    const sources = [
+      ...BROKEN.map(([, file, source]) => [file, source] as const),
+      ...MISSPELLED.map(([file, source]) => [file, source] as const),
+      ...MISSPELLED_UNSHIPPED,
+      ...ALLOWED,
+    ];
     for (const [file, source] of sources) write(scratch, file, `${source}\n`);
     for (const args of [
       ['init', '-q'],
@@ -103,6 +120,21 @@ describe('biome import boundary plugin', { timeout: SUBPROCESS_TEST_TIMEOUT_MS }
 
   it.each(BROKEN)('reports %s in %s when the commit hook checks staged files', (rule, file) => {
     expect(messagesFor(staged, file)).toEqual([expect.stringContaining(`boundaries/${rule}:`)]);
+  });
+
+  it.each(MISSPELLED)('reports the spelling and the edge of %s', (file, _source, rule) => {
+    for (const found of [linted, staged]) {
+      expect(messagesFor(found, file).sort()).toEqual([
+        expect.stringContaining('boundaries/alias-spelling:'),
+        expect.stringContaining(`boundaries/${rule}:`),
+      ]);
+    }
+  });
+
+  it.each(MISSPELLED_UNSHIPPED)('reports the spelling of %s in an unshipped file', (file) => {
+    expect(messagesFor(linted, file)).toEqual([
+      expect.stringContaining('boundaries/alias-spelling:'),
+    ]);
   });
 
   it.each(ALLOWED)('leaves %s alone', (file) => {

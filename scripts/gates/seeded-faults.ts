@@ -1,7 +1,9 @@
 import { spawn } from 'node:child_process';
+import { createHash } from 'node:crypto';
 import { existsSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { stripVTControlCharacters } from 'node:util';
+import ts from '@typescript/typescript6';
 import { z } from 'zod';
 import { gitText } from '../lib/git.ts';
 import { isMain } from '../lib/is-main.ts';
@@ -31,6 +33,9 @@ const COMPARE_ARGS = 3;
 const COMPARE_COMMAND = 'compare';
 const TIMEOUT_OUTPUT = /(?:Test|Hook) timed out/;
 const WORKER_CRASH_OUTPUT = /Worker exited unexpectedly/;
+const NO_TEST_OUTPUT = /No test files found/;
+const SCRIPT_FILE = /\.[cm]?[jt]sx?$/;
+const JSON_FILE = /\.json$/;
 const STOP_SIGNALS = ['SIGINT', 'SIGTERM', 'SIGHUP'] as const;
 const VITEST_RELATED = [
   'exec',
@@ -65,10 +70,11 @@ const listSchema = z.object({
     .refine((faults) => new Set(faults.map(({ id }) => id)).size === faults.length),
 });
 
+const outcomeSchema = z.object({ hash: z.string().min(1), verdict: z.enum([CAUGHT, MISSED]) });
+
 const resultSchema = z.object({
-  faults: z
-    .record(z.string(), z.enum([CAUGHT, MISSED]))
-    .refine((faults) => Object.keys(faults).length > 0),
+  scope: z.array(z.string()).min(1),
+  faults: z.record(z.string(), outcomeSchema).refine((faults) => Object.keys(faults).length > 0),
 });
 
 type Fault = z.infer<typeof faultSchema>;
@@ -78,6 +84,7 @@ interface Seed {
   id: string;
   file: string;
   path: string;
+  hash: string;
   original: Buffer;
   edited: string;
 }
@@ -117,6 +124,35 @@ function replaced(content: string, { old, new: next, occurrence }: Fault): strin
   return `${parts.slice(0, cut).join(old)}${next}${parts.slice(cut).join(old)}`;
 }
 
+function parses(file: string, content: string): boolean {
+  if (JSON_FILE.test(file)) {
+    try {
+      JSON.parse(content);
+      return true;
+    } catch {
+      return false;
+    }
+  }
+  if (!SCRIPT_FILE.test(file)) return true;
+  const { diagnostics = [] } = ts.transpileModule(content, {
+    fileName: file,
+    reportDiagnostics: true,
+    compilerOptions: {
+      allowJs: true,
+      jsx: ts.JsxEmit.Preserve,
+      module: ts.ModuleKind.ESNext,
+      target: ts.ScriptTarget.ESNext,
+    },
+  });
+  return diagnostics.length === 0;
+}
+
+function hashOf(content: string, { file, old, new: next, occurrence }: Fault): string {
+  return createHash('sha256')
+    .update(JSON.stringify([file, content, old, next, occurrence]))
+    .digest('hex');
+}
+
 function prepare(cwd: string, faults: readonly Fault[]): Seed[] {
   const status = ['--literal-pathspecs', 'status', '--porcelain', '--untracked-files=all', '--'];
   for (const file of new Set(faults.map((fault) => fault.file))) {
@@ -126,9 +162,11 @@ function prepare(cwd: string, faults: readonly Fault[]): Seed[] {
     const { id, file } = fault;
     const path = resolve(cwd, file);
     const original = existsSync(path) ? readFileSync(path) : null;
-    const edited = original && replaced(original.toString('utf8'), fault);
+    const content = original?.toString('utf8') ?? '';
+    const edited = original && replaced(content, fault);
     if (!original || edited === null) throw new Error(`${id}: pattern not found in ${file}`);
-    return { id, file, path, original, edited };
+    if (!parses(file, edited)) throw new Error(`${id}: fault does not parse in ${file}`);
+    return { id, file, path, hash: hashOf(content, fault), original, edited };
   });
 }
 
@@ -167,6 +205,7 @@ function verdict(id: string, { status, signal, output }: RunOutcome): Verdict {
   const text = stripVTControlCharacters(output);
   if (TIMEOUT_OUTPUT.test(text)) throw new Error(`${id}: timeout, run again`);
   if (WORKER_CRASH_OUTPUT.test(text)) throw new Error(`${id}: worker crash, run again`);
+  if (NO_TEST_OUTPUT.test(text)) throw new Error(`${id}: no test ran, run again`);
   if (status === null || status > FIRST_SIGNAL_EXIT_CODE)
     throw new Error(`${id}: test run stopped by ${signal ?? `exit ${status}`}, run again`);
   return status === EXIT_OK ? MISSED : CAUGHT;
@@ -193,7 +232,7 @@ async function outcomesOf(seeds: readonly Seed[], session: Session): Promise<Out
   for (const seed of seeds) {
     const outcome = await runSeeded(seed, session);
     if (interrupted.aborted) throw new Error(`interrupted, restored ${seed.file}`);
-    outcomes[seed.id] = verdict(seed.id, outcome);
+    outcomes[seed.id] = { hash: seed.hash, verdict: verdict(seed.id, outcome) };
   }
   return outcomes;
 }
@@ -225,13 +264,18 @@ async function runList(
   const { faults } = readJson(cwd, listPath, listSchema);
   const scope = readScope(cwd, scopePath);
   const outcomes = await interruptible(prepare(cwd, faults), scope, run);
-  writeFileSync(result, `${JSON.stringify({ faults: outcomes }, null, 2)}\n`);
+  writeFileSync(result, `${JSON.stringify({ scope, faults: outcomes }, null, 2)}\n`);
   const ids = Object.keys(outcomes);
-  const missed = ids.filter((id) => outcomes[id] === MISSED);
+  const missed = ids.filter((id) => outcomes[id]?.verdict === MISSED);
   log(
     `ran: ${ids.length} faults, ${ids.length - missed.length} caught, ${missed.length} missed: ${missed.join(', ')}`.trimEnd(),
   );
   return EXIT_OK;
+}
+
+function sameScope(before: readonly string[], after: readonly string[]): boolean {
+  const listed = (scope: readonly string[]): string => JSON.stringify([...new Set(scope)].sort());
+  return listed(before) === listed(after);
 }
 
 function compareResults(
@@ -239,13 +283,20 @@ function compareResults(
   afterPath: string,
   { cwd, log, err }: Required<MainOptions>,
 ): number {
-  const before = readJson(cwd, beforePath, resultSchema).faults;
-  const after = readJson(cwd, afterPath, resultSchema).faults;
+  const first = readJson(cwd, beforePath, resultSchema);
+  const second = readJson(cwd, afterPath, resultSchema);
+  const { faults: before } = first;
+  const { faults: after } = second;
   const ids = Object.keys(before);
   if (ids.length !== Object.keys(after).length || !ids.every((id) => Object.hasOwn(after, id)))
     throw new Error('fault sets differ');
-  const caught = ids.filter((id) => before[id] === CAUGHT);
-  const lost = caught.filter((id) => after[id] !== CAUGHT);
+  const changed = ids.filter((id) => before[id]?.hash !== after[id]?.hash);
+  if (changed.length > 0) throw new Error(`fault changed between the runs: ${changed.join(', ')}`);
+  if (!sameScope(first.scope, second.scope)) throw new Error('scopes differ');
+  const caught = ids.filter((id) => before[id]?.verdict === CAUGHT);
+  if (caught.length === 0)
+    throw new Error('the run before caught no fault, so there is nothing to hold');
+  const lost = caught.filter((id) => after[id]?.verdict !== CAUGHT);
   if (lost.length > 0) {
     err(`lost: ${lost.length} fault(s) no longer caught: ${lost.join(', ')}`);
     return EXIT_LOST;

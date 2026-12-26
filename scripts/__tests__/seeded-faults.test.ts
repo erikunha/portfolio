@@ -48,6 +48,22 @@ function git(...args: string[]): void {
   execFileSync('git', args, { cwd: repo });
 }
 
+function commit(message: string): void {
+  git(
+    '-c',
+    'user.name=test',
+    '-c',
+    'user.email=test@example.com',
+    '-c',
+    'commit.gpgsign=false',
+    '-c',
+    'core.hooksPath=/dev/null',
+    'commit',
+    '-qm',
+    message,
+  );
+}
+
 function fault(over: Partial<Fault> = {}): Fault {
   return {
     id: 'F1',
@@ -89,8 +105,23 @@ function faults(argv: string[], run = runner(() => fails)): Promise<number> {
 const execute = (list: readonly Fault[], run?: ReturnType<typeof runner>): Promise<number> =>
   faults([listFile(list), scopeFile(), resultPath()], run);
 
-const outcomes = (name: string, record: Record<string, string>): string =>
-  write(name, JSON.stringify({ faults: record }));
+const outcomes = (name: string, record: Record<string, string>, scope = [FILE]): string =>
+  write(
+    name,
+    JSON.stringify({
+      scope,
+      faults: Object.fromEntries(
+        Object.entries(record).map(([id, verdict]) => [id, { hash: `hash-of-${id}`, verdict }]),
+      ),
+    }),
+  );
+
+const recorded = (record: Record<string, string>): unknown => ({
+  scope: [FILE],
+  faults: Object.fromEntries(
+    Object.entries(record).map(([id, verdict]) => [id, { hash: expect.any(String), verdict }]),
+  ),
+});
 
 beforeEach(() => {
   root = mkdtempSync(join(tmpdir(), 'seeded-faults-'));
@@ -100,19 +131,7 @@ beforeEach(() => {
   write(`repo/${FILE}`, SOURCE);
   git('init', '-q');
   git('add', '-A');
-  git(
-    '-c',
-    'user.name=test',
-    '-c',
-    'user.email=test@example.com',
-    '-c',
-    'commit.gpgsign=false',
-    '-c',
-    'core.hooksPath=/dev/null',
-    'commit',
-    '-qm',
-    'seed',
-  );
+  commit('seed');
 });
 
 afterEach(() => {
@@ -123,7 +142,7 @@ describe('seeded faults run', { timeout: SUBPROCESS_TEST_TIMEOUT_MS }, () => {
   it('marks a fault caught when the run fails', async () => {
     const run = runner(() => fails);
     expect(await execute([fault()], run)).toBe(0);
-    expect(readResult()).toEqual({ faults: { F1: 'caught' } });
+    expect(readResult()).toEqual(recorded({ F1: 'caught' }));
     expect(out).toEqual(['ran: 1 faults, 1 caught, 0 missed:']);
     expect(run.mock.calls.map(([targets]) => targets)).toEqual([[FILE], [FILE]]);
     expect(source()).toBe(SOURCE);
@@ -133,7 +152,7 @@ describe('seeded faults run', { timeout: SUBPROCESS_TEST_TIMEOUT_MS }, () => {
     const second = fault({ id: 'F2', old: "second = 'x'", new: "second = ''" });
     const run = runner((content) => (content.includes("first = ''") ? fails : passes));
     expect(await execute([fault(), second], run)).toBe(0);
-    expect(readResult()).toEqual({ faults: { F1: 'caught', F2: 'missed' } });
+    expect(readResult()).toEqual(recorded({ F1: 'caught', F2: 'missed' }));
     expect(out).toEqual(['ran: 2 faults, 1 caught, 1 missed: F2']);
   });
 
@@ -194,6 +213,34 @@ describe('seeded faults run', { timeout: SUBPROCESS_TEST_TIMEOUT_MS }, () => {
     expect(errors).toEqual([`seeded-faults: dirty file ${FILE}`]);
     expect(run).not.toHaveBeenCalled();
     expect(source()).toBe(before);
+  });
+
+  it.each([
+    ['src/a.ts', SOURCE, "first = 'x'", 'first = '],
+    ['src/view.tsx', 'export const view = <p>hi</p>;\n', '</p>', ''],
+    ['src/data.json', '{"name": "x"}\n', '"x"}', '"x",}'],
+    ['src/tool.mjs', 'export const tool = () => 1;\n', '=> 1', '=> {'],
+  ])('refuses a fault that does not parse in %s', async (file, body, old, broken) => {
+    if (file !== FILE) {
+      write(`repo/${file}`, body);
+      git('add', '-A');
+      commit('more');
+    }
+    const run = runner(() => fails);
+    expect(await execute([fault({ file, old, new: broken })], run)).toBe(2);
+    expect(errors).toEqual([`seeded-faults: F1: fault does not parse in ${file}`]);
+    expect(run).not.toHaveBeenCalled();
+    expect(readFileSync(join(repo, file), 'utf8')).toBe(body);
+  });
+
+  it('refuses a fault that leaves no test to run', async () => {
+    const run = runner(() => ({
+      status: 1,
+      output: 'No test files found, exiting with code 1\n',
+    }));
+    expect(await execute([fault()], run)).toBe(2);
+    expect(errors).toEqual(['seeded-faults: F1: no test ran, run again']);
+    expect(source()).toBe(SOURCE);
   });
 
   it('refuses a red baseline', async () => {
@@ -321,9 +368,60 @@ describe('seeded faults compare', { timeout: SUBPROCESS_TEST_TIMEOUT_MS }, () =>
     }
   });
 
+  const failsWithoutFirst = () =>
+    vi.fn(async (_targets: readonly string[]) =>
+      source().includes("first = 'x'") ? passes : fails,
+    );
+
+  const ran = async (name: string, list: readonly Fault[]): Promise<string> => {
+    const path = join(root, name);
+    expect(await faults([listFile(list), scopeFile(), path], failsWithoutFirst())).toBe(0);
+    return path;
+  };
+
+  it('refuses a fault edited between the runs under the same id', async () => {
+    const before = await ran('before.json', [fault()]);
+    const after = await ran('after.json', [fault({ new: "first = 'y'" })]);
+    errors = [];
+    expect(await compare(before, after)).toBe(2);
+    expect(errors).toEqual(['seeded-faults: fault changed between the runs: F1']);
+  });
+
+  it('refuses a faulted file that changed between the runs', async () => {
+    const before = await ran('before.json', [fault()]);
+    write(`repo/${FILE}`, `${SOURCE}export const third = 3;\n`);
+    git('add', '-A');
+    commit('grow');
+    const after = await ran('after.json', [fault()]);
+    errors = [];
+    expect(await compare(before, after)).toBe(2);
+    expect(errors).toEqual(['seeded-faults: fault changed between the runs: F1']);
+  });
+
+  it('refuses two runs that caught nothing', async () => {
+    const before = outcomes('before.json', { F1: 'missed' });
+    const after = outcomes('after.json', { F1: 'missed' });
+    expect(await compare(before, after)).toBe(2);
+    expect(errors).toEqual([
+      'seeded-faults: the run before caught no fault, so there is nothing to hold',
+    ]);
+    expect(out).toEqual([]);
+  });
+
+  it('refuses two runs over different scopes', async () => {
+    const before = outcomes('before.json', { F1: 'caught' });
+    const after = outcomes('after.json', { F1: 'caught' }, [FILE, 'src/b.ts']);
+    expect(await compare(before, after)).toBe(2);
+    expect(errors).toEqual(['seeded-faults: scopes differ']);
+  });
+
   it.each([
-    ['no outcome', '{"faults": {}}'],
-    ['an unknown outcome', '{"faults": {"F1": "maybe"}}'],
+    ['no outcome', '{"scope": ["src/a.ts"], "faults": {}}'],
+    [
+      'an unknown outcome',
+      '{"scope": ["src/a.ts"], "faults": {"F1": {"hash": "h", "verdict": "maybe"}}}',
+    ],
+    ['no hash', '{"scope": ["src/a.ts"], "faults": {"F1": "caught"}}'],
     ['broken JSON', '{"faults":'],
   ])('refuses a result with %s', async (_case, body) => {
     const good = outcomes('good.json', { F1: 'caught' });

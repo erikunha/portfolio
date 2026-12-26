@@ -12,6 +12,7 @@ const AI_SEAM = 'features/ask/server/';
 const PURE_SEGMENTS = ['server', 'model', 'wire'];
 const REACT_PACKAGES = /^react(?:-dom)?(?:\/|$)/;
 const AI_PACKAGES = /^(?:ai|@ai-sdk\/[^/]+)(?:\/|$)/;
+const LOADERS = /^(?:require|vi\.(?:mock|doMock|unmock|doUnmock|importActual|importMock))$/;
 
 const frame = String(new Error('root').stack)
   .split('\n')
@@ -33,9 +34,20 @@ function join(dir, specifier) {
 }
 
 function targetOf(specifier, file) {
-  if (specifier.startsWith('@/')) return specifier.slice(2);
-  if (/^\.{1,2}(?:\/|$)/.test(specifier)) return join(file, specifier);
-  return undefined;
+  let named;
+  if (specifier.startsWith('@/')) named = join(root, `./${specifier.slice(2)}`);
+  else if (/^\.{1,2}(?:\/|$)/.test(specifier)) named = join(`${root}${file}`, specifier);
+  return named?.startsWith(root) ? named.slice(root.length) : undefined;
+}
+
+function misspelled(specifier) {
+  return (
+    specifier.startsWith('@/') &&
+    specifier
+      .slice(2)
+      .split('/')
+      .some((part) => part === '' || part === '.' || part === '..')
+  );
 }
 
 function brokenBy(file, specifier) {
@@ -79,7 +91,8 @@ function unquote(node) {
 function specifierNode(node) {
   if (node.kind === 'JS_MODULE_SOURCE') return node;
   if (node.kind === 'TS_IMPORT_TYPE') return node.arguments?.argument;
-  if (node.kind === 'JS_CALL_EXPRESSION' && node.callee?.text !== 'require') return undefined;
+  if (node.kind === 'JS_CALL_EXPRESSION' && !LOADERS.test(node.callee?.text ?? ''))
+    return undefined;
   return node.arguments?.args?.[0];
 }
 
@@ -103,6 +116,13 @@ export const importBoundaries = defineRule({
       return;
     }
     const file = ctx.filePath.slice(root.length);
+    if (misspelled(specifier)) {
+      registerDiagnostic(
+        found,
+        'error',
+        `boundaries/alias-spelling: ${file} must write ${specifier} without empty, . or .. segments`,
+      );
+    }
     if (!SHIPPED.test(file) || !SOURCE.test(file) || NOT_SHIPPED.test(file)) return;
     for (const rule of brokenBy(file, specifier)) {
       registerDiagnostic(

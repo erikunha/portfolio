@@ -78,6 +78,43 @@ describe('the boundary report', () => {
     ]);
   });
 
+  it.each(['@/components/../app/_lib/a', '@//app/_lib/a'])(
+    'names the edge of an alias path written as %s',
+    (specifier) => {
+      write('app/_lib/a.ts', 'export const a = 1;\n');
+      write('features/one/c.ts', `import { a } from '${specifier}';\nexport const c = a;\n`);
+
+      expect(boundaryEdges(root)).toEqual([
+        { rule: 'features-up', from: 'features/one/c.ts', to: 'app/_lib/a.ts' },
+      ]);
+    },
+  );
+
+  it.each([
+    ['a backtick in JSX text', 'export const A = () => <p>press ` to open</p>;'],
+    ['a backtick in a regex', 'export const tick = /`/g;'],
+    ['a quote in JSX text', "export const A = () => <p>don't stop</p>;"],
+  ])('names a lazy import that follows %s', (_case, before) => {
+    write('app/_lib/a.ts', 'export const a = 1;\n');
+    write('features/one/c.tsx', `${before}\nexport const load = () => import('@/app/_lib/a');\n`);
+
+    expect(boundaryEdges(root)).toEqual([
+      { rule: 'features-up', from: 'features/one/c.tsx', to: 'app/_lib/a.ts' },
+    ]);
+  });
+
+  it('names the edge of a module augmentation', () => {
+    write('app/_lib/a.ts', 'export interface A {}\n');
+    write(
+      'features/one/c.ts',
+      "export {};\ndeclare module '@/app/_lib/a' {\n  interface A {\n    b: 1;\n  }\n}\n",
+    );
+
+    expect(boundaryEdges(root)).toEqual([
+      { rule: 'features-up', from: 'features/one/c.ts', to: 'app/_lib/a.ts' },
+    ]);
+  });
+
   it('counts every rule, zero included, under the ratchet prefix', () => {
     write('lib/up.ts', "import { b } from '@/components/b';\nexport const a = b;\n");
     write('components/b.ts', 'export const b = 1;\n');
