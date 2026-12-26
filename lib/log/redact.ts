@@ -63,7 +63,8 @@ const NATIONAL_ID_PATTERN = /(?<![\w.])\d{3}\.?\d{3}\.?\d{3}-\d{2}(?!\w)/g;
 const INTERNATIONAL_PHONE_PATTERN = /(?<![\w.+])(?:\+|%2B)\d(?:[ ().-]{0,2}\d){9,14}(?!\d)/gi;
 const AREA_CODE_PHONE_PATTERN =
   /\(\d{2}\) ?(?:\d{4,5}-\d{4}|9\d{4}[ .]?\d{4}|[2-5]\d{3}[ .]\d{4})(?!\d)/g;
-const PHONE_WORD_JOINT = String.raw`(?<=(?<![A-Za-z])(?:whatsapp|telefone|celular|mobile|phone|fone|tel|zap)[_-])`;
+const PHONE_WORD_JOINT =
+  '(?<=(?<![A-Za-z])(?:whatsapp|telefone|celular|mobile|phone|fone|tel|zap)[_-])';
 const PHONE_START = String.raw`(?:(?<![\w-]|\d[.,])|${PHONE_WORD_JOINT})`;
 const PHONE_END = String.raw`(?![\w-]|[.,]\d|\.(?:js|mjs|css|json|map)(?![A-Za-z]))`;
 const BRAZILIAN_MOBILE_PATTERN = new RegExp(

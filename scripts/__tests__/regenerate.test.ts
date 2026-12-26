@@ -18,7 +18,6 @@ const { scripts } = JSON.parse(readFileSync(join(process.cwd(), 'package.json'),
 };
 const SUBPROCESS_TEST_TIMEOUT_MS = 60_000;
 const ASSET_GENERATORS = ['generate:og', 'generate:icons'];
-const PRINTS_ONLY = ['hash:word'];
 const CODEGEN = /scripts\/(?:codegen|baseline)\/(?!regenerate|capture|compare|classify)/;
 const names = DERIVED_STEPS.map(({ command }) => command.split(' ')[0] ?? '');
 
@@ -28,7 +27,6 @@ describe('pnpm regenerate', { timeout: SUBPROCESS_TEST_TIMEOUT_MS }, () => {
       (name) =>
         !name.startsWith('check:') &&
         !ASSET_GENERATORS.includes(name) &&
-        !PRINTS_ONLY.includes(name) &&
         CODEGEN.test(scripts[name] ?? ''),
     );
     expect(names.filter((name) => scripts[name] === undefined)).toEqual([]);
