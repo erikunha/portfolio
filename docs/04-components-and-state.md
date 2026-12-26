@@ -203,7 +203,7 @@ For example, `InteractiveShell` dispatches `shell-cmd-run` and the `Footer.clien
 
 Islands use one of two rendering rules, to protect INP:
 - **Render through React:** the default. The `InteractiveShell` transcript renders this way, and no streamed text is React state.
-- **Mutate the DOM directly (no per-frame React state):** the Hero boot loop (`HeroBootAnimation` → `features/home/hero/ui/HeroBootAnimation/boot-animation.ts`, timing in `features/home/hero/model/boot-timing.ts`) and `RoleTyper` use `node.textContent =` typewriter mutation with `setTimeout`, never per-character `useState`.
+- **Mutate the DOM directly (no per-frame React state):** the Hero boot loop (`HeroBootAnimation` → `features/home/hero/ui/HeroBootAnimation/boot-animation.ts`, timing in `features/home/hero/model/boot-timing.ts`) and `RoleTyper` use `node.textContent =` typewriter mutation with `setTimeout`, never per-character `useState`. The typed line of the shell answer (`TypedAnswerLine`) appends to one text node per animation frame.
   The DAW faders/knobs/VU meters update `style`/`setAttribute`/`className` directly on drag.
   `useLiveMeter` moves the filled squares of the desktop and the phone meter at random between two squares and the channel level, through `className`.
   It runs only in the viewport and with the MOTION switch on, and it holds for about 1.5 seconds after a visitor sets the level. The slider value stays the channel level.
