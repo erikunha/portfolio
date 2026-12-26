@@ -37,17 +37,21 @@ function panel() {
 
 const reload = vi.fn();
 let chunkStatus = HTTP_OK;
+let answered: Promise<void> = Promise.resolve();
 
 beforeEach(() => {
   chunk.broken = true;
   chunkStatus = HTTP_OK;
+  answered = Promise.resolve();
   window.sessionStorage.clear();
   vi.stubGlobal('IntersectionObserver', undefined);
   vi.stubGlobal('location', { ...window.location, reload });
   vi.stubGlobal(
     'fetch',
     vi.fn(async (_input: unknown, init?: RequestInit) => {
-      return new Response(null, { status: init?.method === 'HEAD' ? chunkStatus : HTTP_OK });
+      if (init?.method !== 'HEAD') return new Response(null, { status: HTTP_OK });
+      await answered;
+      return new Response(null, { status: chunkStatus });
     }),
   );
   vi.spyOn(console, 'error').mockImplementation(() => undefined);
@@ -90,7 +94,7 @@ describe('ContactTimezoneLazy when the island chunk fails', () => {
     expect(screen.queryByText(copy.erikHours)).toBeNull();
     expect(screen.getByRole('status').textContent).toBe(copy.loaded);
     expect(message.value).toBe('half a sentence');
-    expect(document.activeElement).toBe(screen.getByRole('group', { name: copy.title }));
+    expect(document.activeElement).toBe(screen.getByRole('group', { name: copy.search.listLabel }));
     expect(document.activeElement?.contains(screen.getByText('live clock'))).toBe(true);
   });
 
@@ -116,13 +120,34 @@ describe('ContactTimezoneLazy when the island chunk fails', () => {
     );
     screen.getByRole<HTMLInputElement>('textbox', { name: 'message' }).value = 'half';
 
-    const link = await screen.findByRole('link', { name: copy.reload });
+    await screen.findByRole('button', { name: copy.reload });
 
-    expect(link.getAttribute('href')).toBe(window.location.pathname);
     expect(screen.getByRole('alert').textContent).toBe(copy.stale);
     expect(screen.queryByRole('button', { name: copy.retry })).toBeNull();
     expect(screen.getByText(copy.erikHours)).toBeTruthy();
     expect(reload).not.toHaveBeenCalled();
+  });
+
+  it('keeps one button under the focus when the answer turns it into a new page load', async () => {
+    const answer = Promise.withResolvers<void>();
+    answered = answer.promise;
+    chunkStatus = HTTP_NOT_FOUND;
+    render(
+      <>
+        <input aria-label="message" />
+        {panel()}
+      </>,
+    );
+    screen.getByRole<HTMLInputElement>('textbox', { name: 'message' }).value = 'half';
+    const button = await screen.findByRole('button', { name: copy.retry });
+    button.focus();
+
+    await act(async () => answer.resolve());
+
+    expect(await screen.findByRole('button', { name: copy.reload })).toBe(button);
+    expect(document.activeElement).toBe(button);
+    await act(async () => button.click());
+    expect(reload).toHaveBeenCalledTimes(1);
   });
 
   it('never reloads after a press of the retry button, even with empty fields', async () => {
@@ -132,7 +157,22 @@ describe('ContactTimezoneLazy when the island chunk fails', () => {
 
     await act(async () => retry.click());
 
-    expect(await screen.findByRole('link', { name: copy.reload })).toBeTruthy();
+    expect(await screen.findByRole('button', { name: copy.reload })).toBeTruthy();
+    expect(reload).not.toHaveBeenCalled();
+  });
+
+  it('never reloads for a first answer that arrives after a press of the button', async () => {
+    const answer = Promise.withResolvers<void>();
+    answered = answer.promise;
+    chunkStatus = HTTP_NOT_FOUND;
+    render(panel());
+    const retry = await screen.findByRole('button', { name: copy.retry });
+    chunk.broken = false;
+
+    await act(async () => retry.click());
+    await act(async () => answer.resolve());
+
+    expect(await screen.findByText('live clock')).toBeTruthy();
     expect(reload).not.toHaveBeenCalled();
   });
 });

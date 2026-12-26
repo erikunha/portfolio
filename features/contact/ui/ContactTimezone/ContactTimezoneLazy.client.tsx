@@ -3,6 +3,7 @@
 import { lazy, type ReactNode, useRef, useState } from 'react';
 import { LazyIsland } from '@/components/LazyIsland';
 import type { ContactContent } from '@/content/contact';
+import { requestChunkRecovery } from '@/lib/errors/request-chunk-recovery.client';
 import { useInView } from '@/lib/hooks/use-in-view.client';
 
 const PRELOAD_MARGIN_PX = 400;
@@ -28,6 +29,7 @@ export function ContactTimezoneLazy({
   const [landed, setLanded] = useState(0);
 
   const retry = () => {
+    requestChunkRecovery(null, undefined, true);
     hostRef.current?.focus({ preventScroll: true });
     setLoad([lazyPanel(), attempt + 1]);
   };
@@ -37,16 +39,18 @@ export function ContactTimezoneLazy({
       {children}
     </>
   );
-  const failure = (sentence: string, exit: ReactNode) => (
+  const failure = (sentence: string, label: string, act: () => void) => (
     <div className="ctz-failed">
       <p role="alert">{sentence}</p>
-      {exit}
+      <button type="button" className="eb-reload" onClick={act}>
+        {label}
+      </button>
       {still}
     </div>
   );
 
   return (
-    <fieldset className="ctz-host" ref={hostRef} tabIndex={-1} aria-label={copy.title}>
+    <fieldset className="ctz-host" ref={hostRef} tabIndex={-1} aria-label={copy.search.listLabel}>
       {attempt > 0 && (
         <p role="status" className="sr-only">
           {landed === attempt && copy.loaded}
@@ -57,18 +61,8 @@ export function ContactTimezoneLazy({
           key={attempt}
           asked={attempt > 0}
           loading={still}
-          failed={failure(
-            copy.failed,
-            <button type="button" className="eb-reload" onClick={retry}>
-              {copy.retry}
-            </button>,
-          )}
-          stale={failure(
-            copy.stale,
-            <a className="eb-reload" href={window.location.pathname}>
-              {copy.reload}
-            </a>,
-          )}
+          failed={failure(copy.failed, copy.retry, retry)}
+          stale={failure(copy.stale, copy.reload, () => window.location.reload())}
         >
           <Live copy={copy} />
           {attempt > 0 && <i hidden ref={() => setLanded(attempt)} />}

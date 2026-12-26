@@ -79,6 +79,41 @@ describe('chunk recovery that has to leave the page alone', () => {
     expect(stays).not.toHaveBeenCalled();
   });
 
+  it('reloads although a checkbox and a radio button carry their usual value', async () => {
+    render(
+      <>
+        <input type="checkbox" />
+        <input type="radio" />
+      </>,
+    );
+
+    await lose();
+
+    expect(reload).toHaveBeenCalledTimes(1);
+  });
+
+  it('holds a check still waiting once the visitor asks for a file, and only that one', async () => {
+    const answer = Promise.withResolvers<void>();
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async () => {
+        await answer.promise;
+        return new Response(null, { status });
+      }),
+    );
+    vi.useFakeTimers();
+    recoverFromChunkLoadError(LOST, stays);
+
+    requestChunkRecovery(null, undefined, true);
+    answer.resolve();
+    await act(() => vi.advanceTimersByTimeAsync(0));
+
+    expect(reload).not.toHaveBeenCalled();
+    expect(stays).toHaveBeenCalledTimes(1);
+    await lose();
+    expect(reload).toHaveBeenCalledTimes(1);
+  });
+
   it('never reloads for a load that the visitor asked for', async () => {
     await lose(true);
 

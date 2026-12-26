@@ -15,6 +15,7 @@ const HTTP_NOT_FOUND = 404;
 const HTTP_GONE = 410;
 
 let leaving = false;
+let asks = 0;
 
 globalThis.addEventListener?.('pageshow', () => {
   leaving = false;
@@ -36,12 +37,13 @@ function claimRecovery(now: number): boolean {
 
 function holdsTypedText(): boolean {
   const fields = window.document.querySelectorAll<HTMLInputElement>(
-    'input:not([type=hidden]),textarea',
+    'input:not([type=hidden],[type=checkbox],[type=radio]),textarea',
   );
   return Array.from(fields).some((field) => field.value !== '');
 }
 
 async function reloadIfGone(address: string, onStays?: () => void, asked?: boolean): Promise<void> {
+  const asksBefore = asks;
   const { status } = await fetch(address, {
     method: 'HEAD',
     cache: 'no-store',
@@ -49,11 +51,13 @@ async function reloadIfGone(address: string, onStays?: () => void, asked?: boole
   });
   const gone = status === HTTP_NOT_FOUND || status === HTTP_GONE;
   if (!gone || leaving) return;
-  if (!asked && !holdsTypedText() && claimRecovery(Date.now())) window.location.reload();
+  const mayReload = !asked && asks === asksBefore && !holdsTypedText();
+  if (mayReload && claimRecovery(Date.now())) window.location.reload();
   else onStays?.();
 }
 
 export const recoverFromChunkLoadError: ChunkRecovery = (error, onStays, asked) => {
+  if (asked) asks += 1;
   const address = attempt(() => {
     const message = error instanceof Error ? error.message : error;
     return typeof message === 'string' ? FAILED_CHUNK_PATTERN.exec(message)?.[1] : undefined;

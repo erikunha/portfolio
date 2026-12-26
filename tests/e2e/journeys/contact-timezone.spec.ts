@@ -436,7 +436,7 @@ test('loads the live clock from the keyboard and keeps the typed message', {
     timeout: ISLAND_READY_TIMEOUT_MS,
   });
   await expect(message).toHaveValue('half a sentence');
-  await expect(section.getByRole('group', { name: copy.title })).toBeFocused();
+  await expect(section.getByRole('group', { name: copy.search.listLabel })).toBeFocused();
   await expect(section.getByRole('status').filter({ hasText: copy.loaded })).toHaveCount(1);
   expect(documents).toEqual([]);
 });
@@ -479,13 +479,14 @@ for (const { path, locale } of LOCALE_PATHS) {
     await scrollToPanel(page);
     const message = page.locator('#sec-contact textarea');
     await message.fill('half a sentence');
-    typed.resolve();
     await scrollToPanel(page);
-
     const section = page.locator('.contact-timezone');
-    await expect(section.getByRole('link', { name: copy.reload })).toBeVisible({
-      timeout: ISLAND_READY_TIMEOUT_MS,
-    });
+    const button = section.getByRole('button', { name: copy.retry });
+    await button.focus();
+    typed.resolve();
+
+    const reload = section.getByRole('button', { name: copy.reload });
+    await expect(reload).toBeFocused({ timeout: ISLAND_READY_TIMEOUT_MS });
     await expect(section.getByRole('alert')).toHaveText(copy.stale);
     await expect(section.getByRole('button', { name: copy.retry })).toHaveCount(0);
     await expect(message).toHaveValue('half a sentence');
@@ -495,11 +496,12 @@ for (const { path, locale } of LOCALE_PATHS) {
   });
 }
 
-test('offers a new page load after a retry finds the file gone, and waits to be asked', {
+test('loads the page again, hash and query included, only when the visitor asks', {
   tag: '@cross-browser',
 }, async ({ page }) => {
   const copy = contactCopy[SITE_LOCALE.en].timezone;
-  const section = await reachFailedPanel(page, '/');
+  const address = '/?ref=a#sec-contact';
+  const section = await reachFailedPanel(page, address);
   await drainRoutes(page);
   await removeTimezoneScript(page, Promise.resolve());
   const documents = documentsAsked(page);
@@ -507,12 +509,13 @@ test('offers a new page load after a retry finds the file gone, and waits to be 
   await scrollToPanel(page);
   await section.getByRole('button', { name: copy.retry }).press('Enter');
 
-  const link = section.getByRole('link', { name: copy.reload });
-  await expect(link).toBeVisible({ timeout: ISLAND_READY_TIMEOUT_MS });
+  const reload = section.getByRole('button', { name: copy.reload });
+  await expect(reload).toBeVisible({ timeout: ISLAND_READY_TIMEOUT_MS });
   expect(documents).toEqual([]);
   await drainRoutes(page);
-  await link.press('Enter');
+  await reload.press('Enter');
   await expect.poll(() => documents.length).toBe(1);
+  expect(page.url().endsWith(address)).toBe(true);
 });
 
 test('states the hours and hides the unknown times without script', async ({ browser }) => {
