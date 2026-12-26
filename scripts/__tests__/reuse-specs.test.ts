@@ -639,7 +639,9 @@ describe('the record the planner writes and reads back', { timeout: TIMEOUT_MS }
       return { ...result, head };
     };
 
+    // behavioral-test-allow: writes the file into a temporary repository, reads no application source
     const first = await push({ 'app/page.ts': 'export const page = 2;\n' });
+    // behavioral-test-allow: writes the file into a temporary repository, reads no application source
     const second = await push({ 'app/page.ts': 'export const page = 3;\n' });
     const third = await push({ 'docs/note.md': 'changed\n' });
 
