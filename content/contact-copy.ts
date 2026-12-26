@@ -103,7 +103,7 @@ const timezoneOverviewFor = (locale: SiteLocale) => {
       label: pt
         ? 'Não é esse? Busque sua cidade ou fuso horário'
         : 'Not right? Search your city or timezone',
-      placeholder: pt ? 'ex.: Lisboa ou Europe/Lisbon' : 'e.g. Lisbon or Europe/Lisbon',
+      placeholder: pt ? 'ex.: Lisboa' : 'e.g. Lisbon',
       listLabel: pt ? 'Fusos horários' : 'Timezones',
       count: pt
         ? '{matches} de {total} fusos · do seu navegador, sem download'
