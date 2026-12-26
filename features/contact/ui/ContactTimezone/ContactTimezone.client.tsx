@@ -86,7 +86,12 @@ export function ContactTimezone({ copy }: { copy: TimezoneCopy }) {
     : null;
 
   return (
-    <div className="ctz" ref={rootRef} data-testid="contact-timezone">
+    <div
+      className="ctz"
+      ref={rootRef}
+      data-picked={zone !== autoZone || undefined}
+      data-testid="contact-timezone"
+    >
       <div className="ctz-status" data-online={availability.online} data-testid="ctz-status">
         <p className="ctz-banner">
           <StatusDot className="ctz-dot" blink={availability.online} />

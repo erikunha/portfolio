@@ -11,6 +11,7 @@ import { shellChrome } from '@/content/terminal-chrome';
 import { InteractiveShell } from '@/features/ask/ui/InteractiveShell/InteractiveShell.client';
 import { ContactResult } from '@/features/contact/ui/ContactForm/ContactResult';
 import { CONTACT_STATUS } from '@/features/contact/ui/ContactForm/useContactSubmit';
+import { ContactTimezone } from '@/features/contact/ui/ContactTimezone/ContactTimezone.client';
 import {
   CHUNK_RECOVERY_STORAGE_KEY,
   recoverFromChunkLoadError,
@@ -114,6 +115,26 @@ describe('chunk recovery on a page that holds something the reader would lose', 
       expect(stays).toHaveBeenCalledTimes(1);
     },
   );
+
+  it('keeps the page after the reader picked a time zone without typing anything else', async () => {
+    render(createElement(ContactTimezone, { copy: contactContent[LOCALE].timezone }));
+    const zones = screen.getByRole<HTMLInputElement>('combobox');
+    await setupUser().type(zones, 'tokyo{Enter}');
+    expect(zones.value).toBe('');
+
+    await lose();
+
+    expect(reload).not.toHaveBeenCalled();
+    expect(stays).toHaveBeenCalledTimes(1);
+  });
+
+  it('still reloads by itself while the time zone panel shows the detected zone', async () => {
+    render(createElement(ContactTimezone, { copy: contactContent[LOCALE].timezone }));
+
+    await lose();
+
+    expect(reload).toHaveBeenCalledTimes(1);
+  });
 
   it('offers the reload in the broken section and leaves the answer on screen', async () => {
     vi.spyOn(console, 'error').mockImplementation(() => undefined);

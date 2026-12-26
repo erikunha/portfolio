@@ -151,7 +151,7 @@ function createCommandRunner(
   actions: CommandActions,
 ) {
   const { announce, print } = actions;
-  return (raw: string) => {
+  return (raw: string, fromField?: boolean) => {
     if (stream.isActive()) {
       announce(ui.busy);
       return;
@@ -165,7 +165,7 @@ function createCommandRunner(
       return;
     }
     actions.follow();
-    prompt.commands.record(command);
+    prompt.commands.record(command, !fromField);
     window.dispatchEvent(new CustomEvent(SHELL_COMMAND_EVENT));
     print({ kind: ShellLineKind.Prompt, text: `${ui.prompt} ${command}` });
     prompt.reset(raw);
@@ -202,7 +202,7 @@ function handlePromptKey(event: KeyboardEvent<HTMLInputElement>, prompt: Prompt)
 function renderForm(
   ui: ShellUi,
   prompt: Prompt,
-  run: (raw: string) => void,
+  run: (raw: string, fromField?: boolean) => void,
   { describedBy, busy, compact }: { describedBy: string; busy: boolean; compact: boolean },
 ) {
   return (
@@ -211,11 +211,11 @@ function renderForm(
       data-testid="shell-form"
       action={(data) => {
         const queued = data.get(COMMAND_FIELD);
-        if (typeof queued === 'string') run(queued);
+        if (typeof queued === 'string') run(queued, true);
       }}
       onSubmit={(event) => {
         event.preventDefault();
-        run(prompt.value);
+        run(prompt.value, true);
       }}
     >
       <span className="shell-prompt">{ui.prompt}</span>
@@ -342,7 +342,8 @@ export function InteractiveShell({
   });
 
   function activateToolbarCommand(command: string) {
-    const holdsDraft = prompt.value !== '' && !ui.commands.includes(prompt.value);
+    const typed = prompt.value.trim();
+    const holdsDraft = typed !== '' && !ui.commands.includes(typed);
     if (command === ShellCommand.Clear || stream.busy || holdsDraft) {
       runCommand(command);
       return;

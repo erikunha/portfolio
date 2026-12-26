@@ -55,6 +55,21 @@ describe('retry after a timeout', () => {
     expect(field().value).toBe(DRAFT);
   });
 
+  it.each([
+    ['a toolbar button', () => screen.getByRole('button', { name: 'help' })],
+    ['retry', retry],
+  ])('leaves the draft one Down away when %s runs after Up', async (_case, control) => {
+    const user = await timedOut();
+    await user.clear(field());
+    await user.type(field(), `${DRAFT}{ArrowUp}`);
+    expect(field().value).toBe(QUESTION);
+
+    await user.click(control());
+    await user.type(field(), '{ArrowDown}');
+
+    expect(field().value).toBe(DRAFT);
+  });
+
   it('empties the field that only holds the question being retried', async () => {
     const user = await timedOut();
     expect(field().value).toBe(QUESTION);
@@ -88,6 +103,30 @@ describe('a toolbar button pressed while the field holds something', () => {
 
     expect(log()).toContain(ran('help'));
     expect(field().value).toBe(DRAFT);
+
+    await user.type(field(), '{ArrowUp}');
+    expect(field().value).toBe('help');
+  });
+
+  it('still records a recalled command that is sent from the field', async () => {
+    const user = open();
+    await user.type(field(), 'help{Enter}');
+    await user.type(field(), 'whois{Enter}');
+
+    await user.type(field(), '{ArrowUp}{Enter}');
+    await user.type(field(), '{ArrowUp}');
+
+    expect(field().value).toBe('whois');
+  });
+
+  it('counts a field with only spaces as empty', async () => {
+    const user = open();
+    await user.type(field(), '   ');
+
+    await user.click(button('help'));
+
+    expect(field().value).toBe('help');
+    expect(log()).not.toContain(ran('help'));
   });
 
   it('only fills an empty field, and swaps one button command for another', async () => {

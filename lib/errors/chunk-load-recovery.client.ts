@@ -13,7 +13,7 @@ const FAILED_CHUNK_PATTERN =
 const PROBE_TIMEOUT_MS = 5_000;
 const HTTP_NOT_FOUND = 404;
 const HTTP_GONE = 410;
-const WORK_ON_SCREEN = '.shell-line-prompt,.contact-success';
+const WORK_ON_SCREEN = '.shell-line-prompt,.contact-success,.ctz[data-picked]';
 
 let leaving = false;
 let asks = 0;

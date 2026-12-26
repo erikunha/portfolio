@@ -582,7 +582,7 @@ A change fails to merge if it regresses past a budget.
   Repeats within 100 ms are deduplicated, sending is capped at 200 reports per window, and it backs off after a failure.
 - The window error bridge, error boundaries and Next error pages share `lib/errors/chunk-load-recovery.client.ts`.
   A chunk error reloads the tab only when the server confirms that the chunk is gone: the helper takes the `/_next/static/` address from the Turbopack message, asks its own origin for it with a `HEAD` request that skips the browser cache, and reloads on 404 or 410, once per ten minutes if session storage is available.
-  It never reloads while the page holds something the reader would lose (a text field with a value, a command or question in the shell transcript, or the contact result on screen), never for a load that the visitor asked for, and not for a check that was still waiting when the visitor pressed retry.
+  It never reloads while the page holds something the reader would lose (a text field with a value, a command or question in the shell transcript, the contact result on screen, or a time zone the visitor picked), never for a load that the visitor asked for, and not for a check that was still waiting when the visitor pressed retry.
   The logic lives in one chunk, loaded by `instrumentation-client.ts`; every caller reaches it through `lib/errors/request-chunk-recovery.client.ts`.
   Any other answer, a request that fails (offline, or aborted because the visitor is leaving) and a message without an address keep the document and the fallback.
   The message must start with the loader's own text, the request gives up after 5 s, and no reload follows a navigation to another document that already started (Navigation API, where the browser has it).
