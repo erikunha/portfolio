@@ -66,6 +66,7 @@ flowchart LR
     nav --> drawer["SectionNavigation"]
     nav --> meter["PositionMeter"]
     nav --> chrome["chrome"]
+    app --> offline["OfflineNotice"]
     root["RootShell (RSC)"] --> gm["GlobalMotion"]
     root --> vitals["VitalsReporter"]
 ```
@@ -173,7 +174,7 @@ No CSS modules, no Style Dictionary.
 
 The state model has four mechanisms:
 
-1. **React contexts.** `SectionNavigationProvider` (`useSectionNavigation`) holds stable actions, copy and chrome. The current section, drawer and motion live in a store read with `useSyncExternalStore`. Consumers: `SectionNavigation`, `DesktopTopbar`, `Dock`, `MobileTitleBar`, `ToTopButton`.
+1. **React contexts.** `SectionNavigationProvider` (`useSectionNavigation`) holds stable actions, copy and chrome. The current section, drawer and motion live in a store read with `useSyncExternalStore`. Consumers: `SectionDrawer`, `DesktopTopbar`, `Dock`, `MenuTrigger`, `LanguageSwitch`, `ToTopButton`.
 2. **DOM as motion state.** `lib/motion/motion.ts` keeps the choice in `body[data-motion]` and `localStorage('erik.motion')` and broadcasts a `motionchange` CustomEvent:
 
 ```mermaid
