@@ -1,7 +1,7 @@
 export type RetiredClaim = { name: string; pattern: RegExp; reason: string };
 
 const HEALTHCARE_CLIENT_CLAIM =
-  /health[\s-]?(?:care|tech)[^.\n<>]{0,25}?\b(?:compan(?:y|ies)|clients?|sectors?|verticals?|engagements?|providers?|business(?:es)?|organi[sz]ations?|firms?)\b|(?:empresa|empresas|clientes?|setor|provedora|organiza(?:ção|ção)|negócio|fornecedor|companhia)\s+(?:de|da|do)\s+(?:sa[uú]de|health[\s-]?(?:care|tech))/i;
+  /health[\s-]?(?:care|tech)[^.\n<>]{0,25}?\b(?:compan(?:y|ies)|clients?|sectors?|verticals?|engagements?|providers?|business(?:es)?|organi[sz]ations?|firms?)\b|(?:empresas?|clientes?|setor(?:es)?|provedoras?|organiza(?:ç[ãõ]|c[ao])(?:o|es)|neg[óo]cios?|fornecedor(?:es)?|companhias?)\s+(?:de|da|do)\s+(?:sa[uú]de|health[\s-]?(?:care|tech))/i;
 
 const CLIENT_KIND_HINT = new RegExp(
   [
@@ -22,13 +22,13 @@ export const RETIRED_CLAIMS: RetiredClaim[] = [
   {
     name: 'work permit or relocation',
     pattern:
-      /\bvisas?\b|\bsponsor(?:ship)?\b|(?<!\bopen to )relocat|(?<!\baberto a )realoca|patroc[ií]nio de visto|work_auth/i,
+      /\bvisas?\b|\bsponsor(?:ship)?\b|(?<!\bopen to )relocat|(?<!\baberto a )(?:realoca|reloca[çc])|patroc[ií]nio de visto|(?:visto|permiss[ãa]o) de trabalho|autoriza[çc][ãa]o de trabalho(?!(?::| com) passaporte brasileiro)|work permit|work authori[sz]ation(?!(?::| on a) Brazilian passport)|work_auth/i,
     reason:
       'owner decision of 2026-12-08: the only approved phrasing is "open to relocation" (pt: "aberto a relocação") and "Brazilian passport"; the site makes no visa, sponsorship, work permit or other relocation statement on any surface, and the ask model answers such a question from the contact line. The plural "sponsors" in the DevOpsDays community line is real conference copy and is the only sponsor wording allowed',
   },
   {
     name: 'region targeting',
-    pattern: /\bEU\/US\b|\bUE\/EUA\b|\bEU, the US\b|Europe\/US\/Canada|remote-first|remoto-first/i,
+    pattern: /\bEU\/US\b|\bUE\/EUA\b|\bEU, the US\b|Europe\/US\/Canada|remot[eo][- ]first/i,
     reason:
       'owner decision: the work scope is region-neutral (open to any arrangement: remote worldwide, hybrid or on-site), so no surface targets the EU, the US or Canada',
   },
@@ -64,7 +64,7 @@ export const RETIRED_CLAIMS: RetiredClaim[] = [
   },
   {
     name: 'sole frontend ownership',
-    pattern: /\bowns?\b[^.\n]{0,12}\bfrontend platform|sou dono da plataforma frontend/i,
+    pattern: /\bown(?:s|ed)?\b[^.\n]{0,12}\bfrontend platform|\bdono da plataforma frontend/i,
     reason:
       'owner decision: Erik built the Raylu frontend platform with one other engineer, so no surface says he owns it',
   },
@@ -77,7 +77,8 @@ export const RETIRED_CLAIMS: RetiredClaim[] = [
   },
   {
     name: 'internal Raylu detail',
-    pattern: /\bWorkOS\b|\bTabster\b|\b745 components\b|\b950 stories\b|\bSpeed Index\b|jobattle/i,
+    pattern:
+      /\bWorkOS\b|\bTabster\b|\b745 component(?:s|es)\b|\b950 (?:stories|hist[óo]rias)\b|\bSpeed Index\b|jobattle/i,
     reason:
       'owner decision: the ask facts take the approved Raylu repository figures with their caveats and nothing else from the internal evidence (stack internals, component and story counts, route-level timings, the job-search tooling)',
   },
