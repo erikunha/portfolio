@@ -19,8 +19,8 @@ The interactive shell's streaming answer renders through React: no out-of-tree D
 
 - `pnpm check:client-naming` (`scripts/gates/check-client-naming.ts`) fails a misnamed `'use client'` file in `app`, `components`, `evals`, `features`, `lib` and `design-system`. It runs in `quality-fast` and `pre-push`.
 - The hero boot loop mutates `textContent` through refs, never per-keystroke state (`features/home/hero/ui/HeroBootAnimation/HeroBootAnimation.test.tsx`).
-- `pnpm check:shell-dom-writes` fails a non-test file under `features/ask/ui/InteractiveShell/` that creates, appends or inserts DOM, or assigns `textContent` or `innerHTML`. The placeholder typewriter (`AnimatedPlaceholder.client.tsx`) is exempt.
-  `InteractiveShell.stream-once.test.tsx` asserts each streamed frame appears exactly once, and `InteractiveShell.render-count.test.tsx` holds one render per keystroke.
+- `pnpm check:shell-dom-writes` fails a non-test file under `features/ask/ui/InteractiveShell/` that writes DOM. The two typewriters, `AnimatedPlaceholder.client.tsx` and `TypedAnswerLine.client.tsx`, may write text and never HTML.
+  `InteractiveShell.stream-once.test.tsx` asserts each streamed frame appears exactly once, and `InteractiveShell.render-count.test.tsx` holds one render per keystroke and none per streamed frame.
 - `ensureStatic = 'navigation'` on the static routes fails the build when a section reads request data or sets a cache life too short to prerender.
 - Import direction is Biome `noRestrictedImports` overrides in `biome.json` (`pnpm check`); `__tests__/meta/layer-direction.test.ts` fails when an override stops firing. The Biome plugin `scripts/boundaries/biome-plugin.mjs` reports an import that breaks the layout of ADR 0001 and 0002.
 
@@ -101,6 +101,7 @@ No `__tests__` folder lives under `lib/`, `components/`, `content/`, `evals/`, `
 - The `e2e-functional` job is required. A spec joins the webkit projects by tagging its tests `@cross-browser` (`__tests__/ci/e2e-matrix-coverage.test.ts`). Visual regression is gated by the required `e2e-visual-chromium`; webkit keeps no baselines (`__tests__/meta/playwright-visual-projects.test.ts`). When `ARGOS_TOKEN` is set, the visual spec also sends its captures to Argos.
 - `__tests__/meta/e2e-viewport-widths.test.ts`, `__tests__/meta/e2e-navigation-guard.test.ts` and `pnpm check:css-ownership` hold the viewport, navigation and CSS-ownership rules.
 - `__tests__/meta/test-placement.test.ts` reads `git ls-files` and fails a misplaced test.
+- `__tests__/meta/git-listing-tests.test.ts` fails a test outside `__tests__/meta/`, `__tests__/ci/` and `scripts/__tests__/` that lists tracked files from its own folder: a mutation run copies the tests to an ignored folder, where that list is empty.
 - The `unit-coverage` job merges the shards and checks the coverage thresholds of `vitest.config.ts`.
 - `mutation.yml` runs Stryker weekly and on the files a pull request changes.
 

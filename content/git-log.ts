@@ -11,7 +11,13 @@ import {
   RAYLU_SCREENS_CLAIM,
 } from './profile';
 import { CV_LINK_LABEL, READING_PATHS } from './reading-paths';
-import { CareerCopySchema, type GitCommit, GitCommitSchema, type WorkMode } from './schemas';
+import {
+  CareerCopySchema,
+  CONFIDENTIAL_COMPANY,
+  type GitCommit,
+  GitCommitSchema,
+  type WorkMode,
+} from './schemas';
 import { localizedPath, SITE_LOCALE, type SiteLocale } from './site-locale';
 
 const latestRoles = (locale: SiteLocale) => {
@@ -69,13 +75,12 @@ const midCareerRoles = (locale: SiteLocale) => {
       date: pt ? 'mar/2023 - mar/2025' : 'Mar 2023 - Mar 2025',
       branch: 'career/confidential',
       type: 'career',
-      company: 'Confidential',
+      company: CONFIDENTIAL_COMPANY,
       role: pt ? 'Engenheiro de Software Sênior' : 'Senior Software Engineer',
       startMonth: '2023-03',
       endMonth: '2025-03',
       location: pt ? 'Canadá' : 'Canada',
       workMode: 'remote',
-      domain: pt ? 'manutenção de equipamentos' : 'equipment maintenance',
       body: [
         pt
           ? 'reconstruiu uma plataforma de manutenção de equipamentos em Angular: time to interactive ~52% menor, bundle ~33% menor, atualização em produção de ~5 min para ~45 s.'

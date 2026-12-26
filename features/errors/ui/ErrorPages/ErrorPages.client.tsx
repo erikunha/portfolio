@@ -3,7 +3,7 @@
 import { useEffect, useState } from 'react';
 import { PageMain } from '@/components/PageMain';
 import type { ErrorsContent } from '@/content/schemas';
-import { Button } from '@/design-system';
+import { Button } from '@/design-system/components/Button';
 import { recoverFromChunkLoadError } from '@/lib/errors/chunk-load-recovery.client';
 import { reportClientError } from '@/lib/errors/report-client-error.client';
 import { COPY_STATUS, useCopyFeedback } from '@/lib/hooks/use-copy-feedback.client';

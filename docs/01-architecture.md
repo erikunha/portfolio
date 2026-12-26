@@ -14,7 +14,8 @@ Section content comes from typed, build-validated `content/*.ts` modules.
 A few `/api/*` handlers form a thin BFF (backend for frontend: one server layer that shapes calls to outside services for this site) over Upstash Redis, Resend, the Vercel AI Gateway and Google PageSpeed Insights (PSI).
 Rate limiting and dedup fail open, except the contact and ask limits, which fall back to a per-instance in-memory limit when the shared limiter throws or times out ([ADR 0025](./adr/0025-rate-limit-fallback.md)).
 Each instance counts alone, so this bounds abuse during an outage and is not a global quota.
-The `/api/ask` budget reservation and contact storage fail closed.
+The `/api/ask` budget reservation fails closed.
+A contact message the store cannot take is still sent, with no stored copy, up to 20 times in 24 hours per instance.
 Stored messages stay queued when delivery fails.
 
 ## Architectural layers
@@ -229,11 +230,11 @@ Each group's `[...missing]/page.tsx` renders `features/errors/ui/ErrorPages/Miss
 
 ## Terminal sections and navigation
 
-`content/section-registry.ts` defines nine navigation destinations: Home (`bio`), About, Projects, Career, Interactive shell, Measured, Opinions, Guitar and mixer, and Contact.
+`content/section-registry.ts` defines nine navigation destinations: Home (`bio`), About, Projects, Career, Interactive shell, Measured, Guitar and mixer, Opinions, and Contact.
 It holds the nine in one keyed table and derives the ids, icons, screen reader labels and navigation order from it; a section's order is its position in the table.
 `content/section-labels.ts` exposes those labels and adds the scroll region labels; each module header shows its section label as a visible name beside the icon.
 
-The JSX order in `app/_composition/SiteHome.tsx` is Hero, Shell, About, Contact, Measured, Projects, GitLog, HottestTakes (with Unknowns nested inside) and Guitar (the guitar rig with the DAW mixer below it).
+The JSX order in `app/_composition/SiteHome.tsx` is Hero, Shell, About, Contact, Measured, Projects, GitLog, Guitar (the guitar rig with the DAW mixer below it) and HottestTakes (with Unknowns nested inside).
 Footer follows `PageMain` as its sibling.
 No CSS `order` reorders a top-level section, so the page reads in this order at every width; the navigation order in the registry is independent of it.
 
@@ -368,13 +369,13 @@ sequenceDiagram
     participant R as /api/ask (preflight, stream)
     participant KV as Upstash Redis
 
-    U->>U: parseStreamChunk per chunk, rAF-coalesced setStreamingText
+    U->>U: parseStreamChunk per chunk, the typed line reads it once per frame
     R->>KV: after(): settleReservation refunds the unused part
     R->>KV: after(): Layer-2 audit, ask-log write (redact, then cut), ask:conv:{id} index, guard counters
     U->>U: finalize() -> commit answer (or error line) into history
 ```
 
-**Client-side rendering.** The streamed text lands in an isolated `streamingText` state and is flushed at most once per animation frame (`requestAnimationFrame`), so chunks within one frame share a state update.
+**Client-side rendering.** The streamed text goes to a store outside React and is typed out letter by letter. `TypedAnswerLine` renders it at most once per animation frame (`requestAnimationFrame`), and the rest of the shell does not render again.
 Each chunk is parsed once; the frame callback and the stop path reuse that result.
 The state lives in `useAskStream` and is read by `InteractiveShell`, whose component renders again when it changes; the text is displayed in a dedicated span.
 The Hero boot loop does the opposite and mutates `textContent` directly with no React state (see doc 04).
@@ -402,7 +403,7 @@ sequenceDiagram
     F->>H: POST /api/contact { name, email, message, hp_check }
     H->>H: isForeignRequest (403 forbidden_origin)
     H->>H: clientRateLimitKey(req)  (503 if the salt is unreadable)
-    H->>H: getContactLimit().limit(ipHash)  (3/10m and 10/24h, BEFORE the body is read, per-instance fallback on outage)
+    H->>H: getContactLimit().limit(ipHash)  (3/10m and 10/24h, 1s each)<br/>BEFORE the body is read, per-instance fallback on outage
     H->>H: content type must be application/json (415)
     H->>H: readBoundedBody (16 KiB, 413 payload_too_large)
     H->>H: JSON.parse (400 invalid_json)
@@ -419,9 +420,18 @@ sequenceDiagram
     participant KV as Upstash Redis
     participant RS as Resend
 
-    H->>KV: write contact:msg:* (durability-first)
-    alt KV fails
-        H-->>F: 502 storage_unavailable
+    H->>KV: write contact:msg:* (durability-first, 2s deadline)
+    alt KV fails or misses the deadline
+        alt allowance left (20 in 24h per instance)
+            H->>RS: sendContactMessage, no stored copy (10s race)
+            alt Resend accepts
+                H-->>F: 200 { ok: true, requestId }
+            else Resend fails
+                H-->>F: 502 storage_unavailable
+            end
+        else allowance spent
+            H-->>F: 502 storage_unavailable
+        end
     else KV ok
         H->>RS: sendContactMessage (10s race)
         alt Resend accepts
@@ -439,6 +449,7 @@ sequenceDiagram
     participant KV as Upstash Redis
 
     alt Resend error, timeout or missing key
+        Note over H,KV: all queue steps share a 3s deadline, past it 502 delivery_unavailable
         H->>KV: enqueue id by receivedAt, attempts = 0
         alt outbox saved
             H-->>F: 202 { ok: false, requestId, error: { code: queued, message } }

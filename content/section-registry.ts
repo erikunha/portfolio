@@ -37,17 +37,17 @@ export const SECTIONS = {
     srLabel: { en: 'Measured', pt: 'Medições' },
     icon: 'live-perf',
   },
-  opinions: {
-    id: 'sec-hottest-takes',
-    label: { en: 'Opinions', pt: 'Opiniões' },
-    srLabel: { en: 'Opinions', pt: 'Opiniões' },
-    icon: 'hottest-takes',
-  },
   guitar: {
     id: 'sec-guitar',
     label: { en: 'Guitar and mixer', pt: 'Guitarra e mixer' },
     srLabel: { en: 'Guitar and mixer', pt: 'Guitarra e mixer' },
     icon: 'guitar',
+  },
+  opinions: {
+    id: 'sec-hottest-takes',
+    label: { en: 'Opinions', pt: 'Opiniões' },
+    srLabel: { en: 'Opinions', pt: 'Opiniões' },
+    icon: 'hottest-takes',
   },
   contact: {
     id: 'sec-contact',

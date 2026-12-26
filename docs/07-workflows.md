@@ -9,7 +9,7 @@
   One lifecycle script runs with it: `prepare` installs the Husky hooks through `scripts/install/prepare-hooks.ts`, skipped when `CI`, `VERCEL` or `NODE_ENV=production` is set. pnpm also applies `patches/next@16.5.2.patch`, which empties Next's two legacy polyfill bundles.
   Left in place they push `bundle-check` past its cap and trip the Lighthouse legacy JavaScript insight.
   A Next bump follows [Upgrading Next](#upgrading-next); `scripts/__tests__/next-polyfill-patch.test.ts` fails until the patch matches the installed version.
-- A full local run needs the env vars in `.env.example` (Upstash, AI Gateway, Resend, PSI). The public pages have fallbacks for missing services. Ask budget reservation and contact storage need Redis and fail closed without it. See doc 05 for each failure mode.
+- A full local run needs the env vars in `.env.example` (Upstash, AI Gateway, Resend, PSI). The public pages have fallbacks for missing services. Ask budget reservation needs Redis and fails closed without it. The contact form sends the message with no stored copy when Redis is missing, up to a cap per server instance. See doc 05 for each failure mode.
 
 ## Local development
 
@@ -32,7 +32,7 @@
 | `pnpm check:ratchet` | The counts in `scripts/gates/ratchet.json` (boundary edges, gates without a seeded violation, test comments, the Biome counts of unnamed numbers, function limits and `void` promises in production code, and the unit suite counts that `pnpm check:unit-counts` prints) may only fall; a count that fell must be lowered there |
 | `pnpm check:comments` | No comment in production code, scripts or configs except a machine directive; test comments are a ratchet count |
 | `pnpm boundaries:report` | Lists every import edge that breaks the target layout of ADR 0001 and 0002, by rule |
-| `pnpm check:no-dashes` | No em or en dash in any tracked text file; the `next dev` block of `AGENTS.md` is the one exception |
+| `pnpm check:no-dashes` | No em or en dash and no conflict marker in any tracked text file; the `next dev` block of `AGENTS.md` may hold dashes |
 | `pnpm lint:semgrep` | Pinned Semgrep scan with a SARIF report; run it locally only when asked. CI blocks on new findings through `lint:semgrep:baseline` |
 | `pnpm lint:semgrep:baseline` | Scans, then compares findings with `tests/fixtures/semgrep/baseline.json` by rule, path and matched code, not line. Exit 1 lists new findings; fixed ones are reported. `-- --update --why <reason>` rewrites the baseline and keeps entries the scan could not show are gone |
 | `pnpm test:mutation` | Stryker mutation run with static mutants ignored |

@@ -75,7 +75,7 @@ describe('ContactForm accessibility', () => {
     const link = within(container).getByRole('link', { name: 'Privacy' });
     expect(link.getAttribute('href')).toBe('/privacy');
     expect(link.closest('p')?.textContent).toBe(
-      'Your message is stored for 90 days (Upstash) and reaches my email through Resend, where it stays without a limit. Your IP becomes a code and is not saved with it. Details in Privacy.',
+      'Your message is stored for up to 90 days (Upstash) and reaches my email through Resend, where it stays without a limit. Your IP becomes a code and is not saved with it. Details in Privacy.',
     );
   });
 
