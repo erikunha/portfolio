@@ -108,6 +108,8 @@ const APP_MANUAL_PATHS: readonly string[] = [
   'lighthouserc.mobile.json',
   'scripts/gates/check-bundle-size.ts',
   'scripts/gates/server-trace.ts',
+  'scripts/gates/check-process-shim.ts',
+  'scripts/gates/process-shim-reads.ts',
   'scripts/gates/check-route-js.ts',
   'scripts/gates/critical-bytes.ts',
   'scripts/gates/critical-bytes.budget.json',

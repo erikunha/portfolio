@@ -445,6 +445,9 @@ jobs:
       - name: Bundle size gate
         run: pnpm exec tsx scripts/gates/check-bundle-size.ts --max-client-kb=220
 
+      - name: Process shim reads gate
+        run: pnpm exec tsx scripts/gates/check-process-shim.ts
+
       - name: Per-route JS budget gate
         run: pnpm exec tsx scripts/gates/check-route-js.ts
 

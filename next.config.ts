@@ -75,7 +75,7 @@ const nextConfig: NextConfig = {
   experimental: { agentFeedback: false, turbopackMinifyBeforeChunking: false },
   turbopack: {
     resolveAlias: {
-      'next/dist/build/polyfills/process': { browser: './lib/dom/process-shim.ts' },
+      'next/dist/build/polyfills/process': { browser: './lib/dom/process-shim.cjs' },
     },
   },
   trailingSlash: false,

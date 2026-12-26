@@ -92,7 +92,7 @@ A selected run checks no coverage threshold, because a threshold cannot apply to
 
 `pnpm ci:local` == `pnpm verify`. `pnpm run ci` == `verify + build + bundle-check + route-js-check`; type `run`, because pnpm reads `pnpm ci` as its own command. `pnpm ci:full` includes all of them.
 
-The static steps above also run in `quality-fast`, except `typecheck`, which has its own job; each prints its own failure message. The budget gates (`bundle-check`, `route-js-check`, `gates:critical-bytes`, `gates:flight-payload`) need a build.
+The static steps above also run in `quality-fast`, except `typecheck`, which has its own job; each prints its own failure message. The budget gates (`bundle-check`, `route-js-check`, `gates:critical-bytes`, `gates:flight-payload`) need a build. So does `scripts/gates/check-process-shim.ts`: it parses every client chunk, finds the `process` shim and the modules that load it, and fails on a read other than `env` or `emit`, on the object passed on, and on a build with no shim or no reader.
 
 ### One heavy run at a time
 
@@ -131,7 +131,7 @@ Stages, in order:
 1. `ci:local`: the verify steps (Biome, types, content, gates, unit tests with coverage).
 2. commitlint over `base..HEAD`, the gitleaks fixture self-test, gitleaks over the full history.
 3. Audit, the lockfile publish-trust check, tool pins, dead code, the mutation canary, and the Semgrep self-test, false-positive baseline and findings baseline on the pinned version.
-4. Build, `bundle-check`, `route-js-check`, `gates:critical-bytes`, `gates:flight-payload`, `check:route-table`, then `contact-redis` (`pnpm test:redis` against a `redis:7-alpine` container).
+4. Build, `bundle-check`, the process shim reads gate, `route-js-check`, `gates:critical-bytes`, `gates:flight-payload`, `check:route-table`, then `contact-redis` (`pnpm test:redis` against a `redis:7-alpine` container).
 5. a11y, then the lab INP guard.
 6. Functional e2e, one project at a time: two workers, then the `@timing` specs of that project alone in one worker.
 7. Visual on chromium, then chromium-mobile, with no Argos upload.

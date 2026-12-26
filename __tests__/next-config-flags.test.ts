@@ -1,6 +1,5 @@
 import { describe, expect, it } from 'vitest';
 
-import processShim from '@/lib/dom/process-shim';
 import nextConfig from '@/next.config';
 
 const PROCESS_POLYFILL = 'next/dist/build/polyfills/process';
@@ -32,12 +31,11 @@ describe('next.config flags', () => {
     ).toBe(false);
   });
 
-  it('gives the browser an empty process env in place of the Node process polyfill', async () => {
+  it('puts the process shim in place of the Node process polyfill', async () => {
     await expect(import(PROCESS_POLYFILL)).resolves.toHaveProperty('default.env');
     expect(nextConfig.turbopack?.resolveAlias).toEqual({
-      [PROCESS_POLYFILL]: { browser: './lib/dom/process-shim.ts' },
+      [PROCESS_POLYFILL]: { browser: './lib/dom/process-shim.cjs' },
     });
-    expect(processShim.env).toEqual({});
   });
 
   it('does not enable typed routes', () => {
