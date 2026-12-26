@@ -74,3 +74,29 @@ describe('clampLogContext', () => {
     });
   });
 });
+
+describe('secrets in a logged value that crosses the size limit', () => {
+  const key = ['sk', 'a1b2'.repeat(6)].join('-');
+  const kept = 'x '.repeat((LIMIT - 10) / 2);
+
+  it('takes the secret out of a logged string before the cut', () => {
+    expect(logError.clampLogContext({ text: `${kept}${key}` }).text).toBe(`${kept}<token>`);
+  });
+
+  it('takes the secret out of an error message before the cut', () => {
+    expect(logError.describeError(new Error(`${kept}${key}`)).message).toBe(`${kept}<token>`);
+  });
+
+  it('takes the secret and the URL query out of stack frames before the cut', () => {
+    const stackOf = (frame: string) => {
+      const failed = Object.assign(new Error('boom'), { stack: `Error: boom\n${frame}` });
+      return (logError.clampLogContext({ failed }).failed as { stack: string }).stack;
+    };
+    const lead = `    at  ${'x '.repeat((LIMIT - 18) / 2)}`;
+
+    expect(stackOf(`${lead}${key}`)).toBe(`\n${lead}<token>`);
+    expect(stackOf('    at load (https://site.test/chunk.js?who=visitor:3:7)')).toBe(
+      '\n    at load (https://site.test/chunk.js:3:7)',
+    );
+  });
+});

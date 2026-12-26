@@ -20,6 +20,7 @@ const SLIDING_EXPIRY_SLACK_MS = 1000;
 const ADMISSION_REPLY = { full: 0, admitted: 1, alreadyPending: 2, messageMissing: 3 } as const;
 const ENTRY_REPLY = { changed: 0, applied: 1 } as const;
 const DISCARD_REPLY = { pending: 0, discarded: 1 } as const;
+const RELEASE_REPLY = { kept: 0, released: 1 } as const;
 
 class SortedSet {
   readonly scores = new Map<string, number>();
@@ -361,6 +362,9 @@ export class FakeRedis implements RedisCommands {
     }
     if (script.includes("redis.call('ZADD', KEYS[3], ARGV[3], ARGV[1])")) return this.outboxGiveUp;
     if (script.includes("redis.call('EXISTS', KEYS[4])")) return this.outboxOrphan;
+    if (script.includes("identical-question lock: release only the holder's")) {
+      return this.ownedLockRelease;
+    }
     if (script.includes("redis.call('DEL', KEYS[2])") && script.includes('ZSCORE')) {
       return this.outboxDiscard;
     }
@@ -415,6 +419,12 @@ export class FakeRedis implements RedisCommands {
     this.hashSet(attempts, { [id]: initial });
     this.zsetAdd(outbox, [{ score, member: id }]);
     return ADMISSION_REPLY.admitted;
+  };
+
+  private readonly ownedLockRelease: ScriptRun = ([key = ''], [holder]) => {
+    if (this.live(key)?.value !== holder) return RELEASE_REPLY.kept;
+    this.entries.delete(key);
+    return RELEASE_REPLY.released;
   };
 
   private readonly outboxFailure: ScriptRun = ([outbox = '', attempts = ''], args) => {

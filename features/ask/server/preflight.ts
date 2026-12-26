@@ -42,7 +42,7 @@ const BUDGET_REFUSALS: Record<
 
 export type AskContext = {
   requestId: string;
-  ipHash: string;
+  ipHash: string | null;
   startedAt: number;
   question: string;
   fullQuestion: string;
@@ -206,7 +206,13 @@ async function admitQuestion(
   answerLocale: SiteLocale,
 ): Promise<
   | { ok: false; response: Response }
-  | { ok: true; reserved: number; budgetKey: string; dailyKey: string }
+  | {
+      ok: true;
+      lockOwner: RateLimitIdentifier | null;
+      reserved: number;
+      budgetKey: string;
+      dailyKey: string;
+    }
 > {
   const { requestId, rateLimitKey } = caller;
   if (isInjectionAttempt(question)) {
@@ -215,23 +221,24 @@ async function admitQuestion(
     return { ok: false, response: askError(requestId, message, HTTP_STATUS.badRequest) };
   }
 
-  const { allowed: notDuplicate } = await checkIdenticalQuestion(rateLimitKey, question);
-  if (!notDuplicate) {
+  const lock = await checkIdenticalQuestion(rateLimitKey, question, requestId);
+  if (!lock.allowed) {
     recordRefusal(caller, 'dedup-rejected');
     const message = askErrors[answerLocale].duplicate;
     return { ok: false, response: askError(requestId, message, HTTP_STATUS.tooManyRequests) };
   }
 
+  const lockOwner = lock.held ? rateLimitKey : null;
   const reservation = await reserveBudget(ASK_MAX_OUTPUT_TOKENS);
   if (!reservation.allowed) {
     const refusal = BUDGET_REFUSALS[reservation.reason];
     recordRefusal(caller, refusal.status);
-    await releaseIdenticalQuestion(rateLimitKey, question);
+    await releaseIdenticalQuestion(lockOwner, question, requestId);
     const message = askErrors[answerLocale][refusal.message];
     return { ok: false, response: askError(requestId, message, HTTP_STATUS.serviceUnavailable) };
   }
   const { reserved, budgetKey, dailyKey } = reservation;
-  return { ok: true, reserved, budgetKey, dailyKey };
+  return { ok: true, lockOwner, reserved, budgetKey, dailyKey };
 }
 
 async function identifyCaller(req: Request, requestId: string): Promise<Caller> {
@@ -276,13 +283,13 @@ export async function preflightAsk(req: Request): Promise<PreflightResult> {
 
   const admission = await admitQuestion(caller, question, answerLocale);
   if (!admission.ok) return reject(admission.response);
-  const { reserved, budgetKey, dailyKey } = admission;
+  const { lockOwner, reserved, budgetKey, dailyKey } = admission;
 
   return {
     ok: true,
     context: {
       requestId,
-      ipHash: caller.rateLimitKey,
+      ipHash: lockOwner,
       startedAt,
       question,
       fullQuestion,

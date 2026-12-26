@@ -30,27 +30,30 @@ type FrameWriter = {
   ending: (ending: ClientEnding) => void;
 };
 
-type Send = (chunk: Uint8Array) => void;
+type Send = (chunk: Uint8Array) => boolean;
 
 function createSend(
   state: RunState,
   controller: ReadableStreamDefaultController<Uint8Array>,
 ): Send {
   return (chunk) => {
-    if (state.clientGone) return;
+    if (state.clientGone) return false;
     try {
       controller.enqueue(chunk);
     } catch {
       state.clientGone = true;
+      return false;
     }
+    state.lastSentAt = Date.now();
+    return true;
   };
 }
 
-function createFrameWriter(send: Send, locale: SiteLocale): FrameWriter {
+function createFrameWriter(send: Send, state: RunState, locale: SiteLocale): FrameWriter {
   const enc = new TextEncoder();
   const wordHold = createWordHold();
   const sendText = (text: string): void => {
-    if (text.length > 0) send(enc.encode(text));
+    if (text.length > 0 && send(enc.encode(text))) state.answerText += text;
   };
   const sendError = (message: string): void => {
     send(enc.encode(`${STREAM_ERR_SENTINEL}${message}`));
@@ -99,7 +102,6 @@ function writeAnswer(answer: AnswerEvent, state: RunState, frames: FrameWriter):
     return;
   }
   frames.text(answer.text);
-  state.answerText += answer.text;
 }
 
 function writeStreamFailure(
@@ -117,13 +119,21 @@ function writeStreamFailure(
   frames.ending(outcome.ending);
 }
 
+function closeBody(controller: ReadableStreamDefaultController<Uint8Array>): void {
+  try {
+    controller.close();
+  } catch {
+    return;
+  }
+}
+
 async function deliverAnswer(
   delivery: AnswerDelivery,
   controller: ReadableStreamDefaultController<Uint8Array>,
   finishStream: () => void,
 ): Promise<void> {
   const { source, state, locale } = delivery;
-  const frames = createFrameWriter(createSend(state, controller), locale);
+  const frames = createFrameWriter(createSend(state, controller), state, locale);
   const answers = source.open();
   try {
     for await (const answer of answers.events) writeAnswer(answer, state, frames);
@@ -132,7 +142,7 @@ async function deliverAnswer(
   } finally {
     state.modelCall.endedAt = performance.now();
     state.status = statusAfterClose(state.status, state.clientGone);
-    if (!state.clientGone) controller.close();
+    closeBody(controller);
     answers.release();
     finishStream();
   }

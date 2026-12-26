@@ -173,10 +173,11 @@ export async function settleBudget({
 }
 
 export type AskReservation = {
+  requestId: string;
   reserved: number;
   budgetKey: string;
   dailyKey: string;
-  ipHash: string;
+  ipHash: string | null;
   question: string;
 };
 
@@ -213,5 +214,5 @@ export async function settleReservation(
 export async function abandonReservation(reservation: AskReservation): Promise<void> {
   const params = abandonSettleParams(reservation);
   if (params !== null) await settleBudget(params);
-  await releaseIdenticalQuestion(reservation.ipHash, reservation.question);
+  await releaseIdenticalQuestion(reservation.ipHash, reservation.question, reservation.requestId);
 }

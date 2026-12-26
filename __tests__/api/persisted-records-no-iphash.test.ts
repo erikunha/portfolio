@@ -41,13 +41,14 @@ vi.mock('@/lib/redis/redis', async (importOriginal) => ({
 vi.mock('resend', async () => resendModule(send));
 
 const IP_FIELD = 'ipHash';
+const LOCK_HOLDER = /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/;
 
 function persistedValues(): string[] {
   return redis
     .callsOf('set')
     .filter(({ args }) => {
       if (!String(args[0]).startsWith('ask:dedup:')) return true;
-      expect(args[1]).toBe('1');
+      expect(args[1]).toMatch(LOCK_HOLDER);
       return false;
     })
     .map(({ args }) => String(args[1]));

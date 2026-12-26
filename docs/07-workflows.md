@@ -545,7 +545,7 @@ gh run watch                                         # follow the run
 | `/api/healthz` 503         | Redis did not answer the ping; check the Upstash dashboard |
 | `/api/status` `stale: true` | `meta:psi-last-run` missing or older than 25h, or a desktop or mobile score record missing, malformed or older than 25h; check `/api/psi-refresh` and the per-strategy `psiScores` |
 | `/api/ask` returns 503     | `ASK_ENABLED` set to anything but `true` or unset, a spent month or day spend budget, or Redis down                      |
-| `/api/ask` stream cuts off | 15s mid-stream watchdog, 30s request deadline, Layer-1 egress guard or provider failure (`STREAM_ERR_SENTINEL`)           |
+| `/api/ask` stream cuts off | 12s stall limit, 30s request deadline, Layer-1 egress guard or provider failure (`STREAM_ERR_SENTINEL`)           |
 | Push blocked               | inspect the main-target guard, branch name or `pnpm verify:push` failure in `.husky/pre-push` |
 | CLS / visual regression    | regenerate the visual baselines via the `visual-baseline-regen` skill                         |
 | Client error in prod       | it was POSTed to `/api/log` (`err:{release}:{date}:{fingerprint}`, 7-day TTL; repeats of one fingerprint keep that first record, replace `errlast:{release}:{date}:{fingerprint}` and bump `errn:{release}:{date}:{fingerprint}`) by `error-bridge.client.ts`  |

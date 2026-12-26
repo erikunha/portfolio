@@ -3,10 +3,7 @@ import { z } from 'zod';
 import { HIRING_PROFILE, HiringProfileSchema } from '@/lib/hiring-profile';
 
 type AskAnswer = { ok: boolean; text: string; requestId: string | null };
-export type AskQuestion = (
-  question: string,
-  clientHeaders: Headers | undefined,
-) => Promise<AskAnswer>;
+export type AskQuestion = (question: string, visitor: Request | undefined) => Promise<AskAnswer>;
 
 const MIN_QUESTION_LENGTH = 1;
 const MAX_QUESTION_LENGTH = 500;
@@ -64,6 +61,6 @@ export function registerAgentTools(server: McpServer, askOnce: AskQuestion): voi
       }),
       annotations: { readOnlyHint: false, idempotentHint: false, openWorldHint: true },
     },
-    async ({ question }, ctx) => toolResult(await askOnce(question, ctx.http?.req?.headers)),
+    async ({ question }, ctx) => toolResult(await askOnce(question, ctx.http?.req)),
   );
 }

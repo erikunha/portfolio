@@ -4,13 +4,13 @@ import {
   ASK_RESERVED_INPUT_TOKENS,
   askReservationCost,
 } from '@/features/ask/server/input-reservation';
-import { askBudgetCost } from '@/features/ask/server/usage';
 import {
   failsBeforeFirstChunk,
   type StreamPart,
   textChunks,
 } from '@/features/ask/testing/ask-model';
 import { askRequest } from '@/features/ask/testing/ask-route';
+import { stoppedCost } from '@/features/ask/testing/stopped-cost';
 import { ASK_MAX_OUTPUT_TOKENS } from '@/features/ask/wire/limits';
 import { sharedFakeRedis as redis } from '@/tests/support/fake-redis';
 import { type LogSpy, spyOnLog } from '@/tests/support/log';
@@ -94,7 +94,13 @@ describe('/api/ask settlement when the upstream fails and usage is lost', () => 
     const { answer, record, day } = await settleRequest();
 
     expect(answer).toContain(partial);
-    expect(record).toMatchObject({ status: 'errored', answer: partial });
+    expect(record).toMatchObject({
+      status: 'errored',
+      answer: partial,
+      inputTokens: ASK_RESERVED_INPUT_TOKENS,
+      outputTokens: ASK_MAX_OUTPUT_TOKENS,
+      tokensEstimated: true,
+    });
     await expectSpend(day, askReservationCost(ASK_MAX_OUTPUT_TOKENS));
   });
 
@@ -105,15 +111,7 @@ describe('/api/ask settlement when the upstream fails and usage is lost', () => 
 
     expect(record).toMatchObject({ status: 'errored', answer: '' });
     expect(logs.error.mock.calls.map(([message]) => message)).toContain('ask stream failed');
-    await expectSpend(
-      day,
-      askBudgetCost({
-        billedInputTokens: ASK_RESERVED_INPUT_TOKENS,
-        cacheReadTokens: 0,
-        cacheWriteTokens: 0,
-        outputTokens: 0,
-      }),
-    );
+    await expectSpend(day, stoppedCost(''));
   });
 
   it('refunds the whole reservation when the upstream failed before any answer text', async () => {
@@ -121,7 +119,13 @@ describe('/api/ask settlement when the upstream fails and usage is lost', () => 
 
     const { record, day } = await settleRequest();
 
-    expect(record).toMatchObject({ status: 'errored', answer: '' });
+    expect(record).toMatchObject({
+      status: 'errored',
+      answer: '',
+      inputTokens: 0,
+      outputTokens: 0,
+    });
+    expect(record).not.toHaveProperty('tokensEstimated');
     await expectSpend(day, 0);
   });
 });

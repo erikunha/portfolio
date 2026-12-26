@@ -344,7 +344,7 @@ sequenceDiagram
     participant AI as Vercel AI Gateway (Haiku)
 
     R->>AI: streamText(model=ASK_MODEL, instructions: system + cacheControl ephemeral)
-    loop each delta (raced vs 15s watchdog)
+    loop each delta (raced vs 12s stall limit)
         AI-->>R: text chunk
         R->>G: Layer-1 egress scan (leak markers / 4000-char runaway)
         alt leak/runaway
@@ -387,7 +387,7 @@ A defect while the result is written replaces it with the defect line. A defect 
 A defect while React renders the shell is not one of these endings: the error boundary around the shell replaces the whole shell with its fallback and a reload button.
 When the newest question limit ends, the shell says so once through its status region. A wait that ended while the shell was hidden is not announced.
 
-**Server timeouts.** 30s whole-request `AbortSignal`, 15s mid-stream watchdog, 1s usage-resolve.
+**Server timeouts.** 30s whole-request `AbortSignal`, 12s stall limit, 1s usage-resolve.
 A reader that cancels mid-answer (tab closed, navigation) aborts the upstream call and still runs settlement and the ask-log write from `after()`, with status `aborted`; before the first token the output share of the reservation is refunded.
 The shell client gives up after 15s with no token (idle timer, re-armed on every chunk) and offers a retry.
 The contact form and the shell's forget actions post through `lib/http/post-json.ts`, which aborts after 20s (body read included); the abort lands in the generic failed-send alert and the fields unlock.

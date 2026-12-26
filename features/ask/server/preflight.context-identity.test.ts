@@ -78,9 +78,12 @@ describe('ask context identity while the shared salt cannot be read', () => {
     redis.recover();
     await abandonReservation(result.context);
 
-    expect(redis.callsOf('del').map(({ args }) => args[0])).toEqual([
-      expect.stringContaining(`ask:dedup:${result.context.ipHash}:`),
-    ]);
+    const locks = redis
+      .callsOf('set')
+      .map(({ args }) => String(args[0]))
+      .filter((key) => key.startsWith(`ask:dedup:${result.context.ipHash}:`));
+    expect(locks).toHaveLength(1);
+    expect(await redis.get(locks[0] ?? '')).toBeNull();
     expect(await redis.get(result.context.budgetKey)).toBe(0);
     expect(await redis.get(result.context.dailyKey)).toBe(0);
   });

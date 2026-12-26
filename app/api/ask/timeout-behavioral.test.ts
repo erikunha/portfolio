@@ -2,10 +2,6 @@ import { MockLanguageModelV4 } from 'ai/test';
 import type { NextRequest } from 'next/server';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { askErrors } from '@/content/ask-errors';
-import {
-  ASK_RESERVED_INPUT_TOKENS,
-  askReservationCost,
-} from '@/features/ask/server/input-reservation';
 import { askBudgetCost } from '@/features/ask/server/usage';
 import {
   finishWith,
@@ -15,7 +11,7 @@ import {
   textChunks,
 } from '@/features/ask/testing/ask-model';
 import { askRequest, readBody } from '@/features/ask/testing/ask-route';
-import { ASK_MAX_OUTPUT_TOKENS } from '@/features/ask/wire/limits';
+import { stoppedCost } from '@/features/ask/testing/stopped-cost';
 import { sharedFakeRedis as redis } from '@/tests/support/fake-redis';
 import { type LogSpy, spyOnLog } from '@/tests/support/log';
 
@@ -81,12 +77,7 @@ async function expectSettlement(res: Response, record: Record<string, unknown>, 
   expect(await redis.get(`ask:spend:day:${day}`)).toBe(spend);
 }
 
-const reservedInputCost = askBudgetCost({
-  billedInputTokens: ASK_RESERVED_INPUT_TOKENS,
-  outputTokens: 0,
-  cacheReadTokens: 0,
-  cacheWriteTokens: 0,
-});
+const reservedInputCost = stoppedCost('');
 
 describe('/api/ask behavioral: stream-initiation failure handling', () => {
   it('returns HTTP 200 with the generic upstream error when the stream fails to start', async () => {
@@ -171,7 +162,7 @@ describe('/api/ask behavioral: mid-stream timeout watchdog', () => {
     await expectSettlement(
       res,
       { status: 'errored', answer: 'partial answer', reason: 'mid-stream-timeout' },
-      askReservationCost(ASK_MAX_OUTPUT_TOKENS),
+      stoppedCost('partial answer'),
     );
   });
 });
