@@ -126,7 +126,7 @@ Each group keeps its own loading, unavailable and stale states.
 PSI shows the unavailable note only when neither strategy has scores.
 A single failed strategy shows a placeholder dash in its half of each tile.
 
-`public/llms.txt` and `public/.well-known/agent.json` are generated from these content modules.
+`public/llms.txt`, `public/.well-known/agent.json`, `public/.well-known/ard.json` and the title line of `README.md` are generated from these content modules.
 `pnpm generate:discovery` writes them from `content/*` and `scripts/codegen/discovery-copy.ts`, which holds the long editorial blocks.
 `--check` fails on a stale file, and a test compares the committed files to the generator output.
 Edit the content or the copy file, never the generated files.
