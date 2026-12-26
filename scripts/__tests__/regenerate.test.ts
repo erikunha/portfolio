@@ -71,6 +71,14 @@ describe('pnpm regenerate', { timeout: SUBPROCESS_TEST_TIMEOUT_MS }, () => {
     }
   });
 
+  it('runs each asset generator or names the command that does', () => {
+    const covered = [
+      ...names,
+      ...MANUAL_REFRESH.map((line) => /`pnpm ([a-z0-9:-]+)/.exec(line)?.[1]),
+    ];
+    expect(covered).toEqual(expect.arrayContaining(ASSET_GENERATORS));
+  });
+
   it('names what it leaves to a decision or a build, with the command for each', () => {
     const lines: string[] = [];
     regenerate(
