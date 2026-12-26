@@ -56,7 +56,9 @@ An error outside a test includes a `beforeAll` that fails inside a `describe` an
 
 A flaky failure must not count. `faults:run` runs each caught fault twice and requires the same failed tests both times. `mutants:compare` requires every mutant to stay detected in a second run of the working tree before it says `held`.
 
-The run before must come before the change. Both commands refuse when no test file differs, a test file being one under `__tests__/` or `tests/`, or named `*.test.*`, `*.spec.*` or `*.e2e.*`.
+The run before must come before the change. Both commands refuse when no test file differs, a test file being one under `__tests__/` or `tests/`, or named `*.test.*`, `*.spec.*`, `*.e2e.*` or `*.contract.*`.
+
+Two things no command checks: that nothing was removed before the first run, and that the scope names every production file the changed tests run. A verdict of `held` is worth only as much as those two.
 
 An endless synchronous loop never reaches a test timeout, so `faults:run` also limits each test run on the wall clock. The run without a fault has 10 minutes. Each faulted run has 5 times what that run took, and at least 120 seconds. At the limit the tool stops the run and its child processes, restores the file and reports the fault as not measured. `mutants:compare` relies on the timeouts of Stryker.
 

@@ -11,7 +11,7 @@ import {
 } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { delimiter, join, resolve } from 'node:path';
-import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
+import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { hermeticEnv } from '@/__tests__/helpers/hermetic-git';
 import { main } from '@/scripts/gates/seeded-faults';
 
@@ -54,6 +54,8 @@ let root = '';
 let repo = '';
 const path = process.env.PATH;
 
+const stubCalls = (): string => join(root, 'stub-calls');
+
 const git = (...args: string[]): void => {
   execFileSync('git', args, { cwd: repo, env: hermeticEnv() });
 };
@@ -67,7 +69,7 @@ beforeAll(() => {
   symlinkSync(resolve('node_modules'), join(repo, 'node_modules'), 'junction');
   writeFileSync(
     join(root, 'bin/pnpm'),
-    `#!/bin/sh\nshift 2\nexec '${process.execPath}' '${VITEST}' "$@"\n`,
+    `#!/bin/sh\nprintf x >> '${stubCalls()}'\nshift 2\nexec '${process.execPath}' '${VITEST}' "$@"\n`,
   );
   chmodSync(join(root, 'bin/pnpm'), 0o755);
   git('init', '-q');
@@ -85,11 +87,13 @@ beforeAll(() => {
     '-qm',
     'seed',
   );
+});
+
+beforeEach(() => {
   vi.stubEnv('PATH', `${join(root, 'bin')}${delimiter}${path}`);
 });
 
 afterAll(() => {
-  vi.unstubAllEnvs();
   rmSync(root, { recursive: true, force: true });
 });
 
@@ -106,6 +110,7 @@ async function seeded(file: string, old: string, next: string, deadlines?: typeo
   );
   writeFileSync(scope, 'a.js\n');
   rmSync(result, { force: true });
+  rmSync(stubCalls(), { force: true });
   const lines: string[] = [];
   const code = await main([list, scope, result], {
     cwd: repo,
@@ -113,6 +118,9 @@ async function seeded(file: string, old: string, next: string, deadlines?: typeo
     log: (line) => lines.push(line),
     err: (line) => lines.push(line),
   });
+  expect(existsSync(stubCalls()), 'the run left the stub and reached the installed pnpm').toBe(
+    true,
+  );
   const verdict = existsSync(result)
     ? (JSON.parse(readFileSync(result, 'utf8')).faults.F1.verdict as string)
     : null;
