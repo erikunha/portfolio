@@ -91,7 +91,7 @@ function usePrompt() {
     ref,
     commands,
     edit: (next: string) => {
-      editedRef.current = true;
+      editedRef.current ||= next !== value;
       setValue(next);
     },
     restore: (command: string) => {
