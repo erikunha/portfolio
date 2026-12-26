@@ -37,7 +37,7 @@
 | `pnpm lint:semgrep:baseline` | Scans, then compares findings with `tests/fixtures/semgrep/baseline.json` by rule, path and matched code, not line. Exit 1 lists new findings; fixed ones are reported. `-- --update --why <reason>` rewrites the baseline and keeps entries the scan could not show are gone |
 | `pnpm test:mutation` | Stryker mutation run with static mutants ignored |
 | `pnpm check:mutation-dry-run` | Stryker's initial test run over the whole suite in its own sandbox and worker pool; names each test that fails there before the weekly run (about 5 minutes) |
-| `pnpm mutants:compare <base> <scope.txt>` | Runs Stryker on the tests of `<base>` and on those of the working tree, reusing no result. A held result is measured a second time after. `STRYKER_COMPARE_CONCURRENCY` sets how many test processes it starts. Exits 1 when a mutant killed before survives after, and 2 when any mutant was not measured or no test file differs from `<base>`. `scope <coverage-summary.json>` lists a scope |
+| `pnpm mutants:compare <base> <scope.txt>` | Runs Stryker on the tests of `<base>` and on those of the working tree, reusing no result. A held result is measured a second time after. `STRYKER_COMPARE_CONCURRENCY` sets how many test processes it starts. Exits 1 when a mutant killed before survives after, and 2 when any mutant was not measured or no test file differs from `<base>`. `scope <coverage-summary.json>` lists the executed production files as a scope, without test files |
 | `pnpm faults:run <list> <scope> <result>` | Puts each fault of a list into the source, runs the related tests and restores the file. A missed fault is recorded, not a failure; a fault it could not measure exits 2 and writes no result. `compare <before> <after>` exits 1 when a caught fault is no longer caught, and 2 when `<after>` was not made on the current tree or no test file differs between the two runs. The faulted files must have no uncommitted change; other files may |
 | `pnpm check:discovery` / `pnpm check:lastmod` | Fail when `llms.txt`, `agent.json`, `ard.json` or the title line of `README.md` differ from what `content/` renders, or a page or `content/` file changed without a new sitemap date. Both write nothing and compare file contents, so no git history is read |
 | `pnpm check:test-integrity` | Fails a focused test (`.only`), a test body with no assertion, a skip with no reason string, an untagged fixed real-time wait and an untagged read of application source (the tag is `behavioral-test-allow`) |
@@ -56,7 +56,7 @@ An error outside a test includes a `beforeAll` that fails inside a `describe` an
 
 A flaky failure must not count. `faults:run` runs each caught fault twice and requires the same failed tests both times. `mutants:compare` requires every mutant to stay detected in a second run of the working tree before it says `held`.
 
-The run before must come before the change. Both commands refuse when no test file differs, a test file being one under `__tests__/` or `tests/`, or named `*.test.*`, `*.spec.*`, `*.e2e.*` or `*.contract.*`.
+The run before must come before the change. Both commands refuse when no test file differs, a test file being one under `__tests__/` or `tests/`, or named `*.test.*`, `*.spec.*`, `*.e2e.*`, `*.contract.*` or `*.setup.*`.
 
 Two things no command checks: that nothing was removed before the first run, and that the scope names every production file the changed tests run. A verdict of `held` is worth only as much as those two.
 
