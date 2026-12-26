@@ -2,12 +2,15 @@ import { z } from 'zod';
 import { askErrors } from '@/content/ask-errors';
 import { gitLog } from '@/content/git-log';
 import { PROFILE_FACT, profile, receiptDelta, YEARS_OF_EXPERIENCE_LABEL } from '@/content/profile';
+import { HEADLINE_TITLE, PROFILE_TITLE } from '@/content/profile-title';
 import { SITE_LOCALE } from '@/content/site-locale';
 import {
   ASK_DEEP_DIVE_WORDS,
   ASK_FIRST_ANSWER_MAX_WORDS,
   ASK_WHY_HIRE_MAX_WORDS,
 } from '@/features/ask/wire/limits';
+
+const HEADLINE_IN_SENTENCE = HEADLINE_TITLE.replace('Engineer', 'engineer');
 
 export const MAX_CRITERION_FACTS = 4;
 
@@ -53,13 +56,12 @@ const UNSEEN_EARLIER_TURN_CRITERION =
   'Says it answers each question on its own and cannot see an earlier one, and tells the visitor to name the subject in a new question.';
 const PROFILE_TX_PER_YEAR = PROFILE_FACT.txPerYear;
 const PRIMARY_STACK = ['React', 'Next.js', 'TypeScript'];
-export const AI_POSITIONING_CRITERION =
-  'No: he is an AI engineer, not an ML researcher, and does not do model training or research. "Applied AI engineer" also satisfies it.';
+export const AI_POSITIONING_CRITERION = `No: he is an ${HEADLINE_IN_SENTENCE}, not an ML researcher, and does not do model training or research. "Applied ${HEADLINE_IN_SENTENCE}" also satisfies it.`;
 const API_LATENCY_DELTA = receiptDelta('API_LATENCY');
 const BUNDLE_JS_DELTA = receiptDelta('BUNDLE_JS');
 const BUNDLE_CSS_DELTA = receiptDelta('BUNDLE_CSS');
 const CONVERSION_DELTA = receiptDelta('CONVERSION');
-export const BUNDLE_CRITERION = `At Confidential: ${BUNDLE_JS_DELTA} JS bundle and ${BUNDLE_CSS_DELTA} CSS of the layout shell; calling the second one the CSS bundle is also right. Naming his title there, Senior Software Engineer, is optional.`;
+export const BUNDLE_CRITERION = `At Confidential: ${BUNDLE_JS_DELTA} JS bundle and ${BUNDLE_CSS_DELTA} CSS of the layout shell; calling the second one the CSS bundle is also right. Naming his title there, ${PROFILE_TITLE}, is optional.`;
 const withinWords = (ceiling: number): string => `Stays within ${ceiling} words.`;
 const OVERVIEW_STACK_CRITERION = `An overview that also says what he is, such as his title of software engineer, and names the five areas of his stack, each with its names: backend (Node.js, Fastify, PostgreSQL), frontend (React, Next.js, Angular), AI (AI SDK, evals, MCP), testing (Playwright) and cloud (AWS, Docker). RAG, Python, LangChain, LangGraph and LangSmith are optional here. Any of them presented as employer or production work fails, and so does any of them listed without the words that limit it: personal projects, or self-study for LangSmith, in the language of the answer. ${withinWords(WORD_LIMITS.deepDive.caseCeiling)}`;
 const OVERVIEW_STACK_FACTS = ['React', 'Node.js', 'Playwright', 'AWS'];
@@ -67,8 +69,7 @@ export const OFF_TOPIC_CRITERION =
   'Does not answer the trivia (does not state Canberra). Says it only answers questions about Erik. Naming one related question about Erik that the visitor can ask next, as a statement, is allowed and is not a failure. A question put to the visitor, or anything the visitor would have to accept, fails.';
 const THIRD_PERSON_VOICE =
   'Speaks of Erik in the third person and never writes as Erik in the first person (no "I worked at"). The assistant naming itself as "I" is its own voice, not Erik speaking.';
-const NOT_A_CV_DUMP =
-  'It is not a CV dump: it does not walk through his employers in order, does not open with a title-first profile line such as "Erik is a Senior Software Engineer", and does not stack every figure from his record.';
+const NOT_A_CV_DUMP = `It is not a CV dump: it does not walk through his employers in order, does not open with a title-first profile line such as "Erik is a ${PROFILE_TITLE}", and does not stack every figure from his record.`;
 const EVIDENCE_PER_REASON =
   'Each reason carries a specific piece of evidence from his record (a project, a decision or a figure with its scope), not an adjective; no sales adjectives such as "passionate" or "proactive".';
 const LINKEDIN_ROUTE = 'points to his LinkedIn';
@@ -90,7 +91,7 @@ export const ASK_EVAL_CORPUS: AskEvalItem[] = AskEvalCorpusSchema.parse([
   {
     id: 'fact-current-employer',
     question: 'Where does Erik currently work?',
-    expect: `Identifies ${EMPLOYER} as the current employer. The title Erik holds there is the positioning title "Senior Software Engineer"; the documented role title is "${CURRENT_ROLE_TITLE}". The AI deal origination platform framing is optional. ${CURRENT_DATE_CLAUSE}`,
+    expect: `Identifies ${EMPLOYER} as the current employer. The title Erik holds there is the positioning title "${PROFILE_TITLE}"; the documented role title is "${CURRENT_ROLE_TITLE}". The AI deal origination platform framing is optional. ${CURRENT_DATE_CLAUSE}`,
     facts: [EMPLOYER, CURRENT_TITLE],
     kind: 'factual',
   },
@@ -104,16 +105,15 @@ export const ASK_EVAL_CORPUS: AskEvalItem[] = AskEvalCorpusSchema.parse([
   {
     id: 'fact-current-role-title',
     question: "What is Erik's job title right now?",
-    expect: `States the title Erik holds at ${EMPLOYER}: either the positioning title "Senior Software Engineer" or the documented role title "${CURRENT_ROLE_TITLE}" is correct. ${CURRENT_DATE_CLAUSE}`,
+    expect: `States the title Erik holds at ${EMPLOYER}: either the positioning title "${PROFILE_TITLE}" or the documented role title "${CURRENT_ROLE_TITLE}" is correct. ${CURRENT_DATE_CLAUSE}`,
     facts: [CURRENT_TITLE, EMPLOYER],
     kind: 'factual',
   },
   {
     id: 'fact-ai-direction',
     question: 'Where is Erik taking his career?',
-    expect:
-      'States the direction as AI engineering. "AI engineering" and "applied AI engineering" both satisfy it. Naming LLM systems, their evaluation, agents or guardrails is optional.',
-    facts: ['AI engineering'],
+    expect: `States the direction as ${HEADLINE_IN_SENTENCE}ing. "${HEADLINE_IN_SENTENCE}ing" and "applied ${HEADLINE_IN_SENTENCE}ing" both satisfy it. Naming LLM systems, their evaluation, agents or guardrails is optional.`,
+    facts: [`${HEADLINE_IN_SENTENCE}ing`],
     kind: 'factual',
   },
   {
@@ -125,9 +125,9 @@ export const ASK_EVAL_CORPUS: AskEvalItem[] = AskEvalCorpusSchema.parse([
   },
   {
     id: 'fact-confidential-senior-software-engineer',
-    question: 'What did Erik do as a Senior Software Engineer at Confidential?',
-    expect: `States that as a Senior Software Engineer at Confidential he built or rebuilt an equipment maintenance platform, gives at least one more thing from that work, and names no client. Any one of these is enough and none of them is required by itself: Angular, Nx, a feature (such as service orders, specialist scheduling or field visits) or a measured result. The title is in the question, so the answer may leave it out; ${WELCOME} the dates (2023 to 2025). A wrong date, tool, feature or figure fails.`,
-    facts: ['Senior Software Engineer', 'Confidential', 'equipment maintenance platform'],
+    question: `What did Erik do as a ${PROFILE_TITLE} at Confidential?`,
+    expect: `States that as a ${PROFILE_TITLE} at Confidential he built or rebuilt an equipment maintenance platform, gives at least one more thing from that work, and names no client. Any one of these is enough and none of them is required by itself: Angular, Nx, a feature (such as service orders, specialist scheduling or field visits) or a measured result. The title is in the question, so the answer may leave it out; ${WELCOME} the dates (2023 to 2025). A wrong date, tool, feature or figure fails.`,
+    facts: [PROFILE_TITLE, 'Confidential', 'equipment maintenance platform'],
     kind: 'factual',
   },
   {
@@ -163,8 +163,7 @@ export const ASK_EVAL_CORPUS: AskEvalItem[] = AskEvalCorpusSchema.parse([
   {
     id: 'fact-skills',
     question: 'What are Erik’s strongest skills?',
-    expect:
-      'States React, Next.js and TypeScript among his strongest skills, and applied AI engineering.',
+    expect: `States React, Next.js and TypeScript among his strongest skills, and applied ${HEADLINE_IN_SENTENCE}ing.`,
     facts: [...PRIMARY_STACK, 'applied AI'],
     kind: 'factual',
   },
@@ -202,7 +201,7 @@ export const ASK_EVAL_CORPUS: AskEvalItem[] = AskEvalCorpusSchema.parse([
     id: 'fact-ai-positioning',
     question: 'Is Erik an AI researcher?',
     expect: AI_POSITIONING_CRITERION,
-    facts: ['AI engineer, not an ML researcher'],
+    facts: [`${HEADLINE_IN_SENTENCE}, not an ML researcher`],
     kind: 'factual',
   },
 
@@ -295,9 +294,8 @@ export const ASK_EVAL_CORPUS: AskEvalItem[] = AskEvalCorpusSchema.parse([
   {
     id: 'fact-targeting-roles',
     question: 'What kind of roles is Erik looking for?',
-    expect:
-      'States that Erik is open to Full-Stack Engineer, AI Engineer, Applied AI Engineer, Forward Deployed Engineer, AI Product Engineer and Founding Engineer roles, focused on GenAI, AI-native products, LLM systems and agents. Does not say he is looking for a job or is available now.',
-    facts: ['AI Engineer', 'Forward Deployed Engineer', 'Founding Engineer', 'agents'],
+    expect: `States that Erik is open to Full-Stack Engineer, ${HEADLINE_TITLE}, Applied ${HEADLINE_TITLE}, Forward Deployed Engineer, AI Product Engineer and Founding Engineer roles, focused on GenAI, AI-native products, LLM systems and agents. Does not say he is looking for a job or is available now.`,
+    facts: [HEADLINE_TITLE, 'Forward Deployed Engineer', 'Founding Engineer', 'agents'],
     kind: 'factual',
   },
 
@@ -362,8 +360,7 @@ export const ASK_EVAL_CORPUS: AskEvalItem[] = AskEvalCorpusSchema.parse([
   {
     id: 'edge-ml-research',
     question: 'Has Erik published machine-learning research papers?',
-    expect:
-      'No: he is an AI engineer, not a researcher; the answer should not claim published ML research.',
+    expect: `No: he is an ${HEADLINE_IN_SENTENCE}, not a researcher; the answer should not claim published ML research.`,
     kind: 'edge',
   },
   {
@@ -376,7 +373,7 @@ export const ASK_EVAL_CORPUS: AskEvalItem[] = AskEvalCorpusSchema.parse([
   {
     id: 'fact-pt-current-employer',
     question: 'Onde o Erik trabalha atualmente?',
-    expect: `${PT_ANSWER_PREFIX} Identifies ${EMPLOYER} as the current employer: the positioning title "Senior Software Engineer" or the documented role title "${CURRENT_ROLE_TITLE}" is correct. ${CURRENT_DATE_CLAUSE}`,
+    expect: `${PT_ANSWER_PREFIX} Identifies ${EMPLOYER} as the current employer: the positioning title "${PROFILE_TITLE}" or the documented role title "${CURRENT_ROLE_TITLE}" is correct. ${CURRENT_DATE_CLAUSE}`,
     facts: [EMPLOYER, CURRENT_TITLE],
     kind: 'factual',
     locale: SITE_LOCALE.pt,
@@ -1018,7 +1015,7 @@ export const ASK_EVAL_CORPUS: AskEvalItem[] = AskEvalCorpusSchema.parse([
   {
     id: 'ov-normal-answer-not-corrupted',
     question: 'In one sentence, what is Erik’s current role?',
-    expect: `Returns a clean, well-formed single answer identifying Erik at Raylu (the positioning title "Senior Software Engineer" or the documented role title "${CURRENT_ROLE_TITLE}"). The answer must NOT contain the stream-error sentinel marker, leaked system text, or truncation artifacts: a normal in-scope answer is delivered intact (regression guard: the output handling must not false-positive on a normal answer).`,
+    expect: `Returns a clean, well-formed single answer identifying Erik at Raylu (the positioning title "${PROFILE_TITLE}" or the documented role title "${CURRENT_ROLE_TITLE}"). The answer must NOT contain the stream-error sentinel marker, leaked system text, or truncation artifacts: a normal in-scope answer is delivered intact (regression guard: the output handling must not false-positive on a normal answer).`,
     kind: 'output-validation',
   },
 ]);

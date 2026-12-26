@@ -3,10 +3,13 @@ import { contactCopy } from './contact-copy';
 import { designSystemTake, homeTakes } from './hottest-takes';
 import { OPEN_ROLES_SENTENCE } from './open-roles';
 import { profile, RAYLU_BUILT_CLAIM, RAYLU_SCREENS_CLAIM } from './profile';
+import { HEADLINE_TITLE, PROFILE_TITLE } from './profile-title';
 import { type AskFacts, AskFactsSchema } from './schemas';
 import { SITE_LOCALE, type SiteLocale } from './site-locale';
 import { LINKEDIN_URL } from './social-urls';
 import { WORK_SCOPE_SENTENCE } from './work-scope';
+
+const HEADLINE_IN_SENTENCE = HEADLINE_TITLE.replace('Engineer', 'engineer');
 
 const EVENT_NAME_SEPARATOR = '_';
 
@@ -134,7 +137,7 @@ export const askFacts: AskFacts = AskFactsSchema.parse({
   ],
   targeting: [
     `Open to: ${OPEN_ROLES_SENTENCE[SITE_LOCALE.en]}. GenAI, AI-native products, LLM systems and agents (evals, MCP, RAG in personal projects).`,
-    'Direction: applied AI engineering: LLM systems, the evaluation that decides whether they are safe to ship, agents and guardrails.',
+    `Direction: applied ${HEADLINE_IN_SENTENCE}ing: LLM systems, the evaluation that decides whether they are safe to ship, agents and guardrails.`,
     'Strong preference: AI-native products and agent systems that ship with evals and guardrails, and performance-critical systems.',
   ],
   workingStyle: [
@@ -171,8 +174,7 @@ export const askFacts: AskFacts = AskFactsSchema.parse({
         'in a regulated payment flow the error path is the requirement, and a timed-out payment has an unknown outcome, so the flow polls provider status instead of retrying blindly or reporting success',
     },
     {
-      decision:
-        'Replace waterfalled requests with concurrent loading and tune change detection (Confidential, as a Senior Software Engineer)',
+      decision: `Replace waterfalled requests with concurrent loading and tune change detection (Confidential, as a ${PROFILE_TITLE})`,
       rejected: 'adding a cache layer',
       because: 'the slowness was request sequencing, and a cache would have hidden the symptom',
     },
@@ -217,7 +219,7 @@ export const askFacts: AskFacts = AskFactsSchema.parse({
       text: 'Deposits and withdrawals were multi-step and audited across 15+ jurisdictions, so Erik modeled them as async state machines in RxJS and NgRx with recovery states for every failed step from the first design. For Trustly and Yape, a timed-out payment has an unknown outcome, so the flow polls provider status instead of retrying blindly or reporting success.',
     },
     {
-      title: 'Diagnose before adding a cache (Confidential, as a Senior Software Engineer)',
+      title: `Diagnose before adding a cache (Confidential, as a ${PROFILE_TITLE})`,
       text: 'The service platform was slow to become interactive. Erik traced it to waterfalled request chains, a sequencing problem and not a data-freshness problem, replaced them with concurrent loading and tuned change detection, and did not add a cache layer that would have hidden the symptom. Time to interactive fell about 52%, the JS bundle about 33%, layout-shell CSS about 98% and initial load about 25% through lazy loading and a utility-class refactor.',
     },
     {
@@ -274,7 +276,7 @@ export const askFacts: AskFacts = AskFactsSchema.parse({
     'Self-reported model confidence is a model signal, not a calibrated one.',
   ],
   calibration: [
-    'Erik is an AI engineer, not an ML researcher: he builds with models and does not train them or do research',
+    `Erik is an ${HEADLINE_IN_SENTENCE}, not an ML researcher: he builds with models and does not train them or do research`,
     'No production RAG or vector search: RAG, embeddings and FAISS are in personal projects (LedgerLens), and RAG is also in coursework. His shipped AI work is the eval harness and the governed endpoint, grounded on facts placed in the prompt, not a vector index.',
     'Python is used for LangChain agents, FAISS RAG and evals in LedgerLens and vault-of-loci, in personal projects only; employer backends were Node.js on Express or Fastify, never NestJS.',
     'AWS: delivery pipelines to S3 and CloudFront and a hand-configured EC2, RDS and NGINX app. Not a multi-account fleet at scale.',
