@@ -1,11 +1,16 @@
+import { serverErrorCore } from '@/content/server-error-core';
 import type { ShellStates } from '@/content/shell-states.schema';
 import { fillShellState, SHELL_LIMITS, type ShellUi } from '@/content/shell-ui';
+import type { SiteLocale } from '@/content/site-locale';
 import { GUARD_ABORT_PREFIX, REFUSAL_PREFIX } from '@/lib/http/stream-protocol';
 import { MS_PER_SECOND } from '@/lib/time/time';
 import { type FailureDetail, failureForResponse } from './settled-lines';
 
 export type TurnView =
-  { phase: 'idle' } | { phase: 'waiting' } | { phase: 'streaming'; text: string };
+  | { phase: 'idle' }
+  | { phase: 'waiting' }
+  | { phase: 'streaming'; from: number }
+  | { phase: 'typing'; from: number };
 
 export type TurnEnding =
   | { type: 'end' }
@@ -31,7 +36,7 @@ function serverErrorMessage(message: string, ui: ShellUi): string {
 export function outcomeOf(
   ending: TurnEnding,
   turn: { command: string; text: string },
-  copy: { ui: ShellUi; states: ShellStates },
+  copy: { locale: SiteLocale; ui: ShellUi; states: ShellStates },
 ): TurnOutcome {
   const { ui, states } = copy;
   switch (ending.type) {
@@ -67,6 +72,6 @@ export function outcomeOf(
         detail: {},
       };
     case 'defect':
-      return failed(ui.serverError);
+      return failed(serverErrorCore[copy.locale].message);
   }
 }

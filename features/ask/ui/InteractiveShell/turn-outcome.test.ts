@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { serverErrorCore } from '@/content/server-error-core';
 import { fillShellState, SHELL_LIMITS, shellStates, shellUi } from '@/content/shell-ui';
 import { SITE_LOCALE } from '@/content/site-locale';
 import { GUARD_ABORT_PREFIX, REFUSAL_PREFIX } from '@/lib/http/stream-protocol';
@@ -14,7 +15,7 @@ describe.each(Object.values(SITE_LOCALE))('how a question ended, in %s', (locale
   const ui = shellUi[locale];
   const states = shellStates[locale];
   const decide = (ending: TurnEnding, text = '') =>
-    outcomeOf(ending, { command: COMMAND, text }, { ui, states });
+    outcomeOf(ending, { command: COMMAND, text }, { locale, ui, states });
   const rejected = (status: number, detail: string, retryAfterHeader: string | null = null) =>
     decide({ type: 'rejected', status, detail, retryAfterHeader });
   const failed = (message: string) => ({ message, error: true, detail: {} });
@@ -109,7 +110,7 @@ describe.each(Object.values(SITE_LOCALE))('how a question ended, in %s', (locale
     expect(decide({ type: 'stop' }, text)).toEqual({ message, error: false, detail: {} });
   });
 
-  it('gives the generic sentence for a defect in the page', () => {
-    expect(decide({ type: 'defect' }, PARTIAL)).toEqual(failed(ui.serverError));
+  it('takes the blame for a defect with the sentence of the error screens', () => {
+    expect(decide({ type: 'defect' }, PARTIAL)).toEqual(failed(serverErrorCore[locale].message));
   });
 });
