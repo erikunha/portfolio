@@ -313,6 +313,7 @@ export const IGNORED_PATHS: readonly string[] = [
   'scripts/codegen/generate-sitemap-lastmod.ts',
   'scripts/codegen/generate-brand-icons.ts',
   'scripts/codegen/generate-og-image.ts',
+  'scripts/codegen/og-image-record.json',
   'scripts/gates/gitleaks-staged.ts',
   'scripts/gates/harness-size.json',
   'scripts/boundaries/',
