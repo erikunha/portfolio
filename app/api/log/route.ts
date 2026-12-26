@@ -1,6 +1,7 @@
 import { z } from 'zod';
 
 import { markCapReached, storeErrorReport } from '@/features/errors/server/error-store';
+import { MAX_MESSAGE_LENGTH, MAX_STACK_LENGTH } from '@/lib/errors/report-limits';
 import { HTTP_STATUS } from '@/lib/http/http-status';
 import { log } from '@/lib/log/log';
 import {
@@ -15,8 +16,6 @@ import { utcDay } from '@/lib/time/time';
 const SMOKE_PREFIX = '[smoke]';
 const MAX_LOG_BODY_BYTES = 32_768;
 
-const MAX_MESSAGE_LENGTH = 2000;
-const MAX_STACK_LENGTH = 16000;
 const MAX_URL_LENGTH = 2000;
 const MAX_TS_LENGTH = 64;
 const MAX_RELEASE_LENGTH = 40;

@@ -5,6 +5,7 @@ import { PageMain } from '@/components/PageMain';
 import type { ErrorsContent } from '@/content/schemas';
 import { Button } from '@/design-system/components/Button';
 import { recoverFromChunkLoadError } from '@/lib/errors/chunk-load-recovery.client';
+import { attempt } from '@/lib/errors/read-thrown';
 import { reportClientError } from '@/lib/errors/report-client-error.client';
 import { COPY_STATUS, useCopyFeedback } from '@/lib/hooks/use-copy-feedback.client';
 import { ErrorEmail } from './ErrorEmail';
@@ -40,7 +41,7 @@ export function useErrorReport(prefix: string, error: Error): BootStamps {
   useEffect(() => {
     const rendered = bootStamp(performance.now());
     reportClientError(prefix, error);
-    recoverFromChunkLoadError(error);
+    attempt(() => recoverFromChunkLoadError(error));
     setStamps({ rendered, reported: bootStamp(performance.now()) });
   }, [prefix, error]);
   return stamps;

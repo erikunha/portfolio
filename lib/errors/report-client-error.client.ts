@@ -1,6 +1,18 @@
 'use client';
 
 import { buildLogPayload, postLog } from '@/lib/errors/error-bridge.client';
+import { attempt, readText } from '@/lib/errors/read-thrown';
+
+const UNREADABLE = '[unreadable]';
+
+function textOf(thrown: unknown): string {
+  if (Object(thrown) !== thrown) return String(thrown);
+  return (
+    readText(thrown, 'message') ??
+    attempt(() => Object.prototype.toString.call(thrown)) ??
+    UNREADABLE
+  );
+}
 
 export function reportClientError(
   prefix: string,
@@ -8,15 +20,11 @@ export function reportClientError(
   fallbackStack?: string | null,
 ): void {
   if (typeof window === 'undefined') return;
-  const isObject = Object(thrown) === thrown;
-  const error = isObject ? (thrown as Error & { digest?: unknown }) : new Error(String(thrown));
-  const stack = isObject ? (error.stack ?? fallbackStack) : (fallbackStack ?? error.stack);
-  const digest = 'digest' in error ? error.digest : undefined;
   postLog(
     buildLogPayload(
-      `${prefix} ${error.message}`,
-      stack ?? undefined,
-      typeof digest === 'string' ? digest : undefined,
+      `${prefix} ${textOf(thrown)}`,
+      readText(thrown, 'stack') ?? fallbackStack ?? undefined,
+      readText(thrown, 'digest'),
     ),
   );
 }

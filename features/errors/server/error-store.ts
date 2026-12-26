@@ -5,6 +5,7 @@ import { errorFingerprint } from '@/lib/errors/error-fingerprint';
 import { ERR_KV_TTL_S } from '@/lib/errors/error-report-retention';
 import { log } from '@/lib/log/log';
 import { describeError } from '@/lib/log/log-error';
+import { withoutSecrets } from '@/lib/log/redact';
 import { reportOrigin } from '@/lib/log/report-origin';
 import { getRedis } from '@/lib/redis/redis';
 import { HOURS_PER_DAY, SECONDS_PER_HOUR } from '@/lib/time/time';
@@ -78,6 +79,15 @@ type ReportMeta = {
   day: string;
   userAgent?: string | undefined;
 };
+
+function redacted(report: ErrorReport): ErrorReport {
+  return {
+    ...report,
+    message: withoutSecrets(report.message),
+    ...(report.stack === undefined ? {} : { stack: withoutSecrets(report.stack) }),
+    ...(report.url === undefined ? {} : { url: withoutSecrets(report.url) }),
+  };
+}
 
 function languageOfUrl(url: string | undefined): string | undefined {
   if (!url) return undefined;
@@ -155,7 +165,7 @@ async function countRepeat(
 }
 
 export async function storeErrorReport(report: ErrorReport, meta: ReportMeta): Promise<void> {
-  const entry = entryOf(report, meta);
+  const entry = entryOf(redacted(report), meta);
   const written = await writeEntry(entry);
   if (written.stored === null) await countRepeat(written.redis, entry.countKey, meta.requestId);
 }
