@@ -15,7 +15,7 @@ Supersedes in part 0007 (no removal without replacement) and 0003 (a ledger row 
 
 **Terms.** Unit: one `expect`, even in loops or helpers; an `it.each` row is a case. Subject: what the case renders or calls, its production imports and the `content/` they read. Possible failure: a production change that fails it. Visible: text, role, name, value, presence.
 
-**First, literals.** Outside the owner file, visible text equal to a whole `content/` field the subject renders (or their concatenation) becomes the field, in an earlier commit. Fragments, regexes and wire values stay. Call a function field with the same arguments, unless it branches: `content/` is not mutated.
+**First, literals.** Outside the owner file, visible text equal to a whole `content/` field the subject renders (or their concatenation) becomes the field, in an earlier commit. Fragments, regexes and wire values stay, except a fragment that embeds `errors.requestFailed` or `errors.retryUnavailable`: build it from the fields it holds, losing no character it asserted. Call a function field with the same arguments, unless it branches: `content/` is not mutated.
 
 **Steps.** First match decides; in doubt, keep.
 
