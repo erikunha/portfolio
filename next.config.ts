@@ -73,6 +73,11 @@ const nextConfig: NextConfig = {
   cacheComponents: true,
   partialPrefetching: false,
   experimental: { agentFeedback: false, turbopackMinifyBeforeChunking: false },
+  turbopack: {
+    resolveAlias: {
+      'next/dist/build/polyfills/process': { browser: './lib/dom/process-shim.ts' },
+    },
+  },
   trailingSlash: false,
   images: {
     formats: ['image/avif', 'image/webp'],

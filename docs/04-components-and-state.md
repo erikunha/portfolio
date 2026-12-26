@@ -25,7 +25,7 @@ The folders in `components/` serve more than one feature: `BrandLink`, `BreakAft
 Inspect the client directive and imports when tracing a boundary.
 Components commonly use a `Foo/` directory and `index.ts` barrel.
 Vitest tests use `*.test.ts(x)`; component Playwright specs use `*.e2e.ts`.
-`*Lazy` files are code-split wrappers: `ContactFormLazy`, `InteractiveShellLazy` and `ContactTimezoneLazy` use `React.lazy` through `LazyIsland`, and `MatrixRainLazy` in `features/motion/ui/MatrixRain/` uses `next/dynamic` with `ssr: false` (consumed by `GlobalMotion` from the root layout).
+`*Lazy` files are code-split wrappers: `ContactFormLazy`, `InteractiveShellLazy` and `ContactTimezoneLazy` use `React.lazy` through `LazyIsland`, and `MatrixRainLazy` in `features/motion/ui/MatrixRain/` uses `React.lazy` behind a hydration flag, so the server renders nothing for the rain (consumed by `GlobalMotion` from the root layout).
 
 The naming gate scans `app`, `components`, `evals`, `features`, `lib` and `design-system`; `/client/` is an explicit directory-based exception.
 
