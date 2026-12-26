@@ -2,12 +2,21 @@ import { appendFileSync } from 'node:fs';
 import { gitText } from '../lib/git.ts';
 import { isMain } from '../lib/is-main.ts';
 import {
+  type Checkout,
   changedFiles,
   inspectCheckout,
   LEGS,
   type Leg,
   protectedChanges,
 } from '../lib/reuse-inputs.ts';
+import {
+  type ListShard,
+  PAGE_JOBS,
+  type ProjectPlan,
+  planPages,
+  playwrightLister,
+  type RecordedRun,
+} from '../lib/reuse-specs.ts';
 
 const PULL_REQUEST = 'pull_request';
 const FIRST_ATTEMPT = '1';
@@ -30,14 +39,20 @@ export interface PlanRequest {
   env: Record<string, string | undefined>;
   now: number;
   get: (path: string) => Promise<unknown>;
+  list?: ListShard | null;
 }
 
 export interface Plan {
   reused: Record<string, string>;
   skip: Record<string, boolean>;
   labels: Record<string, string>;
+  pages: Record<string, string>;
+  notes: Record<string, string>;
+  install: boolean;
   summary: string;
 }
+
+type StepPlan = Pick<Plan, 'reused' | 'skip' | 'labels'>;
 
 interface Run {
   id: number;
@@ -122,48 +137,70 @@ async function earlierRuns({ env, get }: PlanRequest): Promise<Run[]> {
   );
 }
 
-async function outcomesOf({ env, get, now }: PlanRequest, run: Run): Promise<Outcome[]> {
+async function recordOf({ env, get, now }: PlanRequest, run: Run): Promise<RecordedRun> {
   const { GITHUB_REPOSITORY } = env;
   const { jobs, total_count } = (await get(
     `repos/${GITHUB_REPOSITORY}/actions/runs/${run.id}/jobs?filter=all&per_page=${PAGE_SIZE}`,
   )) as { jobs: Job[]; total_count: number };
   if (total_count > PAGE_SIZE) refuse('the record does not fit one page');
-  return jobs.flatMap((job) => {
-    const [, name, base] = RECORD.exec(job.name) ?? [];
-    const completed = Date.parse(job.completed_at ?? '');
-    const fresh = now - completed <= MAX_RECORD_AGE_HOURS * MS_PER_HOUR;
-    if (base === undefined || !fresh) return [];
-    return LEGS.filter((leg) => leg.job === name).flatMap((leg) => {
-      const conclusion = job.steps?.find((step) => step.name === leg.step)?.conclusion ?? '';
-      if (!DECIDING.has(conclusion)) return [];
-      return [
-        { leg, run: run.id, head: run.head_sha, base, passed: conclusion === 'success', completed },
-      ];
-    });
-  });
+  return {
+    id: run.id,
+    head: run.head_sha,
+    jobs: jobs.flatMap((job) => {
+      const [, name, base] = RECORD.exec(job.name) ?? [];
+      const completed = Date.parse(job.completed_at ?? '');
+      const fresh = now - completed <= MAX_RECORD_AGE_HOURS * MS_PER_HOUR;
+      if (name === undefined || base === undefined || !fresh) return [];
+      return [{ name, base, completed, steps: job.steps ?? [] }];
+    }),
+  };
 }
 
-async function greenSteps(request: PlanRequest, base: string): Promise<Outcome[]> {
-  const { root } = request;
+function outcomesOf({ id, head, jobs }: RecordedRun): Outcome[] {
+  return jobs.flatMap(({ name, base, completed, steps }) =>
+    LEGS.filter((leg) => leg.job === name).flatMap((leg) => {
+      const conclusion = steps.find((step) => step.name === leg.step)?.conclusion ?? '';
+      if (!DECIDING.has(conclusion)) return [];
+      return [{ leg, run: id, head, base, passed: conclusion === 'success', completed }];
+    }),
+  );
+}
+
+async function recordedRuns(request: PlanRequest, base: string): Promise<RecordedRun[]> {
   requireEligible(request);
-  if (protectedChanges(changedFiles(base, 'HEAD', root)).length > 0) {
+  if (protectedChanges(changedFiles(base, 'HEAD', request.root)).length > 0) {
     refuse('the pull request touches the workflows or the CI scripts');
   }
   await requireOneBase(request);
-  const outcomes: Outcome[] = [];
-  for (const run of await earlierRuns(request)) {
-    outcomes.push(...(await outcomesOf(request, run)));
-  }
-  const checkout = inspectCheckout(root);
+  const runs: RecordedRun[] = [];
+  for (const run of await earlierRuns(request)) runs.push(await recordOf(request, run));
+  return runs;
+}
+
+function treeReader({ root }: PlanRequest, base: string) {
+  return (head: string, recordedBase: string): { comparable: boolean; tree: string | null } => {
+    if (succeeds(['merge-base', '--is-ancestor', recordedBase, base], root) === null) {
+      return { comparable: false, tree: null };
+    }
+    const tree = succeeds(['merge-tree', '--write-tree', recordedBase, head], root);
+    return { comparable: true, tree };
+  };
+}
+
+function greenSteps(
+  runs: readonly RecordedRun[],
+  checkout: Checkout,
+  treeOf: ReturnType<typeof treeReader>,
+): Outcome[] {
   const green: Outcome[] = [];
   const decided = new Set<string>();
-  for (const outcome of outcomes.sort((a, b) => b.completed - a.completed)) {
+  for (const outcome of runs.flatMap(outcomesOf).sort((a, b) => b.completed - a.completed)) {
     const { leg, head, passed } = outcome;
     if (decided.has(leg.key)) continue;
-    if (succeeds(['merge-base', '--is-ancestor', outcome.base, base], root) === null) continue;
-    const tree = succeeds(['merge-tree', '--write-tree', outcome.base, head], root);
-    const comparable = tree !== null && checkout.differing(leg.group, tree) === null;
-    if (!comparable && (passed || tree !== null)) continue;
+    const { comparable, tree } = treeOf(head, outcome.base);
+    if (!comparable) continue;
+    const same = tree !== null && checkout.differing(leg.group, tree) === null;
+    if (!same && (passed || tree !== null)) continue;
     decided.add(leg.key);
     if (passed) green.push(outcome);
   }
@@ -177,16 +214,30 @@ function mergeBaseParent({ root, env }: PlanRequest): string | null {
   return base !== undefined && head === HEAD_SHA ? base : null;
 }
 
-function planFor(base: string, reused: Record<string, string>): Omit<Plan, 'summary'> {
+function planFor(
+  base: string,
+  reused: Record<string, string>,
+  projects: readonly ProjectPlan[],
+): StepPlan {
   const skip: Plan['skip'] = {};
   const labels: Plan['labels'] = {};
+  const label = (whole: boolean, sources: readonly string[]): string => {
+    const from = `${whole ? '' : 'in part '}reused from ${sources.join(', ')}`;
+    return ` [base ${base}]${sources.length > 0 ? ` ${from}` : ''}`;
+  };
   for (const jobKey of new Set(LEGS.map((leg) => leg.jobKey))) {
     const legs = LEGS.filter((leg) => leg.jobKey === jobKey);
     const sources = [...new Set(legs.flatMap((leg) => reused[leg.key] ?? []))];
     const whole = legs.every((leg) => reused[leg.key] !== undefined);
     if (whole) skip[jobKey] = true;
-    const from = `${whole ? '' : 'in part '}reused from ${sources.join(', ')}`;
-    labels[jobKey] = ` [base ${base}]${sources.length > 0 ? ` ${from}` : ''}`;
+    labels[jobKey] = label(whole, sources);
+  }
+  for (const { project } of PAGE_JOBS) {
+    const plan = projects.find((candidate) => candidate.project === project);
+    const selected = plan?.kind === 'selected' ? plan : null;
+    const whole = selected?.files.length === 0;
+    if (whole) skip[project] = true;
+    labels[project] = label(whole, selected ? [selected.head.slice(0, SHORT_SHA)] : []);
   }
   return { reused, skip, labels };
 }
@@ -194,9 +245,44 @@ function planFor(base: string, reused: Record<string, string>): Omit<Plan, 'summ
 const summaryOf = (lines: readonly string[]): string =>
   `### Browser steps\n\n${lines.map((line) => `- ${line}`).join('\n')}\n`;
 
+interface PageOutputs extends Pick<Plan, 'pages' | 'notes' | 'install'> {
+  reusing: string[];
+  running: string[];
+}
+
+function pageOutputs(projects: readonly ProjectPlan[], runs: string): PageOutputs {
+  const outputs: PageOutputs = { pages: {}, notes: {}, install: false, reusing: [], running: [] };
+  for (const plan of projects) {
+    const { project } = plan;
+    if (plan.kind === 'every') {
+      outputs.running.push(`${project} runs every spec file: ${plan.reason}`);
+    } else if (plan.kind === 'unlisted') {
+      outputs.install = true;
+      outputs.running.push(`${project} runs every spec file until its failed shard is listed`);
+    } else {
+      const { files, total, head, run } = plan;
+      const sha = head.slice(0, SHORT_SHA);
+      const link = `${runs}/${run}`;
+      outputs.notes[project] = `reused from ${sha}: ${link}`;
+      if (files.length === 0) {
+        outputs.reusing.push(`${project} reused from ${sha} ([run](${link}))`);
+      } else {
+        outputs.pages[project] = files.join(' ');
+        outputs.reusing.push(
+          `${project} runs ${files.length} of ${total} spec files, the rest reused from ${sha} ([run](${link}))`,
+        );
+      }
+    }
+  }
+  return outputs;
+}
+
 export async function planReuse(request: PlanRequest): Promise<Plan> {
   const nothing = (reason: string, merged: string | null): Plan => ({
-    ...(merged === null ? { reused: {}, skip: {}, labels: {} } : planFor(merged, {})),
+    ...(merged === null ? { reused: {}, skip: {}, labels: {} } : planFor(merged, {}, [])),
+    pages: {},
+    notes: {},
+    install: false,
     summary: summaryOf([`every step runs: ${reason}`]),
   });
   const { GITHUB_EVENT_NAME } = request.env;
@@ -204,7 +290,16 @@ export async function planReuse(request: PlanRequest): Promise<Plan> {
   const base = mergeBaseParent(request);
   if (base === null) return nothing('the checkout is not the merge of this head', null);
   try {
-    const green = await greenSteps(request, base);
+    const recorded = await recordedRuns(request, base);
+    const checkout = inspectCheckout(request.root);
+    const treeOf = treeReader(request, base);
+    const green = greenSteps(recorded, checkout, treeOf);
+    const projects = await planPages({
+      runs: recorded,
+      checkout,
+      treeOf: (run, recordedBase) => treeOf(run.head, recordedBase),
+      list: request.list ?? null,
+    });
     const reused = Object.fromEntries(
       green.map(({ leg, head }) => [leg.key, head.slice(0, SHORT_SHA)]),
     );
@@ -212,8 +307,17 @@ export async function planReuse(request: PlanRequest): Promise<Plan> {
     const lines = green.map(
       ({ leg, run }) => `${leg.key} reused from ${reused[leg.key]} ([run](${runs}/${run}))`,
     );
-    if (lines.length === 0) return nothing('no earlier pass had the same inputs', base);
-    return { ...planFor(base, reused), summary: summaryOf(lines) };
+    const { pages, notes, install, reusing, running } = pageOutputs(projects, runs);
+    if (lines.length === 0 && reusing.length === 0) {
+      return { ...nothing('no earlier pass had the same inputs', base), install };
+    }
+    return {
+      ...planFor(base, reused, projects),
+      pages,
+      notes,
+      install,
+      summary: summaryOf([...lines, ...reusing, ...running]),
+    };
   } catch (err) {
     return nothing(err instanceof Error ? err.message : String(err), base);
   }
@@ -242,8 +346,9 @@ async function main(): Promise<void> {
     env: process.env,
     now: Date.now(),
     get: githubReader(GH_TOKEN ?? ''),
+    list: playwrightLister(process.cwd(), process.env),
   });
-  const outputs = (['reused', 'skip', 'labels'] as const).map(
+  const outputs = (['reused', 'skip', 'labels', 'pages', 'notes', 'install'] as const).map(
     (name) => `${name}=${JSON.stringify(plan[name])}\n`,
   );
   appendFileSync(GITHUB_OUTPUT, outputs.join(''));

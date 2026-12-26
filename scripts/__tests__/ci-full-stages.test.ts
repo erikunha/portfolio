@@ -170,6 +170,7 @@ describe('every ci.yml run step has a counterpart', () => {
     return ciRuns(job)
       .filter((step) => step.run.includes('matrix.project') && step.run.includes('playwright test'))
       .filter((step) => !step.run.includes('--update-snapshots'))
+      .filter((step) => !step.run.includes('$SPECS'))
       .flatMap((step) =>
         matrix
           .filter((project) => appliesTo(step.run, project, job === 'e2e-functional'))

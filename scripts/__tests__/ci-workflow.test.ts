@@ -215,6 +215,15 @@ describe('parseWorkflow local composite actions', () => {
     expect(() => parseWorkflow(caller(), () => unevaluable)).toThrow(/condition/);
   });
 
+  it('marks every step of a tolerated local action as tolerated', () => {
+    const tolerated =
+      'jobs:\n  a:\n    steps:\n      - uses: ./.github/actions/setup\n        continue-on-error: true\n        timeout-minutes: 1\n';
+    const steps = parseWorkflow(tolerated, loadAction).jobs.a?.steps ?? [];
+
+    expect(steps.length).toBeGreaterThan(0);
+    expect(steps.every((step) => step.continueOnError)).toBe(true);
+  });
+
   it('refuses a call that carries a key it would drop, and an action that is not composite', () => {
     const withIf =
       'jobs:\n  a:\n    steps:\n      - uses: ./.github/actions/setup\n        if: always()\n';
