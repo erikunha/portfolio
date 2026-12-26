@@ -1,8 +1,20 @@
 'use client';
 
-import dynamic from 'next/dynamic';
+import { type ComponentProps, lazy, Suspense, useSyncExternalStore } from 'react';
 
-export const MatrixRainLazy = dynamic(
-  () => import('./MatrixRain.client').then((m) => ({ default: m.MatrixRain })),
-  { ssr: false },
+const MatrixRain = lazy(() =>
+  import('./MatrixRain.client').then((m) => ({ default: m.MatrixRain })),
 );
+
+const subscribeNothing = (): (() => void) => () => undefined;
+const isClient = (): boolean => true;
+const isClientOnServer = (): boolean => false;
+
+export function MatrixRainLazy(props: ComponentProps<typeof MatrixRain>) {
+  const hydrated = useSyncExternalStore(subscribeNothing, isClient, isClientOnServer);
+  return hydrated ? (
+    <Suspense fallback={null}>
+      <MatrixRain {...props} />
+    </Suspense>
+  ) : null;
+}

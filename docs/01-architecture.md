@@ -120,6 +120,7 @@ The contact flow, its retry and its failure modes are in `ARCHITECTURE.md` secti
   The `browserslist` floor (Chrome 93, Safari 15.4) never needs them.
   `scripts/__tests__/next-polyfill-patch.test.ts` fails when the patch no longer matches the installed Next.
   `prepare` installs the Husky hooks and skips CI and Vercel.
+- **Browser `process`:** `next.config.ts` points `next/dist/build/polyfills/process` at `lib/dom/process-shim.ts`, an empty `env`, so no client chunk carries the Node `process` polyfill. React and Next call `process.emit` only where `window.ErrorEvent` is missing, which no supported browser lacks. `__tests__/next-config-flags.test.ts` fails if a Next release moves that path.
 - **Rendering:** `cacheComponents: true` enables PPR / dynamicIO. `trailingSlash: false` is explicit.
 - **Scripts (`tsx`-run):** content validation, static gates, PR checks, the AI eval harness, and the design-system changelog generator. See doc 07.
 - **CSS:** Tailwind v4 via the single `@tailwindcss/postcss` plugin; no Style Dictionary, no CSS modules. Tokens are `@theme` custom properties (doc 04).
@@ -262,7 +263,7 @@ flowchart LR
 4. The browser hydrates the chrome and the client islands:
    - the contact form and the shell load through `React.lazy` inside `LazyIsland`, already server-rendered;
    - the timezone panel loads through `React.lazy` near the viewport;
-   - Matrix Rain loads through `next/dynamic` with `ssr: false`;
+   - Matrix Rain is a `React.lazy` chunk that mounts after hydration;
    - the footer islands mount directly.
 
 Routes that must stay static: `/`, `/pt`, `/cv`, `/summary`, `/privacy`, `/links`, `/links/en`, `/pt/cv`, `/pt/summary`, `/pt/privacy` and the `/design-system` layout export `ensureStatic = 'navigation'`.
