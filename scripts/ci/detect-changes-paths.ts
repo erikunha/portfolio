@@ -118,6 +118,8 @@ const APP_MANUAL_PATHS: readonly string[] = [
   'scripts/ci/install-playwright-browsers.ts',
   'scripts/ci/lighthouse-ci.ts',
   'scripts/ci/lighthouse-part.ts',
+  'scripts/ci/reuse-plan.ts',
+  'scripts/lib/reuse-inputs.ts',
   'scripts/ci/wait-argos-reference.ts',
   'patches/',
   'playwright.config.ts',

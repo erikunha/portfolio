@@ -446,7 +446,7 @@ The rest of the file shapes version updates, so it acts only if the limit is rai
 Both run in jobs that only download an artifact and run no repository command (`__tests__/ci/ci-privilege-split.test.ts`).
 `semgrep` takes `security-events: write` to upload SARIF.
 `claude-review` takes `pull-requests: write`, `issues: read`, `checks: read`, `statuses: read`, `id-token: write` and `actions: read`.
-In `ci.yml`, `quality-fast` also takes `pull-requests: read`, `dependency-review` `pull-requests: write`, the two Lighthouse legs `statuses: write` and `e2e-visual-chromium` `actions: read`; `test` and `performance` take no scope (`{}`).
+In `ci.yml`, `detect-changes` also takes `actions: read` and `pull-requests: read`, `quality-fast` `pull-requests: read`, `dependency-review` `pull-requests: write`, the two Lighthouse legs `statuses: write` and `e2e-visual-chromium` `actions: read`; `test` and `performance` take no scope (`{}`).
 `codeql.yml` takes `security-events: write` and `actions: read`, `ai-eval.yml` `actions: read` and `pull-requests: read`, `claude.yml` `id-token: write`, `pull-requests: write`, `issues: write` and `actions: read`, and `high-risk-label.yml` `pull-requests: write`.
 `lockfile-resolution-probe.yml` and the `report` jobs of `smoke.yml` and `rollback-rehearsal.yml` take `issues: write`. In `smoke.yml`, the `smoke` job takes `id-token: write` and `indexnow` `contents: read`.
 `__tests__/ci/workflow-permissions.test.ts` fails a workflow with no top-level block or a broader one.
@@ -462,6 +462,38 @@ Do not disable a gate to merge.
 Fix the property (doc 08).
 
 Both desktop and mobile collect `/`, `/pt`, `/cv`, `/summary`, `/links`, `/links/en` and every design-system route listed in their configs. Run `pnpm lhci` and `pnpm lhci:mobile` against a production server. Both run `scripts/ci/lighthouse-ci.ts`, which starts the collection again, up to three in total, when Lighthouse reports `NO_NAVSTART` (the trace holds no navigation, so nothing was scored). It logs a warning each time. A low score or a page that does not load fails at once.
+
+### Reused browser steps
+
+On a pull request, `detect-changes` also runs `scripts/ci/reuse-plan.ts`.
+A Lighthouse, lab INP, axe or component browser step does not run again when it passed in an earlier run of the same pull request and every file it reads is the same.
+The job still ends, and its name says `reused from <commit>`.
+The run summary lists each reused step with a link to the run that passed it.
+
+The record is GitHub's own job history.
+Each of these job names carries `[base <sha>]`, the base commit of the tested merge.
+The planner rebuilds the earlier tree with `git merge-tree` from that base and the run's head, and compares it with the current one.
+A step reads every tracked file except `tests/e2e/**/*.ts`, `docs/**/*.md`, `__tests__/` and `scripts/__tests__/`, plus any of those that its code imports.
+The fixtures and the stall reporter count as read.
+The inputs are `scripts/lib/reuse-inputs.ts`.
+
+Only a step that ran and passed counts.
+A skipped, reused or cancelled step is not a pass, and a later failure on the same inputs cancels an earlier pass.
+A later failure on a commit that a force push removed cancels it too, because its inputs can no longer be compared.
+The runner image is not compared: Lighthouse uses the Chrome installed there, so a pass can outlive an image update until the record expires.
+
+Every step runs when:
+
+- the event is not a pull request, so `main` always runs everything;
+- the pull request comes from a fork, or its base is not `main`;
+- the branch ever opened a pull request into another base, or a pull request of it changed base;
+- the pull request touches `.github/`, `scripts/ci/` or `scripts/lib/`;
+- the record is missing, unreadable or older than 72 hours;
+- browser test code computes an import, or a helper that no spec imports changed;
+- you choose "Re-run all jobs". "Re-run failed jobs" keeps the first plan.
+
+A reused Lighthouse step posts no commit status.
+Renaming one of these jobs or steps loses the record, so the step runs.
 
 ### High-risk label
 
