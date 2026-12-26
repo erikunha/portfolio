@@ -1,7 +1,8 @@
 import { performance } from 'node:perf_hooks';
+import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 import { MAX_STACK_LENGTH } from '@/lib/errors/report-limits';
-import { withoutSecrets, withoutUrlQueries } from '@/lib/log/redact';
+import { withoutCutTail, withoutSecrets, withoutUrlQueries } from '@/lib/log/redact';
 
 const FRAME = '    at onClick@https://www.erikunha.dev/_next/static/chunks/a1b2c3.js:1:2';
 const JWT = [`eyJ${'h'.repeat(17)}`, 'p'.repeat(14), 's'.repeat(14)].join('.');
@@ -56,6 +57,23 @@ const REMOVED: readonly (readonly [string, string])[] = [
   ['send?to=%2B5511912345678', 'send?to=<phone>'],
   ['call (11) 91234-5678 now', 'call <phone> now'],
   ['cpf 123.456.789-09 refused', 'cpf <id> refused'],
+  ['call (11) 91234 5678 now', 'call <phone> now'],
+  ['call (11) 912345678 now', 'call <phone> now'],
+  [`senha=${SHORT_VALUE} recusada`, 'senha=<token> recusada'],
+  [`body {"senha": "correta ${VALUE}"}`, 'body {"senha": "<token>"}'],
+  [`nova_senha=${VALUE}`, 'nova_senha=<token>'],
+  [`senha_atual: ${VALUE}`, 'senha_atual: <token>'],
+  [`segredo=${VALUE}`, 'segredo=<token>'],
+  [`chave_api=${VALUE}`, 'chave_api=<token>'],
+  [`chave de acesso: ${VALUE}`, 'chave de acesso: <token>'],
+  [`chave_secreta: ${VALUE}`, 'chave_secreta: <token>'],
+  [`chave=${VALUE}`, 'chave=<token>'],
+  [`sessão=${VALUE}`, 'sessão=<token>'],
+  [`sessao_id: ${VALUE}`, 'sessao_id: <token>'],
+  [`credencial=${VALUE}`, 'credencial=<token>'],
+  [`assinatura=${VALUE}`, 'assinatura=<token>'],
+  [`falhou, código=${VALUE}`, 'falhou, código=<token>'],
+  [`GET /a?codigo=${'Q'.repeat(12)}`, 'GET /a?codigo=<token>'],
 ];
 
 const KEPT: readonly string[] = [
@@ -83,6 +101,17 @@ const KEPT: readonly string[] = [
   'release 1.0.0+20261225120000 started at 1798200000000',
   'GMT+0000 offset 12345678901',
   'sessionStorage: access denied for tokens: 4096',
+  'token: inválido',
+  'credentials: obrigatórias',
+  'session: indisponível',
+  'sessão: expirada, faça login',
+  'assinatura: inválida.',
+  'senha: obrigatória',
+  'password: required',
+  'chave: obrigatória',
+  'chave: home.hero.title ausente',
+  'código: 404 não encontrado',
+  'erro com código=ECONNREFUSED',
 ];
 
 const HOSTILE_UNITS: readonly string[] = [
@@ -115,6 +144,16 @@ const HOSTILE_UNITS: readonly string[] = [
   '1.',
   '(11) 1111-',
   ' ',
+  'a(',
+  ':1:',
+  '?key=',
+  'x/',
+  "'/",
+  '?a="',
+  'a:',
+  '(11) ',
+  '+1 1 ',
+  'password: ',
 ];
 
 const hostile = (unit: string) =>
@@ -149,8 +188,112 @@ describe('withoutUrlQueries', () => {
     ['GET https://h.dev/v1?email=x failed', 'GET https://h.dev/v1 failed'],
     ['    at Foo.#load (https://h.dev/a.js:1:2)', '    at Foo.#load (https://h.dev/a.js:1:2)'],
     ['Error: why? a/b is #1', 'Error: why? a/b is #1'],
+    ['Klass/this.#m@https://h.dev/a.js:1:2', 'Klass/this.#m@https://h.dev/a.js:1:2'],
+    [
+      'Klass.prototype.#m/<@https://h.dev/a.js?v=1:1:2',
+      'Klass.prototype.#m/<@https://h.dev/a.js:1:2',
+    ],
+    ['[#k]/<@https://h.dev/a.js:1:2', '[#k]/<@https://h.dev/a.js:1:2'],
+    ['get #x@https://h.dev/a.js:1:2', 'get #x@https://h.dev/a.js:1:2'],
+    ['async*#load@https://h.dev/a.js:1:2', 'async*#load@https://h.dev/a.js:1:2'],
+    ['#m@https://h.dev/a.js?v=1:1:2', '#m@https://h.dev/a.js:1:2'],
+    ['global code@https://h.dev/a.js?v=1:1:2', 'global code@https://h.dev/a.js:1:2'],
+    ['@https://h.dev/a.js?v=1 line 2 > eval:1:2', '@https://h.dev/a.js line 2 > eval:1:2'],
+    ["GET '/api/contact?name=Maria' failed", "GET '/api/contact' failed"],
+    ['GET "/api/contact?name=Maria": 500', 'GET "/api/contact": 500'],
+    ['{"url":"/a?n=Maria","next":"/b?m=Maria","s":1}', '{"url":"/a","next":"/b","s":1}'],
+    ["GET /a?name=O'Brien failed", 'GET /a failed'],
+    ['to=/login?next=https://h.dev/x failed', 'to=/login failed'],
+    ['GET /?q=Maria failed', 'GET / failed'],
+    ['Invalid regular expression: /(?<year>x)/', 'Invalid regular expression: /(?<year>x)/'],
+    ["'#__next' is not a valid selector", "'#__next' is not a valid selector"],
   ])('turns %s into %s', (text, cleaned) => {
     expect(withoutUrlQueries(text)).toBe(cleaned);
+  });
+});
+
+const PRIVATE_CHARS = [...'QZWXV0123456789'];
+const privateText = (minLength: number, extra = '') =>
+  fc.string({
+    unit: fc.constantFrom(...PRIVATE_CHARS, ...extra),
+    minLength,
+    maxLength: 24,
+  });
+const leadText = fc.string({
+  unit: fc.constantFrom(...'abcde .,;:(){}[]"\'|?#=/-', ' erro ', ' token ', '://'),
+  maxLength: 40,
+});
+const PUNCTUATED = ',;:(){}[]|!#?.-_';
+const secret = fc.oneof(
+  fc.tuple(privateText(3, '._+-'), privateText(2)).map(([name, host]) => `Q${name}@Z${host}.QZ`),
+  fc
+    .tuple(privateText(4), privateText(4), privateText(4))
+    .map(([head, body, sign]) => [`eyJ${head}`, body, sign].join('.')),
+  privateText(16).map((body) => `sk-${body}1`),
+  fc
+    .tuple(
+      fc.constantFrom('password=', 'token: ', 'senha: ', '"secret":"', 'Authorization: Basic '),
+      privateText(1),
+      privateText(8, PUNCTUATED),
+    )
+    .map(([key, start, rest]) => `${key}Q${start}${rest}`),
+  privateText(8, PUNCTUATED).map((pass) => `redis://u:Q${pass}@h.example`),
+  fc.constantFrom(
+    '+55 11 91234 5678',
+    '+55 (11) 91234-5678',
+    '(11) 91234 5678',
+    '%2B5511912345678',
+    '123.456.789-09',
+  ),
+);
+const PUBLIC_PARTS = /password=|token: |senha: |"secret":"|Authorization: Basic |redis:\/\/u:|%2B/g;
+const PRIVATE_LEFT = /[QZWXV0-9]|eyJ/;
+
+describe('a secret that the field limit cut', () => {
+  it('leaves no part of itself, wherever it starts and wherever it was cut', () => {
+    fc.assert(
+      fc.property(
+        leadText,
+        fc.constantFrom('', ' ', ':', '"'),
+        secret,
+        fc.nat(),
+        (lead, joint, whole, at) => {
+          const text = `${lead}${joint}${whole.slice(0, 1 + (at % (whole.length - 1)))}`;
+
+          const stored = withoutSecrets(withoutCutTail(text, text.length));
+
+          expect(stored.replace(PUBLIC_PARTS, '')).not.toMatch(PRIVATE_LEFT);
+        },
+      ),
+      { numRuns: 3000 },
+    );
+  });
+});
+
+describe('withoutCutTail', () => {
+  const cut = (text: string) => withoutCutTail(text, text.length);
+
+  it.each([
+    ['call +55 11 91234 567', 'call <cut>'],
+    ['call +55 11 91234 ', 'call <cut>'],
+    ['call (11) 91234 56', 'call <cut>'],
+    ['tel:+55(11)9123', 'tel:<cut>'],
+    ['{"kind":"RangeError","detail":"xxxx', '{"kind":"RangeError","detail":"<cut>'],
+    ['RangeError:yyyy', 'RangeError:<cut>'],
+    ['mail jane.doe@exam', 'mail <cut>'],
+    ['{"email":"jane.doe@exam', '{"email":"<cut>'],
+    ['password=ab,cd;ef', 'password=<cut>'],
+    ['password: ab(cd', 'password: <cut>'],
+    ['open redis://u:ab,cd', 'open redis://<cut>'],
+    ['open https://h.dev/list,abc', 'open https://h.dev/list,<cut>'],
+    ['xxxxxxxx', '<cut>'],
+    ['ends on a space ', 'ends on a space <cut>'],
+  ])('cuts %s to %s', (text, cleaned) => {
+    expect(cut(text)).toBe(cleaned);
+  });
+
+  it('keeps a text below the limit', () => {
+    expect(withoutCutTail('password=ab', 20)).toBe('password=ab');
   });
 });
 
@@ -159,7 +302,7 @@ describe('cleaning hostile input of the largest report size', () => {
     const text = hostile(unit);
     const startedAt = performance.now();
 
-    withoutUrlQueries(withoutSecrets(text));
+    withoutSecrets(withoutUrlQueries(withoutCutTail(text, MAX_STACK_LENGTH)));
 
     expect(performance.now() - startedAt).toBeLessThan(HOSTILE_BUDGET_MS);
   });

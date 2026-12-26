@@ -72,7 +72,7 @@ describe('a secret split where the browser cut the field', () => {
 
     const { message } = await onlyRecord();
     expect(message).not.toContain(secret.slice(0, kept));
-    expect(message).toMatch(/failed for .* <cut>$/s);
+    expect(message).toMatch(/failed for .*[ =]<cut>$/s);
   });
 
   it('keeps no part of an email address cut at the stack limit', async () => {
@@ -89,6 +89,17 @@ describe('a secret split where the browser cut the field', () => {
     await postClientReport({ message: 'x'.repeat(MAX_MESSAGE_LENGTH) });
 
     expect((await onlyRecord()).message).toBe('<cut>');
+  });
+
+  it.each([
+    ['a serialized object', (kind: string) => JSON.stringify({ kind, detail: 'x'.repeat(3000) })],
+    ['a name and a blob', (kind: string) => `${kind}:${'y'.repeat(3000)}`],
+  ])('keeps two errors apart when each is %s with no space', async (_label, messageOf) => {
+    for (const kind of ['RangeError', 'TypeError']) {
+      await postClientReport({ message: messageOf(kind).slice(0, MAX_MESSAGE_LENGTH) });
+    }
+
+    expect(await redis.smembers(`errday:${DAY}`)).toHaveLength(2);
   });
 
   it('keeps the last word of a field below the limit', async () => {
@@ -130,6 +141,18 @@ describe('queries and fragments', () => {
     const record = await onlyRecord();
     expect(record.url).toBe('https://<token>@erikunha.dev/pt');
     expect(record.stack).toBe('Error: boom\n    at f (https://erikunha.dev/a.js:12:34)');
+  });
+});
+
+describe('a query in free text', () => {
+  it('leaves the message and the first line of the stack', async () => {
+    const message = "GET '/api/contact?name=Maria' failed";
+
+    await store({ level: 'error', message, stack: `Error: ${message}\n    at f (a.js:1:2)` });
+
+    const record = await onlyRecord();
+    expect(record.message).toBe("GET '/api/contact' failed");
+    expect(record.stack).toBe("Error: GET '/api/contact' failed\n    at f (a.js:1:2)");
   });
 });
 
