@@ -1,5 +1,5 @@
 const EMAIL_PATTERN =
-  /[\p{L}\p{M}\p{N}._%+-]{1,64}?(?:@|%40)((?:[\p{L}\p{M}\p{N}-]{1,63}\.){1,8}[\p{L}\p{M}]{2,24})/gu;
+  /(?:[\p{L}\p{M}\p{N}._%+-]|(?<=[\p{L}\p{N}])['’](?=\p{L})){1,64}?(?:@|%40)((?:[\p{L}\p{M}\p{N}-]{1,63}\.){1,8}[\p{L}\p{M}]{2,24})/gu;
 const FILE_NAME_DOMAIN = /\.(?:png|jpe?g|gif|webp|avif|svg|ico|js|mjs|cjs|jsx|tsx|css|json|map)$/i;
 const PRERELEASE_DOMAIN = /^\d+\.\d+\.\d+-/;
 const URL_USER_INFO_PATTERN = /([a-z][a-z0-9+.-]{0,30}:\/\/)[^\s/?#"'<>]{1,256}@/gi;
@@ -12,8 +12,14 @@ const PREFIXED_KEY_PATTERN =
   /\b(?:sk|pk|rk|re|ghp|gho|ghs|github_pat|xox[abp]|whsec)[-_](?=[\w-]{0,200}\d)[\w-]{16,}/g;
 const MIN_SECRET_CHARS = 8;
 const MIN_PASSWORD_CHARS = 4;
-const PASSWORD_NAME = 'password|passwd|pwd';
-const SECRET_NAME = `(?:${PASSWORD_NAME}|secret|token|signature|session|credentials?|api[_-]?key|access[_-]?key|private[_-]?key|(?:auth|authorization|otp|verification)[_-]?code)(?:[_-]?(?:access|key|id|token|secret|value)){0,3}`;
+const PASSWORD_NAME = 'password|passwd|pwd|senha';
+const ENGLISH_NAME =
+  'secret|token|signature|session|credentials?|api[_-]?key|access[_-]?key|private[_-]?key|(?:auth|authorization|otp|verification)[_-]?code';
+const PORTUGUESE_NAME =
+  'segredo|assinatura|sess(?:ão|ao)|credencia(?:l|is)|chave[_ -]?(?:de[_ -]?)?(?:api|acesso|secreta|privada)|chave(?==|%3D)|c[oó]digo[_ ]de[_ ](?:autoriza[cç][aã]o|verifica[cç][aã]o)';
+const NAME_SUFFIX = '(?:[_-]?(?:access|key|id|token|secret|value|atual|acesso)){0,3}';
+const SECRET_NAME = `(?:${PASSWORD_NAME}|${ENGLISH_NAME}|${PORTUGUESE_NAME})${NAME_SUFFIX}`;
+const CODE_NAME = 'code|c[oó]digo';
 const VALUE_CHAR = String.raw`[^\s"'&,;<>]`;
 const QUOTED_PASSWORD_PATTERN = new RegExp(
   `((?:${PASSWORD_NAME})["']?\\s{0,4}[=:]\\s{0,4}(["']))(?:(?!\\2)[^\\n]){${MIN_PASSWORD_CHARS},256}(?=\\2|$)`,
@@ -27,30 +33,60 @@ const PASSWORD_KEY = new RegExp(`^(?:${PASSWORD_NAME})`, 'i');
 const COLON_SEPARATOR = /:|%3A/i;
 const QUOTE = /["']/;
 const MAX_WORD_CHARS = 40;
-const WORD_VALUE = /^[(:]{0,2}[A-Za-z]+(?:[-_'][A-Za-z]+)*[.!?:)\]}]*$/;
+const WORD_VALUE = /^[(:]{0,2}\p{L}[\p{L}\p{M}]*(?:[-_'][\p{L}\p{M}]+)*[.!?:)\]}]*$/u;
+const PASSWORD_PROSE =
+  /^(?:required|missing|invalid|incorrect|obrigatóri[ao]|inválid[ao]|incorret[ao]|ausente)[.!)\]}]*$/i;
+const BARE_KEY_LEAD = /^chave["']?\s{0,4}(?:=|%3D)/i;
+const TRANSLATION_KEY = /^[a-z][a-zA-Z_-]*(?:\.(?:[a-zA-Z_-]+|\d{1,3}))+[.)\]}]*$/;
 const POSITION_VALUE = /^\d{1,7}(?::\d{1,7})+\)?$/;
 const QUERY_SECRET_PATTERN = new RegExp(
-  `((?<=[?&#]|%3F|%26)(?:code|key|sid|auth)(?:=|%3D))${VALUE_CHAR}{${MIN_SECRET_CHARS},}`,
+  `((?<=[?&#]|%3F|%26)(?:code|codigo|key|sid|auth)(?:=|%3D))${VALUE_CHAR}{${MIN_SECRET_CHARS},}`,
   'gi',
 );
 const NAMED_CODE_PATTERN = new RegExp(
-  `((?<![\\w-])code=)(${VALUE_CHAR}{${MIN_SECRET_CHARS},})`,
+  `((?<![\\w-])(?:${CODE_NAME})=)(${VALUE_CHAR}{${MIN_SECRET_CHARS},})`,
   'gi',
 );
 const DIGIT = /\d/;
 const LOWER_CASE_LETTER = /[a-z]/;
 const NATIONAL_ID_PATTERN = /(?<![\w.])\d{3}\.\d{3}\.\d{3}-\d{2}(?!\w)/g;
 const INTERNATIONAL_PHONE_PATTERN = /(?<![\w.+])(?:\+|%2B)\d(?:[ ().-]{0,2}\d){9,14}(?!\d)/gi;
-const AREA_CODE_PHONE_PATTERN = /\(\d{2}\) ?\d{4,5}-\d{4}(?!\d)/g;
+const AREA_CODE_PHONE_PATTERN =
+  /\(\d{2}\) ?(?:\d{4,5}-\d{4}|9\d{4}[ .]?\d{4}|[2-5]\d{3}[ .]\d{4})(?!\d)/g;
 const EMAIL_PLACEHOLDER = '<email>';
 const TOKEN_PLACEHOLDER = '<token>';
 const ID_PLACEHOLDER = '<id>';
 const PHONE_PLACEHOLDER = '<phone>';
 
 const RUN_PATTERN = /\S+/g;
-const LOCATION_START = /:\/\/|(?:^|[(@])[\w.~-]{0,64}\//;
+const PIECE_END_PATTERN = /(["'`](?=[,)\]}:;.]|$)|[<>])/;
+const URL_LEAD = /:\/\//;
+const ROUTE_GROUP = String.raw`\((?:\.{1,3}\)|[\p{L}\p{N}_-]+\)(?=[/?#:.]|$))`;
+const ROUTE_PARAMETER = String.raw`\[{1,2}(?:\.{3})?[\p{L}\p{N}_-]+\]{1,2}(?=[/?#:.]|$)`;
+const PATH_SEGMENT_START = `[\\p{L}\\p{N}_%.~@-]|${ROUTE_GROUP}|${ROUTE_PARAMETER}`;
+const ROOTED_PATH_LEAD = new RegExp(
+  `(?:^|[("'\`=@<[])\\.{0,2}/(?=${PATH_SEGMENT_START}|[?#/])`,
+  'u',
+);
+const RELATIVE_PATH_LEAD = new RegExp(`^\\(?[\\w.~-]{1,64}/(?=${PATH_SEGMENT_START})`, 'u');
 const QUERY_OR_FRAGMENT_START = /[?#]/;
 const POSITION_TAIL = /(?::\d+){0,2}\)?,?$/;
+
+const CUT_PLACEHOLDER = '<cut>';
+const CUT_RUN_PATTERN = /(?<!\S)\S*$/;
+const HEAD_UP_TO_DELIMITER = /^.*(?:["`()[\]{}<>,;:|?&#!\\]|(?<![\p{L}\p{N}.])')/su;
+const CUT_PHONE_LEAD = /(?:(?:\+|%2B)\d|\(\d{2}\))[\d ().-]{0,24}$/i;
+const OPENER_LOOKBACK_CHARS = 64;
+const SECRET_OPENER_PATTERN = new RegExp(
+  [
+    `(?:${SECRET_NAME}|authorization)["']?\\s{0,4}(?:[=:]|%3D|%3A)\\s{0,4}["']?`,
+    `(?<![\\w-])(?:${CODE_NAME})(?:=|%3D)`,
+    '(?<=[?&#]|%3F|%26)(?:codigo|key|sid|auth)(?:=|%3D)',
+    '\\b(?:bearer|basic)\\s{1,4}',
+    ':\\/\\/(?=[^\\s/]*$)',
+  ].join('|'),
+  'gi',
+);
 
 function emailOrFileName(match: string, domain: string): string {
   return FILE_NAME_DOMAIN.test(domain) || PRERELEASE_DOMAIN.test(domain)
@@ -67,7 +103,9 @@ function namedSecret(match: string, lead: string, value: string): string {
   const isProseShaped = COLON_SEPARATOR.test(lead) && !QUOTE.test(lead);
   const minimum = isPassword && !isProseShaped ? MIN_PASSWORD_CHARS : MIN_SECRET_CHARS;
   if (value.length < minimum) return match;
-  if (isProseShaped && !isPassword && isPlainValue(value)) return match;
+  if (BARE_KEY_LEAD.test(lead) && TRANSLATION_KEY.test(value)) return match;
+  const isProse = isPassword ? PASSWORD_PROSE.test(value) : isPlainValue(value);
+  if (isProseShaped && isProse) return match;
   return `${lead}${TOKEN_PLACEHOLDER}`;
 }
 
@@ -96,13 +134,41 @@ export function withoutSecrets(text: string): string {
     .replace(AREA_CODE_PHONE_PATTERN, PHONE_PLACEHOLDER);
 }
 
-function withoutQuery(run: string): string {
-  const location = run.search(LOCATION_START);
-  if (location === -1) return run;
-  const query = run.slice(location).search(QUERY_OR_FRAGMENT_START);
-  if (query === -1) return run;
+function secretOpenerEnd(text: string, runStart: number): number | undefined {
+  const from = Math.max(0, runStart - OPENER_LOOKBACK_CHARS);
+  for (const opener of text.slice(from).matchAll(SECRET_OPENER_PATTERN)) {
+    const end = from + opener.index + opener[0].length;
+    if (end >= runStart) return end;
+  }
+  return undefined;
+}
+
+export function withoutCutTail(text: string, limit: number): string {
+  if (text.length < limit) return text;
+  const runStart = text.search(CUT_RUN_PATTERN);
+  const delimited = HEAD_UP_TO_DELIMITER.exec(text.slice(runStart))?.[0] ?? '';
+  const end = secretOpenerEnd(text, runStart) ?? runStart + delimited.length;
+  return `${text.slice(0, end).replace(CUT_PHONE_LEAD, '')}${CUT_PLACEHOLDER}`;
+}
+
+function locationOf(piece: string): number {
+  const found = [piece.search(URL_LEAD), piece.search(ROOTED_PATH_LEAD)].filter(
+    (index) => index !== -1,
+  );
+  return found.length ? Math.min(...found) : piece.search(RELATIVE_PATH_LEAD);
+}
+
+function withoutPieceQuery(piece: string): string {
+  const location = locationOf(piece);
+  if (location === -1) return piece;
+  const query = piece.slice(location).search(QUERY_OR_FRAGMENT_START);
+  if (query === -1) return piece;
   const end = location + query;
-  return `${run.slice(0, end)}${POSITION_TAIL.exec(run.slice(end))?.[0] ?? ''}`;
+  return `${piece.slice(0, end)}${POSITION_TAIL.exec(piece.slice(end))?.[0] ?? ''}`;
+}
+
+function withoutQuery(run: string): string {
+  return run.split(PIECE_END_PATTERN).map(withoutPieceQuery).join('');
 }
 
 export function withoutUrlQueries(text: string): string {

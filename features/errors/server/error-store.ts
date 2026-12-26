@@ -6,7 +6,7 @@ import { ERR_KV_TTL_S } from '@/lib/errors/error-report-retention';
 import { MAX_MESSAGE_LENGTH, MAX_STACK_LENGTH } from '@/lib/errors/report-limits';
 import { log } from '@/lib/log/log';
 import { describeError } from '@/lib/log/log-error';
-import { withoutSecrets, withoutUrlQueries } from '@/lib/log/redact';
+import { withoutCutTail, withoutSecrets, withoutUrlQueries } from '@/lib/log/redact';
 import { reportOrigin } from '@/lib/log/report-origin';
 import { MOTION_BODY_STATE } from '@/lib/motion/motion-change';
 import { getRedis } from '@/lib/redis/redis';
@@ -34,8 +34,6 @@ const SAFE_DIGEST = /^[\w@-]{1,64}$/;
 const BUILD_RELEASE = /^(?:[0-9a-f]{7,40}|local)$/;
 const ISO_TIMESTAMP = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d{1,9})?(?:Z|[+-]\d{2}:\d{2})$/;
 const QUERY_OR_FRAGMENT_START = /[?#]/;
-const CUT_RUN_PATTERN = /(?<!\S)\S+$/;
-const CUT_PLACEHOLDER = '<cut>';
 const REPORT_LEVELS = ['error', 'warn'] as const;
 const SERVER_FRAME_PATTERN = /^\s*at .*(?::\d+:\d+\)?|\((?:<anonymous>|native)\))$/;
 
@@ -104,16 +102,14 @@ function shaped(shape: RegExp): CleaningRule {
   return textRule((text) => (shape.test(text) && withoutSecrets(text) === text ? text : undefined));
 }
 
-function withoutCutTail(text: string, limit: number): string {
-  return text.length < limit ? text : text.replace(CUT_RUN_PATTERN, CUT_PLACEHOLDER);
+function freeText(limit: number): CleaningRule {
+  return textRule((text) => withoutSecrets(withoutUrlQueries(withoutCutTail(text, limit))));
 }
 
 const CLEANING_RULES: Record<keyof Required<StoredReport>, CleaningRule> = {
   level: oneOf(REPORT_LEVELS),
-  message: textRule((text) => withoutSecrets(withoutCutTail(text, MAX_MESSAGE_LENGTH))),
-  stack: textRule((text) =>
-    withoutSecrets(withoutUrlQueries(withoutCutTail(text, MAX_STACK_LENGTH))),
-  ),
+  message: freeText(MAX_MESSAGE_LENGTH),
+  stack: freeText(MAX_STACK_LENGTH),
   url: textRule((text) => withoutSecrets(text.split(QUERY_OR_FRAGMENT_START, 1).join(''))),
   ts: shaped(ISO_TIMESTAMP),
   release: shaped(BUILD_RELEASE),
