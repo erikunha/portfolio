@@ -6,6 +6,7 @@ import {
 import { MockLanguageModelV4 } from 'ai/test';
 import { NextRequest } from 'next/server';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { getBudgetKey, getDailyBudgetKey } from '@/features/ask/server/budget';
 import { type StreamPart, textChunks } from '@/features/ask/testing/ask-model';
 import { ASK_URL } from '@/features/ask/testing/ask-route';
 import { collectGarbage } from '@/tests/support/collect-garbage';
@@ -110,6 +111,28 @@ describe('a visitor who leaves after the memory was collected still stops the mo
 
     await leaveAfterTheFirstWords(client);
     await served.catch(() => undefined);
+  });
+
+  it('through the MCP route while the budget is reserved, before the model is called', async () => {
+    const client = new AbortController();
+    const pipeline = redis.pipeline.bind(redis);
+    const reserving = vi.spyOn(redis, 'pipeline').mockImplementation(() => {
+      client.abort();
+      return pipeline();
+    });
+    const { POST } = await import('@/app/api/mcp/route');
+
+    await POST(mcpQuestion(client.signal))
+      .then((res) => res.text())
+      .catch(() => undefined);
+    reserving.mockRestore();
+
+    expect(client.signal.aborted).toBe(true);
+    expect(modelSignal).toBeUndefined();
+    await vi.waitFor(async () => {
+      expect(await redis.get(getBudgetKey())).toBe(0);
+      expect(await redis.get(getDailyBudgetKey())).toBe(0);
+    });
   });
 
   it('through the ask route, whose body the platform never cancels', async () => {
