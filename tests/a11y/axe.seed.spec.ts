@@ -1,5 +1,9 @@
-import AxeBuilder from '@axe-core/playwright';
-import { AXE_PROFILE_TAGS } from '../e2e/_helpers/axe-profile';
+import {
+  AXE_PROFILE_TAGS,
+  scanAxeProfile,
+  scanLabelInName,
+  scanLandmarks,
+} from '../e2e/_helpers/axe-profile';
 import { expect, test } from '../e2e/_helpers/test';
 
 interface Seed {
@@ -40,7 +44,7 @@ test('each tag of the axe profile has one seeded violation, and no seed lacks a 
 for (const [tag, seed] of Object.entries(SEEDS)) {
   test(`the axe scan reports the violation seeded for ${tag}`, async ({ page }) => {
     await page.setContent(documentWith(seed));
-    const results = await new AxeBuilder({ page }).withTags(AXE_PROFILE_TAGS).analyze();
+    const results = await scanAxeProfile(page);
 
     expect(results.violations.map((violation) => violation.id)).toEqual([seed.rule]);
     expect(results.violations[0]?.tags.filter((name) => AXE_PROFILE_TAGS.includes(name))).toEqual([
@@ -48,3 +52,34 @@ for (const [tag, seed] of Object.entries(SEEDS)) {
     ]);
   });
 }
+
+test('the label in name scan reports a name that drops the visible label', async ({ page }) => {
+  await page.setContent(
+    documentWith({
+      rule: 'label-content-name-mismatch',
+      head: '',
+      main: '<button type="button" aria-label="Dismiss" style="height: 48px">Send message</button>',
+    }),
+  );
+  const results = await scanLabelInName(page);
+
+  expect(results.violations.map((violation) => violation.id)).toEqual([
+    'label-content-name-mismatch',
+  ]);
+});
+
+test('the landmark scan reports each rule it runs', async ({ page }) => {
+  await page.setContent(
+    documentWith({
+      rule: '',
+      head: '',
+      main: '</main><nav aria-label="Seeded"><aside aria-label="Nested"><p>nested</p></aside></nav><p>outside every landmark</p><main>',
+    }),
+  );
+  const results = await scanLandmarks(page);
+
+  expect(results.violations.map((violation) => violation.id).sort()).toEqual([
+    'landmark-complementary-is-top-level',
+    'region',
+  ]);
+});

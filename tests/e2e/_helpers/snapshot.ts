@@ -14,6 +14,11 @@ import {
 const SNAPSHOT_TIMEOUT_MS = 30_000;
 const SUBPIXEL_PX = 1;
 
+interface SnapshotOptions {
+  maxDiffRatio?: number;
+  baseline?: string;
+}
+
 export async function revealDeferredContent(page: Page): Promise<void> {
   await page.evaluate(() => {
     for (const el of document.querySelectorAll('[data-cv-defer]')) {
@@ -61,9 +66,9 @@ async function compare(
   page: Page,
   capture: () => Promise<Buffer>,
   name: string,
-  options?: { maxDiffRatio?: number },
+  options?: SnapshotOptions,
 ): Promise<void> {
-  const path = baselinePath(name);
+  const path = options?.baseline ?? baselinePath(name);
   const actual = await capture();
   const update = test.info().config.updateSnapshots;
 
@@ -87,7 +92,7 @@ async function compare(
   await expectSameRender(page, actual, readFileSync(path), name, options?.maxDiffRatio);
 }
 
-export async function expectSameRender(
+async function expectSameRender(
   page: Page,
   actual: Buffer,
   expected: Buffer,
@@ -170,7 +175,7 @@ export async function snapshotLocator(
   page: Page,
   locator: Locator,
   name: string,
-  options?: { maxDiffRatio?: number },
+  options?: SnapshotOptions,
 ): Promise<void> {
   await revealDeferredContent(page);
   const captureOptionsForLocator = await captureOptions(page);

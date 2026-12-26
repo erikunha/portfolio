@@ -1,6 +1,10 @@
-import { readFileSync } from 'node:fs';
-import path from 'node:path';
+import { execFileSync } from 'node:child_process';
+import { cpSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import path, { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
+import { fakeBinary, runGate } from '@/__tests__/helpers/gate-command';
+import { inheritedEnvWithIsolatedGit } from '@/__tests__/helpers/hermetic-git';
 import {
   assertConfigShape,
   assertExpectedFindings,
@@ -10,6 +14,8 @@ import {
   LEAKY_FIXTURE,
   mayNameTheComment,
 } from '../gates/check-gitleaks-fixture.ts';
+
+const SUBPROCESS_TEST_TIMEOUT_MS = 60_000;
 
 const REAL_CONFIG = readFileSync(path.resolve(__dirname, '..', '..', '.gitleaks.toml'), 'utf-8');
 const NO_IGNORE_FILE = false;
@@ -310,5 +316,47 @@ describe('mayNameTheComment (only the machinery may spell the banned phrase, exa
       mayNameTheComment(file),
       `The source files are matched EXACTLY. A startsWith prefix would let a committed backup (.bak/.orig/~) carry the ${SUPPRESSION_COMMENT} suppression comment past this gate -- the same "a prefix exempts more than intended" bypass this PR closed for .gitleaks.toml.`,
     ).toBe(false);
+  });
+});
+
+describe('the command the gitleaks self test gate runs', {
+  timeout: SUBPROCESS_TEST_TIMEOUT_MS,
+}, () => {
+  function selftest(rules: readonly string[], config = REAL_CONFIG) {
+    const root = mkdtempSync(join(tmpdir(), 'gitleaks-selftest-'));
+    cpSync('tests/fixtures/gitleaks', join(root, 'tests/fixtures/gitleaks'), { recursive: true });
+    writeFileSync(join(root, '.gitleaks.toml'), config);
+    execFileSync('git', ['init', '-q'], { cwd: root, env: inheritedEnvWithIsolatedGit() });
+    const scanner = fakeBinary(
+      root,
+      'gitleaks',
+      `const rules = ${JSON.stringify(rules)};
+const report = process.argv[process.argv.indexOf('--report-path') + 1];
+const found = rules.map((RuleID) => ({ File: process.argv[3] + '/${LEAKY_FIXTURE}', RuleID }));
+require('node:fs').writeFileSync(report, JSON.stringify(found));
+process.exitCode = found.length > 0 ? ${LEAKS_FOUND} : ${NO_LEAKS};
+`,
+    );
+    const result = runGate('gitleaks-selftest', { cwd: root, env: { GITLEAKS_BIN: scanner } });
+    rmSync(root, { recursive: true, force: true });
+    return result;
+  }
+
+  it('exits 1 when the scanner finds nothing in the planted secrets', () => {
+    expect(selftest([]).status).toBe(1);
+  });
+
+  it('exits 1 on a config that exempts a path', () => {
+    const exempting = `${REAL_CONFIG}\n[[allowlists]]\npaths = ['lib']\n`;
+    const { status, output } = selftest(EXPECTED_RULES, exempting);
+
+    expect(output).toContain('paths');
+    expect(status).toBe(1);
+  });
+
+  it('exits 0 when the scanner fires under the committed config', () => {
+    const { status, output } = selftest(EXPECTED_RULES);
+
+    expect(status, output).toBe(0);
   });
 });

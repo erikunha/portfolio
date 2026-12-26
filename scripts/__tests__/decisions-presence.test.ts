@@ -4,6 +4,7 @@ import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { runGate, runLine, scriptLine } from '@/__tests__/helpers/gate-command';
 import { inheritedEnvWithIsolatedGit } from '@/__tests__/helpers/hermetic-git';
 import { withAnchors } from '../codegen/decisions-archive';
 import { checkProblems } from '../codegen/decisions-index';
@@ -178,6 +179,40 @@ describe('decisions that are on the base', { timeout: SUBPROCESS_TEST_TIMEOUT_MS
     git(workspace, 'clone', '-q', '--depth', '1', pathToFileURL(root).href, clone);
 
     expect(() => presenceProblems(clone, base)).toThrow('unshallow');
+  });
+});
+
+describe('the command check:decisions-index runs', {
+  timeout: SUBPROCESS_TEST_TIMEOUT_MS,
+}, () => {
+  function commitWithIndex(message: string): void {
+    const written = runLine(scriptLine('decisions:index'), { cwd: root });
+    expect(written.status, written.output).toBe(0);
+    commit(message);
+  }
+
+  const check = () =>
+    runGate('check:decisions-index', { cwd: root, env: { [BASE_VARIABLE]: base } });
+
+  beforeEach(() => {
+    commitWithIndex('base with its index');
+    base = git(root, 'rev-parse', 'HEAD');
+  });
+
+  it('exits 0 while every decision of the base is still there', () => {
+    const { status, output } = check();
+
+    expect(status, output).toBe(0);
+  });
+
+  it('exits 1 and names a decision that a commit dropped', () => {
+    archive(KEPT, SECTION);
+    commitWithIndex('drop an entry');
+
+    const { status, output } = check();
+
+    expect(output).toContain('the decision "The lost rule holds."');
+    expect(status).toBe(1);
   });
 });
 

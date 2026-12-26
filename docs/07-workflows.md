@@ -72,6 +72,16 @@ Every manifest row carries either a `fixture`, a test file that shows the gate c
 `scripts/__tests__/gate-manifest.test.ts` fails a fixture that no unit, Redis or browser suite runs, and `check:ratchet` holds the number of gaps.
 The gaps left are `build` and the four component browser projects.
 
+A fixture goes through what the gate runs.
+For a command gate it spawns that command on a temporary tree with a violation and expects the failing exit code; `__tests__/helpers/gate-command.ts` reads the command from the manifest and `package.json`.
+For a browser gate it calls the helper the specs call.
+The manifest cannot check this, because a field that names the command could only be matched as text.
+The proof is to make the gate do nothing and see its fixture fail.
+Three limits remain.
+The `gitleaks` scan has no seed: its row points at the self test.
+The page browser projects seed the word helpers only.
+The visual comparison seed runs in the `chromium` project only.
+
 Three `quality-fast` steps are not in the chain: the branch-name lint (the pre-push hook enforces it), the commit-message lint (the commit-msg hook) and `check:dead-code` (a `ci:full` stage).
 
 ### The pre-push run

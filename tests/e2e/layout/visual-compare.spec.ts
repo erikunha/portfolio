@@ -1,5 +1,8 @@
-import { expectSameRender } from '@/tests/e2e/_helpers/snapshot';
-import { expect, type Page, test } from '@/tests/e2e/_helpers/test';
+import { mkdirSync, writeFileSync } from 'node:fs';
+import { dirname } from 'node:path';
+import { CAPTURE_SCALE } from '@/tests/e2e/_helpers/capture-options';
+import { snapshotLocator } from '@/tests/e2e/_helpers/snapshot';
+import { expect, type Locator, type Page, test } from '@/tests/e2e/_helpers/test';
 import {
   compareVisual,
   VISUAL_INK_BAND_FLOOR,
@@ -68,13 +71,33 @@ async function render(page: Page, options: RenderOptions): Promise<Buffer> {
 
 const BASELINE: RenderOptions = { shiftY: 0, offsetY: 0, changed: false, heightDelta: 0 };
 
+const SEEDED_NAME = 'seeded-render.png';
+const REWRITING_MODES: readonly string[] = ['all', 'changed'];
+
+async function show(page: Page, change: Partial<RenderOptions>): Promise<Locator> {
+  const png = await render(page, { ...BASELINE, ...change });
+  await page.setContent(
+    `<body style="margin: 0"><img id="seeded" alt="" src="data:image/png;base64,${png.toString('base64')}"></body>`,
+  );
+  return page.locator('#seeded');
+}
+
 async function judge(page: Page, change: Partial<RenderOptions>): Promise<void> {
-  const expected = await render(page, BASELINE);
-  const actual = await render(page, { ...BASELINE, ...change });
-  await expectSameRender(page, actual, expected, 'seeded-render.png');
+  const baseline = test.info().outputPath(SEEDED_NAME);
+  mkdirSync(dirname(baseline), { recursive: true });
+  const committed = await show(page, BASELINE);
+  writeFileSync(baseline, await committed.screenshot({ scale: CAPTURE_SCALE }));
+  await snapshotLocator(page, await show(page, change), SEEDED_NAME, { baseline });
 }
 
 test.describe('the step that decides whether a snapshot passes', () => {
+  test.beforeEach(() => {
+    test.skip(
+      REWRITING_MODES.includes(test.info().config.updateSnapshots),
+      'a run that rewrites baselines compares nothing',
+    );
+  });
+
   test('accepts the same render, and one that moved by a pixel', async ({ page }) => {
     await judge(page, {});
     await judge(page, { shiftY: -1 });
@@ -94,6 +117,20 @@ test.describe('the step that decides whether a snapshot passes', () => {
     await expect(judge(page, { heightDelta: 9 })).rejects.toThrow(
       'the render height differs from the baseline by 9px',
     );
+  });
+
+  test('refuses to run in CI without a committed baseline', async ({ page }) => {
+    const baseline = test.info().outputPath('never-committed.png');
+    const inCi = process.env.CI;
+    process.env.CI = 'true';
+    try {
+      await expect(
+        snapshotLocator(page, await show(page, {}), SEEDED_NAME, { baseline }),
+      ).rejects.toThrow('CI compares against a committed baseline and never writes one');
+    } finally {
+      if (inCi === undefined) delete process.env.CI;
+      else process.env.CI = inCi;
+    }
   });
 });
 

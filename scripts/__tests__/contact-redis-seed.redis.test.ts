@@ -4,17 +4,18 @@ import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
+import { gateEnv, gateLine } from '@/__tests__/helpers/gate-command';
 
 const SUBPROCESS_TEST_TIMEOUT_MS = 40_000;
 
 const ROOT = process.cwd();
 const SCRIPT_OWNER = join(ROOT, 'features', 'contact', 'server', 'outbox.ts');
 const DETECTOR = 'features/contact/server/outbox.redis.test.ts';
-const VITEST = join(ROOT, 'node_modules', 'vitest', 'vitest.mjs');
+const GATE_CONFIG = 'vitest.redis.config.ts';
 const CAP_GUARD = "if redis.call('ZCARD', KEYS[1]) >= cap then";
 
 const seededConfig = `
-import base from ${JSON.stringify(join(ROOT, 'vitest.redis.config.ts'))};
+import base from ${JSON.stringify(join(ROOT, GATE_CONFIG))};
 
 export default {
   ...base,
@@ -41,10 +42,13 @@ async function runDetector(): Promise<{ status: number | null; failed: string[] 
   const config = join(dir, 'vitest.config.mjs');
   const report = join(dir, 'report.json');
   writeFileSync(config, seededConfig);
+  const line = gateLine('contact-redis');
+  if (!line.includes(GATE_CONFIG)) throw new Error(`${line} no longer reads ${GATE_CONFIG}`);
   const child = spawn(
-    process.execPath,
-    [VITEST, 'run', `--config=${config}`, '--reporter=json', `--outputFile=${report}`, DETECTOR],
-    { cwd: ROOT, stdio: 'ignore' },
+    [line.replace(GATE_CONFIG, config), '--reporter=json', `--outputFile=${report}`, DETECTOR].join(
+      ' ',
+    ),
+    { shell: true, cwd: ROOT, env: gateEnv({}), stdio: 'ignore' },
   );
   const [status] = (await once(child, 'close')) as [number | null];
   const { testResults } = JSON.parse(readFileSync(report, 'utf8')) as Report;

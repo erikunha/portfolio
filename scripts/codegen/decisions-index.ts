@@ -13,7 +13,7 @@ import {
 import { BASE_VARIABLE, presenceProblems } from './decisions-presence';
 import { REGENERATE_COMMAND } from './regenerate';
 
-const ROOT = join(import.meta.dirname, '../..');
+const ROOT = process.cwd();
 const INDEX_FILE = 'DECISIONS.md';
 const CLOSED_MONTHS_FILE = `${ARCHIVE_DIR}/closed-months.md`;
 const ADR_DIR = 'docs/adr';

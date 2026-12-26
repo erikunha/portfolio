@@ -1,8 +1,8 @@
-import { spawnSync } from 'node:child_process';
 import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
+import { fakeBinary, runGate } from '@/__tests__/helpers/gate-command';
 
 const SUBPROCESS_TEST_TIMEOUT_MS = 40_000;
 
@@ -29,15 +29,19 @@ type Failure = {
   actual: number;
 };
 
-function assertReport(config: string) {
+const autorunThatOnlyAsserts = `const { spawnSync } = require('node:child_process');
+const [command, flag = '--config=lighthouserc.json'] = process.argv.slice(2);
+if (command !== 'autorun') process.exit(2);
+const config = ${JSON.stringify(`--config=${process.cwd()}/`)} + flag.slice('--config='.length);
+process.exit(spawnSync(process.execPath, [${JSON.stringify(LHCI)}, 'assert', config]).status ?? 2);
+`;
+
+function assertReport(gate: string) {
   const dir = mkdtempSync(join(tmpdir(), 'lhci-seed-'));
   mkdirSync(join(dir, '.lighthouseci'));
   writeFileSync(join(dir, '.lighthouseci', 'lhr-1.json'), REPORT);
-  const { status } = spawnSync(
-    process.execPath,
-    [LHCI, 'assert', `--config=${join(process.cwd(), config)}`],
-    { cwd: dir },
-  );
+  fakeBinary(dir, 'lhci', autorunThatOnlyAsserts);
+  const { status } = runGate(gate, { cwd: dir, binaries: dir });
   const results = JSON.parse(
     readFileSync(join(dir, '.lighthouseci', 'assertion-results.json'), 'utf8'),
   ) as Failure[];
@@ -66,10 +70,10 @@ const failure = (id: string, name: string, expected: number) => ({
 
 describe('a saved report over budget', { timeout: SUBPROCESS_TEST_TIMEOUT_MS }, () => {
   it.each([
-    { config: 'lighthouserc.json', performance: 0.95, lcp: 1800, tbt: 200, tti: 2500 },
-    { config: 'lighthouserc.mobile.json', performance: 0.9, lcp: 3500, tbt: 400, tti: 4500 },
-  ])('fails lhci assert with $config on each budget it breaks', (budget) => {
-    const { status, results } = assertReport(budget.config);
+    { gate: 'lhci-desktop', performance: 0.95, lcp: 1800, tbt: 200, tti: 2500 },
+    { gate: 'lhci-mobile', performance: 0.9, lcp: 3500, tbt: 400, tti: 4500 },
+  ])('$gate exits 1 on each budget the report breaks', (budget) => {
+    const { status, results } = assertReport(budget.gate);
 
     expect(status).toBe(1);
     expect(seededFailures(results)).toEqual([

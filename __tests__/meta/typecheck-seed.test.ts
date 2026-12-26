@@ -1,12 +1,11 @@
-import { spawnSync } from 'node:child_process';
 import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
+import { runGate } from '@/__tests__/helpers/gate-command';
 
 const SUBPROCESS_TEST_TIMEOUT_MS = 40_000;
 
-const TSC = join(process.cwd(), 'node_modules', '.bin', 'tsc');
 const DIAGNOSTIC = /^(\S+?)\(\d+,\d+\): error (TS\d+): (.*)$/gm;
 
 const SEEDS = {
@@ -28,12 +27,9 @@ function compile(files: Record<string, string>) {
       exclude: [],
     }),
   );
-  const { status, stdout } = spawnSync(TSC, ['--noEmit', '--pretty', 'false', '-p', '.'], {
-    cwd: dir,
-    encoding: 'utf8',
-  });
+  const { status, output } = runGate('typecheck', { cwd: dir, args: ['--pretty', 'false'] });
   rmSync(dir, { recursive: true });
-  const diagnostics = [...stdout.matchAll(DIAGNOSTIC)]
+  const diagnostics = [...output.matchAll(DIAGNOSTIC)]
     .map(([, file = '', code = '', message = '']) => ({ file, code, message }))
     .sort((a, b) => a.file.localeCompare(b.file));
   return { status, diagnostics };

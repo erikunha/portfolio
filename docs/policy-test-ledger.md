@@ -104,7 +104,7 @@ Commit `ce37cc7d` removed three test files and moved two.
 | `__tests__/meta/home-ask-metrics-empty-cache.test.ts` | `app/_composition/AiMetricsSection/AiMetricsSection.empty-cache.test.ts`, the same two cases over the real metrics read and a fake Redis. |
 | `__tests__/meta/home-measured-cache.test.ts` | moved to `features/measured/ui/home-measured-cache.test.ts`. |
 | `scripts/__tests__/ask-eval-report.test.ts` | moved to `evals/ask/report.test.ts`. |
-| `scripts/__tests__/lhci-seed.test.ts` | a saved report over budget: fails lhci assert on each budget it breaks | keep | this test, run by `test:coverage` | not needed |
+| `scripts/__tests__/lhci-seed.test.ts` | a saved report over budget: each lhci gate command exits 1 on each budget it breaks | keep | this test, run by `test:coverage` | not needed |
 
 ### Ledger
 
