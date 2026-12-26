@@ -42,64 +42,82 @@ function digest(word: string): string {
 
 export const wordDigest = (word: string): string => digest(unaccented(word.toLowerCase()));
 
-function partsOf(word: string, at: Slot['at']): Span[] {
-  if (at === 'whole') return [{ start: 0, end: word.length }];
-  const starts = at === 'start' ? [0] : Array.from({ length: word.length }, (_, step) => step);
-  return starts.flatMap((start) => {
-    const shortest = start + SHORTEST_PART;
-    const longest = Math.min(word.length, start + LONGEST_PART);
-    const ends = Array.from(
-      { length: Math.max(0, longest - shortest + 1) },
-      (_, step) => shortest + step,
-    );
-    return ends.filter((end) => at !== 'end' || end === word.length).map((end) => ({ start, end }));
-  });
-}
+type Accents = Phrase['accents'];
+type Part = Span & { digest: string };
 
-type Fold = (word: string) => string;
-
+const partsRead = new Map<string, readonly Part[]>();
 const matched = new WeakMap<Slot, Map<string, Span[]>>();
 
-function matchedParts(word: string, slot: Slot, fold: Fold): Span[] {
+const folded = (word: string, accents: Accents): string =>
+  accents === 'kept' ? word.toLowerCase() : unaccented(word.toLowerCase());
+
+function readParts(word: string, accents: Accents): Part[] {
+  const whole = folded(word, accents);
+  const aligned = whole.length === word.length;
+  const parts: Part[] = [];
+  for (let start = 0; start <= word.length - SHORTEST_PART; start += 1) {
+    const longest = Math.min(word.length, start + LONGEST_PART);
+    for (let end = start + SHORTEST_PART; end <= longest; end += 1) {
+      const part = aligned ? whole.slice(start, end) : folded(word.slice(start, end), accents);
+      parts.push({ start, end, digest: digest(part) });
+    }
+  }
+  return parts;
+}
+
+function placedParts(word: string, at: Slot['at'], accents: Accents): readonly Part[] {
+  if (at === 'whole') {
+    return [{ start: 0, end: word.length, digest: digest(folded(word, accents)) }];
+  }
+  if (at === 'inside') return readParts(word, accents);
+  return partsOf(word, 'inside', accents).filter(({ start, end }) =>
+    at === 'start' ? start === 0 : end === word.length,
+  );
+}
+
+function partsOf(word: string, at: Slot['at'], accents: Accents): readonly Part[] {
+  const key = `${accents ?? ''}:${at}:${word}`;
+  const parts = partsRead.get(key) ?? placedParts(word, at, accents);
+  partsRead.set(key, parts);
+  return parts;
+}
+
+function matchedParts(word: string, slot: Slot, accents: Accents): Span[] {
   const known = matched.get(slot) ?? new Map<string, Span[]>();
-  matched.set(slot, known);
   const before = known.get(word);
   if (before !== undefined) return before;
   const { at, oneOf, unless = [] } = slot;
-  const listed = (part: string, list: readonly string[]) => list.includes(digest(fold(part)));
-  const found = partsOf(word, at)
-    .filter(({ start, end }) => listed(word.slice(start, end), oneOf))
-    .filter(
-      ({ start }) =>
-        unless.length === 0 ||
-        !partsOf(word.slice(start), 'start').some(({ end }) =>
-          listed(word.slice(start, start + end), unless),
-        ),
-    );
-  known.set(word, found);
+  const found = partsOf(word, at, accents).filter(
+    (part) =>
+      oneOf.includes(part.digest) &&
+      !partsOf(word, 'inside', accents).some(
+        ({ start, digest: other }) => start === part.start && unless.includes(other),
+      ),
+  );
+  matched.set(slot, known.set(word, found));
   return found;
 }
 
-const slotSpans = (words: readonly RegExpExecArray[], slot: Slot, fold: Fold): Span[] =>
-  words.flatMap(({ 0: word, index }) =>
-    matchedParts(word, slot, fold).map(({ start, end }) => ({
-      start: index + start,
-      end: index + end,
-    })),
-  );
+function slotSpans(words: readonly RegExpExecArray[], slot: Slot, accents: Accents): Span[] {
+  const spans: Span[] = [];
+  for (const { 0: word, index } of words) {
+    for (const { start, end } of matchedParts(word, slot, accents)) {
+      spans.push({ start: index + start, end: index + end });
+    }
+  }
+  return spans;
+}
 
 function phraseSpans(
   text: string,
   words: readonly RegExpExecArray[],
   { slots, accents }: Phrase,
 ): Span[] {
-  const fold: Fold = (word) =>
-    accents === 'kept' ? word.toLowerCase() : unaccented(word.toLowerCase());
   const [first, ...rest] = slots;
   return rest.reduce(
     (found, slot) => {
       if (found.length === 0) return found;
-      const next = slotSpans(words, slot, fold);
+      const next = slotSpans(words, slot, accents);
       const fits = GAPS[slot.follows ?? 'joined'];
       return found.flatMap(({ start, end }) =>
         next
@@ -107,7 +125,7 @@ function phraseSpans(
           .map((span) => ({ start, end: span.end })),
       );
     },
-    slotSpans(words, first, fold),
+    slotSpans(words, first, accents),
   );
 }
 
