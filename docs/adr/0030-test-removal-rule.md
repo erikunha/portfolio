@@ -30,7 +30,7 @@ Supersedes in part 0007 (no removal without replacement) and 0003 (a ledger row 
    - Observable: same node or value, property, and expected source, whatever the query. On DOM nodes `not.toBeNull`, `toBeTruthy` and `toBeInTheDocument` are one matcher. A weaker matcher (`toContain`, not `toBe`) is no duplicate.
    - Boundary: screen, `fetch` body, call made, function or hook return.
    - State: the deciding code reads equal values. Different inputs differ, even in one branch.
-   - Keep the one mounting least (function, hook, child, parent), then in `it.each`, then first by file and position.
+   - Keep the one mounting least (function, hook, child, parent), then one in a table (`it.each`, or `it` under `describe.each`), then first by file and line.
 5. Keep `role`, `aria-*`, `alt`, `href`, `target`, `rel`, `id`, `for`, `lang`, `tabindex`, `type`, `name`, `method`, `action`, `formmethod`, `required`, `disabled`, `maxLength`, `autocomplete`, presence of `a`, `button`, `form`, `input`, `select` or `textarea`, HTTP headers, redaction and abuse limits.
 6. Remove unread markup: class, tag, hierarchy or `data-*` equal in every state (changing ones go to 7). Readers: `*.css` selectors, production code (`querySelector`, `closest`, `matches`, `dataset`), Tailwind, and for `data-testid` also `*.e2e.ts` or `tests/`. Other test selectors are not. Keep the only proof of count or order of a `content/` list until a role and name assertion replaces it.
 7. Remove what only a mock or fixture change fails.
