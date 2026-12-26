@@ -100,3 +100,20 @@ describe('secrets in a logged value that crosses the size limit', () => {
     );
   });
 });
+
+describe('a logged value that is written in its own form', () => {
+  const key = ['sk', 'a1b2'.repeat(6)].join('-');
+  class Visit {
+    note = key;
+  }
+
+  it.each([
+    ['a class instance', new Visit()],
+    ['a URL', new URL(`https://site.test/?api_key=${key}`)],
+    ['an object with its own JSON form', { toJSON: () => ({ note: key }) }],
+  ])('loses the secrets of %s', (_name, value) => {
+    const written = JSON.stringify(logError.clampLogContext({ value }));
+    expect(written).toContain('<token>');
+    expect(written).not.toContain(key);
+  });
+});

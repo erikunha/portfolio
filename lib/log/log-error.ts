@@ -74,10 +74,10 @@ export function errorText(message: string): string {
   return clampLogField(withoutSecrets(cut));
 }
 
-function isPlainObject(value: unknown): value is Record<string, unknown> {
-  if (typeof value !== 'object' || value === null) return false;
-  const proto = Object.getPrototypeOf(value);
-  return proto === Object.prototype || proto === null;
+function writtenForm(value: unknown): unknown {
+  if (typeof value !== 'object' || value === null) return value;
+  const { toJSON } = value as { toJSON?: () => unknown };
+  return typeof toJSON === 'function' ? toJSON.call(value) : value;
 }
 
 function stackFrames({ stack, message }: Error): string | undefined {
@@ -139,15 +139,17 @@ function describeAt(error: unknown, depth: number, traced: boolean): LoggedError
 }
 
 function clampValue(value: unknown, depth: number): unknown {
-  if (typeof value === 'string') {
-    return clampLogField(withoutSecrets(withoutStoreContent(value)));
-  }
   if (value instanceof Error) return describeAt(value, depth, true);
-  if (!Array.isArray(value) && !isPlainObject(value)) return value;
+  if (value instanceof Date) return value;
+  const written = writtenForm(value);
+  if (typeof written === 'string') {
+    return clampLogField(withoutSecrets(withoutStoreContent(written)));
+  }
+  if (typeof written !== 'object' || written === null) return written;
   if (depth >= MAX_CLAMP_DEPTH) return TOO_DEEP_PLACEHOLDER;
-  if (Array.isArray(value)) return value.map((item) => clampValue(item, depth + 1));
+  if (Array.isArray(written)) return written.map((item) => clampValue(item, depth + 1));
   return Object.fromEntries(
-    Object.entries(value).map(([key, item]) => [key, clampValue(item, depth + 1)]),
+    Object.entries(written).map(([key, item]) => [key, clampValue(item, depth + 1)]),
   );
 }
 
