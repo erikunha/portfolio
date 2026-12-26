@@ -113,6 +113,7 @@ interface Run {
   verdicts?: Record<string, Verdict | null>;
   rename?: (name: string) => string;
   stepNames?: (step: string) => string;
+  earlierAttempts?: Partial<Run>[];
 }
 
 const jobName = (project: string, shard: string | null): string =>
@@ -149,7 +150,8 @@ function api(runs: Run[], headRepository = REPOSITORY) {
     if (jobsOf) {
       const run = runs[Number(jobsOf[1]) - 1];
       if (!run) throw new Error('no such run');
-      const jobs = pageJobs(run);
+      const attempts = (run.earlierAttempts ?? []).map((attempt) => ({ ...run, ...attempt }));
+      const jobs = [...attempts, run].flatMap(pageJobs);
       return { total_count: jobs.length, jobs };
     }
     if (path.includes('/actions/workflows/ci.yml/runs')) {
@@ -511,11 +513,18 @@ function workflowPageJobs(labels: Record<string, string>) {
 const asSelected = (step: string): string =>
   step === PAGE_STEPS.main ? PAGE_STEPS.selected : PAGE_STEPS.selectedTimed;
 
-async function afterARemovedDoc(later: Partial<Run>, shards: Record<string, string[]> = {}) {
+interface Sequence {
+  shards?: Record<string, string[]>;
+  earlier?: Partial<Run>;
+  last?: Files;
+}
+
+async function afterARemovedDoc(later: Partial<Run>, sequence: Sequence = {}) {
+  const { shards, earlier, last = { 'docs/extra.md': null } } = sequence;
   const repo = repository();
   const first = repo.commit({ 'app/page.ts': 'export const page = 2;\n' });
   const second = repo.commit({ 'docs/extra.md': 'extra\n' });
-  const head = repo.commit({ 'docs/extra.md': null });
+  const head = repo.commit(last);
   repo.checkoutMerge(repo.main, head);
   const { list, asked } = lister(shards);
   const result = await planReuse({
@@ -523,7 +532,7 @@ async function afterARemovedDoc(later: Partial<Run>, shards: Record<string, stri
     env: environment(head),
     now: NOW,
     get: api([
-      { head: first, base: repo.main, hoursAgo: 2 },
+      { head: first, base: repo.main, hoursAgo: 2, ...earlier },
       { head: second, base: repo.main, hoursAgo: 1, ...later },
     ]),
     list,
@@ -534,7 +543,7 @@ async function afterARemovedDoc(later: Partial<Run>, shards: Record<string, stri
 describe('a failure newer than the record used', { timeout: TIMEOUT_MS }, () => {
   it('runs the specs of a newer failed shard whose tree cannot be reused', async () => {
     const result = await afterARemovedDoc(failed('chromium', '2/2'), {
-      'chromium 2/2': [SPEC_D],
+      shards: { 'chromium 2/2': [SPEC_D] },
     });
 
     expect(result.pages.chromium).toBe(SPEC_D);
@@ -554,6 +563,27 @@ describe('a failure newer than the record used', { timeout: TIMEOUT_MS }, () => 
     expect(result.skip.chromium).toBeUndefined();
     expect(result.summary).toContain('chromium runs every spec file: a later selected run failed');
     expect(result.skip['webkit-mobile']).toBe(true);
+  });
+
+  it('selects again once a full run has passed after a failed selected run', async () => {
+    const result = await afterARemovedDoc(
+      {},
+      {
+        earlier: { ...failed('chromium', '2/2'), stepNames: asSelected },
+        last: { 'docs/note.md': 'changed\n' },
+      },
+    );
+
+    expect(result.pages.chromium).toBe(SPEC_READS);
+  });
+
+  it('selects again once a rerun of the failed selected shard passed', async () => {
+    const result = await afterARemovedDoc({
+      stepNames: asSelected,
+      earlierAttempts: [{ hoursAgo: 1.5, ...failed('chromium', '2/2') }],
+    });
+
+    expect(result.skip.chromium).toBe(true);
   });
 
   it('keeps the older record when the newer selected run passed', async () => {
