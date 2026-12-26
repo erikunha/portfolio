@@ -20,6 +20,7 @@ import {
   REPORT_FILE,
   summaryWriter,
 } from './check-mutation-changed.ts';
+import { loadTimeTests } from './mutation-changed-load-time.ts';
 import { sourceRecord } from './mutation-changed-split.ts';
 
 interface PartOptions {
@@ -72,9 +73,10 @@ export async function main({
     err(`[mutation-changed-part] INFRA: CHANGED_LINES ${lines} is not a line range of ${file}`);
     return EXIT_INFRA;
   }
+  const tests = await loadTimeTests(file, content, range);
   const measured = await measureFiles(
     { files: [file], skipped: [] },
-    { err, writeSummary: summaryWriter(summaryPath), range: lines ? range : undefined },
+    { err, writeSummary: summaryWriter(summaryPath), range: lines ? range : undefined, tests },
   );
   if (measured === null) return EXIT_INFRA;
   const { directory, verdict, tail } = measured;

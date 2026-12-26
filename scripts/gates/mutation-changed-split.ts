@@ -35,6 +35,12 @@ interface InstrumenterModule {
 
 export const MUTANTS_PER_PART = 180;
 
+const LOAD_TIME_MUTANTS_ALONE = 40;
+
+interface Segment extends LineRange {
+  atLoad: boolean;
+}
+
 const TYPESCRIPT_MODULE = '@typescript/typescript6';
 
 const INSTRUMENTER = new URL(
@@ -74,20 +80,30 @@ export async function instrumentedMutants(
   return mutants;
 }
 
-function statementLines(file: string, content: string): LineRange[] {
+function statementSegments(file: string, content: string): Segment[] {
   const ts = createRequire(import.meta.url)(TYPESCRIPT_MODULE) as typeof TypeScript;
   const source = ts.createSourceFile(file, content, ts.ScriptTarget.Latest, false);
   const lineOf = (position: number) =>
     source.getLineAndCharacterOfPosition(position).line + FIRST_LINE;
+  const holdsFunction = (node: TypeScript.Node): boolean =>
+    ts.isFunctionLike(node) ||
+    ts.isClassLike(node) ||
+    ts.forEachChild(node, (child) => holdsFunction(child) || undefined) === true;
   const starts = [FIRST_LINE];
+  const running = new Set<number>();
   let reached = 0;
   for (const statement of source.statements) {
     const first = lineOf(statement.getStart(source));
     if (reached > 0 && first > reached) starts.push(first);
     reached = Math.max(reached, lineOf(statement.getEnd()));
+    if (holdsFunction(statement)) running.add(starts.length - 1);
   }
   const { lines } = sourceRecord(content);
-  return starts.map((start, index) => ({ start, end: (starts[index + 1] ?? lines + 1) - 1 }));
+  return starts.map((start, index) => ({
+    start,
+    end: (starts[index + 1] ?? lines + 1) - 1,
+    atLoad: !running.has(index),
+  }));
 }
 
 function packedStarts(weights: readonly number[], capacity: number): number[] {
@@ -115,6 +131,30 @@ function balancedStarts(weights: readonly number[], limit: number): number[] {
   return packedStarts(weights, low);
 }
 
+function total(weights: readonly number[]): number {
+  return weights.reduce((sum, weight) => sum + weight, 0);
+}
+
+function loadedApart(segments: readonly Segment[], weights: readonly number[]): boolean[] {
+  const apart = segments.map(() => false);
+  let from = 0;
+  for (let index = 0; index <= segments.length; index += 1) {
+    if (segments[index]?.atLoad || weights[index] === 0) continue;
+    if (total(weights.slice(from, index)) >= LOAD_TIME_MUTANTS_ALONE) {
+      apart.fill(true, from, index);
+    }
+    from = index + 1;
+  }
+  return apart;
+}
+
+function partStarts(weights: readonly number[], apart: readonly boolean[], limit: number) {
+  const bounds = apart.flatMap((kind, index) => (kind === apart[index - 1] ? [] : [index]));
+  return bounds.flatMap((from, bound) =>
+    balancedStarts(weights.slice(from, bounds[bound + 1]), limit).map((start) => from + start),
+  );
+}
+
 function holds(range: LineRange, { location: { start, end } }: InstrumentedMutant): boolean {
   const reported = {
     start: { line: start.line + FIRST_LINE },
@@ -131,29 +171,50 @@ export function partLabel(file: string, range: LineRange, lines: number): string
   return coversWholeFile(range, lines) ? file : `${file} lines ${range.start}-${range.end}`;
 }
 
+async function measuredSegments(file: string, content: string) {
+  const mutants = await instrumentedMutants(file, content, true);
+  const segments = statementSegments(file, content);
+  const weights = segments.map((segment) => mutants.filter((m) => holds(segment, m)).length);
+  return { mutants, segments, weights };
+}
+
+export async function runsOnlyAtLoad(
+  file: string,
+  content: string,
+  range: LineRange,
+): Promise<boolean> {
+  if (REACHING_DIRECTIVE.test(content)) return false;
+  const { segments, weights } = await measuredSegments(file, content);
+  const within = segments.flatMap((segment, index) =>
+    segment.start >= range.start && segment.end <= range.end && weights[index] ? [index] : [],
+  );
+  return (
+    within.every((index) => segments[index]?.atLoad) &&
+    total(within.map((index) => weights[index] ?? 0)) >= LOAD_TIME_MUTANTS_ALONE
+  );
+}
+
 export async function splitSource(
   file: string,
   content: string,
   limit: number = MUTANTS_PER_PART,
 ): Promise<{ source: SourceRecord; parts: PlannedPart[] }> {
   const source = sourceRecord(content);
-  const mutants = await instrumentedMutants(file, content, true);
+  const { mutants, segments, weights } = await measuredSegments(file, content);
   const whole = { file, start: FIRST_LINE, end: source.lines, mutants: mutants.length };
-  if (mutants.length <= limit || REACHING_DIRECTIVE.test(content))
-    return { source, parts: [whole] };
-  const segments = statementLines(file, content);
-  const weights = segments.map((segment) => mutants.filter((m) => holds(segment, m)).length);
-  if (weights.reduce((total, weight) => total + weight, 0) !== mutants.length) {
+  if (REACHING_DIRECTIVE.test(content) || total(weights) !== mutants.length) {
     return { source, parts: [whole] };
   }
-  const starts = balancedStarts(weights, limit);
+  const apart = loadedApart(segments, weights);
+  const starts = partStarts(weights, apart, limit);
+  if (starts.length === 1) return { source, parts: [whole] };
   const parts = starts.map((from, index) => {
     const next = starts[index + 1] ?? segments.length;
     return {
       file,
       start: segments[from]?.start ?? FIRST_LINE,
       end: segments[next - 1]?.end ?? source.lines,
-      mutants: weights.slice(from, next).reduce((total, weight) => total + weight, 0),
+      mutants: total(weights.slice(from, next)),
     };
   });
   return { source, parts };

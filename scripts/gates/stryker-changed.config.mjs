@@ -12,6 +12,7 @@ const directory = process.env.STRYKER_CHANGED_RUN_DIR;
 const selected = process.env.STRYKER_CHANGED_FILES;
 const sandbox = process.env.STRYKER_CHANGED_SANDBOX;
 const lines = process.env.STRYKER_CHANGED_LINES;
+const tests = process.env.STRYKER_CHANGED_TESTS;
 
 if (!directory || !selected || !sandbox) {
   throw new Error('Run this configuration with check:mutation-changed.');
@@ -24,6 +25,11 @@ if (lines && !(LINE_RANGE.test(lines) && files.length === 1)) {
 }
 
 const range = lines ? `:${lines}` : '';
+
+const namedTests = tests ? JSON.parse(tests) : [];
+const namedTestsAlone = namedTests.length
+  ? ['**/*.test.*', ...namedTests.map((test) => `!${literalGlob(test)}`)]
+  : [];
 
 class ChangedMutationPlanReporter {
   static inject = tokens(commonTokens.fileDescriptions);
@@ -74,7 +80,9 @@ export default {
     ...POLICY_TEST_DIRECTORIES,
     base.jsonReporter.fileName,
     base.htmlReporter.fileName,
+    ...namedTestsAlone,
   ],
+  ...(namedTests.length ? { ignoreStatic: false } : {}),
   jsonReporter: { fileName: join(directory, base.jsonReporter.fileName) },
   htmlReporter: { fileName: join(directory, base.htmlReporter.fileName) },
 };

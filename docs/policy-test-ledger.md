@@ -10,7 +10,7 @@ Every outcome that is not keep is a proposal.
 
 ### How the files are found
 
-Run from the repository root. It prints 244, which is the number of rows below.
+Run from the repository root. It prints 245, which is the number of rows below.
 
 ```sh
 git grep -lE "readFile|readdir|globSync|ls-files|existsSync|listTrackedFiles|trackedFiles|process\.cwd\(\)|import\.meta\.(dirname|url)|__dirname|helpers/(components-css|css-rules|stylesheets|production-sources|e2e-spec-sources|modules|tailwind)|scripts/lib/(css-files|e2e-specs|git)|gates/manifest|lighthouserc|from .(\.\./)+[^ ]*\.(json|ya?ml)" -- '__tests__/meta/*.test.*' '__tests__/ci/*.test.*' 'scripts/__tests__/*.test.*' ':(glob)__tests__/*.test.*' '__tests__/api/*.test.*' ':(exclude)__tests__/api/error-day-index.test.ts' '__tests__/css/*.test.*' 'app/(en)/design-system/_components/ds-labelled-table-css.test.ts' 'app/(en)/design-system/design-system-prop-tables.test.ts' 'app/(en)/design-system/design-system-route-coverage.test.ts' 'app/_composition/browser-rum.test.ts' 'app/_composition/content-visibility.test.ts' 'app/api/mcp/mcp-route-location.test.ts' 'design-system/design-system-content-agnostic.test.ts' 'design-system/ds-dead-css.test.ts' 'features/chrome/nav-chrome-offsets.test.ts' 'features/motion/type-reveal-hydration.test.ts' 'features/motion/ui/CRTOverlay/crt-governor-css.test.ts' 'features/reading/reading-views.test.tsx' 'scripts/gates/contrast-check-var.test.ts' 'scripts/gates/contrast-sage-border.test.ts' 'scripts/gates/css-token-boundary.test.ts' 'scripts/gates/lint-css-tokens.test.ts' \
@@ -342,6 +342,7 @@ Commit `ce37cc7d` removed three test files and moved two.
 | `scripts/__tests__/lint-css-tokens-legacy-var.test.ts` | No shipped source writes a lone variable in brackets. | keep | itself and `lint:css-tokens` | the seven old uses failed both the test and the command |
 | `scripts/__tests__/lint-css-tokens-px.test.ts` | the repository against the px size rule: keeps the allowlist empty | keep | this test, run by `test:coverage` | not needed |
 | `scripts/__tests__/main-module-guard.test.ts` | script entry guards: resolve symlinks before comparing argv[1] with import.meta.url | keep | this test, run by `test:coverage` | not needed |
+| `scripts/__tests__/mutation-changed-load-time.test.ts` | the parts of a file built of constants that load with it: keeps the constants apart and measures them against the tests that import the file | keep | this test, run by `test:coverage` | not needed |
 | `scripts/__tests__/mutation-changed-split.test.ts` | the cuts of a large file: lose and repeat no mutant of a large file | keep | this test, run by `test:coverage` | not needed |
 | `scripts/__tests__/mutation-shard.test.ts` | assignShards: puts every file in exactly one shard | keep | this test, run by `test:coverage` | not needed |
 | `scripts/__tests__/next-polyfill-patch.test.ts` | the pnpm patch that empties the Next.js polyfill bundles: is registered for the installed Next.js version | keep | this test, run by `test:coverage` | not needed |
