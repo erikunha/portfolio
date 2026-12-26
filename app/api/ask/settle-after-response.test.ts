@@ -1,10 +1,7 @@
 import type { MockLanguageModelV4 } from 'ai/test';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { getBudgetKey, getDailyBudgetKey } from '@/features/ask/server/budget';
-import {
-  ASK_RESERVED_INPUT_TOKENS,
-  askReservationCost,
-} from '@/features/ask/server/input-reservation';
+import { askReservationCost } from '@/features/ask/server/input-reservation';
 import { askBudgetCost } from '@/features/ask/server/usage';
 import {
   finishWith,
@@ -13,6 +10,7 @@ import {
   textChunks,
 } from '@/features/ask/testing/ask-model';
 import { askRequest } from '@/features/ask/testing/ask-route';
+import { stoppedCost } from '@/features/ask/testing/stopped-cost';
 import { ASK_MAX_OUTPUT_TOKENS } from '@/features/ask/wire/limits';
 import { sharedFakeRedis as redis } from '@/tests/support/fake-redis';
 import { type LogSpy, spyOnLog } from '@/tests/support/log';
@@ -133,7 +131,7 @@ describe('/api/ask budget settlement and log write', () => {
     vi.setTimerTickMode('nextTimerAsync');
     await registeredTask();
 
-    await expectSpend(usageCost(ASK_RESERVED_INPUT_TOKENS, 0));
+    await expectSpend(stoppedCost(''));
     expect(await redis.get(logKey(res))).toMatchObject({
       status: 'errored',
       reason: 'mid-stream-timeout',

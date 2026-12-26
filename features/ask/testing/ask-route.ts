@@ -67,6 +67,7 @@ export function rateLimitModule(overrides: Record<string, unknown> = {}) {
 }
 
 type ReservationFixture = {
+  requestId: string;
   reserved: number;
   budgetKey: string;
   dailyKey: string;
@@ -109,7 +110,11 @@ export function budgetModule(overrides: Record<string, unknown> = {}) {
     const params = abandonSettleParams(reservation);
     if (params !== null) await settle(params);
     const dedup = await import('@/features/ask/server/dedup');
-    await dedup.releaseIdenticalQuestion(reservation.ipHash, reservation.question);
+    await dedup.releaseIdenticalQuestion(
+      reservation.ipHash,
+      reservation.question,
+      reservation.requestId,
+    );
   });
   return { settleReservation, abandonReservation, ...base };
 }

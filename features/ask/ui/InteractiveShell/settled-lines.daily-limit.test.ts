@@ -1,12 +1,12 @@
 import { describe, expect, it } from 'vitest';
 import { askErrors } from '@/content/ask-errors';
-import { shellStates, shellUi } from '@/content/shell-ui';
+import { fillShellState, shellStates, shellUi } from '@/content/shell-ui';
 import { SITE_LOCALE } from '@/content/site-locale';
 import { HTTP_STATUS } from '@/lib/http/http-status';
 import { failureForResponse } from './settled-lines';
 
 const HOUR_S = 3_600;
-const MOST_OF_A_DAY_S = 79_200;
+const MOST_OF_A_DAY_S = 22 * HOUR_S;
 
 function refused(locale: 'en' | 'pt', retryAfter: number) {
   return failureForResponse({
@@ -21,18 +21,19 @@ function refused(locale: 'en' | 'pt', retryAfter: number) {
 describe.each([SITE_LOCALE.en, SITE_LOCALE.pt])(
   'a refusal by the question limit in %s',
   (locale) => {
-    it('shows the sentence from the server, not a countdown, for the daily limit', () => {
+    const states = shellStates[locale];
+
+    it('counts down a wait of most of a day in hours', () => {
       const failure = refused(locale, MOST_OF_A_DAY_S);
 
       expect(failure.message).toBe(
-        `${askErrors[locale].rateLimited}. ${shellUi[locale].localAvailable}`,
+        `${fillShellState(states.slowDown, { left: '22 h' })}. ${states.localCommands}`,
       );
-      expect(failure.detail.retryAfter).toBeUndefined();
+      expect(failure.detail).toEqual({ retryAfter: MOST_OF_A_DAY_S });
     });
 
-    it('still counts down a wait that fits in the hourly window', () => {
-      expect(refused(locale, HOUR_S).detail.retryAfter).toBe(HOUR_S);
-      expect(refused(locale, HOUR_S + 1).detail.retryAfter).toBeUndefined();
+    it('counts down an hourly wait the same way', () => {
+      expect(refused(locale, HOUR_S).detail).toEqual({ retryAfter: HOUR_S });
     });
   },
 );

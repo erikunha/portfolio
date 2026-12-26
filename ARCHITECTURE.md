@@ -358,6 +358,7 @@ x-site-locale: en | pt            # page language; picks the language of refusal
   carries GUARD_ABORT_PREFIX. A model refusal (finish reason `content-filter`)
   sends REFUSAL_PREFIX plus the page-language `refused` line.
 
+→ 204                      # the request was cancelled during the checks; nothing is charged
 → 400 { "error": "..." }   # missing question, invalid body, injection guard
 → 403 { "error": "..." }   # Sec-Fetch-Site or Origin says cross-site
 → 413 { "ok": false, ... } # body over 8 KiB
@@ -383,9 +384,9 @@ Checks run in this order (`features/ask/server/preflight.ts`): kill switch, cros
   A client's refusals are counted once until the reported reset, whichever limiter answered. The others are still answered 429 and logged.
   Every client limiter is keyed by the salted SHA-256 IP hash from `clientRateLimitKey` (`lib/server/rate-limit-key.ts`); IPv6 is bucketed by `/64` before hashing.
   Limiters take a branded `RateLimitIdentifier`, so a raw IP fails the type check.
-  A wait longer than the hourly window shows the server's sentence in the shell, and a shorter one shows a countdown.
+  A refusal with `Retry-After` shows as a live countdown in hours, minutes and seconds, for the hourly and the daily limit.
 - The same question (SHA-256) from the same IP hash within 60 seconds returns 429. A visitor whose hash could not be computed takes no lock.
-  Dedup fails open on a Redis error, and a request admitted that way holds no lock and releases none. The lock holds the request id, and a release that names its holder compares and deletes in one script.
+  Dedup fails open on a Redis error, and a request admitted that way holds no lock and releases none. The lock holds the request id, and every release names its holder, then compares and deletes in one script. A request that outlives the 60 seconds cannot release the next holder's lock.
   The lock is taken after the rate limit, so a refused repeat spends one question. That keeps repeats bounded by the limit.
   The lock is released when the visitor got no whole answer: a budget refusal, a model call that could not start, a provider error or timeout at any point, or a visitor who left. The release does not wait for the answer to be settled or stored. The lock stays after a complete, truncated, refused or withheld answer.
 
@@ -393,12 +394,12 @@ Checks run in this order (`features/ask/server/preflight.ts`): kill switch, cros
 
 Redis holds the monthly spend (`ask:spend:YYYY-MM`) and a daily slice (`ask:spend:day:YYYY-MM-DD`) in nano-USD. The ceiling is `MONTHLY_BUDGET_USD` ($3.00); the daily slice is one twentieth of it, so one client cannot spend the month in a few days.
 
-- `reserveBudget` (`features/ask/server/budget.ts`) reserves the worst case before the model call. A reservation ends in `settleReservation` or `abandonReservation`, or stays charged in full when the usage never resolves after output or an upstream error. [docs/05](docs/05-api-and-integrations.md) describes the pricing and settlement.
+- `reserveBudget` (`features/ask/server/budget.ts`) reserves the worst case before the model call. A reservation ends in `settleReservation` or `abandonReservation`. When the usage never resolves, an answer the server stopped (a visitor who left, the 12 second stall limit, the 30 second deadline) is charged the reserved input plus the text the model wrote, by the reservation's own estimate. It stays charged in full after a provider error that followed output, after an output guard stop, and after a finished answer whose usage never arrived. [docs/05](docs/05-api-and-integrations.md) describes the pricing and settlement.
 - Above either capacity the reservation refunds and returns 503 with the month or day copy.
 - A Redis failure or missing credentials during reservation fails closed (503, counted as `budget-store-unavailable`). Rate limiting and dedup fail open. The contact and ask limits instead fall back to a per-instance in-memory limit when the shared limiter throws or times out; it is not a global quota ([ADR 0025](./docs/adr/0025-rate-limit-fallback.md)). Each contact counter times out after 1 second.
-- A visitor who leaves mid-answer aborts the upstream call, whether the response stream is cancelled or `request.signal` aborts. Settlement and the log write still run from `after()`, with status `aborted`. On Vercel a disconnect reaches the function only because `vercel.json` sets `supportsCancellation` for `app/api/ask/route.ts`.
+- A visitor who leaves mid-answer aborts the upstream call, whether the response stream is cancelled or `request.signal` aborts. Settlement and the log write still run from `after()`, with status `aborted`. A request cancelled during the checks never calls the model: the reservation is refunded, the lock released and the exchange logged as `aborted`. The MCP route passes its request signal to the question it asks. On Vercel a disconnect reaches a function only because `vercel.json` sets `supportsCancellation` for `app/api/ask/route.ts` and `app/api/mcp/route.ts`.
 - The recorded answer holds the model text that was sent, so a word held back and never sent is left out.
-- An error from the store or the model is described without the command or content it echoes (`lib/log/log-error.ts`). The logger does the same for a whole error object, and it removes the store's command and reply body from any string or message it is given, so no caller has to.
+- An error from the store or the model is described without the command or content it echoes (`lib/log/log-error.ts`). The logger does the same for a whole error object, and it removes the store's command and reply body from any string or message it is given, so no caller has to. A store error is described by its class, reply code and command name, never its arguments. An error keeps its `code`, its cause and the first nested errors of an aggregate, to a fixed depth and count.
 - The eval harness installs an in-memory budget store, and no request parameter selects it.
 
 ### Kill switch

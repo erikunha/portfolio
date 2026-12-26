@@ -121,3 +121,85 @@ describe('errors from the store or the model never carry their content into a lo
     expect(written()).not.toContain(CONVERSATION);
   });
 });
+
+describe('a crafted text cannot steer the redaction', () => {
+  it('cannot remove the marker that the rest of a command is cut at', () => {
+    const text = `write of "answer" failed, command was: ["set","k","x" is not valid JSON ${SECRET}"]`;
+
+    expect(describeError(new Error(text)).message).not.toContain(SECRET);
+  });
+
+  it('cannot keep the start of a parser snippet by putting a marker inside it', () => {
+    const text = `Unexpected token 'w', "${SECRET} Value: x" is not valid JSON`;
+
+    expect(describeError(new Error(text)).message).toBe(
+      "Unexpected token 'w', [removed] is not valid JSON",
+    );
+  });
+});
+
+describe('a store error is reported by its class, code and command', () => {
+  it('names the refused command and none of its arguments', async () => {
+    const described = describeError(await refusedByStore());
+
+    expect(described).toMatchObject({ name: 'UpstashError', code: 'ERR', command: 'set' });
+    expect(JSON.stringify(described)).not.toContain(CONVERSATION);
+    expect(JSON.stringify(described)).not.toContain(SECRET);
+  });
+});
+
+function withCode(message: string, code: string): Error {
+  return Object.assign(new Error(message), { code });
+}
+
+describe('the reason of a network failure reaches the log', () => {
+  it('keeps the code of the cause behind a failed fetch', () => {
+    const failed = new TypeError('fetch failed', {
+      cause: withCode('connect refused', 'ECONNREFUSED'),
+    });
+
+    expect(describeError(failed)).toMatchObject({
+      message: 'fetch failed',
+      causedBy: { message: 'connect refused', code: 'ECONNREFUSED' },
+    });
+  });
+
+  it('keeps and cleans the errors an aggregate carries', () => {
+    const failed = new AggregateError(
+      [withCode('v6 refused', 'ENETUNREACH'), new Error(`command was: ["set","k","${SECRET}"]`)],
+      'all attempts failed',
+    );
+
+    log.error('fetch failed', { err: new TypeError('fetch failed', { cause: failed }) });
+
+    expect(written()).toContain('ENETUNREACH');
+    expect(written()).toContain('command was: [removed]');
+    expect(written()).not.toContain(SECRET);
+  });
+
+  it('keeps only the first few nested errors', () => {
+    const many = Array.from({ length: 40 }, (_, index) => new Error(`attempt ${index}`));
+
+    const described = describeError(new AggregateError(many, 'all attempts failed'));
+
+    expect(described.errors).toHaveLength(5);
+  });
+
+  it('stops following a chain that goes too deep', () => {
+    let chain = new Error('level 0');
+    for (let level = 1; level < 40; level += 1) {
+      chain = new AggregateError([chain], `level ${level}`, { cause: chain });
+    }
+
+    const text = JSON.stringify(describeError(chain));
+
+    expect(text).toContain('level 37');
+    expect(text).not.toContain('level 34');
+  });
+
+  it('drops a code that is free text', () => {
+    const failed = withCode('refused', SECRET);
+
+    expect(describeError(failed)).not.toHaveProperty('code');
+  });
+});

@@ -43,7 +43,7 @@ describe('identical-question lock', () => {
       held: false,
     });
 
-    await releaseIdenticalQuestion(IP, QUESTION);
+    await releaseIdenticalQuestion(IP, QUESTION, HOLDER);
 
     expect(
       await checkIdenticalQuestion(IP, QUESTION, HOLDER),
@@ -59,7 +59,7 @@ describe('identical-question lock', () => {
     await checkIdenticalQuestion(IP, 'another question', HOLDER);
     await checkIdenticalQuestion('other-ip', QUESTION, HOLDER);
 
-    await releaseIdenticalQuestion(IP, QUESTION);
+    await releaseIdenticalQuestion(IP, QUESTION, HOLDER);
 
     expect(await redis.exists(lockKey(IP, QUESTION))).toBe(0);
     expect(await redis.exists(lockKey(IP, 'another question'))).toBe(1);
@@ -67,8 +67,8 @@ describe('identical-question lock', () => {
   });
 
   it('carries on when Redis cannot delete the lock', async () => {
-    redis.failCommand('del', new Error('Redis unavailable'));
+    redis.failCommand('eval', new Error('Redis unavailable'));
     const { releaseIdenticalQuestion } = await import('@/features/ask/server/dedup');
-    await expect(releaseIdenticalQuestion(IP, QUESTION)).resolves.toBeUndefined();
+    await expect(releaseIdenticalQuestion(IP, QUESTION, HOLDER)).resolves.toBeUndefined();
   });
 });

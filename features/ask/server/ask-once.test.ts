@@ -58,7 +58,7 @@ function callerHeaders(): Headers {
 
 async function askWith(question: string, headers: Headers | undefined) {
   const { askOnce } = await import('@/features/ask/server/ask-once');
-  return askOnce(question, headers);
+  return askOnce(question, headers, new AbortController().signal);
 }
 
 function ask(question = QUESTION) {

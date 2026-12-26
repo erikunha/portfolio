@@ -2,6 +2,9 @@
   "functions": {
     "app/api/ask/route.ts": {
       "supportsCancellation": true
+    },
+    "app/api/mcp/route.ts": {
+      "supportsCancellation": true
     }
   },
   "crons": [

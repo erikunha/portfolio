@@ -6,6 +6,7 @@ type AskAnswer = { ok: boolean; text: string; requestId: string | null };
 export type AskQuestion = (
   question: string,
   clientHeaders: Headers | undefined,
+  signal: AbortSignal | undefined,
 ) => Promise<AskAnswer>;
 
 const MIN_QUESTION_LENGTH = 1;
@@ -64,6 +65,7 @@ export function registerAgentTools(server: McpServer, askOnce: AskQuestion): voi
       }),
       annotations: { readOnlyHint: false, idempotentHint: false, openWorldHint: true },
     },
-    async ({ question }, ctx) => toolResult(await askOnce(question, ctx.http?.req?.headers)),
+    async ({ question }, ctx) =>
+      toolResult(await askOnce(question, ctx.http?.req?.headers, ctx.http?.req?.signal)),
   );
 }

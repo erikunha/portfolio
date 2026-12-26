@@ -123,9 +123,9 @@ describe('checkIdenticalQuestion without Redis configured', () => {
 
 describe('releaseIdenticalQuestion', () => {
   it('logs a warn, never an error, when Redis is not configured', async () => {
-    redis.failCommand('del', new RedisNotConfiguredError());
+    redis.failCommand('eval', new RedisNotConfiguredError());
     const { releaseIdenticalQuestion } = await import('@/features/ask/server/dedup');
-    await releaseIdenticalQuestion(IP_HASH, QUESTION);
+    await releaseIdenticalQuestion(IP_HASH, QUESTION, HOLDER);
     expect(logError).not.toHaveBeenCalled();
     expect(logWarn).toHaveBeenCalledTimes(1);
   });
@@ -136,14 +136,14 @@ describe('releaseIdenticalQuestion', () => {
     );
     await checkIdenticalQuestion(IP_HASH, QUESTION, HOLDER);
     expect(await redis.exists(expectedKey(IP_HASH, QUESTION))).toBe(1);
-    await releaseIdenticalQuestion(IP_HASH, QUESTION);
+    await releaseIdenticalQuestion(IP_HASH, QUESTION, HOLDER);
     expect(await redis.exists(expectedKey(IP_HASH, QUESTION))).toBe(0);
   });
 
   it('logs and resolves when Redis fails, leaving the lock to expire', async () => {
-    redis.failCommand('del', new Error('redis down'));
+    redis.failCommand('eval', new Error('redis down'));
     const { releaseIdenticalQuestion } = await import('@/features/ask/server/dedup');
-    await expect(releaseIdenticalQuestion(IP_HASH, QUESTION)).resolves.toBeUndefined();
+    await expect(releaseIdenticalQuestion(IP_HASH, QUESTION, HOLDER)).resolves.toBeUndefined();
     expect(logError).toHaveBeenCalledWith(
       'identical-question release failed, the lock expires on its own',
       expect.any(Object),

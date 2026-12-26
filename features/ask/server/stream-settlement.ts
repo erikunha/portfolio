@@ -1,4 +1,4 @@
-import { settleReservation } from '@/features/ask/server/budget';
+import { abandonReservation, settleReservation } from '@/features/ask/server/budget';
 import { decideSettlement, type SettledUsage } from '@/features/ask/server/decide-settlement';
 import { releaseIdenticalQuestion } from '@/features/ask/server/dedup';
 import { countAskGuardFinding } from '@/features/ask/server/guard-count';
@@ -14,6 +14,7 @@ import {
 } from '@/features/ask/server/stream-answer';
 import { PROMPT_VERSION } from '@/features/ask/server/system-prompt';
 import { countAskTokens, emitAskUsage } from '@/features/ask/server/usage';
+import { ASK_FAILURE_REASON } from '@/features/ask/wire/failure-reason';
 import type { PostHocVerdict } from '@/features/ask/wire/types';
 import { log } from '@/lib/log/log';
 import { describeError } from '@/lib/log/log-error';
@@ -69,13 +70,22 @@ function logCompletion(run: AskRun, usage: SettledUsage, guardVerdict: PostHocVe
   });
 }
 
+function wasStoppedByServer({ clientGone, failureReason }: RunState): boolean {
+  return (
+    clientGone ||
+    failureReason === ASK_FAILURE_REASON.midStreamTimeout ||
+    failureReason === ASK_FAILURE_REASON.interrupted
+  );
+}
+
 async function settleFor({ context, state }: AskRun, usage: SettledUsage): Promise<void> {
   const decision = decideSettlement({
     usage,
     upstreamFailed: state.upstreamFailed,
     usageRejected: state.usageRejected,
-    firstChunkSeen: state.firstChunkSeen,
-    answerEmpty: state.answerText.length === 0,
+    guardAborted: state.guardAbort !== null,
+    stoppedByServer: wasStoppedByServer(state),
+    receivedChars: state.receivedChars,
   });
   if (decision !== null) await settleReservation(context, decision);
 }
@@ -134,11 +144,29 @@ export async function settleAskStream(run: AskRun): Promise<void> {
   await run.streamEnded;
   const { status, guardAbort } = run.state;
   const unanswered = status === 'aborted' || (status === 'errored' && guardAbort === null);
-  const released = unanswered ? releaseIdenticalQuestion(ipHash, question) : undefined;
+  const released = unanswered ? releaseIdenticalQuestion(ipHash, question, requestId) : undefined;
   try {
     await settleAndPersist(run);
   } catch (settleErr) {
     log.error('settle-and-persist failed', { requestId, error: describeError(settleErr) });
   }
   await released;
+}
+
+export async function recordUnstartedAsk(context: AskContext): Promise<void> {
+  const { requestId, fullQuestion, conversationId } = context;
+  log.info('ask cancelled before the model call', { requestId });
+  await abandonReservation(context);
+  await persistAskInteraction({
+    requestId,
+    ts: new Date().toISOString(),
+    question: fullQuestion,
+    answer: '',
+    inputTokens: 0,
+    outputTokens: 0,
+    durationMs: Date.now() - context.startedAt,
+    status: 'aborted',
+    guard: validateAnswer('', 'aborted'),
+    ...(conversationId !== undefined && { conversationId }),
+  });
 }

@@ -22,13 +22,12 @@ async function identicalQuestionKey(ipHash: string, question: string): Promise<s
 export async function releaseIdenticalQuestion(
   ipHash: string | null,
   question: string,
-  holder?: string,
+  holder: string,
 ): Promise<void> {
   if (ipHash === null) return;
   try {
     const key = await identicalQuestionKey(ipHash, question);
-    if (holder === undefined) await getRedis().del(key);
-    else await getRedis().eval(RELEASE_OWN_LOCK_SCRIPT, [key], [holder]);
+    await getRedis().eval(RELEASE_OWN_LOCK_SCRIPT, [key], [holder]);
   } catch (err) {
     if (isRedisNotConfigured(err)) return noteRedisSkipped();
     log.error('identical-question release failed, the lock expires on its own', { err });

@@ -10,25 +10,40 @@ const ERROR_CONTENT_MARKERS: readonly string[] = [
   'Invalid response data:',
   'Value:',
 ];
-const PARSER_SNIPPET_PATTERN = /"[\s\S]*"(\.\.\.)? is not valid JSON/;
+const PARSER_FAILURE = 'is not valid JSON';
+const MAX_NESTED_ERRORS = 5;
+const ERROR_CODE_PATTERN = /^[\w.-]{1,64}$/;
+const STORE_ERROR_NAME = 'UpstashError';
+const STORE_REPLY_CODE_PATTERN = /^[A-Z]{2,}\b/;
+const STORE_COMMAND_PATTERN = /command was: \[+"([A-Za-z]+)"/;
 const STACK_FRAME_PATTERN = /^\s+at /;
 
 export interface LoggedError {
   name: string;
   message: string;
+  code?: string | number;
+  command?: string;
   statusCode?: number;
+  stack?: string;
+  causedBy?: LoggedError;
+  errors?: LoggedError[];
 }
 
 function clampLogField(value: string): string {
   return value.length > LOG_FIELD_MAX_CHARS ? value.slice(0, LOG_FIELD_MAX_CHARS) : value;
 }
 
-function cutAfterMarker(text: string, markers: readonly string[]): string {
+function markerEnd(text: string, markers: readonly string[]): number | null {
   let end: number | null = null;
   for (const marker of markers) {
     const at = text.indexOf(marker);
     if (at !== -1) end = Math.min(end ?? text.length, at + marker.length);
   }
+  return end;
+}
+
+function cutAfterMarker(text: string, markers: readonly string[]): string {
+  const end = markerEnd(text, markers);
   return end === null ? text : `${text.slice(0, end)} ${ECHOED_CONTENT_PLACEHOLDER}`;
 }
 
@@ -37,11 +52,14 @@ export function withoutStoreContent(text: string): string {
 }
 
 function errorText(message: string): string {
-  const quoted = message.replace(
-    PARSER_SNIPPET_PATTERN,
-    `${ECHOED_CONTENT_PLACEHOLDER} is not valid JSON`,
-  );
-  return clampLogField(cutAfterMarker(quoted, ERROR_CONTENT_MARKERS));
+  const quote = message.includes(PARSER_FAILURE) ? message.indexOf('"') : -1;
+  const end = markerEnd(message, ERROR_CONTENT_MARKERS);
+  if (quote !== -1 && (end === null || quote < end)) {
+    return clampLogField(
+      `${message.slice(0, quote)}${ECHOED_CONTENT_PLACEHOLDER} ${PARSER_FAILURE}`,
+    );
+  }
+  return clampLogField(cutAfterMarker(message, ERROR_CONTENT_MARKERS));
 }
 
 function isPlainObject(value: unknown): value is Record<string, unknown> {
@@ -58,24 +76,59 @@ function stackFrames({ stack, message }: Error): string | undefined {
   return clampLogField(frames.join('\n'));
 }
 
-function loggedErrorWithTrace(error: Error, depth: number): Record<string, unknown> {
-  const { cause } = error;
-  const stack = stackFrames(error);
+function codeOf(error: Error): string | number | undefined {
+  if (error.name === STORE_ERROR_NAME) return STORE_REPLY_CODE_PATTERN.exec(error.message)?.[0];
+  const { code } = error as { code?: unknown };
+  if (typeof code === 'number') return code;
+  return typeof code === 'string' && ERROR_CODE_PATTERN.test(code) ? code : undefined;
+}
+
+function commandOf({ name, message }: Error): string | undefined {
+  return name === STORE_ERROR_NAME ? STORE_COMMAND_PATTERN.exec(message)?.[1] : undefined;
+}
+
+function ownFields(error: Error): LoggedError {
+  const code = codeOf(error);
+  const command = commandOf(error);
+  const { statusCode } = error as { statusCode?: unknown };
   return {
-    ...describeError(error),
+    name: error.name,
+    message: errorText(error.message),
+    ...(code === undefined ? {} : { code }),
+    ...(command === undefined ? {} : { command }),
+    ...(typeof statusCode === 'number' ? { statusCode } : {}),
+  };
+}
+
+function nestedFields(error: Error, depth: number, traced: boolean): Partial<LoggedError> {
+  if (depth >= MAX_CLAMP_DEPTH) return {};
+  const follow = (nested: unknown): LoggedError => describeAt(nested, depth + 1, traced);
+  return {
+    ...(error.cause === undefined ? {} : { causedBy: follow(error.cause) }),
+    ...(error instanceof AggregateError
+      ? { errors: error.errors.slice(0, MAX_NESTED_ERRORS).map(follow) }
+      : {}),
+  };
+}
+
+function describeAt(error: unknown, depth: number, traced: boolean): LoggedError {
+  if (!(error instanceof Error)) {
+    return {
+      name: UNKNOWN_ERROR_NAME,
+      message: errorText(typeof error === 'string' ? error : ''),
+    };
+  }
+  const stack = traced ? stackFrames(error) : undefined;
+  return {
+    ...ownFields(error),
     ...(stack ? { stack: `\n${stack}` } : {}),
-    ...(cause === undefined || depth >= MAX_CLAMP_DEPTH
-      ? {}
-      : {
-          causedBy:
-            cause instanceof Error ? loggedErrorWithTrace(cause, depth + 1) : describeError(cause),
-        }),
+    ...nestedFields(error, depth, traced),
   };
 }
 
 function clampValue(value: unknown, depth: number): unknown {
   if (typeof value === 'string') return clampLogField(withoutStoreContent(value));
-  if (value instanceof Error) return loggedErrorWithTrace(value, depth);
+  if (value instanceof Error) return describeAt(value, depth, true);
   if (depth >= MAX_CLAMP_DEPTH) return value;
   if (Array.isArray(value)) return value.map((item) => clampValue(item, depth + 1));
   if (isPlainObject(value)) {
@@ -90,22 +143,6 @@ export function clampLogContext(ctx: Record<string, unknown>): Record<string, un
   return Object.fromEntries(Object.entries(ctx).map(([key, value]) => [key, clampValue(value, 1)]));
 }
 
-function statusCodeOf(error: object): number | undefined {
-  const { statusCode } = error as { statusCode?: unknown };
-  return typeof statusCode === 'number' ? statusCode : undefined;
-}
-
 export function describeError(error: unknown): LoggedError {
-  if (error instanceof Error) {
-    const statusCode = statusCodeOf(error);
-    return {
-      name: error.name,
-      message: errorText(error.message),
-      ...(statusCode === undefined ? {} : { statusCode }),
-    };
-  }
-  return {
-    name: UNKNOWN_ERROR_NAME,
-    message: errorText(typeof error === 'string' ? error : ''),
-  };
+  return describeAt(error, 1, false);
 }

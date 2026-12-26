@@ -1,5 +1,5 @@
 import { createHash } from 'node:crypto';
-import type { MockLanguageModelV4 } from 'ai/test';
+import { MockLanguageModelV4 } from 'ai/test';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { failsBeforeFirstChunk } from '@/features/ask/testing/ask-model';
 import { askRequest, readBody } from '@/features/ask/testing/ask-route';
@@ -116,5 +116,62 @@ describe('the lock is released only by the request that holds it', () => {
 
     await releaseIdenticalQuestion(IP, QUESTION, 'second');
     expect(await redis.exists(`ask:dedup:${IP}:${digest}`)).toBe(0);
+  });
+});
+
+describe('/api/ask a lock that outlived its time belongs to the next request', () => {
+  beforeEach(async () => {
+    vi.stubEnv('ASK_ENABLED', 'true');
+    vi.stubEnv('UPSTASH_REDIS_REST_URL', 'https://redis.test');
+    vi.stubEnv('UPSTASH_REDIS_REST_TOKEN', 'test-token');
+    redis.recover();
+    await redis.flushall();
+    logs = spyOnLog();
+  });
+
+  afterEach(() => {
+    logs.restore();
+    vi.unstubAllEnvs();
+    vi.unstubAllGlobals();
+  });
+
+  async function ownLockKey(): Promise<string> {
+    const { clientRateLimitKey } = await import('@/lib/server/rate-limit-key');
+    return `ask:dedup:${await clientRateLimitKey({ headers: new Headers() })}:${digest}`;
+  }
+
+  it('when the slow answer fails and is settled', async () => {
+    const key = await ownLockKey();
+    const slow = new MockLanguageModelV4({
+      doStream: async () => {
+        await redis.set(key, OTHER_HOLDER, { ex: 60 });
+        throw new Error('gateway down');
+      },
+    });
+    vi.stubGlobal('AI_SDK_DEFAULT_PROVIDER', { languageModel: () => slow });
+
+    const res = await ask();
+    await readBody(res);
+    await vi.waitFor(() =>
+      expect(logs.info).toHaveBeenCalledWith('ask completed', expect.anything()),
+    );
+    await new Promise((resolve) => setImmediate(resolve));
+
+    expect(await redis.get(key)).toBe(OTHER_HOLDER);
+  });
+
+  it('when the slow model call never starts and the reservation is abandoned', async () => {
+    const key = await ownLockKey();
+    vi.stubGlobal('AI_SDK_DEFAULT_PROVIDER', {
+      languageModel: () => {
+        void redis.set(key, OTHER_HOLDER, { ex: 60 });
+        throw new Error('no such model');
+      },
+    });
+
+    const res = await ask();
+
+    expect(res.status).toBe(500);
+    expect(await redis.get(key)).toBe(OTHER_HOLDER);
   });
 });

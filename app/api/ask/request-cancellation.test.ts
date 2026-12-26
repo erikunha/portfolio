@@ -100,6 +100,18 @@ describe('/api/ask cancelled request', () => {
     await expectAbortedAndReleased(res);
   });
 
+  it('closes the body when only the request signal says the visitor left', async () => {
+    const visitor = new AbortController();
+    const { POST } = await import('@/app/api/ask/route');
+    const res = await POST(askWith(visitor.signal));
+    const reader = res.body?.getReader();
+    await reader?.read();
+
+    visitor.abort();
+
+    await expect(reader?.read()).resolves.toMatchObject({ done: true });
+  }, 2_000);
+
   it('records a visitor who left before the answer started', async () => {
     const visitor = new AbortController();
     const { POST } = await import('@/app/api/ask/route');
@@ -111,12 +123,34 @@ describe('/api/ask cancelled request', () => {
     await expectAbortedAndReleased(await pending);
   });
 
-  it('asks the platform to cancel the assistant route, and only that one', () => {
+  it('neither calls the model nor charges a visitor who left during the checks', async () => {
+    const visitor = new AbortController();
+    const { POST } = await import('@/app/api/ask/route');
+    const req = askWith(visitor.signal);
+    redis.delayCommand('set', 1);
+    const pending = POST(req);
+    visitor.abort();
+
+    const res = await pending;
+    await expectAbortedAndReleased(res);
+
+    expect(upstream.doStreamCalls).toHaveLength(0);
+    const { getBudgetKey, getDailyBudgetKey } = await import('@/features/ask/server/budget');
+    await vi.waitFor(async () => {
+      expect(Number(await redis.get(getBudgetKey()))).toBe(0);
+      expect(Number(await redis.get(getDailyBudgetKey()))).toBe(0);
+    });
+    expect(res.headers.get('X-Request-Id')).toMatch(/^[0-9a-f-]{36}$/);
+    expect(await res.text()).toBe('');
+  });
+
+  it('asks the platform to cancel the two routes that call the model, and only those', () => {
     const config = JSON.parse(readFileSync(path.resolve(process.cwd(), 'vercel.json'), 'utf8')) as {
       functions?: Record<string, unknown>;
     };
     expect(config.functions).toEqual({
       'app/api/ask/route.ts': { supportsCancellation: true },
+      'app/api/mcp/route.ts': { supportsCancellation: true },
     });
     for (const source of Object.keys(config.functions ?? {})) {
       expect(existsSync(path.resolve(process.cwd(), source))).toBe(true);

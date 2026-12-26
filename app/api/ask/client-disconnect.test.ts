@@ -2,13 +2,9 @@ import { APICallError } from 'ai';
 import { MockLanguageModelV4 } from 'ai/test';
 import type { NextRequest } from 'next/server';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import {
-  ASK_RESERVED_INPUT_TOKENS,
-  askReservationCost,
-} from '@/features/ask/server/input-reservation';
+import { askReservationCost } from '@/features/ask/server/input-reservation';
 import { LEAK_MARKERS } from '@/features/ask/server/output-guard';
 import { ASK_STALL_LIMIT_MS } from '@/features/ask/server/stream-answer';
-import { askBudgetCost } from '@/features/ask/server/usage';
 import {
   type StreamPart,
   stallsAfter,
@@ -16,6 +12,7 @@ import {
   textChunks,
 } from '@/features/ask/testing/ask-model';
 import { askRequest } from '@/features/ask/testing/ask-route';
+import { stoppedCost } from '@/features/ask/testing/stopped-cost';
 import { ASK_MAX_OUTPUT_TOKENS } from '@/features/ask/wire/limits';
 import { sharedFakeRedis as redis } from '@/tests/support/fake-redis';
 import { type LogSpy, spyOnLog } from '@/tests/support/log';
@@ -47,12 +44,7 @@ const RETRY_AT_ONCE_MS = 1;
 const RETRY_AFTER_THE_WATCHDOG_MS = 20_000;
 const PARTIAL_DELTA = 'partial answer. ';
 const OPEN_TEXT = textChunks(PARTIAL_DELTA).slice(0, -1);
-const INPUT_ONLY_COST = askBudgetCost({
-  billedInputTokens: ASK_RESERVED_INPUT_TOKENS,
-  cacheReadTokens: 0,
-  cacheWriteTokens: 0,
-  outputTokens: 0,
-});
+const INPUT_ONLY_COST = stoppedCost('');
 
 let logs: LogSpy;
 const signals: AbortSignal[] = [];
@@ -137,8 +129,8 @@ describe('/api/ask client disconnect', () => {
     expect(persisted.answer).toContain('first chunk');
     expect(
       await monthSpend(),
-      'an abort with no usage report leaves the whole reservation on the budget until the key expires',
-    ).toBe(askReservationCost(ASK_MAX_OUTPUT_TOKENS));
+      'an abort with no usage report charges the reserved input and the text the model had written',
+    ).toBe(stoppedCost('first chunk. '));
   });
 
   it('keeps the input tokens and refunds the output reservation when the reader cancels before the first token', async () => {
@@ -154,14 +146,7 @@ describe('/api/ask client disconnect', () => {
     expect(
       await monthSpend(),
       'an abort before any token left the full worst-case reservation on the budget until the key expired',
-    ).toBe(
-      askBudgetCost({
-        billedInputTokens: ASK_RESERVED_INPUT_TOKENS,
-        cacheReadTokens: 0,
-        cacheWriteTokens: 0,
-        outputTokens: 0,
-      }),
-    );
+    ).toBe(stoppedCost(''));
   });
 
   it('aborts the upstream model call when the reader cancels', async () => {
@@ -238,7 +223,7 @@ describe('/api/ask upstream abort when the answer ends before the model call', (
       model: () => stallsAfter(OPEN_TEXT),
       calls: 1,
       lastOutputAtMs: 0,
-      cost: askReservationCost(ASK_MAX_OUTPUT_TOKENS),
+      cost: stoppedCost(PARTIAL_DELTA),
     },
     {
       attempt: 'the first attempt stalls before output',
@@ -252,7 +237,7 @@ describe('/api/ask upstream abort when the answer ends before the model call', (
       model: () => overloadedThenStalled(RETRY_AT_ONCE_MS, OPEN_TEXT),
       calls: 2,
       lastOutputAtMs: RETRY_AT_ONCE_MS,
-      cost: askReservationCost(ASK_MAX_OUTPUT_TOKENS),
+      cost: stoppedCost(PARTIAL_DELTA),
     },
     {
       attempt: 'a retried attempt stalls before output',

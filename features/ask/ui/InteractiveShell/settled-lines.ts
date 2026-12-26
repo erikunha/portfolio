@@ -15,8 +15,6 @@ export type FailureDetail = {
   retry?: string;
 };
 
-const HOURLY_WINDOW_S = 3_600;
-
 type SettledInput = {
   text: string;
   message?: string | undefined;
@@ -78,7 +76,7 @@ export function failureForResponse({
   ui,
 }: ResponseFailureInput): { message: string; detail: FailureDetail } {
   const retryAfter = status === HTTP_TOO_MANY_REQUESTS ? parseRetryAfter(retryAfterHeader) : null;
-  if (retryAfter && retryAfter <= HOURLY_WINDOW_S) {
+  if (retryAfter) {
     const left = formatRemaining(retryAfter, states);
     return {
       message: `${fillShellState(states.slowDown, { left })}. ${states.localCommands}`,

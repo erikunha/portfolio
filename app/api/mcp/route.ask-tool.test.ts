@@ -26,11 +26,12 @@ function answer(body: string, init: ResponseInit = {}): Response {
   });
 }
 
-async function askErik(headers: Record<string, string> = {}) {
+async function askErik(headers: Record<string, string> = {}, signal?: AbortSignal) {
   const { POST } = await import('@/app/api/mcp/route');
   const res = await POST(
     new Request('http://localhost:3000/api/mcp', {
       method: 'POST',
+      ...(signal === undefined ? {} : { signal }),
       headers: {
         'content-type': 'application/json',
         accept: 'application/json, text/event-stream',
@@ -56,6 +57,7 @@ async function askErik(headers: Record<string, string> = {}) {
     }),
   );
   const body = await res.text();
+  if (signal?.aborted) return { content: [] };
   const data = body
     .split('\n')
     .find((line) => line.startsWith('data:'))
@@ -89,6 +91,20 @@ describe('ask_erik MCP tool', () => {
     const forwarded = askPost.mock.calls[0]?.[0] as Request;
     expect(forwarded.headers.get('x-forwarded-for')).toBeNull();
     expect(forwarded.headers.get('x-real-ip')).toBeNull();
+  });
+
+  it('tells the question that the MCP client left', async () => {
+    const client = new AbortController();
+    let leftBeforeAnswer: boolean | undefined;
+    askPost.mockImplementation(async (req: Request) => {
+      client.abort();
+      leftBeforeAnswer = req.signal.aborted;
+      return answer('the answer');
+    });
+
+    await askErik({}, client.signal);
+
+    expect(leftBeforeAnswer).toBe(true);
   });
 
   it('marks an upstream HTTP error as a tool error', async () => {

@@ -54,7 +54,7 @@ export type RunState = {
   upstreamFailed: boolean;
   usageRejected: boolean;
   clientGone: boolean;
-  firstChunkSeen: boolean;
+  receivedChars: number;
   lastSentAt: number;
   status: AskInteractionStatus;
   failureReason: AskFailureReason | null;
@@ -179,7 +179,7 @@ async function* readAnswers(read: AnswerRead): AsyncGenerator<AnswerEvent, void,
       yield { kind: 'ending', outcome: await classifyStreamEnd(read) };
       return;
     }
-    state.firstChunkSeen = true;
+    state.receivedChars += next.value.length;
     state.modelCall.firstTextAt ??= performance.now();
     const verdict = guard.inspect(next.value);
     if (!verdict.ok) {

@@ -116,6 +116,7 @@ Every cron route and `/api/measured-revalidate` check the `CRON_SECRET` bearer t
 `maxSubscriptions: 0` configures stateless operation.
 Every request passes a per-IP limit (`getMcpLimit`, 60 a minute, fail-open) before the body is read, so `get_profile` is limited too.
 `ask_erik` also shares the ask limits and spend budget.
+The route passes the request signal to `askOnce`, so a client that leaves stops the model call.
 Every MCP request logs one `api request` line from `withRateLimit`, 429s included.
 
 `singleOwnMessage` in `app/api/mcp/route.ts` runs before the transport, after the rate limit and, on POST, after the body cap.
@@ -186,15 +187,16 @@ The shared daily caps of `/api/log` and `/api/vitals` each use one fixed key ins
   It leaves an `ask refused` log line and adds to `ask:refused:{yyyy-mm-dd}:{status}`.
   A rate-limit refusal is counted once per client until the limit resets. The limiter marks the next ones as repeats, whether the shared store or the in-memory fallback answered, and they are logged and not counted.
   That memory is per server instance, so `ask:refused:{yyyy-mm-dd}:rate-limited` can count one client once on each instance. It does not count refused requests.
-- **Settle.** One `AskReservation` record (the reserved amount, both keys, the IP hash and the question) ends in `settleReservation(reservation, usage | 'none')` or `abandonReservation(reservation)`, or stays charged in full when the usage is unknown.
+- **Settle.** One `AskReservation` record (the request id, the reserved amount, both keys, the IP hash of the lock it holds and the question) ends in `settleReservation(reservation, usage | 'none')` or `abandonReservation(reservation)`, or stays charged in full when nothing can be known about the usage.
   `settleReservation` prices the metered usage with `askBudgetCost` (`features/ask/server/usage.ts`, rates from `features/ask/wire/pricing.ts`: uncached input at the input rate, cache reads at 0.1x, cache writes at 1.25x, output at the output rate).
   It refunds the unused reservation on both keys from an `after()` callback, so the refund survives the end of the response.
-  A stream that ends before its first token with no upstream failure keeps the input tokens charged and refunds the output share.
+  With no usage report, an answer the server stopped (a visitor who left, the stall limit or the request deadline) and a stream that ended before its first token are charged the reserved input, priced as a cache write, plus the text the model wrote at three characters per token. The rest of the output share is refunded.
+  A provider error that followed output, an output guard stop and a finished answer whose usage never arrived keep the whole reservation.
   An upstream failure that produced no output refunds the whole reservation.
-- **Abandon.** `abandonReservation` refunds the reservation and releases the identical-question lock. The route calls it when the stream cannot start.
+- **Abandon.** `abandonReservation` refunds the reservation and releases the identical-question lock. The route calls it when the stream cannot start, and when the request is cancelled before the model call.
 
 `checkIdenticalQuestion(ipHash, q)` (`features/ask/server/dedup.ts`) is a 60s `SET NX EX` dedup and fails open.
-`releaseIdenticalQuestion` deletes the key when a budget refusal or a stream that could not start left the visitor without an answer. It also deletes it when the answer did not arrive whole: a provider error or a timeout at any point, or a visitor who left. The lock stays after a complete, truncated, refused or withheld answer.
+`releaseIdenticalQuestion` takes the request id and deletes the key only while that request holds it. It runs when a budget refusal or a stream that could not start left the visitor without an answer. It also deletes it when the answer did not arrive whole: a provider error or a timeout at any point, or a visitor who left. The lock stays after a complete, truncated, refused or withheld answer.
 An answer that did not arrive whole releases the lock without waiting for its usage or for the stored exchange.
 Preflight releases the lock after a refused reservation, which `reserveBudget` has already refunded.
 

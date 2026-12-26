@@ -3,8 +3,9 @@ import { abandonReservation } from '@/features/ask/server/budget';
 import { type AskContext, askError, preflightAsk } from '@/features/ask/server/preflight';
 import { createAnswerSource, type RunState } from '@/features/ask/server/stream-answer';
 import { encodeAnswerStream } from '@/features/ask/server/stream-encoding';
-import { settleAskStream } from '@/features/ask/server/stream-settlement';
+import { recordUnstartedAsk, settleAskStream } from '@/features/ask/server/stream-settlement';
 import { HTTP_STATUS } from '@/lib/http/http-status';
+import { REQUEST_ID_HEADER } from '@/lib/http/stream-protocol';
 import { log } from '@/lib/log/log';
 import { describeError } from '@/lib/log/log-error';
 import { afterResponse } from '@/lib/server/after-response';
@@ -30,7 +31,7 @@ export function createAskStream(context: AskContext): AskStream {
     upstreamFailed: false,
     usageRejected: false,
     clientGone: false,
-    firstChunkSeen: false,
+    receivedChars: 0,
     lastSentAt: context.startedAt,
     status: 'completed',
     failureReason: null,
@@ -80,9 +81,17 @@ function onVisitorGone(signal: AbortSignal, leave: () => void): void {
   else signal.addEventListener('abort', leave, { once: true });
 }
 
+function dropUnstartedAsk(context: AskContext): AskStart {
+  afterResponse(() => recordUnstartedAsk(context));
+  const headers = { [REQUEST_ID_HEADER]: context.requestId };
+  return { ok: false, response: new Response(null, { status: HTTP_STATUS.noContent, headers }) };
+}
+
 export async function startAsk(req: Request): Promise<AskStart> {
   const preflight = await preflightAsk(req);
   if (!preflight.ok) return preflight;
+
+  if (req.signal.aborted) return dropUnstartedAsk(preflight.context);
 
   const stream = await openStream(preflight.context);
   if (stream instanceof Response) return { ok: false, response: stream };

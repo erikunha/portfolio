@@ -119,6 +119,14 @@ function writeStreamFailure(
   frames.ending(outcome.ending);
 }
 
+function closeBody(controller: ReadableStreamDefaultController<Uint8Array>): void {
+  try {
+    controller.close();
+  } catch {
+    return;
+  }
+}
+
 async function deliverAnswer(
   delivery: AnswerDelivery,
   controller: ReadableStreamDefaultController<Uint8Array>,
@@ -134,7 +142,7 @@ async function deliverAnswer(
   } finally {
     state.modelCall.endedAt = performance.now();
     state.status = statusAfterClose(state.status, state.clientGone);
-    if (!state.clientGone) controller.close();
+    closeBody(controller);
     answers.release();
     finishStream();
   }

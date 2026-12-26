@@ -4,6 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { getBudgetKey } from '@/features/ask/server/budget';
 import { askReservationCost } from '@/features/ask/server/input-reservation';
 import { LEAK_MARKERS } from '@/features/ask/server/output-guard';
+import { ASK_STALL_LIMIT_MS } from '@/features/ask/server/stream-answer';
 import {
   failsBeforeFirstChunk,
   finishWith,
@@ -20,7 +21,6 @@ const QUESTION = 'Who is Erik?';
 const ANSWER = 'Erik builds things.';
 const NOW = new Date('2026-11-07T10:00:00Z');
 const PARTIAL = 'Erik builds ';
-const MID_STREAM_WATCHDOG_MS = 15_000;
 const PAST_USAGE_DEADLINE_MS = 2_000;
 const partialChunks = () => textChunks(PARTIAL).slice(0, -1);
 const failsAfterText = () =>
@@ -132,9 +132,11 @@ describe('/api/ask identical-question lock', () => {
     const res = await POST(req);
 
     expect(res.status).toBe(500);
-    expect(redis.calls.filter(({ args }) => args[0] === key).map(({ command }) => command)).toEqual(
-      ['set', 'del'],
-    );
+    expect(
+      redis.calls
+        .filter(({ args }) => args[0] === key || (Array.isArray(args[1]) && args[1][0] === key))
+        .map(({ command }) => command),
+    ).toEqual(['set', 'eval']);
     expect(await redis.exists(key)).toBe(0);
     expect(afterMock).not.toHaveBeenCalled();
   });
@@ -194,12 +196,12 @@ describe('/api/ask identical-question lock', () => {
     await settled;
   });
 
-  it('releases the lock after the 15s watchdog cut a partial answer', async () => {
+  it('releases the lock after the 12s watchdog cut a partial answer', async () => {
     vi.useFakeTimers({ now: NOW });
     upstream.current = stallsAfter(partialChunks());
     const { key, res } = await askAndRead();
     const body = readBody(res);
-    await vi.advanceTimersByTimeAsync(MID_STREAM_WATCHDOG_MS);
+    await vi.advanceTimersByTimeAsync(ASK_STALL_LIMIT_MS);
     expect(await body).toContain('Erik');
 
     const settled = registeredTask();
