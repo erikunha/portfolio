@@ -479,8 +479,9 @@ Outcomes by step. "Late" means the step lands after its limit, so the request tr
   The HMAC key comes from `RESEND_API_KEY` through HKDF under the label `contact-message-id`, so a log reader cannot guess a message from its id.
   It names the record, the outbox entry, the Resend idempotency key, the `Ref:` line and the reference the visitor gets, so the same message sent again is the same message.
   With no key the id is random: repeats become separate messages and nothing is lost.
-  After a key rotation the same text gets a new id, so a repeat across it can arrive twice. Entries already queued keep their id and are still sent, and `/api/log/forget` still erases by the reference the visitor holds.
   Resend deduplicates for 24 hours; a send of the same message after that is delivered again, and a duplicate is preferred to a loss.
+  The cron is one such send: when Resend accepted the first send, its answer was lost and the first cron send that reaches Resend comes more than 24 hours later, the mail arrives twice.
+  A missing or changed `RESEND_API_KEY` is the other way to two mails, described in [Changing the Resend key](docs/handbook/review-merge-release.md#changing-the-resend-key).
 - A save that fails or misses its 2 second deadline does not stop the send, and leaves no promise about a stored copy.
   Each server instance makes at most 20 such sends in 24 hours (`getUnstoredSendAllowance`, in memory), so it is not a global cap.
 - The request has one budget of 18 seconds from arrival (`CONTACT_REQUEST_BUDGET_MS`), and the browser gives up at 20.
@@ -504,7 +505,9 @@ An entry with no failed send is sent however late the run is, so every `queued` 
 The cron counts a failure, gives up or drops an entry with no record only while the score is still the one it read, each in one Lua script, so a repeat that arrives during a run is kept.
 The loop stops starting sends 40 seconds in.
 Removal never deletes `contact:msg:{id}`, which keeps a 90-day TTL.
-An entry the cron gives up on goes to `contact:outbox:gave-up`, which `/api/status` counts as `contactGiveUps`; entries older than 90 days are trimmed when a new one is added.
+Every save starts those 90 days again. Keeping the first deadline could expire the record of a repeat before the cron sends it.
+A submit reports an id as queued only while its record exists, checked in the same script as the pending entry, so an entry left by a half-failed erasure is not a promise.
+An entry the cron gives up on goes to `contact:outbox:gave-up`, which `/api/status` counts as `contactGiveUps`; entries 90 days old are removed when a new one is added and when they are counted.
 
 Contact logs carry `requestId`, `msgId`, the outcome and a provider error's name and status, never addresses or bodies. Delivery goes through `features/contact/server/delivery.ts` and `sendMail` with a message-id idempotency key.
 

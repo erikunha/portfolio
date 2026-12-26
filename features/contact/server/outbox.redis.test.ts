@@ -6,7 +6,7 @@ import {
   upstashRestBridge,
 } from '@/tests/redis/redis-bridge';
 
-const url = inject('redisTestUrl');
+const url = new URL('/2', inject('redisTestUrl')).href;
 
 const OUTBOX_KEY = 'contact:outbox';
 const ATTEMPTS_KEY = 'contact:outbox:attempts';
@@ -28,6 +28,8 @@ const CAP_ARG = 2;
 const NOT_A_NUMBER = 'not-a-number';
 const PENDING_ID = 'pending-id';
 const LOST_ID = 'lost-id';
+const LIFE_LEFT_MS = 60_000;
+const SLACK_MS = 60_000;
 
 const stored = (receivedAt: string) =>
   JSON.stringify({ name: 'Visitor', email: 'visitor@example.com', message: 'Hello', receivedAt });
@@ -284,6 +286,21 @@ describe('contact outbox scripts on a real Redis 7', () => {
       expect(await dropOrphanContact(PENDING_ID, readScore)).toBe(true);
       expect(await scoreOf(PENDING_ID)).toBeNull();
       expect(await attemptsOf(PENDING_ID)).toBeNull();
+    });
+  });
+
+  describe('retention of a repeated message', () => {
+    it('gives the record its full 90 days again, so the first deadline cannot take a queued repeat', async () => {
+      const { CONTACT_MESSAGE_TTL_SECONDS, saveContactMessage } = await outbox();
+      const retentionMs = CONTACT_MESSAGE_TTL_SECONDS * 1_000;
+      await storeMessage(PENDING_ID);
+      await redisCommand(url, 'PEXPIRE', messageKey(PENDING_ID), String(LIFE_LEFT_MS));
+
+      await saveContactMessage(PENDING_ID, JSON.parse(stored(LATER_RECEIVED_AT)));
+
+      const lifeMs = Number(await redisCommand(url, 'PTTL', messageKey(PENDING_ID)));
+      expect(lifeMs).toBeGreaterThan(retentionMs - SLACK_MS);
+      expect(lifeMs).toBeLessThanOrEqual(retentionMs);
     });
   });
 
