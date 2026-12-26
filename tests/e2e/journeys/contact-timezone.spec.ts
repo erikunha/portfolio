@@ -2,6 +2,7 @@ import type { Locator } from '@playwright/test';
 import { contactCopy } from '@/content/contact-copy';
 import { SITE_LOCALE } from '@/content/site-locale';
 import { isExpectedConsoleError } from '@/tests/e2e/_helpers/console-errors';
+import { scrollToClockPanel } from '@/tests/e2e/_helpers/contact-journey';
 import { horizontalOverflow as pageOverflowOf, WIDTH } from '@/tests/e2e/_helpers/geometry';
 import { drainRoutes } from '@/tests/e2e/_helpers/routes';
 import { expect, type Page, test } from '@/tests/e2e/_helpers/test';
@@ -28,7 +29,6 @@ const CLOCK_PATTERN = /^\d{2}:\d{2}:\d{2}$/;
 const TICK_TIMEOUT_MS = 5_000;
 const ERROR_STATUS_FLOOR = 400;
 const HTTP_NOT_FOUND = 404;
-const SCROLL_MARGIN_PX = 100;
 const ISLAND_READY_TIMEOUT_MS = 20_000;
 
 test.use({ deviceScaleFactor: 1 });
@@ -56,22 +56,9 @@ function watch(page: Page): Findings {
   return findings;
 }
 
-async function scrollToPanel(page: Page): Promise<void> {
-  await page.evaluate(
-    (margin) =>
-      window.scrollTo(
-        0,
-        (document.querySelector('.contact-timezone') as HTMLElement).getBoundingClientRect().top +
-          window.scrollY -
-          margin,
-      ),
-    SCROLL_MARGIN_PX,
-  );
-}
-
 async function openPanel(page: Page, path = '/') {
   await page.goto(path);
-  await scrollToPanel(page);
+  await scrollToClockPanel(page);
   const panel = page.getByTestId('contact-timezone');
   await expect(panel).toBeVisible({ timeout: ISLAND_READY_TIMEOUT_MS });
   await panel.scrollIntoViewIfNeeded();
@@ -388,7 +375,7 @@ async function dropTimezoneScript(page: Page): Promise<void> {
 async function reachFailedPanel(page: Page, path: string): Promise<Locator> {
   await dropTimezoneScript(page);
   await page.goto(path);
-  await scrollToPanel(page);
+  await scrollToClockPanel(page);
   const section = page.locator('.contact-timezone');
   await expect(section.locator('.ctz-failed > [role="alert"]')).toBeVisible({
     timeout: ISLAND_READY_TIMEOUT_MS,
@@ -431,7 +418,7 @@ test('loads the live clock from the keyboard and keeps the typed message', {
   });
   await drainRoutes(page);
 
-  await scrollToPanel(page);
+  await scrollToClockPanel(page);
   await section.getByRole('button', { name: copy.retry }).press('Enter');
 
   await expect(page.getByTestId('contact-timezone')).toBeVisible({
@@ -478,10 +465,10 @@ for (const { path, locale } of LOCALE_PATHS) {
     await removeTimezoneScript(page, typed.promise);
     const documents = documentsAsked(page);
     await page.goto(path);
-    await scrollToPanel(page);
+    await scrollToClockPanel(page);
     const message = page.locator('#sec-contact textarea');
     await message.fill('half a sentence');
-    await scrollToPanel(page);
+    await scrollToClockPanel(page);
     const section = page.locator('.contact-timezone');
     const button = section.getByRole('button', { name: copy.retry });
     await button.focus();
@@ -508,7 +495,7 @@ test('loads the page again, hash and query included, only when the visitor asks'
   await removeTimezoneScript(page, Promise.resolve());
   const documents = documentsAsked(page);
 
-  await scrollToPanel(page);
+  await scrollToClockPanel(page);
   await section.getByRole('button', { name: copy.retry }).press('Enter');
 
   const reload = section.getByRole('button', { name: copy.reload });
