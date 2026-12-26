@@ -59,7 +59,12 @@ describe('shell line parts', () => {
   it('RateLimitCountdown counts down, then announces readiness and fills the bar', async () => {
     const seconds = 3;
     mounted = await mountClient(
-      createElement(RateLimitCountdown, { seconds, announcement: 'wait please', states }),
+      createElement(RateLimitCountdown, {
+        seconds,
+        retryAt: Date.now() + seconds * MS_PER_SECOND,
+        announcement: 'wait please',
+        states,
+      }),
     );
     const visible = () => mounted?.container.querySelector('[aria-hidden="true"]');
     const announcement = within(mounted.container).getByText('wait please');
@@ -83,7 +88,12 @@ describe('shell line parts', () => {
 
   it('RateLimitCountdown shows minutes for waits of a minute or more', async () => {
     mounted = await mountClient(
-      createElement(RateLimitCountdown, { seconds: 90, announcement: 'wait', states }),
+      createElement(RateLimitCountdown, {
+        seconds: 90,
+        retryAt: Date.now() + 90 * MS_PER_SECOND,
+        announcement: 'wait',
+        states,
+      }),
     );
     expect(within(mounted.container).getByText(/! slow down:/).textContent).toContain(
       `2 ${states.minutesUnit}`,
@@ -140,6 +150,7 @@ describe('ShellLine', () => {
       kind: ShellLineKind.RateLimit,
       text: 'wait',
       retryAfter: 5,
+      retryAt: Date.now() + 5 * MS_PER_SECOND,
     });
     expect(within(withWait).getByText(/! slow down:/)).toHaveClass('shell-ratelimit-headline');
     mounted?.unmount();

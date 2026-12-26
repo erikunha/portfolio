@@ -19,7 +19,8 @@ import {
 } from '@/content/shell-ui';
 import { SITE_LOCALE } from '@/content/site-locale';
 import { shellChrome } from '@/content/terminal-chrome';
-import { STREAM_ERR_SENTINEL } from '@/lib/http/stream-protocol';
+import { HTTP_STATUS } from '@/lib/http/http-status';
+import { RETRY_AFTER_HEADER, STREAM_ERR_SENTINEL } from '@/lib/http/stream-protocol';
 import { MS_PER_SECOND } from '@/lib/time/time';
 import { installMatchMedia } from '@/tests/support/match-media';
 
@@ -34,6 +35,7 @@ const CARET = '█';
 const FRAME_MS = 20;
 const PART_WAY_MS = 200;
 const ALL_TYPED_MS = 8_000;
+const LIMIT_WAIT_S = 5;
 const ui = shellUi[SITE_LOCALE.en];
 const states = shellStates[SITE_LOCALE.en];
 const blame = serverErrorCore[SITE_LOCALE.en].message;
@@ -109,6 +111,7 @@ const isOver = (moment: Moment) => moment === Moment.Typing || moment === Moment
 type Reply = { signal: AbortSignal; headers: boolean; closed: boolean };
 type Wire = Reply & {
   respond: (body?: string) => void;
+  reply: (response: Response) => void;
   push: (text: string) => void;
   close: () => void;
   cut: () => void;
@@ -136,6 +139,11 @@ function openWire(
         wire.close();
       }
       resolve(new Response(body));
+    },
+    reply: (response) => {
+      wire.headers = true;
+      wire.closed = true;
+      resolve(response);
     },
     push: (text) => {
       if (!wire.closed) controller?.enqueue(new TextEncoder().encode(text));
@@ -165,6 +173,7 @@ function openWire(
 
 type Ending = {
   name: string;
+  moments?: Moment[];
   keepsStreamOpenWhileTyping: boolean;
   expected: (moment: Moment) => Outcome;
   happen: (moment: Moment, stage: Stage) => Promise<void>;
@@ -309,7 +318,50 @@ const stoppedAt = (moment: Moment): Outcome => {
   return ended(partial ? ui.stoppedPartial : ui.stoppedBefore, partial);
 };
 
+const replyOf = (name: string, response: () => Response, outcome: Outcome): Ending => ({
+  name,
+  moments: [Moment.Unanswered],
+  keepsStreamOpenWhileTyping: false,
+  expected: () => outcome,
+  happen: async (_moment, stage) => stage.act(() => stage.wire().reply(response())),
+});
+
+const limited = `${fillShellState(states.slowDown, { left: `${LIMIT_WAIT_S} ${states.secondsUnit}` })}. ${states.localCommands}`;
+const hint = `${states.tryPrefix} ${states.tryCommand} ${states.trySuffix} ${ui.email}`;
+
 const ENDINGS: Ending[] = [
+  replyOf(
+    'a limit reply',
+    () =>
+      Response.json(
+        { error: FAILURE },
+        {
+          status: HTTP_STATUS.tooManyRequests,
+          headers: { [RETRY_AFTER_HEADER]: String(LIMIT_WAIT_S) },
+        },
+      ),
+    ended(limited),
+  ),
+  replyOf(
+    'a refused request whose body is not JSON',
+    () => new Response('<html>broke</html>', { status: HTTP_STATUS.internalServerError }),
+    ended(
+      ui.serverError,
+      '',
+      `${states.stderrCommand} ${HTTP_STATUS.internalServerError} ${ui.serverError}${hint}`,
+    ),
+  ),
+  replyOf('an empty body', () => new Response(null), failed(ui.bodyUnavailable)),
+  {
+    name: 'the network going offline',
+    keepsStreamOpenWhileTyping: true,
+    expected: (moment) =>
+      moment === Moment.After ? answered() : failed(ui.offline, receivedAt(moment)),
+    happen: async (_moment, stage) => {
+      vi.spyOn(navigator, 'onLine', 'get').mockReturnValue(false);
+      await stage.act(() => stage.wire().cut());
+    },
+  },
   {
     name: 'a complete answer',
     keepsStreamOpenWhileTyping: true,
@@ -424,7 +476,11 @@ const ENDINGS: Ending[] = [
 ];
 
 const CELLS = ENDINGS.flatMap((ending) =>
-  Object.values(Moment).map((moment) => ({ name: ending.name, moment, ending })),
+  (ending.moments ?? Object.values(Moment)).map((moment) => ({
+    name: ending.name,
+    moment,
+    ending,
+  })),
 );
 
 function expectSettled(outcome: Exclude<Outcome, { kind: 'gone' }>, stage: Stage, heard: string[]) {
@@ -441,6 +497,7 @@ function expectSettled(outcome: Exclude<Outcome, { kind: 'gone' }>, stage: Stage
   expect(said(outcome.words)).toHaveLength(1);
   expect(said(ui.complete)).toEqual([]);
   expect(stage.input().value).toBe(QUESTION);
+  expect(vi.getTimerCount()).toBe(0);
 }
 
 function expectAtRest(stage: Stage) {
@@ -499,9 +556,10 @@ describe.each([
     await reach(moment, ending, stage);
 
     await ending.happen(moment, stage);
+    const outcome = ending.expected(moment);
+    if (outcome.kind === 'gone') expect(vi.getTimerCount()).toBe(0);
     await stage.advance(ALL_TYPED_MS);
 
-    const outcome = ending.expected(moment);
     expect(stage.wire().signal.aborted).toBe(true);
     const reports = ending.reports?.(moment) ?? 'none';
     if (reports === 'some') expect(stage.thrown.length).toBeGreaterThan(0);

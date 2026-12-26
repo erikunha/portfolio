@@ -75,7 +75,7 @@ function createWatchdog(expire: () => void) {
 
 function showWholeAnswer({ answer, setView }: Screen) {
   answer.reset();
-  setView((view) => (view.phase === 'typing' ? IDLE : view));
+  setView(IDLE);
 }
 
 function finishTyping(screen: Screen, lineId: number | undefined) {
@@ -243,7 +243,6 @@ async function readAnswer(
       showProgress(options, screen, turn);
       continue;
     }
-    if (turn.started) screen.answer.receive(turn.text);
     turn.finish(
       parsed.ok ? { type: 'end' } : { type: 'serverError', message: parsed.errorMessage },
     );
@@ -260,7 +259,6 @@ async function runTurn(
   const conversationId = conversationIdForAsk();
   const request = createAskRequest({ question, locale, conversationId });
   const turn = openTurn(options, screen, command, request);
-  let reader: ReadableStreamDefaultReader<Uint8Array> | undefined;
   try {
     showWaiting(options, screen, turn);
     const response = await request.send().catch(() => undefined);
@@ -268,7 +266,7 @@ async function runTurn(
       turn.finish(networkEnding());
       return;
     }
-    if (turn.done || request.aborted) {
+    if (turn.done) {
       response.body?.cancel().catch(() => undefined);
       return;
     }
@@ -277,14 +275,12 @@ async function runTurn(
       await finishRejected(response, turn);
       return;
     }
-    reader = request.openReader(response);
+    const reader = request.openReader(response);
     if (reader) await readAnswer(reader, options, screen, turn);
     else turn.finish({ type: 'noBody' });
   } catch (error) {
     report(error);
     turn.finish({ type: 'defect' });
-  } finally {
-    reader?.releaseLock();
   }
 }
 

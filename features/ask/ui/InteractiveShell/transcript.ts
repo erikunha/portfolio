@@ -24,7 +24,11 @@ export type Line =
       retry?: string;
       welcome?: true;
     })
-  | (LineBase & { kind: typeof ShellLineKind.RateLimit; retryAfter?: number });
+  | (LineBase & {
+      kind: typeof ShellLineKind.RateLimit;
+      retryAfter?: number;
+      retryAt?: number;
+    });
 
 export function formatRemaining(
   seconds: number,

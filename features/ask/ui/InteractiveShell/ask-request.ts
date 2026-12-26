@@ -9,7 +9,6 @@ export type AskRequest = {
   send: () => Promise<Response>;
   openReader: (response: Response) => ReadableStreamDefaultReader<Uint8Array> | undefined;
   abort: () => void;
-  readonly aborted: boolean;
 };
 
 export function createAskRequest({
@@ -35,9 +34,6 @@ export function createAskRequest({
       if (controller.signal.aborted) return;
       controller.abort();
       reader?.cancel().catch(() => undefined);
-    },
-    get aborted() {
-      return controller.signal.aborted;
     },
   };
 }

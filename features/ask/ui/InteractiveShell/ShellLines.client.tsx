@@ -22,6 +22,8 @@ const KIND_CLASS: Record<LineKind, string> = {
 };
 const COUNTDOWN_TICK_MS = MS_PER_SECOND;
 
+const secondsUntil = (time: number) => Math.max(0, Math.ceil((time - Date.now()) / MS_PER_SECOND));
+
 export function ThinkingLine({ template }: { template: string }) {
   return fillShellState(template, { seconds: useElapsedSeconds() });
 }
@@ -52,23 +54,26 @@ export function LineText({ text, ui }: { text: string; ui: ShellUi }) {
 
 export function RateLimitCountdown({
   seconds,
+  retryAt,
   announcement,
   states,
 }: {
   seconds: number;
+  retryAt: number;
   announcement: string;
   states: ShellStates;
 }) {
-  const [remaining, setRemaining] = useState(seconds);
+  const [remaining, setRemaining] = useState(() => secondsUntil(retryAt));
   useEffect(() => {
-    const deadline = Date.now() + seconds * MS_PER_SECOND;
-    const id = setInterval(() => {
-      const left = Math.max(0, Math.ceil((deadline - Date.now()) / MS_PER_SECOND));
+    const tick = () => {
+      const left = secondsUntil(retryAt);
       setRemaining(left);
       if (left === 0) clearInterval(id);
-    }, COUNTDOWN_TICK_MS);
+    };
+    const id = setInterval(tick, COUNTDOWN_TICK_MS);
+    tick();
     return () => clearInterval(id);
-  }, [seconds]);
+  }, [retryAt]);
   const headline =
     remaining === 0
       ? states.rateLimitReady
@@ -120,9 +125,14 @@ function ShellLineBody({
       />
     );
   }
-  if (line.kind === ShellLineKind.RateLimit && line.retryAfter) {
+  if (line.kind === ShellLineKind.RateLimit && line.retryAfter && line.retryAt) {
     return (
-      <RateLimitCountdown seconds={line.retryAfter} announcement={line.text} states={states} />
+      <RateLimitCountdown
+        seconds={line.retryAfter}
+        retryAt={line.retryAt}
+        announcement={line.text}
+        states={states}
+      />
     );
   }
   if (line.kind === ShellLineKind.Hint) {

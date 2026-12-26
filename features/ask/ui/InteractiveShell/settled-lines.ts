@@ -6,6 +6,7 @@ import {
   HTTP_TOO_MANY_REQUESTS,
 } from '@/lib/http/http-status';
 import { parseRetryAfter } from '@/lib/http/stream-protocol';
+import { MS_PER_SECOND } from '@/lib/time/time';
 import { formatRemaining, type Line } from './transcript';
 
 export type FailureDetail = {
@@ -35,6 +36,7 @@ function messageLines(message: string, input: SettledInput): Line[] {
         kind: ShellLineKind.RateLimit,
         text: message,
         retryAfter: detail.retryAfter,
+        retryAt: Date.now() + detail.retryAfter * MS_PER_SECOND,
       },
     ];
   }
