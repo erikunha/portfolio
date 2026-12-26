@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 const mockGet = vi.fn<() => Promise<string | null>>();
@@ -99,10 +100,8 @@ describe('hashIp: the shared salt is out of reach', () => {
     vi.unstubAllEnvs();
   });
 
-  const sharedHash = async (ip: string) => {
-    const bytes = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(`${ip}${SHARED}`));
-    return Buffer.from(bytes).toString('hex').slice(0, 16);
-  };
+  const sharedHash = (ip: string) =>
+    createHash('sha256').update(`${ip}${SHARED}`).digest('hex').slice(0, 16);
 
   it('answers with an instance salt when the read fails', async () => {
     mockGet.mockRejectedValue(new Error('store down'));
@@ -148,6 +147,6 @@ describe('hashIp: the shared salt is out of reach', () => {
 
     await vi.advanceTimersByTimeAsync(1);
     await hashIp('8.8.8.8');
-    await vi.waitFor(async () => expect(await hashIp('8.8.8.8')).toBe(await sharedHash('8.8.8.8')));
+    await vi.waitFor(async () => expect(await hashIp('8.8.8.8')).toBe(sharedHash('8.8.8.8')));
   });
 });
