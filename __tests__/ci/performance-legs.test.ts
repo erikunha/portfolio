@@ -70,6 +70,14 @@ function owners(wf: Workflow, command: string): string[] {
   );
 }
 
+const REUSE_GUARD =
+  /^(matrix\.shard == '[^']+') && !fromJSON\(needs\.detect-changes\.outputs\.reused \|\| '\{\}'\)\.(?:axe|inp)$/;
+
+const partCondition = (job: Job, command: string): string | undefined =>
+  stepsOf(job)
+    .find((step) => step.run?.trim() === command)
+    ?.if?.replace(REUSE_GUARD, '$1');
+
 function topologyViolations(wf: Workflow): string[] {
   const violations: string[] = [];
   const legs = LEGS.map((id) => wf.jobs[id]);
@@ -146,13 +154,11 @@ function topologyViolations(wf: Workflow): string[] {
   }
   const parts = mobile.strategy?.matrix?.shard ?? [];
   for (const command of ONCE_COMMANDS) {
-    const condition = stepsOf(mobile).find((step) => step.run?.trim() === command)?.if;
+    const condition = partCondition(mobile, command);
     const running = parts.filter((part) => condition === `matrix.shard == '${part}'`);
     if (running.length !== 1) violations.push(`${command} does not run in exactly one part`);
   }
-  const conditions = ONCE_COMMANDS.map(
-    (command) => stepsOf(mobile).find((step) => step.run?.trim() === command)?.if,
-  );
+  const conditions = ONCE_COMMANDS.map((command) => partCondition(mobile, command));
   if (new Set(conditions).size !== ONCE_COMMANDS.length) {
     violations.push('axe and the lab INP guard run in the same part, which unbalances the parts');
   }
