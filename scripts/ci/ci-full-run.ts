@@ -14,6 +14,7 @@ import {
 } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { failedSpecFiles, openStageRecord, type StageRecord } from '../lib/failure-record';
 import { gitText } from '../lib/git';
 import { type HeavyLockClaim, LOCK_FILE_ENV, LOCK_HOLDER_ENV } from '../lib/machine-lock';
 import {
@@ -29,6 +30,7 @@ import {
   DEFAULT_BASE,
   type Exclusion,
   hasBinary,
+  NO_TESTS_ALLOWED,
   type ServerSpec,
   type Stage,
   type StageCommand,
@@ -56,6 +58,7 @@ export interface RunnerOptions {
   keepGoing: boolean;
   server: ServerSpec;
   claim?: HeavyLockClaim;
+  record?: { fresh: boolean } | undefined;
   workflow?: Workflow;
   stageTimeoutMs?: number;
   killGraceMs?: number;
@@ -70,9 +73,10 @@ export interface Args {
   linux: LinuxScope | undefined;
   keepGoing: boolean;
   list: boolean;
+  fresh: boolean | undefined;
 }
 
-export type Stdio = 'inherit' | { log: string };
+export type Stdio = 'inherit' | { log: string } | { tee: (chunk: string) => void };
 
 export const EXIT = { OK: 0, FAILED: 1, USAGE: 2, NOT_VERIFIED: 3 } as const;
 
@@ -110,6 +114,10 @@ const BUILD_ID_FILE = '.next/BUILD_ID';
 const FIELD_SEPARATOR = '\u0000';
 const HASH = 'sha256';
 const DURATION_MINUTE_PAD = 2;
+const CAPTURED_TAIL_CHARS = 4_000_000;
+const RECORD_OWNER = 'ci:full';
+const SPEC_ARGUMENT_PREFIX = 'tests/';
+const FAILED_FILES_NOTE = 'failed files only: ';
 const VERDICT_WIDTH = 8;
 const DURATION_WIDTH = 7;
 const TITLE_WIDTH = 46;
@@ -292,6 +300,22 @@ export function childEnv(
   return { ...inherited, ...options.blank, ...options.env } as NodeJS.ProcessEnv;
 }
 
+function forwardOutput(child: ChildProcess, tee: (chunk: string) => void): void {
+  const forwarded = [
+    [child.stdout, process.stdout],
+    [child.stderr, process.stderr],
+  ] as const;
+  for (const [source, target] of forwarded) {
+    source?.setEncoding('utf8').on('data', tee).pipe(target, { end: false });
+  }
+  child.on('exit', () => {
+    const release = setTimeout(() => {
+      for (const [source] of forwarded) source?.destroy();
+    }, KILL_GRACE_MS);
+    child.on('close', () => clearTimeout(release));
+  });
+}
+
 export function startTracked(
   file: string,
   args: string[],
@@ -305,15 +329,18 @@ export function startTracked(
   },
 ): ChildProcess {
   installCleanup();
-  const logFd = options.stdio === 'inherit' ? undefined : openSync(options.stdio.log, 'a');
+  const { stdio } = options;
+  const logFd = typeof stdio === 'object' && 'log' in stdio ? openSync(stdio.log, 'a') : undefined;
+  const output = typeof stdio === 'object' && 'tee' in stdio ? 'pipe' : (logFd ?? 'inherit');
   const env = childEnv({ ...options, file });
   const child = spawn(file, args, {
     cwd: options.cwd,
     env,
-    stdio: logFd === undefined ? ['ignore', 'inherit', 'inherit'] : ['ignore', logFd, logFd],
+    stdio: ['ignore', output, output],
     detached: true,
   });
   if (logFd !== undefined) closeSync(logFd);
+  if (typeof stdio === 'object' && 'tee' in stdio) forwardOutput(child, stdio.tee);
   activeChildren.add(child);
   child.on('close', () => activeChildren.delete(child));
   child.on('error', () => activeChildren.delete(child));
@@ -523,6 +550,7 @@ interface StageRun {
   workDir: string;
   blank: Record<string, string>;
   workflow: Record<string, string>;
+  capture?: ((chunk: string) => void) | undefined;
 }
 
 interface StageResources {
@@ -530,15 +558,18 @@ interface StageResources {
   container?: ContainerSpec | undefined;
 }
 
+const colorEnv = (run: StageRun): Record<string, string> =>
+  run.capture !== undefined && process.stdout.isTTY ? { FORCE_COLOR: '1' } : {};
+
 function runChild(command: StageCommand, run: StageRun): Promise<ChildOutcome> {
   return new Promise((resolveOutcome) => {
     const child = startTracked(command.file, command.args, {
       cwd: run.options.root,
-      env: command.env ?? {},
+      env: { ...colorEnv(run), ...command.env },
       workflow: run.workflow,
       blank: run.blank,
       unset: command.unset,
-      stdio: 'inherit',
+      stdio: run.capture === undefined ? 'inherit' : { tee: run.capture },
     });
     let timedOut = false;
     let termination: Promise<void> | undefined;
@@ -719,32 +750,147 @@ const skipped = (stage: Stage, note: string): StageResult => ({
   note,
 });
 
+function buildIsCurrent(root: string): boolean {
+  try {
+    verifyBuild(root);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+const readsBuild = (stage: Stage): boolean => stage.server === true || stage.needsBuild === true;
+
+function failedFirst(
+  options: RunnerOptions,
+  selected: readonly Stage[],
+  record: StageRecord | undefined,
+): Stage[] {
+  const failed = selected.filter((stage) => record?.failedFiles(stage.id) !== undefined);
+  if (!failed.some(readsBuild) || buildIsCurrent(options.root)) return failed;
+  return selected.filter((stage) => stage.produces === 'build' || failed.includes(stage));
+}
+
+function narrowed(stage: Stage, files: readonly string[]): Stage {
+  return {
+    ...stage,
+    command: (ctx) => {
+      const command = stage.command(ctx);
+      const kept = command.args.filter((arg) => !arg.startsWith(SPEC_ARGUMENT_PREFIX));
+      return { ...command, args: [...kept, ...files, NO_TESTS_ALLOWED] };
+    },
+  };
+}
+
+interface Progress {
+  options: RunnerOptions;
+  workDir: string;
+  blank: Record<string, string>;
+  record: StageRecord | undefined;
+  fromIndex: number;
+  firstFailure: string | undefined;
+}
+
+async function runCapturing(
+  stage: Stage,
+  progress: Progress,
+): Promise<{ result: StageResult; output: string }> {
+  const { options, workDir, blank } = progress;
+  let output = '';
+  const capture = (chunk: string): void => {
+    output = `${output}${chunk}`.slice(-CAPTURED_TAIL_CHARS);
+  };
+  const workflow = stageWorkflowEnv(stage, options);
+  const run = { options, workDir, blank, workflow };
+  const result = await runStage(stage, stage.specFiles ? { ...run, capture } : run);
+  return { result, output };
+}
+
+function remember(
+  { result, output }: { result: StageResult; output: string },
+  files: readonly string[],
+  progress: Progress,
+): void {
+  const { record, options } = progress;
+  if (result.verdict === 'passed') {
+    if (files.length === 0) record?.passed(result.id);
+    return;
+  }
+  const found = failedSpecFiles(output, options.root);
+  record?.failed(result.id, found.length > 0 ? found : files);
+}
+
+async function attempt(
+  stage: Stage,
+  files: readonly string[],
+  progress: Progress,
+): Promise<StageResult> {
+  const { options, workDir, fromIndex, firstFailure } = progress;
+  const index = options.stages.indexOf(stage);
+  const reason = skipReason(stage, options, workDir, {
+    beforeFrom: index < fromIndex,
+    firstFailure,
+  });
+  const claimed = reason === undefined && options.claim ? await options.claim(stage.id) : reason;
+  if (claimed !== undefined) return skipped(stage, claimed);
+  options.log(`stage ${index + 1}/${options.stages.length}: ${stage.id}`);
+  const target = files.length > 0 ? narrowed(stage, files) : stage;
+  const outcome = await runCapturing(target, progress);
+  remember(outcome, files, progress);
+  if (outcome.result.verdict === 'failed') progress.firstFailure ??= stage.id;
+  if (files.length === 0) return outcome.result;
+  const note = [`${FAILED_FILES_NOTE}${files.join(' ')}`, outcome.result.note];
+  return { ...outcome.result, note: note.filter(Boolean).join('; ') };
+}
+
+interface Turn {
+  stage: Stage;
+  files: readonly string[];
+  first: boolean;
+}
+
+function turns(
+  options: RunnerOptions,
+  selected: readonly Stage[],
+  record: StageRecord | undefined,
+): Turn[] {
+  const failed = failedFirst(options, selected, record).map((stage) => ({
+    stage,
+    files: stage.specFiles ? (record?.failedFiles(stage.id) ?? []) : [],
+    first: true,
+  }));
+  return [...failed, ...options.stages.map((stage) => ({ stage, files: [], first: false }))];
+}
+
 export async function runStages(options: RunnerOptions): Promise<StageResult[]> {
-  const { stages } = options;
+  const { stages, record: recording } = options;
   const fromIndex =
     options.from === undefined ? 0 : stages.findIndex((stage) => stage.id === options.from);
   if (fromIndex < 0) {
     throw new Error(`unknown stage ${options.from}; stages: ${stages.map((s) => s.id).join(', ')}`);
   }
   const workDir = mkdtempSync(join(tmpdir(), 'ci-full-'));
+  const record = recording && openStageRecord(options.root, recording.fresh, RECORD_OWNER);
   const blank = localEnvBlanks(options.root);
+  const progress: Progress = {
+    options,
+    workDir,
+    blank,
+    record,
+    fromIndex,
+    firstFailure: undefined,
+  };
+  const selected = stages.filter(
+    (stage, index) => index >= fromIndex && !notSelected(stage, options),
+  );
   const results: StageResult[] = [];
-  let firstFailure: string | undefined;
-  for (const [index, stage] of stages.entries()) {
-    const reason = skipReason(stage, options, workDir, {
-      beforeFrom: index < fromIndex,
-      firstFailure,
-    });
-    const claimed = reason === undefined && options.claim ? await options.claim(stage.id) : reason;
-    if (claimed !== undefined) {
-      results.push(skipped(stage, claimed));
-      continue;
-    }
-    options.log(`stage ${index + 1}/${stages.length}: ${stage.id}`);
-    const workflow = stageWorkflowEnv(stage, options);
-    const result = await runStage(stage, { options, workDir, blank, workflow });
+  const done = new Set<Stage>();
+  for (const { stage, files, first } of turns(options, selected, record)) {
+    if (!first && done.has(stage)) continue;
+    const result = await attempt(stage, files, progress);
+    if (first && result.verdict === 'not-run') continue;
     results.push(result);
-    if (result.verdict === 'failed') firstFailure ??= stage.id;
+    if (first && files.length === 0) done.add(stage);
   }
   if (results.every((result) => result.verdict === 'passed')) {
     rmSync(workDir, { recursive: true, force: true });
@@ -853,6 +999,7 @@ export function parseArgs(argv: readonly string[], stageIds: readonly string[]):
     linux: undefined,
     keepGoing: false,
     list: false,
+    fresh: undefined,
   };
   for (let index = 0; index < argv.length; index++) {
     const flag = argv[index] as string;
@@ -862,6 +1009,7 @@ export function parseArgs(argv: readonly string[], stageIds: readonly string[]):
       index++;
     } else if (flag === '--keep-going') args.keepGoing = true;
     else if (flag === '--list') args.list = true;
+    else if (flag === '--fresh') args.fresh = true;
     else if (flag === LINUX_FLAG || flag.startsWith(LINUX_FLAG_PREFIX)) setLinux(args, flag);
     else throw new Error(`unknown argument ${flag}`);
   }

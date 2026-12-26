@@ -10,7 +10,7 @@ Every outcome that is not keep is a proposal.
 
 ### How the files are found
 
-Run from the repository root. It prints 249, which is the number of rows below.
+Run from the repository root. It prints 250, which is the number of rows below.
 
 ```sh
 git grep -lE "readFile|readdir|globSync|ls-files|existsSync|listTrackedFiles|trackedFiles|process\.cwd\(\)|import\.meta\.(dirname|url)|__dirname|helpers/(components-css|css-rules|stylesheets|production-sources|e2e-spec-sources|modules|tailwind)|scripts/lib/(css-files|e2e-specs|git)|gates/manifest|lighthouserc|from .(\.\./)+[^ ]*\.(json|ya?ml)" -- '__tests__/meta/*.test.*' '__tests__/ci/*.test.*' 'scripts/__tests__/*.test.*' ':(glob)__tests__/*.test.*' '__tests__/api/*.test.*' ':(exclude)__tests__/api/error-day-index.test.ts' '__tests__/css/*.test.*' 'app/(en)/design-system/_components/ds-labelled-table-css.test.ts' 'app/(en)/design-system/design-system-prop-tables.test.ts' 'app/(en)/design-system/design-system-route-coverage.test.ts' 'app/_composition/browser-rum.test.ts' 'app/_composition/content-visibility.test.ts' 'app/api/mcp/mcp-route-location.test.ts' 'design-system/design-system-content-agnostic.test.ts' 'design-system/ds-dead-css.test.ts' 'features/chrome/nav-chrome-offsets.test.ts' 'features/motion/type-reveal-hydration.test.ts' 'features/motion/ui/CRTOverlay/crt-governor-css.test.ts' 'features/reading/reading-views.test.tsx' 'scripts/gates/contrast-check-var.test.ts' 'scripts/gates/contrast-sage-border.test.ts' 'scripts/gates/css-token-boundary.test.ts' 'scripts/gates/lint-css-tokens.test.ts' \
@@ -87,12 +87,12 @@ scripts/__tests__/verify-static-first.test.ts
 
 | Outcome | Files |
 | --- | --- |
-| keep | 237 |
+| keep | 238 |
 | move to a tool | 6 |
 | rewrite to an effect | 1 |
 | remove | 1 |
 | remove (case) | 4 |
-| total | 249 |
+| total | 250 |
 
 `remove (case)` means that only the named cases repeat a gate and the rest of the file stays.
 When unsure, the outcome is keep.
@@ -320,6 +320,7 @@ Commit `ce37cc7d` removed three test files and moved two.
 | `scripts/__tests__/ci-full-linux-cli.test.ts` | ci:full --linux command line: lists no linux stage by default and declares one not-run entry that names the flag | keep | this test, run by `test:coverage` | not needed |
 | `scripts/__tests__/ci-full-linux.test.ts` | docker argv: pulls the image tagged with the Playwright version the lockfile resolves | keep | this test, run by `test:coverage` | not needed |
 | `scripts/__tests__/ci-full-performance-legs.test.ts` | the local mirror of the performance legs: names the leg that runs the command of stage each | keep | this test, run by `test:coverage` | not needed |
+| `scripts/__tests__/ci-full-record.test.ts` | the ci:full run after a red one: failed stages and spec files run first, then every stage; reads STAGES | keep | this test, run by `test:coverage` | not needed |
 | `scripts/__tests__/ci-full-review-fixes.test.ts` | gitleaks scans what the CI job scans: reads the scan flags out of ci.yml | keep | this test, run by `test:coverage` | not needed |
 | `scripts/__tests__/ci-full-run.test.ts` | runStages order and failure: runs one stage at a time, never overlapping the next | keep | this test, run by `test:coverage` | not needed |
 | `scripts/__tests__/ci-full-stages.test.ts` | stage order: has unique ids and starts with the cheapest whole-repository check | keep | this test, run by `test:coverage` | not needed |

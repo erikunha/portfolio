@@ -15,7 +15,7 @@ import {
 } from './ci-full-stages';
 import { parseWorkflow, workflowEnvFor } from './ci-workflow';
 
-const HELP = `pnpm ci:full [--base <ref>] [--from <stage>] [--only <stages>] [--keep-going] [--list] [--linux[=gate|changed|all]]
+const HELP = `pnpm ci:full [--base <ref>] [--from <stage>] [--only <stages>] [--keep-going] [--fresh] [--list] [--linux[=gate|changed|all]]
 
 Runs every check CI runs, one stage at a time, on this machine, and prints a table of
 passed, failed and not-run stages with their durations.
@@ -24,6 +24,7 @@ passed, failed and not-run stages with their durations.
   --from <stage>  resume at a stage; the stages before it are reported not-run
   --only <stages> run only these stages, comma separated; the others are reported not-run
   --keep-going    continue after a failed stage (default: stop at the first failure)
+  --fresh         ignore what failed last time and run in the declared order
   --list          print the stages and the declared not-run checks, run nothing
   --linux[=scope] add the Linux e2e stages: WebKit and Chromium in the CI Playwright image on Docker.
                   gate: the specs that failed on Linux before; changed (default for a bare --linux):
@@ -34,6 +35,11 @@ passed, failed and not-run stages with their durations.
 The first stage that runs takes a lock that every worktree of this user shares, and the run
 keeps it to the end. HEAVY_LOCK_WAIT_SECONDS limits the wait (default 7200); past it the
 stages are reported not-run.
+
+After a red run, the failed stages run first, with the failed spec files of a Playwright
+stage. The build runs before them when .next was built from another tree. When they pass,
+every other stage runs, and a stage that ran only its failed files runs again whole. No
+pass is reused.
 
 Exit code: 0 every stage passed; 1 a stage failed; 2 bad arguments; 3 no failure, but a stage did not run.`;
 
@@ -130,6 +136,7 @@ async function main(): Promise<number> {
     keepGoing: args.keepGoing,
     server: SERVER,
     claim,
+    record: { fresh: args.fresh === true },
     workflow: loadWorkflow(process.cwd()),
     log: (line) => err(`[ci-full] ${line}`),
   });

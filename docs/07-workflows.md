@@ -186,6 +186,16 @@ By default it uses the host's Node, browsers and fonts, and only the `contact-re
 `--linux` adds the Linux e2e stages, which run in Docker.
 Each stage's output streams to the terminal, the run stops at the first failed stage, and a table of passed, failed and not-run stages with their durations ends the run.
 
+After a red run, the next `pnpm ci:full` in the same worktree runs the failed stages first, as long as `--only` and `--from` select them.
+A Playwright stage first runs only the spec files its report named, and a row that reads `failed files only` is that partial run.
+The six build gates and every stage that serves the build need `.next`: when it was not built from the current tree, the `build` stage runs before them.
+If they still fail, the run stops and every other stage shows as not-run, unless `--keep-going` is set.
+Once they pass, every other stage runs, and a stage that ran only its failed files runs again whole. No stage pass is reused, so exit 0 means every stage passed in that run.
+Failed unit test files are narrowed inside the `ci:local` stage, by `pnpm verify`.
+The stages are saved in the record described under "The verify chain", under names that start with `ci:full/`, as each stage ends, so an interrupted run keeps what already failed.
+A record that is missing, unreadable or older than 72 hours, or a failed stage that no longer exists, leaves the declared order.
+
+
 Stages, in order:
 
 1. `ci:local`: the verify steps (Biome, types, content, gates, unit tests with coverage).
@@ -212,6 +222,7 @@ The build stage writes a stamp that records the commit, the tracked edits and a 
 | `--from <stage>` | Resumes at a stage. The stages before it are reported not-run. |
 | `--only <stages>` | Runs only the named stages (comma separated); the others are reported not-run. `--only` and `--linux` each exit 2 when given twice. It is how a Linux stage is reached after one `build`: `--linux=gate --only build,linux-e2e-webkit-desktop`. |
 | `--keep-going` | Continues after a failed stage. |
+| `--fresh` | Ignores the record of what failed and runs in the declared order. |
 | `--linux[=scope]` | Adds the Linux e2e stages. `gate` runs `LINUX_GATE_SPECS` and `LINUX_GATE_COMPONENT_SPECS`; `changed` (a bare `--linux`) adds the specs Playwright's `--only-changed` reports since the merge base, with the visual, accessibility and INP specs dropped (a listing that times out, exits non-zero, prints nothing readable or reports a Playwright error fails the stage and names the cause; an empty listing adds no spec, and the run prints how many it added); `all` runs every spec of each of the eight matrix projects as CI does, three more stages than the other scopes; naming one of those three with `--from` or `--only` under another scope exits 2. Off by default; without it the table lists `linux e2e` not-run. |
 | `--list` | Prints the stages with their commands and the declared not-run checks. Runs nothing and verifies nothing. |
 

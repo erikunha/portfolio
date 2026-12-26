@@ -62,6 +62,8 @@ export interface Stage {
   mirrors: readonly string[];
   steps: readonly string[];
   server?: boolean;
+  needsBuild?: boolean;
+  specFiles?: boolean;
   containerServer?: boolean;
   requires?: string;
   unavailable?: (ctx: StageContext) => string | undefined;
@@ -99,7 +101,7 @@ const TIMED_RESULTS_SUBDIRECTORY = 'timing';
 const RESULTS_DIRECTORY = 'test-results';
 const UNTIMED_ONLY = `--grep-invert=${TIMED_TAG}`;
 const OUTPUT_FLAG = '--output=';
-const NO_TESTS_ALLOWED = '--pass-with-no-tests';
+export const NO_TESTS_ALLOWED = '--pass-with-no-tests';
 const PLAYWRIGHT_TEST = 'pnpm playwright test';
 const CONTAINER_PLAYWRIGHT_RUN = `exec ${PLAYWRIGHT_TEST} "$@"`;
 const PERFORMANCE_DESKTOP_JOB = 'performance-desktop';
@@ -300,6 +302,7 @@ const playwright = (
     mirrors: [mirror],
     steps: [],
     server: true,
+    specFiles: true,
     command: (ctx) => ({ file, args: [...args, `--workers=${WORKERS}`], env: env(ctx) }),
   };
 };
@@ -446,6 +449,8 @@ const CI_LOCAL_STAGE = plain(
   { line: 'pnpm ci:local' },
 );
 
+const READS_BUILD: Partial<Stage> = { needsBuild: true };
+
 const GATE_STAGES: readonly Stage[] = [
   {
     id: 'commitlint',
@@ -503,12 +508,12 @@ const GATE_STAGES: readonly Stage[] = [
     produces: 'build',
     command: () => ({ file: 'pnpm', args: ['build'], env: { ...CI_BUILD_ENV } }),
   },
-  gate('bundle-check', 'Bundle size gate', ['build']),
-  gate('process-shim', 'Process shim reads gate', ['build']),
-  gate('route-js-check', 'Per-route JS budget gate', ['build']),
-  gate('critical-bytes', 'Critical-path bytes gate', ['build']),
-  gate('flight-payload', 'Flight payload gate', ['build']),
-  gate('check:route-table', 'Route table matches the build', ['build']),
+  gate('bundle-check', 'Bundle size gate', ['build'], READS_BUILD),
+  gate('process-shim', 'Process shim reads gate', ['build'], READS_BUILD),
+  gate('route-js-check', 'Per-route JS budget gate', ['build'], READS_BUILD),
+  gate('critical-bytes', 'Critical-path bytes gate', ['build'], READS_BUILD),
+  gate('flight-payload', 'Flight payload gate', ['build'], READS_BUILD),
+  gate('check:route-table', 'Route table matches the build', ['build'], READS_BUILD),
   contactRedis(),
   playwright('a11y', 'Accessibility scan (tests/a11y)', [PERFORMANCE_MOBILE_JOB]),
   playwright('inp', 'Lab INP guard (tests/inp)', [PERFORMANCE_MOBILE_JOB]),

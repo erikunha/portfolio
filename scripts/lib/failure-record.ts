@@ -1,6 +1,6 @@
 import { createHash } from 'node:crypto';
 import { existsSync, lstatSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
-import { resolve } from 'node:path';
+import { relative, resolve } from 'node:path';
 import { stripVTControlCharacters } from 'node:util';
 import type { RunOptions, StepOutcome, VerifyStep } from '../ci/verify.ts';
 import { gitText } from './git.ts';
@@ -15,6 +15,9 @@ const INSTALLED_LOCKFILE = 'node_modules/.pnpm/lock.yaml';
 const RERUN_PREFIX = 'pnpm exec vitest run';
 const FAIL_LINE = /^\s*FAIL\s+(?:\|[^|]*\|\s+)?(\S+\.test\.(?:ts|tsx|mjs))(?=\s|$)/gm;
 const OVER_BUDGET_LINE = /^(\S+\.test\.(?:ts|tsx|mjs)) took \d+ms, over the /gm;
+const SPEC_FAIL_LINE =
+  /^\s*\d+\) (?:\[[^\]]+\] \u203a )?(\S+\.(?:spec|e2e)\.tsx?):\d+:\d+ \u203a /gm;
+const SPEC_ROOT = 'tests';
 const UNCOMMITTED_MARK = ' plus uncommitted changes';
 const STOPPED = 'skipped: a step that failed before still fails';
 
@@ -43,6 +46,16 @@ export function failedTestFiles(output: string, root: string): string[] {
     [...text.matchAll(pattern)].map((match) => match[1] ?? ''),
   );
   return [...new Set(named)].filter((file) => existsSync(resolve(root, file))).sort();
+}
+
+export function failedSpecFiles(output: string, root: string): string[] {
+  const named = [...stripVTControlCharacters(output).matchAll(SPEC_FAIL_LINE)].flatMap((match) =>
+    [resolve(root, SPEC_ROOT, match[1] ?? ''), resolve(root, match[1] ?? '')]
+      .filter((path) => existsSync(path))
+      .slice(0, 1)
+      .map((path) => relative(root, path)),
+  );
+  return [...new Set(named)].sort();
 }
 
 export function recordPath(root: string): string {
@@ -253,4 +266,31 @@ export async function runRemembering(
   const outcomes = [...first, ...reused, ...later];
   savePasses(steps, outcomes, session, root);
   return outcomes;
+}
+
+export interface StageRecord {
+  failedFiles: (id: string) => readonly string[] | undefined;
+  failed: (id: string, files: readonly string[]) => void;
+  passed: (id: string) => void;
+}
+
+export function openStageRecord(
+  root: string,
+  fresh: boolean,
+  owner: string,
+): StageRecord | undefined {
+  const session = openSession(root, fresh);
+  if (session === undefined) return undefined;
+  const key = (id: string): string => `${owner}/${id}`;
+  return {
+    failedFiles: (id) => {
+      const entry = session.entries[key(id)];
+      if (entry?.status !== 'failed') return undefined;
+      return entry.files.filter((file) => existsSync(resolve(root, file)));
+    },
+    failed: (id, files) => {
+      writeEntries(session.path, { [key(id)]: entryFor(session, 'failed', files) });
+    },
+    passed: (id) => writeEntries(session.path, { [key(id)]: null }),
+  };
 }
