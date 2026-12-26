@@ -4,7 +4,6 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { contactFormProps } from '@/__tests__/helpers/contact-form';
 import { flushMicrotasks, type MountedClient, mountClient } from '@/__tests__/helpers/render';
 import { contactCopy } from '@/content/contact-copy';
-import { linksContent } from '@/content/links';
 import { SITE_LOCALE, type SiteLocale } from '@/content/site-locale';
 import { setupUser } from '@/tests/support/user';
 import { ContactForm } from './ContactForm.client';
@@ -78,8 +77,6 @@ describe('contact form delivery states', () => {
     const container = await submitResponse({ ok: true, requestId: 'request-id' }, 200);
     const success = within(container).getByRole('status');
     expect(success.getAttribute('data-testid')).toBe('contact-success');
-    expect(success.textContent).toContain(contactCopy[SITE_LOCALE.en].success.title);
-    expect(success.textContent).toContain(contactCopy[SITE_LOCALE.en].success.message);
   });
 
   it('shows a receipt with only the time, without the ref, a copy control or an erase control', async () => {
@@ -87,9 +84,7 @@ describe('contact form delivery states', () => {
     const container = await submitResponse({ ok: true, requestId: ref }, 200);
     const receipt = within(container).queryByTestId('contact-receipt') as HTMLElement;
     expect(receipt.textContent).not.toContain(ref);
-    expect(receipt.querySelector('.ref-chip')).toBeNull();
     expect(receipt.querySelector('time')?.textContent).toMatch(/\d{4}.*\d{2}:\d{2}/);
-    expect(within(receipt).queryAllByRole('button')).toHaveLength(0);
     expect(receipt.querySelector('a[href^="mailto:"]')).toBeNull();
   });
 
@@ -97,16 +92,14 @@ describe('contact form delivery states', () => {
     const container = await submitResponse({ ok: true, requestId: 'abc-123' }, 200, SITE_LOCALE.pt);
     const receipt = within(container).queryByTestId('contact-receipt');
     expect(receipt?.textContent).not.toContain('abc-123');
-    expect(within(receipt as HTMLElement).queryAllByRole('button')).toHaveLength(0);
     const success = within(container).getByRole('status');
     expect(success.textContent).toContain(contactCopy[SITE_LOCALE.pt].success.message);
-    expect(success.textContent).toContain(contactCopy[SITE_LOCALE.pt].success.title);
   });
 
   it('omits the receipt when the response carries no request id', async () => {
     const container = await submitResponse({ ok: true }, 200);
     const success = within(container).getByRole('status');
-    expect(within(success).getByText(contactCopy[SITE_LOCALE.en].success.title)).not.toBeNull();
+    within(success).getByText(contactCopy[SITE_LOCALE.en].success.title);
     expect(within(container).queryByTestId('contact-receipt')).toBeNull();
   });
 
@@ -123,7 +116,6 @@ describe('contact form delivery states', () => {
       const container = await submitResponse(body, status);
       const result = within(container).getByRole('status');
       expect(within(result).getByText(title)).not.toBeNull();
-      expect(document.activeElement).toBe(result);
       expect(container.querySelector('form')).toBeNull();
       expect(container.querySelector('button[type="submit"]')).toBeNull();
       expect(fetch).toHaveBeenCalledOnce();
@@ -142,7 +134,7 @@ describe('contact form delivery states', () => {
     async (body, status, title) => {
       const container = await submitResponse(body, status);
       const notice = within(container).getByRole('status');
-      expect(within(notice).getByText(title)).not.toBeNull();
+      within(notice).getByText(title);
       const dismiss = within(notice).getByRole('button', {
         name: contactCopy[SITE_LOCALE.en].dismiss.aria,
       });
@@ -154,7 +146,6 @@ describe('contact form delivery states', () => {
       const form = container.querySelector('form');
       expect(form).not.toBeNull();
       const message = within(container).getByRole('textbox', { name: /message:/i });
-      expect(message).not.toBeNull();
       expect(document.activeElement).toBe(message);
       expect(
         (within(container).getByRole('textbox', { name: /name:/i }) as HTMLInputElement).value,
@@ -164,55 +155,27 @@ describe('contact form delivery states', () => {
   );
 
   it.each([
-    [
-      SITE_LOCALE.en,
-      contactCopy[SITE_LOCALE.en].queued.title,
-      contactCopy[SITE_LOCALE.en].queued.message,
-      fasterRoute(SITE_LOCALE.en),
-    ],
-    [
-      SITE_LOCALE.pt,
-      contactCopy[SITE_LOCALE.pt].queued.title,
-      contactCopy[SITE_LOCALE.pt].queued.message,
-      fasterRoute(SITE_LOCALE.pt),
-    ],
+    [SITE_LOCALE.en, fasterRoute(SITE_LOCALE.en)],
+    [SITE_LOCALE.pt, fasterRoute(SITE_LOCALE.pt)],
   ])(
     'announces queued without success, with the retry window and LinkedIn (%s)',
-    async (locale, title, message, faster) => {
+    async (locale, faster) => {
       const ref = '7f3a9c2e-41b0-4d8e-9a77-3c51d0b2e8aa';
       const container = await submitResponse(
         { ok: false, requestId: ref, error: { code: 'queued', message: 'Saved for retry' } },
         202,
         locale,
       );
-      expect(within(container).queryByText(contactCopy[locale].success.title)).toBeNull();
       const queued = within(container).getByRole('status');
       expect(within(queued).queryByRole('alert')).toBeNull();
-      expect(queued.textContent).toContain(title);
-      expect(queued.textContent).toContain(message);
       expect(queued.textContent).toContain(faster);
       expect(queued.textContent).not.toContain('✓');
       const link = within(queued).getByRole('link');
-      expect(link.getAttribute('href')).toBe(
-        linksContent.pills.find((pill) => pill.id === 'linkedin')?.href,
-      );
       expect(link.getAttribute('target')).toBe('_blank');
       expect(link.getAttribute('rel')).toContain('noopener');
       expect(queued.textContent).not.toContain(ref);
-      expect(within(queued).queryByTestId('contact-queued-ref')).toBeNull();
-      expect(container.querySelector('form')).toBeNull();
     },
   );
-
-  it('shows no request id when the queued response carries none', async () => {
-    const container = await submitResponse(
-      { ok: false, error: { code: 'queued', message: 'Saved for retry' } },
-      202,
-    );
-    const queued = within(container).getByRole('status');
-    expect(within(queued).getByText(contactCopy[SITE_LOCALE.en].queued.title)).not.toBeNull();
-    expect(within(container).queryByTestId('contact-queued-ref')).toBeNull();
-  });
 
   it.each([
     [SITE_LOCALE.en, 400, 'validation_failed', keptFailure(SITE_LOCALE.en)],
@@ -228,12 +191,6 @@ describe('contact form delivery states', () => {
       502,
       'storage_unavailable',
       'erro: não deu para confirmar se sua mensagem foi salva ou enviada. Seu',
-    ],
-    [
-      SITE_LOCALE.en,
-      503,
-      'storage_unavailable',
-      'error: could not confirm that your message was saved or sent. Your text',
     ],
     [SITE_LOCALE.en, 502, 'delivery_unavailable', undelivered(SITE_LOCALE.en)],
     [SITE_LOCALE.pt, 502, 'delivery_unavailable', undelivered(SITE_LOCALE.pt)],

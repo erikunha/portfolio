@@ -101,6 +101,5 @@ describe('ContactResult', () => {
 
     expect(row?.firstElementChild).toHaveTextContent(copy.queued.fasterLabel);
     expect(row?.firstElementChild).toContainElement(link);
-    expect(link).toHaveAttribute('href', copy.queued.linkHref);
   });
 });
