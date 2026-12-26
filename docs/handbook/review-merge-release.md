@@ -197,11 +197,11 @@ flowchart LR
     promote --> verify["healthz sha is the new commit"]
 ```
 
-1. **Restore the site.** `vercel ls --prod`, then `vercel rollback <previous-url>`. It needs no code change and no build, so traffic moves in under a minute. The Hobby plan reaches only the production deployment right before the current one.
+1. **Restore the site.** `vercel ls --prod`, then `vercel rollback <previous-url>`, or **Instant Rollback** in the Vercel dashboard. The target is the production deployment right before the current one. It needs no code change and no build: expect the previous version within about 13 seconds.
 2. **Remove the bad commit from `main`.** Open a pull request with `git revert <sha>`, wait for CI and squash-merge it. A direct push does not work: the ruleset of `main` refuses it for everyone, administrators included, and `--no-verify` skips only the local hook.
-3. **Let new merges go live again.** A rollback turns off the automatic promotion, so the merged revert is built and not served. Run `vercel promote <url of that deployment>`. Until then the smoke run fails on "The canonical host serves the deployed commit" and keeps its issue open.
+3. **Let new merges go live again.** A rollback turns off the automatic promotion: new merges do not go live until a deployment is promoted, so the merged revert is built and not served. Run `vercel promote <url of that deployment>`, which serves it within seconds. A request can fail to connect while the domain moves. To go forward with no revert, promote the deployment that was current before the rollback. Until then the smoke run fails on "The canonical host serves the deployed commit" and keeps its issue open.
 
-After steps 1 and 3, check the commit with `curl -sL https://www.erikunha.dev/api/healthz | jq .sha`.
+After steps 1 and 3, check that `curl -sL https://www.erikunha.dev/api/healthz | jq .sha` shows the commit you expect and that the home page answers 200.
 
 `rollback-rehearsal.yml` rehearses step 2 every week: it reverts the latest commit on `main` in the runner only, then runs install, typecheck, tests and build on the reverted tree. It pushes nothing and never touches Vercel. A failure opens or updates the issue "Rollback rehearsal failed".
 
@@ -334,7 +334,7 @@ No gate reads these. Check them by hand.
 | Sign-in | Security settings of the GitHub and Vercel accounts | Two-step sign-in is on |
 | Domain | Registrar dashboard | The registration is current and renews before it ends |
 | Redis usage | Upstash console, database usage | Monthly commands are well under the plan limit. The free plan showed no usage alert setting, so read it by hand |
-| Edge rate limit | Vercel dashboard, Firewall, the rule on `/api/` | The rule is enabled and records its matches. It blocks only when its action is set to rate limit, and then answers 429 |
+| Edge rate limit | Vercel dashboard, Firewall, the rule on `/api/` | The rule is enabled, limits one IP address to 100 requests per 60 seconds in a fixed window, answers 429 and records its matches ([edge limit](../05-api-and-integrations.md#edge-limit)) |
 
 ### Changing the Resend key
 

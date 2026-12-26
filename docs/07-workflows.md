@@ -523,7 +523,8 @@ Otherwise the owner creates it once with `gh label create high-risk --color B602
 `rollback-rehearsal.yml` runs Mondays 06:00 UTC and on manual dispatch.
 It checks that `git revert HEAD` still produces a tree that installs, typechecks, passes its tests and builds.
 It is read-only toward production: it never pushes, never calls Vercel and holds no Vercel token.
-`vercel rollback` and `vercel promote` change production, so no workflow runs them; a person rehearses them by hand.
+It covers the slow path only, the revert on `main`.
+`vercel rollback` and `vercel promote` change production, so no workflow runs them; a person rehearses them by hand. The steps and timings are under "Rollback" in [`review-merge-release.md`](handbook/review-merge-release.md#rollback).
 
 A revert conflict or any failed step fails the `rehearse` job.
 The `report` job then opens one issue titled "Rollback rehearsal failed", or comments on the open one, and only that job holds `issues: write`.
@@ -545,7 +546,7 @@ Large features use an **integration branch + sub-PRs** (`feat/<feature>` ← `fe
 - **Platform:** Vercel (Fluid Compute, Node runtime) end-to-end. Push to `main` (via PR) deploys.
 - **Cron:** schedules are in `vercel.json`.
 - **Post-deploy:** `smoke.yml` verifies the production deployment (healthz, deployed commit, status freshness, headers, liveness, 404 pages) and keeps one issue open while a check fails or finds degraded data; its `indexnow` job then tells IndexNow which sitemap URLs changed (never fails the run).
-- **Emergency rollback:** `vercel rollback <previous-url>` restores the site, a revert pull request fixes `main`, and `vercel promote <new-url>` turns the automatic promotion back on. The steps are under "Rollback" in [`review-merge-release.md`](handbook/review-merge-release.md#rollback).
+- **Emergency rollback:** `vercel rollback <previous-url>` restores the site, a revert pull request fixes `main`, and `vercel promote <new-url>` turns the automatic promotion back on. Until a deployment is promoted, new merges do not go live. The steps are under "Rollback" in [`review-merge-release.md`](handbook/review-merge-release.md#rollback).
 - **Rollback rehearsal:** `rollback-rehearsal.yml` proves that the latest commit can be reverted. See "Weekly rollback rehearsal" under CI/CD.
 
 ## Dependency hygiene
