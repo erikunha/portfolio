@@ -358,7 +358,7 @@ describe('a withheld phrase is matched by digests', () => {
   });
 });
 
-const HELPER = 'scripts/codegen/hash-word.ts';
+const HELPER = 'scripts/ci/hash-word.ts';
 
 const hashWord = (args: string[], input: string) =>
   spawnSync(process.execPath, ['--import', 'tsx', HELPER, ...args], { input, encoding: 'utf8' });
