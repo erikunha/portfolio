@@ -218,3 +218,22 @@ Keep animation and drag updates off per-character React state. See the behaviora
 
 Other islands hold ordinary local state. `ContactForm` and `ContactTimezone` share one message store per contact section (`ContactIslandProvider`); this tab's request ids and ask conversation live in `sessionStorage` (`lib/state/request-refs.client.ts`, `features/ask/ui/conversation.client.ts`).
 
+## Component and state rules
+
+Where an island starts and how it is named is in [ADR 0002](adr/0002-dependency-rule.md) and "Component taxonomy". Where state lives, direct DOM writes and streaming are in "State architecture". This section only adds what those do not say.
+
+1. **Effects.** Use an effect only to synchronise with something outside React. Every cleanup leaves the state valid for the setup to run again, because Strict Mode runs setup, cleanup and setup in development. Example: `features/chrome/ui/PositionMeter/PositionMeter.client.tsx`.
+2. **Manual memo.** The React Compiler is off, so memoise by hand only when the work is expensive and the component renders for another reason, or when the identity feeds an effect or a context. `useMemo` is a performance hint, not a guarantee. Example: `land` in `features/contact/ui/ContactTimezone/ContactTimezone.client.tsx`.
+3. **Primitives first.** Before writing another listener or timer, use `observeInView`, `pauseWhileHidden`, `useVisibleInterval`, `useCountdown`, `useAnnouncer`, `useCopyFeedback`, `createListeners`, `afterActivation` or `subscribeMotion` from `lib/hooks`, `lib/dom`, `lib/motion` and `lib/state`.
+4. **Lazy code.** Every `lazy` and `dynamic` import degrades only its own piece, through `LazyIsland`, an `ErrorBoundary` or a fallback in the loader. React caches a rejected load, so the boundary offers a reload, not a retry. The route error screen is the one exception and falls through to `global-error`. Example: `components/LazyIsland/LazyIsland.client.tsx`.
+5. **React 19.**
+
+| Feature | Rule |
+| --- | --- |
+| `<Activity>` | Not used. Hiding it destroys effects and keeps state. |
+| `useEffectEvent` | For new code. Call it only from effects, never pass it on, never list it as a dependency. |
+| `<form action>` | Keep the current `action` plus `onSubmit` pair. |
+| `useActionState`, `useOptimistic`, `useFormStatus`, server actions | Not adopted. |
+| `use()` | Not used on the client. |
+| React Compiler | Off. |
+| `<Context value>`, `ref` as a prop | For new code. |

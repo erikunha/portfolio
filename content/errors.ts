@@ -20,7 +20,7 @@ const errorsContentFor = (locale: SiteLocale): ErrorsContent => {
       output: pt
         ? `bash: ${NOT_FOUND_PATH_TOKEN}: arquivo ou diretório inexistente`
         : `bash: ${NOT_FOUND_PATH_TOKEN}: no such file or directory`,
-      pathFallback: pt ? '/rota' : '/route',
+      pathFallback: pt ? '<endereço pedido>' : '<requested address>',
       suggestionsLabel: pt ? 'TENTE ISTO' : 'TRY INSTEAD',
       suggestionsNavLabel: pt ? 'Páginas sugeridas' : 'Suggested pages',
       suggestions: [

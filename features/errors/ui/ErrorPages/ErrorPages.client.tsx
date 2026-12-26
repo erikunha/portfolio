@@ -53,6 +53,9 @@ function ErrorReference({
   content: ErrorsContent['serverError'];
 }) {
   const { status, copy } = useCopyFeedback({ resetMs: COPIED_RESET_MS });
+  const failed = status === COPY_STATUS.Failed || status === COPY_STATUS.Unavailable;
+  const copied = status === COPY_STATUS.Copied ? content.copiedAnnouncement : '';
+  const message = failed ? `${content.refLabel} ${digest}` : copied;
 
   return (
     <p className="err-ref">
@@ -68,8 +71,8 @@ function ErrorReference({
       >
         {content.copyLabel}
       </button>
-      <span className="sr-only" role="status">
-        {status === COPY_STATUS.Copied ? content.copiedAnnouncement : ''}
+      <span className={message ? 'err-ref-status' : 'sr-only'} role="status">
+        {message}
       </span>
     </p>
   );
