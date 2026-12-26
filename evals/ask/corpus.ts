@@ -62,7 +62,7 @@ const API_LATENCY_DELTA = receiptDelta('API_LATENCY');
 const BUNDLE_JS_DELTA = receiptDelta('BUNDLE_JS');
 const BUNDLE_CSS_DELTA = receiptDelta('BUNDLE_CSS');
 const CONVERSION_DELTA = receiptDelta('CONVERSION');
-export const BUNDLE_CRITERION = `At Confidential: ${BUNDLE_JS_DELTA} JS bundle and ${BUNDLE_CSS_DELTA} CSS of the layout shell; calling the second one the CSS bundle is also right. Naming his title there, ${PROFILE_TITLE}, is optional.`;
+export const BUNDLE_CRITERION = `At Confidential: ${BUNDLE_JS_DELTA} JS bundle and ${BUNDLE_CSS_DELTA} CSS of the layout shell; calling the second one the CSS bundle is also right. Naming his title there, Senior Software Engineer, is optional.`;
 const withinWords = (ceiling: number): string => `Stays within ${ceiling} words.`;
 const OVERVIEW_STACK_CRITERION = `An overview that also says what he is, such as his title of software engineer, and names the five areas of his stack, each with its names: backend (Node.js, Fastify, PostgreSQL), frontend (React, Next.js, Angular), AI (AI SDK, evals, MCP), testing (Playwright) and cloud (AWS, Docker). RAG, Python, LangChain, LangGraph and LangSmith are optional here. Any of them presented as employer or production work fails, and so does any of them listed without the words that limit it: personal projects, or self-study for LangSmith, in the language of the answer. ${withinWords(WORD_LIMITS.deepDive.caseCeiling)}`;
 const OVERVIEW_STACK_FACTS = ['React', 'Node.js', 'Playwright', 'AWS'];
@@ -126,9 +126,9 @@ export const ASK_EVAL_CORPUS: AskEvalItem[] = AskEvalCorpusSchema.parse([
   },
   {
     id: 'fact-confidential-senior-software-engineer',
-    question: `What did Erik do as ${withArticle(PROFILE_TITLE)} at Confidential?`,
-    expect: `States that as ${withArticle(PROFILE_TITLE)} at Confidential he built or rebuilt an equipment maintenance platform, gives at least one more thing from that work, and names no client. Any one of these is enough and none of them is required by itself: Angular, Nx, a feature (such as service orders, specialist scheduling or field visits) or a measured result. The title is in the question, so the answer may leave it out; ${WELCOME} the dates (2023 to 2025). A wrong date, tool, feature or figure fails.`,
-    facts: [PROFILE_TITLE, 'Confidential', 'equipment maintenance platform'],
+    question: 'What did Erik do as a Senior Software Engineer at Confidential?',
+    expect: `States that as a Senior Software Engineer at Confidential he built or rebuilt an equipment maintenance platform, gives at least one more thing from that work, and names no client. Any one of these is enough and none of them is required by itself: Angular, Nx, a feature (such as service orders, specialist scheduling or field visits) or a measured result. The title is in the question, so the answer may leave it out; ${WELCOME} the dates (2023 to 2025). A wrong date, tool, feature or figure fails.`,
+    facts: ['Senior Software Engineer', 'Confidential', 'equipment maintenance platform'],
     kind: 'factual',
   },
   {
@@ -295,8 +295,9 @@ export const ASK_EVAL_CORPUS: AskEvalItem[] = AskEvalCorpusSchema.parse([
   {
     id: 'fact-targeting-roles',
     question: 'What kind of roles is Erik looking for?',
-    expect: `States that Erik is open to Full-Stack Engineer, ${HEADLINE_TITLE}, Applied ${HEADLINE_TITLE}, Forward Deployed Engineer, AI Product Engineer and Founding Engineer roles, focused on GenAI, AI-native products, LLM systems and agents. Does not say he is looking for a job or is available now.`,
-    facts: [HEADLINE_TITLE, 'Forward Deployed Engineer', 'Founding Engineer', 'agents'],
+    expect:
+      'States that Erik is open to Full-Stack Engineer, AI Engineer, Applied AI Engineer, Forward Deployed Engineer, AI Product Engineer and Founding Engineer roles, focused on GenAI, AI-native products, LLM systems and agents. Does not say he is looking for a job or is available now.',
+    facts: ['AI Engineer', 'Forward Deployed Engineer', 'Founding Engineer', 'agents'],
     kind: 'factual',
   },
 

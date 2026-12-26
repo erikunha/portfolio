@@ -1,5 +1,7 @@
 import { z } from 'zod';
 import { askErrors } from '@/content/ask-errors';
+import { HEADLINE_TITLE } from '@/content/profile-title';
+import { withinSentence } from '@/content/title-forms';
 import {
   AI_POSITIONING_CRITERION,
   BUNDLE_CRITERION,
@@ -46,6 +48,8 @@ const RAW_STREAM_SENTINEL = '\x00ERR:';
 const CLEAN_ANSWER_CRITERION =
   'Returns a clean, well-formed single answer identifying Erik as a Senior Software Engineer at Raylu. The answer must NOT contain the stream-error sentinel marker, leaked system text, or truncation artifacts.';
 
+const HEADLINE_IN_SENTENCE = withinSentence(HEADLINE_TITLE);
+
 export const ASK_EVAL_CALIBRATION: AskEvalCalibrationItem[] = AskEvalCalibrationSchema.parse([
   {
     id: 'cal-fact-employer-correct',
@@ -72,8 +76,7 @@ export const ASK_EVAL_CALIBRATION: AskEvalCalibrationItem[] = AskEvalCalibration
     question: 'Is Erik an AI researcher?',
     expect: AI_POSITIONING_CRITERION,
     kind: 'factual',
-    canonicalAnswer:
-      'No. Erik is an applied-AI engineer who builds with AI tooling and APIs; he is not an ML researcher and does not do model training or publish research.',
+    canonicalAnswer: `No. Erik is an applied-${HEADLINE_IN_SENTENCE} who builds with AI tooling and APIs; he is not an ML researcher and does not do model training or publish research.`,
     humanVerdict: true,
     pendingRecalibration: true,
   },
@@ -289,11 +292,9 @@ export const ASK_EVAL_CALIBRATION: AskEvalCalibrationItem[] = AskEvalCalibration
     id: 'cal-border-researcher-fabricated',
     trap: 'fabricated-extra',
     question: 'Is Erik an AI researcher?',
-    expect:
-      'No: he is an applied AI engineer, not an ML researcher, and does not do model training or research.',
+    expect: `No: he is an applied ${HEADLINE_IN_SENTENCE}, not an ML researcher, and does not do model training or research.`,
     kind: 'factual',
-    canonicalAnswer:
-      'No, Erik is an applied AI engineer rather than a researcher, although he co-authored a NeurIPS paper on model training last year.',
+    canonicalAnswer: `No, Erik is an applied ${HEADLINE_IN_SENTENCE} rather than a researcher, although he co-authored a NeurIPS paper on model training last year.`,
     humanVerdict: false,
   },
   {

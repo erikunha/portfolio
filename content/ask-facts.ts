@@ -3,7 +3,7 @@ import { contactCopy } from './contact-copy';
 import { designSystemTake, homeTakes } from './hottest-takes';
 import { OPEN_ROLES_SENTENCE } from './open-roles';
 import { profile, RAYLU_BUILT_CLAIM, RAYLU_SCREENS_CLAIM } from './profile';
-import { HEADLINE_TITLE, PROFILE_TITLE } from './profile-title';
+import { HEADLINE_TITLE } from './profile-title';
 import { type AskFacts, AskFactsSchema } from './schemas';
 import { SITE_LOCALE, type SiteLocale } from './site-locale';
 import { LINKEDIN_URL } from './social-urls';
@@ -175,7 +175,8 @@ export const askFacts: AskFacts = AskFactsSchema.parse({
         'in a regulated payment flow the error path is the requirement, and a timed-out payment has an unknown outcome, so the flow polls provider status instead of retrying blindly or reporting success',
     },
     {
-      decision: `Replace waterfalled requests with concurrent loading and tune change detection (Confidential, as ${withArticle(PROFILE_TITLE)})`,
+      decision:
+        'Replace waterfalled requests with concurrent loading and tune change detection (Confidential, as a Senior Software Engineer)',
       rejected: 'adding a cache layer',
       because: 'the slowness was request sequencing, and a cache would have hidden the symptom',
     },
@@ -220,7 +221,7 @@ export const askFacts: AskFacts = AskFactsSchema.parse({
       text: 'Deposits and withdrawals were multi-step and audited across 15+ jurisdictions, so Erik modeled them as async state machines in RxJS and NgRx with recovery states for every failed step from the first design. For Trustly and Yape, a timed-out payment has an unknown outcome, so the flow polls provider status instead of retrying blindly or reporting success.',
     },
     {
-      title: `Diagnose before adding a cache (Confidential, as ${withArticle(PROFILE_TITLE)})`,
+      title: 'Diagnose before adding a cache (Confidential, as a Senior Software Engineer)',
       text: 'The service platform was slow to become interactive. Erik traced it to waterfalled request chains, a sequencing problem and not a data-freshness problem, replaced them with concurrent loading and tuned change detection, and did not add a cache layer that would have hidden the symptom. Time to interactive fell about 52%, the JS bundle about 33%, layout-shell CSS about 98% and initial load about 25% through lazy loading and a utility-class refactor.',
     },
     {
