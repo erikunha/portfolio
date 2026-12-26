@@ -149,15 +149,13 @@ describe('aiMajor (extract the `ai` dependency major from a package.json string)
     expect(aiMajor(pkg('^6.0.208'))).not.toBe(aiMajor(pkg('^7.0.14')));
   });
 
-  it('honors pnpm.overrides.ai with PRECEDENCE (closes the override-bypass class)', () => {
-    const withOverride = JSON.stringify({
-      dependencies: { ai: '^6.0.208' },
-      pnpm: { overrides: { ai: '7.0.0' } },
-    });
-    const noOverride = JSON.stringify({ dependencies: { ai: '^6.0.208' } });
-    expect(aiMajor(withOverride)).toBe(7);
-    expect(aiMajor(noOverride)).toBe(6);
-    expect(aiMajor(withOverride)).not.toBe(aiMajor(noOverride));
+  it('honors overrides.ai with PRECEDENCE (closes the override-bypass class)', () => {
+    const manifest = JSON.stringify({ dependencies: { ai: '^6.0.208' } });
+    const settings = 'minimumReleaseAge: 1\noverrides:\n  zod: ^4.0.0\n  ai: 7.0.0\n';
+    expect(aiMajor(manifest, settings)).toBe(7);
+    expect(aiMajor(manifest, "overrides:\n  'ai': '^7.0.0'\n")).toBe(7);
+    expect(aiMajor(manifest, 'allowBuilds:\n  ai: true\n')).toBe(6);
+    expect(aiMajor(manifest)).toBe(6);
   });
 });
 

@@ -128,7 +128,7 @@ describe('findViolations', () => {
   });
 
   it.each(['preinstall', 'install', 'postinstall'])(
-    'fails a %s script on a package outside pnpm.onlyBuiltDependencies',
+    'fails a %s script on a package outside allowBuilds',
     (script) => {
       const violations = findViolations(
         input({
@@ -141,16 +141,16 @@ describe('findViolations', () => {
       expect(violations).toHaveLength(1);
       expect(violations[0]).toMatch(/clsx/);
       expect(violations[0]).toContain(script);
-      expect(violations[0]).toMatch(/onlyBuiltDependencies/);
+      expect(violations[0]).toMatch(/allowBuilds/);
     },
   );
 
-  it('allows an install script on a package listed in pnpm.onlyBuiltDependencies', () => {
+  it('allows an install script on a package allowed in allowBuilds', () => {
     const base = input();
     expect(
       findViolations({
         ...base,
-        manifest: { ...base.manifest, pnpm: { onlyBuiltDependencies: ['clsx'] } },
+        allowBuilds: { clsx: true },
         installed: {
           clsx: { license: 'MIT', installScripts: ['postinstall'] },
           vitest: CLEAN_INSTALL,
@@ -159,12 +159,25 @@ describe('findViolations', () => {
     ).toEqual([]);
   });
 
-  it('allows an install script on a package listed in pnpm.ignoredBuiltDependencies', () => {
+  it('treats an allowBuilds entry that is not a boolean as undecided', () => {
+    const violations = findViolations(
+      input({
+        allowBuilds: { clsx: 'set this to true or false' },
+        installed: {
+          clsx: { license: 'MIT', installScripts: ['postinstall'] },
+          vitest: CLEAN_INSTALL,
+        },
+      }),
+    );
+    expect(violations).toEqual([expect.stringMatching(/clsx.*allowBuilds/)]);
+  });
+
+  it('allows an install script on a package refused in allowBuilds', () => {
     const base = input();
     expect(
       findViolations({
         ...base,
-        manifest: { ...base.manifest, pnpm: { ignoredBuiltDependencies: ['clsx'] } },
+        allowBuilds: { clsx: false },
         installed: {
           clsx: { license: 'MIT', installScripts: ['postinstall'] },
           vitest: CLEAN_INSTALL,
@@ -215,6 +228,7 @@ describe('normalizeLicense', () => {
 });
 
 interface Fixture {
+  workspace?: string;
   manifest?: object;
   vetting?: object | string | null;
   installed?: Record<string, object>;
@@ -230,6 +244,7 @@ function runOn(fixture: Fixture): { code: number; out: string } {
     writeFileSync(file, body);
   };
   write('package.json', JSON.stringify(fixture.manifest ?? {}));
+  if (fixture.workspace !== undefined) write('pnpm-workspace.yaml', fixture.workspace);
   if (fixture.vetting !== null) {
     write(
       'dependency-vetting.json',
@@ -305,9 +320,10 @@ describe('check-dependency-vetting (process)', { timeout: SUBPROCESS_TEST_TIMEOU
     expect(r.code).toBe(0);
   });
 
-  it('allows an install script once the package is listed in pnpm.onlyBuiltDependencies', () => {
+  it('allows an install script once the package is allowed in allowBuilds', () => {
     const r = runOn({
-      manifest: { ...CLSX_MANIFEST, pnpm: { onlyBuiltDependencies: ['clsx'] } },
+      manifest: CLSX_MANIFEST,
+      workspace: 'allowBuilds:\n  clsx: true\n',
       vetting: CLSX_VETTING,
       installed: { clsx: { name: 'clsx', license: 'MIT', scripts: { postinstall: 'node x.js' } } },
     });
@@ -325,9 +341,10 @@ describe('check-dependency-vetting (process)', { timeout: SUBPROCESS_TEST_TIMEOU
     expect(r.out).toMatch(/clsx.*install/);
   });
 
-  it('allows an implicit node-gyp install once the package is in pnpm.onlyBuiltDependencies', () => {
+  it('allows an implicit node-gyp install once the package is in allowBuilds', () => {
     const r = runOn({
-      manifest: { ...CLSX_MANIFEST, pnpm: { onlyBuiltDependencies: ['clsx'] } },
+      manifest: CLSX_MANIFEST,
+      workspace: 'allowBuilds:\n  clsx: true\n',
       vetting: CLSX_VETTING,
       installed: { clsx: { name: 'clsx', license: 'MIT' } },
       installedFiles: { clsx: ['binding.gyp'] },

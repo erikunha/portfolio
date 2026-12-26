@@ -240,7 +240,7 @@ Commit `ce37cc7d` removed three test files and moved two.
 | `__tests__/meta/no-inline-aria-copy.test.ts` | accessible names carry no inlined copy: takes every aria-label, aria-valuetext, alt and title word from content, not from the component | keep | this test, run by `test:coverage` | not needed |
 | `__tests__/meta/no-real-waits.test.ts` | unit wait policy: holds real sleeps and extended timeouts at zero through the blocking ratchet gate | keep | this test, run by `test:coverage` | not needed |
 | `__tests__/meta/owned-module-mocks.test.ts` | unit tests exercise owned logic: requires the real each even with a shared factory | keep | this test, run by `test:coverage` | not needed |
-| `__tests__/meta/pnpm-overrides-live.test.ts` | pnpm.overrides: flags an override whose package is absent and one whose range nothing resolves to | keep | this test, run by `test:coverage` | not needed |
+| `__tests__/meta/pnpm-overrides-live.test.ts` | pnpm overrides: flags an override whose package is absent and one whose range nothing resolves to | keep | this test, run by `test:coverage` | not needed |
 | `__tests__/meta/pre-commit-hook.test.ts` | .husky/pre-commit: lints staged files and scans staged secrets | keep | this test, run by `test:coverage` | not needed |
 | `__tests__/meta/pre-push-hook.test.ts` | .husky/pre-push: hands every pushed ref line to the selector | keep | this test, run by `test:coverage` | not needed |
 | `__tests__/meta/require-assertions.test.ts` | the runtime assertion requirement: is switched on for every project of the unit suite | keep | this test, run by `test:coverage` | not needed |

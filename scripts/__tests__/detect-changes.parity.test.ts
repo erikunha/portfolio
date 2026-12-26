@@ -90,12 +90,28 @@ describe('detect-changes parity (real git)', { timeout: SUBPROCESS_TEST_TIMEOUT_
     ).toEqual({ ai: 'false', app: 'true', ui: 'true' });
   });
 
-  it('row 8: pnpm.overrides bump (no lock diff) -> ui re-armed via render slice', () => {
+  it('row 8: override bump in pnpm-workspace.yaml (no lock diff) -> ui re-armed via render slice', () => {
+    const seed = () => {
+      baseSeed();
+      write('pnpm-workspace.yaml', 'minimumReleaseAge: 1\noverrides:\n  zod: ^4.4.0\n');
+    };
     expect(
-      runScenario(baseSeed, () =>
-        write('package.json', PKG({ pnpm: { overrides: { zod: '4.4.3' } } })),
+      runScenario(seed, () =>
+        write('pnpm-workspace.yaml', 'minimumReleaseAge: 1\noverrides:\n  zod: ^4.4.3\n'),
       ),
     ).toEqual({ ai: 'false', app: 'true', ui: 'true' });
+  });
+
+  it('row 8b: another pnpm-workspace.yaml setting -> ui stays unarmed', () => {
+    const seed = () => {
+      baseSeed();
+      write('pnpm-workspace.yaml', 'minimumReleaseAge: 1\noverrides:\n  zod: ^4.4.0\n');
+    };
+    expect(
+      runScenario(seed, () =>
+        write('pnpm-workspace.yaml', 'minimumReleaseAge: 2\noverrides:\n  zod: ^4.4.0\n'),
+      ),
+    ).toEqual({ ai: 'false', app: 'true', ui: 'false' });
   });
 
   it('row 9: package.json absent at BASE (added) -> null fallback, no throw', () => {

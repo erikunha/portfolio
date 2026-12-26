@@ -2,6 +2,7 @@
 import { existsSync, readFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { isMain } from '../lib/is-main';
+import { type PnpmSettings, readPnpmSettings } from '../lib/pnpm-settings';
 
 const DEPENDENCY_BLOCKS = ['dependencies', 'devDependencies', 'optionalDependencies'] as const;
 const INSTALL_SCRIPTS = ['preinstall', 'install', 'postinstall'] as const;
@@ -27,13 +28,13 @@ export interface Manifest {
   dependencies?: Record<string, string>;
   devDependencies?: Record<string, string>;
   optionalDependencies?: Record<string, string>;
-  pnpm?: { onlyBuiltDependencies?: string[]; ignoredBuiltDependencies?: string[] };
 }
 
 export interface VettingInput {
   manifest: Manifest;
   vetting: Record<string, VettingEntry>;
   installed: Record<string, InstalledPackage | undefined>;
+  allowBuilds?: PnpmSettings['allowBuilds'];
 }
 
 interface RawPackageJson {
@@ -121,18 +122,22 @@ function dependencyViolations(
   violations.push(...licenseViolations(record, pkg));
   if (pkg.installScripts.length > 0 && !decidedToBuild.has(name)) {
     violations.push(
-      `${name}: runs ${pkg.installScripts.join(', ')} but is in neither pnpm.onlyBuiltDependencies nor pnpm.ignoredBuiltDependencies`,
+      `${name}: runs ${pkg.installScripts.join(', ')} but allowBuilds in pnpm-workspace.yaml has no true or false for it`,
     );
   }
   return violations;
 }
 
-export function findViolations({ manifest, vetting, installed }: VettingInput): string[] {
+export function findViolations({
+  manifest,
+  vetting,
+  installed,
+  allowBuilds = {},
+}: VettingInput): string[] {
   const direct = directDependencies(manifest);
-  const decidedToBuild = new Set([
-    ...(manifest.pnpm?.onlyBuiltDependencies ?? []),
-    ...(manifest.pnpm?.ignoredBuiltDependencies ?? []),
-  ]);
+  const decidedToBuild = new Set(
+    Object.keys(allowBuilds).filter((name) => typeof allowBuilds[name] === 'boolean'),
+  );
 
   const orphans = Object.keys(vetting)
     .filter((name) => !direct.includes(name))
@@ -166,7 +171,8 @@ function main(): void {
   const installed: Record<string, InstalledPackage | undefined> = {};
   for (const name of directDependencies(manifest)) installed[name] = readInstalled(root, name);
 
-  const violations = findViolations({ manifest, vetting, installed });
+  const { allowBuilds } = readPnpmSettings(root);
+  const violations = findViolations({ manifest, vetting, installed, allowBuilds });
   if (violations.length === 0) {
     console.log('✓ dependency-vetting: 0 violations');
     return;
@@ -174,7 +180,7 @@ function main(): void {
   console.error(`✗ dependency-vetting: ${violations.length} violation(s):`);
   for (const v of violations) console.error(`  ${v}`);
   console.error(
-    `  Every direct dependency needs a purpose and license in ${VETTING_FILE}; install scripts need pnpm.onlyBuiltDependencies or pnpm.ignoredBuiltDependencies.`,
+    `  Every direct dependency needs a purpose and license in ${VETTING_FILE}; install scripts need true or false under allowBuilds in pnpm-workspace.yaml.`,
   );
   process.exit(EXIT_VIOLATION);
 }

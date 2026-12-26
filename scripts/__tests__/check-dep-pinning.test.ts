@@ -8,9 +8,10 @@ const SUBPROCESS_TEST_TIMEOUT_MS = 60_000;
 
 const SCRIPT = join(process.cwd(), 'scripts/gates/check-dep-pinning.ts');
 
-function runOn(pkg: object): { code: number; out: string } {
+function runOn(pkg: object, workspace?: string): { code: number; out: string } {
   const dir = mkdtempSync(join(tmpdir(), 'deppin-'));
   writeFileSync(join(dir, 'package.json'), JSON.stringify(pkg));
+  if (workspace !== undefined) writeFileSync(join(dir, 'pnpm-workspace.yaml'), workspace);
   try {
     const out = execFileSync(
       process.execPath,
@@ -77,31 +78,22 @@ describe('check-dep-pinning', { timeout: SUBPROCESS_TEST_TIMEOUT_MS }, () => {
   });
 
   it('fails when a pnpm override is an open >= range', () => {
-    const r = runOn({
-      dependencies: {},
-      devDependencies: {},
-      pnpm: { overrides: { postcss: '>=8.5.23' } },
-    });
+    const r = runOn({}, "overrides:\n  postcss: '>=8.5.23'\n");
     expect(r.code).toBe(1);
-    expect(r.out).toContain('pnpm.overrides.postcss');
+    expect(r.out).toContain('overrides.postcss');
   });
 
   it('fails when a pnpm override is unbounded', () => {
-    const r = runOn({
-      dependencies: {},
-      devDependencies: {},
-      pnpm: { overrides: { lodash: 'latest' } },
-    });
+    const r = runOn({}, 'overrides:\n  lodash: latest\n');
     expect(r.code).toBe(1);
-    expect(r.out).toContain('pnpm.overrides.lodash');
+    expect(r.out).toContain('overrides.lodash');
   });
 
   it('passes bounded overrides, including selector keys', () => {
-    const r = runOn({
-      dependencies: {},
-      devDependencies: {},
-      pnpm: { overrides: { 'body-parser@1': '^1.20.9', '@lhci/cli>chrome-launcher': '^1.2.2' } },
-    });
+    const r = runOn(
+      {},
+      "overrides:\n  'body-parser@1': ^1.20.9\n  '@lhci/cli>chrome-launcher': ^1.2.2\n",
+    );
     expect(r.code).toBe(0);
   });
 });

@@ -20,6 +20,11 @@ const NUL = '\0';
 const LIST_SEPARATOR = ', ';
 const ABSENT_SLICE = 'null';
 const PACKAGE_JSON = 'package.json';
+const PNPM_SETTINGS = 'pnpm-workspace.yaml';
+const RENDER_SETTING_KEYS = ['overrides', 'patchedDependencies', 'allowBuilds'] as const;
+const TOP_LEVEL_LINE = /^[^\s#]/;
+const BLANK_OR_COMMENT_LINE = /^\s*(#.*)?$/;
+const AI_OVERRIDE_LINE = /^\s+(?:'ai'|"ai"|ai):\s*['"]?([^'"\s#]+)/;
 const LOCKFILE = 'pnpm-lock.yaml';
 const LOG_PREFIX = '[detect-changes]';
 
@@ -85,16 +90,33 @@ export function computeCategories({
 }
 
 interface PackageJsonShape {
-  pnpm?: { overrides?: { ai?: unknown } };
   dependencies?: { ai?: unknown };
   devDependencies?: { ai?: unknown };
   browserslist?: unknown;
 }
 
-export function aiMajor(pkgJsonString: string): number | null {
+function settingsBlock(text: string, key: string): string[] {
+  const lines = text.split(LINE_BREAK);
+  const start = lines.findIndex((line) => line.startsWith(`${key}:`));
+  if (start === -1) return [];
+  const rest = lines.slice(start + 1);
+  const end = rest.findIndex((line) => TOP_LEVEL_LINE.test(line));
+  const body = end === -1 ? rest : rest.slice(0, end);
+  return [lines[start] ?? '', ...body.filter((line) => !BLANK_OR_COMMENT_LINE.test(line))];
+}
+
+function aiOverride(settingsText: string): string | undefined {
+  for (const line of settingsBlock(settingsText, 'overrides')) {
+    const spec = AI_OVERRIDE_LINE.exec(line)?.[1];
+    if (spec !== undefined) return spec;
+  }
+  return undefined;
+}
+
+export function aiMajor(pkgJsonString: string, settingsText = ''): number | null {
   try {
     const pkg = JSON.parse(pkgJsonString) as PackageJsonShape | null;
-    const spec = pkg?.pnpm?.overrides?.ai ?? pkg?.dependencies?.ai ?? pkg?.devDependencies?.ai;
+    const spec = aiOverride(settingsText) ?? pkg?.dependencies?.ai ?? pkg?.devDependencies?.ai;
     if (typeof spec !== 'string') return null;
     const major = Number.parseInt(spec.replace(LEADING_NON_DIGITS, ''), DECIMAL_RADIX);
     return Number.isNaN(major) ? null : major;
@@ -114,12 +136,17 @@ function unclassifiedChanges(base: string, head: string): string[] {
     .filter((file) => file !== '' && !isClassified(file));
 }
 
+export function renderProjection(pkgText: string, settingsText: string): string {
+  const pkg = JSON.parse(pkgText) as PackageJsonShape;
+  const settings = RENDER_SETTING_KEYS.map((key) => settingsBlock(settingsText, key));
+  return canonicalJSON({ browserslist: pkg.browserslist ?? null, settings });
+}
+
 function renderSlice(ref: string): string {
   const text = showAtRef(ref, PACKAGE_JSON);
   if (text === null) return ABSENT_SLICE;
   try {
-    const pkg = JSON.parse(text) as PackageJsonShape;
-    return canonicalJSON({ browserslist: pkg.browserslist ?? null, pnpm: pkg.pnpm ?? null });
+    return renderProjection(text, showAtRef(ref, PNPM_SETTINGS) ?? '');
   } catch {
     return ABSENT_SLICE;
   }
@@ -127,7 +154,7 @@ function renderSlice(ref: string): string {
 
 function aiMajorAtRef(ref: string): number | null {
   const text = showAtRef(ref, PACKAGE_JSON);
-  return text === null ? null : aiMajor(text);
+  return text === null ? null : aiMajor(text, showAtRef(ref, PNPM_SETTINGS) ?? '');
 }
 
 function aiLockAtRef(ref: string): string {

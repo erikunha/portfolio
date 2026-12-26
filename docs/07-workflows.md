@@ -312,7 +312,7 @@ Every key named in a `.env*.local` file (names only) is blanked, so the app cann
 - A changed file that no list and no needs-no-job entry covers sets all four.
 - `app` and `ui` also cover the files that app and browser test sources import from outside the lists.
 - `ai` is also true when the `ai` package major or any AI dependency version in `pnpm-lock.yaml` changed.
-- `ui` is also true when the `browserslist` or `pnpm` section of `package.json` changed, and it excludes `evals/**` and `lib/env.test.ts`.
+- `ui` is also true when the `browserslist` of `package.json`, or the `overrides`, `patchedDependencies` or `allowBuilds` of `pnpm-workspace.yaml`, changed, and it excludes `evals/**` and `lib/env.test.ts`.
 - Changes under `tests/visual/` or `tests/e2e/` set both `app` and `ui`, so baseline-only and e2e-only PRs run the functional and visual jobs.
 - A change to `.github/actions/setup/`, which every expensive job runs, sets both `app` and `ui`.
 - `contact` covers the contact outbox: `features/contact/server/`, `features/contact/model/`, the contact routes, `tests/redis/`, `vitest.redis.config.ts`, `ci.yml`, the setup action, `package.json`, the lockfile and the import closure of the Redis tests and their config.
@@ -512,8 +512,8 @@ Fix a failing surface at its cause. Do not lower the release age, widen a range,
 ### Updating dependencies
 
 1. Bump with `pnpm up`, naming the packages. Dependabot opens no pull request, so the owner does this. Leave `zod` out of `pnpm up --latest`: it is held.
-2. `pnpm check:dep-pinning` wants a `^` range by default and a `~` range for the packages in `TILDE_REQUIRED` (`scripts/gates/check-dep-pinning.ts`). `pnpm.overrides` entries need a `^` or `~` range too.
-3. A new direct dependency needs a `purpose` and a `license` in `dependency-vetting.json`, and the license must equal the installed one. A package with an install script goes in `pnpm.onlyBuiltDependencies` or `pnpm.ignoredBuiltDependencies`. A removed dependency loses its entry.
+2. `pnpm check:dep-pinning` wants a `^` range by default and a `~` range for the packages in `TILDE_REQUIRED` (`scripts/gates/check-dep-pinning.ts`). The `overrides` entries of `pnpm-workspace.yaml` need a `^` or `~` range too.
+3. A new direct dependency needs a `purpose` and a `license` in `dependency-vetting.json`, and the license must equal the installed one. A package with an install script gets `true` (run it) or `false` (refuse it) under `allowBuilds` in `pnpm-workspace.yaml`. A removed dependency loses its entry.
 4. Run `pnpm install --frozen-lockfile` after the change (lesson 30 in `docs/handbook/lessons.md`).
 5. A Next bump follows [Upgrading Next](#upgrading-next).
 6. Run `pnpm check:dep-pinning`, `pnpm check:dependency-vetting`, `pnpm check:lockfile-trust` and `pnpm audit --audit-level=moderate`.
@@ -524,7 +524,7 @@ Do the steps in order, in one pull request. Do not run `next upgrade`, `next upg
 
 1. **Age.** Read the publish date with `npm view next time --json`. The release must be at least 7 days old (`minimumReleaseAge` in `pnpm-workspace.yaml`). Only a security fix may come earlier: add the exact versions to `minimumReleaseAgeExclude` with a removal date and record why in `docs/decisions/` ([ADR 0020](adr/0020-dependency-intake.md)). No date, no upgrade.
 2. **Baseline.** Note the client total and the per-route table that the `build` job printed on the last `main` run.
-3. **Drop the old patch.** Delete the `next@<old>` entry of `pnpm.patchedDependencies` in `package.json` and its file in `patches/`. With the old entry in place pnpm stops with `ERR_PNPM_UNUSED_PATCH`.
+3. **Drop the old patch.** Delete the `next@<old>` entry of `patchedDependencies` in `pnpm-workspace.yaml` and its file in `patches/`. With the old entry in place pnpm stops with `ERR_PNPM_UNUSED_PATCH`.
 4. **Bump.** `pnpm up next@~<new> @next/mdx@~<new>`. Keep the `~` ranges. Bump `react`, `react-dom` and their types only when the version guide asks. Prove with `pnpm check:dep-pinning`.
 5. **Read the new docs.** In `node_modules/next/dist/docs/app/guides/upgrading/`, read `codemods.md` and the `version-N.md` of every major crossed, including its browser and Node requirements. Run only the codemods that apply, at the target version: `pnpm dlx @next/codemod@<new> <codemod> <path>`, once for each folder that holds affected code. A codemod that reports `0 ok` may have the wrong path: check the file count. Review the diff.
 6. **Patch again.** `pnpm patch next@<new>`, empty `dist/build/polyfills/polyfill-module.js` and `dist/build/polyfills/polyfill-nomodule.js` in the folder it prints, then `pnpm patch-commit <folder>`. Prove with `pnpm test scripts/__tests__/next-polyfill-patch.test.ts`. The browser floor does not change with the bump.

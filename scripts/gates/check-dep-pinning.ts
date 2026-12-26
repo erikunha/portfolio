@@ -1,4 +1,6 @@
 import { readFileSync } from 'node:fs';
+import { dirname } from 'node:path';
+import { readPnpmSettings } from '../lib/pnpm-settings';
 
 type DependencyMap = Record<string, unknown>;
 
@@ -6,7 +8,6 @@ interface PackageManifest {
   dependencies?: DependencyMap;
   devDependencies?: DependencyMap;
   optionalDependencies?: DependencyMap;
-  pnpm?: { overrides?: DependencyMap };
 }
 
 const DEFAULT_MANIFEST_PATH = 'package.json';
@@ -56,14 +57,14 @@ for (const block of DEPENDENCY_BLOCKS) {
   }
 }
 
-for (const [name, raw] of Object.entries(manifest.pnpm?.overrides ?? {})) {
+for (const [name, raw] of Object.entries(readPnpmSettings(dirname(manifestPath)).overrides ?? {})) {
   if (typeof raw !== 'string') continue;
   const spec = raw.trim();
   if (PRERELEASE_EXACT.test(spec)) continue;
   if (BANNED.test(spec)) {
-    violations.push(`  pnpm.overrides.${name}: "${raw}" is unbounded`);
+    violations.push(`  overrides.${name}: "${raw}" is unbounded`);
   } else if (!RANGED.test(spec)) {
-    violations.push(`  pnpm.overrides.${name}: "${raw}" is not a ^ or ~ range`);
+    violations.push(`  overrides.${name}: "${raw}" is not a ^ or ~ range`);
   }
 }
 
