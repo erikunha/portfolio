@@ -207,13 +207,17 @@ describe('PSI metric breakdown: route response', () => {
     });
     const res = await GET(req as never);
     const body = await res.json();
-    expect(body.metrics.desktop).toMatchObject({ fcp: 900, lcp: 1800, lcpElement: LCP_SELECTOR });
-    expect(body.metrics.mobile).toMatchObject({ tbt: 120, cls: 0.02, speedIndex: 1500 });
-    expect(body.desktop).not.toHaveProperty('metrics');
-    expect(body.desktop.performance).toBe(90);
+    expect(body.data.metrics.desktop).toMatchObject({
+      fcp: 900,
+      lcp: 1800,
+      lcpElement: LCP_SELECTOR,
+    });
+    expect(body.data.metrics.mobile).toMatchObject({ tbt: 120, cls: 0.02, speedIndex: 1500 });
+    expect(body.data.desktop).not.toHaveProperty('metrics');
+    expect(body.data.desktop.performance).toBe(90);
   });
 
-  it('reports null metrics for a strategy that failed', async () => {
+  it('names every strategy that failed and returns no metrics for it', async () => {
     process.env.PSI_API_KEY = 'test-key';
     process.env.CRON_SECRET = TEST_CRON_SECRET;
     mockFetch.mockRejectedValue(new Error('down'));
@@ -222,6 +226,10 @@ describe('PSI metric breakdown: route response', () => {
       headers: { authorization: `Bearer ${TEST_CRON_SECRET}` },
     });
     const body = await (await GET(req as never)).json();
-    expect(body.metrics).toEqual({ desktop: null, mobile: null });
+    expect(body).not.toHaveProperty('data');
+    expect(body.error.issues).toEqual([
+      { path: ['desktop'], code: 'refresh_failed' },
+      { path: ['mobile'], code: 'refresh_failed' },
+    ]);
   });
 });

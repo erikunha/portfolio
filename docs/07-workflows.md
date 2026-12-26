@@ -396,12 +396,12 @@ A completed score below `thresholds.break` on any file exits 1, including a veri
 
 An interrupted runner, a missing planned result, a source with only runtime failures, or a covered survivor that ran zero tests yields exit 2. Missing, malformed or empty reports also yield exit 2. The job records the reason. A run that fails prints the last 40 lines of Stryker's output. It publishes scores, survivor details and report locations only after checking the reports against the plan.
 
-**Dependabot:** `.github/dependabot.yml` waits 7 days (`cooldown.default-days`, the same window as `minimumReleaseAge` in `pnpm-workspace.yaml`) before opening a version update.
-It splits npm and Actions updates into three groups: `security`, `majors` and `rest` (minor and patch).
-The npm ecosystem also has two peer-locked groups listed first, `ai-sdk` (`ai` and `@ai-sdk/*`) and `vitest` (`vitest` and `@vitest/*`). npm updates ignore `zod` major and minor bumps, the hold in `AGENTS.md`.
-`__tests__/ci/dependabot-config.test.ts` fails a cooldown shorter than the pnpm window.
-Both ecosystems set `open-pull-requests-limit: 0`, so Dependabot opens no version update pull requests.
+**Dependabot:** both ecosystems in `.github/dependabot.yml`, npm and Actions, set `open-pull-requests-limit: 0`, so Dependabot opens no version update pull request.
 The owner bumps with `pnpm up --latest`.
+The limit does not count security updates.
+GitHub opens them when the repository settings allow it, in the `security` group of each ecosystem.
+The rest of the file shapes version updates, so it acts only if the limit is raised: a 7 day `cooldown.default-days` (the same window as `minimumReleaseAge` in `pnpm-workspace.yaml`), the groups `majors` and `rest` (minor and patch), the peer-locked npm groups `ai-sdk` (`ai` and `@ai-sdk/*`) and `vitest` (`vitest` and `@vitest/*`), and no `zod` major or minor bump, the hold in `AGENTS.md`.
+`__tests__/ci/dependabot-config.test.ts` fails a cooldown shorter than the pnpm window and a limit other than zero.
 
 **Token permissions:** every workflow sets a top-level `permissions` block of `contents: read` (`{}` for `smoke.yml`), and each job lists only the extra scopes it uses.
 `attest-build` takes `id-token: write` and `attestations: write`, and `coverage-comment` takes `pull-requests: write`.
@@ -486,13 +486,13 @@ Nine surfaces guard the dependency graph. Each answers one question.
 | 5 | Audit | Does the lockfile contain a known vulnerability of moderate severity or higher? | `pnpm audit --audit-level=moderate` in `ci.yml` | `unit` job, on every push and on pull requests that change the lockfile |
 | 6 | Publish trust | Did a pinned version lose the publish evidence that an earlier one had? | `pnpm check:lockfile-trust` (`scripts/gates/check-lockfile-trust.ts`), needs network | `unit` job, on every push and on pull requests that change the lockfile |
 | 7 | Dependency review | Does this pull request add a high-severity or denied-license package? | `dependency-review` job in `ci.yml` (`fail-on-severity: high`, GPL and AGPL denied) | Pull requests only |
-| 8 | Dependabot | Which dependencies and actions have a newer version, grouped into one pull request per kind? | `.github/dependabot.yml`: weekly, seven-day cooldown, `zod` held back, `open-pull-requests-limit: 0` so it opens no pull requests. The owner bumps with `pnpm up --latest` | Weekly |
+| 8 | Dependabot | Does a dependency or action have a vulnerability that a newer version fixes? | `.github/dependabot.yml`: `open-pull-requests-limit: 0`, so no version update pull requests; security updates go in the `security` group. The owner bumps versions with `pnpm up --latest` | When an advisory has a fix, if the repository settings allow security updates |
 | 9 | Tool pins | Are the binaries no package manager tracks (gitleaks, semgrep) still current? | `pnpm check:tool-pins`, `.github/workflows/tool-pins.yml` | Weekly; a stale pin is a nudge and blocks no pull request |
 
 ### How the surfaces fit
 
 The release-age gate refuses a version younger than seven days.
-When every version in a range is that young, resolution fails, and so does the Dependabot update that needs it.
+When every version in a range is that young, resolution fails, and so does a bump or a Dependabot security update that needs it.
 CI installs frozen and never resolves, so the weekly `.github/workflows/lockfile-resolution-probe.yml` run is the only report of that block.
 
 Adding a direct dependency touches three surfaces at once: the manifest range must pass the pinning gate (3), the package needs a purpose and license entry (4), and the lockfile changes (1, then 5, 6 and 7 on the pull request).

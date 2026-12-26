@@ -9,7 +9,7 @@ import { HTTP_STATUS } from '@/lib/http/http-status';
 import { log } from '@/lib/log/log';
 import { getLighthouseLimit } from '@/lib/rate-limit/rate-limit';
 import { clientRateLimitKey } from '@/lib/server/rate-limit-key';
-import { err } from '@/lib/server/route';
+import { err, ok } from '@/lib/server/route';
 
 export async function GET(req: NextRequest): Promise<Response> {
   try {
@@ -28,15 +28,22 @@ export async function GET(req: NextRequest): Promise<Response> {
     log.warn('lighthouse rate-limit unavailable, allowing request', { err: error });
   }
 
+  const requestId = crypto.randomUUID();
   try {
     const scores = await getScores();
     const isFallback = scores.fetchedAt === LIGHTHOUSE_FALLBACK.fetchedAt;
-    return Response.json(scores, {
-      headers: isFallback
+    return ok({
+      requestId,
+      data: scores,
+      extraHeaders: isFallback
         ? { 'Cache-Control': 'no-store' }
         : { 'Cache-Control': `public, max-age=${LIGHTHOUSE_TTL_S}, stale-while-revalidate=3600` },
     });
   } catch {
-    return Response.json(LIGHTHOUSE_FALLBACK, { headers: { 'Cache-Control': 'no-store' } });
+    return ok({
+      requestId,
+      data: LIGHTHOUSE_FALLBACK,
+      extraHeaders: { 'Cache-Control': 'no-store' },
+    });
   }
 }

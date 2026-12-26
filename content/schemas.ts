@@ -140,7 +140,11 @@ export const AboutContentSchema = z.object({
     repoNewTabNote: z.string().min(1),
     tokens: z
       .array(
-        z.object({ id: z.number().int().nonnegative(), text: z.string(), className: z.string() }),
+        z.object({
+          id: z.number().int().nonnegative(),
+          text: z.string().min(1),
+          className: z.string(),
+        }),
       )
       .min(1),
   }),
@@ -177,6 +181,19 @@ export const PerfReceiptSchema = z.object({
   after: z.number().nonnegative().optional(),
 });
 
+const AskMetricSchema = z.discriminatedUnion('key', [
+  z.object({
+    key: z.enum(['evalPassRate', 'jailbreakResistance', 'costPerAnswer']),
+    label: z.string().min(1),
+    description: z.string().min(1),
+  }),
+  z.object({
+    key: z.literal('p95LatencyMs'),
+    label: z.string().min(1),
+    description: z.literal(''),
+  }),
+]);
+
 export const MeasuredSchema = z.object({
   format: z.object({
     locale: z.string().min(1),
@@ -208,15 +225,7 @@ export const MeasuredSchema = z.object({
     percentUnit: z.string().min(1),
     latencyUnit: z.string().min(1),
     currencyUnit: z.string().min(1),
-    metrics: z
-      .array(
-        z.object({
-          key: z.enum(['evalPassRate', 'jailbreakResistance', 'p95LatencyMs', 'costPerAnswer']),
-          label: z.string().min(1),
-          description: z.string(),
-        }),
-      )
-      .length(ASK_METRIC_COUNT),
+    metrics: z.array(AskMetricSchema).length(ASK_METRIC_COUNT),
   }),
   psi: z.object({
     title: z.string().min(1),

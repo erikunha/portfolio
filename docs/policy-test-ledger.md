@@ -10,7 +10,7 @@ Every outcome that is not keep is a proposal.
 
 ### How the files are found
 
-Run from the repository root. It prints 232, which is the number of rows below.
+Run from the repository root. It prints 233, which is the number of rows below.
 
 ```sh
 git grep -lE "readFile|readdir|globSync|ls-files|existsSync|listTrackedFiles|trackedFiles|process\.cwd\(\)|import\.meta\.(dirname|url)|__dirname|helpers/(components-css|css-rules|stylesheets|production-sources|e2e-spec-sources|modules|tailwind)|scripts/lib/(css-files|e2e-specs|git)|gates/manifest|lighthouserc|from .(\.\./)+[^ ]*\.(json|ya?ml)" -- '__tests__/meta/*.test.*' '__tests__/ci/*.test.*' 'scripts/__tests__/*.test.*' ':(glob)__tests__/*.test.*' '__tests__/api/*.test.*' ':(exclude)__tests__/api/error-day-index.test.ts' '__tests__/css/*.test.*' 'app/(en)/design-system/_components/ds-labelled-table-css.test.ts' 'app/(en)/design-system/design-system-prop-tables.test.ts' 'app/(en)/design-system/design-system-route-coverage.test.ts' 'app/_composition/browser-rum.test.ts' 'app/_composition/content-visibility.test.ts' 'app/api/mcp/mcp-route-location.test.ts' 'design-system/design-system-content-agnostic.test.ts' 'design-system/ds-dead-css.test.ts' 'features/chrome/nav-chrome-offsets.test.ts' 'features/motion/type-reveal-hydration.test.ts' 'features/motion/ui/CRTOverlay/crt-governor-css.test.ts' 'features/reading/reading-views.test.tsx' 'scripts/gates/contrast-check-var.test.ts' 'scripts/gates/contrast-sage-border.test.ts' 'scripts/gates/css-token-boundary.test.ts' 'scripts/gates/lint-css-tokens.test.ts' \
@@ -84,12 +84,12 @@ scripts/__tests__/verify-static-first.test.ts
 
 | Outcome | Files |
 | --- | --- |
-| keep | 220 |
+| keep | 221 |
 | move to a tool | 6 |
 | rewrite to an effect | 1 |
 | remove | 1 |
 | remove (case) | 4 |
-| total | 232 |
+| total | 233 |
 
 `remove (case)` means that only the named cases repeat a gate and the rest of the file stays.
 When unsure, the outcome is keep.
@@ -148,7 +148,7 @@ Commit `ce37cc7d` removed three test files and moved two.
 | `__tests__/ci/claude-workflow-tools.test.ts` | claude.yml tool restriction: allows read-only tools and none that write | keep | this test, run by `test:coverage` | not needed |
 | `__tests__/ci/codeowners-coverage.test.ts` | CODEOWNERS covers the files that decide what merges and what ships: each has an owner | keep | this test, run by `test:coverage` | not needed |
 | `__tests__/ci/composite-setup-action.test.ts` | the shared install setup composite action: exists as a composite action | keep | this test, run by `test:coverage` | not needed |
-| `__tests__/ci/dependabot-config.test.ts` | dependabot.yml and the install-time release-age window: each waits at least as long as pnpm minimumReleaseAge before opening a version update | keep | this test, run by `test:coverage` | not needed |
+| `__tests__/ci/dependabot-config.test.ts` | dependabot.yml and the install-time release-age window: each cooldown is at least pnpm minimumReleaseAge, and no ecosystem opens version updates | keep | this test, run by `test:coverage` | not needed |
 | `__tests__/ci/dependabot-peer-groups.test.ts` | dependabot.yml groups packages that are locked to one version together: finds the npm ecosystem (anti-vacuous) | keep | this test, run by `test:coverage` | not needed |
 | `__tests__/ci/e2e-matrix-coverage.test.ts` | ci.yml e2e-functional matrix: runs every Playwright project except the declared ungated ones | keep | this test, run by `test:coverage` | not needed |
 | `__tests__/ci/e2e-spec-inventory.test.ts` | e2e spec inventory: lists every spec under tests/e2e at any depth, never fewer than the floor | keep | this test, run by `test:coverage` | not needed |
@@ -210,6 +210,7 @@ Commit `ce37cc7d` removed three test files and moved two.
 | `app/api/mcp/mcp-route-location.test.ts` | MCP route location: serves MCP from the fixed /api/mcp route and has no catch-all dynamic segment under /api | keep | this test, run by `test:coverage` | not needed |
 | `__tests__/meta/agent-merge-lock.test.ts` | agent merge lock: makes Claude Code ask the owner before each merge route | keep | this test, run by `test:coverage` | not needed |
 | `__tests__/meta/ai-config.test.ts` | AI configuration guard: names no harness, provider-routing or local-machine term in any tracked file | keep | this test, run by `test:coverage` | not needed |
+| `__tests__/meta/api-envelope.test.ts` | the JSON envelope of app/api: is left only by the routes listed as having their own shape, each named in STANDARDS.md | keep | this test, run by `test:coverage` | not needed |
 | `__tests__/meta/argos-capture.test.ts` | the capture that goes to Argos: passes the page, the name and the element through | keep | this test, run by `test:coverage` | not needed |
 | `__tests__/meta/capture-publication-branch.test.ts` | the capture checkout switches branches during qualification: each: publishes the qualified capture only from the original feature branch | keep | this test, run by `test:coverage` | not needed |
 | `__tests__/meta/ci-browser-install.test.ts` | ci.yml keeps the browser cache small and per browser: finds every job that installs browsers | keep | this test, run by `test:coverage` | not needed |
@@ -238,7 +239,7 @@ Commit `ce37cc7d` removed three test files and moved two.
 | `__tests__/meta/gitignore-env-files.test.ts` | meta: the .gitignore ignores every env and credential path: each is ignored | keep | this test, run by `test:coverage` | not needed |
 | `__tests__/meta/gitignore-worktree-symlinks.test.ts` | meta: .gitignore covers the paths the agent-worktree harness symlinks: each is ignored when materialised as a symlink | keep | this test, run by `test:coverage` | not needed |
 | `__tests__/meta/glyph-coverage.test.ts` | the checks that read the faces and the stylesheets: reports a glyph the faces lack and accepts the ones they hold | keep | this test, run by `test:coverage` | not needed |
-| `__tests__/meta/layer-direction.test.ts` | import direction rules in biome.json: accepts design-system importing the string-only class joiner | keep | this test, run by `test:coverage` | not needed |
+| `__tests__/meta/layer-direction.test.ts` | import direction rules in biome.json, and the one doorway into design-system for `.ts`, `.tsx` and `.mdx` files | keep | this test, run by `test:coverage` | not needed |
 | `__tests__/meta/leading-integrity.test.ts` | meta: the line box is rounded, and nothing bypasses it: uses no Tailwind leading utility, which would set line-height directly | keep | this test, run by `test:coverage` | not needed |
 | `__tests__/meta/no-inline-aria-copy.test.ts` | accessible names carry no inlined copy: takes every aria-label, aria-valuetext, alt and title word from content, not from the component | keep | this test, run by `test:coverage` | not needed |
 | `__tests__/meta/no-real-waits.test.ts` | unit wait policy: holds real sleeps and extended timeouts at zero through the blocking ratchet gate | keep | this test, run by `test:coverage` | not needed |

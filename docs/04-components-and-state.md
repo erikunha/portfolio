@@ -118,7 +118,7 @@ The text remains in the DOM and accessibility tree; no client JavaScript is adde
 
 ## The design system
 
-Eleven primitives in `design-system/components/` (all server components); **nine exported** from `design-system/index.ts` (`Field` and `BrandIcon` are imported by path, not through the barrel, to keep their code out of client chunks).
+Eleven primitives in `design-system/components/` (all server components); **nine exported** from `design-system/index.ts` (`Field` and `BrandIcon` are imported from their folder `index.ts`, not through the barrel, to keep their code out of client chunks).
 The docs also provide the client `CopyButton` under `app/(en)/design-system/_components/`.
 
 | Primitive       | Type       | Variant surface                                                                |

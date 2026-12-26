@@ -1,6 +1,6 @@
 {
   "/cv": {
-    "hash": "47fa7c01fb53ead4",
+    "hash": "9a9466fb40397463",
     "lastModified": "2026-12-26"
   },
   "/design-system/changelog": {
@@ -8,11 +8,11 @@
     "lastModified": "2026-12-22"
   },
   "/design-system/components": {
-    "hash": "6fd46c91e7c08c51",
-    "lastModified": "2026-12-24"
+    "hash": "396a7059ed3da380",
+    "lastModified": "2026-12-26"
   },
   "/design-system/enforcement": {
-    "hash": "b50c7cd1001adaad",
+    "hash": "646fbc47fbd06f0d",
     "lastModified": "2026-12-26"
   },
   "/design-system/foundations/colors": {
@@ -36,8 +36,8 @@
     "lastModified": "2026-12-12"
   },
   "/design-system/primitives/brand-icon": {
-    "hash": "4fa2996267c4c6ce",
-    "lastModified": "2026-12-22"
+    "hash": "11c633a29f93a713",
+    "lastModified": "2026-12-26"
   },
   "/design-system/primitives/button": {
     "hash": "97d5297405b86b82",
@@ -76,47 +76,47 @@
     "lastModified": "2026-12-12"
   },
   "/design-system/primitives/window-chrome": {
-    "hash": "5801bcfb831cde22",
-    "lastModified": "2026-12-24"
+    "hash": "c21110d981e00d79",
+    "lastModified": "2026-12-26"
   },
   "/design-system/tokens": {
     "hash": "1fd4884d62409020",
     "lastModified": "2026-12-26"
   },
   "/links/en": {
-    "hash": "fec11c80fc647389",
+    "hash": "bd70afbe5d49c8ae",
     "lastModified": "2026-12-26"
   },
   "/": {
-    "hash": "dd06a11c90bdc75d",
+    "hash": "3f5bf87f3f284029",
     "lastModified": "2026-12-26"
   },
   "/privacy": {
-    "hash": "9b70867b2ee45a6b",
+    "hash": "6bc8eb9875b7808b",
     "lastModified": "2026-12-26"
   },
   "/summary": {
-    "hash": "714325df2c7ed143",
+    "hash": "838bb5eb0241af78",
     "lastModified": "2026-12-26"
   },
   "/links": {
-    "hash": "b80ac97eb0923fff",
+    "hash": "2b60de377a93d69a",
     "lastModified": "2026-12-26"
   },
   "/pt/cv": {
-    "hash": "a277285a871e8e1a",
+    "hash": "630a759e9e5ebcca",
     "lastModified": "2026-12-26"
   },
   "/pt": {
-    "hash": "d241314e38f79fe9",
+    "hash": "95a03381aacfc8f2",
     "lastModified": "2026-12-26"
   },
   "/pt/privacy": {
-    "hash": "84b42a5be9e89feb",
+    "hash": "4fa17f523eb3434c",
     "lastModified": "2026-12-26"
   },
   "/pt/summary": {
-    "hash": "8e19eda25cfd2190",
+    "hash": "e058aae5bea302be",
     "lastModified": "2026-12-26"
   }
 }

@@ -41,15 +41,19 @@ describe('GET /api/lighthouse', () => {
     vi.restoreAllMocks();
   });
 
-  it('returns scores JSON with public cache-control header on success', async () => {
+  it('returns the scores in the envelope with a public cache-control header', async () => {
     const { GET } = await import('@/app/api/lighthouse/route');
     const req = request();
     const res = await GET(req);
 
     expect(res.status).toBe(200);
     const body = await res.json();
-    expect(body.performance).toBe(97);
-    expect(body.fetchedAt).toBe('2026-01-01T00:00:00.000Z');
+    expect(body).toEqual({
+      ok: true,
+      requestId: res.headers.get('X-Request-Id'),
+      data: cachedScores,
+    });
+    expect(body.requestId).toEqual(expect.any(String));
 
     const cc = res.headers.get('Cache-Control');
     expect(cc).toContain('public');
@@ -64,7 +68,7 @@ describe('GET /api/lighthouse', () => {
     const res = await GET(req);
 
     const body = await res.json();
-    expect(body.fetchedAt).toBe('-');
+    expect(body.data.fetchedAt).toBe('-');
     expect(res.headers.get('Cache-Control')).toBe('no-store');
   });
 
@@ -76,7 +80,7 @@ describe('GET /api/lighthouse', () => {
     const res = await GET(req);
 
     const body = await res.json();
-    expect(body.fetchedAt).toBe('-');
+    expect(body.data.fetchedAt).toBe('-');
     expect(res.headers.get('Cache-Control')).toBe('no-store');
   });
 
@@ -103,7 +107,7 @@ describe('GET /api/lighthouse', () => {
     const res = await GET(request());
 
     expect(res.status).toBe(200);
-    expect(await res.json()).toEqual(cachedScores);
+    expect(await res.json()).toMatchObject({ ok: true, data: cachedScores });
     expect(logs.warn).toHaveBeenCalledWith(
       'lighthouse rate-limit unavailable, allowing request',
       expect.objectContaining({ err: expect.any(Error) }),
