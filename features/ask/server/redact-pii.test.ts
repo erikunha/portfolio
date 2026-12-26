@@ -42,3 +42,9 @@ describe('lib/ask/redact-pii', () => {
     expect(out.split(PHONE_PLACEHOLDER)).toHaveLength(3);
   });
 });
+
+it.each(['1 ', '1.', '(1) '])('never throws on millions of %j', (unit) => {
+  const text = `${unit.repeat(2_000_000)} tail-marker`;
+
+  expect(redactPii(text)).not.toContain('tail-marker');
+});

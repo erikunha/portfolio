@@ -15,6 +15,7 @@ type Update = {
   directory?: string;
   directories?: string[];
   cooldown?: { 'default-days'?: number };
+  'open-pull-requests-limit'?: number;
   groups?: Record<string, Group>;
 };
 
@@ -41,6 +42,10 @@ describe('dependabot.yml and the install-time release-age window', () => {
       expect(update.cooldown?.['default-days']).toBeGreaterThanOrEqual(releaseAgeDays);
     },
   );
+
+  it.each(ecosystems)('$ecosystem opens no version update pull request', ({ update }) => {
+    expect(update['open-pull-requests-limit']).toBe(0);
+  });
 
   it.each(ecosystems)(
     '$ecosystem splits its updates into security, majors and rest groups',

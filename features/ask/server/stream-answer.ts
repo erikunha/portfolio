@@ -1,10 +1,12 @@
 import { type FinishReason, streamText } from 'ai';
+import { SHELL_LIMITS } from '@/content/shell-ui';
 import { SITE_LOCALE, type SiteLocale } from '@/content/site-locale';
 import {
   classifyFinish,
   FINISH_REASON_INTERRUPTED,
   type FinishOutcome,
 } from '@/features/ask/server/classify-finish';
+import { ASK_GATEWAY_OPTIONS } from '@/features/ask/server/gateway-route';
 import type { AskInteractionStatus } from '@/features/ask/server/interaction-log';
 import { ASK_MODEL } from '@/features/ask/server/model';
 import { createStreamGuard, type GuardVerdict } from '@/features/ask/server/output-guard';
@@ -21,7 +23,9 @@ const TELEMETRY_FUNCTION_ID = 'ask';
 
 const ANSWER_WITHOUT_THINKING = { anthropic: { thinking: { type: 'disabled' } } } as const;
 
-const MID_STREAM_TIMEOUT_MS = 15_000;
+const STALL_HEADROOM_MS = 3_000;
+
+export const ASK_STALL_LIMIT_MS = SHELL_LIMITS.requestTimeoutMs - STALL_HEADROOM_MS;
 
 const MID_STREAM_TIMEOUT_MESSAGE = 'mid-stream timeout';
 
@@ -51,7 +55,8 @@ export type RunState = {
   upstreamFailed: boolean;
   usageRejected: boolean;
   clientGone: boolean;
-  firstChunkSeen: boolean;
+  receivedChars: number;
+  lastSentAt: number;
   status: AskInteractionStatus;
   failureReason: AskFailureReason | null;
   truncated: boolean;
@@ -108,7 +113,7 @@ function requestAnswer(context: AskContext, state: RunState, abortSignal: AbortS
   return streamText({
     model: ASK_MODEL,
     maxOutputTokens: ASK_MAX_OUTPUT_TOKENS,
-    providerOptions: ANSWER_WITHOUT_THINKING,
+    providerOptions: { ...ANSWER_WITHOUT_THINKING, gateway: ASK_GATEWAY_OPTIONS },
     abortSignal,
     telemetry: { functionId: TELEMETRY_FUNCTION_ID, recordInputs: false, recordOutputs: false },
     instructions: {
@@ -131,6 +136,7 @@ function requestAnswer(context: AskContext, state: RunState, abortSignal: AbortS
 
 async function nextChunk(read: AnswerRead): Promise<IteratorResult<string> | typeof CLIENT_GONE> {
   let watchdog: ReturnType<typeof setTimeout> | undefined;
+  const quietLeftMs = read.state.lastSentAt + ASK_STALL_LIMIT_MS - Date.now();
   try {
     return await Promise.race([
       read.iterator.next(),
@@ -138,7 +144,7 @@ async function nextChunk(read: AnswerRead): Promise<IteratorResult<string> | typ
       new Promise<never>((_, reject) => {
         watchdog = setTimeout(
           () => reject(new Error(MID_STREAM_TIMEOUT_MESSAGE)),
-          MID_STREAM_TIMEOUT_MS,
+          Math.max(0, quietLeftMs),
         );
       }),
     ]);
@@ -174,7 +180,7 @@ async function* readAnswers(read: AnswerRead): AsyncGenerator<AnswerEvent, void,
       yield { kind: 'ending', outcome: await classifyStreamEnd(read) };
       return;
     }
-    state.firstChunkSeen = true;
+    state.receivedChars += next.value.length;
     state.modelCall.firstTextAt ??= performance.now();
     const verdict = guard.inspect(next.value);
     if (!verdict.ok) {

@@ -2,8 +2,8 @@ import { mkdtempSync, readFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { WORD_LIMITS } from '@/evals/ask/corpus';
 
-import { ANSWER_WORD_CEILING } from '@/evals/ask/corpus';
 import * as judgeModule from '@/evals/ask/judge';
 import * as publisher from '@/evals/ask/redis-publish';
 
@@ -38,7 +38,7 @@ describe('runEvaluation code grades and interval', () => {
     const answers = [
       'He is taking the work of the platform to AI and he ships it.',
       'He works for the company and he is the engineer of the platform.',
-      'the '.repeat(ANSWER_WORD_CEILING + 1),
+      'the '.repeat(WORD_LIMITS.firstAnswer.caseCeiling + 1),
     ];
     let call = 0;
     const post = vi.fn(async () => new Response(answers[call++]));

@@ -1,6 +1,7 @@
 import { NextRequest } from 'next/server';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { errorFingerprint } from '@/lib/errors/error-fingerprint';
+import { utcDay } from '@/lib/time/time';
 import { sharedFakeRedis as redis } from '@/tests/support/fake-redis';
 import { spyOnLog } from '@/tests/support/log';
 
@@ -137,5 +138,22 @@ describe('latest error sample beside the first record', () => {
     vi.setSystemTime(new Date(DIGEST_AT));
     await digest();
     expect(mailText()).toContain('chunk 1');
+  });
+});
+
+describe('what an error report stores', () => {
+  beforeEach(async () => {
+    redis.recover();
+    await redis.flushall();
+  });
+
+  it('leaves the email address out of the message and the stack', async () => {
+    const message = 'no user jane@example.com';
+    await report({ message, stack: `Error: ${message}\n${REAL_STACK}` });
+
+    const cleaned = 'no user <email>';
+    const stack = `Error: ${cleaned}\n${REAL_STACK}`;
+    const key = `err:${RELEASE}:${utcDay(new Date())}:${fingerprintOf(cleaned, stack)}`;
+    expect(await stored(key)).toMatchObject({ message: cleaned, stack });
   });
 });

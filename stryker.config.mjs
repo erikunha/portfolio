@@ -40,6 +40,7 @@ export default {
   dryRunTimeoutMinutes: 30,
   ignorePatterns: ['.claude/skills', '/.stryker-tmp', '/.stryker-changed-*'],
   symlinkNodeModules: false,
+  disableTypeChecks: false,
   buildCommand,
   ignoreStatic: true,
   incremental: true,

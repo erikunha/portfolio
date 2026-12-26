@@ -48,8 +48,6 @@ function identityLines(today: Date): string[] {
     `Current title: ${profile.title}`,
     `Current employer: ${profile.currentEmployer.name}, ${profilePresentation[SITE_LOCALE.en].employerContext}, ${FUNDS_PHRASE}`,
     `Experience: ${YEARS_OF_EXPERIENCE_LABEL} in production systems`,
-    `Core stack: ${profile.stackLine}`,
-    `AI focus: ${profile.aiLine}`,
   ];
 }
 

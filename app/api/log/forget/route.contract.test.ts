@@ -97,9 +97,9 @@ describe('/api/log/forget contract against a fake repository', () => {
 
   it('sends no empty delete when the keys fill exactly one batch', async () => {
     const ownKeys = askLogDatesInTtl(NOW).length;
-    const indexAndContactKeys = 2;
+    const indexContactAndLinkKeys = 3;
     const siblings = Array.from(
-      { length: ONE_FULL_BATCH - ownKeys - indexAndContactKeys },
+      { length: ONE_FULL_BATCH - ownKeys - indexContactAndLinkKeys },
       (_unused, i) => `ask:log:2026-11-10:00000000-0000-4000-8000-${String(i).padStart(12, '1')}`,
     );
     for (const sibling of siblings) await redis.sadd(INDEX_KEY, sibling);

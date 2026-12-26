@@ -150,7 +150,7 @@ const cvCopyEn: CvCopy = {
       label: 'LLM Systems & Evaluation',
       items: [
         'eval harness design',
-        'LLM-as-judge calibrated against human labels',
+        'LLM-as-judge calibrated against labelled cases',
         'model migration gated on evals',
         'spend budgets',
         'tracing (Langfuse, OpenTelemetry)',
@@ -339,7 +339,7 @@ const cvCopyPt: CvCopy = {
       label: 'Sistemas LLM e Avaliação',
       items: [
         'design de harness de avaliação',
-        'LLM-as-judge calibrado contra rótulos humanos',
+        'LLM-as-judge calibrado contra casos rotulados',
         'migração de modelo condicionada a avaliações',
         'orçamentos de gasto',
         'tracing (Langfuse, OpenTelemetry)',

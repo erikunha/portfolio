@@ -41,6 +41,9 @@ function answering(): void {
 const today = () => new Date().toISOString().slice(0, 10);
 const logKeyOf = (res: Response) => `ask:log:${today()}:${res.headers.get('X-Request-Id') ?? ''}`;
 
+const linkKeyOf = (res: Response) => `ask:conv-of:${res.headers.get('X-Request-Id') ?? ''}`;
+const sortedMembers = async (index: string) => (await redis.smembers(index)).map(String).sort();
+
 async function ask(body: Record<string, unknown>): Promise<Response> {
   const { POST } = await import('@/app/api/ask/route');
   const res = await POST(askRequest(body));
@@ -97,18 +100,18 @@ describe('/api/ask stores each answer under its conversation', () => {
     expect(record).toMatchObject({ requestId, conversationId: CONVERSATION });
     expect(logKeyOf(res)).toMatch(new RegExp(`^ask:log:\\d{4}-\\d{2}-\\d{2}:${requestId}$`));
     expect(await redis.ttl(logKeyOf(res))).toBe(KV_TTL_S);
-    expect(await redis.smembers(index)).toEqual([logKeyOf(res)]);
+    expect(await sortedMembers(index)).toEqual([linkKeyOf(res), logKeyOf(res)]);
     expect(await redis.ttl(index)).toBe(KV_TTL_S);
 
     const transaction =
       write.mock.contexts[write.mock.calls.findIndex(([key]) => key === logKeyOf(res))];
     expect(multi.mock.results.map(({ value }) => value)).toContain(transaction);
     expect(member).toHaveBeenCalledWith(index, logKeyOf(res));
-    expect(member.mock.contexts[member.mock.calls.findIndex(([key]) => key === index)]).toBe(
+    expect(member.mock.contexts[member.mock.calls.findLastIndex(([key]) => key === index)]).toBe(
       transaction,
     );
     expect(expiry).toHaveBeenCalledWith(index, KV_TTL_S);
-    expect(expiry.mock.contexts[expiry.mock.calls.findIndex(([key]) => key === index)]).toBe(
+    expect(expiry.mock.contexts[expiry.mock.calls.findLastIndex(([key]) => key === index)]).toBe(
       transaction,
     );
     expect(execute.mock.contexts).toContain(transaction);
@@ -120,7 +123,10 @@ describe('/api/ask stores each answer under its conversation', () => {
       conversationId: CONVERSATION.toUpperCase(),
     });
     await storedRecord(res);
-    expect(await redis.smembers(`ask:conv:${CONVERSATION}`)).toEqual([logKeyOf(res)]);
+    expect(await sortedMembers(`ask:conv:${CONVERSATION}`)).toEqual([
+      linkKeyOf(res),
+      logKeyOf(res),
+    ]);
   });
 
   it('keeps a request without a conversation id as a standalone record with no index', async () => {

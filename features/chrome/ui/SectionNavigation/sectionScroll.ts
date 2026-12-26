@@ -49,5 +49,10 @@ export function jumpToSection(id: string): boolean {
     correctWhenSettled(target);
   }
   target.focus({ preventScroll: true });
+  window.history.replaceState(
+    null,
+    '',
+    id === HOME_SECTION_ID ? window.location.pathname + window.location.search : `#${id}`,
+  );
   return true;
 }

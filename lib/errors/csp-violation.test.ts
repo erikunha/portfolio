@@ -104,6 +104,13 @@ describe('documentPath', () => {
     expect(csp.documentPath(undefined)).toBe(csp.UNKNOWN);
   });
 
+  it('cleans the path before it cuts it', () => {
+    const lead = 'a'.repeat(csp.MAX_FIELD_CHARS - 14);
+    const path = `/${lead}/jane.doe@example.com`;
+
+    expect(csp.documentPath(`https://erikunha.dev${path}`)).toBe(`/${lead}/<email>`);
+  });
+
   it('caps the path length', () => {
     const path = `/${'a'.repeat(csp.MAX_FIELD_CHARS + 50)}`;
     expect(csp.documentPath(`https://erikunha.dev${path}`).length).toBe(csp.MAX_FIELD_CHARS);
@@ -138,5 +145,36 @@ describe('cspDisposition', () => {
   it('maps everything else to unknown', () => {
     expect(csp.cspDisposition('other')).toBe(csp.UNKNOWN);
     expect(csp.cspDisposition(undefined)).toBe(csp.UNKNOWN);
+  });
+});
+
+describe('the fields of the daily violation counter', () => {
+  const DOCUMENT = 'https://erikunha.dev/pt?x=1';
+
+  it.each([
+    ['inline', 'inline'],
+    ['eval', 'eval'],
+    ['wasm-eval', 'eval'],
+    ['self', 'own-host'],
+    ['https://erikunha.dev/a.js?token=abc', 'own-host'],
+    ['https://cdn.exemplo/x.js', 'third-party'],
+    ['data', 'unknown'],
+    ['data:text/html,x', 'unknown'],
+    ['trusted-types-sink', 'unknown'],
+    [undefined, 'unknown'],
+  ])('classes the blocked value %s as %s', (blocked, kind) => {
+    expect(csp.cspKind(blocked, DOCUMENT)).toBe(kind);
+  });
+
+  it('calls no host its own when the document address is missing', () => {
+    expect(csp.cspKind('https://erikunha.dev/a.js', undefined)).toBe('unknown');
+  });
+
+  it('keeps only the directives of the fixed list', () => {
+    expect(csp.cspCounterDirective('style-src-elem')).toBe('style-src-elem');
+    expect(csp.cspCounterDirective('frame-ancestors')).toBe('frame-ancestors');
+    expect(csp.cspCounterDirective('made-up-src')).toBe('unknown');
+    expect(csp.cspCounterDirective("script-src 'self'")).toBe('unknown');
+    expect(csp.cspCounterDirective(undefined)).toBe('unknown');
   });
 });

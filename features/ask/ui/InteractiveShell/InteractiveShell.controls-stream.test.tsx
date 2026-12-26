@@ -41,7 +41,7 @@ describe('InteractiveShell r106 controls', () => {
     expect(shellInput(container).value).toBe('question to restore');
     expect(document.activeElement).toBe(shellInput(container));
     expect(within(container).getByRole('log').getAttribute('aria-busy')).toBe('false');
-    expect(within(container).getByRole('status').textContent).toContain('stopped before');
+    expect(within(container).getByRole('log').textContent).toContain('stopped before');
     expect(within(container).queryByTestId('shell-receipt')).toBeNull();
     await act(async () => {
       resolveFetch(streamingResponse(['late answer']));
@@ -94,7 +94,7 @@ describe('InteractiveShell r106 controls', () => {
     expect(signal?.aborted).toBe(true);
     expect(cancel).toHaveBeenCalledOnce();
     expect(within(container).getByRole('log').textContent).toContain('Partial answer');
-    expect(within(container).getByRole('status').textContent).toContain('incomplete');
+    expect(within(container).getByRole('log').textContent).toContain('incomplete');
     expect(
       within(container).getByRole('group', { name: 'Privacy receipt for this conversation' })
         .textContent,
@@ -159,7 +159,7 @@ describe('InteractiveShell r106 controls', () => {
     expect(container.querySelector('[data-kind="error"]')?.textContent).toContain(
       'try again in an hour',
     );
-    expect(within(container).getByRole('status').textContent).toContain('try again in an hour');
+    expect(within(container).getByRole('status').textContent).not.toContain('try again in an hour');
     expect(shellInput(container).value).toBe('limited question');
     expect(within(container).queryByTestId('shell-receipt')).toBeNull();
     await submitQuestion(container, 'help');

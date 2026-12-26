@@ -1,6 +1,8 @@
 'use client';
 
-import { recoverFromChunkLoadError } from '@/lib/errors/chunk-load-recovery.client';
+import { readText } from '@/lib/errors/read-thrown';
+import { MAX_MESSAGE_LENGTH, MAX_STACK_LENGTH } from '@/lib/errors/report-limits';
+import { requestChunkRecovery } from '@/lib/errors/request-chunk-recovery.client';
 import { RETRY_AFTER_HEADER } from '@/lib/http/stream-protocol';
 import { MS_PER_MINUTE, MS_PER_SECOND } from '@/lib/time/time';
 
@@ -46,8 +48,8 @@ export function buildLogPayload(
   const browser = typeof window !== 'undefined';
   return {
     level: 'error',
-    message,
-    ...(stack !== undefined && { stack }),
+    message: message.slice(0, MAX_MESSAGE_LENGTH),
+    ...(stack !== undefined && { stack: stack.slice(0, MAX_STACK_LENGTH) }),
     url: browser ? window.location.origin + window.location.pathname : '',
     ts: new Date().toISOString(),
     // biome-ignore lint/style/noProcessEnv: next.config.ts inlines RELEASE into the client bundle at build, which needs the literal process.env.RELEASE, and the client closure must not import the zod env schema
@@ -124,20 +126,20 @@ function report(state: BridgeState, message: string, stack: string | undefined):
 }
 
 function errorStack(value: unknown): string | undefined {
-  return value instanceof Error ? value.stack : undefined;
+  return value instanceof Error ? readText(value, 'stack') : undefined;
 }
 
 function handleError(state: BridgeState, event: ErrorEvent): void {
   report(state, event.message ?? 'unknown error', errorStack(event.error));
-  recoverFromChunkLoadError(event.error ?? event.message);
+  requestChunkRecovery(event.error ?? event.message);
 }
 
 function handleRejection(state: BridgeState, event: PromiseRejectionEvent): void {
   const reason = event.reason;
   const reasonText = typeof reason === 'string' ? reason : 'unhandled promise rejection';
-  const message = reason instanceof Error ? reason.message : reasonText;
+  const message = (reason instanceof Error ? readText(reason, 'message') : undefined) ?? reasonText;
   report(state, message, errorStack(reason));
-  recoverFromChunkLoadError(reason);
+  requestChunkRecovery(reason);
 }
 
 function install(win: Window): void {

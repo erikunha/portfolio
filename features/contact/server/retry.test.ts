@@ -3,26 +3,29 @@ import { CONTACT_MAX_RETRY_ATTEMPTS, type ContactMessage } from './outbox';
 import { type RetryDeps, retryPendingContacts } from './retry';
 
 const NOW_MS = Date.parse('2026-10-24T04:00:00.000Z');
-const FRESH_RECEIVED_AT = '2026-10-24T00:00:00.000Z';
-const EXPIRED_RECEIVED_AT = '2026-10-22T00:00:00.000Z';
+const RECEIVED_AT = '2026-10-24T00:00:00.000Z';
+const FRESH_QUEUED_AT = Date.parse(RECEIVED_AT);
+const EXPIRED_QUEUED_AT = Date.parse('2026-10-22T00:00:00.000Z');
 const REQUEST_ID = 'retry-run';
 const DEADLINE_MS = 40_000;
 
-const stored = (receivedAt: string): ContactMessage => ({
+const stored: ContactMessage = {
   name: 'Visitor',
   email: 'visitor@example.com',
   message: 'Hello',
-  receivedAt,
-});
+  receivedAt: RECEIVED_AT,
+};
 
 function makeDeps(overrides: Partial<RetryDeps> = {}): RetryDeps {
   return {
     requestId: REQUEST_ID,
     getPendingIds: vi.fn().mockResolvedValue(['a']),
-    getMessage: vi.fn().mockResolvedValue(stored(FRESH_RECEIVED_AT)),
-    getAttempts: vi.fn().mockResolvedValue(0),
-    incrementAttempts: vi.fn().mockResolvedValue(1),
-    releaseAttempt: vi.fn().mockResolvedValue(true),
+    getQueuedAt: vi.fn().mockResolvedValue(FRESH_QUEUED_AT),
+    getMessage: vi.fn().mockResolvedValue(stored),
+    getFailures: vi.fn().mockResolvedValue(0),
+    recordFailure: vi.fn().mockResolvedValue(true),
+    giveUp: vi.fn().mockResolvedValue(true),
+    dropOrphan: vi.fn().mockResolvedValue(true),
     removePending: vi.fn().mockResolvedValue(undefined),
     deliver: vi.fn().mockResolvedValue(true),
     log: { warn: vi.fn(), error: vi.fn() },
@@ -41,7 +44,7 @@ describe('retryPendingContacts', () => {
   it('delivers a pending message and removes it from the outbox', async () => {
     const deps = makeDeps();
     expect(await retryPendingContacts(() => NOW_MS, deps)).toEqual(counts(1));
-    expect(deps.deliver).toHaveBeenCalledWith('a', stored(FRESH_RECEIVED_AT), REQUEST_ID);
+    expect(deps.deliver).toHaveBeenCalledWith('a', stored, REQUEST_ID);
     expect(deps.removePending).toHaveBeenCalledWith('a');
   });
 
@@ -49,12 +52,13 @@ describe('retryPendingContacts', () => {
     const deps = makeDeps({ deliver: vi.fn().mockResolvedValue(false) });
     expect(await retryPendingContacts(() => NOW_MS, deps)).toEqual(counts(0, 1));
     expect(deps.removePending).not.toHaveBeenCalled();
+    expect(deps.recordFailure).toHaveBeenCalledWith('a', FRESH_QUEUED_AT);
   });
 
   it('drops a message that is missing from storage as expired', async () => {
     const deps = makeDeps({ getMessage: vi.fn().mockResolvedValue(null) });
     expect(await retryPendingContacts(() => NOW_MS, deps)).toEqual(counts(0, 0, 1));
-    expect(deps.removePending).toHaveBeenCalledWith('a');
+    expect(deps.dropOrphan).toHaveBeenCalledWith('a', FRESH_QUEUED_AT);
     expect(deps.log.warn).toHaveBeenCalledWith('contact retry dropped', {
       requestId: REQUEST_ID,
       msgId: 'a',
@@ -63,34 +67,59 @@ describe('retryPendingContacts', () => {
     expect(deps.deliver).not.toHaveBeenCalled();
   });
 
-  it('drops a message older than the retry window without delivering', async () => {
-    const deps = makeDeps({
-      getMessage: vi.fn().mockResolvedValue(stored(EXPIRED_RECEIVED_AT)),
-    });
-    expect(await retryPendingContacts(() => NOW_MS, deps)).toEqual(counts(0, 0, 1));
-    expect(deps.deliver).not.toHaveBeenCalled();
+  it.each([
+    ['is older than the retry window', 1, EXPIRED_QUEUED_AT, counts(0, 0, 1)],
+    ['reached the failure cap', CONTACT_MAX_RETRY_ATTEMPTS, FRESH_QUEUED_AT, counts(0, 0, 0, 1)],
+  ])(
+    'gives up without sending on a message that failed and %s',
+    async (_label, failures, queuedAt, expected) => {
+      const deps = makeDeps({
+        getFailures: vi.fn().mockResolvedValue(failures),
+        getQueuedAt: vi.fn().mockResolvedValue(queuedAt),
+      });
+
+      expect(await retryPendingContacts(() => NOW_MS, deps)).toEqual(expected);
+      expect(deps.giveUp).toHaveBeenCalledWith('a', queuedAt);
+      expect(deps.deliver).not.toHaveBeenCalled();
+    },
+  );
+
+  it('sends a message with no failed send since it was queued, however old', async () => {
+    const deps = makeDeps({ getQueuedAt: vi.fn().mockResolvedValue(EXPIRED_QUEUED_AT) });
+
+    expect(await retryPendingContacts(() => NOW_MS, deps)).toEqual(counts(1));
+    expect(deps.giveUp).not.toHaveBeenCalled();
   });
 
-  it('drops a message whose recorded attempts already reached the cap', async () => {
+  it.each([
+    ['gave up', { getFailures: vi.fn().mockResolvedValue(CONTACT_MAX_RETRY_ATTEMPTS) }],
+    ['dropped an orphan', { getMessage: vi.fn().mockResolvedValue(null) }],
+  ])('counts nothing when the entry changed before it %s', async (_label, overrides) => {
     const deps = makeDeps({
-      getAttempts: vi.fn().mockResolvedValue(CONTACT_MAX_RETRY_ATTEMPTS),
+      ...overrides,
+      giveUp: vi.fn().mockResolvedValue(false),
+      dropOrphan: vi.fn().mockResolvedValue(false),
     });
-    expect(await retryPendingContacts(() => NOW_MS, deps)).toEqual(counts(0, 0, 0, 1));
-    expect(deps.incrementAttempts).not.toHaveBeenCalled();
-    expect(deps.deliver).not.toHaveBeenCalled();
+
+    expect(await retryPendingContacts(() => NOW_MS, deps)).toEqual(counts());
+    expect(deps.log.warn).not.toHaveBeenCalled();
   });
 
-  it('drops a message whose increment passes the cap', async () => {
+  it('skips an id that left the outbox after the run listed it', async () => {
+    const deps = makeDeps({ getQueuedAt: vi.fn().mockResolvedValue(null) });
+
+    expect(await retryPendingContacts(() => NOW_MS, deps)).toEqual(counts());
+    expect(deps.getMessage).not.toHaveBeenCalled();
+  });
+
+  it('counts one failure and keeps the entry when the failed send cannot be recorded', async () => {
     const deps = makeDeps({
-      incrementAttempts: vi.fn().mockResolvedValue(CONTACT_MAX_RETRY_ATTEMPTS + 1),
+      deliver: vi.fn().mockResolvedValue(false),
+      recordFailure: vi.fn().mockRejectedValue(new Error('redis down')),
     });
-    expect(await retryPendingContacts(() => NOW_MS, deps)).toEqual(counts(0, 0, 0, 1));
-    expect(deps.log.warn).toHaveBeenCalledWith('contact retry dropped', {
-      requestId: REQUEST_ID,
-      msgId: 'a',
-      reason: 'exhausted',
-    });
-    expect(deps.deliver).not.toHaveBeenCalled();
+
+    expect(await retryPendingContacts(() => NOW_MS, deps)).toEqual(counts(0, 1));
+    expect(deps.removePending).not.toHaveBeenCalled();
   });
 
   it('counts a failure and carries on when one message throws', async () => {
@@ -99,7 +128,7 @@ describe('retryPendingContacts', () => {
       getMessage: vi
         .fn()
         .mockRejectedValueOnce(new Error('redis down'))
-        .mockResolvedValueOnce(stored(FRESH_RECEIVED_AT)),
+        .mockResolvedValueOnce(stored),
     });
     expect(await retryPendingContacts(() => NOW_MS, deps)).toEqual(counts(1, 1));
     expect(deps.log.error).toHaveBeenCalledWith('contact retry failed', {

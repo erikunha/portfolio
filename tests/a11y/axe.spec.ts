@@ -3,6 +3,7 @@ import { SITE_HTML_LANG, SITE_LOCALE } from '@/content/site-locale';
 import { scanAxeProfile, scanLabelInName } from '../e2e/_helpers/axe-profile';
 import { VIEWPORTS } from '../e2e/_helpers/geometry';
 import { openSectionMenu, waitForHydration } from '../e2e/_helpers/hydration';
+import { PUBLIC_ROUTES } from '../e2e/_helpers/routes';
 import { revealDeferredContent } from '../e2e/_helpers/snapshot';
 import { expect, test } from '../e2e/_helpers/test';
 
@@ -18,9 +19,14 @@ const TIMEZONE_PANEL = '[data-testid="contact-timezone"]';
 const ISLAND_READY_TIMEOUT_MS = 20_000;
 const LABEL_IN_NAME_ROUTES = ['/', '/pt', '/cv', '/pt/cv', '/summary', '/privacy', '/links'];
 const READING_ROUTES = ['/cv', '/summary', '/privacy', '/pt/cv', '/pt/summary', '/pt/privacy'];
-const EXTRA_ROUTES = ['/links', '/links/en', ...READING_ROUTES];
+const EXTRA_ROUTES = [...PUBLIC_ROUTES.links, ...PUBLIC_ROUTES.notFound, ...READING_ROUTES];
 const SCANNED_ROUTES = [...DS_ROUTES, ...EXTRA_ROUTES];
-const NARROW_ROUTES = [...DS_ROUTES, ...READING_ROUTES];
+const NARROW_ROUTES = [
+  ...DS_ROUTES,
+  ...READING_ROUTES,
+  ...PUBLIC_ROUTES.links,
+  ...PUBLIC_ROUTES.notFound,
+];
 
 test.describe('axe-core a11y scan', () => {
   for (const route of SCANNED_ROUTES) {
@@ -100,6 +106,15 @@ test.describe('axe-core a11y scan', () => {
   test('home at 390 has no violations', async ({ page }) => {
     await page.setViewportSize(NARROW_VIEWPORT);
     await page.goto('/');
+    await page.waitForSelector('[role="log"]');
+    await revealDeferredContent(page);
+    const results = await scanAxeProfile(page, { exclude: CRT_OVERLAYS });
+    expect(results.violations).toEqual([]);
+  });
+
+  test('pt-BR home at 390 has no violations', async ({ page }) => {
+    await page.setViewportSize(NARROW_VIEWPORT);
+    await page.goto('/pt');
     await page.waitForSelector('[role="log"]');
     await revealDeferredContent(page);
     const results = await scanAxeProfile(page, { exclude: CRT_OVERLAYS });

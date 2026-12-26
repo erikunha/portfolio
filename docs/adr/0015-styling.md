@@ -18,7 +18,7 @@ Style goes through Tailwind v4 utilities and partial stylesheets, under `app/css
 
 - A color, spacing or type change edits `theme.css` once.
 - A new styling mechanism needs a record that supersedes this one.
-- Tailwind reads class names only from the sources that `app/globals.css` lists: `app`, `components`, `features`, `design-system`, `content`, `lib` and `mdx-components.tsx`, without `*.test.*` and `*.e2e.*` files. A new folder of published interface joins that list, or its classes get no rule.
+- Tailwind reads class names only from the sources that `app/globals.css` lists: `app`, `components`, `features`, `design-system`, `content`, `lib`, `mdx-components.tsx` and `instrumentation-client.ts`, without `*.test.*` and `*.e2e.*` files. A new folder of published interface joins that list, or its classes get no rule.
 
 ## Revisit triggers
 

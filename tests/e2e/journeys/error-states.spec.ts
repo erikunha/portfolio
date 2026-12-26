@@ -1,3 +1,4 @@
+import type { Page, Route } from '@playwright/test';
 import { errorsContent } from '@/content/errors';
 import { SITE_LOCALE } from '@/content/site-locale';
 import { CHUNK_RECOVERY_STORAGE_KEY } from '@/lib/errors/chunk-load-recovery.client';
@@ -85,9 +86,37 @@ for (const { width, height } of NARROW_ERROR_VIEWPORTS) {
 
 const CONTACT_CHUNK_MARKER = 'contact-send';
 const CONTACT_SECTION = '#sec-contact';
+const CONTACT_FORM = '[data-testid="contact-form"]';
 const TAP_TARGET_PX = 44;
+const CHUNK_GLOB = '**/_next/static/chunks/**/*.js';
+const HEAD_METHOD = 'HEAD';
+const DOCUMENT_LOADS_WITHOUT_RECOVERY = 1;
 const DOCUMENT_LOADS_WITH_ONE_RECOVERY = 2;
 const ISLAND_LOAD_TIMEOUT_MS = 20_000;
+
+type ScriptFailure = Record<'script' | 'headers', (route: Route) => Promise<void>>;
+
+const answerGone = (route: Route) => route.fulfill({ status: NOT_FOUND_STATUS });
+const REMOVED_BY_A_DEPLOY: ScriptFailure = { script: answerGone, headers: answerGone };
+const DROPPED_BY_THE_NETWORK: ScriptFailure = {
+  script: (route) => route.abort(),
+  headers: (route) => route.continue(),
+};
+
+async function failContactScript(page: Page, failure: ScriptFailure): Promise<void> {
+  let contactScript: string | undefined;
+  await page.route(CHUNK_GLOB, async (route) => {
+    const request = route.request();
+    if (request.method() === HEAD_METHOD) {
+      return request.url() === contactScript ? failure.headers(route) : route.continue();
+    }
+    const response = await route.fetch();
+    const body = await response.text();
+    if (!body.includes(CONTACT_CHUNK_MARKER)) return route.fulfill({ response, body });
+    contactScript = request.url();
+    return failure.script(route);
+  });
+}
 
 test.describe('crashed island', { tag: '@cross-browser' }, () => {
   let timeline: string[] = [];
@@ -116,20 +145,19 @@ test.describe('crashed island', { tag: '@cross-browser' }, () => {
   test('reloads once, then keeps a dashed box, explains itself and offers a 44px reload', async ({
     page,
   }) => {
-    await page.route('**/_next/static/chunks/**/*.js', async (route) => {
-      const response = await route.fetch();
-      const body = await response.text();
-      if (body.includes(CONTACT_CHUNK_MARKER)) return route.abort();
-      return route.fulfill({ response, body });
-    });
+    await failContactScript(page, REMOVED_BY_A_DEPLOY);
     let documentLoads = 0;
     page.on('domcontentloaded', () => {
       documentLoads += 1;
     });
+    let confirmations = 0;
+    page.on('response', (response) => {
+      if (response.request().method() === HEAD_METHOD) confirmations += 1;
+    });
     await page.goto('/');
     await expect
-      .poll(() => documentLoads, {
-        message: 'a chunk that fails to load reloads the page once before the fallback stays',
+      .poll(() => confirmations, {
+        message: 'each document asks the server once whether the failed script is gone',
         timeout: ISLAND_LOAD_TIMEOUT_MS,
       })
       .toBe(DOCUMENT_LOADS_WITH_ONE_RECOVERY);
@@ -149,5 +177,34 @@ test.describe('crashed island', { tag: '@cross-browser' }, () => {
     expect(documentLoads, 'the page reloads itself only once').toBe(
       DOCUMENT_LOADS_WITH_ONE_RECOVERY,
     );
+  });
+
+  test('keeps the page and offers a reload while the server still has the script', async ({
+    page,
+  }) => {
+    await failContactScript(page, DROPPED_BY_THE_NETWORK);
+    let documentLoads = 0;
+    page.on('domcontentloaded', () => {
+      documentLoads += 1;
+    });
+    const confirmation = page.waitForResponse(
+      (response) => response.request().method() === HEAD_METHOD,
+      { timeout: ISLAND_LOAD_TIMEOUT_MS },
+    );
+    await page.goto('/');
+    expect((await confirmation).ok(), 'the server still has the script').toBe(true);
+    const contact = page.locator(CONTACT_SECTION);
+    await contact.scrollIntoViewIfNeeded();
+    const reload = contact.getByRole('alert').getByRole('button', { name: '[ RELOAD ]' });
+    await expect(reload).toBeVisible();
+    expect(
+      await page.evaluate((key) => sessionStorage.getItem(key), CHUNK_RECOVERY_STORAGE_KEY),
+    ).toBeNull();
+    expect(documentLoads, 'the page does not reload itself').toBe(DOCUMENT_LOADS_WITHOUT_RECOVERY);
+
+    await drainRoutes(page);
+    await reload.click();
+    await waitForHydration(page, CONTACT_FORM);
+    await expect(page.locator(CONTACT_FORM)).toBeVisible();
   });
 });

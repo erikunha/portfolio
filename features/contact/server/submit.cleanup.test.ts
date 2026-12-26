@@ -11,6 +11,7 @@ const input: SubmitInput = {
   name: 'Visitor',
   email: 'visitor@example.com',
   message: 'Hello',
+  deadlineMs: Number.MAX_SAFE_INTEGER,
 };
 
 function outboxWithLaggingRead() {
@@ -30,7 +31,10 @@ function outboxWithLaggingRead() {
       pending.add(msgId);
       throw new Error('response lost after the write');
     },
-    isQueued: async () => false,
+    requeueIfPending: async () => false,
+    clearPending: async (msgId) => {
+      pending.delete(msgId);
+    },
     deliver: async () => false,
     now: () => NOW_MS,
     allowUnstoredSend: async () => true,

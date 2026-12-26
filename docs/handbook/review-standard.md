@@ -154,7 +154,7 @@ Check: `pnpm test:e2e` with regenerated baselines on both platforms.
 Server routes, settings, hooks config and agent files.
 
 **Rule 27. A new API route uses the standard handler and the standard envelope.**
-Before writing: a route that returns a bare `Response.json` is wrong even when the payload is right.
+Before writing: a route that returns a bare `Response.json` is wrong even when the payload is right, unless `STANDARDS.md` chapter 2 names it as an exception.
 Check: `pnpm typecheck` and the API contract test.
 
 **Rule 28. Retired: merged into Rule 33, which covers the same schema contract and adds the fixture.**

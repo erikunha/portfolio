@@ -563,6 +563,7 @@ async function runStryker(
   files: string[],
   directory: string,
   range: LineRange | undefined,
+  tests: readonly string[],
 ): Promise<ChangedAssessment> {
   const output = openSync(join(directory, OUTPUT_FILE), 'w');
   const sandbox = mkdtempSync(join(process.cwd(), SANDBOX_PREFIX));
@@ -572,6 +573,7 @@ async function runStryker(
     STRYKER_CHANGED_LINES: range ? `${range.start}-${range.end}` : '',
     STRYKER_CHANGED_RUN_DIR: directory,
     STRYKER_CHANGED_SANDBOX: sandbox,
+    STRYKER_CHANGED_TESTS: tests.length ? JSON.stringify(tests) : '',
   };
   delete env.GITHUB_STEP_SUMMARY;
   delete env.GITHUB_OUTPUT;
@@ -692,17 +694,19 @@ export async function measureFiles(
     err,
     writeSummary,
     range,
+    tests = [],
   }: {
     err: (message: string) => void;
     writeSummary: (text: string) => void;
     range?: LineRange | undefined;
+    tests?: readonly string[];
   },
 ): Promise<Measurement | null> {
   let directory: string | undefined;
   let verdict: ChangedAssessment;
   try {
     directory = mkdtempSync(join(realpathSync(tmpdir()), 'stryker-changed-'));
-    verdict = await runStryker(selection.files, directory, range);
+    verdict = await runStryker(selection.files, directory, range, tests);
   } catch (error) {
     let tail: string[] = [];
     if (directory) {

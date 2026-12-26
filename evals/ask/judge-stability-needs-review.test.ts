@@ -80,7 +80,7 @@ describe('needs review, k=1 and empty input', () => {
 });
 
 describe('needs review, calibration', () => {
-  it('lists a gold case whose verdicts split, whatever the human label', () => {
+  it('lists a gold case whose verdicts split, whatever the label', () => {
     const summary = summarizeCalibrationStability(
       [
         { ...item('g1', T, F, T), humanVerdict: T },

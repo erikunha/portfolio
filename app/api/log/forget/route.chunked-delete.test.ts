@@ -58,8 +58,8 @@ describe('/api/log/forget on a large conversation', () => {
 
   it('sends no empty delete when the keys fill the calls exactly', async () => {
     const total = 200;
-    const indexAndContactKeys = 2;
-    const members = total - askLogDatesInTtl(NOW).length - indexAndContactKeys;
+    const indexContactAndLinkKeys = 3;
+    const members = total - askLogDatesInTtl(NOW).length - indexContactAndLinkKeys;
     await redis.del(INDEX_KEY);
     for (let i = 0; i < members; i += 1) await redis.sadd(INDEX_KEY, member(i));
     redis.clearCalls();

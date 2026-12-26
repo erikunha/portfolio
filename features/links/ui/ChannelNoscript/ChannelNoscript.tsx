@@ -1,5 +1,5 @@
 import { EXTERNAL_LINK_PROPS } from '@/components/ExternalLink';
-import { linksContent } from '@/content/links';
+import { CHANNEL_NOSCRIPT_NOTE, linksContent } from '@/content/links';
 import type { SiteLocale } from '@/content/site-locale';
 import { Button } from '@/design-system';
 import { withUtm } from '@/features/links/model/utm';
@@ -22,7 +22,7 @@ export function ChannelNoscript({ locale }: { locale: SiteLocale }) {
           {copy.watchHeading[locale]}
         </SectionHeading>
         <article className="links-channel-card links-watch">
-          <p className="links-watch-note">{copy.feedUnavailable[locale]}</p>
+          <p className="links-watch-note">{CHANNEL_NOSCRIPT_NOTE[locale]}</p>
           <div className="links-watch-actions">
             <Button
               as="a"

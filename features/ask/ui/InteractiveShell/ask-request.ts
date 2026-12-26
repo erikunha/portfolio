@@ -9,7 +9,6 @@ export type AskRequest = {
   send: () => Promise<Response>;
   openReader: (response: Response) => ReadableStreamDefaultReader<Uint8Array> | undefined;
   abort: () => void;
-  readonly aborted: boolean;
 };
 
 export function createAskRequest({
@@ -20,7 +19,7 @@ export function createAskRequest({
   const controller = new AbortController();
   let reader: ReadableStreamDefaultReader<Uint8Array> | undefined;
   return {
-    send: () =>
+    send: async () =>
       fetch(ASK_ENDPOINT, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', [SITE_LOCALE_HEADER]: locale },
@@ -35,9 +34,6 @@ export function createAskRequest({
       if (controller.signal.aborted) return;
       controller.abort();
       reader?.cancel().catch(() => undefined);
-    },
-    get aborted() {
-      return controller.signal.aborted;
     },
   };
 }

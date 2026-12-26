@@ -52,9 +52,9 @@ function answerOutcome(raw: string): Omit<AskOnceOutcome, 'requestId'> {
 
 export async function askOnce(
   question: string,
-  clientHeaders: Headers | undefined,
+  visitor: Request | undefined,
 ): Promise<AskOnceOutcome> {
-  const start = await startAsk(clientRequest(question, clientHeaders));
+  const start = await startAsk(clientRequest(question, visitor?.headers), visitor);
   if (!start.ok) {
     return {
       ok: false,

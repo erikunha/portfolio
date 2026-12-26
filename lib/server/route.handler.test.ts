@@ -340,6 +340,9 @@ describe('lib/server/route: cross-site requests', () => {
   );
 });
 
+const ARRIVAL_MS = Date.parse('2026-12-12T12:00:00.000Z');
+const SPENT_BEFORE_HANDLER_MS = 900;
+
 describe('lib/server/route: ip hash outage', () => {
   beforeEach(async () => {
     vi.resetModules();
@@ -355,14 +358,14 @@ describe('lib/server/route: ip hash outage', () => {
     vi.unstubAllEnvs();
   });
 
-  it('answers 503 storage_unavailable in the envelope when the salt cannot be resolved', async () => {
+  it('runs the handler and limits by a hashed key when the salt cannot be read', async () => {
     redis.failWith(new Error('redis down'));
     const { log } = await import('@/lib/log/log');
     vi.spyOn(log, 'error').mockImplementation(() => undefined);
     vi.spyOn(log, 'warn').mockImplementation(() => undefined);
     vi.spyOn(log, 'info').mockImplementation(() => undefined);
     const { defineHandler, ok } = await import('@/lib/server/route');
-    const handlerSpy = vi.fn(async () => ok({ requestId: 'never' }));
+    const handlerSpy = vi.fn(async () => ok({ requestId: 'served' }));
     const POST = defineHandler({
       schema: TestSchema,
       maxBodyBytes: TEST_BODY_LIMIT,
@@ -372,10 +375,34 @@ describe('lib/server/route: ip hash outage', () => {
 
     const res = await POST(makeRequest({ name: 'erik', count: 1 }));
 
-    expect(res.status).toBe(503);
-    const body = (await res.json()) as { ok: false; requestId: string; error: { code: string } };
-    expect(body.error.code).toBe('storage_unavailable');
-    expect(res.headers.get('x-request-id')).toBe(body.requestId);
-    expect(handlerSpy).not.toHaveBeenCalled();
+    expect(res.status).toBe(200);
+    expect(rateLimitMock).toHaveBeenCalledWith(expect.stringMatching(/^[0-9a-f]{16}$/));
+    expect(handlerSpy).toHaveBeenCalledOnce();
+  });
+
+  it('gives the handler the time the request arrived', async () => {
+    vi.stubEnv('DEPLOY_SALT', 'synthetic-salt');
+    vi.useFakeTimers({ toFake: ['Date'], now: new Date(ARRIVAL_MS) });
+    const { defineHandler, ok } = await import('@/lib/server/route');
+    let receivedAtMs: number | undefined;
+    const POST = defineHandler({
+      schema: TestSchema,
+      maxBodyBytes: TEST_BODY_LIMIT,
+      rateLimit: () => ({
+        limit: async () => {
+          vi.setSystemTime(ARRIVAL_MS + SPENT_BEFORE_HANDLER_MS);
+          return { success: true };
+        },
+      }),
+      handler: async (ctx) => {
+        receivedAtMs = ctx.receivedAtMs;
+        return ok({ requestId: ctx.requestId });
+      },
+    });
+
+    await POST(makeRequest({ name: 'erik', count: 1 }));
+    vi.useRealTimers();
+
+    expect(receivedAtMs).toBe(ARRIVAL_MS);
   });
 });

@@ -14,6 +14,10 @@ function parse(locale: (typeof SITE_LOCALE)[keyof typeof SITE_LOCALE]) {
   );
 }
 
+function noteOf(doc: Document) {
+  return doc.querySelector('.links-watch-note');
+}
+
 describe('ChannelNoscript', () => {
   it.each([
     [SITE_LOCALE.en, 'subscribe'],
@@ -33,10 +37,20 @@ describe('ChannelNoscript', () => {
     },
   );
 
+  it.each([
+    [SITE_LOCALE.en, 'The video needs JavaScript to show here. All videos are on the channel.'],
+    [
+      SITE_LOCALE.pt,
+      'O vídeo precisa de JavaScript para aparecer aqui. Todos os vídeos estão no canal.',
+    ],
+  ])('says the video needs JavaScript and where to find it (%s)', (locale, sentence) => {
+    expect(noteOf(parse(locale))?.textContent).toBe(sentence);
+  });
+
   it('says the feed is not shown instead of leaving a loading state', () => {
     const doc = parse(SITE_LOCALE.en);
 
-    expect(doc.querySelector('.links-watch-note')?.textContent).toBeTruthy();
+    expect(noteOf(doc)?.textContent).toBeTruthy();
     expect(doc.querySelector('[aria-busy="true"]')).toBeNull();
   });
 });

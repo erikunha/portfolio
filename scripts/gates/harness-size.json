@@ -1,4 +1,5 @@
 {
   "AGENTS.md": { "maxLines": 200 },
-  "CLAUDE.md": { "maxLines": 40 }
+  "CLAUDE.md": { "maxLines": 40 },
+  ".claude/rules/site-voice.md": { "maxLines": 40 }
 }

@@ -269,6 +269,13 @@ Each runbook lists its entry point, steps and output. Most add whether AI takes 
   3. For a missing `"contactGiveUps":0`, read the value: a number above 0 means messages were given up, so follow [Clearing a given-up contact message](#clearing-a-given-up-contact-message). `null` means the count could not be read.
 - **Output:** the cause, found with the [Debugging](../07-workflows.md#debugging) table.
 
+An **alert** is a message that arrives on its own and asks for action the same day. UptimeRobot alerts when the
+site is down, a cron job is late or a contact message was given up. The smoke workflow opens an issue when a
+production deployment fails its check. The **error digest** is a report, read within a
+day. It is mailed by `/api/error-digest` once a day and lists new or repeated client errors and server errors in
+separate blocks. When a daily report cap is reached, client or server, the drop is logged and the digest says which
+cap it was, even with nothing else to report. The maintainer is the only recipient of both.
+
 #### Clearing a given-up contact message
 
 Run these in the Upstash console, one id at a time.
@@ -311,7 +318,7 @@ Run these after a change to a monitor, the status route or the smoke workflow.
   ```
 
 - **Error digest.** In the Vercel project, under Cron Jobs, run `/api/error-digest`.
-  It mails only when the previous UTC day has a new error fingerprint, one with 20 or more reports, or reached the shared daily cap.
+  It mails only when the previous UTC day has a new error fingerprint, one with 20 or more reports, or reached a daily report cap.
   Good: the Resend email list shows the latest digest as Delivered.
 - **Contact email.** Send a message through the contact form. In Gmail, open "Show original".
   Good: the message arrives and SPF, DKIM and DMARC pass.
@@ -328,6 +335,15 @@ No gate reads these. Check them by hand.
 | Domain | Registrar dashboard | The registration is current and renews before it ends |
 | Redis usage | Upstash console, database usage | Monthly commands are well under the plan limit. The free plan showed no usage alert setting, so read it by hand |
 | Edge rate limit | Vercel dashboard, Firewall, the rule on `/api/` | The rule is enabled and records its matches. It blocks only when its action is set to rate limit, and then answers 429 |
+
+### Changing the Resend key
+
+- **Entry:** a leaked or revoked `RESEND_API_KEY`, or a planned change.
+- **Steps:**
+  1. Set the new key in the Vercel production environment and deploy again.
+  2. Expect this: contact message ids are derived from the key, so a missing or changed key gives the same text another id. A visitor who sends a pending message again can then cause two mails.
+  3. Do nothing for queued messages. They keep their id and are still sent, and `/api/log/forget` still erases by the reference the visitor holds.
+- **Output:** the app sends mail with the new key.
 
 ### Creating a feature
 

@@ -1,12 +1,16 @@
 import { type Duration, Ratelimit } from '@upstash/ratelimit';
+import { withTimeout } from '@/lib/http/with-timeout';
 import { log } from '@/lib/log/log';
+import { ASK_DAILY_REQUESTS, ASK_HOURLY_REQUESTS } from '@/lib/rate-limit/ask-limits';
 import { FORGET_WINDOW, FORGET_WINDOW_REQUESTS } from '@/lib/rate-limit/forget-limits';
 import { getRedis, isRedisNotConfigured } from '@/lib/redis/redis';
-import { createFallbackLimiter } from '@/lib/server/fallback-limit';
+import { createFallbackLimiter, createRefusalMemory } from '@/lib/server/fallback-limit';
 import type { RateLimitIdentifier } from '@/lib/server/rate-limit-key';
 
-type LimitResult = { success: boolean; reset?: number };
-type Decide = (identifier: RateLimitIdentifier) => Promise<LimitResult & { reason?: string }>;
+export type LimitResult = { success: boolean; reset?: number; reason?: string; repeat?: true };
+type Decide = (identifier: RateLimitIdentifier) => Promise<LimitResult>;
+type SpentUntil = (identifier: RateLimitIdentifier) => Promise<number | undefined>;
+type LaterWindow = { decide: Decide; spentUntil: SpentUntil };
 
 export interface ClientRateLimiter {
   limit(identifier: RateLimitIdentifier): Promise<LimitResult>;
@@ -27,6 +31,10 @@ type LimiterSpec = {
 const ERROR_LOG_DAILY_CAP = 500;
 const ERROR_LOG_IP_DAILY_CAP = 50;
 const ERROR_LOG_GLOBAL_KEY = 'global';
+const ERROR_SERVER_DAILY_CAP = 100;
+const CSP_COUNT_DAILY_CAP = 500;
+const ERROR_SERVER_GLOBAL_KEY = 'global';
+const CSP_COUNT_GLOBAL_KEY = 'global';
 const VITALS_DAILY_CAP = 20_000;
 const VITALS_IP_DAILY_CAP = 40;
 const VITALS_GLOBAL_KEY = 'global';
@@ -66,7 +74,13 @@ const LIMITERS = {
     window: '1 d',
     prefix: 'rl:vitals:auto:ipday',
   },
-  ask: { algorithm: 'slidingWindow', limit: 8, window: '1 h', prefix: 'rl:ask' },
+  ask: { algorithm: 'slidingWindow', limit: ASK_HOURLY_REQUESTS, window: '1 h', prefix: 'rl:ask' },
+  askDaily: {
+    algorithm: 'fixedWindow',
+    limit: ASK_DAILY_REQUESTS,
+    window: '24 h',
+    prefix: 'rl:ask:day',
+  },
   contact: {
     algorithm: 'slidingWindow',
     limit: 3,
@@ -86,6 +100,18 @@ const LIMITERS = {
   lighthouse: { algorithm: 'slidingWindow', limit: 30, window: '1 m', prefix: 'rl:lighthouse' },
   cspReport: { algorithm: 'slidingWindow', limit: 60, window: '1 m', prefix: 'rl:csp-report' },
   errorLog: { algorithm: 'slidingWindow', limit: 10, window: '1 m', prefix: 'rl:errlog' },
+  errorServerDaily: {
+    algorithm: 'fixedWindow',
+    limit: ERROR_SERVER_DAILY_CAP,
+    window: '1 d',
+    prefix: 'rl:errsrv:day',
+  },
+  cspCountDaily: {
+    algorithm: 'fixedWindow',
+    limit: CSP_COUNT_DAILY_CAP,
+    window: '1 d',
+    prefix: 'rl:csp-report:day',
+  },
   errorLogDaily: {
     algorithm: 'fixedWindow',
     limit: ERROR_LOG_DAILY_CAP,
@@ -135,7 +161,9 @@ function errorName(err: unknown): string {
   return err instanceof Error ? err.name : typeof err;
 }
 
-function inMemory(name: 'ask' | 'contact' | 'contactDaily'): Decide {
+type ClientWindow = 'ask' | 'askDaily' | 'contact' | 'contactDaily';
+
+function inMemory(name: ClientWindow): LaterWindow {
   const { limit, window } = LIMITERS[name];
   const limiter = createFallbackLimiter({
     limit,
@@ -143,19 +171,66 @@ function inMemory(name: 'ask' | 'contact' | 'contactDaily'): Decide {
     maxKeys: FALLBACK_MAX_KEYS,
     now: () => Date.now(),
   });
-  return (identifier) => limiter.limit(identifier);
-}
-
-function inTurn(first: Decide, second: Decide | undefined): Decide {
-  if (!second) return first;
-  return async (identifier) => {
-    const result = await first(identifier);
-    return result.success && result.reason !== 'timeout' ? second(identifier) : result;
+  return {
+    decide: (identifier) => limiter.limit(identifier),
+    spentUntil: async (identifier) => limiter.spentUntil(identifier),
   };
 }
 
-function withFallback(name: 'ask' | 'contact', daily?: 'contactDaily'): () => ClientRateLimiter {
-  const fallback = inTurn(inMemory(name), daily && inMemory(daily));
+function inShared(name: ClientWindow): LaterWindow {
+  const { timeoutMs }: LimiterSpec = LIMITERS[name];
+  return {
+    decide: (identifier) => limiterFor(name).limit(identifier),
+    spentUntil: async (identifier) => {
+      const { remaining, reset } = await withTimeout(
+        () => limiterFor(name).getRemaining(identifier),
+        timeoutMs,
+      );
+      return remaining > 0 ? undefined : reset;
+    },
+  };
+}
+
+async function withLongestWait(
+  refusal: LimitResult,
+  identifier: RateLimitIdentifier,
+  later: LaterWindow,
+): Promise<LimitResult> {
+  try {
+    const until = await later.spentUntil(identifier);
+    if (until === undefined || until <= (refusal.reset ?? 0)) return refusal;
+    return { ...refusal, reset: until };
+  } catch (err) {
+    log.error('rate-limit daily window unreadable, reporting the shorter wait', {
+      cause: errorName(err),
+    });
+    return refusal;
+  }
+}
+
+function inTurn(first: Decide, later: LaterWindow | undefined): Decide {
+  if (!later) return first;
+  return async (identifier) => {
+    const result = await first(identifier);
+    if (result.reason === 'timeout') return result;
+    if (result.success) return later.decide(identifier);
+    if (result.reason === 'cacheBlock') return result;
+    return withLongestWait(result, identifier, later);
+  };
+}
+
+function repeatMarker(): (decide: Decide) => ClientRateLimiter {
+  const mark = createRefusalMemory({ maxKeys: FALLBACK_MAX_KEYS, now: () => Date.now() });
+  return (decide) => ({
+    limit: async (identifier) => mark(identifier, await decide(identifier)),
+  });
+}
+
+function withFallback(
+  name: 'ask' | 'contact',
+  daily?: 'askDaily' | 'contactDaily',
+): () => ClientRateLimiter {
+  const fallback = inTurn(inMemory(name).decide, daily && inMemory(daily));
   const decideAlone = (identifier: RateLimitIdentifier, cause: string): Promise<LimitResult> => {
     log.error('rate-limit shared store unavailable, using in-memory fallback', {
       limiter: name,
@@ -163,24 +238,20 @@ function withFallback(name: 'ask' | 'contact', daily?: 'contactDaily'): () => Cl
     });
     return fallback(identifier);
   };
+  const marked = repeatMarker();
   const guard = (shared: ReturnType<typeof limiterFor>): ClientRateLimiter => {
-    const decide = inTurn(
-      (identifier) => shared.limit(identifier),
-      daily && ((identifier) => limiterFor(daily).limit(identifier)),
-    );
-    return {
-      ...shared,
-      async limit(identifier) {
-        try {
-          const result = await decide(identifier);
-          if (result.reason !== 'timeout') return result;
-        } catch (err) {
-          if (isRedisNotConfigured(err)) throw err;
-          return decideAlone(identifier, errorName(err));
-        }
-        return decideAlone(identifier, 'timeout');
-      },
-    };
+    const decide = inTurn((identifier) => shared.limit(identifier), daily && inShared(daily));
+    const guarded = marked(async (identifier) => {
+      try {
+        const result = await decide(identifier);
+        if (result.reason !== 'timeout') return result;
+      } catch (err) {
+        if (isRedisNotConfigured(err)) throw err;
+        return decideAlone(identifier, errorName(err));
+      }
+      return decideAlone(identifier, 'timeout');
+    });
+    return { ...shared, ...guarded };
   };
   let guarded: ClientRateLimiter | undefined;
   return () => {
@@ -189,12 +260,12 @@ function withFallback(name: 'ask' | 'contact', daily?: 'contactDaily'): () => Cl
       return guarded;
     } catch (err) {
       if (isRedisNotConfigured(err)) throw err;
-      return { limit: (identifier) => decideAlone(identifier, errorName(err)) };
+      return marked((identifier) => decideAlone(identifier, errorName(err)));
     }
   };
 }
 
-export const getAskLimit = withFallback('ask');
+export const getAskLimit = withFallback('ask', 'askDaily');
 
 export const getContactLimit = withFallback('contact', 'contactDaily');
 
@@ -231,6 +302,26 @@ export function getCspReportLimit(): ClientRateLimiter {
 
 export function getErrorLogLimit(): ClientRateLimiter {
   return limiterFor('errorLog');
+}
+
+let _errorServerDailyLimit: GlobalRateLimiter | undefined;
+
+export function getErrorServerDailyLimit(): GlobalRateLimiter {
+  if (!_errorServerDailyLimit) {
+    const shared = limiterFor('errorServerDaily');
+    _errorServerDailyLimit = { limit: () => shared.limit(ERROR_SERVER_GLOBAL_KEY) };
+  }
+  return _errorServerDailyLimit;
+}
+
+let _cspCountDailyLimit: GlobalRateLimiter | undefined;
+
+export function getCspCountDailyLimit(): GlobalRateLimiter {
+  if (!_cspCountDailyLimit) {
+    const shared = limiterFor('cspCountDaily');
+    _cspCountDailyLimit = { limit: () => shared.limit(CSP_COUNT_GLOBAL_KEY) };
+  }
+  return _cspCountDailyLimit;
 }
 
 let _errorLogDailyLimit: GlobalRateLimiter | undefined;

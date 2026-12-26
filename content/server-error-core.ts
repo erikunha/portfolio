@@ -3,8 +3,10 @@ import { localizedPath, SITE_LOCALE, type SiteLocale } from './site-locale';
 
 export type ServerErrorCore = Pick<
   ErrorsContent['serverError'],
-  'code' | 'message' | 'retryLabel' | 'home'
+  'code' | 'message' | 'retryLabel' | 'home' | 'refLabel'
 >;
+
+export const EMAIL_LABEL = 'email';
 
 const serverErrorCoreFor = (locale: SiteLocale): ServerErrorCore => {
   const pt = locale === SITE_LOCALE.pt;
@@ -13,7 +15,8 @@ const serverErrorCoreFor = (locale: SiteLocale): ServerErrorCore => {
     message: pt
       ? 'Algo quebrou do nosso lado. Tente de novo em um minuto.'
       : 'Something broke on our side. Try again in a minute.',
-    retryLabel: pt ? 'TENTAR NOVAMENTE' : 'TRY AGAIN',
+    retryLabel: pt ? 'TENTAR DE NOVO' : 'TRY AGAIN',
+    refLabel: 'ref',
     home: { label: pt ? 'IR PARA O INÍCIO' : 'GO HOME', href: localizedPath(locale, '/') },
   };
 };

@@ -46,11 +46,11 @@ describe('/api/log with context fields the server cannot accept', () => {
   });
 
   it('stores the report without an oversize digest', async () => {
-    const res = await post({ digest: 'd'.repeat(MAX_DIGEST_LENGTH + 1), motion: 'on' });
+    const res = await post({ digest: 'd'.repeat(MAX_DIGEST_LENGTH + 1), motion: 'full' });
     expect(res.status).toBe(200);
     const record = await storedRecord();
     expect(record.digest).toBeUndefined();
-    expect(record.motion).toBe('on');
+    expect(record.motion).toBe('full');
     expect(record.message).toBe('boom');
   });
 
@@ -71,9 +71,9 @@ describe('/api/log with context fields the server cannot accept', () => {
     expect((await storedRecord())[field]).toBeUndefined();
   });
 
-  it('keeps a digest and a motion value at their length limits', async () => {
+  it('keeps a digest at its length limit and a motion state the page sets', async () => {
     const digest = 'd'.repeat(MAX_DIGEST_LENGTH);
-    const motion = 'm'.repeat(MAX_MOTION_LENGTH);
+    const motion = 'reduce';
     const res = await post({ digest, motion });
     expect(res.status).toBe(200);
     expect((await storedRecord()).digest).toBe(digest);

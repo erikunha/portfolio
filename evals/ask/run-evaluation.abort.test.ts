@@ -168,7 +168,7 @@ describe('evaluation calibration abort', () => {
       for (const gold of ASK_EVAL_CALIBRATION) {
         const pending = gold.pendingRecalibration ? ' [pending]' : '';
         expect(logs).toContain(
-          `DISAGREE [cal:${gold.kind}]${pending} ${gold.id}: human=${gold.humanVerdict} judge=${!gold.humanVerdict} (${REASON})`,
+          `DISAGREE [cal:${gold.kind}]${pending} ${gold.id}: label=${gold.humanVerdict} judge=${!gold.humanVerdict} (${REASON})`,
         );
       }
       expect(logs).toContain('calibration summary');

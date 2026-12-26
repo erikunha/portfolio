@@ -29,7 +29,7 @@ for (const state of ['queued', 'happy'] as const) {
       const queued = page.getByTestId('contact-queued');
       await expect(queued).toBeVisible();
       await expect(queued).toHaveAttribute('role', 'status');
-      await expect(queued).toContainText('~ saved, delivery pending');
+      await expect(queued).toContainText('~ saved, send not confirmed');
       await expect(queued).toContainText(contactCopy.en.queued.message);
       const [attemptId] = contact.requestIds();
       expect(attemptId, 'the mock answered the one attempt with its own request id').toMatch(
@@ -43,8 +43,10 @@ for (const state of ['queued', 'happy'] as const) {
       );
       await expect(page.getByTestId('contact-success')).toHaveCount(0);
     } else {
-      await expect(page.getByTestId('contact-success')).toContainText('✓ message delivered');
-      await expect(page.getByTestId('contact-success')).toContainText('Reply within 48h');
+      await expect(page.getByTestId('contact-success')).toContainText('✓ message sent');
+      await expect(page.getByTestId('contact-success')).toContainText(
+        'Reply within 2 working days',
+      );
       await expect(page.getByTestId('contact-queued')).toHaveCount(0);
     }
     await expect(form).toHaveCount(0);

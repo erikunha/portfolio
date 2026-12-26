@@ -8,7 +8,11 @@ const CONTENT_LENGTH_HEADER = 'content-length';
 type Handler = (req: NextRequest) => Promise<Response>;
 
 const rebuild = (req: Request, init: Pick<RequestInit, 'headers' | 'body'>) =>
-  new NextRequest(req.url, { method: req.method, ...init });
+  new NextRequest(req.url, {
+    method: req.method,
+    ...init,
+    ...(req.signal instanceof AbortSignal ? { signal: req.signal } : {}),
+  });
 
 const asNextRequest = (req: Request) =>
   req instanceof NextRequest ? req : rebuild(req, { headers: new Headers(req.headers) });

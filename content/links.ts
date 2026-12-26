@@ -9,6 +9,11 @@ const LINKS_STACK_SEPARATOR = ' · ';
 export const YOUTUBE_CHANNEL_URL = 'https://www.youtube.com/@eriknagringa';
 export const TIKTOK_URL = 'https://www.tiktok.com/@eriknagringaa';
 
+export const CHANNEL_NOSCRIPT_NOTE = {
+  pt: 'O vídeo precisa de JavaScript para aparecer aqui. Todos os vídeos estão no canal.',
+  en: 'The video needs JavaScript to show here. All videos are on the channel.',
+} as const;
+
 export const linksContent: LinksContent = LinksContentSchema.parse({
   shellTitle: 'erik@gringa · bash',
   siteUrl: social.site,
@@ -151,8 +156,8 @@ export const linksContent: LinksContent = LinksContentSchema.parse({
       en: 'Erik Cunha · AI engineering and going global as a dev',
     },
     description: {
-      pt: `${profilePresentation[SITE_LOCALE.pt].headline}, no Brasil e remoto. Um vídeo novo toda semana no canal Erik na Gringa.`,
-      en: `${profilePresentation[SITE_LOCALE.en].headline}, Brazil-based and remote. A new video every week on the Erik na Gringa channel.`,
+      pt: `${profilePresentation[SITE_LOCALE.pt].headline}, no Brasil e remoto. Links, contato e o canal Erik na Gringa.`,
+      en: `${profilePresentation[SITE_LOCALE.en].headline}, Brazil-based and remote. Links, contact and the Erik na Gringa channel.`,
     },
   },
 });

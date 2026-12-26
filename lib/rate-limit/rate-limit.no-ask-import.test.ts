@@ -3,10 +3,12 @@ import { describe, expect, it } from 'vitest';
 const LIMITER_EXPORTS = [
   'getAskLimit',
   'getContactLimit',
+  'getCspCountDailyLimit',
   'getCspReportLimit',
   'getErrorLogDailyLimit',
   'getErrorLogIpDailyLimit',
   'getErrorLogLimit',
+  'getErrorServerDailyLimit',
   'getForgetLimit',
   'getHealthzLimit',
   'getLighthouseLimit',

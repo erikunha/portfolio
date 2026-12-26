@@ -1,21 +1,21 @@
 import { companyLinkCopy } from './company-link';
 import type { ContactContent } from './contact-types';
+import { reloadLossNotice } from './errors-client';
 import { localizedPath, SITE_LOCALE, type SiteLocale } from './site-locale';
 import { EMAIL_ADDRESS, LINKEDIN_URL } from './social-urls';
 import { WORK_SCOPE } from './work-scope';
 
 const REPLY_WINDOW: Record<SiteLocale, string> = {
-  [SITE_LOCALE.en]: 'within 48h',
-  [SITE_LOCALE.pt]: 'em até 48h',
+  [SITE_LOCALE.en]: 'within 2 working days',
+  [SITE_LOCALE.pt]: 'em até 2 dias úteis',
 };
-const RETRY_WINDOW_HOURS = 24;
 const ERIK_PLACE = 'São Paulo';
 
 const noticesFor = (locale: SiteLocale) => {
   const pt = locale === SITE_LOCALE.pt;
   return {
     success: {
-      title: pt ? '✓ mensagem entregue' : '✓ message delivered',
+      title: pt ? '✓ mensagem enviada' : '✓ message sent',
       message: pt ? `Resposta ${REPLY_WINDOW[locale]}.` : `Reply ${REPLY_WINDOW[locale]}.`,
       receipt: {
         atLabel: pt ? 'em' : 'at',
@@ -23,10 +23,10 @@ const noticesFor = (locale: SiteLocale) => {
       },
     },
     queued: {
-      title: pt ? '~ salvo, entrega pendente' : '~ saved, delivery pending',
+      title: pt ? '~ salvo, envio não confirmado' : '~ saved, send not confirmed',
       message: pt
-        ? `Mensagem salva. Entrega pendente. As tentativas automáticas têm uma janela de ${RETRY_WINDOW_HOURS} horas.`
-        : `Message saved. Delivery is pending. Automatic retries are limited to the first ${RETRY_WINDOW_HOURS} hours.`,
+        ? 'Mensagem salva. O site vai tentar enviar de novo.'
+        : 'Message saved. The site will try to send it again.',
       fasterLabel: pt ? 'Mais rápido:' : 'Faster:',
       linkLabel: pt ? 'mensagem no LinkedIn' : 'message on LinkedIn',
       linkGlyph: '↗',
@@ -71,6 +71,24 @@ const contactSectionFor = (locale: SiteLocale) => {
   };
 };
 
+const timezoneStillFor = (locale: SiteLocale) => {
+  const pt = locale === SITE_LOCALE.pt;
+  return {
+    erikHours: pt
+      ? `erik trabalha das 10:00 às 18:00, horário de ${ERIK_PLACE}`
+      : `erik works 10:00 to 18:00, ${ERIK_PLACE} time`,
+    failed: pt ? 'O relógio ao vivo não carregou.' : 'The live clock did not load.',
+    retry: pt ? '[ TENTAR O RELÓGIO DE NOVO ]' : '[ RETRY LIVE CLOCK ]',
+    stale: `${
+      pt
+        ? 'O relógio ao vivo precisa que a página seja carregada de novo.'
+        : 'The live clock needs the page loaded again.'
+    } ${reloadLossNotice[locale]}`,
+    reload: pt ? '[ CARREGAR A PÁGINA DE NOVO ]' : '[ LOAD THE PAGE AGAIN ]',
+    loaded: pt ? 'O relógio ao vivo carregou.' : 'The live clock loaded.',
+  };
+};
+
 const timezoneOverviewFor = (locale: SiteLocale) => {
   const pt = locale === SITE_LOCALE.pt;
   return {
@@ -103,7 +121,7 @@ const timezoneOverviewFor = (locale: SiteLocale) => {
       label: pt
         ? 'Não é esse? Busque sua cidade ou fuso horário'
         : 'Not right? Search your city or timezone',
-      placeholder: pt ? 'ex.: Lisboa ou Europe/Lisbon' : 'e.g. Lisbon or Europe/Lisbon',
+      placeholder: pt ? 'ex.: Lisboa' : 'e.g. Lisbon',
       listLabel: pt ? 'Fusos horários' : 'Timezones',
       count: pt
         ? '{matches} de {total} fusos · do seu navegador, sem download'
@@ -129,11 +147,11 @@ const timezonePlannerFor = (locale: SiteLocale) => {
       added: pt ? 'adicionado à sua mensagem' : 'added to your message',
       focusLink: pt ? 'editar mensagem ↑' : 'edit message ↑',
       line: pt
-        ? `Uma chamada às {you} no meu horário ({city}) funciona para você? Para você seriam {erik} em ${ERIK_PLACE}.`
-        : `Would a call at {you} my time ({city}) work for you? That is {erik} for you in ${ERIK_PLACE}.`,
+        ? `Uma chamada em dia útil às {you} no meu horário ({city}) funciona para você? Para você seriam {erik} em ${ERIK_PLACE}.`
+        : `Would a call at {you} my time ({city}), on a working day, work for you? That is {erik} for you in ${ERIK_PLACE}.`,
       sameZoneLine: pt
-        ? 'Uma chamada às {you} funciona para você? Estamos no mesmo fuso horário.'
-        : 'Would a call at {you} work for you? We are on the same clock.',
+        ? 'Uma chamada em dia útil às {you} funciona para você? Estamos no mesmo fuso horário.'
+        : 'Would a call at {you}, on a working day, work for you? We are on the same clock.',
     },
   };
 };
@@ -179,7 +197,9 @@ const contactFieldsFor = (locale: SiteLocale) => {
     requiredNote: pt ? 'Todos os campos são obrigatórios.' : 'All fields are required.',
     namePlaceholder: pt ? 'seu nome' : 'your name',
     emailPlaceholder: 'you@company.com',
-    messagePlaceholder: pt ? '[PRONTO PARA RECEBER DADOS...]' : '[READY FOR DATA INPUT...]',
+    messagePlaceholder: pt
+      ? '[vaga ou projeto, empresa, remoto ou presencial...]'
+      : '[role or project, company, remote or on-site...]',
   };
 };
 
@@ -205,7 +225,7 @@ const contactRecoveryFor = (locale: SiteLocale) => {
   const pt = locale === SITE_LOCALE.pt;
   return {
     retained: pt ? 'Seu texto continua aqui.' : 'Your text is still here.',
-    retryEmail: pt ? 'Tente novamente, ou envie email' : 'Retry, or email',
+    retryEmail: pt ? 'Tente de novo ou escreva para' : 'Retry, or email',
     mailtoSubject: pt ? '[ref {ref}] contato' : '[ref {ref}] contact',
     mailtoBody: pt ? 'ref: {ref}\n\n{text}' : 'ref: {ref}\n\n{text}',
     counterSeparator: '/',
@@ -255,17 +275,21 @@ const contactErrorsFor = (locale: SiteLocale): ContactContent['errors'] => {
         ? 'use no máximo {max} caracteres, você tem {count}'
         : 'use at most {max} characters, you have {count}',
     },
-    storageUnavailable: pt ? 'não foi possível salvar sua mensagem' : 'could not save your message',
+    storageUnavailable: pt
+      ? 'não deu para confirmar se sua mensagem foi salva ou enviada'
+      : 'could not confirm that your message was saved or sent',
     retryUnavailable: pt
-      ? 'sua mensagem ainda não pôde ser entregue'
-      : 'your message could not be delivered yet',
+      ? 'não deu para confirmar a entrega da sua mensagem'
+      : 'could not confirm that your message was delivered',
     forbiddenOrigin: pt
       ? 'este formulário só funciona no próprio site'
       : 'this form only works on the site itself',
     rateLimited: pt
-      ? 'muitas requisições, tente novamente mais tarde'
-      : 'too many requests, try again later',
-    requestFailed: pt ? 'não foi possível enviar agora' : 'could not send right now',
+      ? 'muitas tentativas, tente de novo mais tarde'
+      : 'too many attempts, try again later',
+    requestFailed: pt
+      ? 'não deu para confirmar o envio da sua mensagem'
+      : 'could not confirm that your message was sent',
   };
 };
 
@@ -275,6 +299,7 @@ const contactCopyFor = (locale: SiteLocale): ContactContent => {
     ...contactSectionFor(locale),
     timezone: {
       ...timezoneOverviewFor(locale),
+      ...timezoneStillFor(locale),
       ...timezonePlannerFor(locale),
       ...timezoneSummaryFor(locale),
     },

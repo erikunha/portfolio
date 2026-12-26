@@ -17,7 +17,7 @@ import { social } from './social';
 const EXTERNAL_PROTOCOL = 'https://';
 
 const LLM_JUDGE_AGREEMENT_FLOOR = '0.85';
-const LLM_JUDGE_LABELLED_CASES = 39;
+const LLM_JUDGE_LABELLED_CASES = 41;
 const MS_PER_SECOND = 1000;
 const SECONDS_FRACTION_DIGITS = 1;
 
@@ -97,8 +97,8 @@ const heroContentFor = (locale: SiteLocale): HeroContent => {
       {
         value: localizeDecimals(LLM_JUDGE_AGREEMENT_FLOOR, locale),
         label: pt
-          ? `concordância mínima exigida do juiz LLM com humanos, ${LLM_JUDGE_LABELLED_CASES} casos`
-          : `minimum LLM judge agreement with humans, ${LLM_JUDGE_LABELLED_CASES} cases`,
+          ? `concordância mínima exigida do juiz LLM com os rótulos, ${LLM_JUDGE_LABELLED_CASES} casos`
+          : `minimum LLM judge agreement with labels, ${LLM_JUDGE_LABELLED_CASES} cases`,
       },
     ],
   });

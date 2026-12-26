@@ -1,6 +1,6 @@
 'use client';
 
-import { type Ref, useMemo } from 'react';
+import { useMemo } from 'react';
 import type { CopyFeedback } from '@/content/schemas';
 import {
   COPY_STATUS,
@@ -8,15 +8,10 @@ import {
   useCopyFeedback,
 } from '@/lib/hooks/use-copy-feedback.client';
 
-const DEFAULT_CLASS = 'btn contact-copy-btn';
-
 export function ContactCopyButton({
   value,
   labels,
   feedback,
-  className = DEFAULT_CLASS,
-  resetMs,
-  buttonRef,
 }: {
   value: string;
   labels: { readonly copy: string; readonly copied: string };
@@ -26,11 +21,8 @@ export function ContactCopyButton({
     readonly failure: CopyFeedback;
     readonly unavailable: CopyFeedback;
   };
-  className?: string;
-  resetMs?: number;
-  buttonRef?: Ref<HTMLButtonElement> | undefined;
 }) {
-  const { status, attempt, copy } = useCopyFeedback(resetMs === undefined ? {} : { resetMs });
+  const { status, attempt, copy } = useCopyFeedback();
   const byStatus = useMemo<Record<CopyStatus, CopyFeedback>>(() => {
     const idle: CopyFeedback = { label: labels.copy, message: '' };
     return {
@@ -46,9 +38,8 @@ export function ContactCopyButton({
   return (
     <>
       <button
-        ref={buttonRef}
         type="button"
-        className={className}
+        className="btn contact-copy-btn"
         data-variant="quiet"
         onClick={async () => {
           await copy(value);

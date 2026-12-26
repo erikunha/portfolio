@@ -11,6 +11,7 @@ const FORM_CHUNK_MARKER = 'contact-form';
 const CONTACT_ENDPOINT_SUFFIX = '/api/contact';
 const POST_METHOD = 'POST';
 const POST_TIMEOUT_MS = 5_000;
+const CLOCK_PANEL_SCROLL_MARGIN_PX = 100;
 const SEND_REACHED_ENDPOINT =
   'no POST reached /api/contact: the send click was dropped before the handler (click before commit)';
 
@@ -19,6 +20,19 @@ export const VISITOR = {
   email: 'visitor@example.com',
   message: 'A message submitted through the real contact form.',
 } as const;
+
+export async function scrollToClockPanel(page: Page): Promise<void> {
+  await page.evaluate(
+    (margin) =>
+      window.scrollTo(
+        0,
+        (document.querySelector('.contact-timezone') as HTMLElement).getBoundingClientRect().top +
+          window.scrollY -
+          margin,
+      ),
+    CLOCK_PANEL_SCROLL_MARGIN_PX,
+  );
+}
 
 export async function openContactFromMenu(page: Page): Promise<Locator> {
   await revealDeferredContent(page);

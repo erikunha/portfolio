@@ -68,7 +68,7 @@ export function formatCalibrationCaseLine(
   const disagreeMark = item.errored ? 'ERROR' : 'DISAGREE';
   const mark = item.agreed ? 'AGREE' : disagreeMark;
   const pendingMark = pendingIds.has(item.id) ? ' [pending]' : '';
-  return `  ${mark} [cal:${item.kind}]${pendingMark} ${item.id}: human=${item.humanVerdict} judge=${item.judgeVerdict} (${item.reason})`;
+  return `  ${mark} [cal:${item.kind}]${pendingMark} ${item.id}: label=${item.humanVerdict} judge=${item.judgeVerdict} (${item.reason})`;
 }
 
 export const calibrationErrorFraction = (
@@ -130,16 +130,16 @@ export function calibrationFailureLines(
   return [
     error(
       `\nCALIBRATION GATE FAILED: ${describeCalibrationFailure(calibration)}. ` +
-        'The judge disagreed with the human label on:',
+        'The judge disagreed with the label on:',
     ),
     ...disagreed.map((item) =>
       error(
-        `  - [${item.kind}] ${item.id}: human=${item.humanVerdict} judge=${item.judgeVerdict}, ${item.reason}`,
+        `  - [${item.kind}] ${item.id}: label=${item.humanVerdict} judge=${item.judgeVerdict}, ${item.reason}`,
       ),
     ),
     error(
       (disagreed.some((item) => pendingIds.has(item.id))
-        ? '\nCases marked [pending] have not been run against the judge before: check their human label first. '
+        ? '\nCases marked [pending] have not been run against the judge before: check their label first. '
         : '') +
         '\nThis means the judge has drifted or the gold labels are stale. ' +
         'Inspect the disagreements before trusting any corpus grade. ' +
@@ -190,7 +190,7 @@ export function summaryLines(input: SummaryInput): ReportLine[] {
   return [
     log('\nask-eval summary'),
     log(
-      `  calibration         ${calibration.agreed}/${calibration.total} (${pct(calibration.agreement)}% judge↔human agreement)`,
+      `  calibration         ${calibration.agreed}/${calibration.total} (${pct(calibration.agreement)}% judge↔label agreement)`,
     ),
     log(
       `  correctness         ${correctness.passed}/${correctness.total} (${pct(correctness.rate)}%)`,

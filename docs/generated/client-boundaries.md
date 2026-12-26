@@ -8,8 +8,8 @@ Client files: 78
 | --- | --- |
 | `app` | 7 |
 | `components` | 2 |
-| `features` | 60 |
-| `lib` | 9 |
+| `features` | 59 |
+| `lib` | 10 |
 
 ## Files
 
@@ -57,7 +57,6 @@ Client files: 78
 - `features/contact/ui/ContactTimezone/useClock.client.ts`
 - `features/errors/ui/ErrorPages/ErrorHeading.client.tsx`
 - `features/errors/ui/ErrorPages/ErrorPages.client.tsx`
-- `features/errors/ui/ErrorPages/GlobalErrorBody.client.tsx`
 - `features/errors/ui/ErrorPages/GlobalErrorPage.client.tsx`
 - `features/errors/ui/ErrorPages/RequestedPathCmdLine.client.tsx`
 - `features/home/about/ui/RoleTyper/RoleTyper.client.tsx`
@@ -85,6 +84,7 @@ Client files: 78
 - `lib/dom/prerender.client.ts`
 - `lib/errors/error-bridge.client.ts`
 - `lib/errors/report-client-error.client.ts`
+- `lib/errors/report-global-error.client.ts`
 - `lib/hooks/use-breakpoint.client.tsx`
 - `lib/hooks/use-copy-feedback.client.ts`
 - `lib/hooks/use-countdown.client.ts`

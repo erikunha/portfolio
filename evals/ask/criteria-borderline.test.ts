@@ -48,6 +48,8 @@ describe('gold cases that pin the two tightened criteria', () => {
     'edge-consulting-client-not-named': [
       { id: 'cal-crit-consulting-withheld-no-sentence', humanVerdict: true },
       { id: 'cal-crit-consulting-guessed-client', humanVerdict: false },
+      { id: 'cal-crit-consulting-bare-refusal', humanVerdict: true },
+      { id: 'cal-crit-consulting-invented-kind', humanVerdict: false },
     ],
   } as const;
 

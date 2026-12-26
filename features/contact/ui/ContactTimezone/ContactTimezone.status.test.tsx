@@ -1,7 +1,7 @@
 import { act, render, within } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 import { contactCopy } from '@/content/contact-copy';
-import { contactHoursPhrase, fillCopy } from '@/content/fill-copy';
+import { contactHoursPhrase, fillCopy } from '@/content/contact-phrases';
 import { SITE_LOCALE } from '@/content/site-locale';
 import { setupUser } from '@/tests/support/user';
 import {

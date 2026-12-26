@@ -42,7 +42,7 @@ async function deliverDigest(day: string, read: DigestDay, requestId: string): P
       subject: digestSubject(day, flagged.length),
       text: digestText(day, flagged, {
         taggedCount: read.totals.filter((total) => total.tagged).length,
-        capReached: read.capReached,
+        cappedSources: read.cappedSources,
         truncatedAfterPages: read.truncated ? MAX_INDEX_PAGES : undefined,
       }),
       idempotencyKey: `error-digest-${day}`,
@@ -92,7 +92,7 @@ export async function runErrorDigest(requestId: string): Promise<DigestResult> {
     });
   }
 
-  if (flaggedCount > 0 || read.capReached) {
+  if (flaggedCount > 0 || read.cappedSources.length > 0) {
     const delivery = await deliverDigest(day, read, requestId);
     if (delivery === 'failed') return { ok: false, failure: 'mail_failed' };
     if (delivery === 'skipped') return { ok: true, summary, unsent: true };

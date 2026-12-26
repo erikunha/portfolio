@@ -2,15 +2,7 @@ import { describe, expect, it } from 'vitest';
 
 import nextConfig from '@/next.config';
 
-const DENIED_FEATURES = [
-  'camera',
-  'microphone',
-  'geolocation',
-  'payment',
-  'usb',
-  'serial',
-  'browsing-topics',
-];
+const DENIED_FEATURES = ['camera', 'microphone', 'geolocation', 'payment', 'usb', 'serial'];
 
 const permissionsPolicy = async (): Promise<string> => {
   const rules = (await nextConfig.headers?.()) ?? [];

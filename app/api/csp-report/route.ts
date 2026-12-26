@@ -2,23 +2,30 @@ import { z } from 'zod';
 
 import {
   blockedHost,
+  CSP_COUNTER_TTL_S,
+  cspCounterDirective,
   cspDirective,
   cspDisposition,
+  cspKind,
   documentPath,
   isExtensionSource,
 } from '@/lib/errors/csp-violation';
 import { HTTP_STATUS } from '@/lib/http/http-status';
 import { log } from '@/lib/log/log';
-import { getCspReportLimit } from '@/lib/rate-limit/rate-limit';
+import { getCspCountDailyLimit, getCspReportLimit } from '@/lib/rate-limit/rate-limit';
+import { getRedis } from '@/lib/redis/redis';
 import { withRateLimit } from '@/lib/server/rate-limit-guard';
 import { readBoundedBody } from '@/lib/server/read-body';
 import { err } from '@/lib/server/route';
+import { utcDay } from '@/lib/time/time';
 
 const MAX_CSP_REPORT_BODY_BYTES = 4096;
 const CSP_REPORT_RATE_LIMIT_MESSAGE = 'too many reports';
 const VIOLATION_MESSAGE = 'csp violation';
 const TRUNCATED_MESSAGE = 'csp violations truncated';
 const MAX_LOGGED_VIOLATIONS = 10;
+const COUNTER_KEY_PREFIX = 'csp:report';
+const COUNTER_REPORTS_FIELD = 'reports';
 
 const LEGACY_CONTENT_TYPE = 'application/csp-report';
 const REPORTING_API_CONTENT_TYPE = 'application/reports+json';
@@ -93,6 +100,26 @@ function reportingApiViolations(raw: unknown): Violation[] {
   });
 }
 
+async function countViolations(violations: readonly Violation[]): Promise<void> {
+  try {
+    const { success } = await getCspCountDailyLimit().limit();
+    if (!success) return;
+    const key = `${COUNTER_KEY_PREFIX}:${utcDay(new Date())}`;
+    const tx = getRedis().multi().hincrby(key, COUNTER_REPORTS_FIELD, 1);
+    for (const violation of violations) {
+      const field = [
+        cspDisposition(violation.disposition),
+        cspCounterDirective(violation.effectiveDirective),
+        cspKind(violation.blocked, violation.documentUri),
+      ].join('|');
+      tx.hincrby(key, field, 1);
+    }
+    await tx.expire(key, CSP_COUNTER_TTL_S).exec();
+  } catch (countErr) {
+    log.warn('csp violation count failed', { err: countErr });
+  }
+}
+
 async function handleReport(req: Request): Promise<Response> {
   const type = mediaType(req);
   if (type !== LEGACY_CONTENT_TYPE && type !== REPORTING_API_CONTENT_TYPE) {
@@ -134,7 +161,8 @@ async function handleReport(req: Request): Promise<Response> {
       !isExtensionSource(violation.blocked) &&
       !isExtensionSource(violation.sourceFile),
   );
-  for (const violation of loggable.slice(0, MAX_LOGGED_VIOLATIONS)) {
+  const logged = loggable.slice(0, MAX_LOGGED_VIOLATIONS);
+  for (const violation of logged) {
     log.warn(VIOLATION_MESSAGE, {
       effectiveDirective: cspDirective(violation.effectiveDirective),
       blockedHost: blockedHost(violation.blocked),
@@ -145,6 +173,7 @@ async function handleReport(req: Request): Promise<Response> {
   if (loggable.length > MAX_LOGGED_VIOLATIONS) {
     log.warn(TRUNCATED_MESSAGE, { dropped: loggable.length - MAX_LOGGED_VIOLATIONS });
   }
+  if (logged.length > 0) await countViolations(logged);
   return new Response(null, { status: HTTP_STATUS.noContent });
 }
 

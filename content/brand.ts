@@ -6,5 +6,5 @@ export const SHELL_PROMPT = `${SHELL_USER}:~$`;
 
 export const brandByLocale: Record<SiteLocale, Brand> = {
   [SITE_LOCALE.en]: { homeHref: '/', accessibleName: 'erikunha.dev, home' },
-  [SITE_LOCALE.pt]: { homeHref: '/', accessibleName: 'erikunha.dev, início' },
+  [SITE_LOCALE.pt]: { homeHref: '/pt', accessibleName: 'erikunha.dev, início' },
 };

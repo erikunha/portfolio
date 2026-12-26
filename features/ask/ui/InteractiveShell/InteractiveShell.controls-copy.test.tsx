@@ -175,8 +175,8 @@ describe('InteractiveShell r106 controls', () => {
     },
   );
 
-  it.each([0, 20, 21, 200])(
-    'follows streamed output only when already within one line of the bottom, gap=%s',
+  it.each([0, 1, 20, 200])(
+    'follows streamed output only while the reader stays at the end, gap=%s',
     async (gap) => {
       let stream!: ReadableStreamDefaultController<Uint8Array>;
       const body = new ReadableStream<Uint8Array>({
@@ -196,8 +196,9 @@ describe('InteractiveShell r106 controls', () => {
         scrollHeight: { configurable: true, get: () => scrollHeight },
         clientHeight: { configurable: true, value: 200 },
       });
-      feed.style.lineHeight = '20px';
       await act(async () => {
+        feed.scrollTop = 800;
+        fire(feed, new Event('scroll'));
         feed.scrollTop = 800 - gap;
         fire(feed, new Event('scroll'));
       });
@@ -207,12 +208,12 @@ describe('InteractiveShell r106 controls', () => {
       });
       await flushFrames();
       expect(feed.textContent).toContain('New streamed output');
-      expect(feed.scrollTop).toBe(gap <= 20 ? 1400 : 800 - gap);
+      expect(feed.scrollTop).toBe(gap === 0 ? 1400 : 800 - gap);
       scrollHeight = 1600;
       await act(async () => {
         stream.close();
       });
-      expect(feed.scrollTop).toBe(gap <= 20 ? 1600 : 800 - gap);
+      expect(feed.scrollTop).toBe(gap === 0 ? 1600 : 800 - gap);
       await act(async () => {
         feed.scrollTop = 1400;
         fire(feed, new Event('scroll'));

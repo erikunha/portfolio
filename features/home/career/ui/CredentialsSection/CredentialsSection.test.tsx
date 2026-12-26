@@ -1,7 +1,7 @@
 import { render, screen, within } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 import { communityEvent } from '@/content/community';
-import { credentials } from '@/content/credentials';
+import { careerCredentials, credentials } from '@/content/credentials';
 import { education, educationTags } from '@/content/education';
 import { SITE_LOCALE } from '@/content/site-locale';
 import { CredentialsSection } from './CredentialsSection';
@@ -62,6 +62,20 @@ describe('career tag groups', () => {
         name: new RegExp(`${communityEvent[SITE_LOCALE.en].name}.*opens in a new tab`),
       }),
     ).toBe(anchor);
+  });
+
+  it('breaks each typed command only at its spaces, so a narrow screen never splits a flag', () => {
+    render(<CredentialsSection locale={SITE_LOCALE.en} />);
+    const { prompt } = careerCredentials[SITE_LOCALE.en];
+    for (const heading of screen.getAllByRole('heading', { level: 3 })) {
+      const typed = within(heading).getByText(
+        (_, node) => !!node?.hasAttribute('data-type-reveal'),
+      );
+      const words = within(typed)
+        .getAllByText((_, node) => !!node?.classList.contains('cmd-word'))
+        .map((word) => word.textContent);
+      expect(typed.textContent).toBe(`${prompt} ${words.join(' ')}`);
+    }
   });
 
   it('can repeat the groups without duplicate heading IDs', () => {

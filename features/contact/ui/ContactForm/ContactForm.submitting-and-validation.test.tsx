@@ -294,7 +294,7 @@ describe('contact validation and retention', () => {
     await user.click(submitButton());
     const alert = await screen.findByRole('alert');
     await waitFor(() => expect(document.activeElement).toBe(alert));
-    expect(alert.textContent).toContain('could not send right now');
+    expect(alert.textContent).toContain('could not confirm that your message was sent');
     expect(alert.textContent).not.toContain('[object Object]');
     expect(within(alert).getByRole('link').getAttribute('href')).toBe(
       'mailto:erikhenriquealvescunha@gmail.com',

@@ -1,7 +1,7 @@
 import 'server-only';
 
 import pino from 'pino';
-import { clampLogContext } from '@/lib/log/log-error';
+import { clampLogContext, errorText } from '@/lib/log/log-error';
 
 // biome-ignore lint/style/noProcessEnv: the logger also runs on the edge runtime and must not import the validated env module, so it reads the runtime flags Next provides directly
 const isEdge = process.env.NEXT_RUNTIME === 'edge';
@@ -13,7 +13,9 @@ const nodeEnv = (): string | undefined => process.env.NODE_ENV;
 
 type Ctx = Record<string, unknown>;
 
-function edgeLog(level: 'info' | 'warn' | 'error', msg: string, ctx?: Ctx): void {
+type Level = 'info' | 'warn' | 'error';
+
+function edgeLog(level: Level, msg: string, ctx?: Ctx): void {
   console.log(
     JSON.stringify({
       level,
@@ -46,26 +48,15 @@ if (!isEdge) {
     : pino(baseOpts);
 }
 
+function write(level: Level, message: string, ctx?: Ctx): void {
+  const msg = errorText(message);
+  if (!pinoInstance) edgeLog(level, msg, ctx);
+  else if (ctx) pinoInstance[level](clampLogContext(ctx), msg);
+  else pinoInstance[level](msg);
+}
+
 export const log = {
-  info: (msg: string, ctx?: Ctx) => {
-    if (pinoInstance) {
-      ctx ? pinoInstance.info(clampLogContext(ctx), msg) : pinoInstance.info(msg);
-    } else {
-      edgeLog('info', msg, ctx);
-    }
-  },
-  warn: (msg: string, ctx?: Ctx) => {
-    if (pinoInstance) {
-      ctx ? pinoInstance.warn(clampLogContext(ctx), msg) : pinoInstance.warn(msg);
-    } else {
-      edgeLog('warn', msg, ctx);
-    }
-  },
-  error: (msg: string, ctx?: Ctx) => {
-    if (pinoInstance) {
-      ctx ? pinoInstance.error(clampLogContext(ctx), msg) : pinoInstance.error(msg);
-    } else {
-      edgeLog('error', msg, ctx);
-    }
-  },
+  info: (msg: string, ctx?: Ctx) => write('info', msg, ctx),
+  warn: (msg: string, ctx?: Ctx) => write('warn', msg, ctx),
+  error: (msg: string, ctx?: Ctx) => write('error', msg, ctx),
 };

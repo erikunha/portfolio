@@ -28,6 +28,8 @@ const ROUTES = [
   '/pt/summary',
   '/links/en',
   '/links',
+  '/privacy',
+  '/pt/privacy',
   '/design-system',
   '/design-system/tokens',
   '/this-route-does-not-exist',

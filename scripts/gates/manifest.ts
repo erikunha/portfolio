@@ -408,6 +408,17 @@ export const GATES: readonly Gate[] = [
     fixture: 'scripts/__tests__/check-bundle-size.test.ts',
   },
   {
+    id: 'process-shim',
+    command: 'pnpm exec tsx scripts/gates/check-process-shim.ts',
+    runner: 'ci-full',
+    tier: 'build',
+    blocking: true,
+    adr: MANIFEST_ADR,
+    remediation:
+      'Give lib/dom/process-shim.cjs what the named chunk reads and allow it in scripts/gates/process-shim-reads.ts; with no shim or reader, match the gate to the built chunk.',
+    fixture: 'scripts/__tests__/check-process-shim.test.ts',
+  },
+  {
     id: 'route-js-check',
     command: 'pnpm exec tsx scripts/gates/check-route-js.ts',
     runner: 'ci-full',

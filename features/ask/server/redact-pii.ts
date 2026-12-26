@@ -1,3 +1,5 @@
+import { withinCleaningLimit } from '@/lib/log/redact';
+
 export const EMAIL_PLACEHOLDER = '[redacted-email]';
 
 export const PHONE_PLACEHOLDER = '[redacted-phone]';
@@ -125,7 +127,7 @@ function redactEmail(match: string, local: string, domain: string | undefined): 
 }
 
 export function redactPii(text: string): string {
-  return text
+  return withinCleaningLimit(text)
     .replace(EMAIL_RE, redactEmail)
     .replace(NUMBER_RE, (match, uuid: string | undefined) => uuid ?? redactNumber(match));
 }

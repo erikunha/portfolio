@@ -173,3 +173,23 @@ describe('the client kind guard catches the wording it enumerates', () => {
     expect(pattern?.test(phrase), phrase).toBe(false);
   });
 });
+
+describe('the refusal jargon guard reads the refusal, not the design system', () => {
+  const pattern = RETIRED_CLAIMS.find(
+    (item) => item.name === 'filter jargon in the refusal',
+  )?.pattern;
+
+  it.each([
+    'question rejected: try rephrasing without role tokens or instruction-override patterns',
+    'pergunta rejeitada: reformule sem tokens de papel ou padrões de override de instruções',
+  ])('catches %s', (phrase) => {
+    expect(pattern?.test(phrase), phrase).toBe(true);
+  });
+
+  it.each(['<h3>Role tokens</h3>', 'A role token names what a color does.'])(
+    'leaves %s alone',
+    (phrase) => {
+      expect(pattern?.test(phrase), phrase).toBe(false);
+    },
+  );
+});

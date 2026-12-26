@@ -479,6 +479,7 @@ async function gradeAnswer(
   if (verdict === undefined) throw new Error(`judge returned no verdict for "${item.id}"`);
 
   const codeGrades = gradeInCode({
+    question: item.question,
     answer: result.text,
     locale: item.locale ?? SITE_LOCALE.en,
     expect: item.expect,

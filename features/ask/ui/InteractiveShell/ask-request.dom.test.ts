@@ -55,18 +55,17 @@ describe('createAskRequest', () => {
   });
 
   it('aborting before the response resolves rejects the send with an abort error', async () => {
-    vi.stubGlobal(
-      'fetch',
-      vi.fn((_url: string, init?: RequestInit) => rejectOnAbort(init)),
-    );
+    const fetchMock = vi.fn((_url: string, init?: RequestInit) => rejectOnAbort(init));
+    vi.stubGlobal('fetch', fetchMock);
     const request = createAskRequest(params);
     const sent = request.send();
+    const signal = fetchMock.mock.calls[0]?.[1]?.signal;
 
-    expect(request.aborted).toBe(false);
+    expect(signal?.aborted).toBe(false);
     request.abort();
 
     await expect(sent).rejects.toMatchObject({ name: 'AbortError' });
-    expect(request.aborted).toBe(true);
+    expect(signal?.aborted).toBe(true);
   });
 
   it('aborting mid-stream cancels the open reader', async () => {
@@ -99,7 +98,6 @@ describe('createAskRequest', () => {
     request.abort();
     request.abort();
 
-    expect(request.aborted).toBe(true);
     expect(cancelled).toHaveBeenCalledTimes(1);
   });
 

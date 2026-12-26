@@ -32,6 +32,7 @@ afterEach(() => {
 
 const IP_HASH = 'hashed-ip';
 const QUESTION = 'What does Erik build?';
+const HOLDER = 'request-1';
 
 const expectedKey = (ipHash: string, question: string) =>
   `ask:dedup:${ipHash}:${createHash('sha256').update(question).digest('hex').slice(0, 16)}`;
@@ -40,24 +41,42 @@ describe('checkIdenticalQuestion', () => {
   it('takes a 60 second lock keyed by the IP hash and a digest of the question', async () => {
     const { checkIdenticalQuestion } = await import('@/features/ask/server/dedup');
 
-    expect(await checkIdenticalQuestion(IP_HASH, QUESTION)).toEqual({ allowed: true });
+    expect(await checkIdenticalQuestion(IP_HASH, QUESTION, HOLDER)).toEqual({
+      allowed: true,
+      held: true,
+    });
     const key = expectedKey(IP_HASH, QUESTION);
-    expect(await redis.get(key)).toBe(1);
+    expect(await redis.get(key)).toBe(HOLDER);
     expect(await redis.ttl(key)).toBe(60);
-    expect(await checkIdenticalQuestion(IP_HASH, QUESTION)).toEqual({ allowed: false });
+    expect(await checkIdenticalQuestion(IP_HASH, QUESTION, HOLDER)).toEqual({
+      allowed: false,
+      held: false,
+    });
   });
 
   it('refuses when the lock is already held', async () => {
     await redis.set(expectedKey(IP_HASH, QUESTION), '1');
     const { checkIdenticalQuestion } = await import('@/features/ask/server/dedup');
-    expect(await checkIdenticalQuestion(IP_HASH, QUESTION)).toEqual({ allowed: false });
+    expect(await checkIdenticalQuestion(IP_HASH, QUESTION, HOLDER)).toEqual({
+      allowed: false,
+      held: false,
+    });
   });
 
   it('keys a different question or a different client separately', async () => {
     const { checkIdenticalQuestion } = await import('@/features/ask/server/dedup');
-    expect(await checkIdenticalQuestion(IP_HASH, QUESTION)).toEqual({ allowed: true });
-    expect(await checkIdenticalQuestion(IP_HASH, 'Another question')).toEqual({ allowed: true });
-    expect(await checkIdenticalQuestion('other-ip', QUESTION)).toEqual({ allowed: true });
+    expect(await checkIdenticalQuestion(IP_HASH, QUESTION, HOLDER)).toEqual({
+      allowed: true,
+      held: true,
+    });
+    expect(await checkIdenticalQuestion(IP_HASH, 'Another question', HOLDER)).toEqual({
+      allowed: true,
+      held: true,
+    });
+    expect(await checkIdenticalQuestion('other-ip', QUESTION, HOLDER)).toEqual({
+      allowed: true,
+      held: true,
+    });
     expect(
       await redis.exists(
         expectedKey(IP_HASH, QUESTION),
@@ -69,7 +88,7 @@ describe('checkIdenticalQuestion', () => {
 
   it('never stores the question text in the key', async () => {
     const { checkIdenticalQuestion } = await import('@/features/ask/server/dedup');
-    await checkIdenticalQuestion(IP_HASH, QUESTION);
+    await checkIdenticalQuestion(IP_HASH, QUESTION, HOLDER);
     const stored = await redis.exists(expectedKey(IP_HASH, QUESTION));
     expect(stored).toBe(1);
     expect(expectedKey(IP_HASH, QUESTION)).not.toContain('Erik');
@@ -78,7 +97,10 @@ describe('checkIdenticalQuestion', () => {
   it('allows the question and logs when Redis fails', async () => {
     redis.failCommand('set', new Error('redis down'));
     const { checkIdenticalQuestion } = await import('@/features/ask/server/dedup');
-    expect(await checkIdenticalQuestion(IP_HASH, QUESTION)).toEqual({ allowed: true });
+    expect(await checkIdenticalQuestion(IP_HASH, QUESTION, HOLDER)).toEqual({
+      allowed: true,
+      held: false,
+    });
     expect(logError).toHaveBeenCalledWith(
       'identical-question check failed, allowing',
       expect.any(Object),
@@ -90,7 +112,10 @@ describe('checkIdenticalQuestion without Redis configured', () => {
   it('allows the question and logs a warn, never an error', async () => {
     redis.failCommand('set', new RedisNotConfiguredError());
     const { checkIdenticalQuestion } = await import('@/features/ask/server/dedup');
-    expect(await checkIdenticalQuestion(IP_HASH, QUESTION)).toEqual({ allowed: true });
+    expect(await checkIdenticalQuestion(IP_HASH, QUESTION, HOLDER)).toEqual({
+      allowed: true,
+      held: false,
+    });
     expect(logError).not.toHaveBeenCalled();
     expect(logWarn).toHaveBeenCalledTimes(1);
   });
@@ -98,9 +123,9 @@ describe('checkIdenticalQuestion without Redis configured', () => {
 
 describe('releaseIdenticalQuestion', () => {
   it('logs a warn, never an error, when Redis is not configured', async () => {
-    redis.failCommand('del', new RedisNotConfiguredError());
+    redis.failCommand('eval', new RedisNotConfiguredError());
     const { releaseIdenticalQuestion } = await import('@/features/ask/server/dedup');
-    await releaseIdenticalQuestion(IP_HASH, QUESTION);
+    await releaseIdenticalQuestion(IP_HASH, QUESTION, HOLDER);
     expect(logError).not.toHaveBeenCalled();
     expect(logWarn).toHaveBeenCalledTimes(1);
   });
@@ -109,16 +134,16 @@ describe('releaseIdenticalQuestion', () => {
     const { checkIdenticalQuestion, releaseIdenticalQuestion } = await import(
       '@/features/ask/server/dedup'
     );
-    await checkIdenticalQuestion(IP_HASH, QUESTION);
+    await checkIdenticalQuestion(IP_HASH, QUESTION, HOLDER);
     expect(await redis.exists(expectedKey(IP_HASH, QUESTION))).toBe(1);
-    await releaseIdenticalQuestion(IP_HASH, QUESTION);
+    await releaseIdenticalQuestion(IP_HASH, QUESTION, HOLDER);
     expect(await redis.exists(expectedKey(IP_HASH, QUESTION))).toBe(0);
   });
 
   it('logs and resolves when Redis fails, leaving the lock to expire', async () => {
-    redis.failCommand('del', new Error('redis down'));
+    redis.failCommand('eval', new Error('redis down'));
     const { releaseIdenticalQuestion } = await import('@/features/ask/server/dedup');
-    await expect(releaseIdenticalQuestion(IP_HASH, QUESTION)).resolves.toBeUndefined();
+    await expect(releaseIdenticalQuestion(IP_HASH, QUESTION, HOLDER)).resolves.toBeUndefined();
     expect(logError).toHaveBeenCalledWith(
       'identical-question release failed, the lock expires on its own',
       expect.any(Object),

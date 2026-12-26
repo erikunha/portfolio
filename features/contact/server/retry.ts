@@ -1,9 +1,4 @@
-import {
-  CONTACT_GAVE_UP,
-  CONTACT_MAX_RETRY_ATTEMPTS,
-  type ContactMessage,
-  isContactRetryExpired,
-} from './outbox';
+import { CONTACT_MAX_RETRY_ATTEMPTS, type ContactMessage, isContactRetryExpired } from './outbox';
 
 const DROP_REASON = { expired: 'expired', exhausted: 'exhausted' } as const;
 type DropReason = (typeof DROP_REASON)[keyof typeof DROP_REASON];
@@ -21,17 +16,18 @@ export interface RetryCounts {
   failed: number;
   expired: number;
   exhausted: number;
-  releaseFailed?: number;
 }
 
 export interface RetryDeps {
   requestId: string;
   getPendingIds: () => Promise<string[]>;
+  getQueuedAt: (msgId: string) => Promise<number | null>;
   getMessage: (msgId: string) => Promise<ContactMessage | null>;
-  getAttempts: (msgId: string) => Promise<number>;
-  incrementAttempts: (msgId: string) => Promise<number>;
-  releaseAttempt: (msgId: string, reserved: number) => Promise<boolean>;
-  removePending: (msgId: string, outcome?: typeof CONTACT_GAVE_UP) => Promise<void>;
+  getFailures: (msgId: string) => Promise<number>;
+  recordFailure: (msgId: string, queuedAt: number) => Promise<boolean>;
+  giveUp: (msgId: string, queuedAt: number) => Promise<boolean>;
+  dropOrphan: (msgId: string, queuedAt: number) => Promise<boolean>;
+  removePending: (msgId: string) => Promise<void>;
   deliver: (msgId: string, message: ContactMessage, requestId: string) => Promise<boolean>;
   log: {
     warn: (message: string, fields: Record<string, unknown>) => void;
@@ -46,70 +42,40 @@ interface RetryRun {
   counts: RetryCounts;
 }
 
-function recordDrop(run: RetryRun, msgId: string, reason: DropReason): Step {
+function recordDrop(run: RetryRun, msgId: string, reason: DropReason): void {
   const { requestId, log } = run.deps;
   run.counts[reason]++;
   log.warn('contact retry dropped', { requestId, msgId, reason });
-  return STEP.done;
 }
 
-async function giveUp(run: RetryRun, msgId: string, reason: DropReason): Promise<Step> {
-  await run.deps.removePending(msgId, CONTACT_GAVE_UP);
-  return recordDrop(run, msgId, reason);
-}
-
-async function dropOrphan(run: RetryRun, msgId: string): Promise<Step> {
-  await run.deps.removePending(msgId);
-  return recordDrop(run, msgId, DROP_REASON.expired);
+function dropReason(failures: number, queuedAt: number, nowMs: number): DropReason | null {
+  if (failures === 0) return null;
+  if (isContactRetryExpired(queuedAt, nowMs)) return DROP_REASON.expired;
+  return failures >= CONTACT_MAX_RETRY_ATTEMPTS ? DROP_REASON.exhausted : null;
 }
 
 const deadlineReached = (run: RetryRun) => run.now() - run.startedAt >= RETRY_START_DEADLINE_MS;
 
-async function releaseReservation(run: RetryRun, msgId: string, reserved: number): Promise<void> {
-  const { requestId, log } = run.deps;
-  try {
-    await run.deps.releaseAttempt(msgId, reserved);
-  } catch {
-    log.error('contact retry release failed', { requestId, msgId });
-    run.counts.releaseFailed = (run.counts.releaseFailed ?? 0) + 1;
-  }
-}
-
-async function holdBack(
-  run: RetryRun,
-  msgId: string,
-  message: ContactMessage,
-  reserved?: number,
-): Promise<Step | null> {
-  if (isContactRetryExpired(Date.parse(message.receivedAt), run.now())) {
-    return giveUp(run, msgId, DROP_REASON.expired);
-  }
-  if (!deadlineReached(run)) return null;
-  if (reserved !== undefined) await releaseReservation(run, msgId, reserved);
-  return STEP.deferred;
-}
-
 async function retryOne(run: RetryRun, msgId: string): Promise<Step> {
   const { deps, counts } = run;
+  const queuedAt = await deps.getQueuedAt(msgId);
+  if (queuedAt === null) return STEP.done;
   const message = await deps.getMessage(msgId);
-  if (!message) return dropOrphan(run, msgId);
-  const beforeRead = await holdBack(run, msgId, message);
-  if (beforeRead) return beforeRead;
-  if ((await deps.getAttempts(msgId)) >= CONTACT_MAX_RETRY_ATTEMPTS) {
-    return giveUp(run, msgId, DROP_REASON.exhausted);
+  if (!message) {
+    if (await deps.dropOrphan(msgId, queuedAt)) recordDrop(run, msgId, DROP_REASON.expired);
+    return STEP.done;
   }
-  const beforeReserve = await holdBack(run, msgId, message);
-  if (beforeReserve) return beforeReserve;
-  const reserved = await deps.incrementAttempts(msgId);
-  if (reserved > CONTACT_MAX_RETRY_ATTEMPTS) {
-    return giveUp(run, msgId, DROP_REASON.exhausted);
+  const reason = dropReason(await deps.getFailures(msgId), queuedAt, run.now());
+  if (reason) {
+    if (await deps.giveUp(msgId, queuedAt)) recordDrop(run, msgId, reason);
+    return STEP.done;
   }
-  const beforeSend = await holdBack(run, msgId, message, reserved);
-  if (beforeSend) return beforeSend;
+  if (deadlineReached(run)) return STEP.deferred;
   if (await deps.deliver(msgId, message, deps.requestId)) {
     await deps.removePending(msgId);
     counts.sent++;
   } else {
+    await deps.recordFailure(msgId, queuedAt);
     counts.failed++;
   }
   return STEP.done;

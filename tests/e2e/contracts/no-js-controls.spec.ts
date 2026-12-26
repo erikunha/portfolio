@@ -12,6 +12,8 @@ const ROUTES = [
   '/pt/summary',
   '/links',
   '/links/en',
+  '/privacy',
+  '/pt/privacy',
   '/design-system',
   '/design-system/tokens',
   '/design-system/primitives/button',

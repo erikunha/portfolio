@@ -243,8 +243,8 @@ const principlesFor = (locale: SiteLocale): AboutContent['whoami']['principles']
   const pt = locale === SITE_LOCALE.pt;
   return [
     pt
-      ? '- Avaliar antes de lançar: juiz LLM calibrado contra rótulos humanos, resistência a jailbreak travada em CI.'
-      : '- Evals before shipping: an LLM judge calibrated against human labels, jailbreak resistance gated in CI.',
+      ? '- Avaliar antes de lançar: juiz LLM calibrado contra casos rotulados, resistência a jailbreak travada em CI.'
+      : '- Evals before shipping: an LLM judge calibrated against labelled cases, jailbreak resistance gated in CI.',
     pt
       ? `- Performance em primeiro lugar: LCP, INP, CLS e tamanho de bundle em orçamentos de produção. Em uma rota da Raylu, CLS ${receiptValue(locale, 'CLS')} e LCP ${receiptValue(locale, 'LCP')}.`
       : `- Performance-first: LCP, INP, CLS and bundle size in production budgets. On one Raylu route, CLS ${receiptValue(locale, 'CLS')} and LCP ${receiptValue(locale, 'LCP')}.`,

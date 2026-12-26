@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import type { RateLimitIdentifier } from '@/lib/server/rate-limit-key';
 
 const slidingWindow = vi.hoisted(() =>
   vi.fn((limit: number, window: string) => ({ algorithm: 'slidingWindow', limit, window })),
@@ -98,12 +99,42 @@ describe('limiter table', () => {
     expect(constructed.map((opts) => opts.prefix)).toEqual(['rl:errlog:day']);
   });
 
+  it('keeps the ask daily cap at 20 per 24 hour fixed window under its own prefix', async () => {
+    const { getAskLimit } = await import('@/lib/rate-limit/rate-limit');
+
+    await getAskLimit().limit('hashed-caller' as RateLimitIdentifier);
+
+    expect(fixedWindow).toHaveBeenCalledWith(20, '24 h');
+    expect(constructed.map((opts) => opts.prefix)).toEqual(['rl:ask', 'rl:ask:day']);
+  });
+
+  it.each([
+    ['getErrorServerDailyLimit', 100, 'rl:errsrv:day'],
+    ['getCspCountDailyLimit', 500, 'rl:csp-report:day'],
+  ] as const)(
+    '%s keeps one fixed daily window under one global key and its own prefix',
+    async (getter, limit, prefix) => {
+      const rateLimit = await import('@/lib/rate-limit/rate-limit');
+      const limiter = rateLimit[getter]();
+      expect(limiter).toBe(rateLimit[getter]());
+      expect(fixedWindow).toHaveBeenCalledWith(limit, '1 d');
+      expect(constructed.map((opts) => opts.prefix)).toEqual([prefix]);
+      await limiter.limit();
+      expect(limitCall).toHaveBeenCalledWith('global');
+    },
+  );
+
   it('shares no prefix between two limiters', async () => {
     const rateLimit = await import('@/lib/rate-limit/rate-limit');
     for (const [getter] of EXPECTED) rateLimit[getter]();
-    rateLimit.getErrorLogDailyLimit();
+    const global = [
+      rateLimit.getErrorLogDailyLimit,
+      rateLimit.getErrorServerDailyLimit,
+      rateLimit.getCspCountDailyLimit,
+    ];
+    for (const getter of global) getter();
     const prefixes = constructed.map((opts) => opts.prefix);
-    expect(prefixes).toHaveLength(EXPECTED.length + 1);
+    expect(prefixes).toHaveLength(EXPECTED.length + global.length);
     expect(new Set(prefixes).size).toBe(prefixes.length);
   });
 });

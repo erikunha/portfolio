@@ -14,6 +14,8 @@ React 19 and Next emit inline scripts whose content varies per build (the flight
 
 The enforced policy keeps `'unsafe-inline'` for scripts. A stricter directive ships first in the Report-Only probe, with its violations written to the sink, and moves to the enforced policy only after a clean window.
 
+The window is read from the daily counter `csp:report:<day>` and is 14 valid days. A day is valid when its `reports` field is below 500, because a day at the cap may have lost a real violation. After 14 valid days, `script-src-attr` and `style-src-elem` join the enforced policy when they have no `report` violation of kind `inline` or `own-host`. Otherwise the directive is fixed, or it leaves the probe in the same change.
+
 ## Consequences
 
 - An inline script is allowed, so the review of any new inline script is the control.
@@ -22,8 +24,8 @@ The enforced policy keeps `'unsafe-inline'` for scripts. A stricter directive sh
 ## Revisit triggers
 
 - An untrusted HTML sink, a third party script, or Next SRI that covers the inline flight scripts appears.
-- The probe window shows no violation of the stricter policy.
+- The counter holds 14 valid days.
 
 ## Enforced by
 
-- `__tests__/api/proxy-csp.test.ts`, `__tests__/api/csp-report-only.test.ts` and `app/api/csp-report/route.sink.test.ts`.
+- `__tests__/api/proxy-csp.test.ts`, `__tests__/api/csp-report-only.test.ts`, `app/api/csp-report/route.sink.test.ts` and `lib/errors/csp-violation.test.ts`.

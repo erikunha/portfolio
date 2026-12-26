@@ -57,6 +57,18 @@ describe('runErrorDigest', () => {
     vi.unstubAllEnvs();
   });
 
+  it('mails when only the server cap was reached and names it', async () => {
+    await redis.flushall();
+    await redis.set(`errcapsrv:${DAY}`, 1);
+
+    await run();
+
+    expect(send).toHaveBeenCalledWith(
+      expect.objectContaining({ text: expect.stringContaining('cap for server errors') }),
+      expect.anything(),
+    );
+  });
+
   it('mails under one key per digested day and logs the summary', async () => {
     expect(await run()).toEqual({ ok: true, summary });
     expect(send).toHaveBeenCalledExactlyOnceWith(

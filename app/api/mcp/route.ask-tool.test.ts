@@ -144,4 +144,18 @@ describe('ask_erik MCP tool', () => {
     expect(result.isError).toBe(true);
     expect(result._meta).toMatchObject({ requestId: REQUEST_ID });
   });
+
+  it('says a turned away question is not stored, and promises no exchange to delete', async () => {
+    askPost.mockResolvedValue(
+      Response.json(
+        { error: 'slow down' },
+        { status: 429, headers: { 'X-Request-Id': REQUEST_ID } },
+      ),
+    );
+
+    const note = (await askErik()).content.at(-1)?.text;
+
+    expect(note).toContain('if the ask log stored this exchange');
+    expect(note).toContain('A question the site turns away is not stored.');
+  });
 });

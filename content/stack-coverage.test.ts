@@ -16,7 +16,7 @@ const ALIASES: Readonly<Record<string, readonly string[]>> = {
   'LLM Systems': ['LLM Engineering', 'LLM Systems and Evaluation'],
   Evals: ['LLM Evaluation', 'AI Evaluation', 'LLM Systems and Evaluation'],
   Agents: ['Agent Orchestration'],
-  RAG: ['Retrieval-Augmented Generation (RAG)'],
+  RAG: ['Retrieval-Augmented Generation (RAG)', 'RAG (personal projects)'],
   PostgreSQL: ['Postgres'],
   MongoDB: ['Mongo'],
   React: ['React 19'],
@@ -44,13 +44,18 @@ const NOT_IN_PROMPT: Readonly<Record<string, string>> = {
 };
 
 const OVERVIEW_LINE_START = 'Overview stack, by area';
-const PROMPT_REASON = 'not a technology, and a prompt change needs a paid eval run';
+const SCOPE_GROUP_SEPARATOR = '; ';
+const SCOPE_LABEL = /^[^:]*: /;
 
 function overviewStackNames(): string[] {
   const line = SYSTEM_TEXT.split('\n').find((entry) => entry.startsWith(OVERVIEW_LINE_START));
   if (!line) throw new Error('the system prompt has no overview stack line');
   const areas = line.slice(line.indexOf('): ') + 3).matchAll(/\(([^)]*)\)/g);
-  return [...areas].flatMap(([, names = '']) => names.split(', '));
+  return [...areas].flatMap(([, groups = '']) =>
+    groups
+      .split(SCOPE_GROUP_SEPARATOR)
+      .flatMap((group) => group.replace(SCOPE_LABEL, '').split(', ')),
+  );
 }
 
 const aboutItems = (locale: SiteLocale) =>
@@ -64,7 +69,7 @@ const SURFACES: readonly StackSurface[] = [
       ...HIRING_PROFILE.stack_secondary,
       ...HIRING_PROFILE.domains,
     ],
-    omitted: { RAG: 'added with the next paid ai eval run' },
+    omitted: {},
   },
   { name: 'JSON-LD knowsAbout', items: personSchema.knowsAbout, omitted: {} },
   {
@@ -78,11 +83,7 @@ const SURFACES: readonly StackSurface[] = [
     items: aboutItems(SITE_LOCALE.en),
     omitted: { 'LLM Systems': 'it is the label of the AI/LLM group' },
   },
-  {
-    name: 'assistant overview stack',
-    items: overviewStackNames(),
-    omitted: { 'LLM Systems': PROMPT_REASON, Agents: PROMPT_REASON, RAG: PROMPT_REASON },
-  },
+  { name: 'assistant overview stack', items: overviewStackNames(), omitted: {} },
 ];
 
 function missingFrom(surface: StackSurface): string[] {

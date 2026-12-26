@@ -3,6 +3,17 @@ import { createTypist, type TypedFrame } from './typist';
 
 export type TypedAnswer = ReturnType<typeof createTypedAnswer>;
 
+function releaseOnFailure(draw: FrameRequestCallback, release: () => void): FrameRequestCallback {
+  return (now) => {
+    try {
+      draw(now);
+    } catch (error) {
+      release();
+      throw error;
+    }
+  };
+}
+
 export function createTypedAnswer() {
   let paint: ((frame: TypedFrame) => void) | null = null;
   let typist = createTypist();
@@ -17,8 +28,10 @@ export function createTypedAnswer() {
     else schedule();
   }
 
+  const guardedDraw = releaseOnFailure(draw, () => onCaughtUp?.());
+
   function schedule() {
-    request ??= requestAnimationFrame(draw);
+    request ??= requestAnimationFrame(guardedDraw);
   }
 
   return {

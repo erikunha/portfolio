@@ -12,6 +12,8 @@ vi.mock('@upstash/redis', async () => {
 
 const ANSWER = 'Erik builds web applications.';
 const SALT_KEY = 'meta:deploy-salt';
+const HASHED_LOCK_KEY = /^ask:dedup:[0-9a-f]{16}:/;
+const ASK_HOURLY_LIMIT = 8;
 const USAGE = { inputTokens: 2000, outputTokens: 40 };
 const SETTLED_COST = askBudgetCost({
   billedInputTokens: USAGE.inputTokens,
@@ -42,7 +44,7 @@ describe('/api/ask pseudonymisation outage', () => {
     vi.unstubAllEnvs();
   });
 
-  it('keeps answering, logs the outage, stores one row and settles the spend when the IP hash cannot be derived', async () => {
+  it('keeps answering, stores one row and settles the spend under a hashed caller key', async () => {
     const model = streamingModel([...textChunks(ANSWER), finishWith('stop', 'stop', USAGE)]);
     vi.stubGlobal('AI_SDK_DEFAULT_PROVIDER', {
       specificationVersion: 'v4',
@@ -60,11 +62,9 @@ describe('/api/ask pseudonymisation outage', () => {
     expect(model.doStreamCalls).toHaveLength(1);
     expect(redis.callsOf('get').map(({ args }) => args[0])).toContain(SALT_KEY);
     const requestId = res.headers.get('X-Request-Id') ?? '';
-    expect(logs.error).toHaveBeenCalledWith('ask ip hash unavailable, continuing unhashed', {
-      requestId,
-      error: expect.anything(),
-    });
-
+    expect(redis.callsOf('set').map(({ args }) => String(args[0]))).toContainEqual(
+      expect.stringMatching(HASHED_LOCK_KEY),
+    );
     const day = new Date().toISOString().slice(0, 10);
     const rowKey = `ask:log:${day}:${requestId}`;
     await vi.waitFor(async () =>
@@ -77,5 +77,24 @@ describe('/api/ask pseudonymisation outage', () => {
     expect(rowsWritten).toEqual([rowKey]);
     expect(await redis.get(`ask:spend:${day.slice(0, 7)}`)).toBe(SETTLED_COST);
     expect(await redis.get(`ask:spend:day:${day}`)).toBe(SETTLED_COST);
+  });
+
+  it('still limits the caller by that key', async () => {
+    vi.stubGlobal('AI_SDK_DEFAULT_PROVIDER', {
+      specificationVersion: 'v4',
+      languageModel: () =>
+        streamingModel([...textChunks(ANSWER), finishWith('stop', 'stop', USAGE)]),
+    });
+    redis.failCommand('get', new Error('salt store down'));
+
+    const { POST } = await import('@/app/api/ask/route');
+    const statuses: number[] = [];
+    for (let turn = 0; turn <= ASK_HOURLY_LIMIT; turn += 1) {
+      const res = await POST(askRequest({ question: `Who is Erik, take ${turn}?` }));
+      await readBody(res);
+      statuses.push(res.status);
+    }
+
+    expect(statuses).toEqual([...Array<number>(ASK_HOURLY_LIMIT).fill(200), 429]);
   });
 });

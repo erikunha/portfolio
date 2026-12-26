@@ -160,6 +160,7 @@ export const HIRING_PROFILE: HiringProfile = HiringProfileSchema.parse({
     'LLM systems',
     'LLM evaluation',
     'agents',
+    'RAG (personal projects)',
     'private markets deal origination',
     'payments',
     'fintech',

@@ -1,30 +1,29 @@
+import { attempt } from '@/lib/errors/read-thrown';
+import type {
+  ChunkRecovery,
+  ChunkRecoveryHolder,
+} from '@/lib/errors/request-chunk-recovery.client';
 import { MS_PER_MINUTE } from '@/lib/time/time';
 
 export const CHUNK_RECOVERY_STORAGE_KEY = 'chunk-recovery-at';
 export const CHUNK_RECOVERY_WINDOW_MS = 10 * MS_PER_MINUTE;
-export const CHUNK_RECOVERY_DELAY_MS = 4_000;
 
-const CHUNK_ERROR_PATTERN =
-  /ChunkLoadError|Failed to load chunk|Loading (?:CSS )?chunk [^\s]+ failed/;
+const FAILED_CHUNK_PATTERN =
+  /^(?:Uncaught ChunkLoadError: )?Failed to load chunk (\/_next\/static\/(?!\S*(?:\.\.|%2))\S+)/;
+const PROBE_TIMEOUT_MS = 5_000;
+const HTTP_NOT_FOUND = 404;
+const HTTP_GONE = 410;
+const WORK_ON_SCREEN = '.shell-line-prompt,.contact-success,.ctz[data-picked]';
 
-const offlineChunkErrors = new WeakSet<Error>();
+let leaving = false;
+let asks = 0;
 
-function describeError(error: unknown): string {
-  if (typeof error === 'string') return error;
-  if (error instanceof Error) return `${error.name} ${error.message}`;
-  return '';
-}
-
-export function isChunkLoadError(error: unknown): boolean {
-  return CHUNK_ERROR_PATTERN.test(describeError(error));
-}
-
-function failedOffline(error: unknown): boolean {
-  if (error instanceof Error && offlineChunkErrors.has(error)) return true;
-  if (window.navigator?.onLine !== false) return false;
-  if (error instanceof Error) offlineChunkErrors.add(error);
-  return true;
-}
+globalThis.addEventListener?.('pageshow', () => {
+  leaving = false;
+});
+globalThis.navigation?.addEventListener('navigate', ({ destination }) => {
+  leaving = !destination.sameDocument;
+});
 
 function claimRecovery(now: number): boolean {
   try {
@@ -37,9 +36,35 @@ function claimRecovery(now: number): boolean {
   }
 }
 
-export function recoverFromChunkLoadError(error: unknown): void {
-  if (!isChunkLoadError(error) || failedOffline(error)) return;
-  setTimeout(() => {
-    if (!failedOffline(error) && claimRecovery(Date.now())) window.location.reload();
-  }, CHUNK_RECOVERY_DELAY_MS);
+function holdsReaderWork(): boolean {
+  if (window.document.querySelectorAll(WORK_ON_SCREEN).length > 0) return true;
+  const fields = window.document.querySelectorAll<HTMLInputElement>(
+    'input:not([type=hidden],[type=checkbox],[type=radio]),textarea',
+  );
+  return Array.from(fields).some((field) => field.value !== '');
 }
+
+async function reloadIfGone(address: string, onStays?: () => void, asked?: boolean): Promise<void> {
+  const asksBefore = asks;
+  const { status } = await fetch(address, {
+    method: 'HEAD',
+    cache: 'no-store',
+    signal: AbortSignal.timeout(PROBE_TIMEOUT_MS),
+  });
+  const gone = status === HTTP_NOT_FOUND || status === HTTP_GONE;
+  if (!gone || leaving) return;
+  const mayReload = !asked && asks === asksBefore && !holdsReaderWork();
+  if (mayReload && claimRecovery(Date.now())) window.location.reload();
+  else onStays?.();
+}
+
+export const recoverFromChunkLoadError: ChunkRecovery = (error, onStays, asked) => {
+  if (asked) asks += 1;
+  const address = attempt(() => {
+    const message = error instanceof Error ? error.message : error;
+    return typeof message === 'string' ? FAILED_CHUNK_PATTERN.exec(message)?.[1] : undefined;
+  });
+  if (address) reloadIfGone(address, onStays, asked).catch(() => undefined);
+};
+
+(globalThis as ChunkRecoveryHolder).recoverChunk = recoverFromChunkLoadError;

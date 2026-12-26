@@ -1,9 +1,8 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { ASK_RESERVED_INPUT_TOKENS } from '@/features/ask/server/input-reservation';
-import { askBudgetCost } from '@/features/ask/server/usage';
 import type { StreamPart } from '@/features/ask/testing/ask-model';
 import { askRequest, readBody } from '@/features/ask/testing/ask-route';
 import { GOLDEN_FRAMES } from '@/features/ask/testing/golden-frames';
+import { stoppedCost } from '@/features/ask/testing/stopped-cost';
 import { sharedFakeRedis as redis } from '@/tests/support/fake-redis';
 import { type LogSpy, spyOnLog } from '@/tests/support/log';
 
@@ -62,12 +61,7 @@ describe('/api/ask records why an errored run errored', () => {
       expect(record).toBeTruthy();
     });
     expect(record).toMatchObject({ status: 'errored', reason: 'stream-error', answer: '' });
-    const expected = askBudgetCost({
-      billedInputTokens: ASK_RESERVED_INPUT_TOKENS,
-      cacheReadTokens: 0,
-      cacheWriteTokens: 0,
-      outputTokens: 0,
-    });
+    const expected = stoppedCost('');
     expect(await redis.get(`ask:spend:${day.slice(0, 7)}`)).toBe(expected);
     expect(await redis.get(`ask:spend:day:${day}`)).toBe(expected);
   });

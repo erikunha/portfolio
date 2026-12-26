@@ -22,13 +22,17 @@ function ask(visitor: string) {
   return askRequest({ question: QUESTION }, { headers: { 'x-vercel-forwarded-for': visitor } });
 }
 
+const hash = (text: string) => createHash('sha256').update(text).digest('hex').slice(0, 16);
+
 function lockKey(visitor: string) {
-  const hash = (text: string) => createHash('sha256').update(text).digest('hex').slice(0, 16);
   return `ask:dedup:${hash(visitor + SALT)}:${hash(QUESTION)}`;
 }
 
 function lockWrites() {
-  return redis.callsOf('set').filter(({ args }) => String(args[0]).startsWith('ask:dedup:'));
+  return redis
+    .callsOf('set')
+    .map(({ args }) => String(args[0]))
+    .filter((key) => key.startsWith('ask:dedup:'));
 }
 
 function failSalt() {
@@ -40,7 +44,7 @@ async function exhaustMonth() {
   await redis.set(getBudgetKey(), EXHAUSTED_MONTH);
 }
 
-describe('preflightAsk dedup lock for visitors whose IP hash is unavailable', () => {
+describe('preflightAsk dedup lock while the shared salt cannot be read', () => {
   beforeEach(async () => {
     vi.resetModules();
     vi.stubEnv('NODE_ENV', 'production');
@@ -59,19 +63,30 @@ describe('preflightAsk dedup lock for visitors whose IP hash is unavailable', ()
     vi.unstubAllEnvs();
   });
 
-  it('admits two different visitors with failed hashes asking the same question', async () => {
+  it('gives each visitor a lock of its own under an instance salt', async () => {
     failSalt();
     const { preflightAsk } = await import('@/features/ask/server/preflight');
 
     const first = await preflightAsk(ask(VISITOR_A));
     const second = await preflightAsk(ask(VISITOR_B));
 
-    expect(first.ok).toBe(true);
-    expect(second.ok).toBe(true);
-    expect(lockWrites()).toEqual([]);
+    expect([first.ok, second.ok]).toEqual([true, true]);
+    expect(new Set(lockWrites()).size).toBe(2);
+    expect(lockWrites()).not.toContain(lockKey(VISITOR_A));
   });
 
-  it('still refuses a visitor with a working hash who repeats a question', async () => {
+  it('refuses the same visitor repeating a question', async () => {
+    failSalt();
+    const { preflightAsk } = await import('@/features/ask/server/preflight');
+
+    await preflightAsk(ask(VISITOR_A));
+    const repeat = await preflightAsk(ask(VISITOR_A));
+
+    expect(repeat.ok).toBe(false);
+    if (!repeat.ok) expect(repeat.response.status).toBe(DUPLICATE_STATUS);
+  });
+
+  it('still refuses a visitor with the shared salt who repeats a question', async () => {
     const { preflightAsk } = await import('@/features/ask/server/preflight');
 
     const first = await preflightAsk(ask(VISITOR_A));
@@ -86,29 +101,12 @@ describe('preflightAsk dedup lock for visitors whose IP hash is unavailable', ()
     expect(await redis.exists(lockKey(VISITOR_B))).toBe(1);
   });
 
-  it('does not block a hashed visitor behind an unhashed visitor asking the same question', async () => {
-    failSalt();
-    const { preflightAsk } = await import('@/features/ask/server/preflight');
-
-    const unhashed = await preflightAsk(ask(VISITOR_A));
-    redis.recover();
-    const hashed = await preflightAsk(ask(VISITOR_B));
-
-    expect(unhashed.ok).toBe(true);
-    expect(hashed.ok).toBe(true);
-    expect(await redis.exists(lockKey(VISITOR_B))).toBe(1);
-  });
-
-  it('logs the failed hash once per request and never the visitor address', async () => {
+  it('never logs the visitor address', async () => {
     failSalt();
     const { preflightAsk } = await import('@/features/ask/server/preflight');
 
     await preflightAsk(ask(VISITOR_A));
 
-    const hashFailures = logs.error.mock.calls.filter(([message]) =>
-      String(message).includes('ip hash unavailable'),
-    );
-    expect(hashFailures).toHaveLength(1);
     const allLogged = JSON.stringify([
       ...logs.error.mock.calls,
       ...logs.info.mock.calls,
@@ -117,21 +115,12 @@ describe('preflightAsk dedup lock for visitors whose IP hash is unavailable', ()
     expect(allLogged).not.toContain(VISITOR_A);
   });
 
-  it('takes no lock and releases none when the budget refuses an unhashed visitor', async () => {
+  it.each([
+    ['an instance salt', failSalt],
+    ['the shared salt', () => undefined],
+  ])('budgets and releases the lock under %s when the budget refuses', async (_label, outage) => {
     await exhaustMonth();
-    failSalt();
-    const { preflightAsk } = await import('@/features/ask/server/preflight');
-
-    const result = await preflightAsk(ask(VISITOR_A));
-
-    expect(result.ok).toBe(false);
-    if (!result.ok) expect(result.response.status).toBe(BUDGET_STATUS);
-    expect(lockWrites()).toEqual([]);
-    expect(redis.callsOf('del')).toEqual([]);
-  });
-
-  it('releases the lock of a hashed visitor when the budget refuses', async () => {
-    await exhaustMonth();
+    outage();
     const { preflightAsk } = await import('@/features/ask/server/preflight');
 
     const result = await preflightAsk(ask(VISITOR_A));
@@ -139,6 +128,6 @@ describe('preflightAsk dedup lock for visitors whose IP hash is unavailable', ()
     expect(result.ok).toBe(false);
     if (!result.ok) expect(result.response.status).toBe(BUDGET_STATUS);
     expect(lockWrites()).toHaveLength(1);
-    expect(await redis.exists(lockKey(VISITOR_A))).toBe(0);
+    expect(await redis.exists(lockWrites()[0] ?? '')).toBe(0);
   });
 });

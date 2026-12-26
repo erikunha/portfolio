@@ -39,7 +39,7 @@ describe('OfflineNotice', () => {
     const container = await mountWith(true);
     await go(false);
     expect(within(container).getByRole('status').textContent).toBe(
-      '○ NO SIGNALyou are offline · forms will wait, pages already open still work',
+      '○ NO SIGNALyou are offline · pages already open still work; sending needs a connection',
     );
     await go(true);
     expect(within(container).getByRole('status').textContent).toBe('');

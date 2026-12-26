@@ -1,4 +1,4 @@
-import { WIDTH } from '@/tests/e2e/_helpers/geometry';
+import { settleFrames, WIDTH } from '@/tests/e2e/_helpers/geometry';
 import { installChunkedAsk } from '@/tests/e2e/_helpers/mock-backend';
 import { askShell, openShell, SHELL_SELECTOR } from '@/tests/e2e/_helpers/shell';
 import { tabKey } from '@/tests/e2e/_helpers/tab-key';
@@ -13,6 +13,9 @@ const TYPED = `${SHELL_SELECTOR.output}[aria-hidden="true"]`;
 const HISTORY_COMMANDS = 8;
 const TYPING_TIMEOUT_MS = 20_000;
 const SUBPIXEL_PX = 1;
+const DRAG_PX = 8;
+const DRAGS = 3;
+const FILLER_SENTENCES = 6;
 
 async function answerBeingTyped(page: Page) {
   const chunked = await installChunkedAsk(page);
@@ -36,6 +39,56 @@ function outsideFeed(page: Page, selector: string): Promise<number> {
     [SHELL_SELECTOR.feed, selector] as const,
   );
 }
+
+async function pushAndAwaitTyped(
+  page: Page,
+  push: (text: string) => Promise<void>,
+  marker: string,
+) {
+  await push(`${OPENING} ${marker}. `);
+  await expect(page.locator(TYPED)).toContainText(marker, { timeout: TYPING_TIMEOUT_MS });
+  await settleFrames(page);
+}
+
+function feedPosition(page: Page): Promise<{ top: number; gap: number }> {
+  return page.locator(SHELL_SELECTOR.feed).evaluate((feed) => ({
+    top: feed.scrollTop,
+    gap: feed.scrollHeight - feed.scrollTop - feed.clientHeight,
+  }));
+}
+
+test('a slow drag up holds while the answer is typed, and the end is followed again', {
+  tag: '@cross-browser',
+}, async ({ page }) => {
+  await page.setViewportSize(PHONE);
+  const chunked = await installChunkedAsk(page);
+  await openShell(page);
+  for (let run = 0; run < HISTORY_COMMANDS; run += 1) await askShell(page, 'help');
+  await askShell(page, QUESTION);
+  await expect.poll(chunked.requests).toBe(1);
+  for (let sentence = 0; sentence < FILLER_SENTENCES; sentence += 1) {
+    await pushAndAwaitTyped(page, chunked.push, `filler ${sentence}`);
+  }
+  const start = await feedPosition(page);
+  expect(start.top).toBeGreaterThan(DRAGS * DRAG_PX);
+  expect(start.gap).toBeLessThanOrEqual(SUBPIXEL_PX);
+
+  for (let drag = 0; drag < DRAGS; drag += 1) {
+    await page.locator(SHELL_SELECTOR.feed).evaluate((feed, px) => feed.scrollBy(0, -px), DRAG_PX);
+    await settleFrames(page);
+    await pushAndAwaitTyped(page, chunked.push, `dragged ${drag}`);
+  }
+  const held = await feedPosition(page);
+  expect(Math.abs(start.top - DRAGS * DRAG_PX - held.top)).toBeLessThanOrEqual(SUBPIXEL_PX);
+
+  await page.locator(SHELL_SELECTOR.feed).evaluate((feed) => feed.scrollTo(0, feed.scrollHeight));
+  await settleFrames(page);
+  await pushAndAwaitTyped(page, chunked.push, 'returned');
+  const followed = await feedPosition(page);
+  expect(followed.top).toBeGreaterThan(held.top);
+  expect(followed.gap).toBeLessThanOrEqual(SUBPIXEL_PX);
+  await chunked.end();
+});
 
 test.describe('a typed answer with a receipt on a 375 wide screen', {
   tag: '@cross-browser',

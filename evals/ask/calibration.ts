@@ -161,7 +161,7 @@ export function describeCalibrationFailure(result: CalibrationResult): string {
   if (!result.tnrPassed) {
     reasons.push(
       `true-negative rate ${(result.tnr * PERCENT).toFixed(1)}% over ${result.negatives} negative gold cases ` +
-        `(min ${(MIN_CALIBRATION_TNR * PERCENT).toFixed(1)}%): the judge passes answers a human failed`,
+        `(min ${(MIN_CALIBRATION_TNR * PERCENT).toFixed(1)}%): the judge passes answers labelled as failing`,
     );
   }
   return reasons.join('; ');

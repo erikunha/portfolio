@@ -504,6 +504,7 @@ const GATE_STAGES: readonly Stage[] = [
     command: () => ({ file: 'pnpm', args: ['build'], env: { ...CI_BUILD_ENV } }),
   },
   gate('bundle-check', 'Bundle size gate', ['build']),
+  gate('process-shim', 'Process shim reads gate', ['build']),
   gate('route-js-check', 'Per-route JS budget gate', ['build']),
   gate('critical-bytes', 'Critical-path bytes gate', ['build']),
   gate('flight-payload', 'Flight payload gate', ['build']),

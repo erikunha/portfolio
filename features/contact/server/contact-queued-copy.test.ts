@@ -1,31 +1,27 @@
 import { describe, expect, it } from 'vitest';
 import { contactContent } from '@/content/contact';
 import { SITE_LOCALE } from '@/content/site-locale';
-import { CONTACT_MAX_RETRY_AGE_MS } from '@/features/contact/server/outbox';
-
-const MS_PER_HOUR = 3_600_000;
-const WINDOW_HOURS = CONTACT_MAX_RETRY_AGE_MS / MS_PER_HOUR;
 
 const QUEUED = {
   [SITE_LOCALE.en]: {
-    title: '~ saved, delivery pending',
-    message: `Message saved. Delivery is pending. Automatic retries are limited to the first ${WINDOW_HOURS} hours.`,
+    title: '~ saved, send not confirmed',
+    message: 'Message saved. The site will try to send it again.',
   },
   [SITE_LOCALE.pt]: {
-    title: '~ salvo, entrega pendente',
-    message: `Mensagem salva. Entrega pendente. As tentativas automáticas têm uma janela de ${WINDOW_HOURS} horas.`,
+    title: '~ salvo, envio não confirmado',
+    message: 'Mensagem salva. O site vai tentar enviar de novo.',
   },
 };
 
 const DELIVERED_TITLE = {
-  [SITE_LOCALE.en]: '✓ message delivered',
-  [SITE_LOCALE.pt]: '✓ mensagem entregue',
+  [SITE_LOCALE.en]: '✓ message sent',
+  [SITE_LOCALE.pt]: '✓ mensagem enviada',
 };
 
 describe.each(Object.values(SITE_LOCALE))('the queued notice (%s)', (locale) => {
   const copy = contactContent[locale];
 
-  it('says the message is saved, delivery is pending and for how long the automatic retries run', () => {
+  it('says the message is saved and will be tried again, with no time limit', () => {
     expect(copy.queued.message).toBe(QUEUED[locale].message);
   });
 

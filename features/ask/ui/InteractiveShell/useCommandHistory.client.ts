@@ -13,7 +13,8 @@ export function useCommandHistory() {
   const draft = useRef('');
   return useMemo(
     () => ({
-      record(command: string) {
+      record(command: string, keepPlace?: boolean) {
+        if (keepPlace && position.current < commands.current.length) return;
         commands.current = [...commands.current, command].slice(-SHELL_LIMITS.commandHistory);
         position.current = commands.current.length;
       },

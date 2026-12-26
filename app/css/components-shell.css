@@ -358,11 +358,12 @@
   }
 
   .shell-privacy-email {
-    white-space: nowrap;
+    display: inline-block;
+    max-inline-size: 100%;
   }
 
   .shell-privacy-email > a {
-    white-space: nowrap;
+    overflow-wrap: anywhere;
   }
 
   @media (width < theme(--viewport-narrow)) {

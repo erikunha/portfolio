@@ -125,7 +125,7 @@
     "unit/class-assertion-lines": 0
   },
   "features/ask/ui/InteractiveShell": {
-    "unit/query-lines": 91,
+    "unit/query-lines": 89,
     "unit/test-id-lines": 34,
     "unit/class-assertion-lines": 2
   },

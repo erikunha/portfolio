@@ -73,6 +73,11 @@ const nextConfig: NextConfig = {
   cacheComponents: true,
   partialPrefetching: false,
   experimental: { agentFeedback: false, turbopackMinifyBeforeChunking: false },
+  turbopack: {
+    resolveAlias: {
+      'next/dist/build/polyfills/process': { browser: './lib/dom/process-shim.cjs' },
+    },
+  },
   trailingSlash: false,
   images: {
     formats: ['image/avif', 'image/webp'],
@@ -113,8 +118,7 @@ const nextConfig: NextConfig = {
         { key: 'Referrer-Policy', value: 'strict-origin-when-cross-origin' },
         {
           key: 'Permissions-Policy',
-          value:
-            'camera=(), microphone=(), geolocation=(), payment=(), usb=(), serial=(), browsing-topics=()',
+          value: 'camera=(), microphone=(), geolocation=(), payment=(), usb=(), serial=()',
         },
         {
           key: 'Strict-Transport-Security',

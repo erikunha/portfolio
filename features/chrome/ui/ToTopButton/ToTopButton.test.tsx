@@ -104,4 +104,18 @@ describe('ToTopButton', () => {
     expect(button.classList.contains('to-top-show')).toBe(false);
     expect(button.hasAttribute('inert')).toBe(true);
   });
+
+  it('drops the section id from the address once the page is back at the top', () => {
+    window.history.replaceState(null, '', '/pt?from=cv#sec-contact');
+    renderButton(SITE_LOCALE.pt);
+    scrollTo(900);
+    expect(window.location.hash).toBe('#sec-contact');
+    const entries = window.history.length;
+    scrollTo(0);
+    expect(window.location.pathname + window.location.search + window.location.hash).toBe(
+      '/pt?from=cv',
+    );
+    expect(window.history.length, 'the address is replaced, not pushed').toBe(entries);
+    window.history.replaceState(null, '', '/');
+  });
 });

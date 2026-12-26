@@ -24,6 +24,8 @@ export const WIDTH = {
   PHONE_WIDE: PHONE_WIDE_PX,
   PHONE_LANDSCAPE: 540,
   TABLET_SMALL: 600,
+  ZOOM_200_SMALL: 640,
+  ZOOM_200: 720,
   BELOW_TABLET: MOBILE_BREAKPOINT_PX - LAST_PX_BELOW,
   TABLET: MOBILE_BREAKPOINT_PX,
   A4_PRINT: 794,
@@ -99,6 +101,8 @@ export const VIEWPORTS = {
   TABLET: { width: WIDTH.TABLET, height: 1024 },
   DESKTOP: { width: WIDTH.DESKTOP, height: 720 },
   A4_PRINT: { width: WIDTH.A4_PRINT, height: 1123 },
+  ZOOM_200_SMALL: { width: WIDTH.ZOOM_200_SMALL, height: 400 },
+  ZOOM_200: { width: WIDTH.ZOOM_200, height: 450 },
 } as const;
 
 const OFFENDER_LIMIT = 5;
@@ -300,6 +304,62 @@ function waitForStableReading(page: Page, selector: string, reading: Reading): P
         nextStep();
       }),
     [selector, reading, STABLE_FRAMES, STABLE_TIMEOUT_MS, FRAME_DEADLINE_MS] as const,
+  );
+}
+
+const FOCUS_READ_FRAMES = 2;
+
+export function waitForFocusedToSettle(page: Page): Promise<void> {
+  return page.evaluate(
+    ([frames, timeoutMs, frameDeadlineMs]) =>
+      new Promise<void>((resolve, reject) => {
+        const node = document.activeElement as Element;
+        const position = () => {
+          const { x, y } = node.getBoundingClientRect();
+          return `${x},${y}`;
+        };
+        const animating = () =>
+          node
+            .getAnimations()
+            .some(
+              (animation) =>
+                animation.playState === 'running' &&
+                animation.effect?.getTiming().iterations !== Number.POSITIVE_INFINITY,
+            );
+        const deadline = performance.now() + timeoutMs;
+        let previous = position();
+        let remaining = frames;
+        let watchdog: ReturnType<typeof setTimeout>;
+        const nextStep = () => {
+          watchdog = setTimeout(() => {
+            reject(
+              new Error(
+                `the focused element: no animation frame arrived within ${frameDeadlineMs}ms`,
+              ),
+            );
+          }, frameDeadlineMs);
+          requestAnimationFrame(step);
+        };
+        const step = () => {
+          clearTimeout(watchdog);
+          remaining -= 1;
+          if (remaining > 0) {
+            nextStep();
+            return;
+          }
+          const current = position();
+          if (!animating() && current === previous) resolve();
+          else if (performance.now() > deadline)
+            reject(new Error('the focused element kept moving'));
+          else {
+            previous = current;
+            remaining = frames;
+            nextStep();
+          }
+        };
+        nextStep();
+      }),
+    [FOCUS_READ_FRAMES, STABLE_TIMEOUT_MS, FRAME_DEADLINE_MS] as const,
   );
 }
 

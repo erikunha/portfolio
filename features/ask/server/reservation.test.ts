@@ -19,6 +19,7 @@ const MONTH = 'ask:spend:2026-11';
 const DAY = 'ask:spend:day:2026-11-15';
 const IP_HASH = 'hashed-ip';
 const QUESTION = 'What does Erik build?';
+const REQUEST_ID = 'request-1';
 const CAPACITY = 1_000_000_000_000;
 const RESERVED = 5_000_000_000;
 
@@ -47,7 +48,14 @@ function recordingStore(failRelease = false): { store: BudgetStore; calls: Store
 }
 
 function reservation(reserved = RESERVED) {
-  return { reserved, budgetKey: MONTH, dailyKey: DAY, ipHash: IP_HASH, question: QUESTION };
+  return {
+    requestId: REQUEST_ID,
+    reserved,
+    budgetKey: MONTH,
+    dailyKey: DAY,
+    ipHash: IP_HASH,
+    question: QUESTION,
+  };
 }
 
 async function setup(failRelease = false) {
@@ -69,7 +77,7 @@ const CACHED = {
 beforeEach(async () => {
   redis.recover();
   await redis.flushall();
-  await redis.set(lockKey, '1');
+  await redis.set(lockKey, REQUEST_ID);
   logs = spyOnLog();
   events.length = 0;
   lockHeldAtRefund.length = 0;
@@ -213,7 +221,7 @@ describe('abandonReservation', () => {
   });
 
   it('resolves and logs when the lock release fails, after the refund went through', async () => {
-    redis.failCommand('del', new Error('redis down'));
+    redis.failCommand('eval', new Error('redis down'));
     const { abandonReservation, calls } = await setup();
 
     await expect(abandonReservation(reservation())).resolves.toBeUndefined();

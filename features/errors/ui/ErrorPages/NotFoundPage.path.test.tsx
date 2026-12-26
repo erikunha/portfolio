@@ -1,4 +1,5 @@
 import { render, screen } from '@testing-library/react';
+import { renderToStaticMarkup } from 'react-dom/server';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import NotFound from '@/app/(en)/[...missing]/not-found';
 import PtNotFound from '@/app/(pt)/pt/[...missing]/not-found';
@@ -24,7 +25,7 @@ describe('404 page names the path the visitor asked for', () => {
     expect(screen.getByText(/^bash: /).textContent).toContain(
       'bash: /no/such/page: no such file or directory',
     );
-    expect(screen.queryByText(/\/route/)).toBeNull();
+    expect(screen.queryByText(/<requested address>/)).toBeNull();
   });
 
   it('prints the pt path with the pt error text', () => {
@@ -61,11 +62,19 @@ describe('404 page names the path the visitor asked for', () => {
   it('falls back to the generic route when the router gives no path', () => {
     pathnameMock.mockReturnValue(null);
     render(<NotFound />);
-    expect(screen.getByText(/bash: \/route: no such file or directory/)).not.toBeNull();
+    expect(screen.getByText(/bash: <requested address>: no such file or directory/)).not.toBeNull();
   });
 
   it('keeps the fallback path in content, one per language', () => {
-    expect(errorsContent[SITE_LOCALE.en].notFound.pathFallback).toBe('/route');
-    expect(errorsContent[SITE_LOCALE.pt].notFound.pathFallback).toBe('/rota');
+    expect(errorsContent[SITE_LOCALE.en].notFound.pathFallback).toBe('<requested address>');
+    expect(errorsContent[SITE_LOCALE.pt].notFound.pathFallback).toBe('<endereço pedido>');
+  });
+
+  it.each([
+    [NotFound, 'bash: &lt;requested address&gt;: no such file or directory'],
+    [PtNotFound, 'bash: &lt;endereço pedido&gt;: '],
+  ])('writes the placeholder as escaped text in the server HTML', (Page, line) => {
+    pathnameMock.mockReturnValue(null);
+    expect(renderToStaticMarkup(<Page />)).toContain(line);
   });
 });

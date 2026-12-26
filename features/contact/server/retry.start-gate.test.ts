@@ -11,10 +11,10 @@ const MSG_ID = 'message-id';
 const START_DEADLINE_MS = 40_000;
 const FRESH_AGE_MS = 1_000;
 const AGE_SHIFT_MS = 10;
-const STARTING_ATTEMPTS = 1;
+const STARTING_FAILURES = 1;
 
-type Phase = 'getMessage' | 'getAttempts' | 'incrementAttempts';
-const PHASES: Phase[] = ['getMessage', 'getAttempts', 'incrementAttempts'];
+type Phase = 'getQueuedAt' | 'getMessage' | 'getFailures';
+const PHASES: Phase[] = ['getQueuedAt', 'getMessage', 'getFailures'];
 
 const stored = (receivedAt: string): ContactMessage => ({
   name: 'Visitor',
@@ -23,29 +23,30 @@ const stored = (receivedAt: string): ContactMessage => ({
   receivedAt,
 });
 
-function contactStore(receivedAt: string, attempts = STARTING_ATTEMPTS) {
-  const pending = new Set([MSG_ID]);
-  const counters = new Map([[MSG_ID, attempts]]);
+function contactStore(receivedAt: string, failures = STARTING_FAILURES) {
+  const pending = new Map([[MSG_ID, Date.parse(receivedAt)]]);
+  const counters = new Map([[MSG_ID, failures]]);
   const messages = new Map([[MSG_ID, stored(receivedAt)]]);
   const clock = { now: START_MS };
+  const drop = (msgId: string) => {
+    counters.delete(msgId);
+    return pending.delete(msgId);
+  };
   const deps = (requestId: string, overrides: Partial<RetryDeps> = {}): RetryDeps => ({
     requestId,
-    getPendingIds: async () => [...pending],
+    getPendingIds: async () => [...pending.keys()],
+    getQueuedAt: async (msgId) => pending.get(msgId) ?? null,
     getMessage: async (msgId) => messages.get(msgId) ?? null,
-    getAttempts: async (msgId) => counters.get(msgId) ?? 0,
-    incrementAttempts: async (msgId) => {
-      const next = (counters.get(msgId) ?? 0) + 1;
-      counters.set(msgId, next);
-      return next;
-    },
-    releaseAttempt: vi.fn(async (msgId: string, reserved: number) => {
-      if (counters.get(msgId) !== reserved) return false;
-      counters.set(msgId, reserved - 1);
+    getFailures: async (msgId) => counters.get(msgId) ?? 0,
+    recordFailure: async (msgId, queuedAt) => {
+      if (pending.get(msgId) !== queuedAt) return false;
+      counters.set(msgId, (counters.get(msgId) ?? 0) + 1);
       return true;
-    }),
+    },
+    giveUp: async (msgId, queuedAt) => pending.get(msgId) === queuedAt && drop(msgId),
+    dropOrphan: async (msgId, queuedAt) => pending.get(msgId) === queuedAt && drop(msgId),
     removePending: vi.fn(async (msgId: string) => {
-      pending.delete(msgId);
-      counters.delete(msgId);
+      drop(msgId);
     }),
     deliver: vi.fn(async () => true),
     log: { warn: vi.fn(), error: vi.fn() },
@@ -100,7 +101,7 @@ describe('retry decides expiry and the start deadline right before each send', (
           exhausted: 0,
         });
         expect(deps.deliver).not.toHaveBeenCalled();
-        expect([...store.pending]).toEqual([]);
+        expect([...store.pending.keys()]).toEqual([]);
         expect(store.messages.get(MSG_ID)).toEqual(
           stored(receivedAgo(CONTACT_MAX_RETRY_AGE_MS - AGE_SHIFT_MS)),
         );
@@ -131,7 +132,7 @@ describe('retry decides expiry and the start deadline right before each send', (
     });
 
     it.each([START_DEADLINE_MS, 51_000])(
-      'defers the message when the run is %i ms old, leaving it pending with its attempt count unchanged',
+      'defers the message when the run is %i ms old, leaving it pending with its failure count unchanged',
       async (elapsed) => {
         const store = contactStore(receivedAgo(FRESH_AGE_MS));
         const deps = advanceDuring(store.deps('run'), phase, () => {
@@ -145,8 +146,8 @@ describe('retry decides expiry and the start deadline right before each send', (
           exhausted: 0,
         });
         expect(deps.deliver).not.toHaveBeenCalled();
-        expect([...store.pending]).toEqual([MSG_ID]);
-        expect(store.counters.get(MSG_ID)).toBe(STARTING_ATTEMPTS);
+        expect([...store.pending.keys()]).toEqual([MSG_ID]);
+        expect(store.counters.get(MSG_ID)).toBe(STARTING_FAILURES);
         expect(deps.log.warn).toHaveBeenCalledWith('contact retry deadline reached', {
           requestId: 'run',
           remaining: 1,
@@ -155,72 +156,36 @@ describe('retry decides expiry and the start deadline right before each send', (
     );
   });
 
-  it('releases only the reservation its own increment returned', async () => {
-    const store = contactStore(receivedAgo(FRESH_AGE_MS));
-    const deps = advanceDuring(store.deps('run'), 'incrementAttempts', () => {
-      store.clock.now = START_MS + START_DEADLINE_MS;
+  it('counts no failure against a repeat queued while the send was failing', async () => {
+    const store = contactStore(receivedAgo(FRESH_AGE_MS), 0);
+    const deps = store.deps('run', {
+      deliver: vi.fn(async () => {
+        store.pending.set(MSG_ID, START_MS);
+        return false;
+      }),
     });
 
-    await retryPendingContacts(() => store.clock.now, deps);
+    await retryPendingContacts(() => START_MS, deps);
 
-    expect(deps.releaseAttempt).toHaveBeenCalledWith(MSG_ID, STARTING_ATTEMPTS + 1);
+    expect(store.counters.get(MSG_ID)).toBe(0);
+    expect([...store.pending.keys()]).toEqual([MSG_ID]);
   });
 
-  it('keeps the reservation of an overlapping worker when a deferred worker releases its own', async () => {
-    const store = contactStore(receivedAgo(FRESH_AGE_MS));
-    const late = store.deps('late');
-    const overlapping = store.deps('overlapping', { deliver: vi.fn(async () => false) });
-    const lateDeps: RetryDeps = {
-      ...late,
-      incrementAttempts: async (msgId) => {
-        const reserved = await late.incrementAttempts(msgId);
-        await retryPendingContacts(() => START_MS, overlapping);
-        store.clock.now = START_MS + START_DEADLINE_MS;
-        return reserved;
-      },
-    };
-
-    await retryPendingContacts(() => store.clock.now, lateDeps);
-
-    expect(overlapping.deliver).toHaveBeenCalledOnce();
-    expect(lateDeps.deliver).not.toHaveBeenCalled();
-    expect(store.counters.get(MSG_ID)).toBe(STARTING_ATTEMPTS + 2);
-    expect([...store.pending]).toEqual([MSG_ID]);
-  });
-
-  it('never authorizes a fourth send when two workers race for the third attempt', async () => {
+  it('lets two workers that race for the last attempt send under one id, then gives up once', async () => {
     const store = contactStore(receivedAgo(FRESH_AGE_MS), CONTACT_MAX_RETRY_ATTEMPTS - 1);
-    let bothReserved: () => void = () => undefined;
-    const barrier = new Promise<void>((resolve) => {
-      bothReserved = resolve;
-    });
-    let reservations = 0;
-    const racing = (requestId: string) => {
-      const deps = store.deps(requestId);
-      return {
-        ...deps,
-        incrementAttempts: async (msgId: string) => {
-          const reserved = await deps.incrementAttempts(msgId);
-          reservations++;
-          if (reservations === 2) bothReserved();
-          await barrier;
-          return reserved;
-        },
-      };
-    };
-    const first = racing('first');
-    const second = racing('second');
+    const refusing = () => store.deps('racing', { deliver: vi.fn(async () => false) });
 
+    await Promise.all([
+      retryPendingContacts(() => START_MS, refusing()),
+      retryPendingContacts(() => START_MS, refusing()),
+    ]);
     const [a, b] = await Promise.all([
-      retryPendingContacts(() => START_MS, first),
-      retryPendingContacts(() => START_MS, second),
+      retryPendingContacts(() => START_MS, refusing()),
+      retryPendingContacts(() => START_MS, refusing()),
     ]);
 
-    expect(a.sent + b.sent).toBe(1);
     expect(a.exhausted + b.exhausted).toBe(1);
-    expect(
-      vi.mocked(first.deliver).mock.calls.length + vi.mocked(second.deliver).mock.calls.length,
-    ).toBe(1);
+    expect([...store.pending.keys()]).toEqual([]);
   });
 
   it('sends overlapping retries of one message under the same message id', async () => {

@@ -133,7 +133,7 @@ describe('/api/log/forget endpoint', () => {
     expect(deletedKeys.length).toBeGreaterThan(0);
     for (const deletedKey of deletedKeys) {
       expect(String(deletedKey)).toMatch(
-        /^(ask:log:\d{4}-\d{2}-\d{2}|contact:msg):11111111-2222-4333-8444-555555555555$/,
+        /^(ask:log:\d{4}-\d{2}-\d{2}|ask:conv-of|contact:msg):11111111-2222-4333-8444-555555555555$/,
       );
     }
     expect(await redis.get(key)).toBeNull();

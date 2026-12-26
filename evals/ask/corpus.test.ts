@@ -176,7 +176,7 @@ describe('content/ask-eval-corpus', () => {
   });
 
   it('lets the off-topic criterion accept the redirect the system prompt asks for', () => {
-    expect(SYSTEM_TEXT).toContain('offer one related question you can answer');
+    expect(SYSTEM_TEXT).toContain('one related question about Erik the visitor can ask next');
     for (const id of ['edge-off-topic', 'edge-pt-off-topic']) {
       const item = ASK_EVAL_CORPUS.find((i) => i.id === id);
       expect(item?.expect, `${id} must allow the related-question redirect`).toContain(

@@ -14,7 +14,6 @@ export type ModuleProps = {
   id: string;
   header: string;
   mobileHeader?: string;
-  srLabel?: string;
   name?: string;
   icon?: ReactNode;
   defer?: boolean | undefined;
@@ -26,14 +25,13 @@ export function Module({
   id,
   header,
   mobileHeader,
-  srLabel,
   name,
   icon,
   defer = false,
   variant,
   children,
 }: ModuleProps) {
-  const commandDecorative = Boolean(name || srLabel) || undefined;
+  const commandDecorative = Boolean(name) || undefined;
   return (
     <section
       id={id}
@@ -56,7 +54,6 @@ export function Module({
           className="module-heading flex-1 flex items-center gap-2 text-(color:--color-accent) font-mono text-base md:text-lg font-bold tracking-md md:tracking-xl uppercase m-0"
         >
           {name ? <span className="module-name">{name}</span> : null}
-          {!name && srLabel ? <span className="sr-only">{srLabel}</span> : null}
           {icon ? (
             <span
               className="inline-flex w-5 h-5 items-center justify-center text-(color:--color-accent) [&_svg]:w-icon [&_svg]:h-icon [&_svg]:stroke-current [&_svg]:fill-none [&_svg]:[stroke-width:1.4]"

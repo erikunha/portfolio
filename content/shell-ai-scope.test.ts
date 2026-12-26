@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { ANSWER_WORD_CEILING, ASK_EVAL_CORPUS, DEEP_DIVE_WORD_CEILING } from '@/evals/ask/corpus';
+import { gradeInCode } from '@/evals/ask/code-graders';
+import { ASK_EVAL_CORPUS, WORD_LIMITS } from '@/evals/ask/corpus';
 import { isInjectionAttempt } from '@/features/ask/server/injection';
 import { SYSTEM_TEXT } from '@/features/ask/server/system-prompt';
 import {
@@ -10,7 +11,8 @@ import {
   ASK_MAX_LINKS,
   ASK_MAX_QUESTION_CHARS,
 } from '@/features/ask/wire/limits';
-import { askFacts } from './ask-facts';
+import { askFacts, OVERVIEW_STACK_LINE_PT } from './ask-facts';
+import { HIRING_ANSWER_EXAMPLE } from './hiring-reasons';
 import { projects } from './projects';
 import { READING_PATHS } from './reading-paths';
 import SHELL_RESPONSES from './shell-commands';
@@ -27,6 +29,8 @@ const MIN_WHY_HIRE_VARIANTS = 8;
 const MIN_QUOTED_QUESTION_WORDS = 3;
 const matrixItems = ASK_EVAL_CORPUS.filter((item) => item.matrixCase !== undefined);
 const whyHireItems = matrixItems.filter((item) => WHY_HIRE_CASES.has(item.matrixCase ?? ''));
+
+const MIN_CEILING_MARGIN_WORDS = 20;
 
 describe('shell AI scope disclosure', () => {
   it('help tells the visitor that free text goes to Claude and only covers Erik', () => {
@@ -165,15 +169,29 @@ describe('the ask eval grades the intent matrix', () => {
     }
   });
 
-  it('sets word ceilings above the prompt band and under the hard cap', () => {
-    expect(ANSWER_WORD_CEILING).toBeGreaterThan(ASK_FIRST_ANSWER_MAX_WORDS);
-    expect(ANSWER_WORD_CEILING).toBeLessThan(ASK_DEEP_DIVE_WORDS);
-    expect(DEEP_DIVE_WORD_CEILING).toBeGreaterThan(ASK_DEEP_DIVE_WORDS);
-    expect(DEEP_DIVE_WORD_CEILING).toBeLessThan(ASK_ANSWER_WORDS);
+  it('holds every case ceiling above the target of the prompt by a margin', () => {
+    for (const [answer, { promptTarget, caseCeiling }] of Object.entries(WORD_LIMITS)) {
+      expect(caseCeiling - promptTarget, answer).toBeGreaterThanOrEqual(MIN_CEILING_MARGIN_WORDS);
+      expect(caseCeiling, answer).toBeLessThan(ASK_ANSWER_WORDS);
+    }
+  });
+
+  it('states only case ceilings, never the target of the prompt', () => {
+    const ceilings = Object.values(WORD_LIMITS).map((limit) => limit.caseCeiling);
     for (const item of ASK_EVAL_CORPUS) {
       for (const [, words] of item.expect.matchAll(/within (\d+) words/gi)) {
-        expect([ANSWER_WORD_CEILING, DEEP_DIVE_WORD_CEILING], item.id).toContain(Number(words));
+        expect(ceilings, item.id).toContain(Number(words));
       }
+    }
+  });
+
+  it('keeps the examples of the prompt under the target it states', () => {
+    const count = (answer: string) => gradeInCode({ answer, locale: 'en', expect: '' }).words;
+    for (const example of Object.values(HIRING_ANSWER_EXAMPLE)) {
+      expect(count(example)).toBeLessThan(WORD_LIMITS.whyHire.promptTarget);
+    }
+    for (const line of [askFacts.coreStack[0] ?? '', OVERVIEW_STACK_LINE_PT]) {
+      expect(count(line)).toBeLessThan(WORD_LIMITS.deepDive.promptTarget);
     }
   });
 

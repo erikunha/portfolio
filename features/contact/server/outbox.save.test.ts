@@ -34,6 +34,17 @@ describe('contact message persistence', () => {
     ]);
   });
 
+  it('forgets an id the retry gave up on once its message has expired', async () => {
+    const { countContactGiveUps, giveUpContact } = await import('./outbox');
+    await redis.zadd('contact:outbox', { score: 1, member: 'old' }, { score: 1, member: 'new' });
+    vi.setSystemTime(0);
+    await giveUpContact('old', 1);
+    vi.setSystemTime(NINETY_DAYS_SECONDS * 1_000);
+    await giveUpContact('new', 1);
+
+    expect(await countContactGiveUps()).toBe(1);
+  });
+
   it('propagates storage errors from save', async () => {
     const { saveContactMessage } = await import('./outbox');
     redis.failCommand('set', new Error('kv down'));

@@ -20,7 +20,7 @@ const DawMixerKnobSchema = z.object({
 const DawMixerChannelSchema = z.object({
   id: z.string().min(1),
   name: z.string().min(1),
-  desktopName: z.string().optional(),
+  desktopName: z.string().min(1).optional(),
   desc: z.string().min(1),
   focused: z.boolean().optional(),
   plugins: z.array(DawMixerPluginSchema).min(1).max(MAX_CHANNEL_PLUGINS),
@@ -31,7 +31,7 @@ const DawMixerChannelSchema = z.object({
   knob2: DawMixerKnobSchema,
   buttons: z.array(z.string().min(1)),
   activeButtons: z.array(z.string().min(1)),
-  footer: z.object({ lufs: z.string(), pk: z.string() }).optional(),
+  footer: z.object({ lufs: z.string().min(1), pk: z.string().min(1) }).optional(),
   terminalLines: z.array(z.string().min(1)).optional(),
 });
 

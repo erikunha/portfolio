@@ -30,6 +30,7 @@ import { useAnnouncer } from '@/lib/hooks/use-announcer.client';
 import { useBreakpoint } from '@/lib/hooks/use-breakpoint.client';
 import { AnimatedPlaceholder, StaticPlaceholder } from './AnimatedPlaceholder.client';
 import { revealShell, SHELL_LIVE_PROPS } from './reveal-shell';
+import { ShellEmail } from './ShellEmail';
 import { ShellLine, StopElapsed } from './ShellLines.client';
 import { ShellToolbar } from './ShellToolbar.client';
 import { historyStepFor, isCompositionEnter, parseShellInput, ShellInputKind } from './shell-input';
@@ -42,6 +43,7 @@ import { usePrivacyCommands } from './usePrivacyCommands.client';
 
 const COMMAND_FIELD = 'command';
 const HELD_LINE = '[data-held]';
+const SUBPIXEL_PX = 1;
 const ANNOUNCER_REGION_ATTRIBUTES = { 'aria-live': 'polite', 'aria-atomic': true } as const;
 
 type Prompt = ReturnType<typeof usePrompt>;
@@ -89,16 +91,16 @@ function usePrompt() {
     ref,
     commands,
     edit: (next: string) => {
-      editedRef.current = true;
+      editedRef.current ||= next !== value;
       setValue(next);
     },
     restore: (command: string) => {
       if (!editedRef.current) setValue((current) => current || command);
     },
     focus: () => ref.current?.focus({ preventScroll: true }),
-    reset: () => {
+    reset: (sent: string) => {
       editedRef.current = false;
-      setValue('');
+      setValue((current) => (current === sent ? '' : current));
     },
   };
 }
@@ -106,11 +108,13 @@ function usePrompt() {
 function useFeed(history: Line[], typedFrom: number | null) {
   const ref = useRef<HTMLDivElement>(null);
   const followRef = useRef(true);
+  const topRef = useRef(0);
   const revealedRef = useRef(history);
 
   const keepEndInView = () => {
     if (ref.current && followRef.current) {
       ref.current.scrollTop = ref.current.scrollHeight;
+      topRef.current = ref.current.scrollTop;
     }
   };
 
@@ -131,8 +135,11 @@ function useFeed(history: Line[], typedFrom: number | null) {
     },
     onScroll: (event: UIEvent<HTMLDivElement>) => {
       const feed = event.currentTarget;
-      const lineHeight = Number.parseFloat(getComputedStyle(feed).lineHeight);
-      followRef.current = feed.scrollHeight - feed.scrollTop - feed.clientHeight <= lineHeight;
+      const gap = feed.scrollHeight - feed.scrollTop - feed.clientHeight;
+      const moved = feed.scrollTop - topRef.current;
+      topRef.current = feed.scrollTop;
+      if (moved > 0) followRef.current ||= gap <= SUBPIXEL_PX;
+      else if (moved < 0) followRef.current &&= gap < SUBPIXEL_PX;
     },
   };
 }
@@ -144,7 +151,7 @@ function createCommandRunner(
   actions: CommandActions,
 ) {
   const { announce, print } = actions;
-  return (raw: string) => {
+  return (raw: string, fromField?: boolean) => {
     if (stream.isActive()) {
       announce(ui.busy);
       return;
@@ -158,10 +165,10 @@ function createCommandRunner(
       return;
     }
     actions.follow();
-    prompt.commands.record(command);
+    prompt.commands.record(command, !fromField);
     window.dispatchEvent(new CustomEvent(SHELL_COMMAND_EVENT));
     print({ kind: ShellLineKind.Prompt, text: `${ui.prompt} ${command}` });
-    prompt.reset();
+    prompt.reset(raw);
     if (parsed.kind === ShellInputKind.Privacy) {
       void actions.runPrivacy(parsed.privacy);
       return;
@@ -195,7 +202,7 @@ function handlePromptKey(event: KeyboardEvent<HTMLInputElement>, prompt: Prompt)
 function renderForm(
   ui: ShellUi,
   prompt: Prompt,
-  run: (raw: string) => void,
+  run: (raw: string, fromField?: boolean) => void,
   { describedBy, busy, compact }: { describedBy: string; busy: boolean; compact: boolean },
 ) {
   return (
@@ -204,11 +211,11 @@ function renderForm(
       data-testid="shell-form"
       action={(data) => {
         const queued = data.get(COMMAND_FIELD);
-        if (typeof queued === 'string') run(queued);
+        if (typeof queued === 'string') run(queued, true);
       }}
       onSubmit={(event) => {
         event.preventDefault();
-        run(prompt.value);
+        run(prompt.value, true);
       }}
     >
       <span className="shell-prompt">{ui.prompt}</span>
@@ -267,7 +274,7 @@ function renderPrivacyNotice(ui: ShellUi) {
       <p>
         {ui.privacy}{' '}
         <span className="shell-privacy-email">
-          <a href={ui.emailHref}>{ui.email}</a>.
+          <ShellEmail ui={ui} />.
         </span>
       </p>
       <p>
@@ -324,6 +331,7 @@ export function InteractiveShell({
     onConversationForgotten,
   });
   const feed = useFeed(history, stream.typedFrom);
+  const newestLimit = history.findLast((line) => line.kind === ShellLineKind.RateLimit);
   const runCommand = createCommandRunner(ui, prompt, stream, {
     announce,
     runPrivacy,
@@ -334,7 +342,9 @@ export function InteractiveShell({
   });
 
   function activateToolbarCommand(command: string) {
-    if (command === ShellCommand.Clear || stream.busy) {
+    const typed = prompt.value.trim();
+    const holdsDraft = typed !== '' && !ui.commands.includes(typed);
+    if (command === ShellCommand.Clear || stream.busy || holdsDraft) {
       runCommand(command);
       return;
     }
@@ -383,6 +393,7 @@ export function InteractiveShell({
                 states={states}
                 isMobile={isMobile}
                 announce={announce}
+                onReady={line === newestLimit ? announce : undefined}
                 onRetry={runCommand}
                 busy={stream.busy}
                 onConversationForgotten={onConversationForgotten}

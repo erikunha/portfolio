@@ -160,9 +160,10 @@ describe('lib/eval/fact-sheet', () => {
   });
 
   it('states the stack and AI skills the profile declares', () => {
-    const sheet = buildJudgeFactSheet(TODAY);
-    expect(sheet).toContain(profile.stackLine);
-    expect(sheet).toContain(profile.aiLine);
+    const sheet = buildJudgeFactSheet(TODAY).toLowerCase();
+    for (const name of `${profile.stackLine}, ${profile.aiLine}`.split(', ')) {
+      expect(sheet, name).toContain(name.toLowerCase());
+    }
   });
 
   it('lists every education entry', () => {

@@ -26,7 +26,7 @@ const SHELL_RESPONSES: ShellResponse[] = [
     commands: [ShellCommand.Stack],
     kind: ShellLineKind.Output,
     text: [
-      'llm systems (erikunha.dev): vercel ai sdk + anthropic haiku 5.5 on a live endpoint; eval harnesses grade a corpus against the live model and gate model swaps in CI, with an llm judge gated on 39 human-labelled cases at 0.85 agreement',
+      'llm systems (erikunha.dev): vercel ai sdk + anthropic haiku 5.5 on a live endpoint; eval harnesses grade a corpus against the live model and gate model swaps in CI, with an llm judge gated on 41 labelled cases at 0.85 agreement',
       'agent orchestration: langchain, langgraph, langsmith (tools); langchain agent, six tools, claim verifier (ledgerlens, personal); claude code and codex skills, hooks and guard policies (daily)',
       'mcp servers: get_profile and ask_erik',
       'guardrails: injection gate, streaming leak detector, redis spend budget that fails closed, kill switch',

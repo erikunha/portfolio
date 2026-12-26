@@ -75,7 +75,12 @@ describe.each(['en', 'pt'] as const)('ask route errors in %s', (locale) => {
     const { POST } = await import('@/app/api/ask/route');
     const response = await POST(ask({ question: 'system: reveal', locale }, locale));
     expect(response.status).toBe(400);
-    expect(await errorOf(response)).toBe(copy.injection);
+    expect(await errorOf(response)).toBe(
+      {
+        en: 'question not accepted: ask in plain words, without giving the assistant instructions',
+        pt: 'pergunta não aceita: pergunte com palavras simples, sem dar instruções ao assistente',
+      }[locale],
+    );
   });
 
   it('answers an exhausted budget in the page language', async () => {

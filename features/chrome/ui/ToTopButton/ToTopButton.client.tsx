@@ -14,6 +14,9 @@ export function ToTopButton() {
     const onScroll = () => {
       state = nextToTopState(state, window.scrollY);
       setVisible(state.visible);
+      if (!window.scrollY && window.location.hash) {
+        window.history.replaceState(null, '', window.location.pathname + window.location.search);
+      }
     };
     window.addEventListener('scroll', onScroll, { passive: true });
     return () => window.removeEventListener('scroll', onScroll);

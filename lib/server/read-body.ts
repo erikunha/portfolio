@@ -4,6 +4,7 @@ import { z } from 'zod';
 import { HTTP_STATUS } from '@/lib/http/http-status';
 
 const CONTENT_LENGTH_HEADER = 'content-length';
+const BODY_READ_DEADLINE_MS = 5_000;
 
 const BODY_REJECTION = {
   payloadTooLarge: { status: HTTP_STATUS.payloadTooLarge, code: 'payload_too_large' },
@@ -18,6 +19,10 @@ const ContentLengthSchema = z
 export type BoundedBody =
   | { ok: true; bytes: Uint8Array<ArrayBuffer> | null }
   | { ok: false; status: number; code: string; message: string };
+
+function unreadable(message: string): BoundedBody {
+  return { ok: false, ...BODY_REJECTION.unreadable, message };
+}
 
 function tooLarge(maxBytes: number): BoundedBody {
   return {
@@ -38,6 +43,11 @@ export async function readBoundedBody(
   const reader = req.body.getReader();
   const bytes = new Uint8Array(maxBytes);
   let byteLength = 0;
+  let timedOut = false;
+  const timer = setTimeout(() => {
+    timedOut = true;
+    reader.cancel().catch(() => undefined);
+  }, BODY_READ_DEADLINE_MS);
   try {
     while (true) {
       const { done, value } = await reader.read();
@@ -50,13 +60,11 @@ export async function readBoundedBody(
       bytes.set(value, byteLength - value.byteLength);
     }
   } catch {
-    return {
-      ok: false,
-      ...BODY_REJECTION.unreadable,
-      message: 'request body could not be read',
-    };
+    return unreadable('request body could not be read');
   } finally {
+    clearTimeout(timer);
     reader.releaseLock();
   }
+  if (timedOut) return unreadable('request body did not arrive in time');
   return { ok: true, bytes: bytes.subarray(0, byteLength) };
 }

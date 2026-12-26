@@ -25,13 +25,7 @@ import {
   visibleContactErrors,
 } from './contact-submit-state';
 
-export const CONTACT_STATUS = {
-  IDLE: 'idle',
-  SUBMITTING: 'submitting',
-  SUCCESS: 'success',
-  QUEUED: 'queued',
-  ERROR: 'error',
-} as const;
+export const CONTACT_STATUS = { ...CONTACT_PHASE, ERROR: 'error' } as const;
 type ContactStatus = (typeof CONTACT_STATUS)[keyof typeof CONTACT_STATUS];
 
 export const CONTACT_FIELDS = Object.values(CONTACT_FIELD);
@@ -46,14 +40,15 @@ interface ContactResponse {
   error?: { code?: string; message?: string };
 }
 
-const STATUS_OF_PHASE: Record<ContactPhase, ContactStatus> = {
-  [CONTACT_PHASE.IDLE]: CONTACT_STATUS.IDLE,
-  [CONTACT_PHASE.SUBMITTING]: CONTACT_STATUS.SUBMITTING,
-  [CONTACT_PHASE.INVALID]: CONTACT_STATUS.ERROR,
-  [CONTACT_PHASE.FAILED]: CONTACT_STATUS.ERROR,
-  [CONTACT_PHASE.QUEUED]: CONTACT_STATUS.QUEUED,
-  [CONTACT_PHASE.SUCCESS]: CONTACT_STATUS.SUCCESS,
-};
+function statusOfPhase(phase: ContactPhase): ContactStatus {
+  return phase === CONTACT_PHASE.INVALID || phase === CONTACT_PHASE.FAILED
+    ? CONTACT_STATUS.ERROR
+    : phase;
+}
+
+function fieldError(copy: ContactContent, field: ContactField, value: string): string | undefined {
+  return FIELD_CHECKS[field](value) ? undefined : contactFieldError(copy, field, value);
+}
 
 function fieldErrorsOf(
   copy: ContactContent,
@@ -61,9 +56,8 @@ function fieldErrorsOf(
 ): ContactFieldErrors {
   const errors: ContactFieldErrors = {};
   for (const field of CONTACT_FIELDS) {
-    if (!FIELD_CHECKS[field](values[field])) {
-      errors[field] = contactFieldError(copy, field, values[field]);
-    }
+    const error = fieldError(copy, field, values[field]);
+    if (error) errors[field] = error;
   }
   return errors;
 }
@@ -78,25 +72,29 @@ function responseAction(
   const accepted = response.status === HTTP_ACCEPTED;
   if (accepted && code === CONTACT_DELIVERY_CODE.QUEUED) return { type: 'queued' };
   if (accepted || !response.ok || data?.ok !== true) {
-    const known = typeof code === 'string' ? code : undefined;
-    return { type: 'rejected', message: contactErrorMessage(copy, known), ref };
+    return { type: 'rejected', message: contactErrorMessage(copy, code), ref };
   }
   return { type: 'delivered', receipt: ref ? { ref, at: new Date() } : null };
 }
+
+const rejection = (copy: ContactContent): ContactSubmitAction => ({
+  type: 'rejected',
+  message: contactErrorMessage(copy, undefined),
+  ref: '',
+});
 
 async function postContact(
   copy: ContactContent,
   body: Record<string, string>,
   pageLocale: string,
 ): Promise<[ContactSubmitAction, string]> {
-  const { response, data } = await postJson<ContactResponse>(CONTACT_ENDPOINT, body, {
+  const result = await postJson<ContactResponse>(CONTACT_ENDPOINT, body, {
     headers: { [SITE_LOCALE_HEADER]: pageLocale },
     timeoutMs: REQUEST_TIMEOUT_MS,
-  });
-  const ref =
-    typeof data?.requestId === 'string' && data.requestId
-      ? data.requestId
-      : (response.headers.get(REQUEST_ID_HEADER) ?? '');
+  }).catch(() => null);
+  if (!result) return [rejection(copy), ''];
+  const { response, data } = result;
+  const ref = data?.requestId || (response.headers.get(REQUEST_ID_HEADER) ?? '');
   return [responseAction(copy, response, data, ref), ref];
 }
 
@@ -104,7 +102,10 @@ function useContactDelivery(copy: ContactContent, dispatch: Dispatch<ContactSubm
   const pageLocale = localeOfPath(usePathname());
   const messageStore = useMessageStore();
   const pendingRef = useRef(false);
-  useEffect(() => () => messageStore.setSending(false), [messageStore]);
+  useEffect(() => {
+    messageStore.setSending(pendingRef.current);
+    return () => messageStore.setSending(false);
+  }, [messageStore]);
 
   return async (values: Record<ContactField, string>, honeypot: string) => {
     if (pendingRef.current) return;
@@ -116,13 +117,14 @@ function useContactDelivery(copy: ContactContent, dispatch: Dispatch<ContactSubm
     try {
       const body = { ...values, [CONTACT_HONEYPOT_FIELD]: honeypot };
       const [action, ref] = await postContact(copy, body, pageLocale);
+      dispatch(action);
       if (action.type !== 'rejected') {
         messageStore.reset();
         if (ref) addRef(ref);
       }
-      dispatch(action);
-    } catch {
-      dispatch({ type: 'rejected', message: contactErrorMessage(copy, undefined), ref: '' });
+    } catch (error) {
+      globalThis.reportError?.(error);
+      dispatch(rejection(copy));
     } finally {
       pendingRef.current = false;
       messageStore.setSending(false);
@@ -144,8 +146,7 @@ export function useContactSubmit({
   const errors = visibleContactErrors(state.errors, FIELD_CHECKS.message(values.message));
 
   function noteEdit(field: ContactField, value: string) {
-    const error = FIELD_CHECKS[field](value) ? undefined : contactFieldError(copy, field, value);
-    dispatch({ type: 'edited', field, error });
+    dispatch({ type: 'edited', field, error: fieldError(copy, field, value) });
   }
 
   function submit(event: FormEvent) {
@@ -170,7 +171,7 @@ export function useContactSubmit({
   }
 
   return {
-    status: STATUS_OF_PHASE[state.phase],
+    status: statusOfPhase(state.phase),
     busy: state.phase === CONTACT_PHASE.SUBMITTING,
     errors,
     errorMsg: state.errorMsg,

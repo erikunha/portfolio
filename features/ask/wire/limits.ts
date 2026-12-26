@@ -1,6 +1,6 @@
 export const ASK_MAX_OUTPUT_TOKENS = 512;
 
-export const ASK_MAX_QUESTION_CHARS = 500;
+export { ASK_MAX_QUESTION_CHARS } from '@/lib/rate-limit/ask-limits';
 
 export const ASK_ANSWER_WORDS = 200;
 

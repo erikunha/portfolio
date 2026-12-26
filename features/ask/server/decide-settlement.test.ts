@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { decideSettlement, type SettledUsage } from '@/features/ask/server/decide-settlement';
 import { ASK_RESERVED_INPUT_TOKENS } from '@/features/ask/server/input-reservation';
+import { ASK_MAX_OUTPUT_TOKENS } from '@/features/ask/wire/limits';
 
 const RESOLVED: SettledUsage = {
   resolved: true,
@@ -21,8 +22,9 @@ const UNRESOLVED: SettledUsage = {
 const CLEAN = {
   upstreamFailed: false,
   usageRejected: false,
-  firstChunkSeen: true,
-  answerEmpty: false,
+  guardAborted: false,
+  stoppedByServer: true,
+  receivedChars: 29,
 };
 
 type Row = {
@@ -32,7 +34,12 @@ type Row = {
   expected: ReturnType<typeof decideSettlement>;
 };
 
-const RESERVED_INPUT = { billedInputTokens: ASK_RESERVED_INPUT_TOKENS, outputTokens: 0 };
+const known = (outputTokens: number) => ({
+  billedInputTokens: ASK_RESERVED_INPUT_TOKENS,
+  cacheReadTokens: 0,
+  cacheWriteTokens: ASK_RESERVED_INPUT_TOKENS,
+  outputTokens,
+});
 
 const ROWS: Row[] = [
   {
@@ -49,7 +56,7 @@ const ROWS: Row[] = [
   {
     name: 'resolved usage settles even when the upstream reported an error',
     usage: RESOLVED,
-    run: { upstreamFailed: true, usageRejected: true, answerEmpty: true, firstChunkSeen: false },
+    run: { upstreamFailed: true, usageRejected: true, receivedChars: 0 },
     expected: {
       billedInputTokens: 120,
       outputTokens: 45,
@@ -58,45 +65,57 @@ const ROWS: Row[] = [
     },
   },
   {
-    name: 'upstream failed, usage rejected and no answer text refunds everything',
+    name: 'upstream failed, usage rejected and no text from the model refunds everything',
     usage: UNRESOLVED,
-    run: { upstreamFailed: true, usageRejected: true, answerEmpty: true, firstChunkSeen: false },
+    run: { upstreamFailed: true, usageRejected: true, receivedChars: 0 },
     expected: 'none',
   },
   {
-    name: 'upstream failed with usage rejected but some answer text is not settled',
+    name: 'a provider failure after some text is not settled, because nothing here stopped the model',
     usage: UNRESOLVED,
-    run: { upstreamFailed: true, usageRejected: true, answerEmpty: false },
+    run: { upstreamFailed: true, usageRejected: true, stoppedByServer: false },
     expected: null,
   },
   {
-    name: 'upstream failed with usage merely timed out is not settled',
+    name: 'a provider failure before any text with usage still pending is not settled',
     usage: UNRESOLVED,
-    run: { upstreamFailed: true, usageRejected: false, answerEmpty: true, firstChunkSeen: false },
+    run: { upstreamFailed: true, receivedChars: 0 },
     expected: null,
   },
   {
-    name: 'usage rejected without an upstream failure is not a refund',
+    name: 'an ending before the first text charges the reserved input only',
     usage: UNRESOLVED,
-    run: { upstreamFailed: false, usageRejected: true, answerEmpty: true, firstChunkSeen: true },
+    run: { stoppedByServer: false, receivedChars: 0 },
+    expected: known(0),
+  },
+  {
+    name: 'a stop after some text charges the reserved input and that text',
+    usage: UNRESOLVED,
+    run: {},
+    expected: known(10),
+  },
+  {
+    name: 'a stop whose usage was rejected charges what is known',
+    usage: UNRESOLVED,
+    run: { usageRejected: true },
+    expected: known(10),
+  },
+  {
+    name: 'a finished answer whose usage only timed out is not settled',
+    usage: UNRESOLVED,
+    run: { stoppedByServer: false },
     expected: null,
   },
   {
-    name: 'ending before the first token without an upstream failure charges the reserved input',
+    name: 'the estimate never exceeds the output limit of the request',
     usage: UNRESOLVED,
-    run: { firstChunkSeen: false, answerEmpty: true },
-    expected: RESERVED_INPUT,
+    run: { receivedChars: 100_000 },
+    expected: known(ASK_MAX_OUTPUT_TOKENS),
   },
   {
-    name: 'usage timed out after the first token is not settled',
+    name: 'an answer the guard stopped is not settled, because the model is still writing',
     usage: UNRESOLVED,
-    run: { firstChunkSeen: true },
-    expected: null,
-  },
-  {
-    name: 'upstream failure before the first token with usage timed out is not settled',
-    usage: UNRESOLVED,
-    run: { upstreamFailed: true, firstChunkSeen: false, answerEmpty: true },
+    run: { guardAborted: true },
     expected: null,
   },
 ];
@@ -104,17 +123,5 @@ const ROWS: Row[] = [
 describe('decideSettlement', () => {
   it.each(ROWS)('$name', ({ usage, run, expected }) => {
     expect(decideSettlement({ ...CLEAN, ...run, usage })).toEqual(expected);
-  });
-
-  it('keeps the reserved-input charge free of cache counts so it prices as plain input', () => {
-    const decision = decideSettlement({
-      ...CLEAN,
-      firstChunkSeen: false,
-      answerEmpty: true,
-      usage: UNRESOLVED,
-    });
-    expect(decision).not.toBeNull();
-    expect(decision).not.toBe('none');
-    expect(Object.keys(decision as object).sort()).toEqual(['billedInputTokens', 'outputTokens']);
   });
 });

@@ -29,7 +29,7 @@ function startAsk() {
   });
   const stream = createAskStream({
     requestId: 'timing-request',
-    ipHash: null,
+    ipHash: 'timing-caller',
     startedAt: Date.now(),
     question: 'What is your stack?',
     fullQuestion: 'What is your stack?',

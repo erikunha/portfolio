@@ -10,7 +10,29 @@ const STACK = [
   '    at tail (https://erikunha.dev/_next/static/chunks/app-1a2b3c.js:70:80)',
 ].join('\n');
 
+const BUNDLED_STACK = [
+  'TypeError: x',
+  '    at render (https://erikunha.dev/_next/static/chunks/app-1a2b3c4d5e.js:10:20)',
+  '    at update (https://erikunha.dev/_next/static/chunks/app-1a2b3c4d5e.js:30:40)',
+].join('\n');
+
 describe('errorFingerprint', () => {
+  it.each([
+    ['a bare message', { message: 'boom' }, '81f52337ebb4cb16'],
+    [
+      'a message with a number and an id',
+      { message: 'Failed to load item 42 for 3f2a9c1e-1111-4222-8333-444455556666' },
+      '8baea2b23b8b7c97',
+    ],
+    [
+      'a message with a bundled stack',
+      { message: "Cannot read properties of undefined (reading 'map')", stack: BUNDLED_STACK },
+      '07aa0bcd4af546cc',
+    ],
+  ])('keeps the stored fingerprint of %s', (_name, input, stored) => {
+    expect(errorFingerprint(input)).toBe(stored);
+  });
+
   it('returns a fixed-length hex string', () => {
     expect(errorFingerprint({ message: 'boom' })).toMatch(FINGERPRINT_PATTERN);
   });

@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { fillShellState, ShellLineKind, shellStates, shellUi } from '@/content/shell-ui';
 import { HTTP_STATUS } from '@/lib/http/http-status';
 import { failureForResponse, settledLines } from './settled-lines';
@@ -74,6 +74,7 @@ describe('settledLines', () => {
   });
 
   it('emits a rate limit line when the detail has retryAfter, without prefix or hint', () => {
+    vi.useFakeTimers({ now: 1_000 });
     expect(
       settledLines({
         ...base,
@@ -82,7 +83,10 @@ describe('settledLines', () => {
         detail: { retryAfter: 30, hint: true },
         nextId: counter(),
       }),
-    ).toEqual([{ id: 100, kind: ShellLineKind.RateLimit, text: 'slow', retryAfter: 30 }]);
+    ).toEqual([
+      { id: 100, kind: ShellLineKind.RateLimit, text: 'slow', retryAfter: 30, retryAt: 31_000 },
+    ]);
+    vi.useRealTimers();
   });
 
   it('appends the reference only when the request was logged and has an id', () => {

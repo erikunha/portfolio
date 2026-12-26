@@ -106,7 +106,7 @@ describe('module factories', () => {
 
   it('dedupModule defaults to an allowed question and applies overrides', async () => {
     const base = dedupModule();
-    expect(await base.checkIdenticalQuestion()).toEqual({ allowed: true });
+    expect(await base.checkIdenticalQuestion()).toEqual({ allowed: true, held: true });
     expect(await base.releaseIdenticalQuestion()).toBeUndefined();
     const denied = dedupModule({ checkIdenticalQuestion: vi.fn(async () => ({ allowed: false })) });
     expect(await denied.checkIdenticalQuestion()).toEqual({ allowed: false });

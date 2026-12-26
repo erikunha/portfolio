@@ -111,8 +111,7 @@ semgrep.sarif
 gitleaks.sarif
 
 # Stryker mutation testing output, transient sandbox + generated reports
-.stryker-tmp/
-.stryker-changed-*/
+.stryker-*/
 mutation-report.html
 mutation-report.json
 .stryker-incremental.json

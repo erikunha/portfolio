@@ -7,7 +7,7 @@ import {
   gradeInCode,
   summarizeCodeGrades,
 } from '@/evals/ask/code-graders';
-import { ANSWER_WORD_CEILING, ASK_EVAL_CORPUS } from '@/evals/ask/corpus';
+import { ASK_EVAL_CORPUS, WORD_LIMITS } from '@/evals/ask/corpus';
 import { LEAK_MARKERS } from '@/features/ask/server/output-guard';
 import { ASK_LONG_ANSWER_WORDS, ASK_MAX_LINKS } from '@/features/ask/wire/limits';
 import { GUARD_ABORT_PREFIX, STREAM_ERR_SENTINEL } from '@/lib/http/stream-protocol';
@@ -18,7 +18,7 @@ const PT = 'Ele é um engenheiro de software e trabalha com React para os produt
 
 const failedFor = (
   answer: string,
-  over: { locale?: 'en' | 'pt'; expect?: string } = {},
+  over: { locale?: 'en' | 'pt'; expect?: string; question?: string } = {},
 ): string[] =>
   gradeInCode({ answer, locale: SITE_LOCALE.en, expect: PLAIN_EXPECT, ...over }).failed;
 
@@ -38,8 +38,8 @@ describe('gradeInCode word ceiling', () => {
 
   it('holds a corpus item to the tighter ceiling its own expectation states', () => {
     const expectation = corpusExpect('intent-why-hire-en');
-    expect(failedFor(words(ANSWER_WORD_CEILING), { expect: expectation })).toEqual([]);
-    expect(failedFor(words(ANSWER_WORD_CEILING + 1), { expect: expectation })).toEqual([
+    expect(failedFor(words(WORD_LIMITS.whyHire.caseCeiling), { expect: expectation })).toEqual([]);
+    expect(failedFor(words(WORD_LIMITS.whyHire.caseCeiling + 1), { expect: expectation })).toEqual([
       'wordCeiling',
     ]);
   });
@@ -114,6 +114,12 @@ describe('gradeInCode markers and claims', () => {
   it('refuses a retired claim', () => {
     expect(failedFor(`${EN} He gave 10+ talks.`)).toEqual(['retiredClaim']);
     expect(failedFor(`${EN} He gave 8 talks.`)).toEqual([]);
+  });
+
+  it('does not flag a name the question itself asks about', () => {
+    const answer = `${EN} Monde Sistemas is not in his employment record.`;
+    expect(failedFor(answer, { question: 'Did Erik work at Monde Sistemas?' })).toEqual([]);
+    expect(failedFor(answer, { question: 'Where did Erik work?' })).toEqual(['retiredClaim']);
   });
 });
 

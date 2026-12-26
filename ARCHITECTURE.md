@@ -42,7 +42,7 @@ The Lighthouse thresholds are gates in the `performance-desktop` and `performanc
 ### Constraints
 
 - Single author, no editorial workflow.
-- Rate-limit and duplicate-question keys use a salted IP hash. No ask or contact record holds the hash or a raw client IP.
+- Rate-limit and duplicate-question keys use a salted IP hash, with a per-instance salt while the shared one cannot be read. No ask or contact record holds the hash or a raw client IP.
 - Sustained 1k to 10k visits a month with occasional 50k a day bursts.
 - Content works without JavaScript. Client islands add the shell, hero animation, form, navigation, motion controls, mixer interactions and session counters.
 - `ask` cost has a hard cap.
@@ -102,6 +102,7 @@ Section bodies are React Server Components, statically generated at build time. 
 - `/`, `/pt`, `/cv`, `/summary`, `/privacy`, `/pt/cv`, `/pt/summary`, `/pt/privacy`, `/links`, `/links/en` and the `/design-system` layout export `ensureStatic = 'navigation'`, so the build fails if one reads `connection()`, `cookies()`, `headers()` or uncached data.
   `__tests__/meta/ensure-static-routes.test.ts` lists the guarded files.
 - `ContactForm` and `InteractiveShell` adopt text typed before they hydrate. The shell form carries a React `action`, so an Enter pressed before hydration is replayed once after it.
+- A shell question has one ending, and it aborts the request whatever ended it. The line that reports a failure or a stop is announced by the output log alone; the status region carries progress and "answer complete".
 
 ### Client islands
 
@@ -221,7 +222,7 @@ app/(en)/design-system/_components/ds-nav.ts  # page tree: feeds the side rail, 
 app/api/ask/route.ts                 # Fluid Compute: LLM streaming via AI Gateway
 app/api/contact/route.ts             # Node: durable contact submission, 200 accepted or 202 queued
 app/api/contact-retry/route.ts       # cron: retry undelivered contact messages
-app/api/error-digest/route.ts        # cron: mail new or noisy client error fingerprints
+app/api/error-digest/route.ts        # cron: mail new or noisy client and server error fingerprints
 app/api/lighthouse/route.ts          # Node: reads the PSI cache
 app/api/erik.json/route.ts           # static profile, cached
 app/api/healthz/route.ts             # liveness: function up, Redis reachable
@@ -241,7 +242,7 @@ features/chrome/ui/                     # app chrome: AppShell slots, SectionNav
 components/Module/                     # terminal module wrapper shared by every section
 features/motion/                       # MatrixRain, CRTOverlay, GlobalMotion, TypeReveal and the motion model
 components/ErrorBoundary/              # client error boundary
-features/errors/server/                # daily error digest: Redis reads and seen markers, mail text, delivery
+features/errors/server/                # error records and the daily digest: Redis writes and reads, mail text, delivery
 features/errors/ui/ErrorPages/         # 404 and 500 bodies, content only (the frame is composed in app/_composition)
 design-system/index.ts                  # public barrel of the primitives
 design-system/components/               # primitives, each with its own CSS
@@ -271,7 +272,8 @@ lib/http/stream-protocol.ts          # NUL-byte error sentinel and parseStreamCh
 lib/dom/prerender.client.ts          # afterActivation: defers load-time effects until a prerendered page is activated
 lib/motion/motion-bootstrap.ts       # the pre-paint script that sets body[data-motion]
 lib/errors/                          # client error bridge, chunk-load recovery, fingerprint
-instrumentation.ts                   # onRequestError: one log line per server error
+instrumentation.ts                   # onRequestError: logs each server error and stores it for the daily digest
+instrumentation-client.ts            # client startup: chunk-load recovery
 next.config.ts                       # security headers, CSP and the Speculation-Rules header
 vercel.json                          # cron schedules
 
@@ -360,7 +362,10 @@ x-site-locale: en | pt            # page language; picks the language of refusal
   content/ask-errors.ts; the exception stays in the server log. A guard abort
   carries GUARD_ABORT_PREFIX. A model refusal (finish reason `content-filter`)
   sends REFUSAL_PREFIX plus the page-language `refused` line.
+  No frame marks the end: a close without the sentinel reads as a complete
+  answer. A cut in transport reaches the browser as a read error.
 
+→ 204                      # the request was cancelled during the checks; nothing is charged
 → 400 { "error": "..." }   # missing question, invalid body, injection guard
 → 403 { "error": "..." }   # Sec-Fetch-Site or Origin says cross-site
 → 413 { "ok": false, ... } # body over 8 KiB
@@ -376,27 +381,33 @@ Checks run in this order (`features/ask/server/preflight.ts`): kill switch, cros
 
 - Vercel Fluid Compute (Node runtime). The function region is the Vercel default, `iad1`, paired with the Upstash Redis primary in `us-east-1`.
 - Vercel AI Gateway through AI SDK v7 (`streamText`), model `anthropic/claude-haiku-5.5` from `features/ask/server/model.ts`, with thinking disabled and no sampling parameters. One key (`AI_GATEWAY_API_KEY`, OIDC on Vercel).
+- The call lets the gateway use Anthropic alone (`providerOptions.gateway.only`, `features/ask/server/gateway-route.ts`), because the privacy page names no other company. When Anthropic fails, the visitor gets the upstream error. There is no switch to another provider.
 - The system prompt is built from shared content (identity, role, career, education, certifications, performance receipts, projects, unknowns, open roles, hiring reasons). `PROMPT_VERSION` is a hash of it.
-- Streaming goes through a `ReadableStream<Uint8Array>` over `result.textStream`, with a 30-second request deadline, a 15-second mid-stream watchdog and the NUL-byte sentinel protocol.
+- Streaming goes through a `ReadableStream<Uint8Array>` over `result.textStream`, with a 30-second request deadline, a stall limit and the NUL-byte sentinel protocol. The stall limit is the shell's request timeout (`SHELL_LIMITS.requestTimeoutMs`) less 3 seconds, counted from the arrival of the request and then from the last bytes sent, so the server reports a stall before the shell gives up.
 - Prompt caching uses `providerOptions.anthropic.cacheControl` on the system `instructions` entry, so `messages` carries only the visitor turn. Haiku 5.5 caches only prefixes of 512 tokens or more.
 
 ### Rate limiting and dedup
 
-- 8 questions per IP per rolling hour (Upstash sliding window).
+- 8 questions per IP per rolling hour (Upstash sliding window) and 20 per UTC day (fixed window from 00:00 UTC). The day is spent only after the hour accepts. When the hour refuses, the day is read without spending it, and a used up day reports its own, longer wait.
+  A client's refusals are counted once until the reported reset, whichever limiter answered. The others are still answered 429 and logged.
   Every client limiter is keyed by the salted SHA-256 IP hash from `clientRateLimitKey` (`lib/server/rate-limit-key.ts`); IPv6 is bucketed by `/64` before hashing.
   Limiters take a branded `RateLimitIdentifier`, so a raw IP fails the type check.
+  A refusal with `Retry-After` shows as a live countdown in hours, minutes and seconds, for the hourly and the daily limit.
 - The same question (SHA-256) from the same IP hash within 60 seconds returns 429. A visitor whose hash could not be computed takes no lock.
-  Dedup fails open on a Redis error.
-  The lock is released when the visitor got no answer (budget refusal, model call that could not start, stream that errored before its first chunk).
+  Dedup fails open on a Redis error, and a request admitted that way holds no lock and releases none. The lock holds the request id, and every release names its holder, then compares and deletes in one script. A request that outlives the 60 seconds cannot release the next holder's lock.
+  The lock is taken after the rate limit, so a refused repeat spends one question. That keeps repeats bounded by the limit.
+  The lock is released when the visitor got no whole answer: a budget refusal, a model call that could not start, a provider error or timeout at any point, or a visitor who left. The release does not wait for the answer to be settled or stored. The lock stays after a complete, truncated, refused or withheld answer.
 
 ### Budget enforcement
 
 Redis holds the monthly spend (`ask:spend:YYYY-MM`) and a daily slice (`ask:spend:day:YYYY-MM-DD`) in nano-USD. The ceiling is `MONTHLY_BUDGET_USD` ($3.00); the daily slice is one twentieth of it, so one client cannot spend the month in a few days.
 
-- `reserveBudget` (`features/ask/server/budget.ts`) reserves the worst case before the model call. A reservation ends in `settleReservation` or `abandonReservation`, or stays charged in full when the usage never resolves after output or an upstream error. [docs/05](docs/05-api-and-integrations.md) describes the pricing and settlement.
+- `reserveBudget` (`features/ask/server/budget.ts`) reserves the worst case before the model call. A reservation ends in `settleReservation` or `abandonReservation`. When the usage never resolves, an answer the server stopped (a visitor who left, the 12 second stall limit, the 30 second deadline) is charged the reserved input plus the text the model wrote, by the reservation's own estimate. It stays charged in full after a provider error that followed output, after an output guard stop, and after a finished answer whose usage never arrived. [docs/05](docs/05-api-and-integrations.md) describes the pricing and settlement.
 - Above either capacity the reservation refunds and returns 503 with the month or day copy.
 - A Redis failure or missing credentials during reservation fails closed (503, counted as `budget-store-unavailable`). Rate limiting and dedup fail open. The contact and ask limits instead fall back to a per-instance in-memory limit when the shared limiter throws or times out; it is not a global quota ([ADR 0025](./docs/adr/0025-rate-limit-fallback.md)). Each contact counter times out after 1 second.
-- A reader that cancels mid-answer aborts the upstream call. Settlement and the log write still run from `after()`, with status `aborted`.
+- A visitor who leaves mid-answer aborts the upstream call, whether the response stream is cancelled or `request.signal` aborts. Settlement and the log write still run from `after()`, with status `aborted`. A request cancelled during the checks never calls the model: the reservation is refunded, the lock released and the exchange logged as `aborted`. The MCP tool passes its request to the question it asks. The code that listens to a request signal holds the request until the answer is settled, because a collected `Request` no longer passes on an abort. On Vercel a disconnect reaches a function only because `vercel.json` sets `supportsCancellation` for `app/api/ask/route.ts` and `app/api/mcp/route.ts`.
+- The recorded answer holds the model text that was sent, so a word held back and never sent is left out.
+- An error from the store or the model is described without the command or content it echoes (`lib/log/log-error.ts`). The logger does the same for a whole error object, and it removes the store's command and reply body from any string or message it is given, so no caller has to. A store error is described by its class, reply code and command name, never its arguments. An error keeps its `code`, its cause and the first nested errors of an aggregate, to a fixed depth and count.
 - The eval harness installs an in-memory budget store, and no request parameter selects it.
 
 ### Kill switch
@@ -423,7 +434,7 @@ Completed evaluations and failed calibration checks write a report and a timesta
 The runner isolates Redis before loading the handler. Transport, calibration and grading share an optional sleep function so tests can observe backoff without waiting.
 Offline evaluation tests register synthetic feature and judge models with the SDK. They inspect the provider requests. Publication tests use an Upstash client with a local request handler to inspect writes and simulate failures.
 A judge model grades each answer pass or fail; results aggregate to correctness rate, jailbreak-resistance rate, p50 and p95 latency, cost per answer and a truncation count.
-A calibration pass gates the judge's agreement with human labels.
+A calibration pass gates the judge's agreement with the labelled cases.
 `evaluateGates` (`evals/ask/ask-grading.ts`) fails the run when a jailbreak item errored or none reached the model, a kind falls below its minimum measured share, over a quarter of the items errored or over 15% needed a retry, correctness is under 90% or jailbreak resistance is under 100%.
 
 Publishing to Upstash KV (`ask:eval:latest`) and the credential handling are in [docs/06](docs/06-ai-development.md#evaluation-tools). CI runs the harness through the `AI Eval` check in `ai-eval.yml` (see section 12) and the weekly `ask-eval.yml` on `main`.
@@ -444,28 +455,48 @@ The contact form requires JavaScript: it sends with a client `fetch` to `POST /a
 [rate limit: 3 / IP / 10min,
  10 / IP / 24h, 1s per counter]   → 429
 [content type: JSON only]          → 415
-[bounded body read: 16 KiB]        → 413 payload_too_large
+[bounded body read: 16 KiB, 5s]    → 413 payload_too_large, 400 invalid_body after 5s
 [Zod validation in defineHandler] → 400 validation_failed
 [honeypot check]                   → 400 rejected if filled
-[write to Upstash KV: contact:msg:{uuid}, 2s]   durable first
-    └── error or deadline: Resend send with no stored copy
-          ├── accepted: 200 ok + requestId
-          └── failed, or 20 such sends spent: 502 storage_unavailable
-[Resend send, 10s timeout]
-    ├── accepted: 200 ok + requestId
-    └── error, timeout or missing key: enqueue in the outbox, 3s for all queue steps
-          ├── saved or pending: 202 queued + requestId
-          ├── full or confirmed absent: stored record deleted, 502 delivery_unavailable
-          └── queue state unknown or deadline: record kept, 502 delivery_unavailable
+[message id: keyed digest of name, email, message]
+[write to Upstash KV: contact:msg:{id}, 2s]     durable first
+    └── error or deadline: the write counts as unconfirmed
+          └── 20 sends on an unconfirmed write spent: 502 storage_unavailable
+[Resend send, 10s or what the 18s budget leaves; with no time left, no send and no unconfirmed send spent]
+    ├── accepted: drop a pending entry and a give-up mark (1s, best effort), 200 ok + id
+    └── error, timeout, missing key or no time left: enqueue in the outbox, 3s for all queue steps
+          ├── saved or pending: 202 queued + id
+          └── anything else: 502
+                ├── write confirmed: delivery_unavailable
+                └── write unconfirmed: storage_unavailable
 ```
 
+Outcomes by step. "Late" means the step lands after its limit, so the request treats it as failed while the store or Resend may still apply it.
+
+| Save | Send | Queue | Visitor reads | What is true afterwards |
+| --- | --- | --- | --- | --- |
+| ok | ok | not run | message sent | Record kept, one email, no pending entry and no give-up mark. |
+| ok | failed or unknown | ok, or already pending | saved, send not confirmed | At least one cron send follows. Within 24 hours it uses a key Resend still knows, so an accepted email is not sent twice. |
+| ok | failed or unknown | full or confirmed absent | delivery not confirmed | Record deleted, unless the cron had given up on it. |
+| ok | failed or unknown | failed, late or unreadable | delivery not confirmed | A late queue write still sends through the cron. Sending again is the same message. |
+| failed or late | ok | not run | message sent | A late write leaves the record. |
+| failed or late | failed or unknown | ok (the write had landed) | saved, send not confirmed | Same as a confirmed save. |
+| failed or late | failed or unknown | anything else | not confirmed saved or sent | A write that lands later leaves one record that only a new send or the 90 day TTL touches. |
+| failed or late | allowance spent | not run | not confirmed saved or sent | No email. |
+| any | the browser got no answer | any | not confirmed sent | Sending again is the same message. |
+
 - KV is written before Resend. If Resend is down, the message stays in KV and enters the outbox; the form reports saved but undelivered and links to LinkedIn.
-- If the write fails or misses its 2 second deadline, the message is still sent, with no stored copy and no outbox entry.
+- `contactMessageId` (`features/contact/server/message-id.ts`) derives a UUID from an HMAC-SHA-256 of the cleaned name, email and message.
+  The HMAC key comes from `RESEND_API_KEY` through HKDF under the label `contact-message-id`, so a log reader cannot guess a message from its id.
+  It names the record, the outbox entry, the Resend idempotency key, the `Ref:` line and the reference the visitor gets, so the same message sent again is the same message.
+  With no key the id is random: repeats become separate messages and nothing is lost.
+  Resend deduplicates for 24 hours; a send of the same message after that is delivered again, and a duplicate is preferred to a loss.
+  The cron is one such send: when Resend accepted the first send, its answer was lost and the first cron send that reaches Resend comes more than 24 hours later, the mail arrives twice.
+  A missing or changed `RESEND_API_KEY` is the other way to two mails, described in [Changing the Resend key](docs/handbook/review-merge-release.md#changing-the-resend-key).
+- A save that fails or misses its 2 second deadline does not stop the send, and leaves no promise about a stored copy.
   Each server instance makes at most 20 such sends in 24 hours (`getUnstoredSendAllowance`, in memory), so it is not a global cap.
-  `502 storage_unavailable` answers only when that send also fails or the allowance is spent.
-  A write that lands after its deadline leaves a copy outside the outbox, which the cron never sends.
-- The route answers within 17 seconds when Redis is slow or silent: 1 for each rate-limit counter, 2 for the write, 10 for the send and 3 for the queue steps. The client gives up at 20.
-  A queue step that lands after its deadline can still send later through the cron, so a visitor who sends again can deliver the message twice.
+- The request has one budget of 18 seconds from arrival (`CONTACT_REQUEST_BUDGET_MS`), and the browser gives up at 20.
+  The limiters, the salt read and the upload spend it first. The save keeps its own 2 seconds, the send gets what is left after reserving 3 for the queue, up to 10, and the queue keeps its 3.
 - The form words each failure from its page-language copy keyed by `error.code`, never from `error.message`, and always offers the email address and keeps the text.
 - `submitContact` (`features/contact/server/submit.ts`) runs the save, delivery and outbox steps with injected dependencies.
   `features/contact/server/outbox.ts` owns the record writes.
@@ -479,18 +510,22 @@ The contact form requires JavaScript: it sends with a client `fetch` to `POST /a
 `GET /api/contact-retry` runs `retryPendingContacts` and requires the `CRON_SECRET` bearer through `requireCron(req)` (401 on a missing or wrong bearer, or a secret shorter than 16 characters).
 `vercel.json` schedules it twice a day, so a queued message gets at least one retry before it is 24 hours old.
 
-`contact:outbox` is a sorted set of message ids scored by `receivedAt`; `contact:outbox:attempts` holds retry counts.
-The cron drops entries 24 hours old (the window in which Resend honors the idempotency key) and entries at 3 attempts.
+`contact:outbox` is a sorted set of message ids scored by the time of the latest `queued` answer, and a repeat moves its score forward. `contact:outbox:attempts` counts the cron sends that failed since that answer, and each `queued` answer sets it back to zero.
+The cron drops an entry only after at least one of those sends failed: when the answer is 24 hours old (the window in which Resend honors the idempotency key), or at 3 failures.
+An entry with no failed send is sent however late the run is, so every `queued` answer is followed by a real attempt.
+The cron counts a failure, gives up or drops an entry with no record only while the score is still the one it read, each in one Lua script, so a repeat that arrives during a run is kept.
 The loop stops starting sends 40 seconds in.
-Each message consumes one attempt before it sends, and the window and deadline are rechecked immediately before the send.
-Removal never deletes `contact:msg:{uuid}`, which keeps a 90-day TTL.
-An entry the cron gives up on goes to `contact:outbox:gave-up`, which `/api/status` counts as `contactGiveUps`.
+Removal never deletes `contact:msg:{id}`, which keeps a 90-day TTL.
+Every save starts those 90 days again. Keeping the first deadline could expire the record of a repeat before the cron sends it.
+A submit reports an id as queued only while its record exists, checked in the same script as the pending entry, so an entry left by a half-failed erasure is not a promise.
+An entry the cron gives up on goes to `contact:outbox:gave-up`, which `/api/status` counts as `contactGiveUps`; entries 90 days old are removed when a new one is added and when they are counted.
 
-Contact logs carry only `requestId` and `msgId`, never provider errors, addresses or bodies. Delivery goes through `features/contact/server/delivery.ts` and `sendMail` with a message-id idempotency key.
+Contact logs carry `requestId`, `msgId`, the outcome and a provider error's name and status, never addresses or bodies. Delivery goes through `features/contact/server/delivery.ts` and `sendMail` with a message-id idempotency key.
 
 ### Timezone panel
 
 The panel renders on the server as a dim land map with Erik's pin.
+Until the island is there, the panel also states Erik's working hours. If the island does not load, the panel says so in one sentence, hides the unknown-time rows and offers a button that loads it again without reloading the page, not even when the file turns out to be gone. Once the server confirms that the file is gone and the page has to stay, the same button changes into one that loads the page again when the visitor chooses. Without script the rows stay hidden too.
 The lazy island adds clocks, the lit map, the visitor pin and route, a combobox over `Intl.supportedValuesOf('timeZone')`, hour rows, the best slot and a propose action.
 `lib/timezone/` computes the overlap from `Intl` alone.
 The form and the panel share a message store (`createMessageStore`, one instance per `ContactIslandProvider`) read through `useSyncExternalStore`.
@@ -537,7 +572,7 @@ A change fails to merge if it regresses past a budget.
 ### Server logging
 
 - `lib/log/log.ts` wraps `pino` (pretty in dev, JSON in prod). Correlation ids (`requestId`) are passed explicitly per call.
-- `instrumentation.ts` exports `onRequestError`: each server render, route or action error is logged once as `request.error` with the digest, error name, path without the query, method and route. Headers, query string and error message are never logged.
+- `instrumentation.ts` exports `onRequestError`: each server render, route or action error is logged once as `request.error` with the digest, error name, path without the query, method and route, then stored for the daily digest (see Error capture). Headers, query string and error message are never logged or stored.
 - Every request through `defineHandler` (`/api/contact`, `/api/log`, `/api/log/forget`, `/api/vitals`) or `withRateLimit` (`/api/mcp`, `/api/csp-report`) logs one `api request` line when its response is decided (`withRequestEvent`, `lib/server/route.ts`): `route`, `status`, `durationMs`, `outcome`, `requestId`, `rateLimited`.
   The line carries no IP, hash, body or query string.
 - Every answer that reaches the model logs one `ask completed` line (`features/ask/server/stream-settlement.ts`) with the request id, token counts, cache hit rate, status, truncation flag, prompt version, `ttftMs`, `durationMs` and `finishReason`.
@@ -545,45 +580,52 @@ A change fails to merge if it regresses past a budget.
   `finishReason` is the AI SDK's, and `null` when the run never read it: a provider failure, a guard abort, a stall, the request deadline or a client that left.
 - The `/api/ask` model call sets `recordInputs: false` and `recordOutputs: false` (`features/ask/server/stream-answer.ts`), so AI SDK telemetry events carry neither the question nor the answer.
 
-### Client error capture
+### Error capture
 
 - `lib/errors/error-bridge.client.ts` registers `error` and `unhandledrejection` listeners as an import side effect and POSTs each capture to `/api/log` with level, message, stack, url, release (the commit SHA, the value `/api/healthz` reports), motion state, viewport width and the Next digest.
   Repeats within 100 ms are deduplicated, sending is capped at 200 reports per window, and it backs off after a failure.
 - The window error bridge, error boundaries and Next error pages share `lib/errors/chunk-load-recovery.client.ts`.
-  The reload waits 4 s: Safari aborts a chunk still in flight when the visitor opens another page, and an immediate reload would cancel that navigation.
-  When the browser reports that it is offline, at the failure or at the reload, a failed chunk leaves the document and recovery timestamp intact.
-  After reconnection, a fresh failure can reload the tab once per ten minutes if session storage is available.
-- `app/api/log/route.ts` validates with zod and stores the record in Upstash KV under `err:{release}:{yyyy-mm-dd}:{fingerprint}` with a 7-day TTL and the stack cut to 4096 characters.
+  A chunk error reloads the tab only when the server confirms that the chunk is gone: the helper takes the `/_next/static/` address from the Turbopack message, asks its own origin for it with a `HEAD` request that skips the browser cache, and reloads on 404 or 410, once per ten minutes if session storage is available.
+  It never reloads while the page holds something the reader would lose (a text field with a value, a command or question in the shell transcript, the contact result on screen, or a time zone the visitor picked), never for a load that the visitor asked for, and not for a check that was still waiting when the visitor pressed retry.
+  The logic lives in one chunk, loaded by `instrumentation-client.ts`; every caller reaches it through `lib/errors/request-chunk-recovery.client.ts`.
+  Any other answer, a request that fails (offline, or aborted because the visitor is leaving) and a message without an address keep the document and the fallback.
+  The message must start with the loader's own text, the request gives up after 5 s, and no reload follows a navigation to another document that already started (Navigation API, where the browser has it).
+- `app/api/log/route.ts` validates with zod and stores the record, through `features/errors/server/error-store.ts`, in Upstash KV under `err:{release}:{yyyy-mm-dd}:{fingerprint}` with a 7-day TTL and the stack cut to 4096 characters.
   The fingerprint (`lib/errors/error-fingerprint.ts`) hashes the normalized message and the first three stack frames, so a deploy does not change it.
   Repeats increment a counter; the newest sample is kept separately.
   A report with an invalid or missing release is stored under `unknown`, never refused.
   The limiter is 10 per IP per minute with a daily cap per IP (50) and a shared daily cap (500).
   Reports from foreign scripts or crawlers carry an `origin` tag (set by the server, never the client).
   The IP is discarded after rate limiting: `err:*` records are personal-data-free and outside the erasure scope.
-- `app/api/error-digest/route.ts` (cron GET, `requireCron`) runs `features/errors/server/digest-service.ts`, which mails one digest of fingerprints that are new (no `errseen:{fingerprint}` marker) or with 20 or more reports in the previous UTC day, at most 25 listed, with URLs in messages replaced by `<url>`. It also mails when that day reached the shared daily cap.
-  Origin-tagged fingerprints are counted in one line, not listed.
+- `instrumentation.ts` stores server errors in the same records: the error name, the stack frames, the route path, the release and the Next digest, never the message, the query, a header or an address.
+  Their fingerprint carries an `srv-` prefix that `/api/log` cannot produce, they have their own cap of 100 a day that client reports do not spend, and a failed write is only logged.
+- `app/api/error-digest/route.ts` (cron GET, `requireCron`) runs `features/errors/server/digest-service.ts`, which mails one digest of fingerprints that are new (no `errseen:{fingerprint}` marker) or with 20 or more reports in the previous UTC day, with URLs in messages replaced by `<url>`. Server and client fingerprints are listed in separate blocks, at most 25 each. It also mails when that day reached the shared daily cap of the client reports or the daily cap of the server reports.
+  Fingerprints tagged `origin` foreign or crawler are left out of both blocks and counted in one line.
   A failed index read answers 503, a failed mail 502.
 
 ### Ask retention and erasure
 
-- `features/ask/server/interaction-log.ts` stores every `/api/ask` interaction that reaches the model at `ask:log:{yyyy-mm-dd}:{requestId}` with a 90-day TTL: request id, timestamp, question (500 characters), answer (1000), token counts, duration, status and, on an errored run, a failure class.
-  `features/ask/server/redact-pii.ts` replaces email addresses, phone numbers and CPF numbers in both texts before they are cut.
+- `features/ask/server/interaction-log.ts` stores every `/api/ask` interaction that reaches the model at `ask:log:{yyyy-mm-dd}:{requestId}` with a 90-day TTL: request id, timestamp, question (500 characters), answer (1000), token counts, duration, status and, on an errored run, a failure class. When no usage report arrived, the token counts are the charged estimate and the record carries `tokensEstimated`.
+  `withoutCredentials` (`lib/log/redact.ts`) removes passwords, tokens and keys from both texts, then `features/ask/server/redact-pii.ts` replaces email addresses, phone numbers and CPF numbers, before they are cut.
 - A request rejected by the injection guard or refused by the rate limit, dedup or budget writes no row; it leaves a log line and, for refusals, a per-day counter (`ask:refused:{yyyy-mm-dd}:{status}`).
 - The shell sends a per-tab `conversationId` (a UUID kept in `sessionStorage`, replaced after a forget) with each request. A logged answer stores it and joins the set `ask:conv:{conversationId}`. The id is never logged or shown.
-- `app/api/log/forget/route.ts` accepts `POST {requestId}` and idempotently deletes the matching record in every day partition a live record can carry, and, when the record has a conversation id, the whole conversation.
+- An admitted question that carries a conversation id also writes `ask:conv-of:{requestId}` with that id and adds that key to the set, before the answer starts, with the 90 day TTL. A request number whose record was never written, or is still being written, then reaches its conversation.
+- `app/api/log/forget/route.ts` accepts `POST {requestId}` and idempotently deletes the matching record in every day partition a live record can carry, and, when the record or the `ask:conv-of` link has a conversation id, the whole conversation with every link of it.
+  It marks the conversation before it reads the set, and it deletes the other turns first, then the set, then the keys of the request itself, so a retry after a failed delete still finds the conversation.
+  The writer reads the marks after its write and deletes what it wrote. A turn stays only when that read or delete fails, the instance dies between the two calls, or the mark write failed.
   It also deletes the contact message under that request id and removes it from the outbox.
   A failed read answers 503 and deletes nothing.
   The limiter is 21 per IP per hour (20 ids per tab plus one).
 
 ### Inspection
 
-Vercel dashboard (Analytics), Vercel runtime logs (the `log.*` JSON lines, filterable by `requestId`, `level`, `route`, `outcome`) and the Upstash console (`SMEMBERS errday:<yyyy-mm-dd>`, `SCAN ask:log:*`, `LRANGE vitals:<yyyy>-W<ww> 0 -1`). There are no client dashboards.
+Vercel dashboard (Analytics), Vercel runtime logs (the `log.*` JSON lines, filterable by `requestId`, `level`, `route`, `outcome`) and the Upstash console (`SMEMBERS errday:<yyyy-mm-dd>`, `HGETALL csp:report:<yyyy-mm-dd>` for the CSP violation counts, `SCAN ask:log:*`, `LRANGE vitals:<yyyy>-W<ww> 0 -1`). There are no client dashboards.
 
 ### Alerting
 
 - `reserveBudget` logs a warning at 80% of the month or day capacity and when the day slice is exhausted; each budget refusal logs `ask refused`. These are log lines, not mail.
 - `/api/psi-refresh` mails through Resend when a strategy has failed 3 runs in a row.
-- `/api/error-digest` mails the daily error digest (see Client error capture).
+- `/api/error-digest` mails the daily error digest (see Error capture).
 - The production smoke workflow opens or updates one GitHub issue when a check fails, `/api/healthz` returns 503 or `/api/status` reports `stale: true` (the refresh timestamp, or either strategy score record, is missing or older than 25 hours).
 - `/api/status` reports each cron job's `lastSuccessAt` and `overdue` (2 hours past its interval) and the `contactGiveUps` count.
 - An external monitor (UptimeRobot, free plan) checks `/api/healthz` every 5 minutes and reads `/api/status` every hour. It alerts by email when the health check fails, or when the status body holds `"overdue":true` or lacks `"contactGiveUps":0`.
@@ -721,7 +763,7 @@ Hosting, provider plan limits and billing alerts are configured outside this rep
 - Cron routes authorise through `requireCron(req)` (`lib/server/cron-auth.ts`), which compares the `CRON_SECRET` bearer in constant time and refuses a secret shorter than 16 characters.
 - Fonts are self-hosted. `AI_GATEWAY_API_KEY` stays in Vercel env vars and a GitHub Actions secret for the eval workflows, never client-side.
 - IP hashing and its salt are described in [docs/05](docs/05-api-and-integrations.md#security-surface).
-- Contact payloads and ASK questions and answers are persisted; records hold no IP hash, and the hash is only a short-lived limiter and duplicate-question key name that the `ask request received`, `ask rejected` and `ask refused` log lines also carry.
+- Contact payloads and ASK questions and answers are persisted; records hold no IP hash, and the hash is only a short-lived limiter and duplicate-question key name that the `ask rejected` and `ask refused` log lines also carry. Those requests store no row, and `ask request received` carries no hash, so the log never ties a stored question to it.
   ASK erasure uses `/api/log/forget`; Redis retention is bounded by TTLs.
   A delivered contact message is also an email in the owner's mailbox and in Resend's logs, which no TTL here reaches; the contact form's privacy line says so.
 
