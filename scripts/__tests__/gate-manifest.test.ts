@@ -1,18 +1,22 @@
-import { existsSync, readFileSync } from 'node:fs';
+import { execFileSync } from 'node:child_process';
+import { existsSync, mkdtempSync, readFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
 import { join, matchesGlob } from 'node:path';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { lockProblems } from '@/__tests__/helpers/ratchet-lock';
 import playwright from '@/playwright.config';
 import unit from '@/vitest.config';
 import redis from '@/vitest.redis.config';
 import { inManifestOrder, STAGES, type Stage } from '../ci/ci-full-stages';
-import { VERIFY_STEPS } from '../ci/verify';
+import { runSteps, SUITE_STEP_ID, VERIFY_STEPS } from '../ci/verify';
 import { fixtureGaps, GATES, type Gate, gateCommand, gatesFor } from '../gates/manifest';
 import { countProblems, type RatchetFile, readRatchet } from '../gates/ratchet';
+import { runRemembering } from '../lib/failure-record';
 
 const ROOT = process.cwd();
 const ADR_DIR = 'docs/adr/';
 const CI_LOCAL = 'ci-local';
+const SUBPROCESS_TEST_TIMEOUT_MS = 60_000;
 const ratchet = readRatchet(ROOT);
 const ids = GATES.map((entry) => entry.id);
 
@@ -211,5 +215,41 @@ describe('the ratchet', () => {
       'fresh: commit its starting count 2 in scripts/gates/ratchet.json',
       'gone: the committed count has no measurement',
     ]);
+  });
+});
+
+describe('the gates a later run may reuse', { timeout: SUBPROCESS_TEST_TIMEOUT_MS }, () => {
+  it('leaves out every gate that reads refs, the environment, build output or the clock', async () => {
+    vi.stubEnv('GIT_DIR', undefined);
+    vi.stubEnv('GIT_WORK_TREE', undefined);
+    vi.stubEnv('GIT_INDEX_FILE', undefined);
+    const root = mkdtempSync(join(tmpdir(), 'reuse-'));
+    const git = (...args: string[]) =>
+      execFileSync(
+        'git',
+        ['-c', 'user.name=t', '-c', 'user.email=t@e.invalid', '-c', 'core.hooksPath=', ...args],
+        { cwd: root },
+      );
+    git('init', '-q');
+    git('commit', '-q', '--allow-empty', '-m', 'base');
+    const run = async () => {
+      const ran: string[] = [];
+      await runRemembering(VERIFY_STEPS, {
+        root,
+        fresh: false,
+        wholeAlways: SUITE_STEP_ID,
+        concurrency: 1,
+        run: runSteps,
+        execute: async ({ id }) => {
+          ran.push(id);
+          return { code: 0, output: '' };
+        },
+      });
+      return ran.sort();
+    };
+    await run();
+    expect(await run()).toEqual(
+      ['check:client-naming', 'check:decisions-index', SUITE_STEP_ID, 'typecheck'].sort(),
+    );
   });
 });

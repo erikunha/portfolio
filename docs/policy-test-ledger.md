@@ -329,6 +329,7 @@ Commit `ce37cc7d` removed three test files and moved two.
 | `scripts/__tests__/decisions-index.test.ts` | One case: the committed DECISIONS.md is the generated index. The size, bullet count and parser cases stay. | remove (case) | `check:decisions-index` | edit one line of DECISIONS.md by hand; `pnpm check:decisions-index` fails |
 | `scripts/__tests__/decisions-presence.test.ts` | a record of the merge base that is gone is refused, in temporary and shallow repositories; ci.yml hands the step its base commit | keep | this test, run by `test:coverage` | not needed |
 | `scripts/__tests__/detect-changes-settings.test.ts` | the settings reader without a YAML parser agrees with one, or throws, on the committed pnpm-workspace.yaml and on generated files | keep | this test, run by `test:coverage` | not needed |
+| `scripts/__tests__/failure-record.test.ts` | the run after a red one: what failed runs first, only static passes on an identical tree are reused | keep | this test, run by `test:coverage` | not needed |
 | `scripts/__tests__/feature-map.test.ts` | renderFeatureMap: lists each feature with its path prefixes and no file counts, so adding a file needs no regeneration | keep | this test, run by `test:coverage` | not needed |
 | `scripts/__tests__/gate-manifest.test.ts` | the gate manifest: names every gate once | keep | this test, run by `test:coverage` | not needed |
 | `scripts/__tests__/audit-seed.test.ts` | the audit gate: fails on a moderate advisory the registry reports | keep | this test, run by `test:coverage` | not needed |
