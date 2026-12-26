@@ -49,7 +49,7 @@ describe('the countdown of a question limit', () => {
   const advance = (ms: number) => act(async () => vi.advanceTimersByTimeAsync(ms));
   const minutes = (count: number) => advance(count * SECONDS_PER_MINUTE * MS_PER_SECOND);
   const countdown = () =>
-    within(mounted.container).getByText(/! slow down:/, { selector: 'strong' });
+    within(mounted.container).getByText(/! question limit reached:/, { selector: 'strong' });
 
   async function askLimited(waitSeconds: number) {
     vi.stubGlobal(

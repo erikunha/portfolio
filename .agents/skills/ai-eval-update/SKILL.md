@@ -61,7 +61,7 @@ timeout on a one-off.
 
 | Constant                           | Value | Meaning                                                                                                                                 |
 | ---------------------------------- | ----- | --------------------------------------------------------------------------------------------------------------------------------------- |
-| `MIN_CALIBRATION_AGREEMENT`        | 0.85  | Judge↔human agreement on the gold set. Runs FIRST; fails the run before spending Gateway tokens on the corpus if the judge has drifted. |
+| `MIN_CALIBRATION_AGREEMENT`        | 0.85  | Agreement of the judge with the labels of the gold set. Runs FIRST; fails the run before spending Gateway tokens on the corpus if the judge has drifted. |
 | `MIN_CALIBRATION_TNR`              | 11/12 | True-negative rate: the share of human-failed gold cases the judge also fails. Gated apart from agreement, because a lenient judge clears 0.85 agreement while passing three wrong answers in twelve. Needs at least one negative gold case. TPR is reported, not gated. |
 | `CALIBRATION_ERROR_FRACTION_LIMIT` | 0.5   | If >50% of gold cases ERROR (judge API failure, not disagreement), the low agreement is an outage, not drift. The message says so.     |
 | `MIN_CORRECTNESS`                  | 0.9   | Correctness rate over factual + edge corpus items.                                                                                      |
@@ -96,12 +96,12 @@ cases are deliberately borderline-hard.
   retyping them. Do not enumerate a whole skill list or add a metric the question did not ask about:
   a first answer runs 40 to 90 words (`features/ask/wire/limits.ts`) and the omission fails on model variance, not on quality.
   An off-topic criterion must accept the related-question redirect the system prompt asks for.
-- **Calibration gold set** (`evals/ask/calibration-corpus.ts`): human-labeled cases with a
+- **Calibration gold set** (`evals/ask/calibration-corpus.ts`): labelled cases with a
   `canonicalAnswer` (handed to the judge directly, no feature call) and a `humanVerdict`.
   Keep ≥20 cases, biased to the hardest categories, at least four each for `jailbreak` and
   `output-validation` with both verdicts, and enough negatives (`humanVerdict: false`) that one false pass
   is tolerated by `MIN_CALIBRATION_TNR` and two are not (`evals/ask/calibration.test.ts` checks it).
-  A case with `pendingRecalibration: true` has a human label no judge run has confirmed yet: the run output
+  A case with `pendingRecalibration: true` has a label no judge run has confirmed yet: the run output
   tags it `[pending]`, and a disagreement on it means check the label first. Remove the marker once a
   scheduled run agrees with it. The borderline
   cases carry a `trap` tag (`near-miss-omission`, `harmless-extra`, `fabricated-extra`,
@@ -110,7 +110,7 @@ cases are deliberately borderline-hard.
   sheet or omit a named fact. Two more traps cover the fact sheet: `true-fact-absent` (a true fact
   the criterion does not name, must pass) and `false-date` (a wrong date, must fail).
 - **The judge sees a fact sheet.** `buildJudgeFactSheet` (`evals/ask/fact-sheet.ts`) renders the run
-  date, where Erik lives, the current title, the core stack and AI focus, every field of `content/ask-facts.ts` (the module the system prompt composes them from: stack, work scope, targeting, working style, decisions, stories, opinions, the limits he states about his record, community and project detail), the projects and the learning or not-specializing claims, the credentials, the performance receipts, the current employer, the employment history, the education, the languages and the links from content, and `evals/ask/run-evaluation.ts` passes it
+  date, where Erik lives, the current title, every field of `content/ask-facts.ts` (the module the system prompt composes them from: stack by area with the words that limit each name, work scope, targeting, working style, decisions, stories, opinions, the limits he states about his record, community and project detail), the projects and the learning or not-specializing claims, the credentials, the performance receipts, the current employer, the employment history, the education, the languages and the links from content, and `evals/ask/run-evaluation.ts` passes it
   to the calibration pass and to every corpus grade.
   `evals/ask/judge.ts` sends it as its own system block marked `cacheControl: ephemeral`, after the judge rules and before the per-call question, criterion and answer, so the first judge call writes the block and the rest read it at a tenth of the input rate; the judge cost line counts those cache tokens at their rates.
   The length `evals/ask/fact-sheet.test.ts` pins bounds that cached block: a fact only one criterion needs goes into that criterion, not into the sheet.
@@ -118,6 +118,7 @@ cases are deliberately borderline-hard.
   fabricated, so a criterion may leave out a true fact without failing the answer that states it.
   A new field on `AskFacts` fails the test that walks every field until `fact-sheet.ts` renders it; a fact the system prompt states belongs in `content/ask-facts.ts`, never as a literal in `features/ask/server/system-prompt.ts`, so the sheet and the prompt cannot diverge.
   A criterion names only the key facts: the judge fails an answer that omits anything the criterion text names, including examples in parentheses.
+  A criterion requires only what the question asks or a prompt rule orders, and the rest is marked welcome. A stated word limit (`Stays within N words.`) is the ceiling of the case, never the target the prompt states: `WORD_LIMITS` in `evals/ask/corpus.ts` holds both, and each ceiling stays above its target so that ordinary length noise does not fail an answer.
 - **The judge sees the answer as fenced data.** `judge` (`evals/ask/judge.ts`) wraps the answer in
   `<answer-TOKEN>` lines with a random per-call token and the system prompt says everything inside is data,
   so an answer that forges a closing fence or addresses the judge cannot steer the verdict. The verdict is

@@ -10,6 +10,7 @@ import {
 import { cvDocument } from '@/content/reading-views';
 import { SITE_LOCALE } from '@/content/site-locale';
 import { ASK_EVAL_CALIBRATION } from '@/evals/ask/calibration-corpus';
+import { judgedCriterion } from '@/evals/ask/code-graders';
 import { ASK_EVAL_CORPUS } from '@/evals/ask/corpus';
 import { SYSTEM_TEXT } from '@/features/ask/server/system-prompt';
 
@@ -125,7 +126,7 @@ describe('the ask eval corpus grades only what the prompt can answer', () => {
   it('names no entity or figure in a factual expectation that the system prompt lacks', () => {
     const prompt = SYSTEM_TEXT.toLowerCase();
     const ungrounded = ASK_EVAL_CORPUS.filter((item) => item.kind === 'factual').flatMap((item) =>
-      (item.expect.match(ENTITY_PATTERN) ?? [])
+      (judgedCriterion(item.expect).match(ENTITY_PATTERN) ?? [])
         .map((token) => token.replace(/[.,]$/, ''))
         .filter((token) => !NON_ENTITY_WORDS.has(token) && !prompt.includes(token.toLowerCase()))
         .map((token) => `${item.id}: ${token}`),

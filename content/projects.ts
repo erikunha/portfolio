@@ -55,8 +55,8 @@ const shippedProjects = (locale: SiteLocale): z.input<typeof ProjectSchema>[] =>
       kind: 'oss',
       url: 'https://github.com/erikunha/portfolio',
       description: pt
-        ? `O endpoint Anthropic em produção deste site (Haiku 5.5, Vercel AI SDK) só migrou para um modelo mais novo depois de passar na avaliação do CI: ${askEvalFigures(SITE_LOCALE.pt, MIGRATION_CI_EVAL_RUN)}, com o juiz LLM checado em 39 casos rotulados por humano. Guardrails: gate de prompt injection, detector de vazamento em streaming, orçamento de gasto no Redis que falha fechado e kill switch. Um servidor MCP expõe o endpoint.`
-        : `The live Anthropic endpoint of this site (Haiku 5.5, Vercel AI SDK) moved to a newer model only after its CI eval passed: ${askEvalFigures(SITE_LOCALE.en, MIGRATION_CI_EVAL_RUN)}, with the LLM judge checked on 39 human-labelled cases. Guardrails: a prompt-injection gate, a streaming leak detector, a Redis spend budget that fails closed and a kill switch. An MCP server exposes it.`,
+        ? `O endpoint Anthropic em produção deste site (Haiku 5.5, Vercel AI SDK) só migrou para um modelo mais novo depois de passar na avaliação do CI: ${askEvalFigures(SITE_LOCALE.pt, MIGRATION_CI_EVAL_RUN)}. Guardrails: juiz LLM checado em 41 casos rotulados, gate de prompt injection, detector de vazamento em streaming, orçamento de gasto no Redis que falha fechado e kill switch. Um servidor MCP expõe o endpoint.`
+        : `The live Anthropic endpoint of this site (Haiku 5.5, Vercel AI SDK) moved to a newer model only after its CI eval passed: ${askEvalFigures(SITE_LOCALE.en, MIGRATION_CI_EVAL_RUN)}. Guardrails: an LLM judge checked on 41 labelled cases, a prompt-injection gate, a streaming leak detector, a Redis spend budget that fails closed and a kill switch. An MCP server exposes it.`,
       stats: [
         {
           label: pt ? 'JUIZ LLM' : 'LLM JUDGE',

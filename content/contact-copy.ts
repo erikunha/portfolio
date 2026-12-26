@@ -25,8 +25,8 @@ const noticesFor = (locale: SiteLocale) => {
     queued: {
       title: pt ? '~ salvo, envio não confirmado' : '~ saved, send not confirmed',
       message: pt
-        ? `Mensagem salva. Não há reenvio automático depois de ${RETRY_WINDOW_HOURS} horas.`
-        : `Message saved. No automatic retries after ${RETRY_WINDOW_HOURS} hours.`,
+        ? `Mensagem salva. O site tenta enviar de novo por até ${RETRY_WINDOW_HOURS} horas.`
+        : `Message saved. The site tries to send it again for up to ${RETRY_WINDOW_HOURS} hours.`,
       fasterLabel: pt ? 'Mais rápido:' : 'Faster:',
       linkLabel: pt ? 'mensagem no LinkedIn' : 'message on LinkedIn',
       linkGlyph: '↗',

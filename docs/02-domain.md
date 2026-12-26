@@ -197,7 +197,7 @@ The AI feature has its own domain:
   The `expect` is a natural-language criterion an LLM judge scores.
   Ground truth comes from the live content modules, so content and persona drift becomes a failing eval.
   The judge also gets a fact sheet built from the profile (title, stack), credentials, career and education modules plus every field of `content/ask-facts.ts` (the system prompt composes the same module), the project cards, the unknowns, the performance receipts and the public links, and the run date; it rides in a cacheable system block of the judge request.
-- **`AskEvalCalibrationItem`** (`evals/ask/calibration-corpus.ts`): a gold case with a `canonicalAnswer` + a human `humanVerdict` and an optional `trap` naming the judging mistake it probes (near-miss omission, harmless extra, fabricated extra, wrong number, wrong language, and others).
+- **`AskEvalCalibrationItem`** (`evals/ask/calibration-corpus.ts`): a gold case with a `canonicalAnswer`, its label in `humanVerdict` and an optional `trap` naming the judging mistake it probes (near-miss omission, harmless extra, fabricated extra, wrong number, wrong language, and others).
   It gates the judge itself: judge-human agreement must clear 0.85 and the true-negative rate (the judge failing what a human failed) must clear 11/12 before any corpus tokens are spent (`evals/ask/calibration.ts`).
 
 `AiMetricsSection` composes the Measured module.

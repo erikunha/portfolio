@@ -84,6 +84,9 @@ describe('published ask limits', () => {
       expect(tools.find((tool) => tool.name === 'ask_erik')?.description).toContain(
         '8 questions per rolling hour and 20 per UTC day, which starts at 00:00 UTC',
       );
+      expect(tools.find((tool) => tool.name === 'ask_erik')?.description).toContain(
+        'The same question from that address is refused for 60 seconds. Daily and monthly dollar budgets, shared by all callers, cap the cost.',
+      );
     } finally {
       await client.close();
     }

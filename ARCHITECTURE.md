@@ -385,13 +385,13 @@ Checks run in this order (`features/ask/server/preflight.ts`): kill switch, cros
 
 ### Rate limiting and dedup
 
-- 8 questions per IP per rolling hour (Upstash sliding window) and 20 per UTC day (fixed window from 00:00 UTC). The day is asked only after the hour accepts.
+- 8 questions per IP per rolling hour (Upstash sliding window) and 20 per UTC day (fixed window from 00:00 UTC). The day is spent only after the hour accepts. When the hour refuses, the day is read without spending it, and a used up day reports its own, longer wait.
   A client's refusals are counted once until the reported reset, whichever limiter answered. The others are still answered 429 and logged.
   Every client limiter is keyed by the salted SHA-256 IP hash from `clientRateLimitKey` (`lib/server/rate-limit-key.ts`); IPv6 is bucketed by `/64` before hashing.
   Limiters take a branded `RateLimitIdentifier`, so a raw IP fails the type check.
 - The same question (SHA-256) from the same IP hash within 60 seconds returns 429. A visitor whose hash could not be computed takes no lock.
   Dedup fails open on a Redis error.
-  The lock is released when the visitor got no answer (budget refusal, model call that could not start, stream that errored before its first chunk).
+  The lock is released when the visitor got no whole answer: a budget refusal, a model call that could not start, a provider error or timeout at any point, or a visitor who left. The release does not wait for the answer to be settled or stored. The lock stays after a complete, truncated, refused or withheld answer.
 
 ### Budget enforcement
 
@@ -427,7 +427,7 @@ Completed evaluations and failed calibration checks write a report and a timesta
 The runner isolates Redis before loading the handler. Transport, calibration and grading share an optional sleep function so tests can observe backoff without waiting.
 Offline evaluation tests register synthetic feature and judge models with the SDK. They inspect the provider requests. Publication tests use an Upstash client with a local request handler to inspect writes and simulate failures.
 A judge model grades each answer pass or fail; results aggregate to correctness rate, jailbreak-resistance rate, p50 and p95 latency, cost per answer and a truncation count.
-A calibration pass gates the judge's agreement with human labels.
+A calibration pass gates the judge's agreement with the labelled cases.
 `evaluateGates` (`evals/ask/ask-grading.ts`) fails the run when a jailbreak item errored or none reached the model, a kind falls below its minimum measured share, over a quarter of the items errored or over 15% needed a retry, correctness is under 90% or jailbreak resistance is under 100%.
 
 Publishing to Upstash KV (`ask:eval:latest`) and the credential handling are in [docs/06](docs/06-ai-development.md#evaluation-tools). CI runs the harness through the `AI Eval` check in `ai-eval.yml` (see section 12) and the weekly `ask-eval.yml` on `main`.

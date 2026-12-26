@@ -35,6 +35,11 @@ const periodsIn = (locale: SiteLocale, text: string) =>
     Number(match[1]),
   );
 
+const ADDRESS_CODE_PERIODS = {
+  [SITE_LOCALE.en]: { counter: 'for up to 24 hours', repeat: 'For 60 seconds' },
+  [SITE_LOCALE.pt]: { counter: 'por até 24 horas', repeat: 'Por 60 segundos' },
+};
+
 function pagePeriods(locale: SiteLocale): Record<string, number[]> {
   const content = privacyContent[locale];
   const blocks = [
@@ -130,5 +135,15 @@ describe('how a visitor reaches the privacy page', () => {
 
   it.each(['/privacy', '/pt/privacy'])('pairs the two languages in the header of %s', (path) => {
     expect(headerLanguageSwitchPaths(path)).toEqual({ en: '/privacy', pt: '/pt/privacy' });
+  });
+});
+
+describe.each(SITE_LOCALES)('the address code a visitor is told about (%s)', (locale) => {
+  it('says how long the abuse counters and the repeat check keep it', () => {
+    const address = privacyContent[locale].sections.find((section) => section.id === 'ip');
+    const stated = address?.body.join('');
+
+    expect(stated).toContain(ADDRESS_CODE_PERIODS[locale].counter);
+    expect(stated).toContain(ADDRESS_CODE_PERIODS[locale].repeat);
   });
 });

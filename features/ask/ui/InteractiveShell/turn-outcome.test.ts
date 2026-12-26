@@ -103,6 +103,10 @@ describe.each(Object.values(SITE_LOCALE))('how a question ended, in %s', (locale
     });
   });
 
+  it('does not mention a partial answer when a timeout leaves no text', () => {
+    expect(decide({ type: 'timeout' }).message).not.toMatch(/partial|parcial/i);
+  });
+
   it.each([
     ['before any text', '', ui.stoppedBefore],
     ['after some text', PARTIAL, ui.stoppedPartial],

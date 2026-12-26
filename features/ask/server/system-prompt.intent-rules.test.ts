@@ -18,8 +18,8 @@ describe('intent rules of the ask prompt', () => {
     for (const wording of [
       "Erik's strongest case is",
       'O argumento mais forte do Erik é',
-      'Ask again and name the role.',
-      'Pergunte de novo citando a vaga.',
+      'Name the role in your next question.',
+      'Cite a vaga na próxima pergunta.',
       'never asks which role it is',
     ]) {
       expect(rule).toContain(wording);

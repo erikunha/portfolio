@@ -115,7 +115,7 @@ describe('Hero identity and static actions', () => {
         'page load (LCP) on a data-platform migration, 2.5 s to 1.3 s',
         'e-commerce conversion, 20+ A/B tests',
         'API response time, −95%',
-        'minimum LLM judge agreement with humans, 39 cases',
+        'minimum LLM judge agreement with labels, 41 cases',
       ]);
     }
   });

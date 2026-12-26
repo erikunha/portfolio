@@ -1,5 +1,5 @@
 import { SHELL_LIMITS, ShellLineKind, type shellStates } from '@/content/shell-ui';
-import { SECONDS_PER_MINUTE } from '@/lib/time/time';
+import { MINUTES_PER_HOUR, SECONDS_PER_MINUTE } from '@/lib/time/time';
 
 export type LineKind = (typeof ShellLineKind)[keyof typeof ShellLineKind];
 type LineBase = { id: number; text: string };
@@ -32,11 +32,14 @@ export type Line =
 
 export function formatRemaining(
   seconds: number,
-  states: Pick<(typeof shellStates)['en'], 'minutesUnit' | 'secondsUnit'>,
+  states: Pick<(typeof shellStates)['en'], 'hoursUnit' | 'minutesUnit' | 'secondsUnit'>,
 ): string {
-  return seconds >= SECONDS_PER_MINUTE
-    ? `${Math.ceil(seconds / SECONDS_PER_MINUTE)} ${states.minutesUnit}`
-    : `${seconds} ${states.secondsUnit}`;
+  if (seconds < SECONDS_PER_MINUTE) return `${seconds} ${states.secondsUnit}`;
+  const minutes = Math.ceil(seconds / SECONDS_PER_MINUTE);
+  if (minutes <= MINUTES_PER_HOUR) return `${minutes} ${states.minutesUnit}`;
+  const hours = `${Math.floor(minutes / MINUTES_PER_HOUR)} ${states.hoursUnit}`;
+  const rest = minutes % MINUTES_PER_HOUR;
+  return rest === 0 ? hours : `${hours} ${rest} ${states.minutesUnit}`;
 }
 
 export function bounded(lines: Line[]): Line[] {
