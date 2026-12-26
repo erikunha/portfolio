@@ -1,7 +1,7 @@
 import { NOT_FOUND_PATH_TOKEN } from './errors.constants';
+import type { ErrorsContent } from './errors.schema';
 import { errorsClientContent } from './errors-client';
 import { LINKS_PATH } from './links.constants';
-import type { ErrorsContent } from './schemas';
 import { localizedSectionLabel, SECTION_ID, sectionPath } from './section-registry';
 import { serverErrorContent } from './server-error-detail';
 import { localizedPath, SITE_LOCALE, type SiteLocale } from './site-locale';

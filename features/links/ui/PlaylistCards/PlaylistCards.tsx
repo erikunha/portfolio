@@ -1,7 +1,7 @@
 import { ExternalLink } from '@/components/ExternalLink';
 import { linksContent } from '@/content/links';
+import type { LinksPlaylist } from '@/content/links.schema';
 import { linksUi } from '@/content/links-ui';
-import type { LinksPlaylist } from '@/content/schemas';
 import type { SiteLocale } from '@/content/site-locale';
 import { withUtm } from '@/features/links/model/utm';
 import { cn } from '@/lib/class-names/cn';

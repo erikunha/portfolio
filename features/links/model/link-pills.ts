@@ -1,4 +1,4 @@
-import type { LinksPill } from '@/content/schemas';
+import type { LinksPill } from '@/content/links.schema';
 
 type LinkedPill = LinksPill & { href: string };
 

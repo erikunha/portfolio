@@ -1,6 +1,6 @@
 import { useId } from 'react';
 import { type DawMixerCopy, MASTER_CHANNEL_ID, METER_SEGMENTS } from '@/content/daw-mixer';
-import type { DawMixer, DawMixerChannel } from '@/content/schemas';
+import type { DawMixer, DawMixerChannel } from '@/content/daw-mixer.schema';
 import { FaderDbIsland } from '@/features/home/mixer/ui/DawMixer/FaderIsland/FaderDbIsland.client';
 import { KnobIsland } from '@/features/home/mixer/ui/DawMixer/KnobIsland/KnobIsland.client';
 import { RmsButtons } from '@/features/home/mixer/ui/DawMixer/RmsButtons/RmsButtons.client';

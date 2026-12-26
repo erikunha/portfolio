@@ -3,7 +3,7 @@
 import { usePathname } from 'next/navigation';
 import { Suspense } from 'react';
 import { NOT_FOUND_PATH_TOKEN } from '@/content/errors.constants';
-import type { ErrorsContent } from '@/content/schemas';
+import type { ErrorsContent } from '@/content/errors.schema';
 import { CmdLine } from '@/design-system';
 
 const MAX_PATH_CHARS = 64;

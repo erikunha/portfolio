@@ -341,6 +341,12 @@ Every key named in a `.env*.local` file (names only) is blanked, so the app cann
   The `update_visual_baselines` input of the manual `ci.yml` run regenerates the Linux ones of both specs as artifacts (`visual-baselines-<project>` and `ds-components-baselines-chromium`).
 - **AI eval (`pnpm ask:eval`):** calibration, corpus, then gate, for `/api/ask` ([06](./06-ai-development.md#evaluation-tools)).
   In CI it runs on request, once per LLM content.
+  Two lists decide, and they differ.
+  `AI_PATHS` (`scripts/ci/detect-changes-paths.ts`) says which pull requests touch the LLM path.
+  The content hash (`scripts/ci/ai-eval-hash.ts`) says whether the eval is paid for again.
+  It covers only what can change an answer or a verdict: every module `evals/ask/runner.ts` imports, `.github/workflows/ai-eval.yml`, `scripts/eval/`, `tsconfig.json`, `.nvmrc`, the `ask:eval` script and the resolved `ai` and `@ai-sdk/*` versions.
+  An edit of the terminal client or of the error pages changes none of these.
+  `scripts/__tests__/ai-eval-unseen-inputs.test.ts` fails when the eval starts to read a file, compute an import or load a new package.
   The `AI Eval` check in `ai-eval.yml` runs it when the `ai-eval` label is added to an open pull request whose LLM content changed and has no passing run.
   The weekly `ask-eval.yml` workflow runs it on `main`.
 

@@ -4,7 +4,7 @@ import {
   type DawMixerCopy,
   DawMixerCopySchema,
   DawMixerSchema,
-} from './schemas';
+} from './daw-mixer.schema';
 import { SITE_LOCALE, type SiteLocale } from './site-locale';
 
 export const MASTER_CHANNEL_ID = 'MASTER';

@@ -790,11 +790,14 @@ describe.concurrent('ai-eval.yml compares the LLM content with the merge base', 
 }, () => {
   const PROMPT = 'features/ask/server/prompt.ts';
   const PROMPT_TEST = 'features/ask/server/prompt.test.ts';
+  const RUNNER = 'evals/ask/runner.ts';
+  const RUNNER_SOURCE = "import '@/features/ask/server/prompt';";
   const hashScript = join(process.cwd(), 'scripts', 'ci', 'ai-eval-hash.ts');
 
   async function compare(
     change: Record<string, string>,
     broken: Record<string, string> = {},
+    { runnerAtFork = true } = {},
   ): Promise<Result> {
     const dir = mkdtempSync(join(tmpdir(), 'ai-eval-base-'));
     const repo = join(dir, 'repo');
@@ -818,6 +821,8 @@ describe.concurrent('ai-eval.yml compares the LLM content with the merge base', 
       mkdirSync(temp);
       writeFileSync(join(repo, PROMPT), 'base prompt');
       writeFileSync(join(repo, PROMPT_TEST), 'base test');
+      mkdirSync(join(repo, 'evals/ask'), { recursive: true });
+      if (runnerAtFork) writeFileSync(join(repo, RUNNER), RUNNER_SOURCE);
       const fork = await inRepo(`git init -q -b main && ${commit}`);
       await inRepo('git checkout -q -b topic');
       for (const [file, body] of Object.entries(change)) writeFileSync(join(repo, file), body);
@@ -859,6 +864,12 @@ describe.concurrent('ai-eval.yml compares the LLM content with the merge base', 
 
   it('goes on to the markers when the prompt changed', async () => {
     const result = await compare({ [PROMPT]: 'new prompt' });
+    expect(result.status, result.log).toBe(0);
+    expect(result.outputs.continue).toBe('true');
+  });
+
+  it('goes on to the markers when the merge base has no runner yet', async () => {
+    const result = await compare({ [RUNNER]: RUNNER_SOURCE }, {}, { runnerAtFork: false });
     expect(result.status, result.log).toBe(0);
     expect(result.outputs.continue).toBe('true');
   });

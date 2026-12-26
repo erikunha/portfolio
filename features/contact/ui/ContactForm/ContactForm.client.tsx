@@ -22,7 +22,7 @@ import {
   type ContactField,
   contactErrorSummary,
 } from '@/content/contact-rules';
-import type { TerminalChrome } from '@/content/schemas';
+import type { TerminalChrome } from '@/content/shell-ui.schema';
 import { Field } from '@/design-system/components/Field';
 import { longestCopy } from '@/lib/format/longest-copy';
 import { useMessageStore } from '../ContactIsland/ContactIslandProvider.client';

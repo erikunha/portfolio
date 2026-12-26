@@ -138,7 +138,7 @@ The contact flow, its retry and its failure modes are in `ARCHITECTURE.md` secti
 | `features/ask/server/budget.ts`                       | The monthly and daily spend budget and the reservation record that settle or abandon it                                      |
 | `features/ask/server/dedup.ts`                        | The identical-question lock: `checkIdenticalQuestion`, `releaseIdenticalQuestion`                                            |
 | `features/ask/server/system-prompt.ts`                | How the AI persona imports shared content                                                                                    |
-| `content/schemas.ts`                      | Defines the section schemas and re-exports the per-domain `*.schema.ts` files; consumers import from it                     |
+| `content/schemas.ts`                      | Defines the section schemas; a per-domain `*.schema.ts` file is imported from that file                     |
 | `content/site-locale.ts`                  | Locale codes, `<html lang>` values, localized paths and the hreflang alternates every page and the sitemap derive from       |
 | `content/section-registry.ts`             | The nine home navigation destinations in one keyed table (`SECTIONS`): ids, labels, icons and order derive from it           |
 | `components/Module/Module.tsx` | RSC wrapper for terminal modules; Hero, About, Career and Footer render separately                                           |

@@ -1,4 +1,4 @@
-import type { TerminalChrome } from '@/content/schemas';
+import type { TerminalChrome } from '@/content/shell-ui.schema';
 import { WindowChrome } from '@/design-system';
 
 const HIDE_ON_PHONE = 'max-md:hidden';

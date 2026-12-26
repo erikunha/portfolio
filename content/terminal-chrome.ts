@@ -1,5 +1,5 @@
 import { SHELL_USER } from './brand';
-import type { TerminalChrome } from './schemas';
+import type { TerminalChrome } from './shell-ui.schema';
 import { SITE_LOCALE, type SiteLocale } from './site-locale';
 
 export const shellChrome: Record<SiteLocale, TerminalChrome> = {

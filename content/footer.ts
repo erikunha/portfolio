@@ -1,7 +1,7 @@
 import { SHELL_PROMPT, SHELL_USER } from './brand';
+import { FooterContentSchema } from './footer.schema';
 import { MAIN_CONTENT_ID } from './landmarks';
 import { LINKS_PATH } from './links.constants';
-import { FooterContentSchema } from './schemas';
 import { localizedSectionLabel, SECTION_ID, type SectionId } from './section-registry';
 import { localizedPath, SITE_LOCALE, type SiteLocale } from './site-locale';
 import { social } from './social';

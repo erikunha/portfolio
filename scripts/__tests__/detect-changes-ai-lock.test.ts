@@ -59,7 +59,14 @@ describe('detect-changes main() on a lockfile-only commit', {
 }, () => {
   const runner = resolve(process.cwd(), 'scripts/ci/detect-changes.ts');
 
-  function categoriesFor(baseLock: string, headLock: string): string {
+  const PACKAGE = { dependencies: { ai: '^7.0.14' } };
+
+  function categoriesFor(
+    baseLock: string,
+    headLock: string,
+    basePackage: object = PACKAGE,
+    headPackage: object = PACKAGE,
+  ): string {
     const dir = mkdtempSync(join(tmpdir(), 'dc-ailock-'));
     const git = (...args: string[]) =>
       execFileSync('git', args, {
@@ -71,14 +78,15 @@ describe('detect-changes main() on a lockfile-only commit', {
       git('init', '-b', 'main');
       git('config', 'user.email', 't@t.dev');
       git('config', 'user.name', 't');
-      writeFileSync(join(dir, 'package.json'), JSON.stringify({ dependencies: { ai: '^7.0.14' } }));
+      writeFileSync(join(dir, 'package.json'), JSON.stringify(basePackage));
       writeFileSync(join(dir, 'pnpm-lock.yaml'), baseLock);
       git('add', '-A');
       git('commit', '-m', 'base');
       const base = git('rev-parse', 'HEAD');
       writeFileSync(join(dir, 'pnpm-lock.yaml'), headLock);
+      writeFileSync(join(dir, 'package.json'), JSON.stringify(headPackage));
       git('add', '-A');
-      git('commit', '-m', 'lock');
+      git('commit', '--allow-empty', '-m', 'lock');
       const head = git('rev-parse', 'HEAD');
       const out = join(dir, 'gh_output');
       execFileSync('node', [runner], {
@@ -113,5 +121,14 @@ describe('detect-changes main() on a lockfile-only commit', {
     expect(
       categoriesFor(lock({ ai: '7.0.164', zod: '4.6.7' }), lock({ ai: '7.0.164', zod: '4.6.8' })),
     ).toContain('ai=false');
+  });
+
+  it.each([
+    ['ai=true', 'the eval script', { 'ask:eval': 'tsx a.ts --only x', test: 'vitest' }],
+    ['ai=false', 'another script', { 'ask:eval': 'tsx a.ts', test: 'vitest run' }],
+  ])('writes %s when %s changes', (expected, _name, scripts) => {
+    const same = lock({ ai: '7.0.164' });
+    const before = { ...PACKAGE, scripts: { 'ask:eval': 'tsx a.ts', test: 'vitest' } };
+    expect(categoriesFor(same, same, before, { ...PACKAGE, scripts })).toContain(expected);
   });
 });

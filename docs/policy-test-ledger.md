@@ -10,7 +10,7 @@ Every outcome that is not keep is a proposal.
 
 ### How the files are found
 
-Run from the repository root. It prints 245, which is the number of rows below.
+Run from the repository root. It prints 247, which is the number of rows below.
 
 ```sh
 git grep -lE "readFile|readdir|globSync|ls-files|existsSync|listTrackedFiles|trackedFiles|process\.cwd\(\)|import\.meta\.(dirname|url)|__dirname|helpers/(components-css|css-rules|stylesheets|production-sources|e2e-spec-sources|modules|tailwind)|scripts/lib/(css-files|e2e-specs|git)|gates/manifest|lighthouserc|from .(\.\./)+[^ ]*\.(json|ya?ml)" -- '__tests__/meta/*.test.*' '__tests__/ci/*.test.*' 'scripts/__tests__/*.test.*' ':(glob)__tests__/*.test.*' '__tests__/api/*.test.*' ':(exclude)__tests__/api/error-day-index.test.ts' '__tests__/css/*.test.*' 'app/(en)/design-system/_components/ds-labelled-table-css.test.ts' 'app/(en)/design-system/design-system-prop-tables.test.ts' 'app/(en)/design-system/design-system-route-coverage.test.ts' 'app/_composition/browser-rum.test.ts' 'app/_composition/content-visibility.test.ts' 'app/api/mcp/mcp-route-location.test.ts' 'design-system/design-system-content-agnostic.test.ts' 'design-system/ds-dead-css.test.ts' 'features/chrome/nav-chrome-offsets.test.ts' 'features/motion/type-reveal-hydration.test.ts' 'features/motion/ui/CRTOverlay/crt-governor-css.test.ts' 'features/reading/reading-views.test.tsx' 'scripts/gates/contrast-check-var.test.ts' 'scripts/gates/contrast-sage-border.test.ts' 'scripts/gates/css-token-boundary.test.ts' 'scripts/gates/lint-css-tokens.test.ts' \
@@ -85,12 +85,12 @@ scripts/__tests__/verify-static-first.test.ts
 
 | Outcome | Files |
 | --- | --- |
-| keep | 233 |
+| keep | 235 |
 | move to a tool | 6 |
 | rewrite to an effect | 1 |
 | remove | 1 |
 | remove (case) | 4 |
-| total | 245 |
+| total | 247 |
 
 `remove (case)` means that only the named cases repeat a gate and the rest of the file stays.
 When unsure, the outcome is keep.
@@ -296,7 +296,9 @@ Commit `ce37cc7d` removed three test files and moved two.
 | `__tests__/ci/workflow-downloads.test.ts` | workflow downloads survive a transient release-host error: each:each retries the download | keep | this test, run by `test:coverage` | not needed |
 | `__tests__/meta/zod-pin-wording.test.ts` | One case: zod is a tilde range in package.json. The case on agent doc wording stays. | remove (case) | `check:dep-pinning` | change the zod range in package.json to a caret; `pnpm check:dep-pinning` fails |
 | `scripts/__tests__/ai-eval-hash-test-files.test.ts` | the eval hash ignores test files, which cannot change model output: keeps the hash when only each changes | keep | this test, run by `test:coverage` | not needed |
-| `scripts/__tests__/ai-eval-hash.test.ts` | the eval hash inputs on the real repository: are the detect-changes ai path set, not a second list | keep | this test, run by `test:coverage` | not needed |
+| `scripts/__tests__/ai-eval-hash.test.ts` | the eval hash inputs on the real repository: are exactly the modules the runner imports and the unimported settings of the run, with no other test file | keep | this test, run by `test:coverage` | not needed |
+| `scripts/__tests__/ai-eval-pay-inputs.test.ts` | the inputs that make the eval paid again: an edit of each input changes the content hash, an edit of what the eval never runs does not | keep | this test, run by `test:coverage` | not needed |
+| `scripts/__tests__/ai-eval-unseen-inputs.test.ts` | the eval has no input that its import closure cannot see: reads no file at run time and computes no import | keep | this test, run by `test:coverage` | not needed |
 | `scripts/__tests__/ai-paths-closure.test.ts` | AI_PATHS covers the ask import closure: arms the ai jobs for every module /api/ask and its prompt import | keep | this test, run by `test:coverage` | not needed |
 | `scripts/__tests__/ai-paths-eval-closure.test.ts` | AI_PATHS covers the import closure of the ask route and the eval runner: walks both roots and finds the modules they import | keep | this test, run by `test:coverage` | not needed |
 | `scripts/__tests__/ai-paths-llm-coverage.test.ts` | AI_PATHS covers everything the LLM path exercises: exists, so the list above cannot go stale unnoticed | keep | this test, run by `test:coverage` | not needed |

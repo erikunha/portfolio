@@ -1,12 +1,17 @@
-import { execFileSync } from 'node:child_process';
+import { execFileSync, spawnSync } from 'node:child_process';
 import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { inheritedEnvWithIsolatedGit } from '@/__tests__/helpers/hermetic-git';
-import { AI_EVAL_HASH_PATHSPECS, aiEvalHash, aiEvalInputFiles } from '../ci/ai-eval-hash.ts';
-import { AI_PATHS } from '../ci/detect-changes-paths.ts';
+import {
+  AI_EVAL_PAY_ENTRY,
+  AI_EVAL_PAY_UNIMPORTED,
+  aiEvalHash,
+  aiEvalInputFiles,
+} from '../ci/ai-eval-hash.ts';
 import { trackedFiles } from '../lib/git.ts';
+import { importClosure } from '../lib/import-closure.ts';
 
 const SUBPROCESS_TEST_TIMEOUT_MS = 60_000;
 const SHA256_HEX = /^[0-9a-f]{64}$/;
@@ -20,15 +25,13 @@ function lock(entries: Record<string, string>): string {
 }
 
 describe('the eval hash inputs on the real repository', () => {
-  it('are the detect-changes ai path set, not a second list', () => {
-    expect(AI_EVAL_HASH_PATHSPECS).toEqual(AI_PATHS);
-  });
-
-  it('are exactly the tracked non-test files those pathspecs select, since a test file cannot change model output', () => {
+  it('are exactly the modules the runner imports and the unimported settings of the run, with no other test file', () => {
     const files = aiEvalInputFiles({ root: process.cwd() });
-    expect(files).toEqual(
-      [...trackedFiles([...AI_PATHS])].filter((file) => !TEST_FILE.test(file)).sort(),
+    const imported = importClosure([AI_EVAL_PAY_ENTRY], process.cwd());
+    const settings = trackedFiles([...AI_EVAL_PAY_UNIMPORTED]).filter(
+      (file) => !TEST_FILE.test(file),
     );
+    expect(files).toEqual([...new Set([...trackedFiles(imported), ...settings])].sort());
     expect(files).toEqual(
       expect.arrayContaining([
         'evals/ask/runner.ts',
@@ -43,8 +46,6 @@ describe('the eval hash inputs on the real repository', () => {
 });
 
 describe('aiEvalHash', { timeout: SUBPROCESS_TEST_TIMEOUT_MS }, () => {
-  const pathspecs = ['features/ask/', 'evals/ask/runner.ts'];
-
   function inRepository(
     files: Record<string, string>,
     body: (dir: string, hash: () => string) => void,
@@ -60,7 +61,7 @@ describe('aiEvalHash', { timeout: SUBPROCESS_TEST_TIMEOUT_MS }, () => {
       git('init', '-b', 'main');
       for (const [path, text] of Object.entries(files)) write(path, text);
       git('add', '-A');
-      body(dir, () => aiEvalHash({ root: dir, pathspecs }).hash);
+      body(dir, () => aiEvalHash({ root: dir }).hash);
     } finally {
       rmSync(dir, { recursive: true, force: true });
     }
@@ -68,7 +69,7 @@ describe('aiEvalHash', { timeout: SUBPROCESS_TEST_TIMEOUT_MS }, () => {
 
   const base = {
     'features/ask/server/model.ts': 'export const MODEL = "a";\n',
-    'evals/ask/runner.ts': 'export {};\n',
+    'evals/ask/runner.ts': "import '@/features/ask/server/model';\n",
     'app/page.tsx': 'export default null;\n',
     'pnpm-lock.yaml': lock({ ai: '7.0.164', react: '19.2.0' }),
   };
@@ -86,7 +87,7 @@ describe('aiEvalHash', { timeout: SUBPROCESS_TEST_TIMEOUT_MS }, () => {
     });
   });
 
-  it('changes when a file under an ai pathspec changes', () => {
+  it('changes when a module the runner imports changes', () => {
     inRepository(base, (dir, hash) => {
       const before = hash();
       change(dir, 'features/ask/server/model.ts', 'export const MODEL = "b";\n');
@@ -94,15 +95,15 @@ describe('aiEvalHash', { timeout: SUBPROCESS_TEST_TIMEOUT_MS }, () => {
     });
   });
 
-  it('changes when a new file appears under an ai pathspec', () => {
+  it('changes when a new file appears in a settings directory of the run', () => {
     inRepository(base, (dir, hash) => {
       const before = hash();
-      change(dir, 'features/ask/server/extra.ts', 'export {};\n');
+      change(dir, 'scripts/eval/extra.ts', 'export {};\n');
       expect(hash()).not.toBe(before);
     });
   });
 
-  it('does not change when a file outside every ai pathspec changes', () => {
+  it('does not change when a file the runner never imports changes', () => {
     inRepository(base, (dir, hash) => {
       const before = hash();
       change(dir, 'app/page.tsx', 'export default 1;\n');
@@ -154,5 +155,37 @@ describe('ai-eval-hash CLI', { timeout: SUBPROCESS_TEST_TIMEOUT_MS }, () => {
     } finally {
       rmSync(dir, { recursive: true, force: true });
     }
+  });
+});
+
+describe('ai-eval-hash CLI on a tree without the runner', {
+  timeout: SUBPROCESS_TEST_TIMEOUT_MS,
+}, () => {
+  const script = resolve(process.cwd(), 'scripts/ci/ai-eval-hash.ts');
+
+  function hashTreeWithoutRunner(...args: string[]): { status: number | null; output: string } {
+    const dir = mkdtempSync(join(tmpdir(), 'ai-eval-hash-moved-'));
+    try {
+      const env = inheritedEnvWithIsolatedGit({ GITHUB_OUTPUT: join(dir, 'gh_output') });
+      execFileSync('git', ['init', '-q'], { cwd: dir, env });
+      writeFileSync(join(dir, '.nvmrc'), '26\n');
+      execFileSync('git', ['add', '.nvmrc'], { cwd: dir, env });
+      const run = spawnSync('node', [script, ...args], { cwd: dir, encoding: 'utf8', env });
+      return { status: run.status, output: `${run.stdout}${run.stderr}` };
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  }
+
+  it('fails closed on the head of a pull request', () => {
+    const { status, output } = hashTreeWithoutRunner();
+    expect(status).toBe(1);
+    expect(output).toContain('evals/ask/runner.ts');
+  });
+
+  it('hashes the merge base, which may predate the runner', () => {
+    const { status, output } = hashTreeWithoutRunner('--merge-base');
+    expect(status, output).toBe(0);
+    expect(output).toMatch(/hash [0-9a-f]{64}/);
   });
 });

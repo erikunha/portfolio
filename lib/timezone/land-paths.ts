@@ -1,4 +1,4 @@
-import type { WorldMap } from '@/content/schemas';
+import type { WorldMap } from '@/content/world-map.schema';
 import { HOURS_PER_DAY } from '../time/time';
 import { DEGREES_PER_HOUR } from './zones';
 
