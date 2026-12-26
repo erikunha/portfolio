@@ -381,6 +381,7 @@ Checks run in this order (`features/ask/server/preflight.ts`): kill switch, cros
 
 - Vercel Fluid Compute (Node runtime). The function region is the Vercel default, `iad1`, paired with the Upstash Redis primary in `us-east-1`.
 - Vercel AI Gateway through AI SDK v7 (`streamText`), model `anthropic/claude-haiku-5.5` from `features/ask/server/model.ts`, with thinking disabled and no sampling parameters. One key (`AI_GATEWAY_API_KEY`, OIDC on Vercel).
+- The call lets the gateway use Anthropic alone (`providerOptions.gateway.only`, `features/ask/server/gateway-route.ts`), because the privacy page names no other company. When Anthropic fails, the visitor gets the upstream error. There is no switch to another provider.
 - The system prompt is built from shared content (identity, role, career, education, certifications, performance receipts, projects, unknowns, open roles, hiring reasons). `PROMPT_VERSION` is a hash of it.
 - Streaming goes through a `ReadableStream<Uint8Array>` over `result.textStream`, with a 30-second request deadline, a stall limit and the NUL-byte sentinel protocol. The stall limit is the shell's request timeout (`SHELL_LIMITS.requestTimeoutMs`) less 3 seconds, counted from the arrival of the request and then from the last bytes sent, so the server reports a stall before the shell gives up.
 - Prompt caching uses `providerOptions.anthropic.cacheControl` on the system `instructions` entry, so `messages` carries only the visitor turn. Haiku 5.5 caches only prefixes of 512 tokens or more.
@@ -608,7 +609,8 @@ A change fails to merge if it regresses past a budget.
   `withoutCredentials` (`lib/log/redact.ts`) removes passwords, tokens and keys from both texts, then `features/ask/server/redact-pii.ts` replaces email addresses, phone numbers and CPF numbers, before they are cut.
 - A request rejected by the injection guard or refused by the rate limit, dedup or budget writes no row; it leaves a log line and, for refusals, a per-day counter (`ask:refused:{yyyy-mm-dd}:{status}`).
 - The shell sends a per-tab `conversationId` (a UUID kept in `sessionStorage`, replaced after a forget) with each request. A logged answer stores it and joins the set `ask:conv:{conversationId}`. The id is never logged or shown.
-- `app/api/log/forget/route.ts` accepts `POST {requestId}` and idempotently deletes the matching record in every day partition a live record can carry, and, when the record has a conversation id, the whole conversation.
+- An admitted question that carries a conversation id also writes `ask:conv-of:{requestId}` with that id, before the answer starts, with the 90 day TTL. A request number whose record was never written, or is still being written, then reaches its conversation.
+- `app/api/log/forget/route.ts` accepts `POST {requestId}` and idempotently deletes the matching record in every day partition a live record can carry, and, when the record or the `ask:conv-of` link has a conversation id, the whole conversation and the link.
   It also deletes the contact message under that request id and removes it from the outbox.
   A failed read answers 503 and deletes nothing.
   The limiter is 21 per IP per hour (20 ids per tab plus one).

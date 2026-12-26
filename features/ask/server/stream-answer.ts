@@ -6,6 +6,7 @@ import {
   FINISH_REASON_INTERRUPTED,
   type FinishOutcome,
 } from '@/features/ask/server/classify-finish';
+import { ASK_GATEWAY_OPTIONS } from '@/features/ask/server/gateway-route';
 import type { AskInteractionStatus } from '@/features/ask/server/interaction-log';
 import { ASK_MODEL } from '@/features/ask/server/model';
 import { createStreamGuard, type GuardVerdict } from '@/features/ask/server/output-guard';
@@ -112,7 +113,7 @@ function requestAnswer(context: AskContext, state: RunState, abortSignal: AbortS
   return streamText({
     model: ASK_MODEL,
     maxOutputTokens: ASK_MAX_OUTPUT_TOKENS,
-    providerOptions: ANSWER_WITHOUT_THINKING,
+    providerOptions: { ...ANSWER_WITHOUT_THINKING, gateway: ASK_GATEWAY_OPTIONS },
     abortSignal,
     telemetry: { functionId: TELEMETRY_FUNCTION_ID, recordInputs: false, recordOutputs: false },
     instructions: {

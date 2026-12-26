@@ -3,6 +3,7 @@ import {
   askConversationKey,
   askLogDatesInTtl,
   askLogKey,
+  askTurnLinkKey,
   isAskLogKey,
   markForgotten,
   storedConversationId,
@@ -63,9 +64,10 @@ const handleForget = defineHandler({
       return ok({ requestId });
     }
 
-    const requestKeys = askLogDatesInTtl(new Date()).map((date) =>
-      askLogKey(date, targetRequestId),
-    );
+    const requestKeys = [
+      ...askLogDatesInTtl(new Date()).map((date) => askLogKey(date, targetRequestId)),
+      askTurnLinkKey(targetRequestId),
+    ];
 
     let deleted = 0;
     let conversation = false;

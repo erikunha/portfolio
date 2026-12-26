@@ -31,11 +31,11 @@ const APPROVED = [
       ],
       [
         'Errors',
-        'When a page breaks, your browser sends the error, the page address, the screen width, the browser version, the site version and your motion choice. These stay for 7 days. A summary may reach my email. When your browser blocks something on a page for safety, it reports it. The server log records the rule, the blocked host and the page path, and daily counts stay for 30 days.',
+        'When a page breaks, your browser sends the error, the page address, the screen width, what your browser says about itself (name, version, system and device), the site version and your motion choice. These stay for 7 days. A summary with the error message may reach my email, and stays there until I delete it. When your browser blocks something on a page for safety, it reports it. The server log records the rule, the blocked host and the page path, and daily counts stay for 30 days.',
       ],
       [
         'Speed measurements',
-        'The site keeps speed measurements of each visit for up to 28 days: how fast the page loads, responds and holds still, and the time of each step. With them go the page, the language, the measured element, whether it was a phone or a computer, the site version, how the page was opened, whether it was still loading and whether you made a click, a tap or a key press. Nothing in them says who visited. Vercel, which hosts the site, also counts visits.',
+        'The site keeps speed measurements of each visit for up to 28 days: how fast the page loads, responds and holds still, and the time of each step. With them go the page, the language, the measured element, whether it was a phone or a computer, the site version, how the page was opened, whether it was still loading and whether you made a click, a tap or a key press. Nothing in them says who visited. Vercel, which hosts the site, also counts visits: the page, where you came from, your rough location, device, system and browser.',
       ],
       [
         'Your internet address (IP)',
@@ -51,7 +51,7 @@ const APPROVED = [
       ],
       [
         'How to delete it',
-        `In the terminal on the home page, privacy lists the numbers of your latest requests and privacy forget --all deletes their questions and answers. It also deletes the contact messages among them and cancels one that still waits to be sent. A copy already in my inbox stays. To delete it, or to ask anything, write to ${EMAIL}.`,
+        `In the terminal on the home page, privacy lists the numbers of your latest requests and privacy forget --all deletes their questions and answers. It also deletes the contact messages among them and cancels one that still waits to be sent. A copy already in my inbox stays. To delete it, or to ask anything, write to ${EMAIL}. The numbers last until you close the tab. After that, write to me and say what you asked and when.`,
       ],
     ],
   },
@@ -75,11 +75,11 @@ const APPROVED = [
       ],
       [
         'Erros',
-        'Se uma página quebra, o navegador envia o erro, o endereço da página, a largura da tela, a versão do navegador, a versão do site e a escolha de animação. Isso fica 7 dias. Um resumo pode chegar ao meu email. Se o navegador bloqueia algo numa página por segurança, ele avisa. O registro do servidor anota a regra, o domínio bloqueado e o caminho da página, e as contagens por dia ficam 30 dias.',
+        'Se uma página quebra, o navegador envia o erro, o endereço da página, a largura da tela, o que o navegador diz sobre si (nome, versão, sistema e aparelho), a versão do site e a escolha de animação. Isso fica 7 dias. Um resumo com a mensagem de erro pode chegar ao meu email e fica lá até eu apagar. Se o navegador bloqueia algo numa página por segurança, ele avisa. O registro do servidor anota a regra, o domínio bloqueado e o caminho da página, e as contagens por dia ficam 30 dias.',
       ],
       [
         'Medidas de velocidade',
-        'O site guarda por até 28 dias medidas de velocidade de cada visita: quanto a página demora a carregar e a responder, quanto ela se mexe e o tempo de cada etapa. Junto vão a página, o idioma, o elemento medido, se era celular ou computador, a versão do site, como a página foi aberta, se ela ainda estava carregando e se houve um clique, um toque ou uma tecla. Nada disso diz quem visitou. A Vercel, que hospeda o site, também conta visitas.',
+        'O site guarda por até 28 dias medidas de velocidade de cada visita: quanto a página demora a carregar e a responder, quanto ela se mexe e o tempo de cada etapa. Junto vão a página, o idioma, o elemento medido, se era celular ou computador, a versão do site, como a página foi aberta, se ela ainda estava carregando e se houve um clique, um toque ou uma tecla. Nada disso diz quem visitou. A Vercel, que hospeda o site, também conta visitas: a página, de onde você veio, a região aproximada, o aparelho, o sistema e o navegador.',
       ],
       [
         'Seu endereço de internet (IP)',
@@ -87,7 +87,7 @@ const APPROVED = [
       ],
       [
         'No seu navegador',
-        'Ficam a escolha de animação, a conversa aberta com o assistente, os números dos seus últimos 20 pedidos, a hora da última recarga por erro e a marca de inscrição no canal. Você apaga tudo limpando os dados do site.',
+        'Ficam a escolha de animação, a conversa aberta com o assistente, os números dos seus últimos 20 pedidos, a hora da última recarga por erro e se você abriu o link do canal. Você apaga tudo limpando os dados do site.',
       ],
       [
         'Quem recebe',
@@ -95,7 +95,7 @@ const APPROVED = [
       ],
       [
         'Como apagar',
-        `No terminal da página inicial, privacy lista os números dos seus últimos pedidos e privacy forget --all apaga as perguntas e respostas deles. Apaga também as mensagens de contato entre eles e cancela a que ainda espera envio. A cópia que já chegou ao meu email continua lá. Para apagar essa cópia, ou para perguntar qualquer coisa, escreva para ${EMAIL}.`,
+        `No terminal da página inicial, privacy lista os números dos seus últimos pedidos e privacy forget --all apaga as perguntas e respostas deles. Apaga também as mensagens de contato entre eles e cancela a que ainda espera envio. A cópia que já chegou ao meu email continua lá. Para apagar essa cópia, ou para perguntar qualquer coisa, escreva para ${EMAIL}. Os números duram até você fechar a aba. Depois disso, escreva para mim e diga o que perguntou e quando.`,
       ],
     ],
   },
