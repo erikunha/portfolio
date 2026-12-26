@@ -19,7 +19,7 @@ const EmployerSchema = z.object({
   name: z.string(),
   url: z.url().optional(),
   role: z.string(),
-  domain: z.string(),
+  domain: z.string().optional(),
   current: z.boolean().optional(),
   dates: z.string(),
 });
