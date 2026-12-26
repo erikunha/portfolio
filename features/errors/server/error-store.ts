@@ -3,10 +3,12 @@ import 'server-only';
 import { localeOfPath, SITE_HTML_LANG } from '@/content/site-locale';
 import { errorFingerprint } from '@/lib/errors/error-fingerprint';
 import { ERR_KV_TTL_S } from '@/lib/errors/error-report-retention';
+import { MAX_MESSAGE_LENGTH, MAX_STACK_LENGTH } from '@/lib/errors/report-limits';
 import { log } from '@/lib/log/log';
 import { describeError } from '@/lib/log/log-error';
-import { withoutSecrets } from '@/lib/log/redact';
+import { withoutSecrets, withoutUrlQueries } from '@/lib/log/redact';
 import { reportOrigin } from '@/lib/log/report-origin';
+import { MOTION_BODY_STATE } from '@/lib/motion/motion-change';
 import { getRedis } from '@/lib/redis/redis';
 import { HOURS_PER_DAY, SECONDS_PER_HOUR } from '@/lib/time/time';
 
@@ -22,14 +24,20 @@ const ERR_CAP_TTL_S = ERR_CAP_TTL_DAYS * HOURS_PER_DAY * SECONDS_PER_HOUR;
 const ERR_DAY_INDEX_KEY_PREFIX = 'errday';
 const KEY_SEPARATOR = ':';
 const MAX_STORED_STACK_CHARS = 4096;
+const MAX_STORED_USER_AGENT_CHARS = 500;
 const UNKNOWN_RELEASE = 'unknown';
 const SERVER_MESSAGE_TAG = '[server]';
 const UNSAFE_NAME = 'Error';
 const LINE_SEPARATOR = '\n';
 const SAFE_ERROR_NAME = /^[A-Za-z][\w.]{0,63}$/;
 const SAFE_DIGEST = /^[\w@-]{1,64}$/;
+const BUILD_RELEASE = /^(?:[0-9a-f]{7,40}|local)$/;
+const ISO_TIMESTAMP = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d{1,9})?(?:Z|[+-]\d{2}:\d{2})$/;
+const QUERY_OR_FRAGMENT_START = /[?#]/;
+const CUT_RUN_PATTERN = /(?<!\S)\S+$/;
+const CUT_PLACEHOLDER = '<cut>';
+const REPORT_LEVELS = ['error', 'warn'] as const;
 const SERVER_FRAME_PATTERN = /^\s*at .*(?::\d+:\d+\)?|\((?:<anonymous>|native)\))$/;
-const QUERY_PATTERN = /\?[^\s):]*/g;
 
 export type ErrorReport = {
   level: 'error' | 'warn';
@@ -42,6 +50,8 @@ export type ErrorReport = {
   vw?: number | undefined;
   digest?: string | undefined;
 };
+
+export type StoredReport = ErrorReport & { userAgent?: string | undefined };
 
 export type ErrorSource = 'client' | 'server';
 
@@ -80,13 +90,45 @@ type ReportMeta = {
   userAgent?: string | undefined;
 };
 
-function redacted(report: ErrorReport): ErrorReport {
-  return {
-    ...report,
-    message: withoutSecrets(report.message),
-    ...(report.stack === undefined ? {} : { stack: withoutSecrets(report.stack) }),
-    ...(report.url === undefined ? {} : { url: withoutSecrets(report.url) }),
-  };
+type CleaningRule = (value: unknown) => string | number | undefined;
+
+function textRule(clean: (text: string) => string | undefined): CleaningRule {
+  return (value) => (typeof value === 'string' ? clean(value) : undefined);
+}
+
+function oneOf(allowed: readonly string[]): CleaningRule {
+  return textRule((text) => (allowed.includes(text) ? text : undefined));
+}
+
+function shaped(shape: RegExp): CleaningRule {
+  return textRule((text) => (shape.test(text) && withoutSecrets(text) === text ? text : undefined));
+}
+
+function withoutCutTail(text: string, limit: number): string {
+  return text.length < limit ? text : text.replace(CUT_RUN_PATTERN, CUT_PLACEHOLDER);
+}
+
+const CLEANING_RULES: Record<keyof Required<StoredReport>, CleaningRule> = {
+  level: oneOf(REPORT_LEVELS),
+  message: textRule((text) => withoutSecrets(withoutCutTail(text, MAX_MESSAGE_LENGTH))),
+  stack: textRule((text) =>
+    withoutSecrets(withoutUrlQueries(withoutCutTail(text, MAX_STACK_LENGTH))),
+  ),
+  url: textRule((text) => withoutSecrets(text.split(QUERY_OR_FRAGMENT_START, 1).join(''))),
+  ts: shaped(ISO_TIMESTAMP),
+  release: shaped(BUILD_RELEASE),
+  motion: oneOf(Object.values(MOTION_BODY_STATE)),
+  vw: (value) => (Number.isInteger(value) ? (value as number) : undefined),
+  digest: shaped(SAFE_DIGEST),
+  userAgent: textRule((text) => withoutSecrets(text).slice(0, MAX_STORED_USER_AGENT_CHARS)),
+};
+
+function cleaned(report: StoredReport): StoredReport {
+  const kept = Object.entries(CLEANING_RULES).flatMap(([field, clean]) => {
+    const value = clean(report[field as keyof StoredReport]);
+    return value === undefined ? [] : [[field, value]];
+  });
+  return Object.fromEntries(kept) as StoredReport;
 }
 
 function languageOfUrl(url: string | undefined): string | undefined {
@@ -98,22 +140,21 @@ function languageOfUrl(url: string | undefined): string | undefined {
   }
 }
 
-function clientContext(report: ErrorReport, userAgent: string | undefined) {
-  const origin = reportOrigin({ stack: report.stack, userAgent });
-  const lang = languageOfUrl(report.url);
+function clientContext({ stack, userAgent, url }: StoredReport) {
+  const origin = reportOrigin({ stack, userAgent });
+  const lang = languageOfUrl(url);
   return {
     ...(origin === undefined ? {} : { origin }),
     ...(lang === undefined ? {} : { lang }),
-    ...(userAgent ? { userAgent } : {}),
   };
 }
 
-function entryOf(report: ErrorReport, { source, errId, day, userAgent }: ReportMeta) {
+function entryOf(report: StoredReport, { source, errId, day }: ReportMeta) {
   const release = report.release ?? UNKNOWN_RELEASE;
   const fromServer = source === 'server';
   const fingerprint = `${fromServer ? SERVER_FINGERPRINT_PREFIX : ''}${errorFingerprint(report)}`;
   const keyTail = [release, day, fingerprint].join(KEY_SEPARATOR);
-  const context = fromServer ? {} : clientContext(report, userAgent);
+  const context = fromServer ? {} : clientContext(report);
 
   return {
     key: `${ERR_KEY_PREFIX}${KEY_SEPARATOR}${keyTail}`,
@@ -164,8 +205,9 @@ async function countRepeat(
   }
 }
 
-export async function storeErrorReport(report: ErrorReport, meta: ReportMeta): Promise<void> {
-  const entry = entryOf(redacted(report), meta);
+export async function storeErrorReport(report: StoredReport, meta: ReportMeta): Promise<void> {
+  const { userAgent } = meta;
+  const entry = entryOf(cleaned({ ...report, ...(userAgent ? { userAgent } : {}) }), meta);
   const written = await writeEntry(entry);
   if (written.stored === null) await countRepeat(written.redis, entry.countKey, meta.requestId);
 }
@@ -176,7 +218,7 @@ function framesOf(error: unknown): string | undefined {
     .replace(error.message, '')
     .split(LINE_SEPARATOR)
     .filter((line) => SERVER_FRAME_PATTERN.test(line))
-    .map((line) => line.replace(QUERY_PATTERN, ''));
+    .map(withoutUrlQueries);
   return frames.length ? frames.join(LINE_SEPARATOR) : undefined;
 }
 

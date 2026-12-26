@@ -60,6 +60,10 @@ const BARE_HOST_PATTERN = new RegExp(
   'gi',
 );
 
+function withoutLinks(text: string): string {
+  return text.replace(URL_PATTERN, URL_PLACEHOLDER).replace(BARE_HOST_PATTERN, URL_PLACEHOLDER);
+}
+
 export function messageOf(record: unknown): string {
   if (typeof record === 'string') {
     try {
@@ -71,9 +75,7 @@ export function messageOf(record: unknown): string {
   if (record && typeof record === 'object' && 'message' in record) {
     const { message } = record;
     if (typeof message === 'string') {
-      return message
-        .replace(URL_PATTERN, URL_PLACEHOLDER)
-        .replace(BARE_HOST_PATTERN, URL_PLACEHOLDER)
+      return withoutLinks(message)
         .replace(WHITESPACE_PATTERN, ' ')
         .trim()
         .slice(0, MAX_MESSAGE_CHARS);
@@ -98,7 +100,7 @@ function listedLines(totals: readonly FingerprintTotal[]): string[] {
   const sorted = [...totals].sort((a, b) => b.count - a.count);
   const lines = sorted.slice(0, MAX_LISTED_FINGERPRINTS).map((total) => {
     const reason = total.isNew ? 'new' : `over ${OVER_THRESHOLD_COUNT}`;
-    const releases = [...total.releases].sort().join(',');
+    const releases = [...total.releases].sort().map(withoutLinks).join(',');
     return `${total.fingerprint}  ${total.count}x  ${reason}  [${releases}]  ${total.message}`;
   });
   const hidden = sorted.length - lines.length;

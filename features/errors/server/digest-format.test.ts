@@ -130,6 +130,14 @@ describe('digestText', () => {
     ]);
   });
 
+  it('defuses a release that a sender chose, so the mail holds no link', () => {
+    const releases = new Set(['evil.example', 'https://evil.example/x', 'abc1234']);
+
+    const text = format.digestText(DAY, [total('f1', 4, { releases })], NO_EXTRAS);
+
+    expect(text).toContain('f1  4x  new  [abc1234,<url>,<url>]  boom');
+  });
+
   it('says a known fingerprint is listed for passing the threshold', () => {
     const text = format.digestText(DAY, [total('f1', 31, { isNew: false })], NO_EXTRAS);
     expect(text).toContain('f1  31x  over 20  [r1]  boom');

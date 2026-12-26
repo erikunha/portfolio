@@ -1,3 +1,5 @@
+import { withoutSecrets } from '@/lib/log/redact';
+
 export const UNKNOWN = 'unknown';
 export const MAX_FIELD_CHARS = 256;
 
@@ -61,7 +63,9 @@ export function blockedHost(blocked: string | undefined): string {
 
 export function documentPath(documentUri: string | undefined): string {
   const url = parseUrl(documentUri);
-  return url && WEB_PROTOCOL.test(url.protocol) ? url.pathname.slice(0, MAX_FIELD_CHARS) : UNKNOWN;
+  return url && WEB_PROTOCOL.test(url.protocol)
+    ? withoutSecrets(url.pathname).slice(0, MAX_FIELD_CHARS)
+    : UNKNOWN;
 }
 
 export function cspDirective(value: string | undefined): string {

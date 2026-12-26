@@ -104,6 +104,13 @@ describe('documentPath', () => {
     expect(csp.documentPath(undefined)).toBe(csp.UNKNOWN);
   });
 
+  it('cleans the path before it cuts it', () => {
+    const lead = 'a'.repeat(csp.MAX_FIELD_CHARS - 14);
+    const path = `/${lead}/jane.doe@example.com`;
+
+    expect(csp.documentPath(`https://erikunha.dev${path}`)).toBe(`/${lead}/<email>`);
+  });
+
   it('caps the path length', () => {
     const path = `/${'a'.repeat(csp.MAX_FIELD_CHARS + 50)}`;
     expect(csp.documentPath(`https://erikunha.dev${path}`).length).toBe(csp.MAX_FIELD_CHARS);

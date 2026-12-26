@@ -122,8 +122,9 @@ describe('/api/log endpoint', () => {
 
   it('stores at most 4 KB of a stack trace', async () => {
     const { POST } = await import('@/app/api/log/route');
-    await POST(makeRequest({ level: 'error', message: 'deep', stack: 's'.repeat(16000) }));
-    const record = (await redis.get(recordKey('deep', 's'.repeat(16000)))) as { stack: string };
+    const stack = '    at f (a.js:1:2)\n'.repeat(800);
+    await POST(makeRequest({ level: 'error', message: 'deep', stack }));
+    const record = (await redis.get(recordKey('deep', stack))) as { stack: string };
     expect(record.stack).toHaveLength(4096);
   });
 

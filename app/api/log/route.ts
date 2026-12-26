@@ -19,7 +19,6 @@ const MAX_LOG_BODY_BYTES = 32_768;
 const MAX_URL_LENGTH = 2000;
 const MAX_TS_LENGTH = 64;
 const MAX_RELEASE_LENGTH = 40;
-const MAX_USER_AGENT_CHARS = 500;
 const MAX_MOTION_LENGTH = 16;
 const MAX_DIGEST_LENGTH = 64;
 const MAX_VIEWPORT_WIDTH = 100_000;
@@ -29,7 +28,7 @@ const ErrorPayload = z.object({
   level: z.enum(['error', 'warn']),
   message: z.string().min(1).max(MAX_MESSAGE_LENGTH),
   stack: z.string().max(MAX_STACK_LENGTH).optional(),
-  url: z.string().max(MAX_URL_LENGTH).optional(),
+  url: z.string().max(MAX_URL_LENGTH).optional().catch(undefined),
   ts: z.string().max(MAX_TS_LENGTH).optional(),
   release: z.string().max(MAX_RELEASE_LENGTH).regex(RELEASE_PATTERN).optional().catch(undefined),
   motion: z.string().max(MAX_MOTION_LENGTH).optional().catch(undefined),
@@ -82,7 +81,7 @@ const handleLog = defineHandler({
     if (await isOverSharedDailyCap(day, requestId)) return ok({ requestId });
 
     const errId = crypto.randomUUID();
-    const userAgent = req.headers.get('user-agent')?.slice(0, MAX_USER_AGENT_CHARS);
+    const userAgent = req.headers.get('user-agent') ?? undefined;
     try {
       await storeErrorReport(body, { source: 'client', errId, requestId, day, userAgent });
     } catch (kvErr) {
