@@ -1,5 +1,5 @@
 const EMAIL_PATTERN =
-  /[\p{L}\p{M}\p{N}._%+-]{1,64}?(?:@|%40)((?:[\p{L}\p{M}\p{N}-]{1,63}\.){1,8}[\p{L}\p{M}]{2,24})/gu;
+  /(?:[\p{L}\p{M}\p{N}._%+-]|(?<=[\p{L}\p{N}])['’](?=\p{L})){1,64}?(?:@|%40)((?:[\p{L}\p{M}\p{N}-]{1,63}\.){1,8}[\p{L}\p{M}]{2,24})/gu;
 const FILE_NAME_DOMAIN = /\.(?:png|jpe?g|gif|webp|avif|svg|ico|js|mjs|cjs|jsx|tsx|css|json|map)$/i;
 const PRERELEASE_DOMAIN = /^\d+\.\d+\.\d+-/;
 const URL_USER_INFO_PATTERN = /([a-z][a-z0-9+.-]{0,30}:\/\/)[^\s/?#"'<>]{1,256}@/gi;
@@ -36,6 +36,8 @@ const MAX_WORD_CHARS = 40;
 const WORD_VALUE = /^[(:]{0,2}\p{L}[\p{L}\p{M}]*(?:[-_'][\p{L}\p{M}]+)*[.!?:)\]}]*$/u;
 const PASSWORD_PROSE =
   /^(?:required|missing|invalid|incorrect|obrigatóri[ao]|inválid[ao]|incorret[ao]|ausente)[.!)\]}]*$/i;
+const BARE_KEY_LEAD = /^chave["']?\s{0,4}(?:=|%3D)/i;
+const TRANSLATION_KEY = /^[a-z][a-zA-Z_-]*(?:\.(?:[a-zA-Z_-]+|\d{1,3}))+[.)\]}]*$/;
 const POSITION_VALUE = /^\d{1,7}(?::\d{1,7})+\)?$/;
 const QUERY_SECRET_PATTERN = new RegExp(
   `((?<=[?&#]|%3F|%26)(?:code|codigo|key|sid|auth)(?:=|%3D))${VALUE_CHAR}{${MIN_SECRET_CHARS},}`,
@@ -49,7 +51,8 @@ const DIGIT = /\d/;
 const LOWER_CASE_LETTER = /[a-z]/;
 const NATIONAL_ID_PATTERN = /(?<![\w.])\d{3}\.\d{3}\.\d{3}-\d{2}(?!\w)/g;
 const INTERNATIONAL_PHONE_PATTERN = /(?<![\w.+])(?:\+|%2B)\d(?:[ ().-]{0,2}\d){9,14}(?!\d)/gi;
-const AREA_CODE_PHONE_PATTERN = /\(\d{2}\) ?\d{4,5}[ .-]?\d{4}(?!\d)/g;
+const AREA_CODE_PHONE_PATTERN =
+  /\(\d{2}\) ?(?:\d{4,5}-\d{4}|9\d{4}[ .]?\d{4}|[2-5]\d{3}[ .]\d{4})(?!\d)/g;
 const EMAIL_PLACEHOLDER = '<email>';
 const TOKEN_PLACEHOLDER = '<token>';
 const ID_PLACEHOLDER = '<id>';
@@ -58,14 +61,20 @@ const PHONE_PLACEHOLDER = '<phone>';
 const RUN_PATTERN = /\S+/g;
 const PIECE_END_PATTERN = /(["'`](?=[,)\]}:;.]|$)|[<>])/;
 const URL_LEAD = /:\/\//;
-const ROOTED_PATH_LEAD = /(?:^|[("'`=@<[])\.{0,2}\/(?=[\w%.~?#-])/;
-const RELATIVE_PATH_LEAD = /^\(?[\w.~-]{1,64}\/(?=[\w%.~-])/;
+const ROUTE_GROUP = String.raw`\((?:\.{1,3}\)|[\p{L}\p{N}_-]+\)(?=[/?#:.]|$))`;
+const ROUTE_PARAMETER = String.raw`\[{1,2}(?:\.{3})?[\p{L}\p{N}_-]+\]{1,2}(?=[/?#:.]|$)`;
+const PATH_SEGMENT_START = `[\\p{L}\\p{N}_%.~@-]|${ROUTE_GROUP}|${ROUTE_PARAMETER}`;
+const ROOTED_PATH_LEAD = new RegExp(
+  `(?:^|[("'\`=@<[])\\.{0,2}/(?=${PATH_SEGMENT_START}|[?#/])`,
+  'u',
+);
+const RELATIVE_PATH_LEAD = new RegExp(`^\\(?[\\w.~-]{1,64}/(?=${PATH_SEGMENT_START})`, 'u');
 const QUERY_OR_FRAGMENT_START = /[?#]/;
 const POSITION_TAIL = /(?::\d+){0,2}\)?,?$/;
 
 const CUT_PLACEHOLDER = '<cut>';
 const CUT_RUN_PATTERN = /(?<!\S)\S*$/;
-const HEAD_UP_TO_DELIMITER = /^.*["'`()[\]{}<>,;:|?&#!\\]/s;
+const HEAD_UP_TO_DELIMITER = /^.*(?:["`()[\]{}<>,;:|?&#!\\]|(?<![\p{L}\p{N}.])')/su;
 const CUT_PHONE_LEAD = /(?:(?:\+|%2B)\d|\(\d{2}\))[\d ().-]{0,24}$/i;
 const OPENER_LOOKBACK_CHARS = 64;
 const SECRET_OPENER_PATTERN = new RegExp(
@@ -94,6 +103,7 @@ function namedSecret(match: string, lead: string, value: string): string {
   const isProseShaped = COLON_SEPARATOR.test(lead) && !QUOTE.test(lead);
   const minimum = isPassword && !isProseShaped ? MIN_PASSWORD_CHARS : MIN_SECRET_CHARS;
   if (value.length < minimum) return match;
+  if (BARE_KEY_LEAD.test(lead) && TRANSLATION_KEY.test(value)) return match;
   const isProse = isPassword ? PASSWORD_PROSE.test(value) : isPlainValue(value);
   if (isProseShaped && isProse) return match;
   return `${lead}${TOKEN_PLACEHOLDER}`;

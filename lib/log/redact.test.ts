@@ -74,9 +74,17 @@ const REMOVED: readonly (readonly [string, string])[] = [
   [`assinatura=${VALUE}`, 'assinatura=<token>'],
   [`falhou, código=${VALUE}`, 'falhou, código=<token>'],
   [`GET /a?codigo=${'Q'.repeat(12)}`, 'GET /a?codigo=<token>'],
+  ["mail joana.d'avila@example.com now", 'mail <email> now'],
+  ["mail 'jane@example.com' now", "mail '<email>' now"],
+  ['call (11) 3333 4444 now', 'call <phone> now'],
+  ['chave=abc12.def34 recusada', 'chave=<token> recusada'],
+  ['chave_api=home.hero.title', 'chave_api=<token>'],
 ];
 
 const KEPT: readonly string[] = [
+  'Error (42) 20261225 rows',
+  'chave=home.hero.title',
+  'falta a chave=projects.0.title, veja',
   'Unexpected token \'<\', "<!DOCTYPE" is not valid JSON',
   'Unexpected token: identifier',
   'Unexpected token: punctuator, expected: name',
@@ -207,6 +215,16 @@ describe('withoutUrlQueries', () => {
     ['GET /?q=Maria failed', 'GET / failed'],
     ['Invalid regular expression: /(?<year>x)/', 'Invalid regular expression: /(?<year>x)/'],
     ["'#__next' is not a valid selector", "'#__next' is not a valid selector"],
+    ['GET //h.dev/a?name=Maria failed', 'GET //h.dev/a failed'],
+    ['GET /área?nome=Maria failed', 'GET /área failed'],
+    ['GET /[id]/edit?name=Maria failed', 'GET /[id]/edit failed'],
+    ['GET /[[...slug]]?name=Maria failed', 'GET /[[...slug]] failed'],
+    ['GET /(group)/a?name=Maria failed', 'GET /(group)/a failed'],
+    ['GET /@slot/a?name=Maria failed', 'GET /@slot/a failed'],
+    ['GET app/[id]/edit?name=Maria failed', 'GET app/[id]/edit failed'],
+    ['    at f (/[root]/a.js?name=Maria:1:2)', '    at f (/[root]/a.js:1:2)'],
+    ['bad pattern /[a-z]+?/ here', 'bad pattern /[a-z]+?/ here'],
+    ['bad pattern /(?:ab)?c/ here', 'bad pattern /(?:ab)?c/ here'],
   ])('turns %s into %s', (text, cleaned) => {
     expect(withoutUrlQueries(text)).toBe(cleaned);
   });
@@ -230,6 +248,7 @@ const secret = fc.oneof(
     .tuple(privateText(4), privateText(4), privateText(4))
     .map(([head, body, sign]) => [`eyJ${head}`, body, sign].join('.')),
   privateText(16).map((body) => `sk-${body}1`),
+  privateText(3).map((name) => `Q'Q${name}@ZQ.QZ`),
   fc
     .tuple(
       fc.constantFrom('password=', 'token: ', 'senha: ', '"secret":"', 'Authorization: Basic '),
@@ -288,6 +307,9 @@ describe('withoutCutTail', () => {
     ['open https://h.dev/list,abc', 'open https://h.dev/list,<cut>'],
     ['xxxxxxxx', '<cut>'],
     ['ends on a space ', 'ends on a space <cut>'],
+    ["mail joana.d'avila@exam", 'mail <cut>'],
+    ["mail joana.d'", 'mail <cut>'],
+    ["{'detail':'xxxx", "{'detail':'<cut>"],
   ])('cuts %s to %s', (text, cleaned) => {
     expect(cut(text)).toBe(cleaned);
   });
