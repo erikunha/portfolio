@@ -5,6 +5,7 @@ const LOG_FIELD_MAX_CHARS = 2_000;
 const UNKNOWN_ERROR_NAME = 'UnknownError';
 const MAX_CLAMP_DEPTH = 4;
 const ECHOED_CONTENT_PLACEHOLDER = '[removed]';
+const TOO_DEEP_PLACEHOLDER = '[too deep]';
 const STORE_CONTENT_MARKERS: readonly string[] = ['command was:', 'Unable to parse response body:'];
 const ERROR_CONTENT_MARKERS: readonly string[] = [
   ...STORE_CONTENT_MARKERS,
@@ -142,14 +143,12 @@ function clampValue(value: unknown, depth: number): unknown {
     return clampLogField(withoutSecrets(withoutStoreContent(value)));
   }
   if (value instanceof Error) return describeAt(value, depth, true);
-  if (depth >= MAX_CLAMP_DEPTH) return value;
+  if (!Array.isArray(value) && !isPlainObject(value)) return value;
+  if (depth >= MAX_CLAMP_DEPTH) return TOO_DEEP_PLACEHOLDER;
   if (Array.isArray(value)) return value.map((item) => clampValue(item, depth + 1));
-  if (isPlainObject(value)) {
-    return Object.fromEntries(
-      Object.entries(value).map(([key, item]) => [key, clampValue(item, depth + 1)]),
-    );
-  }
-  return value;
+  return Object.fromEntries(
+    Object.entries(value).map(([key, item]) => [key, clampValue(item, depth + 1)]),
+  );
 }
 
 export function clampLogContext(ctx: Record<string, unknown>): Record<string, unknown> {

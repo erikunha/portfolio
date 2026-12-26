@@ -65,12 +65,12 @@ describe('clampLogContext', () => {
   it.each([
     ['objects', (value: unknown) => ({ in: value })],
     ['lists', (value: unknown) => [value]],
-  ])('stops walking nested %s after the fourth level', (_name, wrap) => {
+  ])('replaces what lies below the fourth level of nested %s', (_name, wrap) => {
     const fourDown = wrap(wrap(wrap(LONG)));
-    const fiveDown = wrap(fourDown);
+    const fiveDown = wrap(wrap(wrap(wrap(['sk', 'a1b2'.repeat(6)].join('-')))));
     expect(logError.clampLogContext({ fourDown, fiveDown })).toEqual({
       fourDown: wrap(wrap(wrap(CUT))),
-      fiveDown,
+      fiveDown: wrap(wrap(wrap('[too deep]'))),
     });
   });
 });
