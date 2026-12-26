@@ -16,6 +16,7 @@ import { hermeticEnv } from '@/__tests__/helpers/hermetic-git';
 import { main } from '@/scripts/gates/seeded-faults';
 
 const SUBPROCESS_TEST_TIMEOUT_MS = 120_000;
+const LOOP_DEADLINES = { cleanRunMs: 60_000, faultedFloorMs: 5_000 };
 const VITEST = resolve('node_modules/vitest/vitest.mjs');
 const FILES = {
   '.gitignore': 'node_modules\n',
@@ -31,10 +32,18 @@ const FILES = {
     '};',
     '',
   ].join('\n'),
-  'a.js': "export const word = 'kept';\nexport const spare = 'spare';\nexport const wait = 0;\n",
+  'a.js': [
+    "export const word = 'kept';",
+    "export const spare = 'spare';",
+    'export const wait = 0;',
+    'export const stride = 1;',
+    'export function count() { let total = 0; while (total < 3) total += stride; return total; }',
+    '',
+  ].join('\n'),
   'a.test.js': [
     "import { expect, test } from 'vitest';",
-    "import { wait, word } from './a.js';",
+    "import { count, wait, word } from './a.js';",
+    "test('counts to three', () => { expect(count()).toBe(3); });",
     "test('says the word', () => { expect(word).toBe('kept'); });",
     "test('answers in time', () => new Promise((done) => { if (!wait) done(); }), 200);",
     '',
@@ -84,7 +93,7 @@ afterAll(() => {
   rmSync(root, { recursive: true, force: true });
 });
 
-async function seeded(file: string, old: string, next: string) {
+async function seeded(file: string, old: string, next: string, deadlines?: typeof LOOP_DEADLINES) {
   const list = join(root, 'list.json');
   const scope = join(root, 'scope.txt');
   const result = join(root, 'result.json');
@@ -100,6 +109,7 @@ async function seeded(file: string, old: string, next: string) {
   const lines: string[] = [];
   const code = await main([list, scope, result], {
     cwd: repo,
+    ...(deadlines && { deadlines }),
     log: (line) => lines.push(line),
     err: (line) => lines.push(line),
   });
@@ -119,6 +129,20 @@ describe('seeded faults with Vitest itself', { timeout: SUBPROCESS_TEST_TIMEOUT_
       code: 0,
       verdict: 'missed',
     });
+  });
+
+  it('stops a fault that never leaves a synchronous loop, names it and restores the file', async () => {
+    const { code, verdict, lines } = await seeded(
+      'a.js',
+      'stride = 1',
+      'stride = 0',
+      LOOP_DEADLINES,
+    );
+    expect({ code, verdict }).toEqual({ code: 2, verdict: null });
+    expect(lines).toEqual([
+      expect.stringContaining('seeded-faults: F1: not measured, still running at the'),
+    ]);
+    expect(readFileSync(join(repo, 'a.js'), 'utf8')).toBe(FILES['a.js']);
   });
 
   it.each([

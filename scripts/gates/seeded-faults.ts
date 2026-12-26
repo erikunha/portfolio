@@ -1,4 +1,4 @@
-import { spawn } from 'node:child_process';
+import { spawn, spawnSync } from 'node:child_process';
 import { createHash, randomUUID } from 'node:crypto';
 import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -19,15 +19,25 @@ export interface RunOutcome {
   report?: unknown;
 }
 
-type RunTests = (targets: readonly string[], interrupted: AbortSignal) => Promise<RunOutcome>;
+type RunTests = (targets: readonly string[], stopped: AbortSignal) => Promise<RunOutcome>;
+
+interface Deadlines {
+  cleanRunMs: number;
+  faultedFloorMs: number;
+}
 
 interface MainOptions {
+  deadlines?: Deadlines;
   cwd?: string;
   run?: RunTests;
   log?: (line: string) => void;
   err?: (line: string) => void;
 }
 
+const CLEAN_RUN_DEADLINE_MS = 600_000;
+const FAULTED_RUN_DEADLINE_FLOOR_MS = 120_000;
+const FAULTED_RUN_DEADLINE_PER_CLEAN_RUN = 5;
+const MS_PER_SECOND = 1000;
 const EXIT_OK = 0;
 const EXIT_LOST = 1;
 const EXIT_INFRA = 2;
@@ -125,6 +135,7 @@ interface Session {
   scope: readonly string[];
   run: RunTests;
   interrupted: AbortSignal;
+  deadlines: Deadlines;
 }
 
 function readJson<T>(cwd: string, path: string, schema: z.ZodType<T>): T {
@@ -202,12 +213,30 @@ function prepare(cwd: string, faults: readonly Fault[]): Seed[] {
   });
 }
 
-function killGroup(leader: number): void {
+function kill(target: number): void {
   try {
-    process.kill(-leader, 'SIGKILL');
+    process.kill(target, 'SIGKILL');
   } catch (error) {
     if ((error as NodeJS.ErrnoException).code !== 'ESRCH') throw error;
   }
+}
+
+function descendantsOf(root: number): number[] {
+  const table = spawnSync('ps', ['-A', '-o', 'pid=,ppid='], { encoding: 'utf8' }).stdout ?? '';
+  const children = new Map<number, number[]>();
+  for (const line of table.split('\n')) {
+    const [pid, parent] = line.trim().split(/\s+/).map(Number);
+    if (pid && parent) children.set(parent, [...(children.get(parent) ?? []), pid]);
+  }
+  const tree = [root];
+  for (const pid of tree) tree.push(...(children.get(pid) ?? []));
+  return tree.slice(1);
+}
+
+function killTree(leader: number): void {
+  const descendants = descendantsOf(leader);
+  kill(-leader);
+  for (const pid of descendants) kill(pid);
 }
 
 interface ReportedError {
@@ -258,7 +287,7 @@ function reportIn(path: string): unknown {
 }
 
 function vitestRelated(cwd: string): RunTests {
-  return (targets, interrupted) =>
+  return (targets, stopped) =>
     new Promise((done, fail) => {
       const temporary = mkdtempSync(join(tmpdir(), 'seeded-faults-run-'));
       const path = join(temporary, 'report.json');
@@ -270,14 +299,16 @@ function vitestRelated(cwd: string): RunTests {
       });
       const chunks: Buffer[] = [];
       const stop = (): void => {
-        if (child.pid) killGroup(child.pid);
+        if (child.pid) killTree(child.pid);
+        child.stdout.destroy();
+        child.stderr.destroy();
       };
-      interrupted.addEventListener('abort', stop, { once: true });
+      stopped.addEventListener('abort', stop, { once: true });
       child.stdout.on('data', (chunk: Buffer) => chunks.push(chunk));
       child.stderr.on('data', (chunk: Buffer) => chunks.push(chunk));
       child.on('error', fail);
       child.on('close', (status, signal) => {
-        interrupted.removeEventListener('abort', stop);
+        stopped.removeEventListener('abort', stop);
         const report = reportIn(path);
         rmSync(temporary, { recursive: true, force: true });
         done({ status, signal, report, output: Buffer.concat(chunks).toString('utf8') });
@@ -336,34 +367,48 @@ export function judge({ status, signal, output, report }: RunOutcome): Measureme
 const unmeasured = (label: string, why: string): string =>
   `${label}: not measured, ${why}, run again`;
 
-async function runSeeded(seed: Seed, { scope, run, interrupted }: Session): Promise<RunOutcome> {
+async function measured(
+  limitMs: number,
+  { scope, run, interrupted }: Session,
+): Promise<Measurement> {
+  const deadline = AbortSignal.timeout(limitMs);
+  const outcome = await run(scope, AbortSignal.any([interrupted, deadline]));
+  if (!deadline.aborted) return judge(outcome);
+  const seconds = Math.ceil(limitMs / MS_PER_SECOND);
+  return notMeasured(`still running at the ${seconds} s deadline, stopped`);
+}
+
+async function runSeeded(seed: Seed, limitMs: number, session: Session): Promise<Measurement> {
+  const { interrupted } = session;
   const restore = (): void => writeFileSync(seed.path, seed.original);
   interrupted.addEventListener('abort', restore, { once: true });
   try {
     writeFileSync(seed.path, seed.edited);
-    return await run(scope, interrupted);
+    return await measured(limitMs, session);
   } finally {
     interrupted.removeEventListener('abort', restore);
     restore();
   }
 }
 
-async function requireGreen({ scope, run, interrupted }: Session): Promise<void> {
-  const outcome = await run(scope, interrupted);
-  if (interrupted.aborted) throw new Error('interrupted');
-  const measurement = judge(outcome);
+async function requireGreen(limitMs: number, session: Session): Promise<void> {
+  const measurement = await measured(limitMs, session);
+  if (session.interrupted.aborted) throw new Error('interrupted');
   if (measurement.kind === 'not-measured') throw new Error(unmeasured('baseline', measurement.why));
   if (measurement.kind === FAILED) throw new Error('tests fail without any fault');
 }
 
 async function outcomesOf(seeds: readonly Seed[], session: Session): Promise<Outcomes> {
-  await requireGreen(session);
+  const { cleanRunMs, faultedFloorMs } = session.deadlines;
+  const started = performance.now();
+  await requireGreen(cleanRunMs, session);
+  const cleanMs = performance.now() - started;
+  const limitMs = Math.ceil(Math.max(faultedFloorMs, cleanMs * FAULTED_RUN_DEADLINE_PER_CLEAN_RUN));
   const outcomes: Outcomes = {};
   const unknown: string[] = [];
   for (const seed of seeds) {
-    const outcome = await runSeeded(seed, session);
+    const measurement = await runSeeded(seed, limitMs, session);
     if (session.interrupted.aborted) throw new Error(`interrupted, restored ${seed.file}`);
-    const measurement = judge(outcome);
     if (measurement.kind === 'not-measured') unknown.push(unmeasured(seed.id, measurement.why));
     else {
       const verdict = measurement.kind === FAILED ? CAUGHT : MISSED;
@@ -371,20 +416,19 @@ async function outcomesOf(seeds: readonly Seed[], session: Session): Promise<Out
     }
   }
   if (unknown.length > 0) throw new Error(unknown.join('\n'));
-  await requireGreen(session);
+  await requireGreen(limitMs, session);
   return outcomes;
 }
 
 async function interruptible(
   seeds: readonly Seed[],
-  scope: readonly string[],
-  run: RunTests,
+  session: Omit<Session, 'interrupted'>,
 ): Promise<Outcomes> {
   const controller = new AbortController();
   const stop = (): void => controller.abort();
   for (const signal of STOP_SIGNALS) process.on(signal, stop);
   try {
-    return await outcomesOf(seeds, { scope, run, interrupted: controller.signal });
+    return await outcomesOf(seeds, { ...session, interrupted: controller.signal });
   } finally {
     for (const signal of STOP_SIGNALS) process.off(signal, stop);
   }
@@ -392,7 +436,7 @@ async function interruptible(
 
 async function runList(
   [listPath, scopePath, resultPath]: [string, string, string],
-  { cwd, run, log }: Required<MainOptions>,
+  { cwd, run, log, deadlines }: Required<MainOptions>,
 ): Promise<number> {
   const result = resolve(cwd, resultPath);
   if (existsSync(result)) {
@@ -403,7 +447,7 @@ async function runList(
   const scope = readScope(cwd, scopePath);
   const seeds = prepare(cwd, faults);
   const tree = treeFingerprint(cwd, [result]);
-  const outcomes = await interruptible(seeds, scope, run);
+  const outcomes = await interruptible(seeds, { scope, run, deadlines });
   if (treeFingerprint(cwd, [result]) !== tree)
     throw new Error('the tree changed during the run, run again');
   const written = { run: randomUUID(), tree, scope, faults: outcomes };
@@ -457,6 +501,10 @@ export async function main(argv: readonly string[], options: MainOptions = {}): 
     log: (line) => process.stdout.write(`${line}\n`),
     err: (line) => process.stderr.write(`${line}\n`),
     run: vitestRelated(cwd),
+    deadlines: {
+      cleanRunMs: CLEAN_RUN_DEADLINE_MS,
+      faultedFloorMs: FAULTED_RUN_DEADLINE_FLOOR_MS,
+    },
     ...options,
     cwd,
   };

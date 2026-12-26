@@ -52,6 +52,8 @@
 
 A fault or a mutant is caught only when a named test failed because of it in a run that finished cleanly. A timeout, a crash, a worker that did not start, an error outside a test, a missing report and a status the tool does not know are not measured. Then both commands exit 2 and never say `held`.
 
+An endless synchronous loop never reaches a test timeout, so `faults:run` also limits each test run on the wall clock. The run without a fault has 10 minutes. Each faulted run has 5 times what that run took, and at least 120 seconds. At the limit the tool stops the run and its child processes, restores the file and reports the fault as not measured. `mutants:compare` relies on the timeouts of Stryker.
+
 | Mutant before | after `Killed` | after `Survived` or `NoCoverage` | after anything else |
 | --- | --- | --- | --- |
 | `Killed` | held | lost, exit 1 | exit 2 |
