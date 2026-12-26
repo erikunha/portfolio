@@ -1,5 +1,6 @@
 import { act, render } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import '@/instrumentation-client';
 import { CHUNK_RECOVERY_STORAGE_KEY } from '@/lib/errors/chunk-load-recovery.client';
 import { useErrorReport } from './ErrorPages.client';
 import { GlobalErrorPage } from './GlobalErrorPage.client';

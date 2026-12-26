@@ -22,9 +22,10 @@ export function ContactTimezoneLazy({
   children: ReactNode;
   copy: ContactContent['timezone'];
 }) {
-  const hostRef = useRef<HTMLDivElement>(null);
+  const hostRef = useRef<HTMLFieldSetElement>(null);
   const near = useInView(hostRef, { rootMargin: `${PRELOAD_MARGIN_PX}px`, once: true });
   const [[Live, attempt], setLoad] = useState<[typeof FirstPanel, number]>([FirstPanel, 0]);
+  const [landed, setLanded] = useState(0);
 
   const retry = () => {
     hostRef.current?.focus({ preventScroll: true });
@@ -36,28 +37,45 @@ export function ContactTimezoneLazy({
       {children}
     </>
   );
+  const failure = (sentence: string, exit: ReactNode) => (
+    <div className="ctz-failed">
+      <p role="alert">{sentence}</p>
+      {exit}
+      {still}
+    </div>
+  );
 
   return (
-    <div className="ctz-host" ref={hostRef} tabIndex={-1}>
+    <fieldset className="ctz-host" ref={hostRef} tabIndex={-1} aria-label={copy.title}>
+      {attempt > 0 && (
+        <p role="status" className="sr-only">
+          {landed === attempt && copy.loaded}
+        </p>
+      )}
       {near ? (
         <LazyIsland
           key={attempt}
+          asked={attempt > 0}
           loading={still}
-          failed={
-            <div className="ctz-failed">
-              <p role="status">{copy.failed}</p>
-              <button type="button" className="eb-reload" onClick={retry}>
-                {copy.retry}
-              </button>
-              {still}
-            </div>
-          }
+          failed={failure(
+            copy.failed,
+            <button type="button" className="eb-reload" onClick={retry}>
+              {copy.retry}
+            </button>,
+          )}
+          stale={failure(
+            copy.stale,
+            <a className="eb-reload" href={window.location.pathname}>
+              {copy.reload}
+            </a>,
+          )}
         >
           <Live copy={copy} />
+          {attempt > 0 && <i hidden ref={() => setLanded(attempt)} />}
         </LazyIsland>
       ) : (
         still
       )}
-    </div>
+    </fieldset>
   );
 }

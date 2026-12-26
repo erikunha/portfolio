@@ -1,8 +1,8 @@
 'use client';
 
-import { recoverFromChunkLoadError } from '@/lib/errors/chunk-load-recovery.client';
 import { readText } from '@/lib/errors/read-thrown';
 import { MAX_MESSAGE_LENGTH, MAX_STACK_LENGTH } from '@/lib/errors/report-limits';
+import { requestChunkRecovery } from '@/lib/errors/request-chunk-recovery.client';
 import { RETRY_AFTER_HEADER } from '@/lib/http/stream-protocol';
 import { MS_PER_MINUTE, MS_PER_SECOND } from '@/lib/time/time';
 
@@ -131,7 +131,7 @@ function errorStack(value: unknown): string | undefined {
 
 function handleError(state: BridgeState, event: ErrorEvent): void {
   report(state, event.message ?? 'unknown error', errorStack(event.error));
-  recoverFromChunkLoadError(event.error ?? event.message);
+  requestChunkRecovery(event.error ?? event.message);
 }
 
 function handleRejection(state: BridgeState, event: PromiseRejectionEvent): void {
@@ -139,7 +139,7 @@ function handleRejection(state: BridgeState, event: PromiseRejectionEvent): void
   const reasonText = typeof reason === 'string' ? reason : 'unhandled promise rejection';
   const message = (reason instanceof Error ? readText(reason, 'message') : undefined) ?? reasonText;
   report(state, message, errorStack(reason));
-  recoverFromChunkLoadError(reason);
+  requestChunkRecovery(reason);
 }
 
 function install(win: Window): void {

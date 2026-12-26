@@ -54,6 +54,7 @@ describe('recoverFromChunkLoadError', () => {
     vi.stubGlobal('window', {
       sessionStorage: storage,
       location: { origin: ORIGIN, reload },
+      document: { querySelectorAll: () => [] },
     });
     vi.stubGlobal('fetch', server);
   });

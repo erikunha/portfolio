@@ -271,6 +271,7 @@ lib/dom/prerender.client.ts          # afterActivation: defers load-time effects
 lib/motion/motion-bootstrap.ts       # the pre-paint script that sets body[data-motion]
 lib/errors/                          # client error bridge, chunk-load recovery, fingerprint
 instrumentation.ts                   # onRequestError: one log line per server error
+instrumentation-client.ts            # client startup: chunk-load recovery
 next.config.ts                       # security headers, CSP and the Speculation-Rules header
 vercel.json                          # cron schedules
 
@@ -488,7 +489,7 @@ Contact logs carry only `requestId` and `msgId`, never provider errors, addresse
 ### Timezone panel
 
 The panel renders on the server as a dim land map with Erik's pin.
-Until the island is there, the panel also states Erik's working hours. If the island does not load, the panel says so in one sentence, hides the unknown-time rows and offers a button that loads it again without reloading the page. Without script the rows stay hidden too.
+Until the island is there, the panel also states Erik's working hours. If the island does not load, the panel says so in one sentence, hides the unknown-time rows and offers a button that loads it again without reloading the page, not even when the file turns out to be gone. Once the server confirms that the file is gone and the page has to stay, the button gives way to a link that loads the page again when the visitor chooses. Without script the rows stay hidden too.
 The lazy island adds clocks, the lit map, the visitor pin and route, a combobox over `Intl.supportedValuesOf('timeZone')`, hour rows, the best slot and a propose action.
 `lib/timezone/` computes the overlap from `Intl` alone.
 The form and the panel share a message store (`createMessageStore`, one instance per `ContactIslandProvider`) read through `useSyncExternalStore`.
@@ -549,6 +550,8 @@ A change fails to merge if it regresses past a budget.
   Repeats within 100 ms are deduplicated, sending is capped at 200 reports per window, and it backs off after a failure.
 - The window error bridge, error boundaries and Next error pages share `lib/errors/chunk-load-recovery.client.ts`.
   A chunk error reloads the tab only when the server confirms that the chunk is gone: the helper takes the `/_next/static/` address from the Turbopack message, asks its own origin for it with a `HEAD` request that skips the browser cache, and reloads on 404 or 410, once per ten minutes if session storage is available.
+  It never reloads while a text field holds something, and never for a load that the visitor asked for.
+  The logic lives in one chunk, loaded by `instrumentation-client.ts`; every caller reaches it through `lib/errors/request-chunk-recovery.client.ts`.
   Any other answer, a request that fails (offline, or aborted because the visitor is leaving) and a message without an address keep the document and the fallback.
   The message must start with the loader's own text, the request gives up after 5 s, and no reload follows a navigation to another document that already started (Navigation API, where the browser has it).
 - `app/api/log/route.ts` validates with zod and stores the record in Upstash KV under `err:{release}:{yyyy-mm-dd}:{fingerprint}` with a 7-day TTL and the stack cut to 4096 characters.

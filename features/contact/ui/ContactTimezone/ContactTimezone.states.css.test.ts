@@ -15,6 +15,13 @@ describe('timezone placeholder rows', () => {
     expect(declValue(spinner, 'display')).toBe('none');
   });
 
+  it('leave the failure sentence, which is an alert, in the panel type and spacing', () => {
+    const [notice] = rulesWithSelector(stylesheet, '.ctz-failed > [role="alert"]');
+
+    expect(declValue(notice, 'font-size')).toBe('var(--text-xs)');
+    expect(declValue(notice, 'margin')).toBe('0 0 var(--phi-space-2)');
+  });
+
   it('are hidden without script, where nothing will ever fill them', () => {
     const [rows] = rulesInMedia(stylesheet, SCRIPTLESS, '.ctz-sync-row');
 

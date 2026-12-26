@@ -1,6 +1,7 @@
 import { act, render, screen } from '@testing-library/react';
 import { lazy } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import '@/instrumentation-client';
 import { LazyIsland } from '@/components/LazyIsland';
 import { CHUNK_RECOVERY_STORAGE_KEY } from '@/lib/errors/chunk-load-recovery.client';
 import { ErrorBoundary } from './ErrorBoundary.client';
@@ -60,6 +61,19 @@ describe('chunk load recovery', () => {
     await vi.advanceTimersByTimeAsync(0);
     expect(reload).toHaveBeenCalledTimes(1);
     expect(posted(fetchSpy).some((body) => body.includes(CHUNK_MESSAGE))).toBe(true);
+  });
+
+  it('swaps the fallback of an island once the page has to stay on a removed chunk', async () => {
+    window.sessionStorage.setItem(CHUNK_RECOVERY_STORAGE_KEY, String(Date.now()));
+    render(
+      <ErrorBoundary fallback={<p>try again</p>} stale={<p>load the page again</p>}>
+        <CrashWith error={chunkError()} />
+      </ErrorBoundary>,
+    );
+    await act(() => vi.advanceTimersByTimeAsync(0));
+    expect(screen.getByText('load the page again')).toBeTruthy();
+    expect(screen.queryByText('try again')).toBeNull();
+    expect(reload).not.toHaveBeenCalled();
   });
 
   it('shows a reload button and keeps the document while the server still has the chunk', async () => {

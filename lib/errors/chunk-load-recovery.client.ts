@@ -1,4 +1,8 @@
 import { attempt } from '@/lib/errors/read-thrown';
+import type {
+  ChunkRecovery,
+  ChunkRecoveryHolder,
+} from '@/lib/errors/request-chunk-recovery.client';
 import { MS_PER_MINUTE } from '@/lib/time/time';
 
 export const CHUNK_RECOVERY_STORAGE_KEY = 'chunk-recovery-at';
@@ -30,22 +34,31 @@ function claimRecovery(now: number): boolean {
   }
 }
 
-async function reloadIfGone(address: string): Promise<void> {
+function holdsTypedText(): boolean {
+  const fields = window.document.querySelectorAll<HTMLInputElement>(
+    'input:not([type=hidden]),textarea',
+  );
+  return Array.from(fields).some((field) => field.value !== '');
+}
+
+async function reloadIfGone(address: string, onStays?: () => void, asked?: boolean): Promise<void> {
   const { status } = await fetch(address, {
     method: 'HEAD',
     cache: 'no-store',
     signal: AbortSignal.timeout(PROBE_TIMEOUT_MS),
   });
   const gone = status === HTTP_NOT_FOUND || status === HTTP_GONE;
-  if (gone && !leaving && claimRecovery(Date.now())) {
-    window.location.reload();
-  }
+  if (!gone || leaving) return;
+  if (!asked && !holdsTypedText() && claimRecovery(Date.now())) window.location.reload();
+  else onStays?.();
 }
 
-export function recoverFromChunkLoadError(error: unknown): void {
+export const recoverFromChunkLoadError: ChunkRecovery = (error, onStays, asked) => {
   const address = attempt(() => {
     const message = error instanceof Error ? error.message : error;
     return typeof message === 'string' ? FAILED_CHUNK_PATTERN.exec(message)?.[1] : undefined;
   });
-  if (address) reloadIfGone(address).catch(() => undefined);
-}
+  if (address) reloadIfGone(address, onStays, asked).catch(() => undefined);
+};
+
+(globalThis as ChunkRecoveryHolder).recoverChunk = recoverFromChunkLoadError;

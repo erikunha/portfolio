@@ -1,6 +1,7 @@
 import { act, render, screen, waitFor } from '@testing-library/react';
 import { renderToString } from 'react-dom/server';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import '@/instrumentation-client';
 import { contactCopy } from '@/content/contact-copy';
 import { SITE_LOCALE } from '@/content/site-locale';
 import { erikAvailability } from '@/lib/timezone/overlap';
@@ -9,14 +10,18 @@ import { ContactTimezoneLazy } from './ContactTimezoneLazy.client';
 const chunk = vi.hoisted(() => ({ broken: true }));
 
 vi.mock('./ContactTimezone.client', () => ({
-  ContactTimezone: () => {
-    if (chunk.broken) throw new Error('chunk failed to load');
-    return <p>live clock</p>;
+  get ContactTimezone() {
+    if (chunk.broken) {
+      throw new Error('Failed to load chunk /_next/static/chunks/clock.js from module 1');
+    }
+    return () => <p>live clock</p>;
   },
 }));
 
 const copy = contactCopy[SITE_LOCALE.en].timezone;
 const SAO_PAULO_OFFSET = '-03:00';
+const HTTP_OK = 200;
+const HTTP_NOT_FOUND = 404;
 
 function saoPaulo(clock: string): Date {
   return new Date(`2026-11-02T${clock}:00${SAO_PAULO_OFFSET}`);
@@ -30,26 +35,35 @@ function panel() {
   );
 }
 
+const reload = vi.fn();
+let chunkStatus = HTTP_OK;
+
 beforeEach(() => {
   chunk.broken = true;
+  chunkStatus = HTTP_OK;
+  window.sessionStorage.clear();
   vi.stubGlobal('IntersectionObserver', undefined);
+  vi.stubGlobal('location', { ...window.location, reload });
   vi.stubGlobal(
     'fetch',
-    vi.fn(async () => new Response(null, { status: 204 })),
+    vi.fn(async (_input: unknown, init?: RequestInit) => {
+      return new Response(null, { status: init?.method === 'HEAD' ? chunkStatus : HTTP_OK });
+    }),
   );
   vi.spyOn(console, 'error').mockImplementation(() => undefined);
 });
 
 afterEach(() => {
+  reload.mockReset();
   vi.unstubAllGlobals();
   vi.restoreAllMocks();
 });
 
 describe('ContactTimezoneLazy when the island chunk fails', () => {
-  it('says that the live clock did not load and offers to try again', async () => {
+  it('announces that the live clock did not load and offers to try again', async () => {
     render(panel());
 
-    const notice = await screen.findByRole('status');
+    const notice = await screen.findByRole('alert');
 
     expect(notice.textContent).toBe(copy.failed);
     expect(screen.getByRole('button', { name: copy.retry })).toBeTruthy();
@@ -57,7 +71,7 @@ describe('ContactTimezoneLazy when the island chunk fails', () => {
     expect(screen.getByText('static map')).toBeTruthy();
   });
 
-  it('loads the live panel on retry and keeps what the visitor typed elsewhere', async () => {
+  it('loads the live panel on retry, announces it and keeps what was typed elsewhere', async () => {
     render(
       <>
         <input aria-label="message" />
@@ -72,20 +86,54 @@ describe('ContactTimezoneLazy when the island chunk fails', () => {
     await act(async () => retry.click());
 
     await waitFor(() => expect(screen.getByText('live clock')).toBeTruthy());
-    expect(screen.queryByRole('status')).toBeNull();
+    expect(screen.queryByRole('alert')).toBeNull();
     expect(screen.queryByText(copy.erikHours)).toBeNull();
+    expect(screen.getByRole('status').textContent).toBe(copy.loaded);
     expect(message.value).toBe('half a sentence');
+    expect(document.activeElement).toBe(screen.getByRole('group', { name: copy.title }));
     expect(document.activeElement?.contains(screen.getByText('live clock'))).toBe(true);
   });
 
-  it('offers the retry again when the second load fails too', async () => {
+  it('announces the failure again when the second load fails too', async () => {
+    render(panel());
+    const first = await screen.findByRole('alert');
+
+    await act(async () => screen.getByRole('button', { name: copy.retry }).click());
+
+    const second = await screen.findByRole('alert');
+    expect(second.textContent).toBe(copy.failed);
+    expect(second).not.toBe(first);
+    expect(screen.getByRole('status').textContent).toBe('');
+  });
+
+  it('offers a new page load, and does not take it itself, when the file is gone', async () => {
+    chunkStatus = HTTP_NOT_FOUND;
+    render(
+      <>
+        <input aria-label="message" defaultValue="" />
+        {panel()}
+      </>,
+    );
+    screen.getByRole<HTMLInputElement>('textbox', { name: 'message' }).value = 'half';
+
+    const link = await screen.findByRole('link', { name: copy.reload });
+
+    expect(link.getAttribute('href')).toBe(window.location.pathname);
+    expect(screen.getByRole('alert').textContent).toBe(copy.stale);
+    expect(screen.queryByRole('button', { name: copy.retry })).toBeNull();
+    expect(screen.getByText(copy.erikHours)).toBeTruthy();
+    expect(reload).not.toHaveBeenCalled();
+  });
+
+  it('never reloads after a press of the retry button, even with empty fields', async () => {
     render(panel());
     const retry = await screen.findByRole('button', { name: copy.retry });
+    chunkStatus = HTTP_NOT_FOUND;
 
     await act(async () => retry.click());
 
-    expect((await screen.findByRole('status')).textContent).toBe(copy.failed);
-    expect(screen.getByRole('button', { name: copy.retry })).not.toBe(retry);
+    expect(await screen.findByRole('link', { name: copy.reload })).toBeTruthy();
+    expect(reload).not.toHaveBeenCalled();
   });
 });
 
@@ -96,6 +144,7 @@ describe('ContactTimezoneLazy before the island chunk', () => {
     expect(served).toContain(copy.erikHours);
     expect(served).toContain('static map');
     expect(served).not.toContain('<button');
+    expect(served).not.toContain('<a ');
     expect(served).not.toContain(copy.failed);
   });
 

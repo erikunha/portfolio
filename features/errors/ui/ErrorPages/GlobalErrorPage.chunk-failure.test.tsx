@@ -1,5 +1,6 @@
 import { render, screen, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import '@/instrumentation-client';
 import { serverErrorCore } from '@/content/server-error-core';
 import { SITE_LOCALE } from '@/content/site-locale';
 import { GlobalErrorPage } from '@/features/errors/ui/ErrorPages/GlobalErrorPage.client';

@@ -27,6 +27,7 @@ const DESKTOP = { width: WIDTH.DESKTOP, height: 720 };
 const CLOCK_PATTERN = /^\d{2}:\d{2}:\d{2}$/;
 const TICK_TIMEOUT_MS = 5_000;
 const ERROR_STATUS_FLOOR = 400;
+const HTTP_NOT_FOUND = 404;
 const SCROLL_MARGIN_PX = 100;
 const ISLAND_READY_TIMEOUT_MS = 20_000;
 
@@ -389,7 +390,7 @@ async function reachFailedPanel(page: Page, path: string): Promise<Locator> {
   await page.goto(path);
   await scrollToPanel(page);
   const section = page.locator('.contact-timezone');
-  await expect(section.locator('.ctz-failed > [role="status"]')).toBeVisible({
+  await expect(section.locator('.ctz-failed > [role="alert"]')).toBeVisible({
     timeout: ISLAND_READY_TIMEOUT_MS,
   });
   return section;
@@ -403,7 +404,7 @@ for (const { path, locale } of LOCALE_PATHS) {
       await page.setViewportSize({ width, height: DESKTOP.height });
       const section = await reachFailedPanel(page, path);
 
-      await expect(section.getByRole('status')).toHaveText(copy.failed);
+      await expect(section.getByRole('alert')).toHaveText(copy.failed);
       await expect(section.getByText(copy.erikHours)).toBeVisible();
       await expect(section.getByText(UNKNOWN_TIME).filter({ visible: true })).toHaveCount(0);
       await expect(section.locator('.ctz-map')).toBeVisible();
@@ -435,8 +436,83 @@ test('loads the live clock from the keyboard and keeps the typed message', {
     timeout: ISLAND_READY_TIMEOUT_MS,
   });
   await expect(message).toHaveValue('half a sentence');
-  await expect(section.locator('.ctz-host')).toBeFocused();
+  await expect(section.getByRole('group', { name: copy.title })).toBeFocused();
+  await expect(section.getByRole('status').filter({ hasText: copy.loaded })).toHaveCount(1);
   expect(documents).toEqual([]);
+});
+
+async function removeTimezoneScript(page: Page, answer: Promise<void>): Promise<void> {
+  let removed: string | undefined;
+  await page.route('**/_next/static/chunks/**/*.js', async (route) => {
+    const sent = route.request();
+    if (sent.method() === 'HEAD') {
+      if (sent.url() !== removed) return route.continue();
+      await answer;
+      return route.fulfill({ status: HTTP_NOT_FOUND });
+    }
+    const response = await route.fetch();
+    const body = await response.text();
+    if (!body.includes(TIMEZONE_CHUNK_MARKER)) return route.fulfill({ response, body });
+    removed = sent.url();
+    return route.fulfill({ status: HTTP_NOT_FOUND });
+  });
+}
+
+function documentsAsked(page: Page): string[] {
+  const documents: string[] = [];
+  page.on('request', (sent) => {
+    if (sent.isNavigationRequest() && sent.frame() === page.mainFrame()) documents.push(sent.url());
+  });
+  return documents;
+}
+
+for (const { path, locale } of LOCALE_PATHS) {
+  const copy = contactCopy[locale].timezone;
+
+  test(`keeps a half typed message when the clock file is gone on ${path}`, {
+    tag: '@cross-browser',
+  }, async ({ page }) => {
+    const typed = Promise.withResolvers<void>();
+    await removeTimezoneScript(page, typed.promise);
+    const documents = documentsAsked(page);
+    await page.goto(path);
+    await scrollToPanel(page);
+    const message = page.locator('#sec-contact textarea');
+    await message.fill('half a sentence');
+    typed.resolve();
+    await scrollToPanel(page);
+
+    const section = page.locator('.contact-timezone');
+    await expect(section.getByRole('link', { name: copy.reload })).toBeVisible({
+      timeout: ISLAND_READY_TIMEOUT_MS,
+    });
+    await expect(section.getByRole('alert')).toHaveText(copy.stale);
+    await expect(section.getByRole('button', { name: copy.retry })).toHaveCount(0);
+    await expect(message).toHaveValue('half a sentence');
+    expect(await pageOverflowOf(page)).toEqual([]);
+    expect(documents).toHaveLength(1);
+    await drainRoutes(page);
+  });
+}
+
+test('offers a new page load after a retry finds the file gone, and waits to be asked', {
+  tag: '@cross-browser',
+}, async ({ page }) => {
+  const copy = contactCopy[SITE_LOCALE.en].timezone;
+  const section = await reachFailedPanel(page, '/');
+  await drainRoutes(page);
+  await removeTimezoneScript(page, Promise.resolve());
+  const documents = documentsAsked(page);
+
+  await scrollToPanel(page);
+  await section.getByRole('button', { name: copy.retry }).press('Enter');
+
+  const link = section.getByRole('link', { name: copy.reload });
+  await expect(link).toBeVisible({ timeout: ISLAND_READY_TIMEOUT_MS });
+  expect(documents).toEqual([]);
+  await drainRoutes(page);
+  await link.press('Enter');
+  await expect.poll(() => documents.length).toBe(1);
 });
 
 test('states the hours and hides the unknown times without script', async ({ browser }) => {

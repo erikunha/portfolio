@@ -10,6 +10,9 @@ const TimezonePanelSchema = z.object({
   erikHours: CopySchema,
   failed: CopySchema,
   retry: CopySchema,
+  stale: CopySchema,
+  reload: CopySchema,
+  loaded: CopySchema,
   status: z.object({ online: CopySchema, offHours: CopySchema }),
   clocks: z.object({ erik: CopySchema, you: CopySchema, link: CopySchema }),
   map: z.object({

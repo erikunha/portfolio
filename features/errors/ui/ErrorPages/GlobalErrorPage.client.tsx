@@ -5,8 +5,8 @@ import { useEffect } from 'react';
 import { PageMain } from '@/components/PageMain';
 import { type ServerErrorCore, serverErrorCore } from '@/content/server-error-core';
 import { localeOfPath, SITE_HTML_LANG } from '@/content/site-locale';
-import { recoverFromChunkLoadError } from '@/lib/errors/chunk-load-recovery.client';
 import { readText } from '@/lib/errors/read-thrown';
+import { requestChunkRecovery } from '@/lib/errors/request-chunk-recovery.client';
 import { ErrorEmail } from './ErrorEmail';
 import { ErrorHeading } from './ErrorHeading.client';
 import type { RouteErrorProps } from './ErrorPages.client';
@@ -47,7 +47,7 @@ export function GlobalErrorPage({ error, retry }: RouteErrorProps) {
   const locale = localeOfPath(usePathname());
 
   useEffect(() => {
-    recoverFromChunkLoadError(error);
+    requestChunkRecovery(error);
     import('@/lib/errors/report-global-error.client')
       .then(({ reportGlobalError }) => reportGlobalError(error))
       .catch(() => undefined);
