@@ -13,6 +13,7 @@ import type { RouteErrorProps } from './ErrorPages.client';
 import { ERROR_MAIN_CLASS } from './error-main';
 
 const FALLBACK_MONO_FONT = 'ui-monospace, SFMono-Regular, Menlo, Consolas, monospace';
+const DEVICE_WIDTH_VIEWPORT = 'width=device-width, initial-scale=1';
 
 function StaticServerError({
   content,
@@ -56,6 +57,8 @@ export function GlobalErrorPage({ error, retry }: RouteErrorProps) {
   return (
     <html lang={SITE_HTML_LANG[locale]}>
       <body style={{ fontFamily: FALLBACK_MONO_FONT }}>
+        <title>{serverErrorCore[locale].metaTitle}</title>
+        <meta name="viewport" content={DEVICE_WIDTH_VIEWPORT} />
         <StaticServerError
           content={serverErrorCore[locale]}
           retry={retry}
