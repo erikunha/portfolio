@@ -461,7 +461,7 @@ It runs LHCI on the home URL only (desktop, then mobile) as advisory, beside `te
 Do not disable a gate to merge.
 Fix the property (doc 08).
 
-Both desktop and mobile collect `/`, `/pt`, `/cv`, `/summary`, `/links`, `/links/en` and every design-system route listed in their configs. Run `pnpm lhci` and `pnpm lhci:mobile` against a production server. Both run `scripts/ci/lighthouse-ci.ts`, which starts the collection again, up to three in total, when Lighthouse reports `NO_NAVSTART` (the trace holds no navigation, so nothing was scored). It logs a warning each time. A low score or a page that does not load fails at once.
+Both desktop and mobile collect `/`, `/cv`, `/summary`, `/privacy`, their `/pt` twins, `/links`, `/links/en` and every design-system page. `__tests__/ci/lighthouse-page-coverage.test.ts` fails when a page file or a sitemap address is missing from either config. The only exceptions are the two catch-all pages that answer 404. Run `pnpm lhci` and `pnpm lhci:mobile` against a production server. Both run `scripts/ci/lighthouse-ci.ts`, which starts the collection again, up to three in total, when Lighthouse reports `NO_NAVSTART` (the trace holds no navigation, so nothing was scored). It logs a warning each time. A low score or a page that does not load fails at once.
 
 ### High-risk label
 

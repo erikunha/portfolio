@@ -3,7 +3,7 @@ import desktop from '@/lighthouserc.json';
 import mobile from '@/lighthouserc.mobile.json';
 import { lighthouseConfig } from '@/scripts/ci/ci-full-stages';
 
-const EXPECTED_URLS_PER_PROFILE = 26;
+const EXPECTED_URLS_PER_PROFILE = 30;
 const EXPECTED_RUNS_PER_URL = 3;
 const EXPECTED_COLLECTIONS_PER_PROFILE = EXPECTED_URLS_PER_PROFILE * EXPECTED_RUNS_PER_URL;
 const EXPECTED_COLLECTIONS = 2 * EXPECTED_COLLECTIONS_PER_PROFILE;
