@@ -70,6 +70,7 @@ scripts/__tests__/flight-payload.test.ts
 scripts/__tests__/gate-negative-controls.test.ts
 scripts/__tests__/git-lib.test.ts
 scripts/__tests__/is-main.test.ts
+scripts/__tests__/seeded-faults-stop.test.ts
 scripts/__tests__/seeded-faults-vitest.test.ts
 scripts/__tests__/seeded-faults.test.ts
 scripts/__tests__/compare-mutants.test.ts

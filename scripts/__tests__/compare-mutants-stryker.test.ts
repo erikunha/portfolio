@@ -2,7 +2,7 @@ import { execFileSync } from 'node:child_process';
 import { mkdirSync, mkdtempSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
-import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { hermeticEnv } from '@/__tests__/helpers/hermetic-git';
 import { main } from '@/scripts/gates/compare-mutants';
 
@@ -52,6 +52,7 @@ beforeAll(() => {
 afterAll(() => rmSync(root, { recursive: true, force: true }));
 
 async function compared(body: string) {
+  vi.stubEnv('STRYKER_COMPARE_CONCURRENCY', '1');
   writeFileSync(join(root, 'price.test.js'), body);
   writeFileSync(join(root, '.stryker-tmp/scope.txt'), 'price.js\n');
   const lines: string[] = [];

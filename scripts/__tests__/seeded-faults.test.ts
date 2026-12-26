@@ -1,203 +1,45 @@
-import { execFileSync, spawn } from 'node:child_process';
-import {
-  chmodSync,
-  existsSync,
-  mkdirSync,
-  mkdtempSync,
-  readFileSync,
-  rmSync,
-  writeFileSync,
-} from 'node:fs';
-import { tmpdir } from 'node:os';
-import { delimiter, dirname, join, resolve } from 'node:path';
-import { setTimeout as sleep } from 'node:timers/promises';
-import { pathToFileURL } from 'node:url';
+import { existsSync, readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import fc from 'fast-check';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { judge, main, type RunOutcome } from '@/scripts/gates/seeded-faults';
-import { isTestPath } from '@/scripts/lib/test-evidence';
-import { treeFingerprint } from '@/scripts/lib/tree-fingerprint';
-
-const SUBPROCESS_TEST_TIMEOUT_MS = 60_000;
-const MARKER_WAIT_MS = 30_000;
-const MARKER_POLL_MS = 50;
-const TSX_LOADER = pathToFileURL(resolve('node_modules/tsx/dist/loader.mjs')).href;
-const SCRIPT = resolve('scripts/gates/seeded-faults.ts');
-const FILE = 'src/a.ts';
-const SOURCE = "export const first = 'x';\nexport const second = 'x';\n";
-
-interface Fault {
-  id: string;
-  kind: string;
-  file: string;
-  old: string;
-  new: string;
-  occurrence: number | null;
-}
-
-let root = '';
-let repo = '';
-let out: string[] = [];
-let errors: string[] = [];
-
-const source = (): string => readFileSync(join(repo, FILE), 'utf8');
-
-function write(name: string, body: string): string {
-  const path = join(root, name);
-  mkdirSync(dirname(path), { recursive: true });
-  writeFileSync(path, body);
-  return path;
-}
-
-function git(...args: string[]): void {
-  execFileSync('git', args, { cwd: repo });
-}
-
-function commit(message: string): void {
-  git(
-    '-c',
-    'user.name=test',
-    '-c',
-    'user.email=test@example.com',
-    '-c',
-    'commit.gpgsign=false',
-    '-c',
-    'core.hooksPath=/dev/null',
-    'commit',
-    '-qm',
-    message,
-  );
-}
-
-function fault(over: Partial<Fault> = {}): Fault {
-  return {
-    id: 'F1',
-    kind: 'text',
-    file: FILE,
-    old: "first = 'x'",
-    new: "first = ''",
-    occurrence: null,
-    ...over,
-  };
-}
-
-const listFile = (faults: readonly Fault[], name = 'list.json'): string =>
-  write(name, JSON.stringify({ module: 'src', base: 'ignored', faults }));
-
-const resultPath = (): string => join(root, 'result.json');
-const readResult = (): unknown => JSON.parse(readFileSync(resultPath(), 'utf8'));
-const scopeFile = (): string => write('scope.txt', `${FILE}\n`);
-
-interface Problem {
-  name: string;
-  message: string;
-}
-
-interface TestEntry {
-  name: string;
-  state: string;
-  errors: Problem[];
-}
-
-interface ModuleEntry {
-  file: string;
-  state: string;
-  errors: Problem[];
-  tests: TestEntry[];
-}
-
-interface Report {
-  reason: string;
-  unhandled: Problem[];
-  modules: ModuleEntry[];
-}
-
-const problem = (message: string, name = 'Error'): Problem => ({ name, message });
-
-const testEntry = (state: string, errors: Problem[] = []): TestEntry => ({
-  name: `a > ${state}`,
-  state,
+import { describe, expect, it, vi } from 'vitest';
+import {
+  commit,
   errors,
-});
+  execute,
+  type Fault,
+  FILE,
+  failing,
+  fails,
+  fault,
+  faults,
+  git,
+  listFile,
+  out,
+  outcomes,
+  type Problem,
+  passes,
+  passing,
+  problem,
+  type Report,
+  readResult,
+  recorded,
+  repo,
+  reportOf,
+  resultPath,
+  root,
+  runner,
+  SOURCE,
+  SUBPROCESS_TEST_TIMEOUT_MS,
+  scopeFile,
+  setUpSeededRepo,
+  source,
+  type TestEntry,
+  testEntry,
+  write,
+} from '@/__tests__/helpers/seeded-faults-repo';
+import { judge, type RunOutcome } from '@/scripts/gates/seeded-faults';
 
-const passing = testEntry('passed');
-const failing = testEntry('failed', [problem('expected x', 'AssertionError')]);
-
-function reportOf(
-  tests: TestEntry[],
-  over: Partial<Report> & { errors?: Problem[]; state?: string } = {},
-): Report {
-  const failed = tests.some((entry) => entry.state === 'failed');
-  const { errors = [], state = failed ? 'failed' : 'passed', ...rest } = over;
-  return {
-    reason: failed ? 'failed' : 'passed',
-    unhandled: [],
-    modules: [{ file: 'src/a.test.ts', state, errors, tests }],
-    ...rest,
-  };
-}
-
-const passes: RunOutcome = { status: 0, output: '', report: reportOf([passing]) };
-const fails: RunOutcome = { status: 1, output: '', report: reportOf([passing, failing]) };
-
-function runner(faulted: (content: string) => RunOutcome, baseline = passes) {
-  return vi.fn(async (_targets: readonly string[]) => {
-    const content = source();
-    return content === SOURCE ? baseline : faulted(content);
-  });
-}
-
-function faults(argv: string[], run = runner(() => fails)): Promise<number> {
-  return main(argv, {
-    cwd: repo,
-    run,
-    log: (line) => out.push(line),
-    err: (line) => errors.push(line),
-  });
-}
-
-const execute = (list: readonly Fault[], run?: ReturnType<typeof runner>): Promise<number> =>
-  faults([listFile(list), scopeFile(), resultPath()], run);
-
-const outcomes = (name: string, record: Record<string, string>, scope = [FILE]): string =>
-  write(
-    name,
-    JSON.stringify({
-      run: name,
-      ...(name.startsWith('before')
-        ? { tree: 'earlier tree', tests: 'earlier tests' }
-        : { tree: treeFingerprint(repo, []), tests: treeFingerprint(repo, [], isTestPath) }),
-      scope,
-      faults: Object.fromEntries(
-        Object.entries(record).map(([id, verdict]) => [id, { hash: `hash-of-${id}`, verdict }]),
-      ),
-    }),
-  );
-
-const recorded = (record: Record<string, string>): unknown => ({
-  run: expect.any(String),
-  tree: expect.any(String),
-  tests: expect.any(String),
-  scope: [FILE],
-  faults: Object.fromEntries(
-    Object.entries(record).map(([id, verdict]) => [id, { hash: expect.any(String), verdict }]),
-  ),
-});
-
-beforeEach(() => {
-  root = mkdtempSync(join(tmpdir(), 'seeded-faults-'));
-  repo = join(root, 'repo');
-  out = [];
-  errors = [];
-  write(`repo/${FILE}`, SOURCE);
-  git('init', '-q');
-  git('add', '-A');
-  commit('seed');
-});
-
-afterEach(() => {
-  rmSync(root, { recursive: true, force: true });
-});
+setUpSeededRepo();
 
 describe('seeded faults run', { timeout: SUBPROCESS_TEST_TIMEOUT_MS }, () => {
   it('marks a fault caught when the run fails', async () => {
@@ -502,7 +344,7 @@ describe('seeded faults run', { timeout: SUBPROCESS_TEST_TIMEOUT_MS }, () => {
     const missing = join(root, 'absent.json');
     const broken = write('broken.json', '{"faults": [');
     for (const path of [missing, broken]) {
-      errors = [];
+      errors.length = 0;
       expect(await faults([path, scopeFile(), resultPath()])).toBe(2);
       expect(errors).toEqual([`seeded-faults: invalid file ${path}`]);
     }
@@ -517,116 +359,6 @@ describe('seeded faults run', { timeout: SUBPROCESS_TEST_TIMEOUT_MS }, () => {
       ]);
     },
   );
-});
-
-const DEADLINE_TEST_TIMEOUT_MS = 30_000;
-const CLEAN_RUN_DEADLINE_MS = 10_000;
-const SHORT_DEADLINE_MS = 300;
-const PROCESS_DEADLINE_MS = 5_000;
-const SLOW_CLEAN_RUN_MS = 400;
-const SLOW_FAULTED_RUN_MS = 800;
-const STOPPED: RunOutcome = { status: null, signal: 'SIGKILL', output: '' };
-const IDLE_SCRIPT = 'setInterval(() => {}, 1000);';
-
-function alive(pid: number): boolean {
-  try {
-    process.kill(pid, 0);
-    return true;
-  } catch {
-    return false;
-  }
-}
-
-describe('seeded faults deadline', { timeout: DEADLINE_TEST_TIMEOUT_MS }, () => {
-  const limited = (options?: Parameters<typeof main>[1], floorMs = SHORT_DEADLINE_MS) =>
-    main([listFile([fault()]), scopeFile(), resultPath()], {
-      cwd: repo,
-      log: (line) => out.push(line),
-      err: (line) => errors.push(line),
-      deadlines: { cleanRunMs: CLEAN_RUN_DEADLINE_MS, faultedFloorMs: floorMs },
-      ...options,
-    });
-
-  const hangs = (stopped: AbortSignal): Promise<RunOutcome> =>
-    new Promise((done) => stopped.addEventListener('abort', () => done(STOPPED), { once: true }));
-
-  function expectNoResult(line: string): void {
-    expect(errors).toEqual([line]);
-    expect(existsSync(resultPath())).toBe(false);
-    expect(source()).toBe(SOURCE);
-  }
-
-  it('does not measure a fault whose run is still going at the deadline', async () => {
-    const code = await limited({
-      run: async (_targets, stopped) => (source() === SOURCE ? passes : hangs(stopped)),
-    });
-    expect(code).toBe(2);
-    expectNoResult(
-      'seeded-faults: F1: not measured, still running at the 1 s deadline, stopped, run again',
-    );
-  });
-
-  it('gives the run without a fault its own deadline', async () => {
-    const code = await limited({
-      run: (_targets, stopped) => hangs(stopped),
-      deadlines: { cleanRunMs: SHORT_DEADLINE_MS, faultedFloorMs: SHORT_DEADLINE_MS },
-    });
-    expect(code).toBe(2);
-    expectNoResult(
-      'seeded-faults: baseline: not measured, still running at the 1 s deadline, stopped, run again',
-    );
-  });
-
-  it('gives a faulted run more time when the run without a fault is slow', async () => {
-    const code = await limited({
-      run: async () => {
-        const faulted = source() !== SOURCE;
-        await sleep(faulted ? SLOW_FAULTED_RUN_MS : SLOW_CLEAN_RUN_MS);
-        return faulted ? fails : passes;
-      },
-    });
-    expect({ code, errors }).toEqual({ code: 0, errors: [] });
-    expect(readResult()).toEqual(recorded({ F1: 'caught' }));
-  });
-
-  it.each([
-    ['still has a child in its own process group', IDLE_SCRIPT, [false, false]],
-    ['left a child that holds its output', 'process.exit(0);', [false, true]],
-  ])('ends a test run that %s', async (_case, afterwards, survivors) => {
-    const pids = join(root, 'pids.json');
-    write(
-      'bin/pnpm',
-      [
-        `#!${process.execPath}`,
-        "const { spawn } = require('node:child_process');",
-        "const { readFileSync, writeFileSync } = require('node:fs');",
-        `if (!readFileSync('${FILE}', 'utf8').includes("first = ''")) {`,
-        `  writeFileSync(process.env.SEEDED_FAULTS_REPORT, '${JSON.stringify(passes.report)}');`,
-        '  process.exit(0);',
-        '}',
-        `const child = spawn(process.execPath, ['-e', '${IDLE_SCRIPT}'], { detached: true, stdio: 'inherit' });`,
-        'child.unref();',
-        `writeFileSync('${pids}', JSON.stringify([process.pid, child.pid]));`,
-        afterwards,
-        '',
-      ].join('\n'),
-    );
-    chmodSync(join(root, 'bin/pnpm'), 0o755);
-    vi.stubEnv('PATH', `${join(root, 'bin')}${delimiter}${process.env.PATH}`);
-    let started: number[] = [];
-    try {
-      const code = await limited(undefined, PROCESS_DEADLINE_MS);
-      started = JSON.parse(readFileSync(pids, 'utf8')) as number[];
-      expect(code).toBe(2);
-      expectNoResult(
-        'seeded-faults: F1: not measured, still running at the 5 s deadline, stopped, run again',
-      );
-      await vi.waitFor(() => expect(started.map(alive)).toEqual(survivors));
-    } finally {
-      vi.unstubAllEnvs();
-      for (const pid of started.filter(alive)) process.kill(pid, 'SIGKILL');
-    }
-  });
 });
 
 const inOrder = (...outcomes: readonly RunOutcome[]) => {
@@ -774,7 +506,7 @@ describe('seeded faults compare', { timeout: SUBPROCESS_TEST_TIMEOUT_MS }, () =>
       [large, small],
       [small, other],
     ] as const) {
-      errors = [];
+      errors.length = 0;
       expect(await compare(before, after)).toBe(2);
       expect(errors).toEqual(['seeded-faults: fault sets differ']);
     }
@@ -793,7 +525,7 @@ describe('seeded faults compare', { timeout: SUBPROCESS_TEST_TIMEOUT_MS }, () =>
 
   it('refuses a result compared with itself', async () => {
     const before = await ran('before.json', [fault()]);
-    errors = [];
+    errors.length = 0;
     expect(await compare(before, before)).toBe(2);
     expect(errors).toEqual(['seeded-faults: both results come from one run']);
   });
@@ -802,7 +534,7 @@ describe('seeded faults compare', { timeout: SUBPROCESS_TEST_TIMEOUT_MS }, () =>
     const before = await ran('before.json', [fault()]);
     const after = await ran('after.json', [fault()]);
     write('repo/src/a.test.ts', 'export {};\n');
-    errors = [];
+    errors.length = 0;
     expect(await compare(before, after)).toBe(2);
     expect(errors).toEqual([
       'seeded-faults: the result after was not made on this tree, run it again',
@@ -840,8 +572,8 @@ describe('seeded faults compare', { timeout: SUBPROCESS_TEST_TIMEOUT_MS }, () =>
     const before = await ran('before.json', [fault()]);
     between();
     const after = await ran('after.json', [fault()]);
-    out = [];
-    errors = [];
+    out.length = 0;
+    errors.length = 0;
     expect(await compare(before, after)).toBe(2);
     expect(errors).toEqual([`seeded-faults: ${why}`]);
     expect(out).toEqual([]);
@@ -850,7 +582,7 @@ describe('seeded faults compare', { timeout: SUBPROCESS_TEST_TIMEOUT_MS }, () =>
   it('refuses a fault edited between the runs under the same id', async () => {
     const before = await ran('before.json', [fault()]);
     const after = await ran('after.json', [fault({ new: "first = 'y'" })]);
-    errors = [];
+    errors.length = 0;
     expect(await compare(before, after)).toBe(2);
     expect(errors).toEqual(['seeded-faults: fault changed between the runs: F1']);
   });
@@ -861,7 +593,7 @@ describe('seeded faults compare', { timeout: SUBPROCESS_TEST_TIMEOUT_MS }, () =>
     git('add', '-A');
     commit('grow');
     const after = await ran('after.json', [fault()]);
-    errors = [];
+    errors.length = 0;
     expect(await compare(before, after)).toBe(2);
     expect(errors).toEqual(['seeded-faults: fault changed between the runs: F1']);
   });
@@ -906,90 +638,5 @@ describe('seeded faults compare', { timeout: SUBPROCESS_TEST_TIMEOUT_MS }, () =>
     const missing = join(root, 'absent.json');
     expect(await compare(missing, outcomes('after.json', { F1: 'caught' }))).toBe(2);
     expect(errors).toEqual([`seeded-faults: invalid file ${missing}`]);
-  });
-});
-
-describe('seeded faults command', { timeout: SUBPROCESS_TEST_TIMEOUT_MS }, () => {
-  function command(onFault: string) {
-    const bin = join(root, 'bin');
-    const calls = join(root, 'calls.log');
-    const marker = join(root, 'faulted');
-    write(
-      'bin/pnpm',
-      [
-        '#!/bin/sh',
-        `printf '%s\\n' "$*" >> '${calls}'`,
-        `if grep -q "first = ''" ${FILE}; then : > '${marker}'; ${onFault}; fi`,
-        `printf '%s' '${JSON.stringify(passes.report)}' > "$SEEDED_FAULTS_REPORT"`,
-        'exit 0',
-        '',
-      ].join('\n'),
-    );
-    chmodSync(join(bin, 'pnpm'), 0o755);
-    const child = spawn(
-      process.execPath,
-      ['--import', TSX_LOADER, SCRIPT, listFile([fault()]), scopeFile(), resultPath()],
-      {
-        cwd: repo,
-        detached: true,
-        env: { ...process.env, PATH: `${bin}${delimiter}${process.env.PATH}` },
-      },
-    );
-    let stdout = '';
-    let stderr = '';
-    child.stdout.on('data', (chunk) => {
-      stdout += chunk;
-    });
-    child.stderr.on('data', (chunk) => {
-      stderr += chunk;
-    });
-    const closed = new Promise<{ code: number | null; stdout: string; stderr: string }>((done) => {
-      child.on('close', (code) => done({ code, stdout, stderr }));
-    });
-    return { child, closed, calls, marker };
-  }
-
-  it('runs the related tests and fails a run that finds none', async () => {
-    const { closed, calls } = command(
-      `printf '%s' '${JSON.stringify(fails.report)}' > "$SEEDED_FAULTS_REPORT"; exit 1`,
-    );
-    expect(await closed).toMatchObject({ code: 0, stdout: 'ran: 1 faults, 1 caught, 0 missed:\n' });
-    const call = `exec vitest related --run --testTimeout=30000 --passWithNoTests=false --reporter=${SCRIPT} ${FILE}`;
-    expect(readFileSync(calls, 'utf8')).toBe(`${call}\n`.repeat(4));
-    expect(source()).toBe(SOURCE);
-  });
-
-  it.each([
-    ['kill -KILL $$', 'SIGKILL'],
-    ['exit 137', 'exit 137'],
-  ])('never counts a stopped test run as caught after %s', async (onFault, reason) => {
-    const { closed } = command(onFault);
-    const result = await closed;
-    expect(result.code).toBe(2);
-    expect(result.stderr).toContain(
-      `seeded-faults: F1: not measured, test run stopped by ${reason}, run again`,
-    );
-    expect(source()).toBe(SOURCE);
-    expect(existsSync(resultPath())).toBe(false);
-  });
-
-  it.each([
-    ['SIGINT', 'group', 2],
-    ['SIGTERM', 'group', 2],
-    ['SIGTERM', 'process', 2],
-    ['SIGHUP', 'group', 2],
-  ] as const)('restores the file on %s to the %s', async (signal, target, code) => {
-    const { child, closed, marker } = command('exec sleep 30');
-    await vi.waitFor(() => expect(existsSync(marker)).toBe(true), {
-      timeout: MARKER_WAIT_MS,
-      interval: MARKER_POLL_MS,
-    });
-    expect(source()).not.toBe(SOURCE);
-    process.kill(target === 'group' ? -Number(child.pid) : Number(child.pid), signal);
-    const result = await closed;
-    expect(source()).toBe(SOURCE);
-    expect(result.code).toBe(code);
-    expect(result.stderr).toContain(`seeded-faults: interrupted, restored ${FILE}`);
-    expect(existsSync(resultPath())).toBe(false);
   });
 });

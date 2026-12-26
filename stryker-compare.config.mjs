@@ -5,6 +5,7 @@ import base from './stryker.config.mjs';
 const selected = process.env.STRYKER_COMPARE_FILES;
 const report = process.env.STRYKER_COMPARE_REPORT;
 const sandbox = process.env.STRYKER_COMPARE_SANDBOX;
+const concurrency = process.env.STRYKER_COMPARE_CONCURRENCY;
 
 if (!selected || !report || !sandbox) {
   throw new Error('Run this configuration with mutants:compare.');
@@ -24,6 +25,7 @@ export default {
   reporters: ['progress-append-only', 'json'],
   jsonReporter: { fileName: report },
   tempDirName: sandbox,
+  ...(concurrency && { concurrency: Number(concurrency) }),
   cleanTempDir: 'always',
   ignorePatterns: [...base.ignorePatterns, base.jsonReporter.fileName, base.htmlReporter.fileName],
 };
