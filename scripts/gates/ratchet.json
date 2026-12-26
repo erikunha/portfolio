@@ -62,6 +62,7 @@
     "semgrep-baseline",
     "build",
     "bundle-check",
+    "process-shim",
     "route-js-check",
     "critical-bytes",
     "flight-payload",
