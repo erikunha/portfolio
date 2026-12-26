@@ -178,7 +178,7 @@ One author owns the repository, so ownership here means subsystem boundary:
 - **Static routes declare `ensureStatic = 'navigation'`.** The export makes Next fail the build if the route reads `connection()`, `cookies()`, `headers()` or uncached data. `__tests__/meta/ensure-static-routes.test.ts` holds the list of routes.
 - **No section reads the user agent.** Layout differences are CSS. The DAW mixer ships both variants ([10](./10-findings-and-debt.md#the-mixer-ships-both-variants-to-every-visitor)). The Measured reads are `use cache` components ([10](./10-findings-and-debt.md#the-measured-blocks-can-be-a-day-old)).
 - **Motion starts on.** A first visit has `body[data-motion="full"]` even when the operating system asks for reduced motion; only a stored `erik.motion = off` starts it off.
-- **The ask log stores redacted text.** `features/ask/server/interaction-log.ts` runs `redactPii` (emails, phone numbers and CPF numbers) over the question and answer, cuts them to 500 and 1000 characters, and keeps the row 90 days; `/api/log/forget` deletes it, and every row of its conversation, by any one request id.
+- **The ask log stores redacted text.** `features/ask/server/interaction-log.ts` runs `withoutCredentials` (passwords, tokens and keys) and then `redactPii` (emails, phone numbers and CPF numbers) over the question and answer, cuts them to 500 and 1000 characters, and keeps the row 90 days; `/api/log/forget` deletes it, and every row of its conversation, by any one request id.
 - **`/api/log/forget` never returns a deleted count** and answers a known and an unknown id with the same body, so the endpoint cannot confirm an id. `/api/log` stores no IP.
 
 ### Naming map (decode the filesystem)

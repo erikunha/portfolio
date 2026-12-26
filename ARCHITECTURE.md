@@ -605,7 +605,7 @@ A change fails to merge if it regresses past a budget.
 ### Ask retention and erasure
 
 - `features/ask/server/interaction-log.ts` stores every `/api/ask` interaction that reaches the model at `ask:log:{yyyy-mm-dd}:{requestId}` with a 90-day TTL: request id, timestamp, question (500 characters), answer (1000), token counts, duration, status and, on an errored run, a failure class. When no usage report arrived, the token counts are the charged estimate and the record carries `tokensEstimated`.
-  `features/ask/server/redact-pii.ts` replaces email addresses, phone numbers and CPF numbers in both texts before they are cut.
+  `withoutCredentials` (`lib/log/redact.ts`) removes passwords, tokens and keys from both texts, then `features/ask/server/redact-pii.ts` replaces email addresses, phone numbers and CPF numbers, before they are cut.
 - A request rejected by the injection guard or refused by the rate limit, dedup or budget writes no row; it leaves a log line and, for refusals, a per-day counter (`ask:refused:{yyyy-mm-dd}:{status}`).
 - The shell sends a per-tab `conversationId` (a UUID kept in `sessionStorage`, replaced after a forget) with each request. A logged answer stores it and joins the set `ask:conv:{conversationId}`. The id is never logged or shown.
 - `app/api/log/forget/route.ts` accepts `POST {requestId}` and idempotently deletes the matching record in every day partition a live record can carry, and, when the record has a conversation id, the whole conversation.

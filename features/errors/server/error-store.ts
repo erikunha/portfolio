@@ -14,15 +14,15 @@ import { HOURS_PER_DAY, SECONDS_PER_HOUR } from '@/lib/time/time';
 
 export const SERVER_FINGERPRINT_PREFIX = 'srv-';
 
-const ERR_KEY_PREFIX = 'err';
-const ERR_COUNT_KEY_PREFIX = 'errn';
-const ERR_LATEST_KEY_PREFIX = 'errlast';
-const ERR_UNTAGGED_KEY_PREFIX = 'erruntag';
+export const ERR_KEY_PREFIX = 'err';
+export const ERR_COUNT_KEY_PREFIX = 'errn';
+export const ERR_LATEST_KEY_PREFIX = 'errlast';
+export const ERR_UNTAGGED_KEY_PREFIX = 'erruntag';
 const UNTAGGED_MARKER = 1;
 const ERR_CAP_TTL_DAYS = 2;
 const ERR_CAP_TTL_S = ERR_CAP_TTL_DAYS * HOURS_PER_DAY * SECONDS_PER_HOUR;
-const ERR_DAY_INDEX_KEY_PREFIX = 'errday';
-const KEY_SEPARATOR = ':';
+export const ERR_DAY_INDEX_KEY_PREFIX = 'errday';
+export const KEY_SEPARATOR = ':';
 const MAX_STORED_STACK_CHARS = 4096;
 const MAX_STORED_USER_AGENT_CHARS = 500;
 const UNKNOWN_RELEASE = 'unknown';

@@ -49,10 +49,14 @@ const NAMED_CODE_PATTERN = new RegExp(
 );
 const DIGIT = /\d/;
 const LOWER_CASE_LETTER = /[a-z]/;
-const NATIONAL_ID_PATTERN = /(?<![\w.])\d{3}\.\d{3}\.\d{3}-\d{2}(?!\w)/g;
+const NATIONAL_ID_PATTERN = /(?<![\w.])\d{3}\.?\d{3}\.?\d{3}-\d{2}(?!\w)/g;
 const INTERNATIONAL_PHONE_PATTERN = /(?<![\w.+])(?:\+|%2B)\d(?:[ ().-]{0,2}\d){9,14}(?!\d)/gi;
 const AREA_CODE_PHONE_PATTERN =
   /\(\d{2}\) ?(?:\d{4,5}-\d{4}|9\d{4}[ .]?\d{4}|[2-5]\d{3}[ .]\d{4})(?!\d)/g;
+const BRAZILIAN_MOBILE_PATTERN =
+  /(?<![\w-]|\d[.,])(?:[1-9]{2}(?: ?- ?|[ .])?9[ .]?\d{4}(?: ?- ?|[ .])?\d{4}|9\d{4}-\d{4})(?![\w-]|[.,]\d)/g;
+const BRAZILIAN_LANDLINE_PATTERN =
+  /(?<![\w-]|\d[.,])[1-9]{2}[ -](?:2[1-9]\d{2}|[3-5]\d{3})-\d{4}(?![\w-]|[.,]\d)/g;
 const EMAIL_PLACEHOLDER = '<email>';
 const TOKEN_PLACEHOLDER = '<token>';
 const ID_PLACEHOLDER = '<id>';
@@ -75,7 +79,8 @@ const POSITION_TAIL = /(?::\d+){0,2}\)?,?$/;
 const CUT_PLACEHOLDER = '<cut>';
 const CUT_RUN_PATTERN = /(?<!\S)\S*$/;
 const HEAD_UP_TO_DELIMITER = /^.*(?:["`()[\]{}<>,;:|?&#!\\]|(?<![\p{L}\p{N}.])')/su;
-const CUT_PHONE_LEAD = /(?:(?:\+|%2B)\d|\(\d{2}\))[\d ().-]{0,24}$/i;
+const CUT_PHONE_LEAD =
+  /(?:(?:(?:\+|%2B)\d|\(\d{2}\))[\d ().-]{0,24}|(?<![\w.-])[1-9]{2}[ .-]{1,3}9[\d .-]{0,12})$/i;
 const OPENER_LOOKBACK_CHARS = 64;
 const SECRET_OPENER_PATTERN = new RegExp(
   [
@@ -109,10 +114,12 @@ function namedSecret(match: string, lead: string, value: string): string {
   return `${lead}${TOKEN_PLACEHOLDER}`;
 }
 
-export function withoutSecrets(text: string): string {
+function withoutUrlUserInfo(text: string): string {
+  return text.replace(URL_USER_INFO_PATTERN, `$1${TOKEN_PLACEHOLDER}@`);
+}
+
+function withoutTokensAndPasswords(text: string): string {
   return text
-    .replace(URL_USER_INFO_PATTERN, `$1${TOKEN_PLACEHOLDER}@`)
-    .replace(EMAIL_PATTERN, emailOrFileName)
     .replace(WEB_TOKEN_PATTERN, TOKEN_PLACEHOLDER)
     .replace(AUTHORIZATION_PATTERN, (match, lead: string, scheme: string | undefined) =>
       scheme === undefined && isPlainValue(match.slice(lead.length))
@@ -128,10 +135,21 @@ export function withoutSecrets(text: string): string {
     .replace(QUERY_SECRET_PATTERN, `$1${TOKEN_PLACEHOLDER}`)
     .replace(NAMED_CODE_PATTERN, (match, lead: string, value: string) =>
       DIGIT.test(value) && LOWER_CASE_LETTER.test(value) ? `${lead}${TOKEN_PLACEHOLDER}` : match,
-    )
+    );
+}
+
+export function withoutCredentials(text: string): string {
+  return withoutTokensAndPasswords(withoutUrlUserInfo(text));
+}
+
+export function withoutSecrets(text: string): string {
+  const withoutAddresses = withoutUrlUserInfo(text).replace(EMAIL_PATTERN, emailOrFileName);
+  return withoutTokensAndPasswords(withoutAddresses)
     .replace(NATIONAL_ID_PATTERN, ID_PLACEHOLDER)
     .replace(INTERNATIONAL_PHONE_PATTERN, PHONE_PLACEHOLDER)
-    .replace(AREA_CODE_PHONE_PATTERN, PHONE_PLACEHOLDER);
+    .replace(AREA_CODE_PHONE_PATTERN, PHONE_PLACEHOLDER)
+    .replace(BRAZILIAN_MOBILE_PATTERN, PHONE_PLACEHOLDER)
+    .replace(BRAZILIAN_LANDLINE_PATTERN, PHONE_PLACEHOLDER);
 }
 
 function secretOpenerEnd(text: string, runStart: number): number | undefined {

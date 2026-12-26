@@ -1,9 +1,9 @@
 import { log } from '@/lib/log/log';
+import { ASK_REPEAT_WINDOW_S } from '@/lib/rate-limit/ask-limits';
 import { getRedis, isRedisNotConfigured } from '@/lib/redis/redis';
 import { noteRedisSkipped } from '@/lib/redis/redis-skip-notice';
 
 const QUESTION_HASH_LENGTH = 16;
-const DEDUP_LOCK_TTL_S = 60;
 const DEDUP_LOCK_ACQUIRED = 'OK';
 const RELEASE_OWN_LOCK_SCRIPT = `-- identical-question lock: release only the holder's
 if redis.call('GET', KEYS[1]) == ARGV[1] then
@@ -41,7 +41,7 @@ export async function checkIdenticalQuestion(
 ): Promise<QuestionLockCheck> {
   try {
     const key = await identicalQuestionKey(ipHash, question);
-    const result = await getRedis().set(key, holder, { nx: true, ex: DEDUP_LOCK_TTL_S });
+    const result = await getRedis().set(key, holder, { nx: true, ex: ASK_REPEAT_WINDOW_S });
     const held = result === DEDUP_LOCK_ACQUIRED;
     return { allowed: held, held };
   } catch (err) {

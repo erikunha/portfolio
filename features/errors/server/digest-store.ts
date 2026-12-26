@@ -2,15 +2,18 @@ import 'server-only';
 import { getRedis } from '@/lib/redis/redis';
 import { HOURS_PER_DAY, SECONDS_PER_HOUR } from '@/lib/time/time';
 import { messageOf } from './digest-format';
-import { type ErrorSource, errorCapKey } from './error-store';
+import {
+  ERR_COUNT_KEY_PREFIX,
+  ERR_DAY_INDEX_KEY_PREFIX,
+  ERR_KEY_PREFIX,
+  ERR_LATEST_KEY_PREFIX,
+  ERR_UNTAGGED_KEY_PREFIX,
+  type ErrorSource,
+  errorCapKey,
+  KEY_SEPARATOR,
+} from './error-store';
 
-const ERR_KEY_PREFIX = 'err';
-const ERR_COUNT_KEY_PREFIX = 'errn';
-const ERR_LATEST_KEY_PREFIX = 'errlast';
-const ERR_UNTAGGED_KEY_PREFIX = 'erruntag';
 const ERR_SEEN_KEY_PREFIX = 'errseen';
-const ERR_DAY_INDEX_KEY_PREFIX = 'errday';
-const KEY_SEPARATOR = ':';
 const RELEASE_INDEX = 1;
 const FINGERPRINT_INDEX = 3;
 const KEY_PARTS = 4;

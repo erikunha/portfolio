@@ -276,7 +276,7 @@ flowchart LR
 | `injection.ts`      | `isInjectionAttempt` input reject (role tokens, ChatML delimiters, "ignore instructions"; quoted mentions pass); ReDoS-safe |
 | `output-guard.ts`   | Layer 1 streaming guard (per-chunk leak and runaway scan, abort to sentinel, safe across chunk seams) and Layer 2 post-hoc audit. Both fail open |
 | `usage.ts`          | `countAskTokens` turns the SDK usage into billed input, cache read, cache write and output counts; `emitAskUsage` and `onAskUsage` let the eval harness meter a run in-process                  |
-| `redact-pii.ts`     | `redactPii` replaces email addresses, phone numbers and CPF numbers with placeholders before `features/ask/server/interaction-log.ts` stores a question or answer (cut to 500 and 1000 characters; 90-day TTL)                       |
+| `redact-pii.ts`     | `redactPii` replaces email addresses, phone numbers and CPF numbers with placeholders, after `withoutCredentials` (`lib/log/redact.ts`) removes passwords, tokens and keys, before `features/ask/server/interaction-log.ts` stores a question or answer (cut to 500 and 1000 characters; 90-day TTL)                       |
 | `guard-count.ts`, `refusal-count.ts` | per-day Redis counters `ask:guard:{date}:{kind}` and `ask:refused:{date}:{status}` (32-day TTL), both through `incrementDailyCounter` in `daily-counter.ts`, so guard findings and refusals are readable without grepping logs                  |
 
 `features/ask/server/metrics.ts` reads `ask:eval:latest` for the Measured section. [06](./06-ai-development.md#evaluation-tools) covers the eval that writes it.
