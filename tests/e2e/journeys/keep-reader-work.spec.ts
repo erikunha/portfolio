@@ -179,6 +179,7 @@ test.describe('a lost script leaves what the reader asked and sent', {
 
 test.describe('a toolbar or retry button leaves the draft', { tag: '@cross-browser' }, () => {
   test('keeps the draft when the retry of a timed out question runs', async ({ page }) => {
+    await page.clock.install();
     const posts: string[] = [];
     page.on('request', (sent) => {
       if (sent.method() === 'POST' && sent.url().endsWith('/api/ask')) posts.push(sent.url());
@@ -186,10 +187,10 @@ test.describe('a toolbar or retry button leaves the draft', { tag: '@cross-brows
     await page.route(ASK_GLOB, () => new Promise<void>(() => undefined));
     await openShell(page);
     await ask(page);
+    await expect.poll(() => posts.length).toBe(1);
+    await page.clock.fastForward(SHELL_LIMITS.requestTimeoutMs);
     const retry = page.getByRole('button', { name: shellStates[LOCALE].retryLabel });
-    await expect(retry).toBeVisible({
-      timeout: SHELL_LIMITS.requestTimeoutMs + ISLAND_TIMEOUT_MS,
-    });
+    await expect(retry).toBeVisible();
     await field(page).fill(DRAFT);
 
     await retry.click();
@@ -230,22 +231,23 @@ test.describe('the warning about what a reload loses fits the screen', {
   tag: '@cross-browser',
 }, () => {
   for (const { path, locale } of LOCALE_PATHS) {
-    for (const width of [WIDTH.PHONE_NARROW, WIDTH.PHONE_COMPACT, DESKTOP_WIDTH]) {
-      for (const [place, marker, home] of [
-        ['a broken section', FORM_CHUNK_MARKER, CONTACT_SECTION],
-        ['the stale clock panel', CLOCK_CHUNK_MARKER, CLOCK_PANEL],
-      ] as const) {
-        test(`in ${place} at ${width}px on ${path}`, async ({ page }) => {
-          await page.setViewportSize({ width, height: VIEWPORT_HEIGHT });
-          await loseChunk(page, marker, Promise.resolve());
-          await page.addInitScript(
-            (key) => sessionStorage.setItem(key, String(Date.now())),
-            CHUNK_RECOVERY_STORAGE_KEY,
-          );
-          await page.goto(path);
-          const region = page.locator(home);
-          const notice = region.getByText(reloadLossNotice[locale]);
+    for (const [place, marker, home] of [
+      ['a broken section', FORM_CHUNK_MARKER, CONTACT_SECTION],
+      ['the stale clock panel', CLOCK_CHUNK_MARKER, CLOCK_PANEL],
+    ] as const) {
+      test(`in ${place} on ${path}`, async ({ page }) => {
+        await page.setViewportSize({ width: WIDTH.PHONE_NARROW, height: VIEWPORT_HEIGHT });
+        await loseChunk(page, marker, Promise.resolve());
+        await page.addInitScript(
+          (key) => sessionStorage.setItem(key, String(Date.now())),
+          CHUNK_RECOVERY_STORAGE_KEY,
+        );
+        await page.goto(path);
+        const region = page.locator(home);
+        const notice = region.getByText(reloadLossNotice[locale]);
 
+        for (const width of [WIDTH.PHONE_NARROW, WIDTH.PHONE_COMPACT, DESKTOP_WIDTH]) {
+          await page.setViewportSize({ width, height: VIEWPORT_HEIGHT });
           if (home === CLOCK_PANEL) await scrollToClockPanel(page);
           else await region.scrollIntoViewIfNeeded();
           await expect(notice).toBeVisible({ timeout: ISLAND_TIMEOUT_MS });
@@ -257,11 +259,11 @@ test.describe('the warning about what a reload loses fits the screen', {
               outside: box.left < 0 || box.right > document.documentElement.clientWidth,
             };
           });
-          expect(overflow).toEqual({ clipped: false, outside: false });
-          expect(await horizontalOverflow(page)).toEqual([]);
-          await drainRoutes(page);
-        });
-      }
+          expect(overflow, `the warning at ${width}px`).toEqual({ clipped: false, outside: false });
+          expect(await horizontalOverflow(page), `the page at ${width}px`).toEqual([]);
+        }
+        await drainRoutes(page);
+      });
     }
   }
 });
