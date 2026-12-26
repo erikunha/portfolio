@@ -68,3 +68,28 @@ describe('log field length cap', () => {
     });
   });
 });
+
+describe('log message', () => {
+  beforeEach(() => {
+    vi.resetModules();
+    pinoInfo.mockClear();
+  });
+
+  it('loses its secrets before it is cut to the field size', async () => {
+    const { log } = await import('@/lib/log/log');
+    const kept = 'x '.repeat((FIELD_CAP - 10) / 2);
+    const key = ['sk', 'a1b2'.repeat(6)].join('-');
+    log.warn(`${kept}${key}`);
+    log.error(`${kept}${key}`, { requestId: 'short' });
+
+    expect(pinoInfo.mock.calls[0]).toEqual([`${kept}<token>`]);
+    expect(pinoInfo.mock.calls[1]).toEqual([{ requestId: 'short' }, `${kept}<token>`]);
+  });
+
+  it('loses the content that a model error echoes', async () => {
+    const { log } = await import('@/lib/log/log');
+    log.info('Invalid response data: the text of the visitor');
+
+    expect(pinoInfo.mock.calls[0]).toEqual(['Invalid response data: [removed]']);
+  });
+});

@@ -1,7 +1,7 @@
 import 'server-only';
 
 import pino from 'pino';
-import { clampLogContext, withoutStoreContent } from '@/lib/log/log-error';
+import { clampLogContext, errorText } from '@/lib/log/log-error';
 
 // biome-ignore lint/style/noProcessEnv: the logger also runs on the edge runtime and must not import the validated env module, so it reads the runtime flags Next provides directly
 const isEdge = process.env.NEXT_RUNTIME === 'edge';
@@ -49,7 +49,7 @@ if (!isEdge) {
 }
 
 function write(level: Level, message: string, ctx?: Ctx): void {
-  const msg = withoutStoreContent(message);
+  const msg = errorText(message);
   if (!pinoInstance) edgeLog(level, msg, ctx);
   else if (ctx) pinoInstance[level](clampLogContext(ctx), msg);
   else pinoInstance[level](msg);

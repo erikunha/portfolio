@@ -65,11 +65,11 @@ function cutContent(
   return cutAfterMarker(text, markers);
 }
 
-export function withoutStoreContent(text: string): string {
+function withoutStoreContent(text: string): string {
   return cutContent(text, STORE_CONTENT_MARKERS, [HEADER_VALUE_FAILURE]);
 }
 
-function errorText(message: string): string {
+export function errorText(message: string): string {
   const cut = cutContent(message, ERROR_CONTENT_MARKERS, [PARSER_FAILURE, HEADER_VALUE_FAILURE]);
   return clampLogField(withoutSecrets(cut));
 }
