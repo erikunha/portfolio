@@ -1,6 +1,7 @@
 import { type Duration, Ratelimit } from '@upstash/ratelimit';
 import { withTimeout } from '@/lib/http/with-timeout';
 import { log } from '@/lib/log/log';
+import { ASK_DAILY_REQUESTS, ASK_HOURLY_REQUESTS } from '@/lib/rate-limit/ask-limits';
 import { FORGET_WINDOW, FORGET_WINDOW_REQUESTS } from '@/lib/rate-limit/forget-limits';
 import { getRedis, isRedisNotConfigured } from '@/lib/redis/redis';
 import { createFallbackLimiter, createRefusalMemory } from '@/lib/server/fallback-limit';
@@ -37,7 +38,6 @@ const CSP_COUNT_GLOBAL_KEY = 'global';
 const VITALS_DAILY_CAP = 20_000;
 const VITALS_IP_DAILY_CAP = 40;
 const VITALS_GLOBAL_KEY = 'global';
-const ASK_DAILY_CAP = 20;
 const CONTACT_DAILY_CAP = 10;
 const CONTACT_TIMEOUT_MS = 1_000;
 const UNSTORED_SEND_CAP = 20;
@@ -74,10 +74,10 @@ const LIMITERS = {
     window: '1 d',
     prefix: 'rl:vitals:auto:ipday',
   },
-  ask: { algorithm: 'slidingWindow', limit: 8, window: '1 h', prefix: 'rl:ask' },
+  ask: { algorithm: 'slidingWindow', limit: ASK_HOURLY_REQUESTS, window: '1 h', prefix: 'rl:ask' },
   askDaily: {
     algorithm: 'fixedWindow',
-    limit: ASK_DAILY_CAP,
+    limit: ASK_DAILY_REQUESTS,
     window: '24 h',
     prefix: 'rl:ask:day',
   },

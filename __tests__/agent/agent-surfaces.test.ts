@@ -15,6 +15,12 @@ import { describe, expect, it, vi } from 'vitest';
 import { askOnce } from '@/features/ask/server/ask-once';
 import { registerAgentTools } from '@/lib/agent/mcp-tools';
 import { HIRING_PROFILE } from '@/lib/hiring-profile';
+import {
+  ASK_DAILY_REQUESTS,
+  ASK_HOURLY_REQUESTS,
+  ASK_MAX_QUESTION_CHARS,
+  ASK_REPEAT_WINDOW_S,
+} from '@/lib/rate-limit/ask-limits';
 
 vi.mock('@/app/api/ask/route', () => ({
   POST: vi.fn(
@@ -82,11 +88,14 @@ describe('published ask limits', () => {
       const { tools } = await client.listTools();
 
       expect(tools.find((tool) => tool.name === 'ask_erik')?.description).toContain(
-        '8 questions per rolling hour and 20 per UTC day, which starts at 00:00 UTC',
+        `${ASK_HOURLY_REQUESTS} questions per rolling hour and ${ASK_DAILY_REQUESTS} per UTC day, which starts at 00:00 UTC`,
       );
       expect(tools.find((tool) => tool.name === 'ask_erik')?.description).toContain(
-        'The same question from that address is refused for 60 seconds. Daily and monthly dollar budgets, shared by all callers, cap the cost.',
+        `The same question from that address is refused for ${ASK_REPEAT_WINDOW_S} seconds. Daily and monthly dollar budgets, shared by all callers, cap the cost.`,
       );
+      expect(
+        tools.find((tool) => tool.name === 'ask_erik')?.inputSchema.properties?.question,
+      ).toMatchObject({ maxLength: ASK_MAX_QUESTION_CHARS });
     } finally {
       await client.close();
     }

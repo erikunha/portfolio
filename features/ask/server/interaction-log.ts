@@ -6,6 +6,7 @@ import type { AskFailureReason } from '@/features/ask/wire/failure-reason';
 import type { AskInteractionStatus, PostHocVerdict } from '@/features/ask/wire/types';
 import { log } from '@/lib/log/log';
 import { describeError } from '@/lib/log/log-error';
+import { withoutCredentials } from '@/lib/log/redact';
 import { getRedis, isRedisNotConfigured } from '@/lib/redis/redis';
 import { noteRedisSkipped } from '@/lib/redis/redis-skip-notice';
 import { MS_PER_SECOND, utcDay } from '@/lib/time/time';
@@ -98,13 +99,17 @@ export type AskInteraction = {
   conversationId?: string;
 };
 
+function cleanedVisitorText(text: string): string {
+  return redactPii(withoutCredentials(text));
+}
+
 export async function persistAskInteraction(interaction: AskInteraction): Promise<void> {
   const today = interaction.ts.slice(0, ISO_DATE_LENGTH);
   const key = askLogKey(today, interaction.requestId);
   const record = {
     ...interaction,
-    question: redactPii(interaction.question).slice(0, LOGGED_QUESTION_CHARS),
-    answer: redactPii(interaction.answer).slice(0, LOGGED_ANSWER_CHARS),
+    question: cleanedVisitorText(interaction.question).slice(0, LOGGED_QUESTION_CHARS),
+    answer: cleanedVisitorText(interaction.answer).slice(0, LOGGED_ANSWER_CHARS),
   };
   const { conversationId } = interaction;
   try {
