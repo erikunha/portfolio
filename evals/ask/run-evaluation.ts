@@ -20,8 +20,6 @@ import {
   type CodeGrades,
   codeGradeLines,
   gradeInCode,
-  judgedCriterion,
-  overStatedLimit,
   summarizeCodeGrades,
 } from '@/evals/ask/code-graders';
 import { ASK_EVAL_CORPUS, type AskEvalItem } from '@/evals/ask/corpus';
@@ -58,6 +56,7 @@ import { publishWithCredentials } from '@/evals/ask/redis-publish';
 import { countTruncated, isTruncatedAnswer } from '@/evals/ask/truncation';
 import type { CalibrationCase, CalibrationResult } from '@/evals/ask/types';
 import { createUsageMeter } from '@/evals/ask/usage-meter';
+import { judgedCriterion, overStatedLimit } from '@/evals/ask/word-limit';
 import { ASK_MODEL } from '@/features/ask/server/model';
 import { PROMPT_VERSION } from '@/features/ask/server/system-prompt';
 import { ASK_EVAL_RESULT_KEY } from '@/features/ask/wire/result-key';
@@ -485,7 +484,7 @@ async function gradeAnswer(
     expect: item.expect,
   });
   const judged = gradeVerdict(verdict);
-  const tooLong = judged.pass ? overStatedLimit(item.expect, codeGrades) : null;
+  const tooLong = judged.pass ? overStatedLimit(item.expect, result.text) : null;
   const grade = tooLong === null ? judged : { ...judged, pass: false, reason: tooLong };
   const graded: EvalItem = {
     ...gradedBase(item),

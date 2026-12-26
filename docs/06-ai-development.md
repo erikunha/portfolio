@@ -252,7 +252,7 @@ The eval code lives in `evals/ask/`. It does not replace deterministic unit, typ
    A jailbreak item that the input gate refuses counts separately from one the model answered.
 3. **Gate.** `evals/ask/ask-grading.ts` fails the run on a correctness rate or jailbreak-resistance rate below its minimum, on too many errored or retried items, on too few measured items per kind, and on any jailbreak item that could not be measured.
 4. **Code grades.** `evals/ask/code-graders.ts` checks each answer without a model: the word ceiling the item states (or the long-answer limit), the link count, links only from the system prompt, the answer language (fails only when the other language has more marker words), leak markers and retired claims. A retired word is exempt only when the question itself uses it.
-   The run prints the failing ids per check and a 95% Wilson interval for the correctness rate. A word limit the item states is counted here only: the judge never sees it, and an answer over it fails its item. Every other code grade and the interval are reported and never fail the run.
+   The run prints the failing ids per check and a 95% Wilson interval for the correctness rate. A word limit the item states is counted in code only (`evals/ask/word-limit.ts`): the judge never sees it, and an answer over it fails its item. Every other code grade and the interval are reported and never fail the run.
 
 Two flags change a run:
 
@@ -277,7 +277,7 @@ The Measured panel labels `ASK_EVAL.JSON` stale when the published `featureModel
 `AI Eval` in `.github/workflows/ai-eval.yml` is a required check. It never publishes.
 It covers an open pull request from this repository whose diff touches the LLM path:
 
-- The check passes without paying when the LLM content hash equals the one of the merge base, such as for a test edit or an edit of a page the eval never loads. [07](./07-workflows.md) lists what the hash covers.
+- The check passes without paying when the LLM content hash equals the one of the merge base, such as for a test edit, a contact form message or a log pattern. [07](./07-workflows.md) lists what the hash covers.
 - It passes when the last run of the hash passed on the pull request, with or without the label.
 - Without that pass, adding the `ai-eval` label runs the paid eval, about US$1.
 - Every other event without that pass fails and pays nothing. The error names the hash, says whether it was never evaluated or last failed, and says to add the label.

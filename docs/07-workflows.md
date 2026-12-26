@@ -351,8 +351,12 @@ Every key named in a `.env*.local` file (names only) is blanked, so the app cann
   Two lists decide, and they differ.
   `AI_PATHS` (`scripts/ci/detect-changes-paths.ts`) says which pull requests touch the LLM path.
   The content hash (`scripts/ci/ai-eval-hash.ts`) says whether the eval is paid for again.
-  It covers only what can change an answer or a verdict: every module `evals/ask/runner.ts` imports, `.github/workflows/ai-eval.yml`, `scripts/eval/`, `tsconfig.json`, `.nvmrc`, the `ask:eval` script and the resolved `ai` and `@ai-sdk/*` versions.
-  An edit of the terminal client or of the error pages changes none of these.
+  It covers only what can change an answer or a verdict.
+  The prompt is read by value, from the committed `__tests__/fixtures/system-prompt.baseline.txt`, which the required unit tests keep equal to the system message the route sends.
+  Code is read as files: what `evals/ask/runner.ts` imports, minus the files `scripts/ci/ai-eval-inputs.ts` lists as held by the baseline or as unable to change an answer.
+  A file on no list counts as shaping the answer, and `scripts/__tests__/ai-eval-pay-inputs.test.ts` fails until it is listed.
+  The `ask:eval` scripts, the resolved `ai` and `@ai-sdk/*` versions and `scripts/eval/empty-module.ts` complete it.
+  The workflow, `.nvmrc`, `tsconfig.json`, contact and page text, log patterns, budget, report and publishing code are left to the unit tests.
   `scripts/__tests__/ai-eval-unseen-inputs.test.ts` fails when the eval starts to read a file, compute an import or load a new package.
   The `AI Eval` check in `ai-eval.yml` runs it when the `ai-eval` label is added to an open pull request whose LLM content changed and has no passing run.
   The weekly `ask-eval.yml` workflow runs it on `main`.
