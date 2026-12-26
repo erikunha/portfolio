@@ -21,10 +21,8 @@ const CLAUSE_END = /[,;:]/;
 
 const Noise = { rhythm: 1, decode: 2, glyph: 3 } as const;
 
-type TypedLetter = { at: number; letter: string; glyph: string | null };
+export type TypedLetter = { at: number; letter: string; glyph: string | null };
 export type TypedFrame = { text: string; decoding: readonly TypedLetter[] };
-
-export const EMPTY_FRAME: TypedFrame = { text: '', decoding: [] };
 
 function noise(at: number, seed: number): number {
   const wave = Math.sin(at * NOISE_STEP + seed * NOISE_SEED_STEP) * NOISE_SPREAD;
@@ -66,6 +64,10 @@ export function createTypist() {
       if (shown >= answer.length) dueAt = Math.max(dueAt, now);
       answer = text;
       shown = Math.min(shown, text.length);
+    },
+    skip: () => {
+      shown = answer.length;
+      recent = [];
     },
     advance: (now: number): TypedFrame => {
       while (shown < answer.length && dueAt <= now) type();

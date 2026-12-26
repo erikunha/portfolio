@@ -1,32 +1,18 @@
 import { motionInEffect } from '@/lib/motion/motion';
-import { createTypist, EMPTY_FRAME, type TypedFrame } from './typist';
+import { createTypist, type TypedFrame } from './typist';
 
 export type TypedAnswer = ReturnType<typeof createTypedAnswer>;
 
 export function createTypedAnswer() {
-  const listeners = new Set<() => void>();
+  let paint: ((frame: TypedFrame) => void) | null = null;
   let typist = createTypist();
-  let received = '';
-  let frame: TypedFrame = EMPTY_FRAME;
   let request: number | null = null;
   let onCaughtUp: (() => void) | null = null;
 
-  function show(next: TypedFrame) {
-    if (next.text === frame.text && next.decoding.length === 0 && frame.decoding.length === 0) {
-      return;
-    }
-    frame = next;
-    for (const listener of listeners) listener();
-  }
-
   function draw(now: number) {
     request = null;
-    if (!motionInEffect()) {
-      show({ text: received, decoding: [] });
-      onCaughtUp?.();
-      return;
-    }
-    show(typist.advance(now));
+    if (!motionInEffect()) typist.skip();
+    paint?.(typist.advance(now));
     if (typist.isResting()) onCaughtUp?.();
     else schedule();
   }
@@ -37,7 +23,6 @@ export function createTypedAnswer() {
 
   return {
     receive: (text: string) => {
-      received = text;
       typist.receive(text, performance.now());
       schedule();
     },
@@ -50,16 +35,14 @@ export function createTypedAnswer() {
       if (request !== null) cancelAnimationFrame(request);
       request = null;
       onCaughtUp = null;
-      received = '';
-      frame = EMPTY_FRAME;
       typist = createTypist();
     },
-    subscribe: (listener: () => void) => {
-      listeners.add(listener);
+    watch: (painter: (frame: TypedFrame) => void) => {
+      paint = painter;
+      schedule();
       return () => {
-        listeners.delete(listener);
+        paint = null;
       };
     },
-    frame: () => frame,
   };
 }

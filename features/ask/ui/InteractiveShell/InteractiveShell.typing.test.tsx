@@ -13,6 +13,10 @@ const ANSWER = 'Erik tests before he ships. The site runs an evaluation on every
 const CARET = '█';
 const PART_WAY_MS = 400;
 const ALL_TYPED_MS = 8_000;
+const FRAME_MS = 20;
+const HELD_HEIGHT = 100;
+const WHOLE_HEIGHT = 160;
+const REQUEST_ID = '3f1c9a2e-7b44-4d0a-9c1e-5a8d2b6f0e71';
 const ui = shellUi[SITE_LOCALE.en];
 
 beforeAll(async () => {
@@ -124,4 +128,125 @@ describe('InteractiveShell typed answer', () => {
     vi.useRealTimers();
     await flushMicrotasks();
   }
+
+  const log = () => shell().getByRole('log', { name: ui.outputLabel });
+  const pressEscape = () =>
+    act(async () => {
+      fire(
+        shell().getByRole('textbox'),
+        new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true }),
+      );
+    });
+
+  async function askWithReceipt() {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async () => new Response(ANSWER, { headers: { [ui.requestIdHeader]: REQUEST_ID } })),
+    );
+    await ask();
+    const feed = log();
+    Object.defineProperty(feed, 'scrollHeight', {
+      configurable: true,
+      get: () => (typedLine() ? HELD_HEIGHT : WHOLE_HEIGHT),
+    });
+    Object.defineProperty(feed, 'scrollTop', { configurable: true, writable: true, value: 0 });
+    await advance(PART_WAY_MS);
+    expect(feed.scrollTop).toBe(HELD_HEIGHT);
+    return feed;
+  }
+
+  it('keeps the receipt in view when typing ends by itself', async () => {
+    const feed = await askWithReceipt();
+    await advance(ALL_TYPED_MS);
+    expect(typedLine()).toBeNull();
+    expect(feed.scrollTop).toBe(WHOLE_HEIGHT);
+  });
+
+  it('keeps the receipt in view when Escape reveals the answer', async () => {
+    const feed = await askWithReceipt();
+    await pressEscape();
+    expect(typedLine()).toBeNull();
+    expect(feed.scrollTop).toBe(WHOLE_HEIGHT);
+  });
+
+  it('reveals a held control when it takes focus and brings it into view', async () => {
+    await askWithReceipt();
+    const forget = shell().getByRole('button', { name: ui.forget });
+    const seen: boolean[] = [];
+    forget.scrollIntoView = vi.fn(() => {
+      seen.push(forget.closest('[data-held]') === null);
+    });
+    await act(async () => forget.focus());
+    expect(typedLine()).toBeNull();
+    expect(seen).toEqual([true]);
+  });
+
+  async function askHeld() {
+    let controller: ReadableStreamDefaultController<Uint8Array> | undefined;
+    const body = new ReadableStream<Uint8Array>({
+      start(c) {
+        controller = c;
+      },
+    });
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async () => new Response(body)),
+    );
+    await ask();
+    return async (text: string) => {
+      await act(async () => controller?.enqueue(new TextEncoder().encode(text)));
+      await advance(FRAME_MS);
+    };
+  }
+
+  it('keeps every shown letter when MOTION is switched off and on during the answer', async () => {
+    const push = await askHeld();
+    await push(ANSWER);
+    await advance(PART_WAY_MS);
+    document.body.dataset.motion = MOTION_BODY_STATE.reduce;
+    await push(' One more sentence.');
+    expect(typedLetters()).toBe(`${ANSWER} One more sentence.`);
+    delete document.body.dataset.motion;
+    await push(' And the last one.');
+    expect(typedLetters().startsWith(`${ANSWER} One more sentence.`)).toBe(true);
+    await advance(ALL_TYPED_MS);
+    expect(typedLetters()).toBe(`${ANSWER} One more sentence. And the last one.`);
+  });
+
+  it('keeps a text selection inside the typed part while typing goes on', async () => {
+    await ask();
+    await advance(PART_WAY_MS);
+    const walker = document.createTreeWalker(typedLine() as Node, NodeFilter.SHOW_TEXT);
+    let node = walker.nextNode();
+    while (node && !node.textContent?.startsWith('Erik')) node = walker.nextNode();
+    const range = document.createRange();
+    range.setStart(node as Node, 0);
+    range.setEnd(node as Node, 'Erik'.length);
+    window.getSelection()?.removeAllRanges();
+    window.getSelection()?.addRange(range);
+    const early = typedLetters().length;
+    await advance(PART_WAY_MS);
+    expect(typedLetters().length).toBeGreaterThan(early);
+    expect(window.getSelection()?.toString()).toBe('Erik');
+  });
+
+  it('draws each new letter as a symbol over the real one and restarts the cursor blink', async () => {
+    await ask();
+    await advance(PART_WAY_MS);
+    const line = typedLine() as HTMLElement;
+    const caret = shell().getByText(CARET);
+    const inserted: HTMLElement[] = [];
+    const observer = new MutationObserver((records) => {
+      for (const record of records)
+        inserted.push(...(record.addedNodes as NodeListOf<HTMLElement>));
+    });
+    observer.observe(line, { childList: true, subtree: true });
+    await advance(PART_WAY_MS);
+    observer.disconnect();
+    const decoding = inserted.find((node) => node.dataset?.glyph);
+    expect(ANSWER).toContain(decoding?.textContent);
+    expect(decoding?.textContent).toBeTruthy();
+    expect(inserted).toContain(caret);
+    expect(line.lastElementChild?.textContent).toBe(CARET);
+  });
 });

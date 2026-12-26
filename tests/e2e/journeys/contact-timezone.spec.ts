@@ -79,7 +79,7 @@ async function horizontalOverflow(page: Page) {
   return { pageOverflow: await pageOverflowOf(page), ...panelEdges };
 }
 
-test.describe('contact timezone panel on a day off', () => {
+test.describe('contact timezone panel on a day off', { tag: '@cross-browser' }, () => {
   for (const { path, reading } of DAY_OFF_READINGS) {
     test(`reads off hours at noon on Christmas at ${path}`, async ({ page }) => {
       await page.clock.setFixedTime(CHRISTMAS_NOON);

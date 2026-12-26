@@ -11,6 +11,7 @@ import {
   useRef,
   useState,
 } from 'react';
+import { flushSync } from 'react-dom';
 import { TerminalChromeBar } from '@/components/TerminalChromeBar';
 import type { TerminalChrome } from '@/content/schemas';
 import { SHELL_RESPONSE_LANG } from '@/content/shell-commands';
@@ -102,7 +103,7 @@ function usePrompt() {
   };
 }
 
-function useFeed(history: Line[]) {
+function useFeed(history: Line[], typedFrom: number | null) {
   const ref = useRef<HTMLDivElement>(null);
   const followRef = useRef(true);
   const revealedRef = useRef(history);
@@ -113,8 +114,8 @@ function useFeed(history: Line[]) {
     }
   };
 
-  // biome-ignore lint/correctness/useExhaustiveDependencies: the effect reads only the stable feed ref, and a change in history is the signal to scroll it to the end
-  useEffect(keepEndInView, [history]);
+  // biome-ignore lint/correctness/useExhaustiveDependencies: the effect reads only the stable feed ref, and a change in history or in the held lines is the signal to scroll it to the end
+  useEffect(keepEndInView, [history, typedFrom]);
 
   useEffect(() => {
     if (revealedRef.current === history) return;
@@ -322,7 +323,7 @@ export function InteractiveShell({
     focusInput: prompt.focus,
     onConversationForgotten,
   });
-  const feed = useFeed(history);
+  const feed = useFeed(history, stream.typedFrom);
   const runCommand = createCommandRunner(ui, prompt, stream, {
     announce,
     runPrivacy,
@@ -346,7 +347,9 @@ export function InteractiveShell({
     <div
       className="interactive-shell"
       onFocus={({ target }) => {
-        if (target.closest(HELD_LINE)) stream.showWholeAnswer();
+        if (!target.closest(HELD_LINE)) return;
+        flushSync(stream.showWholeAnswer);
+        target.scrollIntoView({ block: 'nearest' });
       }}
       onKeyDown={(event) => {
         const { key, nativeEvent } = event;
