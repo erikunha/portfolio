@@ -9,11 +9,26 @@ const CHUNK_GLOB = '**/_next/static/chunks/**/*.js';
 const LAST_SECTION = '#sec-contact';
 const CONTACT_FORM = '[data-testid="contact-form"]';
 const HEAD_METHOD = 'HEAD';
-const SLOW_DOCUMENT_MS = 6_000;
+const CHUNK_FAILURE = 'ChunkLoadError';
+const LATE_RELOAD_WINDOW_MS = 6_000;
 
-async function leaveWithPendingSectionScript(page: Page, homeHtml: string): Promise<string[]> {
+function oldPageReacted(page: Page, cancelsScriptOnLeaving: boolean): Promise<unknown> {
+  if (cancelsScriptOnLeaving) {
+    return page.waitForEvent('console', (message) => message.text().startsWith(CHUNK_FAILURE));
+  }
+  return page.waitForResponse((response) => response.request().method() === HEAD_METHOD);
+}
+
+async function leaveWithPendingSectionScript(
+  page: Page,
+  homeHtml: string,
+  browserName: string,
+): Promise<string[]> {
+  const cancelsScriptOnLeaving = browserName === 'webkit';
   const lazyScriptRequested = Promise.withResolvers<void>();
   const releaseScripts = Promise.withResolvers<void>();
+  const nextDocumentRequested = Promise.withResolvers<void>();
+  const releaseNextDocument = Promise.withResolvers<void>();
   await page.route(CHUNK_GLOB, async (route) => {
     const sent = route.request();
     if (sent.method() === HEAD_METHOD || homeHtml.includes(new URL(sent.url()).pathname)) {
@@ -24,7 +39,8 @@ async function leaveWithPendingSectionScript(page: Page, homeHtml: string): Prom
     return route.abort();
   });
   await page.route(`**${NEXT_PATH}`, async (route) => {
-    await new Promise((resolve) => setTimeout(resolve, SLOW_DOCUMENT_MS));
+    nextDocumentRequested.resolve();
+    await releaseNextDocument.promise;
     return route.continue();
   });
   const documents: string[] = [];
@@ -38,8 +54,18 @@ async function leaveWithPendingSectionScript(page: Page, homeHtml: string): Prom
     await page.goto(HOME_PATH, { waitUntil: 'domcontentloaded' });
     await page.locator(LAST_SECTION).scrollIntoViewIfNeeded();
     await lazyScriptRequested.promise;
-    await page.goto(NEXT_PATH, { waitUntil: 'domcontentloaded' });
+    const reacted = oldPageReacted(page, cancelsScriptOnLeaving);
+    const left = page.goto(NEXT_PATH, { waitUntil: 'domcontentloaded' });
+    await nextDocumentRequested.promise;
+    releaseScripts.resolve();
+    await Promise.race([reacted, left]);
+    if (cancelsScriptOnLeaving) {
+      await new Promise((resolve) => setTimeout(resolve, LATE_RELOAD_WINDOW_MS));
+    }
+    releaseNextDocument.resolve();
+    await left;
   } finally {
+    releaseNextDocument.resolve();
     releaseScripts.resolve();
     await drainRoutes(page);
   }
@@ -48,10 +74,10 @@ async function leaveWithPendingSectionScript(page: Page, homeHtml: string): Prom
 
 test('opens the next page when the visitor leaves while a section script is loading', {
   tag: '@cross-browser',
-}, async ({ page, request }) => {
+}, async ({ page, request, browserName }) => {
   const homeHtml = await (await request.get(HOME_PATH)).text();
 
-  const documents = await leaveWithPendingSectionScript(page, homeHtml);
+  const documents = await leaveWithPendingSectionScript(page, homeHtml, browserName);
 
   expect(new URL(page.url()).pathname).toBe(NEXT_PATH);
   expect(documents, 'recovery must not reload the page the visitor is leaving').toEqual([
@@ -62,9 +88,9 @@ test('opens the next page when the visitor leaves while a section script is load
 
 test('shows a working section when the visitor comes back', {
   tag: '@cross-browser',
-}, async ({ page, request }) => {
+}, async ({ page, request, browserName }) => {
   const homeHtml = await (await request.get(HOME_PATH)).text();
-  const documents = await leaveWithPendingSectionScript(page, homeHtml);
+  const documents = await leaveWithPendingSectionScript(page, homeHtml, browserName);
 
   await page.goBack({ waitUntil: 'load' });
   await page.locator(LAST_SECTION).scrollIntoViewIfNeeded();
