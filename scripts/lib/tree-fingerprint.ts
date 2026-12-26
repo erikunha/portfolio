@@ -18,7 +18,11 @@ function contentOf(path: string): string | null {
   return createHash('sha256').update(readFileSync(path)).digest('hex');
 }
 
-export function treeFingerprint(cwd: string, excluded: readonly string[]): string {
+export function treeFingerprint(
+  cwd: string,
+  excluded: readonly string[],
+  included: (file: string) => boolean = () => true,
+): string {
   const root = realpathSync(gitText(['rev-parse', '--show-toplevel'], { cwd }));
   const skipped = new Set(excluded.map((path) => canonical(resolve(cwd, path))));
   const files = gitText(LIST_TRACKED_AND_NEW, { cwd: root, trim: false })
@@ -27,7 +31,7 @@ export function treeFingerprint(cwd: string, excluded: readonly string[]): strin
   const hash = createHash('sha256');
   for (const file of [...new Set(files)].sort()) {
     const path = join(root, file);
-    if (skipped.has(path)) continue;
+    if (skipped.has(path) || !included(file)) continue;
     const content = contentOf(path);
     if (content !== null) hash.update(JSON.stringify([file, content]));
   }

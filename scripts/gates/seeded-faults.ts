@@ -10,6 +10,7 @@ import type { TestModule } from 'vitest/node';
 import { z } from 'zod';
 import { gitText } from '../lib/git.ts';
 import { isMain } from '../lib/is-main.ts';
+import { isTestPath, OUTSIDE_A_TEST } from '../lib/test-evidence.ts';
 import { treeFingerprint } from '../lib/tree-fingerprint.ts';
 
 export interface RunOutcome {
@@ -95,6 +96,7 @@ const outcomeSchema = z.object({ hash: z.string().min(1), verdict: z.enum([CAUGH
 const resultSchema = z.object({
   run: z.string().min(1),
   tree: z.string().min(1),
+  tests: z.string().min(1),
   scope: z.array(z.string()).min(1),
   faults: z.record(z.string(), outcomeSchema).refine((faults) => Object.keys(faults).length > 0),
 });
@@ -117,7 +119,9 @@ type RunReport = z.infer<typeof runReportSchema>;
 type TestModuleReport = z.infer<typeof moduleSchema>;
 
 export type Measurement =
-  { kind: 'passed' } | { kind: 'failed' } | { kind: 'not-measured'; why: string };
+  | { kind: 'passed' }
+  | { kind: 'failed'; tests: readonly string[] }
+  | { kind: 'not-measured'; why: string };
 
 type Fault = z.infer<typeof faultSchema>;
 type Outcomes = z.infer<typeof resultSchema>['faults'];
@@ -325,7 +329,7 @@ const notMeasured = (why: string): Measurement => ({ kind: 'not-measured', why }
 
 function unfinished({ file, state, errors, tests }: TestModuleReport): string | null {
   const [error] = errors;
-  if (error) return `error outside a test in ${file}: ${firstLine(error.message)}`;
+  if (error) return `${OUTSIDE_A_TEST} in ${file}: ${firstLine(error.message)}`;
   const timedOut = tests.find((test) => test.errors.some(({ name }) => TIMEOUT_ERRORS.has(name)));
   if (timedOut) return `timeout in ${timedOut.name}`;
   if (!FINISHED_STATES.has(state)) return `${file} did not finish`;
@@ -345,9 +349,12 @@ function judgeReport(status: number, { reason, unhandled, modules }: RunReport):
   const broken = modules.map(unfinished).find((why) => why !== null);
   if (broken) return notMeasured(broken);
   const tests = modules.flatMap((module) => module.tests);
-  if (tests.some((test) => test.state === FAILED))
+  const failed = modules.flatMap(({ file, tests: own }) =>
+    own.filter((test) => test.state === FAILED).map((test) => `${file} > ${test.name}`),
+  );
+  if (failed.length > 0)
     return status === EXIT_TESTS_FAILED
-      ? { kind: FAILED }
+      ? { kind: FAILED, tests: failed }
       : notMeasured(`exit ${status} with a failed test`);
   if (!tests.some((test) => test.state === PASSED)) return notMeasured('no test ran');
   return status === EXIT_OK && reason === PASSED
@@ -391,6 +398,21 @@ async function runSeeded(seed: Seed, limitMs: number, session: Session): Promise
   }
 }
 
+function unsteady(first: readonly string[], second: readonly string[]): string | null {
+  const [one, other] = [new Set(first), new Set(second)];
+  const odd = [...one.symmetricDifference(other)];
+  return odd.length > 0 ? `${odd.join(', ')} failed in one run of two` : null;
+}
+
+async function confirmed(seed: Seed, limitMs: number, session: Session): Promise<Measurement> {
+  const first = await runSeeded(seed, limitMs, session);
+  if (first.kind !== FAILED || session.interrupted.aborted) return first;
+  const second = await runSeeded(seed, limitMs, session);
+  if (second.kind === 'not-measured') return second;
+  const why = unsteady(first.tests, second.kind === FAILED ? second.tests : []);
+  return why ? notMeasured(why) : first;
+}
+
 async function requireGreen(limitMs: number, session: Session): Promise<void> {
   const measurement = await measured(limitMs, session);
   if (session.interrupted.aborted) throw new Error('interrupted');
@@ -407,7 +429,7 @@ async function outcomesOf(seeds: readonly Seed[], session: Session): Promise<Out
   const outcomes: Outcomes = {};
   const unknown: string[] = [];
   for (const seed of seeds) {
-    const measurement = await runSeeded(seed, limitMs, session);
+    const measurement = await confirmed(seed, limitMs, session);
     if (session.interrupted.aborted) throw new Error(`interrupted, restored ${seed.file}`);
     if (measurement.kind === 'not-measured') unknown.push(unmeasured(seed.id, measurement.why));
     else {
@@ -447,10 +469,11 @@ async function runList(
   const scope = readScope(cwd, scopePath);
   const seeds = prepare(cwd, faults);
   const tree = treeFingerprint(cwd, [result]);
+  const tests = treeFingerprint(cwd, [result], isTestPath);
   const outcomes = await interruptible(seeds, { scope, run, deadlines });
   if (treeFingerprint(cwd, [result]) !== tree)
     throw new Error('the tree changed during the run, run again');
-  const written = { run: randomUUID(), tree, scope, faults: outcomes };
+  const written = { run: randomUUID(), tree, tests, scope, faults: outcomes };
   writeFileSync(result, `${JSON.stringify(written, null, 2)}\n`);
   const ids = Object.keys(outcomes);
   const missed = ids.filter((id) => outcomes[id]?.verdict === MISSED);
@@ -483,6 +506,14 @@ function compareResults(
   if (first.run === second.run) throw new Error('both results come from one run');
   if (second.tree !== treeFingerprint(cwd, [afterPath]))
     throw new Error('the result after was not made on this tree, run it again');
+  if (first.tree === second.tree)
+    throw new Error(
+      'both results were made on one tree, so the run before did not precede the change',
+    );
+  if (first.tests === second.tests)
+    throw new Error(
+      'no test file differs between the two runs, so the run before did not precede a test change',
+    );
   const caught = ids.filter((id) => before[id]?.verdict === CAUGHT);
   if (caught.length === 0)
     throw new Error('the run before caught no fault, so there is nothing to hold');

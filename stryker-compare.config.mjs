@@ -1,3 +1,4 @@
+import { fileURLToPath } from 'node:url';
 import { literalGlob } from './scripts/gates/literal-glob.mjs';
 import base from './stryker.config.mjs';
 
@@ -9,8 +10,12 @@ if (!selected || !report || !sandbox) {
   throw new Error('Run this configuration with mutants:compare.');
 }
 
+const measuredRunner = new URL('./scripts/gates/stryker-measured-runner.ts', import.meta.url);
+
 export default {
   ...base,
+  testRunner: 'vitest-measured',
+  plugins: [fileURLToPath(measuredRunner)],
   mutate: JSON.parse(selected).map(literalGlob),
   incremental: false,
   force: true,

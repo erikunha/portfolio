@@ -11,15 +11,17 @@ import {
 import { tmpdir } from 'node:os';
 import { delimiter, dirname, join, resolve } from 'node:path';
 import { setTimeout as sleep } from 'node:timers/promises';
+import { pathToFileURL } from 'node:url';
 import fc from 'fast-check';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { judge, main, type RunOutcome } from '@/scripts/gates/seeded-faults';
+import { isTestPath } from '@/scripts/lib/test-evidence';
 import { treeFingerprint } from '@/scripts/lib/tree-fingerprint';
 
 const SUBPROCESS_TEST_TIMEOUT_MS = 60_000;
 const MARKER_WAIT_MS = 30_000;
 const MARKER_POLL_MS = 50;
-const TSX = resolve('node_modules/.bin/tsx');
+const TSX_LOADER = pathToFileURL(resolve('node_modules/tsx/dist/loader.mjs')).href;
 const SCRIPT = resolve('scripts/gates/seeded-faults.ts');
 const FILE = 'src/a.ts';
 const SOURCE = "export const first = 'x';\nexport const second = 'x';\n";
@@ -162,7 +164,9 @@ const outcomes = (name: string, record: Record<string, string>, scope = [FILE]):
     name,
     JSON.stringify({
       run: name,
-      tree: treeFingerprint(repo, []),
+      ...(name.startsWith('before')
+        ? { tree: 'earlier tree', tests: 'earlier tests' }
+        : { tree: treeFingerprint(repo, []), tests: treeFingerprint(repo, [], isTestPath) }),
       scope,
       faults: Object.fromEntries(
         Object.entries(record).map(([id, verdict]) => [id, { hash: `hash-of-${id}`, verdict }]),
@@ -173,6 +177,7 @@ const outcomes = (name: string, record: Record<string, string>, scope = [FILE]):
 const recorded = (record: Record<string, string>): unknown => ({
   run: expect.any(String),
   tree: expect.any(String),
+  tests: expect.any(String),
   scope: [FILE],
   faults: Object.fromEntries(
     Object.entries(record).map(([id, verdict]) => [id, { hash: expect.any(String), verdict }]),
@@ -200,7 +205,7 @@ describe('seeded faults run', { timeout: SUBPROCESS_TEST_TIMEOUT_MS }, () => {
     expect(await execute([fault()], run)).toBe(0);
     expect(readResult()).toEqual(recorded({ F1: 'caught' }));
     expect(out).toEqual(['ran: 1 faults, 1 caught, 0 missed:']);
-    expect(run.mock.calls.map(([targets]) => targets)).toEqual([[FILE], [FILE], [FILE]]);
+    expect(run.mock.calls.map(([targets]) => targets)).toEqual([[FILE], [FILE], [FILE], [FILE]]);
     expect(source()).toBe(SOURCE);
   });
 
@@ -229,7 +234,8 @@ describe('seeded faults run', { timeout: SUBPROCESS_TEST_TIMEOUT_MS }, () => {
       return fails;
     });
     expect(await execute([fault({ old: "'x'", new: "'y'", occurrence: 1 })], run)).toBe(0);
-    expect(seen).toEqual(["export const first = 'x';\nexport const second = 'y';\n"]);
+    const faulted = "export const first = 'x';\nexport const second = 'y';\n";
+    expect(seen).toEqual([faulted, faulted]);
     expect(source()).toBe(SOURCE);
   });
 
@@ -623,6 +629,54 @@ describe('seeded faults deadline', { timeout: DEADLINE_TEST_TIMEOUT_MS }, () => 
   });
 });
 
+const inOrder = (...outcomes: readonly RunOutcome[]) => {
+  let next = 0;
+  return runner(() => outcomes[next++] ?? passes);
+};
+const failedIn = (...names: string[]): RunOutcome => ({
+  status: 1,
+  output: '',
+  report: reportOf([passing, ...names.map((name) => ({ ...failing, name }))]),
+});
+const reported = (status: number, tests: TestEntry[], over: Partial<Report> = {}): RunOutcome => ({
+  status,
+  output: '',
+  report: { ...reportOf(tests), ...over },
+});
+const brokenHook = reportOf([testEntry('skipped')]).modules.map((module) => ({
+  ...module,
+  state: 'failed',
+  errors: [problem('hook broke')],
+}));
+
+describe('no verdict without a measurement', { timeout: SUBPROCESS_TEST_TIMEOUT_MS }, () => {
+  it.each([
+    ['the run was stopped', [{ status: null, signal: 'SIGKILL', output: '' }]],
+    ['there is no report', [{ status: 1, output: 'crash' }]],
+    ['a hook outside the tests failed', [reported(1, [], { modules: brokenHook })]],
+    ['an error was not handled', [reported(1, [failing], { unhandled: [problem('late')] })]],
+    [
+      'a test timed out',
+      [reported(1, [testEntry('failed', [problem('slow', 'TestTimeoutError')])])],
+    ],
+    ['no test ran', [reported(0, [testEntry('skipped')])]],
+    ['the second run passes', [failedIn('a'), passes]],
+    ['the second run fails another test', [failedIn('a'), failedIn('b')]],
+    ['the second run fails one test more', [failedIn('a'), failedIn('a', 'b')]],
+    ['the second run is not measured', [failedIn('a'), { status: 1, output: 'crash' }]],
+  ] as [string, RunOutcome[]][])('writes no result when %s', async (_case, outcomes) => {
+    expect(await execute([fault()], inOrder(...outcomes))).toBe(2);
+    expect(errors).toEqual([expect.stringMatching(/^seeded-faults: F1: not measured, .+/)]);
+    expect(existsSync(resultPath())).toBe(false);
+    expect(source()).toBe(SOURCE);
+  });
+
+  it('counts a fault caught when both runs fail the same tests in any order', async () => {
+    expect(await execute([fault()], inOrder(failedIn('a', 'b'), failedIn('b', 'a')))).toBe(0);
+    expect(readResult()).toEqual(recorded({ F1: 'caught' }));
+  });
+});
+
 describe('judge', () => {
   const mostly = <T>(usual: fc.Arbitrary<T>, rare: fc.Arbitrary<T>) =>
     fc.oneof({ weight: 12, arbitrary: usual }, { weight: 1, arbitrary: rare });
@@ -766,8 +820,31 @@ describe('seeded faults compare', { timeout: SUBPROCESS_TEST_TIMEOUT_MS }, () =>
 
   it('holds when the results are written inside the tree', async () => {
     const before = await ran('repo/before.json', [fault()]);
+    write('repo/src/a.test.ts', 'export {};\n');
     const after = await ran('repo/after.json', [fault()]);
     expect(await compare(before, after)).toBe(0);
+  });
+
+  it.each([
+    [
+      'both were made on one tree',
+      () => undefined,
+      'both results were made on one tree, so the run before did not precede the change',
+    ],
+    [
+      'no test file differs',
+      () => write('repo/src/b.ts', 'export {};\n'),
+      'no test file differs between the two runs, so the run before did not precede a test change',
+    ],
+  ])('refuses two results when %s', async (_case, between, why) => {
+    const before = await ran('before.json', [fault()]);
+    between();
+    const after = await ran('after.json', [fault()]);
+    out = [];
+    errors = [];
+    expect(await compare(before, after)).toBe(2);
+    expect(errors).toEqual([`seeded-faults: ${why}`]);
+    expect(out).toEqual([]);
   });
 
   it('refuses a fault edited between the runs under the same id', async () => {
@@ -849,11 +926,15 @@ describe('seeded faults command', { timeout: SUBPROCESS_TEST_TIMEOUT_MS }, () =>
       ].join('\n'),
     );
     chmodSync(join(bin, 'pnpm'), 0o755);
-    const child = spawn(TSX, [SCRIPT, listFile([fault()]), scopeFile(), resultPath()], {
-      cwd: repo,
-      detached: true,
-      env: { ...process.env, PATH: `${bin}${delimiter}${process.env.PATH}` },
-    });
+    const child = spawn(
+      process.execPath,
+      ['--import', TSX_LOADER, SCRIPT, listFile([fault()]), scopeFile(), resultPath()],
+      {
+        cwd: repo,
+        detached: true,
+        env: { ...process.env, PATH: `${bin}${delimiter}${process.env.PATH}` },
+      },
+    );
     let stdout = '';
     let stderr = '';
     child.stdout.on('data', (chunk) => {
@@ -874,7 +955,7 @@ describe('seeded faults command', { timeout: SUBPROCESS_TEST_TIMEOUT_MS }, () =>
     );
     expect(await closed).toMatchObject({ code: 0, stdout: 'ran: 1 faults, 1 caught, 0 missed:\n' });
     const call = `exec vitest related --run --testTimeout=30000 --passWithNoTests=false --reporter=${SCRIPT} ${FILE}`;
-    expect(readFileSync(calls, 'utf8')).toBe(`${call}\n${call}\n${call}\n`);
+    expect(readFileSync(calls, 'utf8')).toBe(`${call}\n`.repeat(4));
     expect(source()).toBe(SOURCE);
   });
 
@@ -896,7 +977,7 @@ describe('seeded faults command', { timeout: SUBPROCESS_TEST_TIMEOUT_MS }, () =>
     ['SIGINT', 'group', 2],
     ['SIGTERM', 'group', 2],
     ['SIGTERM', 'process', 2],
-    ['SIGHUP', 'group', null],
+    ['SIGHUP', 'group', 2],
   ] as const)('restores the file on %s to the %s', async (signal, target, code) => {
     const { child, closed, marker } = command('exec sleep 30');
     await vi.waitFor(() => expect(existsSync(marker)).toBe(true), {

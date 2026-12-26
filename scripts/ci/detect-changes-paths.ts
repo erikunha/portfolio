@@ -335,6 +335,7 @@ export const IGNORED_PATHS: readonly string[] = [
   'scripts/gates/stryker-canary.config.d.mts',
   'scripts/gates/stryker-canary.config.mjs',
   'scripts/gates/stryker-changed.config.mjs',
+  'scripts/gates/stryker-measured-runner.ts',
   'scripts/gates/stryker-shard.config.mjs',
   'scripts/codegen/sync-changelog.ts',
   'scripts/gates/validate-content.ts',

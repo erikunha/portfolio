@@ -16,6 +16,7 @@ import { stripVTControlCharacters } from 'node:util';
 import { z } from 'zod';
 import { gitText } from '../lib/git.ts';
 import { isMain } from '../lib/is-main.ts';
+import { isTestPath, OUTSIDE_A_TEST } from '../lib/test-evidence.ts';
 import {
   EXIT_INFRA,
   EXIT_OK,
@@ -128,9 +129,9 @@ function incomparable(reason: IncomparableReason, detail: string): Comparison {
 function killedStatus({ killedBy, statusReason }: Mutant, tests: ReadonlySet<string>): string {
   if (!killedBy?.some((id) => tests.has(id))) return 'Killed with no named test';
   if (statusReason === undefined) return 'Killed with no reason';
-  return VITEST_TIMEOUT.test(stripVTControlCharacters(statusReason))
-    ? 'Killed by a timeout'
-    : 'Killed';
+  const reason = stripVTControlCharacters(statusReason);
+  if (reason.startsWith(OUTSIDE_A_TEST)) return 'Killed with an error outside a test';
+  return VITEST_TIMEOUT.test(reason) ? 'Killed by a timeout' : 'Killed';
 }
 
 function evidencedStatus(mutant: Mutant, tests: ReadonlySet<string>): string {
@@ -453,6 +454,18 @@ function requireSameSources(
     throw new Error(`${changed.join(', ')} differs from ${ref}: only tests may change`);
 }
 
+function requireChangedTests(commit: string, ref: string, cwd: string): void {
+  const changed = gitText(['diff', '--name-only', '--no-renames', '-z', commit, '--'], {
+    cwd,
+    trim: false,
+  });
+  const added = gitText(['ls-files', '-z', '--others', '--exclude-standard'], { cwd, trim: false });
+  if (!`${changed}${added}`.split('\0').some(isTestPath))
+    throw new Error(
+      `no test file differs from ${ref}, so the run before would measure the change itself`,
+    );
+}
+
 async function measure(request: MutantRun, run: RunMutants): Promise<MutationReport> {
   await run(request);
   if (request.interrupted.aborted) throw new Error('interrupted');
@@ -481,6 +494,7 @@ async function compareWithBase(
   return interruptible((interrupted) =>
     withCheckout(commit, { cwd, interrupted }, async (checkout, temporary) => {
       requireSameSources(files, ref, checkout, cwd);
+      requireChangedTests(commit, ref, cwd);
       const shared = { files, interrupted };
       const before = await measure(
         { ...shared, dir: checkout, report: join(temporary, 'before.json') },
@@ -493,11 +507,13 @@ async function compareWithBase(
         unproven(['before', before], files) ??
         notMeasured([['before', groupMutants(before)]], []);
       if (early) return announce(early, options);
-      const after = await measure(
-        { ...shared, dir: cwd, report: join(temporary, 'after.json') },
-        run,
-      );
-      return announce(compareReports(before, after, files), options);
+      const againstBefore = async (name: string): Promise<Comparison> => {
+        const request = { ...shared, dir: cwd, report: join(temporary, name) };
+        return compareReports(before, await measure(request, run), files);
+      };
+      const first = await againstBefore('after.json');
+      if (first.kind !== 'held') return announce(first, options);
+      return announce(await againstBefore('after-again.json'), options);
     }),
   );
 }

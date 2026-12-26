@@ -366,6 +366,32 @@ describe('compareReports', () => {
   });
 });
 
+describe('no held verdict without a measurement', () => {
+  const measured = { killedBy: [TEST_ID], statusReason: 'expected false to be true' };
+
+  it.each([
+    ['Timeout', {}],
+    ['RuntimeError', {}],
+    ['CompileError', {}],
+    ['Ignored', {}],
+    ['Pending', {}],
+    ['Killed', { killedBy: undefined }],
+    ['Killed', { killedBy: ['not a test'] }],
+    ['Killed', { statusReason: undefined }],
+    ['Killed', { statusReason: 'Test timed out in 5000ms.' }],
+    ['Killed', { statusReason: 'Hook timed out in 10000ms.' }],
+    ['Killed', { statusReason: 'error outside a test: setup broke' }],
+    ['Survived', { testsCompleted: 0 }],
+  ])('does not hold on a %s mutant with %o', (status, over) => {
+    const before = report({ [FILE]: [mutant('Killed', measured)] });
+    const after = report({ [FILE]: [mutant(status, { ...measured, ...over })] });
+    expect(compareReports(before, after, [FILE])).toMatchObject({
+      kind: 'incomparable',
+      reason: 'not-measured',
+    });
+  });
+});
+
 describe('the compare configuration', () => {
   afterEach(() => vi.unstubAllEnvs());
 
@@ -432,13 +458,14 @@ describe('compare-mutants command', { timeout: SUBPROCESS_TEST_TIMEOUT_MS }, () 
 
   beforeEach(() => {
     committed({ [FILE]: SOURCE, [TEST_FILE]: STRICT, [OTHER]: SOURCE });
+    write(TEST_FILE, `${STRICT}\n`);
   });
 
   it('makes both reports itself, before from the base and after from the tree', async () => {
     const runMutants = runner();
     expect(await measure(runMutants)).toBe(0);
     expect(out).toEqual(['held: 1 detected mutants still detected (1 mutants)']);
-    expect(runMutants.mock.calls.map(([{ files }]) => files)).toEqual([[FILE], [FILE]]);
+    expect(runMutants.mock.calls.map(([{ files }]) => files)).toEqual([[FILE], [FILE], [FILE]]);
     expect(runMutants.mock.calls[1]?.[0].dir).toBe(root);
     expect(git('worktree', 'list').trim().split('\n')).toHaveLength(1);
   });
@@ -447,6 +474,28 @@ describe('compare-mutants command', { timeout: SUBPROCESS_TEST_TIMEOUT_MS }, () 
     const runMutants = runner();
     expect(await measure(runMutants, 'HEAD', './features/a/../a/a.ts\n')).toBe(0);
     expect(runMutants.mock.calls[0]?.[0].files).toEqual([FILE]);
+  });
+
+  it.each([
+    ['nothing changed', () => undefined],
+    ['only a file that is not a test changed', () => write('notes.md', 'x\n')],
+  ])('measures nothing when %s since the base', async (_case, change) => {
+    write(TEST_FILE, STRICT);
+    change();
+    const runMutants = runner();
+    expect(await run(['HEAD', write('scope.txt', `${FILE}\n`)], runMutants)).toBe(2);
+    expect(errors).toEqual([
+      'compare-mutants: no test file differs from HEAD, so the run before would measure the change itself',
+    ]);
+    expect(runMutants).not.toHaveBeenCalled();
+  });
+
+  it('does not hold a mutant that one of two runs after the change lets survive', async () => {
+    let call = 0;
+    const flaky = runner(() => [mutant(++call === 3 ? 'Survived' : 'Killed')]);
+    expect(await measure(flaky)).toBe(1);
+    expect(errors[0]).toBe('lost: 1 mutant(s) no longer detected');
+    expect(out).toEqual([]);
   });
 
   it('reports the mutant that survives once the assertion is gone', async () => {
