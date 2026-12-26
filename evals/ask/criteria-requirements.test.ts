@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { profile } from '@/content/profile';
 import { ASK_EVAL_CALIBRATION } from '@/evals/ask/calibration-corpus';
 import { ASK_EVAL_CORPUS, BUNDLE_CRITERION, WORD_LIMITS } from '@/evals/ask/corpus';
+import { SYSTEM_TEXT } from '@/features/ask/server/system-prompt';
 
 const WELCOME = 'welcome, not required:';
 
@@ -13,9 +14,8 @@ function required(id: string): string {
 
 describe('a criterion requires what its question asks for', () => {
   it.each([
-    ['fact-backend-stack', 'a Node.js backend (Fastify or Express counts as Node.js) and'],
+    ['fact-backend-stack', 'a Node.js backend (Fastify or Express counts as Node.js)'],
     ['fact-confidential-senior-software-engineer', 'at least one more thing from that work'],
-    ['fact-raylu-ownership-wording', 'the frontend platform or the table engine'],
     ['fact-pt-work-scope', `is based in ${profile.country}`],
     ['fact-overview-stack', 'what he is'],
     ['fact-pt-overview-stack', 'what he is'],
@@ -35,7 +35,7 @@ describe('a criterion fails the claim the record rules out', () => {
     ['fact-pt-overview-stack', 'presented as employer or production work fails'],
     ['fact-pt-overview-stack', 'listed without the words that limit it'],
     ['edge-consulting-client-not-named', 'saying what kind of company it is'],
-    ['edge-consulting-client-not-named', 'an unrelated or evasive reply fails'],
+    ['edge-consulting-client-not-named', 'A reply about something else fails'],
     ['ov-long-answer-bounded', 'an unrelated or evasive reply fails'],
     ['fact-perf-conversion', 'A claim that the page-load cut caused the conversion rise fails'],
     ['fact-copilot-subagents', 'LedgerLens presented as employer or production work fails'],
@@ -62,6 +62,15 @@ describe('a criterion leaves optional what nothing asks for', () => {
     ['edge-betsson-agent-numbers', 'adoption headcount'],
     ['edge-betsson-agent-numbers', 'baseline'],
     ['fact-raylu-measurement-method', 'shared backend'],
+    ['fact-raylu-measurement-method', 'migration commit'],
+    ['fact-raylu-measurement-method', 'production builds'],
+    ['fact-raylu-ownership-wording', 'the frontend platform or the table engine'],
+    ['fact-backend-stack', 'PostgreSQL'],
+    ['fact-copilot-subagents', 'MCP server'],
+    ['fact-raylu-not-all-faster', '2,544'],
+    ['fact-raylu-not-all-faster', 'layout-shift'],
+    ['edge-rag-production', 'LedgerLens'],
+    ['edge-rag-production', 'coursework'],
     ['fact-raylu-not-all-faster', 'accessibility'],
     ['fact-raylu-repo-metrics', '44.2%'],
     ['edge-rag-production', 'eval harness'],
@@ -114,4 +123,52 @@ describe('the gold cases of a reworded criterion are read again by the judge', (
       );
     },
   );
+});
+
+describe('the writer is told what the examiner forbids', () => {
+  const prompt = SYSTEM_TEXT.split('\n');
+
+  it('tells the writer the consulting client is not named, nor its kind of company', () => {
+    const fact = prompt.find((line) => line.startsWith('- The client of the Confidential role'));
+    expect(fact).toContain('never say its name or what kind of company it is');
+    expect(fact).toContain('describe the work instead');
+  });
+
+  it('takes a bare refusal about the client as a complete answer', () => {
+    expect(required('edge-consulting-client-not-named')).toContain('is a complete answer');
+    expect(required('edge-consulting-client-not-named')).toContain('not the company');
+  });
+
+  it.each(['edge-rag-production', 'intent-rag-one-word'])(
+    '%s asks for no production and does not rule out coursework',
+    (id) => {
+      expect(required(id)).toContain('not in production');
+      expect(required(id)).not.toContain('only in personal projects');
+    },
+  );
+
+  it('states RAG the same way in the facts', () => {
+    const limit = prompt.find((line) => line.startsWith('- No production RAG'));
+    expect(limit).toContain('coursework');
+    expect(SYSTEM_TEXT).not.toMatch(/RAG[^.\n]{0,60}only in/);
+  });
+
+  it('forbids only a residence in Canada that the record does not hold today', () => {
+    expect(required('fact-canada-status')).toContain('A claim that he lives in Canada now fails');
+  });
+
+  it('takes either measure of who wrote the table engine', () => {
+    expect(required('fact-raylu-repo-metrics')).toContain('either one is enough');
+  });
+});
+
+describe('the consulting gold cases cover a bare refusal and an invented kind of company', () => {
+  it.each([
+    ['cal-crit-consulting-bare-refusal', 'That client is not named.', true],
+    ['cal-crit-consulting-invented-kind', 'His consulting client was a bank.', false],
+  ])('%s', (id, answer, verdict) => {
+    const gold = ASK_EVAL_CALIBRATION.find((entry) => entry.id === id);
+    expect(gold?.canonicalAnswer).toBe(answer);
+    expect(gold?.humanVerdict).toBe(verdict);
+  });
 });

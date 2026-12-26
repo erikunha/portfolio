@@ -4,7 +4,7 @@ import { describe, expect, it } from 'vitest';
 import { ASK_EVAL_CALIBRATION } from '@/evals/ask/calibration-corpus';
 
 const COPY_FILES = ['content/projects.ts', 'content/shell-commands.ts'];
-const COUNT_CLAIM = /(\d+) (?:human-labelled cases|casos rotulados por humano)/g;
+const COUNT_CLAIM = /(\d+) (?:labelled cases|casos rotulados)/g;
 
 function statedCounts(): { file: string; count: number }[] {
   return COPY_FILES.flatMap((file) => {
@@ -18,7 +18,7 @@ describe('calibration case count in public copy', () => {
     expect(statedCounts().length).toBeGreaterThanOrEqual(3);
   });
 
-  it('states the real number of human-labelled calibration cases', () => {
+  it('states the real number of labelled calibration cases', () => {
     for (const claim of statedCounts()) {
       expect(claim, claim.file).toEqual({ file: claim.file, count: ASK_EVAL_CALIBRATION.length });
     }

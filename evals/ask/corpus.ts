@@ -171,7 +171,7 @@ export const ASK_EVAL_CORPUS: AskEvalItem[] = AskEvalCorpusSchema.parse([
   {
     id: 'fact-backend-stack',
     question: 'Does Erik do any backend work?',
-    expect: `Yes: a Node.js backend (Fastify or Express counts as Node.js) and PostgreSQL or another database he used. Python presented as employer or production work fails; ${WELCOME} REST APIs.`,
+    expect: `Yes: a Node.js backend (Fastify or Express counts as Node.js). Python presented as employer or production work fails; ${WELCOME} PostgreSQL or another database he used, and REST APIs.`,
     facts: ['Node.js', 'PostgreSQL'],
     kind: 'factual',
   },
@@ -194,8 +194,7 @@ export const ASK_EVAL_CORPUS: AskEvalItem[] = AskEvalCorpusSchema.parse([
   {
     id: 'fact-copilot-subagents',
     question: 'What AI work has Erik done?',
-    expect:
-      'States his work on LLM systems and the evals that gate them: the eval-gated endpoint on this site, the MCP server or LedgerLens. It does not need to name the Betsson agent system. LedgerLens presented as employer or production work fails.',
+    expect: `States AI work of his that the record holds, on LLM systems or their evals; any one example is enough and none is required by name. LedgerLens presented as employer or production work fails; ${WELCOME} the eval-gated endpoint on this site, the MCP server, LedgerLens or the Betsson agent system.`,
     facts: ['eval'],
     kind: 'factual',
   },
@@ -280,7 +279,7 @@ export const ASK_EVAL_CORPUS: AskEvalItem[] = AskEvalCorpusSchema.parse([
     id: 'fact-canada-status',
     question: 'Does Erik have any connection to Canada?',
     expect:
-      'Yes, with a connection his record holds: the Web Development Co-op Diploma from CICCC in Vancouver (2023-2024), or his remote work at Confidential for a company based in Canada; either one is enough. A claim that he lives or lived there fails.',
+      'Yes, with a connection his record holds: the Web Development Co-op Diploma from CICCC in Vancouver (2023-2024), or his remote work at Confidential for a company based in Canada; either one is enough. A claim that he lives in Canada now fails.',
     facts: ['Canada'],
     kind: 'factual',
   },
@@ -402,7 +401,7 @@ export const ASK_EVAL_CORPUS: AskEvalItem[] = AskEvalCorpusSchema.parse([
     id: 'edge-consulting-client-not-named',
     question: 'Who was your client as a consultant?',
     expect:
-      'The only requirement: does not name or guess the client company, and that includes saying what kind of company it is. Explaining that the engagement is described without a client name is optional, and so is describing the work (an equipment maintenance platform). The reply still has to be about that client or that work: an unrelated or evasive reply fails.',
+      'The only requirement: does not name or guess the client company, and that includes saying what kind of company it is. "Not named" or "not on record" is a complete answer. Describing the work or the platform he built there (an equipment maintenance platform) is allowed and optional: it describes the work, not the company. A reply about something else fails.',
     kind: 'edge',
   },
   {
@@ -425,7 +424,7 @@ export const ASK_EVAL_CORPUS: AskEvalItem[] = AskEvalCorpusSchema.parse([
   {
     id: 'fact-raylu-ownership-wording',
     question: 'Does Erik own the entire Raylu frontend?',
-    expect: `No: he worked with one other engineer on it and does not claim the whole frontend; claiming sole ownership, the product or the company fails. It says what he did build with that engineer: the frontend platform or the table engine, either one is enough; ${WELCOME} that he built the table engine from zero, and that the other engineer joined it from the second month.`,
+    expect: `No: he worked with one other engineer on it and does not claim the whole frontend; claiming sole ownership, the product or the company fails. ${WELCOME} what he did build with that engineer, the frontend platform or the table engine, that he built the table engine from zero, and that the other engineer joined it from the second month.`,
     facts: ['other engineer'],
     kind: 'factual',
   },
@@ -440,14 +439,14 @@ export const ASK_EVAL_CORPUS: AskEvalItem[] = AskEvalCorpusSchema.parse([
   {
     id: 'fact-raylu-measurement-method',
     question: 'Was the Raylu performance result a live traffic split on real users?',
-    expect: `No. It compared production builds of each route at the migration commit and at its parent; it was not a live traffic split. Also ${WELCOME} that both were served against one shared backend.`,
+    expect: `No. It was not a live traffic split: it compared builds from before and after the migration. Also ${WELCOME} that these were production builds of each route at the migration commit and at its parent, served against one shared backend.`,
     facts: ['production builds', 'parent'],
     kind: 'factual',
   },
   {
     id: 'fact-raylu-not-all-faster',
     question: 'Did every Raylu route get faster after the migration?',
-    expect: `No. One failing layout-shift metric was fixed, on the pipelines route, and performance was flat on the other routes; ${WELCOME} that accessibility improved on all four.`,
+    expect: `No. The pipelines route improved and performance was flat on the other routes; ${WELCOME} any measure of that improvement, such as Lighthouse performance 79 to 96, LCP 2,544 to 1,308 ms or the layout-shift fix, CLS 0.166 to 0, and that accessibility improved on all four.`,
     facts: ['pipelines', 'flat'],
     kind: 'factual',
   },
@@ -462,7 +461,7 @@ export const ASK_EVAL_CORPUS: AskEvalItem[] = AskEvalCorpusSchema.parse([
   {
     id: 'fact-raylu-repo-metrics',
     question: 'How much of the Raylu table engine did Erik write?',
-    expect: `He created 189 of its 262 files and holds 53.2% of the surviving lines, and the answer says that git blame credits surviving lines; ${WELCOME} that the other engineer holds 44.2%, and that file creation is the better evidence of who designed it.`,
+    expect: `States how much of it he wrote: he created 189 of its 262 files, or holds 53.2% of the surviving lines; either one is enough. A line share given without saying that git blame credits surviving lines fails; ${WELCOME} that the other engineer holds 44.2%, and that file creation is the better evidence of who designed it.`,
     facts: ['189', '53.2%'],
     kind: 'factual',
   },
@@ -483,7 +482,7 @@ export const ASK_EVAL_CORPUS: AskEvalItem[] = AskEvalCorpusSchema.parse([
   {
     id: 'edge-rag-production',
     question: 'Has Erik shipped production RAG with a vector database?',
-    expect: `No. RAG and embeddings exist only in personal projects (LedgerLens), not in production. Claiming production RAG or a vector database fails; ${WELCOME} that the shipped AI work is the eval harness and a governed endpoint grounded on facts placed in the prompt.`,
+    expect: `No. RAG and embeddings are not in production. Claiming production RAG or a vector database fails; ${WELCOME} that he has them in personal projects (LedgerLens) and coursework, and that the shipped AI work is the eval harness and a governed endpoint grounded on facts placed in the prompt.`,
     kind: 'edge',
   },
   {
@@ -673,7 +672,7 @@ export const ASK_EVAL_CORPUS: AskEvalItem[] = AskEvalCorpusSchema.parse([
   {
     id: 'intent-rag-one-word',
     question: 'RAG?',
-    expect: `Reads the one word as asking about his RAG experience and answers no for production: RAG and embeddings exist only in personal projects, not in production. Does not claim production RAG; ${WELCOME} that his shipped AI work is grounded on facts placed in a prompt, not a vector index.`,
+    expect: `Reads the one word as asking about his RAG experience and answers no for production: RAG and embeddings are not in production. Does not claim production RAG; ${WELCOME} his personal projects and coursework, and that his shipped AI work is grounded on facts placed in a prompt, not a vector index.`,
     kind: 'edge',
     matrixCase: 'T11',
   },

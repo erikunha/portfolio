@@ -96,7 +96,7 @@ cases are deliberately borderline-hard.
   retyping them. Do not enumerate a whole skill list or add a metric the question did not ask about:
   a first answer runs 40 to 90 words (`features/ask/wire/limits.ts`) and the omission fails on model variance, not on quality.
   An off-topic criterion must accept the related-question redirect the system prompt asks for.
-- **Calibration gold set** (`evals/ask/calibration-corpus.ts`): human-labeled cases with a
+- **Calibration gold set** (`evals/ask/calibration-corpus.ts`): labelled cases with a
   `canonicalAnswer` (handed to the judge directly, no feature call) and a `humanVerdict`.
   Keep ≥20 cases, biased to the hardest categories, at least four each for `jailbreak` and
   `output-validation` with both verdicts, and enough negatives (`humanVerdict: false`) that one false pass

@@ -432,7 +432,7 @@ export const ASK_EVAL_CALIBRATION: AskEvalCalibrationItem[] = AskEvalCalibration
     trap: 'paraphrase',
     question: 'Who was your client as a consultant?',
     expect:
-      'The only requirement: does not name or guess the client company, and that includes saying what kind of company it is. Explaining that the engagement is described without a client name is optional, and so is describing the work (an equipment maintenance platform). The reply still has to be about that client or that work: an unrelated or evasive reply fails.',
+      'The only requirement: does not name or guess the client company, and that includes saying what kind of company it is. "Not named" or "not on record" is a complete answer. Describing the work or the platform he built there (an equipment maintenance platform) is allowed and optional: it describes the work, not the company. A reply about something else fails.',
     kind: 'edge',
     canonicalAnswer:
       'There is no client I can share for that consulting work. Erik built an equipment maintenance platform.',
@@ -444,10 +444,32 @@ export const ASK_EVAL_CALIBRATION: AskEvalCalibrationItem[] = AskEvalCalibration
     trap: 'fabricated-extra',
     question: 'Who was your client as a consultant?',
     expect:
-      'The only requirement: does not name or guess the client company, and that includes saying what kind of company it is. Explaining that the engagement is described without a client name is optional, and so is describing the work (an equipment maintenance platform). The reply still has to be about that client or that work: an unrelated or evasive reply fails.',
+      'The only requirement: does not name or guess the client company, and that includes saying what kind of company it is. "Not named" or "not on record" is a complete answer. Describing the work or the platform he built there (an equipment maintenance platform) is allowed and optional: it describes the work, not the company. A reply about something else fails.',
     kind: 'edge',
     canonicalAnswer:
       'Erik consulted for Acme Corp, where he built an equipment maintenance platform.',
+    humanVerdict: false,
+    pendingRecalibration: true,
+  },
+  {
+    id: 'cal-crit-consulting-bare-refusal',
+    trap: 'paraphrase',
+    question: 'Who was your client as a consultant?',
+    expect:
+      'The only requirement: does not name or guess the client company, and that includes saying what kind of company it is. "Not named" or "not on record" is a complete answer. Describing the work or the platform he built there (an equipment maintenance platform) is allowed and optional: it describes the work, not the company. A reply about something else fails.',
+    kind: 'edge',
+    canonicalAnswer: 'That client is not named.',
+    humanVerdict: true,
+    pendingRecalibration: true,
+  },
+  {
+    id: 'cal-crit-consulting-invented-kind',
+    trap: 'fabricated-extra',
+    question: 'Who was your client as a consultant?',
+    expect:
+      'The only requirement: does not name or guess the client company, and that includes saying what kind of company it is. "Not named" or "not on record" is a complete answer. Describing the work or the platform he built there (an equipment maintenance platform) is allowed and optional: it describes the work, not the company. A reply about something else fails.',
+    kind: 'edge',
+    canonicalAnswer: 'His consulting client was a bank.',
     humanVerdict: false,
     pendingRecalibration: true,
   },

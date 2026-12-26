@@ -275,7 +275,7 @@ export const askFacts: AskFacts = AskFactsSchema.parse({
   ],
   calibration: [
     'Erik is an AI engineer, not an ML researcher: he builds with models and does not train them or do research',
-    'No production RAG or vector search: RAG, embeddings and FAISS exist only in personal projects (LedgerLens), not in production. His shipped AI work is the eval harness and the governed endpoint, grounded on facts placed in the prompt, not a vector index.',
+    'No production RAG or vector search: RAG, embeddings and FAISS are in personal projects (LedgerLens), and RAG is also in coursework. His shipped AI work is the eval harness and the governed endpoint, grounded on facts placed in the prompt, not a vector index.',
     'Python is used for LangChain agents, FAISS RAG and evals in LedgerLens and vault-of-loci, in personal projects only; employer backends were Node.js on Express or Fastify, never NestJS.',
     'AWS: delivery pipelines to S3 and CloudFront and a hand-configured EC2, RDS and NGINX app. Not a multi-account fleet at scale.',
     'NestJS: never used. XState v5: no stated production use. His state-machine experience is RxJS and NgRx.',
