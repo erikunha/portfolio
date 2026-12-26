@@ -211,8 +211,8 @@ const contactRecoveryFor = (locale: SiteLocale) => {
     counterSeparator: '/',
     privacy: {
       text: pt
-        ? 'Sua mensagem fica salva por 90 dias (Upstash) e chega ao meu email pela Resend, onde fica sem prazo. Seu IP vira um código e não é salvo com ela. Detalhes em '
-        : 'Your message is stored for 90 days (Upstash) and reaches my email through Resend, where it stays without a limit. Your IP becomes a code and is not saved with it. Details in ',
+        ? 'Sua mensagem fica salva por até 90 dias (Upstash) e chega ao meu email pela Resend, onde fica sem prazo. Seu IP vira um código e não é salvo com ela. Detalhes em '
+        : 'Your message is stored for up to 90 days (Upstash) and reaches my email through Resend, where it stays without a limit. Your IP becomes a code and is not saved with it. Details in ',
       linkLabel: pt ? 'Privacidade' : 'Privacy',
       href: localizedPath(locale, '/privacy'),
       end: '.',

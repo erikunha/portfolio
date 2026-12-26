@@ -4,6 +4,7 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { type MountedClient, mountClient } from '@/__tests__/helpers/render';
 import { ShellSection } from '@/app/_composition/ShellSection/ShellSection';
+import { SiteHome } from '@/app/_composition/SiteHome';
 import Home from '@/app/(en)/page';
 import { aboutContent } from '@/content/about';
 import { careerCredentials, credentials } from '@/content/credentials';
@@ -81,6 +82,30 @@ describe('Home page', () => {
   afterEach(() => {
     vi.unstubAllGlobals();
   });
+
+  it.each([SITE_LOCALE.en, SITE_LOCALE.pt])(
+    'renders the sections in reading order in the %s server HTML',
+    (locale) => {
+      installMatchMedia(false);
+      const doc = new DOMParser().parseFromString(
+        renderToStaticMarkup(createElement(SiteHome, { locale })),
+        'text/html',
+      );
+      const main = within(doc.body).getByRole('main', { hidden: true });
+      const sections = [...main.children].filter((child) => child.matches('section[id]'));
+      expect(sections.map((section) => section.id)).toEqual([
+        'bio',
+        'sec-shell',
+        'sec-readme',
+        'sec-contact',
+        'sec-live-metrics',
+        'sec-projects',
+        'sec-git-log',
+        'sec-guitar',
+        'sec-hottest-takes',
+      ]);
+    },
+  );
 
   it('renders exactly one h1 element', async () => {
     installMatchMedia(false);

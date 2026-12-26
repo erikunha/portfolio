@@ -10,7 +10,7 @@ The decision log is the monthly archive in `docs/decisions/`, the standing decis
 
 ### Functional
 
-- Static composition of terminal-module sections: Hero, About, Projects (with performance receipts), Career, Opinions, Guitar and mixer, Contact, plus the interactive shell, the Measured module and the footer.
+- Static composition of terminal-module sections: Hero, About, Projects (with performance receipts), Career, Guitar and mixer, Opinions, Contact, plus the interactive shell, the Measured module and the footer.
   `app/_composition/SiteHome.tsx` holds the order; `content/section-registry.ts` holds the nine navigation destinations.
 - Bilingual: English at the bare address, pt-BR under `/pt` (`/links` is the pt-BR links page, `/links/en` the English one). The address alone picks the language; there is no negotiation and no middleware.
 - Interactive shell with an `ask` command that streams an answer from the model, plus built-in commands (`help`, `whois` or `whoami`, each also with `--recursive`, `cat stack.md`, `cat ~/.now`, `contact`, `privacy`, `clear`).
@@ -395,7 +395,7 @@ Redis holds the monthly spend (`ask:spend:YYYY-MM`) and a daily slice (`ask:spen
 
 - `reserveBudget` (`features/ask/server/budget.ts`) reserves the worst case before the model call. A reservation ends in `settleReservation` or `abandonReservation`, or stays charged in full when the usage never resolves after output or an upstream error. [docs/05](docs/05-api-and-integrations.md) describes the pricing and settlement.
 - Above either capacity the reservation refunds and returns 503 with the month or day copy.
-- A Redis failure or missing credentials during reservation fails closed (503, counted as `budget-store-unavailable`). Rate limiting and dedup fail open. The contact and ask limits instead fall back to a per-instance in-memory limit when the shared limiter throws or times out; it is not a global quota ([ADR 0025](./docs/adr/0025-rate-limit-fallback.md)).
+- A Redis failure or missing credentials during reservation fails closed (503, counted as `budget-store-unavailable`). Rate limiting and dedup fail open. The contact and ask limits instead fall back to a per-instance in-memory limit when the shared limiter throws or times out; it is not a global quota ([ADR 0025](./docs/adr/0025-rate-limit-fallback.md)). Each contact counter times out after 1 second.
 - A reader that cancels mid-answer aborts the upstream call. Settlement and the log write still run from `after()`, with status `aborted`.
 - The eval harness installs an in-memory budget store, and no request parameter selects it.
 
@@ -442,21 +442,30 @@ The contact form requires JavaScript: it sends with a client `fetch` to `POST /a
 [cross-site gate: Sec-Fetch-Site,
  or Origin against Host without it] → 403 forbidden_origin
 [rate limit: 3 / IP / 10min,
- 10 / IP / 24h]                   → 429
+ 10 / IP / 24h, 1s per counter]   → 429
 [content type: JSON only]          → 415
 [bounded body read: 16 KiB]        → 413 payload_too_large
 [Zod validation in defineHandler] → 400 validation_failed
 [honeypot check]                   → 400 rejected if filled
-[write to Upstash KV: contact:msg:{uuid}]   durable first
+[write to Upstash KV: contact:msg:{uuid}, 2s]   durable first
+    └── error or deadline: Resend send with no stored copy
+          ├── accepted: 200 ok + requestId
+          └── failed, or 20 such sends spent: 502 storage_unavailable
 [Resend send, 10s timeout]
     ├── accepted: 200 ok + requestId
-    └── error, timeout or missing key: enqueue in the outbox
+    └── error, timeout or missing key: enqueue in the outbox, 3s for all queue steps
           ├── saved or pending: 202 queued + requestId
           ├── full or confirmed absent: stored record deleted, 502 delivery_unavailable
-          └── queue state unknown: record kept, 502 delivery_unavailable
+          └── queue state unknown or deadline: record kept, 502 delivery_unavailable
 ```
 
-- KV is written before Resend. If Resend is down, the message stays in KV and enters the outbox; the form reports saved but undelivered and links to LinkedIn. If KV is down the route returns `502 storage_unavailable`.
+- KV is written before Resend. If Resend is down, the message stays in KV and enters the outbox; the form reports saved but undelivered and links to LinkedIn.
+- If the write fails or misses its 2 second deadline, the message is still sent, with no stored copy and no outbox entry.
+  Each server instance makes at most 20 such sends in 24 hours (`getUnstoredSendAllowance`, in memory), so it is not a global cap.
+  `502 storage_unavailable` answers only when that send also fails or the allowance is spent.
+  A write that lands after its deadline leaves a copy outside the outbox, which the cron never sends.
+- The route answers within 17 seconds when Redis is slow or silent: 1 for each rate-limit counter, 2 for the write, 10 for the send and 3 for the queue steps. The client gives up at 20.
+  A queue step that lands after its deadline can still send later through the cron, so a visitor who sends again can deliver the message twice.
 - The form words each failure from its page-language copy keyed by `error.code`, never from `error.message`, and always offers the email address and keeps the text.
 - `submitContact` (`features/contact/server/submit.ts`) runs the save, delivery and outbox steps with injected dependencies.
   `features/contact/server/outbox.ts` owns the record writes.

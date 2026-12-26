@@ -85,7 +85,7 @@ export function RateLimitCountdown({
   );
 }
 
-type ShellLineProps = {
+type ShellLineBodyProps = {
   line: Line;
   ui: ShellUi;
   states: ShellStates;
@@ -96,6 +96,8 @@ type ShellLineProps = {
   onConversationForgotten: (questions: number) => void;
 };
 
+type ShellLineProps = ShellLineBodyProps & { held?: boolean };
+
 function ShellLineBody({
   line,
   ui,
@@ -105,7 +107,7 @@ function ShellLineBody({
   onRetry,
   busy,
   onConversationForgotten,
-}: ShellLineProps) {
+}: ShellLineBodyProps) {
   if (line.kind === ShellLineKind.Reference) {
     return (
       <ConversationReceipt
@@ -160,7 +162,7 @@ function ShellLineBody({
   );
 }
 
-export function ShellLine(props: ShellLineProps) {
+export function ShellLine({ held = false, ...props }: ShellLineProps) {
   const { line, states } = props;
   if (line.kind === ShellLineKind.Loading) {
     return (
@@ -178,7 +180,12 @@ export function ShellLine(props: ShellLineProps) {
   const lang =
     line.kind === ShellLineKind.Output || line.kind === ShellLineKind.Error ? line.lang : undefined;
   return (
-    <span className={`shell-line ${KIND_CLASS[line.kind]}`} data-kind={line.kind} lang={lang}>
+    <span
+      className={`shell-line ${KIND_CLASS[line.kind]}`}
+      data-kind={line.kind}
+      data-held={held || undefined}
+      lang={lang}
+    >
       <ShellLineBody {...props} />
     </span>
   );

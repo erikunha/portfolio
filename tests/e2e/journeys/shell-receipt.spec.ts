@@ -73,6 +73,7 @@ async function answerTwice(page: Page) {
   await expect(receipt(page)).toHaveCount(1);
   await askShell(page, 'who is erik?');
   await expect(receipt(page).locator('code')).toHaveText(IDS[1] ?? '');
+  await expect(page.locator(SHELL_SELECTOR.caret)).toHaveCount(0);
 }
 
 async function fits(page: Page) {
@@ -236,6 +237,8 @@ for (const { width, height, locale, motionOff } of CASES) {
       await openShell(page, PATHS[locale]);
       await askShell(page, 'who is erik?');
       const copy = primaryButton(page);
+      await expect(copy).toBeVisible();
+      await expect(page.locator(SHELL_SELECTOR.caret)).toHaveCount(0);
       const before = await copy.boundingBox();
       await copy.click();
       await expect(copy.locator('[data-current]')).toHaveText(ui.copied);

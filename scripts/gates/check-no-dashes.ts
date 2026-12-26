@@ -14,6 +14,7 @@ const NUL = 0;
 const NUL_SEPARATOR = '\0';
 const LINE_BREAK = '\n';
 const FAILURE_EXIT = 1;
+const CONFLICT_MARKER = /^(?:<{7}|\|{7}|>{7}) /;
 
 interface Allowance {
   path: string;
@@ -58,6 +59,20 @@ function scanFile(file: string, buffer: Buffer): number[] {
   return hits;
 }
 
+function conflictMarkerLines(buffer: Buffer): number[] {
+  return buffer
+    .toString('utf8')
+    .split(LINE_BREAK)
+    .flatMap((line, index) => (CONFLICT_MARKER.test(line) ? [index + 1] : []));
+}
+
+function report(violations: string[], problem: string, advice: string): void {
+  if (violations.length === 0) return;
+  console.error(`✗ no-dashes: ${violations.length} line(s) hold ${problem}:`);
+  for (const v of violations) console.error(`  ${v}`);
+  console.error(`  ${advice}`);
+}
+
 function main(): void {
   const root = path.resolve(process.argv[2] ?? '.');
   const tracked = gitText(['ls-files', '-z'], { cwd: root, trim: false })
@@ -70,6 +85,7 @@ function main(): void {
   }
 
   const violations: string[] = [];
+  const conflicts: string[] = [];
   for (const file of tracked) {
     let buffer: Buffer;
     try {
@@ -79,17 +95,23 @@ function main(): void {
     }
     if (isBinary(buffer)) continue;
     for (const line of scanFile(file, buffer)) violations.push(`${file}:${line}`);
+    for (const line of conflictMarkerLines(buffer)) conflicts.push(`${file}:${line}`);
   }
 
-  if (violations.length === 0) {
+  if (violations.length + conflicts.length === 0) {
     console.log(`✓ no-dashes: ${tracked.length} tracked files scanned, 0 violations`);
     return;
   }
 
-  console.error(`✗ no-dashes: ${violations.length} line(s) hold an em or en dash:`);
-  for (const v of violations) console.error(`  ${v}`);
-  console.error(
-    '  Use a comma, colon, period or parentheses. Dashes are never sentence punctuation.',
+  report(
+    violations,
+    'an em or en dash',
+    'Use a comma, colon, period or parentheses. Dashes are never sentence punctuation.',
+  );
+  report(
+    conflicts,
+    'a conflict marker',
+    'Finish the merge: keep the right text, delete the marker.',
   );
   process.exit(FAILURE_EXIT);
 }

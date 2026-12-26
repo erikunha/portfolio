@@ -11,6 +11,7 @@ const LIMITER_EXPORTS = [
   'getHealthzLimit',
   'getLighthouseLimit',
   'getMcpLimit',
+  'getUnstoredSendAllowance',
   'getVitalsAutomatedDailyLimit',
   'getVitalsAutomatedIpDailyLimit',
   'getVitalsDailyLimit',

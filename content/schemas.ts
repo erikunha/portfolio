@@ -461,13 +461,15 @@ const WORK_MODES = ['remote', 'hybrid', 'on-site'] as const;
 const WorkModeSchema = z.enum(WORK_MODES);
 export type WorkMode = z.infer<typeof WorkModeSchema>;
 
+export const CONFIDENTIAL_COMPANY = 'Confidential';
+
 export const GitCommitSchema = z
   .object({
     startMonth: MonthSchema,
     endMonth: MonthSchema.nullable(),
     location: z.string().min(1),
     workMode: WorkModeSchema,
-    domain: z.string().min(1),
+    domain: z.string().min(1).optional(),
     hash: z.string().min(1),
     deco: z.string().min(1),
     date: z.string().min(1),
@@ -483,6 +485,9 @@ export const GitCommitSchema = z
   })
   .refine((entry) => entry.endMonth === null || entry.startMonth <= entry.endMonth, {
     message: 'Employment must end on or after its start month',
+  })
+  .refine((entry) => (entry.company === CONFIDENTIAL_COMPANY) === (entry.domain === undefined), {
+    message: 'Every employer states its line of business, except a confidential one',
   });
 
 export const BrandSchema = z.object({
