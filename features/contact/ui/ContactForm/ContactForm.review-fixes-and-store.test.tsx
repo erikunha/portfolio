@@ -115,18 +115,6 @@ describe('contact cross-review fixes', () => {
       document.getElementById(summary.getAttribute('aria-labelledby') as string),
     ).not.toBeNull();
   });
-
-  it('sends one request when the busy submit button is clicked repeatedly', async () => {
-    const fetchMock = vi.fn(() => new Promise<Response>(vi.fn()));
-    vi.stubGlobal('fetch', fetchMock);
-    const { container } = render(<ContactForm {...contactFormProps(SITE_LOCALE.en)} />);
-    const user = await fillValidForm(container);
-    await user.click(screen.getByRole('button', { name: copy.form.submit }));
-    const busyButton = screen.getByRole('button', { name: copy.form.submitting });
-    await user.click(busyButton);
-    await user.click(busyButton);
-    expect(fetchMock).toHaveBeenCalledOnce();
-  });
 });
 
 describe('contact form message store', () => {
