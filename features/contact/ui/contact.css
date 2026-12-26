@@ -536,7 +536,7 @@
   }
 
   .contact-timezone[data-locale="en"] {
-    --ctz-host-min: 57.5rem;
+    --ctz-host-min: 57.7rem;
   }
 
   .contact-timezone[data-locale="pt"] {
@@ -545,11 +545,11 @@
 
   @media (min-width: theme(--viewport-narrow)) {
     .contact-timezone[data-locale="en"] {
-      --ctz-host-min: 56.3rem;
+      --ctz-host-min: 56.5rem;
     }
 
     .contact-timezone[data-locale="pt"] {
-      --ctz-host-min: 58rem;
+      --ctz-host-min: 58.2rem;
     }
   }
 
@@ -605,7 +605,7 @@
 
   @media (min-width: theme(--viewport-lg)) {
     .contact-timezone[data-locale="en"] {
-      --ctz-host-min: 53.6rem;
+      --ctz-host-min: 54.75rem;
     }
 
     .contact-timezone[data-locale="pt"] {
