@@ -344,7 +344,7 @@ sequenceDiagram
     participant AI as Vercel AI Gateway (Haiku)
 
     R->>AI: streamText(model=ASK_MODEL, instructions: system + cacheControl ephemeral)
-    loop each delta (raced vs 15s watchdog)
+    loop each delta (raced vs 12s stall limit)
         AI-->>R: text chunk
         R->>G: Layer-1 egress scan (leak markers / 4000-char runaway)
         alt leak/runaway
@@ -380,7 +380,7 @@ Each chunk is parsed once; the frame callback and the stop path reuse that resul
 The state lives in `useAskStream` and is read by `InteractiveShell`, whose component renders again when it changes; the text is displayed in a dedicated span.
 The Hero boot loop does the opposite and mutates `textContent` directly with no React state (see doc 04).
 
-**Server timeouts.** 30s whole-request `AbortSignal`, 15s mid-stream watchdog, 1s usage-resolve.
+**Server timeouts.** 30s whole-request `AbortSignal`, 12s stall limit, 1s usage-resolve.
 A reader that cancels mid-answer (tab closed, navigation) aborts the upstream call and still runs settlement and the ask-log write from `after()`, with status `aborted`; before the first token the output share of the reservation is refunded.
 The shell client gives up after 15s with no token (idle timer, re-armed on every chunk) and offers a retry.
 The contact form and the shell's forget actions post through `lib/http/post-json.ts`, which aborts after 20s (body read included); the abort lands in the generic failed-send alert and the fields unlock.

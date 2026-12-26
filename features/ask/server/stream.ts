@@ -12,6 +12,7 @@ import { afterResponse } from '@/lib/server/after-response';
 export type AskStream = {
   readable: ReadableStream<Uint8Array>;
   settle: () => Promise<void>;
+  disconnect: () => void;
 };
 
 export type AskStart =
@@ -30,6 +31,7 @@ export function createAskStream(context: AskContext): AskStream {
     usageRejected: false,
     clientGone: false,
     firstChunkSeen: false,
+    lastSentAt: context.startedAt,
     status: 'completed',
     failureReason: null,
     truncated: false,
@@ -53,7 +55,7 @@ export function createAskStream(context: AskContext): AskStream {
       streamEnded: ended,
     });
 
-  return { readable, settle };
+  return { readable, settle, disconnect: () => source.disconnect() };
 }
 
 async function openStream(context: AskContext): Promise<AskStream | Response> {
@@ -73,6 +75,11 @@ async function openStream(context: AskContext): Promise<AskStream | Response> {
   }
 }
 
+function onVisitorGone(signal: AbortSignal, leave: () => void): void {
+  if (signal.aborted) leave();
+  else signal.addEventListener('abort', leave, { once: true });
+}
+
 export async function startAsk(req: Request): Promise<AskStart> {
   const preflight = await preflightAsk(req);
   if (!preflight.ok) return preflight;
@@ -80,5 +87,6 @@ export async function startAsk(req: Request): Promise<AskStart> {
   const stream = await openStream(preflight.context);
   if (stream instanceof Response) return { ok: false, response: stream };
   afterResponse(stream.settle);
+  onVisitorGone(req.signal, stream.disconnect);
   return { ok: true, requestId: preflight.context.requestId, readable: stream.readable };
 }

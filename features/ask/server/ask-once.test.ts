@@ -20,7 +20,8 @@ const EXHAUSTED_SPEND = 1_000_000_000_000;
 async function acquire() {
   const { checkIdenticalQuestion } = await import('@/features/ask/server/dedup');
   const { hashIp } = await import('@/lib/server/ip-hash');
-  return checkIdenticalQuestion(await hashIp(CALLER_IP), QUESTION);
+  const { allowed } = await checkIdenticalQuestion(await hashIp(CALLER_IP), QUESTION, 'probe');
+  return { allowed };
 }
 
 async function rateKey(ip: string) {

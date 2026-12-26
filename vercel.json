@@ -1,4 +1,9 @@
 {
+  "functions": {
+    "app/api/ask/route.ts": {
+      "supportsCancellation": true
+    }
+  },
   "crons": [
     {
       "path": "/api/psi-refresh",

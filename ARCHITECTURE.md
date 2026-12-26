@@ -374,7 +374,7 @@ Checks run in this order (`features/ask/server/preflight.ts`): kill switch, cros
 - Vercel Fluid Compute (Node runtime). The function region is the Vercel default, `iad1`, paired with the Upstash Redis primary in `us-east-1`.
 - Vercel AI Gateway through AI SDK v7 (`streamText`), model `anthropic/claude-haiku-5.5` from `features/ask/server/model.ts`, with thinking disabled and no sampling parameters. One key (`AI_GATEWAY_API_KEY`, OIDC on Vercel).
 - The system prompt is built from shared content (identity, role, career, education, certifications, performance receipts, projects, unknowns, open roles, hiring reasons). `PROMPT_VERSION` is a hash of it.
-- Streaming goes through a `ReadableStream<Uint8Array>` over `result.textStream`, with a 30-second request deadline, a 15-second mid-stream watchdog and the NUL-byte sentinel protocol.
+- Streaming goes through a `ReadableStream<Uint8Array>` over `result.textStream`, with a 30-second request deadline, a stall limit and the NUL-byte sentinel protocol. The stall limit is the shell's request timeout (`SHELL_LIMITS.requestTimeoutMs`) less 3 seconds, counted from the arrival of the request and then from the last bytes sent, so the server reports a stall before the shell gives up.
 - Prompt caching uses `providerOptions.anthropic.cacheControl` on the system `instructions` entry, so `messages` carries only the visitor turn. Haiku 5.5 caches only prefixes of 512 tokens or more.
 
 ### Rate limiting and dedup
@@ -383,8 +383,10 @@ Checks run in this order (`features/ask/server/preflight.ts`): kill switch, cros
   A client's refusals are counted once until the reported reset, whichever limiter answered. The others are still answered 429 and logged.
   Every client limiter is keyed by the salted SHA-256 IP hash from `clientRateLimitKey` (`lib/server/rate-limit-key.ts`); IPv6 is bucketed by `/64` before hashing.
   Limiters take a branded `RateLimitIdentifier`, so a raw IP fails the type check.
+  A wait longer than the hourly window shows the server's sentence in the shell, and a shorter one shows a countdown.
 - The same question (SHA-256) from the same IP hash within 60 seconds returns 429. A visitor whose hash could not be computed takes no lock.
-  Dedup fails open on a Redis error.
+  Dedup fails open on a Redis error, and a request admitted that way holds no lock and releases none. The lock holds the request id, and a release that names its holder compares and deletes in one script.
+  The lock is taken after the rate limit, so a refused repeat spends one question. That keeps repeats bounded by the limit.
   The lock is released when the visitor got no answer (budget refusal, model call that could not start, stream that errored before its first chunk).
 
 ### Budget enforcement
@@ -394,7 +396,9 @@ Redis holds the monthly spend (`ask:spend:YYYY-MM`) and a daily slice (`ask:spen
 - `reserveBudget` (`features/ask/server/budget.ts`) reserves the worst case before the model call. A reservation ends in `settleReservation` or `abandonReservation`, or stays charged in full when the usage never resolves after output or an upstream error. [docs/05](docs/05-api-and-integrations.md) describes the pricing and settlement.
 - Above either capacity the reservation refunds and returns 503 with the month or day copy.
 - A Redis failure or missing credentials during reservation fails closed (503, counted as `budget-store-unavailable`). Rate limiting and dedup fail open. The contact and ask limits instead fall back to a per-instance in-memory limit when the shared limiter throws or times out; it is not a global quota ([ADR 0025](./docs/adr/0025-rate-limit-fallback.md)). Each contact counter times out after 1 second.
-- A reader that cancels mid-answer aborts the upstream call. Settlement and the log write still run from `after()`, with status `aborted`.
+- A visitor who leaves mid-answer aborts the upstream call, whether the response stream is cancelled or `request.signal` aborts. Settlement and the log write still run from `after()`, with status `aborted`. On Vercel a disconnect reaches the function only because `vercel.json` sets `supportsCancellation` for `app/api/ask/route.ts`.
+- The recorded answer holds the model text that was sent, so a word held back and never sent is left out.
+- An error from the store or the model is described without the command or content it echoes (`lib/log/log-error.ts`). The logger does the same for a whole error object, and it removes the store's command and reply body from any string or message it is given, so no caller has to.
 - The eval harness installs an in-memory budget store, and no request parameter selects it.
 
 ### Kill switch

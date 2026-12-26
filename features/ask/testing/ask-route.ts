@@ -116,7 +116,7 @@ export function budgetModule(overrides: Record<string, unknown> = {}) {
 
 export function dedupModule(overrides: Record<string, unknown> = {}) {
   return {
-    checkIdenticalQuestion: vi.fn(async (..._args: unknown[]) => ({ allowed: true })),
+    checkIdenticalQuestion: vi.fn(async (..._args: unknown[]) => ({ allowed: true, held: true })),
     releaseIdenticalQuestion: vi.fn(async (..._args: unknown[]) => undefined),
     ...overrides,
   };

@@ -348,6 +348,9 @@ export class FakeRedis implements RedisCommands {
     if (script.includes("redis.call('HINCRBY', KEYS[1], ARGV[1], -tonumber(ARGV[3]))")) {
       return this.outboxRelease;
     }
+    if (script.includes("identical-question lock: release only the holder's")) {
+      return this.ownedLockRelease;
+    }
     if (script.includes("redis.call('DEL', KEYS[2])") && script.includes('ZSCORE')) {
       return this.outboxDiscard;
     }
@@ -392,6 +395,12 @@ export class FakeRedis implements RedisCommands {
     this.hashSet(attempts, { [id]: initial });
     this.zsetAdd(outbox, [{ score, member: id }]);
     return ADMISSION_REPLY.admitted;
+  };
+
+  private readonly ownedLockRelease: ScriptRun = ([key = ''], [holder]) => {
+    if (this.live(key)?.value !== holder) return RELEASE_REPLY.kept;
+    this.entries.delete(key);
+    return RELEASE_REPLY.released;
   };
 
   private readonly outboxRelease: ScriptRun = ([attempts = ''], args) => {

@@ -7,6 +7,7 @@ import {
   askReservationCost,
 } from '@/features/ask/server/input-reservation';
 import { LEAK_MARKERS } from '@/features/ask/server/output-guard';
+import { ASK_STALL_LIMIT_MS } from '@/features/ask/server/stream-answer';
 import { askBudgetCost } from '@/features/ask/server/usage';
 import {
   type StreamPart,
@@ -40,7 +41,6 @@ vi.mock('@upstash/ratelimit', () => ({
   ),
 }));
 
-const WATCHDOG_MS = 15_000;
 const USAGE_WAIT_MS = 1_000;
 const PAST_USAGE_DEADLINE_MS = 2 * USAGE_WAIT_MS;
 const RETRY_AT_ONCE_MS = 1;
@@ -207,7 +207,7 @@ async function askUntilJustBeforeTheWatchdog(model: MockLanguageModelV4, lastOut
   const { POST } = await import('@/app/api/ask/route');
   const res = await POST(makeRequest());
   const body = res.text();
-  await vi.advanceTimersByTimeAsync(lastOutputAtMs + WATCHDOG_MS - 1);
+  await vi.advanceTimersByTimeAsync(lastOutputAtMs + ASK_STALL_LIMIT_MS - 1);
   return { res, body };
 }
 
