@@ -49,7 +49,7 @@ async function request(reason: 'stop' | 'content-filter' = 'stop') {
   const body = await readBody(res);
   expect(gatewayFetch).toHaveBeenCalledOnce();
   const payload = JSON.parse(String(gatewayFetch.mock.calls[0]?.[1]?.body)) as {
-    providerOptions?: { anthropic?: Record<string, unknown> };
+    providerOptions?: { anthropic?: Record<string, unknown>; gateway?: unknown };
   };
   return { body, payload };
 }
@@ -60,6 +60,11 @@ describe('/api/ask request shape for Haiku 5.5', () => {
     expect(arg).not.toHaveProperty('temperature');
     expect(arg).not.toHaveProperty('topP');
     expect(arg).not.toHaveProperty('topK');
+  });
+
+  it('lets the gateway use Anthropic alone, the one company the privacy page names', async () => {
+    const { payload: arg } = await request();
+    expect(arg.providerOptions?.gateway).toEqual({ only: ['anthropic'] });
   });
 
   it('turns thinking off, so no thinking token competes with the answer for the output cap', async () => {

@@ -112,9 +112,11 @@ describe('persisted records hold no IP hash', () => {
     await askAndSettle({ question: 'who is erik?', conversationId: CONVERSATION });
 
     const values = persistedValues();
-    expect(values).toHaveLength(1);
-    expectNoIpDerivedData(values[0] ?? '');
-    expect(JSON.parse(values[0] ?? '')).toMatchObject({ conversationId: CONVERSATION });
+    expect(values).toHaveLength(2);
+    for (const value of values) {
+      expectNoIpDerivedData(value);
+      expect(JSON.parse(value)).toMatchObject({ conversationId: CONVERSATION });
+    }
   });
 
   it('writes a delivered contact message without the hash', async () => {

@@ -50,6 +50,25 @@ export function askConversationKey(conversationId: string): string {
   return `ask:conv:${conversationId}`;
 }
 
+export function askTurnLinkKey(requestId: string): string {
+  return `ask:conv-of:${requestId}`;
+}
+
+export async function linkAskTurn(
+  requestId: string,
+  conversationId: string | undefined,
+): Promise<void> {
+  if (conversationId === undefined) return;
+  try {
+    await getRedis().set(askTurnLinkKey(requestId), JSON.stringify({ conversationId }), {
+      ex: ASK_KV_TTL_S,
+    });
+  } catch (err) {
+    if (isRedisNotConfigured(err)) return noteRedisSkipped();
+    log.error('ask conversation link write failed', { requestId, error: describeError(err) });
+  }
+}
+
 export function isAskLogKey(key: unknown): key is string {
   return typeof key === 'string' && ASK_LOG_KEY_PATTERN.test(key);
 }

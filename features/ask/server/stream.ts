@@ -1,5 +1,6 @@
 import { askErrors } from '@/content/ask-errors';
 import { abandonReservation } from '@/features/ask/server/budget';
+import { linkAskTurn } from '@/features/ask/server/interaction-log';
 import { type AskContext, askError, preflightAsk } from '@/features/ask/server/preflight';
 import { createAnswerSource, type RunState } from '@/features/ask/server/stream-answer';
 import { encodeAnswerStream } from '@/features/ask/server/stream-encoding';
@@ -104,7 +105,9 @@ export async function startAsk(req: Request, visitor: Request = req): Promise<As
 
   if (visitor.signal.aborted) return dropUnstartedAsk(preflight.context);
 
+  const linked = linkAskTurn(preflight.context.requestId, preflight.context.conversationId);
   const stream = await openStream(preflight.context);
+  await linked;
   if (stream instanceof Response) return { ok: false, response: stream };
   listenUntilSettled(visitor, stream);
   return { ok: true, requestId: preflight.context.requestId, readable: stream.readable };

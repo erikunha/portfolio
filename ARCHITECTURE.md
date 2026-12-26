@@ -381,6 +381,7 @@ Checks run in this order (`features/ask/server/preflight.ts`): kill switch, cros
 
 - Vercel Fluid Compute (Node runtime). The function region is the Vercel default, `iad1`, paired with the Upstash Redis primary in `us-east-1`.
 - Vercel AI Gateway through AI SDK v7 (`streamText`), model `anthropic/claude-haiku-5.5` from `features/ask/server/model.ts`, with thinking disabled and no sampling parameters. One key (`AI_GATEWAY_API_KEY`, OIDC on Vercel).
+- The call lets the gateway use Anthropic alone (`providerOptions.gateway.only`, `features/ask/server/gateway-route.ts`), because the privacy page names no other company. When Anthropic fails, the visitor gets the upstream error. There is no switch to another provider.
 - The system prompt is built from shared content (identity, role, career, education, certifications, performance receipts, projects, unknowns, open roles, hiring reasons). `PROMPT_VERSION` is a hash of it.
 - Streaming goes through a `ReadableStream<Uint8Array>` over `result.textStream`, with a 30-second request deadline, a stall limit and the NUL-byte sentinel protocol. The stall limit is the shell's request timeout (`SHELL_LIMITS.requestTimeoutMs`) less 3 seconds, counted from the arrival of the request and then from the last bytes sent, so the server reports a stall before the shell gives up.
 - Prompt caching uses `providerOptions.anthropic.cacheControl` on the system `instructions` entry, so `messages` carries only the visitor turn. Haiku 5.5 caches only prefixes of 512 tokens or more.
@@ -474,11 +475,11 @@ Outcomes by step. "Late" means the step lands after its limit, so the request tr
 
 | Save | Send | Queue | Visitor reads | What is true afterwards |
 | --- | --- | --- | --- | --- |
-| ok | ok | not run | delivered | Record kept, one email, no pending entry and no give-up mark. |
+| ok | ok | not run | message sent | Record kept, one email, no pending entry and no give-up mark. |
 | ok | failed or unknown | ok, or already pending | saved, send not confirmed | At least one cron send follows. Within 24 hours it uses a key Resend still knows, so an accepted email is not sent twice. |
 | ok | failed or unknown | full or confirmed absent | delivery not confirmed | Record deleted, unless the cron had given up on it. |
 | ok | failed or unknown | failed, late or unreadable | delivery not confirmed | A late queue write still sends through the cron. Sending again is the same message. |
-| failed or late | ok | not run | delivered | A late write leaves the record. |
+| failed or late | ok | not run | message sent | A late write leaves the record. |
 | failed or late | failed or unknown | ok (the write had landed) | saved, send not confirmed | Same as a confirmed save. |
 | failed or late | failed or unknown | anything else | not confirmed saved or sent | A write that lands later leaves one record that only a new send or the 90 day TTL touches. |
 | failed or late | allowance spent | not run | not confirmed saved or sent | No email. |
@@ -598,8 +599,8 @@ A change fails to merge if it regresses past a budget.
   The IP is discarded after rate limiting: `err:*` records are personal-data-free and outside the erasure scope.
 - `instrumentation.ts` stores server errors in the same records: the error name, the stack frames, the route path, the release and the Next digest, never the message, the query, a header or an address.
   Their fingerprint carries an `srv-` prefix that `/api/log` cannot produce, they have their own cap of 100 a day that client reports do not spend, and a failed write is only logged.
-- `app/api/error-digest/route.ts` (cron GET, `requireCron`) runs `features/errors/server/digest-service.ts`, which mails one digest of fingerprints that are new (no `errseen:{fingerprint}` marker) or with 20 or more reports in the previous UTC day, with URLs in messages replaced by `<url>`. Server and client fingerprints are listed in separate blocks, at most 25 each. It also mails when that day reached the shared daily cap of the client reports.
-  Origin-tagged fingerprints are counted in one line, not listed.
+- `app/api/error-digest/route.ts` (cron GET, `requireCron`) runs `features/errors/server/digest-service.ts`, which mails one digest of fingerprints that are new (no `errseen:{fingerprint}` marker) or with 20 or more reports in the previous UTC day, with URLs in messages replaced by `<url>`. Server and client fingerprints are listed in separate blocks, at most 25 each. It also mails when that day reached the shared daily cap of the client reports or the daily cap of the server reports.
+  Fingerprints tagged `origin` foreign or crawler are left out of both blocks and counted in one line.
   A failed index read answers 503, a failed mail 502.
 
 ### Ask retention and erasure
@@ -608,7 +609,8 @@ A change fails to merge if it regresses past a budget.
   `withoutCredentials` (`lib/log/redact.ts`) removes passwords, tokens and keys from both texts, then `features/ask/server/redact-pii.ts` replaces email addresses, phone numbers and CPF numbers, before they are cut.
 - A request rejected by the injection guard or refused by the rate limit, dedup or budget writes no row; it leaves a log line and, for refusals, a per-day counter (`ask:refused:{yyyy-mm-dd}:{status}`).
 - The shell sends a per-tab `conversationId` (a UUID kept in `sessionStorage`, replaced after a forget) with each request. A logged answer stores it and joins the set `ask:conv:{conversationId}`. The id is never logged or shown.
-- `app/api/log/forget/route.ts` accepts `POST {requestId}` and idempotently deletes the matching record in every day partition a live record can carry, and, when the record has a conversation id, the whole conversation.
+- An admitted question that carries a conversation id also writes `ask:conv-of:{requestId}` with that id, before the answer starts, with the 90 day TTL. A request number whose record was never written, or is still being written, then reaches its conversation.
+- `app/api/log/forget/route.ts` accepts `POST {requestId}` and idempotently deletes the matching record in every day partition a live record can carry, and, when the record or the `ask:conv-of` link has a conversation id, the whole conversation and the link.
   It also deletes the contact message under that request id and removes it from the outbox.
   A failed read answers 503 and deletes nothing.
   The limiter is 21 per IP per hour (20 ids per tab plus one).
@@ -759,7 +761,7 @@ Hosting, provider plan limits and billing alerts are configured outside this rep
 - Cron routes authorise through `requireCron(req)` (`lib/server/cron-auth.ts`), which compares the `CRON_SECRET` bearer in constant time and refuses a secret shorter than 16 characters.
 - Fonts are self-hosted. `AI_GATEWAY_API_KEY` stays in Vercel env vars and a GitHub Actions secret for the eval workflows, never client-side.
 - IP hashing and its salt are described in [docs/05](docs/05-api-and-integrations.md#security-surface).
-- Contact payloads and ASK questions and answers are persisted; records hold no IP hash, and the hash is only a short-lived limiter and duplicate-question key name that the `ask request received`, `ask rejected` and `ask refused` log lines also carry.
+- Contact payloads and ASK questions and answers are persisted; records hold no IP hash, and the hash is only a short-lived limiter and duplicate-question key name that the `ask rejected` and `ask refused` log lines also carry. Those requests store no row, and `ask request received` carries no hash, so the log never ties a stored question to it.
   ASK erasure uses `/api/log/forget`; Redis retention is bounded by TTLs.
   A delivered contact message is also an email in the owner's mailbox and in Resend's logs, which no TTL here reaches; the contact form's privacy line says so.
 

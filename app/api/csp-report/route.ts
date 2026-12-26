@@ -2,6 +2,7 @@ import { z } from 'zod';
 
 import {
   blockedHost,
+  CSP_COUNTER_TTL_S,
   cspCounterDirective,
   cspDirective,
   cspDisposition,
@@ -16,7 +17,7 @@ import { getRedis } from '@/lib/redis/redis';
 import { withRateLimit } from '@/lib/server/rate-limit-guard';
 import { readBoundedBody } from '@/lib/server/read-body';
 import { err } from '@/lib/server/route';
-import { HOURS_PER_DAY, SECONDS_PER_HOUR, utcDay } from '@/lib/time/time';
+import { utcDay } from '@/lib/time/time';
 
 const MAX_CSP_REPORT_BODY_BYTES = 4096;
 const CSP_REPORT_RATE_LIMIT_MESSAGE = 'too many reports';
@@ -25,8 +26,6 @@ const TRUNCATED_MESSAGE = 'csp violations truncated';
 const MAX_LOGGED_VIOLATIONS = 10;
 const COUNTER_KEY_PREFIX = 'csp:report';
 const COUNTER_REPORTS_FIELD = 'reports';
-const COUNTER_TTL_DAYS = 30;
-const COUNTER_TTL_S = COUNTER_TTL_DAYS * HOURS_PER_DAY * SECONDS_PER_HOUR;
 
 const LEGACY_CONTENT_TYPE = 'application/csp-report';
 const REPORTING_API_CONTENT_TYPE = 'application/reports+json';
@@ -115,7 +114,7 @@ async function countViolations(violations: readonly Violation[]): Promise<void> 
       ].join('|');
       tx.hincrby(key, field, 1);
     }
-    await tx.expire(key, COUNTER_TTL_S).exec();
+    await tx.expire(key, CSP_COUNTER_TTL_S).exec();
   } catch (countErr) {
     log.warn('csp violation count failed', { err: countErr });
   }

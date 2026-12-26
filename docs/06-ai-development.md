@@ -238,9 +238,9 @@ The eval code lives in `evals/ask/`. It does not replace deterministic unit, typ
 
 `evals/ask/run-evaluation.ts`, started by `evals/ask/runner.ts`, evaluates the `/api/ask` product in four steps and exits 1 when a gate fails. `evals/ask/report.ts` holds the printed lines and the exit decision as pure functions, so the exit codes have table tests.
 
-1. **Calibration.** `evals/ask/calibration-corpus.ts` holds gold cases: a question, an expectation, a canonical answer and the human verdict.
+1. **Calibration.** `evals/ask/calibration-corpus.ts` holds gold cases: a question, an expectation, a canonical answer and the labelled verdict.
    The judge (`evals/ask/judge.ts`, a Sonnet-class model through the AI Gateway) grades them.
-   `evals/ask/calibration.ts` gates judge-human agreement and the true-negative rate separately and reports the true-positive rate.
+   `evals/ask/calibration.ts` gates the agreement of the judge with the labels and the true-negative rate separately and reports the true-positive rate.
    A judge outage fails calibration.
    `JUDGE_MODEL` in `evals/ask/run-evaluation.ts` names the judge model. Anthropic lists its retirement as not sooner than 17 February 2027. Check the [model deprecations page](https://platform.claude.com/docs/en/about-claude/model-deprecations) again in January 2027.
    A case marked `pendingRecalibration` prints as `[pending]`.

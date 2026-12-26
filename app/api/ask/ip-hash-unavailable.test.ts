@@ -12,7 +12,7 @@ vi.mock('@upstash/redis', async () => {
 
 const ANSWER = 'Erik builds web applications.';
 const SALT_KEY = 'meta:deploy-salt';
-const HASHED_KEY = /^[0-9a-f]{16}$/;
+const HASHED_LOCK_KEY = /^ask:dedup:[0-9a-f]{16}:/;
 const ASK_HOURLY_LIMIT = 8;
 const USAGE = { inputTokens: 2000, outputTokens: 40 };
 const SETTLED_COST = askBudgetCost({
@@ -62,9 +62,8 @@ describe('/api/ask pseudonymisation outage', () => {
     expect(model.doStreamCalls).toHaveLength(1);
     expect(redis.callsOf('get').map(({ args }) => args[0])).toContain(SALT_KEY);
     const requestId = res.headers.get('X-Request-Id') ?? '';
-    expect(logs.info).toHaveBeenCalledWith(
-      'ask request received',
-      expect.objectContaining({ requestId, ipHash: expect.stringMatching(HASHED_KEY) }),
+    expect(redis.callsOf('set').map(({ args }) => String(args[0]))).toContainEqual(
+      expect.stringMatching(HASHED_LOCK_KEY),
     );
     const day = new Date().toISOString().slice(0, 10);
     const rowKey = `ask:log:${day}:${requestId}`;

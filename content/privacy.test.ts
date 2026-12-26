@@ -3,6 +3,7 @@ import sitemap from '@/app/sitemap';
 import { ASK_KV_TTL_S } from '@/features/ask/server/interaction-log';
 import { CONTACT_MESSAGE_TTL_SECONDS } from '@/features/contact/server/outbox';
 import { VITALS_TTL_S } from '@/features/measured/server/store';
+import { CSP_COUNTER_TTL_S } from '@/lib/errors/csp-violation';
 import { ERR_KV_TTL_S } from '@/lib/errors/error-report-retention';
 import { contactCopy } from './contact-copy';
 import { footerContent } from './footer';
@@ -61,7 +62,7 @@ describe.each(SITE_LOCALES)('retention periods stated to a visitor (%s)', (local
     expect(pagePeriods(locale)).toEqual({
       contact: [days(CONTACT_MESSAGE_TTL_SECONDS)],
       assistant: [days(ASK_KV_TTL_S)],
-      errors: [days(ERR_KV_TTL_S)],
+      errors: [days(ERR_KV_TTL_S), days(CSP_COUNTER_TTL_S)],
       speed: [days(VITALS_TTL_S) + DAYS_IN_A_WEEK_LIST],
     });
   });
@@ -145,5 +146,69 @@ describe.each(SITE_LOCALES)('the address code a visitor is told about (%s)', (lo
 
     expect(stated).toContain(ADDRESS_CODE_PERIODS[locale].counter);
     expect(stated).toContain(ADDRESS_CODE_PERIODS[locale].repeat);
+  });
+});
+
+const STATED: Record<
+  SiteLocale,
+  Record<'assistant' | 'errors' | 'speed' | 'ip' | 'browser' | 'deletion', string[]>
+> = {
+  [SITE_LOCALE.en]: {
+    assistant: ['passwords, tokens, keys, emails', 'and then shortens long text'],
+    errors: [
+      'blocks something on a page',
+      'the rule, the blocked host and the page path',
+      'what your browser says about itself (name, version, system and device)',
+      'with the error message may reach my email, and stays there until I delete it',
+    ],
+    speed: [
+      'the site version',
+      'how the page was opened',
+      'a click, a tap or a key',
+      'also counts visits: the page, where you came from, your rough location, device, system and browser',
+    ],
+    ip: [
+      'with a mark of the question and the number of the request',
+      'the server log records the code',
+    ],
+    deletion: [
+      'deletes the contact messages among them',
+      'cancels one that still waits to be sent',
+      'A copy already in my inbox stays',
+      'The numbers last until you close the tab. After that, write to me and say what you asked and when.',
+    ],
+    browser: ['whether you followed the channel link'],
+  },
+  [SITE_LOCALE.pt]: {
+    assistant: ['senhas, tokens, chaves, emails', 'e depois corta textos longos'],
+    errors: [
+      'bloqueia algo numa página',
+      'a regra, o domínio bloqueado e o caminho da página',
+      'o que o navegador diz sobre si (nome, versão, sistema e aparelho)',
+      'com a mensagem de erro pode chegar ao meu email e fica lá até eu apagar',
+    ],
+    speed: [
+      'a versão do site',
+      'como a página foi aberta',
+      'um clique, um toque ou uma tecla',
+      'também conta visitas: a página, de onde você veio, a região aproximada, o aparelho, o sistema e o navegador',
+    ],
+    ip: ['com uma marca da pergunta e o número do pedido', 'o registro do servidor anota o código'],
+    deletion: [
+      'Apaga também as mensagens de contato entre eles',
+      'cancela a que ainda espera envio',
+      'A cópia que já chegou ao meu email continua lá',
+      'Os números duram até você fechar a aba. Depois disso, escreva para mim e diga o que perguntou e quando.',
+    ],
+    browser: ['e se você abriu o link do canal'],
+  },
+};
+
+describe.each(SITE_LOCALES)('what the code does with a visitor record (%s)', (locale) => {
+  it.each(Object.entries(STATED[locale]))('is stated in the %s section', (id, claims) => {
+    const section = privacyContent[locale].sections.find((candidate) => candidate.id === id);
+    const stated = section?.body.map((part) => (typeof part === 'string' ? part : '')).join('');
+
+    for (const claim of claims) expect(stated).toContain(claim);
   });
 });
