@@ -12,6 +12,14 @@ const VALUE = 'z9'.repeat(8);
 const SHORT_VALUE = 'z9'.repeat(3);
 const LETTERS_CREDENTIAL = 'dXNl'.repeat(4);
 const HOSTILE_BUDGET_MS = 250;
+const AWS_KEY = `AKIA${'Q7'.repeat(8)}`;
+const AWS_TEMPORARY_KEY = `ASIA${'R8'.repeat(8)}`;
+const GITLAB_KEY = `glpat-${'a1'.repeat(10)}`;
+const NPM_KEY = `npm_${'b2'.repeat(18)}`;
+const GOOGLE_KEY = `AIza${'Sy1234567890'.repeat(3).slice(0, 35)}`;
+const LONG_PHRASE = 'correct horse '.repeat(30);
+const escapedJson = (name: string, value: string) =>
+  JSON.stringify(JSON.stringify({ [name]: value, next: 1 }));
 
 const REMOVED: readonly (readonly [string, string])[] = [
   ['no user jane.doe+x@example.co.uk', 'no user <email>'],
@@ -91,6 +99,36 @@ const REMOVED: readonly (readonly [string, string])[] = [
   ['call (11) 3333 4444 now', 'call <phone> now'],
   ['chave=abc12.def34 recusada', 'chave=<token> recusada'],
   ['chave_api=home.hero.title', 'chave_api=<token>'],
+  ['senha=9876 5432 1098', 'senha=<token>'],
+  ['senha=(11)9 8765 4321', 'senha=<token>'],
+  ['senha: 9876 5432 1098 recusada', 'senha: <token> recusada'],
+  ['password=98 76 54.', 'password=<token>'],
+  ['pwd=9876-5432 - 1098, again', 'pwd=<token>, again'],
+  ['password=9876 5432abc', 'password=<token> 5432abc'],
+  [escapedJson('password', VALUE), escapedJson('password', '<token>')],
+  [escapedJson('password', `correct ${VALUE} staple`), escapedJson('password', '<token>')],
+  [escapedJson('password', `a"b ${VALUE}`), escapedJson('password', '<token>')],
+  [escapedJson('token', VALUE), escapedJson('token', '<token>')],
+  [
+    escapedJson('authorization', `Basic ${LETTERS_CREDENTIAL}`),
+    escapedJson('authorization', 'Basic <token>'),
+  ],
+  [`body {"password":"ab\\"cd ${VALUE}"}`, 'body {"password":"<token>"}'],
+  [`key ${AWS_KEY} refused`, 'key <token> refused'],
+  [`id_${AWS_KEY}`, 'id_<token>'],
+  [`key ${AWS_TEMPORARY_KEY} refused`, 'key <token> refused'],
+  [`key ${GITLAB_KEY} refused`, 'key <token> refused'],
+  [`key ${NPM_KEY} refused`, 'key <token> refused'],
+  [`key ${GOOGLE_KEY} refused`, 'key <token> refused'],
+  [`password="${LONG_PHRASE}" rejected`, 'password="<token>" rejected'],
+  [`senha_atual="correta ${VALUE}"`, 'senha_atual="<token>"'],
+  ['Bearer token-basedX9q1 sent', 'Bearer <token> sent'],
+  ['password=esquecida', 'password=<token>'],
+  ['password: passkeys4ever', 'password: <token>'],
+  ['whatsapp_11999999999 sent', 'whatsapp_<phone> sent'],
+  ['fone-11-99999-9999', 'fone-<phone>'],
+  ['ramal_11 3333-4444_fim', 'ramal_<phone>_fim'],
+  ['11999999999-whatsapp', '<phone>-whatsapp'],
 ];
 
 const KEPT: readonly string[] = [
@@ -152,6 +190,13 @@ const KEPT: readonly string[] = [
   'run 11 3333-44445',
   'run a11 3333-4444',
   'sum 11 3333-4444.5',
+  'password: passkeys/WebAuthn',
+  'password: passkeys?',
+  'senha: esquecida, como recuperar?',
+  'password: forgotten.',
+  'Bearer token-based auth?',
+  'the npm_config_registry_url variable',
+  'AKIA and glpat- are key prefixes, like npm_ and AIza',
 ];
 
 const HOSTILE_UNITS: readonly string[] = [
@@ -197,6 +242,17 @@ const HOSTILE_UNITS: readonly string[] = [
   '11 - ',
   '+1 1 ',
   'password: ',
+  'password=1 ',
+  'password=1 - (',
+  'password="\\"',
+  '\\"password\\":\\"',
+  'token\\\\\\',
+  'AKIA',
+  'glpat-',
+  'npm_',
+  'AIza',
+  '_11 9',
+  '-11 3',
 ];
 
 const hostile = (unit: string) =>
@@ -337,6 +393,9 @@ describe('withoutCutTail', () => {
     ['call 11 91234 567', 'call <cut>'],
     ['call 11 91234 ', 'call <cut>'],
     ['call 11 9 1234 56', 'call <cut>'],
+    ['senha=9876 5432 10', 'senha=9876 5432 <cut>'],
+    ['whatsapp_11 91234 567', 'whatsapp_<cut>'],
+    ['fone-11 91234 567', 'fone-<cut>'],
     ['took 2.11 9999 5', 'took 2.11 9999 <cut>'],
     ['{"kind":"RangeError","detail":"xxxx', '{"kind":"RangeError","detail":"<cut>'],
     ['RangeError:yyyy', 'RangeError:<cut>'],
@@ -361,12 +420,15 @@ describe('withoutCutTail', () => {
 });
 
 describe('cleaning hostile input of the largest report size', () => {
-  it.each(HOSTILE_UNITS)(`takes under ${HOSTILE_BUDGET_MS} ms for %j repeated`, (unit) => {
-    const text = hostile(unit);
-    const startedAt = performance.now();
+  it.each([...HOSTILE_UNITS, HOSTILE_UNITS.join('')])(
+    `takes under ${HOSTILE_BUDGET_MS} ms for %j repeated`,
+    (unit) => {
+      const text = hostile(unit);
+      const startedAt = performance.now();
 
-    withoutSecrets(withoutUrlQueries(withoutCutTail(text, MAX_STACK_LENGTH)));
+      withoutSecrets(withoutUrlQueries(withoutCutTail(text, MAX_STACK_LENGTH)));
 
-    expect(performance.now() - startedAt).toBeLessThan(HOSTILE_BUDGET_MS);
-  });
+      expect(performance.now() - startedAt).toBeLessThan(HOSTILE_BUDGET_MS);
+    },
+  );
 });

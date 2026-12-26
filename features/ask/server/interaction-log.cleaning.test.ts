@@ -18,6 +18,8 @@ const API_KEY = `sk-ant-${'x1'.repeat(11)}`;
 const WEB_TOKEN = [`eyJ${'h'.repeat(17)}`, 'p'.repeat(14), 's'.repeat(14)].join('.');
 const SPLIT_PASSWORD = ['ab', VALUE].join(',');
 const STORE_URL = `redis://u:${SPLIT_PASSWORD}@db.example.io:6379`;
+const GOOGLE_KEY = `AIza${'Sy1234567890'.repeat(3).slice(0, 35)}`;
+const DIGIT_GROUPS = ['9876', '5432', '1098'].join(' ');
 
 async function stored(question: string, answer: string) {
   await persistAskInteraction({
@@ -50,6 +52,9 @@ describe('the ask log removes what the application logs remove', () => {
     ['a web token', `jwt ${WEB_TOKEN}`, WEB_TOKEN, 'jwt <token>'],
     ['a secret in a query', `open /a?token=${VALUE}`, VALUE, 'open /a?token=<token>'],
     ['a password in a URL', `open ${STORE_URL}`, VALUE, 'open redis://<token>@db.example.io:6379'],
+    ['a password of digit groups', `senha=${DIGIT_GROUPS}`, '5432', 'senha=<token>'],
+    ['a password shaped as a phone', 'senha=(11)9 8765 4321', '4321', 'senha=<token>'],
+    ['a whole Google key', `key ${GOOGLE_KEY} leaked`, 'Sy1', 'key <token> leaked'],
   ])('keeps %s out of the stored question and answer', async (_label, text, secret, cleaned) => {
     const record = await stored(text, text);
 
