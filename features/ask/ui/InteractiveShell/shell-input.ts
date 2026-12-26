@@ -1,6 +1,6 @@
-import type { ShellResponse } from '@/content/schemas';
 import SHELL_RESPONSES from '@/content/shell-commands';
 import { ShellCommand } from '@/content/shell-ui';
+import type { ShellResponse } from '@/content/shell-ui.schema';
 import { type PrivacyCommand, parsePrivacyCommand } from './privacy-command';
 import { ShellKey } from './shell-keys';
 import { HISTORY_STEP } from './useCommandHistory.client';

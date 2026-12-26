@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import { PageMain } from '@/components/PageMain';
-import type { ErrorsContent } from '@/content/schemas';
+import type { ErrorsContent } from '@/content/errors.schema';
 import { Button } from '@/design-system/components/Button';
 import { reportClientError } from '@/lib/errors/report-client-error.client';
 import { requestChunkRecovery } from '@/lib/errors/request-chunk-recovery.client';

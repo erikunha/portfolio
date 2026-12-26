@@ -1,4 +1,4 @@
-import type { ErrorsContent } from './schemas';
+import type { ErrorsContent } from './errors.schema';
 import { serverErrorCore } from './server-error-core';
 import { SITE_LOCALE, type SiteLocale } from './site-locale';
 
