@@ -502,7 +502,8 @@
   }
 
   .ctz-hours,
-  .ctz-notice {
+  .ctz-failed > [role="status"],
+  .ctz-failed > .eb-reload {
     margin: 0 0 var(--phi-space-2);
     font-family: var(--font-mono);
     font-size: var(--text-xs);
@@ -512,16 +513,8 @@
     color: var(--color-text-secondary);
   }
 
-  .ctz-notice {
-    display: flex;
-    flex-direction: column;
-    align-items: flex-start;
-    gap: var(--spacing-3);
-    color: var(--color-text);
-  }
-
-  .ctz-notice p {
-    margin: 0;
+  .ctz-failed > .eb-reload {
+    display: block;
   }
 
   @media (scripting: none) {

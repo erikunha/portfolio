@@ -5,9 +5,8 @@ export const CHUNK_RECOVERY_STORAGE_KEY = 'chunk-recovery-at';
 export const CHUNK_RECOVERY_WINDOW_MS = 10 * MS_PER_MINUTE;
 
 const FAILED_CHUNK_PATTERN =
-  /^(?:(?:Uncaught )?ChunkLoadError: )?Failed to load chunk (\/_next\/static\/\S+)/;
+  /^(?:Uncaught ChunkLoadError: )?Failed to load chunk (\/_next\/static\/(?!\S*(?:\.\.|%2))\S+)/;
 const PROBE_TIMEOUT_MS = 5_000;
-const BUILD_ASSET_PATH = '/_next/static/';
 const HTTP_NOT_FOUND = 404;
 const HTTP_GONE = 410;
 
@@ -16,10 +15,8 @@ let leaving = false;
 globalThis.addEventListener?.('pageshow', () => {
   leaving = false;
 });
-globalThis.navigation?.addEventListener('navigate', ({ destination, downloadRequest }) => {
-  if (!destination.sameDocument && downloadRequest === null) {
-    leaving = destination.url.startsWith('http');
-  }
+globalThis.navigation?.addEventListener('navigate', ({ destination }) => {
+  leaving = !destination.sameDocument;
 });
 
 function claimRecovery(now: number): boolean {
@@ -34,17 +31,14 @@ function claimRecovery(now: number): boolean {
 }
 
 async function reloadIfGone(address: string): Promise<void> {
-  const { location } = window;
-  const url = new URL(address, location.origin);
-  if (!url.pathname.startsWith(BUILD_ASSET_PATH)) return;
-  const { status } = await fetch(url, {
+  const { status } = await fetch(address, {
     method: 'HEAD',
     cache: 'no-store',
     signal: AbortSignal.timeout(PROBE_TIMEOUT_MS),
   });
   const gone = status === HTTP_NOT_FOUND || status === HTTP_GONE;
   if (gone && !leaving && claimRecovery(Date.now())) {
-    location.reload();
+    window.location.reload();
   }
 }
 

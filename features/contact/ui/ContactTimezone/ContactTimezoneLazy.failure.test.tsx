@@ -49,9 +49,9 @@ describe('ContactTimezoneLazy when the island chunk fails', () => {
   it('says that the live clock did not load and offers to try again', async () => {
     render(panel());
 
-    const alert = await screen.findByRole('alert');
+    const notice = await screen.findByRole('status');
 
-    expect(alert.textContent).toBe(copy.failed);
+    expect(notice.textContent).toBe(copy.failed);
     expect(screen.getByRole('button', { name: copy.retry })).toBeTruthy();
     expect(screen.getByText(copy.erikHours)).toBeTruthy();
     expect(screen.getByText('static map')).toBeTruthy();
@@ -72,7 +72,7 @@ describe('ContactTimezoneLazy when the island chunk fails', () => {
     await act(async () => retry.click());
 
     await waitFor(() => expect(screen.getByText('live clock')).toBeTruthy());
-    expect(screen.queryByRole('alert')).toBeNull();
+    expect(screen.queryByRole('status')).toBeNull();
     expect(screen.queryByText(copy.erikHours)).toBeNull();
     expect(message.value).toBe('half a sentence');
     expect(document.activeElement?.contains(screen.getByText('live clock'))).toBe(true);
@@ -84,7 +84,7 @@ describe('ContactTimezoneLazy when the island chunk fails', () => {
 
     await act(async () => retry.click());
 
-    expect((await screen.findByRole('alert')).textContent).toBe(copy.failed);
+    expect((await screen.findByRole('status')).textContent).toBe(copy.failed);
     expect(screen.getByRole('button', { name: copy.retry })).not.toBe(retry);
   });
 });

@@ -1,5 +1,9 @@
+import type { Locator } from '@playwright/test';
+import { contactCopy } from '@/content/contact-copy';
+import { SITE_LOCALE } from '@/content/site-locale';
 import { isExpectedConsoleError } from '@/tests/e2e/_helpers/console-errors';
 import { horizontalOverflow as pageOverflowOf, WIDTH } from '@/tests/e2e/_helpers/geometry';
+import { drainRoutes } from '@/tests/e2e/_helpers/routes';
 import { expect, type Page, test } from '@/tests/e2e/_helpers/test';
 
 const FIXED_NOW = new Date('2026-11-02T15:00:00Z');
@@ -51,8 +55,7 @@ function watch(page: Page): Findings {
   return findings;
 }
 
-async function openPanel(page: Page, path = '/') {
-  await page.goto(path);
+async function scrollToPanel(page: Page): Promise<void> {
   await page.evaluate(
     (margin) =>
       window.scrollTo(
@@ -63,6 +66,11 @@ async function openPanel(page: Page, path = '/') {
       ),
     SCROLL_MARGIN_PX,
   );
+}
+
+async function openPanel(page: Page, path = '/') {
+  await page.goto(path);
+  await scrollToPanel(page);
   const panel = page.getByTestId('contact-timezone');
   await expect(panel).toBeVisible({ timeout: ISLAND_READY_TIMEOUT_MS });
   await panel.scrollIntoViewIfNeeded();
@@ -356,4 +364,89 @@ test.describe('contact timezone panel clocks', { tag: '@cross-browser' }, () => 
     const first = await erik.textContent();
     await expect.poll(async () => erik.textContent(), { timeout: TICK_TIMEOUT_MS }).not.toBe(first);
   });
+});
+
+const TIMEZONE_CHUNK_MARKER = 'ctz-announce';
+const TAP_TARGET_PX = 44;
+const UNKNOWN_TIME = '--:--';
+const NARROW_WIDTHS = [WIDTH.PHONE_NARROW, 375, WIDTH.DESKTOP] as const;
+const LOCALE_PATHS = [
+  { path: '/', locale: SITE_LOCALE.en },
+  { path: '/pt', locale: SITE_LOCALE.pt },
+] as const;
+
+async function dropTimezoneScript(page: Page): Promise<void> {
+  await page.route('**/_next/static/chunks/**/*.js', async (route) => {
+    if (route.request().method() === 'HEAD') return route.continue();
+    const response = await route.fetch();
+    const body = await response.text();
+    return body.includes(TIMEZONE_CHUNK_MARKER) ? route.abort() : route.fulfill({ response, body });
+  });
+}
+
+async function reachFailedPanel(page: Page, path: string): Promise<Locator> {
+  await dropTimezoneScript(page);
+  await page.goto(path);
+  await scrollToPanel(page);
+  const section = page.locator('.contact-timezone');
+  await expect(section.locator('.ctz-failed > [role="status"]')).toBeVisible({
+    timeout: ISLAND_READY_TIMEOUT_MS,
+  });
+  return section;
+}
+
+for (const { path, locale } of LOCALE_PATHS) {
+  const copy = contactCopy[locale].timezone;
+
+  for (const width of NARROW_WIDTHS) {
+    test(`says the live clock did not load at ${width}px on ${path}`, async ({ page }) => {
+      await page.setViewportSize({ width, height: DESKTOP.height });
+      const section = await reachFailedPanel(page, path);
+
+      await expect(section.getByRole('status')).toHaveText(copy.failed);
+      await expect(section.getByText(copy.erikHours)).toBeVisible();
+      await expect(section.getByText(UNKNOWN_TIME).filter({ visible: true })).toHaveCount(0);
+      await expect(section.locator('.ctz-map')).toBeVisible();
+      const retry = section.getByRole('button', { name: copy.retry });
+      expect((await retry.boundingBox())?.height).toBeGreaterThanOrEqual(TAP_TARGET_PX);
+      expect(await pageOverflowOf(page)).toEqual([]);
+      await drainRoutes(page);
+    });
+  }
+}
+
+test('loads the live clock from the keyboard and keeps the typed message', {
+  tag: '@cross-browser',
+}, async ({ page }) => {
+  const copy = contactCopy[SITE_LOCALE.en].timezone;
+  const section = await reachFailedPanel(page, '/');
+  const message = page.getByLabel(MESSAGE_LABEL);
+  await message.fill('half a sentence');
+  const documents: string[] = [];
+  page.on('request', (sent) => {
+    if (sent.isNavigationRequest()) documents.push(sent.url());
+  });
+  await drainRoutes(page);
+
+  await scrollToPanel(page);
+  await section.getByRole('button', { name: copy.retry }).press('Enter');
+
+  await expect(page.getByTestId('contact-timezone')).toBeVisible({
+    timeout: ISLAND_READY_TIMEOUT_MS,
+  });
+  await expect(message).toHaveValue('half a sentence');
+  await expect(section.locator('.ctz-host')).toBeFocused();
+  expect(documents).toEqual([]);
+});
+
+test('states the hours and hides the unknown times without script', async ({ browser }) => {
+  const context = await browser.newContext({ javaScriptEnabled: false });
+  const page = await context.newPage();
+  await page.goto('/');
+  const section = page.locator('.contact-timezone');
+
+  await expect(section.getByText(contactCopy[SITE_LOCALE.en].timezone.erikHours)).toBeVisible();
+  await expect(section.getByText(UNKNOWN_TIME).filter({ visible: true })).toHaveCount(0);
+  await expect(section.getByRole('button')).toHaveCount(0);
+  await context.close();
 });

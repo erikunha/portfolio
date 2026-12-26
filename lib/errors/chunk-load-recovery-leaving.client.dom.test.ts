@@ -8,7 +8,7 @@ const navigation = vi.hoisted(() => {
 });
 
 const HTTP_NOT_FOUND = 404;
-const OTHER_PAGE = { sameDocument: false, url: 'https://site.example/pt/summary' };
+const OTHER_PAGE = { sameDocument: false };
 
 function navigate(destination: object, downloadRequest: string | null = null): void {
   navigation.dispatchEvent(Object.assign(new Event('navigate'), { destination, downloadRequest }));
@@ -47,12 +47,8 @@ describe('chunk recovery while the visitor navigates', () => {
     expect(window.sessionStorage.length).toBe(0);
   });
 
-  it.each([
-    ['a hash or history change in this document', { ...OTHER_PAGE, sameDocument: true }, null],
-    ['a download', OTHER_PAGE, 'cv.pdf'],
-    ['a mail link', { sameDocument: false, url: 'mailto:someone@site.example' }, null],
-  ])('still recovers after %s', async (_label, destination, download) => {
-    navigate(destination, download);
+  it('still recovers after a hash or history change in this document', async () => {
+    navigate({ sameDocument: true });
 
     await loseChunk();
 

@@ -24,11 +24,11 @@ export function ContactTimezoneLazy({
 }) {
   const hostRef = useRef<HTMLDivElement>(null);
   const near = useInView(hostRef, { rootMargin: `${PRELOAD_MARGIN_PX}px`, once: true });
-  const [{ Live, attempt }, setLoad] = useState({ Live: FirstPanel, attempt: 0 });
+  const [[Live, attempt], setLoad] = useState<[typeof FirstPanel, number]>([FirstPanel, 0]);
 
   const retry = () => {
     hostRef.current?.focus({ preventScroll: true });
-    setLoad({ Live: lazyPanel(), attempt: attempt + 1 });
+    setLoad([lazyPanel(), attempt + 1]);
   };
   const still = (
     <>
@@ -45,12 +45,10 @@ export function ContactTimezoneLazy({
           loading={still}
           failed={
             <div className="ctz-failed">
-              <div className="ctz-notice">
-                <p role="alert">{copy.failed}</p>
-                <button type="button" className="eb-reload" onClick={retry}>
-                  {copy.retry}
-                </button>
-              </div>
+              <p role="status">{copy.failed}</p>
+              <button type="button" className="eb-reload" onClick={retry}>
+                {copy.retry}
+              </button>
               {still}
             </div>
           }

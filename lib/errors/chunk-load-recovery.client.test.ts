@@ -35,7 +35,7 @@ async function fail(...errors: unknown[]): Promise<void> {
 
 describe('recoverFromChunkLoadError', () => {
   const reload = vi.fn();
-  const server = vi.fn<(url: URL, init: RequestInit) => Promise<{ status: number }>>();
+  const server = vi.fn<(url: string, init: RequestInit) => Promise<{ status: number }>>();
   let storage = memoryStorage();
 
   function answer(status: number): void {
@@ -43,7 +43,7 @@ describe('recoverFromChunkLoadError', () => {
   }
 
   function asked(): string[] {
-    return server.mock.calls.map(([url]) => url.href);
+    return server.mock.calls.map(([url]) => url);
   }
 
   beforeEach(() => {
@@ -67,7 +67,7 @@ describe('recoverFromChunkLoadError', () => {
   it('asks the server for the headers of the chunk, past every browser cache', async () => {
     await fail(chunkError());
 
-    expect(asked()).toEqual([`${ORIGIN}${CHUNK_PATH}`]);
+    expect(asked()).toEqual([CHUNK_PATH]);
     expect(server.mock.calls[0]?.[1]).toMatchObject({ method: 'HEAD', cache: 'no-store' });
   });
 
@@ -95,17 +95,16 @@ describe('recoverFromChunkLoadError', () => {
   ])('takes the address of %s from the message', async (_label, message, path) => {
     await fail(chunkError(message));
 
-    expect(asked()).toEqual([`${ORIGIN}${path}`]);
+    expect(asked()).toEqual([path]);
   });
 
   it.each([
     ['an error without the ChunkLoadError name', new Error(TURBOPACK_MESSAGE)],
     ['a window error message string', `Uncaught ChunkLoadError: ${TURBOPACK_MESSAGE}`],
-    ['a window error message without the Uncaught word', `ChunkLoadError: ${TURBOPACK_MESSAGE}`],
   ])('takes the address from %s', async (_label, error) => {
     await fail(error);
 
-    expect(asked()).toEqual([`${ORIGIN}${CHUNK_PATH}`]);
+    expect(asked()).toEqual([CHUNK_PATH]);
   });
 
   it('takes a revoked proxy without throwing', async () => {
@@ -203,6 +202,7 @@ describe('recoverFromChunkLoadError', () => {
     ['a protocol relative address', chunkError('Failed to load chunk //other.example/a.js')],
     ['a path outside the build assets', chunkError('Failed to load chunk /api/log from module 7')],
     ['a path that climbs out', chunkError('Failed to load chunk /_next/static/../../api/log')],
+    ['an encoded climb', chunkError('Failed to load chunk /_next/static/%2e%2e/%2E%2E/api/log')],
     ['a path under another folder', chunkError('Failed to load chunk /docs/_next/static/a.js')],
     [
       'an unrelated error that names a chunk',

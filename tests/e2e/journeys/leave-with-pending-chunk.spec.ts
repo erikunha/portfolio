@@ -77,3 +77,53 @@ test('shows a working section when the visitor comes back', {
     HOME_PATH,
   ]);
 });
+
+const CONTACT_CHUNK_MARKER = 'contact-send';
+const NOT_FOUND_STATUS = 404;
+const ANSWER_SETTLE_MS = 1_000;
+const LINKED_PATH = '/pt/cv';
+
+test('follows a link clicked while the answer about a removed script is pending', {
+  tag: '@cross-browser',
+}, async ({ page }) => {
+  const asked = Promise.withResolvers<void>();
+  const left = Promise.withResolvers<void>();
+  let removed: string | undefined;
+  await page.route('**/speculation-rules.json', (route) => route.abort());
+  await page.route(CHUNK_GLOB, async (route) => {
+    const sent = route.request();
+    if (sent.method() === HEAD_METHOD) {
+      if (sent.url() !== removed) return route.continue();
+      asked.resolve();
+      await left.promise;
+      return route.fulfill({ status: NOT_FOUND_STATUS });
+    }
+    const response = await route.fetch();
+    const body = await response.text();
+    if (!body.includes(CONTACT_CHUNK_MARKER)) return route.fulfill({ response, body });
+    removed = sent.url();
+    return route.fulfill({ status: NOT_FOUND_STATUS });
+  });
+  await page.route(`**${LINKED_PATH}`, async (route) => {
+    left.resolve();
+    await new Promise((resolve) => setTimeout(resolve, ANSWER_SETTLE_MS));
+    return route.continue();
+  });
+  const documents: string[] = [];
+  page.on('request', (sent) => {
+    if (sent.isNavigationRequest() && sent.frame() === page.mainFrame()) {
+      documents.push(new URL(sent.url()).pathname);
+    }
+  });
+
+  await page.goto(HOME_PATH);
+  await asked.promise;
+  await page.locator(`a[href="${LINKED_PATH}"]`).filter({ visible: true }).first().click();
+  await page.waitForURL(`**${LINKED_PATH}`);
+  await drainRoutes(page);
+
+  expect(documents, 'the answer must not reload the page the visitor is leaving').toEqual([
+    HOME_PATH,
+    LINKED_PATH,
+  ]);
+});
