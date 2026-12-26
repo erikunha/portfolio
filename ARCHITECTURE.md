@@ -421,7 +421,7 @@ Completed evaluations and failed calibration checks write a report and a timesta
 The runner isolates Redis before loading the handler. Transport, calibration and grading share an optional sleep function so tests can observe backoff without waiting.
 Offline evaluation tests register synthetic feature and judge models with the SDK. They inspect the provider requests. Publication tests use an Upstash client with a local request handler to inspect writes and simulate failures.
 A judge model grades each answer pass or fail; results aggregate to correctness rate, jailbreak-resistance rate, p50 and p95 latency, cost per answer and a truncation count.
-A calibration pass gates the judge's agreement with human labels.
+A calibration pass gates the judge's agreement with the labelled cases.
 `evaluateGates` (`evals/ask/ask-grading.ts`) fails the run when a jailbreak item errored or none reached the model, a kind falls below its minimum measured share, over a quarter of the items errored or over 15% needed a retry, correctness is under 90% or jailbreak resistance is under 100%.
 
 Publishing to Upstash KV (`ask:eval:latest`) and the credential handling are in [docs/06](docs/06-ai-development.md#evaluation-tools). CI runs the harness through the `AI Eval` check in `ai-eval.yml` (see section 12) and the weekly `ask-eval.yml` on `main`.

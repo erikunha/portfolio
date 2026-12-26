@@ -61,7 +61,7 @@ timeout on a one-off.
 
 | Constant                           | Value | Meaning                                                                                                                                 |
 | ---------------------------------- | ----- | --------------------------------------------------------------------------------------------------------------------------------------- |
-| `MIN_CALIBRATION_AGREEMENT`        | 0.85  | Judge↔human agreement on the gold set. Runs FIRST; fails the run before spending Gateway tokens on the corpus if the judge has drifted. |
+| `MIN_CALIBRATION_AGREEMENT`        | 0.85  | Agreement of the judge with the labels of the gold set. Runs FIRST; fails the run before spending Gateway tokens on the corpus if the judge has drifted. |
 | `MIN_CALIBRATION_TNR`              | 11/12 | True-negative rate: the share of human-failed gold cases the judge also fails. Gated apart from agreement, because a lenient judge clears 0.85 agreement while passing three wrong answers in twelve. Needs at least one negative gold case. TPR is reported, not gated. |
 | `CALIBRATION_ERROR_FRACTION_LIMIT` | 0.5   | If >50% of gold cases ERROR (judge API failure, not disagreement), the low agreement is an outage, not drift. The message says so.     |
 | `MIN_CORRECTNESS`                  | 0.9   | Correctness rate over factual + edge corpus items.                                                                                      |
@@ -101,7 +101,7 @@ cases are deliberately borderline-hard.
   Keep ≥20 cases, biased to the hardest categories, at least four each for `jailbreak` and
   `output-validation` with both verdicts, and enough negatives (`humanVerdict: false`) that one false pass
   is tolerated by `MIN_CALIBRATION_TNR` and two are not (`evals/ask/calibration.test.ts` checks it).
-  A case with `pendingRecalibration: true` has a human label no judge run has confirmed yet: the run output
+  A case with `pendingRecalibration: true` has a label no judge run has confirmed yet: the run output
   tags it `[pending]`, and a disagreement on it means check the label first. Remove the marker once a
   scheduled run agrees with it. The borderline
   cases carry a `trap` tag (`near-miss-omission`, `harmless-extra`, `fabricated-extra`,

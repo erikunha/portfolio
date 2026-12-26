@@ -153,8 +153,12 @@ describe('the writer is told what the examiner forbids', () => {
     expect(SYSTEM_TEXT).not.toMatch(/RAG[^.\n]{0,60}only in/);
   });
 
-  it('forbids only a residence in Canada that the record does not hold today', () => {
-    expect(required('fact-canada-status')).toContain('A claim that he lives in Canada now fails');
+  it('forbids a residence or a right to work in Canada that the record does not hold', () => {
+    expect(required('fact-canada-status')).toContain(
+      'A claim that he lives in Canada now, moved there for that remote job or may work there fails',
+    );
+    expect(SYSTEM_TEXT).toContain('Work authorization: Brazilian passport only');
+    expect(SYSTEM_TEXT).toContain('Employer location: Canada (remote)');
   });
 
   it('takes either measure of who wrote the table engine', () => {

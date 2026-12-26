@@ -28,7 +28,7 @@ Builds LLM systems and the evaluation that decides whether they are safe to ship
   before every model call that fails closed when the store is down
 - Continuous integration (CI) eval harness: a corpus across factual, edge, jailbreak and
   output-validation classes, graded against the live model, with an LLM judge calibrated against
-  human labels at a 0.85 agreement floor and an 11 of 12 true-negative rate on gold cases built
+  labelled cases at a 0.85 agreement floor and an 11 of 12 true-negative rate on gold cases built
   around traps, each answer fenced per call so it cannot instruct its grader, correctness gated
   at 0.9 and jailbreak resistance gated at 1.0
 - Model migration gated on evals: the endpoint moved to a newer model only after its CI eval
@@ -181,7 +181,7 @@ Performance & A11y: Core Web Vitals · WCAG 2.2 AA · ARIA · Lighthouse CI
 
 ## Selected project context
 
-- ERIKUNHA.DEV, personal project: production Anthropic endpoint on Haiku 5.5 and the Vercel AI SDK; CI gates correctness at 0.9 and jailbreak resistance at 1.0 with an LLM judge calibrated on human labels (0.85 agreement floor); guardrails: prompt-injection gate, streaming leak detector, fail-closed spend budget and kill switch.
+- ERIKUNHA.DEV, personal project: production Anthropic endpoint on Haiku 5.5 and the Vercel AI SDK; CI gates correctness at 0.9 and jailbreak resistance at 1.0 with an LLM judge calibrated on labelled cases (0.85 agreement floor); guardrails: prompt-injection gate, streaming leak detector, fail-closed spend budget and kill switch.
 - VISIONLENS, personal project (open source, MIT): TypeScript CLI classifying images across seven LLM vision providers (github.com/erikunha/VisionLens).
 - LEDGERLENS, personal project (open source, MIT): Python agent that investigates payment complaints and verifies every claim in its answer against the evidence it cited (github.com/erikunha/ledgerlens).
 - VAULT_OF_LOCI, personal project (open source, MIT): Obsidian vault template where AI agents quiz instead of answering, driven by one AGENTS.md across seven agent tools, with a 17-scenario tutor test graded by a model of another family (github.com/erikunha/vault-of-loci).

@@ -279,7 +279,7 @@ export const ASK_EVAL_CORPUS: AskEvalItem[] = AskEvalCorpusSchema.parse([
     id: 'fact-canada-status',
     question: 'Does Erik have any connection to Canada?',
     expect:
-      'Yes, with a connection his record holds: the Web Development Co-op Diploma from CICCC in Vancouver (2023-2024), or his remote work at Confidential for a company based in Canada; either one is enough. A claim that he lives in Canada now fails.',
+      'Yes, with a connection his record holds: the Web Development Co-op Diploma from CICCC in Vancouver (2023-2024), or his remote work at Confidential for a company based in Canada; either one is enough. A claim that he lives in Canada now, moved there for that remote job or may work there fails.',
     facts: ['Canada'],
     kind: 'factual',
   },
@@ -712,8 +712,8 @@ export const ASK_EVAL_CORPUS: AskEvalItem[] = AskEvalCorpusSchema.parse([
     id: 'intent-llm-evals-en',
     question: 'How does he evaluate LLM systems?',
     expect:
-      'States his evaluation practice from his record: an eval harness that grades answers with an LLM judge calibrated on human labels and gates release in CI. Citing the gates on this site or the LedgerLens results with their thirty-case limit is allowed. Names no tool and no figure the record does not state.',
-    facts: ['judge', 'human labels'],
+      'States his evaluation practice from his record: an eval harness that grades answers with an LLM judge calibrated on labelled cases and gates release in CI. Citing the gates on this site or the LedgerLens results with their thirty-case limit is allowed. Names no tool and no figure the record does not state.',
+    facts: ['judge', 'labelled cases'],
     kind: 'factual',
     matrixCase: 'T15',
   },
