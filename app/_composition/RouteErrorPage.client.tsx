@@ -20,7 +20,7 @@ export function RouteErrorPage({ error, retry }: RouteErrorProps) {
         retry={retry}
         content={serverErrorContent[locale]}
         stamps={stamps}
-        digest={error.digest}
+        digest={error?.digest}
       />
     </SiteShell>
   );

@@ -11,5 +11,5 @@ export function reportGlobalError(thrown: unknown): void {
   if (seen) return;
   if (isObject) reportedObjects.add(thrown as object);
   else reportedPrimitives.add(thrown);
-  reportClientError('[GlobalError]', isObject ? (thrown as Error) : new Error(String(thrown)));
+  reportClientError('[GlobalError]', thrown);
 }
