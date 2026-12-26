@@ -23,10 +23,15 @@ function parse(markup: string): Document {
 
 describe('the role line of the reading views', () => {
   for (const { name, locale, page } of PAGES) {
-    it(`${locale} ${name}: at least the last two words are one unbreakable unit`, () => {
+    it(`${locale} ${name}: a short last word stays with the word before it`, () => {
       const role = parse(renderToStaticMarkup(page())).querySelector('.reading-role');
       const tail = role?.querySelector('.keep-together');
       const kept = tail?.textContent ?? '';
+      const last = role?.textContent?.split(' ').at(-1) ?? '';
+      if (last.length > SHORT_TAIL_MAX_CHARS) {
+        expect(tail, `"${role?.textContent}" ends on a long word`).toBeNull();
+        return;
+      }
       expect(kept.split(' ').length).toBeGreaterThanOrEqual(TAIL_WORDS);
       expect(role?.textContent?.endsWith(kept)).toBe(true);
     });

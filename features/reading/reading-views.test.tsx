@@ -12,6 +12,7 @@ import { education } from '@/content/education';
 import { gitLog } from '@/content/git-log';
 import { heroContent } from '@/content/hero';
 import { profile } from '@/content/profile';
+import { PROFILE_TITLE } from '@/content/profile-title';
 import {
   cvDocument,
   READING_PATHS,
@@ -21,6 +22,7 @@ import {
 } from '@/content/reading-views';
 import { SITE_LOCALE } from '@/content/site-locale';
 import { social } from '@/content/social';
+import { atSentenceStart } from '@/content/title-forms';
 
 function render(page: () => React.ReactElement) {
   const host = document.createElement('div');
@@ -149,7 +151,7 @@ describe('CV reading view', () => {
     const section = host.querySelector('section[aria-labelledby="cv-summary"]');
     expect(section?.querySelectorAll('p')).toHaveLength(1);
     for (const claim of [
-      'Senior software engineer with 8+ years of production software in payments, retail, banking and healthcare',
+      `${atSentenceStart(PROFILE_TITLE)} with 8+ years of production software in payments, retail, banking and healthcare`,
       'I rebuilt the four main list screens investors work in',
       'the cashier platform behind 40M+ transactions a year across 15+ regulated jurisdictions',
       'the latest CI run (2026-12-12) scored 94 of 98 answers correct and 16 of 16 jailbreaks refused',

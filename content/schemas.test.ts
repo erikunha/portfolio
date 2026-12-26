@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { PROFILE_TITLE } from './profile-title';
 import { SITE_LOCALE } from './site-locale';
 
 const EN = SITE_LOCALE.en;
@@ -279,7 +280,7 @@ describe('DawMixerSchema', () => {
 const profileFixture = {
   fullName: 'Erik Henrique Alves Cunha',
   displayName: 'Erik Cunha',
-  title: 'Senior Software Engineer',
+  title: PROFILE_TITLE,
   stackLine: 'TypeScript, Python, Node.js, PostgreSQL, MongoDB, React, Next.js, Angular, AWS',
   aiLine: 'LLM Systems, Evals, Agents, RAG, LangChain, LangGraph, LangSmith',
   country: 'Brazil',

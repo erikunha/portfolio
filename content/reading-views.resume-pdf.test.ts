@@ -1,6 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
+import { PROFILE_TITLE, PROFILE_TITLE_PT } from '@/content/profile-title';
 import { readingViews } from '@/content/reading-views';
 import { SITE_LOCALE } from '@/content/site-locale';
 
@@ -19,12 +20,12 @@ describe('the downloadable resumes', () => {
   it.each([
     {
       locale: SITE_LOCALE.en,
-      title: 'Erik Cunha, Senior Software Engineer, resume',
+      title: `Erik Cunha, ${PROFILE_TITLE}, resume`,
       language: 'en-US',
     },
     {
       locale: SITE_LOCALE.pt,
-      title: 'Erik Cunha, Engenheiro de Software Sênior, currículo',
+      title: `Erik Cunha, ${PROFILE_TITLE_PT}, currículo`,
       language: 'pt-BR',
     },
   ])('names the $locale file and declares $language', ({ locale, title, language }) => {

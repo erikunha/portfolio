@@ -13,7 +13,12 @@ import { dirname, join } from 'node:path';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { parse } from 'yaml';
 import { SUITE_STEP_ID, VERIFY_STEPS } from '../ci/verify';
-import { AGENT_MANIFEST_PATH, LLMS_TXT_PATH } from '../codegen/generate-discovery-files';
+import {
+  AGENT_MANIFEST_PATH,
+  AI_CATALOG_PATH,
+  LLMS_TXT_PATH,
+  README_PATH,
+} from '../codegen/generate-discovery-files';
 import { LEDGER_PATH } from '../codegen/generate-sitemap-lastmod';
 import { gateCommand } from '../gates/manifest';
 
@@ -22,6 +27,7 @@ const SUBPROCESS_TEST_TIMEOUT_MS = 120_000;
 const FAILED_EXIT_CODE = 1;
 const PAGE_SOURCE_EDIT = '\nexport const plantedChange = 1;\n';
 const STALE_LINE = 'planted stale line\n';
+const STALE_README_TITLE = '\n**Erik Cunha, Retired Title.**\n';
 const COPIED = [
   'app',
   'components',
@@ -34,6 +40,8 @@ const COPIED = [
   'tsconfig.json',
   LLMS_TXT_PATH,
   AGENT_MANIFEST_PATH,
+  AI_CATALOG_PATH,
+  README_PATH,
 ];
 
 const { scripts } = JSON.parse(readFileSync(join(ROOT, 'package.json'), 'utf8')) as {
@@ -70,6 +78,8 @@ function runScript(name: string): { status: number | null; output: string } {
 describe.each([
   ['check:discovery', LLMS_TXT_PATH, STALE_LINE, LLMS_TXT_PATH],
   ['check:discovery', AGENT_MANIFEST_PATH, STALE_LINE, AGENT_MANIFEST_PATH],
+  ['check:discovery', AI_CATALOG_PATH, STALE_LINE, AI_CATALOG_PATH],
+  ['check:discovery', README_PATH, STALE_README_TITLE, README_PATH],
   ['check:lastmod', 'app/(en)/page.tsx', PAGE_SOURCE_EDIT, `/ stale in ${LEDGER_PATH}`],
 ])('pnpm %s after a change to %s', (name, file, edit, message) => {
   it('passes on the committed output, then fails, names what is stale and writes nothing', {

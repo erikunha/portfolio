@@ -28,6 +28,7 @@ import {
   YEARS_OF_EXPERIENCE,
   YEARS_OF_EXPERIENCE_LABEL,
 } from '@/content/profile';
+import { HEADLINE_TITLE, HEADLINE_TITLE_PT, PROFILE_TITLE } from '@/content/profile-title';
 import { projectPresentation } from '@/content/projects';
 import { readingViews } from '@/content/reading-views';
 import { SECTION_REGISTRY } from '@/content/section-registry';
@@ -101,7 +102,7 @@ describe('derived strings render exactly what they rendered before', () => {
 
   it('keeps the Person JSON-LD description, experience, email and phone', () => {
     expect(personSchema.description).toBe(
-      'Senior Software Engineer. Brazil · UTC-3 · open to relocation · any timezone overlap. Raylu: AI deal origination · private markets. 8+ years across regulated industries. Track record: -95% API latency, -98% CSS bundle, -52% TTI.',
+      `${PROFILE_TITLE}. Brazil · UTC-3 · open to relocation · any timezone overlap. Raylu: AI deal origination · private markets. 8+ years across regulated industries. Track record: -95% API latency, -98% CSS bundle, -52% TTI.`,
     );
     expect(personSchema.hasOccupation.experienceRequirements).toBe('8+ years');
     expect(personSchema.email).toBe('erikhenriquealvescunha@gmail.com');
@@ -111,16 +112,16 @@ describe('derived strings render exactly what they rendered before', () => {
 
   it('keeps the English profile exports', () => {
     expect(profileSummary).toBe(
-      'Senior Software Engineer. Brazil · UTC-3 · open to relocation · any timezone overlap. Raylu: AI deal origination · private markets.',
+      `${PROFILE_TITLE}. Brazil · UTC-3 · open to relocation · any timezone overlap. Raylu: AI deal origination · private markets.`,
     );
     expect(profileLocation).toBe('Brazil · UTC-3 · open to relocation · any timezone overlap');
-    expect(profilePageTitle).toBe('Erik Cunha · AI Engineer');
+    expect(profilePageTitle).toBe(`Erik Cunha · ${HEADLINE_TITLE}`);
     expect(profileMetaDescription).toBe(
-      'AI Engineer, 8+ years of production software. LLM systems, evals, agents, RAG. TypeScript, Python, Node.js, React. Brazil · UTC-3 · open to relocation.',
+      `${HEADLINE_TITLE}, 8+ years of production software. LLM systems, evals, agents, RAG. TypeScript, Python, Node.js, React. Brazil · UTC-3 · open to relocation.`,
     );
-    expect(profilePresentation[SITE_LOCALE.pt].pageTitle).toBe('Erik Cunha · Engenheiro de IA');
+    expect(profilePresentation[SITE_LOCALE.pt].pageTitle).toBe(`Erik Cunha · ${HEADLINE_TITLE_PT}`);
     expect(profilePresentation[SITE_LOCALE.pt].metaDescription).toBe(
-      'Engenheiro de IA, mais de 8 anos em produção. LLM, avaliações, agentes, RAG. TypeScript, Python, Node.js, React. Brasil · UTC-3 · aberto a relocação.',
+      `${HEADLINE_TITLE_PT}, mais de 8 anos em produção. LLM, avaliações, agentes, RAG. TypeScript, Python, Node.js, React. Brasil · UTC-3 · aberto a relocação.`,
     );
     expect(profileLanguageLine).toBe('PT-BR native · EN C1 · ES B1 · FR A2');
     expect(profilePresentation[SITE_LOCALE.en].workingLanguageLine).toBe('PT-BR native · EN C1');

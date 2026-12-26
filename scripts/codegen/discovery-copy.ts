@@ -265,3 +265,11 @@ export const MANIFEST_MCP = {
 export const COMMUNITY_LABEL = 'DevOpsDays Campinas';
 
 export const COMMUNITY_PAGES = { program: 'program/', organizers: 'contact/' } as const;
+
+export const CATALOG_ENTRY = {
+  slug: 'hiring-profile',
+  name: 'hiring profile',
+  type: 'application/json',
+  descriptionLead: 'Structured hiring profile of',
+  descriptionTail: 'employers, stack, receipts and availability.',
+} as const;

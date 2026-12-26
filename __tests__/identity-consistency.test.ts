@@ -13,7 +13,12 @@ import { heroTagline } from '@/content/hero';
 import { linksContent, TIKTOK_URL, YOUTUBE_CHANNEL_URL } from '@/content/links';
 import { perfReceipts } from '@/content/perf-receipts';
 import { profile, profileLanguageLine, profilePresentation } from '@/content/profile';
-import { HEADLINE_TITLE, HEADLINE_TITLE_PT } from '@/content/profile-title';
+import {
+  HEADLINE_TITLE,
+  HEADLINE_TITLE_PT,
+  PROFILE_TITLE,
+  PROFILE_TITLE_PT,
+} from '@/content/profile-title';
 import { projects } from '@/content/projects';
 import { cvDocument, readingViews, summaryDocument } from '@/content/reading-views';
 import { PerfReceiptSchema, ProjectSchema } from '@/content/schemas';
@@ -24,6 +29,7 @@ import { unknowns } from '@/content/unknowns';
 import { ASK_EVAL_CORPUS } from '@/evals/ask/corpus';
 import { SYSTEM_TEXT } from '@/features/ask/server/system-prompt';
 import { HIRING_PROFILE } from '@/lib/hiring-profile';
+import { buildOgHtml } from '@/scripts/codegen/generate-og-image';
 import { readContentSurfaces } from './helpers/content-surfaces';
 
 vi.mock('next/font/local', () => ({
@@ -44,8 +50,7 @@ const retiredMobileClaimSurfaces = (): Array<[string, string]> => [
   ['the ask system prompt', SYSTEM_TEXT],
 ];
 
-const CANONICAL_TITLE = 'Senior Software Engineer';
-const CANONICAL_TITLE_PT = 'Engenheiro de Software Sênior';
+const WELL_FORMED_TITLE = /^\p{Lu}[\p{L}\p{N}-]*(?: [\p{L}\p{N}-]+)*$/u;
 const RETIRED_TITLES = [
   'Senior Software Engineer · Full Stack',
   'Engenheiro de Software Sênior · Full Stack',
@@ -60,12 +65,7 @@ const REPO_ROOT = path.resolve(__dirname, '..');
 const read = (relativePath: string) => readFileSync(path.join(REPO_ROOT, relativePath), 'utf-8');
 
 const llmsTxt = read('public/llms.txt');
-// behavioral-test-allow: the OG-image title is baked into an HTML template string inside the
-// generator script, so it is reachable only as source text, there is nothing to import
-const ogImageScript = readFileSync(
-  path.join(REPO_ROOT, 'scripts/codegen/generate-og-image.ts'),
-  'utf-8',
-);
+const ogImageHtml = buildOgHtml();
 
 const contentSurfaces: Array<[string, string]> = readContentSurfaces();
 
@@ -217,7 +217,7 @@ describe('identity is consistent across every gated surface', () => {
   it('agent.json structured fields equal the hiring profile, not just mention it', () => {
     const manifest = JSON.parse(read('public/.well-known/agent.json')) as Record<string, unknown>;
     expect(manifest.title).toBe(HIRING_PROFILE.title);
-    expect(manifest.title).toBe(CANONICAL_TITLE);
+    expect(manifest.title).toBe(PROFILE_TITLE);
     expect(manifest.availability).toBe(HIRING_PROFILE.availability);
   });
 
@@ -234,6 +234,15 @@ describe('identity is consistent across every gated surface', () => {
     expect(HIRING_PROFILE.languages).toEqual(profile.languages);
   });
 
+  it.each([
+    ['PROFILE_TITLE', PROFILE_TITLE],
+    ['PROFILE_TITLE_PT', PROFILE_TITLE_PT],
+    ['HEADLINE_TITLE', HEADLINE_TITLE],
+    ['HEADLINE_TITLE_PT', HEADLINE_TITLE_PT],
+  ])('the source of the titles holds a well formed %s', (_name, title) => {
+    expect(title).toMatch(WELL_FORMED_TITLE);
+  });
+
   it('every title surface states the canonical title', () => {
     const surfaces: Array<[string, string]> = [
       ['content/seo.ts (jobTitle)', personSchema.jobTitle],
@@ -242,11 +251,11 @@ describe('identity is consistent across every gated surface', () => {
       ['features/ask/server/system-prompt.ts', SYSTEM_TEXT],
       ['public/.well-known/agent.json', read('public/.well-known/agent.json')],
     ];
-    const drifted = surfaces.filter(([, text]) => !text.includes(CANONICAL_TITLE)).map(([s]) => s);
+    const drifted = surfaces.filter(([, text]) => !text.includes(PROFILE_TITLE)).map(([s]) => s);
 
     expect(
       drifted,
-      `Every title surface must state "${CANONICAL_TITLE}". Update the listed content or generator sources.`,
+      `Every title surface must state "${PROFILE_TITLE}". Update the listed content or generator sources.`,
     ).toEqual([]);
   });
 
@@ -258,7 +267,7 @@ describe('identity is consistent across every gated surface', () => {
       ['features/ask/server/system-prompt.ts', SYSTEM_TEXT],
       ['public/llms.txt', llmsTxt],
       ['public/.well-known/agent.json', read('public/.well-known/agent.json')],
-      ['scripts/codegen/generate-og-image.ts (social preview card)', ogImageScript],
+      ['scripts/codegen/generate-og-image.ts (social preview card)', ogImageHtml],
     ];
     const stale = surfaces
       .filter(([, text]) =>
@@ -268,14 +277,14 @@ describe('identity is consistent across every gated surface', () => {
 
     expect(
       stale,
-      `These surfaces still publish a retired title (${RETIRED_TITLES.join(' | ')}). Use "${CANONICAL_TITLE}" for current identity. Regenerate public/og.png and public/erik-cunha-cv.pdf separately; their rendered text is not checked here.`,
+      `These surfaces still publish a retired title (${RETIRED_TITLES.join(' | ')}). Use "${PROFILE_TITLE}" for current identity. Regenerate public/og.png and public/erik-cunha-cv.pdf separately; their rendered text is not checked here.`,
     ).toEqual([]);
   });
 
   it('states the Portuguese canonical title wherever the profile is localized', () => {
-    expect(profilePresentation[SITE_LOCALE.pt].title).toBe(CANONICAL_TITLE_PT);
-    expect(profilePresentation[SITE_LOCALE.en].title).toBe(CANONICAL_TITLE);
-    expect(cvDocument[SITE_LOCALE.pt].role).toBe(CANONICAL_TITLE_PT);
+    expect(profilePresentation[SITE_LOCALE.pt].title).toBe(PROFILE_TITLE_PT);
+    expect(profilePresentation[SITE_LOCALE.en].title).toBe(PROFILE_TITLE);
+    expect(cvDocument[SITE_LOCALE.pt].role).toBe(PROFILE_TITLE_PT);
   });
 
   it('shows the headline title on the summary and links pages, on screen and in their tags', () => {
@@ -292,12 +301,15 @@ describe('identity is consistent across every gated surface', () => {
   });
 
   it('leads the hero line and the About intro with the headline title', () => {
-    expect(heroTagline(SITE_LOCALE.en)).toMatch(/^AI Engineer · /);
-    expect(heroTagline(SITE_LOCALE.pt)).toMatch(/^Engenheiro de IA · /);
-    expect(aboutContent[SITE_LOCALE.en].whoami.intro).toMatch(/^AI Engineer with 8\+ years/);
-    expect(aboutContent[SITE_LOCALE.pt].whoami.intro).toMatch(
-      /^Engenheiro de IA com mais de 8 anos/,
-    );
+    for (const [locale, headline, introLead] of [
+      [SITE_LOCALE.en, HEADLINE_TITLE, 'with 8+ years'],
+      [SITE_LOCALE.pt, HEADLINE_TITLE_PT, 'com mais de 8 anos'],
+    ] as const) {
+      expect(heroTagline(locale).startsWith(`${headline} · `), locale).toBe(true);
+      expect(aboutContent[locale].whoami.intro.startsWith(`${headline} ${introLead}`), locale).toBe(
+        true,
+      );
+    }
   });
 
   it('names no intermediary for the current role, which the resume gives as a direct role', () => {
