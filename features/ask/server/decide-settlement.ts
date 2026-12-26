@@ -44,3 +44,23 @@ export function decideSettlement(input: SettlementInput): SettlementDecision {
   if (input.stoppedByServer || receivedChars === 0) return knownUsage(receivedChars);
   return null;
 }
+
+export type ChargedTokens = {
+  inputTokens: number;
+  outputTokens: number;
+  tokensEstimated?: true;
+};
+
+const WHOLE_RESERVATION = {
+  billedInputTokens: ASK_RESERVED_INPUT_TOKENS,
+  outputTokens: ASK_MAX_OUTPUT_TOKENS,
+};
+
+export function chargedTokens(usage: SettledUsage, decision: SettlementDecision): ChargedTokens {
+  if (usage.resolved) {
+    return { inputTokens: usage.billedInputTokens, outputTokens: usage.outputTokens };
+  }
+  if (decision === 'none') return { inputTokens: 0, outputTokens: 0 };
+  const { billedInputTokens, outputTokens } = decision ?? WHOLE_RESERVATION;
+  return { inputTokens: billedInputTokens, outputTokens, tokensEstimated: true };
+}

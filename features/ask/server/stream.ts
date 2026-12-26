@@ -87,15 +87,25 @@ function dropUnstartedAsk(context: AskContext): AskStart {
   return { ok: false, response: new Response(null, { status: HTTP_STATUS.noContent, headers }) };
 }
 
-export async function startAsk(req: Request): Promise<AskStart> {
+function listenUntilSettled(visitor: Request, stream: AskStream): void {
+  onVisitorGone(visitor.signal, stream.disconnect);
+  afterResponse(async () => {
+    try {
+      await stream.settle();
+    } finally {
+      visitor.signal.removeEventListener('abort', stream.disconnect);
+    }
+  });
+}
+
+export async function startAsk(req: Request, visitor: Request = req): Promise<AskStart> {
   const preflight = await preflightAsk(req);
   if (!preflight.ok) return preflight;
 
-  if (req.signal.aborted) return dropUnstartedAsk(preflight.context);
+  if (visitor.signal.aborted) return dropUnstartedAsk(preflight.context);
 
   const stream = await openStream(preflight.context);
   if (stream instanceof Response) return { ok: false, response: stream };
-  afterResponse(stream.settle);
-  onVisitorGone(req.signal, stream.disconnect);
+  listenUntilSettled(visitor, stream);
   return { ok: true, requestId: preflight.context.requestId, readable: stream.readable };
 }

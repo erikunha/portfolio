@@ -1,6 +1,9 @@
 import { MockLanguageModelV4 } from 'ai/test';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { askReservationCost } from '@/features/ask/server/input-reservation';
+import {
+  ASK_RESERVED_INPUT_TOKENS,
+  askReservationCost,
+} from '@/features/ask/server/input-reservation';
 import {
   failsBeforeFirstChunk,
   type StreamPart,
@@ -91,7 +94,13 @@ describe('/api/ask settlement when the upstream fails and usage is lost', () => 
     const { answer, record, day } = await settleRequest();
 
     expect(answer).toContain(partial);
-    expect(record).toMatchObject({ status: 'errored', answer: partial });
+    expect(record).toMatchObject({
+      status: 'errored',
+      answer: partial,
+      inputTokens: ASK_RESERVED_INPUT_TOKENS,
+      outputTokens: ASK_MAX_OUTPUT_TOKENS,
+      tokensEstimated: true,
+    });
     await expectSpend(day, askReservationCost(ASK_MAX_OUTPUT_TOKENS));
   });
 
@@ -110,7 +119,13 @@ describe('/api/ask settlement when the upstream fails and usage is lost', () => 
 
     const { record, day } = await settleRequest();
 
-    expect(record).toMatchObject({ status: 'errored', answer: '' });
+    expect(record).toMatchObject({
+      status: 'errored',
+      answer: '',
+      inputTokens: 0,
+      outputTokens: 0,
+    });
+    expect(record).not.toHaveProperty('tokensEstimated');
     await expectSpend(day, 0);
   });
 });

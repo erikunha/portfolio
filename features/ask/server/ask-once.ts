@@ -14,11 +14,7 @@ const EMPTY_ANSWER = '(empty answer)';
 
 export type AskOnceOutcome = { ok: boolean; text: string; requestId: string | null };
 
-function clientRequest(
-  question: string,
-  clientHeaders: Headers | undefined,
-  signal: AbortSignal | undefined,
-): Request {
+function clientRequest(question: string, clientHeaders: Headers | undefined): Request {
   const headers = new Headers({ 'Content-Type': 'application/json' });
   for (const name of FORWARDED_CLIENT_HEADERS) {
     const value = clientHeaders?.get(name);
@@ -28,7 +24,6 @@ function clientRequest(
     method: 'POST',
     headers,
     body: JSON.stringify({ question }),
-    signal: signal ?? null,
   });
 }
 
@@ -57,10 +52,9 @@ function answerOutcome(raw: string): Omit<AskOnceOutcome, 'requestId'> {
 
 export async function askOnce(
   question: string,
-  clientHeaders: Headers | undefined,
-  signal: AbortSignal | undefined,
+  visitor: Request | undefined,
 ): Promise<AskOnceOutcome> {
-  const start = await startAsk(clientRequest(question, clientHeaders, signal));
+  const start = await startAsk(clientRequest(question, visitor?.headers), visitor);
   if (!start.ok) {
     return {
       ok: false,

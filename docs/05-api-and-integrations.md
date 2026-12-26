@@ -116,7 +116,7 @@ Every cron route and `/api/measured-revalidate` check the `CRON_SECRET` bearer t
 `maxSubscriptions: 0` configures stateless operation.
 Every request passes a per-IP limit (`getMcpLimit`, 60 a minute, fail-open) before the body is read, so `get_profile` is limited too.
 `ask_erik` also shares the ask limits and spend budget.
-The route passes the request signal to `askOnce`, so a client that leaves stops the model call.
+The tool passes the MCP request to `askOnce`, so a client that leaves stops the model call. The stream holds that request until the answer is settled, because a collected `Request` no longer passes on an abort.
 Every MCP request logs one `api request` line from `withRateLimit`, 429s included.
 
 `singleOwnMessage` in `app/api/mcp/route.ts` runs before the transport, after the rate limit and, on POST, after the body cap.

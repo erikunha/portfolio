@@ -32,7 +32,7 @@ export function formatRemaining(
 ): string {
   if (seconds < SECONDS_PER_MINUTE) return `${seconds} ${states.secondsUnit}`;
   const minutes = Math.ceil(seconds / SECONDS_PER_MINUTE);
-  if (minutes <= MINUTES_PER_HOUR) return `${minutes} ${states.minutesUnit}`;
+  if (minutes < MINUTES_PER_HOUR) return `${minutes} ${states.minutesUnit}`;
   const hours = `${Math.floor(minutes / MINUTES_PER_HOUR)} ${states.hoursUnit}`;
   const rest = minutes % MINUTES_PER_HOUR;
   return rest === 0 ? hours : `${hours} ${rest} ${states.minutesUnit}`;

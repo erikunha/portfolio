@@ -32,8 +32,13 @@ describe.each([SITE_LOCALE.en, SITE_LOCALE.pt])(
       expect(failure.detail).toEqual({ retryAfter: MOST_OF_A_DAY_S });
     });
 
-    it('counts down an hourly wait the same way', () => {
-      expect(refused(locale, HOUR_S).detail).toEqual({ retryAfter: HOUR_S });
+    it('words a wait of a whole hour as one hour', () => {
+      const failure = refused(locale, HOUR_S);
+
+      expect(failure.message).toBe(
+        `${fillShellState(states.slowDown, { left: '1 h' })}. ${states.localCommands}`,
+      );
+      expect(failure.detail).toEqual({ retryAfter: HOUR_S });
     });
   },
 );

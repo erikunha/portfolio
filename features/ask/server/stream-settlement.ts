@@ -1,5 +1,10 @@
 import { abandonReservation, settleReservation } from '@/features/ask/server/budget';
-import { decideSettlement, type SettledUsage } from '@/features/ask/server/decide-settlement';
+import {
+  type ChargedTokens,
+  chargedTokens,
+  decideSettlement,
+  type SettledUsage,
+} from '@/features/ask/server/decide-settlement';
 import { releaseIdenticalQuestion } from '@/features/ask/server/dedup';
 import { countAskGuardFinding } from '@/features/ask/server/guard-count';
 import { persistAskInteraction } from '@/features/ask/server/interaction-log';
@@ -78,7 +83,7 @@ function wasStoppedByServer({ clientGone, failureReason }: RunState): boolean {
   );
 }
 
-async function settleFor({ context, state }: AskRun, usage: SettledUsage): Promise<void> {
+async function settleFor({ context, state }: AskRun, usage: SettledUsage): Promise<ChargedTokens> {
   const decision = decideSettlement({
     usage,
     upstreamFailed: state.upstreamFailed,
@@ -88,11 +93,12 @@ async function settleFor({ context, state }: AskRun, usage: SettledUsage): Promi
     receivedChars: state.receivedChars,
   });
   if (decision !== null) await settleReservation(context, decision);
+  return chargedTokens(usage, decision);
 }
 
 async function persist(
   { context, state }: AskRun,
-  usage: SettledUsage,
+  charged: ChargedTokens,
   guardVerdict: PostHocVerdict,
 ): Promise<void> {
   const { requestId, fullQuestion, conversationId } = context;
@@ -101,8 +107,7 @@ async function persist(
     ts: new Date().toISOString(),
     question: fullQuestion,
     answer: state.answerText,
-    inputTokens: usage.billedInputTokens,
-    outputTokens: usage.outputTokens,
+    ...charged,
     durationMs: Date.now() - context.startedAt,
     status: state.status,
     ...(state.failureReason !== null && { reason: state.failureReason }),
@@ -134,8 +139,8 @@ async function settleAndPersist(run: AskRun): Promise<void> {
     run.state.guardAbort,
   );
   logCompletion(run, usage, guardVerdict);
-  await settleFor(run, usage);
-  await persist(run, usage, guardVerdict);
+  const charged = await settleFor(run, usage);
+  await persist(run, charged, guardVerdict);
   await emitMetrics(run.context.requestId, usage, guardVerdict);
 }
 

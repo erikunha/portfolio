@@ -1,4 +1,6 @@
+import { NextRequest } from 'next/server';
 import { describe, expect, it } from 'vitest';
+import { collectGarbage } from '@/tests/support/collect-garbage';
 import { withBodyLimit } from './body-limit';
 
 const LIMIT = 64;
@@ -24,6 +26,26 @@ describe('withBodyLimit and a visitor who leaves', () => {
     visitor.abort();
     expect(seen?.aborted).toBe(true);
   });
+
+  it.each([
+    ['with a body', { method: 'POST', body: '{}' }],
+    ['without a body', { method: 'GET' }],
+  ])(
+    'still tells a handler of a request %s when only the handler request is kept',
+    async (_label, init) => {
+      const visitor = new AbortController();
+      let kept: Request | undefined;
+      await withBodyLimit(async (req) => {
+        kept = req;
+        return new Response(null, { status: 204 });
+      }, LIMIT)(new NextRequest(TARGET, { ...init, signal: visitor.signal }));
+      await collectGarbage();
+
+      visitor.abort();
+
+      expect(kept?.signal.aborted).toBe(true);
+    },
+  );
 
   it('still answers a request whose signal belongs to another runtime realm', async () => {
     const real = new Request(TARGET);

@@ -203,3 +203,27 @@ describe('the reason of a network failure reaches the log', () => {
     expect(describeError(failed)).not.toHaveProperty('code');
   });
 });
+
+describe('an error about a header never carries the header value', () => {
+  const token = 'Bearer sk-live-0123456789';
+  const refusedHeader = () =>
+    new TypeError(`Headers.append: "${token}\n" is an invalid header value.`);
+
+  it('cuts the value when the error is only the cause', () => {
+    log.error('gateway call failed', {
+      err: new TypeError('fetch failed', { cause: refusedHeader() }),
+    });
+
+    expect(written()).toContain('is an invalid header value');
+    expect(written()).not.toContain('sk-live');
+  });
+
+  it('cuts the value from text a caller put in a string', () => {
+    log.warn(`gateway call failed: ${refusedHeader().message}`, {
+      reason: refusedHeader().message,
+    });
+
+    expect(written()).toContain('Headers.append: [removed] is an invalid header value');
+    expect(written()).not.toContain('sk-live');
+  });
+});

@@ -11,6 +11,7 @@ const ERROR_CONTENT_MARKERS: readonly string[] = [
   'Value:',
 ];
 const PARSER_FAILURE = 'is not valid JSON';
+const HEADER_VALUE_FAILURE = 'is an invalid header value';
 const MAX_NESTED_ERRORS = 5;
 const ERROR_CODE_PATTERN = /^[\w.-]{1,64}$/;
 const STORE_ERROR_NAME = 'UpstashError';
@@ -47,19 +48,28 @@ function cutAfterMarker(text: string, markers: readonly string[]): string {
   return end === null ? text : `${text.slice(0, end)} ${ECHOED_CONTENT_PLACEHOLDER}`;
 }
 
+function cutContent(
+  text: string,
+  markers: readonly string[],
+  quotingFailures: readonly string[],
+): string {
+  const failure = quotingFailures.find((phrase) => text.includes(phrase));
+  const quote = failure === undefined ? -1 : text.indexOf('"');
+  const end = markerEnd(text, markers);
+  if (quote !== -1 && (end === null || quote < end)) {
+    return `${text.slice(0, quote)}${ECHOED_CONTENT_PLACEHOLDER} ${failure}`;
+  }
+  return cutAfterMarker(text, markers);
+}
+
 export function withoutStoreContent(text: string): string {
-  return cutAfterMarker(text, STORE_CONTENT_MARKERS);
+  return cutContent(text, STORE_CONTENT_MARKERS, [HEADER_VALUE_FAILURE]);
 }
 
 function errorText(message: string): string {
-  const quote = message.includes(PARSER_FAILURE) ? message.indexOf('"') : -1;
-  const end = markerEnd(message, ERROR_CONTENT_MARKERS);
-  if (quote !== -1 && (end === null || quote < end)) {
-    return clampLogField(
-      `${message.slice(0, quote)}${ECHOED_CONTENT_PLACEHOLDER} ${PARSER_FAILURE}`,
-    );
-  }
-  return clampLogField(cutAfterMarker(message, ERROR_CONTENT_MARKERS));
+  return clampLogField(
+    cutContent(message, ERROR_CONTENT_MARKERS, [PARSER_FAILURE, HEADER_VALUE_FAILURE]),
+  );
 }
 
 function isPlainObject(value: unknown): value is Record<string, unknown> {

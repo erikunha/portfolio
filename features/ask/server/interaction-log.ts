@@ -90,6 +90,7 @@ export type AskInteraction = {
   answer: string;
   inputTokens: number;
   outputTokens: number;
+  tokensEstimated?: true;
   durationMs: number;
   status: AskInteractionStatus;
   reason?: AskFailureReason;

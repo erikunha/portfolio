@@ -2,7 +2,11 @@ import { APICallError } from 'ai';
 import { MockLanguageModelV4 } from 'ai/test';
 import type { NextRequest } from 'next/server';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { askReservationCost } from '@/features/ask/server/input-reservation';
+import {
+  ASK_RESERVED_INPUT_TOKENS,
+  askReservationCost,
+  estimateTokens,
+} from '@/features/ask/server/input-reservation';
 import { LEAK_MARKERS } from '@/features/ask/server/output-guard';
 import { ASK_STALL_LIMIT_MS } from '@/features/ask/server/stream-answer';
 import {
@@ -127,6 +131,11 @@ describe('/api/ask client disconnect', () => {
 
     expect(persisted.status).toBe('aborted');
     expect(persisted.answer).toContain('first chunk');
+    expect(persisted).toMatchObject({
+      inputTokens: ASK_RESERVED_INPUT_TOKENS,
+      outputTokens: estimateTokens('first chunk. '.length),
+      tokensEstimated: true,
+    });
     expect(
       await monthSpend(),
       'an abort with no usage report charges the reserved input and the text the model had written',
