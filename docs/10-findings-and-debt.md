@@ -92,7 +92,7 @@ The mutation and AI evaluation workflows run on different schedules.
 ## Performance and visual coverage differs by surface
 
 The per-route JS checker evaluates every route in the build's route manifest.
-Both Lighthouse configurations collect the home page, `/pt`, `/cv`, `/summary`, `/links`, `/links/en` and every design-system page.
+Both Lighthouse configurations collect `/`, `/cv`, `/summary`, `/privacy`, their `/pt` twins, `/links`, `/links/en` and every design-system page.
 Both disable the INP assertion, because navigation-mode Lighthouse cannot interact; INP is held by the lab guard `tests/inp/inp.spec.ts` (doc 08), which covers the shell input, MOTION toggle, section menu, contact fields and mixer knob on the home page only.
 
 The home and design-system performance gates therefore do not establish latency or visual performance on every route.
