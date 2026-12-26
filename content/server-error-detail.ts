@@ -7,9 +7,7 @@ const serverErrorContentFor = (locale: SiteLocale): ErrorsContent['serverError']
   return {
     ...serverErrorCore[locale],
     bootRender: pt ? 'render: exceção não tratada' : 'render: unhandled exception',
-    bootReport: pt
-      ? 'relatório enviado · stack mantida no servidor'
-      : 'report sent · stack kept server-side',
+    bootReport: pt ? 'relatório: envio não confirmado' : 'report: sending not confirmed',
     refLabel: 'ref',
     copyLabel: pt ? 'COPIAR' : 'COPY',
     copyAriaLabel: pt ? 'Copiar id de referência' : 'Copy reference id',

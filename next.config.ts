@@ -1,5 +1,7 @@
 import createMDX from '@next/mdx';
 import type { NextConfig } from 'next';
+import { SECTION_ID, sectionPath } from './content/section-registry';
+import { localizedPath, SITE_LOCALES, type SiteLocale } from './content/site-locale';
 import { commitSha } from './lib/env-build';
 import { localPlugin } from './lib/mdx/local-plugins';
 
@@ -66,6 +68,21 @@ function reportOnlyProbePolicy(): string {
   );
 }
 
+const guessableAddresses = (locale: SiteLocale): ReadonlyArray<readonly [string, string]> => [
+  ['/resume', localizedPath(locale, '/cv')],
+  ['/projects', sectionPath(locale, SECTION_ID.projects)],
+  ['/contact', sectionPath(locale, SECTION_ID.contact)],
+];
+
+const guessableAddressRedirects = () =>
+  SITE_LOCALES.flatMap((locale) =>
+    guessableAddresses(locale).map(([path, destination]) => ({
+      source: localizedPath(locale, path),
+      destination,
+      permanent: false,
+    })),
+  );
+
 const nextConfig: NextConfig = {
   env: { BUILD_DATE, RELEASE: commitSha() },
   poweredByHeader: false,
@@ -84,6 +101,7 @@ const nextConfig: NextConfig = {
     deviceSizes: [320, 390, 640, 750, 828, 1080, 1200, 1920, 2048, 3840],
     remotePatterns: [{ protocol: 'https', hostname: 'i.ytimg.com', pathname: '/vi/**' }],
   },
+  redirects: async () => guessableAddressRedirects(),
   headers: async () => [
     {
       source: PAGE_ROUTES_SOURCE,
