@@ -400,7 +400,9 @@ for (const { path, locale } of LOCALE_PATHS) {
   const copy = contactCopy[locale].timezone;
 
   for (const width of NARROW_WIDTHS) {
-    test(`says the live clock did not load at ${width}px on ${path}`, async ({ page }) => {
+    test(`says the live clock did not load at ${width}px on ${path}`, {
+      tag: '@cross-browser',
+    }, async ({ page }) => {
       await page.setViewportSize({ width, height: DESKTOP.height });
       const section = await reachFailedPanel(page, path);
 
@@ -518,7 +520,9 @@ test('loads the page again, hash and query included, only when the visitor asks'
   expect(page.url().endsWith(address)).toBe(true);
 });
 
-test('states the hours and hides the unknown times without script', async ({ browser }) => {
+test('states the hours and hides the unknown times without script', {
+  tag: '@cross-browser',
+}, async ({ browser }) => {
   const context = await browser.newContext({ javaScriptEnabled: false });
   const page = await context.newPage();
   await page.goto('/');

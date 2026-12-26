@@ -7,6 +7,7 @@
 @source "../content";
 @source "../lib";
 @source "../mdx-components.tsx";
+@source "../instrumentation-client.ts";
 @source not "../**/*.test.*";
 @source not "../**/*.e2e.*";
 @import "./css/theme.css";
