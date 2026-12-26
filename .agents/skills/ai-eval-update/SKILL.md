@@ -58,7 +58,7 @@ imports counts as shaping the answer until `scripts/ci/ai-eval-inputs.ts` lists 
 `scripts/__tests__/ai-eval-pay-inputs.test.ts` fails until then. List it as unable to change an
 answer only when it can neither change what the model receives, the text of the answer nor the
 verdict, and give each of its exports a reason in `scripts/__tests__/ai-eval-not-hashed.test.ts`.
-A content file may be held by the prompt baseline only while every field the judge reads from it
+A content file may be held by the prompt baseline only while every text field the judge reads from it
 is one the prompt renders (`evals/ask/ground-truth-in-prompt.test.ts`).
 
 The eval step has a 15-minute timeout,
