@@ -102,6 +102,7 @@ Section bodies are React Server Components, statically generated at build time. 
 - `/`, `/pt`, `/cv`, `/summary`, `/privacy`, `/pt/cv`, `/pt/summary`, `/pt/privacy`, `/links`, `/links/en` and the `/design-system` layout export `ensureStatic = 'navigation'`, so the build fails if one reads `connection()`, `cookies()`, `headers()` or uncached data.
   `__tests__/meta/ensure-static-routes.test.ts` lists the guarded files.
 - `ContactForm` and `InteractiveShell` adopt text typed before they hydrate. The shell form carries a React `action`, so an Enter pressed before hydration is replayed once after it.
+- A shell question has one ending, and it aborts the request whatever ended it. The line that reports a failure or a stop is announced by the output log alone; the status region carries progress and "answer complete".
 
 ### Client islands
 
@@ -357,6 +358,8 @@ x-site-locale: en | pt            # page language; picks the language of refusal
   content/ask-errors.ts; the exception stays in the server log. A guard abort
   carries GUARD_ABORT_PREFIX. A model refusal (finish reason `content-filter`)
   sends REFUSAL_PREFIX plus the page-language `refused` line.
+  No frame marks the end: a close without the sentinel reads as a complete
+  answer. A cut in transport reaches the browser as a read error.
 
 → 400 { "error": "..." }   # missing question, invalid body, injection guard
 → 403 { "error": "..." }   # Sec-Fetch-Site or Origin says cross-site

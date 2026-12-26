@@ -206,7 +206,7 @@ describe('InteractiveShell stream states', () => {
     it('announces the wait once and keeps the ticking text out of assistive tech', async () => {
       const container = await askLimited(String(TOTAL_SECONDS));
       const announced = within(container).getByRole('status').textContent;
-      expect(announced).toContain('! slow down: 38 min until the next question');
+      expect(announced).not.toContain('! slow down');
       const staticText = container.querySelector('[data-kind="ratelimit"] .sr-only')?.textContent;
       expect(staticText).toContain('! slow down: 38 min until the next question');
       await act(async () => {
@@ -444,7 +444,7 @@ describe('InteractiveShell stream states', () => {
       await user.click(within(container).getByRole('textbox'));
       await user.keyboard('{Escape}');
       expect(signal?.aborted).toBe(true);
-      expect(within(container).getByRole('status').textContent).toContain('stopped before');
+      expect(within(container).getByRole('log').textContent).toContain('stopped before');
     });
 
     it('ignores Escape pressed outside the shell', async () => {

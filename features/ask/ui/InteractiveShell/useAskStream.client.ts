@@ -23,7 +23,7 @@ import { addRef } from '@/lib/state/request-refs.client';
 import { type AskRequest, createAskRequest } from './ask-request';
 import { settledLines } from './settled-lines';
 import { TranscriptAction } from './transcript';
-import { outcomeOf, type TurnEnding, type TurnOutcome, type TurnView } from './turn-outcome';
+import { outcomeOf, type TurnEnding, type TurnView } from './turn-outcome';
 import { createTypedAnswer, type TypedAnswer } from './typed-answer';
 
 type ActiveRequest = { stop: () => void; dispose: () => void };
@@ -31,12 +31,8 @@ type ActiveRequest = { stop: () => void; dispose: () => void };
 const networkEnding = (): TurnEnding => ({ type: 'network', online: navigator.onLine });
 
 function failTurn(turn: Turn, response: Response | undefined, error: unknown) {
-  if (!response) {
-    turn.finish(networkEnding());
-    return;
-  }
-  globalThis.reportError?.(error);
-  turn.finish({ type: 'defect' });
+  if (response) globalThis.reportError?.(error);
+  turn.finish(response ? { type: 'defect' } : networkEnding());
 }
 
 type AskStreamOptions = {
@@ -101,13 +97,9 @@ const copyFor = ({ locale, ui }: AskStreamOptions) => ({
   states: shellStates[locale],
 });
 
-const spoken = ({ message, detail }: TurnOutcome) =>
-  [detail.prefix, message].filter(Boolean).join(' ');
-
 function settleTurn(options: AskStreamOptions, screen: Screen, turn: Turn, ending: TurnEnding) {
   const { ui, nextId } = options;
-  const outcome = outcomeOf(ending, turn, copyFor(options));
-  const { message, error, detail } = outcome;
+  const { message, error, detail } = outcomeOf(ending, turn, copyFor(options));
   const logged = turn.loggedId !== null;
   const lines = settledLines({
     text: turn.text,
@@ -127,12 +119,12 @@ function settleTurn(options: AskStreamOptions, screen: Screen, turn: Turn, endin
   });
   finishTyping(screen, turn.text && !message ? lines[0]?.id : undefined);
   if (message) options.restoreInput(turn.command);
-  options.announce(message ? spoken(outcome) : ui.complete);
+  else options.announce(ui.complete);
 }
 
 function abandonTurn(options: AskStreamOptions, screen: Screen, turn: Turn) {
-  const outcome = outcomeOf({ type: 'defect' }, turn, copyFor(options));
-  const text = `${options.ui.errorPrefix} ${outcome.message}`;
+  const { message } = outcomeOf({ type: 'defect' }, turn, copyFor(options));
+  const text = `${options.ui.errorPrefix} ${message}`;
   options.dispatch({ type: TranscriptAction.Remove, id: turn.id });
   options.dispatch({
     type: TranscriptAction.Append,
@@ -140,7 +132,6 @@ function abandonTurn(options: AskStreamOptions, screen: Screen, turn: Turn) {
   });
   finishTyping(screen, undefined);
   options.restoreInput(turn.command);
-  options.announce(spoken(outcome));
 }
 
 function publishTurn(options: AskStreamOptions, screen: Screen, turn: Turn, ending: TurnEnding) {
@@ -162,7 +153,12 @@ function openTurn(
   request: AskRequest,
 ): Turn {
   const { ui } = options;
-  const watchdog = createWatchdog(() => interrupt({ type: 'timeout' }));
+  const watchdog = createWatchdog(() => turn.finish({ type: 'timeout' }));
+  const end = () => {
+    turn.done = true;
+    watchdog.stop();
+    request.abort();
+  };
   const turn: Turn = {
     id: options.nextId(),
     command,
@@ -173,15 +169,10 @@ function openTurn(
     keepAlive: watchdog.keepAlive,
     finish: (ending) => {
       if (turn.done) return;
-      turn.done = true;
-      watchdog.stop();
+      end();
       publishTurn(options, screen, turn, ending);
     },
   };
-  function interrupt(ending: TurnEnding) {
-    request.abort();
-    turn.finish(ending);
-  }
   screen.setView({ phase: 'waiting' });
   options.dispatch({
     type: TranscriptAction.Append,
@@ -189,12 +180,8 @@ function openTurn(
   });
   options.announce(ui.thinking);
   screen.activeRequest.current = {
-    stop: () => interrupt({ type: 'stop' }),
-    dispose: () => {
-      turn.done = true;
-      watchdog.stop();
-      request.abort();
-    },
+    stop: () => turn.finish({ type: 'stop' }),
+    dispose: end,
   };
   turn.keepAlive();
   return turn;

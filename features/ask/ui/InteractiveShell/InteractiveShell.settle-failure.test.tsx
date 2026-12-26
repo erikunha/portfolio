@@ -80,7 +80,7 @@ describe.each(Object.values(SITE_LOCALE))(
       expect(result.current.isActive()).toBe(false);
       expect(lines).toEqual([defectLine]);
       expect(callbacks.restoreInput).toHaveBeenCalledExactlyOnceWith(COMMAND);
-      expect(callbacks.announce).toHaveBeenLastCalledWith(serverErrorCore[locale].message);
+      expect(callbacks.announce.mock.calls).not.toContainEqual([serverErrorCore[locale].message]);
       expect(callbacks.onSettled).toHaveBeenCalledTimes(1);
     }
 

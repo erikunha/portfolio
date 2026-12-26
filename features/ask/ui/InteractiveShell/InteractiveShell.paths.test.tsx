@@ -74,7 +74,7 @@ describe('what each path of the shell shows and announces', () => {
     expect(shell.read()).not.toContain(ui.aiLabel);
     expect(shell.read()).not.toContain(ui.empty);
     expect(within(shell.log).getByRole('button', { name: states.retryLabel })).toBeVisible();
-    expect(shell.spoken()).toContain(`ask: timeout ${sentence}`);
+    expect(shell.spoken()).toBe(ui.thinking);
     expect(shell.log).toHaveAttribute('aria-busy', 'false');
     expect(shell.stop()).toBeNull();
     expect(shell.field()).toBe(QUESTION);
@@ -90,7 +90,7 @@ describe('what each path of the shell shows and announces', () => {
     const shell = seen(container);
 
     expect(shell.read()).toContain(`${ui.aiLabel}: ${PARTIAL}${ui.errorPrefix} ${FAILURE}`);
-    expect(shell.spoken()).toBe(FAILURE);
+    expect(shell.spoken()).toBe(ui.started);
     expect(shell.field()).toBe(QUESTION);
     expect(shell.log).toHaveAttribute('aria-busy', 'false');
     expect(shell.stop()).toBeNull();
@@ -121,7 +121,7 @@ describe('what each path of the shell shows and announces', () => {
     const shell = seen(container);
 
     expect(shell.read()).toContain(`${ui.errorPrefix} ${ui.bodyUnavailable}`);
-    expect(shell.spoken()).toBe(ui.bodyUnavailable);
+    expect(shell.spoken()).toBe(ui.thinking);
     expect(shell.field()).toBe(QUESTION);
     expect(shell.log).toHaveAttribute('aria-busy', 'false');
     expect(shell.stop()).toBeNull();
