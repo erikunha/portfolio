@@ -1,4 +1,4 @@
-import type { ErrorsContent } from './schemas';
+import type { ErrorsContent } from './errors.schema';
 import { localizedPath, SITE_LOCALE, type SiteLocale } from './site-locale';
 
 export type ServerErrorCore = Pick<

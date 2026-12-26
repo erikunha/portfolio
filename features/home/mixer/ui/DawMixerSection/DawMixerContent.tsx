@@ -6,7 +6,7 @@ import {
   MASTER_CHANNEL_ID,
   METER_SEGMENTS,
 } from '@/content/daw-mixer';
-import type { DawMixer, DawMixerChannel } from '@/content/schemas';
+import type { DawMixer, DawMixerChannel } from '@/content/daw-mixer.schema';
 import type { SiteLocale } from '@/content/site-locale';
 import { pctToDb } from '@/features/home/mixer/ui/DawMixer/FaderIsland/pct-to-db';
 import { PhoneMeter } from '@/features/home/mixer/ui/DawMixer/LiveMeter/useLiveMeter.client';

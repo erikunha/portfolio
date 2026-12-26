@@ -40,6 +40,20 @@ describe('lib/ask/system-prompt', () => {
       ).toBe(baseline);
     });
 
+    it.each([
+      ['Backend:', 'BFF gateway', 'Grupo SBF'],
+      ['Backend extras:', 'webhooks', 'MB Labs'],
+      ['Backend extras:', 'JWT', 'Venturus'],
+    ])('closes the %s item on %s with the employer that had it', (line, item, employer) => {
+      const items = SYSTEM_TEXT.split('\n')
+        .find((text) => text.includes(line))
+        ?.split('; ');
+      const named = items?.find((text) => text.includes(item)) ?? '';
+
+      expect(named.match(/\([^)]*\)/g)?.at(-1)).toBe(`(${employer})`);
+      expect(named.endsWith(`(${employer})`)).toBe(true);
+    });
+
     it('composes every ask fact from content/ask-facts.ts', () => {
       for (const line of [
         askFacts.openTo,
@@ -149,7 +163,7 @@ describe('lib/ask/system-prompt', () => {
         'AI: Vercel AI SDK + AI Gateway, Zod structured output; a production Claude endpoint with a CI eval harness and an LLM judge gated on labelled cases (this portfolio); an MCP server exposing get_profile and ask_erik (this portfolio)',
       );
       expect(narrative).toContain(
-        'Backend: Node.js, Fastify, TypeORM, Express.js, REST APIs, BFF gateway',
+        "Backend: Node.js, Fastify, TypeORM, Express.js, REST APIs; Nike Brazil's storefront rebuilt behind a BFF gateway (Grupo SBF)",
       );
       expect(narrative).toContain('Karma and Jasmine');
     });

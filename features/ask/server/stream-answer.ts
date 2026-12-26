@@ -1,5 +1,5 @@
 import { type FinishReason, streamText } from 'ai';
-import { SHELL_LIMITS } from '@/content/shell-ui';
+import { SHELL_LIMITS } from '@/content/shell-limits';
 import { SITE_LOCALE, type SiteLocale } from '@/content/site-locale';
 import {
   classifyFinish,

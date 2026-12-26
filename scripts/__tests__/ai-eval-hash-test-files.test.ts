@@ -7,10 +7,11 @@ import { inheritedEnvWithIsolatedGit } from '@/__tests__/helpers/hermetic-git';
 import { aiEvalHash, aiEvalInputFiles } from '../ci/ai-eval-hash.ts';
 
 const SUBPROCESS_TEST_TIMEOUT_MS = 60_000;
-const PATHSPECS = ['features/ask/'];
 const TEST_FILE = /(?:^|\/)(?:__tests__|testing)\/|\.(?:test|spec|e2e)\.tsx?$/;
 
 const BASE = {
+  'evals/ask/runner.ts':
+    "import '@/features/ask/server/model';\nimport '@/features/ask/ui/InteractiveShell/useAskStream.client';\n",
   'features/ask/server/model.ts': 'export const MODEL = "a";\n',
   'features/ask/server/model.test.ts': 'test("a", () => {});\n',
   'features/ask/server/__tests__/fixture.ts': 'export const FIXTURE = 1;\n',
@@ -18,6 +19,9 @@ const BASE = {
   'features/ask/ui/InteractiveShell/Shell.test.tsx': 'test("a", () => {});\n',
   'features/ask/ui/InteractiveShell/Shell.e2e.ts': 'test("a", () => {});\n',
   'features/ask/testing/ask-route.ts': 'export const HELPER = 1;\n',
+  'scripts/eval/settings.test.ts': 'test("a", () => {});\n',
+  'scripts/eval/__tests__/fixture.ts': 'export const FIXTURE = 1;\n',
+  'scripts/eval/testing/helper.ts': 'export const HELPER = 1;\n',
 };
 
 function inRepository(
@@ -34,7 +38,7 @@ function inRepository(
   try {
     git('init', '-b', 'main');
     for (const [path, text] of Object.entries(BASE)) change(path, text);
-    body(change, () => aiEvalHash({ root: dir, pathspecs: PATHSPECS }).hash);
+    body(change, () => aiEvalHash({ root: dir }).hash);
   } finally {
     rmSync(dir, { recursive: true, force: true });
   }
@@ -50,6 +54,11 @@ describe('the eval hash ignores test files, which cannot change model output', {
     'features/ask/ui/InteractiveShell/Shell.e2e.ts',
     'features/ask/testing/ask-route.ts',
     'features/ask/server/new-case.test.ts',
+    'scripts/eval/settings.test.ts',
+    'scripts/eval/__tests__/fixture.ts',
+    'scripts/eval/testing/helper.ts',
+    'scripts/eval/new-case.spec.ts',
+    'scripts/eval/new-case.e2e.ts',
   ])('keeps the hash when only %s changes', (path) => {
     inRepository((change, hash) => {
       const before = hash();

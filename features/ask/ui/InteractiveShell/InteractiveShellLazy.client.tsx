@@ -2,8 +2,8 @@
 
 import { lazy } from 'react';
 import { LazyIsland } from '@/components/LazyIsland';
-import type { TerminalChrome } from '@/content/schemas';
 import type { ShellUi } from '@/content/shell-ui';
+import type { TerminalChrome } from '@/content/shell-ui.schema';
 import type { SiteLocale } from '@/content/site-locale';
 import { ShellEmail } from './ShellEmail';
 
