@@ -1,7 +1,7 @@
-import { RETIRED_CLAIMS } from '@/__tests__/helpers/retired-claims';
 import { SITE_LOCALE, type SiteLocale } from '@/content/site-locale';
 import type { Rate } from '@/evals/ask/ask-grading';
 import type { Interval } from '@/evals/ask/interval';
+import { RETIRED_CLAIMS } from '@/evals/ask/retired-claims';
 import { validateAnswer } from '@/features/ask/server/output-guard';
 import { SYSTEM_TEXT } from '@/features/ask/server/system-prompt';
 import { ASK_LONG_ANSWER_WORDS, ASK_MAX_LINKS } from '@/features/ask/wire/limits';
@@ -74,15 +74,10 @@ function leaks(answer: string): boolean {
   );
 }
 
-const hitsOf = (pattern: RegExp, text: string): string[] =>
-  [...text.matchAll(new RegExp(pattern.source, `${pattern.flags.replace('g', '')}g`))].map(
-    ([hit]) => hit.toLowerCase(),
-  );
-
 function claimsRetired(answer: string, question: string): boolean {
-  return RETIRED_CLAIMS.some(({ pattern }) => {
-    const asked = hitsOf(pattern, question);
-    return hitsOf(pattern, answer).some((hit) => !asked.some((word) => word.includes(hit)));
+  return RETIRED_CLAIMS.some(({ hits }) => {
+    const asked = hits(question);
+    return hits(answer).some((hit) => !asked.some((word) => word.includes(hit)));
   });
 }
 

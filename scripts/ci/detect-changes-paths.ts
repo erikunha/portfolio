@@ -37,6 +37,8 @@ const AI_ROOT_DIRECTORIES: readonly string[] = [
 export const AI_MANUAL_PATHS: readonly string[] = [
   ...AI_OWNED_DIRECTORIES,
   '.github/workflows/ai-eval.yml',
+  '.nvmrc',
+  'tsconfig.json',
 ];
 
 function sourceFilesUnder(directory: string, excluded: RegExp): string[] {
@@ -320,6 +322,7 @@ export const IGNORED_PATHS: readonly string[] = [
   'scripts/codegen/generate-brand-icons.ts',
   'scripts/codegen/generate-og-image.ts',
   'scripts/codegen/generate-prompt-baseline.ts',
+  'scripts/codegen/hash-word.ts',
   'scripts/codegen/og-image-record.json',
   'scripts/gates/gitleaks-staged.ts',
   'scripts/gates/harness-size.json',

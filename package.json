@@ -43,6 +43,7 @@
     "generate:discovery": "tsx scripts/codegen/generate-discovery-files.ts",
     "generate:lastmod": "tsx scripts/codegen/generate-sitemap-lastmod.ts",
     "generate:prompt-baseline": "tsx scripts/codegen/generate-prompt-baseline.ts",
+    "hash:word": "tsx scripts/codegen/hash-word.ts",
     "check:discovery": "tsx scripts/codegen/generate-discovery-files.ts --check",
     "check:lastmod": "tsx scripts/codegen/generate-sitemap-lastmod.ts --check",
     "ask:eval": "TSX_TSCONFIG_PATH=scripts/eval/tsconfig.eval.json tsx evals/ask/runner.ts",

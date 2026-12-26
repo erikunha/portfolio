@@ -1,6 +1,6 @@
 import { NOW_CURRENTLY, WHOIS_TITLE } from './now-currently';
-import type { ShellResponse } from './schemas';
 import { ShellCommand, ShellLineKind } from './shell-ui';
+import type { ShellResponse } from './shell-ui.schema';
 import { SITE_LOCALE } from './site-locale';
 import { EMAIL_ADDRESS } from './social-urls';
 

@@ -1,7 +1,7 @@
 'use client';
 
 import { useMemo } from 'react';
-import type { CopyFeedback } from '@/content/schemas';
+import type { CopyFeedback } from '@/content/footer.schema';
 import {
   COPY_STATUS,
   type CopyStatus,

@@ -12,6 +12,7 @@ import { settingsBlocks } from './pnpm-settings-lines.ts';
 
 const PULL_REQUEST_EVENT = 'pull_request';
 const AI_DEPENDENCY_NAME = /^(ai|@ai-sdk\/.+)$/;
+const EVAL_SCRIPT_NAMES = ['preask:eval', 'ask:eval', 'postask:eval'] as const;
 const LOCK_PACKAGE_KEY = /^ {2}'?((?:@[^/@\s']+\/)?[^@\s'/][^@\s']*)@([^\s'(:]+)[^']*'?:$/;
 const LEADING_NON_DIGITS = /^\D+/;
 const DECIMAL_RADIX = 10;
@@ -33,6 +34,7 @@ export interface ChangeSignals {
   pkgRenderChanged: boolean;
   aiMajorChanged?: boolean;
   aiLockChanged?: boolean;
+  aiCommandChanged?: boolean;
   contactChanged?: boolean;
   unknownChanged?: boolean;
 }
@@ -75,12 +77,13 @@ export function computeCategories({
   pkgRenderChanged,
   aiMajorChanged,
   aiLockChanged,
+  aiCommandChanged,
   contactChanged,
   unknownChanged,
 }: ChangeSignals): Categories {
   if (unknownChanged) return { ai: true, app: true, ui: true, contact: true };
   return {
-    ai: aiChanged || Boolean(aiMajorChanged) || Boolean(aiLockChanged),
+    ai: aiChanged || Boolean(aiMajorChanged) || Boolean(aiLockChanged) || Boolean(aiCommandChanged),
     app: appChanged,
     ui: uiChanged || pkgRenderChanged,
     contact: Boolean(contactChanged),
@@ -91,6 +94,12 @@ interface PackageJsonShape {
   dependencies?: { ai?: unknown };
   devDependencies?: { ai?: unknown };
   browserslist?: unknown;
+  scripts?: Record<string, unknown>;
+}
+
+export function evalCommand(pkgJsonString: string): string {
+  const { scripts } = JSON.parse(pkgJsonString) as PackageJsonShape;
+  return canonicalJSON(EVAL_SCRIPT_NAMES.map((name) => scripts?.[name]));
 }
 
 function aiOverride(settingsText: string): string | undefined {
@@ -153,6 +162,11 @@ function aiLockAtRef(ref: string): string {
   return text === null ? ABSENT_SLICE : aiDependencyVersions(text).join(LINE_BREAK);
 }
 
+function evalCommandAtRef(ref: string): string {
+  const text = showAtRef(ref, PACKAGE_JSON);
+  return evalCommand(text === null || !isJson(text) ? '{}' : text);
+}
+
 function writeOutputs({ ai, app, ui, contact }: Categories): void {
   const file = process.env.GITHUB_OUTPUT;
   if (!file) throw new Error('GITHUB_OUTPUT is not set');
@@ -174,6 +188,7 @@ function main(): void {
   const pkgRenderChanged = renderSlice(base) !== renderSlice(head);
   const aiMajorChanged = aiMajorAtRef(base) !== aiMajorAtRef(head);
   const aiLockChanged = aiLockAtRef(base) !== aiLockAtRef(head);
+  const aiCommandChanged = evalCommandAtRef(base) !== evalCommandAtRef(head);
   const unknown = unclassifiedChanges(base, head);
   if (unknown.length > 0) {
     process.stdout.write(
@@ -188,6 +203,7 @@ function main(): void {
       pkgRenderChanged,
       aiMajorChanged,
       aiLockChanged,
+      aiCommandChanged,
       contactChanged,
       unknownChanged: unknown.length > 0,
     }),

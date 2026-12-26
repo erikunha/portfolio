@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { WorldMapSchema } from './schemas';
 import { worldMap } from './world-map';
+import { WorldMapSchema } from './world-map.schema';
 
 const clone = () => structuredClone(worldMap);
 

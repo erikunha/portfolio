@@ -5,28 +5,26 @@ import { contactCopy } from './contact-copy';
 import { copyFeedback } from './copy-button';
 import { dmesgLines } from './dmesg';
 import { errorsContent } from './errors';
+import { ErrorsContentSchema } from './errors.schema';
+import { CopyFeedbackSchema } from './footer.schema';
 import { heroClientContent } from './hero-client';
 import { NAVIGATION } from './navigation';
+import { createNavigationSchema } from './navigation.schema';
 import {
   BrandSchema,
-  CopyFeedbackSchema,
-  createNavigationSchema,
   DmesgLineSchema,
-  ErrorsContentSchema,
   HeroClientContentSchema,
   SectionRegistrySchema,
-  ShellCommandsSchema,
-  ShellUiSchema,
-  TerminalChromeSchema,
-  WorldMapSchema,
 } from './schemas';
 import { SECTION_REGISTRY } from './section-registry';
 import SHELL_RESPONSES from './shell-commands';
 import { shellUi } from './shell-ui';
+import { ShellCommandsSchema, ShellUiSchema, TerminalChromeSchema } from './shell-ui.schema';
 import { SITE_LOCALE, type SiteLocale } from './site-locale';
 import { EMAIL_ADDRESS, LINKEDIN_URL } from './social-urls';
 import { contactChrome, shellChrome } from './terminal-chrome';
 import { worldMap } from './world-map';
+import { WorldMapSchema } from './world-map.schema';
 
 const LOCALES = Object.values(SITE_LOCALE) as SiteLocale[];
 

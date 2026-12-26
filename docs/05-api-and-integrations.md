@@ -263,6 +263,12 @@ flowchart LR
 | **Vercel Web Analytics**                         | none                                                                                                 | visit counting                                                                                                                                                                              | client SDK; gated on `VERCEL=1`                                                                                                                                                                                                                                                                                                                                                                                         |
 | **UptimeRobot** (external monitor, free plan) | none | three monitors: `/api/healthz` every 5 minutes, and two hourly keyword monitors on `/api/status` | email alert when the health check fails, when the status body holds `"overdue":true`, or when it lacks `"contactGiveUps":0`; [how to prove each alert](./handbook/review-merge-release.md#proving-the-alerts) |
 
+Alerts reach the owner in three ways.
+UptimeRobot sends an email when one of its monitors fails.
+The smoke workflow opens the GitHub issue "Production smoke test found a problem" and closes it after a run that passes every check.
+The app sends email through Resend: the daily client error digest, and a notice when a PageSpeed strategy fails three or more runs in a row.
+[Proving the alerts](./handbook/review-merge-release.md#proving-the-alerts) has the steps to test the monitors, the smoke issue, the digest and the contact email, but none for the PageSpeed notice.
+
 ## The AI subsystem (`features/ask/**`)
 
 | File                | Purpose                                                                                                                                                                                        |
