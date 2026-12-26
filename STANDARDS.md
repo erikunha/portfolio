@@ -105,6 +105,7 @@ No `__tests__` folder lives under `lib/`, `components/`, `content/`, `evals/`, `
 - The `e2e-functional` job is required. A spec joins the webkit projects by tagging its tests `@cross-browser` (`__tests__/ci/e2e-matrix-coverage.test.ts`). Visual regression is gated by the required `e2e-visual-chromium`; webkit keeps no baselines (`__tests__/meta/playwright-visual-projects.test.ts`). When `ARGOS_TOKEN` is set, the visual spec also sends its captures to Argos.
 - `__tests__/meta/e2e-viewport-widths.test.ts`, `__tests__/meta/e2e-navigation-guard.test.ts` and `pnpm check:css-ownership` hold the viewport, navigation and CSS-ownership rules.
 - `__tests__/meta/test-placement.test.ts` reads `git ls-files` and fails a misplaced test.
+- `__tests__/meta/git-listing-tests.test.ts` fails a test outside `__tests__/meta/`, `__tests__/ci/` and `scripts/__tests__/` that lists tracked files from its own folder: a mutation run copies the tests to an ignored folder, where that list is empty.
 - The `unit-coverage` job merges the shards and checks the coverage thresholds of `vitest.config.ts`.
 - `mutation.yml` runs Stryker weekly and on the files a pull request changes.
 
