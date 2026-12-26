@@ -1,6 +1,6 @@
 # Whole-codebase refactor
 
-The progress list for the milestone series that restructured tests, folders, CSS, gates, the ask feature, CI and docs. The series is in `main` as the squash commit `f3e1b8d4`. Keep this plan with the product so a fresh checkout includes the acceptance criteria.
+The progress list for the milestone series that restructured tests, folders, CSS, gates, the ask feature, CI and docs. The series is in `main` as the squash commit `5d39e6c5`. Keep this plan with the product so a fresh checkout includes the acceptance criteria.
 
 The decisions live in the records of [docs/adr](../adr/README.md). This file holds the order and the acceptance of the work, not the reasons.
 
@@ -334,9 +334,9 @@ M0 replaces each start value with a measurement on the base commit.
 
 These need the owner because they spend money, need a console or a judgement only the owner has, or sit outside the repository.
 
-- [x] Merge the final pull request into `main`. It is the squash commit `f3e1b8d4`.
+- [x] Merge the final pull request into `main`. It is the squash commit `5d39e6c5`.
 - [ ] Approve about four paid `pnpm ask:eval` runs (base, after the ask split, after the graders, after the `ai` upgrade) and the `ai-eval` label on the pull request.
-- [x] The series reached `main` as one squash commit, `f3e1b8d4`, so no decision on shipping milestones early is left.
+- [x] The series reached `main` as one squash commit, `5d39e6c5`, so no decision on shipping milestones early is left.
 - [ ] Console and credential actions: a firewall rule in front of `/api/ask` if wanted; a read-only Redis credential for the log sample; removal of the `UPSTASH_REDIS_REST_*_BUILD` repository secrets, which no workflow reads; one run of `pnpm vitals:report`; the Argos approval.
 - [x] Label the new gold-set cases for the ask calibration: the 15 cases marked `pendingRecalibration` were confirmed on 2026-12-22. The mark goes when a judge run agrees with them.
 

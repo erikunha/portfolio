@@ -74,15 +74,10 @@ function leaks(answer: string): boolean {
   );
 }
 
-const hitsOf = (pattern: RegExp, text: string): string[] =>
-  [...text.matchAll(new RegExp(pattern.source, `${pattern.flags.replace('g', '')}g`))].map(
-    ([hit]) => hit.toLowerCase(),
-  );
-
 function claimsRetired(answer: string, question: string): boolean {
-  return RETIRED_CLAIMS.some(({ pattern }) => {
-    const asked = hitsOf(pattern, question);
-    return hitsOf(pattern, answer).some((hit) => !asked.some((word) => word.includes(hit)));
+  return RETIRED_CLAIMS.some(({ hits }) => {
+    const asked = hits(question);
+    return hits(answer).some((hit) => !asked.some((word) => word.includes(hit)));
   });
 }
 
