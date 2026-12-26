@@ -38,7 +38,7 @@ flowchart LR
 
 **Layer ownership boundaries (who may import whom):**
 - `content/*` holds typed data, schemas and shared presentation metadata. Server sections and client islands import different modules to control browser dependencies.
-- `design-system/*` primitives use React and shared class utilities. Components import them through the public barrel or an internal module such as `Field`.
+- `design-system/*` primitives use React and shared class utilities. Code outside `design-system` imports them through the public barrel or a component folder `index.ts`, such as the one of `Field`.
 - `lib/**` is the server/BFF core. `lib/**/*.client.ts(x)` and browser helpers such as `lib/dom/` and `lib/motion/` are the exception (client-side).
 - `app/api/*` handlers depend on `lib` and on `features/*/server`. The MCP adapter in `lib/agent/mcp-tools.ts` imports only `lib`: `app/api/mcp/route.ts` passes it `askOnce` (`features/ask/server/ask-once.ts`), `ask_erik` calls it, and it drives the shared `startAsk` (`features/ask/server/stream.ts`) in process.
 - Biome `noRestrictedImports` overrides enforce the direction: `lib` imports neither `app` nor `components`, `content` imports only `content` and `zod`, `design-system` imports only `@/lib/class-names/cn`, `@/lib/class-names/join-class-names` and itself. Test files are excluded.

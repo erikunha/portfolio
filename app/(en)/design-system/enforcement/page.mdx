@@ -78,7 +78,7 @@ directories have no CSS Modules.
 <h2 id="adding-a-new-component">Adding a New Component</h2>
 
 1. Create `design-system/components/NewComponent/` with `.tsx`, `.test.tsx`, and `index.ts` · styled with Tailwind utilities, no `.module.css`.
-2. Export it from `design-system/index.ts`, unless it is a boundary exception: `Field` is imported directly and `BrandIcon` is imported by path, and neither ships through the barrel.
+2. Export it from `design-system/index.ts`, unless it is a boundary exception: `Field` and `BrandIcon` are imported from their folder `index.ts`, and neither ships through the barrel.
 3. Add `app/(en)/design-system/primitives/<slug>/page.mdx` with a props table, and link it from `app/(en)/design-system/components/page.mdx` · `check:component-docs` fails if either is missing.
 4. Update the counts the docs state (`README.md`, `docs/04-components-and-state.md`, the overview and the components page); `__tests__/meta/design-system-doc-counts.test.ts` compares them with the directory.
 5. Add the page to `DS_NAV_GROUPS` in `_components/ds-nav.ts` and to both Lighthouse configs; `app/(en)/design-system/design-system-route-coverage.test.ts` fails when a page is missing from the menu, the sitemap or either config.

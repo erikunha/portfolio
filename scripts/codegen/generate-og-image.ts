@@ -12,7 +12,7 @@ import {
   BRAND_ICON_CROP,
   BRAND_ICON_PATH,
   BRAND_ICON_VIEWBOX,
-} from '@/design-system/components/BrandIcon/brand-icon-path';
+} from '@/design-system/components/BrandIcon';
 import { isMain } from '../lib/is-main';
 
 const BRAND_WIDTH_PX = 240;

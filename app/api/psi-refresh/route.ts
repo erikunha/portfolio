@@ -14,6 +14,7 @@ import { sendMail } from '@/lib/mail/mail';
 import { getRedis } from '@/lib/redis/redis';
 import { requireCron } from '@/lib/server/cron-auth';
 import { JOB, recordJobRun } from '@/lib/server/job-runs';
+import { err, ok } from '@/lib/server/route';
 
 const PSI_CONSEC_KEY = (s: Strategy) => `meta:psi-consec-failures:${s}`;
 const PSI_CONSEC_TTL_S = 604_800;
@@ -21,6 +22,7 @@ const PSI_ALERT_THRESHOLD = 3;
 const RESEND_ALERT_TIMEOUT_MS = 5_000;
 const PSI_ALERT_FROM = 'alerts@erikunha.dev';
 const REVALIDATE_PROFILE = 'max';
+const REFRESH_FAILED_CODE = 'refresh_failed';
 
 export const maxDuration = 60;
 
@@ -41,13 +43,18 @@ function split(r: PromiseSettledResult<RefreshedScores>) {
   return { scores, metrics: metrics ?? null };
 }
 
-function logFailures(results: readonly StrategyResult[]): void {
+function logFailures(requestId: string, results: readonly StrategyResult[]): void {
   const errors = results
     .flatMap(([s, r]) => (r.status === 'rejected' ? [`${s}: ${reasonText(r.reason)}`] : []))
     .join('; ');
 
-  log.error('psi-refresh failed', { errors });
+  log.error('psi-refresh failed', { requestId, errors });
 }
+
+const failureIssues = (results: readonly StrategyResult[]) =>
+  results.flatMap(([strategy, r]) =>
+    r.status === 'rejected' ? [{ path: [strategy], code: REFRESH_FAILED_CODE }] : [],
+  );
 
 async function recordStreak([strategy, result]: StrategyResult): Promise<
   FailureStreak | undefined
@@ -120,6 +127,7 @@ export async function GET(req: NextRequest): Promise<Response> {
   const denied = requireCron(req);
   if (denied) return denied;
 
+  const requestId = crypto.randomUUID();
   const t0 = Date.now();
   const [desktopResult, mobileResult] = await Promise.allSettled([
     refreshScores('desktop'),
@@ -142,15 +150,22 @@ export async function GET(req: NextRequest): Promise<Response> {
     ['mobile', mobileResult],
   ];
 
-  if (anyFailed) logFailures(results);
+  if (anyFailed) logFailures(requestId, results);
 
   const overThreshold = await recordStreaks(results);
   if (overThreshold.length > 0) await sendStreakAlert(overThreshold);
   if (anySucceeded) await publishRefresh();
   if (!anyFailed) await recordJobRun(JOB.psiRefresh);
 
-  log.info('psi-refresh completed', { durationMs: result.durationMs, anyFailed });
-  return Response.json(result, {
-    status: anyFailed ? HTTP_STATUS.internalServerError : HTTP_STATUS.ok,
-  });
+  log.info('psi-refresh completed', { requestId, durationMs: result.durationMs, anyFailed });
+  if (anyFailed) {
+    return err({
+      requestId,
+      status: HTTP_STATUS.internalServerError,
+      code: REFRESH_FAILED_CODE,
+      message: 'psi refresh failed',
+      issues: failureIssues(results),
+    });
+  }
+  return ok({ requestId, data: result });
 }

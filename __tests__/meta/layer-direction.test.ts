@@ -1,7 +1,15 @@
 import { spawnSync } from 'node:child_process';
-import { cpSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import {
+  cpSync,
+  mkdirSync,
+  mkdtempSync,
+  readdirSync,
+  readFileSync,
+  rmSync,
+  writeFileSync,
+} from 'node:fs';
 import { tmpdir } from 'node:os';
-import { dirname, join } from 'node:path';
+import { dirname, join, relative, resolve, sep } from 'node:path';
 import { beforeAll, describe, expect, it } from 'vitest';
 
 const SUBPROCESS_TEST_TIMEOUT_MS = 60_000;
@@ -101,5 +109,69 @@ describe('import direction rules in biome.json', () => {
     'lib/rate-limit/rate-limit.ts',
   ])('accepts the allowed imports in %s', (file) => {
     expect(base.get(file) ?? []).not.toContain(RULE);
+  });
+});
+
+const OUTSIDE_DESIGN_SYSTEM = [
+  'app',
+  'components',
+  'content',
+  'evals',
+  'features',
+  'lib',
+  'scripts',
+  'mdx-components.tsx',
+];
+const SOURCE_FILE = /(?<!\.(?:test|e2e))\.(?:ts|tsx|mdx)$/;
+const IMPORTED_PATH = /(?:^(?:import|export)\b[^'"]*?|\bimport\(\s*)['"]([^'"]+)['"]/gm;
+const DESIGN_SYSTEM_DOOR = /^(?:index|components\/[^/]+(?:\/index)?)?$/;
+
+function importsPastTheDoor(file: string, source: string): string[] {
+  return [...source.matchAll(IMPORTED_PATH)].flatMap(([, specifier = '']) => {
+    const fromRoot = specifier.startsWith('@/');
+    if (!fromRoot && !specifier.startsWith('.')) return [];
+    const target = fromRoot
+      ? join(ROOT, specifier.slice(2))
+      : resolve(ROOT, dirname(file), specifier);
+    const inside = relative(join(ROOT, 'design-system'), target).split(sep).join('/');
+    if (inside.startsWith('..') || DESIGN_SYSTEM_DOOR.test(inside)) return [];
+    return [`${file}: ${specifier}`];
+  });
+}
+
+function sourceFiles(entry: string): string[] {
+  if (SOURCE_FILE.test(entry)) return [entry];
+  return readdirSync(join(ROOT, entry), { recursive: true, encoding: 'utf8' })
+    .filter((file) => SOURCE_FILE.test(file))
+    .map((file) => join(entry, file));
+}
+
+describe('how code outside design-system imports it, MDX pages included', () => {
+  it('goes through the barrel or a component folder index', () => {
+    const files = OUTSIDE_DESIGN_SYSTEM.flatMap(sourceFiles);
+    expect(files.some((file) => file.endsWith('.mdx'))).toBe(true);
+
+    const violations = files.flatMap((file) =>
+      importsPastTheDoor(file, readFileSync(join(ROOT, file), 'utf8')),
+    );
+
+    expect(violations).toEqual([]);
+  });
+
+  it.each([
+    "import { Field } from '@/design-system/components/Field/Field';",
+    "import {\n  Field,\n} from '../../design-system/components/Field/Field';",
+    "const load = () => import('@/design-system/components/Field/Field');",
+  ])('reports %s', (source) => {
+    expect(importsPastTheDoor('app/page/page.mdx', source)).toHaveLength(1);
+  });
+
+  it.each([
+    "import { Badge } from '@/design-system';",
+    "import { Field } from '@/design-system/components/Field';",
+    "import { dsPageMetadata } from '../_lib/page-metadata';",
+    '<CmdLine command="import { Field } from \'@/design-system/components/Field/Field\'" />',
+  ])('accepts %s', (source) => {
+    expect(importsPastTheDoor('app/page/page.mdx', source)).toEqual([]);
   });
 });

@@ -105,7 +105,12 @@ export async function withRequestEvent(
   }
 }
 
-export function ok<T>(opts: { requestId: string; data?: T; status?: number }): Response {
+export function ok<T>(opts: {
+  requestId: string;
+  data?: T;
+  status?: number;
+  extraHeaders?: Record<string, string>;
+}): Response {
   const body: { ok: true; requestId: string; data?: T } = {
     ok: true,
     requestId: opts.requestId,
@@ -113,7 +118,7 @@ export function ok<T>(opts: { requestId: string; data?: T; status?: number }): R
   if (opts.data !== undefined) body.data = opts.data;
   return Response.json(body, {
     status: opts.status ?? HTTP_STATUS.ok,
-    headers: { [REQUEST_ID_HEADER]: opts.requestId },
+    headers: { [REQUEST_ID_HEADER]: opts.requestId, ...(opts.extraHeaders ?? {}) },
   });
 }
 

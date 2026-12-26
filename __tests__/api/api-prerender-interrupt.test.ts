@@ -63,6 +63,23 @@ describe('route handlers during next build', () => {
     expect(logs.warn).not.toHaveBeenCalled();
   });
 
+  it('GET /api/lighthouse mints no id and reads no clock before it reads the request', async () => {
+    const randomUUID = vi.spyOn(crypto, 'randomUUID');
+    const now = vi.spyOn(performance, 'now');
+    const { GET } = await import('@/app/api/lighthouse/route');
+    randomUUID.mockClear();
+    now.mockClear();
+
+    await expect(GET(interruptedRequest)).rejects.toMatchObject({
+      digest: PRERENDER_INTERRUPT_DIGEST,
+    });
+
+    expect(randomUUID).not.toHaveBeenCalled();
+    expect(now).not.toHaveBeenCalled();
+    randomUUID.mockRestore();
+    now.mockRestore();
+  });
+
   it('GET /api/lighthouse still allows the request when the rate limiter itself fails', async () => {
     limitMock.mockRejectedValue(new Error('redis down'));
     getScoresMock.mockResolvedValue({ fetchedAt: '2026-01-01T00:00:00.000Z' });

@@ -26,7 +26,7 @@ The interactive shell's streaming answer renders through React: no out-of-tree D
 - `pnpm check:shell-dom-writes` fails a non-test file under `features/ask/ui/InteractiveShell/` that writes DOM. The two typewriters, `AnimatedPlaceholder.client.tsx` and `TypedAnswerLine.client.tsx`, may write text and never HTML.
   `InteractiveShell.stream-once.test.tsx` asserts each streamed frame appears exactly once, and `InteractiveShell.render-count.test.tsx` holds one render per keystroke and none per streamed frame.
 - `ensureStatic = 'navigation'` on the static routes fails the build when a section reads request data or sets a cache life too short to prerender.
-- Import direction is held by the Biome plugin `scripts/boundaries/biome-plugin.mjs` (its `features-up` rule stops `features` importing `app`) and the `noRestrictedImports` overrides in `biome.json` (`pnpm check`), and by the edge counts in `pnpm check:ratchet`; `__tests__/meta/layer-direction.test.ts` and `scripts/__tests__/biome-boundaries.test.ts` fail when a rule stops firing. `__tests__/meta/client-server-boundary.test.ts` holds the client to server rule. The package limit of `content`, a one level relative import out of `content` or `design-system`, an import of `design-system` from `lib`, how code outside `design-system` imports it, the feature surface and where new code goes are held by review.
+- Import direction is held by the Biome plugin `scripts/boundaries/biome-plugin.mjs` (its `features-up` rule stops `features` importing `app`) and the `noRestrictedImports` overrides in `biome.json` (`pnpm check`), and by the edge counts in `pnpm check:ratchet`; `__tests__/meta/layer-direction.test.ts` and `scripts/__tests__/biome-boundaries.test.ts` fail when a rule stops firing. `__tests__/meta/client-server-boundary.test.ts` holds the client to server rule. Biome reads no MDX, so `__tests__/meta/layer-direction.test.ts` also reads every `.ts`, `.tsx` and `.mdx` file outside `design-system` and fails an import that goes past the barrel and the component folder `index.ts`. The package limit of `content`, a one level relative import out of `content` or `design-system`, an import of `design-system` from `lib`, the feature surface and where new code goes are held by review.
 
 ---
 
@@ -38,15 +38,19 @@ Routes own only their side effects and business logic.
 Every outbound external call (model, Resend, Redis) has an explicit timeout, including a mid-stream watchdog on `/api/ask`.
 Fail-open versus fail-closed is a choice per control: rate limiting and identical-question dedup fail open; budget reservation fails closed (a Redis error returns HTTP 503 and starts no model call). The contact and ask limits are the exception: when the shared limiter throws or times out, each server instance enforces the same limit in memory ([ADR 0025](./docs/adr/0025-rate-limit-fallback.md)).
 
-**Exemptions.** `/api/erik.json` is a machine-readable document, not an operation, so it stays bare JSON and emits no `X-Request-Id` (a static route can only mint a build-time constant).
-`/api/ask` streams tokens and is not wrapped in the envelope, but it mints and exposes a request id.
-`/api/healthz`, `/api/status`, `/api/lighthouse` and `/api/psi-refresh` answer success with bare JSON and no `X-Request-Id`.
-`/api/csp-report` answers an accepted report with an empty 204 and no `X-Request-Id`.
-`/api/mcp` delegates JSON-RPC parsing to `mcp-handler`, whose responses are not wrapped and carry no `X-Request-Id`; `withBodyLimit` behind `withRateLimit` rejects bodies over 4096 bytes with 413 before parsing.
+**Exceptions.** These routes keep their own shape because a reader outside the route parses it, or because the answer is not a JSON result. Their other refusals use the envelope unless stated.
+
+- `/api/healthz` answers 200 and 503 with bare `{ status, sha }` and no `X-Request-Id`. The uptime monitor, the smoke workflow and the rollback check read the status code and `.sha`.
+- `/api/status` answers 200 with a bare object and no `X-Request-Id`. The smoke workflow reads `stale` and the uptime monitor matches words in the body.
+- `/api/erik.json` is a machine-readable document, not an operation, so it stays bare JSON and emits no `X-Request-Id` (a static route can only mint a build-time constant).
+- `/api/ask` streams plain text and is not wrapped. Its refusals before the stream are `{ error: string }`, which agent clients, `useAskStream` and the MCP `ask_erik` tool parse; a body it cannot read uses the envelope. It mints and exposes a request id.
+- `/api/csp-report` answers an accepted report with an empty 204 and no `X-Request-Id`.
+- `/api/mcp` delegates JSON-RPC parsing to `mcp-handler`, whose responses are not wrapped and carry no `X-Request-Id`; `withBodyLimit` behind `withRateLimit` rejects bodies over 4096 bytes with 413 before parsing.
 
 **How it is held.** `lib/server/route.handler.test.ts` asserts the envelope, the `X-Request-Id` header and the ordering by observable behavior.
 `app/api/log/route.shape.dom.test.ts`, the `/api/ask` suite and `features/contact/ui/ContactForm/ContactForm.delivery.test.tsx` assert envelope and error paths per route.
-`app/api/erik.json/route.test.ts` holds the exemption.
+`app/api/erik.json/route.test.ts` holds the exception for the profile document.
+`__tests__/meta/api-envelope.test.ts` fails when a route outside its list of exceptions has a method that does not reach `ok` or `defineHandler` of `lib/server/route.ts` through the declarations of the route file, or uses `Response` as a value, and when a listed route is not named in this chapter.
 The required `e2e-functional` job covers the full surface.
 
 ---
@@ -116,10 +120,12 @@ The lockfile is the source of truth; CI installs with `--frozen-lockfile`.
 
 **Rule.** All user-facing content lives in `content/*.ts` as typed modules, validated by Zod schemas (`content/schemas.ts`) at build time.
 Schemas are tight: every label, heading and text field is `.min(1)`, closed sets use enums, URL and email fields use `.url()` and `.email()`.
+A value that is meant to be empty is written in its schema as `z.literal('')`: the idle copy announcement and the description of the p95 latency tile. The class name of a code token is a style hook, not text, and may be empty.
 No user-facing copy is inlined in `.tsx`.
 
 **How it is held.** `pnpm validate-content` (`scripts/gates/validate-content.ts`) runs every content module through its schema.
 A module a client component imports stays Zod-free and is parsed in `content/_validate-client-content.ts`.
+`content/schema-tightness.test.ts` fails when a field of an exported schema accepts an empty string.
 It runs in `pnpm verify`, `pre-push` and `quality-fast`.
 The no-copy-in-JSX rule is held by PR review.
 
