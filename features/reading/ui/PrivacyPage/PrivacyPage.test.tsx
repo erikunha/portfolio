@@ -3,6 +3,7 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import { beforeAll, describe, expect, it } from 'vitest';
 import PrivacyRoute, { metadata } from '@/app/(en)/privacy/page';
 import PtPrivacyRoute, { metadata as ptMetadata } from '@/app/(pt)/pt/privacy/page';
+import { profile } from '@/content/profile';
 import { HEADLINE_TITLE, HEADLINE_TITLE_PT } from '@/content/profile-title';
 import { SITE_LOCALE } from '@/content/site-locale';
 import { social } from '@/content/social';
@@ -15,7 +16,7 @@ const APPROVED = [
     Route: PrivacyRoute,
     metadata,
     path: '/privacy',
-    title: `Erik Cunha · Privacy · ${HEADLINE_TITLE}`,
+    title: `${profile.displayName} · Privacy · ${HEADLINE_TITLE}`,
     heading: 'Privacy',
     intro:
       'This site is mine, Erik Cunha. It has no accounts, no cookies and no ads. Here is what it keeps about you, and for how long.',
@@ -59,7 +60,7 @@ const APPROVED = [
     Route: PtPrivacyRoute,
     metadata: ptMetadata,
     path: '/pt/privacy',
-    title: `Erik Cunha · Privacidade · ${HEADLINE_TITLE_PT}`,
+    title: `${profile.displayName} · Privacidade · ${HEADLINE_TITLE_PT}`,
     heading: 'Privacidade',
     intro:
       'Este site é meu, Erik Cunha. Não há conta, cookie nem anúncio. Aqui está o que ele guarda sobre você e por quanto tempo.',

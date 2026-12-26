@@ -12,12 +12,12 @@
     "lastModified": "2026-12-24"
   },
   "/design-system/enforcement": {
-    "hash": "658c8dd3b0633457",
-    "lastModified": "2026-12-24"
+    "hash": "b50c7cd1001adaad",
+    "lastModified": "2026-12-26"
   },
   "/design-system/foundations/colors": {
-    "hash": "77510a145d19e941",
-    "lastModified": "2026-12-24"
+    "hash": "55fba4a299cf0798",
+    "lastModified": "2026-12-26"
   },
   "/design-system/foundations/spacing-borders": {
     "hash": "f4f648518af3b36c",
@@ -28,8 +28,8 @@
     "lastModified": "2026-12-12"
   },
   "/design-system": {
-    "hash": "da042d01f1c28fda",
-    "lastModified": "2026-12-13"
+    "hash": "7ce8741e470b6ef0",
+    "lastModified": "2026-12-26"
   },
   "/design-system/primitives/badge": {
     "hash": "985d58c4bc7be26e",
@@ -80,8 +80,8 @@
     "lastModified": "2026-12-24"
   },
   "/design-system/tokens": {
-    "hash": "43d87aa776d78228",
-    "lastModified": "2026-12-24"
+    "hash": "1fd4884d62409020",
+    "lastModified": "2026-12-26"
   },
   "/links/en": {
     "hash": "1f04d0ba72a7ebbf",

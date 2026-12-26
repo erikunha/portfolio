@@ -257,7 +257,7 @@ The eval code lives in `evals/ask/`. It does not replace deterministic unit, typ
 Two flags change a run:
 
 - `--judge-repeats <k>` (1 to 10, default 1) has the judge grade each answer `k` times. Gates and grades read repeat 1 only. The run adds a "Judge stability (k=N)" report and `judgeStability` in the result file. The judge cost grows about `k` times.
-- `--only <id,id,...>` runs the listed corpus and calibration ids and exits 1 on an unknown id. It evaluates no gate, never publishes and writes `ask-eval-result.filtered.json`, so the last full result stays.
+- `--only <id,id,...>` runs the listed corpus and calibration ids and exits 1 on an unknown id or a selected id that errors. It evaluates no gate, never publishes and writes `ask-eval-result.filtered.json`, so the last full result stays.
   The dispatch of `ask-eval.yml` takes both as the inputs `only` and `judge_repeats`, for a cheap check of a few ids on a branch.
 
 The run writes `ask-eval-result.json`: the aggregate, per-item grades with a `truncated` flag, the count of truncated answers, latency percentiles, token cost estimates and the prompt fingerprint. It also keeps a copy under `ask-eval-results/`.

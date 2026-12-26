@@ -9,7 +9,7 @@ An agent or person reviewing a diff by hand uses this file as the prompt (the cl
 Counts age on every PR.
 Before writing: if the sentence contains a number that a machine could check, write an approximation or point at the source of truth.
 A test already holds some counts (`app/_composition/SiteHome.section-counts.test.ts`, `__tests__/meta/design-system-doc-counts.test.ts`, `__tests__/meta/docs-numbers.test.ts`); those may stay exact.
-Check: `pnpm check:doc-drift` (drifts the ARCHITECTURE tree), then grep the doc for numbers and confirm each one against the code.
+Check: `pnpm check:doc-drift` (the ARCHITECTURE tree, and the paths and `pnpm` scripts docs name), then grep the doc for numbers and confirm each one against the code.
 
 **Rule 2. A doc that describes code must be updated in the same PR that changes the code.**
 Before writing: list every doc, ADR, diagram and skill file that mentions the symbol you are changing, and treat each one as part of the diff.
@@ -222,7 +222,7 @@ Repository checks versus workflow conventions.
 | ----------------- | -------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------- |
 | Commit safety     | `.husky/pre-commit` runs Biome and staged gitleaks; `commit-msg` runs commitlint                         | Hooks can be bypassed; CI supplies independent checks                   |
 | Push safety       | `.husky/pre-push` checks the remote main ref, branch name and `pnpm verify:push`                             | Runtime browser gates are a manual pre-PR step                          |
-| Documentation     | `check:doc-drift` checks the `ARCHITECTURE.md` tree and the `pnpm` scripts docs name; component-docs checks pages                        | Neither validates every prose claim                                     |
+| Documentation     | `check:doc-drift` checks the `ARCHITECTURE.md` tree and the paths and `pnpm` scripts docs name; component-docs checks pages                        | Neither validates every prose claim                                     |
 | Review            | `REVIEW.md` defines what a review reports; `claude-review` applies it on request                      | Nothing forces the review to run; the merge decision stays with the owner |
 | Product AI        | `ask:eval` runs calibration and corpus checks                                                            | `ai-eval.yml` fails a same-repository pull request that changes LLM content until its content hash passed, and pays only when the `ai-eval` label is added |
 | Security analysis | gitleaks blocks on secrets; Semgrep blocks on findings the baseline does not hold and uploads them; CodeQL scans in `codeql.yml` | The registry packs are mutable, so a pack update can raise a finding on old code |

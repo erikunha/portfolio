@@ -35,9 +35,9 @@ From the open PR to production:
 flowchart LR
     pr["Open PR"] --> ci["CI green, Argos approved"]
     pr --> rev["Review against REVIEW.md"]
-    ci --> local["ci:local"]
-    rev --> local
-    local --> found["Findings answered"] --> merge["Squash-merge"] --> deploy["Vercel deploy"]
+    ci --> found["Findings answered"]
+    rev --> found
+    found --> merge["Squash-merge"] --> deploy["Vercel deploy"]
 ```
 
 - The review uses every matching skill and reads the rendered result.
@@ -73,7 +73,8 @@ A new or upgraded direct dependency also needs its entry in `dependency-vetting.
 
 Meet [Done means verified](../../AGENTS.md#done-means-verified) first.
 
-`pnpm ci:full` runs the CI checks one stage at a time and lists the ones it does not run: the verify chain, commitlint, gitleaks, audit, Semgrep, the build with the bundle and route-JS gates, the contact Redis tests, a11y, lab INP, every Playwright project, the visual specs and Lighthouse.
+`pnpm ci:full` runs the CI checks one stage at a time: the verify chain, commitlint, gitleaks, audit, Semgrep, the build with the bundle and route-JS gates, the contact Redis tests, a11y, lab INP, every Playwright project, the visual specs and Lighthouse.
+It lists the checks it does not run.
 It ends with a table of passed, failed and not-run stages.
 The exit code is 0 when every stage passed, 1 when one failed, 3 when one did not run and 2 for bad arguments.
 The run queues on the machine lock with the unit suite of `pnpm verify` and `pnpm verify:push` ([07](../07-workflows.md#one-heavy-run-at-a-time)).
@@ -83,7 +84,7 @@ The paid evals and the GitHub-only jobs are listed as not-run with their reason.
 Each local container has two CPUs. WebKit runs one worker to limit peak memory. Chromium runs two.
 The scope is `gate` (the specs listed in `LINUX_GATE_SPECS` and `LINUX_GATE_COMPONENT_SPECS`), `changed` (also the specs changed since the merge base) or `all` (the full matrix).
 
-`pnpm gates:runtime` is the quick single-project run: build and server, then axe, two Chromium e2e specs and advisory LHCI on the home URL (desktop, then mobile) in parallel. A docs-only change skips the bundle, route-JS and runtime gates.
+`pnpm gates:runtime` is the quick single-project run: build and server, then axe, two Chromium e2e specs and advisory LHCI on the home URL (desktop, then mobile) in parallel. A docs-only change needs only `pnpm ci:local`.
 
 Then `gh pr create` fills the PR template. Every section must be non-empty. The author and the reviewer check that, and no gate does.
 
@@ -148,7 +149,7 @@ The review splits the diff into the material domains and runs every repository s
 
 A track about how something appears ends with the reviewer having opened the captured image and described what it shows. A capture that nobody read is not a look, and that track is blocked.
 
-## Pre-merge gates (`pnpm ci:local` + the review)
+## Pre-merge gates (CI + the review)
 
 The conditions for a merge are in [Done means verified](../../AGENTS.md#done-means-verified).
 The `e2e-visual-chromium` job uploads the screenshots and the owner approves them.
@@ -310,7 +311,7 @@ Run these after a change to a monitor, the status route or the smoke workflow.
   ```
 
 - **Error digest.** In the Vercel project, under Cron Jobs, run `/api/error-digest`.
-  It mails only when the previous UTC day has a new error fingerprint.
+  It mails only when the previous UTC day has a new error fingerprint, one with 20 or more reports, or reached the shared daily cap.
   Good: the Resend email list shows the latest digest as Delivered.
 - **Contact email.** Send a message through the contact form. In Gmail, open "Show original".
   Good: the message arrives and SPF, DKIM and DMARC pass.

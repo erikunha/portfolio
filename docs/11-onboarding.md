@@ -59,11 +59,11 @@ Commit with a conventional scope (`feat(content): ...`). What to run and show be
 
 ```mermaid
 flowchart LR
-    tdd["write a failing behavior test"] --> edit["implement"] --> commit["commit with a scope"]
+    tdd["write a failing behavior test"] --> edit["implement"] --> commit["commit with a scope and any decision record"]
     commit --> push["push (passes pre-push)"]
     push --> pr["finish list; open PR"]
     pr --> conv["review the pull request"] --> ready["findings answered + Argos approved"] --> merge["squash-merge by the owner"]
-    merge --> deploy["deploy; document architectural decisions with the change"]
+    merge --> deploy["deploy"]
 ```
 
 Runtime checks depend on the affected surface.
@@ -100,7 +100,7 @@ For a change to a path that `.claude/rules/api-boundary.md` lists, follow that r
 
 ## Working independently
 
-You can work independently when you can take a requirement through a spec and the plan check, implement it test-first, pass the gate chain, open a PR, take it to merge readiness and record the ADR. The [runbooks](./handbook/review-merge-release.md#runbooks) is the reference.
+You can work independently when you can take a requirement through a spec and the plan check, implement it test-first, pass the gate chain, open a PR, take it to merge readiness and record the ADR. The [runbooks](./handbook/review-merge-release.md#runbooks) are the reference.
 
 ## Week 1: go deep where you work
 
