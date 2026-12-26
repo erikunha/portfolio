@@ -496,12 +496,37 @@
     display: none;
   }
 
-  .ctz-failed .ctz-loading {
+  .ctz-failed .ctz-loading,
+  .ctz-failed .ctz-sync-row {
     display: none;
+  }
+
+  .ctz-hours,
+  .ctz-notice {
+    margin: 0 0 var(--phi-space-2);
+    font-family: var(--font-mono);
+    font-size: var(--text-xs);
+  }
+
+  .ctz-hours {
+    color: var(--color-text-secondary);
+  }
+
+  .ctz-notice {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: var(--spacing-3);
+    color: var(--color-text);
+  }
+
+  .ctz-notice p {
+    margin: 0;
   }
 
   @media (scripting: none) {
     .ctz-loading,
+    .ctz-sync-row,
     .ctz-spin {
       display: none;
     }

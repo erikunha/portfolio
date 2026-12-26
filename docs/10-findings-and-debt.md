@@ -139,7 +139,9 @@ The spec looks for the transition when the drawer starts to leave, not only on a
 
 `tests/e2e/journeys/error-states.spec.ts` once missed the fallback on mobile Chromium and passed on retry.
 The page snapshot showed a session uptime of zero with the scroll position already restored, after a wait of 5 s.
-That reads as a reload that happened after the spec had scrolled, although the app reloads once for a failed chunk, 4 s after the failure.
+That reads as a reload that happened after the spec had scrolled, although the app reloads at most once for a failed chunk.
+At the time of the sighting it reloaded 4 s after any chunk failure.
+It now reloads only when a `HEAD` request for the chunk answers 404 or 410, as soon as that answer arrives.
 The cause is unknown.
 The spec fails if its second document load left no recovery stamp, and it attaches the time of each document request.
 

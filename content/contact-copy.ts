@@ -71,6 +71,17 @@ const contactSectionFor = (locale: SiteLocale) => {
   };
 };
 
+const timezoneStillFor = (locale: SiteLocale) => {
+  const pt = locale === SITE_LOCALE.pt;
+  return {
+    erikHours: pt
+      ? `erik trabalha das 10:00 às 18:00, horário de ${ERIK_PLACE}`
+      : `erik works 10:00 to 18:00, ${ERIK_PLACE} time`,
+    failed: pt ? 'O relógio ao vivo não carregou.' : 'The live clock did not load.',
+    retry: pt ? '[ TENTAR O RELÓGIO DE NOVO ]' : '[ RETRY LIVE CLOCK ]',
+  };
+};
+
 const timezoneOverviewFor = (locale: SiteLocale) => {
   const pt = locale === SITE_LOCALE.pt;
   return {
@@ -275,6 +286,7 @@ const contactCopyFor = (locale: SiteLocale): ContactContent => {
     ...contactSectionFor(locale),
     timezone: {
       ...timezoneOverviewFor(locale),
+      ...timezoneStillFor(locale),
       ...timezonePlannerFor(locale),
       ...timezoneSummaryFor(locale),
     },

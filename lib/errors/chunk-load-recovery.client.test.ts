@@ -68,7 +68,16 @@ describe('recoverFromChunkLoadError', () => {
     await fail(chunkError());
 
     expect(asked()).toEqual([`${ORIGIN}${CHUNK_PATH}`]);
-    expect(server.mock.calls[0]?.[1]).toEqual({ method: 'HEAD', cache: 'no-store' });
+    expect(server.mock.calls[0]?.[1]).toMatchObject({ method: 'HEAD', cache: 'no-store' });
+  });
+
+  it('gives up on an answer after five seconds, so a late one cannot reload', async () => {
+    const timeout = vi.spyOn(AbortSignal, 'timeout');
+
+    await fail(chunkError());
+
+    expect(timeout).toHaveBeenCalledWith(5_000);
+    expect(server.mock.calls[0]?.[1].signal).toBe(timeout.mock.results[0]?.value);
   });
 
   it.each([
@@ -92,6 +101,7 @@ describe('recoverFromChunkLoadError', () => {
   it.each([
     ['an error without the ChunkLoadError name', new Error(TURBOPACK_MESSAGE)],
     ['a window error message string', `Uncaught ChunkLoadError: ${TURBOPACK_MESSAGE}`],
+    ['a window error message without the Uncaught word', `ChunkLoadError: ${TURBOPACK_MESSAGE}`],
   ])('takes the address from %s', async (_label, error) => {
     await fail(error);
 
@@ -189,6 +199,7 @@ describe('recoverFromChunkLoadError', () => {
       'an unrelated error that names a chunk',
       new TypeError(`x is not a function at ${CHUNK_PATH}`),
     ],
+    ['a text that only quotes the message', new Error(`got "${TURBOPACK_MESSAGE}" from a user`)],
     ['a plain object', { message: TURBOPACK_MESSAGE }],
     ['null', null],
     ['undefined', undefined],
