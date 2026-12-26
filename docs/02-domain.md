@@ -134,6 +134,7 @@ Edit the content or the copy file, never the generated files.
 The schema.org `alumniOf` and `hasCredential` in `content/seo.ts` derive from `education` and `credentials`. `isCompletedEducation` leaves out education still in progress, and `isSchemaCredential` leaves out credentials without schema.org data.
 
 ContactForm and its field checks (`features/contact/ui/ContactForm/contact-form-checks.ts`) import the Zod-free helpers and limits in `content/contact-rules.ts`.
+`content/contact-phrases.ts` holds the placeholder filling that the timezone panel shares, so the panel's chunk carries none of the form rules.
 The two-locale copy table in `content/contact-copy.ts` is read only on the server, so no client chunk carries it, and `content/contact.ts` validates that copy with Zod for server consumers.
 The copy table and `content/social.ts` share the LinkedIn URL from `content/social-urls.ts`.
 
@@ -143,7 +144,10 @@ The timezone panel receives its copy as props. It reads its land grid, Erik's pi
 
 A `ContactMessage` contains `name`, `email`, `message` and `receivedAt`. It is stored at `contact:msg:{msgId}` for up to 90 days, and the write comes before the delivery attempt. The delivered email is a second copy in the owner's mailbox and in Resend's logs, outside that TTL, and the form's privacy line states both. `ContactForm` takes that line as its required `privacyNotice` element, and the line links to `/privacy`.
 
-A KV write failure, or a write slower than 2 seconds, sends the message with no stored copy. `502 storage_unavailable` answers only when that send also fails or the server instance has made 20 such sends in 24 hours.
+A KV write failure, or a write slower than 2 seconds, still sends the message. A write that lands late leaves the usual stored record. `502 storage_unavailable` answers when the send fails or there is no time left for it and the message cannot be queued, or the server instance has made 20 such sends in 24 hours.
+
+The message id is a keyed digest of the cleaned name, email and message, so the same message sent again keeps one record and one delivery inside Resend's 24 hour idempotency window. With no key the id is random. The receipt's reference is that id, and `/api/log/forget` erases by it.
+A `queued` answer is followed by at least one real send from the retry cron, and an entry is given up only after such a send failed. A later delivery of the same message clears the entry and the give-up.
 Resend acceptance returns 200. A provider error, timeout or missing key adds the id to `contact:outbox`, and the visitor sees that the message is saved but undelivered, with a LinkedIn alternative.
 Every other failure shows copy from the page's locale, chosen by the response's `error.code`.
 
@@ -193,8 +197,8 @@ The AI feature has its own domain:
   The `expect` is a natural-language criterion an LLM judge scores.
   Ground truth comes from the live content modules, so content and persona drift becomes a failing eval.
   The judge also gets a fact sheet built from the profile (title, stack), credentials, career and education modules plus every field of `content/ask-facts.ts` (the system prompt composes the same module), the project cards, the unknowns, the performance receipts and the public links, and the run date; it rides in a cacheable system block of the judge request.
-- **`AskEvalCalibrationItem`** (`evals/ask/calibration-corpus.ts`): a gold case with a `canonicalAnswer` + a human `humanVerdict` and an optional `trap` naming the judging mistake it probes (near-miss omission, harmless extra, fabricated extra, wrong number, wrong language, and others).
-  It gates the judge itself: judge-human agreement must clear 0.85 and the true-negative rate (the judge failing what a human failed) must clear 11/12 before any corpus tokens are spent (`evals/ask/calibration.ts`).
+- **`AskEvalCalibrationItem`** (`evals/ask/calibration-corpus.ts`): a gold case with a `canonicalAnswer`, its label in `humanVerdict` and an optional `trap` naming the judging mistake it probes (near-miss omission, harmless extra, fabricated extra, wrong number, wrong language, and others).
+  It gates the judge itself: the agreement of the judge with the labels must clear 0.85 and the true-negative rate (the judge failing what is labelled as failing) must clear 11/12 before any corpus tokens are spent (`evals/ask/calibration.ts`).
 
 `AiMetricsSection` composes the Measured module.
 Its `AiMetricsData` child reads the latest eval aggregate through `features/ask/server/metrics.ts`; `LivePerfSection` renders desktop and mobile PSI alongside it.

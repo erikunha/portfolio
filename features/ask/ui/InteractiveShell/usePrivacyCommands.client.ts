@@ -1,10 +1,11 @@
 'use client';
 
-import { type Dispatch, type RefObject, useRef } from 'react';
+import type { Dispatch } from 'react';
 import type { ShellStates } from '@/content/shell-states.schema';
 import { fillShellState, ShellLineKind, type ShellUi } from '@/content/shell-ui';
 import {
   conversationQuestions,
+  forgetInFlight,
   forgetWithConversation,
   holdForget,
   inConversation,
@@ -106,11 +107,7 @@ async function forgetReport(
   return lines;
 }
 
-async function runPrivacyCommand(
-  options: PrivacyOptions,
-  forgetBusy: RefObject<boolean>,
-  command: PrivacyCommand,
-) {
+async function runPrivacyCommand(options: PrivacyOptions, command: PrivacyCommand) {
   const { ui, announce } = options;
   const push = (entries: Entry[]) =>
     options.dispatch({
@@ -127,13 +124,12 @@ async function runPrivacyCommand(
     push(listing);
     return finish();
   }
-  if (forgetBusy.current) return announce(ui.forgetting);
+  if (forgetInFlight()) return announce(ui.forgetting);
   const targets = forgetTargets(command, refs);
   if (targets === undefined) {
     push([nothingToForget(command, ui)]);
     return finish();
   }
-  forgetBusy.current = true;
   const releaseForget = holdForget();
   announce(ui.forgetting);
   const questions = conversationQuestions();
@@ -146,7 +142,6 @@ async function runPrivacyCommand(
   try {
     push(await forgetReport(targets, forgetOne, ui, options.states));
   } finally {
-    forgetBusy.current = false;
     releaseForget();
   }
   if (endedConversation) return options.onConversationForgotten(questions);
@@ -154,6 +149,5 @@ async function runPrivacyCommand(
 }
 
 export function usePrivacyCommands(options: PrivacyOptions) {
-  const forgetBusyRef = useRef(false);
-  return (command: PrivacyCommand) => runPrivacyCommand(options, forgetBusyRef, command);
+  return (command: PrivacyCommand) => runPrivacyCommand(options, command);
 }

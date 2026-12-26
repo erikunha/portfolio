@@ -1,6 +1,6 @@
 import { type KeyboardEvent, useId, useMemo, useState } from 'react';
 import type { ContactContent } from '@/content/contact';
-import { fillCopy } from '@/content/fill-copy';
+import { fillCopy } from '@/content/contact-phrases';
 import {
   filterZones,
   formatUtcOffset,

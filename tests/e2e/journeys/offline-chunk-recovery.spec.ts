@@ -96,10 +96,9 @@ test('keeps the original home page when the contact script fails offline', {
 
     try {
       await scriptFailed;
-      const fallback = contact.getByRole('alert');
-      await expect(fallback).toContainText(
-        errorsClientContent[SITE_LOCALE.en].componentUnavailable,
-      );
+      const fallback = contact.getByRole('alert').filter({
+        hasText: errorsClientContent[SITE_LOCALE.en].componentUnavailable,
+      });
       await expect(fallback).toBeVisible();
       await expect(notice).toBeVisible();
       await expect(heading).toBeVisible();

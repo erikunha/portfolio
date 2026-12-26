@@ -1,10 +1,13 @@
 'use client';
 
 import { usePathname } from 'next/navigation';
-import { lazy, Suspense } from 'react';
+import { useEffect } from 'react';
 import { PageMain } from '@/components/PageMain';
 import { type ServerErrorCore, serverErrorCore } from '@/content/server-error-core';
 import { localeOfPath, SITE_HTML_LANG } from '@/content/site-locale';
+import { readText } from '@/lib/errors/read-thrown';
+import { requestChunkRecovery } from '@/lib/errors/request-chunk-recovery.client';
+import { ErrorEmail } from './ErrorEmail';
 import { ErrorHeading } from './ErrorHeading.client';
 import type { RouteErrorProps } from './ErrorPages.client';
 import { ERROR_MAIN_CLASS } from './error-main';
@@ -14,7 +17,8 @@ const FALLBACK_MONO_FONT = 'ui-monospace, SFMono-Regular, Menlo, Consolas, monos
 function StaticServerError({
   content,
   retry,
-}: Pick<RouteErrorProps, 'retry'> & { content: ServerErrorCore }) {
+  digest,
+}: Pick<RouteErrorProps, 'retry'> & { content: ServerErrorCore; digest?: string | undefined }) {
   return (
     <PageMain className={ERROR_MAIN_CLASS}>
       <ErrorHeading>{content.code}</ErrorHeading>
@@ -29,30 +33,34 @@ function StaticServerError({
           {content.home.label}
         </a>
       </div>
+      <ErrorEmail />
+      {digest ? (
+        <p className="err-ref">
+          {content.refLabel} <code className="select-all">{digest}</code>
+        </p>
+      ) : null}
     </PageMain>
   );
 }
 
-function StaticServerErrorBody({ retry }: RouteErrorProps) {
-  const locale = localeOfPath(usePathname());
-  return <StaticServerError content={serverErrorCore[locale]} retry={retry} />;
-}
-
-const GlobalErrorBody = lazy(() =>
-  import('./GlobalErrorBody.client')
-    .then((mod) => ({ default: mod.GlobalErrorBody }))
-    .catch(() => ({ default: StaticServerErrorBody })),
-);
-
 export function GlobalErrorPage({ error, retry }: RouteErrorProps) {
   const locale = localeOfPath(usePathname());
+
+  useEffect(() => {
+    requestChunkRecovery(error);
+    import('@/lib/errors/report-global-error.client')
+      .then(({ reportGlobalError }) => reportGlobalError(error))
+      .catch(() => undefined);
+  }, [error]);
 
   return (
     <html lang={SITE_HTML_LANG[locale]}>
       <body style={{ fontFamily: FALLBACK_MONO_FONT }}>
-        <Suspense fallback={<StaticServerError content={serverErrorCore[locale]} retry={retry} />}>
-          <GlobalErrorBody error={error} retry={retry} />
-        </Suspense>
+        <StaticServerError
+          content={serverErrorCore[locale]}
+          retry={retry}
+          digest={readText(error, 'digest')}
+        />
       </body>
     </html>
   );

@@ -88,7 +88,7 @@ describe('/api/ask prompt-injection sanitization', () => {
       const res = await POST(makeRequest(sample));
       expect(res.status).toBe(400);
       const body = (await res.json()) as { error: string };
-      expect(body.error.toLowerCase()).toContain('reject');
+      expect(body.error.toLowerCase()).toContain('question not accepted');
       expect(upstream.current.doStreamCalls).toHaveLength(0);
     });
   }

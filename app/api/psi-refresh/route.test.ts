@@ -86,9 +86,10 @@ describe('GET /api/psi-refresh: success', () => {
     const res = await GET(makeRequest(`Bearer ${TEST_CRON_SECRET}`) as never);
     expect(res.status).toBe(200);
     const body = await res.json();
-    expect(body.desktop).toEqual(DESKTOP_SCORES);
-    expect(body.mobile).toEqual(MOBILE_SCORES);
-    expect(typeof body.durationMs).toBe('number');
+    expect(body).toMatchObject({ ok: true, requestId: res.headers.get('X-Request-Id') });
+    expect(body.data.desktop).toEqual(DESKTOP_SCORES);
+    expect(body.data.mobile).toEqual(MOBILE_SCORES);
+    expect(typeof body.data.durationMs).toBe('number');
   });
 
   it('calls refreshScores for both desktop and mobile', async () => {
@@ -100,7 +101,7 @@ describe('GET /api/psi-refresh: success', () => {
     expect(mockRefreshScores).toHaveBeenCalledWith('mobile');
   });
 
-  it('returns 500 with null for a failed strategy while the other succeeds', async () => {
+  it('returns 500 naming the failed strategy while the other succeeds', async () => {
     process.env.CRON_SECRET = TEST_CRON_SECRET;
     process.env.RESEND_API_KEY = 're_test';
     mockRefreshScores
@@ -109,9 +110,15 @@ describe('GET /api/psi-refresh: success', () => {
     const { GET } = await import('@/app/api/psi-refresh/route');
     const res = await GET(makeRequest(`Bearer ${TEST_CRON_SECRET}`) as never);
     expect(res.status).toBe(500);
-    const body = await res.json();
-    expect(body.desktop).toEqual(DESKTOP_SCORES);
-    expect(body.mobile).toBeNull();
+    expect(await res.json()).toEqual({
+      ok: false,
+      requestId: res.headers.get('X-Request-Id'),
+      error: {
+        code: 'refresh_failed',
+        message: 'psi refresh failed',
+        issues: [{ path: ['mobile'], code: 'refresh_failed' }],
+      },
+    });
   });
 
   it('returns 500 when both strategies fail', async () => {
@@ -124,8 +131,10 @@ describe('GET /api/psi-refresh: success', () => {
     const res = await GET(makeRequest(`Bearer ${TEST_CRON_SECRET}`) as never);
     expect(res.status).toBe(500);
     const body = await res.json();
-    expect(body.desktop).toBeNull();
-    expect(body.mobile).toBeNull();
+    expect(body.error.issues).toEqual([
+      { path: ['desktop'], code: 'refresh_failed' },
+      { path: ['mobile'], code: 'refresh_failed' },
+    ]);
   });
 
   it('logs an error when a strategy fails', async () => {
@@ -139,6 +148,26 @@ describe('GET /api/psi-refresh: success', () => {
     expect(logs.error).toHaveBeenCalledWith(
       'psi-refresh failed',
       expect.objectContaining({ errors: expect.stringContaining('mobile PSI failed') }),
+    );
+  });
+
+  it('logs the reasons and the completion under the request id of the answer', async () => {
+    process.env.CRON_SECRET = TEST_CRON_SECRET;
+    process.env.RESEND_API_KEY = 're_test';
+    mockRefreshScores
+      .mockResolvedValueOnce(DESKTOP_SCORES)
+      .mockRejectedValueOnce(new Error('mobile PSI failed'));
+    const { GET } = await import('@/app/api/psi-refresh/route');
+    const res = await GET(makeRequest(`Bearer ${TEST_CRON_SECRET}`) as never);
+    const { requestId } = await res.json();
+    expect(requestId).toEqual(expect.any(String));
+    expect(logs.error).toHaveBeenCalledWith(
+      'psi-refresh failed',
+      expect.objectContaining({ requestId }),
+    );
+    expect(logs.info).toHaveBeenCalledWith(
+      'psi-refresh completed',
+      expect.objectContaining({ requestId }),
     );
   });
 

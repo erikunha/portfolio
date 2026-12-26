@@ -75,8 +75,12 @@
     overflow-wrap: anywhere;
   }
 
+  .career-tags .career-command {
+    margin-inline-end: calc(-1 * var(--spacing-panel));
+  }
+
   .career-command [data-type-reveal] {
-    white-space: nowrap;
+    display: inline-block;
   }
 
   .career-command span:first-child {

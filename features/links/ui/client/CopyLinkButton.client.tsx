@@ -18,11 +18,11 @@ type CopyLabels = {
 
 type CopyView = {
   shown: keyof Omit<CopyLabels, 'failedMessage'>;
-  spoken: keyof CopyLabels;
+  spoken: keyof CopyLabels | null;
   prompt: string;
 };
 
-const IDLE_VIEW: CopyView = { shown: 'idleLabel', spoken: 'idleLabel', prompt: '' };
+const IDLE_VIEW: CopyView = { shown: 'idleLabel', spoken: null, prompt: '' };
 const DONE_VIEW: CopyView = {
   shown: 'doneLabel',
   spoken: 'doneLabel',
@@ -68,7 +68,7 @@ export function CopyLinkButton({ url, hostLabel, ...labels }: CopyLinkButtonProp
         />
       </button>
       <span className="sr-only" role="status">
-        {labels[view.spoken]}
+        {view.spoken ? labels[view.spoken] : ''}
       </span>
     </>
   );

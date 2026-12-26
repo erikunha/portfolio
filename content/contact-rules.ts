@@ -1,9 +1,10 @@
+import { fillCopy } from './contact-phrases';
 import type { ContactContent } from './contact-types';
-import { fillCopy } from './fill-copy';
 
 export const CONTACT_LIMITS = {
   nameMin: 1,
   nameMax: 120,
+  emailMax: 254,
   messageMin: 10,
   messageMax: 2_000,
 } as const;
@@ -18,6 +19,12 @@ export const CONTACT_FIELD = {
 } as const;
 
 export type ContactField = (typeof CONTACT_FIELD)[keyof typeof CONTACT_FIELD];
+
+const LINE_BREAKING_RUN = /[\p{Cc}\p{Zl}\p{Zp}]+/gu;
+
+export function cleanContactName(value: string): string {
+  return value.replace(LINE_BREAKING_RUN, ' ').trim();
+}
 
 const FIELD_ERROR_PREFIX = '> ';
 const EMAIL_AT = '@';
@@ -78,7 +85,7 @@ function messageErrorText({ errors }: ContactContent, count: number): string {
 }
 
 function fieldErrorText(copy: ContactContent, field: ContactField, trimmed: string): string {
-  if (field === CONTACT_FIELD.NAME) return nameErrorText(copy, trimmed.length);
+  if (field === CONTACT_FIELD.NAME) return nameErrorText(copy, cleanContactName(trimmed).length);
   if (field === CONTACT_FIELD.EMAIL) return emailErrorText(copy, trimmed);
   return messageErrorText(copy, trimmed.length);
 }

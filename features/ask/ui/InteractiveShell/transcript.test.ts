@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { SHELL_LIMITS, ShellLineKind } from '@/content/shell-ui';
 import { appendLines, bounded, formatRemaining, type Line } from './transcript';
 
-const UNITS = { minutesUnit: 'min', secondsUnit: 's' };
+const UNITS = { hoursUnit: 'h', minutesUnit: 'min', secondsUnit: 's' };
 
 function lines(count: number, startId = 0): Line[] {
   return Array.from({ length: count }, (_, index) => ({
@@ -75,14 +75,21 @@ describe('formatRemaining', () => {
     [61, '2 min'],
     [120, '2 min'],
     [121, '3 min'],
+    [3540, '59 min'],
+    [3541, '1 h'],
+    [3600, '1 h'],
+    [3601, '1 h 1 min'],
+    [7200, '2 h'],
+    [71_580, '19 h 53 min'],
   ])('formats %i seconds as %s', (seconds, expected) => {
     expect(formatRemaining(seconds, UNITS)).toBe(expected);
   });
 
   it('uses the supplied unit labels', () => {
-    const units = { minutesUnit: 'minutos', secondsUnit: 'segundos' };
+    const units = { hoursUnit: 'horas', minutesUnit: 'minutos', secondsUnit: 'segundos' };
     expect(formatRemaining(30, units)).toBe('30 segundos');
     expect(formatRemaining(90, units)).toBe('2 minutos');
+    expect(formatRemaining(7260, units)).toBe('2 horas 1 minutos');
   });
 });
 

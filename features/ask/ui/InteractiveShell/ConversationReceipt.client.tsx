@@ -18,6 +18,7 @@ import { fillShellState, SHELL_LIMITS, type ShellUi } from '@/content/shell-ui';
 import {
   forgetWithConversation,
   useConversationQuestions,
+  useForgetInFlight,
 } from '@/features/ask/ui/conversation.client';
 import { wasForgotten } from '@/features/ask/ui/forget-request.client';
 import {
@@ -94,7 +95,6 @@ type ReceiptProps = {
 };
 
 function useForget(props: ReceiptProps, questions: number, dispatch: Dispatch<ReceiptAction>) {
-  const inFlight = useRef(false);
   const lifetime = useRef<AbortController | null>(null);
 
   useEffect(() => {
@@ -104,23 +104,18 @@ function useForget(props: ReceiptProps, questions: number, dispatch: Dispatch<Re
   }, []);
 
   return async () => {
-    if (inFlight.current) return;
     const { ui, states, requestId, announce, onForgotten } = props;
-    inFlight.current = true;
-    const controller = lifetime.current;
     dispatch({ type: RECEIPT_ACTION.Submit });
     announce(ui.forgetting);
     const { result } = await forgetWithConversation(requestId);
-    inFlight.current = false;
     if (wasForgotten(result)) {
       onForgotten(questions);
       return;
     }
-    if (controller?.signal.aborted) return;
     const settledAt = Date.now();
     const action = outcomeAction(result, settledAt);
     dispatch(action);
-    if (action.type === RECEIPT_ACTION.Wait) {
+    if (action.type === RECEIPT_ACTION.Wait && !lifetime.current?.signal.aborted) {
       const left = waitLabel(action.until, settledAt, states);
       announce(fillShellState(ui.forgetWaitNotice, { left }));
     }
@@ -380,7 +375,8 @@ export function ConversationReceipt(props: ReceiptProps) {
   const waitLeft = view.kind === RECEIPT_VIEW.Waiting ? waitLabel(view.until, now, states) : '';
   const confirming = view.kind === RECEIPT_VIEW.Confirm;
   const pending = view.kind === RECEIPT_VIEW.Pending;
-  const blocked = pending || view.kind === RECEIPT_VIEW.Waiting || busy;
+  const forgetting = useForgetInFlight();
+  const blocked = pending || view.kind === RECEIPT_VIEW.Waiting || busy || forgetting;
   const controls = useReceiptControls(view, dispatch, { blocked, copyId, runForget });
 
   return (

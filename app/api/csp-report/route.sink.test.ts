@@ -17,8 +17,14 @@ vi.mock('@upstash/ratelimit', () => {
   return { Ratelimit };
 });
 
+vi.mock('@upstash/redis', async () => {
+  const { sharedFakeRedis } = await import('@/tests/support/fake-redis');
+  return { Redis: { fromEnv: () => sharedFakeRedis } };
+});
+
 import { POST } from '@/app/api/csp-report/route';
 import { log } from '@/lib/log/log';
+import { sharedFakeRedis as redis } from '@/tests/support/fake-redis';
 import { type LogSpy, spyOnLog } from '@/tests/support/log';
 
 const SINK_URL = 'https://www.erikunha.dev/api/csp-report';
@@ -66,6 +72,15 @@ function send(body: string, contentType: string | null = LEGACY_TYPE): Promise<R
 
 const sendLegacy = (overrides: Record<string, string> = {}) =>
   send(JSON.stringify(legacyReport(overrides)));
+
+beforeEach(() => {
+  vi.stubEnv('UPSTASH_REDIS_REST_URL', 'https://redis.test');
+  vi.stubEnv('UPSTASH_REDIS_REST_TOKEN', 'test-token');
+});
+
+afterEach(() => {
+  vi.unstubAllEnvs();
+});
 
 const violations = () =>
   vi.mocked(log.warn).mock.calls.filter(([message]) => message === VIOLATION_MESSAGE);
@@ -420,5 +435,101 @@ describe('POST /api/csp-report', () => {
       expect(prefixes).toHaveLength(getters.length);
       expect(new Set(prefixes).size).toBe(prefixes.length);
     });
+  });
+});
+
+describe('the daily violation counter', () => {
+  const DAY = '2026-12-04';
+  const KEY = `csp:report:${DAY}`;
+  const THIRTY_DAYS_S = 2_592_000;
+  let logs: LogSpy;
+
+  const counts = () => redis.hgetall(KEY);
+  const sendBatch = (...entries: ReturnType<typeof reportingApiEntry>[]) =>
+    send(JSON.stringify(entries), REPORTING_API_TYPE);
+  const underCap = (success: boolean) =>
+    limiter.limit.mockImplementation(async (key: string) => ({
+      success: key === 'global' ? success : true,
+    }));
+
+  beforeEach(async () => {
+    logs = spyOnLog();
+    limiter.limit.mockReset();
+    underCap(true);
+    redis.recover();
+    await redis.flushall();
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(new Date(`${DAY}T23:59:00.000Z`));
+  });
+
+  afterEach(() => {
+    logs.restore();
+    vi.useRealTimers();
+  });
+
+  it('adds each violation under disposition, directive and kind, and counts the report once', async () => {
+    const inline = { effectiveDirective: 'style-src-elem', blockedURL: 'inline' };
+
+    const res = await sendBatch(
+      reportingApiEntry(inline),
+      reportingApiEntry(inline),
+      reportingApiEntry({ effectiveDirective: 'script-src-attr', blockedURL: 'eval' }),
+    );
+    await sendBatch(reportingApiEntry(inline));
+
+    expect(res.status).toBe(204);
+    expect(await counts()).toEqual({
+      reports: 2,
+      'report|style-src-elem|inline': 3,
+      'report|script-src-attr|eval': 1,
+    });
+    expect(await redis.ttl(KEY)).toBe(THIRTY_DAYS_S);
+  });
+
+  it('never turns a value of the report into a field name', async () => {
+    const host = `${'a'.repeat(200)}.example`;
+
+    await sendBatch(
+      reportingApiEntry({
+        effectiveDirective: 'invented-src',
+        blockedURL: 'https://cdn.exemplo/x.js',
+        disposition: 'maybe',
+      }),
+      reportingApiEntry({ effectiveDirective: 'img-src', blockedURL: `https://${host}/x.png` }),
+    );
+
+    expect(await counts()).toEqual({
+      reports: 1,
+      'unknown|unknown|third-party': 1,
+      'report|img-src|third-party': 1,
+    });
+  });
+
+  it('counts only the violations it logs', async () => {
+    await sendBatch(...Array.from({ length: 12 }, () => reportingApiEntry()));
+
+    expect(await counts()).toEqual({ reports: 1, 'report|img-src|third-party': 10 });
+  });
+
+  it('writes nothing for a report with no violation of ours', async () => {
+    await sendLegacy({ 'blocked-uri': 'chrome-extension://abc/x.js' });
+
+    expect(await counts()).toBeNull();
+    expect(limiter.limit).not.toHaveBeenCalledWith('global');
+  });
+
+  it.each([
+    ['the daily cap is spent', () => underCap(false)],
+    ['the limiter is down', () => limiter.limit.mockRejectedValue(new Error('limiter down'))],
+    ['Redis is down', () => redis.failWith(new Error('redis down'))],
+  ])('answers 204 and counts nothing when %s', async (_case, arrange) => {
+    arrange();
+
+    const res = await sendLegacy();
+
+    expect(res.status).toBe(204);
+    expect(violations()).toHaveLength(1);
+    redis.recover();
+    expect(await counts()).toBeNull();
   });
 });

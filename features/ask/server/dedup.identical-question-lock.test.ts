@@ -15,6 +15,7 @@ const lockKey = (ip: string, question: string) =>
 
 const IP = 'hashed-ip';
 const QUESTION = 'What does Erik build?';
+const HOLDER = 'request-1';
 
 describe('identical-question lock', () => {
   let logs: LogSpy;
@@ -33,26 +34,32 @@ describe('identical-question lock', () => {
     const { checkIdenticalQuestion, releaseIdenticalQuestion } = await import(
       '@/features/ask/server/dedup'
     );
-    expect(await checkIdenticalQuestion(IP, QUESTION)).toEqual({ allowed: true });
-    expect(await checkIdenticalQuestion(IP, QUESTION)).toEqual({ allowed: false });
+    expect(await checkIdenticalQuestion(IP, QUESTION, HOLDER)).toEqual({
+      allowed: true,
+      held: true,
+    });
+    expect(await checkIdenticalQuestion(IP, QUESTION, HOLDER)).toEqual({
+      allowed: false,
+      held: false,
+    });
 
-    await releaseIdenticalQuestion(IP, QUESTION);
+    await releaseIdenticalQuestion(IP, QUESTION, HOLDER);
 
     expect(
-      await checkIdenticalQuestion(IP, QUESTION),
+      await checkIdenticalQuestion(IP, QUESTION, HOLDER),
       'a question that was refused or failed before an answer must be askable again at once',
-    ).toEqual({ allowed: true });
+    ).toEqual({ allowed: true, held: true });
   });
 
   it('releases only the lock of that client and that question', async () => {
     const { checkIdenticalQuestion, releaseIdenticalQuestion } = await import(
       '@/features/ask/server/dedup'
     );
-    await checkIdenticalQuestion(IP, QUESTION);
-    await checkIdenticalQuestion(IP, 'another question');
-    await checkIdenticalQuestion('other-ip', QUESTION);
+    await checkIdenticalQuestion(IP, QUESTION, HOLDER);
+    await checkIdenticalQuestion(IP, 'another question', HOLDER);
+    await checkIdenticalQuestion('other-ip', QUESTION, HOLDER);
 
-    await releaseIdenticalQuestion(IP, QUESTION);
+    await releaseIdenticalQuestion(IP, QUESTION, HOLDER);
 
     expect(await redis.exists(lockKey(IP, QUESTION))).toBe(0);
     expect(await redis.exists(lockKey(IP, 'another question'))).toBe(1);
@@ -60,8 +67,8 @@ describe('identical-question lock', () => {
   });
 
   it('carries on when Redis cannot delete the lock', async () => {
-    redis.failCommand('del', new Error('Redis unavailable'));
+    redis.failCommand('eval', new Error('Redis unavailable'));
     const { releaseIdenticalQuestion } = await import('@/features/ask/server/dedup');
-    await expect(releaseIdenticalQuestion(IP, QUESTION)).resolves.toBeUndefined();
+    await expect(releaseIdenticalQuestion(IP, QUESTION, HOLDER)).resolves.toBeUndefined();
   });
 });

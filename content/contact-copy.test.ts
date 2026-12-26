@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { ContactContentSchema } from './contact';
 import { contactCopy } from './contact-copy';
-import { contactHoursPhrase, fillCopy } from './fill-copy';
+import { contactHoursPhrase, fillCopy } from './contact-phrases';
 import { SITE_LOCALE } from './site-locale';
 
 const EM_DASH = '\u2014';
@@ -54,7 +54,7 @@ describe('timezone panel copy', () => {
       'open to any arrangement: remote worldwide, hybrid or on-site',
     );
     expect(timezone.facts.engagementValue).toBe('full-time, contract, part-time or paid trial');
-    expect(timezone.facts.replyValue).toBe('within 48h');
+    expect(timezone.facts.replyValue).toBe('within 2 working days');
     expect(timezone.propose.label).toContain('PROPOSE_IN_MESSAGE');
   });
 

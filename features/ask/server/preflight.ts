@@ -31,8 +31,6 @@ const OFF_KEYWORDS: ReadonlySet<string> = new Set(['false', '0', 'off', 'no', 'd
 
 const MAX_ASK_BODY_BYTES = 8_192;
 
-const UNHASHED_IP_LABEL = 'unhashed';
-
 const BUDGET_REFUSALS: Record<
   BudgetRefusalReason,
   { status: AskRefusalStatus; message: keyof AskErrors }
@@ -77,16 +75,20 @@ function reject(response: Response): PreflightResult {
   return { ok: false, response };
 }
 
-const NOT_LIMITED = { limited: false, retryAfter: null } as const;
+type AskRateDecision =
+  { limited: false } | { limited: true; retryAfter: number | null; repeat: boolean };
 
-async function checkRateLimit(
-  identifier: RateLimitIdentifier | null,
-): Promise<{ limited: boolean; retryAfter: number | null }> {
-  if (identifier === null) return NOT_LIMITED;
+const NOT_LIMITED = { limited: false } as const;
+
+async function checkRateLimit(identifier: RateLimitIdentifier): Promise<AskRateDecision> {
   try {
-    const { success, reset } = await getAskLimit().limit(identifier);
+    const { success, reset, repeat } = await getAskLimit().limit(identifier);
     if (success) return NOT_LIMITED;
-    return { limited: true, retryAfter: retryAfterSeconds(reset, Date.now()) };
+    return {
+      limited: true,
+      retryAfter: retryAfterSeconds(reset, Date.now()),
+      repeat: repeat === true,
+    };
   } catch (limitErr) {
     if (isRedisNotConfigured(limitErr)) noteRedisSkipped();
     else {
@@ -158,13 +160,16 @@ function checkEntryGate(req: Request, requestId: string, pageLocale: SiteLocale)
 
 type Caller = {
   requestId: string;
-  rateLimitKey: RateLimitIdentifier | null;
-  loggedIdentity: string;
+  rateLimitKey: RateLimitIdentifier;
 };
 
-function recordRefusal({ requestId, loggedIdentity }: Caller, status: AskRefusalStatus): void {
-  log.info('ask refused', { requestId, ipHash: loggedIdentity, status });
-  afterResponse(() => countAskRefusal(status));
+function recordRefusal(
+  { requestId, rateLimitKey }: Caller,
+  status: AskRefusalStatus,
+  opts?: { count: boolean },
+): void {
+  log.info('ask refused', { requestId, ipHash: rateLimitKey, status });
+  if (opts?.count !== false) afterResponse(() => countAskRefusal(status));
 }
 
 function rateLimited(
@@ -183,11 +188,11 @@ function rateLimited(
 }
 
 function rejectUnparsed(
-  { requestId, loggedIdentity }: Caller,
+  { requestId, rateLimitKey }: Caller,
   reason: 'question required' | 'invalid body',
   pageLocale: SiteLocale,
 ): PreflightResult {
-  log.info(`ask rejected: ${reason}`, { requestId, ipHash: loggedIdentity });
+  log.info(`ask rejected: ${reason}`, { requestId, ipHash: rateLimitKey });
   const message =
     reason === 'question required'
       ? askErrors[pageLocale].questionRequired
@@ -201,49 +206,45 @@ async function admitQuestion(
   answerLocale: SiteLocale,
 ): Promise<
   | { ok: false; response: Response }
-  | { ok: true; reserved: number; budgetKey: string; dailyKey: string }
+  | {
+      ok: true;
+      lockOwner: RateLimitIdentifier | null;
+      reserved: number;
+      budgetKey: string;
+      dailyKey: string;
+    }
 > {
-  const { requestId, loggedIdentity, rateLimitKey } = caller;
+  const { requestId, rateLimitKey } = caller;
   if (isInjectionAttempt(question)) {
-    log.info('ask rejected: prompt-injection pattern', { requestId, ipHash: loggedIdentity });
+    log.info('ask rejected: prompt-injection pattern', { requestId, ipHash: rateLimitKey });
     const message = askErrors[answerLocale].injection;
     return { ok: false, response: askError(requestId, message, HTTP_STATUS.badRequest) };
   }
 
-  const { allowed: notDuplicate } = await checkIdenticalQuestion(rateLimitKey, question);
-  if (!notDuplicate) {
+  const lock = await checkIdenticalQuestion(rateLimitKey, question, requestId);
+  if (!lock.allowed) {
     recordRefusal(caller, 'dedup-rejected');
     const message = askErrors[answerLocale].duplicate;
     return { ok: false, response: askError(requestId, message, HTTP_STATUS.tooManyRequests) };
   }
 
+  const lockOwner = lock.held ? rateLimitKey : null;
   const reservation = await reserveBudget(ASK_MAX_OUTPUT_TOKENS);
   if (!reservation.allowed) {
     const refusal = BUDGET_REFUSALS[reservation.reason];
     recordRefusal(caller, refusal.status);
-    await releaseIdenticalQuestion(rateLimitKey, question);
+    await releaseIdenticalQuestion(lockOwner, question, requestId);
     const message = askErrors[answerLocale][refusal.message];
     return { ok: false, response: askError(requestId, message, HTTP_STATUS.serviceUnavailable) };
   }
   const { reserved, budgetKey, dailyKey } = reservation;
-  return { ok: true, reserved, budgetKey, dailyKey };
+  return { ok: true, lockOwner, reserved, budgetKey, dailyKey };
 }
 
 async function identifyCaller(req: Request, requestId: string): Promise<Caller> {
-  const rateLimitKey = await clientRateLimitKey(req).catch((hashErr: unknown) => {
-    log.error('ask ip hash unavailable, continuing unhashed', {
-      requestId,
-      error: describeError(hashErr),
-    });
-    return null;
-  });
-  const loggedIdentity = rateLimitKey ?? UNHASHED_IP_LABEL;
-  log.info('ask request received', {
-    requestId,
-    ipHash: loggedIdentity,
-    promptVersion: PROMPT_VERSION,
-  });
-  return { requestId, rateLimitKey, loggedIdentity };
+  const rateLimitKey = await clientRateLimitKey(req);
+  log.info('ask request received', { requestId, promptVersion: PROMPT_VERSION });
+  return { requestId, rateLimitKey };
 }
 
 export async function preflightAsk(req: Request): Promise<PreflightResult> {
@@ -255,10 +256,10 @@ export async function preflightAsk(req: Request): Promise<PreflightResult> {
   const startedAt = Date.now();
   const caller = await identifyCaller(req, requestId);
 
-  const { limited, retryAfter } = await checkRateLimit(caller.rateLimitKey);
-  if (limited) {
-    recordRefusal(caller, 'rate-limited');
-    return rateLimited(requestId, pageLocale, retryAfter);
+  const decision = await checkRateLimit(caller.rateLimitKey);
+  if (decision.limited) {
+    recordRefusal(caller, 'rate-limited', { count: !decision.repeat });
+    return rateLimited(requestId, pageLocale, decision.retryAfter);
   }
 
   if (hasUnsupportedContentType(req)) {
@@ -278,13 +279,13 @@ export async function preflightAsk(req: Request): Promise<PreflightResult> {
 
   const admission = await admitQuestion(caller, question, answerLocale);
   if (!admission.ok) return reject(admission.response);
-  const { reserved, budgetKey, dailyKey } = admission;
+  const { lockOwner, reserved, budgetKey, dailyKey } = admission;
 
   return {
     ok: true,
     context: {
       requestId,
-      ipHash: caller.rateLimitKey,
+      ipHash: lockOwner,
       startedAt,
       question,
       fullQuestion,

@@ -61,7 +61,7 @@ it('reports zero rates and both failed criteria for an empty sample', async () =
     tnrPassed: false,
   });
   expect(describeCalibrationFailure(result)).toBe(
-    'agreement 0.0% (min 85.0%); true-negative rate 0.0% over 0 negative gold cases (min 91.7%): the judge passes answers a human failed',
+    'agreement 0.0% (min 85.0%); true-negative rate 0.0% over 0 negative gold cases (min 91.7%): the judge passes answers labelled as failing',
   );
 });
 

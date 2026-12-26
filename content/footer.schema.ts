@@ -4,8 +4,17 @@ const FOOTER_GROUP_COUNT = 6;
 const FooterHrefSchema = z.string().regex(/^(?:#[\w-]+|\/(?!\/)[\w/-]*|https:\/\/[^\s]+)$/);
 const FooterLinkSchema = z.object({ label: z.string().min(1), href: FooterHrefSchema });
 
-export const CopyFeedbackSchema = z.object({ label: z.string().min(1), message: z.string() });
-export type CopyFeedback = z.infer<typeof CopyFeedbackSchema>;
+const CopyFeedbackEntrySchema = z.object({
+  label: z.string().min(1),
+  message: z.string().min(1),
+});
+export const CopyFeedbackSchema = z.object({
+  idle: CopyFeedbackEntrySchema.extend({ message: z.literal('') }),
+  success: CopyFeedbackEntrySchema,
+  failure: CopyFeedbackEntrySchema,
+  unavailable: CopyFeedbackEntrySchema,
+});
+export type CopyFeedback = z.infer<typeof CopyFeedbackEntrySchema>;
 export type CopyFeedbackState = 'idle' | 'success' | 'failure' | 'unavailable';
 
 export const FooterContentSchema = z

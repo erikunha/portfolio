@@ -22,6 +22,7 @@ type RateLimitFactory = () => ClientRateLimiter;
 export interface HandlerContext<TBody> {
   body: TBody;
   ipHash: RateLimitIdentifier;
+  receivedAtMs: number;
   requestId: string;
   req: NextRequest;
 }
@@ -104,7 +105,12 @@ export async function withRequestEvent(
   }
 }
 
-export function ok<T>(opts: { requestId: string; data?: T; status?: number }): Response {
+export function ok<T>(opts: {
+  requestId: string;
+  data?: T;
+  status?: number;
+  extraHeaders?: Record<string, string>;
+}): Response {
   const body: { ok: true; requestId: string; data?: T } = {
     ok: true,
     requestId: opts.requestId,
@@ -112,7 +118,7 @@ export function ok<T>(opts: { requestId: string; data?: T; status?: number }): R
   if (opts.data !== undefined) body.data = opts.data;
   return Response.json(body, {
     status: opts.status ?? HTTP_STATUS.ok,
-    headers: { [REQUEST_ID_HEADER]: opts.requestId },
+    headers: { [REQUEST_ID_HEADER]: opts.requestId, ...(opts.extraHeaders ?? {}) },
   });
 }
 
@@ -230,6 +236,7 @@ async function handle<TSchema extends ZodTypeAny>(
   state: RequestEventState,
 ): Promise<Response> {
   const { requestId } = state;
+  const receivedAtMs = Date.now();
   if (opts.acceptsBeacons ? isCrossSiteRequest(req) : isForeignRequest(req)) {
     return err({
       requestId,
@@ -238,18 +245,7 @@ async function handle<TSchema extends ZodTypeAny>(
       message: 'cross-site requests are not accepted',
     });
   }
-  let ipHash: RateLimitIdentifier;
-  try {
-    ipHash = await clientRateLimitKey(req);
-  } catch (hashErr) {
-    log.error('ip hash unavailable', { requestId, err: hashErr });
-    return err({
-      requestId,
-      status: HTTP_STATUS.serviceUnavailable,
-      code: 'storage_unavailable',
-      message: 'storage unavailable',
-    });
-  }
+  const ipHash = await clientRateLimitKey(req);
 
   const limited = await rateLimitRejection(opts, req, state, ipHash);
   if (limited) return limited;
@@ -278,5 +274,5 @@ async function handle<TSchema extends ZodTypeAny>(
     });
   }
 
-  return opts.handler({ body: parsed.data, ipHash, requestId, req });
+  return opts.handler({ body: parsed.data, ipHash, receivedAtMs, requestId, req });
 }

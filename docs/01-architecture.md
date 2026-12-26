@@ -38,7 +38,7 @@ flowchart LR
 
 **Layer ownership boundaries (who may import whom):**
 - `content/*` holds typed data, schemas and shared presentation metadata. Server sections and client islands import different modules to control browser dependencies.
-- `design-system/*` primitives use React and shared class utilities. Components import them through the public barrel or an internal module such as `Field`.
+- `design-system/*` primitives use React and shared class utilities. Code outside `design-system` imports them through the public barrel or a component folder `index.ts`, such as the one of `Field`.
 - `lib/**` is the server/BFF core. `lib/**/*.client.ts(x)` and browser helpers such as `lib/dom/` and `lib/motion/` are the exception (client-side).
 - `app/api/*` handlers depend on `lib` and on `features/*/server`. The MCP adapter in `lib/agent/mcp-tools.ts` imports only `lib`: `app/api/mcp/route.ts` passes it `askOnce` (`features/ask/server/ask-once.ts`), `ask_erik` calls it, and it drives the shared `startAsk` (`features/ask/server/stream.ts`) in process.
 - Biome `noRestrictedImports` overrides enforce the direction: `lib` imports neither `app` nor `components`, `content` imports only `content` and `zod`, `design-system` imports only `@/lib/class-names/cn`, `@/lib/class-names/join-class-names` and itself. Test files are excluded.
@@ -120,6 +120,7 @@ The contact flow, its retry and its failure modes are in `ARCHITECTURE.md` secti
   The `browserslist` floor (Chrome 93, Safari 15.4) never needs them.
   `scripts/__tests__/next-polyfill-patch.test.ts` fails when the patch no longer matches the installed Next.
   `prepare` installs the Husky hooks and skips CI and Vercel.
+- **Browser `process`:** `next.config.ts` points `next/dist/build/polyfills/process` at `lib/dom/process-shim.cjs`, an empty `env` in CommonJS so that `import` and `require` read it alike, so no client chunk carries the Node `process` polyfill. React and Next call `process.emit` only where `window.ErrorEvent` is missing, which no supported browser lacks. `__tests__/next-config-flags.test.ts` fails if a Next release moves that path, and `scripts/gates/check-process-shim.ts` fails a build where a client module reads anything else from the shim.
 - **Rendering:** `cacheComponents: true` enables PPR / dynamicIO. `trailingSlash: false` is explicit.
 - **Scripts (`tsx`-run):** content validation, static gates, PR checks, the AI eval harness, and the design-system changelog generator. See doc 07.
 - **CSS:** Tailwind v4 via the single `@tailwindcss/postcss` plugin; no Style Dictionary, no CSS modules. Tokens are `@theme` custom properties (doc 04).
@@ -262,7 +263,7 @@ flowchart LR
 4. The browser hydrates the chrome and the client islands:
    - the contact form and the shell load through `React.lazy` inside `LazyIsland`, already server-rendered;
    - the timezone panel loads through `React.lazy` near the viewport;
-   - Matrix Rain loads through `next/dynamic` with `ssr: false`;
+   - Matrix Rain is a `React.lazy` chunk that mounts after hydration;
    - the footer islands mount directly.
 
 Routes that must stay static: `/`, `/pt`, `/cv`, `/summary`, `/privacy`, `/links`, `/links/en`, `/pt/cv`, `/pt/summary`, `/pt/privacy` and the `/design-system` layout export `ensureStatic = 'navigation'`.
@@ -312,7 +313,7 @@ sequenceDiagram
     R->>R: ASK_ENABLED kill-switch (503 unless true or unset)
     R->>R: isForeignRequest: Sec-Fetch-Site not same-origin or none, or a foreign Origin (403)
     R->>R: clientRateLimitKey(req)  (salted hash of the IP bucket)
-    R->>RL: getAskLimit().limit(ipHash)  (8/h, per-instance fallback on outage, 429 + Retry-After)
+    R->>RL: getAskLimit().limit(ipHash)  (8/h and 20/UTC day, per-instance fallback on outage, 429 + Retry-After)
     R->>R: content type must be application/json (415)
     R->>R: readBoundedBody (8 KiB, 413 payload_too_large)
     R->>R: parse + validate (question, locale, conversationId - trim, model sees <=500 chars)
@@ -344,7 +345,7 @@ sequenceDiagram
     participant AI as Vercel AI Gateway (Haiku)
 
     R->>AI: streamText(model=ASK_MODEL, instructions: system + cacheControl ephemeral)
-    loop each delta (raced vs 15s watchdog)
+    loop each delta (raced vs 12s stall limit)
         AI-->>R: text chunk
         R->>G: Layer-1 egress scan (leak markers / 4000-char runaway)
         alt leak/runaway
@@ -373,7 +374,7 @@ sequenceDiagram
     U->>U: parseStreamChunk per chunk,<br/>the typed line reads it<br/>once per frame
     R->>KV: after(): settleReservation refunds the unused part
     R->>KV: after(): Layer-2 audit, ask-log write (redact, then cut), ask:conv:{id} index, guard counters
-    U->>U: turn.finish() commits<br/>the answer (or error line)<br/>into the transcript
+    U->>U: publishTurn() writes the answer, or the line that says why it ended, into history
 ```
 
 **Client-side rendering.** The streamed text goes to a store outside React and is typed out letter by letter. `TypedAnswerLine` renders it at most once per animation frame (`requestAnimationFrame`), and the rest of the shell does not render again.
@@ -381,7 +382,14 @@ Each chunk is parsed once; the frame callback and the stop path reuse that resul
 The state lives in `useAskStream` and is read by `InteractiveShell`, whose component renders again when it changes; the text is displayed in a dedicated span.
 The Hero boot loop does the opposite and mutates `textContent` directly with no React state (see doc 04).
 
-**Server timeouts.** 30s whole-request `AbortSignal`, 15s mid-stream watchdog, 1s usage-resolve.
+**How a question ends.** `useAskStream` ends each question once: a complete answer, an error frame, a refused or failed request, the idle timeout, a stop, or a defect in the page. Each ending aborts the request and writes one result.
+A cut connection arrives as a read error, so the protocol has no end marker.
+A shell that React hides aborts the request at once and writes the stopped result when it is shown again. An unmounted shell aborts and writes nothing.
+A defect while the result is written replaces it with the defect line. A defect after that leaves the written result alone and is only reported.
+A defect while React renders the shell is not one of these endings: the error boundary around the shell replaces the whole shell with its fallback and a reload button.
+When the newest question limit ends, the shell says so once through its status region. A wait that ended while the shell was hidden is not announced.
+
+**Server timeouts.** 30s whole-request `AbortSignal`, 12s stall limit, 1s usage-resolve.
 A reader that cancels mid-answer (tab closed, navigation) aborts the upstream call and still runs settlement and the ask-log write from `after()`, with status `aborted`; before the first token the output share of the reservation is refunded.
 The shell client gives up after 15s with no token (idle timer, re-armed on every chunk) and offers a retry.
 The contact form and the shell's forget actions post through `lib/http/post-json.ts`, which aborts after 20s (body read included); the abort lands in the generic failed-send alert and the fields unlock.
@@ -394,7 +402,7 @@ The rate limiters and dedup fail open, except the contact and ask limiters: when
 
 The sequence runs in three parts, with the same participants throughout.
 
-First the intake: the cross-site check, the rate limit, the content type, the bounded body, the schema and the honeypot - all before any work is done:
+First the intake: the cross-site check, the rate limit, the content type, the bounded body, the schema, the honeypot and the message id - all before any work is done:
 
 ```mermaid
 sequenceDiagram
@@ -403,13 +411,14 @@ sequenceDiagram
 
     F->>H: POST /api/contact { name, email, message, hp_check }
     H->>H: isForeignRequest (403 forbidden_origin)
-    H->>H: clientRateLimitKey(req)  (503 if the salt is unreadable)
+    H->>H: clientRateLimitKey(req)<br/>never fails, an instance salt after 500 ms without the shared one
     H->>H: getContactLimit().limit(ipHash)  (3/10m and 10/24h, 1s each)<br/>BEFORE the body is read, per-instance fallback on outage
     H->>H: content type must be application/json (415)
-    H->>H: readBoundedBody (16 KiB, 413 payload_too_large)
+    H->>H: readBoundedBody (16 KiB, 413 payload_too_large)<br/>400 invalid_body when the body is not in after 5s
     H->>H: JSON.parse (400 invalid_json)
     H->>H: ContactSchema.safeParse (400 validation_failed)
     H->>H: honeypot hp_check filled? (400 rejected)
+    H->>H: contactMessageId(name, email, message)<br/>keyed digest, the same message gets the same id
 ```
 
 Then the durability-first write and the delivery attempt:
@@ -421,27 +430,23 @@ sequenceDiagram
     participant KV as Upstash Redis
     participant RS as Resend
 
-    H->>KV: write contact:msg:* (durability-first, 2s deadline)
-    alt KV fails or misses the deadline
-        alt allowance left (20 in 24h per instance)
-            H->>RS: sendContactMessage, no stored copy (10s race)
-            alt Resend accepts
-                H-->>F: 200 { ok: true, requestId }
-            else Resend fails
-                H-->>F: 502 storage_unavailable
-            end
-        else allowance spent
-            H-->>F: 502 storage_unavailable
-        end
-    else KV ok
-        H->>RS: sendContactMessage (10s race)
+    H->>KV: write contact:msg:id (durability-first, 2s deadline)<br/>a second send of the same message overwrites the record
+    alt no time left to send
+        H->>H: queue the message (next diagram)
+    else write not confirmed and 20 such sends spent in this instance
+        H-->>F: 502 storage_unavailable
+    else write confirmed, or one more such send allowed
+        H->>RS: send with Idempotency-Key contact:id<br/>10s, or what the 18s budget leaves
         alt Resend accepts
-            H-->>F: 200 { ok: true, requestId }
+            H->>KV: drop a pending entry and a give-up mark (1s, best effort)
+            H-->>F: 200 { ok: true, requestId: id }
+        else error, timeout or missing key
+            H->>H: queue the message (next diagram)
         end
     end
 ```
 
-And the other branch of the delivery attempt - Resend errors, times out or the key is missing, so the message goes to the outbox:
+And the other branch of the delivery attempt - the send did not succeed, so the message goes to the outbox, whether or not the write was confirmed:
 
 ```mermaid
 sequenceDiagram
@@ -449,23 +454,25 @@ sequenceDiagram
     participant H as defineHandler (lib/server/route.ts)
     participant KV as Upstash Redis
 
-    alt Resend error, timeout or missing key
-        Note over H,KV: all queue steps share a 3s deadline, past it 502 delivery_unavailable
-        H->>KV: enqueue id by receivedAt, attempts = 0
-        alt outbox saved
-            H-->>F: 202 { ok: false, requestId, error: { code: queued, message } }
-            F->>F: show saved, not delivered yet + LinkedIn link
-        else queue state unknown
-            H-->>F: 502 delivery_unavailable
-        else outbox full or id confirmed absent
-            H->>KV: discard message only if still absent from queue
-            alt id now pending
-                H-->>F: 202 queued
-            else discarded or cleanup failed
-                H-->>F: 502 delivery_unavailable
-            end
+    Note over H,KV: all queue steps share a 3s deadline
+    H->>KV: admit the id, scored by this arrival, failed sends = 0<br/>refused when the record is not stored
+    opt that write threw
+        H->>KV: renew the entry, only if it is already pending
+    end
+    alt admitted or renewed
+        H-->>F: 202 { ok: false, requestId: id, error: { code: queued, message } }
+        F->>F: show saved, send not confirmed + LinkedIn link
+    else both writes threw, or the deadline passed
+        H-->>F: 502
+    else outbox full or id confirmed not pending
+        H->>KV: discard the record unless pending or given up
+        alt id now pending
+            H-->>F: 202 queued
+        else discarded or cleanup failed
+            H-->>F: 502
         end
     end
+    Note over F,H: the 502 is delivery_unavailable after a confirmed write,<br/>storage_unavailable otherwise
 ```
 
 The ordering is a security property.

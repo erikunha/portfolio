@@ -1,15 +1,20 @@
 'use client';
 
-import { lazy, type ReactNode, useRef } from 'react';
+import { lazy, type ReactNode, useRef, useState } from 'react';
 import { LazyIsland } from '@/components/LazyIsland';
 import type { ContactContent } from '@/content/contact';
+import { requestChunkRecovery } from '@/lib/errors/request-chunk-recovery.client';
 import { useInView } from '@/lib/hooks/use-in-view.client';
 
 const PRELOAD_MARGIN_PX = 400;
 
-const ContactTimezone = lazy(() =>
-  import('./ContactTimezone.client').then((module) => ({ default: module.ContactTimezone })),
-);
+function lazyPanel() {
+  return lazy(() =>
+    import('./ContactTimezone.client').then((module) => ({ default: module.ContactTimezone })),
+  );
+}
+
+const FirstPanel = lazyPanel();
 
 export function ContactTimezoneLazy({
   children,
@@ -18,25 +23,53 @@ export function ContactTimezoneLazy({
   children: ReactNode;
   copy: ContactContent['timezone'];
 }) {
-  const hostRef = useRef<HTMLDivElement>(null);
+  const hostRef = useRef<HTMLFieldSetElement>(null);
   const near = useInView(hostRef, { rootMargin: `${PRELOAD_MARGIN_PX}px`, once: true });
+  const [[Live, attempt], setLoad] = useState<[typeof FirstPanel, number]>([FirstPanel, 0]);
+  const [landed, setLanded] = useState(0);
+
+  const retry = () => {
+    requestChunkRecovery(null, undefined, true);
+    hostRef.current?.focus({ preventScroll: true });
+    setLoad([lazyPanel(), attempt + 1]);
+  };
+  const still = (
+    <>
+      <p className="ctz-hours">{copy.erikHours}</p>
+      {children}
+    </>
+  );
+  const failure = (sentence: string, label: string, act: () => void) => (
+    <div className="ctz-failed">
+      <p role="alert">{sentence}</p>
+      <button type="button" className="eb-reload" onClick={act}>
+        {label}
+      </button>
+      {still}
+    </div>
+  );
 
   return (
-    <div className="ctz-host" ref={hostRef}>
+    <fieldset className="ctz-host" ref={hostRef} tabIndex={-1} aria-label={copy.search.listLabel}>
+      {attempt > 0 && (
+        <p role="status" className="sr-only">
+          {landed === attempt && copy.loaded}
+        </p>
+      )}
       {near ? (
         <LazyIsland
-          loading={children}
-          failed={
-            <div className="ctz-failed" data-testid="ctz-failed">
-              {children}
-            </div>
-          }
+          key={attempt}
+          asked={attempt > 0}
+          loading={still}
+          failed={failure(copy.failed, copy.retry, retry)}
+          stale={failure(copy.stale, copy.reload, () => window.location.reload())}
         >
-          <ContactTimezone copy={copy} />
+          <Live copy={copy} />
+          {attempt > 0 && <i hidden ref={() => setLanded(attempt)} />}
         </LazyIsland>
       ) : (
-        children
+        still
       )}
-    </div>
+    </fieldset>
   );
 }

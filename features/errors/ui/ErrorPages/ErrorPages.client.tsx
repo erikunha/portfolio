@@ -4,9 +4,10 @@ import { useEffect, useState } from 'react';
 import { PageMain } from '@/components/PageMain';
 import type { ErrorsContent } from '@/content/schemas';
 import { Button } from '@/design-system/components/Button';
-import { recoverFromChunkLoadError } from '@/lib/errors/chunk-load-recovery.client';
 import { reportClientError } from '@/lib/errors/report-client-error.client';
+import { requestChunkRecovery } from '@/lib/errors/request-chunk-recovery.client';
 import { COPY_STATUS, useCopyFeedback } from '@/lib/hooks/use-copy-feedback.client';
+import { ErrorEmail } from './ErrorEmail';
 import { ErrorHeading } from './ErrorHeading.client';
 import { ERROR_MAIN_CLASS } from './error-main';
 
@@ -39,7 +40,7 @@ export function useErrorReport(prefix: string, error: Error): BootStamps {
   useEffect(() => {
     const rendered = bootStamp(performance.now());
     reportClientError(prefix, error);
-    recoverFromChunkLoadError(error);
+    requestChunkRecovery(error);
     setStamps({ rendered, reported: bootStamp(performance.now()) });
   }, [prefix, error]);
   return stamps;
@@ -53,6 +54,9 @@ function ErrorReference({
   content: ErrorsContent['serverError'];
 }) {
   const { status, copy } = useCopyFeedback({ resetMs: COPIED_RESET_MS });
+  const failed = status === COPY_STATUS.Failed || status === COPY_STATUS.Unavailable;
+  const copied = status === COPY_STATUS.Copied ? content.copiedAnnouncement : '';
+  const message = failed ? `${content.refLabel} ${digest}` : copied;
 
   return (
     <p className="err-ref">
@@ -68,8 +72,8 @@ function ErrorReference({
       >
         {content.copyLabel}
       </button>
-      <span className="sr-only" role="status">
-        {status === COPY_STATUS.Copied ? content.copiedAnnouncement : ''}
+      <span className={message ? 'err-ref-status' : 'sr-only'} role="status">
+        {message}
       </span>
     </p>
   );
@@ -106,6 +110,7 @@ export function ServerErrorMain({
           {content.home.label}
         </Button>
       </div>
+      <ErrorEmail />
       {digest ? <ErrorReference digest={digest} content={content} /> : null}
     </PageMain>
   );

@@ -54,7 +54,7 @@ test.describe('contact form', () => {
     await expect(page.locator('[data-testid="contact-success"]')).toHaveCount(0);
     const errorEl = page.locator('[data-testid="contact-form"]').getByRole('alert');
     await expect(errorEl).toBeVisible({ timeout: 5_000 });
-    await expect(errorEl).toContainText('could not send right now');
+    await expect(errorEl).toContainText('could not confirm that your message was sent');
     await expect(errorEl).not.toContainText('internal server error');
 
     await expect(

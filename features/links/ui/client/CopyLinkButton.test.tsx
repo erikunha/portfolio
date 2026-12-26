@@ -56,7 +56,7 @@ describe('CopyLinkButton', () => {
     vi.spyOn(navigator.clipboard, 'writeText').mockResolvedValue(undefined);
 
     renderButton();
-    expect(screen.getByRole('status').textContent).toBe('copiar link');
+    expect(screen.getByRole('status').textContent).toBe('');
 
     await user.click(screen.getByRole('button', { name: /copiar link/ }));
     await waitFor(() => expect(screen.getByRole('status').textContent).toBe('copied ✓'));
@@ -85,7 +85,8 @@ describe('CopyLinkButton', () => {
       await vi.advanceTimersByTimeAsync(2_000);
     });
 
-    expect(screen.getByRole('status').textContent).toBe('copiar link');
+    expect(screen.getByRole('status').textContent).toBe('');
+    expect(screen.getByRole('button', { name: /copiar link/ })).toBeVisible();
   });
 
   it.each([
@@ -122,7 +123,7 @@ describe('CopyLinkButton', () => {
     await act(async () => {
       await vi.advanceTimersByTimeAsync(2_000);
     });
-    expect(screen.getByRole('status').textContent).toBe('copiar link');
+    expect(screen.getByRole('status').textContent).toBe('');
   });
   it('reports a missing clipboard API (insecure context) as a failed copy', async () => {
     const user = setupUser();

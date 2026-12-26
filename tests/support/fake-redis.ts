@@ -18,8 +18,9 @@ const DEFAULT_SSCAN_COUNT = 10;
 const SSCAN_DONE = '0';
 const SLIDING_EXPIRY_SLACK_MS = 1000;
 const ADMISSION_REPLY = { full: 0, admitted: 1, alreadyPending: 2, messageMissing: 3 } as const;
-const RELEASE_REPLY = { kept: 0, released: 1 } as const;
+const ENTRY_REPLY = { changed: 0, applied: 1 } as const;
 const DISCARD_REPLY = { pending: 0, discarded: 1 } as const;
+const RELEASE_REPLY = { kept: 0, released: 1 } as const;
 
 class SortedSet {
   readonly scores = new Map<string, number>();
@@ -271,6 +272,16 @@ export class FakeRedis implements RedisCommands {
     return this.zsetRemove(key, members.map(serialize));
   }
 
+  async zremrangebyscore(key: string, min: number, max: number): Promise<number> {
+    await this.enter('zremrangebyscore', [key, min, max]);
+    const scores = this.peekZset(key)?.scores ?? new Map<string, number>();
+    const inRange = [...scores].filter(([, score]) => score >= min && score <= max);
+    return this.zsetRemove(
+      key,
+      inRange.map(([member]) => member),
+    );
+  }
+
   async zscore(key: string, member: unknown): Promise<number | null> {
     await this.enter('zscore', [key, member]);
     return this.peekZset(key)?.scores.get(serialize(member)) ?? null;
@@ -341,12 +352,18 @@ export class FakeRedis implements RedisCommands {
 
   private scriptFor(script: string): ScriptRun | undefined {
     if (/redis\.call\("INCRBY", key, incrementBy\)/.test(script)) return this.fixedWindowLimit;
+    if (/local value = redis\.call\('GET', key\)/.test(script)) return this.fixedWindowRemaining;
     if (/percentageInCurrent/.test(script) && /redis\.call\("INCRBY", currentKey/.test(script)) {
       return this.slidingWindowLimit;
     }
     if (script.includes('contact outbox admission: score and cap')) return this.outboxAdmit;
-    if (script.includes("redis.call('HINCRBY', KEYS[1], ARGV[1], -tonumber(ARGV[3]))")) {
-      return this.outboxRelease;
+    if (script.includes("redis.call('HINCRBY', KEYS[2], ARGV[1], ARGV[3])")) {
+      return this.outboxFailure;
+    }
+    if (script.includes("redis.call('ZADD', KEYS[3], ARGV[3], ARGV[1])")) return this.outboxGiveUp;
+    if (script.includes("redis.call('EXISTS', KEYS[4])")) return this.outboxOrphan;
+    if (script.includes("identical-question lock: release only the holder's")) {
+      return this.ownedLockRelease;
     }
     if (script.includes("redis.call('DEL', KEYS[2])") && script.includes('ZSCORE')) {
       return this.outboxDiscard;
@@ -361,6 +378,11 @@ export class FakeRedis implements RedisCommands {
     const used = this.add(key ?? '', incrementBy ?? 1);
     if (used === incrementBy) this.expireInMs(key ?? '', windowMs ?? 0);
     return [used, effectiveLimit];
+  };
+
+  private readonly fixedWindowRemaining: ScriptRun = ([key = '', dynamicLimitKey], args) => {
+    const effectiveLimit = this.effectiveLimit(dynamicLimitKey, Number(args[0] ?? 0));
+    return [effectiveLimit - this.counter(key), effectiveLimit];
   };
 
   private readonly slidingWindowLimit: ScriptRun = (keys, args) => {
@@ -387,28 +409,77 @@ export class FakeRedis implements RedisCommands {
     }
     if (this.live(message) === undefined) return ADMISSION_REPLY.messageMissing;
     const pending = this.peekZset(outbox);
-    if (pending?.scores.has(id)) return ADMISSION_REPLY.alreadyPending;
+    const previous = pending?.scores.get(id);
+    if (previous !== undefined) {
+      this.hashSet(attempts, { [id]: initial });
+      this.zsetAdd(outbox, [{ score: Math.max(score, previous + 1), member: id }]);
+      return ADMISSION_REPLY.alreadyPending;
+    }
     if ((pending?.scores.size ?? 0) >= cap) return ADMISSION_REPLY.full;
     this.hashSet(attempts, { [id]: initial });
     this.zsetAdd(outbox, [{ score, member: id }]);
     return ADMISSION_REPLY.admitted;
   };
 
-  private readonly outboxRelease: ScriptRun = ([attempts = ''], args) => {
-    const [field = '', expected, amount] = args.map(String);
-    const raw = this.peekHash(attempts)?.get(field);
-    const current = raw === undefined ? Number.NaN : Number(raw);
-    if (Number.isNaN(current) || current !== Number(expected)) return RELEASE_REPLY.kept;
-    this.hashAdd(attempts, field, -Number(amount));
+  private readonly ownedLockRelease: ScriptRun = ([key = ''], [holder]) => {
+    if (this.live(key)?.value !== holder) return RELEASE_REPLY.kept;
+    this.entries.delete(key);
     return RELEASE_REPLY.released;
   };
 
-  private readonly outboxDiscard: ScriptRun = ([outbox = '', message = ''], args) => {
+  private readonly outboxFailure: ScriptRun = ([outbox = '', attempts = ''], args) => {
+    const [id = '', queuedAt, amount] = args.map(String);
+    if (!this.isUnchanged(outbox, id, queuedAt)) return ENTRY_REPLY.changed;
+    this.hashAdd(attempts, id, Number(amount));
+    return ENTRY_REPLY.applied;
+  };
+
+  private readonly outboxGiveUp: ScriptRun = ([outbox = '', attempts = '', gaveUp = ''], args) => {
+    const [id = '', queuedAt, now, floor, ttlSeconds] = args.map(String);
+    if (!this.isUnchanged(outbox, id, queuedAt)) return ENTRY_REPLY.changed;
+    this.dropEntry(outbox, attempts, id);
+    const stale = [...(this.peekZset(gaveUp)?.scores ?? [])].filter(
+      ([, score]) => score <= Number(floor),
+    );
+    this.zsetRemove(
+      gaveUp,
+      stale.map(([member]) => member),
+    );
+    this.zsetAdd(gaveUp, [{ score: Number(now), member: id }]);
+    this.expireInMs(gaveUp, Number(ttlSeconds) * MS_PER_SECOND);
+    return ENTRY_REPLY.applied;
+  };
+
+  private readonly outboxOrphan: ScriptRun = (
+    [outbox = '', attempts = '', gaveUp = '', message = ''],
+    args,
+  ) => {
+    const [id = '', queuedAt] = args.map(String);
+    if (!this.isUnchanged(outbox, id, queuedAt)) return ENTRY_REPLY.changed;
+    if (this.live(message) !== undefined) return ENTRY_REPLY.changed;
+    this.dropEntry(outbox, attempts, id);
+    this.zsetRemove(gaveUp, [id]);
+    return ENTRY_REPLY.applied;
+  };
+
+  private readonly outboxDiscard: ScriptRun = ([outbox = '', message = '', gaveUp = ''], args) => {
     const [id = ''] = args.map(String);
-    if (this.peekZset(outbox)?.scores.has(id)) return DISCARD_REPLY.pending;
-    this.entries.delete(message);
+    const pending = this.peekZset(outbox)?.scores.has(id) === true;
+    if (pending && this.live(message) !== undefined) return DISCARD_REPLY.pending;
+    if (!this.peekZset(gaveUp)?.scores.has(id)) this.entries.delete(message);
     return DISCARD_REPLY.discarded;
   };
+
+  private isUnchanged(outbox: string, id: string, queuedAt: string | undefined): boolean {
+    return this.peekZset(outbox)?.scores.get(id) === Number(queuedAt);
+  }
+
+  private dropEntry(outbox: string, attempts: string, id: string): void {
+    this.zsetRemove(outbox, [id]);
+    const hash = this.peekHash(attempts);
+    hash?.delete(id);
+    if (hash?.size === 0) this.entries.delete(attempts);
+  }
 
   private effectiveLimit(dynamicLimitKey: string | undefined, fallback: number): number {
     if (dynamicLimitKey === undefined || dynamicLimitKey === '') return fallback;
@@ -589,6 +660,10 @@ export class FakePipeline implements RedisPipelineCommands {
 
   zrem(key: string, ...members: unknown[]): this {
     return this.push(() => this.redis.zrem(key, ...members));
+  }
+
+  zremrangebyscore(key: string, min: number, max: number): this {
+    return this.push(() => this.redis.zremrangebyscore(key, min, max));
   }
 
   lpush(key: string, ...values: unknown[]): this {

@@ -96,7 +96,7 @@ describe('the contact retry schedule reaches every queued message inside the ide
   });
 });
 
-describe('a message is never retried at or after the idempotency window', () => {
+describe('a message that already failed is not retried at or after the idempotency window', () => {
   beforeEach(async () => {
     vi.clearAllMocks();
     vi.useFakeTimers();
@@ -119,9 +119,8 @@ describe('a message is never retried at or after the idempotency window', () => 
     ['one millisecond past 24 hours', RESEND_IDEMPOTENCY_WINDOW_MS + 1],
     ['a week', 7 * DAY_MS],
   ])('drops a message received %s ago without sending', async (_label, ageMs) => {
-    const { saveContactMessage, enqueueContact, isContactPending } = await import(
-      '@/features/contact/server/outbox'
-    );
+    const { saveContactMessage, enqueueContact, getContactQueuedAt, recordContactFailure } =
+      await import('@/features/contact/server/outbox');
     const id = 'message-id';
     const message = {
       name: 'Visitor',
@@ -132,7 +131,8 @@ describe('a message is never retried at or after the idempotency window', () => 
     };
     await saveContactMessage(id, message);
     expect(await enqueueContact(id, message.receivedAt)).toBe(true);
-    expect(await isContactPending(id)).toBe(true);
+    expect(await getContactQueuedAt(id)).not.toBeNull();
+    expect(await recordContactFailure(id, Date.parse(message.receivedAt))).toBe(true);
     const { GET } = await import('@/app/api/contact-retry/route');
 
     const res = await GET(
@@ -142,7 +142,7 @@ describe('a message is never retried at or after the idempotency window', () => 
     );
 
     expect(send, 'a retry at or past the key lifetime can email twice').not.toHaveBeenCalled();
-    expect(await isContactPending(id)).toBe(false);
+    expect(await getContactQueuedAt(id)).toBeNull();
     expect((await res.json()).data).toMatchObject({ sent: 0, expired: 1 });
   });
 });

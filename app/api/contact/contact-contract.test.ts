@@ -5,19 +5,26 @@ import { SITE_LOCALE } from '@/content/site-locale';
 import { SITE_LOCALE_HEADER } from '@/lib/http/stream-protocol';
 import {
   type CopyPath,
+  MESSAGE_UUID,
+  REQUEST_UUID,
   SERVER_VECTORS,
   type ServerVector,
   SYNTHETIC_VISITOR,
-  UUID_V4,
 } from '@/tests/support/contact-contract-vectors';
-import { fakeRedisModule, sharedFakeRedis as redis } from '@/tests/support/fake-redis';
+import {
+  fakeRedisModule,
+  type RedisCall,
+  sharedFakeRedis as redis,
+} from '@/tests/support/fake-redis';
 
 const send = vi.fn();
 
 const OUTBOX_KEY = 'contact:outbox';
+const ATTEMPTS_KEY = 'contact:outbox:attempts';
 const MESSAGE_TTL_SECONDS = 7_776_000;
 const NOW = new Date('2026-12-12T10:00:00.000Z');
 const CLIENT_IP = '192.0.2.1';
+const REQUEUE_CAP = '0';
 
 vi.mock('@/lib/redis/redis', () => fakeRedisModule(redis));
 vi.mock('resend', async () => (await import('@/__tests__/helpers/modules')).resendModule(send));
@@ -54,11 +61,10 @@ async function arrange(upstream: ServerVector['upstream']) {
         redis.failCommand('eval', new Error('redis down'));
       }
     }
-    if (upstream.confirm === 'unreadable') redis.failCommand('zscore', new Error('redis down'));
     if (upstream.discard === 'throws') {
       const evaluate = redis.eval.bind(redis);
       vi.spyOn(redis, 'eval').mockImplementation(async (...args) => {
-        if (args[1][0] === OUTBOX_KEY && args[1].length === 2) {
+        if (isOutboxScript(args[1], false)) {
           redis.failCommand('eval', new Error('redis down'));
         }
         return evaluate(...args);
@@ -93,19 +99,23 @@ const copyAt = (locale: 'en' | 'pt', path: CopyPath): string => {
   return (contactContent[locale][group] as Record<string, string>)[key] as string;
 };
 
-const outboxEvaluations = (keyCount: number) =>
-  redis.callsOf('eval').filter(({ args }) => {
-    const keys = args[1] as string[];
-    return keys[0] === OUTBOX_KEY && keys.length === keyCount;
-  }).length;
+const isOutboxScript = (keys: unknown, admission: boolean) => {
+  const [first, second] = keys as string[];
+  return first === OUTBOX_KEY && (second === ATTEMPTS_KEY) === admission;
+};
+
+const outboxEvaluations = (admission: boolean) =>
+  redis.callsOf('eval').filter(({ args }) => isOutboxScript(args[1], admission));
+
+const isRequeue = ({ args }: RedisCall) => (args[2] as string[])[2] === REQUEUE_CAP;
 
 const callsMade = () => ({
   save: redis.callsOf('set').filter(({ args }) => String(args[0]).startsWith('contact:msg:'))
     .length,
   send: send.mock.calls.length,
-  admission: outboxEvaluations(3),
-  confirm: redis.callsOf('zscore').length,
-  discard: outboxEvaluations(2),
+  admission: outboxEvaluations(true).filter((call) => !isRequeue(call)).length,
+  confirm: outboxEvaluations(true).filter(isRequeue).length,
+  discard: outboxEvaluations(false).length,
 });
 
 describe('the /api/contact protocol, one independent result per vector', () => {
@@ -134,7 +144,7 @@ describe('the /api/contact protocol, one independent result per vector', () => {
 
       expect(res.status).toBe(vector.status);
       expect(json.ok).toBe(vector.ok);
-      expect(json.requestId).toMatch(UUID_V4);
+      expect(json.requestId).toMatch(vector.calls.save > 0 ? MESSAGE_UUID : REQUEST_UUID);
       expect(res.headers.get('x-request-id')).toBe(json.requestId);
       const error = json.error as { code: string; message: string } | undefined;
       expect(error?.code ?? null).toBe(vector.code);
@@ -149,7 +159,8 @@ describe('the /api/contact protocol, one independent result per vector', () => {
       expect(await redis.get(`contact:msg:${id}`)).toEqual(
         retained ? { ...SYNTHETIC_VISITOR, receivedAt: NOW.toISOString() } : null,
       );
-      expect(await redis.zscore(OUTBOX_KEY, id)).toBe(vector.status === 202 ? NOW.getTime() : null);
+      const queuedAt = NOW.getTime() + (vector.upstream.confirm === 'pending' ? 1 : 0);
+      expect(await redis.zscore(OUTBOX_KEY, id)).toBe(vector.status === 202 ? queuedAt : null);
     });
   });
 
@@ -175,7 +186,7 @@ describe('the /api/contact protocol, one independent result per vector', () => {
     expect(send.mock.calls[0]?.[0].text).toContain(`Ref: ${json.requestId}`);
   });
 
-  it('gives every attempt its own id', async () => {
+  it('gives one message one id, however often it is sent', async () => {
     const [accepted] = SERVER_VECTORS;
     if (!accepted) throw new Error('no vectors');
     await arrange(accepted.upstream);
@@ -183,9 +194,8 @@ describe('the /api/contact protocol, one independent result per vector', () => {
     const first = await post(accepted.upstream, SITE_LOCALE.en);
     const second = await post(accepted.upstream, SITE_LOCALE.en);
 
-    expect(first.json.requestId).toMatch(UUID_V4);
-    expect(second.json.requestId).toMatch(UUID_V4);
-    expect(second.json.requestId).not.toBe(first.json.requestId);
+    expect(first.json.requestId).toMatch(MESSAGE_UUID);
+    expect(second.json.requestId).toBe(first.json.requestId);
   });
 
   it('answers in English for a locale header the site does not serve', async () => {

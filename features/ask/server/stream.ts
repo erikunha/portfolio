@@ -1,10 +1,12 @@
 import { askErrors } from '@/content/ask-errors';
 import { abandonReservation } from '@/features/ask/server/budget';
+import { linkAskTurn } from '@/features/ask/server/interaction-log';
 import { type AskContext, askError, preflightAsk } from '@/features/ask/server/preflight';
 import { createAnswerSource, type RunState } from '@/features/ask/server/stream-answer';
 import { encodeAnswerStream } from '@/features/ask/server/stream-encoding';
-import { settleAskStream } from '@/features/ask/server/stream-settlement';
+import { recordUnstartedAsk, settleAskStream } from '@/features/ask/server/stream-settlement';
 import { HTTP_STATUS } from '@/lib/http/http-status';
+import { REQUEST_ID_HEADER } from '@/lib/http/stream-protocol';
 import { log } from '@/lib/log/log';
 import { describeError } from '@/lib/log/log-error';
 import { afterResponse } from '@/lib/server/after-response';
@@ -12,6 +14,7 @@ import { afterResponse } from '@/lib/server/after-response';
 export type AskStream = {
   readable: ReadableStream<Uint8Array>;
   settle: () => Promise<void>;
+  disconnect: () => void;
 };
 
 export type AskStart =
@@ -29,7 +32,8 @@ export function createAskStream(context: AskContext): AskStream {
     upstreamFailed: false,
     usageRejected: false,
     clientGone: false,
-    firstChunkSeen: false,
+    receivedChars: 0,
+    lastSentAt: context.startedAt,
     status: 'completed',
     failureReason: null,
     truncated: false,
@@ -53,7 +57,7 @@ export function createAskStream(context: AskContext): AskStream {
       streamEnded: ended,
     });
 
-  return { readable, settle };
+  return { readable, settle, disconnect: () => source.disconnect() };
 }
 
 async function openStream(context: AskContext): Promise<AskStream | Response> {
@@ -73,12 +77,38 @@ async function openStream(context: AskContext): Promise<AskStream | Response> {
   }
 }
 
-export async function startAsk(req: Request): Promise<AskStart> {
+function onVisitorGone(signal: AbortSignal, leave: () => void): void {
+  if (signal.aborted) leave();
+  else signal.addEventListener('abort', leave, { once: true });
+}
+
+function dropUnstartedAsk(context: AskContext): AskStart {
+  afterResponse(() => recordUnstartedAsk(context));
+  const headers = { [REQUEST_ID_HEADER]: context.requestId };
+  return { ok: false, response: new Response(null, { status: HTTP_STATUS.noContent, headers }) };
+}
+
+function listenUntilSettled(visitor: Request, stream: AskStream): void {
+  onVisitorGone(visitor.signal, stream.disconnect);
+  afterResponse(async () => {
+    try {
+      await stream.settle();
+    } finally {
+      visitor.signal.removeEventListener('abort', stream.disconnect);
+    }
+  });
+}
+
+export async function startAsk(req: Request, visitor: Request = req): Promise<AskStart> {
   const preflight = await preflightAsk(req);
   if (!preflight.ok) return preflight;
 
+  if (visitor.signal.aborted) return dropUnstartedAsk(preflight.context);
+
+  const linked = linkAskTurn(preflight.context.requestId, preflight.context.conversationId);
   const stream = await openStream(preflight.context);
+  await linked;
   if (stream instanceof Response) return { ok: false, response: stream };
-  afterResponse(stream.settle);
+  listenUntilSettled(visitor, stream);
   return { ok: true, requestId: preflight.context.requestId, readable: stream.readable };
 }

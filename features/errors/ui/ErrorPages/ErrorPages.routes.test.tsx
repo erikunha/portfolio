@@ -1,4 +1,5 @@
-import { render, screen, waitFor, within } from '@testing-library/react';
+import { act, render, screen, waitFor, within } from '@testing-library/react';
+import { StrictMode } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { RouteErrorPage } from '@/app/_composition/RouteErrorPage.client';
@@ -6,6 +7,7 @@ import NotFound, { metadata } from '@/app/(en)/[...missing]/not-found';
 import { errorsContent } from '@/content/errors';
 import { ErrorsContentSchema } from '@/content/schemas';
 import { SITE_LOCALE } from '@/content/site-locale';
+import { EMAIL_ADDRESS } from '@/content/social-urls';
 import { ellipsizeRef } from '@/features/errors/ui/ErrorPages/ErrorPages.client';
 import { GlobalErrorPage } from '@/features/errors/ui/ErrorPages/GlobalErrorPage.client';
 import { setupUser } from '@/tests/support/user';
@@ -80,6 +82,8 @@ describe('NotFound', () => {
   });
 });
 
+const LONG_DIGEST = '4d2c91aa7b30e8aa';
+
 describe('RouteErrorPage', () => {
   beforeEach(() => {
     Reflect.deleteProperty(window, ERROR_BRIDGE_STATE_KEY);
@@ -144,9 +148,59 @@ describe('RouteErrorPage', () => {
       ),
     );
   });
+
+  const copyContent = errorsContent[SITE_LOCALE.en].serverError;
+  const region = () => within(screen.getByRole('main')).getByRole('status');
+  const pressCopy = (user: ReturnType<typeof setupUser>) =>
+    user.click(screen.getByRole('button', { name: copyContent.copyAriaLabel }));
+
+  it('shows the copy confirmation on screen', async () => {
+    const user = setupUser();
+    vi.stubGlobal('navigator', {
+      ...navigator,
+      clipboard: { writeText: vi.fn().mockResolvedValue(undefined) },
+    });
+    render(<RouteErrorPage error={makeError(LONG_DIGEST)} retry={vi.fn()} />);
+    await pressCopy(user);
+    await waitFor(() => expect(region().textContent).toBe(copyContent.copiedAnnouncement));
+    expect(region().getAttribute('class')).toBe('err-ref-status');
+  });
+
+  it('shows the whole reference when the copy is refused', async () => {
+    const user = setupUser();
+    const writeText = vi.fn().mockRejectedValue(new DOMException('denied', 'NotAllowedError'));
+    vi.stubGlobal('navigator', { ...navigator, clipboard: { writeText } });
+    render(<RouteErrorPage error={makeError(LONG_DIGEST)} retry={vi.fn()} />);
+    await pressCopy(user);
+    await waitFor(() =>
+      expect(region().textContent).toBe(`${copyContent.refLabel} ${LONG_DIGEST}`),
+    );
+    expect(region().getAttribute('class')).toBe('err-ref-status');
+  });
+
+  it('shows the whole reference without a clipboard', async () => {
+    const user = setupUser();
+    vi.stubGlobal('navigator', { ...navigator, clipboard: undefined });
+    render(<RouteErrorPage error={makeError(LONG_DIGEST)} retry={vi.fn()} />);
+    await pressCopy(user);
+    await waitFor(() =>
+      expect(region().textContent).toBe(`${copyContent.refLabel} ${LONG_DIGEST}`),
+    );
+    expect(region().getAttribute('class')).toBe('err-ref-status');
+  });
+
+  it('shows a markup-shaped digest as text', async () => {
+    const user = setupUser();
+    const digest = '<img src=x onerror=alert(1)>';
+    const writeText = vi.fn().mockRejectedValue(new DOMException('denied', 'NotAllowedError'));
+    vi.stubGlobal('navigator', { ...navigator, clipboard: { writeText } });
+    render(<RouteErrorPage error={makeError(digest)} retry={vi.fn()} />);
+    await pressCopy(user);
+    await waitFor(() => expect(region().textContent).toContain(digest));
+    expect(screen.queryByRole('img')).toBeNull();
+  });
 });
 
-const LONG_DIGEST = '4d2c91aa7b30e8aa';
 const ELAPSED_MS = 12004.6;
 
 describe('RouteErrorPage panic layout', () => {
@@ -205,31 +259,63 @@ describe('ellipsizeRef', () => {
 });
 
 describe('GlobalErrorPage', () => {
-  beforeEach(() => {
+  beforeEach(async () => {
+    await vi.dynamicImportSettled();
+    Reflect.deleteProperty(window, ERROR_BRIDGE_STATE_KEY);
     vi.stubGlobal('fetch', vi.fn().mockResolvedValue(new Response(null, { status: 204 })));
   });
-  afterEach(() => {
+  afterEach(async () => {
+    await act(() => vi.dynamicImportSettled());
     vi.unstubAllGlobals();
   });
 
-  it('carries the same reference block as the route error page once its body loads', async () => {
-    render(<GlobalErrorPage error={makeError(LONG_DIGEST)} retry={vi.fn()} />, {
+  it.each([null, undefined, 'boom', 42])('still renders when %s is thrown', (thrown) => {
+    render(<GlobalErrorPage error={thrown as unknown as Error} retry={vi.fn()} />, {
       container: document,
     });
     const copy = errorsContent[SITE_LOCALE.en].serverError;
-    const code = await screen.findByText('4d2c...e8aa');
-    expect(code.getAttribute('title')).toBe(LONG_DIGEST);
-    expect(screen.getByRole('button', { name: copy.copyAriaLabel })).not.toBeNull();
+    expect(screen.getByRole('button', { name: copy.retryLabel })).toBeTruthy();
   });
 
-  it('omits the reference block when there is no digest', async () => {
+  it('shows the whole digest as text in the reference block', () => {
+    render(<GlobalErrorPage error={makeError(LONG_DIGEST)} retry={vi.fn()} />, {
+      container: document,
+    });
+    const code = screen.getByText(LONG_DIGEST);
+    expect(code.tagName).toBe('CODE');
+    expect(code.parentElement?.getAttribute('class')).toBe('err-ref');
+  });
+
+  it('ends the page at the ways out when there is no digest', async () => {
     render(<GlobalErrorPage error={makeError()} retry={vi.fn()} />, { container: document });
+    await act(() => vi.dynamicImportSettled());
     const copy = errorsContent[SITE_LOCALE.en].serverError;
-    await screen.findByText(copy.bootRender, { exact: false });
-    expect(screen.queryByRole('button', { name: copy.copyAriaLabel })).toBeNull();
+    expect(screen.getByRole('main').textContent).toBe(
+      `${copy.code}${copy.message}${copy.retryLabel}${copy.home.label}email ${EMAIL_ADDRESS}`,
+    );
   });
 
-  it('renders its own html and body with a retry control and a way home before the body loads', () => {
+  it('reports each error once, even when Strict Mode runs the effect twice', async () => {
+    const error = makeError(LONG_DIGEST);
+    const page = (
+      <StrictMode>
+        <GlobalErrorPage error={error} retry={vi.fn()} />
+      </StrictMode>
+    );
+    const { rerender } = render(page, { container: document });
+    await waitFor(() => expect(fetch).toHaveBeenCalled());
+    rerender(page);
+    await act(() => vi.dynamicImportSettled());
+
+    expect(fetch).toHaveBeenCalledTimes(1);
+    const [url, init] = vi.mocked(fetch).mock.calls[0] ?? [];
+    expect(url).toBe('/api/log');
+    const payload = JSON.parse(String((init as RequestInit).body));
+    expect(payload.message).toBe('[GlobalError] boom');
+    expect(payload.digest).toBe(LONG_DIGEST);
+  });
+
+  it('renders its own html and body with a retry control and a way home', () => {
     const markup = renderToStaticMarkup(<GlobalErrorPage error={makeError()} retry={vi.fn()} />);
     expect(markup.startsWith('<html')).toBe(true);
     expect(markup).toContain('<body');

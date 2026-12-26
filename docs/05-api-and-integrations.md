@@ -11,7 +11,7 @@ export function defineHandler<TSchema extends ZodTypeAny>(
   opts: DefineHandlerOpts<TSchema>,
 ): (req: NextRequest) => Promise<Response>;
 // opts: { schema, rateLimit, maxBodyBytes, rateLimitErrorMessage?, acceptsBeacons?, handler }
-// ctx passed to handler: { body, ipHash, requestId, req }
+// ctx passed to handler: { body, ipHash, receivedAtMs, requestId, req }
 ```
 
 **Pipeline order.** The order is the security property.
@@ -20,41 +20,52 @@ export function defineHandler<TSchema extends ZodTypeAny>(
    Contact, ask and `/api/log/forget` answer 415 to a body that is not `application/json`, after the rate limit and before reading it, because a cross-site `text/plain` post skips the browser preflight. `/api/log` and `/api/vitals` receive beacons, so they set `acceptsBeacons` and keep only the `Sec-Fetch-Site` check.
    When that header is absent, an `Origin` whose host is not the request `Host` is refused the same way (`isForeignRequest`). A request with neither header (curl, server calls) passes.
    Then `ipHash = clientRateLimitKey(req)`, the salted hash of the `getClientIp` bucket.
-   If the salt cannot be resolved, the request ends with `503 storage_unavailable` before the limiter or the body read.
+   Hashing never fails a request: without the shared salt in time it uses an instance salt (see the security surface).
 2. Rate limit before the body parse: `rateLimit().limit(ipHash)`.
    On a throw from the limiter the handler logs and fails open. For contact, a shared limiter that throws or times out (1 second for each of its two counters) does not reach the handler: `lib/rate-limit/rate-limit.ts` applies the same limit in memory, per server instance, so it is not a global quota ([ADR 0025](./adr/0025-rate-limit-fallback.md)). Missing Redis credentials still fail open.
    On `!success` it answers `429` with `Retry-After` in whole seconds (rounded up, at least 1) from the limiter's `reset`, or no header when the limiter returns no usable reset.
    The shell turns the header into a countdown. Without it an answer line shows no duration, and the receipt's erase control waits 60 seconds.
 3. Read the body up to `maxBodyBytes`, then parse it as JSON. A parse error answers `400 invalid_json`.
 4. Validate with `schema.safeParse(raw)`. A failure answers `400 validation_failed` with `issues`, each only a field `path` and a `code`.
-5. Call `handler(ctx)` with the `ipHash` from step 1. The context carries no raw IP.
+5. Call `handler(ctx)` with the `ipHash` from step 1 and `receivedAtMs`, the time the request arrived. The context carries no raw IP.
 
 **Envelope.** Success is `{ ok: true, requestId, data? }`. Error is `{ ok: false, requestId, error: { code, message, issues? } }`. Every response carries `X-Request-Id`.
 
-`ApiErrorCode` is one of `rate_limited`, `invalid_json`, `invalid_body`, `validation_failed`, `forbidden_origin`, `unauthorized` and `storage_unavailable`. `withBodyLimit` also returns `payload_too_large` (HTTP 413) in the same envelope.
+`readBoundedBody` waits at most 5 seconds for the whole body, on every route that uses it. Past that the answer is `400 invalid_body`.
+
+`ApiErrorCode` is one of `rate_limited`, `invalid_json`, `invalid_body`, `validation_failed`, `forbidden_origin`, `unauthorized` and `storage_unavailable`. `withBodyLimit` also returns `payload_too_large` (HTTP 413) and `/api/psi-refresh` returns `refresh_failed` (HTTP 500), both in the same envelope.
 
 The GET and cron routes (`/api/healthz`, `/api/status`, `/api/lighthouse`, `/api/psi-refresh`, `/api/contact-retry`, `/api/error-digest`) and `/api/measured-revalidate` return their 429 and 401 failures in this envelope.
-`/api/contact-retry`, `/api/error-digest` and `/api/measured-revalidate` use it for success too; the other success bodies stay bare JSON.
+`/api/lighthouse`, `/api/psi-refresh`, `/api/contact-retry`, `/api/error-digest` and `/api/measured-revalidate` use it for success too.
+`/api/healthz`, `/api/status` and `/api/erik.json` answer success with bare JSON, because readers outside these routes parse those bodies.
+[`STANDARDS.md`](../STANDARDS.md) chapter 2 lists every exception.
 `/api/ask` answers its pre-stream failures as `{ error: string }`, which `useAskStream` and the MCP `ask_erik` tool parse.
 A body it cannot read, such as one over the cap, uses the shared envelope.
 
 `/api/psi-refresh` also stores the lab metric breakdown per strategy in `lh:metrics:<strategy>` (FCP, LCP, TBT, CLS, Speed Index, the LCP element selector and `fetchedAt`, with `null` for a missing audit).
 It has the same 25-hour lifetime as the scores.
-The route returns it as `metrics: { desktop, mobile }` beside `desktop`, `mobile` and `durationMs`.
+The route returns it as `data.metrics: { desktop, mobile }` beside `data.desktop`, `data.mobile` and `data.durationMs`.
+When a strategy fails it answers 500 with `refresh_failed` and one `error.issues` entry per failed strategy.
 An answer with any of the four category scores missing or null counts as a failed read: nothing is stored, and pages keep the last good scores marked stale, or show them as unavailable when there are none.
 
-When the store fails or misses its 2 second deadline, `/api/contact` sends the message with no stored copy and answers `200` if Resend accepts it.
-Each server instance makes at most 20 such sends in 24 hours; past that, or when the send fails, it answers `502 storage_unavailable`.
+`/api/contact` answers under a message id, not the request id: a UUID from an HMAC-SHA-256 of the cleaned name, email and message, with a key derived from `RESEND_API_KEY` (`features/contact/server/message-id.ts`). With no key it is a random UUID.
+It is the response `requestId`, the `X-Request-Id` header, the record key, the Resend idempotency key and the `Ref:` line of the email.
+The same message sent again is the same message: it has one stored record, and Resend sends it once within its 24 hour window.
+Refusals made before that id exists (403, 415, 413, 400, 429) carry a random request id.
+
+When the store fails or misses its 2 second deadline, `/api/contact` still sends the message and answers `200` if Resend accepts it.
+Each server instance makes at most 20 such sends in 24 hours.
+If the send fails, the queue steps run anyway and answer `202 queued` when the write had landed late, else `502 storage_unavailable`.
 The queue steps after a failed send share a 3 second deadline; past it the answer is `502 delivery_unavailable`.
-With the two rate-limit counters and the 10 second send, the route answers within 17 seconds.
+The request has one budget of 18 seconds from arrival: the send gets 10 seconds or what is left after reserving 3 for the queue, whichever is less, and is skipped when nothing is left.
 
 Contact delivery also uses `202 { ok: false, requestId, error: { code: 'queued', message } }`.
-The message is saved under `contact:msg:<requestId>` for retry, but Resend has not accepted delivery.
-The `/api/contact-retry` cron retries it while it is under 24 hours old, the Resend idempotency window.
-`CONTACT_MAX_RETRY_ATTEMPTS` caps the count.
+The message is saved under `contact:msg:<messageId>` for retry, but Resend has not accepted delivery.
+The `/api/contact-retry` cron sends it at least once, however late the run.
+After a failed send it keeps trying while the latest `queued` answer is under 24 hours old, the Resend idempotency window, and `CONTACT_MAX_RETRY_ATTEMPTS` caps the failed sends.
 [`ARCHITECTURE.md`](../ARCHITECTURE.md) describes the retry.
 
-`ContactForm` shows the 202 as saved with delivery pending and offers LinkedIn for a faster reply.
+`ContactForm` shows the 202 as saved with the send not confirmed and offers LinkedIn for a faster reply.
 It never shows a server `error.message`.
 It maps `error.code` to locale copy (`contactErrorMessage` in `content/contact-rules.ts`).
 A `200` carries the `requestId`, the same id stored as the message key and printed as `Ref:` in the email.
@@ -63,33 +74,31 @@ A `200` carries the `requestId`, the same id stored as the message key and print
 
 | Route                | Method     | Built on                        | What it does                                                                        | Auth/secret                  | Failure mode                                                                                                                                                                                                             |
 | -------------------- | ---------- | ------------------------------- | ----------------------------------------------------------------------------------- | ---------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `/api/ask`           | POST       | bespoke (streaming)             | LLM "ask Erik", `text/plain` stream                                                 | AI Gateway key/OIDC; Upstash | 429 past 8 an hour per client; the redacted exchange is kept 90 days in `ask:log:*`; dedup fail-open; rate limit falls back to a per-instance count on outage (429 carries `Retry-After`); mid-stream errors → `STREAM_ERR_SENTINEL`; 30s/15s/1s timeouts; budget fail-closed                                                                           |
-| `/api/contact`       | POST       | `defineHandler`                 | contact form → KV (90-day audit) → Resend                                           | `RESEND_API_KEY`             | 429 past 3 per 10 minutes or 10 per day per client; filled `hp_check` honeypot → 400 `rejected`; KV failure or 2s deadline → sent without a copy (200), or 502 `storage_unavailable` when that send fails or 20 were made in 24h by the instance; accepted → 200; provider error or 10s timeout → outbox and 202 `queued`; full outbox (200 pending) or an outbox write whose id is confirmed absent → stored message deleted and 502 `delivery_unavailable`; unreadable outbox or queue steps past 3s → message kept and 502 `delivery_unavailable` |
-| `/api/contact-retry` | GET (cron) | bespoke                         | retries pending contact messages, oldest first                                      | **`CRON_SECRET`** Bearer     | 401 for missing/wrong secret; counts in `data`; twice daily, `0 4 * * *` and `0 16 * * *`; up to 3 retries while under 24 hours old; each drop is logged with its reason; a give-up (past 24 hours or out of attempts) shows in `/api/status`; a finished run is recorded                                                                                    |
+| `/api/ask`           | POST       | bespoke (streaming)             | LLM "ask Erik", `text/plain` stream                                                 | AI Gateway key/OIDC; Upstash | 429 past 8 an hour or 20 per UTC day per client; the redacted exchange is kept 90 days in `ask:log:*`; dedup fail-open; rate limit falls back to a per-instance count on outage (429 carries `Retry-After`); mid-stream errors → `STREAM_ERR_SENTINEL`; 30s/12s/1s timeouts; budget fail-closed                                                                           |
+| `/api/contact`       | POST       | `defineHandler`                 | contact form → KV (90-day audit) → Resend                                           | `RESEND_API_KEY`             | 429 past 3 per 10 minutes or 10 per day per client; body not in after 5s → 400 `invalid_body`; filled `hp_check` honeypot → 400 `rejected`; KV failure or 2s deadline → sent without a copy (200), or 502 `storage_unavailable` when that send fails or 20 were made in 24h by the instance; accepted → 200; provider error or 10s timeout → outbox and 202 `queued`; full outbox (200 pending) or an outbox write whose id is confirmed absent → stored message deleted and 502 `delivery_unavailable`; unreadable outbox or queue steps past 3s → message kept and 502 `delivery_unavailable` |
+| `/api/contact-retry` | GET (cron) | bespoke                         | retries pending contact messages, oldest first                                      | **`CRON_SECRET`** Bearer     | 401 for missing/wrong secret; counts in `data`; twice daily, `0 4 * * *` and `0 16 * * *`; every queued message is sent at least once; after a failed send, up to 3 failures while under 24 hours old; each drop is logged with its reason; a give-up (past 24 hours or out of attempts) shows in `/api/status`; a finished run is recorded                                                                                    |
 | `/api/healthz`       | GET        | bespoke                         | liveness probe: SHA; function up and Redis reachable | none                         | 200 ok, **503 degraded** when Redis does not answer a ping; 429 past 120 a minute per client (fail-open, `Retry-After: 60`); `no-store` |
 | `/api/status`        | GET        | bespoke                         | freshness: SHA, PSI age, `stale` flag, scheduled jobs, contact give-ups | none                         | 200, or 429 past the 120 a minute limit it shares with `/api/healthz`; `stale` true when `meta:psi-last-run` is missing, invalid or older than 25h, when `lh:scores:desktop` or `lh:scores:mobile` is missing, malformed or older than 25h, or when Redis fails; `psiScores` has one boolean per strategy; `jobs` and `contactGiveUps` as described below the table; `no-store` |
-| `/api/error-digest`  | GET (cron) | bespoke                         | daily digest of the previous UTC day's client error fingerprints (`errday:<day>` index, `err:*`, `errlast:*`, `errn:*`, `erruntag:*`) | **`CRON_SECRET`** Bearer     | 401 on bad secret; mails fingerprints that are new (no `errseen:<fp>`) or at 20+ reports; leaves out fingerprints tagged `origin` foreign or crawler in every release, and counts them in one line; adds a line when `errcap:<day>` shows the global report cap was reached; URLs and bare hosts become `<url>`; 503 when the index read fails; 502 when the mail fails (markers stay unset); a truncated index read mails what it found, flags it and sets no markers; a run that leaves nothing unsent is recorded; error records live 7 days and `errseen:*` markers 30; with something to mail and no `RESEND_API_KEY` it answers 200 with `mailed: false`, sets no markers and is not recorded, so `/api/status` shows the job late; `0 5 * * *` |
-| `/api/psi-refresh`   | GET (cron) | bespoke                         | daily PSI refresh, writes freshness key                                             | **`CRON_SECRET`** Bearer     | 401 on bad secret; 500 when a strategy fails; partial-fail still writes key; only a run with both strategies fresh is recorded as a job success; forced refresh retries HTTP 429/5xx and an answer with missing scores (2 attempts, 500 to 1000ms backoff) within the remaining time budget (`0 3 * * *`)                                                         |
+| `/api/error-digest`  | GET (cron) | bespoke                         | daily digest of the previous UTC day's client and server error fingerprints (`errday:<day>` index, `err:*`, `errlast:*`, `errn:*`, `erruntag:*`) | **`CRON_SECRET`** Bearer     | 401 on bad secret; mails fingerprints that are new (no `errseen:<fp>`) or at 20+ reports; leaves out fingerprints tagged `origin` foreign or crawler in every release, and counts them in one line; server fingerprints (`srv-`) get their own block, and each block lists at most 25; adds one line for each daily cap that was reached, naming it: `errcap:<day>` for the global client report cap, `errcapsrv:<day>` for the server error cap; URLs and bare hosts in messages and releases become `<url>`; 503 when the index read fails; 502 when the mail fails (markers stay unset); a truncated index read mails what it found, flags it and sets no markers; a run that leaves nothing unsent is recorded; error records live 7 days and `errseen:*` markers 30; with something to mail and no `RESEND_API_KEY` it answers 200 with `mailed: false`, sets no markers and is not recorded, so `/api/status` shows the job late; `0 5 * * *` |
+| `/api/psi-refresh`   | GET (cron) | bespoke                         | daily PSI refresh, writes freshness key                                             | **`CRON_SECRET`** Bearer     | 401 on bad secret; 500 `refresh_failed` when a strategy fails; partial-fail still writes key; only a run with both strategies fresh is recorded as a job success; forced refresh retries HTTP 429/5xx and an answer with missing scores (2 attempts, 500 to 1000ms backoff) within the remaining time budget (`0 3 * * *`)                                                         |
 | `/api/measured-revalidate` | POST | bespoke | marks the Measured cache tags stale so the static home re-reads Redis: `target=ask` (`measured:ask-eval`), `psi` (`measured:psi-scores`) or `all`; reads and writes no Redis | **`CRON_SECRET`** Bearer | 401 on a missing or wrong secret; 400 for a missing, repeated or other `target`; `revalidateTag(tag, 'max')`, so no view waits; called by `ask-eval.yml` and `measured-refresh.yml`, no cron entry |
-| `/api/csp-report`    | POST       | `withRateLimit`                 | CSP violation sink                                                                  | per-IP sliding window, 60 a minute (`rl:csp-report`) | reads at most 4096 bytes of `application/csp-report` or `application/reports+json`; logs one `csp violation` warning per report (directive, blocked host, document path, disposition), at most 10 per request; drops browser-extension sources; answers 204; 400 for another content type, 413 past the cap |
+| `/api/csp-report`    | POST       | `withRateLimit`                 | CSP violation sink                                                                  | per-IP sliding window, 60 a minute (`rl:csp-report`) | reads at most 4096 bytes of `application/csp-report` or `application/reports+json`; logs one `csp violation` warning per report (directive, blocked host, document path, disposition), at most 10 per request; drops browser-extension sources; adds the logged violations to the daily counter `csp:report:<day>` (below); answers 204; 400 for another content type, 413 past the cap |
 | `/api/erik.json`     | GET        | exempt                          | machine-readable hiring profile                                                     | none                         | no rate limit; `Cache-Control: public, max-age=86400, stale-while-revalidate=3600`                                                                                                                                                                                    |
-| `/api/lighthouse`    | GET        | bespoke                         | stored desktop PSI scores                                                           | `PSI_API_KEY` (server side)  | per-IP limit of 30 a minute (429, fail-open); a cache miss calls PSI, then serves the last good score (kept 7 days) or the all-zero `LIGHTHOUSE_FALLBACK`                                                                                                                                         |
-| `/api/log`           | POST       | `defineHandler`                 | client error capture → KV (7d TTL, stack cut to 4096 chars); one record per fingerprint, latest report in `errlast:*`, day index in `errday:*`, repeats counted in `errn:*`, an untagged report marked in `erruntag:*`; an invalid `release`, digest or motion is dropped, not refused                         | none                         | 429 past 10 a minute per client, daily caps in the limiter table; the user agent is kept, cut to 500 chars; a message starting with `[smoke]` is answered ok and not stored; record write fail → 503; repeat-counter fail → 200 with a warning log; **no IP stored** (forget-exempt)                                                                                                                                                                          |
+| `/api/lighthouse`    | GET        | bespoke                         | stored desktop PSI scores, in `data`                                                | `PSI_API_KEY` (server side)  | per-IP limit of 30 a minute (429, fail-open); a cache miss calls PSI, then serves the last good score (kept 7 days) or the all-zero `LIGHTHOUSE_FALLBACK`                                                                                                                                         |
+| `/api/log`           | POST       | `defineHandler`                 | client error capture → KV (7d TTL, stack cut to 4096 chars); every stored field has a cleaning rule in `features/errors/server/error-store.ts`, and a field with no rule is not stored: `message`, `stack`, `url` and the user agent lose email addresses, tokens, named secrets, international and area-code phone numbers and formatted CPF numbers (`lib/log/redact.ts`); `url`, `message` and `stack` lose the queries and fragments of addresses, and stack frames keep line and column; a `message` or `stack` that arrives at its limit is cut back to the last delimiter before a possible secret, or to the secret's own name, and ends in `<cut>`; `release`, `ts`, `motion` and `digest` are stored only in their expected shape; one record per fingerprint, latest report in `errlast:*`, day index in `errday:*`, repeats counted in `errn:*`, an untagged report marked in `erruntag:*`; an invalid `release`, digest, motion or over-long `url` is dropped, not refused                         | none                         | 429 past 10 a minute per client, daily caps in the limiter table; the user agent is kept, cleaned and then cut to 500 chars; a message starting with `[smoke]` is answered ok and not stored; record write fail → 503; repeat-counter fail → 200 with a warning log; **no IP stored** (forget-exempt)                                                                                                                                                                          |
 | `/api/vitals`        | POST       | `defineHandler`                 | field LCP, INP and CLS attribution from `navigator.sendBeacon` → weekly capped list `vitals:<yyyy>-W<ww>` (21d TTL, newest 6,000); the first beacon of a page view (`firstOfView: true`) also counts `kept` in `vitals:day:<yyyy-mm-dd>`; a strict `{"automated":true}` body counts `excluded` there under its own daily caps (`rl:vitals:auto:*`) | none                         | 429 past 30 a minute per client; body cap 2048 bytes; tags and landmarks reduced to an allow list; release a 7 to 40 char hex SHA; no Redis credentials → ok with no log; past a daily cap the route answers ok and drops the record; write failure → 503; no IP, user agent, timestamp or URL stored |
-| `/api/log/forget`    | POST       | `defineHandler`                 | GDPR/LGPD erasure by `requestId`: the ask log row and every row of its conversation (`ask:conv:<id>`), `contact:msg:<id>` and its outbox entry | none                         | 429 past 21 an hour per client; deletes across 91 day-partitions (the 90-day TTL plus today), 100 keys per `DEL`; a lookup failure answers 503 and deletes nothing; a 10-minute `ask:forgotten:<id>` tombstone makes a later ask log write delete its own row; never returns a count |
-| `/api/mcp`           | GET, POST  | `withRateLimit` + `withBodyLimit` + `mcp-handler` | read-only MCP server over stateless Streamable HTTP                                 | none                         | per-IP sliding window of 60 requests a minute on GET and POST, fail-open, `429 rate_limited` with `Retry-After`; POST bodies over 4096 bytes return 413 before parsing; subscriptions disabled; GET returns 405; `maxDuration=60`                                                                                                         |
+| `/api/log/forget`    | POST       | `defineHandler`                 | GDPR/LGPD erasure by `requestId`: the ask log row and every row of its conversation (`ask:conv:<id>`, also found through `ask:conv-of:<id>` when the row is missing or not yet written, with every `conv-of` link in that set), `contact:msg:<id>` and its outbox entry | none                         | 429 past 21 an hour per client; deletes across 91 day-partitions (the 90-day TTL plus today), 100 keys per `DEL`; a lookup failure answers 503 and deletes nothing; a 10-minute `ask:forgotten:<id>` tombstone makes a later ask log write delete its own row; never returns a count |
+| `/api/mcp`           | GET, POST  | `withRateLimit` + `withBodyLimit` + `mcp-handler` | read-only MCP server over stateless Streamable HTTP                                 | none                         | per-IP sliding window of 60 requests a minute on GET and POST, fail-open, `429 rate_limited` with `Retry-After`; POST bodies over 4096 bytes return 413 before parsing; subscriptions disabled; one JSON-RPC message per POST, so an array is `400 validation_failed`; a request from another site is `403 forbidden_origin` on GET and POST; GET returns 405; `maxDuration=60`                                                                                                         |
 
 `/api/status` reports each scheduled job under `jobs`, keyed `psi-refresh`, `contact-retry` and `error-digest`, as `{ lastSuccessAt, overdue }`.
 A job is overdue when its last success is older than the gap between its scheduled runs (24, 12 and 24 hours) plus 2 hours of grace.
 A job with no record has `null` in both fields: unknown, not healthy.
 The record `meta:job-run:<job>` lives 30 days, and a failed write is logged without failing the job.
-`contactGiveUps` counts the messages the retry gave up on: ids in `contact:outbox:gave-up`, kept 90 days from the latest give-up and dropped by erasure.
+`contactGiveUps` counts the messages the retry gave up on: ids in `contact:outbox:gave-up`, each counted for 90 days from its give-up, then removed, and dropped by erasure.
 Any value above 0 is the signal, and the response carries no message data.
 `jobs` or `contactGiveUps` is `null` when Redis cannot be read.
 
 `/api/contact-retry` returns `{ ok: true, requestId, data: { sent, failed, expired, exhausted } }` with a matching `X-Request-Id` header.
-`data.releaseFailed` appears only when releasing a reserved attempt at the start deadline failed.
-That failure is logged as `contact retry release failed` and never counted in `failed`.
 
 Routes answer with the codes in `HTTP_STATUS` (`lib/http/http-status.ts`). The ask and contact routes read the page language from the `x-site-locale` header (`SITE_LOCALE_HEADER` in `lib/http/stream-protocol.ts`) through `localeFromRequest` (`lib/server/request-locale.ts`). An unknown value falls back to English.
 
@@ -116,7 +125,13 @@ Every cron route and `/api/measured-revalidate` check the `CRON_SECRET` bearer t
 `maxSubscriptions: 0` configures stateless operation.
 Every request passes a per-IP limit (`getMcpLimit`, 60 a minute, fail-open) before the body is read, so `get_profile` is limited too.
 `ask_erik` also shares the ask limits and spend budget.
+The tool passes the MCP request to `askOnce`, so a client that leaves stops the model call. The stream holds that request until the answer is settled, because a collected `Request` no longer passes on an abort.
 Every MCP request logs one `api request` line from `withRateLimit`, 429s included.
+
+`singleOwnMessage` in `app/api/mcp/route.ts` runs before the transport, after the rate limit and, on POST, after the body cap.
+It refuses a request from another site with `403 forbidden_origin`, by the same `isForeignRequest` rule the other routes use, so a client that sends no `Origin` still passes.
+It refuses a POST whose body is a JSON array, an empty one included, with `400 validation_failed`, so one request runs at most one tool.
+A body that is not readable JSON goes on to the transport, which answers its own parse error.
 
 Both tools declare `annotations`.
 `get_profile` is read-only, idempotent and closed-world, so clients can skip confirmation.
@@ -139,6 +154,7 @@ The limiters:
 | Key             | Limit                       | Used by                                                                                       |
 | --------------- | --------------------------- | --------------------------------------------------------------------------------------------- |
 | `rl:ask`        | 8 / 1h                      | `/api/ask`                                                                                    |
+| `rl:ask:day`    | 20 / 24h, from 00:00 UTC    | `/api/ask`, after the hourly window, so an hourly refusal does not spend it                   |
 | `rl:contact`    | 3 / 10m                     | `/api/contact`                                                                                |
 | `rl:contact:day`| 10 / 24h, from 00:00 UTC    | `/api/contact`, after the 10-minute window                                                    |
 | `rl:mcp`        | 60 / 1m                     | `/api/mcp`, GET and POST                                                                      |
@@ -148,6 +164,8 @@ The limiters:
 | `rl:errlog`     | 10 / 1m                     | `/api/log`                                                                                    |
 | `rl:errlog:day` | 500 / 1d fixed, all clients | `/api/log` (past it the route answers ok and drops the record; a failed check records anyway) |
 | `rl:errlog:ipday` | 50 / 1d fixed, per client | `/api/log` (checked before the shared cap, so one client cannot spend the shared budget) |
+| `rl:errsrv:day` | 100 / 1d fixed, all servers | `instrumentation.ts` (past it, or with the limiter down, the server error is logged and not stored) |
+| `rl:csp-report:day` | 500 / 1d fixed, all clients | `/api/csp-report` (past it, or with the limiter down, the report is not counted) |
 | `rl:vitals`     | 30 / 1m                     | `/api/vitals`                                                                                  |
 | `rl:vitals:day` | 20,000 / 1d fixed, all clients | `/api/vitals` (past it the route answers ok and drops the record; a failed check records anyway) |
 | `rl:vitals:ipday` | 40 / 1d fixed, per client  | `/api/vitals` (checked before the shared cap)                                                  |
@@ -164,7 +182,24 @@ An IPv4-mapped IPv6 address becomes the IPv4 address.
 
 No limiter sees that bucket.
 `clientRateLimitKey` (`lib/server/rate-limit-key.ts`) hashes it with the salt first, and every client limiter takes the branded `RateLimitIdentifier` only that helper returns, so a key reads `rl:<name>:<16 hex>`.
-The shared daily caps of `/api/log` and `/api/vitals` each use one fixed key inside their getter.
+The shared daily caps of `/api/log`, `/api/vitals`, server errors and the CSP counter each use one fixed key inside their getter.
+
+**Server errors.** `onRequestError` in `instrumentation.ts` logs each unhandled error and then stores it through
+`features/errors/server/error-store.ts`, under the same `err:*` keys as a client report. The record holds the error
+name, the stack frames, the route path, the release and the digest. It never holds the message, the query string, a
+header, an address or a user agent. Its fingerprint starts with `srv-`, which `/api/log` cannot produce, it carries
+no `origin`, and it spends only `rl:errsrv:day`. Past that cap the record is dropped, the drop is logged and
+`errcapsrv:<day>` is kept for two days, so the digest names the server cap.
+Each instance writes a cap marker, `errcap:<day>` or `errcapsrv:<day>`, once per day, and tries again on the next
+drop if the write fails.
+Each report takes its UTC day once, before the shared cap is checked, and files the record and the marker under it.
+The hook stores the record through `afterResponse` (`lib/server/after-response.ts`). Inside a request scope the write
+runs in `after()`. Outside one, as for a route handler error, the platform's `waitUntil` keeps the function alive.
+With neither, the hook waits for the write.
+
+**CSP counter.** `csp:report:<day>` is a hash that lives 30 days. `reports` counts the requests, and each
+`<disposition>|<directive>|<kind>` field counts violations. The directive comes from a fixed list, and the kind is
+`inline`, `eval`, `own-host`, `third-party` or `unknown`. A day whose `reports` reached 500 is incomplete.
 
 **Spend budget.** `MONTHLY_BUDGET_USD = 3`, held as nano-USD under `ask:spend:{yyyy-mm}` (32-day window). A daily slice of one twentieth ($0.15) sits under `ask:spend:day:{yyyy-mm-dd}` (2-day window), so one client cannot spend the month in a few days.
 
@@ -178,16 +213,19 @@ The shared daily caps of `/api/log` and `/api/vitals` each use one fixed key ins
   `store` (Redis down or not configured) uses the `unavailable` copy and counts as `budget-store-unavailable`.
   A refused ask writes no `ask:log` row.
   It leaves an `ask refused` log line and adds to `ask:refused:{yyyy-mm-dd}:{status}`.
-- **Settle.** One `AskReservation` record (the reserved amount, both keys, the IP hash and the question) ends in `settleReservation(reservation, usage | 'none')` or `abandonReservation(reservation)`, or stays charged in full when the usage is unknown.
+  A rate-limit refusal is counted once per client until the limit resets. The limiter marks the next ones as repeats, whether the shared store or the in-memory fallback answered, and they are logged and not counted.
+  That memory is per server instance, so `ask:refused:{yyyy-mm-dd}:rate-limited` can count one client once on each instance. It does not count refused requests.
+- **Settle.** One `AskReservation` record (the request id, the reserved amount, both keys, the IP hash of the lock it holds and the question) ends in `settleReservation(reservation, usage | 'none')` or `abandonReservation(reservation)`, or stays charged in full when nothing can be known about the usage.
   `settleReservation` prices the metered usage with `askBudgetCost` (`features/ask/server/usage.ts`, rates from `features/ask/wire/pricing.ts`: uncached input at the input rate, cache reads at 0.1x, cache writes at 1.25x, output at the output rate).
   It refunds the unused reservation on both keys from an `after()` callback, so the refund survives the end of the response.
-  A stream that ends before its first token with no upstream failure keeps the input tokens charged and refunds the output share.
+  With no usage report, an answer the server stopped (a visitor who left, the stall limit or the request deadline) and a stream that ended before its first token are charged the reserved input, priced as a cache write, plus the text the model wrote at three characters per token. The rest of the output share is refunded.
+  A provider error that followed output, an output guard stop and a finished answer whose usage never arrived keep the whole reservation.
   An upstream failure that produced no output refunds the whole reservation.
-- **Abandon.** `abandonReservation` refunds the reservation and releases the identical-question lock. The route calls it when the stream cannot start.
+- **Abandon.** `abandonReservation` refunds the reservation and releases the identical-question lock. The route calls it when the stream cannot start, and when the request is cancelled before the model call.
 
 `checkIdenticalQuestion(ipHash, q)` (`features/ask/server/dedup.ts`) is a 60s `SET NX EX` dedup and fails open.
-`releaseIdenticalQuestion` deletes the key when a budget refusal, a stream that could not start or an error before the first chunk left the visitor without an answer.
-A stream that errors before its first chunk releases the lock before it reads usage.
+`releaseIdenticalQuestion` takes the request id and deletes the key only while that request holds it. It runs when a budget refusal or a stream that could not start left the visitor without an answer. It also deletes it when the answer did not arrive whole: a provider error or a timeout at any point, or a visitor who left. The lock stays after a complete, truncated, refused or withheld answer.
+An answer that did not arrive whole releases the lock without waiting for its usage or for the stored exchange.
 Preflight releases the lock after a refused reservation, which `reserveBudget` has already refunded.
 
 ## Integrations
@@ -195,7 +233,7 @@ Preflight releases the lock after a refused reservation, which `reserveBudget` h
 ```mermaid
 flowchart LR
     routes["app/api/** handlers"] --> defh["defineHandler / lib"]
-    defh --> redis[("Upstash Redis<br/>rl:* · ask:spend:* · ask:log:* · ask:conv:* · ask:forgotten:* · ask:dedup:* · ask:guard:* · ask:refused:* · errcap:* · err:* · errlast:* · erruntag:* · errday:* · errn:* · errseen:* · contact:msg:* · contact:outbox* · vitals:* · meta:* · lh:scores:* · lh:metrics:* · ask:eval:latest")]
+    defh --> redis[("Upstash Redis<br/>rl:* · ask:spend:* · ask:log:* · ask:conv:* · ask:conv-of:* · ask:forgotten:* · ask:dedup:* · ask:guard:* · ask:refused:* · errcap:* · errcapsrv:* · err:* · errlast:* · erruntag:* · errday:* · errn:* · csp:report:* · errseen:* · contact:msg:* · contact:outbox* · vitals:* · meta:* · lh:scores:* · lh:metrics:* · ask:eval:latest")]
     ask["/api/ask pipeline (features/ask)"] --> gw["Vercel AI Gateway<br/>anthropic/claude-haiku-5.5<br/>ephemeral prompt cache"]
     ask --> redis
     mcp["/api/mcp (mcp-handler)"] -->|"ask_erik: askOnce, in process"| ask
@@ -205,6 +243,7 @@ flowchart LR
     contact --> redis
     retry["/api/contact-retry"] --> redis
     retry --> resend
+    hook["instrumentation.ts onRequestError"] --> redis
     digest["/api/error-digest"] --> redis
     digest --> resend
     psicron["/api/psi-refresh"] --> psi["Google PageSpeed Insights"]
@@ -240,7 +279,7 @@ flowchart LR
 | `injection.ts`      | `isInjectionAttempt` input reject (role tokens, ChatML delimiters, "ignore instructions"; quoted mentions pass); ReDoS-safe |
 | `output-guard.ts`   | Layer 1 streaming guard (per-chunk leak and runaway scan, abort to sentinel, safe across chunk seams) and Layer 2 post-hoc audit. Both fail open |
 | `usage.ts`          | `countAskTokens` turns the SDK usage into billed input, cache read, cache write and output counts; `emitAskUsage` and `onAskUsage` let the eval harness meter a run in-process                  |
-| `redact-pii.ts`     | `redactPii` replaces email addresses, phone numbers and CPF numbers with placeholders before `features/ask/server/interaction-log.ts` stores a question or answer (cut to 500 and 1000 characters; 90-day TTL)                       |
+| `redact-pii.ts`     | `redactPii` replaces email addresses, phone numbers and CPF numbers with placeholders, after `withoutCredentials` (`lib/log/redact.ts`) removes passwords, tokens and keys, before `features/ask/server/interaction-log.ts` stores a question or answer (cut to 500 and 1000 characters; 90-day TTL)                       |
 | `guard-count.ts`, `refusal-count.ts` | per-day Redis counters `ask:guard:{date}:{kind}` and `ask:refused:{date}:{status}` (32-day TTL), both through `incrementDailyCounter` in `daily-counter.ts`, so guard findings and refusals are readable without grepping logs                  |
 
 `features/ask/server/metrics.ts` reads `ask:eval:latest` for the Measured section. [06](./06-ai-development.md#evaluation-tools) covers the eval that writes it.
@@ -272,11 +311,13 @@ It adds to the `ask:guard:{date}:{kind}` counter (`features/ask/server/guard-cou
   `style-src-attr` is in the probe at the enforced value, so it is expected to stay silent.
   Every other directive reports only with `disposition: enforce`.
   `tests/e2e/contracts/csp-report-only-delivery.spec.ts` forces a `connect-src` violation, and `tests/e2e/contracts/csp-inline-surface.spec.ts` walks every route and sees none for the three inline directives.
-- **Static headers.** COOP `same-origin`, `X-Frame-Options: DENY`, `X-Content-Type-Options: nosniff`, `Referrer-Policy: strict-origin-when-cross-origin`, `Permissions-Policy` (camera, microphone, geolocation, payment, usb, serial and browsing-topics off) and HSTS (`max-age=63072000; includeSubDomains`, no preload token).
+- **Static headers.** COOP `same-origin`, `X-Frame-Options: DENY`, `X-Content-Type-Options: nosniff`, `Referrer-Policy: strict-origin-when-cross-origin`, `Permissions-Policy` (camera, microphone, geolocation, payment, usb, serial off) and HSTS (`max-age=63072000; includeSubDomains`, no preload token).
   They sit in the same `headers()` rule as the CSP.
   A second rule sends `Cross-Origin-Resource-Policy: same-origin` on `/_next/static` only, so public files, the OG image and `/api/erik.json` stay embeddable.
 - **Kill switch `ASK_ENABLED`.** The first check in `preflightAsk`. The route serves only for `true` (trimmed, any case) or an unset or blank value; every other value answers 503, and an unknown value logs one warning. See [10](./10-findings-and-debt.md#the-kill-switch-accepts-one-on-value) for the values.
 - **IP hashing (`lib/server/ip-hash.ts`).** `SHA-256(ip + salt)[:16]`.
   The salt is `DEPLOY_SALT` when set, else an auto-generated 32-byte base64 value in prod (`meta:deploy-salt`, SETNX), and the literal `'portfolio'` only outside prod.
+  A request waits at most 500 ms for the shared salt. Past that, or when the read fails, the instance draws a random salt that stays in its memory and retries the shared one after 30 seconds.
+  Under an instance salt the same address gets a different key on each instance, so shared limits and ask deduplication are per instance until the shared salt is read, and counters start again when it is.
   The hash is the rate-limit and duplicate-question key and is never stored in a record, so a salt change restarts every limiter window.
 - **API review.** `.claude/rules/api-boundary.md` is the guidance for API, rate-limit and header edits. No hook blocks a push on a review. The hard gates are the API behavioral tests and the Semgrep findings baseline. The `CodeQL` check is required on `main`.

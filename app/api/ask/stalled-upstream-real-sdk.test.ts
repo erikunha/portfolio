@@ -2,10 +2,9 @@ import { streamText } from 'ai';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { askErrors } from '@/content/ask-errors';
 import { SITE_LOCALE } from '@/content/site-locale';
-import { askReservationCost } from '@/features/ask/server/input-reservation';
 import { stallsAfter, textChunks } from '@/features/ask/testing/ask-model';
 import { askRequest, readBody } from '@/features/ask/testing/ask-route';
-import { ASK_MAX_OUTPUT_TOKENS } from '@/features/ask/wire/limits';
+import { stoppedCost } from '@/features/ask/testing/stopped-cost';
 import { sharedFakeRedis as redis } from '@/tests/support/fake-redis';
 import { type LogSpy, spyOnLog } from '@/tests/support/log';
 
@@ -92,7 +91,7 @@ describe('a stalled upstream with the real AI SDK', () => {
         answer: PARTIAL_ANSWER,
       });
     });
-    const expected = askReservationCost(ASK_MAX_OUTPUT_TOKENS);
+    const expected = stoppedCost(PARTIAL_ANSWER);
     expect(await redis.get(`ask:spend:${day.slice(0, 7)}`)).toBe(expected);
     expect(await redis.get(`ask:spend:day:${day}`)).toBe(expected);
   });

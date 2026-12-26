@@ -213,7 +213,7 @@ describe('summarizeCalibrationStability', () => {
     );
   });
 
-  it('counts the gold cases that agree with the human label in every repeat', () => {
+  it('counts the gold cases that agree with the label in every repeat', () => {
     expect(summary.agreeAllRepeats).toBe(2);
     expect(summary.items).toBe(4);
   });
@@ -257,7 +257,7 @@ describe('formatJudgeStability', () => {
     expect(text).toContain('d [P F F]');
     expect(text).toContain('calibration');
     expect(text).toContain(
-      'agree with human in all 3 repeats (an errored repeat counts as disagreement) 1/2',
+      'agree with the label in all 3 repeats (an errored repeat counts as disagreement) 1/2',
     );
     expect(text).toContain('judge cost ~$1.2345 (3 judge calls per item)');
   });

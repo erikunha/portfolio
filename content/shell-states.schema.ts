@@ -13,6 +13,7 @@ export const ShellStatesSchema = z.object({
   tryCommand: text,
   trySuffix: text,
   slowDown: text,
+  hoursUnit: text,
   minutesUnit: text,
   secondsUnit: text,
   localCommands: text,

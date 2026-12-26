@@ -15,6 +15,12 @@ import { describe, expect, it, vi } from 'vitest';
 import { askOnce } from '@/features/ask/server/ask-once';
 import { registerAgentTools } from '@/lib/agent/mcp-tools';
 import { HIRING_PROFILE } from '@/lib/hiring-profile';
+import {
+  ASK_DAILY_REQUESTS,
+  ASK_HOURLY_REQUESTS,
+  ASK_MAX_QUESTION_CHARS,
+  ASK_REPEAT_WINDOW_S,
+} from '@/lib/rate-limit/ask-limits';
 
 vi.mock('@/app/api/ask/route', () => ({
   POST: vi.fn(
@@ -58,6 +64,41 @@ describe('public/.well-known/agent.json', () => {
     };
     expect(manifest.mcp?.transport).toBe('streamable-http');
     expect(manifest.mcp?.url).toBe('https://www.erikunha.dev/api/mcp');
+  });
+});
+
+describe('published ask limits', () => {
+  it('states in agent.json that the daily window ends at 00:00 UTC', () => {
+    const manifest = JSON.parse(readFileSync(AGENT_JSON_PATH, 'utf8')) as {
+      endpoints?: { name: string; rateLimit?: unknown }[];
+    };
+
+    expect(
+      manifest.endpoints?.find((endpoint) => endpoint.name === 'ask')?.rateLimit,
+    ).toMatchObject({
+      requests: 8,
+      window: '1h',
+      daily: { requests: 20, window: '24h', resetsAt: '00:00 UTC' },
+    });
+  });
+
+  it('tells an MCP client the hourly limit and the UTC day limit', async () => {
+    const client = await connectTestClient();
+    try {
+      const { tools } = await client.listTools();
+
+      expect(tools.find((tool) => tool.name === 'ask_erik')?.description).toContain(
+        `${ASK_HOURLY_REQUESTS} questions per rolling hour and ${ASK_DAILY_REQUESTS} per UTC day, which starts at 00:00 UTC`,
+      );
+      expect(tools.find((tool) => tool.name === 'ask_erik')?.description).toContain(
+        `The same question from that address is refused for ${ASK_REPEAT_WINDOW_S} seconds. Daily and monthly dollar budgets, shared by all callers, cap the cost.`,
+      );
+      expect(
+        tools.find((tool) => tool.name === 'ask_erik')?.inputSchema.properties?.question,
+      ).toMatchObject({ maxLength: ASK_MAX_QUESTION_CHARS });
+    } finally {
+      await client.close();
+    }
   });
 });
 

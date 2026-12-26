@@ -25,7 +25,7 @@ The folders in `components/` serve more than one feature: `BrandLink`, `BreakAft
 Inspect the client directive and imports when tracing a boundary.
 Components commonly use a `Foo/` directory and `index.ts` barrel.
 Vitest tests use `*.test.ts(x)`; component Playwright specs use `*.e2e.ts`.
-`*Lazy` files are code-split wrappers: `ContactFormLazy`, `InteractiveShellLazy` and `ContactTimezoneLazy` use `React.lazy` through `LazyIsland`, and `MatrixRainLazy` in `features/motion/ui/MatrixRain/` uses `next/dynamic` with `ssr: false` (consumed by `GlobalMotion` from the root layout).
+`*Lazy` files are code-split wrappers: `ContactFormLazy`, `InteractiveShellLazy` and `ContactTimezoneLazy` use `React.lazy` through `LazyIsland`, and `MatrixRainLazy` in `features/motion/ui/MatrixRain/` uses `React.lazy` behind a hydration flag, so the server renders nothing for the rain (consumed by `GlobalMotion` from the root layout).
 
 The naming gate scans `app`, `components`, `evals`, `features`, `lib` and `design-system`; `/client/` is an explicit directory-based exception.
 
@@ -40,7 +40,7 @@ Every route except the global error page wraps its content in `SiteShell` (in `a
 | Reading views | `/cv`, `/summary`, `/privacy`, `/pt/cv`, `/pt/summary`, `/pt/privacy` | `ReadingShell` (`PageMain` inside `.reading-view`), filled by `CvPage`, `SummaryPage` or `PrivacyPage` |
 | Links | `/links` (Portuguese), `/links/en` | `LinksPage` with the cached YouTube feed behind `Suspense` |
 | Design system | `/design-system/**` | MDX pages under `app/(en)/design-system/` with their own layout and sidebar |
-| Errors | unmatched paths, route errors, global errors | the `[...missing]` catch-alls call `notFound()` inside `MissingRoute`; `error.tsx` and `global-error.tsx` render `RouteError` and `GlobalErrorPage`, which read the locale from the path |
+| Errors | unmatched paths, route errors, global errors | the `[...missing]` catch-alls call `notFound()` inside `MissingRoute`; `error.tsx` and `global-error.tsx` render `RouteError` and `GlobalErrorPage`, which read the locale from the path. Both screens show the site email as a `mailto:` link (`ErrorEmail`) under the two buttons |
 
 ## Component hierarchy
 
@@ -105,7 +105,7 @@ Focus always lands on a control the visitor can see.
 Hero, About, Career and Footer render separately.
 It renders a `<section id tabIndex={-1} aria-labelledby>` containing a non-interactive `<header>` with an `<h2>`; there is no collapse affordance on any viewport.
 The `<h2>` reads the section name, the icon and the typed command; every module passes `name`.
-Props: `id`, `header`, `mobileHeader?`, `srLabel?`, `name?`, `icon?`, `defer?`, `variant?: 'green'`.
+Props: `id`, `header`, `mobileHeader?`, `name?`, `icon?`, `defer?`, `variant?: 'green'`.
 The `defer` prop still drives `content-visibility` deferral via `data-cv-defer`/`module-deferred`.
 `content/section-labels.ts` supplies readable labels.
 It derives the registry labels and adds the scroll region labels.
@@ -118,7 +118,7 @@ The text remains in the DOM and accessibility tree; no client JavaScript is adde
 
 ## The design system
 
-Eleven primitives in `design-system/components/` (all server components); **nine exported** from `design-system/index.ts` (`Field` and `BrandIcon` are imported by path, not through the barrel, to keep their code out of client chunks).
+Eleven primitives in `design-system/components/` (all server components); **nine exported** from `design-system/index.ts` (`Field` and `BrandIcon` are imported from their folder `index.ts`, not through the barrel, to keep their code out of client chunks).
 The docs also provide the client `CopyButton` under `app/(en)/design-system/_components/`.
 
 | Primitive       | Type       | Variant surface                                                                |
@@ -212,10 +212,29 @@ Islands use one of two rendering rules, to protect INP:
   The typed shell answer paints the same way. The streamed `/api/ask` answer goes to a store outside React (`typed-answer.ts`), and `TypedAnswerLine` paints it into its own node, at most once per `requestAnimationFrame` and with no render.
   The resolved text is only appended to, so a selection in it stays, and only the last few letters are rewritten.
   `typist.ts` sets the rhythm: letters come at an uneven pace, a pause follows a clause or a sentence, and each new letter shows as a green symbol before it resolves. A long backlog speeds the typing up.
-  When the stream ends, the whole answer enters the log at once for assistive technology, visually hidden (`data-held`) while the `aria-hidden` typed copy catches up. Escape, the next command or focus on a held line shows it whole, and the feed keeps its end in view when the held lines enter it.
-  A held line cannot be selected, so a copy during typing has the answer once. With MOTION off or in a hidden tab the answer is never held.
+  When the stream ends, the whole answer enters the log at once for assistive technology, visually hidden (`data-held`) while the `aria-hidden` typed copy catches up. Escape, the next command, focus on a held line or hiding the shell shows it whole, and the feed keeps its end in view when the held lines enter it.
+  A held line cannot be selected, so a copy during typing has the answer once. With MOTION off, or in a tab already hidden when the stream ends, the answer is never held.
 
 Keep animation and drag updates off per-character React state. See the behavioral tests of each island.
 
 Other islands hold ordinary local state. `ContactForm` and `ContactTimezone` share one message store per contact section (`ContactIslandProvider`); this tab's request ids and ask conversation live in `sessionStorage` (`lib/state/request-refs.client.ts`, `features/ask/ui/conversation.client.ts`).
 
+## Component and state rules
+
+Where an island starts and how it is named is in [ADR 0002](adr/0002-dependency-rule.md) and "Component taxonomy". Where state lives, direct DOM writes and streaming are in "State architecture". This section only adds what those do not say.
+
+1. **Effects.** Use an effect only to synchronise with something outside React. Every cleanup leaves the state valid for the setup to run again, because Strict Mode runs setup, cleanup and setup in development. Example: `features/chrome/ui/PositionMeter/PositionMeter.client.tsx`.
+2. **Manual memo.** The React Compiler is off, so memoise by hand only when the work is expensive and the component renders for another reason, or when the identity feeds an effect or a context. `useMemo` is a performance hint, not a guarantee. Example: `land` in `features/contact/ui/ContactTimezone/ContactTimezone.client.tsx`.
+3. **Primitives first.** Before writing another listener or timer, use `observeInView`, `pauseWhileHidden`, `useVisibleInterval`, `useCountdown`, `useAnnouncer`, `useCopyFeedback`, `createListeners`, `afterActivation` or `subscribeMotion` from `lib/hooks`, `lib/dom`, `lib/motion` and `lib/state`.
+4. **Lazy code.** Every `lazy` and `dynamic` import degrades only its own piece, through `LazyIsland`, an `ErrorBoundary` or a fallback in the loader. React caches a rejected load, so the boundary offers a reload, not a retry. There are two exceptions. The time zone panel builds a new `lazy()` for each attempt and offers a retry without a reload (`features/contact/ui/ContactTimezone/ContactTimezoneLazy.client.tsx`). The route error screen falls through to `global-error`. Example: `components/LazyIsland/LazyIsland.client.tsx`.
+5. **React 19.**
+
+| Feature | Rule |
+| --- | --- |
+| `<Activity>` | Not used. Hiding it destroys effects and keeps state. |
+| `useEffectEvent` | For new code. Call it only from effects, never pass it on, never list it as a dependency. |
+| `<form action>` | Keep the current `action` plus `onSubmit` pair. |
+| `useActionState`, `useOptimistic`, `useFormStatus`, server actions | Not adopted. |
+| `use()` | Not used on the client. |
+| React Compiler | Off. |
+| `<Context value>`, `ref` as a prop | For new code. |

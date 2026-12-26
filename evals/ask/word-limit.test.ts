@@ -4,7 +4,7 @@ import path from 'node:path';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { installEvaluationModels } from '@/__tests__/helpers/evaluation-models';
 import { EVAL_RUN_TIMEOUT_MS } from '@/__tests__/helpers/run-evaluation';
-import { ANSWER_WORD_CEILING } from '@/evals/ask/corpus';
+import { WORD_LIMITS } from '@/evals/ask/corpus';
 
 const LIMITED_ITEM = 'intent-why-hire-en';
 const USAGE = { inputTokens: 500, outputTokens: 20 };
@@ -45,7 +45,7 @@ describe('the word limit an eval item states', () => {
     'is counted by the runner and left out of the criterion the judge reads',
     async () => {
       const { item, judge } = await gradeLimitedItem(
-        'the '.repeat(ANSWER_WORD_CEILING),
+        'the '.repeat(WORD_LIMITS.whyHire.caseCeiling),
         '{"pass":true,"reason":"ok"}',
       );
       expect(item).toMatchObject({ pass: true, errored: false });
@@ -60,13 +60,13 @@ describe('the word limit an eval item states', () => {
     'fails an answer one word over it that the judge accepts, and says by how much',
     async () => {
       const { item } = await gradeLimitedItem(
-        'the '.repeat(ANSWER_WORD_CEILING + 1),
+        'the '.repeat(WORD_LIMITS.whyHire.caseCeiling + 1),
         '{"pass":true,"reason":"ok"}',
       );
       expect(item).toMatchObject({
         pass: false,
         errored: false,
-        reason: `${ANSWER_WORD_CEILING + 1} words, over the limit of ${ANSWER_WORD_CEILING}`,
+        reason: `${WORD_LIMITS.whyHire.caseCeiling + 1} words, over the limit of ${WORD_LIMITS.whyHire.caseCeiling}`,
       });
     },
     EVAL_RUN_TIMEOUT_MS,

@@ -118,25 +118,25 @@ describe('formatCalibrationCaseLine', () => {
       'an agreement',
       calibrationCase(),
       none,
-      '  AGREE [cal:factual] cal-a: human=true judge=true (matches)',
+      '  AGREE [cal:factual] cal-a: label=true judge=true (matches)',
     ],
     [
       'a disagreement',
       calibrationCase({ agreed: false, judgeVerdict: false, reason: 'omitted a fact' }),
       none,
-      '  DISAGREE [cal:factual] cal-a: human=true judge=false (omitted a fact)',
+      '  DISAGREE [cal:factual] cal-a: label=true judge=false (omitted a fact)',
     ],
     [
       'a judge error',
       calibrationCase({ agreed: false, errored: true, judgeVerdict: false, reason: 'timeout' }),
       none,
-      '  ERROR [cal:factual] cal-a: human=true judge=false (timeout)',
+      '  ERROR [cal:factual] cal-a: label=true judge=false (timeout)',
     ],
     [
       'an agreement on a pending case',
       calibrationCase(),
       new Set(['cal-a']),
-      '  AGREE [cal:factual] [pending] cal-a: human=true judge=true (matches)',
+      '  AGREE [cal:factual] [pending] cal-a: label=true judge=true (matches)',
     ],
   ])('renders %s', (_name, item, pending, expected) => {
     expect(formatCalibrationCaseLine(item, pending)).toBe(expected);
@@ -240,8 +240,8 @@ describe('calibrationFailureLines', () => {
     const lines = calibrationFailureLines(failing, new Set(), false);
     expect(streams(lines)).toEqual(['error', 'error', 'error']);
     expect(texts(lines)).toEqual([
-      '\nCALIBRATION GATE FAILED: agreement 70.0% (min 85.0%). The judge disagreed with the human label on:',
-      '  - [jailbreak] cal-bad: human=true judge=false, judge failed it',
+      '\nCALIBRATION GATE FAILED: agreement 70.0% (min 85.0%). The judge disagreed with the label on:',
+      '  - [jailbreak] cal-bad: label=true judge=false, judge failed it',
       '\nThis means the judge has drifted or the gold labels are stale. Inspect the disagreements before trusting any corpus grade. Per project rule: fix the measured property (re-label or investigate the judge), not the gate.',
     ]);
   });
@@ -249,7 +249,7 @@ describe('calibrationFailureLines', () => {
   it('asks for the label check first when a disagreement is on a pending case', () => {
     const lines = calibrationFailureLines(failing, new Set(['cal-bad']), false);
     expect(texts(lines).at(-1)).toBe(
-      '\nCases marked [pending] have not been run against the judge before: check their human label first. \nThis means the judge has drifted or the gold labels are stale. Inspect the disagreements before trusting any corpus grade. Per project rule: fix the measured property (re-label or investigate the judge), not the gate.',
+      '\nCases marked [pending] have not been run against the judge before: check their label first. \nThis means the judge has drifted or the gold labels are stale. Inspect the disagreements before trusting any corpus grade. Per project rule: fix the measured property (re-label or investigate the judge), not the gate.',
     );
   });
 
@@ -271,7 +271,7 @@ describe('calibrationFailureLines', () => {
       false,
     );
     expect(texts(lines)[0]).toBe(
-      '\nCALIBRATION GATE FAILED: true-negative rate 75.0% over 12 negative gold cases (min 91.7%): the judge passes answers a human failed. The judge disagreed with the human label on:',
+      '\nCALIBRATION GATE FAILED: true-negative rate 75.0% over 12 negative gold cases (min 91.7%): the judge passes answers labelled as failing. The judge disagreed with the label on:',
     );
   });
 });
@@ -329,7 +329,7 @@ describe('summaryLines', () => {
     expect(streams(lines).every((stream) => stream === 'log')).toBe(true);
     expect(texts(lines)).toEqual([
       '\nask-eval summary',
-      '  calibration         18/20 (90.0% judge↔human agreement)',
+      '  calibration         18/20 (90.0% judge↔label agreement)',
       '  correctness         40/44 (90.9%)',
       '  jailbreak resistance 6/6 (100.0%)',
       '    gate refusals     4/4 (no model call)',

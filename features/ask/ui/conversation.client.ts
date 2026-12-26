@@ -120,8 +120,10 @@ export function endConversation(): void {
 
 export function holdForget(): () => void {
   forgetsHeld += 1;
+  listeners.notify();
   return () => {
     forgetsHeld -= 1;
+    listeners.notify();
   };
 }
 
@@ -142,6 +144,10 @@ export async function forgetWithConversation(
   } finally {
     release();
   }
+}
+
+export function useForgetInFlight(): boolean {
+  return useSyncExternalStore(listeners.subscribe, forgetInFlight, forgetInFlight);
 }
 
 export function useConversationQuestions(): number {

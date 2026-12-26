@@ -22,6 +22,9 @@ const KIND_CLASS: Record<LineKind, string> = {
 };
 const COUNTDOWN_TICK_MS = MS_PER_SECOND;
 
+const secondsUntil = (time: number, most: number) =>
+  Math.max(0, Math.min(most, Math.ceil((time - Date.now()) / MS_PER_SECOND)));
+
 export function ThinkingLine({ template }: { template: string }) {
   return fillShellState(template, { seconds: useElapsedSeconds() });
 }
@@ -52,23 +55,31 @@ export function LineText({ text, ui }: { text: string; ui: ShellUi }) {
 
 export function RateLimitCountdown({
   seconds,
+  retryAt,
   announcement,
   states,
+  onReady,
 }: {
   seconds: number;
+  retryAt: number;
   announcement: string;
   states: ShellStates;
+  onReady?: ((text: string) => void) | undefined;
 }) {
-  const [remaining, setRemaining] = useState(seconds);
+  const [remaining, setRemaining] = useState(() => secondsUntil(retryAt, seconds));
   useEffect(() => {
-    const deadline = Date.now() + seconds * MS_PER_SECOND;
-    const id = setInterval(() => {
-      const left = Math.max(0, Math.ceil((deadline - Date.now()) / MS_PER_SECOND));
+    const tick = () => {
+      const left = secondsUntil(retryAt, seconds);
       setRemaining(left);
       if (left === 0) clearInterval(id);
+      return left;
+    };
+    const id = setInterval(() => {
+      if (tick() === 0) onReady?.(states.rateLimitReady);
     }, COUNTDOWN_TICK_MS);
+    tick();
     return () => clearInterval(id);
-  }, [seconds]);
+  }, [retryAt, seconds, onReady, states]);
   const headline =
     remaining === 0
       ? states.rateLimitReady
@@ -94,6 +105,7 @@ type ShellLineBodyProps = {
   onRetry: (command: string) => void;
   busy: boolean;
   onConversationForgotten: (questions: number) => void;
+  onReady?: ((text: string) => void) | undefined;
 };
 
 type ShellLineProps = ShellLineBodyProps & { held?: boolean };
@@ -107,6 +119,7 @@ function ShellLineBody({
   onRetry,
   busy,
   onConversationForgotten,
+  onReady,
 }: ShellLineBodyProps) {
   if (line.kind === ShellLineKind.Reference) {
     return (
@@ -120,9 +133,15 @@ function ShellLineBody({
       />
     );
   }
-  if (line.kind === ShellLineKind.RateLimit && line.retryAfter) {
+  if (line.kind === ShellLineKind.RateLimit && line.retryAfter && line.retryAt) {
     return (
-      <RateLimitCountdown seconds={line.retryAfter} announcement={line.text} states={states} />
+      <RateLimitCountdown
+        seconds={line.retryAfter}
+        retryAt={line.retryAt}
+        announcement={line.text}
+        states={states}
+        onReady={onReady}
+      />
     );
   }
   if (line.kind === ShellLineKind.Hint) {

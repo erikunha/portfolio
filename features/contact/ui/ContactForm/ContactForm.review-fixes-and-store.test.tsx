@@ -207,7 +207,7 @@ describe('contact form message store', () => {
     await user.click(screen.getByRole('button', { name: 'EXECUTE_SEND' }));
     await flushMicrotasks();
 
-    expect(screen.getByText('✓ message delivered')).toBeVisible();
+    expect(screen.getByText('✓ message sent')).toBeVisible();
     expect(messageStore.getFieldId(), 'no field left to focus once the form is gone').toBeNull();
   });
 

@@ -2,21 +2,25 @@ import 'server-only';
 import { getRedis } from '@/lib/redis/redis';
 import { HOURS_PER_DAY, SECONDS_PER_HOUR } from '@/lib/time/time';
 import { messageOf } from './digest-format';
+import {
+  ERR_COUNT_KEY_PREFIX,
+  ERR_DAY_INDEX_KEY_PREFIX,
+  ERR_KEY_PREFIX,
+  ERR_LATEST_KEY_PREFIX,
+  ERR_UNTAGGED_KEY_PREFIX,
+  type ErrorSource,
+  errorCapKey,
+  KEY_SEPARATOR,
+} from './error-store';
 
-const ERR_KEY_PREFIX = 'err';
-const ERR_COUNT_KEY_PREFIX = 'errn';
-const ERR_LATEST_KEY_PREFIX = 'errlast';
-const ERR_UNTAGGED_KEY_PREFIX = 'erruntag';
 const ERR_SEEN_KEY_PREFIX = 'errseen';
-const ERR_DAY_INDEX_KEY_PREFIX = 'errday';
-const ERR_CAP_KEY_PREFIX = 'errcap';
-const KEY_SEPARATOR = ':';
 const RELEASE_INDEX = 1;
 const FINGERPRINT_INDEX = 3;
 const KEY_PARTS = 4;
 const INDEX_PAGE_SIZE = 200;
 const INDEX_DONE_CURSOR = '0';
 const INDEX_MEMBER_PARTS = 2;
+const CAPPED_SOURCE_ORDER: readonly ErrorSource[] = ['client', 'server'];
 const MGET_CHUNK_SIZE = 100;
 const SEEN_TTL_DAYS = 30;
 const SEEN_TTL_S = SEEN_TTL_DAYS * HOURS_PER_DAY * SECONDS_PER_HOUR;
@@ -35,7 +39,7 @@ export interface FingerprintTotal {
 export interface DigestDay {
   totals: FingerprintTotal[];
   truncated: boolean;
-  capReached: boolean;
+  cappedSources: ErrorSource[];
 }
 
 interface DayIndex {
@@ -176,16 +180,16 @@ async function totalsByFingerprint(keys: readonly string[]): Promise<Fingerprint
   return list;
 }
 
-async function readCapReached(day: string): Promise<boolean> {
-  const [capCount] = await readAll([`${ERR_CAP_KEY_PREFIX}${KEY_SEPARATOR}${day}`]);
-  return !isAbsent(capCount);
+async function readCappedSources(day: string): Promise<ErrorSource[]> {
+  const counts = await readAll(CAPPED_SOURCE_ORDER.map((source) => errorCapKey(source, day)));
+  return CAPPED_SOURCE_ORDER.filter((_, index) => !isAbsent(counts[index]));
 }
 
 export async function readDigestDay(day: string): Promise<DigestDay> {
   const indexed = await readDayIndex(day);
   const totals = await totalsByFingerprint(indexed.keys);
-  const capReached = await readCapReached(day);
-  return { totals, truncated: indexed.truncated, capReached };
+  const cappedSources = await readCappedSources(day);
+  return { totals, truncated: indexed.truncated, cappedSources };
 }
 
 export async function markSeen(totals: readonly FingerprintTotal[], day: string): Promise<void> {
