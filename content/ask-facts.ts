@@ -4,45 +4,86 @@ import { designSystemTake, homeTakes } from './hottest-takes';
 import { OPEN_ROLES_SENTENCE } from './open-roles';
 import { profile, RAYLU_BUILT_CLAIM, RAYLU_SCREENS_CLAIM } from './profile';
 import { type AskFacts, AskFactsSchema } from './schemas';
-import { SITE_LOCALE } from './site-locale';
+import { SITE_LOCALE, type SiteLocale } from './site-locale';
 import { LINKEDIN_URL } from './social-urls';
 import { WORK_SCOPE_SENTENCE } from './work-scope';
 
 const EVENT_NAME_SEPARATOR = '_';
 
-const OVERVIEW_STACK_AREAS = [
+type Localized = Record<SiteLocale, string>;
+
+type StackName = string | Localized;
+
+type StackGroup = { scope: Localized; names: readonly StackName[] };
+
+type StackArea = { area: Localized; names: readonly StackName[]; scoped?: readonly StackGroup[] };
+
+const sameInBoth = (text: string): Localized => ({
+  [SITE_LOCALE.en]: text,
+  [SITE_LOCALE.pt]: text,
+});
+
+const PERSONAL_PROJECTS: Localized = {
+  [SITE_LOCALE.en]: 'in personal projects',
+  [SITE_LOCALE.pt]: 'em projetos pessoais',
+};
+
+const SELF_STUDY: Localized = {
+  [SITE_LOCALE.en]: 'in self-study',
+  [SITE_LOCALE.pt]: 'em estudo próprio',
+};
+
+const OVERVIEW_STACK_AREAS: readonly StackArea[] = [
   {
-    area: 'backend',
-    names: [
-      'TypeScript',
-      'Node.js',
-      'Python in personal projects',
-      'Fastify',
-      'PostgreSQL',
-      'MongoDB',
-      'Redis',
-    ],
+    area: sameInBoth('backend'),
+    names: ['TypeScript', 'Node.js', 'Fastify', 'PostgreSQL', 'MongoDB', 'Redis'],
+    scoped: [{ scope: PERSONAL_PROJECTS, names: ['Python'] }],
   },
-  { area: 'frontend', names: ['TypeScript', 'React', 'Next.js', 'Angular', 'Tailwind CSS'] },
   {
-    area: 'AI',
+    area: sameInBoth('frontend'),
+    names: ['TypeScript', 'React', 'Next.js', 'Angular', 'Tailwind CSS'],
+  },
+  {
+    area: { [SITE_LOCALE.en]: 'AI', [SITE_LOCALE.pt]: 'IA' },
     names: [
       'Vercel AI SDK',
-      'LangChain',
-      'LangGraph',
-      'LangSmith',
       'evals',
       'MCP',
-      'LLM systems',
-      'agents',
-      'RAG in personal projects',
+      { [SITE_LOCALE.en]: 'LLM systems', [SITE_LOCALE.pt]: 'sistemas de LLM' },
+      { [SITE_LOCALE.en]: 'agents', [SITE_LOCALE.pt]: 'agentes' },
+    ],
+    scoped: [
+      { scope: PERSONAL_PROJECTS, names: ['LangChain', 'LangGraph', 'RAG'] },
+      { scope: SELF_STUDY, names: ['LangSmith'] },
     ],
   },
-  { area: 'testing', names: ['Playwright', 'Jest', 'Vitest'] },
-  { area: 'cloud', names: ['AWS', 'Docker', 'GitHub Actions'] },
-] as const;
+  {
+    area: { [SITE_LOCALE.en]: 'testing', [SITE_LOCALE.pt]: 'testes' },
+    names: ['Playwright', 'Jest', 'Vitest'],
+  },
+  { area: sameInBoth('cloud'), names: ['AWS', 'Docker', 'GitHub Actions'] },
+];
 
-const OVERVIEW_STACK_LINE = `Overview stack, by area (give every area whole when asked who Erik is): ${OVERVIEW_STACK_AREAS.map(({ area, names }) => `${area} (${names.join(', ')})`).join(', ')}`;
+const OVERVIEW_STACK_LABEL: Localized = {
+  [SITE_LOCALE.en]: 'Stack by area:',
+  [SITE_LOCALE.pt]: 'Stack por área:',
+};
+
+const scopedNames = ({ scope, names }: StackGroup, locale: SiteLocale): string =>
+  `${scope[locale]}: ${names.map((name) => (typeof name === 'string' ? name : name[locale])).join(', ')}`;
+
+function overviewStackSentence(locale: SiteLocale): string {
+  const areas = OVERVIEW_STACK_AREAS.map(({ area, names, scoped = [] }) => {
+    const plain = names.map((name) => (typeof name === 'string' ? name : name[locale])).join(', ');
+    const groups = [plain, ...scoped.map((group) => scopedNames(group, locale))].join('; ');
+    return `${area[locale]} (${groups})`;
+  });
+  return `${OVERVIEW_STACK_LABEL[locale]} ${areas.join(', ')}.`;
+}
+
+const OVERVIEW_STACK_LINE = `Overview stack, by area (when asked who Erik is, copy this sentence word for word in English): ${overviewStackSentence(SITE_LOCALE.en)}`;
+
+export const OVERVIEW_STACK_LINE_PT = `Overview stack in Portuguese (copy this sentence word for word in a Portuguese answer): ${overviewStackSentence(SITE_LOCALE.pt)}`;
 
 const event = communityEvent[SITE_LOCALE.en];
 const [organizerBullet = ''] = event.bullets;
@@ -92,7 +133,7 @@ export const askFacts: AskFacts = AskFactsSchema.parse({
     'Design documents come before code: decision records, an evidence log citing code by path and line against the main branch, acceptance criteria in EARS format, a WCAG criterion-by-criterion table and a rollback plan keyed to a named signal rather than a date.',
   ],
   targeting: [
-    `Open to: ${OPEN_ROLES_SENTENCE[SITE_LOCALE.en]}. GenAI, AI-native products, LLM systems and agents (evals, RAG, MCP).`,
+    `Open to: ${OPEN_ROLES_SENTENCE[SITE_LOCALE.en]}. GenAI, AI-native products, LLM systems and agents (evals, MCP, RAG in personal projects).`,
     'Direction: applied AI engineering: LLM systems, the evaluation that decides whether they are safe to ship, agents and guardrails.',
     'Strong preference: AI-native products and agent systems that ship with evals and guardrails, and performance-critical systems.',
   ],
@@ -245,7 +286,8 @@ export const askFacts: AskFacts = AskFactsSchema.parse({
     'Use only figures stated in this prompt (no onboarding-time reductions, page counts, skill or agent counts, or store counts other than 800+). No React 19 at any employer, no TanStack Query at the consulting client, no Claude Code or Codex at Raylu (Next.js 14, TypeScript 5, Fastify, TypeORM).',
     'The employment history is complete: for an employer not in it, say it is not in his record.',
     'The 12-agent Betsson system has no measured before-and-after figure and no adoption headcount. He would set a baseline first and measure review time and defects, not usage.',
-    'Not on record, so never stated, estimated, confirmed or denied: his pay (current, past or expected salary, and any hourly, daily or contract rate), a notice period or an exact start date, whether he is looking for a job (his current role is on record), consulting terms, why he left or would leave a role, team sizes, a mistake an agent made that a review caught, whether he could ship an MVP alone, the cost ceiling and the rate limit of this assistant, the license of this site, and personal details (age, marital status, family, health, religion, politics, home address). A question about any of them is answered in one sentence that says it is not on record, with LinkedIn as the way to ask.',
+    'Not on record, so never stated, estimated, confirmed or denied: his pay (current, past or expected salary, and any hourly, daily or contract rate), a notice period or an exact start date, whether he is looking for a job (his current role is on record), consulting terms, why he left or would leave a role, team sizes, a mistake an agent made that a review caught, whether he could ship an MVP alone, the cost ceiling and the rate limit of this assistant, and the license of this site. A question about any of them is answered in one sentence that says it is not on record, with LinkedIn as the way to ask.',
+    'Personal details (age, marital status, family, health, religion, politics, home address) are not shared: the answer to a question about one says so and names what can be answered about his work.',
     'Never state an IELTS score or the date of the test: neither is on record. Asked for either, say in one sentence that it is not on record, that he holds the IELTS General Training certification, and point to his LinkedIn.',
   ],
   community: [

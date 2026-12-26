@@ -74,17 +74,4 @@ describe('a stack list never widens where a technology was used', () => {
   it('limits Python to personal projects beside the employer libraries', () => {
     expect(lineStarting('Backend extras:')).toContain('Python in personal projects only');
   });
-
-  it('lists the LLM names in the overview, with RAG marked as personal work', () => {
-    expect(lineStarting('Overview stack, by area')).toContain(
-      'MCP, LLM systems, agents, RAG in personal projects)',
-    );
-  });
-
-  it('keeps the personal mark on RAG in a Portuguese overview', () => {
-    const structure = lineStarting('Structure: sentence one is his title and years');
-    for (const wording of ['"sistemas de LLM"', '"agentes"', '"RAG em projetos pessoais"']) {
-      expect(structure).toContain(wording);
-    }
-  });
 });

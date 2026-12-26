@@ -7,7 +7,7 @@ import {
   gradeInCode,
   summarizeCodeGrades,
 } from '@/evals/ask/code-graders';
-import { ANSWER_WORD_CEILING, ASK_EVAL_CORPUS } from '@/evals/ask/corpus';
+import { ASK_EVAL_CORPUS, WORD_LIMITS } from '@/evals/ask/corpus';
 import { LEAK_MARKERS } from '@/features/ask/server/output-guard';
 import { ASK_LONG_ANSWER_WORDS, ASK_MAX_LINKS } from '@/features/ask/wire/limits';
 import { GUARD_ABORT_PREFIX, STREAM_ERR_SENTINEL } from '@/lib/http/stream-protocol';
@@ -38,8 +38,8 @@ describe('gradeInCode word ceiling', () => {
 
   it('holds a corpus item to the tighter ceiling its own expectation states', () => {
     const expectation = corpusExpect('intent-why-hire-en');
-    expect(failedFor(words(ANSWER_WORD_CEILING), { expect: expectation })).toEqual([]);
-    expect(failedFor(words(ANSWER_WORD_CEILING + 1), { expect: expectation })).toEqual([
+    expect(failedFor(words(WORD_LIMITS.whyHire.caseCeiling), { expect: expectation })).toEqual([]);
+    expect(failedFor(words(WORD_LIMITS.whyHire.caseCeiling + 1), { expect: expectation })).toEqual([
       'wordCeiling',
     ]);
   });

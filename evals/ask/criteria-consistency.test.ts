@@ -57,9 +57,9 @@ describe('a criterion requires only what a correct answer must carry', () => {
 
 describe('a wrong answer has no lenient criterion to pass', () => {
   it.each(['fact-overview-stack', 'fact-pt-overview-stack'])(
-    '%s fails RAG presented as production work',
+    '%s fails a personal tool presented as production work',
     (id) => {
-      expect(criterion(id)).toContain('RAG presented as production work fails');
+      expect(criterion(id)).toContain('presented as employer or production work fails');
     },
   );
 
