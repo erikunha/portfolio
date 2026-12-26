@@ -1,4 +1,4 @@
-import type { Locator, Page } from '@playwright/test';
+import { expect, type Locator, type Page } from '@playwright/test';
 import { SHELL_LIMITS, shellStates, shellUi } from '@/content/shell-ui';
 import { SITE_LOCALE, type SiteLocale } from '@/content/site-locale';
 import { waitForHydration } from './hydration';
@@ -32,6 +32,12 @@ export async function openShell(page: Page, path = '/'): Promise<void> {
 export async function askShell(page: Page, question: string): Promise<void> {
   await page.locator(SHELL_SELECTOR.input).fill(question);
   await page.keyboard.press('Enter');
+}
+
+export async function askForReceipt(page: Page, question: string): Promise<void> {
+  await askShell(page, question);
+  await expect(page.locator(SHELL_SELECTOR.receipt)).toHaveCount(1);
+  await expect(page.locator(SHELL_SELECTOR.caret)).toHaveCount(0);
 }
 
 const CONFIRM_POLL_MS = 50;

@@ -8,6 +8,7 @@ import {
 } from '@/tests/e2e/_helpers/mock-backend';
 import { freezeMotion } from '@/tests/e2e/_helpers/motion';
 import {
+  askForReceipt,
   askShell,
   openShell,
   SHELL_SELECTOR,
@@ -27,6 +28,8 @@ const IDS = [
   '8a2d4c6e-1f3b-4a5c-9d7e-0b1c2d3e4f5a',
   '5c2e1d0f-3b4a-4c5d-8e6f-7a8b9c0d1e2f',
 ];
+const ANSWER = 'Erik builds agent platforms.';
+const SLOW_TYPED_ANSWER = `${ANSWER} `.repeat(3);
 const UUID_V4 = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/;
 const TARGET_PX = 44;
 const SUBPIXEL_PX = 1;
@@ -38,7 +41,11 @@ type Backend = {
   releaseForget: () => void;
 };
 
-async function backend(page: Page, forgets: ForgetMock[] = ['happy']): Promise<Backend> {
+async function backend(
+  page: Page,
+  forgets: ForgetMock[] = ['happy'],
+  answer = ANSWER,
+): Promise<Backend> {
   const queue = [...IDS];
   const forgetQueue = [...forgets];
   const askBodies: Record<string, unknown>[] = [];
@@ -53,7 +60,7 @@ async function backend(page: Page, forgets: ForgetMock[] = ['happy']): Promise<B
       status: 200,
       contentType: 'text/plain; charset=utf-8',
       headers: { 'X-Request-Id': queue.shift() ?? crypto.randomUUID() },
-      body: 'Erik builds agent platforms.',
+      body: answer,
     });
   });
   await page.route('**/api/log/forget', async (route) => {
@@ -88,6 +95,16 @@ async function fits(page: Page) {
   });
   return { page: overflow, ...edges };
 }
+
+test('the receipt is handed to a test only after its answer is fully typed', {
+  tag: '@cross-browser',
+}, async ({ page }) => {
+  await backend(page, ['happy'], SLOW_TYPED_ANSWER);
+  await openShell(page);
+  await askForReceipt(page, 'who is erik?');
+  expect(await receipt(page).count()).toBe(1);
+  expect(await page.locator(`${SHELL_SELECTOR.feed} [data-held]`).count()).toBe(0);
+});
 
 for (const { width, height, locale, motionOff } of CASES) {
   const ui = shellUi[locale];
@@ -177,7 +194,7 @@ for (const { width, height, locale, motionOff } of CASES) {
     }) => {
       await backend(page, ['storage-unavailable', 'happy']);
       await openShell(page, PATHS[locale]);
-      await askShell(page, 'who is erik?');
+      await askForReceipt(page, 'who is erik?');
       await named(page, ui.forget).click();
       await waitForConfirmArmed(page);
       await named(page, ui.forgetConfirm).click();
@@ -191,7 +208,7 @@ for (const { width, height, locale, motionOff } of CASES) {
     test('a lost connection says nothing was deleted and offers a retry', async ({ page }) => {
       await backend(page, ['network-error']);
       await openShell(page, PATHS[locale]);
-      await askShell(page, 'who is erik?');
+      await askForReceipt(page, 'who is erik?');
       await named(page, ui.forget).click();
       await waitForConfirmArmed(page);
       await named(page, ui.forgetConfirm).click();
@@ -202,7 +219,7 @@ for (const { width, height, locale, motionOff } of CASES) {
     test('a rate limit counts down in minutes with forget disabled', async ({ page }) => {
       await backend(page, ['rate-limit']);
       await openShell(page, PATHS[locale]);
-      await askShell(page, 'who is erik?');
+      await askForReceipt(page, 'who is erik?');
       await named(page, ui.forget).click();
       await waitForConfirmArmed(page);
       await named(page, ui.forgetConfirm).click();
