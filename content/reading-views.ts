@@ -6,7 +6,14 @@ import { education } from './education';
 import { gitLog, workModeLabel } from './git-log';
 import { heroContent } from './hero';
 import { HIRE_ACCESSIBLE_NAME, NAV_VOCABULARY } from './nav';
-import { formatLanguages, profile, profilePresentation, profileStack } from './profile';
+import {
+  formatLanguages,
+  profile,
+  profilePresentation,
+  profileStack,
+  YEARS_OF_EXPERIENCE,
+  YEARS_OF_EXPERIENCE_LABEL,
+} from './profile';
 import { projects } from './projects';
 import { READING_PATHS } from './reading-paths';
 import {
@@ -99,7 +106,7 @@ const summaryViewFor = (locale: SiteLocale): ReadingViews['summary'] => {
       : `${profile.displayName}, ${presentation.headline}. Stats, projects, stack and contact on one screen.`,
     cvLinkLabel: pt ? 'VER_CV' : 'VIEW_CV',
     statsLabel: pt ? 'Números-chave' : 'Key numbers',
-    experienceLabel: pt ? 'mais de 8 anos' : '8+ years',
+    experienceLabel: pt ? `mais de ${YEARS_OF_EXPERIENCE} anos` : YEARS_OF_EXPERIENCE_LABEL,
     projectNames: projects[locale].slice(0, SUMMARY_PROJECT_COUNT).map((project) => project.name),
     stack: { core: profileStack.core, ai: profileStack.ai },
     stackLabels: {

@@ -127,7 +127,6 @@ const STACK_GROUPS: readonly { label: Record<SiteLocale, string>; items: string[
       'AGENTS',
       'RAG',
       'MCP',
-      'TEMPORAL',
       'LANGCHAIN',
       'LANGGRAPH',
       'LANGSMITH',
@@ -147,7 +146,6 @@ const STACK_GROUPS: readonly { label: Record<SiteLocale, string>; items: string[
       'TANSTACK',
       'REDUX',
       'REACT NATIVE',
-      'IONIC',
       'ELECTRON',
       'VUE.JS',
       'ANGULAR',
@@ -269,7 +267,7 @@ const nowPanelFor = (locale: SiteLocale): AboutContent['now'] => {
         v: pt
           ? 'construindo o fluxo de trabalho do investidor na Raylu, de Fastify e PostgreSQL até Next.js · originação de negócios com IA'
           : 'building the investor workflow at Raylu, from Fastify and PostgreSQL to Next.js · AI deal origination',
-        company: { name: 'Raylu', url: 'https://raylu.ai' },
+        company: { name: profile.currentEmployer.name, url: profile.currentEmployer.url },
       },
       {
         k: pt ? 'Lendo' : 'Reading',

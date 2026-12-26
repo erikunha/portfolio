@@ -95,14 +95,13 @@ describe.each(LOCALES)('about stack groups (%s)', (locale) => {
     expect(groups.map((group) => group.label)).toEqual(GROUP_ORDER[locale]);
   });
 
-  it('lists the frontend frameworks, with Ionic beside the other cross-platform ones', () => {
+  it('lists the frontend frameworks in the owner order', () => {
     expect(groups.find((group) => group.items.includes('REACT'))?.items).toEqual([
       'REACT',
       'NEXT.JS',
       'TANSTACK',
       'REDUX',
       'REACT NATIVE',
-      'IONIC',
       'ELECTRON',
       'VUE.JS',
       'ANGULAR',
@@ -157,7 +156,6 @@ describe.each(LOCALES)('about stack groups (%s)', (locale) => {
       'AGENTS',
       'RAG',
       'MCP',
-      'TEMPORAL',
       'LANGCHAIN',
       'LANGGRAPH',
       'LANGSMITH',

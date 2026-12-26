@@ -1,5 +1,14 @@
 @layer theme, base, components, utilities, overrides;
-@import "tailwindcss";
+@import "tailwindcss" source(none);
+@source "../app";
+@source "../components";
+@source "../features";
+@source "../design-system";
+@source "../content";
+@source "../lib";
+@source "../mdx-components.tsx";
+@source not "../**/*.test.*";
+@source not "../**/*.e2e.*";
 @import "./css/theme.css";
 @import "./css/base.css";
 @import "../features/motion/ui/CRTOverlay/CRTOverlay.css";

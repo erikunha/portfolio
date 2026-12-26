@@ -18,6 +18,7 @@ Style goes through Tailwind v4 utilities and partial stylesheets, under `app/css
 
 - A color, spacing or type change edits `theme.css` once.
 - A new styling mechanism needs a record that supersedes this one.
+- Tailwind reads class names only from the sources that `app/globals.css` lists: `app`, `components`, `features`, `design-system`, `content`, `lib` and `mdx-components.tsx`, without `*.test.*` and `*.e2e.*` files. A new folder of published interface joins that list, or its classes get no rule.
 
 ## Revisit triggers
 
@@ -29,3 +30,4 @@ Style goes through Tailwind v4 utilities and partial stylesheets, under `app/css
 - `pnpm lint:css-tokens` fails a primitive color outside `theme.css`, a removed ordinal name, a raw px length, a legacy `-[var(--name)]` utility and an unused `@theme` property.
 - `pnpm check:css-ownership` gives each selector one owning stylesheet and holds the hero selectors in one file. A grouped base rule followed by a refinement in the same file is allowed.
 - `postcss.config.mjs` lists the one plugin.
+- `app/tailwind-sources.test.ts` fails a published file outside the listed sources, a listed path that does not exist, and a class name that reaches the compiled CSS from a test file or from outside the sources.

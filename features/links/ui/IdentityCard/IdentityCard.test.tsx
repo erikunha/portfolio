@@ -1,6 +1,7 @@
 import { render, screen, within } from '@testing-library/react';
 import { renderToString } from 'react-dom/server';
 import { describe, expect, it, vi } from 'vitest';
+import { linksContent } from '@/content/links';
 import { profile, profileStack } from '@/content/profile';
 import { SITE_LOCALE } from '@/content/site-locale';
 import { IdentityCard } from './IdentityCard';
@@ -24,7 +25,7 @@ describe('IdentityCard', () => {
 
   it('renders the name and the two identity rows, host and stack', () => {
     render(<IdentityCard locale={SITE_LOCALE.pt} />);
-    expect(screen.getByText('Erik Cunha')).toBeVisible();
+    expect(screen.getByText(linksContent.profile.name)).toBeVisible();
     expect([...screen.getAllByRole('term')].map((dt) => dt.textContent)).toEqual(['host', 'stack']);
     expect(screen.getAllByRole('definition')).toHaveLength(2);
   });
@@ -65,9 +66,9 @@ describe('IdentityCard', () => {
 
   it('puts the full first tagline in the server HTML, so typing is only an enhancement', () => {
     const html = renderToString(<IdentityCard locale={SITE_LOCALE.en} />);
-    expect(html).toContain('AI Engineer');
+    expect(html).toContain(linksContent.profile.taglines[SITE_LOCALE.en][0]);
     const pt = renderToString(<IdentityCard locale={SITE_LOCALE.pt} />);
-    expect(pt).toContain('Engenheiro de IA');
+    expect(pt).toContain(linksContent.profile.taglines[SITE_LOCALE.pt][0]);
   });
 
   it('shows the first tagline at once when the MOTION switch is off', () => {
@@ -76,7 +77,7 @@ describe('IdentityCard', () => {
     const { container } = render(<IdentityCard locale={SITE_LOCALE.en} />);
     vi.advanceTimersByTime(5_000);
     const typed = container.querySelector('.tagline-live [aria-hidden="true"]:not(.boot-cursor)');
-    expect(typed?.textContent).toBe('AI Engineer');
+    expect(typed?.textContent).toBe(linksContent.profile.taglines[SITE_LOCALE.en][0]);
     vi.useRealTimers();
     localStorage.removeItem('erik.motion');
   });
