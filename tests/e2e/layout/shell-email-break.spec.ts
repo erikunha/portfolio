@@ -1,5 +1,6 @@
 import { SITE_LOCALE, type SiteLocale } from '@/content/site-locale';
 import { WIDTH } from '@/tests/e2e/_helpers/geometry';
+import { injectCss, TEXT_SPACING_STYLE } from '@/tests/e2e/_helpers/inject-css';
 import { installMockBackend } from '@/tests/e2e/_helpers/mock-backend';
 import { freezeMotion } from '@/tests/e2e/_helpers/motion';
 import {
@@ -27,6 +28,8 @@ const VIEWPORT_HEIGHT = 844;
 const PATHS: Record<SiteLocale, string> = { [SITE_LOCALE.en]: '/', [SITE_LOCALE.pt]: '/pt' };
 const MAIL_LINK = 'a[href^="mailto:"]';
 const BREAK_AFTER = '@';
+const PRIVACY_LINK = '.shell-privacy-email > a';
+const MIN_TARGET_PX = 24;
 const QUESTION = 'are you there?';
 
 function breaksWithin(link: Locator): Promise<string[]> {
@@ -130,4 +133,30 @@ for (const width of DESKTOP_WIDTHS) {
       });
     });
   }
+}
+
+for (const locale of Object.values(SITE_LOCALE)) {
+  test.describe(`the privacy address under WCAG 1.4.12 text spacing (${locale})`, {
+    tag: '@cross-browser',
+  }, () => {
+    test.use({ viewport: { width: WIDTH.PHONE_NARROW, height: VIEWPORT_HEIGHT } });
+    const { ui } = shellCopy(locale);
+
+    test('wraps after the at sign and stays an underlined target', async ({ page }) => {
+      await freezeMotion(page);
+      await openShell(page, PATHS[locale]);
+      await injectCss(page, TEXT_SPACING_STYLE);
+      const link = page.locator(PRIVACY_LINK);
+
+      expect(await breaksWithin(link)).toEqual([BREAK_AFTER]);
+      await expect(link).toHaveAccessibleName(ui.email);
+      await expect(link).toHaveCSS('text-decoration-line', 'underline');
+      const lines = await link.evaluate((node) =>
+        [...node.getClientRects()].map(({ width, height }) => Math.min(width, height)),
+      );
+      for (const smallestSide of lines) {
+        expect(smallestSide).toBeGreaterThanOrEqual(MIN_TARGET_PX);
+      }
+    });
+  });
 }

@@ -1,5 +1,5 @@
 import { PHONE_TO_TABLET_WIDTHS } from '@/tests/e2e/_helpers/geometry';
-import { injectCss } from '@/tests/e2e/_helpers/inject-css';
+import { injectCss, TEXT_SPACING_STYLE } from '@/tests/e2e/_helpers/inject-css';
 import { gotoSettled } from '@/tests/e2e/_helpers/streamed';
 import { expect, type Page, test } from '@/tests/e2e/_helpers/test';
 
@@ -8,16 +8,6 @@ const VIEWPORT_HEIGHT = 812;
 const DOCK_ITEMS = '.dock > a, .dock > button';
 const SUBPIXEL_TOLERANCE_PX = 0.5;
 const MIN_LABEL_GAP_PX = 1;
-const TEXT_SPACING_STYLE = `
-  * {
-    line-height: 1.5 !important;
-    letter-spacing: 0.12em !important;
-    word-spacing: 0.16em !important;
-  }
-  p {
-    margin-bottom: 2em !important;
-  }
-`;
 
 interface Box {
   left: number;

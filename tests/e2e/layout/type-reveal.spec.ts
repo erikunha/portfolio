@@ -1,6 +1,6 @@
-import { NARROW_PHONE_WIDTHS, WIDTH } from '@/tests/e2e/_helpers/geometry';
+import { NARROW_PHONE_WIDTHS, VIEWPORTS, WIDTH } from '@/tests/e2e/_helpers/geometry';
 import { gotoHydrated, MOTION_TOPBAR_TOGGLE } from '@/tests/e2e/_helpers/hydration';
-import { injectCss } from '@/tests/e2e/_helpers/inject-css';
+import { injectCss, TEXT_SPACING_STYLE } from '@/tests/e2e/_helpers/inject-css';
 import { freezeMotion } from '@/tests/e2e/_helpers/motion';
 import { gotoSettled } from '@/tests/e2e/_helpers/streamed';
 import { expect, test } from '@/tests/e2e/_helpers/test';
@@ -136,6 +136,55 @@ test.describe('type reveal', () => {
           .map((el) => el.outerHTML.slice(0, 120)),
       );
       expect(offenders).toEqual([]);
+    });
+  }
+
+  for (const route of ['/', '/pt']) {
+    test(`a typed line on ${route} that wraps under WCAG 1.4.12 text spacing shows every character`, async ({
+      page,
+    }) => {
+      await page.setViewportSize(VIEWPORTS.PHONE_NARROW);
+      await gotoSettled(page, route);
+      await page.waitForFunction(() =>
+        document.documentElement.classList.contains('type-reveal-ready'),
+      );
+      await injectCss(page, TEXT_SPACING_STYLE);
+      await injectCss(page, '.module-deferred { content-visibility: visible !important; }');
+
+      let wrapped = 0;
+      const hidden: string[] = [];
+      for (const typed of await page.locator(`${MARKED}:visible`).all()) {
+        await typed.evaluate((el) => el.scrollIntoView({ block: 'center', behavior: 'instant' }));
+        await expect(typed).toHaveClass(/is-typed/);
+        const line = await typed.evaluate((el) => {
+          for (const animation of el.getAnimations()) animation.finish();
+          const tops = new Set<number>();
+          let unseen = '';
+          const range = document.createRange();
+          const walker = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
+          for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+            const text = (node as Text).data;
+            for (let index = 0; index < text.length; index += 1) {
+              if (text[index]?.trim() === '') continue;
+              range.setStart(node, index);
+              range.setEnd(node, index + 1);
+              const box = range.getBoundingClientRect();
+              tops.add(Math.round(box.top));
+              const hit = document.elementFromPoint(
+                box.left + box.width / 2,
+                box.top + box.height / 2,
+              );
+              if (!el.contains(hit)) unseen += text[index];
+            }
+          }
+          return { lines: tops.size, unseen };
+        });
+        if (line.lines > 1) wrapped += 1;
+        if (line.unseen) hidden.push(`${(await typed.textContent())?.trim()}: ${line.unseen}`);
+      }
+
+      expect(wrapped, 'the spacing must wrap at least one typed line').toBeGreaterThan(0);
+      expect(hidden).toEqual([]);
     });
   }
 

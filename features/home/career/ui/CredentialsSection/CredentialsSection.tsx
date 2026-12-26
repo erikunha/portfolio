@@ -4,6 +4,7 @@ import { communityEvent } from '@/content/community';
 import { careerCredentials, credentials } from '@/content/credentials';
 import { educationTags } from '@/content/education';
 import type { SiteLocale } from '@/content/site-locale';
+import { CommandText } from '@/features/home/career/ui/CommandText';
 
 export function CredentialsSection({
   locale,
@@ -30,7 +31,7 @@ export function CredentialsSection({
           <h3 id={`${groupId}-${group.prefix}`} className="career-command">
             <span className="sr-only">{group.label}</span>
             <span aria-hidden="true" data-type-reveal suppressHydrationWarning>
-              <span>{prompt}</span> {group.command}
+              <span>{prompt}</span> <CommandText>{group.command}</CommandText>
             </span>
           </h3>
           <ul className="career-tag-list">
@@ -52,7 +53,7 @@ export function CredentialsSection({
         <h3 id={`${groupId}-community`} className="career-command">
           <span className="sr-only">{community.label}</span>
           <span aria-hidden="true" data-type-reveal suppressHydrationWarning>
-            <span>{prompt}</span> {community.command}
+            <span>{prompt}</span> <CommandText>{community.command}</CommandText>
           </span>
         </h3>
         <div className="career-community">
