@@ -372,13 +372,18 @@ sequenceDiagram
     U->>U: parseStreamChunk per chunk, the typed line reads it once per frame
     R->>KV: after(): settleReservation refunds the unused part
     R->>KV: after(): Layer-2 audit, ask-log write (redact, then cut), ask:conv:{id} index, guard counters
-    U->>U: finalize() -> commit answer (or error line) into history
+    U->>U: publishTurn() writes the answer, or the line that says why it ended, into history
 ```
 
 **Client-side rendering.** The streamed text goes to a store outside React and is typed out letter by letter. `TypedAnswerLine` renders it at most once per animation frame (`requestAnimationFrame`), and the rest of the shell does not render again.
 Each chunk is parsed once; the frame callback and the stop path reuse that result.
 The state lives in `useAskStream` and is read by `InteractiveShell`, whose component renders again when it changes; the text is displayed in a dedicated span.
 The Hero boot loop does the opposite and mutates `textContent` directly with no React state (see doc 04).
+
+**How a question ends.** `useAskStream` ends each question once: a complete answer, an error frame, a refused or failed request, the idle timeout, a stop, or a defect in the page. Each ending aborts the request and writes one result.
+A cut connection arrives as a read error, so the protocol has no end marker.
+A shell that React hides aborts the request at once and writes the stopped result when it is shown again. An unmounted shell aborts and writes nothing.
+A defect while the result is written replaces it with the defect line. A defect after that leaves the written result alone and is only reported.
 
 **Server timeouts.** 30s whole-request `AbortSignal`, 15s mid-stream watchdog, 1s usage-resolve.
 A reader that cancels mid-answer (tab closed, navigation) aborts the upstream call and still runs settlement and the ask-log write from `after()`, with status `aborted`; before the first token the output share of the reservation is refunded.

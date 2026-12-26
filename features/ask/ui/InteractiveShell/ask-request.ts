@@ -20,7 +20,7 @@ export function createAskRequest({
   const controller = new AbortController();
   let reader: ReadableStreamDefaultReader<Uint8Array> | undefined;
   return {
-    send: () =>
+    send: async () =>
       fetch(ASK_ENDPOINT, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', [SITE_LOCALE_HEADER]: locale },

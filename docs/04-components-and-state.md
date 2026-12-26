@@ -211,7 +211,7 @@ Islands use one of two rendering rules, to protect INP:
   The typed shell answer paints the same way. The streamed `/api/ask` answer goes to a store outside React (`typed-answer.ts`), and `TypedAnswerLine` paints it into its own node, at most once per `requestAnimationFrame` and with no render.
   The resolved text is only appended to, so a selection in it stays, and only the last few letters are rewritten.
   `typist.ts` sets the rhythm: letters come at an uneven pace, a pause follows a clause or a sentence, and each new letter shows as a green symbol before it resolves. A long backlog speeds the typing up.
-  When the stream ends, the whole answer enters the log at once for assistive technology, visually hidden (`data-held`) while the `aria-hidden` typed copy catches up. Escape, the next command or focus on a held line shows it whole, and the feed keeps its end in view when the held lines enter it.
+  When the stream ends, the whole answer enters the log at once for assistive technology, visually hidden (`data-held`) while the `aria-hidden` typed copy catches up. Escape, the next command, focus on a held line or hiding the shell shows it whole, and the feed keeps its end in view when the held lines enter it.
   A held line cannot be selected, so a copy during typing has the answer once. With MOTION off or in a hidden tab the answer is never held.
 
 Keep animation and drag updates off per-character React state. See the behavioral tests of each island.

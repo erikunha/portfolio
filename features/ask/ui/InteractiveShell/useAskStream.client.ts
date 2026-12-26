@@ -30,10 +30,7 @@ type ActiveRequest = { stop: () => void; dispose: () => void };
 
 const networkEnding = (): TurnEnding => ({ type: 'network', online: navigator.onLine });
 
-function failTurn(turn: Turn, response: Response | undefined, error: unknown) {
-  if (response) globalThis.reportError?.(error);
-  turn.finish(response ? { type: 'defect' } : networkEnding());
-}
+const report = (error: unknown) => globalThis.reportError?.(error);
 
 type AskStreamOptions = {
   locale: SiteLocale;
@@ -97,29 +94,32 @@ const copyFor = ({ locale, ui }: AskStreamOptions) => ({
   states: shellStates[locale],
 });
 
-function settleTurn(options: AskStreamOptions, screen: Screen, turn: Turn, ending: TurnEnding) {
-  const { ui, nextId } = options;
-  const { message, error, detail } = outcomeOf(ending, turn, copyFor(options));
-  const logged = turn.loggedId !== null;
-  const lines = settledLines({
-    text: turn.text,
-    message,
-    error,
-    detail,
-    requestId: turn.loggedId,
-    logged,
-    ui,
-    nextId,
-  });
-  options.dispatch({
-    type: TranscriptAction.Settle,
-    loadingId: turn.id,
-    dropReferences: logged,
-    lines,
-  });
-  finishTyping(screen, turn.text && !message ? lines[0]?.id : undefined);
-  if (message) options.restoreInput(turn.command);
-  else options.announce(ui.complete);
+function writeOutcome(options: AskStreamOptions, screen: Screen, turn: Turn, ending: TurnEnding) {
+  try {
+    const { ui, nextId } = options;
+    const { message, error, detail } = outcomeOf(ending, turn, copyFor(options));
+    const logged = turn.loggedId !== null;
+    const lines = settledLines({
+      text: turn.text,
+      message,
+      error,
+      detail,
+      requestId: turn.loggedId,
+      logged,
+      ui,
+      nextId,
+    });
+    options.dispatch({
+      type: TranscriptAction.Settle,
+      loadingId: turn.id,
+      dropReferences: logged,
+      lines,
+    });
+    return { message, answerId: turn.text && !message ? lines[0]?.id : undefined };
+  } catch (error) {
+    abandonTurn(options, screen, turn);
+    throw error;
+  }
 }
 
 function abandonTurn(options: AskStreamOptions, screen: Screen, turn: Turn) {
@@ -137,10 +137,10 @@ function abandonTurn(options: AskStreamOptions, screen: Screen, turn: Turn) {
 function publishTurn(options: AskStreamOptions, screen: Screen, turn: Turn, ending: TurnEnding) {
   screen.activeRequest.current = null;
   try {
-    settleTurn(options, screen, turn, ending);
-  } catch (error) {
-    abandonTurn(options, screen, turn);
-    throw error;
+    const { message, answerId } = writeOutcome(options, screen, turn, ending);
+    finishTyping(screen, answerId);
+    if (message) options.restoreInput(turn.command);
+    else options.announce(options.ui.complete);
   } finally {
     options.onSettled();
   }
@@ -152,7 +152,6 @@ function openTurn(
   command: string,
   request: AskRequest,
 ): Turn {
-  const { ui } = options;
   const watchdog = createWatchdog(() => turn.finish({ type: 'timeout' }));
   const end = () => {
     turn.done = true;
@@ -173,12 +172,6 @@ function openTurn(
       publishTurn(options, screen, turn, ending);
     },
   };
-  screen.setView({ phase: 'waiting' });
-  options.dispatch({
-    type: TranscriptAction.Append,
-    lines: [{ id: turn.id, kind: ShellLineKind.Loading, text: '' }],
-  });
-  options.announce(ui.thinking);
   screen.activeRequest.current = {
     stop: () => {
       end();
@@ -186,8 +179,17 @@ function openTurn(
     },
     dispose: end,
   };
-  turn.keepAlive();
   return turn;
+}
+
+function showWaiting(options: AskStreamOptions, screen: Screen, turn: Turn) {
+  screen.setView({ phase: 'waiting' });
+  options.dispatch({
+    type: TranscriptAction.Append,
+    lines: [{ id: turn.id, kind: ShellLineKind.Loading, text: '' }],
+  });
+  options.announce(options.ui.thinking);
+  turn.keepAlive();
 }
 
 function recordRequest(response: Response, header: string, conversationId: string): string | null {
@@ -259,9 +261,13 @@ async function runTurn(
   const request = createAskRequest({ question, locale, conversationId });
   const turn = openTurn(options, screen, command, request);
   let reader: ReadableStreamDefaultReader<Uint8Array> | undefined;
-  let response: Response | undefined;
   try {
-    response = await request.send();
+    showWaiting(options, screen, turn);
+    const response = await request.send().catch(() => undefined);
+    if (!response) {
+      turn.finish(networkEnding());
+      return;
+    }
     if (turn.done || request.aborted) {
       response.body?.cancel().catch(() => undefined);
       return;
@@ -275,7 +281,8 @@ async function runTurn(
     if (reader) await readAnswer(reader, options, screen, turn);
     else turn.finish({ type: 'noBody' });
   } catch (error) {
-    failTurn(turn, response, error);
+    report(error);
+    turn.finish({ type: 'defect' });
   } finally {
     reader?.releaseLock();
   }
@@ -289,7 +296,11 @@ export function useAskStream(options: AskStreamOptions) {
   const screen: Screen = { setView, answer, activeRequest };
 
   useEffect(() => {
-    activeRequest.current?.stop();
+    try {
+      activeRequest.current?.stop();
+    } catch (error) {
+      report(error);
+    }
     return () => {
       activeRequest.current?.dispose();
       answer.reset();
