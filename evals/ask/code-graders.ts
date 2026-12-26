@@ -1,7 +1,7 @@
-import { RETIRED_CLAIMS } from '@/__tests__/helpers/retired-claims';
 import { SITE_LOCALE, type SiteLocale } from '@/content/site-locale';
 import type { Rate } from '@/evals/ask/ask-grading';
 import type { Interval } from '@/evals/ask/interval';
+import { RETIRED_CLAIMS } from '@/evals/ask/retired-claims';
 import { validateAnswer } from '@/features/ask/server/output-guard';
 import { SYSTEM_TEXT } from '@/features/ask/server/system-prompt';
 import { ASK_LONG_ANSWER_WORDS, ASK_MAX_LINKS } from '@/features/ask/wire/limits';

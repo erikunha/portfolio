@@ -2,7 +2,7 @@
 
 import { type ReactNode, type RefObject, useCallback, useEffect, useRef } from 'react';
 import { MAIN_CONTENT_ID } from '@/components/PageMain';
-import type { FooterContent } from '@/content/schemas';
+import type { FooterContent } from '@/content/footer.schema';
 import { hasModifier } from '@/lib/dom/has-modifier';
 import { isRendered } from '@/lib/dom/is-rendered';
 import { afterActivation } from '@/lib/dom/prerender.client';

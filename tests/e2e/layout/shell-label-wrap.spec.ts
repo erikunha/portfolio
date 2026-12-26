@@ -3,6 +3,7 @@ import { horizontalOverflow, WIDTH } from '@/tests/e2e/_helpers/geometry';
 import { installMockBackend } from '@/tests/e2e/_helpers/mock-backend';
 import { freezeMotion } from '@/tests/e2e/_helpers/motion';
 import {
+  askForReceipt,
   askShell,
   openShell,
   SHELL_SELECTOR,
@@ -86,7 +87,7 @@ for (const width of WIDTHS) {
       }) => {
         await installMockBackend(page, { ask: 'happy', forget: 'storage-unavailable', locale });
         await openShell(page, PATHS[locale]);
-        await askShell(page, QUESTION);
+        await askForReceipt(page, QUESTION);
         const secondary = page.getByTestId('shell-receipt-secondary');
         await expect(secondary).toBeVisible();
         await expectOneLineLabels(page, 'idle');
@@ -107,7 +108,7 @@ for (const width of WIDTHS) {
       }) => {
         await installMockBackend(page, { ask: 'happy', forget: 'rate-limit', locale });
         await openShell(page, PATHS[locale]);
-        await askShell(page, QUESTION);
+        await askForReceipt(page, QUESTION);
         const secondary = page.getByTestId('shell-receipt-secondary');
         await secondary.click();
         await waitForConfirmArmed(page);

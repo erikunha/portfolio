@@ -13,7 +13,6 @@ import {
 } from 'react';
 import { flushSync } from 'react-dom';
 import { TerminalChromeBar } from '@/components/TerminalChromeBar';
-import type { TerminalChrome } from '@/content/schemas';
 import { SHELL_RESPONSE_LANG } from '@/content/shell-commands';
 import {
   fillShellState,
@@ -22,6 +21,7 @@ import {
   type ShellUi,
   shellStates,
 } from '@/content/shell-ui';
+import type { TerminalChrome } from '@/content/shell-ui.schema';
 import type { SiteLocale } from '@/content/site-locale';
 import { forgetInFlight } from '@/features/ask/ui/conversation.client';
 import { SHELL_COMMAND_EVENT } from '@/lib/dom/events';

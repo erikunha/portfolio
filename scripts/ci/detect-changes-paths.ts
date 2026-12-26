@@ -37,6 +37,8 @@ const AI_ROOT_DIRECTORIES: readonly string[] = [
 export const AI_MANUAL_PATHS: readonly string[] = [
   ...AI_OWNED_DIRECTORIES,
   '.github/workflows/ai-eval.yml',
+  '.nvmrc',
+  'tsconfig.json',
 ];
 
 function sourceFilesUnder(directory: string, excluded: RegExp): string[] {

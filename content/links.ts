@@ -1,6 +1,6 @@
 import { OPENS_IN_NEW_TAB } from './company-link';
+import { type LinksContent, LinksContentSchema } from './links.schema';
 import { profile, profilePresentation, profileStack } from './profile';
-import { type LinksContent, LinksContentSchema } from './schemas';
 import { SITE_LOCALE } from './site-locale';
 import { social } from './social';
 

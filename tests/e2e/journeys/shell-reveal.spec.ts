@@ -2,6 +2,7 @@ import { settleFrames, VIEWPORTS, WIDTH } from '@/tests/e2e/_helpers/geometry';
 import { installMockBackend } from '@/tests/e2e/_helpers/mock-backend';
 import { freezeMotion } from '@/tests/e2e/_helpers/motion';
 import {
+  askForReceipt,
   askShell,
   openShell,
   SHELL_SELECTOR,
@@ -121,8 +122,7 @@ test.describe('new shell output at 320x640', { tag: '@cross-browser' }, () => {
   test('a receipt changing state keeps itself and the input in view', async ({ page }) => {
     await installMockBackend(page, { ask: 'happy', forget: 'storage-unavailable' });
     await openShell(page);
-    await askShell(page, QUESTION);
-    await expect(page.getByTestId('shell-receipt')).toBeVisible();
+    await askForReceipt(page, QUESTION);
     await parkFeedUnderBars(page);
     const secondary = page.getByTestId('shell-receipt-secondary');
     await secondary.click();

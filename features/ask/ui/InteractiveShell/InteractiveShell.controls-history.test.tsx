@@ -117,7 +117,7 @@ describe('InteractiveShell r106 controls', () => {
   });
 
   it('describes the input with the accuracy notice and validates all shell UI copy with Zod', async () => {
-    const { ShellUiSchema } = await import('@/content/schemas');
+    const { ShellUiSchema } = await import('@/content/shell-ui.schema');
     // both locale copies validate, and both carry the same key set
     for (const locale of ['en', 'pt'] as const) {
       expect(ShellUiSchema.safeParse(shellUi[locale]).success).toBe(true);
