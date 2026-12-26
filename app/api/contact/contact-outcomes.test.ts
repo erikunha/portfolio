@@ -6,18 +6,24 @@ import {
 } from '@/tests/mocks/stalled-resend-send';
 import { sharedFakeRedis as redis } from '@/tests/support/fake-redis';
 import { spyOnLog } from '@/tests/support/log';
+import {
+  answerOnFakeClock,
+  type RealDigests,
+  realTicks,
+  trackRealDigests,
+} from '@/tests/support/real-digests';
 
 const START = new Date('2026-12-12T12:00:00.000Z');
-const STEP_MS = 100;
-const TICKS_PER_STEP = 5;
 const CLIENT_GIVES_UP_MS = 20_000;
 const LATE_SAVE_MS = 2_500;
 const LATE_QUEUE_MS = 3_500;
 const PAST_RETRY_WINDOW_MS = 25 * 60 * 60 * 1_000;
+const BUSY_MACHINE_DIGEST_MS = 60;
 
 const send = vi.fn();
 const inbox = new Map<string, { subject: string }>();
 let POST: (req: NextRequest) => Promise<Response>;
+let digests: RealDigests;
 
 vi.mock('@upstash/redis', () => ({ Redis: { fromEnv: () => redis } }));
 vi.mock('resend', async () => (await import('@/__tests__/helpers/modules')).resendModule(send));
@@ -48,23 +54,9 @@ function request(body: BodyInit = JSON.stringify(VISITOR)) {
   });
 }
 
-async function realTicks() {
-  for (let tick = 0; tick < TICKS_PER_STEP; tick += 1) {
-    await new Promise((resolve) => setImmediate(resolve));
-  }
-}
-
 async function answer(req: NextRequest = request()) {
   const startedAt = Date.now();
-  let response: Response | undefined;
-  void POST(req).then((value) => {
-    response = value;
-  });
-  await realTicks();
-  while (response === undefined && Date.now() - startedAt < CLIENT_GIVES_UP_MS) {
-    await vi.advanceTimersByTimeAsync(STEP_MS);
-    await realTicks();
-  }
+  const response = await answerOnFakeClock(POST(req), digests, startedAt + CLIENT_GIVES_UP_MS);
   const body = (await response?.json()) as { requestId: string; error?: { code: string } };
   return {
     status: response?.status,
@@ -76,7 +68,7 @@ async function answer(req: NextRequest = request()) {
 
 async function settle(ms: number) {
   await vi.advanceTimersByTimeAsync(ms);
-  await realTicks();
+  await realTicks(digests);
   redis.recover();
 }
 
@@ -122,6 +114,7 @@ beforeEach(async () => {
   send.mockReset();
   send.mockImplementation(accept);
   spyOnLog();
+  digests = trackRealDigests();
   vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'Date'], now: START });
   driveAbortTimeoutWithFakeTimers();
   ({ POST } = await import('@/app/api/contact/route'));
@@ -177,6 +170,17 @@ describe('POST /api/contact when the visitor sends the same message again', () =
     expect([first.status, second.status]).toEqual([202, 200]);
     expect(inbox.size).toBe(1);
     expect(await pendingIds()).toEqual([]);
+  });
+
+  it('answers a repeat the same way when the machine is slow to hash', async () => {
+    digests = trackRealDigests(BUSY_MACHINE_DIGEST_MS);
+
+    const first = await answer();
+    const second = await answer();
+
+    expect([first.status, second.status]).toEqual([200, 200]);
+    expect(second.ref).toBe(first.ref);
+    expect(inbox.size).toBe(1);
   });
 
   it('counts the retry window from the latest queued answer', async () => {

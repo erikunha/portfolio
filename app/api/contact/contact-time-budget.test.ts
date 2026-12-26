@@ -6,11 +6,13 @@ import {
 } from '@/tests/mocks/stalled-resend-send';
 import { sharedFakeRedis as redis } from '@/tests/support/fake-redis';
 import { spyOnLog } from '@/tests/support/log';
-import { type RealDigests, trackRealDigests } from '@/tests/support/real-digests';
+import {
+  answerOnFakeClock,
+  type RealDigests,
+  trackRealDigests,
+} from '@/tests/support/real-digests';
 
 const START = new Date('2026-12-12T12:00:00.000Z');
-const STEP_MS = 100;
-const TICKS_PER_STEP = 5;
 const CLIENT_GIVES_UP_MS = 20_000;
 const SLOW_COUNTER_MS = 900;
 const SLOW_WRITE_MS = 1_900;
@@ -65,23 +67,8 @@ function slowUpload(arrivesAfterMs = SLOW_UPLOAD_MS): ReadableStream<Uint8Array>
   );
 }
 
-async function realTicks() {
-  for (let tick = 0; tick < TICKS_PER_STEP; tick += 1) {
-    await digests.settled();
-    await new Promise((resolve) => setImmediate(resolve));
-  }
-}
-
 async function answer(pending: Promise<Response>) {
-  let response: Response | undefined;
-  void pending.then((value) => {
-    response = value;
-  });
-  await realTicks();
-  while (response === undefined && Date.now() - START.getTime() < CLIENT_GIVES_UP_MS) {
-    await vi.advanceTimersByTimeAsync(STEP_MS);
-    await realTicks();
-  }
+  const response = await answerOnFakeClock(pending, digests, START.getTime() + CLIENT_GIVES_UP_MS);
   return {
     status: response?.status,
     code: (await response?.json())?.error?.code,
