@@ -1,4 +1,8 @@
-import { DS_NAV_GROUPS } from '@/app/(en)/design-system/_components/ds-nav';
+import {
+  DS_NAV_GROUPS,
+  DS_ROOT_PATH,
+  type NavLink,
+} from '@/app/(en)/design-system/_components/ds-nav';
 import { errorsContent } from '@/content/errors';
 import { linksContent } from '@/content/links';
 import { privacyContent } from '@/content/privacy';
@@ -23,7 +27,8 @@ import { renderEverything } from '@/tests/e2e/_helpers/words';
 const ZOOM_VIEWPORTS = [VIEWPORTS.ZOOM_200_SMALL, VIEWPORTS.ZOOM_200];
 const SWEPT_ROUTES = Object.values(PUBLIC_ROUTES).flat();
 const CONTROL_ROUTE = PUBLIC_ROUTES.home[0];
-const DESIGN_SYSTEM_ROUTES = DS_NAV_GROUPS.flatMap(({ links }) => links.map(({ href }) => href));
+const DESIGN_SYSTEM_LINKS = DS_NAV_GROUPS.flatMap(({ links }) => links);
+const DESIGN_SYSTEM_HEADINGS: Partial<Record<string, string>> = { [DS_ROOT_PATH]: 'DESIGN SYSTEM' };
 const MAX_TAB_STOPS = 300;
 const REPORTED_TEXT_CHARS = 40;
 const WIDE_BLOCK_CSS = 'main::after { content: ""; display: block; width: 2000px; height: 1px; }';
@@ -33,6 +38,7 @@ const CUT_CSS =
   'main p, h2, h3, li { white-space: nowrap !important; overflow: hidden !important; text-overflow: ellipsis !important; }';
 const CUT_TOLERANCE_PX = 1;
 const QUESTION = 'are you there?';
+const SKIP_LINKS = '.skip-to-content, .mixer-skip-link';
 const ANSWERED_HOMES = [
   { path: PUBLIC_ROUTES.home[0], locale: SITE_LOCALE.en },
   { path: PUBLIC_ROUTES.home[1], locale: SITE_LOCALE.pt },
@@ -74,6 +80,22 @@ const HIDDEN_FOCUS = [
     name: 'a clip path that leaves nothing',
     html: '<main style="min-height: 100vh"><button style="clip-path: inset(100%)">Send</button></main>',
   },
+  {
+    name: 'a layer of main::after that takes no pointer',
+    html: '<style>main::after { content: ""; position: fixed; inset: 0; background: black; pointer-events: none; }</style><main><button>Send</button></main>',
+  },
+  {
+    name: 'an element on top that takes no pointer',
+    html: '<main><button>Send</button><div style="position: fixed; inset: 0; background: black; pointer-events: none"></div></main>',
+  },
+  {
+    name: 'its own zero opacity',
+    html: '<main><button style="opacity: 0">Send</button></main>',
+  },
+  {
+    name: 'the zero opacity of an ancestor',
+    html: '<main><div style="opacity: 0"><button>Send</button></div></main>',
+  },
 ] as const;
 const VISIBLE_FOCUS = [
   {
@@ -90,6 +112,11 @@ const VISIBLE_FOCUS = [
     name: 'a hidden input whose label draws it',
     boxes: 1,
     html: '<main><label><input type="checkbox" style="position: absolute; opacity: 0"><span style="position: relative; display: inline-block; width: 40px; height: 40px; background: black"></span></label></main>',
+  },
+  {
+    name: 'a see-through layer on top that takes no pointer',
+    boxes: 1,
+    html: '<main><a href="#to">go</a><div style="position: fixed; inset: 0; background: rgb(0 0 0 / 50%); pointer-events: none"></div></main>',
   },
 ] as const;
 const LONG_TEXT = 'a sentence that is far too long for the box that holds it';
@@ -114,11 +141,21 @@ const HIDDEN_TEXT = [
     name: 'a placeholder taller than its text area',
     html: `<main><textarea aria-label="Message" rows="1" style="width: 80px" placeholder="${LONG_TEXT}"></textarea></main>`,
   },
+  {
+    name: 'a placeholder in a field that its parent cuts',
+    html: '<main><div style="width: 60px; overflow: hidden"><input aria-label="Name" style="width: 300px" placeholder="a placeholder that fits"></div></main>',
+  },
+  {
+    name: 'a placeholder in a field that a clip path cuts',
+    html: '<main><input aria-label="Name" style="width: 300px; clip-path: inset(0 80% 0 0)" placeholder="a placeholder that fits"></main>',
+  },
 ] as const;
 const REVEAL_IN_PROGRESS = `<style>
   @keyframes reveal { from { clip-path: inset(0 100% 0 0); } to { clip-path: inset(0); } }
   p { width: max-content; animation: reveal 600ms steps(4, end) both; }
 </style><main><p>a line that is still being typed</p></main>`;
+const CUT_SKIP_LINK =
+  '<a class="skip-to-content" href="#to" style="display: block; width: 40px; overflow: hidden; white-space: nowrap">Skip to the main content</a><main id="to"></main>';
 const WHOLE_TEXT = `<main>
   <p style="clip-path: inset(-4px)">${LONG_TEXT}</p>
   <p style="clip-path: inset(0 calc(0% - 9px) 0 0)">${LONG_TEXT}</p>
@@ -171,6 +208,12 @@ const missingPage = (locale: SiteLocale): PageProof => ({
   ],
 });
 
+const designSystemPage = ({ href, label }: NavLink): PageProof => ({
+  status: OK_STATUS,
+  locale: SITE_LOCALE.en,
+  marks: (page) => [heading(page, 1, DESIGN_SYSTEM_HEADINGS[href] ?? label)],
+});
+
 const PAGE_PROOFS: Record<SweptRoute, PageProof> = {
   [PUBLIC_ROUTES.home[0]]: homePage(SITE_LOCALE.en),
   [PUBLIC_ROUTES.home[1]]: homePage(SITE_LOCALE.pt),
@@ -207,7 +250,7 @@ async function openFixture(page: Page, html: string): Promise<void> {
   );
 }
 
-async function cutText(page: Page): Promise<string[]> {
+async function waitForFiniteAnimations(page: Page): Promise<void> {
   await page.waitForFunction(() =>
     document
       .getAnimations()
@@ -218,6 +261,10 @@ async function cutText(page: Page): Promise<string[]> {
           animation.effect?.getComputedTiming().endTime === Number.POSITIVE_INFINITY,
       ),
   );
+}
+
+async function cutText(page: Page): Promise<string[]> {
+  await waitForFiniteAnimations(page);
   return page.evaluate(
     ([allowed, tolerance, textChars]) => {
       type Span = { start: number; end: number };
@@ -321,7 +368,14 @@ async function cutText(page: Page): Promise<string[]> {
         document.body.append(probe);
         const drawn = probe.getBoundingClientRect();
         probe.remove();
-        return wraps ? drawn.height > height + tolerance : drawn.width > width + tolerance;
+        if (wraps ? drawn.height > height + tolerance : drawn.width > width + tolerance)
+          return true;
+        const bounds = field.getBoundingClientRect();
+        const left = bounds.left + field.clientLeft + parseFloat(style.paddingLeft);
+        const top = bounds.top + field.clientTop + parseFloat(style.paddingTop);
+        const line = Math.min(drawn.height, height);
+        const start = wraps ? top : top + (height - line) / 2;
+        return isCut(field, new DOMRect(left, start, Math.min(drawn.width, width), line));
       };
       const shown = (node: Element) =>
         node.checkVisibility({ opacityProperty: true, visibilityProperty: true }) &&
@@ -381,9 +435,30 @@ function visitFocused(page: Page): Promise<boolean> {
   });
 }
 
-function coveredFocusLabel(page: Page): Promise<string | null> {
+async function coveredFocusLabel(page: Page): Promise<string | null> {
+  await waitForFiniteAnimations(page);
   return page.evaluate((textChars) => {
     const node = document.activeElement as HTMLElement;
+    const isOwn = (hit: Element) => node.contains(hit) || hit.closest('label')?.control === node;
+    const painted = (element: Element) =>
+      element.checkVisibility({ opacityProperty: true, visibilityProperty: true });
+    const drawnByLabel =
+      node.matches('[type="checkbox"], [type="radio"]') &&
+      [...((node as HTMLInputElement).labels ?? [])].some(painted);
+    const opaque = (color: string) => {
+      const alpha = /(?:\/|^rgba\([^,]+,[^,]+,[^,]+,)\s*([\d.]+%?)\)$/.exec(color)?.[1];
+      return alpha === undefined || alpha === '1' || alpha === '100%';
+    };
+    const hides = (element: Element, pseudo: string | null) => {
+      const style = getComputedStyle(element, pseudo);
+      if (pseudo && style.content === 'none') return false;
+      return style.opacity === '1' && opaque(style.backgroundColor);
+    };
+    const covers = (element: Element) =>
+      painted(element) &&
+      [null, '::before', '::after'].some(
+        (pseudo) => (pseudo !== null || !element.contains(node)) && hides(element, pseudo),
+      );
     const points = [...node.getClientRects()].flatMap((box) => [
       [box.left + box.width / 2, box.top + box.height / 2] as const,
       [box.left + 1, box.top + 1] as const,
@@ -391,12 +466,19 @@ function coveredFocusLabel(page: Page): Promise<string | null> {
       [box.left + 1, box.bottom - 1] as const,
       [box.right - 1, box.bottom - 1] as const,
     ]);
-    const uncovered = points.some(([x, y]) => {
+    const reached = points.filter(([x, y]) => {
       const hit = document.elementFromPoint(x, y);
-      if (!hit) return false;
-      return node.contains(hit) || hit.closest('label')?.control === node;
+      return hit !== null && isOwn(hit);
     });
-    if (uncovered) return null;
+    const everyLayer = new CSSStyleSheet();
+    everyLayer.replaceSync('*, *::before, *::after { pointer-events: auto !important; }');
+    document.adoptedStyleSheets = [...document.adoptedStyleSheets, everyLayer];
+    const uncovered = reached.some(([x, y]) => {
+      const stack = document.elementsFromPoint(x, y);
+      return !stack.slice(0, stack.findIndex(isOwn)).some(covers);
+    });
+    document.adoptedStyleSheets = document.adoptedStyleSheets.filter((s) => s !== everyLayer);
+    if (uncovered && (painted(node) || drawnByLabel)) return null;
     const text = (node.getAttribute('aria-label') ?? node.textContent ?? '').trim();
     const classes = [...node.classList].map((name) => `.${name}`).join('');
     return `${node.localName}${classes} "${text.slice(0, textChars)}"`;
@@ -449,6 +531,21 @@ async function walkByKeyboard(
     if (covered.length >= enough) return { covered, unreached: [] };
   }
   throw new Error(`the keyboard walk did not end within ${MAX_TAB_STOPS} stops`);
+}
+
+async function focusedSkipLinkProblems(page: Page): Promise<unknown[]> {
+  const problems: unknown[] = [];
+  let focused = 0;
+  for (const link of await page.locator(SKIP_LINKS).all()) {
+    await link.focus();
+    if (!(await link.evaluate((node) => node === document.activeElement))) continue;
+    focused += 1;
+    problems.push(...(await cutText(page)), ...(await horizontalOverflow(page)));
+    const covered = await coveredFocusLabel(page);
+    if (covered) problems.push(covered);
+    await link.blur();
+  }
+  return focused > 0 ? problems : ['no skip link took the focus'];
 }
 
 async function openRendered(page: Page, route: string): Promise<void> {
@@ -545,6 +642,26 @@ test('the cut text check reads a reveal once it has finished', async ({ page }) 
   expect(await cutText(page)).toEqual([]);
 });
 
+test('the skip link check reports a skip link that is cut once it has the focus', async ({
+  page,
+}) => {
+  await openFixture(page, CUT_SKIP_LINK);
+
+  expect(await focusedSkipLinkProblems(page)).toEqual([
+    expect.stringContaining('a.skip-to-content'),
+  ]);
+});
+
+test('the page check reports a design system page served for another', async ({ page }) => {
+  const [, tokens, components] = DESIGN_SYSTEM_LINKS;
+  if (!tokens || !components) throw new Error('the design system lists fewer than three pages');
+  const response = await gotoSettled(page, tokens.href);
+
+  expect(await pageProblems(page, response?.status(), designSystemPage(components))).toEqual([
+    expect.stringContaining('missing'),
+  ]);
+});
+
 test('the page check reports a missing page served in place of the home', async ({ page }) => {
   const response = await gotoSettled(page, PUBLIC_ROUTES.notFound[0]);
 
@@ -596,13 +713,16 @@ for (const path of PUBLIC_ROUTES.links) {
 test('no design system page cuts text at 320 with text spacing', async ({ page }) => {
   test.slow();
   await page.setViewportSize(VIEWPORTS.PHONE_NARROW);
-  for (const route of DESIGN_SYSTEM_ROUTES) {
-    const response = await gotoSettled(page, route);
-    expect.soft(response?.status(), route).toBe(OK_STATUS);
+  for (const link of DESIGN_SYSTEM_LINKS) {
+    const response = await gotoSettled(page, link.href);
+    expect
+      .soft(await pageProblems(page, response?.status(), designSystemPage(link)), link.href)
+      .toEqual([]);
     await injectCss(page, TEXT_SPACING_STYLE);
     await renderEverything(page);
 
-    expect.soft(await cutText(page), route).toEqual([]);
+    expect.soft(await cutText(page), link.href).toEqual([]);
+    expect.soft(await focusedSkipLinkProblems(page), link.href).toEqual([]);
   }
 });
 
@@ -620,6 +740,7 @@ for (const route of SWEPT_ROUTES) {
       .soft(await horizontalOverflow(page), 'sideways scroll at 320 with text spacing')
       .toEqual([]);
     expect.soft(await cutText(page), 'text cut at 320 with text spacing').toEqual([]);
+    expect.soft(await focusedSkipLinkProblems(page), 'focused skip links at 320').toEqual([]);
     await removeSpacing();
 
     for (const viewport of ZOOM_VIEWPORTS) {

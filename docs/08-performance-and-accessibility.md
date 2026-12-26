@@ -154,24 +154,26 @@ Each row names the guarantee, the pages and widths it covers and the spec that p
 | No sideways scroll without JavaScript | `/pt`, reading and links at 320 | `contracts/no-js-reflow.spec.ts`; the terminal note on `/` in `contracts/shell-nojs.spec.ts` |
 | The address follows a section jump and drops the section id back at the top | top bar, dock and menu; every way to the top | `features/chrome/ui/SectionNavigation/sectionScroll.dom.test.ts`, `features/chrome/ui/ToTopButton/ToTopButton.test.tsx` |
 
-The cut text check in `layout/zoom-spacing-sweep.spec.ts` reads each drawn line of text and the placeholder of each empty field.
+The cut text check in `layout/zoom-spacing-sweep.spec.ts` reads each drawn line of text and the placeholder of each empty field. It runs once more with each skip link focused.
 
 It reports:
 
 - a line that leaves a box with `overflow: hidden`, `overflow: clip` or paint containment (`contain`);
 - a line that leaves an `inset()` clip path, and any line under a clip path of another shape;
 - a line that leaves the page on either side;
-- a placeholder wider than its input, or taller than its text area.
+- a placeholder wider than its input, taller than its text area, or in a field that one of the boxes above cuts.
 
 It does not report:
 
 - text under another element or layer;
 - text that `::before` or `::after` generate;
-- text hidden by a mask or by the old `clip` property;
+- text hidden by a mask, by the old `clip` property or by a rounded corner of an `inset()` clip path;
 - a value typed in a field, or a font set only on `::placeholder`;
 - text that a scroll container keeps out of view, because the reader can scroll to it.
 
 The spec lists the boxes that cut text on purpose, each with its reason.
+
+The focus check reports a control that has zero opacity, unless it is a checkbox or a radio that its label draws, and a control that is hit at none of five points of each of its boxes. A layer that takes no pointer counts as a cover only when its background colour is opaque: an image, a gradient or an `inert` layer of that kind is not read.
 
 Accepted gaps:
 
