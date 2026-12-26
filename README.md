@@ -23,7 +23,7 @@ A Next.js 16 application on Vercel (Fluid Compute): an RSC-first homepage of ter
 
 ---
 
-Lighthouse CI gates the category scores and the timings on the 26 routes the Lighthouse config lists, the axe scan fails CI, and the client-chunk and per-route first-load JS budgets are gates in the `build` job.
+Lighthouse CI gates the category scores and the timings on the 30 routes the Lighthouse config lists, the axe scan fails CI, and the client-chunk and per-route first-load JS budgets are gates in the `build` job.
 `ARCHITECTURE.md` describes the system; `DECISIONS.md` indexes the decision log (`docs/decisions/`) and the numbered records in `docs/adr/`.
 
 The AI feature is a streaming `ask` endpoint (Vercel AI Gateway + Anthropic Haiku 5.5, prompt-cached, rate-limited, budget-capped) with a correctness eval suite and a visible metrics panel. Agent-readiness surfaces include `/.well-known/agent.json` and a minimal MCP server.
@@ -49,7 +49,7 @@ The English and pt-BR routes live in two route groups, each with its own root la
 | Vercel Web Analytics + `/api/vitals`    | Page views and field LCP, INP and CLS                                                                                                                     |
 | Biome                                   | Lint + format in a single Rust binary                                                                                                                     |
 | Vitest + Playwright                     | Unit (80% lines, 70% branches) + E2E across eight Playwright projects + axe-core a11y CI suite + Argos visual diffs                                    |
-| Lighthouse CI                           | LCP, TBT, CLS and the category scores gated on the 26 routes the Lighthouse config lists (performance ≥95 desktop / ≥90 mobile, accessibility and SEO = 100, best practices ≥95); INP gated by the lab guard in `tests/inp` (p98 per control under 200ms at 4x CPU) |
+| Lighthouse CI                           | LCP, TBT, CLS and the category scores gated on the 30 routes the Lighthouse config lists (performance ≥95 desktop / ≥90 mobile, accessibility and SEO = 100, best practices ≥95); INP gated by the lab guard in `tests/inp` (p98 per control under 200ms at 4x CPU) |
 | Stryker                                 | Mutation testing, weekly and on the changed files of a pull request; a canary run in CI proves the runner still kills mutants                                                                         |
 | pnpm 10+ / Node 26                                        | Strict dependency resolution, content-addressed store                                                                                                     |
 

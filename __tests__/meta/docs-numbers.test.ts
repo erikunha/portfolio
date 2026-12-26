@@ -148,12 +148,12 @@ describe('meta: the README states the numbers the code holds', () => {
 
     expect(
       README,
-      `the README states how many routes the Lighthouse config gates and lighthouserc.json collects ${desktop.length}. "Every route" is not the same claim: the pt-BR reading twins (/pt/cv and /pt/summary) are routes that neither config collects.`,
+      `the README states how many routes the Lighthouse config gates and lighthouserc.json collects ${desktop.length}. "Every route" is not the same claim: the API routes and the 404 pages are routes that neither config collects.`,
     ).toContain(`${desktop.length} routes the Lighthouse config lists`);
 
     expect(
       README,
-      'the README claims the Lighthouse gates run on every route, but the configs collect a named subset: the pt-BR reading twins (/pt/cv and /pt/summary) are routes that neither config collects, so "every route" is a claim the configs do not back. State the count the configs collect instead.',
+      'the README claims the Lighthouse gates run on every route, but the configs collect pages only: the API routes and the 404 pages are routes that neither config collects, so "every route" is a claim the configs do not back. State the count the configs collect instead.',
     ).not.toContain('on every route');
   });
 
