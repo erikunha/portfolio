@@ -14,12 +14,14 @@ import {
 import { SITE_LOCALE } from '@/content/site-locale';
 import { social } from '@/content/social';
 import { PHONE_NUMBER } from '@/content/social-urls';
+import { withArticle, withinSentence } from '@/content/title-forms';
 import { WORK_SCOPE } from '@/content/work-scope';
 import { ASK_MAX_QUESTION_CHARS } from '@/features/ask/wire/limits';
 import { isMain } from '../lib/is-main';
 import {
   AI_ENGINEERING_LINES,
   AVAILABILITY_FOCUS,
+  CATALOG_ENTRY,
   CERTIFICATIONS_LINES,
   COMMUNITY_LABEL,
   COMMUNITY_PAGES,
@@ -43,6 +45,8 @@ import { REGENERATE_COMMAND } from './regenerate';
 
 export const LLMS_TXT_PATH = 'public/llms.txt';
 export const AGENT_MANIFEST_PATH = 'public/.well-known/agent.json';
+export const AI_CATALOG_PATH = 'public/.well-known/ard.json';
+export const README_PATH = 'README.md';
 
 const CHECK_FLAG = '--check';
 const LINE_BREAK = '\n';
@@ -56,6 +60,8 @@ const FACT_SEPARATOR = ' · ';
 const CURRENT_ROLE_PREFIX = 'working remotely for';
 const QUOTE_MARK = '>';
 const COMMUNITY_ROLE_PREFIX = ': ';
+const TITLE_CLOSE = '.**';
+const REPO_ROOT = join(import.meta.dirname, '../..');
 
 export interface ExperienceRow {
   period: string;
@@ -341,25 +347,67 @@ export function renderAgentManifest(source: DiscoverySource): string {
   return `${JSON.stringify(manifest, null, JSON_INDENT)}${LINE_BREAK}`;
 }
 
+export function renderAiCatalog(source: DiscoverySource): string {
+  const person = source.displayName;
+  const catalog = {
+    entries: [
+      {
+        identifier: `urn:air:${source.siteLabel}:${CATALOG_ENTRY.slug}`,
+        displayName: `${person} ${CATALOG_ENTRY.name}`,
+        type: CATALOG_ENTRY.type,
+        url: `${source.siteUrl}${LINK_PATH.profileApi}`,
+        description: `${CATALOG_ENTRY.descriptionLead} ${person}, ${source.title}: ${CATALOG_ENTRY.descriptionTail}`,
+        representativeQueries: [
+          `Who is ${person} and what is his engineering background?`,
+          `What is ${person}'s technology stack and work history?`,
+          `Is ${person} available for ${withArticle(withinSentence(source.title))} role?`,
+        ],
+      },
+    ],
+  };
+  return `${JSON.stringify(catalog, null, JSON_INDENT)}${LINE_BREAK}`;
+}
+
+export function renderReadme(current: string, source: DiscoverySource): string {
+  const opening = `**${source.displayName}, `;
+  const titled = current
+    .split(LINE_BREAK)
+    .map((line) => {
+      const end = line.indexOf(TITLE_CLOSE, opening.length);
+      return line.startsWith(opening) && end !== -1
+        ? `${opening}${source.headline}${line.slice(end)}`
+        : line;
+    })
+    .join(LINE_BREAK);
+  if (!titled.includes(`${opening}${source.headline}${TITLE_CLOSE}`)) {
+    throw new Error(`${README_PATH} lost the line that starts with "${opening}"`);
+  }
+  return titled;
+}
+
+const readRepoFile = (path: string): string => readFileSync(join(REPO_ROOT, path), 'utf8');
+
 export function renderDiscoveryFiles(
   source: DiscoverySource = buildDiscoverySource(),
+  read: (path: string) => string = readRepoFile,
 ): Record<string, string> {
   return {
     [LLMS_TXT_PATH]: renderLlmsTxt(source),
     [AGENT_MANIFEST_PATH]: renderAgentManifest(source),
+    [AI_CATALOG_PATH]: renderAiCatalog(source),
+    [README_PATH]: renderReadme(read(README_PATH), source),
   };
 }
 
 export function findStaleDiscoveryFiles(read: (path: string) => string): string[] {
-  return Object.entries(renderDiscoveryFiles())
+  return Object.entries(renderDiscoveryFiles(buildDiscoverySource(), read))
     .filter(([path, expected]) => read(path) !== expected)
     .map(([path]) => path);
 }
 
 if (isMain(import.meta.url)) {
-  const root = join(import.meta.dirname, '../..');
   if (process.argv.includes(CHECK_FLAG)) {
-    const stale = findStaleDiscoveryFiles((path) => readFileSync(join(root, path), 'utf8'));
+    const stale = findStaleDiscoveryFiles(readRepoFile);
     if (stale.length > 0) {
       console.error(
         `${stale.join(', ')} stale: run \`${REGENERATE_COMMAND}\` and commit the result`,
@@ -368,7 +416,7 @@ if (isMain(import.meta.url)) {
     }
   } else {
     for (const [path, text] of Object.entries(renderDiscoveryFiles())) {
-      writeFileSync(join(root, path), text);
+      writeFileSync(join(REPO_ROOT, path), text);
     }
   }
 }
