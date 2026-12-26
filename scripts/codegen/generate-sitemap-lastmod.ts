@@ -5,7 +5,7 @@ import { isMain } from '../lib/is-main';
 import { type Ledger, ledgerDrift, refreshLedger, routeHashes } from '../lib/sitemap-lastmod';
 import { REGENERATE_COMMAND } from './regenerate';
 
-export const LEDGER_PATH = 'app/_lib/sitemap-lastmod.json';
+export const LEDGER_PATH = 'lib/discovery/sitemap-lastmod.json';
 
 const CHECK_FLAG = '--check';
 const JSON_INDENT = 2;

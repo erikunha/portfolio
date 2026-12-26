@@ -38,7 +38,7 @@
 
 - [ ] No hardcoded hex values / magic numbers (token boundary)
 - [ ] No `use client` added without necessity (RSC drift)
-- [ ] Bundle size impact assessed (`pnpm bundle-check`, `pnpm route-js-check`)
+- [ ] Client code cost measured in the sum (`pnpm bundle-check`) and per route (`pnpm route-js-check`), with the room measured on `main`; `pnpm gates:flight-payload` when text or a prop is added to the home
 - [ ] A11y impact considered (axe-core will gate in CI)
 - [ ] If performance-affecting: bundle-size delta + Lighthouse/CWV before and after noted
 - [ ] Security impact considered (no secrets, input validated, rate limits intact)

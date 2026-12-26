@@ -214,7 +214,7 @@ app/(en)/error.tsx                   # route error page
 app/(pt)/error.tsx                   # route error page, pt-BR
 app/global-error.tsx                 # root error page, renders its own html/body
 app/sitemap.ts                       # sitemap with language alternates and a lastmod per URL
-app/_lib/                            # page-metadata builders; sitemap-lastmod.json is the lastmod ledger
+app/_lib/                            # page-metadata builders
 app/css/                             # global styles, Tailwind v4 via PostCSS
 app/(en)/design-system/            # MDX docs inside the shared shell
 app/(en)/design-system/_components/ds-nav.ts  # page tree: feeds the side rail, drawer, pager and sitemap
@@ -253,6 +253,7 @@ content/_validate-client-content.ts  # parse site for every client-read schema
 content/ask-facts.ts                  # facts about Erik the ask prompt states
 content/hiring-reasons.ts             # reasons the why-hire answer picks from, each with its evidence and link
 evals/ask/corpus.ts            # ask eval Q+A corpus
+lib/discovery/                        # JSON-LD and the lastmod reader; sitemap-lastmod.json is the lastmod ledger
 lib/agent/                            # MCP tools; ask_erik calls the askOnce the route passes in, never the ask route
 lib/server/                           # route-handler factory, cron auth, rate-limit and body-limit wrappers, client IP, fetch-metadata gate
 features/ask/                        # the ask feature: ui/ (streaming shell island), server/ (system prompt, model const, preflight, stream, budget, dedup, interaction log, metrics), wire/ (types, limits, pricing), testing/ (fake model, route helper)
@@ -313,6 +314,8 @@ docs/handbook/                        # review, merge, release and rollback proc
 README.md                             # repo onboarding
 ```
 <!-- doc-drift:end -->
+
+Import rules and where new code goes: `STANDARDS.md` section 1.
 
 ### Stylesheets
 
@@ -596,7 +599,7 @@ The mails from the app need `RESEND_API_KEY`.
 - The root metadata names no canonical, so a route without its own `alternates.canonical` has none and cannot claim the home page. `tests/e2e/contracts/indexability-contract.spec.ts` holds it on a build: every sitemap URL is a 200, indexable page whose canonical is its own sitemap string, with reciprocal hreflang, and every app route is either self-canonical or noindex.
 - Each root layout exports `metadata` and `viewport` from `app/_composition/RootShell.tsx`. `themeColor` reads the surface token from `app/css/theme.css`, so the stylesheet holds the only copy of the color.
 - `OptimizedImage` emits a preload link for an image passed `preload`; use it only for a route's LCP image.
-- `/sitemap.xml` (`app/sitemap.ts`) gives each URL a `<lastmod>` from `app/_lib/sitemap-lastmod.json`.
+- `/sitemap.xml` (`app/sitemap.ts`) gives each URL a `<lastmod>` from `lib/discovery/sitemap-lastmod.json`.
   The ledger keeps, per route, a hash of the page file and of the `content/` files its import closure reaches, and the day that hash last changed.
   `pnpm generate:lastmod` moves the day of a route whose hash changed; `scripts/__tests__/generate-sitemap-lastmod.test.ts` fails inside `pnpm test` when files changed without a new day.
   The sitemap reads the ledger, never the clock or git history (Vercel clones shallow).
@@ -628,7 +631,7 @@ WCAG 2.2 AA at minimum. axe-core runs in CI and fails on any violation.
 - `pnpm verify` (alias `pnpm ci:local`, `scripts/ci/verify.ts`) runs the steps of CI's `quality-fast` and `typecheck` jobs in parallel (cap 4, `--concurrency <n>`): Biome, TypeScript strict, content validation, the static gates (the dead-code gate runs only in `ci:full` and CI), then unit tests with coverage thresholds. One table prints. The unit tests take a lock that every worktree of the user shares.
 - `pnpm ci:full` runs every check CI runs, one stage at a time (`scripts/ci/ci-full.ts`) under the same machine lock, and ends with a table of passed, failed and not-run stages. A check it cannot reproduce is listed as not-run. [review-merge-release](docs/handbook/review-merge-release.md#open-the-pr) lists the exit codes.
 - `pnpm run doctor` checks a contributor's machine and changes nothing.
-- `DECISIONS.md` (at most 60 KB) is generated from `docs/decisions/YYYY-MM.md` and `docs/adr/`; `pnpm decisions:index` rewrites it and `pnpm check:decisions-index` fails on a missing entry, a stale anchor, an ADR link to no entry or a stale index.
+- `DECISIONS.md` (at most 60 KB) is generated from `docs/decisions/<YYYY-MM>.md` and `docs/adr/`; `pnpm decisions:index` rewrites it and `pnpm check:decisions-index` fails on a missing entry, a stale anchor, an ADR link to no entry or a stale index.
 - End-to-end specs wait for a committed hydration, not a started one: `waitForHydration` (through `gotoHydrated` and `openSectionMenu`). The rule is `docs/handbook/lessons.md` rule 31.
 
 ### CI jobs (GitHub Actions)

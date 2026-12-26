@@ -24,9 +24,40 @@ Re-measure the baseline when framework changes make it stale.
 The 165.4KB total preserves 32.8KB of app-owned allowance.
 `bundle-check` adds the exact gzip bytes of every client chunk (copies count, no per-chunk rounding), caps the sum at 220KB (225,280 B) and cannot detect per-route regressions.
 
+`bundle-check` also prints how that sum splits into three groups, which add up to the total.
+The groups are information and do not change the pass or fail result.
+
+- `home first load`: the scripts that `/` and `/pt` list in `.next/diagnostics/route-bundle-stats.json`.
+- `home on demand`: chunks those scripts name, directly or through other chunks. This is what the home can ask for, including failure paths, so a normal visit downloads less.
+- `outside home`: every other chunk.
+
+`bundle-check` exits 2 when that file is missing or unreadable, lacks `/` or `/pt`, or names a chunk that is not on disk.
+
 `bundle-check` also caps the files traced into each server function at 6,000,000 B (6 MB, uncompressed).
 It reads every `.nft.json` under `.next/server`, prints the largest one, and fails when a route has no trace to read or a traced file is missing.
 A path computed at run time can make Next trace the whole source tree.
+
+## The four byte gates
+
+| Gate                        | Measures                                                  | Limit                                      | Protects against                                                         | Does not see            |
+| --------------------------- | --------------------------------------------------------- | ------------------------------------------ | ------------------------------------------------------------------------ | ----------------------- |
+| `pnpm bundle-check`         | gzip sum of all client chunks, largest server trace       | 220KB, 6 MB                                | total growth: dead code, duplicate copies, on demand code, function size | who downloads each byte |
+| `pnpm route-js-check`       | first-load JavaScript of each route                       | 165.4KB                                    | what a visitor downloads on arrival                                      | code loaded later       |
+| `pnpm gates:critical-bytes` | network round trips for the document and blocking CSS     | `scripts/gates/critical-bytes.budget.json` | a slower first paint on mobile                                           | JavaScript              |
+| `pnpm gates:flight-payload` | brotli size of the React payload inlined in `/` and `/pt` | `scripts/gates/flight-payload.budget.json` | a heavier HTML document and more hydration work                          | client chunks           |
+
+## Paying for new client code
+
+A pull request that adds client code states its measured cost, in the sum and per route, and the room measured on `main`.
+It merges only after that measured room covers the cost.
+A pull request that adds text or a prop to the server tree of `/` or `/pt` also states the `gates:flight-payload` result.
+
+When the cost does not fit, the same pull request pays for it, in this order:
+
+1. Do the work on the server, or pass data through props. Props count only if `gates:flight-payload` still passes.
+2. Remove a duplicate copy or dead code that the gate report shows.
+3. Make a cut to existing client code that has been measured and accepted.
+4. Only then, propose a new budget with before and after measurements, approved by the maintainer. See [ADR 0014](adr/0014-performance-budgets.md).
 
 ## Rendering techniques that support LCP
 

@@ -13,7 +13,11 @@ Every `'use client'` file under `app/`, `components/`, `evals/`, `features/`, `l
 The home is prerendered whole: no section reads the request, and the ask and PageSpeed reads are `use cache` components.
 The interactive shell's streaming answer renders through React: no out-of-tree DOM nodes, no `document.createElement` plus `appendChild` into a React-owned feed, no per-chunk `textContent` mutation inside an `aria-live` region React controls.
 
-**Import direction.** `lib`, `evals` and the `server`, `model` and `wire` folders under `features/` import neither `app` nor `components`. `lib/rate-limit/rate-limit.ts` imports nothing from `features/ask` or `evals`. `content` imports only `content` and `zod`. `design-system` imports only `@/lib/class-names/cn`, `@/lib/class-names/join-class-names` and itself. Test files are excluded.
+**Import direction.** `app` may import anything. `features` import `components`, `lib`, `content` and `design-system`, never `app` and never another feature; `features/home/*` is one feature. `components` import `lib`, `content` and `design-system`. `lib` imports `lib` and `content`. `content` imports no project code outside `content`; its only package is `zod`. `design-system` imports only `@/lib/class-names/cn`, `@/lib/class-names/join-class-names` and itself. Code outside `design-system` imports it through `design-system/index.ts`, or from a component folder `index.ts` when the barrel does not export the component or would ship unused components in the chunk. `evals` and the `server`, `model` and `wire` folders under `features/` import neither `app` nor `components`, and those folders import no React. `lib/rate-limit/rate-limit.ts` imports nothing from `features/ask` or `evals`. Only `features/ask/server` imports `ai` and `@ai-sdk/*`, outside `evals`. No module reached from a `'use client'` file is in a `server/` folder. Test files are excluded.
+
+**What a feature exposes.** There is no `features/<name>/index.ts`; the path is the door. A UI component is imported through its folder `index.ts` when it has one. `server/` modules serve routes, Server Components, evals and scripts. `model/` and `wire/` are pure and hold the types both sides share.
+
+**Where new code goes.** First yes wins: copy or a fact about the owner goes to `content/`; a route, metadata or a page that joins two features goes to `app/` (pages join in `app/_composition`; an `app/api` route may join); code used by one feature goes to `features/<name>/`; drawn UI used by two or more areas goes to `components/`; a visual primitive that knows nothing of the site goes to `design-system/`; anything else used by two or more areas goes to `lib/<topic>/`. Extract on the third real use that changes for the same reason.
 
 **How it is held.**
 
@@ -22,7 +26,7 @@ The interactive shell's streaming answer renders through React: no out-of-tree D
 - `pnpm check:shell-dom-writes` fails a non-test file under `features/ask/ui/InteractiveShell/` that writes DOM. The two typewriters, `AnimatedPlaceholder.client.tsx` and `TypedAnswerLine.client.tsx`, may write text and never HTML.
   `InteractiveShell.stream-once.test.tsx` asserts each streamed frame appears exactly once, and `InteractiveShell.render-count.test.tsx` holds one render per keystroke and none per streamed frame.
 - `ensureStatic = 'navigation'` on the static routes fails the build when a section reads request data or sets a cache life too short to prerender.
-- Import direction is Biome `noRestrictedImports` overrides in `biome.json` (`pnpm check`); `__tests__/meta/layer-direction.test.ts` fails when an override stops firing. The Biome plugin `scripts/boundaries/biome-plugin.mjs` reports an import that breaks the layout of ADR 0001 and 0002.
+- Import direction is held by the Biome plugin `scripts/boundaries/biome-plugin.mjs` (its `features-up` rule stops `features` importing `app`) and the `noRestrictedImports` overrides in `biome.json` (`pnpm check`), and by the edge counts in `pnpm check:ratchet`; `__tests__/meta/layer-direction.test.ts` and `scripts/__tests__/biome-boundaries.test.ts` fail when a rule stops firing. `__tests__/meta/client-server-boundary.test.ts` holds the client to server rule. The package limit of `content`, a one level relative import out of `content` or `design-system`, an import of `design-system` from `lib`, how code outside `design-system` imports it, the feature surface and where new code goes are held by review.
 
 ---
 
@@ -68,27 +72,7 @@ A performance change follows published Core Web Vitals guidance, is measured bef
 
 ## 4. Testing
 
-**Rule.** Tests assert behavior, not source.
-Render the component and inspect the DOM, call the handler and inspect the response, trigger the side effect and assert it happened.
-Reading application source with `readFileSync` to make a structural assertion is banned, except with a `// behavioral-test-allow: <reason>` tag where the file itself is the artifact under test (a config or manifest read, a built CSS asset whose effect jsdom cannot evaluate).
-Every API route, kill switch and interactive client component has a behavioral test.
-No test is deleted without a behavioral replacement.
-A test of a change asserts the new state (the new item, value, layout or behaviour), never that the previous state is gone. Absence is asserted only when absence is the required behaviour (no secret in a response, no JobPosting in the JSON-LD, a gate refusing bad input).
-A claim of the form "held by X" is honest only after you break the property and watch X fail.
-
-**Queries and input.** Find elements by role, label or text first; use a class or data selector only for a property no accessible query exposes.
-Use `user-event` for keyboard and pointer input. For composition, assert the text the user sees after input settles.
-Assert with the `jest-dom` matchers, registered by `tests/mocks/rtl-setup.ts` for the `unit-dom` project (jsdom: every `*.test.tsx` and `*.dom.test.ts`); the repo policy tests (`__tests__/meta`, `__tests__/ci`, `scripts/__tests__`) run in `policy`, and every other test runs in `unit-node`, except `*.redis.test.ts`, which `pnpm test:redis` runs in the `contact-redis` job.
-Tests that read the file system are triaged in [docs/policy-test-ledger.md](docs/policy-test-ledger.md#static-test-triage).
-
-**Mocks and browsers.** Mock the external service. Exercise the real limiter, deduplication, spending and persistence logic against the shared Redis fake. Use `spyOnLog()` to inspect or silence log output.
-A browser API that jsdom lacks (`IntersectionObserver`, `ResizeObserver`, `matchMedia`, `Worker`), `fetch` and Redis each have one shared fake in `tests/support/`, and ask tests build their mock model with `features/ask/testing/ask-model.ts`.
-Use `GOLDEN_FRAMES` from `features/ask/testing/golden-frames.ts` to compare the route response body with the bytes the shell and evaluation runner consume. Keep partial chunks separate when testing interrupted streams.
-Call `recover()` before `flushall()` so an injected failure cannot block cleanup. Clear recorded calls after seeding. Exercise each new Redis command through `tests/support/redis-contract.ts` against both implementations.
-Look up controls by role and accessible name, then by visible text. Use structural selectors for markup or styling that has no accessible equivalent. Keep the remaining counts by folder in `__tests__/meta/unit-query-folders.json`.
-
-Control asynchronous work with a deferred promise or fake clock. Use fixed frames for stream decoding and vary byte boundaries independently of the expected output.
-A browser test sets its viewport from `tests/e2e/_helpers/geometry.ts`, never from a number, and takes `test` from `tests/e2e/_helpers/test.ts` (it contains the WebKit navigation stall and stubs `**/api/vitals`). A browser test that launches its own browser hands it to `guardBrowser`. A CSS or layout property jsdom cannot compute is asserted in a `*.e2e.ts` file on the computed style.
+The rules for writing a test (assertions, queries, mocks and browser control) are in `.claude/rules/tests.md`. Read it before writing or changing a test.
 
 **Placement.** A unit test sits beside its module as `<module>.test.ts`.
 A test of one route or feature sits beside it. A cross-route API contract goes in `__tests__/api/`, a cross-surface stylesheet rule in `__tests__/css/`, a repo invariant in `__tests__/meta/`, a workflow test in `__tests__/ci/`, a script test in `scripts/__tests__/` or beside the gate, a browser test in `tests/` or a `*.e2e.ts` beside the component. The root of `__tests__/` holds only the cross-feature tests that `__tests__/meta/test-placement.test.ts` lists, and that list only shrinks.
@@ -234,7 +218,7 @@ A sentence that restates a gate (compiler, type, test, lint rule, CI check) is d
 
 **How it is held.** PR review is the primary mechanism. Mechanical checks cover part of it:
 
-- `pnpm check:doc-drift`: the directory tree marked in `ARCHITECTURE.md` exists on disk, and every `pnpm` script a doc names is in `package.json`.
+- `pnpm check:doc-drift`: the directory tree marked in `ARCHITECTURE.md` exists on disk, every repository path a doc names exists, and every `pnpm` script a doc names is in `package.json`.
 - `pnpm check:component-docs`: every design-system component has a page under `primitives/` with a props table and a link from the components index.
 - `__tests__/meta/docs-name-real-tokens.test.ts`: the design tokens a doc names are declared.
 - `__tests__/meta/docs-numbers.test.ts`: the README's years, E2E project count, page count, coverage floor, Lighthouse thresholds and route count, and the project card count in `ARCHITECTURE.md` and `docs/02-domain.md`.

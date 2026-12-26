@@ -258,10 +258,12 @@ describe('useContactSubmit', () => {
       expect(hook.result.current.busy).toBe(true);
       expect(hook.result.current.status).toBe(CONTACT_STATUS.SUBMITTING);
 
+      const secondSettled = vi.fn();
       await act(async () => {
-        await hook.result.current.submit(submitEvent());
+        void hook.result.current.submit(submitEvent()).then(secondSettled);
       });
       expect(fetchMock).toHaveBeenCalledTimes(1);
+      expect(secondSettled).toHaveBeenCalledTimes(1);
 
       await act(async () => {
         release(Response.json({ ok: true, requestId: REF }));

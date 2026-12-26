@@ -1,9 +1,9 @@
 import type { MetadataRoute } from 'next';
 import { absoluteLanguages, absoluteUrl, type HreflangInput } from '@/app/_lib/build-metadata';
 import { LINKS_HREFLANG } from '@/app/_lib/links-metadata';
-import { lastModifiedOf } from '@/app/_lib/route-last-modified';
 import { DS_ROUTES } from '@/app/(en)/design-system/_components/ds-nav';
 import { social } from '@/content/social';
+import { lastModifiedOf } from '@/lib/discovery/route-last-modified';
 
 const PRIVACY_ROUTES = ['/privacy', '/pt/privacy'];
 const PRIVACY_PRIORITY = 0.3;

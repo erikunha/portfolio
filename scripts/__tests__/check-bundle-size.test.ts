@@ -1,6 +1,6 @@
 import { spawnSync } from 'node:child_process';
 import { randomBytes } from 'node:crypto';
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { gzipSync } from 'node:zlib';
@@ -13,6 +13,7 @@ const CHUNK_DIR_REL = '.next/static/chunks';
 const BYTES_PER_KB = 1024;
 const SIZE_SEARCH_LIMIT = 200;
 const EMPTY_DIR_EXIT_CODE = 2;
+const MANIFEST_REL = '.next/diagnostics/route-bundle-stats.json';
 
 let dir: string;
 
@@ -30,8 +31,15 @@ function bodyWithGzipBytes(target: number): Buffer {
   throw new Error(`no body with ${target} gzip bytes`);
 }
 
+function writeManifest(homeChunk: string) {
+  const firstLoadChunkPaths = [`${CHUNK_DIR_REL}/${homeChunk}`];
+  const routes = ['/', '/pt'].map((route) => ({ route, firstLoadChunkPaths }));
+  writeFileSync(join(dir, MANIFEST_REL), JSON.stringify(routes));
+}
+
 function writeChunk(name: string, gzipTarget: number, body = bodyWithGzipBytes(gzipTarget)) {
   writeFileSync(join(dir, CHUNK_DIR_REL, name), body);
+  if (!existsSync(join(dir, MANIFEST_REL))) writeManifest(name);
   return body;
 }
 
@@ -39,6 +47,7 @@ beforeEach(() => {
   dir = mkdtempSync(join(tmpdir(), 'bundle-size-'));
   mkdirSync(join(dir, CHUNK_DIR_REL), { recursive: true });
   mkdirSync(join(dir, '.next/server/app'), { recursive: true });
+  mkdirSync(join(dir, '.next/diagnostics'), { recursive: true });
   writeFileSync(join(dir, '.next/server/app/page.js.nft.json'), '{"files":[]}');
 });
 afterEach(() => {
@@ -101,5 +110,44 @@ describe('check-bundle-size.ts', { timeout: SUBPROCESS_TEST_TIMEOUT_MS }, () => 
     writeChunk('a.js', 1000);
     writeFileSync(join(dir, CHUNK_DIR_REL, 'a.js.map'), randomBytes(5000));
     expect(run(2).status).toBe(0);
+  });
+
+  it('prints where the total goes: home first load, home on demand and outside home', () => {
+    const islandReference = Buffer.from('e.l("static/chunks/island.js")');
+    writeChunk('home.js', gzipSync(islandReference).length, islandReference);
+    writeChunk('island.js', 1500);
+    writeChunk('other.js', 1000);
+    const res = run(220);
+    const home = gzipSync(islandReference).length;
+    expect(res.status).toBe(0);
+    expect(res.stdout).toContain(`${(home + 2500).toLocaleString('en-US')} B`);
+    expect(res.stdout).toMatch(new RegExp(`home first load +${home} B +\\(1 chunks\\)`));
+    expect(res.stdout).toMatch(/home on demand +1,500 B +\(1 chunks\)/);
+    expect(res.stdout).toMatch(/outside home +1,000 B +\(1 chunks\)/);
+  });
+
+  it('shows an empty group as zero', () => {
+    writeChunk('a.js', 1000);
+    expect(run(220).stdout).toMatch(/outside home +0 B +\(0 chunks\)/);
+  });
+
+  it('prints the groups when the total is over the cap', () => {
+    writeChunk('a.js', 2500);
+    const res = run(2);
+    expect(res.status).toBe(1);
+    expect(res.stdout).toMatch(/home first load +2,500 B/);
+  });
+
+  it.each([
+    ['missing', () => rmSync(join(dir, MANIFEST_REL))],
+    ['not JSON', () => writeFileSync(join(dir, MANIFEST_REL), '{')],
+    ['not a list', () => writeFileSync(join(dir, MANIFEST_REL), '{}')],
+    ['out of step with the chunks', () => writeManifest('gone.js')],
+  ])('exits 2 when the route manifest is %s', (_case, breakManifest) => {
+    writeChunk('a.js', 1000);
+    breakManifest();
+    const res = run(220);
+    expect(res.status).toBe(EMPTY_DIR_EXIT_CODE);
+    expect(res.stderr).toMatch(/route manifest/i);
   });
 });

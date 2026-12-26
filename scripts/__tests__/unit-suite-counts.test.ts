@@ -55,6 +55,44 @@ describe('unitSuiteCounts', { timeout: SUBPROCESS_TEST_TIMEOUT_MS }, () => {
     expect(counts()['unit/owned-mocks']).toBe(2);
   });
 
+  it('treats Redis as an edge when the mock factory builds the shared fake', () => {
+    write(
+      'lib/a.test.ts',
+      [
+        `${MOCK_CALL}('@/lib/redis/redis', () => fakeRedisModule());`,
+        `${DO_MOCK_CALL}(import('@/lib/redis/redis'), async () => (await import('@/tests/support/fake-redis')).fakeRedisModule());`,
+      ].join('\n'),
+    );
+    expect(counts()).toMatchObject({
+      'unit/owned-mocks': 0,
+      'unit/redis-mocks-without-fake': 0,
+    });
+  });
+
+  it('counts a Redis mock whose factory does not build the shared fake', () => {
+    write('lib/a.test.ts', `${MOCK_CALL}('@/lib/redis/redis', () => other);`);
+    write('lib/b.test.ts', `${MOCK_CALL}('@/lib/redis/redis');`);
+    write('lib/c.test.ts', `${MOCK_CALL}('@/lib/redis/redis', () => ({ fakeRedisModule }));`);
+    expect(counts()).toMatchObject({
+      'unit/owned-mocks': 0,
+      'unit/redis-mocks-without-fake': 3,
+    });
+  });
+
+  it('keeps counting other owned mocks beside a Redis mock', () => {
+    write(
+      'lib/a.test.ts',
+      [
+        `${MOCK_CALL}('@/lib/redis/redis', () => fakeRedisModule());`,
+        `${MOCK_CALL}('@/lib/redis/keys', () => fakeRedisModule());`,
+      ].join('\n'),
+    );
+    expect(counts()).toMatchObject({
+      'unit/owned-mocks': 1,
+      'unit/redis-mocks-without-fake': 0,
+    });
+  });
+
   it('counts dynamic import mocks by module and by file', () => {
     write('lib/a.test.ts', `${MOCK_CALL}(import('./local')); ${DO_MOCK_CALL}(import('ai'));`);
     write(

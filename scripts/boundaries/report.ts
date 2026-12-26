@@ -1,12 +1,12 @@
 import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import ts from '@typescript/typescript6';
 import { resolveSpecifier } from '../lib/import-closure.ts';
+import { importedSpecifiers } from '../lib/imported-specifiers.ts';
 import { isMain } from '../lib/is-main.ts';
 import { listFiles } from '../lib/walk.ts';
 
 export type BoundaryRule =
-  'kernel-up' | 'components-up' | 'cross-feature' | 'server-react' | 'ai-seam';
+  'kernel-up' | 'components-up' | 'features-up' | 'cross-feature' | 'server-react' | 'ai-seam';
 
 export interface BoundaryEdge {
   readonly rule: BoundaryRule;
@@ -17,6 +17,7 @@ export interface BoundaryEdge {
 export const BOUNDARY_RULES: readonly BoundaryRule[] = [
   'kernel-up',
   'components-up',
+  'features-up',
   'cross-feature',
   'server-react',
   'ai-seam',
@@ -31,8 +32,8 @@ const AI_SEAM = 'features/ask/server/';
 const PURE_SEGMENTS = new Set(['server', 'model', 'wire']);
 const REACT_PACKAGES = /^react(?:-dom)?(?:\/|$)/;
 const AI_PACKAGES = /^(?:ai|@ai-sdk\/[^/]+)(?:\/|$)/;
-const SOURCE = /\.(?:ts|tsx|mts|cts)$/;
-const NOT_SHIPPED = /\.(?:test|spec|e2e)\.[cm]?tsx?$|\.d\.ts$/;
+const SOURCE = /\.(?:ts|tsx|mts|cts|js|jsx|mjs|cjs)$/;
+const NOT_SHIPPED = /\.(?:test|spec|e2e)\.[cm]?[jt]sx?$|\.d\.[cm]?ts$/;
 const SKIP_DIRS: ReadonlySet<string> = new Set(['node_modules', '__tests__', 'testing']);
 const PATH_SEPARATOR = '/';
 
@@ -62,6 +63,7 @@ function layerRulesBroken(file: string, target: string): BoundaryRule[] {
   const targetLayer = top(target);
   if (KERNEL.has(layer) && ABOVE_KERNEL.has(targetLayer)) broken.push('kernel-up');
   if (layer === 'components' && ABOVE_COMPONENTS.has(targetLayer)) broken.push('components-up');
+  if (layer === FEATURES && targetLayer === 'app') broken.push('features-up');
   const own = featureOf(file);
   const other = featureOf(target);
   if (own !== undefined && other !== undefined && own !== other) broken.push('cross-feature');
@@ -86,25 +88,7 @@ export function edgesOf(file: string, specifiers: readonly string[], root: strin
   });
 }
 
-const NAMESPACE_EXPORT = /\bexport\s+(?:type\s+)?\*\s*as\b/;
-
 const shipped = (file: string): boolean => SOURCE.test(file) && !NOT_SHIPPED.test(file);
-
-function importedSpecifiers(file: string, text: string): string[] {
-  const listed = ts.preProcessFile(text, true, true).importedFiles.map((entry) => entry.fileName);
-  if (!NAMESPACE_EXPORT.test(text)) return listed;
-  const { statements } = ts.createSourceFile(file, text, ts.ScriptTarget.Latest);
-  const namespaces = statements.flatMap((statement) =>
-    ts.isExportDeclaration(statement) &&
-    statement.exportClause !== undefined &&
-    ts.isNamespaceExport(statement.exportClause) &&
-    statement.moduleSpecifier !== undefined &&
-    ts.isStringLiteral(statement.moduleSpecifier)
-      ? [statement.moduleSpecifier.text]
-      : [],
-  );
-  return [...new Set([...listed, ...namespaces])];
-}
 
 export function boundaryEdges(root: string): BoundaryEdge[] {
   return SHIPPED_ROOTS.flatMap((dir) => {

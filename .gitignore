@@ -127,5 +127,3 @@ __pycache__/
 # throwaway, they are never tracked, and Biome lints the working tree, so one
 # of them breaks the pre-commit hook for whoever is committing next
 /.*.mjs
-
-/.baseline/

@@ -221,7 +221,7 @@ flowchart LR
 ```
 
 The user-facing routes are `/`, `/summary`, `/cv`, `/privacy`, `/links`, `/links/en` and the pt-BR twins `/pt`, `/pt/cv`, `/pt/summary` and `/pt/privacy`, alongside the design-system pages listed in `ds-nav.ts`, metadata routes and the API cluster.
-`app/sitemap.ts` lists every page with its language alternates and a `lastmod` read from the committed ledger `app/_lib/sitemap-lastmod.json` (`pnpm generate:lastmod`); `robots.txt`, `llms.txt`, `.well-known/agent.json`, `.well-known/security.txt` and `og.png` are static files in `public/`.
+`app/sitemap.ts` lists every page with its language alternates and a `lastmod` read from the committed ledger `lib/discovery/sitemap-lastmod.json` (`pnpm generate:lastmod`); `robots.txt`, `llms.txt`, `.well-known/agent.json`, `.well-known/security.txt` and `og.png` are static files in `public/`.
 Home sections use the client `ErrorBoundary` component; its default fallback is a bordered box that keeps the island's `minHeight` (`--eb-min-height`), and decorative islands (CRT overlay, Matrix rain) pass `fallback={null}` and render nothing.
 The English and pt-BR routes live in two route groups, `app/(en)` and `app/(pt)`, each with its own root layout that sets `<html lang>` and renders `app/_composition/RootShell.tsx`.
 A navigation between the groups, such as the language switch, is a full document load.

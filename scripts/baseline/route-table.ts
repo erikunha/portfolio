@@ -18,7 +18,6 @@ export interface PrerenderManifest {
 }
 
 const LINE_BREAK = '\n';
-const FIELD_SEPARATOR = '\t';
 const NONE = '-';
 const PAGE_SUFFIX = '/page';
 const PARTIAL_MODE = 'PARTIALLY_STATIC';
@@ -53,15 +52,6 @@ export function buildRouteTable(
     .sort((a, b) => (a.route < b.route ? -1 : 1));
 }
 
-export function renderRouteTableText(rows: readonly RouteRow[]): string {
-  return rows
-    .map((row) =>
-      [row.route, row.kind, row.render, row.revalidate, row.expire].join(FIELD_SEPARATOR),
-    )
-    .map((line) => `${line}${LINE_BREAK}`)
-    .join('');
-}
-
 function documentedLife(row: RouteRow): Pick<RouteRow, 'revalidate' | 'expire'> {
   const followsStore = [EMPTY_STORE_LIFE, FILLED_STORE_LIFE].some(
     ({ revalidate, expire }) => row.revalidate === revalidate && row.expire === expire,
@@ -89,21 +79,4 @@ export function renderRouteTableDoc(rows: readonly RouteRow[]): string {
     }),
     '',
   ].join(LINE_BREAK);
-}
-
-const VOLATILE_PRERENDER_KEYS: ReadonlySet<string> = new Set(['htmlSize', 'preview']);
-const JSON_INDENT = 2;
-
-function withoutVolatile(value: unknown): unknown {
-  if (Array.isArray(value)) return value.map(withoutVolatile);
-  if (typeof value !== 'object' || value === null) return value;
-  return Object.fromEntries(
-    Object.entries(value)
-      .filter(([key]) => !VOLATILE_PRERENDER_KEYS.has(key))
-      .map(([key, inner]) => [key, withoutVolatile(inner)]),
-  );
-}
-
-export function stablePrerenderJson(manifest: unknown): string {
-  return `${JSON.stringify(withoutVolatile(manifest), null, JSON_INDENT)}${LINE_BREAK}`;
 }

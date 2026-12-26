@@ -74,6 +74,21 @@ describe('quality-fast steps are reproduced by the local verify chain', () => {
   });
 });
 
+describe('local verify commands are reproduced by the CI workflow', () => {
+  const runs = Object.values(workflow.jobs).flatMap((job) =>
+    job.steps.flatMap((step) => (step.run ? [step.run.trim()] : [])),
+  );
+
+  it('has every verify command and the dead code check in a CI step', () => {
+    const required = [...chainLeaves(pkg.scripts, 'ci:local'), 'pnpm check:dead-code'];
+    const uncovered = required.filter((leaf) => !coveredByCi(leaf, runs, pkg.scripts));
+    expect(
+      uncovered,
+      'a local check with no CI step passes a pull request that fails it. Add the step to ci.yml',
+    ).toEqual([]);
+  });
+});
+
 describe('biome treats warnings as failures', () => {
   it(
     'fails pnpm check and the CI biome step on a warn-level finding',

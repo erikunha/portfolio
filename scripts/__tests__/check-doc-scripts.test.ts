@@ -64,4 +64,21 @@ describe('check-doc-scripts', { timeout: SUBPROCESS_TEST_TIMEOUT_MS }, () => {
     const r = runOn({ 'README.md': 'We use pnpm only for installs and pnpm also works.\n' });
     expect(r.code).toBe(0);
   });
+
+  it('lets an immutable record name a retired command', () => {
+    const r = runOn({ 'docs/adr/0001-a.md': 'Guarded by `pnpm baseline:compare`.\n' });
+    expect(r.code).toBe(0);
+  });
+
+  it('fails on a retired command outside the records', () => {
+    const r = runOn({ 'docs/a.md': 'Guarded by `pnpm baseline:compare`.\n' });
+    expect(r.code).toBe(1);
+    expect(r.out).toContain('docs/a.md: pnpm baseline:compare');
+  });
+
+  it('still fails on an unknown command inside a record', () => {
+    const r = runOn({ 'docs/adr/0001-a.md': 'Run `pnpm ci:predict` first.\n' });
+    expect(r.code).toBe(1);
+    expect(r.out).toContain('docs/adr/0001-a.md: pnpm ci:predict');
+  });
 });

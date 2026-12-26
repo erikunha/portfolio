@@ -1,7 +1,7 @@
 # 0002. Dependencies point one way, and a tool enforces the direction
 
 Date: 2026-12-15
-Status: Superseded in part by 0026 (`server-only`, documentation imports and the report script)
+Status: Superseded in part by 0026 (`server-only`, documentation imports and the report script) and 0028 (route composition and design system folder imports)
 
 ## Context
 
