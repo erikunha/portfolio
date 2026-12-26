@@ -151,6 +151,26 @@ describe('GET /api/psi-refresh: success', () => {
     );
   });
 
+  it('logs the reasons and the completion under the request id of the answer', async () => {
+    process.env.CRON_SECRET = TEST_CRON_SECRET;
+    process.env.RESEND_API_KEY = 're_test';
+    mockRefreshScores
+      .mockResolvedValueOnce(DESKTOP_SCORES)
+      .mockRejectedValueOnce(new Error('mobile PSI failed'));
+    const { GET } = await import('@/app/api/psi-refresh/route');
+    const res = await GET(makeRequest(`Bearer ${TEST_CRON_SECRET}`) as never);
+    const { requestId } = await res.json();
+    expect(requestId).toEqual(expect.any(String));
+    expect(logs.error).toHaveBeenCalledWith(
+      'psi-refresh failed',
+      expect.objectContaining({ requestId }),
+    );
+    expect(logs.info).toHaveBeenCalledWith(
+      'psi-refresh completed',
+      expect.objectContaining({ requestId }),
+    );
+  });
+
   it('logs completion with durationMs', async () => {
     process.env.CRON_SECRET = TEST_CRON_SECRET;
     mockRefreshScores.mockResolvedValue(DESKTOP_SCORES);

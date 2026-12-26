@@ -99,6 +99,53 @@ describe('GET /api/lighthouse', () => {
     expect(redis.callsOf('get')).toHaveLength(0);
   });
 
+  it('records the request event under the request id of the answer', async () => {
+    const { GET } = await import('@/app/api/lighthouse/route');
+    const res = await GET(request('203.0.113.9'));
+    const { requestId } = await res.json();
+
+    expect(logs.info).toHaveBeenCalledWith(
+      'api request',
+      expect.objectContaining({
+        route: '/api/lighthouse',
+        status: 200,
+        outcome: 'ok',
+        requestId,
+        rateLimited: false,
+      }),
+    );
+  });
+
+  it('records a refused request as rate limited, under the request id of the answer', async () => {
+    const { GET } = await import('@/app/api/lighthouse/route');
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(new Date('2026-01-01T00:00:00.000Z'));
+    const allowed = 30;
+    const busyClient = '203.0.113.10';
+    for (let i = 0; i < allowed; i++) await GET(request(busyClient));
+    const res = await GET(request(busyClient));
+    const { requestId } = await res.json();
+
+    expect(logs.info).toHaveBeenLastCalledWith(
+      'api request',
+      expect.objectContaining({ status: 429, outcome: 'rate_limited', requestId }),
+    );
+  });
+
+  it('logs why it serves the fallback, under the request id of the answer', async () => {
+    const reason = new Error('PSI timeout');
+    vi.spyOn(scores, 'getScores').mockRejectedValueOnce(reason);
+
+    const { GET } = await import('@/app/api/lighthouse/route');
+    const res = await GET(request('203.0.113.11'));
+    const { requestId } = await res.json();
+
+    expect(logs.warn).toHaveBeenCalledWith('lighthouse scores unavailable, serving the fallback', {
+      requestId,
+      err: reason,
+    });
+  });
+
   it('still serves scores when the limiter is unavailable', async () => {
     redis.failCommand('evalsha', new Error('Upstash down'));
     redis.failCommand('eval', new Error('Upstash down'));

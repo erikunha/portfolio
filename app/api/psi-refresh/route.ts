@@ -43,12 +43,12 @@ function split(r: PromiseSettledResult<RefreshedScores>) {
   return { scores, metrics: metrics ?? null };
 }
 
-function logFailures(results: readonly StrategyResult[]): void {
+function logFailures(requestId: string, results: readonly StrategyResult[]): void {
   const errors = results
     .flatMap(([s, r]) => (r.status === 'rejected' ? [`${s}: ${reasonText(r.reason)}`] : []))
     .join('; ');
 
-  log.error('psi-refresh failed', { errors });
+  log.error('psi-refresh failed', { requestId, errors });
 }
 
 const failureIssues = (results: readonly StrategyResult[]) =>
@@ -150,7 +150,7 @@ export async function GET(req: NextRequest): Promise<Response> {
     ['mobile', mobileResult],
   ];
 
-  if (anyFailed) logFailures(results);
+  if (anyFailed) logFailures(requestId, results);
 
   const overThreshold = await recordStreaks(results);
   if (overThreshold.length > 0) await sendStreakAlert(overThreshold);

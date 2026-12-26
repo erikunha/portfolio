@@ -50,7 +50,7 @@ Fail-open versus fail-closed is a choice per control: rate limiting and identica
 **How it is held.** `lib/server/route.handler.test.ts` asserts the envelope, the `X-Request-Id` header and the ordering by observable behavior.
 `app/api/log/route.shape.dom.test.ts`, the `/api/ask` suite and `features/contact/ui/ContactForm/ContactForm.delivery.test.tsx` assert envelope and error paths per route.
 `app/api/erik.json/route.test.ts` holds the exception for the profile document.
-`__tests__/meta/api-envelope.test.ts` fails when a route builds its own response and is not in its list of exceptions, or when a listed route is not named in this chapter.
+`__tests__/meta/api-envelope.test.ts` fails when a route outside its list of exceptions has a method that does not reach `ok` or `defineHandler` of `lib/server/route.ts` through the declarations of the route file, or uses `Response` as a value, and when a listed route is not named in this chapter.
 The required `e2e-functional` job covers the full surface.
 
 ---
