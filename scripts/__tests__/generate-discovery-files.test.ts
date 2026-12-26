@@ -1,13 +1,17 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
+import { receiptDelta } from '@/content/profile';
 import {
   AGENT_MANIFEST_PATH,
+  AI_CATALOG_PATH,
   buildDiscoverySource,
   findStaleDiscoveryFiles,
   LLMS_TXT_PATH,
+  README_PATH,
   renderAgentManifest,
   renderLlmsTxt,
+  renderReadme,
 } from '../codegen/generate-discovery-files';
 
 const ROOT = join(import.meta.dirname, '../..');
@@ -32,7 +36,11 @@ describe('discovery files generator', () => {
 
   it('reports each committed file that no longer equals the generator output', () => {
     const drifted = (path: string) => `${read(path)} `;
-    expect(findStaleDiscoveryFiles(drifted)).toEqual([LLMS_TXT_PATH, AGENT_MANIFEST_PATH]);
+    expect(findStaleDiscoveryFiles(drifted)).toEqual([
+      LLMS_TXT_PATH,
+      AGENT_MANIFEST_PATH,
+      AI_CATALOG_PATH,
+    ]);
   });
 
   it('reports only the file that drifted', () => {
@@ -110,5 +118,34 @@ describe('discovery files follow content', () => {
       renderAgentManifest({ ...source, siteUrl: 'https://example.test' }),
     ) as typeof manifest;
     expect(moved.endpoints[0]?.url.startsWith('https://example.test/')).toBe(true);
+  });
+});
+
+describe('llms.txt states the receipt numbers', () => {
+  it.each(['API_LATENCY', 'BUNDLE_CSS', 'TTI', 'BUNDLE_JS', 'LCP', 'PAGE_LOAD', 'CONVERSION'])(
+    'states the %s change the receipts publish',
+    (metric) => {
+      expect(renderLlmsTxt(buildDiscoverySource())).toContain(`\n- ${receiptDelta(metric)} `);
+    },
+  );
+});
+
+describe('the README title line', () => {
+  it('reports a retired title on that line and leaves the rest of the prose alone', () => {
+    const retired = (path: string) =>
+      path === README_PATH
+        ? read(path).replace(`${buildDiscoverySource().headline}.**`, 'Retired.**')
+        : read(path);
+    expect(findStaleDiscoveryFiles(retired)).toEqual([README_PATH]);
+  });
+
+  it('stops the generator when a sentence was added to the bold line', () => {
+    const { displayName, headline } = buildDiscoverySource();
+    const edited = `**${displayName}, ${headline}. Based in Brazil.** Prose.\n`;
+    expect(() => renderReadme(edited, buildDiscoverySource())).toThrow('Based in Brazil');
+  });
+
+  it('stops the generator when the line it rewrites is gone', () => {
+    expect(() => renderReadme('# erikunha.dev\n', buildDiscoverySource())).toThrow(README_PATH);
   });
 });

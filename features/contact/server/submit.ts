@@ -1,3 +1,4 @@
+import { withTimeout } from '@/lib/http/with-timeout';
 import { CONTACT_DISCARD, type ContactDiscard, type ContactMessage } from './outbox';
 
 export type SubmitOutcome = 'sent' | 'queued' | 'storage_failed' | 'outbox_failed';
@@ -17,11 +18,15 @@ export interface SubmitDeps {
   isQueued: (msgId: string) => Promise<boolean>;
   deliver: (msgId: string, payload: ContactMessage, requestId: string) => Promise<boolean>;
   now: () => number;
+  allowUnstoredSend: () => Promise<boolean>;
   log: {
     warn: (message: string, fields: Record<string, unknown>) => void;
     error: (message: string, fields: Record<string, unknown>) => void;
   };
 }
+
+const SAVE_DEADLINE_MS = 2_000;
+const QUEUE_DEADLINE_MS = 3_000;
 
 const QUEUE_STATE = { queued: 'queued', absent: 'absent', unknown: 'unknown' } as const;
 type QueueState = (typeof QUEUE_STATE)[keyof typeof QUEUE_STATE];
@@ -47,6 +52,36 @@ async function queueForRetry(
   }
 }
 
+async function queueOrDiscard(
+  msgId: string,
+  requestId: string,
+  receivedAt: string,
+  deps: SubmitDeps,
+): Promise<SubmitOutcome> {
+  const queueState = await queueForRetry(msgId, requestId, receivedAt, deps);
+  if (queueState === QUEUE_STATE.queued) return 'queued';
+  if (queueState === QUEUE_STATE.unknown) return 'outbox_failed';
+
+  try {
+    if ((await deps.discardUnlessPending(msgId)) === CONTACT_DISCARD.pending) return 'queued';
+  } catch {
+    deps.log.error('contact message cleanup failed', { requestId, msgId });
+  }
+  return 'outbox_failed';
+}
+
+async function sendWithoutStorage(
+  msgId: string,
+  payload: ContactMessage,
+  requestId: string,
+  deps: SubmitDeps,
+): Promise<SubmitOutcome> {
+  if (!(await deps.allowUnstoredSend())) return 'storage_failed';
+  if (!(await deps.deliver(msgId, payload, requestId))) return 'storage_failed';
+  deps.log.warn('contact sent without storage', { requestId, msgId });
+  return 'sent';
+}
+
 export async function submitContact(input: SubmitInput, deps: SubmitDeps): Promise<SubmitOutcome> {
   const { msgId, requestId, name, email, message } = input;
   const payload: ContactMessage = {
@@ -57,22 +92,21 @@ export async function submitContact(input: SubmitInput, deps: SubmitDeps): Promi
   };
 
   try {
-    await deps.saveMessage(msgId, payload);
+    await withTimeout(() => deps.saveMessage(msgId, payload), SAVE_DEADLINE_MS);
   } catch {
     deps.log.error('KV write failed', { requestId, msgId });
-    return 'storage_failed';
+    return sendWithoutStorage(msgId, payload, requestId, deps);
   }
 
   if (await deps.deliver(msgId, payload, requestId)) return 'sent';
 
-  const queueState = await queueForRetry(msgId, requestId, payload.receivedAt, deps);
-  if (queueState === QUEUE_STATE.queued) return 'queued';
-  if (queueState === QUEUE_STATE.unknown) return 'outbox_failed';
-
   try {
-    if ((await deps.discardUnlessPending(msgId)) === CONTACT_DISCARD.pending) return 'queued';
+    return await withTimeout(
+      () => queueOrDiscard(msgId, requestId, payload.receivedAt, deps),
+      QUEUE_DEADLINE_MS,
+    );
   } catch {
-    deps.log.error('contact message cleanup failed', { requestId, msgId });
+    deps.log.error('contact outbox deadline reached', { requestId, msgId });
+    return 'outbox_failed';
   }
-  return 'outbox_failed';
 }

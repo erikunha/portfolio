@@ -1,4 +1,4 @@
-import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
@@ -42,9 +42,8 @@ function assertReport(gate: string) {
   writeFileSync(join(dir, '.lighthouseci', 'lhr-1.json'), REPORT);
   fakeBinary(dir, 'lhci', autorunThatOnlyAsserts);
   const { status } = runGate(gate, { cwd: dir, binaries: dir });
-  const results = JSON.parse(
-    readFileSync(join(dir, '.lighthouseci', 'assertion-results.json'), 'utf8'),
-  ) as Failure[];
+  const written = join(dir, '.lighthouseci', 'assertion-results.json');
+  const results: Failure[] = existsSync(written) ? JSON.parse(readFileSync(written, 'utf8')) : [];
   rmSync(dir, { recursive: true });
   return { status, results };
 }

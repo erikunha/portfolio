@@ -3,7 +3,8 @@ import type { RateLimitIdentifier } from '@/lib/server/rate-limit-key';
 import { sharedFakeRedis as redis } from '@/tests/support/fake-redis';
 import type { LogSpy } from '@/tests/support/log';
 
-const SHARED_TIMEOUT_MS = 5_000;
+const DEFAULT_TIMEOUT_MS = 5_000;
+const CONTACT_TIMEOUT_MS = 1_000;
 const START = new Date('2026-11-07T10:00:00Z');
 const FALLBACK_MAX_KEYS = 5_000;
 const CALLER = 'hashed-caller' as RateLimitIdentifier;
@@ -20,21 +21,33 @@ vi.mock('@upstash/redis', async (importOriginal) => {
 });
 
 const LIMITED = [
-  { name: 'contact', getter: 'getContactLimit', limit: 3, windowMs: 600_000 },
-  { name: 'ask', getter: 'getAskLimit', limit: 8, windowMs: 3_600_000 },
+  {
+    name: 'contact',
+    getter: 'getContactLimit',
+    limit: 3,
+    windowMs: 600_000,
+    timeoutMs: CONTACT_TIMEOUT_MS,
+  },
+  {
+    name: 'ask',
+    getter: 'getAskLimit',
+    limit: 8,
+    windowMs: 3_600_000,
+    timeoutMs: DEFAULT_TIMEOUT_MS,
+  },
 ] as const;
 
 const OUTAGES = [
   {
     outage: 'throws',
     break: () => redis.failCommand('eval', new Error(`ERR down, command was: ${CALLER}`)),
-    waitMs: 0,
+    waits: false,
     cause: 'Error',
   },
   {
     outage: 'times out',
     break: () => redis.hangCommand('eval'),
-    waitMs: SHARED_TIMEOUT_MS,
+    waits: true,
     cause: 'timeout',
   },
 ] as const;
@@ -68,20 +81,36 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
-describe.each(LIMITED)('$name limiter', ({ name, getter, limit, windowMs }) => {
+describe.each(LIMITED)('$name limiter', ({ name, getter, limit, windowMs, timeoutMs }) => {
+  it(`gives up on a silent store after ${timeoutMs} ms`, async () => {
+    redis.hangCommand('eval');
+    const limiter = await limiterOf(getter);
+    let decided = false;
+    void limiter.limit(CALLER).then(() => {
+      decided = true;
+    });
+
+    await vi.advanceTimersByTimeAsync(timeoutMs - 1);
+    expect(decided).toBe(false);
+    await vi.advanceTimersByTimeAsync(1);
+
+    expect(decided).toBe(true);
+  });
+
   it.each(OUTAGES)(
     'refuses request N+1 per caller when the shared limiter $outage',
     async (outage) => {
       outage.break();
+      const waitMs = outage.waits ? timeoutMs : 0;
       const limiter = await limiterOf(getter);
-      const first = await settle(limiter.limit(CALLER), outage.waitMs);
+      const first = await settle(limiter.limit(CALLER), waitMs);
       const firstAcceptedAt = Date.now();
       for (let request = 1; request < limit; request += 1) {
-        expect((await settle(limiter.limit(CALLER), outage.waitMs)).success).toBe(true);
+        expect((await settle(limiter.limit(CALLER), waitMs)).success).toBe(true);
       }
 
-      const refused = await settle(limiter.limit(CALLER), outage.waitMs);
-      const other = await settle(limiter.limit(OTHER_CALLER), outage.waitMs);
+      const refused = await settle(limiter.limit(CALLER), waitMs);
+      const other = await settle(limiter.limit(OTHER_CALLER), waitMs);
 
       expect(first.success).toBe(true);
       expect(redis.callsOf('eval').length).toBeGreaterThan(0);
@@ -96,7 +125,7 @@ describe.each(LIMITED)('$name limiter', ({ name, getter, limit, windowMs }) => {
       outage.break();
       const limiter = await limiterOf(getter);
 
-      await settle(limiter.limit(CALLER), outage.waitMs);
+      await settle(limiter.limit(CALLER), outage.waits ? timeoutMs : 0);
 
       expect(logs.error.mock.calls).toEqual([
         [
@@ -146,6 +175,28 @@ describe.each(LIMITED)('$name limiter', ({ name, getter, limit, windowMs }) => {
       await expect(limiter.limit(CALLER)).rejects.toSatisfy(isRedisNotConfigured);
     }
     expect(logs.error).not.toHaveBeenCalled();
+  });
+});
+
+describe('unstored send allowance', () => {
+  const CAP = 20;
+  const DAY_MS = 86_400_000;
+
+  async function allow() {
+    const { getUnstoredSendAllowance } = await import('@/lib/rate-limit/rate-limit');
+    return (await getUnstoredSendAllowance().limit()).success;
+  }
+
+  it('gives 20 sends per instance in 24 hours, with no store command', async () => {
+    redis.clearCalls();
+    for (let send = 0; send < CAP; send += 1) expect(await allow()).toBe(true);
+
+    expect(await allow()).toBe(false);
+    vi.advanceTimersByTime(DAY_MS - 1);
+    expect(await allow()).toBe(false);
+    vi.advanceTimersByTime(1);
+    expect(await allow()).toBe(true);
+    expect(redis.callsOf('eval')).toHaveLength(0);
   });
 });
 

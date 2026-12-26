@@ -1,9 +1,9 @@
 import { ast, defineRule, registerDiagnostic } from '@biomejs/runtime/plugin';
 
 const PLUGIN_PATH = '/scripts/boundaries/biome-plugin.mjs';
-const SOURCE = /\.(?:ts|tsx|mts|cts)$/;
+const SOURCE = /\.(?:ts|tsx|mts|cts|js|jsx|mjs|cjs)$/;
 const NOT_SHIPPED =
-  /(?:^|\/)(?:node_modules|__tests__|testing)\/|\.(?:test|spec|e2e)\.[cm]?tsx?$|\.d\.ts$/;
+  /(?:^|\/)(?:node_modules|__tests__|testing)\/|\.(?:test|spec|e2e)\.[cm]?[jt]sx?$|\.d\.[cm]?ts$/;
 const SHIPPED = /^(?:app|components|content|design-system|features|lib)\//;
 const KERNEL = ['lib', 'content', 'design-system'];
 const ABOVE_KERNEL = ['components', 'features', 'app'];
@@ -12,6 +12,17 @@ const AI_SEAM = 'features/ask/server/';
 const PURE_SEGMENTS = ['server', 'model', 'wire'];
 const REACT_PACKAGES = /^react(?:-dom)?(?:\/|$)/;
 const AI_PACKAGES = /^(?:ai|@ai-sdk\/[^/]+)(?:\/|$)/;
+const LOADERS = /^(?:require|vi\.(?:mock|doMock|unmock|doUnmock|importActual|importMock))$/;
+const RELATIVE = /^\.{1,2}(?:\/|$)/;
+const REDUNDANT_SEGMENTS = ['', '.', '..'];
+const WRAPPERS = [
+  'JS_PARENTHESIZED_EXPRESSION',
+  'TS_AS_EXPRESSION',
+  'TS_SATISFIES_EXPRESSION',
+  'TS_NON_NULL_ASSERTION_EXPRESSION',
+  'TS_TYPE_ASSERTION_EXPRESSION',
+  'TS_INSTANTIATION_EXPRESSION',
+];
 
 const frame = String(new Error('root').stack)
   .split('\n')
@@ -33,9 +44,27 @@ function join(dir, specifier) {
 }
 
 function targetOf(specifier, file) {
-  if (specifier.startsWith('@/')) return specifier.slice(2);
-  if (/^\.{1,2}(?:\/|$)/.test(specifier)) return join(file, specifier);
-  return undefined;
+  let named;
+  if (specifier.startsWith('@/')) named = join(root, `./${specifier.slice(2)}`);
+  else if (RELATIVE.test(specifier)) named = join(`${root}${file}`, specifier);
+  return named?.startsWith(root) ? named.slice(root.length) : undefined;
+}
+
+function afterClimb(specifier) {
+  if (specifier.startsWith('@/')) return specifier.slice(2).split('/');
+  if (!RELATIVE.test(specifier)) return [];
+  const parts = specifier.replace(/\/$/, '').split('/');
+  if (parts[0] === '.') return parts.slice(1);
+  const down = parts.findIndex((part) => part !== '..');
+  return down === -1 ? [] : parts.slice(down);
+}
+
+function misspelled(specifier) {
+  return afterClimb(specifier).some((part) => REDUNDANT_SEGMENTS.includes(part));
+}
+
+function unwrapped(node) {
+  return WRAPPERS.includes(node?.kind) ? unwrapped(node.expression) : node;
 }
 
 function brokenBy(file, specifier) {
@@ -79,8 +108,9 @@ function unquote(node) {
 function specifierNode(node) {
   if (node.kind === 'JS_MODULE_SOURCE') return node;
   if (node.kind === 'TS_IMPORT_TYPE') return node.arguments?.argument;
-  if (node.kind === 'JS_CALL_EXPRESSION' && node.callee?.text !== 'require') return undefined;
-  return node.arguments?.args?.[0];
+  if (node.kind === 'JS_CALL_EXPRESSION' && !LOADERS.test(unwrapped(node.callee)?.text ?? ''))
+    return undefined;
+  return unwrapped(node.arguments?.args?.[0]);
 }
 
 export const importBoundaries = defineRule({
@@ -103,6 +133,13 @@ export const importBoundaries = defineRule({
       return;
     }
     const file = ctx.filePath.slice(root.length);
+    if (misspelled(specifier)) {
+      registerDiagnostic(
+        found,
+        'error',
+        `boundaries/path-spelling: ${file} must write ${specifier} without empty, . or .. segments after its first climb`,
+      );
+    }
     if (!SHIPPED.test(file) || !SOURCE.test(file) || NOT_SHIPPED.test(file)) return;
     for (const rule of brokenBy(file, specifier)) {
       registerDiagnostic(

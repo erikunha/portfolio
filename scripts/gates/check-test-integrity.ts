@@ -444,31 +444,51 @@ function isReadReference(node: TypeScript.Expression): boolean {
   return last === SYNC_READ || last === ASYNC_READ;
 }
 
-function isReaderValue(node: TypeScript.Expression): boolean {
-  if (isTransparentWrapper(node)) return isReaderValue(node.expression);
-  return isFunctionLike(node) ? readsAFile(node) : isReadReference(node);
+type NamedValue = { name: string; value: TypeScript.Expression | TypeScript.FunctionDeclaration };
+
+function unwrapped(node: TypeScript.Expression): TypeScript.Expression {
+  return isTransparentWrapper(node) ? unwrapped(node.expression) : node;
 }
 
-function readerNameOf(node: TypeScript.Node): string | undefined {
+function namedValueOf(node: TypeScript.Node): NamedValue | undefined {
   if (ts.isVariableDeclaration(node)) {
     const { name, initializer } = node;
-    const bound = ts.isIdentifier(name) && initializer !== undefined;
-    return bound && isReaderValue(initializer) ? name.text : undefined;
+    if (!ts.isIdentifier(name) || initializer === undefined) return undefined;
+    return { name: name.text, value: unwrapped(initializer) };
   }
   if (!ts.isFunctionDeclaration(node) && !ts.isFunctionExpression(node)) return undefined;
-  return node.name !== undefined && readsAFile(node) ? node.name.text : undefined;
+  return node.name === undefined ? undefined : { name: node.name.text, value: node };
+}
+
+const readsDirectly = ({ value }: NamedValue): boolean =>
+  isFunctionLike(value) ? readsAFile(value) : isReadReference(value);
+
+function callsOrPasses(node: TypeScript.Node, readers: ReadonlySet<string>): boolean {
+  if (ts.isCallExpression(node)) {
+    const parts = [node.expression, ...node.arguments];
+    if (parts.some((part) => ts.isIdentifier(part) && readers.has(part.text))) return true;
+  }
+  return ts.forEachChild(node, (child) => callsOrPasses(child, readers) || undefined) ?? false;
 }
 
 export function readerAliasesIn(source: string, file = UNNAMED_SOURCE): string[] {
   if (!source.includes(ASYNC_READ)) return [];
-  const names = new Set<string>();
+  const named: NamedValue[] = [];
   const visit = (node: TypeScript.Node): void => {
-    const name = readerNameOf(node);
-    if (name !== undefined) names.add(name);
+    const found = namedValueOf(node);
+    if (found !== undefined) named.push(found);
     ts.forEachChild(node, visit);
   };
   visit(parse(source, file));
-  return [...names];
+  const readers = new Set(named.filter(readsDirectly).map(({ name }) => name));
+  let known: number;
+  do {
+    known = readers.size;
+    for (const { name, value } of named) {
+      if (isFunctionLike(value) && callsOrPasses(value, readers)) readers.add(name);
+    }
+  } while (readers.size > known);
+  return [...readers];
 }
 
 function readHintFor(source: string, file: string): RegExp {

@@ -31,7 +31,9 @@ const GIT_ENV = /^GIT_/;
 const BYTES_PER_KIB = 1024;
 const LIST_LIMIT_MIB = 64;
 const LIST_LIMIT = LIST_LIMIT_MIB * BYTES_PER_KIB * BYTES_PER_KIB;
-const EXIT = { OK: 0, FAILED: 1 } as const;
+const ASSERTION_ERROR = 'AssertionError';
+const TAIL_LINES = 8;
+const EXIT = { OK: 0, STAYED_GREEN: 1, NOT_MEASURED: 2 } as const;
 
 export interface Blinding {
   gate: string;
@@ -46,11 +48,14 @@ export interface LeftRow {
   reason: string;
 }
 
+export type Run = { outcome: 'passed' | 'assertion failed' } | { outcome: 'unknown'; tail: string };
+
 export interface Result {
   gate: string;
   label: string;
   fixture: string;
-  verdict: 'caught' | 'stayed green' | 'failed unblinded';
+  verdict: 'caught' | 'stayed green' | 'not measured';
+  tail?: string;
 }
 
 export interface Tree {
@@ -103,35 +108,57 @@ export function plan(gates: readonly Gate[], tree: Tree) {
   return { blindings, left };
 }
 
+function verdictOf(run: Run): Pick<Result, 'verdict' | 'tail'> {
+  if (run.outcome === 'unknown') return { verdict: 'not measured', tail: run.tail };
+  return { verdict: run.outcome === 'passed' ? 'stayed green' : 'caught' };
+}
+
 export function sweep(
   root: string,
   blindings: readonly Blinding[],
-  passes: (fixture: string) => boolean,
+  run: (fixture: string) => Run,
 ): Result[] {
   const fixtures = [...new Set(blindings.map((blinding) => blinding.fixture))];
-  const broken = new Set(fixtures.filter((fixture) => !passes(fixture)));
+  const before = new Map(fixtures.map((fixture) => [fixture, run(fixture)]));
   return blindings.map(({ gate, label, fixture, file, content }) => {
-    if (broken.has(fixture)) return { gate, label, fixture, verdict: 'failed unblinded' };
+    const row = { gate, label, fixture };
+    const unblinded = before.get(fixture);
+    if (unblinded?.outcome !== 'passed') {
+      const said = unblinded?.outcome === 'unknown' ? `\n${unblinded.tail}` : '';
+      const tail = `the fixture does not pass before any blinding${said}`;
+      return { ...row, verdict: 'not measured', tail };
+    }
     const path = join(root, file);
     const original = readFileSync(path, 'utf8');
     try {
       writeFileSync(path, content);
-      return { gate, label, fixture, verdict: passes(fixture) ? 'stayed green' : 'caught' };
+      return { ...row, ...verdictOf(run(fixture)) };
     } finally {
       writeFileSync(path, original);
     }
   });
 }
 
+function exitCode(results: readonly Result[]): number {
+  if (results.some((result) => result.verdict === 'stayed green')) return EXIT.STAYED_GREEN;
+  const unmeasured = results.some((result) => result.verdict === 'not measured');
+  return unmeasured ? EXIT.NOT_MEASURED : EXIT.OK;
+}
+
 export function report(results: readonly Result[], left: readonly LeftRow[]) {
+  const count = (verdict: Result['verdict']) =>
+    results.filter((result) => result.verdict === verdict).length;
   const missed = results.filter((result) => result.verdict !== 'caught');
   const rows = new Set(results.map((result) => result.gate)).size;
   return {
-    code: missed.length === 0 ? EXIT.OK : EXIT.FAILED,
+    code: exitCode(results),
     lines: [
-      ...missed.map((miss) => `${miss.verdict}: ${miss.gate}, ${miss.label} (${miss.fixture})`),
+      ...missed.flatMap((miss) => [
+        `${miss.verdict}: ${miss.gate}, ${miss.label} (${miss.fixture})`,
+        ...(miss.tail?.split('\n').map((line) => `  ${line}`) ?? []),
+      ]),
       ...left.map((row) => `left: ${row.gate}, ${row.reason}`),
-      `${rows} rows blinded in ${results.length} blindings, ${results.length - missed.length} caught, ${left.length} rows left`,
+      `${rows} rows blinded in ${results.length} blindings, ${count('caught')} caught, ${count('stayed green')} stayed green, ${count('not measured')} not measured, ${left.length} rows left`,
     ],
   };
 }
@@ -179,16 +206,55 @@ export function scratchCopy(root: string, to: string): void {
   ]);
 }
 
-function vitestPasses(root: string, fixture: string): boolean {
+interface Assertion {
+  status: string;
+  failureMessages: string[];
+}
+
+interface TestReport {
+  testResults: { message: string; assertionResults: Assertion[] }[];
+}
+
+function readRun(status: number | null, written: TestReport | undefined, stderr: string): Run {
+  const suites = written?.testResults ?? [];
+  const assertions = suites.flatMap((suite) => suite.assertionResults);
+  const failures = assertions
+    .filter((assertion) => assertion.status === 'failed')
+    .flatMap((assertion) => assertion.failureMessages);
+  if (status !== null && failures.some((message) => message.startsWith(ASSERTION_ERROR))) {
+    return { outcome: 'assertion failed' };
+  }
+  if (status === 0 && assertions.some((assertion) => assertion.status === 'passed')) {
+    return { outcome: 'passed' };
+  }
+  const reported = [...suites.map((suite) => suite.message), ...failures]
+    .map((message) => message.split('\n')[0])
+    .filter(Boolean)
+    .join('\n');
+  const said = [stderr.trim(), reported].filter(Boolean).join('\n');
+  return { outcome: 'unknown', tail: said.split('\n').slice(-TAIL_LINES).join('\n') };
+}
+
+export function vitestRun(root: string, fixture: string): Run {
   const config = REDIS_TEST.test(fixture) ? ['--config', REDIS_CONFIG] : [];
   const vitest = join(root, MODULES_DIR, 'vitest', 'vitest.mjs');
-  const { status } = spawnSync(process.execPath, [vitest, 'run', ...config, fixture], {
-    cwd: root,
-    env: withoutGitIdentity(),
-    stdio: 'ignore',
-  });
-  process.stdout.write('.');
-  return status === 0;
+  const folder = mkdtempSync(join(tmpdir(), 'blind-run-'));
+  const file = join(folder, 'report.json');
+  const args = [vitest, 'run', ...config, fixture, '--reporter=json', `--outputFile=${file}`];
+  try {
+    const { status, stderr } = spawnSync(process.execPath, args, {
+      cwd: root,
+      env: withoutGitIdentity(),
+      encoding: 'utf8',
+      maxBuffer: LIST_LIMIT,
+    });
+    const written = existsSync(file)
+      ? (JSON.parse(readFileSync(file, 'utf8')) as TestReport)
+      : undefined;
+    return readRun(status, written, stderr);
+  } finally {
+    rmSync(folder, { recursive: true, force: true });
+  }
 }
 
 function main(root: string): number {
@@ -200,10 +266,16 @@ function main(root: string): number {
       manifestText: readFileSync(join(copy, MANIFEST_FILE), 'utf8'),
       redis: Boolean(process.env[REDIS_URL_ENV]),
     });
-    const results = sweep(copy, blindings, (fixture) => vitestPasses(copy, fixture));
+    const results = sweep(copy, blindings, (fixture) => {
+      process.stdout.write('.');
+      return vitestRun(copy, fixture);
+    });
     const { code, lines } = report(results, left);
     process.stdout.write(`\n${lines.join('\n')}\n`);
     return code;
+  } catch (error) {
+    process.stderr.write(`gates:blind could not sweep: ${String(error)}\n`);
+    return EXIT.NOT_MEASURED;
   } finally {
     rmSync(copy, { recursive: true, force: true });
   }

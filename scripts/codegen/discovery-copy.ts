@@ -1,4 +1,10 @@
 import { askCostRange } from '@/content/ask-eval-runs';
+import {
+  ASSETS_UNDER_MANAGEMENT_BILLIONS,
+  PROFILE_FACT,
+  receiptDelta,
+  receiptDisplayValue,
+} from '@/content/profile';
 import { SITE_LOCALE } from '@/content/site-locale';
 
 export const AI_ENGINEERING_LINES: readonly string[] = [
@@ -62,21 +68,21 @@ export const FULL_STACK_LINES: readonly string[] = [
   '- MB Labs: Node.js and Express API on MS SQL Server, idempotent webhook ingestion on the',
   '  message id, and a push dispatcher with retry and backpressure per channel (Firebase Cloud',
   '  Messaging and Facebook Workplace)',
-  '- Betsson: cashier platform behind 40M+ transactions a year across 15+ regulated',
+  `- Betsson: cashier platform behind ${PROFILE_FACT.txPerYear} transactions a year across 15+ regulated`,
   '  jurisdictions, deposit and withdrawal flows as async state machines with recovery paths',
 ];
 
 export const IMPACT_LINES: readonly string[] = [
-  '- -95% API latency: from ~40s → <2s (query + indexing)',
-  '- -98% CSS bundle reduction (Confidential)',
-  '- -52% Time to Interactive improvement (Confidential)',
-  '- -33% JavaScript bundle reduction (Confidential)',
-  '- -49% LCP on the pipelines route (2,544 → 1,308ms, Raylu)',
-  '- -32% page load reduction (Nike Brazil / Centauro)',
-  '- +10% conversion rate via 20+ A/B experiments (Nike Brazil)',
-  '- €1.197B group revenue cashier platform (Betsson Group, 31.1M customers, 40M+ transactions/yr)',
-  '- 10M+ monthly users (Nike Brazil + Centauro)',
-  '- 24.2M digital clients, 1.2M businesses (Itaú Unibanco business insurance)',
+  `- ${receiptDelta('API_LATENCY')} API latency: from ~${receiptDisplayValue('API_LATENCY')} (query + indexing)`,
+  `- ${receiptDelta('BUNDLE_CSS')} CSS bundle reduction (Confidential)`,
+  `- ${receiptDelta('TTI')} Time to Interactive improvement (Confidential)`,
+  `- ${receiptDelta('BUNDLE_JS')} JavaScript bundle reduction (Confidential)`,
+  `- ${receiptDelta('LCP')} LCP on the pipelines route (${receiptDisplayValue('LCP')}, Raylu)`,
+  `- ${receiptDelta('PAGE_LOAD')} page load reduction (Nike Brazil / Centauro)`,
+  `- ${receiptDelta('CONVERSION')} conversion rate via 20+ A/B experiments (Nike Brazil)`,
+  `- ${PROFILE_FACT.groupRevenue} group revenue cashier platform (Betsson Group, 31.1M customers, ${PROFILE_FACT.txPerYear} transactions/yr)`,
+  `- ${PROFILE_FACT.peakMau} monthly users (Nike Brazil + Centauro)`,
+  `- ${PROFILE_FACT.bankingClients} digital clients, 1.2M businesses (Itaú Unibanco business insurance)`,
   '- 14 → 74 matches for one owner after an EXISTS-subquery fix (Raylu, PostgreSQL)',
 ];
 
@@ -113,10 +119,10 @@ export const SKILLS_LINES: readonly string[] = [
 ];
 
 export const INDUSTRIES_LINES: readonly string[] = [
-  '- Payments / Regulated Markets: PCI-DSS, 15+ jurisdictions, €1.197B group revenue',
-  '- E-commerce: 10M+ monthly users, multi-brand, LATAM',
-  '- Banking / Fintech: 24.2M digital clients, business insurance',
-  '- Private markets: AI deal origination for funds holding $500B+ in assets',
+  `- Payments / Regulated Markets: PCI-DSS, 15+ jurisdictions, ${PROFILE_FACT.groupRevenue} group revenue`,
+  `- E-commerce: ${PROFILE_FACT.peakMau} monthly users, multi-brand, LATAM`,
+  `- Banking / Fintech: ${PROFILE_FACT.bankingClients} digital clients, business insurance`,
+  `- Private markets: AI deal origination for funds holding $${ASSETS_UNDER_MANAGEMENT_BILLIONS}B+ in assets`,
   '- Equipment maintenance: equipment maintenance platform, specialist scheduling, field visits',
   '- EdTech: 5-OS offline-first educational platform',
   '- HR-tech / Corporate Training: enterprise chatbot (Cia Hering, 800+ stores)',
@@ -259,3 +265,11 @@ export const MANIFEST_MCP = {
 export const COMMUNITY_LABEL = 'DevOpsDays Campinas';
 
 export const COMMUNITY_PAGES = { program: 'program/', organizers: 'contact/' } as const;
+
+export const CATALOG_ENTRY = {
+  slug: 'hiring-profile',
+  name: 'hiring profile',
+  type: 'application/json',
+  descriptionLead: 'Structured hiring profile of',
+  descriptionTail: 'employers, stack, receipts and availability.',
+} as const;

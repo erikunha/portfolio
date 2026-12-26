@@ -3,6 +3,7 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import { beforeAll, describe, expect, it } from 'vitest';
 import PrivacyRoute, { metadata } from '@/app/(en)/privacy/page';
 import PtPrivacyRoute, { metadata as ptMetadata } from '@/app/(pt)/pt/privacy/page';
+import { HEADLINE_TITLE, HEADLINE_TITLE_PT } from '@/content/profile-title';
 import { SITE_LOCALE } from '@/content/site-locale';
 import { social } from '@/content/social';
 
@@ -14,14 +15,14 @@ const APPROVED = [
     Route: PrivacyRoute,
     metadata,
     path: '/privacy',
-    title: 'Erik Cunha · Privacy · AI Engineer',
+    title: `Erik Cunha · Privacy · ${HEADLINE_TITLE}`,
     heading: 'Privacy',
     intro:
       'This site is mine, Erik Cunha. It has no accounts, no cookies and no ads. Here is what it keeps about you, and for how long.',
     sections: [
       [
         'Contact form',
-        'Your name, email and message stay in the database (Upstash) for 90 days so I can reply. Resend delivers a copy to my email. That copy has no time limit: it stays in my inbox until I delete it.',
+        'Your name, email and message stay in the database (Upstash) for up to 90 days so I can reply. Resend delivers a copy to my email. That copy has no time limit: it stays in my inbox until I delete it.',
       ],
       [
         'Questions to the assistant',
@@ -58,14 +59,14 @@ const APPROVED = [
     Route: PtPrivacyRoute,
     metadata: ptMetadata,
     path: '/pt/privacy',
-    title: 'Erik Cunha · Privacidade · Engenheiro de IA',
+    title: `Erik Cunha · Privacidade · ${HEADLINE_TITLE_PT}`,
     heading: 'Privacidade',
     intro:
       'Este site é meu, Erik Cunha. Não há conta, cookie nem anúncio. Aqui está o que ele guarda sobre você e por quanto tempo.',
     sections: [
       [
         'Formulário de contato',
-        'Seu nome, seu email e sua mensagem ficam 90 dias no banco de dados (Upstash), para eu poder responder. A Resend entrega uma cópia no meu email. Essa cópia não tem prazo: fica na minha caixa de entrada até eu apagar.',
+        'Seu nome, seu email e sua mensagem ficam até 90 dias no banco de dados (Upstash), para eu poder responder. A Resend entrega uma cópia no meu email. Essa cópia não tem prazo: fica na minha caixa de entrada até eu apagar.',
       ],
       [
         'Perguntas ao assistente',

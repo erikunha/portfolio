@@ -1,6 +1,6 @@
 import { spawn } from 'node:child_process';
 import { once } from 'node:events';
-import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
@@ -37,13 +37,12 @@ interface Report {
   testResults: { assertionResults: { status: string; title: string }[] }[];
 }
 
-async function runDetector(): Promise<{ status: number | null; failed: string[] }> {
+async function runDetector() {
   const dir = mkdtempSync(join(tmpdir(), 'contact-redis-seed-'));
   const config = join(dir, 'vitest.config.mjs');
   const report = join(dir, 'report.json');
   writeFileSync(config, seededConfig);
   const line = gateLine('contact-redis');
-  if (!line.includes(GATE_CONFIG)) throw new Error(`${line} no longer reads ${GATE_CONFIG}`);
   const child = spawn(
     [line.replace(GATE_CONFIG, config), '--reporter=json', `--outputFile=${report}`, DETECTOR].join(
       ' ',
@@ -51,20 +50,22 @@ async function runDetector(): Promise<{ status: number | null; failed: string[] 
     { shell: true, cwd: ROOT, env: gateEnv({}), stdio: 'ignore' },
   );
   const [status] = (await once(child, 'close')) as [number | null];
-  const { testResults } = JSON.parse(readFileSync(report, 'utf8')) as Report;
+  const { testResults }: Report = existsSync(report)
+    ? JSON.parse(readFileSync(report, 'utf8'))
+    : { testResults: [] };
   rmSync(dir, { recursive: true });
   const failed = testResults
     .flatMap((file) => file.assertionResults)
     .filter((result) => result.status === 'failed')
     .map((result) => result.title);
-  return { status, failed };
+  return { status, failed, line };
 }
 
 describe('the contact Redis gate', { timeout: SUBPROCESS_TEST_TIMEOUT_MS }, () => {
   it('fails when the admission script loses its cap', async () => {
-    const { status, failed } = await runDetector();
+    const { status, failed, line } = await runDetector();
 
-    expect(status).toBe(1);
+    expect(status, line).toBe(1);
     expect(failed).toContain(
       'admits exactly one of twenty parallel new ids when one slot is left, leaving 200 pending with one counter each',
     );

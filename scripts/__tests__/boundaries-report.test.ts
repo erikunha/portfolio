@@ -69,9 +69,65 @@ describe('the boundary report', () => {
     },
   );
 
+  it.each(['lib/a.mjs', 'lib/a.js', 'lib/a.cjs', 'lib/a.jsx'])(
+    'reads the shipped module script %s',
+    (file) => {
+      write('components/b.ts', 'export const b = 1;\n');
+      write(file, "import '../components/b.js';\n");
+
+      expect(boundaryEdges(root)).toEqual([
+        { rule: 'kernel-up', from: file, to: 'components/b.ts' },
+      ]);
+    },
+  );
+
+  it('leaves a test written as a module script out', () => {
+    write('components/b.ts', 'export const b = 1;\n');
+    write('lib/a.test.mjs', "import '../components/b';\n");
+
+    expect(boundaryEdges(root)).toEqual([]);
+  });
+
   it('names a feature that imports app', () => {
     write('app/_lib/a.ts', 'export const a = 1;\n');
     write('features/one/c.ts', "import { a } from '@/app/_lib/a';\nexport const c = a;\n");
+
+    expect(boundaryEdges(root)).toEqual([
+      { rule: 'features-up', from: 'features/one/c.ts', to: 'app/_lib/a.ts' },
+    ]);
+  });
+
+  it.each(['@/components/../app/_lib/a', '@//app/_lib/a'])(
+    'names the edge of an alias path written as %s',
+    (specifier) => {
+      write('app/_lib/a.ts', 'export const a = 1;\n');
+      write('features/one/c.ts', `import { a } from '${specifier}';\nexport const c = a;\n`);
+
+      expect(boundaryEdges(root)).toEqual([
+        { rule: 'features-up', from: 'features/one/c.ts', to: 'app/_lib/a.ts' },
+      ]);
+    },
+  );
+
+  it.each([
+    ['a backtick in JSX text', 'export const A = () => <p>press ` to open</p>;'],
+    ['a backtick in a regex', 'export const tick = /`/g;'],
+    ['a quote in JSX text', "export const A = () => <p>don't stop</p>;"],
+  ])('names a lazy import that follows %s', (_case, before) => {
+    write('app/_lib/a.ts', 'export const a = 1;\n');
+    write('features/one/c.tsx', `${before}\nexport const load = () => import('@/app/_lib/a');\n`);
+
+    expect(boundaryEdges(root)).toEqual([
+      { rule: 'features-up', from: 'features/one/c.tsx', to: 'app/_lib/a.ts' },
+    ]);
+  });
+
+  it('names the edge of a module augmentation', () => {
+    write('app/_lib/a.ts', 'export interface A {}\n');
+    write(
+      'features/one/c.ts',
+      "export {};\ndeclare module '@/app/_lib/a' {\n  interface A {\n    b: 1;\n  }\n}\n",
+    );
 
     expect(boundaryEdges(root)).toEqual([
       { rule: 'features-up', from: 'features/one/c.ts', to: 'app/_lib/a.ts' },

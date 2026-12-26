@@ -250,7 +250,7 @@ export const GATES: readonly Gate[] = [
     blocking: true,
     adr: MANIFEST_ADR,
     remediation: 'Use a theme token instead of the raw value.',
-    fixture: 'scripts/gates/lint-css-tokens.test.ts',
+    fixture: 'scripts/__tests__/lint-css-tokens-fails-on-raw-color.test.ts',
   },
   {
     id: 'check:ratchet',

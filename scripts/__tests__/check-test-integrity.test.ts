@@ -726,6 +726,42 @@ describe('where the body of a reader helper ends', () => {
   });
 });
 
+describe('a helper that reads through another helper', () => {
+  const READ = 'const read = (p: string) => readFileSync(p);';
+  const sorted = (source: string) => [...readerAliasesIn(source)].sort();
+
+  it.each([
+    ['declared later', `function doc(n: string) {\n  return read(n);\n}\n${READ}`, ['doc', 'read']],
+    ['declared earlier', `${READ}\nconst doc = (n: string) => read(n);`, ['doc', 'read']],
+    [
+      'through a chain declared in reverse',
+      `const page = () => doc('a');\nconst doc = (n: string) => read(n);\n${READ}`,
+      ['doc', 'page', 'read'],
+    ],
+    [
+      'by passing the reader on',
+      `const all = (names: string[]) => names.map(read);\n${READ}`,
+      ['all', 'read'],
+    ],
+    ['not for a result binding', `${READ}\nconst text = read('a');`, ['read']],
+    [
+      'not for a helper that only writes',
+      `${READ}\nconst write = (p: string) => save(p);`,
+      ['read'],
+    ],
+  ])('%s', (_case, source, expected) => {
+    expect(sorted(source)).toEqual(expected);
+  });
+
+  it('flags a path handed to a helper whose reader is declared below it', () => {
+    const source = unmask(`const doc = (p: string) => read(p);\n${READ}\ndoc('@app/page.tsx');\n`);
+
+    expect(findViolations(source, 'a.test.ts')).toEqual([
+      expect.objectContaining({ line: 3, kind: 'source-grep' }),
+    ]);
+  });
+});
+
 describe('scanRoot source-grep scope', () => {
   const roots: string[] = [];
 

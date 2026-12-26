@@ -86,7 +86,7 @@
     "decisions:index": "tsx scripts/codegen/decisions-index.ts",
     "check:decisions-index": "tsx scripts/codegen/decisions-index.ts --check",
     "changelog:sync": "tsx scripts/codegen/sync-changelog.ts",
-    "gates:blind": "tsx scripts/gates/blind-fixtures.ts",
+    "gates:blind": "TMPDIR=/tmp tsx scripts/gates/blind-fixtures.ts",
     "check:mutation-canary": "tsx scripts/gates/check-mutation-kills.ts --canary",
     "check:mutation-dry-run": "tsx scripts/gates/check-mutation-kills.ts --dry-run",
     "check:mutation-changed": "tsx scripts/gates/check-mutation-changed.ts",

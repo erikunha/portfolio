@@ -1,6 +1,7 @@
 #!/usr/bin/env tsx
-import { readFileSync, writeFileSync } from 'node:fs';
-import path from 'node:path';
+import { createHash } from 'node:crypto';
+import { existsSync, readFileSync, writeFileSync } from 'node:fs';
+import { join } from 'node:path';
 
 import type { Browser } from 'playwright';
 import { chromium } from 'playwright';
@@ -12,6 +13,7 @@ import {
   BRAND_ICON_PATH,
   BRAND_ICON_VIEWBOX,
 } from '@/design-system/components/BrandIcon/brand-icon-path';
+import { isMain } from '../lib/is-main';
 
 const BRAND_WIDTH_PX = 240;
 const BRAND_HEIGHT_PX = Math.round(
@@ -19,14 +21,42 @@ const BRAND_HEIGHT_PX = Math.round(
 );
 
 const SUBTITLE_BREAK = 4;
+const OG_WIDTH_PX = 1200;
+const OG_HEIGHT_PX = 630;
+const JSON_INDENT = 2;
+const LINE_BREAK = '\n';
+const FAILURE_EXIT_CODE = 1;
 
-const fontsDir = path.resolve(process.cwd(), 'public/fonts');
+export const OG_IMAGE_PATH = 'public/og.png';
+export const OG_RECORD_PATH = 'scripts/codegen/og-image-record.json';
 
-function fontBase64(file: string): string {
-  return readFileSync(path.join(fontsDir, file)).toString('base64');
+const REPO_ROOT = join(import.meta.dirname, '../..');
+
+export interface OgRecord {
+  source: string;
+  image: string;
 }
 
-function buildHtml(): string {
+const fontBase64 = (file: string): string =>
+  readFileSync(join(REPO_ROOT, 'public/fonts', file)).toString('base64');
+
+const sha256 = (data: string | Buffer): string => createHash('sha256').update(data).digest('hex');
+
+export function ogRecord(html: string, image: Buffer): OgRecord {
+  return { source: sha256(html), image: sha256(image) };
+}
+
+const renderRecord = (record: OgRecord): string =>
+  `${JSON.stringify(record, null, JSON_INDENT)}${LINE_BREAK}`;
+
+export function isOgImageStale(html: string = buildOgHtml(), root: string = REPO_ROOT): boolean {
+  const image = join(root, OG_IMAGE_PATH);
+  const record = join(root, OG_RECORD_PATH);
+  if (!existsSync(image) || !existsSync(record)) return true;
+  return readFileSync(record, 'utf8') !== renderRecord(ogRecord(html, readFileSync(image)));
+}
+
+export function buildOgHtml(): string {
   const mono400 = fontBase64('jetbrains-mono-400.woff2');
   const mono700 = fontBase64('jetbrains-mono-700.woff2');
   const subtitles = [
@@ -56,8 +86,8 @@ function buildHtml(): string {
   }
   * { margin: 0; padding: 0; box-sizing: border-box; }
   body {
-    width: 1200px;
-    height: 630px;
+    width: ${OG_WIDTH_PX}px;
+    height: ${OG_HEIGHT_PX}px;
     background: #000;
     color: #E6FFE6;
     font-family: 'JetBrains Mono', ui-monospace, monospace;
@@ -163,26 +193,33 @@ function buildHtml(): string {
 }
 
 async function main() {
+  const html = buildOgHtml();
+  if (!isOgImageStale(html)) {
+    console.log(`${OG_IMAGE_PATH} is current`);
+    return;
+  }
   let browser: Browser | undefined;
   try {
     browser = await chromium.launch();
     const page = await browser.newPage();
-    await page.setViewportSize({ width: 1200, height: 630 });
-    await page.setContent(buildHtml(), { waitUntil: 'networkidle' });
+    await page.setViewportSize({ width: OG_WIDTH_PX, height: OG_HEIGHT_PX });
+    await page.setContent(html, { waitUntil: 'networkidle' });
     await page.evaluate(() => document.fonts.ready);
     const buffer = await page.screenshot({ type: 'png', fullPage: false });
     if (!buffer || buffer.length === 0) {
       throw new Error('Screenshot returned empty buffer');
     }
-    const outputPath = path.resolve(process.cwd(), 'public/og.png');
-    writeFileSync(outputPath, buffer);
-    console.log(`OG image saved to ${outputPath} (${buffer.length} bytes)`);
+    writeFileSync(join(REPO_ROOT, OG_IMAGE_PATH), buffer);
+    writeFileSync(join(REPO_ROOT, OG_RECORD_PATH), renderRecord(ogRecord(html, buffer)));
+    console.log(`OG image saved to ${OG_IMAGE_PATH} (${buffer.length} bytes)`);
   } finally {
     await browser?.close();
   }
 }
 
-main().catch((err) => {
-  console.error(err);
-  process.exit(1);
-});
+if (isMain(import.meta.url)) {
+  main().catch((err) => {
+    console.error(err);
+    process.exit(FAILURE_EXIT_CODE);
+  });
+}
