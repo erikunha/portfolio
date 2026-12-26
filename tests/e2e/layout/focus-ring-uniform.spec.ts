@@ -1,5 +1,6 @@
 import { settleFrames, WIDTH } from '@/tests/e2e/_helpers/geometry';
 import { installMockBackend } from '@/tests/e2e/_helpers/mock-backend';
+import { PUBLIC_ROUTES } from '@/tests/e2e/_helpers/routes';
 import { gotoSettled } from '@/tests/e2e/_helpers/streamed';
 import { expect, type Page, test } from '@/tests/e2e/_helpers/test';
 
@@ -8,8 +9,12 @@ const RING_WIDTH_PX = 2;
 const RING_OFFSETS_PX = [2, -2];
 const MAX_TABS = 140;
 const MIN_TARGETS = 8;
+const NOT_FOUND_MIN_TARGETS = 1;
 const SETTLE_FRAMES = 2;
-const ROUTES = ['/', '/links', '/design-system'];
+const ROUTES = [
+  ...['/', '/links', '/design-system'].map((route) => ({ route, minTargets: MIN_TARGETS })),
+  ...PUBLIC_ROUTES.notFound.map((route) => ({ route, minTargets: NOT_FOUND_MIN_TARGETS })),
+];
 const VIEWPORTS = [
   { name: 'desktop', width: WIDTH.DESKTOP, height: 720 },
   { name: 'phone', width: WIDTH.PHONE, height: 844 },
@@ -42,7 +47,7 @@ async function readFocused(page: Page): Promise<Focused | null> {
 }
 
 for (const viewport of VIEWPORTS) {
-  for (const route of ROUTES) {
+  for (const { route, minTargets } of ROUTES) {
     test(`every control the keyboard reaches on ${route} shows the one site focus ring at ${viewport.name}`, async ({
       page,
     }) => {
@@ -74,7 +79,7 @@ for (const viewport of VIEWPORTS) {
         }
       }
       expect(seen.size, 'the tab walk reached too few controls to prove anything').toBeGreaterThan(
-        MIN_TARGETS,
+        minTargets,
       );
       expect(
         offenders,

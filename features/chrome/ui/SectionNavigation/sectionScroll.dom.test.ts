@@ -28,6 +28,7 @@ function scrollEnds() {
 
 describe('sectionScroll', () => {
   beforeEach(() => {
+    window.history.replaceState(null, '', '/');
     mount();
     scrollIntoView = vi.fn();
     Element.prototype.scrollIntoView =
@@ -63,6 +64,27 @@ describe('sectionScroll', () => {
     expect(jumpToSection('bio')).toBe(true);
     expect(window.scrollTo).toHaveBeenCalledWith({ top: 0, behavior: 'smooth' });
     expect(document.activeElement).toBe(section(MAIN_CONTENT_ID));
+  });
+
+  it('writes the chosen section in the address without a new history entry', () => {
+    const entries = window.history.length;
+    jumpToSection(SECTION);
+    expect(window.location.hash).toBe(`#${SECTION}`);
+    expect(window.history.length).toBe(entries);
+  });
+
+  it('drops the hash and keeps path and query when the jump is Home', () => {
+    window.history.replaceState(null, '', `/pt?x=1#${SECTION}`);
+    jumpToSection('bio');
+    expect(window.location.pathname + window.location.search + window.location.hash).toBe(
+      '/pt?x=1',
+    );
+  });
+
+  it('leaves the address alone when the target does not exist', () => {
+    window.history.replaceState(null, '', `/pt#${SECTION}`);
+    jumpToSection('sec-missing');
+    expect(window.location.pathname + window.location.hash).toBe(`/pt#${SECTION}`);
   });
 
   it('corrects once when the target is still off its mark as the scroll ends', () => {

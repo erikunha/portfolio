@@ -1,5 +1,6 @@
 import { serverErrorCore } from '@/content/server-error-core';
 import { SITE_HTML_LANG, SITE_LOCALE, type SiteLocale } from '@/content/site-locale';
+import { auditScope } from '@/tests/e2e/_helpers/axe-profile';
 import { horizontalOverflow, VIEWPORTS } from '@/tests/e2e/_helpers/geometry';
 import { CRASH_SURFACE, type CrashSurface, crashOnce } from '@/tests/e2e/_helpers/injected-crash';
 import { installMockBackend } from '@/tests/e2e/_helpers/mock-backend';
@@ -12,6 +13,7 @@ const WIDTHS = [VIEWPORTS.PHONE_NARROW, VIEWPORTS.PHONE] as const;
 const RECOVERED_MARKER = '[data-testid="hero-name"]';
 const SHELL_CHROME = '.app-content';
 const SETTLED_ERROR_BODY = '.err-log-boot';
+const ERROR_MAIN = 'main#main-content';
 
 async function openCrashed(page: Page, surface: CrashSurface, path: string): Promise<void> {
   await installMockBackend(page, { log: 'accept' });
@@ -76,6 +78,12 @@ for (const surface of SURFACES) {
             await horizontalOverflow(page),
             'the 500 panel must fit the narrowest phone without a sideways scroll',
           ).toEqual([]);
+
+          if (surface === CRASH_SURFACE.route && viewport === VIEWPORTS.PHONE) {
+            const audited = await auditScope(page, ERROR_MAIN);
+            expect(audited.applicableRules).not.toEqual([]);
+            expect(audited.violations).toEqual([]);
+          }
         });
       }
     });
