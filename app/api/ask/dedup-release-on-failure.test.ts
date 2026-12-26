@@ -172,6 +172,28 @@ describe('/api/ask identical-question lock', () => {
     await readBody(repeat);
   });
 
+  it('accepts the same question again while the exchange is still being stored', async () => {
+    upstream.current = failsAfterText();
+    const { POST, key, res } = await askAndRead();
+    await readBody(res);
+    const stored = Promise.withResolvers<void>();
+    const set = redis.set.bind(redis);
+    vi.spyOn(redis, 'set').mockImplementation(async (...args) => {
+      if (String(args[0]).startsWith('ask:log:')) await stored.promise;
+      return set(...args);
+    });
+
+    const settled = registeredTask();
+
+    await vi.waitFor(async () => expect(await redis.exists(key)).toBe(0));
+    upstream.current = failsAfterText();
+    const repeat = await POST(askRequest({ question: QUESTION }));
+    expect(repeat.status).toBe(200);
+    await readBody(repeat);
+    stored.resolve();
+    await settled;
+  });
+
   it('releases the lock after the 15s watchdog cut a partial answer', async () => {
     vi.useFakeTimers({ now: NOW });
     upstream.current = stallsAfter(partialChunks());

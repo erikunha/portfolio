@@ -132,13 +132,13 @@ async function settleAndPersist(run: AskRun): Promise<void> {
 export async function settleAskStream(run: AskRun): Promise<void> {
   const { requestId, ipHash, question } = run.context;
   await run.streamEnded;
+  const { status, guardAbort } = run.state;
+  const unanswered = status === 'aborted' || (status === 'errored' && guardAbort === null);
+  const released = unanswered ? releaseIdenticalQuestion(ipHash, question) : undefined;
   try {
     await settleAndPersist(run);
   } catch (settleErr) {
     log.error('settle-and-persist failed', { requestId, error: describeError(settleErr) });
   }
-  const { status, guardAbort } = run.state;
-  if (status === 'aborted' || (status === 'errored' && guardAbort === null)) {
-    await releaseIdenticalQuestion(ipHash, question);
-  }
+  await released;
 }
