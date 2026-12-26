@@ -277,8 +277,8 @@ const contactErrorsFor = (locale: SiteLocale): ContactContent['errors'] => {
       ? 'não deu para confirmar se sua mensagem foi salva ou enviada'
       : 'could not confirm that your message was saved or sent',
     retryUnavailable: pt
-      ? 'não deu para confirmar o envio da sua mensagem'
-      : 'could not confirm that your message was sent',
+      ? 'não deu para confirmar a entrega da sua mensagem'
+      : 'could not confirm that your message was delivered',
     forbiddenOrigin: pt
       ? 'este formulário só funciona no próprio site'
       : 'this form only works on the site itself',
