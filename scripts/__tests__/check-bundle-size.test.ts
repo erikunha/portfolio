@@ -5,6 +5,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { gzipSync } from 'node:zlib';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { runGate } from '@/__tests__/helpers/gate-command';
 
 const SUBPROCESS_TEST_TIMEOUT_MS = 60_000;
 const SCRIPT = join(process.cwd(), 'scripts/gates/check-bundle-size.ts');
@@ -13,6 +14,7 @@ const CHUNK_DIR_REL = '.next/static/chunks';
 const BYTES_PER_KB = 1024;
 const SIZE_SEARCH_LIMIT = 200;
 const EMPTY_DIR_EXIT_CODE = 2;
+const HEAVY_BUNDLE_BYTES = 230 * BYTES_PER_KB;
 const MANIFEST_REL = '.next/diagnostics/route-bundle-stats.json';
 
 let dir: string;
@@ -70,6 +72,15 @@ describe('check-bundle-size.ts', { timeout: SUBPROCESS_TEST_TIMEOUT_MS }, () => 
     const res = run(4);
     expect(res.status).toBe(1);
     expect(res.stdout).toContain('FAIL');
+  });
+
+  it('passes a light build and fails a heavy one through the gate command', () => {
+    writeChunk('first-load.js', 2500);
+    expect(runGate('bundle-check', { cwd: dir }).status).toBe(0);
+    writeChunk('heavy.js', 0, randomBytes(HEAVY_BUNDLE_BYTES));
+    const { status, output } = runGate('bundle-check', { cwd: dir });
+    expect(status).toBe(1);
+    expect(output).toContain('FAIL');
   });
 
   it('counts identical copies of one chunk twice', () => {

@@ -102,10 +102,11 @@ The lockfile is the source of truth; CI installs with `--frozen-lockfile`.
 
 **How it is held.**
 
-- `pnpm check:dep-pinning` (`scripts/gates/check-dep-pinning.ts`) rejects `latest`, `*` and unbounded specs in dependencies and `pnpm.overrides`, and a caret range on a package in its tilde list. It runs in `pnpm verify`, `pre-push` and `quality-fast`.
+- `pnpm check:dep-pinning` (`scripts/gates/check-dep-pinning.ts`) rejects `latest`, `*` and unbounded specs in dependencies and in the `overrides` of `pnpm-workspace.yaml`, and a caret range on a package in its tilde list. It runs in `pnpm verify`, `pre-push` and `quality-fast`.
 - `scripts/__tests__/next-polyfill-patch.test.ts` fails when the patch key no longer matches the installed Next.
+- pnpm settings live in `pnpm-workspace.yaml`, never in a `pnpm` field of `package.json`, which pnpm 11 ignores. `__tests__/meta/pnpm-overrides-live.test.ts` fails on the field and on a lockfile override or patch that the file does not hold.
 - `pnpm-workspace.yaml` sets `minimumReleaseAge` (seven days), `trustPolicy: no-downgrade` and `strictDepBuilds`. pnpm checks publish trust while it resolves a version (`pnpm add`, `pnpm up`), not on a frozen install, so `pnpm check:lockfile-trust [--base <ref>] [--all]` applies the same rule to the lockfile. It reads the public npm registry, so it needs network. It checks each `name@version` that is new, or resolves differently, against the merge base with `origin/main` (every one with `--all`) and exits 1 on a downgrade, 3 when it could not check. The `unit` job runs it on pushes and lockfile changes. A trust exemption names one exact version and has a decision entry. The weekly `lockfile-resolution-probe.yml` opens an issue while a range cannot resolve inside that window.
-- `pnpm check:dependency-vetting` requires an entry with a purpose and license in `dependency-vetting.json` for every direct dependency, fails on a license that differs from the record, and rejects an install script on a package in neither `pnpm.onlyBuiltDependencies` nor `pnpm.ignoredBuiltDependencies`.
+- `pnpm check:dependency-vetting` requires an entry with a purpose and license in `dependency-vetting.json` for every direct dependency, fails on a license that differs from the record, and rejects an install script on a package with no `true` or `false` under `allowBuilds` in `pnpm-workspace.yaml`.
 - The `unit` job runs `pnpm audit --audit-level=moderate` on pushes and lockfile changes. `dependency-review` blocks high-severity advisories and GPL or AGPL licenses.
 - `pnpm check:tool-pins` fails when the gitleaks or Semgrep pin is behind its latest release. `tool-pins.yml` runs it weekly.
 
@@ -206,7 +207,7 @@ The model budget cap fails closed.
 **Rule.** Every file, function and numeric budget named in `ARCHITECTURE.md` is verifiable against the live code; a claim that no longer matches is a defect.
 A doc states what the system does now, never when or in which change it arrived.
 Docs, diagrams and screenshots that describe a change are updated in the same commit.
-Each decision is one bullet in the month file of its date under `docs/decisions/`; it goes at the top of the file, starts with its date and carries a one-line reversibility note. `DECISIONS.md` is generated from those files and `docs/adr/` by `pnpm decisions:index`, and `pnpm check:decisions-index` fails on a missing entry. A decision that a gate, a stack lock or a rejection depends on is an ADR in `docs/adr/`.
+Each decision is one bullet in the month file of its date under `docs/decisions/`; it goes at the top of the file, starts with its date and carries a one-line reversibility note. `DECISIONS.md` is generated from those files and `docs/adr/` by `pnpm decisions:index`, and `pnpm check:decisions-index` fails on a missing entry. A decision that a gate, a stack lock or a rejection depends on is an ADR in `docs/adr/`. The same check fails when a bullet or section heading that is on the merge base is gone; a change that retitles, replaces or removes one on purpose adds the line `- <anchor>: <why>` to `docs/decisions/removed.md`.
 An entry that cites a PR cites its number, because the repo squash-merges and SHAs do not survive.
 Historical dated entries keep their wording.
 A state that never reached `main` (a feature added and dropped on the same branch) is deleted from the docs and the log before merge, not superseded.

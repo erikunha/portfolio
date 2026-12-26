@@ -8,6 +8,7 @@ import {
   isClassified,
   UI_PATHS,
 } from './detect-changes-paths.ts';
+import { settingsBlocks } from './pnpm-settings-lines.ts';
 
 const PULL_REQUEST_EVENT = 'pull_request';
 const AI_DEPENDENCY_NAME = /^(ai|@ai-sdk\/.+)$/;
@@ -20,6 +21,8 @@ const NUL = '\0';
 const LIST_SEPARATOR = ', ';
 const ABSENT_SLICE = 'null';
 const PACKAGE_JSON = 'package.json';
+const PNPM_SETTINGS = 'pnpm-workspace.yaml';
+const RENDER_SETTING_KEYS = ['overrides', 'patchedDependencies', 'allowBuilds'] as const;
 const LOCKFILE = 'pnpm-lock.yaml';
 const LOG_PREFIX = '[detect-changes]';
 
@@ -85,16 +88,21 @@ export function computeCategories({
 }
 
 interface PackageJsonShape {
-  pnpm?: { overrides?: { ai?: unknown } };
   dependencies?: { ai?: unknown };
   devDependencies?: { ai?: unknown };
   browserslist?: unknown;
 }
 
-export function aiMajor(pkgJsonString: string): number | null {
+function aiOverride(settingsText: string): string | undefined {
+  const [overrides] = settingsBlocks(settingsText, ['overrides']);
+  return overrides?.entries.get('ai');
+}
+
+export function aiMajor(pkgJsonString: string, settingsText = ''): number | null {
+  const override = aiOverride(settingsText);
   try {
     const pkg = JSON.parse(pkgJsonString) as PackageJsonShape | null;
-    const spec = pkg?.pnpm?.overrides?.ai ?? pkg?.dependencies?.ai ?? pkg?.devDependencies?.ai;
+    const spec = override ?? pkg?.dependencies?.ai ?? pkg?.devDependencies?.ai;
     if (typeof spec !== 'string') return null;
     const major = Number.parseInt(spec.replace(LEADING_NON_DIGITS, ''), DECIMAL_RADIX);
     return Number.isNaN(major) ? null : major;
@@ -114,20 +122,30 @@ function unclassifiedChanges(base: string, head: string): string[] {
     .filter((file) => file !== '' && !isClassified(file));
 }
 
+export function renderProjection(pkgText: string, settingsText: string): string {
+  const pkg = JSON.parse(pkgText) as PackageJsonShape;
+  const settings = settingsBlocks(settingsText, RENDER_SETTING_KEYS).map((block) => block.lines);
+  return canonicalJSON({ browserslist: pkg.browserslist ?? null, settings });
+}
+
+function isJson(text: string): boolean {
+  try {
+    JSON.parse(text);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
 function renderSlice(ref: string): string {
   const text = showAtRef(ref, PACKAGE_JSON);
-  if (text === null) return ABSENT_SLICE;
-  try {
-    const pkg = JSON.parse(text) as PackageJsonShape;
-    return canonicalJSON({ browserslist: pkg.browserslist ?? null, pnpm: pkg.pnpm ?? null });
-  } catch {
-    return ABSENT_SLICE;
-  }
+  if (text === null || !isJson(text)) return ABSENT_SLICE;
+  return renderProjection(text, showAtRef(ref, PNPM_SETTINGS) ?? '');
 }
 
 function aiMajorAtRef(ref: string): number | null {
   const text = showAtRef(ref, PACKAGE_JSON);
-  return text === null ? null : aiMajor(text);
+  return text === null ? null : aiMajor(text, showAtRef(ref, PNPM_SETTINGS) ?? '');
 }
 
 function aiLockAtRef(ref: string): string {

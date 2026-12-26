@@ -139,6 +139,7 @@ describe('the guard verdict pattern accepts a bold verdict and nothing else', ()
 
   it('fails closed when a code-span glob shares the verdict line', () => {
     expect(
+      // behavioral-test-allow: the path is review text handed to the guard of the workflow
       guardMatches('Touches `app/api/**`. **Verdict: Approve.**'),
       'The ** inside the code span pairs with the verdict opener, so the line reads as no verdict. That reds the job and asks for a retry; it never passes a run that posted nothing.',
     ).toBe(false);

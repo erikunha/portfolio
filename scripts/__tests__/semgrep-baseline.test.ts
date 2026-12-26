@@ -1,5 +1,8 @@
-import { readFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { dirname, join } from 'node:path';
 import { describe, expect, it } from 'vitest';
+import { fakeBinary, runGate } from '@/__tests__/helpers/gate-command';
 import {
   type Args,
   BASELINE_FILE,
@@ -21,6 +24,8 @@ import {
   serializeBaseline,
   toFindings,
 } from '../lib/semgrep-baseline.ts';
+
+const SUBPROCESS_TEST_TIMEOUT_MS = 60_000;
 
 const RULE = 'semgrep.child-process-shell-injection';
 const OTHER_RULE = 'semgrep.hardcoded-anthropic-api-key';
@@ -378,5 +383,48 @@ describe('run', () => {
     expect(written.findings.map((item) => [item.rule, item.why])).toEqual([
       [RULE, 'constant command'],
     ]);
+  });
+});
+
+describe('the command the semgrep baseline gate runs', {
+  timeout: SUBPROCESS_TEST_TIMEOUT_MS,
+}, () => {
+  function scanTree(results: readonly object[]) {
+    const root = mkdtempSync(join(tmpdir(), 'semgrep-baseline-command-'));
+    const tree = { [BASELINE_FILE]: JSON.stringify({ findings: [] }), [SHELL_PATH]: EXEC_CODE };
+    for (const [file, text] of Object.entries(tree)) {
+      mkdirSync(dirname(join(root, file)), { recursive: true });
+      writeFileSync(join(root, file), text);
+    }
+    const report = JSON.stringify({ results, paths: { scanned: [SHELL_PATH] } });
+    const scanner = fakeBinary(
+      root,
+      'semgrep',
+      `const out = process.argv[process.argv.indexOf('--json-output') + 1];
+require('node:fs').writeFileSync(out, ${JSON.stringify(report)});
+`,
+    );
+    const result = runGate('semgrep-baseline', { cwd: root, env: { SEMGREP_BIN: scanner } });
+    rmSync(root, { recursive: true, force: true });
+    return result;
+  }
+
+  it('exits 1 and names a finding the baseline does not hold', () => {
+    const finding = {
+      check_id: RULE,
+      path: SHELL_PATH,
+      start: { line: 1, offset: 0 },
+      end: { line: 1, offset: EXEC_CODE.length },
+    };
+    const { status, output } = scanTree([finding]);
+
+    expect(output).toContain(SHELL_PATH);
+    expect(status).toBe(1);
+  });
+
+  it('exits 0 on a tree with no finding', () => {
+    const { status, output } = scanTree([]);
+
+    expect(status, output).toBe(0);
   });
 });

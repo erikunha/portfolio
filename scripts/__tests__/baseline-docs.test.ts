@@ -3,6 +3,7 @@ import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'nod
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
+import { runGate, runLine, scriptLine } from '@/__tests__/helpers/gate-command';
 import { hermeticEnv } from '@/__tests__/helpers/hermetic-git';
 import { renderClientBoundaries } from '../baseline/client-boundaries';
 import { checkGeneratedDoc, DOC_NAMES, parseDocNames } from '../baseline/docs';
@@ -180,5 +181,45 @@ describe('writing the gate scan counts', { timeout: SUBPROCESS_TEST_TIMEOUT_MS }
     expect(run.status, run.stderr).toBe(0);
     // behavioral-test-allow: reads the document the script wrote in a temporary repository
     expect(readFileSync(join(root, BOUNDARIES_DOC), 'utf8')).toContain('components/New.tsx');
+  });
+});
+
+describe('the commands the generated document gates run', {
+  timeout: SUBPROCESS_TEST_TIMEOUT_MS,
+}, () => {
+  const regenerate = (root: string, only: string) =>
+    runLine(scriptLine('baseline:docs'), { cwd: root, args: ['--only', only] });
+
+  it('check:baseline-docs exits 1 on a stale client list, and 0 once it is fresh', () => {
+    const root = repoWithFloor(0);
+    const check = () => runGate('check:baseline-docs', { cwd: root });
+    regenerate(root, 'client-boundaries');
+    regenerate(root, 'gate-scan-counts');
+    const fresh = check();
+    write(root, 'components/New.tsx', "'use client';\nexport const New = () => null;\n");
+    const stale = check();
+
+    expect(fresh.status, fresh.output).toBe(0);
+    expect(stale.output).toContain(`${BOUNDARIES_DOC} is stale`);
+    expect(stale.status).toBe(1);
+  });
+
+  it('check:route-table exits 1 on a route the document lacks, and 0 once it is fresh', () => {
+    const root = repoWithFloor(0);
+    const build = (routes: Record<string, string>) => {
+      write(root, '.next/BUILD_ID', 'seed');
+      write(root, '.next/app-path-routes-manifest.json', JSON.stringify(routes));
+      write(root, '.next/prerender-manifest.json', '{"routes":{},"dynamicRoutes":{}}');
+    };
+    const check = () => runGate('check:route-table', { cwd: root });
+    build({ '/page': '/' });
+    regenerate(root, 'route-table');
+    const fresh = check();
+    build({ '/page': '/', '/seeded/page': '/seeded' });
+    const stale = check();
+
+    expect(fresh.status, fresh.output).toBe(0);
+    expect(stale.output).toContain('docs/generated/route-table.md is stale');
+    expect(stale.status).toBe(1);
   });
 });

@@ -352,7 +352,7 @@ test.describe('lab INP on the phone profile', () => {
     expectUnderBudget('contact form', measured);
   });
 
-  test('a 300ms busy handler on a real control reads over the threshold', async ({
+  test('a 300ms busy handler on a real control is refused by the budget', async ({
     page,
   }, testInfo) => {
     await openPage(page);
@@ -380,7 +380,9 @@ test.describe('lab INP on the phone profile', () => {
       reading.milliseconds,
       'the lab meter did not see a 300ms handler: the INP guard could pass while blind',
     ).toBeGreaterThanOrEqual(BUSY_HANDLER_MS);
-    expect(reading.milliseconds).toBeGreaterThanOrEqual(INP_GOOD_MS);
+    expect(() => expectUnderBudget('negative control', measured)).toThrow(
+      `over the ${INP_GOOD_MS}ms web-vitals good threshold`,
+    );
   });
 });
 

@@ -4,6 +4,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { stringify } from 'yaml';
+import { answeringFetch, runGate } from '@/__tests__/helpers/gate-command';
 import { inheritedEnvWithIsolatedGit } from '@/__tests__/helpers/hermetic-git';
 import { checkLockfileTrust, type RegistryFetch } from '../gates/check-lockfile-trust';
 
@@ -412,5 +413,30 @@ describe('which entries it reads', { timeout: SUBPROCESS_TEST_TIMEOUT_MS }, () =
     });
     expect(code).toBe(EXIT.trusted);
     expect(peak).toBe(8);
+  });
+});
+
+describe('the command check:lockfile-trust runs', { timeout: SUBPROCESS_TEST_TIMEOUT_MS }, () => {
+  const check = () =>
+    runGate('lockfile-trust', {
+      cwd: root,
+      env: { NODE_OPTIONS: answeringFetch(root, { [`${REGISTRY}left`]: DOWNGRADED }) },
+    });
+
+  it('exits 1 and names a new entry that lost its trust evidence', () => {
+    write('pnpm-lock.yaml', lockfile('kept@1.0.0', 'left@1.0.1'));
+
+    const { status, output } = check();
+
+    expect(output).toContain('DOWNGRADE left@1.0.1');
+    expect(status).toBe(EXIT.downgrade);
+  });
+
+  it('exits 0 on a new entry that kept it', () => {
+    write('pnpm-lock.yaml', lockfile('kept@1.0.0', 'left@1.0.0'));
+
+    const { status, output } = check();
+
+    expect(status, output).toBe(EXIT.trusted);
   });
 });

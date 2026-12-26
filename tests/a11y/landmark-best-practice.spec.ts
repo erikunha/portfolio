@@ -1,10 +1,8 @@
-import AxeBuilder from '@axe-core/playwright';
+import { LANDMARK_RULES, REGION_RULE, scanLandmarks } from '../e2e/_helpers/axe-profile';
 import { VIEWPORTS } from '../e2e/_helpers/geometry';
 import { revealDeferredContent } from '../e2e/_helpers/snapshot';
 import { expect, test } from '../e2e/_helpers/test';
 
-const REGION_RULE = 'region';
-const LANDMARK_RULES = ['landmark-complementary-is-top-level', REGION_RULE];
 const ROUTES = ['/', '/pt', '/design-system'];
 const CHECKED_VIEWPORTS = { desktop: VIEWPORTS.DESKTOP, phone: VIEWPORTS.PHONE };
 
@@ -15,7 +13,7 @@ test.describe('every element sits in a top-level landmark (axe best practice)', 
         await page.setViewportSize(viewport);
         await page.goto(route);
         await revealDeferredContent(page);
-        const results = await new AxeBuilder({ page }).withRules(LANDMARK_RULES).analyze();
+        const results = await scanLandmarks(page);
         const judged = (id: string) =>
           [results.passes, results.violations, results.incomplete]
             .flat()

@@ -3,6 +3,7 @@ import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { runGate } from '@/__tests__/helpers/gate-command';
 import { checkRatchet, EXIT, measureCounts } from '../gates/check-ratchet';
 import { fixtureGaps } from '../gates/manifest';
 import { RATCHET_FILE } from '../gates/ratchet';
@@ -105,5 +106,22 @@ describe('check:ratchet', { timeout: SUBPROCESS_TEST_TIMEOUT_MS }, () => {
     expect(lines).toContain(
       'ratchet: boundaries/kernel-up: 1 is below the committed 3; lower it to 1',
     );
+  });
+});
+
+describe('the command check:ratchet runs', { timeout: SUBPROCESS_TEST_TIMEOUT_MS }, () => {
+  const check = () => runGate('check:ratchet', { cwd: root });
+
+  it('exits 1 on a count that rose above the committed one, and 0 on a held one', () => {
+    commit(measureCounts(root));
+    track();
+    expect(check().status).toBe(0);
+
+    write('lib/second.ts', "import { b } from '@/components/b';\nexport const c = b;\n");
+    track();
+    const { status, output } = check();
+
+    expect(output).toContain('boundaries/kernel-up: 2 is above the committed 1');
+    expect(status).toBe(1);
   });
 });

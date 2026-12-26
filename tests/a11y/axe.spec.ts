@@ -1,7 +1,6 @@
-import AxeBuilder from '@axe-core/playwright';
 import { DS_ROUTES } from '@/app/(en)/design-system/_components/ds-nav';
 import { SITE_HTML_LANG, SITE_LOCALE } from '@/content/site-locale';
-import { AXE_PROFILE_TAGS } from '../e2e/_helpers/axe-profile';
+import { scanAxeProfile, scanLabelInName } from '../e2e/_helpers/axe-profile';
 import { VIEWPORTS } from '../e2e/_helpers/geometry';
 import { openSectionMenu, waitForHydration } from '../e2e/_helpers/hydration';
 import { revealDeferredContent } from '../e2e/_helpers/snapshot';
@@ -27,7 +26,7 @@ test.describe('axe-core a11y scan', () => {
   for (const route of SCANNED_ROUTES) {
     test(`${route} has no automatically detectable accessibility violations`, async ({ page }) => {
       await page.goto(route);
-      const results = await new AxeBuilder({ page }).withTags(AXE_PROFILE_TAGS).analyze();
+      const results = await scanAxeProfile(page);
       expect(results.violations).toEqual([]);
     });
   }
@@ -36,7 +35,7 @@ test.describe('axe-core a11y scan', () => {
     test(`${route} has no violations at 390`, async ({ page }) => {
       await page.setViewportSize(NARROW_VIEWPORT);
       await page.goto(route);
-      const results = await new AxeBuilder({ page }).withTags(AXE_PROFILE_TAGS).analyze();
+      const results = await scanAxeProfile(page);
       expect(results.violations).toEqual([]);
     });
   }
@@ -56,12 +55,7 @@ test.describe('axe-core a11y scan', () => {
       'the homepage scan must audit the painted page. A content-visibility: auto module keeps its 520px placeholder box while its content is laid out at full height, so an unpainted module lays its rows over the next section and axe reads the green send button as the backdrop of the mixer badge (1.27:1), a backdrop no visitor ever sees. Reveal the deferred modules first, as the visual baselines do.',
     ).toEqual([]);
 
-    const results = await new AxeBuilder({ page })
-      .withTags(AXE_PROFILE_TAGS)
-      .exclude(
-        '[data-testid="crt-vignette"], [data-testid="crt-overlay"], [data-testid="crt-mask"], [data-testid="crt-noise"], [data-testid="crt-flicker"], [data-testid="crt-scan-beam"]',
-      )
-      .analyze();
+    const results = await scanAxeProfile(page, { exclude: CRT_OVERLAYS });
 
     expect(results.violations).toEqual([]);
   });
@@ -74,12 +68,7 @@ test.describe('axe-core a11y scan', () => {
     const lang = await page.evaluate(() => document.documentElement.lang);
     expect(lang).toBe(SITE_HTML_LANG[SITE_LOCALE.pt]);
 
-    const results = await new AxeBuilder({ page })
-      .withTags(AXE_PROFILE_TAGS)
-      .exclude(
-        '[data-testid="crt-vignette"], [data-testid="crt-overlay"], [data-testid="crt-mask"], [data-testid="crt-noise"], [data-testid="crt-flicker"], [data-testid="crt-scan-beam"]',
-      )
-      .analyze();
+    const results = await scanAxeProfile(page, { exclude: CRT_OVERLAYS });
 
     expect(results.violations).toEqual([]);
   });
@@ -89,7 +78,7 @@ test.describe('axe-core a11y scan', () => {
   }) => {
     for (const route of ['/pt/cv', '/pt/summary']) {
       await page.goto(route);
-      const results = await new AxeBuilder({ page }).withTags(AXE_PROFILE_TAGS).analyze();
+      const results = await scanAxeProfile(page);
       expect(results.violations, route).toEqual([]);
     }
   });
@@ -103,10 +92,7 @@ test.describe('axe-core a11y scan', () => {
     await expect(form.locator('[aria-invalid="true"]')).toHaveCount(CONTACT_REQUIRED_FIELDS);
     await expect(form.getByRole('alert')).toBeVisible();
 
-    const results = await new AxeBuilder({ page })
-      .include('[data-testid="contact-form"]')
-      .withTags(AXE_PROFILE_TAGS)
-      .analyze();
+    const results = await scanAxeProfile(page, { include: CONTACT_FORM });
 
     expect(results.violations).toEqual([]);
   });
@@ -116,10 +102,7 @@ test.describe('axe-core a11y scan', () => {
     await page.goto('/');
     await page.waitForSelector('[role="log"]');
     await revealDeferredContent(page);
-    const results = await new AxeBuilder({ page })
-      .withTags(AXE_PROFILE_TAGS)
-      .exclude(CRT_OVERLAYS)
-      .analyze();
+    const results = await scanAxeProfile(page, { exclude: CRT_OVERLAYS });
     expect(results.violations).toEqual([]);
   });
 
@@ -128,10 +111,7 @@ test.describe('axe-core a11y scan', () => {
     await page.goto('/');
     await openSectionMenu(page);
     await expect(page.locator('.section-menu')).toHaveClass(/is-open/);
-    const results = await new AxeBuilder({ page })
-      .withTags(AXE_PROFILE_TAGS)
-      .exclude(CRT_OVERLAYS)
-      .analyze();
+    const results = await scanAxeProfile(page, { exclude: CRT_OVERLAYS });
     expect(results.violations).toEqual([]);
   });
 
@@ -143,10 +123,7 @@ test.describe('axe-core a11y scan', () => {
     await waitForHydration(page, CONTACT_FORM);
     await page.locator(`${CONTACT_FORM} button[type="submit"]`).click();
     await expect(page.locator('.contact-alert')).toBeVisible();
-    const results = await new AxeBuilder({ page })
-      .include(CONTACT_FORM)
-      .withTags(AXE_PROFILE_TAGS)
-      .analyze();
+    const results = await scanAxeProfile(page, { include: CONTACT_FORM });
     expect(results.violations).toEqual([]);
   });
 
@@ -158,10 +135,7 @@ test.describe('axe-core a11y scan', () => {
     await combobox.click();
     await combobox.pressSequentially(COMBOBOX_QUERY);
     await expect(combobox).toHaveAttribute('aria-expanded', 'true');
-    const results = await new AxeBuilder({ page })
-      .include(TIMEZONE_PANEL)
-      .withTags(AXE_PROFILE_TAGS)
-      .analyze();
+    const results = await scanAxeProfile(page, { include: TIMEZONE_PANEL });
     expect(results.violations).toEqual([]);
   });
 
@@ -169,10 +143,7 @@ test.describe('axe-core a11y scan', () => {
     await page.goto('/');
     await context.setOffline(true);
     await expect(page.locator(OFFLINE_NOTICE)).toContainText('NO SIGNAL');
-    const results = await new AxeBuilder({ page })
-      .include(OFFLINE_NOTICE)
-      .withTags(AXE_PROFILE_TAGS)
-      .analyze();
+    const results = await scanAxeProfile(page, { include: OFFLINE_NOTICE });
     expect(results.violations).toEqual([]);
     await context.setOffline(false);
   });
@@ -180,9 +151,7 @@ test.describe('axe-core a11y scan', () => {
   for (const route of LABEL_IN_NAME_ROUTES) {
     test(`${route} names every control with its visible label (WCAG 2.5.3)`, async ({ page }) => {
       await page.goto(route);
-      const results = await new AxeBuilder({ page })
-        .withRules(['label-content-name-mismatch'])
-        .analyze();
+      const results = await scanLabelInName(page);
       expect(results.violations).toEqual([]);
     });
   }

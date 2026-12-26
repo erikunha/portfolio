@@ -1,12 +1,16 @@
-import { readdirSync } from 'node:fs';
+import { cpSync, mkdtempSync, readdirSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
+import { fakeBinary, runGate } from '@/__tests__/helpers/gate-command';
 import {
   assertExpectedFindings,
   decideExit,
   EXPECTED_RULES,
   run,
 } from '../gates/check-semgrep-fixture.ts';
+
+const SUBPROCESS_TEST_TIMEOUT_MS = 60_000;
 
 const f = (path: string, check_id: string) => ({ path, check_id });
 const CMD = '.semgrep.owasp-top-ten.child-process-shell-injection';
@@ -117,5 +121,35 @@ describe('run', () => {
     expect(exited).toBe(2);
     expect(logged).toContain('INFRA');
     expect(logged).toContain('fixture missing');
+  });
+});
+
+describe('the command the semgrep self test gate runs', {
+  timeout: SUBPROCESS_TEST_TIMEOUT_MS,
+}, () => {
+  function selftest(results: readonly object[]) {
+    const root = mkdtempSync(join(tmpdir(), 'semgrep-selftest-command-'));
+    cpSync('tests/fixtures/semgrep', join(root, 'tests/fixtures/semgrep'), { recursive: true });
+    const scanner = fakeBinary(
+      root,
+      'semgrep',
+      `process.stdout.write(${JSON.stringify(JSON.stringify({ results }))});\n`,
+    );
+    const result = runGate('semgrep-selftest', { cwd: root, env: { SEMGREP_BIN: scanner } });
+    rmSync(root, { recursive: true, force: true });
+    return result;
+  }
+
+  it('exits 1 when the rules find nothing in the planted code', () => {
+    const { status, output } = selftest([]);
+
+    expect(output).toContain('RULE REGRESSION');
+    expect(status).toBe(1);
+  });
+
+  it('exits 0 when both rules fire on it', () => {
+    const { status, output } = selftest(BOTH);
+
+    expect(status, output).toBe(0);
   });
 });

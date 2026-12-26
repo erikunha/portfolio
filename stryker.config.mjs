@@ -2,6 +2,8 @@
 import { existsSync, realpathSync, symlinkSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 
+delete process.env.VITEST_MAX_WORKERS;
+
 const MODULES_DIRECTORY = 'node_modules';
 const configPath = fileURLToPath(import.meta.url);
 const buildCommand = [process.execPath, configPath]

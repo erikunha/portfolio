@@ -1,13 +1,13 @@
 import { spawn } from 'node:child_process';
-import { mkdtempSync, readFileSync, symlinkSync, writeFileSync } from 'node:fs';
+import { mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
+import { gateEnv, gateLine, runGate } from '@/__tests__/helpers/gate-command';
 import { EXPECT_OPTIONS } from '@/vitest.config';
 
 const SUBPROCESS_TEST_TIMEOUT_MS = 120_000;
 const repoRoot = process.cwd();
-const vitestBin = join(repoRoot, 'node_modules/vitest/vitest.mjs');
 const configPath = join(repoRoot, 'vitest.config.ts');
 const EXPECTED_CASES = 8;
 
@@ -74,22 +74,16 @@ export default defineConfig({
   const reportFile = join(dir, 'report.json');
   return new Promise((resolve, reject) => {
     const child = spawn(
-      process.execPath,
       [
-        vitestBin,
-        'run',
+        gateLine('test:coverage'),
         '--config',
         join(dir, 'vitest.fixture.config.ts'),
         '--root',
         dir,
         '--reporter=json',
         `--outputFile=${reportFile}`,
-      ],
-      {
-        cwd: dir,
-        env: { ...process.env, GITHUB_ACTIONS: '' },
-        stdio: ['ignore', 'ignore', 'pipe'],
-      },
+      ].join(' '),
+      { shell: true, cwd: dir, env: gateEnv({}), stdio: ['ignore', 'ignore', 'pipe'] },
     );
     let stderr = '';
     child.stderr.on('data', (chunk) => {
@@ -136,5 +130,57 @@ describe('the runtime assertion requirement', { timeout: SUBPROCESS_TEST_TIMEOUT
     expect(statusOf('only uses node assert')).toBe('failed');
     expect(statusOf('only checks a type')).toBe('failed');
     expect(statusOf('declares that it needs an assertion and makes none')).toBe('failed');
+  });
+});
+
+describe('the coverage thresholds of the gate', { timeout: SUBPROCESS_TEST_TIMEOUT_MS }, () => {
+  function measure(calls: string) {
+    const dir = mkdtempSync(join(tmpdir(), 'coverage-seed-'));
+    symlinkSync(join(repoRoot, 'node_modules'), join(dir, 'node_modules'));
+    writeFileSync(
+      join(dir, 'seeded.ts'),
+      'export function first() {\n  return 1;\n}\nexport function second() {\n  return 2;\n}\n',
+    );
+    writeFileSync(
+      join(dir, 'seeded.fixture.test.ts'),
+      `import { expect, it } from 'vitest';
+import { first, second } from './seeded';
+
+it('calls them', () => {
+  expect([${calls}]).not.toHaveLength(0);
+});
+`,
+    );
+    writeFileSync(
+      join(dir, 'vitest.fixture.config.ts'),
+      `import base from ${JSON.stringify(configPath)};
+export default {
+  test: {
+    include: ['*.fixture.test.ts'],
+    coverage: { ...base.test.coverage, include: ['seeded.ts'], reporter: ['text'] },
+  },
+};
+`,
+    );
+    const result = runGate('test:coverage', {
+      cwd: dir,
+      args: ['--config', join(dir, 'vitest.fixture.config.ts'), '--root', dir],
+      env: { UNIT_SHARD: '' },
+    });
+    rmSync(dir, { recursive: true, force: true });
+    return result;
+  }
+
+  it('fails a run whose functions are half covered', () => {
+    const { status, output } = measure('first()');
+
+    expect(output).toContain('Coverage for functions (50%) does not meet global threshold (80%)');
+    expect(status).toBe(1);
+  });
+
+  it('passes one that covers both', () => {
+    const { status, output } = measure('first(), second()');
+
+    expect(status, output).toBe(0);
   });
 });

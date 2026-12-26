@@ -3,6 +3,7 @@ import { existsSync, readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
+import { readPnpmSettings } from '../lib/pnpm-settings';
 
 const ROOT = join(import.meta.dirname, '../..');
 const requireFromRoot = createRequire(join(ROOT, 'package.json'));
@@ -19,7 +20,6 @@ const DIFF_HEADER = /^diff --git a\/(\S+) b\/(\S+)$/gm;
 
 interface PackageJson {
   scripts?: Record<string, string>;
-  pnpm?: { patchedDependencies?: Record<string, string> };
 }
 
 function readJson<T>(path: string): T {
@@ -37,8 +37,8 @@ const nextFile = (file: string) => requireFromRoot.resolve(`next/${file}`);
 describe('the pnpm patch that empties the Next.js polyfill bundles', () => {
   it('is registered for the installed Next.js version', () => {
     expect(
-      manifest.pnpm?.patchedDependencies?.[patchKey],
-      `package.json pnpm.patchedDependencies has no entry for ${patchKey}. A Next.js bump needs a new patch: run \`pnpm patch next@${nextVersion}\`, empty the two polyfill files, and \`pnpm patch-commit\``,
+      readPnpmSettings(ROOT).patchedDependencies?.[patchKey],
+      `pnpm-workspace.yaml patchedDependencies has no entry for ${patchKey}. A Next.js bump needs a new patch: run \`pnpm patch next@${nextVersion}\`, empty the two polyfill files, and \`pnpm patch-commit\``,
     ).toBe(patchPath);
     expect(existsSync(join(ROOT, patchPath)), `${patchPath} is missing`).toBe(true);
   });

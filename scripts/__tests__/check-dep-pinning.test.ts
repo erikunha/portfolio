@@ -3,14 +3,16 @@ import { mkdtempSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
+import { runGate } from '@/__tests__/helpers/gate-command';
 
 const SUBPROCESS_TEST_TIMEOUT_MS = 60_000;
 
 const SCRIPT = join(process.cwd(), 'scripts/gates/check-dep-pinning.ts');
 
-function runOn(pkg: object): { code: number; out: string } {
+function runOn(pkg: object, workspace?: string): { code: number; out: string } {
   const dir = mkdtempSync(join(tmpdir(), 'deppin-'));
   writeFileSync(join(dir, 'package.json'), JSON.stringify(pkg));
+  if (workspace !== undefined) writeFileSync(join(dir, 'pnpm-workspace.yaml'), workspace);
   try {
     const out = execFileSync(
       process.execPath,
@@ -77,31 +79,61 @@ describe('check-dep-pinning', { timeout: SUBPROCESS_TEST_TIMEOUT_MS }, () => {
   });
 
   it('fails when a pnpm override is an open >= range', () => {
-    const r = runOn({
-      dependencies: {},
-      devDependencies: {},
-      pnpm: { overrides: { postcss: '>=8.5.23' } },
-    });
+    const r = runOn({}, "overrides:\n  postcss: '>=8.5.23'\n");
     expect(r.code).toBe(1);
-    expect(r.out).toContain('pnpm.overrides.postcss');
+    expect(r.out).toContain('overrides.postcss');
   });
 
   it('fails when a pnpm override is unbounded', () => {
-    const r = runOn({
-      dependencies: {},
-      devDependencies: {},
-      pnpm: { overrides: { lodash: 'latest' } },
-    });
+    const r = runOn({}, 'overrides:\n  lodash: latest\n');
     expect(r.code).toBe(1);
-    expect(r.out).toContain('pnpm.overrides.lodash');
+    expect(r.out).toContain('overrides.lodash');
   });
 
   it('passes bounded overrides, including selector keys', () => {
-    const r = runOn({
-      dependencies: {},
-      devDependencies: {},
-      pnpm: { overrides: { 'body-parser@1': '^1.20.9', '@lhci/cli>chrome-launcher': '^1.2.2' } },
-    });
+    const r = runOn(
+      {},
+      "overrides:\n  'body-parser@1': ^1.20.9\n  '@lhci/cli>chrome-launcher': ^1.2.2\n",
+    );
     expect(r.code).toBe(0);
+  });
+
+  it.each([
+    ['a number', 4],
+    ['a boolean', true],
+    ['no value', null],
+    ['an object', { version: '^4.0.0' }],
+    ['an empty text', ''],
+  ])('fails when a dependency is %s', (_form, value) => {
+    const r = runOn({ dependencies: { lodash: value } });
+    expect(r.code).toBe(1);
+    expect(r.out).toContain('dependencies.lodash');
+  });
+
+  it.each(['lodash: 4', 'lodash:', "lodash: ''"])('fails when an override reads %s', (line) => {
+    const r = runOn({}, `overrides:\n  ${line}\n`);
+    expect(r.code).toBe(1);
+    expect(r.out).toContain('overrides.lodash');
+  });
+});
+
+describe('the command the dependency pinning gate runs', {
+  timeout: SUBPROCESS_TEST_TIMEOUT_MS,
+}, () => {
+  function gate(range: string) {
+    const dir = mkdtempSync(join(tmpdir(), 'deppin-gate-'));
+    writeFileSync(join(dir, 'package.json'), JSON.stringify({ dependencies: { lodash: range } }));
+    return runGate('check:dep-pinning', { cwd: dir });
+  }
+
+  it('exits 1 on a floating range', () => {
+    const { status, output } = gate('latest');
+
+    expect(status).toBe(1);
+    expect(output).toContain('dependencies.lodash');
+  });
+
+  it('exits 0 on a major-locked range', () => {
+    expect(gate('^4.17.21').status).toBe(0);
   });
 });

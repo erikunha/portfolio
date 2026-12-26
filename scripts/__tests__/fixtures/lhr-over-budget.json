@@ -1,0 +1,43 @@
+{
+  "lighthouseVersion": "12.6.1",
+  "requestedUrl": "http://localhost:3000/",
+  "finalUrl": "http://localhost:3000/",
+  "fetchTime": "2026-01-01T00:00:00.000Z",
+  "audits": {
+    "largest-contentful-paint": {
+      "id": "largest-contentful-paint",
+      "score": 0,
+      "scoreDisplayMode": "numeric",
+      "numericValue": 9000
+    },
+    "cumulative-layout-shift": {
+      "id": "cumulative-layout-shift",
+      "score": 0,
+      "scoreDisplayMode": "numeric",
+      "numericValue": 0.5
+    },
+    "total-blocking-time": {
+      "id": "total-blocking-time",
+      "score": 0,
+      "scoreDisplayMode": "numeric",
+      "numericValue": 2000
+    },
+    "interactive": {
+      "id": "interactive",
+      "score": 0,
+      "scoreDisplayMode": "numeric",
+      "numericValue": 12000
+    },
+    "color-contrast": {
+      "id": "color-contrast",
+      "score": 0,
+      "scoreDisplayMode": "binary"
+    }
+  },
+  "categories": {
+    "performance": { "id": "performance", "score": 0.2, "auditRefs": [] },
+    "accessibility": { "id": "accessibility", "score": 0.5, "auditRefs": [] },
+    "best-practices": { "id": "best-practices", "score": 0.5, "auditRefs": [] },
+    "seo": { "id": "seo", "score": 0.5, "auditRefs": [] }
+  }
+}

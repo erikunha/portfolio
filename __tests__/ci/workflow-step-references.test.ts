@@ -136,6 +136,7 @@ describe('the secrets a pull request workflow reads', () => {
       'claude-review.yml': ['CLAUDE_CODE_OAUTH_TOKEN', 'GITHUB_TOKEN'],
       'claude.yml': ['CLAUDE_CODE_OAUTH_TOKEN'],
       'high-risk-label.yml': ['GITHUB_TOKEN'],
+      'mutation.yml': ['GITHUB_TOKEN'],
     });
   });
 

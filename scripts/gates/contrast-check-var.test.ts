@@ -1,8 +1,9 @@
 import { spawnSync } from 'node:child_process';
-import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { cpSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { runGate } from '@/__tests__/helpers/gate-command';
 
 const SUBPROCESS_TEST_TIMEOUT_MS = 60_000;
 
@@ -50,5 +51,35 @@ describe('contrast-check theme parsing', { timeout: SUBPROCESS_TEST_TIMEOUT_MS }
     const result = run('--color-text: var(--color-missing);');
     expect(result.status).toBe(1);
     expect(result.stderr).toContain('Cannot parse --color-text');
+  });
+});
+
+describe('the command the contrast gate runs', { timeout: SUBPROCESS_TEST_TIMEOUT_MS }, () => {
+  const SOURCES = [
+    'scripts/gates/contrast-check.ts',
+    'scripts/lib/is-main.ts',
+    'app/(en)/design-system/_lib/theme-tokens.ts',
+    'app/css/theme.css',
+  ];
+  const BODY_COLOR = '--color-sage-50: #e6ffe6;';
+
+  function gate(bodyColor: string) {
+    for (const file of SOURCES) cpSync(file, join(dir, file), { recursive: true });
+    const theme = join(dir, 'app/css/theme.css');
+    writeFileSync(theme, readFileSync(theme, 'utf8').replace(BODY_COLOR, bodyColor));
+    return runGate('lint:contrast', { cwd: dir, inTree: true });
+  }
+
+  it('exits 1 on a text color that matches its background', () => {
+    const { status, output } = gate('--color-sage-50: #000000;');
+
+    expect(status).toBe(1);
+    expect(output).toContain('FAIL');
+  });
+
+  it('exits 0 on the theme of the repository', () => {
+    const { status, output } = gate(BODY_COLOR);
+
+    expect(status, output).toBe(0);
   });
 });

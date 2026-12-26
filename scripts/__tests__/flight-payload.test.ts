@@ -4,6 +4,7 @@ import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { runGate } from '@/__tests__/helpers/gate-command';
 import { compareFlightToBudget, readFlight } from '../gates/flight-payload';
 
 const SUBPROCESS_TEST_TIMEOUT_MS = 60_000;
@@ -126,6 +127,19 @@ describe('flight-payload.ts', { timeout: SUBPROCESS_TEST_TIMEOUT_MS }, () => {
     const res = run();
     expect(res.status).toBe(1);
     expect(res.stderr).toMatch(/^\/ .*budget/m);
+  });
+
+  it('passes a small payload and fails a grown one through the gate command', () => {
+    const gate = () =>
+      runGate('flight-payload', {
+        cwd: process.cwd(),
+        args: ['--next-dir', nextDir, '--budget', budgetFile],
+      });
+    writeBudget({ '/': { flightKb: 6 } });
+    writePage('index', page(chunk(noise(3_000))));
+    expect(gate().status).toBe(0);
+    writePage('index', page(chunk(noise(9_000))));
+    expect(gate().status).toBe(1);
   });
 
   it('ignores how much markup the document holds', () => {

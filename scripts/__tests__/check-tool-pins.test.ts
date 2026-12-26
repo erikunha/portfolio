@@ -1,5 +1,11 @@
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
+import { answeringFetch, runGate } from '@/__tests__/helpers/gate-command';
 import { buildHeaders, isBehind, parseVersion, readPin } from '../gates/check-tool-pins';
+
+const SUBPROCESS_TEST_TIMEOUT_MS = 60_000;
 
 describe('parseVersion', () => {
   it('parses a bare semver', () => {
@@ -91,5 +97,38 @@ describe('buildHeaders (the token reaches GitHub and nothing else)', () => {
   it('always sets a User-Agent (GitHub rejects requests without one)', () => {
     expect(buildHeaders(GH, TOKEN)['User-Agent']).toBeTruthy();
     expect(buildHeaders(PYPI, undefined)['User-Agent']).toBeTruthy();
+  });
+});
+
+describe('the command check:tool-pins runs', { timeout: SUBPROCESS_TEST_TIMEOUT_MS }, () => {
+  const PINNED = '1.2.3';
+
+  function check(latestSemgrep: string) {
+    const root = mkdtempSync(join(tmpdir(), 'tool-pins-'));
+    mkdirSync(join(root, '.github/workflows'), { recursive: true });
+    writeFileSync(
+      join(root, '.github/workflows/ci.yml'),
+      `env:\n  GITLEAKS_VERSION: ${PINNED}\nrun: pip install semgrep==${PINNED}\n`,
+    );
+    const stub = answeringFetch(root, {
+      'https://api.github.com/repos/gitleaks/gitleaks/releases/latest': { tag_name: `v${PINNED}` },
+      'https://pypi.org/pypi/semgrep/json': { info: { version: latestSemgrep } },
+    });
+    const result = runGate('tool-pins', { cwd: root, env: { NODE_OPTIONS: stub } });
+    rmSync(root, { recursive: true, force: true });
+    return result;
+  }
+
+  it('exits 1 and names the scanner whose pin is behind', () => {
+    const { status, output } = check('1.3.0');
+
+    expect(output).toContain('semgrep pin 1.2.3 is behind latest 1.3.0');
+    expect(status).toBe(1);
+  });
+
+  it('exits 0 when both pins are current', () => {
+    const { status, output } = check(PINNED);
+
+    expect(status, output).toBe(0);
   });
 });

@@ -142,6 +142,7 @@ describe('the verdict over the parts of the changed files', () => {
     deliver(parts, 0, first);
     deliver(parts, 1, second);
 
+    // behavioral-test-allow: the path is seeded input and the verdict reads temporary reports
     const run = verdict({ parts, skipped: ['lib/later.ts'] });
 
     expect(run.code, run.err).toBe(0);

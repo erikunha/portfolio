@@ -3,6 +3,7 @@ import { copyFileSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'nod
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { runGate } from '@/__tests__/helpers/gate-command';
 
 const SUBPROCESS_TEST_TIMEOUT_MS = 60_000;
 
@@ -37,6 +38,9 @@ function run(script: string, env: Record<string, string> = {}) {
   return { code: result.status, output: `${result.stdout}${result.stderr}` };
 }
 
+const gate = (id: string) =>
+  runGate(id, { cwd: sandbox, inTree: true, env: { CHECK_CLIENT_NAMING_LENIENT: '' } });
+
 beforeEach(() => {
   sandbox = mkdtempSync(join(tmpdir(), 'gate-control-'));
 });
@@ -60,6 +64,16 @@ describe('check-client-naming', { timeout: SUBPROCESS_TEST_TIMEOUT_MS }, () => {
     const script = install('check-client-naming.ts');
     write('components/Widget.client.tsx', USE_CLIENT);
     expect(run(script).code).toBe(PASS);
+  });
+
+  it('passes a marked file and fails an unmarked one through the gate command', () => {
+    install('check-client-naming.ts');
+    write('components/Widget.client.tsx', USE_CLIENT);
+    expect(gate('check:client-naming').status).toBe(PASS);
+    write('components/Panel.tsx', USE_CLIENT);
+    const { status, output } = gate('check:client-naming');
+    expect(status).toBe(FAIL);
+    expect(output).toContain('components/Panel.tsx');
   });
 
   it('downgrades to a warning only when the lenient switch is set', () => {
@@ -117,6 +131,18 @@ describe('check-component-docs-coverage', { timeout: SUBPROCESS_TEST_TIMEOUT_MS 
     expect(output).toContain('MISSING INDEX LINK: Alpha');
   });
 
+  it('passes a documented component and fails an undocumented one through the gate command', () => {
+    install('check-component-docs-coverage.ts');
+    component('Alpha');
+    write(primitivePage('alpha'), PROPS_TABLE);
+    write(INDEX_PAGE, indexLinking('alpha'));
+    expect(gate('check:component-docs').status).toBe(PASS);
+    component('Beta');
+    const { status, output } = gate('check:component-docs');
+    expect(status).toBe(FAIL);
+    expect(output).toContain('MISSING PAGE: Beta');
+  });
+
   it('maps a PascalCase component to its kebab-case page', () => {
     const script = install('check-component-docs-coverage.ts');
     component('NavItem');
@@ -162,6 +188,13 @@ describe('check-harness-size', { timeout: SUBPROCESS_TEST_TIMEOUT_MS }, () => {
     const script = install('check-harness-size.ts');
     write('scripts/gates/harness-size.json', LIMITS);
     expect(run(script).code).toBe(FAIL);
+  });
+
+  it('passes a short file and fails a long one through the gate command', () => {
+    seed(2);
+    expect(gate('check:harness-size').status).toBe(PASS);
+    seed(20);
+    expect(gate('check:harness-size').status).toBe(FAIL);
   });
 
   it('passes a file within its cap', () => {

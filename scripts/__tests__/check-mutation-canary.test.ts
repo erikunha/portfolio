@@ -1,11 +1,18 @@
+import { mkdtempSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
+import { fakeBinary, runGate } from '@/__tests__/helpers/gate-command';
 import {
   assessReport,
   canaryVerdict,
   type MutationReport,
   type MutationReportMutant,
 } from '@/scripts/gates/check-mutation-kills.ts';
+import { CANARY_FILE, CANARY_REPORT_ENV } from '@/scripts/gates/stryker-canary.config.mjs';
 import strykerConfig from '@/stryker.config.mjs';
+
+const SUBPROCESS_TEST_TIMEOUT_MS = 60_000;
 
 const TARGET = 'lib/target.ts';
 const OTHER = 'lib/other.ts';
@@ -123,4 +130,34 @@ describe('canary exit codes separate the runner, the report and the verdict', ()
       expect(result.message).toContain('the report has no files object');
     },
   );
+});
+
+describe('the command the mutation canary gate runs', {
+  timeout: SUBPROCESS_TEST_TIMEOUT_MS,
+}, () => {
+  function canary(mutant: MutationReportMutant) {
+    const root = mkdtempSync(join(tmpdir(), 'mutation-canary-'));
+    const report = JSON.stringify(files({ [CANARY_FILE]: [mutant] }));
+    fakeBinary(
+      root,
+      'pnpm',
+      `require('node:fs').writeFileSync(process.env.${CANARY_REPORT_ENV}, ${JSON.stringify(report)});\n`,
+    );
+    const result = runGate('mutation-canary', { cwd: root, binaries: root });
+    rmSync(root, { recursive: true, force: true });
+    return result;
+  }
+
+  it('exits 1 when the runner kills no mutant of the canary file', () => {
+    const { status, output } = canary(timedOut);
+
+    expect(output).toContain('BLIND RUNNER');
+    expect(status).toBe(1);
+  });
+
+  it('exits 0 when it kills one', () => {
+    const { status, output } = canary(killed);
+
+    expect(status, output).toBe(0);
+  });
 });

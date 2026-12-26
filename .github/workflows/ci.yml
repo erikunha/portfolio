@@ -82,7 +82,9 @@ jobs:
       - name: Doc-drift gate (ARCHITECTURE.md tree vs disk)
         run: pnpm check:doc-drift
 
-      - name: DECISIONS index gate (index vs entries)
+      - name: DECISIONS index gate (index vs entries, no entry of the base lost)
+        env:
+          DECISIONS_BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
         run: pnpm check:decisions-index
 
       - name: Generated inventory gate (client boundaries and gate scan floors)

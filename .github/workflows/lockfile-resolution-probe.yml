@@ -42,7 +42,8 @@ jobs:
         run: |
           rm -f pnpm-lock.yaml
           set +e
-          pnpm install --lockfile-only --ignore-scripts > probe.log 2>&1
+          pnpm install --lockfile-only --ignore-scripts \
+            --config.strict-peer-dependencies=false --config.allow-unused-patches=true > probe.log 2>&1
           status=$?
           set -e
           cat probe.log

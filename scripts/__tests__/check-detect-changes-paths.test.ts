@@ -1,5 +1,10 @@
 import { execFileSync } from 'node:child_process';
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { dirname, join } from 'node:path';
 import { describe, expect, it } from 'vitest';
+import { runGate } from '@/__tests__/helpers/gate-command';
+import { inheritedEnvWithIsolatedGit } from '@/__tests__/helpers/hermetic-git';
 import { AI_PATHS, APP_PATHS, IGNORED_PATHS, UI_PATHS } from '../ci/detect-changes-paths.ts';
 import {
   assertResolves,
@@ -102,5 +107,42 @@ describe('unclassifiedFiles (fail closed for new root and scripts files)', () =>
   it('lists no ignore entry that also arms a filter', () => {
     const armed = [...AI_PATHS, ...APP_PATHS, ...UI_PATHS];
     expect(IGNORED_PATHS.filter((p) => armed.includes(p))).toEqual([]);
+  });
+});
+
+describe('the command check:detect-changes-paths runs', {
+  timeout: SUBPROCESS_TEST_TIMEOUT_MS,
+}, () => {
+  const git = (cwd: string, ...args: string[]) =>
+    execFileSync('git', args, { cwd, env: inheritedEnvWithIsolatedGit(), encoding: 'utf8' });
+
+  function treeNamedLikeThisOne(): string {
+    const root = mkdtempSync(join(tmpdir(), 'detect-changes-paths-'));
+    const tracked = git(process.cwd(), 'ls-files', '-z').split('\0').filter(Boolean);
+    for (const file of tracked) {
+      mkdirSync(dirname(join(root, file)), { recursive: true });
+      writeFileSync(join(root, file), '{}');
+    }
+    git(root, 'init', '-q');
+    git(root, 'add', '-A', '-f');
+    return root;
+  }
+
+  it('exits 0 on this tree, and 2 on an unclassified file or a path that left', () => {
+    const root = treeNamedLikeThisOne();
+    const check = () => runGate('check:detect-changes-paths', { cwd: root });
+    const clean = check();
+    writeFileSync(join(root, 'seeded-unclassified.xyz'), '');
+    git(root, 'add', 'seeded-unclassified.xyz');
+    const unclassified = check();
+    rmSync(join(root, 'package.json'));
+    const orphaned = check();
+    rmSync(root, { recursive: true, force: true });
+
+    expect(clean.status, clean.output).toBe(0);
+    expect(unclassified.output).toContain('x seeded-unclassified.xyz');
+    expect(unclassified.status).toBe(2);
+    expect(orphaned.output).toContain('x package.json');
+    expect(orphaned.status).toBe(2);
   });
 });

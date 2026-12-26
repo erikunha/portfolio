@@ -3,6 +3,7 @@ import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
+import { runGate } from '@/__tests__/helpers/gate-command';
 
 const TSX = join(process.cwd(), 'node_modules/.bin/tsx');
 const GATE = join(process.cwd(), 'scripts/gates/check-dead-code.ts');
@@ -24,15 +25,18 @@ const LIVE: Record<string, string> = {
 
 const created: string[] = [];
 
-function runGate(files: Record<string, string>) {
+function seedTree(files: Record<string, string>): string {
   const root = mkdtempSync(join(tmpdir(), 'dead-code-'));
   created.push(root);
   for (const [path, text] of Object.entries(files)) {
     mkdirSync(dirname(join(root, path)), { recursive: true });
     writeFileSync(join(root, path), text);
   }
-  return spawnSync(TSX, [GATE], { cwd: root, encoding: 'utf8' });
+  return root;
 }
+
+const scan = (files: Record<string, string>) =>
+  spawnSync(TSX, [GATE], { cwd: seedTree(files), encoding: 'utf8' });
 
 afterEach(() => {
   for (const root of created.splice(0)) rmSync(root, { recursive: true, force: true });
@@ -40,13 +44,13 @@ afterEach(() => {
 
 describe('the dead code gate', { timeout: TIMEOUT_MS }, () => {
   it('passes a tree where everything is reachable from production', () => {
-    const result = runGate(LIVE);
+    const result = scan(LIVE);
     expect(result.stderr).toBe('');
     expect(result.status).toBe(0);
   });
 
   it('keeps test doubles that only tests import', () => {
-    const result = runGate({
+    const result = scan({
       ...LIVE,
       'store.fake.ts': 'export const fake = 1;\n',
       'testing/model.ts': 'export const model = 1;\n',
@@ -58,7 +62,7 @@ describe('the dead code gate', { timeout: TIMEOUT_MS }, () => {
   });
 
   it('keeps an export its own production file uses and a unit test imports', () => {
-    const result = runGate({
+    const result = scan({
       ...LIVE,
       'lib.ts': 'export const limit = 1;\nexport const used = () => limit;\n',
       'lib.test.ts': "import { limit } from './lib.ts';\nconsole.log(limit);\n",
@@ -115,8 +119,26 @@ describe('the dead code gate', { timeout: TIMEOUT_MS }, () => {
       'package.json: dependencies: seeded-package',
     ],
   ])('fails on %s', (_name, seeded, line) => {
-    const result = runGate({ ...LIVE, ...seeded });
+    const result = scan({ ...LIVE, ...seeded });
     expect(result.stderr.split('\n')).toContain(line);
     expect(result.status).toBe(1);
+  });
+});
+
+describe('the command the dead code gate runs', { timeout: TIMEOUT_MS }, () => {
+  const gate = (files: Record<string, string>) => runGate('dead-code', { cwd: seedTree(files) });
+
+  it('exits 1 on an export nothing reads', () => {
+    const { status, output } = gate({
+      ...LIVE,
+      'lib.ts': 'export const used = () => 1;\nexport const unread = () => 2;\n',
+    });
+
+    expect(status).toBe(1);
+    expect(output).toContain('unread');
+  });
+
+  it('exits 0 on a tree where everything is read', () => {
+    expect(gate(LIVE).status).toBe(0);
   });
 });

@@ -1,8 +1,9 @@
 import { execFileSync } from 'node:child_process';
-import { mkdtempSync, rmSync, symlinkSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { dirname, join } from 'node:path';
 import { describe, expect, it } from 'vitest';
+import { runGate } from '@/__tests__/helpers/gate-command';
 import {
   collectCssSectionIds,
   collectLiveSectionIds,
@@ -83,5 +84,39 @@ describe('running the script through a symlinked path', {
     } finally {
       rmSync(dir, { recursive: true, force: true });
     }
+  });
+});
+
+describe('the command check:section-order runs', { timeout: SUBPROCESS_TEST_TIMEOUT_MS }, () => {
+  function check(css: string) {
+    const root = mkdtempSync(join(tmpdir(), 'section-order-'));
+    const files = {
+      'app/globals.css': '',
+      'app/css/home.css': css,
+      'app/_composition/Page.tsx': '<section id="sec-a" />\n',
+    };
+    for (const [file, body] of Object.entries(files)) {
+      mkdirSync(dirname(join(root, file)), { recursive: true });
+      writeFileSync(join(root, file), body);
+    }
+    const result = runGate('check:section-order', { cwd: root });
+    rmSync(root, { recursive: true, force: true });
+    return result;
+  }
+
+  it.each([
+    ['a section moved by the order property', '#sec-a { order: 1 }\n', 'reordered'],
+    ['a rule for an id nothing renders', '#sec-gone { color: inherit }\n', 'sec-gone'],
+  ])('exits 1 on %s', (_name, css, named) => {
+    const { status, output } = check(css);
+
+    expect(output).toContain(named);
+    expect(status).toBe(1);
+  });
+
+  it('exits 0 on a rule for a rendered id', () => {
+    const { status, output } = check('#sec-a { color: inherit }\n');
+
+    expect(status, output).toBe(0);
   });
 });

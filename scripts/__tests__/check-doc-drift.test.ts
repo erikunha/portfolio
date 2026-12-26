@@ -3,6 +3,8 @@ import { mkdirSync, mkdtempSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
+import { runGate } from '@/__tests__/helpers/gate-command';
+import { inheritedEnvWithIsolatedGit } from '@/__tests__/helpers/hermetic-git';
 
 const SUBPROCESS_TEST_TIMEOUT_MS = 60_000;
 
@@ -118,5 +120,35 @@ describe('check-doc-drift', { timeout: SUBPROCESS_TEST_TIMEOUT_MS }, () => {
       out = `${err.stdout}${err.stderr}`;
     }
     expect(code, out).toBe(0);
+  });
+});
+
+describe('the command the doc drift gate runs', { timeout: SUBPROCESS_TEST_TIMEOUT_MS }, () => {
+  function gate({ entry = 'scripts/', command = 'build', cited = 'scripts/present.ts' } = {}) {
+    const dir = mkdtempSync(join(tmpdir(), 'docdrift-gate-'));
+    mkdirSync(join(dir, 'scripts'));
+    writeFileSync(join(dir, 'scripts/present.ts'), '');
+    writeFileSync(join(dir, 'ARCHITECTURE.md'), doc([entry]));
+    writeFileSync(join(dir, 'README.md'), `Run \`pnpm ${command}\` on \`${cited}\`.\n`);
+    writeFileSync(join(dir, 'package.json'), JSON.stringify({ scripts: { build: 'x' } }));
+    execFileSync('git', ['init', '-q'], { cwd: dir, env: inheritedEnvWithIsolatedGit() });
+    return runGate('check:doc-drift', { cwd: dir });
+  }
+
+  it('exits 0 on documents that match the tree', () => {
+    const { status, output } = gate();
+
+    expect(status, output).toBe(0);
+  });
+
+  it.each([
+    ['a tree entry that is not on disk', { entry: 'gone/' }, 'gone'],
+    ['a command that package.json does not have', { command: 'nosuch' }, 'pnpm nosuch'],
+    ['a cited path that does not exist', { cited: 'scripts/gone.ts' }, 'scripts/gone.ts'],
+  ])('exits 1 on %s', (_drift, seed, named) => {
+    const { status, output } = gate(seed);
+
+    expect(status).toBe(1);
+    expect(output).toContain(named);
   });
 });

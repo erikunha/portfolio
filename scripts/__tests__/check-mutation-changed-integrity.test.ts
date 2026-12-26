@@ -345,6 +345,7 @@ describe('changed-file mutation report integrity', { timeout: SUBPROCESS_TEST_TI
 
   it('selects a surviving source when its colocated test is deleted', async () => {
     const file = 'lib/deleted-test.ts';
+    // behavioral-test-allow: the paths name sources of a seeded temporary project
     const run = fixture([], ['lib/deleted-test.test.ts']);
     const result = await run({
       files: [file],

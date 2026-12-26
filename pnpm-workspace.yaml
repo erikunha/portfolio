@@ -3,3 +3,37 @@ trustPolicy: no-downgrade
 trustPolicyExclude:
   - chromium-bidi@157.0.8090-0
 strictDepBuilds: true
+allowBuilds:
+  esbuild: true
+  sharp: true
+  '@biomejs/biome': true
+overrides:
+  '@lhci/cli>chrome-launcher': ^1.2.2
+  '@puppeteer/browsers': ^3.2.6
+  '@stryker-mutator/core>minimatch': ^11.0.8
+  axios: ^1.18.0
+  basic-ftp: ^6.2.4
+  'body-parser@1': ^1.20.9
+  brace-expansion: ^5.0.12
+  browserslist: ^4.29.4
+  'chromium-bidi>zod': ^4.6.7
+  compression: ^1.8.2
+  cross-spawn: ^7.1.2
+  esbuild: ^0.28.2
+  'fast-uri@3': ^3.1.9
+  follow-redirects: ^1.16.2
+  ip-address: ^10.7.4
+  joi: ^18.3.1
+  js-yaml: ^4.3.1
+  lodash: ^4.18.1
+  'minimatch@10': ^11.0.1
+  postcss: ^8.5.33
+  proxy-addr: ^2.0.8
+  qs: ^6.16.1
+  sharp: ^0.35.0
+  tmp: ^0.2.6
+  vite: ^8.4.0
+  ws: ^8.23.0
+  proxy-agent: ^8.0.1
+patchedDependencies:
+  'next@16.5.2': patches/next@16.5.2.patch

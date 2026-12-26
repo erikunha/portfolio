@@ -98,7 +98,7 @@ The prompt for a manual or agent review that applies these rules to a diff is `d
     1280px, with the stream held. A reserve list shared by two states is one function. Check:
     `tests/e2e/layout/loading-states.spec.ts`.
 30. After `pnpm update` or `pnpm add`, run `pnpm install --frozen-lockfile`. A direct dependency
-    that also has a `pnpm.overrides` entry records the override as its lockfile specifier, and an
+    that also has an `overrides` entry in `pnpm-workspace.yaml` records the override as its lockfile specifier, and an
     update rewrites it to the manifest range.
 31. `waitForHydration` returns only once React committed the node: its fiber exists, no fiber
     above it is still hydrating or placed, and the tree reaches the root. Wait with

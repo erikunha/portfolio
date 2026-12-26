@@ -3,6 +3,7 @@ import { copyFileSync, mkdirSync, mkdtempSync, rmSync, symlinkSync, writeFileSyn
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
+import { runGate } from '@/__tests__/helpers/gate-command';
 
 const SUBPROCESS_TEST_TIMEOUT_MS = 60_000;
 const CSS_DIR = 'app/css';
@@ -17,13 +18,12 @@ const LIB_FILES = ['css-files.ts', 'walk.ts'];
 const NODE_MODULES = path.resolve('node_modules');
 const roots: string[] = [];
 
-function run(files: Record<string, string>, globals?: string) {
+function tree(files: Record<string, string>, globals?: string): string {
   const root = mkdtempSync(path.join(tmpdir(), 'css-ownership-'));
   roots.push(root);
   mkdirSync(path.join(root, 'scripts/gates'), { recursive: true });
   symlinkSync(NODE_MODULES, path.join(root, 'node_modules'));
-  const copy = path.join(root, 'scripts/gates/check-css-ownership.ts');
-  copyFileSync(SCRIPT, copy);
+  copyFileSync(SCRIPT, path.join(root, 'scripts/gates/check-css-ownership.ts'));
   mkdirSync(path.join(root, 'scripts/lib'), { recursive: true });
   for (const lib of LIB_FILES) {
     copyFileSync(path.resolve('scripts/lib', lib), path.join(root, 'scripts/lib', lib));
@@ -38,7 +38,12 @@ function run(files: Record<string, string>, globals?: string) {
   }
   writeFileSync(path.join(root, 'app/globals.css'), globals ?? `${imports.join('\n')}\n`);
   writeFileSync(path.join(root, CSS_DIR, 'home.css'), '');
-  return spawnSync('node', [copy], { encoding: 'utf-8' });
+  return root;
+}
+
+function run(files: Record<string, string>, globals?: string) {
+  const script = path.join(tree(files, globals), 'scripts/gates/check-css-ownership.ts');
+  return spawnSync('node', [script], { encoding: 'utf-8' });
 }
 
 afterEach(() => {
@@ -117,5 +122,23 @@ describe('check-css-ownership', { timeout: SUBPROCESS_TEST_TIMEOUT_MS }, () => {
   it('ignores a hero name in a declaration value', () => {
     const result = run({ [OTHER]: '.a { animation-name: hero-blink; }\n' });
     expect(result.status).toBe(0);
+  });
+});
+
+describe('the command the CSS ownership gate runs', {
+  timeout: SUBPROCESS_TEST_TIMEOUT_MS,
+}, () => {
+  const gate = (files: Record<string, string>) =>
+    runGate('check:css-ownership', { cwd: tree(files), inTree: true });
+
+  it('exits 1 on a hero rule outside its owner', () => {
+    const { status, output } = gate({ [OTHER]: '.hero-x { color: red; }\n' });
+
+    expect(status).toBe(1);
+    expect(output).toContain('.hero-x');
+  });
+
+  it('exits 0 on a hero rule in its owner', () => {
+    expect(gate({ [OWNER]: '.hero-x { color: red; }\n' }).status).toBe(0);
   });
 });

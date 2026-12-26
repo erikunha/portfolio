@@ -91,6 +91,7 @@ describe('the client to server scanner', () => {
       'features/a/server/y.ts': SERVER_MODULE,
     });
 
+    // behavioral-test-allow: the scanner walks a seeded temporary tree
     expect(serverReachedByClient(root)).toEqual({
       clientRoots: 3,
       chains: [
@@ -113,6 +114,7 @@ describe('the client to server scanner', () => {
       'features/a/server/z.ts': SERVER_MODULE,
     });
 
+    // behavioral-test-allow: the scanner walks a seeded temporary tree
     expect(serverReachedByClient(root).chains).toEqual([
       'features/a/ui/c.client.ts -> features/a/server/t.ts',
       'features/a/ui/d.client.ts -> features/a/server/z.ts',
@@ -132,6 +134,7 @@ describe('the client to server scanner', () => {
       'features/a/server/h.ts': SERVER_MODULE,
     });
 
+    // behavioral-test-allow: the scanner walks a seeded temporary tree
     expect(serverReachedByClient(root).chains).toEqual([
       'features/a/ui/g.client.tsx -> features/a/server/g.ts',
       'features/a/ui/h.client.ts -> features/a/server/h.ts',
@@ -147,6 +150,7 @@ describe('the client to server scanner', () => {
       'features/a/server/j.ts': SERVER_MODULE,
     });
 
+    // behavioral-test-allow: the scanner walks a seeded temporary tree
     expect(serverReachedByClient(root).chains).toEqual([
       'features/a/ui/i.client.ts -> features/a/ui/helper.mjs -> features/a/server/m.ts',
       'features/a/ui/j.client.js -> features/a/server/j.ts',
