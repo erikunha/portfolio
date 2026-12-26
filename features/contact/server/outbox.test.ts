@@ -37,19 +37,13 @@ describe('contact outbox', () => {
     expect(await getContactMessage(MESSAGE_ID)).toEqual(stored);
   });
 
-  it('defaults a missing retry counter to zero and increments atomically', async () => {
-    const { getContactAttempts, incrementContactAttempts } = await import('./outbox');
-    expect(await getContactAttempts(MESSAGE_ID)).toBe(0);
-    const attempts = await Promise.all([
-      incrementContactAttempts(MESSAGE_ID),
-      incrementContactAttempts(MESSAGE_ID),
-    ]);
-    expect(attempts.sort((a, b) => a - b)).toEqual([1, 2]);
-    expect(await redis.hget(ATTEMPTS_KEY, MESSAGE_ID)).toBe(2);
-    expect(redis.callsOf('hincrby').map(({ args }) => args)).toEqual([
-      [ATTEMPTS_KEY, MESSAGE_ID, 1],
-      [ATTEMPTS_KEY, MESSAGE_ID, 1],
-    ]);
+  it('defaults a missing failure count to zero and counts only against a pending entry', async () => {
+    const { getContactFailures, recordContactFailure } = await import('./outbox');
+    expect(await getContactFailures(MESSAGE_ID)).toBe(0);
+    expect(await recordContactFailure(MESSAGE_ID, 1)).toBe(false);
+    await redis.zadd(OUTBOX_KEY, { member: MESSAGE_ID, score: 1 });
+    await Promise.all([recordContactFailure(MESSAGE_ID, 1), recordContactFailure(MESSAGE_ID, 1)]);
+    expect(await getContactFailures(MESSAGE_ID)).toBe(2);
   });
 
   it('removes only pending membership and attempt count, preserving the audit message', async () => {

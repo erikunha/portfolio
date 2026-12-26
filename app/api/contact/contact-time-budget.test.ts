@@ -18,6 +18,8 @@ const SAVE_DEADLINE_MS = 2_000;
 const RESEND_DEADLINE_MS = 10_000;
 const QUEUE_DEADLINE_MS = 3_000;
 const SLOW_UPLOAD_MS = 2_000;
+const BODY_DEADLINE_MS = 5_000;
+const LATE_UPLOAD_MS = 16_500;
 const REQUEST_BUDGET_MS = 18_000;
 
 const send = vi.fn();
@@ -46,14 +48,14 @@ function post(body: BodyInit = VISITOR_BODY) {
   );
 }
 
-function slowUpload(): ReadableStream<Uint8Array> {
+function slowUpload(arrivesAfterMs = SLOW_UPLOAD_MS): ReadableStream<Uint8Array> {
   return new ReadableStream(
     {
       pull(controller) {
         setTimeout(() => {
           controller.enqueue(new TextEncoder().encode(VISITOR_BODY));
           controller.close();
-        }, SLOW_UPLOAD_MS);
+        }, arrivesAfterMs);
       },
     },
     { highWaterMark: 0 },
@@ -148,5 +150,24 @@ describe('POST /api/contact time budget', () => {
     expect(send).toHaveBeenCalledOnce();
     expect(outcome).toMatchObject({ status: 502, code: 'delivery_unavailable' });
     expect(outcome.elapsedMs).toBeLessThanOrEqual(REQUEST_BUDGET_MS);
+  });
+
+  it.each([
+    ['the services are healthy', false],
+    ['the store says nothing', true],
+  ])('stops waiting for a body that does not arrive when %s', async (_when, silentStore) => {
+    if (silentStore) {
+      redis.hangCommand('eval');
+      redis.hangCommand('set');
+    }
+    send.mockImplementation(stalledUntilAborted);
+
+    const outcome = await answer(post(slowUpload(LATE_UPLOAD_MS)));
+
+    expect(outcome).toMatchObject({ status: 400, code: 'invalid_body' });
+    expect(outcome.elapsedMs).toBeLessThanOrEqual(
+      (silentStore ? 2 * LIMITER_DEADLINE_MS : 0) + BODY_DEADLINE_MS,
+    );
+    expect(send).not.toHaveBeenCalled();
   });
 });

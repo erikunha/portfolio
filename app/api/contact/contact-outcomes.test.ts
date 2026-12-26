@@ -97,10 +97,12 @@ async function runRetry() {
   return retryPendingContacts(Date.now, {
     requestId: 'cron',
     getPendingIds: outbox.getPendingContactIds,
+    getQueuedAt: outbox.getContactQueuedAt,
     getMessage: outbox.getContactMessage,
-    getAttempts: outbox.getContactAttempts,
-    incrementAttempts: outbox.incrementContactAttempts,
-    releaseAttempt: outbox.releaseContactAttempt,
+    getFailures: outbox.getContactFailures,
+    recordFailure: outbox.recordContactFailure,
+    giveUp: outbox.giveUpContact,
+    dropOrphan: outbox.dropOrphanContact,
     removePending: outbox.removePendingContact,
     deliver: sendContactMessage,
     log,
@@ -177,21 +179,16 @@ describe('POST /api/contact when the visitor sends the same message again', () =
     expect(await pendingIds()).toEqual([]);
   });
 
-  it('keeps the first arrival time inside the retry window and renews it after it', async () => {
+  it('counts the retry window from the latest queued answer', async () => {
+    send.mockImplementation(refuse);
     const first = await answer();
-    const key = `contact:msg:${first.ref}`;
-
-    await vi.advanceTimersByTimeAsync(STEP_MS);
-    await answer();
-    const insideWindow = await redis.get(key);
+    await runRetry();
 
     await vi.advanceTimersByTimeAsync(PAST_RETRY_WINDOW_MS);
-    send.mockImplementation(refuse);
     const late = await answer();
     const counts = await runRetry();
 
-    expect(insideWindow).toMatchObject({ receivedAt: START.toISOString() });
-    expect(late.status).toBe(202);
+    expect(late).toMatchObject({ status: 202, ref: first.ref });
     expect(counts).toMatchObject({ expired: 0, failed: 1 });
   });
 });

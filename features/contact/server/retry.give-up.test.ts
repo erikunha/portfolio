@@ -17,10 +17,12 @@ const retry = () =>
   retryPendingContacts(() => NOW_MS, {
     requestId: 'give-up-run',
     getPendingIds: outbox.getPendingContactIds,
+    getQueuedAt: outbox.getContactQueuedAt,
     getMessage: outbox.getContactMessage,
-    getAttempts: outbox.getContactAttempts,
-    incrementAttempts: outbox.incrementContactAttempts,
-    releaseAttempt: outbox.releaseContactAttempt,
+    getFailures: outbox.getContactFailures,
+    recordFailure: outbox.recordContactFailure,
+    giveUp: outbox.giveUpContact,
+    dropOrphan: outbox.dropOrphanContact,
     removePending: outbox.removePendingContact,
     deliver: vi.fn(async () => true),
     log: { warn: vi.fn(), error: vi.fn() },
@@ -34,6 +36,7 @@ async function queueExpired(): Promise<void> {
     receivedAt: EXPIRED_AT,
   });
   await redis.zadd('contact:outbox', { score: Date.parse(EXPIRED_AT), member: MSG_ID });
+  await redis.hset('contact:outbox:attempts', { [MSG_ID]: 1 });
 }
 
 describe('contact give-up record', () => {
@@ -54,12 +57,11 @@ describe('contact give-up record', () => {
     vi.unstubAllEnvs();
   });
 
-  it('records the give-up in the same transaction that removes the message', async () => {
-    const multi = vi.spyOn(redis, 'multi');
-
+  it('records the give-up in the same script that removes the message', async () => {
     await retry();
 
-    expect(multi).toHaveBeenCalledOnce();
+    expect(redis.callsOf('eval')).toHaveLength(1);
+    expect(redis.callsOf('zrem')).toHaveLength(0);
     expect(await outbox.countContactGiveUps()).toBe(1);
     expect(await redis.zscore('contact:outbox', MSG_ID)).toBeNull();
   });

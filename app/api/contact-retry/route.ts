@@ -1,11 +1,13 @@
 import type { NextRequest } from 'next/server';
 import { sendContactMessage } from '@/features/contact/server/delivery';
 import {
-  getContactAttempts,
+  dropOrphanContact,
+  getContactFailures,
   getContactMessage,
+  getContactQueuedAt,
   getPendingContactIds,
-  incrementContactAttempts,
-  releaseContactAttempt,
+  giveUpContact,
+  recordContactFailure,
   removePendingContact,
 } from '@/features/contact/server/outbox';
 import { retryPendingContacts } from '@/features/contact/server/retry';
@@ -24,10 +26,12 @@ export async function GET(req: NextRequest): Promise<Response> {
   const counts = await retryPendingContacts(Date.now, {
     requestId,
     getPendingIds: getPendingContactIds,
+    getQueuedAt: getContactQueuedAt,
     getMessage: getContactMessage,
-    getAttempts: getContactAttempts,
-    incrementAttempts: incrementContactAttempts,
-    releaseAttempt: releaseContactAttempt,
+    getFailures: getContactFailures,
+    recordFailure: recordContactFailure,
+    giveUp: giveUpContact,
+    dropOrphan: dropOrphanContact,
     removePending: removePendingContact,
     deliver: sendContactMessage,
     log,

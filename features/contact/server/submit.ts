@@ -16,7 +16,8 @@ export interface SubmitDeps {
   saveMessage: (msgId: string, payload: ContactMessage) => Promise<void>;
   discardUnlessPending: (msgId: string) => Promise<ContactDiscard>;
   enqueue: (msgId: string, receivedAt: string) => Promise<boolean>;
-  isQueued: (msgId: string) => Promise<boolean>;
+  requeueIfPending: (msgId: string, queuedAt: string) => Promise<boolean>;
+  clearPending: (msgId: string) => Promise<void>;
   deliver: (
     msgId: string,
     payload: ContactMessage,
@@ -35,6 +36,7 @@ export const CONTACT_REQUEST_BUDGET_MS = 18_000;
 const SAVE_DEADLINE_MS = 2_000;
 const SEND_DEADLINE_MS = 10_000;
 const QUEUE_DEADLINE_MS = 3_000;
+const CLEANUP_DEADLINE_MS = 1_000;
 
 const QUEUE_STATE = { queued: 'queued', absent: 'absent', unknown: 'unknown' } as const;
 type QueueState = (typeof QUEUE_STATE)[keyof typeof QUEUE_STATE];
@@ -53,7 +55,9 @@ async function queueForRetry(
     deps.log.error('contact outbox write failed', { requestId, msgId });
   }
   try {
-    return (await deps.isQueued(msgId)) ? QUEUE_STATE.queued : QUEUE_STATE.absent;
+    return (await deps.requeueIfPending(msgId, receivedAt))
+      ? QUEUE_STATE.queued
+      : QUEUE_STATE.absent;
   } catch {
     deps.log.error('contact outbox state unknown', { requestId, msgId });
     return QUEUE_STATE.unknown;
@@ -78,14 +82,16 @@ async function queueOrDiscard(
   return 'outbox_failed';
 }
 
-async function sendInTime(
-  input: SubmitInput,
-  payload: ContactMessage,
-  deps: SubmitDeps,
-): Promise<boolean> {
+async function clearPendingBestEffort(input: SubmitInput, deps: SubmitDeps): Promise<void> {
   const { msgId, requestId, deadlineMs } = input;
-  const timeoutMs = Math.min(SEND_DEADLINE_MS, deadlineMs - deps.now() - QUEUE_DEADLINE_MS);
-  return timeoutMs > 0 && deps.deliver(msgId, payload, requestId, timeoutMs);
+  try {
+    await withTimeout(
+      () => deps.clearPending(msgId),
+      Math.min(CLEANUP_DEADLINE_MS, deadlineMs - deps.now()),
+    );
+  } catch {
+    deps.log.warn('contact outbox cleanup failed', { requestId, msgId });
+  }
 }
 
 async function queueWithinDeadline(
@@ -122,10 +128,17 @@ export async function submitContact(input: SubmitInput, deps: SubmitDeps): Promi
     deps.log.error('KV write failed', { requestId, msgId });
   }
 
-  if (!stored && !(await deps.allowUnstoredSend())) return 'storage_failed';
-  if (await sendInTime(input, payload, deps)) {
-    if (!stored) deps.log.warn('contact sent without storage', { requestId, msgId });
-    return 'sent';
+  const sendTimeoutMs = Math.min(
+    SEND_DEADLINE_MS,
+    input.deadlineMs - deps.now() - QUEUE_DEADLINE_MS,
+  );
+  if (sendTimeoutMs > 0) {
+    if (!stored && !(await deps.allowUnstoredSend())) return 'storage_failed';
+    if (await deps.deliver(msgId, payload, requestId, sendTimeoutMs)) {
+      if (!stored) deps.log.warn('contact sent without storage', { requestId, msgId });
+      await clearPendingBestEffort(input, deps);
+      return 'sent';
+    }
   }
 
   const outcome = await queueWithinDeadline(msgId, requestId, payload.receivedAt, deps);

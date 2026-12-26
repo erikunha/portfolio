@@ -444,15 +444,15 @@ The contact form requires JavaScript: it sends with a client `fetch` to `POST /a
 [rate limit: 3 / IP / 10min,
  10 / IP / 24h, 1s per counter]   → 429
 [content type: JSON only]          → 415
-[bounded body read: 16 KiB]        → 413 payload_too_large
+[bounded body read: 16 KiB, 5s]    → 413 payload_too_large, 400 invalid_body after 5s
 [Zod validation in defineHandler] → 400 validation_failed
 [honeypot check]                   → 400 rejected if filled
-[message id from name, email, message]
+[message id: keyed digest of name, email, message]
 [write to Upstash KV: contact:msg:{id}, 2s]     durable first
     └── error or deadline: the write counts as unconfirmed
           └── 20 sends on an unconfirmed write spent: 502 storage_unavailable
-[Resend send, 10s or what the 18s budget leaves]
-    ├── accepted: 200 ok + id
+[Resend send, 10s or what the 18s budget leaves; with no time left, no send and no unconfirmed send spent]
+    ├── accepted: drop a pending entry and a give-up mark (1s, best effort), 200 ok + id
     └── error, timeout, missing key or no time left: enqueue in the outbox, 3s for all queue steps
           ├── saved or pending: 202 queued + id
           └── anything else: 502
@@ -464,8 +464,8 @@ Outcomes by step. "Late" means the step lands after its limit, so the request tr
 
 | Save | Send | Queue | Visitor reads | What is true afterwards |
 | --- | --- | --- | --- | --- |
-| ok | ok | not run | delivered | Record kept, one email. |
-| ok | failed or unknown | ok, or already pending | saved, delivery pending | The cron sends under the same key, so an email Resend had accepted is not sent twice. |
+| ok | ok | not run | delivered | Record kept, one email, no pending entry and no give-up mark. |
+| ok | failed or unknown | ok, or already pending | saved, delivery pending | At least one cron send follows. Within 24 hours it uses a key Resend still knows, so an accepted email is not sent twice. |
 | ok | failed or unknown | full or confirmed absent | delivery not confirmed | Record deleted, unless the cron had given up on it. |
 | ok | failed or unknown | failed, late or unreadable | delivery not confirmed | A late queue write still sends through the cron. Sending again is the same message. |
 | failed or late | ok | not run | delivered | A late write leaves the record. |
@@ -475,10 +475,12 @@ Outcomes by step. "Late" means the step lands after its limit, so the request tr
 | any | the browser got no answer | any | not confirmed sent | Sending again is the same message. |
 
 - KV is written before Resend. If Resend is down, the message stays in KV and enters the outbox; the form reports saved but undelivered and links to LinkedIn.
-- `contactMessageId` (`features/contact/server/message-id.ts`) derives a UUID from the SHA-256 of the cleaned name, email and message.
+- `contactMessageId` (`features/contact/server/message-id.ts`) derives a UUID from an HMAC-SHA-256 of the cleaned name, email and message.
+  The HMAC key comes from `RESEND_API_KEY` through HKDF under the label `contact-message-id`, so a log reader cannot guess a message from its id.
   It names the record, the outbox entry, the Resend idempotency key, the `Ref:` line and the reference the visitor gets, so the same message sent again is the same message.
-  A second send keeps the first record and its arrival time while the retry window is open, so the cron never sends after Resend has forgotten the key.
-  Resend deduplicates for 24 hours; the same message sent later is delivered again.
+  With no key the id is random: repeats become separate messages and nothing is lost.
+  After a key rotation the same text gets a new id, so a repeat across it can arrive twice. Entries already queued keep their id and are still sent, and `/api/log/forget` still erases by the reference the visitor holds.
+  Resend deduplicates for 24 hours; a send of the same message after that is delivered again, and a duplicate is preferred to a loss.
 - A save that fails or misses its 2 second deadline does not stop the send, and leaves no promise about a stored copy.
   Each server instance makes at most 20 such sends in 24 hours (`getUnstoredSendAllowance`, in memory), so it is not a global cap.
 - The request has one budget of 18 seconds from arrival (`CONTACT_REQUEST_BUDGET_MS`), and the browser gives up at 20.
@@ -496,10 +498,11 @@ Outcomes by step. "Late" means the step lands after its limit, so the request tr
 `GET /api/contact-retry` runs `retryPendingContacts` and requires the `CRON_SECRET` bearer through `requireCron(req)` (401 on a missing or wrong bearer, or a secret shorter than 16 characters).
 `vercel.json` schedules it twice a day, so a queued message gets at least one retry before it is 24 hours old.
 
-`contact:outbox` is a sorted set of message ids scored by `receivedAt`; `contact:outbox:attempts` holds retry counts.
-The cron drops entries 24 hours old (the window in which Resend honors the idempotency key) and entries at 3 attempts.
+`contact:outbox` is a sorted set of message ids scored by the time of the latest `queued` answer, and a repeat moves its score forward. `contact:outbox:attempts` counts the cron sends that failed since that answer, and each `queued` answer sets it back to zero.
+The cron drops an entry only after at least one of those sends failed: when the answer is 24 hours old (the window in which Resend honors the idempotency key), or at 3 failures.
+An entry with no failed send is sent however late the run is, so every `queued` answer is followed by a real attempt.
+The cron counts a failure, gives up or drops an entry with no record only while the score is still the one it read, each in one Lua script, so a repeat that arrives during a run is kept.
 The loop stops starting sends 40 seconds in.
-Each message consumes one attempt before it sends, and the window and deadline are rechecked immediately before the send.
 Removal never deletes `contact:msg:{id}`, which keeps a 90-day TTL.
 An entry the cron gives up on goes to `contact:outbox:gave-up`, which `/api/status` counts as `contactGiveUps`; entries older than 90 days are trimmed when a new one is added.
 

@@ -5,10 +5,11 @@ import {
   CONTACT_OUTBOX_MAX,
   discardContactMessageUnlessPending,
   enqueueContact,
-  getContactAttempts,
+  getContactFailures,
+  getContactQueuedAt,
   getPendingContactIds,
-  isContactPending,
-  releaseContactAttempt,
+  giveUpContact,
+  recordContactFailure,
   saveContactMessage,
 } from '@/features/contact/server/outbox';
 import {
@@ -163,8 +164,8 @@ describe('FakeRedis serving the contact outbox scripts', () => {
     expect(await enqueueContact('m1', RECEIVED_AT)).toBe(true);
     expect(await enqueueContact('m1', RECEIVED_AT)).toBe(true);
     expect(await getPendingContactIds()).toEqual(['m1']);
-    expect(await isContactPending('m1')).toBe(true);
-    expect(await getContactAttempts('m1')).toBe(0);
+    expect(await getContactQueuedAt('m1')).toBe(Date.parse(RECEIVED_AT) + 1);
+    expect(await getContactFailures('m1')).toBe(0);
   });
 
   it('refuses admission when the outbox is full', async () => {
@@ -176,13 +177,17 @@ describe('FakeRedis serving the contact outbox scripts', () => {
     expect(await enqueueContact('extra', RECEIVED_AT)).toBe(false);
   });
 
-  it('releases an attempt only while the counter still holds the reserved value', async () => {
-    await saveContactMessage('m1', MESSAGE);
-    await enqueueContact('m1', RECEIVED_AT);
-    await redis.hincrby('contact:outbox:attempts', 'm1', 2);
-    expect(await releaseContactAttempt('m1', 1)).toBe(false);
-    expect(await releaseContactAttempt('m1', 2)).toBe(true);
-    expect(await getContactAttempts('m1')).toBe(1);
+  it('changes an entry only while it still has the score that was read', async () => {
+    await redis.zadd('contact:outbox', { score: 5, member: 'm1' });
+
+    expect(await recordContactFailure('m1', 4)).toBe(false);
+    expect(await recordContactFailure('m1', 5)).toBe(true);
+    expect(await redis.hget('contact:outbox:attempts', 'm1')).toBe(1);
+    expect(await giveUpContact('m1', 4)).toBe(false);
+    expect(await giveUpContact('m1', 5)).toBe(true);
+    expect(await redis.zscore('contact:outbox', 'm1')).toBeNull();
+    expect(await redis.hget('contact:outbox:attempts', 'm1')).toBeNull();
+    expect(await redis.zscore('contact:outbox:gave-up', 'm1')).not.toBeNull();
   });
 
   it('discards a message unless it is pending', async () => {

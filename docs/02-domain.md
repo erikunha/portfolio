@@ -144,9 +144,10 @@ The timezone panel receives its copy as props. It reads its land grid, Erik's pi
 
 A `ContactMessage` contains `name`, `email`, `message` and `receivedAt`. It is stored at `contact:msg:{msgId}` for up to 90 days, and the write comes before the delivery attempt. The delivered email is a second copy in the owner's mailbox and in Resend's logs, outside that TTL, and the form's privacy line states both. `ContactForm` takes that line as its required `privacyNotice` element, and the line links to `/privacy`.
 
-A KV write failure, or a write slower than 2 seconds, still sends the message. A write that lands late leaves the usual stored record. `502 storage_unavailable` answers when the send fails and the message cannot be queued, or the server instance has made 20 such sends in 24 hours.
+A KV write failure, or a write slower than 2 seconds, still sends the message. A write that lands late leaves the usual stored record. `502 storage_unavailable` answers when the send fails or there is no time left for it and the message cannot be queued, or the server instance has made 20 such sends in 24 hours.
 
-The message id is derived from the cleaned name, email and message, so the same message sent again keeps one record and one delivery inside Resend's 24 hour idempotency window. The receipt's reference is that id.
+The message id is a keyed digest of the cleaned name, email and message, so the same message sent again keeps one record and one delivery inside Resend's 24 hour idempotency window. With no key the id is random. The receipt's reference is that id, and `/api/log/forget` erases by it.
+A `queued` answer is followed by at least one real send from the retry cron, and an entry is given up only after such a send failed. A later delivery of the same message clears the entry and the give-up.
 Resend acceptance returns 200. A provider error, timeout or missing key adds the id to `contact:outbox`, and the visitor sees that the message is saved but undelivered, with a LinkedIn alternative.
 Every other failure shows copy from the page's locale, chosen by the response's `error.code`.
 
