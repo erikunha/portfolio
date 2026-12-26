@@ -219,6 +219,8 @@ Every key named in a `.env*.local` file (names only) is blanked, so the app cann
   They need a disposable Redis 7: `docker run -d --rm -p 6379:6379 redis:7-alpine`, then `REDIS_TEST_URL=redis://127.0.0.1:6379 pnpm test:redis`.
   Without the variable the run fails with a blocker message.
   A URL that is not loopback is refused, because the project flushes the database.
+  Its files share one database and run one at a time. `VITEST_MAX_WORKERS` and `--maxWorkers` do not change that.
+  The Stryker configuration removes `VITEST_MAX_WORKERS`, because each Stryker test runner needs one Vitest worker. Use `--concurrency` to set how many runners run.
   For effect-driven focus, await the focus assertion with `waitFor`; finding the element only establishes that it rendered.
 - **a11y (axe-core):** `tests/a11y/axe.spec.ts` is a zero-violation gate over every design-system route, `/links`, `/links/en`, the six reading views (CV, summary and privacy in both languages) and the home in both languages.
   Design-system routes, reading views and the home are also scanned at 390px.
