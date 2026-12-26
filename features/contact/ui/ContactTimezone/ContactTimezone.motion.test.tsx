@@ -9,7 +9,7 @@ import {
   rulesWithSelector,
 } from '@/__tests__/helpers/css-rules';
 import { contactCopy } from '@/content/contact-copy';
-import { fillCopy } from '@/content/contact-rules';
+import { fillCopy } from '@/content/fill-copy';
 import { SITE_LOCALE } from '@/content/site-locale';
 import { ContactTimezoneStatic } from './ContactTimezoneStatic';
 import './ContactTimezone.setup';

@@ -141,9 +141,9 @@ The timezone panel receives its copy as props. It reads its land grid, Erik's pi
 
 ## Contact delivery
 
-A `ContactMessage` contains `name`, `email`, `message` and `receivedAt`. It is stored at `contact:msg:{msgId}` for 90 days before delivery is attempted. The delivered email is a second copy in the owner's mailbox and in Resend's logs, outside that TTL, and the form's privacy line states both. `ContactForm` takes that line as its required `privacyNotice` element, and the line links to `/privacy`.
+A `ContactMessage` contains `name`, `email`, `message` and `receivedAt`. It is stored at `contact:msg:{msgId}` for up to 90 days, and the write comes before the delivery attempt. The delivered email is a second copy in the owner's mailbox and in Resend's logs, outside that TTL, and the form's privacy line states both. `ContactForm` takes that line as its required `privacyNotice` element, and the line links to `/privacy`.
 
-A KV write failure returns `502 storage_unavailable` and requires resubmission.
+A KV write failure, or a write slower than 2 seconds, sends the message with no stored copy. `502 storage_unavailable` answers only when that send also fails or the server instance has made 20 such sends in 24 hours.
 Resend acceptance returns 200. A provider error, timeout or missing key adds the id to `contact:outbox`, and the visitor sees that the message is saved but undelivered, with a LinkedIn alternative.
 Every other failure shows copy from the page's locale, chosen by the response's `error.code`.
 

@@ -1,9 +1,11 @@
-import { describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { CONTACT_DISCARD } from './outbox';
-import { type SubmitDeps, type SubmitInput, submitContact } from './submit';
+import { type SubmitDeps, type SubmitInput, type SubmitOutcome, submitContact } from './submit';
 
 const NOW_MS = Date.parse('2026-10-24T02:00:00.000Z');
 const RECEIVED_AT = '2026-10-24T02:00:00.000Z';
+const SAVE_DEADLINE_MS = 2_000;
+const QUEUE_DEADLINE_MS = 3_000;
 
 const input: SubmitInput = {
   msgId: 'req-1',
@@ -28,6 +30,7 @@ function makeDeps(overrides: Partial<SubmitDeps> = {}): SubmitDeps {
     isQueued: vi.fn().mockResolvedValue(false),
     deliver: vi.fn().mockResolvedValue(true),
     now: () => NOW_MS,
+    allowUnstoredSend: vi.fn().mockResolvedValue(true),
     log: { warn: vi.fn(), error: vi.fn() },
     ...overrides,
   };
@@ -43,15 +46,44 @@ describe('submitContact', () => {
     expect(deps.discardUnlessPending).not.toHaveBeenCalled();
   });
 
-  it('reports storage_failed and delivers nothing when the write throws', async () => {
+  it('still sends and reports sent when the write throws', async () => {
     const deps = makeDeps({ saveMessage: vi.fn().mockRejectedValue(new Error('kv down')) });
-    expect(await submitContact(input, deps)).toBe('storage_failed');
+    expect(await submitContact(input, deps)).toBe('sent');
     expect(deps.log.error).toHaveBeenCalledWith('KV write failed', {
       requestId: 'req-1',
       msgId: 'req-1',
     });
-    expect(deps.deliver).not.toHaveBeenCalled();
+    expect(deps.deliver).toHaveBeenCalledWith('req-1', savedPayload, 'req-1');
+    expect(deps.log.warn).toHaveBeenCalledWith('contact sent without storage', {
+      requestId: 'req-1',
+      msgId: 'req-1',
+    });
     expect(deps.enqueue).not.toHaveBeenCalled();
+  });
+
+  it('reports storage_failed and queues nothing when the write and the send fail', async () => {
+    const deps = makeDeps({
+      saveMessage: vi.fn().mockRejectedValue(new Error('kv down')),
+      deliver: vi.fn().mockResolvedValue(false),
+    });
+    expect(await submitContact(input, deps)).toBe('storage_failed');
+    expect(deps.enqueue).toHaveBeenCalledTimes(0);
+    expect(deps.discardUnlessPending).not.toHaveBeenCalled();
+  });
+
+  it('does not send without a copy once the allowance is spent', async () => {
+    const deps = makeDeps({
+      saveMessage: vi.fn().mockRejectedValue(new Error('kv down')),
+      allowUnstoredSend: vi.fn().mockResolvedValue(false),
+    });
+    expect(await submitContact(input, deps)).toBe('storage_failed');
+    expect(deps.deliver).not.toHaveBeenCalled();
+  });
+
+  it('spends no allowance while the message is stored', async () => {
+    const deps = makeDeps();
+    await submitContact(input, deps);
+    expect(deps.allowUnstoredSend).not.toHaveBeenCalled();
   });
 
   it('queues the message for retry when delivery fails', async () => {
@@ -98,5 +130,67 @@ describe('submitContact', () => {
       requestId: 'req-1',
       msgId: 'req-1',
     });
+  });
+});
+
+const silent = () => new Promise<never>(() => undefined);
+
+async function decidedAfter(pending: Promise<SubmitOutcome>, ms: number) {
+  let outcome: SubmitOutcome | undefined;
+  void pending.then((value) => {
+    outcome = value;
+  });
+  await vi.advanceTimersByTimeAsync(ms - 1);
+  expect(outcome).toBeUndefined();
+  await vi.advanceTimersByTimeAsync(1);
+  return outcome;
+}
+
+const HUNG_QUEUE_STEPS: { step: string; deps: Partial<SubmitDeps> }[] = [
+  { step: 'joining the outbox', deps: { enqueue: vi.fn(silent) } },
+  {
+    step: 'checking the outbox',
+    deps: { enqueue: vi.fn().mockRejectedValue(new Error('lost')), isQueued: vi.fn(silent) },
+  },
+  {
+    step: 'discarding the message',
+    deps: { enqueue: vi.fn().mockResolvedValue(false), discardUnlessPending: vi.fn(silent) },
+  },
+];
+
+describe('submitContact against a silent store', () => {
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  it('gives up on the write after 2 seconds', async () => {
+    vi.useFakeTimers();
+    const deps = makeDeps({
+      saveMessage: vi.fn(silent),
+      deliver: vi.fn().mockResolvedValue(false),
+    });
+
+    const outcome = await decidedAfter(submitContact(input, deps), SAVE_DEADLINE_MS);
+
+    expect(outcome).toBe('storage_failed');
+    expect(deps.log.error).toHaveBeenCalledWith('KV write failed', {
+      requestId: 'req-1',
+      msgId: 'req-1',
+    });
+    expect(vi.getTimerCount()).toBe(0);
+  });
+
+  it.each(HUNG_QUEUE_STEPS)('gives up on the outbox after 3 seconds when $step', async (hung) => {
+    vi.useFakeTimers();
+    const deps = makeDeps({ deliver: vi.fn().mockResolvedValue(false), ...hung.deps });
+
+    const outcome = await decidedAfter(submitContact(input, deps), QUEUE_DEADLINE_MS);
+
+    expect(outcome).toBe('outbox_failed');
+    expect(deps.log.error).toHaveBeenCalledWith('contact outbox deadline reached', {
+      requestId: 'req-1',
+      msgId: 'req-1',
+    });
+    expect(vi.getTimerCount()).toBe(0);
   });
 });

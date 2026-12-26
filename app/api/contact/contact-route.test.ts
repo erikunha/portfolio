@@ -49,10 +49,10 @@ const validBody = {
   email: 'visitor@example.com',
   message: 'A private contact message.',
 };
-const request = (body: unknown = validBody) =>
+const request = (body: unknown = validBody, ip = '192.0.2.1') =>
   new NextRequest('http://localhost/api/contact', {
     method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
+    headers: { 'Content-Type': 'application/json', 'x-forwarded-for': ip },
     body: JSON.stringify(body),
   });
 
@@ -96,8 +96,20 @@ describe('contact delivery outcome', () => {
     expect(outboxWrites()).toHaveLength(0);
   });
 
-  it('returns storage_unavailable without sending or queuing when KV fails', async () => {
+  it('sends the message without a copy and says sent when KV fails', async () => {
     redis.failCommand('set', new Error(validBody.email));
+    const { POST } = await import('@/app/api/contact/route');
+    const res = await POST(request());
+    expect(res.status).toBe(200);
+    expect(send).toHaveBeenCalledOnce();
+    expect(outboxWrites()).toHaveLength(0);
+    expect(JSON.stringify(logger.error.mock.calls)).not.toContain(validBody.email);
+    expect(JSON.stringify(logger.warn.mock.calls)).not.toContain(validBody.email);
+  });
+
+  it('returns storage_unavailable without queuing when KV and the email both fail', async () => {
+    redis.failCommand('set', new Error(validBody.email));
+    send.mockResolvedValue({ data: null, error: { message: 'provider down' } });
     const { POST } = await import('@/app/api/contact/route');
     const res = await POST(request());
     expect(res.status).toBe(502);
@@ -105,9 +117,21 @@ describe('contact delivery outcome', () => {
       ok: false,
       error: { code: 'storage_unavailable', message: contactContent.en.errors.storageUnavailable },
     });
-    expect(send).not.toHaveBeenCalled();
+    expect(send).toHaveBeenCalledOnce();
     expect(outboxWrites()).toHaveLength(0);
     expect(JSON.stringify(logger.error.mock.calls)).not.toContain(validBody.email);
+  });
+
+  it('stops sending without a copy after 20 messages from one instance', async () => {
+    redis.failCommand('set', new Error('kv down'));
+    const { POST } = await import('@/app/api/contact/route');
+    const statuses: number[] = [];
+    for (let visitor = 1; visitor <= 21; visitor += 1) {
+      statuses.push((await POST(request(validBody, `198.51.100.${visitor}`))).status);
+    }
+
+    expect(statuses).toEqual([...Array.from({ length: 20 }, () => 200), 502]);
+    expect(send).toHaveBeenCalledTimes(20);
   });
 
   it('reports 200 with requestId only after Resend accepts', async () => {

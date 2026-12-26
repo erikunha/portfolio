@@ -46,8 +46,8 @@ describe('Footer server output', () => {
       { label: 'Career', href: '#sec-git-log' },
       { label: 'Interactive shell', href: '#sec-shell' },
       { label: 'Measured', href: '#sec-live-metrics' },
-      { label: 'Opinions', href: '#sec-hottest-takes' },
       { label: 'Guitar and mixer', href: '#sec-guitar' },
+      { label: 'Opinions', href: '#sec-hottest-takes' },
       { label: 'Contact', href: '#sec-contact' },
       { label: '30S_SUMMARY', href: '/summary' },
       { label: 'DESIGN_SYSTEM', href: '/design-system' },
@@ -76,8 +76,8 @@ describe('Footer server output', () => {
           <AiMetricsSection locale={SITE_LOCALE.en} />
           <ProjectsSection locale={SITE_LOCALE.en} />
           <GitLogSection locale={SITE_LOCALE.en} />
-          <HottestTakesSection locale={SITE_LOCALE.en} defer />
           <GuitarSection locale={SITE_LOCALE.en} defer />
+          <HottestTakesSection locale={SITE_LOCALE.en} defer />
           <ContactSection locale={SITE_LOCALE.en} defer />
         </main>
         <Footer locale={SITE_LOCALE.en} />
@@ -349,8 +349,8 @@ describe('Footer reboot controls', () => {
       'sec-git-log',
       'sec-shell',
       'sec-live-metrics',
-      'sec-hottest-takes',
       'sec-guitar',
+      'sec-hottest-takes',
       'sec-contact',
     ];
     const mounted = render(

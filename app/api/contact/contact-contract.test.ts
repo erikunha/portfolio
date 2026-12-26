@@ -144,7 +144,8 @@ describe('the /api/contact protocol, one independent result per vector', () => {
       redis.recover();
       const id = String(json.requestId);
       const retained =
-        vector.ok || vector.status === 202 || vector.upstream.confirm === 'unreadable';
+        vector.upstream.save === 'stored' &&
+        (vector.ok || vector.status === 202 || vector.upstream.confirm === 'unreadable');
       expect(await redis.get(`contact:msg:${id}`)).toEqual(
         retained ? { ...SYNTHETIC_VISITOR, receivedAt: NOW.toISOString() } : null,
       );

@@ -25,6 +25,7 @@ import { MS_PER_SECOND } from '@/lib/time/time';
 import { type AskRequest, createAskRequest } from './ask-request';
 import { type FailureDetail, failureForResponse, settledLines } from './settled-lines';
 import { TranscriptAction } from './transcript';
+import { createTypedAnswer, type TypedAnswer } from './typed-answer';
 
 type ActiveRequest = { stop: () => void; dispose: () => void };
 
@@ -45,9 +46,12 @@ type AskStreamOptions = {
   onSettled: () => void;
 };
 
+const LIVE_LINE = Number.POSITIVE_INFINITY;
+
 type Screen = {
   setBusy: (busy: boolean) => void;
-  setStreamingText: (text: string | null) => void;
+  setTypedFrom: (lineId: number | null) => void;
+  answer: TypedAnswer;
   activeRequest: RefObject<ActiveRequest | null>;
 };
 
@@ -56,34 +60,37 @@ type Turn = {
   command: string;
   text: string;
   loggedId: string | null;
+  started: boolean;
   done: boolean;
   keepAlive: () => void;
-  paint: () => void;
   finish: (message?: string, error?: boolean, detail?: FailureDetail) => void;
 };
 
 type Outcome = { message: string | undefined; error: boolean; detail: FailureDetail };
 
-function createTurnClocks(expire: () => void, render: () => void) {
+function createWatchdog(expire: () => void) {
   let timer: ReturnType<typeof setTimeout> | undefined;
-  let frame: number | null = null;
   return {
     keepAlive: () => {
       clearTimeout(timer);
       timer = setTimeout(expire, SHELL_LIMITS.requestTimeoutMs);
     },
-    paint: () => {
-      frame ??= requestAnimationFrame(() => {
-        frame = null;
-        render();
-      });
-    },
-    stop: () => {
-      clearTimeout(timer);
-      if (frame !== null) cancelAnimationFrame(frame);
-      frame = null;
-    },
+    stop: () => clearTimeout(timer),
   };
+}
+
+function showWholeAnswer({ answer, setTypedFrom }: Screen) {
+  answer.reset();
+  setTypedFrom(null);
+}
+
+function finishTyping(screen: Screen, lineId: number | undefined) {
+  if (lineId === undefined || !screen.answer.isBehind()) {
+    showWholeAnswer(screen);
+    return;
+  }
+  screen.setTypedFrom(lineId);
+  screen.answer.whenCaughtUp(() => showWholeAnswer(screen));
 }
 
 function publishTurn(options: AskStreamOptions, screen: Screen, turn: Turn, outcome: Outcome) {
@@ -107,7 +114,7 @@ function publishTurn(options: AskStreamOptions, screen: Screen, turn: Turn, outc
     dropReferences: logged,
     lines,
   });
-  screen.setStreamingText(null);
+  finishTyping(screen, turn.text && !message ? lines[0]?.id : undefined);
   screen.setBusy(false);
   if (message) options.restoreInput(turn.command);
   options.announce(message ? [detail.prefix, message].filter(Boolean).join(' ') : ui.complete);
@@ -122,30 +129,25 @@ function openTurn(
 ): Turn {
   const { ui } = options;
   const states = shellStates[options.locale];
-  const clocks = createTurnClocks(
-    () => {
-      const seconds = String(SHELL_LIMITS.requestTimeoutMs / MS_PER_SECOND);
-      interrupt(fillShellState(states.timeoutBody, { seconds }), true, {
-        prefix: `${states.stderrCommand} ${states.timeoutName}`,
-        retry: command,
-      });
-    },
-    () => {
-      if (!turn.done && !request.aborted) screen.setStreamingText(turn.text);
-    },
-  );
+  const watchdog = createWatchdog(() => {
+    const seconds = String(SHELL_LIMITS.requestTimeoutMs / MS_PER_SECOND);
+    interrupt(fillShellState(states.timeoutBody, { seconds }), true, {
+      prefix: `${states.stderrCommand} ${states.timeoutName}`,
+      retry: command,
+    });
+  });
   const turn: Turn = {
     id: options.nextId(),
     command,
     text: '',
     loggedId: null,
+    started: false,
     done: false,
-    keepAlive: clocks.keepAlive,
-    paint: clocks.paint,
+    keepAlive: watchdog.keepAlive,
     finish: (message, error, detail) => {
       if (turn.done) return;
       turn.done = true;
-      clocks.stop();
+      watchdog.stop();
       publishTurn(options, screen, turn, { message, error: !!error, detail: detail ?? {} });
     },
   };
@@ -163,7 +165,7 @@ function openTurn(
     stop: () => interrupt(turn.text ? ui.stoppedPartial : ui.stoppedBefore),
     dispose: () => {
       turn.done = true;
-      clocks.stop();
+      watchdog.stop();
       request.abort();
     },
   };
@@ -191,15 +193,25 @@ async function finishRejected(response: Response, options: AskStreamOptions, tur
   turn.finish(failure.message, true, failure.detail);
 }
 
+function showProgress(options: AskStreamOptions, screen: Screen, turn: Turn) {
+  if (!turn.text) return;
+  if (!turn.started) {
+    turn.started = true;
+    options.dispatch({ type: TranscriptAction.Remove, id: turn.id });
+    options.announce(options.ui.started);
+    screen.setTypedFrom(LIVE_LINE);
+  }
+  screen.answer.receive(turn.text);
+}
+
 async function readAnswer(
   reader: ReadableStreamDefaultReader<Uint8Array>,
   options: AskStreamOptions,
+  screen: Screen,
   turn: Turn,
 ) {
-  const { ui } = options;
   const decoder = createStreamDecoder();
   let accumulated = '';
-  let started = false;
   while (!turn.done) {
     const { done, value } = await reader.read();
     if (turn.done) return;
@@ -207,17 +219,13 @@ async function readAnswer(
     accumulated += done ? decoder.decode() : decoder.decode(value, { stream: true });
     const parsed = parseStreamChunk(accumulated);
     turn.text = parsed.displayText;
-    if (done) {
-      const failure = parsed.ok ? undefined : streamFailureMessage(parsed.errorMessage, ui);
-      turn.finish(failure, !parsed.ok);
-    } else if (parsed.displayText) {
-      if (!started) {
-        started = true;
-        options.dispatch({ type: TranscriptAction.Remove, id: turn.id });
-        options.announce(ui.started);
-      }
-      turn.paint();
+    if (!done) {
+      showProgress(options, screen, turn);
+      continue;
     }
+    if (turn.started) screen.answer.receive(turn.text);
+    const failure = parsed.ok ? undefined : streamFailureMessage(parsed.errorMessage, options.ui);
+    turn.finish(failure, !parsed.ok);
   }
 }
 
@@ -244,7 +252,7 @@ async function runTurn(
       return;
     }
     reader = request.openReader(response);
-    if (reader) await readAnswer(reader, options, turn);
+    if (reader) await readAnswer(reader, options, screen, turn);
     else turn.finish(ui.bodyUnavailable, true);
   } catch {
     turn.finish(navigator.onLine ? ui.networkError : ui.offline, true);
@@ -255,23 +263,28 @@ async function runTurn(
 
 export function useAskStream(options: AskStreamOptions) {
   const [busy, setBusy] = useState(false);
-  const [streamingText, setStreamingText] = useState<string | null>(null);
+  const [typedFrom, setTypedFrom] = useState<number | null>(null);
+  const [answer] = useState(createTypedAnswer);
   const activeRequest = useRef<ActiveRequest | null>(null);
+
+  const screen: Screen = { setBusy, setTypedFrom, answer, activeRequest };
 
   useEffect(
     () => () => {
       activeRequest.current?.dispose();
       activeRequest.current = null;
+      answer.reset();
     },
-    [],
+    [answer],
   );
 
   return {
     busy,
-    streamingText,
-    start: (question: string, command: string) =>
-      runTurn(options, { setBusy, setStreamingText, activeRequest }, question, command),
+    typedFrom,
+    answer,
+    start: (question: string, command: string) => runTurn(options, screen, question, command),
     stop: () => activeRequest.current?.stop(),
+    showWholeAnswer: () => showWholeAnswer(screen),
     isActive: () => activeRequest.current !== null,
   };
 }

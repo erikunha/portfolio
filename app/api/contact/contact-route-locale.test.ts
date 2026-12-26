@@ -65,12 +65,12 @@ describe('contact API error language', () => {
     ['fr', SITE_LOCALE.en],
   ])('answers a storage failure for locale header %s in %s', async (header, expected) => {
     redis.failCommand('set', new Error('kv down'));
+    send.mockResolvedValue({ data: null, error: { message: 'provider down' } });
     const { POST } = await import('@/app/api/contact/route');
     const res = await POST(request(header));
     const body = await res.json();
     expect(res.status).toBe(502);
     expect(body.error.message).toBe(contactContent[expected].errors.storageUnavailable);
-    expect(send).not.toHaveBeenCalled();
   });
 
   it.each([

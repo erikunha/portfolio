@@ -1,6 +1,6 @@
 import { within } from '@testing-library/react';
 import { act } from 'react';
-import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
   accessibleChanges,
   accessibleText,
@@ -13,6 +13,7 @@ import { renderShell, submitCommand, typeCommand } from '@/__tests__/helpers/she
 import { shellUi } from '@/content/shell-ui';
 import { SITE_LOCALE } from '@/content/site-locale';
 import { STREAM_ERR_SENTINEL } from '@/lib/http/stream-protocol';
+import { MOTION_BODY_STATE } from '@/lib/motion/motion-change';
 
 const MODULE_WARMUP_TIMEOUT_MS = 30_000;
 const QUESTION = 'what are your strengths?';
@@ -31,7 +32,12 @@ function hiddenText(log: HTMLElement): string {
 describe('a partial answer that ends early reaches assistive tech once', () => {
   let mounted: MountedClient;
 
+  beforeEach(() => {
+    document.body.dataset.motion = MOTION_BODY_STATE.reduce;
+  });
+
   afterEach(() => {
+    delete document.body.dataset.motion;
     mounted?.unmount();
     vi.restoreAllMocks();
     vi.unstubAllGlobals();

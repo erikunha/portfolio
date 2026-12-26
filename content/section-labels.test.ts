@@ -21,8 +21,8 @@ describe('SECTION_LABELS', () => {
       'sec-git-log': 'Career history',
       'sec-shell': 'Interactive shell',
       'sec-live-metrics': 'Measured',
-      'sec-hottest-takes': 'Opinions',
       'sec-guitar': 'Guitar and mixer',
+      'sec-hottest-takes': 'Opinions',
       'sec-contact': 'Contact',
     });
     for (const { id, srLabel } of SECTION_REGISTRY) {

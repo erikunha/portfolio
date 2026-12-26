@@ -15,7 +15,7 @@ Static sections ship zero JavaScript, and that is what holds the performance bud
 - A section is a server component unless it needs a browser API or state. The list of islands is in `ARCHITECTURE.md` section 3.
 - A static route exports `ensureStatic = 'navigation'`, so the build fails when it reads the request.
 - The hero identity is text in the server HTML. Only the About role word animates.
-- The boot loop writes `textContent` through refs. The shell's streaming answer renders through React with state coalesced per animation frame.
+- The boot loop writes `textContent` through refs. The shell renders the settled answer through React. While an answer is typed, one `aria-hidden` line appends its letters through a ref, so a selection inside it survives.
 
 ## Consequences
 

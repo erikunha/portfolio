@@ -12,6 +12,8 @@ const SERVER_ERROR_MODULES = [
   'features/errors/ui/ErrorPages/GlobalErrorBody.client.tsx',
   'lib/hooks/use-copy-feedback.client.ts',
 ];
+const ERROR_PAGES_MODULE = 'features/errors/ui/ErrorPages/ErrorPages.client.tsx';
+const DESIGN_SYSTEM_BARREL = 'design-system/index.ts';
 const RESOLVE_SUFFIXES = ['', '.ts', '.tsx', '/index.ts', '/index.tsx'];
 const SOURCE_FILE = /\.(ts|tsx)$/;
 const VALUE_IMPORT =
@@ -78,6 +80,15 @@ describe('not-found route module graph', () => {
     expect(
       chains,
       'a not-found client chunk carries the server error page: import only what the 404 renders',
+    ).toEqual([]);
+  });
+});
+
+describe('server error page module graph', () => {
+  it('does not reach the design system barrel', () => {
+    expect(
+      chainsTo(ERROR_PAGES_MODULE, new Set([DESIGN_SYSTEM_BARREL])),
+      'the barrel ships every component with the one used: import the component folder',
     ).toEqual([]);
   });
 });

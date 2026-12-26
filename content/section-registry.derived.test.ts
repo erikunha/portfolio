@@ -14,8 +14,8 @@ const TODAYS_ORDER = [
   ['career', 'sec-git-log', 4],
   ['shell', 'sec-shell', 5],
   ['measured', 'sec-live-metrics', 6],
-  ['opinions', 'sec-hottest-takes', 7],
-  ['guitar', 'sec-guitar', 8],
+  ['guitar', 'sec-guitar', 7],
+  ['opinions', 'sec-hottest-takes', 8],
   ['contact', 'sec-contact', 9],
 ] as const;
 

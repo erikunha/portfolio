@@ -33,6 +33,7 @@ function outboxWithLaggingRead() {
     isQueued: async () => false,
     deliver: async () => false,
     now: () => NOW_MS,
+    allowUnstoredSend: async () => true,
     log: { warn: vi.fn(), error: vi.fn() },
   };
   return { messages, pending, deps, discardUnlessPending };

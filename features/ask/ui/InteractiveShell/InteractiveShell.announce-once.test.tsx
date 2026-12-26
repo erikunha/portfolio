@@ -1,6 +1,6 @@
 import { within } from '@testing-library/react';
 import { act } from 'react';
-import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
   accessibleChanges,
   accessibleText,
@@ -10,6 +10,7 @@ import { flushFrames, flushMicrotasks, type MountedClient } from '@/__tests__/he
 import { renderShell, submitCommand, typeCommand } from '@/__tests__/helpers/shell';
 import { shellUi } from '@/content/shell-ui';
 import { SITE_LOCALE } from '@/content/site-locale';
+import { MOTION_BODY_STATE } from '@/lib/motion/motion-change';
 
 const MODULE_WARMUP_TIMEOUT_MS = 30_000;
 const QUESTION = 'what are your strengths?';
@@ -26,7 +27,12 @@ describe('InteractiveShell streamed answer reaches assistive tech once', () => {
   let controller: ReadableStreamDefaultController<Uint8Array> | undefined;
   const encoder = new TextEncoder();
 
+  beforeEach(() => {
+    document.body.dataset.motion = MOTION_BODY_STATE.reduce;
+  });
+
   afterEach(() => {
+    delete document.body.dataset.motion;
     mounted?.unmount();
     vi.restoreAllMocks();
     vi.unstubAllGlobals();

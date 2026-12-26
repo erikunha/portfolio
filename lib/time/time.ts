@@ -17,6 +17,15 @@ const UTC_DAY_LENGTH = 'YYYY-MM-DD'.length;
 
 export const utcDay = (date: Date): string => date.toISOString().slice(0, UTC_DAY_LENGTH);
 
+const UTC_CLOCK_START = 'YYYY-MM-DDT'.length;
+const UTC_CLOCK_MINUTES_END = 'YYYY-MM-DDTHH:MM'.length;
+const UTC_CLOCK_SECONDS_END = 'YYYY-MM-DDTHH:MM:SS'.length;
+
+export const utcClock = (date: Date, withSeconds = false): string =>
+  date
+    .toISOString()
+    .slice(UTC_CLOCK_START, withSeconds ? UTC_CLOCK_SECONDS_END : UTC_CLOCK_MINUTES_END);
+
 const ISO_WEEK_DAYS = 7;
 const ISO_WEEK_THURSDAY_OFFSET = 3;
 const ISO_WEEK_ONE_DAY_OF_JANUARY = 4;

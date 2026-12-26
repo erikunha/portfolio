@@ -23,9 +23,9 @@ vi.mock('@/components/TerminalChromeBar', () => ({
 }));
 
 const RENDERS_PER_KEYSTROKE = 1;
-const RENDERS_PER_STREAMED_FRAME = 1;
+const RENDERS_PER_STREAMED_FRAME = 0;
 const RENDERS_TO_SUBMIT = 1;
-const RENDERS_FOR_FIRST_FRAME = 2;
+const RENDERS_FOR_FIRST_FRAME = 1;
 const RENDERS_TO_SETTLE = 1;
 
 function setInputValue(input: HTMLInputElement, value: string): void {
@@ -85,7 +85,7 @@ describe('InteractiveShell render count', () => {
     expect(perKeystroke).toEqual(Array(word.length).fill(RENDERS_PER_KEYSTROKE));
   });
 
-  it('renders once per streamed frame and a fixed number of times to submit and settle', async () => {
+  it('keeps streamed frames out of the shell render and renders a fixed number of times to submit and settle', async () => {
     const encoder = new TextEncoder();
     let controller: ReadableStreamDefaultController<Uint8Array> | undefined;
     const body = new ReadableStream<Uint8Array>({

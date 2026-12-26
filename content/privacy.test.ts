@@ -23,6 +23,11 @@ const DAY_WORD: Record<SiteLocale, string> = {
   [SITE_LOCALE.pt]: 'dias',
 };
 
+const UPPER_BOUND: Record<SiteLocale, string> = {
+  [SITE_LOCALE.en]: 'up to',
+  [SITE_LOCALE.pt]: 'até',
+};
+
 const days = (seconds: number) => seconds / SECONDS_PER_DAY;
 
 const periodsIn = (locale: SiteLocale, text: string) =>
@@ -56,6 +61,14 @@ describe.each(SITE_LOCALES)('retention periods stated to a visitor (%s)', (local
     });
   });
 
+  it('states the contact period on the page as an upper bound', () => {
+    const contact = privacyContent[locale].sections.find((section) => section.id === 'contact');
+
+    expect(contact?.body.join('')).toContain(
+      `${UPPER_BOUND[locale]} ${days(CONTACT_MESSAGE_TTL_SECONDS)} ${DAY_WORD[locale]}`,
+    );
+  });
+
   it('states in the contact notice the period of a stored message', () => {
     expect(periodsIn(locale, contactCopy[locale].form.privacy.text)).toEqual([
       days(CONTACT_MESSAGE_TTL_SECONDS),
@@ -74,11 +87,11 @@ describe('the approved short notices', () => {
       return `${text}${linkLabel}${end}`;
     };
     expect(sentence(SITE_LOCALE.en)).toBe(
-      'Your message is stored for 90 days (Upstash) and reaches my email through Resend, where it stays without a limit. Your IP becomes a code and is not saved with it. Details in Privacy.',
+      'Your message is stored for up to 90 days (Upstash) and reaches my email through Resend, where it stays without a limit. Your IP becomes a code and is not saved with it. Details in Privacy.',
     );
     expect(contactCopy[SITE_LOCALE.pt].form.privacy.href).toBe('/pt/privacy');
     expect(sentence(SITE_LOCALE.pt)).toBe(
-      'Sua mensagem fica salva por 90 dias (Upstash) e chega ao meu email pela Resend, onde fica sem prazo. Seu IP vira um código e não é salvo com ela. Detalhes em Privacidade.',
+      'Sua mensagem fica salva por até 90 dias (Upstash) e chega ao meu email pela Resend, onde fica sem prazo. Seu IP vira um código e não é salvo com ela. Detalhes em Privacidade.',
     );
   });
 

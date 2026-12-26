@@ -1,4 +1,5 @@
 import type { ContactContent } from './contact-types';
+import { fillCopy } from './fill-copy';
 
 export const CONTACT_LIMITS = {
   nameMin: 1,
@@ -34,29 +35,6 @@ export const CONTACT_ERROR_CODE = {
 export function contactErrorSummary(copy: ContactContent, count: number): string {
   const { one, many } = copy.form.errorSummary;
   return count === 1 ? one : many.replace('{count}', String(count));
-}
-
-const PLACEHOLDER_PATTERN = /\{(\w+)\}/g;
-const HOURS_DECIMALS = 2;
-const SINGULAR_HOURS = 1;
-
-export function fillCopy(
-  template: string,
-  values: Readonly<Record<string, string | number>>,
-): string {
-  return template.replace(PLACEHOLDER_PATTERN, (token, key: string) => {
-    const value = values[key];
-    return value === undefined ? token : String(value);
-  });
-}
-
-export function contactHoursPhrase(
-  hoursCopy: { one: string; other: string },
-  hours: number,
-): string {
-  return fillCopy(hours === SINGULAR_HOURS ? hoursCopy.one : hoursCopy.other, {
-    count: Number(hours.toFixed(HOURS_DECIMALS)),
-  });
 }
 
 export function contactErrorMessage(copy: ContactContent, code: string | undefined): string {

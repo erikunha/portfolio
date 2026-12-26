@@ -6,7 +6,7 @@ import { beforeAll, describe, expect, it } from 'vitest';
 import { trackedFiles } from '@/scripts/lib/git';
 import { TAILWIND_CANARY_CLASS } from '@/tests/support/tailwind-canary';
 
-const ROOT = path.resolve(import.meta.dirname, '..');
+const ROOT = path.resolve(import.meta.dirname, '../..');
 const STYLESHEET = 'app/globals.css';
 const SOURCE_DIRECTIVE = /^@source\s+(not\s+)?"([^"]+)";$/gm;
 const PUBLISHABLE_PATHSPECS = ['*.ts', '*.tsx', '*.mdx'];

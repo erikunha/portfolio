@@ -98,7 +98,7 @@ export function ContactTimezoneMap({
             className="ctz-pin"
             data-tone="erik"
             data-testid="ctz-pin-erik"
-            style={pinStyle(live ? live.layout.erik : erikPin)}
+            style={pinStyle(erikPin)}
           />
           {live ? (
             <span

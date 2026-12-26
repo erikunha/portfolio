@@ -33,7 +33,7 @@ const sectionsFor: Record<SiteLocale, PrivacyContent['sections']> = {
       id: 'contact',
       heading: 'Contact form',
       body: [
-        `Your name, email and message stay in the database (Upstash) for ${RETENTION_DAYS.contactMessage} days so I can reply. Resend delivers a copy to my email. That copy has no time limit: it stays in my inbox until I delete it.`,
+        `Your name, email and message stay in the database (Upstash) for up to ${RETENTION_DAYS.contactMessage} days so I can reply. Resend delivers a copy to my email. That copy has no time limit: it stays in my inbox until I delete it.`,
       ],
     },
     {
@@ -97,7 +97,7 @@ const sectionsFor: Record<SiteLocale, PrivacyContent['sections']> = {
       id: 'contact',
       heading: 'Formulário de contato',
       body: [
-        `Seu nome, seu email e sua mensagem ficam ${RETENTION_DAYS.contactMessage} dias no banco de dados (Upstash), para eu poder responder. A Resend entrega uma cópia no meu email. Essa cópia não tem prazo: fica na minha caixa de entrada até eu apagar.`,
+        `Seu nome, seu email e sua mensagem ficam até ${RETENTION_DAYS.contactMessage} dias no banco de dados (Upstash), para eu poder responder. A Resend entrega uma cópia no meu email. Essa cópia não tem prazo: fica na minha caixa de entrada até eu apagar.`,
       ],
     },
     {

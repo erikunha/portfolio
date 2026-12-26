@@ -175,6 +175,43 @@ describe('erikAvailability', () => {
   ])('at %s online is %s and back in %i hours', (iso, online, hoursUntilBack) => {
     expect(erikAvailability(new Date(iso))).toEqual({ online, hoursUntilBack });
   });
+
+  it.each([
+    ['Saturday at noon', '2026-01-17T15:00:00Z', 46],
+    ['Sunday at noon', '2026-01-18T15:00:00Z', 22],
+    ['Christmas on a Friday', '2026-12-25T14:00:00Z', 71],
+    ['Christmas on a Wednesday', '2030-12-25T14:00:00Z', 23],
+    ['New Year on a Friday', '2027-01-01T14:00:00Z', 71],
+    ['New Year on a Saturday', '2028-01-01T14:00:00Z', 47],
+  ])('is off on %s and counts to the next working day', (_name, iso, hoursUntilBack) => {
+    expect(erikAvailability(new Date(iso))).toEqual({ online: false, hoursUntilBack });
+  });
+
+  it.each([
+    ['a Friday evening', '2026-01-16T21:00:00Z', 64],
+    ['the evening before a Christmas on Friday', '2026-12-24T21:00:00Z', 88],
+    ['the evening before a New Year on Friday', '2026-12-31T21:00:00Z', 88],
+  ])('skips the days off after %s', (_name, iso, hoursUntilBack) => {
+    expect(erikAvailability(new Date(iso))).toEqual({ online: false, hoursUntilBack });
+  });
+
+  it('fails on a date it cannot read instead of searching for ever', () => {
+    expect(() => erikAvailability(new Date(Number.NaN))).toThrow(RangeError);
+  });
+
+  it('reads the day in Sao Paulo, not in UTC', () => {
+    const sundayNightInSaoPaulo = new Date('2026-01-19T01:00:00Z');
+    expect(erikAvailability(sundayNightInSaoPaulo)).toEqual({ online: false, hoursUntilBack: 12 });
+  });
+
+  it.each([
+    ['Christmas Eve', '2026-12-24T17:00:00Z'],
+    ['New Year Eve', '2026-12-31T17:00:00Z'],
+    ['Labour Day', '2026-05-01T17:00:00Z'],
+    ['Independence Day', '2026-09-07T17:00:00Z'],
+  ])('is online on %s when it falls on a weekday', (_name, iso) => {
+    expect(erikAvailability(new Date(iso))).toEqual({ online: true, hoursUntilBack: 0 });
+  });
 });
 
 describe('formatMinutesOfDay', () => {
@@ -230,8 +267,6 @@ describe('layoutPins', () => {
     const layout = layoutPins(berlin);
 
     expect(layout.near).toBe(false);
-    expect(layout.nudged).toBe(false);
-    expect(layout.showRoute).toBe(true);
     expect(layout.route).toMatch(/^M200\.1 152\.25 Q\S+ \S+ 290\.1 38\.25$/);
     expect(layout.erikLabel.x).toBeCloseTo(210.1, 5);
     expect(layout.erikLabel.y).toBeCloseTo(160.25, 5);
@@ -244,9 +279,7 @@ describe('layoutPins', () => {
     if (!saoPaulo) throw new Error('America/Sao_Paulo must be curated');
     const layout = layoutPins(saoPaulo);
 
-    expect(layout.nudged).toBe(true);
     expect(layout.near).toBe(true);
-    expect(layout.showRoute).toBe(false);
     expect(layout.route).toBeNull();
     expect(layout.visitor.x).toBeCloseTo(layout.erik.x - 14, 5);
     expect(layout.visitor.y).toBeCloseTo(layout.erik.y - 10, 5);
@@ -275,8 +308,7 @@ describe('layoutPins', () => {
     const layout = layoutPins(bogota);
 
     expect(layout.near).toBe(true);
-    expect(layout.nudged).toBe(false);
-    expect(layout.showRoute).toBe(true);
+    expect(layout.route).not.toBeNull();
     expect(layout.visitorLabel.x).toBeCloseTo(layout.erik.x - 118, 5);
     expect(layout.visitorLabel.y).toBeCloseTo(layout.erik.y - 46, 5);
   });
@@ -311,7 +343,7 @@ describe('the pins and labels on the map', () => {
     const erik = erikAt();
     const layout = layoutPins(coordinates(erik.x + dx, erik.y + dy));
 
-    expect(layout.nudged).toBe(false);
+    expect(layout.route).not.toBeNull();
     expect(layout.visitor.x).toBeCloseTo(erik.x + dx);
     expect(layout.visitor.y).toBeCloseTo(erik.y + dy);
   });

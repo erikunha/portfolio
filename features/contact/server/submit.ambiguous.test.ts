@@ -32,6 +32,7 @@ function failedDeliveryStore() {
     isQueued: async (msgId) => pending.has(msgId),
     deliver: async () => false,
     now: () => NOW_MS,
+    allowUnstoredSend: async () => true,
     log: { warn: vi.fn(), error: vi.fn() },
   };
   return { messages, pending, deps };

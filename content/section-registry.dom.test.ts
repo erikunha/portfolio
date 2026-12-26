@@ -41,8 +41,8 @@ describe('section registry', () => {
       { id: 'sec-git-log', label: 'Career', order: 4 },
       { id: 'sec-shell', label: 'Interactive shell', order: 5 },
       { id: 'sec-live-metrics', label: 'Measured', order: 6 },
-      { id: 'sec-hottest-takes', label: 'Opinions', order: 7 },
-      { id: 'sec-guitar', label: 'Guitar and mixer', order: 8 },
+      { id: 'sec-guitar', label: 'Guitar and mixer', order: 7 },
+      { id: 'sec-hottest-takes', label: 'Opinions', order: 8 },
       { id: 'sec-contact', label: 'Contact', order: 9 },
     ]);
     // pt-BR labels exist for every destination and keep the same ids and order.
@@ -55,8 +55,8 @@ describe('section registry', () => {
       { id: 'sec-git-log', label: 'Carreira', order: 4 },
       { id: 'sec-shell', label: 'Shell interativo', order: 5 },
       { id: 'sec-live-metrics', label: 'Medições', order: 6 },
-      { id: 'sec-hottest-takes', label: 'Opiniões', order: 7 },
-      { id: 'sec-guitar', label: 'Guitarra e mixer', order: 8 },
+      { id: 'sec-guitar', label: 'Guitarra e mixer', order: 7 },
+      { id: 'sec-hottest-takes', label: 'Opiniões', order: 8 },
       { id: 'sec-contact', label: 'Contato', order: 9 },
     ]);
     expect(SectionRegistrySchema.safeParse(SECTION_REGISTRY).success).toBe(true);

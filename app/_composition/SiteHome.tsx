@@ -46,10 +46,10 @@ export function SiteHome({ locale }: { locale: SiteLocale }) {
           <GitLogSection locale={locale} defer />
         </ErrorBoundary>
         <ErrorBoundary locale={locale}>
-          <HottestTakesSection locale={locale} defer />
+          <GuitarSection locale={locale} defer />
         </ErrorBoundary>
         <ErrorBoundary locale={locale}>
-          <GuitarSection locale={locale} defer />
+          <HottestTakesSection locale={locale} defer />
         </ErrorBoundary>
       </PageMain>
       <ErrorBoundary locale={locale}>

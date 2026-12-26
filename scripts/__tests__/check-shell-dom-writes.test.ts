@@ -7,6 +7,7 @@ import { afterEach, describe, expect, it } from 'vitest';
 const SUBPROCESS_TEST_TIMEOUT_MS = 60_000;
 const SHELL_DIR = 'features/ask/ui/InteractiveShell';
 const PLACEHOLDER = `${SHELL_DIR}/AnimatedPlaceholder.client.tsx`;
+const TYPED_ANSWER = `${SHELL_DIR}/TypedAnswerLine.client.tsx`;
 
 const SCRIPT = path.resolve('scripts/gates/check-shell-dom-writes.ts');
 const WALK_HELPER = path.resolve('scripts/lib/walk.ts');
@@ -48,6 +49,13 @@ describe('check-shell-dom-writes', { timeout: SUBPROCESS_TEST_TIMEOUT_MS }, () =
     ['textContent assignment', 'node.textContent = text;\n'],
     ['textContent append', 'node.textContent += text;\n'],
     ['innerHTML assignment', 'node.innerHTML = html;\n'],
+    ['outerHTML assignment', 'node.outerHTML = html;\n'],
+    ['setHTMLUnsafe', 'node.setHTMLUnsafe(html);\n'],
+    ['nodeValue assignment', 'text.nodeValue = value;\n'],
+    ['replaceChildren', 'host.replaceChildren(node);\n'],
+    ['replaceWith', 'node.replaceWith(other);\n'],
+    ['insertBefore', 'host.insertBefore(node, other);\n'],
+    ['appendData', 'text.appendData(value);\n'],
   ])('fails a shell source with %s', (_name, line) => {
     const rel = `${SHELL_DIR}/Bad.ts`;
     const result = run({ [rel]: line });
@@ -70,13 +78,32 @@ describe('check-shell-dom-writes', { timeout: SUBPROCESS_TEST_TIMEOUT_MS }, () =
     expect(result.status).toBe(0);
   });
 
-  it('allows the placeholder typewriter and fails the same source under any other path', () => {
-    const source = 'typed.textContent = text;\n';
-    expect(run({ [PLACEHOLDER]: source }).status).toBe(0);
-    const other = `${SHELL_DIR}/Other.client.tsx`;
-    const result = run({ [other]: source });
-    expect(result.status).toBe(1);
-    expect(result.stderr).toContain(other);
+  it.each([
+    ['placeholder', PLACEHOLDER],
+    ['answer', TYPED_ANSWER],
+  ])(
+    'allows the %s typewriter to write text and fails the same source elsewhere',
+    (_name, file) => {
+      const source = 'typed.textContent = text;\nhost.replaceChildren(typed);\n';
+      expect(run({ [file]: source }).status).toBe(0);
+      const other = `${SHELL_DIR}/Other.client.tsx`;
+      const result = run({ [other]: source });
+      expect(result.status).toBe(1);
+      expect(result.stderr).toContain(other);
+    },
+  );
+
+  it.each([
+    ['innerHTML assignment', 'typed.innerHTML = answer;\n'],
+    ['outerHTML assignment', 'typed.outerHTML = answer;\n'],
+    ['insertAdjacentHTML', 'typed.insertAdjacentHTML("beforeend", answer);\n'],
+    ['setHTMLUnsafe', 'typed.setHTMLUnsafe(answer);\n'],
+  ])('fails %s in a typewriter too', (name, source) => {
+    for (const file of [PLACEHOLDER, TYPED_ANSWER]) {
+      const result = run({ [file]: source });
+      expect(result.status).toBe(1);
+      expect(result.stderr).toContain(`${file}:1: ${name}`);
+    }
   });
 
   it('does not scan outside the shell directory', () => {
