@@ -102,6 +102,7 @@ Section bodies are React Server Components, statically generated at build time. 
 - `/`, `/pt`, `/cv`, `/summary`, `/privacy`, `/pt/cv`, `/pt/summary`, `/pt/privacy`, `/links`, `/links/en` and the `/design-system` layout export `ensureStatic = 'navigation'`, so the build fails if one reads `connection()`, `cookies()`, `headers()` or uncached data.
   `__tests__/meta/ensure-static-routes.test.ts` lists the guarded files.
 - `ContactForm` and `InteractiveShell` adopt text typed before they hydrate. The shell form carries a React `action`, so an Enter pressed before hydration is replayed once after it.
+- A shell question has one ending, and it aborts the request whatever ended it. The line that reports a failure or a stop is announced by the output log alone; the status region carries progress and "answer complete".
 
 ### Client islands
 
@@ -221,7 +222,7 @@ app/(en)/design-system/_components/ds-nav.ts  # page tree: feeds the side rail, 
 app/api/ask/route.ts                 # Fluid Compute: LLM streaming via AI Gateway
 app/api/contact/route.ts             # Node: durable contact submission, 200 accepted or 202 queued
 app/api/contact-retry/route.ts       # cron: retry undelivered contact messages
-app/api/error-digest/route.ts        # cron: mail new or noisy client error fingerprints
+app/api/error-digest/route.ts        # cron: mail new or noisy client and server error fingerprints
 app/api/lighthouse/route.ts          # Node: reads the PSI cache
 app/api/erik.json/route.ts           # static profile, cached
 app/api/healthz/route.ts             # liveness: function up, Redis reachable
@@ -241,7 +242,7 @@ features/chrome/ui/                     # app chrome: AppShell slots, SectionNav
 components/Module/                     # terminal module wrapper shared by every section
 features/motion/                       # MatrixRain, CRTOverlay, GlobalMotion, TypeReveal and the motion model
 components/ErrorBoundary/              # client error boundary
-features/errors/server/                # daily error digest: Redis reads and seen markers, mail text, delivery
+features/errors/server/                # error records and the daily digest: Redis writes and reads, mail text, delivery
 features/errors/ui/ErrorPages/         # 404 and 500 bodies, content only (the frame is composed in app/_composition)
 design-system/index.ts                  # public barrel of the primitives
 design-system/components/               # primitives, each with its own CSS
@@ -271,7 +272,7 @@ lib/http/stream-protocol.ts          # NUL-byte error sentinel and parseStreamCh
 lib/dom/prerender.client.ts          # afterActivation: defers load-time effects until a prerendered page is activated
 lib/motion/motion-bootstrap.ts       # the pre-paint script that sets body[data-motion]
 lib/errors/                          # client error bridge, chunk-load recovery, fingerprint
-instrumentation.ts                   # onRequestError: one log line per server error
+instrumentation.ts                   # onRequestError: logs each server error and stores it for the daily digest
 next.config.ts                       # security headers, CSP and the Speculation-Rules header
 vercel.json                          # cron schedules
 
@@ -360,6 +361,8 @@ x-site-locale: en | pt            # page language; picks the language of refusal
   content/ask-errors.ts; the exception stays in the server log. A guard abort
   carries GUARD_ABORT_PREFIX. A model refusal (finish reason `content-filter`)
   sends REFUSAL_PREFIX plus the page-language `refused` line.
+  No frame marks the end: a close without the sentinel reads as a complete
+  answer. A cut in transport reaches the browser as a read error.
 
 → 400 { "error": "..." }   # missing question, invalid body, injection guard
 → 403 { "error": "..." }   # Sec-Fetch-Site or Origin says cross-site
@@ -382,7 +385,8 @@ Checks run in this order (`features/ask/server/preflight.ts`): kill switch, cros
 
 ### Rate limiting and dedup
 
-- 8 questions per IP per rolling hour (Upstash sliding window).
+- 8 questions per IP per rolling hour (Upstash sliding window) and 20 per UTC day (fixed window from 00:00 UTC). The day is asked only after the hour accepts.
+  A client's refusals are counted once until the reported reset, whichever limiter answered. The others are still answered 429 and logged.
   Every client limiter is keyed by the salted SHA-256 IP hash from `clientRateLimitKey` (`lib/server/rate-limit-key.ts`); IPv6 is bucketed by `/64` before hashing.
   Limiters take a branded `RateLimitIdentifier`, so a raw IP fails the type check.
 - The same question (SHA-256) from the same IP hash within 60 seconds returns 429. A visitor whose hash could not be computed takes no lock.
@@ -557,7 +561,7 @@ A change fails to merge if it regresses past a budget.
 ### Server logging
 
 - `lib/log/log.ts` wraps `pino` (pretty in dev, JSON in prod). Correlation ids (`requestId`) are passed explicitly per call.
-- `instrumentation.ts` exports `onRequestError`: each server render, route or action error is logged once as `request.error` with the digest, error name, path without the query, method and route. Headers, query string and error message are never logged.
+- `instrumentation.ts` exports `onRequestError`: each server render, route or action error is logged once as `request.error` with the digest, error name, path without the query, method and route, then stored for the daily digest (see Error capture). Headers, query string and error message are never logged or stored.
 - Every request through `defineHandler` (`/api/contact`, `/api/log`, `/api/log/forget`, `/api/vitals`) or `withRateLimit` (`/api/mcp`, `/api/csp-report`) logs one `api request` line when its response is decided (`withRequestEvent`, `lib/server/route.ts`): `route`, `status`, `durationMs`, `outcome`, `requestId`, `rateLimited`.
   The line carries no IP, hash, body or query string.
 - Every answer that reaches the model logs one `ask completed` line (`features/ask/server/stream-settlement.ts`) with the request id, token counts, cache hit rate, status, truncation flag, prompt version, `ttftMs`, `durationMs` and `finishReason`.
@@ -565,7 +569,7 @@ A change fails to merge if it regresses past a budget.
   `finishReason` is the AI SDK's, and `null` when the run never read it: a provider failure, a guard abort, a stall, the request deadline or a client that left.
 - The `/api/ask` model call sets `recordInputs: false` and `recordOutputs: false` (`features/ask/server/stream-answer.ts`), so AI SDK telemetry events carry neither the question nor the answer.
 
-### Client error capture
+### Error capture
 
 - `lib/errors/error-bridge.client.ts` registers `error` and `unhandledrejection` listeners as an import side effect and POSTs each capture to `/api/log` with level, message, stack, url, release (the commit SHA, the value `/api/healthz` reports), motion state, viewport width and the Next digest.
   Repeats within 100 ms are deduplicated, sending is capped at 200 reports per window, and it backs off after a failure.
@@ -573,14 +577,16 @@ A change fails to merge if it regresses past a budget.
   The reload waits 4 s: Safari aborts a chunk still in flight when the visitor opens another page, and an immediate reload would cancel that navigation.
   When the browser reports that it is offline, at the failure or at the reload, a failed chunk leaves the document and recovery timestamp intact.
   After reconnection, a fresh failure can reload the tab once per ten minutes if session storage is available.
-- `app/api/log/route.ts` validates with zod and stores the record in Upstash KV under `err:{release}:{yyyy-mm-dd}:{fingerprint}` with a 7-day TTL and the stack cut to 4096 characters.
+- `app/api/log/route.ts` validates with zod and stores the record, through `features/errors/server/error-store.ts`, in Upstash KV under `err:{release}:{yyyy-mm-dd}:{fingerprint}` with a 7-day TTL and the stack cut to 4096 characters.
   The fingerprint (`lib/errors/error-fingerprint.ts`) hashes the normalized message and the first three stack frames, so a deploy does not change it.
   Repeats increment a counter; the newest sample is kept separately.
   A report with an invalid or missing release is stored under `unknown`, never refused.
   The limiter is 10 per IP per minute with a daily cap per IP (50) and a shared daily cap (500).
   Reports from foreign scripts or crawlers carry an `origin` tag (set by the server, never the client).
   The IP is discarded after rate limiting: `err:*` records are personal-data-free and outside the erasure scope.
-- `app/api/error-digest/route.ts` (cron GET, `requireCron`) runs `features/errors/server/digest-service.ts`, which mails one digest of fingerprints that are new (no `errseen:{fingerprint}` marker) or with 20 or more reports in the previous UTC day, at most 25 listed, with URLs in messages replaced by `<url>`. It also mails when that day reached the shared daily cap.
+- `instrumentation.ts` stores server errors in the same records: the error name, the stack frames, the route path, the release and the Next digest, never the message, the query, a header or an address.
+  Their fingerprint carries an `srv-` prefix that `/api/log` cannot produce, they have their own cap of 100 a day that client reports do not spend, and a failed write is only logged.
+- `app/api/error-digest/route.ts` (cron GET, `requireCron`) runs `features/errors/server/digest-service.ts`, which mails one digest of fingerprints that are new (no `errseen:{fingerprint}` marker) or with 20 or more reports in the previous UTC day, with URLs in messages replaced by `<url>`. Server and client fingerprints are listed in separate blocks, at most 25 each. It also mails when that day reached the shared daily cap of the client reports.
   Origin-tagged fingerprints are counted in one line, not listed.
   A failed index read answers 503, a failed mail 502.
 
@@ -597,13 +603,13 @@ A change fails to merge if it regresses past a budget.
 
 ### Inspection
 
-Vercel dashboard (Analytics), Vercel runtime logs (the `log.*` JSON lines, filterable by `requestId`, `level`, `route`, `outcome`) and the Upstash console (`SMEMBERS errday:<yyyy-mm-dd>`, `SCAN ask:log:*`, `LRANGE vitals:<yyyy>-W<ww> 0 -1`). There are no client dashboards.
+Vercel dashboard (Analytics), Vercel runtime logs (the `log.*` JSON lines, filterable by `requestId`, `level`, `route`, `outcome`) and the Upstash console (`SMEMBERS errday:<yyyy-mm-dd>`, `HGETALL csp:report:<yyyy-mm-dd>` for the CSP violation counts, `SCAN ask:log:*`, `LRANGE vitals:<yyyy>-W<ww> 0 -1`). There are no client dashboards.
 
 ### Alerting
 
 - `reserveBudget` logs a warning at 80% of the month or day capacity and when the day slice is exhausted; each budget refusal logs `ask refused`. These are log lines, not mail.
 - `/api/psi-refresh` mails through Resend when a strategy has failed 3 runs in a row.
-- `/api/error-digest` mails the daily error digest (see Client error capture).
+- `/api/error-digest` mails the daily error digest (see Error capture).
 - The production smoke workflow opens or updates one GitHub issue when a check fails, `/api/healthz` returns 503 or `/api/status` reports `stale: true` (the refresh timestamp, or either strategy score record, is missing or older than 25 hours).
 - `/api/status` reports each cron job's `lastSuccessAt` and `overdue` (2 hours past its interval) and the `contactGiveUps` count.
 - An external monitor (UptimeRobot, free plan) checks `/api/healthz` every 5 minutes and reads `/api/status` every hour. It alerts by email when the health check fails, or when the status body holds `"overdue":true` or lacks `"contactGiveUps":0`.

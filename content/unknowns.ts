@@ -82,7 +82,7 @@ const unknownsFor = (locale: SiteLocale): Unknowns => {
     learning: learningFor(locale),
     notSpecializing: notSpecializingFor(locale),
     footer: pt
-      ? '> aberto a roles que me pressionem mais em qualquer um dos itens acima.'
+      ? '> aberto a vagas que me exijam mais em qualquer um dos itens acima.'
       : '> open to roles that push me harder on any of the above.',
   });
 };

@@ -50,6 +50,7 @@ scripts/__tests__/check-mutation-changed-source-results.test.ts
 scripts/__tests__/check-mutation-changed-viewer-ranges.test.ts
 scripts/__tests__/check-mutation-weekly.test.ts
 scripts/__tests__/check-no-dashes-bounds.test.ts
+scripts/__tests__/check-no-dashes-conflict.test.ts
 scripts/__tests__/check-no-dashes.test.ts
 scripts/__tests__/check-ratchet.test.ts
 scripts/__tests__/check-route-js.test.ts

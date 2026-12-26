@@ -14,7 +14,7 @@ import { drainRoutes } from '@/tests/e2e/_helpers/routes';
 import { expect, test } from '@/tests/e2e/_helpers/test';
 
 const SENT_AFTER_COMMIT_TIMEOUT_MS = 15_000;
-const DELIVERED_TITLE = '✓ message delivered';
+const DELIVERED_TITLE = '✓ message sent';
 const SUCCESS_TEST_ID = 'contact-success';
 
 test.describe('a send click before the contact form commits is not lost', () => {

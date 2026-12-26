@@ -66,7 +66,7 @@ export const shellStates: Record<SiteLocale, ShellStates> = {
     thinkingElapsed: '[ thinking {seconds}s ]',
     stderrCommand: 'ask:',
     timeoutName: 'timeout',
-    timeoutBody: 'the model went quiet for {seconds}s. The partial answer above is kept.',
+    timeoutBody: 'the model went quiet for {seconds}s.',
     retry: '[ RETRY ]',
     retryLabel: 'Retry the last question',
     tryPrefix: 'try:',
@@ -75,14 +75,14 @@ export const shellStates: Record<SiteLocale, ShellStates> = {
     slowDown: '! slow down: {left} until the next question',
     minutesUnit: 'min',
     secondsUnit: 's',
-    localCommands: 'help, cat stack.md and whoami still work.',
+    localCommands: 'help, contact and whoami still work.',
     rateLimitReady: '> ready: you can ask again',
   },
   [SITE_LOCALE.pt]: {
     thinkingElapsed: '[ pensando {seconds}s ]',
     stderrCommand: 'ask:',
     timeoutName: 'timeout',
-    timeoutBody: 'o modelo ficou em silêncio por {seconds}s. A resposta parcial acima foi mantida.',
+    timeoutBody: 'o modelo ficou em silêncio por {seconds}s.',
     retry: '[ TENTAR DE NOVO ]',
     retryLabel: 'Tentar de novo a última pergunta',
     tryPrefix: 'tente:',
@@ -91,7 +91,7 @@ export const shellStates: Record<SiteLocale, ShellStates> = {
     slowDown: '! vá com calma: {left} até a próxima pergunta',
     minutesUnit: 'min',
     secondsUnit: 's',
-    localCommands: 'help, cat stack.md e whoami continuam funcionando.',
+    localCommands: 'help, contact e whoami continuam funcionando.',
     rateLimitReady: '> pronto: você já pode perguntar de novo',
   },
 };
@@ -154,7 +154,7 @@ export const shellUi: Record<SiteLocale, ShellUi> = {
     serverError: 'The server could not answer. Try again in a minute.',
     requestTooLarge: 'That question is too long. Shorten it and try again.',
     answerWithheld: 'The answer was stopped by a safety check. Try rephrasing the question.',
-    bodyUnavailable: 'response body unavailable',
+    bodyUnavailable: 'no answer came back',
     offline: 'offline: reconnect to ask Claude. Built-in commands still work.',
     networkError: 'Connection failed. Reconnect and retry. Built-in commands still work.',
     localAvailable: 'Built-in commands still work.',
@@ -269,7 +269,7 @@ export const shellUi: Record<SiteLocale, ShellUi> = {
     requestTooLarge: 'Essa pergunta é longa demais. Encurte e tente de novo.',
     answerWithheld:
       'A resposta foi interrompida por uma checagem de segurança. Reformule a pergunta.',
-    bodyUnavailable: 'corpo da resposta indisponível',
+    bodyUnavailable: 'a resposta não chegou',
     offline:
       'offline: reconecte para perguntar ao Claude. Os comandos internos continuam funcionando.',
     networkError:

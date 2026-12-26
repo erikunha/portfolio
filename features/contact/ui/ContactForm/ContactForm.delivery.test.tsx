@@ -39,12 +39,32 @@ describe('contact form delivery states', () => {
     return mounted.container;
   }
 
+  it.each([
+    [SITE_LOCALE.en, '[role or project, company, remote or on-site...]'],
+    [SITE_LOCALE.pt, '[vaga ou projeto, empresa, remoto ou presencial...]'],
+  ])('asks for the message in plain words (%s)', async (locale, placeholder) => {
+    mounted = await mountClient(createElement(ContactForm, contactFormProps(locale)));
+    expect(within(mounted.container).getByPlaceholderText(placeholder)).not.toBeNull();
+  });
+
+  it.each([
+    [SITE_LOCALE.en, 'Retry, or email'],
+    [SITE_LOCALE.pt, 'Tente de novo ou escreva para'],
+  ])('offers the email address after a failed send (%s)', async (locale, sentence) => {
+    const container = await submitResponse(
+      { ok: false, requestId: 'request-id', error: { code: 'internal_error', message: 'x' } },
+      502,
+      locale,
+    );
+    expect(within(container).getByRole('alert').textContent).toContain(sentence);
+  });
+
   it('keeps the delivered success copy and test id', async () => {
     const container = await submitResponse({ ok: true, requestId: 'request-id' }, 200);
     const success = within(container).getByRole('status');
     expect(success.getAttribute('data-testid')).toBe('contact-success');
-    expect(success.textContent).toContain('✓ message delivered');
-    expect(success.textContent).toContain('Reply within 48h.');
+    expect(success.textContent).toContain('✓ message sent');
+    expect(success.textContent).toContain('Reply within 2 working days.');
   });
 
   it('shows a receipt with only the time, without the ref, a copy control or an erase control', async () => {
@@ -64,23 +84,23 @@ describe('contact form delivery states', () => {
     expect(receipt?.textContent).not.toContain('abc-123');
     expect(within(receipt as HTMLElement).queryAllByRole('button')).toHaveLength(0);
     const success = within(container).getByRole('status');
-    expect(success.textContent).toContain('Resposta em até 48h.');
-    expect(success.textContent).toContain('✓ mensagem entregue');
+    expect(success.textContent).toContain('Resposta em até 2 dias úteis.');
+    expect(success.textContent).toContain('✓ mensagem enviada');
   });
 
   it('omits the receipt when the response carries no request id', async () => {
     const container = await submitResponse({ ok: true }, 200);
     const success = within(container).getByRole('status');
-    expect(within(success).getByText('✓ message delivered')).not.toBeNull();
+    expect(within(success).getByText('✓ message sent')).not.toBeNull();
     expect(within(container).queryByTestId('contact-receipt')).toBeNull();
   });
 
   it.each([
-    [{ ok: true, requestId: 'request-id' }, 200, '✓ message delivered'],
+    [{ ok: true, requestId: 'request-id' }, 200, '✓ message sent'],
     [
       { ok: false, requestId: 'request-id', error: { code: 'queued', message: 'Saved for retry' } },
       202,
-      '~ saved, delivery pending',
+      '~ saved, send not confirmed',
     ],
   ])(
     'replaces the form with a focused result while the notice is up (%#)',
@@ -96,11 +116,11 @@ describe('contact form delivery states', () => {
   );
 
   it.each([
-    [{ ok: true, requestId: 'request-id' }, 200, '✓ message delivered'],
+    [{ ok: true, requestId: 'request-id' }, 200, '✓ message sent'],
     [
       { ok: false, requestId: 'request-id', error: { code: 'queued', message: 'Saved for retry' } },
       202,
-      '~ saved, delivery pending',
+      '~ saved, send not confirmed',
     ],
   ])(
     'brings the form back, focused on the message, when the notice is dismissed (%#)',
@@ -131,14 +151,14 @@ describe('contact form delivery states', () => {
   it.each([
     [
       SITE_LOCALE.en,
-      '~ saved, delivery pending',
-      'Message saved. Delivery is pending. Automatic retries are limited to the first 24 hours.',
+      '~ saved, send not confirmed',
+      'Message saved. No automatic retries after 24 hours.',
       'Faster: message on LinkedIn ↗',
     ],
     [
       SITE_LOCALE.pt,
-      '~ salvo, entrega pendente',
-      'Mensagem salva. Entrega pendente. As tentativas automáticas têm uma janela de 24 horas.',
+      '~ salvo, envio não confirmado',
+      'Mensagem salva. Não há reenvio automático depois de 24 horas.',
       'Mais rápido: mensagem no LinkedIn ↗',
     ],
   ])(
@@ -175,7 +195,7 @@ describe('contact form delivery states', () => {
       202,
     );
     const queued = within(container).getByRole('status');
-    expect(within(queued).getByText('~ saved, delivery pending')).not.toBeNull();
+    expect(within(queued).getByText('~ saved, send not confirmed')).not.toBeNull();
     expect(within(container).queryByTestId('contact-queued-ref')).toBeNull();
   });
 
@@ -186,7 +206,7 @@ describe('contact form delivery states', () => {
       'validation_failed',
       'error: could not confirm that your message was sent. Your text',
     ],
-    [SITE_LOCALE.en, 429, 'rate_limited', 'error: too many requests, try again later. Your'],
+    [SITE_LOCALE.en, 429, 'rate_limited', 'error: too many attempts, try again later. Your'],
     [
       SITE_LOCALE.en,
       502,
@@ -197,7 +217,7 @@ describe('contact form delivery states', () => {
       SITE_LOCALE.pt,
       502,
       'storage_unavailable',
-      'erro: não foi possível confirmar que sua mensagem foi salva ou enviada. Seu',
+      'erro: não deu para confirmar se sua mensagem foi salva ou enviada. Seu',
     ],
     [
       SITE_LOCALE.en,
@@ -209,13 +229,13 @@ describe('contact form delivery states', () => {
       SITE_LOCALE.en,
       502,
       'delivery_unavailable',
-      'error: could not confirm that your message was delivered.',
+      'error: could not confirm that your message was sent.',
     ],
     [
       SITE_LOCALE.pt,
       502,
       'delivery_unavailable',
-      'erro: não foi possível confirmar a entrega da sua mensagem.',
+      'erro: não deu para confirmar o envio da sua mensagem.',
     ],
     [SITE_LOCALE.en, 403, 'forbidden_origin', 'error: this form only works on the site itself.'],
     [SITE_LOCALE.pt, 403, 'forbidden_origin', 'erro: este formulário só funciona no próprio site.'],
@@ -229,14 +249,9 @@ describe('contact form delivery states', () => {
       SITE_LOCALE.pt,
       502,
       'internal_error',
-      'erro: não foi possível confirmar o envio da sua mensagem. Seu texto',
+      'erro: não deu para confirmar o envio da sua mensagem. Seu texto',
     ],
-    [
-      SITE_LOCALE.pt,
-      429,
-      'rate_limited',
-      'erro: muitas requisições, tente novamente mais tarde. Seu',
-    ],
+    [SITE_LOCALE.pt, 429, 'rate_limited', 'erro: muitas tentativas, tente de novo mais tarde. Seu'],
   ])(
     'shows localized copy for the error code, never the server message (%s %s)',
     async (locale, status, code, expected) => {

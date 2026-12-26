@@ -12,7 +12,7 @@ export const HIRING_REASONS = [
 
 export const HIRING_ANSWER_EXAMPLE: Record<SiteLocale, string> = {
   [SITE_LOCALE.en]:
-    "Erik's strongest case is measured frontend work: at Raylu he rebuilt the four main list screens in Next.js and React, and layout shift on the pipelines route fell from 0.166 to 0 in production builds. He also ships applied AI behind a gate: on this portfolio, a model change goes live only if CI passes an eval against the live model (https://github.com/erikunha/portfolio). Which role are you hiring for?",
+    "Erik's strongest case is measured frontend work: at Raylu he rebuilt the four main list screens in Next.js and React, and layout shift on the pipelines route fell from 0.166 to 0 in production builds. He also ships applied AI behind a gate: on this portfolio, a model change goes live only if CI passes an eval against the live model (https://github.com/erikunha/portfolio). Ask again and name the role.",
   [SITE_LOCALE.pt]:
-    'O argumento mais forte do Erik é frontend com resultado medido: na Raylu, ele reconstruiu as quatro telas principais de listagem, e o layout shift na rota de pipelines caiu de 0,166 para 0 em builds de produção. Ele também faz IA aplicada com controle: neste portfólio, uma troca de modelo só vai ao ar se passar em um eval no CI (https://github.com/erikunha/portfolio). Para qual vaga seria?',
+    'O argumento mais forte do Erik é frontend com resultado medido: na Raylu, ele reconstruiu as quatro telas principais de listagem, e o layout shift na rota de pipelines caiu de 0,166 para 0 em builds de produção. Ele também faz IA aplicada com controle: neste portfólio, uma troca de modelo só vai ao ar se passar em um eval no CI (https://github.com/erikunha/portfolio). Pergunte de novo citando a vaga.',
 };

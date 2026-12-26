@@ -42,6 +42,7 @@ import { usePrivacyCommands } from './usePrivacyCommands.client';
 
 const COMMAND_FIELD = 'command';
 const HELD_LINE = '[data-held]';
+const SUBPIXEL_PX = 1;
 const ANNOUNCER_REGION_ATTRIBUTES = { 'aria-live': 'polite', 'aria-atomic': true } as const;
 
 type Prompt = ReturnType<typeof usePrompt>;
@@ -106,11 +107,13 @@ function usePrompt() {
 function useFeed(history: Line[], typedFrom: number | null) {
   const ref = useRef<HTMLDivElement>(null);
   const followRef = useRef(true);
+  const topRef = useRef(0);
   const revealedRef = useRef(history);
 
   const keepEndInView = () => {
     if (ref.current && followRef.current) {
       ref.current.scrollTop = ref.current.scrollHeight;
+      topRef.current = ref.current.scrollTop;
     }
   };
 
@@ -132,7 +135,11 @@ function useFeed(history: Line[], typedFrom: number | null) {
     onScroll: (event: UIEvent<HTMLDivElement>) => {
       const feed = event.currentTarget;
       const lineHeight = Number.parseFloat(getComputedStyle(feed).lineHeight);
-      followRef.current = feed.scrollHeight - feed.scrollTop - feed.clientHeight <= lineHeight;
+      const gap = feed.scrollHeight - feed.scrollTop - feed.clientHeight;
+      const moved = feed.scrollTop - topRef.current;
+      topRef.current = feed.scrollTop;
+      if (moved > 0) followRef.current = gap <= lineHeight;
+      else if (moved < 0) followRef.current &&= gap < SUBPIXEL_PX;
     },
   };
 }
@@ -324,6 +331,7 @@ export function InteractiveShell({
     onConversationForgotten,
   });
   const feed = useFeed(history, stream.typedFrom);
+  const newestLimit = history.findLast((line) => line.kind === ShellLineKind.RateLimit);
   const runCommand = createCommandRunner(ui, prompt, stream, {
     announce,
     runPrivacy,
@@ -383,6 +391,7 @@ export function InteractiveShell({
                 states={states}
                 isMobile={isMobile}
                 announce={announce}
+                onReady={line === newestLimit ? announce : undefined}
                 onRetry={runCommand}
                 busy={stream.busy}
                 onConversationForgotten={onConversationForgotten}

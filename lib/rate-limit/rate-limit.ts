@@ -2,11 +2,11 @@ import { type Duration, Ratelimit } from '@upstash/ratelimit';
 import { log } from '@/lib/log/log';
 import { FORGET_WINDOW, FORGET_WINDOW_REQUESTS } from '@/lib/rate-limit/forget-limits';
 import { getRedis, isRedisNotConfigured } from '@/lib/redis/redis';
-import { createFallbackLimiter } from '@/lib/server/fallback-limit';
+import { createFallbackLimiter, createRefusalMemory } from '@/lib/server/fallback-limit';
 import type { RateLimitIdentifier } from '@/lib/server/rate-limit-key';
 
-type LimitResult = { success: boolean; reset?: number };
-type Decide = (identifier: RateLimitIdentifier) => Promise<LimitResult & { reason?: string }>;
+export type LimitResult = { success: boolean; reset?: number; reason?: string; repeat?: true };
+type Decide = (identifier: RateLimitIdentifier) => Promise<LimitResult>;
 
 export interface ClientRateLimiter {
   limit(identifier: RateLimitIdentifier): Promise<LimitResult>;
@@ -34,6 +34,7 @@ const CSP_COUNT_GLOBAL_KEY = 'global';
 const VITALS_DAILY_CAP = 20_000;
 const VITALS_IP_DAILY_CAP = 40;
 const VITALS_GLOBAL_KEY = 'global';
+const ASK_DAILY_CAP = 20;
 const CONTACT_DAILY_CAP = 10;
 const CONTACT_TIMEOUT_MS = 1_000;
 const UNSTORED_SEND_CAP = 20;
@@ -71,6 +72,12 @@ const LIMITERS = {
     prefix: 'rl:vitals:auto:ipday',
   },
   ask: { algorithm: 'slidingWindow', limit: 8, window: '1 h', prefix: 'rl:ask' },
+  askDaily: {
+    algorithm: 'fixedWindow',
+    limit: ASK_DAILY_CAP,
+    window: '24 h',
+    prefix: 'rl:ask:day',
+  },
   contact: {
     algorithm: 'slidingWindow',
     limit: 3,
@@ -151,7 +158,7 @@ function errorName(err: unknown): string {
   return err instanceof Error ? err.name : typeof err;
 }
 
-function inMemory(name: 'ask' | 'contact' | 'contactDaily'): Decide {
+function inMemory(name: 'ask' | 'askDaily' | 'contact' | 'contactDaily'): Decide {
   const { limit, window } = LIMITERS[name];
   const limiter = createFallbackLimiter({
     limit,
@@ -170,7 +177,17 @@ function inTurn(first: Decide, second: Decide | undefined): Decide {
   };
 }
 
-function withFallback(name: 'ask' | 'contact', daily?: 'contactDaily'): () => ClientRateLimiter {
+function repeatMarker(): (decide: Decide) => ClientRateLimiter {
+  const mark = createRefusalMemory({ maxKeys: FALLBACK_MAX_KEYS, now: () => Date.now() });
+  return (decide) => ({
+    limit: async (identifier) => mark(identifier, await decide(identifier)),
+  });
+}
+
+function withFallback(
+  name: 'ask' | 'contact',
+  daily?: 'askDaily' | 'contactDaily',
+): () => ClientRateLimiter {
   const fallback = inTurn(inMemory(name), daily && inMemory(daily));
   const decideAlone = (identifier: RateLimitIdentifier, cause: string): Promise<LimitResult> => {
     log.error('rate-limit shared store unavailable, using in-memory fallback', {
@@ -179,24 +196,23 @@ function withFallback(name: 'ask' | 'contact', daily?: 'contactDaily'): () => Cl
     });
     return fallback(identifier);
   };
+  const marked = repeatMarker();
   const guard = (shared: ReturnType<typeof limiterFor>): ClientRateLimiter => {
     const decide = inTurn(
       (identifier) => shared.limit(identifier),
       daily && ((identifier) => limiterFor(daily).limit(identifier)),
     );
-    return {
-      ...shared,
-      async limit(identifier) {
-        try {
-          const result = await decide(identifier);
-          if (result.reason !== 'timeout') return result;
-        } catch (err) {
-          if (isRedisNotConfigured(err)) throw err;
-          return decideAlone(identifier, errorName(err));
-        }
-        return decideAlone(identifier, 'timeout');
-      },
-    };
+    const guarded = marked(async (identifier) => {
+      try {
+        const result = await decide(identifier);
+        if (result.reason !== 'timeout') return result;
+      } catch (err) {
+        if (isRedisNotConfigured(err)) throw err;
+        return decideAlone(identifier, errorName(err));
+      }
+      return decideAlone(identifier, 'timeout');
+    });
+    return { ...shared, ...guarded };
   };
   let guarded: ClientRateLimiter | undefined;
   return () => {
@@ -205,12 +221,12 @@ function withFallback(name: 'ask' | 'contact', daily?: 'contactDaily'): () => Cl
       return guarded;
     } catch (err) {
       if (isRedisNotConfigured(err)) throw err;
-      return { limit: (identifier) => decideAlone(identifier, errorName(err)) };
+      return marked((identifier) => decideAlone(identifier, errorName(err)));
     }
   };
 }
 
-export const getAskLimit = withFallback('ask');
+export const getAskLimit = withFallback('ask', 'askDaily');
 
 export const getContactLimit = withFallback('contact', 'contactDaily');
 

@@ -5,6 +5,7 @@ import { act } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { MountedClient } from '@/__tests__/helpers/render';
 import { renderShell, submitCommand, typeCommand } from '@/__tests__/helpers/shell';
+import { serverErrorCore } from '@/content/server-error-core';
 import { SHELL_LIMITS, shellStates, shellUi } from '@/content/shell-ui';
 import { SITE_LOCALE, type SiteLocale } from '@/content/site-locale';
 
@@ -86,13 +87,13 @@ describe('InteractiveShell when our own code fails', () => {
   });
 
   it.each([SITE_LOCALE.en, SITE_LOCALE.pt])(
-    'reports the defect once, says the server failed and restores the question in %s',
+    'reports the defect once, takes the blame and restores the question in %s',
     async (locale) => {
       const defect = breakDecoding();
       serve(textReply);
 
       const container = await ask(locale);
-      await settledWith(container, shellUi[locale].serverError, locale);
+      await settledWith(container, serverErrorCore[locale].message, locale);
 
       expect(reportError.mock.calls).toEqual([[defect]]);
       expect(feed(container, locale)).not.toContain(shellUi[locale].networkError);
@@ -105,7 +106,7 @@ describe('InteractiveShell when our own code fails', () => {
     serve(textReply);
 
     const container = await ask();
-    await settledWith(container, ui.serverError);
+    await settledWith(container, serverErrorCore[SITE_LOCALE.en].message);
 
     await vi.waitFor(() => expect(reports).toHaveLength(1));
     expect(reports[0]).toContain('decode is broken');

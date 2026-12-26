@@ -40,3 +40,16 @@ describe('ask daily budget error', () => {
     }
   });
 });
+
+describe('ask question limit error', () => {
+  it.each([
+    [SITE_LOCALE.en, `question limit reached: try again later or email ${social.email}`],
+    [
+      SITE_LOCALE.pt,
+      `limite de perguntas atingido: tente de novo mais tarde ou escreva para ${social.email}`,
+    ],
+  ])('sends a %s caller to the email, with no one hour promise', (locale, sentence) => {
+    expect(askErrors[locale].rateLimited).toBe(sentence);
+    expect(askErrors[locale].rateLimited).not.toMatch(/hour|hora/i);
+  });
+});

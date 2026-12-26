@@ -75,15 +75,20 @@ function reject(response: Response): PreflightResult {
   return { ok: false, response };
 }
 
-const NOT_LIMITED = { limited: false, retryAfter: null } as const;
+type AskRateDecision =
+  { limited: false } | { limited: true; retryAfter: number | null; repeat: boolean };
 
-async function checkRateLimit(
-  identifier: RateLimitIdentifier,
-): Promise<{ limited: boolean; retryAfter: number | null }> {
+const NOT_LIMITED = { limited: false } as const;
+
+async function checkRateLimit(identifier: RateLimitIdentifier): Promise<AskRateDecision> {
   try {
-    const { success, reset } = await getAskLimit().limit(identifier);
+    const { success, reset, repeat } = await getAskLimit().limit(identifier);
     if (success) return NOT_LIMITED;
-    return { limited: true, retryAfter: retryAfterSeconds(reset, Date.now()) };
+    return {
+      limited: true,
+      retryAfter: retryAfterSeconds(reset, Date.now()),
+      repeat: repeat === true,
+    };
   } catch (limitErr) {
     if (isRedisNotConfigured(limitErr)) noteRedisSkipped();
     else {
@@ -158,9 +163,13 @@ type Caller = {
   rateLimitKey: RateLimitIdentifier;
 };
 
-function recordRefusal({ requestId, rateLimitKey }: Caller, status: AskRefusalStatus): void {
+function recordRefusal(
+  { requestId, rateLimitKey }: Caller,
+  status: AskRefusalStatus,
+  opts?: { count: boolean },
+): void {
   log.info('ask refused', { requestId, ipHash: rateLimitKey, status });
-  afterResponse(() => countAskRefusal(status));
+  if (opts?.count !== false) afterResponse(() => countAskRefusal(status));
 }
 
 function rateLimited(
@@ -244,10 +253,10 @@ export async function preflightAsk(req: Request): Promise<PreflightResult> {
   const startedAt = Date.now();
   const caller = await identifyCaller(req, requestId);
 
-  const { limited, retryAfter } = await checkRateLimit(caller.rateLimitKey);
-  if (limited) {
-    recordRefusal(caller, 'rate-limited');
-    return rateLimited(requestId, pageLocale, retryAfter);
+  const decision = await checkRateLimit(caller.rateLimitKey);
+  if (decision.limited) {
+    recordRefusal(caller, 'rate-limited', { count: !decision.repeat });
+    return rateLimited(requestId, pageLocale, decision.retryAfter);
   }
 
   if (hasUnsupportedContentType(req)) {

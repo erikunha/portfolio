@@ -15,7 +15,7 @@ const serverErrorCoreFor = (locale: SiteLocale): ServerErrorCore => {
     message: pt
       ? 'Algo quebrou do nosso lado. Tente de novo em um minuto.'
       : 'Something broke on our side. Try again in a minute.',
-    retryLabel: pt ? 'TENTAR NOVAMENTE' : 'TRY AGAIN',
+    retryLabel: pt ? 'TENTAR DE NOVO' : 'TRY AGAIN',
     refLabel: 'ref',
     home: { label: pt ? 'IR PARA O INÍCIO' : 'GO HOME', href: localizedPath(locale, '/') },
   };

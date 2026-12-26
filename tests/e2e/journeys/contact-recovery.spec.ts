@@ -89,7 +89,7 @@ for (const locale of Object.values(SITE_LOCALE)) {
       expect(posts.count(), 'one failed send and one delivered resend').toBe(2);
     });
 
-    test('a 502 delivery_unavailable says delivery could not be confirmed, keeps the text and leaves submit usable', async ({
+    test('a 502 delivery_unavailable says the send could not be confirmed, keeps the text and leaves submit usable', async ({
       page,
     }) => {
       const state: MockState = { contact: 'delivery-unavailable', log: 'accept' };
@@ -104,7 +104,6 @@ for (const locale of Object.values(SITE_LOCALE)) {
       const alert = form.getByRole('alert');
       await expect(alert).toContainText(errors.retryUnavailable);
       await expect(alert).not.toContainText(errors.requestFailed);
-      await expect(alert).not.toContainText(errors.storageUnavailable);
       await expectFieldsKept(page);
       await expect(page.getByTestId('contact-success')).toHaveCount(0);
       await expect(page.getByTestId('contact-queued')).toHaveCount(0);

@@ -203,7 +203,7 @@ For example, `InteractiveShell` dispatches `shell-cmd-run` and the `Footer.clien
 
 Islands use one of two rendering rules, to protect INP:
 - **Render through React:** the default. The `InteractiveShell` transcript renders this way, and no streamed text is React state.
-- **Mutate the DOM directly (no per-frame React state):** the Hero boot loop (`HeroBootAnimation` → `features/home/hero/ui/HeroBootAnimation/boot-animation.ts`, timing in `features/home/hero/model/boot-timing.ts`) and `RoleTyper` use `node.textContent =` typewriter mutation with `setTimeout`, never per-character `useState`.
+- **Mutate the DOM directly (no per-frame React state):** the Hero boot loop (`HeroBootAnimation` → `features/home/hero/ui/HeroBootAnimation/boot-animation.ts`, timing in `features/home/hero/model/boot-timing.ts`) and `RoleTyper` use `node.textContent =` typewriter mutation with `setTimeout`, never per-character `useState`. The typed line of the shell answer (`TypedAnswerLine`) appends to one text node per animation frame.
   The DAW faders/knobs/VU meters update `style`/`setAttribute`/`className` directly on drag.
   `useLiveMeter` moves the filled squares of the desktop and the phone meter at random between two squares and the channel level, through `className`.
   It runs only in the viewport and with the MOTION switch on, and it holds for about 1.5 seconds after a visitor sets the level. The slider value stays the channel level.
@@ -211,8 +211,8 @@ Islands use one of two rendering rules, to protect INP:
   The typed shell answer paints the same way. The streamed `/api/ask` answer goes to a store outside React (`typed-answer.ts`), and `TypedAnswerLine` paints it into its own node, at most once per `requestAnimationFrame` and with no render.
   The resolved text is only appended to, so a selection in it stays, and only the last few letters are rewritten.
   `typist.ts` sets the rhythm: letters come at an uneven pace, a pause follows a clause or a sentence, and each new letter shows as a green symbol before it resolves. A long backlog speeds the typing up.
-  When the stream ends, the whole answer enters the log at once for assistive technology, visually hidden (`data-held`) while the `aria-hidden` typed copy catches up. Escape, the next command or focus on a held line shows it whole, and the feed keeps its end in view when the held lines enter it.
-  A held line cannot be selected, so a copy during typing has the answer once. With MOTION off or in a hidden tab the answer is never held.
+  When the stream ends, the whole answer enters the log at once for assistive technology, visually hidden (`data-held`) while the `aria-hidden` typed copy catches up. Escape, the next command, focus on a held line or hiding the shell shows it whole, and the feed keeps its end in view when the held lines enter it.
+  A held line cannot be selected, so a copy during typing has the answer once. With MOTION off, or in a tab already hidden when the stream ends, the answer is never held.
 
 Keep animation and drag updates off per-character React state. See the behavioral tests of each island.
 

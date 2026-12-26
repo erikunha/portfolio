@@ -51,7 +51,7 @@ describe('InteractiveShell r106 controls', () => {
     act(() => shellInput(container).focus());
     await submitQuestion(container, 'offline question');
     expect(container.querySelector('[data-kind="error"]')?.textContent).toContain('offline');
-    expect(within(container).getByRole('status').textContent).toContain('offline');
+    expect(within(container).getByRole('status').textContent).not.toContain('offline');
     expect(shellInput(container).value).toBe('offline question');
     expect(document.activeElement).toBe(shellInput(container));
     expect(within(container).queryByTestId('shell-receipt')).toBeNull();
@@ -78,7 +78,7 @@ describe('InteractiveShell r106 controls', () => {
     });
     expect(signal?.aborted).toBe(true);
     expect(container.querySelector('[data-kind="error"]')?.textContent).toContain('went quiet');
-    expect(within(container).getByRole('status').textContent).toContain('went quiet');
+    expect(within(container).getByRole('status').textContent).not.toContain('went quiet');
     expect(shellInput(container).value).toBe('slow question');
     expect(within(container).getByRole('log').getAttribute('aria-busy')).toBe('false');
     vi.stubGlobal(
@@ -139,7 +139,7 @@ describe('InteractiveShell r106 controls', () => {
     await submitQuestion(container, 'question to keep');
     await flushFrames();
     await setupUser().click(stopButton(container));
-    expect(within(container).getByRole('status').textContent).toContain('incomplete');
+    expect(within(container).getByRole('log').textContent).toContain('incomplete');
     expect(shellInput(container).value).toBe('question to keep');
   });
 

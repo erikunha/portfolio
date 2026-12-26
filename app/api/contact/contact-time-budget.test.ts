@@ -6,6 +6,7 @@ import {
 } from '@/tests/mocks/stalled-resend-send';
 import { sharedFakeRedis as redis } from '@/tests/support/fake-redis';
 import { spyOnLog } from '@/tests/support/log';
+import { type RealDigests, trackRealDigests } from '@/tests/support/real-digests';
 
 const START = new Date('2026-12-12T12:00:00.000Z');
 const STEP_MS = 100;
@@ -21,9 +22,11 @@ const SLOW_UPLOAD_MS = 2_000;
 const BODY_DEADLINE_MS = 5_000;
 const LATE_UPLOAD_MS = 16_500;
 const REQUEST_BUDGET_MS = 18_000;
+const BUSY_MACHINE_DIGEST_MS = 150;
 
 const send = vi.fn();
 let POST: (req: NextRequest) => Promise<Response>;
+let digests: RealDigests;
 
 vi.mock('@upstash/redis', async () => {
   const { sharedFakeRedis } = await import('@/tests/support/fake-redis');
@@ -64,6 +67,7 @@ function slowUpload(arrivesAfterMs = SLOW_UPLOAD_MS): ReadableStream<Uint8Array>
 
 async function realTicks() {
   for (let tick = 0; tick < TICKS_PER_STEP; tick += 1) {
+    await digests.settled();
     await new Promise((resolve) => setImmediate(resolve));
   }
 }
@@ -94,6 +98,7 @@ beforeEach(async () => {
   redis.recover();
   await redis.flushall();
   spyOnLog();
+  digests = trackRealDigests();
   vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'Date'], now: START });
   driveAbortTimeoutWithFakeTimers();
 });
@@ -105,6 +110,19 @@ afterEach(() => {
 });
 
 describe('POST /api/contact time budget', () => {
+  it('measures the same time when the machine is slow to hash', async () => {
+    digests = trackRealDigests(BUSY_MACHINE_DIGEST_MS);
+    redis.hangCommand('eval');
+    redis.hangCommand('set');
+    send.mockImplementation(stalledUntilAborted);
+
+    const outcome = await answer(post());
+
+    expect(outcome.elapsedMs).toBe(
+      LIMITER_DEADLINE_MS + SAVE_DEADLINE_MS + RESEND_DEADLINE_MS + QUEUE_DEADLINE_MS,
+    );
+  });
+
   it('still tries the email and answers in 16 seconds when the store says nothing', async () => {
     redis.hangCommand('eval');
     redis.hangCommand('set');

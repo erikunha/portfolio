@@ -119,6 +119,46 @@ export const RETIRED_CLAIMS: RetiredClaim[] = [
     reason:
       'master profile ID-14 excludes iGaming employers from the target, so no surface labels the work or the audience with that word',
   },
+  {
+    name: 'offline queue promise',
+    pattern: /forms will wait|formul[aá]rios esperam/i,
+    reason: 'there is no client queue: an offline send fails',
+  },
+  {
+    name: 'partial answer kept on timeout',
+    pattern: /partial answer above is kept|resposta parcial acima foi mantida/i,
+    reason: 'a timeout can happen before any text arrives',
+  },
+  {
+    name: 'data input placeholder',
+    pattern: /ready for data input|pronto para receber dados/i,
+    reason: 'the message field says what to write, in plain words',
+  },
+  {
+    name: 'filter jargon in the refusal',
+    pattern: /role tokens|tokens de papel/i,
+    reason: 'the refusal uses plain words and does not describe the filter',
+  },
+  {
+    name: 'message delivered',
+    pattern: /message delivered|mensagem entregue/i,
+    reason: 'the provider accepting a message does not prove delivery',
+  },
+  {
+    name: 'second Portuguese retry form',
+    pattern: /tentar novamente|tente novamente/i,
+    reason: 'Portuguese has one retry form: tente de novo',
+  },
+  {
+    name: 'untranslated roles',
+    pattern: /a roles que/i,
+    reason: 'Portuguese copy says vagas',
+  },
+  {
+    name: 'weekly video cadence',
+    pattern: /new video every week|v[ií]deo novo toda semana/i,
+    reason: 'no weekly publishing cadence is claimed',
+  },
 ];
 
 export const RENDERED_ROUTES = [

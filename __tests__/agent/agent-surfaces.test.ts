@@ -61,6 +61,35 @@ describe('public/.well-known/agent.json', () => {
   });
 });
 
+describe('published ask limits', () => {
+  it('states in agent.json that the daily window ends at 00:00 UTC', () => {
+    const manifest = JSON.parse(readFileSync(AGENT_JSON_PATH, 'utf8')) as {
+      endpoints?: { name: string; rateLimit?: unknown }[];
+    };
+
+    expect(
+      manifest.endpoints?.find((endpoint) => endpoint.name === 'ask')?.rateLimit,
+    ).toMatchObject({
+      requests: 8,
+      window: '1h',
+      daily: { requests: 20, window: '24h', resetsAt: '00:00 UTC' },
+    });
+  });
+
+  it('tells an MCP client the hourly limit and the UTC day limit', async () => {
+    const client = await connectTestClient();
+    try {
+      const { tools } = await client.listTools();
+
+      expect(tools.find((tool) => tool.name === 'ask_erik')?.description).toContain(
+        '8 questions per rolling hour and 20 per UTC day, which starts at 00:00 UTC',
+      );
+    } finally {
+      await client.close();
+    }
+  });
+});
+
 describe('MCP server tool surface', () => {
   it('exposes exactly the tools get_profile and ask_erik', async () => {
     const client = await connectTestClient();

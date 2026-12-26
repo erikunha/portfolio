@@ -5,8 +5,8 @@ import { EMAIL_ADDRESS, LINKEDIN_URL } from './social-urls';
 import { WORK_SCOPE } from './work-scope';
 
 const REPLY_WINDOW: Record<SiteLocale, string> = {
-  [SITE_LOCALE.en]: 'within 48h',
-  [SITE_LOCALE.pt]: 'em até 48h',
+  [SITE_LOCALE.en]: 'within 2 working days',
+  [SITE_LOCALE.pt]: 'em até 2 dias úteis',
 };
 const RETRY_WINDOW_HOURS = 24;
 const ERIK_PLACE = 'São Paulo';
@@ -15,7 +15,7 @@ const noticesFor = (locale: SiteLocale) => {
   const pt = locale === SITE_LOCALE.pt;
   return {
     success: {
-      title: pt ? '✓ mensagem entregue' : '✓ message delivered',
+      title: pt ? '✓ mensagem enviada' : '✓ message sent',
       message: pt ? `Resposta ${REPLY_WINDOW[locale]}.` : `Reply ${REPLY_WINDOW[locale]}.`,
       receipt: {
         atLabel: pt ? 'em' : 'at',
@@ -23,10 +23,10 @@ const noticesFor = (locale: SiteLocale) => {
       },
     },
     queued: {
-      title: pt ? '~ salvo, entrega pendente' : '~ saved, delivery pending',
+      title: pt ? '~ salvo, envio não confirmado' : '~ saved, send not confirmed',
       message: pt
-        ? `Mensagem salva. Entrega pendente. As tentativas automáticas têm uma janela de ${RETRY_WINDOW_HOURS} horas.`
-        : `Message saved. Delivery is pending. Automatic retries are limited to the first ${RETRY_WINDOW_HOURS} hours.`,
+        ? `Mensagem salva. Não há reenvio automático depois de ${RETRY_WINDOW_HOURS} horas.`
+        : `Message saved. No automatic retries after ${RETRY_WINDOW_HOURS} hours.`,
       fasterLabel: pt ? 'Mais rápido:' : 'Faster:',
       linkLabel: pt ? 'mensagem no LinkedIn' : 'message on LinkedIn',
       linkGlyph: '↗',
@@ -129,11 +129,11 @@ const timezonePlannerFor = (locale: SiteLocale) => {
       added: pt ? 'adicionado à sua mensagem' : 'added to your message',
       focusLink: pt ? 'editar mensagem ↑' : 'edit message ↑',
       line: pt
-        ? `Uma chamada às {you} no meu horário ({city}) funciona para você? Para você seriam {erik} em ${ERIK_PLACE}.`
-        : `Would a call at {you} my time ({city}) work for you? That is {erik} for you in ${ERIK_PLACE}.`,
+        ? `Uma chamada em dia útil às {you} no meu horário ({city}) funciona para você? Para você seriam {erik} em ${ERIK_PLACE}.`
+        : `Would a call at {you} my time ({city}), on a working day, work for you? That is {erik} for you in ${ERIK_PLACE}.`,
       sameZoneLine: pt
-        ? 'Uma chamada às {you} funciona para você? Estamos no mesmo fuso horário.'
-        : 'Would a call at {you} work for you? We are on the same clock.',
+        ? 'Uma chamada em dia útil às {you} funciona para você? Estamos no mesmo fuso horário.'
+        : 'Would a call at {you}, on a working day, work for you? We are on the same clock.',
     },
   };
 };
@@ -179,7 +179,9 @@ const contactFieldsFor = (locale: SiteLocale) => {
     requiredNote: pt ? 'Todos os campos são obrigatórios.' : 'All fields are required.',
     namePlaceholder: pt ? 'seu nome' : 'your name',
     emailPlaceholder: 'you@company.com',
-    messagePlaceholder: pt ? '[PRONTO PARA RECEBER DADOS...]' : '[READY FOR DATA INPUT...]',
+    messagePlaceholder: pt
+      ? '[vaga ou projeto, empresa, remoto ou presencial...]'
+      : '[role or project, company, remote or on-site...]',
   };
 };
 
@@ -205,7 +207,7 @@ const contactRecoveryFor = (locale: SiteLocale) => {
   const pt = locale === SITE_LOCALE.pt;
   return {
     retained: pt ? 'Seu texto continua aqui.' : 'Your text is still here.',
-    retryEmail: pt ? 'Tente novamente, ou envie email' : 'Retry, or email',
+    retryEmail: pt ? 'Tente de novo ou escreva para' : 'Retry, or email',
     mailtoSubject: pt ? '[ref {ref}] contato' : '[ref {ref}] contact',
     mailtoBody: pt ? 'ref: {ref}\n\n{text}' : 'ref: {ref}\n\n{text}',
     counterSeparator: '/',
@@ -256,19 +258,19 @@ const contactErrorsFor = (locale: SiteLocale): ContactContent['errors'] => {
         : 'use at most {max} characters, you have {count}',
     },
     storageUnavailable: pt
-      ? 'não foi possível confirmar que sua mensagem foi salva ou enviada'
+      ? 'não deu para confirmar se sua mensagem foi salva ou enviada'
       : 'could not confirm that your message was saved or sent',
     retryUnavailable: pt
-      ? 'não foi possível confirmar a entrega da sua mensagem'
-      : 'could not confirm that your message was delivered',
+      ? 'não deu para confirmar o envio da sua mensagem'
+      : 'could not confirm that your message was sent',
     forbiddenOrigin: pt
       ? 'este formulário só funciona no próprio site'
       : 'this form only works on the site itself',
     rateLimited: pt
-      ? 'muitas requisições, tente novamente mais tarde'
-      : 'too many requests, try again later',
+      ? 'muitas tentativas, tente de novo mais tarde'
+      : 'too many attempts, try again later',
     requestFailed: pt
-      ? 'não foi possível confirmar o envio da sua mensagem'
+      ? 'não deu para confirmar o envio da sua mensagem'
       : 'could not confirm that your message was sent',
   };
 };
