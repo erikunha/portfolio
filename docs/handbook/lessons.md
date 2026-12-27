@@ -16,8 +16,8 @@ The prompt for a manual or agent review that applies these rules to a diff is `d
 | a push (also read the pre-push judgement list) | 3, 18, 20, 41, 57 |
 | a commit, a pull request or a review | 1, 2, 11, 12, 16, 23, 52 |
 | docs or decisions | 6, 10, 13, 24, 25 |
-| something a visitor can see | 4, 5, 39 |
-| CSS, a component or UI behaviour | 8, 19, 21, 29, 37, 42, 49, 50 |
+| something a visitor can see | 4, 5, 39, 68 |
+| CSS, a component or UI behaviour | 8, 19, 21, 29, 37, 42, 49, 50, 67, 68 |
 | a browser test or a capture | 22, 26, 27, 28, 31, 32, 33, 34, 35, 36, 38, 40, 54, 56, 58, 59, 65 |
 | a unit or policy test | 9, 47, 48, 55, 66 |
 | CI, gates, scripts or dependencies | 30, 51, 53, 60, 61 |
@@ -242,6 +242,16 @@ The prompt for a manual or agent review that applies these rules to a diff is `d
 66. `querySelector` returns `null`, not `undefined`, when nothing matches, so a test asserts presence
     with `.not.toBeNull()`. An assertion that the result is defined passes with the element missing.
     Check: read the assertion on every `querySelector` result in the test.
+67. A `history.replaceState` or `pushState` call that a framework patches is never followed by a
+    queued `location` navigation. Next commits the router when either is called, so WebKit writes
+    the old address back first, the navigation becomes a hash jump, fires `popstate` and can loop
+    until WebKit refuses more history calls. Let the link load the document by itself. Check: drive
+    the journey in WebKit and count documents and `popstate` events, as
+    `tests/e2e/journeys/error-navigation.spec.ts` does.
+68. A query marker carries a value, and the value is no path segment of the site.
+    `@vercel/analytics` turns each search value into a route pattern, so an empty value counts `/`
+    under the marker's own name, as in `/[error]`. Check:
+    `app/_composition/failed-address-analytics.test.ts`.
 
 ## Pre-push judgement list
 

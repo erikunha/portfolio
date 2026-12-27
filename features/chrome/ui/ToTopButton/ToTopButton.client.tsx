@@ -11,14 +11,16 @@ export function ToTopButton() {
 
   useEffect(() => {
     let state: ToTopState = { visible: false, anchor: window.scrollY };
-    let previousScrollY = window.scrollY;
+    let wasBelowTop = window.scrollY > 0;
     const onScroll = () => {
       state = nextToTopState(state, window.scrollY);
       setVisible(state.visible);
-      const cameFromBelow = previousScrollY > 0;
-      previousScrollY = window.scrollY;
-      if (cameFromBelow && !window.scrollY && window.location.hash) {
-        window.history.replaceState(null, '', window.location.pathname + window.location.search);
+      wasBelowTop ||= window.scrollY > 0;
+      if (wasBelowTop && window.scrollY === 0) {
+        wasBelowTop = false;
+        if (window.location.hash) {
+          window.history.replaceState(null, '', window.location.pathname + window.location.search);
+        }
       }
     };
     window.addEventListener('scroll', onScroll, { passive: true });

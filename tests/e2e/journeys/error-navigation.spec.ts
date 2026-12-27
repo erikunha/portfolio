@@ -207,7 +207,7 @@ test.describe('section links on the 500 screen', { tag: '@cross-browser' }, () =
   });
 
   test('leave a clean address on a page that works', async ({ page, baseURL }) => {
-    await page.goto(`${home}?error`);
+    await page.goto(`${home}${FAILED_ADDRESS_MARK}`);
 
     await expect(page).toHaveURL(new URL(home, baseURL).href);
   });

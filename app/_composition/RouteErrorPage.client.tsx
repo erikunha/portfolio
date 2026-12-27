@@ -13,6 +13,13 @@ import {
 import { FAILED_ADDRESS_MARK } from '@/lib/errors/failed-address';
 import { readText } from '@/lib/errors/read-thrown';
 
+function unmarkAddress() {
+  const { pathname, search, hash } = window.location;
+  if (search === FAILED_ADDRESS_MARK) {
+    window.history.replaceState(null, '', `${pathname}${hash}`);
+  }
+}
+
 function useMarkedFailedAddress() {
   useEffect(() => {
     const failedPath = window.location.pathname;
@@ -21,14 +28,13 @@ function useMarkedFailedAddress() {
       if (pathname !== failedPath) window.location.reload();
       else if (!search) window.history.replaceState(null, '', `${FAILED_ADDRESS_MARK}${hash}`);
     };
+    window.removeEventListener('popstate', unmarkAddress);
     mark();
     window.addEventListener('popstate', mark);
     return () => {
       window.removeEventListener('popstate', mark);
-      const { pathname, search, hash } = window.location;
-      if (search === FAILED_ADDRESS_MARK) {
-        window.history.replaceState(null, '', `${pathname}${hash}`);
-      }
+      unmarkAddress();
+      window.addEventListener('popstate', unmarkAddress);
     };
   }, []);
 }

@@ -113,6 +113,14 @@ describe('ToTopButton', () => {
     window.history.replaceState(null, '', '/');
   });
 
+  it('drops the section id after a rubber band scroll past the top', () => {
+    window.history.replaceState(null, '', '/#sec-contact');
+    renderButton(SITE_LOCALE.en);
+    for (const y of [900, 300, -24, -6, 0]) scrollTo(y);
+    expect(window.location.hash).toBe('');
+    window.history.replaceState(null, '', '/');
+  });
+
   it('drops the section id from the address once the page is back at the top', () => {
     window.history.replaceState(null, '', '/pt?from=cv#sec-contact');
     renderButton(SITE_LOCALE.pt);

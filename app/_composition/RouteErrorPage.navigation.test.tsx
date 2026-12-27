@@ -52,9 +52,9 @@ describe('route error page address', () => {
   });
 
   it.each([
-    ['/', '/?error'],
-    ['/#sec-projects', '/?error#sec-projects'],
-    ['/pt', '/pt?error'],
+    ['/', '/?error=1'],
+    ['/#sec-projects', '/?error=1#sec-projects'],
+    ['/pt', '/pt?error=1'],
     ['/?utm_source=x', '/?utm_source=x'],
   ])('shows %s as %s, so a section link is a different document', (opened, shown) => {
     mount(opened);
@@ -68,7 +68,7 @@ describe('route error page address', () => {
     act(() => {
       window.dispatchEvent(new PopStateEvent('popstate'));
     });
-    expect(address()).toBe('/?error#main-content');
+    expect(address()).toBe('/?error=1#main-content');
     expect(window.history.length).toBe(entries);
     expect(reload).not.toHaveBeenCalled();
   });
@@ -86,6 +86,22 @@ describe('route error page address', () => {
   ])('leaves %s as %s once the screen is gone', (opened, left) => {
     mount(opened).unmount();
     expect(address()).toBe(left);
+  });
+
+  it('removes the mark from an entry reached by Back once the screen is gone', () => {
+    const screen = mount();
+    window.history.pushState(null, '', '/?error=1#main-content');
+    screen.unmount();
+    expect(address()).toBe('/#main-content');
+    go('/?error=1');
+    expect(address()).toBe('/');
+  });
+
+  it('keeps the mark on a failure that follows a retry', () => {
+    mount().unmount();
+    mount();
+    go('/?error=1');
+    expect(address()).toBe('/?error=1');
   });
 
   it('stops listening once the screen is gone', () => {
@@ -108,6 +124,6 @@ describe('route error page address', () => {
         <RouteError error={new Error('boom')} retry={vi.fn()} />
       </Router>,
     );
-    await vi.waitFor(() => expect(told).toHaveBeenCalledWith(null, '', '?error'));
+    await vi.waitFor(() => expect(told).toHaveBeenCalledWith(null, '', '?error=1'));
   });
 });
