@@ -143,12 +143,12 @@ test('an unknown /pt address answers 404 in Portuguese', async ({ page }) => {
   expect(response?.status()).toBe(404);
   await expect(page.locator('html')).toHaveAttribute('lang', SITE_HTML_LANG[SITE_LOCALE.pt]);
   await expect(page.locator('#main-content')).toHaveCount(1);
-  await expect(page.getByText('[ NÃO ENCONTRADO ]')).toBeVisible();
-  await expect(page.getByRole('link', { name: 'Ir para o início' })).toHaveAttribute('href', '/pt');
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Não há página aqui');
+  await expect(page.getByRole('link', { name: 'vá para o início' })).toHaveAttribute('href', '/pt');
 });
 
 test('an unknown English address answers 404 in English', async ({ page }) => {
   const response = await page.goto('/page-that-does-not-exist');
   expect(response?.status()).toBe(404);
-  await expect(page.getByText('[ NOT FOUND ]')).toBeVisible();
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('There is no page here');
 });

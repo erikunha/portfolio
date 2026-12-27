@@ -22,6 +22,8 @@ permissions:
 
 env:
   APT_CACHE_DIR: /var/cache/ci-apt
+  GIT_HTTP_LOW_SPEED_LIMIT: 1000
+  GIT_HTTP_LOW_SPEED_TIME: 30
 
 jobs:
   quality-fast:
@@ -506,7 +508,6 @@ jobs:
     runs-on: ubuntu-24.04
     permissions:
       contents: read
-      statuses: write
     timeout-minutes: 35
     concurrency:
       group: perf-desktop-${{ github.event_name == 'push' && github.sha || github.ref }}-${{ matrix.shard }}
@@ -517,11 +518,6 @@ jobs:
         shard: ["1/2", "2/2"]
     if: github.event_name != 'pull_request' || needs.detect-changes.outputs.app == 'true'
     needs: [build, detect-changes]
-    env:
-      LHCI_BUILD_CONTEXT__EXTERNAL_BUILD_URL: ${{ github.event.pull_request.html_url || github.event.head_commit.url }}
-      LHCI_GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-      LHCI_BUILD_CONTEXT__CURRENT_HASH: ${{ github.event.pull_request.head.sha || github.sha }}
-      LHCI_GITHUB_STATUS_CONTEXT_SUFFIX: -desktop
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -557,15 +553,25 @@ jobs:
         run: node scripts/ci/lighthouse-part.ts lighthouserc.json ${{ matrix.shard }}
 
       - name: Lighthouse CI (desktop)
+        id: lighthouse
         if: ${{ !fromJSON(needs.detect-changes.outputs.reused || '{}')[format('lighthouse-desktop-{0}', matrix.shard)] }}
         run: pnpm lhci
+
+      - name: Keep the Lighthouse runs of a failed measurement
+        if: failure() && steps.lighthouse.outcome == 'failure'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: lighthouse-performance-desktop-${{ strategy.job-index }}-${{ github.run_attempt }}
+          path: .lighthouseci/
+          include-hidden-files: true
+          if-no-files-found: error
+          retention-days: 7
 
   performance-mobile:
     name: performance-mobile (${{ matrix.shard }})${{ fromJSON(needs.detect-changes.outputs.labels || '{}')[format('mobile-{0}', matrix.shard)] }}
     runs-on: ubuntu-24.04
     permissions:
       contents: read
-      statuses: write
     timeout-minutes: 35
     concurrency:
       group: perf-mobile-${{ github.event_name == 'push' && github.sha || github.ref }}-${{ matrix.shard }}
@@ -576,11 +582,6 @@ jobs:
         shard: ["1/2", "2/2"]
     if: github.event_name != 'pull_request' || needs.detect-changes.outputs.app == 'true'
     needs: [build, detect-changes]
-    env:
-      LHCI_BUILD_CONTEXT__EXTERNAL_BUILD_URL: ${{ github.event.pull_request.html_url || github.event.head_commit.url }}
-      LHCI_GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-      LHCI_BUILD_CONTEXT__CURRENT_HASH: ${{ github.event.pull_request.head.sha || github.sha }}
-      LHCI_GITHUB_STATUS_CONTEXT_SUFFIX: -mobile
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -648,8 +649,19 @@ jobs:
         run: node scripts/ci/lighthouse-part.ts lighthouserc.mobile.json ${{ matrix.shard }}
 
       - name: Lighthouse CI (mobile)
+        id: lighthouse
         if: ${{ !fromJSON(needs.detect-changes.outputs.reused || '{}')[format('lighthouse-mobile-{0}', matrix.shard)] }}
         run: pnpm lhci:mobile
+
+      - name: Keep the Lighthouse runs of a failed measurement
+        if: failure() && steps.lighthouse.outcome == 'failure'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: lighthouse-performance-mobile-${{ strategy.job-index }}-${{ github.run_attempt }}
+          path: .lighthouseci/
+          include-hidden-files: true
+          if-no-files-found: error
+          retention-days: 7
 
       - name: Lab INP guard (interactions on the production build, mobile CPU profile)
         if: matrix.shard == '2/2' && !fromJSON(needs.detect-changes.outputs.reused || '{}').inp
@@ -742,13 +754,29 @@ jobs:
             exit 1
           }
       - name: Run functional e2e (tests/e2e specs)
-        if: ${{ !endsWith(matrix.project, '-components') }}
+        if: ${{ !endsWith(matrix.project, '-components') && !fromJSON(needs.detect-changes.outputs.pages || '{}')[matrix.project] && !fromJSON(needs.detect-changes.outputs.skip || '{}')[matrix.project] }}
         env:
           PWTEST_SHARD_WEIGHTS: ${{ startsWith(matrix.project, 'webkit-') && '28:40:32' || matrix.project == 'chromium' && '46:54' || '' }}
         run: pnpm playwright test --project=${{ matrix.project }} --grep-invert=@timing --shard=${{ matrix.shard || '1/1' }} tests/e2e/
       - name: Run timed e2e specs alone (one worker, one shard)
-        if: ${{ !cancelled() && steps.server.outcome == 'success' && !endsWith(matrix.project, '-components') && startsWith(matrix.shard || '1/1', '1/') }}
+        if: ${{ !cancelled() && steps.server.outcome == 'success' && !endsWith(matrix.project, '-components') && startsWith(matrix.shard || '1/1', '1/') && !fromJSON(needs.detect-changes.outputs.pages || '{}')[matrix.project] }}
         run: pnpm playwright test --project=${{ matrix.project }} --grep=@timing --workers=1 --output=test-results/timing tests/e2e/
+      - name: Run selected page specs
+        if: ${{ !endsWith(matrix.project, '-components') && fromJSON(needs.detect-changes.outputs.pages || '{}')[matrix.project] }}
+        env:
+          SPECS: ${{ fromJSON(needs.detect-changes.outputs.pages || '{}')[matrix.project] }}
+          PWTEST_SHARD_WEIGHTS: ${{ startsWith(matrix.project, 'webkit-') && '28:40:32' || matrix.project == 'chromium' && '46:54' || '' }}
+        run: pnpm playwright test --project=${{ matrix.project }} --grep-invert=@timing --shard=${{ matrix.shard || '1/1' }} --pass-with-no-tests $SPECS
+      - name: Run selected timed page specs
+        if: ${{ !cancelled() && steps.server.outcome == 'success' && !endsWith(matrix.project, '-components') && startsWith(matrix.shard || '1/1', '1/') && fromJSON(needs.detect-changes.outputs.pages || '{}')[matrix.project] }}
+        env:
+          SPECS: ${{ fromJSON(needs.detect-changes.outputs.pages || '{}')[matrix.project] }}
+        run: pnpm playwright test --project=${{ matrix.project }} --grep=@timing --workers=1 --output=test-results/timing --pass-with-no-tests $SPECS
+      - name: Reuse an earlier page pass
+        if: ${{ !endsWith(matrix.project, '-components') && !(!fromJSON(needs.detect-changes.outputs.skip || '{}')[matrix.project]) }}
+        env:
+          REUSED: ${{ fromJSON(needs.detect-changes.outputs.notes || '{}')[matrix.project] }}
+        run: echo "$REUSED"
       - name: Run functional e2e (co-located component specs)
         if: endsWith(matrix.project, '-components') && !fromJSON(needs.detect-changes.outputs.reused || '{}')[matrix.project]
         run: pnpm playwright test --project=${{ matrix.project }}
@@ -776,9 +804,11 @@ jobs:
       app: ${{ steps.check.outputs.app }}
       ui: ${{ steps.check.outputs.ui }}
       contact: ${{ steps.check.outputs.contact }}
-      reused: ${{ steps.reuse.outputs.reused }}
-      skip: ${{ steps.reuse.outputs.skip }}
-      labels: ${{ steps.reuse.outputs.labels }}
+      reused: ${{ steps.relist.outputs.reused || steps.reuse.outputs.reused }}
+      skip: ${{ steps.relist.outputs.skip || steps.reuse.outputs.skip }}
+      labels: ${{ steps.relist.outputs.labels || steps.reuse.outputs.labels }}
+      pages: ${{ steps.relist.outputs.pages || steps.reuse.outputs.pages }}
+      notes: ${{ steps.relist.outputs.notes || steps.reuse.outputs.notes }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -796,6 +826,27 @@ jobs:
         run: node scripts/ci/detect-changes.ts
       - name: Plan which browser steps an earlier pass already covers
         id: reuse
+        env:
+          GH_TOKEN: ${{ github.token }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+          HEAD_REF: ${{ github.event.pull_request.head.ref }}
+          HEAD_REPOSITORY: ${{ github.event.pull_request.head.repo.full_name }}
+          BASE_REF: ${{ github.event.pull_request.base.ref }}
+          DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+        run: node scripts/ci/reuse-plan.ts
+      - name: Install the dependencies the listing needs
+        uses: ./.github/actions/setup
+        continue-on-error: true
+        timeout-minutes: 1
+        with:
+          install: ${{ steps.reuse.outputs.install }}
+          cache: ${{ steps.reuse.outputs.install }}
+      - name: Plan again, listing the shards that did not pass
+        id: relist
+        if: steps.reuse.outputs.install == 'true'
+        continue-on-error: true
+        timeout-minutes: 1
         env:
           GH_TOKEN: ${{ github.token }}
           HEAD_SHA: ${{ github.event.pull_request.head.sha }}

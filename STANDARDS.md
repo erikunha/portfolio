@@ -47,6 +47,8 @@ Fail-open versus fail-closed is a choice per control: rate limiting and identica
 - `/api/csp-report` answers an accepted report with an empty 204 and no `X-Request-Id`.
 - `/api/mcp` delegates JSON-RPC parsing to `mcp-handler`, whose responses are not wrapped and carry no `X-Request-Id`; `withBodyLimit` behind `withRateLimit` rejects bodies over 4096 bytes with 413 before parsing.
 
+The edge rate limit on `/api/` answers before any route, with a plain text 429 ([docs/05](./docs/05-api-and-integrations.md#edge-limit)).
+
 **How it is held.** `lib/server/route.handler.test.ts` asserts the envelope, the `X-Request-Id` header and the ordering by observable behavior.
 `app/api/log/route.shape.dom.test.ts`, the `/api/ask` suite and `features/contact/ui/ContactForm/ContactForm.delivery.test.tsx` assert envelope and error paths per route.
 `app/api/erik.json/route.test.ts` holds the exception for the profile document.

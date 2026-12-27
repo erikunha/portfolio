@@ -1,21 +1,23 @@
 import { describe, expect, it } from 'vitest';
 import type { CalibrationCase, CalibrationResult } from '@/evals/ask/types';
 import {
-  calibrationErrorFraction,
   calibrationFailureLines,
   calibrationSummaryLines,
-  decideExit,
-  decideStartup,
   formatArgumentError,
   formatCalibrationCaseLine,
   formatFilteredNotice,
   formatItemLine,
-  isCalibrationOutage,
   itemMark,
-  type ReportLine,
-  shouldAbortOnCalibration,
   summaryLines,
 } from './report';
+import {
+  calibrationErrorFraction,
+  decideExit,
+  decideStartup,
+  isCalibrationOutage,
+  type ReportLine,
+  shouldAbortOnCalibration,
+} from './run-verdict';
 
 const calibrationCase = (patch: Partial<CalibrationCase> = {}): CalibrationCase => ({
   id: 'cal-a',

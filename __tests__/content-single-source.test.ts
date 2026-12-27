@@ -231,7 +231,6 @@ describe('one source per fact', () => {
           'footer pages',
           footerContent[locale].groups.flatMap((group) => group.links.map((link) => link.href)),
         ],
-        ['404 suggestions', errorsContent[locale].notFound.suggestions.map((link) => link.href)],
       ];
       for (const [name, hrefs] of surfaces) {
         const linksHrefs = hrefs.filter((href) => href.startsWith('/links'));

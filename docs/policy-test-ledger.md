@@ -10,7 +10,7 @@ Every outcome that is not keep is a proposal.
 
 ### How the files are found
 
-Run from the repository root. It prints 251, which is the number of rows below.
+Run from the repository root. It prints 257, which is the number of rows below.
 
 ```sh
 git grep -lE "readFile|readdir|globSync|ls-files|existsSync|listTrackedFiles|trackedFiles|process\.cwd\(\)|import\.meta\.(dirname|url)|__dirname|helpers/(components-css|css-rules|stylesheets|production-sources|e2e-spec-sources|modules|tailwind)|scripts/lib/(css-files|e2e-specs|git)|gates/manifest|lighthouserc|from .(\.\./)+[^ ]*\.(json|ya?ml)" -- '__tests__/meta/*.test.*' '__tests__/ci/*.test.*' 'scripts/__tests__/*.test.*' ':(glob)__tests__/*.test.*' '__tests__/api/*.test.*' ':(exclude)__tests__/api/error-day-index.test.ts' '__tests__/css/*.test.*' 'app/(en)/design-system/_components/ds-labelled-table-css.test.ts' 'app/(en)/design-system/design-system-prop-tables.test.ts' 'app/(en)/design-system/design-system-route-coverage.test.ts' 'app/_composition/browser-rum.test.ts' 'app/_composition/content-visibility.test.ts' 'app/api/mcp/mcp-route-location.test.ts' 'design-system/design-system-content-agnostic.test.ts' 'design-system/ds-dead-css.test.ts' 'features/chrome/nav-chrome-offsets.test.ts' 'features/motion/type-reveal-hydration.test.ts' 'features/motion/ui/CRTOverlay/crt-governor-css.test.ts' 'features/reading/reading-views.test.tsx' 'scripts/gates/contrast-check-var.test.ts' 'scripts/gates/contrast-sage-border.test.ts' 'scripts/gates/css-token-boundary.test.ts' 'scripts/gates/lint-css-tokens.test.ts' \
@@ -87,12 +87,12 @@ scripts/__tests__/verify-static-first.test.ts
 
 | Outcome | Files |
 | --- | --- |
-| keep | 239 |
+| keep | 245 |
 | move to a tool | 6 |
 | rewrite to an effect | 1 |
 | remove | 1 |
 | remove (case) | 4 |
-| total | 251 |
+| total | 257 |
 
 `remove (case)` means that only the named cases repeat a gate and the rest of the file stays.
 When unsure, the outcome is keep.
@@ -124,6 +124,7 @@ Commit `ce37cc7d` removed three test files and moved two.
 | `__tests__/meta/policy-test-ledger.test.ts` | this ledger: its rows, outcome counts and printed number match its own command | keep | this test, run by `test:coverage` | not needed |
 | `scripts/__tests__/bump-tool.test.ts` | bump command: moves every copy of a pinned tool in a copy of the real files, and writes nothing when it refuses | keep | this test, run by `test:coverage` | not needed |
 | `__tests__/ci/checkout-credentials.test.ts` | workflow checkouts: none keeps the job token in the git config | keep | this test, run by `test:coverage` | not needed |
+| `__tests__/ci/checkout-stall.test.ts` | workflows with a required check: git abandons a stalled fetch, so checkout can try again inside the job timeout | keep | this test, run by `test:coverage` | not needed |
 | `scripts/__tests__/generated-files-check.test.ts` | discovery files and sitemap dates: a stale committed file fails its check before the unit suite | keep | this test, run by `test:coverage` | not needed |
 | `__tests__/meta/ard-manifest.test.ts` | ARD manifest at /.well-known/ard.json: exists as a static file Next serves from public/ | keep | this test, run by `test:coverage` | not needed |
 | `__tests__/meta/audit-ignore-scope.test.ts` | audit gate ignores nothing: has no ignored advisories, so every finding reds pnpm audit | keep | this test, run by `test:coverage` | not needed |
@@ -132,7 +133,8 @@ Commit `ce37cc7d` removed three test files and moved two.
 | `app/_composition/browser-rum.test.ts` | browser telemetry (Vercel Web Analytics and field vitals): declares @vercel/analytics as a runtime dep | keep | this test, run by `test:coverage` | not needed |
 | `__tests__/css/built-css-media-floor.test.ts` | the compiled stylesheet and the browserslist floor: emits no media condition with a not inside parentheses, which Safari before 16.4 drops | keep | this test, run by `test:coverage` | not needed |
 | `__tests__/ci/ai-eval-ci-gate.test.ts` | ci.yml holds no ai-eval logic: the AI Eval required check stands on its own: has no ai-eval job and ci-gate does not wait for one | keep | this test, run by `test:coverage` | not needed |
-| `__tests__/ci/ai-eval-workflow.test.ts` | ai-eval.yml is one always-reporting check: fires on every pull request event that changes the head, the label or the base, and on nothing else | keep | this test, run by `test:coverage` | not needed |
+| `__tests__/ci/ai-eval-prompt-baseline.test.ts` | the prompt the eval hash reads: is the system message the route sends for each language | keep | this test, run by `test:coverage` | not needed |
+| `__tests__/ci/ai-eval-workflow.test.ts` | ai-eval.yml reports the AI Eval required check: fires on every pull request event that changes the head, the label or the base, and on nothing else | keep | this test, run by `test:coverage` | not needed |
 | `__tests__/ci/ask-eval-filtered-dispatch.test.ts` | ask-eval.yml: a dispatch that names ids runs only those, without the Redis credentials, in place of the full run | keep | this test, run by `test:coverage` | not needed |
 | `__tests__/ci/biome-rules.test.ts` | biome.json lint rules: each fails the build on a minimal violation | keep | this test, run by `test:coverage` | not needed |
 | `__tests__/ci/build-cache-key.test.ts` | The CI build cache key covers every folder the site imports and keeps no fetched response | keep | this test, run by `test:coverage` | not needed |
@@ -158,8 +160,6 @@ Commit `ce37cc7d` removed three test files and moved two.
 | `__tests__/ci/e2e-spec-inventory.test.ts` | e2e spec inventory: lists every spec under tests/e2e at any depth, never fewer than the floor | keep | this test, run by `test:coverage` | not needed |
 | `__tests__/ci/high-risk-label-base-checkout.test.ts` | high-risk-label workflow runs trusted code with its token: checks out the base commit, so a pull request cannot rewrite the script that holds the token | keep | this test, run by `test:coverage` | not needed |
 | `__tests__/ci/high-risk-label-workflow.test.ts` | high-risk-label workflow: runs only on pull_request opened, synchronize and reopened | keep | this test, run by `test:coverage` | not needed |
-| `__tests__/ci/lhci-ci-job.test.ts` | ci.yml each job: LHCI GitHub status: defines the job | keep | this test, run by `test:coverage` | not needed |
-| `__tests__/ci/lhci-status-context.test.ts` | the performance legs map to the commands and suffixes this test drives: each runs each under the suffix each | keep | this test, run by `test:coverage` | not needed |
 | `__tests__/ci/lighthouse-collection.test.ts` | the each Lighthouse collection: collects every URL the same number of times, with no URL listed twice | keep | this test, run by `test:coverage` | not needed |
 | `__tests__/ci/lighthouse-page-coverage.test.ts` | the each Lighthouse profile and the pages of the site: measures every page file and sitemap address that is not excepted | keep | this test, run by `test:coverage` | not needed |
 | `__tests__/ci/lockfile-resolution-probe-workflow.test.ts` | lockfile-resolution-probe workflow: runs weekly and on demand only | keep | this test, run by `test:coverage` | not needed |
@@ -196,6 +196,7 @@ Commit `ce37cc7d` removed three test files and moved two.
 | `__tests__/css/css-layer-order.test.ts` | stylesheet layer order: declares overrides as the last of the five layers, in the order theme, base, components, utilities, overrides | keep | this test, run by `test:coverage` | not needed |
 | `__tests__/css/css-paint-cost.dom.test.ts` | shell command hint: does not list "ask <question>" as a command in the rendered shell | keep | this test, run by `test:coverage` | not needed |
 | `__tests__/css/css-referenced-classes.test.ts` | stylesheet class selectors: matches whole class tokens, so a longer name never vouches for a shorter one | keep | this test, run by `test:coverage` | not needed |
+| `__tests__/css/forced-colors-error-lead.test.ts` | forced colors error lead action: draws the primary button border around the lead action of the error sentence | keep | this test, run by `test:coverage` | not needed |
 | `scripts/gates/css-token-boundary.test.ts` | Two cases: z-index stays on the scale and focus rings use the shared token. The allowlist, CRT color and theme scale cases stay. | remove (case) | `lint:css-tokens` | add `z-index: 7` and a hand written `:focus-visible` outline to app/css/base.css; `pnpm lint:css-tokens` fails |
 | `design-system/design-system-content-agnostic.test.ts` | The design system imports nothing from content. | move to a tool | `check` (add `../content/**` to the design-system restricted imports; today `@/**` and `../../**` are restricted, one level up is not) | after the move, import `'../content/hero'` in design-system/index.ts; `pnpm check` fails |
 | `__tests__/meta/design-system-doc-counts.test.ts` | design-system docs state the component counts the directory holds: README table | keep | this test, run by `test:coverage` | not needed |
@@ -248,6 +249,7 @@ Commit `ce37cc7d` removed three test files and moved two.
 | `__tests__/meta/glyph-coverage.test.ts` | the checks that read the faces and the stylesheets: reports a glyph the faces lack and accepts the ones they hold | keep | this test, run by `test:coverage` | not needed |
 | `__tests__/meta/layer-direction.test.ts` | import direction rules in biome.json, and the one doorway into design-system for `.ts`, `.tsx` and `.mdx` files | keep | this test, run by `test:coverage` | not needed |
 | `__tests__/meta/leading-integrity.test.ts` | meta: the line box is rounded, and nothing bypasses it: uses no Tailwind leading utility, which would set line-height directly | keep | this test, run by `test:coverage` | not needed |
+| `__tests__/meta/mutation-sandbox-ignored.test.ts` | a mutation sandbox left in the tree is collected by neither suite, and a run rooted in one still finds its tests | keep | this test, run by `test:coverage` | not needed |
 | `__tests__/meta/no-inline-aria-copy.test.ts` | accessible names carry no inlined copy: takes every aria-label, aria-valuetext, alt and title word from content, not from the component | keep | this test, run by `test:coverage` | not needed |
 | `__tests__/meta/no-real-waits.test.ts` | unit wait policy: holds real sleeps and extended timeouts at zero through the blocking ratchet gate | keep | this test, run by `test:coverage` | not needed |
 | `__tests__/meta/owned-module-mocks.test.ts` | unit tests exercise owned logic: requires the real each even with a shared factory | keep | this test, run by `test:coverage` | not needed |
@@ -299,8 +301,9 @@ Commit `ce37cc7d` removed three test files and moved two.
 | `__tests__/ci/workflow-downloads.test.ts` | workflow downloads survive a transient release-host error: each:each retries the download | keep | this test, run by `test:coverage` | not needed |
 | `__tests__/meta/zod-pin-wording.test.ts` | One case: zod is a tilde range in package.json. The case on agent doc wording stays. | remove (case) | `check:dep-pinning` | change the zod range in package.json to a caret; `pnpm check:dep-pinning` fails |
 | `scripts/__tests__/ai-eval-hash-test-files.test.ts` | the eval hash ignores test files, which cannot change model output: keeps the hash when only each changes | keep | this test, run by `test:coverage` | not needed |
-| `scripts/__tests__/ai-eval-hash.test.ts` | the eval hash inputs on the real repository: are exactly the modules the runner imports and the unimported settings of the run, with no other test file | keep | this test, run by `test:coverage` | not needed |
-| `scripts/__tests__/ai-eval-pay-inputs.test.ts` | the inputs that make the eval paid again: an edit of each input changes the content hash, an edit of what the eval never runs does not | keep | this test, run by `test:coverage` | not needed |
+| `scripts/__tests__/ai-eval-hash.test.ts` | the eval hash inputs on the real repository: are the shaping modules the runner imports and the module the run substitutes | keep | this test, run by `test:coverage` | not needed |
+| `scripts/__tests__/ai-eval-not-hashed.test.ts` | why each module the eval hash leaves out cannot change an answer or a verdict: states a reason for every such module and for every value it exports | keep | this test, run by `test:coverage` | not needed |
+| `scripts/__tests__/ai-eval-pay-inputs.test.ts` | the inputs that make the eval paid again, and the classification of what the eval runner imports: a change of the prompt, the model, a limit or the verdict changes the content hash, an edit of what cannot change an answer does not | keep | this test, run by `test:coverage` | not needed |
 | `scripts/__tests__/ai-eval-unseen-inputs.test.ts` | the eval has no input that its import closure cannot see: reads no file at run time and computes no import | keep | this test, run by `test:coverage` | not needed |
 | `scripts/__tests__/ai-paths-closure.test.ts` | AI_PATHS covers the ask import closure: arms the ai jobs for every module /api/ask and its prompt import | keep | this test, run by `test:coverage` | not needed |
 | `scripts/__tests__/ai-paths-eval-closure.test.ts` | AI_PATHS covers the import closure of the ask route and the eval runner: walks both roots and finds the modules they import | keep | this test, run by `test:coverage` | not needed |
@@ -333,6 +336,7 @@ Commit `ce37cc7d` removed three test files and moved two.
 | `scripts/__tests__/decisions-presence.test.ts` | a record of the merge base that is gone is refused, in temporary and shallow repositories; ci.yml hands the step its base commit | keep | this test, run by `test:coverage` | not needed |
 | `scripts/__tests__/detect-changes-settings.test.ts` | the settings reader without a YAML parser agrees with one, or throws, on the committed pnpm-workspace.yaml and on generated files | keep | this test, run by `test:coverage` | not needed |
 | `scripts/__tests__/failure-record.test.ts` | the run after a red one: what failed runs first, only static passes on an identical tree are reused | keep | this test, run by `test:coverage` | not needed |
+| `scripts/__tests__/failure-record-commands.test.ts` | pnpm verify and the push check: the run after a red one starts with what failed and stops while it fails | keep | this test, run by `test:coverage` | not needed |
 | `scripts/__tests__/feature-map.test.ts` | renderFeatureMap: lists each feature with its path prefixes and no file counts, so adding a file needs no regeneration | keep | this test, run by `test:coverage` | not needed |
 | `scripts/__tests__/gate-manifest.test.ts` | the gate manifest: names every gate once | keep | this test, run by `test:coverage` | not needed |
 | `scripts/__tests__/audit-seed.test.ts` | the audit gate: fails on a moderate advisory the registry reports | keep | this test, run by `test:coverage` | not needed |
@@ -359,6 +363,8 @@ Commit `ce37cc7d` removed three test files and moved two.
 | `scripts/__tests__/push-selection.test.ts` | classifyChange: sends a source path through the module graph | keep | this test, run by `test:coverage` | not needed |
 | `scripts/__tests__/regenerate.test.ts` | pnpm regenerate: names only scripts that exist, and every text generator in package.json | keep | this test, run by `test:coverage` | not needed |
 | `scripts/__tests__/reuse-plan.test.ts` | the reuse plan: a browser step runs again unless an earlier run of the same pull request passed it on the same inputs | keep | this test, run by `test:coverage` | not needed |
+| `scripts/__tests__/reuse-specs.test.ts` | the page spec selection: a spec file is left out only when an earlier full run passed it and nothing it reads changed | keep | this test, run by `test:coverage` | not needed |
+| `scripts/__tests__/reuse-specs-lister.test.ts` | the page spec listing: Playwright lists a shard from the files of the old tree, with no runner file and no token | keep | this test, run by `test:coverage` | not needed |
 | `scripts/__tests__/run-semgrep.test.ts` | run-semgrep wrapper: exits 2 with a clear message when semgrep is not installed | keep | this test, run by `test:coverage` | not needed |
 | `scripts/__tests__/semgrep-baseline.test.ts` | the fingerprint: ignores whitespace and a leading ./ and keeps rule, path and code apart | keep | this test, run by `test:coverage` | not needed |
 | `scripts/__tests__/semgrep-fixtures.test.ts` | The semgrep fixtures hold their sinks, the vendored rules exist and the real scan ignores the fixtures. | remove | `semgrep-selftest`; `semgrep-baseline` for the ignore line | empty the rules list in .semgrep/secrets.yml; `node scripts/gates/check-semgrep-fixture.ts` fails. For the ignore line, drop it and run the semgrep scan then `node scripts/gates/check-semgrep-baseline.ts --sarif semgrep.sarif` |

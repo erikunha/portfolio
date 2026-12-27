@@ -19,8 +19,12 @@ const LIGHTHOUSE_MOBILE = 'pnpm lhci:mobile';
 const AXE = 'pnpm playwright test tests/a11y';
 const LAB_INP = 'pnpm playwright test tests/inp';
 const PROFILE_COMMANDS = [LIGHTHOUSE_DESKTOP, LIGHTHOUSE_MOBILE, AXE, LAB_INP];
-const STATUS_SUFFIX_VARIABLE = 'LHCI_GITHUB_STATUS_CONTEXT_SUFFIX';
 const UPLOAD_ACTION = 'actions/upload-artifact@';
+// biome-ignore lint/suspicious/noTemplateCurlyInString: a GitHub Actions expression the workflow file spells literally, not a JS template.
+const PART_INDEX = '${{ strategy.job-index }}';
+const ONLY_ON_FAILURE = 'failure()';
+const LIGHTHOUSE_RUNS = '.lighthouseci/';
+const KEPT_DAYS = 7;
 const DOWNLOAD_ACTION = 'actions/download-artifact@';
 const SETUP_ACTION = './.github/actions/setup';
 const SERVER_STEP = 'Start preview server';
@@ -29,9 +33,10 @@ const ONCE_COMMANDS = [AXE, LAB_INP];
 
 interface Step {
   name?: string;
+  id?: string;
   uses?: string;
   run?: string;
-  with?: Record<string, string>;
+  with?: Record<string, string | number | boolean>;
   env?: Record<string, string>;
   'continue-on-error'?: boolean;
   if?: string;
@@ -107,20 +112,23 @@ function topologyViolations(wf: Workflow): string[] {
     const job = wf.jobs[id] as Job;
     const softFailing = stepsOf(job).filter((step) => step['continue-on-error'] === true);
     if (softFailing.length > 0) violations.push(`${id} has a step that cannot fail the job`);
-    if (stepsOf(job).some((step) => step.uses?.startsWith(UPLOAD_ACTION))) {
-      violations.push(`${id} uploads an artifact, so the two legs could collide on its name`);
+    for (const upload of stepsOf(job).filter((step) => step.uses?.startsWith(UPLOAD_ACTION))) {
+      const name = String(upload.with?.name ?? '');
+      if (!name.includes(id) || !name.includes(PART_INDEX)) {
+        violations.push(`${id} uploads an artifact whose name another leg or part could take`);
+      }
+      if (!upload.if?.startsWith(ONLY_ON_FAILURE)) {
+        violations.push(`${id} uploads an artifact on a run that did not fail`);
+      }
     }
     const download = stepsOf(job).find((step) => step.uses?.startsWith(DOWNLOAD_ACTION));
     if (download?.with?.name !== BUILD_ARTIFACT) {
       violations.push(`${id} does not download the ${BUILD_ARTIFACT} artifact`);
     }
     const permissions = Object.entries(job.permissions ?? {}).sort();
-    const least = [
-      ['contents', 'read'],
-      ['statuses', 'write'],
-    ];
+    const least = [['contents', 'read']];
     if (JSON.stringify(permissions) !== JSON.stringify(least)) {
-      violations.push(`${id} permissions are not exactly contents read and statuses write`);
+      violations.push(`${id} permissions are not exactly contents read`);
     }
   }
   const sameRunner = desktop['runs-on'] === mobile['runs-on'];
@@ -131,13 +139,6 @@ function topologyViolations(wf: Workflow): string[] {
     sameUses({ steps: stepsOf(job).filter((step) => step.uses?.startsWith(DOWNLOAD_ACTION)) });
   if (preparation(desktop) !== preparation(mobile)) {
     violations.push('the legs download the build with different actions');
-  }
-  const suffixes = LEGS.map((id) => wf.jobs[id]?.env?.[STATUS_SUFFIX_VARIABLE] ?? '');
-  if (suffixes.some((suffix) => suffix === '' || suffix.includes('${{'))) {
-    violations.push('a leg has no literal LHCI status context suffix');
-  }
-  if (new Set(suffixes).size !== LEGS.length) {
-    violations.push('the legs post LHCI statuses under the same context suffix');
   }
   const groups = LEGS.map((id) => wf.jobs[id]?.concurrency?.group ?? '');
   if (groups.some((group) => group === '') || new Set(groups).size !== LEGS.length) {
@@ -253,6 +254,22 @@ describe('the performance job is two legs and an aggregator', () => {
     expect(mobileRuns.indexOf(LAB_INP)).toBeGreaterThan(mobileRuns.indexOf(LIGHTHOUSE_MOBILE));
   });
 
+  it.each(LEGS)('%s keeps every Lighthouse run of a failed measurement for a week', (leg) => {
+    const steps = stepsOf(workflow.jobs[leg]);
+    const lighthouse = steps.find((step) => step.run?.startsWith(LIGHTHOUSE_DESKTOP));
+    const keep = steps.find((step) => step.with?.path === LIGHTHOUSE_RUNS);
+
+    expect(lighthouse?.id).toBe('lighthouse');
+    expect(keep?.uses?.startsWith(UPLOAD_ACTION)).toBe(true);
+    expect(keep?.if).toBe(`${ONLY_ON_FAILURE} && steps.lighthouse.outcome == 'failure'`);
+    expect(keep?.with).toMatchObject({
+      path: LIGHTHOUSE_RUNS,
+      'include-hidden-files': true,
+      'if-no-files-found': 'error',
+      'retention-days': KEPT_DAYS,
+    });
+  });
+
   it('gives the legs the same revision, runner, build artifact, setup and server environment', () => {
     expect(topologyViolations(workflow)).toEqual([]);
     const [desktop, mobile] = LEGS.map((id) => workflow.jobs[id] as Job);
@@ -333,30 +350,15 @@ describe('the performance job is two legs and an aggregator', () => {
       expect(topologyViolations(wf).join('\n')).toContain('cannot fail');
     });
 
-    it('flags a leg that uploads an artifact', () => {
+    it.each([
+      ['a name without the leg', `report-${PART_INDEX}`, 'failure()', 'another leg or part'],
+      ['a name without the part', `report-${MOBILE_LEG}`, 'failure()', 'another leg or part'],
+      ['a run that passed', `${MOBILE_LEG}-${PART_INDEX}`, 'always()', 'did not fail'],
+    ])('flags a leg that uploads under %s', (_label, name, when, violation) => {
       const wf = clone();
       const mobile = wf.jobs[MOBILE_LEG] as Job;
-      mobile.steps = [...stepsOf(mobile), { uses: `${UPLOAD_ACTION}v7`, with: { name: 'report' } }];
-      expect(topologyViolations(wf).join('\n')).toContain('uploads an artifact');
-    });
-
-    it('flags two legs that post LHCI statuses under one context', () => {
-      const wf = clone();
-      const mobile = wf.jobs[MOBILE_LEG] as Job;
-      mobile.env = {
-        ...mobile.env,
-        [STATUS_SUFFIX_VARIABLE]: wf.jobs[DESKTOP_LEG]?.env?.[STATUS_SUFFIX_VARIABLE] ?? '',
-      };
-      expect(topologyViolations(wf).join('\n')).toContain('same context');
-    });
-
-    it('flags a leg with no status context suffix', () => {
-      const wf = clone();
-      const desktop = wf.jobs[DESKTOP_LEG] as Job;
-      desktop.env = Object.fromEntries(
-        Object.entries(desktop.env ?? {}).filter(([key]) => key !== STATUS_SUFFIX_VARIABLE),
-      );
-      expect(topologyViolations(wf).join('\n')).toContain('no literal LHCI status context suffix');
+      mobile.steps = [...stepsOf(mobile), { uses: `${UPLOAD_ACTION}v7`, if: when, with: { name } }];
+      expect(topologyViolations(wf).join('\n')).toContain(violation);
     });
 
     it('flags legs that share a concurrency group', () => {

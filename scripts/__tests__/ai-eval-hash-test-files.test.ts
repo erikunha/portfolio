@@ -19,9 +19,7 @@ const BASE = {
   'features/ask/ui/InteractiveShell/Shell.test.tsx': 'test("a", () => {});\n',
   'features/ask/ui/InteractiveShell/Shell.e2e.ts': 'test("a", () => {});\n',
   'features/ask/testing/ask-route.ts': 'export const HELPER = 1;\n',
-  'scripts/eval/settings.test.ts': 'test("a", () => {});\n',
-  'scripts/eval/__tests__/fixture.ts': 'export const FIXTURE = 1;\n',
-  'scripts/eval/testing/helper.ts': 'export const HELPER = 1;\n',
+  '__tests__/fixtures/system-prompt.baseline.txt': 'You answer about Erik.\n',
 };
 
 function inRepository(
@@ -54,11 +52,6 @@ describe('the eval hash ignores test files, which cannot change model output', {
     'features/ask/ui/InteractiveShell/Shell.e2e.ts',
     'features/ask/testing/ask-route.ts',
     'features/ask/server/new-case.test.ts',
-    'scripts/eval/settings.test.ts',
-    'scripts/eval/__tests__/fixture.ts',
-    'scripts/eval/testing/helper.ts',
-    'scripts/eval/new-case.spec.ts',
-    'scripts/eval/new-case.e2e.ts',
   ])('keeps the hash when only %s changes', (path) => {
     inRepository((change, hash) => {
       const before = hash();

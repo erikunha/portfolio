@@ -38,7 +38,7 @@ export function reply({
 }
 
 export function userPrompt(call: ModelCall | undefined): string | undefined {
-  const message = call?.prompt.find((message) => message.role === 'user');
+  const message = call?.prompt.findLast((message) => message.role === 'user');
   return message?.content.find((part) => part.type === 'text')?.text;
 }
 

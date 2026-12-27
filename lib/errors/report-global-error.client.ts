@@ -1,6 +1,8 @@
 'use client';
 
+import { attempt } from '@/lib/errors/read-thrown';
 import { reportClientError } from '@/lib/errors/report-client-error.client';
+import type { GlobalReportHolder } from '@/lib/errors/request-global-report.client';
 
 const reportedObjects = new WeakSet<object>();
 const reportedPrimitives = new Set<unknown>();
@@ -13,3 +15,7 @@ export function reportGlobalError(thrown: unknown): void {
   else reportedPrimitives.add(thrown);
   reportClientError('[GlobalError]', thrown);
 }
+
+attempt(() => {
+  (globalThis as GlobalReportHolder).reportGlobalError = reportGlobalError;
+});

@@ -1,12 +1,10 @@
 import { render, screen } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { RouteErrorPage } from '@/app/_composition/RouteErrorPage.client';
-import { serverErrorContent } from '@/content/server-error-detail';
-import { SITE_LOCALE } from '@/content/site-locale';
 import { GlobalErrorPage } from '@/features/errors/ui/ErrorPages/GlobalErrorPage.client';
 import { setupUser } from '@/tests/support/user';
 
-const retryLabel = serverErrorContent[SITE_LOCALE.en].retryLabel;
+const retryLabel = 'Try again';
 
 function props() {
   return { error: new Error('boom'), retry: vi.fn(), reset: vi.fn() };

@@ -1,49 +1,41 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect, useId } from 'react';
 import { PageMain } from '@/components/PageMain';
 import type { ErrorsContent } from '@/content/errors.schema';
-import { Button } from '@/design-system/components/Button';
+import { WaterNumber } from '@/features/errors/ui/WaterNumber/WaterNumber500';
 import { reportClientError } from '@/lib/errors/report-client-error.client';
 import { requestChunkRecovery } from '@/lib/errors/request-chunk-recovery.client';
 import { COPY_STATUS, useCopyFeedback } from '@/lib/hooks/use-copy-feedback.client';
 import { ErrorEmail } from './ErrorEmail';
 import { ErrorHeading } from './ErrorHeading.client';
+import { ErrorSentence } from './ErrorSentence';
 import { ERROR_MAIN_CLASS } from './error-main';
 
 const COPIED_RESET_MS = 2000;
 
 const REF_EDGE_CHARS = 4;
 const REF_ELLIPSIS = '...';
-const BOOT_STAMP_PENDING = '--.---';
-const BOOT_STAMP_DECIMALS = 3;
-const MS_PER_SECOND = 1000;
-
 export function ellipsizeRef(id: string): string {
   if (id.length <= REF_EDGE_CHARS * 2 + REF_ELLIPSIS.length) return id;
   return `${id.slice(0, REF_EDGE_CHARS)}${REF_ELLIPSIS}${id.slice(-REF_EDGE_CHARS)}`;
 }
 
-function bootStamp(elapsedMs: number): string {
-  return (elapsedMs / MS_PER_SECOND).toFixed(BOOT_STAMP_DECIMALS);
-}
-
-export interface BootStamps {
-  rendered: string;
-  reported: string;
-}
-
-const PENDING_STAMPS: BootStamps = { rendered: BOOT_STAMP_PENDING, reported: BOOT_STAMP_PENDING };
-
-export function useErrorReport(prefix: string, error: Error): BootStamps {
-  const [stamps, setStamps] = useState(PENDING_STAMPS);
+export function useErrorReport(prefix: string, error: Error): void {
   useEffect(() => {
-    const rendered = bootStamp(performance.now());
     reportClientError(prefix, error);
     requestChunkRecovery(error);
-    setStamps({ rendered, reported: bootStamp(performance.now()) });
   }, [prefix, error]);
-  return stamps;
+}
+
+function useDocumentTitle(title: string): void {
+  useEffect(() => {
+    const before = document.title;
+    document.title = title;
+    return () => {
+      if (document.title === title) document.title = before;
+    };
+  }, [title]);
 }
 
 function ErrorReference({
@@ -67,10 +59,9 @@ function ErrorReference({
         type="button"
         className="btn copy-btn"
         data-variant="quiet"
-        aria-label={content.copyAriaLabel}
         onClick={() => copy(digest)}
       >
-        {content.copyLabel}
+        <span>{content.copyLabel}</span>
       </button>
       <span className={message ? 'err-ref-status' : 'sr-only'} role="status">
         {message}
@@ -87,31 +78,29 @@ export interface RouteErrorProps {
 export function ServerErrorMain({
   retry,
   content,
-  stamps,
   digest,
 }: Pick<RouteErrorProps, 'retry'> & {
   content: ErrorsContent['serverError'];
-  stamps: BootStamps;
   digest?: string | undefined;
 }) {
+  const codeId = useId();
+  const warningId = useId();
+  useDocumentTitle(content.metaTitle);
   return (
-    <PageMain className={ERROR_MAIN_CLASS}>
-      <ErrorHeading>{content.code}</ErrorHeading>
-      <div className="err-log" role="alert">
-        <div className="err-log-boot" aria-hidden="true">
-          <p>{`[ ${stamps.rendered} ] ${content.bootRender}`}</p>
-          <p>{`[ ${stamps.reported} ] ${content.bootReport}`}</p>
-        </div>
-        <p className="err-text">{content.message}</p>
+    <PageMain className={`${ERROR_MAIN_CLASS} err-main-500`}>
+      <p className="sr-only" id={codeId}>
+        {content.codeLabel}
+      </p>
+      <WaterNumber code="500" />
+      <ErrorHeading describedBy={`${codeId} ${warningId}`}>{content.title}</ErrorHeading>
+      <ErrorSentence parts={content.sentence} onRetry={retry} />
+      <p id={warningId} className="err-warning">
+        {content.warning}
+      </p>
+      <div className="err-contact">
+        <ErrorEmail label={content.mailLabel} />
+        {digest ? <ErrorReference digest={digest} content={content} /> : null}
       </div>
-      <div className="err-actions">
-        <Button onClick={retry}>{content.retryLabel}</Button>
-        <Button as="a" variant="secondary" href={content.home.href}>
-          {content.home.label}
-        </Button>
-      </div>
-      <ErrorEmail />
-      {digest ? <ErrorReference digest={digest} content={content} /> : null}
     </PageMain>
   );
 }

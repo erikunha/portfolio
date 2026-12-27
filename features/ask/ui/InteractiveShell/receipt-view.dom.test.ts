@@ -147,7 +147,10 @@ describe('ConversationReceipt unmounted during a pending forget', () => {
       ),
     );
     const conversation = await import('@/features/ask/ui/conversation.client');
-    conversation.recordConversationRequest(conversation.conversationIdForAsk() ?? '', REQUEST_ID);
+    conversation.recordConversationRequest(
+      conversation.conversationIdForAsk(null) ?? '',
+      REQUEST_ID,
+    );
     const { ConversationReceipt } = await import('./ConversationReceipt.client');
     const announce = vi.fn();
     const onForgotten = vi.fn();

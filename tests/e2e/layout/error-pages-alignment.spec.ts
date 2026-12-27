@@ -7,26 +7,17 @@ const VIEWPORT_HEIGHT = 900;
 const EDGE_TOLERANCE_PX = 1;
 const TARGET_PROBE = 'var(--spacing-target)';
 
-type Lefts = { zone: number; heading: number; label: number; links: number[]; action: number };
-
-function readLefts(page: Page): Promise<Lefts> {
+function readCenters(page: Page): Promise<{ main: number; blocks: number[] }> {
   return page.evaluate(() => {
-    const need = (selector: string) => {
-      const node = document.querySelector(selector);
-      if (!node) throw new Error(`missing ${selector}`);
-      return node;
+    const center = (node: Element) => {
+      const box = node.getBoundingClientRect();
+      return box.left + box.width / 2;
     };
-    const textLeft = (node: Element) => {
-      const range = document.createRange();
-      range.selectNodeContents(node);
-      return range.getBoundingClientRect().left;
-    };
+    const main = document.querySelector('main');
+    if (!main) throw new Error('missing main');
     return {
-      zone: need('main .terminal-panel').getBoundingClientRect().left,
-      heading: textLeft(need('main h1')),
-      label: textLeft(need('.err-label')),
-      links: [...document.querySelectorAll('.err-suggest a')].map(textLeft),
-      action: need('.err-actions a').getBoundingClientRect().left,
+      main: center(main),
+      blocks: [...main.querySelectorAll('h1, .err-sentence, .err-asked')].map(center),
     };
   });
 }
@@ -39,42 +30,29 @@ for (const path of ROUTES) {
         await gotoSettled(page, path);
       });
 
-      test('every block starts on the safe zone edge, one alignment', async ({ page }) => {
-        const lefts = await readLefts(page);
-        const named: [string, number][] = [
-          ['404 heading', lefts.heading],
-          ['suggestions label', lefts.label],
-          ['home action', lefts.action],
-          ...lefts.links.map((left, index): [string, number] => [`suggestion ${index}`, left]),
-        ];
-        expect(lefts.links.length, 'the page offers suggestions').toBeGreaterThan(0);
-        for (const [name, left] of named) {
-          expect(
-            Math.abs(left - lefts.zone),
-            `${name} starts ${left}px, the terminal panel and safe zone start ${lefts.zone}px`,
-          ).toBeLessThanOrEqual(EDGE_TOLERANCE_PX);
+      test('every block shares one centre line', async ({ page }) => {
+        const centers = await readCenters(page);
+        expect(centers.blocks.length, 'title, sentence and address line').toBe(3);
+        for (const center of centers.blocks) {
+          expect(Math.abs(center - centers.main)).toBeLessThanOrEqual(EDGE_TOLERANCE_PX);
         }
       });
 
-      test('every link and the action are at least one touch target tall and wide', async ({
-        page,
-      }) => {
+      test('every way out is at least one touch target tall and wide', async ({ page }) => {
         const boxes = await page.evaluate((probe) => {
           const reference = document.createElement('div');
           reference.style.cssText = `position:absolute;width:${probe};height:${probe}`;
           document.body.append(reference);
           const target = reference.getBoundingClientRect().width;
           reference.remove();
-          const controls = [...document.querySelectorAll('.err-suggest a, .err-actions a')].map(
-            (control) => {
-              const box = control.getBoundingClientRect();
-              return {
-                name: control.textContent?.trim() ?? '',
-                width: box.width,
-                height: box.height,
-              };
-            },
-          );
+          const controls = [...document.querySelectorAll('main .err-say')].map((control) => {
+            const box = control.getBoundingClientRect();
+            return {
+              name: control.textContent?.trim() ?? '',
+              width: box.width,
+              height: box.height,
+            };
+          });
           return { target, controls };
         }, TARGET_PROBE);
         expect(boxes.target).toBeGreaterThan(0);

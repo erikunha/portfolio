@@ -21,6 +21,7 @@
 @import "../features/chrome/ui/ToTopButton/ToTopButton.css";
 @import "../features/home/guitar/ui/eq.css";
 @import "../features/errors/ui/ErrorPages/ErrorPages.css";
+@import "../features/errors/ui/WaterNumber/WaterNumber.css";
 @import "../features/motion/ui/TypeReveal/TypeReveal.css";
 @import "../design-system/components/Panel/Panel.css";
 @import "./css/components-utilities.css";

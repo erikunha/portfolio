@@ -15,7 +15,7 @@ If a request conflicts with a budget or gate, say so before complying.
 | Before you | Read |
 | --- | --- |
 | edit any file | every `.claude/rules/*.md` whose `paths:` list matches it, whatever agent you are |
-| change code, content, styles, tests, dependencies or docs | the `STANDARDS.md` chapter for each subject: 1 rendering, imports and where code goes, 2 API boundary, 3 performance, 4 testing, 5 dependencies, 6 content and types, 7 CSS, 8 accessibility, 9 security and privacy, 10 docs and decisions, 11 developer tooling, 12 design system |
+| change code, content, styles, tests, dependencies or docs | the `STANDARDS.md` chapter for each subject: 1 rendering, imports and where code goes, 2 API boundary, 3 performance, 4 testing, 5 dependencies, 6 content and types, 7 CSS, 8 accessibility, 9 security and privacy, 10 docs and decisions, 11 developer tooling, 12 design system, 13 TypeScript and code shape |
 | change anything | the task index at the top of `docs/handbook/lessons.md`, then the lessons in each group that matches |
 | add or move a route, island, store, cache, section or infrastructure | the `ARCHITECTURE.md` section it touches (3 for islands and budgets, 5 for the variants of a section) |
 | propose a technology or reverse a choice | the locked and rejected lists in `DECISIONS.md` |
@@ -108,7 +108,7 @@ Repository skills live in the canonical skills directory, one directory each wit
 | A performance gate fails, or a client change may cost JS | `perf-budget` |
 | A change may move a screenshot baseline (color, layout, typography, spacing) | `visual-baseline-regen` |
 | Routes, identity copy or metadata change, or the Lighthouse SEO score drops | `seo-discovery` |
-| The ask eval corpus, calibration, runner, system prompt or its facts (`content/ask-facts.ts`) change | `ai-eval-update` |
+| The ask eval corpus, calibration, runner, system prompt or its facts (`content/ask-facts.ts`) change, or a module joins what the runner imports | `ai-eval-update` |
 | The owner asks for static analysis of the diff | `semgrep` |
 
 A review of a diff follows `REVIEW.md` and runs every matching repository skill. A skill never decides the verdict on its own.

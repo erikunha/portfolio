@@ -79,11 +79,9 @@ function mint(): string {
     .replace(UUID_GROUPING, '$1-$2-$3-$4-$5');
 }
 
-export function conversationIdForAsk(): string {
-  const existing = current();
-  if (existing) return existing.id;
-  const id = mint();
-  write({ id, questions: 0, requestIds: [] });
+export function conversationIdForAsk(onScreen: string | null): string {
+  const id = onScreen ?? mint();
+  if (current()?.id !== id) write({ id, questions: 0, requestIds: [] });
   return id;
 }
 

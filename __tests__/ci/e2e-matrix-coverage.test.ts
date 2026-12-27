@@ -8,12 +8,22 @@ import { beforeAll, describe, expect, it } from 'vitest';
 import { E2E_SPEC_FLOOR } from '@/__tests__/helpers/e2e-specs';
 import config from '@/playwright.config';
 import { parseWorkflow } from '@/scripts/ci/ci-workflow';
+import { PAGE_STEPS } from '@/scripts/lib/reuse-specs';
 import { readE2eSpecs } from '../helpers/e2e-spec-sources';
 
 const ci = readFileSync(`${process.cwd()}/.github/workflows/ci.yml`, 'utf8');
-const job = ci.slice(ci.indexOf('\n  e2e-functional:'));
+const SELECTED_STEPS: ReadonlySet<string> = new Set([
+  PAGE_STEPS.selected,
+  PAGE_STEPS.selectedTimed,
+]);
+const job = ci
+  .slice(ci.indexOf('\n  e2e-functional:'))
+  .split('\n      - ')
+  .filter((block) => ![...SELECTED_STEPS].some((name) => block.startsWith(`name: ${name}\n`)))
+  .join('\n      - ');
 const e2e = parseWorkflow(ci).jobs['e2e-functional'];
 const matrix = e2e?.matrixProjects ?? [];
+const fullRunSteps = (e2e?.steps ?? []).filter((step) => !SELECTED_STEPS.has(step.name ?? ''));
 
 const SHARDED_PROJECTS: Record<string, string[]> = {
   chromium: ['1/2', '2/2'],
@@ -239,7 +249,7 @@ const listWithMismatchedWeights = () =>
 
 describe('weighted page shards', () => {
   it('gives every sharded project one weight per shard, and no other job any', () => {
-    const steps = (e2e?.steps ?? []).filter((step) => step.run?.includes('--shard='));
+    const steps = fullRunSteps.filter((step) => step.run?.includes('--shard='));
     expect(steps.map((step) => step.env[SHARD_WEIGHTS_VARIABLE])).toEqual([
       `\${{ startsWith(matrix.project, 'webkit-') && '${WEBKIT_SHARD_WEIGHTS}' || matrix.project == 'chromium' && '${CHROMIUM_SHARD_WEIGHTS}' || '' }}`,
     ]);
@@ -279,13 +289,12 @@ interface Leg {
 
 const isComponentLeg = ({ project }: Leg): boolean => project.endsWith('-components');
 
-// biome-ignore lint/suspicious/noTemplateCurlyInString: the workflow expression is the literal text under test
-const PAGE_STEP_IF = "${{ !endsWith(matrix.project, '-components') }}";
+const NOT_SELECTED = "!fromJSON(needs.detect-changes.outputs.pages || '{}')[matrix.project]";
+const NOT_REUSED = "!fromJSON(needs.detect-changes.outputs.skip || '{}')[matrix.project]";
+const PAGE_STEP_IF = `\${{ !endsWith(matrix.project, '-components') && ${NOT_SELECTED} && ${NOT_REUSED} }}`;
 const COMPONENT_STEP_IF =
   "endsWith(matrix.project, '-components') && !fromJSON(needs.detect-changes.outputs.reused || '{}')[matrix.project]";
-const TIMED_STEP_IF =
-  // biome-ignore lint/suspicious/noTemplateCurlyInString: the workflow expression is the literal text under test
-  "${{ !cancelled() && steps.server.outcome == 'success' && !endsWith(matrix.project, '-components') && startsWith(matrix.shard || '1/1', '1/') }}";
+const TIMED_STEP_IF = `\${{ !cancelled() && steps.server.outcome == 'success' && !endsWith(matrix.project, '-components') && startsWith(matrix.shard || '1/1', '1/') && ${NOT_SELECTED} }}`;
 
 // biome-ignore lint/suspicious/noTemplateCurlyInString: the workflow expression is the literal text under test
 const MATRIX_PROJECT_EXPRESSION = '${{ matrix.project }}';
@@ -298,7 +307,7 @@ const STEP_SELECTS: Record<string, (leg: Leg) => boolean> = {
   [TIMED_STEP_IF]: (leg) => !isComponentLeg(leg) && leg.shard.startsWith('1/'),
 };
 
-const testSteps = (e2e?.steps ?? []).filter((step) => step.run?.startsWith(PLAYWRIGHT_RUN));
+const testSteps = fullRunSteps.filter((step) => step.run?.startsWith(PLAYWRIGHT_RUN));
 
 function selects(condition: string | undefined, leg: Leg): boolean {
   const predicate = STEP_SELECTS[condition ?? ''];

@@ -25,7 +25,7 @@ describe('useConversationQuestions subscription', () => {
 
     let id = '';
     act(() => {
-      id = conversationIdForAsk();
+      id = conversationIdForAsk(null);
     });
     expect(screen.getByRole('status').textContent).toBe('0');
 

@@ -42,6 +42,7 @@ const today = () => new Date().toISOString().slice(0, 10);
 const logKeyOf = (res: Response) => `ask:log:${today()}:${res.headers.get('X-Request-Id') ?? ''}`;
 
 const linkKeyOf = (res: Response) => `ask:conv-of:${res.headers.get('X-Request-Id') ?? ''}`;
+const TURNS = `ask:turns:${CONVERSATION}`;
 const sortedMembers = async (index: string) => (await redis.smembers(index)).map(String).sort();
 
 async function ask(body: Record<string, unknown>): Promise<Response> {
@@ -100,7 +101,7 @@ describe('/api/ask stores each answer under its conversation', () => {
     expect(record).toMatchObject({ requestId, conversationId: CONVERSATION });
     expect(logKeyOf(res)).toMatch(new RegExp(`^ask:log:\\d{4}-\\d{2}-\\d{2}:${requestId}$`));
     expect(await redis.ttl(logKeyOf(res))).toBe(KV_TTL_S);
-    expect(await sortedMembers(index)).toEqual([linkKeyOf(res), logKeyOf(res)]);
+    expect(await sortedMembers(index)).toEqual([linkKeyOf(res), logKeyOf(res), TURNS]);
     expect(await redis.ttl(index)).toBe(KV_TTL_S);
 
     const transaction =
@@ -126,6 +127,7 @@ describe('/api/ask stores each answer under its conversation', () => {
     expect(await sortedMembers(`ask:conv:${CONVERSATION}`)).toEqual([
       linkKeyOf(res),
       logKeyOf(res),
+      TURNS,
     ]);
   });
 
