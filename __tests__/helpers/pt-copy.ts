@@ -146,3 +146,12 @@ export function byLocale(exported: unknown): unknown {
     [SITE_LOCALE.pt]: exported(SITE_LOCALE.pt),
   };
 }
+
+export function isKeptWithin(part: string, whole: string): boolean {
+  const rest = withoutKeptTerms(whole);
+  const starts: number[] = [];
+  for (let at = whole.indexOf(part); at >= 0; at = whole.indexOf(part, at + 1)) starts.push(at);
+  return (
+    starts.length > 0 && starts.every((at) => !/\p{L}/u.test(rest.slice(at, at + part.length)))
+  );
+}

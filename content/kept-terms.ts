@@ -412,12 +412,3 @@ export function withoutKeptTerms(text: string): string {
 }
 
 export const isKeptAsWritten = (text: string): boolean => !/\p{L}/u.test(withoutKeptTerms(text));
-
-export function isKeptWithin(part: string, whole: string): boolean {
-  const rest = withoutKeptTerms(whole);
-  const found = [...whole.matchAll(new RegExp(escapePattern(part), 'g'))];
-  return (
-    found.length > 0 &&
-    found.every(({ index }) => !/\p{L}/u.test(rest.slice(index, index + part.length)))
-  );
-}

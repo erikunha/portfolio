@@ -1,5 +1,6 @@
 import type { APIRequestContext, Page } from '@playwright/test';
-import { isKeptAsWritten, isKeptWithin } from '@/content/kept-terms';
+import { isKeptWithin } from '@/__tests__/helpers/pt-copy';
+import { isKeptAsWritten } from '@/content/kept-terms';
 import { ShellCommand } from '@/content/shell-ui';
 import { SITE_HTML_LANG, SITE_LOCALE, type SiteLocale } from '@/content/site-locale';
 import { VIEWPORTS } from '@/tests/e2e/_helpers/geometry';

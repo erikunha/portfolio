@@ -1,8 +1,8 @@
 import { readdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { byLocale, localeCopyProblems } from '@/__tests__/helpers/pt-copy';
-import { isKeptAsWritten, isKeptWithin } from './kept-terms';
+import { byLocale, isKeptWithin, localeCopyProblems } from '@/__tests__/helpers/pt-copy';
+import { isKeptAsWritten } from './kept-terms';
 
 const MODULE_NAMES = readdirSync(join(process.cwd(), 'content'))
   .filter((file) => file.endsWith('.ts') && !/(?:\.test|\.schema|^schemas)\.ts$/.test(file))
