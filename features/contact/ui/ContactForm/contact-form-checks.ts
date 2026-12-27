@@ -1,4 +1,4 @@
-import type { ContactContent } from '@/content/contact';
+import type { ContactFormCopy } from '@/content/contact';
 import {
   CONTACT_EMAIL_PATTERN,
   CONTACT_FIELD,
@@ -26,7 +26,7 @@ export const FIELD_CHECKS: Record<ContactField, (value: string) => boolean> = {
   },
 };
 
-export function errorMailto(copy: ContactContent, ref: string, text: string): string {
+export function errorMailto(copy: ContactFormCopy, ref: string, text: string): string {
   const base = `mailto:${copy.section.email}`;
   if (!ref) return base;
   const subject = copy.form.mailtoSubject.replace(MAILTO_REF_TOKEN, () =>

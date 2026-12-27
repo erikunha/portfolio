@@ -29,9 +29,9 @@ describe('ContactTimezone map', () => {
   it('shows a label box for each pin with its code and local time', () => {
     renderAt(ONLINE_INSTANT);
 
-    expect(testId('ctz-label-erik').textContent).toContain('erik · SAO');
+    expect(testId('ctz-label-erik').textContent).toContain('erik ·\u00a0SAO');
     expect(testId('ctz-label-erik').textContent).toContain('12:00');
-    expect(testId('ctz-label-you').textContent).toContain('you · BER');
+    expect(testId('ctz-label-you').textContent).toContain('you ·\u00a0BER');
     expect(testId('ctz-label-you').textContent).toContain('16:00');
   });
 

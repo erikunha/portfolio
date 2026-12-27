@@ -1,5 +1,5 @@
 import { type KeyboardEvent, useId, useMemo, useState } from 'react';
-import type { ContactContent } from '@/content/contact';
+import type { TimezonePanelCopy } from '@/content/contact';
 import { fillCopy } from '@/content/contact-phrases';
 import {
   filterZones,
@@ -79,7 +79,7 @@ export function ZoneCombobox({
   now,
   onSelect,
 }: {
-  copy: ContactContent['timezone'];
+  copy: TimezonePanelCopy;
   now: Date;
   onSelect: (zone: string) => void;
 }) {
@@ -91,10 +91,7 @@ export function ZoneCombobox({
   const zones = useMemo(() => supportedZones(), []);
   const [query, setQuery] = useState('');
 
-  const result = useMemo(
-    () => filterZones(zones, query, RESULT_LIMIT, copy.places),
-    [zones, query, copy.places],
-  );
+  const result = useMemo(() => filterZones(zones, query, RESULT_LIMIT, copy), [zones, query, copy]);
   const offsets = useMemo(
     () => result.zones.map((zone) => formatUtcOffset(zoneOffsetMinutes(zone, now))),
     [result.zones, now],
@@ -163,7 +160,7 @@ export function ZoneCombobox({
               onMouseDown={(event) => event.preventDefault()}
               onClick={() => choose(zone)}
             >
-              <span>{zoneLabel(zone, copy.places)}</span>
+              <span>{zoneLabel(zone, copy)}</span>
               <span className="ctz-option-offset">{offsets[index]}</span>
             </div>
           ))}

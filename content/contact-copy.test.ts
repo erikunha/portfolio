@@ -64,9 +64,9 @@ describe('timezone panel copy', () => {
   });
 
   it('reads ONLINE NOW and OFF HOURS as the spec words them', () => {
-    expect(timezone.status.online).toBe('ONLINE NOW · likely to reply today');
+    expect(timezone.status.online).toBe('ONLINE NOW ·\u00a0likely to reply today');
     expect(fillCopy(timezone.status.offHours, { hours: 4 })).toBe(
-      'OFF HOURS · back in ~4h, message anyway',
+      'OFF HOURS ·\u00a0back in ~4h, message anyway',
     );
   });
 
@@ -78,7 +78,7 @@ describe('timezone panel copy', () => {
       fillCopy(timezone.overlap.range, { start: '09:00', end: '18:00' }),
     ].join(timezone.overlap.separator);
 
-    expect(line).toBe('9 hours overlap · 09:00 to 18:00 your time');
+    expect(line).toBe('9 hours overlap ·\u00a009:00 to 18:00 your time');
   });
 
   it('confirms a proposed slot was added to the message', () => {
@@ -124,4 +124,18 @@ describe('email placeholder', () => {
       expect(form.emailPlaceholder).toBe(errors.email.example);
     },
   );
+});
+
+describe('timezone panel middle dots', () => {
+  const texts = (value: unknown): string[] => {
+    if (typeof value === 'string') return [value];
+    return value && typeof value === 'object' ? Object.values(value).flatMap(texts) : [];
+  };
+
+  it.each([SITE_LOCALE.en, SITE_LOCALE.pt])('stay with the words after them in %s', (locale) => {
+    const dotted = texts(contactCopy[locale].timezone).filter((text) => text.includes('·'));
+
+    expect(dotted.length).toBeGreaterThan(0);
+    expect(dotted.filter((text) => /·(?!\u00a0)/.test(text))).toEqual([]);
+  });
 });

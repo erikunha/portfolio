@@ -52,7 +52,7 @@ describe('ContactTimezone status and clocks', () => {
     render(<ContactTimezone copy={contactCopy[SITE_LOCALE.pt].timezone} />);
 
     expect(testId('ctz-status').textContent).toContain(
-      'FORA DO HORÁRIO · volta em ~70h, envie mesmo assim',
+      'FORA DO HORÁRIO ·\u00a0volta em ~70h, envie mesmo assim',
     );
   });
 

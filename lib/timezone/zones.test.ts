@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { contactCopy } from '@/content/contact-copy';
 import { KNOWN_ZONES } from '@/content/world-map';
-import { zonePlacesFor } from '@/content/zone-places';
 import {
   detectTimeZone,
   ERIK_TIME_ZONE,
@@ -17,8 +17,8 @@ import {
 
 const JANUARY = new Date('2026-01-15T12:00:00Z');
 const JULY = new Date('2026-07-15T12:00:00Z');
-const EN = zonePlacesFor('en');
-const PT = zonePlacesFor('pt');
+const EN = contactCopy.en.timezone;
+const PT = contactCopy.pt.timezone;
 
 afterEach(() => {
   vi.restoreAllMocks();

@@ -3,15 +3,9 @@ import { z } from 'zod';
 const CopySchema = z.string().min(1);
 const AXIS_LABEL_COUNT = 5;
 
-const ZonePlaceSchema = z.object({
-  city: CopySchema,
-  country: CopySchema,
-  in: CopySchema.optional(),
-  aliases: z.array(CopySchema).optional(),
-});
-
 const TimezonePanelSchema = z.object({
-  places: z.record(CopySchema, ZonePlaceSchema),
+  places: z.array(CopySchema),
+  placeLocale: z.enum(['en', 'pt']),
   title: CopySchema,
   marker: CopySchema,
   loading: CopySchema,
@@ -176,3 +170,8 @@ export const ContactContentSchema = z.object({
 });
 
 export type ContactContent = z.infer<typeof ContactContentSchema>;
+
+export type TimezonePanelCopy = Omit<ContactContent['timezone'], 'title' | 'marker' | 'facts'>;
+export type ContactFormCopy = Omit<ContactContent, 'channels' | 'section' | 'timezone'> & {
+  section: Pick<ContactContent['section'], 'email'>;
+};

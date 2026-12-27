@@ -74,7 +74,9 @@ describe('ContactTimezone combobox', () => {
 
     expect(screen.getByText('Japan')).toBeVisible();
     expect(
-      screen.getByText(fillCopy(copy.location.detectedManual, { zone: 'Asia/Tokyo' })),
+      screen.getByText(
+        fillCopy(copy.location.detectedManual, { zone: 'Asia/Tokyo' }).replaceAll('\u00a0', ' '),
+      ),
     ).toBeVisible();
     expect(field.getAttribute('aria-expanded')).toBe('false');
     expect(document.activeElement).toBe(field);

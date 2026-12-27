@@ -4,7 +4,7 @@ import { reloadLossNotice } from './reload-loss-notice';
 import { localizedPath, SITE_LOCALE, type SiteLocale } from './site-locale';
 import { EMAIL_ADDRESS, LINKEDIN_URL } from './social-urls';
 import { WORK_SCOPE } from './work-scope';
-import { zonePlacesFor } from './zone-places';
+import { ZONE_PLACES_EN } from './zone-places';
 
 const REPLY_WINDOW: Record<SiteLocale, string> = {
   [SITE_LOCALE.en]: 'within 2 working days',
@@ -93,23 +93,26 @@ const timezoneStillFor = (locale: SiteLocale) => {
 const timezoneOverviewFor = (locale: SiteLocale) => {
   const pt = locale === SITE_LOCALE.pt;
   return {
-    places: zonePlacesFor(locale),
+    places: ZONE_PLACES_EN,
+    placeLocale: locale,
     title: 'DATE --TZ ~/OVERLAP',
     marker: '▌',
     loading: pt
       ? 'sincronizando relógios com seu fuso horário'
       : 'syncing clocks with your timezone',
     status: {
-      online: pt ? 'ONLINE AGORA · deve responder hoje' : 'ONLINE NOW · likely to reply today',
+      online: pt
+        ? 'ONLINE AGORA ·\u00a0deve responder hoje'
+        : 'ONLINE NOW ·\u00a0likely to reply today',
       offHours: pt
-        ? 'FORA DO HORÁRIO · volta em ~{hours}h, envie mesmo assim'
-        : 'OFF HOURS · back in ~{hours}h, message anyway',
+        ? 'FORA DO HORÁRIO ·\u00a0volta em ~{hours}h, envie mesmo assim'
+        : 'OFF HOURS ·\u00a0back in ~{hours}h, message anyway',
     },
     clocks: { erik: 'erik', you: pt ? 'você' : 'you', link: '↔' },
     map: {
       erikPlace: ERIK_PLACE,
-      erikLabel: 'erik · {code}',
-      youLabel: pt ? 'você · {code}' : 'you · {code}',
+      erikLabel: 'erik ·\u00a0{code}',
+      youLabel: pt ? 'você ·\u00a0{code}' : 'you ·\u00a0{code}',
       ariaLabel: pt
         ? 'Mapa mundi. Erik em {erikPlace}, você {in} {place}, {overlap} de horário de trabalho compartilhado.'
         : 'World map. Erik in {erikPlace}, you in {place}, {overlap} of shared working time.',
@@ -117,8 +120,8 @@ const timezoneOverviewFor = (locale: SiteLocale) => {
     location: {
       youAre: pt ? 'Você está {in}' : 'You are in',
       in: pt ? 'em' : 'in',
-      detectedAuto: pt ? 'detectado automaticamente · {zone}' : 'auto-detected · {zone}',
-      detectedManual: pt ? 'definido por você · {zone}' : 'set by you · {zone}',
+      detectedAuto: pt ? 'detectado automaticamente ·\u00a0{zone}' : 'auto-detected ·\u00a0{zone}',
+      detectedManual: pt ? 'definido por você ·\u00a0{zone}' : 'set by you ·\u00a0{zone}',
     },
     search: {
       label: pt
@@ -127,8 +130,8 @@ const timezoneOverviewFor = (locale: SiteLocale) => {
       placeholder: pt ? 'ex.: Lisboa' : 'e.g. Lisbon',
       listLabel: pt ? 'Fusos horários' : 'Timezones',
       count: pt
-        ? '{matches} de {total} fusos · do seu navegador, sem download'
-        : '{matches} of {total} timezones · from your browser, no download',
+        ? '{matches} de {total} fusos ·\u00a0do seu navegador, sem download'
+        : '{matches} of {total} timezones ·\u00a0from your browser, no download',
     },
   };
 };
@@ -143,7 +146,7 @@ const timezonePlannerFor = (locale: SiteLocale) => {
       you: pt ? 'você' : 'you',
       erik: 'erik',
       none: pt ? 'sem janela ao vivo, só assíncrono' : 'no live window, async only',
-      separator: ' · ',
+      separator: ' ·\u00a0',
     },
     propose: {
       label: pt ? 'PROPOR_NA_MENSAGEM ↙' : 'PROPOSE_IN_MESSAGE ↙',
@@ -168,7 +171,7 @@ const timezoneSummaryFor = (locale: SiteLocale) => {
       none: pt
         ? `assíncrono funciona, resposta ${REPLY_WINDOW.pt}`
         : `async works, reply ${REPLY_WINDOW.en}`,
-      separator: ' · ',
+      separator: ' ·\u00a0',
     },
     hours: {
       one: pt ? '{count} hora' : '{count} hour',

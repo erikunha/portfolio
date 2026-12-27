@@ -1,20 +1,26 @@
 import { describe, expect, it } from 'vitest';
 import { KNOWN_ZONES } from './world-map';
-import { zonePlacesFor } from './zone-places';
+import { ZONE_PLACES_EN } from './zone-places';
 
-const curated = Object.keys(KNOWN_ZONES).toSorted();
+const zones = Object.keys(KNOWN_ZONES);
+const english = (zone: string) => ZONE_PLACES_EN[zones.indexOf(zone)];
 
-describe('zonePlacesFor', () => {
-  it.each(['en', 'pt'] as const)('names every zone that has a pin in %s', (locale) => {
-    expect(Object.keys(zonePlacesFor(locale)).toSorted()).toEqual(curated);
+describe('place names', () => {
+  it('has an English and a Portuguese country for every zone that has a pin', () => {
+    const portuguese = Object.values(KNOWN_ZONES).map(({ pt }) => pt);
+
+    for (const names of [ZONE_PLACES_EN, portuguese]) {
+      expect(names).toHaveLength(zones.length);
+      expect(names.filter((entry) => !entry.split('|')[1])).toEqual([]);
+    }
   });
 
-  it('carries only the other language spellings the page names do not already match', () => {
-    const pt = zonePlacesFor('pt');
+  it('gives every Portuguese country the preposition that goes before it', () => {
+    expect(Object.values(KNOWN_ZONES).filter(({ pt }) => !pt.split('|')[2])).toEqual([]);
+  });
 
-    expect(pt['Europe/Berlin']?.aliases).toEqual(['Berlin', 'Germany']);
-    expect(pt['America/Sao_Paulo']?.aliases).toEqual(['Brazil']);
-    expect(zonePlacesFor('en')['Europe/Paris']?.aliases).toEqual(['França']);
-    expect(zonePlacesFor('en')['America/Argentina/Buenos_Aires']?.aliases).toBeUndefined();
+  it('writes a city only where the identifier does not spell it', () => {
+    expect(english('America/Argentina/Buenos_Aires')).toBe('|Argentina');
+    expect(KNOWN_ZONES['Europe/Berlin']?.pt).toBe('Berlim|Alemanha|na');
   });
 });

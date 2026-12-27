@@ -1,10 +1,8 @@
 'use client';
 
 import { useState, useSyncExternalStore } from 'react';
-import type { ContactContent } from '@/content/contact';
+import type { TimezonePanelCopy } from '@/content/contact';
 import { useMessageStore } from '../ContactIsland/ContactIslandProvider.client';
-
-type TimezoneCopy = ContactContent['timezone'];
 
 export type ProposeSlotTimes = { you: string; erik: string };
 
@@ -15,7 +13,7 @@ export function ProposeSlot({
   slot,
   slotLine,
 }: {
-  copy: TimezoneCopy;
+  copy: TimezonePanelCopy;
   slot: ProposeSlotTimes | null;
   slotLine: string | null;
 }) {

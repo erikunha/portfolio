@@ -2,7 +2,7 @@
 
 import { Fragment, useMemo, useRef, useState } from 'react';
 import { StatusDot } from '@/components/StatusDot';
-import type { ContactContent } from '@/content/contact';
+import type { TimezonePanelCopy } from '@/content/contact';
 import { contactHoursPhrase, fillCopy } from '@/content/contact-phrases';
 import { ERIK_PIN, WORLD_MAP_GRID, WORLD_MAP_LAND } from '@/content/world-map';
 import { useAnnouncer } from '@/lib/hooks/use-announcer.client';
@@ -17,13 +17,20 @@ import { ProposeSlot } from './ProposeSlot.client';
 import { useNow, usePanelActive } from './useClock.client';
 import { ZoneCombobox } from './ZoneCombobox';
 
-type TimezoneCopy = ContactContent['timezone'];
 const ROW_KEYS = ['erik', 'you', 'both'] as const;
 const ZONE_SLOT = '{zone}';
 const ZONE_SEGMENTS = /[^/]+\/?/g;
 const HOURS = Array.from({ length: HOURS_PER_DAY }, (_, hour) => hour);
 
-function ClockPair({ copy, active, zone }: { copy: TimezoneCopy; active: boolean; zone: string }) {
+function ClockPair({
+  copy,
+  active,
+  zone,
+}: {
+  copy: TimezonePanelCopy;
+  active: boolean;
+  zone: string;
+}) {
   const now = useNow(active, MS_PER_SECOND);
   return (
     <ClockPairFrame
@@ -35,7 +42,7 @@ function ClockPair({ copy, active, zone }: { copy: TimezoneCopy; active: boolean
   );
 }
 
-export function ContactTimezone({ copy }: { copy: TimezoneCopy }) {
+export function ContactTimezone({ copy }: { copy: TimezonePanelCopy }) {
   const rootRef = useRef<HTMLDivElement>(null);
   const active = usePanelActive(rootRef);
   const clockNow = useNow(active, MS_PER_MINUTE);
@@ -57,7 +64,7 @@ export function ContactTimezone({ copy }: { copy: TimezoneCopy }) {
   );
   const availability = erikAvailability(at);
   const overlap = computeOverlap(zone, at);
-  const place = zonePlace(zone, copy.places);
+  const place = zonePlace(zone, copy);
   const preposition = place.in ?? copy.location.in;
   const layout = layoutPins(place.pin);
 
@@ -138,7 +145,7 @@ export function ContactTimezone({ copy }: { copy: TimezoneCopy }) {
             setZone(picked);
             announce(
               fillCopy(copy.announce, {
-                place: zonePlace(picked, copy.places).name,
+                place: zonePlace(picked, copy).name,
                 erik: erikTime,
                 you: formatClock(picked, at, false),
               }),

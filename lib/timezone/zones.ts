@@ -1,6 +1,6 @@
-import { foldSearchText } from '@/content/search-fold';
+import { SITE_LOCALE, type SiteLocale } from '@/content/site-locale';
 import { KNOWN_ZONES } from '@/content/world-map';
-import type { ZonePlaceCopy } from '@/content/zone-places';
+import { foldSearchText, identifierCity, PLACE_SEPARATOR } from '@/content/zone-text';
 import { MINUTES_PER_HOUR, MS_PER_MINUTE, pad2, utcClock } from '../time/time';
 
 export const ERIK_TIME_ZONE = 'America/Sao_Paulo';
@@ -9,9 +9,6 @@ export const FALLBACK_TIME_ZONE = 'UTC';
 const FORMAT_LOCALE = 'en-US';
 export const DEGREES_PER_HOUR = 15;
 const UTC_PREFIX = 'UTC';
-const ZONE_PATH_SEPARATOR = '/';
-const ZONE_WORD_SEPARATOR = '_';
-const ZONE_WORD_JOINER = ' ';
 const LABEL_JOINER = ', ';
 const UTC_OFFSET_MINUTE_JOINER = ':';
 
@@ -22,7 +19,7 @@ export type ZonePlace = {
   in?: string | undefined;
   pin: ZonePin | null;
 };
-type ZonePlaces = Readonly<Record<string, ZonePlaceCopy>>;
+type PlaceCopy = { places: readonly string[]; placeLocale: SiteLocale };
 export type ZoneFilterResult = { zones: string[]; total: number };
 
 type Geo = (typeof KNOWN_ZONES)[string];
@@ -117,31 +114,38 @@ function curatedZone(timeZone: string): CuratedZone | null {
   return resolved;
 }
 
-function zoneCity(timeZone: string): string {
-  const lastSegment = timeZone.split(ZONE_PATH_SEPARATOR).pop() ?? timeZone;
-  return lastSegment.replaceAll(ZONE_WORD_SEPARATOR, ZONE_WORD_JOINER);
+function placeNames(curated: CuratedZone, entry: string) {
+  const [city, country = '', preposition] = entry.split(PLACE_SEPARATOR);
+  return { city: city || identifierCity(curated.key), country, in: preposition };
 }
 
-function namedZone(timeZone: string, places: ZonePlaces) {
+function namedZone(timeZone: string, { places, placeLocale }: PlaceCopy) {
   const curated = curatedZone(timeZone);
-  const names = curated ? places[curated.key] : undefined;
-  return curated && names ? { names, geo: curated.geo } : null;
+  if (!curated) return null;
+  const english = placeNames(curated, places[Object.keys(KNOWN_ZONES).indexOf(curated.key)] ?? '');
+  const portuguese = placeNames(curated, curated.geo.pt);
+  const shown = placeLocale === SITE_LOCALE.pt ? portuguese : english;
+  return {
+    ...shown,
+    geo: curated.geo,
+    searchable: [curated.key, english.city, english.country, portuguese.city, portuguese.country],
+  };
 }
 
-export function zoneLabel(timeZone: string, places: ZonePlaces): string {
-  const named = namedZone(timeZone, places);
-  if (!named) return zoneCity(timeZone);
-  return `${named.names.city}${LABEL_JOINER}${named.names.country}`;
+export function zoneLabel(timeZone: string, copy: PlaceCopy): string {
+  const named = namedZone(timeZone, copy);
+  if (!named) return identifierCity(timeZone);
+  return `${named.city}${LABEL_JOINER}${named.country}`;
 }
 
-export function zonePlace(timeZone: string, places: ZonePlaces): ZonePlace {
-  const named = namedZone(timeZone, places);
+export function zonePlace(timeZone: string, copy: PlaceCopy): ZonePlace {
+  const named = namedZone(timeZone, copy);
   if (!named) {
-    const city = zoneCity(timeZone);
+    const city = identifierCity(timeZone);
     return { name: city, city, pin: null };
   }
   const { code, lat, lon } = named.geo;
-  const { city, country, in: preposition } = named.names;
+  const { city, country, in: preposition } = named;
   return { name: country, city, in: preposition, pin: { code, lat, lon } };
 }
 
@@ -166,24 +170,21 @@ export function detectTimeZone(): string {
   }
 }
 
-function searchableNames(timeZone: string, places: ZonePlaces): string[] {
-  const named = namedZone(timeZone, places);
-  if (!named) return [timeZone];
-  const { city, country, aliases = [] } = named.names;
-  return [timeZone, city, country, ...aliases];
+function searchableNames(timeZone: string, copy: PlaceCopy): string[] {
+  return [timeZone, ...(namedZone(timeZone, copy)?.searchable ?? [])];
 }
 
 export function filterZones(
   zones: readonly string[],
   query: string,
   limit: number,
-  places: ZonePlaces,
+  copy: PlaceCopy,
 ): ZoneFilterResult {
   const needle = foldSearchText(query);
   const matching = zones.filter(
     (zone) =>
       needle === '' ||
-      searchableNames(zone, places).some((name) => foldSearchText(name).includes(needle)),
+      searchableNames(zone, copy).some((name) => foldSearchText(name).includes(needle)),
   );
   const curatedFirst = [
     ...matching.filter((zone) => curatedZone(zone) !== null),

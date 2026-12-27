@@ -3,7 +3,11 @@ import { contactCopy } from '@/content/contact-copy';
 import { SITE_LOCALE } from '@/content/site-locale';
 import { isExpectedConsoleError } from '@/tests/e2e/_helpers/console-errors';
 import { scrollToClockPanel } from '@/tests/e2e/_helpers/contact-journey';
-import { horizontalOverflow as pageOverflowOf, WIDTH } from '@/tests/e2e/_helpers/geometry';
+import {
+  horizontalOverflow as pageOverflowOf,
+  settleFrames,
+  WIDTH,
+} from '@/tests/e2e/_helpers/geometry';
 import { drainRoutes } from '@/tests/e2e/_helpers/routes';
 import { expect, type Page, test } from '@/tests/e2e/_helpers/test';
 
@@ -344,6 +348,60 @@ test.describe('contact timezone panel in Portuguese, visitor in Berlin', {
     await expect(panel.getByTestId('ctz-announce')).toContainText('Fuso definido: Japão.');
     await expect(page.getByPlaceholder('voce@empresa.com')).toBeAttached();
   });
+});
+
+test.describe('contact timezone panel on a narrow screen', { tag: '@cross-browser' }, () => {
+  test.use({ timezoneId: 'Europe/Berlin' });
+
+  for (const path of ['/', '/pt']) {
+    test(`cuts nothing with text at 200% at ${path}`, async ({ page }) => {
+      await page.setViewportSize({ width: WIDTH.PHONE_NARROW, height: PHONE.height });
+      await page.clock.setFixedTime(FIXED_NOW);
+      const panel = await openPanel(page, path);
+      await page.evaluate(() => {
+        document.documentElement.style.fontSize = '200%';
+      });
+      await settleFrames(page);
+
+      const cut = await panel.evaluate((root) => {
+        const edge = Math.min(
+          root.getBoundingClientRect().right,
+          document.documentElement.clientWidth,
+        );
+        const parts =
+          '.ctz-status, .ctz-clock, .ctz-location, .ctz-rows, .ctz-cells, .ctz-axis span, .ctz-slot, .ctz-slot-body, .ctz-propose, .ctz-overlap, .ctz-overlap-hours';
+        return [...root.querySelectorAll(parts)]
+          .filter(
+            (part) =>
+              part.getBoundingClientRect().right > edge + 1 ||
+              (part.clientWidth > 0 && part.scrollWidth > part.clientWidth + 1),
+          )
+          .map((part) => `${part.className || part.textContent}`);
+      });
+
+      expect(cut, 'parts that run past the panel').toEqual([]);
+    });
+
+    test(`keeps the slot dot on the line of the time after it at ${path}`, async ({ page }) => {
+      await page.setViewportSize({ width: WIDTH.PHONE_NARROW, height: PHONE.height });
+      await page.clock.setFixedTime(FIXED_NOW);
+      const panel = await openPanel(page, path);
+
+      const apart = await panel.getByTestId('ctz-slot-erik').evaluate((time) => {
+        const range = document.createRange();
+        for (const node of time.parentElement?.childNodes ?? []) {
+          const at = node.textContent?.indexOf('·') ?? -1;
+          if (node.nodeType !== Node.TEXT_NODE || at < 0) continue;
+          range.setStart(node, at);
+          range.setEnd(node, at + 1);
+          return Math.abs(range.getBoundingClientRect().top - time.getBoundingClientRect().top);
+        }
+        return Number.NaN;
+      });
+
+      expect(apart).toBeLessThan(2);
+    });
+  }
 });
 
 test.describe('contact section in print', { tag: '@cross-browser' }, () => {

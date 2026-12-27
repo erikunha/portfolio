@@ -1,6 +1,6 @@
 import { usePathname } from 'next/navigation';
 import { type Dispatch, type FormEvent, useEffect, useReducer, useRef } from 'react';
-import type { ContactContent } from '@/content/contact';
+import type { ContactFormCopy } from '@/content/contact';
 import {
   CONTACT_DELIVERY_CODE,
   CONTACT_ERROR_CODE,
@@ -47,12 +47,12 @@ function statusOfPhase(phase: ContactPhase): ContactStatus {
     : phase;
 }
 
-function fieldError(copy: ContactContent, field: ContactField, value: string): string | undefined {
+function fieldError(copy: ContactFormCopy, field: ContactField, value: string): string | undefined {
   return FIELD_CHECKS[field](value) ? undefined : contactFieldError(copy, field, value);
 }
 
 function fieldErrorsOf(
-  copy: ContactContent,
+  copy: ContactFormCopy,
   values: Record<ContactField, string>,
 ): ContactFieldErrors {
   const errors: ContactFieldErrors = {};
@@ -64,7 +64,7 @@ function fieldErrorsOf(
 }
 
 function responseAction(
-  copy: ContactContent,
+  copy: ContactFormCopy,
   response: Response,
   data: ContactResponse | null,
   ref: string,
@@ -81,14 +81,14 @@ function responseAction(
   return { type: 'delivered', receipt: ref ? { ref, at: new Date() } : null };
 }
 
-const rejection = (copy: ContactContent): ContactSubmitAction => ({
+const rejection = (copy: ContactFormCopy): ContactSubmitAction => ({
   type: 'rejected',
   message: contactErrorMessage(copy, undefined),
   ref: '',
 });
 
 async function postContact(
-  copy: ContactContent,
+  copy: ContactFormCopy,
   body: Record<string, string>,
   pageLocale: string,
 ): Promise<[ContactSubmitAction, string]> {
@@ -102,7 +102,7 @@ async function postContact(
   return [responseAction(copy, response, data, ref), ref];
 }
 
-function useContactDelivery(copy: ContactContent, dispatch: Dispatch<ContactSubmitAction>) {
+function useContactDelivery(copy: ContactFormCopy, dispatch: Dispatch<ContactSubmitAction>) {
   const pageLocale = localeOfPath(usePathname());
   const messageStore = useMessageStore();
   const pendingRef = useRef(false);
@@ -141,7 +141,7 @@ export function useContactSubmit({
   values,
   honeypot,
 }: {
-  copy: ContactContent;
+  copy: ContactFormCopy;
   values: Record<ContactField, string>;
   honeypot: string;
 }) {

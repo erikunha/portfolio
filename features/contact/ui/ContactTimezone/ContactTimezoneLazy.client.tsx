@@ -2,7 +2,7 @@
 
 import { lazy, type ReactNode, useRef, useState } from 'react';
 import { LazyIsland } from '@/components/LazyIsland';
-import type { ContactContent } from '@/content/contact';
+import type { TimezonePanelCopy } from '@/content/contact';
 import { requestChunkRecovery } from '@/lib/errors/request-chunk-recovery.client';
 import { useInView } from '@/lib/hooks/use-in-view.client';
 
@@ -21,7 +21,7 @@ export function ContactTimezoneLazy({
   copy,
 }: {
   children: ReactNode;
-  copy: ContactContent['timezone'];
+  copy: TimezonePanelCopy;
 }) {
   const hostRef = useRef<HTMLFieldSetElement>(null);
   const near = useInView(hostRef, { rootMargin: `${PRELOAD_MARGIN_PX}px`, once: true });

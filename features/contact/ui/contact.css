@@ -412,6 +412,7 @@
     min-width: 0;
     font-family: var(--font-mono);
     font-size: var(--text-xs);
+    overflow-wrap: anywhere;
   }
 
   .ctz p {
@@ -588,7 +589,7 @@
     display: flex;
     flex-direction: column;
     gap: var(--spacing-2);
-    padding: var(--spacing-3);
+    padding: var(--spacing-3) clamp(var(--spacing-1), calc((100cqi - 13rem) / 2), var(--spacing-3));
     border: var(--border-width) solid var(--color-accent);
     color: var(--color-accent);
   }
@@ -919,7 +920,7 @@
     align-items: center;
     justify-content: space-between;
     gap: var(--spacing-2) var(--spacing-3);
-    padding: var(--spacing-3);
+    padding: var(--spacing-3) clamp(var(--spacing-1), calc((100cqi - 13rem) / 2), var(--spacing-3));
     border: var(--border-width) solid var(--color-border-strong);
   }
 
@@ -945,6 +946,9 @@
   }
 
   .ctz-propose {
+    min-width: 0;
+    max-width: 100%;
+    white-space: normal;
     padding-inline: var(--spacing-3);
     border-radius: var(--radius-control);
     letter-spacing: normal;
@@ -967,6 +971,32 @@
 
   .ctz-overlap-hours {
     color: var(--color-accent);
+  }
+
+  @media (width < theme(--viewport-md)) {
+    .contact-timezone .ab-body {
+      padding-inline: clamp(var(--spacing-1), calc((100% - 13rem) / 2), var(--spacing-3));
+    }
+  }
+
+  .ctz-slot-body {
+    min-width: 0;
+    max-width: 100%;
+  }
+
+  @container ctz (max-width: 13rem) {
+    .ctz-rows {
+      padding-left: var(--spacing-1);
+    }
+
+    .ctz-row {
+      grid-template-columns: minmax(0, 1fr);
+      gap: var(--spacing-1);
+    }
+
+    .ctz-axis {
+      margin-left: 0;
+    }
   }
 
   .contact-facts {

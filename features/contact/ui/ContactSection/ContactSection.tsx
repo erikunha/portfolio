@@ -116,7 +116,8 @@ function ContactFacts({ locale }: { locale: SiteLocale }) {
 }
 
 export function ContactSection({ locale, defer }: { locale: SiteLocale; defer?: boolean }) {
-  const { section, timezone } = contactContent[locale];
+  const { section, channels: _channels, timezone, ...formCopy } = contactContent[locale];
+  const { title, marker, facts: _facts, ...panelCopy } = timezone;
   return (
     <Module
       id="sec-contact"
@@ -132,12 +133,10 @@ export function ContactSection({ locale, defer }: { locale: SiteLocale; defer?: 
           <div className="contact-main">
             <ErrorBoundary locale={locale}>
               <ContactFormLazy
-                copy={contactContent[locale]}
+                copy={{ ...formCopy, section: { email: section.email } }}
                 chrome={contactChrome[locale]}
-                loadingLabel={contactContent[locale].section.loadingLabel}
-                privacyNotice={
-                  <ContactPrivacyNotice notice={contactContent[locale].form.privacy} />
-                }
+                loadingLabel={section.loadingLabel}
+                privacyNotice={<ContactPrivacyNotice notice={formCopy.form.privacy} />}
               />
             </ErrorBoundary>
             <noscript>
@@ -156,14 +155,14 @@ export function ContactSection({ locale, defer }: { locale: SiteLocale; defer?: 
           <Panel
             as="section"
             className="contact-timezone"
-            title={timezone.title}
-            marker={timezone.marker}
+            title={title}
+            marker={marker}
             titleId="contact-timezone-title"
             data-locale={locale}
           >
             <div className="ab-body">
-              <ContactTimezoneLazy copy={timezone}>
-                <ContactTimezoneStatic copy={timezone} />
+              <ContactTimezoneLazy copy={panelCopy}>
+                <ContactTimezoneStatic copy={panelCopy} />
               </ContactTimezoneLazy>
             </div>
           </Panel>
