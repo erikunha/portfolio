@@ -31,7 +31,7 @@ type RequestedPathContent = Pick<
 
 function PathLine({ content, path }: { content: RequestedPathContent; path: string }) {
   return (
-    <p className="err-asked" data-dry="">
+    <p className="err-asked">
       {content.askedLabel} <code>{path}</code>
     </p>
   );
@@ -43,13 +43,7 @@ function CurrentPathLine({ content }: { content: RequestedPathContent }) {
 
 export function RequestedPathLine({ content }: { content: RequestedPathContent }) {
   return (
-    <Suspense
-      fallback={
-        <p className="err-asked" data-dry="">
-          {content.askedFallback}
-        </p>
-      }
-    >
+    <Suspense fallback={<p className="err-asked">{content.askedFallback}</p>}>
       <CurrentPathLine content={content} />
     </Suspense>
   );
