@@ -235,6 +235,7 @@ app/api/vitals/route.ts              # field vitals sink
 app/api/psi-refresh/route.ts         # cron: refresh the PSI cache
 app/api/measured-revalidate/route.ts # POST, cron bearer: mark the Measured cache tags stale
 app/api/mcp/route.ts                 # MCP Streamable HTTP, POST bounded by lib/server/body-limit.ts
+app/cities/[locale]/route.ts         # prerendered city list of the time zone panel, one per language
 
 features/home/                         # the home page: one folder per section (hero, about, career, projects, takes, guitar, mixer, footer)
 features/contact/ui/ContactForm/     # contact form island
@@ -542,9 +543,9 @@ Contact logs carry `requestId`, `msgId`, the outcome and a provider error's name
 
 The panel renders on the server as a dim land map with Erik's pin.
 Until the island is there, the panel also states Erik's working hours. If the island does not load, the panel says so in one sentence, hides the unknown-time rows and offers a button that loads it again without reloading the page, not even when the file turns out to be gone. Once the server confirms that the file is gone and the page has to stay, the same button changes into one that loads the page again when the visitor chooses. Without script the rows stay hidden too.
-The lazy island adds clocks, the lit map, the visitor pin and route, a combobox over `Intl.supportedValuesOf('timeZone')`, hour rows, the best slot and a propose action.
+The lazy island adds clocks, the lit map, the visitor pin and route, a city search, hour rows, the best slot and a propose action.
 `lib/timezone/` computes the overlap from `Intl` alone.
-Place names are written, not taken from `Intl`: every zone that has a pin carries its Portuguese city, country and preposition in `knownZones` (`content/world-map.ts`), which loads with the panel, and its English city and country in `content/zone-places.ts`, which the server sends to both pages inside the panel copy. The page budget and the chunk budget each have room for one of the two, not both. A city the identifier already spells is left empty. A client island receives only the copy it reads. A zone with no pin shows the city as its identifier spells it. The search ignores accents and case.
+Places are cities, written by hand in `content/cities.ts`, with both languages, the zone, the coordinates and a size class. The server alone reads that file: `app/cities/[locale]/route.ts` turns it into one prerendered JSON file per language, at a fixed address that the browser revalidates. The island asks for it once, when the panel is near, and uses it for the search, the place names, the legacy zone ids and each city's pin. Until it arrives the panel reserves the room of the names, and a zone among the built-in pins is already on the map. A failed or unreadable answer shows one sentence and a retry button at the same height, and the panel tries again by itself when the browser comes back online. A label reads "city / country" in the page language. The search ignores accents and case, takes city, country or region in either language, and with nothing typed lists the visitor's own zone first, then the zones at the same offset. A client island receives only the copy it reads.
 The form and the panel share a message store (`createMessageStore`, one instance per `ContactIslandProvider`) read through `useSyncExternalStore`.
 `tests/e2e/journeys/contact-timezone.spec.ts` holds the behaviour.
 
