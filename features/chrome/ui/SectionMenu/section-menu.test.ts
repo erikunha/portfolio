@@ -12,6 +12,7 @@ describe('the phone name grid', () => {
 });
 
 describe('the current place on the strip', () => {
+  // behavioral-test-allow: the strip marks its place with a :has() rule per section; jsdom evaluates no stylesheet
   const sheet = readFileSync(
     join(process.cwd(), 'features/chrome/ui/SectionMenu/section-menu.css'),
     'utf8',
