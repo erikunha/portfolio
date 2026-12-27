@@ -9,7 +9,6 @@ import { expect, type Page, test } from '@/tests/e2e/_helpers/test';
 const BOARD_DESKTOP = { width: WIDTH.DESKTOP, height: 800 } as const;
 const MISSING_PAGE = '/old-case-study';
 const DIGEST = '1a2b3c4d5e6f9f0e';
-const EDGE_TOLERANCE_PX = 2;
 const copy = errorsContent[SITE_LOCALE.en];
 
 const SCREENS = {
@@ -27,10 +26,10 @@ const SCREENS = {
 };
 
 const BOARDS = [
-  { screen: '404', size: BOARD_DESKTOP, under: 40, lines: [2, 2] },
-  { screen: '500', size: BOARD_DESKTOP, under: 32, lines: [2, 1] },
-  { screen: '404', size: VIEWPORTS.PHONE, under: 44, lines: [2, 2] },
-  { screen: '500', size: VIEWPORTS.PHONE, under: 24, lines: [1, 1, 1] },
+  { screen: '404', size: BOARD_DESKTOP, lines: [2, 2] },
+  { screen: '500', size: BOARD_DESKTOP, lines: [2, 1] },
+  { screen: '404', size: VIEWPORTS.PHONE, lines: [2, 2] },
+  { screen: '500', size: VIEWPORTS.PHONE, lines: [1, 1, 1] },
 ] as const;
 
 function numberUnderTheHeader(page: Page): Promise<number> {
@@ -40,6 +39,27 @@ function numberUnderTheHeader(page: Page): Promise<number> {
       .filter((box) => box.height > 0);
     const number = document.querySelector('.water-number') as HTMLElement;
     return number.getBoundingClientRect().top - Math.max(...bars.map((box) => box.bottom));
+  });
+}
+
+function spaceAroundTheContent(page: Page): Promise<{ above: number; below: number }> {
+  return page.evaluate(() => {
+    const boxes = (selector: string) =>
+      [...document.querySelectorAll(selector)]
+        .map((element) => element.getBoundingClientRect())
+        .filter((box) => box.height > 0);
+    const headerBottom = Math.max(
+      ...boxes('header.desktop-topbar, header.mobile-title-bar').map((box) => box.bottom),
+    );
+    const dockTop = Math.min(
+      innerHeight,
+      ...boxes('nav')
+        .filter((box) => box.top > innerHeight / 2 && box.bottom >= innerHeight - 1)
+        .map((box) => box.top),
+    );
+    const number = boxes('main .water-number')[0] as DOMRect;
+    const lastLine = Math.max(...boxes('main p, main a, main button').map((box) => box.bottom));
+    return { above: number.top - headerBottom, below: dockTop - lastLine };
   });
 }
 
@@ -58,7 +78,7 @@ test.beforeEach(async ({ page }) => {
   await installMockBackend(page, { log: 'accept' });
 });
 
-for (const { screen, size, under, lines } of BOARDS) {
+for (const { screen, size, lines } of BOARDS) {
   test.describe(`the ${screen} screen at ${size.width}x${size.height}`, {
     tag: '@cross-browser',
   }, () => {
@@ -71,14 +91,21 @@ for (const { screen, size, under, lines } of BOARDS) {
       await expect(page.getByRole('heading', { level: 1, name: title })).toBeVisible();
     });
 
-    test('places the number and breaks the sentence as approved', async ({ page }) => {
-      await expect
-        .poll(async () => Math.abs((await numberUnderTheHeader(page)) - under))
-        .toBeLessThanOrEqual(EDGE_TOLERANCE_PX);
+    test('breaks the sentence as approved', async ({ page }) => {
       expect(await waysOutPerLine(page)).toEqual(lines);
     });
   });
 }
+
+const CENTER_TOLERANCE_PX = 12;
+const CENTERED_SIZES = [
+  { width: 1920, height: 1080 },
+  { width: 1512, height: 799 },
+  BOARD_DESKTOP,
+  { width: 1280, height: 720 },
+  VIEWPORTS.TABLET,
+  VIEWPORTS.PHONE,
+] as const;
 
 const CLEARANCE_SIZES = [
   BOARD_DESKTOP,
@@ -101,6 +128,28 @@ for (const screen of ['404', '500'] as const) {
         await expect(page.getByRole('heading', { level: 1, name: title })).toBeVisible();
 
         await expect.poll(() => numberUnderTheHeader(page)).toBeGreaterThanOrEqual(0);
+      });
+    }
+  });
+}
+
+for (const screen of ['404', '500'] as const) {
+  test.describe(`the ${screen} content on the free screen`, { tag: '@cross-browser' }, () => {
+    for (const size of CENTERED_SIZES) {
+      test(`leaves the same space above and below at ${size.width}x${size.height}`, async ({
+        page,
+      }) => {
+        await page.setViewportSize(size);
+        const { open, title } = SCREENS[screen];
+        await open(page);
+        await expect(page.getByRole('heading', { level: 1, name: title })).toBeVisible();
+
+        await expect
+          .poll(async () => {
+            const { above, below } = await spaceAroundTheContent(page);
+            return Math.abs(above - below);
+          })
+          .toBeLessThanOrEqual(CENTER_TOLERANCE_PX);
       });
     }
   });
