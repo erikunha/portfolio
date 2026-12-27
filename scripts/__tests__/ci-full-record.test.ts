@@ -3,18 +3,22 @@ import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
-import { exitCode, parseArgs, type RunnerOptions, runStages } from '../ci/ci-full-run';
-import { STAGES, type Stage } from '../ci/ci-full-stages';
-import { recordPath } from '../lib/failure-record';
+import { escapeSpec } from '../ci/ci-full-linux';
+import { exitCode, parseArgs, type RunnerOptions, renderTable, runStages } from '../ci/ci-full-run';
+import { linuxStages, STAGES, type Stage } from '../ci/ci-full-stages';
+import { failedSpecFiles, recordPath } from '../lib/failure-record';
 
 const SUBPROCESS_TEST_TIMEOUT_MS = 30_000;
+const REPORTER_FIXTURE = 'playwright-list-failure.txt';
 const SPEC = 'tests/e2e/menu.spec.ts';
 const COMPONENT_SPEC = 'components/Menu/Menu.e2e.ts';
-const NARROWED = `browser ${SPEC} --pass-with-no-tests`;
+const NARROWED = `browser ${escapeSpec(SPEC)} --pass-with-no-tests`;
 const WHOLE = 'browser tests/e2e/';
 const ALL = ['unit', 'build', 'size', WHOLE];
 const SLEEPER_MS = 12_000;
 const RELEASED_WITHIN_SECONDS = 10;
+const ROUTE_SPEC = 'app/(en)/page/Menu.e2e.ts';
+const RED_ROUTE_SPEC = `  1) [c] \u203a ../${ROUTE_SPEC}:3:1 \u203a opens \n`;
 const RED_SPEC = [
   '  ✘  1 [chromium] › e2e/menu.spec.ts:3:1 › opens (1.0s)',
   '  1) [chromium] › e2e/menu.spec.ts:3:1 › opens ──────',
@@ -34,6 +38,7 @@ if (existsSync(red)) {
   process.stdout.write(readFileSync(red, 'utf8'));
   process.exit(1);
 }
+if (!existsSync(side + '/empty-' + id)) process.stdout.write('  1 passed (1.0s)\\n');
 `;
 
 const dirs: string[] = [];
@@ -67,6 +72,7 @@ function project(): Project {
   write(root, '.gitignore', '.next\n');
   write(root, SPEC, '');
   write(root, COMPONENT_SPEC, '');
+  write(root, ROUTE_SPEC, '');
   git('init', '-q');
   git('add', '-A');
   git('commit', '-qm', 'base');
@@ -122,8 +128,8 @@ describe('a ci:full run after a red one', { timeout: SUBPROCESS_TEST_TIMEOUT_MS 
     expect((await run(target)).code).toBe(1);
     green(target, 'browser');
     const second = await run(target);
-    expect(second.ran).toEqual([NARROWED, ...ALL]);
-    expect(second.results[0]?.note).toBe(`failed files only: ${SPEC}`);
+    expect(second.ran).toEqual(['build', NARROWED, 'unit', 'size', WHOLE]);
+    expect(second.results[1]?.note).toBe(`failed files only: ${SPEC}`);
     expect(second.code).toBe(0);
     expect((await run(target)).ran).toEqual(ALL);
   });
@@ -144,24 +150,24 @@ describe('a ci:full run after a red one', { timeout: SUBPROCESS_TEST_TIMEOUT_MS 
     red(target, 'browser', RED_SPEC);
     await run(target);
     const second = await run(target);
-    expect(second.ran).toEqual([NARROWED]);
+    expect(second.ran).toEqual(['build', NARROWED]);
     expect(second.results.map(({ id, verdict }) => `${id} ${verdict}`)).toEqual([
+      'build passed',
       'browser failed',
       'unit not-run',
-      'build not-run',
       'size not-run',
       'browser not-run',
     ]);
     expect(second.code).toBe(1);
   });
 
-  it('runs a failed stage that names no files whole, and only once', async () => {
+  it('builds before a failed build gate even when the last build matches the tree', async () => {
     const target = project();
     red(target, 'size');
     await run(target);
     green(target, 'size');
     const second = await run(target);
-    expect(second.ran).toEqual(['size', 'unit', 'build', WHOLE]);
+    expect(second.ran).toEqual(['build', 'size', 'unit', WHOLE]);
     expect(second.code).toBe(0);
   });
 
@@ -169,7 +175,10 @@ describe('a ci:full run after a red one', { timeout: SUBPROCESS_TEST_TIMEOUT_MS 
     const target = project();
     red(target, 'browser', '  1) [c] › ../components/Menu/Menu.e2e.ts:3:1 › opens ───\n');
     await run(target);
-    expect((await run(target)).ran).toEqual([`browser ${COMPONENT_SPEC} --pass-with-no-tests`]);
+    expect((await run(target)).ran).toEqual([
+      'build',
+      `browser ${escapeSpec(COMPONENT_SPEC)} --pass-with-no-tests`,
+    ]);
   });
 
   it('ignores the record with --fresh', async () => {
@@ -213,7 +222,7 @@ describe('a ci:full run after a red one', { timeout: SUBPROCESS_TEST_TIMEOUT_MS 
       return undefined;
     };
     await expect(run(target, { claim: dies })).rejects.toThrow('interrupted');
-    expect((await run(target)).ran).toEqual([NARROWED, ...ALL]);
+    expect((await run(target)).ran).toEqual(['build', NARROWED, 'unit', 'size', WHOLE]);
   });
 
   it('saves a failure before the next stage starts', async () => {
@@ -247,6 +256,119 @@ describe('a ci:full run after a red one', { timeout: SUBPROCESS_TEST_TIMEOUT_MS 
     expect(refused.ran).toEqual([]);
     expect(refused.results.map(({ id }) => id)).toEqual(['unit', 'build', 'size', 'browser']);
     expect(refused.code).toBe(3);
+  });
+});
+
+describe('a run that covers less than the one that failed', {
+  timeout: SUBPROCESS_TEST_TIMEOUT_MS,
+}, () => {
+  it('escapes a spec path, which Playwright reads as a pattern', async () => {
+    const target = project();
+    red(target, 'browser', RED_ROUTE_SPEC);
+    await run(target);
+    const second = await run(target);
+    expect(second.ran).toEqual(['build', `browser ${escapeSpec(ROUTE_SPEC)} --pass-with-no-tests`]);
+  });
+
+  it('reports a passing narrowed run as partial, never as passed', async () => {
+    const target = project();
+    red(target, 'browser', RED_SPEC);
+    await run(target);
+    green(target, 'browser');
+    const second = await run(target);
+    expect(second.results.map(({ id, verdict }) => `${id} ${verdict}`)).toEqual([
+      'build passed',
+      'browser partial',
+      'unit passed',
+      'size passed',
+      'browser passed',
+    ]);
+    expect(renderTable(second.results, [])).toContain('4 passed, 0 failed, 1 partial, 0 not-run');
+    expect(second.code).toBe(0);
+  });
+
+  it('gives no row to a narrowed run that executed no test, and keeps the failure', async () => {
+    const target = project();
+    red(target, 'browser', RED_SPEC);
+    await run(target);
+    green(target, 'browser');
+    writeFileSync(join(target.side, 'empty-browser'), '');
+    const dies = async (id: string) => {
+      if (id === 'unit') throw new Error('interrupted');
+      return undefined;
+    };
+    await expect(run(target, { claim: dies })).rejects.toThrow('interrupted');
+    const next = await run(target);
+    expect(next.ran).toEqual(['build', NARROWED, 'unit', 'size', WHOLE]);
+    expect(next.results.map(({ id }) => id)).toEqual(['build', 'unit', 'size', 'browser']);
+  });
+
+  it('does not check an older build, so the failure stays', async () => {
+    const target = project();
+    red(target, 'size');
+    await run(target);
+    green(target, 'size');
+    write(target.root, 'fix.ts', 'one');
+    const gateOnly = await run(target, { only: ['size'] });
+    expect(gateOnly.ran).toEqual([]);
+    expect(gateOnly.code).toBe(1);
+    expect((await run(target)).ran).toEqual(['build', 'size', 'unit', WHOLE]);
+  });
+
+  it('keeps the failure of a wider scope when a narrower one passes', async () => {
+    const target = project();
+    const scoped = (scope: string): Project => ({
+      ...target,
+      stages: target.stages.map((stage) =>
+        stage.id === 'size' ? { ...stage, recordScope: () => scope } : stage,
+      ),
+    });
+    red(target, 'size');
+    await run(scoped('all'));
+    green(target, 'size');
+    await run(scoped('gate'));
+    write(target.side, 'red-size', '');
+    const wide = await run(scoped('all'));
+    expect(wide.ran).toEqual(['build', 'size']);
+  });
+
+  it('keys a Linux stage by its scope and a commit range by its base', () => {
+    const scopes = (['gate', 'changed', 'all'] as const).map((scope) =>
+      linuxStages(scope)[0]?.recordScope?.('origin/main'),
+    );
+    expect(new Set(scopes).size).toBe(scopes.length);
+    const commitlint = STAGES.find((stage) => stage.id === 'commitlint');
+    expect(commitlint?.recordScope?.('HEAD~1')).not.toBe(commitlint?.recordScope?.('origin/main'));
+  });
+
+  it('passes --fresh on to the verify chain', async () => {
+    const target = project();
+    const seen: (boolean | undefined)[] = [];
+    const base = target.stages[0] as Stage;
+    const stages: Stage[] = [
+      {
+        ...base,
+        command: (ctx) => {
+          seen.push(ctx.fresh);
+          return base.command(ctx);
+        },
+      },
+    ];
+    await run({ ...target, stages }, { record: { fresh: true } });
+    await run({ ...target, stages });
+    expect(seen).toEqual([true, false]);
+    const ciLocal = STAGES.find((stage) => stage.id === 'ci-local');
+    const context = { root: target.root, base: 'HEAD', port: null, origin: null, workDir: '' };
+    expect(ciLocal?.command({ ...context, fresh: true }).args).toEqual(['ci:local', '--fresh']);
+    expect(ciLocal?.command(context).args).toEqual(['ci:local']);
+  });
+
+  it('reads the spec file from a failure header the list reporter printed', () => {
+    const target = project();
+    const spec = 'tests/e2e/journeys/contact-autofill.spec.ts';
+    write(target.root, spec, '');
+    const output = readFileSync(join(import.meta.dirname, 'fixtures', REPORTER_FIXTURE), 'utf8');
+    expect(failedSpecFiles(output, target.root)).toEqual([spec]);
   });
 });
 

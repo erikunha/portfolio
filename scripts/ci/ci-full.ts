@@ -37,9 +37,11 @@ keeps it to the end. HEAVY_LOCK_WAIT_SECONDS limits the wait (default 7200); pas
 stages are reported not-run.
 
 After a red run, the failed stages run first, with the failed spec files of a Playwright
-stage. The build runs before them when .next was built from another tree. When they pass,
+stage on this machine; a Linux stage runs whole. The build runs before them when one of
+them reads .next. A row for failed files only reads partial, not passed. When they pass,
 every other stage runs, and a stage that ran only its failed files runs again whole. No
-pass is reused.
+stage pass is reused. The ci-local stage reuses static checks that passed on the same
+content, unless --fresh is set.
 
 Exit code: 0 every stage passed; 1 a stage failed; 2 bad arguments; 3 no failure, but a stage did not run.`;
 

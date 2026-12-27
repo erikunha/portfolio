@@ -40,6 +40,7 @@ export interface StageContext {
   workflowEnv?: Record<string, string>;
   blank?: Record<string, string>;
   listing?: boolean;
+  fresh?: boolean;
 }
 
 export interface ContainerSpec {
@@ -64,6 +65,7 @@ export interface Stage {
   server?: boolean;
   needsBuild?: boolean;
   specFiles?: boolean;
+  recordScope?: (base: string) => string;
   containerServer?: boolean;
   requires?: string;
   unavailable?: (ctx: StageContext) => string | undefined;
@@ -446,7 +448,15 @@ const CI_LOCAL_STAGE = plain(
   'ci-local',
   'Verify chain (pnpm ci:local)',
   ['quality-fast', 'typecheck', 'unit'],
-  { line: 'pnpm ci:local' },
+  {
+    line: 'pnpm ci:local',
+    extra: {
+      command: (ctx) => ({
+        file: 'pnpm',
+        args: ['ci:local', ...(ctx.fresh === true ? ['--fresh'] : [])],
+      }),
+    },
+  },
 );
 
 const READS_BUILD: Partial<Stage> = { needsBuild: true };
@@ -458,6 +468,7 @@ const GATE_STAGES: readonly Stage[] = [
     jobs: [],
     mirrors: [],
     steps: ['Lint commit messages'],
+    recordScope: (base) => base,
     command: (ctx) => ({
       file: 'pnpm',
       args: ['exec', 'commitlint', '--from', ctx.base, '--to', 'HEAD', '--verbose'],
@@ -634,6 +645,7 @@ function linuxStage(scope: LinuxScope, project: string, runId: number): Stage {
     steps: [],
     server: true,
     containerServer: true,
+    recordScope: (base) => (scope === 'changed' ? `${scope}:${base}` : scope),
     requires: 'docker',
     unavailable: (ctx) => dockerProblem(image(ctx)),
     prepare: (ctx) => {

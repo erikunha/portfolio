@@ -14,12 +14,14 @@ import {
 } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { stripVTControlCharacters } from 'node:util';
 import { failedSpecFiles, openStageRecord, type StageRecord } from '../lib/failure-record';
 import { gitText } from '../lib/git';
 import { type HeavyLockClaim, LOCK_FILE_ENV, LOCK_HOLDER_ENV } from '../lib/machine-lock';
 import {
   DEFAULT_LINUX_SCOPE,
   DOCKER,
+  escapeSpec,
   LINUX_SCOPES,
   type LinuxScope,
   removeContainer,
@@ -39,7 +41,7 @@ import {
 import { type Workflow, workflowEnvFor } from './ci-workflow';
 import { ephemeralPort } from './free-port';
 
-type Verdict = 'passed' | 'failed' | 'not-run';
+type Verdict = 'passed' | 'partial' | 'failed' | 'not-run';
 
 export interface StageResult {
   id: string;
@@ -118,6 +120,7 @@ const CAPTURED_TAIL_CHARS = 4_000_000;
 const RECORD_OWNER = 'ci:full';
 const SPEC_ARGUMENT_PREFIX = 'tests/';
 const FAILED_FILES_NOTE = 'failed files only: ';
+const EXECUTED_TEST_LINE = /^\s+[1-9]\d* (?:passed|flaky)\b/m;
 const VERDICT_WIDTH = 8;
 const DURATION_WIDTH = 7;
 const TITLE_WIDTH = 46;
@@ -594,6 +597,8 @@ function runChild(command: StageCommand, run: StageRun): Promise<ChildOutcome> {
   });
 }
 
+const readsBuild = (stage: Stage): boolean => stage.server === true || stage.needsBuild === true;
+
 const elapsed = (started: number): number => (Date.now() - started) / MS_PER_SECOND;
 
 const errorMessage = (error: unknown): string =>
@@ -653,10 +658,11 @@ async function executeStage(
     workDir,
     workflowEnv: workflow,
     blank,
+    fresh: options.record?.fresh === true,
   };
-  if (stage.server === true) {
-    verifyBuild(options.root);
-    if (!stage.containerServer) ctx = await startStageServer(stage, ctx, run, resources);
+  if (readsBuild(stage)) verifyBuild(options.root);
+  if (stage.server === true && !stage.containerServer) {
+    ctx = await startStageServer(stage, ctx, run, resources);
   }
   stage.prepare?.(ctx);
   const command = stage.command(ctx);
@@ -750,24 +756,18 @@ const skipped = (stage: Stage, note: string): StageResult => ({
   note,
 });
 
-function buildIsCurrent(root: string): boolean {
-  try {
-    verifyBuild(root);
-    return true;
-  } catch {
-    return false;
-  }
-}
-
-const readsBuild = (stage: Stage): boolean => stage.server === true || stage.needsBuild === true;
+const recordId = (stage: Stage, base: string): string =>
+  stage.recordScope === undefined ? stage.id : `${stage.id}@${stage.recordScope(base)}`;
 
 function failedFirst(
   options: RunnerOptions,
   selected: readonly Stage[],
   record: StageRecord | undefined,
 ): Stage[] {
-  const failed = selected.filter((stage) => record?.failedFiles(stage.id) !== undefined);
-  if (!failed.some(readsBuild) || buildIsCurrent(options.root)) return failed;
+  const failed = selected.filter(
+    (stage) => record?.failedFiles(recordId(stage, options.base)) !== undefined,
+  );
+  if (!failed.some(readsBuild)) return failed;
   return selected.filter((stage) => stage.produces === 'build' || failed.includes(stage));
 }
 
@@ -777,7 +777,7 @@ function narrowed(stage: Stage, files: readonly string[]): Stage {
     command: (ctx) => {
       const command = stage.command(ctx);
       const kept = command.args.filter((arg) => !arg.startsWith(SPEC_ARGUMENT_PREFIX));
-      return { ...command, args: [...kept, ...files, NO_TESTS_ALLOWED] };
+      return { ...command, args: [...kept, ...files.map(escapeSpec), NO_TESTS_ALLOWED] };
     },
   };
 }
@@ -807,17 +807,21 @@ async function runCapturing(
 }
 
 function remember(
+  stage: Stage,
   { result, output }: { result: StageResult; output: string },
   files: readonly string[],
-  progress: Progress,
+  { record, options }: Progress,
 ): void {
-  const { record, options } = progress;
-  if (result.verdict === 'passed') {
-    if (files.length === 0) record?.passed(result.id);
-    return;
-  }
+  const id = recordId(stage, options.base);
+  if (result.verdict === 'passed') record?.passed(id);
+  if (result.verdict !== 'failed') return;
   const found = failedSpecFiles(output, options.root);
-  record?.failed(result.id, found.length > 0 ? found : files);
+  record?.failed(id, found.length > 0 ? found : files);
+}
+
+function narrowedVerdict({ result, output }: { result: StageResult; output: string }): Verdict {
+  if (result.verdict !== 'passed') return result.verdict;
+  return EXECUTED_TEST_LINE.test(stripVTControlCharacters(output)) ? 'partial' : 'not-run';
 }
 
 async function attempt(
@@ -835,10 +839,15 @@ async function attempt(
   if (claimed !== undefined) return skipped(stage, claimed);
   options.log(`stage ${index + 1}/${options.stages.length}: ${stage.id}`);
   const target = files.length > 0 ? narrowed(stage, files) : stage;
-  const outcome = await runCapturing(target, progress);
-  remember(outcome, files, progress);
-  if (outcome.result.verdict === 'failed') progress.firstFailure ??= stage.id;
+  const ran = await runCapturing(target, progress);
+  const verdict = files.length > 0 ? narrowedVerdict(ran) : ran.result.verdict;
+  const outcome = { ...ran, result: { ...ran.result, verdict } };
+  remember(stage, outcome, files, progress);
+  if (verdict === 'failed') progress.firstFailure ??= stage.id;
   if (files.length === 0) return outcome.result;
+  if (verdict === 'not-run') {
+    options.log(`${stage.id}: the failed files ran no test, so the stage runs whole`);
+  }
   const note = [`${FAILED_FILES_NOTE}${files.join(' ')}`, outcome.result.note];
   return { ...outcome.result, note: note.filter(Boolean).join('; ') };
 }
@@ -856,7 +865,7 @@ function turns(
 ): Turn[] {
   const failed = failedFirst(options, selected, record).map((stage) => ({
     stage,
-    files: stage.specFiles ? (record?.failedFiles(stage.id) ?? []) : [],
+    files: stage.specFiles ? (record?.failedFiles(recordId(stage, options.base)) ?? []) : [],
     first: true,
   }));
   return [...failed, ...options.stages.map((stage) => ({ stage, files: [], first: false }))];
@@ -892,7 +901,7 @@ export async function runStages(options: RunnerOptions): Promise<StageResult[]> 
     results.push(result);
     if (first && files.length === 0) done.add(stage);
   }
-  if (results.every((result) => result.verdict === 'passed')) {
+  if (results.every((result) => result.verdict === 'passed' || result.verdict === 'partial')) {
     rmSync(workDir, { recursive: true, force: true });
   } else {
     options.log(`logs and reports: ${workDir}`);
@@ -927,7 +936,11 @@ export function renderTable(
   const count = (verdict: Verdict): number =>
     results.filter((result) => result.verdict === verdict).length;
   const notRun = count('not-run') + exclusions.length;
-  lines.push('', `${count('passed')} passed, ${count('failed')} failed, ${notRun} not-run`);
+  const partial = count('partial') > 0 ? `${count('partial')} partial, ` : '';
+  lines.push(
+    '',
+    `${count('passed')} passed, ${count('failed')} failed, ${partial}${notRun} not-run`,
+  );
   return lines.join('\n');
 }
 
