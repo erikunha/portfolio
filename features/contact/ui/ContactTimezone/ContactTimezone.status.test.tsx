@@ -1,4 +1,4 @@
-import { act, render, within } from '@testing-library/react';
+import { act, render, screen, within } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 import { contactCopy } from '@/content/contact-copy';
 import { contactHoursPhrase, fillCopy } from '@/content/contact-phrases';
@@ -147,9 +147,25 @@ describe('ContactTimezone location and overlap', () => {
   });
 
   it('falls back to the city when the zone is not curated', () => {
-    renderAt(ONLINE_INSTANT, 'Africa/Nairobi');
+    renderAt(ONLINE_INSTANT, 'Africa/Addis_Ababa');
 
-    expect(testId('ctz-place').textContent).toBe('Nairobi');
+    expect(testId('ctz-place').textContent).toBe('Addis Ababa');
+  });
+
+  it('lets a long zone name break after each slash, and nowhere inside a word first', () => {
+    renderAt(ONLINE_INSTANT, 'America/North_Dakota/New_Salem');
+
+    expect(screen.getByText(/America\/North_Dakota/).innerHTML).toContain(
+      'America/<wbr>North_Dakota/<wbr>New_Salem',
+    );
+  });
+
+  it('draws no visitor dot for a zone with no known place and still shows both times', () => {
+    renderAt(ONLINE_INSTANT, 'Africa/Addis_Ababa');
+
+    expect(document.querySelectorAll('.ctz-pin')).toHaveLength(1);
+    expect(screen.queryByText(/^you · /)).not.toBeInTheDocument();
+    expect(screen.getByText('18:00:00')).toBeInTheDocument();
   });
 
   it('states the overlap in hours and the range in the visitor time', () => {

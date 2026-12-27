@@ -6,9 +6,6 @@ export const FALLBACK_TIME_ZONE = 'UTC';
 
 const FORMAT_LOCALE = 'en-US';
 export const DEGREES_PER_HOUR = 15;
-const FALLBACK_LATITUDE = 20;
-const MAX_FALLBACK_LONGITUDE = 170;
-const PLACE_CODE_LENGTH = 3;
 const UTC_PREFIX = 'UTC';
 const ZONE_PATH_SEPARATOR = '/';
 const ZONE_WORD_SEPARATOR = '_';
@@ -16,7 +13,8 @@ const ZONE_WORD_JOINER = ' ';
 const LABEL_JOINER = ', ';
 const UTC_OFFSET_MINUTE_JOINER = ':';
 
-export type ZonePlace = { name: string; code: string; lat: number; lon: number };
+type ZonePin = { code: string; lat: number; lon: number };
+export type ZonePlace = { name: string; pin: ZonePin | null };
 export type ZoneFilterResult = { zones: string[]; total: number };
 
 type Geo = (typeof KNOWN_ZONES)[string];
@@ -122,20 +120,11 @@ export function zoneLabel(timeZone: string): string {
   return `${zoneCity(curated.key)}${LABEL_JOINER}${curated.geo.country}`;
 }
 
-export function zonePlace(timeZone: string, at: Date): ZonePlace {
+export function zonePlace(timeZone: string): ZonePlace {
   const curated = curatedZone(timeZone);
-  if (curated) {
-    const { country, code, lat, lon } = curated.geo;
-    return { name: country, code, lat, lon };
-  }
-  const city = zoneCity(timeZone);
-  const longitude = (zoneOffsetMinutes(timeZone, at) / MINUTES_PER_HOUR) * DEGREES_PER_HOUR;
-  return {
-    name: city,
-    code: city.slice(0, PLACE_CODE_LENGTH).toUpperCase(),
-    lat: FALLBACK_LATITUDE,
-    lon: Math.max(-MAX_FALLBACK_LONGITUDE, Math.min(MAX_FALLBACK_LONGITUDE, longitude)),
-  };
+  if (!curated) return { name: zoneCity(timeZone), pin: null };
+  const { country, code, lat, lon } = curated.geo;
+  return { name: country, pin: { code, lat, lon } };
 }
 
 function listBrowserZones(): string[] {
