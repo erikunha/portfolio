@@ -3,6 +3,7 @@ import { renderToString } from 'react-dom/server';
 import { describe, expect, it, vi } from 'vitest';
 import { contactFormProps } from '@/__tests__/helpers/contact-form';
 import { SITE_LOCALE } from '@/content/site-locale';
+import { isHoneypotTripped } from '@/features/contact/model/validation';
 import { ContactForm } from './ContactForm.client';
 
 vi.mock('next/navigation', () => ({ usePathname: () => '/' }));
@@ -26,5 +27,13 @@ describe('ContactForm server markup before hydration', () => {
 
     expect(form.hasAttribute('method')).toBe(false);
     expect(form.getAttribute('formmethod')).toBeNull();
+  });
+
+  it('submits a filled trap field under the name the server rejects', () => {
+    const form = serverForm();
+    const trap = [...form.elements].find((field) => field.getAttribute('tabindex') === '-1');
+    (trap as HTMLInputElement).value = 'Acme';
+
+    expect(isHoneypotTripped(Object.fromEntries(new FormData(form)))).toBe(true);
   });
 });
