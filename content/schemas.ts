@@ -176,7 +176,6 @@ export const MeasuredSchema = z.object({
     costPrecision: z.number().int().nonnegative(),
     dateLength: z.number().int().positive(),
     millisecondsPerSecond: z.number().positive(),
-    askStaleAfterMs: z.number().positive(),
     empty: z.string().min(1),
   }),
   title: z.string().min(1),
