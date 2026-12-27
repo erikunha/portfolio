@@ -193,7 +193,8 @@ The six build gates and every stage that serves the build need `.next` built by 
 When one of them failed before, the `build` stage runs first.
 If they still fail, the run stops and every other stage shows as not-run, unless `--keep-going` is set.
 When a stage ends, the runner ends what it left in its process group.
-A helper process ends the stage processes when the runner is stopped or killed; if it cannot start, the run says so and goes on.
+When the runner is stopped or killed, a helper process ends the process groups of the running stages and the descendants it can still reach from them; if it cannot start, the run says so and goes on.
+The helper ends no process that left its group and lost its parent, and no Docker container: the next run removes the containers of a run that is gone.
 Once they pass, every other stage runs, and a stage that ran only its failed files runs again whole. No stage pass is reused, so exit 0 means every stage passed in that run.
 Inside the `ci:local` stage, `pnpm verify` still reuses a static check that passed on the same content; `--fresh` reaches it and runs everything.
 Failed unit test files are narrowed inside the `ci:local` stage, by `pnpm verify`.

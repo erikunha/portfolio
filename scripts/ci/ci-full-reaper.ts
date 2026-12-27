@@ -18,7 +18,7 @@ function targets(): number[] {
     size = found.size;
     for (const row of rows) if (found.has(row.ppid)) found.add(row.pid);
   }
-  return [...found].reverse();
+  return [...found];
 }
 
 function reap(): void {

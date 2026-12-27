@@ -40,6 +40,8 @@ const SPEC_EXCLUDED_ROOTS = ['tests/visual/', 'tests/a11y/', 'tests/inp/'];
 const COMPONENTS_SUFFIX = '-components';
 export const DOCKER = 'docker';
 const DOCKER_OK = 0;
+const ORPHAN_FORMAT = `{{.ID}} {{.Label "${CONTAINER_LABEL_KEY}"}}`;
+const SWEEP_TIMEOUT_MS = 30_000;
 const BYTES_PER_KIB = 1024;
 const BYTES_PER_MIB = BYTES_PER_KIB * BYTES_PER_KIB;
 const PLAYWRIGHT_LIST_BUFFER_MIB = 256;
@@ -386,4 +388,28 @@ export function sweepContainers(label: string, run: DockerRun = dockerRun): void
   const listed = run(['ps', '--all', '--quiet', '--filter', `label=${label}`]);
   const ids = listed.stdout.split('\n').filter(Boolean);
   if (ids.length > 0) run(['rm', '--force', '--volumes', ...ids]);
+}
+
+const isAlive = (pid: number): boolean => {
+  try {
+    process.kill(pid, 0);
+    return true;
+  } catch (error) {
+    return (error as NodeJS.ErrnoException).code === 'EPERM';
+  }
+};
+
+export function sweepOrphanContainers(
+  run: DockerRun = dockerRun,
+  alive: (pid: number) => boolean = isAlive,
+): void {
+  const listed = run(
+    ['ps', '--all', '--filter', `label=${CONTAINER_LABEL_KEY}`, '--format', ORPHAN_FORMAT],
+    { timeoutMs: SWEEP_TIMEOUT_MS },
+  );
+  const orphans = listed.stdout.split('\n').flatMap((line) => {
+    const [id, runId] = line.trim().split(' ');
+    return id && runId && !alive(Number(runId)) ? [id] : [];
+  });
+  if (orphans.length > 0) run(['rm', '--force', '--volumes', ...orphans]);
 }

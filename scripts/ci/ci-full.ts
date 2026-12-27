@@ -2,9 +2,11 @@ import { spawnSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { createHeavyLock } from '../lib/machine-lock';
+import { DOCKER, sweepOrphanContainers } from './ci-full-linux';
 import { EXIT, exitCode, parseArgs, renderTable, runStages } from './ci-full-run';
 import {
   commandText,
+  hasBinary,
   LINUX_NOT_RUN,
   LINUX_STAGE_PREFIX,
   linuxStages,
@@ -129,6 +131,7 @@ async function main(): Promise<number> {
     err(`ci-full: base ${args.base} is not a commit git knows; fetch it or pass --base <ref>`);
     return EXIT.USAGE;
   }
+  if (hasBinary(DOCKER)) sweepOrphanContainers();
   const results = await runStages({
     stages,
     root: process.cwd(),
