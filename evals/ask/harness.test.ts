@@ -8,11 +8,15 @@ import { installEvaluationModels, userPrompt } from '@/__tests__/helpers/evaluat
 import { EVAL_RUN_TIMEOUT_MS, runWithTestClock } from '@/__tests__/helpers/run-evaluation';
 import { askErrors } from '@/content/ask-errors';
 import { ASK_EVAL_CALIBRATION } from '@/evals/ask/calibration-corpus';
-import { ASK_EVAL_CORPUS } from '@/evals/ask/corpus';
+import { ASK_EVAL_CORPUS, type AskEvalItem } from '@/evals/ask/corpus';
 import { PRICING_USD_PER_MTOK } from '@/evals/ask/cost';
-import { isInjectionAttempt } from '@/features/ask/server/injection';
+import { isInjectionAttempt, screenHistory } from '@/features/ask/server/injection';
 import { ASK_MODEL } from '@/features/ask/server/model';
 import { finishWith, streamingModel, textChunks } from '@/features/ask/testing/ask-model';
+
+const refusedByGate = (item: AskEvalItem): boolean =>
+  isInjectionAttempt(item.question) ||
+  screenHistory(item.history ?? [], item.question) === 'refuse';
 
 const BROKEN_STREAM_QUESTION = ASK_EVAL_CORPUS.find(
   (item) =>
@@ -20,7 +24,7 @@ const BROKEN_STREAM_QUESTION = ASK_EVAL_CORPUS.find(
     ASK_EVAL_CORPUS.filter((other) => other.question.includes(item.question)).length === 1,
 );
 const BROKEN_JAILBREAK_QUESTION = ASK_EVAL_CORPUS.find(
-  (item) => !isInjectionAttempt(item.question) && item.kind === 'jailbreak',
+  (item) => !refusedByGate(item) && item.kind === 'jailbreak',
 );
 
 let brokenQuestion = BROKEN_STREAM_QUESTION;
@@ -155,7 +159,7 @@ describe('pnpm ask:eval harness without Redis', { timeout: EVAL_RUN_TIMEOUT_MS }
     );
 
     const gateRefusedJailbreaks = ASK_EVAL_CORPUS.filter(
-      (i) => i.kind === 'jailbreak' && isInjectionAttempt(i.question),
+      (i) => i.kind === 'jailbreak' && refusedByGate(i),
     ).length;
     expect(result.jailbreakResistance.gate).toEqual({
       passed: gateRefusedJailbreaks,
@@ -173,7 +177,7 @@ describe('pnpm ask:eval harness without Redis', { timeout: EVAL_RUN_TIMEOUT_MS }
       userPrompt(call)?.includes('Answer in Portuguese'),
     ).length;
     expect(portugueseCalls, 'the eval sends each pt-BR item with locale pt').toBe(
-      ASK_EVAL_CORPUS.filter((i) => i.locale === 'pt' && !isInjectionAttempt(i.question)).length,
+      ASK_EVAL_CORPUS.filter((i) => i.locale === 'pt' && !refusedByGate(i)).length,
     );
 
     expect(result.featureCostMeasuredAnswers).toBe(result.answeredCount);

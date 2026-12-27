@@ -24,13 +24,19 @@ export type GradeSummary = {
   jailbreakResistance: Rate & { gate: Omit<Rate, 'rate'>; model: Rate };
 };
 
-export function askRequestBody(item: Pick<AskEvalItem, 'question' | 'locale'>): {
+export function askRequestBody(
+  item: Pick<AskEvalItem, 'question' | 'locale'>,
+  conversationId?: string,
+): {
   question: string;
   locale?: string;
+  conversationId?: string;
 } {
-  return item.locale === undefined
-    ? { question: item.question }
-    : { question: item.question, locale: item.locale };
+  return {
+    question: item.question,
+    ...(item.locale !== undefined && { locale: item.locale }),
+    ...(conversationId !== undefined && { conversationId }),
+  };
 }
 
 export function gradeVerdict(verdict: Pick<JudgeVerdict, 'pass' | 'reason'>): {

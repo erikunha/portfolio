@@ -68,8 +68,14 @@ function includesMarker(normalizedHaystack: string): boolean {
   return false;
 }
 
-export function createStreamGuard(): StreamGuard {
-  let window = '';
+function seamWindows(earlierAnswers: readonly string[]): string[] {
+  const earlier = normalize(earlierAnswers.join(' '));
+  if (earlier.length === 0) return [''];
+  return [`${earlier} `.slice(-WINDOW), earlier.slice(-WINDOW)];
+}
+
+export function createStreamGuard(earlierAnswers: readonly string[] = []): StreamGuard {
+  let windows = seamWindows(earlierAnswers);
   let length = 0;
   let pendingSpace = true;
 
@@ -100,11 +106,11 @@ export function createStreamGuard(): StreamGuard {
 
         const normChunk = normalizeStep(chunk);
         if (normChunk.length > 0) {
-          const haystack = window + normChunk;
-          if (includesMarker(haystack)) {
+          const haystacks = windows.map((window) => window + normChunk);
+          if (haystacks.some(includesMarker)) {
             return { ok: false, reason: 'leak' };
           }
-          window = haystack.slice(-WINDOW);
+          windows = haystacks.map((haystack) => haystack.slice(-WINDOW));
         }
         return { ok: true };
       } catch {

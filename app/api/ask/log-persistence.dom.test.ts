@@ -54,12 +54,12 @@ describe('lib/ask-log: persistAskInteraction', () => {
     expect(opts).toEqual({ ex: 7_776_000 });
   });
 
-  it('truncates the question to 500 chars and the answer to 1000 chars', async () => {
+  it('cuts the question to 500 chars and keeps the answer up to the 4000 the route allows', async () => {
     const { persistAskInteraction } = await import('@/features/ask/server/interaction-log');
     await persistAskInteraction({
       ...interaction,
       question: 'q'.repeat(900),
-      answer: 'a'.repeat(2000),
+      answer: 'a'.repeat(5000),
     });
 
     const record = (await redis.get('ask:log:2026-05-20:req-abc-123')) as {
@@ -67,7 +67,7 @@ describe('lib/ask-log: persistAskInteraction', () => {
       answer: string;
     };
     expect(record.question).toHaveLength(500);
-    expect(record.answer).toHaveLength(1000);
+    expect(record.answer).toHaveLength(4000);
   });
 
   it('fails quiet on a KV outage: never throws into the /api/ask path', async () => {
