@@ -19,7 +19,6 @@ const LIGHTHOUSE_MOBILE = 'pnpm lhci:mobile';
 const AXE = 'pnpm playwright test tests/a11y';
 const LAB_INP = 'pnpm playwright test tests/inp';
 const PROFILE_COMMANDS = [LIGHTHOUSE_DESKTOP, LIGHTHOUSE_MOBILE, AXE, LAB_INP];
-const STATUS_SUFFIX_VARIABLE = 'LHCI_GITHUB_STATUS_CONTEXT_SUFFIX';
 const UPLOAD_ACTION = 'actions/upload-artifact@';
 const DOWNLOAD_ACTION = 'actions/download-artifact@';
 const SETUP_ACTION = './.github/actions/setup';
@@ -115,12 +114,9 @@ function topologyViolations(wf: Workflow): string[] {
       violations.push(`${id} does not download the ${BUILD_ARTIFACT} artifact`);
     }
     const permissions = Object.entries(job.permissions ?? {}).sort();
-    const least = [
-      ['contents', 'read'],
-      ['statuses', 'write'],
-    ];
+    const least = [['contents', 'read']];
     if (JSON.stringify(permissions) !== JSON.stringify(least)) {
-      violations.push(`${id} permissions are not exactly contents read and statuses write`);
+      violations.push(`${id} permissions are not exactly contents read`);
     }
   }
   const sameRunner = desktop['runs-on'] === mobile['runs-on'];
@@ -131,13 +127,6 @@ function topologyViolations(wf: Workflow): string[] {
     sameUses({ steps: stepsOf(job).filter((step) => step.uses?.startsWith(DOWNLOAD_ACTION)) });
   if (preparation(desktop) !== preparation(mobile)) {
     violations.push('the legs download the build with different actions');
-  }
-  const suffixes = LEGS.map((id) => wf.jobs[id]?.env?.[STATUS_SUFFIX_VARIABLE] ?? '');
-  if (suffixes.some((suffix) => suffix === '' || suffix.includes('${{'))) {
-    violations.push('a leg has no literal LHCI status context suffix');
-  }
-  if (new Set(suffixes).size !== LEGS.length) {
-    violations.push('the legs post LHCI statuses under the same context suffix');
   }
   const groups = LEGS.map((id) => wf.jobs[id]?.concurrency?.group ?? '');
   if (groups.some((group) => group === '') || new Set(groups).size !== LEGS.length) {
@@ -338,25 +327,6 @@ describe('the performance job is two legs and an aggregator', () => {
       const mobile = wf.jobs[MOBILE_LEG] as Job;
       mobile.steps = [...stepsOf(mobile), { uses: `${UPLOAD_ACTION}v7`, with: { name: 'report' } }];
       expect(topologyViolations(wf).join('\n')).toContain('uploads an artifact');
-    });
-
-    it('flags two legs that post LHCI statuses under one context', () => {
-      const wf = clone();
-      const mobile = wf.jobs[MOBILE_LEG] as Job;
-      mobile.env = {
-        ...mobile.env,
-        [STATUS_SUFFIX_VARIABLE]: wf.jobs[DESKTOP_LEG]?.env?.[STATUS_SUFFIX_VARIABLE] ?? '',
-      };
-      expect(topologyViolations(wf).join('\n')).toContain('same context');
-    });
-
-    it('flags a leg with no status context suffix', () => {
-      const wf = clone();
-      const desktop = wf.jobs[DESKTOP_LEG] as Job;
-      desktop.env = Object.fromEntries(
-        Object.entries(desktop.env ?? {}).filter(([key]) => key !== STATUS_SUFFIX_VARIABLE),
-      );
-      expect(topologyViolations(wf).join('\n')).toContain('no literal LHCI status context suffix');
     });
 
     it('flags legs that share a concurrency group', () => {

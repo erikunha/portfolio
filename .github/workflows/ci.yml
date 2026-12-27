@@ -506,7 +506,6 @@ jobs:
     runs-on: ubuntu-24.04
     permissions:
       contents: read
-      statuses: write
     timeout-minutes: 35
     concurrency:
       group: perf-desktop-${{ github.event_name == 'push' && github.sha || github.ref }}-${{ matrix.shard }}
@@ -517,11 +516,6 @@ jobs:
         shard: ["1/2", "2/2"]
     if: github.event_name != 'pull_request' || needs.detect-changes.outputs.app == 'true'
     needs: [build, detect-changes]
-    env:
-      LHCI_BUILD_CONTEXT__EXTERNAL_BUILD_URL: ${{ github.event.pull_request.html_url || github.event.head_commit.url }}
-      LHCI_GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-      LHCI_BUILD_CONTEXT__CURRENT_HASH: ${{ github.event.pull_request.head.sha || github.sha }}
-      LHCI_GITHUB_STATUS_CONTEXT_SUFFIX: -desktop
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -565,7 +559,6 @@ jobs:
     runs-on: ubuntu-24.04
     permissions:
       contents: read
-      statuses: write
     timeout-minutes: 35
     concurrency:
       group: perf-mobile-${{ github.event_name == 'push' && github.sha || github.ref }}-${{ matrix.shard }}
@@ -576,11 +569,6 @@ jobs:
         shard: ["1/2", "2/2"]
     if: github.event_name != 'pull_request' || needs.detect-changes.outputs.app == 'true'
     needs: [build, detect-changes]
-    env:
-      LHCI_BUILD_CONTEXT__EXTERNAL_BUILD_URL: ${{ github.event.pull_request.html_url || github.event.head_commit.url }}
-      LHCI_GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-      LHCI_BUILD_CONTEXT__CURRENT_HASH: ${{ github.event.pull_request.head.sha || github.sha }}
-      LHCI_GITHUB_STATUS_CONTEXT_SUFFIX: -mobile
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:

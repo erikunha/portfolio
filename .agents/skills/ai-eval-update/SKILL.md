@@ -12,18 +12,22 @@ maintenance details.
 - Feature model: `anthropic/claude-haiku-5.5` (`features/ask/server/model.ts`), default sampling, thinking disabled. Judge model: `anthropic/claude-sonnet-4-6` at temperature 0.
 - Requires `AI_GATEWAY_API_KEY` or `VERCEL_OIDC_TOKEN`. When the job runs in CI, a missing credential is a hard
   failure; locally the run skips with exit 0.
-- The paid CI run is OPT-IN. `.github/workflows/ai-eval.yml` has one job, `AI Eval`, a required
-  status check that reports on every pull request. A fork, a closed pull request and a diff that
+- The paid CI run is OPT-IN. `.github/workflows/ai-eval.yml` reports `AI Eval`, a required
+  status check, on every pull request. A fork, a closed pull request and a diff that
   does not touch the LLM path pass with a logged reason, and so does an LLM content hash equal to
   the one of the merge base, such as for a test edit, a contact form message or a log pattern.
   Any other pull request passes only when the last run of its LLM content hash (the prompt
   baseline, the code that shapes an answer or decides the verdict, the `ask:eval` scripts and the
-  `ai` and `@ai-sdk/*` versions) passed on that pull request, with or without the label. Without that pass, adding the `ai-eval` label runs the paid eval (about US$1), and every
-  other event fails without paying with
-  `LLM content <hash> <was never evaluated on this pull request | last failed>; add the ai-eval label (remove it first if it is already on) to evaluate it, about US$1`.
+  `ai` and `@ai-sdk/*` versions) passed on that pull request, with or without the label. Without
+  that pass, adding the `ai-eval` label runs the paid eval (about US$1). No other event pays.
+  On the pull request, `AI Eval needed?` decides and `AI Eval paid run` pays. The paid job is
+  listed as skipped whenever the decision asks for no payment.
+  Content that was never evaluated leaves the status pending (yellow, merge blocked):
+  `Waiting: add the ai-eval label (remove it first if on) to run it, about US$1`.
+  Red means a failure: the last eval did not pass, or a step broke.
   A pull request created with the label also sends a `labeled` event, and that event pays once.
-  A Dependabot event never pays. The workflow never removes the label. The standing coverage is
-  the weekly `ask-eval` workflow on `main`, which can also be dispatched by hand on any branch.
+  A Dependabot event never pays. The workflow never removes the label. No schedule runs the
+  eval: the `ask-eval` workflow is dispatched by hand, on `main` or any branch.
 
 ## Run it
 
@@ -163,8 +167,9 @@ Adding a request per item (retries, extra turns) means raising that size.
   cost breakdown: `featureCostUsd` is the production per-answer spend, metered from the route's token usage for `featureCostMeasuredAnswers` answers (the rest are filled with the metered mean, or an estimate when none resolved), `judgeCostUsd` is
   grading overhead and includes BOTH the calibration and corpus judge calls, every repeat included).
 - Live: Upstash Redis key `ask:eval:latest` (`ASK_EVAL_RESULT_KEY` in `features/ask/wire/result-key.ts`, imported by
-  `features/ask/server/metrics.ts` and `evals/ask/run-evaluation.ts`); the metrics panel reads this one location. When the panel shows an old
-  date, read the last `ask-eval.yml` run on `main` first: the publish needs `EVAL_PUBLISH_REDIS_REST_URL`
+  `features/ask/server/metrics.ts` and `evals/ask/run-evaluation.ts`); the metrics panel reads this one location. An old date is expected: the
+  key changes only on a dispatch on `main`. When a dispatch leaves the date as it was, read that
+  `ask-eval.yml` run first: the publish needs `EVAL_PUBLISH_REDIS_REST_URL`
   (an http(s) address) and `EVAL_PUBLISH_REDIS_REST_TOKEN`, and the run exits 1 naming the variable when
   either is missing or malformed. Off `main` the workflow passes
   neither and skips the publish.
@@ -195,9 +200,10 @@ repeat 1 only, so the default meaning is unchanged; the other repeats only measu
 
 ## After corpus changes
 
-If a pull request edits the eval inputs, `AI Eval` fails until the content passes. Add the
+If a pull request edits the eval inputs, `AI Eval` stays pending until the content passes. Add the
 `ai-eval` label after the pull request exists: the run for opening it never pays. A push that
 changes the LLM content, or a failed or timed out run, needs the label removed and added again.
-Re-running a label run in the Actions tab pays again while the content has no pass.
+Re-running a label run in the Actions tab, all jobs or the failed ones, pays again while the
+content has no pass.
 To repeat a run that passed, dispatch the `ask-eval` workflow on the branch. Confirm the
 `AI Eval` check passes before merge.
