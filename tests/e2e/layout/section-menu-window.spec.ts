@@ -21,9 +21,11 @@ for (const viewport of PHONES) {
       await gotoSettled(page, path);
       await openSectionMenu(page);
 
-      const buttons = await boxOf(page.locator(`${DRAWER} .wm-hire`), 'the buttons');
+      const buttons = await boxOf(page.locator(`${DRAWER} .wm-links a`).first(), 'the buttons');
       const links = await Promise.all(
-        (await page.locator(`${DRAWER} .wm-others a`).all()).map((link) => boxOf(link, 'a link')),
+        (await page.locator(`${DRAWER} .wm-links a:nth-child(n + 3)`).all()).map((link) =>
+          boxOf(link, 'a link'),
+        ),
       );
       for (const [index, link] of links.entries()) {
         expect(link.y - (buttons.y + buttons.height)).toBeGreaterThanOrEqual(

@@ -56,7 +56,6 @@ afterEach(() => {
   throw new Error(`React state updates ran outside act(): ${seen.join(' | ')}`);
 });
 
-vi.mock('@/features/chrome/ui/SectionMenu/follow', async (importOriginal) => ({
-  ...(await importOriginal<typeof import('@/features/chrome/ui/SectionMenu/follow')>()),
-  fill: async () => undefined,
+vi.mock('@/features/chrome/ui/SectionMenu/follow', () => ({
+  follow: async () => ({ enter: () => undefined, leave: () => undefined, stop: () => undefined }),
 }));

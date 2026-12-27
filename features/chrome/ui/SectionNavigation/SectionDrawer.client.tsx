@@ -1,7 +1,6 @@
 'use client';
 
 import {
-  type CSSProperties,
   type MouseEvent,
   type ReactNode,
   type RefObject,
@@ -31,10 +30,8 @@ const TRAPPED_CONTROLS = 'a[href]:not([tabindex="-1"]), button';
 const SCROLL_LOCK_ATTRIBUTE = 'data-scroll-locked';
 const EXITING_ATTRIBUTE = 'data-exiting';
 const SECTION_LINK = 'a[data-sec]';
-const PAGE_LINKS = '.wm-hire a, .wm-others a';
+const PAGE_LINKS = '.wm-links a';
 const NATIVE_OPEN_SELECTOR = ':popover-open';
-const NAME_COLUMNS = 2;
-const EXTERNAL_GLYPH = '\u2197';
 const CLOSE_PATH = 'M2 2l10 10M12 2L2 12';
 
 function markCurrentPage(panel: HTMLElement) {
@@ -78,10 +75,13 @@ function useModalPanel({ panelRef, closeRef, drawerOpen, settleDrawer, viewSourc
     (current ?? closeRef.current)?.focus();
     let follower: Follower | undefined;
     let closed = false;
-    import('@/features/chrome/ui/SectionMenu/follow').then(async ({ fill, follow }) => {
-      await fill(panel, viewSource);
-      if (!closed) follower = follow(panel);
-    }, reportError);
+    import('@/features/chrome/ui/SectionMenu/follow')
+      .then(({ follow }) => follow(panel, viewSource))
+      .then((followed) => {
+        if (closed) return followed.stop();
+        follower = followed;
+        followed.enter();
+      }, reportError);
     return () => {
       closed = true;
       document.documentElement.removeAttribute(SCROLL_LOCK_ATTRIBUTE);
@@ -171,10 +171,9 @@ function MenuNames() {
     () => route === LOCALE_HOME_PATH[locale],
     () => false,
   );
-  const rows = { '--rows': Math.ceil(chrome.stops.length / NAME_COLUMNS) } as CSSProperties;
   return (
     <nav id="section-nav" className="wm-names" aria-label={copy.navLabel}>
-      <ul style={rows}>
+      <ul>
         {chrome.stops.map(({ id, label, href, prominent }, index) => (
           <li key={id}>
             <NavItem
@@ -202,33 +201,14 @@ function MenuNames() {
 
 function MenuLinks() {
   const { chrome, copy } = useSectionNavigation();
-  const [cv, ...rest] = chrome.navigation.siteLinks;
-  const hire = rest.find(({ external }) => external);
   return (
-    <>
-      <div className="wm-hire">
-        <a className="wm-act wm-cv" href={cv?.href}>
-          {cv?.label}
+    <nav className="wm-links" aria-label={copy.otherPagesLabel}>
+      {chrome.navigation.siteLinks.map(({ label, href, external, accessibleName }) => (
+        <a key={href} href={href} aria-label={accessibleName} {...externalLinkProps(external)}>
+          {label}
         </a>
-        <a
-          className="wm-act wm-linkedin"
-          href={hire?.href}
-          aria-label={hire?.accessibleName}
-          {...externalLinkProps(true)}
-        >
-          {hire?.label} <span aria-hidden="true">{EXTERNAL_GLYPH}</span>
-        </a>
-      </div>
-      <nav className="wm-others" aria-label={copy.otherPagesLabel}>
-        {rest
-          .filter(({ external }) => !external)
-          .map(({ label, href }) => (
-            <a key={href} href={href}>
-              {label}
-            </a>
-          ))}
-      </nav>
-    </>
+      ))}
+    </nav>
   );
 }
 
@@ -296,9 +276,7 @@ export function SectionNavigation({ extra }: { extra?: ReactNode }) {
             <LanguageSwitch className="menu-lang" />
           </div>
           <MenuNames />
-          <div className="wm-view" aria-hidden="true" />
-          <p className="wm-line" />
-          <div className="wm-strip" aria-hidden="true" />
+          <div className="wm-slot" />
           <MenuLinks />
           {extra ? <div className="menu-extra">{extra}</div> : null}
         </div>

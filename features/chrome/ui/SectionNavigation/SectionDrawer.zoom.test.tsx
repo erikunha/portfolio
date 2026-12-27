@@ -13,6 +13,8 @@ import {
 } from './SectionNavigationProvider.client';
 
 const animate = vi.fn();
+
+vi.unmock('@/features/chrome/ui/SectionMenu/follow');
 const growsFor = (finished: Promise<void>) => animate.mockReturnValue({ finished });
 
 const LOCALE = SITE_LOCALE.en;
@@ -40,6 +42,7 @@ async function openThenEscape() {
 
 describe('closing the menu', () => {
   beforeEach(() => {
+    vi.stubGlobal('fetch', async () => new Response('<div class="wm-view"></div>'));
     installMatchMedia(false);
     window.scrollTo = vi.fn() as unknown as typeof window.scrollTo;
     installIntersectionObserver({ supported: false });

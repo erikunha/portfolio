@@ -114,18 +114,18 @@ const siteLinksFor = (locale: SiteLocale): Navigation['siteLinks'] => {
       external: false,
     },
     {
+      label: `${NAV_VOCABULARY[locale].linkedin} \u2197`,
+      href: LINKEDIN_URL,
+      external: true,
+      accessibleName: HIRE_ACCESSIBLE_NAME[locale],
+    },
+    {
       label: pt ? 'Resumo de 30 segundos' : '30-second summary',
       href: localizedPath(locale, READING_PATHS.summary),
       external: false,
     },
     { label: 'Links', href: LINKS_PATH[locale], external: false },
     { label: 'Design system', href: '/design-system', external: false },
-    {
-      label: NAV_VOCABULARY[locale].linkedin,
-      href: LINKEDIN_URL,
-      external: true,
-      accessibleName: HIRE_ACCESSIBLE_NAME[locale],
-    },
   ];
 };
 

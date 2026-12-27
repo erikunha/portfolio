@@ -113,6 +113,10 @@
     text-decoration: none;
   }
 
+  .wm-slot:empty {
+    min-height: 20.75rem;
+  }
+
   .wm-view {
     position: relative;
     z-index: var(--z-local);
@@ -220,17 +224,17 @@
 
   .wm-state-here,
   .wm-state-preview,
-  .section-menu[data-here] .wm-state-tap {
+  .section-menu:has(.wm-item[aria-current][data-on]) .wm-state-tap {
     display: none;
   }
 
-  .section-menu[data-here] .wm-state {
+  .section-menu:has(.wm-item[aria-current][data-on]) .wm-state {
     background: var(--color-accent);
     color: var(--color-on-accent);
     font-weight: 700;
   }
 
-  .section-menu[data-here] .wm-state-here {
+  .section-menu:has(.wm-item[aria-current][data-on]) .wm-state-here {
     display: inline;
   }
 
@@ -281,7 +285,8 @@
   .wm-names ul {
     display: grid;
     grid-auto-flow: column;
-    grid-template: repeat(var(--rows), auto) / 190fr 168fr;
+    grid-template: repeat(5, auto) / 190fr 168fr;
+    touch-action: pan-y;
     column-gap: var(--spacing-3);
     margin: 0;
     padding: 0;
@@ -334,47 +339,17 @@
     display: block;
   }
 
-  .wm-hire {
-    display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(8rem, 1fr));
-    gap: var(--spacing-2);
-    margin-top: var(--spacing-4);
-  }
-
-  .wm .wm-act {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    gap: var(--spacing-2);
-    min-height: var(--spacing-target);
-    border: var(--wm-frame);
-    border-radius: var(--radius-control);
-    font-size: var(--text-sm);
-    font-weight: 700;
-    letter-spacing: var(--tracking-sm);
-  }
-
-  .wm .wm-cv {
-    border-color: var(--color-accent);
-    background: var(--color-accent);
-    color: var(--color-on-accent);
-  }
-
-  .wm .wm-linkedin {
-    color: var(--color-accent);
-  }
-
-  .wm-others {
+  .wm-links {
     display: flex;
     flex-wrap: wrap;
-    justify-content: space-between;
-    gap: var(--spacing-6);
-    margin-top: var(--spacing-8);
+    align-content: start;
+    gap: var(--spacing-6) var(--spacing-2);
+    margin-top: var(--spacing-4);
     font-size: var(--text-xs);
     letter-spacing: var(--tracking-sm);
   }
 
-  .wm .wm-others a {
+  .wm .wm-links a {
     display: inline-flex;
     align-items: center;
     justify-content: center;
@@ -382,8 +357,40 @@
     min-height: var(--spacing-target);
   }
 
+  .wm .wm-links a:nth-child(-n + 2) {
+    flex: 1 1 8rem;
+    border: var(--wm-frame);
+    border-radius: var(--radius-control);
+    font-size: var(--text-sm);
+    font-weight: 700;
+    color: var(--color-accent);
+  }
+
+  .wm .wm-links a:first-child {
+    border-color: var(--color-accent);
+    background: var(--color-accent);
+    color: var(--color-on-accent);
+  }
+
+  .wm .wm-links a:nth-child(n + 3) {
+    margin-top: var(--spacing-2);
+    margin-inline-end: auto;
+    padding-inline-end: var(--spacing-4);
+  }
+
+  .wm .wm-links a:last-child {
+    margin-inline-end: 0;
+    padding-inline-end: 0;
+  }
+
   .wm > .menu-extra {
     margin-top: var(--spacing-6);
+  }
+
+  @media (width < theme(--viewport-md)) and (height >= 53rem) {
+    .wm-names ul {
+      touch-action: none;
+    }
   }
 
   @container (width < 21rem) {
@@ -406,7 +413,7 @@
         "top top" auto
         "names view" auto
         "names line" 1fr
-        "hire others" auto
+        "links links" auto
         "strip strip" auto
         "extra extra" auto
         / minmax(14rem, 20.5rem) minmax(0, 1fr);
@@ -485,7 +492,7 @@
     }
 
     .wm-state-tap,
-    .section-menu[data-here] .wm-state-preview {
+    .section-menu:has(.wm-item[aria-current][data-on]) .wm-state-preview {
       display: none;
     }
 
@@ -505,21 +512,37 @@
       background: var(--color-accent);
     }
 
-    .wm-hire {
-      grid-area: hire;
-      align-self: start;
-      width: 18rem;
-      max-width: 100%;
-      margin-top: var(--spacing-3);
+    .wm-slot {
+      display: contents;
     }
 
-    .wm-others {
-      grid-area: others;
-      justify-content: flex-start;
-      align-content: start;
-      gap: var(--spacing-2) var(--spacing-8);
+    .wm-slot:empty {
+      display: block;
+      grid-area: view;
+      min-height: 26.25rem;
+    }
+
+    .wm-links {
+      grid-area: links;
+      display: grid;
+      grid-template-columns: repeat(2, 8.75rem) repeat(3, auto);
+      justify-content: start;
+      gap: var(--spacing-2);
       margin-top: var(--spacing-3);
       font-size: var(--text-sm);
+    }
+
+    .wm .wm-links a:nth-child(n + 3) {
+      margin: 0;
+      padding: 0;
+    }
+
+    .wm .wm-links a:nth-child(3) {
+      margin-inline-start: var(--spacing-8);
+    }
+
+    .wm .wm-links a:nth-child(n + 4) {
+      margin-inline-start: var(--spacing-6);
     }
 
     .wm-strip {
@@ -596,14 +619,13 @@
   }
 
   @media (scripting: none) {
-    .wm > .wm-view,
-    .wm > .wm-line,
-    .wm > .wm-strip {
+    .wm > .wm-slot {
       display: none;
     }
   }
 
-  .section-menu[data-exiting] .wm > :not(.wm-view) {
+  .section-menu[data-exiting] .wm > :not(.wm-slot),
+  .section-menu[data-exiting] .wm-slot > :not(.wm-view) {
     animation: wm-gone 0.2s steps(5, end) both;
   }
 
@@ -617,9 +639,9 @@
   }
 
   @media (forced-colors: active) {
-    .wm .wm-act,
+    .wm .wm-links a:nth-child(-n + 2),
     .wm-clip,
-    .section-menu[data-here] .wm-state {
+    .section-menu:has(.wm-item[aria-current][data-on]) .wm-state {
       border: var(--border-width) solid CanvasText;
     }
 

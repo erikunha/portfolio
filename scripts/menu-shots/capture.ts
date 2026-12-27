@@ -10,6 +10,7 @@ import {
 } from '@/content/section-shot';
 import { SITE_HTML_LANG, SITE_LOCALES, type SiteLocale } from '@/content/site-locale';
 import { localizedPath } from '@/content/site-locale-core';
+import { HOME_SECTION_ID, MOBILE_HERO_SELECTOR } from '@/lib/dom/section-spy';
 import { MOTION_CHOICE, MOTION_STORAGE_KEY } from '@/lib/motion/motion-change';
 import { revealDeferredContent } from '@/tests/e2e/_helpers/snapshot';
 
@@ -109,7 +110,9 @@ async function captureView({ browser, blank, baseUrl, locale, size, result }: Vi
     await revealDeferredContent(page);
     const camera = { session: await context.newCDPSession(page), blank };
     for (const { id } of SECTION_REGISTRY) {
-      const section = page.locator(`[id="${id}"]`);
+      const selector =
+        id === HOME_SECTION_ID ? `[id="${id}"], ${MOBILE_HERO_SELECTOR}` : `[id="${id}"]`;
+      const section = page.locator(selector).filter({ visible: true }).first();
       await section.scrollIntoViewIfNeeded();
       await section.evaluate((node) => node.scrollIntoView({ block: 'start' }));
       await page.waitForLoadState('networkidle');

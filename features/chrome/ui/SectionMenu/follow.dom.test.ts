@@ -1,9 +1,10 @@
 import { cleanup, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
-const { fill, follow } = await vi.importActual<typeof import('./follow')>('./follow');
+const { follow } = await vi.importActual<typeof import('./follow')>('./follow');
 
 const IDS = ['bio', 'sec-contact'];
+const SOURCE = '/menu-view/en';
 const link = (name: string) => screen.getByRole('link', { name, hidden: true });
 const dialog = () => screen.getByRole('dialog', { hidden: true });
 const windows = (mark: string) => IDS.filter((id) => link(`${id} window`).hasAttribute(mark));
@@ -15,7 +16,7 @@ const panelWith = (current: string) => {
     `<a href="#${id}" class="wm-item" data-sec="${id}"${current === id ? ' aria-current="location"' : ''}>${id} name</a>`;
   const shot = (id: string, index: number) =>
     `<a href="#${id}" data-sec="${id}"${index === 0 ? ' data-on' : ''}>${id} window</a>`;
-  document.body.innerHTML = `<dialog><nav class="wm-names">${IDS.map(name).join('')}</nav><div class="wm-view">${IDS.map(shot).join('')}</div></dialog>`;
+  document.body.innerHTML = `<dialog><nav class="wm-names">${IDS.map(name).join('')}</nav><div class="wm-slot"><div class="wm-view">${IDS.map(shot).join('')}</div></div></dialog>`;
   return dialog();
 };
 
@@ -26,24 +27,20 @@ afterEach(() => {
 });
 
 describe('follow', () => {
-  it('shows the section the reader is on when the menu opens', () => {
-    const panel = panelWith('sec-contact');
-    follow(panel);
+  it('shows the section the reader is on when the menu opens', async () => {
+    await follow(panelWith('sec-contact'), SOURCE);
     expect(windows('data-on')).toEqual(['sec-contact']);
-    expect(panel.hasAttribute('data-here')).toBe(true);
   });
 
-  it('moves the window to the name that takes focus and keeps the last one beneath', () => {
-    const panel = panelWith('bio');
-    follow(panel);
+  it('moves the window to the name that takes focus and keeps the last one beneath', async () => {
+    await follow(panelWith('bio'), SOURCE);
     focus('sec-contact');
     expect(windows('data-on')).toEqual(['sec-contact']);
     expect(windows('data-was')).toEqual(['bio']);
-    expect(panel.hasAttribute('data-here')).toBe(false);
   });
 
-  it('returns to the current section on the way out, unless a section was chosen', () => {
-    const followed = follow(panelWith('bio'));
+  it('returns to the current section on the way out, unless a section was chosen', async () => {
+    const followed = await follow(panelWith('bio'), SOURCE);
     focus('sec-contact');
     followed.leave();
     expect(windows('data-on')).toEqual(['bio']);
@@ -52,37 +49,33 @@ describe('follow', () => {
     expect(windows('data-on')).toEqual(['sec-contact']);
   });
 
-  it('stops listening once the menu closes', () => {
-    follow(panelWith('bio')).stop();
+  it('stops listening once the menu closes', async () => {
+    (await follow(panelWith('bio'), SOURCE)).stop();
     focus('sec-contact');
     expect(windows('data-on')).toEqual(['bio']);
   });
 });
 
-describe('fill', () => {
+describe('the window of a first open', () => {
   const frame = () => {
-    document.body.innerHTML = '<dialog><div class="wm-view"></div><p class="wm-line"></p></dialog>';
+    document.body.innerHTML = '<dialog><div class="wm-slot"></div></dialog>';
     return dialog();
   };
 
-  it('asks for the window once and puts each part in its place', async () => {
+  it('is read once and placed in its slot', async () => {
     const panel = frame();
-    const fetched = vi.fn(
-      async () =>
-        new Response('<div class="wm-view"><a href="#a">shot</a></div><p class="wm-line">line</p>'),
-    );
+    const fetched = vi.fn(async () => new Response('<a href="#a">shot</a>'));
     vi.stubGlobal('fetch', fetched);
-    await fill(panel, '/menu-view/en');
-    await fill(panel, '/menu-view/en');
+    await follow(panel, SOURCE);
+    await follow(panel, SOURCE);
     expect(fetched).toHaveBeenCalledOnce();
-    expect(link('shot').parentElement?.className).toBe('wm-view');
-    expect(screen.getByText('line').className).toBe('wm-line');
+    expect(link('shot').parentElement?.className).toBe('wm-slot');
   });
 
-  it('leaves the frame empty when the window cannot be read', async () => {
+  it('stays empty when it cannot be read', async () => {
     const panel = frame();
     vi.stubGlobal('fetch', async () => new Response(null, { status: 500 }));
-    await fill(panel, '/menu-view/en');
+    await follow(panel, SOURCE);
     expect(screen.queryByRole('link', { hidden: true })).toBeNull();
   });
 });
