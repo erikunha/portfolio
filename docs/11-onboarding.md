@@ -96,7 +96,8 @@ For a change to a path that `.claude/rules/api-boundary.md` lists, follow that r
 | Push blocked on main | push a feature branch and open a PR                     |
 | Invalid branch name  | use a permitted `<type>/<description>` prefix           |
 | commit rejected      | check the scope is present and the type is conventional |
-| `AI Eval` fails      | add the `ai-eval` label to pay for the eval (remove it first if it is already on) |
+| `AI Eval` waits      | add the `ai-eval` label to pay for the eval (remove it first if it is already on) |
+| `AI Eval` fails      | read its text: the eval did not pass, or a step broke. The log has the detail      |
 
 ## Working independently
 
