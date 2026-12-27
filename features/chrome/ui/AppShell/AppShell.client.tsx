@@ -22,6 +22,7 @@ export function AppShell({
   brand,
   children,
   drawerExtra,
+  menu,
   chrome,
   locale,
   overlay,
@@ -32,6 +33,7 @@ export function AppShell({
   brand: ReactNode;
   children: ReactNode;
   drawerExtra?: ReactNode;
+  menu?: ReactNode;
   chrome: SiteNavChrome;
   locale: SiteLocale;
   overlay?: ReactNode;
@@ -47,7 +49,7 @@ export function AppShell({
       {skipLinks}
       <OfflineNotice copy={chrome.offline} />
       <SectionNavigationProvider chrome={chrome} locale={locale} route={route ?? null}>
-        <SectionNavigation extra={drawerExtra} />
+        <SectionNavigation body={menu} extra={drawerExtra} />
         <ErrorBoundary fallback={null}>{overlay}</ErrorBoundary>
         <div className="desktop-only">
           <DesktopTopbar brand={brand} />

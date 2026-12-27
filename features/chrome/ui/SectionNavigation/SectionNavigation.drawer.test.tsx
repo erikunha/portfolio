@@ -64,7 +64,7 @@ describe('SectionNavigation', () => {
       render(<Page />);
       const trigger = await open(user);
       const closeControl = screen.getByRole('button', { name: 'Close menu' });
-      expect(closeControl.textContent).toBe('[ X ]');
+      expect(closeControl.textContent).toBe('Close');
       await user.click(closeControl);
       expect(panel().classList.contains('is-open')).toBe(false);
       expect(screen.queryByRole('dialog', { name: 'Section menu' })).toBeNull();

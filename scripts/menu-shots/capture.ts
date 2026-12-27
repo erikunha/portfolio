@@ -1,0 +1,160 @@
+import { fileURLToPath } from 'node:url';
+import type { Browser, CDPSession, Page } from '@playwright/test';
+import { SECTION_REGISTRY } from '@/content/section-registry';
+import {
+  SHOT_SIZES,
+  SHOT_VIEWPORT,
+  type ShotKind,
+  type ShotSize,
+  shotAsset,
+} from '@/content/section-shot';
+import { SITE_HTML_LANG, SITE_LOCALES, type SiteLocale } from '@/content/site-locale';
+import { localizedPath } from '@/content/site-locale-core';
+import { MOTION_CHOICE, MOTION_STORAGE_KEY } from '@/lib/motion/motion-change';
+import { revealDeferredContent } from '@/tests/e2e/_helpers/snapshot';
+
+const HIDE_RAIN = fileURLToPath(
+  new URL('@/tests/e2e/_helpers/hide-decorative-canvas.css', import.meta.url),
+);
+const UNCOUNTED_ROUTES = [
+  '**/api/vitals',
+  '**/_vercel/insights/**',
+  '**/_vercel/speed-insights/**',
+];
+const PIXEL_RATIO: Record<ShotSize, number> = { desktop: 1, phone: 2 };
+const QUALITY: Record<ShotKind, number> = { window: 62, strip: 55 };
+const STRIP_SCALE: Record<ShotSize, number> = { desktop: 0.25, phone: 0.4 };
+const LIT_CHANNEL = 48;
+const MIN_LIT_SHARE = 0.005;
+const RGBA_CHANNELS = 4;
+const GREEN_OFFSET = 1;
+
+type Shot = { asset: string; bytes: Buffer; width: number; height: number };
+export type Capture = {
+  shots: Shot[];
+  heights: Record<ShotSize, Record<string, number>>;
+};
+
+async function assertPainted(page: Page, asset: string, data: string) {
+  const picture = await page.evaluate(
+    async ({ encoded, channel, stride, green }) => {
+      const blob = await (await fetch(`data:image/webp;base64,${encoded}`)).blob();
+      const bitmap = await createImageBitmap(blob);
+      const canvas = new OffscreenCanvas(bitmap.width, bitmap.height);
+      const context = canvas.getContext('2d');
+      if (!context) return { width: 0, height: 0, lit: 0 };
+      context.drawImage(bitmap, 0, 0);
+      const { data: pixels } = context.getImageData(0, 0, bitmap.width, bitmap.height);
+      let lit = 0;
+      for (let i = green; i < pixels.length; i += stride) {
+        if ((pixels[i] ?? 0) > channel) lit += 1;
+      }
+      return { width: bitmap.width, height: bitmap.height, lit: lit / (pixels.length / stride) };
+    },
+    { encoded: data, channel: LIT_CHANNEL, stride: RGBA_CHANNELS, green: GREEN_OFFSET },
+  );
+  if (picture.lit < MIN_LIT_SHARE) throw new Error(`menu shot ${asset} is blank`);
+  return picture;
+}
+
+type Camera = { session: CDPSession; blank: Page };
+type Frame = {
+  asset: string;
+  kind: ShotKind;
+  clip: { x: number; y: number; width: number; height: number; scale: number };
+};
+
+async function shoot({ session, blank }: Camera, { asset, kind, clip }: Frame): Promise<Shot> {
+  const { data } = await session.send('Page.captureScreenshot', {
+    format: 'webp',
+    quality: QUALITY[kind],
+    captureBeyondViewport: true,
+    clip,
+  });
+  const { width, height } = await assertPainted(blank, asset, data);
+  return { asset, bytes: Buffer.from(data, 'base64'), width, height };
+}
+
+type View = {
+  browser: Browser;
+  blank: Page;
+  baseUrl: string;
+  locale: SiteLocale;
+  size: ShotSize;
+  result: Capture;
+};
+
+async function captureView({ browser, blank, baseUrl, locale, size, result }: View) {
+  const viewport = SHOT_VIEWPORT[size];
+  const context = await browser.newContext({
+    baseURL: baseUrl,
+    viewport,
+    deviceScaleFactor: PIXEL_RATIO[size],
+    isMobile: size === 'phone',
+    hasTouch: size === 'phone',
+  });
+  try {
+    for (const route of UNCOUNTED_ROUTES) await context.route(route, (r) => r.abort());
+    await context.addInitScript(([key, value]) => localStorage.setItem(key, value), [
+      MOTION_STORAGE_KEY,
+      MOTION_CHOICE.off,
+    ] as const);
+    const page = await context.newPage();
+    await page.goto(localizedPath(locale, '/'), { waitUntil: 'networkidle' });
+    const lang = await page.locator('html').getAttribute('lang');
+    if (lang !== SITE_HTML_LANG[locale]) {
+      throw new Error(`menu shots ${locale}: the page answered in "${lang}"`);
+    }
+    await page.addStyleTag({ path: HIDE_RAIN });
+    await revealDeferredContent(page);
+    const camera = { session: await context.newCDPSession(page), blank };
+    for (const { id } of SECTION_REGISTRY) {
+      const section = page.locator(`[id="${id}"]`);
+      await section.scrollIntoViewIfNeeded();
+      await section.evaluate((node) => node.scrollIntoView({ block: 'start' }));
+      await page.waitForLoadState('networkidle');
+      const box = await section.evaluate((node) => ({
+        top: node.getBoundingClientRect().top + window.scrollY,
+        height: node.getBoundingClientRect().height,
+        scroll: window.scrollY,
+      }));
+      result.heights[size][id] = Math.round(box.height);
+      const view = { x: 0, y: box.scroll, ...viewport };
+      result.shots.push(
+        await shoot(camera, {
+          asset: shotAsset(locale, size, 'window', id),
+          kind: 'window',
+          clip: { ...view, scale: 1 },
+        }),
+        await shoot(camera, {
+          asset: shotAsset(locale, size, 'strip', id),
+          kind: 'strip',
+          clip: {
+            x: 0,
+            y: box.top,
+            width: viewport.width,
+            height: Math.min(box.height, viewport.height),
+            scale: STRIP_SCALE[size] / PIXEL_RATIO[size],
+          },
+        }),
+      );
+    }
+  } finally {
+    await context.close();
+  }
+}
+
+export async function captureShots(browser: Browser, baseUrl: string): Promise<Capture> {
+  const result: Capture = { shots: [], heights: { desktop: {}, phone: {} } };
+  const blank = await browser.newPage();
+  try {
+    for (const locale of SITE_LOCALES) {
+      for (const size of SHOT_SIZES) {
+        await captureView({ browser, blank, baseUrl, locale, size, result });
+      }
+    }
+  } finally {
+    await blank.close();
+  }
+  return result;
+}
