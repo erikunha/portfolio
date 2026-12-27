@@ -1,11 +1,14 @@
 import { render, screen, within } from '@testing-library/react';
 import { renderToStaticMarkup } from 'react-dom/server';
-import { describe, expect, it } from 'vitest';
+import { beforeEach, describe, expect, it } from 'vitest';
 import { contactCopy } from '@/content/contact-copy';
 import { profile, profilePresentation } from '@/content/profile';
 import { SITE_LOCALE } from '@/content/site-locale';
 import { social } from '@/content/social';
+import { preloadCities } from '../ContactTimezone/ContactTimezone.cities';
 import { ContactSection } from './ContactSection';
+
+beforeEach(preloadCities);
 
 function serverPanel(): HTMLElement {
   const host = document.createElement('div');

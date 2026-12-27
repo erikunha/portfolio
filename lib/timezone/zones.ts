@@ -1,6 +1,5 @@
-import { SITE_LOCALE, type SiteLocale } from '@/content/site-locale';
 import { KNOWN_ZONES } from '@/content/world-map';
-import { foldSearchText, identifierCity, PLACE_SEPARATOR } from '@/content/zone-text';
+import { ZONE_ALIASES } from '@/content/zone-aliases';
 import { MINUTES_PER_HOUR, MS_PER_MINUTE, pad2, utcClock } from '../time/time';
 
 export const ERIK_TIME_ZONE = 'America/Sao_Paulo';
@@ -9,25 +8,9 @@ export const FALLBACK_TIME_ZONE = 'UTC';
 const FORMAT_LOCALE = 'en-US';
 export const DEGREES_PER_HOUR = 15;
 const UTC_PREFIX = 'UTC';
-const LABEL_JOINER = ', ';
 const UTC_OFFSET_MINUTE_JOINER = ':';
 
-type ZonePin = { code: string; lat: number; lon: number };
-export type ZonePlace = {
-  name: string;
-  city: string;
-  in?: string | undefined;
-  pin: ZonePin | null;
-};
-type PlaceCopy = { places: readonly string[]; placeLocale: SiteLocale };
-export type ZoneFilterResult = { zones: string[]; total: number };
-
-type Geo = (typeof KNOWN_ZONES)[string];
-type CuratedZone = { key: string; geo: Geo };
-
 const wallClockFormatters = new Map<string, Intl.DateTimeFormat>();
-const curatedResults = new Map<string, CuratedZone | null>();
-let curatedByCanonical: Map<string, CuratedZone> | undefined;
 
 function wallClockFormatter(timeZone: string): Intl.DateTimeFormat {
   const cached = wallClockFormatters.get(timeZone);
@@ -78,75 +61,9 @@ export function formatClock(timeZone: string, at: Date, withSeconds: boolean): s
   return utcClock(wallTime(timeZone, at), withSeconds);
 }
 
-function curatedLookup(): Map<string, CuratedZone> {
-  if (curatedByCanonical) return curatedByCanonical;
-  const lookup = new Map<string, CuratedZone>();
-  for (const [key, geo] of Object.entries(KNOWN_ZONES)) {
-    lookup.set(
-      new Intl.DateTimeFormat(FORMAT_LOCALE, { timeZone: key }).resolvedOptions().timeZone,
-      {
-        key,
-        geo,
-      },
-    );
-  }
-  curatedByCanonical = lookup;
-  return lookup;
-}
-
-function resolveCuratedZone(timeZone: string): CuratedZone | null {
-  const direct = Object.hasOwn(KNOWN_ZONES, timeZone) ? KNOWN_ZONES[timeZone] : undefined;
-  if (direct) return { key: timeZone, geo: direct };
-  try {
-    const canonical = new Intl.DateTimeFormat(FORMAT_LOCALE, { timeZone }).resolvedOptions()
-      .timeZone;
-    return curatedLookup().get(canonical) ?? null;
-  } catch {
-    return null;
-  }
-}
-
-function curatedZone(timeZone: string): CuratedZone | null {
-  const cached = curatedResults.get(timeZone);
-  if (cached !== undefined) return cached;
-  const resolved = resolveCuratedZone(timeZone);
-  curatedResults.set(timeZone, resolved);
-  return resolved;
-}
-
-function placeNames(curated: CuratedZone, entry: string) {
-  const [city, country = '', preposition] = entry.split(PLACE_SEPARATOR);
-  return { city: city || identifierCity(curated.key), country, in: preposition };
-}
-
-function namedZone(timeZone: string, { places, placeLocale }: PlaceCopy) {
-  const curated = curatedZone(timeZone);
-  if (!curated) return null;
-  const english = placeNames(curated, places[Object.keys(KNOWN_ZONES).indexOf(curated.key)] ?? '');
-  const portuguese = placeNames(curated, curated.geo.pt);
-  const shown = placeLocale === SITE_LOCALE.pt ? portuguese : english;
-  return {
-    ...shown,
-    geo: curated.geo,
-    searchable: [curated.key, english.city, english.country, portuguese.city, portuguese.country],
-  };
-}
-
-export function zoneLabel(timeZone: string, copy: PlaceCopy): string {
-  const named = namedZone(timeZone, copy);
-  if (!named) return identifierCity(timeZone);
-  return `${named.city}${LABEL_JOINER}${named.country}`;
-}
-
-export function zonePlace(timeZone: string, copy: PlaceCopy): ZonePlace {
-  const named = namedZone(timeZone, copy);
-  if (!named) {
-    const city = identifierCity(timeZone);
-    return { name: city, city, pin: null };
-  }
-  const { code, lat, lon } = named.geo;
-  const { city, country, in: preposition } = named;
-  return { name: country, city, in: preposition, pin: { code, lat, lon } };
+export function zoneGeo(timeZone: string) {
+  const key = Object.hasOwn(KNOWN_ZONES, timeZone) ? timeZone : ZONE_ALIASES[timeZone];
+  return key && Object.hasOwn(KNOWN_ZONES, key) ? (KNOWN_ZONES[key] ?? null) : null;
 }
 
 function listBrowserZones(): string[] {
@@ -168,27 +85,4 @@ export function detectTimeZone(): string {
   } catch {
     return FALLBACK_TIME_ZONE;
   }
-}
-
-function searchableNames(timeZone: string, copy: PlaceCopy): string[] {
-  return [timeZone, ...(namedZone(timeZone, copy)?.searchable ?? [])];
-}
-
-export function filterZones(
-  zones: readonly string[],
-  query: string,
-  limit: number,
-  copy: PlaceCopy,
-): ZoneFilterResult {
-  const needle = foldSearchText(query);
-  const matching = zones.filter(
-    (zone) =>
-      needle === '' ||
-      searchableNames(zone, copy).some((name) => foldSearchText(name).includes(needle)),
-  );
-  const curatedFirst = [
-    ...matching.filter((zone) => curatedZone(zone) !== null),
-    ...matching.filter((zone) => curatedZone(zone) === null),
-  ];
-  return { zones: curatedFirst.slice(0, limit), total: matching.length };
 }

@@ -73,7 +73,6 @@ describe('WorldMapSchema', () => {
       code: 'BER',
       lat: 52.5,
       lon: 181,
-      pt: 'Berlim|Alemanha|na',
     };
 
     expect(WorldMapSchema.safeParse(bad).success).toBe(false);
@@ -91,7 +90,7 @@ describe('WorldMapSchema', () => {
 
   it('rejects an empty pin code', () => {
     const bad = clone();
-    bad.knownZones['Europe/Berlin'] = { code: '', lat: 52.5, lon: 13.4, pt: 'Berlim|Alemanha|na' };
+    bad.knownZones['Europe/Berlin'] = { code: '', lat: 52.5, lon: 13.4 };
 
     expect(WorldMapSchema.safeParse(bad).success).toBe(false);
   });

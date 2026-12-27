@@ -10,7 +10,8 @@ describe.each(Object.values(SITE_LOCALE))('ZoneCombobox label (%s)', (locale) =>
   const { timezone: copy } = contactCopy[locale];
 
   function renderCombobox() {
-    render(<ZoneCombobox copy={copy} now={NOW} onSelect={() => undefined} />);
+    const cities = { file: null, failed: false, load: () => undefined };
+    render(<ZoneCombobox copy={copy} cities={cities} now={NOW} onSelect={() => undefined} />);
     return screen.getByRole('combobox');
   }
 

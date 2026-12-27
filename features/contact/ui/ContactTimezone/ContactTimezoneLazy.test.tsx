@@ -6,7 +6,10 @@ import {
   type IntersectionObserverStub,
   installIntersectionObserver,
 } from '@/tests/support/intersection-observer';
+import { preloadCities } from './ContactTimezone.cities';
 import { ContactTimezoneLazy } from './ContactTimezoneLazy.client';
+
+beforeEach(preloadCities);
 
 const copy = contactCopy[SITE_LOCALE.en].timezone;
 

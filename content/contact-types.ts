@@ -4,7 +4,6 @@ const CopySchema = z.string().min(1);
 const AXIS_LABEL_COUNT = 5;
 
 const TimezonePanelSchema = z.object({
-  places: z.array(CopySchema),
   placeLocale: z.enum(['en', 'pt']),
   title: CopySchema,
   marker: CopySchema,
@@ -24,8 +23,10 @@ const TimezonePanelSchema = z.object({
     ariaLabel: CopySchema,
   }),
   location: z.object({
-    youAre: CopySchema,
-    in: CopySchema,
+    auto: CopySchema,
+    picked: CopySchema,
+    failed: CopySchema,
+    retry: CopySchema,
     detectedAuto: CopySchema,
     detectedManual: CopySchema,
   }),
@@ -34,6 +35,8 @@ const TimezonePanelSchema = z.object({
     placeholder: CopySchema,
     listLabel: CopySchema,
     count: CopySchema,
+    loading: CopySchema,
+    empty: CopySchema,
   }),
   rows: z.object({ erik: CopySchema, you: CopySchema, both: CopySchema }),
   axis: z.array(CopySchema).length(AXIS_LABEL_COUNT),

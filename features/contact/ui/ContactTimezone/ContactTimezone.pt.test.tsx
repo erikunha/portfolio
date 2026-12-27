@@ -1,9 +1,10 @@
 import { act, cleanup, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { contactCopy } from '@/content/contact-copy';
 import { SITE_LOCALE } from '@/content/site-locale';
 import { messageStore } from '../ContactForm/messageStore';
+import { preloadCities } from './ContactTimezone.cities';
 import { ContactTimezone } from './ContactTimezone.client';
 
 vi.mock('@/lib/timezone/zones', async (importOriginal) => ({
@@ -12,6 +13,8 @@ vi.mock('@/lib/timezone/zones', async (importOriginal) => ({
 }));
 
 const ENGLISH_JOINER = /\bto\b/;
+
+beforeAll(preloadCities);
 
 describe('ContactTimezone overlap line in pt', () => {
   beforeEach(() => {
@@ -48,11 +51,13 @@ describe('ContactTimezone place names in pt', () => {
     vi.useRealTimers();
   });
 
-  it('says where the visitor is with the Portuguese name and its preposition', () => {
+  it('names the city of the time zone and its country in Portuguese', () => {
     setup();
 
-    expect(screen.getByText('Alemanha').parentElement?.textContent).toBe('Você está na Alemanha');
-    expect(screen.getByRole('img').getAttribute('aria-label')).toContain('você na Alemanha,');
+    expect(screen.getByTestId('ctz-youare').textContent).toBe('Seu fuso: Berlim / Alemanha');
+    expect(screen.getByRole('img').getAttribute('aria-label')).toContain(
+      'você: Berlim / Alemanha,',
+    );
   });
 
   it('proposes the call with the Portuguese city name', async () => {
@@ -63,17 +68,17 @@ describe('ContactTimezone place names in pt', () => {
     expect(messageStore.getSnapshot()).toContain('(Berlim)');
   });
 
-  it('announces a picked place by its Portuguese name', async () => {
+  it('announces a picked city by its Portuguese name', async () => {
     const user = setup();
 
     await user.type(screen.getByRole('combobox'), 'japao');
-    expect(screen.getByRole('option').textContent).toContain('Tóquio, Japão');
+    expect(screen.getByRole('option').textContent).toContain('Tóquio / Japão');
     await user.keyboard('{Enter}');
     act(() => {
       vi.advanceTimersByTime(1000);
     });
 
-    expect(screen.getByText(/Fuso definido: Japão\./)).toBeInTheDocument();
-    expect(screen.getByText('Japão').parentElement?.textContent).toBe('Você está no Japão');
+    expect(screen.getByText(/Fuso definido: Tóquio \/ Japão\./)).toBeInTheDocument();
+    expect(screen.getByTestId('ctz-youare').textContent).toBe('Sua cidade: Tóquio / Japão');
   });
 });

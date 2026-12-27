@@ -1,18 +1,17 @@
-import { type KeyboardEvent, useId, useMemo, useState } from 'react';
+import { type KeyboardEvent, useEffect, useId, useMemo, useState } from 'react';
 import type { TimezonePanelCopy } from '@/content/contact';
 import { fillCopy } from '@/content/contact-phrases';
-import {
-  filterZones,
-  formatUtcOffset,
-  supportedZones,
-  zoneLabel,
-  zoneOffsetMinutes,
-} from '@/lib/timezone/zones';
+import { cityIndex, searchCities } from '@/lib/timezone/city-search';
+import { cityPlace, type Place, placeLabel } from '@/lib/timezone/place-lookup';
+import { formatClock } from '@/lib/timezone/zones';
+import type { useCities } from './useCities.client';
 
 const RESULT_LIMIT = 8;
 const NO_ACTIVE_OPTION = -1;
 const FIRST_OPTION = 0;
 const STEP = 1;
+const LOADING_LINE_DELAY_MS = 300;
+const COUNT_ANNOUNCE_IDLE_MS = 1400;
 
 const KEY = {
   DOWN: 'ArrowDown',
@@ -56,6 +55,7 @@ function handleComboKey(
   choose: (zone: string) => void,
   { chosen, clear }: { chosen: string | undefined; clear: () => void },
 ) {
+  if (event.nativeEvent.isComposing) return;
   if (event.key === KEY.DOWN) {
     event.preventDefault();
     return listbox.open ? listbox.move(STEP) : listbox.show();
@@ -74,40 +74,82 @@ function handleComboKey(
   listbox.close();
 }
 
+function resultText(search: TimezonePanelCopy['search'], matches: number, total: number) {
+  return matches > 0 ? fillCopy(search.count, { matches, total }) : search.empty;
+}
+
+function useAnnounced(loading: boolean, loadingText: string, settledText: string) {
+  if (loading) return loadingText;
+  return settledText;
+}
+
+function useAfter(delay: number, waiting: boolean, key: string) {
+  const [elapsedKey, setElapsedKey] = useState<string | null>(null);
+  useEffect(() => {
+    if (!waiting) return;
+    const timer = setTimeout(() => setElapsedKey(key), delay);
+    return () => {
+      clearTimeout(timer);
+      setElapsedKey(null);
+    };
+  }, [delay, waiting, key]);
+  return waiting && elapsedKey === key;
+}
+
 export function ZoneCombobox({
   copy,
+  cities,
   now,
   onSelect,
 }: {
   copy: TimezonePanelCopy;
+  cities: ReturnType<typeof useCities>;
   now: Date;
-  onSelect: (zone: string) => void;
+  onSelect: (id: string) => void;
 }) {
   const { search } = copy;
+  const { file, failed, load } = cities;
   const id = useId();
   const inputId = `${id}-input`;
   const listId = `${id}-list`;
-  const optionId = (index: number) => `${id}-option-${index}`;
-  const zones = useMemo(() => supportedZones(), []);
+  const optionId = (position: number) => `${id}-option-${position}`;
   const [query, setQuery] = useState('');
 
-  const result = useMemo(() => filterZones(zones, query, RESULT_LIMIT, copy), [zones, query, copy]);
-  const offsets = useMemo(
-    () => result.zones.map((zone) => formatUtcOffset(zoneOffsetMinutes(zone, now))),
-    [result.zones, now],
+  const index = useMemo(() => (file ? cityIndex(file) : null), [file]);
+  const result = useMemo(
+    () => (index ? searchCities(index, query, RESULT_LIMIT) : { ids: [], total: 0 }),
+    [index, query],
   );
-  const listbox = useListbox(result.zones.length);
+  const options = result.ids
+    .map((cityId) => (file ? cityPlace(file, cityId) : null))
+    .filter((place): place is Place => place !== null);
+  const listbox = useListbox(options.length);
   const { open, active } = listbox;
 
-  function choose(zone: string) {
+  function choose(cityId: string) {
     setQuery('');
     listbox.close();
-    onSelect(zone);
+    onSelect(cityId);
   }
 
-  const countText = fillCopy(search.count, { matches: result.total, total: zones.length });
+  function reveal() {
+    if (!file) load();
+    listbox.setOpen(true);
+  }
+
+  const waiting = open && !file && !failed;
+  const loading = useAfter(LOADING_LINE_DELAY_MS, waiting, 'loading');
+  const total = index?.length ?? 0;
+  const countText = file ? resultText(search, result.total, total) : '';
+  const settled = useAfter(
+    COUNT_ANNOUNCE_IDLE_MS,
+    open && countText !== '',
+    `${query} ${countText}`,
+  );
+  const announced = useAnnounced(loading, search.loading, settled ? countText : '');
+  const listed = open && options.length > 0;
   const activeId =
-    open && active >= FIRST_OPTION && result.zones[active] ? optionId(active) : undefined;
+    listed && active >= FIRST_OPTION && options[active] ? optionId(active) : undefined;
 
   return (
     <div className="ctz-combobox">
@@ -119,7 +161,7 @@ export function ZoneCombobox({
         className="ctz-input"
         type="text"
         role="combobox"
-        aria-expanded={open}
+        aria-expanded={listed}
         aria-controls={listId}
         aria-autocomplete="list"
         aria-activedescendant={activeId}
@@ -127,50 +169,53 @@ export function ZoneCombobox({
         spellCheck={false}
         placeholder={search.placeholder}
         value={query}
+        onFocus={() => {
+          if (!file) load();
+        }}
         onChange={(event) => {
           setQuery(event.target.value);
           listbox.setOpen(true);
           listbox.setActive(FIRST_OPTION);
         }}
-        onClick={() => listbox.setOpen(true)}
+        onClick={reveal}
         onBlur={listbox.close}
         onKeyDown={(event) =>
           handleComboKey(event, listbox, choose, {
-            chosen: result.zones[active],
+            chosen: options[active]?.id,
             clear: () => setQuery(''),
           })
         }
       />
-      <div className="ctz-popup" hidden={!open}>
+      <div className="ctz-popup" hidden={!open || (!file && !loading)}>
         <div
           className="ctz-list"
           id={listId}
           role="listbox"
           aria-label={search.listLabel}
-          hidden={!open}
+          hidden={!listed}
         >
-          {result.zones.map((zone, index) => (
+          {options.map((place, position) => (
             <div
-              key={zone}
-              id={optionId(index)}
+              key={place.id}
+              id={optionId(position)}
               role="option"
               tabIndex={-1}
-              aria-selected={index === active}
+              aria-selected={position === active}
               className="ctz-option"
               onMouseDown={(event) => event.preventDefault()}
-              onClick={() => choose(zone)}
+              onClick={() => choose(place.id)}
             >
-              <span>{zoneLabel(zone, copy)}</span>
-              <span className="ctz-option-offset">{offsets[index]}</span>
+              <span>{placeLabel(place)}</span>
+              <span className="ctz-option-offset">{formatClock(place.zone, now, false)}</span>
             </div>
           ))}
         </div>
         <p className="ctz-count" data-testid="ctz-count" aria-hidden="true">
-          {countText}
+          {file ? countText : search.loading}
         </p>
       </div>
       <p className="sr-only" role="status" data-testid="ctz-count-live">
-        {open ? countText : ''}
+        {announced}
       </p>
     </div>
   );

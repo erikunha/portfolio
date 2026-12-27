@@ -667,6 +667,12 @@
     text-align: end;
   }
 
+  .ctz-retry {
+    min-block-size: var(--spacing-4);
+    color: var(--color-accent);
+    text-decoration: underline;
+  }
+
   .ctz-clock-caption {
     min-inline-size: 4ch;
     color: var(--color-text-secondary);
@@ -755,7 +761,6 @@
     flex: 1 1 0;
     min-width: min-content;
     overflow-wrap: normal;
-    white-space: nowrap;
     display: flex;
     flex-direction: column;
     padding: var(--spacing-1) var(--spacing-2);

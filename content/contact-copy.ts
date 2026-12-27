@@ -4,7 +4,6 @@ import { reloadLossNotice } from './reload-loss-notice';
 import { localizedPath, SITE_LOCALE, type SiteLocale } from './site-locale';
 import { EMAIL_ADDRESS, LINKEDIN_URL } from './social-urls';
 import { WORK_SCOPE } from './work-scope';
-import { ZONE_PLACES_EN } from './zone-places';
 
 const REPLY_WINDOW: Record<SiteLocale, string> = {
   [SITE_LOCALE.en]: 'within 2 working days',
@@ -90,10 +89,21 @@ const timezoneStillFor = (locale: SiteLocale) => {
   };
 };
 
+const timezoneLocationFor = (locale: SiteLocale) => {
+  const pt = locale === SITE_LOCALE.pt;
+  return {
+    auto: pt ? 'Seu fuso: {place}' : 'Your time zone: {place}',
+    picked: pt ? 'Sua cidade: {place}' : 'Your city: {place}',
+    failed: pt ? 'A lista de cidades não carregou.' : 'The city list did not load.',
+    retry: pt ? 'Tentar de novo' : 'Try again',
+    detectedAuto: pt ? 'detectado automaticamente' : 'auto-detected',
+    detectedManual: pt ? 'definido por você' : 'set by you',
+  };
+};
+
 const timezoneOverviewFor = (locale: SiteLocale) => {
   const pt = locale === SITE_LOCALE.pt;
   return {
-    places: ZONE_PLACES_EN,
     placeLocale: locale,
     title: 'DATE --TZ ~/OVERLAP',
     marker: '▌',
@@ -111,27 +121,22 @@ const timezoneOverviewFor = (locale: SiteLocale) => {
     clocks: { erik: 'erik', you: pt ? 'você' : 'you', link: '←' },
     map: {
       erikPlace: ERIK_PLACE,
-      erikLabel: 'erik ·\u00a0{code}',
-      youLabel: pt ? 'você ·\u00a0{code}' : 'you ·\u00a0{code}',
+      erikLabel: 'erik ·\u00a0{city}',
+      youLabel: pt ? 'você ·\u00a0{city}' : 'you ·\u00a0{city}',
       ariaLabel: pt
-        ? 'Mapa mundi. Erik em {erikPlace}, você {in} {place}, {overlap} de horário de trabalho compartilhado.'
-        : 'World map. Erik in {erikPlace}, you in {place}, {overlap} of shared working time.',
+        ? 'Mapa mundi. Erik em {erikPlace}, você: {place}, {overlap} de horário de trabalho compartilhado.'
+        : 'World map. Erik in {erikPlace}, you: {place}, {overlap} of shared working time.',
     },
-    location: {
-      youAre: pt ? 'Você está {in}' : 'You are in',
-      in: pt ? 'em' : 'in',
-      detectedAuto: pt ? 'detectado automaticamente ·\u00a0{zone}' : 'auto-detected ·\u00a0{zone}',
-      detectedManual: pt ? 'definido por você ·\u00a0{zone}' : 'set by you ·\u00a0{zone}',
-    },
+    location: timezoneLocationFor(locale),
     search: {
-      label: pt
-        ? 'Não é esse? Busque sua cidade ou fuso horário'
-        : 'Not right? Search your city or timezone',
+      label: pt ? 'Não é esse? Busque sua cidade' : 'Not right? Search your city',
       placeholder: pt ? 'ex.: Lisboa' : 'e.g. Lisbon',
-      listLabel: pt ? 'Fusos horários' : 'Timezones',
-      count: pt
-        ? '{matches} de {total} fusos ·\u00a0do seu navegador, sem download'
-        : '{matches} of {total} timezones ·\u00a0from your browser, no download',
+      listLabel: pt ? 'Cidades' : 'Cities',
+      count: pt ? '{matches} de {total} cidades' : '{matches} of {total} cities',
+      loading: pt ? 'Carregando cidades…' : 'Loading cities…',
+      empty: pt
+        ? 'Nenhuma cidade. Tente a maior cidade perto de você.'
+        : 'No city found. Try the biggest city near you.',
     },
   };
 };

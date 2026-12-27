@@ -5,5 +5,3 @@ export const identifierCity = (timeZone: string) =>
 
 export const foldSearchText = (text: string) =>
   text.normalize('NFD').replace(COMBINING_MARKS, '').replaceAll('_', ' ').trim().toLowerCase();
-
-export const PLACE_SEPARATOR = '|';

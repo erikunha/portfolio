@@ -108,7 +108,7 @@ describe('ContactTimezone status and clocks', () => {
 
     const announce = testId('ctz-announce');
     expect(announce.textContent).toBe(
-      fillCopy(copy.announce, { place: 'Japan', erik: '12:00', you: '00:00' }),
+      fillCopy(copy.announce, { place: 'Tokyo / Japan', erik: '12:00', you: '00:00' }),
     );
     expect(announce.textContent).not.toMatch(/\d\d:\d\d:\d\d/);
 
@@ -116,7 +116,7 @@ describe('ContactTimezone status and clocks', () => {
       vi.advanceTimersByTime(MINUTE * 2);
     });
     expect(announce.textContent).toBe(
-      fillCopy(copy.announce, { place: 'Japan', erik: '12:00', you: '00:00' }),
+      fillCopy(copy.announce, { place: 'Tokyo / Japan', erik: '12:00', you: '00:00' }),
     );
   });
 
@@ -136,28 +136,17 @@ describe('ContactTimezone status and clocks', () => {
 });
 
 describe('ContactTimezone location and overlap', () => {
-  it('names the detected country and zone', () => {
+  it('names the city of the detected time zone and its country', () => {
     renderAt(ONLINE_INSTANT);
 
-    expect(testId('ctz-place').textContent).toBe('Germany');
-    expect(testId('ctz-youare').textContent).toBe(`${copy.location.youAre} Germany`);
-    expect(testId('ctz-detected').textContent).toBe(
-      fillCopy(copy.location.detectedAuto, { zone: 'Europe/Berlin' }),
-    );
+    expect(testId('ctz-youare').textContent).toBe('Your time zone: Berlin / Germany');
+    expect(testId('ctz-detected').textContent).toBe(copy.location.detectedAuto);
   });
 
-  it('falls back to the city when the zone is not curated', () => {
+  it('shows the offset for a zone the list has no city for', () => {
     renderAt(ONLINE_INSTANT, 'Africa/Addis_Ababa');
 
-    expect(testId('ctz-place').textContent).toBe('Addis Ababa');
-  });
-
-  it('lets a long zone name break after each slash, and nowhere inside a word first', () => {
-    renderAt(ONLINE_INSTANT, 'America/North_Dakota/New_Salem');
-
-    expect(screen.getByText(/America\/North_Dakota/).innerHTML).toContain(
-      'America/<wbr>North_Dakota/<wbr>New_Salem',
-    );
+    expect(testId('ctz-place').textContent).toBe('UTC+3');
   });
 
   it('draws no visitor dot for a zone with no known place and still shows both times', () => {

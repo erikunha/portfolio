@@ -4,6 +4,7 @@ import { fire } from '@/__tests__/helpers/render';
 import { contactCopy } from '@/content/contact-copy';
 import { SITE_LOCALE } from '@/content/site-locale';
 import { messageStore } from '../ContactForm/messageStore';
+import { preloadCities } from './ContactTimezone.cities';
 import { ContactTimezone } from './ContactTimezone.client';
 
 const detected = vi.hoisted(() => ({ zone: 'Europe/Berlin' }));
@@ -49,7 +50,8 @@ export function renderAt(instant: Date, zone = 'Europe/Berlin') {
   return render(<ContactTimezone copy={contactCopy[SITE_LOCALE.en].timezone} />);
 }
 
-beforeEach(() => {
+beforeEach(async () => {
+  await preloadCities();
   vi.useFakeTimers();
   vi.stubGlobal('jest', { advanceTimersByTime: vi.advanceTimersByTime });
   setVisibility('visible');

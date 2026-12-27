@@ -1,6 +1,6 @@
 'use client';
 
-import { Fragment, useMemo, useRef, useState } from 'react';
+import { useMemo, useRef, useState } from 'react';
 import { StatusDot } from '@/components/StatusDot';
 import type { TimezonePanelCopy } from '@/content/contact';
 import { contactHoursPhrase, fillCopy } from '@/content/contact-phrases';
@@ -8,18 +8,26 @@ import { ERIK_PIN, WORLD_MAP_GRID, WORLD_MAP_LAND } from '@/content/world-map';
 import { useAnnouncer } from '@/lib/hooks/use-announcer.client';
 import { HOURS_PER_DAY, MINUTES_PER_HOUR, MS_PER_MINUTE, MS_PER_SECOND } from '@/lib/time/time';
 import { buildLandPaths } from '@/lib/timezone/land-paths';
-import { computeOverlap, erikAvailability, layoutPins } from '@/lib/timezone/overlap';
-import { detectTimeZone, ERIK_TIME_ZONE, formatClock, zonePlace } from '@/lib/timezone/zones';
+import { computeOverlap, erikAvailability, layoutPins, projectToMap } from '@/lib/timezone/overlap';
+import { cityPlace, type Place, placeLabel, zonePlaceName } from '@/lib/timezone/place-lookup';
+import {
+  detectTimeZone,
+  ERIK_TIME_ZONE,
+  formatClock,
+  formatUtcOffset,
+  zoneGeo,
+  zoneOffsetMinutes,
+} from '@/lib/timezone/zones';
 import { BannerFrame } from './BannerFrame';
 import { ClockPairFrame } from './ClockPairFrame';
 import { ContactTimezoneMap } from './ContactTimezoneMap';
 import { ProposeSlot } from './ProposeSlot.client';
+import { useCities } from './useCities.client';
 import { useNow, usePanelActive } from './useClock.client';
 import { ZoneCombobox } from './ZoneCombobox';
 
 const ROW_KEYS = ['erik', 'you', 'both'] as const;
-const ZONE_SLOT = '{zone}';
-const ZONE_SEGMENTS = /[^/]+\/?/g;
+const PLACE_SLOT = '{place}';
 const HOURS = Array.from({ length: HOURS_PER_DAY }, (_, hour) => hour);
 
 function ClockPair({
@@ -42,12 +50,64 @@ function ClockPair({
   );
 }
 
+function LocationLine({
+  copy,
+  picked,
+  placeText,
+  onRetry,
+}: {
+  copy: TimezonePanelCopy;
+  picked: boolean;
+  placeText: string;
+  onRetry: (() => void) | null;
+}) {
+  const { location } = copy;
+  const lead = (picked ? location.picked : location.auto).split(PLACE_SLOT)[0];
+  return (
+    <>
+      <p className="ctz-youare" data-testid="ctz-youare">
+        {onRetry ? (
+          <>
+            {location.failed}{' '}
+            <button type="button" className="ctz-retry" onClick={onRetry}>
+              {location.retry}
+            </button>
+          </>
+        ) : (
+          <>
+            {lead}
+            <strong className="ctz-place" data-testid="ctz-place">
+              {placeText}
+            </strong>
+          </>
+        )}
+      </p>
+      <p className="ctz-detected" data-testid="ctz-detected">
+        {picked ? location.detectedManual : location.detectedAuto}
+      </p>
+    </>
+  );
+}
+
+function visitorPlace(zone: string, place: Place | null, loaded: boolean, at: Date) {
+  const known = zoneGeo(zone);
+  const offset = formatUtcOffset(zoneOffsetMinutes(zone, at));
+  return {
+    offset,
+    name: place?.city ?? known?.code,
+    point: place?.point ?? (known ? projectToMap(known.lat, known.lon) : null),
+    text: placeLabel(place) || (loaded ? offset : ''),
+  };
+}
+
 export function ContactTimezone({ copy }: { copy: TimezonePanelCopy }) {
   const rootRef = useRef<HTMLDivElement>(null);
   const active = usePanelActive(rootRef);
   const clockNow = useNow(active, MS_PER_MINUTE);
   const [autoZone] = useState(detectTimeZone);
-  const [zone, setZone] = useState(autoZone);
+  const [picked, setPicked] = useState<Place | null>(null);
+  const zone = picked?.zone ?? autoZone;
+  const cities = useCities(copy.placeLocale, active);
   const { announce, region: announcerRegion } = useAnnouncer({ 'data-testid': 'ctz-announce' });
 
   const minute = Math.floor(clockNow.getTime() / MS_PER_MINUTE);
@@ -64,21 +124,18 @@ export function ContactTimezone({ copy }: { copy: TimezonePanelCopy }) {
   );
   const availability = erikAvailability(at);
   const overlap = computeOverlap(zone, at);
-  const place = zonePlace(zone, copy);
-  const preposition = place.in ?? copy.location.in;
-  const layout = layoutPins(place.pin);
+  const place = picked ?? (cities.file ? zonePlaceName(cities.file, autoZone) : null);
+  const you = visitorPlace(zone, place, cities.file !== null, at);
+  const layout = layoutPins(you.point);
 
   const erikTime = formatClock(ERIK_TIME_ZONE, at, false);
   const youTime = formatClock(zone, at, false);
-  const [detectedLead, detectedTail] = (
-    zone === autoZone ? copy.location.detectedAuto : copy.location.detectedManual
-  ).split(ZONE_SLOT);
   const overlapPhrase = contactHoursPhrase(copy.hours, overlap.hours);
   const slot = overlap.bestSlot;
   const slotLine = slot
     ? fillCopy(slot.you === slot.erik ? copy.propose.sameZoneLine : copy.propose.line, {
         you: slot.you,
-        city: place.city,
+        city: place?.city ?? you.offset,
         erik: slot.erik,
       })
     : null;
@@ -106,48 +163,40 @@ export function ContactTimezone({ copy }: { copy: TimezonePanelCopy }) {
         live={{
           ariaLabel: fillCopy(copy.map.ariaLabel, {
             erikPlace: copy.map.erikPlace,
-            in: preposition,
-            place: place.name,
+            place: you.text || you.offset,
             overlap: overlapPhrase,
           }),
           layout,
           erik: {
-            caption: fillCopy(copy.map.erikLabel, { code: ERIK_PIN.code }),
+            caption: fillCopy(copy.map.erikLabel, { city: ERIK_PIN.place }),
             time: erikTime,
           },
-          you: place.pin
-            ? { caption: fillCopy(copy.map.youLabel, { code: place.pin.code }), time: youTime }
+          you: you.name
+            ? { caption: fillCopy(copy.map.youLabel, { city: you.name }), time: youTime }
             : null,
         }}
       />
 
       <div className="ctz-location">
-        <p className="ctz-youare" data-testid="ctz-youare">
-          {fillCopy(copy.location.youAre, { in: preposition })}{' '}
-          <strong className="ctz-place" data-testid="ctz-place">
-            {place.name}
-          </strong>
-        </p>
-        <p className="ctz-detected" data-testid="ctz-detected">
-          {detectedLead}
-          {(zone.match(ZONE_SEGMENTS) ?? [zone]).map((part) => (
-            <Fragment key={part}>
-              {part}
-              <wbr />
-            </Fragment>
-          ))}
-          {detectedTail}
-        </p>
+        <LocationLine
+          copy={copy}
+          picked={picked !== null}
+          placeText={you.text}
+          onRetry={cities.failed && !cities.file ? cities.load : null}
+        />
         <ZoneCombobox
           copy={copy}
+          cities={cities}
           now={at}
-          onSelect={(picked) => {
-            setZone(picked);
+          onSelect={(id) => {
+            const chosen = cities.file ? cityPlace(cities.file, id) : null;
+            if (!chosen) return;
+            setPicked(chosen);
             announce(
               fillCopy(copy.announce, {
-                place: zonePlace(picked, copy).name,
+                place: placeLabel(chosen),
                 erik: erikTime,
-                you: formatClock(picked, at, false),
+                you: formatClock(chosen.zone, at, false),
               }),
             );
           }}

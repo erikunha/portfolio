@@ -11,6 +11,7 @@ const POLICY: Policy = {
   'api/contact/route.ts': ['POST'],
   'api/csp-report/route.ts': ['POST'],
   'api/erik.json/route.ts': ['GET'],
+  'cities/[locale]/route.ts': ['GET'],
   'api/error-digest/route.ts': ['GET'],
   'api/healthz/route.ts': ['GET'],
   'api/lighthouse/route.ts': ['GET'],

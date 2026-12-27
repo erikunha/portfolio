@@ -3,6 +3,9 @@ import type { PlaceFile, PlaceLanguage } from '@/lib/timezone/place-lookup';
 export const CITY_FILE_TIMEOUT_MS = 10_000;
 
 const pending = new Map<PlaceLanguage, Promise<PlaceFile>>();
+const loaded = new Map<PlaceLanguage, PlaceFile>();
+
+export const loadedCities = (language: PlaceLanguage) => loaded.get(language) ?? null;
 
 function isPlaceFile(value: unknown): value is PlaceFile {
   if (typeof value !== 'object' || value === null) return false;
@@ -19,6 +22,7 @@ async function fetchCities(language: PlaceLanguage): Promise<PlaceFile> {
     if (!response.ok) throw new Error(`city file answered ${response.status}`);
     const file: unknown = await response.json();
     if (!isPlaceFile(file)) throw new Error('city file cannot be read');
+    loaded.set(language, file);
     return file;
   } finally {
     clearTimeout(timer);
@@ -38,4 +42,5 @@ export function loadCities(language: PlaceLanguage): Promise<PlaceFile> {
 
 export function forgetCities(): void {
   pending.clear();
+  loaded.clear();
 }

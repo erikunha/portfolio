@@ -31,7 +31,6 @@ export const WorldMapSchema = z
         code: z.string().min(1),
         lat: LatitudeSchema,
         lon: LongitudeSchema,
-        pt: z.string().min(1),
       }),
     ),
   })
