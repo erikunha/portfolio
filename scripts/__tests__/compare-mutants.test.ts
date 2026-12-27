@@ -13,7 +13,7 @@ import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import fc from 'fast-check';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, onTestFinished, vi } from 'vitest';
 import { hermeticEnv } from '@/__tests__/helpers/hermetic-git';
 import {
   compareReports,
@@ -550,49 +550,66 @@ describe('compare-mutants command', { timeout: SUBPROCESS_TEST_TIMEOUT_MS }, () 
 
   const SIGNAL_WAIT_MS = 30_000;
   const SIGNAL_POLL_MS = 50;
+  const HOOK_POLLS = SIGNAL_WAIT_MS / SIGNAL_POLL_MS;
+  const HOOK_POLL_SECONDS = SIGNAL_POLL_MS / 1000;
 
   it.each([
-    ['SIGINT', 'group', 30],
-    ['SIGTERM', 'group', 30],
-    ['SIGTERM', 'process', 3],
-    ['SIGHUP', 'group', 30],
-  ] as const)(
-    'leaves no worktree after %s to the %s while git adds it',
-    async (signal, target, seconds) => {
-      const marker = join(root, 'adding');
-      const hook = write(
-        '.git/hooks/post-checkout',
-        `#!/bin/sh\n: > '${marker}'\nexec sleep ${seconds}\n`,
-      );
-      chmodSync(hook, 0o755);
-      const temporary = join(root, 'tmp');
-      mkdirSync(temporary);
-      const loader = pathToFileURL(resolve('node_modules/tsx/dist/loader.mjs')).href;
-      const child = spawn(
-        process.execPath,
-        ['--import', loader, resolve(SCRIPT), 'HEAD', write('scope.txt', `${FILE}\n`)],
-        {
-          cwd: root,
-          detached: true,
-          env: hermeticEnv({ TMPDIR: temporary, TSX_TSCONFIG_PATH: resolve('tsconfig.json') }),
-        },
-      );
-      let stderr = '';
-      child.stderr.on('data', (chunk) => {
-        stderr += chunk;
-      });
-      const closed = new Promise<number | null>((done) => child.on('close', (code) => done(code)));
-      await vi.waitFor(() => expect(existsSync(marker)).toBe(true), {
-        timeout: SIGNAL_WAIT_MS,
-        interval: SIGNAL_POLL_MS,
-      });
-      process.kill(target === 'group' ? -Number(child.pid) : Number(child.pid), signal);
-      expect(await closed).toBe(2);
-      expect(stderr).toContain('compare-mutants: ');
-      expect(git('worktree', 'list').trim().split('\n')).toHaveLength(1);
-      expect(readdirSync(temporary).filter((name) => name.startsWith('compare-'))).toEqual([]);
-    },
-  );
+    ['SIGINT', 'group'],
+    ['SIGTERM', 'group'],
+    ['SIGTERM', 'process'],
+    ['SIGHUP', 'group'],
+  ] as const)('leaves no worktree after %s to the %s while git adds it', async (signal, target) => {
+    const marker = join(root, 'adding');
+    const release = join(root, 'release');
+    const hook = write(
+      '.git/hooks/post-checkout',
+      [
+        '#!/bin/sh',
+        `: > '${marker}'`,
+        'polls=0',
+        `while [ -e '${marker}' ] && [ ! -e '${release}' ] && [ "$polls" -lt ${HOOK_POLLS} ]; do`,
+        `  sleep ${HOOK_POLL_SECONDS}`,
+        '  polls=$((polls + 1))',
+        'done',
+        '',
+      ].join('\n'),
+    );
+    chmodSync(hook, 0o755);
+    const temporary = join(root, 'tmp');
+    mkdirSync(temporary);
+    const loader = pathToFileURL(resolve('node_modules/tsx/dist/loader.mjs')).href;
+    const child = spawn(
+      process.execPath,
+      ['--import', loader, resolve(SCRIPT), 'HEAD', write('scope.txt', `${FILE}\n`)],
+      {
+        cwd: root,
+        detached: true,
+        env: hermeticEnv({ TMPDIR: temporary, TSX_TSCONFIG_PATH: resolve('tsconfig.json') }),
+      },
+    );
+    let stderr = '';
+    child.stderr.on('data', (chunk) => {
+      stderr += chunk;
+    });
+    const closed = new Promise<number | null>((done) => child.on('close', (code) => done(code)));
+    onTestFinished(() => {
+      if (child.exitCode === null && child.signalCode === null) {
+        process.kill(-Number(child.pid), 'SIGKILL');
+      }
+    });
+    await vi.waitFor(() => expect(existsSync(marker)).toBe(true), {
+      timeout: SIGNAL_WAIT_MS,
+      interval: SIGNAL_POLL_MS,
+    });
+    process.kill(target === 'group' ? -Number(child.pid) : Number(child.pid), signal);
+    writeFileSync(release, '');
+    expect(await closed).toBe(2);
+    expect(stderr).toContain(
+      target === 'process' ? 'compare-mutants: interrupted' : 'compare-mutants: ',
+    );
+    expect(git('worktree', 'list').trim().split('\n')).toHaveLength(1);
+    expect(readdirSync(temporary).filter((name) => name.startsWith('compare-'))).toEqual([]);
+  });
 
   it('removes the base copy when a run fails', async () => {
     const runMutants = vi.fn(async () => {
