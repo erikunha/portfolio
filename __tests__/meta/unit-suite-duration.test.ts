@@ -127,7 +127,7 @@ await new Promise((resolve) => setTimeout(resolve, ${SLOW_MS}));
 it('imports slowly', () => {});
 `;
 const HUNG_IMPORT_TEST = `import { it } from 'vitest';
-await new Promise(() => {});
+await new Promise((resolve) => setTimeout(resolve, ${NEVER_MS}));
 it('never gets here', () => {});
 `;
 const HUNG_TEST = `import { it } from 'vitest';
@@ -143,7 +143,9 @@ describe('the unit suite stays inside its CI budget', {
     expect(typeof document).toBe('undefined');
   });
 
-  it('fails the run and names the file that took longer than the per-file budget', async () => {
+  it.concurrent('fails the run and names the file that took longer than the per-file budget', async ({
+    expect,
+  }) => {
     const { dir, config } = writeFixture(
       {
         'slow.fixture.test.ts': SLOW_TEST,
@@ -164,7 +166,7 @@ describe('the unit suite stays inside its CI budget', {
     expect(code).toBe(FAILED_EXIT_CODE);
   });
 
-  it('lets a run pass when every file is inside the budget', async () => {
+  it.concurrent('lets a run pass when every file is inside the budget', async ({ expect }) => {
     const { dir, config } = writeFixture({ 'quick.fixture.test.ts': PASSING_TEST }, BUDGET_MS);
     const child = startVitest(dir, config);
     const output = collect(child);
@@ -175,7 +177,9 @@ describe('the unit suite stays inside its CI budget', {
     expect(code).toBe(0);
   });
 
-  it('names a file that has not finished after the budget, while it is still running', async () => {
+  it.concurrent('names a file that has not finished after the budget, while it is still running', async ({
+    expect,
+  }) => {
     const { dir, config } = writeFixture({ 'hung.fixture.test.ts': HUNG_TEST }, HUNG_BUDGET_MS);
     const child = startVitest(dir, config);
     const output = collect(child);
@@ -193,7 +197,9 @@ describe('the unit suite stays inside its CI budget', {
     expect(Number(notices[0]?.match(/after (\d+)ms/)?.[1])).toBeGreaterThanOrEqual(HUNG_BUDGET_MS);
   });
 
-  it('names a file whose import never settles, which no test has started', async () => {
+  it.concurrent('names a file whose import never settles, which no test has started', async ({
+    expect,
+  }) => {
     const { dir, config } = writeFixture(
       { 'hung-import.fixture.test.ts': HUNG_IMPORT_TEST },
       HUNG_BUDGET_MS,
