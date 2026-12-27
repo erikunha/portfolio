@@ -60,7 +60,7 @@ Text whose change is a decision. No row, no contract. A new one needs a row and 
 | Home meta description prefix and length | `app/(en)/meta-description.test.ts` |
 | Machine-read facts (`llms.txt`, `agent.json`, JSON-LD) | `__tests__/identity-consistency.test.ts` |
 | Contact wire fields, codes, values | `tests/support/contact-contract-vectors.ts` |
-| Contact copy sentences, both languages | `content/contact-copy.test.ts` |
+| Contact copy sentences, both languages | `content/contact-copy.test.ts`; for a path in its `OWNED_BY_ANOTHER_TEST`, the test that holds the literal |
 
 ## Consequences
 
