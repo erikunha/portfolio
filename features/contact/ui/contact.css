@@ -646,7 +646,8 @@
   .ctz-clocks {
     display: flex;
     flex-wrap: wrap;
-    align-items: center;
+    align-items: flex-end;
+    justify-content: center;
     gap: var(--spacing-1) clamp(var(--spacing-1), calc((100cqi - 18rem) / 2), var(--spacing-3));
     color: var(--color-text);
   }
