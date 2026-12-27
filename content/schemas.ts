@@ -2,7 +2,7 @@ import { z } from 'zod';
 import { EqSpectrumSchema } from './eq.schema';
 import { FACT_SEPARATOR } from './fact-separator';
 import { CompanyUrlSchema, LocalizedTextSchema, SectionTextSchema } from './schema-primitives';
-import { SECTION_ICONS, SECTION_REGISTRY } from './section-registry';
+import { SECTION_DOCKS, SECTION_ICONS, SECTION_REGISTRY } from './section-registry';
 
 export type { EqBand, EqSpectrum } from './eq.schema';
 export { EQ_TEMPLATE_TOKENS } from './eq.schema';
@@ -19,6 +19,8 @@ const SectionSchema = z.object({
   srLabel: LocalizedTextSchema,
   order: z.number().int().min(FIRST_SECTION_ORDER).max(SECTION_REGISTRY.length),
   icon: z.enum(SECTION_ICONS),
+  dock: z.enum(SECTION_DOCKS),
+  prominent: z.boolean().optional(),
 });
 
 export const SectionRegistrySchema = z

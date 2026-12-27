@@ -24,10 +24,14 @@ export function MenuTrigger({ className }: { className?: string }) {
       className={joinClassNames('btn', MENU_TRIGGER_CLASS, className)}
       data-variant="secondary"
       aria-label={copy.openMenu}
-      aria-expanded={drawerOpen}
+      ref={(node) => node?.setAttribute('aria-expanded', `${drawerOpen}`)}
       aria-controls={DRAWER_ID}
       aria-haspopup="dialog"
-      onClick={(event) => openDrawer(event.currentTarget)}
+      popoverTarget={DRAWER_ID}
+      onClick={(event) => {
+        event.preventDefault();
+        openDrawer(event.currentTarget);
+      }}
     >
       <NavIcon path={MENU_ICON_PATH} focusable={false} />
     </button>

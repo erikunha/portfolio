@@ -86,7 +86,7 @@ function useStoreSync(store: NavigationStore, chrome: SiteNavChrome) {
   }, [store]);
 
   useEffect(() => {
-    const sectionIds = chrome.drawerGroups.flatMap((group) => group.sections.map(({ id }) => id));
+    const sectionIds = chrome.stops.map(({ id }) => id);
     return observeSections(sectionIds, { rootMargin: CURRENT_LINE_MARGIN }, ([first]) => {
       if (first !== undefined) store.set({ currentId: first });
     });

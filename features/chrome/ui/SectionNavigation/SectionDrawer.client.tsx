@@ -7,14 +7,18 @@ import {
   type SyntheticEvent,
   useEffect,
   useRef,
+  useSyncExternalStore,
 } from 'react';
 import { externalLinkProps } from '@/components/ExternalLink';
-import { StatusDot } from '@/components/StatusDot';
 import { MOTION_STATE_SEPARATOR, TOPBAR_MOTION_LABEL } from '@/content/nav';
+import type { SiteLink } from '@/content/navigation';
+import { LOCALE_HOME_PATH } from '@/content/site-locale';
 import { NavItem } from '@/design-system';
 import { joinClassNames } from '@/lib/class-names/join-class-names';
 import { longestTransitionMs } from '@/lib/dom/longest-transition-ms';
-import { DRAWER_ID } from './navigationIds';
+import { LanguageSwitch } from './LanguageSwitch.client';
+import { NavIcon } from './MenuTrigger.client';
+import { CURRENT_STOP_SELECTOR, DRAWER_ID } from './navigationIds';
 import {
   useCurrentSection,
   useDrawerOpen,
@@ -23,16 +27,18 @@ import {
   useSectionNavigation,
 } from './SectionNavigationProvider.client';
 
-const POSITION_DIGITS = 2;
-const formatSectionNumber = (order: number) => String(order).padStart(POSITION_DIGITS, '0');
 const TRAPPED_CONTROLS = 'a[href], button';
-const CURRENT_ITEM = '[aria-current]';
 const SCROLL_LOCK_ATTRIBUTE = 'data-scroll-locked';
 const EXIT_PROPERTY = 'transform';
 const EXITING_ATTRIBUTE = 'data-exiting';
 const EXIT_FALLBACK_SLACK_MS = 50;
 const EXIT_START_CAP_MS = 1000;
 const NO_ELAPSED_TIME = 0;
+const STOP_ATTRIBUTE = 'data-stop';
+const STOP_LENGTH_PROPERTY = '--stop-length';
+const NATIVE_OPEN_SELECTOR = ':popover-open';
+const FOOT_LINK_SELECTOR = '.menu-foot a';
+const CLOSE_ICON_PATH = 'M6 6l12 12M18 6 6 18';
 
 const isExitSlide = (animation: Animation): animation is CSSTransition =>
   'transitionProperty' in animation && animation.transitionProperty === EXIT_PROPERTY;
@@ -78,6 +84,38 @@ function slideOut(panel: HTMLDialogElement, slideMs: number, onDone: () => void)
   return done;
 }
 
+function spaceStopsByPage(panel: HTMLElement) {
+  let previous: HTMLElement | undefined;
+  let from = 0;
+  for (const stop of panel.querySelectorAll<HTMLElement>(`[${STOP_ATTRIBUTE}]`)) {
+    const section = document.getElementById(stop.getAttribute(STOP_ATTRIBUTE) ?? '');
+    if (!section) continue;
+    const top = previous ? section.getBoundingClientRect().top + window.scrollY : 0;
+    previous?.style.setProperty(STOP_LENGTH_PROPERTY, String(Math.round(top - from)));
+    previous = stop;
+    from = top;
+  }
+}
+
+function markCurrentPage(panel: HTMLElement) {
+  for (const link of panel.querySelectorAll<HTMLAnchorElement>(FOOT_LINK_SELECTOR)) {
+    link.removeAttribute('aria-current');
+    if (link.pathname === location.pathname) link.setAttribute('aria-current', 'page');
+  }
+}
+
+function useNativeOpenTakeover(
+  panelRef: RefObject<HTMLDialogElement | null>,
+  openDrawer: (trigger: HTMLElement | null) => void,
+) {
+  useEffect(() => {
+    const panel = panelRef.current;
+    if (typeof panel?.hidePopover !== 'function' || !panel.matches(NATIVE_OPEN_SELECTOR)) return;
+    panel.hidePopover();
+    openDrawer(null);
+  }, [panelRef, openDrawer]);
+}
+
 function useModalPanel(
   panelRef: RefObject<HTMLDialogElement | null>,
   closeRef: RefObject<HTMLButtonElement | null>,
@@ -90,9 +128,11 @@ function useModalPanel(
     const panel = panelRef.current;
     if (!drawerOpen || !panel) return;
     settleExitRef.current?.();
+    spaceStopsByPage(panel);
+    markCurrentPage(panel);
     panel.showModal();
     document.documentElement.setAttribute(SCROLL_LOCK_ATTRIBUTE, '');
-    const current = panel.querySelector<HTMLElement>(CURRENT_ITEM);
+    const current = panel.querySelector<HTMLElement>(CURRENT_STOP_SELECTOR);
     (current ?? closeRef.current)?.focus();
     return () => {
       const slideMs = panel.open ? longestTransitionMs(panel) : 0;
@@ -148,69 +188,73 @@ function DrawerMotionControl() {
   const motionOn = useMotionOn();
   const motionState = useMotionState();
   return (
-    <div className="menu-controls">
-      <button
-        type="button"
-        className="menu-motion"
-        data-motion-toggle=""
-        aria-pressed={motionOn}
-        onClick={toggleMotion}
-      >
-        <StatusDot blink />
-        <span>{TOPBAR_MOTION_LABEL}</span>
-        <span aria-hidden="true">
-          {MOTION_STATE_SEPARATOR}
-          <span data-motion-state="">{motionState}</span>
-        </span>
-      </button>
-    </div>
+    <button
+      type="button"
+      className="menu-motion"
+      data-motion-toggle=""
+      aria-pressed={motionOn}
+      onClick={toggleMotion}
+    >
+      <span>{TOPBAR_MOTION_LABEL}</span>
+      <span aria-hidden="true">
+        {MOTION_STATE_SEPARATOR}
+        <span data-motion-state="">{motionState}</span>
+      </span>
+    </button>
   );
 }
 
-function DrawerSections() {
-  const { jump, copy, chrome } = useSectionNavigation();
+const subscribeNothing = () => () => undefined;
+
+function DrawerStops() {
+  const { jump, copy, chrome, route, locale } = useSectionNavigation();
   const currentId = useCurrentSection();
+  const onSectionsPage = useSyncExternalStore(
+    subscribeNothing,
+    () => route === LOCALE_HOME_PATH[locale],
+    () => false,
+  );
   return (
     <nav id="section-nav" aria-label={copy.navLabel}>
-      {chrome.drawerGroups.map((group) => {
-        const titleId = `menu-group-${group.id}`;
-        return (
-          <div key={group.id} className="menu-group">
-            <span className="menu-group-title" id={titleId}>
-              {group.title}
-            </span>
-            <ul aria-labelledby={titleId}>
-              {group.sections.map(({ id, label, order, href }) => (
-                <li key={id}>
-                  <NavItem
-                    href={href}
-                    label={label}
-                    index={formatSectionNumber(order)}
-                    current={id === currentId}
-                    onClick={(event) => jump(event, id)}
-                  />
-                </li>
-              ))}
-            </ul>
-          </div>
-        );
-      })}
+      <ul>
+        {chrome.stops.map(({ id, label, href, prominent }) => {
+          const current = onSectionsPage && id === currentId;
+          return (
+            <li key={id} data-stop={id}>
+              <NavItem
+                href={href}
+                label={
+                  <>
+                    {label}
+                    {current ? (
+                      <span className="menu-you" aria-hidden="true">
+                        {copy.youAreHere}
+                      </span>
+                    ) : null}
+                  </>
+                }
+                current={current}
+                data-prominent={prominent || undefined}
+                onClick={(event) => jump(event, id)}
+              />
+            </li>
+          );
+        })}
+      </ul>
     </nav>
   );
 }
 
-function DrawerSiteLinks() {
-  const { chrome } = useSectionNavigation();
+function DrawerSiteLinks({ className, links }: { className: string; links: readonly SiteLink[] }) {
   return (
-    <ul className="menu-foot">
-      {chrome.navigation.siteLinks.map(({ label, index, href, external, accessibleName }) => (
+    <ul className={className}>
+      {links.map(({ label, href, external, accessibleName }) => (
         <li key={href}>
           <NavItem
             href={href}
             label={label}
-            index={index}
             aria-label={accessibleName}
-            {...externalLinkProps(external)}
+            {...(external ? { index: EXTERNAL_GLYPH, ...externalLinkProps(external) } : {})}
           />
         </li>
       ))}
@@ -218,14 +262,16 @@ function DrawerSiteLinks() {
   );
 }
 
-const CLOSE_GLYPH = '[ X ]';
+const EXTERNAL_GLYPH = '\u2197';
+const ACTION_LINKS = 2;
 
 export function SectionNavigation({ extra }: { extra?: ReactNode }) {
-  const { store, closeDrawer, settleDrawer, copy } = useSectionNavigation();
+  const { store, openDrawer, closeDrawer, settleDrawer, copy, chrome } = useSectionNavigation();
   const drawerOpen = useDrawerOpen();
   const panelRef = useRef<HTMLDialogElement>(null);
   const closeRef = useRef<HTMLButtonElement>(null);
 
+  useNativeOpenTakeover(panelRef, openDrawer);
   useModalPanel(panelRef, closeRef, drawerOpen, settleDrawer);
   useFocusTrap(panelRef, drawerOpen);
 
@@ -242,33 +288,45 @@ export function SectionNavigation({ extra }: { extra?: ReactNode }) {
     if (event.target === event.currentTarget) closeDrawer(true);
   };
 
+  const { siteLinks } = chrome.navigation;
+
   return (
     <div className="section-nav-root">
       <dialog
         ref={panelRef}
         id={DRAWER_ID}
+        popover="auto"
         className={joinClassNames('section-menu', drawerOpen && 'is-open')}
         aria-label={copy.drawerLabel}
         onCancel={onCancel}
         onClose={onClose}
         onClick={onPanelClick}
       >
-        <div className="menu-head">
-          <span className="menu-title">{copy.title}</span>
-          <button
-            ref={closeRef}
-            type="button"
-            className="menu-close"
-            aria-label={copy.closeDrawer}
-            onClick={() => closeDrawer(true)}
-          >
-            <span aria-hidden="true">{CLOSE_GLYPH}</span>
-          </button>
+        <div className="menu-body">
+          <div className="menu-top">
+            <button
+              ref={closeRef}
+              type="button"
+              className="menu-close"
+              aria-label={copy.closeDrawer}
+              popoverTarget={DRAWER_ID}
+              popoverTargetAction="hide"
+              onClick={() => closeDrawer(true)}
+            >
+              <NavIcon path={CLOSE_ICON_PATH} focusable={false} />
+            </button>
+            <DrawerMotionControl />
+            <LanguageSwitch className="menu-lang" />
+          </div>
+          <div className="menu-line">
+            <DrawerStops />
+            {extra ? <div className="menu-extra">{extra}</div> : null}
+          </div>
+          <div className="menu-foot">
+            <DrawerSiteLinks className="menu-actions" links={siteLinks.slice(0, ACTION_LINKS)} />
+            <DrawerSiteLinks className="menu-more" links={siteLinks.slice(ACTION_LINKS)} />
+          </div>
         </div>
-        <DrawerMotionControl />
-        <DrawerSections />
-        {extra ? <div className="menu-extra">{extra}</div> : null}
-        <DrawerSiteLinks />
       </dialog>
       <div className={joinClassNames('menu-scrim', drawerOpen && 'is-open')} aria-hidden="true" />
     </div>

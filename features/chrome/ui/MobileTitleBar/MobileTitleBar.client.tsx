@@ -5,14 +5,14 @@ import { LanguageSwitch, MenuTrigger } from '@/features/chrome/ui/SectionNavigat
 
 export function MobileTitleBar({ brand }: { brand: ReactNode }) {
   return (
-    <header className="mobile-title-bar sticky top-7 z-(--z-title-bar) grid grid-cols-[1fr_auto_1fr] items-center gap-2.5 px-(--space-gutter) py-2.5 bg-(color:--color-surface) border-b border-(color:--color-border-strong)">
-      <div className="justify-self-start">
+    <header className="mobile-title-bar sticky z-(--z-title-bar) flex flex-wrap items-center gap-2.5 px-(--space-gutter) py-2.5 bg-(color:--color-surface) border-b border-(color:--color-border-strong)">
+      <div className="flex-1">
         <MenuTrigger />
       </div>
-      <div className="justify-self-center">
+      <div>
         <LanguageSwitch />
       </div>
-      <div className="justify-self-end">{brand}</div>
+      <div className="flex flex-1 justify-end">{brand}</div>
     </header>
   );
 }

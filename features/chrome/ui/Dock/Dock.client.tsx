@@ -46,12 +46,15 @@ export function Dock() {
               key={key}
               type="button"
               aria-haspopup="dialog"
-              aria-expanded={drawerOpen}
+              ref={(node) => node?.setAttribute('aria-expanded', `${drawerOpen}`)}
               aria-controls={DRAWER_ID}
               data-current={current ? '' : undefined}
-              onClick={(event) =>
-                drawerOpen ? closeDrawer(true) : openDrawer(event.currentTarget)
-              }
+              popoverTarget={DRAWER_ID}
+              onClick={(event) => {
+                event.preventDefault();
+                if (drawerOpen) closeDrawer(true);
+                else openDrawer(event.currentTarget);
+              }}
             >
               <DockIcon control={key} />
               {label}

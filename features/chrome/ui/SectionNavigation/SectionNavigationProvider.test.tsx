@@ -96,8 +96,8 @@ describe('SectionNavigationProvider', () => {
   it('starts on Home and picks the earliest intersecting section in document order', () => {
     render(<Page />);
     expect(store().get().currentId).toBe(HOME_SECTION_ID);
-    report([section(CONTACT), true], [section(PROJECTS), true]);
-    expect(store().get().currentId).toBe(PROJECTS);
+    report([section(PROJECTS), true], [section(CONTACT), true]);
+    expect(store().get().currentId).toBe(CONTACT);
   });
 
   it('keeps the last current section when nothing intersects', () => {

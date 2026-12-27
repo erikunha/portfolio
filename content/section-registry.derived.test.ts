@@ -7,34 +7,40 @@ import {
   SECTIONS,
 } from './section-registry';
 
-const TODAYS_ORDER = [
-  ['home', 'bio', 1],
-  ['about', 'sec-readme', 2],
-  ['projects', 'sec-projects', 3],
-  ['career', 'sec-git-log', 4],
-  ['shell', 'sec-shell', 5],
-  ['measured', 'sec-live-metrics', 6],
-  ['guitar', 'sec-guitar', 7],
-  ['opinions', 'sec-hottest-takes', 8],
-  ['contact', 'sec-contact', 9],
+const PAGE_ORDER = [
+  ['home', 'bio', 1, 'home'],
+  ['shell', 'sec-shell', 2, 'shell'],
+  ['about', 'sec-readme', 3, 'home'],
+  ['contact', 'sec-contact', 4, 'menu'],
+  ['measured', 'sec-live-metrics', 5, 'shell'],
+  ['projects', 'sec-projects', 6, 'work'],
+  ['career', 'sec-git-log', 7, 'work'],
+  ['guitar', 'sec-guitar', 8, 'menu'],
+  ['opinions', 'sec-hottest-takes', 9, 'menu'],
 ] as const;
 
 describe('section registry derived from one table', () => {
-  it('keeps the current order, ids and keys', () => {
+  it('lists the sections in page order with their ids and keys', () => {
     expect(SECTION_REGISTRY.map(({ id, order }) => [id, order])).toEqual(
-      TODAYS_ORDER.map(([, id, order]) => [id, order]),
+      PAGE_ORDER.map(([, id, order]) => [id, order]),
     );
-    expect(Object.entries(SECTION_ID)).toEqual(TODAYS_ORDER.map(([key, id]) => [key, id]));
-    expect(SECTION_NAV.map(({ id }) => id)).toEqual(TODAYS_ORDER.map(([, id]) => id));
+    expect(Object.entries(SECTION_ID)).toEqual(PAGE_ORDER.map(([key, id]) => [key, id]));
+    expect(SECTION_NAV.map(({ id }) => id)).toEqual(PAGE_ORDER.map(([, id]) => id));
   });
 
   it('derives order from the position in the table', () => {
-    expect(Object.keys(SECTIONS)).toEqual(TODAYS_ORDER.map(([key]) => key));
+    expect(Object.keys(SECTIONS)).toEqual(PAGE_ORDER.map(([key]) => key));
     expect(SECTION_REGISTRY.map(({ order }) => order)).toEqual(
       Object.keys(SECTIONS).map((_, index) => index + 1),
     );
     expect(SECTION_REGISTRY.map(({ id }) => id)).toEqual(
       Object.values(SECTIONS).map(({ id }) => id),
+    );
+  });
+
+  it('names the dock control of every section', () => {
+    expect(SECTION_REGISTRY.map(({ dock }) => dock)).toEqual(
+      PAGE_ORDER.map(([, , , dock]) => dock),
     );
   });
 
