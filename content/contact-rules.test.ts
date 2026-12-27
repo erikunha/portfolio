@@ -31,14 +31,20 @@ describe('contact email rule', () => {
   });
 });
 
+const UNCONFIRMED_SEND = {
+  [SITE_LOCALE.en]: 'could not confirm your message was sent',
+  [SITE_LOCALE.pt]: 'não deu para confirmar o envio da sua mensagem',
+};
+
 describe('contact error messages', () => {
   it.each(Object.values(SITE_LOCALE))(
-    'tells an unconfirmed delivery apart from an unconfirmed send (%s)',
+    'says the same thing when the server and the browser cannot confirm a send (%s)',
     (locale) => {
       const copy = contactContent[locale];
-      expect(contactErrorMessage(copy, CONTACT_ERROR_CODE.DELIVERY_UNAVAILABLE)).not.toBe(
-        contactErrorMessage(copy, undefined),
+      expect(contactErrorMessage(copy, CONTACT_ERROR_CODE.DELIVERY_UNAVAILABLE)).toBe(
+        UNCONFIRMED_SEND[locale],
       );
+      expect(contactErrorMessage(copy, undefined)).toBe(UNCONFIRMED_SEND[locale]);
     },
   );
 });

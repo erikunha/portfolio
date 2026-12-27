@@ -320,7 +320,7 @@ export const shellUi: Record<SiteLocale, ShellUi> = {
     accuracy:
       'As respostas de IA são geradas pelo Claude a partir do conteúdo público do Erik e podem estar erradas. Confira o que for importante.',
     privacy:
-      'Pergunta e resposta ficam 90 dias. A pergunta, com as anteriores desta conversa, vai para o modelo da Anthropic. Excluir conversa no recibo sob a última resposta apaga a conversa inteira, ou envie email para',
+      'Pergunta e resposta ficam 90 dias. A pergunta, com as anteriores desta conversa, vai para o modelo da Anthropic. Excluir conversa no recibo sob a última resposta apaga a conversa inteira, ou escreva para',
     email: EMAIL_ADDRESS,
     emailHref: `mailto:${EMAIL_ADDRESS}`,
     technicalPrivacy: 'Se você é técnico, pode também enviar seu request ID (no header',

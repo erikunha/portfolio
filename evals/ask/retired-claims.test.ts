@@ -1,6 +1,6 @@
 import { spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { type Phrase, RETIRED_CLAIMS, withheldHits, wordDigest } from './retired-claims';
 
 type Sentences = { caught: string[]; allowed: string[] };
@@ -338,6 +338,20 @@ describe('a withheld phrase is matched by digests', () => {
       missed: caught.filter((sentence) => !found(sentence)),
       wronglyCaught: allowed.filter(found),
     }).toEqual({ missed: [], wronglyCaught: [] });
+  });
+
+  it('reads each part of a word once, however many rules look for it', () => {
+    const text = 'Zyxwvutsrqponmlkjihgfedcba';
+    const lookFor = (at: 'start' | 'end') => {
+      const none: Phrase = { slots: [{ at, oneOf: [] }] };
+      const normalize = vi.spyOn(String.prototype, 'normalize');
+      withheldHits([none], text);
+      const reads = normalize.mock.calls.filter(([form]) => form === 'NFD').length;
+      normalize.mockRestore();
+      return reads;
+    };
+    expect(lookFor('end')).toBeGreaterThan(0);
+    expect(lookFor('end')).toBe(0);
   });
 
   it('returns each stretch of text it matched once, in lower case', () => {

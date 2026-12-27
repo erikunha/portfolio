@@ -103,7 +103,7 @@ for (const locale of Object.values(SITE_LOCALE)) {
 
       const alert = form.getByRole('alert');
       await expect(alert).toContainText(errors.retryUnavailable);
-      await expect(alert).not.toContainText(errors.requestFailed);
+      await expect(alert).not.toContainText(errors.storageUnavailable);
       await expectFieldsKept(page);
       await expect(page.getByTestId('contact-success')).toHaveCount(0);
       await expect(page.getByTestId('contact-queued')).toHaveCount(0);

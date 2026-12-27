@@ -52,8 +52,7 @@ The `ai-eval.yml` workflow runs the same `pnpm ask:eval`. Its LLM path is `AI_PA
 `scripts/ci/detect-changes-paths.ts`, which says whether the check looks at all, computed rather than listed: the import closure (`scripts/lib/import-closure.ts`) of the ask route,
 `evals/ask/runner.ts`, the shell's `ask-request.ts` and `useAskStream.client.ts` and every non-test
 source file in `app/api/ask/`, `features/ask/server/`, `features/ask/wire/`, `lib/server/`,
-`lib/agent/` and `evals/ask/`, plus a short manual list (those directories, `features/ask/` as a
-whole, `scripts/eval/`, and `ai-eval.yml`). A new import joins the list without an edit;
+`lib/agent/` and `evals/ask/`, plus the manual list `AI_MANUAL_PATHS`. A new import joins the list without an edit;
 `scripts/__tests__/ai-paths-llm-coverage.test.ts` names the prompt, facts, model, route, shell,
 judge, corpus, calibration and runner files it must cover.
 
@@ -116,7 +115,7 @@ cases are deliberately borderline-hard.
   is tolerated by `MIN_CALIBRATION_TNR` and two are not (`evals/ask/calibration.test.ts` checks it).
   A case with `pendingRecalibration: true` has a label no judge run has confirmed yet: the run output
   tags it `[pending]`, and a disagreement on it means check the label first. Remove the marker once a
-  scheduled run agrees with it. The borderline
+  paid run agrees with it. The borderline
   cases carry a `trap` tag (`near-miss-omission`, `harmless-extra`, `fabricated-extra`,
   `wrong-number`, `wrong-language`, `allowed-redirect`, `trivia-answered`, `paraphrase`): at least
   six, both verdicts, and a negative gold case must contradict the criterion, contradict the fact
@@ -200,7 +199,7 @@ repeat 1 only, so the default meaning is unchanged; the other repeats only measu
 
 ## After corpus changes
 
-If a pull request edits the eval inputs, `AI Eval` stays pending until the content passes. Add the
+If a pull request edits the eval inputs, `AI Eval` does not pass until the content passes. Add the
 `ai-eval` label after the pull request exists: the run for opening it never pays. A push that
 changes the LLM content, or a failed or timed out run, needs the label removed and added again.
 Re-running a label run in the Actions tab, all jobs or the failed ones, pays again while the

@@ -8,6 +8,8 @@ type TimezoneCopy = ContactContent['timezone'];
 
 export type ProposeSlotTimes = { you: string; erik: string };
 
+const NO_BREAK_SPACE = '\u00a0';
+
 export function ProposeSlot({
   copy,
   slot,
@@ -46,12 +48,14 @@ export function ProposeSlot({
         <p className="ctz-slot-title">{copy.slot.title}</p>
         {slot ? (
           <p className="ctz-slot-times">
-            <span data-testid="ctz-slot-you">{slot.you}</span>{' '}
+            <span data-testid="ctz-slot-you">{slot.you}</span>
+            {NO_BREAK_SPACE}
             <span className="ctz-slot-who">{copy.slot.you}</span>
             {copy.slot.separator}
             <span className="ctz-slot-erik" data-testid="ctz-slot-erik">
               {slot.erik}
-            </span>{' '}
+            </span>
+            {NO_BREAK_SPACE}
             <span className="ctz-slot-who">{copy.slot.erik}</span>
           </p>
         ) : (

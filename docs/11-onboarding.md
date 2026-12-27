@@ -38,7 +38,7 @@ Read [Hidden knowledge](#hidden-knowledge) below. Four conventions matter most d
 - Keep shared section data in `content/*.ts`, in both languages. Check validation and client imports when you edit it.
 - Client naming uses `*.client.*`, a `/client/` directory, or an App Router error filename.
 - No raw hex outside `theme.css`. Use `var(--color-*)`.
-- Animation islands mutate the DOM. Shell streaming coalesces React state updates with `requestAnimationFrame`.
+- Animation islands mutate the DOM. The streamed shell answer is kept outside React state and painted at most once per `requestAnimationFrame`.
 
 Then run `pnpm verify` once and read what each gate checks ([07](./07-workflows.md)).
 
@@ -214,7 +214,7 @@ One author owns the repository, so ownership here means subsystem boundary:
 | the ask request pipeline   | `features/ask/server/preflight.ts`, then `stream.ts` over `stream-answer.ts` (SDK), `stream-encoding.ts` (wire bytes) and `stream-settlement.ts` (budget, storage, metrics) |
 | the AI evals               | `evals/ask/` |
 | MCP tools                  | `lib/agent/mcp-tools.ts` (route in `app/api/mcp/route.ts`) |
-| the section order and ids  | `content/section-registry.ts`                             |
+| the section order          | `app/_composition/SiteHome.tsx`; ids and navigation order in `content/section-registry.ts` |
 | locale helpers and paths   | `content/site-locale.ts`                                  |
 | the YouTube feed           | `features/links/server/feed.ts`                           |
 | which CI jobs a change runs | `scripts/ci/detect-changes-paths.ts`                        |
