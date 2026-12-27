@@ -92,7 +92,8 @@ describe('the rendered CV states exactly the recorded CI eval figures', () => {
         ...recorded(LATEST_CI_EVAL_RUN),
         ...recorded(MIGRATION_CI_EVAL_RUN),
       ]);
-      expect(text).toContain(`(${LATEST_CI_EVAL_RUN.date})`);
+      const on = locale === SITE_LOCALE.pt ? 'em' : 'on';
+      expect(text).toContain(`${on} ${LATEST_CI_EVAL_RUN.date}`);
     });
 
     it(`states the recorded cost per answer on the CV (${locale})`, () => {
