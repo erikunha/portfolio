@@ -149,13 +149,14 @@ describe('Hero identity and static actions', () => {
 });
 
 describe.each([SITE_LOCALE.en, SITE_LOCALE.pt])('Hero hire label in %s', (locale) => {
-  it('offers a line break after each underscore and keeps the same text and name', () => {
+  it('offers a line break after each underscore, holds the arrow to the last word and keeps the name', () => {
     const page = getDOM(locale);
     const { label, accessibleLabel } = heroContent[locale].hire;
     const links = getAllByRole(page, 'link', { name: accessibleLabel });
     expect(links).toHaveLength(2);
     for (const link of links) {
-      expect(link.textContent).toBe(label);
+      expect(link.textContent).toContain('LINKEDIN\u00a0↗');
+      expect(link.textContent?.replaceAll('\u00a0', ' ')).toBe(label);
       expect(link.innerHTML.split('<wbr>')).toHaveLength(label.split('_').length);
     }
   });
@@ -249,7 +250,7 @@ describe('Hero copy discipline', () => {
   it('renders CTA labels and meta prefixes from content/hero', async () => {
     const { heroContent } = await import('@/content/hero');
     const html = renderToStaticMarkup(createElement(Hero, { locale: SITE_LOCALE.en }));
-    const withoutBreakHints = html.replaceAll('<wbr/>', '');
+    const withoutBreakHints = html.replaceAll('<wbr/>', '').replaceAll('\u00a0', ' ');
     expect(withoutBreakHints).toContain(heroContent[SITE_LOCALE.en].hire.label);
     for (const action of heroContent[SITE_LOCALE.en].actions) expect(html).toContain(action.label);
     expect(html).toContain(heroContent[SITE_LOCALE.en].locationLabel);

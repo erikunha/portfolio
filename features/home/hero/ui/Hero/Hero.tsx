@@ -11,6 +11,7 @@ import { Button } from '@/design-system';
 import { HeroBootAnimation } from '@/features/home/hero/ui/HeroBootAnimation';
 import { HeroStats } from '@/features/home/hero/ui/HeroStats';
 import { HeroSystemFailure } from '@/features/home/hero/ui/HeroSystemFailure';
+import { keepTail } from '@/lib/format/keep-tail';
 
 const HEADING_LEVEL = 1;
 
@@ -78,7 +79,7 @@ function HeroIdentity({ locale, primary }: { locale: SiteLocale; primary: boolea
           {...EXTERNAL_LINK_PROPS}
           aria-label={c.hire.accessibleLabel}
         >
-          <BreakAfter chars={BREAK_AFTER.identifier}>{c.hire.label}</BreakAfter>
+          <BreakAfter chars={BREAK_AFTER.identifier}>{keepTail(c.hire.label)}</BreakAfter>
         </Button>
         {c.actions.map((action) => (
           <Button
