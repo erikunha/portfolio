@@ -1,11 +1,13 @@
 import { guitarRig } from '@/content/guitar-rig';
 import { SITE_LOCALE } from '@/content/site-locale';
+import { MOTION_BODY_STATE } from '@/lib/motion/motion-change';
 import {
   boxOf,
   horizontalOverflow,
   VIEWPORTS as SHARED_VIEWPORTS,
   WIDTH,
 } from '@/tests/e2e/_helpers/geometry';
+import { MOTION_TOPBAR_TOGGLE, waitForHydration } from '@/tests/e2e/_helpers/hydration';
 import { freezeMotion } from '@/tests/e2e/_helpers/motion';
 import { scrollToCenter } from '@/tests/e2e/_helpers/scroll';
 import { expect, type Page, test } from '@/tests/e2e/_helpers/test';
@@ -76,9 +78,12 @@ for (const { width, height, visibleBars } of VIEWPORTS) {
     test('sits above the signal chain cards at the top of the module', async ({ page }) => {
       const strip = await openStrip(page, width, height);
       const chain = page.locator('#sec-guitar .guitar-chain');
-      const stripBox = await boxOf(strip, 'the EQ strip');
-      const chainBox = await boxOf(chain, 'the signal chain');
-      expect(stripBox.y).toBeLessThan(chainBox.y);
+      const stripTopMinusChainTop = await strip.evaluate(
+        (node, other) =>
+          node.getBoundingClientRect().top - (other as Element).getBoundingClientRect().top,
+        await chain.elementHandle(),
+      );
+      expect(stripTopMinusChainTop).toBeLessThan(0);
     });
 
     test('shows the bars the viewport has room for', async ({ page }) => {
@@ -127,7 +132,9 @@ test.describe('EQ strip motion', { tag: '@cross-browser' }, () => {
 
   test('holds one static frame when the MOTION switch is off', async ({ page }) => {
     const bar = await firstBar(page);
-    await page.evaluate(() => document.body.setAttribute('data-motion', 'reduce'));
+    await waitForHydration(page, MOTION_TOPBAR_TOGGLE);
+    await page.locator(MOTION_TOPBAR_TOGGLE).click();
+    await expect(page.locator('body')).toHaveAttribute('data-motion', MOTION_BODY_STATE.reduce);
     const name = await bar.evaluate((node) => getComputedStyle(node).animationName);
     expect(name).toBe(NO_ANIMATION);
   });

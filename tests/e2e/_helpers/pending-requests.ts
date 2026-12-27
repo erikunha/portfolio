@@ -10,6 +10,7 @@ const withoutFragment = (url: string): string => url.split('#')[0] ?? url;
 export function trackPendingRequests(page: Page): { answered(): Promise<void> } {
   const pending = new Set<Request>();
   let lastChange = Date.now();
+  let lastUrl = '';
   const add = (request: Request) => {
     if (new URL(request.url()).pathname === BEACON_PATH) return;
     if (request.isNavigationRequest()) {
@@ -21,6 +22,7 @@ export function trackPendingRequests(page: Page): { answered(): Promise<void> } 
     }
     pending.add(request);
     lastChange = Date.now();
+    lastUrl = request.url();
   };
   const settle = (request: Request) => {
     if (pending.delete(request)) lastChange = Date.now();
@@ -41,14 +43,14 @@ export function trackPendingRequests(page: Page): { answered(): Promise<void> } 
         .poll(
           () => ({
             unanswered: [...pending].map((request) => request.url()),
-            quiet: Date.now() - lastChange >= QUIET_MS,
+            stillRequesting: Date.now() - lastChange >= QUIET_MS ? null : lastUrl,
           }),
           {
             message: `every request of the page, the vitals beacon aside, is answered and none starts or ends for ${QUIET_MS} ms`,
             timeout: ANSWER_TIMEOUT_MS,
           },
         )
-        .toEqual({ unanswered: [], quiet: true });
+        .toEqual({ unanswered: [], stillRequesting: null });
     },
   };
 }
