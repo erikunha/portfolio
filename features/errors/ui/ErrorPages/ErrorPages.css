@@ -79,7 +79,7 @@
     margin-block-end: var(--spacing-6);
     color: var(--color-accent);
     font-family: var(--font-mono);
-    font-size: min(12rem, 48vw);
+    font-size: min(8.25rem, 33vw);
     font-weight: 700;
     --leading: 1;
   }
@@ -88,7 +88,7 @@
     max-width: 100%;
     margin: 0;
     color: var(--color-accent);
-    font-size: 2.0625rem;
+    font-size: var(--text-2xl);
     --leading: 1.212;
     letter-spacing: -0.02em;
     text-wrap: balance;
@@ -100,10 +100,10 @@
   }
 
   .err-sentence {
-    max-width: min(100%, 40ch);
+    max-width: min(100%, 29.5ch);
     margin: var(--spacing-3) 0 var(--spacing-4);
-    font-size: var(--text-xl);
-    --leading: 2.4;
+    font-size: var(--text-base);
+    --leading: 2.75;
     text-wrap: balance;
   }
 
@@ -117,42 +117,28 @@
     }
   }
 
-  @media (height > 46.875rem) {
-    .err-main:not(.err-main-bare) {
-      justify-content: flex-start;
-      padding-block-start: calc(var(--spacing-8) + var(--spacing-3));
-    }
-
-    .err-main.err-main-500 {
-      padding-block-start: var(--spacing-6);
-    }
-
-    @media (min-width: theme(--viewport-md)) {
-      .err-main:not(.err-main-bare) {
-        padding-block-start: calc(var(--topbar-height) + var(--spacing-8) + var(--spacing-2));
-      }
-
-      .err-main.err-main-500 {
-        padding-block-start: calc(var(--topbar-height) + var(--spacing-8));
-      }
+  @media (min-width: theme(--viewport-md)) {
+    .page-container.err-main:not(.err-main-bare) {
+      padding-block-start: calc(var(--topbar-height) + var(--spacing-4));
     }
   }
 
   @media (min-width: theme(--viewport-md)) {
     .err-code {
-      font-size: 20rem;
+      font-size: 16.5rem;
       --leading: 0.85;
     }
 
     .err-h1 {
-      font-size: 2.75rem;
+      font-size: var(--text-4xl);
       --leading: 1.14;
     }
 
     .err-sentence {
+      max-width: min(100%, 40ch);
       margin-block: var(--spacing-2) var(--spacing-panel);
-      font-size: var(--text-2xl);
-      --leading: 2;
+      font-size: var(--text-xl);
+      --leading: 2.2;
     }
   }
 

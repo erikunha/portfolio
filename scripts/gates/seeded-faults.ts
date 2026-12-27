@@ -27,8 +27,11 @@ interface Deadlines {
   faultedFloorMs: number;
 }
 
+type Deadline = (limitMs: number) => AbortSignal;
+
 interface MainOptions {
   deadlines?: Deadlines;
+  deadline?: Deadline;
   cwd?: string;
   run?: RunTests;
   log?: (line: string) => void;
@@ -140,6 +143,7 @@ interface Session {
   run: RunTests;
   interrupted: AbortSignal;
   deadlines: Deadlines;
+  deadline: Deadline;
 }
 
 function readJson<T>(cwd: string, path: string, schema: z.ZodType<T>): T {
@@ -376,9 +380,9 @@ const unmeasured = (label: string, why: string): string =>
 
 async function measured(
   limitMs: number,
-  { scope, run, interrupted }: Session,
+  { scope, run, interrupted, deadline: expiry }: Session,
 ): Promise<Measurement> {
-  const deadline = AbortSignal.timeout(limitMs);
+  const deadline = expiry(limitMs);
   const outcome = await run(scope, AbortSignal.any([interrupted, deadline]));
   if (!deadline.aborted) return judge(outcome);
   const seconds = Math.ceil(limitMs / MS_PER_SECOND);
@@ -458,7 +462,7 @@ async function interruptible(
 
 async function runList(
   [listPath, scopePath, resultPath]: [string, string, string],
-  { cwd, run, log, deadlines }: Required<MainOptions>,
+  { cwd, run, log, deadlines, deadline }: Required<MainOptions>,
 ): Promise<number> {
   const result = resolve(cwd, resultPath);
   if (existsSync(result)) {
@@ -470,7 +474,7 @@ async function runList(
   const seeds = prepare(cwd, faults);
   const tree = treeFingerprint(cwd, [result]);
   const tests = treeFingerprint(cwd, [result], isTestPath);
-  const outcomes = await interruptible(seeds, { scope, run, deadlines });
+  const outcomes = await interruptible(seeds, { scope, run, deadlines, deadline });
   if (treeFingerprint(cwd, [result]) !== tree)
     throw new Error('the tree changed during the run, run again');
   const written = { run: randomUUID(), tree, tests, scope, faults: outcomes };
@@ -532,6 +536,7 @@ export async function main(argv: readonly string[], options: MainOptions = {}): 
     log: (line) => process.stdout.write(`${line}\n`),
     err: (line) => process.stderr.write(`${line}\n`),
     run: vitestRelated(cwd),
+    deadline: (limitMs) => AbortSignal.timeout(limitMs),
     deadlines: {
       cleanRunMs: CLEAN_RUN_DEADLINE_MS,
       faultedFloorMs: FAULTED_RUN_DEADLINE_FLOOR_MS,

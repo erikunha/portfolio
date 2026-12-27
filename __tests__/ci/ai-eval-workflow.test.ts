@@ -92,58 +92,69 @@ interface Fixture {
 // A fake gh for the documented REST calls only: GET pulls/{number}, GET actions/caches (key is a
 // key or a prefix, ref narrows to one ref) and POST statuses/{sha}, which it records. --jq runs
 // through jq, as gh does through its built-in jq.
-const FAKE_GH = `#!/usr/bin/env node
-const fs = require('node:fs');
-const { spawnSync } = require('node:child_process');
-const args = process.argv.slice(2);
-fs.appendFileSync(process.env.STUB_CALLS, args.join(' ') + '\\n');
-if (args[0] !== 'api') process.exit(64);
-let path = '';
-let jq = '';
-let method = 'GET';
-const fields = {};
-for (let i = 1; i < args.length; i += 1) {
-  const arg = args[i];
-  if (arg === '--paginate') continue;
-  else if (arg === '-X') method = args[(i += 1)];
-  else if (arg === '-f' || arg === '-F') {
-    const [name, ...value] = args[(i += 1)].split('=');
-    fields[name] = value.join('=');
-  } else if (arg === '--jq') jq = args[(i += 1)];
-  else path = arg;
-}
-const fixture = JSON.parse(fs.readFileSync(process.env.STUB_FIXTURE, 'utf8'));
-const failing = (fixture.failPaths || []).some((p) => path.endsWith(p))
-  || (fixture.failKeys || []).some((k) => (fields.key || '').startsWith(k));
-if (failing) { process.stderr.write('HTTP 502: Bad Gateway\\n'); process.exit(1); }
-if (fixture.answer !== undefined) { process.stdout.write(fixture.answer); process.exit(0); }
-if (/^repos\\/[^/]+\\/[^/]+\\/statuses\\/[0-9a-f]{40}$/.test(path) && method === 'POST') {
-  fs.appendFileSync(process.env.STUB_CALLS + '.posts', JSON.stringify({ path, ...fields }) + '\\n');
-  process.stdout.write('{}');
-  process.exit(0);
-}
-let body;
-if (/^repos\\/[^/]+\\/[^/]+\\/pulls\\?state=open&base=main&per_page=100$/.test(path) && method === 'GET') {
-  body = fixture.open || [];
-} else if (/^repos\\/[^/]+\\/[^/]+\\/pulls\\/\\d+$/.test(path) && method === 'GET') {
-  body = fixture.pull;
-} else if (/^repos\\/[^/]+\\/[^/]+\\/actions\\/caches$/.test(path) && method === 'GET') {
-  const all = (fixture.caches || []).filter(
-    (c) => (!fields.key || c.key.startsWith(fields.key)) && (!fields.ref || c.ref === fields.ref),
-  );
-  body = fixture.cachesBody !== undefined ? fixture.cachesBody : {
-    total_count: all.length,
-    actions_caches: all.slice(0, Number(fields.per_page || 30)),
-  };
-} else {
-  process.stderr.write('HTTP 404: Not Found\\n');
-  process.exit(1);
-}
-if (!jq) { process.stdout.write(JSON.stringify(body)); process.exit(0); }
-const out = spawnSync('jq', ['-r', jq], { input: JSON.stringify(body), encoding: 'utf8' });
-process.stdout.write(out.stdout);
-process.stderr.write(out.stderr);
-process.exit(out.status === 0 ? 0 : 1);
+const FAKE_GH_ROUTES = `
+def reply(kind; text): kind + "\\n" + text;
+def refuse(message): message + "\\n" | halt_error(1);
+(env.STUB_ARGV | split("\\u001f") | .[1:-1]) as $args
+| (reduce $args[] as $arg ({method: "GET", path: "", jq: "", fields: {}, next: null};
+    if .next == "-X" then .method = $arg | .next = null
+    elif .next == "-f" or .next == "-F" then
+      ($arg | index("=") // length) as $at
+      | .fields[$arg[:$at]] = $arg[$at + 1:] | .next = null
+    elif .next == "--jq" then .jq = $arg | .next = null
+    elif $arg == "--paginate" then .
+    elif $arg == "-X" or $arg == "-f" or $arg == "-F" or $arg == "--jq" then .next = $arg
+    else .path = $arg
+    end)) as $call
+| $call.path as $path
+| ($call.fields.key // "") as $key
+| . as $fixture
+| if any($fixture.failPaths[]?; . as $tail | $path | endswith($tail))
+    or any($fixture.failKeys[]?; . as $lead | $key | startswith($lead))
+  then refuse("HTTP 502: Bad Gateway")
+  elif $fixture | has("answer") then reply("raw"; $fixture.answer)
+  elif $call.method == "POST" and ($path | test("^repos/[^/]+/[^/]+/statuses/[0-9a-f]{40}$"))
+  then reply("post"; {path: $path} + $call.fields | tojson)
+  else
+    (if $call.method != "GET" then refuse("HTTP 404: Not Found")
+     elif $path | test("^repos/[^/]+/[^/]+/pulls[?]state=open&base=main&per_page=100$")
+     then $fixture.open // []
+     elif $path | test("^repos/[^/]+/[^/]+/pulls/[0-9]+$")
+     then if $fixture | has("pull") then $fixture.pull else refuse("no pull in the fixture") end
+     elif $path | test("^repos/[^/]+/[^/]+/actions/caches$")
+     then
+       [$fixture.caches[]?
+         | select(($key == "" or (.key | startswith($key)))
+           and (($call.fields.ref // "") == "" or .ref == $call.fields.ref))] as $all
+       | if $fixture | has("cachesBody") then $fixture.cachesBody
+         else {
+           total_count: ($all | length),
+           actions_caches: $all[:($call.fields.per_page // "30" | tonumber)]
+         }
+         end
+     else refuse("HTTP 404: Not Found")
+     end) as $body
+    | reply(if $call.jq == "" then "body" else "query" end; $body | tojson)
+  end
+`;
+
+const FAKE_GH = `#!/bin/sh
+printf '%s\\n' "$*" >> "$STUB_CALLS"
+[ "$1" = api ] || exit 64
+reply=$(STUB_ARGV="$(printf '%s\\037' "$@")" jq -j -f "$0.jq" "$STUB_FIXTURE" && printf .) || exit 1
+reply=\${reply%.}
+newline='
+'
+kind=\${reply%%"$newline"*}
+text=\${reply#*"$newline"}
+case $kind in
+  post) printf '%s\\n' "$text" >> "$STUB_CALLS.posts"; printf '{}' ;;
+  query)
+    while [ "$1" != --jq ]; do shift; done
+    printf '%s' "$text" | jq -r "$2" || exit 1
+    ;;
+  *) printf '%s' "$text" ;;
+esac
 `;
 
 interface Result {
@@ -162,6 +173,7 @@ beforeAll(() => {
   sharedBin = join(sharedDir, 'bin');
   mkdirSync(sharedBin);
   writeFileSync(join(sharedBin, 'gh'), FAKE_GH);
+  writeFileSync(join(sharedBin, 'gh.jq'), FAKE_GH_ROUTES);
   writeFileSync(join(sharedBin, 'sleep'), `#!/bin/sh\necho "sleep $*" >> "$STUB_CALLS"\n`);
   chmodSync(join(sharedBin, 'gh'), 0o755);
   chmodSync(join(sharedBin, 'sleep'), 0o755);
