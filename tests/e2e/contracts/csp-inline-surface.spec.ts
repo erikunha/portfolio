@@ -1,17 +1,9 @@
 import { DS_ROUTES } from '@/app/(en)/design-system/_components/ds-nav';
 import { openSectionMenu } from '@/tests/e2e/_helpers/hydration';
 import { readPageLogAfterWindow } from '@/tests/e2e/_helpers/observe-window';
+import { PUBLIC_ROUTES } from '@/tests/e2e/_helpers/routes';
 import { scrollThroughPage } from '@/tests/e2e/_helpers/surfaces';
 import { expect, type Page, test } from '@/tests/e2e/_helpers/test';
-
-/**
- * Phase 1 of the granular inline CSP: the report-only probe states
- * `script-src-attr 'none'`, `style-src-elem 'self'` and
- * `style-src-attr 'unsafe-inline'`. The enforced policy allows all three, so a
- * violation here is a report, never a block. The walk proves the current site
- * raises none for the probed directives; the negative control proves the probe
- * is live and the walk could see one.
- */
 
 const REPORT_ONLY_DISPOSITION = 'report';
 const SCRIPT_ATTR_DIRECTIVE = 'script-src-attr';
@@ -24,22 +16,10 @@ const PROBED_DIRECTIVES: readonly string[] = [
 ];
 const VIOLATION_LOG = '__cspViolations';
 const REPORT_OBSERVATION_WINDOW_MS = 750;
-const HOME_ROUTES = ['/', '/pt'] as const;
-const READING_AND_LINK_ROUTES = [
-  '/cv',
-  '/pt/cv',
-  '/summary',
-  '/pt/summary',
-  '/links',
-  '/links/en',
-] as const;
-const NOT_FOUND_ROUTES = ['/this-route-does-not-exist', '/pt/this-route-does-not-exist'] as const;
-const ROUTES = [
-  ...HOME_ROUTES,
-  ...READING_AND_LINK_ROUTES,
-  ...NOT_FOUND_ROUTES,
-  ...DS_ROUTES,
-] as const;
+const SCREENSHOT_ROUTE = '/cv';
+const UNLOADABLE_IMAGE = 'data:,';
+const HOME_ROUTES: readonly string[] = PUBLIC_ROUTES.home;
+const ROUTES = [...Object.values(PUBLIC_ROUTES).flat(), ...DS_ROUTES];
 
 interface Violation {
   disposition: string;
@@ -83,12 +63,7 @@ function probeReports(violations: readonly Violation[], directive: string): Viol
   );
 }
 
-test.describe('csp report-only inline surface', () => {
-  test.skip(
-    ({ browserName }) => browserName !== 'chromium',
-    'Report-only events are read in Chromium',
-  );
-
+test.describe('csp report-only inline surface', { tag: '@cross-browser' }, () => {
   test('the probe header carries the three inline directives and the enforced one stays loose', async ({
     page,
   }) => {
@@ -104,23 +79,18 @@ test.describe('csp report-only inline surface', () => {
   });
 
   for (const route of ROUTES) {
-    test(`${route} raises no inline handler, style element or style attribute report`, async ({
-      page,
-    }) => {
+    test(`${route} raises no policy violation`, async ({ page }) => {
       await recordViolations(page);
       await page.goto(route);
       await expect(page.locator('#main-content')).toBeAttached();
       await scrollThroughPage(page);
-      if ((HOME_ROUTES as readonly string[]).includes(route)) await openSectionMenu(page);
+      if (HOME_ROUTES.includes(route)) await openSectionMenu(page);
       const seen = await readPageLogAfterWindow<Violation>(
         page,
         VIOLATION_LOG,
         REPORT_OBSERVATION_WINDOW_MS,
       );
-      const probed = seen.filter((violation) =>
-        PROBED_DIRECTIVES.includes(violation.effectiveDirective),
-      );
-      expect(probed, `${route} would break once the probe is enforced`).toEqual([]);
+      expect(seen, `${route} raised a policy violation`).toEqual([]);
     });
   }
 
@@ -132,9 +102,9 @@ test.describe('csp report-only inline surface', () => {
     await expect(page.locator('#main-content')).toBeAttached();
     expect(await readViolations(page)).toEqual([]);
 
-    await page.evaluate(() => {
+    await page.evaluate((source) => {
       const host = document.createElement('div');
-      host.innerHTML = '<img src="/icon.svg" alt="" onerror="void 0">';
+      host.innerHTML = `<img src="${source}" alt="" onerror="void 0">`;
       document.body.append(host);
       const style = document.createElement('style');
       style.textContent = 'body { outline-color: transparent; }';
@@ -142,7 +112,7 @@ test.describe('csp report-only inline surface', () => {
       const styled = document.createElement('div');
       styled.setAttribute('style', 'color: red');
       document.body.append(styled);
-    });
+    }, UNLOADABLE_IMAGE);
     for (const directive of [SCRIPT_ATTR_DIRECTIVE, STYLE_ELEM_DIRECTIVE]) {
       await expect
         .poll(async () => probeReports(await readViolations(page), directive).length)
@@ -156,5 +126,25 @@ test.describe('csp report-only inline surface', () => {
     expect(probeReports(violations, SCRIPT_ATTR_DIRECTIVE).length).toBeGreaterThan(0);
     expect(probeReports(violations, STYLE_ELEM_DIRECTIVE).length).toBeGreaterThan(0);
     expect(probeReports(violations, STYLE_ATTR_DIRECTIVE)).toEqual([]);
+  });
+
+  test('a WebKit screenshot is reported as a style element the page does not hold', async ({
+    page,
+    browserName,
+  }) => {
+    test.skip(browserName !== 'webkit', 'only the WebKit screenshot adds a style element');
+    await recordViolations(page);
+    await page.goto(SCREENSHOT_ROUTE);
+    await expect(page.locator('#main-content')).toBeAttached();
+    expect(
+      await readPageLogAfterWindow<Violation>(page, VIOLATION_LOG, REPORT_OBSERVATION_WINDOW_MS),
+    ).toEqual([]);
+
+    await page.screenshot();
+
+    await expect
+      .poll(async () => probeReports(await readViolations(page), STYLE_ELEM_DIRECTIVE).length)
+      .toBeGreaterThan(0);
+    await expect(page.locator('style')).toHaveCount(0);
   });
 });
