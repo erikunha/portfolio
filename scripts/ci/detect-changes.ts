@@ -1,6 +1,7 @@
 import { appendFileSync } from 'node:fs';
-import { gitText, showAtRef } from '../lib/git.ts';
+import { type GitOptions, gitText, showAtRef } from '../lib/git.ts';
 import { isMain } from '../lib/is-main.ts';
+import { readOnce } from '../lib/read-once.ts';
 import {
   AI_PATHS,
   APP_PATHS,
@@ -120,13 +121,19 @@ export function aiMajor(pkgJsonString: string, settingsText = ''): number | null
   }
 }
 
-function diffNonEmpty(base: string, head: string, paths: readonly string[]): boolean {
-  return gitText(['diff', '--name-only', `${base}...${head}`, '--', ...paths]).length > 0;
+function diffNonEmpty(
+  base: string,
+  head: string,
+  paths: readonly string[],
+  repository: GitOptions,
+): boolean {
+  const args = ['diff', '--name-only', `${base}...${head}`, '--', ...paths];
+  return gitText(args, repository).length > 0;
 }
 
-function unclassifiedChanges(base: string, head: string): string[] {
+function unclassifiedChanges(base: string, head: string, repository: GitOptions): string[] {
   const args = ['diff', '--name-only', '--no-renames', '-z', `${base}...${head}`];
-  return gitText(args, { trim: false })
+  return gitText(args, { ...repository, trim: false })
     .split(NUL)
     .filter((file) => file !== '' && !isClassified(file));
 }
@@ -146,75 +153,94 @@ function isJson(text: string): boolean {
   }
 }
 
-function renderSlice(ref: string): string {
-  const text = showAtRef(ref, PACKAGE_JSON);
-  if (text === null || !isJson(text)) return ABSENT_SLICE;
-  return renderProjection(text, showAtRef(ref, PNPM_SETTINGS) ?? '');
+interface Manifests {
+  packageText: string | null;
+  settingsText: string;
 }
 
-function aiMajorAtRef(ref: string): number | null {
-  const text = showAtRef(ref, PACKAGE_JSON);
-  return text === null ? null : aiMajor(text, showAtRef(ref, PNPM_SETTINGS) ?? '');
+function manifestsAt(ref: string, repository: GitOptions): Manifests {
+  return {
+    packageText: showAtRef(ref, PACKAGE_JSON, repository),
+    settingsText: showAtRef(ref, PNPM_SETTINGS, repository) ?? '',
+  };
 }
 
-function aiLockAtRef(ref: string): string {
-  const text = showAtRef(ref, LOCKFILE);
+function renderSlice({ packageText, settingsText }: Manifests): string {
+  if (packageText === null || !isJson(packageText)) return ABSENT_SLICE;
+  return renderProjection(packageText, settingsText);
+}
+
+function aiMajorOf({ packageText, settingsText }: Manifests): number | null {
+  return packageText === null ? null : aiMajor(packageText, settingsText);
+}
+
+function aiLockAtRef(ref: string, repository: GitOptions): string {
+  const text = showAtRef(ref, LOCKFILE, repository);
   return text === null ? ABSENT_SLICE : aiDependencyVersions(text).join(LINE_BREAK);
 }
 
-function evalCommandAtRef(ref: string): string {
-  const text = showAtRef(ref, PACKAGE_JSON);
-  return evalCommand(text === null || !isJson(text) ? '{}' : text);
+function evalCommandOf({ packageText }: Manifests): string {
+  return evalCommand(packageText === null || !isJson(packageText) ? '{}' : packageText);
 }
 
-function writeOutputs({ ai, app, ui, contact }: Categories): void {
-  const file = process.env.GITHUB_OUTPUT;
+function writeOutputs({ ai, app, ui, contact }: Categories, file: string | undefined): void {
   if (!file) throw new Error('GITHUB_OUTPUT is not set');
   appendFileSync(file, `ai=${ai}\napp=${app}\nui=${ui}\ncontact=${contact}\n`);
 }
 
-function main(): void {
-  if (process.env.EVENT_NAME !== PULL_REQUEST_EVENT) {
-    writeOutputs({ ai: true, app: true, ui: true, contact: true });
-    return;
+function selectCategories({ env, cwd }: Invocation): Categories {
+  if (env.EVENT_NAME !== PULL_REQUEST_EVENT) {
+    return { ai: true, app: true, ui: true, contact: true };
   }
-  const base = process.env.BASE_SHA;
-  const head = process.env.HEAD_SHA;
+  const base = env.BASE_SHA;
+  const head = env.HEAD_SHA;
   if (!base || !head) throw new Error('BASE_SHA / HEAD_SHA not set');
-  const aiChanged = diffNonEmpty(base, head, AI_PATHS);
-  const appChanged = diffNonEmpty(base, head, APP_PATHS);
-  const uiChanged = diffNonEmpty(base, head, UI_PATHS);
-  const contactChanged = diffNonEmpty(base, head, CONTACT_PATHS);
-  const pkgRenderChanged = renderSlice(base) !== renderSlice(head);
-  const aiMajorChanged = aiMajorAtRef(base) !== aiMajorAtRef(head);
-  const aiLockChanged = aiLockAtRef(base) !== aiLockAtRef(head);
-  const aiCommandChanged = evalCommandAtRef(base) !== evalCommandAtRef(head);
-  const unknown = unclassifiedChanges(base, head);
+  const repository = { env, ...(cwd === undefined ? {} : { cwd }) };
+  const manifests = readOnce((ref: string) => manifestsAt(ref, repository));
+  const changedUnder = (paths: readonly string[]) => diffNonEmpty(base, head, paths, repository);
+  const differs = <Value>(read: (ref: string) => Value) => read(base) !== read(head);
+  const aiChanged = changedUnder(AI_PATHS);
+  const appChanged = changedUnder(APP_PATHS);
+  const uiChanged = changedUnder(UI_PATHS);
+  const contactChanged = changedUnder(CONTACT_PATHS);
+  const pkgRenderChanged = differs((ref) => renderSlice(manifests(ref)));
+  const aiMajorChanged = differs((ref) => aiMajorOf(manifests(ref)));
+  const aiLockChanged = differs((ref) => aiLockAtRef(ref, repository));
+  const aiCommandChanged = differs((ref) => evalCommandOf(manifests(ref)));
+  const unknown = unclassifiedChanges(base, head, repository);
   if (unknown.length > 0) {
     process.stdout.write(
       `${LOG_PREFIX} every job runs, no selector knows: ${unknown.join(LIST_SEPARATOR)}\n`,
     );
   }
-  writeOutputs(
-    computeCategories({
-      aiChanged,
-      appChanged,
-      uiChanged,
-      pkgRenderChanged,
-      aiMajorChanged,
-      aiLockChanged,
-      aiCommandChanged,
-      contactChanged,
-      unknownChanged: unknown.length > 0,
-    }),
-  );
+  return computeCategories({
+    aiChanged,
+    appChanged,
+    uiChanged,
+    pkgRenderChanged,
+    aiMajorChanged,
+    aiLockChanged,
+    aiCommandChanged,
+    contactChanged,
+    unknownChanged: unknown.length > 0,
+  });
 }
 
-if (isMain(import.meta.url)) {
+interface Invocation {
+  env: NodeJS.ProcessEnv;
+  cwd?: string;
+  err?: (text: string) => void;
+}
+
+export function main(invocation: Invocation): number {
+  const { env, err = (text) => process.stderr.write(text) } = invocation;
   try {
-    main();
-  } catch (err) {
-    process.stderr.write(`${LOG_PREFIX} ${err instanceof Error ? err.message : String(err)}\n`);
-    process.exit(EXIT_FAILURE);
+    writeOutputs(selectCategories(invocation), env.GITHUB_OUTPUT);
+    return 0;
+  } catch (error) {
+    err(`${LOG_PREFIX} ${error instanceof Error ? error.message : String(error)}\n`);
+    return EXIT_FAILURE;
   }
 }
+
+if (isMain(import.meta.url)) process.exitCode = main({ env: process.env });

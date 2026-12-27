@@ -2,8 +2,9 @@ import { execFileSync, spawnSync } from 'node:child_process';
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { parse } from 'yaml';
+import { main } from '@/scripts/ci/detect-changes.ts';
 import { unclassifiedFiles } from '@/scripts/gates/check-detect-changes-paths.ts';
 import { CANARY_FILE } from '@/scripts/gates/stryker-canary.config.mjs';
 import vitestConfig from '@/vitest.config.ts';
@@ -50,6 +51,7 @@ const globalSetup = [vitestConfig.test?.globalSetup ?? []]
   .map((file) => file.replace(/^\.\//, ''));
 
 let repo: string;
+let seeded: { fork: string; main: string };
 
 const git = (...args: string[]) =>
   execFileSync('git', args, { cwd: repo, encoding: 'utf8', env: inheritedEnvWithIsolatedGit() });
@@ -59,29 +61,37 @@ const write = (file: string, body: string) => {
   writeFileSync(join(repo, file), body);
 };
 
-function pullRequestTouching(file: string): { base: string; head: string } {
+function seedForkPoint(): { fork: string; main: string } {
+  git('init', '-q', '-b', 'main');
+  git('config', 'user.email', 't@t');
+  git('config', 'user.name', 't');
   for (const seed of [
     'package.json',
     'README.md',
     'app/page.tsx',
-    SETUP_ACTION,
+    'components/Hero/Hero.tsx',
+    ...CONTACT_SURFACE,
     canaryFile,
     canaryTest,
     ...globalSetup,
-    file,
   ]) {
     write(seed, `${seed} at the fork point\n`);
   }
   git('add', '-A');
   git('commit', '-q', '-m', 'fork point');
-  git('checkout', '-q', '-b', 'pr');
+  const fork = git('rev-parse', 'HEAD').trim();
+  write('app/page.tsx', 'main moved on after the fork point\n');
+  git('commit', '-q', '-am', 'main moved on');
+  return { fork, main: git('rev-parse', 'HEAD').trim() };
+}
+
+function pullRequestTouching(file: string): { base: string; head: string } {
+  git('checkout', '-q', '-B', 'pr', seeded.fork);
   write(file, `${file} changed by the pull request\n`);
   git('commit', '-q', '-am', 'pull request change');
   const head = git('rev-parse', 'HEAD').trim();
   git('checkout', '-q', 'main');
-  write('app/page.tsx', 'main moved on after the fork point\n');
-  git('commit', '-q', '-am', 'main moved on');
-  return { base: git('rev-parse', 'HEAD').trim(), head };
+  return { base: seeded.main, head };
 }
 
 function outputs(file: string): Record<string, string> {
@@ -93,18 +103,31 @@ function outputs(file: string): Record<string, string> {
   );
 }
 
-function detectChanges(base: string, head: string) {
-  const out = join(repo, 'detect-changes-output');
+function detectInputs(base: string, head: string) {
+  const out = join(repo, '.git', 'detect-changes-output');
   writeFileSync(out, '');
+  const env = inheritedEnvWithIsolatedGit({
+    EVENT_NAME: 'pull_request',
+    BASE_SHA: base,
+    HEAD_SHA: head,
+    GITHUB_OUTPUT: out,
+  });
+  return { out, env };
+}
+
+function detectChanges(base: string, head: string) {
+  const { out, env } = detectInputs(base, head);
+  let stderr = '';
+  const status = main({ env, cwd: repo, err: (text) => (stderr += text) });
+  return { status, stderr, outputs: outputs(out) };
+}
+
+function runDetectChangesStep(base: string, head: string) {
+  const { out, env } = detectInputs(base, head);
   const run = spawnSync(process.execPath, [DETECT_CHANGES], {
     cwd: repo,
     encoding: 'utf8',
-    env: inheritedEnvWithIsolatedGit({
-      EVENT_NAME: 'pull_request',
-      BASE_SHA: base,
-      HEAD_SHA: head,
-      GITHUB_OUTPUT: out,
-    }),
+    env,
   });
   return { status: run.status, stderr: run.stderr, outputs: outputs(out) };
 }
@@ -137,13 +160,11 @@ function canarySelected(base: string, head: string): string | undefined {
 describe('pull request selectors over a synthetic merge base', {
   timeout: SUBPROCESS_TEST_TIMEOUT_MS,
 }, () => {
-  beforeEach(() => {
+  beforeAll(() => {
     repo = mkdtempSync(join(tmpdir(), 'change-selectors-'));
-    git('init', '-q', '-b', 'main');
-    git('config', 'user.email', 't@t');
-    git('config', 'user.name', 't');
+    seeded = seedForkPoint();
   });
-  afterEach(() => rmSync(repo, { recursive: true, force: true }));
+  afterAll(() => rmSync(repo, { recursive: true, force: true }));
 
   it('reads the canary target, its test and the vitest global setup from the repository', () => {
     expect(globalSetup.length).toBeGreaterThan(0);
@@ -184,7 +205,7 @@ describe('pull request selectors over a synthetic merge base', {
 
   it('keeps literal false flags and the canary off for a README-only diff while main moved on', () => {
     const { base, head } = pullRequestTouching('README.md');
-    const run = detectChanges(base, head);
+    const run = runDetectChangesStep(base, head);
     expect(run.status).toBe(0);
     expect(run.outputs).toEqual({ ai: 'false', app: 'false', ui: 'false', contact: 'false' });
     expect(canarySelected(base, head)).toBe('false');
@@ -197,7 +218,7 @@ describe('pull request selectors over a synthetic merge base', {
 
   it('fails detect-changes, and so ci-gate, when the diff cannot be read', () => {
     const { head } = pullRequestTouching('README.md');
-    const run = detectChanges(UNREADABLE_SHA, head);
+    const run = runDetectChangesStep(UNREADABLE_SHA, head);
     expect(run.status).toBe(1);
     expect(run.stderr).toContain('[detect-changes] git diff');
   });
