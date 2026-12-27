@@ -518,70 +518,70 @@
   }
 
   .contact-timezone[data-locale="en"] {
-    --ctz-host-min: 59.25rem;
+    --ctz-host-min: 53.1rem;
   }
 
   .contact-timezone[data-locale="pt"] {
-    --ctz-host-min: 62.3rem;
+    --ctz-host-min: 57rem;
   }
 
   @media (min-width: theme(--viewport-narrow)) {
     .contact-timezone[data-locale="en"] {
-      --ctz-host-min: 57.6rem;
+      --ctz-host-min: 51.2rem;
     }
 
     .contact-timezone[data-locale="pt"] {
-      --ctz-host-min: 59.85rem;
+      --ctz-host-min: 52.1rem;
     }
   }
 
   @media (min-width: 32rem) {
     .contact-timezone[data-locale="en"] {
-      --ctz-host-min: 59.25rem;
+      --ctz-host-min: 51.1rem;
     }
 
     .contact-timezone[data-locale="pt"] {
-      --ctz-host-min: 59.35rem;
+      --ctz-host-min: 51.1rem;
     }
   }
 
   @media (min-width: 40rem) {
     .contact-timezone[data-locale="en"] {
-      --ctz-host-min: 62.35rem;
+      --ctz-host-min: 54.25rem;
     }
 
     .contact-timezone[data-locale="pt"] {
-      --ctz-host-min: 62.35rem;
+      --ctz-host-min: 54.25rem;
     }
   }
 
   @media (min-width: theme(--viewport-split)) {
     .contact-timezone[data-locale="en"] {
-      --ctz-host-min: 60.35rem;
+      --ctz-host-min: 56.45rem;
     }
 
     .contact-timezone[data-locale="pt"] {
-      --ctz-host-min: 60.35rem;
+      --ctz-host-min: 56.45rem;
     }
   }
 
   @media (min-width: theme(--viewport-lg)) {
     .contact-timezone[data-locale="en"] {
-      --ctz-host-min: 55.25rem;
+      --ctz-host-min: 52.85rem;
     }
 
     .contact-timezone[data-locale="pt"] {
-      --ctz-host-min: 57.1rem;
+      --ctz-host-min: 52.95rem;
     }
   }
 
   @media (min-width: theme(--viewport-xl)) {
     .contact-timezone[data-locale="en"] {
-      --ctz-host-min: 51.25rem;
+      --ctz-host-min: 48.9rem;
     }
 
     .contact-timezone[data-locale="pt"] {
-      --ctz-host-min: 55.15rem;
+      --ctz-host-min: 49.9rem;
     }
   }
 
