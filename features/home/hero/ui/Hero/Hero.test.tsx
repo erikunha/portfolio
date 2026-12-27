@@ -4,13 +4,13 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
 import { heroContent, heroTagline } from '@/content/hero';
 import { profile } from '@/content/profile';
-import { SITE_LOCALE } from '@/content/site-locale';
+import { SITE_LOCALE, type SiteLocale } from '@/content/site-locale';
 import { Hero } from './Hero';
 
-const getDOM = () =>
+const getDOM = (locale: SiteLocale = SITE_LOCALE.en) =>
   document.adoptNode(
     new DOMParser().parseFromString(
-      renderToStaticMarkup(createElement(Hero, { locale: SITE_LOCALE.en })),
+      renderToStaticMarkup(createElement(Hero, { locale })),
       'text/html',
     ).body,
   );
@@ -148,6 +148,19 @@ describe('Hero identity and static actions', () => {
   });
 });
 
+describe.each([SITE_LOCALE.en, SITE_LOCALE.pt])('Hero hire label in %s', (locale) => {
+  it('offers a line break after each underscore and keeps the same text and name', () => {
+    const page = getDOM(locale);
+    const { label, accessibleLabel } = heroContent[locale].hire;
+    const links = getAllByRole(page, 'link', { name: accessibleLabel });
+    expect(links).toHaveLength(2);
+    for (const link of links) {
+      expect(link.textContent).toBe(label);
+      expect(link.innerHTML.split('<wbr>')).toHaveLength(label.split('_').length);
+    }
+  });
+});
+
 describe('Hero on the Portuguese page', () => {
   const ptDoc = () =>
     document.adoptNode(
@@ -236,7 +249,8 @@ describe('Hero copy discipline', () => {
   it('renders CTA labels and meta prefixes from content/hero', async () => {
     const { heroContent } = await import('@/content/hero');
     const html = renderToStaticMarkup(createElement(Hero, { locale: SITE_LOCALE.en }));
-    expect(html).toContain(heroContent[SITE_LOCALE.en].hire.label);
+    const withoutBreakHints = html.replaceAll('<wbr/>', '');
+    expect(withoutBreakHints).toContain(heroContent[SITE_LOCALE.en].hire.label);
     for (const action of heroContent[SITE_LOCALE.en].actions) expect(html).toContain(action.label);
     expect(html).toContain(heroContent[SITE_LOCALE.en].locationLabel);
     expect(html).toContain(heroContent[SITE_LOCALE.en].employerLabel);

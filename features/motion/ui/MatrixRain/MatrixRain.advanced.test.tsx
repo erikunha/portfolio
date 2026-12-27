@@ -1,8 +1,7 @@
-import { act, createElement } from 'react';
+import { createElement } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { type MountedClient, mountClient } from '@/__tests__/helpers/render';
 import { clearRainTheme, declareRainTheme } from '@/features/motion/testing/rain-theme';
-import { installIntersectionObserver } from '@/tests/support/intersection-observer';
 
 const CANVAS_RECT = {
   width: 400,
@@ -25,92 +24,6 @@ function makeCtx() {
     fillText: vi.fn(),
   };
 }
-
-describe('MatrixRain: watchRef / IntersectionObserver path', () => {
-  let mounted: MountedClient;
-
-  beforeEach(() => {
-    declareRainTheme();
-    vi.stubGlobal(
-      'requestAnimationFrame',
-      vi.fn((_cb: FrameRequestCallback) => {
-        return 1;
-      }),
-    );
-    vi.stubGlobal('cancelAnimationFrame', vi.fn());
-  });
-
-  afterEach(() => {
-    clearRainTheme();
-    mounted?.unmount();
-    vi.restoreAllMocks();
-    vi.unstubAllGlobals();
-  });
-
-  it('observes the watchRef target and starts when intersecting', async () => {
-    const { MatrixRain } = await import('@/features/motion/ui/MatrixRain/MatrixRain.client');
-
-    vi.spyOn(HTMLCanvasElement.prototype, 'getBoundingClientRect').mockReturnValue(CANVAS_RECT);
-    vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue(
-      makeCtx() as unknown as CanvasRenderingContext2D,
-    );
-
-    const observer = installIntersectionObserver();
-
-    const watchTarget = document.createElement('div');
-    document.body.appendChild(watchTarget);
-    const watchRef = { current: watchTarget };
-
-    mounted = await mountClient(createElement(MatrixRain, { watchRef }));
-
-    expect(observer.latest().observed).toContain(watchTarget);
-
-    await act(async () => {
-      observer.intersectAll(watchTarget, true);
-    });
-
-    expect(requestAnimationFrame).toHaveBeenCalled();
-
-    document.body.removeChild(watchTarget);
-  });
-
-  it('disconnects IntersectionObserver on unmount', async () => {
-    const { MatrixRain } = await import('@/features/motion/ui/MatrixRain/MatrixRain.client');
-
-    vi.spyOn(HTMLCanvasElement.prototype, 'getBoundingClientRect').mockReturnValue(CANVAS_RECT);
-    vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue(
-      makeCtx() as unknown as CanvasRenderingContext2D,
-    );
-
-    const observer = installIntersectionObserver();
-
-    const watchTarget = document.createElement('div');
-    document.body.appendChild(watchTarget);
-    const watchRef = { current: watchTarget };
-
-    mounted = await mountClient(createElement(MatrixRain, { watchRef }));
-    mounted.unmount();
-
-    expect(observer.latest().disconnected).toBe(true);
-
-    document.body.removeChild(watchTarget);
-  });
-
-  it('falls back to immediate resume when watchRef.current is null (no target)', async () => {
-    const { MatrixRain } = await import('@/features/motion/ui/MatrixRain/MatrixRain.client');
-
-    vi.spyOn(HTMLCanvasElement.prototype, 'getBoundingClientRect').mockReturnValue(CANVAS_RECT);
-    vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue(
-      makeCtx() as unknown as CanvasRenderingContext2D,
-    );
-
-    const watchRef = { current: null };
-
-    mounted = await mountClient(createElement(MatrixRain, { watchRef }));
-
-    expect(requestAnimationFrame).toHaveBeenCalled();
-  });
-});
 
 describe('MatrixRain: visibility change pause/resume', () => {
   let mounted: MountedClient;

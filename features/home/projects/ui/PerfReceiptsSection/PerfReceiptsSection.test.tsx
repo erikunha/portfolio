@@ -65,7 +65,7 @@ describe('PerfReceiptsSection: receipt value layout', () => {
     const stylesheet = parse(readComponentsCss());
     const columnRules: string[] = [];
     stylesheet.walkAtRules('container', (atRule) => {
-      if (!atRule.params.startsWith('receipts ')) return;
+      if (!atRule.params.startsWith('receipts (min-width')) return;
       atRule.walkRules('.receipt-value', (rule) => {
         columnRules.push(declValue(rule, 'white-space') ?? '');
       });
@@ -83,7 +83,7 @@ describe('PerfReceiptsSection: receipt value layout', () => {
 
     const templates: string[] = [];
     stylesheet.walkAtRules('container', (atRule) => {
-      if (!atRule.params.startsWith('receipts ')) return;
+      if (!atRule.params.startsWith('receipts (min-width')) return;
       atRule.walkRules('.project-receipts li', (rule) => {
         templates.push((declValue(rule, 'grid-template-columns') ?? '').replace(/\s+/g, ' '));
       });

@@ -71,7 +71,8 @@ function heroFaults(page: Page) {
           const wordWidth = rects.reduce((sum, rect) => sum + rect.width, 0);
           const room = columnWidth - (own === column ? 0 : edges(own));
           const lines = new Set(rects.map((rect) => Math.round(rect.top))).size;
-          if (lines > 1 && wordWidth <= room) split.push(match[0]);
+          const oneToken = own.matches('.hero-actions > a');
+          if (lines > 1 && (oneToken || wordWidth <= room)) split.push(match[0]);
           if (rects.some((rect) => rect.right > box.right + 1 || rect.left < box.left - 1)) {
             outside.push(match[0]);
           }
@@ -96,7 +97,10 @@ for (const { text, widths } of SIZES) {
         const faults = await heroFaults(page);
 
         expect(faults.measured, 'the hero words were not measured').toBeGreaterThan(0);
-        expect(faults.split, 'a hero word that fits the column runs over two lines').toEqual([]);
+        expect(
+          faults.split,
+          'a button word, or a word that fits the column, runs over two lines',
+        ).toEqual([]);
         expect(
           faults.outside,
           'these words paint over a neighbour: they leave their tile, button or column',

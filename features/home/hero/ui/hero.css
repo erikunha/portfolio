@@ -264,6 +264,7 @@
     flex: 1 1 0;
     min-width: fit-content;
     padding-inline: var(--spacing-1);
+    text-align: center;
     overflow-wrap: anywhere;
   }
 

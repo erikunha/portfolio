@@ -144,6 +144,10 @@
       justify-self: end;
     }
 
+    .daw-channel-row > .daw-channel-desc {
+      margin-top: calc(var(--spacing-1) - var(--spacing-3));
+    }
+
     .daw-channel-row > .daw-channel-knobs {
       grid-column: 1;
     }

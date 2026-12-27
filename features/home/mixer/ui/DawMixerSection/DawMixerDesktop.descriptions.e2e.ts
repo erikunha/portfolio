@@ -48,11 +48,62 @@ for (const text of TEXT_SIZES) {
               found.push(control.getAttribute('aria-label') ?? control.textContent ?? '');
             }
           }
+          for (const row of root.querySelectorAll('.daw-channel-row:not(.daw-mixer-labels)')) {
+            const controls = [
+              ...row.querySelectorAll('.daw-channel-knobs, .daw-channel-toggles'),
+            ].map((node) => node.getBoundingClientRect());
+            const description = row.querySelector('[data-testid="mixer-desc"]');
+            const painted = [description?.previousElementSibling, description].flatMap((node) => {
+              if (!node) return [];
+              const range = document.createRange();
+              range.selectNodeContents(node);
+              return [...range.getClientRects()].filter((rect) => rect.width > 1);
+            });
+            const over = painted.some((text) =>
+              controls.some(
+                (box) =>
+                  text.left < box.right - 1 &&
+                  box.left < text.right - 1 &&
+                  text.top < box.bottom - 1 &&
+                  box.top < text.bottom - 1,
+              ),
+            );
+            if (over)
+              found.push(`${row.getAttribute('data-testid')}: the name paints over the controls`);
+          }
           return found;
         });
 
-        expect(cut, 'these words and controls are cut off by the edge that clips them').toEqual([]);
+        expect(cut, 'these words are cut off or paint over the controls').toEqual([]);
       });
     }
   }
+}
+
+const BELOW_TABLET_WINDOW = 700;
+const NAME_TO_DESCRIPTION_PX = 4;
+
+for (const path of ['/', '/pt']) {
+  test(`${path} keeps each track name close to its description under 768`, async ({
+    page,
+    isMobile,
+  }) => {
+    test.skip(isMobile, 'a coarse pointer below the md breakpoint shows the phone mixer instead');
+    await page.setViewportSize({ width: BELOW_TABLET_WINDOW, height: VIEWPORT_HEIGHT });
+    await gotoSettled(page, path);
+    const descriptions = page.getByTestId('daw-mixer-desktop').getByTestId('mixer-desc');
+    await descriptions.first().scrollIntoViewIfNeeded();
+
+    const gaps = await descriptions.evaluateAll((nodes) =>
+      nodes.map((node) =>
+        Math.round(
+          node.getBoundingClientRect().top -
+            (node.previousElementSibling?.getBoundingClientRect().bottom ?? 0),
+        ),
+      ),
+    );
+
+    expect(gaps.length).toBeGreaterThan(0);
+    expect(new Set(gaps)).toEqual(new Set([NAME_TO_DESCRIPTION_PX]));
+  });
 }

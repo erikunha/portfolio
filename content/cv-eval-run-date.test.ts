@@ -4,8 +4,8 @@ import { cvCopy } from './cv-copy';
 import { SITE_LOCALE } from './site-locale';
 
 const NAMED_BY_DATE = {
-  [SITE_LOCALE.en]: `the CI run (${LATEST_CI_EVAL_RUN.date}) scored`,
-  [SITE_LOCALE.pt]: `a rodada de CI (${LATEST_CI_EVAL_RUN.date}) teve`,
+  [SITE_LOCALE.en]: `a CI run on ${LATEST_CI_EVAL_RUN.date} scored`,
+  [SITE_LOCALE.pt]: `uma rodada de CI em ${LATEST_CI_EVAL_RUN.date} teve`,
 };
 const CLAIMS_RECENCY = /\b(latest|newest|most recent|last)\b|mais recente|última|último/i;
 

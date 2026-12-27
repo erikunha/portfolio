@@ -51,7 +51,7 @@ function ErrorReference({
   const message = failed ? `${content.refLabel} ${digest}` : copied;
 
   return (
-    <p className="err-ref" data-dry="">
+    <p className="err-ref">
       <span>
         {content.refLabel} <code title={digest}>{ellipsizeRef(digest)}</code>
       </span>
@@ -94,7 +94,7 @@ export function ServerErrorMain({
       <WaterNumber code="500" />
       <ErrorHeading describedBy={`${codeId} ${warningId}`}>{content.title}</ErrorHeading>
       <ErrorSentence parts={content.sentence} onRetry={retry} />
-      <p id={warningId} className="err-warning" data-dry="">
+      <p id={warningId} className="err-warning">
         {content.warning}
       </p>
       <div className="err-contact">

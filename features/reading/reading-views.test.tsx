@@ -154,7 +154,7 @@ describe('CV reading view', () => {
       `${atSentenceStart(PROFILE_TITLE)} with 8+ years of production software in payments, retail, banking and healthcare`,
       'I rebuilt the four main list screens investors work in',
       'the cashier platform behind 40M+ transactions a year across 15+ regulated jurisdictions',
-      'the CI run (2026-12-12) scored 94 of 98 answers correct and 16 of 16 jailbreaks refused',
+      'a CI run on 2026-12-12 scored 94 of 98 answers correct and 16 of 16 jailbreaks refused',
     ]) {
       expect(cvDocumentEn.summary).toContain(claim);
     }
