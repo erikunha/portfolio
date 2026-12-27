@@ -339,6 +339,8 @@ All content is typed TS modules in `content/`, validated by Zod. `pnpm validate-
 
 A content module a client component imports stays zod-free, because a `.parse()` at module scope would ship zod to the browser. Those modules are parsed in `content/_validate-client-content.ts`, the single parse site for them, which `scripts/gates/validate-content.ts` imports with the other content modules.
 
+A client module in the first load also never reaches `content/section-registry.ts` or `content/nav.ts`: the registry and the labels of both languages would ship with every route. A value it needs lives in a leaf content module such as `content/motion-toggle.ts`, or arrives from the server through `chrome`. The route error page is exempt because it loads on an error. `__tests__/meta/client-closure-no-zod.test.ts` holds both rules.
+
 Copy never lives in JSX. A change to a section lands in every variant of it (mobile, tablet, placeholder, noscript, MOTION off, print, design-system demos, tests): grep the old copy.
 
 ---

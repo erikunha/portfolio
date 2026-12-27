@@ -16,6 +16,8 @@ const SOURCE_FILE = /\.(ts|tsx)$/;
 const TEST_FILE = /\.(test|spec|e2e)\.(ts|tsx)$/;
 const FORBIDDEN_FILES = new Set(['content/schemas.ts', 'content/perf-receipts.ts']);
 const ZOD_SPECIFIER = /^zod(\/|$)/;
+const SITE_WIDE_COPY_FILES = new Set(['content/nav.ts', 'content/section-registry.ts']);
+const ON_ERROR_ROOTS = /^app\/(?:.*\/)?(?:error|_composition\/RouteError(?:Page)?\.client)\.tsx$/;
 const RESOLVE_SUFFIXES = ['', '.ts', '.tsx', '/index.ts', '/index.tsx'];
 const USE_CLIENT_WINDOW = 512;
 const CHAIN_SEPARATOR = ' -> ';
@@ -106,7 +108,12 @@ function clientRoots(root: string): string[] {
   return [...roots].sort();
 }
 
-function zodChains(root: string, entries: readonly string[]): string[] {
+function importChains(
+  root: string,
+  entries: readonly string[],
+  forbidden: ReadonlySet<string>,
+  forbiddenSpecifier?: RegExp,
+): string[] {
   const chains: string[] = [];
   for (const entry of entries) {
     const parent = new Map<string, string | null>([[entry, null]]);
@@ -118,12 +125,12 @@ function zodChains(root: string, entries: readonly string[]): string[] {
         for (let at: string | null | undefined = file; at; at = parent.get(at)) files.push(at);
         return files.reverse().join(CHAIN_SEPARATOR);
       };
-      if (FORBIDDEN_FILES.has(file)) {
+      if (forbidden.has(file)) {
         chains.push(trail());
         continue;
       }
       for (const edge of edgesOf(readSource(root, file))) {
-        if (ZOD_SPECIFIER.test(edge.specifier)) {
+        if (forbiddenSpecifier?.test(edge.specifier)) {
           chains.push(`${trail()}${CHAIN_SEPARATOR}${edge.specifier}`);
           continue;
         }
@@ -136,6 +143,15 @@ function zodChains(root: string, entries: readonly string[]): string[] {
     }
   }
   return [...new Set(chains)].sort();
+}
+
+function zodChains(root: string, entries: readonly string[]): string[] {
+  return importChains(root, entries, FORBIDDEN_FILES, ZOD_SPECIFIER);
+}
+
+function siteWideCopyChains(root: string, entries: readonly string[]): string[] {
+  const firstLoad = entries.filter((entry) => !ON_ERROR_ROOTS.test(entry));
+  return importChains(root, firstLoad, SITE_WIDE_COPY_FILES);
 }
 
 function writeFixture(files: Record<string, string>): string {
@@ -174,6 +190,18 @@ describe('client closure scanner', () => {
     ]);
   });
 
+  it('names a client file that reaches the registry and skips the on-error page', () => {
+    const root = writeFixture({
+      'components/Bar.client.tsx': "import { LABEL } from '@/content/nav';\n",
+      'app/_composition/RouteErrorPage.client.tsx': "import { LABEL } from '@/content/nav';\n",
+      'content/nav.ts': "export const LABEL = 'x';\n",
+    });
+    // behavioral-test-allow: the scanner walks a seeded temporary tree
+    expect(siteWideCopyChains(root, clientRoots(root))).toEqual([
+      'components/Bar.client.tsx -> content/nav.ts',
+    ]);
+  });
+
   it('ignores type-only imports and server files', () => {
     const root = writeFixture({
       'components/Box.client.tsx':
@@ -192,6 +220,15 @@ describe('client bundle closure', () => {
     expect(
       zodChains('.', roots),
       'a client chunk pulls in zod: keep copy a client file imports in a module with no schema import',
+    ).toEqual([]);
+  });
+
+  it('keeps the section registry and the navigation labels out of the first load', () => {
+    const roots = clientRoots('.');
+    expect(roots.length).toBeGreaterThan(0);
+    expect(
+      siteWideCopyChains('.', roots),
+      'a first-load client file pulls in the registry: move the value it needs to a leaf content module',
     ).toEqual([]);
   });
 });
