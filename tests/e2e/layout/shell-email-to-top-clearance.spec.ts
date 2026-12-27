@@ -4,48 +4,60 @@ import { gotoSettled } from '@/tests/e2e/_helpers/streamed';
 import { expect, test } from '@/tests/e2e/_helpers/test';
 
 const VIEWPORT_HEIGHT = 700;
-const WIDTH_STEP = 5;
-
-const SWEEP = Math.floor((WIDTH.BELOW_TABLET - WIDTH.PHONE_NARROW) / WIDTH_STEP) + 1;
+const START_STEP_PX = 4;
 
 const WIDTHS = [
-  ...Array.from({ length: SWEEP }, (_, index) => WIDTH.PHONE_NARROW + index * WIDTH_STEP),
+  WIDTH.PHONE_NARROW,
+  WIDTH.PHONE_SMALL,
+  WIDTH.PHONE_ANDROID,
+  WIDTH.PHONE_COMPACT,
+  WIDTH.PHONE,
+  WIDTH.PHONE_MAX,
+  WIDTH.TABLET_SMALL,
   WIDTH.BELOW_TABLET,
-];
+] as const;
 
 test.describe('the privacy email stays out of the back-to-top column', {
   tag: '@cross-browser',
 }, () => {
   test.use({ isMobile: true, hasTouch: true });
 
-  for (const path of ['/', '/pt']) {
-    test(`at every width that shows the button on ${path}`, async ({ page }) => {
-      await page.setViewportSize({ width: WIDTH.PHONE_NARROW, height: VIEWPORT_HEIGHT });
+  for (const width of WIDTHS) {
+    test(`at ${width}px, wherever on the line the address starts`, async ({ page }) => {
+      await page.setViewportSize({ width, height: VIEWPORT_HEIGHT });
       await freezeMotion(page);
-      await gotoSettled(page, path);
+      await gotoSettled(page, '/');
       const email = page.locator('[data-testid="shell-privacy-notice"] a');
       await expect(email).toBeVisible();
+      await settleFrames(page, 2, 'the frames after the page settles');
 
-      const overlaps: string[] = [];
-      for (const width of WIDTHS) {
-        await page.setViewportSize({ width, height: VIEWPORT_HEIGHT });
-        await settleFrames(page, 2, `the frames after the resize to ${width}px`);
-        const edges = await email.evaluate((link) => {
-          const button = document.querySelector('.to-top-btn') as HTMLElement;
-          const lines = [...link.getClientRects()];
-          return {
-            lines: lines.length,
-            right: Math.max(...lines.map((line) => line.right)),
-            column: button.getBoundingClientRect().left,
-          };
-        });
-        if (edges.right > edges.column || edges.lines !== 1) {
-          overlaps.push(
-            `${width}px: ${edges.lines} line, ends at ${Math.round(edges.right)}, button starts at ${Math.round(edges.column)}`,
-          );
+      const result = await email.evaluate((link, step) => {
+        const button = document.querySelector('.to-top-btn') as HTMLElement;
+        const column = button.getBoundingClientRect().left;
+        const address = link.parentElement as HTMLElement;
+        const line = address.parentElement as HTMLElement;
+        const lead = document.createElement('span');
+        lead.style.display = 'inline-block';
+        line.replaceChildren(lead, address);
+        const places = new Set<string>();
+        const covered: string[] = [];
+        for (let offset = 0; offset < line.clientWidth; offset += step) {
+          lead.style.width = `${offset}px`;
+          const boxes = [...link.getClientRects()];
+          const right = Math.max(...boxes.map((box) => box.right));
+          const place = link.getBoundingClientRect();
+          places.add(`${Math.round(place.left)}:${Math.round(place.top)}`);
+          if (boxes.length !== 1 || right > column) {
+            covered.push(
+              `after ${offset}px: ${boxes.length} line, ends at ${Math.round(right)}, button starts at ${Math.round(column)}`,
+            );
+          }
         }
-      }
-      expect(overlaps, 'the address stays on one line and ends before the button').toEqual([]);
+        return { places: places.size, covered };
+      }, START_STEP_PX);
+
+      expect(result.places, 'the address moved with the text before it').toBeGreaterThan(1);
+      expect(result.covered, 'the address stays whole and ends before the button').toEqual([]);
     });
   }
 });
