@@ -127,7 +127,7 @@ await new Promise((resolve) => setTimeout(resolve, ${SLOW_MS}));
 it('imports slowly', () => {});
 `;
 const HUNG_IMPORT_TEST = `import { it } from 'vitest';
-await new Promise(() => {});
+await new Promise((resolve) => setTimeout(resolve, ${NEVER_MS}));
 it('never gets here', () => {});
 `;
 const HUNG_TEST = `import { it } from 'vitest';

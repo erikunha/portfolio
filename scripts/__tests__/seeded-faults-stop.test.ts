@@ -40,7 +40,8 @@ const PROCESS_DEADLINE_MS = 5_000;
 const SLOW_CLEAN_RUN_MS = 400;
 const SLOW_FAULTED_RUN_MS = 800;
 const STOPPED: RunOutcome = { status: null, signal: 'SIGKILL', output: '' };
-const IDLE_SCRIPT = 'setInterval(() => {}, 1000);';
+const IDLE_LIFE_MS = 2 * DEADLINE_TEST_TIMEOUT_MS;
+const IDLE_SCRIPT = `setTimeout(() => {}, ${IDLE_LIFE_MS});`;
 const CHILD_IN_ITS_OWN_GROUP = [
   `const child = spawn(process.execPath, ['-e', '${IDLE_SCRIPT}'], { detached: true, stdio: 'inherit' });`,
   'child.unref();',

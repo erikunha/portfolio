@@ -6,6 +6,7 @@ import { createHeavyLock, LOCK_WAIT_ENV } from '@/scripts/lib/machine-lock';
 const REFUSED_EXIT = 3;
 const NESTED_TIMEOUT_MS = 30_000;
 const IDLE_MS = 60_000;
+const SURVIVOR_LIFE_MS = 2 * IDLE_MS;
 
 const [exitWith = '0', mode = ''] = process.argv.slice(2);
 const claim = createHeavyLock();
@@ -26,7 +27,7 @@ if (refusal === undefined) {
   if (mode === 'nest') process.stdout.write(`nested ${nested({ ...process.env, ...noWait })}\n`);
   if (mode === 'nest-stage') process.stdout.write(`nested ${nested(childEnv({ env: noWait }))}\n`);
   if (mode === 'survivor') {
-    const idle = `setInterval(() => undefined, ${IDLE_MS})`;
+    const idle = `setTimeout(() => undefined, ${SURVIVOR_LIFE_MS})`;
     const survivor = spawn(process.execPath, ['-e', idle], { stdio: 'ignore', detached: true });
     survivor.unref();
     process.stdout.write(`survivor ${survivor.pid}\n`);

@@ -32,6 +32,8 @@ import type { ServerSpec, Stage } from '../ci/ci-full-stages';
 const SUBPROCESS_TEST_TIMEOUT_MS = 60_000;
 const NODE = process.execPath;
 const POLL_MS = 25;
+const SERVER_LIFE_MS = 2 * SUBPROCESS_TEST_TIMEOUT_MS;
+const EXIT_LATER = `setTimeout(() => process.exit(), ${SERVER_LIFE_MS});`;
 
 const dirs: string[] = [];
 const servers: Server[] = [];
@@ -118,6 +120,7 @@ const SERVER_CODE = `
   const fs = require('fs');
   fs.appendFileSync(process.env.PID_FILE, process.pid + '\\n');
   require('http').createServer((q, r) => r.end('ok')).listen(Number(process.env.PORT));
+  ${EXIT_LATER}
 `;
 
 const serverSpec = (pidFile: string, code = SERVER_CODE): ServerSpec => ({
@@ -757,7 +760,10 @@ describe('waitForOwnServer', () => {
       const port = await freePort();
       const child = startTracked(
         NODE,
-        ['-e', `require('http').createServer((q, r) => r.end('ok')).listen(${port})`],
+        [
+          '-e',
+          `require('http').createServer((q, r) => r.end('ok')).listen(${port}); ${EXIT_LATER}`,
+        ],
         { cwd: dir, env: {}, stdio: { log: join(dir, 'server.log') } },
       );
       await expect(
@@ -772,7 +778,7 @@ describe('waitForOwnServer', () => {
     async () => {
       const dir = scratch();
       const port = await freePort();
-      const grandchild = `require('http').createServer((q, r) => r.end('ok')).listen(${port})`;
+      const grandchild = `require('http').createServer((q, r) => r.end('ok')).listen(${port}); ${EXIT_LATER}`;
       const child = startTracked(
         NODE,
         [

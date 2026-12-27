@@ -550,6 +550,8 @@ describe('compare-mutants command', { timeout: SUBPROCESS_TEST_TIMEOUT_MS }, () 
 
   const SIGNAL_WAIT_MS = 30_000;
   const SIGNAL_POLL_MS = 50;
+  const HOOK_POLLS = SIGNAL_WAIT_MS / SIGNAL_POLL_MS;
+  const HOOK_POLL_SECONDS = SIGNAL_POLL_MS / 1000;
 
   it.each([
     ['SIGINT', 'group'],
@@ -561,7 +563,16 @@ describe('compare-mutants command', { timeout: SUBPROCESS_TEST_TIMEOUT_MS }, () 
     const release = join(root, 'release');
     const hook = write(
       '.git/hooks/post-checkout',
-      `#!/bin/sh\n: > '${marker}'\nwhile [ -e '${marker}' ] && [ ! -e '${release}' ]; do sleep 0.05; done\n`,
+      [
+        '#!/bin/sh',
+        `: > '${marker}'`,
+        'polls=0',
+        `while [ -e '${marker}' ] && [ ! -e '${release}' ] && [ "$polls" -lt ${HOOK_POLLS} ]; do`,
+        `  sleep ${HOOK_POLL_SECONDS}`,
+        '  polls=$((polls + 1))',
+        'done',
+        '',
+      ].join('\n'),
     );
     chmodSync(hook, 0o755);
     const temporary = join(root, 'tmp');
@@ -593,7 +604,9 @@ describe('compare-mutants command', { timeout: SUBPROCESS_TEST_TIMEOUT_MS }, () 
     process.kill(target === 'group' ? -Number(child.pid) : Number(child.pid), signal);
     writeFileSync(release, '');
     expect(await closed).toBe(2);
-    expect(stderr).toContain('compare-mutants: ');
+    expect(stderr).toContain(
+      target === 'process' ? 'compare-mutants: interrupted' : 'compare-mutants: ',
+    );
     expect(git('worktree', 'list').trim().split('\n')).toHaveLength(1);
     expect(readdirSync(temporary).filter((name) => name.startsWith('compare-'))).toEqual([]);
   });
