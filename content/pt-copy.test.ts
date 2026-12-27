@@ -2,7 +2,7 @@ import { readdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { byLocale, localeCopyProblems } from '@/__tests__/helpers/pt-copy';
-import { isKeptAsWritten } from './kept-terms';
+import { isKeptAsWritten, isKeptWithin } from './kept-terms';
 
 const MODULE_NAMES = readdirSync(join(process.cwd(), 'content'))
   .filter((file) => file.endsWith('.ts') && !/(?:\.test|\.schema|^schemas)\.ts$/.test(file))
@@ -51,5 +51,15 @@ describe('every text a page can show has both languages', () => {
     expect(isKeptAsWritten('clear')).toBe(true);
     expect(isKeptAsWritten('Clear')).toBe(false);
     expect(isKeptAsWritten('timeout')).toBe(false);
+  });
+
+  it('accepts a piece of a longer name, and no other piece of that text', () => {
+    expect(isKeptWithin('VAULT_', 'VAULT_OF_LOCI')).toBe(true);
+    expect(isKeptWithin('Services · 2022', 'WES verified · World Education Services · 2022')).toBe(
+      true,
+    );
+    expect(isKeptWithin('verified', 'WES verified · World Education Services · 2022')).toBe(false);
+    expect(isKeptWithin('Services', 'World Education Services and other Services')).toBe(false);
+    expect(isKeptWithin('absent', 'VAULT_OF_LOCI')).toBe(false);
   });
 });

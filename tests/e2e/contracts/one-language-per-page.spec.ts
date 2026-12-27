@@ -1,5 +1,5 @@
 import type { APIRequestContext, Page } from '@playwright/test';
-import { isKeptAsWritten } from '@/content/kept-terms';
+import { isKeptAsWritten, isKeptWithin } from '@/content/kept-terms';
 import { ShellCommand } from '@/content/shell-ui';
 import { SITE_HTML_LANG, SITE_LOCALE, type SiteLocale } from '@/content/site-locale';
 import { VIEWPORTS } from '@/tests/e2e/_helpers/geometry';
@@ -194,10 +194,12 @@ async function readPage(page: Page, route: string) {
 const unique = (lines: string[]): string[] => [...new Set(lines)].sort();
 
 const readsInBoth = (entry: Found): boolean =>
-  entry.sourceCode || [entry.text, ...entry.wholes].some(isKeptAsWritten);
+  entry.sourceCode ||
+  isKeptAsWritten(entry.text) ||
+  entry.wholes.some((whole) => isKeptWithin(entry.text, whole));
 
 const sameInBoth = (mine: Found[], other: Found[]): Found[] => {
-  const theirs = new Set(other.map((entry) => entry.text));
+  const theirs = new Set(other.filter((entry) => !entry.sourceCode).map((entry) => entry.text));
   return mine.filter((entry) => theirs.has(entry.text) && !readsInBoth(entry));
 };
 

@@ -272,7 +272,7 @@ const KEPT_TERMS = {
     tail
     SUDO CONTACT
     DATE
-    EXEC INTERACTIVE_SHELL
+    INTERACTIVE_SHELL
     BIN
     SH
     bash
@@ -406,9 +406,18 @@ const WRITTEN_SYNTAX: readonly RegExp[] = [
 
 export function withoutKeptTerms(text: string): string {
   return [...WRITTEN_SYNTAX, ...TERM_PATTERNS].reduce(
-    (rest, pattern) => rest.replace(pattern, ' '),
+    (rest, pattern) => rest.replace(pattern, (kept) => ' '.repeat(kept.length)),
     text,
   );
 }
 
 export const isKeptAsWritten = (text: string): boolean => !/\p{L}/u.test(withoutKeptTerms(text));
+
+export function isKeptWithin(part: string, whole: string): boolean {
+  const rest = withoutKeptTerms(whole);
+  const found = [...whole.matchAll(new RegExp(escapePattern(part), 'g'))];
+  return (
+    found.length > 0 &&
+    found.every(({ index }) => !/\p{L}/u.test(rest.slice(index, index + part.length)))
+  );
+}
