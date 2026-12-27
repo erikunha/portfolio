@@ -144,11 +144,31 @@ describe('startVitalsReporting', () => {
     ]);
   });
 
-  it('sends on pagehide without waiting for a timer', async () => {
+  it('keeps everything for one beacon when pagehide comes before the hide event', async () => {
+    await start();
+    await runIdleAndLoad();
+    handlers.LCP?.(lcp);
+    const reportOnHide = () => handlers.CLS?.(cls);
+    window.addEventListener('visibilitychange', reportOnHide, { capture: true });
+
+    window.dispatchEvent(new Event('pagehide'));
+    setVisibility('hidden');
+    document.dispatchEvent(new Event('visibilitychange', { bubbles: true }));
+    window.removeEventListener('visibilitychange', reportOnHide, { capture: true });
+
+    expect(beacon).toHaveBeenCalledTimes(1);
+    expect((await beaconBody()).json.metrics).toEqual([
+      expect.objectContaining({ name: 'LCP' }),
+      expect.objectContaining({ name: 'CLS' }),
+    ]);
+  });
+
+  it('sends on pagehide when the document is already hidden', async () => {
     await start();
     await runIdleAndLoad();
     handlers.CLS?.(cls);
 
+    setVisibility('hidden');
     window.dispatchEvent(new Event('pagehide'));
 
     expect(beacon).toHaveBeenCalledTimes(1);
@@ -157,6 +177,7 @@ describe('startVitalsReporting', () => {
   it('reports a metric once per page view and sends nothing when none was collected', async () => {
     await start();
     await runIdleAndLoad();
+    setVisibility('hidden');
     window.dispatchEvent(new Event('pagehide'));
     expect(beacon).not.toHaveBeenCalled();
 

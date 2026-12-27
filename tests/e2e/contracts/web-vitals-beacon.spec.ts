@@ -51,21 +51,50 @@ async function holdReportingChunk(page: Page): Promise<() => void> {
   return release;
 }
 
-async function watchLcpDelivery(page: Page): Promise<void> {
+async function watchDeliveries(page: Page): Promise<void> {
   await page.evaluate(() => {
-    const win = window as unknown as { __lcpDelivered: boolean };
-    win.__lcpDelivered = false;
+    const win = window as unknown as { __delivered: string[] };
+    win.__delivered = [];
     window.PerformanceObserver = class extends PerformanceObserver {
       constructor(callback: PerformanceObserverCallback) {
         super((list, observer) => {
           callback(list, observer);
-          if (list.getEntries().some((entry) => entry.entryType === 'largest-contentful-paint')) {
-            win.__lcpDelivered = true;
-          }
+          win.__delivered.push(...list.getEntries().map((entry) => entry.entryType));
         });
       }
     };
   });
+}
+
+async function waitForDelivery(page: Page, entryType: string): Promise<void> {
+  await page.waitForFunction(
+    (type) => (window as unknown as { __delivered: string[] }).__delivered.includes(type),
+    entryType,
+  );
+}
+
+async function loadWithReporter(page: Page): Promise<void> {
+  await presentAsPerson(page);
+  await recordHandedOverPayloads(page);
+  await page.route(VITALS_ROUTE, (route) => route.fulfill({ status: 200, json: { ok: true } }));
+  const release = await holdReportingChunk(page);
+  try {
+    await gotoSettled(page, '/');
+    await waitForLcpCandidate(page);
+    await watchDeliveries(page);
+  } finally {
+    release();
+  }
+  await waitForDelivery(page, 'largest-contentful-paint');
+}
+
+async function leaveAndReadBeacons(page: Page): Promise<string[][]> {
+  await page.goto(LEAVE_TARGET);
+  const payloads: VitalsPost['body'][] = await page.evaluate(
+    (key) => JSON.parse(localStorage.getItem(key) ?? '[]'),
+    HANDED_OVER_KEY,
+  );
+  return payloads.map((payload) => payload.metrics.map((metric) => String(metric.name)).sort());
 }
 
 test.describe('field vitals beacon', () => {
@@ -158,30 +187,35 @@ test.describe('field vitals beacon', () => {
   test('hands LCP to the beacon when the visitor navigates away without any input', async ({
     page,
   }) => {
-    await presentAsPerson(page);
-    await recordHandedOverPayloads(page);
-    await page.route(VITALS_ROUTE, (route) => route.fulfill({ status: 200, json: { ok: true } }));
-    const release = await holdReportingChunk(page);
+    await loadWithReporter(page);
 
-    try {
-      await gotoSettled(page, '/');
-      await waitForLcpCandidate(page);
-      await watchLcpDelivery(page);
-    } finally {
-      release();
-    }
-    await page.waitForFunction(
-      () => (window as unknown as { __lcpDelivered: boolean }).__lcpDelivered,
-    );
-    await page.goto(LEAVE_TARGET);
+    expect((await leaveAndReadBeacons(page)).flat()).toContain('LCP');
+  });
 
-    const payloads: VitalsPost['body'][] = await page.evaluate(
-      (key) => JSON.parse(localStorage.getItem(key) ?? '[]'),
-      HANDED_OVER_KEY,
+  test('sends one beacon with every metric when the visitor clicks and then navigates away', async ({
+    page,
+  }) => {
+    await loadWithReporter(page);
+    await page.mouse.click(5, 5);
+    await waitForDelivery(page, 'first-input');
+    await page.evaluate(
+      () => new Promise<void>((resolve) => requestIdleCallback(() => resolve(), { timeout: 5000 })),
     );
-    expect(payloads.flatMap((payload) => payload.metrics.map((metric) => metric.name))).toContain(
-      'LCP',
-    );
+
+    expect(await leaveAndReadBeacons(page)).toEqual([['CLS', 'INP', 'LCP']]);
+  });
+
+  test('hands INP to the beacon when the visitor leaves before the browser turns idle', async ({
+    page,
+  }) => {
+    await loadWithReporter(page);
+    await page.evaluate(() => {
+      window.requestIdleCallback = () => 0;
+    });
+    await page.mouse.click(5, 5);
+    await waitForDelivery(page, 'first-input');
+
+    expect((await leaveAndReadBeacons(page)).flat()).toContain('INP');
   });
 
   test('sends nothing while the page stays visible', async ({ page }) => {

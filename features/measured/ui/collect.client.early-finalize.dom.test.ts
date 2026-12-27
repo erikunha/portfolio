@@ -87,6 +87,7 @@ describe('collectVitals when the page view ends before the paint entry is delive
     await Promise.all(held.map((observer) => observer.deliver()));
     clickFromTheVisitor();
     for (const task of idleTasks.splice(0)) task();
+    setVisibility('hidden');
     window.dispatchEvent(new Event('pagehide'));
 
     expect(sentMetrics()).toEqual([expect.objectContaining({ name: 'LCP', value: LCP_START_MS })]);
@@ -95,6 +96,7 @@ describe('collectVitals when the page view ends before the paint entry is delive
   it('sends LCP when the visitor clicks and the browser turns idle first', () => {
     clickFromTheVisitor();
     for (const task of idleTasks.splice(0)) task();
+    setVisibility('hidden');
     window.dispatchEvent(new Event('pagehide'));
 
     expect(sentMetrics()).toEqual([expect.objectContaining({ name: 'LCP', value: LCP_START_MS })]);

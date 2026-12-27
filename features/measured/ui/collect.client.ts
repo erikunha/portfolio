@@ -46,8 +46,9 @@ export function collectVitals(): void {
   onINP(record);
   onCLS(record);
 
-  document.addEventListener('visibilitychange', () => {
+  const flushWhenHidden = (): void => {
     if (document.visibilityState === 'hidden') flush();
-  });
-  window.addEventListener('pagehide', flush);
+  };
+  document.addEventListener('visibilitychange', flushWhenHidden);
+  window.addEventListener('pagehide', flushWhenHidden);
 }
