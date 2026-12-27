@@ -21,7 +21,7 @@ async function setup(
   vi.resetModules();
   const locale = options.locale ?? SITE_LOCALE.en;
   const conversation = await import('@/features/ask/ui/conversation.client');
-  const id = conversation.conversationIdForAsk() ?? '';
+  const id = conversation.conversationIdForAsk(null) ?? '';
   const answered = [SECOND, ID].slice(-(options.questions ?? 1));
   for (const requestId of answered) conversation.recordConversationRequest(id, requestId);
   const { ConversationReceipt } = await import('./ConversationReceipt.client');

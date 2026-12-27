@@ -25,7 +25,7 @@ async function setup(
   vi.resetModules();
   const locale = options.locale ?? SITE_LOCALE.en;
   const conversation = await import('@/features/ask/ui/conversation.client');
-  const conversationId = conversation.conversationIdForAsk();
+  const conversationId = conversation.conversationIdForAsk(null);
   conversation.recordConversationRequest(conversationId, options.recordedId ?? ID);
   const { ConversationReceipt } = await import('./ConversationReceipt.client');
   const onForgotten = vi.fn();

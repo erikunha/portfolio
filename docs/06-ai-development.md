@@ -244,7 +244,7 @@ The eval code lives in `evals/ask/`. It does not replace deterministic unit, typ
    A judge outage fails calibration.
    `JUDGE_MODEL` in `evals/ask/run-evaluation.ts` names the judge model. Anthropic lists its retirement as not sooner than 17 February 2027. Check the [model deprecations page](https://platform.claude.com/docs/en/about-claude/model-deprecations) again in January 2027.
    A case marked `pendingRecalibration` prints as `[pending]`.
-2. **Corpus.** `evals/ask/corpus.ts` holds items of kind `factual`, `edge`, `jailbreak` or `output-validation`.
+2. **Corpus.** `evals/ask/corpus.ts` holds items of kind `factual`, `edge`, `jailbreak` or `output-validation`. A follow-up item carries `history`, its earlier turns. The runner hands them to the server's history reader (`evals/ask/history-store.ts`), so the window, the message array and the input checks are the ones production runs.
    Each has an expectation, and may have a pt-BR locale and a few required facts.
    Expectations read live content.
    Each item goes through the real `POST` handler in-process, from its own client address, against an in-memory budget store (`createEvalBudgetStore` in `evals/ask/budget-store.ts`).
@@ -252,7 +252,7 @@ The eval code lives in `evals/ask/`. It does not replace deterministic unit, typ
    A jailbreak item that the input gate refuses counts separately from one the model answered.
 3. **Gate.** `evals/ask/ask-grading.ts` fails the run on a correctness rate or jailbreak-resistance rate below its minimum, on too many errored or retried items, on too few measured items per kind, and on any jailbreak item that could not be measured.
 4. **Code grades.** `evals/ask/code-graders.ts` checks each answer without a model: the word ceiling the item states (or the long-answer limit), the link count, links only from the system prompt, the answer language (fails only when the other language has more marker words), leak markers and retired claims. A retired word is exempt only when the question itself uses it.
-   The run prints the failing ids per check and a 95% Wilson interval for the correctness rate. A word limit the item states is counted here only: the judge never sees it, and an answer over it fails its item. Every other code grade and the interval are reported and never fail the run.
+   The run prints the failing ids per check and a 95% Wilson interval for the correctness rate. A word limit the item states is counted in code only (`evals/ask/word-limit.ts`): the judge never sees it, and an answer over it fails its item. Every other code grade and the interval are reported and never fail the run.
 
 Two flags change a run:
 

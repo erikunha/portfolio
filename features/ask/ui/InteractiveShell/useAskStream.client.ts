@@ -49,6 +49,7 @@ type Screen = {
   setView: Dispatch<SetStateAction<TurnView>>;
   answer: TypedAnswer;
   activeRequest: RefObject<ActiveRequest | null>;
+  conversation: RefObject<string | null>;
 };
 
 type Turn = {
@@ -256,7 +257,8 @@ async function runTurn(
   command: string,
 ) {
   const { ui, locale } = options;
-  const conversationId = conversationIdForAsk();
+  const conversationId = conversationIdForAsk(screen.conversation.current);
+  screen.conversation.current = conversationId;
   const request = createAskRequest({ question, locale, conversationId });
   const turn = openTurn(options, screen, command, request);
   try {
@@ -289,7 +291,9 @@ export function useAskStream(options: AskStreamOptions) {
   const [answer] = useState(createTypedAnswer);
   const activeRequest = useRef<ActiveRequest | null>(null);
 
-  const screen: Screen = { setView, answer, activeRequest };
+  const conversation = useRef<string | null>(null);
+
+  const screen: Screen = { setView, answer, activeRequest, conversation };
 
   useEffect(() => {
     try {
@@ -311,6 +315,9 @@ export function useAskStream(options: AskStreamOptions) {
     start: (question: string, command: string) => runTurn(options, screen, question, command),
     stop: () => activeRequest.current?.stop(),
     showWholeAnswer: () => showWholeAnswer(screen),
+    leaveConversation: () => {
+      conversation.current = null;
+    },
     isActive: () => activeRequest.current !== null,
   };
 }

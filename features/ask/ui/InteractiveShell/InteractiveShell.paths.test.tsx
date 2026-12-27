@@ -6,7 +6,7 @@ import { streamingResponse, submitQuestion } from '@/__tests__/helpers/Interacti
 import { flushMicrotasks, type MountedClient } from '@/__tests__/helpers/render';
 import { it, settleTestBodies } from '@/__tests__/helpers/settled-it';
 import { askQuestion, renderShell, submitCommand, typeCommand } from '@/__tests__/helpers/shell';
-import { fillShellState, SHELL_LIMITS, shellStates, shellUi } from '@/content/shell-ui';
+import { SHELL_LIMITS, shellStates, shellUi } from '@/content/shell-ui';
 import { SITE_LOCALE, type SiteLocale } from '@/content/site-locale';
 import { REQUEST_ID_HEADER, STREAM_ERR_SENTINEL } from '@/lib/http/stream-protocol';
 
@@ -16,6 +16,7 @@ const ANSWER = 'a whole answer';
 const FAILURE = 'the answer was interrupted';
 const CUT_NOTICE = '[answer truncated: ask a narrower question]';
 const FIRST_ID = '7f3a9c2e-41b0-4d8e-9a77-3c51d0b2e8aa';
+const THIRD_ID = '5c2e8d10-93af-4b7a-b1d4-6e0f2a7c9d31';
 const SECOND_ID = '0b9d11e4-7c2a-4f6e-8e0d-2a6b9f3c1d55';
 const ui = shellUi[SITE_LOCALE.en];
 const states = shellStates[SITE_LOCALE.en];
@@ -127,13 +128,15 @@ describe('what each path of the shell shows and announces', () => {
     expect(shell.stop()).toBeNull();
   });
 
-  it('clears the screen only and brings the receipt back counting the earlier question', async () => {
+  it('starts a new conversation after clear, and the earlier request stays erasable', async () => {
     const ids = [FIRST_ID, SECOND_ID];
+    const sent: string[] = [];
     vi.stubGlobal(
       'fetch',
-      vi.fn(
-        async () => new Response(ANSWER, { headers: { [REQUEST_ID_HEADER]: ids.shift() ?? '' } }),
-      ),
+      vi.fn(async (_url: string, init: RequestInit) => {
+        sent.push(JSON.parse(String(init.body)).conversationId);
+        return new Response(ANSWER, { headers: { [REQUEST_ID_HEADER]: ids.shift() ?? '' } });
+      }),
     );
     const container = await open();
     await askQuestion(container, QUESTION, 2);
@@ -149,11 +152,39 @@ describe('what each path of the shell shows and announces', () => {
     await askQuestion(container, 'and then?', 2);
     expect(shell.receipts()).toHaveLength(1);
     const [receipt] = shell.receipts();
-    expect(receipt).toHaveTextContent(fillShellState(ui.receiptQuestionsMany, { count: '2' }));
+    expect(receipt).toHaveTextContent(ui.receiptQuestionsOne);
     expect(receipt).toHaveTextContent(SECOND_ID);
+    const [before, after] = sent;
+    expect(after).not.toBe(before);
+
+    await askQuestion(container, 'privacy', 2);
+    expect(shell.read()).toContain(FIRST_ID);
   });
 
-  it('drops the request and the transcript on a language switch and keeps the conversation', async () => {
+  it('sends every question of one screen under one conversation, until it is forgotten', async () => {
+    const ids = [FIRST_ID, SECOND_ID, THIRD_ID];
+    const sent: string[] = [];
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (url: string, init: RequestInit) => {
+        if (url.endsWith('/forget')) return Response.json({ ok: true });
+        sent.push(JSON.parse(String(init.body)).conversationId);
+        return new Response(ANSWER, { headers: { [REQUEST_ID_HEADER]: ids.shift() ?? '' } });
+      }),
+    );
+    const container = await open();
+    await askQuestion(container, QUESTION, 2);
+    await askQuestion(container, 'and then?', 2);
+
+    await askQuestion(container, 'privacy forget', 2);
+    await askQuestion(container, 'and now?', 2);
+
+    const [first, second, third] = sent;
+    expect(second).toBe(first);
+    expect(third).not.toBe(first);
+  });
+
+  it('drops the request and the transcript on a language switch and starts a new conversation', async () => {
     const stream = heldStream();
     const sent: { conversationId: string; signal: AbortSignal | null | undefined }[] = [];
     vi.stubGlobal(
@@ -181,8 +212,8 @@ describe('what each path of the shell shows and announces', () => {
     await askQuestion(portuguese, 'e depois?', 2);
 
     const [before, after] = sent;
-    expect(after?.conversationId).toBe(before?.conversationId);
-    expect(window.sessionStorage.getItem('ask-conversation')).toContain(before?.conversationId);
+    expect(after?.conversationId).not.toBe(before?.conversationId);
+    expect(window.sessionStorage.getItem('ask-conversation')).toContain(after?.conversationId);
     expect(errors).not.toHaveBeenCalled();
   });
 });
