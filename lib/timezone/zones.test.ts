@@ -134,7 +134,7 @@ describe('legacy zone names', () => {
       'browsers report and list legacy IANA aliases, so a curated lookup keyed only by the modern name loses the country for visitors in India',
     ).toBe('Kolkata, India');
     expect(zoneLabel('America/Buenos_Aires')).toBe('Buenos Aires, Argentina');
-    expect(zonePlace('Asia/Calcutta', JANUARY)).toMatchObject({ name: 'India', code: 'BOM' });
+    expect(zonePlace('Asia/Calcutta')).toMatchObject({ name: 'India', pin: { code: 'BOM' } });
   });
 
   it('finds the curated zone by country through the legacy alias', () => {
@@ -146,26 +146,35 @@ describe('legacy zone names', () => {
 });
 
 describe('zonePlace', () => {
-  it('returns the curated country, code and coordinates', () => {
-    expect(zonePlace('Europe/Berlin', JANUARY)).toEqual({
+  it('returns the curated country and the coordinates of its pin', () => {
+    expect(zonePlace('Europe/Berlin')).toEqual({
       name: 'Germany',
-      code: 'BER',
-      lat: 52.5,
-      lon: 13.4,
+      pin: { code: 'BER', lat: 52.5, lon: 13.4 },
     });
   });
 
-  it('places an uncurated zone by its UTC offset longitude', () => {
-    const place = zonePlace('Asia/Kathmandu', JANUARY);
-
-    expect(place.name).toBe('Kathmandu');
-    expect(place.code).toBe('KAT');
-    expect(place.lon).toBeCloseTo(86.25, 5);
+  it.each([
+    ['Pacific/Auckland', 'New Zealand'],
+    ['Pacific/Honolulu', 'United States'],
+    ['Australia/Sydney', 'Australia'],
+    ['Africa/Johannesburg', 'South Africa'],
+    ['America/Argentina/Buenos_Aires', 'Argentina'],
+    ['America/Buenos_Aires', 'Argentina'],
+    ['Africa/Lagos', 'Nigeria'],
+    ['Africa/Nairobi', 'Kenya'],
+    ['Asia/Kolkata', 'India'],
+    ['Asia/Calcutta', 'India'],
+    ['Asia/Singapore', 'Singapore'],
+    ['Asia/Seoul', 'South Korea'],
+    ['Asia/Shanghai', 'China'],
+    ['Asia/Dubai', 'UAE'],
+  ])('pins %s in %s', (zone, country) => {
+    expect(zonePlace(zone)).toMatchObject({ name: country, pin: expect.any(Object) });
   });
 
-  it('clamps the fallback longitude so the pin stays on the map', () => {
-    expect(zonePlace('Pacific/Kiritimati', JANUARY).lon).toBe(170);
-    expect(zonePlace('Pacific/Pago_Pago', JANUARY).lon).toBe(-165);
+  it('names a zone with no known place by its city and gives it no pin', () => {
+    expect(zonePlace('Asia/Kathmandu')).toEqual({ name: 'Kathmandu', pin: null });
+    expect(zonePlace('America/North_Dakota/New_Salem')).toEqual({ name: 'New Salem', pin: null });
   });
 });
 

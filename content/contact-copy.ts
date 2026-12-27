@@ -247,6 +247,9 @@ const contactRecoveryFor = (locale: SiteLocale) => {
 
 const contactErrorsFor = (locale: SiteLocale): ContactContent['errors'] => {
   const pt = locale === SITE_LOCALE.pt;
+  const sendUnconfirmed = pt
+    ? 'não deu para confirmar o envio da sua mensagem'
+    : 'could not confirm your message was sent';
   return {
     name: {
       required: pt ? 'informe seu nome' : 'add your name',
@@ -278,18 +281,14 @@ const contactErrorsFor = (locale: SiteLocale): ContactContent['errors'] => {
     storageUnavailable: pt
       ? 'não deu para confirmar se sua mensagem foi salva ou enviada'
       : 'could not confirm that your message was saved or sent',
-    retryUnavailable: pt
-      ? 'não deu para confirmar a entrega da sua mensagem'
-      : 'could not confirm that your message was delivered',
+    retryUnavailable: sendUnconfirmed,
     forbiddenOrigin: pt
       ? 'este formulário só funciona no próprio site'
       : 'this form only works on the site itself',
     rateLimited: pt
       ? 'muitas tentativas, tente de novo mais tarde'
       : 'too many attempts, try again later',
-    requestFailed: pt
-      ? 'não deu para confirmar o envio da sua mensagem'
-      : 'could not confirm that your message was sent',
+    requestFailed: sendUnconfirmed,
   };
 };
 

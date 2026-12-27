@@ -139,30 +139,21 @@ test.describe('the timezone panel keeps its height when the live panel mounts', 
         browser,
         baseURL,
       }) => {
-        const before = await inContext(
-          browser,
-          baseURL,
-          { viewport, locale, timezoneId, javaScriptEnabled: false },
-          async (fallback) => {
-            const fallbackPage = await fallback.newPage();
-            await fallbackPage.goto(path);
-            return heightOf(fallbackPage, '.ctz-host');
-          },
-        );
-
-        const after = await inContext(
+        const { before, after } = await inContext(
           browser,
           baseURL,
           { viewport, locale, timezoneId },
-          async (live) => {
-            await freezeMotion(live);
-            const livePage = await live.newPage();
-            await livePage.clock.setFixedTime(FIXED_NOW);
-            await livePage.goto(path);
-            await scrollToPanel(livePage);
-            await expect(livePage.getByTestId('contact-timezone')).toBeVisible();
-            await settleFrames(livePage);
-            return heightOf(livePage, '.ctz-host');
+          async (context) => {
+            await freezeMotion(context);
+            const page = await context.newPage();
+            await page.clock.setFixedTime(FIXED_NOW);
+            await page.goto(path);
+            await expect(page.getByTestId('contact-timezone-static')).toBeAttached();
+            const loading = await heightOf(page, '.ctz-host');
+            await scrollToPanel(page);
+            await expect(page.getByTestId('contact-timezone')).toBeVisible();
+            await settleFrames(page);
+            return { before: loading, after: await heightOf(page, '.ctz-host') };
           },
         );
 

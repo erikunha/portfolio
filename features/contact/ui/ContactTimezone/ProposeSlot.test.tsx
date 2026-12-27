@@ -44,11 +44,11 @@ afterEach(() => {
 });
 
 describe('ProposeSlot', () => {
-  it('shows the slot times and no confirmation before a proposal', () => {
+  it('keeps each time with its name and shows no confirmation before a proposal', () => {
     render(<ProposeSlot copy={copy} slot={SLOT} slotLine={LINE} />);
 
     const { you, separator, erik } = copy.slot;
-    const times = `${SLOT.you} ${you}${separator}${SLOT.erik} ${erik}`;
+    const times = `${SLOT.you}\u00a0${you}${separator}${SLOT.erik}\u00a0${erik}`;
     expect(screen.getAllByRole('paragraph').map((line) => line.textContent)).toContain(times);
     expect(screen.queryByText(copy.propose.added)).toBeNull();
   });
