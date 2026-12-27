@@ -8,7 +8,7 @@ import { isMain } from '../lib/is-main.ts';
 
 const RELEASE = 'menu-shots';
 const MANIFEST = 'manifest.json';
-const PICTURE_SUFFIX = '.webp';
+const PICTURE_SUFFIX = '.avif';
 const MOST_KEPT_SETS = 10;
 const RELEASE_ASSET_LIMIT = 1000;
 const SETS_BESIDE_THE_KEPT = 2;

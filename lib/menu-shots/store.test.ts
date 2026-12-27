@@ -3,7 +3,7 @@ import { shotAssetName, shotBytes } from './store';
 
 vi.mock('next/cache', () => ({ cacheLife: () => undefined }));
 
-const address = { locale: 'pt', size: 'phone', kind: 'window', file: 'bio.webp' };
+const address = { locale: 'pt', size: 'phone', kind: 'window', file: 'bio.avif' };
 
 const release = (manifest: object, picture = new Uint8Array([1])) =>
   vi.fn(async (url: string, _init?: RequestInit) =>
@@ -17,7 +17,7 @@ afterEach(() => {
 
 describe('menu shot store', () => {
   it('names the release asset of a known picture', () => {
-    expect(shotAssetName(address)).toBe('pt-phone-window-bio.webp');
+    expect(shotAssetName(address)).toBe('pt-phone-window-bio.avif');
   });
 
   it.each([
@@ -25,8 +25,8 @@ describe('menu shot store', () => {
     { size: 'tablet' },
     { kind: 'manifest' },
     { file: 'bio.png' },
-    { file: 'unknown.webp' },
-    { file: '../bio.webp' },
+    { file: 'unknown.avif' },
+    { file: '../bio.avif' },
   ])('refuses %o without asking the release', async (change) => {
     const fetched = vi.fn();
     vi.stubGlobal('fetch', fetched);
@@ -49,7 +49,7 @@ describe('menu shot store', () => {
     await shotBytes(address);
     expect(fetched.mock.calls.map(([url]) => String(url).split('/').at(-1))).toEqual([
       'manifest.json',
-      '42-1-pt-phone-window-bio.webp',
+      '42-1-pt-phone-window-bio.avif',
     ]);
   });
 

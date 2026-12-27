@@ -11,9 +11,9 @@ describe('menu view markup', () => {
       const line = SECTION_MENU_LINES[id]?.[locale];
       expect(line, id).toBeTruthy();
       expect(markup).toContain(line);
-      expect(markup).toContain(`/menu-shots/${locale}/desktop/window/${id}.webp`);
-      expect(markup).toContain(`/menu-shots/${locale}/phone/window/${id}.webp`);
-      expect(markup).toContain(`/menu-shots/${locale}/desktop/strip/${id}.webp`);
+      expect(markup).toContain(`/menu-shots/${locale}/desktop/window/${id}.avif`);
+      expect(markup).toContain(`/menu-shots/${locale}/phone/window/${id}.avif`);
+      expect(markup).toContain(`/menu-shots/${locale}/desktop/strip/${id}.avif`);
     }
   });
 

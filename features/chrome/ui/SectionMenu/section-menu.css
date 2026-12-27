@@ -195,7 +195,18 @@
     display: contents;
   }
 
+  .wm-wait {
+    position: absolute;
+    inset: 0;
+    display: grid;
+    place-items: center;
+    color: var(--color-accent);
+    letter-spacing: var(--tracking-xl);
+    text-transform: uppercase;
+  }
+
   .wm-screen img {
+    position: relative;
     flex-shrink: 0;
     width: 100%;
     max-width: none;

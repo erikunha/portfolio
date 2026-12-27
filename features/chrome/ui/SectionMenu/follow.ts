@@ -2,6 +2,18 @@ const PICKABLE = '.wm-item, .wm-clip';
 const PICTURED = '[data-sec]';
 const ZOOM = { duration: 420, easing: 'cubic-bezier(0.72, 0, 0.18, 1)' };
 
+async function fetchAhead(panel: HTMLElement, closed: AbortSignal) {
+  const connection = (navigator as { connection?: { saveData?: boolean } }).connection;
+  if (connection?.saveData) return;
+  const current = panel.querySelector<HTMLImageElement>('.wm-shot[data-on] img');
+  for (const image of [current, ...panel.querySelectorAll<HTMLImageElement>('.wm-shot img')]) {
+    if (closed.aborted || !image) return;
+    if (image !== current) image.fetchPriority = 'low';
+    image.loading = 'eager';
+    await image.decode().catch(() => undefined);
+  }
+}
+
 export async function follow(panel: HTMLElement, source: string) {
   const slot = panel.querySelector('.wm-slot');
   if (slot && !slot.firstChild) {
@@ -51,6 +63,7 @@ export async function follow(panel: HTMLElement, source: string) {
 
   show(here);
   zoom('normal');
+  fetchAhead(panel, listening.signal).catch(reportError);
 
   return {
     leave: () => {

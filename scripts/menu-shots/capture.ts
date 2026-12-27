@@ -1,12 +1,12 @@
 import { fileURLToPath } from 'node:url';
 import type { Browser, CDPSession, Locator, Page } from '@playwright/test';
+import sharp from 'sharp';
 import { SECTION_REGISTRY } from '@/content/section-registry';
 import {
   SHOT_MARGIN,
   SHOT_OUTPUT_WIDTH,
   SHOT_SIZES,
   SHOT_VIEWPORT,
-  type ShotKind,
   type ShotSize,
   shotAsset,
   shotFrame,
@@ -25,8 +25,8 @@ const UNCOUNTED_ROUTES = [
   '**/_vercel/insights/**',
   '**/_vercel/speed-insights/**',
 ];
-const PIXEL_RATIO: Record<ShotSize, number> = { desktop: 2, phone: 2 };
-const QUALITY: Record<ShotKind, number> = { window: 62, strip: 55 };
+const PIXEL_RATIO = 2;
+const ENCODING = { quality: 55, chromaSubsampling: '4:4:4', effort: 4 } as const;
 const STRIP_SCALE: Record<ShotSize, number> = { desktop: 0.25, phone: 0.4 };
 const LIT_CHANNEL = 48;
 const MIN_LIT_SHARE = 0.005;
@@ -44,7 +44,7 @@ export type Capture = {
 async function assertPainted(page: Page, asset: string, data: string) {
   const picture = await page.evaluate(
     async ({ encoded, channel, stride, green }) => {
-      const blob = await (await fetch(`data:image/webp;base64,${encoded}`)).blob();
+      const blob = await (await fetch(`data:image/png;base64,${encoded}`)).blob();
       const bitmap = await createImageBitmap(blob);
       const canvas = new OffscreenCanvas(bitmap.width, bitmap.height);
       const context = canvas.getContext('2d');
@@ -66,19 +66,22 @@ async function assertPainted(page: Page, asset: string, data: string) {
 type Camera = { session: CDPSession; blank: Page };
 type Frame = {
   asset: string;
-  kind: ShotKind;
-  clip: { x: number; y: number; width: number; height: number; scale: number };
+  width: number;
+  clip: { x: number; y: number; width: number; height: number };
 };
 
-async function shoot({ session, blank }: Camera, { asset, kind, clip }: Frame): Promise<Shot> {
+async function shoot({ session, blank }: Camera, { asset, width, clip }: Frame): Promise<Shot> {
   const { data } = await session.send('Page.captureScreenshot', {
-    format: 'webp',
-    quality: QUALITY[kind],
+    format: 'png',
     captureBeyondViewport: true,
-    clip,
+    clip: { ...clip, scale: 1 },
   });
-  const { width, height } = await assertPainted(blank, asset, data);
-  return { asset, bytes: Buffer.from(data, 'base64'), width, height };
+  await assertPainted(blank, asset, data);
+  const { data: bytes, info } = await sharp(Buffer.from(data, 'base64'))
+    .resize({ width: Math.round(width), kernel: 'lanczos3' })
+    .avif(ENCODING)
+    .toBuffer({ resolveWithObject: true });
+  return { asset, bytes, width: info.width, height: info.height };
 }
 
 function showOnly(node: Element) {
@@ -124,11 +127,7 @@ async function shootWindow(camera: Camera, { section, size, id, asset }: Target)
         height: frame.fade,
       })
     : undefined;
-  const shot = await shoot(camera, {
-    asset,
-    kind: 'window',
-    clip: { ...clip, scale: SHOT_OUTPUT_WIDTH[size] / (frame.width * PIXEL_RATIO[size]) },
-  });
+  const shot = await shoot(camera, { asset, width: SHOT_OUTPUT_WIDTH[size], clip });
   await unveil?.evaluate((remove) => remove());
   await restore.evaluate((show) => show());
   return { shot, frame: { section: sectionBox, content, clip, long: frame.long } };
@@ -148,7 +147,7 @@ async function captureView({ browser, blank, baseUrl, locale, size, result }: Vi
   const context = await browser.newContext({
     baseURL: baseUrl,
     viewport,
-    deviceScaleFactor: PIXEL_RATIO[size],
+    deviceScaleFactor: PIXEL_RATIO,
     isMobile: size === 'phone',
     hasTouch: size === 'phone',
   });
@@ -182,13 +181,12 @@ async function captureView({ browser, blank, baseUrl, locale, size, result }: Vi
       result.shots.push(
         await shoot(camera, {
           asset: shotAsset(locale, size, 'strip', id),
-          kind: 'strip',
+          width: viewport.width * STRIP_SCALE[size],
           clip: {
             x: 0,
             y: box.top,
             width: viewport.width,
             height: Math.min(box.height, viewport.height),
-            scale: STRIP_SCALE[size] / PIXEL_RATIO[size],
           },
         }),
       );

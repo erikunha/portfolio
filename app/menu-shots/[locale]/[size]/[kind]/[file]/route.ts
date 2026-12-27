@@ -16,6 +16,6 @@ export async function GET(_request: Request, { params }: { params: Promise<ShotA
     });
   }
   return new Response(bytes, {
-    headers: { 'Content-Type': 'image/webp', 'Cache-Control': SHOT_CACHE },
+    headers: { 'Content-Type': 'image/avif', 'Cache-Control': SHOT_CACHE },
   });
 }

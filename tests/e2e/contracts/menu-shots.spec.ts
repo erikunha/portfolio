@@ -21,8 +21,9 @@ const WINDOW_WIDTHS = [WIDTH.DESKTOP, WIDTH.DESKTOP_RETINA];
 const WINDOW_HEIGHT = 913;
 const PAN_END_MS = 9_499;
 const SUBPIXEL_PX = 0.5;
+const WINDOW_LIMIT_BYTES = 110 * 1024;
 const RATIO_TOLERANCE = 0.01;
-const PICTURE_PATH = /\/menu-shots\/(\w+)\/(\w+)\/(\w+)\/([\w-]+\.webp)/;
+const PICTURE_PATH = /\/menu-shots\/(\w+)\/(\w+)\/(\w+)\/([\w-]+\.avif)/;
 
 test.describe.configure({ mode: 'serial' });
 
@@ -50,8 +51,16 @@ test('every section has a picture of the right size in both languages and sizes'
   );
   expect(shots.map(({ asset }) => asset).sort()).toEqual(expected.sort());
   for (const size of SHOT_SIZES) {
+    for (const locale of SITE_LOCALES) {
+      const total = shots
+        .filter(({ asset }) => asset.startsWith(`${locale}-${size}-window-`))
+        .reduce((sum, { bytes }) => sum + bytes.length, 0);
+      console.log(`menu window pictures ${locale} ${size}: ${total} B`);
+    }
     for (const { asset, width, height } of shots) {
       if (!asset.includes(`-${size}-window-`)) continue;
+      const weight = shots.find((shot) => shot.asset === asset)?.bytes.length ?? 0;
+      expect.soft(weight, asset).toBeLessThanOrEqual(WINDOW_LIMIT_BYTES);
       const frame = frames[asset];
       if (!frame) throw new Error(`no frame for ${asset}`);
       const { clip, section, content } = frame;
@@ -83,7 +92,7 @@ for (const locale of SITE_LOCALES) {
       await page.route('**/menu-shots/**', (route) => {
         const [, lang, size, kind, file] = PICTURE_PATH.exec(route.request().url()) ?? [];
         return route.fulfill({
-          contentType: 'image/webp',
+          contentType: 'image/avif',
           body: bytes.get(`${lang}-${size}-${kind}-${file}`) ?? Buffer.alloc(0),
         });
       });

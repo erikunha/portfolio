@@ -21,7 +21,7 @@ const SHOT_FADE = 56;
 const WHOLE_LIMIT = 1.12;
 const PAN_LIMIT = 1.5;
 
-export const SHOT_EXTENSION = 'webp';
+export const SHOT_EXTENSION = 'avif';
 const SHOT_ROUTE = '/menu-shots';
 const STRIP_TILE_MIN_PX = 44;
 
