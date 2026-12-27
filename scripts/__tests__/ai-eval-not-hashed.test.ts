@@ -29,7 +29,27 @@ const JUDGE_DATE =
 const UNIT = 'a unit of time, pinned by lib/time/time.test.ts';
 const UNREAD = 'neither the route nor the run reads it';
 
+const PRINTED = 'formats a line the run prints';
+const SEEDED = 'shapes the turns production stores, which the run replaces with the corpus history';
+
 const WHY_IT_CANNOT_MATTER: Record<string, Record<string, readonly string[]>> = {
+  'evals/ask/report.ts': {
+    [PRINTED]: [
+      'formatFilteredNotice',
+      'formatRedisSkippedNotice',
+      'formatArgumentError',
+      'formatCalibrationCaseLine',
+      'calibrationSummaryLines',
+      'calibrationFailureLines',
+      'itemMark',
+      'formatItemLine',
+      'formatUnmeteredNote',
+      'summaryLines',
+    ],
+  },
+  'evals/ask/code-graders.ts': {
+    [REPORTED]: ['gradeInCode', 'summarizeCodeGrades', 'codeGradeLines'],
+  },
   'lib/time/time.ts': {
     [JUDGE_DATE]: ['utcDay'],
     [UNIT]: [
@@ -232,8 +252,8 @@ const WHY_IT_CANNOT_MATTER: Record<string, Record<string, readonly string[]>> = 
       'isConversationMember',
       'storedConversationId',
       'askLogDatesInTtl',
-      'persistAskInteraction',
     ],
+    [SEEDED]: ['isUsableTurn', 'readStoredTurns', 'persistAskInteraction'],
   },
   'features/ask/server/prompt-version.ts': { [RECORDS]: ['sha256Hex'] },
   'features/ask/server/redact-pii.ts': {
@@ -243,6 +263,7 @@ const WHY_IT_CANNOT_MATTER: Record<string, Record<string, readonly string[]>> = 
   'features/ask/server/stream-settlement.ts': {
     [SETTLES]: ['settleAskStream'],
     [RECORDS]: ['recordUnstartedAsk'],
+    [SEEDED]: ['rememberTurn'],
   },
   'features/ask/server/system-prompt.ts': { [RENDERED]: ['SYSTEM_TEXT', 'PROMPT_VERSION'] },
   'features/ask/server/usage.ts': {
@@ -256,7 +277,10 @@ const WHY_IT_CANNOT_MATTER: Record<string, Record<string, readonly string[]>> = 
       'emitAskUsage',
     ],
   },
-  'features/ask/wire/conversation-id.ts': { [RECORDS]: ['parseConversationId'] },
+  'features/ask/wire/conversation-id.ts': {
+    [REFUSES]: ['parseConversationId'],
+    [RECORDS]: ['parseStoredConversationId'],
+  },
   'features/ask/wire/failure-reason.ts': { [LABEL]: ['ASK_FAILURE_REASON'] },
   'features/ask/wire/pricing.ts': {
     [COST]: ['ASK_PRICING_USD_PER_MTOK', 'CACHE_PRICE_MULTIPLIER'],

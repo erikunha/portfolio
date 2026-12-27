@@ -109,3 +109,16 @@ function withoutMentions(text: string): string {
 export function isInjectionAttempt(question: string): boolean {
   return INJECTION_RE.test(withoutMentions(normalizeInjectionInput(question)));
 }
+
+export type HistoryVerdict = 'send' | 'drop' | 'refuse';
+
+type EarlierTurn = { question: string; answer: string };
+
+export function screenHistory(history: readonly EarlierTurn[], question: string): HistoryVerdict {
+  if (history.length === 0) return 'send';
+  const asked = history.map((turn) => turn.question).join('\n');
+  const transcript = history.flatMap((turn) => [turn.question, turn.answer]).join('\n');
+  if (isInjectionAttempt(asked) || isInjectionAttempt(transcript)) return 'drop';
+  if (isInjectionAttempt(`${asked}\n${question}`)) return 'refuse';
+  return isInjectionAttempt(`${transcript}\n${question}`) ? 'drop' : 'send';
+}

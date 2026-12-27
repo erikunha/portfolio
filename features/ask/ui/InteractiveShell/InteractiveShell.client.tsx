@@ -318,6 +318,7 @@ export function InteractiveShell({
   });
   const onConversationForgotten = (questions: number) => {
     const lines = forgottenLines(ui, nextId, questions);
+    stream.leaveConversation();
     dispatch({ type: TranscriptAction.ForgetConversation, lines });
     prompt.focus();
   };
@@ -338,7 +339,10 @@ export function InteractiveShell({
     print: (line) =>
       dispatch({ type: TranscriptAction.Append, lines: [{ id: nextId(), ...line }] }),
     follow: feed.follow,
-    clear: () => dispatch({ type: TranscriptAction.Clear, lines: welcomeLines(ui, nextId) }),
+    clear: () => {
+      stream.leaveConversation();
+      dispatch({ type: TranscriptAction.Clear, lines: welcomeLines(ui, nextId) });
+    },
   });
 
   function activateToolbarCommand(command: string) {
