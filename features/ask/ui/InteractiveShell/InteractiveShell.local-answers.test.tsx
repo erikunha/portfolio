@@ -1,7 +1,7 @@
 import { within } from '@testing-library/react';
 import { act, createElement } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { type MountedClient, mountClient } from '@/__tests__/helpers/render';
+import { flushMicrotasks, type MountedClient, mountClient } from '@/__tests__/helpers/render';
 import { shellResponses } from '@/content/shell-commands';
 import { ShellCommand, shellAnswersPath, shellUi } from '@/content/shell-ui';
 import { SITE_LOCALE, type SiteLocale } from '@/content/site-locale';
@@ -33,7 +33,6 @@ async function mountShell(locale: SiteLocale) {
   const input = await view.findByRole<HTMLInputElement>('textbox', {
     name: shellUi[locale].inputLabel,
   });
-  const form = mounted.container.querySelector<HTMLFormElement>('form');
   const setValue = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')?.set;
   const run = async (command: string) => {
     await act(async () => {
@@ -41,7 +40,7 @@ async function mountShell(locale: SiteLocale) {
       input.dispatchEvent(new Event('input', { bubbles: true }));
     });
     await act(async () => {
-      form?.dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }));
+      input.form?.dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }));
     });
   };
   return { run, log: view.getByRole('log', { name: shellUi[locale].outputLabel }) };
@@ -78,7 +77,7 @@ describe('local answers', () => {
       answer.resolve(Response.json(shellResponses[locale]));
       await answer.promise;
     });
-    await act(async () => new Promise((resolve) => setTimeout(resolve)));
+    await flushMicrotasks();
 
     expect(helpStart(locale)).not.toBe('');
     expect(shell.log.textContent).toContain(shellUi[locale].welcome);
