@@ -13,6 +13,7 @@ const SKIP_DIRS: ReadonlySet<string> = new Set([
   '.next',
   '.claude',
   '.worktrees',
+  '.stryker-tmp',
   '.git',
   'coverage',
 ]);

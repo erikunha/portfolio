@@ -1,5 +1,6 @@
 import { expect, type Locator, type Page } from '@playwright/test';
 import { holdChunk } from './chunk-gate';
+import { settleFrames } from './geometry';
 import { openSectionMenu, waitForHydration } from './hydration';
 import { revealDeferredContent } from './snapshot';
 
@@ -22,6 +23,7 @@ export const VISITOR = {
 } as const;
 
 export async function scrollToClockPanel(page: Page): Promise<void> {
+  await settleFrames(page, 2, 'the frames that apply the scroll to the address fragment');
   await page.evaluate(
     (margin) =>
       window.scrollTo(

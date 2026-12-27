@@ -119,7 +119,7 @@ function useFeed(history: Line[], typedFrom: number | null) {
   };
 
   // biome-ignore lint/correctness/useExhaustiveDependencies: the effect reads only the stable feed ref, and a change in history or in the held lines is the signal to scroll it to the end
-  useEffect(keepEndInView, [history, typedFrom]);
+  useLayoutEffect(keepEndInView, [history, typedFrom]);
 
   useEffect(() => {
     if (revealedRef.current === history) return;
