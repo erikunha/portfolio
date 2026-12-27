@@ -121,6 +121,25 @@ describe('ToTopButton', () => {
     window.history.replaceState(null, '', '/');
   });
 
+  it('keeps a section chosen at the top after an earlier return from below', () => {
+    renderButton(SITE_LOCALE.en);
+    scrollTo(900);
+    scrollTo(0);
+    window.history.replaceState(null, '', '/#sec-about');
+    scrollTo(0);
+    expect(window.location.hash).toBe('#sec-about');
+    window.history.replaceState(null, '', '/');
+  });
+
+  it('drops the section id when the page was already below the top as it mounted', () => {
+    window.history.replaceState(null, '', '/#sec-contact');
+    scrollTo(900);
+    renderButton(SITE_LOCALE.en);
+    scrollTo(0);
+    expect(window.location.hash).toBe('');
+    window.history.replaceState(null, '', '/');
+  });
+
   it('drops the section id from the address once the page is back at the top', () => {
     window.history.replaceState(null, '', '/pt?from=cv#sec-contact');
     renderButton(SITE_LOCALE.pt);

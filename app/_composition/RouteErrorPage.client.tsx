@@ -28,7 +28,6 @@ function useMarkedFailedAddress() {
       if (pathname !== failedPath) window.location.reload();
       else if (!search) window.history.replaceState(null, '', `${FAILED_ADDRESS_MARK}${hash}`);
     };
-    window.removeEventListener('popstate', unmarkAddress);
     mark();
     window.addEventListener('popstate', mark);
     return () => {
