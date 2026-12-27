@@ -1,10 +1,6 @@
 @layer components {
   .section-menu {
     --wm-ease: cubic-bezier(0.45, 0.05, 0.55, 0.95);
-    --wm-x0: -4.36%;
-    --wm-y0: -11.4%;
-    --wm-y1: -24.4%;
-    --wm-shot-width: 108.9%;
     --wm-line: var(--border-width) solid var(--color-border);
     --wm-frame: var(--border-width) solid var(--color-border-strong);
     position: fixed;
@@ -184,19 +180,56 @@
   }
 
   .wm-screen {
+    --wm-fade: 0rem;
+    --wm-fit: 100%;
     position: relative;
+    display: flex;
     flex: 1;
+    flex-direction: column;
     overflow: hidden;
+    background: var(--color-surface);
+    container-type: size;
+  }
+
+  .wm-screen picture {
+    display: contents;
   }
 
   .wm-screen img {
-    position: absolute;
-    top: 0;
-    left: 0;
-    width: var(--wm-shot-width);
+    flex-shrink: 0;
+    width: 100%;
     max-width: none;
     height: auto;
-    translate: var(--wm-x0) var(--wm-y0);
+    max-height: var(--wm-fit);
+    margin-block: auto;
+    object-fit: contain;
+  }
+
+  .wm-screen::before {
+    content: "";
+    position: absolute;
+    inset: auto 0 0;
+    z-index: var(--z-local);
+    height: var(--wm-fade);
+    background: linear-gradient(transparent, var(--color-surface));
+    pointer-events: none;
+  }
+
+  .wm-shot[data-long~="phone"] .wm-screen {
+    --wm-fade: 3.5rem;
+    --wm-fit: none;
+  }
+
+  @media (width >= theme(--viewport-md)) {
+    .wm-shot[data-long~="phone"] .wm-screen {
+      --wm-fade: 0rem;
+      --wm-fit: 100%;
+    }
+
+    .wm-shot[data-long~="desktop"] .wm-screen {
+      --wm-fade: 3.5rem;
+      --wm-fit: none;
+    }
   }
 
   .wm-shot[data-on] img,
@@ -465,13 +498,6 @@
   }
 
   @media (width >= theme(--viewport-md)) {
-    .section-menu {
-      --wm-x0: -4.26%;
-      --wm-y0: -6%;
-      --wm-y1: -18.5%;
-      --wm-shot-width: 172%;
-    }
-
     .wm {
       grid-template:
         "top top" auto
@@ -746,11 +772,11 @@
 @keyframes wm-pan {
   0%,
   35% {
-    translate: var(--wm-x0) var(--wm-y0);
+    translate: 0 0;
   }
 
   100% {
-    translate: var(--wm-x0) var(--wm-y1);
+    translate: 0 min(0px, 100cqh - 100%);
   }
 }
 

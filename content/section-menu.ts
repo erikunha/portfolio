@@ -40,7 +40,7 @@ export const SECTION_MENU_LINES: Readonly<Record<string, Localized>> = {
   ),
   'sec-hottest-takes': line(
     '\u201cAngular is the right default for any regulated platform in 2026.\u201d',
-    '\u201cAngular é a escolha padrão certa para qualquer plataforma regulada em 2026.\u201d',
+    '\u201cAngular é o padrão certo para qualquer plataforma regulada em 2026.\u201d',
   ),
 };
 

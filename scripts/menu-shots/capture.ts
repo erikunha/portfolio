@@ -1,12 +1,15 @@
 import { fileURLToPath } from 'node:url';
-import type { Browser, CDPSession, Page } from '@playwright/test';
+import type { Browser, CDPSession, Locator, Page } from '@playwright/test';
 import { SECTION_REGISTRY } from '@/content/section-registry';
 import {
+  SHOT_MARGIN,
+  SHOT_OUTPUT_WIDTH,
   SHOT_SIZES,
   SHOT_VIEWPORT,
   type ShotKind,
   type ShotSize,
   shotAsset,
+  shotFrame,
 } from '@/content/section-shot';
 import { SITE_HTML_LANG, SITE_LOCALES, type SiteLocale } from '@/content/site-locale';
 import { localizedPath } from '@/content/site-locale-core';
@@ -22,7 +25,7 @@ const UNCOUNTED_ROUTES = [
   '**/_vercel/insights/**',
   '**/_vercel/speed-insights/**',
 ];
-const PIXEL_RATIO: Record<ShotSize, number> = { desktop: 1, phone: 2 };
+const PIXEL_RATIO: Record<ShotSize, number> = { desktop: 2, phone: 2 };
 const QUALITY: Record<ShotKind, number> = { window: 62, strip: 55 };
 const STRIP_SCALE: Record<ShotSize, number> = { desktop: 0.25, phone: 0.4 };
 const LIT_CHANNEL = 48;
@@ -31,9 +34,11 @@ const RGBA_CHANNELS = 4;
 const GREEN_OFFSET = 1;
 
 type Shot = { asset: string; bytes: Buffer; width: number; height: number };
+type Box = { x: number; y: number; width: number; height: number };
 export type Capture = {
   shots: Shot[];
   heights: Record<ShotSize, Record<string, number>>;
+  frames: Record<string, { section: Box; clip: Box; long: boolean }>;
 };
 
 async function assertPainted(page: Page, asset: string, data: string) {
@@ -74,6 +79,55 @@ async function shoot({ session, blank }: Camera, { asset, kind, clip }: Frame): 
   });
   const { width, height } = await assertPainted(blank, asset, data);
   return { asset, bytes: Buffer.from(data, 'base64'), width, height };
+}
+
+function showOnly(node: Element) {
+  const hidden: [HTMLElement, string][] = [];
+  for (let at = node; at.parentElement; at = at.parentElement) {
+    for (const sibling of at.parentElement.children) {
+      if (sibling === at || !(sibling instanceof HTMLElement)) continue;
+      hidden.push([sibling, sibling.style.visibility]);
+      sibling.style.visibility = 'hidden';
+    }
+  }
+  return () => {
+    for (const [element, visibility] of hidden) element.style.visibility = visibility;
+  };
+}
+
+function fadeOut({ top, height }: { top: number; height: number }) {
+  const veil = document.body.appendChild(document.createElement('div'));
+  veil.style.cssText = `position:absolute;left:0;right:0;top:${top}px;height:${2 * height}px;z-index:2147483647;background:linear-gradient(transparent,#000 ${height}px)`;
+  return () => veil.remove();
+}
+
+async function shootWindow(camera: Camera, section: Locator, size: ShotSize, asset: string) {
+  const restore = await section.evaluateHandle(showOnly);
+  const box = await section.evaluate((node) => {
+    const { left, top, width, height } = node.getBoundingClientRect();
+    return { x: left + window.scrollX, y: top + window.scrollY, width, height };
+  });
+  const frame = shotFrame(size, box);
+  const clip = {
+    x: box.x - SHOT_MARGIN,
+    y: box.y - SHOT_MARGIN,
+    width: frame.width,
+    height: frame.height,
+  };
+  const unveil = frame.truncated
+    ? await section.page().evaluateHandle(fadeOut, {
+        top: clip.y + frame.height - 2 * frame.fade,
+        height: frame.fade,
+      })
+    : undefined;
+  const shot = await shoot(camera, {
+    asset,
+    kind: 'window',
+    clip: { ...clip, scale: SHOT_OUTPUT_WIDTH[size] / (frame.width * PIXEL_RATIO[size]) },
+  });
+  await unveil?.evaluate((remove) => remove());
+  await restore.evaluate((show) => show());
+  return { shot, frame: { section: box, clip, long: frame.long } };
 }
 
 type View = {
@@ -119,16 +173,9 @@ async function captureView({ browser, blank, baseUrl, locale, size, result }: Vi
       const box = await section.evaluate((node) => ({
         top: node.getBoundingClientRect().top + window.scrollY,
         height: node.getBoundingClientRect().height,
-        scroll: window.scrollY,
       }));
       result.heights[size][id] = Math.round(box.height);
-      const view = { x: 0, y: box.scroll, ...viewport };
       result.shots.push(
-        await shoot(camera, {
-          asset: shotAsset(locale, size, 'window', id),
-          kind: 'window',
-          clip: { ...view, scale: 1 },
-        }),
         await shoot(camera, {
           asset: shotAsset(locale, size, 'strip', id),
           kind: 'strip',
@@ -141,6 +188,10 @@ async function captureView({ browser, blank, baseUrl, locale, size, result }: Vi
           },
         }),
       );
+      const asset = shotAsset(locale, size, 'window', id);
+      const { shot, frame } = await shootWindow(camera, section, size, asset);
+      result.shots.push(shot);
+      result.frames[asset] = frame;
     }
   } finally {
     await context.close();
@@ -148,7 +199,7 @@ async function captureView({ browser, blank, baseUrl, locale, size, result }: Vi
 }
 
 export async function captureShots(browser: Browser, baseUrl: string): Promise<Capture> {
-  const result: Capture = { shots: [], heights: { desktop: {}, phone: {} } };
+  const result: Capture = { shots: [], heights: { desktop: {}, phone: {} }, frames: {} };
   const blank = await browser.newPage();
   try {
     for (const locale of SITE_LOCALES) {

@@ -10,6 +10,17 @@ export const SHOT_VIEWPORT = {
   phone: { width: 390, height: 844 },
 } as const satisfies Record<ShotSize, { width: number; height: number }>;
 
+const SHOT_WINDOW = {
+  desktop: { width: 816, height: 387 },
+  phone: { width: 345, height: 227 },
+} as const satisfies Record<ShotSize, { width: number; height: number }>;
+export const SHOT_OUTPUT_WIDTH: Record<ShotSize, number> = { desktop: 1632, phone: 780 };
+const SECTION_WIDTH: Record<ShotSize, number> = { desktop: 1136, phone: 358 };
+export const SHOT_MARGIN = 16;
+const SHOT_FADE = 56;
+const WHOLE_LIMIT = 1.12;
+const PAN_LIMIT = 1.5;
+
 export const SHOT_EXTENSION = 'webp';
 const SHOT_ROUTE = '/menu-shots';
 const STRIP_TILE_MIN_PX = 44;
@@ -41,16 +52,45 @@ export const SECTION_HEIGHTS: Record<ShotSize, Readonly<Record<string, number>>>
   },
 };
 
+export function shotFrame(size: ShotSize, section: { width: number; height: number }) {
+  const window = SHOT_WINDOW[size];
+  const width = section.width + 2 * SHOT_MARGIN;
+  const fitting = (width * window.height) / window.width;
+  const framed = section.height + 2 * SHOT_MARGIN;
+  if (section.height <= fitting * WHOLE_LIMIT) {
+    return { width, height: framed, long: false, fade: 0, truncated: false };
+  }
+  const fade = (SHOT_FADE * width) / window.width;
+  const limit = fitting * PAN_LIMIT;
+  return {
+    width,
+    height: Math.min(framed, limit) + fade,
+    long: true,
+    fade,
+    truncated: framed > limit,
+  };
+}
+
+export const shotSection = (size: ShotSize, id: string) => ({
+  width: SECTION_WIDTH[size],
+  height: SECTION_HEIGHTS[size][id] ?? STRIP_TILE_MIN_PX,
+});
+
 export const shotAsset = (locale: SiteLocale, size: ShotSize, kind: ShotKind, id: string) =>
   `${locale}-${size}-${kind}-${id}.${SHOT_EXTENSION}`;
 
 const shotSource = (locale: SiteLocale, size: ShotSize, kind: ShotKind, id: string) =>
   `${SHOT_ROUTE}/${locale}/${size}/${kind}/${id}.${SHOT_EXTENSION}`;
 
-export const windowShot = (locale: SiteLocale, id: string, size: ShotSize) => ({
-  src: shotSource(locale, size, 'window', id),
-  ...SHOT_VIEWPORT[size],
-});
+export function windowShot(locale: SiteLocale, id: string, size: ShotSize) {
+  const { width, height, long } = shotFrame(size, shotSection(size, id));
+  return {
+    src: shotSource(locale, size, 'window', id),
+    width: Math.round(width),
+    height: Math.round(height),
+    long,
+  };
+}
 
 export const stripTile = (locale: SiteLocale, id: string, size: ShotSize) => ({
   src: shotSource(locale, size, 'strip', id),
