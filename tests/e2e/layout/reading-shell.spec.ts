@@ -101,7 +101,9 @@ test.describe('reading views share the home header', { tag: '@cross-browser' }, 
           await gotoSettled(page, url);
           const bar = page.locator(selector);
           await expect(bar).toBeVisible();
-          return bar.screenshot({ animations: 'disabled', caret: 'hide' });
+          const clip = await bar.boundingBox();
+          if (!clip) throw new Error(`${selector} must render a box`);
+          return page.screenshot({ clip, animations: 'disabled', caret: 'hide' });
         };
         const expected = await capture(home);
         const actual = await capture(path);
