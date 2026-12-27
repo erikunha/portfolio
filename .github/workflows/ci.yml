@@ -502,6 +502,7 @@ jobs:
           subject-path: .next/build-subjects.sha256
 
   performance-desktop:
+    name: performance-desktop (${{ matrix.shard }})${{ fromJSON(needs.detect-changes.outputs.labels || '{}')[format('desktop-{0}', matrix.shard)] }}
     runs-on: ubuntu-24.04
     permissions:
       contents: read
@@ -529,18 +530,21 @@ jobs:
       - uses: ./.github/actions/setup
 
       - name: Download build artifact
+        if: ${{ !fromJSON(needs.detect-changes.outputs.skip || '{}')[format('desktop-{0}', matrix.shard)] }}
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           name: next-build
           path: .next/
 
       - name: Start preview server
+        if: ${{ !fromJSON(needs.detect-changes.outputs.skip || '{}')[format('desktop-{0}', matrix.shard)] }}
         run: pnpm start > /tmp/server-perf-desktop.log 2>&1 &
         env:
           DEPLOY_SALT: ci-build-salt
           E2E_LINKS_FEED_FIXTURE: tests/e2e/fixtures/links-feed.json
 
       - name: Wait for server
+        if: ${{ !fromJSON(needs.detect-changes.outputs.skip || '{}')[format('desktop-{0}', matrix.shard)] }}
         run: |
           pnpm exec wait-on http://localhost:3000 --timeout 30000 || {
             echo "Server failed to start. Log output:"
@@ -549,12 +553,15 @@ jobs:
           }
 
       - name: Select the Lighthouse URL part (desktop)
+        if: ${{ !fromJSON(needs.detect-changes.outputs.skip || '{}')[format('desktop-{0}', matrix.shard)] }}
         run: node scripts/ci/lighthouse-part.ts lighthouserc.json ${{ matrix.shard }}
 
       - name: Lighthouse CI (desktop)
+        if: ${{ !fromJSON(needs.detect-changes.outputs.reused || '{}')[format('lighthouse-desktop-{0}', matrix.shard)] }}
         run: pnpm lhci
 
   performance-mobile:
+    name: performance-mobile (${{ matrix.shard }})${{ fromJSON(needs.detect-changes.outputs.labels || '{}')[format('mobile-{0}', matrix.shard)] }}
     runs-on: ubuntu-24.04
     permissions:
       contents: read
@@ -582,26 +589,32 @@ jobs:
       - uses: ./.github/actions/setup
 
       - name: Download build artifact
+        if: ${{ !fromJSON(needs.detect-changes.outputs.skip || '{}')[format('mobile-{0}', matrix.shard)] }}
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           name: next-build
           path: .next/
 
       - name: Runner image version
+        if: ${{ !fromJSON(needs.detect-changes.outputs.skip || '{}')[format('mobile-{0}', matrix.shard)] }}
         id: runner-image
         run: echo "version=${ImageVersion:-unknown}" >> "$GITHUB_OUTPUT"
       - name: Playwright version
+        if: ${{ !fromJSON(needs.detect-changes.outputs.skip || '{}')[format('mobile-{0}', matrix.shard)] }}
         id: playwright-version
         run: |
           echo "version=$(node -p "require('@playwright/test/package.json').version")" >> "$GITHUB_OUTPUT"
       - name: Cache Playwright browsers
+        if: ${{ !fromJSON(needs.detect-changes.outputs.skip || '{}')[format('mobile-{0}', matrix.shard)] }}
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: ~/.cache/ms-playwright
           key: playwright-${{ runner.os }}-${{ steps.playwright-version.outputs.version }}-chromium
       - name: Prepare apt cache directory
+        if: ${{ !fromJSON(needs.detect-changes.outputs.skip || '{}')[format('mobile-{0}', matrix.shard)] }}
         run: sudo install -d -o "$(id -u)" -g "$(id -g)" "$APT_CACHE_DIR"
       - name: Cache apt packages
+        if: ${{ !fromJSON(needs.detect-changes.outputs.skip || '{}')[format('mobile-{0}', matrix.shard)] }}
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: ${{ env.APT_CACHE_DIR }}
@@ -610,16 +623,19 @@ jobs:
             apt-${{ runner.os }}-chromium-${{ steps.playwright-version.outputs.version }}-
             apt-${{ runner.os }}-chromium-
       - name: Install Playwright Chromium (for axe-core scan)
+        if: ${{ !fromJSON(needs.detect-changes.outputs.skip || '{}')[format('mobile-{0}', matrix.shard)] }}
         timeout-minutes: 12
         run: node scripts/ci/install-playwright-browsers.ts chromium
 
       - name: Start preview server
+        if: ${{ !fromJSON(needs.detect-changes.outputs.skip || '{}')[format('mobile-{0}', matrix.shard)] }}
         run: pnpm start > /tmp/server-perf-mobile.log 2>&1 &
         env:
           DEPLOY_SALT: ci-build-salt
           E2E_LINKS_FEED_FIXTURE: tests/e2e/fixtures/links-feed.json
 
       - name: Wait for server
+        if: ${{ !fromJSON(needs.detect-changes.outputs.skip || '{}')[format('mobile-{0}', matrix.shard)] }}
         run: |
           pnpm exec wait-on http://localhost:3000 --timeout 30000 || {
             echo "Server failed to start. Log output:"
@@ -628,17 +644,19 @@ jobs:
           }
 
       - name: Select the Lighthouse URL part (mobile)
+        if: ${{ !fromJSON(needs.detect-changes.outputs.skip || '{}')[format('mobile-{0}', matrix.shard)] }}
         run: node scripts/ci/lighthouse-part.ts lighthouserc.mobile.json ${{ matrix.shard }}
 
       - name: Lighthouse CI (mobile)
+        if: ${{ !fromJSON(needs.detect-changes.outputs.reused || '{}')[format('lighthouse-mobile-{0}', matrix.shard)] }}
         run: pnpm lhci:mobile
 
       - name: Lab INP guard (interactions on the production build, mobile CPU profile)
-        if: matrix.shard == '2/2'
+        if: matrix.shard == '2/2' && !fromJSON(needs.detect-changes.outputs.reused || '{}').inp
         run: pnpm playwright test tests/inp
 
       - name: axe-core a11y scan
-        if: matrix.shard == '1/2'
+        if: matrix.shard == '1/2' && !fromJSON(needs.detect-changes.outputs.reused || '{}').axe
         run: pnpm playwright test tests/a11y
 
   performance:
@@ -668,6 +686,7 @@ jobs:
           '
 
   e2e-functional:
+    name: e2e-functional (${{ matrix.project }}${{ matrix.shard && format(', {0}', matrix.shard) || '' }})${{ fromJSON(needs.detect-changes.outputs.labels || '{}')[matrix.project] }}
     runs-on: ubuntu-24.04
     container:
       image: mcr.microsoft.com/playwright:v1.66.1-noble
@@ -702,16 +721,19 @@ jobs:
           persist-credentials: false
       - uses: ./.github/actions/setup
       - name: Download build artifact
+        if: ${{ !fromJSON(needs.detect-changes.outputs.skip || '{}')[matrix.project] }}
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           name: next-build
           path: .next/
       - name: Start preview server
+        if: ${{ !fromJSON(needs.detect-changes.outputs.skip || '{}')[matrix.project] }}
         run: pnpm start > /tmp/server-${{ matrix.project }}.log 2>&1 &
         env:
           DEPLOY_SALT: ci-build-salt
           E2E_LINKS_FEED_FIXTURE: tests/e2e/fixtures/links-feed.json
       - name: Wait for server
+        if: ${{ !fromJSON(needs.detect-changes.outputs.skip || '{}')[matrix.project] }}
         id: server
         run: |
           pnpm exec wait-on http://localhost:3000 --timeout 30000 || {
@@ -720,15 +742,31 @@ jobs:
             exit 1
           }
       - name: Run functional e2e (tests/e2e specs)
-        if: ${{ !endsWith(matrix.project, '-components') }}
+        if: ${{ !endsWith(matrix.project, '-components') && !fromJSON(needs.detect-changes.outputs.pages || '{}')[matrix.project] && !fromJSON(needs.detect-changes.outputs.skip || '{}')[matrix.project] }}
         env:
           PWTEST_SHARD_WEIGHTS: ${{ startsWith(matrix.project, 'webkit-') && '28:40:32' || matrix.project == 'chromium' && '46:54' || '' }}
         run: pnpm playwright test --project=${{ matrix.project }} --grep-invert=@timing --shard=${{ matrix.shard || '1/1' }} tests/e2e/
       - name: Run timed e2e specs alone (one worker, one shard)
-        if: ${{ !cancelled() && steps.server.outcome == 'success' && !endsWith(matrix.project, '-components') && startsWith(matrix.shard || '1/1', '1/') }}
+        if: ${{ !cancelled() && steps.server.outcome == 'success' && !endsWith(matrix.project, '-components') && startsWith(matrix.shard || '1/1', '1/') && !fromJSON(needs.detect-changes.outputs.pages || '{}')[matrix.project] }}
         run: pnpm playwright test --project=${{ matrix.project }} --grep=@timing --workers=1 --output=test-results/timing tests/e2e/
+      - name: Run selected page specs
+        if: ${{ !endsWith(matrix.project, '-components') && fromJSON(needs.detect-changes.outputs.pages || '{}')[matrix.project] }}
+        env:
+          SPECS: ${{ fromJSON(needs.detect-changes.outputs.pages || '{}')[matrix.project] }}
+          PWTEST_SHARD_WEIGHTS: ${{ startsWith(matrix.project, 'webkit-') && '28:40:32' || matrix.project == 'chromium' && '46:54' || '' }}
+        run: pnpm playwright test --project=${{ matrix.project }} --grep-invert=@timing --shard=${{ matrix.shard || '1/1' }} --pass-with-no-tests $SPECS
+      - name: Run selected timed page specs
+        if: ${{ !cancelled() && steps.server.outcome == 'success' && !endsWith(matrix.project, '-components') && startsWith(matrix.shard || '1/1', '1/') && fromJSON(needs.detect-changes.outputs.pages || '{}')[matrix.project] }}
+        env:
+          SPECS: ${{ fromJSON(needs.detect-changes.outputs.pages || '{}')[matrix.project] }}
+        run: pnpm playwright test --project=${{ matrix.project }} --grep=@timing --workers=1 --output=test-results/timing --pass-with-no-tests $SPECS
+      - name: Reuse an earlier page pass
+        if: ${{ !endsWith(matrix.project, '-components') && !(!fromJSON(needs.detect-changes.outputs.skip || '{}')[matrix.project]) }}
+        env:
+          REUSED: ${{ fromJSON(needs.detect-changes.outputs.notes || '{}')[matrix.project] }}
+        run: echo "$REUSED"
       - name: Run functional e2e (co-located component specs)
-        if: endsWith(matrix.project, '-components')
+        if: endsWith(matrix.project, '-components') && !fromJSON(needs.detect-changes.outputs.reused || '{}')[matrix.project]
         run: pnpm playwright test --project=${{ matrix.project }}
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: failure()
@@ -744,12 +782,21 @@ jobs:
 
   detect-changes:
     runs-on: ubuntu-24.04
-    timeout-minutes: 2
+    timeout-minutes: 3
+    permissions:
+      contents: read
+      actions: read
+      pull-requests: read
     outputs:
       ai: ${{ steps.check.outputs.ai }}
       app: ${{ steps.check.outputs.app }}
       ui: ${{ steps.check.outputs.ui }}
       contact: ${{ steps.check.outputs.contact }}
+      reused: ${{ steps.relist.outputs.reused || steps.reuse.outputs.reused }}
+      skip: ${{ steps.relist.outputs.skip || steps.reuse.outputs.skip }}
+      labels: ${{ steps.relist.outputs.labels || steps.reuse.outputs.labels }}
+      pages: ${{ steps.relist.outputs.pages || steps.reuse.outputs.pages }}
+      notes: ${{ steps.relist.outputs.notes || steps.reuse.outputs.notes }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -765,6 +812,38 @@ jobs:
           HEAD_SHA: ${{ github.event.pull_request.head.sha }}
           EVENT_NAME: ${{ github.event_name }}
         run: node scripts/ci/detect-changes.ts
+      - name: Plan which browser steps an earlier pass already covers
+        id: reuse
+        env:
+          GH_TOKEN: ${{ github.token }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+          HEAD_REF: ${{ github.event.pull_request.head.ref }}
+          HEAD_REPOSITORY: ${{ github.event.pull_request.head.repo.full_name }}
+          BASE_REF: ${{ github.event.pull_request.base.ref }}
+          DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+        run: node scripts/ci/reuse-plan.ts
+      - name: Install the dependencies the listing needs
+        uses: ./.github/actions/setup
+        continue-on-error: true
+        timeout-minutes: 1
+        with:
+          install: ${{ steps.reuse.outputs.install }}
+          cache: ${{ steps.reuse.outputs.install }}
+      - name: Plan again, listing the shards that did not pass
+        id: relist
+        if: steps.reuse.outputs.install == 'true'
+        continue-on-error: true
+        timeout-minutes: 1
+        env:
+          GH_TOKEN: ${{ github.token }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+          HEAD_REF: ${{ github.event.pull_request.head.ref }}
+          HEAD_REPOSITORY: ${{ github.event.pull_request.head.repo.full_name }}
+          BASE_REF: ${{ github.event.pull_request.base.ref }}
+          DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+        run: node scripts/ci/reuse-plan.ts
 
   e2e-visual-chromium:
     runs-on: ubuntu-24.04

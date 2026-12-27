@@ -7,7 +7,6 @@ import { readComponentsCss } from '@/__tests__/helpers/components-css';
 import { declValue, rulesWithSelector } from '@/__tests__/helpers/css-rules';
 import { measured } from '@/content/measured';
 import { SITE_LOCALE } from '@/content/site-locale';
-import { ASK_MODEL } from '@/features/ask/server/model';
 
 const getAskMetricsMock = vi.fn();
 const getScoresMock = vi.fn();
@@ -84,16 +83,14 @@ describe('AiMetricsSection: on-page AI eval/cost metrics (RSC)', () => {
     );
   });
 
-  it('marks stale eval data while keeping the measured values and timestamp', async () => {
-    vi.useFakeTimers();
-    vi.setSystemTime(new Date('2026-10-28T12:00:00Z'));
+  it('marks an eval of another model stale while keeping the measured values and timestamp', async () => {
     getAskMetricsMock.mockResolvedValue({
       evalPassRate: 0.95,
       jailbreakResistance: 1,
       p95LatencyMs: 2840,
       costPerAnswer: 0.0021,
       lastRun: '2026-10-01T12:00:00Z',
-      featureModel: ASK_MODEL,
+      featureModel: 'anthropic/claude-haiku-4-5',
     });
     const html = await renderData();
     const doc = new DOMParser().parseFromString(html, 'text/html');

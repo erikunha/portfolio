@@ -34,7 +34,7 @@ export const CONSTANT_ONLY_MODULES = [
 export default {
   packageManager: 'pnpm',
   testRunner: 'vitest',
-  plugins: ['@stryker-mutator/vitest-runner'],
+  plugins: [new URL('scripts/gates/mutation-changed-load-time.ts', import.meta.url).href],
   coverageAnalysis: 'perTest',
   vitest: { pool: 'forks' },
   dryRunTimeoutMinutes: 30,

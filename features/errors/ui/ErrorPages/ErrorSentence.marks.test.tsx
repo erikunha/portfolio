@@ -1,4 +1,4 @@
-import { render } from '@testing-library/react';
+import { render, screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 import { errorsContent } from '@/content/errors';
 import { SITE_LOCALES } from '@/content/site-locale';
@@ -11,14 +11,11 @@ const SENTENCES = SITE_LOCALES.flatMap((locale) => [
 
 describe.each(SENTENCES)('the marks of the $screen sentence, $locale', ({ parts }) => {
   it('flow inside their control, after the last word, and stay out of its name', () => {
-    const { container } = render(<ErrorSentence parts={parts} onRetry={vi.fn()} />);
-    const controls = [...container.querySelectorAll('.err-say')];
+    render(<ErrorSentence parts={parts} onRetry={vi.fn()} />);
 
-    expect(controls).toHaveLength(parts.length);
-    for (const [index, { label, mark = '' }] of parts.entries()) {
-      const control = controls[index] as HTMLElement;
+    for (const { label, href, mark = '' } of parts) {
+      const control = screen.getByRole(href ? 'link' : 'button', { name: label });
       expect(control.textContent).toBe(`${label}${mark}`);
-      expect(control).toHaveAccessibleName(label);
     }
   });
 });

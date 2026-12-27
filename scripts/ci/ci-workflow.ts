@@ -286,7 +286,7 @@ function topologicalOrder(jobs: Record<string, WorkflowJob>): string[] {
 
 const LOCAL_ACTION_PREFIX = './';
 const COMPOSITE = 'composite';
-const CALLER_STEP_KEYS = ['id', 'name', 'uses', 'with'];
+const CALLER_STEP_KEYS = ['id', 'name', 'uses', 'with', 'continue-on-error', 'timeout-minutes'];
 const INPUT_CONDITION = /^inputs\.([\w-]+)\s*==\s*'([^']*)'$/;
 
 const readLocalAction: ActionLoader = (path) =>
@@ -320,7 +320,7 @@ function expandLocalAction(scope: string, caller: RawStep, load: ActionLoader): 
     Object.entries(action.inputs ?? {}).map(([name, input]) => [name, input.default ?? '']),
   );
   const inputs = { ...stringifyRecord(defaults), ...stringifyRecord(caller.with) };
-  return (action.runs.steps ?? []).flatMap((step, index) => {
+  const expanded = (action.runs.steps ?? []).flatMap((step, index) => {
     const stepScope = `${scope} action ${caller.uses} step ${step.name ?? index + 1}`;
     if (step.if === undefined) return [toStep(stepScope, step)];
     const condition = INPUT_CONDITION.exec(String(step.if));
@@ -334,6 +334,9 @@ function expandLocalAction(scope: string, caller: RawStep, load: ActionLoader): 
     const { if: _resolved, ...unconditional } = step;
     return [toStep(stepScope, unconditional)];
   });
+  return continueOnError(scope, caller['continue-on-error'])
+    ? expanded.map((step) => ({ ...step, continueOnError: true }))
+    : expanded;
 }
 
 export function parseWorkflow(text: string, loadAction: ActionLoader = readLocalAction): Workflow {

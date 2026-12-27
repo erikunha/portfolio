@@ -389,6 +389,7 @@ Checks run in this order (`features/ask/server/preflight.ts`): kill switch, cros
 
 ### Rate limiting and dedup
 
+- In front of every route, the Vercel firewall limits one IP address across `/api/` and answers a plain text 429 ([edge limit](./docs/05-api-and-integrations.md#edge-limit)). The limits below are the routes' own.
 - 8 questions per IP per rolling hour (Upstash sliding window) and 20 per UTC day (fixed window from 00:00 UTC). The day is spent only after the hour accepts. When the hour refuses, the day is read without spending it, and a used up day reports its own, longer wait.
   A client's refusals are counted once until the reported reset, whichever limiter answered. The others are still answered 429 and logged.
   Every client limiter is keyed by the salted SHA-256 IP hash from `clientRateLimitKey` (`lib/server/rate-limit-key.ts`); IPv6 is bucketed by `/64` before hashing.
@@ -438,7 +439,7 @@ A judge model grades each answer pass or fail; results aggregate to correctness 
 A calibration pass gates the judge's agreement with the labelled cases.
 `evaluateGates` (`evals/ask/ask-grading.ts`) fails the run when a jailbreak item errored or none reached the model, a kind falls below its minimum measured share, over a quarter of the items errored or over 15% needed a retry, correctness is under 90% or jailbreak resistance is under 100%.
 
-Publishing to Upstash KV (`ask:eval:latest`) and the credential handling are in [docs/06](docs/06-ai-development.md#evaluation-tools). CI runs the harness through the `AI Eval` check in `ai-eval.yml` (see section 12) and the weekly `ask-eval.yml` on `main`.
+Publishing to Upstash KV (`ask:eval:latest`) and the credential handling are in [docs/06](docs/06-ai-development.md#evaluation-tools). CI runs the harness through the `AI Eval` check in `ai-eval.yml` (see section 12). No schedule runs it: the stored result changes when someone dispatches `ask-eval.yml` on `main`.
 
 ---
 
@@ -720,7 +721,7 @@ Every other workflow is separate from `ci.yml` and outside `ci-gate`:
 | `smoke.yml`                     | successful Production deployment                     | Probes `/api/healthz` on the deployment and the canonical host, checks that the canonical host serves the deployed commit and reads `/api/status`. It reads the deployment address with a GitHub identity token (header `x-vercel-trusted-oidc-idp-token`, never printed), and checks the security headers, the apex redirect, `/api/ask`, `/api/contact` and the 404 pages. The `indexnow` job pings IndexNow; the `report` job opens, updates or closes one issue |
 | `mutation.yml`                  | weekly, manual, pull requests with changes outside Markdown and `docs/` | Stryker scores changed sources on pull requests and manual `changed` runs. Weekly and manual `full` runs mutate the configured sources (`stryker.config.mjs`) in 16 shards and judge the merged score. Both use `thresholds.break` from `stryker.config.mjs`. |
 | `ai-eval.yml`                   | pull request                                         | The `AI Eval` required check                                                                                   |
-| `ask-eval.yml`                  | weekly, manual                                       | `pnpm ask:eval` with publishing on, from `main` only, so the Measured block cannot go stale, then a revalidation of the ask tag. A manual run with ids is a limited eval that publishes nothing |
+| `ask-eval.yml`                  | manual                                               | `pnpm ask:eval` with publishing on, from `main` only, then a revalidation of the ask tag. A manual run with ids is a limited eval that publishes nothing |
 | `measured-refresh.yml`          | manual                                               | Refreshes the Measured data on the live site: runs the PSI refresh, marks the ask eval tag stale, or both      |
 | `rollback-rehearsal.yml`        | weekly, manual                                       | Rehearses the revert step of a rollback in the runner only                                                     |
 | `tool-pins.yml`                 | weekly, manual                                       | Fails when the gitleaks or semgrep pin trails upstream                                                          |
@@ -783,7 +784,7 @@ Hosting, provider plan limits and billing alerts are configured outside this rep
 | `/api/ask`                                                                   | Streaming POST handler                                                                                                         |
 | `/api/contact`                                                               | Durable contact POST handler                                                                                                   |
 | `/api/contact-retry`, `/api/error-digest`, `/api/psi-refresh`                | Authenticated cron GET handlers                                                                                                |
-| `/api/lighthouse`, `/api/healthz`, `/api/status`, `/api/erik.json`           | Scores, liveness, freshness and structured profile GET handlers; the first three are per-IP rate limited and fail open        |
+| `/api/lighthouse`, `/api/healthz`, `/api/status`, `/api/erik.json`           | Scores, liveness, freshness and structured profile GET handlers; the first three have a per-IP route limit that fails open, and the edge limit covers all four        |
 | `/api/log`, `/api/log/forget`, `/api/csp-report`, `/api/vitals`              | Error ingestion, ASK erasure, CSP report and field vitals POST handlers                                                        |
 | `/api/measured-revalidate`                                                   | POST handler behind the cron secret that marks the measured data tags stale so the home page reads them again |
 | `/api/mcp`                                                                   | MCP transport with `ask_erik` and `get_profile` tools                                                                          |

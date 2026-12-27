@@ -1,7 +1,7 @@
 {
   "/cv": {
-    "hash": "19bcc36392c39ae7",
-    "lastModified": "2026-12-26"
+    "hash": "3623253b92e93444",
+    "lastModified": "2026-12-27"
   },
   "/design-system/changelog": {
     "hash": "b3ee30071784583d",
@@ -45,7 +45,7 @@
   },
   "/design-system/primitives/cmd-line": {
     "hash": "3de6786b4743cc0c",
-    "lastModified": "2026-12-26"
+    "lastModified": "2026-12-27"
   },
   "/design-system/primitives/copybutton": {
     "hash": "4ae2e2ecb09f698f",
@@ -73,7 +73,7 @@
   },
   "/design-system/primitives/terminal-panel": {
     "hash": "e8abbbe9ef363abe",
-    "lastModified": "2026-12-26"
+    "lastModified": "2026-12-27"
   },
   "/design-system/primitives/window-chrome": {
     "hash": "c21110d981e00d79",
@@ -84,39 +84,39 @@
     "lastModified": "2026-12-26"
   },
   "/links/en": {
-    "hash": "710df8000e5dc024",
-    "lastModified": "2026-12-26"
+    "hash": "4b7142e181c3cd9c",
+    "lastModified": "2026-12-27"
   },
   "/": {
-    "hash": "df2261b05caaee71",
-    "lastModified": "2026-12-26"
+    "hash": "0d18c3da3c6a0f6b",
+    "lastModified": "2026-12-27"
   },
   "/privacy": {
-    "hash": "08a5e5c9d3d7dd1b",
-    "lastModified": "2026-12-26"
+    "hash": "f74005c43305b62c",
+    "lastModified": "2026-12-27"
   },
   "/summary": {
-    "hash": "240fe0b3932d65b2",
-    "lastModified": "2026-12-26"
+    "hash": "1ce663eeb80c15b6",
+    "lastModified": "2026-12-27"
   },
   "/links": {
-    "hash": "79d456b838863381",
-    "lastModified": "2026-12-26"
+    "hash": "31e882c9d2ae3c2c",
+    "lastModified": "2026-12-27"
   },
   "/pt/cv": {
-    "hash": "46f9ebaed3b4c9e2",
-    "lastModified": "2026-12-26"
+    "hash": "2a5cd35f95c1d0be",
+    "lastModified": "2026-12-27"
   },
   "/pt": {
-    "hash": "dce33ed5c57ab4f5",
-    "lastModified": "2026-12-26"
+    "hash": "66d0238b4629095a",
+    "lastModified": "2026-12-27"
   },
   "/pt/privacy": {
-    "hash": "1d203c100a730fde",
-    "lastModified": "2026-12-26"
+    "hash": "a707da536edb2338",
+    "lastModified": "2026-12-27"
   },
   "/pt/summary": {
-    "hash": "ffde32630378953a",
-    "lastModified": "2026-12-26"
+    "hash": "201dda61957d1146",
+    "lastModified": "2026-12-27"
   }
 }

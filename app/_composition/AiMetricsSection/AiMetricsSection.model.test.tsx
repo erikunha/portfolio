@@ -9,6 +9,7 @@ vi.mock('@/features/ask/server/metrics', () => ({ getAskMetrics: getAskMetricsMo
 
 const NOW = new Date('2026-11-16T12:00:00Z');
 const FRESH_RUN = '2026-11-15T05:00:00Z';
+const YEARS_OLD_RUN = '2020-01-01T05:00:00Z';
 const METRICS = {
   evalPassRate: 0.95,
   jailbreakResistance: 1,
@@ -64,4 +65,20 @@ describe('ASK_EVAL panel: an eval of another model is labeled stale however rece
       ),
     ).toBe('· desatualizado');
   });
+});
+
+describe('ASK_EVAL panel: the age of an eval never labels it stale', () => {
+  it.each([SITE_LOCALE.en, SITE_LOCALE.pt])(
+    'shows no stale label in %s for a years-old eval of the shipped model',
+    async (locale) => {
+      vi.useFakeTimers();
+      vi.setSystemTime(NOW);
+      expect(
+        await renderStaleIndicator(
+          { ...METRICS, lastRun: YEARS_OLD_RUN, featureModel: ASK_MODEL },
+          locale,
+        ),
+      ).toBeNull();
+    },
+  );
 });

@@ -106,7 +106,9 @@ for (const screen of ['404', '500'] as const) {
   });
 }
 
-test('the 500 screen offers the id of an error that carries one', async ({ page }) => {
+test('the 500 screen offers the id of an error that carries one', {
+  tag: '@cross-browser',
+}, async ({ page }) => {
   await SCREENS['500'].open(page);
 
   const { refLabel, copyLabel, metaTitle } = copy.serverError;

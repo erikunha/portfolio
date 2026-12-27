@@ -84,15 +84,15 @@ The minutes cache life retries a failed read.
 
 Git hooks and CI run deterministic checks on every change. `claude-review.yml` runs only on a `/claude-review` comment from an owner, member or collaborator, and it is never a merge requirement. Nothing in CI reads the review threads. Plan review is a convention in `AGENTS.md`, and API review follows `.claude/rules/api-boundary.md`.
 
-The mutation and AI evaluation workflows run on different schedules.
+Mutation testing runs on pull requests and weekly. The paid AI evaluation runs only on request.
 
 - Pull requests that change files outside Markdown and `docs/` run Stryker's initial test suite and score the selected changed sources. A manual `changed` run uses `origin/main` as its base. Weekly and manual `full` runs mutate the configured sources in 16 shards, and a guard fails the run that ends without a merged score or under `thresholds.break`. The separate CI canary requires a test assertion to kill a mutant in its target file. The Stryker score counts both kills and timeouts.
-- The paid eval lives in `ai-eval.yml`, not `ci.yml`. See [06](./06-ai-development.md#evaluation-tools). It pays only when the `ai-eval` label is added. The weekly `ask-eval.yml` workflow runs the eval on `main`.
+- The paid eval lives in `ai-eval.yml`, not `ci.yml`. See [06](./06-ai-development.md#evaluation-tools). It pays only when the `ai-eval` label is added. No schedule runs it; a manual dispatch of `ask-eval.yml` runs the eval on `main`.
 
 ## Performance and visual coverage differs by surface
 
 The per-route JS checker evaluates every route in the build's route manifest.
-Both Lighthouse configurations collect the home page, `/pt`, `/cv`, `/summary`, `/links`, `/links/en` and every design-system page.
+Both Lighthouse configurations collect `/`, `/cv`, `/summary`, `/privacy`, their `/pt` twins, `/links`, `/links/en` and every design-system page.
 Both disable the INP assertion, because navigation-mode Lighthouse cannot interact; INP is held by the lab guard `tests/inp/inp.spec.ts` (doc 08), which covers the shell input, MOTION toggle, section menu, contact fields and mixer knob on the home page only.
 
 The home and design-system performance gates therefore do not establish latency or visual performance on every route.
@@ -126,7 +126,7 @@ On 2026-12-23, local runs of the pull request part job, limited to related tests
 
 The `redact-pii.ts` runs were also limited to its own tests and two route tests.
 Another file with such constants and no load test can still read low, and turn the pull request job red with no weak test behind it.
-The full run has not been repeated since the load tests were added.
+The full run of 2026-12-24 ([run 51559063139](https://github.com/erikunha/portfolio/actions/runs/51559063139), which includes the load tests) scored the four files as in the last column, and 89.1% over all 169 files it mutated.
 
 ## The drawer exit spec once saw no slide
 

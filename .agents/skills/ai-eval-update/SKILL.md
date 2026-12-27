@@ -15,15 +15,15 @@ maintenance details.
 - The paid CI run is OPT-IN. `.github/workflows/ai-eval.yml` has one job, `AI Eval`, a required
   status check that reports on every pull request. A fork, a closed pull request and a diff that
   does not touch the LLM path pass with a logged reason, and so does an LLM content hash equal to
-  the one of the merge base, such as for a test edit. Any other pull request passes only when
-  the last run of its LLM content hash (`AI_PATHS` files at the head commit plus the `ai` and
-  `@ai-sdk/*` versions, test files left out) passed on that pull request, with or without the
-  label. Without that pass, adding the `ai-eval` label runs the paid eval (about US$1), and every
+  the one of the merge base, such as for a test edit, a contact form message or a log pattern.
+  Any other pull request passes only when the last run of its LLM content hash (the prompt
+  baseline, the code that shapes an answer or decides the verdict, the `ask:eval` scripts and the
+  `ai` and `@ai-sdk/*` versions) passed on that pull request, with or without the label. Without that pass, adding the `ai-eval` label runs the paid eval (about US$1), and every
   other event fails without paying with
   `LLM content <hash> <was never evaluated on this pull request | last failed>; add the ai-eval label (remove it first if it is already on) to evaluate it, about US$1`.
   A pull request created with the label also sends a `labeled` event, and that event pays once.
-  A Dependabot event never pays. The workflow never removes the label. The standing coverage is
-  the weekly `ask-eval` workflow on `main`, which can also be dispatched by hand on any branch.
+  A Dependabot event never pays. The workflow never removes the label. No schedule runs the
+  eval: the `ask-eval` workflow is dispatched by hand, on `main` or any branch.
 
 ## Run it
 
@@ -45,14 +45,23 @@ With
 (`judgeRepeatReasons`, `repeatReasons`) beside the verdicts, so a flip can be read afterwards.
 
 The `ai-eval.yml` workflow runs the same `pnpm ask:eval`. Its LLM path is `AI_PATHS` in
-`scripts/ci/detect-changes-paths.ts`, the one list `detect-changes` and the content hash both read,
-computed rather than listed: the import closure (`scripts/lib/import-closure.ts`) of the ask route,
+`scripts/ci/detect-changes-paths.ts`, which says whether the check looks at all, computed rather than listed: the import closure (`scripts/lib/import-closure.ts`) of the ask route,
 `evals/ask/runner.ts`, the shell's `ask-request.ts` and `useAskStream.client.ts` and every non-test
 source file in `app/api/ask/`, `features/ask/server/`, `features/ask/wire/`, `lib/server/`,
 `lib/agent/` and `evals/ask/`, plus a short manual list (those directories, `features/ask/` as a
 whole, `scripts/eval/`, and `ai-eval.yml`). A new import joins the list without an edit;
 `scripts/__tests__/ai-paths-llm-coverage.test.ts` names the prompt, facts, model, route, shell,
-judge, corpus, calibration and runner files it must cover. The eval step has a 15-minute timeout,
+judge, corpus, calibration and runner files it must cover.
+
+Whether it pays is the content hash (`scripts/ci/ai-eval-hash.ts`). A module new to the runner's
+imports counts as shaping the answer until `scripts/ci/ai-eval-inputs.ts` lists it, and
+`scripts/__tests__/ai-eval-pay-inputs.test.ts` fails until then. List it as unable to change an
+answer only when it can neither change what the model receives, the text of the answer nor the
+verdict, and give each of its exports a reason in `scripts/__tests__/ai-eval-not-hashed.test.ts`.
+A content file may be held by the prompt baseline only while every text field the judge reads from it
+is one the prompt renders (`evals/ask/ground-truth-in-prompt.test.ts`).
+
+The eval step has a 15-minute timeout,
 so a slow Gateway run can hit the limit and fail the check.
 Remove and add the label again (it is transient, not a quality failure) rather than bumping the
 timeout on a one-off.
@@ -154,8 +163,9 @@ Adding a request per item (retries, extra turns) means raising that size.
   cost breakdown: `featureCostUsd` is the production per-answer spend, metered from the route's token usage for `featureCostMeasuredAnswers` answers (the rest are filled with the metered mean, or an estimate when none resolved), `judgeCostUsd` is
   grading overhead and includes BOTH the calibration and corpus judge calls, every repeat included).
 - Live: Upstash Redis key `ask:eval:latest` (`ASK_EVAL_RESULT_KEY` in `features/ask/wire/result-key.ts`, imported by
-  `features/ask/server/metrics.ts` and `evals/ask/run-evaluation.ts`); the metrics panel reads this one location. When the panel shows an old
-  date, read the last `ask-eval.yml` run on `main` first: the publish needs `EVAL_PUBLISH_REDIS_REST_URL`
+  `features/ask/server/metrics.ts` and `evals/ask/run-evaluation.ts`); the metrics panel reads this one location. An old date is expected: the
+  key changes only on a dispatch on `main`. When a dispatch leaves the date as it was, read that
+  `ask-eval.yml` run first: the publish needs `EVAL_PUBLISH_REDIS_REST_URL`
   (an http(s) address) and `EVAL_PUBLISH_REDIS_REST_TOKEN`, and the run exits 1 naming the variable when
   either is missing or malformed. Off `main` the workflow passes
   neither and skips the publish.

@@ -42,7 +42,7 @@
 | `pnpm check:discovery` / `pnpm check:lastmod` | Fail when `llms.txt`, `agent.json`, `ard.json` or the title line of `README.md` differ from what `content/` renders, or a page or `content/` file changed without a new sitemap date. Both write nothing and compare file contents, so no git history is read |
 | `pnpm check:test-integrity` | Fails a focused test (`.only`), a test body with no assertion, a skip with no reason string, an untagged fixed real-time wait and an untagged read of application source (the tag is `behavioral-test-allow`) |
 | `pnpm bump:tool <name> <version>` | Rewrites every copy of a pinned scanner version (`gitleaks` or `semgrep`) and, for gitleaks, its sha256 from the release, checked against the downloaded tarball. It writes nothing on an unknown tool, a version that is not `X.Y.Z`, a missing release, a hash mismatch or a copy that differs from the pin. A release younger than 7 days needs `--allow-young` |
-| `pnpm regenerate` | Rewrites every generated file that needs no build (decision index, changelog, the discovery files and the title line of `README.md`, sitemap dates, `docs/generated`, `docs/feature-map.md`, and `public/og.png` when its inputs changed, which needs the Playwright Chromium). It does not rewrite the resume PDFs. It refuses to lower a gate scan floor; after deleting files on purpose run `pnpm baseline:docs --only gate-scan-counts --allow-lower` |
+| `pnpm regenerate` | Rewrites every generated file that needs neither a build nor a browser (decision index, changelog, the discovery files and the title line of `README.md`, sitemap dates, `docs/generated`, `docs/feature-map.md`, `public/og.png` when its inputs changed, which needs the Playwright Chromium, and the assistant prompt baseline, whose diff you read before the commit). It ends by naming what it leaves to a decision or a build, with the command for each. It does not rewrite the resume PDFs. It refuses to lower a gate scan floor; after deleting files on purpose run `pnpm baseline:docs --only gate-scan-counts --allow-lower` |
 | `pnpm decisions:index` / `pnpm check:decisions-index` | Rewrites the decision index after a new entry / checks it against the entries, and fails when a record of the merge base is gone without a line in `docs/decisions/removed.md` (CI names the base in `DECISIONS_BASE`; locally it is `origin/main`) |
 | `pnpm changelog:sync` | Regenerates the design-system changelog page from `(design-system)`-scoped commits |
 | `pnpm run doctor` | Read-only check of the local setup (Node, pnpm, gitleaks, hooks, browsers and more); names a fix for each failed check |
@@ -74,9 +74,16 @@ Anything else is `Timeout`, `RuntimeError`, `CompileError`, `Ignored`, `Pending`
 
 ## The verify chain (the local CI mirror)
 
-`pnpm verify` runs the static gates, then the whole unit suite when they all pass. `pnpm verify:static` stops before the suite and never clears a push. Pre-push runs `pnpm verify:push`, described below.
+`pnpm verify` runs the static gates, then the whole unit suite when they all pass, except as the next paragraph says. `pnpm verify:static` stops before the suite and never clears a push. Pre-push runs `pnpm verify:push`, described below.
+After a red run, the next `pnpm verify` or `pnpm verify:push` in the same worktree runs the failed steps first. A failed unit run is narrowed to the test files it named, including a file over the 45 second budget.
+If they still fail, the run stops: every other step shows as skipped, or as `reused` where the rule below applies. Once they pass, everything else runs. A refused machine lock is not a failure: the static steps run, the suite shows the lock reason, and the earlier failure stays recorded.
+A static step that passed on an identical tree does not run again only when its manifest row declares `contentOnly`, which says its result depends on file content alone: it shows as `reused`, with the time and commit of the run that passed it. A new gate has no declaration, so it always runs until someone adds one. `typecheck` (reads `.next/types`), `check:client-naming` (reads an environment variable), `check:decisions-index` (reads `HEAD`, the `origin/main` merge base and `DECISIONS_BASE`) and the unit tests are never reused. A step loses its saved pass when it starts and saves a failure when it ends, so after an interrupted run a step that started and did not finish runs again, while a step that never started keeps its earlier pass for the tree that pass was saved on.
+`pnpm verify --fresh` and `pnpm verify:push --fresh` ignore the record and run everything.
+The record is `verify-record.json` at the path `git rev-parse --git-path verify-record.json` prints, one for each worktree. A record that is missing, unreadable, from another version or older than 72 hours gives a full run.
+An identical tree has the same content in every tracked and new file, the same index file list, the same Node version and the same installed packages (`node_modules/.pnpm/lock.yaml`). No pass is saved when a tracked or new file was written during the run, even if its content was put back. Two limits: a file created and removed during a run is not seen, and ignored files are not compared, so use `--fresh` after you change one that a check reads.
+
 `scripts/ci/verify.ts` runs the `verify` rows of `scripts/gates/manifest.ts` in parallel (cap 4, `--concurrency <n>`), in manifest order.
-`test:coverage` waits for every static step, so a simple error shows in seconds instead of after the suite. The static steps are independent of each other.
+`test:coverage` waits for every static step, so a simple error shows in seconds instead of after the suite. The one exception is a unit run that failed last time: it is tried again first, beside any static step that also failed. The static steps are independent of each other.
 One table prints, a failed step shows its output and the next step the manifest records, and any failure exits 1:
 
 ```
@@ -140,7 +147,7 @@ The static steps above also run in `quality-fast`, except `typecheck`, which has
 
 ### One heavy run at a time
 
-A unit test file over the 45 second budget fails the run. The message names the file, the load average and the CPU count of the machine, so a slow file can be told apart from a loaded machine.
+A unit test file over the 45 second budget fails the run. The message names the file, the load average and the CPU count of the machine, so a slow file can be told apart from a loaded machine. The time counted is wall time, waits for child processes included. A file whose cases each start processes runs those cases concurrently, each in its own directory.
 
 Heavy runs on one machine that overlap fail tests through load alone, so they queue on a lock (`scripts/lib/machine-lock.ts`).
 Every worktree of the same user shares the lock file `~/.cache/erik-portfolio/heavy-checks.lock`.
@@ -344,11 +351,15 @@ Every key named in a `.env*.local` file (names only) is blanked, so the app cann
   Two lists decide, and they differ.
   `AI_PATHS` (`scripts/ci/detect-changes-paths.ts`) says which pull requests touch the LLM path.
   The content hash (`scripts/ci/ai-eval-hash.ts`) says whether the eval is paid for again.
-  It covers only what can change an answer or a verdict: every module `evals/ask/runner.ts` imports, `.github/workflows/ai-eval.yml`, `scripts/eval/`, `tsconfig.json`, `.nvmrc`, the `ask:eval` script and the resolved `ai` and `@ai-sdk/*` versions.
-  An edit of the terminal client or of the error pages changes none of these.
+  It covers only what can change an answer or a verdict.
+  The prompt is read by value, from the committed `__tests__/fixtures/system-prompt.baseline.txt`, which the required unit tests keep equal to the system message the route sends.
+  Code is read as files: what `evals/ask/runner.ts` imports, minus the files `scripts/ci/ai-eval-inputs.ts` lists as held by the baseline or as unable to change an answer.
+  A file on no list counts as shaping the answer, and `scripts/__tests__/ai-eval-pay-inputs.test.ts` fails until it is listed.
+  The `ask:eval` scripts, the resolved `ai` and `@ai-sdk/*` versions and `scripts/eval/empty-module.ts` complete it.
+  The workflow, `.nvmrc`, `tsconfig.json`, contact and page text, log patterns, budget and publishing code are left to the unit tests.
   `scripts/__tests__/ai-eval-unseen-inputs.test.ts` fails when the eval starts to read a file, compute an import or load a new package.
   The `AI Eval` check in `ai-eval.yml` runs it when the `ai-eval` label is added to an open pull request whose LLM content changed and has no passing run.
-  The weekly `ask-eval.yml` workflow runs it on `main`.
+  A manual dispatch of `ask-eval.yml` runs it on `main`; no schedule does.
 
 ## CI/CD
 
@@ -412,7 +423,7 @@ Other workflows (none is in `ci-gate`):
 | `codeql.yml` | push and PR to `main`, Mondays 03:00 UTC, manual | The `analyze` job runs CodeQL analysis of JavaScript and TypeScript with `.github/codeql/codeql-config.yml`. Its `CodeQL` check is required on `main`; the workflow has no path filter, so the check always reports |
 | `mutation.yml` | Sundays 04:00 UTC, manual, and pull requests that change files outside Markdown and `docs/` | A pull request runs the Stryker dry run and scores changed files against its base SHA. A manual `changed` run scores against `origin/main`. The schedule and a manual `full` run execute the dry run and 16 shard jobs, each mutating its own files, then `mutation-score` merges the shard reports, fails the run when it ended without a score (see Weekly mutation score) and writes the score to its summary. |
 | `ai-eval.yml` | pull request opened, synchronize, reopened, labeled, edited | One job, `AI Eval`, with no job-level `if`; the owner makes it a required status check, because GitHub reports a job skipped by its `if` as a success. It passes with a logged reason for a fork, a pull request that is not open (read live through the API, `pull-requests: read`), a diff that does not touch the LLM path (`detect-changes`), and LLM content equal to the merge base. The content is the hash of the head commit's LLM files (`scripts/ci/ai-eval-hash.ts`, test files left out). For other content it reads the markers of the pull request ref through the cache API (`actions: read`). It passes without paying when the last run of the hash passed, whatever the event and the labels. Without that pass, adding the `ai-eval` label runs `pnpm ask:eval`, and any other event fails without paying with `LLM content <hash> <was never evaluated on this pull request \| last failed>; add the ai-eval label (remove it first if it is already on) to evaluate it, about US$1`. Each paying run saves `ai-eval-ran-<hash>-<run>-<attempt>` and confirms it before paying, and `ai-eval-pass-<hash>-<run>-<attempt>` after a pass. An event Dependabot triggered (`github.actor`, never the pull request author; its run cannot read the secret, and a person's push or label on a Dependabot pull request is evaluated) reads the same markers and never pays: it passes only when the last run of the hash passed. Every API read fails closed, a Dependabot token that cannot list the caches included. It never publishes to Redis and never removes the label |
-| `ask-eval.yml` | Mondays 05:00 UTC, manual (inputs `only`, `judge_repeats`) | `pnpm ask:eval`, so `ask:eval:latest` stays fresh for the Measured section. A dispatch with `only` ids runs those ids alone, with no gate and no publishing. On `main` only, it sets `EVAL_PUBLISH=1` and maps the `EVAL_PUBLISH_REDIS_REST_URL` and `EVAL_PUBLISH_REDIS_REST_TOKEN` secrets (a Redis ACL user that can only `SET` `ask:eval:latest`) onto `UPSTASH_REDIS_REST_URL` and `UPSTASH_REDIS_REST_TOKEN`. A first step fails the run when either is empty, and the script exits 1 when the credentials are missing, the URL is not an http(s) address or the Redis write fails. A dispatch from another branch grades without publishing. A step after the eval records, as the job output `publish_attempted`, that the eval ran on `main` with publishing on, whatever its result: the script publishes before it grades, so a gate failure still leaves a published result. The second job `revalidate-home` (`needs: ask-eval`, `if: !cancelled()`, the eval job not skipped and the output `true`, not `success()`) then posts `POST /api/measured-revalidate?target=ask` with the `CRON_SECRET` bearer so the home shows the new metrics at once, also after a gate failure. That job has no checkout, no install and no third-party action, a read-only token, and is the only job of this workflow that holds `CRON_SECRET`; without the secret it prints a notice and skips, and a failed call is a warning, never a failed eval |
+| `ask-eval.yml` | manual (inputs `only`, `judge_repeats`) | `pnpm ask:eval`; on `main` it publishes the `ask:eval:latest` result that the Measured section reads. A dispatch with `only` ids runs those ids alone, with no gate and no publishing. On `main` only, it sets `EVAL_PUBLISH=1` and maps the `EVAL_PUBLISH_REDIS_REST_URL` and `EVAL_PUBLISH_REDIS_REST_TOKEN` secrets (a Redis ACL user that can only `SET` `ask:eval:latest`) onto `UPSTASH_REDIS_REST_URL` and `UPSTASH_REDIS_REST_TOKEN`. A first step fails the run when either is empty, and the script exits 1 when the credentials are missing, the URL is not an http(s) address or the Redis write fails. A dispatch from another branch grades without publishing. A step after the eval records, as the job output `publish_attempted`, that the eval ran on `main` with publishing on, whatever its result: the script publishes before it grades, so a gate failure still leaves a published result. The second job `revalidate-home` (`needs: ask-eval`, `if: !cancelled()`, the eval job not skipped and the output `true`, not `success()`) then posts `POST /api/measured-revalidate?target=ask` with the `CRON_SECRET` bearer so the home shows the new metrics at once, also after a gate failure. That job has no checkout, no install and no third-party action, a read-only token, and is the only job of this workflow that holds `CRON_SECRET`; without the secret it prints a notice and skips, and a failed call is a warning, never a failed eval |
 | `measured-refresh.yml` | manual only (`target`: `psi`, `ask` or `all`, default `psi`) | Refreshes the Measured data of the static home now, besides the daily cron. It calls `https://www.erikunha.dev` with `Authorization: Bearer ${{ secrets.CRON_SECRET }}`: `psi` runs `GET /api/psi-refresh`, `ask` runs `POST /api/measured-revalidate?target=ask`, `all` runs `GET /api/psi-refresh` and then `POST /api/measured-revalidate?target=all`. It fails the job on a non-2xx and fails closed with a clear error when the `CRON_SECRET` secret is missing. Read-only token, 5 minute timeout, no third-party action |
 | `tool-pins.yml` | Mondays 05:00 UTC, manual | `scripts/gates/check-tool-pins.ts` fails when the pinned gitleaks or semgrep version is behind upstream; `pnpm bump:tool <name> <version>` moves the pin; a nudge, not a merge stop |
 | `rollback-rehearsal.yml` | Mondays 06:00 UTC, manual | weekly rollback rehearsal, below |
@@ -422,9 +433,9 @@ Other workflows (none is in `ci-gate`):
 | `claude-review.yml` | a `/claude-review` PR comment from an owner, member or collaborator | pull-request review, never a merge requirement |
 | `claude.yml` | an `@claude` issue, pull request or review line comment from an owner, member or collaborator | assistant with no shell and no edit tools; it can post inline comments |
 
-**Weekly mutation score.** The weekly run and a manual `full` run measure every mutant again and keep no result between runs. Stryker runs with `ignoreStatic`: a static mutant (one that runs only while a file loads) is ignored, because it would rerun the whole suite. The 16 `mutation` jobs each run `pnpm mutation:shard <index> 16` to list their files (the mutate set split by source size, largest first onto the lightest shard) and mutate them with `scripts/gates/stryker-shard.config.mjs`, which turns Stryker's own break threshold off so the score is judged once. Each shard uploads `mutation-report-shard-<index>`. The `mutation-score` job runs after the shards whatever their result. `pnpm check:mutation-weekly --job-result <result> --expect 16 --out mutation-report.json <reports>` exits 1 and names the cause when a shard failed, timed out or was cancelled, fewer than 16 reports arrived, a report is unreadable, the merged report has no scoreable mutant, or the merged score is under `thresholds.break`. It exits 2 when two reports hold the same source. The merged report is the `mutation-report` artifact.
+**Weekly mutation score.** The weekly run and a manual `full` run measure every mutant again and keep no result between runs. Stryker runs with `ignoreStatic`: a static mutant (one that runs only while a file loads) that no test reaches is ignored, because it would rerun the whole suite. A mutant of a module constant (one outside every function and class) is different. The runner of `scripts/gates/mutation-changed-load-time.ts` gives it to the test files that import the file, and switches it on before they load it. Without this, only the tests that load the file inside a test body run it, so the file's own tests never see it. This holds for every run that starts from `stryker.config.mjs`, local and weekly. A constant of a file that no test imports keeps the Stryker behaviour. The 16 `mutation` jobs each run `pnpm mutation:shard <index> 16` to list their files (the mutate set split by source size, largest first onto the lightest shard) and mutate them with `scripts/gates/stryker-shard.config.mjs`, which turns Stryker's own break threshold off so the score is judged once. Each shard uploads `mutation-report-shard-<index>`. The `mutation-score` job runs after the shards whatever their result. `pnpm check:mutation-weekly --job-result <result> --expect 16 --out mutation-report.json <reports>` exits 1 and names the cause when a shard failed, timed out or was cancelled, fewer than 16 reports arrived, a report is unreadable, the merged report has no scoreable mutant, or the merged score is under `thresholds.break`. It exits 2 when two reports hold the same source. The merged report is the `mutation-report` artifact.
 
-**Changed-file mutation scores.** `pnpm check:mutation-changed` matches changed paths against the source globs and exclusions in `stryker.config.mjs`. Editing or deleting a colocated test selects its source if the source still exists. A file whose diff, with rename detection at 50%, only changes import specifiers and import formatting is not selected, so a move does not count as a change. The run takes up to six files, ranked by lines changed. It names the remaining files in the log and job summary. The weekly run covers them. `pnpm check:mutation-changed` mutates the selected files on one machine. `mutation.yml` splits the same work: `changed-plan` selects the files and cuts them into parts, and `changed-part` mutates one part per job, in parallel, with a 30-minute timeout each. The plan counts the mutants of each file with Stryker's instrumenter, which runs no test. A file with more than 180 mutants is cut between its top-level statements into line ranges of at most 180 mutants each, so no mutant spans a cut. A statement above 180 mutants stays one part, and so does a file with a `Stryker disable` or `restore` comment. The plan job log names each case. A run of top-level statements that hold no function has its mutants evaluated while the file loads. When such a run holds 40 mutants or more, the plan cuts it apart from the rest of the file, and `changed-part` runs those parts with `ignoreStatic` off and only the test files that import the file in the sandbox. Under the repository settings such a mutant runs only the tests that happen to load the file inside a test body, so the file's own tests never see it and every mutant costs a reload of all the others. A part with no importing test file keeps the repository settings, and so does every part of a local run, which mutates whole files. A part applies no score threshold. It uploads `mutation-report-changed-part-<index>` when its run is verified, also with a low score. The `changed-files` job (check name `Stryker mutation score of the changed files`) runs after the parts whatever their result. It joins the parts of each file into one result, merges the files with the merge of the weekly run and gives one verdict over all files, as for one run. It fails when the plan job or a part job did not succeed, or a part delivered no verified report, and it names each part that delivered none. It also fails when the parts of a file leave a gap, overlap or come from another source text, or when a part holds another number of mutants than the plan counted. Its `mutation-report-changed-files` artifact holds the merged `mutation-report.json` and the HTML report of each part. With nothing to mutate, no part starts and the check passes with that reason.
+**Changed-file mutation scores.** `pnpm check:mutation-changed` matches changed paths against the source globs and exclusions in `stryker.config.mjs`. Editing or deleting a colocated test selects its source if the source still exists. A file whose diff, with rename detection at 50%, only changes import specifiers and import formatting is not selected, so a move does not count as a change. The run takes up to six files, ranked by lines changed. It names the remaining files in the log and job summary. The weekly run covers them. `pnpm check:mutation-changed` mutates the selected files on one machine. `mutation.yml` splits the same work: `changed-plan` selects the files and cuts them into parts, and `changed-part` mutates one part per job, in parallel, with a 30-minute timeout each. The plan counts the mutants of each file with Stryker's instrumenter, which runs no test. A file with more than 180 mutants is cut between its top-level statements into line ranges of at most 180 mutants each, so no mutant spans a cut. A statement above 180 mutants stays one part, and so does a file with a `Stryker disable` or `restore` comment. The plan job log names each case. A run of top-level statements that hold no function has its mutants evaluated while the file loads. When such a run holds 40 mutants or more, the plan cuts it apart from the rest of the file, and `changed-part` runs those parts with `ignoreStatic` off and only the test files that import the file in the sandbox. Their sandbox is small, so the initial run of the part is short. A part with no importing test file keeps the repository settings, and so does every part of a local run, which mutates whole files. The runner above still gives their constants to the importing tests. A part applies no score threshold. It uploads `mutation-report-changed-part-<index>` when its run is verified, also with a low score. The `changed-files` job (check name `Stryker mutation score of the changed files`) runs after the parts whatever their result. It joins the parts of each file into one result, merges the files with the merge of the weekly run and gives one verdict over all files, as for one run. It fails when the plan job or a part job did not succeed, or a part delivered no verified report, and it names each part that delivered none. It also fails when the parts of a file leave a gap, overlap or come from another source text, or when a part holds another number of mutants than the plan counted. Its `mutation-report-changed-files` artifact holds the merged `mutation-report.json` and the HTML report of each part. With nothing to mutate, no part starts and the check passes with that reason.
 
 An empty selection exits successfully before starting Stryker. When a source is selected, Stryker starts a fresh sandbox inside the checkout and runs Vitest discovery. Full and changed-file runs exclude each other's temporary directories and link the checkout's root `node_modules` directly into their sandboxes. The gate reads the changed Git paths as UTF-8, checks which files Stryker instrumented and matches every planned mutant ID to the final JSON. A filename with undecodable bytes yields exit 2. A declaration file can finish with zero mutants. If two source paths share one key in the native report, the gate cannot assign the score and exits 2.
 
@@ -446,7 +457,7 @@ The rest of the file shapes version updates, so it acts only if the limit is rai
 Both run in jobs that only download an artifact and run no repository command (`__tests__/ci/ci-privilege-split.test.ts`).
 `semgrep` takes `security-events: write` to upload SARIF.
 `claude-review` takes `pull-requests: write`, `issues: read`, `checks: read`, `statuses: read`, `id-token: write` and `actions: read`.
-In `ci.yml`, `quality-fast` also takes `pull-requests: read`, `dependency-review` `pull-requests: write`, the two Lighthouse legs `statuses: write` and `e2e-visual-chromium` `actions: read`; `test` and `performance` take no scope (`{}`).
+In `ci.yml`, `detect-changes` also takes `actions: read` and `pull-requests: read`, `quality-fast` `pull-requests: read`, `dependency-review` `pull-requests: write`, the two Lighthouse legs `statuses: write` and `e2e-visual-chromium` `actions: read`; `test` and `performance` take no scope (`{}`).
 `codeql.yml` takes `security-events: write` and `actions: read`, `ai-eval.yml` `actions: read` and `pull-requests: read`, `claude.yml` `id-token: write`, `pull-requests: write`, `issues: write` and `actions: read`, and `high-risk-label.yml` `pull-requests: write`.
 `lockfile-resolution-probe.yml` and the `report` jobs of `smoke.yml` and `rollback-rehearsal.yml` take `issues: write`. In `smoke.yml`, the `smoke` job takes `id-token: write` and `indexnow` `contents: read`.
 `__tests__/ci/workflow-permissions.test.ts` fails a workflow with no top-level block or a broader one.
@@ -461,7 +472,71 @@ It runs LHCI on the home URL only (desktop, then mobile) as advisory, beside `te
 Do not disable a gate to merge.
 Fix the property (doc 08).
 
-Both desktop and mobile collect `/`, `/pt`, `/cv`, `/summary`, `/links`, `/links/en` and every design-system route listed in their configs. Run `pnpm lhci` and `pnpm lhci:mobile` against a production server. Both run `scripts/ci/lighthouse-ci.ts`, which starts the collection again, up to three in total, when Lighthouse reports `NO_NAVSTART` (the trace holds no navigation, so nothing was scored). It logs a warning each time. A low score or a page that does not load fails at once.
+Both desktop and mobile collect `/`, `/cv`, `/summary`, `/privacy`, their `/pt` twins, `/links`, `/links/en` and every design-system page. `__tests__/ci/lighthouse-page-coverage.test.ts` fails when a page file or a sitemap address is missing from either config. The only exceptions are the two catch-all pages that answer 404. Run `pnpm lhci` and `pnpm lhci:mobile` against a production server. Both run `scripts/ci/lighthouse-ci.ts`, which starts the collection again, up to three in total, when Lighthouse reports `NO_NAVSTART` (the trace holds no navigation, so nothing was scored). It logs a warning each time. A low score or a page that does not load fails at once.
+
+### Reused browser steps
+
+On a pull request, `detect-changes` also runs `scripts/ci/reuse-plan.ts`.
+A Lighthouse, lab INP, axe or component browser step does not run again when it passed in an earlier run of the same pull request and every file it reads is the same.
+The job still ends, and its name says `reused from <commit>`.
+The run summary lists each reused step with a link to the run that passed it.
+
+The record is GitHub's own job history.
+Each of these job names carries `[base <sha>]`, the base commit of the tested merge.
+The planner rebuilds the earlier tree with `git merge-tree` from that base and the run's head, and compares it with the current one.
+A step reads every tracked file except `tests/e2e/**/*.ts`, `docs/**/*.md`, `__tests__/` and `scripts/__tests__/`, plus any of those that its code imports.
+The fixtures and the stall reporter count as read.
+The inputs are `scripts/lib/reuse-inputs.ts`.
+
+Only a step that ran and passed counts.
+A skipped, reused or cancelled step is not a pass, and a later failure on the same inputs cancels an earlier pass.
+A later failure on a commit that a force push removed cancels it too, because its inputs can no longer be compared.
+The runner image is not compared: Lighthouse uses the Chrome installed there, so a pass can outlive an image update until the record expires.
+
+Every step runs when:
+
+- the event is not a pull request, so `main` always runs everything;
+- the pull request comes from a fork, or its base is not `main`;
+- the branch ever opened a pull request into another base, or a pull request of it changed base;
+- the pull request touches `.github/`, `scripts/ci/` or `scripts/lib/`;
+- the record is missing, unreadable or older than 72 hours;
+- browser test code computes an import, or a helper that no spec imports changed;
+- you choose "Re-run all jobs". "Re-run failed jobs" keeps the first plan.
+
+A reused Lighthouse step posts no commit status.
+Renaming one of these jobs or steps loses the record, so the step runs.
+
+#### Page specs
+
+The page legs (`e2e-functional` without `-components`) choose spec files, not whole steps.
+The choice is made per project, and Playwright shards the chosen files over the same matrix.
+The code is `scripts/lib/reuse-specs.ts`.
+
+The record of a project is its newest earlier run that ran the two full steps and whose tree differs from this one only in files the app does not read.
+A file runs again when:
+
+- its shard did not pass in that run: failed, cancelled, skipped or missing. The files of that shard are listed with `playwright test --list` on the earlier tree, never taken from the shard number of the new run;
+- it, or a file it imports, changed since that run;
+- it imports, directly or not, a file that reads through `fs` or `child_process`, and anything changed.
+
+A selected run uses the steps `Run selected page specs` and `Run selected timed page specs`.
+Their passes are not a record: the next push compares with the last full run again.
+A project with nothing to run still passes: its step `Reuse an earlier page pass` prints `reused from <commit>` and the run link.
+
+A project runs every spec file, besides the cases above, when:
+
+- an app file, a fixture, a config or the lockfile changed;
+- any file was deleted or renamed;
+- the record used another shard layout;
+- a selected run newer than the record failed, because which files it ran is not recorded;
+- a newer failure is on a commit that cannot be read;
+- a shard cannot be listed, or the selection already holds every spec file.
+
+The file and input rules judge one record. When the newest record cannot be used, an older one may be, and the shards that failed in the newer one are listed on its tree and run too.
+
+Listing needs the dependencies, so `detect-changes` installs them and plans a second time only when a shard did not pass.
+The install and the second plan each have one minute. If either fails or runs out, the first plan stands, and each project that needed a listing runs every spec file.
+A flaky test in a file the push cannot reach does not run on that push. The full run on `main` still runs it.
 
 ### High-risk label
 
@@ -484,7 +559,8 @@ Otherwise the owner creates it once with `gh label create high-risk --color B602
 `rollback-rehearsal.yml` runs Mondays 06:00 UTC and on manual dispatch.
 It checks that `git revert HEAD` still produces a tree that installs, typechecks, passes its tests and builds.
 It is read-only toward production: it never pushes, never calls Vercel and holds no Vercel token.
-`vercel rollback` and `vercel promote` change production, so no workflow runs them; a person rehearses them by hand.
+It covers the slow path only, the revert on `main`.
+`vercel rollback` and `vercel promote` change production, so no workflow runs them; a person rehearses them by hand. The steps and timings are under "Rollback" in [`review-merge-release.md`](handbook/review-merge-release.md#rollback).
 
 A revert conflict or any failed step fails the `rehearse` job.
 The `report` job then opens one issue titled "Rollback rehearsal failed", or comments on the open one, and only that job holds `issues: write`.
@@ -506,7 +582,7 @@ Large features use an **integration branch + sub-PRs** (`feat/<feature>` ← `fe
 - **Platform:** Vercel (Fluid Compute, Node runtime) end-to-end. Push to `main` (via PR) deploys.
 - **Cron:** schedules are in `vercel.json`.
 - **Post-deploy:** `smoke.yml` verifies the production deployment (healthz, deployed commit, status freshness, headers, liveness, 404 pages) and keeps one issue open while a check fails or finds degraded data; its `indexnow` job then tells IndexNow which sitemap URLs changed (never fails the run).
-- **Emergency rollback:** `vercel rollback <previous-url>` restores the site, a revert pull request fixes `main`, and `vercel promote <new-url>` turns the automatic promotion back on. The steps are under "Rollback" in [`review-merge-release.md`](handbook/review-merge-release.md#rollback).
+- **Emergency rollback:** `vercel rollback <previous-url>` restores the site, a revert pull request fixes `main`, and `vercel promote <new-url>` turns the automatic promotion back on. Until a deployment is promoted, new merges do not go live. The steps are under "Rollback" in [`review-merge-release.md`](handbook/review-merge-release.md#rollback).
 - **Rollback rehearsal:** `rollback-rehearsal.yml` proves that the latest commit can be reverted. See "Weekly rollback rehearsal" under CI/CD.
 
 ## Dependency hygiene
@@ -615,7 +691,7 @@ gh run watch                                         # follow the run
 | Contact message given up   | `contactGiveUps` in `/api/status` is above 0: the retry stopped after 24 hours or its last attempt. The ids are in `contact:outbox:gave-up`, and each message stays at `contact:msg:<id>` for its 90 days. Answer the person, then clear the id with the [runbook](./handbook/review-merge-release.md#clearing-a-given-up-contact-message) |
 | Scheduled job stopped      | `jobs` in `/api/status` has `overdue: true`, or `null` when no run was ever recorded; check the cron runs in the Vercel dashboard. For `error-digest` also check `RESEND_API_KEY`: a digest it cannot mail records no run |
 | A gated job skipped on a PR | `detect-changes` found no path in its list; read `scripts/ci/detect-changes-paths.ts` |
-| `ask:eval` red in CI       | the gate failure code printed by the run (`evals/ask/ask-grading.ts`); the artifact `ask-eval-result` (`ask-eval-result-scheduled` from `ask-eval.yml`) holds every graded item |
+| `ask:eval` red in CI       | the gate failure code printed by the run (`evals/ask/ask-grading.ts`); the artifact `ask-eval-result` (`ask-eval-result-manual` from `ask-eval.yml`) holds every graded item |
 
 `APP_PATHS`, `UI_PATHS`, `CONTACT_PATHS` and `AI_PATHS` in `scripts/ci/detect-changes-paths.ts` hold the current CI path filters.
 Every git-tracked file must be in a path list, `IGNORED_PATHS` or `NO_JOB_PATTERNS`, or `check:detect-changes-paths` fails.

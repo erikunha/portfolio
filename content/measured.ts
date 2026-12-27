@@ -6,8 +6,6 @@ export type { Measured };
 
 import { SITE_LOCALE, type SiteLocale } from './site-locale';
 
-const WEEK_MS = 604_800_000;
-
 const askEvalFor = (locale: SiteLocale): Measured['ask'] => {
   const pt = locale === SITE_LOCALE.pt;
   return {
@@ -84,7 +82,6 @@ const measuredFor = (locale: SiteLocale): Measured => {
       costPrecision: 4,
       dateLength: 10,
       millisecondsPerSecond: 1000,
-      askStaleAfterMs: WEEK_MS,
       empty: '-',
     },
     title: pt ? 'Medições' : 'Measured',
@@ -155,8 +152,8 @@ export const MEASURED_FORMAT = measured[SITE_LOCALE.en].format;
 
 export function metricTimestamp(
   iso: string | undefined,
-  staleAfterMs: number,
   locale: SiteLocale = SITE_LOCALE.en,
+  staleAfterMs?: number,
 ) {
   const timestamp = iso ? new Date(iso).getTime() : Number.NaN;
   const valid = Number.isFinite(timestamp);
@@ -165,6 +162,6 @@ export function metricTimestamp(
     label: valid
       ? new Date(timestamp).toISOString().slice(0, MEASURED_FORMAT.dateLength)
       : measured[locale].unknownTimestamp,
-    stale: valid && Date.now() - timestamp > staleAfterMs,
+    stale: valid && staleAfterMs !== undefined && Date.now() - timestamp > staleAfterMs,
   };
 }

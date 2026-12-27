@@ -28,4 +28,5 @@ Call `recover()` before `flushall()` so an injected failure cannot block cleanup
 Look up controls by role and accessible name, then by visible text. Use structural selectors for markup or styling that has no accessible equivalent. Keep the remaining counts by folder in `__tests__/meta/unit-query-folders.json`.
 
 Control asynchronous work with a deferred promise or fake clock. Use fixed frames for stream decoding and vary byte boundaries independently of the expected output.
+A fake clock does not wait for work outside the test thread. `tests/mocks/on-thread-digest-setup.ts` makes `crypto.subtle.digest` settle on it in `unit-node`. Await other such work (`fs/promises`, zlib, DNS, other `crypto.subtle` methods, a lazy `import()`) before the clock moves.
 A browser test sets its viewport from `tests/e2e/_helpers/geometry.ts`, never from a number, and takes `test` from `tests/e2e/_helpers/test.ts` (it contains the WebKit navigation stall and stubs `**/api/vitals`). A browser test that launches its own browser hands it to `guardBrowser`. A CSS or layout property jsdom cannot compute is asserted in a `*.e2e.ts` file on the computed style.

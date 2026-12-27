@@ -7,7 +7,7 @@ import { parseWorkflow, workflowEnvFor } from '../ci/ci-workflow';
 
 const ROOT = process.cwd();
 const PORT = 4321;
-const EXPECTED_URLS_PER_PROFILE = 26;
+const EXPECTED_URLS_PER_PROFILE = 30;
 const TOKEN_VARIABLE = 'LHCI_GITHUB_TOKEN';
 const SUFFIX_VARIABLE = 'LHCI_GITHUB_STATUS_CONTEXT_SUFFIX';
 const FILESYSTEM_TARGET = 'filesystem';
