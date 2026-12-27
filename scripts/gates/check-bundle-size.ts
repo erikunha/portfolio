@@ -90,12 +90,12 @@ try {
   const errorPageChunks = chunks.filter((name) =>
     readFileSync(join(CHUNKS_DIR, name), 'utf8').includes(GLOBAL_ERROR_PAGE_MARK),
   );
-  if (errorPageChunks.length > 1) {
+  if (errorPageChunks.length !== 1) {
     console.log(
-      `FAIL  the global error page ships in ${errorPageChunks.length} client chunks: ${errorPageChunks.join(', ')}`,
+      `FAIL  the global error page ships in ${errorPageChunks.length} client chunks, expected 1: ${errorPageChunks.join(', ')}`,
     );
     console.log(
-      '      Keep its import in instrumentation-client.ts, so every later chunk reuses the startup copy.',
+      '      In several chunks: keep its import in instrumentation-client.ts, so later chunks reuse the startup copy. In none: GLOBAL_ERROR_PAGE_MARK no longer matches the page.',
     );
     failed = true;
   }

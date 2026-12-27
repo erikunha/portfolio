@@ -18,6 +18,12 @@ const BYTES_PER_KB = 1024;
 const SIZE_SEARCH_LIMIT = 200;
 const EMPTY_DIR_EXIT_CODE = 2;
 const HEAVY_BUNDLE_BYTES = 230 * BYTES_PER_KB;
+const ERROR_PAGE = Buffer.from(
+  renderToStaticMarkup(
+    createElement(GlobalErrorPage, { error: new Error('x'), retry: () => undefined }),
+  ),
+);
+const ERROR_PAGE_TEXT = Buffer.from('ui-monospace, SFMono-Regular, Menlo, Consolas, monospace');
 const MANIFEST_REL = '.next/diagnostics/route-bundle-stats.json';
 
 let dir: string;
@@ -25,10 +31,10 @@ let dir: string;
 const run = (maxKb: number) =>
   spawnSync(TSX, [SCRIPT, '--max-client-kb', String(maxKb)], { cwd: dir, encoding: 'utf8' });
 
-function bodyWithGzipBytes(target: number): Buffer {
-  let length = target;
+function bodyWithGzipBytes(target: number, text: Buffer): Buffer {
+  let length = target - text.length;
   for (let attempt = 0; attempt < SIZE_SEARCH_LIMIT; attempt++) {
-    const body = randomBytes(length);
+    const body = Buffer.concat([text, randomBytes(length)]);
     const actual = gzipSync(body).length;
     if (actual === target) return body;
     length += target - actual;
@@ -42,9 +48,11 @@ function writeManifest(homeChunk: string) {
   writeFileSync(join(dir, MANIFEST_REL), JSON.stringify(routes));
 }
 
-function writeChunk(name: string, gzipTarget: number, body = bodyWithGzipBytes(gzipTarget)) {
+function writeChunk(name: string, gzipTarget: number, given?: Buffer) {
+  const first = !existsSync(join(dir, MANIFEST_REL));
+  const body = given ?? bodyWithGzipBytes(gzipTarget, first ? ERROR_PAGE_TEXT : Buffer.alloc(0));
   writeFileSync(join(dir, CHUNK_DIR_REL, name), body);
-  if (!existsSync(join(dir, MANIFEST_REL))) writeManifest(name);
+  if (first) writeManifest(name);
   return body;
 }
 
@@ -87,9 +95,10 @@ describe('check-bundle-size.ts', { timeout: SUBPROCESS_TEST_TIMEOUT_MS }, () => 
   });
 
   it('counts identical copies of one chunk twice', () => {
-    const body = writeChunk('copy-a.js', 2500);
+    writeChunk('startup.js', 500);
+    const body = writeChunk('copy-a.js', 2000);
     expect(run(4).status).toBe(0);
-    writeChunk('copy-b.js', 2500, body);
+    writeChunk('copy-b.js', 2000, body);
     expect(run(4).status).toBe(1);
   });
 
@@ -127,7 +136,7 @@ describe('check-bundle-size.ts', { timeout: SUBPROCESS_TEST_TIMEOUT_MS }, () => 
   });
 
   it('prints where the total goes: home first load, home on demand and outside home', () => {
-    const islandReference = Buffer.from('e.l("static/chunks/island.js")');
+    const islandReference = Buffer.from(`e.l("static/chunks/island.js")${ERROR_PAGE_TEXT}`);
     writeChunk('home.js', gzipSync(islandReference).length, islandReference);
     writeChunk('island.js', 1500);
     writeChunk('other.js', 1000);
@@ -141,18 +150,20 @@ describe('check-bundle-size.ts', { timeout: SUBPROCESS_TEST_TIMEOUT_MS }, () => 
   });
 
   it('accepts the global error page in one chunk and fails it in a second one', () => {
-    const page = Buffer.from(
-      renderToStaticMarkup(
-        createElement(GlobalErrorPage, { error: new Error('x'), retry: () => undefined }),
-      ),
-    );
-    writeChunk('startup.js', gzipSync(page).length, page);
+    writeChunk('startup.js', 0, ERROR_PAGE);
     expect(run(220).status).toBe(0);
-    writeChunk('second-root.js', gzipSync(page).length, page);
+    writeChunk('second-root.js', 0, ERROR_PAGE);
     const res = run(220);
     expect(res.status).toBe(1);
     expect(res.stdout).toContain('global error page ships in 2 client chunks');
     expect(res.stdout).toContain('second-root.js');
+  });
+
+  it('fails a build whose chunks hold no global error page', () => {
+    writeChunk('a.js', 0, randomBytes(BYTES_PER_KB));
+    const res = run(220);
+    expect(res.status).toBe(1);
+    expect(res.stdout).toContain('global error page ships in 0 client chunks, expected 1');
   });
 
   it('shows an empty group as zero', () => {

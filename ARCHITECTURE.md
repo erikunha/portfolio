@@ -177,7 +177,7 @@ Vercel Analytics (no pageview for a page nobody opened), the hero boot, the type
 ### Performance budgets in code
 
 - `pnpm route-js-check` fails a route above **165.4KB gzipped** total first-load JS. It reports app-owned JS as the total minus the configured **132.6 KB** framework floor (32.8 KB of headroom). A framework bump moves the floor: re-measure and change floor and total together.
-- `pnpm bundle-check` gates the sum of every client chunk at **220 KB** (unrounded gzip bytes; a module two chunks carry counts twice) and fails on an empty chunk directory. It cannot see a per-route regression. It also fails when the largest server route trace passes 6 MB, and when the global error page ships in a second chunk.
+- `pnpm bundle-check` gates the sum of every client chunk at **220 KB** (unrounded gzip bytes; a module two chunks carry counts twice) and fails on an empty chunk directory. It cannot see a per-route regression. It also fails when the largest server route trace passes 6 MB, and when the global error page does not ship in exactly one chunk.
 - `instrumentation-client.ts` imports the global error page. Every route already downloads it, and the import puts it in the startup code that every later chunk reuses. Without it, the root `global-error.tsx` builds for itself and the lazy chunks each carry their own copy of its modules.
 - `pnpm gates:flight-payload` fails when the brotli size of the inline RSC flight chunks in the `/` and `/pt` documents passes the budget in `scripts/gates/flight-payload.budget.json`. A content object passed to an island, or a sentence used as a React key, is paid on every visit.
 - `pnpm gates:critical-bytes` gates per-route document and render-blocking CSS bytes.
