@@ -364,11 +364,7 @@ const ENDINGS: Ending[] = [
       `${states.stderrCommand} ${HTTP_STATUS.internalServerError} ${ui.serverError}${hint}`,
     ),
   ),
-  replyOf(
-    'an empty body',
-    () => new Response(null),
-    ended(ui.bodyUnavailable, '', `${ui.errorPrefix} ${ui.bodyUnavailable} ${states.retry}`),
-  ),
+  replyOf('an empty body', () => new Response(null), unanswered),
   {
     name: 'the network going offline',
     keepsStreamOpenWhileTyping: true,

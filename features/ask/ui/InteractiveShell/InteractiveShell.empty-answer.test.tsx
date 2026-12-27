@@ -91,7 +91,7 @@ describe.each(Object.values(SITE_LOCALE))('a question that brought no text (%s)'
       'notStarted',
       true,
     ],
-    ['the answer had no body', () => new Response(null), 'noAnswer', false],
+    ['the answer had no body', () => new Response(null), 'noAnswer', true],
   ] as const)('offers to ask again when %s', async (_name, reply, sentence, writeTo) => {
     const { view, user, fetchMock } = await ask(locale, reply);
     const log = view.getByRole('log');

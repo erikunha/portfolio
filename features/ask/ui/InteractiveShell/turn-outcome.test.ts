@@ -85,11 +85,11 @@ describe.each(Object.values(SITE_LOCALE))('how a question ended, in %s', (locale
     });
   });
 
-  it('offers to ask again when the answer had no body', () => {
+  it('offers to ask again when the answer had no body, and keeps the way to write', () => {
     expect(decide({ type: 'noBody' })).toEqual({
       message: ENDING_WORDS[locale].noAnswer,
       error: true,
-      detail: { retry: COMMAND },
+      detail: { retry: COMMAND, hint: true },
     });
   });
 

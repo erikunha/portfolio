@@ -29,6 +29,10 @@ function failed(message: string, detail: FailureDetail = {}): TurnOutcome {
   return { message, error: true, detail };
 }
 
+function nothingReceived(command: string, ui: ShellUi): TurnOutcome {
+  return failed(ui.bodyUnavailable, { retry: command, hint: true });
+}
+
 function serverFailure(
   message: string,
   turn: { command: string; text: string },
@@ -36,8 +40,7 @@ function serverFailure(
 ): TurnOutcome {
   if (message.startsWith(GUARD_ABORT_PREFIX)) return failed(ui.answerWithheld);
   if (message.startsWith(REFUSAL_PREFIX)) return failed(message.slice(REFUSAL_PREFIX.length));
-  const retry = turn.command;
-  return turn.text ? failed(message, { retry }) : failed(ui.bodyUnavailable, { retry, hint: true });
+  return turn.text ? failed(message, { retry: turn.command }) : nothingReceived(turn.command, ui);
 }
 
 export function outcomeOf(
@@ -64,7 +67,7 @@ export function outcomeOf(
         : failed(message, detail);
     }
     case 'noBody':
-      return failed(ui.bodyUnavailable, { retry: turn.command });
+      return nothingReceived(turn.command, ui);
     case 'network':
       return failed(ending.online ? ui.networkError : ui.offline);
     case 'timeout': {
