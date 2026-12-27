@@ -17,7 +17,6 @@ const SHOT_WINDOW = {
 export const SHOT_OUTPUT_WIDTH: Record<ShotSize, number> = { desktop: 1632, phone: 780 };
 const SECTION_WIDTH: Record<ShotSize, number> = { desktop: 1136, phone: 358 };
 export const SHOT_MARGIN = 16;
-const SHOT_FADE = 56;
 const WHOLE_LIMIT = 1.12;
 const PAN_LIMIT = 1.5;
 
@@ -68,18 +67,9 @@ function isLongShot(size: ShotSize, id: string) {
 export function shotFrame(size: ShotSize, id: string, section = storedSection(size, id)) {
   const width = section.width + 2 * SHOT_MARGIN;
   const framed = section.height + 2 * SHOT_MARGIN;
-  if (!isLongShot(size, id)) {
-    return { width, height: framed, long: false, fade: 0, truncated: false };
-  }
-  const fade = (SHOT_FADE * width) / SHOT_WINDOW[size].width;
+  if (!isLongShot(size, id)) return { width, height: framed, long: false };
   const limit = fittingHeight(size, section.width) * PAN_LIMIT;
-  return {
-    width,
-    height: Math.min(framed, limit) + fade,
-    long: true,
-    fade,
-    truncated: framed > limit,
-  };
+  return { width, height: Math.min(framed, limit), long: true };
 }
 
 export const shotAsset = (locale: SiteLocale, size: ShotSize, kind: ShotKind, id: string) =>

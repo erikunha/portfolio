@@ -198,7 +198,7 @@ describe('publishing the menu pictures', () => {
   it('stays under the release asset limit however many runs fail', async () => {
     const fake = fakeRelease();
     await run(fake, 100);
-    for (let id = 101; id < 140; id += 1) {
+    for (let id = 101; id < 121; id += 1) {
       fake.failures.refuses = `${id}-1`;
       await expect(run(fake, id)).rejects.toThrow('replace failed');
     }

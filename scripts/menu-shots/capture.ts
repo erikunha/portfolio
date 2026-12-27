@@ -26,7 +26,14 @@ const UNCOUNTED_ROUTES = [
   '**/_vercel/speed-insights/**',
 ];
 const PIXEL_RATIO = 2;
-const ENCODING = { quality: 55, chromaSubsampling: '4:4:4', effort: 4 } as const;
+const ENCODING = { chromaSubsampling: '4:4:4', effort: 4 } as const;
+const BEST_QUALITY = 55;
+const LOWER_QUALITY = 50;
+const LOWEST_QUALITY = 45;
+const QUALITIES = [BEST_QUALITY, LOWER_QUALITY, LOWEST_QUALITY];
+const BUDGET_KB = 110;
+const BYTES_PER_KB = 1024;
+const PICTURE_BUDGET_BYTES = BUDGET_KB * BYTES_PER_KB;
 const STRIP_SCALE: Record<ShotSize, number> = { desktop: 0.25, phone: 0.4 };
 const LIT_CHANNEL = 48;
 const MIN_LIT_SHARE = 0.005;
@@ -77,11 +84,19 @@ async function shoot({ session, blank }: Camera, { asset, width, clip }: Frame):
     clip: { ...clip, scale: 1 },
   });
   await assertPainted(blank, asset, data);
-  const { data: bytes, info } = await sharp(Buffer.from(data, 'base64'))
+  const resized = await sharp(Buffer.from(data, 'base64'))
     .resize({ width: Math.round(width), kernel: 'lanczos3' })
-    .avif(ENCODING)
-    .toBuffer({ resolveWithObject: true });
-  return { asset, bytes, width: info.width, height: info.height };
+    .png()
+    .toBuffer();
+  for (const quality of QUALITIES) {
+    const { data: bytes, info } = await sharp(resized)
+      .avif({ ...ENCODING, quality })
+      .toBuffer({ resolveWithObject: true });
+    if (bytes.length <= PICTURE_BUDGET_BYTES) {
+      return { asset, bytes, width: info.width, height: info.height };
+    }
+  }
+  throw new Error(`menu shot ${asset} is over ${PICTURE_BUDGET_BYTES} B at every quality`);
 }
 
 function showOnly(node: Element) {
@@ -96,12 +111,6 @@ function showOnly(node: Element) {
   return () => {
     for (const [element, visibility] of hidden) element.style.visibility = visibility;
   };
-}
-
-function fadeOut({ top, height }: { top: number; height: number }) {
-  const veil = document.body.appendChild(document.createElement('div'));
-  veil.style.cssText = `position:absolute;left:0;right:0;top:${top}px;height:${2 * height}px;z-index:2147483647;background:linear-gradient(transparent,#000 ${height}px)`;
-  return () => veil.remove();
 }
 
 type Target = { section: Locator; size: ShotSize; id: string; asset: string };
@@ -121,14 +130,7 @@ async function shootWindow(camera: Camera, { section, size, id, asset }: Target)
     width: frame.width,
     height: frame.height,
   };
-  const unveil = frame.truncated
-    ? await section.page().evaluateHandle(fadeOut, {
-        top: clip.y + frame.height - 2 * frame.fade,
-        height: frame.fade,
-      })
-    : undefined;
   const shot = await shoot(camera, { asset, width: SHOT_OUTPUT_WIDTH[size], clip });
-  await unveil?.evaluate((remove) => remove());
   await restore.evaluate((show) => show());
   return { shot, frame: { section: sectionBox, content, clip, long: frame.long } };
 }
