@@ -336,7 +336,7 @@ It adds to the `ask:guard:{date}:{kind}` counter (`features/ask/server/guard-cou
 - **Report-only probe.** `Content-Security-Policy-Report-Only` is `connect-src 'self'`, `script-src-attr 'none'`, `style-src-elem 'self'`, `style-src-attr 'unsafe-inline'` and the two reporting directives.
   `disposition: report` with `effectiveDirective: connect-src` means a request went to a host the probe would refuse, such as the Vercel analytics hosts.
   `disposition: report` with `script-src-attr` means an inline event-handler attribute, and with `style-src-elem` an inline `<style>` element; the enforced policy allows both, and enforcing the probe would block them.
-  A Playwright screenshot in WebKit also raises a `style-src-elem` report, with no source and no sample, because it adds a `<style>` element for a moment.
+  A Playwright screenshot in WebKit also raises a `style-src-elem` report, which [lesson 67](./handbook/lessons.md) explains.
   `style-src-attr` is in the probe at the enforced value, so it is expected to stay silent.
   Every other directive reports only with `disposition: enforce`.
   `tests/e2e/contracts/csp-report-only-delivery.spec.ts` forces a `connect-src` violation, and `tests/e2e/contracts/csp-inline-surface.spec.ts` walks its route list in Chromium and WebKit and fails on any violation.

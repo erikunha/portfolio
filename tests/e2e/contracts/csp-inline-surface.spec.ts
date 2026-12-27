@@ -17,7 +17,10 @@ const PROBED_DIRECTIVES: readonly string[] = [
 const VIOLATION_LOG = '__cspViolations';
 const REPORT_OBSERVATION_WINDOW_MS = 750;
 const SCREENSHOT_ROUTE = '/cv';
+const LOADABLE_IMAGE = '/icon.svg';
 const UNLOADABLE_IMAGE = 'data:,';
+const SCREENSHOT_REPORT_GONE =
+  'Playwright no longer adds a style element before a WebKit screenshot: remove this case and lesson 67';
 const HOME_ROUTES: readonly string[] = PUBLIC_ROUTES.home;
 const ROUTES = [...Object.values(PUBLIC_ROUTES).flat(), ...DS_ROUTES];
 
@@ -63,6 +66,14 @@ function probeReports(violations: readonly Violation[], directive: string): Viol
   );
 }
 
+function addImageWithInlineHandler(page: Page, source: string): Promise<void> {
+  return page.evaluate((src) => {
+    const host = document.createElement('div');
+    host.innerHTML = `<img src="${src}" alt="" onerror="void 0">`;
+    document.body.append(host);
+  }, source);
+}
+
 test.describe('csp report-only inline surface', { tag: '@cross-browser' }, () => {
   test('the probe header carries the three inline directives and the enforced one stays loose', async ({
     page,
@@ -96,28 +107,33 @@ test.describe('csp report-only inline surface', { tag: '@cross-browser' }, () =>
 
   test('negative control: an inline handler and a style element fire the probe', async ({
     page,
+    browserName,
   }) => {
+    const handlerReports = async () =>
+      probeReports(await readViolations(page), SCRIPT_ATTR_DIRECTIVE).length;
     await recordViolations(page);
     await page.goto('/');
     await expect(page.locator('#main-content')).toBeAttached();
     expect(await readViolations(page)).toEqual([]);
 
-    await page.evaluate((source) => {
-      const host = document.createElement('div');
-      host.innerHTML = `<img src="${source}" alt="" onerror="void 0">`;
-      document.body.append(host);
+    if (browserName === 'chromium') {
+      await addImageWithInlineHandler(page, LOADABLE_IMAGE);
+      await expect.poll(handlerReports).toBeGreaterThan(0);
+    }
+    const reportsBefore = await handlerReports();
+    await addImageWithInlineHandler(page, UNLOADABLE_IMAGE);
+    await page.evaluate(() => {
       const style = document.createElement('style');
       style.textContent = 'body { outline-color: transparent; }';
       document.head.append(style);
       const styled = document.createElement('div');
       styled.setAttribute('style', 'color: red');
       document.body.append(styled);
-    }, UNLOADABLE_IMAGE);
-    for (const directive of [SCRIPT_ATTR_DIRECTIVE, STYLE_ELEM_DIRECTIVE]) {
-      await expect
-        .poll(async () => probeReports(await readViolations(page), directive).length)
-        .toBeGreaterThan(0);
-    }
+    });
+    await expect.poll(handlerReports).toBeGreaterThan(reportsBefore);
+    await expect
+      .poll(async () => probeReports(await readViolations(page), STYLE_ELEM_DIRECTIVE).length)
+      .toBeGreaterThan(0);
     const violations = await readPageLogAfterWindow<Violation>(
       page,
       VIOLATION_LOG,
@@ -143,7 +159,9 @@ test.describe('csp report-only inline surface', { tag: '@cross-browser' }, () =>
     await page.screenshot();
 
     await expect
-      .poll(async () => probeReports(await readViolations(page), STYLE_ELEM_DIRECTIVE).length)
+      .poll(async () => probeReports(await readViolations(page), STYLE_ELEM_DIRECTIVE).length, {
+        message: SCREENSHOT_REPORT_GONE,
+      })
       .toBeGreaterThan(0);
     await expect(page.locator('style')).toHaveCount(0);
   });

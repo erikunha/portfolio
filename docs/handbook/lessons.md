@@ -243,8 +243,9 @@ The prompt for a manual or agent review that applies these rules to a diff is `d
     with `.not.toBeNull()`. An assertion that the result is defined passes with the element missing.
     Check: read the assertion on every `querySelector` result in the test.
 67. A Playwright screenshot in WebKit appends a `<style>` element to the page and removes it, so the
-    report-only probe reports `style-src-elem` with an empty sample and source. Read policy violations
-    before the first screenshot. Do not change the policy or the page for this report. WebKit also
+    report-only probe reports `style-src-elem`. The report names no element, because it is gone, and no
+    source, because the injected script has no URL. Read policy violations before the first
+    screenshot. Do not change the policy or the page for this report. WebKit also
     checks an inline handler only when it runs, so a `script-src-attr` control makes the handler run.
     Check: `tests/e2e/contracts/csp-inline-surface.spec.ts`.
 
