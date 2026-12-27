@@ -30,12 +30,11 @@ function correctWhenSettled(target: HTMLElement, aim: number) {
   window.addEventListener(
     'scrollend',
     () => {
+      if (Math.abs(window.scrollY - aim) > AIM_TOLERANCE_PX) return;
       cancel();
-      if (Math.abs(window.scrollY - aim) <= AIM_TOLERANCE_PX) {
-        target.scrollIntoView({ block: 'start' });
-      }
+      target.scrollIntoView({ block: 'start' });
     },
-    { once: true, signal },
+    { signal },
   );
   for (const type of USER_SCROLL_EVENTS) {
     window.addEventListener(type, cancel, { once: true, passive: true, signal });

@@ -18,6 +18,7 @@ const MOTION = [
 ] as const;
 
 type Route = 'header link' | 'menu link' | 'direct address';
+type SectionId = (typeof SECTION_ID)[keyof typeof SECTION_ID];
 
 function atRest(page: Page): Promise<void> {
   return page.evaluate(
@@ -47,8 +48,13 @@ function titleBelowBars(page: Page, id: string = PROJECTS): Promise<number> {
   }, BAR_SELECTOR);
 }
 
-async function follow(page: Page, locale: SiteLocale, route: Route): Promise<void> {
-  const href = sectionPath(locale, PROJECTS);
+async function follow(
+  page: Page,
+  locale: SiteLocale,
+  route: Route,
+  id: SectionId = PROJECTS,
+): Promise<void> {
+  const href = sectionPath(locale, id);
   if (route === 'direct address') {
     await page.goto(href);
     return;
@@ -92,6 +98,23 @@ for (const locale of Object.values(SITE_LOCALE)) {
   }
 }
 
+for (const size of SIZES) {
+  for (const motion of MOTION) {
+    test(`the title of a far section clears the header: menu link, motion ${motion.name}, at ${size.width}px`, {
+      tag: '@cross-browser',
+    }, async ({ page }) => {
+      await motion.prepare(page);
+      await page.setViewportSize(size);
+
+      await follow(page, SITE_LOCALE.pt, 'menu link', SECTION_ID.career);
+
+      await atRest(page);
+      await expect(page.locator(`#${SECTION_ID.career} h2`)).toBeInViewport();
+      await expect.poll(() => titleBelowBars(page, SECTION_ID.career)).toBeGreaterThanOrEqual(0);
+    });
+  }
+}
+
 const READER_SCROLL_Y = 300;
 const UNDER_WAY_PX = 200;
 const MOMENTS = ['while the page scrolls', 'once it rests'] as const;
@@ -116,9 +139,9 @@ const TAKEOVERS = {
 
 const scrollPosition = (page: Page) => page.evaluate(() => Math.round(window.scrollY));
 
-async function startHeaderJump(page: Page): Promise<void> {
+async function startHeaderJump(page: Page, id: SectionId = PROJECTS): Promise<void> {
   await page.setViewportSize(LAPTOP_16);
-  await follow(page, SITE_LOCALE.pt, 'header link');
+  await follow(page, SITE_LOCALE.pt, 'header link', id);
   await page.waitForFunction((past) => window.scrollY > past, UNDER_WAY_PX);
 }
 
@@ -146,14 +169,18 @@ test.describe('a section link never takes the scroll from the reader', {
     }
   }
 
-  test('a second link wins over the first', async ({ page }) => {
-    await startHeaderJump(page);
+  test('a second link wins over the first, and still comes to rest on its mark', async ({
+    page,
+  }) => {
+    await startHeaderJump(page, CONTACT);
 
-    await page.locator(`.desktop-topbar a[href="${sectionPath(SITE_LOCALE.pt, CONTACT)}"]`).click();
+    await page
+      .locator(`.desktop-topbar a[href="${sectionPath(SITE_LOCALE.pt, PROJECTS)}"]`)
+      .click();
 
     await atRest(page);
-    await expect.poll(() => titleBelowBars(page, CONTACT)).toBeGreaterThanOrEqual(0);
-    await expect(page.locator(`#${CONTACT} h2`)).toBeInViewport();
+    await expect.poll(() => titleBelowBars(page)).toBeGreaterThanOrEqual(0);
+    await expect(page.locator(`#${PROJECTS} h2`)).toBeInViewport();
   });
 
   test('a browser without scrollend still arrives and keeps the reader in charge', async ({

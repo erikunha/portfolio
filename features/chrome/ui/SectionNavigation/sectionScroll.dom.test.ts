@@ -143,6 +143,15 @@ describe('sectionScroll', () => {
     expect(scrollIntoView).toHaveBeenCalledTimes(2);
   });
 
+  it('keeps its correction when an interrupted scroll ends on the way', () => {
+    jumpFromTopTo(SECTION, AIM);
+    scrollTo(SHORT_OF_AIM);
+    scrollEnds();
+    scrollTo(AIM);
+    scrollEnds();
+    expect(scrollIntoView).toHaveBeenCalledTimes(2);
+  });
+
   it('leaves a later scroll alone once the jump has ended', () => {
     jumpFromTopTo(SECTION, AIM);
     scrollTo(AIM);
