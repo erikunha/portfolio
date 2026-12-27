@@ -6,10 +6,6 @@ on:
     - cron: "17 5 * * *"
   workflow_dispatch:
 
-concurrency:
-  group: menu-shots
-  cancel-in-progress: false
-
 permissions: {}
 
 env:
@@ -21,6 +17,9 @@ jobs:
       github.event_name != 'deployment_status' ||
       (github.event.deployment_status.state == 'success' &&
       github.event.deployment.environment == 'Production')
+    concurrency:
+      group: menu-shots-capture
+      cancel-in-progress: false
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     permissions:
@@ -51,6 +50,9 @@ jobs:
 
   publish:
     needs: capture
+    concurrency:
+      group: menu-shots-publish
+      cancel-in-progress: false
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     permissions:

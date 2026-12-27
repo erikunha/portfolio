@@ -9,6 +9,7 @@ import {
 } from '@/content/site-locale';
 import { isExpectedConsoleError } from '@/tests/e2e/_helpers/console-errors';
 import { openSectionMenu, waitForHydration } from '@/tests/e2e/_helpers/hydration';
+import { stubMenuPictures } from '@/tests/e2e/_helpers/menu-pictures';
 import { installMockBackend, MOCK_ASK_ANSWER } from '@/tests/e2e/_helpers/mock-backend';
 import { freezeMotion } from '@/tests/e2e/_helpers/motion';
 import { gotoSettled } from '@/tests/e2e/_helpers/streamed';
@@ -72,6 +73,7 @@ test('one visitor session: drawer, shell, contact, language switch, CV and links
   test.slow();
   const state = watch(page);
   await installMockBackend(page, { contact: 'happy', log: 'accept', forget: 'happy' });
+  await stubMenuPictures(page);
   let answering = false;
   await page.route('**/api/ask', (route) =>
     answering

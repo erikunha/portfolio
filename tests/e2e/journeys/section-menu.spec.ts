@@ -1,22 +1,17 @@
 import { SECTION_REGISTRY } from '@/content/section-registry';
 import { MENU_TRIGGER, openSectionMenu } from '@/tests/e2e/_helpers/hydration';
+import { stubMenuPictures } from '@/tests/e2e/_helpers/menu-pictures';
 import { gotoSettled } from '@/tests/e2e/_helpers/streamed';
 import { expect, type Page, test } from '@/tests/e2e/_helpers/test';
 
 const DRAWER = '#section-drawer';
 const SHOWN = `${DRAWER} .wm-shot[data-on]`;
 const OPENER = `${MENU_TRIGGER}:visible`;
-const PICTURE =
-  '<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="800"><rect width="1280" height="800" fill="#00ff41"/></svg>';
 
 const name = (page: Page, id: string) => page.locator(`${DRAWER} .wm-item[data-sec="${id}"]`);
 
 async function openMenu(page: Page, path = '/') {
-  const asked: string[] = [];
-  await page.route('**/menu-shots/**', (route) => {
-    asked.push(new URL(route.request().url()).pathname);
-    return route.fulfill({ contentType: 'image/svg+xml', body: PICTURE });
-  });
+  const asked = await stubMenuPictures(page);
   await gotoSettled(page, path);
   return asked;
 }
@@ -96,7 +91,7 @@ test.describe('without JavaScript', () => {
     await page.goto('/pt');
     await page.locator(OPENER).first().click();
     await expect(page.locator(`${DRAWER} .wm-item`)).toHaveCount(SECTION_REGISTRY.length);
-    await expect(page.locator(`${DRAWER} .wm-view`)).toBeHidden();
+    await expect(page.locator(`${DRAWER} .wm-slot`)).toBeHidden();
     await expect(page.locator(`${DRAWER} [aria-current="location"]`)).toHaveCount(0);
     await page.getByRole('link', { name: 'Ver CV' }).click();
     await expect(page).toHaveURL(/\/pt\/cv$/);
