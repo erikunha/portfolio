@@ -291,7 +291,7 @@
     }
 
     .guitar-node-heading {
-      flex: 1 1 auto;
+      flex: 1 1 8em;
     }
 
     .guitar-node-subtitle,

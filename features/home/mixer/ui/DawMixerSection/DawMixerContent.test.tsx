@@ -206,10 +206,32 @@ const TRACKS = [
   { locale: SITE_LOCALE.en, names: ['RHYTHM', 'LEAD', '2-BUSS'] },
   { locale: SITE_LOCALE.pt, names: ['BASE', 'SOLO', '2-BUSS'] },
 ];
+const DESCRIPTIONS = {
+  [SITE_LOCALE.en]: [
+    'Gretsch · clean strums',
+    'lead with drive · the voice',
+    '2 tracks · mastering',
+  ],
+  [SITE_LOCALE.pt]: [
+    'Gretsch · palhetada limpa',
+    'solo com drive · a voz',
+    '2 faixas · masterização',
+  ],
+};
 const SHORT_PLUGINS = ['DRIVE', 'DELAY', 'SSL', 'TAPE', 'LIMIT'];
 const VIEWS = [
-  { view: 'desktop', render: renderDesktop, plugins: '[data-testid^="plugin-CH"], .plugin-chip' },
-  { view: 'phone', render: renderMobile, plugins: '[data-testid^="plugin-mobile-"]' },
+  {
+    view: 'desktop',
+    render: renderDesktop,
+    plugins: '.plugin-chip',
+    descriptions: '[data-testid="mixer-desc"]',
+  },
+  {
+    view: 'phone',
+    render: renderMobile,
+    plugins: '[data-testid^="plugin-mobile-"]',
+    descriptions: '[data-testid="mx-ref"]',
+  },
 ];
 
 describe('DawMixerContent: the words a visitor reads', () => {
@@ -227,6 +249,16 @@ describe('DawMixerContent: the words a visitor reads', () => {
             plugin,
           ).toBe(true);
         }
+      });
+    }
+  }
+
+  for (const { view, render, descriptions } of VIEWS) {
+    for (const { locale } of TRACKS) {
+      it(`${view} ${locale}: describes each track in the short words`, async () => {
+        const doc = await render(locale);
+        const read = [...doc.querySelectorAll(descriptions)].map((node) => node.textContent);
+        expect(read).toEqual(DESCRIPTIONS[locale]);
       });
     }
   }

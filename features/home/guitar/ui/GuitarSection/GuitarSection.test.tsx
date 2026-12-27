@@ -274,3 +274,11 @@ describe('GuitarSection short words', () => {
     expect(getByText(doc, gigs)).not.toBeNull();
   });
 });
+
+describe('GuitarSection rig words', () => {
+  it('gives the Portuguese chain label and amp line in the short words', () => {
+    const doc = renderContent(PT);
+    expect(getByText(doc, 'SOLO · Gretsch → HX → FOH')).not.toBeNull();
+    expect(getByText(doc, 'sem válvula · IR')).not.toBeNull();
+  });
+});
