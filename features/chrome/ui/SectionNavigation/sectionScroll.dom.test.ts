@@ -5,7 +5,13 @@ import { jumpTarget, jumpToSection } from './sectionScroll';
 const SECTION = 'sec-contact';
 const OTHER_SECTION = 'sec-projects';
 const SHIFTED_TOP = 2800;
-const SETTLED_TOP = 60;
+const UNDER_HEADER_TOP = 21;
+const AIM = 5420;
+const NEAR_PX = 1;
+const SHORT_OF_AIM = 2000;
+const PAST_AIM = 6000;
+const PADDING = 57;
+const MARGIN = 4;
 const CORRECTION_TIMEOUT_PAST_MS = 5000;
 
 let scrollIntoView: ReturnType<typeof vi.fn>;
@@ -20,6 +26,16 @@ function section(id: string) {
 
 function placeAt(id: string, top: number) {
   vi.spyOn(section(id), 'getBoundingClientRect').mockReturnValue({ top } as DOMRect);
+}
+
+function scrollTo(position: number) {
+  vi.stubGlobal('scrollY', position);
+}
+
+function jumpFromTopTo(id: string, top: number) {
+  scrollTo(0);
+  placeAt(id, top);
+  jumpToSection(id);
 }
 
 function scrollEnds() {
@@ -38,6 +54,8 @@ describe('sectionScroll', () => {
 
   afterEach(() => {
     jumpToSection('bio');
+    vi.unstubAllGlobals();
+    document.documentElement.removeAttribute('style');
     vi.useRealTimers();
     document.body.innerHTML = '';
   });
@@ -87,23 +105,51 @@ describe('sectionScroll', () => {
     expect(window.location.pathname + window.location.hash).toBe(`/pt#${SECTION}`);
   });
 
-  it('corrects once when the target is still off its mark as the scroll ends', () => {
-    placeAt(SECTION, SHIFTED_TOP);
-    jumpToSection(SECTION);
+  it('aligns the section once when the scroll ends where it aimed and the section moved', () => {
+    jumpFromTopTo(SECTION, AIM);
+    scrollTo(AIM);
+    placeAt(SECTION, UNDER_HEADER_TOP);
     scrollEnds();
     expect(scrollIntoView).toHaveBeenCalledTimes(2);
+    expect(scrollIntoView).toHaveBeenLastCalledWith({ block: 'start' });
     scrollEnds();
-    expect(
-      scrollIntoView,
-      'the correction listener is spent after one scroll end',
-    ).toHaveBeenCalledTimes(2);
+    expect(scrollIntoView, 'its own scroll end asks for nothing more').toHaveBeenCalledTimes(2);
   });
 
-  it('leaves a jump alone when the target settled inside the limit', () => {
-    placeAt(SECTION, SETTLED_TOP);
-    jumpToSection(SECTION);
+  it('allows the aim the room a fractional scroll position needs', () => {
+    jumpFromTopTo(SECTION, AIM);
+    scrollTo(AIM - NEAR_PX);
+    scrollEnds();
+    expect(scrollIntoView).toHaveBeenCalledTimes(2);
+  });
+
+  it.each([
+    ['short of it', SHORT_OF_AIM],
+    ['past it', PAST_AIM],
+  ])('leaves the reader where a drag of the scroll bar put the page, %s', (_, position) => {
+    jumpFromTopTo(SECTION, AIM);
+    scrollTo(position);
+    placeAt(SECTION, SHIFTED_TOP);
     scrollEnds();
     expect(scrollIntoView).toHaveBeenCalledTimes(1);
+  });
+
+  it('takes the header space into account when it works out the aim', () => {
+    document.documentElement.style.scrollPaddingTop = `${PADDING}px`;
+    section(SECTION).style.scrollMarginTop = `${MARGIN}px`;
+    jumpFromTopTo(SECTION, AIM);
+    scrollTo(AIM - PADDING - MARGIN);
+    scrollEnds();
+    expect(scrollIntoView).toHaveBeenCalledTimes(2);
+  });
+
+  it('leaves a later scroll alone once the jump has ended', () => {
+    jumpFromTopTo(SECTION, AIM);
+    scrollTo(AIM);
+    scrollEnds();
+    scrollTo(PAST_AIM);
+    scrollEnds();
+    expect(scrollIntoView).toHaveBeenCalledTimes(2);
   });
 
   it.each([
@@ -112,8 +158,8 @@ describe('sectionScroll', () => {
     ['keydown', () => new KeyboardEvent('keydown', { key: 'ArrowDown' })],
     ['pointerdown', () => new Event('pointerdown')],
   ])('cancels the correction when the visitor scrolls by %s', (_, makeEvent) => {
-    placeAt(SECTION, SHIFTED_TOP);
-    jumpToSection(SECTION);
+    jumpFromTopTo(SECTION, AIM);
+    scrollTo(AIM);
     window.dispatchEvent(makeEvent());
     scrollEnds();
     expect(
@@ -124,21 +170,22 @@ describe('sectionScroll', () => {
 
   it('cancels a correction that never saw its scroll end', () => {
     vi.useFakeTimers();
-    placeAt(SECTION, SHIFTED_TOP);
-    jumpToSection(SECTION);
+    jumpFromTopTo(SECTION, AIM);
+    scrollTo(AIM);
     vi.advanceTimersByTime(CORRECTION_TIMEOUT_PAST_MS);
     scrollEnds();
     expect(scrollIntoView).toHaveBeenCalledTimes(1);
   });
 
-  it('replaces the pending correction with the newer jump', () => {
-    placeAt(SECTION, SHIFTED_TOP);
-    placeAt(OTHER_SECTION, SHIFTED_TOP);
-    jumpToSection(SECTION);
-    jumpToSection(OTHER_SECTION);
+  it('lets a second jump win over the first', () => {
+    jumpFromTopTo(SECTION, AIM);
+    jumpFromTopTo(OTHER_SECTION, AIM);
+    scrollTo(AIM);
     scrollEnds();
     expect(scrollIntoView).toHaveBeenCalledTimes(3);
     expect(scrollIntoView.mock.contexts.at(-1)).toBe(section(OTHER_SECTION));
+    scrollEnds();
+    expect(scrollIntoView).toHaveBeenCalledTimes(3);
   });
 
   it('drops the pending correction when the next jump is Home', () => {

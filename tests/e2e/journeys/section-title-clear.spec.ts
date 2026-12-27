@@ -1,0 +1,179 @@
+import { SECTION_ID, sectionPath } from '@/content/section-registry';
+import { localizedPath, SITE_LOCALE, type SiteLocale } from '@/content/site-locale';
+import { VIEWPORTS, WIDTH } from '@/tests/e2e/_helpers/geometry';
+import { openSectionMenu } from '@/tests/e2e/_helpers/hydration';
+import { freezeMotion } from '@/tests/e2e/_helpers/motion';
+import { expect, type Page, test } from '@/tests/e2e/_helpers/test';
+
+const LAPTOP_14 = { width: 1512, height: 850 };
+const LAPTOP_16 = { width: 1728, height: 913 };
+const SIZES = [VIEWPORTS.PHONE, VIEWPORTS.DESKTOP, LAPTOP_14, LAPTOP_16] as const;
+const BAR_SELECTOR = '.status-bar, .mobile-title-bar, .desktop-topbar';
+const STILL_FRAMES = 30;
+const PROJECTS = SECTION_ID.projects;
+
+const MOTION = [
+  { name: 'on', prepare: () => Promise.resolve() },
+  { name: 'off', prepare: freezeMotion },
+] as const;
+
+type Route = 'header link' | 'menu link' | 'direct address';
+
+function atRest(page: Page): Promise<void> {
+  return page.evaluate(
+    (frames) =>
+      new Promise<void>((resolve) => {
+        let last = Number.NaN;
+        let still = 0;
+        const read = () => {
+          still = window.scrollY === last ? still + 1 : 0;
+          last = window.scrollY;
+          if (still >= frames) resolve();
+          else requestAnimationFrame(read);
+        };
+        read();
+      }),
+    STILL_FRAMES,
+  );
+}
+
+function titleBelowBars(page: Page, id: string = PROJECTS): Promise<number> {
+  return page.locator(`#${id}`).evaluate((section, bars) => {
+    const bottom = Math.max(
+      ...Array.from(document.querySelectorAll(bars), (bar) => bar.getBoundingClientRect().bottom),
+    );
+    const title = section.querySelector('h2')?.getBoundingClientRect().top ?? Number.NaN;
+    return title - bottom;
+  }, BAR_SELECTOR);
+}
+
+async function follow(page: Page, locale: SiteLocale, route: Route): Promise<void> {
+  const href = sectionPath(locale, PROJECTS);
+  if (route === 'direct address') {
+    await page.goto(href);
+    return;
+  }
+  await page.goto(localizedPath(locale, '/'));
+  await page.waitForLoadState('networkidle');
+  if (route === 'menu link') {
+    await openSectionMenu(page);
+    await page.locator(`#section-nav a[href="${href}"]`).click();
+    return;
+  }
+  await page.locator(`.desktop-topbar a[href="${href}"]`).click();
+}
+
+for (const locale of Object.values(SITE_LOCALE)) {
+  for (const size of SIZES) {
+    const routes: readonly Route[] =
+      size.width < WIDTH.TABLET
+        ? ['menu link', 'direct address']
+        : ['header link', 'menu link', 'direct address'];
+    for (const motion of MOTION) {
+      for (const route of routes) {
+        test(`the section title clears the header: ${route}, motion ${motion.name}, ${locale} at ${size.width}px`, {
+          tag: '@cross-browser',
+        }, async ({ page }) => {
+          await motion.prepare(page);
+          await page.setViewportSize(size);
+
+          await follow(page, locale, route);
+
+          await expect.poll(() => new URL(page.url()).hash).toBe(`#${PROJECTS}`);
+          await page.waitForLoadState('load');
+          await expect(page.locator(`#${PROJECTS}`)).toBeInViewport();
+          await atRest(page);
+          await expect
+            .poll(() => titleBelowBars(page), { message: 'the title is fully below the bars' })
+            .toBeGreaterThanOrEqual(0);
+        });
+      }
+    }
+  }
+}
+
+const READER_SCROLL_Y = 300;
+const UNDER_WAY_PX = 200;
+const MOMENTS = ['while the page scrolls', 'once it rests'] as const;
+const CONTACT = SECTION_ID.contact;
+
+function scrollBarTo(page: Page, announcedBy: string | null): Promise<void> {
+  return page.evaluate(
+    ([type, top]) => {
+      if (type) window.dispatchEvent(new Event(type));
+      window.scrollTo({ top, behavior: 'instant' });
+    },
+    [announcedBy, READER_SCROLL_Y] as const,
+  );
+}
+
+const TAKEOVERS = {
+  'the wheel': (page: Page) => scrollBarTo(page, 'wheel'),
+  'a touch': (page: Page) => scrollBarTo(page, 'touchstart'),
+  'a key': (page: Page) => page.keyboard.press('Home'),
+  'the scroll bar, which sends no event,': (page: Page) => scrollBarTo(page, null),
+} as const;
+
+const scrollPosition = (page: Page) => page.evaluate(() => Math.round(window.scrollY));
+
+async function startHeaderJump(page: Page): Promise<void> {
+  await page.setViewportSize(LAPTOP_16);
+  await follow(page, SITE_LOCALE.pt, 'header link');
+  await page.waitForFunction((past) => window.scrollY > past, UNDER_WAY_PX);
+}
+
+async function expectTheReaderKeepsThePage(page: Page): Promise<void> {
+  await atRest(page);
+  const left = await scrollPosition(page);
+  await atRest(page);
+  expect(await scrollPosition(page), 'the page stays put').toBe(left);
+  await expect(page.locator(`#${PROJECTS}`)).not.toBeInViewport();
+}
+
+test.describe('a section link never takes the scroll from the reader', {
+  tag: '@cross-browser',
+}, () => {
+  for (const [means, take] of Object.entries(TAKEOVERS)) {
+    for (const moment of MOMENTS) {
+      test(`${means} ${moment}`, async ({ page }) => {
+        await startHeaderJump(page);
+        if (moment === 'once it rests') await atRest(page);
+
+        await take(page);
+
+        await expectTheReaderKeepsThePage(page);
+      });
+    }
+  }
+
+  test('a second link wins over the first', async ({ page }) => {
+    await startHeaderJump(page);
+
+    await page.locator(`.desktop-topbar a[href="${sectionPath(SITE_LOCALE.pt, CONTACT)}"]`).click();
+
+    await atRest(page);
+    await expect.poll(() => titleBelowBars(page, CONTACT)).toBeGreaterThanOrEqual(0);
+    await expect(page.locator(`#${CONTACT} h2`)).toBeInViewport();
+  });
+
+  test('a browser without scrollend still arrives and keeps the reader in charge', async ({
+    page,
+  }) => {
+    const failures: Error[] = [];
+    page.on('pageerror', (failure) => failures.push(failure));
+    await page.addInitScript(() => {
+      const listen = window.addEventListener.bind(window);
+      window.addEventListener = ((type: string, ...rest: [EventListener]) => {
+        if (type !== 'scrollend') listen(type, ...rest);
+      }) as typeof window.addEventListener;
+    });
+    await startHeaderJump(page);
+    await atRest(page);
+    await expect(page.locator(`#${PROJECTS}`)).toBeInViewport();
+
+    await scrollBarTo(page, null);
+
+    await expectTheReaderKeepsThePage(page);
+    expect(failures).toEqual([]);
+  });
+});
