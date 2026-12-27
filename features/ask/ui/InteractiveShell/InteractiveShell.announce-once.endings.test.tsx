@@ -104,8 +104,13 @@ describe('the words that end a question reach assistive tech once', () => {
     ],
     [
       'a failure the server reports',
-      () => new Response(`${STREAM_ERR_SENTINEL}${FAILURE}`),
+      () => new Response(`${PARTIAL}${STREAM_ERR_SENTINEL}${FAILURE}`),
       FAILURE,
+    ],
+    [
+      'the server gives up with no text',
+      () => new Response(`${STREAM_ERR_SENTINEL}${FAILURE}`),
+      ui.bodyUnavailable,
     ],
   ])('after %s', async (_name, response, words) => {
     reply(response);

@@ -28,9 +28,14 @@ function failed(message: string, detail: FailureDetail = {}): TurnOutcome {
   return { message, error: true, detail };
 }
 
-function serverErrorMessage(message: string, ui: ShellUi): string {
-  if (message.startsWith(GUARD_ABORT_PREFIX)) return ui.answerWithheld;
-  return message.startsWith(REFUSAL_PREFIX) ? message.slice(REFUSAL_PREFIX.length) : message;
+function serverFailure(
+  message: string,
+  turn: { command: string; text: string },
+  ui: ShellUi,
+): TurnOutcome {
+  if (message.startsWith(GUARD_ABORT_PREFIX)) return failed(ui.answerWithheld);
+  if (message.startsWith(REFUSAL_PREFIX)) return failed(message.slice(REFUSAL_PREFIX.length));
+  return turn.text ? failed(message) : failed(ui.bodyUnavailable, { retry: turn.command });
 }
 
 export function outcomeOf(
@@ -43,7 +48,7 @@ export function outcomeOf(
     case 'end':
       return { message: undefined, error: false, detail: {} };
     case 'serverError':
-      return failed(serverErrorMessage(ending.message, ui));
+      return serverFailure(ending.message, turn, ui);
     case 'rejected': {
       const { message, detail } = failureForResponse({
         status: ending.status,

@@ -81,7 +81,11 @@ type Outcome =
   | { kind: 'ended'; partial: string; words: string; line: string }
   | { kind: 'gone' };
 
-const answered = (text = ANSWER): Outcome => ({ kind: 'answered', text, completionSaid: true });
+const answered = (text = ANSWER): Outcome => ({
+  kind: 'answered',
+  text,
+  completionSaid: text !== '',
+});
 const ended = (words: string, partial = '', line = words): Outcome => ({
   kind: 'ended',
   partial,
@@ -90,6 +94,11 @@ const ended = (words: string, partial = '', line = words): Outcome => ({
 });
 const failed = (words: string, partial = ''): Outcome =>
   ended(words, partial, `${ui.errorPrefix} ${words}`);
+const unanswered = ended(
+  ui.bodyUnavailable,
+  '',
+  `${ui.errorPrefix} ${ui.bodyUnavailable} ${states.retry}`,
+);
 const gaveUp = (partial: string): Outcome => {
   const words = partial ? `${timedOut} ${states.incomplete}` : timedOut;
   return ended(
@@ -367,8 +376,7 @@ const ENDINGS: Ending[] = [
   {
     name: 'a complete answer',
     keepsStreamOpenWhileTyping: true,
-    expected: (moment) =>
-      moment === Moment.Silent ? { kind: 'answered', text: '', completionSaid: true } : answered(),
+    expected: (moment) => answered(moment === Moment.Silent ? '' : ANSWER),
     happen: async (moment, stage) => {
       if (moment === Moment.Unanswered) await stage.act(() => stage.wire().respond(ANSWER));
       else {
@@ -382,8 +390,11 @@ const ENDINGS: Ending[] = [
   {
     name: 'an error frame',
     keepsStreamOpenWhileTyping: true,
-    expected: (moment) =>
-      moment === Moment.After ? answered() : failed(FAILURE, receivedAt(moment)),
+    expected: (moment) => {
+      if (moment === Moment.After) return answered();
+      const partial = receivedAt(moment);
+      return partial ? failed(FAILURE, partial) : unanswered;
+    },
     happen: async (moment, stage) => {
       if (moment === Moment.Unanswered) await stage.act(() => stage.wire().respond(errorFrame));
       else {
@@ -492,7 +503,7 @@ function expectSettled(outcome: Exclude<Outcome, { kind: 'gone' }>, stage: Stage
     expect(stage.result()).toBe(outcome.text ? `${ui.aiLabel}: ${outcome.text}` : ui.empty);
     expect(said(outcome.text || ui.empty)).toHaveLength(1);
     expect(said(ui.complete)).toEqual(outcome.completionSaid ? [ui.complete] : []);
-    expect(stage.input().value).toBe('');
+    expect(stage.input().value).toBe(outcome.text ? '' : QUESTION);
     return;
   }
   const partial = outcome.partial ? `${ui.aiLabel}: ${outcome.partial.trimEnd()}` : '';
