@@ -7,8 +7,6 @@ name: Measured Refresh
 # Both routes authorise with the same CRON_SECRET bearer the Vercel cron sends. Add it as a
 # repository secret with the value Vercel holds, or this workflow fails closed.
 on:
-  schedule:
-    - cron: "47 7 * * *"
   workflow_dispatch:
     inputs:
       target:
@@ -32,7 +30,6 @@ env:
 
 jobs:
   refresh:
-    if: github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     steps:
@@ -86,25 +83,3 @@ jobs:
 
           rm -f "$headers"
           exit "$failed"
-
-  menu-pictures-freshness:
-    if: github.event_name == 'schedule'
-    runs-on: ubuntu-24.04
-    timeout-minutes: 5
-    permissions:
-      contents: read
-      deployments: read
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-
-      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
-        with:
-          node-version-file: ".nvmrc"
-
-      - name: Fail when the menu pictures are old or behind the live commit
-        env:
-          GH_TOKEN: ${{ github.token }}
-          GH_REPO: ${{ github.repository }}
-        run: node scripts/ci/menu-shots-freshness.ts

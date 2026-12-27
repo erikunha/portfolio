@@ -11,10 +11,12 @@ import {
   shotAsset,
 } from '@/content/section-shot';
 import { SITE_LOCALES, type SiteLocale } from '@/content/site-locale';
+import { HOURS_PER_DAY, SECONDS_PER_HOUR } from '@/lib/time/time';
 
 const SHOT_RELEASE_URL = 'https://github.com/erikunha/portfolio/releases/download/menu-shots';
-const FRESH_SECONDS = 3600;
-const KEPT_SECONDS = 2_592_000;
+const KEPT_DAYS = 30;
+const FRESH_SECONDS = SECONDS_PER_HOUR;
+const KEPT_SECONDS = KEPT_DAYS * HOURS_PER_DAY * SECONDS_PER_HOUR;
 
 export type ShotAddress = { locale: string; size: string; kind: string; file: string };
 

@@ -199,23 +199,26 @@
 
   .wm-shot[data-on] img,
   .wm-shot[data-was] img {
-    animation: wm-pan 9s var(--wm-ease) 0.5s infinite alternate;
+    @variant motion-on {
+      animation: wm-pan 9s var(--wm-ease) 0.5s infinite alternate;
+    }
   }
 
   .wm-view:has([data-was]) .wm-shot[data-on] {
-    animation: wm-wipe 0.26s steps(13, end) both;
+    @variant motion-on {
+      animation: wm-wipe 0.26s steps(13, end) both;
+    }
   }
 
   .wm-view:has([data-was]) .wm-shot[data-on] .wm-screen::after {
     content: "";
     position: absolute;
-    top: 100%;
-    right: 0;
-    left: 0;
-    height: var(--spacing-hair);
-    background: var(--color-text);
+    inset: 0;
+    border-top: var(--spacing-hair) solid var(--color-text);
     opacity: 0;
-    animation: wm-scan 0.26s steps(13, end);
+    @variant motion-on {
+      animation: wm-scan 0.26s steps(13, end);
+    }
   }
 
   .wm-state {
@@ -259,7 +262,9 @@
 
   .wm-line span[data-on] {
     display: inline-block;
-    animation: wm-type 0.24s steps(24, end) 0.12s both;
+    @variant motion-on {
+      animation: wm-type 0.24s steps(24, end) 0.12s both;
+    }
   }
 
   .section-menu:has(.wm-item[data-sec="bio"][aria-current]) .wm-clip[data-sec="bio"],
@@ -305,7 +310,7 @@
 
   .wm-clip {
     position: relative;
-    flex: var(--h) 1 0;
+    flex: var(--wm-share) 1 0;
     height: var(--spacing-snug);
     background: var(--color-border);
   }
@@ -422,7 +427,7 @@
     margin-top: var(--spacing-6);
   }
 
-  @media (width < theme(--viewport-md)) and (height >= 53rem) {
+  @media (height >= 53rem) {
     .wm-names ul {
       touch-action: none;
     }
@@ -480,6 +485,7 @@
 
     .wm-names ul {
       display: block;
+      touch-action: pan-y;
     }
 
     .wm .wm-item {
@@ -517,7 +523,9 @@
 
     .wm-item[data-on]::after {
       transform: scaleX(1);
-      transition: transform 0.2s steps(8, end);
+      @variant motion-on {
+        transition: transform 0.2s steps(8, end);
+      }
     }
 
     .wm-view {
@@ -661,10 +669,12 @@
       position: absolute;
       top: calc(var(--spacing-snug) * -1);
       bottom: calc(var(--spacing-1) * -1);
+      right: 0;
       left: 0;
-      width: var(--spacing-hair);
-      background: var(--color-text);
-      animation: wm-head 9s var(--wm-ease) 0.5s infinite alternate;
+      border-left: var(--spacing-hair) solid var(--color-text);
+      @variant motion-on {
+        animation: wm-head 9s var(--wm-ease) 0.5s infinite alternate;
+      }
     }
 
     .wm > .menu-extra {
@@ -680,18 +690,13 @@
 
   .section-menu[data-exiting] .wm > :not(.wm-slot),
   .section-menu[data-exiting] .wm-slot > :not(.wm-view) {
-    animation: wm-gone 0.2s steps(5, end) both;
+    @variant motion-on {
+      animation: wm-gone 0.2s steps(5, end) both;
+    }
   }
+}
 
-  body[data-motion="reduce"] .section-menu *,
-  body[data-motion="reduce"] .section-menu *::before,
-  body[data-motion="reduce"] .section-menu *::after {
-    /* biome-ignore lint/complexity/noImportantStyles: the MOTION switch must win over every animation rule of the menu */
-    animation: none !important;
-    /* biome-ignore lint/complexity/noImportantStyles: the MOTION switch must win over every animation rule of the menu */
-    transition: none !important;
-  }
-
+@layer overrides {
   @media (forced-colors: active) {
     .wm .wm-links a:nth-child(-n + 2),
     .wm-clip,
@@ -729,7 +734,7 @@
 
 @keyframes wm-scan {
   0% {
-    top: 0;
+    translate: 0 0;
     opacity: 1;
   }
 
@@ -738,7 +743,7 @@
   }
 
   100% {
-    top: 100%;
+    translate: 0 100%;
     opacity: 0;
   }
 }
@@ -756,11 +761,11 @@
 @keyframes wm-head {
   0%,
   35% {
-    left: 0;
+    translate: 0;
   }
 
   100% {
-    left: calc(100% - var(--spacing-hair));
+    translate: calc(100% - var(--spacing-hair));
   }
 }
 

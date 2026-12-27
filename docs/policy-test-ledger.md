@@ -501,7 +501,7 @@ A verdict covers a whole file, because `__tests__/ci/e2e-matrix-coverage.test.ts
 test of a tagged file to carry the tag. A dropped test still runs on `chromium`. Component specs
 (`*.e2e.ts`) run on every components project, so the tag does not apply to them.
 
-The counts are tests per project before any drop. 103 files keep the tag (1348 tests).
+The counts are tests per project before any drop. 105 files keep the tag (1403 tests).
 3 files drop it (51 tests).
 
 | File | Describe or test | Tests | Verdict | Reason |
@@ -518,7 +518,7 @@ The counts are tests per project before any drop. 103 files keep the tag (1348 t
 | `tests/e2e/contracts/links-degraded.spec.ts` | /links with JavaScript off; /links with JavaScript on and MOTION off; and 2 more | 6 | keep | Phone layout, JavaScript off rendering, popup and localStorage. |
 | `tests/e2e/contracts/navigation-stall-controls.spec.ts` | the navigation stall guard leaves real failures alone | 8 | keep | Holds the WebKit-only navigation stall wrapper. |
 | `tests/e2e/contracts/no-js-controls.spec.ts` | / at 1280px offers no button that needs JavaScript; / at 375px offers no button that needs JavaScript; and 26 more | 28 | keep | Engine dependent: layout boxes, media emulation, JavaScript off. |
-| `tests/e2e/contracts/no-js.spec.ts` | home with JavaScript off; home with JavaScript off and the system asking for reduced motion; and 1 more | 12 | keep | Engine dependent: layout boxes, computed style or paint, motion, scroll. |
+| `tests/e2e/contracts/no-js.spec.ts` | home with JavaScript off; home with JavaScript off and the system asking for reduced motion; and 1 more | 13 | keep | Engine dependent: layout boxes, computed style or paint, motion, scroll. |
 | `tests/e2e/contracts/observability-smoke.spec.ts` | observability smoke | 8 | drop | Calls API routes with the request fixture. No page and no engine runs. |
 | `tests/e2e/contracts/render-everything-walk.spec.ts` | renderEverything walks content that arrives while it scrolls | 4 | keep | Scroll, IntersectionObserver delivery and paint. |
 | `tests/e2e/contracts/shared-header-reference.spec.ts` | the header reference names what the content declares, not what another page shows | 6 | keep | Reads which header controls are visible per width, which is CSS layout. |
@@ -536,8 +536,6 @@ The counts are tests per project before any drop. 103 files keep the tag (1348 t
 | `tests/e2e/journeys/contact-states.spec.ts` | contact form with JavaScript off; contact section with JavaScript on; and 4 more | 36 | keep | Engine dependent: focus and keyboard, layout boxes, computed style or paint, motion. |
 | `tests/e2e/journeys/contact-timezone.spec.ts` | contact timezone panel, visitor in Berlin; contact timezone panel, visitor in São Paulo; and 2 more | 16 | keep | Engine dependent: focus and keyboard, layout boxes, computed style or paint, scroll. |
 | `tests/e2e/journeys/cross-cutting.spec.ts` | footer is server-rendered and boot output is decorative under reduced motion; cross-cutting | 10 | keep | Engine dependent: focus and keyboard, computed style or paint, fonts, motion. Named in the lessons or the Linux gate list. |
-| `tests/e2e/journeys/drawer-dialog.spec.ts` | the section drawer is a modal dialog on desktop; the section drawer is a modal dialog on phone | 12 | keep | Engine dependent: focus and keyboard, layout boxes, computed style or paint, motion. Named in the lessons or the Linux gate list. |
-| `tests/e2e/journeys/drawer-exit-interactive.spec.ts` | the page takes input while the drawer slides out after a section is chosen; focus never enters the exiting drawer and stays in the field after it closes | 2 | keep | Engine dependent: focus and keyboard, dialog or drawer, streaming or request handling. Named in the lessons or the Linux gate list. |
 | `tests/e2e/journeys/error-states.spec.ts` | the 404 heading takes focus for the announcement without painting a ring; the 404 page does not scroll when its content fits at 320x700; and 5 more | 10 | keep | Engine dependent: focus and keyboard, layout boxes, computed style or paint, scroll. |
 | `tests/e2e/journeys/leave-with-pending-chunk.spec.ts` | leaving the home while a section script is loading opens the next page | 1 | keep | Engine dependent: scroll, streaming or request handling. |
 | `tests/e2e/journeys/links.spec.ts` | shows no next-video teaser or launch status once the channel has a latest video; /links link-in-bio; and 1 more | 17 | keep | Engine dependent: layout boxes, computed style or paint, fonts, motion. |
@@ -547,6 +545,7 @@ The counts are tests per project before any drop. 103 files keep the tag (1348 t
 | `tests/e2e/journeys/offline-chunk-recovery.spec.ts` | keeps the original home page when the contact script fails offline | 1 | keep | Engine dependent: scroll, streaming or request handling. |
 | `tests/e2e/journeys/reading-views.spec.ts` | reading views | 6 | keep | Engine dependent: layout boxes, computed style or paint, scroll, media emulation. |
 | `tests/e2e/journeys/refs-privacy.spec.ts` | request refs and privacy | 5 | keep | Engine dependent: focus and keyboard, layout boxes, scroll, media emulation. |
+| `tests/e2e/journeys/section-menu.spec.ts` | pictures are asked for only when the menu opens, then for the shown window; the window follows the focused name and keeps it; and 6 more | 8 | keep | Engine dependent: focus and keyboard, dialog or drawer, motion, lazy image loading. |
 | `tests/e2e/journeys/server-error-recovery.spec.ts` | route error boundary, en; route error boundary, pt; and 2 more | 20 | keep | Engine dependent: focus and keyboard, layout boxes, motion, media emulation. |
 | `tests/e2e/journeys/shell-answer-announced-once.settle-paths.spec.ts` | a partial answer that ends early reaches the accessibility tree once | 2 | keep | Engine dependent: motion, streaming or request handling, accessibility tree. |
 | `tests/e2e/journeys/shell-answer-announced-once.spec.ts` | the streamed answer reaches the accessibility tree once (MOTION off); the streamed answer reaches the accessibility tree once (MOTION on); and 1 more | 3 | keep | Engine dependent: motion, streaming or request handling, accessibility tree. |
@@ -562,6 +561,7 @@ The counts are tests per project before any drop. 103 files keep the tag (1348 t
 | `tests/e2e/journeys/to-top-scroll-direction.spec.ts` | the back-to-top tab shows only on a scroll up | 2 | keep | Engine dependent: layout boxes, computed style or paint, motion, scroll. |
 | `tests/e2e/journeys/visitor-journey.spec.ts` | one visitor session: drawer, shell, contact, language switch, CV and links | 1 | keep | Engine dependent: focus and keyboard, motion, dialog or drawer, streaming or request handling. |
 | `tests/e2e/layout/about-single-column.spec.ts` | About is one column | 12 | keep | Engine dependent: layout boxes, computed style or paint, media emulation. |
+| `tests/e2e/layout/bars-large-text.spec.ts` | at twice the text size the bars leave half of the screen to the page; at twice the text size the bottom bar is two whole rows and opens the menu; and 3 more | 34 | keep | Engine dependent: layout boxes, fonts, computed style or paint. |
 | `tests/e2e/layout/career-wrap.spec.ts` | / career place, work mode and dates never wrap inside a unit at 320; / career place, work mode and dates never wrap inside a unit at 375; and 10 more | 14 | keep | Engine dependent: layout boxes, computed style or paint, media emulation, accessibility tree. |
 | `tests/e2e/layout/command-wrap.spec.ts` | / git log command never wraps inside a flag at 320; / git log command never wraps inside a flag at 360; and 4 more | 6 | keep | Engine dependent: layout boxes, media emulation. |
 | `tests/e2e/layout/contact-chrome-axis.spec.ts` | the contact window bar centres its labels on the bar axis at 320px; the contact window bar centres its labels on the bar axis at 360px; and 3 more | 5 | keep | Engine dependent: layout boxes, computed style or paint, scroll, media emulation. |
@@ -577,6 +577,7 @@ The counts are tests per project before any drop. 103 files keep the tag (1348 t
 | `tests/e2e/layout/error-pages-fit.spec.ts` | the 404 page at 320x700 | 4 | keep | Engine dependent: layout boxes, computed style or paint, media emulation. |
 | `tests/e2e/layout/guitar-eq.spec.ts` | names the plot with the EQ bands for assistive technology; lays the strip out with grid and flex, never absolute positioning; and 7 more | 24 | keep | Engine dependent: layout boxes, computed style or paint, motion, scroll. |
 | `tests/e2e/layout/guitar-mobile.spec.ts` | stacked signal arrows stay between the nodes at 390px; stacked signal arrows stay between the nodes at 767px; and 10 more | 22 | keep | Engine dependent: layout boxes, computed style or paint, scroll, media emulation. |
+| `tests/e2e/layout/header-text-size.spec.ts` | at normal text size the header stays with the reader; a half parsed bottom bar does not stretch the entries it has; and 1 more | 22 | keep | Engine dependent: layout boxes, fonts. |
 | `tests/e2e/layout/hero-layout.spec.ts` | hero desktop layout; hero mobile layout | 10 | keep | Engine dependent: layout boxes, computed style or paint, media emulation. |
 | `tests/e2e/layout/hero-stat-label-words.spec.ts` | / at 320px keeps every hero stat label word whole; / at 360px keeps every hero stat label word whole; and 14 more | 16 | keep | Engine dependent: layout boxes, media emulation. |
 | `tests/e2e/layout/identity-orphans.spec.ts` | /cv .reading-role at 320px never ends on a lone short word; /cv .reading-role at 375px never ends on a lone short word; and 22 more | 24 | keep | Engine dependent: layout boxes, motion, media emulation. |
@@ -595,6 +596,7 @@ The counts are tests per project before any drop. 103 files keep the tag (1348 t
 | `tests/e2e/layout/reading-shell.spec.ts` | reading views share the home header; print hides the shell | 34 | keep | Engine dependent: focus and keyboard, layout boxes, computed style or paint, media emulation. Named in the lessons or the Linux gate list. |
 | `tests/e2e/layout/route-surfaces.spec.ts` | a hovered /links playlist card stays opaque; route surfaces are opaque | 61 | keep | Engine dependent: layout boxes, media emulation. |
 | `tests/e2e/layout/safe-zone.spec.ts` | every page content sits on the header safe zone; reading pages start every block on the left edge and fill the zone with the aside | 16 | keep | Engine dependent: layout boxes, computed style or paint, media emulation. |
+| `tests/e2e/layout/section-menu-window.spec.ts` | the phone menu keeps its spacing at 320 and 390 wide, en and pt | 4 | keep | Engine dependent: layout boxes, fonts, dialogs. |
 | `tests/e2e/layout/section-surfaces.spec.ts` | home section surfaces are opaque | 20 | keep | Engine dependent: layout boxes, media emulation. |
 | `tests/e2e/layout/section-visual-order.spec.ts` | sections read top to bottom in DOM order at 320px; sections read top to bottom in DOM order at 390px; and 2 more | 4 | keep | Engine dependent: layout boxes, scroll, media emulation. |
 | `tests/e2e/layout/shared-header.spec.ts` | the header is the one banner landmark and the dock menu claims no current location; en header at desktop; and 6 more | 65 | keep | Engine dependent: layout boxes, scroll, dialog or drawer, media emulation. |

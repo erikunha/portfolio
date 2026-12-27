@@ -738,6 +738,8 @@ Every other workflow is separate from `ci.yml` and outside `ci-gate`:
 | `ai-eval.yml`                   | pull request                                         | The `AI Eval` required check                                                                                   |
 | `ask-eval.yml`                  | manual                                               | `pnpm ask:eval` with publishing on, from `main` only, then a revalidation of the ask tag. A manual run with ids is a limited eval that publishes nothing |
 | `measured-refresh.yml`          | manual                                               | Refreshes the Measured data on the live site: runs the PSI refresh, marks the ask eval tag stale, or both      |
+| `menu-shots.yml`                | successful Production deployment, daily, manual      | Takes the section menu pictures from the live site and uploads them, then `manifest.json`, to the release `menu-shots` |
+| `menu-shots-freshness.yml`      | daily, manual                                        | Fails when the menu pictures are older than 36 hours or behind the deployed commit                             |
 | `rollback-rehearsal.yml`        | weekly, manual                                       | Rehearses the revert step of a rollback in the runner only                                                     |
 | `tool-pins.yml`                 | weekly, manual                                       | Fails when the gitleaks or semgrep pin trails upstream                                                          |
 | `lockfile-resolution-probe.yml` | weekly, manual                                       | Resolves every dependency range without the lockfile                                                            |

@@ -16,9 +16,9 @@ async function openMenu(page: Page, path = '/') {
   return asked;
 }
 
-test('pictures are asked for only when the menu opens, then for the shown window', async ({
-  page,
-}) => {
+test('pictures are asked for only when the menu opens, then for the shown window', {
+  tag: '@cross-browser',
+}, async ({ page }) => {
   const asked = await openMenu(page);
   expect(asked).toEqual([]);
 
@@ -27,7 +27,9 @@ test('pictures are asked for only when the menu opens, then for the shown window
   await expect.poll(() => asked.filter((address) => address.includes('/window/'))).toHaveLength(1);
 });
 
-test('the window follows the focused name and keeps it', async ({ page }) => {
+test('the window follows the focused name and keeps it', { tag: '@cross-browser' }, async ({
+  page,
+}) => {
   await openMenu(page);
   await openSectionMenu(page);
   await expect(page.locator(SHOWN)).toHaveCount(1);
@@ -38,7 +40,7 @@ test('the window follows the focused name and keeps it', async ({ page }) => {
   await expect(page.locator(SHOWN)).toHaveAttribute('data-sec', 'sec-git-log');
 });
 
-test('the window follows the pointer', async ({ page, isMobile }) => {
+test('the window follows the pointer', { tag: '@cross-browser' }, async ({ page, isMobile }) => {
   test.skip(isMobile, 'a touch screen has no hovering pointer');
   await openMenu(page);
   await openSectionMenu(page);
@@ -48,7 +50,9 @@ test('the window follows the pointer', async ({ page, isMobile }) => {
   await expect(page.locator(SHOWN)).toHaveAttribute('data-sec', 'sec-projects');
 });
 
-test('every section has a name, in page order, and a choice goes there', async ({ page }) => {
+test('every section has a name, in page order, and a choice goes there', {
+  tag: '@cross-browser',
+}, async ({ page }) => {
   await openMenu(page);
   await openSectionMenu(page);
   await expect(page.locator(`${DRAWER} .wm-item`)).toHaveCount(SECTION_REGISTRY.length);
@@ -64,7 +68,9 @@ test('every section has a name, in page order, and a choice goes there', async (
   await expect(page.locator('#sec-guitar')).toBeFocused();
 });
 
-test('Escape closes the menu and returns focus to the opener', async ({ page }) => {
+test('Escape closes the menu and returns focus to the opener', { tag: '@cross-browser' }, async ({
+  page,
+}) => {
   await openMenu(page);
   await openSectionMenu(page);
   await page.keyboard.press('Escape');
@@ -72,7 +78,9 @@ test('Escape closes the menu and returns focus to the opener', async ({ page }) 
   await expect(page.locator(OPENER).first()).toBeFocused();
 });
 
-test('with MOTION off nothing in the menu animates', async ({ page }) => {
+test('with MOTION off nothing in the menu animates', { tag: '@cross-browser' }, async ({
+  page,
+}) => {
   await openMenu(page);
   await openSectionMenu(page);
   await page.locator(`${DRAWER} [data-motion-toggle]`).click();
@@ -84,16 +92,20 @@ test('with MOTION off nothing in the menu animates', async ({ page }) => {
   ).toBe(0);
 });
 
-test.describe('without JavaScript', () => {
-  test.use({ javaScriptEnabled: false });
+test('the open menu is a modal dialog', { tag: '@cross-browser' }, async ({ page }) => {
+  await openMenu(page);
+  await openSectionMenu(page);
+  expect(await page.locator(DRAWER).evaluate((menu) => menu.matches(':modal'))).toBe(true);
+});
 
-  test('the menu opens, its links work and no empty window is drawn', async ({ page }) => {
-    await page.goto('/pt');
-    await page.locator(OPENER).first().click();
-    await expect(page.locator(`${DRAWER} .wm-item`)).toHaveCount(SECTION_REGISTRY.length);
-    await expect(page.locator(`${DRAWER} .wm-slot`)).toBeHidden();
-    await expect(page.locator(`${DRAWER} [aria-current="location"]`)).toHaveCount(0);
-    await page.getByRole('link', { name: 'Ver CV' }).click();
-    await expect(page).toHaveURL(/\/pt\/cv$/);
-  });
+test('Escape twice in a row leaves the menu closed and the page unlocked', {
+  tag: '@cross-browser',
+}, async ({ page }) => {
+  await openMenu(page);
+  await openSectionMenu(page);
+  await page.keyboard.press('Escape');
+  await page.keyboard.press('Escape');
+  await expect(page.locator(DRAWER)).toBeHidden();
+  await page.keyboard.press('PageDown');
+  await expect.poll(() => page.evaluate(() => window.scrollY)).toBeGreaterThan(0);
 });

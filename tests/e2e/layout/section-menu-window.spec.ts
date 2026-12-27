@@ -1,4 +1,4 @@
-import { boxOf } from '@/tests/e2e/_helpers/geometry';
+import { boxOf, VIEWPORTS, WIDTH } from '@/tests/e2e/_helpers/geometry';
 import { openSectionMenu } from '@/tests/e2e/_helpers/hydration';
 import { gotoSettled } from '@/tests/e2e/_helpers/streamed';
 import { expect, test } from '@/tests/e2e/_helpers/test';
@@ -7,16 +7,14 @@ const DRAWER = '#section-drawer';
 const BUTTONS_TO_LINKS_PX = 32;
 const BETWEEN_LINKS_PX = 24;
 const SUBPIXEL_PX = 0.5;
-const PHONES = [
-  { width: 320, height: 667 },
-  { width: 390, height: 844 },
-];
+const SHORT_SCREEN_PX = 667;
+const PHONES = [{ width: WIDTH.PHONE_NARROW, height: SHORT_SCREEN_PX }, VIEWPORTS.PHONE];
 
 for (const viewport of PHONES) {
   for (const path of ['/', '/pt']) {
-    test(`the phone menu keeps its spacing at ${viewport.width} wide on ${path}`, async ({
-      page,
-    }) => {
+    test(`the phone menu keeps its spacing at ${viewport.width} wide on ${path}`, {
+      tag: '@cross-browser',
+    }, async ({ page }) => {
       await page.setViewportSize(viewport);
       await gotoSettled(page, path);
       await openSectionMenu(page);

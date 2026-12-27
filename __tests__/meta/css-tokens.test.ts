@@ -36,6 +36,7 @@ const RUNTIME_SET = new Set([
   '--mx-knob-angle',
   '--posf',
   '--type-chars',
+  '--wm-share',
 ]);
 
 // A comment is not a declaration: a token named inside a comment is not

@@ -1,3 +1,5 @@
+import { isMain } from '../lib/is-main.ts';
+
 const HOURS_PER_MANIFEST = 36;
 const CAPTURE_GRACE_HOURS = 2;
 const MS_PER_HOUR = 3_600_000;
@@ -42,4 +44,4 @@ async function main() {
   if (reasons.length > 0) process.exitCode = 1;
 }
 
-if (import.meta.filename === process.argv[1]) await main();
+if (isMain(import.meta.url)) await main();

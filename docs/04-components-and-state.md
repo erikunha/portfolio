@@ -105,7 +105,7 @@ The window, its sentence and the page strip come from the static route `/menu-vi
 The same script moves the window on pointer, focus and touch, keeps the last pointed section, and grows it from and into the page unless `MOTION` is off.
 
 The pictures are served by `/menu-shots` from the GitHub release `menu-shots`.
-The workflow `menu-shots.yml` takes them from production after each deployment and once a day, and `measured-refresh.yml` fails when they are older than 36 hours or behind the deployed commit.
+The workflow `menu-shots.yml` takes them from production after each deployment and once a day, and `menu-shots-freshness.yml` fails when they are older than 36 hours or behind the deployed commit.
 For a local preview, take them from your own build with `pnpm exec tsx scripts/menu-shots/run.ts <url> <directory>` and start the server with `MENU_SHOTS_DIR=<directory>`.
 The switch has no effect on a Vercel deployment.
 

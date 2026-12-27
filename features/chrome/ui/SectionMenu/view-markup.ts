@@ -32,7 +32,7 @@ export function menuViewMarkup(locale: SiteLocale): string {
   );
   const clips = each(({ id, href }, marks) => {
     const tile = stripTile(locale, id, 'desktop');
-    return `<a class="wm-clip" href="${href}" tabindex="-1" style="--h:${tile.height}" ${marks}><picture><source media="${DESKTOP_MEDIA}" srcset="${tile.src}"><img alt="" loading="lazy" decoding="async"></picture><span class="wm-you">${text(copy.youAreHere)}</span></a>`;
+    return `<a class="wm-clip" href="${href}" tabindex="-1" style="--wm-share:${tile.height}" ${marks}><picture><source media="${DESKTOP_MEDIA}" srcset="${tile.src}"><img alt="" loading="lazy" decoding="async"></picture><span class="wm-you">${text(copy.youAreHere)}</span></a>`;
   });
 
   return `<div class="wm-view">${shots}${state}</div><p class="wm-line">${lines}</p><div class="wm-strip"><p>${text(copy.wholePage)}</p><div class="wm-clips">${clips}</div></div>`;

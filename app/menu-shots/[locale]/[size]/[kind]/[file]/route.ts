@@ -1,7 +1,7 @@
 import { type ShotAddress, shotBytes } from '@/lib/menu-shots/store';
+import { HOURS_PER_DAY, SECONDS_PER_HOUR } from '@/lib/time/time';
 
-const SECONDS_PER_HOUR = 3600;
-const SECONDS_PER_DAY = 86_400;
+const SECONDS_PER_DAY = SECONDS_PER_HOUR * HOURS_PER_DAY;
 const HTTP_NOT_FOUND = 404;
 
 const SHOT_CACHE = `public, max-age=${SECONDS_PER_HOUR}, s-maxage=${SECONDS_PER_HOUR}, stale-while-revalidate=${SECONDS_PER_DAY}, stale-if-error=${SECONDS_PER_DAY}`;

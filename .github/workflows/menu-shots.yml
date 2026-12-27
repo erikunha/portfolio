@@ -32,7 +32,7 @@ jobs:
 
       - uses: ./.github/actions/setup
 
-      - run: pnpm exec playwright install --with-deps chromium
+      - run: node scripts/ci/install-playwright-browsers.ts chromium
 
       - name: Take the pictures from the live site
         env:

@@ -343,6 +343,8 @@ export const IGNORED_PATHS: readonly string[] = [
   'scripts/gates/unit-suite-counts.ts',
   'scripts/ci/high-risk-paths.ts',
   'scripts/ci/indexnow-ping.ts',
+  'scripts/ci/menu-shots-freshness.ts',
+  'scripts/menu-shots/run.ts',
   'scripts/ci/verify.ts',
   'scripts/ci/verify-push.ts',
   'scripts/gates/lint-css-tokens.allowlist.json',
