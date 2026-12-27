@@ -1,6 +1,7 @@
+import { WIDTH } from '@/tests/e2e/_helpers/geometry';
 import { expect, test } from '@/tests/e2e/_helpers/test';
 
-const DESKTOP_WIDTHS = [1280, 1440] as const;
+const DESKTOP_WIDTHS = [WIDTH.DESKTOP, WIDTH.DESKTOP_WIDE] as const;
 const HOMES = ['/', '/pt'] as const;
 const VIEWPORT_HEIGHT = 800;
 const SUBPIXEL_PX = 1;

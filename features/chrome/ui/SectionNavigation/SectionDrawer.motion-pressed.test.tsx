@@ -1,6 +1,5 @@
 import { render, screen } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { TOPBAR_MOTION_LABEL } from '@/content/nav';
 import { NAVIGATION, siteNavChrome } from '@/content/navigation';
 import { SITE_LOCALE } from '@/content/site-locale';
 import { installIntersectionObserver } from '@/tests/support/intersection-observer';
@@ -43,7 +42,7 @@ describe.each(Object.values(SITE_LOCALE))('the drawer MOTION toggle (%s)', (loca
       </SectionNavigationProvider>,
     );
     await user.click(screen.getByRole('button', { name: 'open' }));
-    return screen.getByRole('button', { name: TOPBAR_MOTION_LABEL });
+    return screen.getByRole('button', { name: NAVIGATION[locale].copy.motionLabel });
   }
 
   it('carries its state in aria-pressed alone and follows every press, off then on again', async () => {
@@ -63,12 +62,16 @@ describe.each(Object.values(SITE_LOCALE))('the drawer MOTION toggle (%s)', (loca
     expect(toggle.getAttribute('aria-pressed')).toBe('false');
     expect(state.textContent).toBe(copy.motionOff);
     expect(document.body.dataset.motion).toBe(MOTION_REDUCED);
-    expect(screen.getByRole('button', { name: TOPBAR_MOTION_LABEL, pressed: false })).toBe(toggle);
+    expect(
+      screen.getByRole('button', { name: NAVIGATION[locale].copy.motionLabel, pressed: false }),
+    ).toBe(toggle);
 
     await user.click(toggle);
     expect(toggle.getAttribute('aria-pressed')).toBe('true');
     expect(state.textContent).toBe(copy.motionOn);
     expect(document.body.dataset.motion).not.toBe(MOTION_REDUCED);
-    expect(screen.getByRole('button', { name: TOPBAR_MOTION_LABEL, pressed: true })).toBe(toggle);
+    expect(
+      screen.getByRole('button', { name: NAVIGATION[locale].copy.motionLabel, pressed: true }),
+    ).toBe(toggle);
   });
 });

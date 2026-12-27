@@ -47,7 +47,7 @@ function currentState(
 }
 
 function TopbarLinks({ pathname }: { pathname: string | null }) {
-  const { chrome, jump } = useSectionNavigation();
+  const { chrome, jump, locale } = useSectionNavigation();
   const currentId = useCurrentSection();
 
   return chrome.topbarNav.map(({ label, href }) => (
@@ -55,7 +55,7 @@ function TopbarLinks({ pathname }: { pathname: string | null }) {
       key={href}
       className="topbar-link hidden xl:inline"
       href={href}
-      hrefLang={hrefLangOf(href)}
+      hrefLang={hrefLangOf(locale, href)}
       aria-current={currentState(pathname, currentId, href)}
       onClick={(event) => {
         const target = hashTarget(href);

@@ -7,6 +7,7 @@ vi.mock('next/font/local', () => ({ default: () => ({ variable: 'font-var' }) })
 vi.mock('@/content/seo', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@/content/seo')>()),
   personSchema: { name: HOSTILE_NAME },
+  personSchemas: { en: { name: HOSTILE_NAME }, pt: { name: HOSTILE_NAME } },
 }));
 vi.mock('@/features/motion/ui/GlobalMotion', () => ({ GlobalMotion: () => null }));
 vi.mock('@/components/NoscriptBar', () => ({ NoscriptBar: () => null }));

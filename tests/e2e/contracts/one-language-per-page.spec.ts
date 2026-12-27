@@ -1,12 +1,13 @@
 import type { APIRequestContext, Page } from '@playwright/test';
 import { ShellCommand } from '@/content/shell-ui';
 import { SITE_HTML_LANG, SITE_LOCALE, type SiteLocale } from '@/content/site-locale';
+import { VIEWPORTS } from '@/tests/e2e/_helpers/geometry';
 import { waitForHydration } from '@/tests/e2e/_helpers/hydration';
 import { PUBLIC_ROUTES } from '@/tests/e2e/_helpers/routes';
 import { expect, test } from '@/tests/e2e/_helpers/test';
 
 const SHELL_FORM = '[data-testid="shell-form"]';
-const SCROLL_STEP_RATIO = 0.8;
+const SCROLL_STOPS = 'main section:visible, footer:visible';
 const PAGE_TIMEOUT_MS = 30_000;
 const SPEC_TIMEOUT_MS = 180_000;
 const MAX_WORDS_KEPT_AS_WRITTEN = 12;
@@ -56,14 +57,9 @@ async function sitemapPairs(request: APIRequestContext): Promise<RoutePair[]> {
 }
 
 async function scrollThrough(page: Page): Promise<void> {
-  await page.evaluate(async (ratio) => {
-    const nextFrame = () => new Promise((resolve) => requestAnimationFrame(resolve));
-    for (let y = 0; y <= document.documentElement.scrollHeight; y += innerHeight * ratio) {
-      window.scrollTo({ top: y, behavior: 'instant' });
-      await nextFrame();
-      await nextFrame();
-    }
-  }, SCROLL_STEP_RATIO);
+  for (const block of await page.locator(SCROLL_STOPS).all()) {
+    await block.scrollIntoViewIfNeeded();
+  }
   await page.waitForLoadState('networkidle');
 }
 
@@ -181,7 +177,7 @@ const sameInBoth = (mine: Found[], other: Found[]): Found[] => {
 };
 
 test.describe('one language per page', () => {
-  test.use({ viewport: { width: 1280, height: 720 } });
+  test.use({ viewport: VIEWPORTS.DESKTOP });
 
   test('no page shows text of the other language', async ({ page, request }) => {
     test.setTimeout(SPEC_TIMEOUT_MS);

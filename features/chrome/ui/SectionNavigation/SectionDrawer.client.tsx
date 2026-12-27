@@ -200,14 +200,14 @@ function DrawerSections() {
 }
 
 function DrawerSiteLinks() {
-  const { chrome } = useSectionNavigation();
+  const { chrome, locale } = useSectionNavigation();
   return (
     <ul className="menu-foot">
       {chrome.navigation.siteLinks.map(({ label, index, href, external, accessibleName }) => (
         <li key={href}>
           <NavItem
             href={href}
-            hrefLang={hrefLangOf(href)}
+            hrefLang={hrefLangOf(locale, href)}
             label={label}
             index={index}
             aria-label={accessibleName}

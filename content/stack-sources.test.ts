@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { aiStack } from './display-labels';
 import { linksContent } from './links';
 import { profile, profileStack } from './profile';
 import { projects } from './projects';
@@ -8,9 +9,9 @@ import { SITE_LOCALES } from './site-locale';
 describe('stack and featured projects have one source', () => {
   it.each(SITE_LOCALES)('the /summary stack is the profile stack (%s)', (locale) => {
     const { core, ai } = readingViews[locale].summary.stack;
-    expect([...core, ...ai]).toEqual(profileStack.all);
     expect(core).toEqual(profileStack.core);
-    expect(ai).toEqual(profileStack.ai);
+    expect(ai).toEqual(aiStack[locale]);
+    expect(ai).toHaveLength(profileStack.ai.length);
   });
 
   it('every profile stack item appears in the profile technology line', () => {

@@ -9,7 +9,7 @@ import {
   SummaryDocumentSchema,
 } from './cv.schema';
 import { cvCopy } from './cv-copy';
-import { aiStack, technologyLine } from './display-labels';
+import { aiStack, companyLabel, technologyLine } from './display-labels';
 import { education } from './education';
 import { FACT_SEPARATOR } from './fact-separator';
 import { gitLog, workModeLabel } from './git-log';
@@ -196,7 +196,7 @@ const cvDocumentFor = (locale: SiteLocale) => {
     summary: copy.summary,
     experience: gitLog[locale].map((entry) => ({
       key: entry.hash,
-      company: entry.company,
+      company: companyLabel(locale, entry.company),
       companyUrl: entry.companyUrl,
       meta: [
         entry.role,

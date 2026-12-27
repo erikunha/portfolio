@@ -49,12 +49,12 @@ function SitemapRowLabel({
   );
 }
 
-function SitemapLinks({ links }: { links: readonly SitemapLink[] }) {
+function SitemapLinks({ links, locale }: { links: readonly SitemapLink[]; locale: SiteLocale }) {
   return (
     <ul className="sm-list">
       {links.map((link) => (
         <li key={link.href}>
-          <a href={link.href} hrefLang={hrefLangOf(link.href)}>
+          <a href={link.href} hrefLang={hrefLangOf(locale, link.href)}>
             {link.label}
           </a>
         </li>
@@ -161,7 +161,7 @@ export function Footer({ locale }: { locale: SiteLocale }) {
                         <a
                           className="footer-link"
                           href={connection.href}
-                          hrefLang={hrefLangOf(connection.href)}
+                          hrefLang={hrefLangOf(locale, connection.href)}
                           {...externalLinkProps(connection.external)}
                         >
                           {connection.label}
@@ -192,7 +192,7 @@ export function Footer({ locale }: { locale: SiteLocale }) {
                   <h4 className="sm-title sm-row">
                     <SitemapRowLabel group={group} fileCount={content.fileCount} />
                   </h4>
-                  <SitemapLinks links={group.links} />
+                  <SitemapLinks links={group.links} locale={locale} />
                 </li>
               ))}
             </ul>
@@ -207,7 +207,7 @@ export function Footer({ locale }: { locale: SiteLocale }) {
                   <summary className="sm-fold-head sm-row">
                     <SitemapRowLabel group={group} fileCount={content.fileCount} />
                   </summary>
-                  <SitemapLinks links={group.links} />
+                  <SitemapLinks links={group.links} locale={locale} />
                 </details>
               ))}
             </div>
