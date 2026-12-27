@@ -60,8 +60,8 @@ const LADDERS: Record<string, Ladder> = {
     base: 199.375,
     coarse: 230,
     steps: [
-      [48, 91.875],
-      [80, 73.75],
+      [48, 94.75],
+      [80, 77.75],
     ],
   },
   'sec-contact': {

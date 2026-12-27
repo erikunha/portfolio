@@ -2,6 +2,7 @@ const NO_BREAK_SPACE = ' ';
 const SPACE = ' ';
 export const SHORT_TAIL_MAX_CHARS = 8;
 export const LONE_LINE_MAX_CHARS = 5;
+const NUMBER_AND_UNIT = /(\d) (ms|s)(?!\p{L})/gu;
 const YEAR_RANGE = /((?:\S+ )?(?:[^\p{L}\p{N}\s] )?\d{4}-\d{4})/u;
 const SEPARATOR_ONLY = /^[^\p{L}\p{N}]+$/u;
 
@@ -35,6 +36,10 @@ export function keepTail(text: string): string {
   if (tail === '') return text;
   const glued = tail.replaceAll(SPACE, NO_BREAK_SPACE);
   return head === '' ? glued : `${head}${SPACE}${glued}`;
+}
+
+export function keepUnits(text: string): string {
+  return text.replace(NUMBER_AND_UNIT, `$1${NO_BREAK_SPACE}$2`);
 }
 
 export function splitPeriods(text: string): TextSpan[] {

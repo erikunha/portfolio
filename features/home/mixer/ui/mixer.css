@@ -38,6 +38,10 @@
     outline-offset: var(--focus-ring-offset-inset);
   }
 
+  .daw-mixer-desktop {
+    container: mixer / inline-size;
+  }
+
   .daw-mixer-row-min {
     grid-template-columns: 1fr auto;
   }
@@ -81,7 +85,15 @@
         --mixer-col-db
       );
     gap: var(--spacing-panel);
+    row-gap: var(--spacing-2);
     align-items: center;
+  }
+
+  @media (min-width: theme(--viewport-md)) {
+    .daw-channel-desc {
+      grid-column: 2 / -1;
+      grid-row: 2;
+    }
   }
 
   @media (width < theme(--viewport-xl)) {
@@ -91,9 +103,9 @@
         ) 1fr 0.9fr var(--mixer-col-db);
     }
 
-    .daw-channel-row > :nth-child(5) {
+    .daw-channel-chain {
       grid-column: 2 / -1;
-      grid-row: 2;
+      grid-row: 3;
     }
 
     .daw-mixer-labels > :nth-child(5) {
@@ -126,21 +138,25 @@
       grid-row: 1;
     }
 
-    .daw-channel-row > :nth-child(8) {
+    .daw-channel-row > :last-child {
       grid-column: 2;
       grid-row: 1;
       justify-self: end;
     }
 
-    .daw-channel-row > :nth-child(3) {
+    .daw-channel-row > .daw-channel-desc {
+      margin-top: calc(var(--spacing-1) - var(--spacing-3));
+    }
+
+    .daw-channel-row > .daw-channel-knobs {
       grid-column: 1;
     }
 
-    .daw-channel-row > :nth-child(4) {
+    .daw-channel-row > .daw-channel-toggles {
       grid-column: 2;
     }
 
-    .daw-channel-row > :nth-child(5) {
+    .daw-channel-row > .daw-channel-chain {
       grid-column: 1 / -1;
       grid-row: auto;
     }
@@ -163,6 +179,58 @@
     .plugin-chip {
       min-width: var(--mixer-chip-min);
       padding-inline: var(--spacing-3);
+    }
+  }
+
+  @media (min-width: theme(--viewport-xl)) {
+    @container mixer (width < 66rem) {
+      .daw-channel-row {
+        grid-template-columns: var(--mixer-col-id) 1.2fr var(--mixer-col-knobs) var(
+            --mixer-col-toggles
+          ) 1fr 0.9fr var(--mixer-col-db);
+      }
+
+      .daw-channel-chain {
+        grid-column: 2 / -1;
+        grid-row: 3;
+      }
+
+      .daw-mixer-labels > :nth-child(5) {
+        display: none;
+      }
+    }
+  }
+
+  @media (min-width: theme(--viewport-md)) {
+    @container mixer (width < 38rem) {
+      .daw-mixer-row-min {
+        grid-template-columns: minmax(0, 1fr);
+        justify-items: center;
+        text-align: center;
+      }
+
+      .daw-mixer-labels {
+        display: none;
+      }
+
+      .daw-channel-row {
+        grid-template-columns: minmax(0, 1fr);
+      }
+
+      .daw-channel-row > * {
+        grid-column: 1;
+        grid-row: auto;
+      }
+
+      .mixer-transport,
+      .plugin-chain {
+        flex-wrap: wrap;
+        justify-content: center;
+      }
+
+      .plugin-chip {
+        min-width: var(--mixer-chip-min);
+      }
     }
   }
 

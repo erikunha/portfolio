@@ -78,7 +78,7 @@ describe('ChannelCard', () => {
 
   it('omits counts entirely when the Data API key is absent rather than showing zero', () => {
     const { container } = render(<ChannelCard locale={SITE_LOCALE.pt} feed={emptyFeed} />);
-    expect(container.textContent).not.toMatch(/\d+\s*(vídeos|mil|K)/);
+    expect(container.textContent).not.toMatch(/\d+\s*(inscritos?|vídeos?|mil|K)/);
   });
 
   it('swaps the placeholder for the real video once the feed returns one', () => {
@@ -94,7 +94,7 @@ describe('ChannelCard', () => {
 
   it('renders the counts the Data API supplied', () => {
     const { container } = render(<ChannelCard locale={SITE_LOCALE.pt} feed={populatedFeed} />);
-    expect(container.textContent?.replace(/\s+/g, ' ')).toMatch(/12,4 mil . 48 vídeos/);
+    expect(container.textContent?.replace(/\s+/g, ' ')).toMatch(/12,4 mil inscritos . 48 vídeos/);
   });
 
   it('tags the subscribe link with sub_confirmation and the bio campaign', () => {
