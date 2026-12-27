@@ -2,7 +2,7 @@ import { DS_ROUTES } from '@/app/(en)/design-system/_components/ds-nav';
 import { openSectionMenu } from '@/tests/e2e/_helpers/hydration';
 import { readPageLogAfterWindow } from '@/tests/e2e/_helpers/observe-window';
 import { PUBLIC_ROUTES } from '@/tests/e2e/_helpers/routes';
-import { scrollThroughPage } from '@/tests/e2e/_helpers/surfaces';
+import { mountDeferredIslands, scrollThroughPage } from '@/tests/e2e/_helpers/surfaces';
 import { expect, type Page, test } from '@/tests/e2e/_helpers/test';
 
 const REPORT_ONLY_DISPOSITION = 'report';
@@ -90,12 +90,15 @@ test.describe('csp report-only inline surface', { tag: '@cross-browser' }, () =>
   });
 
   for (const route of ROUTES) {
-    test(`${route} raises no policy violation`, async ({ page }) => {
+    test(`${route} raises no policy violation`, async ({ page, browserName }) => {
       await recordViolations(page);
       await page.goto(route);
       await expect(page.locator('#main-content')).toBeAttached();
-      await scrollThroughPage(page);
-      if (HOME_ROUTES.includes(route)) await openSectionMenu(page);
+      if (browserName === 'webkit') await mountDeferredIslands(page);
+      else {
+        await scrollThroughPage(page);
+        if (HOME_ROUTES.includes(route)) await openSectionMenu(page);
+      }
       const seen = await readPageLogAfterWindow<Violation>(
         page,
         VIOLATION_LOG,
