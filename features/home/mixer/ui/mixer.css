@@ -60,6 +60,22 @@
     padding-inline: var(--mixer-gutter-wide);
   }
 
+  .mx-session-line {
+    letter-spacing: var(--tracking-3xl);
+  }
+
+  @container mixer-touch (width < 18rem) {
+    .mx-session-line {
+      letter-spacing: normal;
+    }
+  }
+
+  @container mixer (width < 18rem) {
+    .mx-session-line {
+      letter-spacing: normal;
+    }
+  }
+
   .mx-plugin-row {
     display: grid;
     column-gap: var(--spacing-2);

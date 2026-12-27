@@ -91,6 +91,11 @@
       visibility: hidden;
     }
 
+    .eq-axis-tick:first-child {
+      justify-self: start;
+      translate: 0;
+    }
+
     .eq-axis-tick:last-child {
       translate: 0;
     }

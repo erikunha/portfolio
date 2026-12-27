@@ -155,7 +155,7 @@
     color: var(--color-signal-400);
     display: block;
     white-space: pre-line;
-    letter-spacing: var(--tracking-lg);
+    letter-spacing: normal;
     margin-top: var(--spacing-hair);
     opacity: 0.8;
   }

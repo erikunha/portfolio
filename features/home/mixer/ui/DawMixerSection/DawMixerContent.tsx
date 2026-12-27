@@ -92,7 +92,7 @@ function PluginChainMobile({
 function SessionHeaderMobile({ mixer, copy }: { mixer: DawMixer; copy: DawMixerCopy }) {
   return (
     <div
-      className="text-xs text-signal-400 leading-ratio-1-8 border-b border-(color:--color-border) mx-gutter py-inset tracking-3xl mx-session-header-tint"
+      className="text-xs text-signal-400 leading-ratio-1-8 border-b border-(color:--color-border) mx-gutter py-inset mx-session-line mx-session-header-tint"
       data-testid="session-header-mobile"
     >
       <div>

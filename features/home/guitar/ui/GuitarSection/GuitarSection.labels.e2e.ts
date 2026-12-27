@@ -79,7 +79,6 @@ for (const { name, touch, widths } of [
 const SPACED = [
   { selector: '[data-testid="session-header-mobile"]', em: 0.14, touch: true, width: WIDTH.PHONE },
   { selector: '[data-testid="session-header"]', em: 0.14, touch: false, width: WIDTH.DESKTOP },
-  { selector: '#sec-guitar .lufs', em: 0.08, touch: false, width: WIDTH.DESKTOP },
 ];
 
 test.describe('the mixer at normal text @cross-browser', () => {
