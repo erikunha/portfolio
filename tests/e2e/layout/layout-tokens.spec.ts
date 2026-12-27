@@ -25,9 +25,9 @@ const paddingTop = (page: Page, selector: string) =>
     .first()
     .evaluate((el) => Number.parseFloat(getComputedStyle(el).paddingTop));
 
-const PAGE_TOP_ERROR_PHONE = 44;
+const PAGE_TOP_ERROR_PHONE = 16;
 const HOME_TOP_EXPRESSION = 'calc(var(--topbar-height) + var(--space-page-top))';
-const ERROR_TOP_EXPRESSION = 'calc(var(--topbar-height) + 40px)';
+const ERROR_TOP_EXPRESSION = 'calc(var(--topbar-height) + 16px)';
 
 const PAGES = [
   {

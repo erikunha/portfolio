@@ -1,105 +1,30 @@
-import { execFileSync } from 'node:child_process';
-import {
-  chmodSync,
-  mkdirSync,
-  mkdtempSync,
-  readFileSync,
-  rmSync,
-  symlinkSync,
-  unlinkSync,
-  writeFileSync,
-} from 'node:fs';
-import { tmpdir } from 'node:os';
-import { dirname, join } from 'node:path';
-import { afterEach, describe, expect, it } from 'vitest';
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { afterAll, describe, expect, it } from 'vitest';
 import { parse } from 'yaml';
 import { planReuse } from '../ci/reuse-plan';
+import { type ListShard, PAGE_JOBS, PAGE_STEPS, type ShardQuery } from '../lib/reuse-specs';
 import {
-  type ListShard,
-  PAGE_JOBS,
-  PAGE_STEPS,
-  playwrightLister,
-  type ShardQuery,
-} from '../lib/reuse-specs';
+  BRANCH,
+  type Files,
+  history,
+  removeTemporary,
+  repository,
+  SPEC_A,
+  SPEC_B,
+  SPEC_C,
+  SPEC_D,
+  SPEC_READS,
+} from './reuse-repository';
 
 const TIMEOUT_MS = 60_000;
-const GIT_CONFIG = ['user.name=t', 'user.email=t@t.test', 'core.hooksPath=/dev/null'].flatMap(
-  (entry) => ['-c', entry],
-);
 const NOW = Date.parse('2026-12-26T18:00:00Z');
 const HOUR_MS = 3_600_000;
 const REPOSITORY = 'owner/portfolio';
-const BRANCH = 'fix/thing';
 const PR = 7;
 const PROJECTS = PAGE_JOBS.map((job) => job.project);
 
-const SPEC_A = 'tests/e2e/a.spec.ts';
-const SPEC_B = 'tests/e2e/b.spec.ts';
-const SPEC_C = 'tests/e2e/journeys/c.spec.ts';
-const SPEC_D = 'tests/e2e/layout/d.spec.ts';
-const SPEC_READS = 'tests/e2e/reads.spec.ts';
-
-const BASE_FILES: Record<string, string> = {
-  'app/page.ts': 'export const page = 1;\n',
-  '.github/workflows/ci.yml': 'name: CI\n',
-  'docs/note.md': 'note\n',
-  '__tests__/unit.test.ts': 'export {};\n',
-  'tests/e2e/_helpers/shell.ts': 'export const shell = 1;\n',
-  'tests/e2e/_helpers/wrapper.ts': "export * from './shell';\n",
-  'tests/e2e/_helpers/words.ts': 'export const words = 1;\n',
-  'tests/e2e/_helpers/reader.ts': "import { readFileSync } from 'node:fs';\n",
-  'tests/e2e/_helpers/inp-only.ts': 'export const inpOnly = 1;\n',
-  'tests/e2e/fixtures/feed.json': '{}\n',
-  [SPEC_A]: "import './_helpers/shell';\n",
-  [SPEC_B]: "import './_helpers/words';\n",
-  [SPEC_C]: "import '../_helpers/wrapper';\n",
-  [SPEC_D]: 'export {};\n',
-  [SPEC_READS]: "import './_helpers/reader';\n",
-  'tests/inp/inp.spec.ts': "import '../e2e/_helpers/inp-only';\n",
-};
-
-const roots: string[] = [];
-afterEach(() => {
-  for (const root of roots.splice(0)) rmSync(root, { recursive: true, force: true });
-});
-
-type Files = Record<string, string | null>;
-
-function temporary(): string {
-  const root = mkdtempSync(join(tmpdir(), 'reuse-specs-'));
-  roots.push(root);
-  return root;
-}
-
-function write(root: string, files: Files): void {
-  for (const [file, text] of Object.entries(files)) {
-    if (text === null) unlinkSync(join(root, file));
-    else {
-      mkdirSync(dirname(join(root, file)), { recursive: true });
-      writeFileSync(join(root, file), text);
-    }
-  }
-}
-
-function repository(base: Files = {}) {
-  const root = temporary();
-  const git = (...args: string[]): string =>
-    execFileSync('git', [...GIT_CONFIG, ...args], { cwd: root, encoding: 'utf8' }).trim();
-  const commit = (files: Files): string => {
-    write(root, files);
-    git('add', '-A');
-    git('commit', '-q', '--allow-empty', '-m', 'c');
-    return git('rev-parse', 'HEAD');
-  };
-  git('init', '-q', '-b', 'main');
-  const main = commit({ ...BASE_FILES, ...base });
-  git('checkout', '-q', '-b', BRANCH);
-  const checkoutMerge = (baseSha: string, head: string): void => {
-    git('checkout', '-q', '--detach', baseSha);
-    git('merge', '-q', '--no-ff', '-m', 'merge', head);
-  };
-  return { root, git, commit, main, checkoutMerge };
-}
+afterAll(removeTemporary);
 
 interface Verdict {
   main?: string;
@@ -209,10 +134,11 @@ interface Scenario {
 
 async function plan(scenario: Scenario = {}) {
   const { base, first, second, run, env, shards, noList, forked } = scenario;
-  const repo = repository(base);
-  const old = repo.commit(first ?? { 'app/page.ts': 'export const page = 2;\n' });
-  const head = repo.commit(second ?? { 'docs/note.md': 'changed\n' });
-  repo.checkoutMerge(repo.main, head);
+  const repo = history(base, [
+    first ?? { 'app/page.ts': 'export const page = 2;\n' },
+    second ?? { 'docs/note.md': 'changed\n' },
+  ]);
+  const [old = '', head = ''] = repo.commits;
   const fake = lister(shards);
   const { asked } = fake;
   const list = scenario.list ?? fake.list;
@@ -521,11 +447,12 @@ interface Sequence {
 
 async function afterARemovedDoc(later: Partial<Run>, sequence: Sequence = {}) {
   const { shards, earlier, last = { 'docs/extra.md': null } } = sequence;
-  const repo = repository();
-  const first = repo.commit({ 'app/page.ts': 'export const page = 2;\n' });
-  const second = repo.commit({ 'docs/extra.md': 'extra\n' });
-  const head = repo.commit(last);
-  repo.checkoutMerge(repo.main, head);
+  const repo = history({}, [
+    { 'app/page.ts': 'export const page = 2;\n' },
+    { 'docs/extra.md': 'extra\n' },
+    last,
+  ]);
+  const [first = '', second = '', head = ''] = repo.commits;
   const { list, asked } = lister(shards);
   const result = await planReuse({
     root: repo.root,
@@ -651,66 +578,6 @@ describe('the record the planner writes and reads back', { timeout: TIMEOUT_MS }
       expect(third.pages[project]).toBe(SPEC_READS);
       expect(third.notes[project]).toContain(`reused from ${second.head.slice(0, 8)}`);
     }
-  });
-});
-
-const FAKE_PLAYWRIGHT = `#!/usr/bin/env node
-const { readFileSync } = require('node:fs');
-const specs = readFileSync('tests/e2e/listed.txt', 'utf8').trim().split('\\n');
-process.stdout.write(JSON.stringify({
-  config: { rootDir: process.cwd() + '/tests' },
-  errors: Object.keys(process.env).filter((key) => /^(GITHUB|ACTIONS|RUNNER)_|TOKEN/.test(key)),
-  suites: specs.map((file) => ({ file, specs: [] })),
-}));
-`;
-
-describe('playwrightLister', { timeout: TIMEOUT_MS }, () => {
-  it('lists a shard from the files of the old tree, with no runner file or token', async () => {
-    const repo = repository();
-    const old = repo.commit({ 'tests/e2e/listed.txt': 'e2e/a.spec.ts\ne2e/b.spec.ts\n' });
-    repo.commit({ 'tests/e2e/listed.txt': 'e2e/b.spec.ts\n' });
-    const modules = temporary();
-    write(modules, { 'node_modules/.bin/playwright': FAKE_PLAYWRIGHT });
-    chmodSync(join(modules, 'node_modules/.bin/playwright'), 0o755);
-    symlinkSync(join(modules, 'node_modules'), join(repo.root, 'node_modules'));
-
-    const list = playwrightLister(repo.root, {
-      ...process.env,
-      GH_TOKEN: 'x',
-      GITHUB_TOKEN: 'x',
-      GITHUB_OUTPUT: '/tmp/output',
-      GITHUB_ENV: '/tmp/env',
-      GITHUB_PATH: '/tmp/path',
-      ACTIONS_RUNTIME_TOKEN: 'x',
-    });
-
-    await expect(
-      list?.({ tree: old, project: 'chromium', shard: '1/2', weights: '46:54', timed: false }),
-    ).resolves.toEqual([SPEC_A, SPEC_B]);
-  });
-
-  it('lists a real shard of this repository with the installed Playwright', async () => {
-    const root = join(import.meta.dirname, '../..');
-    const tracked = execFileSync('git', ['ls-files', 'tests/e2e'], { cwd: root, encoding: 'utf8' });
-    const webkit = PAGE_JOBS.find((job) => job.project === 'webkit-desktop');
-
-    const listed = await playwrightLister(
-      root,
-      process.env,
-    )?.({
-      tree: 'HEAD',
-      project: 'webkit-desktop',
-      shard: '2/3',
-      weights: webkit?.weights ?? '',
-      timed: false,
-    });
-
-    expect(listed?.length).toBeGreaterThan(0);
-    expect(tracked.split('\n')).toEqual(expect.arrayContaining(listed ?? []));
-  });
-
-  it('is unavailable before the dependencies are installed', () => {
-    expect(playwrightLister(temporary(), process.env)).toBeNull();
   });
 });
 
