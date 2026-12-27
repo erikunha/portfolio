@@ -133,7 +133,7 @@ The contact flow, its retry and its failure modes are in `ARCHITECTURE.md` secti
 | `app/_composition/RootShell.tsx`                | Fonts, JSON-LD, the pre-paint motion bootstrap, analytics gating, shared by `app/(en)/layout.tsx` and `app/(pt)/layout.tsx`  |
 | `next.config.ts`                          | The static security headers (CSP and reporting included), PPR, MDX                                                           |
 | `lib/server/route.ts`                     | The `defineHandler` envelope - the API contract                                                                              |
-| `lib/rate-limit/rate-limit.ts`                       | The table of limiters (limit, window, prefix per name) and fifteen named getters; imports nothing from `features/ask`                |
+| `lib/rate-limit/rate-limit.ts`                       | The table of limiters (limit, window, prefix per name) and its named getters; imports nothing from `features/ask`                |
 | `lib/redis/redis.ts`                            | `getRedis`, `hasRedisCredentials`, the credential name pairs and `RedisNotConfiguredError`                                   |
 | `features/ask/server/budget.ts`                       | The monthly and daily spend budget and the reservation record that settle or abandon it                                      |
 | `features/ask/server/dedup.ts`                        | The identical-question lock: `checkIdenticalQuestion`, `releaseIdenticalQuestion`                                            |
@@ -384,7 +384,7 @@ sequenceDiagram
 
 **Client-side rendering.** The streamed text goes to a store outside React and is typed out letter by letter. `TypedAnswerLine` renders it at most once per animation frame (`requestAnimationFrame`), and the rest of the shell does not render again.
 Each chunk is parsed once; the frame callback and the stop path reuse that result.
-The state lives in `useAskStream` and is read by `InteractiveShell`, whose component renders again when it changes; the text is displayed in a dedicated span.
+`useAskStream` holds the turn view, and `InteractiveShell` renders again when that view changes. The streamed text does not pass through it and is displayed in its own span.
 The Hero boot loop does the opposite and mutates `textContent` directly with no React state (see doc 04).
 
 **How a question ends.** `useAskStream` ends each question once: a complete answer, an error frame, a refused or failed request, the idle timeout, a stop, or a defect in the page. Each ending aborts the request and writes one result.
