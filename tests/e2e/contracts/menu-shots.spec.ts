@@ -6,8 +6,6 @@ import {
   SHOT_OUTPUT_WIDTH,
   SHOT_SIZES,
   shotAsset,
-  shotFrame,
-  shotSection,
 } from '@/content/section-shot';
 import { SITE_LOCALES } from '@/content/site-locale';
 import { localizedPath } from '@/content/site-locale-core';
@@ -23,6 +21,7 @@ const WINDOW_WIDTHS = [WIDTH.DESKTOP, WIDTH.DESKTOP_RETINA];
 const WINDOW_HEIGHT = 913;
 const PAN_END_MS = 9_499;
 const SUBPIXEL_PX = 0.5;
+const RATIO_TOLERANCE = 0.01;
 const PICTURE_PATH = /\/menu-shots\/(\w+)\/(\w+)\/(\w+)\/([\w-]+\.webp)/;
 
 test.describe.configure({ mode: 'serial' });
@@ -55,18 +54,12 @@ test('every section has a picture of the right size in both languages and sizes'
       if (!asset.includes(`-${size}-window-`)) continue;
       const frame = frames[asset];
       if (!frame) throw new Error(`no frame for ${asset}`);
-      const { clip, section } = frame;
+      const { clip, section, content } = frame;
       expect(width, asset).toBe(SHOT_OUTPUT_WIDTH[size]);
       expect(Math.abs(height - (width * clip.height) / clip.width), asset).toBeLessThan(2);
       expect(clip.x, asset).toBeLessThanOrEqual(section.x);
-      expect(clip.x + clip.width, asset).toBeGreaterThanOrEqual(section.x + section.width);
+      expect(clip.x + clip.width, asset).toBeGreaterThanOrEqual(section.x + content);
       expect(clip.y, asset).toBeLessThanOrEqual(section.y);
-    }
-    for (const locale of SITE_LOCALES) {
-      for (const { id } of SECTION_REGISTRY) {
-        const asset = shotAsset(locale, size, 'window', id);
-        expect(frames[asset]?.long, asset).toBe(shotFrame(size, shotSection(size, id)).long);
-      }
     }
     for (const { id } of SECTION_REGISTRY) {
       const measured = heights[size][id] ?? 0;
@@ -98,6 +91,7 @@ for (const locale of SITE_LOCALES) {
       await gotoSettled(page, localizedPath(locale, '/'));
       await openSectionMenu(page);
 
+      let panned = 0;
       for (const { id } of SECTION_REGISTRY) {
         await page.locator(`#section-drawer .wm-item[data-sec="${id}"]`).hover();
         const shot = page.locator(`#section-drawer .wm-shot[data-sec="${id}"]`);
@@ -114,6 +108,8 @@ for (const locale of SITE_LOCALES) {
             return image.getBoundingClientRect().toJSON() as DOMRect;
           };
           return {
+            fit: getComputedStyle(image).objectFit,
+            natural: image.naturalWidth / image.naturalHeight,
             start: at(0),
             end: at(end),
             screen: screen.getBoundingClientRect().toJSON() as DOMRect,
@@ -127,20 +123,26 @@ for (const locale of SITE_LOCALES) {
 
         expect.soft(caption, `${id} caption lines`).toBe(1);
         expect.soft(seen.fade, `${id} fade`).toBe(long);
+        expect.soft(seen.fit, `${id} is never cropped`).toBe('contain');
         expect.soft(seen.start.left, id).toBeGreaterThanOrEqual(seen.screen.left - SUBPIXEL_PX);
         expect.soft(seen.start.right, id).toBeLessThanOrEqual(seen.screen.right + SUBPIXEL_PX);
-        if (long) {
+        if (long && seen.start.height > seen.screen.height + 1) {
+          expect
+            .soft(Math.abs(seen.start.width / seen.start.height / seen.natural - 1), `${id} ratio`)
+            .toBeLessThan(RATIO_TOLERANCE);
           expect.soft(Math.abs(seen.start.top - seen.screen.top), id).toBeLessThan(1);
           expect.soft(seen.end.top, `${id} pans`).toBeLessThan(seen.start.top);
           expect
             .soft(Math.abs(seen.end.bottom - seen.screen.bottom), `${id} pan end`)
             .toBeLessThan(1);
+          panned += 1;
         } else {
           expect.soft(seen.start.top, id).toBeGreaterThanOrEqual(seen.screen.top - SUBPIXEL_PX);
           expect.soft(seen.start.bottom, id).toBeLessThanOrEqual(seen.screen.bottom + SUBPIXEL_PX);
           expect.soft(seen.end.top, `${id} stays`).toBe(seen.start.top);
         }
       }
+      expect(panned).toBeGreaterThan(0);
     });
   }
 }

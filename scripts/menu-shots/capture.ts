@@ -38,7 +38,7 @@ type Box = { x: number; y: number; width: number; height: number };
 export type Capture = {
   shots: Shot[];
   heights: Record<ShotSize, Record<string, number>>;
-  frames: Record<string, { section: Box; clip: Box; long: boolean }>;
+  frames: Record<string, { section: Box; content: number; clip: Box; long: boolean }>;
 };
 
 async function assertPainted(page: Page, asset: string, data: string) {
@@ -101,13 +101,17 @@ function fadeOut({ top, height }: { top: number; height: number }) {
   return () => veil.remove();
 }
 
-async function shootWindow(camera: Camera, section: Locator, size: ShotSize, asset: string) {
+type Target = { section: Locator; size: ShotSize; id: string; asset: string };
+
+async function shootWindow(camera: Camera, { section, size, id, asset }: Target) {
   const restore = await section.evaluateHandle(showOnly);
   const box = await section.evaluate((node) => {
     const { left, top, width, height } = node.getBoundingClientRect();
-    return { x: left + window.scrollX, y: top + window.scrollY, width, height };
+    const content = node.scrollWidth;
+    return { x: left + window.scrollX, y: top + window.scrollY, width, height, content };
   });
-  const frame = shotFrame(size, box);
+  const { content, ...sectionBox } = box;
+  const frame = shotFrame(size, id, sectionBox);
   const clip = {
     x: box.x - SHOT_MARGIN,
     y: box.y - SHOT_MARGIN,
@@ -127,7 +131,7 @@ async function shootWindow(camera: Camera, section: Locator, size: ShotSize, ass
   });
   await unveil?.evaluate((remove) => remove());
   await restore.evaluate((show) => show());
-  return { shot, frame: { section: box, clip, long: frame.long } };
+  return { shot, frame: { section: sectionBox, content, clip, long: frame.long } };
 }
 
 type View = {
@@ -189,7 +193,7 @@ async function captureView({ browser, blank, baseUrl, locale, size, result }: Vi
         }),
       );
       const asset = shotAsset(locale, size, 'window', id);
-      const { shot, frame } = await shootWindow(camera, section, size, asset);
+      const { shot, frame } = await shootWindow(camera, { section, size, id, asset });
       result.shots.push(shot);
       result.frames[asset] = frame;
     }

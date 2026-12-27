@@ -2,10 +2,15 @@ import { mkdtemp, readFile, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { basename, join } from 'node:path';
 import { beforeEach, describe, expect, it } from 'vitest';
+import { SECTION_REGISTRY } from '@/content/section-registry';
+import { SHOT_KINDS, SHOT_SIZES } from '@/content/section-shot';
+import { SITE_LOCALES } from '@/content/site-locale';
 import { publish, type Release } from '../menu-shots/publish.ts';
 
 const RELEASE_ASSET_LIMIT = 1000;
-const PICTURES_PER_SET = 80;
+const PICTURES_PER_SECTION = SITE_LOCALES.length * SHOT_SIZES.length * SHOT_KINDS.length;
+const PICTURES_PER_SET = SECTION_REGISTRY.length * PICTURES_PER_SECTION;
+const GROWN_SECTIONS = 12;
 
 type Failures = {
   list?: boolean;
@@ -98,12 +103,23 @@ describe('publishing the menu pictures', () => {
     expect([...fake.stored.keys()].sort()).toEqual(before);
   });
 
-  it('deletes nothing when no served set is known', async () => {
+  it('deletes only the files of unfinished runs when no served set is known', async () => {
     const fake = fakeRelease();
     fake.stored.set('50-1-shot-0.webp', 'stray');
+    fake.stored.set('notes.txt', 'kept');
     fake.failures.upload = 'shot-3.webp';
     await expect(run(fake, 100)).rejects.toThrow('upload failed');
-    expect(fake.stored.has('50-1-shot-0.webp')).toBe(true);
+    expect(fake.stored.has('50-1-shot-0.webp')).toBe(false);
+    expect(fake.stored.has('notes.txt')).toBe(true);
+  });
+
+  it('does not fill the release while every run fails before the first success', async () => {
+    const fake = fakeRelease();
+    fake.failures.upload = 'shot-9.webp';
+    for (let id = 100; id < 140; id += 1) {
+      await expect(run(fake, id)).rejects.toThrow('upload failed');
+    }
+    expect(fake.most()).toBeLessThan(PICTURES_PER_SET);
   });
 
   it('restores a missing manifest from the newest copy before anything else', async () => {
@@ -187,5 +203,21 @@ describe('publishing the menu pictures', () => {
       await expect(run(fake, id)).rejects.toThrow('replace failed');
     }
     expect(fake.most()).toBeLessThan(RELEASE_ASSET_LIMIT);
+  });
+
+  it('keeps fewer sets when a set grows, with room for one in progress', async () => {
+    for (let index = pictures.length; index < GROWN_SECTIONS * PICTURES_PER_SECTION; index += 1) {
+      await writeFile(join(shots, `shot-${index}.webp`), 'picture');
+    }
+    const fake = fakeRelease();
+    await run(fake, 100);
+    for (let id = 101; id < 115; id += 1) {
+      fake.failures.refuses = `${id}-1`;
+      await expect(run(fake, id)).rejects.toThrow('replace failed');
+    }
+    delete fake.failures.refuses;
+    await run(fake, 200);
+    expect(fake.most()).toBeLessThanOrEqual(RELEASE_ASSET_LIMIT);
+    expect(setsIn(fake)).toHaveLength(8);
   });
 });

@@ -52,16 +52,27 @@ export const SECTION_HEIGHTS: Record<ShotSize, Readonly<Record<string, number>>>
   },
 };
 
-export function shotFrame(size: ShotSize, section: { width: number; height: number }) {
-  const window = SHOT_WINDOW[size];
+const fittingHeight = (size: ShotSize, sectionWidth: number) =>
+  ((sectionWidth + 2 * SHOT_MARGIN) * SHOT_WINDOW[size].height) / SHOT_WINDOW[size].width;
+
+const storedSection = (size: ShotSize, id: string) => ({
+  width: SECTION_WIDTH[size],
+  height: SECTION_HEIGHTS[size][id] ?? STRIP_TILE_MIN_PX,
+});
+
+function isLongShot(size: ShotSize, id: string) {
+  const { width, height } = storedSection(size, id);
+  return height > fittingHeight(size, width) * WHOLE_LIMIT;
+}
+
+export function shotFrame(size: ShotSize, id: string, section = storedSection(size, id)) {
   const width = section.width + 2 * SHOT_MARGIN;
-  const fitting = (width * window.height) / window.width;
   const framed = section.height + 2 * SHOT_MARGIN;
-  if (section.height <= fitting * WHOLE_LIMIT) {
+  if (!isLongShot(size, id)) {
     return { width, height: framed, long: false, fade: 0, truncated: false };
   }
-  const fade = (SHOT_FADE * width) / window.width;
-  const limit = fitting * PAN_LIMIT;
+  const fade = (SHOT_FADE * width) / SHOT_WINDOW[size].width;
+  const limit = fittingHeight(size, section.width) * PAN_LIMIT;
   return {
     width,
     height: Math.min(framed, limit) + fade,
@@ -71,11 +82,6 @@ export function shotFrame(size: ShotSize, section: { width: number; height: numb
   };
 }
 
-export const shotSection = (size: ShotSize, id: string) => ({
-  width: SECTION_WIDTH[size],
-  height: SECTION_HEIGHTS[size][id] ?? STRIP_TILE_MIN_PX,
-});
-
 export const shotAsset = (locale: SiteLocale, size: ShotSize, kind: ShotKind, id: string) =>
   `${locale}-${size}-${kind}-${id}.${SHOT_EXTENSION}`;
 
@@ -83,7 +89,7 @@ const shotSource = (locale: SiteLocale, size: ShotSize, kind: ShotKind, id: stri
   `${SHOT_ROUTE}/${locale}/${size}/${kind}/${id}.${SHOT_EXTENSION}`;
 
 export function windowShot(locale: SiteLocale, id: string, size: ShotSize) {
-  const { width, height, long } = shotFrame(size, shotSection(size, id));
+  const { width, height, long } = shotFrame(size, id);
   return {
     src: shotSource(locale, size, 'window', id),
     width: Math.round(width),

@@ -9,7 +9,9 @@ import { isMain } from '../lib/is-main.ts';
 const RELEASE = 'menu-shots';
 const MANIFEST = 'manifest.json';
 const PICTURE_SUFFIX = '.webp';
-const KEPT_SETS = 10;
+const MOST_KEPT_SETS = 10;
+const RELEASE_ASSET_LIMIT = 1000;
+const SETS_BESIDE_THE_KEPT = 2;
 const REPLACE_ATTEMPTS = 3;
 const RETRY_PAUSE_MS = 5_000;
 const PREFIX = /^\d+-\d+$/;
@@ -40,8 +42,17 @@ const completeSets = (assets: Asset[]) =>
     .map(({ name }) => name.slice(0, -MANIFEST.length - 1))
     .sort(newestFirst);
 
-export function staleAssets(assets: Asset[], served: string): string[] {
-  const kept = new Set([served, ...completeSets(assets).slice(0, KEPT_SETS)]);
+const keptSetCount = (assetsPerSet: number) =>
+  Math.max(
+    0,
+    Math.min(
+      MOST_KEPT_SETS,
+      Math.floor((RELEASE_ASSET_LIMIT - 1) / assetsPerSet) - SETS_BESIDE_THE_KEPT,
+    ),
+  );
+
+function staleAssets(assets: Asset[], served: string | null, keptSets: number): string[] {
+  const kept = new Set([served, ...completeSets(assets).slice(0, keptSets)]);
   return assets
     .map(({ name }) => name)
     .filter((name) => {
@@ -88,9 +99,9 @@ async function servedSet(release: Release, pause: Publication['pause']): Promise
   return newest;
 }
 
-async function prune(release: Release, served: string): Promise<string[]> {
+async function prune(release: Release, served: string | null, keptSets: number): Promise<string[]> {
   const kept: string[] = [];
-  for (const name of staleAssets(await release.assets(), served)) {
+  for (const name of staleAssets(await release.assets(), served, keptSets)) {
     try {
       await release.remove(name);
     } catch (error) {
@@ -101,10 +112,13 @@ async function prune(release: Release, served: string): Promise<string[]> {
   return kept;
 }
 
-async function uploadSet(release: Release, { shots, prefix }: Publication, manifest: string) {
+async function uploadSet(
+  release: Release,
+  { shots, prefix }: Publication,
+  pictures: string[],
+  manifest: string,
+) {
   const staging = await mkdtemp(join(tmpdir(), 'menu-shots-'));
-  const pictures = (await readdir(shots)).filter((name) => name.endsWith(PICTURE_SUFFIX));
-  if (pictures.length === 0) throw new Error(`no pictures in ${shots}`);
   const files = pictures.map((name) => join(staging, `${prefix}-${name}`));
   for (const [index, name] of pictures.entries()) {
     await copyFile(join(shots, name), files[index] as string);
@@ -118,12 +132,15 @@ export async function publish(release: Release, publication: Publication): Promi
   if (!PREFIX.test(prefix)) throw new Error(`"${prefix}" is not a run and attempt`);
   const captured = JSON.parse(await readFile(join(shots, MANIFEST), 'utf8')) as object;
   const manifest = JSON.stringify({ ...captured, prefix }, null, 2);
+  const pictures = (await readdir(shots)).filter((name) => name.endsWith(PICTURE_SUFFIX));
+  if (pictures.length === 0) throw new Error(`no pictures in ${shots}`);
+  const keptSets = keptSetCount(pictures.length + 1);
 
   const served = await servedSet(release, pause);
-  if (served) await prune(release, served);
-  await uploadSet(release, publication, manifest);
+  await prune(release, served, keptSets);
+  await uploadSet(release, publication, pictures, manifest);
   await replaceManifest(release, manifest, pause);
-  const undeleted = await prune(release, prefix);
+  const undeleted = await prune(release, prefix, keptSets);
   if (undeleted.length > 0) throw new Error(`could not delete ${undeleted.join(', ')}`);
 }
 
