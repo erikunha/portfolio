@@ -126,7 +126,7 @@ On 2026-12-23, local runs of the pull request part job, limited to related tests
 
 The `redact-pii.ts` runs were also limited to its own tests and two route tests.
 Another file with such constants and no load test can still read low, and turn the pull request job red with no weak test behind it.
-The full run has not been repeated since the load tests were added.
+The full run of 2026-12-24 ([run 51559063139](https://github.com/erikunha/portfolio/actions/runs/51559063139), which includes the load tests) scored the four files as in the last column, and 89.1% over all 169 files it mutated.
 
 ## The drawer exit spec once saw no slide
 
