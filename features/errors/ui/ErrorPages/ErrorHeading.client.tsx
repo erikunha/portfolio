@@ -14,7 +14,7 @@ export function ErrorHeading({
     ref.current?.focus({ preventScroll: true });
   }, []);
   return (
-    <h1 ref={ref} className="err-h1" tabIndex={-1} aria-describedby={describedBy} data-dry="">
+    <h1 ref={ref} className="err-h1" tabIndex={-1} aria-describedby={describedBy}>
       {children}
     </h1>
   );
