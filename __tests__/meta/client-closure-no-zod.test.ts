@@ -17,13 +17,14 @@ const TEST_FILE = /\.(test|spec|e2e)\.(ts|tsx)$/;
 const FORBIDDEN_FILES = new Set(['content/schemas.ts', 'content/perf-receipts.ts']);
 const ZOD_SPECIFIER = /^zod(\/|$)/;
 const SITE_WIDE_COPY_FILES = new Set(['content/nav.ts', 'content/section-registry.ts']);
-const ON_ERROR_ROOTS = /^app\/(?:.*\/)?(?:error|_composition\/RouteError(?:Page)?\.client)\.tsx$/;
+const ON_ERROR_ROOT = 'app/_composition/RouteErrorPage.client.tsx';
 const RESOLVE_SUFFIXES = ['', '.ts', '.tsx', '/index.ts', '/index.tsx'];
+const CLIENT_ENTRY_FILES = ['instrumentation-client.ts'];
 const USE_CLIENT_WINDOW = 512;
 const CHAIN_SEPARATOR = ' -> ';
 
 const STATIC_IMPORT =
-  /(?:^|\n)\s*(?:import|export)\s+(?!type\b)([^'"\n;]*?)\s*from\s*['"]([^'"]+)['"]/g;
+  /(?:^|\n)\s*(?:import|export)\s+(?!type\b)([^'";=()]*?)\s*from\s*['"]([^'"]+)['"]/g;
 const SIDE_EFFECT_IMPORT = /(?:^|\n)\s*import\s+['"]([^'"]+)['"]/g;
 const DYNAMIC_IMPORT = /\bimport\(\s*['"]([^'"]+)['"]\s*\)/g;
 const INLINE_TYPE_ONLY_SPECIFIERS = /^\{\s*(?:type\s+[^,}]+,?\s*)+\}$/;
@@ -95,7 +96,9 @@ function resolveLocal(root: string, specifier: string, from: string): string | n
 }
 
 function clientRoots(root: string): string[] {
-  const roots = new Set<string>();
+  const roots = new Set<string>(
+    CLIENT_ENTRY_FILES.filter((file) => existsSync(path.join(root, file))),
+  );
   for (const file of SCAN_DIRS.flatMap((dir) => listSources(root, dir))) {
     const source = readSource(root, file);
     if (isClientPath(file) || declaresUseClient(source)) roots.add(file);
@@ -134,7 +137,7 @@ function importChains(
           chains.push(`${trail()}${CHAIN_SEPARATOR}${edge.specifier}`);
           continue;
         }
-        const target = resolveLocal(root, edge.specifier, file);
+        const target = edge.lazy ? null : resolveLocal(root, edge.specifier, file);
         if (target && !parent.has(target)) {
           parent.set(target, file);
           queue.push(target);
@@ -150,7 +153,7 @@ function zodChains(root: string, entries: readonly string[]): string[] {
 }
 
 function siteWideCopyChains(root: string, entries: readonly string[]): string[] {
-  const firstLoad = entries.filter((entry) => !ON_ERROR_ROOTS.test(entry));
+  const firstLoad = entries.filter((entry) => entry !== ON_ERROR_ROOT);
   return importChains(root, firstLoad, SITE_WIDE_COPY_FILES);
 }
 
@@ -202,6 +205,43 @@ describe('client closure scanner', () => {
     ]);
   });
 
+  it('follows an import written over several lines', () => {
+    const root = writeFixture({
+      'components/Bar.client.tsx':
+        "import {\n  FIRST_LONG_NAME,\n  SECOND_LONG_NAME,\n} from '@/content/nav';\n",
+      'content/nav.ts': "export const FIRST_LONG_NAME = 'x';\n",
+    });
+    // behavioral-test-allow: the scanner walks a seeded temporary tree
+    expect(siteWideCopyChains(root, clientRoots(root))).toEqual([
+      'components/Bar.client.tsx -> content/nav.ts',
+    ]);
+  });
+
+  it('names an error boundary that imports statically and exempts only the lazy error page', () => {
+    const root = writeFixture({
+      'app/(en)/error.tsx': "'use client';\nimport { LABEL } from '@/content/nav';\n",
+      'app/_composition/RouteError.client.tsx':
+        "const Page = lazy(() => import('./RouteErrorPage.client'));\n",
+      'app/_composition/RouteErrorPage.client.tsx': "import { LABEL } from '@/content/nav';\n",
+      'content/nav.ts': "export const LABEL = 'x';\n",
+    });
+    // behavioral-test-allow: the scanner walks a seeded temporary tree
+    expect(siteWideCopyChains(root, clientRoots(root))).toEqual([
+      'app/(en)/error.tsx -> content/nav.ts',
+    ]);
+  });
+
+  it('starts from the client instrumentation file that every route loads', () => {
+    const root = writeFixture({
+      'instrumentation-client.ts': "import { LABEL } from '@/content/nav';\n",
+      'content/nav.ts': "export const LABEL = 'x';\n",
+    });
+    // behavioral-test-allow: the scanner walks a seeded temporary tree
+    expect(siteWideCopyChains(root, clientRoots(root))).toEqual([
+      'instrumentation-client.ts -> content/nav.ts',
+    ]);
+  });
+
   it('ignores type-only imports and server files', () => {
     const root = writeFixture({
       'components/Box.client.tsx':
@@ -225,7 +265,7 @@ describe('client bundle closure', () => {
 
   it('keeps the section registry and the navigation labels out of the first load', () => {
     const roots = clientRoots('.');
-    expect(roots.length).toBeGreaterThan(0);
+    expect(roots).toContain(ON_ERROR_ROOT);
     expect(
       siteWideCopyChains('.', roots),
       'a first-load client file pulls in the registry: move the value it needs to a leaf content module',
