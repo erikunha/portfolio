@@ -1,20 +1,21 @@
-import { execFileSync } from 'node:child_process';
-import { mkdirSync, mkdtempSync, readFileSync, rmSync, unlinkSync, writeFileSync } from 'node:fs';
-import { tmpdir } from 'node:os';
-import { dirname, join } from 'node:path';
-import { afterEach, describe, expect, it } from 'vitest';
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { afterAll, describe, expect, it, vi } from 'vitest';
 import { parse } from 'yaml';
 import { planReuse } from '../ci/reuse-plan';
 import { LEGS } from '../lib/reuse-inputs';
+import {
+  BRANCH,
+  type Files,
+  history,
+  removeTemporary,
+  repository as sharedRepository,
+} from './reuse-repository';
 
 const TIMEOUT_MS = 60_000;
-const GIT_CONFIG = ['user.name=t', 'user.email=t@t.test', 'core.hooksPath=/dev/null'].flatMap(
-  (entry) => ['-c', entry],
-);
 const NOW = Date.parse('2026-12-26T18:00:00Z');
 const HOUR_MS = 3_600_000;
 const REPOSITORY = 'owner/portfolio';
-const BRANCH = 'fix/thing';
 const PR = 7;
 const ALL = LEGS.map((leg) => leg.key).sort();
 
@@ -34,42 +35,9 @@ const BASE_FILES: Record<string, string> = {
   'tests/a11y/axe.spec.ts': 'export {};\n',
 };
 
-const roots: string[] = [];
-afterEach(() => {
-  for (const root of roots.splice(0)) rmSync(root, { recursive: true, force: true });
-});
+afterAll(removeTemporary);
 
-type Files = Record<string, string | null>;
-
-function repository(base: Files = {}) {
-  const root = mkdtempSync(join(tmpdir(), 'reuse-plan-'));
-  roots.push(root);
-  const git = (...args: string[]): string =>
-    execFileSync('git', [...GIT_CONFIG, ...args], {
-      cwd: root,
-      encoding: 'utf8',
-    }).trim();
-  const commit = (files: Files): string => {
-    for (const [file, text] of Object.entries(files)) {
-      if (text === null) unlinkSync(join(root, file));
-      else {
-        mkdirSync(dirname(join(root, file)), { recursive: true });
-        writeFileSync(join(root, file), text);
-      }
-    }
-    git('add', '-A');
-    git('commit', '-q', '--allow-empty', '-m', 'c');
-    return git('rev-parse', 'HEAD');
-  };
-  git('init', '-q', '-b', 'main');
-  const main = commit({ ...BASE_FILES, ...(base as Record<string, string>) });
-  git('checkout', '-q', '-b', BRANCH);
-  const checkoutMerge = (baseSha: string, head: string): void => {
-    git('checkout', '-q', '--detach', baseSha);
-    git('merge', '-q', '--no-ff', '-m', 'merge', head);
-  };
-  return { root, git, commit, main, checkoutMerge };
-}
+const repository = (base: Files = {}) => sharedRepository(base, BASE_FILES);
 
 interface Run {
   head: string;
@@ -147,10 +115,15 @@ interface Scenario {
 }
 
 async function plan({ first, second, base, run, env, world }: Scenario = {}) {
-  const repo = repository(base);
-  const old = repo.commit(first ?? { 'app/page.ts': 'export const page = 2;\n' });
-  const head = repo.commit(second ?? { 'docs/note.md': 'changed\n' });
-  repo.checkoutMerge(repo.main, head);
+  const repo = history(
+    base,
+    [
+      first ?? { 'app/page.ts': 'export const page = 2;\n' },
+      second ?? { 'docs/note.md': 'changed\n' },
+    ],
+    BASE_FILES,
+  );
+  const [old = '', head = ''] = repo.commits;
   const result = await planReuse({
     root: repo.root,
     env: environment(head, env),
@@ -315,6 +288,58 @@ describe('planReuse', { timeout: TIMEOUT_MS }, () => {
       }),
     });
     expect(result.reused).toEqual({});
+  });
+
+  it('asks git for each recorded tree once, however many steps judge it', async () => {
+    const repo = repository();
+    const old = repo.commit({ 'app/page.ts': 'export const page = 2;\n' });
+    const head = repo.commit({ 'docs/note.md': 'changed\n' });
+    repo.checkoutMerge(repo.main, head);
+    const trace = join(repo.root, '.git', 'trace.log');
+    vi.stubEnv('GIT_TRACE', trace);
+
+    await planReuse({
+      root: repo.root,
+      env: environment(head),
+      now: NOW,
+      get: api({ runs: [{ head: old, base: repo.main }] }),
+    });
+
+    const commands = [...readFileSync(trace, 'utf8').matchAll(/built-in: git (\S+)/g)].map(
+      (match) => match[1],
+    );
+    const times = (command: string) => commands.filter((name) => name === command).length;
+    expect({ mergeTree: times('merge-tree'), diff: times('diff') }).toEqual({
+      mergeTree: 1,
+      diff: 2,
+    });
+  });
+
+  it('keeps an earlier pass when a later failure ran on other inputs', async () => {
+    const repo = history(
+      {},
+      [
+        { 'docs/note.md': 'first\n' },
+        { 'app/page.ts': 'export const page = 2;\n' },
+        { 'app/page.ts': 'export const page = 1;\n' },
+      ],
+      BASE_FILES,
+    );
+    const [passed = '', failed = '', head = ''] = repo.commits;
+
+    const result = await planReuse({
+      root: repo.root,
+      env: environment(head),
+      now: NOW,
+      get: api({
+        runs: [
+          { head: passed, base: repo.main, hoursAgo: 2 },
+          { head: failed, base: repo.main, hoursAgo: 1, conclusion: 'failure' },
+        ],
+      }),
+    });
+
+    expect(Object.keys(result.reused).sort()).toEqual(ALL);
   });
 
   it('links each reused step to the run that passed it', async () => {
