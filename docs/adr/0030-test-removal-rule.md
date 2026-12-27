@@ -15,7 +15,7 @@ Supersedes in part 0007 (no removal without replacement) and 0003 (a ledger row 
 
 **Terms.** Unit: one `expect`, even in loops or helpers; an `it.each` row is a case. Subject: what the case renders or calls, its production imports and the `content/` they read. Possible failure: a production change that fails it. Visible: text, role, name, value, presence.
 
-**First, literals.** Outside the owner file, visible text equal to a whole `content/` field the subject renders (or their concatenation) becomes the field, in an earlier commit. Fragments, regexes and wire values stay. Call a function field with the same arguments, unless it branches: `content/` is not mutated.
+**First, literals.** Outside the owner file, visible text equal to a whole `content/` field the subject renders (or their concatenation) becomes the field, in an earlier commit. Fragments, regexes and wire values stay, except a fragment that embeds `errors.requestFailed` or `errors.retryUnavailable`: build it from the fields it holds, losing no character it asserted. Call a function field with the same arguments, unless it branches: `content/` is not mutated.
 
 **Steps.** First match decides; in doubt, keep.
 
@@ -47,9 +47,6 @@ Assertions in `waitFor` stay; a lone `await findBy*` is none. A case left withou
 ## Worked examples
 
 - Keep: four invalid emails (other inputs); `submit.tagName` is `BUTTON` (5: a `div` can take its role); `querySelector('form')` null after sending (5, unless duplicate); `getByText('Erik Cunha')`, as `linksContent.profile.name`.
-- Use fields for the privacy paragraph (owner proves no screen) and `expect(getByText('✓ message sent')).not.toBeNull()` (only 4 removes it).
-- Remove: a null `.ref-chip` in the receipt (3d); both alert checks of the failure sentence (in the `502-generic` table); the second pre-submit `queryByRole('alert')` null and its empty case (4).
-- Remove the form's panel focus check (the child decides) and the second same `href` check in `ContactResult`; a `linksContent` one differs in source.
 - `IdentityCard` renders no `chegando`, imports no `Badge`: remove that case (3d). Its `img` keeps `alt=""` (the role implies none) and loses not-null.
 
 ## Contract text
@@ -63,6 +60,7 @@ Text whose change is a decision. No row, no contract. A new one needs a row and 
 | Home meta description prefix and length | `app/(en)/meta-description.test.ts` |
 | Machine-read facts (`llms.txt`, `agent.json`, JSON-LD) | `__tests__/identity-consistency.test.ts` |
 | Contact wire fields, codes, values | `tests/support/contact-contract-vectors.ts` |
+| Contact copy sentences, both languages | `content/contact-copy.test.ts`; for a path in its `OWNED_BY_ANOTHER_TEST`, the test that holds the literal |
 
 ## Consequences
 
