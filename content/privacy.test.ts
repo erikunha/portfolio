@@ -37,8 +37,8 @@ const periodsIn = (locale: SiteLocale, text: string) =>
   );
 
 const ADDRESS_CODE_PERIODS = {
-  [SITE_LOCALE.en]: { counter: 'for up to 24 hours', repeat: 'For 60 seconds' },
-  [SITE_LOCALE.pt]: { counter: 'por até 24 horas', repeat: 'Por 60 segundos' },
+  [SITE_LOCALE.en]: { counter: 'for up to 24 hours', repeat: 'For up to 60 seconds' },
+  [SITE_LOCALE.pt]: { counter: 'por até 24 horas', repeat: 'Por até 60 segundos' },
 };
 
 function pagePeriods(locale: SiteLocale): Record<string, number[]> {
@@ -103,10 +103,10 @@ describe('the approved short notices', () => {
 
   it('opens the assistant notice with the approved sentences', () => {
     expect(shellUi[SITE_LOCALE.en].privacy).toMatch(
-      /^Question and answer are stored for 90 days\. The question goes to Anthropic's model\. /,
+      /^Question and answer are stored for 90 days\. The question, with the earlier ones of this conversation, goes to Anthropic's model\. /,
     );
     expect(shellUi[SITE_LOCALE.pt].privacy).toMatch(
-      /^Pergunta e resposta ficam 90 dias\. A pergunta vai para o modelo da Anthropic\. /,
+      /^Pergunta e resposta ficam 90 dias\. A pergunta, com as anteriores desta conversa, vai para o modelo da Anthropic\. /,
     );
   });
 });

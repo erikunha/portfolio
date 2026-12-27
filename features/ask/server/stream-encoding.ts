@@ -23,6 +23,7 @@ type AnswerDelivery = {
   state: RunState;
   requestId: string;
   locale: SiteLocale;
+  beforeClose: () => Promise<void>;
 };
 
 type FrameWriter = {
@@ -142,6 +143,8 @@ async function deliverAnswer(
   } finally {
     state.modelCall.endedAt = performance.now();
     state.status = statusAfterClose(state.status, state.clientGone);
+    state.finishedAt = new Date().toISOString();
+    await delivery.beforeClose();
     closeBody(controller);
     answers.release();
     finishStream();
