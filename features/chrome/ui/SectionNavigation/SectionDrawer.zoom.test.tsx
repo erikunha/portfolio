@@ -5,7 +5,7 @@ import { siteNavChrome } from '@/content/navigation';
 import { SITE_LOCALE } from '@/content/site-locale';
 import { installIntersectionObserver } from '@/tests/support/intersection-observer';
 import { installMatchMedia } from '@/tests/support/match-media';
-import { DRAWER_ID } from './navigationIds';
+import { DRAWER_ID, MENU_TRIGGER_CLASS } from './navigationIds';
 import { SectionNavigation } from './SectionDrawer.client';
 import {
   SectionNavigationProvider,
@@ -49,6 +49,9 @@ function deferredZoom() {
 async function openMenu() {
   const view = render(
     <SectionNavigationProvider chrome={siteNavChrome(LOCALE)} locale={LOCALE}>
+      <button type="button" className={MENU_TRIGGER_CLASS}>
+        menu
+      </button>
       <OpenOnMount />
       <Reopen />
       <section id="sec-projects" tabIndex={-1} />
@@ -152,5 +155,19 @@ describe('closing the menu', () => {
 
     await finish();
     expect(menu.open).toBe(false);
+  });
+
+  it('returns focus to the trigger when Escape starts the zoom, and leaves it there', async () => {
+    const finish = deferredZoom();
+    const view = await openMenu();
+    const trigger = view.getByRole('button', { name: 'menu' });
+
+    pressEscape();
+    expect(panel().hasAttribute('data-exiting')).toBe(true);
+    expect(document.activeElement).toBe(trigger);
+
+    await finish();
+
+    expect(document.activeElement).toBe(trigger);
   });
 });

@@ -344,6 +344,7 @@ export const IGNORED_PATHS: readonly string[] = [
   'scripts/ci/high-risk-paths.ts',
   'scripts/ci/indexnow-ping.ts',
   'scripts/ci/menu-shots-freshness.ts',
+  'scripts/menu-shots/publish.ts',
   'scripts/menu-shots/run.ts',
   'scripts/ci/verify.ts',
   'scripts/ci/verify-push.ts',

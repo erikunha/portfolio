@@ -19,7 +19,7 @@ import { hasModifier } from '@/lib/dom/has-modifier';
 import { isRendered } from '@/lib/dom/is-rendered';
 import { HOME_SECTION_ID, observeSections } from '@/lib/dom/section-spy';
 import { applyMotion, readMotion } from '@/lib/motion/motion';
-import { MENU_TRIGGER_SELECTOR } from './navigationIds';
+import { MENU_TRIGGER_SELECTOR, RELOAD_MARK } from './navigationIds';
 import {
   createNavigationStore,
   type NavigationSnapshot,
@@ -91,6 +91,27 @@ function useStoreSync(store: NavigationStore, chrome: SiteNavChrome) {
       if (first !== undefined) store.set({ currentId: first });
     });
   }, [chrome, store]);
+}
+
+function dropReloadMark() {
+  const { pathname, search, hash } = window.location;
+  const parts = search.slice(1).split('&');
+  const kept = parts.filter((part) => !part.startsWith(`${RELOAD_MARK}=`));
+  if (kept.length === parts.length) return;
+  const {
+    __NA: _app,
+    _N: _pages,
+    ...state
+  } = (window.history.state ?? {}) as Record<string, unknown>;
+  const query = kept.length > 0 ? `?${kept.join('&')}` : '';
+  window.history.replaceState(state, '', `${pathname}${query}${hash}`);
+}
+
+function useCleanAddress() {
+  useEffect(() => {
+    const timer = window.setTimeout(dropReloadMark);
+    return () => window.clearTimeout(timer);
+  }, []);
 }
 
 function focusFirstRendered(trigger: HTMLElement | null) {
@@ -167,6 +188,7 @@ export function SectionNavigationProvider({
   const [store] = useState(() => createNavigationStore(INITIAL_SNAPSHOT));
   const copy = chrome.navigation.copy;
   useStoreSync(store, chrome);
+  useCleanAddress();
   const { openDrawer, closeDrawer, settleDrawer, jump } = useDrawerControls(store);
 
   const toggleMotion = useCallback(() => {

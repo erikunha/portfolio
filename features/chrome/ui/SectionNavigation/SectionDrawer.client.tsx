@@ -17,7 +17,7 @@ import { NavItem } from '@/design-system';
 import type { Follower } from '@/features/chrome/ui/SectionMenu/follow';
 import { joinClassNames } from '@/lib/class-names/join-class-names';
 import { LanguageSwitch } from './LanguageSwitch.client';
-import { CURRENT_STOP_SELECTOR, DRAWER_ID } from './navigationIds';
+import { CURRENT_STOP_SELECTOR, DRAWER_ID, RELOAD_MARK } from './navigationIds';
 import {
   useCurrentSection,
   useDrawerOpen,
@@ -179,7 +179,7 @@ function MenuNames() {
           <li key={id}>
             <NavItem
               className="wm-item"
-              href={hydrated ? href : href.replace('#', `?menu=${id}#`)}
+              href={hydrated ? href : href.replace('#', `?${RELOAD_MARK}=${id}#`)}
               current={onSectionsPage && id === currentId}
               data-sec={id}
               data-on={index === 0 ? '' : undefined}
