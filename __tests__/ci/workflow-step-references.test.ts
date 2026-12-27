@@ -135,7 +135,7 @@ describe('the secrets a pull request workflow reads', () => {
       'code from a pull request runs with these; a store or mail credential here can reach production',
     ).toEqual({
       'ai-eval.yml': ['AI_GATEWAY_API_KEY_BUILD'],
-      'ci.yml': ['ARGOS_TOKEN', 'GITHUB_TOKEN'],
+      'ci.yml': ['ARGOS_TOKEN'],
       'claude-review.yml': ['CLAUDE_CODE_OAUTH_TOKEN', 'GITHUB_TOKEN'],
       'claude.yml': ['CLAUDE_CODE_OAUTH_TOKEN'],
       'high-risk-label.yml': ['GITHUB_TOKEN'],

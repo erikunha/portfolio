@@ -218,7 +218,7 @@ Islands use one of two rendering rules, to protect INP:
 
 Keep animation and drag updates off per-character React state. See the behavioral tests of each island.
 
-Other islands hold ordinary local state. `ContactForm` and `ContactTimezone` share one message store per contact section (`ContactIslandProvider`); this tab's request ids and ask conversation live in `sessionStorage` (`lib/state/request-refs.client.ts`, `features/ask/ui/conversation.client.ts`).
+Other islands hold ordinary local state. `ContactForm` and `ContactTimezone` share one message store per contact section (`ContactIslandProvider`); this tab's request ids and ask conversation live in `sessionStorage` (`lib/state/request-refs.client.ts`, `features/ask/ui/conversation.client.ts`). Which conversation a screen is in is held by the shell instance (`useAskStream`), so a screen that React keeps hidden comes back to its own, and `clear`, a forget or a new mount start another.
 
 ## Component and state rules
 

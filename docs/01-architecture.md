@@ -309,7 +309,7 @@ sequenceDiagram
     participant R as /api/ask (preflight, stream)
     participant RL as lib/rate-limit
 
-    U->>R: POST /api/ask { question }
+    U->>R: POST /api/ask { question, conversationId }
     R->>R: ASK_ENABLED kill-switch (503 unless true or unset)
     R->>R: isForeignRequest: Sec-Fetch-Site not same-origin or none, or a foreign Origin (403)
     R->>R: clientRateLimitKey(req)  (salted hash of the IP bucket)
@@ -328,11 +328,15 @@ sequenceDiagram
     participant R as /api/ask (preflight, stream)
     participant D as features/ask/server/dedup
     participant B as features/ask/server/budget
+    participant H as features/ask/server/conversation-history
 
+    R->>H: readHistory(conversationId), in parallel, 500ms
     R->>D: checkIdenticalQuestion (60s dedup, 429)
-    R->>B: reserveBudget(512)
+    R->>B: reserveBudget(512), counting a full history window
     Note over R,B: 503 when a cap is spent or the store is down, and the dedup lock is released
-    R->>R: mint 128-bit sentinel, wrap question as data-only
+    H-->>R: last 6 usable turns within 2,500 tokens, or none
+    R->>R: screenHistory over the earlier turns and the new question (send, drop the history, or 400 refunded)
+    R->>R: mint 128-bit sentinel, wrap every visitor message as data-only
 ```
 
 Then the model call and the streaming loop, with the egress guard on every delta:
@@ -344,7 +348,7 @@ sequenceDiagram
     participant G as features/ask/server/output-guard (Layer 1)
     participant AI as Vercel AI Gateway (Haiku)
 
-    R->>AI: streamText(model=ASK_MODEL, instructions: system + cacheControl ephemeral)
+    R->>AI: streamText(ASK_MODEL, cached system instructions, earlier turns, new question)
     loop each delta (raced vs 12s stall limit)
         AI-->>R: text chunk
         R->>G: Layer-1 egress scan (leak markers / 4000-char runaway)
@@ -372,8 +376,9 @@ sequenceDiagram
     participant KV as Upstash Redis
 
     U->>U: parseStreamChunk per chunk,<br/>the typed line reads it<br/>once per frame
+    R->>KV: before close: a completed turn of a conversation is logged and joins ask:turns:{id}, lock released (750ms)
     R->>KV: after(): settleReservation refunds the unused part
-    R->>KV: after(): Layer-2 audit, ask-log write (redact, then cut), ask:conv:{id} index, guard counters
+    R->>KV: after(): Layer-2 audit, ask-log write unless written before close, ask:conv:{id} index, guard counters
     U->>U: publishTurn() writes the answer, or the line that says why it ended, into history
 ```
 

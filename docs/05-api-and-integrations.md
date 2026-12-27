@@ -24,7 +24,7 @@ export function defineHandler<TSchema extends ZodTypeAny>(
 2. Rate limit before the body parse: `rateLimit().limit(ipHash)`.
    On a throw from the limiter the handler logs and fails open. For contact, a shared limiter that throws or times out (1 second for each of its two counters) does not reach the handler: `lib/rate-limit/rate-limit.ts` applies the same limit in memory, per server instance, so it is not a global quota ([ADR 0025](./adr/0025-rate-limit-fallback.md)). Missing Redis credentials still fail open.
    On `!success` it answers `429` with `Retry-After` in whole seconds (rounded up, at least 1) from the limiter's `reset`, or no header when the limiter returns no usable reset.
-   The shell turns the header into a countdown. Without it an answer line shows no duration, and the receipt's erase control waits 60 seconds.
+   The shell turns the header into a countdown. Without it an answer that carries the route's own error shows no duration, and `forget` and the receipt's erase control wait 60 seconds.
 3. Read the body up to `maxBodyBytes`, then parse it as JSON. A parse error answers `400 invalid_json`.
 4. Validate with `schema.safeParse(raw)`. A failure answers `400 validation_failed` with `issues`, each only a field `path` and a `code`.
 5. Call `handler(ctx)` with the `ipHash` from step 1 and `receivedAtMs`, the time the request arrived. The context carries no raw IP.
@@ -33,8 +33,9 @@ export function defineHandler<TSchema extends ZodTypeAny>(
 
 The [edge limit](#edge-limit) is the exception on every `/api/` path.
 Its 429 comes before any route, has a plain text body and is not this envelope: a client finds no `requestId` and no `error` object.
-`ContactForm` then shows its general failure line, because there is no `error.code` to map.
-The shell shows its general server error line under `ask: 429`, or a countdown if the answer carries `Retry-After`.
+So the clients decide on the status, not on the body.
+`ContactForm` shows its rate limit message and keeps the typed text, because nothing was sent.
+The shell and its `forget` command show the rate limit with the wait from `Retry-After`, or one minute when neither that header nor a JSON error came.
 
 `readBoundedBody` waits at most 5 seconds for the whole body, on every route that uses it. Past that the answer is `400 invalid_body`.
 
@@ -92,7 +93,7 @@ A `200` carries the `requestId`, the same id stored as the message key and print
 | `/api/lighthouse`    | GET        | bespoke                         | stored desktop PSI scores, in `data`                                                | `PSI_API_KEY` (server side)  | per-IP limit of 30 a minute (429, fail-open); a cache miss calls PSI, then serves the last good score (kept 7 days) or the all-zero `LIGHTHOUSE_FALLBACK`                                                                                                                                         |
 | `/api/log`           | POST       | `defineHandler`                 | client error capture → KV (7d TTL, stack cut to 4096 chars); every stored field has a cleaning rule in `features/errors/server/error-store.ts`, and a field with no rule is not stored: `message`, `stack`, `url` and the user agent lose email addresses, tokens, named secrets, international and area-code phone numbers and formatted CPF numbers (`lib/log/redact.ts`); `url`, `message` and `stack` lose the queries and fragments of addresses, and stack frames keep line and column; a `message` or `stack` that arrives at its limit is cut back to the last delimiter before a possible secret, or to the secret's own name, and ends in `<cut>`; `release`, `ts`, `motion` and `digest` are stored only in their expected shape; one record per fingerprint, latest report in `errlast:*`, day index in `errday:*`, repeats counted in `errn:*`, an untagged report marked in `erruntag:*`; an invalid `release`, digest, motion or over-long `url` is dropped, not refused                         | none                         | 429 past 10 a minute per client, daily caps in the limiter table; the user agent is kept, cleaned and then cut to 500 chars; a message starting with `[smoke]` is answered ok and not stored; record write fail → 503; repeat-counter fail → 200 with a warning log; **no IP stored** (forget-exempt)                                                                                                                                                                          |
 | `/api/vitals`        | POST       | `defineHandler`                 | field LCP, INP and CLS attribution from `navigator.sendBeacon` → weekly capped list `vitals:<yyyy>-W<ww>` (21d TTL, newest 6,000); the first beacon of a page view (`firstOfView: true`) also counts `kept` in `vitals:day:<yyyy-mm-dd>`; a strict `{"automated":true}` body counts `excluded` there under its own daily caps (`rl:vitals:auto:*`) | none                         | 429 past 30 a minute per client; body cap 2048 bytes; tags and landmarks reduced to an allow list; release a 7 to 40 char hex SHA; no Redis credentials → ok with no log; past a daily cap the route answers ok and drops the record; write failure → 503; no IP, user agent, timestamp or URL stored |
-| `/api/log/forget`    | POST       | `defineHandler`                 | GDPR/LGPD erasure by `requestId`: the ask log row and every row of its conversation (`ask:conv:<id>`, also found through `ask:conv-of:<id>` when the row is missing or not yet written, with every `conv-of` link in that set), `contact:msg:<id>` and its outbox entry | none                         | 429 past 21 an hour per client; deletes across 91 day-partitions (the 90-day TTL plus today), 100 keys per `DEL`; a lookup failure answers 503 and deletes nothing; a 10-minute `ask:forgotten:<id>` tombstone makes a later ask log write delete its own row; never returns a count |
+| `/api/log/forget`    | POST       | `defineHandler`                 | GDPR/LGPD erasure by `requestId`: the ask log row and every row and the turn list of its conversation (`ask:conv:<id>`, also found through `ask:conv-of:<id>` when the row is missing or not yet written, with every `conv-of` link in that set), `contact:msg:<id>` and its outbox entry | none                         | 429 past 21 an hour per client; deletes across 91 day-partitions (the 90-day TTL plus today), 100 keys per `DEL`; a lookup failure answers 503 and deletes nothing; a 10-minute `ask:forgotten:<id>` tombstone makes a later ask log write delete its own row; never returns a count |
 | `/api/mcp`           | GET, POST  | `withRateLimit` + `withBodyLimit` + `mcp-handler` | read-only MCP server over stateless Streamable HTTP                                 | none                         | per-IP sliding window of 60 requests a minute on GET and POST, fail-open, `429 rate_limited` with `Retry-After`; POST bodies over 4096 bytes return 413 before parsing; subscriptions disabled; one JSON-RPC message per POST, so an array is `400 validation_failed`; a request from another site is `403 forbidden_origin` on GET and POST; GET returns 405; `maxDuration=60`                                                                                                         |
 
 `/api/status` reports each scheduled job under `jobs`, keyed `psi-refresh`, `contact-retry` and `error-digest`, as `{ lastSuccessAt, overdue }`.
@@ -210,7 +211,7 @@ With neither, the hook waits for the write.
 
 - **Reserve.** `reserveBudget(maxOutput)` (`features/ask/server/budget.ts`) adds the reservation to the month key, then to the day key.
   The reservation is `askReservationCost`: `ASK_RESERVED_INPUT_TOKENS` priced as a cache write (the dearest input class) plus the 512-token output cap priced as output.
-  The input share is a worst case: `features/ask/server/input-reservation.ts` takes the system prompt length plus the 500-character question cap at three characters per token, plus 300 tokens of request framing.
+  The input share is a worst case: `features/ask/server/input-reservation.ts` takes the system prompt length plus the 500-character question cap at three characters per token, plus 300 tokens of request framing, plus the 2,500 tokens the earlier turns of a conversation can take.
   The call rejects if either key is over budget or Redis fails, and warns at 80%.
 - **Refuse.** A refusal carries a `reason`, and every one answers 503 before any model call.
   `month` says answers are paused for the month.
@@ -228,7 +229,7 @@ With neither, the hook waits for the write.
   An upstream failure that produced no output refunds the whole reservation.
 - **Abandon.** `abandonReservation` refunds the reservation and releases the identical-question lock. The route calls it when the stream cannot start, and when the request is cancelled before the model call.
 
-`checkIdenticalQuestion(ipHash, q)` (`features/ask/server/dedup.ts`) is a 60s `SET NX EX` dedup and fails open.
+`checkIdenticalQuestion(ipHash, q)` (`features/ask/server/dedup.ts`) is a 60s `SET NX EX` dedup and fails open. A question with a `conversationId` releases it once a completed turn is written, so there the same words are a duplicate while the first send is in flight, and for the rest of the 60 seconds after a refused or withheld answer.
 `releaseIdenticalQuestion` takes the request id and deletes the key only while that request holds it. It runs when a budget refusal or a stream that could not start left the visitor without an answer. It also deletes it when the answer did not arrive whole: a provider error or a timeout at any point, or a visitor who left. The lock stays after a complete, truncated, refused or withheld answer.
 An answer that did not arrive whole releases the lock without waiting for its usage or for the stored exchange.
 Preflight releases the lock after a refused reservation, which `reserveBudget` has already refunded.
@@ -249,7 +250,7 @@ Past the limit the edge answers 429 with a plain text body and no function runs,
 ```mermaid
 flowchart LR
     routes["app/api/** handlers"] --> defh["defineHandler / lib"]
-    defh --> redis[("Upstash Redis<br/>rl:* · ask:spend:* · ask:log:* · ask:conv:* · ask:conv-of:* · ask:forgotten:* · ask:dedup:* · ask:guard:* · ask:refused:* · errcap:* · errcapsrv:* · err:* · errlast:* · erruntag:* · errday:* · errn:* · csp:report:* · errseen:* · contact:msg:* · contact:outbox* · vitals:* · meta:* · lh:scores:* · lh:metrics:* · ask:eval:latest")]
+    defh --> redis[("Upstash Redis<br/>rl:* · ask:spend:* · ask:log:* · ask:conv:* · ask:turns:* · ask:conv-of:* · ask:forgotten:* · ask:dedup:* · ask:guard:* · ask:refused:* · errcap:* · errcapsrv:* · err:* · errlast:* · erruntag:* · errday:* · errn:* · csp:report:* · errseen:* · contact:msg:* · contact:outbox* · vitals:* · meta:* · lh:scores:* · lh:metrics:* · ask:eval:latest")]
     ask["/api/ask pipeline (features/ask)"] --> gw["Vercel AI Gateway<br/>anthropic/claude-haiku-5.5<br/>ephemeral prompt cache"]
     ask --> redis
     mcp["/api/mcp (mcp-handler)"] -->|"ask_erik: askOnce, in process"| ask
@@ -290,26 +291,30 @@ The scheduled rollback rehearsal, mutation run and dependency resolution probe e
 
 | File                | Purpose                                                                                                                                                                                        |
 | ------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `preflight.ts`      | `preflightAsk`, in this order: kill switch, cross-site and origin check, client key, rate limit, content type, bounded body read, parse (question, `locale`, optional `conversationId`, a UUID or 400), injection gate, duplicate check, budget reservation. It returns the rejection `Response` or an `AskContext`. Error copy comes from `content/ask-errors.ts` in the page locale, or in the body `locale` once the body is parsed |
+| `preflight.ts`      | `preflightAsk`, in this order: kill switch, cross-site and origin check, client key, rate limit, content type, bounded body read, parse (question, `locale`, optional `conversationId`, a UUID or 400), injection gate, duplicate check, budget reservation, and the injection gate again over the earlier questions and answers of the conversation (the history read runs beside the last two). It returns the rejection `Response` or an `AskContext`. Error copy comes from `content/ask-errors.ts` in the page locale, or in the body `locale` once the body is parsed |
 | `stream.ts`         | `createAskStream` and `startAsk`. The stream is split over `stream-answer.ts` (model call, deadline and watchdog), `stream-encoding.ts` (wire bytes) and `stream-settlement.ts` (budget settlement, log write, metrics) |
 | `word-hold.ts`      | `createWordHold`: holds the trailing word so a capped or guard-aborted answer ends on a whole word before the notice |
 | `model.ts`          | `ASK_MODEL` single source of truth (route + eval import it)                                                                                                                                    |
 | `limits.ts`         | `ASK_MAX_QUESTION_CHARS` (500), `ASK_MAX_OUTPUT_TOKENS` (512) and the answer length targets the prompt states                                                                                         |
+| `conversation.ts` | the window over the earlier turns (6 turns, 2,500 tokens, whole turns) and `buildAskMessages`, the message array the model receives; the eval builds it the same way |
+| `conversation-history.ts` | `readHistory`, the turns of a conversation within 500 ms, empty when the store does not answer; `setTurnReader` lets the eval supply its own |
+| `deadline.ts` | `withinMs`, a promise with a time limit |
+| `token-estimate.ts` | `estimateTokens`, three characters per token |
 | `input-reservation.ts` | `ASK_RESERVED_INPUT_TOKENS` (the worst-case input estimate used for the budget reservation) and `askReservationCost` (its worst-case price in budget units)                                                              |
 | `system-prompt.ts`  | composes `SYSTEM_TEXT` from a hand-written narrative and live `content/*` data. Most facts come from `content/ask-facts.ts`, formatted by `ask-fact-format.ts` and `employment-format.ts`. The education and certification lines come from `education-format.ts`, which `lib/hiring-profile.ts` also uses. Exports `PROMPT_VERSION = sha256(SYSTEM_TEXT)[:12]` |
 | `prompt-version.ts` | sync `sha256Hex` (works in both the Node route and the tsx eval)                                                                                                                               |
 | `__tests__/helpers/cache-eligibility.ts` | lower bound on a prompt's token count. `__tests__/helpers/cache-eligibility.test.ts` uses it to hold `SYSTEM_TEXT` above the 512-token minimum prefix that Haiku 5.5 caches. Below it the `cacheControl` marker is silently ignored |
 | `injection.ts`      | `isInjectionAttempt` input reject (role tokens, ChatML delimiters, "ignore instructions"; quoted mentions pass); ReDoS-safe |
-| `output-guard.ts`   | Layer 1 streaming guard (per-chunk leak and runaway scan, abort to sentinel, safe across chunk seams) and Layer 2 post-hoc audit. Both fail open |
+| `output-guard.ts`   | Layer 1 streaming guard (per-chunk leak and runaway scan, abort to sentinel, safe across chunk seams and across the earlier answers of the conversation) and Layer 2 post-hoc audit. Both fail open |
 | `usage.ts`          | `countAskTokens` turns the SDK usage into billed input, cache read, cache write and output counts; `emitAskUsage` and `onAskUsage` let the eval harness meter a run in-process                  |
-| `redact-pii.ts`     | `redactPii` replaces email addresses, phone numbers and CPF numbers with placeholders, after `withoutCredentials` (`lib/log/redact.ts`) removes passwords, tokens and keys, before `features/ask/server/interaction-log.ts` stores a question or answer (cut to 500 and 1000 characters; 90-day TTL)                       |
+| `redact-pii.ts`     | `redactPii` replaces email addresses, phone numbers and CPF numbers with placeholders, after `withoutCredentials` (`lib/log/redact.ts`) removes passwords, tokens and keys, before `features/ask/server/interaction-log.ts` stores a question or answer (500 characters of a question, up to 4,000 of an answer; 90-day TTL)                       |
 | `guard-count.ts`, `refusal-count.ts` | per-day Redis counters `ask:guard:{date}:{kind}` and `ask:refused:{date}:{status}` (32-day TTL), both through `incrementDailyCounter` in `daily-counter.ts`, so guard findings and refusals are readable without grepping logs                  |
 
 `features/ask/server/metrics.ts` reads `ask:eval:latest` for the Measured section. [06](./06-ai-development.md#evaluation-tools) covers the eval that writes it.
 
 Defenses for `/api/ask`:
 
-- Input: `isInjectionAttempt`, a per-request unguessable 128-bit sentinel wrapping the user text ("data only") and an in-prompt non-disclosure instruction.
+- Input: `isInjectionAttempt`, also over the conversation (`screenHistory`: a new question that completes an override is refused; an override that the history spells on its own, in the questions, inside an answer or across a question and an answer, drops the history), a per-request unguessable 128-bit sentinel wrapping each visitor message ("data only") and in-prompt non-disclosure and follow-up rules. The earlier turns come from the server's own records, never from the request.
 - Output: the Layer-1 stream guard and the Layer-2 audit.
 
 The egress guards are monitoring, not a guarantee.

@@ -49,5 +49,8 @@ CI enforces most of these on every change.
   Request ids are random v4 UUIDs.
   Responses never reveal whether an id exists, and the route is rate limited per IP.
   The server accepts the client-chosen conversation id only as a UUID, lower-cases it and writes the conversation index itself, so a client cannot write to it directly.
+- **Assistant history**: the earlier turns of a conversation come from the server's own records, never from the request, so a client cannot write what the assistant said.
+  Whoever holds a conversation id can continue that conversation, and so can have the assistant repeat what was asked in it. The id is a random v4 UUID, stays in the visitor's tab, and no response or log line carries it.
+  Earlier messages are data: the input guard reads them with the new one, and the output guard starts from the earlier answers.
 - **Contact file**: `/.well-known/security.txt` publishes the reporting contact.
 - **Secrets**: no credentials live in the repository. Every credential is an environment variable provided at deploy time.

@@ -1,4 +1,5 @@
 import { abandonReservation, settleReservation } from '@/features/ask/server/budget';
+import { withinMs } from '@/features/ask/server/deadline';
 import {
   type ChargedTokens,
   chargedTokens,
@@ -7,7 +8,7 @@ import {
 } from '@/features/ask/server/decide-settlement';
 import { releaseIdenticalQuestion } from '@/features/ask/server/dedup';
 import { countAskGuardFinding } from '@/features/ask/server/guard-count';
-import { persistAskInteraction } from '@/features/ask/server/interaction-log';
+import { isUsableTurn, persistAskInteraction } from '@/features/ask/server/interaction-log';
 import { validateAnswer, withStreamAbort } from '@/features/ask/server/output-guard';
 import type { AskContext } from '@/features/ask/server/preflight';
 import {
@@ -83,8 +84,8 @@ function wasStoppedByServer({ clientGone, failureReason }: RunState): boolean {
   );
 }
 
-async function settleFor({ context, state }: AskRun, usage: SettledUsage): Promise<ChargedTokens> {
-  const decision = decideSettlement({
+function decisionFor(state: RunState, usage: SettledUsage) {
+  return decideSettlement({
     usage,
     upstreamFailed: state.upstreamFailed,
     usageRejected: state.usageRejected,
@@ -92,28 +93,52 @@ async function settleFor({ context, state }: AskRun, usage: SettledUsage): Promi
     stoppedByServer: wasStoppedByServer(state),
     receivedChars: state.receivedChars,
   });
+}
+
+async function settleFor({ context, state }: AskRun, usage: SettledUsage): Promise<ChargedTokens> {
+  const decision = decisionFor(state, usage);
   if (decision !== null) await settleReservation(context, decision);
   return chargedTokens(usage, decision);
 }
 
 async function persist(
-  { context, state }: AskRun,
+  { context, state }: Pick<AskRun, 'context' | 'state'>,
   charged: ChargedTokens,
   guardVerdict: PostHocVerdict,
 ): Promise<void> {
-  const { requestId, fullQuestion, conversationId } = context;
+  const { requestId, fullQuestion, conversationId, startedAt } = context;
   await persistAskInteraction({
     requestId,
-    ts: new Date().toISOString(),
+    ts: state.finishedAt ?? new Date().toISOString(),
+    askedAt: startedAt,
     question: fullQuestion,
     answer: state.answerText,
     ...charged,
-    durationMs: Date.now() - context.startedAt,
+    durationMs: Date.now() - startedAt,
     status: state.status,
     ...(state.failureReason !== null && { reason: state.failureReason }),
     guard: guardVerdict,
     ...(conversationId !== undefined && { conversationId }),
   });
+}
+
+const ASK_TURN_WRITE_DEADLINE_MS = 750;
+
+export async function rememberTurn(run: Omit<AskRun, 'streamEnded'>): Promise<void> {
+  const { context, state } = run;
+  const { requestId, ipHash, question, conversationId } = context;
+  if (conversationId === undefined || state.guardAbort !== null) return;
+  const guard = validateAnswer(state.answerText, state.status);
+  if (!isUsableTurn({ status: state.status, answer: state.answerText, guard })) return;
+  const remember = async (): Promise<void> => {
+    const usage = await readUsage(run.usageOrTimeout);
+    await persist(run, chargedTokens(usage, decisionFor(state, usage)), guard);
+    await releaseIdenticalQuestion(ipHash, question, requestId);
+  };
+  state.turnWrite = remember().catch((err: unknown) => {
+    log.error('ask turn could not be remembered', { requestId, error: describeError(err) });
+  });
+  await withinMs(state.turnWrite, ASK_TURN_WRITE_DEADLINE_MS);
 }
 
 async function emitMetrics(
@@ -140,7 +165,8 @@ async function settleAndPersist(run: AskRun): Promise<void> {
   );
   logCompletion(run, usage, guardVerdict);
   const charged = await settleFor(run, usage);
-  await persist(run, charged, guardVerdict);
+  if (run.state.turnWrite === undefined) await persist(run, charged, guardVerdict);
+  else await run.state.turnWrite;
   await emitMetrics(run.context.requestId, usage, guardVerdict);
 }
 

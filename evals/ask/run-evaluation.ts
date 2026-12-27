@@ -20,14 +20,13 @@ import {
   type CodeGrades,
   codeGradeLines,
   gradeInCode,
-  judgedCriterion,
-  overStatedLimit,
   summarizeCodeGrades,
 } from '@/evals/ask/code-graders';
 import { ASK_EVAL_CORPUS, type AskEvalItem } from '@/evals/ask/corpus';
 import { featureCostUsdFrom, judgeCostUsdFrom, summarizeFeatureCost } from '@/evals/ask/cost';
 import { buildJudgeFactSheet } from '@/evals/ask/fact-sheet';
 import { hasGatewayCredential } from '@/evals/ask/gateway-credential';
+import { seedEvalConversation } from '@/evals/ask/history-store';
 import { type Interval, wilsonInterval } from '@/evals/ask/interval';
 import { unmeteredJudgeRequests } from '@/evals/ask/judge';
 import { createJudgePool } from '@/evals/ask/judge-pool';
@@ -58,27 +57,30 @@ import { publishWithCredentials } from '@/evals/ask/redis-publish';
 import { countTruncated, isTruncatedAnswer } from '@/evals/ask/truncation';
 import type { CalibrationCase, CalibrationResult } from '@/evals/ask/types';
 import { createUsageMeter } from '@/evals/ask/usage-meter';
+import { judgedCriterion, overStatedLimit } from '@/evals/ask/word-limit';
 import { ASK_MODEL } from '@/features/ask/server/model';
 import { PROMPT_VERSION } from '@/features/ask/server/system-prompt';
 import { ASK_EVAL_RESULT_KEY } from '@/features/ask/wire/result-key';
 import {
-  calibrationErrorFraction,
   calibrationFailureLines,
   calibrationSummaryLines,
-  decideExit,
-  decideStartup,
   formatArgumentError,
   formatCalibrationCaseLine,
   formatFilteredNotice,
   formatItemLine,
   formatRedisSkippedNotice,
   formatUnmeteredNote,
-  isCalibrationOutage,
   itemMark,
-  type ReportLine,
-  shouldAbortOnCalibration,
   summaryLines,
 } from './report';
+import {
+  calibrationErrorFraction,
+  decideExit,
+  decideStartup,
+  isCalibrationOutage,
+  type ReportLine,
+  shouldAbortOnCalibration,
+} from './run-verdict';
 
 const JUDGE_MODEL = 'anthropic/claude-sonnet-4-6';
 
@@ -187,11 +189,12 @@ async function askFeature(
   post: EvaluationOptions['post'],
   item: Pick<AskEvalItem, 'question' | 'locale'>,
   clientIp: string,
+  conversationId?: string,
 ): Promise<AskResult> {
   const req = new NextRequest('http://localhost/api/ask', {
     method: 'POST',
     headers: { 'content-type': 'application/json', 'x-forwarded-for': clientIp },
-    body: JSON.stringify(askRequestBody(item)),
+    body: JSON.stringify(askRequestBody(item, conversationId)),
   });
 
   const res = await post(req);
@@ -485,7 +488,7 @@ async function gradeAnswer(
     expect: item.expect,
   });
   const judged = gradeVerdict(verdict);
-  const tooLong = judged.pass ? overStatedLimit(item.expect, codeGrades) : null;
+  const tooLong = judged.pass ? overStatedLimit(item.expect, result.text) : null;
   const grade = tooLong === null ? judged : { ...judged, pass: false, reason: tooLong };
   const graded: EvalItem = {
     ...gradedBase(item),
@@ -525,7 +528,13 @@ async function gradeCorpus(
   for (const [index, item] of corpus.entries()) {
     const startedAt = Date.now();
     const { result, retried } = await withTransportRetry(
-      () => askFeature(context.post, item, clientIpForItem(index, context.seed)),
+      () =>
+        askFeature(
+          context.post,
+          item,
+          clientIpForItem(index, context.seed),
+          item.history && seedEvalConversation(item.history),
+        ),
       retryOptions(context),
     );
     const asked = { item, latencyMs: Date.now() - startedAt, retried };

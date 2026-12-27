@@ -3,13 +3,11 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
 import { NOT_RUN, STAGES, type Stage, type StageContext } from '../ci/ci-full-stages';
-import { parseWorkflow, workflowEnvFor } from '../ci/ci-workflow';
+import { parseWorkflow } from '../ci/ci-workflow';
 
 const ROOT = process.cwd();
 const PORT = 4321;
 const EXPECTED_URLS_PER_PROFILE = 30;
-const TOKEN_VARIABLE = 'LHCI_GITHUB_TOKEN';
-const SUFFIX_VARIABLE = 'LHCI_GITHUB_STATUS_CONTEXT_SUFFIX';
 const FILESYSTEM_TARGET = 'filesystem';
 const AGGREGATOR = 'performance';
 
@@ -89,14 +87,5 @@ describe('the local mirror of the performance legs', () => {
       outputs.push(derived.ci.upload.outputDir);
     }
     expect(new Set(outputs).size).toBe(2);
-  });
-
-  it('hands a Lighthouse stage the literals of its leg and none of its credentials', () => {
-    for (const [id, leg] of STAGE_LEGS) {
-      const { env, notReproduced } = workflowEnvFor(ci, stage(id).jobs);
-      expect(env[TOKEN_VARIABLE], `${id} must not carry the status token`).toBeUndefined();
-      expect(notReproduced).toContain(`${leg}.${TOKEN_VARIABLE}`);
-      expect(env[SUFFIX_VARIABLE]).toBe(ci.jobs[leg]?.env[SUFFIX_VARIABLE]);
-    }
   });
 });

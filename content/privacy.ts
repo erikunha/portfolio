@@ -41,7 +41,7 @@ const sectionsFor: Record<SiteLocale, PrivacyContent['sections']> = {
       id: 'assistant',
       heading: 'Questions to the assistant',
       body: [
-        `Your question and the answer stay in the same database for ${RETENTION_DAYS.assistantLog} days. Before saving them, the site removes the passwords, tokens, keys, emails, phone numbers and ID numbers it recognizes, and then shortens long text. To get an answer, your question goes as you wrote it, through the Vercel AI Gateway, to Anthropic's model. Please leave personal data out of it.`,
+        `Your question and the answer stay in the same database for ${RETENTION_DAYS.assistantLog} days. Before saving them, the site removes the passwords, tokens, keys, emails, phone numbers and ID numbers it recognizes, and then shortens long text. To get an answer, your question goes as you wrote it, through the Vercel AI Gateway, to Anthropic's model. So that a follow-up makes sense, the earlier questions and answers of the same conversation go there again with it, as stored. A conversation is what you see on the screen: clear, privacy forget or a new page starts another. Please leave personal data out of it.`,
       ],
     },
     {
@@ -62,7 +62,7 @@ const sectionsFor: Record<SiteLocale, PrivacyContent['sections']> = {
       id: 'ip',
       heading: 'Your internet address (IP)',
       body: [
-        'It becomes a code before it is used to limit abuse. The site does not store the address, and the code is not kept with the text of your message or question. A counter that limits abuse keeps the code for up to 24 hours. For 60 seconds it also stays with a mark of the question and the number of the request, to stop repeats. If the site turns a question away before it reaches the assistant, the server log records the code.',
+        'It becomes a code before it is used to limit abuse. The site does not store the address, and the code is not kept with the text of your message or question. A counter that limits abuse keeps the code for up to 24 hours. For up to 60 seconds it also stays with a mark of the question and the number of the request, to stop repeats. If the site turns a question away before it reaches the assistant, the server log records the code.',
       ],
     },
     {
@@ -105,7 +105,7 @@ const sectionsFor: Record<SiteLocale, PrivacyContent['sections']> = {
       id: 'assistant',
       heading: 'Perguntas ao assistente',
       body: [
-        `Sua pergunta e a resposta ficam ${RETENTION_DAYS.assistantLog} dias no mesmo banco. Antes de guardar, o site tira senhas, tokens, chaves, emails, telefones e números de documento que reconhece e depois corta textos longos. Para responder, a pergunta vai como você escreveu, pelo AI Gateway da Vercel, para o modelo da Anthropic. Não escreva dados pessoais ali.`,
+        `Sua pergunta e a resposta ficam ${RETENTION_DAYS.assistantLog} dias no mesmo banco. Antes de guardar, o site tira senhas, tokens, chaves, emails, telefones e números de documento que reconhece e depois corta textos longos. Para responder, a pergunta vai como você escreveu, pelo AI Gateway da Vercel, para o modelo da Anthropic. Para uma continuação fazer sentido, as perguntas e respostas anteriores da mesma conversa vão de novo com ela, como foram guardadas. A conversa é o que aparece na tela: clear, privacy forget ou uma página nova começam outra. Não escreva dados pessoais ali.`,
       ],
     },
     {
@@ -126,7 +126,7 @@ const sectionsFor: Record<SiteLocale, PrivacyContent['sections']> = {
       id: 'ip',
       heading: 'Seu endereço de internet (IP)',
       body: [
-        'Vira um código antes de ser usado para limitar abuso. O site não guarda o endereço, e o código não fica com o texto da mensagem nem da pergunta. Um contador que limita abuso guarda o código por até 24 horas. Por 60 segundos, ele também fica com uma marca da pergunta e o número do pedido, para barrar repetição. Se o site barra uma pergunta antes de ela chegar ao assistente, o registro do servidor anota o código.',
+        'Vira um código antes de ser usado para limitar abuso. O site não guarda o endereço, e o código não fica com o texto da mensagem nem da pergunta. Um contador que limita abuso guarda o código por até 24 horas. Por até 60 segundos, ele também fica com uma marca da pergunta e o número do pedido, para barrar repetição. Se o site barra uma pergunta antes de ela chegar ao assistente, o registro do servidor anota o código.',
       ],
     },
     {
