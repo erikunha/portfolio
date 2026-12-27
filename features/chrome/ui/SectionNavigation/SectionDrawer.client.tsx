@@ -267,8 +267,8 @@ export function SectionNavigation({ extra }: { extra?: ReactNode }) {
             <DrawerMotionControl />
             <LanguageSwitch className="menu-lang" />
           </div>
-          <MenuNames />
           <div className="wm-slot" />
+          <MenuNames />
           <MenuLinks />
           {extra ? <div className="menu-extra">{extra}</div> : null}
         </div>

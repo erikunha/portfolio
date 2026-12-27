@@ -72,7 +72,7 @@ const navigationCopyFor = (locale: SiteLocale): NavigationCopy => {
     closeDrawer: pt ? 'Fechar menu' : 'Close menu',
     closeText: pt ? 'Fechar' : 'Close',
     otherPagesLabel: pt ? 'Outras páginas' : 'Other pages',
-    youAreHere: pt ? 'Você está aqui' : 'You are here',
+    youAreHere: pt ? 'você está aqui' : 'you are here',
     dockLabel: pt ? 'principal' : 'primary',
     motionOn: 'ON',
     motionOff: 'OFF',

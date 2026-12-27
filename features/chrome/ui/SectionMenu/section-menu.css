@@ -85,14 +85,19 @@
       center / contain no-repeat;
   }
 
+  .menu-motion {
+    gap: 0;
+  }
+
   .menu-motion::before {
     content: "";
+    margin-inline-end: var(--spacing-2);
     width: var(--spacing-snug);
     height: var(--spacing-snug);
     background: var(--color-accent);
   }
 
-  .menu-motion[aria-pressed="true"]::before {
+  .menu-motion[aria-pressed="false"]::before {
     background: transparent;
     outline: var(--border-width) solid var(--color-text-secondary);
   }
@@ -257,10 +262,39 @@
     animation: wm-type 0.24s steps(24, end) 0.12s both;
   }
 
+  .section-menu:has(.wm-item[data-sec="bio"][aria-current]) .wm-clip[data-sec="bio"],
+  .section-menu:has(.wm-item[data-sec="sec-shell"][aria-current]) .wm-clip[data-sec="sec-shell"],
+  .section-menu:has(.wm-item[data-sec="sec-readme"][aria-current]) .wm-clip[data-sec="sec-readme"],
+  .section-menu:has(.wm-item[data-sec="sec-contact"][aria-current])
+    .wm-clip[data-sec="sec-contact"],
+  .section-menu:has(.wm-item[data-sec="sec-live-metrics"][aria-current])
+    .wm-clip[data-sec="sec-live-metrics"],
+  .section-menu:has(.wm-item[data-sec="sec-projects"][aria-current])
+    .wm-clip[data-sec="sec-projects"],
+  .section-menu:has(.wm-item[data-sec="sec-github"][aria-current]) .wm-clip[data-sec="sec-github"],
+  .section-menu:has(.wm-item[data-sec="sec-git-log"][aria-current])
+    .wm-clip[data-sec="sec-git-log"],
+  .section-menu:has(.wm-item[data-sec="sec-guitar"][aria-current]) .wm-clip[data-sec="sec-guitar"],
+  .section-menu:has(.wm-item[data-sec="sec-hottest-takes"][aria-current])
+    .wm-clip[data-sec="sec-hottest-takes"] {
+    --wm-here-label: block;
+    --wm-here-bar: var(--color-accent);
+  }
+
   .wm-strip p,
   .wm-clip .wm-you,
   .wm-clip picture {
     display: none;
+  }
+
+  .wm-clip::before {
+    content: "";
+    position: absolute;
+    top: calc(100% + var(--spacing-1));
+    right: 0;
+    left: 0;
+    height: var(--spacing-hair);
+    background: var(--wm-here-bar, transparent);
   }
 
   .wm-clips {
@@ -290,7 +324,6 @@
     grid-auto-flow: column;
     grid-template: repeat(5, auto) / 190fr 168fr;
     touch-action: pan-y;
-    column-gap: var(--spacing-3);
     margin: 0;
     padding: 0;
     list-style: none;
@@ -310,7 +343,8 @@
     padding: 0;
     border: 0;
     background: transparent;
-    letter-spacing: normal;
+    letter-spacing: var(--tracking-tight);
+    white-space: nowrap;
     display: flex;
     flex-direction: column;
     align-items: flex-start;
@@ -377,13 +411,11 @@
 
   .wm .wm-links a:nth-child(n + 3) {
     margin-top: var(--spacing-2);
-    margin-inline-end: auto;
-    padding-inline-end: var(--spacing-4);
+    margin-inline-end: var(--spacing-4);
   }
 
   .wm .wm-links a:last-child {
     margin-inline-end: 0;
-    padding-inline-end: 0;
   }
 
   .wm > .menu-extra {
@@ -397,6 +429,12 @@
   }
 
   @container (width < 21rem) {
+    .menu-close,
+    .menu-motion,
+    .menu-lang button {
+      padding-inline: var(--spacing-1);
+    }
+
     .wm-names ul {
       grid-auto-flow: row;
       grid-template: none / minmax(0, 1fr);
@@ -415,18 +453,19 @@
       grid-template:
         "top top" auto
         "names view" auto
-        "names line" 1fr
+        "names line" auto
         "links links" auto
         "strip strip" auto
         "extra extra" auto
         / minmax(14rem, 20.5rem) minmax(0, 1fr);
       padding-inline: max(var(--spacing-8), (100% - 71.625rem) / 2);
       padding-top: var(--spacing-2);
+      grid-template-rows: repeat(6, auto);
     }
 
     .wm-top {
       grid-area: top;
-      margin-bottom: var(--spacing-6);
+      margin-bottom: calc(var(--spacing-6) + var(--spacing-1));
     }
 
     .menu-motion {
@@ -444,6 +483,7 @@
     }
 
     .wm .wm-item {
+      letter-spacing: normal;
       flex-direction: row;
       align-items: center;
       justify-content: flex-start;
@@ -501,6 +541,7 @@
 
     .wm-line {
       grid-area: line;
+      min-height: 2.5rem;
       margin-top: var(--spacing-1);
       font-size: var(--text-lg);
     }
@@ -537,7 +578,7 @@
 
     .wm .wm-links a:nth-child(n + 3) {
       margin: 0;
-      padding: 0;
+      white-space: nowrap;
     }
 
     .wm .wm-links a:nth-child(3) {
@@ -565,6 +606,16 @@
 
     .wm-clips {
       margin-block: var(--spacing-8) var(--spacing-2);
+    }
+
+    .wm-clip .wm-you {
+      display: var(--wm-here-label, none);
+      position: absolute;
+      bottom: calc(100% + var(--spacing-2));
+      left: 0;
+      color: var(--color-text);
+      font-size: var(--text-xs);
+      white-space: nowrap;
     }
 
     .wm-clip {
