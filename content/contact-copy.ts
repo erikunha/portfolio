@@ -108,7 +108,7 @@ const timezoneOverviewFor = (locale: SiteLocale) => {
         ? 'FORA DO HORÁRIO ·\u00a0volta em ~{hours}h, envie mesmo assim'
         : 'OFF HOURS ·\u00a0back in ~{hours}h, message anyway',
     },
-    clocks: { erik: 'erik', you: pt ? 'você' : 'you', link: '↔' },
+    clocks: { erik: 'erik', you: pt ? 'você' : 'you', link: '←' },
     map: {
       erikPlace: ERIK_PLACE,
       erikLabel: 'erik ·\u00a0{code}',

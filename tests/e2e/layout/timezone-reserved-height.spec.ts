@@ -15,6 +15,7 @@ const OFF_HOURS = new Date('2026-11-07T15:00:00Z');
 const ONLINE = new Date('2026-11-02T15:00:00Z');
 const DOCKED_LABEL_WIDTHS = [
   WIDTH.PHONE_NARROW,
+  WIDTH.PHONE,
   WIDTH.PHONE_LANDSCAPE,
   WIDTH.TABLET,
   WIDTH.DESKTOP,
@@ -120,7 +121,7 @@ for (const { name, path, locale } of LOCALES) {
   test.describe(`the map labels, ${name}`, () => {
     test.use({ locale, timezoneId: 'Europe/Berlin' });
 
-    test('sit under the map, one above the other, across the panel', {
+    test('share one row under the map, in two equal columns across the panel', {
       tag: '@cross-browser',
     }, async ({ page }) => {
       await freezeMotion(page);
@@ -137,14 +138,28 @@ for (const { name, path, locale } of LOCALES) {
           const map = box('.ctz-map-frame');
           const erik = box('[data-testid="ctz-label-erik"]');
           const you = box('[data-testid="ctz-label-you"]');
-          const spans = (label: DOMRect) =>
-            label.height > 0 &&
-            Math.abs(label.left - map.left) < 1 &&
-            Math.abs(label.right - map.right) < 1;
+          const clocks = [...root.querySelectorAll('.ctz-clock')].map((clock) =>
+            clock.getBoundingClientRect(),
+          );
+          const arrow = box('.ctz-clock-link');
+          const [left = new DOMRect(), right = new DOMRect()] = clocks;
+          const [leftTime = 0, rightTime = 0] = [...root.querySelectorAll('.ctz-clock-time')].map(
+            (time) => time.getBoundingClientRect().top,
+          );
           return [
             ...(erik.top >= map.bottom ? [] : ['the first label is on the map']),
-            ...(you.top >= erik.bottom ? [] : ['the second label is not under the first']),
-            ...(spans(erik) && spans(you) ? [] : ['a label does not span the panel']),
+            ...(Math.abs(you.top - erik.top) < 1 && you.left > erik.right
+              ? []
+              : ['the labels are not side by side']),
+            ...(Math.abs(erik.left - map.left) < 1 &&
+            Math.abs(you.right - map.right) < 1 &&
+            Math.abs(erik.width - you.width) < 1
+              ? []
+              : ['the labels are not two equal columns across the panel']),
+            ...(left.right <= arrow.left && arrow.right <= right.left && left.top === right.top
+              ? []
+              : ['the clocks and the arrow do not share one row']),
+            ...(Math.abs(leftTime - rightTime) < 1 ? [] : ['one clock wraps and the other not']),
           ];
         });
         misplaced.push(...faults.map((fault) => `${width}px: ${fault}`));
