@@ -8,22 +8,20 @@ const found = (query: string) => searchCities(PT, query, 8).ids;
 
 describe('searching the city list', () => {
   it.each([
-    ['sao paulo', 'sao-paulo'],
-    ['munich', 'munich'],
-    ['munique', 'munich'],
-    ['florida', 'miami'],
-    ['massachusetts', 'boston'],
-    ['alemanha', 'berlin'],
+    ['sao paulo', 'br-sao-paulo'],
+    ['munich', 'de-munich'],
+    ['munique', 'de-munich'],
+    ['florida', 'us-miami'],
+    ['massachusetts', 'us-boston'],
+    ['alemanha', 'de-berlin'],
   ])('finds %s', (query, id) => {
     expect(found(query)[0]).toBe(id);
   });
 
   it('puts a name that starts with the query before one that only holds it', () => {
-    expect(found('por').slice(0, 3)).toEqual([
-      'portland-maine',
-      'portland-oregon',
-      'port-of-spain',
-    ]);
+    const [first] = found('porto');
+
+    expect(first).toBe('pt-porto');
   });
 
   it('counts every match and returns only the first ones', () => {

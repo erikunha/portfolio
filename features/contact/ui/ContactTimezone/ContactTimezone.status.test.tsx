@@ -144,13 +144,13 @@ describe('ContactTimezone location and overlap', () => {
   });
 
   it('shows the offset for a zone the list has no city for', () => {
-    renderAt(ONLINE_INSTANT, 'Africa/Addis_Ababa');
+    renderAt(ONLINE_INSTANT, 'Etc/GMT-3');
 
     expect(testId('ctz-place').textContent).toBe('UTC+3');
   });
 
   it('draws no visitor dot for a zone with no known place and still shows both times', () => {
-    renderAt(ONLINE_INSTANT, 'Africa/Addis_Ababa');
+    renderAt(ONLINE_INSTANT, 'Etc/GMT-3');
 
     expect(document.querySelectorAll('.ctz-pin')).toHaveLength(1);
     expect(screen.queryByText(/^you · /)).not.toBeInTheDocument();

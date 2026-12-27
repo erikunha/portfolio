@@ -74,7 +74,7 @@ describe('ContactTimezone place names in pt', () => {
     const user = setup();
 
     await user.type(screen.getByRole('combobox'), 'japao');
-    expect(screen.getByRole('option').textContent).toContain('Tóquio / Japão');
+    expect(screen.getAllByRole('option')[0]?.textContent).toContain('Tóquio / Japão');
     await user.keyboard('{Enter}');
     act(() => {
       vi.advanceTimersByTime(1000);

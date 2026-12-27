@@ -1,4 +1,5 @@
 import type { PlaceFile, PlaceLanguage } from '@/lib/timezone/place-lookup';
+import { decodePlaces, type PlaceWire } from '@/lib/timezone/place-wire';
 
 export const CITY_FILE_TIMEOUT_MS = 10_000;
 
@@ -7,11 +8,9 @@ const loaded = new Map<PlaceLanguage, PlaceFile>();
 
 export const loadedCities = (language: PlaceLanguage) => loaded.get(language) ?? null;
 
-function isPlaceFile(value: unknown): value is PlaceFile {
+function isPlaceWire(value: unknown): value is PlaceWire {
   if (typeof value !== 'object' || value === null) return false;
-  return ['cities', 'countries', 'zones'].every(
-    (key) => typeof (value as Record<string, unknown>)[key] === 'object',
-  );
+  return typeof (value as Record<string, unknown>).names === 'string';
 }
 
 async function fetchCities(language: PlaceLanguage): Promise<PlaceFile> {
@@ -21,9 +20,10 @@ async function fetchCities(language: PlaceLanguage): Promise<PlaceFile> {
     const response = await fetch(`/cities/${language}`, { signal: abort.signal });
     if (!response.ok) throw new Error(`city file answered ${response.status}`);
     const file: unknown = await response.json();
-    if (!isPlaceFile(file)) throw new Error('city file cannot be read');
-    loaded.set(language, file);
-    return file;
+    if (!isPlaceWire(file)) throw new Error('city file cannot be read');
+    const places = decodePlaces(file);
+    loaded.set(language, places);
+    return places;
   } finally {
     clearTimeout(timer);
   }

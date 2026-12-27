@@ -116,7 +116,7 @@ describe('ContactTimezone combobox', () => {
     await user.tab();
     expect(document.activeElement).toBe(field);
     await user.type(field, 'new york');
-    const option = screen.getByRole('option');
+    const option = screen.getByRole('option', { name: /New York \/ United States/ });
 
     const mouseDown = vi.fn<(event: MouseEvent) => void>();
     option.addEventListener('mousedown', mouseDown, { once: true });

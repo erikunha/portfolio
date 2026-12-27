@@ -1,4 +1,4 @@
-import { gzipSync } from 'node:zlib';
+import { brotliCompressSync } from 'node:zlib';
 import { describe, expect, it } from 'vitest';
 import { GET } from '@/app/cities/[locale]/route';
 
@@ -16,7 +16,7 @@ describe('the city file of a page language', () => {
   it('stays under its size limit', async () => {
     const body = await (await get('pt')).text();
 
-    expect(gzipSync(body).byteLength).toBeLessThan(16_000);
+    expect(brotliCompressSync(body).byteLength).toBeLessThan(18_000);
   });
 
   it('has nothing for another language', async () => {

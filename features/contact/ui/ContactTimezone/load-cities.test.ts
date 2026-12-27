@@ -1,7 +1,8 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { encodePlaces } from '@/lib/timezone/place-wire';
 import { CITY_FILE_TIMEOUT_MS, forgetCities, loadCities } from './load-cities';
 
-const FILE = { cities: {}, countries: {}, zones: {} };
+const FILE = encodePlaces({ cities: {}, countries: {}, zones: {} });
 const answer = (body: unknown, status = 200) => Promise.resolve(Response.json(body, { status }));
 
 describe('loading the city file', () => {
@@ -34,7 +35,7 @@ describe('loading the city file', () => {
     fetchFile.mockImplementationOnce(failure).mockReturnValueOnce(answer(FILE));
 
     await expect(loadCities('en')).rejects.toThrow();
-    await expect(loadCities('en')).resolves.toEqual(FILE);
+    await expect(loadCities('en')).resolves.toMatchObject({ countries: {} });
   });
 
   it('gives up after its time limit', async () => {

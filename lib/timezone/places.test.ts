@@ -21,23 +21,27 @@ describe('the city list', () => {
 
 describe('a place in the page language', () => {
   it.each([
-    ['munich', 'Munich / Germany', 'Munique / Alemanha'],
-    ['miami', 'Miami / United States', 'Miami / Estados Unidos'],
-    ['portland-oregon', 'Portland, Oregon / United States', 'Portland, Oregon / Estados Unidos'],
-    ['port-of-spain', 'Port of Spain / Trinidad and Tobago', 'Port of Spain / Trinidad e Tobago'],
+    ['de-munich', 'Munich / Germany', 'Munique / Alemanha'],
+    ['us-miami', 'Miami / United States', 'Miami / Estados Unidos'],
+    ['us-portland-oregon', 'Portland, Oregon / United States', 'Portland, Oregon / Estados Unidos'],
+    [
+      'tt-port-of-spain',
+      'Port of Spain / Trinidad and Tobago',
+      'Port of Spain / Trinidad e Tobago',
+    ],
   ])('labels %s as city and country', (id, english, portuguese) => {
     expect(placeLabel(cityPlace(EN, id))).toBe(english);
     expect(placeLabel(cityPlace(PT, id))).toBe(portuguese);
   });
 
   it('keeps the picked city, not the default city of its zone', () => {
-    expect(cityPlace(EN, 'miami')).toMatchObject({ city: 'Miami', zone: 'America/New_York' });
+    expect(cityPlace(EN, 'us-miami')).toMatchObject({ city: 'Miami', zone: 'America/New_York' });
     expect(zonePlaceName(EN, 'America/New_York')?.city).toBe('New York');
   });
 
   it('gives each city its own cell on the map', () => {
-    const miami = cityPlace(EN, 'miami')?.point;
-    const newYork = cityPlace(EN, 'new-york')?.point;
+    const miami = cityPlace(EN, 'us-miami')?.point;
+    const newYork = cityPlace(EN, 'us-new-york')?.point;
 
     expect(miami?.y).toBeGreaterThan(newYork?.y ?? 0);
   });

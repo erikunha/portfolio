@@ -3,7 +3,7 @@ import { COUNTRY_NAME_CORRECTIONS } from '@/content/country-names';
 import { WORLD_MAP_GRID } from '@/content/world-map';
 import { ZONE_ALIASES } from '@/content/zone-aliases';
 import { projectToMap } from './overlap';
-import type { CityEntry, PlaceFile, PlaceLanguage } from './place-lookup';
+import { type CityEntry, NAME_SEPARATOR, type PlaceFile, type PlaceLanguage } from './place-lookup';
 
 const DISPLAY_LOCALES: Record<PlaceLanguage, string> = { en: 'en', pt: 'pt-BR' };
 
@@ -15,6 +15,16 @@ function countryNames(language: PlaceLanguage, codes: readonly string[]): Record
   );
 }
 
+function otherNames(row: City, language: PlaceLanguage): string {
+  const other = row[language === 'en' ? 'pt' : 'en'];
+  return [other === row[language] ? '' : other, ...(row.also ?? [])]
+    .filter(Boolean)
+    .join(NAME_SEPARATOR);
+}
+
+const bySizeThenZoneDefault = (a: City, b: City) =>
+  a.size - b.size || Number(b.zoneDefault ?? false) - Number(a.zoneDefault ?? false);
+
 export function buildPlaces(language: PlaceLanguage, rows: readonly City[]): PlaceFile {
   const namesakes = new Map<string, number>();
   for (const row of rows) {
@@ -23,12 +33,11 @@ export function buildPlaces(language: PlaceLanguage, rows: readonly City[]): Pla
   }
   const cities: Record<string, CityEntry> = {};
   const zones: Record<string, string> = {};
-  for (const row of rows) {
+  for (const row of [...rows].sort(bySizeThenZoneDefault)) {
     const region = row.region?.[language];
     const repeated = (namesakes.get(`${row.country} ${row[language]}`) ?? 0) > 1;
     const city = repeated && region ? `${row[language]}, ${region}` : row[language];
-    const other = row[language === 'en' ? 'pt' : 'en'];
-    const otherName = other === row[language] ? '' : other;
+    const otherName = otherNames(row, language);
     const cell = projectToMap(row.lat, row.lon);
     cities[row.id] = [
       city,
@@ -39,7 +48,7 @@ export function buildPlaces(language: PlaceLanguage, rows: readonly City[]): Pla
       Math.floor(cell.x / WORLD_MAP_GRID.cellPx),
       Math.floor(cell.y / WORLD_MAP_GRID.cellPx),
     ];
-    zones[row.zone] ??= row.id;
+    if (row.zoneDefault) zones[row.zone] = row.id;
   }
   for (const [alias, zone] of Object.entries(ZONE_ALIASES)) {
     const id = zones[zone];

@@ -1,5 +1,5 @@
 import { foldSearchText } from '@/content/zone-text';
-import type { PlaceFile } from './place-lookup';
+import { NAME_SEPARATOR, type PlaceFile } from './place-lookup';
 
 type Indexed = {
   readonly id: string;
@@ -21,7 +21,7 @@ const RANKS: readonly ((city: Indexed, needle: string) => boolean)[] = [
 export function cityIndex(file: PlaceFile): readonly Indexed[] {
   return Object.entries(file.cities).map(([id, [city, code, , region, otherName]]) => ({
     id,
-    names: [city, otherName].filter(Boolean).map(foldSearchText),
+    names: [city, ...otherName.split(NAME_SEPARATOR)].filter(Boolean).map(foldSearchText),
     region: foldSearchText(region),
     country: foldSearchText(file.countries[code] ?? code),
   }));

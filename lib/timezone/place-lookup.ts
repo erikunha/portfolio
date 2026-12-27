@@ -6,6 +6,7 @@ export type PlaceLanguage = (typeof PLACE_LANGUAGES)[number];
 
 const LABEL_SEPARATOR = ' / ';
 const CELL_CENTRE = 0.5;
+export const NAME_SEPARATOR = '|';
 
 export type CityEntry = readonly [
   city: string,
