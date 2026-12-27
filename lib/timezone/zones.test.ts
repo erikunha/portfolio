@@ -112,9 +112,12 @@ describe('wallTime and formatClock', () => {
 });
 
 describe('zoneGeo', () => {
-  it('treats a legacy alias as its curated zone', () => {
-    expect(zoneGeo('Asia/Calcutta')).toEqual(zoneGeo('Asia/Kolkata'));
-    expect(zoneGeo('Asia/Calcutta')).not.toBeNull();
+  it.each([
+    ['Asia/Calcutta', 'Asia/Kolkata'],
+    ['America/Buenos_Aires', 'America/Argentina/Buenos_Aires'],
+  ])('pins the legacy id %s where %s is', (legacy, zone) => {
+    expect(zoneGeo(legacy)).toEqual(zoneGeo(zone));
+    expect(zoneGeo(legacy)).not.toBeNull();
   });
 
   it.each(['Mars/Olympus', 'constructor', '__proto__'])('knows no pin for %s', (zone) => {

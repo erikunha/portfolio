@@ -1,5 +1,4 @@
 import { KNOWN_ZONES } from '@/content/world-map';
-import { ZONE_ALIASES } from '@/content/zone-aliases';
 import { MINUTES_PER_HOUR, MS_PER_MINUTE, pad2, utcClock } from '../time/time';
 
 export const ERIK_TIME_ZONE = 'America/Sao_Paulo';
@@ -9,6 +8,10 @@ const FORMAT_LOCALE = 'en-US';
 export const DEGREES_PER_HOUR = 15;
 const UTC_PREFIX = 'UTC';
 const UTC_OFFSET_MINUTE_JOINER = ':';
+const REPORTED_LEGACY_ZONES: Readonly<Record<string, string>> = {
+  'America/Buenos_Aires': 'America/Argentina/Buenos_Aires',
+  'Asia/Calcutta': 'Asia/Kolkata',
+};
 
 const wallClockFormatters = new Map<string, Intl.DateTimeFormat>();
 
@@ -62,7 +65,9 @@ export function formatClock(timeZone: string, at: Date, withSeconds: boolean): s
 }
 
 export function zoneGeo(timeZone: string) {
-  const key = Object.hasOwn(KNOWN_ZONES, timeZone) ? timeZone : ZONE_ALIASES[timeZone];
+  const key = Object.hasOwn(REPORTED_LEGACY_ZONES, timeZone)
+    ? REPORTED_LEGACY_ZONES[timeZone]
+    : timeZone;
   return key && Object.hasOwn(KNOWN_ZONES, key) ? (KNOWN_ZONES[key] ?? null) : null;
 }
 
