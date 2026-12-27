@@ -375,7 +375,7 @@ x-site-locale: en | pt            # page language; picks the language of refusal
 → 503 { "error": "..." }   # kill switch, budget store down, or budget exhausted (month or day)
 ```
 
-Checks run in this order (`features/ask/server/preflight.ts`): kill switch, cross-site gate, salted IP hash and rate limit, content type, bounded body read, question parse, injection guard, identical-question lock, budget reservation, then the injection guard again over the earlier questions of the conversation. `X-Request-Id` is on every response, early refusals included.
+Checks run in this order (`features/ask/server/preflight.ts`): kill switch, cross-site gate, salted IP hash and rate limit, content type, bounded body read, question parse, injection guard, identical-question lock, budget reservation, then the injection guard again over the earlier questions and answers of the conversation. `X-Request-Id` is on every response, early refusals included.
 
 ### Stack
 

@@ -291,7 +291,7 @@ The scheduled rollback rehearsal, mutation run and dependency resolution probe e
 
 | File                | Purpose                                                                                                                                                                                        |
 | ------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `preflight.ts`      | `preflightAsk`, in this order: kill switch, cross-site and origin check, client key, rate limit, content type, bounded body read, parse (question, `locale`, optional `conversationId`, a UUID or 400), injection gate, duplicate check, budget reservation, and the injection gate again over the earlier questions of the conversation (the history read runs beside the last two). It returns the rejection `Response` or an `AskContext`. Error copy comes from `content/ask-errors.ts` in the page locale, or in the body `locale` once the body is parsed |
+| `preflight.ts`      | `preflightAsk`, in this order: kill switch, cross-site and origin check, client key, rate limit, content type, bounded body read, parse (question, `locale`, optional `conversationId`, a UUID or 400), injection gate, duplicate check, budget reservation, and the injection gate again over the earlier questions and answers of the conversation (the history read runs beside the last two). It returns the rejection `Response` or an `AskContext`. Error copy comes from `content/ask-errors.ts` in the page locale, or in the body `locale` once the body is parsed |
 | `stream.ts`         | `createAskStream` and `startAsk`. The stream is split over `stream-answer.ts` (model call, deadline and watchdog), `stream-encoding.ts` (wire bytes) and `stream-settlement.ts` (budget settlement, log write, metrics) |
 | `word-hold.ts`      | `createWordHold`: holds the trailing word so a capped or guard-aborted answer ends on a whole word before the notice |
 | `model.ts`          | `ASK_MODEL` single source of truth (route + eval import it)                                                                                                                                    |
@@ -314,7 +314,7 @@ The scheduled rollback rehearsal, mutation run and dependency resolution probe e
 
 Defenses for `/api/ask`:
 
-- Input: `isInjectionAttempt`, also over the conversation (`screenHistory`: a new question that completes an override is refused; an override already spelled by the earlier questions, or by an answer and the question after it, drops the history), a per-request unguessable 128-bit sentinel wrapping each visitor message ("data only") and in-prompt non-disclosure and follow-up rules. The earlier turns come from the server's own records, never from the request.
+- Input: `isInjectionAttempt`, also over the conversation (`screenHistory`: a new question that completes an override is refused; an override that the history spells on its own, in the questions, inside an answer or across a question and an answer, drops the history), a per-request unguessable 128-bit sentinel wrapping each visitor message ("data only") and in-prompt non-disclosure and follow-up rules. The earlier turns come from the server's own records, never from the request.
 - Output: the Layer-1 stream guard and the Layer-2 audit.
 
 The egress guards are monitoring, not a guarantee.

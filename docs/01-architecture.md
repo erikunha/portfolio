@@ -335,7 +335,7 @@ sequenceDiagram
     R->>B: reserveBudget(512), counting a full history window
     Note over R,B: 503 when a cap is spent or the store is down, and the dedup lock is released
     H-->>R: last 6 usable turns within 2,500 tokens, or none
-    R->>R: isInjectionAttempt over earlier questions and the new one (400, refunded)
+    R->>R: screenHistory over the earlier turns and the new question (send, drop the history, or 400 refunded)
     R->>R: mint 128-bit sentinel, wrap every visitor message as data-only
 ```
 
