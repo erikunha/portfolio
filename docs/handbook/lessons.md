@@ -18,7 +18,7 @@ The prompt for a manual or agent review that applies these rules to a diff is `d
 | docs or decisions | 6, 10, 13, 24, 25 |
 | something a visitor can see | 4, 5, 39 |
 | CSS, a component or UI behaviour | 8, 19, 21, 29, 37, 42, 49, 50 |
-| a browser test or a capture | 22, 26, 27, 28, 31, 32, 33, 34, 35, 36, 38, 40, 54, 56, 58, 59, 65 |
+| a browser test or a capture | 22, 26, 27, 28, 31, 32, 33, 34, 35, 36, 38, 40, 54, 56, 58, 59, 65, 67 |
 | a unit or policy test | 9, 47, 48, 55, 66 |
 | CI, gates, scripts or dependencies | 30, 51, 53, 60, 61 |
 
@@ -242,6 +242,12 @@ The prompt for a manual or agent review that applies these rules to a diff is `d
 66. `querySelector` returns `null`, not `undefined`, when nothing matches, so a test asserts presence
     with `.not.toBeNull()`. An assertion that the result is defined passes with the element missing.
     Check: read the assertion on every `querySelector` result in the test.
+67. A Playwright screenshot in WebKit appends a `<style>` element to the page and removes it, so the
+    report-only probe reports `style-src-elem`. The report names no element, because it is gone, and no
+    source, because the injected script has no URL. Read policy violations before the first
+    screenshot. Do not change the policy or the page for this report. WebKit also
+    checks an inline handler only when it runs, so a `script-src-attr` control makes the handler run.
+    Check: `tests/e2e/contracts/csp-inline-surface.spec.ts`.
 
 ## Pre-push judgement list
 
