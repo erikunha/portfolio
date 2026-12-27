@@ -66,6 +66,11 @@ describe('check-dep-pinning', { timeout: SUBPROCESS_TEST_TIMEOUT_MS }, () => {
     expect(r.code).toBe(1);
     expect(r.out).toContain('zod');
   });
+  it('requires a tilde range for a package whose patch is keyed to one version', () => {
+    const r = runOn({ dependencies: { 'web-vitals': '^6.2.3' }, devDependencies: {} });
+    expect(r.code).toBe(1);
+    expect(r.out).toContain('web-vitals');
+  });
   it('fails a range with trailing junk that npm cannot resolve', () => {
     const r = runOn({ dependencies: { clsx: '^2.1.1.4', zod: '~4.6.7 || 3' } });
     expect(r.code).toBe(1);
