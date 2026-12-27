@@ -302,8 +302,9 @@
 
   .shell-ai-notice,
   .shell-privacy-notice {
+    --shell-notice-end: var(--spacing-4);
     margin: 0;
-    padding: var(--spacing-2) var(--spacing-4);
+    padding: var(--spacing-2) var(--shell-notice-end) var(--spacing-2) var(--spacing-4);
     --leading: 1.5;
   }
 
@@ -315,7 +316,8 @@
   @media (width < theme(--viewport-narrow)) {
     .shell-ai-notice,
     .shell-privacy-notice {
-      padding-inline: var(--spacing-2) var(--spacing-3);
+      --shell-notice-end: var(--spacing-3);
+      padding-inline: var(--spacing-2) var(--shell-notice-end);
     }
   }
 
@@ -364,6 +366,12 @@
 
   .shell-privacy-email > a {
     overflow-wrap: anywhere;
+  }
+
+  @media (width < theme(--viewport-md)) {
+    .shell-privacy-email {
+      padding-inline-end: calc(var(--to-top-reach) - var(--space-gutter) - var(--shell-notice-end));
+    }
   }
 
   @media (width < theme(--viewport-narrow)) {
