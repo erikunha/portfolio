@@ -99,10 +99,10 @@ for (const { screen, size, lines } of BOARDS) {
 
 const CENTER_TOLERANCE_PX = 12;
 const CENTERED_SIZES = [
-  { width: 1920, height: 1080 },
-  { width: 1512, height: 799 },
+  { width: WIDTH.DESKTOP_FULL_HD, height: 1080 },
+  { width: WIDTH.DESKTOP_LARGE, height: 799 },
   BOARD_DESKTOP,
-  { width: 1280, height: 720 },
+  VIEWPORTS.DESKTOP,
   VIEWPORTS.TABLET,
   VIEWPORTS.PHONE,
 ] as const;
