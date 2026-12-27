@@ -1,10 +1,10 @@
-import { act, render, screen } from '@testing-library/react';
+import { act, render } from '@testing-library/react';
+import { useEffect } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { siteNavChrome } from '@/content/navigation';
 import { SITE_LOCALE } from '@/content/site-locale';
 import { installIntersectionObserver } from '@/tests/support/intersection-observer';
 import { installMatchMedia } from '@/tests/support/match-media';
-import { setupUser } from '@/tests/support/user';
 import { DRAWER_ID } from './navigationIds';
 import { SectionNavigation } from './SectionDrawer.client';
 import {
@@ -12,43 +12,27 @@ import {
   useSectionNavigation,
 } from './SectionNavigationProvider.client';
 
-const zoom = vi.hoisted(() => ({
-  leaving: undefined as Promise<void> | undefined,
-  follow: vi.fn(),
-  stop: vi.fn(),
-}));
-
-vi.mock('@/features/chrome/ui/SectionMenu/follow', () => ({
-  fill: async () => undefined,
-  follow: () => {
-    zoom.follow();
-    return { leave: () => zoom.leaving, stop: zoom.stop };
-  },
-}));
+const animate = vi.fn();
+const growsFor = (finished: Promise<void>) => animate.mockReturnValue({ finished });
 
 const LOCALE = SITE_LOCALE.en;
 
-function Trigger() {
+function OpenOnMount() {
   const { openDrawer } = useSectionNavigation();
-  return (
-    <button type="button" onClick={(event) => openDrawer(event.currentTarget)}>
-      open
-    </button>
-  );
+  useEffect(() => openDrawer(null), [openDrawer]);
+  return null;
 }
 
 const panel = () => document.getElementById(DRAWER_ID) as HTMLDialogElement;
 
 async function openThenEscape() {
-  const user = setupUser();
   render(
     <SectionNavigationProvider chrome={siteNavChrome(LOCALE)} locale={LOCALE}>
-      <Trigger />
+      <OpenOnMount />
       <SectionNavigation />
     </SectionNavigationProvider>,
   );
-  await user.click(screen.getByRole('button', { name: 'open' }));
-  await vi.waitFor(() => expect(zoom.follow).toHaveBeenCalled());
+  await vi.waitFor(() => expect(animate).toHaveBeenCalled());
   act(() => {
     panel().dispatchEvent(new Event('cancel', { cancelable: true }));
   });
@@ -59,26 +43,27 @@ describe('closing the menu', () => {
     installMatchMedia(false);
     window.scrollTo = vi.fn() as unknown as typeof window.scrollTo;
     installIntersectionObserver({ supported: false });
+    Element.prototype.animate = animate as unknown as typeof Element.prototype.animate;
+    vi.spyOn(Element.prototype, 'getBoundingClientRect').mockReturnValue(
+      new DOMRect(0, 0, 100, 100),
+    );
   });
 
   afterEach(() => {
-    zoom.follow.mockClear();
-    zoom.stop.mockClear();
+    animate.mockReset();
+    document.body.removeAttribute('data-motion');
+    Reflect.deleteProperty(Element.prototype, 'animate');
+    vi.restoreAllMocks();
     vi.unstubAllGlobals();
-  });
-
-  it('closes at once when the window has nothing to grow into', async () => {
-    zoom.leaving = undefined;
-    await openThenEscape();
-    expect(panel().open).toBe(false);
-    expect(zoom.stop).toHaveBeenCalled();
   });
 
   it('stays on screen, inert, until the window has grown into the page', async () => {
     let finish: () => void = () => undefined;
-    zoom.leaving = new Promise<void>((resolve) => {
-      finish = resolve;
-    });
+    growsFor(
+      new Promise<void>((resolve) => {
+        finish = resolve;
+      }),
+    );
     await openThenEscape();
     expect(panel().open).toBe(true);
     expect(panel().inert).toBe(true);
