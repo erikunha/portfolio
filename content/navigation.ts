@@ -45,6 +45,8 @@ export type NavigationCopy = {
   navLabel: string;
   openMenu: string;
   closeDrawer: string;
+  closeText: string;
+  otherPagesLabel: string;
   youAreHere: string;
   dockLabel: string;
   motionOn: string;
@@ -68,6 +70,8 @@ const navigationCopyFor = (locale: SiteLocale): NavigationCopy => {
     navLabel: pt ? 'Seções da página' : 'Page sections',
     openMenu: pt ? 'Abrir menu' : 'Open menu',
     closeDrawer: pt ? 'Fechar menu' : 'Close menu',
+    closeText: pt ? 'Fechar' : 'Close',
+    otherPagesLabel: pt ? 'Outras páginas' : 'Other pages',
     youAreHere: pt ? 'Você está aqui' : 'You are here',
     dockLabel: pt ? 'principal' : 'primary',
     motionOn: 'ON',
@@ -104,20 +108,24 @@ const dockControlsFor = (locale: SiteLocale): Navigation['dock'] => {
 const siteLinksFor = (locale: SiteLocale): Navigation['siteLinks'] => {
   const pt = locale === SITE_LOCALE.pt;
   return [
-    { label: 'CV', href: localizedPath(locale, READING_PATHS.cv), external: false },
+    {
+      label: pt ? 'Ver CV' : 'View CV',
+      href: localizedPath(locale, READING_PATHS.cv),
+      external: false,
+    },
+    {
+      label: pt ? 'Resumo de 30 segundos' : '30-second summary',
+      href: localizedPath(locale, READING_PATHS.summary),
+      external: false,
+    },
+    { label: 'Links', href: LINKS_PATH[locale], external: false },
+    { label: 'Design system', href: '/design-system', external: false },
     {
       label: NAV_VOCABULARY[locale].linkedin,
       href: LINKEDIN_URL,
       external: true,
       accessibleName: HIRE_ACCESSIBLE_NAME[locale],
     },
-    {
-      label: pt ? 'Resumo' : 'Summary',
-      href: localizedPath(locale, READING_PATHS.summary),
-      external: false,
-    },
-    { label: 'Links', href: LINKS_PATH[locale], external: false },
-    { label: 'Design system', href: '/design-system', external: false },
   ];
 };
 

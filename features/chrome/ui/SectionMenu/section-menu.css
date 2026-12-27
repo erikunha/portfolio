@@ -524,6 +524,7 @@
 
     .wm-strip {
       grid-area: strip;
+      min-height: 8.5rem;
       margin-top: var(--spacing-3);
       padding-top: var(--spacing-2);
       border-top: var(--wm-line);
@@ -591,6 +592,14 @@
 
     .wm > .menu-extra {
       grid-area: extra;
+    }
+  }
+
+  @media (scripting: none) {
+    .wm > .wm-view,
+    .wm > .wm-line,
+    .wm > .wm-strip {
+      display: none;
     }
   }
 

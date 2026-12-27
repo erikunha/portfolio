@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
-import { afterEach, describe, expect, it } from 'vitest';
-import { follow } from './follow';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { fill, follow } from './follow';
 
 const panelWith = (current: string) => {
   document.body.innerHTML = `<dialog><nav class="wm-names">
@@ -53,5 +53,31 @@ describe('follow', () => {
     follow(panel).stop();
     name(panel, 'sec-contact').dispatchEvent(new FocusEvent('focusin', { bubbles: true }));
     expect(shownIn(panel)).toEqual(['bio']);
+  });
+});
+
+describe('fill', () => {
+  afterEach(() => vi.unstubAllGlobals());
+
+  it('asks for the window once and puts each part in its place', async () => {
+    document.body.innerHTML = '<dialog><div class="wm-view"></div><p class="wm-line"></p></dialog>';
+    const panel = document.querySelector('dialog') as HTMLDialogElement;
+    const fetched = vi.fn(
+      async () => new Response('<div class="wm-view"><a></a></div><p class="wm-line">line</p>'),
+    );
+    vi.stubGlobal('fetch', fetched);
+    await fill(panel, '/menu-view/en');
+    await fill(panel, '/menu-view/en');
+    expect(fetched).toHaveBeenCalledOnce();
+    expect(panel.querySelector('.wm-view a')).not.toBeNull();
+    expect(panel.querySelector('.wm-line')?.textContent).toBe('line');
+  });
+
+  it('leaves the frame empty when the window cannot be read', async () => {
+    const panel = panelWith('bio');
+    panel.querySelector('.wm-view')?.replaceChildren();
+    vi.stubGlobal('fetch', async () => new Response(null, { status: 500 }));
+    await fill(panel, '/menu-view/en');
+    expect(panel.querySelector('.wm-view')?.childElementCount).toBe(0);
   });
 });

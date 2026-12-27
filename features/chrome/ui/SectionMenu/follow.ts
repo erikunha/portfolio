@@ -3,6 +3,18 @@ const PICTURED = '[data-sec]';
 const CURRENT = '.wm-item[aria-current="location"]';
 const ZOOM = { duration: 420, easing: 'cubic-bezier(0.72, 0, 0.18, 1)' };
 
+export async function fill(panel: HTMLElement, source: string) {
+  const view = panel.querySelector('.wm-view');
+  if (!view || view.childElementCount > 0) return;
+  const response = await fetch(source);
+  if (!response.ok) return;
+  const parsed = new DOMParser().parseFromString(await response.text(), 'text/html');
+  if (view.childElementCount > 0) return;
+  for (const part of [...parsed.body.children]) {
+    panel.querySelector(`.${part.className}`)?.replaceChildren(...part.childNodes);
+  }
+}
+
 export function follow(panel: HTMLElement) {
   const listening = new AbortController();
   const here = panel.querySelector<HTMLElement>(CURRENT)?.dataset.sec;

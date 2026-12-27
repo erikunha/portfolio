@@ -19,6 +19,7 @@ const zoom = vi.hoisted(() => ({
 }));
 
 vi.mock('@/features/chrome/ui/SectionMenu/follow', () => ({
+  fill: async () => undefined,
   follow: () => {
     zoom.follow();
     return { leave: () => zoom.leaving, stop: zoom.stop };

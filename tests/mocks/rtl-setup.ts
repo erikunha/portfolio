@@ -1,7 +1,7 @@
 import { format } from 'node:util';
 import '@testing-library/jest-dom/vitest';
 import { cleanup, configure } from '@testing-library/react';
-import { afterEach, beforeEach } from 'vitest';
+import { afterEach, beforeEach, vi } from 'vitest';
 import { installDialogShim } from './dialog-shim';
 import { guardNetwork } from './network-guard';
 
@@ -55,3 +55,8 @@ afterEach(() => {
   const seen = actWarnings.splice(0).map((message) => message.split('\n')[0]);
   throw new Error(`React state updates ran outside act(): ${seen.join(' | ')}`);
 });
+
+vi.mock('@/features/chrome/ui/SectionMenu/follow', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@/features/chrome/ui/SectionMenu/follow')>()),
+  fill: async () => undefined,
+}));

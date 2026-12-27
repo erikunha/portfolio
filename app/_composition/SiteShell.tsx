@@ -3,7 +3,6 @@ import { BrandLink } from '@/components/BrandLink';
 import { NAVIGATION, siteNavChrome } from '@/content/navigation';
 import type { SiteLocale } from '@/content/site-locale';
 import { AppShell } from '@/features/chrome/ui/AppShell';
-import { SectionMenuBody, SectionMenuFoot } from '@/features/chrome/ui/SectionMenu/SectionMenuBody';
 import { CRTOverlay } from '@/features/motion/ui/CRTOverlay';
 
 export function SiteShell({
@@ -24,12 +23,6 @@ export function SiteShell({
       brand={<BrandLink locale={locale} />}
       chrome={siteNavChrome(locale)}
       drawerExtra={drawerExtra}
-      menu={
-        <>
-          <SectionMenuBody locale={locale} />
-          <SectionMenuFoot locale={locale} />
-        </>
-      }
       locale={locale}
       overlay={<CRTOverlay />}
       route={route}

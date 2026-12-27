@@ -3,7 +3,6 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { NAVIGATION, siteNavChrome } from '@/content/navigation';
 import { SECTION_REGISTRY } from '@/content/section-registry';
 import { SITE_LOCALE } from '@/content/site-locale';
-import { SectionMenuBody } from '@/features/chrome/ui/SectionMenu/SectionMenuBody';
 import { installIntersectionObserver } from '@/tests/support/intersection-observer';
 import { installMatchMedia, type MatchMediaStub } from '@/tests/support/match-media';
 import { setupUser } from '@/tests/support/user';
@@ -31,7 +30,7 @@ function Page() {
   return (
     <SectionNavigationProvider chrome={siteNavChrome(LOCALE)} locale={LOCALE}>
       <Trigger />
-      <SectionNavigation body={<SectionMenuBody locale={LOCALE} />} />
+      <SectionNavigation />
       <main id="main-content" tabIndex={-1}>
         {SECTION_REGISTRY.map(({ id }) => (
           <section key={id} id={id} tabIndex={-1} />

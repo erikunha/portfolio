@@ -47,17 +47,10 @@ export const SECTION_MENU_LINES: Readonly<Record<string, Localized>> = {
 const copyFor = (locale: SiteLocale) => {
   const pt = locale === SITE_LOCALE.pt;
   return {
-    close: pt ? 'Fechar' : 'Close',
     youAreHere: pt ? 'você está aqui' : 'you are here',
     preview: pt ? 'prévia' : 'preview',
     tapToGo: pt ? 'toque no nome para ir' : 'tap a name to go',
     wholePage: pt ? 'A página inteira, de cima a baixo' : 'The whole page, top to bottom',
-    viewCv: pt ? 'Ver CV' : 'View CV',
-    otherPages: pt ? 'Outras páginas' : 'Other pages',
-    summary: pt ? 'Resumo de 30 segundos' : '30-second summary',
-    links: 'Links',
-    designSystem: 'Design system',
-    linkedin: 'LinkedIn',
   };
 };
 

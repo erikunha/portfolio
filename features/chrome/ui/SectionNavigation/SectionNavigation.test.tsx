@@ -20,7 +20,6 @@ import { HIRE_ACCESSIBLE_NAME, TOPBAR_MOTION_LABEL } from '@/content/nav';
 import { NAVIGATION, siteNavChrome } from '@/content/navigation';
 import { SECTION_REGISTRY } from '@/content/section-registry';
 import { DesktopTopbar } from '@/features/chrome/ui/DesktopTopbar/DesktopTopbar.client';
-import { SectionMenuBody } from '@/features/chrome/ui/SectionMenu/SectionMenuBody';
 import { installIntersectionObserver } from '@/tests/support/intersection-observer';
 import { setupUser } from '@/tests/support/user';
 import { SectionNavigation, SectionNavigationProvider } from './';
@@ -112,7 +111,7 @@ describe('SectionNavigation', () => {
       <SectionNavigationProvider chrome={siteNavChrome(LOCALE)} locale={LOCALE} route="/">
         <Probe />
         <Trigger />
-        <SectionNavigation body={<SectionMenuBody locale={LOCALE} />} />
+        <SectionNavigation />
         <main id="main-content" tabIndex={-1}>
           {SECTION_REGISTRY.map(({ id }) => (
             <section key={id} id={id} tabIndex={-1} />

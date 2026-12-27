@@ -3,7 +3,6 @@ import { afterEach, beforeEach, expect, vi } from 'vitest';
 import { NAVIGATION, siteNavChrome } from '@/content/navigation';
 import { SECTION_REGISTRY } from '@/content/section-registry';
 import { LOCALE_HOME_PATH, SITE_LOCALE, type SiteLocale } from '@/content/site-locale';
-import { SectionMenuBody, SectionMenuFoot } from '@/features/chrome/ui/SectionMenu/SectionMenuBody';
 import {
   DRAWER_ID,
   MenuTrigger,
@@ -63,15 +62,6 @@ function stubMatchMedia() {
   );
 }
 
-function MenuBody() {
-  return (
-    <>
-      <SectionMenuBody locale={LOCALE} />
-      <SectionMenuFoot locale={LOCALE} />
-    </>
-  );
-}
-
 function Trigger() {
   const { openDrawer } = useSectionNavigation();
   return (
@@ -108,7 +98,7 @@ function Page({
     >
       {withMenuTrigger ? <MenuTrigger /> : null}
       <Trigger />
-      <SectionNavigation body={<MenuBody />} />
+      <SectionNavigation />
       <main id="main-content" tabIndex={-1}>
         {SECTION_REGISTRY.filter(({ id }) => withHome || id !== 'bio').map(({ id }) => (
           <section key={id} id={id} tabIndex={-1} />
@@ -127,7 +117,7 @@ function MenuPage() {
       route={LOCALE_HOME_PATH[LOCALE]}
     >
       <MenuTrigger />
-      <SectionNavigation body={<MenuBody />} />
+      <SectionNavigation />
       <main id="main-content" tabIndex={-1}>
         {SECTION_REGISTRY.map(({ id }) => (
           <section key={id} id={id} tabIndex={-1} />

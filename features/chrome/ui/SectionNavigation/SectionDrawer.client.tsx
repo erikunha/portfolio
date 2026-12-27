@@ -1,18 +1,20 @@
 'use client';
 
 import {
+  type CSSProperties,
   type MouseEvent,
   type ReactNode,
   type RefObject,
   type SyntheticEvent,
-  useCallback,
   useEffect,
   useRef,
+  useSyncExternalStore,
 } from 'react';
+import { externalLinkProps } from '@/components/ExternalLink';
 import { MOTION_STATE_SEPARATOR, TOPBAR_MOTION_LABEL } from '@/content/nav';
-import { SECTION_MENU_COPY } from '@/content/section-menu';
 import type { SectionId } from '@/content/section-registry';
 import { LOCALE_HOME_PATH } from '@/content/site-locale';
+import { NavItem } from '@/design-system';
 import type { Follower } from '@/features/chrome/ui/SectionMenu/follow';
 import { joinClassNames } from '@/lib/class-names/join-class-names';
 import { LanguageSwitch } from './LanguageSwitch.client';
@@ -28,17 +30,14 @@ import {
 const TRAPPED_CONTROLS = 'a[href]:not([tabindex="-1"]), button';
 const SCROLL_LOCK_ATTRIBUTE = 'data-scroll-locked';
 const EXITING_ATTRIBUTE = 'data-exiting';
-const CURRENT_LINK = '.wm-item';
 const SECTION_LINK = 'a[data-sec]';
 const PAGE_LINKS = '.wm-hire a, .wm-others a';
 const NATIVE_OPEN_SELECTOR = ':popover-open';
+const NAME_COLUMNS = 2;
+const EXTERNAL_GLYPH = '\u2197';
 const CLOSE_PATH = 'M2 2l10 10M12 2L2 12';
 
-function markCurrent(panel: HTMLElement, currentId: string | null) {
-  for (const link of panel.querySelectorAll<HTMLElement>(CURRENT_LINK)) {
-    if (link.dataset.sec === currentId) link.setAttribute('aria-current', 'location');
-    else link.removeAttribute('aria-current');
-  }
+function markCurrentPage(panel: HTMLElement) {
   for (const link of panel.querySelectorAll<HTMLAnchorElement>(PAGE_LINKS)) {
     if (link.pathname === location.pathname) link.setAttribute('aria-current', 'page');
     else link.removeAttribute('aria-current');
@@ -62,30 +61,25 @@ type ModalPanel = {
   closeRef: RefObject<HTMLButtonElement | null>;
   drawerOpen: boolean;
   settleDrawer: () => void;
-  currentOnPage: () => string | null;
+  viewSource: string;
 };
 
-function useModalPanel({
-  panelRef,
-  closeRef,
-  drawerOpen,
-  settleDrawer,
-  currentOnPage,
-}: ModalPanel) {
+function useModalPanel({ panelRef, closeRef, drawerOpen, settleDrawer, viewSource }: ModalPanel) {
   const settleExitRef = useRef<(() => void) | null>(null);
 
   useEffect(() => {
     const panel = panelRef.current;
     if (!drawerOpen || !panel) return;
     settleExitRef.current?.();
-    markCurrent(panel, currentOnPage());
+    markCurrentPage(panel);
     panel.showModal();
     document.documentElement.setAttribute(SCROLL_LOCK_ATTRIBUTE, '');
     const current = panel.querySelector<HTMLElement>(CURRENT_STOP_SELECTOR);
     (current ?? closeRef.current)?.focus();
     let follower: Follower | undefined;
     let closed = false;
-    import('@/features/chrome/ui/SectionMenu/follow').then(({ follow }) => {
+    import('@/features/chrome/ui/SectionMenu/follow').then(async ({ fill, follow }) => {
+      await fill(panel, viewSource);
       if (!closed) follower = follow(panel);
     }, reportError);
     return () => {
@@ -114,7 +108,7 @@ function useModalPanel({
       settleExitRef.current = done;
       leaving.then(done, done);
     };
-  }, [panelRef, closeRef, drawerOpen, settleDrawer, currentOnPage]);
+  }, [panelRef, closeRef, drawerOpen, settleDrawer, viewSource]);
 
   useEffect(() => () => settleExitRef.current?.(), []);
 }
@@ -146,23 +140,6 @@ function useFocusTrap(panelRef: RefObject<HTMLDialogElement | null>, drawerOpen:
   }, [panelRef, drawerOpen]);
 }
 
-function useCurrentOnPage() {
-  const { store, route, locale } = useSectionNavigation();
-  return useCallback(
-    () => (route === LOCALE_HOME_PATH[locale] ? store.get().currentId : null),
-    [route, locale, store],
-  );
-}
-
-function useMarkedCurrent(panelRef: RefObject<HTMLDialogElement | null>) {
-  const { route, locale } = useSectionNavigation();
-  const currentId = useCurrentSection();
-  const current = route === LOCALE_HOME_PATH[locale] ? currentId : null;
-  useEffect(() => {
-    if (panelRef.current) markCurrent(panelRef.current, current);
-  }, [panelRef, current]);
-}
-
 function DrawerMotionControl() {
   const { toggleMotion } = useSectionNavigation();
   const motionOn = useMotionOn();
@@ -184,17 +161,92 @@ function DrawerMotionControl() {
   );
 }
 
-export function SectionNavigation({ body, extra }: { body?: ReactNode; extra?: ReactNode }) {
+const subscribeNothing = () => () => undefined;
+
+function MenuNames() {
+  const { chrome, copy, route, locale } = useSectionNavigation();
+  const currentId = useCurrentSection();
+  const onSectionsPage = useSyncExternalStore(
+    subscribeNothing,
+    () => route === LOCALE_HOME_PATH[locale],
+    () => false,
+  );
+  const rows = { '--rows': Math.ceil(chrome.stops.length / NAME_COLUMNS) } as CSSProperties;
+  return (
+    <nav id="section-nav" className="wm-names" aria-label={copy.navLabel}>
+      <ul style={rows}>
+        {chrome.stops.map(({ id, label, href, prominent }, index) => (
+          <li key={id}>
+            <NavItem
+              className="wm-item"
+              href={href}
+              current={onSectionsPage && id === currentId}
+              data-sec={id}
+              data-on={index === 0 ? '' : undefined}
+              data-prominent={prominent ? '' : undefined}
+              label={
+                <>
+                  <span className="wm-label">{label}</span>
+                  <span className="wm-you" aria-hidden="true">
+                    {copy.youAreHere}
+                  </span>
+                </>
+              }
+            />
+          </li>
+        ))}
+      </ul>
+    </nav>
+  );
+}
+
+function MenuLinks() {
+  const { chrome, copy } = useSectionNavigation();
+  const [cv, ...rest] = chrome.navigation.siteLinks;
+  const hire = rest.find(({ external }) => external);
+  return (
+    <>
+      <div className="wm-hire">
+        <a className="wm-act wm-cv" href={cv?.href}>
+          {cv?.label}
+        </a>
+        <a
+          className="wm-act wm-linkedin"
+          href={hire?.href}
+          aria-label={hire?.accessibleName}
+          {...externalLinkProps(true)}
+        >
+          {hire?.label} <span aria-hidden="true">{EXTERNAL_GLYPH}</span>
+        </a>
+      </div>
+      <nav className="wm-others" aria-label={copy.otherPagesLabel}>
+        {rest
+          .filter(({ external }) => !external)
+          .map(({ label, href }) => (
+            <a key={href} href={href}>
+              {label}
+            </a>
+          ))}
+      </nav>
+    </>
+  );
+}
+
+export function SectionNavigation({ extra }: { extra?: ReactNode }) {
   const { store, openDrawer, closeDrawer, settleDrawer, jump, copy, locale } =
     useSectionNavigation();
   const drawerOpen = useDrawerOpen();
   const panelRef = useRef<HTMLDialogElement>(null);
   const closeRef = useRef<HTMLButtonElement>(null);
-  const currentOnPage = useCurrentOnPage();
 
-  useMarkedCurrent(panelRef);
   useNativeOpenTakeover(panelRef, openDrawer);
-  useModalPanel({ panelRef, closeRef, drawerOpen, settleDrawer, currentOnPage });
+  useModalPanel({
+    panelRef,
+    closeRef,
+    drawerOpen,
+    settleDrawer,
+    viewSource: `/menu-view/${locale}`,
+  });
   useFocusTrap(panelRef, drawerOpen);
 
   const onCancel = (event: SyntheticEvent<HTMLDialogElement>) => {
@@ -238,12 +290,16 @@ export function SectionNavigation({ body, extra }: { body?: ReactNode; extra?: R
               <svg viewBox="0 0 14 14" aria-hidden="true" focusable="false">
                 <path d={CLOSE_PATH} />
               </svg>
-              {SECTION_MENU_COPY[locale].close}
+              {copy.closeText}
             </button>
             <DrawerMotionControl />
             <LanguageSwitch className="menu-lang" />
           </div>
-          {body}
+          <MenuNames />
+          <div className="wm-view" aria-hidden="true" />
+          <p className="wm-line" />
+          <div className="wm-strip" aria-hidden="true" />
+          <MenuLinks />
           {extra ? <div className="menu-extra">{extra}</div> : null}
         </div>
       </dialog>
