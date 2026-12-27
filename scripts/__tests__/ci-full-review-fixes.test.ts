@@ -1,10 +1,10 @@
-import { spawnSync } from 'node:child_process';
+import { spawn, spawnSync } from 'node:child_process';
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { parse as parseToml } from 'smol-toml';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { exitCode, runStages, type StageResult } from '../ci/ci-full-run';
+import { exitCode, killGroup, runStages, type StageResult } from '../ci/ci-full-run';
 import {
   commandText,
   STAGES,
@@ -114,6 +114,12 @@ afterEach(() => {
 
 const verdicts = (results: StageResult[]) =>
   Object.fromEntries(results.map((result) => [result.id, result.verdict]));
+
+const STOPPED_RUNNER_TIMEOUT_MS = 30_000;
+const STOPPED_RUNNER_WAIT_MS = 10_000;
+const ORPHAN_MS = 30_000;
+const RUNNER_MODULE = join(import.meta.dirname, '../ci/ci-full-run.ts');
+const TSX_LOADER = import.meta.resolve('tsx');
 
 describe('gitleaks scans what the CI job scans', () => {
   const ci = parseWorkflow(readFileSync(join(ROOT, '.github/workflows/ci.yml'), 'utf8'));
@@ -354,4 +360,186 @@ describe('semgrep: the blocking steps of the job run when the install matches th
     },
     SUBPROCESS_TEST_TIMEOUT_MS,
   );
+});
+
+describe('a runner that is stopped or killed', { timeout: STOPPED_RUNNER_TIMEOUT_MS }, () => {
+  const alive = (pid: number): boolean => {
+    const state = spawnSync('ps', ['-o', 'stat=', '-p', String(pid)], { encoding: 'utf8' });
+    const flags = state.stdout.trim();
+    return flags !== '' && !flags.startsWith('Z');
+  };
+
+  const until = async (done: () => boolean): Promise<boolean> => {
+    const deadline = Date.now() + STOPPED_RUNNER_WAIT_MS;
+    while (!done() && Date.now() < deadline) {
+      await new Promise((resolveWait) => setTimeout(resolveWait, POLL_MS));
+    }
+    return done();
+  };
+
+  const HELPER_WARNING = 'a killed run may leave processes behind';
+  const own = `require('node:child_process').spawn(process.execPath, ['-e', 'setTimeout(() => {}, ${ORPHAN_MS})'], { detached: true, stdio: 'ignore' })`;
+  const idle = `setTimeout(() => {}, ${ORPHAN_MS})`;
+
+  const harnessed = (source: (dir: string) => string) => {
+    const dir = mkdtempSync(join(tmpdir(), 'ci-full-stopped-'));
+    const harness = join(dir, 'harness.mts');
+    const pidsFile = join(dir, 'pids');
+    writeFileSync(pidsFile, '');
+    writeFileSync(
+      harness,
+      `import { spawnSync } from 'node:child_process';\nimport { appendFileSync } from 'node:fs';\nimport { startTracked } from ${JSON.stringify(RUNNER_MODULE)};\nconst options = { cwd: ${JSON.stringify(dir)}, env: {}, stdio: 'inherit' as const };\nconst node = ${JSON.stringify(NODE)};\nconst pidsFile = ${JSON.stringify(pidsFile)};\nconst closed = (child: ReturnType<typeof startTracked>) => new Promise((done) => child.on('close', done));\n${source(pidsFile)}\n`,
+    );
+    const runner = spawn(NODE, ['--import', TSX_LOADER, harness], {
+      stdio: ['ignore', 'ignore', 'pipe'],
+    });
+    let stderr = '';
+    runner.stderr.on('data', (chunk) => {
+      stderr += chunk;
+    });
+    const pids = () =>
+      readFileSync(pidsFile, 'utf8').trim().split(/\s+/).filter(Boolean).map(Number);
+    const release = () => {
+      runner.kill('SIGKILL');
+      for (const pid of pids()) if (alive(pid)) process.kill(pid, 'SIGKILL');
+      rmSync(dir, { recursive: true, force: true });
+    };
+    return { runner, pids, pidsFile, release, stderr: () => stderr };
+  };
+
+  const noted = (pidsFile: string, expression: string): string =>
+    `require('node:fs').appendFileSync(${JSON.stringify(pidsFile)}, ${expression} + ' ')`;
+
+  const sleeper = (pidsFile: string): string =>
+    `const own = ${own}; ${noted(pidsFile, "process.pid + ' ' + own.pid")}; ${idle};`;
+
+  it.concurrent('goes on and says so once when the helper cannot start', async () => {
+    const run = harnessed(
+      () =>
+        `process.execPath = '/no/such/node';\nfor (const round of [1, 2]) await closed(startTracked(node, ['-e', ''], options));\nappendFileSync(pidsFile, '');\nprocess.stderr.write('reached the end');`,
+    );
+    try {
+      expect(await until(() => run.runner.exitCode !== null)).toBe(true);
+      expect(run.runner.exitCode).toBe(0);
+      expect(run.stderr()).toContain('reached the end');
+      expect(run.stderr().split(HELPER_WARNING)).toHaveLength(2);
+    } finally {
+      run.release();
+    }
+  });
+
+  it.concurrent('replaces a helper that died and hands it the stages still running', async () => {
+    const run = harnessed(
+      (pidsFile) =>
+        `const stage = ['-e', ${JSON.stringify(sleeper(pidsFile))}];\nstartTracked(node, stage, options);\nconst listing = spawnSync('ps', ['-ax', '-o', 'pid=,ppid=,command='], { encoding: 'utf8' }).stdout.split('\\n');\nconst helper = listing.map((line) => line.trim().split(/\\s+/)).find((row) => Number(row[1]) === process.pid && row.join(' ').includes('ci-full-reaper'));\nprocess.kill(Number(helper?.[0]), 'SIGKILL');\nawait new Promise((done) => setTimeout(done, 500));\nstartTracked(node, stage, options);`,
+    );
+    try {
+      expect(await until(() => run.pids().length === 4)).toBe(true);
+      run.runner.kill('SIGKILL');
+      expect(await until(() => !run.pids().some(alive))).toBe(true);
+    } finally {
+      run.release();
+    }
+  });
+
+  it.concurrent('takes a stage off the helper list when it ends, on its own or by the time limit', async () => {
+    const run = harnessed((pidsFile) => {
+      const sent = `${pidsFile}.sent`;
+      const tap = `${pidsFile}.sh`;
+      return `import { chmodSync, writeFileSync } from 'node:fs';\nimport { runStages } from ${JSON.stringify(RUNNER_MODULE)};\nwriteFileSync(${JSON.stringify(tap)}, '#!/bin/sh\\ntee -a ${sent} | ' + JSON.stringify(node) + ' "$@"\\n');\nchmodSync(${JSON.stringify(tap)}, 0o755);\nprocess.execPath = ${JSON.stringify(tap)};\nconst ended = startTracked(node, ['-e', ''], options);\nawait closed(ended);\nlet slow = 0;\nawait runStages({ stages: [{ id: 'slow', title: 'slow', jobs: [], mirrors: [], steps: [], command: () => ({ file: node, args: ['-e', ${JSON.stringify(`require('node:fs').writeFileSync(${JSON.stringify(`${pidsFile}.slow`)}, String(process.pid)); ${idle}`)}] }) }], root: options.cwd, base: 'HEAD', keepGoing: false, stageTimeoutMs: 1000, server: { command: { file: 'false', args: [] }, portEnv: 'PORT' }, log: () => undefined });\nappendFileSync(pidsFile, String(ended.pid));\nsetTimeout(() => {}, ${ORPHAN_MS});`;
+    });
+    try {
+      expect(await until(() => run.pids().length === 1)).toBe(true);
+      const read = (suffix: string): string => readFileSync(`${run.pidsFile}${suffix}`, 'utf8');
+      const lines = () => read('.sent').split('\n');
+      for (const pid of [run.pids()[0], Number(read('.slow'))]) {
+        expect(await until(() => lines().includes(`-${pid}`))).toBe(true);
+        expect(lines()).toContain(`+${pid}`);
+      }
+    } finally {
+      run.release();
+    }
+  });
+
+  it.concurrent('goes on when the process limit leaves the helper without a pipe', async () => {
+    const run = harnessed(
+      () =>
+        `import { ChildProcess } from 'node:child_process';\nconst proto = ChildProcess.prototype as unknown as { spawn: (this: ChildProcess, spec: { args: string[] }) => unknown };\nconst real = proto.spawn;\nproto.spawn = function (spec) {\n  if (!spec.args.join(' ').includes('ci-full-reaper')) return real.call(this, spec);\n  process.nextTick(() => this.emit('error', new Error('spawn EMFILE')));\n  return undefined;\n};\nfor (const round of [1, 2]) await closed(startTracked(node, ['-e', ''], options));\nprocess.stderr.write('reached the end');`,
+    );
+    try {
+      expect(await until(() => run.runner.exitCode !== null)).toBe(true);
+      expect(run.stderr()).toContain('reached the end');
+      expect(run.stderr().split(HELPER_WARNING)).toHaveLength(2);
+    } finally {
+      run.release();
+    }
+  });
+
+  it.concurrent('ends what a finished stage left in its group, and the tree under it', async () => {
+    const run = harnessed((pidsFile) => {
+      const member = sleeper(pidsFile);
+      const leader = `require('node:child_process').spawn(process.execPath, ['-e', ${JSON.stringify(member)}], { stdio: 'ignore' }).unref(); const wait = setInterval(() => { if (require('node:fs').readFileSync(${JSON.stringify(pidsFile)}, 'utf8').trim()) clearInterval(wait); }, ${POLL_MS});`;
+      return `await closed(startTracked(node, ['-e', ${JSON.stringify(leader)}], options));\nsetTimeout(() => {}, ${ORPHAN_MS});`;
+    });
+    try {
+      expect(await until(() => run.pids().length === 2)).toBe(true);
+      expect(await until(() => !run.pids().some(alive))).toBe(true);
+      expect(run.runner.exitCode).toBeNull();
+    } finally {
+      run.release();
+    }
+  });
+
+  it.concurrent.each(['SIGINT', 'SIGTERM', 'SIGHUP', 'SIGKILL'] as const)(
+    'leaves no process of a stage alive after %s, one in its own group included',
+    async (signalName) => {
+      const dir = mkdtempSync(join(tmpdir(), 'ci-full-stopped-'));
+      const pidsFile = join(dir, 'pids');
+      const child = `const { spawn } = require('node:child_process'); const own = spawn(process.execPath, ['-e', 'setTimeout(() => {}, ${ORPHAN_MS})'], { detached: true, stdio: 'ignore' }); require('node:fs').writeFileSync(${JSON.stringify(pidsFile)}, process.pid + ' ' + own.pid); setTimeout(() => {}, ${ORPHAN_MS});`;
+      const harness = join(dir, 'harness.mts');
+      writeFileSync(
+        harness,
+        `import { startTracked } from ${JSON.stringify(RUNNER_MODULE)};\nstartTracked(process.execPath, ['-e', ${JSON.stringify(child)}], { cwd: ${JSON.stringify(dir)}, env: {}, stdio: 'inherit' });\n`,
+      );
+      const runner = spawn(process.execPath, ['--import', TSX_LOADER, harness], {
+        stdio: 'ignore',
+      });
+      const written = () => existsSync(pidsFile) && readFileSync(pidsFile, 'utf8').includes(' ');
+      expect(await until(written)).toBe(true);
+      const pids = readFileSync(pidsFile, 'utf8').split(' ').map(Number);
+      try {
+        runner.kill(signalName);
+        expect(await until(() => !pids.some(alive))).toBe(true);
+      } finally {
+        for (const pid of pids) if (alive(pid)) process.kill(pid, 'SIGKILL');
+        rmSync(dir, { recursive: true, force: true });
+      }
+    },
+  );
+});
+
+describe('the order a stage tree is signalled in', { timeout: STOPPED_RUNNER_TIMEOUT_MS }, () => {
+  it('signals each process before its parent, so a cut short kill orphans none', async () => {
+    const dir = mkdtempSync(join(tmpdir(), 'ci-full-order-'));
+    const file = join(dir, 'pids');
+    const note = `require('node:fs').appendFileSync(${JSON.stringify(file)}, process.pid + ' ');`;
+    const nest = (inner: string, detached: boolean): string =>
+      `${note} require('node:child_process').spawn(process.execPath, ['-e', ${JSON.stringify(inner)}], { stdio: 'ignore', detached: ${detached} }); setTimeout(() => {}, ${ORPHAN_MS});`;
+    const tree = nest(nest(`${note} setTimeout(() => {}, ${ORPHAN_MS});`, true), false);
+    const leader = spawn(NODE, ['-e', tree], { detached: true, stdio: 'ignore' });
+    const written = () =>
+      existsSync(file) ? readFileSync(file, 'utf8').trim().split(' ').map(Number) : [];
+    try {
+      await vi.waitFor(() => expect(written()).toHaveLength(3), { timeout: 10_000 });
+      const [first, second, third] = written();
+      const kill = vi.spyOn(process, 'kill');
+      killGroup(leader, 'SIGKILL');
+      const order = kill.mock.calls.map(([pid]) => pid);
+      kill.mockRestore();
+      expect(order.indexOf(third as number)).toBeLessThan(order.indexOf(second as number));
+      expect(order.indexOf(second as number)).toBeLessThan(order.indexOf(-(first as number)));
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  });
 });
