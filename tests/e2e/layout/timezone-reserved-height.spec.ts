@@ -15,8 +15,10 @@ const ISLAND_READY_TIMEOUT_MS = 20_000;
 const OFF_HOURS = new Date('2026-11-07T15:00:00Z');
 const ONLINE = new Date('2026-11-02T15:00:00Z');
 const MAP_LABEL_WIDTHS = [WIDTH.PHONE_LANDSCAPE, WIDTH.ZOOM_200_SMALL, WIDTH.TABLET, WIDTH.DESKTOP];
+const TALLEST_ZONE = 'America/Argentina/Buenos_Aires';
+const MAX_SPARE_PX = 48;
 const LONG_NAME_ZONES = [
-  'America/Argentina/Buenos_Aires',
+  TALLEST_ZONE,
   'America/Argentina/Rio_Gallegos',
   'America/North_Dakota/New_Salem',
   'Europe/London',
@@ -75,10 +77,18 @@ for (const { name, path, locale } of LOCALES) {
           await openLivePanel(page);
 
           const moved: string[] = [];
+          const spare = new Map<number, number>();
           for (const width of RESERVED_BAND_WIDTHS) {
             await atWidth(page, width);
             const live = await measureHost(page);
             const before = loading.get(width) ?? Number.NaN;
+            spare.set(
+              live.reserved,
+              Math.min(
+                spare.get(live.reserved) ?? Number.POSITIVE_INFINITY,
+                live.reserved - live.content,
+              ),
+            );
             if (!(live.content - live.reserved < SUBPIXEL_PX)) {
               moved.push(`${width}px: ${live.content} in ${live.reserved}`);
             }
@@ -91,6 +101,12 @@ for (const { name, path, locale } of LOCALES) {
           }
 
           expect(moved, 'widths where the live panel moves the page or the map').toEqual([]);
+          if (timezoneId === TALLEST_ZONE && hours === 'online') {
+            expect(
+              [...spare].filter(([, left]) => left > MAX_SPARE_PX),
+              'reserves far above the tallest panel, as [reserve, spare]',
+            ).toEqual([]);
+          }
         });
       });
     }
@@ -99,7 +115,7 @@ for (const { name, path, locale } of LOCALES) {
   test.describe(`the map labels, ${name}`, () => {
     test.use({ locale, timezoneId: 'Europe/Berlin' });
 
-    test('cover no pin and no other label for any zone with a known place', {
+    test('stay inside the map and cover no pin or other label for any zone with a known place', {
       tag: '@cross-browser',
     }, async ({ page }) => {
       await freezeMotion(page);
@@ -133,7 +149,16 @@ for (const { name, path, locale } of LOCALES) {
               a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom;
             const labels = boxes('.ctz-label');
             const [first, second] = labels;
+            const map = root.querySelector('.ctz-map')?.getBoundingClientRect() ?? new DOMRect();
+            const outside = (box: DOMRect) =>
+              box.left < map.left - 1 ||
+              box.right > map.right + 1 ||
+              box.top < map.top - 1 ||
+              box.bottom > map.bottom + 1;
             return [
+              ...labels
+                .filter((label) => outside(label.box))
+                .map((label) => `${label.id} leaves the map`),
               ...labels.flatMap((label) =>
                 boxes('.ctz-pin')
                   .filter((pin) => cross(label.box, pin.box))
@@ -146,7 +171,7 @@ for (const { name, path, locale } of LOCALES) {
         }
       }
 
-      expect(covered, 'labels that hide a pin or each other').toEqual([]);
+      expect(covered, 'labels that leave the map, hide a pin or hide each other').toEqual([]);
     });
   });
 
