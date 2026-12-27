@@ -1,7 +1,7 @@
 import { render, screen, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { RouteErrorPage } from '@/app/_composition/RouteErrorPage.client';
-import { serverErrorCore } from '@/content/server-error-core';
+import { serverErrorPage } from '@/content/server-error-page';
 import { SITE_LOCALE, type SiteLocale } from '@/content/site-locale';
 import { EMAIL_ADDRESS } from '@/content/social-urls';
 import { GlobalErrorPage } from '@/features/errors/ui/ErrorPages/GlobalErrorPage.client';
@@ -13,6 +13,10 @@ vi.mock('next/navigation', () => ({ usePathname: () => pathname }));
 const DIGEST = '4d2c91aa7b30e8aa4d2c91aa';
 const PLAIN_HREF = `mailto:${EMAIL_ADDRESS}`;
 const HOME_PATHS: Record<SiteLocale, string> = { en: '/', pt: '/pt' };
+const SENTENCE_NAMES: Record<SiteLocale, [string, string, string]> = {
+  en: ['Try again', 'open my CV as a PDF', 'go home'],
+  pt: ['Tente de novo', 'abra meu CV em PDF', 'vá para o início'],
+};
 
 function makeError(digest?: string): Error & { digest?: string } {
   const error: Error & { digest?: string } = new Error('boom');
@@ -31,7 +35,7 @@ const CASES = Object.values(SITE_LOCALE).flatMap((locale) =>
 );
 
 describe.each(CASES)('the %s error screen in %s', (surface, locale) => {
-  const copy = serverErrorCore[locale];
+  const copy = serverErrorPage[locale];
   const emailLink = () => screen.getByRole('link', { name: EMAIL_ADDRESS });
 
   beforeEach(() => {
@@ -47,17 +51,20 @@ describe.each(CASES)('the %s error screen in %s', (surface, locale) => {
   it('offers the site email as a labelled link', () => {
     SCREENS[surface]();
     expect(emailLink().getAttribute('href')).toBe(PLAIN_HREF);
-    expect(emailLink().parentElement?.textContent).toBe(`email ${EMAIL_ADDRESS}`);
+    expect(emailLink().parentElement?.textContent).toBe(`${copy.mailLabel} ${EMAIL_ADDRESS}`);
   });
 
-  it('reaches the email after retry and home', async () => {
+  it('reaches the email after the three ways out in the sentence', async () => {
     const user = setupUser();
+    const [retry, cv, home] = SENTENCE_NAMES[locale];
     SCREENS[surface](DIGEST);
     expect(document.activeElement).toBe(screen.getByRole('heading', { level: 1 }));
     await user.tab();
-    expect(document.activeElement).toBe(screen.getByRole('button', { name: copy.retryLabel }));
+    expect(document.activeElement).toBe(screen.getByRole('button', { name: retry }));
     await user.tab();
-    expect(document.activeElement).toBe(screen.getByRole('link', { name: copy.home.label }));
+    expect(document.activeElement).toBe(screen.getByRole('link', { name: cv }));
+    await user.tab();
+    expect(document.activeElement).toBe(screen.getByRole('link', { name: home }));
     await user.tab();
     expect(document.activeElement).toBe(emailLink());
   });
@@ -80,14 +87,14 @@ describe.each(Object.values(SITE_LOCALE))('the global error screen code in %s', 
   it('is labelled and selectable as one piece', () => {
     SCREENS.global(DIGEST);
     const code = screen.getByText(DIGEST);
-    expect(code.parentElement?.textContent).toBe(`ref ${DIGEST}`);
+    expect(code.parentElement?.textContent).toBe(`${serverErrorPage[locale].refLabel} ${DIGEST}`);
     expect(code.classList.contains('select-all')).toBe(true);
   });
 
   it('leaves no label behind when there is no code', () => {
     SCREENS.global();
     const main = within(screen.getByRole('main'));
-    expect(main.queryByText(/\bref\b/)).toBeNull();
+    expect(main.queryByText(serverErrorPage[locale].refLabel, { exact: false })).toBeNull();
     expect(main.queryByRole('code')).toBeNull();
   });
 });
