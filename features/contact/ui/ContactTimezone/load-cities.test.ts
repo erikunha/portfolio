@@ -1,0 +1,54 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { CITY_FILE_TIMEOUT_MS, forgetCities, loadCities } from './load-cities';
+
+const FILE = { cities: {}, countries: {}, zones: {} };
+const answer = (body: unknown, status = 200) => Promise.resolve(Response.json(body, { status }));
+
+describe('loading the city file', () => {
+  const fetchFile = vi.fn<typeof fetch>();
+
+  beforeEach(() => {
+    forgetCities();
+    fetchFile.mockReset();
+    vi.stubGlobal('fetch', fetchFile);
+  });
+
+  afterEach(() => {
+    vi.useRealTimers();
+    vi.unstubAllGlobals();
+  });
+
+  it('asks once for every caller of one language', async () => {
+    fetchFile.mockReturnValue(answer(FILE));
+
+    await Promise.all([loadCities('pt'), loadCities('pt')]);
+
+    expect(fetchFile).toHaveBeenCalledTimes(1);
+    expect(fetchFile.mock.calls[0]?.[0]).toBe('/cities/pt');
+  });
+
+  it.each([
+    ['an error status', () => answer(FILE, 500)],
+    ['a file it cannot read', () => answer({ zones: 1 })],
+  ])('fails on %s and asks again on the next call', async (_name, failure) => {
+    fetchFile.mockImplementationOnce(failure).mockReturnValueOnce(answer(FILE));
+
+    await expect(loadCities('en')).rejects.toThrow();
+    await expect(loadCities('en')).resolves.toEqual(FILE);
+  });
+
+  it('gives up after its time limit', async () => {
+    vi.useFakeTimers();
+    fetchFile.mockImplementation(
+      (_url, init) =>
+        new Promise((_resolve, reject) => {
+          init?.signal?.addEventListener('abort', () => reject(new Error('aborted')));
+        }),
+    );
+
+    const failed = expect(loadCities('en')).rejects.toThrow('aborted');
+    await vi.advanceTimersByTimeAsync(CITY_FILE_TIMEOUT_MS);
+
+    await failed;
+  });
+});
