@@ -1,6 +1,13 @@
 import { z } from 'zod';
 import { LocalizedTextSchema } from './schema-primitives';
 
+const CountWordsSchema = z.object({
+  one: LocalizedTextSchema,
+  other: LocalizedTextSchema,
+});
+
+export type CountWords = z.infer<typeof CountWordsSchema>;
+
 export const LinksProfileSchema = z.object({
   name: z.string().min(1),
   avatar: z.string().min(1),
@@ -58,8 +65,9 @@ export const LinksCopySchema = z.object({
   profilesHeading: LocalizedTextSchema,
   contactHeading: LocalizedTextSchema,
   emailHint: LocalizedTextSchema,
-  videosWord: LocalizedTextSchema,
-  viewsWord: LocalizedTextSchema,
+  subscriberWords: CountWordsSchema,
+  videoWords: CountWordsSchema,
+  viewWords: CountWordsSchema,
   latestHeading: LocalizedTextSchema,
   historyCommand: z.string().min(1),
   historyEmpty: LocalizedTextSchema,
