@@ -42,7 +42,7 @@
 | `pnpm check:discovery` / `pnpm check:lastmod` | Fail when `llms.txt`, `agent.json`, `ard.json` or the title line of `README.md` differ from what `content/` renders, or a page or `content/` file changed without a new sitemap date. Both write nothing and compare file contents, so no git history is read |
 | `pnpm check:test-integrity` | Fails a focused test (`.only`), a test body with no assertion, a skip with no reason string, an untagged fixed real-time wait and an untagged read of application source (the tag is `behavioral-test-allow`) |
 | `pnpm bump:tool <name> <version>` | Rewrites every copy of a pinned scanner version (`gitleaks` or `semgrep`) and, for gitleaks, its sha256 from the release, checked against the downloaded tarball. It writes nothing on an unknown tool, a version that is not `X.Y.Z`, a missing release, a hash mismatch or a copy that differs from the pin. A release younger than 7 days needs `--allow-young` |
-| `pnpm regenerate` | Rewrites every generated file that needs no build (decision index, changelog, the discovery files and the title line of `README.md`, sitemap dates, `docs/generated`, `docs/feature-map.md`, and `public/og.png` when its inputs changed, which needs the Playwright Chromium). It does not rewrite the resume PDFs. It refuses to lower a gate scan floor; after deleting files on purpose run `pnpm baseline:docs --only gate-scan-counts --allow-lower` |
+| `pnpm regenerate` | Rewrites every generated file that needs neither a build nor a browser (decision index, changelog, the discovery files and the title line of `README.md`, sitemap dates, `docs/generated`, `docs/feature-map.md`, `public/og.png` when its inputs changed, which needs the Playwright Chromium, and the assistant prompt baseline, whose diff you read before the commit). It ends by naming what it leaves to a decision or a build, with the command for each. It does not rewrite the resume PDFs. It refuses to lower a gate scan floor; after deleting files on purpose run `pnpm baseline:docs --only gate-scan-counts --allow-lower` |
 | `pnpm decisions:index` / `pnpm check:decisions-index` | Rewrites the decision index after a new entry / checks it against the entries, and fails when a record of the merge base is gone without a line in `docs/decisions/removed.md` (CI names the base in `DECISIONS_BASE`; locally it is `origin/main`) |
 | `pnpm changelog:sync` | Regenerates the design-system changelog page from `(design-system)`-scoped commits |
 | `pnpm run doctor` | Read-only check of the local setup (Node, pnpm, gitleaks, hooks, browsers and more); names a fix for each failed check |
@@ -351,8 +351,12 @@ Every key named in a `.env*.local` file (names only) is blanked, so the app cann
   Two lists decide, and they differ.
   `AI_PATHS` (`scripts/ci/detect-changes-paths.ts`) says which pull requests touch the LLM path.
   The content hash (`scripts/ci/ai-eval-hash.ts`) says whether the eval is paid for again.
-  It covers only what can change an answer or a verdict: every module `evals/ask/runner.ts` imports, `.github/workflows/ai-eval.yml`, `scripts/eval/`, `tsconfig.json`, `.nvmrc`, the `ask:eval` script and the resolved `ai` and `@ai-sdk/*` versions.
-  An edit of the terminal client or of the error pages changes none of these.
+  It covers only what can change an answer or a verdict.
+  The prompt is read by value, from the committed `__tests__/fixtures/system-prompt.baseline.txt`, which the required unit tests keep equal to the system message the route sends.
+  Code is read as files: what `evals/ask/runner.ts` imports, minus the files `scripts/ci/ai-eval-inputs.ts` lists as held by the baseline or as unable to change an answer.
+  A file on no list counts as shaping the answer, and `scripts/__tests__/ai-eval-pay-inputs.test.ts` fails until it is listed.
+  The `ask:eval` scripts, the resolved `ai` and `@ai-sdk/*` versions and `scripts/eval/empty-module.ts` complete it.
+  The workflow, `.nvmrc`, `tsconfig.json`, contact and page text, log patterns, budget and publishing code are left to the unit tests.
   `scripts/__tests__/ai-eval-unseen-inputs.test.ts` fails when the eval starts to read a file, compute an import or load a new package.
   The `AI Eval` check in `ai-eval.yml` runs it when the `ai-eval` label is added to an open pull request whose LLM content changed and has no passing run.
   The weekly `ask-eval.yml` workflow runs it on `main`.
@@ -502,6 +506,38 @@ Every step runs when:
 A reused Lighthouse step posts no commit status.
 Renaming one of these jobs or steps loses the record, so the step runs.
 
+#### Page specs
+
+The page legs (`e2e-functional` without `-components`) choose spec files, not whole steps.
+The choice is made per project, and Playwright shards the chosen files over the same matrix.
+The code is `scripts/lib/reuse-specs.ts`.
+
+The record of a project is its newest earlier run that ran the two full steps and whose tree differs from this one only in files the app does not read.
+A file runs again when:
+
+- its shard did not pass in that run: failed, cancelled, skipped or missing. The files of that shard are listed with `playwright test --list` on the earlier tree, never taken from the shard number of the new run;
+- it, or a file it imports, changed since that run;
+- it imports, directly or not, a file that reads through `fs` or `child_process`, and anything changed.
+
+A selected run uses the steps `Run selected page specs` and `Run selected timed page specs`.
+Their passes are not a record: the next push compares with the last full run again.
+A project with nothing to run still passes: its step `Reuse an earlier page pass` prints `reused from <commit>` and the run link.
+
+A project runs every spec file, besides the cases above, when:
+
+- an app file, a fixture, a config or the lockfile changed;
+- any file was deleted or renamed;
+- the record used another shard layout;
+- a selected run newer than the record failed, because which files it ran is not recorded;
+- a newer failure is on a commit that cannot be read;
+- a shard cannot be listed, or the selection already holds every spec file.
+
+The file and input rules judge one record. When the newest record cannot be used, an older one may be, and the shards that failed in the newer one are listed on its tree and run too.
+
+Listing needs the dependencies, so `detect-changes` installs them and plans a second time only when a shard did not pass.
+The install and the second plan each have one minute. If either fails or runs out, the first plan stands, and each project that needed a listing runs every spec file.
+A flaky test in a file the push cannot reach does not run on that push. The full run on `main` still runs it.
+
 ### High-risk label
 
 `high-risk-label.yml` runs on `pull_request` (opened, synchronize, reopened).
@@ -523,7 +559,8 @@ Otherwise the owner creates it once with `gh label create high-risk --color B602
 `rollback-rehearsal.yml` runs Mondays 06:00 UTC and on manual dispatch.
 It checks that `git revert HEAD` still produces a tree that installs, typechecks, passes its tests and builds.
 It is read-only toward production: it never pushes, never calls Vercel and holds no Vercel token.
-`vercel rollback` and `vercel promote` change production, so no workflow runs them; a person rehearses them by hand.
+It covers the slow path only, the revert on `main`.
+`vercel rollback` and `vercel promote` change production, so no workflow runs them; a person rehearses them by hand. The steps and timings are under "Rollback" in [`review-merge-release.md`](handbook/review-merge-release.md#rollback).
 
 A revert conflict or any failed step fails the `rehearse` job.
 The `report` job then opens one issue titled "Rollback rehearsal failed", or comments on the open one, and only that job holds `issues: write`.
@@ -545,7 +582,7 @@ Large features use an **integration branch + sub-PRs** (`feat/<feature>` ← `fe
 - **Platform:** Vercel (Fluid Compute, Node runtime) end-to-end. Push to `main` (via PR) deploys.
 - **Cron:** schedules are in `vercel.json`.
 - **Post-deploy:** `smoke.yml` verifies the production deployment (healthz, deployed commit, status freshness, headers, liveness, 404 pages) and keeps one issue open while a check fails or finds degraded data; its `indexnow` job then tells IndexNow which sitemap URLs changed (never fails the run).
-- **Emergency rollback:** `vercel rollback <previous-url>` restores the site, a revert pull request fixes `main`, and `vercel promote <new-url>` turns the automatic promotion back on. The steps are under "Rollback" in [`review-merge-release.md`](handbook/review-merge-release.md#rollback).
+- **Emergency rollback:** `vercel rollback <previous-url>` restores the site, a revert pull request fixes `main`, and `vercel promote <new-url>` turns the automatic promotion back on. Until a deployment is promoted, new merges do not go live. The steps are under "Rollback" in [`review-merge-release.md`](handbook/review-merge-release.md#rollback).
 - **Rollback rehearsal:** `rollback-rehearsal.yml` proves that the latest commit can be reverted. See "Weekly rollback rehearsal" under CI/CD.
 
 ## Dependency hygiene

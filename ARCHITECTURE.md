@@ -388,6 +388,7 @@ Checks run in this order (`features/ask/server/preflight.ts`): kill switch, cros
 
 ### Rate limiting and dedup
 
+- In front of every route, the Vercel firewall limits one IP address across `/api/` and answers a plain text 429 ([edge limit](./docs/05-api-and-integrations.md#edge-limit)). The limits below are the routes' own.
 - 8 questions per IP per rolling hour (Upstash sliding window) and 20 per UTC day (fixed window from 00:00 UTC). The day is spent only after the hour accepts. When the hour refuses, the day is read without spending it, and a used up day reports its own, longer wait.
   A client's refusals are counted once until the reported reset, whichever limiter answered. The others are still answered 429 and logged.
   Every client limiter is keyed by the salted SHA-256 IP hash from `clientRateLimitKey` (`lib/server/rate-limit-key.ts`); IPv6 is bucketed by `/64` before hashing.
@@ -782,7 +783,7 @@ Hosting, provider plan limits and billing alerts are configured outside this rep
 | `/api/ask`                                                                   | Streaming POST handler                                                                                                         |
 | `/api/contact`                                                               | Durable contact POST handler                                                                                                   |
 | `/api/contact-retry`, `/api/error-digest`, `/api/psi-refresh`                | Authenticated cron GET handlers                                                                                                |
-| `/api/lighthouse`, `/api/healthz`, `/api/status`, `/api/erik.json`           | Scores, liveness, freshness and structured profile GET handlers; the first three are per-IP rate limited and fail open        |
+| `/api/lighthouse`, `/api/healthz`, `/api/status`, `/api/erik.json`           | Scores, liveness, freshness and structured profile GET handlers; the first three have a per-IP route limit that fails open, and the edge limit covers all four        |
 | `/api/log`, `/api/log/forget`, `/api/csp-report`, `/api/vitals`              | Error ingestion, ASK erasure, CSP report and field vitals POST handlers                                                        |
 | `/api/measured-revalidate`                                                   | POST handler behind the cron secret that marks the measured data tags stale so the home page reads them again |
 | `/api/mcp`                                                                   | MCP transport with `ask_erik` and `get_profile` tools                                                                          |

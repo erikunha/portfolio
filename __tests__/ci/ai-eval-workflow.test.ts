@@ -9,9 +9,10 @@ import {
   writeFileSync,
 } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { dirname, join } from 'node:path';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { parse } from 'yaml';
+import { AI_EVAL_PROMPT_BASELINE } from '@/scripts/ci/ai-eval-inputs';
 
 // behavioral-test-allow: the artifact under test IS the workflow file; the trigger, the step wiring and the token scope of the job are properties of its YAML. The step scripts themselves run below under bash against a fake gh.
 interface Step {
@@ -352,7 +353,10 @@ describe('ai-eval.yml step wiring', () => {
   it('runs the eval with the gateway secret, and gives no earlier step a secret', () => {
     const paid = byId('eval');
     expect(paid?.run).toBe('pnpm ask:eval');
-    expect(paid?.env?.AI_GATEWAY_API_KEY).toBe(expression('secrets.AI_GATEWAY_API_KEY_BUILD'));
+    expect(paid?.env).toEqual({
+      AI_GATEWAY_API_KEY: expression('secrets.AI_GATEWAY_API_KEY_BUILD'),
+    });
+    expect(text).not.toContain('GITHUB_ENV');
     expect(paid).not.toHaveProperty('continue-on-error');
     const before = steps.slice(0, steps.indexOf(paid as Step));
     expect(JSON.stringify(before)).not.toContain('secrets.');
@@ -822,6 +826,8 @@ describe.concurrent('ai-eval.yml compares the LLM content with the merge base', 
       writeFileSync(join(repo, PROMPT), 'base prompt');
       writeFileSync(join(repo, PROMPT_TEST), 'base test');
       mkdirSync(join(repo, 'evals/ask'), { recursive: true });
+      mkdirSync(join(repo, dirname(AI_EVAL_PROMPT_BASELINE)), { recursive: true });
+      writeFileSync(join(repo, AI_EVAL_PROMPT_BASELINE), 'base baseline');
       if (runnerAtFork) writeFileSync(join(repo, RUNNER), RUNNER_SOURCE);
       const fork = await inRepo(`git init -q -b main && ${commit}`);
       await inRepo('git checkout -q -b topic');
