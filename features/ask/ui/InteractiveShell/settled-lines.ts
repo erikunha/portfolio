@@ -7,6 +7,7 @@ import {
 } from '@/lib/http/http-status';
 import { parseRetryAfter } from '@/lib/http/stream-protocol';
 import { MS_PER_SECOND } from '@/lib/time/time';
+import { FALLBACK_WAIT_SECONDS } from './receipt-view';
 import { formatRemaining, type Line } from './transcript';
 
 export type FailureDetail = {
@@ -77,7 +78,10 @@ export function failureForResponse({
   states,
   ui,
 }: ResponseFailureInput): { message: string; detail: FailureDetail } {
-  const retryAfter = status === HTTP_TOO_MANY_REQUESTS ? parseRetryAfter(retryAfterHeader) : null;
+  const limited = status === HTTP_TOO_MANY_REQUESTS;
+  const retryAfter = limited
+    ? (parseRetryAfter(retryAfterHeader) ?? (errorDetail ? null : FALLBACK_WAIT_SECONDS))
+    : null;
   if (retryAfter) {
     const left = formatRemaining(retryAfter, states);
     return {
@@ -88,7 +92,7 @@ export function failureForResponse({
   const message =
     errorDetail || (status === HTTP_PAYLOAD_TOO_LARGE ? ui.requestTooLarge : ui.serverError);
   return {
-    message: status === HTTP_TOO_MANY_REQUESTS ? `${message}. ${ui.localAvailable}` : message,
+    message: limited ? `${message}. ${ui.localAvailable}` : message,
     detail: {
       prefix: `${states.stderrCommand} ${status}`,
       hint: status >= HTTP_INTERNAL_SERVER_ERROR,
