@@ -6,11 +6,11 @@ const CROSS_BROWSER_AND_VISUAL_GREP = /@cross-browser(?![\w-])|@mobile-visual(?!
 const DEFAULT_BASE_URL = 'http://localhost:3000';
 const STALL_RECOVERY_REPORTER = './tests/e2e/_helpers/stall-recovery-reporter.ts';
 const REGEX_SPECIAL_CHARACTERS = /[.*+?^${}()|[\]\\]/g;
-const NESTED_WORKTREE_DIRECTORIES = String.raw`\.(?:claude/)?worktrees/`;
+const NESTED_CHECKOUT_DIRECTORIES = String.raw`\.(?:(?:claude/)?worktrees|stryker-tmp)/`;
 
 export function nestedWorktreeIgnore(rootDir: string): RegExp {
   const root = rootDir.replace(REGEX_SPECIAL_CHARACTERS, String.raw`\$&`);
-  return new RegExp(`^${root}/${NESTED_WORKTREE_DIRECTORIES}`);
+  return new RegExp(`^${root}/${NESTED_CHECKOUT_DIRECTORIES}`);
 }
 
 const NESTED_WORKTREES = nestedWorktreeIgnore(import.meta.dirname);

@@ -10,7 +10,7 @@ Every outcome that is not keep is a proposal.
 
 ### How the files are found
 
-Run from the repository root. It prints 251, which is the number of rows below.
+Run from the repository root. It prints 254, which is the number of rows below.
 
 ```sh
 git grep -lE "readFile|readdir|globSync|ls-files|existsSync|listTrackedFiles|trackedFiles|process\.cwd\(\)|import\.meta\.(dirname|url)|__dirname|helpers/(components-css|css-rules|stylesheets|production-sources|e2e-spec-sources|modules|tailwind)|scripts/lib/(css-files|e2e-specs|git)|gates/manifest|lighthouserc|from .(\.\./)+[^ ]*\.(json|ya?ml)" -- '__tests__/meta/*.test.*' '__tests__/ci/*.test.*' 'scripts/__tests__/*.test.*' ':(glob)__tests__/*.test.*' '__tests__/api/*.test.*' ':(exclude)__tests__/api/error-day-index.test.ts' '__tests__/css/*.test.*' 'app/(en)/design-system/_components/ds-labelled-table-css.test.ts' 'app/(en)/design-system/design-system-prop-tables.test.ts' 'app/(en)/design-system/design-system-route-coverage.test.ts' 'app/_composition/browser-rum.test.ts' 'app/_composition/content-visibility.test.ts' 'app/api/mcp/mcp-route-location.test.ts' 'design-system/design-system-content-agnostic.test.ts' 'design-system/ds-dead-css.test.ts' 'features/chrome/nav-chrome-offsets.test.ts' 'features/motion/type-reveal-hydration.test.ts' 'features/motion/ui/CRTOverlay/crt-governor-css.test.ts' 'features/reading/reading-views.test.tsx' 'scripts/gates/contrast-check-var.test.ts' 'scripts/gates/contrast-sage-border.test.ts' 'scripts/gates/css-token-boundary.test.ts' 'scripts/gates/lint-css-tokens.test.ts' \
@@ -87,12 +87,12 @@ scripts/__tests__/verify-static-first.test.ts
 
 | Outcome | Files |
 | --- | --- |
-| keep | 239 |
+| keep | 242 |
 | move to a tool | 6 |
 | rewrite to an effect | 1 |
 | remove | 1 |
 | remove (case) | 4 |
-| total | 251 |
+| total | 254 |
 
 `remove (case)` means that only the named cases repeat a gate and the rest of the file stays.
 When unsure, the outcome is keep.
@@ -124,6 +124,7 @@ Commit `ce37cc7d` removed three test files and moved two.
 | `__tests__/meta/policy-test-ledger.test.ts` | this ledger: its rows, outcome counts and printed number match its own command | keep | this test, run by `test:coverage` | not needed |
 | `scripts/__tests__/bump-tool.test.ts` | bump command: moves every copy of a pinned tool in a copy of the real files, and writes nothing when it refuses | keep | this test, run by `test:coverage` | not needed |
 | `__tests__/ci/checkout-credentials.test.ts` | workflow checkouts: none keeps the job token in the git config | keep | this test, run by `test:coverage` | not needed |
+| `__tests__/ci/checkout-stall.test.ts` | workflows with a required check: git abandons a stalled fetch, so checkout can try again inside the job timeout | keep | this test, run by `test:coverage` | not needed |
 | `scripts/__tests__/generated-files-check.test.ts` | discovery files and sitemap dates: a stale committed file fails its check before the unit suite | keep | this test, run by `test:coverage` | not needed |
 | `__tests__/meta/ard-manifest.test.ts` | ARD manifest at /.well-known/ard.json: exists as a static file Next serves from public/ | keep | this test, run by `test:coverage` | not needed |
 | `__tests__/meta/audit-ignore-scope.test.ts` | audit gate ignores nothing: has no ignored advisories, so every finding reds pnpm audit | keep | this test, run by `test:coverage` | not needed |
@@ -195,6 +196,7 @@ Commit `ce37cc7d` removed three test files and moved two.
 | `__tests__/css/css-layer-order.test.ts` | stylesheet layer order: declares overrides as the last of the five layers, in the order theme, base, components, utilities, overrides | keep | this test, run by `test:coverage` | not needed |
 | `__tests__/css/css-paint-cost.dom.test.ts` | shell command hint: does not list "ask <question>" as a command in the rendered shell | keep | this test, run by `test:coverage` | not needed |
 | `__tests__/css/css-referenced-classes.test.ts` | stylesheet class selectors: matches whole class tokens, so a longer name never vouches for a shorter one | keep | this test, run by `test:coverage` | not needed |
+| `__tests__/css/forced-colors-error-lead.test.ts` | forced colors error lead action: draws the primary button border around the lead action of the error sentence | keep | this test, run by `test:coverage` | not needed |
 | `scripts/gates/css-token-boundary.test.ts` | Two cases: z-index stays on the scale and focus rings use the shared token. The allowlist, CRT color and theme scale cases stay. | remove (case) | `lint:css-tokens` | add `z-index: 7` and a hand written `:focus-visible` outline to app/css/base.css; `pnpm lint:css-tokens` fails |
 | `design-system/design-system-content-agnostic.test.ts` | The design system imports nothing from content. | move to a tool | `check` (add `../content/**` to the design-system restricted imports; today `@/**` and `../../**` are restricted, one level up is not) | after the move, import `'../content/hero'` in design-system/index.ts; `pnpm check` fails |
 | `__tests__/meta/design-system-doc-counts.test.ts` | design-system docs state the component counts the directory holds: README table | keep | this test, run by `test:coverage` | not needed |
@@ -247,6 +249,7 @@ Commit `ce37cc7d` removed three test files and moved two.
 | `__tests__/meta/glyph-coverage.test.ts` | the checks that read the faces and the stylesheets: reports a glyph the faces lack and accepts the ones they hold | keep | this test, run by `test:coverage` | not needed |
 | `__tests__/meta/layer-direction.test.ts` | import direction rules in biome.json, and the one doorway into design-system for `.ts`, `.tsx` and `.mdx` files | keep | this test, run by `test:coverage` | not needed |
 | `__tests__/meta/leading-integrity.test.ts` | meta: the line box is rounded, and nothing bypasses it: uses no Tailwind leading utility, which would set line-height directly | keep | this test, run by `test:coverage` | not needed |
+| `__tests__/meta/mutation-sandbox-ignored.test.ts` | a mutation sandbox left in the tree is collected by neither suite, and a run rooted in one still finds its tests | keep | this test, run by `test:coverage` | not needed |
 | `__tests__/meta/no-inline-aria-copy.test.ts` | accessible names carry no inlined copy: takes every aria-label, aria-valuetext, alt and title word from content, not from the component | keep | this test, run by `test:coverage` | not needed |
 | `__tests__/meta/no-real-waits.test.ts` | unit wait policy: holds real sleeps and extended timeouts at zero through the blocking ratchet gate | keep | this test, run by `test:coverage` | not needed |
 | `__tests__/meta/owned-module-mocks.test.ts` | unit tests exercise owned logic: requires the real each even with a shared factory | keep | this test, run by `test:coverage` | not needed |

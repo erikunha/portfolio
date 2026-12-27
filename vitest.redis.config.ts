@@ -19,7 +19,7 @@ export default defineConfig({
     globals: false,
     expect: EXPECT_OPTIONS,
     include: [REDIS_TESTS],
-    exclude: ['**/node_modules/**', '**/.claude/**', '**/.worktrees/**'],
+    exclude: ['**/node_modules/**', '**/.claude/**', '**/.worktrees/**', '.stryker-tmp/**'],
     globalSetup: ['./tests/redis/global-setup.ts', './tests/redis/database-claim.ts'],
     testTimeout: REDIS_TEST_TIMEOUT_MS,
     hookTimeout: REDIS_TEST_TIMEOUT_MS,

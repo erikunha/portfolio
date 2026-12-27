@@ -1,0 +1,94 @@
+@layer components {
+  .water-number {
+    display: flex;
+    flex-direction: column;
+    flex-shrink: 0;
+    align-items: center;
+    align-self: stretch;
+  }
+
+  .water-number pre {
+    margin: 0 0 9.73em;
+    color: var(--color-accent);
+    font-family: var(--font-mono);
+    font-size: 0.9375rem;
+    font-weight: 700;
+    --leading: 0.934;
+    letter-spacing: 0.1875rem;
+  }
+
+  .water-number[data-code="500"] pre {
+    margin-bottom: 6em;
+  }
+
+  .water-number pre > span {
+    display: block;
+  }
+
+  .water-number pre > span:last-child {
+    display: none;
+  }
+
+  @media (width < theme(--viewport-md)) {
+    .water-number pre {
+      margin-bottom: 7.77em;
+      font-size: min(0.8125rem, 3.4vw);
+      --leading: 0.923;
+      letter-spacing: 0.0923em;
+    }
+
+    .water-number[data-code="500"] pre {
+      margin-bottom: 4.85em;
+    }
+
+    .water-number pre > span:first-child {
+      display: none;
+    }
+
+    .water-number pre > span:last-child {
+      display: block;
+    }
+
+    @media (max-height: 46.875rem) {
+      .water-number pre,
+      .water-number[data-code="500"] pre {
+        margin-bottom: 4em;
+        font-size: min(0.625rem, 2.6vw);
+      }
+
+      .water-number[data-code="404"] pre {
+        margin-bottom: 7em;
+      }
+    }
+  }
+
+  .water-number__canvas {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    color: var(--color-text);
+    pointer-events: none;
+  }
+
+  .water-number ~ * {
+    position: relative;
+  }
+
+  body:has(.water-number) > canvas {
+    translate: 0 -200%;
+  }
+
+  @media screen {
+    .water-number[data-drawing] pre {
+      visibility: hidden;
+    }
+  }
+
+  @media print {
+    .water-number__canvas {
+      display: none;
+    }
+  }
+}

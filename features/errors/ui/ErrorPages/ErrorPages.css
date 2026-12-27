@@ -25,31 +25,6 @@
     }
   }
 
-  .err-cmd {
-    min-width: 0;
-    overflow-wrap: anywhere;
-  }
-
-  .err-link {
-    display: inline-flex;
-    align-items: center;
-    min-height: var(--spacing-target);
-    min-width: var(--spacing-target);
-    padding: 0;
-    color: var(--color-text);
-    font-family: var(--font-mono);
-    font-size: var(--text-xs);
-    letter-spacing: var(--tracking-xl);
-    text-decoration: none;
-  }
-
-  .err-link:hover {
-    box-shadow:
-      calc(var(--spacing-2) * -1) 0 0 0 var(--color-signal-quiet),
-      var(--spacing-2) 0 0 0 var(--color-signal-quiet);
-    background: var(--color-signal-quiet);
-  }
-
   :root:has(.err-main) {
     --dock-chrome: var(--dock-clearance);
     --page-bottom-chrome: calc(var(--dock-room) + var(--spacing-2));
@@ -59,34 +34,22 @@
     --err-top-chrome: var(--mobile-bars-height);
     --err-bottom-chrome: var(--page-bottom-chrome);
     position: relative;
+    isolation: isolate;
     z-index: var(--z-content);
     display: flex;
     flex-direction: column;
+    align-items: center;
     justify-content: center;
-    gap: var(--spacing-6);
     min-height: calc(100dvh - var(--err-top-chrome) - var(--err-bottom-chrome));
-    padding-block: var(--space-page-top);
+    padding-block: var(--spacing-4);
     color: var(--color-text);
     font-family: var(--font-mono);
-  }
-
-  @media (width < theme(--viewport-lg)) {
-    .err-main {
-      padding-block-end: var(--spacing-4);
-    }
-  }
-
-  @media (width < theme(--viewport-md)) {
-    .err-main {
-      gap: var(--spacing-4);
-      padding-block-start: var(--spacing-4);
-    }
+    text-align: center;
   }
 
   @media (min-width: theme(--viewport-md)) {
     .err-main {
       --err-top-chrome: 0px;
-      padding-block-start: calc(var(--topbar-height) + var(--space-page-top));
     }
   }
 
@@ -96,97 +59,213 @@
     }
   }
 
-  .err-h1 {
-    margin: 0;
-    font-size: var(--text-7xl);
+  :root:has(.err-main-bare) {
+    --dock-chrome: 0px;
+    --page-bottom-chrome: 0px;
+  }
+
+  .err-main-bare {
+    --err-top-chrome: 0px;
+    --err-bottom-chrome: 0px;
+  }
+
+  @media (min-width: theme(--viewport-md)) {
+    .page-container.err-main-bare {
+      padding-block-start: var(--spacing-4);
+    }
+  }
+
+  .err-code {
+    margin-block-end: var(--spacing-6);
+    color: var(--color-accent);
+    font-family: var(--font-mono);
+    font-size: min(12rem, 48vw);
+    font-weight: 700;
     --leading: 1;
+  }
+
+  .err-h1 {
+    max-width: 100%;
+    margin: 0;
+    color: var(--color-accent);
+    font-size: 2.0625rem;
+    --leading: 1.212;
+    letter-spacing: -0.02em;
+    text-wrap: balance;
+    overflow-wrap: anywhere;
   }
 
   .err-h1:focus {
     outline: none;
   }
 
-  .err-text {
-    margin: 0;
-    font-size: var(--text-base);
+  .err-sentence {
+    max-width: min(100%, 40ch);
+    margin: var(--spacing-3) 0 var(--spacing-4);
+    font-size: var(--text-xl);
+    --leading: 2.4;
+    text-wrap: balance;
   }
 
-  .err-label {
-    margin: 0;
-    color: var(--color-accent);
-    font-size: var(--text-xs);
-    letter-spacing: var(--tracking-3xl);
+  @media (max-height: 46.875rem) {
+    .err-main {
+      padding-block: var(--spacing-2);
+    }
+
+    .err-sentence {
+      margin-block: var(--spacing-2);
+    }
   }
 
-  .err-suggest {
-    display: flex;
-    flex-direction: column;
-    gap: var(--spacing-hair);
-    align-items: flex-start;
-    margin: 0;
+  @media (height > 46.875rem) {
+    .err-main:not(.err-main-bare) {
+      justify-content: flex-start;
+      padding-block-start: calc(var(--spacing-8) + var(--spacing-3));
+    }
+
+    .err-main.err-main-500 {
+      padding-block-start: var(--spacing-6);
+    }
+
+    @media (min-width: theme(--viewport-md)) {
+      .err-main:not(.err-main-bare) {
+        padding-block-start: calc(var(--topbar-height) + var(--spacing-8) + var(--spacing-2));
+      }
+
+      .err-main.err-main-500 {
+        padding-block-start: calc(var(--topbar-height) + var(--spacing-8));
+      }
+    }
+  }
+
+  @media (min-width: theme(--viewport-md)) {
+    .err-code {
+      font-size: 20rem;
+      --leading: 0.85;
+    }
+
+    .err-h1 {
+      font-size: 2.75rem;
+      --leading: 1.14;
+    }
+
+    .err-sentence {
+      margin-block: var(--spacing-2) var(--spacing-panel);
+      font-size: var(--text-2xl);
+      --leading: 2;
+    }
+  }
+
+  .err-say-run {
+    white-space: nowrap;
+  }
+
+  .err-say {
+    display: inline-block;
+    min-width: var(--spacing-target);
+    max-width: 100%;
+    min-height: var(--spacing-target);
     padding: 0;
-    list-style: none;
+    border: 0;
+    background: none;
+    color: var(--color-accent);
+    font: inherit;
+    white-space: normal;
+    text-decoration: none;
+    cursor: pointer;
   }
 
-  .err-suggest .err-link {
-    color: var(--color-accent);
+  .err-say-mark {
+    color: var(--color-text);
+    font-style: normal;
+  }
+
+  .err-say span {
     text-decoration: underline;
+    text-decoration-thickness: calc(var(--border-width) * 3);
+    text-underline-offset: var(--spacing-pip);
+  }
+
+  .err-say:where(:hover) span {
+    background: var(--color-signal-quiet);
+  }
+
+  .err-say-lead span,
+  .err-say-lead:where(:hover) span {
+    padding: var(--spacing-1) var(--spacing-pip);
+    background: var(--color-accent);
+    color: var(--color-on-accent);
+    font-weight: 700;
+    text-decoration: none;
+  }
+
+  .err-say-lead:where(:hover) span {
+    text-decoration: underline;
+    text-decoration-thickness: var(--border-width);
     text-underline-offset: var(--spacing-1);
   }
 
-  .err-log {
-    display: flex;
-    flex-direction: column;
-    gap: var(--spacing-1);
-    min-width: 0;
-    padding: var(--spacing-3);
-    border: var(--border-width) solid var(--color-border-strong);
-    font-size: var(--text-xs);
-    --leading: 1.6;
-  }
-
-  .err-log p {
+  .err-asked,
+  .err-warning,
+  .err-mail,
+  .err-ref {
+    max-width: 100%;
     margin: 0;
+    color: var(--color-text-secondary);
+    font-size: var(--text-sm);
+    --leading: 1.57;
     overflow-wrap: anywhere;
   }
 
-  .err-log .err-text {
-    font-size: inherit;
+  .err-asked code {
+    color: var(--color-text);
+    font: inherit;
+    overflow-wrap: anywhere;
+    white-space: normal;
   }
 
-  .err-log-boot {
-    color: var(--color-text-secondary);
-  }
-
-  .err-actions {
+  .err-contact {
     display: flex;
     flex-wrap: wrap;
-    justify-content: flex-start;
-    gap: var(--spacing-2);
+    align-items: center;
+    justify-content: center;
+    column-gap: var(--spacing-6);
+    max-width: 100%;
+    margin-block-start: var(--spacing-2);
   }
 
-  .err-actions .btn[data-variant="secondary"] {
-    border-color: var(--color-accent);
+  @media (min-width: theme(--viewport-md)) {
+    .err-contact {
+      margin-block-start: 0;
+    }
+
+    .err-say-lead span,
+    .err-say-lead:where(:hover) span {
+      padding-block: var(--border-width);
+    }
+  }
+
+  .err-mail a {
+    display: inline-block;
+    min-height: var(--spacing-target);
+    --leading: 3.15;
+    color: var(--color-accent);
+    text-decoration: underline;
+    text-underline-offset: var(--spacing-snug);
   }
 
   .err-ref {
-    margin: 0;
     display: flex;
     flex-wrap: wrap;
     align-items: center;
-    justify-content: flex-start;
-    gap: var(--spacing-2);
-    color: var(--color-text-secondary);
-    font-size: var(--text-xs);
-    overflow-wrap: anywhere;
+    justify-content: center;
+    gap: 0 var(--spacing-2);
+    min-height: var(--spacing-target);
   }
 
-  .err-ref a {
-    display: inline-flex;
-    align-items: center;
-    min-height: var(--spacing-target);
+  .err-ref code {
     color: var(--color-text);
-    text-decoration: underline;
+    font: inherit;
   }
 
   .err-ref-status {
@@ -234,8 +313,15 @@
   }
 
   .err-ref .btn.copy-btn {
-    border-color: var(--color-border-strong);
+    border-color: transparent;
     color: var(--color-accent);
     font: inherit;
+  }
+
+  .err-ref .btn span {
+    letter-spacing: normal;
+    text-transform: none;
+    text-decoration: underline;
+    text-underline-offset: var(--spacing-snug);
   }
 }

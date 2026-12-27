@@ -17,13 +17,10 @@ describe('404 page prints a path holding string replacement patterns verbatim', 
   });
 
   for (const path of REPLACEMENT_PATTERN_PATHS) {
-    it(`prints ${path} as typed in the command and in the shell error`, () => {
+    it(`prints ${path} as typed after the label`, () => {
       pathnameMock.mockReturnValue(path);
       render(<NotFound />);
-      expect(screen.getByText(/^cd /).textContent).toBe(`cd ${path}`);
-      expect(screen.getByText(/^bash: /).textContent).toBe(
-        `bash: ${path}: no such file or directory`,
-      );
+      expect(screen.getByText(path).parentElement?.textContent).toBe(`You asked for: ${path}`);
     });
   }
 });

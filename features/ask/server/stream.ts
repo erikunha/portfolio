@@ -4,7 +4,11 @@ import { linkAskTurn } from '@/features/ask/server/interaction-log';
 import { type AskContext, askError, preflightAsk } from '@/features/ask/server/preflight';
 import { createAnswerSource, type RunState } from '@/features/ask/server/stream-answer';
 import { encodeAnswerStream } from '@/features/ask/server/stream-encoding';
-import { recordUnstartedAsk, settleAskStream } from '@/features/ask/server/stream-settlement';
+import {
+  recordUnstartedAsk,
+  rememberTurn,
+  settleAskStream,
+} from '@/features/ask/server/stream-settlement';
 import { HTTP_STATUS } from '@/lib/http/http-status';
 import { REQUEST_ID_HEADER } from '@/lib/http/stream-protocol';
 import { log } from '@/lib/log/log';
@@ -47,6 +51,7 @@ export function createAskStream(context: AskContext): AskStream {
     state,
     requestId: context.requestId,
     locale: context.answerLocale,
+    beforeClose: () => rememberTurn({ context, state, usageOrTimeout: source.usageOrTimeout }),
   });
 
   const settle = (): Promise<void> =>

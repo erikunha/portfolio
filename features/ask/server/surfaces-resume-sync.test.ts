@@ -10,8 +10,8 @@ import {
 import { cvDocument } from '@/content/reading-views';
 import { SITE_LOCALE } from '@/content/site-locale';
 import { ASK_EVAL_CALIBRATION } from '@/evals/ask/calibration-corpus';
-import { judgedCriterion } from '@/evals/ask/code-graders';
 import { ASK_EVAL_CORPUS } from '@/evals/ask/corpus';
+import { judgedCriterion } from '@/evals/ask/word-limit';
 import { SYSTEM_TEXT } from '@/features/ask/server/system-prompt';
 
 const ROOT = path.resolve(__dirname, '../../..');

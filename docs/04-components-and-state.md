@@ -16,6 +16,7 @@ The directory tells you the layer:
 | `features/links/ui/**`        | The `/links` and `/links/en` page, one folder per component, with its own `client/` islands | RSC, with `client/` islands    | `LinksPage`, `IdentityCard`, `TaglineTyper`, `NavProgress`         |
 | `features/reading/ui/**`       | The `/cv`, `/summary` and `/privacy` reading views, one folder per component | No                    | `ReadingShell`, `CvPage`, `SummaryPage`, `PrivacyPage`, `ReadingSection` |
 | `features/errors/ui/ErrorPages/**` | Route error, global error and not-found pages | Mixed (`*.client.tsx` for error boundaries) | `NotFoundPage`, `MissingRoute`, `ServerErrorMain`, `GlobalErrorPage` |
+| `features/errors/ui/WaterNumber/**` | The drawn number of the error pages | Mixed (the water canvas loads on demand) | `WaterNumber` |
 
 `app/_composition/**` composes the pages from the features (`RootShell`, the shared body of both root layouts, `SiteShell`, `SiteHome`, `RouteErrorPage`).
 
@@ -40,7 +41,7 @@ Every route except the global error page wraps its content in `SiteShell` (in `a
 | Reading views | `/cv`, `/summary`, `/privacy`, `/pt/cv`, `/pt/summary`, `/pt/privacy` | `ReadingShell` (`PageMain` inside `.reading-view`), filled by `CvPage`, `SummaryPage` or `PrivacyPage` |
 | Links | `/links` (Portuguese), `/links/en` | `LinksPage` with the cached YouTube feed behind `Suspense` |
 | Design system | `/design-system/**` | MDX pages under `app/(en)/design-system/` with their own layout and sidebar |
-| Errors | unmatched paths, route errors, global errors | the `[...missing]` catch-alls call `notFound()` inside `MissingRoute`; `error.tsx` and `global-error.tsx` render `RouteError` and `GlobalErrorPage`, which read the locale from the path. Both screens show the site email as a `mailto:` link (`ErrorEmail`) under the two buttons |
+| Errors | unmatched paths, route errors, global errors | the `[...missing]` catch-alls call `notFound()` inside `MissingRoute`; `error.tsx` and `global-error.tsx` render `RouteError` and `GlobalErrorPage`, which read the locale from the path. Each screen is one centred column: the number, a title and one sentence whose phrases are the ways out. The 404 then names the asked path. The two 500 screens then show the warning, the site email as a `mailto:` link (`ErrorEmail`) and the reference id when there is one, side by side where they fit |
 
 ## Component hierarchy
 
@@ -217,7 +218,7 @@ Islands use one of two rendering rules, to protect INP:
 
 Keep animation and drag updates off per-character React state. See the behavioral tests of each island.
 
-Other islands hold ordinary local state. `ContactForm` and `ContactTimezone` share one message store per contact section (`ContactIslandProvider`); this tab's request ids and ask conversation live in `sessionStorage` (`lib/state/request-refs.client.ts`, `features/ask/ui/conversation.client.ts`).
+Other islands hold ordinary local state. `ContactForm` and `ContactTimezone` share one message store per contact section (`ContactIslandProvider`); this tab's request ids and ask conversation live in `sessionStorage` (`lib/state/request-refs.client.ts`, `features/ask/ui/conversation.client.ts`). Which conversation a screen is in is held by the shell instance (`useAskStream`), so a screen that React keeps hidden comes back to its own, and `clear`, a forget or a new mount start another.
 
 ## Component and state rules
 

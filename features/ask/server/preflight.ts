@@ -1,8 +1,14 @@
 import { type AskErrors, askErrors } from '@/content/ask-errors';
 import { SITE_LOCALE, type SiteLocale } from '@/content/site-locale';
-import { type BudgetRefusalReason, reserveBudget } from '@/features/ask/server/budget';
+import {
+  abandonReservation,
+  type BudgetRefusalReason,
+  reserveBudget,
+} from '@/features/ask/server/budget';
+import type { ConversationTurn } from '@/features/ask/server/conversation';
+import { readHistory } from '@/features/ask/server/conversation-history';
 import { checkIdenticalQuestion, releaseIdenticalQuestion } from '@/features/ask/server/dedup';
-import { isInjectionAttempt } from '@/features/ask/server/injection';
+import { isInjectionAttempt, screenHistory } from '@/features/ask/server/injection';
 import { type AskRefusalStatus, countAskRefusal } from '@/features/ask/server/refusal-count';
 import { PROMPT_VERSION } from '@/features/ask/server/system-prompt';
 import { parseConversationId } from '@/features/ask/wire/conversation-id';
@@ -48,6 +54,7 @@ export type AskContext = {
   fullQuestion: string;
   answerLocale: SiteLocale;
   conversationId?: string;
+  history?: ConversationTurn[];
   reserved: number;
   budgetKey: string;
   dailyKey: string;
@@ -216,9 +223,7 @@ async function admitQuestion(
 > {
   const { requestId, rateLimitKey } = caller;
   if (isInjectionAttempt(question)) {
-    log.info('ask rejected: prompt-injection pattern', { requestId, ipHash: rateLimitKey });
-    const message = askErrors[answerLocale].injection;
-    return { ok: false, response: askError(requestId, message, HTTP_STATUS.badRequest) };
+    return { ok: false, response: rejectInjection(caller, answerLocale) };
   }
 
   const lock = await checkIdenticalQuestion(rateLimitKey, question, requestId);
@@ -239,6 +244,39 @@ async function admitQuestion(
   }
   const { reserved, budgetKey, dailyKey } = reservation;
   return { ok: true, lockOwner, reserved, budgetKey, dailyKey };
+}
+
+function rejectInjection({ requestId, rateLimitKey }: Caller, locale: SiteLocale): Response {
+  log.info('ask rejected: prompt-injection pattern', { requestId, ipHash: rateLimitKey });
+  return askError(requestId, askErrors[locale].injection, HTTP_STATUS.badRequest);
+}
+
+async function admitConversation(
+  caller: Caller,
+  question: string,
+  answerLocale: SiteLocale,
+  conversationId: string | null,
+) {
+  const historyRead = readHistory(conversationId, caller.requestId);
+  const admission = await admitQuestion(caller, question, answerLocale);
+  if (!admission.ok) return admission;
+  const history = await historyRead;
+  const verdict = screenHistory(history, question);
+  if (verdict === 'send') return { ...admission, history };
+  if (verdict === 'drop') {
+    log.warn('ask history dropped: prompt-injection pattern', { requestId: caller.requestId });
+    return { ...admission, history: [] };
+  }
+  const { lockOwner, reserved, budgetKey, dailyKey } = admission;
+  await abandonReservation({
+    requestId: caller.requestId,
+    reserved,
+    budgetKey,
+    dailyKey,
+    ipHash: lockOwner,
+    question,
+  });
+  return { ok: false as const, response: rejectInjection(caller, answerLocale) };
 }
 
 async function identifyCaller(req: Request, requestId: string): Promise<Caller> {
@@ -277,9 +315,9 @@ export async function preflightAsk(req: Request): Promise<PreflightResult> {
   if (!parsed.ok) return rejectUnparsed(caller, parsed.reason, pageLocale);
   const { question, fullQuestion, answerLocale, conversationId } = parsed;
 
-  const admission = await admitQuestion(caller, question, answerLocale);
+  const admission = await admitConversation(caller, question, answerLocale, conversationId);
   if (!admission.ok) return reject(admission.response);
-  const { lockOwner, reserved, budgetKey, dailyKey } = admission;
+  const { lockOwner, reserved, budgetKey, dailyKey, history } = admission;
 
   return {
     ok: true,
@@ -291,6 +329,7 @@ export async function preflightAsk(req: Request): Promise<PreflightResult> {
       fullQuestion,
       answerLocale,
       ...(conversationId === null ? {} : { conversationId }),
+      history,
       reserved,
       budgetKey,
       dailyKey,

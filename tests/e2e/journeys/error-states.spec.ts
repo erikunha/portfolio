@@ -9,22 +9,25 @@ import { expect, test } from '@/tests/e2e/_helpers/test';
 
 const MISSING_ROUTE = '/this-route-does-not-exist';
 const NOT_FOUND_STATUS = 404;
-const SUGGESTION_COUNT = errorsContent[SITE_LOCALE.en].notFound.suggestions.length;
+const { notFound } = errorsContent[SITE_LOCALE.en];
+const WAY_OUT_COUNT = 4;
 
 test.describe('404 route', { tag: '@cross-browser' }, () => {
-  test('answers with status 404 and the r106 content', async ({ page }) => {
+  test('answers with status 404 and the way out', async ({ page }) => {
     const response = await page.goto(MISSING_ROUTE);
     expect(response?.status()).toBe(NOT_FOUND_STATUS);
-    await expect(page.getByRole('heading', { level: 1 })).toHaveText('404');
-    await expect(page.getByText('[ NOT FOUND ]')).toBeVisible();
-    await expect(page.getByRole('navigation', { name: 'Suggested pages' })).toBeVisible();
-    await expect(page.getByRole('link', { name: 'Go home' })).toHaveAttribute('href', '/');
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText(notFound.title);
+    await expect(page.getByText(MISSING_ROUTE)).toBeVisible();
+    await expect(page.getByRole('main').getByRole('link', { name: 'go home' })).toHaveAttribute(
+      'href',
+      '/',
+    );
   });
 
-  test('Go home returns to the portfolio', async ({ page }) => {
+  test('go home returns to the portfolio', async ({ page }) => {
     await page.goto(MISSING_ROUTE);
     await waitForHydration(page, 'h1');
-    await page.getByRole('link', { name: 'Go home' }).click();
+    await page.getByRole('main').getByRole('link', { name: 'go home' }).click();
     await page.waitForURL('**/');
     await expect(page.locator('[data-testid="hero-name"]').first()).toBeAttached();
   });
@@ -33,14 +36,14 @@ test.describe('404 route', { tag: '@cross-browser' }, () => {
     await page.goto(MISSING_ROUTE);
     await expect(page.getByRole('heading', { level: 1 })).toBeFocused();
   });
-  test('suggested pages read as links, not plain text', async ({ page }) => {
+  test('the other ways out read as links, not plain text', async ({ page }) => {
     await page.goto(MISSING_ROUTE);
     await waitForHydration(page, 'h1');
-    const links = page.getByRole('navigation', { name: 'Suggested pages' }).getByRole('link');
-    await expect(links).toHaveCount(SUGGESTION_COUNT);
-    for (const link of await links.all()) {
+    const links = page.locator('main .err-say');
+    await expect(links).toHaveCount(WAY_OUT_COUNT);
+    for (const link of await page.locator('main .err-say:not(.err-say-lead) span').all()) {
       const decoration = await link.evaluate((el) => getComputedStyle(el).textDecorationLine);
-      expect(decoration, 'suggested link is underlined').toContain('underline');
+      expect(decoration, 'a way out in the sentence is underlined').toContain('underline');
     }
   });
 });
