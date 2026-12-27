@@ -28,6 +28,7 @@ describe('isHighRisk', () => {
     'lib/agent/mcp-tools.ts',
     '.github/workflows/ci.yml',
     '.github/workflows/high-risk-label.yml',
+    'scripts/ci/ai-eval-markers.sh',
     'next.config.ts',
     'vercel.json',
     'package.json',

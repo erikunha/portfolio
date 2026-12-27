@@ -20,6 +20,8 @@ maintenance details.
   baseline, the code that shapes an answer or decides the verdict, the `ask:eval` scripts and the
   `ai` and `@ai-sdk/*` versions) passed on that pull request, with or without the label. Without
   that pass, adding the `ai-eval` label runs the paid eval (about US$1). No other event pays.
+  On the pull request, `AI Eval needed?` decides and `AI Eval paid run` pays. The paid job is
+  listed as skipped whenever the decision asks for no payment.
   Content that was never evaluated leaves the status pending (yellow, merge blocked):
   `Waiting: add the ai-eval label (remove it first if on) to run it, about US$1`.
   Red means a failure: the last eval did not pass, or a step broke.
@@ -200,6 +202,7 @@ repeat 1 only, so the default meaning is unchanged; the other repeats only measu
 If a pull request edits the eval inputs, `AI Eval` stays pending until the content passes. Add the
 `ai-eval` label after the pull request exists: the run for opening it never pays. A push that
 changes the LLM content, or a failed or timed out run, needs the label removed and added again.
-Re-running a label run in the Actions tab pays again while the content has no pass.
+Re-running a label run in the Actions tab, all jobs or the failed ones, pays again while the
+content has no pass.
 To repeat a run that passed, dispatch the `ask-eval` workflow on the branch. Confirm the
 `AI Eval` check passes before merge.

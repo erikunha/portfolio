@@ -46,29 +46,31 @@ jobs:
           echo "::error::could not post the AI Eval status; AI Eval fails closed"
           exit 1
 
-  # A required status check. The job has no job-level if, so it runs on every
-  # pull request event. A fork, a closed pull request and a diff that does not touch the LLM
-  # path pass with a logged reason, and so does a diff on that path whose
-  # content hash equals the one of the merge base, such as a test edit or an
-  # edit of a page the eval never loads. Any other pull request passes only when
-  # the last run of its LLM content hash passed, whatever the event and the
-  # labels. Without that pass, adding the ai-eval label runs the paid eval.
-  # Every other event waits without paying when the content was never evaluated,
-  # and fails when its last eval did not pass. A pull request created with the
+  # Decides, on every pull request event, whether the paid eval has to run. It
+  # has no job-level if, installs nothing and reads no secret. A fork, a closed
+  # pull request and a diff that does not touch the LLM path need none, with a
+  # logged reason, and neither does a diff on that path whose content hash
+  # equals the one of the merge base, such as a test edit or an edit of a page
+  # the eval never loads. Any other pull request passes only when the last run
+  # of its LLM content hash passed, whatever the event and the labels. Without
+  # that pass, adding the ai-eval label asks for the paid job below. Every
+  # other event waits without paying when the content was never evaluated, and
+  # fails when its last eval did not pass. A pull request created with the
   # label also sends a labeled event, and that event pays once. A push that
   # changes the content needs the label removed and added again. A Dependabot
   # triggered event never pays. Every API read fails closed: an error or an
   # unknown answer fails the job. The label is never removed.
-  ai-eval:
-    name: ${{ github.event.pull_request.head.repo.full_name != github.repository && github.event.pull_request.base.ref == 'main' && 'AI Eval' || 'AI Eval steps' }}
+  needed:
+    name: AI Eval needed?
     runs-on: ubuntu-24.04
-    timeout-minutes: 20
-    # One deciding job per pull request at a time, so it reads the markers the
-    # one before it saved, and a running paid eval is never cancelled. GitHub
-    # keeps one pending job per group: a newer event cancels a pending one, so a
-    # label run still waiting is dropped when a push, an edit or another label
-    # follows it, and the newer run keeps waiting unless the content has passed.
-    # Remove and add the label once the queue is clear.
+    timeout-minutes: 10
+    # This job and the paid one share one queue per pull request, so the markers
+    # are never read while a paid eval of this pull request is running, and a
+    # running one is never cancelled. GitHub keeps one pending job per group: a
+    # newer job cancels a pending one, so a label run still waiting is dropped
+    # when a push, an edit or another label follows it, and the newer run keeps
+    # waiting unless the content has passed. Remove and add the label once the
+    # queue is clear.
     concurrency:
       group: ai-eval-${{ github.event.pull_request.number }}
       cancel-in-progress: false
@@ -78,6 +80,8 @@ jobs:
       pull-requests: read
     outputs:
       verdict: ${{ steps.verdict.outputs.verdict }}
+      hash: ${{ steps.hash.outputs.hash }}
+      seen: ${{ steps.decide.outputs.seen }}
     steps:
       # Dependabot is told apart by the actor of the event, never by the pull
       # request author. A Dependabot-triggered run cannot read the gateway
@@ -203,31 +207,12 @@ jobs:
           DEPENDABOT: ${{ steps.source.outputs.dependabot }}
           CONTENT_HASH: ${{ steps.hash.outputs.hash }}
         run: |
-          fail() { echo "::error::$1; AI Eval fails closed"; exit 1; }
-          [[ "$CONTENT_HASH" =~ ^[0-9a-f]{64}$ ]] || fail "the LLM content hash '$CONTENT_HASH' is malformed"
-          [[ "$REF" =~ ^refs/pull/[0-9]+/merge$ ]] || fail "the ref '$REF' is not a pull request merge ref"
+          source "$GITHUB_WORKSPACE/scripts/ci/ai-eval-markers.sh"
           case "$DEPENDABOT" in true | false) ;; *) fail "the Dependabot answer '$DEPENDABOT' is unknown" ;; esac
-          ran_prefix="ai-eval-ran-$CONTENT_HASH-"
-          if ! listing=$(gh api -X GET "repos/$REPO/actions/caches" -f key="$ran_prefix" -f ref="$REF" -F per_page=100 --jq '"\(.total_count) \(.actions_caches | length)", (.actions_caches | sort_by(.created_at) | reverse | .[].key)'); then
-            fail "could not list the eval markers of LLM content $CONTENT_HASH"
-          fi
-          read -r total listed <<< "$(head -n 1 <<< "$listing")"
-          [[ "$total" =~ ^[0-9]+$ && "$listed" =~ ^[0-9]+$ ]] || fail "unexpected marker listing for LLM content $CONTENT_HASH"
-          [ "$total" -eq "$listed" ] || fail "LLM content $CONTENT_HASH has $total markers, more than one page"
-          latest=""
-          while IFS= read -r key; do
-            [[ "$key" =~ ^ai-eval-ran-$CONTENT_HASH-[0-9]+-[0-9]+$ ]] || fail "unexpected marker key '$key'"
-            [ -n "$latest" ] || latest="$key"
-          done < <(tail -n +2 <<< "$listing")
+          read_last_run
           state="was never evaluated on this pull request"
           if [ -n "$latest" ]; then
-            run_token="${latest#"$ran_prefix"}"
-            pass_key="ai-eval-pass-$CONTENT_HASH-$run_token"
-            if ! hits=$(gh api -X GET "repos/$REPO/actions/caches" -f key="$pass_key" -f ref="$REF" --jq "[.actions_caches[] | select(.key == \"$pass_key\")] | length"); then
-              fail "could not read the pass marker of LLM content $CONTENT_HASH"
-            fi
-            [[ "$hits" =~ ^[0-9]+$ ]] || fail "unexpected pass marker answer '$hits' for LLM content $CONTENT_HASH"
-            if [ "$hits" -gt 0 ]; then
+            if [ "$passed" = "true" ]; then
               echo "AI Eval skipped: the last eval of LLM content $CONTENT_HASH (run $run_token) passed"
               echo "run=false" >> "$GITHUB_OUTPUT"
               exit 0
@@ -236,6 +221,7 @@ jobs:
           fi
           if [ "$DEPENDABOT" = "false" ] && [ "$ACTION" = "labeled" ] && [ "$ADDED_LABEL" = "ai-eval" ]; then
             echo "AI Eval runs: the ai-eval label was added and LLM content $CONTENT_HASH $state"
+            echo "seen=$latest" >> "$GITHUB_OUTPUT"
             echo "run=true" >> "$GITHUB_OUTPUT"
             exit 0
           fi
@@ -248,75 +234,10 @@ jobs:
           echo "::notice::LLM content $CONTENT_HASH $state; $how"
           echo "run=waiting" >> "$GITHUB_OUTPUT"
 
-      - name: Write the started marker
-        if: steps.decide.outputs.run == 'true'
-        env:
-          CONTENT_HASH: ${{ steps.hash.outputs.hash }}
-          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
-        run: echo "$CONTENT_HASH $HEAD_SHA" > .ai-eval-ran
-      - name: Save the started marker
-        if: steps.decide.outputs.run == 'true'
-        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
-        with:
-          path: .ai-eval-ran
-          key: ai-eval-ran-${{ steps.hash.outputs.hash }}-${{ github.run_id }}-${{ github.run_attempt }}
-      # A cache save that fails only warns. Without the started marker a failed
-      # run would leave an older pass as the last run, so the eval is not paid
-      # for until the marker is visible.
-      - name: Confirm the started marker before paying
-        id: started
-        if: steps.decide.outputs.run == 'true'
-        env:
-          GH_TOKEN: ${{ github.token }}
-          REPO: ${{ github.repository }}
-          REF: ${{ github.ref }}
-          STARTED_KEY: ai-eval-ran-${{ steps.hash.outputs.hash }}-${{ github.run_id }}-${{ github.run_attempt }}
-        run: |
-          for _ in 1 2 3 4 5; do
-            if ! hits=$(gh api -X GET "repos/$REPO/actions/caches" -f key="$STARTED_KEY" -f ref="$REF" --jq "[.actions_caches[] | select(.key == \"$STARTED_KEY\")] | length"); then
-              echo "::error::could not read the started marker $STARTED_KEY; AI Eval fails closed"
-              exit 1
-            fi
-            if [ "$hits" = "1" ]; then
-              echo "started marker $STARTED_KEY is saved"
-              exit 0
-            fi
-            sleep 3
-          done
-          echo "::error::the started marker $STARTED_KEY is not visible, so a failure of this run could not be remembered; AI Eval fails closed before paying"
-          exit 1
-
-      - uses: ./.github/actions/setup
-        if: steps.decide.outputs.run == 'true'
-      - name: AI eval suite
-        id: eval
-        if: steps.decide.outputs.run == 'true'
-        timeout-minutes: 15
-        run: pnpm ask:eval
-        env:
-          AI_GATEWAY_API_KEY: ${{ secrets.AI_GATEWAY_API_KEY_BUILD }}
-      - name: Write the pass marker
-        if: steps.eval.outcome == 'success'
-        env:
-          CONTENT_HASH: ${{ steps.hash.outputs.hash }}
-          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
-        run: echo "$CONTENT_HASH $HEAD_SHA" > .ai-eval-pass
-      - name: Save the pass marker
-        if: steps.eval.outcome == 'success'
-        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
-        with:
-          path: .ai-eval-pass
-          key: ai-eval-pass-${{ steps.hash.outputs.hash }}-${{ github.run_id }}-${{ github.run_attempt }}
-      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        if: always() && (steps.eval.outcome == 'success' || steps.eval.outcome == 'failure')
-        with:
-          name: ask-eval-result
-          path: ask-eval-result.json
-
-      # A verdict is named only through a logged skip, a passing eval or a wait
-      # for the label. A guard that did not answer or a wiring slip that skipped
-      # every step fails without one, and an eval that did not pass fails.
-      - name: Report the verdict
+      # A verdict is named only through a logged skip, a pass on record, a wait
+      # for the label or a request to pay. A guard that did not answer or a
+      # wiring slip that skipped every step fails without one.
+      - name: Report the decision
         id: verdict
         if: always()
         env:
@@ -325,17 +246,16 @@ jobs:
           LLM: ${{ steps.llm.outputs.continue }}
           CONTENT: ${{ steps.base.outputs.continue }}
           RUN: ${{ steps.decide.outputs.run }}
-          EVAL: ${{ steps.eval.outcome }}
         run: |
           fail() { echo "::error::$1; AI Eval fails closed"; exit 1; }
           verdict() { echo "verdict=$1" >> "$GITHUB_OUTPUT"; }
-          for guard in "source::$SOURCE" "pull request:closed:$LIVE" "LLM path:untouched:$LLM" "LLM content:unchanged:$CONTENT"; do
+          for guard in "source:fork:$SOURCE" "pull request:closed:$LIVE" "LLM path:untouched:$LLM" "LLM content:unchanged:$CONTENT"; do
             IFS=: read -r name skip answer <<< "$guard"
             case "$answer" in
               true) ;;
               false)
                 echo "AI Eval passed without an eval: see the $name step"
-                [ -z "$skip" ] || verdict "$skip"
+                verdict "$skip"
                 exit 0 ;;
               *) fail "the $name check gave no answer" ;;
             esac
@@ -352,18 +272,175 @@ jobs:
               verdict failed-before
               exit 1 ;;
             true)
+              echo "AI Eval has to run: see the AI Eval paid run job"
+              verdict run ;;
+            *) fail "the marker decision gave no answer" ;;
+          esac
+
+  # The only job that installs, reads the gateway secret and pays. It is listed
+  # as skipped whenever the decision did not ask for it. It reads the markers
+  # again in its own turn of the queue, because another run may have paid since
+  # the decision, and "Re-run failed jobs" reuses the old decision.
+  paid-run:
+    name: AI Eval paid run
+    needs: needed
+    if: needs.needed.outputs.verdict == 'run'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    concurrency:
+      group: ai-eval-${{ github.event.pull_request.number }}
+      cancel-in-progress: false
+    permissions:
+      contents: read
+      actions: read
+      pull-requests: read
+    outputs:
+      verdict: ${{ steps.paid-verdict.outputs.verdict }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Check again before paying
+        id: pay
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+          REF: ${{ github.ref }}
+          CONTENT_HASH: ${{ needs.needed.outputs.hash }}
+          SEEN: ${{ needs.needed.outputs.seen }}
+          RUN_ID: ${{ github.run_id }}
+        run: |
+          source "$GITHUB_WORKSPACE/scripts/ci/ai-eval-markers.sh"
+          [[ "$SEEN" =~ ^(ai-eval-ran-[0-9a-f]{64}-[0-9]+-[0-9]+)?$ ]] || fail "the marker '$SEEN' the decision saw is malformed"
+          [[ "$RUN_ID" =~ ^[0-9]+$ ]] || fail "the run id '$RUN_ID' is malformed"
+          nothing() {
+            echo "pay=false" >> "$GITHUB_OUTPUT"
+            echo "verdict=$1" >> "$GITHUB_OUTPUT"
+            exit 0
+          }
+          if ! live=$(gh api "repos/$REPO/pulls/$PR_NUMBER" --jq '[(.state | tostring), (.merged | tostring)] | join(" ")'); then
+            fail "could not read the state of pull request #$PR_NUMBER"
+          fi
+          case "$live" in
+            "closed true" | "closed false")
+              echo "AI Eval pays nothing: pull request #$PR_NUMBER is closed"
+              nothing closed ;;
+            "open false") ;;
+            *) fail "unknown state '$live' for pull request #$PR_NUMBER" ;;
+          esac
+          read_last_run
+          if [ "$passed" = "true" ]; then
+            echo "AI Eval pays nothing: the last eval of LLM content $CONTENT_HASH (run $run_token) passed"
+            nothing passed-before
+          fi
+          if [ -n "$latest" ] && [ "$latest" != "$SEEN" ] && [[ "$latest" != "ai-eval-ran-$CONTENT_HASH-$RUN_ID-"* ]]; then
+            echo "::error::LLM content $CONTENT_HASH last failed; add the ai-eval label (remove it first if it is already on) to evaluate it, about US\$1"
+            nothing failed-before
+          fi
+          echo "pay=true" >> "$GITHUB_OUTPUT"
+      - name: Write the started marker
+        if: steps.pay.outputs.pay == 'true'
+        env:
+          CONTENT_HASH: ${{ needs.needed.outputs.hash }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: echo "$CONTENT_HASH $HEAD_SHA" > .ai-eval-ran
+      - name: Save the started marker
+        if: steps.pay.outputs.pay == 'true'
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: .ai-eval-ran
+          key: ai-eval-ran-${{ needs.needed.outputs.hash }}-${{ github.run_id }}-${{ github.run_attempt }}
+      # A cache save that fails only warns. Without the started marker a failed
+      # run would leave an older pass as the last run, so the eval is not paid
+      # for until the marker is visible.
+      - name: Confirm the started marker before paying
+        id: started
+        if: steps.pay.outputs.pay == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          REF: ${{ github.ref }}
+          STARTED_KEY: ai-eval-ran-${{ needs.needed.outputs.hash }}-${{ github.run_id }}-${{ github.run_attempt }}
+        run: |
+          for _ in 1 2 3 4 5; do
+            if ! hits=$(gh api -X GET "repos/$REPO/actions/caches" -f key="$STARTED_KEY" -f ref="$REF" --jq "[.actions_caches[] | select(.key == \"$STARTED_KEY\")] | length"); then
+              echo "::error::could not read the started marker $STARTED_KEY; AI Eval fails closed"
+              exit 1
+            fi
+            if [ "$hits" = "1" ]; then
+              echo "started marker $STARTED_KEY is saved"
+              exit 0
+            fi
+            sleep 3
+          done
+          echo "::error::the started marker $STARTED_KEY is not visible, so a failure of this run could not be remembered; AI Eval fails closed before paying"
+          exit 1
+
+      - uses: ./.github/actions/setup
+        if: steps.pay.outputs.pay == 'true'
+      - name: AI eval suite
+        id: eval
+        if: steps.pay.outputs.pay == 'true'
+        timeout-minutes: 15
+        run: pnpm ask:eval
+        env:
+          AI_GATEWAY_API_KEY: ${{ secrets.AI_GATEWAY_API_KEY_BUILD }}
+      - name: Write the pass marker
+        if: steps.eval.outcome == 'success'
+        env:
+          CONTENT_HASH: ${{ needs.needed.outputs.hash }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: echo "$CONTENT_HASH $HEAD_SHA" > .ai-eval-pass
+      - name: Save the pass marker
+        if: steps.eval.outcome == 'success'
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: .ai-eval-pass
+          key: ai-eval-pass-${{ needs.needed.outputs.hash }}-${{ github.run_id }}-${{ github.run_attempt }}
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always() && (steps.eval.outcome == 'success' || steps.eval.outcome == 'failure')
+        with:
+          name: ask-eval-result
+          path: ask-eval-result.json
+
+      - name: Report the paid run
+        id: paid-verdict
+        if: always()
+        env:
+          PAY: ${{ steps.pay.outputs.pay }}
+          FOUND: ${{ steps.pay.outputs.verdict }}
+          EVAL: ${{ steps.eval.outcome }}
+        run: |
+          fail() { echo "::error::$1; AI Eval fails closed"; exit 1; }
+          verdict() { echo "verdict=$1" >> "$GITHUB_OUTPUT"; }
+          case "$PAY" in
+            true)
               if [ "$EVAL" != "success" ]; then
                 verdict eval-failed
                 fail "the eval did not pass (outcome '$EVAL')"
               fi
               echo "AI Eval passed: the eval of this LLM content passed"
               verdict passed ;;
-            *) fail "the marker decision gave no answer" ;;
+            false)
+              case "$FOUND" in
+                passed-before | closed)
+                  echo "AI Eval paid nothing: see the check before paying"
+                  verdict "$FOUND" ;;
+                failed-before)
+                  echo "AI Eval failed without paying: see the check before paying"
+                  verdict failed-before
+                  exit 1 ;;
+                *) fail "the check before paying gave no reason not to pay" ;;
+              esac ;;
+            *) fail "the check before paying gave no answer" ;;
           esac
 
   status-result:
     name: AI Eval status result
-    needs: [status-start, ai-eval]
+    needs: [status-start, needed, paid-run]
     if: always() && github.event.pull_request.head.repo.full_name == github.repository && github.event.pull_request.base.ref == 'main'
     runs-on: ubuntu-24.04
     timeout-minutes: 5
@@ -381,8 +458,10 @@ jobs:
           PR_NUMBER: ${{ github.event.pull_request.number }}
           HEAD_SHA: ${{ github.event.pull_request.head.sha }}
           RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
-          RESULT: ${{ needs.ai-eval.result }}
-          VERDICT: ${{ needs.ai-eval.outputs.verdict }}
+          DECIDE_RESULT: ${{ needs.needed.result }}
+          DECISION: ${{ needs.needed.outputs.verdict }}
+          PAID_RESULT: ${{ needs.paid-run.result }}
+          PAID: ${{ needs.paid-run.outputs.verdict }}
           LABELLED_AT_OPEN: ${{ github.event.action == 'opened' && contains(github.event.pull_request.labels.*.name, 'ai-eval') }}
         run: |
           post() {
@@ -409,28 +488,48 @@ jobs:
             echo "written=true" >> "$GITHUB_OUTPUT"
             exit 0
           fi
-          state=failure
-          case "$RESULT" in
-            success)
-              case "$VERDICT" in
-                passed) state=success description="Passed: the eval of this content passed" ;;
-                passed-before) state=success description="Passed: an earlier eval of this content passed" ;;
-                untouched) state=success description="Not needed: the diff does not touch the assistant" ;;
-                unchanged) state=success description="Not needed: the assistant content is the same as at the merge base" ;;
-                waiting) state=pending description="Waiting: add the ai-eval label (remove it first if on) to run it, about US\$1"
-                  [ "$LABELLED_AT_OPEN" != "true" ] || description="Running: the ai-eval label was on at opening, so its paid run follows" ;;
-                closed) state=pending description="Waiting: the pull request was closed during the check. Re-run all jobs." ;;
-                *) description="Failed: the check gave no verdict. Open the log." ;;
+          case "$DECIDE_RESULT $PAID_RESULT" in
+            *cancelled*) outcome=cancelled ;;
+            "success skipped")
+              case "$DECISION" in
+                untouched | unchanged | passed-before | waiting | closed) outcome=$DECISION ;;
+                run) outcome=paid-skipped ;;
+                *) outcome=none ;;
               esac ;;
-            cancelled) state=pending description="Cancelled before a verdict. Re-run all jobs." ;;
+            "success success")
+              case "$DECISION $PAID" in
+                "run passed" | "run passed-before" | "run closed") outcome=$PAID ;;
+                *) outcome=none ;;
+              esac ;;
+            "success failure")
+              case "$DECISION $PAID" in
+                "run eval-failed" | "run failed-before") outcome=$PAID ;;
+                *) outcome=broke ;;
+              esac ;;
+            "success "*) outcome=none ;;
             *)
-              case "$VERDICT" in
-                eval-failed) description="Failed: the eval did not pass. Open the log." ;;
-                failed-before) description="Failed: the last eval of this content did not pass. Add ai-eval again to retry, about US\$1" ;;
-                *) description="Failed: a step broke before a verdict. Open the log." ;;
+              case "$DECISION" in
+                failed-before) outcome=failed-before ;;
+                *) outcome=broke ;;
               esac ;;
           esac
-          if [ "$state" = "success" ] && [[ "$VERDICT" =~ ^passed ]]; then
+          state=failure
+          case "$outcome" in
+            passed) state=success description="Passed: the eval of this content passed" ;;
+            passed-before) state=success description="Passed: an earlier eval of this content passed" ;;
+            untouched) state=success description="Not needed: the diff does not touch the assistant" ;;
+            unchanged) state=success description="Not needed: the assistant content is the same as at the merge base" ;;
+            waiting) state=pending description="Waiting: add the ai-eval label (remove it first if on) to run it, about US\$1"
+              [ "$LABELLED_AT_OPEN" != "true" ] || description="Running: the ai-eval label was on at opening, so its paid run follows" ;;
+            closed) state=pending description="Waiting: the pull request was closed during the check. Re-run all jobs." ;;
+            cancelled) state=pending description="Cancelled before a verdict. Re-run all jobs." ;;
+            eval-failed) description="Failed: the eval did not pass. Open the log." ;;
+            failed-before) description="Failed: the last eval of this content did not pass. Add ai-eval again to retry, about US\$1" ;;
+            paid-skipped) description="Failed: the paid run was skipped. Re-run all jobs." ;;
+            broke) description="Failed: a step broke before a verdict. Open the log." ;;
+            *) description="Failed: the check gave no verdict. Open the log." ;;
+          esac
+          if [ "$state" = "success" ] && [[ "$outcome" =~ ^passed ]]; then
             open=$(gh api --paginate "repos/$REPO/pulls?state=open&base=main&per_page=100" --jq '.[] | "\(.number) \(.head.sha) \(.head.repo.full_name)"') || unknown "could not read the open pull requests"
             own=false others=false
             while read -r number sha repo; do
@@ -444,16 +543,45 @@ jobs:
           fi
           post "$state" "$description"
 
+  # The one job with a computed name. It runs on every event and is never
+  # skipped, so GitHub always evaluates the name. It takes the required name
+  # AI Eval on a pull request into main that no status job reported: a fork,
+  # whose token cannot post a status, or a status that could not be written.
   status-guard:
-    name: ${{ needs.status-start.outputs.written != 'true' && needs.status-result.outputs.written != 'true' && 'AI Eval' || 'AI Eval guard' }}
-    needs: [status-start, status-result]
-    if: always() && github.event.pull_request.head.repo.full_name == github.repository && github.event.pull_request.base.ref == 'main' && needs.status-start.outputs.written != 'true' && needs.status-result.outputs.written != 'true'
+    name: ${{ github.event.pull_request.base.ref == 'main' && needs.status-start.outputs.written != 'true' && needs.status-result.outputs.written != 'true' && 'AI Eval' || 'AI Eval guard' }}
+    needs: [status-start, needed, paid-run, status-result]
+    if: always()
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     permissions: {}
     steps:
-      - name: Fail a check run named AI Eval
+      - name: Answer for AI Eval where no status job reported
         id: guard
+        env:
+          BASE_REF: ${{ github.event.pull_request.base.ref }}
+          HEAD_REPO: ${{ github.event.pull_request.head.repo.full_name }}
+          REPO: ${{ github.repository }}
+          START_WRITTEN: ${{ needs.status-start.outputs.written }}
+          RESULT_WRITTEN: ${{ needs.status-result.outputs.written }}
+          DECIDE_RESULT: ${{ needs.needed.result }}
+          DECISION: ${{ needs.needed.outputs.verdict }}
+          PAID_RESULT: ${{ needs.paid-run.result }}
         run: |
+          if [ "$BASE_REF" != "main" ]; then
+            echo "Nothing to answer: the pull request is not into main"
+            exit 0
+          fi
+          if [ "$START_WRITTEN" = "true" ] || [ "$RESULT_WRITTEN" = "true" ]; then
+            echo "Nothing to answer: a status job reported"
+            exit 0
+          fi
+          if [ "$HEAD_REPO" != "$REPO" ]; then
+            if [ "$DECIDE_RESULT $DECISION $PAID_RESULT" = "success fork skipped" ]; then
+              echo "AI Eval passed without an eval: the pull request comes from a fork"
+              exit 0
+            fi
+            echo "::error::the check of this fork gave no verdict; AI Eval fails closed"
+            exit 1
+          fi
           echo "::error::the AI Eval status could not be written; AI Eval fails closed"
           exit 1

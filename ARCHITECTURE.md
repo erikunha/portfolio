@@ -696,11 +696,12 @@ The workflow runs on PRs, pushes to `main` and manual dispatch. It is not one se
 - After mobile LHCI, part 1 of `performance-mobile` runs axe-core and part 2 runs the lab INP guard.
   `e2e-functional` runs the eight Playwright projects (chromium and webkit, desktop and mobile, each with a components project); the webkit projects and chromium-mobile select tests by the `@cross-browser` tag, and chromium-mobile also by `@mobile-visual`.
   The e2e jobs run in the `mcr.microsoft.com/playwright` image the lockfile pins (`__tests__/meta/ci-browser-install.test.ts`).
-- `ai-eval.yml` reports `AI Eval`, a required status check, on every pull request. The deciding job has no job-level `if`.
+- `ai-eval.yml` reports `AI Eval`, a required status check, on every pull request. `AI Eval needed?` decides on every event, with no job-level `if`, no install and no secret.
   It succeeds with a logged reason for a fork, a closed PR and a diff that does not touch the LLM path (`scripts/ci/detect-changes.ts`).
   Otherwise it hashes the LLM content (`scripts/ci/ai-eval-hash.ts`) and passes when the hash equals the one of the merge base or when the last run of that hash passed, tracked with cache markers of the PR ref.
-  Without that pass, adding the `ai-eval` label runs `pnpm ask:eval`. Every other event pays nothing: it leaves the commit status pending when the content was never evaluated, and fails it when its last eval did not pass.
-  Two status jobs hold `statuses: write`, run no pull request code and post only for an open pull request into `main`. A fork cannot post a status, so there the deciding job's check run is named `AI Eval`.
+  Without that pass, adding the `ai-eval` label asks for `AI Eval paid run`, the only job that installs, reads the gateway secret and runs `pnpm ask:eval`; otherwise that job is listed as skipped.
+  Both jobs hold one queue per pull request, so the markers are never read while a paid run is going, and the paid job reads them again before it pays. Every other event pays nothing: it leaves the commit status pending when the content was never evaluated, and fails it when its last eval did not pass.
+  Two status jobs hold `statuses: write`, run no pull request code and post only for an open pull request into `main`. A fork cannot post a status, so there the check run of `AI Eval guard` is named `AI Eval`.
   An event Dependabot triggered never pays.
   Every API read fails closed.
   `__tests__/ci/ai-eval-workflow.test.ts` holds the shape.
