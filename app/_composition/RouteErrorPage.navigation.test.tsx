@@ -1,37 +1,46 @@
 import { act, render } from '@testing-library/react';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { type ReactNode, useEffect } from 'react';
+import { afterEach, beforeEach, describe, expect, it, type MockInstance, vi } from 'vitest';
+import { RouteError } from './RouteError.client';
 import { RouteErrorPage } from './RouteErrorPage.client';
 
-const load = vi.fn<(target: string, addressAtLoad: string) => void>();
+const reload = vi.fn();
 
-function visit(hash: string): string {
-  window.history.pushState(null, '', `/${hash}`);
-  const target = window.location.href;
+const address = () => window.location.href.replace(window.location.origin, '');
+
+function go(path: string) {
+  window.history.pushState(null, '', path);
   act(() => {
     window.dispatchEvent(new PopStateEvent('popstate'));
   });
-  return target;
 }
 
-function mount() {
-  const real = window.location;
-  vi.stubGlobal('location', {
-    replace: (target: string) => load(target, real.href),
-    get hash() {
-      return real.hash;
-    },
-    get href() {
-      return real.href;
-    },
-  });
+function mount(path = '/') {
+  window.history.replaceState(null, '', path);
   return render(<RouteErrorPage error={new Error('boom')} retry={vi.fn()} />);
 }
 
-const withoutHash = (address: string) => address.split('#')[0];
-
-describe('route error page navigation', () => {
+describe('route error page address', () => {
   beforeEach(() => {
-    window.history.replaceState(null, '', '/');
+    const real = window.location;
+    vi.stubGlobal('location', {
+      reload,
+      get href() {
+        return real.href;
+      },
+      get origin() {
+        return real.origin;
+      },
+      get pathname() {
+        return real.pathname;
+      },
+      get search() {
+        return real.search;
+      },
+      get hash() {
+        return real.hash;
+      },
+    });
     vi.stubGlobal('fetch', vi.fn().mockResolvedValue(new Response(null, { status: 204 })));
     vi.spyOn(console, 'error').mockImplementation(() => undefined);
   });
@@ -39,68 +48,82 @@ describe('route error page navigation', () => {
   afterEach(() => {
     vi.unstubAllGlobals();
     vi.restoreAllMocks();
-    load.mockReset();
+    reload.mockReset();
   });
 
-  it.each(['#sec-projects', '#bio'])('loads the address this screen cannot show: "%s"', (hash) => {
-    mount();
-    const target = visit(hash);
-    expect(load).toHaveBeenCalledExactlyOnceWith(target, expect.any(String));
+  it.each([
+    ['/', '/?error=1'],
+    ['/#sec-projects', '/?error=1#sec-projects'],
+    ['/pt', '/pt?error=1'],
+    ['/?utm_source=x', '/?utm_source=x'],
+  ])('shows %s as %s, so a section link is a different document', (opened, shown) => {
+    mount(opened);
+    expect(address()).toBe(shown);
   });
 
-  it('asks for a new document, not a hash jump or a reload, and adds no history entry', () => {
+  it('marks an address of this page reached through history, adding no entry', () => {
     mount();
-    window.history.pushState(null, '', '/#sec-projects');
+    window.history.pushState(null, '', '/#main-content');
     const entries = window.history.length;
     act(() => {
       window.dispatchEvent(new PopStateEvent('popstate'));
     });
-    const [[target, addressAtLoad]] = load.mock.calls as [[string, string]];
-    expect(withoutHash(addressAtLoad)).not.toBe(withoutHash(target));
+    expect(address()).toBe('/?error=1#main-content');
     expect(window.history.length).toBe(entries);
+    expect(reload).not.toHaveBeenCalled();
   });
 
-  it('stays for a target on this screen, so the skip link does not load', () => {
+  it('loads another page reached through history', () => {
     mount();
-    visit('#main-content');
-    expect(load).not.toHaveBeenCalled();
+    go('/cv');
+    expect(reload).toHaveBeenCalledOnce();
+    expect(address()).toBe('/cv');
   });
 
-  it('stays when Back returns to the failed page without a hash, as after the skip link', () => {
-    mount();
-    visit('#main-content');
-    visit('');
-    expect(load).not.toHaveBeenCalled();
+  it.each([
+    ['/#sec-projects', '/#sec-projects'],
+    ['/?utm_source=x', '/?utm_source=x'],
+  ])('leaves %s as %s once the screen is gone', (opened, left) => {
+    mount(opened).unmount();
+    expect(address()).toBe(left);
   });
 
-  it('loads the page again when Back drops the hash the page failed on', () => {
-    window.history.replaceState(null, '', '/#sec-projects');
-    mount();
-    const target = visit('');
-    expect(load).toHaveBeenCalledExactlyOnceWith(target, expect.any(String));
+  it('removes the mark from an entry reached by Back once the screen is gone', () => {
+    const screen = mount();
+    window.history.pushState(null, '', '/?error=1#main-content');
+    screen.unmount();
+    expect(address()).toBe('/#main-content');
+    go('/?error=1');
+    expect(address()).toBe('/');
   });
 
-  it('stays when Back returns to the hash the page failed on', () => {
-    window.history.replaceState(null, '', '/#sec-projects');
+  it('keeps the mark on a failure that follows a retry', () => {
+    mount().unmount();
     mount();
-    visit('#main-content');
-    visit('#sec-projects');
-    expect(load).not.toHaveBeenCalled();
-  });
-
-  it('loads another page reached through history, even without a hash', () => {
-    mount();
-    window.history.pushState(null, '', '/cv');
-    const target = window.location.href;
-    act(() => {
-      window.dispatchEvent(new PopStateEvent('popstate'));
-    });
-    expect(load).toHaveBeenCalledExactlyOnceWith(target, expect.any(String));
+    go('/?error=1');
+    expect(address()).toBe('/?error=1');
   });
 
   it('stops listening once the screen is gone', () => {
     mount().unmount();
-    visit('#sec-projects');
-    expect(load).not.toHaveBeenCalled();
+    go('/cv');
+    expect(reload).not.toHaveBeenCalled();
+  });
+
+  it('marks the address through the history the router has patched', async () => {
+    window.history.replaceState(null, '', '/');
+    let told: MockInstance<History['replaceState']> | undefined;
+    function Router({ children }: { children: ReactNode }) {
+      useEffect(() => {
+        told = vi.spyOn(window.history, 'replaceState');
+      }, []);
+      return children;
+    }
+    render(
+      <Router>
+        <RouteError error={new Error('boom')} retry={vi.fn()} />
+      </Router>,
+    );
+    await vi.waitFor(() => expect(told).toHaveBeenCalledWith(null, '', '?error=1'));
   });
 });
