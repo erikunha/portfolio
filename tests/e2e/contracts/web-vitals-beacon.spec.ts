@@ -1,5 +1,6 @@
 import { AUTOMATED_LOAD_BODY } from '@/features/measured/wire/metrics';
 import { waitForLcpCandidate } from '@/tests/e2e/_helpers/lcp';
+import { drainRoutes } from '@/tests/e2e/_helpers/routes';
 import { gotoSettled } from '@/tests/e2e/_helpers/streamed';
 import { expect, type Page, test } from '@/tests/e2e/_helpers/test';
 
@@ -68,6 +69,8 @@ async function watchLcpDelivery(page: Page): Promise<void> {
 }
 
 test.describe('field vitals beacon', () => {
+  test.afterEach(({ page }) => drainRoutes(page));
+
   test('sends first-party beacons with LCP attribution after an interaction, loading after LCP', async ({
     page,
   }) => {
@@ -160,10 +163,13 @@ test.describe('field vitals beacon', () => {
     await page.route(VITALS_ROUTE, (route) => route.fulfill({ status: 200, json: { ok: true } }));
     const release = await holdReportingChunk(page);
 
-    await gotoSettled(page, '/');
-    await waitForLcpCandidate(page);
-    await watchLcpDelivery(page);
-    release();
+    try {
+      await gotoSettled(page, '/');
+      await waitForLcpCandidate(page);
+      await watchLcpDelivery(page);
+    } finally {
+      release();
+    }
     await page.waitForFunction(
       () => (window as unknown as { __lcpDelivered: boolean }).__lcpDelivered,
     );
