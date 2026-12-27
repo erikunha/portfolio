@@ -16,9 +16,11 @@ function Broken(): never {
 describe('a broken section that offers a reload', () => {
   beforeEach(() => {
     vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue(new Response(null, { status: 204 })));
   });
   afterEach(() => {
     vi.restoreAllMocks();
+    vi.unstubAllGlobals();
   });
 
   it.each([SITE_LOCALE.en, SITE_LOCALE.pt])(

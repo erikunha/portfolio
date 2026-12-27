@@ -4,6 +4,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { z } from 'zod';
 import { contactFormProps } from '@/__tests__/helpers/contact-form';
 import { flushMicrotasks } from '@/__tests__/helpers/render';
+import { contactCopy } from '@/content/contact-copy';
 import { SITE_LOCALE } from '@/content/site-locale';
 import { setupUser } from '@/tests/support/user';
 import { ContactForm } from './ContactForm.client';
@@ -11,6 +12,8 @@ import { fillValidForm, setup } from './ContactForm.setup';
 import { messageStore } from './messageStore';
 
 setup();
+
+const copy = contactCopy[SITE_LOCALE.en];
 
 describe('contact client dependency boundary', () => {
   it('loads the client island without evaluating Zod', async () => {
@@ -34,7 +37,7 @@ describe('contact cross-review fixes', () => {
   it('counts the trimmed message length the validator and the API use', async () => {
     render(<ContactForm {...contactFormProps(SITE_LOCALE.en)} />);
     const user = setupUser();
-    await user.type(screen.getByRole('textbox', { name: '$ message:' }), '   aaaa   ');
+    await user.type(screen.getByRole('textbox', { name: copy.form.messageLabel }), '   aaaa   ');
     expect(screen.getByText('4/2000')).toBeVisible();
   });
 
@@ -59,7 +62,7 @@ describe('contact cross-review fixes', () => {
       screen.getByRole('textbox', { name: /message:/i }),
       'A platform engineering opportunity.',
     );
-    await user.click(screen.getByRole('button', { name: 'EXECUTE_SEND' }));
+    await user.click(screen.getByRole('button', { name: copy.form.submit }));
     await flushMicrotasks();
     const serverAccepts = z.string().trim().email().safeParse(email).success;
     expect(fetchMock.mock.calls.length === 1).toBe(serverAccepts);
@@ -68,7 +71,7 @@ describe('contact cross-review fixes', () => {
   it('names the focused error summary through its heading', async () => {
     render(<ContactForm {...contactFormProps(SITE_LOCALE.en)} />);
     const user = setupUser();
-    await user.click(screen.getByRole('button', { name: 'EXECUTE_SEND' }));
+    await user.click(screen.getByRole('button', { name: copy.form.submit }));
     const summary = screen.getByRole('alert');
     const labelId = summary.getAttribute('aria-labelledby') as string;
     expect(labelId).toBeTruthy();
@@ -79,7 +82,7 @@ describe('contact cross-review fixes', () => {
   it('summarises the invalid fields on one line with a link per field', async () => {
     render(<ContactForm {...contactFormProps(SITE_LOCALE.en)} />);
     const user = setupUser();
-    await user.click(screen.getByRole('button', { name: 'EXECUTE_SEND' }));
+    await user.click(screen.getByRole('button', { name: copy.form.submit }));
     const summary = screen.getByRole('alert');
     expect(
       within(summary).getAllByRole('paragraph').length,
@@ -90,7 +93,11 @@ describe('contact cross-review fixes', () => {
       within(summary)
         .getAllByRole('link')
         .map((link) => link.textContent),
-    ).toEqual(['name', 'email', 'message']);
+    ).toEqual([
+      copy.form.fieldLabels.name,
+      copy.form.fieldLabels.email,
+      copy.form.fieldLabels.message,
+    ]);
     expect(summary.textContent).toContain('! 3 fields need fixing:');
   });
 
@@ -101,7 +108,7 @@ describe('contact cross-review fixes', () => {
     );
     const { container } = render(<ContactForm {...contactFormProps(SITE_LOCALE.en)} />);
     const user = await fillValidForm(container);
-    await user.click(screen.getByRole('button', { name: 'EXECUTE_SEND' }));
+    await user.click(screen.getByRole('button', { name: copy.form.submit }));
     await flushMicrotasks();
     const summary = screen.getByRole('alert');
     expect(
@@ -114,8 +121,8 @@ describe('contact cross-review fixes', () => {
     vi.stubGlobal('fetch', fetchMock);
     const { container } = render(<ContactForm {...contactFormProps(SITE_LOCALE.en)} />);
     const user = await fillValidForm(container);
-    await user.click(screen.getByRole('button', { name: 'EXECUTE_SEND' }));
-    const busyButton = screen.getByRole('button', { name: 'SENDING...' });
+    await user.click(screen.getByRole('button', { name: copy.form.submit }));
+    const busyButton = screen.getByRole('button', { name: copy.form.submitting });
     await user.click(busyButton);
     await user.click(busyButton);
     expect(fetchMock).toHaveBeenCalledOnce();
@@ -127,7 +134,9 @@ describe('contact form message store', () => {
 
   it('shows a line appended from outside the form in the message field', async () => {
     render(<ContactForm {...contactFormProps(SITE_LOCALE.en)} />);
-    const message = screen.getByRole('textbox', { name: '$ message:' }) as HTMLTextAreaElement;
+    const message = screen.getByRole('textbox', {
+      name: copy.form.messageLabel,
+    }) as HTMLTextAreaElement;
     await setupUser().type(message, 'Hello Erik');
 
     act(() => {
@@ -143,12 +152,17 @@ describe('contact form message store', () => {
 
     render(<ContactForm {...contactFormProps(SITE_LOCALE.en)} />);
 
-    expect(screen.getByRole('textbox', { name: '$ message:' })).toHaveValue('Proposed call: 13:30');
+    expect(screen.getByRole('textbox', { name: copy.form.messageLabel })).toHaveValue(
+      'Proposed call: 13:30',
+    );
   });
 
   it('writes typing back to the store so an append never drops typed text', async () => {
     render(<ContactForm {...contactFormProps(SITE_LOCALE.en)} />);
-    await setupUser().type(screen.getByRole('textbox', { name: '$ message:' }), 'typed text');
+    await setupUser().type(
+      screen.getByRole('textbox', { name: copy.form.messageLabel }),
+      'typed text',
+    );
 
     expect(messageStore.getSnapshot()).toBe('typed text');
   });
@@ -162,7 +176,7 @@ describe('contact form message store', () => {
       messageStore.append('Proposed call: 13:30');
     });
 
-    await user.click(screen.getByRole('button', { name: 'EXECUTE_SEND' }));
+    await user.click(screen.getByRole('button', { name: copy.form.submit }));
     await flushMicrotasks();
 
     const body = JSON.parse(
@@ -174,8 +188,8 @@ describe('contact form message store', () => {
   it('clears the message error when an appended line makes the message valid', async () => {
     render(<ContactForm {...contactFormProps(SITE_LOCALE.en)} />);
     const user = setupUser();
-    await user.click(screen.getByRole('button', { name: 'EXECUTE_SEND' }));
-    const message = screen.getByRole('textbox', { name: '$ message:' });
+    await user.click(screen.getByRole('button', { name: copy.form.submit }));
+    const message = screen.getByRole('textbox', { name: copy.form.messageLabel });
     expect(message.getAttribute('aria-invalid')).toBe('true');
 
     act(() => {
@@ -187,7 +201,7 @@ describe('contact form message store', () => {
 
   it('tells the store which field holds the message while the field is on screen', () => {
     const { unmount } = render(<ContactForm {...contactFormProps(SITE_LOCALE.en)} />);
-    const message = screen.getByRole('textbox', { name: '$ message:' });
+    const message = screen.getByRole('textbox', { name: copy.form.messageLabel });
 
     expect(messageStore.getFieldId()).toBe(message.id);
 
@@ -204,10 +218,10 @@ describe('contact form message store', () => {
     expect(messageStore.getFieldId()).not.toBeNull();
     const user = await fillValidForm(container);
 
-    await user.click(screen.getByRole('button', { name: 'EXECUTE_SEND' }));
+    await user.click(screen.getByRole('button', { name: copy.form.submit }));
     await flushMicrotasks();
 
-    expect(screen.getByText('✓ message sent')).toBeVisible();
+    expect(screen.getByText(copy.success.title)).toBeVisible();
     expect(messageStore.getFieldId(), 'no field left to focus once the form is gone').toBeNull();
   });
 
@@ -225,13 +239,13 @@ describe('contact form message store', () => {
       const user = await fillValidForm(first.container);
       expect(messageStore.getSnapshot()).not.toBe('');
 
-      await user.click(screen.getByRole('button', { name: 'EXECUTE_SEND' }));
+      await user.click(screen.getByRole('button', { name: copy.form.submit }));
       await flushMicrotasks();
 
       expect(messageStore.getSnapshot(), 'the sent text must not outlive the send').toBe('');
       first.unmount();
       render(<ContactForm {...contactFormProps(SITE_LOCALE.en)} />);
-      expect(screen.getByRole('textbox', { name: '$ message:' })).toHaveValue('');
+      expect(screen.getByRole('textbox', { name: copy.form.messageLabel })).toHaveValue('');
     },
   );
 });
