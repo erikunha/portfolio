@@ -92,7 +92,7 @@ function PluginChainMobile({
 function SessionHeaderMobile({ mixer, copy }: { mixer: DawMixer; copy: DawMixerCopy }) {
   return (
     <div
-      className="text-xs text-signal-400 leading-ratio-1-8 border-b border-(color:--color-border) px-(--mixer-gutter) py-inset tracking-lg mx-session-header-tint"
+      className="text-xs text-signal-400 leading-ratio-1-8 border-b border-(color:--color-border) mx-gutter py-inset mx-session-line mx-session-header-tint"
       data-testid="session-header-mobile"
     >
       <div>
@@ -111,7 +111,7 @@ function MixLegendMobile({ mixer, copy }: { mixer: DawMixer; copy: DawMixerCopy 
   if (!lead) return null;
   return (
     <div
-      className="flex flex-col gap-tight px-(--mixer-gutter) py-2 border-b border-(color:--color-signal-quiet) bg-(color:--color-mixer-lead-tint) text-xs tracking-4xl text-signal-400 uppercase"
+      className="flex flex-col gap-tight mx-gutter py-2 border-b border-(color:--color-signal-quiet) bg-(color:--color-mixer-lead-tint) text-xs tracking-4xl text-signal-400 uppercase"
       aria-hidden="true"
     >
       <span>
@@ -204,7 +204,7 @@ function ChannelMobile({ ch, copy }: { ch: DawMixerChannel; copy: DawMixerCopy }
   return (
     <div
       className={cn(
-        'relative border-b border-(color:--color-signal-quiet) px-(--mixer-gutter) pt-4 pb-panel-wide flex flex-col gap-3',
+        'relative border-b border-(color:--color-signal-quiet) mx-gutter pt-4 pb-panel-wide flex flex-col gap-3',
         ch.focused
           ? 'bg-(color:--color-accent-tint-light) channel-row-focused'
           : 'bg-(color:--color-mixer-row-tint)',

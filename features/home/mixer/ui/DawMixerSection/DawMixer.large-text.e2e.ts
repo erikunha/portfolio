@@ -23,6 +23,46 @@ const MIXERS = [
   },
 ] as const;
 
+const GUTTERS = [
+  {
+    name: 'phone',
+    touch: true,
+    width: WIDTH.PHONE,
+    row: '[data-testid^="channel-mobile-"]',
+    px: 14,
+  },
+  {
+    name: 'wide',
+    touch: false,
+    width: WIDTH.DESKTOP,
+    row: '.daw-channel-row:not(.daw-mixer-labels)',
+    px: 18,
+  },
+] as const;
+
+for (const gutter of GUTTERS) {
+  test.describe(`the ${gutter.name} mixer at normal text @cross-browser`, () => {
+    test.use({ hasTouch: gutter.touch, isMobile: gutter.touch });
+
+    test('keeps its side gutter on every channel', async ({ page }) => {
+      await page.setViewportSize({ width: gutter.width, height: VIEWPORT_HEIGHT });
+      await gotoSettled(page, '/');
+      const rows = page.locator(gutter.row);
+      await rows.first().scrollIntoViewIfNeeded();
+
+      const sides = await rows.evaluateAll((nodes) =>
+        nodes.flatMap((node) => {
+          const style = getComputedStyle(node);
+          return [style.paddingLeft, style.paddingRight];
+        }),
+      );
+
+      expect(sides.length, 'the channels were not found').toBeGreaterThan(0);
+      expect(new Set(sides)).toEqual(new Set([`${gutter.px}px`]));
+    });
+  });
+}
+
 for (const mixer of MIXERS) {
   test.describe(`the ${mixer.name} mixer with large text @cross-browser`, () => {
     test.use({ hasTouch: mixer.touch, isMobile: mixer.touch });

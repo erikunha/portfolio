@@ -164,6 +164,7 @@
   }
 
   .guitar-details {
+    container: details / inline-size;
     display: flex;
     flex-direction: column;
     min-width: 0;
@@ -192,6 +193,12 @@
     gap: var(--border-width);
     border: var(--border-width) solid var(--color-signal-quiet);
     background: var(--color-signal-quiet);
+  }
+
+  @container details (width < 22rem) {
+    .guitar-stats {
+      grid-template-columns: minmax(0, 1fr);
+    }
   }
 
   .guitar-stat {
@@ -284,7 +291,7 @@
     }
 
     .guitar-node-heading {
-      flex: 1 1 8em;
+      flex: 1 1 auto;
     }
 
     .guitar-node-subtitle,

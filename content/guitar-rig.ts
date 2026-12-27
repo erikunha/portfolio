@@ -13,7 +13,7 @@ export const GUITAR_MODULE_MOBILE_HEADER = 'GUITAR_RIG + MIX';
 const eqSpectrumFor = (locale: SiteLocale): z.input<typeof GuitarRigSchema>['eqSpectrum'] => {
   const pt = locale === SITE_LOCALE.pt;
   return {
-    label: `${pt ? 'SOLO' : 'LEAD'} · Gretsch → HX → IR → FOH`,
+    label: `${pt ? 'SOLO' : 'LEAD'} · Gretsch → HX → FOH`,
     ariaLabel: {
       prefix: pt
         ? 'Espectro ao vivo da guitarra solo sob sua curva de EQ'
