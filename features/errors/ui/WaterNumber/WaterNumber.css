@@ -11,10 +11,10 @@
     margin: 0 0 9.73em;
     color: var(--color-accent);
     font-family: var(--font-mono);
-    font-size: 0.9375rem;
+    font-size: 0.78125rem;
     font-weight: 700;
     --leading: 0.934;
-    letter-spacing: 0.1875rem;
+    letter-spacing: 0.2em;
   }
 
   .water-number[data-code="500"] pre {
@@ -32,7 +32,7 @@
   @media (width < theme(--viewport-md)) {
     .water-number pre {
       margin-bottom: 7.77em;
-      font-size: min(0.8125rem, 3.4vw);
+      font-size: min(0.5625rem, 2.35vw);
       --leading: 0.923;
       letter-spacing: 0.0923em;
     }
@@ -53,7 +53,7 @@
       .water-number pre,
       .water-number[data-code="500"] pre {
         margin-bottom: 4em;
-        font-size: min(0.625rem, 2.6vw);
+        font-size: min(0.5rem, 2.1vw);
       }
 
       .water-number[data-code="404"] pre {
@@ -74,10 +74,6 @@
 
   .water-number ~ * {
     position: relative;
-  }
-
-  body:has(.water-number) > canvas {
-    translate: 0 -200%;
   }
 
   @media screen {
