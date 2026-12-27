@@ -2,6 +2,7 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { gitText } from './git.ts';
 import { importClosure } from './import-closure.ts';
+import { readOnce } from './read-once.ts';
 
 type InputGroup = 'lighthouse' | 'inp' | 'axe' | 'components';
 
@@ -107,24 +108,20 @@ interface Sources {
   everySpec: ReadonlySet<string>;
   pageSpecs: readonly string[];
   shipped: () => ReadonlySet<string>;
+  changedSince: (oldTree: string) => readonly string[];
 }
 
 const isUnimportedHelper = (file: string, { everySpec }: Sources): boolean =>
   PAGE_TEST_SOURCE.test(file) && !PAGE_SPEC.test(file) && !everySpec.has(file);
 
 function pageReachOf(sources: Sources): Checkout['pageReach'] {
-  const { root, tracked, opaque, pageSpecs, shipped } = sources;
-  const closures = new Map<string, string[]>();
-  const closureOf = (spec: string): string[] => {
-    const closure = closures.get(spec) ?? importClosure([spec], root);
-    closures.set(spec, closure);
-    return closure;
-  };
+  const { root, tracked, opaque, pageSpecs, shipped, changedSince } = sources;
+  const closureOf = readOnce((spec: string) => importClosure([spec], root));
   const readsFiles = (file: string): boolean =>
     SOURCE_FILE.test(file) && FILE_READER.test(readFileSync(join(root, file), 'utf8'));
 
   return (oldTree) => {
-    const changed = new Set(changedFiles(oldTree, 'HEAD', root));
+    const changed = new Set(changedSince(oldTree));
     if (changed.size === 0) return { specs: [] };
     const removed = [...changed].find((file) => !tracked.has(file));
     if (removed !== undefined) return { everything: `${removed} was deleted or renamed` };
@@ -159,10 +156,11 @@ export function inspectCheckout(root: string): Checkout {
     (file) => TEST_CODE.test(file) && COMPUTED_IMPORT.test(readFileSync(join(root, file), 'utf8')),
   );
 
-  const inputsOf = (group: InputGroup): Set<string> => {
+  const inputsOf = readOnce((group: InputGroup): Set<string> => {
     const roots = GROUP_ROOTS[group];
     return new Set(roots === null ? shipped : [...shipped, ...closureOf(roots)]);
-  };
+  });
+  const changedSince = readOnce((oldTree: string) => changedFiles(oldTree, 'HEAD', root));
 
   const pageSpecs = sources.filter((file) => PAGE_TEST_SOURCE.test(file) && PAGE_SPEC.test(file));
   const shared: Sources = {
@@ -172,11 +170,12 @@ export function inspectCheckout(root: string): Checkout {
     everySpec,
     pageSpecs,
     shipped: () => inputsOf('lighthouse'),
+    changedSince,
   };
 
   return {
     differing(group, oldTree) {
-      const changed = changedFiles(oldTree, 'HEAD', root);
+      const changed = changedSince(oldTree);
       if (changed.length === 0) return null;
       if (opaque !== undefined) return `${opaque} computes an import`;
       const inputs = inputsOf(group);

@@ -1,5 +1,4 @@
 import type { Page } from '@playwright/test';
-import { KNOWN_ZONES } from '@/content/world-map';
 import { scrollToClockPanel } from '@/tests/e2e/_helpers/contact-journey';
 import {
   RESERVED_BAND_WIDTHS,
@@ -14,11 +13,9 @@ const SUBPIXEL_PX = 1;
 const ISLAND_READY_TIMEOUT_MS = 20_000;
 const OFF_HOURS = new Date('2026-11-07T15:00:00Z');
 const ONLINE = new Date('2026-11-02T15:00:00Z');
-const NARROWEST_SIDE_BY_SIDE_MAP_WIDTHS = [480, 491];
-const MAP_LABEL_WIDTHS = [
-  ...NARROWEST_SIDE_BY_SIDE_MAP_WIDTHS,
+const DOCKED_LABEL_WIDTHS = [
+  WIDTH.PHONE_NARROW,
   WIDTH.PHONE_LANDSCAPE,
-  WIDTH.ZOOM_200_SMALL,
   WIDTH.TABLET,
   WIDTH.DESKTOP,
 ];
@@ -122,63 +119,37 @@ for (const { name, path, locale } of LOCALES) {
   test.describe(`the map labels, ${name}`, () => {
     test.use({ locale, timezoneId: 'Europe/Berlin' });
 
-    test('stay inside the map and cover no pin or other label for any zone with a known place', {
+    test('sit under the map, one above the other, across the panel', {
       tag: '@cross-browser',
     }, async ({ page }) => {
       await freezeMotion(page);
       await page.clock.setFixedTime(ONLINE);
       await page.goto(path);
       await openLivePanel(page);
-      const zones = await page.evaluate(
-        (keys) =>
-          keys.map(
-            (timeZone) => new Intl.DateTimeFormat('en-US', { timeZone }).resolvedOptions().timeZone,
-          ),
-        Object.keys(KNOWN_ZONES),
-      );
-      const search = page.locator('.ctz-input');
 
-      const covered: string[] = [];
-      for (const width of MAP_LABEL_WIDTHS) {
+      const misplaced: string[] = [];
+      for (const width of DOCKED_LABEL_WIDTHS) {
         await atWidth(page, width);
-        for (const zone of zones) {
-          await search.fill(zone);
-          await search.press('ArrowDown');
-          await search.press('Enter');
-          await expect(page.getByTestId('ctz-detected')).toContainText(zone);
-          const hits = await panel(page).evaluate((root) => {
-            const boxes = (selector: string) =>
-              [...root.querySelectorAll<HTMLElement>(selector)].map((element) => ({
-                id: `${element.className} ${element.dataset.tone}`,
-                box: element.getBoundingClientRect(),
-              }));
-            const cross = (a: DOMRect, b: DOMRect) =>
-              a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom;
-            const labels = boxes('.ctz-label');
-            const [first, second] = labels;
-            const map = root.querySelector('.ctz-map')?.getBoundingClientRect() ?? new DOMRect();
-            const outside = (box: DOMRect) =>
-              box.left < map.left - 1 ||
-              box.right > map.right + 1 ||
-              box.top < map.top - 1 ||
-              box.bottom > map.bottom + 1;
-            return [
-              ...labels
-                .filter((label) => outside(label.box))
-                .map((label) => `${label.id} leaves the map`),
-              ...labels.flatMap((label) =>
-                boxes('.ctz-pin')
-                  .filter((pin) => cross(label.box, pin.box))
-                  .map((pin) => `${label.id} covers ${pin.id}`),
-              ),
-              ...(first && second && cross(first.box, second.box) ? ['labels cross'] : []),
-            ];
-          });
-          covered.push(...hits.map((hit) => `${width}px ${zone}: ${hit}`));
-        }
+        const faults = await panel(page).evaluate((root) => {
+          const box = (selector: string) =>
+            root.querySelector(selector)?.getBoundingClientRect() ?? new DOMRect();
+          const map = box('.ctz-map-frame');
+          const erik = box('[data-testid="ctz-label-erik"]');
+          const you = box('[data-testid="ctz-label-you"]');
+          const spans = (label: DOMRect) =>
+            label.height > 0 &&
+            Math.abs(label.left - map.left) < 1 &&
+            Math.abs(label.right - map.right) < 1;
+          return [
+            ...(erik.top >= map.bottom ? [] : ['the first label is on the map']),
+            ...(you.top >= erik.bottom ? [] : ['the second label is not under the first']),
+            ...(spans(erik) && spans(you) ? [] : ['a label does not span the panel']),
+          ];
+        });
+        misplaced.push(...faults.map((fault) => `${width}px: ${fault}`));
       }
 
-      expect(covered, 'labels that leave the map, hide a pin or hide each other').toEqual([]);
+      expect(misplaced, 'labels out of the column under the map').toEqual([]);
     });
   });
 

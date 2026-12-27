@@ -31,8 +31,6 @@ const HOLIDAYS = [CHRISTMAS, NEW_YEAR];
 const FULL_CIRCLE_DEGREES = 360;
 const PIN_NUDGE_DISTANCE = 30;
 const PIN_NUDGE_OFFSET = { x: -14, y: -10 } as const;
-const NEAR_DISTANCE = 60;
-const ERIK_LABEL_REACH_Y = 80;
 const ROUTE_LIFT = 50;
 const COORDINATE_DECIMALS = 2;
 
@@ -52,17 +50,11 @@ export type Overlap = {
 };
 export type ErikAvailability = { online: boolean; hoursUntilBack: number };
 export type MapPoint = { x: number; y: number };
-export type LabelSide = 'left' | 'right';
 export type PinLayout = {
   erik: MapPoint;
   visitor: MapPoint | null;
-  near: boolean;
   route: string | null;
-  erikSide: LabelSide;
-  visitorSide: LabelSide;
 };
-
-const RIGHT_LABEL_LIMIT_SHARE = 0.667;
 
 const mod = (value: number, modulus: number) => ((value % modulus) + modulus) % modulus;
 const clamp = (value: number, min: number, max: number) => Math.min(max, Math.max(min, value));
@@ -145,15 +137,13 @@ const withinBox = (a: MapPoint, b: MapPoint, distance: number) =>
 export function layoutPins(visitor: { lat: number; lon: number } | null): PinLayout {
   const erik = projectToMap(ERIK_PIN.lat, ERIK_PIN.lon);
   if (!visitor) {
-    return { erik, visitor, near: false, route: null, erikSide: 'right', visitorSide: 'right' };
+    return { erik, visitor, route: null };
   }
   const projected = projectToMap(visitor.lat, visitor.lon);
   const nudged = withinBox(projected, erik, PIN_NUDGE_DISTANCE);
   const pin = nudged
     ? { x: erik.x + PIN_NUDGE_OFFSET.x, y: erik.y + PIN_NUDGE_OFFSET.y }
     : projected;
-  const near = withinBox(pin, erik, NEAR_DISTANCE);
-  const underErikLabel = pin.x > erik.x && erik.y - pin.y < ERIK_LABEL_REACH_Y;
   const route = nudged
     ? null
     : `M${roundCoordinate(erik.x)} ${roundCoordinate(erik.y)} Q${roundCoordinate((erik.x + pin.x) / 2)} ${roundCoordinate(Math.min(erik.y, pin.y) - ROUTE_LIFT)} ${roundCoordinate(pin.x)} ${roundCoordinate(pin.y)}`;
@@ -161,9 +151,6 @@ export function layoutPins(visitor: { lat: number; lon: number } | null): PinLay
   return {
     erik,
     visitor: pin,
-    near,
     route,
-    erikSide: !near && underErikLabel ? 'left' : 'right',
-    visitorSide: near || pin.x > MAP_WIDTH * RIGHT_LABEL_LIMIT_SHARE ? 'left' : 'right',
   };
 }

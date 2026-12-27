@@ -1,12 +1,6 @@
 import type { CSSProperties } from 'react';
 import { DOT_GAP_PX, DOT_PX, type LandPaths } from '@/lib/timezone/land-paths';
-import {
-  type LabelSide,
-  MAP_HEIGHT,
-  MAP_WIDTH,
-  type MapPoint,
-  type PinLayout,
-} from '@/lib/timezone/overlap';
+import { MAP_HEIGHT, MAP_WIDTH, type MapPoint, type PinLayout } from '@/lib/timezone/overlap';
 
 const PERCENT = 100;
 const VIEW_BOX = `0 0 ${MAP_WIDTH} ${MAP_HEIGHT}`;
@@ -28,33 +22,9 @@ const pinStyle = (point: MapPoint): CSSProperties => ({
   top: percentY(point),
 });
 
-const labelStyle = (point: MapPoint): CSSProperties =>
-  ({ '--ctz-x': percentX(point), '--ctz-y': percentY(point) }) as CSSProperties;
-
-function Label({
-  id,
-  tone,
-  side,
-  place,
-  point,
-  label,
-}: {
-  id: string;
-  tone: string;
-  side: LabelSide;
-  place: 'above' | 'below';
-  point: MapPoint;
-  label: MapLabel;
-}) {
+function Label({ id, tone, label }: { id: string; tone: string; label: MapLabel }) {
   return (
-    <div
-      className="ctz-label"
-      data-tone={tone}
-      data-side={side}
-      data-place={place}
-      data-testid={id}
-      style={labelStyle(point)}
-    >
+    <div className="ctz-label" data-tone={tone} data-testid={id}>
       <span className="ctz-label-caption">{label.caption}</span>
       <span className="ctz-label-time">{label.time}</span>
     </div>
@@ -120,23 +90,9 @@ export function ContactTimezoneMap({
       </div>
       {live ? (
         <div className="ctz-labels" aria-hidden="true">
-          <Label
-            id="ctz-label-erik"
-            tone="erik"
-            side={live.layout.erikSide}
-            place="below"
-            point={live.layout.erik}
-            label={live.erik}
-          />
+          <Label id="ctz-label-erik" tone="erik" label={live.erik} />
           {live.layout.visitor && live.you ? (
-            <Label
-              id="ctz-label-you"
-              tone="you"
-              side={live.layout.visitorSide}
-              place="above"
-              point={live.layout.visitor}
-              label={live.you}
-            />
+            <Label id="ctz-label-you" tone="you" label={live.you} />
           ) : null}
         </div>
       ) : null}

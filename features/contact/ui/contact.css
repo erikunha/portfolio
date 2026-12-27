@@ -502,22 +502,12 @@
     }
   }
 
-  .contact-timezone > .ab-body {
-    container: ctz-column / inline-size;
-  }
-
   .ctz-host {
     min-height: var(--ctz-host-min, 0);
     min-inline-size: 0;
     margin: 0;
     padding: 0;
     border: 0;
-  }
-
-  @container ctz-column not (max-width: 24rem) {
-    .ctz-host {
-      min-height: var(--ctz-host-wide-min, var(--ctz-host-min, 0));
-    }
   }
 
   @media (scripting: none) {
@@ -527,96 +517,70 @@
   }
 
   .contact-timezone[data-locale="en"] {
-    --ctz-host-min: 59.6rem;
+    --ctz-host-min: 59.25rem;
   }
 
   .contact-timezone[data-locale="pt"] {
-    --ctz-host-min: 63.4rem;
+    --ctz-host-min: 62.3rem;
   }
 
   @media (min-width: theme(--viewport-narrow)) {
     .contact-timezone[data-locale="en"] {
-      --ctz-host-min: 59.4rem;
-      --ctz-host-wide-min: 46.65rem;
+      --ctz-host-min: 57.6rem;
     }
 
     .contact-timezone[data-locale="pt"] {
-      --ctz-host-min: 59.75rem;
-      --ctz-host-wide-min: 50.6rem;
-    }
-  }
-
-  @media (min-width: theme(--viewport-phone)) {
-    .contact-timezone[data-locale="en"] {
-      --ctz-host-min: 58rem;
-      --ctz-host-wide-min: 48.5rem;
-    }
-
-    .contact-timezone[data-locale="pt"] {
-      --ctz-host-min: 59.35rem;
-      --ctz-host-wide-min: 52.45rem;
+      --ctz-host-min: 59.85rem;
     }
   }
 
   @media (min-width: 32rem) {
     .contact-timezone[data-locale="en"] {
-      --ctz-host-min: 51.45rem;
-      --ctz-host-wide-min: initial;
+      --ctz-host-min: 59.25rem;
     }
 
     .contact-timezone[data-locale="pt"] {
-      --ctz-host-min: 53.1rem;
-      --ctz-host-wide-min: initial;
+      --ctz-host-min: 59.35rem;
     }
   }
 
   @media (min-width: 40rem) {
     .contact-timezone[data-locale="en"] {
-      --ctz-host-min: 54.55rem;
+      --ctz-host-min: 62.35rem;
     }
 
     .contact-timezone[data-locale="pt"] {
-      --ctz-host-min: 54.55rem;
-    }
-  }
-
-  @media (min-width: theme(--viewport-md)) {
-    .contact-timezone[data-locale="en"] {
-      --ctz-host-min: 53.75rem;
-    }
-
-    .contact-timezone[data-locale="pt"] {
-      --ctz-host-min: 53.75rem;
+      --ctz-host-min: 62.35rem;
     }
   }
 
   @media (min-width: theme(--viewport-split)) {
     .contact-timezone[data-locale="en"] {
-      --ctz-host-min: 52.55rem;
+      --ctz-host-min: 60.35rem;
     }
 
     .contact-timezone[data-locale="pt"] {
-      --ctz-host-min: 52.55rem;
+      --ctz-host-min: 60.35rem;
     }
   }
 
   @media (min-width: theme(--viewport-lg)) {
     .contact-timezone[data-locale="en"] {
-      --ctz-host-min: 57.65rem;
+      --ctz-host-min: 55.25rem;
     }
 
     .contact-timezone[data-locale="pt"] {
-      --ctz-host-min: 57.85rem;
+      --ctz-host-min: 57.1rem;
     }
   }
 
   @media (min-width: theme(--viewport-xl)) {
     .contact-timezone[data-locale="en"] {
-      --ctz-host-min: 53.7rem;
+      --ctz-host-min: 51.25rem;
     }
 
     .contact-timezone[data-locale="pt"] {
-      --ctz-host-min: 55rem;
+      --ctz-host-min: 55.15rem;
     }
   }
 
@@ -673,32 +637,6 @@
     gap: var(--spacing-2);
   }
 
-  @container ctz (width < 48ch) {
-    .ctz-detected {
-      min-height: 2lh;
-    }
-
-    .ctz-overlap {
-      min-height: calc(2lh + var(--spacing-3) + var(--border-width));
-    }
-  }
-
-  @container ctz (width < 62ch) {
-    [data-locale="pt"] .ctz-detected {
-      min-height: 2lh;
-    }
-
-    [data-locale="pt"] .ctz-overlap {
-      min-height: calc(2lh + var(--spacing-3) + var(--border-width));
-    }
-  }
-
-  @container ctz (width < 40ch) {
-    .ctz-place {
-      display: block;
-    }
-  }
-
   .ctz-dot {
     --status-dot-size: var(--spacing-2);
     --status-dot-color: currentcolor;
@@ -730,11 +668,6 @@
 
   .ctz-clock-link {
     color: var(--color-text-secondary);
-  }
-
-  .ctz-map {
-    position: relative;
-    container-type: inline-size;
   }
 
   .ctz-map-frame {
@@ -769,8 +702,7 @@
     animation: ctz-march 1.2s linear infinite;
   }
 
-  .ctz-overlay,
-  .ctz-labels {
+  .ctz-overlay {
     position: absolute;
     inset: 0;
     pointer-events: none;
@@ -795,49 +727,19 @@
     animation: ctz-pulse 1.6s ease-out infinite;
   }
 
-  .ctz-label {
-    --ctz-label-full-width: 7rem;
-    --ctz-label-width: var(--ctz-label-full-width);
-    --ctz-label-lift: 2.75rem;
-    --ctz-label-gap: 0.625rem;
-    --ctz-label-box: calc(
-      2 *
-      var(--border-width) +
-      2 *
-      var(--spacing-1) +
-      (var(--text-xs) + var(--text-sm)) *
-      var(--leading)
-    );
-    --ctz-label-max-left: calc(100% - var(--ctz-label-width));
-    --ctz-label-max-top: calc(100% - var(--ctz-label-box));
-
-    position: absolute;
-    left: clamp(0px, calc(var(--ctz-x) + var(--ctz-label-gap)), var(--ctz-label-max-left));
-    top: clamp(0px, calc(var(--ctz-y) + var(--ctz-label-gap)), var(--ctz-label-max-top));
+  .ctz-labels {
     display: flex;
     flex-direction: column;
-    width: var(--ctz-label-width);
+    gap: var(--spacing-2);
+    margin-top: var(--spacing-2);
+  }
+
+  .ctz-label {
+    display: flex;
+    flex-direction: column;
     padding: var(--spacing-1) var(--spacing-2);
     border: var(--border-width) solid var(--color-text);
     background: var(--color-surface);
-  }
-
-  .ctz-label[data-side="left"] {
-    --ctz-label-width: min(var(--ctz-label-full-width), calc(var(--ctz-x) - var(--spacing-1)));
-
-    left: clamp(
-      0px,
-      calc(var(--ctz-x) - var(--ctz-label-gap) - var(--ctz-label-width)),
-      var(--ctz-label-max-left)
-    );
-  }
-
-  .ctz-label[data-place="above"] {
-    top: clamp(
-      0px,
-      calc(var(--ctz-y) - var(--ctz-label-lift) - var(--ctz-label-gap)),
-      var(--ctz-label-max-top)
-    );
   }
 
   .ctz-label[data-tone="erik"] {
@@ -1116,23 +1018,6 @@
   @keyframes ctz-march {
     to {
       stroke-dashoffset: -8;
-    }
-  }
-
-  @container (max-width: 24rem) {
-    .ctz-labels {
-      position: static;
-      display: flex;
-      flex-direction: column;
-      gap: var(--spacing-2);
-      margin-top: var(--spacing-2);
-    }
-
-    .ctz-label {
-      position: static;
-      flex: 1 1 0;
-      width: auto;
-      min-width: 0;
     }
   }
 
