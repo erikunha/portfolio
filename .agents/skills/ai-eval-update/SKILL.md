@@ -26,8 +26,8 @@ maintenance details.
   `Waiting: add the ai-eval label (remove it first if on) to run it, about US$1`.
   Red means a failure: the last eval did not pass, or a step broke.
   A pull request created with the label also sends a `labeled` event, and that event pays once.
-  A Dependabot event never pays. The workflow never removes the label. The standing coverage is
-  the weekly `ask-eval` workflow on `main`, which can also be dispatched by hand on any branch.
+  A Dependabot event never pays. The workflow never removes the label. No schedule runs the
+  eval: the `ask-eval` workflow is dispatched by hand, on `main` or any branch.
 
 ## Run it
 
@@ -167,8 +167,9 @@ Adding a request per item (retries, extra turns) means raising that size.
   cost breakdown: `featureCostUsd` is the production per-answer spend, metered from the route's token usage for `featureCostMeasuredAnswers` answers (the rest are filled with the metered mean, or an estimate when none resolved), `judgeCostUsd` is
   grading overhead and includes BOTH the calibration and corpus judge calls, every repeat included).
 - Live: Upstash Redis key `ask:eval:latest` (`ASK_EVAL_RESULT_KEY` in `features/ask/wire/result-key.ts`, imported by
-  `features/ask/server/metrics.ts` and `evals/ask/run-evaluation.ts`); the metrics panel reads this one location. When the panel shows an old
-  date, read the last `ask-eval.yml` run on `main` first: the publish needs `EVAL_PUBLISH_REDIS_REST_URL`
+  `features/ask/server/metrics.ts` and `evals/ask/run-evaluation.ts`); the metrics panel reads this one location. An old date is expected: the
+  key changes only on a dispatch on `main`. When a dispatch leaves the date as it was, read that
+  `ask-eval.yml` run first: the publish needs `EVAL_PUBLISH_REDIS_REST_URL`
   (an http(s) address) and `EVAL_PUBLISH_REDIS_REST_TOKEN`, and the run exits 1 naming the variable when
   either is missing or malformed. Off `main` the workflow passes
   neither and skips the publish.

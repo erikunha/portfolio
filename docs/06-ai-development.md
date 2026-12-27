@@ -265,14 +265,15 @@ The run writes `ask-eval-result.json`: the aggregate, per-item grades with a `tr
 **Redis and publishing.** Every run removes the Redis credentials from its environment at start, so the in-process route never writes `ask:log`, `ask:guard` or refusal counters to production. The fail-open Redis parts are skipped with one warn per process and one notice line.
 
 Publishing the aggregate to `ask:eval:latest` (read by `features/ask/server/metrics.ts`) needs `EVAL_PUBLISH=1` and Redis credentials.
-Only the `ask-eval.yml` workflow (weekly schedule and manual dispatch) sets the flag, and only on `refs/heads/main`.
+Only the `ask-eval.yml` workflow (manual dispatch) sets the flag, and only on `refs/heads/main`.
+No schedule runs it, so a change the provider makes behind the same model id is noticed only by the next paid eval.
 It maps `UPSTASH_REDIS_REST_URL` and `UPSTASH_REDIS_REST_TOKEN` from the `EVAL_PUBLISH_REDIS_REST_URL` and `EVAL_PUBLISH_REDIS_REST_TOKEN` secrets, a Redis ACL user that can only `SET ask:eval:latest`.
 The credentials come back only around the one `publishAggregate` call, so a local run never writes production data.
 
 With the flag set, a missing or malformed credential pair fails the run before any model call.
 The message names the variable and never prints the value.
 A failed Redis write exits 1 after the result file is written, so a stale `ask:eval:latest` cannot pass as a green run.
-The Measured panel labels `ASK_EVAL.JSON` stale when the published `featureModel` is not the current `ASK_MODEL`, is absent, or the run is older than a week.
+The Measured panel labels `ASK_EVAL.JSON` stale when the published `featureModel` is not the current `ASK_MODEL`, or is absent. Age alone does not label it: the heading shows the date of the run.
 
 `AI Eval` in `.github/workflows/ai-eval.yml` is a required check. It never publishes.
 It covers an open pull request from this repository whose diff touches the LLM path:
