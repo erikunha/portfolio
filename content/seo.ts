@@ -220,12 +220,42 @@ const personDescriptionPt = localizeDecimals(
   SITE_LOCALE.pt,
 );
 
+const LANGUAGE_WORD_PT: Record<string, string> = {
+  Portuguese: 'Português',
+  English: 'Inglês',
+  Spanish: 'Espanhol',
+  French: 'Francês',
+  native: 'nativo',
+};
+
+const languageWordPt = (word: string): string => LANGUAGE_WORD_PT[word] ?? word;
+
 export const personSchemas = {
   [SITE_LOCALE.en]: personSchema,
   [SITE_LOCALE.pt]: {
     ...personSchema,
     image: `${social.site}${OG_IMAGE_PATHS[SITE_LOCALE.pt]}`,
     description: personDescriptionPt,
+    jobTitle: profilePresentation[SITE_LOCALE.pt].title,
+    knowsLanguage: personSchema.knowsLanguage.map((language) => ({
+      ...language,
+      name: languageWordPt(language.name),
+      alternateName: languageWordPt(language.alternateName),
+    })),
+    nationality: { ...personSchema.nationality, name: profilePresentation[SITE_LOCALE.pt].country },
+    hasOccupation: {
+      ...personSchema.hasOccupation,
+      name: profilePresentation[SITE_LOCALE.pt].title,
+      occupationLocation: {
+        ...personSchema.hasOccupation.occupationLocation,
+        name: profilePresentation[SITE_LOCALE.pt].country,
+      },
+      skills: personSchema.hasOccupation.skills.replace(
+        'LLM Systems and Evaluation, Agents',
+        'Sistemas de LLM e Evals, Agentes',
+      ),
+      experienceRequirements: `mais de ${YEARS_OF_EXPERIENCE} anos`,
+    },
     memberOf: {
       ...personSchema.memberOf,
       description: `Co-organizador de conferência, ${communityEvent[SITE_LOCALE.pt].year}. ${communityEvent[SITE_LOCALE.pt].bullets[0]}`,

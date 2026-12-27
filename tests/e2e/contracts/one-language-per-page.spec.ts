@@ -1,4 +1,5 @@
 import type { APIRequestContext, Page } from '@playwright/test';
+import { isKeptAsWritten } from '@/content/kept-terms';
 import { ShellCommand } from '@/content/shell-ui';
 import { SITE_HTML_LANG, SITE_LOCALE, type SiteLocale } from '@/content/site-locale';
 import { VIEWPORTS } from '@/tests/e2e/_helpers/geometry';
@@ -11,6 +12,8 @@ const SCROLL_STOPS = 'main section:visible, footer:visible';
 const PAGE_TIMEOUT_MS = 30_000;
 const SPEC_TIMEOUT_MS = 180_000;
 const MAX_WORDS_KEPT_AS_WRITTEN = 12;
+const NOT_OUR_COPY = '[data-from-feed], .ctz';
+const SOURCE_CODE = 'pre, code, kbd';
 
 const LOCAL_COMMANDS: readonly string[] = Object.values(ShellCommand).filter(
   (command) => command !== ShellCommand.Clear && command !== ShellCommand.AskPrefix,
@@ -29,6 +32,8 @@ interface Found {
   source: string;
   keptAsWritten: boolean;
   ownLang: string;
+  sourceCode: boolean;
+  wholes: string[];
 }
 
 interface RoutePair {
@@ -81,81 +86,98 @@ async function runLocalCommands(page: Page): Promise<void> {
 }
 
 const collect = (page: Page): Promise<Found[]> =>
-  page.evaluate(() => {
-    const ATTRIBUTES = [
-      'aria-label',
-      'aria-valuetext',
-      'aria-description',
-      'aria-roledescription',
-      'alt',
-      'placeholder',
-      'title',
-    ];
-    const META = [
-      'meta[name="description"]',
-      'meta[property="og:title"]',
-      'meta[property="og:description"]',
-      'meta[property="og:image:alt"]',
-      'meta[name="twitter:title"]',
-      'meta[name="twitter:description"]',
-      'meta[name="twitter:image:alt"]',
-    ];
-    const found: Found[] = [];
-    const add = (text: string, source: string, element: Element | null) => {
-      const clean = text.replace(/\s+/g, ' ').trim();
-      if (!/\p{L}/u.test(clean)) return;
-      const tagged = element?.closest('[lang]');
-      found.push({
-        text: clean,
-        source,
-        keptAsWritten: Boolean(element?.closest('[translate="no"]')),
-        ownLang:
-          tagged && tagged !== document.documentElement ? (tagged.getAttribute('lang') ?? '') : '',
-      });
-    };
-    const describe = (element: Element) =>
-      `${element.tagName.toLowerCase()}${element.classList.length ? `.${[...element.classList].join('.')}` : ''}`;
-    const visit = (element: Element, host: Element | null) => {
-      if (['SCRIPT', 'STYLE', 'TEMPLATE', 'NEXT-ROUTE-ANNOUNCER'].includes(element.tagName)) return;
-      const owner = host ?? element;
-      for (const name of ATTRIBUTES) {
-        const value = element.getAttribute(name);
-        if (value) add(value, `${describe(element)}[${name}]`, owner);
+  page.evaluate(
+    ({ notOurCopy, sourceCode }) => {
+      const ATTRIBUTES = [
+        'aria-label',
+        'aria-valuetext',
+        'aria-description',
+        'aria-roledescription',
+        'alt',
+        'placeholder',
+        'title',
+      ];
+      const META = [
+        'meta[name="description"]',
+        'meta[property="og:title"]',
+        'meta[property="og:description"]',
+        'meta[property="og:image:alt"]',
+        'meta[name="twitter:title"]',
+        'meta[name="twitter:description"]',
+        'meta[name="twitter:image:alt"]',
+      ];
+      const found: Found[] = [];
+      const tidy = (text: string) => text.replace(/\s+/g, ' ').trim();
+      const add = (
+        text: string,
+        source: string,
+        element: Element | null,
+        wholes: Element[] = [],
+      ) => {
+        const clean = tidy(text);
+        if (!/\p{L}/u.test(clean) || element?.closest(notOurCopy)) return;
+        const tagged = element?.closest('[lang]');
+        found.push({
+          text: clean,
+          source,
+          keptAsWritten: Boolean(element?.closest('[translate="no"]')),
+          ownLang:
+            tagged && tagged !== document.documentElement
+              ? (tagged.getAttribute('lang') ?? '')
+              : '',
+          sourceCode: Boolean(element?.closest(sourceCode)),
+          wholes: wholes.map((whole) => tidy(whole.textContent ?? '')),
+        });
+      };
+      const describe = (element: Element) =>
+        `${element.tagName.toLowerCase()}${element.classList.length ? `.${[...element.classList].join('.')}` : ''}`;
+      const visit = (element: Element, host: Element | null) => {
+        if (['SCRIPT', 'STYLE', 'TEMPLATE', 'NEXT-ROUTE-ANNOUNCER'].includes(element.tagName))
+          return;
+        const owner = host ?? element;
+        for (const name of ATTRIBUTES) {
+          const value = element.getAttribute(name);
+          if (value) add(value, `${describe(element)}[${name}]`, owner);
+        }
+        if (element.tagName === 'NOSCRIPT' && !host) {
+          const parsed = new DOMParser().parseFromString(element.textContent ?? '', 'text/html');
+          for (const child of parsed.body.querySelectorAll('*')) visit(child, element);
+          return;
+        }
+        for (const node of element.childNodes) {
+          if (node.nodeType !== Node.TEXT_NODE) continue;
+          const marked = element.closest('[translate="no"]');
+          const wholes = [element.parentElement, marked].filter((whole) => whole !== null);
+          add(node.textContent ?? '', describe(element), owner, wholes);
+        }
+        if (host) return;
+        for (const pseudo of ['::before', '::after']) {
+          const content = getComputedStyle(element, pseudo).content;
+          const quoted = /^"(.*)"$/s.exec(content)?.[1];
+          if (quoted) add(quoted, `${describe(element)}${pseudo}`, element);
+        }
+        for (const child of element.children) visit(child, null);
+      };
+      visit(document.body, null);
+      add(document.title, 'title', document.querySelector('title'));
+      for (const selector of META) {
+        const element = document.head.querySelector(selector) ?? document.querySelector(selector);
+        add(element?.getAttribute('content') ?? '', selector, element);
       }
-      if (element.tagName === 'NOSCRIPT' && !host) {
-        const parsed = new DOMParser().parseFromString(element.textContent ?? '', 'text/html');
-        for (const child of parsed.body.querySelectorAll('*')) visit(child, element);
-        return;
+      const descriptions = (node: unknown) => {
+        if (!node || typeof node !== 'object') return;
+        for (const [key, value] of Object.entries(node)) {
+          if (key === 'description' && typeof value === 'string') add(value, 'json-ld', null);
+          else descriptions(value);
+        }
+      };
+      for (const script of document.querySelectorAll('script[type="application/ld+json"]')) {
+        descriptions(JSON.parse(script.textContent ?? 'null'));
       }
-      for (const node of element.childNodes) {
-        if (node.nodeType === Node.TEXT_NODE) add(node.textContent ?? '', describe(element), owner);
-      }
-      if (host) return;
-      for (const pseudo of ['::before', '::after']) {
-        const content = getComputedStyle(element, pseudo).content;
-        const quoted = /^"(.*)"$/s.exec(content)?.[1];
-        if (quoted) add(quoted, `${describe(element)}${pseudo}`, element);
-      }
-      for (const child of element.children) visit(child, null);
-    };
-    visit(document.body, null);
-    add(document.title, 'title', document.querySelector('title'));
-    for (const selector of META) {
-      const element = document.head.querySelector(selector) ?? document.querySelector(selector);
-      add(element?.getAttribute('content') ?? '', selector, element);
-    }
-    const descriptions = (node: unknown) => {
-      if (!node || typeof node !== 'object') return;
-      for (const [key, value] of Object.entries(node)) {
-        if (key === 'description' && typeof value === 'string') add(value, 'json-ld', null);
-        else descriptions(value);
-      }
-    };
-    for (const script of document.querySelectorAll('script[type="application/ld+json"]')) {
-      descriptions(JSON.parse(script.textContent ?? 'null'));
-    }
-    return found;
-  });
+      return found;
+    },
+    { notOurCopy: NOT_OUR_COPY, sourceCode: SOURCE_CODE },
+  );
 
 async function readPage(page: Page, route: string) {
   await page.goto(route, { timeout: PAGE_TIMEOUT_MS });
@@ -171,9 +193,12 @@ async function readPage(page: Page, route: string) {
 
 const unique = (lines: string[]): string[] => [...new Set(lines)].sort();
 
+const readsInBoth = (entry: Found): boolean =>
+  entry.sourceCode || [entry.text, ...entry.wholes].some(isKeptAsWritten);
+
 const sameInBoth = (mine: Found[], other: Found[]): Found[] => {
   const theirs = new Set(other.map((entry) => entry.text));
-  return mine.filter((entry) => !entry.keptAsWritten && theirs.has(entry.text));
+  return mine.filter((entry) => theirs.has(entry.text) && !readsInBoth(entry));
 };
 
 test.describe('one language per page', () => {

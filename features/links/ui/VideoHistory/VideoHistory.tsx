@@ -81,7 +81,12 @@ export function VideoHistory({ locale, feed }: { locale: SiteLocale; feed: Chann
                   />
                 </span>
                 <span>
-                  <span className="links-history-title" translate="no" lang={FEED_LANG}>
+                  <span
+                    className="links-history-title"
+                    translate="no"
+                    lang={FEED_LANG}
+                    data-from-feed=""
+                  >
                     {video.title}
                   </span>
                   <span className="links-history-meta">

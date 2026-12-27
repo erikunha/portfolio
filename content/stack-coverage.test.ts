@@ -29,6 +29,7 @@ const SPELLED_AS: Readonly<Record<string, string>> = {
   'LIGHTHOUSE CI': 'Lighthouse',
   MONGO: 'MongoDB',
   STENCIL: 'StencilJS',
+  'SEO TÉCNICO': 'technical SEO',
 };
 
 const NOT_IN_PROMPT: Readonly<Record<string, string>> = {

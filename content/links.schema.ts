@@ -25,7 +25,7 @@ export const LinksChannelSchema = z.object({
 
 export const LinksPlaylistSchema = z.object({
   id: z.string().min(1),
-  tag: z.string().min(1),
+  tag: LocalizedTextSchema,
   title: LocalizedTextSchema,
   description: LocalizedTextSchema,
   playlistId: z.string().min(1).optional(),

@@ -12,6 +12,18 @@ const RECEIPT_METRIC_PT: Record<string, string> = {
   RELEASE_TIME: 'TEMPO_DE_RELEASE',
 };
 
+const CREDENTIAL_KEY_PT: Record<string, string> = {
+  ANGULAR_DEVELOPER: 'DESENVOLVEDOR_ANGULAR',
+  ENGLISH: 'INGLÊS',
+  INTL_DEGREE: 'DIPLOMA_INTERNACIONAL',
+  MBA_AI_ENG: 'MBA_ENG_IA',
+  CO_OP_DIPLOMA: 'DIPLOMA_CO_OP',
+  BS_INFO_SYSTEMS: 'BACHARELADO_SI',
+};
+
+export const credentialKeyLabel = (locale: SiteLocale, key: string): string =>
+  locale === SITE_LOCALE.pt ? (CREDENTIAL_KEY_PT[key] ?? key) : key;
+
 const AI_TERM_PT: Record<string, string> = {
   'LLM Systems': 'Sistemas de LLM',
   Agents: 'Agentes',

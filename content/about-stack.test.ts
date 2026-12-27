@@ -3,6 +3,10 @@ import { aboutContent } from './about';
 import { SITE_LOCALE } from './site-locale';
 
 const LOCALES = Object.values(SITE_LOCALE);
+const PT_SPELLING: Readonly<Record<string, string>> = {
+  AGENTS: 'AGENTES',
+  'TECHNICAL SEO': 'SEO TÉCNICO',
+};
 
 const REMOVED_ITEMS = [
   'CHART.JS',
@@ -153,7 +157,7 @@ describe.each(LOCALES)('about stack groups (%s)', (locale) => {
     expect(byItem('KARMA')?.items).toContain('PLAYWRIGHT');
     expect(byItem('EVALS')?.items).toEqual([
       'EVALS',
-      'AGENTS',
+      locale === SITE_LOCALE.pt ? PT_SPELLING.AGENTS : 'AGENTS',
       'RAG',
       'MCP',
       'LANGCHAIN',
@@ -190,7 +194,9 @@ describe('about stack group labels', () => {
   it('has the same number of groups in both languages, in the same order of items', () => {
     const en = aboutContent[SITE_LOCALE.en].stack.groups;
     const pt = aboutContent[SITE_LOCALE.pt].stack.groups;
-    expect(pt.map((group) => group.items)).toEqual(en.map((group) => group.items));
+    expect(pt.map((group) => group.items)).toEqual(
+      en.map((group) => group.items.map((item) => PT_SPELLING[item] ?? item)),
+    );
   });
 
   it('translates each pt label unless the term is the same in both languages', () => {

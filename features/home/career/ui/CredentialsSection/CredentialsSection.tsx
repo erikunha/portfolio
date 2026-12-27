@@ -2,16 +2,13 @@ import { useId } from 'react';
 import { ExternalLink } from '@/components/ExternalLink';
 import { communityEvent } from '@/content/community';
 import { careerCredentials, localizedCredentials } from '@/content/credentials';
+import { credentialKeyLabel } from '@/content/display-labels';
 import { educationTags } from '@/content/education';
-import type { Credential } from '@/content/schemas';
+import { isKeptAsWritten } from '@/content/kept-terms';
 import { SITE_LOCALE, type SiteLocale } from '@/content/site-locale';
 import { CommandText } from '@/features/home/career/ui/CommandText';
 
-const asWritten = (
-  text: string,
-  english: readonly Credential[],
-  field: 'badge' | 'evidence',
-): 'no' | undefined => (english.some((entry) => entry[field] === text) ? 'no' : undefined);
+const keptMark = (text: string): 'no' | undefined => (isKeptAsWritten(text) ? 'no' : undefined);
 
 export function CredentialsSection({
   locale,
@@ -23,16 +20,13 @@ export function CredentialsSection({
   communityId?: string;
 }) {
   const groupId = useId();
+  const keyMarks = locale === SITE_LOCALE.en ? ({ translate: 'no', lang: 'en' } as const) : {};
   const event = communityEvent[locale];
   const { link: eventLink } = event;
   const { certifications, education, community, prompt, statusMarker } = careerCredentials[locale];
   const groups = [
-    {
-      ...certifications,
-      entries: localizedCredentials[locale],
-      english: localizedCredentials[SITE_LOCALE.en],
-    },
-    { ...education, entries: educationTags(locale), english: educationTags(SITE_LOCALE.en) },
+    { ...certifications, entries: localizedCredentials[locale] },
+    { ...education, entries: educationTags(locale) },
   ];
   return (
     <div id={id} className="career-tags">
@@ -48,16 +42,12 @@ export function CredentialsSection({
           <ul className="career-tag-list">
             {group.entries.map((entry) => (
               <li key={entry.label}>
-                <span className="career-tag-key" translate="no" lang="en">
+                <span className="career-tag-key" {...keyMarks}>
                   {group.prefix}
-                  {entry.label}
+                  {credentialKeyLabel(locale, entry.label)}
                 </span>
-                <span translate={asWritten(entry.badge, group.english, 'badge')}>
-                  {entry.badge}
-                </span>
-                <span translate={asWritten(entry.evidence, group.english, 'evidence')}>
-                  {entry.evidence}
-                </span>
+                <span translate={keptMark(entry.badge)}>{entry.badge}</span>
+                <span translate={keptMark(entry.evidence)}>{entry.evidence}</span>
               </li>
             ))}
           </ul>

@@ -1,0 +1,55 @@
+import { readdirSync } from 'node:fs';
+import { join } from 'node:path';
+import { describe, expect, it } from 'vitest';
+import { byLocale, localeCopyProblems } from '@/__tests__/helpers/pt-copy';
+import { isKeptAsWritten } from './kept-terms';
+
+const MODULE_NAMES = readdirSync(join(process.cwd(), 'content'))
+  .filter((file) => file.endsWith('.ts') && !/(?:\.test|\.schema|^schemas)\.ts$/.test(file))
+  .filter((file) => !file.startsWith('_') && file !== 'schema-primitives.ts')
+  .map((file) => file.slice(0, -'.ts'.length));
+
+const planted = (en: unknown, pt: unknown) => localeCopyProblems({ en, pt }, 'planted');
+
+describe('every text a page can show has both languages', () => {
+  it('finds Portuguese for each text, translated, with no common English word', async () => {
+    const problems: string[] = [];
+    for (const name of MODULE_NAMES) {
+      const module: Record<string, unknown> = await import(`./${name}.ts`);
+      for (const [exported, value] of Object.entries(module)) {
+        problems.push(...localeCopyProblems(byLocale(value), `${name}.${exported}`));
+      }
+    }
+
+    expect(MODULE_NAMES.length).toBeGreaterThan(1);
+    expect(problems).toEqual([]);
+  });
+
+  it('reports a planted mistake of each kind', () => {
+    expect(planted({ close: 'Close' }, {})).toEqual(['planted.close: no Portuguese for "Close"']);
+    expect(planted('Testing', 'Testing')).toEqual(['planted: not translated: "Testing"']);
+    expect(planted('Loading the shell', 'Loading shell')).toEqual([
+      'planted: English word "Loading" in "Loading shell"',
+    ]);
+    expect(planted('Send your message', 'Envie your mensagem')).toEqual([
+      'planted: English word "your" in "Envie your mensagem"',
+    ]);
+  });
+
+  it('calls a text that takes the language to build it', () => {
+    const greeting = (locale: string) => (locale === 'pt' ? 'Close' : 'Shut');
+
+    expect(localeCopyProblems(byLocale(greeting), 'planted')).toEqual([
+      'planted: English word "Close" in "Close"',
+    ]);
+  });
+
+  it('accepts names, commands and units, and nothing else', () => {
+    expect(isKeptAsWritten('React · Node.js · 40 ms')).toBe(true);
+    expect(isKeptAsWritten('$ git log --oneline')).toBe(true);
+    expect(isKeptAsWritten('React is fast')).toBe(false);
+    expect(isKeptAsWritten('clear')).toBe(true);
+    expect(isKeptAsWritten('Clear')).toBe(false);
+    expect(isKeptAsWritten('timeout')).toBe(false);
+  });
+});

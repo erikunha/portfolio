@@ -91,7 +91,7 @@ function LatestDetails({
           href={withUtm(latest.url, 'ultimo-video-titulo')}
           data-outbound="ultimo-video-titulo"
         >
-          <span translate="no" lang={FEED_LANG}>
+          <span translate="no" lang={FEED_LANG} data-from-feed="">
             {latest.title}
           </span>
           <NewTabHint text={copy.opensInNewTab[locale]} />
@@ -121,7 +121,7 @@ function WatchBody({ locale, feed }: { locale: SiteLocale; feed: ChannelFeed }) 
         <span className="links-watch-glyph">
           <IconYouTube size={CHANNEL_GLYPH_PX} />
         </span>
-        <span translate="no" lang={FEED_LANG}>
+        <span translate="no" lang={FEED_LANG} data-from-feed="">
           {channel.name}
         </span>
         <span className="links-watch-handle">{channel.handle}</span>

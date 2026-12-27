@@ -184,7 +184,7 @@ const WORDING: Record<string, Record<SiteLocale, string>> = {
   'form.messageLabel': { en: '$ message:', pt: '$ mensagem:' },
   'form.requiredNote': { en: 'All fields are required.', pt: 'Todos os campos são obrigatórios.' },
   'form.namePlaceholder': { en: 'your name', pt: 'seu nome' },
-  'form.emailPlaceholder': { en: 'you@company.com', pt: 'you@company.com' },
+  'form.emailPlaceholder': { en: 'you@company.com', pt: 'voce@empresa.com' },
   'form.messagePlaceholder': {
     en: '[role or project, company, remote or on-site...]',
     pt: '[vaga ou projeto, empresa, remoto ou presencial...]',

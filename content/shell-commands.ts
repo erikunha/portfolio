@@ -78,7 +78,7 @@ const SHELL_RESPONSES_PT: ShellResponse[] = [
     commands: [ShellCommand.Stack],
     kind: ShellLineKind.Output,
     text: [
-      'sistemas de llm (erikunha.dev): vercel ai sdk + anthropic haiku 5.5 em um endpoint no ar; os harnesses de eval avaliam um corpus contra o modelo no ar e condicionam a troca de modelo no CI, com um juiz llm exigido em 41 casos rotulados com 0,85 de concordância',
+      'sistemas de llm (erikunha.dev): vercel ai sdk + anthropic haiku 5.5 em um endpoint no ar; os harnesses de eval avaliam um corpus contra o modelo no ar e condicionam a troca de modelo no CI, com um juiz llm obrigado a atingir 0,85 de concordância em 41 casos',
       'orquestração de agentes: langchain, langgraph, langsmith (ferramentas); agente langchain, seis ferramentas, verificador de afirmações (ledgerlens, pessoal); skills, hooks e políticas de guarda do claude code e do codex (uso diário)',
       'servidores mcp: get_profile e ask_erik',
       'guardrails: barreira contra injeção, detector de vazamento em streaming, orçamento de gasto no redis que falha fechado, kill switch',

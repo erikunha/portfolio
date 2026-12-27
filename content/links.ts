@@ -25,7 +25,7 @@ export const linksContent: LinksContent = LinksContentSchema.parse({
     taglines: {
       pt: [
         profilePresentation[SITE_LOCALE.pt].headline,
-        'AI Engineering na prática',
+        'Engenharia de IA na prática',
         'Carreira internacional para devs',
       ],
       en: [
@@ -51,7 +51,7 @@ export const linksContent: LinksContent = LinksContentSchema.parse({
   upcoming: {
     label: { pt: 'próximo vídeo', en: 'next video' },
     topic: {
-      pt: 'canal novo · AI engineering e carreira internacional para devs',
+      pt: 'canal novo · Engenharia de IA e carreira internacional para devs',
       en: 'new channel · AI engineering and going global as a dev',
     },
     slot: { pt: 'em breve', en: 'soon' },
@@ -59,8 +59,8 @@ export const linksContent: LinksContent = LinksContentSchema.parse({
   playlists: [
     {
       id: 'ai-engineering',
-      tag: 'AI',
-      title: { pt: 'AI Engineering na prática', en: 'AI engineering, hands-on' },
+      tag: { pt: 'IA', en: 'AI' },
+      title: { pt: 'Engenharia de IA na prática', en: 'AI engineering, hands-on' },
       description: {
         pt: 'Agentes, Claude/Codex, context engineering, workflows.',
         en: 'Agents, Claude/Codex, context engineering, workflows.',
@@ -68,7 +68,7 @@ export const linksContent: LinksContent = LinksContentSchema.parse({
     },
     {
       id: 'carreira-internacional',
-      tag: 'INTL',
+      tag: { pt: 'INTL', en: 'INTL' },
       title: { pt: 'Carreira internacional para devs', en: 'Going global as a dev' },
       description: {
         pt: 'Remoto para EUA, Malta e Canadá: processos, salários e vida fora.',
@@ -157,7 +157,7 @@ export const linksContent: LinksContent = LinksContentSchema.parse({
   },
   meta: {
     title: {
-      pt: 'Erik Cunha · AI Engineering e carreira internacional',
+      pt: 'Erik Cunha · Engenharia de IA e carreira internacional',
       en: 'Erik Cunha · AI engineering and going global as a dev',
     },
     description: {

@@ -87,7 +87,7 @@ export const shellStates: Record<SiteLocale, ShellStates> = {
   [SITE_LOCALE.pt]: {
     thinkingElapsed: '[ pensando {seconds}s ]',
     stderrCommand: 'ask:',
-    timeoutName: 'timeout',
+    timeoutName: 'tempo esgotado',
     timeoutBody: 'o modelo ficou em silêncio por {seconds}s. A resposta está incompleta.',
     retry: '[ TENTAR DE NOVO ]',
     retryLabel: 'Tentar de novo a última pergunta',
@@ -259,7 +259,7 @@ export const shellUi: Record<SiteLocale, ShellUi> = {
       ShellCommand.Clear,
     ],
     commandHint: 'qualquer outra coisa → Claude',
-    aiLabel: '[AI] Claude',
+    aiLabel: '[IA] Claude',
     thinking: 'pensando...',
     stopPill: '■ parar · {seconds}s',
     escKey: 'esc',

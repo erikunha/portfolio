@@ -33,7 +33,7 @@ import { revealShell, SHELL_LIVE_PROPS } from './reveal-shell';
 import { ShellEmail } from './ShellEmail';
 import { ShellLine, StopElapsed } from './ShellLines.client';
 import { ShellToolbar } from './ShellToolbar.client';
-import { loadShellAnswers, prefetchShellAnswers } from './shell-answers.client';
+import { loadShellAnswers } from './shell-answers.client';
 import { historyStepFor, isCompositionEnter, parseShellInput, ShellInputKind } from './shell-input';
 import { ShellKey } from './shell-keys';
 import { TypedAnswerLine } from './TypedAnswerLine.client';
@@ -78,18 +78,25 @@ function createLocalRunner(
   locale: SiteLocale,
   { ui, states }: { ui: ShellUi; states: ShellStates },
   { print, announce }: Pick<CommandActions, 'print' | 'announce'>,
+  clears: RefObject<number>,
 ) {
-  const fail = () => {
-    print({ kind: ShellLineKind.Error, text: states.answersUnavailable });
-    announce(states.answersUnavailable);
-  };
   return (name: string) => {
+    const clearsWhenAsked = clears.current;
+    const reply = (line: DraftLine, spoken: string) => {
+      if (clears.current !== clearsWhenAsked) return;
+      print(line);
+      announce(spoken);
+    };
+    const fail = () =>
+      reply(
+        { kind: ShellLineKind.Error, text: states.answersUnavailable },
+        states.answersUnavailable,
+      );
     loadShellAnswers(locale)
       .then((answers) => {
         const found = answers.find((entry) => entry.commands.includes(name));
-        if (!found) return fail();
-        print({ kind: found.kind, text: found.text });
-        announce(ui.commandComplete);
+        if (found) reply({ kind: found.kind, text: found.text }, ui.commandComplete);
+        else fail();
       })
       .catch(fail);
   };
@@ -319,6 +326,7 @@ export function InteractiveShell({
   const states = shellStates[locale];
   const accuracyId = useId();
   const lineId = useRef(0);
+  const clearsRef = useRef(0);
   const nextId = () => ++lineId.current;
   const [history, dispatch] = useReducer(transcriptReducer, undefined, () =>
     welcomeLines(ui, nextId),
@@ -360,9 +368,10 @@ export function InteractiveShell({
     announce,
     runPrivacy,
     print,
-    runLocal: createLocalRunner(locale, { ui, states }, { print, announce }),
+    runLocal: createLocalRunner(locale, { ui, states }, { print, announce }, clearsRef),
     follow: feed.follow,
     clear: () => {
+      clearsRef.current += 1;
       stream.leaveConversation();
       dispatch({ type: TranscriptAction.Clear, lines: welcomeLines(ui, nextId) });
     },
@@ -384,7 +393,6 @@ export function InteractiveShell({
     <div
       className="interactive-shell"
       onFocus={({ target }) => {
-        prefetchShellAnswers(locale);
         if (!target.closest(HELD_LINE)) return;
         flushSync(stream.showWholeAnswer);
         target.scrollIntoView({ block: 'nearest' });
