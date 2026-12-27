@@ -19,6 +19,9 @@ const PAGE_ZONE = '.page-container';
 const FOOTER_ZONE = '.footer-inner';
 const MAIN = 'main#main-content';
 
+const CENTRED_COLUMN_ROUTES = ['/this-route-does-not-exist', '/pt/rota-que-nao-existe'];
+const COLUMN_BLOCKS = `${MAIN} > *`;
+
 const ROUTES = [
   '/',
   '/pt',
@@ -32,8 +35,7 @@ const ROUTES = [
   '/pt/privacy',
   '/design-system',
   '/design-system/tokens',
-  '/this-route-does-not-exist',
-  '/pt/rota-que-nao-existe',
+  ...CENTRED_COLUMN_ROUTES,
 ];
 
 type Edges = { left: number; right: number };
@@ -96,9 +98,30 @@ function renderedContentEdges(page: Page): Promise<Edges> {
   });
 }
 
+function columnFailures(header: Edges, column: Edges, blocks: readonly Edges[]): string[] {
+  const failures: string[] = [];
+  const left = column.left - header.left;
+  const right = header.right - column.right;
+  if (left < -EDGE_TOLERANCE_PX || right < -EDGE_TOLERANCE_PX) {
+    failures.push(`leaves the safe zone, left ${left.toFixed(1)} right ${right.toFixed(1)}`);
+  }
+  const middle = (header.left + header.right) / 2;
+  for (const block of blocks) {
+    const off = (block.left + block.right) / 2 - middle;
+    if (Math.abs(off) > EDGE_TOLERANCE_PX)
+      failures.push(`has a block ${off.toFixed(1)} off centre`);
+  }
+  if (blocks.length === 0) failures.push('renders no block');
+  return failures;
+}
+
 test.describe('every page content sits on the header safe zone', { tag: '@cross-browser' }, () => {
   for (const route of ROUTES) {
-    test(`${route} shares the header content edges at every width`, async ({ page }) => {
+    const centred = CENTRED_COLUMN_ROUTES.includes(route);
+    const rule = centred
+      ? 'centres one column inside the header content edges'
+      : 'shares the header content edges';
+    test(`${route} ${rule} at every width`, async ({ page }) => {
       await page.setViewportSize({
         width: WIDTHS[0] ?? WIDTH.PHONE_NARROW,
         height: VIEWPORT_HEIGHT,
@@ -130,7 +153,16 @@ test.describe('every page content sits on the header safe zone', { tag: '@cross-
           if (bad) failures.push(`${width}: ${label} left ${dl.toFixed(1)} right ${dr.toFixed(1)}`);
         };
         record('page container', zone);
-        record('rendered content', rendered);
+        if (centred) {
+          const blocks = await visibleBoxes(page, COLUMN_BLOCKS);
+          failures.push(
+            ...columnFailures(header, rendered, blocks).map(
+              (failure) => `${width}: the column ${failure}`,
+            ),
+          );
+        } else {
+          record('rendered content', rendered);
+        }
         if (footer) record('footer', footer);
       }
       expect(failures, 'content edges against the header content edges').toEqual([]);

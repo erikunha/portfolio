@@ -145,7 +145,7 @@ It takes the locale and derives the brand link, nav chrome and skip label.
 - The shell cannot move into the root layouts: a client hook that reads the pathname inside a layout defers to the request-time stream on every route, so the language switch would be missing from the HTML sent without JavaScript.
 - Pathname-dependent parts (topbar link state, language switch) sit in `Suspense` so the catch-all 404 can prerender; their fallback is the links for the page's own static `route`.
 
-Pages inside the shell use `.page-container.page-main`. The safe zone is one contract: `--measure-page` wide, centered, with `--space-gutter` each side, shared by the header, every page body and the footer (`tests/e2e/layout/safe-zone.spec.ts`). `/links` layout is held by `tests/e2e/layout/links-layout.spec.ts`.
+Pages inside the shell use `.page-container.page-main`. The safe zone is one contract: `--measure-page` wide, centered, with `--space-gutter` each side, shared by the header, every page body and the footer (`tests/e2e/layout/safe-zone.spec.ts`). Page content reaches both edges of the zone, except on the error screens: each is one centred column inside it (`.err-main`). `/links` layout is held by `tests/e2e/layout/links-layout.spec.ts`.
 
 ### Measured module
 
@@ -244,6 +244,7 @@ features/motion/                       # MatrixRain, CRTOverlay, GlobalMotion, T
 components/ErrorBoundary/              # client error boundary
 features/errors/server/                # error records and the daily digest: Redis writes and reads, mail text, delivery
 features/errors/ui/ErrorPages/         # 404 and 500 bodies, content only (the frame is composed in app/_composition)
+features/errors/ui/WaterNumber/        # the 404 and 500 number: server-sent digit rows, and a water canvas loaded while MOTION is on
 design-system/index.ts                  # public barrel of the primitives
 design-system/components/               # primitives, each with its own CSS
 content/                              # typed copy and data, Zod-validated at build
@@ -273,7 +274,7 @@ lib/dom/prerender.client.ts          # afterActivation: defers load-time effects
 lib/motion/motion-bootstrap.ts       # the pre-paint script that sets body[data-motion]
 lib/errors/                          # client error bridge, chunk-load recovery, fingerprint
 instrumentation.ts                   # onRequestError: logs each server error and stores it for the daily digest
-instrumentation-client.ts            # client startup: chunk-load recovery
+instrumentation-client.ts            # client startup: chunk-load recovery, last-resort error reporter
 next.config.ts                       # security headers, CSP and the Speculation-Rules header
 vercel.json                          # cron schedules
 
@@ -583,6 +584,7 @@ A change fails to merge if it regresses past a budget.
 ### Error capture
 
 - `lib/errors/error-bridge.client.ts` registers `error` and `unhandledrejection` listeners as an import side effect and POSTs each capture to `/api/log` with level, message, stack, url, release (the commit SHA, the value `/api/healthz` reports), motion state, viewport width and the Next digest.
+  `instrumentation-client.ts` loads the last-resort reporter, so the listeners are installed before hydration on every page; `app/global-error.tsx` reaches the reporter through `lib/errors/request-global-report.client.ts`. If that startup script does not load, nothing on the page is reported.
   Repeats within 100 ms are deduplicated, sending is capped at 200 reports per window, and it backs off after a failure.
 - The window error bridge, error boundaries and Next error pages share `lib/errors/chunk-load-recovery.client.ts`.
   A chunk error reloads the tab only when the server confirms that the chunk is gone: the helper takes the `/_next/static/` address from the Turbopack message, asks its own origin for it with a `HEAD` request that skips the browser cache, and reloads on 404 or 410, once per ten minutes if session storage is available.

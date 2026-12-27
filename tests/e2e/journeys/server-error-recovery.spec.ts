@@ -1,4 +1,4 @@
-import { serverErrorCore } from '@/content/server-error-core';
+import { serverErrorPage } from '@/content/server-error-page';
 import { SITE_HTML_LANG, SITE_LOCALE, type SiteLocale } from '@/content/site-locale';
 import { EMAIL_ADDRESS } from '@/content/social-urls';
 import { auditScope } from '@/tests/e2e/_helpers/axe-profile';
@@ -9,11 +9,14 @@ import { freezeMotion } from '@/tests/e2e/_helpers/motion';
 import { expect, type Page, test } from '@/tests/e2e/_helpers/test';
 
 const HOME_PATHS: Record<SiteLocale, string> = { en: '/', pt: '/pt' };
+const WAYS_OUT: Record<SiteLocale, { retry: string; home: string }> = {
+  en: { retry: 'Try again', home: 'go home' },
+  pt: { retry: 'Tente de novo', home: 'vá para o início' },
+};
 const SURFACES: readonly CrashSurface[] = Object.values(CRASH_SURFACE);
 const WIDTHS = [VIEWPORTS.PHONE_NARROW, VIEWPORTS.PHONE] as const;
 const RECOVERED_MARKER = '[data-testid="hero-name"]';
 const SHELL_CHROME = '.app-content';
-const SETTLED_ROUTE_ERROR_BODY = '.err-log-boot';
 const MIN_TARGET_PX = 44;
 const ERROR_MAIN = 'main#main-content';
 
@@ -26,20 +29,21 @@ async function openCrashed(page: Page, surface: CrashSurface, path: string): Pro
 
 for (const surface of SURFACES) {
   for (const locale of Object.values(SITE_LOCALE)) {
-    const core = serverErrorCore[locale];
+    const core = serverErrorPage[locale];
+    const { retry, home } = WAYS_OUT[locale];
 
     test.describe(`${surface} error boundary, ${locale}`, { tag: '@cross-browser' }, () => {
       test('names the failure, focuses the heading and offers both exits', async ({ page }) => {
         await openCrashed(page, surface, HOME_PATHS[locale]);
 
-        const heading = page.getByRole('heading', { level: 1, name: core.code });
+        const heading = page.getByRole('heading', { level: 1, name: core.title });
         await expect(heading).toBeVisible();
         await expect(heading).toBeFocused();
-        await expect(page.getByRole('alert').filter({ hasText: core.message })).toBeVisible();
-        await expect(page.getByRole('button', { name: core.retryLabel })).toBeVisible();
-        await expect(page.getByRole('link', { name: core.home.label })).toHaveAttribute(
+        await expect(page.getByText(core.warning)).toBeVisible();
+        await expect(page.getByRole('button', { name: retry })).toBeVisible();
+        await expect(page.getByRole('link', { name: home })).toHaveAttribute(
           'href',
-          core.home.href,
+          HOME_PATHS[locale],
         );
       });
 
@@ -47,12 +51,12 @@ for (const surface of SURFACES) {
         page,
       }) => {
         await openCrashed(page, surface, HOME_PATHS[locale]);
-        await expect(page.getByRole('heading', { level: 1, name: core.code })).toBeVisible();
+        await expect(page.getByRole('heading', { level: 1, name: core.title })).toBeVisible();
         const email = page.getByRole('main').getByRole('link', { name: EMAIL_ADDRESS });
         await expect(email).toHaveAttribute('href', `mailto:${EMAIL_ADDRESS}`);
 
         const follows = await email.evaluate((link) => {
-          const actions = [...document.querySelectorAll('main .err-actions > *')];
+          const actions = [...document.querySelectorAll('main .err-say')];
           return actions.every(
             (action) => action.compareDocumentPosition(link) & Node.DOCUMENT_POSITION_FOLLOWING,
           );
@@ -68,7 +72,7 @@ for (const surface of SURFACES) {
         page,
       }) => {
         await openCrashed(page, surface, HOME_PATHS[locale]);
-        await expect(page.getByRole('heading', { level: 1, name: core.code })).toBeVisible();
+        await expect(page.getByRole('heading', { level: 1, name: core.title })).toBeVisible();
 
         expect(await page.evaluate(() => document.documentElement.lang)).toBe(
           SITE_HTML_LANG[locale],
@@ -80,26 +84,18 @@ for (const surface of SURFACES) {
 
       test('the retry button recovers the page', async ({ page }) => {
         await openCrashed(page, surface, HOME_PATHS[locale]);
-        const settled =
-          surface === CRASH_SURFACE.route
-            ? page.locator(SETTLED_ROUTE_ERROR_BODY)
-            : page.getByRole('button', { name: core.retryLabel });
-        await expect(
-          settled,
-          'click retry only once the error screen is up, past any lazy fallback swap',
-        ).toBeAttached();
-        await page.getByRole('button', { name: core.retryLabel }).click();
+        await page.getByRole('button', { name: retry }).click();
 
-        await expect(page.getByRole('heading', { level: 1, name: core.code })).toHaveCount(0);
+        await expect(page.getByRole('heading', { level: 1, name: core.title })).toHaveCount(0);
         await expect(page.locator(RECOVERED_MARKER).first()).toBeAttached();
-        await expect(page.getByRole('alert').filter({ hasText: core.message })).toHaveCount(0);
+        await expect(page.getByText(core.warning)).toHaveCount(0);
       });
 
       for (const viewport of WIDTHS) {
         test(`does not scroll sideways at ${viewport.width}px`, async ({ page }) => {
           await page.setViewportSize(viewport);
           await openCrashed(page, surface, HOME_PATHS[locale]);
-          await expect(page.getByRole('heading', { level: 1, name: core.code })).toBeVisible();
+          await expect(page.getByRole('heading', { level: 1, name: core.title })).toBeVisible();
 
           expect(
             await horizontalOverflow(page),

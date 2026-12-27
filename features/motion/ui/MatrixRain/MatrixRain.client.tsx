@@ -255,19 +255,22 @@ function startWhenInView(
   onView: (inView: boolean) => void,
   start: () => void,
 ): () => void {
-  let observer: IntersectionObserver | undefined;
-  if (target && 'IntersectionObserver' in window) {
-    onView(false);
-    observer = new IntersectionObserver(
-      (entries) => {
-        for (const entry of entries) onView(entry.isIntersecting);
-      },
-      { threshold: VIEW_THRESHOLD },
-    );
-    observer.observe(target);
-  }
+  const stop = watchView(target, onView);
+  if (stop) onView(false);
   start();
-  return () => observer?.disconnect();
+  return () => stop?.();
+}
+
+function watchView(target: HTMLElement | null, onView: (inView: boolean) => void) {
+  if (!target || !('IntersectionObserver' in window)) return undefined;
+  const observer = new IntersectionObserver(
+    (entries) => {
+      for (const entry of entries) onView(entry.isIntersecting);
+    },
+    { threshold: VIEW_THRESHOLD },
+  );
+  observer.observe(target);
+  return () => observer.disconnect();
 }
 
 function startWhenIdle(start: () => void): () => void {
@@ -324,11 +327,14 @@ function driveRain(
   const stopListening = listenForRunSignals(setGate, () => {
     if (sizer.isSized()) renderer.clear();
   });
+  const setInView = (inView: boolean) => setGate('inView', inView);
+  const stopWatching = watchRef ? undefined : watchView(canvas, setInView);
   const cancelStart = watchRef
-    ? startWhenInView(watchRef.current, (inView) => setGate('inView', inView), tokens.start)
+    ? startWhenInView(watchRef.current, setInView, tokens.start)
     : startWhenIdle(tokens.start);
 
   return () => {
+    stopWatching?.();
     cancelStart();
     tokens.cancel();
     sizer.cancel();
