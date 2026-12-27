@@ -1,5 +1,5 @@
 import { within } from '@testing-library/react';
-import { Activity, act } from 'react';
+import { Activity, act, Profiler } from 'react';
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { fire, type MountedClient, mountClient } from '@/__tests__/helpers/render';
 import { submitCommand, typeCommand } from '@/__tests__/helpers/shell';
@@ -140,6 +140,31 @@ describe('InteractiveShell typed answer that is followed, hidden or asked again'
     };
     return { ...measured, grow };
   }
+
+  it('is at its end in the same commit that shows the typed answer, so nothing moves after it', async () => {
+    const commits: { typing: boolean; top: number }[] = [];
+    let watched: HTMLElement | null = null;
+    const record = () => {
+      if (watched) commits.push({ typing: typedLine() !== null, top: watched.scrollTop });
+    };
+    mounted = await mountClient(
+      <Profiler id="shell" onRender={record}>
+        {tree('visible')}
+      </Profiler>,
+    );
+    vi.useFakeTimers();
+    await ask(ANSWER);
+    const { feed, size, end } = measureFeed();
+    Object.defineProperty(size, 'content', {
+      get: () => (typedLine() === null ? START_PX : VIEW_PX),
+    });
+    watched = feed;
+
+    await advance(ALL_TYPED_MS);
+
+    const shown = commits.find((commit) => !commit.typing);
+    expect(shown?.top).toBe(end());
+  });
 
   it('stays where a slow drag up leaves it while letters are typed', async () => {
     const { feed, scrollBy, grow } = await followedAnswer();

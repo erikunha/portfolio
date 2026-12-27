@@ -1,6 +1,6 @@
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { basename, join } from 'node:path';
-import { gitText, showAtRef } from '../lib/git';
+import { gitText, isAbsentCommit, showAtRef } from '../lib/git';
 import { ARCHIVE_DIR, ARCHIVE_FILE, anchorFor, parseArchive } from './decisions-archive';
 
 export const REMOVED_FILE = `${ARCHIVE_DIR}/removed.md`;
@@ -56,7 +56,12 @@ function unmatched(base: readonly DecisionRecord[], head: readonly DecisionRecor
     .filter((record) => !take((other) => other.title === record.title));
 }
 
-function baseCommit(root: string, requested: string | undefined): string {
+type Warn = (line: string) => void;
+
+const isShallow = (root: string): boolean =>
+  gitText(['rev-parse', '--is-shallow-repository'], { cwd: root }) === 'true';
+
+function mergeBase(root: string, requested: string | undefined): string {
   const named = requested !== undefined && requested !== '' && !NO_COMMIT.test(requested);
   const ref = named ? requested : DEFAULT_UPSTREAM;
   try {
@@ -68,6 +73,21 @@ function baseCommit(root: string, requested: string | undefined): string {
       { cause: error },
     );
   }
+}
+
+function baseCommits(root: string, requested: string | undefined, warn: Warn): string[] {
+  const rewritten =
+    requested !== undefined &&
+    !NO_COMMIT.test(requested) &&
+    isAbsentCommit(requested, { cwd: root }) &&
+    !isShallow(root);
+  if (!rewritten) return [mergeBase(root, requested)];
+  warn(
+    `${requested} is not a commit of this clone, so every commit that changed a decision is compared`,
+  );
+  return gitText(['log', '--full-history', '--format=%H', 'HEAD', '--', ARCHIVE_DIR], { cwd: root })
+    .split(LINE_BREAK)
+    .filter(Boolean);
 }
 
 function archivesAt(root: string, commit: string): Archive[] {
@@ -104,18 +124,25 @@ function declarations(root: string): { ids: Set<string>; unread: string[] } {
   return { ids, unread };
 }
 
-export function presenceProblems(root: string, requestedBase: string | undefined): string[] {
-  const commit = baseCommit(root, requestedBase);
-  const base = archivesAt(root, commit).flatMap(recordsOf);
+export function presenceProblems(
+  root: string,
+  requestedBase: string | undefined,
+  warn: Warn = console.warn,
+): string[] {
+  const commits = baseCommits(root, requestedBase, warn);
   const head = archivesOnDisk(root).flatMap(recordsOf);
   const { ids, unread } = declarations(root);
-  const lost = unmatched(base, head)
-    .filter((record) => !ids.has(record.id))
-    .map(
-      (record) =>
+  const lost = new Map<string, string>();
+  for (const commit of commits) {
+    for (const record of unmatched(archivesAt(root, commit).flatMap(recordsOf), head)) {
+      if (ids.has(record.id) || lost.has(record.id)) continue;
+      lost.set(
+        record.id,
         `${record.file}: the decision "${record.name}" (${record.id}) is on the base ` +
-        `${commit.slice(0, SHORT_COMMIT_LENGTH)} and is missing here. Restore it, or, to reword ` +
-        `or replace it on purpose, add the line "- ${record.id}: <why>" to ${REMOVED_FILE}`,
-    );
-  return [...lost, ...unread];
+          `${commit.slice(0, SHORT_COMMIT_LENGTH)} and is missing here. Restore it, or, to reword ` +
+          `or replace it on purpose, add the line "- ${record.id}: <why>" to ${REMOVED_FILE}`,
+      );
+    }
+  }
+  return [...lost.values(), ...unread];
 }
