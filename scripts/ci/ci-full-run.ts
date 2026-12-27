@@ -12,6 +12,7 @@ import {
   rmSync,
   writeFileSync,
 } from 'node:fs';
+import type { Socket } from 'node:net';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { stripVTControlCharacters } from 'node:util';
@@ -125,6 +126,7 @@ const HASH = 'sha256';
 const DURATION_MINUTE_PAD = 2;
 const CAPTURED_TAIL_CHARS = 4_000_000;
 const RECORD_OWNER = 'ci:full';
+const REAPER_FILE = 'ci-full-reaper.ts';
 const SPEC_ARGUMENT_PREFIX = 'tests/';
 const FAILED_FILES_NOTE = 'failed files only: ';
 const EXECUTED_TEST_LINE = /^\s+[1-9]\d* (?:passed|flaky)\b/m;
@@ -237,7 +239,8 @@ export function killGroup(
   const survivors = groupMembers(leader);
   if (!leaderRunning && survivors.length === 0) return;
   const roots = leaderRunning ? [leader, ...survivors] : survivors;
-  for (const pid of new Set([...roots.flatMap((root) => descendantPids(root)), ...survivors])) {
+  const found = new Set([...survivors, ...roots.flatMap((root) => descendantPids(root))]);
+  for (const pid of [...found].reverse()) {
     signal(pid, signalName);
   }
   try {
@@ -280,6 +283,29 @@ export function sweepPendingContainers(): void {
 function exitCleanup(): void {
   killAllChildren();
   sweepPendingContainers();
+}
+
+let reaper: ChildProcess | undefined;
+
+function startReaper(): ChildProcess {
+  const child = spawn(process.execPath, [join(import.meta.dirname, REAPER_FILE)], {
+    detached: true,
+    stdio: ['pipe', 'ignore', 'ignore'],
+  });
+  child.unref();
+  (child.stdin as unknown as Socket).unref();
+  child.stdin?.on('error', () => {
+    reaper = undefined;
+  });
+  return child;
+}
+
+function watch(child: ChildProcess): void {
+  const { pid } = child;
+  if (pid === undefined) return;
+  reaper ??= startReaper();
+  reaper.stdin?.write(`+${pid}\n`);
+  child.on('close', () => reaper?.stdin?.write(`-${pid}\n`));
 }
 
 function installCleanup(): void {
@@ -358,6 +384,7 @@ export function startTracked(
   if (typeof stdio === 'object' && 'tee' in stdio)
     forwardOutput(child, stdio.tee, options.releaseMs);
   activeChildren.add(child);
+  watch(child);
   child.on('close', () => activeChildren.delete(child));
   child.on('error', () => activeChildren.delete(child));
   return child;
