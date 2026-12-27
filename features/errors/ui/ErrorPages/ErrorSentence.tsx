@@ -9,7 +9,7 @@ export function ErrorSentence({
   onRetry?: () => void;
 }) {
   return (
-    <p className="err-sentence" data-dry="">
+    <p className="err-sentence">
       {parts.map(({ label, href, mark, gap, breakAfter }, index) => {
         const className = index === 0 ? 'err-say err-say-lead' : 'err-say';
         const said = (

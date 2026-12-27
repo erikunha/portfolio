@@ -22,20 +22,8 @@ const SINK_EASE = 4;
 const SINK = 0.13;
 const LEAN = 0.09;
 const BASELINE = 0.86;
-const SKY_HEADSTART = 40;
-const SKY_PACE = 6;
-const SKY_PACES = 7;
-const SKY_PERIOD = 30;
-const SKY_SCATTER = 17;
-const SKY_TAIL = 13;
-const SKY_ALPHA = 0.17;
-const SKY_FAINT = 0.02;
-const DRY = 8;
-const EASE = 50;
 const HALF_WATER = 430;
 const BANK = 30;
-const WHOLE_DEEP = 1.47;
-const BROKEN_DEEP = 1.24;
 const REFLECTION = 0.45;
 const REFLECTION_ALPHA = 0.28;
 const SWAY_PACE = 1.4;
@@ -57,7 +45,6 @@ let canvas: HTMLCanvasElement;
 let t = 0;
 let broken = false;
 let grid: string[] = [];
-let dry: number[][] = [];
 let W = 0;
 let H = 0;
 let x0 = 0;
@@ -102,27 +89,6 @@ function drawNumber(d: number) {
   g.setTransform(d, 0, 0, d, 0, 0);
 }
 
-function drawSky() {
-  g.fillStyle = green;
-  for (let px = (x0 % w) - w, x = 0; px < W; px += w, x++) {
-    const pace = SKY_PACE + ((x * HASH_ROW) % SKY_PACES);
-    const start = (t + SKY_HEADSTART) * pace + ((x * x * SKY_SCATTER) % SKY_PERIOD);
-    for (let r = 0; r * h < H; r++) {
-      const since = (start - r) % SKY_PERIOD;
-      if (since > SKY_TAIL) continue;
-      let room = 1;
-      for (const [l, u, e, f] of dry as [number, number, number, number][]) {
-        const gap = Math.hypot(max(l - px - w, 0, px - e), max(u - r * h, 0, r * h - h - f));
-        room = min(room, (gap - DRY) / EASE);
-      }
-      const a = SKY_ALPHA * (1 - since / SKY_TAIL) * room;
-      if (a <= SKY_FAINT) continue;
-      g.globalAlpha = a;
-      g.fillText(((x * HASH_COLUMN + r * r * HASH_LAP) % DIGITS) as never, px, r * h);
-    }
-  }
-}
-
 function drawWater() {
   const fade = g.createLinearGradient(W / 2 - half, 0, W / 2 + half, 0);
   fade.addColorStop(0, 'transparent');
@@ -153,39 +119,24 @@ function paint(pre: Element) {
   y0 = p.y - b.y;
   NW = p.width;
   NH = p.height;
-  const right = x0 + NW;
-  const bottom = y0 + NH;
   grid = (pre.textContent as string).split('\n');
   w = NW / (grid[0] as string).length;
   h = NH / grid.length;
-  L = bottom + LINE_DROP;
+  L = y0 + NH + LINE_DROP;
   half = min(HALF_WATER, W / 2);
-  const deep = y0 + NH * (broken ? BROKEN_DEEP : WHOLE_DEEP);
-  dry = [
-    [x0, y0, right, deep],
-    [W / 2 - half + BANK, bottom, W / 2 + half - BANK, deep],
-  ];
-  for (const e of (canvas.closest('main') as Element).querySelectorAll('[data-dry]')) {
-    const range = document.createRange();
-    range.selectNodeContents(e);
-    for (const q of range.getClientRects()) {
-      dry.push([q.x - b.x, q.y - b.y, q.right - b.x, q.bottom - b.y]);
-    }
-  }
   const style = getComputedStyle(pre);
   green = style.color;
   canvas.width = W * d;
   canvas.height = H * d;
   g.font = `700 ${h + 1}px ${style.fontFamily}`;
   drawNumber(d);
-  drawSky();
   drawWater();
 }
 
 export function startWater(target: HTMLCanvasElement, unwell: boolean): () => void {
   const wrap = target.parentElement as HTMLElement;
   const context = target.getContext('2d');
-  if (!target.closest('main') || !context) return () => undefined;
+  if (!context) return () => undefined;
   let clock = 0;
   let ran = 0;
   let last = 0;
