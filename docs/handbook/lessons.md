@@ -262,7 +262,8 @@ The prompt for a manual or agent review that applies these rules to a diff is `d
     `networkidle`, which one unanswered request holds for the whole test: it waits for the state its
     next line reads, or calls `trackPendingRequests`, and it positions the page with
     `scrollToCenter`, never `scrollIntoViewIfNeeded`, which waits for animation frames that may not
-    come (check: `__tests__/meta/e2e-waits.test.ts`). A checkout with `fetch-depth: 0` also takes
+    come; only `tests/visual/visual.spec.ts` and `tests/inp/inp.spec.ts` keep it, because their
+    captures and timings depend on it (check: `__tests__/meta/e2e-waits.test.ts`). A checkout with `fetch-depth: 0` also takes
     `filter: blob:none`, except in the secret scan, because a slow download can outlast the job
     (check: `__tests__/ci/checkout-history.test.ts`).
 

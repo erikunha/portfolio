@@ -4,12 +4,12 @@ import { trackedFiles } from '@/scripts/lib/git';
 
 const SUBPROCESS_TEST_TIMEOUT_MS = 60_000;
 
-const BROWSER_TEST_FILE = /^(?:tests\/.*\.ts|.*\.e2e\.ts)$/;
+const BROWSER_TEST_FILE = /^(?:(?:tests|__tests__\/helpers)\/.*\.tsx?|.*\.e2e\.tsx?)$/;
 const FIXED_WAIT = /\bwaitForTimeout\b/;
 const FRAME_WAIT = /\brequestAnimationFrame\b(?!\s*=[^=])/;
 const NETWORK_QUIET_WAIT = /\bnetworkidle\b/;
-const FRAME_BOUND_SCROLL = /\bscrollIntoViewIfNeeded\b/;
-const FRAME_BOUND_SCROLL_FILES = ['tests/inp/inp.spec.ts', 'tests/visual/visual.spec.ts'];
+const FRAME_BOUND_SCROLL = /\bscrollIntoViewIfNeeded\b/g;
+const FRAME_BOUND_SCROLL_CALLS = { 'tests/inp/inp.spec.ts': 3, 'tests/visual/visual.spec.ts': 6 };
 const FIXED_WAIT_FILES = ['tests/inp/inp.spec.ts'];
 const FRAME_WAIT_FILES = [
   'features/home/footer/ui/Footer.e2e.ts',
@@ -27,6 +27,15 @@ function filesMatching(pattern: RegExp, sources: ReadonlyMap<string, string>): s
     .filter(([file, source]) => BROWSER_TEST_FILE.test(file) && pattern.test(source))
     .map(([file]) => file)
     .sort();
+}
+
+function callsIn(pattern: RegExp, sources: ReadonlyMap<string, string>): Record<string, number> {
+  return Object.fromEntries(
+    [...sources]
+      .filter(([file]) => BROWSER_TEST_FILE.test(file))
+      .map(([file, source]) => [file, source.match(pattern)?.length ?? 0] as const)
+      .filter(([, calls]) => calls > 0),
+  );
 }
 
 function browserSources(): Map<string, string> {
@@ -61,6 +70,25 @@ describe('filesMatching', () => {
       'tests/e2e/called.spec.ts',
       'tests/e2e/passed.spec.ts',
     ]);
+  });
+});
+
+describe('the waits that need not end', () => {
+  it('are found in a shared helper, in a helper of the unit tree and in a component spec', () => {
+    const sources = new Map([
+      ['tests/e2e/_helpers/a.ts', "await page.waitForLoadState('networkidle');"],
+      ['__tests__/helpers/b.ts', "await page.goto(path, { waitUntil: 'networkidle' });"],
+      [
+        'components/x/X.e2e.tsx',
+        'await a.scrollIntoViewIfNeeded(); await b.scrollIntoViewIfNeeded();',
+      ],
+      ['features/x/X.test.ts', "'networkidle' scrollIntoViewIfNeeded"],
+    ]);
+    expect(filesMatching(NETWORK_QUIET_WAIT, sources)).toEqual([
+      '__tests__/helpers/b.ts',
+      'tests/e2e/_helpers/a.ts',
+    ]);
+    expect(callsIn(FRAME_BOUND_SCROLL, sources)).toEqual({ 'components/x/X.e2e.tsx': 2 });
   });
 });
 
@@ -99,12 +127,12 @@ describe('browser test waits', () => {
   );
 
   it(
-    'position the page without waiting for animation frames, outside the listed files',
+    'position the page without waiting for animation frames, outside the listed calls',
     () => {
       expect(
-        filesMatching(FRAME_BOUND_SCROLL, browserSources()),
-        'scrollIntoViewIfNeeded waits for two animation frames, and Linux WebKit can deliver none for seconds. Use scrollToCenter from tests/e2e/_helpers/scroll.ts, then expect the state the next line reads. Remove a file from the list once it stops using the call; never add one',
-      ).toEqual(FRAME_BOUND_SCROLL_FILES);
+        callsIn(FRAME_BOUND_SCROLL, browserSources()),
+        'scrollIntoViewIfNeeded waits for two animation frames, and Linux WebKit can deliver none for seconds. Use scrollToCenter from tests/e2e/_helpers/scroll.ts, then expect the state the next line reads. A listed count only falls; never add a file or raise a count',
+      ).toEqual(FRAME_BOUND_SCROLL_CALLS);
     },
     SUBPROCESS_TEST_TIMEOUT_MS,
   );

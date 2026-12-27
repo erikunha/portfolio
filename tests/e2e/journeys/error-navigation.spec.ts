@@ -7,8 +7,8 @@ import { serverErrorPage } from '@/content/server-error-page';
 import { localizedPath, SITE_LOCALE, type SiteLocale } from '@/content/site-locale';
 import { MOBILE_HERO_SELECTOR } from '@/lib/dom/section-spy';
 import { FAILED_ADDRESS_MARK } from '@/lib/errors/failed-address';
-import { VIEWPORTS } from '@/tests/e2e/_helpers/geometry';
-import { waitForHydration } from '@/tests/e2e/_helpers/hydration';
+import { settleFrames, VIEWPORTS } from '@/tests/e2e/_helpers/geometry';
+import { COMMITTED_CONSTANTS, isCommittedToReact } from '@/tests/e2e/_helpers/hydration';
 import { CRASH_SURFACE, crashOnce } from '@/tests/e2e/_helpers/injected-crash';
 import { installMockBackend } from '@/tests/e2e/_helpers/mock-backend';
 import { freezeMotion } from '@/tests/e2e/_helpers/motion';
@@ -48,9 +48,20 @@ async function openDrawer(page: Page, locale: SiteLocale, width: number): Promis
   await expect(page.locator('#section-nav')).toBeVisible();
 }
 
+const COMMIT_TIMEOUT_MS = 15_000;
+
 async function settled(page: Page): Promise<void> {
   await page.waitForLoadState('load');
-  await waitForHydration(page, 'main');
+  try {
+    await page.waitForFunction(
+      isCommittedToReact as (args: unknown) => boolean,
+      ['main', ...COMMITTED_CONSTANTS],
+      { timeout: COMMIT_TIMEOUT_MS },
+    );
+  } catch (cause) {
+    throw new Error(`\`main\` did not commit to React within ${COMMIT_TIMEOUT_MS} ms`, { cause });
+  }
+  await settleFrames(page, 1, 'the frame after `main` committed');
 }
 
 async function follow(page: Page, locale: SiteLocale, route: Route): Promise<void> {

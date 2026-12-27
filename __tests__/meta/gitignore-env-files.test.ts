@@ -126,6 +126,9 @@ const isSecretBearingPath = (p: string): boolean => {
   return false;
 };
 
+const withItsFolders = (file: string): string[] =>
+  file.split('/').map((_, depth, segments) => segments.slice(0, depth + 1).join('/'));
+
 const pathsEverCommitted = (cwd: string): string[] => [
   ...new Set(
     gitText(cwd, [
@@ -139,7 +142,8 @@ const pathsEverCommitted = (cwd: string): string[] => [
       '--format=',
     ])
       .split('\n')
-      .filter((entry) => entry !== ''),
+      .filter((entry) => entry !== '')
+      .flatMap(withItsFolders),
   ),
 ];
 
@@ -226,6 +230,22 @@ describe('meta: no env or credential file is tracked, and none ever was', {
     commit('remove');
 
     expect(pathsEverCommitted(copied).filter(isSecretBearingPath)).toEqual(['.env']);
+  });
+
+  it('sees a folder whose name says secret, through a committed file inside it', () => {
+    const nested = path.join(sandbox, 'nested-history');
+    mkdirSync(path.join(nested, 'secrets.env'), { recursive: true });
+    mkdirSync(path.join(nested, 'config', '.env.d'), { recursive: true });
+    gitText(nested, ['init', '-q']);
+    writeFileSync(path.join(nested, 'secrets.env', 'token'), 'token\n');
+    writeFileSync(path.join(nested, 'config', '.env.d', 'prod'), 'prod\n');
+    gitText(nested, ['add', '--force', '--all']);
+    gitText(nested, ['-c', 'user.name=t', '-c', 'user.email=t@t', 'commit', '-qm', 'nested']);
+
+    expect(pathsEverCommitted(nested).filter(isSecretBearingPath).sort()).toEqual([
+      'config/.env.d',
+      'secrets.env',
+    ]);
   });
 
   it('no env or credential file was EVER committed, in any branch of the history', () => {

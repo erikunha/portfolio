@@ -1,34 +1,54 @@
 import { expect, type Page, type Request } from '@playwright/test';
-import { settleFrames } from './geometry';
 import { VITALS_BEACON_ROUTE } from './vitals-stub';
 
 const ANSWER_TIMEOUT_MS = 20_000;
-const FRAMES_AFTER_THE_LAST_ANSWER = 2;
+const QUIET_MS = 500;
 const BEACON_PATH = VITALS_BEACON_ROUTE.replace('**', '');
+
+const withoutFragment = (url: string): string => url.split('#')[0] ?? url;
 
 export function trackPendingRequests(page: Page): { answered(): Promise<void> } {
   const pending = new Set<Request>();
-  const settle = (request: Request) => pending.delete(request);
-  page.on('request', (request) => {
-    if (new URL(request.url()).pathname !== BEACON_PATH) pending.add(request);
-  });
+  let lastChange = Date.now();
+  const add = (request: Request) => {
+    if (new URL(request.url()).pathname === BEACON_PATH) return;
+    if (request.isNavigationRequest()) {
+      for (const earlier of pending) {
+        if (earlier.isNavigationRequest() && earlier.frame() === request.frame()) {
+          pending.delete(earlier);
+        }
+      }
+    }
+    pending.add(request);
+    lastChange = Date.now();
+  };
+  const settle = (request: Request) => {
+    if (pending.delete(request)) lastChange = Date.now();
+  };
+  page.on('request', add);
   page.on('requestfinished', settle);
   page.on('requestfailed', settle);
-
-  const nonePending = () =>
-    expect
-      .poll(() => [...pending].map((request) => request.url()), {
-        message: 'every request of the page, the vitals beacon aside, gets an answer',
-        timeout: ANSWER_TIMEOUT_MS,
-      })
-      .toEqual([]);
+  page.on('worker', (worker) => {
+    for (const request of pending) {
+      if (withoutFragment(request.url()) === withoutFragment(worker.url())) settle(request);
+    }
+  });
 
   return {
     async answered() {
       await page.waitForLoadState('load');
-      await nonePending();
-      await settleFrames(page, FRAMES_AFTER_THE_LAST_ANSWER, 'the frames after the last answer');
-      await nonePending();
+      await expect
+        .poll(
+          () => ({
+            unanswered: [...pending].map((request) => request.url()),
+            quiet: Date.now() - lastChange >= QUIET_MS,
+          }),
+          {
+            message: `every request of the page, the vitals beacon aside, is answered and none starts or ends for ${QUIET_MS} ms`,
+            timeout: ANSWER_TIMEOUT_MS,
+          },
+        )
+        .toEqual({ unanswered: [], quiet: true });
     },
   };
 }
