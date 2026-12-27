@@ -152,7 +152,7 @@ describe('contact validation and retention', () => {
     const filledUser = await fillValidForm(container);
     expect(screen.queryByRole('alert')).toBeNull();
     expect(container.querySelector('[aria-invalid="true"]')).toBeNull();
-    const email = screen.getByRole('textbox', { name: '$ email:' });
+    const email = screen.getByRole('textbox', { name: englishCopy.form.emailLabel });
     await filledUser.clear(email);
     await filledUser.type(email, 'bad');
     await filledUser.click(submitButton());
@@ -162,7 +162,9 @@ describe('contact validation and retention', () => {
 
   it('counts message characters and keeps the counter described alongside a validation error', async () => {
     render(<ContactForm {...contactFormProps(SITE_LOCALE.en)} />);
-    const message = screen.getByRole('textbox', { name: '$ message:' }) as HTMLTextAreaElement;
+    const message = screen.getByRole('textbox', {
+      name: englishCopy.form.messageLabel,
+    }) as HTMLTextAreaElement;
     const user = setupUser();
     await user.type(message, 'short');
     await user.click(submitButton());
@@ -186,7 +188,9 @@ describe('contact validation and retention', () => {
       );
       const { container } = render(<ContactForm {...contactFormProps(SITE_LOCALE.en)} />);
       const user = await fillValidForm(container);
-      const nameInput = screen.getByRole('textbox', { name: '$ name:' }) as HTMLInputElement;
+      const nameInput = screen.getByRole('textbox', {
+        name: englishCopy.form.nameLabel,
+      }) as HTMLInputElement;
       await user.clear(nameInput);
       await user.paste(name);
       expect(nameInput.minLength).toBe(1);
@@ -199,7 +203,7 @@ describe('contact validation and retention', () => {
         message: 'A platform engineering opportunity.',
       });
       expect(container.querySelector('form')).toBeNull();
-      expect(screen.queryByRole('button', { name: 'EXECUTE_SEND' })).toBeNull();
+      expect(screen.queryByRole('button', { name: englishCopy.form.submit })).toBeNull();
     },
   );
 
@@ -207,7 +211,9 @@ describe('contact validation and retention', () => {
     vi.stubGlobal('fetch', vi.fn());
     const { container } = render(<ContactForm {...contactFormProps(SITE_LOCALE.en)} />);
     const user = await fillValidForm(container);
-    const name = screen.getByRole('textbox', { name: '$ name:' }) as HTMLInputElement;
+    const name = screen.getByRole('textbox', {
+      name: englishCopy.form.nameLabel,
+    }) as HTMLInputElement;
     for (const value of ['   ', 'A'.repeat(121)]) {
       await user.clear(name);
       if (value.length > name.maxLength) name.removeAttribute('maxlength');
@@ -228,7 +234,9 @@ describe('contact validation and retention', () => {
       );
       const { container } = render(<ContactForm {...contactFormProps(SITE_LOCALE.en)} />);
       const user = await fillValidForm(container);
-      const input = screen.getByRole('textbox', { name: '$ message:' }) as HTMLTextAreaElement;
+      const input = screen.getByRole('textbox', {
+        name: englishCopy.form.messageLabel,
+      }) as HTMLTextAreaElement;
       await user.clear(input);
       await user.paste(message);
       expect(input).toHaveValue(message);
@@ -245,7 +253,9 @@ describe('contact validation and retention', () => {
       vi.stubGlobal('fetch', vi.fn());
       const { container } = render(<ContactForm {...contactFormProps(SITE_LOCALE.en)} />);
       const user = await fillValidForm(container);
-      const input = screen.getByRole('textbox', { name: '$ message:' }) as HTMLTextAreaElement;
+      const input = screen.getByRole('textbox', {
+        name: englishCopy.form.messageLabel,
+      }) as HTMLTextAreaElement;
       await user.clear(input);
       if (message.length > input.maxLength) input.removeAttribute('maxlength');
       await user.paste(message);
@@ -263,7 +273,9 @@ describe('contact validation and retention', () => {
       vi.stubGlobal('fetch', vi.fn());
       const { container } = render(<ContactForm {...contactFormProps(SITE_LOCALE.en)} />);
       const user = await fillValidForm(container);
-      const input = screen.getByRole('textbox', { name: '$ email:' }) as HTMLInputElement;
+      const input = screen.getByRole('textbox', {
+        name: englishCopy.form.emailLabel,
+      }) as HTMLInputElement;
       await user.clear(input);
       await user.type(input, email);
       expect(input).toHaveValue(email);
@@ -294,20 +306,22 @@ describe('contact validation and retention', () => {
     await user.click(submitButton());
     const alert = await screen.findByRole('alert');
     await waitFor(() => expect(document.activeElement).toBe(alert));
-    expect(alert.textContent).toContain('could not confirm your message was sent');
+    expect(alert.textContent).toContain(englishCopy.errors.requestFailed);
     expect(alert.textContent).not.toContain('[object Object]');
     expect(within(alert).getByRole('link').getAttribute('href')).toBe(
       'mailto:erikhenriquealvescunha@gmail.com',
     );
-    expect((screen.getByRole('textbox', { name: '$ name:' }) as HTMLInputElement).value).toBe(
-      'Ada',
-    );
-    expect((screen.getByRole('textbox', { name: '$ email:' }) as HTMLInputElement).value).toBe(
-      'ada@example.com',
-    );
-    expect((screen.getByRole('textbox', { name: '$ message:' }) as HTMLTextAreaElement).value).toBe(
-      'A platform engineering opportunity.',
-    );
+    expect(
+      (screen.getByRole('textbox', { name: englishCopy.form.nameLabel }) as HTMLInputElement).value,
+    ).toBe('Ada');
+    expect(
+      (screen.getByRole('textbox', { name: englishCopy.form.emailLabel }) as HTMLInputElement)
+        .value,
+    ).toBe('ada@example.com');
+    expect(
+      (screen.getByRole('textbox', { name: englishCopy.form.messageLabel }) as HTMLTextAreaElement)
+        .value,
+    ).toBe('A platform engineering opportunity.');
     await user.click(submitButton());
     await delivered();
     expect(fetch).toHaveBeenCalledTimes(2);

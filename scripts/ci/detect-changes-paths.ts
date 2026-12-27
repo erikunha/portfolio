@@ -259,6 +259,7 @@ export const IGNORED_PATHS: readonly string[] = [
   'scripts/ci/ai-eval-inputs.ts',
   'scripts/ci/bump-tool.ts',
   'scripts/ci/ci-full-linux.ts',
+  'scripts/ci/ci-full-reaper.ts',
   'scripts/ci/ci-full-run.ts',
   'scripts/ci/ci-full-stages.ts',
   'scripts/ci/ci-workflow.ts',

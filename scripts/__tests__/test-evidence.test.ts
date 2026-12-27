@@ -5,6 +5,7 @@ describe('the files that hold assertions', () => {
   it.each([
     'features/contact/server/contact-store.contract.ts',
     'features/contact/ui/ContactForm/useContactSubmit.test.tsx',
+    'features/contact/ui/ContactForm/ContactForm.setup.tsx',
     'tests/e2e/layout/section-order.spec.ts',
     'tests/support/redis-contract.ts',
     '__tests__/meta/budget.ts',
