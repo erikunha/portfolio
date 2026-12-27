@@ -26,6 +26,7 @@ const LONG_NAME_ZONES = [
   'America/Argentina/Rio_Gallegos',
   'America/North_Dakota/New_Salem',
   'Europe/London',
+  'Asia/Dubai',
 ];
 const LOCALES = [
   { name: 'en', path: '/', locale: 'en-US' },
