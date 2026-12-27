@@ -4,7 +4,7 @@ import { SITE_LOCALE } from './site-locale';
 
 const EN = SITE_LOCALE.en;
 const guitarEqSpectrumFixture = {
-  label: 'LEAD · Gretsch G5655TG → HX Stomp XL → IR cab → FOH',
+  label: 'LEAD · Gretsch → HX → IR → FOH',
   ariaLabel: {
     prefix: 'Live spectrum of the lead guitar under its EQ curve',
     highpass: 'high-pass at {freq}',
