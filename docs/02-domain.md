@@ -102,6 +102,7 @@ Supporting content that is not a section:
 - `profile.ts`: identity shared by the hero, reading views, `/api/erik.json` and the ask prompt.
 - `nav.ts`, `navigation.ts` and `section-labels.ts`: topbar, drawer and dock vocabulary.
 - `footer.ts`, `errors.ts` and `offline.ts`: page chrome copy.
+- `display-labels.ts`: the Portuguese wording of receipt metrics, company names and the AI line, applied at render because their sources are hashed by the AI eval.
 - `links.ts`, `links-ui.ts` and `links.constants.ts`: the `/links` pages.
 - `dmesg.ts`, `shell-commands.ts`, `shell-ui.ts`, `terminal-chrome.ts` and `hero-client.ts`: client-imported flavor data.
 - The AI-eval domain below.

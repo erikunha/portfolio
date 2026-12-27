@@ -4,7 +4,7 @@ import { listFiles } from '@/scripts/lib/walk';
 
 export const E2E_SPEC_ROOT = 'tests/e2e';
 
-export const E2E_SPEC_FLOOR = 176;
+export const E2E_SPEC_FLOOR = 177;
 
 const SPEC_FILE = /\.spec\.ts$/;
 const SKIPPED_DIRS = new Set(['node_modules']);
