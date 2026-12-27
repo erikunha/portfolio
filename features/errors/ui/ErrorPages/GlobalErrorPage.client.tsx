@@ -34,13 +34,13 @@ function StaticServerError({
       </div>
       <ErrorHeading describedBy={`${codeId} ${warningId}`}>{content.title}</ErrorHeading>
       <ErrorSentence parts={content.sentence} onRetry={retry} />
-      <p id={warningId} className="err-warning" data-dry="">
+      <p id={warningId} className="err-warning">
         {content.warning}
       </p>
       <div className="err-contact">
         <ErrorEmail label={content.mailLabel} />
         {digest ? (
-          <p className="err-ref" data-dry="">
+          <p className="err-ref">
             {content.refLabel} <code className="select-all">{digest}</code>
           </p>
         ) : null}

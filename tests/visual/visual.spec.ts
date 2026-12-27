@@ -1,7 +1,7 @@
 import { shellUi } from '@/content/shell-ui';
 import { SITE_LOCALE } from '@/content/site-locale';
 import { captureForArgos } from '../e2e/_helpers/argos-capture';
-import { expect, test } from '../e2e/_helpers/fixtures';
+import { expect, type Locator, test } from '../e2e/_helpers/fixtures';
 import { VIEWPORTS } from '../e2e/_helpers/geometry';
 import { waitForHydration } from '../e2e/_helpers/hydration';
 import { waitForImagesDecoded } from '../e2e/_helpers/images';
@@ -32,8 +32,13 @@ const PAGE_BASELINES = [
     name: 'pt-hero',
     path: '/pt',
     target: '[data-testid="hero-desktop"], [data-testid="hero-mobile"]',
+    drawsBootLines: true,
   },
 ] as const;
+
+async function waitForBootLines(hero: Locator): Promise<void> {
+  await expect(hero.locator('[data-testid="boot-line"]')).not.toHaveCount(0);
+}
 
 test.describe('visual regression', { tag: '@mobile-visual' }, () => {
   test('1: hero above-the-fold matches baseline', async ({ mockedPage }) => {
@@ -45,6 +50,7 @@ test.describe('visual regression', { tag: '@mobile-visual' }, () => {
     await heroSection.scrollIntoViewIfNeeded();
     await mockedPage.evaluate(() => document.fonts.ready);
     await heroSection.locator('[data-testid="hero-ctas"]').waitFor({ state: 'visible' });
+    await waitForBootLines(heroSection);
     await stripVolatileChrome(mockedPage);
     if (process.env.ARGOS_TOKEN) {
       await revealDeferredContent(mockedPage);
@@ -224,6 +230,7 @@ test.describe('route page baselines', { tag: '@mobile-visual' }, () => {
       if ('needsLinksFeedFixture' in baseline) await expectLinksFeedFixture(mockedPage);
       const region = mockedPage.locator(target).filter({ visible: true }).first();
       await region.waitFor({ state: 'visible' });
+      if ('drawsBootLines' in baseline) await waitForBootLines(region);
       await waitForImagesDecoded(region);
       await region.scrollIntoViewIfNeeded();
       await mockedPage.evaluate(() => document.fonts.ready);
