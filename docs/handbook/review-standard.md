@@ -224,7 +224,7 @@ Repository checks versus workflow conventions.
 | Push safety       | `.husky/pre-push` checks the remote main ref, branch name and `pnpm verify:push`                             | Runtime browser gates are a manual pre-PR step                          |
 | Documentation     | `check:doc-drift` checks the `ARCHITECTURE.md` tree and the paths and `pnpm` scripts docs name; component-docs checks pages                        | Neither validates every prose claim                                     |
 | Review            | `REVIEW.md` defines what a review reports; `claude-review` applies it on request                      | Nothing forces the review to run; the merge decision stays with the owner |
-| Product AI        | `ask:eval` runs calibration and corpus checks                                                            | `ai-eval.yml` leaves `AI Eval` not passing on a same-repository pull request that changes LLM content until its content hash passed, and pays only when the `ai-eval` label is added |
+| Product AI        | `ask:eval` runs calibration and corpus checks                                                            | On a same-repository pull request, changed LLM content holds `AI Eval` until it passes. Only the `ai-eval` label pays |
 | Security analysis | gitleaks blocks on secrets; Semgrep blocks on findings the baseline does not hold and uploads them; CodeQL scans in `codeql.yml` | The registry packs are mutable, so a pack update can raise a finding on old code |
 
 ### Known limits

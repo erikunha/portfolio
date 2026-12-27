@@ -199,7 +199,7 @@ repeat 1 only, so the default meaning is unchanged; the other repeats only measu
 
 ## After corpus changes
 
-If a pull request edits the eval inputs, `AI Eval` stays pending until the content passes. Add the
+If a pull request edits the eval inputs, `AI Eval` does not pass until the content passes. Add the
 `ai-eval` label after the pull request exists: the run for opening it never pays. A push that
 changes the LLM content, or a failed or timed out run, needs the label removed and added again.
 Re-running a label run in the Actions tab, all jobs or the failed ones, pays again while the

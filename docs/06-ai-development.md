@@ -122,7 +122,7 @@ Personal configuration stays out of the repository: `CLAUDE.local.md`, `.claude/
 | `seo-discovery`          | Keep sitemap, robots, llms.txt, the JSON profile and metadata consistent                     | model or user     |
 | `semgrep`                | Run the pinned static-analysis wrapper when explicitly requested                             | user only         |
 
-Each skill is its own procedure and names the commands and files it needs.
+Each skill works alone: it names no other skill, agent or slash command and no `.claude/` or `.agents/` path. `__tests__/meta/ai-config.test.ts` holds that rule.
 Frontmatter uses the Agent Skills keys (`name`, `description`, `license`, `compatibility`, `metadata`, `allowed-tools`).
 The user-only skill (`semgrep`) adds `disable-model-invocation: true`, a Claude Code key that other consumers, such as claude.ai uploads, may reject.
 The Codex equivalent is `agents/openai.yaml` with `policy.allow_implicit_invocation: false`.
