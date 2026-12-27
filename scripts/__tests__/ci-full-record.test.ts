@@ -343,13 +343,24 @@ describe('a run that covers less than the one that failed', () => {
   });
 
   it('names a rebuild command that selects the stage, with the flag its scope needs', () => {
-    const commandOf = (entry: Stage | undefined) => entry && rebuildCommand(entry);
+    const commandOf = (entry: Stage | undefined, base = 'origin/main') =>
+      entry && rebuildCommand(entry, base);
     expect(commandOf(STAGES.find((entry) => entry.id === 'bundle-check'))).toBe(
       'pnpm ci:full --only build,bundle-check',
     );
     expect(commandOf(linuxStages('all')[0])).toBe(
       'pnpm ci:full --linux=all --only build,linux-e2e-webkit-desktop',
     );
+    expect(commandOf(linuxStages('changed')[0], 'HEAD~3')).toBe(
+      'pnpm ci:full --linux=changed --base HEAD~3 --only build,linux-e2e-webkit-desktop',
+    );
+    expect(commandOf(linuxStages('all')[0], 'HEAD~3')).not.toContain('--base');
+    expect(
+      commandOf(
+        STAGES.find((entry) => entry.id === 'bundle-check'),
+        'HEAD~3',
+      ),
+    ).not.toContain('--base');
   });
 
   it('passes --fresh on to the verify chain', () => {
@@ -406,23 +417,25 @@ describe('a run with real processes', { timeout: SUBPROCESS_TEST_TIMEOUT_MS }, (
     rmSync(join(root, 'fix.ts'));
   });
 
+  const recordOfSize = (files: unknown[]): string =>
+    JSON.stringify({
+      version: 1,
+      steps: {
+        'ci:full/size': {
+          status: 'failed',
+          at: new Date().toISOString(),
+          commit: 'c',
+          identity: 'i',
+          files,
+        },
+      },
+    });
+
   it.each([
     ['is not JSON', '{"version":1,"steps":'],
-    [
-      'holds a file that is not a string',
-      JSON.stringify({
-        version: 1,
-        steps: {
-          'ci:full/size': {
-            status: 'failed',
-            at: new Date().toISOString(),
-            commit: 'c',
-            identity: 'i',
-            files: [1],
-          },
-        },
-      }),
-    ],
+    ['holds a file that is not a string', recordOfSize([1])],
+    ['holds an empty file name', recordOfSize([''])],
+    ['names the whole tree', recordOfSize(['.'])],
   ])('runs in the declared order when the record %s', async (_case, content) => {
     writeFileSync(recordPath(root), content);
     const results = await runStages(options({ stages: [stage('unit'), stage('size')] }));
@@ -430,13 +443,45 @@ describe('a run with real processes', { timeout: SUBPROCESS_TEST_TIMEOUT_MS }, (
     expect(ran()).toEqual(['unit', 'size']);
   });
 
-  it('reads the output of a stage that left a process holding it', async () => {
-    const leaves = `process.stdout.write(${JSON.stringify(RED_SPEC)}); require('node:child_process').spawn(process.execPath, ['-e', 'setTimeout(() => {}, ${SLEEPER_MS})'], { stdio: 'inherit', detached: true }).unref(); process.exitCode = 1`;
-    const browser = stage('browser', {
+  it('ignores the record on disk with --fresh', async () => {
+    const stages = declared().slice(0, 3);
+    write(side, 'red-size', '');
+    await runStages(options({ stages }));
+    expect(failedOnDisk()).toEqual(['ci:full/size']);
+    ran();
+    rmSync(join(side, 'red-size'));
+    await runStages(options({ stages, record: { fresh: true } }));
+    expect(ran()).toEqual(['unit', 'build', 'size']);
+  });
+
+  it('has the failure on disk before the next stage starts', async () => {
+    write(side, 'red-unit', '');
+    const stages = [stage('unit'), stage('size')];
+    const interrupted = runStages(options({ stages, keepGoing: true, claim: dieAt('size') }));
+    await expect(interrupted).rejects.toThrow('interrupted');
+    expect(failedOnDisk()).toEqual(['ci:full/unit']);
+    rmSync(join(side, 'red-unit'));
+    ran();
+  });
+
+  const holding = (code: number, printed: string): Stage => {
+    const leaves = `process.stdout.write(${JSON.stringify(printed)}); require('node:child_process').spawn(process.execPath, ['-e', 'setTimeout(() => {}, ${SLEEPER_MS})'], { stdio: 'inherit', detached: true }).unref(); process.exitCode = ${code}`;
+    return stage('browser', {
       specFiles: true,
       command: () => ({ file: process.execPath, args: ['-e', leaves] }),
     });
-    const results = await runStages(options({ stages: [browser], killGraceMs: RELEASE_MS }));
+  };
+
+  it('passes a stage that left a process holding its output', async () => {
+    const stages = [holding(0, PASSED)];
+    const results = await runStages(options({ stages, killGraceMs: RELEASE_MS }));
+    expect(results[0]?.verdict).toBe('passed');
+    expect(results[0]?.seconds).toBeLessThan(RELEASED_WITHIN_SECONDS);
+  });
+
+  it('reads the output of a stage that left a process holding it', async () => {
+    const stages = [holding(1, RED_SPEC)];
+    const results = await runStages(options({ stages, killGraceMs: RELEASE_MS }));
     expect(results[0]?.seconds).toBeLessThan(RELEASED_WITHIN_SECONDS);
     const saved = JSON.parse(readFileSync(recordPath(root), 'utf8')).steps['ci:full/browser'];
     expect(saved.files).toEqual([SPEC]);

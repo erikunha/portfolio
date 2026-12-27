@@ -62,6 +62,9 @@ export function recordPath(root: string): string {
   return resolve(root, gitText(['rev-parse', '--git-path', RECORD_NAME], { cwd: root }));
 }
 
+const isNamedFile = (file: unknown): boolean =>
+  typeof file === 'string' && resolve('/', file) !== '/';
+
 function isEntry(value: unknown): value is Entry {
   const entry = value as Partial<Entry> | null;
   return (
@@ -71,7 +74,7 @@ function isEntry(value: unknown): value is Entry {
     typeof entry.commit === 'string' &&
     typeof entry.identity === 'string' &&
     Array.isArray(entry.files) &&
-    entry.files.every((file: unknown) => typeof file === 'string') &&
+    entry.files.every(isNamedFile) &&
     Date.now() - Date.parse(String(entry.at)) <= MAX_AGE_HOURS * MS_PER_HOUR
   );
 }

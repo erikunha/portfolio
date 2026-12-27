@@ -547,14 +547,17 @@ function verifyBuild(root: string): void {
   if (!check.valid) throw new Error(check.reason);
 }
 
-export const rebuildCommand = ({ id, selectionFlag }: Stage): string =>
-  ['pnpm ci:full', selectionFlag, `--only build,${id}`].filter(Boolean).join(' ');
+export function rebuildCommand({ id, selectionFlag, recordScope }: Stage, base: string): string {
+  const comparesWithBase = recordScope?.(base) !== recordScope?.(DEFAULT_BASE);
+  const baseFlag = comparesWithBase ? `--base ${base}` : undefined;
+  return ['pnpm ci:full', selectionFlag, baseFlag, `--only build,${id}`].filter(Boolean).join(' ');
+}
 
-function verifyBuildFor(stage: Stage, root: string): void {
+function verifyBuildFor(stage: Stage, { root, base }: RunnerOptions): void {
   try {
     verifyBuild(root);
   } catch (error) {
-    throw new Error(`${errorMessage(error)}. Run: ${rebuildCommand(stage)}`);
+    throw new Error(`${errorMessage(error)}. Run: ${rebuildCommand(stage, base)}`);
   }
 }
 
@@ -685,7 +688,7 @@ async function executeStage(
     blank,
     fresh: options.record?.fresh === true,
   };
-  if (readsBuild(stage)) verifyBuildFor(stage, options.root);
+  if (readsBuild(stage)) verifyBuildFor(stage, options);
   if (stage.server === true && !stage.containerServer) {
     ctx = await startStageServer(stage, ctx, run, resources);
   }
