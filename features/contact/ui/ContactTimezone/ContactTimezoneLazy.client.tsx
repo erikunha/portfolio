@@ -35,8 +35,8 @@ export function ContactTimezoneLazy({
   };
   const still = (
     <>
-      <p className="ctz-hours">{copy.erikHours}</p>
       {children}
+      <p className="ctz-hours">{copy.erikHours}</p>
     </>
   );
   const failure = (sentence: string, label: string, act: () => void) => (

@@ -9,7 +9,6 @@ import {
   rulesWithSelector,
 } from '@/__tests__/helpers/css-rules';
 import { contactCopy } from '@/content/contact-copy';
-import { fillCopy } from '@/content/contact-phrases';
 import { SITE_LOCALE } from '@/content/site-locale';
 import { ContactTimezoneStatic } from './ContactTimezoneStatic';
 import './ContactTimezone.setup';
@@ -34,8 +33,8 @@ describe.each(Object.values(SITE_LOCALE))('ascii spinner on the static panel (%s
   const { timezone } = contactCopy[locale];
   const stylesheet = parse(readComponentsCss());
 
-  function renderStatic(rows: readonly string[] = []) {
-    return render(<ContactTimezoneStatic loadingLabel={timezone.loading} placeholderRows={rows} />);
+  function renderStatic() {
+    return render(<ContactTimezoneStatic copy={timezone} />);
   }
 
   it('says it is syncing clocks, in one status line, with the four glyphs hidden from readers', () => {
@@ -58,18 +57,12 @@ describe.each(Object.values(SITE_LOCALE))('ascii spinner on the static panel (%s
     );
   });
 
-  it('keeps Erik and the visitor as dashed placeholder rows under the line', () => {
-    const rows = [
-      fillCopy(timezone.map.erikLabel, { code: 'SAO' }).concat(' --:--'),
-      fillCopy(timezone.map.youLabel, { code: '---' }).concat(' --:--'),
-    ];
-    const { container } = renderStatic(rows);
+  it('frames both clocks as dashes under the line, as the live panel lays them out', () => {
+    renderStatic();
 
-    const shown = Array.from(container.querySelectorAll('.ctz-sync-row')).map(
-      (row) => row.textContent,
-    );
-    expect(shown).toEqual(rows);
-    expect(shown[1]).toContain('---');
+    expect(screen.getByText(timezone.clocks.erik)).toBeInTheDocument();
+    expect(screen.getByText(timezone.clocks.you)).toBeInTheDocument();
+    expect(screen.getAllByText('--:--:--')).toHaveLength(2);
   });
 
   it('freezes on the first glyph under the motion toggle', async () => {

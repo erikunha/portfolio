@@ -133,7 +133,7 @@ The contact flow, its retry and its failure modes are in `ARCHITECTURE.md` secti
 | `app/_composition/RootShell.tsx`                | Fonts, JSON-LD, the pre-paint motion bootstrap, analytics gating, shared by `app/(en)/layout.tsx` and `app/(pt)/layout.tsx`  |
 | `next.config.ts`                          | The static security headers (CSP and reporting included), PPR, MDX                                                           |
 | `lib/server/route.ts`                     | The `defineHandler` envelope - the API contract                                                                              |
-| `lib/rate-limit/rate-limit.ts`                       | The table of limiters (limit, window, prefix per name) and fifteen named getters; imports nothing from `features/ask`                |
+| `lib/rate-limit/rate-limit.ts`                       | The table of limiters (limit, window, prefix per name) and its named getters; imports nothing from `features/ask`                |
 | `lib/redis/redis.ts`                            | `getRedis`, `hasRedisCredentials`, the credential name pairs and `RedisNotConfiguredError`                                   |
 | `features/ask/server/budget.ts`                       | The monthly and daily spend budget and the reservation record that settle or abandon it                                      |
 | `features/ask/server/dedup.ts`                        | The identical-question lock: `checkIdenticalQuestion`, `releaseIdenticalQuestion`                                            |
@@ -335,7 +335,7 @@ sequenceDiagram
     R->>B: reserveBudget(512), counting a full history window
     Note over R,B: 503 when a cap is spent or the store is down, and the dedup lock is released
     H-->>R: last 6 usable turns within 2,500 tokens, or none
-    R->>R: screenHistory over the earlier turns and the new question (send, drop the history, or 400 refunded)
+    R->>R: screenHistory over the earlier turns and the new question<br/>(send, drop the history, or 400 refunded)
     R->>R: mint 128-bit sentinel, wrap every visitor message as data-only
 ```
 
@@ -379,12 +379,12 @@ sequenceDiagram
     R->>KV: before close: a completed turn of a conversation is logged and joins ask:turns:{id}, lock released (750ms)
     R->>KV: after(): settleReservation refunds the unused part
     R->>KV: after(): Layer-2 audit, ask-log write unless written before close, ask:conv:{id} index, guard counters
-    U->>U: publishTurn() writes the answer, or the line that says why it ended, into history
+    U->>U: publishTurn() writes into history the answer,<br/>or the line that says why it ended
 ```
 
 **Client-side rendering.** The streamed text goes to a store outside React and is typed out letter by letter. `TypedAnswerLine` renders it at most once per animation frame (`requestAnimationFrame`), and the rest of the shell does not render again.
 Each chunk is parsed once; the frame callback and the stop path reuse that result.
-The state lives in `useAskStream` and is read by `InteractiveShell`, whose component renders again when it changes; the text is displayed in a dedicated span.
+`useAskStream` holds the turn view, and a change of that view renders `InteractiveShell` again.
 The Hero boot loop does the opposite and mutates `textContent` directly with no React state (see doc 04).
 
 **How a question ends.** `useAskStream` ends each question once: a complete answer, an error frame, a refused or failed request, the idle timeout, a stop, or a defect in the page. Each ending aborts the request and writes one result.
@@ -416,7 +416,7 @@ sequenceDiagram
 
     F->>H: POST /api/contact { name, email, message, hp_check }
     H->>H: isForeignRequest (403 forbidden_origin)
-    H->>H: clientRateLimitKey(req)<br/>never fails, an instance salt after 500 ms without the shared one
+    H->>H: clientRateLimitKey(req)<br/>never fails, an instance salt<br/>after 500 ms without the shared one
     H->>H: getContactLimit().limit(ipHash)  (3/10m and 10/24h, 1s each)<br/>BEFORE the body is read, per-instance fallback on outage
     H->>H: content type must be application/json (415)
     H->>H: readBoundedBody (16 KiB, 413 payload_too_large)<br/>400 invalid_body when the body is not in after 5s
