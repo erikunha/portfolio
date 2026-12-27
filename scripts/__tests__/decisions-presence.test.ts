@@ -18,6 +18,8 @@ const KEPT = '- **2026-12-03** · **The kept rule holds.** It stays. Delete the 
 const LOST = '- **2026-12-02** · **The lost rule holds.** It goes. Delete the line to undo.';
 const HEADER = '# Decisions 2026-12';
 const NO_ORIGIN = '0000000000000000000000000000000000000000';
+const REWRITTEN = 'a'.repeat(40);
+const SHORT_COMMIT_LENGTH = 8;
 const ANCHOR = /<a id="([^"]+)"><\/a>\n- \*\*2026-12-02/;
 
 let workspace = '';
@@ -156,6 +158,30 @@ describe('decisions that are on the base', { timeout: SUBPROCESS_TEST_TIMEOUT_MS
     expect(presenceProblems(root, NO_ORIGIN)).toHaveLength(1);
     expect(presenceProblems(root, '')).toHaveLength(1);
     expect(presenceProblems(root, undefined)).toHaveLength(1);
+  });
+
+  it('compares with every commit of the history when the previous commit of a push is gone', () => {
+    archive(KEPT, SECTION);
+    commit('drop an entry');
+    write('docs/adr/.later', '');
+    commit('a later commit that changes no decision');
+    const warnings: string[] = [];
+
+    const problems = presenceProblems(root, REWRITTEN, (line) => warnings.push(line));
+
+    expect(problems).toHaveLength(1);
+    expect(problems[0]).toContain('The lost rule holds.');
+    expect(problems[0]).toContain(base.slice(0, SHORT_COMMIT_LENGTH));
+    expect(warnings.join('\n')).toContain(
+      `${REWRITTEN} is not a commit of this clone, so every commit that changed a decision is compared`,
+    );
+  });
+
+  it('passes a rewritten push when no commit of the history holds a lost decision', () => {
+    write('docs/adr/.later', '');
+    commit('a later commit that changes no decision');
+
+    expect(presenceProblems(root, REWRITTEN, () => undefined)).toEqual([]);
   });
 
   it('refuses to pass when the base cannot be read', () => {

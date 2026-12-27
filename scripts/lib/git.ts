@@ -7,6 +7,7 @@ const GIT_MAX_BUFFER_MIB = 256;
 export const GIT_MAX_BUFFER_BYTES = GIT_MAX_BUFFER_MIB * BYTES_PER_MIB;
 const GIT_OK = 0;
 const LINE_BREAK = '\n';
+const FULL_COMMIT_NAME = /^[0-9a-f]{40}$/;
 
 export interface GitOptions {
   cwd?: string;
@@ -34,6 +35,11 @@ export function gitText(args: string[], opts: GitOptions = {}): string {
   if (opts.strictUtf8 && !isUtf8(result.stdout)) throw new Error('Git output is not valid UTF-8');
   const output = result.stdout.toString('utf8');
   return opts.trim === false ? output : output.trim();
+}
+
+export function isAbsentCommit(ref: string, opts: GitOptions = {}): boolean {
+  if (!FULL_COMMIT_NAME.test(ref)) return false;
+  return runGit(['cat-file', '-e', `${ref}^{commit}`], opts.cwd).status !== GIT_OK;
 }
 
 export function trackedFiles(pathspecs: string[] = [], opts: GitOptions = {}): string[] {

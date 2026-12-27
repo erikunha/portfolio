@@ -3,7 +3,7 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { setTimeout as sleep } from 'node:timers/promises';
 import { parseArgs } from 'node:util';
-import { gitText, showAtRef } from '../lib/git';
+import { gitText, isAbsentCommit, showAtRef } from '../lib/git';
 import { isMain } from '../lib/is-main';
 import {
   isExcluded,
@@ -46,13 +46,17 @@ function baseResolutions(root: string, requested: string | undefined): Map<strin
   return new Map(lockfileEntries(text).map((entry) => [entry.key, entry.resolution]));
 }
 
-function selectEntries({ root, argv }: CheckOptions): LockfileEntry[] {
+function selectEntries({ root, argv, log }: CheckOptions): LockfileEntry[] {
   const { values } = parseArgs({
     args: [...argv],
     options: { all: { type: 'boolean' }, base: { type: 'string' } },
   });
   const entries = lockfileEntries(readFileSync(join(root, LOCKFILE), 'utf8'));
   if (values.all) return entries;
+  if (values.base !== undefined && isAbsentCommit(values.base, { cwd: root })) {
+    log(`${LABEL} ${values.base} is not a commit of this clone, so every entry is read`);
+    return entries;
+  }
   const known = baseResolutions(root, values.base);
   return entries.filter((entry) => known.get(entry.key) !== entry.resolution);
 }

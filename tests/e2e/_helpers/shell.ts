@@ -1,6 +1,7 @@
 import { expect, type Locator, type Page } from '@playwright/test';
 import { SHELL_LIMITS, shellStates, shellUi } from '@/content/shell-ui';
 import { SITE_LOCALE, type SiteLocale } from '@/content/site-locale';
+import { RECEIPT_VIEW } from '@/features/ask/ui/InteractiveShell/receipt-view';
 import { waitForHydration } from './hydration';
 
 export const SHELL_SELECTOR = {
@@ -43,6 +44,10 @@ export async function askForReceipt(page: Page, question: string): Promise<void>
 const CONFIRM_POLL_MS = 50;
 
 export async function waitForConfirmArmed(page: Page): Promise<void> {
+  await expect(
+    page.locator(SHELL_SELECTOR.receipt),
+    'the click that asks to forget must open the confirm prompt before it can arm',
+  ).toHaveAttribute('data-state', RECEIPT_VIEW.Confirm);
   const promptSeenAt = await page.evaluate(() => Date.now());
   await page.waitForFunction(
     ([since, armMs]) => Date.now() - (since as number) >= (armMs as number),

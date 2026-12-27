@@ -22,6 +22,8 @@ permissions:
 
 env:
   APT_CACHE_DIR: /var/cache/ci-apt
+  GIT_HTTP_LOW_SPEED_LIMIT: 1000
+  GIT_HTTP_LOW_SPEED_TIME: 30
 
 jobs:
   quality-fast:
@@ -551,8 +553,19 @@ jobs:
         run: node scripts/ci/lighthouse-part.ts lighthouserc.json ${{ matrix.shard }}
 
       - name: Lighthouse CI (desktop)
+        id: lighthouse
         if: ${{ !fromJSON(needs.detect-changes.outputs.reused || '{}')[format('lighthouse-desktop-{0}', matrix.shard)] }}
         run: pnpm lhci
+
+      - name: Keep the Lighthouse runs of a failed measurement
+        if: failure() && steps.lighthouse.outcome == 'failure'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: lighthouse-performance-desktop-${{ strategy.job-index }}
+          path: .lighthouseci/
+          include-hidden-files: true
+          if-no-files-found: error
+          retention-days: 7
 
   performance-mobile:
     name: performance-mobile (${{ matrix.shard }})${{ fromJSON(needs.detect-changes.outputs.labels || '{}')[format('mobile-{0}', matrix.shard)] }}
@@ -636,8 +649,19 @@ jobs:
         run: node scripts/ci/lighthouse-part.ts lighthouserc.mobile.json ${{ matrix.shard }}
 
       - name: Lighthouse CI (mobile)
+        id: lighthouse
         if: ${{ !fromJSON(needs.detect-changes.outputs.reused || '{}')[format('lighthouse-mobile-{0}', matrix.shard)] }}
         run: pnpm lhci:mobile
+
+      - name: Keep the Lighthouse runs of a failed measurement
+        if: failure() && steps.lighthouse.outcome == 'failure'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: lighthouse-performance-mobile-${{ strategy.job-index }}
+          path: .lighthouseci/
+          include-hidden-files: true
+          if-no-files-found: error
+          retention-days: 7
 
       - name: Lab INP guard (interactions on the production build, mobile CPU profile)
         if: matrix.shard == '2/2' && !fromJSON(needs.detect-changes.outputs.reused || '{}').inp
