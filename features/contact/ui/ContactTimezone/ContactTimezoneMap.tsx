@@ -1,6 +1,12 @@
 import type { CSSProperties } from 'react';
 import { DOT_GAP_PX, DOT_PX, type LandPaths } from '@/lib/timezone/land-paths';
-import { MAP_HEIGHT, MAP_WIDTH, type MapPoint, type PinLayout } from '@/lib/timezone/overlap';
+import {
+  type LabelSide,
+  MAP_HEIGHT,
+  MAP_WIDTH,
+  type MapPoint,
+  type PinLayout,
+} from '@/lib/timezone/overlap';
 
 const PERCENT = 100;
 const VIEW_BOX = `0 0 ${MAP_WIDTH} ${MAP_HEIGHT}`;
@@ -11,7 +17,7 @@ export type LiveMap = {
   ariaLabel: string;
   layout: PinLayout;
   erik: MapLabel;
-  you: MapLabel;
+  you: MapLabel | null;
 };
 
 const percentX = (point: MapPoint) => `${(point.x / MAP_WIDTH) * PERCENT}%`;
@@ -35,7 +41,7 @@ function Label({
 }: {
   id: string;
   tone: string;
-  side: 'left' | 'right';
+  side: LabelSide;
   place: 'above' | 'below';
   point: MapPoint;
   label: MapLabel;
@@ -100,7 +106,7 @@ export function ContactTimezoneMap({
             data-testid="ctz-pin-erik"
             style={pinStyle(erikPin)}
           />
-          {live ? (
+          {live?.layout.visitor ? (
             <span
               className="ctz-pin"
               data-tone="you"
@@ -117,19 +123,21 @@ export function ContactTimezoneMap({
           <Label
             id="ctz-label-erik"
             tone="erik"
-            side="right"
+            side={live.layout.erikSide}
             place="below"
             point={live.layout.erik}
             label={live.erik}
           />
-          <Label
-            id="ctz-label-you"
-            tone="you"
-            side={live.layout.near ? 'left' : 'right'}
-            place="above"
-            point={live.layout.visitor}
-            label={live.you}
-          />
+          {live.layout.visitor && live.you ? (
+            <Label
+              id="ctz-label-you"
+              tone="you"
+              side={live.layout.visitorSide}
+              place="above"
+              point={live.layout.visitor}
+              label={live.you}
+            />
+          ) : null}
         </div>
       ) : null}
     </div>

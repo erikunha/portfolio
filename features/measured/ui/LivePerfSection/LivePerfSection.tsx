@@ -255,8 +255,8 @@ function PerfBody({ locale, scores }: { locale: SiteLocale; scores: ScoresByStra
   const datedSource = dated.length > 0 ? dated : available;
   const timestamp = metricTimestamp(
     datedSource.length > 0 ? oldestFetchedAt(datedSource) : undefined,
-    LIGHTHOUSE_TTL_S * format.millisecondsPerSecond,
     locale,
+    LIGHTHOUSE_TTL_S * format.millisecondsPerSecond,
   );
   const missingStrategy = missingStrategyLabel(psi, scores);
   const showTimestamp = available.length > 0;

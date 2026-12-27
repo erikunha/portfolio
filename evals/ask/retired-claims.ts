@@ -45,15 +45,20 @@ export const wordDigest = (word: string): string => digest(unaccented(word.toLow
 type Accents = Phrase['accents'];
 type Part = Span & { digest: string };
 
+type Listed = {
+  wanted: ReadonlySet<string>;
+  words: Record<'folded' | 'kept', Map<string, readonly Part[]>>;
+};
+
 const partsRead = new Map<string, readonly Part[]>();
-const matched = new WeakMap<Slot, Map<string, Span[]>>();
+const listedBy = new WeakMap<readonly Phrase[], Listed>();
 
 const folded = (word: string, accents: Accents): string =>
   accents === 'kept' ? word.toLowerCase() : unaccented(word.toLowerCase());
 
 function readParts(word: string, accents: Accents): Part[] {
   const whole = folded(word, accents);
-  const aligned = whole.length === word.length;
+  const aligned = [...word].every((letter) => folded(letter, accents).length === letter.length);
   const parts: Part[] = [];
   for (let start = 0; start <= word.length - SHORTEST_PART; start += 1) {
     const longest = Math.min(word.length, start + LONGEST_PART);
@@ -65,59 +70,84 @@ function readParts(word: string, accents: Accents): Part[] {
   return parts;
 }
 
-function placedParts(word: string, at: Slot['at'], accents: Accents): readonly Part[] {
-  if (at === 'whole') {
-    return [{ start: 0, end: word.length, digest: digest(folded(word, accents)) }];
-  }
-  if (at === 'inside') return readParts(word, accents);
-  return partsOf(word, 'inside', accents).filter(({ start, end }) =>
-    at === 'start' ? start === 0 : end === word.length,
-  );
-}
-
-function partsOf(word: string, at: Slot['at'], accents: Accents): readonly Part[] {
-  const key = `${accents ?? ''}:${at}:${word}`;
-  const parts = partsRead.get(key) ?? placedParts(word, at, accents);
+function partsOf(word: string, accents: Accents): readonly Part[] {
+  const key = `${accents}:${word}`;
+  const parts = partsRead.get(key) ?? readParts(word, accents);
   partsRead.set(key, parts);
   return parts;
 }
 
-function matchedParts(word: string, slot: Slot, accents: Accents): Span[] {
-  const known = matched.get(slot) ?? new Map<string, Span[]>();
-  const before = known.get(word);
-  if (before !== undefined) return before;
-  const { at, oneOf, unless = [] } = slot;
-  const found = partsOf(word, at, accents).filter(
-    (part) =>
-      oneOf.includes(part.digest) &&
-      !partsOf(word, 'inside', accents).some(
-        ({ start, digest: other }) => start === part.start && unless.includes(other),
-      ),
+function listedIn(phrases: readonly Phrase[]): Listed {
+  const known = listedBy.get(phrases);
+  if (known !== undefined) return known;
+  const wanted = new Set(
+    phrases.flatMap(({ slots }) =>
+      slots.flatMap(({ oneOf, unless = [] }) => [...oneOf, ...unless]),
+    ),
   );
-  matched.set(slot, known.set(word, found));
+  const listed = { wanted, words: { folded: new Map(), kept: new Map() } };
+  listedBy.set(phrases, listed);
+  return listed;
+}
+
+const lengthFits = ({ start, end }: Span): boolean =>
+  end - start >= SHORTEST_PART && end - start <= LONGEST_PART;
+
+function listedParts(word: string, accents: Accents, { wanted, words }: Listed): readonly Part[] {
+  const rules = words[accents ?? 'folded'];
+  const known = rules.get(word);
+  if (known !== undefined) return known;
+  const read = partsOf(word, accents);
+  const whole = { start: 0, end: word.length };
+  const all = lengthFits(whole)
+    ? read
+    : [...read, { ...whole, digest: digest(folded(word, accents)) }];
+  const found = all.filter((part) => wanted.has(part.digest));
+  rules.set(word, found);
   return found;
 }
 
-function slotSpans(words: readonly RegExpExecArray[], slot: Slot, accents: Accents): Span[] {
-  const spans: Span[] = [];
-  for (const { 0: word, index } of words) {
-    for (const { start, end } of matchedParts(word, slot, accents)) {
-      spans.push({ start: index + start, end: index + end });
-    }
-  }
-  return spans;
+const SITS: Record<Slot['at'], (span: Span, length: number) => boolean> = {
+  whole: ({ start, end }, length) => start === 0 && end === length,
+  start: (span) => span.start === 0 && lengthFits(span),
+  end: (span, length) => span.end === length && lengthFits(span),
+  inside: lengthFits,
+};
+
+type Word = { index: number; length: number; parts: readonly Part[] };
+
+const listedWords = (
+  matches: readonly RegExpExecArray[],
+  accents: Accents,
+  listed: Listed,
+): Word[] =>
+  matches
+    .map(({ 0: word, index }) => ({
+      index,
+      length: word.length,
+      parts: listedParts(word, accents, listed),
+    }))
+    .filter(({ parts }) => parts.length > 0);
+
+function slotSpans(words: readonly Word[], { at, oneOf, unless }: Slot): Span[] {
+  return words.flatMap(({ index, length, parts }) =>
+    parts
+      .filter(
+        (part) =>
+          SITS[at](part, length) &&
+          oneOf.includes(part.digest) &&
+          !parts.some((other) => other.start === part.start && unless?.includes(other.digest)),
+      )
+      .map(({ start, end }) => ({ start: index + start, end: index + end })),
+  );
 }
 
-function phraseSpans(
-  text: string,
-  words: readonly RegExpExecArray[],
-  { slots, accents }: Phrase,
-): Span[] {
+function phraseSpans(text: string, words: readonly Word[], { slots }: Phrase): Span[] {
   const [first, ...rest] = slots;
   return rest.reduce(
     (found, slot) => {
       if (found.length === 0) return found;
-      const next = slotSpans(words, slot, accents);
+      const next = slotSpans(words, slot);
       const fits = GAPS[slot.follows ?? 'joined'];
       return found.flatMap(({ start, end }) =>
         next
@@ -125,20 +155,31 @@ function phraseSpans(
           .map((span) => ({ start, end: span.end })),
       );
     },
-    slotSpans(words, first, accents),
+    slotSpans(words, first),
   );
 }
 
 export function withheldHits(phrases: readonly Phrase[], text: string): string[] {
-  const tokenised = WORD_SPLITS.map((split) => [...text.matchAll(split)]);
+  const composed = text.normalize('NFC');
+  const listed = listedIn(phrases);
+  const tokenised = WORD_SPLITS.map((split) => [...composed.matchAll(split)]);
+  const read = new Map<Accents, Word[][]>();
+  const wordsFor = (accents: Accents): Word[][] => {
+    const words =
+      read.get(accents) ?? tokenised.map((split) => listedWords(split, accents, listed));
+    read.set(accents, words);
+    return words;
+  };
   const found = new Map(
     phrases
-      .flatMap((phrase) => tokenised.flatMap((words) => phraseSpans(text, words, phrase)))
+      .flatMap((phrase) =>
+        wordsFor(phrase.accents).flatMap((words) => phraseSpans(composed, words, phrase)),
+      )
       .map((span) => [`${span.start}:${span.end}`, span]),
   );
   return [...found.values()]
     .sort((one, other) => one.start - other.start)
-    .map(({ start, end }) => text.slice(start, end).toLowerCase());
+    .map(({ start, end }) => composed.slice(start, end).toLowerCase());
 }
 
 export function stated(name: string, pattern: RegExp, reason: string): RetiredClaim {
@@ -208,7 +249,7 @@ const SECOND = [
   'b3590bb134d4930ffe8c717ee714e57756463b49bb02c26b18b91c5598f9c90f',
 ];
 
-const NAME_PHRASES: readonly Phrase[] = [
+export const NAME_PHRASES: readonly Phrase[] = [
   {
     slots: [
       {
@@ -221,7 +262,7 @@ const NAME_PHRASES: readonly Phrase[] = [
   },
 ];
 
-const DESCRIPTION_PHRASES: readonly Phrase[] = [
+export const DESCRIPTION_PHRASES: readonly Phrase[] = [
   {
     slots: [
       { at: 'end', oneOf: ['e12ec2e0ce3369937d331dd29f4beede2014d61e7c1f950b80d0c82876a2ba4c'] },

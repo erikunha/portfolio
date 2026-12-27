@@ -32,23 +32,12 @@ const FULL_CIRCLE_DEGREES = 360;
 const PIN_NUDGE_DISTANCE = 30;
 const PIN_NUDGE_OFFSET = { x: -14, y: -10 } as const;
 const NEAR_DISTANCE = 60;
+const ERIK_LABEL_REACH_Y = 80;
 const ROUTE_LIFT = 50;
 const COORDINATE_DECIMALS = 2;
 
 export const MAP_WIDTH = WORLD_MAP_GRID.columns * WORLD_MAP_GRID.cellPx;
 export const MAP_HEIGHT = WORLD_MAP_GRID.rows * WORLD_MAP_GRID.cellPx;
-export const MAP_LABEL_WIDTH = 104;
-export const MAP_LABEL_HEIGHT = 34;
-
-const LABEL_RIGHT_MARGIN = 6;
-const LABEL_BOTTOM_MARGIN = 4;
-const LABEL_MAX_X = MAP_WIDTH - MAP_LABEL_WIDTH - LABEL_RIGHT_MARGIN;
-const LABEL_MAX_Y = MAP_HEIGHT - MAP_LABEL_HEIGHT - LABEL_BOTTOM_MARGIN;
-const LABEL_MIN_X = 4;
-const LABEL_MIN_Y = 2;
-const ERIK_LABEL_OFFSET = { x: 10, y: 8 } as const;
-const VISITOR_LABEL_OFFSET = { x: 10, y: -44 } as const;
-const NEAR_VISITOR_LABEL_OFFSET = { x: -118, y: -46 } as const;
 
 type OverlapWindow = { start: string; end: string };
 type OverlapRows = { erik: boolean[]; you: boolean[]; both: boolean[] };
@@ -63,14 +52,17 @@ export type Overlap = {
 };
 export type ErikAvailability = { online: boolean; hoursUntilBack: number };
 export type MapPoint = { x: number; y: number };
+export type LabelSide = 'left' | 'right';
 export type PinLayout = {
   erik: MapPoint;
-  visitor: MapPoint;
+  visitor: MapPoint | null;
   near: boolean;
   route: string | null;
-  erikLabel: MapPoint;
-  visitorLabel: MapPoint;
+  erikSide: LabelSide;
+  visitorSide: LabelSide;
 };
+
+const RIGHT_LABEL_LIMIT_SHARE = 0.667;
 
 const mod = (value: number, modulus: number) => ((value % modulus) + modulus) % modulus;
 const clamp = (value: number, min: number, max: number) => Math.min(max, Math.max(min, value));
@@ -150,14 +142,18 @@ export function projectToMap(lat: number, lon: number): MapPoint {
 const withinBox = (a: MapPoint, b: MapPoint, distance: number) =>
   Math.abs(a.x - b.x) < distance && Math.abs(a.y - b.y) < distance;
 
-export function layoutPins(visitor: { lat: number; lon: number }): PinLayout {
+export function layoutPins(visitor: { lat: number; lon: number } | null): PinLayout {
   const erik = projectToMap(ERIK_PIN.lat, ERIK_PIN.lon);
+  if (!visitor) {
+    return { erik, visitor, near: false, route: null, erikSide: 'right', visitorSide: 'right' };
+  }
   const projected = projectToMap(visitor.lat, visitor.lon);
   const nudged = withinBox(projected, erik, PIN_NUDGE_DISTANCE);
   const pin = nudged
     ? { x: erik.x + PIN_NUDGE_OFFSET.x, y: erik.y + PIN_NUDGE_OFFSET.y }
     : projected;
   const near = withinBox(pin, erik, NEAR_DISTANCE);
+  const underErikLabel = pin.x > erik.x && erik.y - pin.y < ERIK_LABEL_REACH_Y;
   const route = nudged
     ? null
     : `M${roundCoordinate(erik.x)} ${roundCoordinate(erik.y)} Q${roundCoordinate((erik.x + pin.x) / 2)} ${roundCoordinate(Math.min(erik.y, pin.y) - ROUTE_LIFT)} ${roundCoordinate(pin.x)} ${roundCoordinate(pin.y)}`;
@@ -167,18 +163,7 @@ export function layoutPins(visitor: { lat: number; lon: number }): PinLayout {
     visitor: pin,
     near,
     route,
-    erikLabel: {
-      x: Math.min(erik.x + ERIK_LABEL_OFFSET.x, LABEL_MAX_X),
-      y: Math.min(erik.y + ERIK_LABEL_OFFSET.y, LABEL_MAX_Y),
-    },
-    visitorLabel: near
-      ? {
-          x: Math.max(LABEL_MIN_X, erik.x + NEAR_VISITOR_LABEL_OFFSET.x),
-          y: clamp(erik.y + NEAR_VISITOR_LABEL_OFFSET.y, LABEL_MIN_Y, LABEL_MAX_Y),
-        }
-      : {
-          x: Math.max(LABEL_MIN_X, Math.min(pin.x + VISITOR_LABEL_OFFSET.x, LABEL_MAX_X)),
-          y: clamp(pin.y + VISITOR_LABEL_OFFSET.y, LABEL_MIN_Y, LABEL_MAX_Y),
-        },
+    erikSide: !near && underErikLabel ? 'left' : 'right',
+    visitorSide: near || pin.x > MAP_WIDTH * RIGHT_LABEL_LIMIT_SHARE ? 'left' : 'right',
   };
 }

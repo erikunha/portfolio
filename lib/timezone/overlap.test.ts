@@ -7,8 +7,6 @@ let erikAvailability: typeof import('./overlap')['erikAvailability'];
 let formatMinutesOfDay: typeof import('./overlap')['formatMinutesOfDay'];
 let layoutPins: typeof import('./overlap')['layoutPins'];
 let MAP_HEIGHT: typeof import('./overlap')['MAP_HEIGHT'];
-let MAP_LABEL_HEIGHT: typeof import('./overlap')['MAP_LABEL_HEIGHT'];
-let MAP_LABEL_WIDTH: typeof import('./overlap')['MAP_LABEL_WIDTH'];
 let MAP_WIDTH: typeof import('./overlap')['MAP_WIDTH'];
 let projectToMap: typeof import('./overlap')['projectToMap'];
 
@@ -19,8 +17,6 @@ beforeEach(async () => {
     formatMinutesOfDay,
     layoutPins,
     MAP_HEIGHT,
-    MAP_LABEL_HEIGHT,
-    MAP_LABEL_WIDTH,
     MAP_WIDTH,
     projectToMap,
   } = await import('./overlap'));
@@ -261,75 +257,54 @@ describe('projectToMap', () => {
 });
 
 describe('layoutPins', () => {
-  it('draws a route and places both labels beside their pins for a far visitor', () => {
-    const berlin = KNOWN_ZONES['Europe/Berlin'];
-    if (!berlin) throw new Error('Europe/Berlin must be curated');
-    const layout = layoutPins(berlin);
+  const zone = (name: string) => {
+    const geo = KNOWN_ZONES[name];
+    if (!geo) throw new Error(`${name} must be curated`);
+    return geo;
+  };
 
-    expect(layout.near).toBe(false);
-    expect(layout.route).toMatch(/^M200\.1 161\.25 Q\S+ \S+ 290\.1 47\.25$/);
-    expect(layout.erikLabel.x).toBeCloseTo(210.1, 5);
-    expect(layout.erikLabel.y).toBeCloseTo(169.25, 5);
-    expect(layout.visitorLabel.x).toBeCloseTo(300.1, 5);
-    expect(layout.visitorLabel.y).toBeCloseTo(3.25, 5);
-  });
+  it.each([
+    ['Europe/Berlin', 'right', 'right'],
+    ['Africa/Johannesburg', 'left', 'right'],
+    ['Africa/Lagos', 'left', 'right'],
+    ['Asia/Tokyo', 'right', 'left'],
+    ['Pacific/Auckland', 'left', 'left'],
+    ['Australia/Sydney', 'left', 'left'],
+    ['America/Los_Angeles', 'right', 'right'],
+  ])('opens the labels of %s away from its pin: Erik %s, visitor %s', (name, erik, you) => {
+    const layout = layoutPins(zone(name));
 
-  it('keeps the label of a visitor in the far north under the top edge', () => {
-    const tromso = { lat: 69.6, lon: 18.9 };
-
-    expect(layoutPins(tromso).visitorLabel.y).toBe(2);
+    expect(layout.route).not.toBeNull();
+    expect([layout.erikSide, layout.visitorSide]).toEqual([erik, you]);
   });
 
   it('offsets the visitor pin and draws no route when the visitor is at Erik', () => {
-    const saoPaulo = KNOWN_ZONES[ERIK_TIME_ZONE];
-    if (!saoPaulo) throw new Error('America/Sao_Paulo must be curated');
-    const layout = layoutPins(saoPaulo);
+    const layout = layoutPins(zone(ERIK_TIME_ZONE));
 
     expect(layout.near).toBe(true);
     expect(layout.route).toBeNull();
-    expect(layout.visitor.x).toBeCloseTo(layout.erik.x - 14, 5);
-    expect(layout.visitor.y).toBeCloseTo(layout.erik.y - 10, 5);
+    expect(layout.visitor?.x).toBeCloseTo(layout.erik.x - 14, 5);
+    expect(layout.visitor?.y).toBeCloseTo(layout.erik.y - 10, 5);
+    expect([layout.erikSide, layout.visitorSide]).toEqual(['right', 'left']);
   });
 
-  it('keeps both pins and labels visible and apart when the visitor is at Erik', () => {
-    const saoPaulo = KNOWN_ZONES[ERIK_TIME_ZONE];
-    if (!saoPaulo) throw new Error('America/Sao_Paulo must be curated');
-    const { erikLabel, visitorLabel } = layoutPins(saoPaulo);
-    const overlapsX =
-      erikLabel.x < visitorLabel.x + MAP_LABEL_WIDTH &&
-      visitorLabel.x < erikLabel.x + MAP_LABEL_WIDTH;
-    const overlapsY =
-      erikLabel.y < visitorLabel.y + MAP_LABEL_HEIGHT &&
-      visitorLabel.y < erikLabel.y + MAP_LABEL_HEIGHT;
-
-    expect(
-      overlapsX && overlapsY,
-      'a nearby visitor label must not cover Erik label: both clocks stay readable',
-    ).toBe(false);
-  });
-
-  it('keeps the route and moves only the label for a near but distinct visitor: Bogota', () => {
-    const bogota = KNOWN_ZONES['America/Bogota'];
-    if (!bogota) throw new Error('America/Bogota must be curated');
-    const layout = layoutPins(bogota);
+  it('keeps the route for a near but distinct visitor, with the labels apart: Bogota', () => {
+    const layout = layoutPins(zone('America/Bogota'));
 
     expect(layout.near).toBe(true);
     expect(layout.route).not.toBeNull();
-    expect(layout.visitorLabel.x).toBeCloseTo(layout.erik.x - 118, 5);
-    expect(layout.visitorLabel.y).toBeCloseTo(layout.erik.y - 46, 5);
+    expect([layout.erikSide, layout.visitorSide]).toEqual(['right', 'left']);
   });
 
-  it('keeps every label inside the map', () => {
-    for (const [zone, geo] of Object.entries(KNOWN_ZONES)) {
-      const { erikLabel, visitorLabel } = layoutPins(geo);
-
-      for (const label of [erikLabel, visitorLabel]) {
-        expect(label.x, `${zone} label x`).toBeGreaterThanOrEqual(0);
-        expect(label.y, `${zone} label y`).toBeGreaterThanOrEqual(0);
-        expect(label.x, `${zone} label x`).toBeLessThanOrEqual(MAP_WIDTH);
-        expect(label.y, `${zone} label y`).toBeLessThanOrEqual(MAP_HEIGHT);
-      }
-    }
+  it('places Erik alone when the visitor zone has no known place', () => {
+    expect(layoutPins(null)).toEqual({
+      erik: expect.any(Object),
+      visitor: null,
+      near: false,
+      route: null,
+      erikSide: 'right',
+      visitorSide: 'right',
+    });
   });
 });
 
@@ -350,8 +325,8 @@ describe('the pins and labels on the map', () => {
     const layout = layoutPins(coordinates(erik.x + dx, erik.y + dy));
 
     expect(layout.route).not.toBeNull();
-    expect(layout.visitor.x).toBeCloseTo(erik.x + dx);
-    expect(layout.visitor.y).toBeCloseTo(erik.y + dy);
+    expect(layout.visitor?.x).toBeCloseTo(erik.x + dx);
+    expect(layout.visitor?.y).toBeCloseTo(erik.y + dy);
   });
 
   it('arcs the route above the higher pin, half way between the two', () => {
@@ -360,17 +335,11 @@ describe('the pins and labels on the map', () => {
     const [fromX, fromY, viaX, viaY, toX, toY] = (route?.match(/-?[\d.]+/g) ?? []).map(Number);
 
     expect([fromX, fromY]).toEqual([expect.closeTo(erik.x, 1), expect.closeTo(erik.y, 1)]);
-    expect([toX, toY]).toEqual([expect.closeTo(visitor.x, 1), expect.closeTo(visitor.y, 1)]);
-    expect(viaX).toBeCloseTo((erik.x + visitor.x) / 2, 1);
-    expect(viaY).toBeCloseTo(visitor.y - 50, 1);
-  });
-
-  it('keeps a label for the far south east corner wholly inside the map', () => {
-    const { visitorLabel } = layoutPins({ lat: -90, lon: 180 });
-
-    expect(visitorLabel.x + MAP_LABEL_WIDTH).toBeLessThan(MAP_WIDTH);
-    expect(visitorLabel.y + MAP_LABEL_HEIGHT).toBeLessThan(MAP_HEIGHT);
-    expect(visitorLabel.x + MAP_LABEL_WIDTH).toBeGreaterThan(MAP_WIDTH - MAP_LABEL_HEIGHT);
-    expect(visitorLabel.y + MAP_LABEL_HEIGHT).toBeGreaterThan(MAP_HEIGHT - MAP_LABEL_HEIGHT);
+    expect([toX, toY]).toEqual([
+      expect.closeTo(visitor?.x ?? 0, 1),
+      expect.closeTo(visitor?.y ?? 0, 1),
+    ]);
+    expect(viaX).toBeCloseTo((erik.x + (visitor?.x ?? 0)) / 2, 1);
+    expect(viaY).toBeCloseTo((visitor?.y ?? 0) - 50, 1);
   });
 });

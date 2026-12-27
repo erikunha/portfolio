@@ -1,5 +1,13 @@
 import { spawn } from 'node:child_process';
-import { chmodSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import {
+  chmodSync,
+  mkdirSync,
+  mkdtempSync,
+  readdirSync,
+  readFileSync,
+  rmSync,
+  writeFileSync,
+} from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
@@ -28,6 +36,7 @@ interface Job {
 
 interface Workflow {
   on?: {
+    schedule?: { cron: string }[];
     workflow_dispatch?: {
       inputs?: Record<string, { type?: string; options?: string[]; default?: string }>;
     };
@@ -469,4 +478,25 @@ describe('ask-eval.yml: expire the ask metrics after publishing', () => {
     },
     SUBPROCESS_TEST_TIMEOUT_MS,
   );
+});
+
+const PAID_EVAL = /\bask:eval\b|evals\/ask\/runner|\bask-eval\.yml\b/;
+
+describe('the paid eval has no schedule', () => {
+  const callers = readdirSync(WORKFLOW_DIR)
+    .map((file) => ({ file, ...load(file) }))
+    .filter(({ text }) => PAID_EVAL.test(text));
+
+  it('starts ask-eval.yml only by hand', () => {
+    expect(Object.keys(askEval.workflow.on ?? {})).toEqual(['workflow_dispatch']);
+  });
+
+  it('schedules no workflow that runs or starts the paid eval', () => {
+    expect(callers.map(({ file }) => file)).toEqual(
+      expect.arrayContaining(['ai-eval.yml', 'ask-eval.yml']),
+    );
+    expect(
+      callers.filter(({ workflow }) => workflow.on?.schedule !== undefined).map(({ file }) => file),
+    ).toEqual([]);
+  });
 });

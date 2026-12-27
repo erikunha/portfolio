@@ -42,6 +42,7 @@
     "generate:icons": "tsx scripts/codegen/generate-brand-icons.ts",
     "generate:discovery": "tsx scripts/codegen/generate-discovery-files.ts",
     "generate:lastmod": "tsx scripts/codegen/generate-sitemap-lastmod.ts",
+    "generate:prompt-baseline": "tsx scripts/codegen/generate-prompt-baseline.ts",
     "hash:word": "tsx scripts/ci/hash-word.ts",
     "check:discovery": "tsx scripts/codegen/generate-discovery-files.ts --check",
     "check:lastmod": "tsx scripts/codegen/generate-sitemap-lastmod.ts --check",

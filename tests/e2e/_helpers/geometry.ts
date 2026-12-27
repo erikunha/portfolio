@@ -95,6 +95,42 @@ export const NARROW_PHONE_WIDTHS = [WIDTH.PHONE_NARROW, WIDTH.PHONE_COMPACT] as 
 
 export const PHONE_PAIR_WIDTHS = [WIDTH.PHONE_NARROW, WIDTH.PHONE] as const;
 
+export const RESERVED_BAND_WIDTHS = [
+  WIDTH.PHONE_NARROW,
+  321,
+  322,
+  323,
+  324,
+  330,
+  332,
+  337,
+  341,
+  344,
+  366,
+  371,
+  WIDTH.PHONE,
+  392,
+  399,
+  403,
+  410,
+  489,
+  490,
+  511,
+  530,
+  542,
+  552,
+  639,
+  767,
+  WIDTH.TABLET,
+  899,
+  1023,
+  1028,
+  1038,
+  1039,
+  1059,
+  WIDTH.DESKTOP,
+] as const;
+
 export const VIEWPORTS = {
   PHONE_NARROW: { width: WIDTH.PHONE_NARROW, height: 640 },
   PHONE: { width: WIDTH.PHONE, height: 844 },

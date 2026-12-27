@@ -24,6 +24,7 @@ export const HIGH_RISK_FILES: readonly string[] = [
   'vercel.json',
   'lib/rate-limit/rate-limit.ts',
   'evals/ask/budget-store.ts',
+  'scripts/ci/ai-eval-markers.sh',
   'lib/redis/redis.ts',
   'lib/env.ts',
   'lib/format/ask-fact-format.ts',

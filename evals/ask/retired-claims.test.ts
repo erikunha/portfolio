@@ -346,7 +346,7 @@ describe('a withheld phrase is matched by digests', () => {
       const none: Phrase = { slots: [{ at, oneOf: [] }] };
       const normalize = vi.spyOn(String.prototype, 'normalize');
       withheldHits([none], text);
-      const reads = normalize.mock.calls.length;
+      const reads = normalize.mock.calls.filter(([form]) => form === 'NFD').length;
       normalize.mockRestore();
       return reads;
     };

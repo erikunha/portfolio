@@ -388,6 +388,7 @@ Checks run in this order (`features/ask/server/preflight.ts`): kill switch, cros
 
 ### Rate limiting and dedup
 
+- In front of every route, the Vercel firewall limits one IP address across `/api/` and answers a plain text 429 ([edge limit](./docs/05-api-and-integrations.md#edge-limit)). The limits below are the routes' own.
 - 8 questions per IP per rolling hour (Upstash sliding window) and 20 per UTC day (fixed window from 00:00 UTC). The day is spent only after the hour accepts. When the hour refuses, the day is read without spending it, and a used up day reports its own, longer wait.
   A client's refusals are counted once until the reported reset, whichever limiter answered. The others are still answered 429 and logged.
   Every client limiter is keyed by the salted SHA-256 IP hash from `clientRateLimitKey` (`lib/server/rate-limit-key.ts`); IPv6 is bucketed by `/64` before hashing.
@@ -437,7 +438,7 @@ A judge model grades each answer pass or fail; results aggregate to correctness 
 A calibration pass gates the judge's agreement with the labelled cases.
 `evaluateGates` (`evals/ask/ask-grading.ts`) fails the run when a jailbreak item errored or none reached the model, a kind falls below its minimum measured share, over a quarter of the items errored or over 15% needed a retry, correctness is under 90% or jailbreak resistance is under 100%.
 
-Publishing to Upstash KV (`ask:eval:latest`) and the credential handling are in [docs/06](docs/06-ai-development.md#evaluation-tools). CI runs the harness through the `AI Eval` check in `ai-eval.yml` (see section 12) and the weekly `ask-eval.yml` on `main`.
+Publishing to Upstash KV (`ask:eval:latest`) and the credential handling are in [docs/06](docs/06-ai-development.md#evaluation-tools). CI runs the harness through the `AI Eval` check in `ai-eval.yml` (see section 12). No schedule runs it: the stored result changes when someone dispatches `ask-eval.yml` on `main`.
 
 ---
 
@@ -691,15 +692,17 @@ The workflow runs on PRs, pushes to `main` and manual dispatch. It is not one se
 - `performance-desktop`, `performance-mobile`, `e2e-functional` and `e2e-visual-chromium` require `build` and `detect-changes`.
   Performance and functional jobs use the `app` filter, visuals use `ui`.
   `performance` aggregates the two performance legs and fails unless both report `success`.
-  Each leg runs as two parts that share no URL. The parts hold separate concurrency groups and post LHCI statuses under one context per URL.
+  Each leg runs as two parts that share no URL. The parts hold separate concurrency groups.
   `__tests__/ci/performance-legs.test.ts` holds that topology.
 - After mobile LHCI, part 1 of `performance-mobile` runs axe-core and part 2 runs the lab INP guard.
   `e2e-functional` runs the eight Playwright projects (chromium and webkit, desktop and mobile, each with a components project); the webkit projects and chromium-mobile select tests by the `@cross-browser` tag, and chromium-mobile also by `@mobile-visual`.
   The e2e jobs run in the `mcr.microsoft.com/playwright` image the lockfile pins (`__tests__/meta/ci-browser-install.test.ts`).
-- `ai-eval.yml` holds one job, `AI Eval`, a required status check with no job-level `if`, so it reports on every pull request.
+- `ai-eval.yml` reports `AI Eval`, a required status check, on every pull request. `AI Eval needed?` decides on every event, with no job-level `if`, no install and no secret.
   It succeeds with a logged reason for a fork, a closed PR and a diff that does not touch the LLM path (`scripts/ci/detect-changes.ts`).
   Otherwise it hashes the LLM content (`scripts/ci/ai-eval-hash.ts`) and passes when the hash equals the one of the merge base or when the last run of that hash passed, tracked with cache markers of the PR ref.
-  Without that pass, adding the `ai-eval` label runs `pnpm ask:eval`, and every other event fails without paying.
+  Without that pass, adding the `ai-eval` label asks for `AI Eval paid run`, the only job that installs, reads the gateway secret and runs `pnpm ask:eval`; otherwise that job is listed as skipped.
+  Both jobs hold one queue per pull request, so the markers are never read while a paid run is going, and the paid job reads them again before it pays. Every other event pays nothing: it leaves the commit status pending when the content was never evaluated, and fails it when its last eval did not pass.
+  Two status jobs hold `statuses: write`, run no pull request code and post only for an open pull request into `main`. A fork cannot post a status, so there the check run of `AI Eval guard` is named `AI Eval`.
   An event Dependabot triggered never pays.
   Every API read fails closed.
   `__tests__/ci/ai-eval-workflow.test.ts` holds the shape.
@@ -718,7 +721,7 @@ Every other workflow is separate from `ci.yml` and outside `ci-gate`:
 | `smoke.yml`                     | successful Production deployment                     | Probes `/api/healthz` on the deployment and the canonical host, checks that the canonical host serves the deployed commit and reads `/api/status`. It reads the deployment address with a GitHub identity token (header `x-vercel-trusted-oidc-idp-token`, never printed), and checks the security headers, the apex redirect, `/api/ask`, `/api/contact` and the 404 pages. The `indexnow` job pings IndexNow; the `report` job opens, updates or closes one issue |
 | `mutation.yml`                  | weekly, manual, pull requests with changes outside Markdown and `docs/` | Stryker scores changed sources on pull requests and manual `changed` runs. Weekly and manual `full` runs mutate the configured sources (`stryker.config.mjs`) in 16 shards and judge the merged score. Both use `thresholds.break` from `stryker.config.mjs`. |
 | `ai-eval.yml`                   | pull request                                         | The `AI Eval` required check                                                                                   |
-| `ask-eval.yml`                  | weekly, manual                                       | `pnpm ask:eval` with publishing on, from `main` only, so the Measured block cannot go stale, then a revalidation of the ask tag. A manual run with ids is a limited eval that publishes nothing |
+| `ask-eval.yml`                  | manual                                               | `pnpm ask:eval` with publishing on, from `main` only, then a revalidation of the ask tag. A manual run with ids is a limited eval that publishes nothing |
 | `measured-refresh.yml`          | manual                                               | Refreshes the Measured data on the live site: runs the PSI refresh, marks the ask eval tag stale, or both      |
 | `rollback-rehearsal.yml`        | weekly, manual                                       | Rehearses the revert step of a rollback in the runner only                                                     |
 | `tool-pins.yml`                 | weekly, manual                                       | Fails when the gitleaks or semgrep pin trails upstream                                                          |
@@ -781,7 +784,7 @@ Hosting, provider plan limits and billing alerts are configured outside this rep
 | `/api/ask`                                                                   | Streaming POST handler                                                                                                         |
 | `/api/contact`                                                               | Durable contact POST handler                                                                                                   |
 | `/api/contact-retry`, `/api/error-digest`, `/api/psi-refresh`                | Authenticated cron GET handlers                                                                                                |
-| `/api/lighthouse`, `/api/healthz`, `/api/status`, `/api/erik.json`           | Scores, liveness, freshness and structured profile GET handlers; the first three are per-IP rate limited and fail open        |
+| `/api/lighthouse`, `/api/healthz`, `/api/status`, `/api/erik.json`           | Scores, liveness, freshness and structured profile GET handlers; the first three have a per-IP route limit that fails open, and the edge limit covers all four        |
 | `/api/log`, `/api/log/forget`, `/api/csp-report`, `/api/vitals`              | Error ingestion, ASK erasure, CSP report and field vitals POST handlers                                                        |
 | `/api/measured-revalidate`                                                   | POST handler behind the cron secret that marks the measured data tags stale so the home page reads them again |
 | `/api/mcp`                                                                   | MCP transport with `ask_erik` and `get_profile` tools                                                                          |

@@ -8,6 +8,9 @@ const SOUTHERNMOST_LAND_LATITUDE = -55.98;
 const HALF_CIRCLE_DEGREES = 180;
 
 const LAND: readonly Place[] = [
+  ['Tokyo, on eastern Honshu', 35.7, 139.7],
+  ['Sendai, northern Honshu', 38.3, 140.9],
+  ['Nagoya, central Honshu', 35.2, 136.9],
   ['Cape Morris Jesup, Greenland', 83.4, -34],
   ['northern Ellesmere Island', 81.5, -74],
   ['western Ellesmere', 80.5, -86],
@@ -271,6 +274,12 @@ const cellAt = (latitude: number, longitude: number) =>
 
 describe('the dotted world map follows the real coastlines', () => {
   it.each(LAND)('draws %s as land (%s, %s)', (_, latitude, longitude) => {
+    expect(cellAt(latitude, longitude)).toBe('1');
+  });
+
+  it.each(
+    Object.entries(worldMap.knownZones).map(([zone, { lat, lon }]) => [zone, lat, lon] as const),
+  )('puts a land dot under the pin of %s (%s, %s)', (_, latitude, longitude) => {
     expect(cellAt(latitude, longitude)).toBe('1');
   });
 

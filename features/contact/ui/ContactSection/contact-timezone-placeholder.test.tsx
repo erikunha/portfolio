@@ -11,11 +11,11 @@ function serverText(locale: 'en' | 'pt'): string {
 describe('contact timezone placeholder', () => {
   it('server-renders dashed clocks for erik and the visitor before the island fills them', () => {
     const text = serverText('en');
-    expect(text).toContain('erik · SAO --:--');
-    expect(text).toContain('you · --- --:--');
+    expect(text).toContain('erik --:--:--');
+    expect(text).toContain('you --:--:--');
   });
 
-  it('localizes the visitor row', () => {
-    expect(serverText('pt')).toContain('você · --- --:--');
+  it('localizes the visitor clock', () => {
+    expect(serverText('pt')).toContain('você --:--:--');
   });
 });

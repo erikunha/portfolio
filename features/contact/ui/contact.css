@@ -405,6 +405,7 @@
   }
 
   .ctz {
+    container: ctz / inline-size;
     display: flex;
     flex-direction: column;
     gap: var(--phi-space-2);
@@ -418,25 +419,8 @@
   }
 
   .ctz-loading {
-    color: var(--color-text-secondary);
-  }
-
-  .ctz-sync {
-    display: flex;
-    align-items: baseline;
-    gap: var(--spacing-2);
-    color: var(--color-accent);
-    overflow-wrap: anywhere;
-  }
-
-  .ctz-sync .ctz-loading {
-    color: var(--color-accent);
     min-width: 0;
-  }
-
-  .ctz-sync-row {
-    color: var(--color-text-secondary);
-    overflow-wrap: anywhere;
+    color: var(--color-accent);
   }
 
   .ctz-spin {
@@ -492,15 +476,6 @@
     display: contents;
   }
 
-  .ctz-failed .ctz-sync {
-    display: none;
-  }
-
-  .ctz-failed .ctz-loading,
-  .ctz-failed .ctz-sync-row {
-    display: none;
-  }
-
   .ctz-hours,
   .ctz-failed > [role="alert"],
   .ctz-failed > .eb-reload {
@@ -520,106 +495,111 @@
   }
 
   @media (scripting: none) {
+    .ctz-static .ctz-status,
     .ctz-loading,
-    .ctz-sync-row,
     .ctz-spin {
       display: none;
     }
   }
 
+  @media (scripting: enabled) {
+    .ctz-host {
+      min-height: var(--ctz-host-min, 0);
+    }
+  }
+
   .ctz-host {
     min-inline-size: 0;
-    min-height: var(--ctz-host-min, 0);
     margin: 0;
     padding: 0;
     border: 0;
   }
 
   .contact-timezone[data-locale="en"] {
-    --ctz-host-min: 57.7rem;
+    --ctz-host-min: 59.6rem;
   }
 
   .contact-timezone[data-locale="pt"] {
-    --ctz-host-min: 59.6rem;
+    --ctz-host-min: 63.4rem;
   }
 
   @media (min-width: theme(--viewport-narrow)) {
     .contact-timezone[data-locale="en"] {
-      --ctz-host-min: 56.5rem;
+      --ctz-host-min: 59.4rem;
     }
 
     .contact-timezone[data-locale="pt"] {
-      --ctz-host-min: 58.2rem;
+      --ctz-host-min: 59.75rem;
     }
   }
 
   @media (min-width: theme(--viewport-phone)) {
     .contact-timezone[data-locale="en"] {
-      --ctz-host-min: 55.4rem;
+      --ctz-host-min: 58rem;
     }
 
     .contact-timezone[data-locale="pt"] {
-      --ctz-host-min: 56.7rem;
+      --ctz-host-min: 59.35rem;
     }
   }
 
   @media (min-width: 32rem) {
     .contact-timezone[data-locale="en"] {
-      --ctz-host-min: 51.2rem;
+      --ctz-host-min: 51.45rem;
     }
 
     .contact-timezone[data-locale="pt"] {
-      --ctz-host-min: 51.2rem;
+      --ctz-host-min: 53.1rem;
     }
   }
 
   @media (min-width: 40rem) {
     .contact-timezone[data-locale="en"] {
-      --ctz-host-min: 54.3rem;
+      --ctz-host-min: 54.55rem;
     }
 
     .contact-timezone[data-locale="pt"] {
-      --ctz-host-min: 54.3rem;
+      --ctz-host-min: 54.55rem;
     }
   }
 
   @media (min-width: theme(--viewport-md)) {
     .contact-timezone[data-locale="en"] {
-      --ctz-host-min: 53.5rem;
+      --ctz-host-min: 53.75rem;
     }
 
     .contact-timezone[data-locale="pt"] {
-      --ctz-host-min: 53.5rem;
+      --ctz-host-min: 53.75rem;
     }
   }
 
   @media (min-width: theme(--viewport-split)) {
     .contact-timezone[data-locale="en"] {
-      --ctz-host-min: 52.3rem;
+      --ctz-host-min: 52.55rem;
     }
 
     .contact-timezone[data-locale="pt"] {
-      --ctz-host-min: 52.3rem;
+      --ctz-host-min: 52.55rem;
     }
   }
 
   @media (min-width: theme(--viewport-lg)) {
     .contact-timezone[data-locale="en"] {
-      --ctz-host-min: 54.75rem;
+      --ctz-host-min: 57.65rem;
     }
 
     .contact-timezone[data-locale="pt"] {
-      --ctz-host-min: 56.75rem;
+      --ctz-host-min: 57.85rem;
     }
   }
 
   @media (min-width: theme(--viewport-xl)) {
     .contact-timezone[data-locale="en"] {
-      --ctz-host-min: 51rem;
+      --ctz-host-min: 53.7rem;
     }
 
     .contact-timezone[data-locale="pt"] {
-      --ctz-host-min: 53.7rem;
+      --ctz-host-min: 55rem;
     }
   }
 
@@ -637,11 +617,69 @@
     color: var(--color-sage-300);
   }
 
+  .ctz-failed .ctz-status,
+  .ctz-failed .ctz-loading {
+    display: none;
+  }
+
   .ctz-banner {
+    display: grid;
+    align-items: center;
+    font-weight: 700;
+    overflow-wrap: anywhere;
+  }
+
+  .ctz-banner::before,
+  .ctz-banner::after,
+  .ctz-banner > div {
+    grid-area: 1 / 1;
+  }
+
+  .ctz-banner::before,
+  .ctz-banner::after {
+    visibility: hidden;
+  }
+
+  .ctz-banner::before {
+    content: attr(data-off);
+    padding-inline-start: calc(var(--spacing-2) * 2);
+  }
+
+  .ctz-banner::after {
+    content: attr(data-loading);
+    padding-inline-start: calc(5ch + var(--spacing-2));
+  }
+
+  .ctz-banner > div {
     display: flex;
     align-items: center;
     gap: var(--spacing-2);
-    font-weight: 700;
+  }
+
+  @container ctz (width < 48ch) {
+    .ctz-detected {
+      min-height: 2lh;
+    }
+
+    .ctz-overlap {
+      min-height: calc(2lh + var(--spacing-3) + var(--border-width));
+    }
+  }
+
+  @container ctz (width < 62ch) {
+    [data-locale="pt"] .ctz-detected {
+      min-height: 2lh;
+    }
+
+    [data-locale="pt"] .ctz-overlap {
+      min-height: calc(2lh + var(--spacing-3) + var(--border-width));
+    }
+  }
+
+  @container ctz (width < 40ch) {
+    .ctz-place {
+      display: block;
+    }
   }
 
   .ctz-dot {
@@ -665,6 +703,7 @@
   .ctz-clock-time {
     font-size: var(--text-lg);
     font-weight: 700;
+    white-space: nowrap;
     font-variant-numeric: tabular-nums;
   }
 
@@ -805,6 +844,10 @@
 
   .ctz-place {
     color: var(--color-accent);
+  }
+
+  .ctz-detected {
+    overflow-wrap: anywhere;
   }
 
   .ctz-detected,

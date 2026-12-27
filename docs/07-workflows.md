@@ -42,7 +42,7 @@
 | `pnpm check:discovery` / `pnpm check:lastmod` | Fail when `llms.txt`, `agent.json`, `ard.json` or the title line of `README.md` differ from what `content/` renders, or a page or `content/` file changed without a new sitemap date. Both write nothing and compare file contents, so no git history is read |
 | `pnpm check:test-integrity` | Fails a focused test (`.only`), a test body with no assertion, a skip with no reason string, an untagged fixed real-time wait and an untagged read of application source (the tag is `behavioral-test-allow`) |
 | `pnpm bump:tool <name> <version>` | Rewrites every copy of a pinned scanner version (`gitleaks` or `semgrep`) and, for gitleaks, its sha256 from the release, checked against the downloaded tarball. It writes nothing on an unknown tool, a version that is not `X.Y.Z`, a missing release, a hash mismatch or a copy that differs from the pin. A release younger than 7 days needs `--allow-young` |
-| `pnpm regenerate` | Rewrites every generated file that needs no build (decision index, changelog, the discovery files and the title line of `README.md`, sitemap dates, `docs/generated`, `docs/feature-map.md`, and `public/og.png` when its inputs changed, which needs the Playwright Chromium). It does not rewrite the resume PDFs. It refuses to lower a gate scan floor; after deleting files on purpose run `pnpm baseline:docs --only gate-scan-counts --allow-lower` |
+| `pnpm regenerate` | Rewrites every generated file that needs neither a build nor a browser (decision index, changelog, the discovery files and the title line of `README.md`, sitemap dates, `docs/generated`, `docs/feature-map.md`, `public/og.png` when its inputs changed, which needs the Playwright Chromium, and the assistant prompt baseline, whose diff you read before the commit). It ends by naming what it leaves to a decision or a build, with the command for each. It does not rewrite the resume PDFs. It refuses to lower a gate scan floor; after deleting files on purpose run `pnpm baseline:docs --only gate-scan-counts --allow-lower` |
 | `pnpm decisions:index` / `pnpm check:decisions-index` | Rewrites the decision index after a new entry / checks it against the entries, and fails when a record of the merge base is gone without a line in `docs/decisions/removed.md` (CI names the base in `DECISIONS_BASE`; locally it is `origin/main`) |
 | `pnpm changelog:sync` | Regenerates the design-system changelog page from `(design-system)`-scoped commits |
 | `pnpm run doctor` | Read-only check of the local setup (Node, pnpm, gitleaks, hooks, browsers and more); names a fix for each failed check |
@@ -351,11 +351,15 @@ Every key named in a `.env*.local` file (names only) is blanked, so the app cann
   Two lists decide, and they differ.
   `AI_PATHS` (`scripts/ci/detect-changes-paths.ts`) says which pull requests touch the LLM path.
   The content hash (`scripts/ci/ai-eval-hash.ts`) says whether the eval is paid for again.
-  It covers only what can change an answer or a verdict: every module `evals/ask/runner.ts` imports, `.github/workflows/ai-eval.yml`, `scripts/eval/`, `tsconfig.json`, `.nvmrc`, the `ask:eval` script and the resolved `ai` and `@ai-sdk/*` versions.
-  An edit of the terminal client or of the error pages changes none of these.
+  It covers only what can change an answer or a verdict.
+  The prompt is read by value, from the committed `__tests__/fixtures/system-prompt.baseline.txt`, which the required unit tests keep equal to the system message the route sends.
+  Code is read as files: what `evals/ask/runner.ts` imports, minus the files `scripts/ci/ai-eval-inputs.ts` lists as held by the baseline or as unable to change an answer.
+  A file on no list counts as shaping the answer, and `scripts/__tests__/ai-eval-pay-inputs.test.ts` fails until it is listed.
+  The `ask:eval` scripts, the resolved `ai` and `@ai-sdk/*` versions and `scripts/eval/empty-module.ts` complete it.
+  The workflow, `.nvmrc`, `tsconfig.json`, contact and page text, log patterns, budget and publishing code are left to the unit tests.
   `scripts/__tests__/ai-eval-unseen-inputs.test.ts` fails when the eval starts to read a file, compute an import or load a new package.
   The `AI Eval` check in `ai-eval.yml` runs it when the `ai-eval` label is added to an open pull request whose LLM content changed and has no passing run.
-  The weekly `ask-eval.yml` workflow runs it on `main`.
+  A manual dispatch of `ask-eval.yml` runs it on `main`; no schedule does.
 
 ## CI/CD
 
@@ -393,8 +397,8 @@ Each job is described below. Every always-run job and every job the run requires
 | `coverage-comment` | same-repository PR, after `unit-coverage` | posts the coverage report from the artifact; runs no repository code |
 | `build` | after `quality-fast` and `typecheck`, beside `unit` | `pnpm build` with no service credential, a fixed deploy salt and the links feed fixture, the global bundle gate (`--max-client-kb=220`), the per-route JS gate, the critical-path bytes gate, the flight payload gate, the route-table gate (`check:route-table`), then uploads `.next/` |
 | `attest-build` | `main`, after `build` and `unit-coverage` | build provenance attestation for the uploaded `.next/`; runs no repository code |
-| `performance-desktop` | push, or PR with `app` | two parts, each with every second URL (`scripts/ci/lighthouse-part.ts`): preview server, then `pnpm lhci`; its LHCI statuses carry the `lhci-desktop` context |
-| `performance-mobile` | push, or PR with `app` | two parts like the desktop leg: Chromium install, preview server, `pnpm lhci:mobile` (`lhci-mobile` context); then part 1 runs the axe scan and part 2 the lab INP guard |
+| `performance-desktop` | push, or PR with `app` | two parts, each with every second URL (`scripts/ci/lighthouse-part.ts`): preview server, then `pnpm lhci` |
+| `performance-mobile` | push, or PR with `app` | two parts like the desktop leg: Chromium install, preview server, `pnpm lhci:mobile`; then part 1 runs the axe scan and part 2 the lab INP guard |
 | `performance` | push, or PR with `app` | aggregator: fails unless both legs succeeded, and runs no repository code. It keeps the `performance` identifier, so a status or doc that names it still resolves |
 | `e2e-functional` | push, or PR with `app` | the eight-project matrix, WebKit in three shards and chromium in two, described under Testing |
 | `e2e-visual-chromium` | push, or PR with `ui` | `tests/visual/visual.spec.ts` and `tests/e2e/layout/design-system-components.spec.ts` on `chromium` and `chromium-mobile` (the second spec runs on `chromium` only); the manual run with `update_visual_baselines` regenerates and uploads baselines instead |
@@ -418,8 +422,8 @@ Other workflows (none is in `ci-gate`):
 | --- | --- | --- |
 | `codeql.yml` | push and PR to `main`, Mondays 03:00 UTC, manual | The `analyze` job runs CodeQL analysis of JavaScript and TypeScript with `.github/codeql/codeql-config.yml`. Its `CodeQL` check is required on `main`; the workflow has no path filter, so the check always reports |
 | `mutation.yml` | Sundays 04:00 UTC, manual, and pull requests that change files outside Markdown and `docs/` | A pull request runs the Stryker dry run and scores changed files against its base SHA. A manual `changed` run scores against `origin/main`. The schedule and a manual `full` run execute the dry run and 16 shard jobs, each mutating its own files, then `mutation-score` merges the shard reports, fails the run when it ended without a score (see Weekly mutation score) and writes the score to its summary. |
-| `ai-eval.yml` | pull request opened, synchronize, reopened, labeled, edited | One job, `AI Eval`, with no job-level `if`; the owner makes it a required status check, because GitHub reports a job skipped by its `if` as a success. It passes with a logged reason for a fork, a pull request that is not open (read live through the API, `pull-requests: read`), a diff that does not touch the LLM path (`detect-changes`), and LLM content equal to the merge base. The content is the hash of the head commit's LLM files (`scripts/ci/ai-eval-hash.ts`, test files left out). For other content it reads the markers of the pull request ref through the cache API (`actions: read`). It passes without paying when the last run of the hash passed, whatever the event and the labels. Without that pass, adding the `ai-eval` label runs `pnpm ask:eval`, and any other event fails without paying with `LLM content <hash> <was never evaluated on this pull request \| last failed>; add the ai-eval label (remove it first if it is already on) to evaluate it, about US$1`. Each paying run saves `ai-eval-ran-<hash>-<run>-<attempt>` and confirms it before paying, and `ai-eval-pass-<hash>-<run>-<attempt>` after a pass. An event Dependabot triggered (`github.actor`, never the pull request author; its run cannot read the secret, and a person's push or label on a Dependabot pull request is evaluated) reads the same markers and never pays: it passes only when the last run of the hash passed. Every API read fails closed, a Dependabot token that cannot list the caches included. It never publishes to Redis and never removes the label |
-| `ask-eval.yml` | Mondays 05:00 UTC, manual (inputs `only`, `judge_repeats`) | `pnpm ask:eval`, so `ask:eval:latest` stays fresh for the Measured section. A dispatch with `only` ids runs those ids alone, with no gate and no publishing. On `main` only, it sets `EVAL_PUBLISH=1` and maps the `EVAL_PUBLISH_REDIS_REST_URL` and `EVAL_PUBLISH_REDIS_REST_TOKEN` secrets (a Redis ACL user that can only `SET` `ask:eval:latest`) onto `UPSTASH_REDIS_REST_URL` and `UPSTASH_REDIS_REST_TOKEN`. A first step fails the run when either is empty, and the script exits 1 when the credentials are missing, the URL is not an http(s) address or the Redis write fails. A dispatch from another branch grades without publishing. A step after the eval records, as the job output `publish_attempted`, that the eval ran on `main` with publishing on, whatever its result: the script publishes before it grades, so a gate failure still leaves a published result. The second job `revalidate-home` (`needs: ask-eval`, `if: !cancelled()`, the eval job not skipped and the output `true`, not `success()`) then posts `POST /api/measured-revalidate?target=ask` with the `CRON_SECRET` bearer so the home shows the new metrics at once, also after a gate failure. That job has no checkout, no install and no third-party action, a read-only token, and is the only job of this workflow that holds `CRON_SECRET`; without the secret it prints a notice and skips, and a failed call is a warning, never a failed eval |
+| `ai-eval.yml` | pull request opened, synchronize, reopened, labeled, edited | Reports the required context `AI Eval`; [how it reports](#how-ai-eval-reports) is below. `AI Eval needed?` runs on every event, with no job-level `if`, installs nothing and reads no secret. It asks for no eval, with a logged reason, for a fork, a pull request that is not open (read live through the API, `pull-requests: read`), a diff that does not touch the LLM path (`detect-changes`), and LLM content equal to the merge base. The content is a hash of the committed prompt baseline and of the code that shapes an answer or decides the verdict (`scripts/ci/ai-eval-hash.ts`, chosen by `scripts/ci/ai-eval-inputs.ts`). For other content it reads the markers of the pull request ref through the cache API (`actions: read`). It passes without paying when the last run of the hash passed, whatever the event and the labels. Without that pass, adding the `ai-eval` label asks for `AI Eval paid run`, the only job that installs, reads the gateway secret and runs `pnpm ask:eval`; it is listed as skipped on every other event. Any other event pays nothing: content that was never evaluated waits, and content whose last eval did not pass fails. The log says `LLM content <hash> <was never evaluated on this pull request \| last failed>; add the ai-eval label (remove it first if it is already on) to evaluate it, about US$1`. The paid job reads the pull request and the markers again, and pays nothing for a closed pull request or for content that another run evaluated since the decision. Each paying run saves `ai-eval-ran-<hash>-<run>-<attempt>` and confirms it before paying, and `ai-eval-pass-<hash>-<run>-<attempt>` after a pass. An event Dependabot triggered (`github.actor`, never the pull request author; its run cannot read the secret, and a person's push or label on a Dependabot pull request is evaluated) reads the same markers and never pays: it passes only when the last run of the hash passed. Every API read fails closed, a Dependabot token that cannot list the caches included. It never publishes to Redis and never removes the label |
+| `ask-eval.yml` | manual (inputs `only`, `judge_repeats`) | `pnpm ask:eval`; on `main` it publishes the `ask:eval:latest` result that the Measured section reads. A dispatch with `only` ids runs those ids alone, with no gate and no publishing. On `main` only, it sets `EVAL_PUBLISH=1` and maps the `EVAL_PUBLISH_REDIS_REST_URL` and `EVAL_PUBLISH_REDIS_REST_TOKEN` secrets (a Redis ACL user that can only `SET` `ask:eval:latest`) onto `UPSTASH_REDIS_REST_URL` and `UPSTASH_REDIS_REST_TOKEN`. A first step fails the run when either is empty, and the script exits 1 when the credentials are missing, the URL is not an http(s) address or the Redis write fails. A dispatch from another branch grades without publishing. A step after the eval records, as the job output `publish_attempted`, that the eval ran on `main` with publishing on, whatever its result: the script publishes before it grades, so a gate failure still leaves a published result. The second job `revalidate-home` (`needs: ask-eval`, `if: !cancelled()`, the eval job not skipped and the output `true`, not `success()`) then posts `POST /api/measured-revalidate?target=ask` with the `CRON_SECRET` bearer so the home shows the new metrics at once, also after a gate failure. That job has no checkout, no install and no third-party action, a read-only token, and is the only job of this workflow that holds `CRON_SECRET`; without the secret it prints a notice and skips, and a failed call is a warning, never a failed eval |
 | `measured-refresh.yml` | manual only (`target`: `psi`, `ask` or `all`, default `psi`) | Refreshes the Measured data of the static home now, besides the daily cron. It calls `https://www.erikunha.dev` with `Authorization: Bearer ${{ secrets.CRON_SECRET }}`: `psi` runs `GET /api/psi-refresh`, `ask` runs `POST /api/measured-revalidate?target=ask`, `all` runs `GET /api/psi-refresh` and then `POST /api/measured-revalidate?target=all`. It fails the job on a non-2xx and fails closed with a clear error when the `CRON_SECRET` secret is missing. Read-only token, 5 minute timeout, no third-party action |
 | `tool-pins.yml` | Mondays 05:00 UTC, manual | `scripts/gates/check-tool-pins.ts` fails when the pinned gitleaks or semgrep version is behind upstream; `pnpm bump:tool <name> <version>` moves the pin; a nudge, not a merge stop |
 | `rollback-rehearsal.yml` | Mondays 06:00 UTC, manual | weekly rollback rehearsal, below |
@@ -453,8 +457,8 @@ The rest of the file shapes version updates, so it acts only if the limit is rai
 Both run in jobs that only download an artifact and run no repository command (`__tests__/ci/ci-privilege-split.test.ts`).
 `semgrep` takes `security-events: write` to upload SARIF.
 `claude-review` takes `pull-requests: write`, `issues: read`, `checks: read`, `statuses: read`, `id-token: write` and `actions: read`.
-In `ci.yml`, `detect-changes` also takes `actions: read` and `pull-requests: read`, `quality-fast` `pull-requests: read`, `dependency-review` `pull-requests: write`, the two Lighthouse legs `statuses: write` and `e2e-visual-chromium` `actions: read`; `test` and `performance` take no scope (`{}`).
-`codeql.yml` takes `security-events: write` and `actions: read`, `ai-eval.yml` `actions: read` and `pull-requests: read`, `claude.yml` `id-token: write`, `pull-requests: write`, `issues: write` and `actions: read`, and `high-risk-label.yml` `pull-requests: write`.
+In `ci.yml`, `detect-changes` also takes `actions: read` and `pull-requests: read`, `quality-fast` `pull-requests: read`, `dependency-review` `pull-requests: write` and `e2e-visual-chromium` `actions: read`; `test` and `performance` take no scope (`{}`).
+`codeql.yml` takes `security-events: write` and `actions: read`, `ai-eval.yml` `actions: read` and `pull-requests: read` on its deciding and paying jobs and `statuses: write` and `pull-requests: read` on its two status jobs, `claude.yml` `id-token: write`, `pull-requests: write`, `issues: write` and `actions: read`, and `high-risk-label.yml` `pull-requests: write`.
 `lockfile-resolution-probe.yml` and the `report` jobs of `smoke.yml` and `rollback-rehearsal.yml` take `issues: write`. In `smoke.yml`, the `smoke` job takes `id-token: write` and `indexnow` `contents: read`.
 `__tests__/ci/workflow-permissions.test.ts` fails a workflow with no top-level block or a broader one.
 
@@ -499,8 +503,39 @@ Every step runs when:
 - browser test code computes an import, or a helper that no spec imports changed;
 - you choose "Re-run all jobs". "Re-run failed jobs" keeps the first plan.
 
-A reused Lighthouse step posts no commit status.
 Renaming one of these jobs or steps loses the record, so the step runs.
+
+#### Page specs
+
+The page legs (`e2e-functional` without `-components`) choose spec files, not whole steps.
+The choice is made per project, and Playwright shards the chosen files over the same matrix.
+The code is `scripts/lib/reuse-specs.ts`.
+
+The record of a project is its newest earlier run that ran the two full steps and whose tree differs from this one only in files the app does not read.
+A file runs again when:
+
+- its shard did not pass in that run: failed, cancelled, skipped or missing. The files of that shard are listed with `playwright test --list` on the earlier tree, never taken from the shard number of the new run;
+- it, or a file it imports, changed since that run;
+- it imports, directly or not, a file that reads through `fs` or `child_process`, and anything changed.
+
+A selected run uses the steps `Run selected page specs` and `Run selected timed page specs`.
+Their passes are not a record: the next push compares with the last full run again.
+A project with nothing to run still passes: its step `Reuse an earlier page pass` prints `reused from <commit>` and the run link.
+
+A project runs every spec file, besides the cases above, when:
+
+- an app file, a fixture, a config or the lockfile changed;
+- any file was deleted or renamed;
+- the record used another shard layout;
+- a selected run newer than the record failed, because which files it ran is not recorded;
+- a newer failure is on a commit that cannot be read;
+- a shard cannot be listed, or the selection already holds every spec file.
+
+The file and input rules judge one record. When the newest record cannot be used, an older one may be, and the shards that failed in the newer one are listed on its tree and run too.
+
+Listing needs the dependencies, so `detect-changes` installs them and plans a second time only when a shard did not pass.
+The install and the second plan each have one minute. If either fails or runs out, the first plan stands, and each project that needed a listing runs every spec file.
+A flaky test in a file the push cannot reach does not run on that push. The full run on `main` still runs it.
 
 ### High-risk label
 
@@ -523,11 +558,83 @@ Otherwise the owner creates it once with `gh label create high-risk --color B602
 `rollback-rehearsal.yml` runs Mondays 06:00 UTC and on manual dispatch.
 It checks that `git revert HEAD` still produces a tree that installs, typechecks, passes its tests and builds.
 It is read-only toward production: it never pushes, never calls Vercel and holds no Vercel token.
-`vercel rollback` and `vercel promote` change production, so no workflow runs them; a person rehearses them by hand.
+It covers the slow path only, the revert on `main`.
+`vercel rollback` and `vercel promote` change production, so no workflow runs them; a person rehearses them by hand. The steps and timings are under "Rollback" in [`review-merge-release.md`](handbook/review-merge-release.md#rollback).
 
 A revert conflict or any failed step fails the `rehearse` job.
 The `report` job then opens one issue titled "Rollback rehearsal failed", or comments on the open one, and only that job holds `issues: write`.
 `__tests__/ci/rollback-rehearsal-workflow.test.ts` fails if the triggers widen, the top-level token exceeds `contents: read`, a step pushes or touches Vercel, an action is not pinned to a SHA, or the revert, install, typecheck, test and build steps leave that order.
+
+### How AI Eval reports
+
+`ai-eval.yml` has five jobs.
+
+| Job | What it does |
+| --- | --- |
+| `AI Eval status start` | marks the head commit pending |
+| `AI Eval needed?` | decides whether the eval has to run; installs nothing and reads no secret |
+| `AI Eval paid run` | pays for the eval; listed as skipped unless the decision asked for it |
+| `AI Eval status result` | reads both jobs above and posts the status |
+| `AI Eval guard` | takes the check-run name `AI Eval` where no status job reported |
+
+The ruleset of `main` requires the context `AI Eval` from any source.
+On a pull request from this repository into `main` it is a commit status on the head commit.
+An event is `opened`, `synchronize`, `reopened`, `edited` or `labeled`.
+A label event is the one a person sends by adding `ai-eval`.
+A run of the content is its newest started marker, and it did not pass when it has no pass marker, because it failed, timed out or was cancelled.
+
+| Case | Paid run | State | Text on the pull request |
+| --- | --- | --- | --- |
+| any event, before anything is decided | not yet | pending | `Checking this commit` |
+| any event, the diff does not touch the LLM path | skipped | success | `Not needed: the diff does not touch the assistant` |
+| any event, the content equals the one of the merge base | skipped | success | `Not needed: the assistant content is the same as at the merge base` |
+| any event, any label, Dependabot included, the last run passed | skipped | success | `Passed: an earlier eval of this content passed` |
+| not a label event, or a Dependabot event, the content never ran | skipped | pending | `Waiting: add the ai-eval label (remove it first if on) to run it, about US$1` |
+| `opened` with the label already on, the content never ran | skipped | pending | `Running: the ai-eval label was on at opening, so its paid run follows` |
+| not a label event, or a Dependabot event, the last run did not pass | skipped | failure | `Failed: the last eval of this content did not pass. Add ai-eval again to retry, about US$1` |
+| label event, the content never ran or its last run did not pass, and the eval passes | runs | success | `Passed: the eval of this content passed` |
+| the same, and the eval or a step before it does not pass | runs | failure | `Failed: the eval did not pass. Open the log.` |
+| asked to pay, and another run passed since the decision | pays nothing | success | `Passed: an earlier eval of this content passed` |
+| asked to pay, and another run did not pass since the decision | pays nothing, fails | failure | `Failed: the last eval of this content did not pass. ...` |
+| asked to pay, and the pull request was closed while the job waited | pays nothing | none on a closed pull request | a reopen sends a new event |
+| asked to pay, and the paid job was skipped | skipped | failure | `Failed: the paid run was skipped. Re-run all jobs.` |
+| the deciding or paying job was cancelled, by a person or by a newer job in the queue | cancelled or skipped | pending | `Cancelled before a verdict. Re-run all jobs.` |
+| the deciding job broke, such as a read that failed | skipped | failure | `Failed: a step broke before a verdict. Open the log.` |
+| the paid job broke before it reported | failed | failure | `Failed: a step broke before a verdict. Open the log.` |
+| a job succeeded without a verdict | any | failure | `Failed: the check gave no verdict. Open the log.` |
+| a passing eval, while another open pull request into `main` has the commit | any | pending | `Waiting: another open pull request to main has this commit. ...` |
+| a status job cannot read the pull request or the list of open ones | any | pending, job red | `Waiting: could not read ... Re-run all jobs.` |
+| the pull request is closed, on another head or into another base by the time of posting | any | none | |
+| no status job could write | any | `AI Eval` check run, failure | |
+| a fork into `main`, the decision saw the fork and nothing was paid | skipped | `AI Eval` check run, success | |
+| a fork into `main`, anything else | any | `AI Eval` check run, failure | |
+
+A status belongs to a commit, and a verdict belongs to one pull request.
+So each status job reads the pull request just before it posts, and posts only while it is open on that commit with `main` as its base.
+When another open pull request from this repository into `main` has the same head commit, `AI Eval status result` posts a passing eval as pending.
+A skip is true for all of them, so it stays success.
+Closing one of them sends no event, so the one left stays waiting until a new run: re-run all jobs of its last `AI Eval` run, edit its title, or push a commit.
+Re-running a run that the `ai-eval` label started pays again while the content has no pass, whether it re-runs all jobs or the failed ones.
+A pending status blocks the merge without a failure.
+
+The deciding job and the paid job share one queue per pull request (`concurrency`), in which [at most one job runs](https://docs.github.com/en/actions/how-tos/write-workflows/choose-when-workflows-run/control-workflow-concurrency).
+So the markers are never read while a paid run of the pull request is going: an event sent meanwhile waits, and then finds a pass or a run that did not pass.
+Two events can still both decide to pay before either has paid.
+The paid job reads the markers again in its own turn, so the second one pays nothing and reports what the first one found.
+It needs that second read in any case, because `Re-run failed jobs` keeps the old decision.
+GitHub keeps one pending job per queue, so a newer job cancels a pending one, a paid job included.
+The status is then pending or says what the newer run found, never success for a run that did not happen.
+The status jobs are outside the queue, so a new event marks the commit pending at once.
+
+When neither status job can write, `AI Eval guard` takes the name `AI Eval` and fails, and the commit stays blocked until a new commit.
+The status jobs hold `statuses: write` and run no checkout, action or pull request code, and no other job of any workflow may write a status or a check run (`__tests__/ci/workflow-permissions.test.ts`).
+A Dependabot run gets that scope from the `permissions` key.
+
+A fork gets a read-only token, so it cannot post a status.
+There the guard job is the check run named `AI Eval`, on a pull request into `main` only; everywhere else that job is named `AI Eval guard` and is not required.
+It is the one job with a computed name, and it runs on every event: a job skipped by its `if` does not evaluate its name.
+GitHub requires both when a check run and a status share a required name ([troubleshooting required status checks](https://docs.github.com/en/pull-requests/collaborating-with-pull-requests/collaborating-on-repositories-with-code-quality-features/troubleshooting-required-status-checks)).
+So a head commit that already holds an `AI Eval` check run with a failure stays blocked until a new commit.
 
 ## The PR lifecycle
 
@@ -545,7 +652,7 @@ Large features use an **integration branch + sub-PRs** (`feat/<feature>` ← `fe
 - **Platform:** Vercel (Fluid Compute, Node runtime) end-to-end. Push to `main` (via PR) deploys.
 - **Cron:** schedules are in `vercel.json`.
 - **Post-deploy:** `smoke.yml` verifies the production deployment (healthz, deployed commit, status freshness, headers, liveness, 404 pages) and keeps one issue open while a check fails or finds degraded data; its `indexnow` job then tells IndexNow which sitemap URLs changed (never fails the run).
-- **Emergency rollback:** `vercel rollback <previous-url>` restores the site, a revert pull request fixes `main`, and `vercel promote <new-url>` turns the automatic promotion back on. The steps are under "Rollback" in [`review-merge-release.md`](handbook/review-merge-release.md#rollback).
+- **Emergency rollback:** `vercel rollback <previous-url>` restores the site, a revert pull request fixes `main`, and `vercel promote <new-url>` turns the automatic promotion back on. Until a deployment is promoted, new merges do not go live. The steps are under "Rollback" in [`review-merge-release.md`](handbook/review-merge-release.md#rollback).
 - **Rollback rehearsal:** `rollback-rehearsal.yml` proves that the latest commit can be reverted. See "Weekly rollback rehearsal" under CI/CD.
 
 ## Dependency hygiene
@@ -654,7 +761,7 @@ gh run watch                                         # follow the run
 | Contact message given up   | `contactGiveUps` in `/api/status` is above 0: the retry stopped after 24 hours or its last attempt. The ids are in `contact:outbox:gave-up`, and each message stays at `contact:msg:<id>` for its 90 days. Answer the person, then clear the id with the [runbook](./handbook/review-merge-release.md#clearing-a-given-up-contact-message) |
 | Scheduled job stopped      | `jobs` in `/api/status` has `overdue: true`, or `null` when no run was ever recorded; check the cron runs in the Vercel dashboard. For `error-digest` also check `RESEND_API_KEY`: a digest it cannot mail records no run |
 | A gated job skipped on a PR | `detect-changes` found no path in its list; read `scripts/ci/detect-changes-paths.ts` |
-| `ask:eval` red in CI       | the gate failure code printed by the run (`evals/ask/ask-grading.ts`); the artifact `ask-eval-result` (`ask-eval-result-scheduled` from `ask-eval.yml`) holds every graded item |
+| `ask:eval` red in CI       | the gate failure code printed by the run (`evals/ask/ask-grading.ts`); the artifact `ask-eval-result` (`ask-eval-result-manual` from `ask-eval.yml`) holds every graded item |
 
 `APP_PATHS`, `UI_PATHS`, `CONTACT_PATHS` and `AI_PATHS` in `scripts/ci/detect-changes-paths.ts` hold the current CI path filters.
 Every git-tracked file must be in a path list, `IGNORED_PATHS` or `NO_JOB_PATTERNS`, or `check:detect-changes-paths` fails.
