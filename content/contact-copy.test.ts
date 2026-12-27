@@ -114,3 +114,14 @@ describe('timezone panel copy', () => {
     }
   });
 });
+
+describe('email placeholder', () => {
+  it.each([SITE_LOCALE.en, SITE_LOCALE.pt])(
+    'shows the same example address as the %s errors',
+    (locale) => {
+      const { form, errors } = contactCopy[locale];
+
+      expect(form.emailPlaceholder).toBe(errors.email.example);
+    },
+  );
+});

@@ -28,7 +28,6 @@ export const WorldMapSchema = z
     knownZones: z.record(
       z.string().min(1),
       z.object({
-        country: z.string().min(1),
         code: z.string().min(1),
         lat: LatitudeSchema,
         lon: LongitudeSchema,

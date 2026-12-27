@@ -321,6 +321,31 @@ test.describe('contact timezone panel, visitor in São Paulo', { tag: '@cross-br
   });
 });
 
+test.describe('contact timezone panel in Portuguese, visitor in Berlin', {
+  tag: '@cross-browser',
+}, () => {
+  test.use({ timezoneId: 'Europe/Berlin', locale: 'pt-BR' });
+
+  test('names places in Portuguese and finds them by either language', async ({ page }) => {
+    await page.clock.setFixedTime(FIXED_NOW);
+    const panel = await openPanel(page, '/pt');
+    const search = panel.getByRole('combobox');
+
+    await expect(panel.getByTestId('ctz-youare')).toHaveText('Você está na Alemanha');
+    await expect(panel.getByRole('img')).toHaveAccessibleName(/você na Alemanha,/);
+
+    for (const query of ['japao', 'japan']) {
+      await search.fill(query);
+      await expect(panel.getByRole('option')).toContainText(['Tóquio, Japão']);
+    }
+    await search.press('Enter');
+
+    await expect(panel.getByTestId('ctz-youare')).toHaveText('Você está no Japão');
+    await expect(panel.getByTestId('ctz-announce')).toContainText('Fuso definido: Japão.');
+    await expect(page.getByPlaceholder('voce@empresa.com')).toBeAttached();
+  });
+});
+
 test.describe('contact section in print', { tag: '@cross-browser' }, () => {
   test('prints as one column that stays inside the page', async ({ page }) => {
     await page.setViewportSize({ width: WIDTH.A4_PRINT, height: 1123 });

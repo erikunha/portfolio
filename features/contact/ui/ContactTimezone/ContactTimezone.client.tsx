@@ -9,13 +9,7 @@ import { useAnnouncer } from '@/lib/hooks/use-announcer.client';
 import { HOURS_PER_DAY, MINUTES_PER_HOUR, MS_PER_MINUTE, MS_PER_SECOND } from '@/lib/time/time';
 import { buildLandPaths } from '@/lib/timezone/land-paths';
 import { computeOverlap, erikAvailability, layoutPins } from '@/lib/timezone/overlap';
-import {
-  detectTimeZone,
-  ERIK_TIME_ZONE,
-  formatClock,
-  zoneCity,
-  zonePlace,
-} from '@/lib/timezone/zones';
+import { detectTimeZone, ERIK_TIME_ZONE, formatClock, zonePlace } from '@/lib/timezone/zones';
 import { BannerFrame } from './BannerFrame';
 import { ClockPairFrame } from './ClockPairFrame';
 import { ContactTimezoneMap } from './ContactTimezoneMap';
@@ -63,7 +57,8 @@ export function ContactTimezone({ copy }: { copy: TimezoneCopy }) {
   );
   const availability = erikAvailability(at);
   const overlap = computeOverlap(zone, at);
-  const place = zonePlace(zone);
+  const place = zonePlace(zone, copy.places);
+  const preposition = place.in ?? copy.location.in;
   const layout = layoutPins(place.pin);
 
   const erikTime = formatClock(ERIK_TIME_ZONE, at, false);
@@ -76,7 +71,7 @@ export function ContactTimezone({ copy }: { copy: TimezoneCopy }) {
   const slotLine = slot
     ? fillCopy(slot.you === slot.erik ? copy.propose.sameZoneLine : copy.propose.line, {
         you: slot.you,
-        city: zoneCity(zone),
+        city: place.city,
         erik: slot.erik,
       })
     : null;
@@ -104,6 +99,7 @@ export function ContactTimezone({ copy }: { copy: TimezoneCopy }) {
         live={{
           ariaLabel: fillCopy(copy.map.ariaLabel, {
             erikPlace: copy.map.erikPlace,
+            in: preposition,
             place: place.name,
             overlap: overlapPhrase,
           }),
@@ -120,7 +116,7 @@ export function ContactTimezone({ copy }: { copy: TimezoneCopy }) {
 
       <div className="ctz-location">
         <p className="ctz-youare" data-testid="ctz-youare">
-          {copy.location.youAre}{' '}
+          {fillCopy(copy.location.youAre, { in: preposition })}{' '}
           <strong className="ctz-place" data-testid="ctz-place">
             {place.name}
           </strong>
@@ -142,7 +138,7 @@ export function ContactTimezone({ copy }: { copy: TimezoneCopy }) {
             setZone(picked);
             announce(
               fillCopy(copy.announce, {
-                place: zonePlace(picked).name,
+                place: zonePlace(picked, copy.places).name,
                 erik: erikTime,
                 you: formatClock(picked, at, false),
               }),

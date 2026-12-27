@@ -543,6 +543,7 @@ The panel renders on the server as a dim land map with Erik's pin.
 Until the island is there, the panel also states Erik's working hours. If the island does not load, the panel says so in one sentence, hides the unknown-time rows and offers a button that loads it again without reloading the page, not even when the file turns out to be gone. Once the server confirms that the file is gone and the page has to stay, the same button changes into one that loads the page again when the visitor chooses. Without script the rows stay hidden too.
 The lazy island adds clocks, the lit map, the visitor pin and route, a combobox over `Intl.supportedValuesOf('timeZone')`, hour rows, the best slot and a propose action.
 `lib/timezone/` computes the overlap from `Intl` alone.
+Place names are written, not taken from `Intl`: `content/zone-places.ts` holds the city and country of every zone that has a pin, in both languages, and the Portuguese preposition that goes before the country. The server sends each page its own language inside the panel copy, plus the other language's spellings for the search, so no name is in a client chunk. A zone with no pin shows the city as its identifier spells it. The search ignores accents and case.
 The form and the panel share a message store (`createMessageStore`, one instance per `ContactIslandProvider`) read through `useSyncExternalStore`.
 `tests/e2e/journeys/contact-timezone.spec.ts` holds the behaviour.
 

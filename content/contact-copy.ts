@@ -4,6 +4,7 @@ import { reloadLossNotice } from './reload-loss-notice';
 import { localizedPath, SITE_LOCALE, type SiteLocale } from './site-locale';
 import { EMAIL_ADDRESS, LINKEDIN_URL } from './social-urls';
 import { WORK_SCOPE } from './work-scope';
+import { zonePlacesFor } from './zone-places';
 
 const REPLY_WINDOW: Record<SiteLocale, string> = {
   [SITE_LOCALE.en]: 'within 2 working days',
@@ -92,6 +93,7 @@ const timezoneStillFor = (locale: SiteLocale) => {
 const timezoneOverviewFor = (locale: SiteLocale) => {
   const pt = locale === SITE_LOCALE.pt;
   return {
+    places: zonePlacesFor(locale),
     title: 'DATE --TZ ~/OVERLAP',
     marker: '▌',
     loading: pt
@@ -109,11 +111,12 @@ const timezoneOverviewFor = (locale: SiteLocale) => {
       erikLabel: 'erik · {code}',
       youLabel: pt ? 'você · {code}' : 'you · {code}',
       ariaLabel: pt
-        ? 'Mapa mundi. Erik em {erikPlace}, você em {place}, {overlap} de horário de trabalho compartilhado.'
+        ? 'Mapa mundi. Erik em {erikPlace}, você {in} {place}, {overlap} de horário de trabalho compartilhado.'
         : 'World map. Erik in {erikPlace}, you in {place}, {overlap} of shared working time.',
     },
     location: {
-      youAre: pt ? 'Você está em' : 'You are in',
+      youAre: pt ? 'Você está {in}' : 'You are in',
+      in: pt ? 'em' : 'in',
       detectedAuto: pt ? 'detectado automaticamente · {zone}' : 'auto-detected · {zone}',
       detectedManual: pt ? 'definido por você · {zone}' : 'set by you · {zone}',
     },
@@ -183,7 +186,7 @@ const timezoneSummaryFor = (locale: SiteLocale) => {
       replyValue: REPLY_WINDOW[locale],
     },
     announce: pt
-      ? 'Fuso definido para {place}. Horário local de Erik {erik}. Seu horário local {you}.'
+      ? 'Fuso definido: {place}. Horário local de Erik {erik}. Seu horário local {you}.'
       : 'Time zone set to {place}. Erik local time {erik}. Your local time {you}.',
   };
 };
@@ -196,7 +199,7 @@ const contactFieldsFor = (locale: SiteLocale) => {
     messageLabel: pt ? '$ mensagem:' : '$ message:',
     requiredNote: pt ? 'Todos os campos são obrigatórios.' : 'All fields are required.',
     namePlaceholder: pt ? 'seu nome' : 'your name',
-    emailPlaceholder: 'you@company.com',
+    emailPlaceholder: pt ? 'voce@empresa.com' : 'you@company.com',
     messagePlaceholder: pt
       ? '[vaga ou projeto, empresa, remoto ou presencial...]'
       : '[role or project, company, remote or on-site...]',

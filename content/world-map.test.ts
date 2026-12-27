@@ -69,7 +69,7 @@ describe('WorldMapSchema', () => {
 
   it('rejects a longitude outside the globe', () => {
     const bad = clone();
-    bad.knownZones['Europe/Berlin'] = { country: 'Germany', code: 'BER', lat: 52.5, lon: 181 };
+    bad.knownZones['Europe/Berlin'] = { code: 'BER', lat: 52.5, lon: 181 };
 
     expect(WorldMapSchema.safeParse(bad).success).toBe(false);
   });
@@ -84,9 +84,9 @@ describe('WorldMapSchema', () => {
     ).toBe(false);
   });
 
-  it('rejects an empty country', () => {
+  it('rejects an empty pin code', () => {
     const bad = clone();
-    bad.knownZones['Europe/Berlin'] = { country: '', code: 'BER', lat: 52.5, lon: 13.4 };
+    bad.knownZones['Europe/Berlin'] = { code: '', lat: 52.5, lon: 13.4 };
 
     expect(WorldMapSchema.safeParse(bad).success).toBe(false);
   });

@@ -3,7 +3,15 @@ import { z } from 'zod';
 const CopySchema = z.string().min(1);
 const AXIS_LABEL_COUNT = 5;
 
+const ZonePlaceSchema = z.object({
+  city: CopySchema,
+  country: CopySchema,
+  in: CopySchema.optional(),
+  aliases: z.array(CopySchema).optional(),
+});
+
 const TimezonePanelSchema = z.object({
+  places: z.record(CopySchema, ZonePlaceSchema),
   title: CopySchema,
   marker: CopySchema,
   loading: CopySchema,
@@ -23,6 +31,7 @@ const TimezonePanelSchema = z.object({
   }),
   location: z.object({
     youAre: CopySchema,
+    in: CopySchema,
     detectedAuto: CopySchema,
     detectedManual: CopySchema,
   }),

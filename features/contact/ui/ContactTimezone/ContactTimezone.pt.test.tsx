@@ -1,7 +1,9 @@
-import { cleanup, render, screen } from '@testing-library/react';
+import { act, cleanup, render, screen } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { contactCopy } from '@/content/contact-copy';
 import { SITE_LOCALE } from '@/content/site-locale';
+import { messageStore } from '../ContactForm/messageStore';
 import { ContactTimezone } from './ContactTimezone.client';
 
 vi.mock('@/lib/timezone/zones', async (importOriginal) => ({
@@ -26,5 +28,52 @@ describe('ContactTimezone overlap line in pt', () => {
     const text = screen.getByText(/\d{2}:\d{2} às \d{2}:\d{2} seu horário/).textContent ?? '';
     expect(text).toMatch(/\d{2}:\d{2} às \d{2}:\d{2} seu horário/);
     expect(text).not.toMatch(ENGLISH_JOINER);
+  });
+});
+
+describe('ContactTimezone place names in pt', () => {
+  const copy = contactCopy[SITE_LOCALE.pt].timezone;
+  const setup = () => {
+    render(<ContactTimezone copy={copy} />);
+    return userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
+  };
+
+  beforeEach(() => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    vi.setSystemTime(new Date('2026-01-15T15:00:00Z'));
+    messageStore.set('');
+  });
+  afterEach(() => {
+    cleanup();
+    vi.useRealTimers();
+  });
+
+  it('says where the visitor is with the Portuguese name and its preposition', () => {
+    setup();
+
+    expect(screen.getByText('Alemanha').parentElement?.textContent).toBe('Você está na Alemanha');
+    expect(screen.getByRole('img').getAttribute('aria-label')).toContain('você na Alemanha,');
+  });
+
+  it('proposes the call with the Portuguese city name', async () => {
+    const user = setup();
+
+    await user.click(screen.getByRole('button', { name: copy.propose.label }));
+
+    expect(messageStore.getSnapshot()).toContain('(Berlim)');
+  });
+
+  it('announces a picked place by its Portuguese name', async () => {
+    const user = setup();
+
+    await user.type(screen.getByRole('combobox'), 'japao');
+    expect(screen.getByRole('option').textContent).toContain('Tóquio, Japão');
+    await user.keyboard('{Enter}');
+    act(() => {
+      vi.advanceTimersByTime(1000);
+    });
+
+    expect(screen.getByText(/Fuso definido: Japão\./)).toBeInTheDocument();
+    expect(screen.getByText('Japão').parentElement?.textContent).toBe('Você está no Japão');
   });
 });

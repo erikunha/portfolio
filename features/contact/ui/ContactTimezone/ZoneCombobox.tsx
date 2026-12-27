@@ -91,7 +91,10 @@ export function ZoneCombobox({
   const zones = useMemo(() => supportedZones(), []);
   const [query, setQuery] = useState('');
 
-  const result = useMemo(() => filterZones(zones, query, RESULT_LIMIT), [zones, query]);
+  const result = useMemo(
+    () => filterZones(zones, query, RESULT_LIMIT, copy.places),
+    [zones, query, copy.places],
+  );
   const offsets = useMemo(
     () => result.zones.map((zone) => formatUtcOffset(zoneOffsetMinutes(zone, now))),
     [result.zones, now],
@@ -160,7 +163,7 @@ export function ZoneCombobox({
               onMouseDown={(event) => event.preventDefault()}
               onClick={() => choose(zone)}
             >
-              <span>{zoneLabel(zone)}</span>
+              <span>{zoneLabel(zone, copy.places)}</span>
               <span className="ctz-option-offset">{offsets[index]}</span>
             </div>
           ))}
