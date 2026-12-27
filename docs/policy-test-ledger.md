@@ -10,7 +10,7 @@ Every outcome that is not keep is a proposal.
 
 ### How the files are found
 
-Run from the repository root. It prints 254, which is the number of rows below.
+Run from the repository root. It prints 255, which is the number of rows below.
 
 ```sh
 git grep -lE "readFile|readdir|globSync|ls-files|existsSync|listTrackedFiles|trackedFiles|process\.cwd\(\)|import\.meta\.(dirname|url)|__dirname|helpers/(components-css|css-rules|stylesheets|production-sources|e2e-spec-sources|modules|tailwind)|scripts/lib/(css-files|e2e-specs|git)|gates/manifest|lighthouserc|from .(\.\./)+[^ ]*\.(json|ya?ml)" -- '__tests__/meta/*.test.*' '__tests__/ci/*.test.*' 'scripts/__tests__/*.test.*' ':(glob)__tests__/*.test.*' '__tests__/api/*.test.*' ':(exclude)__tests__/api/error-day-index.test.ts' '__tests__/css/*.test.*' 'app/(en)/design-system/_components/ds-labelled-table-css.test.ts' 'app/(en)/design-system/design-system-prop-tables.test.ts' 'app/(en)/design-system/design-system-route-coverage.test.ts' 'app/_composition/browser-rum.test.ts' 'app/_composition/content-visibility.test.ts' 'app/api/mcp/mcp-route-location.test.ts' 'design-system/design-system-content-agnostic.test.ts' 'design-system/ds-dead-css.test.ts' 'features/chrome/nav-chrome-offsets.test.ts' 'features/motion/type-reveal-hydration.test.ts' 'features/motion/ui/CRTOverlay/crt-governor-css.test.ts' 'features/reading/reading-views.test.tsx' 'scripts/gates/contrast-check-var.test.ts' 'scripts/gates/contrast-sage-border.test.ts' 'scripts/gates/css-token-boundary.test.ts' 'scripts/gates/lint-css-tokens.test.ts' \
@@ -87,12 +87,12 @@ scripts/__tests__/verify-static-first.test.ts
 
 | Outcome | Files |
 | --- | --- |
-| keep | 242 |
+| keep | 243 |
 | move to a tool | 6 |
 | rewrite to an effect | 1 |
 | remove | 1 |
 | remove (case) | 4 |
-| total | 254 |
+| total | 255 |
 
 `remove (case)` means that only the named cases repeat a gate and the rest of the file stays.
 When unsure, the outcome is keep.
@@ -362,6 +362,7 @@ Commit `ce37cc7d` removed three test files and moved two.
 | `scripts/__tests__/regenerate.test.ts` | pnpm regenerate: names only scripts that exist, and every text generator in package.json | keep | this test, run by `test:coverage` | not needed |
 | `scripts/__tests__/reuse-plan.test.ts` | the reuse plan: a browser step runs again unless an earlier run of the same pull request passed it on the same inputs | keep | this test, run by `test:coverage` | not needed |
 | `scripts/__tests__/reuse-specs.test.ts` | the page spec selection: a spec file is left out only when an earlier full run passed it and nothing it reads changed | keep | this test, run by `test:coverage` | not needed |
+| `scripts/__tests__/reuse-specs-lister.test.ts` | the page spec listing: Playwright lists a shard from the files of the old tree, with no runner file and no token | keep | this test, run by `test:coverage` | not needed |
 | `scripts/__tests__/run-semgrep.test.ts` | run-semgrep wrapper: exits 2 with a clear message when semgrep is not installed | keep | this test, run by `test:coverage` | not needed |
 | `scripts/__tests__/semgrep-baseline.test.ts` | the fingerprint: ignores whitespace and a leading ./ and keeps rule, path and code apart | keep | this test, run by `test:coverage` | not needed |
 | `scripts/__tests__/semgrep-fixtures.test.ts` | The semgrep fixtures hold their sinks, the vendored rules exist and the real scan ignores the fixtures. | remove | `semgrep-selftest`; `semgrep-baseline` for the ignore line | empty the rules list in .semgrep/secrets.yml; `node scripts/gates/check-semgrep-fixture.ts` fails. For the ignore line, drop it and run the semgrep scan then `node scripts/gates/check-semgrep-baseline.ts --sarif semgrep.sarif` |

@@ -28,10 +28,9 @@ const IDLE_TIMEOUT_MS = 2000;
 const IDLE_FALLBACK_MS = 1000;
 const TOKEN_RETRY_MS = 500;
 const TOKEN_RETRY_LIMIT = 20;
-const VIEW_THRESHOLD = 0.05;
 const TUNABLE_KEYS = ['fontSize', 'speed', 'headColor', 'bodyColor', 'tailFade'] as const;
 
-type RunGate = 'ready' | 'motion' | 'visible' | 'calm' | 'inView';
+type RunGate = 'ready' | 'motion' | 'visible' | 'calm';
 type IdleWindow = Window & {
   requestIdleCallback?: (cb: () => void, opts?: { timeout: number }) => number;
   cancelIdleCallback?: (handle: number) => void;
@@ -185,7 +184,6 @@ type RainCfg = {
   tailFade?: string;
   className?: string;
   style?: React.CSSProperties;
-  watchRef?: React.RefObject<HTMLElement | null>;
 };
 
 function createPaletteCache(): () => RainPalette {
@@ -250,29 +248,6 @@ function createTokenWait(onResolved: () => void) {
   return { start: () => start(), cancel: () => clearTimeout(tokenTimer) };
 }
 
-function startWhenInView(
-  target: HTMLElement | null,
-  onView: (inView: boolean) => void,
-  start: () => void,
-): () => void {
-  const stop = watchView(target, onView);
-  start();
-  return () => stop?.();
-}
-
-function watchView(target: HTMLElement | null, onView: (inView: boolean) => void) {
-  if (!target || !('IntersectionObserver' in window)) return undefined;
-  onView(false);
-  const observer = new IntersectionObserver(
-    (entries) => {
-      for (const entry of entries) onView(entry.isIntersecting);
-    },
-    { threshold: VIEW_THRESHOLD },
-  );
-  observer.observe(target);
-  return () => observer.disconnect();
-}
-
 function startWhenIdle(start: () => void): () => void {
   const idleWindow = window as IdleWindow;
   let idleHandle: number | undefined;
@@ -307,16 +282,12 @@ function listenForRunSignals(setGate: (gate: RunGate, open: boolean) => void, on
   };
 }
 
-function driveRain(
-  canvas: HTMLCanvasElement,
-  renderer: RainRenderer,
-  watchRef: RainCfg['watchRef'],
-) {
+function driveRain(canvas: HTMLCanvasElement, renderer: RainRenderer) {
   const sizer = createSizer(canvas, renderer);
   window.addEventListener('resize', sizer.onWindowResize, { passive: true });
 
   const gates = createRunGates<RunGate>(
-    { ready: false, motion: readMotion(), visible: !document.hidden, calm: true, inView: true },
+    { ready: false, motion: readMotion(), visible: !document.hidden, calm: true },
     (open) => renderer.run(open),
   );
   function setGate(gate: RunGate, open: boolean) {
@@ -327,14 +298,9 @@ function driveRain(
   const stopListening = listenForRunSignals(setGate, () => {
     if (sizer.isSized()) renderer.clear();
   });
-  const setInView = (inView: boolean) => setGate('inView', inView);
-  const stopWatching = watchRef ? undefined : watchView(canvas, setInView);
-  const cancelStart = watchRef
-    ? startWhenInView(watchRef.current, setInView, tokens.start)
-    : startWhenIdle(tokens.start);
+  const cancelStart = startWhenIdle(tokens.start);
 
   return () => {
-    stopWatching?.();
     cancelStart();
     tokens.cancel();
     sizer.cancel();
@@ -357,7 +323,7 @@ function useRainTunables(
   return tunablesRef;
 }
 
-function useRainRenderer(tunables: RainTunables, watchRef: RainCfg['watchRef']) {
+function useRainRenderer(tunables: RainTunables) {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const rendererRef = useRef<RainRenderer | undefined>(undefined);
   const [canvasGeneration, setCanvasGeneration] = useState(0);
@@ -382,14 +348,14 @@ function useRainRenderer(tunables: RainTunables, watchRef: RainCfg['watchRef']) 
     );
     if (!renderer) return;
     rendererRef.current = renderer;
-    const stopDriving = driveRain(canvas, renderer, watchRef);
+    const stopDriving = driveRain(canvas, renderer);
 
     return () => {
       renderer.dispose();
       rendererRef.current = undefined;
       stopDriving();
     };
-  }, [watchRef, mainThreadOnly, canvasGeneration]);
+  }, [mainThreadOnly, canvasGeneration]);
 
   return { canvasRef, canvasKey: `${canvasGeneration}-${mainThreadOnly}` };
 }
@@ -402,12 +368,14 @@ export function MatrixRain({
   tailFade,
   className,
   style,
-  watchRef,
 }: RainCfg) {
-  const { canvasRef, canvasKey } = useRainRenderer(
-    { fontSize, speed, headColor, bodyColor, tailFade },
-    watchRef,
-  );
+  const { canvasRef, canvasKey } = useRainRenderer({
+    fontSize,
+    speed,
+    headColor,
+    bodyColor,
+    tailFade,
+  });
 
   return (
     <canvas
