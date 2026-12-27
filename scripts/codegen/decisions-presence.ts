@@ -85,7 +85,7 @@ function baseCommits(root: string, requested: string | undefined, warn: Warn): s
   warn(
     `${requested} is not a commit of this clone, so every commit that changed a decision is compared`,
   );
-  return gitText(['log', '--format=%H', 'HEAD', '--', ARCHIVE_DIR], { cwd: root })
+  return gitText(['log', '--full-history', '--format=%H', 'HEAD', '--', ARCHIVE_DIR], { cwd: root })
     .split(LINE_BREAK)
     .filter(Boolean);
 }

@@ -561,7 +561,7 @@ jobs:
         if: failure() && steps.lighthouse.outcome == 'failure'
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: lighthouse-performance-desktop-${{ strategy.job-index }}
+          name: lighthouse-performance-desktop-${{ strategy.job-index }}-${{ github.run_attempt }}
           path: .lighthouseci/
           include-hidden-files: true
           if-no-files-found: error
@@ -657,7 +657,7 @@ jobs:
         if: failure() && steps.lighthouse.outcome == 'failure'
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: lighthouse-performance-mobile-${{ strategy.job-index }}
+          name: lighthouse-performance-mobile-${{ strategy.job-index }}-${{ github.run_attempt }}
           path: .lighthouseci/
           include-hidden-files: true
           if-no-files-found: error

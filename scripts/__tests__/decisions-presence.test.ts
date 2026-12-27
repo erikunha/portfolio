@@ -20,6 +20,7 @@ const HEADER = '# Decisions 2026-12';
 const NO_ORIGIN = '0000000000000000000000000000000000000000';
 const REWRITTEN = 'a'.repeat(40);
 const SHORT_COMMIT_LENGTH = 8;
+const IDENTITY = ['-c', 'user.name=t', '-c', 'user.email=t@t'];
 const ANCHOR = /<a id="([^"]+)"><\/a>\n- \*\*2026-12-02/;
 
 let workspace = '';
@@ -46,7 +47,7 @@ function archive(...records: string[]): void {
 
 function commit(message: string): void {
   git(root, 'add', '-A');
-  git(root, '-c', 'user.name=t', '-c', 'user.email=t@t', 'commit', '-qm', message);
+  git(root, ...IDENTITY, 'commit', '-qm', message);
 }
 
 function lostAnchor(): string {
@@ -182,6 +183,23 @@ describe('decisions that are on the base', { timeout: SUBPROCESS_TEST_TIMEOUT_MS
     commit('a later commit that changes no decision');
 
     expect(presenceProblems(root, REWRITTEN, () => undefined)).toEqual([]);
+  });
+
+  it('compares a side branch whose decisions a merge threw away', () => {
+    git(root, 'checkout', '-q', '-b', 'side');
+    archive(
+      KEPT,
+      LOST,
+      SECTION,
+      '- **2026-12-05** · **The side rule holds.** Added. Delete it to undo.',
+    );
+    commit('a decision on the side');
+    git(root, 'checkout', '-q', 'main');
+    git(root, ...IDENTITY, 'merge', '-q', '-s', 'ours', '-m', 'drop its content', 'side');
+
+    expect(presenceProblems(root, REWRITTEN, () => undefined).join('\n')).toContain(
+      'The side rule holds.',
+    );
   });
 
   it('refuses to pass when the base cannot be read', () => {
