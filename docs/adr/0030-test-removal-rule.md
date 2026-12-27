@@ -25,12 +25,12 @@ Supersedes in part 0007 (no removal without replacement) and 0003 (a ledger row 
    - (a) guaranteed by an earlier statement of the case, with no user action or awaited effect between. `getBy*` and `findBy*` guarantee existence and the queried role or name, never `toBeVisible`. A lone `expect(getByText(x)).not.toBeNull()` is not this;
    - (b) `not.toBe(y)` after `toBe(x)` on one value, no action between;
    - (c) a constant compared with itself, not through the subject;
-   - (d) absent text, class or test id no subject branch or import renders: `git grep -F` non-test `app components features lib content design-system`, open hits. Never for step 5 attributes, data that must not leak, text made by coercing a value (`[object Object]`), `not.toHaveBeenCalled` or an owned ban. Step 4 still applies to these.
+   - (d) absent text, class or test id no subject branch or import renders: `git grep -F` non-test `app components features lib content design-system`, open hits. Never for step 5 attributes, data that must not leak, coerced text (`[object Object]`), `not.toHaveBeenCalled` or an owned ban. Step 4 still applies.
 4. Of duplicates (same observable, boundary, state) keep one.
    - Observable: same node or value, property, and expected source, whatever the query. On DOM nodes `not.toBeNull`, `toBeTruthy` and `toBeInTheDocument` are one matcher. A weaker matcher (`toContain`, not `toBe`) is no duplicate.
    - Boundary: screen, `fetch` body, call made, function or hook return.
-   - State: the deciding code reads equal values. Different inputs differ, even in one branch. A field that code does not read is no other input: cases that differ only there are one case. Name the deciding code in the verdict.
-   - Keep the one mounting least (function, hook, child, parent), then one in a table (`it.each`, or `it` under `describe.each`), then first by file and line.
+   - State: the deciding code reads equal values. Different inputs differ, even in one branch. Cases differing only in a field it does not read are one case; name that code in the verdict.
+   - Keep the one mounting least (function, hook, child, parent), then one in a table (`it.each` or `describe.each`), then first by file and line.
 5. Keep `role`, `aria-*`, `alt`, `href`, `target`, `rel`, `id`, `for`, `lang`, `tabindex`, `type`, `name`, `method`, `action`, `formmethod`, `required`, `disabled`, `maxLength`, `autocomplete`, presence of `a`, `button`, `form`, `input`, `select` or `textarea`, HTTP headers, redaction and abuse limits.
 6. Remove unread markup: class, tag, hierarchy or `data-*` equal in every state (changing ones go to 7). Readers: `*.css` selectors, production code (`querySelector`, `closest`, `matches`, `dataset`), Tailwind, and for `data-testid` also `*.e2e.ts` or `tests/`. Other test selectors are not. Keep the only proof of count or order of a `content/` list until a role and name assertion replaces it.
 7. Remove what only a mock or fixture change fails.
