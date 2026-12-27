@@ -11,7 +11,8 @@ const MIXERS = [
     name: 'phone',
     testId: 'daw-mixer-mobile',
     touch: true,
-    frames: '[data-testid^="channel-mobile-"], [data-testid^="plugin-mobile-"]',
+    frames:
+      '[data-testid^="channel-mobile-"], [data-testid^="plugin-mobile-"], [data-testid="session-header-mobile"]',
     controls: '.mx-dial, .mx-static-meter, .mx-fader, .mx-toggle-on, .mx-toggle-off',
   },
   {

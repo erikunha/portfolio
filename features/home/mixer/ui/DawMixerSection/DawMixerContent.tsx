@@ -58,7 +58,7 @@ function PluginChainMobile({
           <div
             key={p.name}
             className={cn(
-              'mx-plugin-row items-center gap-2 border px-inset py-2 relative',
+              'mx-plugin-row items-center border py-2 relative',
               p.active ? 'mx-plugin-mobile-on' : 'mx-plugin-mobile-off',
             )}
             data-testid={`plugin-mobile-${channelId}-${p.name}`}
