@@ -105,11 +105,11 @@
     }
 
     @media (min-width: theme(--viewport-md)) {
-      --module-estimate: 91.875rem;
+      --module-estimate: 94.75rem;
     }
 
     @media (min-width: theme(--viewport-xl)) {
-      --module-estimate: 73.75rem;
+      --module-estimate: 77.75rem;
     }
   }
 

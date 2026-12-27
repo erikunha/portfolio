@@ -253,20 +253,22 @@
   }
 
   .hero-actions {
-    display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
+    display: flex;
+    flex-wrap: wrap;
     gap: var(--spacing-2);
     margin-top: var(--spacing-3);
     text-shadow: none;
   }
 
-  .hero-actions > a:first-child {
-    grid-column: 1 / -1;
+  .hero-actions > a {
+    flex: 1 1 0;
+    min-width: fit-content;
+    padding-inline: var(--spacing-1);
+    overflow-wrap: anywhere;
   }
 
-  /* biome-ignore lint/style/noDescendingSpecificity: the earlier `.hero-actions > a:first-child` rule sets `grid-column`, which this rule does not set, so the order cannot change the cascade */
-  .hero-actions > a {
-    overflow-wrap: anywhere;
+  .hero-actions > a:first-child {
+    flex-basis: 100%;
   }
 
   .hero-mobile-content {
@@ -338,15 +340,11 @@
       border-right: var(--border-width) dashed var(--color-border-strong);
       border-bottom: 0;
     }
-
-    .hero-actions {
-      grid-template-columns: repeat(2, minmax(0, 1fr));
-    }
   }
 
   @media (width < theme(--viewport-hero-actions)) {
-    .hero-actions {
-      grid-template-columns: minmax(0, 1fr);
+    .hero-actions > a {
+      flex-basis: 100%;
     }
   }
 
@@ -377,6 +375,44 @@
       border-right: 0;
     }
     .hero-stats > div:nth-child(-n + 2) {
+      border-bottom: var(--border-width) solid var(--color-border-strong);
+    }
+  }
+
+  .hero-bio,
+  .hero-mobile-content {
+    container: hero-column / inline-size;
+  }
+
+  @container hero-column (width < 30rem) {
+    .hero-frame .hero-stats {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+    .hero-frame .hero-stats > div:nth-child(2) {
+      border-right: 0;
+    }
+    .hero-frame .hero-stats > div:nth-child(-n + 2) {
+      border-bottom: var(--border-width) solid var(--color-border-strong);
+    }
+  }
+
+  @container hero-column (width < 16rem) {
+    .hero-frame .hero-stats {
+      --stat-tile-pad-x: var(--spacing-1);
+      --stat-tile-tracking: var(--tracking-xs);
+    }
+  }
+
+  @container hero-column (width < 14.5rem) {
+    .hero-frame .hero-actions > a {
+      letter-spacing: normal;
+    }
+    .hero-frame .hero-stats {
+      --stat-tile-tracking: normal;
+      grid-template-columns: minmax(0, 1fr);
+    }
+    .hero-frame .hero-stats > div:not(:last-child) {
+      border-right: 0;
       border-bottom: var(--border-width) solid var(--color-border-strong);
     }
   }
