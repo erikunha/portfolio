@@ -18,9 +18,9 @@ The prompt for a manual or agent review that applies these rules to a diff is `d
 | docs or decisions | 6, 10, 13, 24, 25 |
 | something a visitor can see | 4, 5, 39, 69 |
 | CSS, a component or UI behaviour | 8, 19, 21, 29, 37, 42, 49, 50, 68, 69 |
-| a browser test or a capture | 22, 26, 27, 28, 31, 32, 33, 34, 35, 36, 38, 40, 54, 56, 58, 59, 65, 67 |
+| a browser test or a capture | 22, 26, 27, 28, 31, 32, 33, 34, 35, 36, 38, 40, 54, 56, 58, 59, 65, 67, 71 |
 | a unit or policy test | 9, 47, 48, 55, 66 |
-| CI, gates, scripts or dependencies | 30, 51, 53, 60, 61 |
+| CI, gates, scripts or dependencies | 30, 51, 53, 60, 61, 71 |
 
 ## Rules
 
@@ -258,6 +258,13 @@ The prompt for a manual or agent review that applies these rules to a diff is `d
     `@vercel/analytics` turns each search value into a route pattern, so an empty value counts `/`
     under the marker's own name, as in `/[error]`. Check:
     `app/_composition/failed-address-analytics.test.ts`.
+71. A wait in CI ends on something that is sure to happen. A browser test never waits for
+    `networkidle`, which one unanswered request holds for the whole test: it waits for the state its
+    next line reads, or calls `trackPendingRequests`, and it positions the page with
+    `scrollToCenter`, never `scrollIntoViewIfNeeded`, which waits for animation frames that may not
+    come (check: `__tests__/meta/e2e-waits.test.ts`). A checkout with `fetch-depth: 0` also takes
+    `filter: blob:none`, except in the secret scan, because a slow download can outlast the job
+    (check: `__tests__/ci/checkout-history.test.ts`).
 
 ## Pre-push judgement list
 

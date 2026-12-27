@@ -1,6 +1,7 @@
 import { settleFrames } from '@/tests/e2e/_helpers/geometry';
 import { waitForHydration } from '@/tests/e2e/_helpers/hydration';
 import { freezeMotion } from '@/tests/e2e/_helpers/motion';
+import { scrollToCenter } from '@/tests/e2e/_helpers/scroll';
 import { expect, type Locator, test } from '@/tests/e2e/_helpers/test';
 
 const MOTION_TOGGLE = '.desktop-topbar button[aria-pressed]';
@@ -34,7 +35,7 @@ test.describe('scroll typing', () => {
     await page.waitForSelector('[data-testid="hero-name"]', { state: 'attached' });
 
     const header = page.locator(BELOW_FOLD_HEADER);
-    await header.scrollIntoViewIfNeeded();
+    await scrollToCenter(header);
 
     const clipPath = await header.evaluate((el) => getComputedStyle(el).clipPath);
     expect(clipPath).toBe('none');
@@ -118,7 +119,7 @@ test.describe('scroll typing', () => {
     await expect(toggle).toHaveAttribute('aria-pressed', 'true');
     await toggle.click();
     await expect(toggle).toHaveAttribute('aria-pressed', 'false');
-    await header.scrollIntoViewIfNeeded();
+    await scrollToCenter(header);
 
     const clipPath = await header.evaluate((el) => getComputedStyle(el).clipPath);
     expect(clipPath).toBe('none');

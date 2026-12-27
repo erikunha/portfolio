@@ -8,6 +8,7 @@ import {
 import { gotoHydrated } from '@/tests/e2e/_helpers/hydration';
 import { withContext } from '@/tests/e2e/_helpers/manual-context';
 import { freezeMotion } from '@/tests/e2e/_helpers/motion';
+import { scrollToCenter } from '@/tests/e2e/_helpers/scroll';
 import { gotoSettled } from '@/tests/e2e/_helpers/streamed';
 import { expect, test } from '@/tests/e2e/_helpers/test';
 
@@ -26,7 +27,7 @@ const FOLDED_PHONE_FOOTER_TOLERANCE_PX = 45;
 async function loadFooter(page: import('@playwright/test').Page) {
   await freezeMotion(page);
   await gotoSettled(page, '/');
-  await page.locator('footer').scrollIntoViewIfNeeded();
+  await scrollToCenter(page.locator('footer'));
   await expect(
     page.locator('footer').getByRole('link', { name: 'press R to reboot, back to top' }),
   ).toBeVisible();
@@ -87,7 +88,7 @@ test.describe('Footer', () => {
     await input.fill('help');
     await input.press('Enter');
     await expect(commands).toHaveText(ONE_COMMAND);
-    await page.locator('footer').scrollIntoViewIfNeeded();
+    await scrollToCenter(page.locator('footer'));
     await page.evaluate((key) => {
       (window as unknown as Record<string, boolean>)[key] = true;
     }, DOCUMENT_SENTINEL);

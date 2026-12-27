@@ -1,4 +1,5 @@
 import { PHONE_TO_TABLET_WIDTHS } from '@/tests/e2e/_helpers/geometry';
+import { scrollToCenter } from '@/tests/e2e/_helpers/scroll';
 import { revealDeferredContent } from '@/tests/e2e/_helpers/snapshot';
 import { gotoSettled } from '@/tests/e2e/_helpers/streamed';
 import { expect, type Page, test } from '@/tests/e2e/_helpers/test';
@@ -64,7 +65,7 @@ for (const width of PHONE_TO_TABLET_WIDTHS) {
       test(`${route}: the contact channel shows the address on one line`, async ({ page }) => {
         await gotoSettled(page, route);
         await revealDeferredContent(page);
-        await page.locator(CONTACT_EMAIL).scrollIntoViewIfNeeded();
+        await scrollToCenter(page.locator(CONTACT_EMAIL));
         const layout = await measureEmail(page, CONTACT_EMAIL, CONTACT_FRAME);
         expect(layout.lines, 'the address breaks inside the domain').toBe(1);
         expect(layout.overflow, 'the address runs past its row').toBeLessThanOrEqual(0);
@@ -75,7 +76,7 @@ for (const width of PHONE_TO_TABLET_WIDTHS) {
       }) => {
         await gotoSettled(page, route);
         await revealDeferredContent(page);
-        await page.locator(SHELL_EMAIL).scrollIntoViewIfNeeded();
+        await scrollToCenter(page.locator(SHELL_EMAIL));
         const layout = await measureEmail(page, SHELL_EMAIL, SHELL_FRAME);
         expect(layout.lines, 'the address breaks inside the domain').toBe(1);
         expect(layout.trailingOnLine, 'the full stop wraps onto a line of its own').toBe(true);

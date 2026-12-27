@@ -2,6 +2,7 @@ import { WIDTH } from '@/tests/e2e/_helpers/geometry';
 import { gotoHydrated } from '@/tests/e2e/_helpers/hydration';
 import { installMockBackend } from '@/tests/e2e/_helpers/mock-backend';
 import { freezeMotion } from '@/tests/e2e/_helpers/motion';
+import { scrollToCenter } from '@/tests/e2e/_helpers/scroll';
 import { expect, type Locator, type Page, test } from '@/tests/e2e/_helpers/test';
 
 const SECTION = '#sec-guitar';
@@ -55,7 +56,7 @@ async function openMixer(page: Page, width: number, ready: string) {
   await freezeMotion(page);
   await page.setViewportSize({ width, height: VIEWPORT_HEIGHT });
   await gotoHydrated(page, '/', ready);
-  await page.locator(`${SECTION} .guitar-mixer`).scrollIntoViewIfNeeded();
+  await scrollToCenter(page.locator(`${SECTION} .guitar-mixer`));
 }
 
 test.describe('desktop mixer at 1280px', () => {
@@ -88,7 +89,7 @@ test.describe('desktop mixer at 1280px', () => {
     const accent = await roleColour(page, ACCENT);
     const quiet = await roleColour(page, QUIET);
     const toggle = page.getByRole('button', { name: 'RHYTHM GTR mute', exact: true });
-    await toggle.scrollIntoViewIfNeeded();
+    await scrollToCenter(toggle);
     await expect(toggle).toHaveAttribute('aria-pressed', 'false');
     await expect.poll(() => paint(toggle)).toMatchObject({ text: signal, border: quiet });
     await toggle.click();
@@ -141,7 +142,7 @@ test.describe('mobile mixer at 390px', () => {
     const off = page
       .locator(`${SECTION} [data-testid="channel-mobile-CH 01"]`)
       .getByText('R', { exact: true });
-    await on.scrollIntoViewIfNeeded();
+    await scrollToCenter(on);
     expect(await paint(on)).toMatchObject({ text: accent, border: accent });
     expect(await paint(off)).toMatchObject({ text: signal, border: quiet });
   });

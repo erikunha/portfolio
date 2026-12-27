@@ -5,6 +5,7 @@ import { CHUNK_RECOVERY_STORAGE_KEY } from '@/lib/errors/chunk-load-recovery.cli
 import { WIDTH } from '@/tests/e2e/_helpers/geometry';
 import { waitForHydration } from '@/tests/e2e/_helpers/hydration';
 import { drainRoutes } from '@/tests/e2e/_helpers/routes';
+import { scrollToCenter } from '@/tests/e2e/_helpers/scroll';
 import { expect, test } from '@/tests/e2e/_helpers/test';
 
 const MISSING_ROUTE = '/this-route-does-not-exist';
@@ -169,7 +170,7 @@ test.describe('crashed island', { tag: '@cross-browser' }, () => {
       'the second document load is the recovery reload, not another navigation',
     ).not.toBeNull();
     await page.waitForLoadState('load');
-    await page.locator(CONTACT_SECTION).scrollIntoViewIfNeeded();
+    await scrollToCenter(page.locator(CONTACT_SECTION));
     const fallback = page.locator('.eb-fallback');
     await expect(fallback).toBeVisible({ timeout: ISLAND_LOAD_TIMEOUT_MS });
     await expect(fallback).toHaveAttribute('role', 'alert');
@@ -197,7 +198,7 @@ test.describe('crashed island', { tag: '@cross-browser' }, () => {
     await page.goto('/');
     expect((await confirmation).ok(), 'the server still has the script').toBe(true);
     const contact = page.locator(CONTACT_SECTION);
-    await contact.scrollIntoViewIfNeeded();
+    await scrollToCenter(contact);
     const reload = contact.getByRole('alert').getByRole('button', { name: '[ RELOAD ]' });
     await expect(reload).toBeVisible();
     expect(

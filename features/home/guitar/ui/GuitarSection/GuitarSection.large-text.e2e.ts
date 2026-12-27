@@ -1,4 +1,5 @@
 import { WIDTH } from '@/tests/e2e/_helpers/geometry';
+import { scrollToCenter } from '@/tests/e2e/_helpers/scroll';
 import { gotoSettled } from '@/tests/e2e/_helpers/streamed';
 import { expect, test } from '@/tests/e2e/_helpers/test';
 
@@ -14,7 +15,7 @@ for (const path of ['/', '/pt']) {
         document.documentElement.style.fontSize = '200%';
       });
       const rig = page.locator('#sec-guitar');
-      await rig.scrollIntoViewIfNeeded();
+      await scrollToCenter(rig);
 
       const faults = await rig.evaluate((section) => {
         const found: string[] = [];

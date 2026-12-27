@@ -1,4 +1,5 @@
 import { VIEWPORTS, WIDTH } from '@/tests/e2e/_helpers/geometry';
+import { scrollToCenter } from '@/tests/e2e/_helpers/scroll';
 import { expect, type Locator, test } from '@/tests/e2e/_helpers/test';
 
 const CHAIN = '#sec-guitar [data-testid^="signal-node-"]';
@@ -15,7 +16,7 @@ const { PHONE, DESKTOP } = VIEWPORTS;
 const JUST_BELOW_DESKTOP = { width: WIDTH.BELOW_TABLET, height: 900 };
 
 async function edges(children: Locator) {
-  await children.first().scrollIntoViewIfNeeded();
+  await scrollToCenter(children.first());
   const found = await children.evaluateAll((nodes) =>
     nodes.map((node) => {
       const { left, top } = node.getBoundingClientRect();
@@ -89,7 +90,7 @@ test.describe('#sec-guitar at 1280px', { tag: '@cross-browser' }, () => {
 
   test('the mixer sits at the same gap as every block above it', async ({ page }) => {
     await page.goto('/#sec-guitar');
-    await page.locator('#sec-guitar .guitar-mixer').scrollIntoViewIfNeeded();
+    await scrollToCenter(page.locator('#sec-guitar .guitar-mixer'));
     const gaps = await page.evaluate(() => {
       const blocks = [
         ...(document.querySelector('#sec-guitar .guitar-presentation')?.children ?? []),
@@ -113,7 +114,7 @@ test.describe('#sec-guitar facts keep their emphasis', { tag: '@cross-browser' }
 
   test('values and the obsession label are bold signal green', async ({ page }) => {
     await page.goto('/');
-    await page.locator(STATS).first().scrollIntoViewIfNeeded();
+    await scrollToCenter(page.locator(STATS).first());
     const styles = await page.evaluate(() => {
       const signal = document.createElement('span');
       signal.style.color = 'var(--color-signal-500)';
@@ -145,7 +146,7 @@ for (const viewport of [PHONE, JUST_BELOW_DESKTOP]) {
     await page.setViewportSize(viewport);
     await page.goto('/');
     const chain = page.locator('#sec-guitar .guitar-chain');
-    await chain.scrollIntoViewIfNeeded();
+    await scrollToCenter(chain);
     const overlaps = await chain.evaluate((element) => {
       const children = [...element.children];
       const found: string[] = [];
@@ -170,7 +171,7 @@ for (const width of [WIDTH.TABLET_PRO, WIDTH.LAPTOP, WIDTH.DESKTOP]) {
     await page.setViewportSize({ width, height: 900 });
     await page.goto('/');
     const mixer = page.locator('[data-testid="daw-mixer-desktop"]');
-    await mixer.scrollIntoViewIfNeeded();
+    await scrollToCenter(mixer);
     await expect(
       mixer,
       'from the md breakpoint every pointer gets the desktop mixer',
@@ -198,7 +199,7 @@ for (const width of [WIDTH.PHONE_NARROW, WIDTH.PHONE_COMPACT, WIDTH.TABLET_SMALL
     await page.setViewportSize({ width, height: 900 });
     await page.goto('/');
     const mixer = page.locator('[data-testid="daw-mixer-desktop"]');
-    await mixer.scrollIntoViewIfNeeded();
+    await scrollToCenter(mixer);
     await expect(mixer, 'a fine pointer gets the desktop mixer at every width').toBeVisible();
     const fit = await mixer.evaluate((element) => ({
       scroll: element.scrollWidth,

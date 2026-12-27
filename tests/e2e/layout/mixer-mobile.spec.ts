@@ -5,6 +5,7 @@ import {
   WIDTH,
 } from '@/tests/e2e/_helpers/geometry';
 import { installMockBackend } from '@/tests/e2e/_helpers/mock-backend';
+import { scrollToCenter } from '@/tests/e2e/_helpers/scroll';
 import { expect, test } from '@/tests/e2e/_helpers/test';
 
 const SECTION_SELECTOR = '#sec-guitar';
@@ -24,7 +25,7 @@ test('the DAW mixer shares the guitar module and has no section of its own', {
   await installMockBackend(page, { log: 'accept', forget: 'happy' });
   await page.goto('/');
   const section = page.locator(SECTION_SELECTOR);
-  await section.scrollIntoViewIfNeeded();
+  await scrollToCenter(section);
   await expect(section).toBeVisible();
   await expect(section.locator('h2').first()).toContainText('./MIX --LIVE');
   await expect(page.locator('#sec-daw-mixer')).toHaveCount(0);
@@ -46,7 +47,7 @@ for (const width of CORE_WIDTHS) {
     await installMockBackend(page, { log: 'accept', forget: 'happy' });
     await page.setViewportSize({ width, height: VIEWPORT_HEIGHT });
     await page.goto('/');
-    await page.locator(SECTION_SELECTOR).scrollIntoViewIfNeeded();
+    await scrollToCenter(page.locator(SECTION_SELECTOR));
     expect(
       await horizontalOverflow(page, SUBPIXEL_TOLERANCE_PX),
       'the guitar and mixer module must not push the page into horizontal scroll',
@@ -66,7 +67,7 @@ test(
     await page.setViewportSize({ width: WIDTH.PHONE, height: VIEWPORT_HEIGHT });
     await page.goto('/');
     const mixer = page.locator(MOBILE_SELECTOR);
-    await mixer.scrollIntoViewIfNeeded();
+    await scrollToCenter(mixer);
     await expect(mixer).toBeVisible();
     await expect(mixer.locator('[data-testid="session-header-mobile"]')).toContainText(
       'YELLOW_TAKE_03.ALS',
@@ -93,7 +94,7 @@ test(
     await page.setViewportSize({ width: WIDTH.PHONE, height: VIEWPORT_HEIGHT });
     await page.goto('/');
     const card = page.locator('#sec-guitar [data-testid="channel-mobile-CH 01"]');
-    await card.scrollIntoViewIfNeeded();
+    await scrollToCenter(card);
     const lefts = await card.evaluate((node) =>
       Array.from(node.children)
         .filter((child) => child.getBoundingClientRect().height > 0)
@@ -119,7 +120,7 @@ for (const width of CENTERED_PHONE_WIDTHS) {
       await installMockBackend(page, { log: 'accept', forget: 'happy' });
       await page.setViewportSize({ width, height: VIEWPORT_HEIGHT });
       await page.goto('/');
-      await page.locator(MOBILE_SELECTOR).scrollIntoViewIfNeeded();
+      await scrollToCenter(page.locator(MOBILE_SELECTOR));
       const rows = await page.evaluate((mobileSelector) => {
         const found: { card: string; kind: string; left: number; right: number }[] = [];
         for (const card of document.querySelectorAll(
@@ -168,7 +169,7 @@ test('the desktop width shows the three-channel table with session and column he
   await page.setViewportSize({ width: WIDTH.DESKTOP, height: VIEWPORT_HEIGHT });
   await page.goto('/');
   const mixer = page.locator(DESKTOP_SELECTOR);
-  await mixer.scrollIntoViewIfNeeded();
+  await scrollToCenter(mixer);
   await expect(mixer).toBeVisible();
   await expect(mixer.locator('[data-testid="session-header"]')).toContainText('YELLOW_TAKE_03.ALS');
   for (const id of CHANNEL_IDS) {
@@ -188,7 +189,7 @@ for (const width of [WIDTH.PHONE, WIDTH.BELOW_TABLET, WIDTH.TABLET, WIDTH.DESKTO
     await installMockBackend(page, { log: 'accept', forget: 'happy' });
     await page.setViewportSize({ width, height: VIEWPORT_HEIGHT });
     await page.goto('/');
-    await page.locator(SECTION_SELECTOR).scrollIntoViewIfNeeded();
+    await scrollToCenter(page.locator(SECTION_SELECTOR));
     const coarse = await page.evaluate(() => matchMedia('(pointer: coarse)').matches);
     const phoneMixer = coarse && width < WIDTH.TABLET;
     await expect(page.locator(MOBILE_SELECTOR)).toHaveCount(1);
@@ -211,7 +212,7 @@ for (const width of [WIDTH.DESKTOP, WIDTH.PHONE_NARROW]) {
       await page.setViewportSize({ width, height: VIEWPORT_HEIGHT });
       await page.goto('/');
       const mixer = page.locator(DESKTOP_SELECTOR);
-      await mixer.scrollIntoViewIfNeeded();
+      await scrollToCenter(mixer);
       await expect(mixer.locator('[data-testid^="channel-"]').first()).toBeVisible();
 
       const overlaps = await page.evaluate(
@@ -330,7 +331,7 @@ test(
     await page.setViewportSize({ width: WIDTH.PHONE_COMPACT, height: VIEWPORT_HEIGHT });
     await page.goto('/');
     const mixer = page.locator(DESKTOP_SELECTOR);
-    await mixer.scrollIntoViewIfNeeded();
+    await scrollToCenter(mixer);
 
     const metrics = await page.evaluate((selector) => {
       const root = document.querySelector(selector);
@@ -367,7 +368,7 @@ test(
     await page.setViewportSize({ width: WIDTH.PHONE, height: VIEWPORT_HEIGHT });
     await page.goto('/');
     const mixer = page.locator(MOBILE_SELECTOR);
-    await mixer.scrollIntoViewIfNeeded();
+    await scrollToCenter(mixer);
     await expect(mixer).toBeVisible();
     const small = await mixer.evaluate((root, floor) => {
       const found: string[] = [];
@@ -389,7 +390,7 @@ const WCAG_MIN_TARGET_PX = 24;
 const TOUCH_TARGET_PX = 44;
 
 async function rmsBoxes(page: import('@playwright/test').Page) {
-  await page.locator(DESKTOP_SELECTOR).scrollIntoViewIfNeeded();
+  await scrollToCenter(page.locator(DESKTOP_SELECTOR));
   return page.locator(`${DESKTOP_SELECTOR} .rms-buttons button`).evaluateAll((nodes) =>
     nodes.map((node) => {
       const box = node.getBoundingClientRect();
@@ -453,7 +454,7 @@ test(
     await page.setViewportSize({ width: WIDTH.PHONE_COMPACT, height: VIEWPORT_HEIGHT });
     await page.goto('/');
     const mixer = page.locator(MOBILE_SELECTOR);
-    await mixer.scrollIntoViewIfNeeded();
+    await scrollToCenter(mixer);
     await expect(mixer).toBeVisible();
     const clipped = await mixer.evaluate((root) =>
       Array.from(root.querySelectorAll<HTMLElement>('*'))
@@ -478,7 +479,7 @@ test(
     await installMockBackend(page, { log: 'accept', forget: 'happy' });
     await page.setViewportSize({ width: WIDTH.PHONE_COMPACT, height: VIEWPORT_HEIGHT });
     await page.goto('/');
-    await page.locator(DESKTOP_SELECTOR).scrollIntoViewIfNeeded();
+    await scrollToCenter(page.locator(DESKTOP_SELECTOR));
     const clipped = await page
       .locator(`${DESKTOP_SELECTOR} [data-testid="mixer-desc"]`)
       .evaluateAll((nodes) =>

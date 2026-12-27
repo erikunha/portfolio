@@ -7,6 +7,7 @@ import {
   WIDTH,
 } from '@/tests/e2e/_helpers/geometry';
 import { freezeMotion } from '@/tests/e2e/_helpers/motion';
+import { scrollToCenter } from '@/tests/e2e/_helpers/scroll';
 import { expect, type Page, test } from '@/tests/e2e/_helpers/test';
 
 const STRIP = '[data-testid="eq-spectrum"]';
@@ -26,7 +27,7 @@ async function openStrip(page: Page, width: number, height: number) {
   await page.setViewportSize({ width, height });
   await page.goto('/');
   const strip = page.locator(STRIP);
-  await strip.scrollIntoViewIfNeeded();
+  await scrollToCenter(strip);
   await expect(strip).toBeVisible();
   return strip;
 }

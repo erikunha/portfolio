@@ -3,6 +3,7 @@ import { SITE_LOCALE, type SiteLocale } from '@/content/site-locale';
 import { CORE_WIDTHS, horizontalOverflow, VIEWPORTS, WIDTH } from '@/tests/e2e/_helpers/geometry';
 import { headerControls, headerReferenceProblems } from '@/tests/e2e/_helpers/header-reference';
 import { gotoHydrated } from '@/tests/e2e/_helpers/hydration';
+import { scrollToCenter } from '@/tests/e2e/_helpers/scroll';
 import { gotoSettled } from '@/tests/e2e/_helpers/streamed';
 import { expect, type Page, test } from '@/tests/e2e/_helpers/test';
 
@@ -199,7 +200,7 @@ test('the header is the one banner landmark and the dock menu claims no current 
   await page.setViewportSize(PHONE);
   await gotoSettled(page, '/');
   await expect(page.getByRole('banner')).toHaveCount(1);
-  await page.locator('#sec-contact').scrollIntoViewIfNeeded();
+  await scrollToCenter(page.locator('#sec-contact'));
   await expect(
     page.getByRole('navigation', { name: 'primary' }).getByRole('button', { name: 'MENU' }),
   ).not.toHaveAttribute('aria-current', /.*/);

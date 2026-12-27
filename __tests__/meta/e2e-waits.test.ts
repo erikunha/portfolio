@@ -7,6 +7,9 @@ const SUBPROCESS_TEST_TIMEOUT_MS = 60_000;
 const BROWSER_TEST_FILE = /^(?:tests\/.*\.ts|.*\.e2e\.ts)$/;
 const FIXED_WAIT = /\bwaitForTimeout\b/;
 const FRAME_WAIT = /\brequestAnimationFrame\b(?!\s*=[^=])/;
+const NETWORK_QUIET_WAIT = /\bnetworkidle\b/;
+const FRAME_BOUND_SCROLL = /\bscrollIntoViewIfNeeded\b/;
+const FRAME_BOUND_SCROLL_FILES = ['tests/inp/inp.spec.ts', 'tests/visual/visual.spec.ts'];
 const FIXED_WAIT_FILES = ['tests/inp/inp.spec.ts'];
 const FRAME_WAIT_FILES = [
   'features/home/footer/ui/Footer.e2e.ts',
@@ -80,6 +83,28 @@ describe('browser test waits', () => {
         filesMatching(FRAME_WAIT, browserSources()),
         'Linux WebKit can deliver no frame for seconds: wait for state, or race the frame against a named deadline. Remove a file from the list once it stops using frames; never add one',
       ).toEqual(FRAME_WAIT_FILES);
+    },
+    SUBPROCESS_TEST_TIMEOUT_MS,
+  );
+
+  it(
+    'never wait for the whole network to go quiet',
+    () => {
+      expect(
+        filesMatching(NETWORK_QUIET_WAIT, browserSources()),
+        'one request that is never answered, such as the vitals beacon in WebKit, spends the whole test on "networkidle". Wait for what the next line reads, or call trackPendingRequests from tests/e2e/_helpers/pending-requests.ts before the navigation and await answered()',
+      ).toEqual([]);
+    },
+    SUBPROCESS_TEST_TIMEOUT_MS,
+  );
+
+  it(
+    'position the page without waiting for animation frames, outside the listed files',
+    () => {
+      expect(
+        filesMatching(FRAME_BOUND_SCROLL, browserSources()),
+        'scrollIntoViewIfNeeded waits for two animation frames, and Linux WebKit can deliver none for seconds. Use scrollToCenter from tests/e2e/_helpers/scroll.ts, then expect the state the next line reads. Remove a file from the list once it stops using the call; never add one',
+      ).toEqual(FRAME_BOUND_SCROLL_FILES);
     },
     SUBPROCESS_TEST_TIMEOUT_MS,
   );

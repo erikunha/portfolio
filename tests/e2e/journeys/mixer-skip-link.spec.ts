@@ -2,6 +2,7 @@ import { WIDTH } from '@/tests/e2e/_helpers/geometry';
 import { waitForHydration } from '@/tests/e2e/_helpers/hydration';
 import { installMockBackend } from '@/tests/e2e/_helpers/mock-backend';
 import { freezeMotion } from '@/tests/e2e/_helpers/motion';
+import { scrollToCenter } from '@/tests/e2e/_helpers/scroll';
 import { tabKey } from '@/tests/e2e/_helpers/tab-key';
 import { expect, type Page, test } from '@/tests/e2e/_helpers/test';
 
@@ -17,7 +18,7 @@ async function openMixer(page: Page): Promise<void> {
   await freezeMotion(page);
   await page.setViewportSize(VIEWPORT);
   await page.goto('/');
-  await page.locator(SKIP_LINK).scrollIntoViewIfNeeded();
+  await scrollToCenter(page.locator(SKIP_LINK));
   await waitForHydration(page, `${MIXER} [role="slider"]`);
 }
 

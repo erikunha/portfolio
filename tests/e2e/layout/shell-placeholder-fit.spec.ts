@@ -1,6 +1,7 @@
 import { SITE_LOCALE, type SiteLocale } from '@/content/site-locale';
 import { CORE_COMPACT_WIDTHS, WIDTH } from '@/tests/e2e/_helpers/geometry';
 import { freezeMotion } from '@/tests/e2e/_helpers/motion';
+import { scrollToCenter } from '@/tests/e2e/_helpers/scroll';
 import { SHELL_SELECTOR } from '@/tests/e2e/_helpers/shell';
 import { gotoSettled } from '@/tests/e2e/_helpers/streamed';
 import { expect, type Locator, type Page, test } from '@/tests/e2e/_helpers/test';
@@ -18,8 +19,8 @@ type Clip = { clipped: boolean; text: string };
 
 async function openPlaceholder(page: Page, path: string) {
   await gotoSettled(page, path);
-  await page.locator(SHELL_SELECTOR.form).scrollIntoViewIfNeeded();
-  await page.locator(PLACEHOLDER).scrollIntoViewIfNeeded();
+  await scrollToCenter(page.locator(SHELL_SELECTOR.form));
+  await scrollToCenter(page.locator(PLACEHOLDER));
   const text = page.locator(PLACEHOLDER_TEXT);
   await expect(text).toHaveText(/\S/);
   await expect(text).toBeInViewport();

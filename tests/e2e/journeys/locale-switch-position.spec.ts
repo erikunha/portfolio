@@ -1,4 +1,5 @@
 import { WIDTH, waitForStableHref, waitForStablePosition } from '@/tests/e2e/_helpers/geometry';
+import { scrollToCenter } from '@/tests/e2e/_helpers/scroll';
 import { gotoSettled } from '@/tests/e2e/_helpers/streamed';
 import { expect, type Page, test } from '@/tests/e2e/_helpers/test';
 
@@ -55,7 +56,7 @@ for (const viewport of VIEWPORTS) {
 
     test('follows the section the reader scrolled to, not only the address', async ({ page }) => {
       await gotoSettled(page, '/');
-      await page.locator(`#${SECTION}`).scrollIntoViewIfNeeded();
+      await scrollToCenter(page.locator(`#${SECTION}`));
       await page.evaluate(
         (id) =>
           window.scrollTo(

@@ -28,6 +28,7 @@ import {
 import { VIEWPORTS, WIDTH } from '@/tests/e2e/_helpers/geometry';
 import { gotoHydrated, MENU_TRIGGER } from '@/tests/e2e/_helpers/hydration';
 import { installMockBackend } from '@/tests/e2e/_helpers/mock-backend';
+import { scrollToCenter } from '@/tests/e2e/_helpers/scroll';
 import { expect, type Locator, type Page, test } from '@/tests/e2e/_helpers/test';
 
 const FORCED_QUERY = '(forced-colors: active)';
@@ -217,7 +218,7 @@ test.describe('forced colors', () => {
 
     test('the current dock entry differs from the others', async ({ page }) => {
       await openForced(page, '/');
-      await page.locator('#sec-shell').scrollIntoViewIfNeeded();
+      await scrollToCenter(page.locator('#sec-shell'));
       const current = page.locator('.dock > [aria-current], .dock > [data-current]').first();
       const other = page.locator('.dock > a:not([aria-current]):not([data-current])').first();
       await expect(current).toBeVisible();
@@ -371,7 +372,7 @@ test.describe('forced colors state, hierarchy and focus', () => {
       test(`${selector} has a thick border and bold text`, async ({ page }) => {
         await openContactTimezone(page);
         const target = page.locator(`${selector}:visible`).first();
-        await target.scrollIntoViewIfNeeded();
+        await scrollToCenter(target);
         await expect(target).toBeVisible();
         expect(await px(target, 'border-top-width')).toBeGreaterThanOrEqual(STATE_BORDER_FLOOR_PX);
         expect(
@@ -415,7 +416,7 @@ test.describe('forced colors state, hierarchy and focus', () => {
       await openForced(page, '/');
       const pressed = page.locator('.rms-buttons [aria-pressed="true"]').first();
       const resting = page.locator('.rms-buttons [aria-pressed="false"]').first();
-      await pressed.scrollIntoViewIfNeeded();
+      await scrollToCenter(pressed);
       await expect(pressed).toBeVisible();
       await expectPressedMark(pressed, resting, page);
     });
@@ -481,7 +482,7 @@ test.describe('forced colors state, hierarchy and focus', () => {
       });
       const bar = page.locator('#sec-guitar .guitar-bar:not([data-filled="true"])').first();
       const empty = page.locator('#sec-guitar .vuSegEmpty:visible').first();
-      await bar.scrollIntoViewIfNeeded();
+      await scrollToCenter(bar);
       expect(track).not.toBe(colors.GrayText);
       expect((await readStyles(bar, ['background-color']))['background-color']).not.toBe(
         colors.GrayText,
