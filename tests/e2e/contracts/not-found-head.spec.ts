@@ -10,7 +10,7 @@ import { expect, test } from '@/tests/e2e/_helpers/test';
 
 const NOT_FOUND_STATUS = 404;
 const NOT_FOUND_PATHS = ['/nope', '/pt/nope'];
-const NOT_FOUND_HYDRATION_CONTROL = '.err-actions a';
+const NOT_FOUND_HYDRATION_CONTROL = 'main .err-say';
 const REAL_PATHS = ['/', '/pt', '/cv', '/pt/cv', '/summary', '/links', '/design-system'];
 
 async function readRobotsHead(page: Page, path: string) {

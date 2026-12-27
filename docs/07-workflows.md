@@ -43,7 +43,7 @@
 | `pnpm check:test-integrity` | Fails a focused test (`.only`), a test body with no assertion, a skip with no reason string, an untagged fixed real-time wait and an untagged read of application source (the tag is `behavioral-test-allow`) |
 | `pnpm bump:tool <name> <version>` | Rewrites every copy of a pinned scanner version (`gitleaks` or `semgrep`) and, for gitleaks, its sha256 from the release, checked against the downloaded tarball. It writes nothing on an unknown tool, a version that is not `X.Y.Z`, a missing release, a hash mismatch or a copy that differs from the pin. A release younger than 7 days needs `--allow-young` |
 | `pnpm regenerate` | Rewrites every generated file that needs neither a build nor a browser (decision index, changelog, the discovery files and the title line of `README.md`, sitemap dates, `docs/generated`, `docs/feature-map.md`, `public/og.png` when its inputs changed, which needs the Playwright Chromium, and the assistant prompt baseline, whose diff you read before the commit). It ends by naming what it leaves to a decision or a build, with the command for each. It does not rewrite the resume PDFs. It refuses to lower a gate scan floor; after deleting files on purpose run `pnpm baseline:docs --only gate-scan-counts --allow-lower` |
-| `pnpm decisions:index` / `pnpm check:decisions-index` | Rewrites the decision index after a new entry / checks it against the entries, and fails when a record of the merge base is gone without a line in `docs/decisions/removed.md` (CI names the base in `DECISIONS_BASE`; locally it is `origin/main`) |
+| `pnpm decisions:index` / `pnpm check:decisions-index` | Rewrites the decision index after a new entry / checks it against the entries, and fails when a record of the merge base is gone without a line in `docs/decisions/removed.md` (CI names the base in `DECISIONS_BASE`; locally it is `origin/main`). When a push names a previous commit that the clone does not have, after a history rewrite, it compares with every commit that changed a decision and that `HEAD` reaches; a decision the rewrite removed from all of them is not reported |
 | `pnpm changelog:sync` | Regenerates the design-system changelog page from `(design-system)`-scoped commits |
 | `pnpm run doctor` | Read-only check of the local setup (Node, pnpm, gitleaks, hooks, browsers and more); names a fix for each failed check |
 | `pnpm vitals:report` | Reads the stored field vitals from Redis and prints a summary (`--week`, `--release`, `--route`, `--json`) |
@@ -410,6 +410,8 @@ Each job is described below. Every always-run job and every job the run requires
 A manual run runs every job that a push runs.
 
 `ci-gate` runs with `if: always()`, includes gitleaks, semgrep and all build and test jobs above, and is the terminal required status check.
+
+`ci.yml`, `ai-eval.yml` and `codeql.yml` set `GIT_HTTP_LOW_SPEED_LIMIT` and `GIT_HTTP_LOW_SPEED_TIME`, so git abandons a fetch that gets under 1000 bytes a second for 30 seconds and `actions/checkout` can try again, three attempts in all, inside the job timeout.
 A conditional job must succeed whenever its own `Runs when` column holds for the run, and may be skipped only otherwise.
 On a pull request, an `app`, `ui` or `contact` output other than the literal `true` or `false` blocks.
 So do a job missing from `needs`, a `needs` entry with no policy and an event the policy does not model.
@@ -465,6 +467,7 @@ In `ci.yml`, `detect-changes` also takes `actions: read` and `pull-requests: rea
 **Lighthouse budgets (LHCI, hard gates in the `performance-desktop` and `performance-mobile` jobs).** Desktop: perf ≥95, a11y =100, best practices ≥95, SEO =100, LCP ≤1800ms, CLS ≤0.05, TBT ≤200ms, interactive ≤2500ms.
 Mobile: perf ≥90, LCP ≤3500ms, TBT ≤400ms, interactive ≤4500ms.
 `__tests__/meta/lighthouse-budgets.test.ts` fails when an assertion is lowered, warned or turned off.
+When a Lighthouse step fails in CI, the job keeps every run of it from `.lighthouseci/` as a `lighthouse-performance-*` artifact for 7 days.
 
 `pnpm gates:runtime` (`scripts/ci/gates-runtime.ts`) is the local subset.
 It builds (or reuses `.next/` with `--skip-build`) and starts a server on `PORT` or a free port.
@@ -694,6 +697,7 @@ A frozen install takes what the lockfile pins, so a hand edit or a bot can pin a
 - `trustPolicyExclude` and `trustPolicyIgnoreAfter` apply as pnpm applies them.
 
 It checks the `name@version` entries that are new against the merge base with `origin/main`, against `--base <ref>`, or all of them with `--all`.
+When `--base` is a full commit hash that the clone does not have, as after a history rewrite, it checks all of them.
 It needs network and sends the package name only.
 Exit 0 means trusted, 1 a downgrade, 3 not checked: no network, a registry error, unreadable metadata, or an entry that does not resolve from the public registry.
 Run it again after a pnpm upgrade changes the rule.

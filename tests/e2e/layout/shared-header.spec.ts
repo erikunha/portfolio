@@ -59,6 +59,11 @@ const VIEWPORT_CASES = [
   { name: 'phone', size: PHONE },
 ] as const;
 
+const SHORT_VIEWPORT_CASES = [
+  { name: 'desktop', size: DESKTOP },
+  { name: 'phone', size: { width: WIDTH.PHONE_COMPACT, height: 667 } },
+] as const;
+
 async function headerBox(page: Page) {
   const box = await page.getByRole('banner').boundingBox();
   if (!box) throw new Error('the banner renders no box');
@@ -242,8 +247,10 @@ test.describe('the header without JavaScript', { tag: '@cross-browser' }, () => 
   });
 });
 
-test.describe('the 404 block is centered between the bars', { tag: '@cross-browser' }, () => {
-  for (const { name, size } of VIEWPORT_CASES) {
+test.describe('on a short screen the 404 block is centered between the bars', {
+  tag: '@cross-browser',
+}, () => {
+  for (const { name, size } of SHORT_VIEWPORT_CASES) {
     for (const path of NOT_FOUND_ROUTES) {
       test(`${path} centers the block vertically at ${name}`, async ({ page }) => {
         await page.setViewportSize(size);
@@ -254,8 +261,8 @@ test.describe('the 404 block is centered between the bars', { tag: '@cross-brows
             if (!node) throw new Error(`missing ${selector}`);
             return node.getBoundingClientRect();
           };
-          const heading = rect('main h1');
-          const action = rect('.err-actions a');
+          const number = rect('main .water-number');
+          const last = rect('main .err-asked');
           const bars = [
             ...document.querySelectorAll('header.desktop-topbar, header.mobile-title-bar'),
           ]
@@ -264,7 +271,7 @@ test.describe('the 404 block is centered between the bars', { tag: '@cross-brows
           const dock = document.querySelector('.dock')?.getBoundingClientRect();
           const dockVisible = dock && dock.height > 0 ? dock.top : window.innerHeight;
           return {
-            contentCenter: (heading.top + action.bottom) / 2,
+            contentCenter: (number.top + last.bottom) / 2,
             areaCenter: (Math.max(...bars.map((box) => box.bottom)) + dockVisible) / 2,
           };
         });

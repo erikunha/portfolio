@@ -39,10 +39,12 @@ describe('error states follow the page language', () => {
     const { RouteErrorPage } = await import('@/app/_composition/RouteErrorPage.client');
     render(<RouteErrorPage error={new Error('boom')} retry={vi.fn()} />);
     const pt = errorsContent[SITE_LOCALE.pt].serverError;
-    expect(screen.getByText(pt.message)).not.toBeNull();
-    expect(screen.getByRole('button', { name: pt.retryLabel })).not.toBeNull();
-    expect(screen.getByText(pt.bootRender, { exact: false })).not.toBeNull();
-    expect(screen.getByText(pt.bootReport, { exact: false })).not.toBeNull();
+    expect(screen.getByRole('heading', { level: 1 }).textContent).toBe(pt.title);
+    expect(screen.getByRole('button', { name: 'Tente de novo' })).not.toBeNull();
+    expect(screen.getByText(pt.warning)).not.toBeNull();
+    expect(screen.getByRole('link', { name: 'abra meu CV em PDF' }).getAttribute('href')).toBe(
+      '/erik-cunha-cv-pt.pdf',
+    );
   });
 
   it('shows the global error page in Portuguese under /pt', async () => {
@@ -52,7 +54,8 @@ describe('error states follow the page language', () => {
     const markup = renderToStaticMarkup(
       <GlobalErrorPage error={new Error('boom')} retry={vi.fn()} />,
     );
-    expect(markup).toContain(errorsContent[SITE_LOCALE.pt].serverError.retryLabel);
+    expect(markup).toContain(errorsContent[SITE_LOCALE.pt].serverError.title);
+    expect(markup).toContain('Tente de novo');
     expect(markup).toContain('lang="pt-BR"');
   });
 

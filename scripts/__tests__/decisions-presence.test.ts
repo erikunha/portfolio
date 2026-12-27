@@ -18,6 +18,9 @@ const KEPT = '- **2026-12-03** · **The kept rule holds.** It stays. Delete the 
 const LOST = '- **2026-12-02** · **The lost rule holds.** It goes. Delete the line to undo.';
 const HEADER = '# Decisions 2026-12';
 const NO_ORIGIN = '0000000000000000000000000000000000000000';
+const REWRITTEN = 'a'.repeat(40);
+const SHORT_COMMIT_LENGTH = 8;
+const IDENTITY = ['-c', 'user.name=t', '-c', 'user.email=t@t'];
 const ANCHOR = /<a id="([^"]+)"><\/a>\n- \*\*2026-12-02/;
 
 let workspace = '';
@@ -44,7 +47,7 @@ function archive(...records: string[]): void {
 
 function commit(message: string): void {
   git(root, 'add', '-A');
-  git(root, '-c', 'user.name=t', '-c', 'user.email=t@t', 'commit', '-qm', message);
+  git(root, ...IDENTITY, 'commit', '-qm', message);
 }
 
 function lostAnchor(): string {
@@ -156,6 +159,47 @@ describe('decisions that are on the base', { timeout: SUBPROCESS_TEST_TIMEOUT_MS
     expect(presenceProblems(root, NO_ORIGIN)).toHaveLength(1);
     expect(presenceProblems(root, '')).toHaveLength(1);
     expect(presenceProblems(root, undefined)).toHaveLength(1);
+  });
+
+  it('compares with every commit of the history when the previous commit of a push is gone', () => {
+    archive(KEPT, SECTION);
+    commit('drop an entry');
+    write('docs/adr/.later', '');
+    commit('a later commit that changes no decision');
+    const warnings: string[] = [];
+
+    const problems = presenceProblems(root, REWRITTEN, (line) => warnings.push(line));
+
+    expect(problems).toHaveLength(1);
+    expect(problems[0]).toContain('The lost rule holds.');
+    expect(problems[0]).toContain(base.slice(0, SHORT_COMMIT_LENGTH));
+    expect(warnings.join('\n')).toContain(
+      `${REWRITTEN} is not a commit of this clone, so every commit that changed a decision is compared`,
+    );
+  });
+
+  it('passes a rewritten push when no commit of the history holds a lost decision', () => {
+    write('docs/adr/.later', '');
+    commit('a later commit that changes no decision');
+
+    expect(presenceProblems(root, REWRITTEN, () => undefined)).toEqual([]);
+  });
+
+  it('compares a side branch whose decisions a merge threw away', () => {
+    git(root, 'checkout', '-q', '-b', 'side');
+    archive(
+      KEPT,
+      LOST,
+      SECTION,
+      '- **2026-12-05** · **The side rule holds.** Added. Delete it to undo.',
+    );
+    commit('a decision on the side');
+    git(root, 'checkout', '-q', 'main');
+    git(root, ...IDENTITY, 'merge', '-q', '-s', 'ours', '-m', 'drop its content', 'side');
+
+    expect(presenceProblems(root, REWRITTEN, () => undefined).join('\n')).toContain(
+      'The side rule holds.',
+    );
   });
 
   it('refuses to pass when the base cannot be read', () => {

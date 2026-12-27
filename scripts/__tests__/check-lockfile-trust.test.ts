@@ -368,6 +368,22 @@ describe('which entries it reads', { timeout: SUBPROCESS_TEST_TIMEOUT_MS }, () =
     expect((await check(served.fetch, ['--base', 'HEAD~1'])).code).toBe(EXIT.downgrade);
   });
 
+  it.each([
+    ['is not in the clone after a history rewrite', 'a'.repeat(40)],
+    ['is all zeros', '0'.repeat(40)],
+  ])('reads every entry when the previous commit %s', async (_label, previous) => {
+    add('left@1.0.1');
+    commit();
+    const served = registry(
+      DOWNGRADED,
+      packument('kept', ['1.0.0', '2026-01-01T00:00:00Z', 'none']),
+    );
+    const { code, text } = await check(served.fetch, ['--base', previous]);
+    expect(code).toBe(EXIT.downgrade);
+    expect(text).toContain(`${previous} is not a commit of this clone, so every entry is read`);
+    expect([...served.urls].sort()).toEqual([`${REGISTRY}kept`, `${REGISTRY}left`]);
+  });
+
   it('reads every entry with --all, one request for each name', async () => {
     write('pnpm-lock.yaml', lockfile('left@1.0.0', 'left@1.0.1', '@s/p@1.0.0'));
     const served = registry(

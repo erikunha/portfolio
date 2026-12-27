@@ -4,7 +4,7 @@ import { SITE_LOCALE } from '@/content/site-locale';
 import { horizontalOverflow, WIDTH } from '@/tests/e2e/_helpers/geometry';
 import { waitForHydration } from '@/tests/e2e/_helpers/hydration';
 import { installMockBackend, UUID_V4 } from '@/tests/e2e/_helpers/mock-backend';
-import { waitForConfirmArmed } from '@/tests/e2e/_helpers/shell';
+import { SHELL_SELECTOR, waitForConfirmArmed } from '@/tests/e2e/_helpers/shell';
 import { expect, type Page, test } from '@/tests/e2e/_helpers/test';
 
 const REF_A = '7f3a9c2e-41b0-4d8e-9a77-3c51d0b2e8aa';
@@ -88,6 +88,7 @@ test.describe('request refs and privacy', { tag: '@cross-browser' }, () => {
     await expect(receipt).toHaveCount(0);
     await run(page, 'a question');
     await expect(page.getByTestId('shell-receipt')).toHaveCount(1);
+    await expect(page.locator(SHELL_SELECTOR.caret)).toHaveCount(0);
     await expect(receipt).toHaveCount(1);
     await expect(receipt).not.toContainText(REF_A);
     const shellReceipt = page.getByTestId('shell-receipt');

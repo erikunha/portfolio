@@ -1,6 +1,6 @@
 {
   "/cv": {
-    "hash": "3a20574e7c6170f2",
+    "hash": "b7b0e1d7b477f9ec",
     "lastModified": "2026-12-27"
   },
   "/design-system/changelog": {
@@ -44,8 +44,8 @@
     "lastModified": "2026-12-24"
   },
   "/design-system/primitives/cmd-line": {
-    "hash": "7c7069b3fc3ee253",
-    "lastModified": "2026-12-12"
+    "hash": "3de6786b4743cc0c",
+    "lastModified": "2026-12-27"
   },
   "/design-system/primitives/copybutton": {
     "hash": "4ae2e2ecb09f698f",
@@ -72,8 +72,8 @@
     "lastModified": "2026-12-24"
   },
   "/design-system/primitives/terminal-panel": {
-    "hash": "175ef0f1b4b71903",
-    "lastModified": "2026-12-12"
+    "hash": "e8abbbe9ef363abe",
+    "lastModified": "2026-12-27"
   },
   "/design-system/primitives/window-chrome": {
     "hash": "c21110d981e00d79",
@@ -84,39 +84,39 @@
     "lastModified": "2026-12-26"
   },
   "/links/en": {
-    "hash": "a3037c39b30f43d6",
+    "hash": "2192128218fc3a0c",
     "lastModified": "2026-12-27"
   },
   "/": {
-    "hash": "ce56a40a76ed6fd2",
+    "hash": "ee7b88e6ceb88f6e",
     "lastModified": "2026-12-27"
   },
   "/privacy": {
-    "hash": "1cc8bb2106b87455",
+    "hash": "5d396aa4ec9fd1d5",
     "lastModified": "2026-12-27"
   },
   "/summary": {
-    "hash": "cafeadc814f9951e",
+    "hash": "915e237c79da86ac",
     "lastModified": "2026-12-27"
   },
   "/links": {
-    "hash": "f19f77bde2544b30",
+    "hash": "f661f10daae78b31",
     "lastModified": "2026-12-27"
   },
   "/pt/cv": {
-    "hash": "90171297787732bd",
+    "hash": "7dca08c6a9efe6b6",
     "lastModified": "2026-12-27"
   },
   "/pt": {
-    "hash": "89b8b578560a7151",
+    "hash": "4dba6b4227abeb72",
     "lastModified": "2026-12-27"
   },
   "/pt/privacy": {
-    "hash": "4b023303e742bc68",
+    "hash": "4f847a3dc7668142",
     "lastModified": "2026-12-27"
   },
   "/pt/summary": {
-    "hash": "628eba0cbefd8895",
+    "hash": "c5014ca5a12b4eca",
     "lastModified": "2026-12-27"
   }
 }

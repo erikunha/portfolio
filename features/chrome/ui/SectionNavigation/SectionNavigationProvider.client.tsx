@@ -25,7 +25,7 @@ import {
   type NavigationSnapshot,
   type NavigationStore,
 } from './navigationStore';
-import { jumpTarget, jumpToSection } from './sectionScroll';
+import { jumpToSection } from './sectionScroll';
 
 const CURRENT_LINE_MARGIN = '-45% 0px -54% 0px';
 const INITIAL_SNAPSHOT: NavigationSnapshot = {
@@ -138,7 +138,7 @@ function useDrawerControls(store: NavigationStore) {
   const jump = useCallback(
     (event: MouseEvent<HTMLElement>, id: string) => {
       if (event.defaultPrevented || event.button || hasModifier(event)) return;
-      if (!jumpTarget(id)) return;
+      if (!document.getElementById(id)) return;
       event.preventDefault();
       if (store.get().drawerOpen) {
         pendingRef.current = id;

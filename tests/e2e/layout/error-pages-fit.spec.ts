@@ -19,7 +19,7 @@ test.describe(`the 404 page at ${SMALL_PHONE.width}x${SMALL_PHONE.height}`, {
       });
       expect(
         overflow,
-        'the panel, suggestions and action need more room than the viewport leaves under the bars',
+        'the number, sentence and address need more room than the viewport leaves under the bars',
       ).toBeLessThanOrEqual(0);
     });
 
@@ -34,12 +34,12 @@ test.describe(`the 404 page at ${SMALL_PHONE.width}x${SMALL_PHONE.height}`, {
         document.body.append(probe);
         const target = probe.getBoundingClientRect().height;
         probe.remove();
-        const heights = [...document.querySelectorAll('.err-suggest a, .err-actions a')].map(
+        const heights = [...document.querySelectorAll('main .err-say')].map(
           (control) => control.getBoundingClientRect().height,
         );
-        const fonts = [
-          ...document.querySelectorAll('main :is(.err-label, .err-link, .cmd-line)'),
-        ].map((node) => Number.parseFloat(getComputedStyle(node).fontSize));
+        const fonts = [...document.querySelectorAll('main :is(.err-sentence, .err-asked)')].map(
+          (node) => Number.parseFloat(getComputedStyle(node).fontSize),
+        );
         return { target, heights, fonts };
       });
       expect(Math.min(...sizes.heights)).toBeGreaterThanOrEqual(sizes.target);
