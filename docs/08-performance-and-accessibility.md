@@ -23,6 +23,8 @@ The script stores that floor as a constant and rejects a lightest route more tha
 Re-measure the baseline when framework changes make it stale.
 The 165.4KB total preserves 32.8KB of app-owned allowance.
 `bundle-check` adds the exact gzip bytes of every client chunk (copies count, no per-chunk rounding), caps the sum at 220KB (225,280 B) and cannot detect per-route regressions.
+It also fails when the global error page ships in more than one chunk.
+That means `instrumentation-client.ts` no longer imports the page, and the shared modules are copied again.
 
 `bundle-check` also prints how that sum splits into three groups, which add up to the total.
 The groups are information and do not change the pass or fail result.

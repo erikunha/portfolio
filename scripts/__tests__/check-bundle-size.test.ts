@@ -4,8 +4,11 @@ import { existsSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { gzipSync } from 'node:zlib';
+import { createElement } from 'react';
+import { renderToStaticMarkup } from 'react-dom/server';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { runGate } from '@/__tests__/helpers/gate-command';
+import { GlobalErrorPage } from '@/features/errors/ui/ErrorPages/GlobalErrorPage.client';
 
 const SUBPROCESS_TEST_TIMEOUT_MS = 60_000;
 const SCRIPT = join(process.cwd(), 'scripts/gates/check-bundle-size.ts');
@@ -135,6 +138,21 @@ describe('check-bundle-size.ts', { timeout: SUBPROCESS_TEST_TIMEOUT_MS }, () => 
     expect(res.stdout).toMatch(new RegExp(`home first load +${home} B +\\(1 chunks\\)`));
     expect(res.stdout).toMatch(/home on demand +1,500 B +\(1 chunks\)/);
     expect(res.stdout).toMatch(/outside home +1,000 B +\(1 chunks\)/);
+  });
+
+  it('accepts the global error page in one chunk and fails it in a second one', () => {
+    const page = Buffer.from(
+      renderToStaticMarkup(
+        createElement(GlobalErrorPage, { error: new Error('x'), retry: () => undefined }),
+      ),
+    );
+    writeChunk('startup.js', gzipSync(page).length, page);
+    expect(run(220).status).toBe(0);
+    writeChunk('second-root.js', gzipSync(page).length, page);
+    const res = run(220);
+    expect(res.status).toBe(1);
+    expect(res.stdout).toContain('global error page ships in 2 client chunks');
+    expect(res.stdout).toContain('second-root.js');
   });
 
   it('shows an empty group as zero', () => {

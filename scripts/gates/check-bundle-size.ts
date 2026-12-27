@@ -26,6 +26,7 @@ const SERVER_DIR = '.next/server';
 const ROUTE_TRACE_PREFIX = 'app/';
 const MAX_SERVER_TRACE_BYTES = 6_000_000;
 const BYTES_PER_MB = 1_000_000;
+const GLOBAL_ERROR_PAGE_MARK = 'ui-monospace, SFMono-Regular, Menlo, Consolas, monospace';
 
 const { values } = parseArgs({
   options: {
@@ -86,6 +87,18 @@ try {
     `${ok ? 'OK  ' : 'FAIL'}  client chunks total ${formatBytes(totalBytes)} (${formatKb(totalBytes)}KB) / ${formatBytes(MAX_CLIENT_BYTES)} (${MAX_CLIENT_KB}KB)`,
   );
   if (!ok) failed = true;
+  const errorPageChunks = chunks.filter((name) =>
+    readFileSync(join(CHUNKS_DIR, name), 'utf8').includes(GLOBAL_ERROR_PAGE_MARK),
+  );
+  if (errorPageChunks.length > 1) {
+    console.log(
+      `FAIL  the global error page ships in ${errorPageChunks.length} client chunks: ${errorPageChunks.join(', ')}`,
+    );
+    console.log(
+      '      Keep its import in instrumentation-client.ts, so every later chunk reuses the startup copy.',
+    );
+    failed = true;
+  }
   try {
     printGroups(sizes);
   } catch (e) {
