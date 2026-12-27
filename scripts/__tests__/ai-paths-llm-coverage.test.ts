@@ -40,7 +40,7 @@ describe('AI_PATHS covers everything the LLM path exercises', () => {
   it.each(Object.entries(LLM_PATH_FILES))('%s', (_name, files) => {
     expect(
       files.filter((file) => !covered(file)),
-      'a file on the LLM path is outside AI_PATHS: a change to it neither arms ai nor changes the eval content hash',
+      'a file on the LLM path is outside AI_PATHS: a change to it arms no ai job and never reaches the eval content hash',
     ).toEqual([]);
   });
 
@@ -52,8 +52,12 @@ describe('AI_PATHS covers everything the LLM path exercises', () => {
 });
 
 describe('AI_PATHS names the workflow that runs the eval', () => {
-  it('covers ai-eval.yml, so a change to the eval workflow arms ai and changes the content hash', () => {
+  it('covers ai-eval.yml, so a change to the eval workflow arms ai', () => {
     expect(covered('.github/workflows/ai-eval.yml')).toBe(true);
+  });
+
+  it('covers the script that reads the eval markers, so a change to what pays arms ai', () => {
+    expect(covered('scripts/ci/ai-eval-markers.sh')).toBe(true);
   });
 
   it('leaves ci.yml out, so a CI change on a labelled pull request does not pay for an eval', () => {

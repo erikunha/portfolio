@@ -94,8 +94,8 @@ function AiMetricsBody({
   const content = measuredContent[locale];
   const format = content.format;
   const formatMetric = formatMetricFor(content);
-  const timestamp = metricTimestamp(metrics?.lastRun, format.askStaleAfterMs, locale);
-  const stale = timestamp.stale || (metrics !== null && metrics.featureModel !== ASK_MODEL);
+  const timestamp = metricTimestamp(metrics?.lastRun, locale);
+  const stale = metrics !== null && metrics.featureModel !== ASK_MODEL;
   return (
     <div className="measured-ask" aria-busy={loading || undefined}>
       <h3 className="measured-heading" data-reserve={measuredHeadingReserve(content.ask, content)}>

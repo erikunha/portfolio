@@ -2,6 +2,7 @@ import { join } from 'node:path';
 import { trackedFiles } from '../lib/git.ts';
 import { importClosure } from '../lib/import-closure.ts';
 import { listFiles } from '../lib/walk.ts';
+import { AI_EVAL_PROMPT_BASELINE } from './ai-eval-inputs.ts';
 
 const REPOSITORY_ROOT = join(import.meta.dirname, '../..');
 const SOURCE_FILE = /\.tsx?$/;
@@ -37,8 +38,10 @@ const AI_ROOT_DIRECTORIES: readonly string[] = [
 export const AI_MANUAL_PATHS: readonly string[] = [
   ...AI_OWNED_DIRECTORIES,
   '.github/workflows/ai-eval.yml',
+  'scripts/ci/ai-eval-markers.sh',
   '.nvmrc',
   'tsconfig.json',
+  AI_EVAL_PROMPT_BASELINE,
 ];
 
 function sourceFilesUnder(directory: string, excluded: RegExp): string[] {
@@ -253,6 +256,7 @@ export const IGNORED_PATHS: readonly string[] = [
   'scripts/__tests__/',
   'scripts/lib/',
   'scripts/ci/ai-eval-hash.ts',
+  'scripts/ci/ai-eval-inputs.ts',
   'scripts/ci/bump-tool.ts',
   'scripts/ci/ci-full-linux.ts',
   'scripts/ci/ci-full-run.ts',
@@ -323,6 +327,7 @@ export const IGNORED_PATHS: readonly string[] = [
   'scripts/codegen/generate-sitemap-lastmod.ts',
   'scripts/codegen/generate-brand-icons.ts',
   'scripts/codegen/generate-og-image.ts',
+  'scripts/codegen/generate-prompt-baseline.ts',
   'scripts/ci/hash-word.ts',
   'scripts/codegen/og-image-record.json',
   'scripts/gates/gitleaks-staged.ts',

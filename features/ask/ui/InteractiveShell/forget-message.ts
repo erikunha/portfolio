@@ -1,6 +1,7 @@
 import type { ShellStates } from '@/content/shell-states.schema';
 import { fillShellState, type ShellUi } from '@/content/shell-ui';
 import { FORGET_OUTCOME, type ForgetResult } from '@/features/ask/ui/forget-request.client';
+import { FALLBACK_WAIT_SECONDS } from './receipt-view';
 import { formatRemaining } from './transcript';
 
 export function describeForget(result: ForgetResult, ui: ShellUi, states: ShellStates): string {
@@ -8,11 +9,9 @@ export function describeForget(result: ForgetResult, ui: ShellUi, states: ShellS
     case FORGET_OUTCOME.Deleted:
       return ui.forgetDeleted;
     case FORGET_OUTCOME.RateLimited:
-      return result.retryAfter === null
-        ? ui.forgetFailed
-        : fillShellState(ui.forgetRateLimited, {
-            left: formatRemaining(result.retryAfter, states),
-          });
+      return fillShellState(ui.forgetRateLimited, {
+        left: formatRemaining(result.retryAfter ?? FALLBACK_WAIT_SECONDS, states),
+      });
     case FORGET_OUTCOME.Unavailable:
       return ui.forgetUnavailable;
     case FORGET_OUTCOME.Offline:

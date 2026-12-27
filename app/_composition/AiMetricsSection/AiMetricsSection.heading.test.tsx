@@ -15,7 +15,8 @@ vi.mock('@/features/measured/server/lighthouse-scores', async (importOriginal) =
 }));
 
 const FRESH_RUN = '2026-11-14T23:30:00-03:00';
-const STALE_RUN = '2026-11-01T05:00:00Z';
+const OLD_RUN = '2026-11-01T05:00:00Z';
+const OTHER_MODEL = 'anthropic/claude-haiku-4-5';
 const INVALID_RUN = 'invalid date <time>';
 const METRICS: AskMetrics = {
   evalPassRate: 0.95,
@@ -66,10 +67,16 @@ it('keeps the ASK heading stable when a result becomes stale', async () => {
         stamp: '2026-11-15',
       },
       {
-        state: 'stale',
-        html: await renderData(locale, { ...METRICS, lastRun: STALE_RUN }),
-        dateTime: STALE_RUN,
+        state: 'old',
+        html: await renderData(locale, { ...METRICS, lastRun: OLD_RUN }),
+        dateTime: OLD_RUN,
         stamp: '2026-11-01',
+      },
+      {
+        state: 'stale',
+        html: await renderData(locale, { ...METRICS, featureModel: OTHER_MODEL }),
+        dateTime: FRESH_RUN,
+        stamp: '2026-11-15',
         indicator: staleLabel,
       },
       {

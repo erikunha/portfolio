@@ -1,4 +1,4 @@
-import { readFileSync } from 'node:fs';
+import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { parse } from 'yaml';
@@ -36,6 +36,17 @@ describe('ci.yml holds no ai-eval logic: the AI Eval required check stands on it
     expect(ciText).not.toMatch(/ai-eval-pass|ai-eval-ran|ai-eval-hash|ask:eval|gh run rerun/);
     expect(ciText).not.toMatch(/actions:\s*write/);
     expect(JSON.stringify(ciGate)).not.toMatch(/labels|pull-requests|gh api/);
+  });
+
+  it('leaves the waiting AI Eval status unread: no other workflow reacts to it or names it', () => {
+    const directory = join(process.cwd(), '.github', 'workflows');
+    const others = readdirSync(directory).filter((file) => file !== 'ai-eval.yml');
+    expect(others).toContain('ci.yml');
+    for (const file of others) {
+      const source = readFileSync(join(directory, file), 'utf8');
+      expect(Object.keys((parse(source) as Workflow).on ?? {}), file).not.toContain('status');
+      expect(source, file).not.toContain('AI Eval');
+    }
   });
 
   it('does not run on labeled, so adding the label does not rerun the whole CI', () => {

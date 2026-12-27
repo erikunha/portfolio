@@ -68,6 +68,7 @@ const PAGE_SPEC = /\.spec\.ts$/;
 const BROWSER_SPEC = /\.(?:spec|e2e)\.ts$/;
 const TEST_CODE = /^tests\/|\.e2e\.ts$/;
 const COMPUTED_IMPORT = /\b(?:import|require)\s*\(\s*(?:[^\s'"`)]|`[^`]*\$\{)/;
+const FILE_READER = /['"](?:node:)?(?:fs|child_process)(?:\/promises)?['"]/;
 const NUL = '\0';
 
 const GROUP_ROOTS: Record<InputGroup, RegExp | null> = {
@@ -91,14 +92,59 @@ export function changedFiles(from: string, to: string, root: string): string[] {
 export const protectedChanges = (files: readonly string[]): string[] =>
   files.filter((file) => PROTECTED_PATHS.some((path) => file.startsWith(path)));
 
+export type PageReach = { everything: string } | { specs: string[] };
+
 export interface Checkout {
   differing: (group: InputGroup, oldTree: string) => string | null;
+  pageSpecs: readonly string[];
+  pageReach: (oldTree: string) => PageReach;
+}
+
+interface Sources {
+  root: string;
+  tracked: ReadonlySet<string>;
+  opaque: string | undefined;
+  everySpec: ReadonlySet<string>;
+  pageSpecs: readonly string[];
+  shipped: () => ReadonlySet<string>;
+}
+
+const isUnimportedHelper = (file: string, { everySpec }: Sources): boolean =>
+  PAGE_TEST_SOURCE.test(file) && !PAGE_SPEC.test(file) && !everySpec.has(file);
+
+function pageReachOf(sources: Sources): Checkout['pageReach'] {
+  const { root, tracked, opaque, pageSpecs, shipped } = sources;
+  const closures = new Map<string, string[]>();
+  const closureOf = (spec: string): string[] => {
+    const closure = closures.get(spec) ?? importClosure([spec], root);
+    closures.set(spec, closure);
+    return closure;
+  };
+  const readsFiles = (file: string): boolean =>
+    SOURCE_FILE.test(file) && FILE_READER.test(readFileSync(join(root, file), 'utf8'));
+
+  return (oldTree) => {
+    const changed = new Set(changedFiles(oldTree, 'HEAD', root));
+    if (changed.size === 0) return { specs: [] };
+    const removed = [...changed].find((file) => !tracked.has(file));
+    if (removed !== undefined) return { everything: `${removed} was deleted or renamed` };
+    if (opaque !== undefined) return { everything: `${opaque} computes an import` };
+    const shippedFiles = shipped();
+    const input = [...changed].find(
+      (file) => isInputByPath(file) || shippedFiles.has(file) || isUnimportedHelper(file, sources),
+    );
+    if (input !== undefined) return { everything: `${input} can reach every page spec` };
+    return {
+      specs: pageSpecs.filter((spec) =>
+        closureOf(spec).some((file) => changed.has(file) || readsFiles(file)),
+      ),
+    };
+  };
 }
 
 export function inspectCheckout(root: string): Checkout {
-  const sources = nulList(gitText(['ls-files', '-z'], { cwd: root, trim: false })).filter(
-    (file) => SOURCE_FILE.test(file) && !UNIT_TEST.test(file),
-  );
+  const tracked = new Set(nulList(gitText(['ls-files', '-z'], { cwd: root, trim: false })));
+  const sources = [...tracked].filter((file) => SOURCE_FILE.test(file) && !UNIT_TEST.test(file));
   const closureOf = (pattern: RegExp): string[] =>
     importClosure(
       sources.filter((file) => pattern.test(file)),
@@ -118,6 +164,16 @@ export function inspectCheckout(root: string): Checkout {
     return new Set(roots === null ? shipped : [...shipped, ...closureOf(roots)]);
   };
 
+  const pageSpecs = sources.filter((file) => PAGE_TEST_SOURCE.test(file) && PAGE_SPEC.test(file));
+  const shared: Sources = {
+    root,
+    tracked,
+    opaque,
+    everySpec,
+    pageSpecs,
+    shipped: () => inputsOf('lighthouse'),
+  };
+
   return {
     differing(group, oldTree) {
       const changed = changedFiles(oldTree, 'HEAD', root);
@@ -125,12 +181,11 @@ export function inspectCheckout(root: string): Checkout {
       if (opaque !== undefined) return `${opaque} computes an import`;
       const inputs = inputsOf(group);
       const found = changed.find(
-        (file) =>
-          isInputByPath(file) ||
-          inputs.has(file) ||
-          (PAGE_TEST_SOURCE.test(file) && !PAGE_SPEC.test(file) && !everySpec.has(file)),
+        (file) => isInputByPath(file) || inputs.has(file) || isUnimportedHelper(file, shared),
       );
       return found ?? null;
     },
+    pageSpecs,
+    pageReach: pageReachOf(shared),
   };
 }
