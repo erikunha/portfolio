@@ -134,6 +134,7 @@ const EXCLUDED = [
   '**/.claude/**',
   '**/.worktrees/**',
   '.stryker-tmp/**',
+  '.stryker-changed-*/**',
   REDIS_TESTS,
 ];
 
